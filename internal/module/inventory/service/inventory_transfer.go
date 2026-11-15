@@ -17,7 +17,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/pagination"
 )
 
 const (
@@ -637,7 +637,7 @@ func (s *Service) ListTransfers(ctx context.Context, req *inventorydto.ListTrans
 	rows, err := s.m.ListTransfers(ctx, inventorymodel.TransferListFilter{
 		ProjectID: projectID, Status: strings.TrimSpace(req.Status),
 		Keyword: strings.TrimSpace(req.Keyword),
-	}, size, utils.PageOffset(page, size))
+	}, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}

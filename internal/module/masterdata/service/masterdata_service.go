@@ -11,7 +11,7 @@ import (
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdatamodel "go_wp/internal/module/masterdata/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/pagination"
 )
 
 const (
@@ -99,11 +99,11 @@ func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id st
 }
 
 func normalizePage(page int) int {
-	return utils.NormalizePaging(page, defaultPageSize, defaultPageSize, maxPageSize).Page
+	return pagination.NormalizePaging(page, defaultPageSize, defaultPageSize, maxPageSize).Page
 }
 
 func normalizeSize(size int) int {
-	return utils.NormalizePaging(1, size, defaultPageSize, maxPageSize).Size
+	return pagination.NormalizePaging(1, size, defaultPageSize, maxPageSize).Size
 }
 
 func parseTimeValue(raw string) (t *time.Time, dateOnly bool, err error) {

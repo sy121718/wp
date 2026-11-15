@@ -18,7 +18,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/pagination"
 )
 
 func (s *Service) EnsureStock(ctx context.Context, req *inventorydto.EnsureStockReq) (res *inventorydto.StockResp, err error) {
@@ -186,7 +186,7 @@ func (s *Service) ListStocks(ctx context.Context, req *inventorydto.ListStockReq
 	if filter.ProjectID, err = s.resolveProjectID(ctx, strings.TrimSpace(req.ProjectID)); err != nil {
 		return nil, err
 	}
-	rows, err := s.m.ListStockRows(ctx, filter, size, utils.PageOffset(page, size))
+	rows, err := s.m.ListStockRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
@@ -713,7 +713,7 @@ func (s *Service) ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListW
 		WarehouseID: strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
 		Keyword:     strings.TrimSpace(listWarehouseSKUKeyword(req)),
 		Status:      strings.TrimSpace(listWarehouseSKUStatus(req)),
-	}, size, utils.PageOffset(page, size))
+	}, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
@@ -879,7 +879,7 @@ func warehouseSKUPageArgs(req *inventorydto.ListWarehouseSKUReq) (page, size int
 	if req != nil {
 		inPage, inSize = req.Page, req.Size
 	}
-	paging := utils.NormalizePaging(inPage, inSize, defaultWarehouseSKUSize, maxWarehouseSKUSize)
+	paging := pagination.NormalizePaging(inPage, inSize, defaultWarehouseSKUSize, maxWarehouseSKUSize)
 	return paging.Page, paging.Size
 }
 

@@ -14,6 +14,7 @@ import (
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -30,7 +31,7 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	limit, offset := utils.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, customerMaxPageSize)
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, customerMaxPageSize)
 
 	now := time.Now()
 	list, total, lerr := s.m.List(ctx, usermodel.UserFilter{

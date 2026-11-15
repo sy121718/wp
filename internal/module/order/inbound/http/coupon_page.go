@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -102,7 +101,7 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 			ProjectID: selected,
 			Keyword:   filter.Keyword,
 			Status:    filter.Status,
-			Offset:    utils.PageOffset(page, limit),
+			Offset:    pagination.PageOffset(page, limit),
 			Limit:     limit,
 		})
 		if lerr != nil {

@@ -12,6 +12,7 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -109,7 +110,7 @@ func CouponTools(r CouponReader, w CouponWriter, store mcp.IdempotencyStore) ([]
 				return mcp.Result{}, &mcp.ArgsError{Msg: "projectId 不能为空"}
 			}
 
-			limit, offset := utils.NormalizeLimitOffset(args.PageSize, args.Offset,
+			limit, offset := pagination.NormalizeLimitOffset(args.PageSize, args.Offset,
 				couponDefaultLimit, couponMaxLimit)
 			req := &orderdto.CouponListReq{
 				ProjectID: projectID,
@@ -1142,7 +1143,7 @@ func ReturnTools(r ReturnReader, w ReturnWriter, store mcp.IdempotencyStore) ([]
 			if projectID == "" {
 				return mcp.Result{}, &mcp.ArgsError{Msg: "projectId 不能为空"}
 			}
-			limit, offset := utils.NormalizeLimitOffset(args.PageSize, args.Offset,
+			limit, offset := pagination.NormalizeLimitOffset(args.PageSize, args.Offset,
 				returnDefaultLimit, returnMaxLimit)
 			res, err := r.ListReturns(ctx, &orderdto.ReturnListReq{
 				ProjectID: projectID,

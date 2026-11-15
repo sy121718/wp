@@ -18,7 +18,7 @@ import (
 	"go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/pagination"
 )
 
 var _ mailcontract.MailService = (*Service)(nil)
@@ -38,7 +38,7 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 		Keyword: req.Keyword,
 		Status:  req.Status,
 		Tags:    req.Tags,
-		Offset:  utils.PageOffset(page, size),
+		Offset:  pagination.PageOffset(page, size),
 		Limit:   size,
 	})
 	if err != nil {

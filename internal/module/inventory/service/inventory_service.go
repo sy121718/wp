@@ -10,7 +10,7 @@ import (
 	inventorymodel "go_wp/internal/module/inventory/model"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/pagination"
 )
 
 const (
@@ -76,6 +76,6 @@ func pageArgs(req *inventorydto.ListStockReq) (page, size int) {
 	if req != nil {
 		inPage, inSize = req.Page, req.Size
 	}
-	paging := utils.NormalizePaging(inPage, inSize, defaultPageSize, maxPageSize)
+	paging := pagination.NormalizePaging(inPage, inSize, defaultPageSize, maxPageSize)
 	return paging.Page, paging.Size
 }

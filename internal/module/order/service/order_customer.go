@@ -10,6 +10,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -115,7 +116,7 @@ func (s *Service) CustomerSegmentIDsByRange(ctx context.Context, req *orderdto.C
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := utils.NormalizeLimitOffset(req.Limit, req.Offset, customerSegmentDefaultLimit, customerSegmentMaxLimit)
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerSegmentDefaultLimit, customerSegmentMaxLimit)
 
 	ids, total, err := s.orders.CustomerSegmentIDsByRange(ctx, req.ProjectID, from, to, segment, minOrders, limit, offset)
 	if err != nil {
@@ -162,7 +163,7 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			return nil, orderenums.Err(orderenums.ErrInvalidParam)
 		}
 	}
-	limit, offset := utils.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
 
 	summary, err := s.orders.CustomerRfmSummary(ctx, req.ProjectID, from, to)
 	if err != nil {
@@ -232,7 +233,7 @@ func (s *Service) CustomerRfmSegmentIDsByRange(ctx context.Context, req *orderdt
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := utils.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
 
 	ids, total, err := s.orders.CustomerRfmSegmentIDs(ctx, req.ProjectID, from, to, segment, limit, offset)
 	if err != nil {

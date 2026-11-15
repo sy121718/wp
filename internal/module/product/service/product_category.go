@@ -231,7 +231,7 @@ func (s *Service) ListCategoryPage(ctx context.Context, req *productdto.ListCate
 		return nil, err
 	}
 	keyword := strings.TrimSpace(req.Keyword)
-	paging := utils.NormalizePaging(req.Page, req.Size, 20, 100)
+	paging := pagination.NormalizePaging(req.Page, req.Size, 20, 100)
 	if keyword == "" {
 		rows, total, lerr := s.m.ListCategoryRootsPage(ctx, projectID, paging.Size, paging.Offset)
 		if lerr != nil {

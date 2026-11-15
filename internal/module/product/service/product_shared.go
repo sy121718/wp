@@ -10,9 +10,9 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/upload"
-	"go_wp/pkg/utils"
 )
 
 const (
@@ -46,19 +46,19 @@ func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id st
 	return list[0].ID, nil
 }
 
-func pageArgs(req *productdto.ListReq) utils.Paging {
+func pageArgs(req *productdto.ListReq) pagination.Paging {
 	inPage, inSize := 0, 0
 	if req != nil {
 		inPage, inSize = req.Page, req.Size
 	}
-	return utils.NormalizePaging(inPage, inSize, defaultPageSize, maxPageSize)
+	return pagination.NormalizePaging(inPage, inSize, defaultPageSize, maxPageSize)
 }
 
 func optionalPaging(page, size int) (limit, offset int) {
 	if page <= 0 && size <= 0 {
 		return 0, 0
 	}
-	paging := utils.NormalizePaging(page, size, defaultPageSize, maxPageSize)
+	paging := pagination.NormalizePaging(page, size, defaultPageSize, maxPageSize)
 	return paging.Size, paging.Offset
 }
 

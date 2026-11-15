@@ -22,6 +22,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -220,7 +221,7 @@ func (s *Service) ListMovements(ctx context.Context, req *inventorydto.ListMovem
 		return nil, err
 	}
 	page, size := movementPageArgs(req)
-	rows, err := s.m.ListMovementRows(ctx, filter, size, utils.PageOffset(page, size))
+	rows, err := s.m.ListMovementRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
