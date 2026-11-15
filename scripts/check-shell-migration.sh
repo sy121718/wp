@@ -44,7 +44,7 @@ if [ -s "$tmp_refresh" ]; then
   exit 1
 fi
 
-if grep -rn --include='*.html' --include='*.jet' --include='*.css' -E 'jump-page|jump-[a-z]' internal pkg 2>/dev/null | grep -v 'visual-baseline' > /dev/null; then
+if grep -rn --include='*.html' --include='*.jet' --include='*.css' -E 'jump-page|jump-[a-z]' internal pkg 2>/dev/null > /dev/null; then
   echo "✗ 出现旧整页跳转页模板/样式（jump-page）：应走共享提示组件与失败出口" >&2
   grep -rn --include='*.html' --include='*.jet' --include='*.css' -E 'jump-page' internal pkg 2>/dev/null | sed 's/^/    /' >&2
   exit 1

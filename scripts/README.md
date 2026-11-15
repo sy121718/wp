@@ -62,10 +62,9 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 
 - `cleanup-test-dbs.sh [--probes] [--apply]` —— 列出并（带 `--apply` 时）删除夹具与历轮审计留下的临时库。默认模式匹配随机后缀库（`rls_t_*` / `t_*` / `go_test_*` / `wp_test_tpl_*`）；`--probes` 匹配 `wp_` 前缀的一次性探针库但保留 `wp_test*` 测试主库。两种模式都不碰业务库（`config.yaml` 的 `database.dbname`）、`postgres` 与 `artex` 系列（`artex_mig2` 是本仓的迁移验收库）。默认只列名单与体积。2026-11-15 实测：夹具库 340 个 / 5.7 GB、探针库 13 个 / 274 MB。
 
-### 备份、恢复与视觉基线
+### 备份与恢复
 
 - 备份：`bash scripts/backup.sh` → `.backup/<时间戳>/{db,site,manifest.env,SHA256SUMS}`。内容是数据库 `-Fc` dump + 每表行数快照 + `pg_dump` 日志 + 站点产物与**激活符号链接**（`tar -h` 打包，否则恢复后站点 404）+ 上传资产 + 版本/提交/迁移台账 + 校验和。环境变量 `DB_HOST` `DB_PORT` `DB_USER` `DB_PASSWORD` `DB_NAME`（也接受 `GOWP_` 前缀）、`ARTIFACT_ROOT`、`STORAGE_DIR`、`BACKUP_DIR`。
 - 演练：`bash scripts/restore.sh --drill .backup/<时间戳>` —— 校验和 → 建临时库 → `pg_restore --exit-on-error --single-transaction` → 逐表对账行数 → 删临时库，**全程不碰生产库**。**没跑过 `--drill` 的备份不算备份。**
 - 灾难恢复：先手工 `createdb <新库>`（脚本不替你 DROP 生产库），再 `bash scripts/restore.sh --to <新库> .backup/<时间戳>`、`bash scripts/restore.sh --site .backup/<时间戳>`，最后核对 `manifest.env` 的迁移台账与代码一致；站点资产恢复后逐个检查激活符号链接，悬空即失败。
-- `visual-baseline.py`：组件截图基线。`--save` 建基线、`--check` 比对、`--only card,heading` 只渲指定组件；基线在 `testdata/visual-baseline/`，差异图在 `.visual-diff/`。**允许 0 像素差异**——令牌替换不许改取值，有差异即属「改视觉」，单独评审。两个确定性陷阱：拦掉全部 `**://**` 外部请求（否则依赖网络时延与远端内容）；把 `iframe/video/audio/object/embed` 整体摘掉（只拦请求不够，元素仍参与布局，尺寸随 abort 时机抖动）。命令见 `python3 scripts/visual-baseline.py --help`。
 - `index-usage-report.sh` —— 索引使用量快照与增量对比（审计 IDX-018）。无参数打印当前快照；`--save <名字>` 建基线、`--diff <名字>` 列出零增量候选、`--list` 列已有快照。**单次快照没有区分度**：空表上连唯一约束索引都是 0 次扫描（本地实测 376 个索引里 206 个零增量），真正有判据的是「生产库上间隔一个完整业务周期的两次快照之差」。增量为零只意味着进入待复核清单，删除前必须逐个确认：没有唯一 / 主键约束语义、没有 EXPLAIN 断言测试依赖它、且有替代索引覆盖同一查询面。快照落在 `public/logs/index-usage/`（已在 `.gitignore` 内）。

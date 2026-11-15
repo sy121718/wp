@@ -22,7 +22,7 @@ jobs:
       - name: Build
         run: go build ./...
       - name: Static checks (no external services)
-        # 统一入口：scripts/check-all.sh 的 PLAIN_SCRIPTS 组，与本地 `make check` 是同一份清单。
+        # 统一入口：scripts/check-all.sh 的 PLAIN_SCRIPTS 组，本地与 CI 共用同一份清单。
         # 之前这里是手写子集（CI 6 个 / Makefile 3 个），而 scripts/ 下还有几个脚本
         # **从未被任何自动流程调用** —— 没人调用的检查永远不会变红（审计 R-02/R-03）。
         # 新增脚本只加进 check-all.sh 的数组，不需要回来改这里。
@@ -128,7 +128,7 @@ jobs:
         # 有路由、没有对应权限点 = 含超管在内全员 403（072/077/078/079/151 各踩过一次）。
         # 这条检查要连库比对「运行时装配出来的路由表」与 sys_permission，所以只能在有 PG 的
         # 这一层跑，且必须排在 Migrate 之后（权限点由 seed 写入）。
-        # 走统一入口的 db 模式：与 `make check-db` 同一条清单，避免本地与 CI 各跑一半。
+        # 走统一入口的 db 模式：与本地 `check-all.sh --db-only` 同一条清单，避免本地与 CI 各跑一半。
         run: bash scripts/check-all.sh --db-only
       - name: Route table snapshot
         # 装配重构（审计 CQ-008）的安全网。SetupRoutes 是约 700 行的线性装配，人眼 review

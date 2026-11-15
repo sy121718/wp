@@ -44,27 +44,28 @@ Page 是手工页面；PresentationInstance 是由内容与展示模板生成的
 
 ## 快速开始
 
-需要 Go 1.27+、GNU Make、本机 PostgreSQL 与 Redis。开发阶段不依赖 Docker。三条命令：
+需要 Go 1.27+、本机 PostgreSQL 与 Redis。开发阶段不依赖 Docker。两条命令：
 
 ```bash
-make migrate   # 使用管理连接执行结构迁移与 seed
-make dev       # 开发模式，air 热重载
+go run ./cmd -migrate-only   # 载入结构、系统数据与月分区后退出
+bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 go run ./cmd
 ```
 
-然后访问 `http://127.0.0.1:8080`。不带参数运行 `make` 会列出全部目标：`dev` / `build` / `run` / `test` / `test-short` / `lint` / `check` / `check-db` / `check-all` / `test-race` / `migrate`。
+然后访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
 
 完整的本地起步、门禁含义、测试约定与提交要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-`make migrate` 使用本机 `pg_isready` 检查 PostgreSQL，并将 `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` 映射为 `GOWP_DATABASE_*` 后执行 `-migrate-only`。
-服务是否在 air 重启时自动迁移由 `database.run_migrations` 控制：`true` 自动执行，`false` 需要手动执行迁移。
+数据库连接读配置里的 `GOWP_DATABASE_*`；服务启动时是否自动载入结构由 `database.run_migrations` 控制（`true` 自动执行，`false` 需要手动跑 `-migrate-only`）。
 
 `scripts/` 下有两类脚本，用途不同：
 
-- **当前入口**：`dev.sh`（`make dev` 调用）、`check-*.sh`（CI 门禁，`make check` 调用）。
+- **当前入口**：`dev.sh`（本地起服务）、`check-*.sh`（CI 门禁，由 `scripts/check-all.sh` 统一调用）。
 - **部署辅助**：`deploy.sh`。
 - **已删除**（2026-11）：`build-all.*`、`build-frontend.*`、`prepare-embed.*`。它们依赖的 `web/`
   前端工程与 `internal/embed/dist` 在本仓不存在，打包步骤早已被 `go build ./...` 与 CI 覆盖，
   留着只会让人以为存在一条前端打包链路。直接编译就是全部步骤。
+- **已删除**（2026-11-16）：`Makefile`（它的目标都可用上面的直接命令等价执行）、
+  `visual-baseline.py` 与 `testdata/visual-baseline/`（基线目录已不存在，脚本无法运行）。
 
 ## 目录
 

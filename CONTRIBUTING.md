@@ -68,27 +68,25 @@ go run ./cmd -migrate-only
 ### 2.4 起服务
 
 ```bash
-make dev     # 开发模式，air 热重载
-make run     # 直接编译并运行，无热重载
+bash scripts/dev.sh   # 开发模式，air 热重载
+go run ./cmd          # 直接编译并运行，无热重载
 ```
 
 访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
 
-不带参数运行 `make` 会列出全部目标。常用：`dev` / `build` / `run` / `test` / `test-short` / `lint` / `check` / `check-db` / `check-all` / `test-race` / `migrate`。
-
 ## 3. 门禁
 
-`make check` 是本地跑门禁的统一入口。三个目标的分工：
+`bash scripts/check-all.sh` 是本地跑门禁的统一入口，格式、静态检查与测试直接调 Go 工具链：
 
-| 目标 | 实际执行 | 覆盖 | 是否依赖数据库 |
-|---|---|---|---|
-| `make check` | `gofmt -l` + `go vet ./...` + `bash scripts/check-all.sh` | `check-all.sh` 的无依赖组（`PLAIN_SCRIPTS`） | 否 |
-| `make check-db` | `bash scripts/check-all.sh --db-only` | 需要 PostgreSQL 的那组（`DB_SCRIPTS`，须先 `make migrate`） | 是 |
-| `make check-all` | `bash scripts/check-all.sh --with-db` | 上两组全跑 | 是 |
-| `make test-race` | `go test -race -p 4 ...` | 五个核心域的竞态检测（`pkg/`、`pipeline`、`builder`、`publication`、`presentation`），超时 20 分钟 | 否 |
-| `make test` | `go test -p $(nproc) ./... -count=1` | 全量（feature + unit），可用 `TEST_PARALLEL=8` 覆盖并发 | 部分用例 |
-| `make test-short` | `go test ./pkg/... ./internal/... ./cmd/... ./config/... ./public/schema/... -count=1` | 不依赖数据库的包 | 否 |
-| `make lint` | `gofmt -l internal/ pkg/ public/ cmd/ config/` + `go vet ./...` | 格式与静态检查 | 否 |
+| 命令 | 覆盖 | 是否依赖数据库 |
+|---|---|---|
+| `bash scripts/check-all.sh` | 无依赖组（`PLAIN_SCRIPTS`） | 否 |
+| `bash scripts/check-all.sh --db-only` | 需要 PostgreSQL 的那组（`DB_SCRIPTS`，须先 `go run ./cmd -migrate-only`） | 是 |
+| `bash scripts/check-all.sh --with-db` | 上两组全跑 | 是 |
+| `gofmt -l internal/ pkg/ public/ cmd/ config/` + `go vet ./...` | 格式与静态检查 | 否 |
+| `go test -race -p 4 ./pkg/... ./internal/pipeline/... ./internal/builder/... ./internal/publication/... ./internal/presentation/...` | 五个核心域的竞态检测，超时 20 分钟 | 否 |
+| `go test ./... -count=1` | 全量（feature + unit） | 部分用例 |
+| `go test ./pkg/... ./internal/... ./cmd/... ./config/... ./public/schema/... -count=1` | 不依赖数据库的包 | 否 |
 
 统一入口脚本是 [`scripts/check-all.sh`](scripts/check-all.sh)，模式为默认（无依赖组）/ `--db-only` / `--with-db`，末尾打印「✓ 全部门禁通过（模式，共 N 个脚本）」。
 **具体脚本清单以 `scripts/check-all.sh` 的 `PLAIN_SCRIPTS` / `DB_SCRIPTS` 为准**，本文件不抄名单（会随增删过期）；脚本清单与用途见 [`scripts/README.md`](scripts/README.md)。
