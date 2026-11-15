@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/i18n"
@@ -21,7 +20,6 @@ import (
 
 func injectGlobals(set *jet.Set) {
 	set.AddGlobal("money", money)
-	set.AddGlobal("thousands", thousands)
 	set.AddGlobal("percent", percent)
 	set.AddGlobal("dateTime", dateTime)
 	set.AddGlobal("date", date)
@@ -74,10 +72,6 @@ func money(cents any, symbol string) string {
 		body = "-0"
 	}
 	return symbol + body + "." + fmt.Sprintf("%02d", frac)
-}
-
-func thousands(n any) string {
-	return groupThousands(strconv.FormatInt(toInt64("thousands", n), 10))
 }
 
 func percent(v any, digits int) string {
@@ -231,8 +225,6 @@ func stringify(v any) string {
 	return fmt.Sprint(v)
 }
 
-func DateTimeLocal(v any) string { return dateTimeLocal(v) }
-
 func percentChange(v any, digits int) string {
 	if isNil(v) {
 		return ""
@@ -321,25 +313,6 @@ func currencyPrefix(code string) string {
 	default:
 		return strings.ToUpper(strings.TrimSpace(code)) + " "
 	}
-}
-
-func groupThousands(s string) string {
-	neg := strings.HasPrefix(s, "-")
-	if neg {
-		s = s[1:]
-	}
-	var b strings.Builder
-	b.Grow(len(s) + len(s)/3 + 1)
-	if neg {
-		b.WriteByte('-')
-	}
-	for i, c := range s {
-		if i > 0 && (len(s)-i)%3 == 0 {
-			b.WriteByte(',')
-		}
-		b.WriteRune(c)
-	}
-	return b.String()
 }
 
 func misuse(fn string, v any, want string) error {

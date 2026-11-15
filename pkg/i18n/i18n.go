@@ -116,14 +116,6 @@ func GetText(key, lang string) string {
 	return result.Value
 }
 
-func GetHttpCode(key string) int {
-	result := Get(key, GetDefaultLang())
-	if result == nil {
-		return 200
-	}
-	return result.HttpCode
-}
-
 func Reload() error {
 	if err := LoadCache(); err != nil {
 		return err

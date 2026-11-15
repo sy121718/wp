@@ -14,7 +14,3 @@ func ClonePageWithNewIDs(page *Page) *Page {
 	cloned.Root = core.CloneNodes(page.Root, func(string) string { return uuid.NewString() })
 	return &cloned
 }
-
-func CloneNodeWithNewIDs(n *core.Node) *core.Node {
-	return core.CloneNodes([]*core.Node{n}, func(string) string { return uuid.NewString() })[0]
-}

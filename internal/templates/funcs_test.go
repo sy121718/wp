@@ -128,7 +128,6 @@ func TestGlobalsRegistered(t *testing.T) {
 		expect string
 	}{
 		{"money", `{{ money(100, "¥") }}`, "¥1.00"},
-		{"thousands", `{{ thousands(1000) }}`, "1,000"},
 		{"percent", `{{ percent(1.5, 1) }}`, "1.5%"},
 		{"dateTime", `{{ dateTime(zero) }}`, ""},
 		{"date", `{{ date(zero) }}`, ""},
@@ -215,31 +214,6 @@ func TestMoneyMinInt64NotOverflow(t *testing.T) {
 	}
 	if got != "-92233720368547758.08" {
 		t.Fatalf("期望 %q，实际 %q", "-92233720368547758.08", got)
-	}
-}
-
-func TestThousands(t *testing.T) {
-	cases := []struct {
-		expr   string
-		expect string
-	}{
-		{`{{ thousands(0) }}`, "0"},
-		{`{{ thousands(999) }}`, "999"},
-		{`{{ thousands(1000) }}`, "1,000"},
-		{`{{ thousands(1234567) }}`, "1,234,567"},
-		{`{{ thousands(-999) }}`, "-999"},
-		{`{{ thousands(-1000) }}`, "-1,000"},
-		{`{{ thousands(-1234567) }}`, "-1,234,567"},
-		{`{{ thousands(1000000) }}`, "1,000,000"},
-		{`{{ thousands(-1000000) }}`, "-1,000,000"},
-		{`{{ thousands(12345678901) }}`, "12,345,678,901"},
-	}
-	for _, c := range cases {
-		t.Run(c.expr, func(t *testing.T) {
-			if got := mustRender(t, c.expr, nil); got != c.expect {
-				t.Fatalf("期望 %q，实际 %q", c.expect, got)
-			}
-		})
 	}
 }
 

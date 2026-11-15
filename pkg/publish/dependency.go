@@ -58,10 +58,6 @@ func MenuKey(projectID, kind string) DepKey {
 	return DepKey{Kind: DepKindMenu, Key: "menu:" + projectID + ":" + kind}
 }
 
-func SiteSettingKey(projectID, key string) DepKey {
-	return DepKey{Kind: DepKindSiteSetting, Key: "site_setting:" + projectID + ":" + key}
-}
-
 func NavigationKey(navigationID string) DepKey {
 	return DepKey{Kind: DepKindNavigation, Key: "navigation:" + navigationID}
 }

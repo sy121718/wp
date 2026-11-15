@@ -67,16 +67,7 @@ func SetJSON(ctx context.Context, key string, value any, ttl time.Duration) erro
 	return nil
 }
 
-func SetJSONKeepTTL(ctx context.Context, key string, value any) error {
-	_, err := setJSONKeepTTL(ctx, key, value, false)
-	return err
-}
-
 func SetJSONKeepTTLIfExists(ctx context.Context, key string, value any) (bool, error) {
-	return setJSONKeepTTL(ctx, key, value, true)
-}
-
-func setJSONKeepTTL(ctx context.Context, key string, value any, onlyIfExists bool) (bool, error) {
 	client, err := GetRedis()
 	if err != nil {
 		return false, err
@@ -86,17 +77,12 @@ func setJSONKeepTTL(ctx context.Context, key string, value any, onlyIfExists boo
 		return false, fmt.Errorf("序列化缓存 JSON 失败: %w", err)
 	}
 
-	args := redis.SetArgs{KeepTTL: true}
-	if onlyIfExists {
-		args.Mode = "XX"
-	}
+	// XX 表示只在键存在时覆盖，KeepTTL 保留原有过期时间。
+	args := redis.SetArgs{KeepTTL: true, Mode: "XX"}
 	if err := client.SetArgs(ctx, key, payload, args).Err(); err != nil {
 		return false, fmt.Errorf("刷新缓存失败: %w", err)
 	}
 
-	if !onlyIfExists {
-		return true, nil
-	}
 	n, cerr := client.Exists(ctx, key).Result()
 	if cerr != nil {
 		return false, fmt.Errorf("确认缓存写入结果失败: %w", cerr)

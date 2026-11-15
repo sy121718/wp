@@ -91,14 +91,6 @@ func parseErrorDetailPart(raw string) (part ErrorDetailPart, ok bool) {
 	return ErrorDetailPart{Key: key, Args: args}, true
 }
 
-func ParseErrorDetail(raw string) (key string, args map[string]string, ok bool) {
-	parts, partsOK := ParseErrorDetails(raw)
-	if !partsOK {
-		return "", nil, false
-	}
-	return parts[0].Key, parts[0].Args, true
-}
-
 // EncodedDetailLike 判断一段文本是不是编码明细的残留（含段分隔符或反斜杠转义形态）：
 // 这类串不能直接交给前端显示。
 func EncodedDetailLike(raw string) bool {

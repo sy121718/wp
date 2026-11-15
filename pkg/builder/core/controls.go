@@ -81,8 +81,6 @@ type Control struct {
 	goName string
 }
 
-func (c Control) SortKey() string { return c.Key }
-
 func ParseControls(props any) (controls []Control, err error) {
 	return parseControls(props, "", "")
 }
