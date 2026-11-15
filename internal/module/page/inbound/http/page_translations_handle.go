@@ -734,13 +734,6 @@ func (s *siteContentIndex) total() int {
 	return len(s.keys)
 }
 
-func (s *siteContentIndex) reusePagesOf(key string) int {
-	if s == nil {
-		return 0
-	}
-	return len(s.usage[key])
-}
-
 func (s *siteContentIndex) reusePathsOf(key string) []string {
 	if s == nil {
 		return nil

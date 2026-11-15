@@ -801,10 +801,6 @@ func (p *Publisher) ArtifactExists(hash string) error {
 	return p.store.VerifyArtifact(ArtifactLocator(hash), hash)
 }
 
-func (p *Publisher) publishLocked(rec *PageRecord, stagedHash string) error {
-	return p.publishLockedWith(rec, stagedHash, false)
-}
-
 func (p *Publisher) publishLockedWith(rec *PageRecord, stagedHash string, pathLockHeld bool) error {
 	loc := ArtifactLocator(stagedHash)
 	a, err := p.store.GetArtifact(loc)

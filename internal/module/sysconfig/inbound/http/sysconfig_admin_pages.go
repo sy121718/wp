@@ -52,15 +52,6 @@ type groupView struct {
 	Data    map[string]any
 }
 
-func (g groupView) valueOf(key string) string {
-	if v, ok := g.Data[key]; ok {
-		if s, ok := v.(string); ok {
-			return s
-		}
-	}
-	return ""
-}
-
 func (h *AdminHandle) SystemPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	i18nGroup, errText := h.loadGroup(c, groupI18N)

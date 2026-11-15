@@ -143,10 +143,6 @@ func (s *Service) defaultLocaleOf(ctx context.Context, projectID string) string 
 	return pipeline.DefaultLocale(ctx, s.project, projectID)
 }
 
-func (s *Service) localizeMenuURL(ctx context.Context, projectID, lang, raw string) string {
-	return pipeline.LocalizeMenuURL(ctx, s.project, projectID, lang, raw)
-}
-
 func (s *Service) MarkStaleByRegistryVersion(ctx context.Context, current string) (ids []string, err error) {
 	if strings.TrimSpace(current) == "" || s.artifacts == nil {
 		return nil, nil
@@ -309,21 +305,6 @@ func pageMayUseContentTranslation(page *builder.Page) bool {
 		return true
 	}
 	return len(builder.ReferencedBlockIDs(page.Root)) > 0
-}
-
-func (s *Service) contentTranslationEnabled(ctx context.Context, projectID, lang string) bool {
-	return pipeline.ContentTranslationEnabled(ctx, s.project, projectID, lang)
-}
-
-func reportContentMisses(lang string, candidates int, misses int64) {
-	if misses <= 0 {
-		return
-	}
-	logger.Scene("build").
-		With("lang", lang).
-		With("candidates", candidates).
-		With("misses", misses).
-		Warn("构建期内容译文缺失，已回退原文（补齐译文后需重建，docs/06-D §9）")
 }
 
 var (

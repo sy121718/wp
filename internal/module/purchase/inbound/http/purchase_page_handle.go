@@ -28,8 +28,6 @@ const (
 
 	purchasesPath = "/admin/inventory/purchases"
 
-	purchaseHistorySize = 50
-
 	purchaseDraftLineCount = 3
 )
 
@@ -382,35 +380,6 @@ func purchaseOrderRowView(o *purchasedto.PurchaseOrderResp) purchasedto.Purchase
 		Lines:         lines,
 		RequestID:     uuid.NewString(),
 	}
-}
-
-func (h *purchasePageHandle) purchaseHistoryRows(c *gin.Context, projectID, sku string, pageErr *string) (out []purchasedto.PurchaseHistoryViewResp) {
-	ctx := c.Request.Context()
-	out = []purchasedto.PurchaseHistoryViewResp{}
-	if projectID == "" {
-		return out
-	}
-	rows, err := h.purchase.ListPurchaseHistory(ctx, &purchasedto.ListPurchaseHistoryReq{
-		ProjectID: projectID, SKUCode: sku, Size: purchaseHistorySize,
-	})
-	if err != nil {
-		if *pageErr == "" {
-			*pageErr = purchaseErrText(c, err)
-		}
-		return out
-	}
-	for _, r := range rows {
-		out = append(out, purchasedto.PurchaseHistoryViewResp{
-			ReceiptCode: r.ReceiptCode, Kind: r.Kind,
-			OrderCode: r.OrderCode, SourceName: r.SourceName,
-			SourceType:    r.SourceType,
-			WarehouseName: r.WarehouseName, SKUCode: r.SKUCode,
-			Quantity: r.Quantity, UnitPrice: strconv.FormatFloat(r.UnitPrice, 'f', 2, 64),
-			CostUpdated: r.CostUpdated, Remark: r.Remark,
-			OperatorID: r.OperatorID, ReceivedAt: r.ReceivedAt,
-		})
-	}
-	return out
 }
 
 func (h *purchasePageHandle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp) {

@@ -358,21 +358,6 @@ func (m *Model) getStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, proje
 	return e, err
 }
 
-func (m *Model) getStockByVariantWarehouseTx(ctx context.Context, tx *gorm.DB, projectID string, variantID *string, warehouseID string) (e *StockEntity, err error) {
-	e = &StockEntity{}
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	q := tx.WithContext(ctx).Model(&StockEntity{}).Where("warehouse_id = ?", warehouseID)
-	if variantID == nil {
-		q = q.Where("variant_id IS NULL")
-	} else {
-		q = q.Where("variant_id = ?", *variantID)
-	}
-	err = q.First(e).Error
-	return e, err
-}
-
 func (m *Model) CountNonZeroStocks(ctx context.Context, warehouseID, projectID string) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&StockEntity{}).

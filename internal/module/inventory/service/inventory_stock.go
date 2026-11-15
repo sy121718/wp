@@ -42,10 +42,6 @@ func (s *Service) ensureStockRowTx(ctx context.Context, tx *gorm.DB, projectID, 
 	return s.ensureStockRowWithExternalTx(ctx, tx, projectID, warehouseID, productID, variantID, skuCode, "", quantity)
 }
 
-func (s *Service) ensureStockRowWithExternal(ctx context.Context, projectID, warehouseID, productID, variantID, skuCode, externalSKU string, quantity *int) (e *inventorymodel.StockEntity, err error) {
-	return s.ensureStockRowWithExternalTx(ctx, nil, projectID, warehouseID, productID, variantID, skuCode, externalSKU, quantity)
-}
-
 func (s *Service) ensureStockRowWithExternalTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, productID, variantID, skuCode, externalSKU string, quantity *int) (e *inventorymodel.StockEntity, err error) {
 	wh, err := s.resolveWarehouse(ctx, projectID, warehouseID)
 	if err != nil {

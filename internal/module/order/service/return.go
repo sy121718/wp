@@ -974,23 +974,6 @@ func (s *Service) receivedByItemTx(ctx context.Context, tx *gorm.DB, projectID s
 	return s.returns.SumReceivedQuantityByOrderItemsTx(ctx, tx, projectID, orderID, itemIDs)
 }
 
-func restockLinesFor(items []*ordermodel.OrderItemEntity, received map[uint64]int) []ordercontract.StockLine {
-	lines := make([]ordercontract.StockLine, 0, len(items))
-	for _, it := range items {
-		left := it.Quantity - received[it.ID]
-		if left <= 0 {
-			continue
-		}
-		lines = append(lines, ordercontract.StockLine{
-			ProductID: it.ProductID,
-			VariantID: it.VariantID,
-			SKUCode:   it.SKU,
-			Quantity:  left,
-		})
-	}
-	return lines
-}
-
 func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
 	transactionID, operatorType string, operatorID uint64, operatorName string) error {
 	order, lerr := s.orders.LockByIDTx(ctx, tx, rt.ProjectID, rt.OrderID)

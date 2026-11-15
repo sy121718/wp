@@ -554,55 +554,6 @@ func (s *Service) Delete(ctx context.Context, req *pagedto.DeleteReq) (err error
 	return nil
 }
 
-func (s *Service) deactivatePathsOf(projectID, pageID string, paths []string) error {
-	if s == nil || s.publication == nil {
-		return nil
-	}
-	cleaned := make([]string, 0, len(paths))
-	for _, p := range paths {
-		if strings.TrimSpace(p) == "" {
-			continue
-		}
-		cleaned = append(cleaned, p)
-	}
-	if len(cleaned) == 0 {
-		return nil
-	}
-
-	return s.withPaths(cleaned, func() error {
-		if s.routes != nil && strings.TrimSpace(pageID) != "" {
-
-			owned, lerr := s.routes.ListActivePaths(context.WithoutCancel(context.Background()),
-				&pubcontract.ListActivePathsReq{ProjectID: projectID, PageID: pageID})
-			if lerr != nil {
-				return lerr
-			}
-			for _, p := range cleaned {
-				if !containsPath(owned, p) {
-
-					return fmt.Errorf("%w: %s", errOldPathTaken, p)
-				}
-			}
-		}
-		return s.deactivatePathsUnlocked(cleaned)
-	})
-}
-
-func (s *Service) deactivatePathsUnlocked(paths []string) error {
-	if s == nil || s.publication == nil {
-		return nil
-	}
-	for _, p := range paths {
-		if p == "" {
-			continue
-		}
-		if derr := s.publication.Deactivate(p); derr != nil {
-			return fmt.Errorf("解除访问面激活失败 %s: %w", p, derr)
-		}
-	}
-	return nil
-}
-
 func pageDocumentDetail(err error) string {
 	if err == nil {
 		return i18n.ErrorDetail(pageenums.DetailDocStructureInvalid)

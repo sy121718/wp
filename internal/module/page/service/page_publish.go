@@ -1339,54 +1339,6 @@ func (s *Service) notifyIndexNow(ctx context.Context, projectID string, paths ..
 	seo.NotifyIndexNowAsync(siteBaseURL(), settings.IndexNowKey, paths)
 }
 
-type publishActivationInput struct {
-	Page         *pagemodel.PageEntity
-	Lang         string
-	Path         string
-	ArtifactID   string
-	ArtifactHash string
-
-	OldPath string
-
-	Plan *publish.PublicationPlan
-}
-
-func (s *Service) applyPublishActivation(ctx context.Context, in publishActivationInput) error {
-	now := time.Now().UTC()
-	return s.model.TransactionScoped(ctx, in.Page.ProjectID, func(tx *gorm.DB) error {
-		if merr := s.model.MarkPublishedLangTx(ctx, tx, in.Page.ProjectID, pagemodel.PublicationRecord{
-			PageID: in.Page.ID, Lang: in.Lang, ActivePath: in.Path,
-			ArtifactID: in.ArtifactID, ArtifactHash: in.ArtifactHash, PublishedAt: now,
-		}); merr != nil {
-			return merr
-		}
-
-		if in.Plan != nil {
-			if perr := s.model.UpdatePublicationPlanRecordTx(ctx, tx, in.Page.ID, in.Lang, *in.Plan, in.Page.DraftVersion, now); perr != nil {
-				return perr
-			}
-		}
-
-		if ferr := s.publishWindowFaultHit(); ferr != nil {
-			return ferr
-		}
-		if s.routes == nil {
-			return nil
-		}
-		if in.OldPath != "" && in.OldPath != in.Path {
-			if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-				ProjectID: in.Page.ProjectID, Path: in.OldPath, PageID: in.Page.ID,
-			}); derr != nil {
-				return derr
-			}
-		}
-		_, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
-			ProjectID: in.Page.ProjectID, Path: in.Path, PageID: in.Page.ID, ArtifactID: in.ArtifactID,
-		})
-		return aerr
-	})
-}
-
 type updateURLApplyInput struct {
 	Page           *pagemodel.PageEntity
 	ArtifactRowID  string

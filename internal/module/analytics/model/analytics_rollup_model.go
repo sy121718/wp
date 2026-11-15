@@ -124,10 +124,6 @@ func (m *Model) ListProjectsWithViews(ctx context.Context, candidates []string) 
 	return ids, nil
 }
 
-func (m *Model) rollupScope(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Table(tableNameDailyStats)
-}
-
 func utcDayOf(t time.Time) time.Time {
 	u := t.UTC()
 	return time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)

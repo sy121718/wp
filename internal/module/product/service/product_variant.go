@@ -398,17 +398,6 @@ func (s *Service) resolveWarehouseRef(ctx context.Context, projectID, warehouseI
 	return s.invSvc.ResolveWarehouse(ctx, projectID, warehouseID)
 }
 
-func (s *Service) ensureVariantStock(ctx context.Context, ref *productcontract.WarehouseRef,
-	v *productmodel.VariantEntity, skuCode string, quantity *int) (err error) {
-	if s.invSvc == nil || ref == nil {
-		return nil
-	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		_, xerr := s.attachWarehouseStockTxBySKU(ctx, tx, ref, v, skuCode, quantity)
-		return xerr
-	})
-}
-
 func (s *Service) attachWarehouseStockTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef,
 	v *productmodel.VariantEntity, bareCode, externalSKU string, quantity *int) (stockID string, err error) {
 	if s.invSvc == nil || ref == nil {

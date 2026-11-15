@@ -1210,32 +1210,6 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	return nil
 }
 
-func (s *Service) restockUnreturnedTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity, remark string) error {
-	items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
-	if ierr != nil {
-		return ierr
-	}
-	if len(items) == 0 {
-		return orderenums.Err(orderenums.ErrOrderHasNoItems)
-	}
-	received, rerr := s.receivedByItemTx(ctx, tx, e.ProjectID, e.ID, items)
-	if rerr != nil {
-		return rerr
-	}
-	lines := restockLinesFor(items, received)
-	if len(lines) == 0 {
-		return nil
-	}
-	return s.stock.ChangeStockTx(ctx, tx, &ordercontract.StockAdjustment{
-		ProjectID:  e.ProjectID,
-		ReasonCode: "return_in",
-		SourceType: "order",
-		SourceRef:  e.OrderNo,
-		Remark:     remark,
-		Lines:      lines,
-	})
-}
-
 func transitionError(from, to string) string {
 	switch from {
 	case ordermodel.OrderStatusCancelled:

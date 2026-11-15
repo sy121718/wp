@@ -345,24 +345,6 @@ func (s *Service) markNavigationStaleInTx(ctx context.Context, tx *gorm.DB, proj
 	return nil
 }
 
-func (s *Service) invalidateNavigation(ctx context.Context, projectID, navigationID string) {
-	projectID = strings.TrimSpace(projectID)
-	navigationID = strings.TrimSpace(navigationID)
-	if projectID == "" || navigationID == "" {
-		return
-	}
-	if s.staleMenu == nil {
-		logger.Scene("navigation").With("project_id", projectID).With("navigation_id", navigationID).
-			Error(errors.New("导航失效派发端口未注入"),
-				"菜单项变更未派发 stale，按项引用它的页面/实例会停在旧菜单上；请检查装配（wiring: navigation.SetMenuStaleDispatcher）")
-		return
-	}
-	if err := s.staleMenu.InvalidateNavigation(ctx, projectID, navigationID); err != nil {
-		logger.Scene("navigation").With("project_id", projectID).With("navigation_id", navigationID).
-			Error(err, "菜单项变更后的失效派发失败（产物保持原状，需手动重建）")
-	}
-}
-
 func (s *Service) InvalidateMenuLabels(ctx context.Context, projectID string, kinds []string) {
 	for _, kind := range kinds {
 		if ctx.Err() != nil {

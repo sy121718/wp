@@ -666,21 +666,6 @@ func (s *Service) publishAllLangs(ctx context.Context, inst *presentationmodel.I
 	return "", fmt.Errorf("发布会话连续 %d 次被并发的发布批次推进实例状态，本次中止: %w", publishAttempts, moved)
 }
 
-func (s *Service) finalizeMultiLangBatch(ctx context.Context, inst *presentationmodel.InstanceEntity,
-	snapID, primaryArtifactID string, now time.Time) error {
-	if strings.TrimSpace(primaryArtifactID) == "" || strings.TrimSpace(snapID) == "" {
-		return errors.New("多语言发布缺少默认语言产物或快照，无法推进实例指针")
-	}
-	inst.CurrentSnapshotID = &snapID
-	inst.StagedSnapshotID = &snapID
-	inst.StagedArtifactID = &primaryArtifactID
-	inst.ActiveArtifactID = &primaryArtifactID
-	inst.Stale = false
-	inst.PublishedAt = &now
-	inst.UpdatedAt = now
-	return s.m.UpdateInstancePointers(ctx, inst)
-}
-
 func (s *Service) markBatchUnconverged(ctx context.Context, inst *presentationmodel.InstanceEntity, cause error) {
 	inst.Stale = true
 	if _, err := s.m.MarkStale(ctx, inst.ProjectID, []string{inst.ID}, time.Now().UTC()); err != nil {
