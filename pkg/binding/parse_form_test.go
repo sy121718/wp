@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -149,5 +150,120 @@ func TestParseFormHookSeesMultipartValues(t *testing.T) {
 	req, err := ParseForm[formHookReq](c)
 	if err != nil || req.Note != "hello" {
 		t.Fatalf("BindForm 钩子应收到 multipart body 值：%+v err=%v", req, err)
+	}
+}
+
+// 上下文或请求缺失时没有可解析的声明编码：「无法证明是表单」就要报错，
+// 既不能 panic，也不能当成空表单放行。
+func TestParseFormNilContextAndRequest(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	if req, err := ParseForm[parseFormReq](nil); !errors.Is(err, ErrFormContentType) {
+		t.Fatalf("nil 上下文应返回 ErrFormContentType，实际 req=%+v err=%v", req, err)
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	if req, err := ParseForm[parseFormReq](c); !errors.Is(err, ErrFormContentType) {
+		t.Fatalf("请求缺失应返回 ErrFormContentType，实际 req=%+v err=%v", req, err)
+	}
+}
+
+// 只有空白的 Content-Type 与缺失等价：去掉空白后没有可解析的媒体类型。
+func TestParseFormWhitespaceOnlyContentType(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body"))
+	c.Request.Header.Set("Content-Type", "   ")
+
+	req, err := ParseForm[parseFormReq](c)
+	if !errors.Is(err, ErrFormContentType) {
+		t.Fatalf("空白 Content-Type 应返回 ErrFormContentType，实际 req=%+v err=%v", req, err)
+	}
+}
+
+// 媒体类型按 RFC 大小写不敏感、声明两侧允许空白：解析器归一后再精确比较仍然成立。
+func TestParseFormAcceptsMediaTypeCaseAndWhitespace(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct{ name, contentType string }{
+		{"urlencoded 大小写变体", "Application/X-WWW-Form-UrlEncoded"},
+		{"urlencoded 前导空白", "  application/x-www-form-urlencoded"},
+		{"urlencoded 参数前空白", "Application/X-WWW-Form-UrlEncoded ;charset=UTF-8"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=from-body"))
+			c.Request.Header.Set("Content-Type", tc.contentType)
+			req, err := ParseForm[parseFormReq](c)
+			if err != nil || req.ID != "from-body" {
+				t.Fatalf("%q 应正常绑定：%+v err=%v", tc.contentType, req, err)
+			}
+		})
+	}
+}
+
+// multipart 的大小写变体也要走 FormMultipart：分派按解析后的媒体类型，不按原始串。
+func TestParseFormAcceptsMultipartMediaTypeCase(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	if err := writer.WriteField("id", "from-multipart"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/save", &buf)
+	c.Request.Header.Set("Content-Type", strings.Replace(writer.FormDataContentType(), "multipart/form-data", "Multipart/Form-Data", 1))
+
+	req, err := ParseForm[parseFormReq](c)
+	if err != nil || req.ID != "from-multipart" {
+		t.Fatalf("大小写变体的 multipart 应正常绑定：%+v err=%v", req, err)
+	}
+}
+
+// 声明了 multipart 但缺 boundary 属于解析失败：分派已经放行，错误必须来自解析器本身，
+// 不能被报成「编码不是表单」——调用方看到的失败原因要指向真实问题。
+func TestParseFormMultipartWithoutBoundaryFails(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("--x--"))
+	c.Request.Header.Set("Content-Type", "multipart/form-data")
+
+	req, err := ParseForm[parseFormReq](c)
+	if err == nil {
+		t.Fatalf("缺少 boundary 的 multipart 应报错，实际绑定成功：%+v", req)
+	}
+	if errors.Is(err, ErrFormContentType) {
+		t.Fatalf("缺 boundary 属解析失败，不应报成编码不符：%v", err)
+	}
+}
+
+type formHookErrReq struct {
+	ID   string `form:"id"`
+	Note string `form:"note"`
+}
+
+var errFormHookBoom = errors.New("binding: 钩子拒绝该表单")
+
+func (r *formHookErrReq) BindForm(v url.Values) error {
+	r.Note = v.Get("note")
+	return errFormHookBoom
+}
+
+var _ FormBinder = (*formHookErrReq)(nil)
+
+// 钩子失败要把原错误原样交给调用方，并保留已绑定字段：
+// 回显用户输入不该再解析一遍请求体，错误也要能被 errors.Is 判定。
+func TestParseFormHookErrorKeepsBoundValues(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/save", bytes.NewBufferString("id=bound-before-hook&note=from-hook"))
+	c.Request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	req, err := ParseForm[formHookErrReq](c)
+	if !errors.Is(err, errFormHookBoom) {
+		t.Fatalf("钩子错误应原样返回，实际 err=%v", err)
+	}
+	if req.ID != "bound-before-hook" || req.Note != "from-hook" {
+		t.Fatalf("失败后应保留已绑定值：%+v", req)
 	}
 }

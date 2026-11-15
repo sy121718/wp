@@ -42,13 +42,6 @@ func formMediaType(c *gin.Context) (string, bool) {
 	}
 }
 
-// isMultipartBody 判断请求体声明的编码是否为 multipart/form-data。
-// 只看 Content-Type，不解析表单内容 —— 它与 FormPost 一样只读 body。
-func isMultipartBody(c *gin.Context) bool {
-	mt, ok := formMediaType(c)
-	return ok && mt == "multipart/form-data"
-}
-
 type QueryBinder interface {
 	BindQuery(url.Values) error
 }
@@ -90,14 +83,14 @@ var ErrFormContentType = errors.New("binding: 表单端点只接受 application/
 // 没有 Content-Type 的请求同样拒绝 —— 无法证明它是表单，就不按表单处理。
 func ParseForm[T any](c *gin.Context) (*T, error) {
 	var req T
-	var binder ginbinding.Binding
-	switch {
-	case isMultipartBody(c):
-		binder = ginbinding.FormMultipart
-	case isURLEncodedBody(c):
-		binder = ginbinding.FormPost
-	default:
+	// 只解析一次 Content-Type：formMediaType 只放行两种表单编码，ok 为真后非 multipart 即 urlencoded。
+	mt, ok := formMediaType(c)
+	if !ok {
 		return &req, ErrFormContentType
+	}
+	var binder ginbinding.Binding = ginbinding.FormPost
+	if mt == "multipart/form-data" {
+		binder = ginbinding.FormMultipart
 	}
 	if err := c.ShouldBindWith(&req, binder); err != nil {
 		return &req, err
@@ -108,12 +101,6 @@ func ParseForm[T any](c *gin.Context) (*T, error) {
 		}
 	}
 	return &req, nil
-}
-
-// isURLEncodedBody 判断请求体是否为 urlencoded 表单。
-func isURLEncodedBody(c *gin.Context) bool {
-	mt, ok := formMediaType(c)
-	return ok && mt == "application/x-www-form-urlencoded"
 }
 
 // bodyValues 返回请求体里的表单值：urlencoded 用 PostForm，
@@ -127,10 +114,6 @@ func bodyValues(c *gin.Context) url.Values {
 		return url.Values(c.Request.MultipartForm.Value)
 	}
 	return c.Request.PostForm
-}
-
-type listQueryTagger interface {
-	setListQuery(string)
 }
 
 func listQueryTag(req any) []string {
