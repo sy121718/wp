@@ -1,15 +1,15 @@
 package pipeline
 
 import (
-	"go_wp/pkg/publish"
 	"context"
+	"go_wp/pkg/publish"
 	"strings"
 
-	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/seo"
 )
 
@@ -83,7 +83,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			if p.Plan != nil {
 				frozen.References = p.Plan.References.Clone()
 			}
-			CompileUsageFromContext(p.Ctx).SetPublicationPlan(frozen)
+			publish.CompileUsageFromContext(p.Ctx).SetPublicationPlan(frozen)
 		}
 
 		published := ports.RoutePublished

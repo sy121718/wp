@@ -167,7 +167,8 @@ func TestConvergePendingReceiptsFastPathWithoutTicker(t *testing.T) {
 	if !ok {
 		t.Fatalf("页面服务类型不符，无法启动收敛调度: %T", svc)
 	}
-	pageservice.StartPendingReceiptConvergenceSchedulerWithInterval(impl, time.Hour)
+	stop := pageservice.StartPendingReceiptConvergenceSchedulerWithInterval(context.Background(), impl, time.Hour)
+	t.Cleanup(stop)
 
 	waitForCondition(t, 10*time.Second, "收敛调度没有在预期时间内完成启动首跑", func() bool {
 		_, last, err := impl.PendingReceiptStatus(ctx)

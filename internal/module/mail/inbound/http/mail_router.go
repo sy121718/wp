@@ -11,13 +11,13 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
 
-// SetupMailRoutes 装配邮件路由；返回的 stop 取消本模块启动的后台循环并等待在途一轮结束，
-// 调用方必须在关闭数据库之前调用它（装配层登记到停止表）。
-func SetupMailRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB, pages *gin.RouterGroup) (mailcontract.MailService, func()) {
+// SetupMailRoutes 装配邮件路由；返回的后台任务由装配层统一启动与停止。
+func SetupMailRoutes(rg *mw.RouteGroup, db *gorm.DB, pages *gin.RouterGroup) (mailcontract.MailService, []lifecycle.BackgroundTask) {
 	secret := ""
 	if v, err := config.GetViper(); err == nil && v != nil {
 		secret = v.GetString("app.secret")
@@ -31,8 +31,6 @@ func SetupMailRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB, pages 
 	mailservice.RegisterMailTrackTaskHandler(db)
 
 	mailservice.RegisterMailAutomationTaskHandler(db, secret)
-
-	stop := startMailBackgroundTasks(ctx, svc)
 
 	handle := NewHandle(svc)
 	g := rg.Group("/mail")
@@ -73,16 +71,17 @@ func SetupMailRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB, pages 
 
 	setupMailPageRoutes(rg.Registry(), pages, svc)
 
-	return svc, stop
+	return svc, mailBackgroundTasks(svc)
 }
 
-// startMailBackgroundTasks 启动邮件模块的两个周期任务并合并停止句柄。
-// 两者都接装配级 ctx：收尾时先 cancel、再等这一轮退出，最后才关数据库。
-func startMailBackgroundTasks(ctx context.Context, svc *mailservice.Service) func() {
-	stopRetention := mailservice.StartMailRetentionScheduler(ctx, svc)
-	stopAutomation := mailservice.StartMailAutomationScheduler(ctx, svc)
-	return func() {
-		stopRetention()
-		stopAutomation()
+// mailBackgroundTasks 登记邮件模块的两个周期任务；启动与停止统一由装配层负责。
+func mailBackgroundTasks(svc *mailservice.Service) []lifecycle.BackgroundTask {
+	return []lifecycle.BackgroundTask{
+		{Name: "mail.retention", Start: func(ctx context.Context) func() {
+			return mailservice.StartMailRetentionScheduler(ctx, svc)
+		}},
+		{Name: "mail.automation", Start: func(ctx context.Context) func() {
+			return mailservice.StartMailAutomationScheduler(ctx, svc)
+		}},
 	}
 }

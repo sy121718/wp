@@ -196,16 +196,6 @@ func runPluginPatrolLoop(parent context.Context, round func(context.Context), in
 	return cancel, waitFn
 }
 
-func safePluginPatrolRound(round func()) {
-	defer func() {
-		if r := recover(); r != nil {
-			logger.Scene("plugin-patrol").Error(fmt.Errorf("panic: %v", r),
-				"插件产物巡检单轮 panic（已收敛，下一轮照常；不影响进程）")
-		}
-	}()
-	round()
-}
-
 // StartPluginPatrolScheduler 启动巡检；返回的 stop 取消循环并等待在途一轮结束。
 func StartPluginPatrolScheduler(ctx context.Context, svc *Service) func() {
 	if utils.IsTestProcess() {

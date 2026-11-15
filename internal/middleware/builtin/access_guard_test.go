@@ -298,7 +298,7 @@ func TestAccessGuardMetaCorruptedFailsClosed(t *testing.T) {
 		t.Fatalf("读链接失败: %v", err)
 	}
 	dir := filepath.Clean(filepath.Join(publish.ActiveRoot(), target))
-	if err := os.WriteFile(filepath.Join(dir, pipeline.GuardMetaFileName), []byte(`{"version":1}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, publish.GuardMetaFileName), []byte(`{"version":1}`), 0o644); err != nil {
 		t.Fatalf("写坏元数据失败: %v", err)
 	}
 	r := newGuardTestRouter()
@@ -358,7 +358,7 @@ func TestAccessCookieExpiredRejected(t *testing.T) {
 	value, err := codec.encode(accessPayload{
 		V: accessCookieVersion,
 		T: time.Now().Add(-13 * time.Hour).Unix(),
-		F: pipeline.GuardFingerprint("whatever"),
+		F: publish.GuardFingerprint("whatever"),
 		P: []string{"about"},
 	})
 	if err != nil {

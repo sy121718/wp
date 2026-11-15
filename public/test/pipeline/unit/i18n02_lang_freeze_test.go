@@ -10,6 +10,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/i18n"
+	publish "go_wp/pkg/publish"
 )
 
 type stubLangProject struct {
@@ -171,8 +172,8 @@ func TestLocaleViewForbiddenPolicyEmitsNoAlternates(t *testing.T) {
 }
 
 func TestSiteCompileOptionsRecordFrozenLangsIntoUsage(t *testing.T) {
-	usage := &pipeline.CompileUsage{}
-	ctx := pipeline.WithCompileUsage(context.Background(), usage)
+	usage := &publish.CompileUsage{}
+	ctx := publish.WithCompileUsage(context.Background(), usage)
 	project := &stubLangProject{langs: []string{"zh-CN", "ar"}}
 	if _, err := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 		Project: project, RoutePublished: func(string) bool { return true },
@@ -196,7 +197,7 @@ func TestSiteCompileOptionsRecordFrozenLangsIntoUsage(t *testing.T) {
 }
 
 func TestPublisherBuildFailsWhenPublishLangTableUnreadable(t *testing.T) {
-	p, _, _, root := newPublisherEnv(t, pipeline.WithCompile(func(ctx context.Context, in pipeline.BuildInput) ([]byte, error) {
+	p, _, _, root := newPublisherEnv(t, publish.WithCompile(func(ctx context.Context, in publish.BuildInput) ([]byte, error) {
 
 		if _, err := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 			Project:        &stubLangProject{err: errors.New("数据库不可用")},
@@ -209,7 +210,7 @@ func TestPublisherBuildFailsWhenPublishLangTableUnreadable(t *testing.T) {
 		return []byte("<!DOCTYPE html><html></html>"), nil
 	}))
 
-	if _, err := p.SaveDraftInput("page-1", 0, pipeline.Draft{Path: "/about", Lang: "zh-CN", DocJSON: []byte(docV1)}); err != nil {
+	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: "/about", Lang: "zh-CN", DocJSON: []byte(docV1)}); err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
 	}
 	hash, err := p.Build(context.Background(), "page-1", 1)

@@ -648,7 +648,7 @@ func previewValidationProblem(page *builder.Page) error {
 	return nil
 }
 
-func (s *Service) assembleCompile(ctx context.Context, in pipeline.BuildInput) ([]byte, error) {
+func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) {
 	page, err := builder.ParsePage(in.DocJSON)
 	if err != nil {
 		logger.Scene("build").With("err", err).Warn("页面文档解析失败，回退默认编译")

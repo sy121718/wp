@@ -3,29 +3,28 @@ package pageservice
 import (
 	"errors"
 	"fmt"
+	publish "go_wp/pkg/publish"
 	"testing"
-
-	"go_wp/internal/pipeline"
 )
 
 func TestPageHasPublishedState(t *testing.T) {
 	cases := []struct {
 		name string
-		rec  *pipeline.PageRecord
+		rec  *publish.PageRecord
 		want bool
 	}{
 		{"nil 记录", nil, false},
-		{"空记录", &pipeline.PageRecord{}, false},
-		{"有激活指针", &pipeline.PageRecord{ActiveHash: "h1"}, true},
-		{"无指针但有已发布历史", &pipeline.PageRecord{
-			Histories: []*pipeline.HistoryEntry{{Status: pipeline.StatePublished, Hash: "h2"}},
+		{"空记录", &publish.PageRecord{}, false},
+		{"有激活指针", &publish.PageRecord{ActiveHash: "h1"}, true},
+		{"无指针但有已发布历史", &publish.PageRecord{
+			Histories: []*publish.HistoryEntry{{Status: publish.StatePublished, Hash: "h2"}},
 		}, true},
-		{"只有草稿历史", &pipeline.PageRecord{
-			Histories: []*pipeline.HistoryEntry{{Status: pipeline.StateSuperseded, Hash: "h3"}},
+		{"只有草稿历史", &publish.PageRecord{
+			Histories: []*publish.HistoryEntry{{Status: publish.StateSuperseded, Hash: "h3"}},
 		}, false},
-		{"指针为空串 + 草稿历史", &pipeline.PageRecord{
+		{"指针为空串 + 草稿历史", &publish.PageRecord{
 			ActiveHash: "",
-			Histories:  []*pipeline.HistoryEntry{{Status: pipeline.StateSuperseded}},
+			Histories:  []*publish.HistoryEntry{{Status: publish.StateSuperseded}},
 		}, false},
 	}
 	for _, c := range cases {
@@ -39,13 +38,13 @@ func TestActiveHashOf(t *testing.T) {
 	if got := activeHashOf(nil); got != "" {
 		t.Errorf("nil 记录应返回空串，实际 %q", got)
 	}
-	if got := activeHashOf(&pipeline.PageRecord{
+	if got := activeHashOf(&publish.PageRecord{
 		ActiveHash: "",
-		Histories:  []*pipeline.HistoryEntry{{Status: pipeline.StatePublished, Hash: "h-old"}},
+		Histories:  []*publish.HistoryEntry{{Status: publish.StatePublished, Hash: "h-old"}},
 	}); got != "" {
 		t.Errorf("指针为空时应返回空串（历史里的 hash 不代表线上内容），实际 %q", got)
 	}
-	if got := activeHashOf(&pipeline.PageRecord{ActiveHash: "h-live"}); got != "h-live" {
+	if got := activeHashOf(&publish.PageRecord{ActiveHash: "h-live"}); got != "h-live" {
 		t.Errorf("应返回激活 hash，实际 %q", got)
 	}
 }
@@ -56,10 +55,10 @@ func TestMapPublishError(t *testing.T) {
 		in   error
 		want error
 	}{
-		{"版本冲突", pipeline.ErrVersionConflict, ErrDraftVersionConflict},
-		{"无暂存产物", pipeline.ErrNoStagedArtifact, ErrNoStagedArtifact},
-		{"回滚路径不符", pipeline.ErrRollbackPathMismatch, ErrRebuildRequired},
-		{"页面不存在", pipeline.ErrPageNotFound, ErrPageNotFound},
+		{"版本冲突", publish.ErrVersionConflict, ErrDraftVersionConflict},
+		{"无暂存产物", publish.ErrNoStagedArtifact, ErrNoStagedArtifact},
+		{"回滚路径不符", publish.ErrRollbackPathMismatch, ErrRebuildRequired},
+		{"页面不存在", publish.ErrPageNotFound, ErrPageNotFound},
 	}
 	for _, c := range cases {
 		if got := mapPublishError(c.in); !errors.Is(got, c.want) {

@@ -26,6 +26,7 @@ import (
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
 	"go_wp/pkg/seo/compliance"
@@ -103,7 +104,7 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	s.inspectBuiltArtifact(ctx, page.ProjectID, hash, path, lang, s.pathListedInSitemap(path))
 	logger.Scene("build").With("pageId", page.ID).With("hash", hash).Info("构建完成")
 	return &pagedto.PublishResp{
-		PageID: page.ID, Status: pipeline.StateReady,
+		PageID: page.ID, Status: publish.StateReady,
 		StagedHash: hash, DraftPath: page.DraftPath,
 	}, nil
 }
@@ -414,7 +415,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		s.refreshPeerLocaleLinks(ctx, page, plan, lang)
 	}
 	return &pagedto.PublishResp{
-		PageID: page.ID, Status: pipeline.StatePublished, ActiveHash: hash,
+		PageID: page.ID, Status: publish.StatePublished, ActiveHash: hash,
 		DraftPath: page.DraftPath, PublishedAt: now.Format(time.RFC3339),
 	}, nil
 }
@@ -634,7 +635,7 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 		}
 	}
 	st, _ := s.publisher.Status(page.ID)
-	respStatus := pipeline.StatePublished
+	respStatus := publish.StatePublished
 	if st != nil && st.Status != "" {
 		respStatus = st.Status
 	}
@@ -716,7 +717,7 @@ func (s *Service) ensureArtifactRow(ctx context.Context, page *pagemodel.PageEnt
 	return recorded.ID, art.Manifest.Dependencies, nil
 }
 
-func activeHashOf(rec *pipeline.PageRecord) string {
+func activeHashOf(rec *publish.PageRecord) string {
 	if rec == nil {
 		return ""
 	}
@@ -725,13 +726,13 @@ func activeHashOf(rec *pipeline.PageRecord) string {
 
 func mapPublishError(err error) error {
 	switch {
-	case errors.Is(err, pipeline.ErrVersionConflict):
+	case errors.Is(err, publish.ErrVersionConflict):
 		return ErrDraftVersionConflict
-	case errors.Is(err, pipeline.ErrNoStagedArtifact):
+	case errors.Is(err, publish.ErrNoStagedArtifact):
 		return ErrNoStagedArtifact
-	case errors.Is(err, pipeline.ErrRollbackPathMismatch):
+	case errors.Is(err, publish.ErrRollbackPathMismatch):
 		return ErrRebuildRequired
-	case errors.Is(err, pipeline.ErrPageNotFound):
+	case errors.Is(err, publish.ErrPageNotFound):
 		return ErrPageNotFound
 	default:
 		return err
@@ -739,9 +740,9 @@ func mapPublishError(err error) error {
 }
 
 func (s *Service) syncKernel(path, lang string, doc json.RawMessage, pageID string, plan *publish.PublicationPlan) error {
-	draft := pipeline.Draft{Path: path, Lang: lang, DocJSON: doc, Plan: plan}
+	draft := publish.Draft{Path: path, Lang: lang, DocJSON: doc, Plan: plan}
 	st, err := s.publisher.Status(pageID)
-	if errors.Is(err, pipeline.ErrPageNotFound) {
+	if errors.Is(err, publish.ErrPageNotFound) {
 		_, err = s.publisher.SaveDraftInput(pageID, 0, draft)
 		return err
 	}
@@ -750,7 +751,7 @@ func (s *Service) syncKernel(path, lang string, doc json.RawMessage, pageID stri
 	}
 	if st.Path != path || st.Lang != lang {
 
-		s.publisher.LoadRecord(&pipeline.PageRecord{ID: pageID})
+		s.publisher.LoadRecord(&publish.PageRecord{ID: pageID})
 		_, err = s.publisher.SaveDraftInput(pageID, 0, draft)
 		return err
 	}
@@ -760,12 +761,12 @@ func (s *Service) syncKernel(path, lang string, doc json.RawMessage, pageID stri
 
 func (s *Service) restoreKernelForHistory(page *pagemodel.PageEntity, target *artifactcontract.ArtifactResp) error {
 	doc := page.DraftDocumentFor(target.SourceDocument)
-	rec := &pipeline.PageRecord{
-		ID: page.ID, Path: target.CanonicalPath, Version: 1, Status: pipeline.StatePublished,
+	rec := &publish.PageRecord{
+		ID: page.ID, Path: target.CanonicalPath, Version: 1, Status: publish.StatePublished,
 		DocumentJSON: doc, Plan: publicationPlanFromManifest(target.Manifest),
-		Histories: []*pipeline.HistoryEntry{{
+		Histories: []*publish.HistoryEntry{{
 			Hash: target.ArtifactHash, Path: target.CanonicalPath,
-			Status: pipeline.StateSuperseded, Order: 1,
+			Status: publish.StateSuperseded, Order: 1,
 		}},
 	}
 	s.publisher.LoadRecord(rec)
@@ -775,7 +776,7 @@ func (s *Service) restoreKernelForHistory(page *pagemodel.PageEntity, target *ar
 func (s *Service) restoreKernelForUpdate(ctx context.Context, page *pagemodel.PageEntity, publishedPath string, plan *publish.PublicationPlan) error {
 	doc := page.DraftDocument
 	activeHash := ""
-	histories := []*pipeline.HistoryEntry{}
+	histories := []*publish.HistoryEntry{}
 	if page.ActiveArtifactID != nil && *page.ActiveArtifactID != "" {
 		art, err := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: *page.ActiveArtifactID})
 		if err != nil {
@@ -783,14 +784,14 @@ func (s *Service) restoreKernelForUpdate(ctx context.Context, page *pagemodel.Pa
 			return fmt.Errorf("页面活动产物缺失（artifact_id=%s），无法修改 URL: %w", *page.ActiveArtifactID, err)
 		}
 		activeHash = art.ArtifactHash
-		histories = append(histories, &pipeline.HistoryEntry{
+		histories = append(histories, &publish.HistoryEntry{
 			Hash: art.ArtifactHash, Path: art.CanonicalPath,
-			Status: pipeline.StatePublished, Order: 1,
+			Status: publish.StatePublished, Order: 1,
 		})
 		doc = page.DraftDocumentFor(art.SourceDocument)
 	}
-	rec := &pipeline.PageRecord{
-		ID: page.ID, Path: publishedPath, Version: 1, Status: pipeline.StatePublished,
+	rec := &publish.PageRecord{
+		ID: page.ID, Path: publishedPath, Version: 1, Status: publish.StatePublished,
 		DocumentJSON: doc, ActiveHash: activeHash, Histories: histories,
 		Plan: plan,
 	}
@@ -821,7 +822,7 @@ func (s *Service) kernelVersion(pageID string) int {
 	return 1
 }
 
-func pageHasPublishedState(rec *pipeline.PageRecord) bool {
+func pageHasPublishedState(rec *publish.PageRecord) bool {
 	if rec == nil {
 		return false
 	}
@@ -829,7 +830,7 @@ func pageHasPublishedState(rec *pipeline.PageRecord) bool {
 		return true
 	}
 	for _, h := range rec.Histories {
-		if h.Status == pipeline.StatePublished {
+		if h.Status == publish.StatePublished {
 			return true
 		}
 	}
@@ -1077,7 +1078,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 			return nil, err
 		}
 		st, _ := s.publisher.Status(page.ID)
-		status := pipeline.StateDraft
+		status := publish.StateDraft
 		if st != nil && st.Status != "" {
 			status = st.Status
 		}
@@ -1109,7 +1110,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		return nil, ErrPublishLedgerUnavailable
 	}
 
-	var st *pipeline.PageRecord
+	var st *publish.PageRecord
 	var artifactRowID string
 	var deps []publish.Dependency
 	var updated bool
@@ -1167,7 +1168,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 			s.NotifyPendingReceipt()
 		}
 	}
-	status := pipeline.StatePublished
+	status := publish.StatePublished
 	if st != nil && st.Status != "" {
 		status = st.Status
 	}
@@ -1193,7 +1194,7 @@ func (s *Service) publishedPathOf(ctx context.Context, page *pagemodel.PageEntit
 	return "", nil
 }
 
-func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.PageEntity, lang string, st *pipeline.PageRecord, kernelNewPath, newPath, oldPath, publishedPath string, withRedirect bool, routeLangs []string, plan publish.PublicationPlan, persistPlan bool, receiptID string, receiptSeq int64, artifactRowID string, deps []publish.Dependency) (updated bool, txErr error) {
+func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.PageEntity, lang string, st *publish.PageRecord, kernelNewPath, newPath, oldPath, publishedPath string, withRedirect bool, routeLangs []string, plan publish.PublicationPlan, persistPlan bool, receiptID string, receiptSeq int64, artifactRowID string, deps []publish.Dependency) (updated bool, txErr error) {
 
 	activationPlan := (*publish.PublicationPlan)(nil)
 	if persistPlan {
@@ -2561,46 +2562,40 @@ func (s *Service) oldestPendingReceiptAge(ctx context.Context) time.Duration {
 	return 0
 }
 
-func StartPendingReceiptConvergenceScheduler(svc *Service) {
+func StartPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service) func() {
 	if utils.IsTestProcess() {
-		return
+		return func() {}
 	}
-	startPendingReceiptConvergenceScheduler(svc, pendingReceiptConvergeInterval)
+	return startPendingReceiptConvergenceScheduler(ctx, svc, pendingReceiptConvergeInterval)
 }
 
-func StartPendingReceiptConvergenceSchedulerWithInterval(svc *Service, interval time.Duration) {
-	startPendingReceiptConvergenceScheduler(svc, interval)
+func StartPendingReceiptConvergenceSchedulerWithInterval(ctx context.Context, svc *Service, interval time.Duration) func() {
+	return startPendingReceiptConvergenceScheduler(ctx, svc, interval)
 }
 
-func startPendingReceiptConvergenceScheduler(svc *Service, interval time.Duration) {
+func startPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service, interval time.Duration) func() {
 	if svc == nil {
-		return
+		return func() {}
 	}
 	if interval <= 0 {
 		interval = pendingReceiptConvergeInterval
 	}
-	go func() {
-
-		startupCtx, cancelStartup := context.WithTimeout(context.Background(), pendingReceiptStartupTimeout)
-		_, _, _ = svc.RecoverPendingPublications(startupCtx)
-		cancelStartup()
-
-		converge := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), pendingReceiptConvergeTimeout)
-			defer cancel()
-			_, _ = svc.ConvergePendingReceipts(ctx)
-		}
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				converge()
-			case <-svc.convergeWake:
-				converge()
+	firstRound := true
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			if firstRound {
+				firstRound = false
+				startupCtx, cancelStartup := context.WithTimeout(roundCtx, pendingReceiptStartupTimeout)
+				_, _, _ = svc.RecoverPendingPublications(startupCtx)
+				cancelStartup()
 			}
-		}
-	}()
+			convergeCtx, cancelConverge := context.WithTimeout(roundCtx, pendingReceiptConvergeTimeout)
+			_, _ = svc.ConvergePendingReceipts(convergeCtx)
+			cancelConverge()
+		},
+		Interval: interval,
+		Wake:     svc.convergeWake,
+	}.Start(ctx)
 }
 
 const maxAutoRebuildPages = 20
@@ -2819,7 +2814,7 @@ func (s *Service) RebuildArtifact(ctx context.Context, req *pagedto.RebuildArtif
 		return res, nil
 	}
 
-	rebuilt, rerr := s.publisher.RestoreArtifact(ctx, pipeline.BuildInput{
+	rebuilt, rerr := s.publisher.RestoreArtifact(ctx, publish.BuildInput{
 		PageID:  art.PageID,
 		Lang:    art.Lang,
 		Path:    art.CanonicalPath,

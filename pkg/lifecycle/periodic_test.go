@@ -131,3 +131,26 @@ func TestPeriodicTaskRoundTimeoutDerivesFromParent(t *testing.T) {
 		t.Fatal("单轮超时不应取消父 ctx")
 	}
 }
+
+// Stop 自己取消派生 ctx：调用方即使没有父 cancel，也必须能停住并等待。
+func TestPeriodicTaskStopCancelsWithoutParentCancel(t *testing.T) {
+	started := make(chan struct{})
+	stop := PeriodicTask{
+		Interval: time.Hour,
+		Round: func(context.Context) {
+			select {
+			case <-started:
+			default:
+				close(started)
+			}
+		},
+	}.Start(context.Background())
+	<-started
+	done := make(chan struct{})
+	go func() { stop(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("父 ctx 未取消时 Stop 也应当自己取消派生 ctx 并返回")
+	}
+}

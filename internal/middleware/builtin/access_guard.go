@@ -19,7 +19,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -103,7 +102,7 @@ func activeEntryDir(entry string) (dir string, ok bool) {
 
 func isInternalArtifactRequest(clean string) bool {
 	base := filepath.Base(filepath.FromSlash(clean))
-	return base == pipeline.GuardMetaFileName || base == pipeline.GuardPageFileName
+	return base == publish.GuardMetaFileName || base == publish.GuardPageFileName
 }
 
 func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
@@ -151,7 +150,7 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 			return
 		}
 		sitePath := sitePathOf(entry)
-		guard, gerr := pipeline.ReadGuardMeta(dir)
+		guard, gerr := publish.ReadGuardMeta(dir)
 		if gerr != nil {
 
 			serveGuardDenied(c, nil, dir, sitePath, accessWrongPasswordStatus)
@@ -169,7 +168,7 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 	}
 }
 
-func guardAllows(c *gin.Context, guard *pipeline.GuardMeta, entry string) bool {
+func guardAllows(c *gin.Context, guard *publish.GuardMeta, entry string) bool {
 	switch guard.Type {
 	case builder.AccessMembers:
 		return accessVisitorLoggedIn(c)
@@ -181,16 +180,16 @@ func guardAllows(c *gin.Context, guard *pipeline.GuardMeta, entry string) bool {
 	}
 }
 
-func serveGuardDenied(c *gin.Context, guard *pipeline.GuardMeta, dir, sitePath string, status int) {
-	meta := pipeline.GuardMeta{Type: builder.AccessPassword}
+func serveGuardDenied(c *gin.Context, guard *publish.GuardMeta, dir, sitePath string, status int) {
+	meta := publish.GuardMeta{Type: builder.AccessPassword}
 	if guard != nil {
 		meta = *guard
 	}
 	c.Header("Cache-Control", "private, no-store")
 	if dir != "" {
-		if body, ok := pipeline.GuardPageBody(dir); ok {
+		if body, ok := publish.GuardPageBody(dir); ok {
 
-			c.Data(status, "text/html; charset=utf-8", pipeline.GuardPageWithPath(body, sitePath))
+			c.Data(status, "text/html; charset=utf-8", publish.GuardPageWithPath(body, sitePath))
 			c.Abort()
 			return
 		}
@@ -363,7 +362,7 @@ func accessUnlockHandler(c *gin.Context) {
 		serveUnlockFailure(c, nil, back, false)
 		return
 	}
-	guard, gerr := pipeline.ReadGuardMeta(dir)
+	guard, gerr := publish.ReadGuardMeta(dir)
 	if gerr != nil || guard == nil {
 
 		serveUnlockFailure(c, nil, back, false)
@@ -396,8 +395,8 @@ func accessUnlockHandler(c *gin.Context) {
 	c.Redirect(http.StatusFound, back)
 }
 
-func serveUnlockFailure(c *gin.Context, guard *pipeline.GuardMeta, back string, showError bool) {
-	meta := pipeline.GuardMeta{Type: builder.AccessPassword}
+func serveUnlockFailure(c *gin.Context, guard *publish.GuardMeta, back string, showError bool) {
+	meta := publish.GuardMeta{Type: builder.AccessPassword}
 	if guard != nil {
 		meta = *guard
 	}

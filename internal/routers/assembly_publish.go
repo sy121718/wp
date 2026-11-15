@@ -84,10 +84,11 @@ func (a *assembly) buildPublishingModules() {
 	presetSetter.SetPresetResolver(presets.BusinessPresetRegistry{})
 	marks.mark(portBlockPresetResolver)
 
-	presentationSvc := presentationhttp.SetupPresentationRoutes(authorizedAPI, db, contentTemplateSvc, entityRegistry, projectService, blockSvc, collectionRegistry, publicationSvc)
+	presentationSvc, presentationTasks := presentationhttp.SetupPresentationRoutes(authorizedAPI, db, contentTemplateSvc, entityRegistry, projectService, blockSvc, collectionRegistry, publicationSvc)
+	a.addBackgroundTasks(presentationTasks...)
 
-	pluginSvc, stopPluginPatrol := pluginhttp.SetupPluginRoutes(a.bgCtx, authorizedAPI, db, adminAuthzSvc)
-	a.stopPatrols = append(a.stopPatrols, stopPluginPatrol)
+	pluginSvc, pluginTasks := pluginhttp.SetupPluginRoutes(authorizedAPI, db, adminAuthzSvc)
+	a.addBackgroundTasks(pluginTasks...)
 
 	marks.mark(portPluginAdminAuthz)
 
@@ -132,7 +133,8 @@ func (a *assembly) buildPublishingModules() {
 	}
 	marks.mark(portProductArchiveEnsurer)
 
-	pageService := pagehttp.SetupPageRoutes(authorizedAPI, db, artifactSvc, publicationSvc, projectService, blockSvc, pluginSvc, collectionResolver, navigationSvc, mediaSvc, a.adminPages, a.workbenchPages)
+	pageService, pageTasks := pagehttp.SetupPageRoutes(authorizedAPI, db, artifactSvc, publicationSvc, projectService, blockSvc, pluginSvc, collectionResolver, navigationSvc, mediaSvc, a.adminPages, a.workbenchPages)
+	a.addBackgroundTasks(pageTasks...)
 
 	if pageTools, err := pagemcp.Tools(pageService); err != nil {
 		panic("页面工具装配失败：" + err.Error())
@@ -315,10 +317,14 @@ func (a *assembly) wirePublishingPorts() {
 
 	registerMenuStaleExecutor(buildSvc, pageService, presentationSvc)
 
-	a.stopPatrols = append(a.stopPatrols, buildSvc.StartWorkers(a.bgCtx, 2))
+	a.addBackgroundTask("build.workers", func(ctx context.Context) func() {
+		return buildSvc.StartWorkers(ctx, 2)
+	})
 
 	if config.RunMigrationsEnabled() {
-		a.stopPatrols = append(a.stopPatrols, pkgpartition.StartScheduler(a.bgCtx, a.db, schema.PartitionOptions()))
+		a.addBackgroundTask("partition.scheduler", func(ctx context.Context) func() {
+			return pkgpartition.StartScheduler(ctx, a.db, schema.PartitionOptions())
+		})
 	}
 
 	builtin.SetAccessGuardLoginProbe(newVisitorLoginProbe(a.userSvc))
@@ -487,7 +493,9 @@ func (a *assembly) startRuntimeTasks() {
 	if starter, ok := productSvc.(interface {
 		StartOutboxWorker(ctx context.Context, interval time.Duration) func()
 	}); ok {
-		a.stopPatrols = append(a.stopPatrols, starter.StartOutboxWorker(a.bgCtx, 0))
+		a.addBackgroundTask("product.outbox", func(ctx context.Context) func() {
+			return starter.StartOutboxWorker(ctx, 0)
+		})
 	} else {
 		panic("商品模块未提供依赖事件消费入口（StartOutboxWorker）")
 	}

@@ -1,6 +1,7 @@
 package analyticshttp
 
 import (
+	"context"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -13,6 +14,7 @@ import (
 	analyticsmodel "go_wp/internal/module/analytics/model"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 )
@@ -24,13 +26,10 @@ const (
 
 func SetupAnalyticsRoutes(rg *mw.RouteGroup, router *gin.Engine, db *gorm.DB,
 	sessionSecret string, pages *gin.RouterGroup,
-	projects projectcontract.ProjectService) analyticscontract.AnalyticsService {
+	projects projectcontract.ProjectService) (analyticscontract.AnalyticsService, []lifecycle.BackgroundTask) {
 	svc := analyticsservice.NewService(analyticsmodel.NewModel(db), resolveAnonSalt(sessionSecret))
 
 	svc.SetProjects(projects)
-	analyticsservice.StartAnalyticsRetentionScheduler(svc)
-
-	analyticsservice.StartAnalyticsRollupScheduler(svc)
 	handle := NewHandle(svc)
 
 	if router != nil {
@@ -46,7 +45,14 @@ func SetupAnalyticsRoutes(rg *mw.RouteGroup, router *gin.Engine, db *gorm.DB,
 
 	setupAnalyticsPageRoutes(rg.Registry(), pages, svc, projects)
 
-	return svc
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "analytics.retention", Start: func(ctx context.Context) func() {
+			return analyticsservice.StartAnalyticsRetentionScheduler(ctx, svc)
+		}},
+		{Name: "analytics.rollup", Start: func(ctx context.Context) func() {
+			return analyticsservice.StartAnalyticsRollupScheduler(ctx, svc)
+		}},
+	}
 }
 
 func resolveAnonSalt(sessionSecret string) string {

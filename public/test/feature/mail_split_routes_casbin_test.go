@@ -141,8 +141,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
-			_, stopMail := mailhttp.SetupMailRoutes(context.Background(), authorizedAPI, db, adminPages)
-			t.Cleanup(stopMail)
+			mailhttp.SetupMailRoutes(authorizedAPI, db, adminPages)
 		},
 	})
 	if err != nil {

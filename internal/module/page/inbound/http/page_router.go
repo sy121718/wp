@@ -1,9 +1,9 @@
 package pagehttp
 
 import (
+	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
@@ -17,8 +17,11 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -44,7 +47,7 @@ func SetupPageRoutes(rg *mw.RouteGroup, db *gorm.DB,
 	navigation navigationcontract.NavigationService,
 	media mediacontract.MediaService,
 	pages *gin.RouterGroup,
-	workbenchPages *gin.RouterGroup) pagecontract.PageService {
+	workbenchPages *gin.RouterGroup) (pagecontract.PageService, []lifecycle.BackgroundTask) {
 	model := pagemodel.NewPageModel(db)
 	svc := pageservice.NewService(model, artifacts, routes, projectService, blocks, plugins, content, navigation, media)
 	handle := NewHandle(svc)
@@ -54,10 +57,14 @@ func SetupPageRoutes(rg *mw.RouteGroup, db *gorm.DB,
 
 	registerPageRoutes(rg.Registry(), g, pages, workbenchPages, handle, adminHandle, svc, projectService)
 
-	pageservice.StartPageRetentionScheduler(svc)
-
-	pageservice.StartPendingReceiptConvergenceScheduler(svc)
-	return svc
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "page.retention", Start: func(ctx context.Context) func() {
+			return pageservice.StartPageRetentionScheduler(ctx, svc)
+		}},
+		{Name: "page.receipt_convergence", Start: func(ctx context.Context) func() {
+			return pageservice.StartPendingReceiptConvergenceScheduler(ctx, svc)
+		}},
+	}
 }
 
 func registerPageRoutes(reg *mw.Registry, g *mw.RouteGroup, pages, workbenchPages *gin.RouterGroup,

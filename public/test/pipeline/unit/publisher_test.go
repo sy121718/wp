@@ -18,13 +18,13 @@ const (
 	docV2 = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好"}}]}`
 )
 
-func newPublisherEnv(t *testing.T, opts ...pipeline.Option) (*pipeline.Publisher, *publish.LocalStore, *publish.LocalPublicationStore, string) {
+func newPublisherEnv(t *testing.T, opts ...publish.Option) (*publish.Publisher, *publish.LocalStore, *publish.LocalPublicationStore, string) {
 	t.Helper()
 	root := t.TempDir()
 	store := &publish.LocalStore{Root: root}
 	pub := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(root, "public/active")}
 	// 不注入编译函数就构建会显式失败；测试统一用应用默认编译。
-	p := pipeline.NewPublisher(store, pub, append([]pipeline.Option{pipeline.WithCompile(pipeline.DefaultCompile)}, opts...)...)
+	p := pipeline.NewPublisher(store, pub, append([]publish.Option{publish.WithCompile(pipeline.DefaultCompile)}, opts...)...)
 	return p, store, pub, root
 }
 
@@ -49,7 +49,7 @@ func TestPublisherLifecycle(t *testing.T) {
 		t.Fatalf("构建失败: %v", err)
 	}
 	st, _ := p.Status("page-1")
-	if st.Status != pipeline.StateReady || st.StagedHash != hash {
+	if st.Status != publish.StateReady || st.StagedHash != hash {
 		t.Errorf("构建后应为 ready 且有暂存产物: %+v", st)
 	}
 
@@ -61,13 +61,13 @@ func TestPublisherLifecycle(t *testing.T) {
 		t.Errorf("发布返回的哈希应为暂存产物哈希")
 	}
 	st, _ = p.Status("page-1")
-	if st.Status != pipeline.StatePublished || st.ActiveHash != hash {
+	if st.Status != publish.StatePublished || st.ActiveHash != hash {
 		t.Errorf("发布后应为 published: %+v", st)
 	}
 	if html := activeHTML(t, pub, "/about"); !strings.Contains(html, "<!DOCTYPE html>") {
 		t.Errorf("激活路径入口应为完整文档:\n%s", html)
 	}
-	if len(st.Histories) != 1 || st.Histories[0].Status != pipeline.StatePublished {
+	if len(st.Histories) != 1 || st.Histories[0].Status != publish.StatePublished {
 		t.Errorf("历史应记录一个 published 版本: %+v", st.Histories)
 	}
 }
@@ -100,10 +100,10 @@ func TestPublisherDeterminism(t *testing.T) {
 		t.Fatalf("二次发布失败: %v", err)
 	}
 	st, _ := p.Status("page-1")
-	if st.Histories[0].Status != pipeline.StateSuperseded {
+	if st.Histories[0].Status != publish.StateSuperseded {
 		t.Errorf("旧版本应转为 Superseded: %+v", st.Histories)
 	}
-	if st.Histories[1].Status != pipeline.StatePublished {
+	if st.Histories[1].Status != publish.StatePublished {
 		t.Errorf("新版本应为 Published: %+v", st.Histories)
 	}
 }
@@ -117,14 +117,14 @@ func TestPublisherVersionConflict(t *testing.T) {
 	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV2)); err != nil {
 		t.Fatalf("二次保存失败: %v", err)
 	}
-	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV1)); !errors.Is(err, pipeline.ErrVersionConflict) {
+	if _, err := p.SaveDraft("page-1", 1, "/about", []byte(docV1)); !errors.Is(err, publish.ErrVersionConflict) {
 		t.Errorf("旧版本写入应被拒绝: %v", err)
 	}
-	if _, err := p.Build(context.Background(), "page-1", 1); !errors.Is(err, pipeline.ErrVersionConflict) {
+	if _, err := p.Build(context.Background(), "page-1", 1); !errors.Is(err, publish.ErrVersionConflict) {
 		t.Errorf("基于旧版本的构建应被拒绝: %v", err)
 	}
 
-	if _, err := p.Publish("page-1"); !errors.Is(err, pipeline.ErrNoStagedArtifact) {
+	if _, err := p.Publish("page-1"); !errors.Is(err, publish.ErrNoStagedArtifact) {
 		t.Errorf("无暂存产物不允许发布: %v", err)
 	}
 }
@@ -132,7 +132,7 @@ func TestPublisherVersionConflict(t *testing.T) {
 func TestPublisherBuildFailure(t *testing.T) {
 	boom := errors.New("编译器故障")
 	p, _, pub, _ := newPublisherEnv(t,
-		pipeline.WithCompile(func(context.Context, pipeline.BuildInput) ([]byte, error) { return nil, boom }))
+		publish.WithCompile(func(context.Context, publish.BuildInput) ([]byte, error) { return nil, boom }))
 
 	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
@@ -141,10 +141,10 @@ func TestPublisherBuildFailure(t *testing.T) {
 		t.Fatalf("构建应失败: %v", err)
 	}
 	st, _ := p.Status("page-1")
-	if st.Status != pipeline.StateFailed || st.FailedReason == "" {
+	if st.Status != publish.StateFailed || st.FailedReason == "" {
 		t.Errorf("构建失败后应为 failed: %+v", st)
 	}
-	if _, err := p.Publish("page-1"); !errors.Is(err, pipeline.ErrNoStagedArtifact) {
+	if _, err := p.Publish("page-1"); !errors.Is(err, publish.ErrNoStagedArtifact) {
 		t.Errorf("构建失败后不允许发布: %v", err)
 	}
 	if insp, err := pub.Inspect("/about"); err != nil || insp.Kind != publish.PublicationNone {
@@ -180,7 +180,7 @@ func TestPublisherRollback(t *testing.T) {
 		t.Fatalf("回滚失败: %v", err)
 	}
 	st, _ := p.Status("page-1")
-	if st.ActiveHash != h1 || st.Status != pipeline.StatePublished {
+	if st.ActiveHash != h1 || st.Status != publish.StatePublished {
 		t.Errorf("回滚后应为 V1 活跃: %+v", st)
 	}
 	if html := activeHTML(t, pub, "/about"); strings.Contains(html, "你好") {
@@ -190,7 +190,7 @@ func TestPublisherRollback(t *testing.T) {
 	for _, h := range st.Histories {
 		found[h.Hash] = h.Status
 	}
-	if found[h1] != pipeline.StatePublished {
+	if found[h1] != publish.StatePublished {
 		t.Errorf("回滚目标版本应为 Published: %+v", st.Histories)
 	}
 }
@@ -208,7 +208,7 @@ func TestPublisherRollbackPathMismatch(t *testing.T) {
 	if _, err := p.UpdateURL(context.Background(), "page-1", "/about-us", false); err != nil {
 		t.Fatalf("URL 修改失败: %v", err)
 	}
-	if err := p.Rollback("page-1", h1); !errors.Is(err, pipeline.ErrRollbackPathMismatch) {
+	if err := p.Rollback("page-1", h1); !errors.Is(err, publish.ErrRollbackPathMismatch) {
 		t.Errorf("路径不一致的回滚应被拒绝: %v", err)
 	}
 }
@@ -234,7 +234,7 @@ func TestPublisherUpdateURLWithRedirect(t *testing.T) {
 		t.Errorf("应返回旧路径: %s", oldPath)
 	}
 	st, _ := p.Status("page-1")
-	if st.Path != "/about-us" || st.Status != pipeline.StatePublished {
+	if st.Path != "/about-us" || st.Status != publish.StatePublished {
 		t.Errorf("URL 修改后状态错误: %+v", st)
 	}
 
@@ -294,19 +294,19 @@ func TestPublisherUpdateURLGuards(t *testing.T) {
 		t.Error("非法路径应被拒绝")
 	}
 
-	if _, err := p.UpdateURL(context.Background(), "missing", "/x", true); !errors.Is(err, pipeline.ErrPageNotFound) {
+	if _, err := p.UpdateURL(context.Background(), "missing", "/x", true); !errors.Is(err, publish.ErrPageNotFound) {
 		t.Errorf("不存在页面应报错: %v", err)
 	}
 }
 
 func TestPublisherUpdateURLBuildFailure(t *testing.T) {
-	compile := func(ctx context.Context, in pipeline.BuildInput) ([]byte, error) {
+	compile := func(ctx context.Context, in publish.BuildInput) ([]byte, error) {
 		if strings.Contains(string(in.DocJSON), "boom") {
 			return nil, errors.New("boom")
 		}
 		return pipeline.DefaultCompile(ctx, in)
 	}
-	p, _, pub, _ := newPublisherEnv(t, pipeline.WithCompile(compile))
+	p, _, pub, _ := newPublisherEnv(t, publish.WithCompile(compile))
 
 	if _, err := p.SaveDraft("page-1", 0, "/about", []byte(docV1)); err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
@@ -345,7 +345,7 @@ func TestPublisherSaveDraftSnapshot(t *testing.T) {
 
 func TestDefaultCompileIncludesOnlyUsedClientAssets(t *testing.T) {
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"form","type":"core.form","props":{"fields":[{"type":"select","name":"city","label":"城市","options":["北京","上海"]}]}},{"id":"counter","type":"core.counter","props":{"end":12.5,"decimals":1}}]}`
-	input := pipeline.BuildInput{DocJSON: []byte(doc)}
+	input := publish.BuildInput{DocJSON: []byte(doc)}
 	out, err := pipeline.DefaultCompile(context.Background(), input)
 	if err != nil {
 		t.Fatal(err)
@@ -367,7 +367,7 @@ func TestDefaultCompileIncludesOnlyUsedClientAssets(t *testing.T) {
 }
 
 func TestDefaultCompilePlainPageHasNoClientAssets(t *testing.T) {
-	out, err := pipeline.DefaultCompile(context.Background(), pipeline.BuildInput{DocJSON: []byte(docV2)})
+	out, err := pipeline.DefaultCompile(context.Background(), publish.BuildInput{DocJSON: []byte(docV2)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +398,7 @@ func TestDefaultCompilePlainPageHasNoClientAssets(t *testing.T) {
 
 func TestDefaultCompileRejectsIncompleteNode(t *testing.T) {
 	doc := []byte(`{"root":[{"id":"unfinished","type":"core.text","props":{"mode":"plaintext"}}]}`)
-	if _, err := pipeline.DefaultCompile(context.Background(), pipeline.BuildInput{DocJSON: doc}); err == nil {
+	if _, err := pipeline.DefaultCompile(context.Background(), publish.BuildInput{DocJSON: doc}); err == nil {
 		t.Fatal("默认发布编译必须拒绝未完成文本")
 	}
 }

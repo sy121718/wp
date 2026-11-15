@@ -524,16 +524,6 @@ func runMediaReconcileLoop(parent context.Context, round func(context.Context), 
 	return cancel, waitFn
 }
 
-func safeMediaReconcileRound(round func()) {
-	defer func() {
-		if r := recover(); r != nil {
-			logger.Scene("media").Error(fmt.Errorf("panic: %v", r),
-				"媒体存储巡检单轮 panic（已收敛，下一轮照常；不影响进程）")
-		}
-	}()
-	round()
-}
-
 // StartMediaReconcileScheduler 启动巡检；返回的 stop 取消循环并等待在途一轮结束。
 // ctx 是进程/装配级上下文：收尾时先 cancel，再 stop 等待，最后关数据库。
 func StartMediaReconcileScheduler(ctx context.Context, svc *Service) func() {

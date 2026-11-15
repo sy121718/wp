@@ -225,7 +225,7 @@ func TestPluginPageWritesUseExistingRegisteredAPI(t *testing.T) {
 		}
 	}
 
-	pluginhttp.SetupPluginRoutes(context.Background(), mw.NewRouteGroup(r.Group("/api"), mw.RouteProtected), nil, nil)
+	pluginhttp.SetupPluginRoutes(mw.NewRouteGroup(r.Group("/api"), mw.RouteProtected), nil, nil)
 	for _, tc := range []struct {
 		path string
 		perm string

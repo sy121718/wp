@@ -1,6 +1,8 @@
 package webhookhttp
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
 	"go_wp/config"
@@ -8,10 +10,11 @@ import (
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookmodel "go_wp/internal/module/webhook/model"
 	webhookservice "go_wp/internal/module/webhook/service"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 )
 
-func SetupWebhookRoutes(rg *mw.RouteGroup, db *gorm.DB) webhookcontract.EndpointService {
+func SetupWebhookRoutes(rg *mw.RouteGroup, db *gorm.DB) (webhookcontract.EndpointService, []lifecycle.BackgroundTask) {
 	secret := ""
 	if v, err := config.GetViper(); err == nil && v != nil {
 		secret = v.GetString("app.secret")
@@ -21,8 +24,6 @@ func SetupWebhookRoutes(rg *mw.RouteGroup, db *gorm.DB) webhookcontract.Endpoint
 	svc.SetCipherSecret(secret)
 
 	webhookservice.RegisterWebhookTaskHandler(db, secret)
-
-	webhookservice.StartWebhookReplayScheduler(svc)
 
 	h := NewHandle(svc)
 	g := rg.Group("/webhook")
@@ -35,5 +36,9 @@ func SetupWebhookRoutes(rg *mw.RouteGroup, db *gorm.DB) webhookcontract.Endpoint
 	g.GET("/delivery/list", webhookenums.WebhookDeliveryList, h.DeliveryList)
 	g.POST("/delivery/retry", webhookenums.WebhookDeliveryRetry, h.DeliveryRetry)
 
-	return svc
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "webhook.replay", Start: func(ctx context.Context) func() {
+			return webhookservice.StartWebhookReplayScheduler(ctx, svc)
+		}},
+	}
 }

@@ -51,39 +51,3 @@ func PageGuardFunc(docJSON []byte, lang string) (map[string][]byte, *publish.Man
 func NewPublisher(store publish.Store, pub publish.PublicationStore, opts ...publish.Option) *publish.Publisher {
 	return publish.NewPublisher(store, pub, PageGuardFunc, opts...)
 }
-
-// 以下类型别名供应用侧继续使用短名字；实现都在 pkg/publish。
-type (
-	Publisher    = publish.Publisher
-	BuildInput   = publish.BuildInput
-	CompileUsage = publish.CompileUsage
-	Draft        = publish.Draft
-	Option       = publish.Option
-	PageRecord   = publish.PageRecord
-	HistoryEntry = publish.HistoryEntry
-)
-
-// 状态、错误与动作目标：发布内核的正式名字，应用侧保留短别名。
-const (
-	StateDraft      = publish.StateDraft
-	StateBuilding   = publish.StateBuilding
-	StateReady      = publish.StateReady
-	StateFailed     = publish.StateFailed
-	StatePublished  = publish.StatePublished
-	StateSuperseded = publish.StateSuperseded
-)
-
-var (
-	ErrPageNotFound         = publish.ErrPageNotFound
-	ErrVersionConflict      = publish.ErrVersionConflict
-	ErrNoStagedArtifact     = publish.ErrNoStagedArtifact
-	ErrRollbackPathMismatch = publish.ErrRollbackPathMismatch
-)
-
-var (
-	WithCompile              = publish.WithCompile
-	WithDependencies         = publish.WithDependencies
-	WithCompileUsage         = publish.WithCompileUsage
-	CompileUsageFromContext  = publish.CompileUsageFromContext
-	ActionTargetDependencies = publish.ActionTargetDependencies
-)

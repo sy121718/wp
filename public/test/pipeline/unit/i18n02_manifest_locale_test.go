@@ -4,18 +4,16 @@ import (
 	"context"
 	publish "go_wp/pkg/publish"
 	"testing"
-
-	"go_wp/internal/pipeline"
 )
 
 type missCounter struct{ misses int64 }
 
 func (m missCounter) Misses() int64 { return m.misses }
 
-func buildWithUsage(t *testing.T, lang, path string, fn func(*pipeline.CompileUsage)) publish.Manifest {
+func buildWithUsage(t *testing.T, lang, path string, fn func(*publish.CompileUsage)) publish.Manifest {
 	t.Helper()
-	p, store, _, _ := newPublisherEnv(t, pipeline.WithCompile(func(ctx context.Context, in pipeline.BuildInput) ([]byte, error) {
-		u := pipeline.CompileUsageFromContext(ctx)
+	p, store, _, _ := newPublisherEnv(t, publish.WithCompile(func(ctx context.Context, in publish.BuildInput) ([]byte, error) {
+		u := publish.CompileUsageFromContext(ctx)
 		if u == nil {
 			t.Fatal("构建口径必须把依赖线索收集器放进 ctx（装配层靠它把构建期事实带回内核）")
 		}
@@ -24,7 +22,7 @@ func buildWithUsage(t *testing.T, lang, path string, fn func(*pipeline.CompileUs
 		}
 		return []byte("<!DOCTYPE html><html></html>"), nil
 	}))
-	if _, err := p.SaveDraftInput("page-1", 0, pipeline.Draft{Path: path, Lang: lang, DocJSON: []byte(docV1)}); err != nil {
+	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: path, Lang: lang, DocJSON: []byte(docV1)}); err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
 	}
 	hash, err := p.Build(context.Background(), "page-1", 1)
@@ -50,7 +48,7 @@ func TestManifestDirFollowsLocaleDirection(t *testing.T) {
 }
 
 func TestManifestSiteLangsRecordsFrozenTable(t *testing.T) {
-	m := buildWithUsage(t, "ar", "/ar/about", func(u *pipeline.CompileUsage) {
+	m := buildWithUsage(t, "ar", "/ar/about", func(u *publish.CompileUsage) {
 		u.SetSiteLangs([]string{"zh-CN", "en-US", "ar"})
 	})
 	if len(m.SiteLangs) != 3 || m.SiteLangs[2] != "ar" {
@@ -63,7 +61,7 @@ func TestManifestSiteLangsRecordsFrozenTable(t *testing.T) {
 }
 
 func TestManifestTranslationMisses(t *testing.T) {
-	m := buildWithUsage(t, "en-US", "/en/about", func(u *pipeline.CompileUsage) {
+	m := buildWithUsage(t, "en-US", "/en/about", func(u *publish.CompileUsage) {
 		u.RecordContentTranslation(12, missCounter{misses: 3})
 	})
 	if m.TranslationMisses == nil {
@@ -76,7 +74,7 @@ func TestManifestTranslationMisses(t *testing.T) {
 		t.Fatalf("统计应为 candidates=12 misses=3，实际 %+v", m.TranslationMisses)
 	}
 
-	zero := buildWithUsage(t, "en-US", "/en/about", func(u *pipeline.CompileUsage) {
+	zero := buildWithUsage(t, "en-US", "/en/about", func(u *publish.CompileUsage) {
 		u.RecordContentTranslation(5, missCounter{misses: 0})
 	})
 	if zero.TranslationMisses == nil || zero.TranslationMisses.Misses != 0 || zero.TranslationMisses.Candidates != 5 {
@@ -90,7 +88,7 @@ func TestManifestTranslationMisses(t *testing.T) {
 
 func TestManifestTranslationMissesReadAfterCompile(t *testing.T) {
 	counter := &lateMissCounter{}
-	m := buildWithUsage(t, "en-US", "/en/about", func(u *pipeline.CompileUsage) {
+	m := buildWithUsage(t, "en-US", "/en/about", func(u *publish.CompileUsage) {
 		u.RecordContentTranslation(7, counter)
 
 		counter.misses = 4

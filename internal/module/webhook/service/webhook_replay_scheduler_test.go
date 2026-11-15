@@ -16,7 +16,7 @@ func TestWebhookReplayIntervalExceedsMinAge(t *testing.T) {
 
 func TestWebhookReplayLoopFirstRunImmediately(t *testing.T) {
 	calls := make(chan struct{}, 8)
-	stop := runWebhookReplayLoop(func() { calls <- struct{}{} }, time.Hour)
+	stop := runWebhookReplayLoop(context.Background(), func(context.Context) { calls <- struct{}{} }, time.Hour)
 	defer stop()
 
 	select {
@@ -33,7 +33,7 @@ func TestWebhookReplayLoopFirstRunImmediately(t *testing.T) {
 
 func TestWebhookReplayLoopIntervalDrives(t *testing.T) {
 	var calls atomic.Int32
-	stop := runWebhookReplayLoop(func() { calls.Add(1) }, 10*time.Millisecond)
+	stop := runWebhookReplayLoop(context.Background(), func(context.Context) { calls.Add(1) }, 10*time.Millisecond)
 	defer stop()
 
 	time.Sleep(150 * time.Millisecond)
@@ -45,7 +45,7 @@ func TestWebhookReplayLoopIntervalDrives(t *testing.T) {
 func TestWebhookReplayLoopPanicDoesNotKillLoop(t *testing.T) {
 	var calls atomic.Int32
 	var panicked atomic.Bool
-	stop := runWebhookReplayLoop(func() {
+	stop := runWebhookReplayLoop(context.Background(), func(context.Context) {
 		calls.Add(1)
 
 		if panicked.CompareAndSwap(false, true) {
@@ -78,6 +78,6 @@ func TestWebhookReplaySchedulerNilService(t *testing.T) {
 			t.Fatalf("nil service 不该 panic：%v", r)
 		}
 	}()
-	StartWebhookReplaySchedulerWithInterval(nil, time.Millisecond)
-	StartWebhookReplayScheduler(nil)
+	StartWebhookReplaySchedulerWithInterval(context.Background(), nil, time.Millisecond)
+	StartWebhookReplayScheduler(context.Background(), nil)
 }

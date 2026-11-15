@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -18,6 +17,7 @@ import (
 	webhookdto "go_wp/internal/module/webhook/dto"
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookmodel "go_wp/internal/module/webhook/model"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -448,59 +448,40 @@ func runWebhookReplayRound(ctx context.Context, svc *Service) (res webhookReplay
 	return res
 }
 
-func runWebhookReplayLoop(round func(), interval time.Duration) (stop func()) {
+func runWebhookReplayLoop(ctx context.Context, round func(context.Context), interval time.Duration) (stop func()) {
 	if interval <= 0 {
 		interval = webhookReplayInterval
 	}
-	done := make(chan struct{})
-	var once sync.Once
-	go func() {
-
-		safeWebhookReplayRound(round)
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				safeWebhookReplayRound(round)
-			case <-done:
-				return
-			}
-		}
-	}()
-	return func() { once.Do(func() { close(done) }) }
-}
-
-func safeWebhookReplayRound(round func()) {
-	defer func() {
-		if r := recover(); r != nil {
+	return lifecycle.PeriodicTask{
+		Round:    round,
+		Interval: interval,
+		OnPanic: func(r any) {
 			logger.Scene("webhook").Error(fmt.Errorf("panic: %v", r),
 				"webhook 投递重放单轮 panic（已收敛，下一轮照常；不影响进程）")
-		}
-	}()
-	round()
+		},
+	}.Start(ctx)
 }
 
-func StartWebhookReplayScheduler(svc *Service) {
+func StartWebhookReplayScheduler(ctx context.Context, svc *Service) func() {
 	if utils.IsTestProcess() {
-		return
+		return func() {}
 	}
-	startWebhookReplayScheduler(svc, webhookReplayInterval)
+	return startWebhookReplayScheduler(ctx, svc, webhookReplayInterval)
 }
 
-func StartWebhookReplaySchedulerWithInterval(svc *Service, interval time.Duration) {
-	startWebhookReplayScheduler(svc, interval)
+func StartWebhookReplaySchedulerWithInterval(ctx context.Context, svc *Service, interval time.Duration) func() {
+	return startWebhookReplayScheduler(ctx, svc, interval)
 }
 
-func startWebhookReplayScheduler(svc *Service, interval time.Duration) {
+func startWebhookReplayScheduler(ctx context.Context, svc *Service, interval time.Duration) func() {
 	if svc == nil {
-		return
+		return func() {}
 	}
-	runWebhookReplayLoop(func() {
+	return runWebhookReplayLoop(ctx, func(roundCtx context.Context) {
 		start := time.Now()
-		ctx, cancel := context.WithTimeout(context.Background(), webhookReplayTimeout)
+		timeoutCtx, cancel := context.WithTimeout(roundCtx, webhookReplayTimeout)
 		defer cancel()
-		res := runWebhookReplayRound(ctx, svc)
+		res := runWebhookReplayRound(timeoutCtx, svc)
 		logWebhookReplayRound(res, time.Since(start))
 	}, interval)
 }

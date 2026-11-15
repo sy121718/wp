@@ -4,9 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"go_wp/pkg/builder"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/publish"
 )
 
 func LocaleCompileOptions(lang string) []builder.CompileOption {
@@ -50,7 +51,7 @@ func AppendContentTranslationFor(
 	candidates = len(cands)
 	translator = makeTranslator(ctx, projectID, lang, builder.ContentHashes(cands))
 
-	CompileUsageFromContext(ctx).RecordContentTranslation(candidates, translator)
+	publish.CompileUsageFromContext(ctx).RecordContentTranslation(candidates, translator)
 	return append(out, builder.WithContentTranslator(translator)), translator, candidates
 }
 

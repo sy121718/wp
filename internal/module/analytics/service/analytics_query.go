@@ -11,6 +11,7 @@ import (
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticsmodel "go_wp/internal/module/analytics/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -319,26 +320,17 @@ func (s *Service) rollupOne(ctx context.Context, projectID string, day, from, to
 	return nil
 }
 
-func StartAnalyticsRollupScheduler(svc *Service) {
-	if utils.IsTestProcess() {
-		return
+func StartAnalyticsRollupScheduler(ctx context.Context, svc *Service) func() {
+	if utils.IsTestProcess() || svc == nil {
+		return func() {}
 	}
-	if svc == nil {
-		return
-	}
-	go func() {
-		run := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-			defer cancel()
-			_, _ = svc.RollupRecent(ctx)
-		}
-		run()
-		ticker := time.NewTicker(rollupInterval)
-		defer ticker.Stop()
-		for range ticker.C {
-			run()
-		}
-	}()
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			_, _ = svc.RollupRecent(roundCtx)
+		},
+		Interval: rollupInterval,
+		Timeout:  5 * time.Minute,
+	}.Start(ctx)
 }
 
 func (s *Service) PurgeExpiredViews(ctx context.Context) error {
@@ -376,24 +368,15 @@ func (s *Service) retentionPolicies(ctx context.Context) ([]projectcontract.Rete
 
 const analyticsRetentionInterval = 24 * time.Hour
 
-func StartAnalyticsRetentionScheduler(svc *Service) {
-	if utils.IsTestProcess() {
-		return
+func StartAnalyticsRetentionScheduler(ctx context.Context, svc *Service) func() {
+	if utils.IsTestProcess() || svc == nil {
+		return func() {}
 	}
-	if svc == nil {
-		return
-	}
-	go func() {
-		run := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-			defer cancel()
-			_ = svc.PurgeExpiredViews(ctx)
-		}
-		run()
-		ticker := time.NewTicker(analyticsRetentionInterval)
-		defer ticker.Stop()
-		for range ticker.C {
-			run()
-		}
-	}()
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			_ = svc.PurgeExpiredViews(roundCtx)
+		},
+		Interval: analyticsRetentionInterval,
+		Timeout:  5 * time.Minute,
+	}.Start(ctx)
 }

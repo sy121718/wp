@@ -236,7 +236,7 @@ func (s *Service) MarkStaleForI18n(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) buildDependencies(ctx context.Context, in pipeline.BuildInput) []publish.Dependency {
+func (s *Service) buildDependencies(ctx context.Context, in publish.BuildInput) []publish.Dependency {
 
 	page, pageErr := s.locatePageInProjects(ctx, in.PageID)
 	projectID := ""
@@ -244,7 +244,7 @@ func (s *Service) buildDependencies(ctx context.Context, in pipeline.BuildInput)
 		projectID = page.ProjectID
 	}
 	deps := []publish.Dependency{publish.I18NDependency(i18n.Revision())}
-	deps = append(deps, pipeline.ActionTargetDependencies(in.Usage)...)
+	deps = append(deps, publish.ActionTargetDependencies(in.Usage)...)
 	if s.pageUsesContentTranslation(ctx, in) {
 
 		deps = append(deps, publish.I18NContentDependency(i18n.ContentRevisionForProject(ctx, projectID)))
@@ -276,7 +276,7 @@ func (s *Service) buildDependencies(ctx context.Context, in pipeline.BuildInput)
 	return deps
 }
 
-func (s *Service) pageUsesContentTranslation(ctx context.Context, in pipeline.BuildInput) bool {
+func (s *Service) pageUsesContentTranslation(ctx context.Context, in publish.BuildInput) bool {
 	lang := strings.TrimSpace(in.Lang)
 	if lang == "" {
 		return false

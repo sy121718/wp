@@ -1,6 +1,8 @@
 package presentationhttp
 
 import (
+	"context"
+
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -10,6 +12,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 
 	"gorm.io/gorm"
@@ -21,7 +24,7 @@ func SetupPresentationRoutes(rg *mw.RouteGroup, db *gorm.DB,
 	project projectcontract.ProjectService,
 	blocks blockcontract.BlockService,
 	collections core.CollectionResolver,
-	publication pubcontract.PublicationService) presentationcontract.PresentationService {
+	publication pubcontract.PublicationService) (presentationcontract.PresentationService, []lifecycle.BackgroundTask) {
 	svc := presentationservice.NewService(presentationmodel.NewModel(db), templates, registry, project, blocks, publication)
 	svc.SetCollectionResolver(collections)
 	handle := NewHandle(svc)
@@ -39,6 +42,9 @@ func SetupPresentationRoutes(rg *mw.RouteGroup, db *gorm.DB,
 
 	g.POST("/update-url", presentationenums.PresentationUpdateURL, handle.UpdateURL)
 
-	presentationservice.StartPendingReceiptConvergenceScheduler(svc)
-	return svc
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "presentation.receipt_convergence", Start: func(ctx context.Context) func() {
+			return presentationservice.StartPendingReceiptConvergenceScheduler(ctx, svc)
+		}},
+	}
 }

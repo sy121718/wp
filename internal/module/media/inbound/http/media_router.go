@@ -7,14 +7,14 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 
 	"gorm.io/gorm"
 )
 
-// SetupMediaRoutes 装配媒体路由；ctx 是进程级上下文，巡检循环挂在它上面。
-// 返回的 stop 取消循环并等待在途一轮结束，调用方须在关闭数据库之前调用它。
-func SetupMediaRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaService, func()) {
+// SetupMediaRoutes 装配媒体路由；返回的巡检任务由装配层统一启动与停止。
+func SetupMediaRoutes(rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaService, []lifecycle.BackgroundTask) {
 	am := mediamodel.NewAttachmentModel(db)
 	cm := mediamodel.NewFileCategoryModel(db)
 	vm := mediamodel.NewMediaVariantModel(db)
@@ -22,8 +22,6 @@ func SetupMediaRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB) (medi
 	handle := NewHandle(svc)
 
 	mediaservice.RegisterVariantTaskHandler(db)
-
-	stopPatrol := mediaservice.StartMediaReconcileScheduler(ctx, svc)
 
 	g := rg.Group("/media", builtin.SessionAuthMiddleware())
 	{
@@ -44,5 +42,9 @@ func SetupMediaRoutes(ctx context.Context, rg *mw.RouteGroup, db *gorm.DB) (medi
 		g.GET("/download/batch", mediaenums.MediaDownloadBatch, handle.DownloadBatch)
 		g.POST("/variants/generate", mediaenums.MediaVariantsGenerate, handle.GenerateVariants)
 	}
-	return svc, stopPatrol
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "media.reconcile", Start: func(ctx context.Context) func() {
+			return mediaservice.StartMediaReconcileScheduler(ctx, svc)
+		}},
+	}
 }

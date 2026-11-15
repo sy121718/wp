@@ -96,7 +96,7 @@ func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPa
 		return built, err
 	}
 	ctx = pipeline.WithReferenceSnapshot(ctx, references)
-	usage := &pipeline.CompileUsage{}
+	usage := &publish.CompileUsage{}
 
 	diags := builder.NewDegradeCollector()
 
@@ -145,7 +145,7 @@ func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPa
 }
 
 func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath, projectID, lang string,
-	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *pipeline.CompileUsage,
+	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector) (html []byte, err error) {
 	page, err := builder.ParsePage(tpl.Document)
 	if err != nil {
@@ -301,10 +301,10 @@ func (s *Service) activate(urlPath string, built builtArtifact) error {
 }
 
 func presentationDependencies(entityType, entityID, templateID, projectID string,
-	collectionSources []string, usage *pipeline.CompileUsage) []publish.Dependency {
+	collectionSources []string, usage *publish.CompileUsage) []publish.Dependency {
 	dep := publish.DirectContentKey(entityType, entityID)
 	out := []publish.Dependency{{Kind: dep.Kind, Key: dep.Key}}
-	out = append(out, pipeline.ActionTargetDependencies(usage)...)
+	out = append(out, publish.ActionTargetDependencies(usage)...)
 
 	for _, src := range collectionSources {
 		if src = strings.TrimSpace(src); src == "" {

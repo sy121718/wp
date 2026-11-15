@@ -1,6 +1,7 @@
 package support
 
 import (
+	"context"
 	"fmt"
 	"go_wp/config"
 	"go_wp/internal/middleware"
@@ -77,8 +78,9 @@ func SetupTestBootstrap(options BootstrapOptions) (*gin.Engine, func() error, er
 		useDefaultRoute = true
 	}
 
+	var assembly *routers.Assembly
 	if useDefaultRoute {
-		routers.SetupRoutes(engine, config.ValidateReady)
+		assembly = routers.StartAssembly(context.Background(), engine, config.ValidateReady)
 	}
 
 	if options.RouteRegistrar != nil {
@@ -89,6 +91,9 @@ func SetupTestBootstrap(options BootstrapOptions) (*gin.Engine, func() error, er
 	cleanup := func() error {
 		var closeErr error
 		once.Do(func() {
+			if assembly != nil {
+				assembly.Stop()
+			}
 			if componentsInited {
 				closeErr = config.CloseComponents()
 			}

@@ -23,6 +23,7 @@ import (
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
@@ -1348,26 +1349,17 @@ func (s *Service) ExpirePendingOrders(ctx context.Context, olderThan time.Durati
 	return expired, nil
 }
 
-func StartPendingOrderExpiryScheduler(svc *Service) {
-	if utils.IsTestProcess() {
-		return
+func StartPendingOrderExpiryScheduler(ctx context.Context, svc *Service) func() {
+	if utils.IsTestProcess() || svc == nil {
+		return func() {}
 	}
-	if svc == nil {
-		return
-	}
-	go func() {
-		run := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			defer cancel()
-			_, _ = svc.ExpirePendingOrders(ctx, pendingOrderTTL, pendingOrderExpiryBatch)
-		}
-		run()
-		ticker := time.NewTicker(pendingOrderExpiryInterval)
-		defer ticker.Stop()
-		for range ticker.C {
-			run()
-		}
-	}()
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			_, _ = svc.ExpirePendingOrders(roundCtx, pendingOrderTTL, pendingOrderExpiryBatch)
+		},
+		Interval: pendingOrderExpiryInterval,
+		Timeout:  2 * time.Minute,
+	}.Start(ctx)
 }
 
 var _ productcontract.PurchaseChecker = (*Service)(nil)

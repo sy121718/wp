@@ -47,30 +47,30 @@ func TestBuildGuardEntriesPasswordCarriesHashAndFingerprint(t *testing.T) {
 	if files == nil {
 		t.Fatal("期望生成守卫产物")
 	}
-	page, ok := files[GuardPageFileName]
+	page, ok := files[publish.GuardPageFileName]
 	if !ok {
-		t.Fatalf("缺少 %s", GuardPageFileName)
+		t.Fatalf("缺少 %s", publish.GuardPageFileName)
 	}
 
 	if !strings.Contains(string(page), "noindex") {
 		t.Error("守卫页缺少 noindex")
 	}
 
-	if !strings.Contains(string(page), GuardBackPlaceholder) {
+	if !strings.Contains(string(page), publish.GuardBackPlaceholder) {
 		t.Error("守卫页缺少路径占位符")
 	}
-	metaJSON, ok := files[GuardMetaFileName]
+	metaJSON, ok := files[publish.GuardMetaFileName]
 	if !ok {
-		t.Fatalf("缺少 %s", GuardMetaFileName)
+		t.Fatalf("缺少 %s", publish.GuardMetaFileName)
 	}
-	var gm GuardMeta
+	var gm publish.GuardMeta
 	if err := json.Unmarshal(metaJSON, &gm); err != nil {
 		t.Fatalf("元数据解析失败: %v", err)
 	}
 	if gm.PasswordHash != access.PasswordHash {
 		t.Error("元数据未带密码哈希")
 	}
-	if gm.Fingerprint != GuardFingerprint(access.PasswordHash) || gm.Fingerprint == "" {
+	if gm.Fingerprint != publish.GuardFingerprint(access.PasswordHash) || gm.Fingerprint == "" {
 		t.Errorf("指纹不符：%q", gm.Fingerprint)
 	}
 	if gm.Lang != "en-US" {
@@ -91,7 +91,7 @@ func TestBuildGuardEntriesMembersHasNoPasswordForm(t *testing.T) {
 	if meta == nil || meta.Type != builder.AccessMembers {
 		t.Fatalf("期望 members 标记，实际 %+v", meta)
 	}
-	page := string(files[GuardPageFileName])
+	page := string(files[publish.GuardPageFileName])
 	if strings.Contains(page, "name=\"password\"") {
 		t.Error("members 守卫页不应包含密码输入框")
 	}
@@ -156,17 +156,17 @@ func TestLocalStorePersistsGuardFiles(t *testing.T) {
 		t.Fatalf("落盘失败: %v", err)
 	}
 	dir := filepath.Join(store.Root, "artifacts", publish.LocatorHash(loc))
-	for _, name := range []string{"index.html", "manifest.json", GuardPageFileName, GuardMetaFileName} {
+	for _, name := range []string{"index.html", "manifest.json", publish.GuardPageFileName, publish.GuardMetaFileName} {
 		if _, serr := os.Stat(filepath.Join(dir, name)); serr != nil {
 			t.Errorf("%s 未落盘: %v（store 是否还在硬编码文件名？）", name, serr)
 		}
 	}
 
-	if _, ok := GuardPageBody(dir); !ok {
+	if _, ok := publish.GuardPageBody(dir); !ok {
 		t.Error("GuardPageBody 读不到刚落盘的守卫页")
 	}
-	if got, gerr := ReadGuardMeta(dir); gerr != nil || got == nil {
-		t.Errorf("ReadGuardMeta 读不到刚落盘的元数据: %v", gerr)
+	if got, gerr := publish.ReadGuardMeta(dir); gerr != nil || got == nil {
+		t.Errorf("publish.ReadGuardMeta 读不到刚落盘的元数据: %v", gerr)
 	}
 
 	if _, err := store.PutArtifact(a); err != nil {
@@ -190,39 +190,39 @@ func TestNewArtifactWithEntriesRejectsBadNames(t *testing.T) {
 func TestReadGuardMetaMissingVsCorrupted(t *testing.T) {
 	dir := t.TempDir()
 
-	got, err := ReadGuardMeta(dir)
+	got, err := publish.ReadGuardMeta(dir)
 	if err != nil || got != nil {
 		t.Fatalf("缺失期望 (nil, nil)，实际 (%v, %v)", got, err)
 	}
 
-	if werr := os.WriteFile(filepath.Join(dir, GuardMetaFileName), []byte("{not json"), 0o644); werr != nil {
+	if werr := os.WriteFile(filepath.Join(dir, publish.GuardMetaFileName), []byte("{not json"), 0o644); werr != nil {
 		t.Fatal(werr)
 	}
-	if _, err := ReadGuardMeta(dir); err == nil {
+	if _, err := publish.ReadGuardMeta(dir); err == nil {
 		t.Fatal("损坏的元数据必须返回 error（否则访问面会当公开放行）")
 	}
 }
 
 func TestGuardPageWithPathEscapes(t *testing.T) {
-	page := publish.RenderGuardPage(GuardMeta{Type: builder.AccessPassword}, GuardBackPlaceholder, false)
-	out := string(GuardPageWithPath(page, `/a"onmouseover="alert(1)`))
+	page := publish.RenderGuardPage(publish.GuardMeta{Type: builder.AccessPassword}, publish.GuardBackPlaceholder, false)
+	out := string(publish.GuardPageWithPath(page, `/a"onmouseover="alert(1)`))
 	if strings.Contains(out, `value="/a"onmouseover=`) {
 		t.Fatal("路径未转义，存在属性注入")
 	}
-	if strings.Contains(out, GuardBackPlaceholder) {
+	if strings.Contains(out, publish.GuardBackPlaceholder) {
 		t.Fatal("占位符未被替换")
 	}
 }
 
 func TestGuardFingerprint(t *testing.T) {
-	a := GuardFingerprint("hash-a")
+	a := publish.GuardFingerprint("hash-a")
 	if a == "" || len(a) != 32 {
 		t.Fatalf("指纹形状不符：%q", a)
 	}
-	if a != GuardFingerprint("hash-a") {
+	if a != publish.GuardFingerprint("hash-a") {
 		t.Fatal("同一哈希的指纹必须稳定（否则每次构建都换产物）")
 	}
-	if a == GuardFingerprint("hash-b") {
+	if a == publish.GuardFingerprint("hash-b") {
 		t.Fatal("不同哈希的指纹必须不同（否则改密码不失效旧解锁）")
 	}
 	if a == publish.SHA256([]byte("hash-a")) {
@@ -326,7 +326,7 @@ func TestBuildGuardEntriesUnknownTypeFailsClosed(t *testing.T) {
 	if meta.Type != "sso" {
 		t.Fatalf("类型应原样记录，实际 %q", meta.Type)
 	}
-	if _, ok := files[GuardMetaFileName]; !ok {
+	if _, ok := files[publish.GuardMetaFileName]; !ok {
 		t.Fatal("未知类型也要写元数据（访问面据其判定拒绝）")
 	}
 }

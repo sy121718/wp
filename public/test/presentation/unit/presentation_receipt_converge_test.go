@@ -254,7 +254,8 @@ func TestPresentationConvergeDoesNotClaimForeignReceipts(t *testing.T) {
 
 func presentationServiceStarting(t *testing.T, f *presFixture) {
 	t.Helper()
-	presentationservice.StartPendingReceiptConvergenceSchedulerWithInterval(f.pres, time.Hour)
+	stop := presentationservice.StartPendingReceiptConvergenceSchedulerWithInterval(context.Background(), f.pres, time.Hour)
+	t.Cleanup(stop)
 }
 
 func waitForStatus(t *testing.T, f *presFixture, timeout time.Duration,

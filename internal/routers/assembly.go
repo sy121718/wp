@@ -96,6 +96,7 @@ import (
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -394,9 +395,12 @@ type assembly struct {
 	// gate 是装配收尾前默认拒绝业务流量的闸门；nil 表示测试直接构造 assembly 时未装。
 	gate *startupGate
 
-	// stopPatrols 是媒体/插件等后台巡检的停止函数：收尾时先 cancel bgCtx，
-	// 再逐个调用它们等待在途一轮结束，最后才关数据库。
-	stopPatrols []func()
+	// backgroundTasks 是装配期登记的后台循环；runAssembly 收尾时统一启动，
+	// 停止函数合并到 backgroundStop。收尾顺序：cancel bgCtx → backgroundStop
+	// 等待在途一轮 → 关数据库。
+	backgroundTasks []lifecycle.BackgroundTask
+	backgroundStop  func()
+	bgCancel        context.CancelFunc
 
 	mediaSvc       mediacontract.MediaService
 	projectService projectcontract.ProjectService
@@ -595,7 +599,9 @@ func (a *assembly) buildAPIAndCoreCRUD() {
 	// 管理员副作用任务的重放循环：策略重载与会话吊销跨库/跨进程，PG 回滚不了它们，
 	// 只能靠持久任务 + 自己的 worker 补做。装配阶段启动一次，挂在进程级可取消 ctx 上。
 	if starter, ok := adminAuthzSvc.(adminSideEffectStarter); ok {
-		a.stopPatrols = append(a.stopPatrols, starter.StartSideEffectWorker(a.bgCtx, 0))
+		a.addBackgroundTask("admin.side_effect", func(ctx context.Context) func() {
+			return starter.StartSideEffectWorker(ctx, 0)
+		})
 		marks.mark(portAdminSideEffectWorker)
 	}
 
@@ -603,7 +609,9 @@ func (a *assembly) buildAPIAndCoreCRUD() {
 	if !ok {
 		panic("admin 模块未实现数据权限快照端口（装配缺陷：部门快照无法注入中间件）")
 	}
-	a.stopPatrols = append(a.stopPatrols, snapPort.StartDataRuleSnapshotAutoRefresh(a.bgCtx))
+	a.addBackgroundTask("admin.data_rule_snapshot", func(ctx context.Context) func() {
+		return snapPort.StartDataRuleSnapshotAutoRefresh(ctx)
+	})
 	builtin.SetDataRuleDeptResolver(snapPort.DeptSubtreeIDsFromSnapshot)
 	marks.mark(portDataRuleDeptResolver)
 
@@ -644,8 +652,8 @@ func (a *assembly) buildAPIAndCoreCRUD() {
 	// SetupAIRoutes 里的校验闭包读到 nil 一律拒绝，不会放行。
 	aihttp.SetupAIRoutes(authorizedAPI, a.adminPages, db, a.tools(), router, a.sysConfigSvc, newAdminPermDirectory(adminAuthzSvc), &a.aiRouteBindings)
 
-	mediaSvc, stopMediaPatrol := mediahttp.SetupMediaRoutes(a.bgCtx, authorizedAPI, db)
-	a.stopPatrols = append(a.stopPatrols, stopMediaPatrol)
+	mediaSvc, mediaTasks := mediahttp.SetupMediaRoutes(authorizedAPI, db)
+	a.addBackgroundTasks(mediaTasks...)
 	projectService := projecthttp.SetupProjectRoutes(authorizedAPI, db, a.sysConfigDict)
 	blockSvc := blockhttp.SetupBlockRoutes(authorizedAPI, db, projectService)
 	artifactSvc := artifacthttp.SetupArtifactRoutes(authorizedAPI, db)
@@ -761,8 +769,8 @@ func (a *assembly) buildIdentityAndCommerce() {
 	productSvc := a.productSvc
 	inventorySvc := a.inventorySvc
 
-	mailSvc, stopMail := mailhttp.SetupMailRoutes(a.bgCtx, authorizedAPI, db, a.adminPages)
-	a.stopPatrols = append(a.stopPatrols, stopMail)
+	mailSvc, mailTasks := mailhttp.SetupMailRoutes(authorizedAPI, db, a.adminPages)
+	a.addBackgroundTasks(mailTasks...)
 
 	marks.mark(portMailCipherSecret)
 
@@ -784,7 +792,8 @@ func (a *assembly) buildIdentityAndCommerce() {
 
 	mailhttp.SetupTrackingRoutes(router, mailSvc)
 
-	webhookSvc := webhookhttp.SetupWebhookRoutes(authorizedAPI, db)
+	webhookSvc, webhookTasks := webhookhttp.SetupWebhookRoutes(authorizedAPI, db)
+	a.addBackgroundTasks(webhookTasks...)
 	marks.mark(portWebhookCipherSecret)
 
 	webhookDispatcher, webhookOK := webhookSvc.(webhookcontract.Dispatcher)
@@ -797,7 +806,8 @@ func (a *assembly) buildIdentityAndCommerce() {
 		panic("库存模块装配返回的不是具体 service（无法注入商品用例）")
 	}
 
-	orderSvc := orderhttp.SetupOrderRoutes(authorizedAPI, db, productSvc, orderstock.New(invConcrete), userSvc, webhookDispatcher, a.projectService, a.adminPages, orderstock.NewWarehouseSource(a.inventorySvc), a.sysConfigDict)
+	orderSvc, orderTasks := orderhttp.SetupOrderRoutes(authorizedAPI, db, productSvc, orderstock.New(invConcrete), userSvc, webhookDispatcher, a.projectService, a.adminPages, orderstock.NewWarehouseSource(a.inventorySvc), a.sysConfigDict)
+	a.addBackgroundTasks(orderTasks...)
 
 	if concrete, ok := orderSvc.(*orderservice.Service); ok {
 
@@ -1098,7 +1108,9 @@ func (a *assembly) buildIdentityAndCommerce() {
 	a.membershipSvc.SetPurchaseSource(purchaseSource)
 	marks.mark(portMembershipPurchaseSource)
 
-	a.stopPatrols = append(a.stopPatrols, a.membershipSvc.StartRecalcScheduler(a.bgCtx))
+	a.addBackgroundTask("membership.recalc", func(ctx context.Context) func() {
+		return a.membershipSvc.StartRecalcScheduler(ctx)
+	})
 
 	commentSvc := commenthttp.SetupCommentRoutes(authorizedAPI, a.adminPages, db, a.projectService, commentEntityTypes())
 	a.commentSvc = commentSvc
@@ -1290,7 +1302,8 @@ func (a *assembly) wireRuntimeAccessFace() {
 	carthttp.SetupCartPublicRoutes(a.registry, router, cartSvc, userhttp.VisitorIdentityMiddleware(a.userSvc), userhttp.VisitorCSRFMiddleware())
 	orderhttp.SetupOrderPublicRoutes(a.registry, router, a.orderSvc, userhttp.VisitorIdentityMiddleware(a.userSvc), userhttp.VisitorCSRFMiddleware())
 
-	analyticsSvc := analyticshttp.SetupAnalyticsRoutes(authorizedAPI, router, db, sessionSecret, a.adminPages, a.projectService)
+	analyticsSvc, analyticsTasks := analyticshttp.SetupAnalyticsRoutes(authorizedAPI, router, db, sessionSecret, a.adminPages, a.projectService)
+	a.addBackgroundTasks(analyticsTasks...)
 	a.analyticsSvc = analyticsSvc
 
 	if trafficTools, err := analyticsmcp.TrafficTools(analyticsSvc); err != nil {

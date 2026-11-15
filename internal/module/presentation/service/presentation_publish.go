@@ -21,6 +21,7 @@ import (
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
@@ -934,46 +935,40 @@ func (s *Service) oldestPendingReceiptAge(ctx context.Context) time.Duration {
 	return 0
 }
 
-func StartPendingReceiptConvergenceScheduler(svc *Service) {
+func StartPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service) func() {
 	if utils.IsTestProcess() {
-		return
+		return func() {}
 	}
-	startPendingReceiptConvergenceScheduler(svc, pendingReceiptConvergeInterval)
+	return startPendingReceiptConvergenceScheduler(ctx, svc, pendingReceiptConvergeInterval)
 }
 
-func StartPendingReceiptConvergenceSchedulerWithInterval(svc *Service, interval time.Duration) {
-	startPendingReceiptConvergenceScheduler(svc, interval)
+func StartPendingReceiptConvergenceSchedulerWithInterval(ctx context.Context, svc *Service, interval time.Duration) func() {
+	return startPendingReceiptConvergenceScheduler(ctx, svc, interval)
 }
 
-func startPendingReceiptConvergenceScheduler(svc *Service, interval time.Duration) {
+func startPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service, interval time.Duration) func() {
 	if svc == nil {
-		return
+		return func() {}
 	}
 	if interval <= 0 {
 		interval = pendingReceiptConvergeInterval
 	}
-	go func() {
-
-		startupCtx, cancelStartup := context.WithTimeout(context.Background(), pendingReceiptStartupTimeout)
-		_, _, _ = svc.RecoverPendingPublications(startupCtx)
-		cancelStartup()
-
-		converge := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), pendingReceiptConvergeTimeout)
-			defer cancel()
-			_, _ = svc.ConvergePendingReceipts(ctx)
-		}
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				converge()
-			case <-svc.convergeWake:
-				converge()
+	firstRound := true
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			if firstRound {
+				firstRound = false
+				startupCtx, cancelStartup := context.WithTimeout(roundCtx, pendingReceiptStartupTimeout)
+				_, _, _ = svc.RecoverPendingPublications(startupCtx)
+				cancelStartup()
 			}
-		}
-	}()
+			convergeCtx, cancelConverge := context.WithTimeout(roundCtx, pendingReceiptConvergeTimeout)
+			_, _ = svc.ConvergePendingReceipts(convergeCtx)
+			cancelConverge()
+		},
+		Interval: interval,
+		Wake:     svc.convergeWake,
+	}.Start(ctx)
 }
 
 const (

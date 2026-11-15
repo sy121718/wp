@@ -5,14 +5,12 @@ import (
 	publish "go_wp/pkg/publish"
 	"strings"
 	"testing"
-
-	"go_wp/internal/pipeline"
 )
 
-func buildWithLang(t *testing.T, p *pipeline.Publisher, store *publish.LocalStore, lang, path string) (string, *publish.Artifact) {
+func buildWithLang(t *testing.T, p *publish.Publisher, store *publish.LocalStore, lang, path string) (string, *publish.Artifact) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := p.SaveDraftInput("page-1", 0, pipeline.Draft{Path: path, Lang: lang, DocJSON: []byte(docV2)}); err != nil {
+	if _, err := p.SaveDraftInput("page-1", 0, publish.Draft{Path: path, Lang: lang, DocJSON: []byte(docV2)}); err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
 	}
 	hash, err := p.Build(ctx, "page-1", 1)
@@ -30,7 +28,7 @@ func TestPublisherLangDimension(t *testing.T) {
 	p, store, _, _ := newPublisherEnv(t)
 	zhHash, zhArt := buildWithLang(t, p, store, "zh-CN", "/zh-CN/about")
 
-	if _, err := p.SaveDraftInput("page-1", 1, pipeline.Draft{Path: "/en-US/about", Lang: "en-US", DocJSON: []byte(docV2)}); err != nil {
+	if _, err := p.SaveDraftInput("page-1", 1, publish.Draft{Path: "/en-US/about", Lang: "en-US", DocJSON: []byte(docV2)}); err != nil {
 		t.Fatalf("保存 en-US 草稿失败: %v", err)
 	}
 	enHash, err := p.Build(context.Background(), "page-1", 2)
@@ -81,12 +79,12 @@ func TestPublisherDeterminismSameLang(t *testing.T) {
 }
 
 func TestPublisherI18nDependency(t *testing.T) {
-	p, store, _, _ := newPublisherEnv(t, pipeline.WithDependencies(
-		func(context.Context, pipeline.BuildInput) []publish.Dependency {
+	p, store, _, _ := newPublisherEnv(t, publish.WithDependencies(
+		func(context.Context, publish.BuildInput) []publish.Dependency {
 			return []publish.Dependency{publish.I18NDependency("i18n-rev-7")}
 		}))
 	hash, err := p.Build(context.Background(), func() string {
-		if _, e := p.SaveDraftInput("page-1", 0, pipeline.Draft{Path: "/zh-CN/about", Lang: "zh-CN", DocJSON: []byte(docV2)}); e != nil {
+		if _, e := p.SaveDraftInput("page-1", 0, publish.Draft{Path: "/zh-CN/about", Lang: "zh-CN", DocJSON: []byte(docV2)}); e != nil {
 			t.Fatalf("保存草稿失败: %v", e)
 		}
 		return "page-1"

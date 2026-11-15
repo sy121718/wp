@@ -10,26 +10,27 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/module/artifact/contract"
-	"go_wp/internal/module/block/contract"
-	"go_wp/internal/module/blueprint/contract"
+	artifactcontract "go_wp/internal/module/artifact/contract"
+	blockcontract "go_wp/internal/module/block/contract"
+	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	"go_wp/internal/module/media/contract"
-	"go_wp/internal/module/navigation/contract"
-	"go_wp/internal/module/page/contract"
-	"go_wp/internal/module/page/dto"
-	"go_wp/internal/module/page/enums"
-	"go_wp/internal/module/page/model"
-	"go_wp/internal/module/plugin/contract"
+	mediacontract "go_wp/internal/module/media/contract"
+	navigationcontract "go_wp/internal/module/navigation/contract"
+	pagecontract "go_wp/internal/module/page/contract"
+	pagedto "go_wp/internal/module/page/dto"
+	pageenums "go_wp/internal/module/page/enums"
+	pagemodel "go_wp/internal/module/page/model"
+	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	"go_wp/internal/module/product/contract"
-	"go_wp/internal/module/project/contract"
-	"go_wp/internal/module/publication/contract"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/database/retention"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -67,7 +68,7 @@ type Service struct {
 
 	contentStore i18n.ContentStore
 
-	publisher *pipeline.Publisher
+	publisher *publish.Publisher
 	store     *publish.LocalStore
 
 	publication *publish.LocalPublicationStore
@@ -118,7 +119,7 @@ func NewService(model *pagemodel.Model, artifacts artifactcontract.ArtifactServi
 		s.pageArtifacts = r
 	}
 
-	s.publisher = pipeline.NewPublisher(store, publication, pipeline.WithDependencies(s.buildDependencies))
+	s.publisher = pipeline.NewPublisher(store, publication, publish.WithDependencies(s.buildDependencies))
 	s.publisher.SetCompile(s.assembleCompile)
 	return s
 }
@@ -346,24 +347,15 @@ func (s *Service) PurgeRetention(ctx context.Context) (deletedRevisions int64, e
 	return total, nil
 }
 
-func StartPageRetentionScheduler(svc *Service) {
-	if utils.IsTestProcess() {
-		return
+func StartPageRetentionScheduler(ctx context.Context, svc *Service) func() {
+	if utils.IsTestProcess() || svc == nil {
+		return func() {}
 	}
-	if svc == nil {
-		return
-	}
-	go func() {
-		run := func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-			defer cancel()
-			_, _ = svc.PurgeRetention(ctx)
-		}
-		run()
-		ticker := time.NewTicker(pageRetentionInterval)
-		defer ticker.Stop()
-		for range ticker.C {
-			run()
-		}
-	}()
+	return lifecycle.PeriodicTask{
+		Round: func(roundCtx context.Context) {
+			_, _ = svc.PurgeRetention(roundCtx)
+		},
+		Interval: pageRetentionInterval,
+		Timeout:  10 * time.Minute,
+	}.Start(ctx)
 }

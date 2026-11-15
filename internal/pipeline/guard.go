@@ -9,49 +9,21 @@ import (
 	"go_wp/pkg/builder"
 )
 
-const (
-	GuardPageFileName = publish.GuardPageFileName
-
-	GuardMetaFileName = publish.GuardMetaFileName
-)
-
 const guardMetaVersion = 1
 
-const GuardBackPlaceholder = publish.GuardBackPlaceholder
-
-type GuardMeta = publish.GuardMeta
-
-type ManifestAccess = publish.ManifestAccess
-
-func GuardFingerprint(passwordHash string) string {
-	return publish.GuardFingerprint(passwordHash)
-}
-
-func ReadGuardMeta(dir string) (*GuardMeta, error) {
-	return publish.ReadGuardMeta(dir)
-}
-
-func GuardPageBody(dir string) (body []byte, ok bool) {
-	return publish.GuardPageBody(dir)
-}
-
-func GuardPageWithPath(body []byte, path string) []byte {
-	return publish.GuardPageWithPath(body, path)
-}
-
-func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files map[string][]byte, meta *ManifestAccess) {
+func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files map[string][]byte, meta *publish.ManifestAccess) {
 	if access.IsPublic() {
 		return nil, nil
 	}
 	kind := access.TypeOrDefault()
-	gm := GuardMeta{
+	gm := publish.GuardMeta{
 		Version: guardMetaVersion,
 		Type:    kind,
 		Lang:    lang,
 	}
 	if kind == builder.AccessPassword {
 		gm.PasswordHash = strings.TrimSpace(access.PasswordHash)
-		gm.Fingerprint = GuardFingerprint(gm.PasswordHash)
+		gm.Fingerprint = publish.GuardFingerprint(gm.PasswordHash)
 	}
 
 	metaJSON, err := json.Marshal(gm)
@@ -60,12 +32,12 @@ func BuildGuardEntries(access *builder.AccessGuardSettings, lang string) (files 
 		return nil, nil
 	}
 	return map[string][]byte{
-		GuardPageFileName: publish.RenderGuardPage(gm, GuardBackPlaceholder, false),
-		GuardMetaFileName: metaJSON,
-	}, &ManifestAccess{Type: kind}
+		publish.GuardPageFileName: publish.RenderGuardPage(gm, publish.GuardBackPlaceholder, false),
+		publish.GuardMetaFileName: metaJSON,
+	}, &publish.ManifestAccess{Type: kind}
 }
 
-func PageGuardEntries(docJSON []byte, lang string) (map[string][]byte, *ManifestAccess, error) {
+func PageGuardEntries(docJSON []byte, lang string) (map[string][]byte, *publish.ManifestAccess, error) {
 	page, err := builder.ParsePage(docJSON)
 	if err != nil {
 		return nil, nil, err

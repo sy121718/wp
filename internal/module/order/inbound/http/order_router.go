@@ -1,12 +1,15 @@
 package orderhttp
 
 import (
-	"github.com/gin-gonic/gin"
+	"context"
+
 	"go_wp/internal/middleware/builtin"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/response"
-	"gorm.io/gorm"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	ordercontract "go_wp/internal/module/order/contract"
 	ordermodel "go_wp/internal/module/order/model"
@@ -19,6 +22,7 @@ import (
 	webhookcontract "go_wp/internal/module/webhook/contract"
 
 	orderenums "go_wp/internal/module/order/enums"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
@@ -39,7 +43,7 @@ func SetupOrderRoutes(rg *mw.RouteGroup,
 	warehouses ordercontract.ReturnWarehouseSource,
 
 	dict sysconfigcontract.DictReader,
-) ordercontract.OrderService {
+) (ordercontract.OrderService, []lifecycle.BackgroundTask) {
 	svc := orderservice.NewService(
 		ordermodel.NewOrderModel(db),
 		ordermodel.NewOrderItemModel(db),
@@ -66,8 +70,6 @@ func SetupOrderRoutes(rg *mw.RouteGroup,
 		svc.SetCurrencyLister(currencydict.New(dict))
 	}
 	h := NewHandle(svc)
-
-	orderservice.StartPendingOrderExpiryScheduler(svc)
 
 	g := rg.Group("/order")
 
@@ -117,7 +119,11 @@ func SetupOrderRoutes(rg *mw.RouteGroup,
 
 	SetupOrderPages(rg.Registry(), pages, svc, projects, product, warehouses, dict)
 
-	return svc
+	return svc, []lifecycle.BackgroundTask{
+		{Name: "order.pending_expiry", Start: func(ctx context.Context) func() {
+			return orderservice.StartPendingOrderExpiryScheduler(ctx, svc)
+		}},
+	}
 }
 
 func SetupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontract.VisitorOrderPort, middleware ...gin.HandlerFunc) {

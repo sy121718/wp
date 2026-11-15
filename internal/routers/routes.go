@@ -53,7 +53,8 @@ func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
 	// 每次装配建一个登记索引：它随本次的 RouteGroup / 模块装配下发，冻结后只读。
 	// 包级 mw.Snapshot()/Reset() 只服务于没有装配索引的模块单测，
 	// 因此测试里的 Reset 不会清掉正在服务实例的索引。
-	a := &assembly{router: router, marks: newWiringMarks(), bgCtx: ctx, registry: mw.NewRegistry()}
+	bgCtx, bgCancel := context.WithCancel(ctx)
+	a := &assembly{router: router, marks: newWiringMarks(), bgCtx: bgCtx, bgCancel: bgCancel, registry: mw.NewRegistry()}
 	// 权限目录与路由声明不一致时，实例必须拒绝接业务流量，而不是只在 /readyz 上
 	// 报 not_ready 却照常服务。闸门先于所有路由注册，最终状态在装配收尾时落定。
 	a.gate = &startupGate{}
@@ -91,6 +92,7 @@ func runAssembly(a *assembly, ready func() error) {
 	a.wireTemplateReferencePorts()
 
 	a.startRuntimeTasks()
+	a.startBackgroundTasks()
 
 	a.mountAdminPages()
 	a.mountPublicFace()
@@ -115,7 +117,11 @@ func (a *assembly) handle() *Assembly {
 	if a == nil {
 		return nil
 	}
-	return &Assembly{registry: a.registry, gate: a.gate, stops: a.stopPatrols}
+	var stops []func()
+	if a.backgroundStop != nil {
+		stops = append(stops, a.backgroundStop)
+	}
+	return &Assembly{registry: a.registry, gate: a.gate, bgCancel: a.bgCancel, stops: stops}
 }
 
 func setupStaticFace(router *gin.Engine) {

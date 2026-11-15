@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -122,6 +123,20 @@ func TestAssemblyStopsAreInstanceScoped(t *testing.T) {
 	b.Stop()
 	if bStops != 1 {
 		t.Fatalf("B 的停止函数应执行一次，实际 %d", bStops)
+	}
+}
+
+// 先取消装配级 bgCtx，再执行各任务的停止函数：库关闭前 worker 必须已经收到取消。
+func TestAssemblyStopCancelsBackgroundContextFirst(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	a := &Assembly{bgCancel: cancel, stops: []func(){func() {
+		if ctx.Err() == nil {
+			t.Error("停止任务前必须先取消装配级 bgCtx")
+		}
+	}}}
+	a.Stop()
+	if ctx.Err() == nil {
+		t.Fatal("Stop 后装配级 bgCtx 应已取消")
 	}
 }
 
