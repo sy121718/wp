@@ -1,6 +1,6 @@
 # 框架基础归一与可视化工具化任务书
 
-当前状态（2026-11-15 第二十六轮）：**迁移整合完成并已全量验收 —— `public/schema` 成为数据库结构的唯一来源（一表一文件，按段装载并写 `sys_baseline` 水位）；`public/migrations`、`schema/baseline`、`schema/CURRENT.sql` 与 baseline-*/schema-snapshot 脚本全部删除；测试模板库改由 `schema.Apply` 建，不再重放迁移链**。第二十六轮完成目录归拢：架构门禁与视图集成测试迁入 `public/test`，分区薄接线并入 `public/schema`，pipeline 定位为发布适配层。空库建库实测与旧链终态等价：表清单一致、逐表行数与内容指纹一致，仅 9 处 pg_dump deparse 文本差异（语义等价）。契约 362 条（**239 form / 106 json / 8 query / 4 multipart / 3 nobody / 2 raw，unknown 0**）；请求入口统一为 `ParseForm` / `ParseJSON` / `ParseQuery`，文件上传是 `ginbinding.FormMultipart` 显式例外。历轮记录保留为历史，不据其旧缺口重复实施。
+当前状态（2026-11-15 第二十七轮）：**迁移整合完成并已全量验收 —— `public/schema` 成为数据库结构的唯一来源（一表一文件，按段装载并写 `sys_baseline` 水位）；`public/migrations`、`schema/baseline`、`schema/CURRENT.sql` 与 baseline-*/schema-snapshot 脚本全部删除；测试模板库改由 `schema.Apply` 建，不再重放迁移链**。第二十六轮完成目录归拢：架构门禁与视图集成测试迁入 `public/test`，分区薄接线并入 `public/schema`，pipeline 定位为发布适配层。空库建库实测与旧链终态等价：表清单一致、逐表行数与内容指纹一致，仅 9 处 pg_dump deparse 文本差异（语义等价）。契约 362 条（**239 form / 106 json / 8 query / 4 multipart / 3 nobody / 2 raw，unknown 0**）；请求入口统一为 `ParseForm` / `ParseJSON` / `ParseQuery`，文件上传是 `ginbinding.FormMultipart` 显式例外。第二十七轮清掉 `internal/pipeline` 的纯转发别名，后台任务统一为 `lifecycle.BackgroundTask` + 装配级 `bgCtx`/逆序 stop：8 个 Setup 只登记不启动，`Assembly.Stop` 先取消再等待。历轮记录保留为历史，不据其旧缺口重复实施。
 
 本任务书是本次重构的唯一实施清单，不是第二份架构规范；规范仍以 [AGENTS.md](AGENTS.md) 为准。原 [商品后台通用写反馈任务书](TASK-html-feedback.md) 保留为背景和原始用例索引，其实施安排由本文接替：不再由 `internal/adminui` 承担成功渲染，不分开交付第二套反馈，不按旧任务书默认运行全量门禁。
 
@@ -988,6 +988,33 @@ pkg/database/{retention,partition}
 
 - ~~440 条 seed 的历史检查与重放仍在~~ —— 第二十五轮已随迁移链一并删除，结构与系统数据改由 `public/schema` 承担。
 - ~~`binding.Field` 的三个调用方（登录后跳转、找回密码）仍靠 `c.PostForm` 读单个隐藏字段~~ —— 这一条登记有误，已于第二十四轮更正：真实消费者是 AI 的三个 GET（模型列表 / 会话详情 / 会话事件）经 [internal/module/ai/inbound/http/ai_handle.go](internal/module/ai/inbound/http/ai_handle.go) 的 `bindID` 读单个 id 参数；三个 handler 都不收表单体，`PostForm` 回退永远读不到值。改为 `aidto.IDQuery` + `binding.ParseQuery` 后 `Field` 已删除。
+
+### 第二十七轮：pipeline 转发清理与后台任务生命周期统一（2026-11-15）
+
+用户指令（m07303）：「继续把剩下你认为和你的都一起全部做完吧。」本轮把两处「新增了入口但旧形态还在」的收尾做完：pipeline 不再保留纯转发别名，后台任务不再由各模块私自启动。
+
+**pipeline：只留应用适配，不再转发内核符号**
+- [internal/pipeline/publisher.go](internal/pipeline/publisher.go) 删除全部纯转发：类型 `Publisher` / `BuildInput` / `CompileUsage` / `Draft` / `Option` / `PageRecord` / `HistoryEntry`；常量 `StateDraft` / `StateBuilding` / `StateReady` / `StateFailed` / `StatePublished` / `StateSuperseded`；变量 `ErrPageNotFound` / `ErrVersionConflict` / `ErrNoStagedArtifact` / `ErrRollbackPathMismatch` 与 `WithCompile` / `WithDependencies` / `WithCompileUsage` / `CompileUsageFromContext` / `ActionTargetDependencies`。保留同文件的应用侧实现 `DefaultCompile` / `PageGuardFunc` / `NewPublisher`。
+- [internal/pipeline/guard.go](internal/pipeline/guard.go) 只保留 `guardMetaVersion`、`BuildGuardEntries`、`PageGuardEntries`；两个导出函数签名改用 `*publish.ManifestAccess`，内部直接调用 `publish.GuardMeta` / `publish.GuardFingerprint` / `publish.GuardPageFileName` / `publish.GuardMetaFileName` / `publish.GuardBackPlaceholder` / `publish.RenderGuardPage`。转发常量、类型与 `ReadGuardMeta` / `GuardPageBody` / `GuardPageWithPath` 全部删除。
+- [internal/pipeline/reference_snapshot.go](internal/pipeline/reference_snapshot.go) 删除未被引用的 `type FrozenBlock = publish.FrozenBlock`。
+- 12 个调用文件改为直接引用 `pkg/publish`：`internal/middleware/builtin/access_guard.go` 与测试；`internal/module/page/service/{page_document,page_lang,page_publish,page_publish_helper_test,page_service}.go`；`internal/module/presentation/service/presentation_render.go`；`public/test/pipeline/unit/{i18n02_lang_freeze_test,i18n02_manifest_locale_test,publisher_lang_test,publisher_test}.go`；`compile_locale.go` / `compile_site.go` 的 `CompileUsageFromContext` 同步改限定名。调用点行为不变。
+
+**后台任务：登记、启动、取消、等待收成一条链**
+- [pkg/lifecycle/periodic.go](pkg/lifecycle/periodic.go)：`PeriodicTask` 新增 `Wake <-chan struct{}`，收到唤醒立即补跑一轮，关闭通道自动置 nil 防止忙循环；`Start` 派生 `runCtx`，返回的 stop **先取消派生 ctx、再等待在途一轮**，不再要求调用方先 cancel 父 ctx（此前测试用 `context.Background()` 启动后只调 stop 会永久挂起）。
+- 新增 [pkg/lifecycle/background.go](pkg/lifecycle/background.go)：`BackgroundTask{Name, Start func(context.Context) func()}` 与 `StartBackground(ctx, tasks...)`，按登记顺序启动、逆序停止、停止幂等。新增 `background_test.go` 与 `periodic_test.go` 的 Stop 自取消用例。
+- 周期实现统一为 `lifecycle.PeriodicTask`：analytics 的 rollup/retention、page 的 retention 与 pending receipt 收敛、presentation 的 receipt 收敛、order 的 pending 过期、webhook 的重放；mail/media/plugin 原有循环保留各自的 service 包装，但底层同样落到 `PeriodicTask`。page/presentation 的 receipt 首轮先 `RecoverPendingPublications` 再 `ConvergePendingReceipts`，`Wake=svc.convergeWake`，单轮超时仍按原口径。
+- 8 个路由装配改为返回 `(service, []lifecycle.BackgroundTask)`：`SetupAnalyticsRoutes` / `SetupPageRoutes` / `SetupPresentationRoutes` / `SetupOrderRoutes` / `SetupWebhookRoutes` / `SetupMediaRoutes` / `SetupPluginRoutes` / `SetupMailRoutes`。media/plugin/mail 不再在 Setup 内自行启动，也不再接收 ctx 参数；mail 的 `startMailBackgroundTasks` 改为 `mailBackgroundTasks(svc)` 返回任务列表。
+- [internal/routers/background_tasks.go](internal/routers/background_tasks.go)：`Assembly` 持有 `bgCancel`、`stops`；`Stop` 先 `bgCancel()` 再逆序执行停止函数，保证库关闭前后台循环先退出。`assembly` 新增 `backgroundTasks` / `backgroundStop` / `bgCancel` 与 `addBackgroundTask` / `addBackgroundTasks` / `startBackgroundTasks`。
+- [internal/routers/routes.go](internal/routers/routes.go)：`newAssembly` 从装配 ctx 派生 `bgCtx`/`bgCancel`；`runAssembly` 在 `startRuntimeTasks()` 之后、`mountAdminPages()` 之前统一启动登记任务；`handle()` 把 `backgroundStop` 与 `bgCancel` 交给调用方。
+- 直接启动点全部改为登记：admin 的 `admin.side_effect` / `admin.data_rule_snapshot`、membership 的 `membership.recalc`、build 的 `build.workers`、分区的 `partition.scheduler`、product 的 `product.outbox`，以及媒体/邮件/webhook/订单/analytics/page/presentation/plugin 的返回任务。
+- [public/test/support/test_bootstrap.go](public/test/support/test_bootstrap.go) 的默认装配改走 `routers.StartAssembly`，cleanup 先 `assembly.Stop()` 再关闭组件；测试收尾不再留下无人停止的后台任务。
+
+**验证**
+- `go build ./...` 通过；`go test -run '^$' ./...` 全仓测试编译 EXIT=0。
+- `go test ./pkg/lifecycle/ ./internal/pipeline/ ./internal/routers/ ./internal/module/{analytics,order,webhook,media,plugin,mail,page,presentation}/...` 全绿；webhook 单测 0.809s、pipeline 0.034s。
+- `GOWP_REQUIRE_PG=1 go test ./public/test/{analytics,page,presentation,order,webhook,media,plugin,mail}/... ./public/test/feature ./public/test/pipeline/... -count=1 -p 4`：EXIT=0（analytics 8.7s、page/feature 22.8s、page/unit 64.7s、presentation/feature 25.9s、presentation/unit 43.1s、order 57.1s、webhook 2.1s、media 3.7s/18.7s、plugin 1.1s/3.4s、mail 27.5s、feature 10.2s、pipeline 0.05s）。
+- `GOWP_REQUIRE_PG=1 go test ./public/test/... -count=1 -p 4`：65 个包全部通过，EXIT=0。
+- `bash scripts/check-all.sh`：plain 组 34 个脚本全过，EXIT=0（含 `check-workbench.sh`；该门禁暴露的组件视图登记副作用已改为 `internal/module/workbench/inbound/http/main_test.go` 的显式 `pipeline.RegisterBusinessViews()`）。
 
 ### 第二十六轮：目录归拢与薄接线（2026-11-15）
 
