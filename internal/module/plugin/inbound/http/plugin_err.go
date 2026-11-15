@@ -87,10 +87,6 @@ func pluginErrMsg(c *gin.Context, err error) pluginMsg {
 	return pluginMsg{Key: fact.Key, Fallback: fallback}
 }
 
-func pluginErrText(c *gin.Context, err error) string {
-	return response.MsgText(c, pluginErrMsg(c, err))
-}
-
 func pluginPageJump(c *gin.Context, ok bool, msg pluginMsg) {
 	// 回跳由发起页面声明；这里只交结果事实。
 	if ok {

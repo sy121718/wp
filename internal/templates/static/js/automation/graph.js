@@ -76,7 +76,7 @@ export function parseParam(type, raw) {
     return { ok: true, params: {} };
 }
 
-/** splitList 逗号 / 中文逗号 / 顿号分隔 → 去空白去空项（与后端 splitFormList 一致）。 */
+/** splitList 逗号 / 中文逗号 / 顿号分隔 → 去空白去空项。 */
 export function splitList(raw) {
     return (raw || '').replace(/[，、]/g, ',').split(',')
         .map(function (s) { return s.trim(); })

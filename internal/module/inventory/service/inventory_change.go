@@ -829,8 +829,6 @@ const maxReasonCodeLen = 32
 
 const reasonI18nPrefix = "inventory.reason."
 
-func builtinReasonKey(code string) string { return reasonI18nPrefix + strings.ToLower(code) }
-
 func customReasonKey(projectID, code string) string {
 	return reasonI18nPrefix + "custom." + strings.ToLower(strings.TrimSpace(projectID)) + "." + strings.ToLower(code)
 }

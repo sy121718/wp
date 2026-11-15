@@ -1,7 +1,6 @@
 package compliance
 
 import (
-	json "go_wp/pkg/jsonx"
 	"html"
 	"net/url"
 	"path"
@@ -291,10 +290,4 @@ func containsStr(list []string, want string) bool {
 		}
 	}
 	return false
-}
-
-func jsonUnmarshalAny(data []byte) (any, error) {
-	var v any
-	err := json.Unmarshal(data, &v)
-	return v, err
 }

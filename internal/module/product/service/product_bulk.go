@@ -163,14 +163,6 @@ func bulkBlocked(id, name, reasonKey string) facing.BlockedItem {
 	}
 }
 
-func bulkBlockedNames(ids []string, named map[string]string) map[string]string {
-	out := make(map[string]string, len(ids))
-	for _, id := range ids {
-		out[id] = named[id]
-	}
-	return out
-}
-
 func (s *Service) BulkDeleteProductCategories(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error) {
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)

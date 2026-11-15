@@ -456,13 +456,6 @@ func couponStatusLabel(e *ordermodel.CouponEntity, now time.Time) string {
 	return fallback
 }
 
-func usageLabel(used, max int) string {
-	if max <= 0 {
-		return fmt.Sprintf("%d / 不限", used)
-	}
-	return fmt.Sprintf("%d / %d", used, max)
-}
-
 func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, discount int64, userID *uint64, now time.Time) (err error) {
 	if e == nil {
 		return nil

@@ -683,10 +683,6 @@ func scopeProjectID(data *navigationTranslationsData, formProjectID string) stri
 	return strings.TrimSpace(formProjectID)
 }
 
-func navigationTranslationLocation(projectID, lang string) string {
-	return navigationTranslationFilteredLocation(projectID, lang, "")
-}
-
 func navigationTranslationFilteredLocation(projectID, lang, keyword string) string {
 	q := url.Values{"lang": {lang}}
 	if projectID != "" {

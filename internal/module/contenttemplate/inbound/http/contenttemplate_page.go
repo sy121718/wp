@@ -21,7 +21,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -234,13 +233,6 @@ func (h *contentTemplatePageHandle) sampleEntityID(ctx context.Context, projectI
 	}
 }
 
-func contentTemplateLabel(c *gin.Context, pair contenttemplateenums.LabelPair) string {
-	if strings.TrimSpace(pair.Key) == "" {
-		return pair.Fallback
-	}
-	return response.MsgText(c, facing.Msg{Key: pair.Key, Fallback: pair.Fallback})
-}
-
 type contentTemplatePageRef struct {
 	Label string
 	Path  string
@@ -323,14 +315,6 @@ func contentTemplateSlotsLabel(slots []string) []contenttemplateenums.LabelPair 
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Fallback < out[j].Fallback })
 	return out
-}
-
-func contentTemplateTypeLabel(c *gin.Context, entityType string) string {
-	return contentTemplateLabel(c, contenttemplateenums.EntityTypeLabel(entityType))
-}
-
-func contentTemplateRoleLabel(c *gin.Context, role string) string {
-	return contentTemplateLabel(c, contenttemplateenums.TemplateRoleLabel(role))
 }
 
 // contentTemplateImpactNote 返回引用面提示的**事实**（key + 兜底 + 参数）；

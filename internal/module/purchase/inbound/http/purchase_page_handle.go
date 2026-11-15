@@ -491,15 +491,3 @@ func purchaseStatusOptions() []purchasedto.OptionResp {
 	}
 	return out
 }
-
-func receiptKindLabel(tr func(key, fallback string) string, kind string) string {
-	switch kind {
-	case purchaseenums.ReceiptKindPurchase:
-		return tr(purchaseenums.KeyPurchasesKindPurchase, "采购收货")
-	case purchaseenums.ReceiptKindProduction:
-
-		return tr(purchaseenums.KeyPurchasesProductionOpen, "生产入库")
-	default:
-		return kind
-	}
-}

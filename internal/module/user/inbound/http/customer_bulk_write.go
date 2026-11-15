@@ -16,16 +16,6 @@ func customerWriteResult(c *gin.Context, key string) {
 	pageview.SuccessMessage(c, key, customerNoticeFallback[key])
 }
 
-func customerUnlockMessage(res *userdto.CustomerUnlockResp) string {
-	if res.Unlocked {
-		return userenums.MsgCustomerUnlocked
-	}
-	if res.Cleared {
-		return userenums.MsgCustomerFailuresCleared
-	}
-	return userenums.MsgCustomerNotLocked
-}
-
 func (h *CustomerHandle) BulkCustomerStatus(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	form, err := binding.ParseForm[userdto.CustomerBulkForm](c)

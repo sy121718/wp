@@ -164,13 +164,6 @@ func normalizeTrackingTemplate(raw string) (string, error) {
 	return tpl, nil
 }
 
-func trackingURL(tpl, trackingNo string) string {
-	if tpl == "" || strings.TrimSpace(trackingNo) == "" {
-		return ""
-	}
-	return strings.ReplaceAll(tpl, trackingPlaceholder, strings.TrimSpace(trackingNo))
-}
-
 func toCarrierResp(e *ordermodel.OrderCarrierEntity) *orderdto.CarrierResp {
 	if e == nil {
 		return nil

@@ -436,8 +436,6 @@ func orderCreateReqFromForm(c *gin.Context, form *orderdto.AdminOrderCreateFormR
 
 const (
 	orderOperatorTypeAdmin = "admin"
-
-	orderFieldEmpty = "—"
 )
 
 func toOrderNewItemRows(in []orderCreateItemRow) []OrderNewItemRowResp {

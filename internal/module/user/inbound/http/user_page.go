@@ -503,22 +503,6 @@ var customerListBackKeys = []string{
 	"page", "limit",
 }
 
-func customerListQuery(filter customerFilter, page, limit int) string {
-	q := url.Values{}
-	for k, v := range customerFilterValues(filter) {
-		if strings.TrimSpace(v) != "" {
-			q.Set(k, v)
-		}
-	}
-	if page > 0 {
-		q.Set("page", strconv.Itoa(page))
-	}
-	if limit > 0 {
-		q.Set("limit", strconv.Itoa(limit))
-	}
-	return q.Encode()
-}
-
 var customerNoticeFallback = map[string]string{
 	userenums.MsgCustomerEnabled:         "账号已启用",
 	userenums.MsgCustomerDisabled:        "账号已停用",
@@ -1351,13 +1335,6 @@ func customerVerifiedQueryValue(v int) string {
 		return ""
 	}
 	return strconv.Itoa(v)
-}
-
-func customerStatusMessage(status int) string {
-	if status == customerStatusActive {
-		return userenums.MsgCustomerEnabled
-	}
-	return userenums.MsgCustomerDisabled
 }
 
 func customerTotal(list *userdto.CustomerListResp) int64 {

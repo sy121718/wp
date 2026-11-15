@@ -1,9 +1,7 @@
 package navigationhttp
 
 import (
-	"bytes"
 	"io"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -38,42 +36,4 @@ func navigationWriteBody(c *gin.Context) ([]byte, map[string]json.RawMessage, bo
 		return nil, nil, false
 	}
 	return body, raw, true
-}
-
-func navigationWriteAction(raw map[string]json.RawMessage) (string, bool, bool) {
-	value, exists := raw["action"]
-	if !exists {
-		return "", false, true
-	}
-	if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-		return "", true, false
-	}
-	var action string
-	if err := json.Unmarshal(value, &action); err != nil {
-		return "", true, false
-	}
-	action = strings.TrimSpace(action)
-	if action == "" {
-		return "", true, false
-	}
-	return action, true, true
-}
-
-func navigationWriteRequiredString(raw map[string]json.RawMessage, key string) (string, bool) {
-	value, ok := raw[key]
-	if !ok {
-		return "", false
-	}
-	if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-		return "", false
-	}
-	var text string
-	if err := json.Unmarshal(value, &text); err != nil {
-		return "", false
-	}
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return "", false
-	}
-	return text, true
 }

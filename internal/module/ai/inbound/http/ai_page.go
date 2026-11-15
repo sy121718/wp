@@ -212,18 +212,6 @@ func parseInt64(raw string) int64 {
 	return n
 }
 
-func statusPtr(raw string) *int {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return nil
-	}
-	v := aienums.StatusDisabled
-	if parseInt64(raw) == int64(aienums.StatusEnabled) {
-		v = aienums.StatusEnabled
-	}
-	return &v
-}
-
 func userID(c *gin.Context) int64 {
 	return int64(builtin.CurrentUserID(c))
 }
@@ -701,14 +689,6 @@ func renderViewsOf(meta map[string]any) []uispec.View {
 		return nil
 	}
 	return views
-}
-
-func toAnyViews(in []uispec.View) []any {
-	out := make([]any, 0, len(in))
-	for i := range in {
-		out = append(out, in[i])
-	}
-	return out
 }
 
 func toAnyRows[T any](in []T) []any {

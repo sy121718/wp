@@ -763,14 +763,6 @@ func pricingFilterParts(raw json.RawMessage) []productdto.PricingFilterPartResp 
 	return out
 }
 
-func normalizePricingRuleParams(ruleType string, params json.RawMessage) (norm json.RawMessage, err error) {
-	r := lookupPricingRule(ruleType)
-	if r == nil {
-		return nil, pricingRuleTypeErr(ruleType)
-	}
-	return r.Normalize(params)
-}
-
 func normalizeSinglePricingParam(params json.RawMessage, key string, min, max float64) (out json.RawMessage, err error) {
 	m, derr := decodeRuleParams(params)
 	if derr != nil {
@@ -946,8 +938,6 @@ func pricingRoundingOptions() (out []*productdto.PricingRoundingOptionResp) {
 }
 
 func formatPricingNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
-
-func formatPricingPercent(v float64) string { return formatPricingNumber(v*100) + "%" }
 
 func pricingParamsErr(detail string) error {
 	return fmt.Errorf("%w: %s", productenums.Err(productenums.ErrPricingRuleParamsInvalid), detail)

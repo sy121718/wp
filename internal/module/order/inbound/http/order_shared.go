@@ -77,17 +77,6 @@ func orderLabelOf(tr translate, l orderLabel) string {
 	return tr(l.key, l.fallback)
 }
 
-func orderStatusLabel(tr translate, status string) string {
-	key, fallback := orderenums.OrderStatusLabel(status)
-	if key == "" {
-		if strings.TrimSpace(status) == "" {
-			return orderFieldEmpty
-		}
-		return fallback
-	}
-	return orderLabelOf(tr, orderLabel{key, fallback})
-}
-
 func countryLabelFn(c *gin.Context, dict sysconfigcontract.DictReader) func(string) string {
 	if c == nil || dict == nil {
 		return nil

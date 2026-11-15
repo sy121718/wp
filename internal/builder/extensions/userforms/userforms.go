@@ -126,11 +126,3 @@ func init() {
 	core.Register(Widget)
 	core.RegisterTemplate("user_forms_widget", userFormsTemplate)
 }
-
-func titleKeyOf(mode string) (key, fallback string) {
-	spec, ok := formSpecs[mode]
-	if !ok {
-		return "", ""
-	}
-	return spec.titleKey, spec.title
-}

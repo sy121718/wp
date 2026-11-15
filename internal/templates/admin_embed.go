@@ -33,20 +33,6 @@ func EmbeddedStaticFS() (http.FileSystem, error) {
 	return noDirListFS{inner: http.FS(assets)}, nil
 }
 
-func listEmbeddedFiles(fsys fs.FS) ([]string, error) {
-	var files []string
-	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !d.IsDir() {
-			files = append(files, p)
-		}
-		return nil
-	})
-	return files, err
-}
-
 type noDirListFS struct{ inner http.FileSystem }
 
 func (f noDirListFS) Open(name string) (http.File, error) {

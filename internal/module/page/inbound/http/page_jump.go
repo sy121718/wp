@@ -52,10 +52,6 @@ func pageErrMsgOf(c *gin.Context, f view.ErrFact) pageMsg {
 	return pageMsg{Key: f.Key, Fallback: f.Fallback}
 }
 
-func pageErrText(c *gin.Context, err error) string {
-	return pageMsgText(c, pageErrMsg(c, err))
-}
-
 func pageDetailText(c *gin.Context, tail string) string {
 	parts, ok := i18n.ParseErrorDetails(tail)
 	if !ok {

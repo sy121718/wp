@@ -242,15 +242,6 @@ func masterDataErrText(c *gin.Context, err error) string {
 	return response.InternalText(c)
 }
 
-type masterDataTr func(key, fallback string) string
-
-func masterDataLabel(tr masterDataTr, pair masterdataenums.LabelPair) string {
-	if strings.TrimSpace(pair.Key) == "" {
-		return pair.Fallback
-	}
-	return tr(pair.Key, pair.Fallback)
-}
-
 func changeRow(row *masterdatadto.ChangeResp) masterdatadto.ChangeRowResp {
 	if row == nil {
 		return masterdatadto.ChangeRowResp{}

@@ -253,13 +253,6 @@ func (s *Service) staleTitle(ctx context.Context, e *navigationmodel.NavigationE
 	return e.Title
 }
 
-func facingDetailSepForLang(lang string) string {
-	if strings.HasPrefix(strings.TrimSpace(lang), "zh") {
-		return "："
-	}
-	return ": "
-}
-
 func (s *Service) SetSourceResolver(r navigationcontract.SourceResolver) { s.sources = r }
 
 func (s *Service) SourceGroups(ctx context.Context, projectID string) (groups []navigationcontract.SourceGroup, err error) {

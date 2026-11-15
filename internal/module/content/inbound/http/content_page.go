@@ -1414,10 +1414,6 @@ func articlePreviewURL(slug string) string {
 	return articleBlogPathPrefix + slug
 }
 
-func articleDefaultURLPath(slug string) string {
-	return articlePreviewURL(slug)
-}
-
 func articlePublicURL(path string) string {
 	p := strings.TrimSpace(path)
 	if p == "" {
@@ -1468,15 +1464,6 @@ func articleScoreViewOf(data map[string]any, articleURL, lang string,
 	return sv
 }
 
-func articleInternalMsg(c *gin.Context, err error) articleMsg {
-	if err != nil {
-		logger.Scene(articleErrScene).
-			With("user_id", builtin.CurrentUserID(c)).
-			Error(err, "content 后台页操作失败（非业务错误，只对外给归口文案）")
-	}
-	return pageview.InternalMsg()
-}
-
 func articleErrMsg(c *gin.Context, err error) articleMsg {
 	return articleErrMsgOf(c, articleFallbacks, err)
 }
@@ -1520,14 +1507,6 @@ func articleBulkIDsMsg(err error) (articleMsg, bool) {
 	}
 	return articleMsg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
 		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count)), true
-}
-
-func articleBulkIDsJumpMsg(c *gin.Context, err error) articleMsg {
-	if msg, ok := articleBulkIDsMsg(err); ok {
-		return msg
-	}
-
-	return articleInternalMsg(c, err)
 }
 
 const (

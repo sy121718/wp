@@ -567,19 +567,6 @@ func (s *Service) RestorePageLang(ctx context.Context, pageID, lang string) (err
 	return nil
 }
 
-func appendExcludedLang(existing []string, lang string) []string {
-	out := make([]string, 0, len(existing)+1)
-	for _, raw := range existing {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		out = append(out, v)
-	}
-	out = append(out, lang)
-	return out
-}
-
 func langEnabled(ctx context.Context, s *Service, projectID, lang string) bool {
 	langs, err := s.publishLangsOf(ctx, projectID)
 	if err != nil {

@@ -3,7 +3,6 @@ package productlist
 import (
 	json "go_wp/pkg/jsonx"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -104,29 +103,4 @@ func catalogQuery(_ string, p *Props, ctx *core.RenderContext) string {
 	}
 	q.Set("pageSize", strconv.Itoa(size))
 	return q.Encode()
-}
-
-func propOrEmpty(p *Props, pick func(*Props) string) string {
-	if p == nil {
-		return ""
-	}
-	return strings.TrimSpace(pick(p))
-}
-
-func optionFilterKeys(p *Props) []string {
-	if p == nil {
-		return nil
-	}
-	keys := make([]string, 0, 4)
-	for _, pair := range strings.Split(p.FilterOptions, ",") {
-		key, _, ok := strings.Cut(strings.TrimSpace(pair), ":")
-		if !ok {
-			continue
-		}
-		if key = strings.TrimSpace(key); key != "" {
-			keys = append(keys, key)
-		}
-	}
-	sort.Strings(keys)
-	return keys
 }

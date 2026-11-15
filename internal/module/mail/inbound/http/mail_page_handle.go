@@ -219,40 +219,11 @@ func (h *mailPageHandle) MailAutomationTick(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func splitFormList(raw string) []string {
-	raw = strings.ReplaceAll(raw, "，", ",")
-	raw = strings.ReplaceAll(raw, "、", ",")
-	parts := strings.Split(raw, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if v := strings.TrimSpace(p); v != "" {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
 func strOf(v any) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
 	return ""
-}
-
-func strSlice(v any) []string {
-	switch arr := v.(type) {
-	case []string:
-		return arr
-	case []any:
-		out := make([]string, 0, len(arr))
-		for _, it := range arr {
-			if s, ok := it.(string); ok {
-				out = append(out, s)
-			}
-		}
-		return out
-	}
-	return nil
 }
 
 const mailAutomationRunsPageSize = 50

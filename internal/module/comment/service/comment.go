@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -319,14 +318,6 @@ func PolicyReqOf(req *commentdto.SubmitReq) *commentcontract.PolicyReq {
 		EntityID:   strings.TrimSpace(req.EntityID),
 		UserID:     req.UserID,
 	}
-}
-
-func asPolicyDenied(err error) (*PolicyDeniedError, bool) {
-	var denied *PolicyDeniedError
-	if errors.As(err, &denied) {
-		return denied, true
-	}
-	return nil, false
 }
 
 func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *commentdto.ReviewResp, err error) {

@@ -11,7 +11,6 @@ import (
 	"go_wp/internal/module/admin/dto"
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
-	"go_wp/pkg/i18n"
 
 	"go_wp/pkg/tree"
 
@@ -797,16 +796,6 @@ func buildAuthorizedTree(all []adminmodel.MenuEntity, codes []string) []admindto
 	}
 
 	return buildMenuTree(filtered)
-}
-
-func translateMenuTitle(titleKey, title, lang string) string {
-	if titleKey == "" {
-		return title
-	}
-	if translated := i18n.GetText(titleKey, lang); translated != titleKey {
-		return translated
-	}
-	return title
 }
 
 const menuCacheTTL = 30 * time.Second

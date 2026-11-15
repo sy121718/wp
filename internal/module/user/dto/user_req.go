@@ -139,10 +139,6 @@ type RevokeSessionReq struct {
 	ID string `form:"id" json:"id"`
 }
 
-func formText(values url.Values, key string) string {
-	return strings.TrimSpace(values.Get(key))
-}
-
 func formBool(values url.Values, key string) bool {
 	switch strings.ToLower(strings.TrimSpace(values.Get(key))) {
 	case "1", "true", "on", "yes":
