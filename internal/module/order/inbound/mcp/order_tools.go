@@ -35,11 +35,6 @@ type CouponWriteReq struct {
 	Remark        string `json:"remark,omitempty"`
 }
 
-type CouponUpdateReq struct {
-	CouponID uint64 `json:"couponId"`
-	CouponWriteReq
-}
-
 type CouponUpdateRaw struct {
 	CouponID      uint64 `json:"couponId"`
 	ProjectID     string `json:"projectId"`

@@ -110,7 +110,3 @@ type DeptAdminItem struct {
 	Email    string `json:"email"`
 	Status   int    `json:"status"`
 }
-
-type AdminCountByDeptIDResp struct {
-	Count int64 `json:"count"`
-}

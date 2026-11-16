@@ -69,11 +69,6 @@ type AddSourceReq struct {
 	IDs        []string `json:"ids" form:"ids"`
 }
 
-type MoveReq struct {
-	ID        string `json:"id" form:"id" binding:"required"`
-	SortOrder *int   `json:"sortOrder" form:"sortOrder"`
-}
-
 type SwapMoveReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 

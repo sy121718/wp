@@ -98,11 +98,6 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *gin.Context) {
 
 const productDetailTemplatePath = "/admin/products/template"
 
-type ProductPagePorts interface {
-	ProductTranslationInstancePort
-	ProductDetailTemplatePort
-}
-
 type ProductDetailTemplatePort interface {
 	GetByEntity(ctx context.Context, req *presentationcontract.GetByEntityReq) (res *presentationcontract.InstanceResp, err error)
 	PreviewInstance(ctx context.Context, req *presentationcontract.PreviewInstanceReq) (res *presentationcontract.PreviewInstanceResp, err error)

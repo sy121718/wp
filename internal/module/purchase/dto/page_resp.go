@@ -69,7 +69,7 @@ type PurchaseOrderViewResp struct {
 	OutstandingTone string
 
 	ProgressLabel string
-	Lines            []PurchaseOrderLineViewResp
+	Lines         []PurchaseOrderLineViewResp
 
 	RequestID string
 }
@@ -88,22 +88,6 @@ type PurchaseOrderLineViewResp struct {
 	Open bool
 
 	OutstandingTone string
-}
-
-type PurchaseHistoryViewResp struct {
-	ReceiptCode     string
-	Kind            string
-	OrderCode       string
-	SourceName      string
-	SourceType      string
-	WarehouseName   string
-	SKUCode         string
-	Quantity        int
-	UnitPrice       string
-	CostUpdated     bool
-	Remark          string
-	OperatorID      string
-	ReceivedAt      utils.JSONTime
 }
 
 // SourceOptionViewResp 只交货源事实；选项文案由模板按请求语言组合。
@@ -146,8 +130,4 @@ type SourceFormResp struct {
 	TypeOptions     []OptionResp
 	RelatedOptions  []OptionResp
 	StatusOptions   []OptionResp
-}
-
-type SourcePageResp struct {
-	SourceCreateForm *SourceFormResp
 }

@@ -9,11 +9,6 @@ import (
 	"go_wp/pkg/rls"
 )
 
-type ProductOwner struct {
-	ID        string
-	ProjectID string
-}
-
 func (m *Model) LookupIDOwners(ctx context.Context, projectIDs, ids []string) (owners map[string]string, err error) {
 	owners = map[string]string{}
 	scopes := normalizeProjectIDs(projectIDs)

@@ -81,24 +81,6 @@ type AutomationFallbackRowResp struct {
 	No   string
 }
 
-type AutomationEditPageResp struct {
-	Title string
-	Form  any
-	IsNew bool
-
-	Rows []AutomationStepRowResp
-
-	Fallback     bool
-	FallbackRows []AutomationFallbackRowResp
-
-	Types      []any
-	Triggers   []OptionResp
-	CanAddStep bool
-
-	Err       facing.Msg
-	Templates []any
-}
-
 type AutomationCanvasPageResp struct {
 	Title        string `view:"title"`
 	TitleDisplay string `view:"Title"`

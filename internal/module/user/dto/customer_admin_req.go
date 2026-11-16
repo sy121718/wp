@@ -40,11 +40,6 @@ type CustomerStatusReq struct {
 	Status     int
 }
 
-type CustomerStatusSetReq struct {
-	CustomerID uint64 `json:"customerId" form:"customerId"`
-	Status     *int   `json:"status" form:"status"`
-}
-
 type CustomerUnlockReq struct {
 	CustomerID uint64 `json:"customerId" form:"customerId"`
 }

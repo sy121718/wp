@@ -32,13 +32,6 @@ type AttachmentUpdateReq struct {
 	Description *string `form:"description" json:"description" binding:"omitempty,max=2000"`
 }
 
-type SyncRefsReq struct {
-	RefKind  string   `json:"ref_kind" form:"ref_kind"`
-	RefID    string   `json:"ref_id" form:"ref_id"`
-	RefTitle string   `json:"ref_title,omitempty" form:"ref_title"`
-	URLs     []string `json:"urls" form:"urls"`
-}
-
 type ListReq struct {
 	Page       int     `form:"page" json:"page"`
 	Limit      int     `form:"limit" json:"limit"`

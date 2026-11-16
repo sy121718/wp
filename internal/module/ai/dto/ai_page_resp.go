@@ -40,13 +40,6 @@ type SessionEventRowResp struct {
 	ViewsCtx *FabViewsCtx
 }
 
-// ModelRowResp 是模型行的事实形状。JSON 键显式声明：前端按这些键重绘行，
-// 键名一旦跟着 Go 字段名（大写开头）走，前端取值就全空。
-type ModelRowsResp struct {
-	Provider Provider       `json:"provider"`
-	Rows     []ModelRowResp `json:"rows"`
-}
-
 // ModelRowResp 只带模型本身的事实。
 //
 // 没有 Index / TextChecked / ImageChecked：行序号是「第几条」、勾选是「Type 里有没有

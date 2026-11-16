@@ -1,7 +1,6 @@
 package orderdto
 
 import (
-	"strconv"
 	"strings"
 )
 
@@ -47,15 +46,6 @@ func OrderBulkIDs(raw []string) []string {
 		}
 	}
 	return out
-}
-
-// ParseOrderID 把表单里的订单号转成 uint64；空串或非法返回 0。
-func ParseOrderID(text string) uint64 {
-	id, err := strconv.ParseUint(strings.TrimSpace(text), 10, 64)
-	if err != nil {
-		return 0
-	}
-	return id
 }
 
 // ReturnReviewForm 是退货审核（通过 / 驳回共用同一组字段）：单条用 returnId，批量用 ids。

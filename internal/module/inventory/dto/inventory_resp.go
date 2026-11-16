@@ -123,16 +123,6 @@ type StockReserveLineResp struct {
 	AvailableQuantity int    `json:"availableQuantity"`
 }
 
-type WarehouseStockResp struct {
-	WarehouseID   string   `json:"warehouseId"`
-	WarehouseCode string   `json:"warehouseCode"`
-	WarehouseName string   `json:"warehouseName"`
-	SKUCode       string   `json:"skuCode"`
-	TrackQuantity bool     `json:"trackQuantity"`
-	Quantity      int      `json:"quantity"`
-	CostPrice     *float64 `json:"costPrice"`
-}
-
 type ProductWarehouseStock struct {
 	ProductID     string   `json:"productId"`
 	WarehouseID   string   `json:"warehouseId"`
@@ -233,16 +223,6 @@ type ReasonResp struct {
 	Sort      int    `json:"sort"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
-}
-
-type ReconcileItemResp struct {
-	VariantID   string `json:"variantId"`
-	SKUCode     string `json:"skuCode"`
-	TrueTotal   int    `json:"trueTotal"`
-	CachedTotal int    `json:"cachedTotal"`
-	Differed    bool   `json:"differed"`
-	Repaired    bool   `json:"repaired"`
-	RepairError string `json:"repairError"`
 }
 
 type VariantWarehouseCostRef struct {

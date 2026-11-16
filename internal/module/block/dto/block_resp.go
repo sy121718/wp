@@ -11,12 +11,6 @@ type BulkDeleteItemResult struct {
 	Message string `json:"message,omitempty"`
 }
 
-type BulkDeleteResp struct {
-	Deleted int                    `json:"deleted"`
-	Skipped int                    `json:"skipped"`
-	Items   []BulkDeleteItemResult `json:"items"`
-}
-
 type CloneResp struct {
 	Document json.RawMessage `json:"document"`
 }

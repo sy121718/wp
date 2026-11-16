@@ -66,7 +66,3 @@ type PermBrief struct {
 	APIMethod      string `json:"api_method"`
 	Status         int    `json:"status"`
 }
-
-type PermListByCodesResp struct {
-	List []PermBrief `json:"list"`
-}

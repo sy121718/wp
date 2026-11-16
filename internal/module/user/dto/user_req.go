@@ -130,15 +130,6 @@ type ChangePasswordReq struct {
 	NewPassword string `form:"newPassword" json:"newPassword"`
 }
 
-type ResetLinkReq struct {
-	Email string `form:"email" json:"email"`
-	Key   string `form:"key" json:"key"`
-}
-
-type RevokeSessionReq struct {
-	ID string `form:"id" json:"id"`
-}
-
 func formBool(values url.Values, key string) bool {
 	switch strings.ToLower(strings.TrimSpace(values.Get(key))) {
 	case "1", "true", "on", "yes":

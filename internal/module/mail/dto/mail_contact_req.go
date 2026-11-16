@@ -68,9 +68,3 @@ type TagContactsReq struct {
 	Remove     []string
 	OperatorID uint64
 }
-
-type PullSystemUsersReq struct {
-	OnlyEmailNotify bool
-	DefaultTags     []string
-	OperatorID      uint64
-}
