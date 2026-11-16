@@ -50,12 +50,9 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		return View{}, fmt.Errorf("节点 %s: 编译上下文为空", node.ID)
 	}
 	resolver := core.CollectionResolver(nil)
-	switch {
-	case ctx.ContentSource != nil:
-		resolver = ctx.ContentSource
-	case ctx.Collection != nil:
+	if ctx.Collection != nil {
 		resolver = ctx.Collection
-	default:
+	} else {
 		return View{}, fmt.Errorf("节点 %s: 编译上下文缺少内容数据源（无法解析集合 %s）", node.ID, source)
 	}
 	items, err := resolver.ResolveCollection(ctx.Context, source, nil)

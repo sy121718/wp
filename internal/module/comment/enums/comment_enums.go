@@ -200,9 +200,6 @@ const (
 	LabelEmptyHint = "换一个筛选条件，或等访客提交新的评论。"
 	LabelHint      = "评论按「站点工程 + 实体」隔离；只有「已通过」的评论会出现在公开页面上。"
 
-	LabelDoneApprovedTemplate = "已通过 {count} 条评论。"
-	LabelDoneRejectedTemplate = "已驳回 {count} 条评论。"
-
 	LabelErrNothingSelected = "没有选择任何评论。"
 	LabelProjectRequired    = "请先选择站点工程：评论按工程隔离。"
 	LabelNoProject          = "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。"

@@ -93,11 +93,10 @@ type compileConfig struct {
 	action     core.ActionResolver
 	collection core.CollectionResolver
 
-	product       core.ProductDataSource
-	contentSource core.ContentDataSource
-	navigation    core.NavigationResolver
-	projectID     string
-	currentPath   string
+	product     core.ProductDataSource
+	navigation  core.NavigationResolver
+	projectID   string
+	currentPath string
 
 	usage core.UsageRecorder
 
@@ -424,7 +423,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		IncompleteNodes: incompleteIDs,
 		AllowIncomplete: cfg.mode != CompileModePublish,
 		Plugin:          cfg.plugin, Collection: cfg.collection,
-		Product: cfg.product, ContentSource: cfg.contentSource,
+		Product:    cfg.product,
 		Navigation: cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
 		Lang: lang, Translate: translate, Locales: cfg.locales,
 

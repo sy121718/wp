@@ -34,8 +34,6 @@ type RenderContext struct {
 
 	Product ProductDataSource
 
-	ContentSource ContentDataSource
-
 	Navigation NavigationResolver
 
 	ProjectID string
@@ -326,12 +324,6 @@ type ProductDataSource interface {
 	src.CollectionResolver
 	src.CollectionSchemaProvider
 	src.CollectionFilterOptionsProvider
-}
-
-// ContentDataSource 是内容数据的窄端口。
-type ContentDataSource interface {
-	src.CollectionResolver
-	src.CollectionSchemaProvider
 }
 
 // AssetVariant 是资产探测的中立结果：展示只需要 URL 与宽度。
