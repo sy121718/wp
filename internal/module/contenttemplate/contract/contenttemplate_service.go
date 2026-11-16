@@ -73,11 +73,6 @@ type (
 	TemplateResp = contenttemplatedto.TemplateResp
 )
 
-type TemplateImpactPort interface {
-	ListTemplateReferences(ctx context.Context, projectID string, templateIDs []string) (
-		refs []contenttemplatedto.TemplateReference, unparsable int, err error)
-}
-
 type ResolvedTemplate struct {
 	TemplateID string
 

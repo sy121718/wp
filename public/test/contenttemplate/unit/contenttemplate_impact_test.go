@@ -8,21 +8,23 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
-	"go_wp/pkg/facing"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	"go_wp/pkg/facing"
 )
 
-type fakeImpactPort struct {
-	refs []contenttemplatedto.TemplateReference
+// impactInstanceSource 只实现实例读口；页面草稿那一半由 production 侧的页面服务提供。
+type impactInstanceSource struct {
+	rows []presentationcontract.TemplateImpactInstance
 	err  error
 }
 
-func (f *fakeImpactPort) ListTemplateReferences(_ context.Context, _ string, _ []string) (
-	refs []contenttemplatedto.TemplateReference, unparsable int, err error) {
-	if f.err != nil {
-		return nil, 0, f.err
+func (s *impactInstanceSource) ListTemplateImpactInstances(_ context.Context, _ string) (
+	[]presentationcontract.TemplateImpactInstance, error) {
+	if s.err != nil {
+		return nil, s.err
 	}
-	return f.refs, 0, nil
+	return s.rows, nil
 }
 
 func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
@@ -43,19 +45,25 @@ func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
 		t.Fatal("References 应为非 nil 空切片（模板直接 range，nil 会被当成缺键）")
 	}
 
-	svc.SetImpactPort(&fakeImpactPort{refs: []contenttemplatedto.TemplateReference{{
-		TemplateID: "tpl-1", Kind: contenttemplatedto.ReferenceKindPage,
-		PageID: "page-1", PagePath: "/about", PageTitle: "关于我们", Slots: []string{"header"},
+	header, err := svc.Create(ctx, &contenttemplatedto.CreateReq{
+		EntityType: contenttemplatemodel.EntityTypeHeader, Name: "站点页眉",
+		DraftDocument: []byte(headerDoc), ProjectID: projectID,
+	})
+	if err != nil {
+		t.Fatalf("创建结构模板失败: %v", err)
+	}
+	svc.SetImpactSources(nil, &impactInstanceSource{rows: []presentationcontract.TemplateImpactInstance{{
+		ID: "inst-1", TemplateID: header.ID, EntityType: "product", EntityID: "p-1", URLPath: "/p/1",
 	}}})
 	res, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID})
 	if err != nil {
 		t.Fatalf("Impact 失败: %v", err)
 	}
 	if !res.Available || len(res.References) != 1 {
-		t.Fatalf("注入端口后应 Available=true 且 1 条引用，实际 %+v", res)
+		t.Fatalf("注入实例读口后应 Available=true 且 1 条引用，实际 %+v", res)
 	}
 
-	svc.SetImpactPort(&fakeImpactPort{err: context.DeadlineExceeded})
+	svc.SetImpactSources(nil, &impactInstanceSource{err: context.DeadlineExceeded})
 	if _, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID}); err == nil {
 		t.Fatal("端口报错时 Impact 应上抛错误")
 	}

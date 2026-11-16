@@ -381,7 +381,7 @@ func (s *Service) resolvedTemplateFromVersion(tpl *contenttemplatemodel.Template
 	}, nil
 }
 
-func (s *Service) SetImpactPort(p contenttemplatecontract.TemplateImpactPort) { s.impact = p }
+
 
 func (s *Service) Impact(ctx context.Context, req *contenttemplatedto.ImpactReq) (res *contenttemplatedto.ImpactResp, err error) {
 	if req == nil {
@@ -391,15 +391,14 @@ func (s *Service) Impact(ctx context.Context, req *contenttemplatedto.ImpactReq)
 	if err != nil {
 		return nil, err
 	}
-	if s.impact == nil {
-
+	if !s.impactSourcesReady() {
 		return &contenttemplatedto.ImpactResp{Available: false, References: []contenttemplatedto.TemplateReference{}}, nil
 	}
 	ids, lerr := s.templateIDsOf(ctx, projectID)
 	if lerr != nil {
 		return nil, lerr
 	}
-	refs, unparsable, ierr := s.impact.ListTemplateReferences(ctx, projectID, ids)
+	refs, unparsable, ierr := s.listTemplateReferences(ctx, projectID, ids)
 	if ierr != nil {
 		return nil, ierr
 	}

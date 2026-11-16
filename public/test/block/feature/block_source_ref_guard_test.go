@@ -27,7 +27,6 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/routers"
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/public/test/support"
@@ -55,7 +54,7 @@ func newRefEnv(t *testing.T) *refEnv {
 	templates := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, nil)
 	presentations := presentationservice.NewService(presentationmodel.NewModel(db), templates, nil, projects, blocks, routes)
 
-	blocks.SetReferenceUsageChecker(routers.BlockReferenceChecker(blocks, pages, projects, presentations, templates))
+	blocks.SetReferenceSources(pages, templates, presentations, projects)
 	blocks.SetStalePropagator(func(context.Context, string) error { return nil })
 	return &refEnv{t: t, db: db, projectID: projectID, blocks: blocks, templates: templates}
 }

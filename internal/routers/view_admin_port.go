@@ -5,7 +5,7 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
-	admindto "go_wp/internal/module/admin/dto"
+	admincontract "go_wp/internal/module/admin/contract"
 	pageview "go_wp/pkg/view"
 )
 
@@ -28,7 +28,7 @@ func wireAdminViewPort() {
 			if !ok {
 				return nil
 			}
-			tree, ok := v.([]admindto.MenuTreeNode)
+			tree, ok := v.([]admincontract.MenuTreeNode)
 			if !ok {
 				return nil
 			}
@@ -38,7 +38,7 @@ func wireAdminViewPort() {
 }
 
 // adminNavNodes 把授权菜单树投影成渲染事实（隐藏项在这里就剔除，模板不再判）。
-func adminNavNodes(nodes []admindto.MenuTreeNode) []pageview.AdminNavNode {
+func adminNavNodes(nodes []admincontract.MenuTreeNode) []pageview.AdminNavNode {
 	out := make([]pageview.AdminNavNode, 0, len(nodes))
 	for i := range nodes {
 		n := &nodes[i]

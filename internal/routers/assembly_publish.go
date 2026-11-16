@@ -22,6 +22,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	mediacontract "go_wp/internal/module/media/contract"
@@ -32,7 +33,6 @@ import (
 	navsource "go_wp/internal/module/navigation/outbound/source"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
-	pagedto "go_wp/internal/module/page/dto"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pagemcp "go_wp/internal/module/page/inbound/mcp"
 	pageservice "go_wp/internal/module/page/service"
@@ -173,23 +173,28 @@ func (a *assembly) buildPublishingModules() {
 		SetStalePropagator(func(ctx context.Context, blockID string) error)
 	}); ok {
 
-		presentationRebuilder, ok := presentationSvc.(publish.StaleRebuilder)
+		stalePort, ok := pageService.(interface {
+			SetBlockStaleInstances(presentationcontract.PresentationService)
+			PropagateBlockStale(ctx context.Context, blockID string) error
+		})
 		if !ok {
-			panic("自动发布模块未实现依赖失效重建接口（publish.StaleRebuilder）")
+			panic("页面模块未提供块失效传播入口（SetBlockStaleInstances + PropagateBlockStale）")
 		}
-		setter.SetStalePropagator(BlockStalePropagator(pageService, projectService, presentationSvc, presentationRebuilder))
+		stalePort.SetBlockStaleInstances(presentationSvc)
+		setter.SetStalePropagator(stalePort.PropagateBlockStale)
 		marks.mark(portBlockStalePropagator)
 	} else {
 		panic("block 模块未提供 stale 传播注入点（SetStalePropagator）")
 	}
 
-	if checker, ok := blockSvc.(interface {
-		SetReferenceUsageChecker(func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error))
+	if setter, ok := blockSvc.(interface {
+		SetReferenceSources(pagecontract.PageService, contenttemplatecontract.ContentTemplateService,
+			presentationcontract.PresentationService, projectcontract.ProjectService)
 	}); ok {
-		checker.SetReferenceUsageChecker(BlockReferenceChecker(blockSvc, pageService, projectService, presentationSvc, contentTemplateSvc))
-		marks.mark(portBlockReferenceUsageChecker)
+		setter.SetReferenceSources(pageService, contentTemplateSvc, presentationSvc, projectService)
+		marks.mark(portBlockReferenceSources)
 	} else {
-		panic("block 模块未提供引用明细注入点（SetReferenceUsageChecker）")
+		panic("block 模块未提供引用源注入点（SetReferenceSources）")
 	}
 	if wired, ok := blockSvc.(interface{ RequireWiring() }); ok {
 		wired.RequireWiring()
@@ -291,7 +296,7 @@ func (a *assembly) wirePublishingPorts() {
 	marks.mark(portPageBuildQueue)
 
 	buildSvc.RegisterExecutor("page", func(ctx context.Context, job *buildcontract.Job) error {
-		return pageService.RunPageBuildJob(ctx, &pagedto.PageBuildJobReq{
+		return pageService.RunPageBuildJob(ctx, &pagecontract.PageBuildJobReq{
 			ID: job.SourceID, Lang: job.Lang, Intent: job.Intent,
 			DraftVersion: job.DraftVersion, BuildInputHash: job.BuildInputHash,
 		})
@@ -315,7 +320,13 @@ func (a *assembly) wirePublishingPorts() {
 		return rebuilder.RebuildInstance(ctx, job.SourceID)
 	})
 
-	registerMenuStaleExecutor(buildSvc, pageService, presentationSvc)
+	menuStaleRegistrar, ok := buildSvc.(interface {
+		RegisterMenuStaleExecutor(pagecontract.PageService, presentationcontract.PresentationService)
+	})
+	if !ok {
+		panic("构建模块未提供 menu_stale 执行器注册入口（RegisterMenuStaleExecutor）")
+	}
+	menuStaleRegistrar.RegisterMenuStaleExecutor(pageService, presentationSvc)
 
 	a.addBackgroundTask("build.workers", func(ctx context.Context) func() {
 		return buildSvc.StartWorkers(ctx, 2)
@@ -434,7 +445,7 @@ func (a *assembly) startRuntimeTasks() {
 		logger.Scene("init").With("count", len(marked)).With("registryVersion", builder.RegistryVersion()).
 			Info("检测到组件已更新：相关页面已标记待重建并开始自动重建")
 
-		rebuildStaleAsync("init", pageService, marked)
+		publish.RebuildAsync("init", pageService, marked)
 	}
 
 	if marked, verr := presentationSvc.MarkStaleByRegistryVersion(context.Background(), builder.RegistryVersion()); verr != nil {
@@ -442,7 +453,7 @@ func (a *assembly) startRuntimeTasks() {
 	} else if len(marked) > 0 {
 		logger.Scene("init").With("count", len(marked)).With("registryVersion", builder.RegistryVersion()).
 			Info("检测到组件已更新：相关自动发布实例已标记待重建并开始自动重建")
-		rebuildStaleAsync("init", presentationStaleRebuilder(presentationSvc), marked)
+		publish.RebuildAsync("init", presentationStaleRebuilder(presentationSvc), marked)
 	}
 
 	fanout := publish.NewFanout()
@@ -531,7 +542,7 @@ func (a *assembly) startRuntimeTasks() {
 	if _, ok := pageService.(pagecontract.PageMenuStalePort); !ok {
 		panic("页面模块未实现同事务菜单标记端口（PageMenuStalePort）")
 	}
-	if _, ok := pageService.(navigationMenuItemStale); !ok {
+	if _, ok := pageService.(navigationcontract.MenuItemStalePort); !ok {
 		panic("页面模块未实现同事务**按菜单项**标记（navigation 契约 MenuItemStalePort）")
 	}
 	if _, ok := a.buildSvc.(interface {
@@ -543,7 +554,7 @@ func (a *assembly) startRuntimeTasks() {
 	if setter, ok := navigationSvc.(interface {
 		SetWritePorts(navigationservice.NavigationWriteDeps)
 	}); ok {
-		setter.SetWritePorts(navigationWritePorts(pageService, presentationSvc, a.buildSvc))
+		setter.SetWritePorts(navigationservice.NewWriteDepsFromServices(pageService, presentationSvc, a.buildSvc))
 		marks.mark(portNavigationMenuWritePorts)
 	} else {
 		panic("导航模块未提供写端口注入点（SetWritePorts）")
@@ -551,8 +562,19 @@ func (a *assembly) startRuntimeTasks() {
 	if _, ok := presentationSvc.(presentationcontract.PresentationStalePort); !ok {
 		panic("自动发布实例模块未实现同事务菜单标记端口（PresentationStalePort）")
 	}
-	a.navigationHandle.SetTranslationWriteService(newNavigationTranslationWriter(
-		a.db, navigationSvc, projectService, pageService, presentationSvc, a.buildSvc, contentWriter))
+	factory, ok := navigationSvc.(interface {
+		NewTranslationWriterFor(navigationservice.TranslationWriterWiring) (*navigationservice.TranslationWriter, error)
+	})
+	if !ok {
+		panic("导航模块未提供译文写服务装配入口（NewTranslationWriterFor）")
+	}
+	writer, werr := factory.NewTranslationWriterFor(navigationservice.TranslationWriterWiring{
+		Pages: pageService, Instances: presentationSvc, Queue: a.buildSvc, Content: contentWriter,
+	})
+	if werr != nil {
+		panic("构造导航译文写服务失败：" + werr.Error())
+	}
+	a.navigationHandle.SetTranslationWriteService(writer)
 	markNavigationTranslationWriteWired(marks, pageService, presentationSvc, a.buildSvc)
 }
 

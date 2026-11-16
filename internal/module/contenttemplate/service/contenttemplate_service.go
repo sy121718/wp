@@ -12,6 +12,8 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	pagecontract "go_wp/internal/module/page/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -27,7 +29,9 @@ type Service struct {
 
 	invalidator DependencyInvalidator
 
-	impact contenttemplatecontract.TemplateImpactPort
+	// 影响面反查的两个跨模块读口；都未装配时 Impact 回答「不可用」。
+	impactPages     pagecontract.PageService
+	impactInstances presentationcontract.TemplateImpactReader
 
 	// refs 是删除事务内的引用反查端口；未装配时删除 fail-closed。
 	refs contenttemplatecontract.TemplateReferenceTxReader

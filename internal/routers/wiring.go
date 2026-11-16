@@ -65,7 +65,8 @@ const (
 
 	portBlockPresetResolver        = "block.SetPresetResolver"
 	portBlockStalePropagator       = "block.SetStalePropagator"
-	portBlockReferenceUsageChecker = "block.SetReferenceUsageChecker"
+	portBlockReferenceSources       = "block.SetReferenceSources"
+	portPageBlockStaleInstances     = "page.SetBlockStaleInstances"
 
 	portI18nValueLoader               = "i18n.SetValueLoader"
 	portDataRuleDeptResolver          = "builtin.SetDataRuleDeptResolver"
@@ -74,7 +75,7 @@ const (
 	portAdminSideEffectWorker         = "admin.StartSideEffectWorker"
 	portWorkbenchInstanceOverrideDeps = "workbench.SetInstanceOverrideDeps"
 	portWorkbenchNavigationPicker     = "workbench.SetNavigationPicker"
-	portContentTemplateImpactPort     = "contenttemplate.SetImpactPort"
+	portContentTemplateImpactSources  = "contenttemplate.SetImpactSources"
 	portProjectStructureTemplates     = "project.SetStructureTemplateOptionsPort"
 	portContentTemplateReferencePort  = "contenttemplate.SetReferencePort"
 	portPageTemplateExistence         = "page.SetTemplateExistencePort"
@@ -241,7 +242,7 @@ var wiringManifest = []wiringEntry{
 		"实例编辑模式（?instance= 画布改覆盖文档）的保存走不通：编辑者改了画布不生效"},
 	{portWorkbenchNavigationPicker, "navigation", "workbench", wiringOptionalDegraded,
 		"检查器的「具体菜单项」下拉为空（nav 组件绑定导航时要手输 id）"},
-	{portContentTemplateImpactPort, "page + presentation", "contenttemplate", wiringOptionalDegraded,
+	{portContentTemplateImpactSources, "page + presentation", "contenttemplate", wiringOptionalDegraded,
 		"模板影响面与删除保护退化为仅查本模块表与实例外键（删模板不再拦页面引用）"},
 	{portProjectStructureTemplates, "contenttemplate", "project（主题设置）", wiringOptionalDegraded,
 		"主题设置页的「选结构模板」下拉只有「不绑定」"},
@@ -255,7 +256,9 @@ var wiringManifest = []wiringEntry{
 		"首次业务预设无法解析，创建不能获得权威文档"},
 	{portBlockStalePropagator, "block", "page / presentation", wiringRequiredPort,
 		"块变更不传播 → 改了页眉块站点停旧字节且无报错"},
-	{portBlockReferenceUsageChecker, "block", "block（删除保护）", wiringRequiredPort,
+	{portPageBlockStaleInstances, "presentation", "page（块失效传导）", wiringRequiredPort,
+		"块变更不传导到自动发布实例：实例永远停在旧块内容上，且没有任何报错"},
+	{portBlockReferenceSources, "block", "block（删除保护）", wiringRequiredPort,
 		"删除保护整体失效或只覆盖一部分：块被删掉后，引用它的页面到下一次构建才暴露（且不报错）"},
 	{portPageStructureTemplates, "contenttemplate", "page", wiringRequiredPort,
 		"页眉 / 页脚绑定的结构模板静默失效：构建期回退到旧块绑定，站点上仍是旧页眉（或没有页眉），且没有任何报错"},

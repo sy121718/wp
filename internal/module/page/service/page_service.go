@@ -88,6 +88,9 @@ type Service struct {
 	pathLock publish.PublicationPathLocker
 
 	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+
+	// blockStaleInstances 是块变更失效传播的实例侧契约；装配期注入，运行期只读。
+	blockStaleInstances presentationcontract.PresentationService
 }
 
 func NewService(model *pagemodel.Model, artifacts artifactcontract.ArtifactService,

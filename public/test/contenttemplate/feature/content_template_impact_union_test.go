@@ -28,7 +28,6 @@ import (
 	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/pipeline"
-	"go_wp/internal/routers"
 	"go_wp/pkg/builder/core"
 
 	"go_wp/public/test/support"
@@ -166,11 +165,15 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 
 	plain := createUnionPage(t, pageSvc, project.ID, "/union-plain", plainDoc)
 
-	refs, unparsable, err := routers.ContentTemplateImpactPort(pageSvc, nil).
-		ListTemplateReferences(ctx, project.ID, []string{header.ID})
+	tplSvc.SetImpactSources(pageSvc, nil)
+	impact, err := tplSvc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: project.ID})
 	if err != nil {
 		t.Fatalf("引用反查失败: %v", err)
 	}
+	if !impact.Available {
+		t.Fatalf("注入页面读口后影响面应可用")
+	}
+	refs, unparsable := impact.References, impact.Unparsable
 	if unparsable != 0 {
 		t.Fatalf("本用例的文档都是合法 JSON，不该有解析失败的条数：%d", unparsable)
 	}
