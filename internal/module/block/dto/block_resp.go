@@ -5,12 +5,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-type BulkDeleteItemResult struct {
-	ID      string `json:"id"`
-	Deleted bool   `json:"deleted"`
-	Message string `json:"message,omitempty"`
-}
-
 type CloneResp struct {
 	Document json.RawMessage `json:"document"`
 }

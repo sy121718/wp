@@ -44,43 +44,6 @@ type AutomationListPageResp struct {
 	Pagination pagination.Page
 }
 
-type AutomationStepRowResp struct {
-	Index int
-	Key   string
-	Type  string
-
-	TypeOptions      []OptionResp
-	Param            string
-	Tag              string
-	UnitValue        string
-	UnitOptions      []OptionResp
-	ConditionOptions []OptionResp
-	Yes              string
-	No               string
-	YesOptions       []OptionResp
-	NoOptions        []OptionResp
-	StepLabel        string
-	NextLabel        string
-
-	IsDelay  bool
-	IsEmail  bool
-	IsBranch bool
-	IsTag    bool
-	IsEnd    bool
-	IsBlank  bool
-
-	CanMoveUp   bool
-	CanMoveDown bool
-}
-
-type AutomationFallbackRowResp struct {
-	Key  string
-	Type string
-	Next string
-	Yes  string
-	No   string
-}
-
 type AutomationCanvasPageResp struct {
 	Title        string `view:"title"`
 	TitleDisplay string `view:"Title"`
