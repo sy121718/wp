@@ -8,12 +8,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	ordercontract "go_wp/internal/module/order/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -49,7 +47,7 @@ const (
 )
 
 func init() {
-	wiring.Register[productcontract.ProductService](productcontract.CapProductService, SetupProductRoutes)
+	wiring.Register[productcontract.ProductService](SetupProductRoutes)
 }
 
 // SetupProductRoutes 是商品模块唯一入口：构造服务与写入口句柄、挂 API / 公开面、
@@ -60,8 +58,8 @@ func init() {
 // 详情模板模式都是注入型依赖，延迟到 Resolve 阶段接线。
 func SetupProductRoutes(caps *wiring.Caps) productcontract.ProductService {
 	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	changes := wiring.Must[masterdatacontract.MasterDataService](caps, masterdatacontract.CapMasterDataService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
+	changes := wiring.Must[masterdatacontract.MasterDataService](caps)
 
 	svc := productservice.NewService(productmodel.NewModel(db), projects, changes)
 	svc.SetContentStore(i18n.NewDBContentStore(db))
@@ -77,8 +75,7 @@ func SetupProductRoutes(caps *wiring.Caps) productcontract.ProductService {
 	registerProductTagAPI(g, handle)
 	registerProductPricingAPI(g, handle)
 	registerProductPublishHistoryAPI(g, NewPublishAttemptHandle(svc))
-
-	caps.Provide(productcontract.CapProductService, products)
+	wiring.Provide(caps, products)
 
 	mountPublicProductRoutes(caps, products)
 	registerEntitySources(caps, products)
@@ -367,21 +364,21 @@ func mountPublicProductRoutes(caps *wiring.Caps, svc productcontract.ProductServ
 
 // registerEntitySources 商品既是构建期实体源（实体字段供模板与自动发布读取），也是集合源。
 func registerEntitySources(caps *wiring.Caps, svc productcontract.ProductService) {
-	if err := svc.RegisterEntityTypes(wiring.Must[core.EntitySourceRegistry](caps, contentcontract.CapEntitySourceRegistry)); err != nil {
+	if err := svc.RegisterEntityTypes(wiring.Must[core.EntitySourceRegistry](caps)); err != nil {
 		panic("商品实体类型注册失败: " + err.Error())
 	}
 	provider, ok := svc.(core.CollectionSourceProvider)
 	if !ok {
 		panic("商品模块未实现集合源契约（CollectionResolver + CollectionSchemaProvider）")
 	}
-	if err := wiring.Must[core.CollectionRegistry](caps, contentcontract.CapCollectionRegistry).Register(provider); err != nil {
+	if err := wiring.Must[core.CollectionRegistry](caps).Register(provider); err != nil {
 		panic("商品集合源注册失败: " + err.Error())
 	}
 }
 
 // registerCatalogTools 注册商品查询 / 写 / 变体写工具。写工具的幂等存储由 ai 模块交出。
 func registerCatalogTools(caps *wiring.Caps, svc productcontract.ProductService) {
-	store := wiring.Must[mcp.IdempotencyStore](caps, aicontract.CapIdempotencyStore)
+	store := wiring.Must[mcp.IdempotencyStore](caps)
 	productWriter, ok := svc.(productmcp.ProductWriter)
 	if !ok {
 		panic("商品模块未实现写工具所需的三个方法（Create / Update / Delete），装配缺陷")
@@ -454,7 +451,7 @@ func startOutboxWorker(caps *wiring.Caps, svc productcontract.ProductService) {
 
 // wireInventoryPorts 延迟接线库存：下单占用 / 释放（必需）、库存读模型（必需）、可售量（必需）。
 func wireInventoryPorts(caps *wiring.Caps, svc productcontract.ProductService) {
-	wiring.Require[inventorycontract.ProductStockPort](caps, inventorycontract.CapInventoryService,
+	wiring.Require[inventorycontract.ProductStockPort](caps,
 		"商品下单占用与释放库存", func(port inventorycontract.ProductStockPort) error {
 			setter, ok := svc.(interface {
 				SetInventoryService(inventorycontract.ProductStockPort)
@@ -466,7 +463,7 @@ func wireInventoryPorts(caps *wiring.Caps, svc productcontract.ProductService) {
 			return nil
 		})
 
-	wiring.Require[inventorycontract.ProductStockReader](caps, inventorycontract.CapProductStockReader,
+	wiring.Require[inventorycontract.ProductStockReader](caps,
 		"变体删除与库存行事实需要库存读模型", func(reader inventorycontract.ProductStockReader) error {
 			setter, ok := svc.(interface {
 				SetInventory(inventorycontract.ProductStockReader)
@@ -478,7 +475,7 @@ func wireInventoryPorts(caps *wiring.Caps, svc productcontract.ProductService) {
 			return nil
 		})
 
-	wiring.Require[productcontract.VariantAvailabilityPort](caps, inventorycontract.CapInventoryService,
+	wiring.Require[productcontract.VariantAvailabilityPort](caps,
 		"商品详情可售量来自库存", func(port productcontract.VariantAvailabilityPort) error {
 			setter, ok := svc.(interface {
 				SetAvailabilityPort(productcontract.VariantAvailabilityPort)
@@ -494,7 +491,7 @@ func wireInventoryPorts(caps *wiring.Caps, svc productcontract.ProductService) {
 // wirePublishPorts 延迟接线购买事实（可选）、详情模板模式与依赖失效扇出。
 func wirePublishPorts(caps *wiring.Caps, svc productcontract.ProductService, handle *ProductHandle) {
 	// 购买事实：「评论必须买过」这条规则的事实来源（可选，缺了只退化为不校验）。
-	wiring.Opt[productcontract.PurchaseChecker](caps, ordercontract.CapOrderService,
+	wiring.Opt[productcontract.PurchaseChecker](caps,
 		"商品评论的「必须买过」校验", func(checker productcontract.PurchaseChecker) error {
 			setter, ok := svc.(interface {
 				SetPurchaseChecker(productcontract.PurchaseChecker)
@@ -507,14 +504,14 @@ func wirePublishPorts(caps *wiring.Caps, svc productcontract.ProductService, han
 		})
 
 	// 详情模板模式：商品详情页按页面 / 自动发布实例的模板模式出图（必需）。
-	wiring.Require[presentationcontract.DetailTemplateModePort](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.DetailTemplateModePort](caps,
 		"商品详情页需要自动发布的详情模板模式", func(port presentationcontract.DetailTemplateModePort) error {
 			handle.SetDetailTemplateModePort(port)
 			return nil
 		})
 
 	// 依赖失效扇出：商品内容变更标记引用它的页面与实例待重建（平台能力，必需）。
-	wiring.Require[productcontract.DependencyInvalidator](caps, wiring.KeyPublishFanout,
+	wiring.Require[productcontract.DependencyInvalidator](caps,
 		"商品内容变更标记依赖页面与实例待重建", func(invalidator productcontract.DependencyInvalidator) error {
 			setter, ok := svc.(interface {
 				SetDependencyInvalidator(productcontract.DependencyInvalidator)
@@ -530,21 +527,21 @@ func wirePublishPorts(caps *wiring.Caps, svc productcontract.ProductService, han
 // mountProductPages 后台页面组：模板 / 实例 / 库存 / 内容四份契约齐了才挂。
 func mountProductPages(caps *wiring.Caps, svc productcontract.ProductService,
 	reader productcontract.ProductPageReader, handle *ProductHandle, projects projectcontract.ProjectService) {
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"商品后台页面组需要模板 / 实例 / 库存 / 内容", func(pages pagecontract.PageService) error {
-			templates, ok := wiring.Try[contenttemplatecontract.ContentTemplateService](caps, contenttemplatecontract.CapContentTemplateService)
+			templates, ok := wiring.Try[contenttemplatecontract.ContentTemplateService](caps)
 			if !ok {
 				return errors.New("缺少 contenttemplate.ContentTemplateService：商品后台页面组无法挂载")
 			}
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
+			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
 			if !ok {
 				return errors.New("缺少 presentation.PresentationService：商品后台页面组无法挂载")
 			}
-			inventories, ok := wiring.Try[inventorycontract.InventoryService](caps, inventorycontract.CapInventoryService)
+			inventories, ok := wiring.Try[inventorycontract.InventoryService](caps)
 			if !ok {
 				return errors.New("缺少 inventory.InventoryService：商品后台页面组无法挂载")
 			}
-			contents, ok := wiring.Try[contentcontract.ContentService](caps, contentcontract.CapContentService)
+			contents, ok := wiring.Try[contentcontract.ContentService](caps)
 			if !ok {
 				return errors.New("缺少 content.ContentService：商品后台页面组无法挂载")
 			}

@@ -11,8 +11,8 @@ import (
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
 	"go_wp/pkg/response"
+	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -90,8 +90,8 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 			authorizedAPI := mw.NewRouteGroup(authorizedGroup)
 
 			projectCaps := wiring.New()
-			projectCaps.Provide(wiring.KeyDB, db)
-			projectCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
+			wiring.Provide(projectCaps, db)
+			wiring.Provide(projectCaps, authorizedAPI)
 			projecthttp.SetupProjectRoutes(projectCaps)
 
 			authorizedGroup.GET("/ping", func(c *gin.Context) {

@@ -22,7 +22,7 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用产物能力时才真正构造。
 func init() {
-	wiring.Register[artifactcontract.ArtifactService](artifactcontract.CapArtifactService, SetupArtifactRoutes)
+	wiring.Register[artifactcontract.ArtifactService](SetupArtifactRoutes)
 }
 
 // SetupArtifactRoutes 是产物模块唯一入口：取依赖、构造服务、挂路由、交出能力。
@@ -32,7 +32,7 @@ func SetupArtifactRoutes(caps *wiring.Caps) artifactcontract.ArtifactService {
 	g := wiring.AuthorizedAPI(caps).Group("/artifact", builtin.SessionAuthMiddleware())
 
 	g.GET("/detail", ArtifactDetail(svc))
-	caps.Provide(artifactcontract.CapArtifactService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

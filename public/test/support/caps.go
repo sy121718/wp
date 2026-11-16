@@ -15,10 +15,10 @@ import (
 func NewCaps(db *gorm.DB, engine *gin.Engine, api *gin.RouterGroup) *wiring.Caps {
 	reg := mw.NewRegistry()
 	caps := wiring.New()
-	caps.Provide(wiring.KeyDB, db)
-	caps.Provide(wiring.KeyRouter, engine)
-	caps.Provide(wiring.KeyAPI, api)
-	caps.Provide(wiring.KeyRouteRegistry, reg)
-	caps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroupIn(reg, api))
+	wiring.Provide(caps, db)
+	wiring.Provide(caps, engine)
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAPI, api)
+	wiring.Provide(caps, reg)
+	wiring.Provide(caps, mw.NewRouteGroupIn(reg, api))
 	return caps
 }

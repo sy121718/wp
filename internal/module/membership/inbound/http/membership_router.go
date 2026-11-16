@@ -8,7 +8,6 @@ import (
 	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
 	membershipmodel "go_wp/internal/module/membership/model"
 	membershipservice "go_wp/internal/module/membership/service"
-	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	pageview "go_wp/pkg/view"
@@ -16,7 +15,7 @@ import (
 )
 
 func init() {
-	wiring.Register[membershipcontract.MembershipService](membershipcontract.CapMembershipService, SetupMembershipRoutes)
+	wiring.Register[membershipcontract.MembershipService](SetupMembershipRoutes)
 }
 
 // SetupMembershipRoutes 是会员模块唯一入口：取依赖、构造服务、挂 API 与后台页面组、
@@ -25,7 +24,7 @@ func init() {
 // 消费额批量只读来自订单模块，两者相互取用会成环，延迟到 Resolve 阶段接线。
 func SetupMembershipRoutes(caps *wiring.Caps) membershipcontract.MembershipService {
 	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
 	svc := membershipservice.NewService(membershipmodel.NewModel(db), projects)
 	var member membershipcontract.MembershipService = svc
@@ -67,7 +66,7 @@ func SetupMembershipRoutes(caps *wiring.Caps) membershipcontract.MembershipServi
 	}
 
 	// 消费额来源：等级重算按订单的已付金额累计（必需）。
-	wiring.Require[membershipcontract.PurchaseSource](caps, ordercontract.CapOrderService,
+	wiring.Require[membershipcontract.PurchaseSource](caps,
 		"会员等级重算需要订单消费额", func(source membershipcontract.PurchaseSource) error {
 			setter, ok := member.(interface {
 				SetPurchaseSource(membershipcontract.PurchaseSource)
@@ -86,7 +85,6 @@ func SetupMembershipRoutes(caps *wiring.Caps) membershipcontract.MembershipServi
 	caps.AddTasks(lifecycle.BackgroundTask{Name: "membership.recalc", Start: func(ctx context.Context) func() {
 		return concrete.StartRecalcScheduler(ctx)
 	}})
-
-	caps.Provide(membershipcontract.CapMembershipService, member)
+	wiring.Provide(caps, member)
 	return member
 }

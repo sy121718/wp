@@ -17,7 +17,7 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用工程能力时才真正构造。
 func init() {
-	wiring.Register[projectcontract.ProjectService](projectcontract.CapProjectService, SetupProjectRoutes)
+	wiring.Register[projectcontract.ProjectService](SetupProjectRoutes)
 }
 
 // SetupProjectRoutes 是工程模块唯一入口：构造服务、挂路由、登记启动期任务、交出能力。
@@ -46,8 +46,7 @@ func SetupProjectRoutes(caps *wiring.Caps) projectcontract.ProjectService {
 		}
 		return nil
 	}})
-
-	caps.Provide(projectcontract.CapProjectService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

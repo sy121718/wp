@@ -1,10 +1,10 @@
 package feature
 
 import (
-	mw "go_wp/pkg/middleware"
 	"bytes"
 	"context"
 	"fmt"
+	mw "go_wp/pkg/middleware"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -36,13 +36,13 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	router := gin.New()
 	userCaps := wiring.New()
-	userCaps.Provide(wiring.KeyDB, f.db)
-	userCaps.Provide(wiring.KeyRouter, router)
-	userCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
-	userCaps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(router.Group("/api")))
-	userCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
-	userCaps.Provide(projectcontract.CapProjectService, f.projects)
-	userCaps.Provide(mailcontract.CapMailService, mailcontract.MailService(f.mail))
+	wiring.Provide(userCaps, f.db)
+	wiring.Provide(userCaps, router)
+	wiring.Provide(userCaps, mw.NewRegistry())
+	wiring.Provide(userCaps, mw.NewRouteGroup(router.Group("/api")))
+	wiring.Provide(userCaps, mcp.NewRegistry())
+	wiring.Provide[projectcontract.ProjectService](userCaps, f.projects)
+	wiring.Provide(userCaps, mailcontract.MailService(f.mail))
 	users := userhttp.SetupUserRoutes(userCaps)
 	orderhttp.SetupOrderPublicRoutes(mw.NewRegistry(), router, f.orders, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	_, variant := f.addProduct(t, "订单JSON商品", 23.45, 10)

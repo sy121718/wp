@@ -23,7 +23,7 @@ const (
 )
 
 func init() {
-	wiring.Register[analyticscontract.AnalyticsService](analyticscontract.CapAnalyticsService, SetupAnalyticsRoutes)
+	wiring.Register[analyticscontract.AnalyticsService](SetupAnalyticsRoutes)
 }
 
 // SetupAnalyticsRoutes 是访问统计模块唯一入口：取依赖、构造服务、挂访客打点与后台页、交出能力。
@@ -31,7 +31,7 @@ func init() {
 // 匿名哈希的盐在模块内解析（analytics.pepper，缺失回退会话密钥并 Warn），
 // 装配期只提供会话密钥这一事实，不替模块决定盐的来路。
 func SetupAnalyticsRoutes(caps *wiring.Caps) analyticscontract.AnalyticsService {
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
 	svc := analyticsservice.NewService(analyticsmodel.NewModel(wiring.DB(caps)), resolveAnonSalt(auth.SessionSecret()))
 
@@ -67,8 +67,7 @@ func SetupAnalyticsRoutes(caps *wiring.Caps) analyticscontract.AnalyticsService 
 	} else if err := wiring.Tools(caps).RegisterAll(trafficTools...); err != nil {
 		panic("访问统计工具注册失败：" + err.Error())
 	}
-
-	caps.Provide(analyticscontract.CapAnalyticsService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

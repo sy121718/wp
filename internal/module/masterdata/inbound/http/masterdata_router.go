@@ -9,7 +9,7 @@ import (
 )
 
 func init() {
-	wiring.Register[masterdatacontract.MasterDataService](masterdatacontract.CapMasterDataService, SetupMasterDataRoutes)
+	wiring.Register[masterdatacontract.MasterDataService](SetupMasterDataRoutes)
 }
 
 // SetupMasterDataRoutes 是主数据模块唯一入口：取依赖、构造服务、挂后台 API 与页面组、
@@ -18,7 +18,7 @@ func init() {
 // 主数据只依赖工程（构造型），没有跨模块注入点，也没有 MCP 工具。
 func SetupMasterDataRoutes(caps *wiring.Caps) masterdatacontract.MasterDataService {
 	db := wiring.DB(caps)
-	project := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	project := wiring.Must[projectcontract.ProjectService](caps)
 
 	svc := masterdataservice.NewService(masterdatamodel.NewModel(db), project)
 	handle := NewHandle(svc)
@@ -31,7 +31,6 @@ func SetupMasterDataRoutes(caps *wiring.Caps) masterdatacontract.MasterDataServi
 	g.GET("/change/entity", handle.EntityTimeline)
 
 	SetupMasterDataPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), svc, project)
-
-	caps.Provide(masterdatacontract.CapMasterDataService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

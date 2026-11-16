@@ -144,12 +144,12 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
 			mailCaps := wiring.New()
-			mailCaps.Provide(wiring.KeyDB, db)
-			mailCaps.Provide(wiring.KeyRouter, engine)
-			mailCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
-			mailCaps.Provide(wiring.KeyAdminPages, adminPages)
-			mailCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
-			mailCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+			wiring.Provide(mailCaps, db)
+			wiring.Provide(mailCaps, engine)
+			wiring.Provide(mailCaps, authorizedAPI)
+			wiring.ProvideNamed[*gin.RouterGroup](mailCaps, wiring.NameAdmin, adminPages)
+			wiring.Provide(mailCaps, mw.NewRegistry())
+			wiring.Provide(mailCaps, mcp.NewRegistry())
 			mailhttp.SetupMailRoutes(mailCaps)
 		},
 	})

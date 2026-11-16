@@ -77,8 +77,8 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 		c.Set("user_id", int64(987654321))
 	}, builtin.CasbinMiddleware()))
 	pubCaps := wiring.New()
-	pubCaps.Provide(wiring.KeyDB, db)
-	pubCaps.Provide(wiring.KeyAuthorizedAPI, api)
+	wiring.Provide(pubCaps, db)
+	wiring.Provide(pubCaps, api)
 	pubhttp.SetupPublicationRoutes(pubCaps)
 	request := func() int {
 		t.Helper()

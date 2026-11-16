@@ -5,8 +5,6 @@ import (
 	"errors"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	buildcontract "go_wp/internal/module/build/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
@@ -30,7 +28,7 @@ import (
 )
 
 func init() {
-	wiring.Register[presentationcontract.PresentationService](presentationcontract.CapPresentationService, SetupPresentationRoutes)
+	wiring.Register[presentationcontract.PresentationService](SetupPresentationRoutes)
 }
 
 // SetupPresentationRoutes 是自动发布模块唯一入口：取依赖、构造服务、挂路由、交出能力。
@@ -39,12 +37,12 @@ func init() {
 // 站点装配（导航 / 媒体探针 / 插件）、构建队列、结算国家、上线路由解析与商品侧
 // 注入点都在本模块之后才可能就位，只能等构造完成后由 Resolve 注入。
 func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.PresentationService {
-	templates := wiring.Must[contenttemplatecontract.ContentTemplateService](caps, contenttemplatecontract.CapContentTemplateService)
-	registry := wiring.Must[core.EntitySourceRegistry](caps, contentcontract.CapEntitySourceRegistry)
-	project := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	blocks := wiring.Must[blockcontract.BlockService](caps, blockcontract.CapBlockService)
-	collections := wiring.Must[core.CollectionRegistry](caps, contentcontract.CapCollectionRegistry)
-	publication := wiring.Must[pubcontract.PublicationService](caps, pubcontract.CapPublicationService)
+	templates := wiring.Must[contenttemplatecontract.ContentTemplateService](caps)
+	registry := wiring.Must[core.EntitySourceRegistry](caps)
+	project := wiring.Must[projectcontract.ProjectService](caps)
+	blocks := wiring.Must[blockcontract.BlockService](caps)
+	collections := wiring.Must[core.CollectionRegistry](caps)
+	publication := wiring.Must[pubcontract.PublicationService](caps)
 
 	concrete := presentationservice.NewService(presentationmodel.NewModel(wiring.DB(caps)), templates, registry, project, blocks, publication)
 	concrete.SetCollectionResolver(collections)
@@ -70,13 +68,13 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 
 	// 待收敛回执观测：实现了观测口就交给 /readyz 的只读快照，没有就跳过。
 	if observed, ok := svc.(readyz.Backlog); ok {
-		wiring.Must[*readyz.Registry](caps, wiring.KeyReadyzRegistry).Register("presentation", observed)
+		wiring.Must[*readyz.Registry](caps).Register("presentation", observed)
 	} else {
 		logger.Scene("readyz").Warn("自动发布模块未实现待收敛回执观测（PendingReceiptBacklog）：/readyz 不列出实例待收敛回执")
 	}
 
 	// 依赖失效扇出：本模块是发布来源之一，重建执行体由实例服务实现。
-	fanout := wiring.Must[*publish.Fanout](caps, wiring.KeyPublishFanout)
+	fanout := wiring.Must[*publish.Fanout](caps)
 	fanout.Register(publish.SourceTypePresentation, svc)
 	presentationRebuilder, ok := svc.(publish.StaleRebuilder)
 	if !ok {
@@ -97,7 +95,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 	}})
 
 	// 构建队列：实例重建任务入队；执行体（RegisterExecutor("presentation")）由构建模块拉取注册。
-	wiring.Require[presentationcontract.BuildQueueEnqueuer](caps, buildcontract.CapBuildService,
+	wiring.Require[presentationcontract.BuildQueueEnqueuer](caps,
 		"实例重建需要构建队列", func(queue presentationcontract.BuildQueueEnqueuer) error {
 			setter, ok := svc.(interface {
 				SetBuildQueue(presentationcontract.BuildQueueEnqueuer)
@@ -110,7 +108,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 		})
 
 	// 站点装配：导航取数、媒体变体探测、插件挂点。
-	wiring.Require[navigationcontract.NavigationService](caps, navigationcontract.CapNavigationService,
+	wiring.Require[navigationcontract.NavigationService](caps,
 		"实例构建需要导航取数", func(nav navigationcontract.NavigationService) error {
 			setter, ok := svc.(interface {
 				SetNavigationService(navigationcontract.NavigationService)
@@ -121,7 +119,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 			setter.SetNavigationService(nav)
 			return nil
 		})
-	wiring.Require[mediacontract.MediaService](caps, mediacontract.CapMediaService,
+	wiring.Require[mediacontract.MediaService](caps,
 		"实例构建需要媒体变体探测", func(media mediacontract.MediaService) error {
 			setter, ok := svc.(interface {
 				SetMediaProbe(func(context.Context, string) []mediacontract.VariantRef)
@@ -132,7 +130,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 			setter.SetMediaProbe(media.ProbeImageVariants)
 			return nil
 		})
-	wiring.Require[plugincontract.PluginService](caps, plugincontract.CapPluginService,
+	wiring.Require[plugincontract.PluginService](caps,
 		"实例构建需要插件挂点", func(plugins plugincontract.PluginService) error {
 			setter, ok := svc.(interface {
 				SetPluginService(plugincontract.PluginService)
@@ -145,7 +143,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 		})
 
 	// 商品数据源与结算国家：页面与实例共用同一份事实。
-	wiring.Require[productcontract.ProductDataSource](caps, productcontract.CapProductService,
+	wiring.Require[productcontract.ProductDataSource](caps,
 		"实例构建需要商品数据源", func(ds productcontract.ProductDataSource) error {
 			setter, ok := svc.(interface {
 				SetProductDataSource(productcontract.ProductDataSource)
@@ -156,7 +154,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 			setter.SetProductDataSource(ds)
 			return nil
 		})
-	checkoutCountries := checkoutcountries.New(wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict))
+	checkoutCountries := checkoutcountries.New(wiring.Must[sysconfigcontract.DictReader](caps))
 	if setter, ok := svc.(interface {
 		SetCheckoutCountries(func(ctx context.Context, lang string) []core.CheckoutCountry)
 	}); ok {
@@ -166,7 +164,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 	}
 
 	// 发布动作目标解析：实例侧解析页面已上线路径，页面侧解析实例路径，互为反向端口。
-	wiring.Require[pagecontract.PublishedPageLocator](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PublishedPageLocator](caps,
 		"发布动作需要解析页面已上线路径", func(locator pagecontract.PublishedPageLocator) error {
 			setter, ok := svc.(interface {
 				SetPublishedPageLocator(pagecontract.PublishedPageLocator)
@@ -179,7 +177,7 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 		})
 
 	// 商品侧：已上线路径解析端口与归档页创建端口由本模块实现，注入商品服务。
-	wiring.Require[productcontract.ProductService](caps, productcontract.CapProductService,
+	wiring.Require[productcontract.ProductService](caps,
 		"商品目录/归档页需要实例侧解析与创建", func(productSvc productcontract.ProductService) error {
 			locator, ok := svc.(presentationcontract.PublishedEntityLocator)
 			if !ok {
@@ -202,7 +200,6 @@ func SetupPresentationRoutes(caps *wiring.Caps) presentationcontract.Presentatio
 			ensurer.SetArchiveInstanceEnsurer(svc)
 			return nil
 		})
-
-	caps.Provide(presentationcontract.CapPresentationService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

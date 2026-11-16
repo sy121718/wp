@@ -9,7 +9,7 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用蓝图能力时才真正构造。
 func init() {
-	wiring.Register[blueprintcontract.BlueprintService](blueprintcontract.CapBlueprintService, SetupBlueprintRoutes)
+	wiring.Register[blueprintcontract.BlueprintService](SetupBlueprintRoutes)
 }
 
 // SetupBlueprintRoutes 是蓝图模块唯一入口：取依赖、构造服务、挂路由、交出能力。
@@ -25,6 +25,6 @@ func SetupBlueprintRoutes(caps *wiring.Caps) blueprintcontract.BlueprintService 
 	g.GET("/list", handle.List)
 	g.POST("/delete", handle.Delete)
 	g.GET("/init", handle.Init)
-	caps.Provide(blueprintcontract.CapBlueprintService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

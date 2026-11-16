@@ -6,7 +6,6 @@ import (
 
 	"go_wp/internal/builder/extensions/presets"
 	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockmcp "go_wp/internal/module/block/inbound/mcp"
 	blockmodel "go_wp/internal/module/block/model"
@@ -21,13 +20,13 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用区块能力时才真正构造。
 func init() {
-	wiring.Register[blockcontract.BlockService](blockcontract.CapBlockService, SetupBlockRoutes)
+	wiring.Register[blockcontract.BlockService](SetupBlockRoutes)
 }
 
 // SetupBlockRoutes 是区块模块唯一入口：构造服务、挂 API 与后台页面、注册工具，
 // 再把受控预设、失效传播与引用检查三个注入点接上别的模块提供的执行体。
 func SetupBlockRoutes(caps *wiring.Caps) blockcontract.BlockService {
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
 	var svc blockcontract.BlockService = blockservice.NewService(blockmodel.NewBlockModel(wiring.DB(caps)), projects)
 	h := &Handle{svc: svc}
@@ -56,14 +55,14 @@ func SetupBlockRoutes(caps *wiring.Caps) blockcontract.BlockService {
 	} else if err := wiring.Tools(caps).RegisterAll(tools...); err != nil {
 		panic("全局块工具注册失败：" + err.Error())
 	}
-	if tools, err := blockmcp.WriteTools(svc, svc, wiring.Must[mcp.IdempotencyStore](caps, aicontract.CapIdempotencyStore)); err != nil {
+	if tools, err := blockmcp.WriteTools(svc, svc, wiring.Must[mcp.IdempotencyStore](caps)); err != nil {
 		panic("全局块写工具装配失败：" + err.Error())
 	} else if err := wiring.Tools(caps).RegisterAll(tools...); err != nil {
 		panic("全局块写工具注册失败：" + err.Error())
 	}
 
 	// 后台页面组：页面服务由别的模块提供，延迟到 Resolve 再挂。
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"区块后台页面组需要页面服务", func(pages pagecontract.PageService) error {
 			SetupBlockPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), svc, projects, pages)
 			return nil
@@ -71,7 +70,7 @@ func SetupBlockRoutes(caps *wiring.Caps) blockcontract.BlockService {
 
 	// 块的失效传播只在页面侧实现（双向环的一半），这里把自己的注入点接过去。
 	staleWired := false
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"区块失效传播需要页面的块失效入口", func(pages pagecontract.PageService) error {
 			port, ok := pages.(interface {
 				PropagateBlockStale(ctx context.Context, blockID string) error
@@ -91,13 +90,13 @@ func SetupBlockRoutes(caps *wiring.Caps) blockcontract.BlockService {
 		})
 
 	// 引用检查需要页面 / 模板 / 实例 / 工程四份契约；齐了才做装配自检。
-	wiring.Require[contenttemplatecontract.ContentTemplateService](caps, contenttemplatecontract.CapContentTemplateService,
+	wiring.Require[contenttemplatecontract.ContentTemplateService](caps,
 		"区块引用检查需要页面 / 内容模板 / 自动发布实例 / 工程", func(templates contenttemplatecontract.ContentTemplateService) error {
-			pages, ok := wiring.Try[pagecontract.PageService](caps, pagecontract.CapPageService)
+			pages, ok := wiring.Try[pagecontract.PageService](caps)
 			if !ok {
 				return errors.New("缺少 page.PageService：区块引用检查无法装配")
 			}
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
+			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
 			if !ok {
 				return errors.New("缺少 presentation.PresentationService：区块引用检查无法装配")
 			}
@@ -119,7 +118,6 @@ func SetupBlockRoutes(caps *wiring.Caps) blockcontract.BlockService {
 			wired.RequireWiring()
 			return nil
 		})
-
-	caps.Provide(blockcontract.CapBlockService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

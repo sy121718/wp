@@ -27,13 +27,13 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用导航能力时才真正构造。
 func init() {
-	wiring.Register[navigationcontract.NavigationService](navigationcontract.CapNavigationService, SetupNavigationRoutes)
+	wiring.Register[navigationcontract.NavigationService](SetupNavigationRoutes)
 }
 
 // SetupNavigationRoutes 是导航模块唯一入口：构造服务与入口句柄、挂路由、注册工具，
 // 再把写侧与译文写服务的端口接到别的模块提供的执行体上。
 func SetupNavigationRoutes(caps *wiring.Caps) navigationcontract.NavigationService {
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
 	var svc navigationcontract.NavigationService = navigationservice.NewService(navigationmodel.NewModel(wiring.DB(caps)), projects)
 	handle := NewHandle(svc)
@@ -54,12 +54,12 @@ func SetupNavigationRoutes(caps *wiring.Caps) navigationcontract.NavigationServi
 		panic("导航模块未提供失效派发注入点（SetMenuStaleDispatcher）")
 	}
 	dispatcherSetter.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(
-		wiring.Must[*publish.Fanout](caps, wiring.KeyPublishFanout)))
+		wiring.Must[*publish.Fanout](caps)))
 
 	// 后台页面组：页面与区块由别的模块提供，延迟到 Resolve 再挂。
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"导航后台页面组需要页面与区块服务", func(pages pagecontract.PageService) error {
-			blocks, ok := wiring.Try[blockcontract.BlockService](caps, blockcontract.CapBlockService)
+			blocks, ok := wiring.Try[blockcontract.BlockService](caps)
 			if !ok {
 				return errors.New("缺少 block.BlockService：导航后台页面组无法挂载")
 			}
@@ -68,17 +68,17 @@ func SetupNavigationRoutes(caps *wiring.Caps) navigationcontract.NavigationServi
 		})
 
 	// 来源解析器：候选来自页面 / 内容 / 自动发布实例 / 区块，缺一个就退化为无来源候选。
-	wiring.Opt[contentcontract.ContentService](caps, contentcontract.CapContentService,
+	wiring.Opt[contentcontract.ContentService](caps,
 		"导航来源候选（page/content/presentation/block）", func(contents contentcontract.ContentService) error {
-			pages, ok := wiring.Try[pagecontract.PageService](caps, pagecontract.CapPageService)
+			pages, ok := wiring.Try[pagecontract.PageService](caps)
 			if !ok {
 				return errors.New("缺少 page.PageService：导航来源解析器无法装配")
 			}
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
+			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
 			if !ok {
 				return errors.New("缺少 presentation.PresentationService：导航来源解析器无法装配")
 			}
-			blocks, ok := wiring.Try[blockcontract.BlockService](caps, blockcontract.CapBlockService)
+			blocks, ok := wiring.Try[blockcontract.BlockService](caps)
 			if !ok {
 				return errors.New("缺少 block.BlockService：导航来源解析器无法装配")
 			}
@@ -88,13 +88,13 @@ func SetupNavigationRoutes(caps *wiring.Caps) navigationcontract.NavigationServi
 
 	// 写事务与译文写服务：页面 / 实例 / 构建各自是否实现同事务标记只有写事务语义能判断，
 	// 适配放在导航模块内，装配层只把三份契约凑齐。
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"导航写事务与译文写服务需要 page / presentation / build", func(pages pagecontract.PageService) error {
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
+			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
 			if !ok {
 				return errors.New("缺少 presentation.PresentationService：导航写事务无法装配")
 			}
-			queue, ok := wiring.Try[buildcontract.BuildService](caps, buildcontract.CapBuildService)
+			queue, ok := wiring.Try[buildcontract.BuildService](caps)
 			if !ok {
 				return errors.New("缺少 build.BuildService：导航写事务无法装配")
 			}
@@ -140,8 +140,7 @@ func SetupNavigationRoutes(caps *wiring.Caps) navigationcontract.NavigationServi
 			handle.SetTranslationWriteService(writer)
 			return nil
 		})
-
-	caps.Provide(navigationcontract.CapNavigationService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

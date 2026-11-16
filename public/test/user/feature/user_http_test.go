@@ -43,13 +43,13 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	mail := &fakeMail{}
 	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
 	userCaps := wiring.New()
-	userCaps.Provide(wiring.KeyDB, db)
-	userCaps.Provide(wiring.KeyRouter, router)
-	userCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
-	userCaps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(router.Group("/api")))
-	userCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
-	userCaps.Provide(projectcontract.CapProjectService, projects)
-	userCaps.Provide(mailcontract.CapMailService, mailcontract.MailService(mail))
+	wiring.Provide(userCaps, db)
+	wiring.Provide(userCaps, router)
+	wiring.Provide(userCaps, mw.NewRegistry())
+	wiring.Provide(userCaps, mw.NewRouteGroup(router.Group("/api")))
+	wiring.Provide(userCaps, mcp.NewRegistry())
+	wiring.Provide[projectcontract.ProjectService](userCaps, projects)
+	wiring.Provide(userCaps, mailcontract.MailService(mail))
 	userhttp.SetupUserRoutes(userCaps)
 	return &userHTTPEnv{router: router, db: db, mail: mail}
 }

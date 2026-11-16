@@ -106,7 +106,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
 | view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口（不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装 |
 | money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice` → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
-| wiring | 装配期能力容器：`Provide`/`Require`/`Optional`/`Resolve`、平台句柄键 | 业务语义、跨模块构造细节 |
+| wiring | 装配期能力容器：**能力键就是类型本身**（`Must[T]`/`Provide[T]` 按类型解析，接口子集自动命中）；`Register` 登记「怎么造」（`Must` 首次取用时递归构造）、`Require`/`Optional` 收尾注入；平台句柄 `NameAPI`/`NameAdmin`/`NameWorkbench` 是具名路由组 | 业务语义、跨模块构造细节、字符串能力键 |
 | i18n logger database cache rls jsonx utils pathkit safepath | 基础设施 | import internal/** |
 | auth casbin crypto captcha mailer queue upload validate sitehttps sitetz datarule reqparams backpath bulkids enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
 
@@ -152,7 +152,11 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配**：每个模块只有路由文件里一个装配入口——`Setup<Mod>Routes(caps)` 构造本模块 model/service/handle、挂路由、注册 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动；文件顶部一行 `init` 用 `wiring.Register` 登记「怎么造」。加一个模块只写它自己的路由文件，再在 `internal/routers/modules.go` 的 import 列表加一行，不改别人的接线：装配层不认识模块之间的依赖关系。
+8. **模块自装配**：每个模块只有路由文件里一个装配入口——`Setup<Mod>Routes(caps)` 构造本模块 model/service/handle、挂路由、注册 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动；文件顶部一行 `init` 用 `wiring.Register` 登记「怎么造」。
+
+   能力键就是类型：取用写 `wiring.Must[xxxcontract.XxxService](caps)`，提供写 `wiring.Provide[xxxcontract.XxxService](caps, svc)`，没有字符串键常量，也没有 per-模块的 `contract/wiring.go` 清单。一个模块对外给多个能力时，按接口类型分别 `Provide`（同一实例满足多个接口由容器按接口子集自动命中，不必另登记别名）；需要具名的平台句柄（`NameAPI`/`NameAdmin`/`NameWorkbench`）才用 `Named` 变体。
+
+   加一个模块只写它自己的路由文件，再在 `internal/routers/modules.go` 的 import 列表加一行，不改别人的接线：装配层不认识模块之间的依赖关系。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
 

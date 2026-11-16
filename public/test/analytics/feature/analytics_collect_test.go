@@ -70,12 +70,12 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
 	caps := wiring.New()
-	caps.Provide(wiring.KeyDB, db)
-	caps.Provide(wiring.KeyRouter, engine)
-	caps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(engine.Group("/api")))
-	caps.Provide(wiring.KeyAdminPages, (*gin.RouterGroup)(nil))
-	caps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
-	caps.Provide(projectcontract.CapProjectService, projects)
+	wiring.Provide(caps, db)
+	wiring.Provide(caps, engine)
+	wiring.Provide(caps, mw.NewRouteGroup(engine.Group("/api")))
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAdmin, (*gin.RouterGroup)(nil))
+	wiring.Provide(caps, mcp.NewRegistry())
+	wiring.Provide[projectcontract.ProjectService](caps, projects)
 
 	svc := analyticshttp.SetupAnalyticsRoutes(caps)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}

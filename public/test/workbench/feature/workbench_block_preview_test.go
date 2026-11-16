@@ -15,7 +15,6 @@ import (
 	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagemodel "go_wp/internal/module/page/model"
@@ -99,18 +98,18 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Next()
 	})
 	caps := wiring.New()
-	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
-	caps.Provide(wiring.KeyWorkbenchPages, group)
-	caps.Provide(pagecontract.CapPageService, pages)
-	caps.Provide(projectcontract.CapProjectService, projects)
-	caps.Provide(blockcontract.CapBlockService, blocks)
-	caps.Provide(plugincontract.CapPluginService, noopPlugins{})
-	caps.Provide(contentcontract.CapCollectionRegistry, noopCollections{})
-	caps.Provide(contenttemplatecontract.CapContentTemplateService, noopContentTemplates{})
-	caps.Provide(presentationcontract.CapPresentationService, noopPresentations{})
-	caps.Provide(blueprintcontract.CapBlueprintService, noopBlueprints{})
-	caps.Provide(productcontract.CapProductService, noopProducts{})
-	caps.Provide(wiring.KeySysConfigDict, noopDict{})
+	wiring.Provide(caps, mw.NewRegistry())
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameWorkbench, group)
+	wiring.Provide[pagecontract.PageService](caps, pages)
+	wiring.Provide[projectcontract.ProjectService](caps, projects)
+	wiring.Provide[blockcontract.BlockService](caps, blocks)
+	wiring.Provide[plugincontract.PluginService](caps, noopPlugins{})
+	wiring.Provide[core.CollectionRegistry](caps, noopCollections{})
+	wiring.Provide[contenttemplatecontract.ContentTemplateService](caps, noopContentTemplates{})
+	wiring.Provide[presentationcontract.PresentationService](caps, noopPresentations{})
+	wiring.Provide[blueprintcontract.BlueprintService](caps, noopBlueprints{})
+	wiring.Provide[productcontract.ProductDataSource](caps, noopProducts{})
+	wiring.Provide[sysconfigcontract.DictReader](caps, noopDict{})
 	workbenchhttp.SetupWorkbenchRoutes(caps)
 	writes := 0
 	for name, register := range map[string]func(string, func(*gorm.DB)) error{

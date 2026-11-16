@@ -97,7 +97,7 @@ func runAssembly(a *assembly, ready func() error) {
 	}
 
 	// 发布扇出必须同时接住页面与实例两个来源，缺一个那个来源的更新就不再传播。
-	if err := wiring.Must[*publish.Fanout](a.caps, wiring.KeyPublishFanout).
+	if err := wiring.Must[*publish.Fanout](a.caps).
 		RequireSources(publish.SourceTypePage, publish.SourceTypePresentation); err != nil {
 		logger.Scene("init").Error(err, "发布依赖扇出未接满")
 		panic(err)
@@ -118,20 +118,20 @@ func bootModules(caps *wiring.Caps) {
 // provideBaseCaps 提供与数据库无关的平台句柄：库没起来时探针与静态面也要能自报状态。
 func (a *assembly) provideBaseCaps() {
 	caps := a.caps
-	caps.Provide(wiring.KeyRouter, a.router)
-	caps.Provide(wiring.KeyToolRegistry, a.toolReg)
-	caps.Provide(wiring.KeyRouteRegistry, a.registry)
+	wiring.Provide(caps, a.router)
+	wiring.Provide(caps, a.toolReg)
+	wiring.Provide(caps, a.registry)
 	// AI/MCP 入口的权限索引：装配收尾按数据库策略写入，模块先拿槽。
-	caps.Provide(wiring.KeyAIBindings, &wiring.Slot[*mw.PermIndex]{})
+	wiring.Provide(caps, &wiring.Slot[*mw.PermIndex]{})
 	// 依赖失效扇出与待收敛回执观测：平台持有空壳，模块自己注册来源。
-	caps.Provide(wiring.KeyPublishFanout, publish.NewFanout())
-	caps.Provide(wiring.KeyReadyzRegistry, readyz.NewRegistry())
+	wiring.Provide(caps, publish.NewFanout())
+	wiring.Provide(caps, readyz.NewRegistry())
 }
 
 // providePlatformCaps 提供依赖数据库就绪的平台句柄；模块只按能力键取用，不认装配实例。
 func (a *assembly) providePlatformCaps() {
 	caps := a.caps
-	caps.Provide(wiring.KeyDB, a.db)
-	caps.Provide(wiring.KeyAPI, a.api)
-	caps.Provide(wiring.KeyAuthorizedAPI, a.authorizedAPI)
+	wiring.Provide(caps, a.db)
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAPI, a.api)
+	wiring.Provide(caps, a.authorizedAPI)
 }

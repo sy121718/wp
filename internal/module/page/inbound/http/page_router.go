@@ -8,8 +8,6 @@ import (
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
-	buildcontract "go_wp/internal/module/build/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
@@ -51,7 +49,7 @@ const (
 )
 
 func init() {
-	wiring.Register[pagecontract.PageService](pagecontract.CapPageService, SetupPageRoutes)
+	wiring.Register[pagecontract.PageService](SetupPageRoutes)
 }
 
 // SetupPageRoutes 是页面模块唯一入口：取依赖、构造服务、挂路由与工具、交出能力。
@@ -60,14 +58,14 @@ func init() {
 // 谁先被调用无关。页面与自动发布实例互为反向端口（块失效传播、发布动作目标
 // 解析、i18n 失效、媒体换图失效），构造期成环，只能等构造完成后由 Resolve 注入。
 func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
-	artifacts := wiring.Must[artifactcontract.ArtifactService](caps, artifactcontract.CapArtifactService)
-	routes := wiring.Must[pubcontract.PublicationService](caps, pubcontract.CapPublicationService)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	blocks := wiring.Must[blockcontract.BlockService](caps, blockcontract.CapBlockService)
-	plugins := wiring.Must[plugincontract.PluginService](caps, plugincontract.CapPluginService)
-	collections := wiring.Must[core.CollectionRegistry](caps, contentcontract.CapCollectionRegistry)
-	navigation := wiring.Must[navigationcontract.NavigationService](caps, navigationcontract.CapNavigationService)
-	media := wiring.Must[mediacontract.MediaService](caps, mediacontract.CapMediaService)
+	artifacts := wiring.Must[artifactcontract.ArtifactService](caps)
+	routes := wiring.Must[pubcontract.PublicationService](caps)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
+	blocks := wiring.Must[blockcontract.BlockService](caps)
+	plugins := wiring.Must[plugincontract.PluginService](caps)
+	collections := wiring.Must[core.CollectionRegistry](caps)
+	navigation := wiring.Must[navigationcontract.NavigationService](caps)
+	media := wiring.Must[mediacontract.MediaService](caps)
 
 	model := pagemodel.NewPageModel(wiring.DB(caps))
 	concrete := pageservice.NewService(model, artifacts, routes, projects, blocks, plugins, collections, navigation, media)
@@ -100,13 +98,13 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 
 	// 待收敛回执观测：实现了观测口就交给 /readyz 的只读快照，没有就跳过。
 	if observed, ok := svc.(readyz.Backlog); ok {
-		wiring.Must[*readyz.Registry](caps, wiring.KeyReadyzRegistry).Register("page", observed)
+		wiring.Must[*readyz.Registry](caps).Register("page", observed)
 	} else {
 		logger.Scene("readyz").Warn("页面模块未实现待收敛回执观测（PendingReceiptBacklog）：/readyz 不列出页面待收敛回执")
 	}
 
 	// 依赖失效扇出：本模块既是发布来源，也是重建执行体。
-	fanout := wiring.Must[*publish.Fanout](caps, wiring.KeyPublishFanout)
+	fanout := wiring.Must[*publish.Fanout](caps)
 	fanout.Register(publish.SourceTypePage, svc)
 	pageRebuilder, ok := svc.(publish.StaleRebuilder)
 	if !ok {
@@ -127,15 +125,15 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 	}})
 
 	// 发布动作的显式目标引用：四个发布源的读口合并成一份，页面与实例都收下。
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"发布动作目标引用需要实例侧读口", func(instances presentationcontract.PresentationService) error {
 			return wireActionTargetReferences(svc, blocks,
-				wiring.Must[contenttemplatecontract.ContentTemplateService](caps, contenttemplatecontract.CapContentTemplateService),
+				wiring.Must[contenttemplatecontract.ContentTemplateService](caps),
 				instances, fanout)
 		})
 
 	// 结构模板：预览与编译按 ID 解析模板文档；适配器由内容模板模块实现并按端口键交出。
-	wiring.Require[pipeline.StructureTemplatePort](caps, contenttemplatecontract.CapStructureTemplatePort,
+	wiring.Require[pipeline.StructureTemplatePort](caps,
 		"页面预览与编译需要解析结构模板", func(port pipeline.StructureTemplatePort) error {
 			setter, ok := svc.(interface {
 				SetStructureTemplatePort(pipeline.StructureTemplatePort)
@@ -148,7 +146,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 页面产物只读视图：页面侧只读产物清单，用于 GC 与重建比对。
-	wiring.Require[artifactcontract.ArtifactService](caps, artifactcontract.CapArtifactService,
+	wiring.Require[artifactcontract.ArtifactService](caps,
 		"页面需要产物只读视图", func(artifacts artifactcontract.ArtifactService) error {
 			reader, ok := artifacts.(artifactcontract.PageArtifactReader)
 			if !ok {
@@ -165,7 +163,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 产物属主：自动发布实例持有的产物不能被页面 GC 掉。
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"页面 GC 需要排除实例产物", func(instances presentationcontract.PresentationService) error {
 			setter, ok := svc.(interface {
 				SetExternalArtifactOwners(func(ctx context.Context) ([]string, error))
@@ -178,7 +176,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 蓝图：页面构建期解析蓝图结构。
-	wiring.Require[blueprintcontract.BlueprintService](caps, blueprintcontract.CapBlueprintService,
+	wiring.Require[blueprintcontract.BlueprintService](caps,
 		"页面构建需要蓝图", func(blueprints blueprintcontract.BlueprintService) error {
 			setter, ok := svc.(interface {
 				SetBlueprints(blueprintcontract.BlueprintService)
@@ -191,7 +189,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 构建队列：页面重建任务入队；执行体（RegisterExecutor("page")）由构建模块拉取注册。
-	wiring.Require[pagecontract.BuildQueueEnqueuer](caps, buildcontract.CapBuildService,
+	wiring.Require[pagecontract.BuildQueueEnqueuer](caps,
 		"页面重建需要构建队列", func(queue pagecontract.BuildQueueEnqueuer) error {
 			setter, ok := svc.(interface {
 				SetBuildQueue(pagecontract.BuildQueueEnqueuer)
@@ -204,7 +202,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 商品数据源与结算国家：页面构建期取商品数据与国家清单。
-	wiring.Require[productcontract.ProductDataSource](caps, productcontract.CapProductService,
+	wiring.Require[productcontract.ProductDataSource](caps,
 		"页面构建需要商品数据源", func(ds productcontract.ProductDataSource) error {
 			setter, ok := svc.(interface {
 				SetProductDataSource(productcontract.ProductDataSource)
@@ -215,7 +213,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 			setter.SetProductDataSource(ds)
 			return nil
 		})
-	checkoutCountries := checkoutcountries.New(wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict))
+	checkoutCountries := checkoutcountries.New(wiring.Must[sysconfigcontract.DictReader](caps))
 	if setter, ok := svc.(interface {
 		SetCheckoutCountries(func(ctx context.Context, lang string) []core.CheckoutCountry)
 	}); ok {
@@ -225,7 +223,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 	}
 
 	// 发布动作目标解析：页面侧解析实例路径，实例侧解析页面路径（见 presentation）。
-	wiring.Require[presentationcontract.PublishedInstanceLocator](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PublishedInstanceLocator](caps,
 		"发布动作需要解析实例已上线路径", func(locator presentationcontract.PublishedInstanceLocator) error {
 			setter, ok := svc.(interface {
 				SetPublishedInstanceLocator(presentationcontract.PublishedInstanceLocator)
@@ -238,7 +236,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// i18n 失效：译文 / 词条变更要传导到本模块的页面。
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"译文/词条变更需要传导到自动发布实例", func(instances presentationcontract.PresentationService) error {
 			peer, ok := instances.(pageservice.I18nStalePeer)
 			if !ok {
@@ -255,7 +253,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		})
 
 	// 块失效传播：本模块是传播入口的一端（另一端的 SetStalePropagator 由区块模块自己接）。
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"页面块失效传播需要实例服务", func(instances presentationcontract.PresentationService) error {
 			stalePort, ok := svc.(interface {
 				SetBlockStaleInstances(presentationcontract.PresentationService)
@@ -268,7 +266,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 			return nil
 		})
 	// 语言下线：工程侧据本模块与实例的更新面判断影响并执行下线。
-	wiring.Require[projectcontract.ProjectService](caps, projectcontract.CapProjectService,
+	wiring.Require[projectcontract.ProjectService](caps,
 		"语言下线需要页面侧联动", func(projects projectcontract.ProjectService) error {
 			retire, ok := svc.(projectcontract.LocaleRetirePort)
 			if !ok {
@@ -300,12 +298,12 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 		setter.SetStaleMarkers(pageMarker, presentationMarker)
 		return nil
 	}
-	wiring.Require[mediacontract.MediaService](caps, mediacontract.CapMediaService,
+	wiring.Require[mediacontract.MediaService](caps,
 		"媒体换图需要通知已发布页面", func(media mediacontract.MediaService) error {
 			mediaSvc = media
 			return wireStaleMarkers()
 		})
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"媒体换图需要通知自动发布实例", func(instances presentationcontract.PresentationService) error {
 			marker, ok := instances.(mediacontract.StaleMarker)
 			if !ok {
@@ -314,8 +312,7 @@ func SetupPageRoutes(caps *wiring.Caps) pagecontract.PageService {
 			presentationMarker = marker
 			return wireStaleMarkers()
 		})
-
-	caps.Provide(pagecontract.CapPageService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

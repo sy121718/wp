@@ -29,8 +29,8 @@ import (
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -118,8 +118,8 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
 			pubCaps := wiring.New()
-			pubCaps.Provide(wiring.KeyDB, db)
-			pubCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
+			wiring.Provide(pubCaps, db)
+			wiring.Provide(pubCaps, authorizedAPI)
 			pubhttp.SetupPublicationRoutes(pubCaps)
 		},
 	})

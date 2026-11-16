@@ -69,10 +69,10 @@ func setupAdminI18nBothSides(t *testing.T) *gin.Engine {
 	SetupAdminPages(mw.NewRegistry(), gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
 	engine := gin.New()
 	caps := wiring.New()
-	caps.Provide(wiring.KeyDB, (*gorm.DB)(nil))
-	caps.Provide(wiring.KeyRouter, engine)
-	caps.Provide(wiring.KeyAPI, engine.Group("/api"))
-	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	wiring.Provide(caps, (*gorm.DB)(nil))
+	wiring.Provide(caps, engine)
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAPI, engine.Group("/api"))
+	wiring.Provide(caps, mw.NewRegistry())
 	SetupAdminRoutes(caps)
 	return engine
 }

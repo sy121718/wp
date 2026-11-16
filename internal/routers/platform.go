@@ -14,12 +14,12 @@ import (
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/readyz"
 	"go_wp/pkg/response"
-	"go_wp/pkg/wiring"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/wiring"
 )
 
 // buildPlatform 装配与业务无关的平台面：/static、/storage、站点静态面、
@@ -80,7 +80,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	router.GET("/readyz", func(c *gin.Context) {
 		data := gin.H{
 			"status": "ready",
-			"pendingReceipts": wiring.Must[*readyz.Registry](a.caps, wiring.KeyReadyzRegistry).
+			"pendingReceipts": wiring.Must[*readyz.Registry](a.caps).
 				Snapshot(c.Request.Context()),
 		}
 		if !a.dbReady {

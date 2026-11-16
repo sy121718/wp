@@ -228,11 +228,11 @@ func TestPluginPageWritesUseExistingRegisteredAPI(t *testing.T) {
 	r := gin.New()
 
 	caps := wiring.New()
-	caps.Provide(wiring.KeyDB, (*gorm.DB)(nil))
-	caps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(r.Group("/api")))
-	caps.Provide(wiring.KeyAdminPages, r.Group("/admin"))
-	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
-	caps.Provide(admincontract.CapAuthzContextService, emptyAuthz{})
+	wiring.Provide(caps, (*gorm.DB)(nil))
+	wiring.Provide(caps, mw.NewRouteGroup(r.Group("/api")))
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAdmin, r.Group("/admin"))
+	wiring.Provide(caps, mw.NewRegistry())
+	wiring.Provide(caps, emptyAuthz{})
 	pluginhttp.SetupPluginRoutes(caps)
 
 	for _, route := range r.Routes() {

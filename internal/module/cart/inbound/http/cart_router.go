@@ -110,7 +110,7 @@ func SetupCartPublicRoutes(reg *mw.Registry, router *gin.Engine, svc cartcontrac
 }
 
 func init() {
-	wiring.Register[cartcontract.CartService](cartcontract.CapCartService, SetupCartRoutes)
+	wiring.Register[cartcontract.CartService](SetupCartRoutes)
 }
 
 // SetupCartRoutes 是购物车模块唯一入口：解析自身密钥、用订单 / 商品 / 可用量构造服务，
@@ -128,13 +128,13 @@ func SetupCartRoutes(caps *wiring.Caps) cartcontract.CartService {
 	cartCookieSecret := resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret)
 	paymentCallbackSecret := resolvePurposeSecret("cart.payment_callback_secret", "支付回调验签", sessionSecret)
 
-	orders := wiring.Must[ordercontract.OrderService](caps, ordercontract.CapOrderService)
-	products := wiring.Must[productcontract.ProductService](caps, productcontract.CapProductService)
+	orders := wiring.Must[ordercontract.OrderService](caps)
+	products := wiring.Must[productcontract.ProductService](caps)
 	availability, ok := products.(productcontract.VariantAvailabilityLookupPort)
 	if !ok {
 		panic("商品模块未实现变体可用量查询端口（VariantAvailabilityLookupPort）")
 	}
-	users := wiring.Must[usercontract.UserService](caps, usercontract.CapUserService)
+	users := wiring.Must[usercontract.UserService](caps)
 
 	svc := cartservice.NewService(orders, products, availability, mockpaypal.New(paymentCallbackSecret), cartCookieSecret)
 
@@ -144,20 +144,19 @@ func SetupCartRoutes(caps *wiring.Caps) cartcontract.CartService {
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 
 	// 会员身份：购物车预估价按等级折扣（可选）。
-	wiring.Opt[membershipcontract.Reader](caps, membershipcontract.CapMembershipService,
+	wiring.Opt[membershipcontract.Reader](caps,
 		"购物车会员折扣", func(reader membershipcontract.Reader) error {
 			svc.SetMembershipReader(reader)
 			return nil
 		})
 
 	// 运费规则：结算运费来自工程模块的站点级规则（可选，缺了运费恒为 0）。
-	wiring.Opt[projectcontract.ShippingPolicyReader](caps, projectcontract.CapProjectService,
+	wiring.Opt[projectcontract.ShippingPolicyReader](caps,
 		"结算运费规则", func(reader projectcontract.ShippingPolicyReader) error {
 			svc.SetShippingPolicyReader(reader)
 			return nil
 		})
-
-	caps.Provide(cartcontract.CapCartService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

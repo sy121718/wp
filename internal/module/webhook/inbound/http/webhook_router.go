@@ -12,9 +12,9 @@ import (
 )
 
 func init() {
-	wiring.Register[webhookcontract.EndpointService](webhookcontract.CapEndpointService, SetupWebhookRoutes)
+	wiring.Register[webhookcontract.EndpointService](SetupWebhookRoutes)
 	// 端点管理与事件派发是同一个服务的两个面，派发能力复用端点实例，不重复构造。
-	wiring.Alias[webhookcontract.Dispatcher](webhookcontract.CapDispatcher, webhookcontract.CapEndpointService)
+	// 派发面是同一 service 的另一个接口：容器按接口子集自动命中，不必单独登记。
 }
 
 // SetupWebhookRoutes 是 webhook 模块唯一入口：取依赖、构造服务、挂 API、登记投递重试
@@ -51,7 +51,6 @@ func SetupWebhookRoutes(caps *wiring.Caps) webhookcontract.EndpointService {
 	caps.AddTasks(lifecycle.BackgroundTask{Name: "webhook.replay", Start: func(ctx context.Context) func() {
 		return webhookservice.StartWebhookReplayScheduler(ctx, svc)
 	}})
-
-	caps.Provide(webhookcontract.CapEndpointService, endpoint)
+	wiring.Provide(caps, endpoint)
 	return endpoint
 }

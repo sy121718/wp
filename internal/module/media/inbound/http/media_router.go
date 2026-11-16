@@ -12,7 +12,7 @@ import (
 )
 
 func init() {
-	wiring.Register[mediacontract.MediaService](mediacontract.CapMediaService, SetupMediaRoutes)
+	wiring.Register[mediacontract.MediaService](SetupMediaRoutes)
 }
 
 // SetupMediaRoutes 是媒体模块唯一入口：取依赖、构造服务、挂路由、登记巡检任务，
@@ -51,7 +51,6 @@ func SetupMediaRoutes(caps *wiring.Caps) mediacontract.MediaService {
 	caps.AddTasks(lifecycle.BackgroundTask{Name: "media.reconcile", Start: func(ctx context.Context) func() {
 		return mediaservice.StartMediaReconcileScheduler(ctx, svc)
 	}})
-
-	caps.Provide(mediacontract.CapMediaService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

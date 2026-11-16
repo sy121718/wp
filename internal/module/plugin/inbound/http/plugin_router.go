@@ -13,14 +13,14 @@ import (
 )
 
 func init() {
-	wiring.Register[plugincontract.PluginService](plugincontract.CapPluginService, SetupPluginRoutes)
+	wiring.Register[plugincontract.PluginService](SetupPluginRoutes)
 }
 
 // SetupPluginRoutes 是插件模块唯一入口：取依赖、构造服务、挂路由与后台页、交出能力。
 //
 // 插件只依赖后台授权服务（判断「谁可以装插件」），没有与其他业务模块的环。
 func SetupPluginRoutes(caps *wiring.Caps) plugincontract.PluginService {
-	adminAuthz := wiring.Must[admincontract.AuthzContextService](caps, admincontract.CapAuthzContextService)
+	adminAuthz := wiring.Must[admincontract.AuthzContextService](caps)
 
 	svc := pluginservice.NewService(pluginmodel.NewModel(wiring.DB(caps)))
 	svc.SetAdminAuthz(adminAuthz)
@@ -39,7 +39,6 @@ func SetupPluginRoutes(caps *wiring.Caps) plugincontract.PluginService {
 	}})
 
 	SetupPluginPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), svc)
-
-	caps.Provide(plugincontract.CapPluginService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

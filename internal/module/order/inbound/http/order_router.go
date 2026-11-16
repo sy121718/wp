@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -35,7 +34,7 @@ import (
 )
 
 func init() {
-	wiring.Register[ordercontract.OrderService](ordercontract.CapOrderService, SetupOrderRoutes)
+	wiring.Register[ordercontract.OrderService](SetupOrderRoutes)
 }
 
 // SetupOrderRoutes 是订单模块唯一入口：用商品、库存操作面、访客账号补齐、事件派发四份
@@ -46,13 +45,13 @@ func init() {
 // Resolve 阶段接线。
 func SetupOrderRoutes(caps *wiring.Caps) ordercontract.OrderService {
 	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	product := wiring.Must[productcontract.ProductService](caps, productcontract.CapProductService)
-	stock := wiring.Must[*orderstock.Operator](caps, inventorycontract.CapStockOperator)
-	inventory := wiring.Must[inventorycontract.InventoryService](caps, inventorycontract.CapInventoryService)
-	guest := wiring.Must[usercontract.UserService](caps, usercontract.CapUserService)
-	webhooks := wiring.Must[webhookcontract.Dispatcher](caps, webhookcontract.CapDispatcher)
-	dict := wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
+	product := wiring.Must[productcontract.ProductService](caps)
+	stock := wiring.Must[*orderstock.Operator](caps)
+	inventory := wiring.Must[inventorycontract.InventoryService](caps)
+	guest := wiring.Must[usercontract.UserService](caps)
+	webhooks := wiring.Must[webhookcontract.Dispatcher](caps)
+	dict := wiring.Must[sysconfigcontract.DictReader](caps)
 
 	svc := orderservice.NewService(
 		ordermodel.NewOrderModel(db),
@@ -146,8 +145,7 @@ func SetupOrderRoutes(caps *wiring.Caps) ordercontract.OrderService {
 	wireOrderMembership(caps, concrete)
 	mountPublicOrderRoutes(caps, orderSvc, guest)
 	registerOrderTools(caps, orderSvc)
-
-	caps.Provide(ordercontract.CapOrderService, orderSvc)
+	wiring.Provide(caps, orderSvc)
 	return orderSvc
 }
 
@@ -179,16 +177,16 @@ func requireVisitorOrderUser() gin.HandlerFunc {
 // wireOrderStockPorts 延迟接线库存侧端口：仓库解析（必需）、发货探针与销售页告警（可选）。
 func wireOrderStockPorts(caps *wiring.Caps, svc *orderservice.Service) {
 	// 仓库解析：退货 / 换货按仓库维度回写库存（必需）。
-	wiring.Require[inventorycontract.ProductStockLookup](caps, inventorycontract.CapInventoryService,
+	wiring.Require[inventorycontract.ProductStockLookup](caps,
 		"退货与换货需要按仓库解析库存行", func(lookup inventorycontract.ProductStockLookup) error {
 			svc.SetWarehouseResolver(orderstock.NewWarehouseResolver(lookup))
 			return nil
 		})
 
 	// 发货库存探针：发货前核对仓库维度库存（可选）。
-	wiring.Opt[productcontract.VariantWarehouseStockPort](caps, productcontract.CapProductService,
+	wiring.Opt[productcontract.VariantWarehouseStockPort](caps,
 		"发货前核对仓库维度库存", func(refs productcontract.VariantWarehouseStockPort) error {
-			lookup, ok := wiring.Try[inventorycontract.ProductStockLookup](caps, inventorycontract.CapInventoryService)
+			lookup, ok := wiring.Try[inventorycontract.ProductStockLookup](caps)
 			if !ok {
 				return errors.New("缺少库存只读端口（ProductStockLookup）：发货库存探针无法装配")
 			}
@@ -197,7 +195,7 @@ func wireOrderStockPorts(caps *wiring.Caps, svc *orderservice.Service) {
 		})
 
 	// 销售页库存告警：低库存商品数由库存模块算（可选）。
-	wiring.Opt[inventorycontract.StockAlertReader](caps, inventorycontract.CapInventoryService,
+	wiring.Opt[inventorycontract.StockAlertReader](caps,
 		"销售页的库存告警数", func(alerts inventorycontract.StockAlertReader) error {
 			SetSalesStockAlerts(func(ctx context.Context, projectID string) (int, error) {
 				got, err := alerts.StockAlert(ctx, projectID)
@@ -212,7 +210,7 @@ func wireOrderStockPorts(caps *wiring.Caps, svc *orderservice.Service) {
 
 // wireOrderMembership 延迟接线会员身份：等级折扣与权益（可选，缺了按非会员计价）。
 func wireOrderMembership(caps *wiring.Caps, svc *orderservice.Service) {
-	wiring.Opt[membershipcontract.Reader](caps, membershipcontract.CapMembershipService,
+	wiring.Opt[membershipcontract.Reader](caps,
 		"订单会员折扣与权益", func(reader membershipcontract.Reader) error {
 			svc.SetMembershipReader(reader)
 			return nil
@@ -227,7 +225,7 @@ func mountPublicOrderRoutes(caps *wiring.Caps, svc ordercontract.OrderService, u
 
 // registerOrderTools 注册订单工具：查询 / 概览 / 写 / 状态 / 优惠券 / 退货。
 func registerOrderTools(caps *wiring.Caps, svc ordercontract.OrderService) {
-	store := wiring.Must[mcp.IdempotencyStore](caps, aicontract.CapIdempotencyStore)
+	store := wiring.Must[mcp.IdempotencyStore](caps)
 	if orderTools, err := ordermcp.Tools(svc); err != nil {
 		panic("订单模块工具装配失败：" + err.Error())
 	} else if err := wiring.Tools(caps).RegisterAll(orderTools...); err != nil {

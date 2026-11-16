@@ -41,30 +41,30 @@ type dataRuleSnapshotPort interface {
 // init 登记 admin 的授权服务；权限目录与两个后台页面组都是它的派生物，
 // 取用时先确保服务已构造（group 的中间件链需要授权服务实例）。
 func init() {
-	wiring.Register[admincontract.AuthzContextService](admincontract.CapAuthzContextService, SetupAdminRoutes)
-	wiring.Register[aicontract.PermDirectory](wiring.KeyPermDirectory, func(c *wiring.Caps) aicontract.PermDirectory {
-		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
-		v, ok := c.Get(wiring.KeyPermDirectory)
+	wiring.Register(SetupAdminRoutes)
+	wiring.Register(func(c *wiring.Caps) aicontract.PermDirectory {
+		wiring.Must[admincontract.AuthzContextService](c)
+		v, ok := wiring.Try[aicontract.PermDirectory](c)
 		if !ok {
 			panic("admin 模块未交出权限目录（装配缺陷）")
 		}
-		return v.(aicontract.PermDirectory)
+		return v
 	})
-	wiring.Register[*gin.RouterGroup](wiring.KeyAdminPages, func(c *wiring.Caps) *gin.RouterGroup {
-		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
-		v, ok := c.Get(wiring.KeyAdminPages)
+	wiring.RegisterNamed[*gin.RouterGroup](wiring.NameAdmin, func(c *wiring.Caps) *gin.RouterGroup {
+		wiring.Must[admincontract.AuthzContextService](c)
+		v, ok := wiring.GetNamed[*gin.RouterGroup](c, wiring.NameAdmin)
 		if !ok {
 			panic("admin 模块未交后台页面组（装配缺陷）")
 		}
-		return v.(*gin.RouterGroup)
+		return v
 	})
-	wiring.Register[*gin.RouterGroup](wiring.KeyWorkbenchPages, func(c *wiring.Caps) *gin.RouterGroup {
-		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
-		v, ok := c.Get(wiring.KeyWorkbenchPages)
+	wiring.RegisterNamed[*gin.RouterGroup](wiring.NameWorkbench, func(c *wiring.Caps) *gin.RouterGroup {
+		wiring.Must[admincontract.AuthzContextService](c)
+		v, ok := wiring.GetNamed[*gin.RouterGroup](c, wiring.NameWorkbench)
 		if !ok {
 			panic("admin 模块未交工作台页面组（装配缺陷）")
 		}
-		return v.(*gin.RouterGroup)
+		return v
 	})
 }
 
@@ -197,9 +197,8 @@ func SetupAdminRoutes(caps *wiring.Caps) admincontract.AuthzContextService {
 	{
 		i18nAPI.POST("/save", view.HTMLFragment, adminI18nHandle().I18nEntryWrite)
 	}
-
-	caps.Provide(admincontract.CapAuthzContextService, svc)
-	caps.Provide(wiring.KeyPermDirectory, NewPermDirectory(svc))
+	wiring.Provide(caps, svc)
+	wiring.Provide(caps, NewPermDirectory(svc))
 
 	starter, ok := svc.(adminSideEffectStarter)
 	if !ok {
@@ -228,8 +227,8 @@ func SetupAdminRoutes(caps *wiring.Caps) admincontract.AuthzContextService {
 		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(svc))
-	caps.Provide(wiring.KeyAdminPages, adminPages)
-	caps.Provide(wiring.KeyWorkbenchPages, workbenchPages)
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAdmin, adminPages)
+	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameWorkbench, workbenchPages)
 
 	if v, err := config.GetViper(); err == nil && strings.EqualFold(v.GetString("server.mode"), "debug") {
 		router.GET("/admin/dev-login", DevLoginHandler(db))
@@ -250,8 +249,8 @@ func SetupAdminRoutes(caps *wiring.Caps) admincontract.AuthzContextService {
 	if !ok {
 		panic("admin 模块未实现后台增删改查契约组（装配缺陷）")
 	}
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService, "后台管理员页面需要页面服务", func(pages pagecontract.PageService) error {
-		dict := wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict)
+	wiring.Require[pagecontract.PageService](caps, "后台管理员页面需要页面服务", func(pages pagecontract.PageService) error {
+		dict := wiring.Must[sysconfigcontract.DictReader](caps)
 		SetupAdminPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps),
 			adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, pages, dict)
 		return nil

@@ -31,7 +31,7 @@ func PublicationPendingReceipts(svc pubcontract.PublicationService) gin.HandlerF
 
 // init 登记本模块的构造配方：容器第一次取用发布能力时才真正构造。
 func init() {
-	wiring.Register[pubcontract.PublicationService](pubcontract.CapPublicationService, SetupPublicationRoutes)
+	wiring.Register[pubcontract.PublicationService](SetupPublicationRoutes)
 }
 
 // SetupPublicationRoutes 是发布模块唯一入口：取依赖、构造服务、挂路由、交出能力。
@@ -47,6 +47,6 @@ func SetupPublicationRoutes(caps *wiring.Caps) pubcontract.PublicationService {
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。
 	g.RouterGroup.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
 		pageview.HTMLFragment, NewSeoAuditHandle(svc.RunSEOAudit).SeoAudit)
-	caps.Provide(pubcontract.CapPublicationService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }

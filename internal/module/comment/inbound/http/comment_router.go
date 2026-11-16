@@ -14,7 +14,7 @@ import (
 )
 
 func init() {
-	wiring.Register[commentcontract.CommentService](commentcontract.CapCommentService, SetupCommentRoutes)
+	wiring.Register[commentcontract.CommentService](SetupCommentRoutes)
 }
 
 // SetupCommentRoutes 是评论模块唯一入口：取依赖、构造服务、挂路由与 MCP 工具、交出能力。
@@ -23,7 +23,7 @@ func SetupCommentRoutes(caps *wiring.Caps) commentcontract.CommentService {
 	if rg == nil {
 		return nil
 	}
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
 	var svc commentcontract.CommentService = commentservice.NewService(commentmodel.NewModel(wiring.DB(caps)), commentEntityTypes())
 	handle := NewHandle(svc)
@@ -54,7 +54,7 @@ func SetupCommentRoutes(caps *wiring.Caps) commentcontract.CommentService {
 
 	// 商品评论的差异化规则（「买过才算」）由商品模块提供：原装配是缺失即降级
 	// （所有提交一律进审核队列），因此按可选能力接线。
-	wiring.Opt[commentcontract.EntityPolicy](caps, productcontract.CapProductService,
+	wiring.Opt[commentcontract.EntityPolicy](caps,
 		"商品评论差异化规则（买过才算）", func(policy commentcontract.EntityPolicy) error {
 			if setter, ok := svc.(interface {
 				SetEntityPolicy(commentcontract.EntityPolicy)
@@ -63,8 +63,7 @@ func SetupCommentRoutes(caps *wiring.Caps) commentcontract.CommentService {
 			}
 			return nil
 		})
-
-	caps.Provide(commentcontract.CapCommentService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

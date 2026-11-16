@@ -213,7 +213,7 @@ func (h *Handle) ListPurchaseHistory(c *gin.Context) {
 }
 
 func init() {
-	wiring.Register[purchasecontract.PurchaseService](purchasecontract.CapPurchaseService, SetupPurchaseRoutes)
+	wiring.Register[purchasecontract.PurchaseService](SetupPurchaseRoutes)
 }
 
 // SetupPurchaseRoutes 是采购模块唯一入口：用库存的库存读模型与批次写入构造采购侧库存
@@ -224,8 +224,8 @@ func init() {
 // 变更记录与商品变体下拉会反向取用本模块或被本模块取用，延迟到 Resolve 阶段接线。
 func SetupPurchaseRoutes(caps *wiring.Caps) purchasecontract.PurchaseService {
 	db := wiring.DB(caps)
-	project := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	inventory := wiring.Must[inventorycontract.InventoryService](caps, inventorycontract.CapInventoryService)
+	project := wiring.Must[projectcontract.ProjectService](caps)
+	inventory := wiring.Must[inventorycontract.InventoryService](caps)
 
 	lookup, ok := inventory.(inventorycontract.ProductStockLookup)
 	if !ok {
@@ -264,7 +264,7 @@ func SetupPurchaseRoutes(caps *wiring.Caps) purchasecontract.PurchaseService {
 	SetupPurchasePages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), purchaseSvc, stock, project)
 
 	// 成本价写回：采购入库把成本价写回商品变体（必需）。
-	wiring.Require[productcontract.VariantCostPort](caps, productcontract.CapProductService,
+	wiring.Require[productcontract.VariantCostPort](caps,
 		"采购入库成本价写回商品变体", func(port productcontract.VariantCostPort) error {
 			setter, ok := purchaseSvc.(interface {
 				SetVariantCost(productcontract.VariantCostPort)
@@ -277,7 +277,7 @@ func SetupPurchaseRoutes(caps *wiring.Caps) purchasecontract.PurchaseService {
 		})
 
 	// 主数据变更记录：采购单据的供应商 / 仓库等主数据引用变更要留痕（必需）。
-	wiring.Require[masterdatacontract.MasterDataService](caps, masterdatacontract.CapMasterDataService,
+	wiring.Require[masterdatacontract.MasterDataService](caps,
 		"采购单据的主数据变更记录", func(changes masterdatacontract.MasterDataService) error {
 			setter, ok := purchaseSvc.(interface {
 				SetMasterDataChanges(masterdatacontract.MasterDataService)
@@ -290,20 +290,19 @@ func SetupPurchaseRoutes(caps *wiring.Caps) purchasecontract.PurchaseService {
 		})
 
 	// 商品→变体下拉：采购后台页面按它填变体选项（可选，缺了只退化）。
-	wiring.Opt[productcontract.ProductService](caps, productcontract.CapProductService,
+	wiring.Opt[productcontract.ProductService](caps,
 		"采购后台页面的商品→变体下拉", func(products productcontract.ProductService) error {
 			variants, ok := products.(productcontract.VariantOptionsReader)
 			if !ok {
 				return errors.New("商品契约未实现 VariantOptionsReader（两处接口不同步）")
 			}
-			bareSKUs, ok := wiring.Try[inventorycontract.StockSKUReader](caps, inventorycontract.CapInventoryService)
+			bareSKUs, ok := wiring.Try[inventorycontract.StockSKUReader](caps)
 			if !ok {
 				return errors.New("库存契约未实现 StockSKUReader（两处接口不同步）")
 			}
 			SetVariantCatalog(purchasestock.NewCatalog(variants, bareSKUs))
 			return nil
 		})
-
-	caps.Provide(purchasecontract.CapPurchaseService, purchaseSvc)
+	wiring.Provide(caps, purchaseSvc)
 	return purchaseSvc
 }

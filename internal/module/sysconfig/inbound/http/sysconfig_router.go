@@ -23,14 +23,14 @@ import (
 )
 
 func init() {
-	wiring.Register[sysconfigcontract.Service](wiring.KeySysConfigService, SetupSysConfigRoutes)
+	wiring.Register[sysconfigcontract.Service](SetupSysConfigRoutes)
 }
 
 // SetupSysConfigRoutes 构造系统配置服务、挂 API 与后台页面，并把两个读口交给容器。
 func SetupSysConfigRoutes(caps *wiring.Caps) sysconfigcontract.Service {
 	svc := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(wiring.DB(caps)), func() {
 		i18n.Invalidate()
-		pages, ok := wiring.Try[pagecontract.PageService](caps, pagecontract.CapPageService)
+		pages, ok := wiring.Try[pagecontract.PageService](caps)
 		if !ok {
 			return
 		}
@@ -48,10 +48,8 @@ func SetupSysConfigRoutes(caps *wiring.Caps) sysconfigcontract.Service {
 	g.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
 
 	SetupSysConfigPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), h)
-
-	caps.Provide(wiring.KeySysConfigService, svc)
-	// 字典读口与配置服务是同一份配置缓存的两个出口。
-	caps.Provide(wiring.KeySysConfigDict, svc)
+	// 字典读口是配置服务的子集接口，容器按接口自动命中，不必再登记一次。
+	wiring.Provide(caps, svc)
 	return svc
 }
 

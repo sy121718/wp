@@ -5,175 +5,201 @@ import (
 	"testing"
 )
 
-type factoryProbeA interface{ Name() string }
-type factoryProbeB interface{ Name() string }
+type demoStore interface{ Name() string }
 
-type probeValue struct{ name string }
-
-func (p probeValue) Name() string { return p.name }
-
-const (
-	probeKeyA Key = "test.probe-a"
-	probeKeyB Key = "test.probe-b"
-	probeKeyC Key = "test.probe-c"
-)
-
-func TestMustBuildsOnDemand(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
-
-	builds := 0
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		builds++
-		return probeValue{name: "a"}
-	})
-
-	caps := New()
-	if v, ok := caps.Get(probeKeyA); ok {
-		t.Fatalf("Get 不应触发构造，实际得到了 %v", v)
-	}
-
-	got := Must[factoryProbeA](caps, probeKeyA)
-	if got.Name() != "a" {
-		t.Fatalf("首次取用应构造实例，得到 %q", got.Name())
-	}
-	if builds != 1 {
-		t.Fatalf("构造函数应执行一次，实际 %d 次", builds)
-	}
-
-	Must[factoryProbeA](caps, probeKeyA)
-	if builds != 1 {
-		t.Fatalf("已构造的能力不应重复构造，实际 %d 次", builds)
-	}
+type demoRepo interface {
+	Name() string
+	Repo() string
 }
 
-func TestBootKeepsSingleProvidedEntry(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
+type demoBilling interface {
+	Name() string
+	Charge() string
+}
 
-	// 装配入口在构造函数末尾自己 Provide 一次，容器写回时不能再登记一遍。
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		v := probeValue{name: "a"}
-		c.Provide(probeKeyA, v)
-		return v
+type storeImpl struct{ n string }
+
+func (s *storeImpl) Name() string { return s.n }
+
+type repoImpl struct{ storeImpl }
+
+func (r *repoImpl) Repo() string { return "repo" }
+
+type otherStore struct{}
+
+func (o *otherStore) Name() string { return "other" }
+
+type billingImpl struct{ storeImpl }
+
+func (b *billingImpl) Charge() string { return "charged" }
+
+func freshCaps(t *testing.T) *Caps {
+	t.Helper()
+	// 上一个用例结束时清空登记表，所以这里直接开新容器即可。
+	t.Cleanup(ResetRegistry)
+	return New()
+}
+
+func TestMustBuildsOnDemand(t *testing.T) {
+	built := 0
+	Register(func(c *Caps) demoStore {
+		built++
+		return &storeImpl{n: "s"}
 	})
-
-	caps := New()
-	if err := caps.Boot(); err != nil {
-		t.Fatalf("Boot 失败：%v", err)
+	c := freshCaps(t)
+	if got := Must[demoStore](c).Name(); got != "s" {
+		t.Fatalf("Name() = %q", got)
 	}
-	keys := caps.Provided()
-	count := 0
-	for _, key := range keys {
-		if key == probeKeyA {
-			count++
-		}
+	if built != 1 {
+		t.Fatalf("构造次数 = %d，期望 1（第二次取用应复用实例）", built)
 	}
-	if count != 1 {
-		t.Fatalf("同一能力在提供清单里出现 %d 次（应为 1）：%v", count, keys)
+	_ = Must[demoStore](c)
+	if built != 1 {
+		t.Fatalf("构造次数 = %d，期望 1", built)
 	}
 }
 
 func TestMustBuildsDependenciesRecursively(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
-
-	order := make([]string, 0, 2)
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		Must[factoryProbeB](c, probeKeyB)
-		order = append(order, "a")
-		return probeValue{name: "a"}
+	Register(func(c *Caps) demoRepo { return &repoImpl{storeImpl{n: "r"}} })
+	Register(func(c *Caps) demoBilling {
+		// 构造函数内部继续取依赖，容器递归展开。
+		if Must[demoRepo](c).Repo() != "repo" {
+			panic("依赖没构造")
+		}
+		return &billingImpl{}
 	})
-	Register[factoryProbeB](probeKeyB, func(c *Caps) factoryProbeB {
-		order = append(order, "b")
-		return probeValue{name: "b"}
-	})
-
-	caps := New()
-	Must[factoryProbeA](caps, probeKeyA)
-
-	if strings.Join(order, ",") != "b,a" {
-		t.Fatalf("依赖应先于使用者构造，实际顺序 %v", order)
+	c := freshCaps(t)
+	if got := Must[demoBilling](c).Charge(); got != "charged" {
+		t.Fatalf("Charge() = %q", got)
 	}
 }
 
 func TestMustDetectsCycle(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
-
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		Must[factoryProbeB](c, probeKeyB)
-		return probeValue{name: "a"}
-	})
-	Register[factoryProbeB](probeKeyB, func(c *Caps) factoryProbeB {
-		Must[factoryProbeA](c, probeKeyA)
-		return probeValue{name: "b"}
-	})
-
 	defer func() {
-		recovered := recover()
-		if recovered == nil {
-			t.Fatal("构造期环依赖应 panic")
-		}
-		msg, _ := recovered.(string)
-		if !strings.Contains(msg, "循环依赖") || !strings.Contains(msg, "test.probe-a") {
-			t.Fatalf("panic 应报出循环链路，实际 %q", msg)
+		if r := recover(); r == nil || !strings.Contains(r.(string), "循环依赖") {
+			t.Fatalf("panic = %v，期望循环依赖", r)
 		}
 	}()
-	Must[factoryProbeA](New(), probeKeyA)
+	Register(func(c *Caps) demoRepo { Must[demoBilling](c); return &repoImpl{} })
+	Register(func(c *Caps) demoBilling { Must[demoRepo](c); return &billingImpl{} })
+	c := freshCaps(t)
+	Must[demoRepo](c)
 }
 
 func TestRegisterRejectsDuplicate(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
-
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA { return probeValue{name: "a"} })
 	defer func() {
-		if recover() == nil {
-			t.Fatal("同一能力重复登记应 panic")
+		if r := recover(); r == nil || !strings.Contains(r.(string), "重复登记") {
+			t.Fatalf("panic = %v，期望重复登记", r)
 		}
 	}()
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA { return probeValue{name: "a2"} })
+	_ = freshCaps(t) // 注册用例自身的清理，避免登记表漏到下一个用例
+	Register(func(c *Caps) demoStore { return &storeImpl{} })
+	Register(func(c *Caps) demoStore { return &storeImpl{} })
 }
 
 func TestBootBuildsEveryRegisteredCapability(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
-
-	built := map[string]bool{}
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		built["a"] = true
-		return probeValue{name: "a"}
-	})
-	Register[factoryProbeB](probeKeyB, func(c *Caps) factoryProbeB {
-		built["b"] = true
-		return probeValue{name: "b"}
-	})
-
-	caps := New()
-	if err := caps.Boot(); err != nil {
-		t.Fatalf("Boot 失败：%v", err)
+	var built []string
+	Register(func(c *Caps) demoStore { built = append(built, "store"); return &storeImpl{} })
+	Register(func(c *Caps) demoRepo { built = append(built, "repo"); return &repoImpl{} })
+	c := freshCaps(t)
+	if err := c.Boot(); err != nil {
+		t.Fatalf("Boot() = %v", err)
 	}
-	if !built["a"] || !built["b"] {
-		t.Fatalf("Boot 应构造全部已登记能力，实际 %v", built)
+	if len(built) != 2 {
+		t.Fatalf("构造了 %v，期望两项都构造", built)
 	}
 }
 
-func TestAliasReusesSameInstance(t *testing.T) {
-	ResetRegistry()
-	defer ResetRegistry()
+func TestBootReportsNilFactory(t *testing.T) {
+	Register(func(c *Caps) demoStore { return nil })
+	c := freshCaps(t)
+	err := c.Boot()
+	if err == nil || !strings.Contains(err.Error(), "构造函数返回 nil") {
+		t.Fatalf("Boot() = %v，期望报构造失败", err)
+	}
+}
 
-	builds := 0
-	Register[factoryProbeA](probeKeyA, func(c *Caps) factoryProbeA {
-		builds++
-		return probeValue{name: "shared"}
+func TestProvideKeepsModuleInstance(t *testing.T) {
+	instance := &storeImpl{n: "provided"}
+	Register(func(c *Caps) demoStore {
+		// 装配入口末尾自己 Provide 的路径：容器不应再记一次。
+		Provide[demoStore](c, instance)
+		return instance
 	})
-	Alias[factoryProbeB](probeKeyB, probeKeyA)
+	c := freshCaps(t)
+	if Must[demoStore](c) != instance {
+		t.Fatal("应取到模块自己交出的实例")
+	}
+	if n := len(c.Provided()); n != 1 {
+		t.Fatalf("已提供能力 = %v，期望只有一项", c.Provided())
+	}
+}
 
-	caps := New()
-	a := Must[factoryProbeA](caps, probeKeyA)
-	b := Must[factoryProbeB](caps, probeKeyB)
-	if a.Name() != b.Name() || builds != 1 {
-		t.Fatalf("别名应复用同一实例，实际 name=%q/%q builds=%d", a.Name(), b.Name(), builds)
+func TestNarrowInterfaceResolvesToWiderProvider(t *testing.T) {
+	Register(func(c *Caps) demoRepo { return &repoImpl{} })
+	c := freshCaps(t)
+	// demoStore 是 demoRepo 的子集接口：同一个实例应当被取到。
+	if got := Must[demoStore](c).Name(); got != "" {
+		t.Fatalf("Name() = %q", got)
+	}
+}
+
+func TestConcreteValueResolvesInterface(t *testing.T) {
+	c := freshCaps(t)
+	// 模块交出具体实现（指针），消费方按接口取用：不必登记别名。
+	Provide(c, &repoImpl{storeImpl{n: "concrete"}})
+	if got := Must[demoStore](c).Name(); got != "concrete" {
+		t.Fatalf("Name() = %q", got)
+	}
+}
+
+func TestNamedDisambiguatesSameType(t *testing.T) {
+	RegisterNamed[demoRepo]("a", func(c *Caps) demoRepo { return &repoImpl{storeImpl{n: "a"}} })
+	RegisterNamed[demoRepo]("b", func(c *Caps) demoRepo { return &repoImpl{storeImpl{n: "b"}} })
+	c := freshCaps(t)
+	if got := MustNamed[demoRepo](c, "a").Name(); got != "a" {
+		t.Fatalf("Named(a).Name() = %q", got)
+	}
+	if got := MustNamed[demoRepo](c, "b").Name(); got != "b" {
+		t.Fatalf("Named(b).Name() = %q", got)
+	}
+}
+
+func TestAmbiguousProvidersPanic(t *testing.T) {
+	defer func() {
+		if r := recover(); r == nil || !strings.Contains(r.(string), "歧义") {
+			t.Fatalf("panic = %v，期望歧义", r)
+		}
+	}()
+	c := freshCaps(t)
+	// 两个不同的具体类型都实现了 demoStore：谁都没被指定，必须报歧义而不是随便挑一个。
+	Provide[*storeImpl](c, &storeImpl{n: "1"})
+	Provide[*otherStore](c, &otherStore{})
+	Must[demoStore](c)
+}
+
+func TestRequireReportsMissingAndOptDegrades(t *testing.T) {
+	c := freshCaps(t)
+	Require[demoStore](c, "示例必需能力", func(demoStore) error { return nil })
+	Opt[demoRepo](c, "示例可选能力", func(demoRepo) error { return nil })
+	err := c.Resolve()
+	if err == nil || !strings.Contains(err.Error(), "示例必需能力") {
+		t.Fatalf("Resolve() = %v，期望报必需缺失", err)
+	}
+	if len(c.Degraded()) != 1 || !strings.Contains(c.Degraded()[0], "示例可选能力") {
+		t.Fatalf("Degraded() = %v", c.Degraded())
+	}
+}
+
+func TestResolveInjectsProvidedCapability(t *testing.T) {
+	c := freshCaps(t)
+	Provide[demoStore](c, &storeImpl{n: "x"})
+	var got string
+	Require[demoStore](c, "示例", func(s demoStore) error { got = s.Name(); return nil })
+	if err := c.Resolve(); err != nil {
+		t.Fatalf("Resolve() = %v", err)
+	}
+	if got != "x" {
+		t.Fatalf("注入值 = %q", got)
 	}
 }

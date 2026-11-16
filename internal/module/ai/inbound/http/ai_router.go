@@ -14,8 +14,8 @@ import (
 )
 
 func init() {
-	wiring.Register[aicontract.AIService](aicontract.CapAIService, SetupAIRoutes)
-	wiring.Register[mcp.IdempotencyStore](aicontract.CapIdempotencyStore, buildIdempotencyStore)
+	wiring.Register[aicontract.AIService](SetupAIRoutes)
+	wiring.Register[mcp.IdempotencyStore](buildIdempotencyStore)
 }
 
 // SetupAIRoutes 装配 AI 的 API、页面与两个执行入口。
@@ -28,9 +28,9 @@ func SetupAIRoutes(caps *wiring.Caps) aicontract.AIService {
 	db := wiring.DB(caps)
 	toolRegistry := wiring.Tools(caps)
 	mcpRoot := wiring.Router(caps)
-	aiConfig := wiring.Must[sysconfigcontract.Service](caps, wiring.KeySysConfigService)
-	dir := wiring.Must[aicontract.PermDirectory](caps, wiring.KeyPermDirectory)
-	bindings := wiring.Must[*wiring.Slot[*mw.PermIndex]](caps, wiring.KeyAIBindings)
+	aiConfig := wiring.Must[sysconfigcontract.Service](caps)
+	dir := wiring.Must[aicontract.PermDirectory](caps)
+	bindings := wiring.Must[*wiring.Slot[*mw.PermIndex]](caps)
 	if bindings != nil {
 		// 索引只来自数据库策略：AI/MCP 入口据此校验令牌 scope 对应的路径是否真实存在。
 		bindings.V = loadPermIndexFromPolicy()
@@ -131,8 +131,7 @@ func SetupAIRoutes(caps *wiring.Caps) aicontract.AIService {
 	g.GET("/toolcall/list", auditHandle.List)
 
 	SetupAIPages(authorizedAPI.Registry(), adminPages, svc, sessionSvc, tokenSvc, toolRegistry, aiConfig, dir)
-
-	caps.Provide(aicontract.CapAIService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

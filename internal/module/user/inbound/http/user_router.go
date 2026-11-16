@@ -28,7 +28,7 @@ const (
 )
 
 func init() {
-	wiring.Register[usercontract.UserService](usercontract.CapUserService, SetupUserRoutes)
+	wiring.Register[usercontract.UserService](SetupUserRoutes)
 }
 
 // SetupUserRoutes 是用户模块唯一入口：用邮件模块的事务发送构造服务，挂访客 / 后台路由
@@ -38,9 +38,9 @@ func init() {
 // 概况会反向取用本模块，延迟到 Resolve 阶段挂载。
 func SetupUserRoutes(caps *wiring.Caps) usercontract.UserService {
 	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
 
-	mailSvc := wiring.Must[mailcontract.MailService](caps, mailcontract.CapMailService)
+	mailSvc := wiring.Must[mailcontract.MailService](caps)
 	sender, ok := mailSvc.(mailcontract.TransactionalSender)
 	if !ok {
 		panic("邮箱模块未实现 TransactionalSender（事务发送契约），装配缺陷")
@@ -87,9 +87,9 @@ func SetupUserRoutes(caps *wiring.Caps) usercontract.UserService {
 	}
 
 	// 后台客户页面组：会员等级与订单概况由别的模块提供，延迟到 Resolve 再挂。
-	wiring.Require[membershipcontract.MembershipService](caps, membershipcontract.CapMembershipService,
+	wiring.Require[membershipcontract.MembershipService](caps,
 		"客户列表需要会员等级与筛选", func(membership membershipcontract.MembershipService) error {
-			orders, ok := wiring.Try[ordercontract.OrderService](caps, ordercontract.CapOrderService)
+			orders, ok := wiring.Try[ordercontract.OrderService](caps)
 			if !ok {
 				return errors.New("缺少 order.OrderService：客户列表无法挂载")
 			}
@@ -105,8 +105,7 @@ func SetupUserRoutes(caps *wiring.Caps) usercontract.UserService {
 				membership, orders, orders, orders, orders, assignments, tiers)
 			return nil
 		})
-
-	caps.Provide(usercontract.CapUserService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
 

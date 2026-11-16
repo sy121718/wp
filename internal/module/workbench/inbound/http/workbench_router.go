@@ -14,7 +14,6 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -25,7 +24,6 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	workbenchcontract "go_wp/internal/module/workbench/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/wiring"
@@ -80,7 +78,7 @@ func New(pages pagecontract.PageService, projects projectcontract.ProjectService
 }
 
 func init() {
-	wiring.Register[*Handle](workbenchcontract.CapWorkbenchHandle, SetupWorkbenchRoutes)
+	wiring.Register[*Handle](SetupWorkbenchRoutes)
 }
 
 // SetupWorkbenchRoutes 是工作台模块唯一入口：取依赖、构造句柄、挂页面组与端口、交出句柄。
@@ -88,16 +86,16 @@ func init() {
 // 页面、工程、块、插件、集合源、模板、实例、蓝图、商品数据源都在取用时就地构造；
 // 导航选择器与概览端口（订单、访问统计）可能在本模块之后才就位，只能延迟绑定。
 func SetupWorkbenchRoutes(caps *wiring.Caps) *Handle {
-	pages := wiring.Must[pagecontract.PageService](caps, pagecontract.CapPageService)
-	dict := wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict)
-	projects := wiring.Must[projectcontract.ProjectService](caps, projectcontract.CapProjectService)
-	blocks := wiring.Must[blockcontract.BlockService](caps, blockcontract.CapBlockService)
-	plugins := wiring.Must[plugincontract.PluginService](caps, plugincontract.CapPluginService)
-	collection := wiring.Must[core.CollectionRegistry](caps, contentcontract.CapCollectionRegistry)
-	contenttemplates := wiring.Must[contenttemplatecontract.ContentTemplateService](caps, contenttemplatecontract.CapContentTemplateService)
-	presentations := wiring.Must[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
-	blueprints := wiring.Must[blueprintcontract.BlueprintService](caps, blueprintcontract.CapBlueprintService)
-	products := wiring.Must[productcontract.ProductDataSource](caps, productcontract.CapProductService)
+	pages := wiring.Must[pagecontract.PageService](caps)
+	dict := wiring.Must[sysconfigcontract.DictReader](caps)
+	projects := wiring.Must[projectcontract.ProjectService](caps)
+	blocks := wiring.Must[blockcontract.BlockService](caps)
+	plugins := wiring.Must[plugincontract.PluginService](caps)
+	collection := wiring.Must[core.CollectionRegistry](caps)
+	contenttemplates := wiring.Must[contenttemplatecontract.ContentTemplateService](caps)
+	presentations := wiring.Must[presentationcontract.PresentationService](caps)
+	blueprints := wiring.Must[blueprintcontract.BlueprintService](caps)
+	products := wiring.Must[productcontract.ProductDataSource](caps)
 	var contentStore ContentTranslationPort
 
 	h := &Handle{
@@ -138,13 +136,13 @@ func SetupWorkbenchRoutes(caps *wiring.Caps) *Handle {
 
 	g.POST("/workbench/navigation/create", builtin.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
 
-	wiring.Require[navigationcontract.NavigationService](caps, navigationcontract.CapNavigationService,
+	wiring.Require[navigationcontract.NavigationService](caps,
 		"工作台检查器需要导航选择器", func(nav navigationcontract.NavigationService) error {
 			h.SetNavigationPicker(nav)
 			return nil
 		})
 
-	wiring.Require[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService,
+	wiring.Require[presentationcontract.PresentationService](caps,
 		"工作台画布需要实例服务覆盖依赖", func(instances presentationcontract.PresentationService) error {
 			h.SetInstanceOverrideDeps(instances)
 			return nil
@@ -162,7 +160,7 @@ func SetupWorkbenchRoutes(caps *wiring.Caps) *Handle {
 		h.SetOverviewPorts(orders, analytics, pages, dict)
 		return nil
 	}
-	wiring.Require[ordercontract.OrderService](caps, ordercontract.CapOrderService,
+	wiring.Require[ordercontract.OrderService](caps,
 		"工作台概览需要订单指标", func(orderSvc ordercontract.OrderService) error {
 			port, ok := orderSvc.(OverviewOrderPort)
 			if !ok {
@@ -172,7 +170,7 @@ func SetupWorkbenchRoutes(caps *wiring.Caps) *Handle {
 			return wireOverview()
 		})
 
-	wiring.Require[analyticscontract.AnalyticsService](caps, analyticscontract.CapAnalyticsService,
+	wiring.Require[analyticscontract.AnalyticsService](caps,
 		"工作台概览需要访问统计", func(analyticsSvc analyticscontract.AnalyticsService) error {
 			port, ok := analyticsSvc.(OverviewAnalyticsPort)
 			if !ok {
@@ -181,8 +179,7 @@ func SetupWorkbenchRoutes(caps *wiring.Caps) *Handle {
 			analytics = port
 			return wireOverview()
 		})
-
-	caps.Provide(workbenchcontract.CapWorkbenchHandle, h)
+	wiring.Provide(caps, h)
 	return h
 }
 

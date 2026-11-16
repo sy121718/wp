@@ -14,9 +14,9 @@ import (
 )
 
 func init() {
-	wiring.Register[mailcontract.MailService](mailcontract.CapMailService, SetupMailRoutes)
+	wiring.Register[mailcontract.MailService](SetupMailRoutes)
 	// 发信与追踪是同一个服务的两个面，追踪能力复用邮件实例，不重复构造。
-	wiring.Alias[mailcontract.TrackingService](mailcontract.CapTrackingService, mailcontract.CapMailService)
+	// 跟踪面是同一 service 的另一个接口：容器按接口子集自动命中，不必单独登记。
 }
 
 // SetupMailRoutes 是邮件模块唯一入口：取依赖、构造服务、挂后台 API / 页面组与访客
@@ -125,8 +125,7 @@ func SetupMailRoutes(caps *wiring.Caps) mailcontract.MailService {
 	} else if err := wiring.Tools(caps).RegisterAll(templateTools...); err != nil {
 		panic("邮件模板工具注册失败：" + err.Error())
 	}
-
-	caps.Provide(mailcontract.CapMailService, mailSvc)
+	wiring.Provide(caps, mailSvc)
 	return mailSvc
 }
 

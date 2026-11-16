@@ -16,7 +16,7 @@ import (
 
 // init 登记本模块的构造配方：容器第一次取用构建能力时才真正构造。
 func init() {
-	wiring.Register[buildcontract.BuildService](buildcontract.CapBuildService, SetupBuildRoutes)
+	wiring.Register[buildcontract.BuildService](SetupBuildRoutes)
 }
 
 // SetupBuildRoutes 是构建模块唯一入口：构造队列、挂路由、登记 worker 与执行器接线。
@@ -36,7 +36,7 @@ func SetupBuildRoutes(caps *wiring.Caps) buildcontract.BuildService {
 
 	// 执行体在 page / presentation 里：构造它们要反过来取构建队列，所以只能等
 	// 构造完成后由 Resolve 注入。
-	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService,
+	wiring.Require[pagecontract.PageService](caps,
 		"构建执行器需要页面构建作业与自动发布实例重建", func(pages pagecontract.PageService) error {
 			svc.RegisterExecutor("page", func(ctx context.Context, job *buildcontract.Job) error {
 				return pages.RunPageBuildJob(ctx, &pagecontract.PageBuildJobReq{
@@ -45,7 +45,7 @@ func SetupBuildRoutes(caps *wiring.Caps) buildcontract.BuildService {
 				})
 			})
 
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps, presentationcontract.CapPresentationService)
+			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
 			if !ok {
 				return errors.New("缺少 presentation.PresentationService：自动发布实例构建执行器无法注册")
 			}
@@ -68,7 +68,6 @@ func SetupBuildRoutes(caps *wiring.Caps) buildcontract.BuildService {
 			registrar.RegisterMenuStaleExecutor(pages, instances)
 			return nil
 		})
-
-	caps.Provide(buildcontract.CapBuildService, svc)
+	wiring.Provide(caps, svc)
 	return svc
 }
