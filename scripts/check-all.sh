@@ -32,8 +32,10 @@ PLAIN_SCRIPTS=(
   check-no-internal-error-leak.sh
   check-i18n-coverage.sh
   check-i18n-keys-seeded.sh
+  test-i18n-keys-seeded.py
   check-service-db-boundary.sh
   check-page-endpoint-authz.py
+  check_page_endpoint_authz_test.py
   check-multidevice-css.sh
   check-empty-state-table-head.sh
   check-workbench.sh
