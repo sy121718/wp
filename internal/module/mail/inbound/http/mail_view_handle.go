@@ -20,16 +20,6 @@ type CampaignsPageResp struct {
 	Pagination pagination.Page
 }
 
-func NewCampaignsPageError(title string, errFact facing.Msg) *CampaignsPageResp {
-	return &CampaignsPageResp{
-		Title:     title,
-		Campaigns: []any{},
-		Accounts:  []any{},
-		Templates: []any{},
-		Err:       errFact,
-	}
-}
-
 type AutomationRowResp struct {
 	ID          uint64
 	Name        string

@@ -5,7 +5,6 @@ import (
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -241,17 +240,4 @@ func workbenchTargetOf(targetType string) EditTarget {
 func EditTargetFor(targetType string) (EditTarget, bool) {
 	t, ok := workbenchTargets[targetType]
 	return t, ok
-}
-
-func WorkbenchTargets() []EditTarget {
-	types := make([]string, 0, len(workbenchTargets))
-	for t := range workbenchTargets {
-		types = append(types, t)
-	}
-	sort.Strings(types)
-	out := make([]EditTarget, 0, len(types))
-	for _, t := range types {
-		out = append(out, workbenchTargets[t])
-	}
-	return out
 }

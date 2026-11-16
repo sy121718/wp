@@ -1,11 +1,10 @@
 package productcontract
 
 import (
-	"sort"
 	"strings"
 
-	"go_wp/pkg/builder/source"
 	productenums "go_wp/internal/module/product/enums"
+	"go_wp/pkg/builder/source"
 )
 
 const (
@@ -92,12 +91,6 @@ func FieldWhitelist(entityType string) []string {
 	}
 	out := make([]string, len(src))
 	copy(out, src)
-	return out
-}
-
-func SortedFieldWhitelist(entityType string) []string {
-	out := FieldWhitelist(entityType)
-	sort.Strings(out)
 	return out
 }
 

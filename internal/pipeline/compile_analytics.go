@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"go_wp/pkg/builder"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
 )
 
@@ -21,14 +21,6 @@ func siteSettingsSnapshot(ctx context.Context, project projectcontract.ProjectSe
 		return projectcontract.SiteSettings{}
 	}
 	return projectcontract.ParseSiteSettings(p.Settings)
-}
-
-func SiteGA4MeasurementID(ctx context.Context, project projectcontract.ProjectService, projectID string) string {
-	return siteSettingsSnapshot(ctx, project, projectID).GA4MeasurementID
-}
-
-func SiteSearchConsoleVerification(ctx context.Context, project projectcontract.ProjectService, projectID string) string {
-	return siteSettingsSnapshot(ctx, project, projectID).SearchConsoleVerification
 }
 
 func AnalyticsCompileOptions(ctx context.Context, project projectcontract.ProjectService, projectID string) []builder.CompileOption {

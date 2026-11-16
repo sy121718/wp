@@ -135,11 +135,6 @@ func FulfillmentOfStatus(status string) string {
 	}
 }
 
-func IsManualFulfillment(v string) bool {
-	return v == FulfillmentException || v == FulfillmentReship ||
-		v == FulfillmentReturned || v == FulfillmentReturnDone
-}
-
 type OrderFilter struct {
 	ProjectID     string
 	Status        string

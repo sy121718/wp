@@ -2,8 +2,6 @@ package commentservice
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"strconv"
 	"strings"
@@ -354,15 +352,6 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 		With("affected", affected).
 		Info("批量审核完成")
 	return &commentdto.ReviewResp{Affected: affected, Status: req.Status}, nil
-}
-
-func HashSourceIP(salt, ip string) string {
-	ip = strings.TrimSpace(ip)
-	if ip == "" {
-		return ""
-	}
-	sum := sha256.Sum256([]byte(strings.TrimSpace(salt) + ":" + ip))
-	return hex.EncodeToString(sum[:])
 }
 
 const (

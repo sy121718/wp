@@ -30,10 +30,6 @@ func IsValidStatus(status string) bool {
 	}
 }
 
-func ReviewableStatuses() []string {
-	return []string{StatusApproved, StatusRejected}
-}
-
 func IsReviewableStatus(status string) bool {
 	switch status {
 	case StatusApproved, StatusRejected:
@@ -212,10 +208,3 @@ const (
 	LabelNoProject          = "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。"
 	LabelLoadFailed         = "评论列表暂时读不出来 —— 稍后重试。"
 )
-
-func DoneTemplate(approved bool) LabelPair {
-	if approved {
-		return LabelPair{LabelKeyDoneApproved, LabelDoneApprovedTemplate}
-	}
-	return LabelPair{LabelKeyDoneRejected, LabelDoneRejectedTemplate}
-}

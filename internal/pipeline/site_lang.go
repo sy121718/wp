@@ -1,19 +1,19 @@
 package pipeline
 
 import (
-	"go_wp/pkg/publish"
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/publish"
 	"os"
 	"strings"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/seo"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/seo"
 )
 
 type SiteRouteEntry struct {
@@ -147,22 +147,6 @@ func SitePath(rule publish.LangURLRule, lang, logical string) (string, error) {
 
 func LocalizeMenuURL(ctx context.Context, project projectcontract.ProjectService, projectID, lang, raw string) string {
 	return LocalizeMenuURLWith(LangURLRuleForProject(ctx, project, projectID), EnabledLangs(ctx, project, projectID), lang, raw)
-}
-
-func LocalizeMenuURLWithRaw(rule publish.LangURLRule, langs []string, lang, raw string) string {
-	u := strings.TrimSpace(raw)
-	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
-		return raw
-	}
-	u = seo.CanonicalPublicPath(u)
-	if _, logical, ok := rule.Locate(u, langs); ok {
-		u = logical
-	}
-	p, err := SitePath(rule, lang, u)
-	if err != nil {
-		return raw
-	}
-	return seo.CanonicalPublicPath(p)
 }
 
 func LocalizeMenuURLWith(rule publish.LangURLRule, langs []string, lang, raw string) string {

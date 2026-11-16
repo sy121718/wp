@@ -291,31 +291,6 @@ func ParseOptionGroups(raw string) []OptionGroup {
 	return out
 }
 
-func FirstEnabledVariant(raw, currency string) (VariantOption, bool) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return VariantOption{}, false
-	}
-	var rows []variantJSON
-	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
-		return VariantOption{}, false
-	}
-	for _, r := range rows {
-		if !r.Enabled || strings.TrimSpace(r.ID) == "" {
-			continue
-		}
-		out := VariantOption{ID: r.ID, SKUCode: r.SKU}
-		if price := strings.TrimSpace(r.Price); price != "" {
-			out.Price, out.PriceCents = currency+price, 0
-		}
-		if compare := strings.TrimSpace(r.ComparePrice); compare != "" {
-			out.ComparePrice = currency + compare
-		}
-		return out, true
-	}
-	return VariantOption{}, false
-}
-
 func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, lang string) []VariantOption {
 	raw = strings.TrimSpace(raw)
 

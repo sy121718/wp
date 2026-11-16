@@ -74,5 +74,3 @@ const (
 )
 
 func ActionTargetInUse() error { return facing.WithStatus(Err(ErrActionTargetInUse), 409) }
-
-func InputMoved() error { return facing.WithStatus(Err(ErrInputMoved), http.StatusConflict) }

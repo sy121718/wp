@@ -1,7 +1,6 @@
 package blockcontract
 
 import (
-	"errors"
 	"strings"
 
 	"go_wp/pkg/facing"
@@ -117,12 +116,4 @@ func NewBlockInUseError(usages []BlockUsage) error {
 		return ErrBlockInUse
 	}
 	return &BlockInUseError{Usages: usages}
-}
-
-func BlockUsages(err error) []BlockUsage {
-	var inUse *BlockInUseError
-	if !errors.As(err, &inUse) {
-		return nil
-	}
-	return inUse.Usages
 }

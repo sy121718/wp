@@ -4,17 +4,7 @@ import (
 	"context"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 )
-
-func ProjectExists(projects []projectcontract.ProjectResp, id string) bool {
-	for i := range projects {
-		if projects[i].ID == id {
-			return true
-		}
-	}
-	return false
-}
 
 func (s *Service) SetWarehouseOptionsPort(port productcontract.WarehouseOptionsPort) {
 	s.pageWarehouses = port

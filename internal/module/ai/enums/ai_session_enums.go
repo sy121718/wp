@@ -37,12 +37,6 @@ func IsValidEventKind(k EventKind) bool {
 	return false
 }
 
-func EventKinds() []EventKind {
-	out := make([]EventKind, len(eventKindOrder))
-	copy(out, eventKindOrder)
-	return out
-}
-
 type SurfaceOp string
 
 const (
@@ -50,10 +44,6 @@ const (
 
 	SurfaceReplace SurfaceOp = "replace"
 )
-
-func IsValidSurfaceOp(op SurfaceOp) bool {
-	return op == SurfaceAppend || op == SurfaceReplace
-}
 
 type SessionStatus int16
 
