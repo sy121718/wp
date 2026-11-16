@@ -2,18 +2,24 @@ package mediahttp
 
 import (
 	"context"
+
 	"go_wp/internal/middleware/builtin"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
-	mw "go_wp/pkg/middleware"
-
-	"gorm.io/gorm"
+	"go_wp/pkg/wiring"
 )
 
-// SetupMediaRoutes 装配媒体路由；返回的巡检任务由装配层统一启动与停止。
-func SetupMediaRoutes(rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaService, []lifecycle.BackgroundTask) {
+func init() {
+	wiring.Register[mediacontract.MediaService](mediacontract.CapMediaService, SetupMediaRoutes)
+}
+
+// SetupMediaRoutes 是媒体模块唯一入口：取依赖、构造服务、挂路由、登记巡检任务，
+// 交出媒体能力。
+func SetupMediaRoutes(caps *wiring.Caps) mediacontract.MediaService {
+	db := wiring.DB(caps)
+
 	am := mediamodel.NewAttachmentModel(db)
 	cm := mediamodel.NewFileCategoryModel(db)
 	vm := mediamodel.NewMediaVariantModel(db)
@@ -22,7 +28,7 @@ func SetupMediaRoutes(rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaServic
 
 	mediaservice.RegisterVariantTaskHandler(db)
 
-	g := rg.Group("/media", builtin.SessionAuthMiddleware())
+	g := wiring.AuthorizedAPI(caps).Group("/media", builtin.SessionAuthMiddleware())
 	{
 		g.POST("/upload", handle.Upload)
 		g.GET("/list", handle.List)
@@ -41,9 +47,11 @@ func SetupMediaRoutes(rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaServic
 		g.GET("/download/batch", handle.DownloadBatch)
 		g.POST("/variants/generate", handle.GenerateVariants)
 	}
-	return svc, []lifecycle.BackgroundTask{
-		{Name: "media.reconcile", Start: func(ctx context.Context) func() {
-			return mediaservice.StartMediaReconcileScheduler(ctx, svc)
-		}},
-	}
+
+	caps.AddTasks(lifecycle.BackgroundTask{Name: "media.reconcile", Start: func(ctx context.Context) func() {
+		return mediaservice.StartMediaReconcileScheduler(ctx, svc)
+	}})
+
+	caps.Provide(mediacontract.CapMediaService, svc)
+	return svc
 }

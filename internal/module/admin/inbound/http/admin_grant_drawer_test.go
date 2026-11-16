@@ -14,11 +14,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	ginbinding "github.com/gin-gonic/gin/binding"
+	"gorm.io/gorm"
 
 	admincontract "go_wp/internal/module/admin/contract"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 	"go_wp/pkg/view"
 )
 
@@ -298,7 +300,12 @@ func TestGrantSavesUseFormBodyAndTrustedOperator(t *testing.T) {
 
 func TestGrantSaveRoutesDeclareHTMLBeforeSession(t *testing.T) {
 	r := drawerEngine()
-	SetupAdminRoutes(mw.NewRouteGroup(r.Group("/api")), nil)
+	caps := wiring.New()
+	caps.Provide(wiring.KeyDB, (*gorm.DB)(nil))
+	caps.Provide(wiring.KeyRouter, r)
+	caps.Provide(wiring.KeyAPI, r.Group("/api"))
+	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	SetupAdminRoutes(caps)
 	for _, path := range []string{"/api/admin/role/save", "/api/admin/menu/save", "/api/role/menu/save"} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, path, nil)

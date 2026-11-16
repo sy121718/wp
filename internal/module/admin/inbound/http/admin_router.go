@@ -1,15 +1,24 @@
 package adminhttp
 
 import (
+	"context"
+	"strings"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/gin-gonic/gin"
 
+	"go_wp/config"
+	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	adminservice "go_wp/internal/module/admin/service"
+	aicontract "go_wp/internal/module/ai/contract"
+	pagecontract "go_wp/internal/module/page/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
+	"go_wp/pkg/wiring"
 )
 
 const (
@@ -17,15 +26,58 @@ const (
 	loginRateWindow = time.Minute
 )
 
-func SetupAdminRoutes(rg *mw.RouteGroup, db *gorm.DB) admincontract.AuthzContextService {
-	if rg == nil {
-		return nil
-	}
+// adminSideEffectStarter 是 admin 模块的副作用重放入口。
+type adminSideEffectStarter interface {
+	StartSideEffectWorker(ctx context.Context, interval time.Duration) func()
+}
 
-	svc := adminservice.NewService(db)
-	handle := NewHandle(svc)
+// dataRuleSnapshotPort 是 admin 模块的数据权限快照端口。
+type dataRuleSnapshotPort interface {
+	LoadDataRuleSnapshot(ctx context.Context) error
+	StartDataRuleSnapshotAutoRefresh(ctx context.Context) func()
+	DeptSubtreeIDsFromSnapshot(deptID uint64) []uint64
+}
 
-	bootstrapDataRule(svc, db)
+// init 登记 admin 的授权服务；权限目录与两个后台页面组都是它的派生物，
+// 取用时先确保服务已构造（group 的中间件链需要授权服务实例）。
+func init() {
+	wiring.Register[admincontract.AuthzContextService](admincontract.CapAuthzContextService, SetupAdminRoutes)
+	wiring.Register[aicontract.PermDirectory](wiring.KeyPermDirectory, func(c *wiring.Caps) aicontract.PermDirectory {
+		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
+		v, ok := c.Get(wiring.KeyPermDirectory)
+		if !ok {
+			panic("admin 模块未交出权限目录（装配缺陷）")
+		}
+		return v.(aicontract.PermDirectory)
+	})
+	wiring.Register[*gin.RouterGroup](wiring.KeyAdminPages, func(c *wiring.Caps) *gin.RouterGroup {
+		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
+		v, ok := c.Get(wiring.KeyAdminPages)
+		if !ok {
+			panic("admin 模块未交后台页面组（装配缺陷）")
+		}
+		return v.(*gin.RouterGroup)
+	})
+	wiring.Register[*gin.RouterGroup](wiring.KeyWorkbenchPages, func(c *wiring.Caps) *gin.RouterGroup {
+		wiring.Must[admincontract.AuthzContextService](c, admincontract.CapAuthzContextService)
+		v, ok := c.Get(wiring.KeyWorkbenchPages)
+		if !ok {
+			panic("admin 模块未交工作台页面组（装配缺陷）")
+		}
+		return v.(*gin.RouterGroup)
+	})
+}
+
+// SetupAdminRoutes 构造授权服务、挂后台增删改查接口与两个受保护页面组。
+func SetupAdminRoutes(caps *wiring.Caps) admincontract.AuthzContextService {
+	rg := mw.NewRouteGroupIn(wiring.RouteRegistry(caps), wiring.API(caps))
+	db := wiring.DB(caps)
+
+	concrete := adminservice.NewService(db)
+	handle := NewHandle(concrete)
+	var svc admincontract.AuthzContextService = concrete
+
+	bootstrapDataRule(concrete, db)
 
 	admin := rg.Group("/admin")
 
@@ -145,6 +197,65 @@ func SetupAdminRoutes(rg *mw.RouteGroup, db *gorm.DB) admincontract.AuthzContext
 	{
 		i18nAPI.POST("/save", view.HTMLFragment, adminI18nHandle().I18nEntryWrite)
 	}
+
+	caps.Provide(admincontract.CapAuthzContextService, svc)
+	caps.Provide(wiring.KeyPermDirectory, NewPermDirectory(svc))
+
+	starter, ok := svc.(adminSideEffectStarter)
+	if !ok {
+		panic("admin 模块未实现副作用重放任务（装配缺陷：策略重载与会话吊销无法补做）")
+	}
+	caps.AddTasks(lifecycle.BackgroundTask{Name: "admin.side_effect", Start: func(ctx context.Context) func() {
+		return starter.StartSideEffectWorker(ctx, 0)
+	}})
+
+	snap, ok := svc.(dataRuleSnapshotPort)
+	if !ok {
+		panic("admin 模块未实现数据权限快照端口（装配缺陷：部门快照无法注入中间件）")
+	}
+	caps.AddTasks(lifecycle.BackgroundTask{Name: "admin.data_rule_snapshot", Start: func(ctx context.Context) func() {
+		return snap.StartDataRuleSnapshotAutoRefresh(ctx)
+	}})
+	builtin.SetDataRuleDeptResolver(snap.DeptSubtreeIDsFromSnapshot)
+
+	// 后台页面组与工作台组：协议与鉴权链在这里定一次。
+	router := wiring.Router(caps)
+	adminPages := router.Group("/admin",
+		view.HTMLPage,
+		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(svc))
+	workbenchPages := router.Group("",
+		view.HTMLPage,
+		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(svc))
+	caps.Provide(wiring.KeyAdminPages, adminPages)
+	caps.Provide(wiring.KeyWorkbenchPages, workbenchPages)
+
+	if v, err := config.GetViper(); err == nil && strings.EqualFold(v.GetString("server.mode"), "debug") {
+		router.GET("/admin/dev-login", DevLoginHandler(db))
+	}
+
+	SetupAdminShellPages(router)
+
+	// 管理员页面需要页面服务（列表里的页面关联）与系统配置字典：两者都由
+	// 别的模块提供，延迟到 Resolve 时连接。
+	adminCRUD, ok := svc.(interface {
+		admincontract.AdminService
+		admincontract.RoleService
+		admincontract.PermService
+		admincontract.MenuService
+		admincontract.DeptService
+		admincontract.RuleService
+	})
+	if !ok {
+		panic("admin 模块未实现后台增删改查契约组（装配缺陷）")
+	}
+	wiring.Require[pagecontract.PageService](caps, pagecontract.CapPageService, "后台管理员页面需要页面服务", func(pages pagecontract.PageService) error {
+		dict := wiring.Must[sysconfigcontract.DictReader](caps, wiring.KeySysConfigDict)
+		SetupAdminPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps),
+			adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, pages, dict)
+		return nil
+	})
 
 	return svc
 }

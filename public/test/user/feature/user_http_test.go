@@ -12,8 +12,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
+	mailcontract "go_wp/internal/module/mail/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	projectmodel "go_wp/internal/module/project/model"
+	projectservice "go_wp/internal/module/project/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
+	mcp "go_wp/pkg/mcp"
+	"go_wp/pkg/wiring"
 	"go_wp/public/test/support"
 )
 
@@ -35,7 +41,16 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	router := gin.New()
 
 	mail := &fakeMail{}
-	userhttp.SetupUserRoutes(mw.NewRegistry(), router, db, mail, "测试站")
+	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	userCaps := wiring.New()
+	userCaps.Provide(wiring.KeyDB, db)
+	userCaps.Provide(wiring.KeyRouter, router)
+	userCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	userCaps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(router.Group("/api")))
+	userCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+	userCaps.Provide(projectcontract.CapProjectService, projects)
+	userCaps.Provide(mailcontract.CapMailService, mailcontract.MailService(mail))
+	userhttp.SetupUserRoutes(userCaps)
 	return &userHTTPEnv{router: router, db: db, mail: mail}
 }
 

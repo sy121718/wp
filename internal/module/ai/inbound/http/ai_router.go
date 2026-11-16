@@ -1,9 +1,6 @@
 package aihttp
 
 import (
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
-
 	"context"
 
 	"go_wp/config"
@@ -13,13 +10,33 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 )
+
+func init() {
+	wiring.Register[aicontract.AIService](aicontract.CapAIService, SetupAIRoutes)
+	wiring.Register[mcp.IdempotencyStore](aicontract.CapIdempotencyStore, buildIdempotencyStore)
+}
 
 // SetupAIRoutes 装配 AI 的 API、页面与两个执行入口。
 //
-// routeBindings 是装配方在**验证通过后**建立的不可变索引：早期给快照会漏掉
+// 路由绑定索引由容器里的槽给出：装配收尾按数据库策略填充，早期给快照会漏掉
 // 后注册的操作（商品、订单等），让已授权的工具调用被误拒。
-func SetupAIRoutes(authorizedAPI *mw.RouteGroup, adminPages *gin.RouterGroup, db *gorm.DB, toolRegistry *mcp.Registry, mcpRoot gin.IRoutes, aiConfig sysconfigcontract.Service, dir aicontract.PermDirectory, routeBindings **mw.PermIndex) aicontract.AIService {
+func SetupAIRoutes(caps *wiring.Caps) aicontract.AIService {
+	authorizedAPI := wiring.AuthorizedAPI(caps)
+	adminPages := wiring.AdminPages(caps)
+	db := wiring.DB(caps)
+	toolRegistry := wiring.Tools(caps)
+	mcpRoot := wiring.Router(caps)
+	aiConfig := wiring.Must[sysconfigcontract.Service](caps, wiring.KeySysConfigService)
+	dir := wiring.Must[aicontract.PermDirectory](caps, wiring.KeyPermDirectory)
+	bindings := wiring.Must[*wiring.Slot[*mw.PermIndex]](caps, wiring.KeyAIBindings)
+	if bindings != nil {
+		// 索引只来自数据库策略：AI/MCP 入口据此校验令牌 scope 对应的路径是否真实存在。
+		bindings.V = loadPermIndexFromPolicy()
+	}
+	routeBindings := &bindings.V
+
 	svc := aiservice.NewService(aimodel.NewAIModel(db))
 	if v, err := config.GetViper(); err == nil && v != nil {
 		svc.SetCipherSecret(v.GetString("app.secret"))
@@ -115,5 +132,11 @@ func SetupAIRoutes(authorizedAPI *mw.RouteGroup, adminPages *gin.RouterGroup, db
 
 	SetupAIPages(authorizedAPI.Registry(), adminPages, svc, sessionSvc, tokenSvc, toolRegistry, aiConfig, dir)
 
+	caps.Provide(aicontract.CapAIService, svc)
 	return svc
+}
+
+// 写工具的幂等存储：表与实现在 ai 模块，别的模块只按接口取用。
+func buildIdempotencyStore(caps *wiring.Caps) mcp.IdempotencyStore {
+	return mcp.IdempotencyStore(aiservice.NewToolIdempotencyStore(aimodel.NewToolIdempotencyModel(wiring.DB(caps))))
 }

@@ -10,8 +10,6 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	"go_wp/pkg/casbin"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
@@ -66,39 +64,6 @@ func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
 		bgCancel: bgCancel,
 		caps:     wiring.New(),
 	}
-}
-
-// buildPermIndexFromPolicy 把数据库里的 casbin 策略投影成不可变权限查询。
-//
-// 同一权限码可能在多条策略下出现（多角色共享同一入口），按 (code, obj, act) 去重。
-func buildPermIndexFromPolicy() *mw.PermIndex {
-	enf := casbin.GetEnforcer()
-	if enf == nil {
-		return mw.BuildPermIndex(nil)
-	}
-	policy, err := enf.GetPolicy()
-	if err != nil {
-		logger.Scene("init").Warn("读取 casbin 策略失败，权限索引为空: " + err.Error())
-		return mw.BuildPermIndex(nil)
-	}
-	seen := make(map[string]struct{})
-	var specs []mw.RouteSpec
-	for _, p := range policy {
-		if len(p) < 4 {
-			continue
-		}
-		obj, act, code := p[1], p[2], p[3]
-		if code == "" || obj == "" {
-			continue
-		}
-		key := code + "\x00" + obj + "\x00" + act
-		if _, dup := seen[key]; dup {
-			continue
-		}
-		seen[key] = struct{}{}
-		specs = append(specs, mw.RouteSpec{Perm: code, Path: obj, Method: act, AuthObject: obj, AuthMethod: act})
-	}
-	return mw.BuildPermIndex(specs)
 }
 
 // handle 把装配实例投影成交给调用方的句柄。

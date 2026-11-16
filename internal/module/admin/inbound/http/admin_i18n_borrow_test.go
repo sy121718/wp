@@ -9,8 +9,10 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 )
 
 var (
@@ -66,7 +68,12 @@ func setupAdminI18nBothSides(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	SetupAdminPages(mw.NewRegistry(), gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
 	engine := gin.New()
-	SetupAdminRoutes(mw.NewRouteGroup(engine.Group("/api")), nil)
+	caps := wiring.New()
+	caps.Provide(wiring.KeyDB, (*gorm.DB)(nil))
+	caps.Provide(wiring.KeyRouter, engine)
+	caps.Provide(wiring.KeyAPI, engine.Group("/api"))
+	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	SetupAdminRoutes(caps)
 	return engine
 }
 

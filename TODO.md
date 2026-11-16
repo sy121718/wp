@@ -72,7 +72,7 @@
 
 ## 工作台体验核心
 
-形态基线是原型目录里的 SPEC（`public/mockup/workbench-demo/SPEC.md`，用户资料，只读引用）。
+形态基线以原型目录 `public/mockup/workbench-demo/` 为准（用户资料，只读引用）。
 
 - 待核实：保存状态是否统一提交 DOM、busy、dirty、版本与按钮；失败/冲突/连续保存是否有能触发旧竞态的回归。
 - 待核实：undo/redo 恢复快照后是否销毁旧 inspector 监听；Esc 是否同步恢复编辑前 DOM 且不提交；首节点工具条是否被画布裁切。

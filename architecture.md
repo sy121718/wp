@@ -19,8 +19,9 @@ Go 1.27 · Gin · Jet（后台与构建期模板）· PostgreSQL（含 RLS 与�
 
 ```text
 cmd/                    进程入口
-  └─ routers/           唯一装配层
-       ├─ internal/module/*        业务模块，跨模块只经 contract
+  └─ routers/           平台装配 + 模块 import 登记（不排顺序、不接线）
+       ├─ internal/module/*        业务模块：各自一个装配入口，跨模块只经 contract
+       ├─ pkg/wiring               能力容器：按需递归构造，Provide/Require 表达依赖
        ├─ internal/templates       Jet 前端层（壳、片段、静态资产）
        ├─ pkg/view                 视图结果 / 页面与片段渲染 / 公共上下文注入
        ├─ internal/middleware      全局链 + 鉴权 + 访问面守卫

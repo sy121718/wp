@@ -24,9 +24,11 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
+	mcp "go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	view "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -129,7 +131,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -141,7 +143,14 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
-			mailhttp.SetupMailRoutes(authorizedAPI, db, adminPages)
+			mailCaps := wiring.New()
+			mailCaps.Provide(wiring.KeyDB, db)
+			mailCaps.Provide(wiring.KeyRouter, engine)
+			mailCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
+			mailCaps.Provide(wiring.KeyAdminPages, adminPages)
+			mailCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+			mailCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+			mailhttp.SetupMailRoutes(mailCaps)
 		},
 	})
 	if err != nil {

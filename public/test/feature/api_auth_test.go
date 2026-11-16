@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 	"go_wp/pkg/response"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -83,12 +84,15 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
 
 			authorizedGroup := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
 			authorizedAPI := mw.NewRouteGroup(authorizedGroup)
 
-			projecthttp.SetupProjectRoutes(authorizedAPI, db, nil)
+			projectCaps := wiring.New()
+			projectCaps.Provide(wiring.KeyDB, db)
+			projectCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
+			projecthttp.SetupProjectRoutes(projectCaps)
 
 			authorizedGroup.GET("/ping", func(c *gin.Context) {
 				response.Success(c, gin.H{"pong": true})

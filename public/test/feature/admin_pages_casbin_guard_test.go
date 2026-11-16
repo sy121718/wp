@@ -129,7 +129,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
-			adminAuthzSvc := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminAuthzSvc := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
 			adminCRUD, ok := adminAuthzSvc.(interface {
 				admincontract.AdminService
 				admincontract.RoleService

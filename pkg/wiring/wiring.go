@@ -17,6 +17,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/pkg/lifecycle"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 )
@@ -66,10 +67,23 @@ type Caps struct {
 	tasks    []lifecycle.BackgroundTask
 	degraded []string
 	resolved bool
+
+	// 能力的构造配方（由模块 init 登记）与懒构造状态：
+	// factories 决定“怎么造”，building/stack 用于检测构造期的循环依赖。
+	factories    map[Key]Factory
+	factoryOrder []Key
+	building     map[Key]bool
+	stack        []Key
 }
 
 func New() *Caps {
-	return &Caps{values: map[Key]any{}}
+	c := &Caps{
+		values:    map[Key]any{},
+		factories: map[Key]Factory{},
+		building:  map[Key]bool{},
+	}
+	c.inheritFactories()
+	return c
 }
 
 // Provide 登记一项能力。nil 值视为「没提供」，只有 Require 时才报缺失。
@@ -205,6 +219,16 @@ func (c *Caps) Degraded() []string {
 }
 
 // Provided 返回已提供的能力键（排序后），用于装配自检与排错。
+// LogDegraded 把「可选能力没接上」写进启动日志：装配仍然成功，但降级要留痕。
+func (c *Caps) LogDegraded(scene string) {
+	if c == nil {
+		return
+	}
+	for _, note := range c.Degraded() {
+		logger.Scene(scene).Warn("可选能力未接上（降级运行）：" + note)
+	}
+}
+
 func (c *Caps) Provided() []Key {
 	if c == nil {
 		return nil
@@ -227,7 +251,8 @@ func describe(key Key, desc string) string {
 // Must 取一项必需能力；缺失直接 panic（装配期缺陷，越早暴露越好）。
 func Must[T any](c *Caps, key Key) T {
 	if c != nil {
-		if v, ok := c.Get(key); ok {
+		// 先取已构造的实例；没有就按模块登记的配方就地构造（依赖递归展开）。
+		if v, ok := c.instantiate(key); ok {
 			if typed, ok := v.(T); ok {
 				return typed
 			}

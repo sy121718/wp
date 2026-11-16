@@ -39,6 +39,8 @@ import (
 const cartTestSecret = "cart-feature-test-secret"
 
 type fakeMail struct {
+	// 容器按 MailService 取用邮件能力，测试只走事务发送。
+	mailcontract.MailService
 	calls []*mailcontract.SendInput
 }
 

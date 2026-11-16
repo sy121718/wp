@@ -29,6 +29,7 @@ import (
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -106,7 +107,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
 
 			_ = engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -116,7 +117,10 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
 					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
-			_ = pubhttp.SetupPublicationRoutes(authorizedAPI, db)
+			pubCaps := wiring.New()
+			pubCaps.Provide(wiring.KeyDB, db)
+			pubCaps.Provide(wiring.KeyAuthorizedAPI, authorizedAPI)
+			pubhttp.SetupPublicationRoutes(pubCaps)
 		},
 	})
 	if err != nil {

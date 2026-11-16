@@ -53,7 +53,7 @@ func (s *Service) SetStaleMarkers(markers ...mediacontract.StaleMarker) {
 		panic("装配自检失败：媒体换图失效通知端口未接全（缺 " + strings.Join(missing, "、") +
 			"）\n  未接入的后果：换图后该类已发布页面永不更新" +
 			"（产物 srcset 指向旧变体名，旧文件按设计保留且 immutable，访客永远看到旧图）；" +
-			"见 internal/routers/wiring.go 的 wiringManifest")
+			"接线见 page / presentation 路由文件里的 SetStaleMarkers")
 	}
 	s.staleMarkers = registered
 }

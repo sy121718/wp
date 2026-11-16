@@ -16,12 +16,18 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/auth"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
+
+	"github.com/spf13/viper"
 )
 
 const (
@@ -57,7 +63,21 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	}
 	engine := gin.New()
 
-	svc, _ := analyticshttp.SetupAnalyticsRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, db, testPepper, nil, projects)
+	// 打点盐由会话密钥派生：装配期只取会话密钥这一事实，盐的解析在模块内。
+	cfg := viper.New()
+	cfg.Set("auth.session_secret", testPepper)
+	if err := auth.Init(cfg); err != nil {
+		t.Fatalf("初始化会话密钥失败: %v", err)
+	}
+	caps := wiring.New()
+	caps.Provide(wiring.KeyDB, db)
+	caps.Provide(wiring.KeyRouter, engine)
+	caps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(engine.Group("/api")))
+	caps.Provide(wiring.KeyAdminPages, (*gin.RouterGroup)(nil))
+	caps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+	caps.Provide(projectcontract.CapProjectService, projects)
+
+	svc := analyticshttp.SetupAnalyticsRoutes(caps)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}
 }
 

@@ -29,6 +29,8 @@ import (
 func (a *assembly) buildPlatform(ready func() error) bool {
 	router := a.router
 
+	// 与数据库无关的平台句柄先交给容器：/readyz 与静态面在库未就绪时也要能报状态。
+	a.provideBaseCaps()
 	// 业务组件的视图构建必须在首次编译/组件缓存之前登记。
 	pipeline.RegisterBusinessViews()
 	// 请求事实由应用装配提供：框架的错误日志只问「这次请求的主体是谁」。
@@ -81,6 +83,15 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 			"pendingReceipts": wiring.Must[*readyz.Registry](a.caps, wiring.KeyReadyzRegistry).
 				Snapshot(c.Request.Context()),
 		}
+		if !a.dbReady {
+			data["status"] = "not_ready"
+			c.JSON(http.StatusServiceUnavailable, response.Response{
+				Code:    http.StatusServiceUnavailable,
+				Message: "数据库未就绪",
+				Data:    data,
+			})
+			return
+		}
 		if ready != nil {
 			if err := ready(); err != nil {
 				data["status"] = "not_ready"
@@ -105,6 +116,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		return false
 	}
 	a.db = db
+	a.dbReady = true
 
 	api := router.Group("/api")
 	a.api = api

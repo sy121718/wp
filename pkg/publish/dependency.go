@@ -3,6 +3,7 @@ package publish
 import (
 	"context"
 	"sort"
+	"strings"
 	"sync"
 
 	"go_wp/pkg/logger"
@@ -93,6 +94,35 @@ func (f *Fanout) Register(sourceType string, t DependencyTarget) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.targets = append(f.targets, targetEntry{sourceType: sourceType, target: t})
+}
+
+// RequireSources 检查指定来源是否都已注册：缺一个，那个来源的内容更新既不会被
+// 标记也不会自动重建（审计 AR2-001）。注册归各模块，这里只判结果。
+func (f *Fanout) RequireSources(sourceTypes ...string) error {
+	if f == nil {
+		return nil
+	}
+	registered := map[string]bool{}
+	for _, name := range f.RegisteredSourceTypes() {
+		registered[name] = true
+	}
+	var missing []string
+	for _, want := range sourceTypes {
+		if !registered[want] {
+			missing = append(missing, want)
+		}
+	}
+	if len(missing) > 0 {
+		return &missingSourcesError{missing: missing}
+	}
+	return nil
+}
+
+type missingSourcesError struct{ missing []string }
+
+func (e *missingSourcesError) Error() string {
+	return "依赖扇出缺少发布来源 " + strings.Join(e.missing, "、") +
+		"：该来源的内容更新既不会被标记也不会自动重建（审计 AR2-001）"
 }
 
 func (f *Fanout) RegisteredSourceTypes() []string {

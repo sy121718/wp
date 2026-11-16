@@ -20,7 +20,7 @@ Model      internal/module/<mod>/model    本模块表访问
 - `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_render.go`、模板函数 `funcs.go`、嵌入 `*_embed.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
 - 前端开发体验对标 Laravel Blade 的易用性（模板继承 / 布局 / 组件复用 / 全局取词 / 表单与统一交互能力）。这只是**体验目标**，不引入 Laravel 依赖、不照搬其全部功能、不在本仓再加一层包装链。
 - 依赖方向单向：`cmd → routers → module/* → pkg/*`；`pkg` 不 import `internal`；`contract` 不被越级穿透。
-- **装配层只调度，不接线**：`internal/routers` 只装平台基础（渲染器、静态面、探针、鉴权链、路由组），再按清单调用各模块的装配入口 `Assemble(caps)`。模块之间「我需要什么 / 我能提供什么」由 `pkg/wiring` 的能力容器在收尾统一解析；装配层对业务模块只允许依赖 `contract` 与 `inbound/http`（`public/test/architecture/router_boundary_test.go`）。
+- **装配层只调度，不接线**：`internal/routers` 只装平台基础（渲染器、静态面、探针、鉴权链、路由组），然后把已 import 的模块交给 `pkg/wiring` 能力容器构造——没有模块清单，也不表达启动顺序。模块之间「我需要什么 / 我能提供什么」由容器按需递归解析；装配层对业务模块只允许依赖 `contract` 与 `inbound/http`（`public/test/architecture/router_boundary_test.go`）。
 
 ## 语言
 
@@ -88,7 +88,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 包 | 只准 | 一律禁止 |
 |---|---|---|
-| routers | 平台装配（渲染器、静态面、存活/就绪探针、鉴权链、路由组）与模块装配清单 | 业务逻辑、SQL、跨模块构造与注入、import 别人的 dto/service/model |
+| routers | 平台装配（渲染器、静态面、存活/就绪探针、鉴权链、路由组）与模块 import 登记（触发构造配方注册） | 业务逻辑、SQL、跨模块构造与注入、模块启动顺序、import 别人的 dto/service/model |
 | view（`pkg/view`） | 视图结果、成功/失败出口、页面/局部渲染与公共上下文注入、Jet 失败出口 | 业务语义、数据派生、Go 拼界面 HTML |
 | text | 按请求语言注入 `t`/`tf`/`tn` 与语言上下文（**共享渲染基础设施**）、`FactOf` 判定 | 业务语义、读模型、替业务拼成品句 |
 | builder/** | 构建期编译与组件 | 控制面 DB 写、访客请求处理 |
@@ -152,7 +152,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配**：每个模块在自己的 `inbound/http/assemble.go` 里 `Assemble(caps)`——构造本模块 model/service/handle、注册路由与 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动。加一个模块只改它自己的 Assemble 与入口清单一行，不改别人的接线：装配层不认识模块之间的依赖关系。
+8. **模块自装配**：每个模块只有路由文件里一个装配入口——`Setup<Mod>Routes(caps)` 构造本模块 model/service/handle、挂路由、注册 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动；文件顶部一行 `init` 用 `wiring.Register` 登记「怎么造」。加一个模块只写它自己的路由文件，再在 `internal/routers/modules.go` 的 import 列表加一行，不改别人的接线：装配层不认识模块之间的依赖关系。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
 

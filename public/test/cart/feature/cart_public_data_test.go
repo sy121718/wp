@@ -17,10 +17,14 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	carthttp "go_wp/internal/module/cart/inbound/http"
+	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/auth"
 	json "go_wp/pkg/jsonx"
+	mcp "go_wp/pkg/mcp"
+	"go_wp/pkg/wiring"
 )
 
 func TestCartPublicDataProtocol(t *testing.T) {
@@ -36,7 +40,15 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 	router := gin.New()
-	users := userhttp.SetupUserRoutes(mw.NewRegistry(), router, f.db, f.mail, "测试站")
+	userCaps := wiring.New()
+	userCaps.Provide(wiring.KeyDB, f.db)
+	userCaps.Provide(wiring.KeyRouter, router)
+	userCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	userCaps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(router.Group("/api")))
+	userCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+	userCaps.Provide(projectcontract.CapProjectService, f.projects)
+	userCaps.Provide(mailcontract.CapMailService, mailcontract.MailService(f.mail))
+	users := userhttp.SetupUserRoutes(userCaps)
 	carthttp.SetupCartPublicRoutes(mw.NewRegistry(), router, f.cart, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	_, variant := f.addProduct(t, "纯数据商品", 12.34, 10)
 	cookies := map[string]*http.Cookie{}

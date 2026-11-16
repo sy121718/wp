@@ -10,19 +10,51 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
+	blueprintcontract "go_wp/internal/module/blueprint/contract"
+	contentcontract "go_wp/internal/module/content/contract"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	pagecontract "go_wp/internal/module/page/contract"
 	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
+	plugincontract "go_wp/internal/module/plugin/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/wiring"
 	"go_wp/public/test/support"
 	"gorm.io/gorm"
+)
+
+// 装配期空实现：本用例只验证块草稿预览链路，其余能力只需在场。
+type (
+	noopPlugins          struct{ plugincontract.PluginService }
+	noopCollections      struct{ core.CollectionRegistry }
+	noopContentTemplates struct {
+		contenttemplatecontract.ContentTemplateService
+	}
+	noopPresentations struct {
+		presentationcontract.PresentationService
+	}
+	noopBlueprints struct {
+		blueprintcontract.BlueprintService
+	}
+	noopProducts struct {
+		productcontract.ProductDataSource
+	}
+	noopDict struct{ sysconfigcontract.DictReader }
 )
 
 func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
@@ -66,7 +98,20 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	workbenchhttp.SetupWorkbenchRoutes(nil, group, pages, projects, blocks, nil, nil, nil, nil, nil, nil, nil)
+	caps := wiring.New()
+	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	caps.Provide(wiring.KeyWorkbenchPages, group)
+	caps.Provide(pagecontract.CapPageService, pages)
+	caps.Provide(projectcontract.CapProjectService, projects)
+	caps.Provide(blockcontract.CapBlockService, blocks)
+	caps.Provide(plugincontract.CapPluginService, noopPlugins{})
+	caps.Provide(contentcontract.CapCollectionRegistry, noopCollections{})
+	caps.Provide(contenttemplatecontract.CapContentTemplateService, noopContentTemplates{})
+	caps.Provide(presentationcontract.CapPresentationService, noopPresentations{})
+	caps.Provide(blueprintcontract.CapBlueprintService, noopBlueprints{})
+	caps.Provide(productcontract.CapProductService, noopProducts{})
+	caps.Provide(wiring.KeySysConfigDict, noopDict{})
+	workbenchhttp.SetupWorkbenchRoutes(caps)
 	writes := 0
 	for name, register := range map[string]func(string, func(*gorm.DB)) error{
 		"create": db.Callback().Create().Before("gorm:create").Register,

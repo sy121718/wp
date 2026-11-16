@@ -12,6 +12,7 @@ import (
 	captcharouter "go_wp/internal/module/common/captcha/router"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagemodel "go_wp/internal/module/page/model"
@@ -117,7 +118,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -126,9 +127,10 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			authorizedAPI := mw.NewRouteGroup(
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
-			registered, registeredHandle := navigationhttp.SetupNavigationRoutes(authorizedAPI, db, projects)
-			navSvc, navHandle = registered, registeredHandle
-			navImpl, _ = registered.(*navigationservice.Service)
+			navImpl = navigationservice.NewService(navigationmodel.NewModel(db), projects)
+			navSvc = navImpl
+			navHandle = navigationhttp.NewHandle(navSvc)
+			navigationhttp.RegisterNavigationRoutes(authorizedAPI.Group("/navigation"), navHandle)
 
 			artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
 			routes := pubservice.NewService(pubmodel.NewPublicationModel(db))

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	productcontract "go_wp/internal/module/product/contract"
+	"go_wp/pkg/wiring"
 )
 
 func readerIfaceType() reflect.Type {
@@ -27,20 +28,19 @@ func TestPageHandleReaderIsConstructorRequired(t *testing.T) {
 	}
 }
 
-func TestSetupProductRoutesReturnsReader(t *testing.T) {
+func TestSetupProductRoutesIsSingleCapabilityEntry(t *testing.T) {
 	routes := reflect.TypeOf(SetupProductRoutes)
-	if routes.NumOut() != 3 {
-		t.Fatalf("SetupProductRoutes 应返回 (ProductService, ProductPageReader, *ProductHandle) 三个值，实际 %d 个", routes.NumOut())
+	if routes.NumIn() != 1 || routes.In(0) != reflect.TypeOf((*wiring.Caps)(nil)) {
+		t.Fatalf("装配入口应只接收 *wiring.Caps，实际 %v", routes)
+	}
+	if routes.NumOut() != 1 {
+		t.Fatalf("装配入口应只返回 ProductService（能力交给容器，句柄与读模型不外流），实际 %d 个", routes.NumOut())
 	}
 	if got, want := routes.Out(0), reflect.TypeOf((*productcontract.ProductService)(nil)).Elem(); got != want {
-		t.Fatalf("第 1 个返回值应为 %v，实际 %v", want, got)
+		t.Fatalf("返回值应为 %v，实际 %v", want, got)
 	}
-	if got, want := routes.Out(1), readerIfaceType(); got != want {
-		t.Fatalf("第 2 个返回值应为读模型 %v，实际 %v（装配层拿不到读模型 = 页面装配只能断言）", want, got)
-	}
-	if got, want := routes.Out(2), reflect.TypeOf((*ProductHandle)(nil)); got != want {
-		t.Fatalf("第 3 个返回值应为实例注入目标 %v，实际 %v", want, got)
-	}
+	// 读模型仍是页面句柄的构造实参（见 TestPageHandleReaderIsConstructorRequired）：
+	// 装配入口自己把它交给页面挂载，不经返回值外流。
 	pages := reflect.TypeOf(SetupProductPages)
 	// 形参顺序：reg / pages / api / writeHandle / products / reader / projects …
 	if pages.NumIn() < 7 {

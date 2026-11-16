@@ -56,7 +56,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			api := e.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
+			adminhttp.SetupAdminRoutes(support.NewCaps(db, e, api))
 		},
 	})
 	if err != nil {

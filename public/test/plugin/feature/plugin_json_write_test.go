@@ -3,6 +3,7 @@ package pluginfeature
 import (
 	"context"
 	"errors"
+	admincontract "go_wp/internal/module/admin/contract"
 	plugincontract "go_wp/internal/module/plugin/contract"
 	plugindto "go_wp/internal/module/plugin/dto"
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
@@ -13,7 +14,10 @@ import (
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/wiring"
 	"go_wp/public/test/support"
+
+	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,6 +29,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// emptyAuthz 只占位：装配期要求后台授权能力在场，本用例不触发鉴权回调。
+type emptyAuthz struct {
+	admincontract.AuthzContextService
+}
 
 type writeService struct {
 	plugincontract.PluginService
@@ -217,14 +226,21 @@ func TestPluginJSONWriteServiceChain(t *testing.T) {
 
 func TestPluginPageWritesUseExistingRegisteredAPI(t *testing.T) {
 	r := gin.New()
-	pluginhttp.SetupPluginPages(nil, r.Group("/admin"), nil)
+
+	caps := wiring.New()
+	caps.Provide(wiring.KeyDB, (*gorm.DB)(nil))
+	caps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(r.Group("/api")))
+	caps.Provide(wiring.KeyAdminPages, r.Group("/admin"))
+	caps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	caps.Provide(admincontract.CapAuthzContextService, emptyAuthz{})
+	pluginhttp.SetupPluginRoutes(caps)
+
 	for _, route := range r.Routes() {
 		if route.Path == "/admin/plugins/toggle" || route.Path == "/admin/plugins/uninstall" {
 			t.Fatalf("obsolete page POST registered: %s", route.Path)
 		}
 	}
 
-	pluginhttp.SetupPluginRoutes(mw.NewRouteGroup(r.Group("/api")), nil, nil)
 	registered := map[string]bool{}
 	for _, route := range r.Routes() {
 		registered[route.Method+" "+route.Path] = true

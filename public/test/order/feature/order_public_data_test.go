@@ -14,10 +14,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	projectcontract "go_wp/internal/module/project/contract"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	json "go_wp/pkg/jsonx"
+	mcp "go_wp/pkg/mcp"
+	"go_wp/pkg/wiring"
 	"go_wp/public/test/support"
 )
 
@@ -31,7 +35,15 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 		t.Skipf("Redis 不可用，跳过真实访客会话: %v", err)
 	}
 	router := gin.New()
-	users := userhttp.SetupUserRoutes(mw.NewRegistry(), router, f.db, f.mail, "测试站")
+	userCaps := wiring.New()
+	userCaps.Provide(wiring.KeyDB, f.db)
+	userCaps.Provide(wiring.KeyRouter, router)
+	userCaps.Provide(wiring.KeyRouteRegistry, mw.NewRegistry())
+	userCaps.Provide(wiring.KeyAuthorizedAPI, mw.NewRouteGroup(router.Group("/api")))
+	userCaps.Provide(wiring.KeyToolRegistry, mcp.NewRegistry())
+	userCaps.Provide(projectcontract.CapProjectService, f.projects)
+	userCaps.Provide(mailcontract.CapMailService, mailcontract.MailService(f.mail))
+	users := userhttp.SetupUserRoutes(userCaps)
 	orderhttp.SetupOrderPublicRoutes(mw.NewRegistry(), router, f.orders, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	_, variant := f.addProduct(t, "订单JSON商品", 23.45, 10)
 	orderID, _, itemID := f.paidOrder(t, "order-json-owner@example.com", variant, 3)
