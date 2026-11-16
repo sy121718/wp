@@ -17,7 +17,7 @@ bash scripts/check-workbench.sh
 bash scripts/check-permission-gaps.sh   # 需要本地数据库
 ```
 
-`check-permission-gaps.sh` 审计「有路由、但没有对应权限点」的接口：把运行时装配出来的路由表（`WP_DUMP_ROUTES=1 go test ./internal/routers/`）与 `sys_permission` 比对。这类接口在 `authorizedAPI` 组下会让**任何账号（含超管）**都被拒 403 —— 新增接口忘了 seed 权限点时，它是最便宜的发现手段。有意豁免的接口（登录 / 验证码 / 当前用户资料）列在脚本顶部。
+`check-permission-gaps.sh` 做「运行时路由 ↔ 数据库鉴权策略」双向对账。鉴权只看数据库：`sys_casbin_rule` 的 p 策略用 (路径, 方法) enforce；代码里不写任何权限码。因此方向 A 查「/api 下注册了但没有策略行」的入口（那对任何角色都是 403，含超管），方向 B 查「权限目录指向不存在端点」的权限码（授权界面勾得上、勾了没用）。唯一的访客前缀是 `/api/site/`，写死在脚本顶部并注明理由。
 
 `check-workbench.sh` 要求开发环境有 Node：检查 Go 生成契约是否漂移、工作台 ESM 能否解析及加载、公共控件资产和实际面板编辑链路。Node 不参与生产资产构建。修改对齐重复项声明后，在仓库根目录运行 `go run ./cmd/workbench-contracts` 更新生成文件。
 
@@ -29,7 +29,7 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 
 | 脚本 | 拦什么 | 依赖 |
 |---|---|---|
-| `check-permission-gaps.sh` | 有路由但没有对应权限点（该组挂 CasbinMiddleware 按实际路径 enforce，缺权限点时**含超管全员 403**） | 本地数据库 |
+| `check-permission-gaps.sh` | 运行时路由与数据库策略不同步：有路由无策略（**含超管全员 403**）、有权限码无端点（勾了没用） | 本地数据库 |
 | `check-service-db-boundary.sh` | 非 admin 的 service 直查数据库（**含事务回调句柄上的裸查询全族**：`.Model(` / `.Where(` / `.Create(` / `.Exec(` …）、跨模块引用 model/service | 脚本内置豁免清单 `service-db-boundary-allow.txt` |
 | `check-i18n-coverage.sh` | 后台模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
 | `check-multidevice-css.sh` | 组件产出里的裸 `:hover`、写死宽度等违反多端硬规则的写法（`SKY_CSS_GUARD=error` 时是硬门禁） | 无 |

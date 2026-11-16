@@ -7,7 +7,6 @@ import (
 	"time"
 
 	contentcontract "go_wp/internal/module/content/contract"
-	contentenums "go_wp/internal/module/content/enums"
 	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/pkg/builder/core"
@@ -23,16 +22,16 @@ func SetupContentRoutes(rg *mw.RouteGroup, db *gorm.DB, collections core.Collect
 	handle.SetCollectionSchemas(collections)
 
 	g := rg.Group("/content")
-	g.POST("/create", contentenums.ContentCreate, handle.Create)
-	g.POST("/update", contentenums.ContentUpdate, handle.Update)
-	g.GET("/get", contentenums.ContentGet, handle.Get)
-	g.GET("/list", contentenums.ContentList, handle.List)
+	g.POST("/create", handle.Create)
+	g.POST("/update", handle.Update)
+	g.GET("/get", handle.Get)
+	g.GET("/list", handle.List)
 
-	g.GET("/collections", contentenums.ContentCollections, handle.Collections)
-	g.POST("/delete", contentenums.ContentDelete, handle.Delete)
+	g.GET("/collections", handle.Collections)
+	g.POST("/delete", handle.Delete)
 	return svc
 }
 
 func SetupContentPublicRoutes(reg *mw.Registry, router *gin.Engine, reader contentcontract.PublicSearchReader) {
-	mw.NewRouteGroupIn(reg, router.Group(""), mw.RouteExempt).GET("/api/site/search", "", builtin.RequestRateLimitMiddleware(90, time.Minute), NewContentPublicHandle(reader).Search)
+	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/search", builtin.RequestRateLimitMiddleware(90, time.Minute), NewContentPublicHandle(reader).Search)
 }

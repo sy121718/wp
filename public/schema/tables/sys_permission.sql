@@ -424,6 +424,7 @@ INSERT INTO public.sys_permission VALUES
 	(629, 'sysconfig:save', '保存系统设置', 'sysconfig', '/api/sysconfig/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(630, 'sysconfig:system_save', '原子保存系统默认设置', 'sysconfig', '/api/sysconfig/system/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(631, 'user:customer_bulk_status', '批量停用/启用客户账号', 'user', '/api/customer/bulk-status', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
-	(632, 'user:customer_bulk_unlock', '批量解除客户账号锁定', 'user', '/api/customer/bulk-unlock', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08') ON CONFLICT DO NOTHING;
+	(632, 'user:customer_bulk_unlock', '批量解除客户账号锁定', 'user', '/api/customer/bulk-unlock', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
+	(643, 'ai:toolcall_list', '工具调用审计查看', 'ai', '/api/ai/toolcall/list', 'GET', 1, '审计流水含参数/结果摘要，单独成点，不借 token_list', 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 642, true);
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 643, true);

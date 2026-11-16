@@ -275,6 +275,7 @@ INSERT INTO public.sys_menus VALUES
 	(202, 'product:brand_seo_score', '品牌 SEO 评分', 43, 3, '', '', '', '', 1, 0, 0, 1, 61, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.brand_seo_score'),
 	(203, 'product:category_seo_score', '分类 SEO 评分', 42, 3, '', '', '', '', 1, 0, 0, 1, 62, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.category_seo_score'),
 	(204, 'product:rating_add', '新增商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 63, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_add'),
-	(205, 'product:rating_delete', '删除商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 64, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_delete') ON CONFLICT DO NOTHING;
+	(205, 'product:rating_delete', '删除商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 64, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_delete'),
+	(206, 'ai:toolcall_list', '工具调用审计', 97, 2, '/admin/ai/audit', '', '', 'list', 1, 0, 0, 1, 11, NULL, 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 205, true);
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 206, true);

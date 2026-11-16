@@ -26,7 +26,7 @@ func SetupContentTemplatePages(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthz("/api/contenttemplate/list"),
 		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
 		contentTemplatePages.ContentTemplatesPage)
-	mw.DeclarePageGetOn(reg, "/admin/content-templates", "/api/contenttemplate/list")
+
 	pages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), contentTemplatePages.ContentTemplateEditPage)
-	mw.DeclarePageGetOn(reg, "/admin/content-templates/edit", "/api/contenttemplate/list")
+
 }

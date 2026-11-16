@@ -4,12 +4,12 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 
-	adminenums "go_wp/internal/module/admin/enums"
 	mw "go_wp/pkg/middleware"
 )
 
@@ -26,6 +26,11 @@ type adminPageBorrow struct {
 	Obj        string
 }
 
+// adminPageBorrows 扫 admin_pages_router.go 里「页面 GET 复用某个 API 鉴权对象」的写法。
+//
+// 这些页面 GET 自己没有权限码：它们把 CasbinMiddlewareForPath 指向另一条 API 的
+// (路径, 方法) 去 enforce。因此那对 (obj, act) 必须是真实存在的 API 路由，
+// 否则页面一访问就 403。
 func adminPageBorrows(t *testing.T) []adminPageBorrow {
 	t.Helper()
 	raw, err := os.ReadFile("admin_pages_router.go")
@@ -56,32 +61,18 @@ func adminPageBorrows(t *testing.T) []adminPageBorrow {
 	return out
 }
 
-// adminI18nTestRegistry 是两个装配调用的共同索引：页面与 API 都登记在同一实例，
-// 测试因此能证明「页面借用的对象在声明表里确实有权限点」。
-var adminI18nTestRegistry = mw.NewRegistry()
-
 func setupAdminI18nBothSides(t *testing.T) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	adminI18nTestRegistry.Reset()
-	SetupAdminPages(adminI18nTestRegistry, gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
+	SetupAdminPages(mw.NewRegistry(), gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
 	engine := gin.New()
-
-	SetupAdminRoutes(mw.NewRouteGroupIn(adminI18nTestRegistry, engine.Group("/api"), mw.RouteProtected), nil)
+	SetupAdminRoutes(mw.NewRouteGroup(engine.Group("/api")), nil)
 	return engine
 }
 
-func adminI18nPermsOf(reg *mw.Registry, method, path string) []string {
-	var matched []string
-	for _, spec := range reg.Snapshot() {
-		if spec.Path == path && spec.Method == method {
-			matched = append(matched, spec.Perm)
-		}
-	}
-	return matched
-}
-
-func TestAdminI18nBorrowObjectsAreDeclaredAndResolvable(t *testing.T) {
+// 页面只借 i18n 的两条 API 鉴权对象：借用面扩大意味着页面在悄悄检查新的权限对象，
+// 那条对象一旦改名/下线，页面就整片 403，而权限目录里看不出关联。
+func TestAdminI18nPageBorrowsStayNarrow(t *testing.T) {
 	setupAdminI18nBothSides(t)
 
 	seen := map[string]bool{}
@@ -89,18 +80,7 @@ func TestAdminI18nBorrowObjectsAreDeclaredAndResolvable(t *testing.T) {
 		if !strings.HasPrefix(b.Obj, "/api/i18n") {
 			continue
 		}
-		key := b.Act + " " + b.Obj
-		seen[b.PageMethod+" "+b.PagePath+" → "+key] = true
-
-		matched := adminI18nPermsOf(adminI18nTestRegistry, b.Act, b.Obj)
-		switch len(matched) {
-		case 0:
-			t.Errorf("页面 %s %s enforce 的 %s 在声明表里查不到权限点 —— mw.RoutesOf 查空，ai_handle.go 的 casbinAuthorizer 会 fail closed，用到它的 AI 工具一律 forbidden", b.PageMethod, b.PagePath, key)
-		case 1:
-
-		default:
-			t.Errorf("页面 %s %s enforce 的 %s 被多个权限点声明：%v —— 判权只按 (路径, 方法) 匹配，会互相串权", b.PageMethod, b.PagePath, key, matched)
-		}
+		seen[b.PageMethod+" "+b.PagePath+" → "+b.Act+" "+b.Obj] = true
 	}
 
 	want := map[string]bool{
@@ -129,11 +109,6 @@ func TestAdminI18nWriteEndpointIsRealRoute(t *testing.T) {
 	if !registered[http.MethodPost+" /api/i18n/save"] {
 		t.Fatalf("POST /api/i18n/save 没有注册成真实路由（现有 /api 路由：%v）—— 页面写动作与 AI 工具侧的写权限点都会失去宿主", apiRoutesOf(engine))
 	}
-
-	owners := adminI18nPermsOf(adminI18nTestRegistry, http.MethodPost, "/api/i18n/save")
-	if len(owners) != 1 || owners[0] != adminenums.I18nManage {
-		t.Fatalf("POST /api/i18n/save 的权限点应为唯一的 i18n:manage，实际 %v —— 迁移 178/294 的 code/obj 必须逐字不变（改它等于让既有超管与角色策略失配）", owners)
-	}
 }
 
 func TestAdminPageBorrowRoutesAreRegistered(t *testing.T) {
@@ -152,24 +127,20 @@ func TestAdminPageBorrowRoutesAreRegistered(t *testing.T) {
 	}
 }
 
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
 func apiRoutesOf(engine *gin.Engine) []string {
 	var out []string
 	for _, route := range engine.Routes() {
 		if strings.HasPrefix(route.Path, "/api/") {
 			out = append(out, route.Method+" "+route.Path)
-		}
-	}
-	return out
-}
-
-func sortedKeys(set map[string]bool) []string {
-	out := make([]string, 0, len(set))
-	for key := range set {
-		out = append(out, key)
-	}
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j] < out[j-1]; j-- {
-			out[j], out[j-1] = out[j-1], out[j]
 		}
 	}
 	return out

@@ -4,7 +4,6 @@ import (
 	"context"
 	"go_wp/internal/middleware/builtin"
 	mediacontract "go_wp/internal/module/media/contract"
-	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
@@ -25,22 +24,22 @@ func SetupMediaRoutes(rg *mw.RouteGroup, db *gorm.DB) (mediacontract.MediaServic
 
 	g := rg.Group("/media", builtin.SessionAuthMiddleware())
 	{
-		g.POST("/upload", mediaenums.MediaUpload, handle.Upload)
-		g.GET("/list", mediaenums.MediaList, handle.List)
-		g.GET("/detail", mediaenums.MediaDetail, handle.Detail)
-		g.POST("/delete", mediaenums.MediaDelete, handle.Delete)
-		g.POST("/update", mediaenums.MediaUpdate, handle.UpdateAttachment)
+		g.POST("/upload", handle.Upload)
+		g.GET("/list", handle.List)
+		g.GET("/detail", handle.Detail)
+		g.POST("/delete", handle.Delete)
+		g.POST("/update", handle.UpdateAttachment)
 
-		g.POST("/replace", mediaenums.MediaReplace, handle.Replace)
-		g.GET("/references", mediaenums.MediaReferences, handle.References)
-		g.GET("/category/tree", mediaenums.MediaCategoryTree, handle.CategoryTree)
-		g.POST("/category/create", mediaenums.MediaCategoryCreate, handle.CategoryCreate)
-		g.POST("/category/update", mediaenums.MediaCategoryUpdate, handle.CategoryUpdate)
-		g.POST("/category/delete", mediaenums.MediaCategoryDelete, handle.CategoryDelete)
+		g.POST("/replace", handle.Replace)
+		g.GET("/references", handle.References)
+		g.GET("/category/tree", handle.CategoryTree)
+		g.POST("/category/create", handle.CategoryCreate)
+		g.POST("/category/update", handle.CategoryUpdate)
+		g.POST("/category/delete", handle.CategoryDelete)
 
-		g.GET("/download", mediaenums.MediaDownload, handle.Download)
-		g.GET("/download/batch", mediaenums.MediaDownloadBatch, handle.DownloadBatch)
-		g.POST("/variants/generate", mediaenums.MediaVariantsGenerate, handle.GenerateVariants)
+		g.GET("/download", handle.Download)
+		g.GET("/download/batch", handle.DownloadBatch)
+		g.POST("/variants/generate", handle.GenerateVariants)
 	}
 	return svc, []lifecycle.BackgroundTask{
 		{Name: "media.reconcile", Start: func(ctx context.Context) func() {

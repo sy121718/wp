@@ -82,7 +82,6 @@ DB_SCRIPTS=(
   check-permission-gaps.sh
   check-menu-page-binding.sh
   check-button-code-binding.sh
-  check-page-get-authz.sh
   # 这两条只读巡检库存侧 SKU 编码（存量格式 / 前缀冲突），连接参数来自 config.yaml，
   # 且必须 psql 可连 —— 放 plain 组时 CI 的无服务 job 里只有 config.yaml.example、
   # 没有 config.yaml，脚本以 exit 2 结束，整个 unit job 因此长期是红的（与代码无关）。

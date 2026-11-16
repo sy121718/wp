@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	orderdto "go_wp/internal/module/order/dto"
+	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 )
 

@@ -129,14 +129,14 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api, mw.RouteProtected), db)
+			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthz))
 
 			authorizedAPI := mw.NewRouteGroup(
-				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()), mw.RouteProtected)
+				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")

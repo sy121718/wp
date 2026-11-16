@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	pubenums "go_wp/internal/module/publication/enums"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	"go_wp/pkg/auth"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -75,17 +74,8 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	r := gin.New()
 	api := mw.NewRouteGroup(r.Group("/api", func(c *gin.Context) {
 		c.Set("user_id", int64(987654321))
-	}, builtin.CasbinMiddleware()), mw.RouteProtected)
+	}, builtin.CasbinMiddleware()))
 	pubhttp.SetupPublicationRoutes(api, db)
-	var declared bool
-	for _, spec := range mw.Snapshot() {
-		if spec.Path == "/api/publication/seo-audit" && spec.Method == http.MethodPost && spec.Perm == pubenums.PublicationSEOAudit {
-			declared = true
-		}
-	}
-	if !declared {
-		t.Fatal("SEO 体检路由没有声明真实 publication 权限点")
-	}
 	request := func() int {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="))

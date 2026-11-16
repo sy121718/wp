@@ -10,8 +10,12 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
+	"go_wp/pkg/casbin"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	"go_wp/pkg/wiring"
 
 	"github.com/gin-gonic/gin"
 )
@@ -42,7 +46,7 @@ func SetupRoutesWithRegistry(ctx context.Context, router *gin.Engine, ready func
 	return a.registry
 }
 
-// newAssembly 建立一次装配实例：登记索引、闸门与后台停止表都归这个实例持有。
+// newAssembly 建立一次装配实例：登记索引、工具注册表与后台停止表都归它持有。
 func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
 	if router == nil {
 		return nil
@@ -50,66 +54,51 @@ func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	// 每次装配建一个登记索引：它随本次的 RouteGroup / 模块装配下发，冻结后只读。
+	// 每次装配建一个登记索引：它随本次的 RouteGroup / 模块装配下发。
 	// 包级 mw.Snapshot()/Reset() 只服务于没有装配索引的模块单测，
 	// 因此测试里的 Reset 不会清掉正在服务实例的索引。
 	bgCtx, bgCancel := context.WithCancel(ctx)
-	a := &assembly{router: router, marks: newWiringMarks(), bgCtx: bgCtx, bgCancel: bgCancel, registry: mw.NewRegistry()}
-	// 权限目录与路由声明不一致时，实例必须拒绝接业务流量，而不是只在 /readyz 上
-	// 报 not_ready 却照常服务。闸门先于所有路由注册，最终状态在装配收尾时落定。
-	a.gate = &startupGate{}
-	router.Use(a.gate.middleware())
-	return a
+	return &assembly{
+		router:   router,
+		registry: mw.NewRegistry(),
+		toolReg:  mcp.NewRegistry(),
+		bgCtx:    bgCtx,
+		bgCancel: bgCancel,
+		caps:     wiring.New(),
+	}
 }
 
-// runAssembly 执行完整装配并在收尾时落定闸门；停止函数随装配实例返回。
-func runAssembly(a *assembly, ready func() error) {
-	if a == nil {
-		return
+// buildPermIndexFromPolicy 把数据库里的 casbin 策略投影成不可变权限查询。
+//
+// 同一权限码可能在多条策略下出现（多角色共享同一入口），按 (code, obj, act) 去重。
+func buildPermIndexFromPolicy() *mw.PermIndex {
+	enf := casbin.GetEnforcer()
+	if enf == nil {
+		return mw.BuildPermIndex(nil)
 	}
-	// 页面渲染的请求事实来源（CSRF / 授权菜单树）由应用注入 pkg/view。
-	wireAdminViewPort()
-	// 模板引擎侧的渲染作用域（取词 / 失败展开 / 导航投影）由应用注入根包。
-	wireViewRenderScope()
-
-	a.buildFoundation(ready)
-	if a.db == nil {
-		// 没有数据库就没有业务路由可登记，也就没有权限目录可核对：
-		// 只装配了基础链路的实例（模板/静态资源测试）直接放行。
-		a.gate.settle(true)
-		return
+	policy, err := enf.GetPolicy()
+	if err != nil {
+		logger.Scene("init").Warn("读取 casbin 策略失败，权限索引为空: " + err.Error())
+		return mw.BuildPermIndex(nil)
 	}
-
-	a.buildAPIAndCoreCRUD()
-	a.buildIdentityAndCommerce()
-
-	a.wireProductInventoryPorts()
-	a.wireRuntimeAccessFace()
-	a.buildPublishingModules()
-	a.wirePublishingPorts()
-
-	a.wireContentTemplateImpact()
-	a.wireTemplateReferencePorts()
-
-	a.startRuntimeTasks()
-	a.startBackgroundTasks()
-
-	a.mountAdminPages()
-	a.mountPublicFace()
-
-	// 全部路由与工具登记完成后先冻结：之后任何迟到注册都会明确 panic/报错。
-	a.registry.Freeze()
-	a.tools().Freeze()
-
-	// 先核对权限目录与真实鉴权映射，**通过后**才构造不可变权限查询并注入
-	// AI/MCP 两个执行入口。顺序反过来会把「尚未验证的绑定」提前注入成可用授权闭包；
-	// 核对失败时保持 nil，执行入口的校验闭包读到 nil 一律拒绝。
-	a.runSelfCheck()
-	if len(a.permProblems) == 0 {
-		a.aiRouteBindings = mw.BuildPermIndex(a.registry.Snapshot())
+	seen := make(map[string]struct{})
+	var specs []mw.RouteSpec
+	for _, p := range policy {
+		if len(p) < 4 {
+			continue
+		}
+		obj, act, code := p[1], p[2], p[3]
+		if code == "" || obj == "" {
+			continue
+		}
+		key := code + "\x00" + obj + "\x00" + act
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		specs = append(specs, mw.RouteSpec{Perm: code, Path: obj, Method: act, AuthObject: obj, AuthMethod: act})
 	}
-	// 全部登记与核对完成后才打开闸门；不一致时保持拒绝业务流量。
-	a.gate.settle(len(a.permProblems) == 0)
+	return mw.BuildPermIndex(specs)
 }
 
 // handle 把装配实例投影成交给调用方的句柄。
@@ -121,7 +110,7 @@ func (a *assembly) handle() *Assembly {
 	if a.backgroundStop != nil {
 		stops = append(stops, a.backgroundStop)
 	}
-	return &Assembly{registry: a.registry, gate: a.gate, bgCancel: a.bgCancel, stops: stops}
+	return &Assembly{registry: a.registry, bgCancel: a.bgCancel, stops: stops}
 }
 
 func setupStaticFace(router *gin.Engine) {

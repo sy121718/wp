@@ -14,12 +14,12 @@ import (
 //
 // Document 只在草稿 / 历史行上有值；依赖行只说明现行产物仍声明依赖。
 type TemplateRefRow struct {
-	PageID       string
-	Title        string
-	DraftPath    string
-	Document     json.RawMessage
-	FromRevision bool
-	Version      int64
+	PageID         string
+	Title          string
+	DraftPath      string
+	Document       json.RawMessage
+	FromRevision   bool
+	Version        int64
 	FromDependency bool
 }
 
@@ -62,7 +62,7 @@ func (m *Model) ListTemplateRefRowsTx(ctx context.Context, tx *gorm.DB, projectI
 		Joins("JOIN "+tableNamePages+" AS p ON p.id = d.page_id").
 		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
 		Where("d.dependency_kind = 'content_template' AND d.dependency_key = ANY(string_to_array(?, ','))", dependencyKeys(templateIDs)).
-		Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM "+tableNamePagePublications+" WHERE page_id = p.id UNION SELECT artifact_id FROM "+tableNamePageStagings+" WHERE page_id = p.id))").
+		Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id UNION SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id))").
 		Order("p.id ASC").Scan(&deps).Error; err != nil {
 		return nil, err
 	}

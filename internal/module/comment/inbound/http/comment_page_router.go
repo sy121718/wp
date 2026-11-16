@@ -20,5 +20,5 @@ func SetupCommentPages(reg *mw.Registry, pages *gin.RouterGroup, svc commentcont
 		mw.PageAuthz("/api/comment/list"),
 		pageview.Slot(CommentsPageTemplate, pageview.RenderPage),
 		pageHandle.CommentsPage)
-	mw.DeclarePageGetOn(reg, "/admin/comments", "/api/comment/list")
+
 }

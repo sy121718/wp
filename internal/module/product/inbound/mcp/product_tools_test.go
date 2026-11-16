@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/mcp"
 )
 
 type fakeProduct struct {

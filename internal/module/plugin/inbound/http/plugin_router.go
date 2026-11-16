@@ -4,7 +4,6 @@ import (
 	"context"
 	admincontract "go_wp/internal/module/admin/contract"
 	plugincontract "go_wp/internal/module/plugin/contract"
-	pluginenums "go_wp/internal/module/plugin/enums"
 	pluginmodel "go_wp/internal/module/plugin/model"
 	pluginservice "go_wp/internal/module/plugin/service"
 	"go_wp/pkg/lifecycle"
@@ -23,11 +22,11 @@ func SetupPluginRoutes(rg *mw.RouteGroup, db *gorm.DB, adminAuthz admincontract.
 	handle := NewHandle(svc)
 
 	g := rg.Group("/plugin")
-	g.POST("/install", pluginenums.PluginInstall, handle.Install)
-	g.GET("/list", pluginenums.PluginList, handle.List)
-	g.POST("/toggle", pluginenums.PluginToggle, pageview.HTMLFragment, handle.Toggle)
-	g.POST("/uninstall", pluginenums.PluginUninstall, pageview.HTMLFragment, handle.Uninstall)
-	g.GET("/detail", pluginenums.PluginDetail, handle.Detail)
+	g.POST("/install", handle.Install)
+	g.GET("/list", handle.List)
+	g.POST("/toggle", pageview.HTMLFragment, handle.Toggle)
+	g.POST("/uninstall", pageview.HTMLFragment, handle.Uninstall)
+	g.GET("/detail", handle.Detail)
 	return svc, []lifecycle.BackgroundTask{
 		{Name: "plugin.patrol", Start: func(ctx context.Context) func() {
 			return pluginservice.StartPluginPatrolScheduler(ctx, svc)

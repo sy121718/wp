@@ -24,7 +24,7 @@ func SetupArtifactRoutes(rg *mw.RouteGroup, db *gorm.DB) artifactcontract.Artifa
 	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
 	g := rg.Group("/artifact", builtin.SessionAuthMiddleware())
 
-	g.GET("/detail", artifactenums.ArtifactDetail, ArtifactDetail(svc))
+	g.GET("/detail", ArtifactDetail(svc))
 	return svc
 }
 

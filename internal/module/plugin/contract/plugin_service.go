@@ -3,9 +3,9 @@ package plugincontract
 import (
 	"context"
 
-	"go_wp/pkg/builder/source"
 	admincontract "go_wp/internal/module/admin/contract"
 	plugindto "go_wp/internal/module/plugin/dto"
+	"go_wp/pkg/builder/source"
 )
 
 type (

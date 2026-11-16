@@ -16,7 +16,6 @@ import (
 // 审计工具）各自停止自己的任务，互不污染；进程收尾只停自己那次装配启动的东西。
 type Assembly struct {
 	registry *mw.Registry
-	gate     *startupGate
 
 	// bgCancel 取消本次装配的后台任务上下文；Stop 先取消再等待，避免库先关、
 	// worker 还在跑。nil 表示调用方没有提供装配级 ctx（测试直接构造）。
@@ -24,6 +23,9 @@ type Assembly struct {
 
 	stopOnce sync.Once
 	stops    []func()
+
+	// backgroundStop 停止本次装配启动的全部后台循环。
+	backgroundStop func()
 }
 
 // Stop 取消并等待本次装配启动的全部后台任务退出。
@@ -47,33 +49,15 @@ func (r *Assembly) Stop() {
 	})
 }
 
-// addBackgroundTask 登记一个后台循环；启动统一发生在 runAssembly 的收尾阶段，
-// 路由装配只登记，不提前启动。
-func (a *assembly) addBackgroundTask(name string, start func(context.Context) func()) {
-	if a == nil || start == nil {
-		return
-	}
-	a.backgroundTasks = append(a.backgroundTasks, lifecycle.BackgroundTask{Name: name, Start: start})
-}
-
-func (a *assembly) addBackgroundTasks(tasks ...lifecycle.BackgroundTask) {
-	if a == nil {
-		return
-	}
-	for _, task := range tasks {
-		if task.Start == nil {
-			continue
-		}
-		a.backgroundTasks = append(a.backgroundTasks, task)
-	}
-}
-
-// startBackgroundTasks 在全部装配完成后启动登记的任务，并保存合并后的停止函数。
+// startBackgroundTasks 在全部装配完成后启动模块登记的后台循环。
+//
+// 任务由模块自己在 Assemble 里交给能力容器（caps.AddTasks），平台只负责
+// 在这一刻统一启动，并把停止函数交给装配句柄。
 func (a *assembly) startBackgroundTasks() {
 	if a == nil {
 		return
 	}
-	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.backgroundTasks...)
+	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.caps.Tasks()...)
 }
 
 // Registry 返回本次装配的权限登记索引。

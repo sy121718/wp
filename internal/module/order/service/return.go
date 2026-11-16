@@ -897,15 +897,6 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 	}
 	if !shipped {
 
-		if rerr := s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
-			ProjectID:  rt.ProjectID,
-			SourceType: "order_return",
-			SourceRef:  rt.ReturnNo,
-			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
-			Lines:      s.returnReservationLinesTx(ctx, tx, rt.OrderID, items),
-		}); rerr != nil && !strings.Contains(rerr.Error(), "ErrStockNotFound") {
-
-		}
 		return nil
 	}
 	if err := s.stock.ChangeStockTx(ctx, tx, &ordercontract.StockAdjustment{

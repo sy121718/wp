@@ -2,7 +2,6 @@ package contenttemplatehttp
 
 import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -19,12 +18,12 @@ func SetupContentTemplateRoutes(rg *mw.RouteGroup, db *gorm.DB, project projectc
 	handle := NewHandle(svc)
 
 	g := rg.Group("/contenttemplate")
-	g.POST("/create", contenttemplateenums.ContenttemplateCreate, handle.Create)
-	g.POST("/update", contenttemplateenums.ContenttemplateUpdate, handle.Update)
+	g.POST("/create", handle.Create)
+	g.POST("/update", handle.Update)
 
-	g.POST("/activate", contenttemplateenums.ContenttemplateActivate, pageview.HTMLFragment, handle.Activate)
-	g.POST("/delete", contenttemplateenums.ContenttemplateDelete, pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.Delete)
-	g.GET("/get", contenttemplateenums.ContenttemplateGet, handle.Get)
-	g.GET("/list", contenttemplateenums.ContenttemplateList, handle.List)
+	g.POST("/activate", pageview.HTMLFragment, handle.Activate)
+	g.POST("/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.Delete)
+	g.GET("/get", handle.Get)
+	g.GET("/list", handle.List)
 	return svc
 }

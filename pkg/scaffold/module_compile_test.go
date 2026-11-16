@@ -213,7 +213,6 @@ import (
 	"__ROOT__/pkg/enums"
 	"__ROOT__/pkg/facing"
 	json "__ROOT__/pkg/jsonx"
-	"__ROOT__/pkg/middleware"
 	"__ROOT__/pkg/response"
 )
 
@@ -304,32 +303,6 @@ func TestHandlerSuccessKeepsLargeIDAsString(t *testing.T) {
 	}
 	if data["name"] != "demo" {
 		t.Fatalf("响应 name = %v，want demo", data["name"])
-	}
-}
-
-func TestRoutesRegisterRealPermission(t *testing.T) {
-	middleware.Reset()
-	t.Cleanup(middleware.Reset)
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	rg := middleware.NewRouteGroup(r.Group("/api"), middleware.RouteProtected)
-	memberhttp.SetupMemberRoutes(rg, nil)
-
-	var found *middleware.RouteSpec
-	for _, spec := range middleware.Snapshot() {
-		if spec.Method == http.MethodGet && spec.Path == "/api/member/demo" {
-			copied := spec
-			found = &copied
-		}
-	}
-	if found == nil {
-		t.Fatalf("路由未真实登记，已登记=%+v", middleware.Snapshot())
-	}
-	if found.Perm != "member:demo_read" || found.Kind != middleware.RouteProtected {
-		t.Fatalf("权限登记错误: %+v", found)
-	}
-	if len(middleware.RoutesOf("member:demo_read")) != 1 {
-		t.Fatalf("权限点未绑定唯一路由: %+v", middleware.RoutesOf("member:demo_read"))
 	}
 }
 

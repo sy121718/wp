@@ -151,14 +151,11 @@ type DemoResp struct {
 
 const moduleEnumsTpl = `package __NAME__enums
 
-// __NAME___enums.go — __NAME__ 模块权限点。
+// __NAME___enums.go — __NAME__ 模块的枚举与业务错误声明。
 //
-// 业务错误与消息复用 pkg/enums 与词库，模块内不新造点分消息 key。
-
-const (
-	// DemoRead 读取示例数据的权限点（GET 路由的真实权限对象）。
-	DemoRead = "__NAME__:demo_read"
-)
+// 权限码不在这里：鉴权只读数据库策略（sys_permission + sys_casbin_rule），
+// 代码里不写权限码。业务错误在这里声明 key + 状态码（enums.Err(key) →
+// facing.WithStatus(...)），文案归词库，声明里不抄中文。
 `
 
 const moduleModelTpl = `package __NAME__model
@@ -270,7 +267,6 @@ import (
 	"gorm.io/gorm"
 
 	__NAME__contract "__MODULE__/internal/module/__NAME__/contract"
-	__NAME__enums "__MODULE__/internal/module/__NAME__/enums"
 	__NAME__model "__MODULE__/internal/module/__NAME__/model"
 	__NAME__service "__MODULE__/internal/module/__NAME__/service"
 	"__MODULE__/pkg/middleware"
@@ -282,7 +278,7 @@ func Setup__PASCAL__Routes(rg *middleware.RouteGroup, db *gorm.DB) __NAME__contr
 
 	handle := NewHandle(svc)
 	g := rg.Group("/__NAME__")
-	g.GET("/demo", __NAME__enums.DemoRead, handle.GetDemo)
+	g.GET("/demo", handle.GetDemo)
 	return svc
 }
 `

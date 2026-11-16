@@ -7,22 +7,22 @@ import (
 
 // ChangeRowResp 只交枚举值与词条 key；成品译文由模板按请求语言取。
 type ChangeRowResp struct {
-	Time                string
-	EntityType          string
-	EntityTypeKey       string
-	EntityTypeFallback  string
-	EntityID            string
-	EntityLabel         string
-	Action              string
-	ActionKey           string
-	ActionFallback      string
-	Field               string
-	FieldKey            string
-	FieldFallback       string
-	OldValue            string
-	NewValue            string
-	Origin              string
-	OperatorID          string
+	Time               string
+	EntityType         string
+	EntityTypeKey      string
+	EntityTypeFallback string
+	EntityID           string
+	EntityLabel        string
+	Action             string
+	ActionKey          string
+	ActionFallback     string
+	Field              string
+	FieldKey           string
+	FieldFallback      string
+	OldValue           string
+	NewValue           string
+	Origin             string
+	OperatorID         string
 }
 
 type EntityRowResp struct {

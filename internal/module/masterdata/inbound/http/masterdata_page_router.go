@@ -18,7 +18,6 @@ func SetupMasterDataPages(reg *mw.Registry, pages *gin.RouterGroup, svc masterda
 	}
 	changePages := NewMasterDataChangePageHandle(svc, project)
 
-	mw.DeclarePageGetOn(reg, "/admin/masterdata/changes", "/api/masterdata/change/list")
 	pages.GET("/masterdata/changes",
 		mw.PageAuthz("/api/masterdata/change/list"),
 		pageview.Slot(MasterDataChangesTemplate, pageview.RenderPage),

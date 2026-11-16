@@ -181,7 +181,6 @@ func ParseYuan(text string) (int64, error) {
 	return cents, nil
 }
 
-
 // UpdateTierReq 把表单投影成 service 入参：只携带页面真正提交的字段。
 func (f *TierFormReq) UpdateReq() (*UpdateTierReq, error) {
 	tierID, err := ParseIntField(f.TierID)

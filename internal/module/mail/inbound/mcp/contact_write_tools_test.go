@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/mcp"
 )
 
 type stubContactWriter struct {

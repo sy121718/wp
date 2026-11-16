@@ -10,7 +10,6 @@ import (
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticsmodel "go_wp/internal/module/analytics/model"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -40,7 +39,7 @@ func SetupAnalyticsRoutes(rg *mw.RouteGroup, router *gin.Engine, db *gorm.DB,
 
 	if rg != nil {
 		g := rg.Group("/analytics")
-		g.GET("/summary", analyticsenums.AnalyticsView, handle.Summary)
+		g.GET("/summary", handle.Summary)
 	}
 
 	setupAnalyticsPageRoutes(rg.Registry(), pages, svc, projects)

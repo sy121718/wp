@@ -13,7 +13,7 @@ import (
 
 var (
 	mailPagePostRe = regexp.MustCompile(`pages\.POST\("([^"]+)",[^)\n]*?CasbinMiddlewareForPath(?:As)?\("(/api/[^"]+)"`)
-	mailAPIPostRe  = regexp.MustCompile(`g\.POST\("(/[^"]+)",\s*(?:pageview\.HTMLFragment,\s*)?mailenums\.(\w+)`)
+	mailAPIPostRe  = regexp.MustCompile(`g\.POST\("(/[^"]+)"`)
 )
 
 func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {

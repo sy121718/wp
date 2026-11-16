@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	"go_wp/pkg/mcp"
 )
 
 type stubOverview struct {

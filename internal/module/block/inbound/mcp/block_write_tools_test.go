@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubBlockStore struct{}

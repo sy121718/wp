@@ -397,6 +397,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(363, 'p', '1', '/api/sysconfig/save', 'POST', 'sysconfig:save', NULL, NULL),
 	(364, 'p', '1', '/api/sysconfig/system/save', 'POST', 'sysconfig:system_save', NULL, NULL),
 	(365, 'p', '1', '/api/customer/bulk-status', 'POST', 'user:customer_bulk_status', NULL, NULL),
-	(366, 'p', '1', '/api/customer/bulk-unlock', 'POST', 'user:customer_bulk_unlock', NULL, NULL) ON CONFLICT DO NOTHING;
+	(366, 'p', '1', '/api/customer/bulk-unlock', 'POST', 'user:customer_bulk_unlock', NULL, NULL),
+	(367, 'p', '1', '/api/ai/toolcall/list', 'GET', 'ai:toolcall_list', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 366, true);
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 367, true);

@@ -164,7 +164,9 @@ var pendingControllerMethods = map[string]bool{
 const controllerMethodMaxLines = 60
 
 var (
-	controllerFileName = regexp.MustCompile(`^[a-z0-9_]+_(router|handle)\.go$`)
+	// assemble.go 是模块的装配入口（不处理请求）：它构造本模块的 model/service/handle、
+	// 注册路由并把能力交给 pkg/wiring，见 AGENTS.md 不变量 8。
+	controllerFileName = regexp.MustCompile(`^([a-z0-9_]+_(router|handle)|assemble)\.go$`)
 	// 只禁**自动合并**的入口：ShouldBind/Bind 会按 Content-Type 选 binder 并把
 	// query 并进表单，写 body 与查询串的边界因此不存在。原生显式绑定
 	// （ShouldBindWith/ShouldBindJSON/ShouldBindQuery）与手工读表单属另一条判据。
@@ -363,6 +365,10 @@ func TestControllerMethodSize(t *testing.T) {
 			for path, file := range pkg.Files {
 				rel, _ := filepath.Rel(root, path)
 				rel = filepath.ToSlash(rel)
+				// 装配入口不是请求处理器：它按模块接线，体量不按控制器方法衡量。
+				if strings.HasSuffix(rel, "/assemble.go") {
+					continue
+				}
 				for _, decl := range file.Decls {
 					fn, ok := decl.(*ast.FuncDecl)
 					if !ok || fn.Body == nil {

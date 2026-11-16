@@ -19,9 +19,9 @@ func SetupSysConfigRoutes(authorizedAPI *mw.RouteGroup, adminPages *gin.RouterGr
 	h := NewAdminHandle(svc)
 
 	g := authorizedAPI.Group("/sysconfig")
-	g.GET("/get", sysconfigenums.SysConfigGet, h.APIList)
-	g.POST("/save", sysconfigenums.SysConfigSave, h.APISave)
-	g.POST("/system/save", sysconfigenums.SysConfigSystemSave, pageview.HTMLFragment, h.APISystemSave)
+	g.GET("/get", h.APIList)
+	g.POST("/save", h.APISave)
+	g.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
 
 	SetupSysConfigPages(authorizedAPI.Registry(), adminPages, h)
 }

@@ -17,5 +17,5 @@ func SetupMediaPages(reg *mw.Registry, adminPages *gin.RouterGroup) {
 		mw.PageAuthz("/api/media/list"),
 		pageview.Slot(MediaPageTemplate, pageview.RenderPage),
 		MediaPage)
-	mw.DeclarePageGetOn(reg, "/admin/media", "/api/media/list")
+
 }

@@ -20,7 +20,7 @@ func SetupCaptchaRoutes(reg *mw.Registry, rg *gin.RouterGroup) {
 		return
 	}
 
-	mw.NewRouteGroupIn(reg, rg, mw.RouteExempt).GET("/captcha", "",
+	mw.NewRouteGroupIn(reg, rg).GET("/captcha",
 		builtin.RequestRateLimitMiddleware(captchaRateLimit, captchaRateWindow),
 		captcha.HTTPServe)
 }

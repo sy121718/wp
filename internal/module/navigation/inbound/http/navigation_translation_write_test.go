@@ -553,7 +553,7 @@ func TestNavigationTranslationWriteRouteAndTemplateContract(t *testing.T) {
 	}
 
 	apiRouter := readFile("navigation_router.go")
-	if !strings.Contains(apiRouter, `g.POST("/update", navigationenums.NavigationUpdate, pageview.HTMLFragment, handle.Update)`) {
+	if !strings.Contains(apiRouter, `g.POST("/update", pageview.HTMLFragment, handle.Update)`) {
 		t.Fatal("译文写必须挂在调度的 POST /api/navigation/translations 上")
 	}
 

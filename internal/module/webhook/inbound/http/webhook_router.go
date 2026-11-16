@@ -7,7 +7,6 @@ import (
 
 	"go_wp/config"
 	webhookcontract "go_wp/internal/module/webhook/contract"
-	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookmodel "go_wp/internal/module/webhook/model"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
@@ -28,13 +27,13 @@ func SetupWebhookRoutes(rg *mw.RouteGroup, db *gorm.DB) (webhookcontract.Endpoin
 	h := NewHandle(svc)
 	g := rg.Group("/webhook")
 
-	g.GET("/endpoint/list", webhookenums.WebhookEndpointList, h.EndpointList)
-	g.POST("/endpoint/save", webhookenums.WebhookEndpointSave, h.EndpointSave)
-	g.POST("/endpoint/delete", webhookenums.WebhookEndpointDelete, h.EndpointDelete)
-	g.POST("/endpoint/status", webhookenums.WebhookEndpointStatus, h.EndpointStatus)
+	g.GET("/endpoint/list", h.EndpointList)
+	g.POST("/endpoint/save", h.EndpointSave)
+	g.POST("/endpoint/delete", h.EndpointDelete)
+	g.POST("/endpoint/status", h.EndpointStatus)
 
-	g.GET("/delivery/list", webhookenums.WebhookDeliveryList, h.DeliveryList)
-	g.POST("/delivery/retry", webhookenums.WebhookDeliveryRetry, h.DeliveryRetry)
+	g.GET("/delivery/list", h.DeliveryList)
+	g.POST("/delivery/retry", h.DeliveryRetry)
 
 	return svc, []lifecycle.BackgroundTask{
 		{Name: "webhook.replay", Start: func(ctx context.Context) func() {

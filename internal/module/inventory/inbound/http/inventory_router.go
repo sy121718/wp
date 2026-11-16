@@ -6,7 +6,6 @@ import (
 
 	"go_wp/config"
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productcontract "go_wp/internal/module/product/contract"
@@ -43,38 +42,38 @@ func SetupInventoryRoutes(rg *mw.RouteGroup, pages *gin.RouterGroup, db *gorm.DB
 
 	g := rg.Group("/inventory")
 
-	g.GET("/warehouse/list", inventoryenums.InventoryWarehouseList, handle.ListWarehouses)
-	g.GET("/warehouse/get", inventoryenums.InventoryWarehouseGet, handle.GetWarehouse)
-	g.POST("/warehouse/create", inventoryenums.InventoryWarehouseCreate, handle.CreateWarehouse)
-	g.POST("/warehouse/update", inventoryenums.InventoryWarehouseUpdate, handle.UpdateWarehouse)
-	g.POST("/warehouse/delete", inventoryenums.InventoryWarehouseDelete, handle.DeleteWarehouse)
+	g.GET("/warehouse/list", handle.ListWarehouses)
+	g.GET("/warehouse/get", handle.GetWarehouse)
+	g.POST("/warehouse/create", handle.CreateWarehouse)
+	g.POST("/warehouse/update", handle.UpdateWarehouse)
+	g.POST("/warehouse/delete", handle.DeleteWarehouse)
 
-	g.GET("/stock/list", inventoryenums.InventoryStockList, handle.ListStocks)
-	g.GET("/stock/sku", inventoryenums.InventoryStockSKU, handle.ListStocksBySKU)
-	g.GET("/stock/get", inventoryenums.InventoryStockGet, handle.GetStock)
-	g.POST("/stock/ensure", inventoryenums.InventoryStockEnsure, handle.EnsureStock)
+	g.GET("/stock/list", handle.ListStocks)
+	g.GET("/stock/sku", handle.ListStocksBySKU)
+	g.GET("/stock/get", handle.GetStock)
+	g.POST("/stock/ensure", handle.EnsureStock)
 
-	g.GET("/stock/alert", inventoryenums.InventoryStockAlert, handle.StockAlert)
+	g.GET("/stock/alert", handle.StockAlert)
 
-	g.POST("/stock/change", inventoryenums.InventoryStockChange, handle.ChangeStock)
-	g.POST("/stock/deduct", inventoryenums.InventoryStockDeduct, handle.DeductStock)
-	g.GET("/movement/list", inventoryenums.InventoryMovementList, handle.ListMovements)
-	g.GET("/reason/list", inventoryenums.InventoryReasonList, handle.ListReasons)
-	g.POST("/reason/create", inventoryenums.InventoryReasonCreate, handle.CreateReason)
-	g.POST("/reason/update", inventoryenums.InventoryReasonUpdate, handle.UpdateReason)
+	g.POST("/stock/change", handle.ChangeStock)
+	g.POST("/stock/deduct", handle.DeductStock)
+	g.GET("/movement/list", handle.ListMovements)
+	g.GET("/reason/list", handle.ListReasons)
+	g.POST("/reason/create", handle.CreateReason)
+	g.POST("/reason/update", handle.UpdateReason)
 
 	transferPages := NewInventoryTransferPageHandle(svc, project, nil)
 	tg := rg.Group("/inventory/transfer")
-	tg.GET("/list", inventoryenums.InventoryTransferList, transferPages.InventoryTransferListJSON)
-	tg.GET("/get", inventoryenums.InventoryTransferGet, transferPages.InventoryTransferDetail)
+	tg.GET("/list", transferPages.InventoryTransferListJSON)
+	tg.GET("/get", transferPages.InventoryTransferDetail)
 
-	tg.GET("/stock-options", inventoryenums.InventoryTransferOptions, transferPages.InventoryTransferStockOptions)
-	tg.POST("/create", inventoryenums.InventoryTransferCreate, pageview.HTMLFragment, transferPages.CreateTransfer)
-	tg.POST("/approve", inventoryenums.InventoryTransferApprove, pageview.HTMLFragment, transferPages.ApproveTransfer)
-	tg.POST("/reject", inventoryenums.InventoryTransferReject, pageview.HTMLFragment, transferPages.RejectTransfer)
-	tg.POST("/ship", inventoryenums.InventoryTransferShip, pageview.HTMLFragment, transferPages.ShipTransfer)
-	tg.POST("/receive", inventoryenums.InventoryTransferReceive, pageview.HTMLFragment, transferPages.ReceiveTransfer)
-	tg.POST("/cancel", inventoryenums.InventoryTransferCancel, pageview.HTMLFragment, transferPages.CancelTransfer)
+	tg.GET("/stock-options", transferPages.InventoryTransferStockOptions)
+	tg.POST("/create", pageview.HTMLFragment, transferPages.CreateTransfer)
+	tg.POST("/approve", pageview.HTMLFragment, transferPages.ApproveTransfer)
+	tg.POST("/reject", pageview.HTMLFragment, transferPages.RejectTransfer)
+	tg.POST("/ship", pageview.HTMLFragment, transferPages.ShipTransfer)
+	tg.POST("/receive", pageview.HTMLFragment, transferPages.ReceiveTransfer)
+	tg.POST("/cancel", pageview.HTMLFragment, transferPages.CancelTransfer)
 
 	SetupInventoryPages(rg.Registry(), pages, svc, project)
 

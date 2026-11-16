@@ -24,11 +24,10 @@ func SetupMembershipPages(reg *mw.Registry, pages *gin.RouterGroup, svc membersh
 		mw.PageAuthz("/api/membership/tier/list"),
 		pageview.Slot(MembershipTiersPageTemplate, pageview.RenderPage),
 		pageHandle.MembershipPage)
-	mw.DeclarePageGetOn(reg, "/admin/membership", "/api/membership/tier/list")
+
 	pages.GET("/membership/assignments",
 		mw.PageAuthz("/api/membership/assign/list"),
 		pageview.Slot(MembershipAssignmentsPageTemplate, pageview.RenderPage),
 		pageHandle.MembershipAssignmentsPage)
-	mw.DeclarePageGetOn(reg, "/admin/membership/assignments", "/api/membership/assign/list")
 
 }

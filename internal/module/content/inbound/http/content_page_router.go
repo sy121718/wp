@@ -54,41 +54,27 @@ func SetupContentPages(reg *mw.Registry, pages *gin.RouterGroup, contents conten
 		mw.PageAuthz("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		articlePages.ArticlesPage)
-	mw.DeclarePageGetOn(reg, "/admin/articles", "/api/content/list")
 
 	pages.GET("/articles/stale/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderBare), articlePages.ArticleStaleDrawer)
-	mw.DeclarePageGetOn(reg, "/admin/articles/stale/drawer", "/api/content/list")
 
 	pages.GET("/articles/new",
 		builtin.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost),
 		pageview.UseRenderer(pageview.RenderPage),
 		articlePages.ArticleNewPage)
-	mw.DeclarePageGetAsOn(reg, "/admin/articles/new", "/api/content/create", http.MethodPost)
+
 	pages.GET("/articles/edit",
 		mw.PageAuthz("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		articlePages.ArticleEditPage)
-	mw.DeclarePageGetOn(reg, "/admin/articles/edit", "/api/content/list")
+
 	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/create", "/api/content/create", http.MethodPost)
-	}
 
 	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/update", "/api/content/update", http.MethodPost)
-	}
 
 	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/delete", "/api/content/delete", http.MethodPost)
-	}
 
 	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/bulk-delete", "/api/content/delete", http.MethodPost)
-	}
 
 	articleTranslations := NewArticleTranslationHandle(contents)
 
@@ -99,64 +85,38 @@ func SetupContentPages(reg *mw.Registry, pages *gin.RouterGroup, contents conten
 		mw.PageAuthz("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		articleTranslations.ArticleTranslations)
-	mw.DeclarePageGetOn(reg, "/admin/articles/translations", "/api/content/list")
 
 	pages.POST("/articles/translations/save",
 		builtin.CasbinMiddlewareForPath("/api/content/update"),
 		pageview.UseRenderer(pageview.RenderPage),
 		articleTranslations.SaveArticleTranslations)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/translations/save", "/api/content/update", http.MethodPost)
-	}
 
 	pages.POST("/articles/score",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderBare),
 		articlePages.ArticleScorePanel)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/score", "/api/content/list", http.MethodGet)
-	}
 
 	pages.GET("/articles/seo/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderBare), articlePages.ArticleSeoDrawer)
-	mw.DeclarePageGetOn(reg, "/admin/articles/seo/drawer", "/api/content/list")
 
 	pages.GET("/articles/preview-frame", builtin.CasbinMiddlewareForPath("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderBare), articlePages.ArticlePreviewFrame)
-	mw.DeclarePageGetOn(reg, "/admin/articles/preview-frame", "/api/content/list")
 
 	pages.POST("/articles/link-suggestions",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleLinkSuggestions)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/link-suggestions", "/api/content/list", http.MethodGet)
-	}
 
 	pages.POST("/articles/import-preview",
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderBare),
 		articlePages.ArticleImportPreview)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/import-preview", "/api/content/list", http.MethodGet)
-	}
+
 	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/import-page", "/api/page/create", http.MethodPost)
-	}
 
 	pages.POST("/articles/publish", builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/publish", "/api/presentation/create", http.MethodPost)
-	}
 
 	pages.POST("/articles/rebuild", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/rebuild", "/api/presentation/rebuild", http.MethodPost)
-	}
 
 	pages.POST("/articles/url", builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL)
-	if reg != nil {
-		reg.DeclarePageWrite(http.MethodPost, "/admin/articles/url", "/api/presentation/update-url", http.MethodPost)
-	}
 
 }

@@ -33,7 +33,7 @@ func dualEntryTool() mcp.Tool {
 func dualEntryBindings() *mw.PermIndex {
 	return mw.BuildPermIndex([]mw.RouteSpec{{
 		Method: "POST", Path: "/api/order/list", Perm: "order:list",
-		Kind: mw.RouteProtected, AuthObject: "/api/order/list", AuthMethod: "POST",
+		AuthObject: "/api/order/list", AuthMethod: "POST",
 	}})
 }
 

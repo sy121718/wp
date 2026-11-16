@@ -28,7 +28,7 @@ cd "$ROOT_DIR"
 
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="${BACKUP_DIR:-$ROOT_DIR/.backup}/$STAMP"
-# yaml_db 从 config.yaml 的 database 段读一个键（与 check-page-get-authz.sh 同一套读法）。
+# yaml_db 从 config.yaml 的 database 段读一个键（与 check-permission-gaps.sh 同一套读法）。
 #
 # 为什么必须有它：运维脚本曾默认 user=postgres，而 config.yaml.example 是 user=root，
 # CI 的 postgres:16 容器用 POSTGRES_USER=root 建库、容器里**没有 postgres 这个 role**。

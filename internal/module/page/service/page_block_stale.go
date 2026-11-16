@@ -7,8 +7,8 @@ import (
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	publish "go_wp/pkg/publish"
 	"go_wp/pkg/logger"
+	publish "go_wp/pkg/publish"
 )
 
 // 块变更失效传播需要的三组能力。它们是反向端口：由页面、实例、项目模块实现，

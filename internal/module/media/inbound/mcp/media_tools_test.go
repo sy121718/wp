@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	mediadto "go_wp/internal/module/media/dto"
+	"go_wp/pkg/mcp"
 )
 
 type fakeMedia struct {

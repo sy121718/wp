@@ -25,7 +25,6 @@ func setupAnalyticsPageRoutes(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthz("/api/analytics/summary"),
 		pageview.Slot(AnalyticsPageTemplate, pageview.RenderPage),
 		analyticsPages.AnalyticsPage)
-	mw.DeclarePageGetOn(reg, "/admin/analytics", "/api/analytics/summary")
 
 	seoPages := NewSEOPageHandle(analytics, projects)
 
@@ -33,5 +32,5 @@ func setupAnalyticsPageRoutes(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(SEOPageTemplate, pageview.RenderPage),
 		seoPages.SEOPage)
-	mw.DeclarePageGetAsOn(reg, "/admin/seo", "/api/seo/audit", http.MethodPost)
+
 }

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
+	"go_wp/pkg/mcp"
 )
 
 type stubCustomerWriter struct {

@@ -9,9 +9,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/builder"
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/builder"
 )
 
 func (s *Service) mergeActiveTheme(ctx context.Context, projectID string, doc json.RawMessage) (json.RawMessage, error) {

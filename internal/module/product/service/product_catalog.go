@@ -11,8 +11,8 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/seo"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/seo"
 )
 
 const (

@@ -17,5 +17,5 @@ func SetupSysConfigPages(reg *mw.Registry, adminPages *gin.RouterGroup, h *Admin
 		mw.PageAuthz("/api/sysconfig/get"),
 		pageview.Slot(SystemSettingsPageTemplate, pageview.RenderPage),
 		h.SystemPage)
-	mw.DeclarePageGetOn(reg, "/admin/system", "/api/sysconfig/get")
+
 }

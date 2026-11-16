@@ -46,29 +46,25 @@ func SetupCustomerPages(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomersPage)
-	mw.DeclarePageGetOn(reg, "/admin/customers", "/api/customer/list")
 
 	pages.GET("/customers/overview",
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomerOverviewPage)
-	mw.DeclarePageGetOn(reg, "/admin/customers/overview", "/api/customer/list")
 
 	pages.GET("/customers/rfm",
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomerRfmPage)
-	mw.DeclarePageGetOn(reg, "/admin/customers/rfm", "/api/customer/list")
 
 	pages.GET("/customers/cohort",
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomerCohortPage)
-	mw.DeclarePageGetOn(reg, "/admin/customers/cohort", "/api/customer/list")
 
 	pages.GET("/customers/detail",
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomerDetailPage)
-	mw.DeclarePageGetOn(reg, "/admin/customers/detail", "/api/customer/list")
+
 }

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubQuery struct {

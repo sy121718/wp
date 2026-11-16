@@ -9,8 +9,8 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/pipeline"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 )
 
 var _ projectcontract.TemplateRefTxReader = (*Service)(nil)

@@ -3,78 +3,55 @@ package routers
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-const (
-	sessionCSRFLine = "builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),"
-	mountCall       = "adminctx.PermContextMiddleware(adminAuthzSvc)"
+// 后台页面组由 admin 模块自己构造：权限上下文中间件要用它自己的授权服务。
+// 判据因此落在模块的装配入口上，不在这里另拼一份中间件链。
+var adminAssemblePath = filepath.Join("..", "..", "internal", "module", "admin", "inbound", "http", "assemble.go")
 
-	mountCallSuffix = "adminctx.PermContextMiddleware(adminAuthzSvc))"
-)
+var permContextCall = regexp.MustCompile(`adminctx\.PermContextMiddleware\((\w+)\)`)
 
 func TestPermContextMiddlewareMountShape(t *testing.T) {
-	raw, err := os.ReadFile("assembly.go")
+	raw, err := os.ReadFile(adminAssemblePath)
 	if err != nil {
-		t.Fatalf("读取 assembly.go 失败: %v", err)
+		t.Fatalf("读取 admin 模块装配入口失败: %v", err)
 	}
-	src := string(raw)
-	lines := strings.Split(src, "\n")
+	lines := strings.Split(string(raw), "\n")
 
-	var hits []int
+	var args []string
+	var idx []int
 	for i, line := range lines {
-		if strings.Contains(line, mountCall) {
-			hits = append(hits, i)
-		}
-	}
-	if len(hits) != 2 {
-		t.Fatalf("装配层应有且仅有 2 处 %s（/admin 与编辑器组），实际 %d 处：%v\n"+
-			"少挂一处 → 那一组页面整片失去侧栏与按钮；多挂一处 → 同一请求装配两次。",
-			mountCall, len(hits), hits)
-	}
-	for _, i := range hits {
-
-		if got := strings.TrimSpace(lines[i]); got != mountCallSuffix {
-			t.Errorf("第 %d 行的挂载调用不是约定的整行形态：\n  实际: %q\n  期望: %q",
-				i+1, got, mountCallSuffix)
-		}
-		if i == 0 || strings.TrimSpace(lines[i-1]) != sessionCSRFLine {
-			t.Errorf("第 %d 行的挂载点前面不是「Session + CSRF」：\n  实际前一行: %q\n"+
-				"顺序变了就等于权限上下文先于会话跑 —— 拿不到 user_id，集合恒为空。",
-				i+1, prevLine(lines, i))
-		}
-
-		gline, ok := groupWithinThreeLines(lines, i)
-		if !ok {
-			t.Errorf("第 %d 行的挂载点上方 3 行内找不到 router.Group( —— 它不是挂在 group 链上？", i+1)
+		m := permContextCall.FindStringSubmatch(line)
+		if m == nil {
 			continue
 		}
-
-		if !strings.HasPrefix(gline, "a.") || !strings.Contains(gline, "= router.Group(\"") || !strings.HasSuffix(gline, ",") {
-			t.Errorf("第 %d 行的挂载点上方那条 group 行不是三行式的首行：%q", i+1, gline)
+		args = append(args, m[1])
+		idx = append(idx, i)
+	}
+	if len(idx) != 2 {
+		t.Fatalf("后台页面组应有且仅有 2 处 adminctx.PermContextMiddleware（/admin 与编辑器组），实际 %d 处：%v\n"+
+			"少挂一处 → 那一组页面整片失去侧栏与按钮；多挂一处 → 同一请求装配两次。", len(idx), idx)
+	}
+	if args[0] != args[1] {
+		t.Errorf("两条页面组的权限上下文用了不同实例（%q / %q）—— 同一进程里两份授权服务会分叉", args[0], args[1])
+	}
+	for _, i := range idx {
+		// 顺序固定为「页面协议 → 会话 → CSRF → 权限上下文」：权限上下文先于会话跑
+		// 就拿不到 user_id，集合恒为空。
+		if i < 2 {
+			t.Errorf("第 %d 行的挂载点上方缺少完整的中间件链", i+1)
+			continue
+		}
+		if prev := strings.TrimSpace(lines[i-1]); !strings.Contains(prev, "builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),") {
+			t.Errorf("第 %d 行前一行不是「Session + CSRF」：%q", i+1, prev)
+		}
+		if proto := strings.TrimSpace(lines[i-2]); !strings.Contains(proto, "view.HTMLPage") {
+			t.Errorf("第 %d 行上方两行不是页面协议：%q", i+1, proto)
 		}
 	}
-
-	if n := strings.Count(src, mountCall); n != 2 {
-		t.Errorf("两条链的 authz 实例不一致（%d 处同名调用）—— 同一进程里两份权限上下文会分叉", n)
-	}
-}
-
-func prevLine(lines []string, i int) string {
-	if i == 0 {
-		return ""
-	}
-	return lines[i-1]
-}
-
-func groupWithinThreeLines(lines []string, i int) (string, bool) {
-	for j := i - 1; j >= 0 && j >= i-3; j-- {
-		if strings.Contains(lines[j], "router.Group(") {
-			return strings.TrimSpace(lines[j]), true
-		}
-	}
-	return "", false
 }
 
 func TestNoShellPermContextCallSites(t *testing.T) {

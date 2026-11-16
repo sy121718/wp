@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/builder/core"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentenums "go_wp/internal/module/content/enums"
+	"go_wp/pkg/builder/core"
 )
 
 const collectionSourcePrefix = "content:"

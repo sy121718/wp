@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	"go_wp/pkg/mcp"
 )
 
 type stubStore struct {

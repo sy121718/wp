@@ -106,7 +106,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api, mw.RouteProtected), db)
+			adminAuthz := adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
 
 			_ = engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -114,7 +114,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 			authorizedAPI := mw.NewRouteGroup(
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()), mw.RouteProtected)
+					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
 			_ = pubhttp.SetupPublicationRoutes(authorizedAPI, db)
 		},

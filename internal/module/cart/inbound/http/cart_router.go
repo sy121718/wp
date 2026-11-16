@@ -88,12 +88,12 @@ func SetupCartPublicRoutes(reg *mw.Registry, router *gin.Engine, svc cartcontrac
 	if router == nil || svc == nil {
 		return
 	}
-	g := mw.NewRouteGroupIn(reg, router.Group("/api/site/cart", middleware...), mw.RouteExempt)
+	g := mw.NewRouteGroupIn(reg, router.Group("/api/site/cart", middleware...))
 	g.Use(builtin.RequestRateLimitMiddleware(90, time.Minute))
 	h := NewCartPublicHandle(svc)
-	g.GET("", "", h.View)
-	g.POST("/add", "", h.Add)
-	g.POST("/quantity", "", h.SetQuantity)
-	g.POST("/clear", "", h.Clear)
-	g.POST("/checkout", "", h.Checkout)
+	g.GET("", h.View)
+	g.POST("/add", h.Add)
+	g.POST("/quantity", h.SetQuantity)
+	g.POST("/clear", h.Clear)
+	g.POST("/checkout", h.Checkout)
 }

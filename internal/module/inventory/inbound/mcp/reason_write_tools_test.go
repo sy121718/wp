@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	inventorydto "go_wp/internal/module/inventory/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubReasonWriter struct {

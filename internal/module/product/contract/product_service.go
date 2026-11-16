@@ -3,8 +3,8 @@ package productcontract
 import (
 	"context"
 
-	"go_wp/pkg/builder/source"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/builder/source"
 )
 
 type ProductService interface {

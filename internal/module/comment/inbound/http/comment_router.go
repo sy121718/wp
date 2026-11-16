@@ -5,7 +5,6 @@ import (
 	"gorm.io/gorm"
 
 	commentcontract "go_wp/internal/module/comment/contract"
-	commentenums "go_wp/internal/module/comment/enums"
 	commentmodel "go_wp/internal/module/comment/model"
 	commentservice "go_wp/internal/module/comment/service"
 	mw "go_wp/pkg/middleware"
@@ -22,9 +21,9 @@ func SetupCommentRoutes(rg *mw.RouteGroup, pages *gin.RouterGroup, db *gorm.DB,
 
 	g := rg.Group("/comment")
 
-	g.GET("/list", commentenums.CommentList, handle.AdminList)
+	g.GET("/list", handle.AdminList)
 
-	g.POST("/review", commentenums.CommentReview, pageview.HTMLFragment, handle.Review)
+	g.POST("/review", pageview.HTMLFragment, handle.Review)
 
 	SetupCommentPages(rg.Registry(), pages, svc, projects)
 

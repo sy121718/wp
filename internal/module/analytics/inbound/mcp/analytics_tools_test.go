@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	analyticsdto "go_wp/internal/module/analytics/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubReader struct {

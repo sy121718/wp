@@ -228,6 +228,7 @@ INSERT INTO public.sys_menu_permission VALUES
 	(193, 202, 'product:brand_seo_score', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08'),
 	(194, 203, 'product:category_seo_score', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08'),
 	(195, 204, 'product:rating_add', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08'),
-	(196, 205, 'product:rating_delete', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08') ON CONFLICT DO NOTHING;
+	(196, 205, 'product:rating_delete', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08'),
+	(197, 206, 'ai:toolcall_list', '2026-11-16 11:00:00.000000+08', '2026-11-16 11:00:00.000000+08') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 196, true);
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 197, true);

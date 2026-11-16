@@ -13,14 +13,14 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/mcp"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	aiprompt "go_wp/internal/module/ai/prompt"
-	"go_wp/pkg/uispec"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/mcp"
+	"go_wp/pkg/uispec"
 	"go_wp/pkg/utils"
 )
 
@@ -66,6 +66,9 @@ type SessionService struct {
 	tools ToolProvider
 
 	toolCalls *ToolCallRecorder
+
+	// toolLog 是审计页的只读端口；与写入器共用同一个 ToolCallLogModel 实例。
+	toolLog ToolCallLogReader
 }
 
 func NewSessionService(m *aimodel.SessionModel) *SessionService { return &SessionService{model: m} }

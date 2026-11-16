@@ -131,14 +131,15 @@ func TestModuleFilesUseGivenRootAndSharedMessages(t *testing.T) {
 		}
 	}
 	router := files["inbound/http/member_card_router.go"]
-	for _, imp := range []string{root + "/pkg/middleware", root + "/internal/module/member_card/enums"} {
-		if !strings.Contains(router, imp) {
-			t.Errorf("router 缺少导入 %s", imp)
-		}
+	if !strings.Contains(router, root+"/pkg/middleware") {
+		t.Errorf("router 缺少导入 %s", root+"/pkg/middleware")
 	}
-	// 路由必须登记真实权限对象，而不是空权限 / 豁免。
-	if !strings.Contains(router, `g.GET("/demo", member_cardenums.DemoRead, handle.GetDemo)`) {
-		t.Errorf("router 未把真实权限对象登记到 GET 路由:\n%s", router)
+	// 路由只声明 handler：权限来自数据库策略，代码里不写权限码。
+	if !strings.Contains(router, `g.GET("/demo", handle.GetDemo)`) {
+		t.Errorf("router 未把 GET 路由注册到模块组:\n%s", router)
+	}
+	if strings.Contains(router, "enums.DemoRead") {
+		t.Errorf("router 不应在注册处写权限码（鉴权只读数据库策略）:\n%s", router)
 	}
 	// DTO ID 为字符串并带 form/json + required/uuid 校验。
 	req := files["dto/member_card_req.go"]

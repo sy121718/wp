@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	pagedto "go_wp/internal/module/page/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubPageWriter struct {

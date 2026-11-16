@@ -11,14 +11,14 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	mediacontract "go_wp/internal/module/media/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
-	mediacontract "go_wp/internal/module/media/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/bulkids"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 )
@@ -89,9 +89,9 @@ func (s *Service) BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (e
 	ordered, byProject := groupPageIDsByProject(ids, projectOf)
 
 	var (
-		blocked     []facing.BlockedItem
-		intents     []*deactivationIntent
-		deletedIDs  []string
+		blocked    []facing.BlockedItem
+		intents    []*deactivationIntent
+		deletedIDs []string
 	)
 	txErr := s.model.TransactionAny(ctx, func(tx *gorm.DB) error {
 		blocked, intents, deletedIDs = nil, nil, nil

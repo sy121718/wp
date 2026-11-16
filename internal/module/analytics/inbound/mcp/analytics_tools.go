@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
+	"go_wp/pkg/mcp"
 )
 
 const (

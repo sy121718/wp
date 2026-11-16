@@ -3,7 +3,6 @@ package projecthttp
 import (
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
-	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -19,10 +18,10 @@ func SetupProjectRoutes(rg *mw.RouteGroup, db *gorm.DB, dict sysconfigcontract.D
 
 	SetupThemeRoutes(rg, db)
 	g := rg.Group("/project", builtin.SessionAuthMiddleware())
-	g.POST("/create", projectenums.ProjectCreate, handle.Create)
-	g.GET("/list", projectenums.ProjectList, handle.List)
-	g.GET("/detail", projectenums.ProjectDetail, handle.Detail)
-	g.POST("/update", projectenums.ProjectUpdate, handle.Update)
+	g.POST("/create", handle.Create)
+	g.GET("/list", handle.List)
+	g.GET("/detail", handle.Detail)
+	g.POST("/update", handle.Update)
 	return svc
 }
 
@@ -32,10 +31,10 @@ func SetupThemeRoutes(rg *mw.RouteGroup, db *gorm.DB) {
 	h := &ThemeHandle{svc: svc}
 
 	g := rg.Group("/theme", builtin.SessionAuthMiddleware())
-	g.GET("/list", projectenums.ProjectThemeList, h.List)
-	g.POST("/create", projectenums.ProjectThemeCreate, h.Create)
-	g.POST("/update", projectenums.ProjectThemeUpdate, h.Update)
-	g.POST("/activate", projectenums.ProjectThemeActivate, h.Activate)
-	g.POST("/delete", projectenums.ProjectThemeDelete, h.Delete)
-	g.GET("/active", projectenums.ProjectThemeActive, h.Active)
+	g.GET("/list", h.List)
+	g.POST("/create", h.Create)
+	g.POST("/update", h.Update)
+	g.POST("/activate", h.Activate)
+	g.POST("/delete", h.Delete)
+	g.GET("/active", h.Active)
 }

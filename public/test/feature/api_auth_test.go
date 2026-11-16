@@ -83,10 +83,10 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api, mw.RouteProtected), db)
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), db)
 
 			authorizedGroup := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
-			authorizedAPI := mw.NewRouteGroup(authorizedGroup, mw.RouteProtected)
+			authorizedAPI := mw.NewRouteGroup(authorizedGroup)
 
 			projecthttp.SetupProjectRoutes(authorizedAPI, db, nil)
 

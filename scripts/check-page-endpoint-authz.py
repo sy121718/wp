@@ -10,8 +10,9 @@
 # 实例文档并触发重编译发布（已在本次修复中挂上 Casbin）。
 #
 # 判据（按**调用形状**，不按文件/目录名 —— 目录名会漂移，形状不会）：
-#   1. 第二实参是模块 enums 常量（`mw.RouteGroup.POST(..., xxxxenums.Xxx, ...)`）→ 声明式授权路由（RouteGroup 的组链
-#      自带 CasbinMiddleware，权限点声明同时供 check-permission-gaps.sh 对账）→ 免检；
+#   1. 接收者是 `*mw.RouteGroup`（模块装配函数收的 rg 参数，或装配层 `mw.NewRouteGroup(...)`
+#      的返回值）→ 该组的鉴权链由装配层决定：/api 组链已挂 CasbinMiddleware，
+#      权限码来自数据库策略，不在代码里声明 → 免检；
 #   2. 否则是原生 gin 组 → 实参里必须出现 CasbinMiddleware*，或该文件在组级
 #      `.Use(...)` 里挂了它；
 #   3. gin.Engine/Group 路径可解析为 /api/site/** → 独立访客 JSON 面，由访客认证/CSRF链处理；
@@ -33,8 +34,9 @@ ALLOW_FILE = os.path.join(ROOT, "scripts", "page-endpoint-authz-allow.txt")
 SCAN_ROOTS = ("internal", "cmd")
 NEEDLE = ".POST("
 
-# 声明式授权的第二实参：模块 enums 常量或空串（空串只允许显式豁免，由路由组 Kind 保证）。
-DECLARED_PERM_RE = re.compile(r"^(?:[a-z]+enums\.[A-Z]\w*|\"\")$")
+# 接收者是 RouteGroup 的调用点：鉴权链由装配层统一挂，代码里不写权限码。
+ROUTE_GROUP_PARAM_RE = re.compile(r"(\w+)\s+\*mw\.RouteGroup")
+ROUTE_GROUP_NEW_RE = re.compile(r"(\w+)\s*:?=\s*mw\.NewRouteGroup")
 
 
 def iter_go_files():
@@ -216,6 +218,41 @@ def line_of(clean, index):
     return clean.count("\n", 0, index) + 1
 
 
+def receiver_of(clean, index):
+    """取调用点前面的接收者标识符（`g.POST` → g），与 iter_calls 的跳过口径一致。"""
+    m = re.search(r"([A-Za-z_][\w.]*)$", clean[max(0, index - 80):index])
+    if not m:
+        return ""
+    return m.group(1).split(".")[-1]
+
+
+def chained_group_receiver(clean, index):
+    """链式注册（`rg.Group("/x").POST(...)`）里那个派生组的来源变量。"""
+    scope = clean[max(0, index - 200):index]
+    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.Group\(", scope))
+    return found[-1].group(1) if found else ""
+
+
+def route_group_vars(clean):
+    """本文件里受装配层鉴权链保护的组变量。
+
+    起点是 `*mw.RouteGroup`（装配函数参数、mw.NewRouteGroup* 的返回值）；从它们
+    `.Group(...)` 派生的子组同样继承组链（gin 的 Group 会拼接父链中间件），
+    所以按赋值关系传递到不动点。
+    """
+    names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
+    names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
+    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.Group\(", clean)
+    changed = True
+    while changed:
+        changed = False
+        for child, parent in derived:
+            if parent in names and child not in names:
+                names.add(child)
+                changed = True
+    return names
+
+
 def has_group_casbin(clean, mask):
     """组级 `.Use(...)` 里挂了 Casbin 时，该文件内的端点继承鉴权。"""
     for _, args_text in iter_calls(clean, mask, ".Use("):
@@ -277,20 +314,22 @@ def main():
     allow = load_allow()
     used = set()
     hits = []
-    stats = {"total": 0, "declared": 0, "guarded": 0, "allowed": 0, "site_api": 0}
+    stats = {"total": 0, "route_group": 0, "guarded": 0, "allowed": 0, "site_api": 0}
 
     for rel in iter_go_files():
         with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
             src = fh.read()
         clean, mask = strip_comments(src)
         group_ok = has_group_casbin(clean, mask)
+        rg_vars = route_group_vars(clean)
         for start, args_text in iter_calls(clean, mask, NEEDLE):
             args = split_args(args_text)
             if len(args) < 2:
                 continue
             stats["total"] += 1
-            if DECLARED_PERM_RE.match(args[1]):
-                stats["declared"] += 1
+            owner = receiver_of(clean, start) or chained_group_receiver(clean, start)
+            if owner in rg_vars:
+                stats["route_group"] += 1
                 continue
             if group_ok or any("CasbinMiddleware" in a for a in args[1:]):
                 stats["guarded"] += 1
@@ -326,7 +365,7 @@ def main():
 
     if hits or stale:
         print(
-            f"扫描 POST 注册点 {stats['total']} 个：声明式授权 {stats['declared']}、"
+            f"扫描 POST 注册点 {stats['total']} 个：RouteGroup（装配层挂链）{stats['route_group']}、"
             f"显式 Casbin {stats['guarded']}、访客 JSON {stats['site_api']}、豁免 {stats['allowed']}、违规 {len(hits)}、"
             f"过期豁免 {len(stale)}",
             file=sys.stderr,
@@ -334,7 +373,7 @@ def main():
         return 1
 
     print(
-        f"✓ 页面写端点鉴权齐备（POST 注册点 {stats['total']} 个：声明式授权 {stats['declared']}、"
+        f"✓ 页面写端点鉴权齐备（POST 注册点 {stats['total']} 个：RouteGroup（装配层挂链）{stats['route_group']}、"
         f"显式 Casbin {stats['guarded']}、访客 JSON {stats['site_api']}、豁免 {stats['allowed']}）"
     )
     return 0

@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"go_wp/pkg/builder/core"
 	productcontract "go_wp/internal/module/product/contract"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/builder/core"
 	"go_wp/public/test/support"
 )
 

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	commentdto "go_wp/internal/module/comment/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubReview struct {

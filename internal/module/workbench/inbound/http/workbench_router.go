@@ -98,36 +98,29 @@ func SetupWorkbenchRoutes(reg *mw.Registry, workbenchPages *gin.RouterGroup,
 	registerWorkbenchShellPages(reg, g, h)
 
 	g.GET("/workbench/preview", builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), previewContext, h.Preview)
-	mw.DeclarePageGetAsOn(reg, "/workbench/preview", "/api/page/draft/save", http.MethodPost)
+
 	g.POST("/workbench/preview", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), previewContext, h.PreviewDraft)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/preview", "/api/page/draft/save", http.MethodPost)
 
 	g.POST("/workbench/inspector", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		pageview.UseRenderer(pageview.RenderBare), h.InspectorPanel)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/inspector", "/api/page/draft/save", http.MethodPost)
 
 	g.POST("/workbench/outline", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		pageview.UseRenderer(pageview.RenderBare), h.OutlineTree)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/outline", "/api/page/draft/save", http.MethodPost)
 
 	g.POST("/workbench/seo-score", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/seo-score", "/api/page/draft/save", http.MethodPost)
 
 	g.GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), previewContext, h.BlockPreview)
-	mw.DeclarePageGetAsOn(reg, "/workbench/block/preview", "/api/block/update", http.MethodPost)
+
 	g.POST("/workbench/block/preview", builtin.CasbinMiddlewareForPath("/api/block/update"), previewContext, h.BlockPreviewDraft)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/block/preview", "/api/block/update", http.MethodPost)
 
 	g.GET("/workbench/template/preview", builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), previewContext, h.TemplatePreview)
-	mw.DeclarePageGetAsOn(reg, "/workbench/template/preview", "/api/contenttemplate/update", http.MethodPost)
+
 	g.POST("/workbench/template/preview", builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), previewContext, h.TemplatePreviewDraft)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/template/preview", "/api/contenttemplate/update", http.MethodPost)
 
 	g.POST("/workbench/instance/save", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/instance/save", "/api/presentation/rebuild", http.MethodPost)
 
 	g.POST("/workbench/navigation/create", builtin.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
-	mw.DeclarePageWriteOn(reg, http.MethodPost, "/workbench/navigation/create", "/api/navigation/create", http.MethodPost)
+
 	return h
 }
 
@@ -153,6 +146,5 @@ func registerWorkbenchShellPages(reg *mw.Registry, g *gin.RouterGroup, h *Handle
 	for _, page := range shell {
 		g.GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"),
 			pageview.UseRenderer(pageview.RenderPage), page.handler)
-		mw.DeclarePageGetOn(reg, page.path, "/api/page/list")
 	}
 }

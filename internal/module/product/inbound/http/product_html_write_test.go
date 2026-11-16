@@ -63,7 +63,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...gin.Handler
 		c.Next()
 	})
 	engine.Use(middleware...)
-	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product"), mw.RouteProtected), NewProductHandle(svc))
+	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(svc))
 	return engine
 }
 

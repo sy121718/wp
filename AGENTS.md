@@ -20,6 +20,7 @@ Model      internal/module/<mod>/model    本模块表访问
 - `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_render.go`、模板函数 `funcs.go`、嵌入 `*_embed.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
 - 前端开发体验对标 Laravel Blade 的易用性（模板继承 / 布局 / 组件复用 / 全局取词 / 表单与统一交互能力）。这只是**体验目标**，不引入 Laravel 依赖、不照搬其全部功能、不在本仓再加一层包装链。
 - 依赖方向单向：`cmd → routers → module/* → pkg/*`；`pkg` 不 import `internal`；`contract` 不被越级穿透。
+- **装配层只调度，不接线**：`internal/routers` 只装平台基础（渲染器、静态面、探针、鉴权链、路由组），再按清单调用各模块的装配入口 `Assemble(caps)`。模块之间「我需要什么 / 我能提供什么」由 `pkg/wiring` 的能力容器在收尾统一解析；装配层对业务模块只允许依赖 `contract` 与 `inbound/http`（`public/test/architecture/router_boundary_test.go`）。
 
 ## 语言
 
@@ -87,7 +88,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 包 | 只准 | 一律禁止 |
 |---|---|---|
-| routers | 装配、路由注册、渲染器装配 | 业务逻辑、SQL |
+| routers | 平台装配（渲染器、静态面、存活/就绪探针、鉴权链、路由组）与模块装配清单 | 业务逻辑、SQL、跨模块构造与注入、import 别人的 dto/service/model |
 | view（`pkg/view`） | 视图结果、成功/失败出口、页面/局部渲染与公共上下文注入、Jet 失败出口 | 业务语义、数据派生、Go 拼界面 HTML |
 | text | 按请求语言注入 `t`/`tf`/`tn` 与语言上下文（**共享渲染基础设施**）、`FactOf` 判定 | 业务语义、读模型、替业务拼成品句 |
 | builder/** | 构建期编译与组件 | 控制面 DB 写、访客请求处理 |
@@ -105,6 +106,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
 | view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口（不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装 |
 | money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice` → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
+| wiring | 装配期能力容器：`Provide`/`Require`/`Optional`/`Resolve`、平台句柄键 | 业务语义、跨模块构造细节 |
 | i18n logger database cache rls jsonx utils pathkit safepath | 基础设施 | import internal/** |
 | auth casbin crypto captcha mailer queue upload validate sitehttps sitetz datarule reqparams backpath bulkids enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
 
@@ -139,7 +141,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 1. **控制面与访问面分离**：分四档判定，不要混为一谈。
    - **普通页面 GET（访客）**：只由 PublicationStore 定位静态产物 —— 不查控制面数据库、不运行 Jet、不解释 AST；URL→文件完全由发布状态决定。
-   - **明确注册的访客业务端点**（购物车、会话、订单、AI 采集等）：按自身鉴权、CSRF、限流与模块契约处理；数据消费者用 JSON，实时业务区域可执行固定受控 Jet 模板。能力必须逐条声明权限点或访客鉴权豁免，并隔离会话、缓存、语言与产物版本。
+   - **明确注册的访客业务端点**（购物车、会话、订单、AI 采集等）：按自身鉴权、CSRF、限流与模块契约处理；数据消费者用 JSON，实时业务区域可执行固定受控 Jet 模板。能力必须在数据库侧逐条登记鉴权策略（或明确列为访客面），并隔离会话、缓存、语言与产物版本。
    - **构建与预览**：在控制面解析文档与模板，不服务访客整页请求。
    - **禁止任意运行时文档渲染**：动态业务区域不得回读页面/区块 AST，不恢复已退役的任意文档片段出口，不改变访客完整页面的静态发布主链。
 
@@ -150,6 +152,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
+8. **模块自装配**：每个模块在自己的 `inbound/http/assemble.go` 里 `Assemble(caps)`——构造本模块 model/service/handle、注册路由与 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动。加一个模块只改它自己的 Assemble 与入口清单一行，不改别人的接线：装配层不认识模块之间的依赖关系。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
 
@@ -164,7 +167,9 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - 系统数据（词条 / 权限 / 菜单 / 字典 / 默认配置）写在各表的 `data` 段，是终态快照；装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
 - 裸 SQL 只减不增（`raw_sql_boundary_test.go`）；唯一 JSON 入口 `pkg/jsonx`（`json_import_boundary_test.go`）。
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
-- 权限点：一条 API 路由一个独立权限点（常量按操作属主声明在各模块 `enums/permission_codes.go`，注册处用 `middleware.RouteGroup`/`DeclareRoute` 声明），页面路由可复用。权限名称与启停只来自数据库；启动期只核对、不反写。
+- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`middleware.RouteGroup` 不带权限参数，也没有 Declare* / 启动期核对链。
+  - 新入口的权限由数据库数据决定：人工（或 AI 开发时自己）在 `sys_permission` + `sys_casbin_rule` 各补一行；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
+  - MCP/外部入口用密钥鉴权，不参与权限码；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
 - RLS 顺序：先包 `pkg/rls.InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
 - 聚合口径：同一屏上的两个数字若回答同一批行，筛选条件抽成共享常量；多序列共用横轴时聚合粒度必须一致且由调用方统一传；桶键读回来必须还是同一时刻（`AT TIME ZONE 'UTC'` 写两遍，`::date` 不用）。
 
@@ -216,7 +221,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 **判据先于实现**：新边界先落一条判据让现状变红，再逐条修到绿；台账类判据双向登记（新增与清理未同步都判失败）。判据要指向修复方向，不能只报「违规」。门禁绿不等于没问题——启发式与台账式判据结论前要回读语义。
 
-- `public/test/architecture/`：`controller_shape_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`。
+- `public/test/architecture/`：`controller_shape_test.go`、`controller_objects_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`。
 - `scripts/`：`check-all.sh`、`check-no-internal-error-leak.sh`、`check-service-db-boundary.sh`、`check-contract-deps.sh`、`check-controller-i18n-literals.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-shell-migration.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`。
 
 ## 指针

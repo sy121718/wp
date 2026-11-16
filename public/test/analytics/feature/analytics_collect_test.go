@@ -57,7 +57,7 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	}
 	engine := gin.New()
 
-	svc, _ := analyticshttp.SetupAnalyticsRoutes(mw.NewRouteGroup(engine.Group("/api"), mw.RouteProtected), engine, db, testPepper, nil, projects)
+	svc, _ := analyticshttp.SetupAnalyticsRoutes(mw.NewRouteGroup(engine.Group("/api")), engine, db, testPepper, nil, projects)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}
 }
 

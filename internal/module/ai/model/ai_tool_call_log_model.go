@@ -51,6 +51,64 @@ func (m *ToolCallLogModel) Insert(ctx context.Context, e *AIToolCallLogEntity) e
 	return m.logs(ctx).Create(e).Error
 }
 
+// ToolCallLogFilter 是工具调用审计的筛选事实。
+//
+// UserID 是**可信身份**（认证上下文注入），不是可选条件：审计出口只能看自己的
+// 流水，查询始终带上它；其余条件只在有值时才参与。
+type ToolCallLogFilter struct {
+	UserID    int64
+	Tool      string
+	Status    string
+	SessionID int64
+	From      time.Time
+	To        time.Time
+}
+
+// apply 是唯一一份筛选条件构造：列表与 count 各建一次语句复用同一份条件。
+func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
+	q = q.Where("user_id = ?", f.UserID)
+	if f.Tool != "" {
+		q = q.Where("tool_name = ?", f.Tool)
+	}
+	if f.Status != "" {
+		q = q.Where("status = ?", f.Status)
+	}
+	if f.SessionID > 0 {
+		q = q.Where("session_id = ?", f.SessionID)
+	}
+	if !f.From.IsZero() {
+		q = q.Where("create_time >= ?", f.From)
+	}
+	if !f.To.IsZero() {
+		q = q.Where("create_time < ?", f.To)
+	}
+	return q
+}
+
+// ListPage 返回该用户的一页流水与同口径总数。
+//
+// count 与列表各建一条语句，条件都由 apply 生成：两个数字回答的是同一批行。
+// 排序稳定 id DESC，与 (user_id, id DESC) 索引方向一致。
+func (m *ToolCallLogModel) ListPage(ctx context.Context, f ToolCallLogFilter, offset, limit int) (rows []AIToolCallLogEntity, total int64, err error) {
+	// 没有可信身份就不查：返回空页而不是全表，避免调用方漏了校验时把别人的流水交出去。
+	if f.UserID <= 0 {
+		return nil, 0, nil
+	}
+	if err = f.apply(m.logs(ctx)).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if limit <= 0 {
+		limit = toolCallLogDefaultLimit
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	err = f.apply(m.logs(ctx)).Order("id DESC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
+}
+
+const toolCallLogDefaultLimit = 20
+
 func (m *ToolCallLogModel) ListBySession(ctx context.Context, sessionID int64, limit int) (rows []AIToolCallLogEntity, err error) {
 	if limit <= 0 {
 		limit = 50

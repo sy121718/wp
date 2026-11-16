@@ -7,7 +7,6 @@ import (
 	"gorm.io/gorm"
 
 	usercontract "go_wp/internal/module/user/contract"
-	userenums "go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
@@ -50,10 +49,10 @@ func SetupCustomerAdminRoutes(rg *mw.RouteGroup, svc usercontract.CustomerAdminP
 	}
 	h := NewCustomerHandle(svc)
 	g := rg.Group("/customer")
-	g.GET("/list", userenums.UserCustomerList, h.ListCustomers)
-	g.GET("/get", userenums.UserCustomerDetail, h.GetCustomer)
-	g.POST("/status", userenums.UserCustomerStatus, pageview.HTMLFragment, h.SetCustomerStatus)
-	g.POST("/unlock", userenums.UserCustomerUnlock, pageview.HTMLFragment, h.UnlockCustomer)
-	g.POST("/bulk-status", userenums.UserCustomerBulkStatus, pageview.HTMLFragment, h.BulkCustomerStatus)
-	g.POST("/bulk-unlock", userenums.UserCustomerBulkUnlock, pageview.HTMLFragment, h.BulkCustomerUnlock)
+	g.GET("/list", h.ListCustomers)
+	g.GET("/get", h.GetCustomer)
+	g.POST("/status", pageview.HTMLFragment, h.SetCustomerStatus)
+	g.POST("/unlock", pageview.HTMLFragment, h.UnlockCustomer)
+	g.POST("/bulk-status", pageview.HTMLFragment, h.BulkCustomerStatus)
+	g.POST("/bulk-unlock", pageview.HTMLFragment, h.BulkCustomerUnlock)
 }

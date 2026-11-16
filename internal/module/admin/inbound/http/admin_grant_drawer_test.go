@@ -298,7 +298,7 @@ func TestGrantSavesUseFormBodyAndTrustedOperator(t *testing.T) {
 
 func TestGrantSaveRoutesDeclareHTMLBeforeSession(t *testing.T) {
 	r := drawerEngine()
-	SetupAdminRoutes(mw.NewRouteGroup(r.Group("/api"), mw.RouteProtected), nil)
+	SetupAdminRoutes(mw.NewRouteGroup(r.Group("/api")), nil)
 	for _, path := range []string{"/api/admin/role/save", "/api/admin/menu/save", "/api/role/menu/save"} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, path, nil)

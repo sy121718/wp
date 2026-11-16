@@ -18,13 +18,9 @@ import (
 
 const routeSnapshotEnv = "WP_DUMP_ROUTES"
 
-// auditRegistry / auditPermProblems 是 assembleRouteDump 那次装配的登记索引与
-// 权限核对结果；审计输出读它们，不读包级默认实例。
-var (
-	auditRegistry     *mw.Registry
-	auditPermProblems []string
-	auditGateReady    bool
-)
+// auditRegistry 是 assembleRouteDump 那次装配的登记索引；审计输出读它，
+// 不读包级默认实例。
+var auditRegistry *mw.Registry
 
 func bootstrapRouter(t *testing.T) []string {
 	t.Helper()
@@ -72,13 +68,11 @@ func assembleRouteDump() ([]string, error) {
 		}
 	}
 	router := gin.New()
-	// 与生产同一条装配路径（SetupRoutesWithRegistry 只交回 Registry，核对结果留在实例里），
-	// 这里直接建装配实例，把「权限核对结论」和「闸门状态」一起取出来供断言。
+	// 与生产同一条装配路径（SetupRoutesWithRegistry 只交回 Registry），
+	// 这里直接建装配实例，把本次装配的登记索引取出来供审计输出。
 	asm := newAssembly(context.Background(), router)
 	runAssembly(asm, func() error { return nil })
 	auditRegistry = asm.registry
-	auditPermProblems = append([]string(nil), asm.permProblems...)
-	auditGateReady = asm.gate.allow()
 
 	lines := make([]string, 0, 512)
 	for _, r := range router.Routes() {

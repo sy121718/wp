@@ -5,7 +5,6 @@ import (
 	"errors"
 	plugincontract "go_wp/internal/module/plugin/contract"
 	plugindto "go_wp/internal/module/plugin/dto"
-	pluginenums "go_wp/internal/module/plugin/enums"
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
 	pluginmodel "go_wp/internal/module/plugin/model"
 	pluginservice "go_wp/internal/module/plugin/service"
@@ -225,19 +224,14 @@ func TestPluginPageWritesUseExistingRegisteredAPI(t *testing.T) {
 		}
 	}
 
-	pluginhttp.SetupPluginRoutes(mw.NewRouteGroup(r.Group("/api"), mw.RouteProtected), nil, nil)
-	for _, tc := range []struct {
-		path string
-		perm string
-	}{{"/api/plugin/toggle", pluginenums.PluginToggle}, {"/api/plugin/uninstall", pluginenums.PluginUninstall}} {
-		found := false
-		for _, route := range mw.RoutesOf(tc.perm) {
-			if route.Path == tc.path && route.Method == "POST" {
-				found = true
-			}
-		}
-		if !found {
-			t.Fatalf("missing permission declaration: %s", tc.path)
+	pluginhttp.SetupPluginRoutes(mw.NewRouteGroup(r.Group("/api")), nil, nil)
+	registered := map[string]bool{}
+	for _, route := range r.Routes() {
+		registered[route.Method+" "+route.Path] = true
+	}
+	for _, path := range []string{"/api/plugin/toggle", "/api/plugin/uninstall"} {
+		if !registered["POST "+path] {
+			t.Fatalf("missing route: %s", path)
 		}
 	}
 }

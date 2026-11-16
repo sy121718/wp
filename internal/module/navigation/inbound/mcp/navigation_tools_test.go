@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/mcp"
 	navigationdto "go_wp/internal/module/navigation/dto"
+	"go_wp/pkg/mcp"
 )
 
 type stubNav struct {

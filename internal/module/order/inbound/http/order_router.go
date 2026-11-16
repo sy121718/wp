@@ -21,7 +21,6 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	webhookcontract "go_wp/internal/module/webhook/contract"
 
-	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -73,49 +72,49 @@ func SetupOrderRoutes(rg *mw.RouteGroup,
 
 	g := rg.Group("/order")
 
-	g.GET("/list", orderenums.OrderList, h.ListOrders)
-	g.GET("/get", orderenums.OrderGet, h.GetOrder)
-	g.GET("/item/list", orderenums.OrderItemList, h.ListItems)
-	g.GET("/log/list", orderenums.OrderLogList, h.ListLogs)
+	g.GET("/list", h.ListOrders)
+	g.GET("/get", h.GetOrder)
+	g.GET("/item/list", h.ListItems)
+	g.GET("/log/list", h.ListLogs)
 
-	g.POST("/create", orderenums.OrderCreate, pageview.HTMLFragment, h.CreateOrder)
-	g.POST("/status", orderenums.OrderStatus, pageview.HTMLFragment, h.ChangeStatus)
-	g.POST("/cancel", orderenums.OrderCancel, pageview.HTMLFragment, h.CancelOrder)
-	g.POST("/refund", orderenums.OrderRefund, pageview.HTMLFragment, h.RefundOrder)
+	g.POST("/create", pageview.HTMLFragment, h.CreateOrder)
+	g.POST("/status", pageview.HTMLFragment, h.ChangeStatus)
+	g.POST("/cancel", pageview.HTMLFragment, h.CancelOrder)
+	g.POST("/refund", pageview.HTMLFragment, h.RefundOrder)
 
-	g.POST("/note", orderenums.OrderNote, pageview.HTMLFragment, h.UpdateOrderNote)
+	g.POST("/note", pageview.HTMLFragment, h.UpdateOrderNote)
 
 	cg := rg.Group("/order/coupon")
-	cg.GET("/list", orderenums.OrderCouponList, h.ListCoupons)
-	cg.GET("/get", orderenums.OrderCouponGet, h.GetCoupon)
-	cg.GET("/validate", orderenums.OrderCouponValidate, h.ValidateCoupon)
-	cg.GET("/redemption/list", orderenums.OrderCouponRedemption, h.ListCouponRedemptions)
+	cg.GET("/list", h.ListCoupons)
+	cg.GET("/get", h.GetCoupon)
+	cg.GET("/validate", h.ValidateCoupon)
+	cg.GET("/redemption/list", h.ListCouponRedemptions)
 
-	cg.GET("/count-audit", orderenums.OrderCouponCountAudit, h.AuditCouponCounts)
-	cg.POST("/create", orderenums.OrderCouponCreate, pageview.HTMLFragment, h.CreateCoupon)
-	cg.POST("/update", orderenums.OrderCouponUpdate, pageview.HTMLFragment, h.UpdateCoupon)
-	cg.POST("/delete", orderenums.OrderCouponDelete, pageview.HTMLFragment, h.DeleteCoupon)
+	cg.GET("/count-audit", h.AuditCouponCounts)
+	cg.POST("/create", pageview.HTMLFragment, h.CreateCoupon)
+	cg.POST("/update", pageview.HTMLFragment, h.UpdateCoupon)
+	cg.POST("/delete", pageview.HTMLFragment, h.DeleteCoupon)
 
 	sg := rg.Group("/order/shipment")
-	sg.GET("/list", orderenums.OrderShipmentList, h.ListShipments)
-	sg.GET("/pending", orderenums.OrderPendingShip, h.ListPendingShip)
-	sg.GET("/form", orderenums.OrderShipForm, h.ShipForm)
-	sg.POST("/create", orderenums.OrderShip, pageview.HTMLFragment, h.ShipOrder)
+	sg.GET("/list", h.ListShipments)
+	sg.GET("/pending", h.ListPendingShip)
+	sg.GET("/form", h.ShipForm)
+	sg.POST("/create", pageview.HTMLFragment, h.ShipOrder)
 
 	carg := rg.Group("/order/carrier")
-	carg.GET("/list", orderenums.OrderCarrierList, h.ListCarriers)
-	carg.POST("/create", orderenums.OrderCarrierCreate, pageview.HTMLFragment, h.CreateCarrier)
-	carg.POST("/update", orderenums.OrderCarrierManage, pageview.HTMLFragment, h.UpdateCarrier)
+	carg.GET("/list", h.ListCarriers)
+	carg.POST("/create", pageview.HTMLFragment, h.CreateCarrier)
+	carg.POST("/update", pageview.HTMLFragment, h.UpdateCarrier)
 
-	rg.GET("/order/currency/rate", orderenums.OrderCurrencyRateGet, h.GetCurrencyRate)
-	rg.POST("/order/currency/rate", orderenums.OrderCurrencyRateSet, pageview.HTMLFragment, h.SetCurrencyRate)
+	rg.GET("/order/currency/rate", h.GetCurrencyRate)
+	rg.POST("/order/currency/rate", pageview.HTMLFragment, h.SetCurrencyRate)
 
 	rgp := rg.Group("/order/return")
-	rgp.GET("/list", orderenums.OrderReturnList, h.ListReturns)
-	rgp.GET("/get", orderenums.OrderReturnGet, h.GetReturn)
-	rgp.POST("/approve", orderenums.OrderReturnApprove, pageview.HTMLFragment, h.ApproveReturn)
-	rgp.POST("/reject", orderenums.OrderReturnReject, pageview.HTMLFragment, h.RejectReturn)
-	rgp.POST("/receive", orderenums.OrderReturnReceive, pageview.HTMLFragment, h.ReceiveReturn)
+	rgp.GET("/list", h.ListReturns)
+	rgp.GET("/get", h.GetReturn)
+	rgp.POST("/approve", pageview.HTMLFragment, h.ApproveReturn)
+	rgp.POST("/reject", pageview.HTMLFragment, h.RejectReturn)
+	rgp.POST("/receive", pageview.HTMLFragment, h.ReceiveReturn)
 
 	SetupOrderPages(rg.Registry(), pages, svc, projects, product, warehouses, dict)
 
@@ -130,14 +129,14 @@ func SetupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontr
 	if router == nil || svc == nil {
 		return
 	}
-	publicAPI := mw.NewRouteGroupIn(reg, router.Group("/api/site/orders", middleware...), mw.RouteExempt)
+	publicAPI := mw.NewRouteGroupIn(reg, router.Group("/api/site/orders", middleware...))
 	publicAPI.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), requireVisitorOrderUser())
 	h := &PublicHandle{svc: svc}
-	publicAPI.GET("", "", h.VisitorList)
-	publicAPI.GET("/detail", "", h.VisitorDetail)
-	publicAPI.GET("/returnable", "", h.VisitorReturnable)
-	publicAPI.GET("/returns", "", h.VisitorReturns)
-	publicAPI.POST("/returns", "", h.VisitorRequestReturn)
+	publicAPI.GET("", h.VisitorList)
+	publicAPI.GET("/detail", h.VisitorDetail)
+	publicAPI.GET("/returnable", h.VisitorReturnable)
+	publicAPI.GET("/returns", h.VisitorReturns)
+	publicAPI.POST("/returns", h.VisitorRequestReturn)
 }
 func requireVisitorOrderUser() gin.HandlerFunc {
 	return func(c *gin.Context) {

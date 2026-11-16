@@ -13,13 +13,13 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"go_wp/pkg/builder"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/internal/pipeline"
+	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
 )
 
@@ -380,8 +380,6 @@ func (s *Service) resolvedTemplateFromVersion(tpl *contenttemplatemodel.Template
 		Document:     doc,
 	}, nil
 }
-
-
 
 func (s *Service) Impact(ctx context.Context, req *contenttemplatedto.ImpactReq) (res *contenttemplatedto.ImpactResp, err error) {
 	if req == nil {

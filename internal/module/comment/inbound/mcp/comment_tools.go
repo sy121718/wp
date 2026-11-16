@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	"go_wp/internal/module/comment/contract"
 	"go_wp/internal/module/comment/dto"
 	"go_wp/internal/module/comment/enums"
+	"go_wp/pkg/mcp"
 )
 
 func WriteTools(w commentcontract.ReviewWriter) ([]mcp.Tool, error) {

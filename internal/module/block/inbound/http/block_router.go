@@ -7,7 +7,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 
 	"go_wp/internal/middleware/builtin"
-	blockenums "go_wp/internal/module/block/enums"
 	mw "go_wp/pkg/middleware"
 
 	"gorm.io/gorm"
@@ -18,13 +17,13 @@ func SetupBlockRoutes(rg *mw.RouteGroup, db *gorm.DB, projects projectcontract.P
 	h := &Handle{svc: svc}
 
 	g := rg.Group("/block", builtin.SessionAuthMiddleware())
-	g.GET("/list", blockenums.BlockList, h.List)
-	g.GET("/detail", blockenums.BlockDetail, h.Detail)
-	g.POST("/create", blockenums.BlockCreate, h.Create)
-	g.POST("/update", blockenums.BlockUpdate, h.Update)
-	g.POST("/delete", blockenums.BlockDelete, h.Delete)
+	g.GET("/list", h.List)
+	g.GET("/detail", h.Detail)
+	g.POST("/create", h.Create)
+	g.POST("/update", h.Update)
+	g.POST("/delete", h.Delete)
 
-	g.POST("/bulk-delete", blockenums.BlockBulkDelete, h.BulkDelete)
-	g.POST("/clone", blockenums.BlockClone, h.CloneAST)
+	g.POST("/bulk-delete", h.BulkDelete)
+	g.POST("/clone", h.CloneAST)
 	return svc
 }

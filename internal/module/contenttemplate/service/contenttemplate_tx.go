@@ -12,8 +12,8 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/internal/pipeline"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 )
 
 var _ contenttemplatecontract.DraftDocumentWriterTx = (*Service)(nil)
