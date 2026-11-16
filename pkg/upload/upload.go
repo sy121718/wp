@@ -281,11 +281,6 @@ func Use(provider string) Client {
 	return Client{provider: normalizeProvider(provider)}
 }
 
-func UseCfg(runtime RuntimeConfig) Client {
-	cfg := runtime
-	return Client{provider: normalizeProvider(cfg.Provider), runtime: &cfg}
-}
-
 func NewUploader(provider string, request Request) Uploader {
 	return Uploader{
 		client:  Use(provider),

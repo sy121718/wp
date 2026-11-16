@@ -3,7 +3,6 @@ package response
 import (
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -114,22 +113,6 @@ func lookupTextOrEmpty(c *gin.Context, key, fallback string) (string, bool) {
 		return fallback, true
 	}
 	return "", false
-}
-
-func ErrorRows(c *gin.Context, code int, title facing.Msg, rows []facing.Labeled) {
-	parts := make([]string, 0, len(rows))
-	for _, r := range rows {
-		body := MsgText(c, r.Msg)
-		if r.Label != "" {
-			body = r.Label + "：" + body
-		}
-		parts = append(parts, body)
-	}
-	if len(parts) == 0 {
-		ErrorWithMessage(c, code, InternalText(c))
-		return
-	}
-	ErrorWithMessage(c, code, MsgText(c, title)+"："+strings.Join(parts, "；"))
 }
 
 // BadRequestForPage 是页面参数错误出口：日志带场景与内部错误，对外只给归口文案。

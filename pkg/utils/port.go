@@ -115,10 +115,6 @@ func ReleaseTCPPortIfOccupied(port int, allowedProcessNames []string) error {
 	return fmt.Errorf("端口 %d 释放失败，请手动检查占用进程", port)
 }
 
-func EnsurePortReady(serverMode string, port int) error {
-	return EnsurePortReadyWithStrategy("", serverMode, port)
-}
-
 func EnsurePortReadyWithStrategy(strategy string, serverMode string, port int) error {
 	strategy = resolvePortStrategy(strategy, serverMode)
 	mode := strings.ToLower(strings.TrimSpace(serverMode))

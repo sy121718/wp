@@ -222,33 +222,3 @@ func RefreshOnline(ctx context.Context, userID uint64, ttl time.Duration) error 
 	}
 	return client.Set(ctx, onlineKey(userID), "1", ttl).Err()
 }
-
-func IsOnline(ctx context.Context, userID uint64) (bool, error) {
-	client, err := cache.GetRedis()
-	if err != nil {
-		return false, err
-	}
-	n, err := client.Exists(ctx, onlineKey(userID)).Result()
-	if err != nil {
-		return false, err
-	}
-	return n > 0, nil
-}
-
-func GetOnlineUsers(ctx context.Context) ([]uint64, error) {
-	client, err := cache.GetRedis()
-	if err != nil {
-		return nil, err
-	}
-
-	iter := client.Scan(ctx, 0, onlinePrefix+"*", 1000).Iterator()
-	var ids []uint64
-	for iter.Next(ctx) {
-		key := iter.Val()
-		var id uint64
-		if _, err := fmt.Sscanf(key, onlinePrefix+"%d", &id); err == nil {
-			ids = append(ids, id)
-		}
-	}
-	return ids, iter.Err()
-}

@@ -163,12 +163,6 @@ func LandingProfile() *Profile {
 	}, Reason: "落地页：技术与标题/元描述权重上调，内容深度下调"}
 }
 
-func GuideProfile() *Profile {
-	return &Profile{Type: "guide", Weights: map[string]float64{
-		"content": 0.30, "keywords": 0.18, "links": 0.12, "images": 0.05,
-	}, Reason: "长文指南：内容/关键词/链接权重上调，图片权重下调"}
-}
-
 func isCJK(locale string) bool {
 	return locale == "" || strings.HasPrefix(strings.ToLower(locale), "zh")
 }

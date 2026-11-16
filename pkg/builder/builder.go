@@ -204,10 +204,6 @@ func WithProductDataSource(ds core.ProductDataSource) CompileOption {
 	return func(c *compileConfig) { c.product = ds }
 }
 
-func WithContentDataSource(ds core.ContentDataSource) CompileOption {
-	return func(c *compileConfig) { c.contentSource = ds }
-}
-
 func WithCollectionResolver(r core.CollectionResolver) CompileOption {
 	return func(c *compileConfig) { c.collection = r }
 }
@@ -578,29 +574,6 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		UIStyle:           cfg.uiStyle,
 		Features:          features,
 	}, nil
-}
-
-func RenderNodeHTML(set *jet.Set, node *core.Node, ctx *core.RenderContext) (string, error) {
-	if node == nil {
-		return "", fmt.Errorf("渲染节点为空")
-	}
-	if ctx == nil {
-		return "", fmt.Errorf("渲染上下文为空")
-	}
-
-	fragCtx := *ctx
-	fragCtx.CSS = core.DiscardCSS()
-
-	fragCtx.Features = nil
-	view, err := NodeViewOf(node, true, &fragCtx)
-	if err != nil {
-		return "", err
-	}
-	var sb strings.Builder
-	if err := renderView(set, view, &sb); err != nil {
-		return "", err
-	}
-	return sb.String(), nil
 }
 
 func RenderDocument(c *CompiledPage) (string, error) {

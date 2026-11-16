@@ -90,10 +90,6 @@ func FillNamedPlaceholders(tpl string, params map[string]string) (string, bool) 
 	return out, true
 }
 
-func ZeroNamedPlaceholders(tpl string) string {
-	return namedPlaceholderPattern.ReplaceAllString(tpl, "0")
-}
-
 func FillTranslate(tr func(key, fallback string) string, key, fallback string, params map[string]string) string {
 	if text, ok := FillNamedPlaceholders(tr(key, fallback), params); ok {
 		return text
