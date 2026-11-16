@@ -15,6 +15,7 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/database"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -76,7 +77,7 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		Status:    status,
 		OrderedAt: now, ExpectedAt: normalizeTime(req.ExpectedAt.TimePtr()),
 		Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-		Metadata: orJSON(req.Metadata, "{}"), CreatedAt: now, UpdatedAt: now,
+		Metadata: json.Or(req.Metadata, "{}"), CreatedAt: now, UpdatedAt: now,
 	}
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.m.CreatePurchaseOrderTx(ctx, tx, order, lines)
@@ -141,7 +142,7 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		order.OperatorID = strings.TrimSpace(*req.OperatorID)
 	}
 	if req.Metadata != nil {
-		order.Metadata = orJSON(req.Metadata, "{}")
+		order.Metadata = json.Or(req.Metadata, "{}")
 	}
 
 	var lines []*purchasemodel.PurchaseLineEntity
@@ -432,7 +433,7 @@ func buildPurchaseLines(projectID, orderID, warehouseCode string, rows []purchas
 			SKUCode:  skuCode,
 			Quantity: row.Quantity, ReceivedQuantity: 0, UnitPrice: row.UnitPrice,
 			Sort: sortValue, Remark: strings.TrimSpace(row.Remark),
-			Metadata: orJSON(nil, "{}"), CreatedAt: now, UpdatedAt: now,
+			Metadata: json.Or(nil, "{}"), CreatedAt: now, UpdatedAt: now,
 		})
 	}
 	return lines, nil
@@ -787,7 +788,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			SourceID: source.ID, WarehouseID: wh.ID, RequestID: requestID,
 			Status: purchaseenums.ReceiptStatusPending,
 			Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-			ReceivedAt: receivedAt, Metadata: orJSON(nil, "{}"), CreatedAt: now,
+			ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"), CreatedAt: now,
 		}
 		if cerr := s.m.CreateReceiptTx(ctx, tx, receipt, items); cerr != nil {
 			return cerr
@@ -888,7 +889,7 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 		SourceID: source.ID, WarehouseID: wh.ID, RequestID: requestID,
 		Status: purchaseenums.ReceiptStatusPending,
 		Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
-		ReceivedAt: receivedAt, Metadata: orJSON(nil, "{}"), CreatedAt: now,
+		ReceivedAt: receivedAt, Metadata: json.Or(nil, "{}"), CreatedAt: now,
 	}
 	item := &purchasemodel.ReceiptItemEntity{
 		ID: uuid.NewString(), ReceiptID: receiptID, ProjectID: projectID, LineID: nil,

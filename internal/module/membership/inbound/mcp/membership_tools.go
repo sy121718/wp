@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	"go_wp/internal/module/membership/contract"
 	"go_wp/internal/module/membership/dto"
 	"go_wp/internal/module/membership/enums"
+	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 )
 
@@ -58,7 +58,7 @@ func tierListText(list []*membershipdto.TierResp) string {
 	fmt.Fprintf(&b, "共 %d 个会员等级（由低到高）：\n", len(list))
 	for i, t := range list {
 		fmt.Fprintf(&b, "%d. id=%d「%s」· %s%s\n",
-			i+1, t.ID, emptyAsDash(t.Name), thresholdText(t), defaultSuffix(t.IsDefault))
+			i+1, t.ID, mcp.EmptyOr(t.Name, "-"), thresholdText(t), defaultSuffix(t.IsDefault))
 		if len(t.Entitlements) > 0 {
 			fmt.Fprintf(&b, "   权益：%s\n", entitlementsText(t.Entitlements))
 		}
@@ -149,7 +149,7 @@ func assignmentListText(list []*membershipdto.AssignmentResp, args memberFindArg
 	fmt.Fprintf(&b, "查到 %d 条会员归属（%s）：\n", len(list), scope)
 	for i, a := range list {
 		fmt.Fprintf(&b, "%d. 客户 id=%d · %s · 来源 %s · 生效 %s\n",
-			i+1, a.UserID, emptyAsDash(a.TierName), sourceText(a.Source), timeText(a.AssignedAt))
+			i+1, a.UserID, mcp.EmptyOr(a.TierName, "-"), sourceText(a.Source), timeText(a.AssignedAt))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -199,13 +199,6 @@ func clampLimit(n int) int {
 		return memberMaxLimit
 	}
 	return n
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 func WriteTools(w membershipcontract.Writer) ([]mcp.Tool, error) {

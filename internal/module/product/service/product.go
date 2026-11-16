@@ -22,6 +22,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -112,11 +113,11 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	}
 
 	customSKU := strings.TrimSpace(req.SKUCode)
-	metadata := orJSON(req.Metadata, "{}")
+	metadata := json.Or(req.Metadata, "{}")
 	e := &productmodel.ProductEntity{
 		ID: productID, ProjectID: projectID,
 		Name: strings.TrimSpace(req.Name), Subtitle: req.Subtitle,
-		Description: orJSON(req.Description, "{}"), Slug: slug,
+		Description: json.Or(req.Description, "{}"), Slug: slug,
 		Status: productenums.StatusDraft,
 		Unit:   req.Unit, Weight: req.Weight,
 		SEOTitle: req.SEOTitle, SEODescription: req.SEODescription,
@@ -328,7 +329,7 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 		e.DefaultImage = mediaURL(*req.DefaultImage)
 	}
 	if req.Metadata != nil {
-		e.Metadata = orJSON(req.Metadata, "{}")
+		e.Metadata = json.Or(req.Metadata, "{}")
 	}
 	if req.SKUCode != nil {
 
@@ -797,7 +798,7 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	}
 	resp := s.toListResp(e)
 	resp.ImageAlts = decodeStrings(e.ImageAlts)
-	resp.Description = orJSON(e.Description, "{}")
+	resp.Description = json.Or(e.Description, "{}")
 	resp.Subtitle = e.Subtitle
 	resp.Unit = e.Unit
 	resp.Weight = e.Weight
@@ -819,7 +820,7 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	resp.SKUCode = e.SKUCode
 	resp.DefaultPrice = e.DefaultPrice
 	resp.DefaultImage = mediaURL(e.DefaultImage)
-	resp.Metadata = orJSON(e.Metadata, "{}")
+	resp.Metadata = json.Or(e.Metadata, "{}")
 	if e.BrandID != nil {
 		resp.BrandID = *e.BrandID
 	}
@@ -1023,7 +1024,7 @@ func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
 	return &productdto.VariantResp{
 		ID: v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
 		Price: v.Price, ComparePrice: v.ComparePrice, CostPrice: v.CostPrice,
-		Image: v.Image, OptionValues: orJSON(v.OptionValues, "{}"),
+		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
 		Enabled: v.Enabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),
 	}

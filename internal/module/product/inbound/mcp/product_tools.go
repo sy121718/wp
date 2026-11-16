@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	"go_wp/pkg/mcp"
 )
 
 type AttributeWriter interface {
@@ -60,7 +60,7 @@ func attributeList(w AttributeWriter) mcp.Tool {
 					mark = "**用于变体**（这些值参与生成 SKU）"
 				}
 				fmt.Fprintf(&b, "- id=%s「%s」（key=%s，%s，%d 个取值%s）\n",
-					it.ID, it.Name, emptyAsDash(it.Key), mark, len(it.Values), attrValuesText(it.Values))
+					it.ID, it.Name, mcp.EmptyOr(it.Key, "-"), mark, len(it.Values), attrValuesText(it.Values))
 			}
 			return mcp.Result{Text: strings.TrimRight(b.String(), "\n")}, nil
 		})
@@ -553,7 +553,7 @@ func brandCreate(w TaxonomyWriter) mcp.Tool {
 			}
 			return mcp.Result{Text: fmt.Sprintf(
 				"品牌「%s」已新建（id=%s，slug=%s）。要让它挂在商品上，还得把商品的 brandId 改成这个 id。",
-				res.Name, res.ID, emptyAsDash(res.Slug))}, nil
+				res.Name, res.ID, mcp.EmptyOr(res.Slug, "-"))}, nil
 		})
 }
 
@@ -625,7 +625,7 @@ func brandUpdate(w TaxonomyWriter) mcp.Tool {
 				return mcp.Result{Text: "品牌已修改。"}, nil
 			}
 			return mcp.Result{Text: fmt.Sprintf("品牌 %s 已更新，现在叫「%s」（slug=%s）。",
-				res.ID, res.Name, emptyAsDash(res.Slug))}, nil
+				res.ID, res.Name, mcp.EmptyOr(res.Slug, "-"))}, nil
 		})
 }
 
@@ -698,7 +698,7 @@ func categoryCreate(w TaxonomyWriter) mcp.Tool {
 				level = "挂在父分类 " + res.ParentID + " 下"
 			}
 			return mcp.Result{Text: fmt.Sprintf(
-				"分类「%s」已新建（id=%s，%s，slug=%s）。", res.Name, res.ID, level, emptyAsDash(res.Slug))}, nil
+				"分类「%s」已新建（id=%s，%s，slug=%s）。", res.Name, res.ID, level, mcp.EmptyOr(res.Slug, "-"))}, nil
 		})
 }
 
@@ -976,7 +976,7 @@ func brandList(r TaxonomyReader) mcp.Tool {
 				if it == nil {
 					continue
 				}
-				fmt.Fprintf(&b, "- id=%s「%s」（slug=%s）\n", it.ID, it.Name, emptyAsDash(it.Slug))
+				fmt.Fprintf(&b, "- id=%s「%s」（slug=%s）\n", it.ID, it.Name, mcp.EmptyOr(it.Slug, "-"))
 			}
 			return mcp.Result{Text: strings.TrimRight(b.String(), "\n")}, nil
 		})
@@ -1014,7 +1014,7 @@ func categoryList(r TaxonomyReader) mcp.Tool {
 					parent = "，父级 " + it.ParentID
 				}
 				fmt.Fprintf(&b, "- %sid=%s「%s」（slug=%s%s）\n",
-					indent, it.ID, it.Name, emptyAsDash(it.Slug), parent)
+					indent, it.ID, it.Name, mcp.EmptyOr(it.Slug, "-"), parent)
 			}
 			b.WriteString("要建子分类就把父分类的 id 传给 category_create 的 parentId。")
 			return mcp.Result{Text: b.String()}, nil
@@ -1142,7 +1142,7 @@ func variantCreatedText(res *productdto.VariantResp, qty *int) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "已给商品 %s 新增变体（id=%s，SKU %s，售价 %s）。",
-		res.ProductID, res.ID, emptyAsDash(res.SKUCode), formatPrice(res.Price))
+		res.ProductID, res.ID, mcp.EmptyOr(res.SKUCode, "-"), formatPrice(res.Price))
 	if !res.Enabled {
 		b.WriteString("\n**它当前是「不可售」状态** —— 前台看不到、买不了。要开卖得改成可售。")
 	}
@@ -1231,7 +1231,7 @@ func variantUpdatedText(res *productdto.VariantResp) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "变体 %s（SKU %s）已更新。现在：售价 %s",
-		res.ID, emptyAsDash(res.SKUCode), formatPrice(res.Price))
+		res.ID, mcp.EmptyOr(res.SKUCode, "-"), formatPrice(res.Price))
 	if res.ComparePrice != nil {
 		fmt.Fprintf(&b, "，划线价 %s", formatPrice(*res.ComparePrice))
 	}
@@ -1280,11 +1280,4 @@ func variantDelete(w VariantWriter) mcp.Tool {
 
 func money(desc string) mcp.Schema {
 	return mcp.Schema{Type: "number", Description: desc}
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }

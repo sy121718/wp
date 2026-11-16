@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	"go_wp/internal/module/inventory/contract"
 	"go_wp/internal/module/inventory/dto"
 	"go_wp/internal/module/inventory/enums"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/mcp"
 )
 
 const (
@@ -81,9 +81,9 @@ func stockListText(list []*inventorydto.StockResp, args stockFindArgs) string {
 	fmt.Fprintf(&b, "查到 %d 行库存（%s）：\n", len(list), scope)
 	for i, s := range list {
 		fmt.Fprintf(&b, "%d. %s · %s · %s%s\n",
-			i+1, emptyAsDash(s.SKUCode), warehouseLabel(s), quantityText(s), externalSkuSuffix(s))
+			i+1, mcp.EmptyOr(s.SKUCode, "-"), warehouseLabel(s), quantityText(s), externalSkuSuffix(s))
 
-		ids := "      变体 " + emptyAsDash(s.VariantID)
+		ids := "      变体 " + mcp.EmptyOr(s.VariantID, "-")
 		if s.ProductID != "" {
 			ids += " · 商品 " + s.ProductID
 		}
@@ -164,8 +164,8 @@ func warehouseListText(list []*inventorydto.WarehouseResp) string {
 	fmt.Fprintf(&b, "共 %d 个仓库：\n", len(list))
 	for i, w := range list {
 		fmt.Fprintf(&b, "%d. id=%s %s（编码 %s，类型 %s，状态 %s）%s\n",
-			i+1, w.ID, emptyAsDash(w.Name), emptyAsDash(w.Code),
-			emptyAsDash(w.Type), emptyAsDash(w.Status), defaultSuffix(w.IsDefault))
+			i+1, w.ID, mcp.EmptyOr(w.Name, "-"), mcp.EmptyOr(w.Code, "-"),
+			mcp.EmptyOr(w.Type, "-"), mcp.EmptyOr(w.Status, "-"), defaultSuffix(w.IsDefault))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -185,13 +185,6 @@ func clampLimit(n int) int {
 		return stockMaxLimit
 	}
 	return n
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 func firstNonEmpty(vals ...string) string {

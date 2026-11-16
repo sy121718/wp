@@ -4,8 +4,6 @@ import (
 	"context"
 	"strings"
 
-	json "go_wp/pkg/jsonx"
-
 	"gorm.io/gorm"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
@@ -88,13 +86,6 @@ func (s *Service) recordChangesTx(ctx context.Context, tx *gorm.DB, inputs ...*m
 		return nil
 	}
 	return s.changes.RecordChangesTx(ctx, tx, inputs)
-}
-
-func orJSON(raw json.RawMessage, fallback string) json.RawMessage {
-	if len(raw) == 0 {
-		return json.RawMessage(fallback)
-	}
-	return raw
 }
 
 const skuSeparator = "_"

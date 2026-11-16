@@ -109,13 +109,6 @@ func deriveSlug(name string) string {
 	return strings.Trim(b.String(), "-")
 }
 
-func orJSON(raw json.RawMessage, fallback string) json.RawMessage {
-	if len(raw) == 0 {
-		return json.RawMessage(fallback)
-	}
-	return raw
-}
-
 func orJSONList(items []string) json.RawMessage {
 	if items == nil {
 		return json.RawMessage("[]")

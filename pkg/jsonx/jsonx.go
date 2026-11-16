@@ -70,6 +70,15 @@ func UnmarshalRead(r io.Reader, v any, opts ...jsonv2.Options) error {
 
 func Valid(b []byte) bool { return jsontext.Value(b).IsValid() }
 
+// Or 返回非空 raw；raw 为空（未提供原始 JSON）时返回 fallback 的字节。
+// 服务层写库前的空值兜底统一走这里，不再各模块自备私有副本。
+func Or(raw RawMessage, fallback string) RawMessage {
+	if len(raw) == 0 {
+		return RawMessage(fallback)
+	}
+	return raw
+}
+
 func Compact(dst *bytes.Buffer, src []byte) error {
 	v := jsontext.Value(bytes.Clone(src))
 	if err := v.Compact(); err != nil {

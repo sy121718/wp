@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/pkg/mcp"
 	"go_wp/internal/module/user/contract"
 	"go_wp/internal/module/user/dto"
 	"go_wp/internal/module/user/enums"
+	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 )
 
@@ -177,7 +177,7 @@ func findCustomersText(res *userdto.CustomerListResp) string {
 	for i, c := range res.List {
 		fmt.Fprintf(&b, "%d. id=%d %s %s %s，注册 %s，最后登录 %s%s\n",
 			i+1, c.ID, customerName(c), customerAccount(c), customerStatusOf(c),
-			emptyAsDash(c.RegisteredAtText), lastLoginText(c), lockedSuffix(c))
+			mcp.EmptyOr(c.RegisteredAtText, "-"), lastLoginText(c), lockedSuffix(c))
 	}
 	fmt.Fprintf(&b, "%s", countersText(res.Counters))
 	return strings.TrimRight(b.String(), "\n")
@@ -191,13 +191,13 @@ func describeCustomer(c *userdto.CustomerResp) string {
 	fmt.Fprintf(&b, "%s（id=%d）\n", customerName(c), c.ID)
 	fmt.Fprintf(&b, "* 账号：%s\n", customerAccount(c))
 	fmt.Fprintf(&b, "* 状态：%s；邮箱%s\n", customerStatusOf(c), verifiedText(c.EmailVerified))
-	fmt.Fprintf(&b, "* 注册：%s%s%s\n", emptyAsDash(c.RegisteredAtText),
+	fmt.Fprintf(&b, "* 注册：%s%s%s\n", mcp.EmptyOr(c.RegisteredAtText, "-"),
 		ipSuffix(c.RegisterIP), locationSuffix(c.RegisterLocation))
-	fmt.Fprintf(&b, "* 最后登录：%s%s%s\n", emptyAsDash(c.LastLoginTimeText),
+	fmt.Fprintf(&b, "* 最后登录：%s%s%s\n", mcp.EmptyOr(c.LastLoginTimeText, "-"),
 		ipSuffix(c.LastLoginIP), locationSuffix(c.LastLoginLocation))
 	fmt.Fprintf(&b, "* 登录失败次数：%d\n", c.LoginFailureCount)
 	if c.Locked {
-		fmt.Fprintf(&b, "* 当前状态：**已锁定**（到 %s）\n", emptyAsDash(c.LockedUntilText))
+		fmt.Fprintf(&b, "* 当前状态：**已锁定**（到 %s）\n", mcp.EmptyOr(c.LockedUntilText, "-"))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -266,13 +266,6 @@ func locationSuffix(loc string) string {
 		return ""
 	}
 	return "（" + loc + "）"
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 func firstNonEmpty(vals ...string) string {

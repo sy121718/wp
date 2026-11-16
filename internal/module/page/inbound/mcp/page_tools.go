@@ -7,10 +7,10 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
+	"go_wp/pkg/mcp"
 )
 
 const pageMatchLimit = 15
@@ -140,8 +140,8 @@ func matchRank(p pagedto.PageTitleResp, kw string) int {
 func writePageRows(b *strings.Builder, rows []pagedto.PageTitleResp) {
 	for i, p := range rows {
 		fmt.Fprintf(b, "%d. id=%s「%s」· 类型 %s · 线上 %s · 草稿 %s\n",
-			i+1, p.ID, emptyAsDash(p.SEOTitle), kindText(p.Kind),
-			activePathText(p), emptyAsDash(p.DraftPath))
+			i+1, p.ID, mcp.EmptyOr(p.SEOTitle, "-"), kindText(p.Kind),
+			activePathText(p), mcp.EmptyOr(p.DraftPath, "-"))
 	}
 }
 
@@ -162,7 +162,7 @@ func kindText(kind string) string {
 	case "tag":
 		return "标签页（绑定标签）"
 	}
-	return emptyAsDash(kind)
+	return mcp.EmptyOr(kind, "-")
 }
 
 func activePathText(p pagedto.PageTitleResp) string {
@@ -170,13 +170,6 @@ func activePathText(p pagedto.PageTitleResp) string {
 		return "（未发布）"
 	}
 	return *p.ActivePath
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 type pageWriter interface {
@@ -253,7 +246,7 @@ func pageCreate(w pageWriter) mcp.Tool {
 					"没发布前前台访问不到这个地址。\n"+
 					"如果站点本来就有一张同用途的页面，前台认的是原有的那张 —— "+
 					"确认一下要不要删掉这张重复的。",
-				res.ID, emptyAsDash(res.DraftPath), src)}, nil
+				res.ID, mcp.EmptyOr(res.DraftPath, "-"), src)}, nil
 		})
 }
 
@@ -306,7 +299,7 @@ func publishResultText(res *pagedto.PublishResp, action string) string {
 		return action + "。"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "页面 %s %s（状态 %s）", res.PageID, action, emptyAsDash(res.Status))
+	fmt.Fprintf(&b, "页面 %s %s（状态 %s）", res.PageID, action, mcp.EmptyOr(res.Status, "-"))
 	if p := strings.TrimSpace(res.DraftPath); p != "" {
 		fmt.Fprintf(&b, "，当前路径 %s", p)
 	}

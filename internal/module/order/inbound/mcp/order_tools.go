@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	"go_wp/pkg/mcp"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -268,13 +268,13 @@ func couponDetailText(c *orderdto.CouponResp) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "* 券码 %s（建后不可改）\n", c.Code)
-	fmt.Fprintf(&b, "* 名称：%s\n", emptyAsDash(c.Name))
+	fmt.Fprintf(&b, "* 名称：%s\n", mcp.EmptyOr(c.Name, "—"))
 	fmt.Fprintf(&b, "* 力度：%s\n", firstNonEmpty(c.DiscountLabel, couponValueText(c)))
 	fmt.Fprintf(&b, "* 门槛：%s\n", firstNonEmpty(c.MinSubtotalLabel, centsLabel(c.MinSubtotal)))
 	fmt.Fprintf(&b, "* 用量：已用 %d，总上限 %s，每人上限 %s\n",
 		c.UsedCount, usesText(c.MaxUses), usesText(c.PerUserLimit))
-	fmt.Fprintf(&b, "* 有效期：%s ~ %s（%s）\n", timeText(c.StartsAt), timeText(c.EndsAt), emptyAsDash(c.TimeZone))
-	fmt.Fprintf(&b, "* 当前状态：%s（%s）\n", couponStateText(c.State), emptyAsDash(c.StatusLabel))
+	fmt.Fprintf(&b, "* 有效期：%s ~ %s（%s）\n", timeText(c.StartsAt), timeText(c.EndsAt), mcp.EmptyOr(c.TimeZone, "—"))
+	fmt.Fprintf(&b, "* 当前状态：%s（%s）\n", couponStateText(c.State), mcp.EmptyOr(c.StatusLabel, "—"))
 	if strings.TrimSpace(c.Remark) != "" {
 		fmt.Fprintf(&b, "* 备注：%s\n", c.Remark)
 	}
@@ -320,7 +320,7 @@ func couponStateText(state string) string {
 	case "exhausted":
 		return "已用尽"
 	}
-	return emptyAsDash(state)
+	return mcp.EmptyOr(state, "—")
 }
 
 const dailyDetailDays = 14
@@ -602,7 +602,7 @@ func orderDetailText(res *orderdto.OrderDetailResp) string {
 		moneyText(o.ShippingTotal, o.Currency), moneyText(o.TaxTotal, o.Currency),
 		moneyText(o.Total, o.Currency))
 	if addr := shipAddressText(o); addr != "" {
-		fmt.Fprintf(&b, "收货：%s %s %s（%s）\n", emptyAsDash(o.ShipName), o.ShipPhone, addr, emptyAsDash(o.ShipZip))
+		fmt.Fprintf(&b, "收货：%s %s %s（%s）\n", mcp.EmptyOr(o.ShipName, "—"), o.ShipPhone, addr, mcp.EmptyOr(o.ShipZip, "—"))
 	}
 	if o.PaymentMethod != "" {
 		fmt.Fprintf(&b, "支付方式：%s。\n", firstNonEmpty(o.PaymentMethodTitle, o.PaymentMethod))
@@ -623,7 +623,7 @@ func orderDetailText(res *orderdto.OrderDetailResp) string {
 				name += " / " + it.VariantLabel
 			}
 			fmt.Fprintf(&b, "%d. %s，SKU %s，单价 %s × %d = %s\n",
-				i+1, name, emptyAsDash(it.SKU), moneyText(it.UnitPrice, o.Currency), it.Quantity,
+				i+1, name, mcp.EmptyOr(it.SKU, "—"), moneyText(it.UnitPrice, o.Currency), it.Quantity,
 				moneyText(it.LineTotal, o.Currency))
 		}
 	}
@@ -634,7 +634,7 @@ func orderDetailText(res *orderdto.OrderDetailResp) string {
 		for i, lg := range res.Logs {
 			fmt.Fprintf(&b, "%d. %s → %s，%s %s，%s\n",
 				i+1, orderStatusText(lg.FromStatus), orderStatusText(lg.ToStatus),
-				emptyAsDash(lg.OperatorName), operatorTypeText(lg.OperatorType),
+				mcp.EmptyOr(lg.OperatorName, "—"), operatorTypeText(lg.OperatorType),
 				lg.CreateTime.Time().Format("2006-01-02 15:04"))
 		}
 	}
@@ -697,13 +697,6 @@ func moneyText(cents int64, currency string) string {
 		return c + " " + yuan
 	}
 	return strconv.FormatInt(cents, 10) + " 分"
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "—"
-	}
-	return s
 }
 
 func dashIfEmpty(s string) string {
@@ -1291,8 +1284,8 @@ func returnRespText(r *orderdto.ReturnResp) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "* 退货单号 %s（id=%d），对应订单 %s\n",
-		emptyAsDash(r.ReturnNo), r.ID, emptyAsDash(r.OrderNo))
-	fmt.Fprintf(&b, "* 客户：%s %s\n", emptyAsDash(r.CustomerName), emptyAsDash(r.CustomerEmail))
+		mcp.EmptyOr(r.ReturnNo, "—"), r.ID, mcp.EmptyOr(r.OrderNo, "—"))
+	fmt.Fprintf(&b, "* 客户：%s %s\n", mcp.EmptyOr(r.CustomerName, "—"), mcp.EmptyOr(r.CustomerEmail, "—"))
 	fmt.Fprintf(&b, "* 状态：%s\n", returnStatusText(r.Status, r.StatusLabel))
 	fmt.Fprintf(&b, "* 退款额：%s", firstNonEmpty(r.RefundLabel, centsLabel(r.RefundAmount)))
 	return b.String()
@@ -1306,7 +1299,7 @@ func returnListText(res *orderdto.ReturnListResp) string {
 	fmt.Fprintf(&b, "共 %d 条，本页 %d 条：\n", res.Total, len(res.List))
 	for i, r := range res.List {
 		fmt.Fprintf(&b, "%d. id=%d %s · 订单 %s · 客户 %s · 退款 %s · %s · 提交 %s\n",
-			i+1, r.ID, emptyAsDash(r.ReturnNo), emptyAsDash(r.OrderNo),
+			i+1, r.ID, mcp.EmptyOr(r.ReturnNo, "—"), mcp.EmptyOr(r.OrderNo, "—"),
 			firstNonEmpty(r.CustomerEmail, r.CustomerName, "-"),
 			firstNonEmpty(r.RefundLabel, centsLabel(r.RefundAmount)),
 			returnStatusText(r.Status, r.StatusLabel), r.CreateTime.String())
@@ -1322,31 +1315,31 @@ func returnDetailText(d *orderdto.ReturnDetailResp) string {
 	var b strings.Builder
 	b.WriteString(returnRespText(r))
 	b.WriteString("\n")
-	fmt.Fprintf(&b, "* 申请理由：%s\n", emptyAsDash(r.Reason))
+	fmt.Fprintf(&b, "* 申请理由：%s\n", mcp.EmptyOr(r.Reason, "—"))
 	if len(r.Items) > 0 {
 		b.WriteString("* 退货明细（退款额是按这些逐条算的，不是整单金额）：\n")
 		for _, it := range r.Items {
 			fmt.Fprintf(&b, "  - %s %s ×%d，退 %s\n",
-				emptyAsDash(it.ProductName), emptyAsDash(it.VariantLabel), it.Quantity,
+				mcp.EmptyOr(it.ProductName, "—"), mcp.EmptyOr(it.VariantLabel, "—"), it.Quantity,
 				firstNonEmpty(it.RefundLabel, centsLabel(it.RefundAmount)))
 		}
 	}
 	if d.Order != nil {
 		fmt.Fprintf(&b, "* 订单：%s，状态 %s，金额 %s\n",
-			emptyAsDash(d.Order.OrderNo), orderStatusText(d.Order.Status),
+			mcp.EmptyOr(d.Order.OrderNo, "—"), orderStatusText(d.Order.Status),
 			moneyText(d.Order.Total, d.Order.Currency))
 	}
 	if strings.TrimSpace(r.AdminNote) != "" {
 		fmt.Fprintf(&b, "* 审阅备注：%s\n", r.AdminNote)
 	}
 	if r.ReviewedAt != nil {
-		fmt.Fprintf(&b, "* 审阅于 %s（%s）\n", r.ReviewedAt.String(), emptyAsDash(r.ReviewerName))
+		fmt.Fprintf(&b, "* 审阅于 %s（%s）\n", r.ReviewedAt.String(), mcp.EmptyOr(r.ReviewerName, "—"))
 	}
 	if r.ReceivedAt != nil {
 		fmt.Fprintf(&b, "* 收货于 %s\n", r.ReceivedAt.String())
 	}
 	if r.RefundedAt != nil {
-		fmt.Fprintf(&b, "* 退款于 %s（流水 %s）", r.RefundedAt.String(), emptyAsDash(r.TransactionID))
+		fmt.Fprintf(&b, "* 退款于 %s（流水 %s）", r.RefundedAt.String(), mcp.EmptyOr(r.TransactionID, "—"))
 	}
 	return b.String()
 }
@@ -1369,5 +1362,5 @@ func returnStatusText(status, label string) string {
 	case "cancelled":
 		return "已撤销"
 	}
-	return emptyAsDash(status)
+	return mcp.EmptyOr(status, "—")
 }

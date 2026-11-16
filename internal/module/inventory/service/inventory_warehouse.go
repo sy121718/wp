@@ -60,7 +60,7 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 		Code: code, Name: name, Type: typ, Status: status,
 		Sort: req.Sort, DeductPriority: priority,
 		Config:    config,
-		Metadata:  orJSON(req.Metadata, "{}"),
+		Metadata:  json.Or(req.Metadata, "{}"),
 		CreatedAt: now, UpdatedAt: now,
 	}
 	// 查重、是否首个仓（默认）、建行与清旧默认必须在同一事务：
@@ -170,7 +170,7 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 	}
 	e.Config = config
 	if req.Metadata != nil {
-		e.Metadata = orJSON(req.Metadata, "{}")
+		e.Metadata = json.Or(req.Metadata, "{}")
 	}
 
 	if req.IsDefault != nil && !*req.IsDefault && e.IsDefault {
@@ -350,13 +350,6 @@ func toWarehouseResp(e *inventorymodel.WarehouseEntity) *inventorydto.WarehouseR
 		resp.ThirdParty = warehouseThirdPartyResp(e.Config)
 	}
 	return resp
-}
-
-func orJSON(raw json.RawMessage, fallback string) json.RawMessage {
-	if len(raw) == 0 {
-		return json.RawMessage(fallback)
-	}
-	return raw
 }
 
 const maxCredentialLen = 512

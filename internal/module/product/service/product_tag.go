@@ -604,7 +604,7 @@ func toTagResp(e *productmodel.ProductTagEntity) *productdto.TagResp {
 	resp := &productdto.TagResp{
 		ID: e.ID, ProjectID: e.ProjectID, Name: e.Name, Slug: e.Slug,
 		Kind: e.Kind, RuleType: e.RuleType,
-		RuleParams: orJSON(e.RuleParams, "{}"),
+		RuleParams: json.Or(e.RuleParams, "{}"),
 		RuleValues: tagRuleValues(e.RuleParams),
 		Sort:       e.Sort,
 		CreatedAt:  utils.NewJSONTime(e.CreatedAt),

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	"go_wp/pkg/mcp"
 )
 
 type ContentWriter interface {
@@ -110,7 +110,7 @@ func describeContent(res *contentdto.ContentResp) string {
 	out := "内容 " + res.EntityType + " / " + res.Slug + "（id=" + res.ID +
 		"，revision=" + strconv.FormatInt(res.Revision, 10) + "）\n"
 
-	out += "- 更新时间: " + emptyAsDash(res.UpdatedAt) + "\n"
+	out += "- 更新时间: " + mcp.EmptyOr(res.UpdatedAt, "（空）") + "\n"
 	for _, f := range contentcontract.FieldWhitelist(res.EntityType) {
 		v, ok := res.Data[f]
 		if !ok {
@@ -120,13 +120,6 @@ func describeContent(res *contentdto.ContentResp) string {
 		out += "- " + f + ": " + stringify(v) + "\n"
 	}
 	return out
-}
-
-func emptyAsDash(v string) string {
-	if strings.TrimSpace(v) == "" {
-		return "（空）"
-	}
-	return v
 }
 
 func stringify(v any) string {

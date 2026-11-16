@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
+	"go_wp/pkg/mcp"
 )
 
 type dirReader interface {
@@ -212,7 +212,7 @@ func navigationCreatedText(res *navigationdto.NavigationResp, args navigationCre
 	}
 	return fmt.Sprintf("导航项「%s」已新增（id=%s，%s，链接 %s）。\n"+
 		"它要等前台菜单缓存刷新后才会显示出来；如果立刻看不到，先去后台菜单页点一下刷新。",
-		res.Title, res.ID, where, emptyAsDash(res.Path))
+		res.Title, res.ID, where, mcp.EmptyOr(res.Path, "-"))
 }
 
 type navigationUpdateArgs struct {
@@ -292,7 +292,7 @@ func navigationUpdate(w dirWriter) mcp.Tool {
 			}
 			return mcp.Result{Text: fmt.Sprintf(
 				"导航项 %s 已更新，现在是「%s」（%s，链接 %s）。",
-				res.ID, res.Title, level, emptyAsDash(res.Path))}, nil
+				res.ID, res.Title, level, mcp.EmptyOr(res.Path, "-"))}, nil
 		})
 }
 
@@ -319,11 +319,4 @@ func navigationDelete(w dirWriter) mcp.Tool {
 				"导航项 %s 已删除，它下面的子菜单也一并消失了。"+
 					"前台要等菜单缓存刷新后才看不到它。", args.ID)}, nil
 		})
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }

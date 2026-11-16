@@ -74,7 +74,7 @@ func (s *Service) CreateSource(ctx context.Context, req *purchasedto.CreateSourc
 		Code: code, Name: name, Type: sourceType,
 		RelatedParty: related, SettlePrice: settle, Status: status,
 		Config: config, Sort: req.Sort,
-		Metadata:  orJSON(req.Metadata, "{}"),
+		Metadata:  json.Or(req.Metadata, "{}"),
 		CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -185,7 +185,7 @@ func (s *Service) UpdateSource(ctx context.Context, req *purchasedto.UpdateSourc
 			e.Sort = *req.Sort
 		}
 		if req.Metadata != nil {
-			e.Metadata = orJSON(req.Metadata, "{}")
+			e.Metadata = json.Or(req.Metadata, "{}")
 		}
 		e.Type = sourceType
 		e.RelatedParty = related
@@ -489,7 +489,7 @@ func toSourceResp(e *purchasemodel.SourceEntity) *purchasedto.SourceResp {
 	return &purchasedto.SourceResp{
 		ID: e.ID, ProjectID: e.ProjectID, Code: e.Code, Name: e.Name,
 		Type: e.Type, RelatedParty: e.RelatedParty, SettlePrice: e.SettlePrice,
-		Status: e.Status, Config: orJSON(e.Config, "{}"), Sort: e.Sort,
+		Status: e.Status, Config: json.Or(e.Config, "{}"), Sort: e.Sort,
 		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
 	}
 }

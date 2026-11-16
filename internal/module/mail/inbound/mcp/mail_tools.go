@@ -7,11 +7,11 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/mcp"
 )
 
 func CampaignWriteTools(w mailcontract.CampaignWriter) ([]mcp.Tool, error) {
@@ -604,7 +604,7 @@ func contactListText(res *maildto.ContactListResp) string {
 	fmt.Fprintf(&b, "找到 %d 位（共 %d 位符合条件）：\n", len(res.Items), res.Total)
 	for i, c := range res.Items {
 		fmt.Fprintf(&b, "%d. id=%d %s %s · %s%s%s\n",
-			i+1, c.ID, emptyAsDash(c.Email), nameSuffix(c.Name),
+			i+1, c.ID, mcp.EmptyOr(c.Email, "-"), nameSuffix(c.Name),
 			contactStatusText(c.Status), tagSuffix(c.Tags), sourceSuffix(c))
 	}
 	return strings.TrimRight(b.String(), "\n")
@@ -695,7 +695,7 @@ func campaignListText(res *maildto.CampaignListResp) string {
 	fmt.Fprintf(&b, "共 %d 个活动，最近 %d 个：\n", res.Total, len(res.Items))
 	for i, c := range res.Items {
 		fmt.Fprintf(&b, "%d. id=%d「%s」%s · 目标 %d 人、已发 %d、失败 %d%s\n",
-			i+1, c.ID, emptyAsDash(c.Name), campaignStatusText(c.Status),
+			i+1, c.ID, mcp.EmptyOr(c.Name, "-"), campaignStatusText(c.Status),
 			c.TotalCount, c.SentCount, c.FailedCount, campaignTimeSuffix(c))
 	}
 	return strings.TrimRight(b.String(), "\n")
@@ -772,7 +772,7 @@ func campaignReportText(res *maildto.CampaignReport) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "活动「%s」（id=%d，%s）的效果：\n",
-		emptyAsDash(res.Campaign.Name), res.Campaign.ID, campaignStatusText(res.Campaign.Status))
+		mcp.EmptyOr(res.Campaign.Name, "-"), res.Campaign.ID, campaignStatusText(res.Campaign.Status))
 	fmt.Fprintf(&b, "* 投递：目标 %d 人，送达 %d，失败 %d\n", res.Target, res.Sent, res.Failed)
 	fmt.Fprintf(&b, "* 打开：%d 人（%d 次），打开率 %.1f%%\n", res.Opened, res.OpenEvents, res.OpenRate)
 	fmt.Fprintf(&b, "* 点击：%d 人（%d 次），点击率 %.1f%%\n", res.Clicked, res.ClickEvents, res.ClickRate)
@@ -790,7 +790,7 @@ func linkStatText(links []maildto.LinkStat) string {
 	var b strings.Builder
 	for i, l := range links {
 
-		fmt.Fprintf(&b, "  %d. %s — %d 次点击、%d 人\n", i+1, emptyAsDash(l.URL), l.Total, l.Contacts)
+		fmt.Fprintf(&b, "  %d. %s — %d 次点击、%d 人\n", i+1, mcp.EmptyOr(l.URL, "-"), l.Total, l.Contacts)
 	}
 	return b.String()
 }
@@ -803,13 +803,6 @@ func clampMailPageSize(n int) int {
 		return mailMaxPageSize
 	}
 	return n
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 type TemplateWriter interface {

@@ -6,10 +6,10 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	"go_wp/pkg/mcp"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
+	"go_wp/pkg/mcp"
 )
 
 const (
@@ -231,7 +231,7 @@ func WriteTools(w blockcontract.BlockWriter, r blockcontract.BlockReader, store 
 			if err := w.Delete(ctx, &blockdto.DeleteReq{ID: blockID}); err != nil {
 				return mcp.Result{}, err
 			}
-			text := fmt.Sprintf("块「%s」（id=%s）已删除。", emptyAsDash(name), blockID)
+			text := fmt.Sprintf("块「%s」（id=%s）已删除。", mcp.EmptyOr(name, "-"), blockID)
 			return mcp.Result{Text: text}, nil
 		})
 
@@ -249,8 +249,8 @@ func blockListText(res []blockdto.BlockResp) string {
 	for i := range res {
 		blk := &res[i]
 		fmt.Fprintf(&b, "%d. id=%s「%s」· 类型 %s · 分类 %s · %s\n",
-			i+1, blk.ID, emptyAsDash(blk.Name), emptyAsDash(blk.Kind),
-			emptyAsDash(blk.Category), reuseModeText(blk.ReuseMode))
+			i+1, blk.ID, mcp.EmptyOr(blk.Name, "-"), mcp.EmptyOr(blk.Kind, "-"),
+			mcp.EmptyOr(blk.Category, "-"), reuseModeText(blk.ReuseMode))
 	}
 	return b.String()
 }
@@ -260,9 +260,9 @@ func blockDetailText(blk *blockdto.BlockResp) string {
 		return "没有这个块。"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "* 名称：%s\n", emptyAsDash(blk.Name))
+	fmt.Fprintf(&b, "* 名称：%s\n", mcp.EmptyOr(blk.Name, "-"))
 	fmt.Fprintf(&b, "* id=%s，工程 %s\n", blk.ID, blk.ProjectID)
-	fmt.Fprintf(&b, "* 类型：%s，分类：%s\n", emptyAsDash(blk.Kind), emptyAsDash(blk.Category))
+	fmt.Fprintf(&b, "* 类型：%s，分类：%s\n", mcp.EmptyOr(blk.Kind, "-"), mcp.EmptyOr(blk.Category, "-"))
 	fmt.Fprintf(&b, "* %s\n", reuseModeText(blk.ReuseMode))
 	fmt.Fprintf(&b, "* 文档：%d 字节（结构由编辑器维护）\n", len(blk.Document))
 	fmt.Fprintf(&b, "* 版本 %d\n* 更新于 %s", blk.Version, blk.UpdatedAt.String())
@@ -276,7 +276,7 @@ func reuseModeText(mode string) string {
 	case blockReuseTemplate:
 		return "复用模式 template（插入时复制一份，改它不影响已插入的页面）"
 	}
-	return "复用模式 " + emptyAsDash(mode)
+	return "复用模式 " + mcp.EmptyOr(mode, "-")
 }
 
 func reuseModeNote(mode string) string {
@@ -284,13 +284,6 @@ func reuseModeNote(mode string) string {
 		return "它是 template 模式：别的页面插入时会复制一份，之后改这个块不会影响那些页面。"
 	}
 	return "它是 global 模式：**改这个块的内容，所有引用它的页面都会跟着变**，改完记得重新发布。"
-}
-
-func emptyAsDash(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "-"
-	}
-	return s
 }
 
 func firstNonEmpty(vals ...string) string {

@@ -356,11 +356,11 @@ func (s *Service) adjustmentProductNames(ctx context.Context, projectID string, 
 func toAdjustmentResp(e *productmodel.PriceAdjustmentEntity, items []*productdto.PriceAdjustmentItemResp) *productdto.PriceAdjustmentResp {
 	resp := &productdto.PriceAdjustmentResp{
 		ID: e.ID, ProjectID: e.ProjectID,
-		RuleType: e.RuleType, RuleParams: orJSON(e.RuleParams, "{}"),
+		RuleType: e.RuleType, RuleParams: json.Or(e.RuleParams, "{}"),
 		RuleValues:   pricingRuleValues(e.RuleType, e.RuleParams),
 		Rounding:     e.Rounding,
 		Scope:        e.Scope,
-		Filter:       orJSON(e.Filter, "{}"),
+		Filter:       json.Or(e.Filter, "{}"),
 		FilterParts:  pricingFilterParts(e.Filter),
 		VariantCount: e.VariantCount,
 		ChangedCount: e.ChangedCount,
