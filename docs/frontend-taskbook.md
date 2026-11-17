@@ -178,7 +178,8 @@ bash scripts/check-no-internal-error-leak.sh
 
 1. 按实际 import 确认 `pageview` / `view` 别名，缺少的逐文件补齐。
 2. 文案 key、参数、fallback、状态码和错误数据逐类核对。找不到来源或当前事实契约承载不了时，登记具体阻塞并解决本任务范围内的错误事实传递；不得编造 key、丢字段，也不得留下旧出口后宣布归零完成。若解决需要越过已定边界，中止并说明原因。
-3. 不在模板/handler 预先取词，不改 `pkg/response` 的既有实现，不为数据路由强加 HTML 标记，不新增兼容双轨。
+3. 原调用传入的是成品中文句（如 `NotFound(c, "请求的资源不存在")`）时，优先登记正式 key；确无 key 才交 `facing.NewText`。禁止把中文直句传给 `facing.New`：它会被当成 key，缺词后统一出口退成归口文案。模块骨架 `pkg/scaffold` 与生成物同步改造。
+4. 不在模板/handler 预先取词，不改 `pkg/response` 的既有实现，不为数据路由强加 HTML 标记，不新增兼容双轨。
 4. 建立 `METHOD + PATH + 包 + 接收者类型 + 方法` 的路由清单，跟踪路由组、别名、多行注册、包装函数和提前拒绝中间件。文本扫描仅用于候选发现；禁止再把“只看同一行的 h.Method”当作准确路由解析。
 5. 只对明确返回界面的路由检查或补齐 HTML 协议标记，数据端点继续明确 JSON。路由声明在鉴权、CSRF、限流等提前拒绝前可识别。
 
@@ -187,6 +188,7 @@ bash scripts/check-no-internal-error-leak.sh
 ```bash
 go test ./pkg/view/ -run 'TestFailureProtocol|TestDataRouteCannotBecomeHTML|TestFailureWriter' -v
 go test ./pkg/response/ -run 'TestErrorAuto|TestBadRequestForPage' -v
+go test ./public/test/architecture/ -run TestHandlersUseUnifiedFailureExit -v
 bash scripts/check-no-internal-error-leak.sh
 ```
 

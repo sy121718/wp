@@ -110,3 +110,13 @@
 
 - 浏览器 Network 面板的“首屏 0 请求 / 首次需求 1 次请求”未在本环境实际打开浏览器核对；以静态入口核对 + Node 加载场景覆盖，后续可在浏览器验收时补录。
 - T6 只覆盖已盘点的消费者（iconfield、workspace、canvas、controls/text）；若后续新增 `WPIcons` 直读点，应接入同一 `WBUI.ensureIcons` 入口。
+
+### 偏移修复：批 2 失败出口接线
+
+- 状态：完成。
+- 404：`internal/routers/routes.go` 把中文成品句传给 `facing.New`，被当成 key 后退成归口文案；改用已登记的 `enums.ErrNotFound`。
+- navigation：`facing.New(navigationErrText(...))` 把 `key: tail` 拍平成 key；改为有明细时交 `facing.NewText`，其余交原始错误事实；JSON 保持 ASCII 分隔，HTML 使用请求语言分隔。
+- project：删除 `facing.IsBusinessKey` 形状猜测；service 哨兵已是 `facing` 事实，直接交 `FailStatus`。
+- scaffold：生成器改用 `binding.ParseQuery` + `view.FailParam/FailScene`，模块编译闭包补 `pkg/binding`。
+- 加强：`pkg/view/jet.BuildFailureData` 识别 `TextError`，HTML 失败片段可显示成品句；新增 architecture 门禁禁止 handler/routers 直接写 `response.Error*`，并禁止中文直句传给 `facing.New`。
+- 验收：`go build ./...`、architecture 全绿、`pkg/view|response|facing|scaffold` 测试、navigation/project 包测试、静态失败写入扫描 0。
