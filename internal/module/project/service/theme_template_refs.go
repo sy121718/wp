@@ -58,14 +58,6 @@ func (s *Service) ListThemeTemplateRefsTx(ctx context.Context, tx *gorm.DB, proj
 	return out, nil
 }
 
-// SetTemplateExistencePort 注入模板存在性复核端口。
-//
-// 主题设置保存结构模板绑定时，写事务持同一工程内容写锁并确认模板仍存在；
-// 端口缺失时只要设置里引用了结构模板就拒绝写入（fail-closed）。
-func (s *Service) SetTemplateExistencePort(port contenttemplatecontract.TemplateExistenceTxReader) {
-	s.templateCheck = port
-}
-
 // lockAndCheckThemeRefsTx 在主题写事务内先取工程内容写锁，再确认新引用的结构模板仍存在。
 func (s *Service) lockAndCheckThemeRefsTx(ctx context.Context, tx *gorm.DB, projectID string, settings json.RawMessage) error {
 	ids := templateIDsInThemeSettings(settings)

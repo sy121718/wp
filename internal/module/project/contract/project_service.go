@@ -30,7 +30,6 @@ type RetentionPolicyReader interface {
 var ParseSiteSettings = projectdto.ParseSiteSettings
 
 type ProjectService interface {
-	SetLocaleRetirePort(port LocaleRetirePort)
 	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
 
 	List(ctx context.Context) (res []projectdto.ProjectResp, err error)

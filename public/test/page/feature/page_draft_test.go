@@ -50,7 +50,7 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	// 与生产装配一致注入端口，否则引用模板的写入会 fail-closed。
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	svc.SetTemplateExistencePort(tplSvc)
-	projects.SetTemplateExistencePort(tplSvc)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: tplSvc})
 	return db, svc, project.ID
 }
 

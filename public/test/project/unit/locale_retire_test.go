@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 )
 
 type stubRetire struct {
@@ -37,7 +38,7 @@ func TestSaveLocalesRequiresConfirmBeforeRetiring(t *testing.T) {
 	}
 
 	stub := &stubRetire{impact: map[string]int{"en-US": 3}}
-	svc.SetLocaleRetirePort(stub)
+	svc.Link(projectservice.ProjectLinkDeps{LocaleRetire: stub})
 
 	_, err := svc.SaveLocales(ctx, &projectdto.LocalesSaveReq{
 		ProjectID: projectID,

@@ -35,11 +35,28 @@ type Service struct {
 	templateCheck contenttemplatecontract.TemplateExistenceTxReader
 }
 
-func (s *Service) SetStructureTemplateOptionsPort(p projectcontract.StructureTemplateOptionsPort) {
-	s.structureTemplateOpts = p
+// ProjectLinkDeps 是工程的晚接依赖：结构模板选项、模板存在性复核与语言退役。
+type ProjectLinkDeps struct {
+	StructureTemplates projectcontract.StructureTemplateOptionsPort
+	TemplateExistence  contenttemplatecontract.TemplateExistenceTxReader
+	LocaleRetire       projectcontract.LocaleRetirePort
 }
 
-func (s *Service) SetLocaleRetirePort(port projectcontract.LocaleRetirePort) { s.retire = port }
+// Link 接齐工程的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d ProjectLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.StructureTemplates != nil {
+		s.structureTemplateOpts = d.StructureTemplates
+	}
+	if d.TemplateExistence != nil {
+		s.templateCheck = d.TemplateExistence
+	}
+	if d.LocaleRetire != nil {
+		s.retire = d.LocaleRetire
+	}
+}
 
 // NewService 接数据库句柄，在本模块内组合 Model。
 func NewService(db *gorm.DB) *Service {

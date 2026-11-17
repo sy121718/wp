@@ -47,6 +47,7 @@ import (
 	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projecthttp "go_wp/internal/module/project/inbound/http"
+	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
@@ -237,7 +238,7 @@ func (a *assembly) mountModules() {
 		Pages:       pageSvc,
 		Instances:   instances,
 	})
-	projectMod.Link(projecthttp.ProjectLinkDeps{
+	projectMod.Link(projectservice.ProjectLinkDeps{
 		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
 		TemplateExistence:  templates,
 		LocaleRetire:       pageSvc,

@@ -88,7 +88,7 @@ func bindThemeStructure(t *testing.T, db *gorm.DB, projectID string, settings ma
 	projects := projectservice.NewService(db)
 	// 主题写入同样在事务内复核结构模板引用；夹具必须像生产装配那样注入端口，
 	// 否则任何带 headerTemplateId 的主题写入都会 fail-closed。
-	projects.SetTemplateExistencePort(contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry()))
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())})
 	raw, err := json.Marshal(settings)
 	if err != nil {
 		t.Fatalf("序列化主题设置失败: %v", err)

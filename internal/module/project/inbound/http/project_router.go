@@ -7,9 +7,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
@@ -76,24 +74,9 @@ func NewProjectModule(c ProjectConfig) *ProjectModule {
 	return &ProjectModule{Service: projectservice.NewService(c.DB)}
 }
 
-// ProjectLinkDeps 是 project 模块的晚接依赖。
-type ProjectLinkDeps struct {
-	StructureTemplates projectcontract.StructureTemplateOptionsPort
-	TemplateExistence  contenttemplatecontract.TemplateExistenceTxReader
-	LocaleRetire       projectcontract.LocaleRetirePort
-}
-
 // Link 接齐 project 的晚接端口。
-func (m *ProjectModule) Link(d ProjectLinkDeps) {
-	if d.StructureTemplates != nil {
-		m.Service.SetStructureTemplateOptionsPort(d.StructureTemplates)
-	}
-	if d.TemplateExistence != nil {
-		m.Service.SetTemplateExistencePort(d.TemplateExistence)
-	}
-	if d.LocaleRetire != nil {
-		m.Service.SetLocaleRetirePort(d.LocaleRetire)
-	}
+func (m *ProjectModule) Link(d projectservice.ProjectLinkDeps) {
+	m.Service.Link(d)
 }
 
 // ProjectSetupDeps 是挂载 project 入口时需要的平台句柄与页面读口。
