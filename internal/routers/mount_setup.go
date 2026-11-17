@@ -26,6 +26,8 @@ import (
 // setup 挂载各模块的路由、页面与入口；平台句柄已在 construct 阶段建好。
 func (m *moduleSet) setup(debug bool) {
 	p := m.p
+	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
+	m.ai.Setup(p)
 	m.admin.Setup(p, debug, adminhttp.AdminPageDeps{Pages: m.pages, Dict: m.sysconfig.Service})
 	m.sysconfig.Setup(p)
 	m.artifacts.Setup(p)
@@ -61,7 +63,6 @@ func (m *moduleSet) setup(debug bool) {
 	})
 	m.comments.Setup(p, m.projects.Service)
 	m.analytics.Setup(p, m.projects.Service)
-	m.ai.Setup(p)
 	m.workbench.Setup(workbenchhttp.WorkbenchSetupDeps{
 		Platform: p, Orders: m.orders.Service, Analytics: m.analytics.Service,
 		PageKinds: m.pages, Currencies: m.sysconfig.Service,
