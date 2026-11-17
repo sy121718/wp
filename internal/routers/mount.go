@@ -41,11 +41,6 @@ import (
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
-	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
-	productinventory "go_wp/internal/module/product/outbound/inventory"
-	productpublish "go_wp/internal/module/product/outbound/publishrecord"
-	productservice "go_wp/internal/module/product/service"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
@@ -122,9 +117,6 @@ func (a *assembly) mountModules() {
 	inventories := inventoryMod.Service
 
 	inventoryMod.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
-	productMod.Link(productservice.ProductLinkDeps{
-		Inventory: inventories, InventoryService: inventories, Availability: inventories,
-	})
 	membershipMod := membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
 	members := membershipMod.Service
 	userMod := userhttp.NewUserModule(userhttp.UserConfig{
@@ -215,18 +207,13 @@ func (a *assembly) mountModules() {
 			Projects:      projects,
 		},
 	})
-	productMod.Link(productservice.ProductLinkDeps{
-		PurchaseChecker:        orders,
-		DependencyInvalidator:  a.fanout,
-		WarehouseOptions:       productinventory.New(inventories),
-		EntityTemplate:         producttemplates.New(templates),
-		DetailTemplate:         productdetail.New(templates, instances, instances),
-		PublishAttempt:         productpublish.NewWithAttempts(instances),
-		TranslationStore:       i18n.NewContentWriter(db),
-		TranslationInstances:   instances,
-		I18nStaleMarker:        pageSvc,
-		ArchiveInstanceEnsurer: instances,
-		PublishedEntityLocator: instances,
+	productMod.Link(producthttp.ProductLinkDeps{
+		Inventory:             inventories,
+		PurchaseChecker:       orders,
+		DependencyInvalidator: a.fanout,
+		Templates:             templates,
+		Presentations:         instances,
+		PublishedPages:        pageSvc,
 	})
 	cartMod := carthttp.NewCartModule(carthttp.CartConfig{
 		Orders: orders, Product: products, Availability: products,

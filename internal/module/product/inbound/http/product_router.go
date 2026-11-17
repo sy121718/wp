@@ -8,11 +8,16 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
+	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
+	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
+	productinventory "go_wp/internal/module/product/outbound/inventory"
+	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
@@ -436,18 +441,64 @@ type ProductConfig struct {
 type ProductModule struct {
 	Service *productservice.Service
 
+	db    *gorm.DB
 	tasks []lifecycle.BackgroundTask
 }
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(c ProductConfig) *ProductModule {
 	svc := productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore)
-	return &ProductModule{Service: svc, tasks: ProductBackgroundTasks(svc)}
+	return &ProductModule{Service: svc, db: c.DB, tasks: ProductBackgroundTasks(svc)}
+}
+
+// ProductInventoryLink 是商品侧需要的库存能力集合。
+type ProductInventoryLink interface {
+	inventorycontract.InventoryService
+	inventorycontract.ProductStockReader
+	inventorycontract.ProductStockPort
+	productcontract.VariantAvailabilityPort
+}
+
+// ProductPresentationLink 是商品侧需要的展示实例能力集合。
+type ProductPresentationLink interface {
+	presentationcontract.PresentationService
+	presentationcontract.PublishedEntityLocator
+}
+
+// ProductLinkDeps 是组合根交给商品模块的共享能力；
+// 模块内部把库存、内容模板与展示实例适配成商品端口。
+type ProductLinkDeps struct {
+	Inventory             ProductInventoryLink
+	PurchaseChecker       productcontract.PurchaseChecker
+	DependencyInvalidator productcontract.DependencyInvalidator
+	Templates             contenttemplatecontract.ContentTemplateService
+	Presentations         ProductPresentationLink
+	PublishedPages        pagecontract.PageService
+	TranslationStore      productservice.ProductTranslationStorePort
 }
 
 // Link 接齐 product 的晚接端口；组合根可以分批调用。
-func (m *ProductModule) Link(d productservice.ProductLinkDeps) {
-	m.Service.Link(d)
+func (m *ProductModule) Link(d ProductLinkDeps) {
+	store := d.TranslationStore
+	if store == nil {
+		store = i18n.NewContentWriter(m.db)
+	}
+	m.Service.Link(productservice.ProductLinkDeps{
+		Inventory:              d.Inventory,
+		InventoryService:       d.Inventory,
+		Availability:           d.Inventory,
+		PurchaseChecker:        d.PurchaseChecker,
+		DependencyInvalidator:  d.DependencyInvalidator,
+		WarehouseOptions:       productinventory.New(d.Inventory),
+		EntityTemplate:         producttemplates.New(d.Templates),
+		DetailTemplate:         productdetail.New(d.Templates, d.Presentations, d.Presentations),
+		PublishAttempt:         productpublish.NewWithAttempts(d.Presentations),
+		TranslationStore:       store,
+		TranslationInstances:   d.Presentations,
+		I18nStaleMarker:        d.PublishedPages,
+		ArchiveInstanceEnsurer: d.Presentations,
+		PublishedEntityLocator: d.Presentations,
+	})
 }
 
 // ProductSetupDeps 是挂载 product 入口时需要的平台句柄与页面读口。
