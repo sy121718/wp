@@ -52,6 +52,7 @@ import (
 	userhttp "go_wp/internal/module/user/inbound/http"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/platform"
@@ -305,7 +306,7 @@ func (a *assembly) mountModules() {
 		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
 		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
 	})
-	workbenchMod.Link(workbenchhttp.WorkbenchLinkDeps{Navigation: navigation, Plugins: plugins})
+	workbenchMod.Link(workbenchservice.WorkbenchLinkDeps{Navigation: navigation, Plugins: plugins})
 	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
 		Platform: p, Orders: orders, Analytics: analytics,
 		PageKinds: pageSvc, Currencies: settings,

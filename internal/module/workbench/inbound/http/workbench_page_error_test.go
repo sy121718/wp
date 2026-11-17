@@ -366,7 +366,7 @@ func TestPluginInspectorSchemaMergeEncodeFailure(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	svc := workbenchservice.New(&workbenchPageStub{page: pageOK}, nil, &workbenchBlockStub{}, nil, nil)
-	svc.SetPlugins(injectBrokenComponentSchema(t))
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Plugins: injectBrokenComponentSchema(t)})
 	router := newWorkbenchPageErrorRouter(t, New(svc, &workbenchPageStub{page: pageOK}, nil, nil, nil, nil))
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench?id=page-1&lang=zh-CN", nil))

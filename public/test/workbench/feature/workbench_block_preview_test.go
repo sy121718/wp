@@ -94,7 +94,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Next()
 	})
 	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{})
-	svc.SetPlugins(noopPlugins{})
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Plugins: noopPlugins{}})
 	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{})
 	handle.SetInstanceOverrideDeps(noopPresentations{})
 	workbenchhttp.SetupWorkbenchRoutes(group, handle)

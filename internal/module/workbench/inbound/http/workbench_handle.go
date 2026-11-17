@@ -1,8 +1,6 @@
 package workbenchhttp
 
 import (
-	"context"
-
 	"go_wp/internal/middleware/builtin"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -19,18 +17,6 @@ import (
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
 )
-
-type NavigationPickerPort interface {
-	List(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
-	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
-}
-
-func (h *Handle) SetNavigationPicker(p NavigationPickerPort) {
-	if h == nil {
-		return
-	}
-	h.svc.SetNavigationPicker(p)
-}
 
 func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {

@@ -40,25 +40,23 @@ func New(pages pagecontract.PageService, projects projectcontract.ProjectService
 	}
 }
 
-func (s *Service) SetNavigationPicker(p NavigationPickerPort) {
-	if s == nil {
-		return
-	}
-	s.navigations = p
+// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器与插件能力。
+type WorkbenchLinkDeps struct {
+	Navigation NavigationPickerPort
+	Plugins    plugincontract.PluginService
 }
 
-func (s *Service) SetProducts(p productcontract.ProductDataSource) {
+// Link 接齐工作台的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d WorkbenchLinkDeps) {
 	if s == nil {
 		return
 	}
-	s.products = p
-}
-
-func (s *Service) SetPlugins(p plugincontract.PluginService) {
-	if s == nil {
-		return
+	if d.Navigation != nil {
+		s.navigations = d.Navigation
 	}
-	s.plugins = p
+	if d.Plugins != nil {
+		s.plugins = d.Plugins
+	}
 }
 
 func (s *Service) NavigationPicker() NavigationPickerPort {

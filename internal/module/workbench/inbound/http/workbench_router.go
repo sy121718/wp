@@ -9,7 +9,6 @@ import (
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
@@ -151,17 +150,9 @@ func NewWorkbenchModule(c WorkbenchConfig) *WorkbenchModule {
 	return &WorkbenchModule{Service: svc, handle: h}
 }
 
-// WorkbenchLinkDeps 是 workbench 模块的晚接依赖。
-type WorkbenchLinkDeps struct {
-	Navigation NavigationPickerPort
-	Plugins    plugincontract.PluginService
-}
-
 // Link 接齐工作台的导航选择器与插件端口。
-func (m *WorkbenchModule) Link(d WorkbenchLinkDeps) {
-	m.Service.SetNavigationPicker(d.Navigation)
-	m.Service.SetPlugins(d.Plugins)
-	m.handle.SetNavigationPicker(d.Navigation)
+func (m *WorkbenchModule) Link(d workbenchservice.WorkbenchLinkDeps) {
+	m.Service.Link(d)
 }
 
 // WorkbenchSetupDeps 是挂载工作台入口时需要的平台句柄与概览读口。

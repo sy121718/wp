@@ -22,13 +22,13 @@ const pluginSchemaJSON = `[{"key":"demoNote","kind":"text","label":"示意字段
 
 func TestInspectorSectionsSeesPluginSchema(t *testing.T) {
 	svc := New(nil, nil, nil, nil, nil)
-	svc.SetPlugins(&inspectorPluginStub{asm: &plugincontract.Assembly{
+	svc.Link(WorkbenchLinkDeps{Plugins: &inspectorPluginStub{asm: &plugincontract.Assembly{
 
 		Specs: map[string]*source.PluginComponentSpec{"plugin.demo.card": {}},
 		InspectorSchemas: map[string][]byte{
 			"plugin.demo.card": []byte(pluginSchemaJSON),
 		},
-	}})
+	}}})
 
 	node := &DocNode{ID: "n1", Type: "plugin.demo.card"}
 	sections, err := svc.InspectorSections(context.Background(), node, "", "project-1", func(k string) string { return k })
