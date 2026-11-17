@@ -9,7 +9,7 @@ import (
 )
 
 // 后台页面组由组合根构造，两处挂载共用同一授权服务。
-var adminRouterPath = filepath.Join("mount.go")
+var adminRouterPath = filepath.Join("mount_construct.go")
 
 var permContextCall = regexp.MustCompile(`adminctx\.PermContextMiddleware\((\w+)\)`)
 
