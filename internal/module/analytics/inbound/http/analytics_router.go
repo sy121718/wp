@@ -70,6 +70,11 @@ func NewAnalyticsModule(c AnalyticsConfig) *AnalyticsModule {
 // Setup 挂载 analytics 的采集入口与后台页面。
 func (m *AnalyticsModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
 	SetupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, projects)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
+			panic("analytics 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 analytics 的 MCP 工具注册到应用工具表。

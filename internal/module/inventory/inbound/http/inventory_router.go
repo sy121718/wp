@@ -134,6 +134,9 @@ type InventorySetupDeps struct {
 func (m *InventoryModule) Setup(d InventorySetupDeps) {
 	SetupInventoryRoutes(d.API, m.Service, d.Projects)
 	SetupInventoryPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products)
+	if d.Tools != nil {
+		m.RegisterTools(d.Tools, d.Idem)
+	}
 }
 
 // RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。

@@ -150,6 +150,11 @@ func NewAIModule(c AIConfig) *AIModule {
 func (m *AIModule) Setup(p *platform.Platform) {
 	SetupAIRoutes(p.API, p.AdminPages, p.Router, m.Service, m.Sessions, m.Tokens,
 		m.cfg.Tools, m.cfg.Settings, m.cfg.PermDirectory, m.perms, m.Recorder)
+	if m.cfg.Tools != nil {
+		if err := m.RegisterTools(); err != nil {
+			panic("ai 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 注册 AI 自身的 MCP 工具。

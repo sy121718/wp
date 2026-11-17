@@ -228,6 +228,9 @@ func (m *OrderModule) Setup(d OrderSetupDeps) {
 	SetupOrderPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products,
 		d.Warehouses, d.Dict, d.StockAlerts)
 	SetupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
+	if d.Tools != nil {
+		m.RegisterTools(d.Tools, d.Idem)
+	}
 }
 
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。

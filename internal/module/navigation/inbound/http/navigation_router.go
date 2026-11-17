@@ -128,6 +128,9 @@ type NavigationSetupDeps struct {
 func (m *NavigationModule) Setup(d NavigationSetupDeps) {
 	SetupNavigationRoutes(d.API, m.Service, m.writer)
 	SetupNavigationPages(d.Registry, d.AdminPages, m.Service, m.projects, d.Blocks)
+	if d.Tools != nil {
+		m.RegisterTools(d.Tools)
+	}
 }
 
 // RegisterTools 把 navigation 的 MCP 工具注册到应用工具表。

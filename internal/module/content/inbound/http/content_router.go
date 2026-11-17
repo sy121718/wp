@@ -111,6 +111,11 @@ func (m *ContentModule) Setup(d ContentSetupDeps) {
 		i18n.NewContentWriter(m.db))
 	SetupContentPublicRoutes(d.Router,
 		contentservice.NewPublicSearchService(m.Service, d.SearchProducts, d.PublishedEntities))
+	if d.Tools != nil {
+		if err := m.RegisterTools(d.Tools, d.Idem); err != nil {
+			panic("content 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 content 的 MCP 工具注册到应用工具表。

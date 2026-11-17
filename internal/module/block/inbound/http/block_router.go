@@ -90,6 +90,9 @@ func (m *BlockModule) Link(d blockservice.BlockLinkDeps) {
 func (m *BlockModule) Setup(p *platform.Platform, pages pagecontract.PageService) {
 	SetupBlockRoutes(p.API, m.Service)
 	SetupBlockPages(p.Registry, p.AdminPages, m.Service, m.projects, pages)
+	if p.Tools != nil {
+		m.RegisterTools(p.Tools, p.Idem)
+	}
 }
 
 // RegisterTools 把 block 的 MCP 工具注册到应用工具表。

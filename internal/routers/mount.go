@@ -251,7 +251,7 @@ func (a *assembly) mountModules() {
 	p := &platform.Platform{
 		DB: db, Router: a.router, API: api, BaseAPI: a.api,
 		Registry: a.registry, AdminPages: adminPages, WorkbenchPages: workbenchPages,
-		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg,
+		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg, Idem: aiMod.Idem,
 	}
 	adminMod.Setup(p, strings.EqualFold(cfg.GetString("server.mode"), "debug"),
 		adminhttp.AdminPageDeps{Pages: pageSvc, Dict: settings})
@@ -341,36 +341,6 @@ func (a *assembly) mountModules() {
 	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
 	presentationMod.Setup(presentationhttp.PresentationSetupDeps{Platform: p})
 	if err := buildMod.RegisterExecutors(pageSvc, instances); err != nil {
-		panic(err)
-	}
-	idem := aiMod.Idem
-	if err := aiMod.RegisterTools(); err != nil {
-		panic(err)
-	}
-	if err := analyticsMod.RegisterTools(a.toolReg); err != nil {
-		panic(err)
-	}
-	if err := commentMod.RegisterTools(a.toolReg); err != nil {
-		panic(err)
-	}
-	if err := membershipMod.RegisterTools(a.toolReg); err != nil {
-		panic(err)
-	}
-	if err := userMod.RegisterTools(a.toolReg); err != nil {
-		panic(err)
-	}
-	if err := contentMod.RegisterTools(a.toolReg, idem); err != nil {
-		panic(err)
-	}
-	productMod.RegisterTools(a.toolReg, idem)
-	inventoryMod.RegisterTools(a.toolReg, idem)
-	orderMod.RegisterTools(a.toolReg, idem)
-	blockMod.RegisterTools(a.toolReg, idem)
-	navigationMod.RegisterTools(a.toolReg)
-	if err := pageMod.RegisterTools(a.toolReg); err != nil {
-		panic(err)
-	}
-	if err := mailMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	mediaMod.RegisterTaskHandlers(db)

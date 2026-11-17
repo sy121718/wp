@@ -29,6 +29,7 @@ type Platform struct {
 	Backlog        *readyz.Registry
 	Fanout         *publish.Fanout
 	Tools          *mcp.Registry
+	Idem           mcp.IdempotencyStore
 }
 
 // NewRouteGroup 在基础 API 上建一个模块自管鉴权的路由组。

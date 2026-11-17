@@ -133,6 +133,11 @@ func (m *UserModule) Setup(d UserSetupDeps) error {
 	SetVisitorLoginProbe(m.Service)
 	SetupCustomerPages(d.AdminPages, m.Service, d.Orders, d.Projects, d.Membership,
 		d.Growth, d.Segments, d.Rfm, d.Cohort, d.MembershipAdmin, d.MembershipTiers)
+	if d.Tools != nil {
+		if err := m.RegisterTools(d.Tools); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

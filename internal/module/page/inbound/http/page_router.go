@@ -256,6 +256,11 @@ func (m *PageModule) Setup(d PageSetupDeps) {
 	SetupPageRoutes(d.API, d.AdminPages, d.WorkbenchPages, m.Service, m.projects, m.blocks)
 	RegisterPageBacklog(m.Service, d.Backlog)
 	RegisterPageFanout(m.Service, d.Fanout)
+	if d.Tools != nil {
+		if err := m.RegisterTools(d.Tools); err != nil {
+			panic("page 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 page 的 MCP 工具注册到应用工具表。

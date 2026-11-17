@@ -54,6 +54,11 @@ func NewCommentModule(c CommentConfig) *CommentModule {
 // Setup 挂载 comment 的 API 与后台页面。
 func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
 	SetupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
+			panic("comment 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 comment 的 MCP 工具注册到应用工具表。

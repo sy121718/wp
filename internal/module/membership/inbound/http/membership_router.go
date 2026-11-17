@@ -79,6 +79,11 @@ func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourc
 // Setup 挂载 membership 的 API 端点与后台页面。
 func (m *MembershipModule) Setup(p *platform.Platform) {
 	SetupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
+			panic("membership 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 membership 的 MCP 工具注册到应用工具表。

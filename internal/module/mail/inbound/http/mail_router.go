@@ -157,6 +157,11 @@ func (m *MailModule) Setup(p *platform.Platform) {
 	SetupMailRoutes(p.API, m.Service)
 	SetupTrackingRoutes(p.Router, m.Service)
 	SetupMailPages(p.AdminPages, m.Service)
+	if p.Tools != nil {
+		if err := m.RegisterTools(p.Tools); err != nil {
+			panic("mail 工具注册失败: " + err.Error())
+		}
+	}
 }
 
 // RegisterTools 把 mail 的 MCP 工具注册到应用工具表。

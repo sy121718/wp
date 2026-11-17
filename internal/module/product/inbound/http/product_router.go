@@ -519,6 +519,9 @@ func (m *ProductModule) Setup(d ProductSetupDeps) {
 	SetupProductPages(d.Registry, d.AdminPages, d.API, m.Service, m.Service,
 		d.Templates, d.Presentations, d.Pages, d.Content)
 	SetupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
+	if d.Tools != nil {
+		m.RegisterTools(d.Tools, d.Idem)
+	}
 }
 
 // RegisterSources 登记商品的实体源与集合源。
