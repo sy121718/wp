@@ -36,8 +36,6 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navsource "go_wp/internal/module/navigation/outbound/source"
-	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -59,7 +57,6 @@ import (
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -113,7 +110,8 @@ func (a *assembly) mountModules() {
 	templates := contenttemplateMod.Service
 	blockMod := blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
 	blocks := blockMod.Service
-	navigation := navigationservice.NewService(db, projects)
+	navigationMod := navigationhttp.NewNavigationModule(navigationhttp.NavigationConfig{DB: db, Projects: projects})
+	navigation := navigationMod.Service
 	productMod := producthttp.NewProductModule(producthttp.ProductConfig{
 		DB: db, Projects: projects, MasterData: masterdata, ContentStore: store,
 	})
@@ -209,8 +207,6 @@ func (a *assembly) mountModules() {
 	})
 	instances := presentationMod.Service
 	mediaMod.Link(pageSvc, instances)
-	navigation.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(a.fanout))
-	navigation.SetSourceResolver(navsource.New(pageSvc, content, instances, blocks))
 	blockMod.Link(blockservice.BlockLinkDeps{
 		StalePropagator: pageSvc.PropagateBlockStale,
 		ReferenceSources: &blockservice.BlockReferenceSources{
@@ -353,13 +349,15 @@ func (a *assembly) mountModules() {
 		Projects: projects, Products: products, Contents: content,
 	})
 	blockMod.Setup(api, a.registry, adminPages, pageSvc)
-	navigation.SetWritePorts(navigationservice.NewWriteDepsFromServices(pageSvc, instances, builds))
-	navigationWriter, err := navigation.NewTranslationWriterFor(navigationservice.TranslationWriterWiring{Pages: pageSvc, Instances: instances, Queue: builds, Content: i18n.NewContentWriter(db)})
-	if err != nil {
+	if err := navigationMod.Link(navigationhttp.NavigationLinkDeps{
+		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
+		Blocks: blocks, Contents: content, Builds: builds,
+	}); err != nil {
 		panic(err)
 	}
-	navigationhttp.SetupNavigationRoutes(api, navigation, navigationWriter)
-	navigationhttp.SetupNavigationPages(a.registry, adminPages, navigation, projects, blocks)
+	navigationMod.Setup(navigationhttp.NavigationSetupDeps{
+		API: api, Registry: a.registry, AdminPages: adminPages, Blocks: blocks,
+	})
 	pageMod.Setup(pagehttp.PageSetupDeps{
 		API:            api,
 		AdminPages:     adminPages,
@@ -398,7 +396,7 @@ func (a *assembly) mountModules() {
 	inventoryMod.RegisterTools(a.toolReg, idem)
 	orderMod.RegisterTools(a.toolReg, idem)
 	blockMod.RegisterTools(a.toolReg, idem)
-	navigationhttp.RegisterNavigationTools(a.toolReg, navigation)
+	navigationMod.RegisterTools(a.toolReg)
 	if err := pageMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
