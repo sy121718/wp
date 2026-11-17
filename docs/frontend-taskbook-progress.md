@@ -82,3 +82,31 @@
 
 - 少数 handler 原本预先取词的受控整句（workbench 编译拒绝、`{type}` 替换）以 `facing.TextError` 交付，未改成 key+参数的结构化载荷；行为保持一致，后续可随词条带占位符原生化。
 - 路由接线验收以 navigation/workbench/cart/i18n/block/content/user/mail/page/product 等现有包内路由测试为主；未逐个 742 处建立独立 route 身份清单文件，实际验证按“注册链 + 替换形态”分组执行。
+
+### 批 3：T5 + T6
+
+- 文档修订 commit：`b71855e0`
+- 代码 commit：`b3ad0896`
+- 状态：完成。
+
+#### 改动
+
+- T5：新增 `pkg/builder/component_template_contract_test.go`，用真实组件模板与真实 NodeView 覆盖互斥分支、range 非空与各组件夹具；另有 heading 普通/互斥字段拼写错误的反向验证。
+- T6：新增 `pkg/view/ui/assets/js/ui/icons-loader.js`，作为唯一 `WBUI.ensureIcons()` 入口；并发共享同一 Promise，失败清空 pending 后允许重试，成功后广播 `wb:icons-ready`。
+- `iconfield.js` 删除自有图标加载状态机，统一走 `WBUI.ensureIcons`，补加载中、失败提示与点击重试；`workspace.js`、`canvas.js`、`controls/text.js` 在掉线/重扫后补绘图标。
+- `internal/templates/workbench/layout.html` 移除同步 `icons.js`；`partials/ui_scripts.html` 在 iconfield 之前引入 loader。
+- 新增 `internal/templates/icon_loading_contract_test.go`：静态核对入口顺序与消费者，Node 场景验证并发、成功、失败重试与重试恢复。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go test ./pkg/builder/ -run 'TestComponentTemplateFieldContract' -v` | 通过（含反向字段拼写验证） |
+| `go test ./internal/templates/ -run 'Workbench\|Icon' -count=1` | 通过 |
+| `go test ./pkg/builder/ -count=1` | 通过 |
+| `go build ./...` | 通过 |
+
+#### 遗留问题
+
+- 浏览器 Network 面板的“首屏 0 请求 / 首次需求 1 次请求”未在本环境实际打开浏览器核对；以静态入口核对 + Node 加载场景覆盖，后续可在浏览器验收时补录。
+- T6 只覆盖已盘点的消费者（iconfield、workspace、canvas、controls/text）；若后续新增 `WPIcons` 直读点，应接入同一 `WBUI.ensureIcons` 入口。
