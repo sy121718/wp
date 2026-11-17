@@ -5,10 +5,14 @@ import (
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
+	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
+	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
@@ -117,4 +121,59 @@ func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
 		g.GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"),
 			pageview.UseRenderer(pageview.RenderPage), page.handler)
 	}
+}
+
+// WorkbenchConfig 是 workbench 模块构造自身所需的依赖。
+type WorkbenchConfig struct {
+	Pages       pagecontract.PageService
+	Projects    projectcontract.ProjectService
+	Blocks      blockcontract.BlockService
+	Templates   contenttemplatecontract.ContentTemplateService
+	Products    productcontract.ProductDataSource
+	Collections core.CollectionResolver
+	Instances   presentationcontract.PresentationService
+	Blueprints  blueprintcontract.BlueprintService
+}
+
+// WorkbenchModule 是 workbench 模块的装配结果。
+type WorkbenchModule struct {
+	Service *workbenchservice.Service
+
+	handle *Handle
+}
+
+// NewWorkbenchModule 构造 workbench 服务与页面句柄。
+func NewWorkbenchModule(c WorkbenchConfig) *WorkbenchModule {
+	svc := workbenchservice.New(c.Pages, c.Projects, c.Blocks, c.Templates, c.Products)
+	h := New(svc, c.Pages, c.Projects, c.Collections, c.Instances, c.Blueprints)
+	h.SetInstanceOverrideDeps(c.Instances)
+	return &WorkbenchModule{Service: svc, handle: h}
+}
+
+// WorkbenchLinkDeps 是 workbench 模块的晚接依赖。
+type WorkbenchLinkDeps struct {
+	Navigation NavigationPickerPort
+	Plugins    plugincontract.PluginService
+}
+
+// Link 接齐工作台的导航选择器与插件端口。
+func (m *WorkbenchModule) Link(d WorkbenchLinkDeps) {
+	m.Service.SetNavigationPicker(d.Navigation)
+	m.Service.SetPlugins(d.Plugins)
+	m.handle.SetNavigationPicker(d.Navigation)
+}
+
+// WorkbenchSetupDeps 是挂载工作台入口时需要的平台句柄与概览读口。
+type WorkbenchSetupDeps struct {
+	Pages      *gin.RouterGroup
+	Orders     OverviewOrderPort
+	Analytics  OverviewAnalyticsPort
+	PageKinds  OverviewPageKindPort
+	Currencies OverviewCurrencyPort
+}
+
+// Setup 挂载工作台页面。
+func (m *WorkbenchModule) Setup(d WorkbenchSetupDeps) {
+	m.handle.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
+	SetupWorkbenchRoutes(d.Pages, m.handle)
 }

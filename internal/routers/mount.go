@@ -54,7 +54,6 @@ import (
 	userhttp "go_wp/internal/module/user/inbound/http"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
-	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -257,9 +256,6 @@ func (a *assembly) mountModules() {
 	permDirectory := adminhttp.NewPermDirectory(admins)
 	tokens := aiservice.NewAccessTokenService(db, aihttp.NewScopeValidator(permDirectory, perms))
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
-	workbench := workbenchservice.New(pageSvc, projects, blocks, templates, products)
-	workbench.SetNavigationPicker(navigation)
-	workbench.SetPlugins(plugins)
 	adminPages := a.router.Group("/admin",
 		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -310,11 +306,15 @@ func (a *assembly) mountModules() {
 	commentMod.Setup(api, adminPages, projects)
 	analyticsMod.Setup(a.router, api, adminPages, projects)
 	aihttp.SetupAIRoutes(api, adminPages, a.router, ai, sessions, tokens, a.toolReg, settings, permDirectory, perms, recorder)
-	workbenchHandle := workbenchhttp.New(workbench, pageSvc, projects, collections, instances, blueprints)
-	workbenchHandle.SetNavigationPicker(navigation)
-	workbenchHandle.SetInstanceOverrideDeps(instances)
-	workbenchHandle.SetOverviewPorts(orders, analytics, pageSvc, settings)
-	workbenchhttp.SetupWorkbenchRoutes(workbenchPages, workbenchHandle)
+	workbenchMod := workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
+		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
+		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
+	})
+	workbenchMod.Link(workbenchhttp.WorkbenchLinkDeps{Navigation: navigation, Plugins: plugins})
+	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
+		Pages: workbenchPages, Orders: orders, Analytics: analytics,
+		PageKinds: pageSvc, Currencies: settings,
+	})
 	if err := userMod.Setup(userhttp.UserSetupDeps{
 		Router: a.router, API: api, AdminPages: adminPages,
 		Orders: orders, Growth: orders, Segments: orders, Rfm: orders, Cohort: orders,
