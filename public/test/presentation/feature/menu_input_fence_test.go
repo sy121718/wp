@@ -69,7 +69,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 
 	navSvc := navigationservice.NewService(db, projects)
-	presSvc.SetNavigationService(navSvc)
+	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
 		Pages:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,
@@ -124,7 +124,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	var routes pubcontract.PublicationService = pubSvc
 	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes)
 	navSvc := navigationservice.NewService(f.db, projects)
-	presSvc.SetNavigationService(navSvc)
+	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
 		Pages:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,

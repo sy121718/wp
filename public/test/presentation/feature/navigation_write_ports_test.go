@@ -71,7 +71,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	var routes pubcontract.PublicationService = pubSvc
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 	navSvc := navigationservice.NewService(db, projects)
-	presSvc.SetNavigationService(navSvc)
+	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 
 	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 

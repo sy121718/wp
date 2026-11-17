@@ -27,6 +27,7 @@ import (
 	navigationservice "go_wp/internal/module/navigation/service"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationservice "go_wp/internal/module/presentation/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/i18n"
 )
@@ -113,7 +114,7 @@ func newNavDispatch(t *testing.T, f *presFixture) *navigationservice.Service {
 	navSvc := navigationservice.NewService(f.db, nil)
 
 	navSvc.SetWritePorts(navWriteDeps(t, f, navSvc))
-	f.pres.SetNavigationService(navSvc)
+	f.pres.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	return navSvc
 }
 

@@ -10,6 +10,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationservice "go_wp/internal/module/presentation/service"
 
 	"go_wp/internal/pipeline"
 )
@@ -30,7 +31,7 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 		t.Fatalf("创建导航项失败: %v", err)
 	}
 
-	f.pres.SetNavigationService(navSvc)
+	f.pres.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
 		EntityType: "article", Name: "导航模板", DraftDocument: []byte(presNavDocument),

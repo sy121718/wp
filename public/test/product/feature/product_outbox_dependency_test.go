@@ -103,7 +103,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	blocks := blockservice.NewService(db, projects, nil)
 	pub := pubservice.NewService(db)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub)
-	pres.SetCollectionResolver(collections)
+	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
 	artifacts := artifactservice.NewService(db)
 	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, nil, collections, nil, nil)
 

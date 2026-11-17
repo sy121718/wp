@@ -37,7 +37,7 @@ func (f *fakeBuildQueue) snapshot() []string {
 func TestRebuildStaleEnqueuesAllWhenQueueInjected(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
-	s.SetBuildQueue(q)
+	s.Link(PresentationLinkDeps{BuildQueue: q})
 
 	ids := []string{"inst-1", "inst-2", "inst-3"}
 	if err := s.RebuildStale(context.Background(), ids); err != nil {
@@ -57,7 +57,7 @@ func TestRebuildStaleEnqueuesAllWhenQueueInjected(t *testing.T) {
 func TestRebuildStaleConcurrentEnqueueStaysUnique(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
-	s.SetBuildQueue(q)
+	s.Link(PresentationLinkDeps{BuildQueue: q})
 
 	ids := []string{"inst-a", "inst-b", "inst-c"}
 	const workers = 8
@@ -82,7 +82,7 @@ func TestRebuildStaleConcurrentEnqueueStaysUnique(t *testing.T) {
 func TestRebuildStaleEmptyIDsIsNoop(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
-	s.SetBuildQueue(q)
+	s.Link(PresentationLinkDeps{BuildQueue: q})
 	if err := s.RebuildStale(context.Background(), nil); err != nil {
 		t.Fatalf("空列表报错: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestRebuildStaleEmptyIDsIsNoop(t *testing.T) {
 	}
 }
 
-func TestSetBuildQueueNilReceiverSafe(t *testing.T) {
+func TestLinkNilReceiverSafe(t *testing.T) {
 	var s *Service
-	s.SetBuildQueue(newFakeBuildQueue())
+	s.Link(PresentationLinkDeps{BuildQueue: newFakeBuildQueue()})
 }

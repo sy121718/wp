@@ -119,13 +119,6 @@ func sampleInstanceIDs(ids []string) []string {
 	return ids[:registryImpactSampleLimit]
 }
 
-func (s *Service) SetBuildQueue(q presentationcontract.BuildQueueEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.buildQueue = q
-}
-
 func (s *Service) RebuildStale(ctx context.Context, ids []string) error {
 	if len(ids) == 0 {
 		return nil

@@ -66,9 +66,9 @@ func TestPresentationBlockContentTranslation(t *testing.T) {
 		t.Fatalf("写入语言清单失败: %v", err)
 	}
 	f.wireBlocks(t)
-	f.pres.SetContentTranslationStore(presBlockContentStore(
+	f.pres.Link(presentationservice.PresentationLinkDeps{ContentStore: presBlockContentStore(
 		[4]string{"en-US", "core.text.text", "块内促销文案", "Promo in block"},
-	))
+	)})
 
 	blockSvc := blockservice.NewService(f.db, projectservice.NewService(f.db), nil)
 	promo, err := blockSvc.Create(ctx, &blockdto.CreateReq{

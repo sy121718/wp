@@ -143,39 +143,36 @@ type PresentationLinkDeps struct {
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
 func (s *Service) Link(d PresentationLinkDeps) {
+	if s == nil {
+		return
+	}
 	if d.BuildQueue != nil {
-		s.SetBuildQueue(d.BuildQueue)
+		s.buildQueue = d.BuildQueue
 	}
 	if d.MediaProbe != nil {
-		s.SetMediaProbe(d.MediaProbe)
+		s.mediaProbe = d.MediaProbe
 	}
 	if d.Page != nil {
-		s.SetPublishedPageLocator(d.Page)
+		s.actionPages = d.Page
 	}
 	if d.CheckoutCountries != nil {
-		s.SetCheckoutCountries(d.CheckoutCountries)
+		s.checkoutCountries = d.CheckoutCountries
 	}
 	if d.Collections != nil {
-		s.SetCollectionResolver(d.Collections)
+		s.collection = d.Collections
 	}
 	if d.ContentStore != nil {
-		s.SetContentTranslationStore(d.ContentStore)
+		s.contentStore = d.ContentStore
 	}
 	if d.Products != nil {
-		s.SetProductDataSource(d.Products)
+		s.productDS = d.Products
 	}
 	if d.Navigation != nil {
-		s.SetNavigationService(d.Navigation)
+		s.navigation = d.Navigation
 	}
 	if d.Plugins != nil {
-		s.SetPluginService(d.Plugins)
+		s.plugins = d.Plugins
 	}
-}
-
-func (s *Service) SetCollectionResolver(r core.CollectionResolver) { s.collection = r }
-
-func (s *Service) SetContentTranslationStore(store i18n.ContentStore) {
-	s.contentStore = store
 }
 
 func (s *Service) newContentTranslator(ctx context.Context, projectID, lang string, hashes []string) *i18n.ContentTranslator {
@@ -198,20 +195,6 @@ var _ publish.DependencyTarget = (*Service)(nil)
 var _ publish.StaleRebuilder = (*Service)(nil)
 
 func (s *Service) SourceType() string { return publish.SourceTypePresentation }
-
-func (s *Service) SetProductDataSource(ds productcontract.ProductDataSource) { s.productDS = ds }
-
-func (s *Service) SetCheckoutCountries(fn func(ctx context.Context, lang string) []core.CheckoutCountry) {
-	s.checkoutCountries = fn
-}
-
-func (s *Service) SetNavigationService(nav navigationcontract.NavigationService) { s.navigation = nav }
-
-func (s *Service) SetMediaProbe(probe func(ctx context.Context, url string) []mediacontract.VariantRef) {
-	s.mediaProbe = probe
-}
-
-func (s *Service) SetPluginService(plugins plugincontract.PluginService) { s.plugins = plugins }
 
 func (s *Service) MarkStaleForI18n(ctx context.Context) (err error) {
 	if s.project == nil {

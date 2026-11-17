@@ -17,7 +17,7 @@ func TestRebuildStaleSyncRequiresProject(t *testing.T) {
 func TestRebuildStaleSyncIgnoresQueue(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
-	s.SetBuildQueue(q)
+	s.Link(PresentationLinkDeps{BuildQueue: q})
 
 	if _, err := s.RebuildStaleSync(context.Background(), ""); err == nil {
 		t.Fatal("空 projectID 必须报错")
