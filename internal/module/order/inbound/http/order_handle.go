@@ -40,64 +40,6 @@ type Handle struct {
 // NewHandle 构造订单后台 API 控制器。
 func NewHandle(svc ordercontract.OrderService) *Handle { return &Handle{svc: svc} }
 
-// StatusTabResp 是状态筛选标签：只交值与色调，文案由模板取词。
-type StatusTabResp struct {
-	Value string
-	Kind  string
-}
-
-// StatusLabelFact 是状态到词条的事实，模板按请求语言取词。
-type StatusLabelFact struct {
-	Key      string
-	Fallback string
-}
-
-// OrderListPageResp 是订单列表页的渲染数据。
-type OrderListPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Orders []*orderdto.OrderResp
-	Counts map[string]int64
-	Total  int64
-	Detail *orderdto.OrderDetailResp
-
-	StatusTabs []StatusTabResp
-	CountsAll  int64
-
-	OrderStatusLabel func(string) string
-
-	CountryLabel func(string) string
-
-	FilterStatus  string
-	FilterKeyword string
-	FilterPayment string
-
-	FulfillmentTabs []StatusTabResp
-
-	FulfillmentCounts map[string]int64
-
-	FulfillmentLabels map[string]StatusLabelFact
-	FilterFulfillment string
-
-	CreatedViaValues []string
-	FilterCreatedVia string
-
-	CreatedViaLabels map[string]StatusLabelFact
-
-	LoadErr string
-
-	ListQuery string
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
-}
-
 func operatorFromContext(c *gin.Context) (id uint64, name string) {
 	name = strings.TrimSpace(builtin.GetUsername(c))
 	if v, exists := c.Get("user_id"); exists {
@@ -332,20 +274,6 @@ func NewOrderPageHandle(orders ordercontract.OrderService, projects projectcontr
 	return &orderPageHandle{orders: orders, projects: projects, dict: dict}
 }
 
-type orderFilter struct {
-	Status string
-
-	Keyword string
-
-	PaymentMethod string
-
-	CreatedVia string
-
-	Fulfillment string
-
-	OrderID uint64
-}
-
 var orderStatusValues = []string{
 	"", "pending", "paid", "shipped", "completed", "cancelled", "refunded",
 }
@@ -380,7 +308,7 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 	data := h.ordersPageData(c, selected, filter, page, limit, loadErrText)
 	orders := data.Orders
 
-	view := &OrderListPageResp{
+	view := &orderdto.OrderListPageResp{
 		Title:           orderenums.OrdersHeading,
 		Menu:            "orders",
 		Projects:        projects,
@@ -429,8 +357,8 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 	pageview.RenderPage(c, OrderListPageTemplate, view)
 }
 
-func orderFilterOf(query *orderdto.OrderListPageQuery) orderFilter {
-	return orderFilter{
+func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter {
+	return orderdto.OrderPageFilter{
 		Status:        strings.TrimSpace(query.Status),
 		Keyword:       strings.TrimSpace(query.Keyword),
 		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
@@ -440,11 +368,11 @@ func orderFilterOf(query *orderdto.OrderListPageQuery) orderFilter {
 	}
 }
 
-func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter orderFilter,
-	page, limit int, loadErrText string) *OrderListPageResp {
+func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter orderdto.OrderPageFilter,
+	page, limit int, loadErrText string) *orderdto.OrderListPageResp {
 	ctx := c.Request.Context()
 
-	out := &OrderListPageResp{
+	out := &orderdto.OrderListPageResp{
 		LoadErr:           loadErrText,
 		Counts:            countsFilled(nil, orderStatusValues),
 		FulfillmentCounts: countsFilled(nil, orderenums.FulfillmentStatuses),
@@ -482,7 +410,7 @@ func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter
 	return out
 }
 
-func orderListQuery(projectID string, filter orderFilter, page, limit int) string {
+func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, limit int) string {
 	q := url.Values{}
 	set := func(key, value string) {
 		if strings.TrimSpace(value) != "" {
@@ -523,33 +451,33 @@ func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
 	return out
 }
 
-func orderStatusTabs() []StatusTabResp {
-	tabs := make([]StatusTabResp, 0, len(orderStatusValues))
+func orderStatusTabs() []orderdto.StatusTabResp {
+	tabs := make([]orderdto.StatusTabResp, 0, len(orderStatusValues))
 	for _, v := range orderStatusValues {
-		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.OrderStatusTone(v)})
+		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.OrderStatusTone(v)})
 	}
 	return tabs
 }
 
-func returnStatusTabs() []StatusTabResp {
-	tabs := make([]StatusTabResp, 0, len(returnStatusValues))
+func returnStatusTabs() []orderdto.StatusTabResp {
+	tabs := make([]orderdto.StatusTabResp, 0, len(returnStatusValues))
 	for _, v := range returnStatusValues {
-		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.ReturnStatusTone(v)})
+		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.ReturnStatusTone(v)})
 	}
 	return tabs
 }
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 
-func fulfillmentTabs() []StatusTabResp {
-	tabs := make([]StatusTabResp, 0, len(orderenums.FulfillmentStatuses))
+func fulfillmentTabs() []orderdto.StatusTabResp {
+	tabs := make([]orderdto.StatusTabResp, 0, len(orderenums.FulfillmentStatuses))
 	for _, v := range orderenums.FulfillmentStatuses {
-		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.FulfillmentTone(v)})
+		tabs = append(tabs, orderdto.StatusTabResp{Value: v, Kind: orderenums.FulfillmentTone(v)})
 	}
 	return tabs
 }
 
-func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]StatusLabelFact {
+func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]orderdto.StatusLabelFact {
 	list := append([]string(nil), orderenums.FulfillmentStatuses...)
 	list = append(list, filterValue)
 	for _, o := range orders {

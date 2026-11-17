@@ -4,39 +4,40 @@ import (
 	"strings"
 	"testing"
 
+	navigationdto "go_wp/internal/module/navigation/dto"
 	"go_wp/pkg/i18n"
 )
 
 func TestNavigationTranslationsFilterPreservesCrossKindInvalidation(t *testing.T) {
 	shared := i18n.ContentHash("共用菜单")
 	other := i18n.ContentHash("另一菜单")
-	data := &navigationTranslationsData{
+	data := &navigationdto.NavigationTranslationsPageResp{
 		RowCount: 2,
 		HasData:  true,
-		Groups: []navigationTranslationGroup{
-			{Kind: "header", Rows: []navigationTranslationRow{
+		Groups: []navigationdto.NavigationTranslationGroup{
+			{Kind: "header", Rows: []navigationdto.NavigationTranslationRow{
 				{Source: "共用菜单", Path: "/shared", SourceHash: shared},
 				{Source: "另一菜单", Path: "/other", SourceHash: other},
 			}},
-			{Kind: "footer", Rows: []navigationTranslationRow{}},
+			{Kind: "footer", Rows: []navigationdto.NavigationTranslationRow{}},
 		},
 	}
-	data.noteHashKind(shared, "header")
-	data.noteHashKind(shared, "footer")
-	data.filter("shared")
+	data.NoteHashKind(shared, "header")
+	data.NoteHashKind(shared, "footer")
+	data.Filter("shared")
 	if data.VisibleCount != 1 || len(data.Groups[0].Rows) != 1 || data.Groups[0].Rows[0].SourceHash != shared {
 		t.Fatalf("按完整树中路径筛选后展示行不正确: %#v", data.Groups)
 	}
-	kinds := data.kindsForHashes(map[string]bool{shared: true}, nil)
+	kinds := data.KindsForHashes(map[string]bool{shared: true}, nil)
 	if len(kinds) != 2 || kinds[0] != "header" || kinds[1] != "footer" {
 		t.Fatalf("过滤后共用译文仍需派发两个位置失效，got %v", kinds)
 	}
 
-	data.Groups[0].Rows = []navigationTranslationRow{
+	data.Groups[0].Rows = []navigationdto.NavigationTranslationRow{
 		{Source: "共用菜单", Path: "/shared", SourceHash: shared},
 		{Source: "另一菜单", Path: "/other", SourceHash: other},
 	}
-	data.filter("不存在")
+	data.Filter("不存在")
 	if data.VisibleCount != 0 || !data.HasData || data.Keyword != "不存在" {
 		t.Fatalf("已有菜单但筛选零匹配应单独分档: %#v", data)
 	}

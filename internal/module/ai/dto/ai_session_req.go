@@ -1,45 +1,40 @@
 package aidto
 
 type AppendEventReq struct {
-	SessionKey string
-	SessionID  int64
-	Kind       string
-	Content    string
-
-	Tokens int64
-	Meta   map[string]any
-	UserID int64
-
-	ProviderKey string
-	ModelID     string
-
-	Title string
+	SessionKey  string         `json:"sessionKey"`
+	SessionID   int64          `json:"sessionId"`
+	Kind        string         `json:"kind"`
+	Content     string         `json:"content"`
+	Tokens      int64          `json:"tokens"`
+	Meta        map[string]any `json:"meta"`
+	UserID      int64          `json:"-"`
+	ProviderKey string         `json:"providerKey"`
+	ModelID     string         `json:"modelId"`
+	Title       string         `json:"title"`
 }
 
 type FoldPlanReq struct {
-	SessionID int64
-
-	KeepRecent int
+	SessionID  int64 `json:"sessionId"`
+	KeepRecent int   `json:"keepRecent"`
 }
 
 type FoldReq struct {
-	SessionID int64
-	FromSeq   int64
-	ToSeq     int64
-	Summary   string
-
-	SummaryTokens int64
-	UserID        int64
+	SessionID     int64  `json:"sessionId"`
+	FromSeq       int64  `json:"fromSeq"`
+	ToSeq         int64  `json:"toSeq"`
+	Summary       string `json:"summary"`
+	SummaryTokens int64  `json:"summaryTokens"`
+	UserID        int64  `json:"-"`
 }
 
 type RenameSessionReq struct {
-	ID          int64
-	Title       string
-	ProviderKey string
-	ModelID     string
-	Status      int16
-	Version     int64
-	UserID      int64
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	ProviderKey string `json:"providerKey"`
+	ModelID     string `json:"modelId"`
+	Status      *int16 `json:"status"`
+	Version     int64  `json:"version"`
+	UserID      int64  `json:"-"`
 }
 
 // SessionListReq 是会话列表 JSON 出口与后台会话页共用的查询串。

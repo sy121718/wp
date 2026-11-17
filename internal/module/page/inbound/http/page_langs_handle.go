@@ -84,18 +84,18 @@ func (h *pagesAdminHandle) applyPageLangChange(c *gin.Context, restore bool) {
 	pageJump(c, errMsg.Empty(), msg, pageTranslationsBack(c, pageID, lang), translationBackMsg)
 }
 
-func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) ([]PageLangResp, pageMsg) {
+func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) ([]pagedto.PageLangResp, pageMsg) {
 	if h.pages == nil {
-		return []PageLangResp{}, pageMsg{}
+		return []pagedto.PageLangResp{}, pageMsg{}
 	}
 	states, err := h.pages.PageLangStates(ctx, pageID)
 	if err != nil {
 		logger.Scene("page").With("pageId", pageID).Error(err, "读取页面语言产出状态失败")
-		return []PageLangResp{}, pageInternalMsg()
+		return []pagedto.PageLangResp{}, pageInternalMsg()
 	}
-	rows := make([]PageLangResp, 0, len(states))
+	rows := make([]pagedto.PageLangResp, 0, len(states))
 	for _, st := range states {
-		row := PageLangResp{
+		row := pagedto.PageLangResp{
 			Lang: st.Lang, IsDefault: st.IsDefault, Excluded: st.Excluded, Published: st.Published,
 		}
 
@@ -109,23 +109,4 @@ func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) 
 		rows = append(rows, row)
 	}
 	return rows, pageMsg{}
-}
-
-// PageLangResp 是页面语言产出状态的一行事实；文案由模板取词。
-type PageLangResp struct {
-	Lang string
-
-	IsDefault bool
-
-	Excluded bool
-
-	Published bool
-
-	StatusKey      string
-	StatusFallback string
-
-	CanRepublish bool
-
-	NoteKey      string
-	NoteFallback string
 }

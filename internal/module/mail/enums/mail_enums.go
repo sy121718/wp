@@ -80,20 +80,20 @@ const (
 // errStatuses 是业务错误的 HTTP 语义声明：缺失 404、冲突 409、参数 400、内部 500。
 // 未登记的 key 按参数错误处理（与共享出口的默认档一致）。
 var errStatuses = map[string]int{
-	ErrAccountNotFound:  http.StatusNotFound,
-	ErrTemplateNotFound: http.StatusNotFound,
-	ErrContactNotFound:  http.StatusNotFound,
-	ErrCampaignNotFound: http.StatusNotFound,
-	ErrAutomationNotFound: http.StatusNotFound,
+	ErrAccountNotFound:       http.StatusNotFound,
+	ErrTemplateNotFound:      http.StatusNotFound,
+	ErrContactNotFound:       http.StatusNotFound,
+	ErrCampaignNotFound:      http.StatusNotFound,
+	ErrAutomationNotFound:    http.StatusNotFound,
 	ErrAutomationRunNotFound: http.StatusNotFound,
 
-	ErrAccountDisabled:        http.StatusForbidden,
-	ErrContactEmailExists:     http.StatusConflict,
-	ErrCampaignNotDraft:       http.StatusConflict,
-	ErrCampaignNoRecipient:    http.StatusConflict,
-	ErrCampaignSending:        http.StatusConflict,
-	ErrAutomationRunExists:    http.StatusConflict,
-	ErrSuppressed:             http.StatusConflict,
+	ErrAccountDisabled:     http.StatusForbidden,
+	ErrContactEmailExists:  http.StatusConflict,
+	ErrCampaignNotDraft:    http.StatusConflict,
+	ErrCampaignNoRecipient: http.StatusConflict,
+	ErrCampaignSending:     http.StatusConflict,
+	ErrAutomationRunExists: http.StatusConflict,
+	ErrSuppressed:          http.StatusConflict,
 
 	ErrImportTooLarge: http.StatusRequestEntityTooLarge,
 

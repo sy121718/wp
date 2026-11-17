@@ -38,92 +38,6 @@ const (
 	orderCreateMaxRows = 20
 )
 
-// OrderNewPageResp 是代客建单页的渲染数据。
-type OrderNewPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	LoadFailed bool
-	NoProject  bool
-	FormReady  bool
-
-	CandidateKeyword string
-	Candidates       []SkuOptionResp
-	CandidateCount   int
-	CandidateError   string
-
-	ItemRows []OrderNewItemRowResp
-	MaxRows  int
-
-	ShipCountries []CountryOptionResp
-	BillCountries []CountryOptionResp
-
-	CurrencyOptions []CountryOptionResp
-
-	RowAddURL string
-
-	Err string
-
-	FieldErrors   map[string]string
-	HasFieldError bool
-
-	Form any
-	Echo any
-}
-
-// SkuOptionResp 是建单页可选 SKU 的渲染数据。
-type SkuOptionResp struct {
-	ID    string
-	Label string
-}
-
-// CountryOptionResp 是国家/币种下拉项的渲染数据。
-type CountryOptionResp struct {
-	Code     string
-	Label    string
-	Selected bool
-}
-
-// OrderNewItemRowResp 是建单页明细行的渲染数据。
-type OrderNewItemRowResp struct {
-	VariantID string
-	Quantity  string
-}
-
-type orderCreateItemRow struct {
-	VariantID string
-	Quantity  string
-}
-
-type orderCreateForm struct {
-	ProjectID        string
-	CandidateKeyword string
-	Email            string
-	CustomerName     string
-	CustomerPhone    string
-	PayMethod        string
-	PayTitle         string
-
-	Currency      string
-	ShippingTotal string
-	CouponCode    string
-	Remark        string
-	AdminNote     string
-	RequestID     string
-
-	ProvisionAccount bool
-
-	SameBilling bool
-
-	ItemsTooMany bool
-	Ship         orderdto.OrderAddress
-	Bill         orderdto.OrderAddress
-	Items        []orderCreateItemRow
-}
-
 type orderCreatePageHandle struct {
 	orders   ordercontract.OrderService
 	projects projectcontract.ProjectService
@@ -154,13 +68,13 @@ func (h *orderCreatePageHandle) OrderCreatePage(c *gin.Context) {
 		response.ParamError(c)
 		return
 	}
-	form := orderCreateForm{
+	form := orderdto.OrderNewFormResp{
 		ProjectID:        strings.TrimSpace(query.Project),
 		CandidateKeyword: strings.TrimSpace(query.Keyword),
 
 		RequestID: utils.NewTimeOrderedID(),
 	}
-	form.Items = make([]orderCreateItemRow, orderCreateRowCount(query.Rows))
+	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
 	h.render(c, form, nil, "")
 }
 
@@ -218,7 +132,7 @@ func createFormFieldError(fieldErrs map[string]string) error {
 	return &orderBulkRejectedError{items: items}
 }
 
-func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fieldErrs map[string]string, pageErr string) {
+func (h *orderCreatePageHandle) render(c *gin.Context, form orderdto.OrderNewFormResp, fieldErrs map[string]string, pageErr string) {
 	ctx := c.Request.Context()
 
 	projects, loadErr := h.projects.List(ctx)
@@ -237,7 +151,7 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fie
 	noProject := !loadFailed && len(projects) == 0
 	formReady := !loadFailed && !noProject
 
-	var candidates []SkuOptionResp
+	var candidates []orderdto.SkuOptionResp
 	candidateErr := ""
 	if h.catalog != nil && selected != "" {
 		skus, cerr := h.catalog.ListVariantOptions(ctx, &productdto.ListVariantOptionReq{
@@ -258,7 +172,7 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fie
 
 	if len(form.Items) == 0 {
 
-		form.Items = []orderCreateItemRow{{}}
+		form.Items = []orderdto.OrderNewItemRow{{}}
 	}
 
 	rowAdd := url.Values{}
@@ -273,7 +187,7 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fie
 	shipCountries := countryOptionViews(tr, countries, form.Ship.Country)
 	billCountries := countryOptionViews(tr, countries, form.Bill.Country)
 
-	view := &OrderNewPageResp{
+	view := &orderdto.OrderNewPageResp{
 		Title: orderCreatePageTitle,
 		Menu:  "orders",
 
@@ -290,12 +204,11 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fie
 		ItemRows:         toOrderNewItemRows(form.Items),
 		MaxRows:          orderCreateMaxRows,
 
-		ShipCountries: toCountryOptionResps(shipCountries),
-		BillCountries: toCountryOptionResps(billCountries),
+		ShipCountries: shipCountries,
+		BillCountries: billCountries,
 
-		CurrencyOptions: toCountryOptionResps(
-			currencyOptionViews(tr, h.currencyList(c), form.Currency)),
-		RowAddURL: "/admin/orders/new?" + rowAdd.Encode(),
+		CurrencyOptions: currencyOptionViews(tr, h.currencyList(c), form.Currency),
+		RowAddURL:       "/admin/orders/new?" + rowAdd.Encode(),
 
 		Err: pageErr,
 
@@ -309,12 +222,6 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderCreateForm, fie
 }
 
 const countryNoneLabelKey = orderenums.OrderNewFieldCountryNone
-
-type countryOptionView struct {
-	Code     string
-	Label    string
-	Selected bool
-}
 
 func (h *orderCreatePageHandle) countryList(c *gin.Context) []sysconfigcontract.CountryOption {
 	if h.dict == nil {
@@ -340,14 +247,14 @@ func (h *orderCreatePageHandle) currencyList(c *gin.Context) []sysconfigcontract
 
 const currencyDictType = "currency"
 
-func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption, submitted string) []countryOptionView {
+func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption, submitted string) []orderdto.CountryOptionResp {
 	def := strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency()))
 	selected := strings.ToUpper(strings.TrimSpace(submitted))
 	if selected == "" {
 		selected = def
 	}
-	out := make([]countryOptionView, 0, len(currencies)+2)
-	out = append(out, countryOptionView{
+	out := make([]orderdto.CountryOptionResp, 0, len(currencies)+2)
+	out = append(out, orderdto.CountryOptionResp{
 		Label:    tr(orderenums.OrderNewFieldCurrencyUse, "用站点默认币") + "（" + def + "）",
 		Selected: selected == "" || selected == def,
 	})
@@ -364,22 +271,22 @@ func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption
 		if code == selected {
 			hit = true
 		}
-		out = append(out, countryOptionView{Code: code, Label: label, Selected: code == selected})
+		out = append(out, orderdto.CountryOptionResp{Code: code, Label: label, Selected: code == selected})
 	}
 	if !hit && selected != def {
 
-		out = append(out, countryOptionView{Code: selected, Label: selected, Selected: true})
+		out = append(out, orderdto.CountryOptionResp{Code: selected, Label: selected, Selected: true})
 	}
 	return out
 }
 
-func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOption, submitted string) []countryOptionView {
+func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOption, submitted string) []orderdto.CountryOptionResp {
 	selected := orderdto.NormalizeCountryCode(submitted)
 	if selected == "" {
 		selected = orderdto.NormalizeCountryCode(i18n.GetDefaultCountry())
 	}
-	out := make([]countryOptionView, 0, len(countries)+2)
-	out = append(out, countryOptionView{Label: tr(countryNoneLabelKey, "（不填写）"), Selected: selected == ""})
+	out := make([]orderdto.CountryOptionResp, 0, len(countries)+2)
+	out = append(out, orderdto.CountryOptionResp{Label: tr(countryNoneLabelKey, "（不填写）"), Selected: selected == ""})
 	hit := false
 	for _, o := range countries {
 		code := strings.TrimSpace(o.Code)
@@ -392,16 +299,16 @@ func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOptio
 		}
 		matched := selected != "" && strings.EqualFold(code, selected)
 		hit = hit || matched
-		out = append(out, countryOptionView{Code: code, Label: label, Selected: matched})
+		out = append(out, orderdto.CountryOptionResp{Code: code, Label: label, Selected: matched})
 	}
 	if selected != "" && !hit {
-		out = append(out, countryOptionView{Code: selected, Label: selected, Selected: true})
+		out = append(out, orderdto.CountryOptionResp{Code: selected, Label: selected, Selected: true})
 	}
 	return out
 }
 
 func (h *orderCreatePageHandle) candidateViews(c *gin.Context, projectID string,
-	skus []*productdto.VariantOptionResp) []SkuOptionResp {
+	skus []*productdto.VariantOptionResp) []orderdto.SkuOptionResp {
 	tr := orderTr(c)
 	avail := map[string]int{}
 	if h.availability != nil && len(skus) > 0 {
@@ -419,7 +326,7 @@ func (h *orderCreatePageHandle) candidateViews(c *gin.Context, projectID string,
 		}
 	}
 
-	out := make([]SkuOptionResp, 0, len(skus))
+	out := make([]orderdto.SkuOptionResp, 0, len(skus))
 	for _, sku := range skus {
 		if sku == nil || sku.VariantID == "" {
 			continue
@@ -429,7 +336,7 @@ func (h *orderCreatePageHandle) candidateViews(c *gin.Context, projectID string,
 		if n, ok := avail[sku.VariantID]; ok {
 			label += "（" + fmt.Sprintf(tr(orderenums.OrderNewOptionAvailable, "可用 %s"), strconv.Itoa(n)) + "）"
 		}
-		out = append(out, SkuOptionResp{ID: sku.VariantID, Label: label})
+		out = append(out, orderdto.SkuOptionResp{ID: sku.VariantID, Label: label})
 	}
 	return out
 }
@@ -497,18 +404,18 @@ func orderCreateReqFromForm(c *gin.Context, form *orderdto.AdminOrderCreateFormR
 	}, fieldErrs
 }
 
-func toOrderNewItemRows(in []orderCreateItemRow) []OrderNewItemRowResp {
-	out := make([]OrderNewItemRowResp, 0, len(in))
+func toOrderNewItemRows(in []orderdto.OrderNewItemRow) []orderdto.OrderNewItemRowResp {
+	out := make([]orderdto.OrderNewItemRowResp, 0, len(in))
 	for _, r := range in {
-		out = append(out, OrderNewItemRowResp{VariantID: r.VariantID, Quantity: r.Quantity})
+		out = append(out, orderdto.OrderNewItemRowResp{VariantID: r.VariantID, Quantity: r.Quantity})
 	}
 	return out
 }
 
-func toCountryOptionResps(in []countryOptionView) []CountryOptionResp {
-	out := make([]CountryOptionResp, 0, len(in))
+func toCountryOptionResps(in []orderdto.CountryOptionResp) []orderdto.CountryOptionResp {
+	out := make([]orderdto.CountryOptionResp, 0, len(in))
 	for _, c := range in {
-		out = append(out, CountryOptionResp{Code: c.Code, Label: c.Label, Selected: c.Selected})
+		out = append(out, orderdto.CountryOptionResp{Code: c.Code, Label: c.Label, Selected: c.Selected})
 	}
 	return out
 }

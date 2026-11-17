@@ -1,0 +1,126 @@
+package projectdto
+
+import (
+	"go_wp/pkg/facing"
+)
+
+// PanelOptionResp 是主题设置里一个下拉选项的视图事实：值 + 词条 key + 兜底。
+type PanelOptionResp struct {
+	Value         string
+	LabelKey      string
+	LabelFallback string
+	Selected      bool
+}
+
+// ThemeFieldResp 是主题设置页的一个字段视图：控件名与当前值来自设置对象，
+// 标签是词条 key + 兜底，由模板按请求语言取词。
+type ThemeFieldResp struct {
+	LabelKey      string
+	LabelFallback string
+
+	Path    string
+	Name    string
+	Kind    string
+	Value   string
+	Options []PanelOptionResp
+
+	Invalid       bool
+	ErrorKey      string
+	ErrorFallback string
+}
+
+// ThemeFieldGroupResp 是主题设置页的一组字段。
+type ThemeFieldGroupResp struct {
+	TitleKey      string
+	TitleFallback string
+	Fields        []ThemeFieldResp
+}
+
+// StructureTemplateOptionResp 是结构模板候选的视图事实。
+type StructureTemplateOptionResp struct {
+	ID string
+
+	Name string
+
+	SuffixKey      string
+	SuffixFallback string
+	Selected       bool
+}
+
+// BlockOptionResp 是页眉 / 页脚 / 公告块候选的视图事实。
+type BlockOptionResp struct {
+	ID string
+
+	NameKey      string
+	NameFallback string
+	Kind         string
+}
+
+// ThemeSettingsPageResp 是主题设置页的渲染数据。
+type ThemeSettingsPageResp struct {
+	Title     string
+	Menu      string
+	ThemeID   string
+	ThemeName string
+	ProjectID string
+
+	PColor     string
+	TColor     string
+	BgColor    string
+	SColor     string
+	BdColor    string
+	FontFamily string
+
+	// 模板按 .ThemeSettings 取这份 JSON（回显脚本读同一段）。键名由 view tag 决定，
+	// 字段名对模板不可见 —— 缺这条 tag 时 Jet 在缺键处中断，
+	// 保存失败的整页重渲会退化成 500，用户既看不到原因也拿不回输入。
+	ThemeSettingsJSON string `view:"ThemeSettings"`
+
+	// Status 是失败重渲时的真实 HTTP 状态（0 = 200）。模板不读它，
+	// 由控制器侧的渲染结果把状态交给 pkg/view.RenderPage。
+	Status int
+
+	Groups []ThemeFieldGroupResp
+
+	HeaderBlockID string
+	FooterBlockID string
+
+	HeaderBlocks []BlockOptionResp
+	FooterBlocks []BlockOptionResp
+
+	AnnouncementBlocks  []BlockOptionResp
+	AnnouncementBlockID string
+
+	HeaderTemplateID string
+	FooterTemplateID string
+
+	SlotTemplates map[string]string
+
+	HeaderTemplateOptions []StructureTemplateOptionResp
+	FooterTemplateOptions []StructureTemplateOptionResp
+
+	Err facing.Msg
+}
+
+// ThemeRowResp 是主题管理页的主题行。
+type ThemeRowResp struct {
+	ID        string
+	ProjectID string
+	Name      string
+	IsActive  bool
+	CreatedAt string
+	UpdatedAt string
+}
+
+// ThemeManagePageResp 是主题管理页的渲染数据。
+type ThemeManagePageResp struct {
+	Title             string
+	Menu              string
+	Projects          []ProjectResp
+	SelectedProjectID string `view:"SelectedProject"`
+	Themes            []ThemeRowResp
+
+	Err facing.Msg
+
+	NoProjectEmpty bool
+}

@@ -83,16 +83,6 @@ func composeFabInput(form *aidto.FabAskFormReq, input string) string {
 	return b.String()
 }
 
-type fabStreamChunk struct {
-	Kind string `json:"kind"`
-
-	Text string `json:"text,omitempty"`
-
-	Answer string `json:"answer,omitempty"`
-
-	Note string `json:"note,omitempty"`
-}
-
 // FabAskStream 是悬浮提问的 SSE 出口：逐轮推送文本，结束时给回答与提示。
 func (h *SessionPageHandle) FabAskStream(c *gin.Context) {
 	providerKey, model, ok := h.defaultModel(c.Request.Context())
@@ -141,7 +131,7 @@ type fabAsk struct {
 }
 
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
-func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, providerKey, model string, flush func(fabStreamChunk)) {
+func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
 	res, err := h.svc.SendMessageStream(c.Request.Context(), aidto.SendMessageReq{
 		SessionKey:  fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
 		ProviderKey: providerKey,
@@ -152,13 +142,13 @@ func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, provide
 		ImageLabels: ask.labels,
 		UserID:      userID(c),
 	}, func(ev aiservice.StreamEvent) {
-		flush(fabStreamChunk{Kind: ev.Kind, Text: ev.Text})
+		flush(aidto.FabStreamChunk{Kind: ev.Kind, Text: ev.Text})
 	})
 	if err != nil {
-		flush(fabStreamChunk{Kind: "error", Text: fabMsgText(c, aienums.MsgFabFailed)})
+		flush(aidto.FabStreamChunk{Kind: "error", Text: fabMsgText(c, aienums.MsgFabFailed)})
 		return
 	}
-	flush(fabStreamChunk{
+	flush(aidto.FabStreamChunk{
 		Kind:   "done",
 		Answer: strings.TrimSpace(res.AssistantEvent.Content),
 		Note:   fabDoneNote(c, res, ask.truncated),
@@ -166,7 +156,7 @@ func (h *SessionPageHandle) streamFabAnswer(c *gin.Context, ask *fabAsk, provide
 }
 
 // fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数。
-func fabStreamFlusher(c *gin.Context) func(fabStreamChunk) {
+func fabStreamFlusher(c *gin.Context) func(aidto.FabStreamChunk) {
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.Header().Set("Connection", "keep-alive")
@@ -174,7 +164,7 @@ func fabStreamFlusher(c *gin.Context) func(fabStreamChunk) {
 	c.Writer.WriteHeader(http.StatusOK)
 	c.Writer.Flush()
 
-	return func(chunk fabStreamChunk) {
+	return func(chunk aidto.FabStreamChunk) {
 		payload, err := json.Marshal(chunk)
 		if err != nil {
 			return
@@ -221,7 +211,7 @@ func writeFabStreamError(c *gin.Context, text string) {
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.WriteHeader(http.StatusOK)
-	payload, _ := json.Marshal(fabStreamChunk{Kind: "error", Text: text})
+	payload, _ := json.Marshal(aidto.FabStreamChunk{Kind: "error", Text: text})
 	_, _ = c.Writer.Write([]byte("data: " + string(payload) + "\n\n"))
 	c.Writer.Flush()
 }

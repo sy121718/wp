@@ -145,7 +145,7 @@ type PagesAdminHandle = pagesAdminHandle
 
 func (h *pagesAdminHandle) SetBlueprints(b blueprintcontract.BlueprintService) { h.blueprints = b }
 
-func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []blueprintOption {
+func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.BlueprintOption {
 	if h.blueprints == nil {
 		return nil
 	}
@@ -154,55 +154,17 @@ func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []blueprintOpti
 		logger.Scene("page").With("err", err).Warn("蓝图列表读取失败，新建页面表单不显示蓝图选项")
 		return nil
 	}
-	out := make([]blueprintOption, 0, len(list))
+	out := make([]pagedto.BlueprintOption, 0, len(list))
 	for _, b := range list {
-		out = append(out, blueprintOption{ID: b.ID, Name: b.Name})
+		out = append(out, pagedto.BlueprintOption{ID: b.ID, Name: b.Name})
 	}
 	return out
-}
-
-type pagesPageData struct {
-	Title    string `view:"title"`
-	Menu     string `view:"menu"`
-	Projects []projectcontract.ProjectResp
-	Pages    []PageRowResp
-
-	Blueprints []blueprintOption
-
-	Err pageMsg
-
-	ReceiptPending int64
-	ReceiptOldest  string
-
-	ReceiptLastConverge *utils.JSONTime
-	ReceiptAlert        bool
-
-	ReceiptKnown bool
-
-	SelectedProject string
-
-	FilteredProject bool
-
-	LangOptions []PageListLangOptionResp
-
-	LangStateOptions []PageListStateOptionResp
-
-	SelectedLang string
-
-	FilteredLang bool
-
-	StaleOverview *StaleOverviewResp
-}
-
-type blueprintOption struct {
-	ID   string
-	Name string
 }
 
 func (h *pagesAdminHandle) PagesList(c *gin.Context) {
 	data, err := h.buildPagesData(c)
 	if err != nil {
-		data = &pagesPageData{
+		data = &pagedto.PagesPageResp{
 			Title: pageenums.MsgPagesTitle, Menu: "pages",
 
 			Err: pageErrMsg(c, err),
@@ -211,7 +173,7 @@ func (h *pagesAdminHandle) PagesList(c *gin.Context) {
 	pageview.RenderPage(c, PagesListPageTemplate, data)
 }
 
-func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagesPageData, error) {
+func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageResp, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -247,7 +209,7 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagesPageData, error
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 
 	stale := h.staleOverview(ctx)
-	return &pagesPageData{
+	return &pagedto.PagesPageResp{
 		Title: pageenums.MsgPagesTitle, Menu: "pages",
 		Projects: projects, Pages: rows,
 
@@ -272,10 +234,10 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagesPageData, error
 	}, nil
 }
 
-func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []PageRowResp {
-	rows := make([]PageRowResp, 0, len(pages))
+func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []pagedto.PageRowResp {
+	rows := make([]pagedto.PageRowResp, 0, len(pages))
 	for _, p := range pages {
-		row := PageRowResp{
+		row := pagedto.PageRowResp{
 			ID: p.ID, ProjectID: p.ProjectID, Kind: p.Kind,
 			DraftPath: p.DraftPath, Publications: p.Publications, Active: p.ActiveArtifactID != nil,
 			Staged: p.StagedArtifactID != nil, Stale: p.Stale,
@@ -294,7 +256,7 @@ func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []PageRowResp {
 	return rows
 }
 
-func pageListLangFilter(langs []string, wantLang, wantState string) (options []PageListLangOptionResp, states []PageListStateOptionResp, selected string) {
+func pageListLangFilter(langs []string, wantLang, wantState string) (options []pagedto.PageListLangOptionResp, states []pagedto.PageListStateOptionResp, selected string) {
 	langs = dedupeLangs(langs)
 	if len(langs) <= 1 {
 		return nil, nil, ""
@@ -308,9 +270,9 @@ func pageListLangFilter(langs []string, wantLang, wantState string) (options []P
 			break
 		}
 	}
-	options = make([]PageListLangOptionResp, 0, len(langs))
+	options = make([]pagedto.PageListLangOptionResp, 0, len(langs))
 	for i := range langs {
-		options = append(options, PageListLangOptionResp{
+		options = append(options, pagedto.PageListLangOptionResp{
 			Value: langs[i], Label: langs[i],
 			Default: langs[i] == defaultLang, Active: langs[i] == selected,
 		})
@@ -319,13 +281,13 @@ func pageListLangFilter(langs []string, wantLang, wantState string) (options []P
 	return options, states, selected
 }
 
-func pageListStateOptions(want string) []PageListStateOptionResp {
+func pageListStateOptions(want string) []pagedto.PageListStateOptionResp {
 	active := pageenums.LangStatusParse(want, pageenums.LangStatusPublished)
 	order := []string{pageenums.LangStatusPublished, pageenums.LangStatusDraft, pageenums.LangStatusExcluded}
-	out := make([]PageListStateOptionResp, 0, len(order))
+	out := make([]pagedto.PageListStateOptionResp, 0, len(order))
 	for _, status := range order {
 		key, fallback := pageenums.LangStatusLabel(status)
-		out = append(out, PageListStateOptionResp{
+		out = append(out, pagedto.PageListStateOptionResp{
 			Value: status, Key: key, Fallback: fallback, Active: status == active,
 		})
 	}
@@ -709,15 +671,15 @@ func (h *pagesAdminHandle) HistoryPanel(c *gin.Context) {
 	}
 	pageID := strings.TrimSpace(req.PageID)
 
-	view := &PageHistoryListResp{Revisions: []HistoryRowResp{}, Error: pageMsg{}}
+	view := &pagedto.PageHistoryListResp{Revisions: []pagedto.HistoryRowResp{}, Error: pageMsg{}}
 	if pageID != "" && h.pages != nil {
 		revs, err := h.pages.ListRevisions(c.Request.Context(), &pagecontract.RevisionReq{PageID: pageID})
 		if err != nil {
 			view.Error = pageMsg{Key: pageenums.HistoryLoadFailed, Fallback: "加载失败"}
 		} else {
-			views := make([]HistoryRowResp, 0, len(revs))
+			views := make([]pagedto.HistoryRowResp, 0, len(revs))
 			for _, r := range revs {
-				views = append(views, HistoryRowResp{
+				views = append(views, pagedto.HistoryRowResp{
 					Version: r.Version, Path: r.DraftPath,
 					CreatedAt: r.CreatedAt,
 				})
@@ -816,14 +778,14 @@ func formatReceiptAge(d time.Duration) string {
 
 const staleOverviewLimit = 8
 
-func (h *pagesAdminHandle) staleOverview(ctx context.Context) *StaleOverviewResp {
-	empty := &StaleOverviewResp{
-		Available: true, Total: 0, Pages: []StaleItemResp{},
+func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOverviewResp {
+	empty := &pagedto.StaleOverviewResp{
+		Available: true, Total: 0, Pages: []pagedto.StaleItemResp{},
 
 		Limit: staleOverviewLimit, Truncated: false,
 	}
-	unavailable := &StaleOverviewResp{
-		Available: false, Total: 0, Pages: []StaleItemResp{},
+	unavailable := &pagedto.StaleOverviewResp{
+		Available: false, Total: 0, Pages: []pagedto.StaleItemResp{},
 		Limit: 0, Truncated: false,
 	}
 	if h == nil || h.pages == nil {
@@ -847,10 +809,10 @@ func (h *pagesAdminHandle) staleOverview(ctx context.Context) *StaleOverviewResp
 		logger.Scene("page").Warn("全站待重建清单返回空结果（契约实现异常）")
 		return unavailable
 	}
-	items := make([]StaleItemResp, 0, len(res.Pages))
+	items := make([]pagedto.StaleItemResp, 0, len(res.Pages))
 	for i := range res.Pages {
 		stage, at := rebuildFailureFact(res.Pages[i].RebuildFailedStage, res.Pages[i].RebuildFailedAt)
-		items = append(items, StaleItemResp{
+		items = append(items, pagedto.StaleItemResp{
 			ID:                  res.Pages[i].ID,
 			Path:                strings.TrimSpace(res.Pages[i].Path),
 			ProjectName:         strings.TrimSpace(res.Pages[i].ProjectName),
@@ -860,7 +822,7 @@ func (h *pagesAdminHandle) staleOverview(ctx context.Context) *StaleOverviewResp
 			FailedAt:            at,
 		})
 	}
-	return &StaleOverviewResp{
+	return &pagedto.StaleOverviewResp{
 		Available: true,
 		Total:     res.Total,
 		Pages:     items,
@@ -877,76 +839,4 @@ func rebuildFailureFact(stage string, at *utils.JSONTime) (pageMsg, *utils.JSONT
 
 	key, fallback := pageenums.RebuildStageLabel(stage)
 	return pageMsg{Key: key, Fallback: fallback}, at
-}
-
-// StaleItemResp 是全站待重建清单的一行事实；文案由模板取词。
-type StaleItemResp struct {
-	ID          string
-	Path        string
-	ProjectName string
-
-	Published bool
-
-	FailedStageKey      string
-	FailedStageFallback string
-
-	FailedAt *utils.JSONTime
-}
-
-// StaleOverviewResp 是全站待重建区块的渲染事实。
-type StaleOverviewResp struct {
-	Available bool
-	Total     int
-	Pages     []StaleItemResp
-	Limit     int
-	Truncated bool
-}
-
-// PageRowResp 是页面列表的一行事实；文案由模板取词。
-type PageRowResp struct {
-	ID           string
-	ProjectID    string
-	Kind         string
-	DraftPath    string
-	ActivePath   string
-	Publications []pagedto.PagePublicationResp
-	Active       bool
-	Staged       bool
-	Stale        bool
-	Version      int64
-	UpdatedAt    utils.JSONTime
-
-	LangScope     string
-	LangStatusKey string
-	LangStatusFb  string
-}
-
-// PageListLangOptionResp 是页面列表的语言筛选项。
-type PageListLangOptionResp struct {
-	Value   string
-	Label   string
-	Default bool
-	Active  bool
-}
-
-// PageListStateOptionResp 是页面列表的语言状态筛选项。
-type PageListStateOptionResp struct {
-	Value    string
-	Key      string
-	Fallback string
-	Active   bool
-}
-
-// PageHistoryListResp 是工作台修订历史片段的数据。
-type PageHistoryListResp struct {
-	Revisions []HistoryRowResp
-
-	Error any
-}
-
-// HistoryRowResp 是修订历史的一行事实。
-type HistoryRowResp struct {
-	Version   int64
-	Path      string
-	CreatedAt utils.JSONTime
 }

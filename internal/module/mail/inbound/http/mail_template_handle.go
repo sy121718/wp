@@ -13,9 +13,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -27,24 +25,6 @@ const (
 	// TemplateEditorPageTemplate 是模板编辑器页模板。
 	TemplateEditorPageTemplate = "admin/mail/mail_template_editor.html"
 )
-
-// TemplatesPageResp 是邮件模板列表页的渲染数据。
-type TemplatesPageResp struct {
-	Title         string
-	Templates     []any
-	TemplateTotal int64
-	Err           facing.Msg
-
-	Pagination pagination.Page
-}
-
-// TemplateEditorPageResp 是模板编辑器页的渲染数据。
-type TemplateEditorPageResp struct {
-	Title    string `view:"title"`
-	T        any
-	MetaJSON string
-	JSVer    string `view:"jsVer"`
-}
 
 // MailTemplatesPage 渲染邮件模板列表页。
 func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
@@ -59,7 +39,7 @@ func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
 		pageview.RenderPage(c, TemplatesPageTemplate, mailTemplatesErrData(c, err))
 		return
 	}
-	view := &TemplatesPageResp{
+	view := &maildto.TemplatesPageResp{
 		Templates:     toAnyRows(rows),
 		TemplateTotal: total,
 	}
@@ -68,8 +48,8 @@ func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
 	pageview.RenderPage(c, TemplatesPageTemplate, view)
 }
 
-func mailTemplatesErrData(c *gin.Context, err error) *TemplatesPageResp {
-	return &TemplatesPageResp{
+func mailTemplatesErrData(c *gin.Context, err error) *maildto.TemplatesPageResp {
+	return &maildto.TemplatesPageResp{
 		Err:       mailErrMsg(c, err),
 		Templates: []any{},
 	}
@@ -147,7 +127,7 @@ func (h *mailPageHandle) MailTemplateEditor(c *gin.Context) {
 		"compiledHtml": item.BodyCompiledHTML,
 		"compiledText": item.BodyCompiledText,
 	})
-	pageview.RenderPage(c, TemplateEditorPageTemplate, &TemplateEditorPageResp{
+	pageview.RenderPage(c, TemplateEditorPageTemplate, &maildto.TemplateEditorPageResp{
 		T:        item,
 		MetaJSON: utils.JsonSafe(string(metaJSON)),
 		JSVer:    templateEditorJsVer(),

@@ -90,19 +90,6 @@ func (e *McpEndpoint) enabled(ctx context.Context) bool {
 	return on
 }
 
-type rpcRequest struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      json.RawMessage `json:"id"`
-	Method  string          `json:"method"`
-	Params  json.RawMessage `json:"params"`
-}
-
-type rpcError struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-	Data    any    `json:"data,omitempty"`
-}
-
 // Handle 接收 JSON-RPC 报文并在鉴权通过后分发到登记的工具。
 func (e *McpEndpoint) Handle(c *gin.Context) {
 	if !e.enabled(c.Request.Context()) {
@@ -134,7 +121,7 @@ func (e *McpEndpoint) accept(c *gin.Context) (*aiservice.TokenIdentity, bool) {
 // serveRPC 读取受大小限制的 JSON-RPC 报文并分发到对应方法。
 func (e *McpEndpoint) serveRPC(c *gin.Context, identity *aiservice.TokenIdentity) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, mcpMaxBodyBytes)
-	req, err := binding.ParseJSON[rpcRequest](c)
+	req, err := binding.ParseJSON[aidto.RPCRequest](c)
 	if err != nil {
 		writeRPCError(c, nil, rpcParseError, "请求不是合法的 JSON-RPC 报文")
 		return
@@ -221,11 +208,8 @@ func (e *McpEndpoint) allowed(ctx context.Context, id *aiservice.TokenIdentity, 
 	return ok
 }
 
-func (e *McpEndpoint) callTool(c *gin.Context, req rpcRequest, id *aiservice.TokenIdentity) {
-	var params struct {
-		Name      string          `json:"name"`
-		Arguments json.RawMessage `json:"arguments"`
-	}
+func (e *McpEndpoint) callTool(c *gin.Context, req aidto.RPCRequest, id *aiservice.TokenIdentity) {
+	var params aidto.ToolCallParamsReq
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		writeRPCError(c, req.ID, rpcInvalidParams, "params 不是合法对象")
 		return
@@ -291,7 +275,7 @@ func writeRPCResult(c *gin.Context, id json.RawMessage, result any) {
 }
 
 func writeRPCError(c *gin.Context, id json.RawMessage, code int, message string) {
-	c.JSON(http.StatusOK, gin.H{"jsonrpc": "2.0", "id": rawID(id), "error": rpcError{Code: code, Message: message}})
+	c.JSON(http.StatusOK, gin.H{"jsonrpc": "2.0", "id": rawID(id), "error": aidto.RPCError{Code: code, Message: message}})
 }
 
 func rawID(id json.RawMessage) any {

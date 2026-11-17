@@ -44,7 +44,7 @@ func (h *articlePageHandle) ArticleScorePanel(c *gin.Context) {
 		return
 	}
 	form.Normalize()
-	pageview.RenderBare(c, SeoScoreFragmentTemplate, &SeoScoreFragmentView{
+	pageview.RenderBare(c, SeoScoreFragmentTemplate, &contentdto.SeoScoreFragmentView{
 		Score: articleScoreViewOf(form.Data(), form.URL, requestScoreLang(c)),
 	})
 }
@@ -73,7 +73,7 @@ func (h *articlePageHandle) ArticleSeoDrawer(c *gin.Context) {
 		return
 	}
 	data := item.Data
-	pageview.RenderBare(c, ArticleSeoDrawerTemplate, &ArticleSeoDrawerResp{
+	pageview.RenderBare(c, ArticleSeoDrawerTemplate, &contentdto.ArticleSeoDrawerResp{
 		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), requestScoreLang(c)),
 		IsNew: false,
 	})
@@ -113,8 +113,8 @@ func (h *articlePageHandle) ArticlePreviewFrame(c *gin.Context) {
 }
 
 // previewPlaceholderResp 只交词条事实；模板按请求语言取词（见 admin/preview_notice.html）。
-func previewPlaceholderResp(c *gin.Context, key, fallback string) PreviewNoticeResp {
-	return PreviewNoticeResp{Key: key, Fallback: fallback, Lang: response.RequestLanguage(c)}
+func previewPlaceholderResp(c *gin.Context, key, fallback string) contentdto.PreviewNoticeResp {
+	return contentdto.PreviewNoticeResp{Key: key, Fallback: fallback, Lang: response.RequestLanguage(c)}
 }
 
 const (
@@ -138,33 +138,6 @@ func articleImportTextMsg(key string) articleMsg {
 
 type articleImportText struct{ Key, Fallback string }
 
-type articleImportPreviewView struct {
-	OK        bool
-	NodeCount int
-
-	CountText string
-	Types     []articleImportTypeView
-	Warnings  []articleImportWarningView
-	Lossless  bool
-}
-
-type articleImportTypeView struct {
-	Type string
-
-	LabelKey      string
-	LabelFallback string
-	Count         int
-}
-
-type articleImportWarningView struct {
-	Tag string
-
-	ActionKey      string
-	ActionFallback string
-
-	Detail string
-}
-
 var articleComponentLabels = map[string]articleImportText{
 	"core.heading":   {contentenums.ImportNodeHeading, "标题"},
 	"core.text":      {contentenums.ImportNodeText, "正文"},
@@ -186,27 +159,27 @@ var articleImportActionLabels = map[richdoc.WarningAction]articleImportText{
 func (h *articlePageHandle) ArticleImportPreview(c *gin.Context) {
 	form, err := binding.ParseForm[contentdto.ArticleImportReq](c)
 	if err != nil {
-		pageview.RenderBare(c, ArticleImportFragmentTemplate, &ArticleImportFragmentView{
-			Preview: articleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
 		})
 		return
 	}
 	item, err := h.articleByID(c, form.ID)
 	if err != nil {
-		pageview.RenderBare(c, ArticleImportFragmentTemplate, &ArticleImportFragmentView{
-			Preview: articleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
 		})
 		return
 	}
 	res, err := richdoc.HTMLToNodes(articleStr(item.Data, "body"))
 	if err != nil {
-		pageview.RenderBare(c, ArticleImportFragmentTemplate, &ArticleImportFragmentView{
-			Preview: articleImportPreviewView{}, Err: articleImportErrMsg(c, err),
+		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
+			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
 		})
 		return
 	}
 
-	pageview.RenderBare(c, ArticleImportFragmentTemplate, &ArticleImportFragmentView{
+	pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
 		Preview: articleImportPreviewViewOf(c, res), Err: articleMsg{},
 	})
 }
@@ -269,12 +242,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 	// 成功给业务结论片段：目标链接由实体事实生成，导航由发起表单声明的选择器执行；
 	// 后端不发 302（界面导航只由发起模板的 data-write-nav 决定）。
 	c.Header("Cache-Control", "no-store")
-	pageview.RenderFragment(c, ArticleImportedTemplate, articleImportedView{PageID: page.ID})
-}
-
-// articleImportedView 是导入成功的结论事实：只带新页面 id，链接由 Jet 生成。
-type articleImportedView struct {
-	PageID string
+	pageview.RenderFragment(c, ArticleImportedTemplate, contentdto.ArticleImportedView{PageID: page.ID})
 }
 
 func (h *articlePageHandle) articleByID(c *gin.Context, id string) (*contentdto.ContentResp, error) {
@@ -312,9 +280,9 @@ func articleImportDocument(data map[string]any, nodes []*core.Node) (json.RawMes
 	return json.Marshal(doc)
 }
 
-func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) articleImportPreviewView {
+func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) contentdto.ArticleImportPreviewView {
 	if res == nil {
-		return articleImportPreviewView{}
+		return contentdto.ArticleImportPreviewView{}
 	}
 	counts := map[string]int{}
 	order := make([]string, 0, len(res.Nodes))
@@ -327,7 +295,7 @@ func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) articleImpo
 		}
 		counts[n.Type]++
 	}
-	view := articleImportPreviewView{
+	view := contentdto.ArticleImportPreviewView{
 		OK:        true,
 		NodeCount: len(res.Nodes),
 		// 已登记例外：CountText 的具名占位符 {count} 在模板 tf（%s）里无法表达，
@@ -335,8 +303,8 @@ func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) articleImpo
 		CountText: response.FillText(c, contentenums.ImportResultCount,
 			"转换结果：{count} 个组件", map[string]string{"count": strconv.Itoa(len(res.Nodes))}),
 		Lossless: len(res.Warnings) == 0,
-		Types:    make([]articleImportTypeView, 0, len(order)),
-		Warnings: make([]articleImportWarningView, 0, len(res.Warnings)),
+		Types:    make([]contentdto.ArticleImportTypeView, 0, len(order)),
+		Warnings: make([]contentdto.ArticleImportWarningView, 0, len(res.Warnings)),
 	}
 	for _, t := range order {
 
@@ -344,7 +312,7 @@ func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) articleImpo
 		if item, ok := articleComponentLabels[t]; ok {
 			labelKey, labelFallback = item.Key, item.Fallback
 		}
-		view.Types = append(view.Types, articleImportTypeView{
+		view.Types = append(view.Types, contentdto.ArticleImportTypeView{
 			Type: t, LabelKey: labelKey, LabelFallback: labelFallback, Count: counts[t],
 		})
 	}
@@ -353,7 +321,7 @@ func articleImportPreviewViewOf(c *gin.Context, res *richdoc.Result) articleImpo
 		if item, ok := articleImportActionLabels[w.Action]; ok {
 			actionKey, actionFallback = item.Key, item.Fallback
 		}
-		view.Warnings = append(view.Warnings, articleImportWarningView{
+		view.Warnings = append(view.Warnings, contentdto.ArticleImportWarningView{
 			Tag: w.Tag, ActionKey: actionKey, ActionFallback: actionFallback, Detail: w.Detail,
 		})
 	}
@@ -374,7 +342,7 @@ var articleImportFallbacks = map[string]string{
 }
 
 func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, id string,
-	projectOptions []OptionResp) ArticleImportBlockResp {
+	projectOptions []contentdto.OptionResp) contentdto.ArticleImportBlockResp {
 	if id == "" {
 		return articleImportUnavailable(articleMsg{Key: contentenums.ImportHintSaveFirst, Fallback: "先保存这篇文章，再回来把它导入画布。"})
 	}
@@ -390,7 +358,7 @@ func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, 
 	if slug != "" {
 		defaultPath = articleImportPathPrefix + slug
 	}
-	return ArticleImportBlockResp{
+	return contentdto.ArticleImportBlockResp{
 		ImportAvailable:     true,
 		ImportProjects:      projectOptions,
 		ImportDefaultPath:   defaultPath,
@@ -399,9 +367,9 @@ func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, 
 	}
 }
 
-func articleImportUnavailable(hint articleMsg) ArticleImportBlockResp {
+func articleImportUnavailable(hint articleMsg) contentdto.ArticleImportBlockResp {
 
-	return ArticleImportBlockResp{ImportHint: hint}
+	return contentdto.ArticleImportBlockResp{ImportHint: hint}
 }
 
 func itemData(item *contentdto.ContentResp) map[string]any {
@@ -432,34 +400,4 @@ func articleScoreViewOf(data map[string]any, articleURL, lang string,
 	}
 	sv.HasSerpURL = true
 	return sv
-}
-
-type SeoScoreFragmentView struct {
-	Score any
-}
-
-type ArticleImportFragmentView struct {
-	Preview any
-
-	Err any
-}
-
-type ArticleSeoDrawerResp struct {
-	Score any
-	IsNew bool
-}
-
-type ArticleImportBlockResp struct {
-	ImportAvailable     bool
-	ImportHint          any
-	ImportProjects      []OptionResp
-	ImportDefaultPath   string
-	ImportHasPublished  bool
-	ImportPreviewTarget string
-}
-
-type PreviewNoticeResp struct {
-	Key      string
-	Fallback string
-	Lang     string
 }

@@ -11,7 +11,6 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -142,26 +141,14 @@ func mcpSwitchKey(enabled bool) string {
 	return aienums.McpSwitchOffDone
 }
 
-// tokenRow 是令牌行的事实形状：显示格式由模板决定。
-type tokenRow struct {
-	ID        int64
-	Name      string
-	Prefix    string
-	Scopes    []string
-	Status    int16
-	Revoked   bool
-	LastUsed  *utils.JSONTime
-	ExpiresAt *utils.JSONTime
-}
-
-func tokenRows(items []aidto.TokenItem) []tokenRow {
-	out := make([]tokenRow, 0, len(items))
+func tokenRows(items []aidto.TokenItem) []aidto.TokenRow {
+	out := make([]aidto.TokenRow, 0, len(items))
 	for _, it := range items {
 		scopes := it.Scopes
 		if scopes == nil {
 			scopes = []string{}
 		}
-		out = append(out, tokenRow{
+		out = append(out, aidto.TokenRow{
 			ID:        it.ID,
 			Name:      it.Name,
 			Prefix:    it.TokenPrefix,

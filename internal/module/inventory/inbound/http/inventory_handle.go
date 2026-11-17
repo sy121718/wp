@@ -264,10 +264,10 @@ func inventoryWriteOK(c *gin.Context) {
 	pageview.Success(c)
 }
 
-func projectOptions(in []projectcontract.ProjectResp) []ProjectOptionResp {
-	out := make([]ProjectOptionResp, 0, len(in))
+func projectOptions(in []projectcontract.ProjectResp) []inventorydto.ProjectOptionResp {
+	out := make([]inventorydto.ProjectOptionResp, 0, len(in))
 	for _, p := range in {
-		out = append(out, ProjectOptionResp{ID: p.ID, Name: p.Name})
+		out = append(out, inventorydto.ProjectOptionResp{ID: p.ID, Name: p.Name})
 	}
 	return out
 }

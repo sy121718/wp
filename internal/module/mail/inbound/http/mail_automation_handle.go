@@ -13,7 +13,6 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
@@ -38,92 +37,6 @@ const (
 	automationEntryKeyDefault  = "n1"
 )
 
-// OptionResp 是页面下拉项：只交值与选中事实，标签由模板取词。
-type OptionResp struct {
-	Value    string
-	Label    string
-	Selected bool
-}
-
-// AutomationRowResp 是自动化流程列表行。
-type AutomationRowResp struct {
-	ID          uint64
-	Name        string
-	Description string
-	Status      string
-	Version     int
-	TriggerType string
-}
-
-// AutomationListPageResp 是自动化流程列表页的渲染数据。
-type AutomationListPageResp struct {
-	Title     string
-	Page      int
-	ListQuery string
-
-	Err facing.Msg
-
-	Automations []AutomationRowResp
-	AutoTotal   int64
-
-	BackPath string
-
-	Pagination pagination.Page
-}
-
-// AutomationRunsPageResp 是自动化运行列表页的渲染数据。
-type AutomationRunsPageResp struct {
-	Title     string
-	Page      int
-	FilterID  string
-	FilterRun string
-
-	RunsQuery string
-	Err       facing.Msg
-
-	Runs           []any
-	RunTotal       int64
-	CountRunning   int64
-	CountWaiting   int64
-	CountCompleted int64
-	CountFailed    int64
-	CountStopped   int64
-
-	Pagination pagination.Page
-}
-
-// AutomationRunPageResp 是自动化运行详情页的渲染数据。
-type AutomationRunPageResp struct {
-	Title string
-	D     any
-}
-
-// AutomationCanvasPageResp 是流程画布页的渲染数据。
-type AutomationCanvasPageResp struct {
-	Title        string `view:"title"`
-	TitleDisplay string `view:"Title"`
-
-	A         any
-	NodesJSON string
-	MetaJSON  string
-	Templates []any
-
-	Triggers  []OptionResp
-	NodeTypes []map[string]any
-
-	IsNew bool
-
-	FrequencyEveryTime bool
-	FrequencyOnce      bool
-	ExitOnReply        bool
-
-	NodeDisabled       bool
-	NodeDisabledReason string
-	JSVer              string `view:"jsVer"`
-
-	KeyframesCSS string
-}
-
 // MailAutomationPage 渲染自动化流程列表页。
 func (h *mailPageHandle) MailAutomationPage(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -134,10 +47,10 @@ func (h *mailPageHandle) MailAutomationPage(c *gin.Context) {
 	}
 	page := mailPageNumber(pq.Page)
 	automations, err := h.mail.ListAutomations(ctx, &maildto.AutomationListReq{Page: page, PageSize: mailAutomationPageSize})
-	view := &AutomationListPageResp{
+	view := &maildto.AutomationListPageResp{
 		Page:        page,
 		ListQuery:   mailPageQuery(page),
-		Automations: []AutomationRowResp{},
+		Automations: []maildto.AutomationRowResp{},
 		BackPath:    c.Request.URL.RequestURI(),
 	}
 	if err != nil {
@@ -146,9 +59,9 @@ func (h *mailPageHandle) MailAutomationPage(c *gin.Context) {
 		return
 	}
 
-	autoRows := make([]AutomationRowResp, 0, len(automations.Items))
+	autoRows := make([]maildto.AutomationRowResp, 0, len(automations.Items))
 	for _, a := range automations.Items {
-		autoRows = append(autoRows, AutomationRowResp{
+		autoRows = append(autoRows, maildto.AutomationRowResp{
 			ID: a.ID, Name: a.Name, Description: a.Description,
 			Status: a.Status, Version: a.Version,
 			TriggerType: a.TriggerType,
@@ -226,7 +139,7 @@ func (h *mailPageHandle) MailAutomationRunDetail(c *gin.Context) {
 	}
 
 	mailRunDetailTexts(mailTranslate(c), detail)
-	pageview.RenderPage(c, AutomationRunPageTemplate, &AutomationRunPageResp{
+	pageview.RenderPage(c, AutomationRunPageTemplate, &maildto.AutomationRunPageResp{
 		D: detail,
 	})
 }
@@ -263,7 +176,7 @@ func (h *mailPageHandle) MailAutomationRunsPage(c *gin.Context) {
 		Page:         page,
 		PageSize:     mailAutomationRunsPageSize,
 	})
-	view := &AutomationRunsPageResp{
+	view := &maildto.AutomationRunsPageResp{
 		Page:      page,
 		FilterID:  automationID,
 		FilterRun: runStatus,
@@ -334,24 +247,24 @@ func automationJsVer() string {
 }
 
 // triggerOptions 只交值与选中事实；标签由模板按请求语言取词。
-func triggerOptions(selected string) []OptionResp {
+func triggerOptions(selected string) []maildto.OptionResp {
 	if selected == "" {
 		selected = "manual"
 	}
-	opts := make([]OptionResp, 0, len(mailenums.AutomationTriggers))
+	opts := make([]maildto.OptionResp, 0, len(mailenums.AutomationTriggers))
 	for _, o := range mailenums.AutomationTriggers {
-		opts = append(opts, OptionResp{Value: o.Value, Selected: o.Value == selected})
+		opts = append(opts, maildto.OptionResp{Value: o.Value, Selected: o.Value == selected})
 	}
 	return opts
 }
 
-func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.AutomationItem) *AutomationCanvasPageResp {
+func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.AutomationItem) *maildto.AutomationCanvasPageResp {
 	nodesJSON, merr := json.Marshal(item.Nodes)
 	if merr != nil {
 		nodesJSON = []byte("[]")
 	}
 	metaJSON, _ := json.Marshal(h.automationCanvasMeta(c, item))
-	return &AutomationCanvasPageResp{
+	return &maildto.AutomationCanvasPageResp{
 		A:            item,
 		NodesJSON:    utils.JsonSafe(string(nodesJSON)),
 		MetaJSON:     utils.JsonSafe(string(metaJSON)),

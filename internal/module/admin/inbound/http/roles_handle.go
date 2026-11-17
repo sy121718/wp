@@ -22,25 +22,6 @@ const (
 	RolePermissionsDrawerTemplate = "admin/system/role_permissions_drawer.html"
 )
 
-type rolePermissionsDrawerView struct {
-	Role *admindto.RolePermissionTreeResp
-	Rows []permTreeRow
-}
-
-type permTreeRow struct {
-	ID    uint64
-	Title string
-	Type  int
-	Depth int
-
-	ParentID uint64
-
-	PermissionCodes []string
-	Status          int
-	Checked         bool
-	HasChildren     bool
-}
-
 func (h *Handle) RoleList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleListReq](c)
 	if err != nil {
@@ -258,10 +239,10 @@ func (h *Handle) RolesBulkDelete(c *gin.Context) {
 	response.Success(c)
 }
 
-func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map[uint64]struct{}, out *[]permTreeRow) {
+func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map[uint64]struct{}, out *[]admindto.PermTreeRow) {
 	for _, n := range nodes {
 		_, ok := checked[n.ID]
-		*out = append(*out, permTreeRow{
+		*out = append(*out, admindto.PermTreeRow{
 			ID: n.ID, Title: n.Title, Type: n.Type,
 			Depth:    depth,
 			ParentID: n.ParentID, PermissionCodes: n.PermissionCodes,
@@ -273,7 +254,7 @@ func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map
 	}
 }
 
-func (h *Handle) rolePermissionsDrawerData(c *gin.Context, roleID uint64) (*rolePermissionsDrawerView, error) {
+func (h *Handle) rolePermissionsDrawerData(c *gin.Context, roleID uint64) (*admindto.RolePermissionsDrawerView, error) {
 	tree, err := h.role.RolePermissionTree(c.Request.Context(), roleID)
 	if err != nil {
 		return nil, err
@@ -283,9 +264,9 @@ func (h *Handle) rolePermissionsDrawerData(c *gin.Context, roleID uint64) (*role
 	for _, id := range checkedIDs {
 		checked[id] = struct{}{}
 	}
-	rows := make([]permTreeRow, 0, len(checked)+64)
+	rows := make([]admindto.PermTreeRow, 0, len(checked)+64)
 	flattenPermissionTree(tree.Tree, 1, checked, &rows)
-	return &rolePermissionsDrawerView{Role: tree, Rows: rows}, nil
+	return &admindto.RolePermissionsDrawerView{Role: tree, Rows: rows}, nil
 }
 
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。

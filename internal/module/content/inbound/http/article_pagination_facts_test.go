@@ -3,6 +3,7 @@ package contenthttp
 import (
 	"testing"
 
+	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	view "go_wp/pkg/view"
@@ -11,7 +12,7 @@ import (
 func TestArticleTranslationsMapperCarriesPaginationFacts(t *testing.T) {
 	pg := pagination.Page{Total: 45, Page: 2, Limit: 20}
 	pg.Base = "/admin/articles/translations?lang=zh-CN&project=p1&keyword=&limit=20"
-	d := &articleTranslationsData{
+	d := &contentdto.ArticleTranslationsData{
 		Title: "译文工作台", Menu: "content", Lang: "zh-CN",
 		Page: 2, Limit: 20, Total: 45, HasData: true,
 		Pagination: pg,
@@ -42,7 +43,7 @@ func TestArticleTranslationsMapperCarriesPaginationFacts(t *testing.T) {
 }
 
 func TestArticleTranslationsMapperNoDataRendersNoPagination(t *testing.T) {
-	d := &articleTranslationsData{Title: "译文工作台", Lang: "zh-CN", HasData: false}
+	d := &contentdto.ArticleTranslationsData{Title: "译文工作台", Lang: "zh-CN", HasData: false}
 	m := view.ViewMap(d)
 
 	pg, ok := m["Pagination"].(pagination.Page)

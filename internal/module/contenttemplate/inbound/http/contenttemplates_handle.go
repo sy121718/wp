@@ -189,7 +189,7 @@ func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
 // 但取词只交事实（LabelPair / Msg），成品句由模板按请求语言生成。
 func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 	list []*contenttemplatedto.TemplateResp,
-	refsByTemplate map[string]*contentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
+	refsByTemplate map[string]*contenttemplatedto.ContentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
 	rows := make([]contenttemplatedto.TemplateListRowResp, 0, len(list))
 	for _, t := range list {
 		isStructure := contenttemplatemodel.IsStructureTemplateType(t.EntityType)
@@ -206,7 +206,7 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 		}
 		refs := refsByTemplate[t.ID]
 		if refs == nil {
-			refs = &contentTemplateImpactRow{Pages: []contentTemplatePageRef{}, Instances: []contentTemplateInstanceRef{}}
+			refs = &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
 		}
 		rows = append(rows, contenttemplatedto.TemplateListRowResp{
 			ID: t.ID, Name: t.Name, EntityType: t.EntityType,
@@ -323,35 +323,15 @@ func (h *contentTemplatePageHandle) sampleEntityID(ctx context.Context, projectI
 	}
 }
 
-type contentTemplatePageRef struct {
-	Label string
-	Path  string
-	Slots []contenttemplateenums.LabelPair
-	URL   string
-}
-
-type contentTemplateInstanceRef struct {
-	Label  string
-	Entity string
-	Path   string
-	Slots  []contenttemplateenums.LabelPair
-}
-
-type contentTemplateImpactRow struct {
-	Pages     []contentTemplatePageRef
-	Instances []contentTemplateInstanceRef
-	Count     int
-}
-
-func contentTemplateRefsByTemplate(c *gin.Context, impact *contenttemplatedto.ImpactResp) map[string]*contentTemplateImpactRow {
-	out := map[string]*contentTemplateImpactRow{}
+func contentTemplateRefsByTemplate(c *gin.Context, impact *contenttemplatedto.ImpactResp) map[string]*contenttemplatedto.ContentTemplateImpactRow {
+	out := map[string]*contenttemplatedto.ContentTemplateImpactRow{}
 	if impact == nil {
 		return out
 	}
 	for _, ref := range impact.References {
 		row := out[ref.TemplateID]
 		if row == nil {
-			row = &contentTemplateImpactRow{Pages: []contentTemplatePageRef{}, Instances: []contentTemplateInstanceRef{}}
+			row = &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
 			out[ref.TemplateID] = row
 		}
 		slots := contentTemplateSlotsLabel(ref.Slots)
@@ -364,7 +344,7 @@ func contentTemplateRefsByTemplate(c *gin.Context, impact *contenttemplatedto.Im
 			if label == "" {
 				label = ref.PageID
 			}
-			row.Pages = append(row.Pages, contentTemplatePageRef{
+			row.Pages = append(row.Pages, contenttemplatedto.ContentTemplatePageRef{
 				Label: label, Path: strings.TrimSpace(ref.PagePath), Slots: slots,
 
 				URL: "/workbench?id=" + url.QueryEscape(ref.PageID),
@@ -374,7 +354,7 @@ func contentTemplateRefsByTemplate(c *gin.Context, impact *contenttemplatedto.Im
 			if label == "" {
 				label = strings.TrimSpace(ref.EntityType + " " + ref.EntityID)
 			}
-			row.Instances = append(row.Instances, contentTemplateInstanceRef{
+			row.Instances = append(row.Instances, contenttemplatedto.ContentTemplateInstanceRef{
 				Label: label, Entity: strings.TrimSpace(ref.EntityType + " " + ref.EntityID),
 				Path: strings.TrimSpace(ref.URLPath), Slots: slots,
 			})
@@ -424,7 +404,7 @@ func contentTemplateImpactNote(impact *contenttemplatedto.ImpactResp, err error)
 	return contentTemplateMsg{}
 }
 
-func toTemplatePageRefs(in []contentTemplatePageRef) []contenttemplatedto.TemplatePageRefResp {
+func toTemplatePageRefs(in []contenttemplatedto.ContentTemplatePageRef) []contenttemplatedto.TemplatePageRefResp {
 	out := make([]contenttemplatedto.TemplatePageRefResp, 0, len(in))
 	for _, r := range in {
 		out = append(out, contenttemplatedto.TemplatePageRefResp{
@@ -434,7 +414,7 @@ func toTemplatePageRefs(in []contentTemplatePageRef) []contenttemplatedto.Templa
 	return out
 }
 
-func toTemplateInstanceRefs(in []contentTemplateInstanceRef) []contenttemplatedto.TemplateInstanceRefResp {
+func toTemplateInstanceRefs(in []contenttemplatedto.ContentTemplateInstanceRef) []contenttemplatedto.TemplateInstanceRefResp {
 	out := make([]contenttemplatedto.TemplateInstanceRefResp, 0, len(in))
 	for _, r := range in {
 		out = append(out, contenttemplatedto.TemplateInstanceRefResp{

@@ -13,6 +13,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -22,30 +23,6 @@ import (
 )
 
 const ArticleTranslationsTemplate = "admin/content/article_translations.html"
-
-type articleTranslationRow struct {
-	Context string
-	Field   string
-
-	FieldKey      string
-	FieldFallback string
-	Source        string
-	SourceHash    string
-	Target        string
-	Engine        string
-	Translated    bool
-
-	Rich bool
-}
-
-type articleTranslationGroup struct {
-	Key        string
-	EntityType string
-	EntityID   string
-	Title      string
-	Subtitle   string
-	Rows       []articleTranslationRow
-}
 
 type articleTranslationHandle struct {
 	contents contentcontract.ContentService
@@ -112,7 +89,7 @@ func (h *articleTranslationHandle) SaveArticleTranslations(c *gin.Context) {
 	data := h.build(c, req)
 
 	if page != data.Page || req.Limit != strconv.Itoa(data.Limit) {
-		data.Errors = []articleMsg{articleTranslationMsg(contentenums.TranslationsErrPageChanged, "列表页码已变化，请刷新后重试")}
+		data.Errors = []facing.Msg{articleTranslationMsg(contentenums.TranslationsErrPageChanged, "列表页码已变化，请刷新后重试")}
 		pageview.RenderPage(c, ArticleTranslationsTemplate, data)
 		return
 	}
@@ -121,23 +98,23 @@ func (h *articleTranslationHandle) SaveArticleTranslations(c *gin.Context) {
 	hashes := req.RowHash
 	targets := req.RowTarget
 	if len(contexts) != len(hashes) || len(contexts) != len(targets) {
-		data.Errors = []articleMsg{articleTranslationMsg(contentenums.TranslationsErrRowCountMismatch, "提交的行数不一致，请刷新后重试")}
+		data.Errors = []facing.Msg{articleTranslationMsg(contentenums.TranslationsErrRowCountMismatch, "提交的行数不一致，请刷新后重试")}
 		pageview.RenderPage(c, ArticleTranslationsTemplate, data)
 		return
 	}
 	if h.writer == nil {
-		data.Errors = []articleMsg{articleTranslationMsg(contentenums.TranslationsErrStorageUnavailable, "译文存储不可用")}
+		data.Errors = []facing.Msg{articleTranslationMsg(contentenums.TranslationsErrStorageUnavailable, "译文存储不可用")}
 		pageview.RenderPage(c, ArticleTranslationsTemplate, data)
 		return
 	}
 
-	var rowErrors []articleMsg
+	var rowErrors []facing.Msg
 	items := make([]i18n.ContentWriteItem, 0, len(contexts))
 	keys := make([]string, 0, len(contexts))
 	queued := map[string]bool{}
 	for i := range contexts {
 		contextName := strings.TrimSpace(contexts[i])
-		source, ok := data.sourceOf(contextName, hashes[i])
+		source, ok := data.SourceOf(contextName, hashes[i])
 		if !ok {
 			rowErrors = append(rowErrors, articleTranslationFilled(c,
 				contentenums.TranslationsErrSourceChanged, "{context}：原文已变化，请刷新后重试",
@@ -204,7 +181,7 @@ func (h *articleTranslationHandle) SaveArticleTranslations(c *gin.Context) {
 				With("user_id", builtin.CurrentUserID(c)).
 				Error(uerr, "写入文章译文失败")
 
-			data.Errors = []articleMsg{articleTranslationFilled(c,
+			data.Errors = []facing.Msg{articleTranslationFilled(c,
 				contentenums.TranslationsErrSaveFailed, "保存失败：{detail}",
 				map[string]string{"detail": response.MsgText(c, articleErrMsgQuiet(c, uerr))})}
 			pageview.RenderPage(c, ArticleTranslationsTemplate, data)
@@ -246,44 +223,13 @@ func articleTranslationDone(c *gin.Context, projectID, lang, keyword string, pag
 		articleMsg{Key: contentenums.TranslationsHeading, Fallback: "文章翻译"})
 }
 
-type articleTranslationsData struct {
-	Title      string
-	Menu       string
-	Lang       string
-	Keyword    string
-	Page       int
-	Limit      int
-	ProjectID  string
-	HasData    bool
-	Pagination pagination.Page
-	Langs      []translationLangOption
-	Groups     []articleTranslationGroup
-	RowCount   int
-	Done       int
-	Total      int
-	Saved      bool
-	SavedNote  string
-	Errors     []articleMsg
-}
-
-func (d *articleTranslationsData) sourceOf(contextName, hash string) (articleTranslationRow, bool) {
-	for _, g := range d.Groups {
-		for _, r := range g.Rows {
-			if r.Context == contextName && r.SourceHash == hash {
-				return r, true
-			}
-		}
-	}
-	return articleTranslationRow{}, false
-}
-
 var articleTranslationFallbacks = map[string]string{
 	contentenums.TranslationsErrContextInvalid:  "语境非法：不是文章的可翻译字段",
 	contentenums.TranslationsErrNotTranslatable: "原文不参与翻译（空串、纯数字或纯符号）",
 	contentenums.TranslationsErrRichMismatch:    "正文译文的形态与原文不一致：原文含 HTML 标签时译文也必须含标签",
 }
 
-func validateArticleTarget(contextName string, source articleTranslationRow, target string) string {
+func validateArticleTarget(contextName string, source contentdto.ArticleTranslationRow, target string) string {
 	entityType, field, ok := i18n.ParseContentContext(contextName)
 	if !ok || !contentcontract.IsTranslatableField(entityType, field) {
 		return contentenums.TranslationsErrContextInvalid
@@ -314,7 +260,7 @@ func articleTranslationLocation(projectID, lang, keyword string, page, limit int
 	return "/admin/articles/translations?" + q.Encode()
 }
 
-func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.ArticleTranslationsSaveReq) *articleTranslationsData {
+func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.ArticleTranslationsSaveReq) *contentdto.ArticleTranslationsData {
 	ctx := c.Request.Context()
 	lang, projectID, keyword := req.Lang, req.Project, req.Keyword
 	page, _ := strconv.Atoi(req.Page)
@@ -325,25 +271,25 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 	if page < 1 {
 		page = 1
 	}
-	data := &articleTranslationsData{
+	data := &contentdto.ArticleTranslationsData{
 		Title: contentenums.TranslationsHeading, Menu: "article-translations", Lang: lang,
 		Keyword: keyword, Page: page, Limit: limit, ProjectID: projectID,
-		Groups: []articleTranslationGroup{},
+		Groups: []contentdto.ArticleTranslationGroup{},
 	}
 	for _, code := range i18n.AvailableLangs() {
-		data.Langs = append(data.Langs, translationLangOption{Code: code, Label: code, Active: code == lang})
+		data.Langs = append(data.Langs, contentdto.TranslationLangOption{Code: code, Label: code, Active: code == lang})
 	}
 	if lang == "" {
 		return data
 	}
 	if h.contents == nil {
-		data.Errors = []articleMsg{articleTranslationMsg(contentenums.TranslationsErrDepsMissing, "内容模块未装配")}
+		data.Errors = []facing.Msg{articleTranslationMsg(contentenums.TranslationsErrDepsMissing, "内容模块未装配")}
 		return data
 	}
 	filter := &contentdto.ListReq{EntityType: "article", Keyword: keyword}
 	total, err := h.contents.Count(ctx, filter)
 	if err != nil {
-		data.Errors = []articleMsg{articleErrFilled(c,
+		data.Errors = []facing.Msg{articleErrFilled(c,
 			contentenums.TranslationsErrCountFailed, "读取文章总数失败：{detail}", err)}
 		return data
 	}
@@ -352,7 +298,7 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 
 		unfiltered, countErr := h.contents.Count(ctx, &contentdto.ListReq{EntityType: "article"})
 		if countErr != nil {
-			data.Errors = []articleMsg{articleErrFilled(c,
+			data.Errors = []facing.Msg{articleErrFilled(c,
 				contentenums.TranslationsErrCountFailed, "读取文章总数失败：{detail}", countErr)}
 			return data
 		}
@@ -364,7 +310,7 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 	list, err := h.contents.List(ctx, filter)
 	if err != nil {
 
-		data.Errors = []articleMsg{articleErrFilled(c,
+		data.Errors = []facing.Msg{articleErrFilled(c,
 			contentenums.TranslationsErrListFailed, "读取文章列表失败：{detail}", err)}
 		return data
 	}
@@ -383,11 +329,11 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 		context  string
 	}
 	var refs []rowRef
-	groups := make([]articleTranslationGroup, 0, len(list))
+	groups := make([]contentdto.ArticleTranslationGroup, 0, len(list))
 	for _, item := range list {
-		group := articleTranslationGroup{
+		group := contentdto.ArticleTranslationGroup{
 			Key: item.ID, EntityType: "article", EntityID: item.ID,
-			Subtitle: item.Slug, Rows: []articleTranslationRow{},
+			Subtitle: item.Slug, Rows: []contentdto.ArticleTranslationRow{},
 		}
 		if t, ok := item.Data["title"].(string); ok {
 			group.Title = t
@@ -403,7 +349,7 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 				groupIdx: len(groups), rowIdx: len(group.Rows), hash: h, context: contextName,
 			})
 			fieldKey, fieldFallback := articleTranslationTextField(f)
-			group.Rows = append(group.Rows, articleTranslationRow{
+			group.Rows = append(group.Rows, contentdto.ArticleTranslationRow{
 				Context: contextName, Field: f, FieldKey: fieldKey, FieldFallback: fieldFallback,
 				Source: src, SourceHash: h, Rich: f == "body",
 			})

@@ -1,0 +1,249 @@
+package pagedto
+
+import (
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/utils"
+)
+
+// PagesPageResp 是页面管理列表整页的渲染数据。
+type PagesPageResp struct {
+	Title    string `view:"title"`
+	Menu     string `view:"menu"`
+	Projects []projectcontract.ProjectResp
+	Pages    []PageRowResp
+
+	Blueprints []BlueprintOption
+
+	Err facing.Msg
+
+	ReceiptPending int64
+	ReceiptOldest  string
+
+	ReceiptLastConverge *utils.JSONTime
+	ReceiptAlert        bool
+
+	ReceiptKnown bool
+
+	SelectedProject string
+
+	FilteredProject bool
+
+	LangOptions []PageListLangOptionResp
+
+	LangStateOptions []PageListStateOptionResp
+
+	SelectedLang string
+
+	FilteredLang bool
+
+	StaleOverview *StaleOverviewResp
+}
+
+// BlueprintOption 是新建页面表单里的蓝图选项。
+type BlueprintOption struct {
+	ID   string
+	Name string
+}
+
+// StaleItemResp 是全站待重建清单的一行事实；文案由模板取词。
+type StaleItemResp struct {
+	ID          string
+	Path        string
+	ProjectName string
+
+	Published bool
+
+	FailedStageKey      string
+	FailedStageFallback string
+
+	FailedAt *utils.JSONTime
+}
+
+// StaleOverviewResp 是全站待重建区块的渲染事实。
+type StaleOverviewResp struct {
+	Available bool
+	Total     int
+	Pages     []StaleItemResp
+	Limit     int
+	Truncated bool
+}
+
+// PageRowResp 是页面列表的一行事实；文案由模板取词。
+type PageRowResp struct {
+	ID           string
+	ProjectID    string
+	Kind         string
+	DraftPath    string
+	ActivePath   string
+	Publications []PagePublicationResp
+	Active       bool
+	Staged       bool
+	Stale        bool
+	Version      int64
+	UpdatedAt    utils.JSONTime
+
+	LangScope     string
+	LangStatusKey string
+	LangStatusFb  string
+}
+
+// PageListLangOptionResp 是页面列表的语言筛选项。
+type PageListLangOptionResp struct {
+	Value   string
+	Label   string
+	Default bool
+	Active  bool
+}
+
+// PageListStateOptionResp 是页面列表的语言状态筛选项。
+type PageListStateOptionResp struct {
+	Value    string
+	Key      string
+	Fallback string
+	Active   bool
+}
+
+// PageHistoryListResp 是工作台修订历史片段的数据。
+type PageHistoryListResp struct {
+	Revisions []HistoryRowResp
+
+	Error facing.Msg
+}
+
+// HistoryRowResp 是修订历史的一行事实。
+type HistoryRowResp struct {
+	Version   int64
+	Path      string
+	CreatedAt utils.JSONTime
+}
+
+// PageLangResp 是页面语言产出状态的一行事实；文案由模板取词。
+type PageLangResp struct {
+	Lang string
+
+	IsDefault bool
+
+	Excluded bool
+
+	Published bool
+
+	StatusKey      string
+	StatusFallback string
+
+	CanRepublish bool
+
+	NoteKey      string
+	NoteFallback string
+}
+
+// RedirectPageResp 是重定向管理页的渲染事实；文案由模板取词。
+type RedirectPageResp struct {
+	ErrKey string
+
+	CreateSource string
+	CreateTarget string
+	CreateFailed bool
+
+	Projects        []RedirectProjectOptionResp
+	SelectedProject string
+	Items           []RedirectItemResp
+	Total           int
+	EffectiveCount  int
+
+	MultiHopCount int
+	LoopCount     int
+}
+
+// PageTranslationsPageResp 是翻译工作台整页的渲染数据。
+type PageTranslationsPageResp struct {
+	Title     string `view:"title"`
+	Menu      string `view:"menu"`
+	PageID    string
+	PagePath  string
+	ProjectID string
+	Lang      string
+	Langs     []TranslationLangOptionResp
+	Filter    string
+	Groups    []TranslationGroupResp
+	RowCount  int
+	PageDone  int
+	PageTotal int
+	SiteDone  int
+	SiteTotal int
+
+	SiteNote facing.Msg
+
+	IsDefaultLang bool
+
+	Errors []TranslationRowErrorResp
+
+	LoadFailed bool
+	LoadError  facing.Msg
+
+	ParamInvalid bool
+	ParamError   facing.Msg
+
+	LangStates []PageLangResp
+
+	LangStatesErr facing.Msg
+}
+
+// TranslationLangOptionResp 是翻译工作台的语言切换项。
+type TranslationLangOptionResp struct {
+	Code   string
+	Label  string
+	Active bool
+}
+
+// TranslationRowResp 是翻译工作台的一行内容事实。
+type TranslationRowResp struct {
+	Context    string
+	Component  string
+	Field      string
+	Source     string
+	SourceHash string
+	Target     string
+	Engine     string
+	Translated bool
+	Rich       bool
+	Limit      int
+
+	ReusePages int
+
+	ReuseTotal int
+
+	ReusePaths []string
+
+	Origin string
+}
+
+// TranslationGroupResp 是按组件分组的翻译行。
+type TranslationGroupResp struct {
+	Component string
+	Rows      []TranslationRowResp
+}
+
+// TranslationMissPageResp 是内容缺译报告页的渲染事实。
+type TranslationMissPageResp struct {
+	CSRFToken       string
+	Projects        any
+	SelectedProject string
+	Rows            any
+
+	Err facing.Msg
+}
+
+// TranslationErrorsResp 是译文保存的逐行失败片段数据。
+//
+// Title 是归口标题的消息事实，Errors 是每行的标识与原因；两者都由模板取词。
+type TranslationErrorsResp struct {
+	Title  facing.Msg
+	Errors []TranslationRowErrorResp
+}
+
+// TranslationRowErrorResp 是译文保存失败的逐行原因。
+type TranslationRowErrorResp struct {
+	Label string
+	Msg   facing.Msg
+}

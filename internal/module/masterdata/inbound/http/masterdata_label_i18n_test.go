@@ -50,7 +50,7 @@ func TestEntityRowLabelsCarryKeyAndFallback(t *testing.T) {
 		LastAction: masterdataenums.ActionDelete,
 		LastField:  "settle_price",
 	}
-	view := entityRow(item, masterDataFilter{}, "")
+	view := entityRow(item, masterdatadto.ChangesFilter{}, "")
 	if view.EntityTypeFallback != "货源" || view.LastActionFallback != "删除" || view.LastFieldFallback != "内部结算价" {
 		t.Fatalf("实体清单的兜底展示名不对：%q / %q / %q",
 			view.EntityTypeFallback, view.LastActionFallback, view.LastFieldFallback)

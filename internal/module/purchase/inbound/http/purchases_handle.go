@@ -48,36 +48,6 @@ func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purc
 	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects, catalog: catalog}
 }
 
-type purchasesPageData struct {
-	Title           string `view:"title"`
-	Menu            string `view:"menu"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Sources         []purchasedto.SourceOptionViewResp
-	InternalSources []purchasedto.SourceOptionViewResp
-	Warehouses      []purchasedto.WarehouseOptionViewResp
-	VariantOptions  []purchasedto.VariantOptionViewResp
-	Orders          []purchasedto.PurchaseOrderViewResp
-	FilterStatus    string
-	FilterSource    string
-	FilterKeyword   string
-
-	Err string
-
-	LoadFailed bool
-
-	Pagination pagination.Page
-
-	DraftLines []purchasedto.DraftLineViewResp
-
-	StatusOptions []purchasedto.OptionResp
-
-	ReceiptRequestID    string `view:"ReceiptRequestID"`
-	ProductionRequestID string `view:"ProductionRequestID"`
-
-	ListQuery string
-}
-
 func draftLines() []purchasedto.DraftLineViewResp {
 	out := make([]purchasedto.DraftLineViewResp, 0, purchaseDraftLineCount)
 	for i := 0; i < purchaseDraftLineCount; i++ {
@@ -86,7 +56,7 @@ func draftLines() []purchasedto.DraftLineViewResp {
 	return out
 }
 
-func (h *purchasePageHandle) purchasesPageView(c *gin.Context, d *purchasesPageData) any {
+func (h *purchasePageHandle) purchasesPageView(c *gin.Context, d *purchasedto.PurchasesPageResp) any {
 	if d.Title == "" {
 		d.Title = purchaseenums.MsgInventoryPurchasesTitle
 		d.Menu = "inventory-purchases"
@@ -108,7 +78,7 @@ func (h *purchasePageHandle) PurchasesPage(c *gin.Context) {
 	pageview.RenderPage(c, PurchasesPageTemplate, h.purchasesPageView(c, h.purchasesPageFacts(c, q)))
 }
 
-func (h *purchasePageHandle) purchasesPageFacts(c *gin.Context, q *purchasedto.PurchaseListQueryReq) *purchasesPageData {
+func (h *purchasePageHandle) purchasesPageFacts(c *gin.Context, q *purchasedto.PurchaseListQueryReq) *purchasedto.PurchasesPageResp {
 	d, selected, ok := h.purchasePageBasics(c, q)
 	if !ok {
 		return d
@@ -123,9 +93,9 @@ func (h *purchasePageHandle) purchasesPageFacts(c *gin.Context, q *purchasedto.P
 }
 
 func (h *purchasePageHandle) purchasePageBasics(c *gin.Context, q *purchasedto.PurchaseListQueryReq) (
-	d *purchasesPageData, selected string, ok bool) {
+	d *purchasedto.PurchasesPageResp, selected string, ok bool) {
 	projects, loadErr := h.projects.List(c.Request.Context())
-	d = &purchasesPageData{
+	d = &purchasedto.PurchasesPageResp{
 		Projects:        projects,
 		Sources:         []purchasedto.SourceOptionViewResp{},
 		InternalSources: []purchasedto.SourceOptionViewResp{},
@@ -151,7 +121,7 @@ func (h *purchasePageHandle) purchasePageBasics(c *gin.Context, q *purchasedto.P
 }
 
 type purchaseOrderFilter struct {
-	d         *purchasesPageData
+	d         *purchasedto.PurchasesPageResp
 	projectID string
 	status    string
 	sourceID  string
@@ -160,7 +130,7 @@ type purchaseOrderFilter struct {
 	limit     int
 }
 
-func (h *purchasePageHandle) fillPurchaseOptions(c *gin.Context, d *purchasesPageData, projectID string) {
+func (h *purchasePageHandle) fillPurchaseOptions(c *gin.Context, d *purchasedto.PurchasesPageResp, projectID string) {
 	ctx := c.Request.Context()
 	d.Sources = h.sourceOptions(ctx, projectID, "")
 

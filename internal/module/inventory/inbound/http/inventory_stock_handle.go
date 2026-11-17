@@ -59,8 +59,8 @@ func (h *inventoryPageHandle) InventoryStockTrackingUpdate(c *gin.Context) {
 	})
 }
 
-func (h *inventoryPageHandle) variantOptions(ctx context.Context, projectID string) (out []VariantOptionResp, err error) {
-	out = []VariantOptionResp{}
+func (h *inventoryPageHandle) variantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
+	out = []inventorydto.VariantOptionResp{}
 	if projectID == "" || h.products == nil {
 		return out, nil
 	}
@@ -69,7 +69,7 @@ func (h *inventoryPageHandle) variantOptions(ctx context.Context, projectID stri
 		return nil, err
 	}
 	for _, o := range options {
-		out = append(out, VariantOptionResp{
+		out = append(out, inventorydto.VariantOptionResp{
 			VariantID: o.VariantID, ProductID: o.ProductID, SKUCode: o.SKUCode,
 			Label: o.ProductName + " · " + o.SKUCode,
 		})
@@ -77,7 +77,7 @@ func (h *inventoryPageHandle) variantOptions(ctx context.Context, projectID stri
 	return out, nil
 }
 
-func skuOfVariant(options []VariantOptionResp, variantID string) string {
+func skuOfVariant(options []inventorydto.VariantOptionResp, variantID string) string {
 	for _, o := range options {
 		if o.VariantID == variantID {
 			return o.SKUCode

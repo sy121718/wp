@@ -19,34 +19,6 @@ const inventoryMovementsPath = "/admin/inventory/movements"
 // InventoryMovementsPageTemplate 是库存流水页模板。
 const InventoryMovementsPageTemplate = "admin/inventory/inventory_movements.html"
 
-// MovementRowResp 是库存流水行的渲染数据。
-type MovementRowResp struct {
-	ID      string
-	StockID string
-	SKUCode string
-
-	StockName     string
-	StockImageURL string
-	WarehouseName string
-	WarehouseCode string
-	Direction     string
-	Quantity      int
-
-	Delta          int
-	QuantityBefore int
-	QuantityAfter  int
-	ReasonName     string
-	ReasonCode     string
-	SourceType     string
-	SourceRef      string
-	Remark         string
-	OperatorID     string
-	BatchID        string
-
-	UnitCostText string
-	CreatedAt    string
-}
-
 // InventoryMovementsPage 渲染库存流水页。
 func (h *inventoryPageHandle) InventoryMovementsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.MovementPageReq](c)
@@ -62,7 +34,7 @@ func (h *inventoryPageHandle) InventoryMovementsPage(c *gin.Context) {
 	pageview.RenderPage(c, InventoryMovementsPageTemplate, data)
 }
 
-func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.MovementPageReq) (*InventoryPageResp, error) {
+func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -98,7 +70,7 @@ func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.
 		"timeFrom":    query.TimeFrom,
 		"timeTo":      query.TimeTo,
 	})
-	return &InventoryPageResp{
+	return &inventorydto.InventoryPageResp{
 		Menu:            "inventory-movements",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -117,8 +89,8 @@ func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.
 	}, nil
 }
 
-func movementRowResp(m *inventorydto.MovementResp) MovementRowResp {
-	return MovementRowResp{
+func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp {
+	return inventorydto.MovementRowResp{
 		ID: m.ID, StockID: m.StockID, SKUCode: m.SKUCode,
 		StockName: m.StockName, StockImageURL: m.StockImageURL,
 		WarehouseName: m.WarehouseName, WarehouseCode: m.WarehouseCode,

@@ -70,3 +70,38 @@ type SalesOverviewPageQuery struct {
 	Status  string `form:"status"`
 	Monthly string `form:"monthly"`
 }
+
+// OrderPageFilter 是订单列表页的筛选事实（查询串投影），供页面取数与链接重建使用。
+type OrderPageFilter struct {
+	Status string
+
+	Keyword string
+
+	PaymentMethod string
+
+	CreatedVia string
+
+	Fulfillment string
+
+	OrderID uint64
+}
+
+// CouponPageFilter 是优惠码列表页的筛选事实。
+type CouponPageFilter struct {
+	Status string
+
+	Keyword string
+
+	CouponID uint64
+}
+
+// ReturnPageFilter 是退货列表页的筛选事实。
+type ReturnPageFilter struct {
+	Status string
+
+	Keyword string
+
+	OrderID uint64
+
+	ReturnID uint64
+}

@@ -47,14 +47,8 @@ func (h *Handle) List(c *gin.Context) {
 	response.Success(c, list)
 }
 
-type retryReq struct {
-	ID string `json:"id"`
-
-	ProjectID string `json:"projectId"`
-}
-
 func (h *Handle) Retry(c *gin.Context) {
-	req, err := binding.ParseJSON[retryReq](c)
+	req, err := binding.ParseJSON[builddto.RetryReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return

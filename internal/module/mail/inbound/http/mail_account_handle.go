@@ -9,22 +9,12 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
 // AccountsPageTemplate 是发信账号页模板。
 const AccountsPageTemplate = "admin/mail/mail.html"
-
-// AccountsPageResp 是发信账号页的渲染数据。
-type AccountsPageResp struct {
-	Title    string
-	Accounts []any
-	Err      facing.Msg
-
-	Pagination pagination.Page
-}
 
 // MailPage 渲染发信账号页。
 func (h *mailPageHandle) MailPage(c *gin.Context) {
@@ -41,7 +31,7 @@ func (h *mailPageHandle) MailPage(c *gin.Context) {
 		return
 	}
 
-	view := &AccountsPageResp{
+	view := &maildto.AccountsPageResp{
 		Accounts: toAnyRows(accountRows),
 	}
 
@@ -49,8 +39,8 @@ func (h *mailPageHandle) MailPage(c *gin.Context) {
 	pageview.RenderPage(c, AccountsPageTemplate, view)
 }
 
-func mailPageErrData(c *gin.Context, err error) *AccountsPageResp {
-	return &AccountsPageResp{
+func mailPageErrData(c *gin.Context, err error) *maildto.AccountsPageResp {
+	return &maildto.AccountsPageResp{
 		Err:      mailErrMsg(c, err),
 		Accounts: []any{},
 	}

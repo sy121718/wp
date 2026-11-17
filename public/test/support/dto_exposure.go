@@ -25,9 +25,10 @@ var defaultCredentialPatterns = []string{
 
 var defaultDTOExposureAllow = map[string]string{
 
-	"AccountItem.HasPassword":         "布尔开关：只回答「有没有设过密码」，不回显任何凭据值",
-	"GuestAccountResp.PasswordMailed": "布尔开关：只回答「初始密码有没有寄出去」，字段里没有密码本身",
-	"EndpointItem.HasSecret":          "布尔开关：只回答「这个外部集成端点配没配签名密钥」。webhook 的 HMAC 密钥以密文落库、明文只在保存那一刻出现，**没有任何读回接口**（连密文都不出），响应用 HasSecret 而不是回显密钥物 —— 这正是 SEC-009 想要的形状，不是漏网",
+	"AccountItem.HasPassword":            "布尔开关：只回答「有没有设过密码」，不回显任何凭据值",
+	"GuestAccountResp.PasswordMailed":    "布尔开关：只回答「初始密码有没有寄出去」，字段里没有密码本身",
+	"SettingsViewResp.AccessPasswordSet": "布尔开关：只回答「站点是否设置了访问密码」，字段里没有密码本体",
+	"EndpointItem.HasSecret":             "布尔开关：只回答「这个外部集成端点配没配签名密钥」。webhook 的 HMAC 密钥以密文落库、明文只在保存那一刻出现，**没有任何读回接口**（连密文都不出），响应用 HasSecret 而不是回显密钥物 —— 这正是 SEC-009 想要的形状，不是漏网",
 
 	"WarehouseThirdPartyResp.HasCredential":    "布尔开关：只回答「这个仓配没配过对接凭据」（存了密文或引用名），字段里没有凭据本体",
 	"WarehouseThirdPartyResp.CredentialMasked": "恒为常量掩码占位（inventoryenums.CredentialMask，****），供表单回显「已配置」；服务端不按用户输入回显任何内容",
@@ -38,7 +39,10 @@ var defaultDTOExposureAllow = map[string]string{
 
 	"ProviderCardResp.CSRFToken":        "CSRF 防护令牌：由服务端渲染时注入、随表单回传校验，本来就该出现在页面里；不是 API 凭据",
 	"ProviderCardBase.CSRFToken":        "同上：卡片视图的壳键（csrf_token / t / PermSet / Buttons），从页面基座借来给 include 进来的卡片用，不是 API 凭据",
+	"NavigationEditFormResp.CSRFToken":  "同上：导航编辑抽屉片段的壳键，随表单回传校验；不是 API 凭据",
+	"ShipFormFragmentResp.CSRFToken":    "同上：发货表单片段的壳键，随表单回传校验；不是 API 凭据",
 	"SessionListPageResp.CSRFToken":     "同上：会话列表页基座的壳键，供应商卡片从这里借 csrf_token；不是 API 凭据",
+	"ToolCallAuditView.CSRFToken":       "同上：审计页基座的壳键，随表单回传校验；不是 API 凭据",
 	"TranslationMissPageResp.CSRFToken": "同上：未翻译清单报告片段的壳键，随表单回传校验；不是 API 凭据",
 	"Provider.HasAPIKey":                "布尔开关：只回答「这个供应商配没配过密钥」。密钥以 AES-GCM 密文落库、无任何读回明文的接口（连密文都不出），响应用 HasAPIKey 而不是回显密钥物",
 	"Session.ContextTokens":             "计量字段：上下文窗口已占用的 token 数（整型），不是凭据",

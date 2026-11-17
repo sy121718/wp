@@ -29,24 +29,6 @@ const (
 	mailContactsPath = "/admin/mail/contacts"
 )
 
-// ContactsPageResp 是联系人列表页的渲染数据。
-type ContactsPageResp struct {
-	Title        string
-	Contacts     []any
-	ContactTotal int64
-	Page         int
-
-	Keyword    string
-	Status     string
-	Tags       string
-	TagOptions []any
-
-	ListQuery string
-	Err       facing.Msg
-
-	Pagination pagination.Page
-}
-
 func mailContactsClampPage(page int, total int64) int {
 	if page < 1 {
 		return 1
@@ -104,7 +86,7 @@ func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 		tagOptions = nil
 	}
 
-	view := &ContactsPageResp{
+	view := &maildto.ContactsPageResp{
 		Contacts:     toAnyRows(contacts.Items),
 		ContactTotal: contacts.Total,
 		Page:         page,
@@ -137,8 +119,8 @@ func mailContactsListQuery(keyword, status, tags string, page int) string {
 	return mailListQuery(params)
 }
 
-func mailContactsErrData(c *gin.Context, err error) *ContactsPageResp {
-	return &ContactsPageResp{
+func mailContactsErrData(c *gin.Context, err error) *maildto.ContactsPageResp {
+	return &maildto.ContactsPageResp{
 		Err:        mailErrMsg(c, err),
 		Contacts:   []any{},
 		Page:       1,

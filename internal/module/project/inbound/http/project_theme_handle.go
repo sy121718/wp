@@ -33,28 +33,7 @@ type themeAdminHandle struct {
 	blocks   blockcontract.BlockService
 }
 
-type themeRow struct {
-	ID        string
-	ProjectID string
-	Name      string
-	IsActive  bool
-	CreatedAt string
-	UpdatedAt string
-}
-
-type themeManageData struct {
-	Title             string
-	Menu              string
-	Projects          []projectcontract.ProjectResp
-	SelectedProjectID string
-	Themes            []themeRow
-
-	Err projectMsg
-
-	NoProjectEmpty bool
-}
-
-func (h *themeAdminHandle) renderThemeManage(c *gin.Context, data *themeManageData) {
+func (h *themeAdminHandle) renderThemeManage(c *gin.Context, data *projectdto.ThemeManagePageResp) {
 	data.NoProjectEmpty = len(data.Projects) == 0 && data.Err.Empty()
 	pageview.RenderPage(c, ThemeManagePageTemplate, data)
 }
@@ -65,7 +44,7 @@ func NewThemeAdminHandle(projects projectcontract.ProjectService, pages pagecont
 }
 
 func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
-	data := &themeManageData{
+	data := &projectdto.ThemeManagePageResp{
 		Title: themePageMsgTitle,
 		Menu:  "themes",
 	}
@@ -96,9 +75,9 @@ func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
 			h.renderThemeManage(c, data)
 			return
 		}
-		data.Themes = make([]themeRow, 0, len(themes))
+		data.Themes = make([]projectdto.ThemeRowResp, 0, len(themes))
 		for _, t := range themes {
-			data.Themes = append(data.Themes, themeRow{
+			data.Themes = append(data.Themes, projectdto.ThemeRowResp{
 				ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, IsActive: t.IsActive,
 				CreatedAt: t.CreatedAt.Time().Format("2006-01-02 15:04"),
 				UpdatedAt: t.UpdatedAt.Time().Format("2006-01-02 15:04"),

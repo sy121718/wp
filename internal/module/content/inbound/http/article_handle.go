@@ -226,11 +226,6 @@ func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
 	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c)))
 }
 
-// articleCreatedView 是新建成功的业务视图：只带实体事实，链接与文案由模板生成。
-type articleCreatedView struct {
-	ID string
-}
-
 func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
@@ -256,7 +251,7 @@ func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 	}
 	// 成功交业务视图：结论与「打开编辑器」的真实链接都由 Jet 生成，
 	// 发起表单按 data-write-nav 声明的节点导航（与商品新建同一契约）。
-	pageview.RenderFragment(c, ArticleCreatedTemplate, articleCreatedView{ID: res.ID})
+	pageview.RenderFragment(c, ArticleCreatedTemplate, contentdto.ArticleCreatedView{ID: res.ID})
 }
 
 func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
@@ -336,20 +331,20 @@ func articleBulkDeleteResult(deleted, skipped int) articleMsg {
 }
 
 func (h *articlePageHandle) ArticleNewPage(c *gin.Context) {
-	pageview.RenderPage(c, ArticleNewPageTemplate, &ArticleNewPageResp{
+	pageview.RenderPage(c, ArticleNewPageTemplate, &contentdto.ArticleNewPageResp{
 		Title: articleNewTitle,
 		Menu:  "articles",
 
-		Form: &ArticleFormResp{},
+		Form: &contentdto.ArticleFormResp{},
 	})
 }
 
-func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr articleMsg) *ArticleListPageResp {
-	rows := make([]ArticleListRowResp, 0, len(list))
+func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr articleMsg) *contentdto.ArticleListPageResp {
+	rows := make([]contentdto.ArticleListRowResp, 0, len(list))
 	for _, it := range list {
 		rows = append(rows, articleListRow(it, published[it.ID]))
 	}
-	return &ArticleListPageResp{
+	return &contentdto.ArticleListPageResp{
 		Title:          articlePageTitle,
 		Menu:           "articles",
 		Rows:           rows,
@@ -365,10 +360,10 @@ func articleListPageData(list []*contentdto.ContentResp, published map[string]st
 	}
 }
 
-func articleListRow(it *contentdto.ContentResp, urlPath string) ArticleListRowResp {
+func articleListRow(it *contentdto.ContentResp, urlPath string) contentdto.ArticleListRowResp {
 	published := strings.TrimSpace(urlPath) != ""
 	stateKey, stateFallback := articleStateLabel(published)
-	return ArticleListRowResp{
+	return contentdto.ArticleListRowResp{
 		ID:        it.ID,
 		Title:     articleTextOrEmpty(articleStr(it.Data, "title")),
 		Slug:      articleTextOrEmpty(it.Slug),
@@ -393,13 +388,13 @@ func articleStateLabel(published bool) (key, fallback string) {
 }
 
 func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
-	id string, pageErr articleMsg, lang string, trs ...func(key, fallback string) string) *ArticleEditPageResp {
+	id string, pageErr articleMsg, lang string, trs ...func(key, fallback string) string) *contentdto.ArticleEditPageResp {
 	tr := articlePublishTr(trs)
 	data := gin.H{}
 	if item != nil {
 		data = item.Data
 	}
-	form := ArticleEditFormResp{
+	form := contentdto.ArticleEditFormResp{
 		ID:            id,
 		Slug:          articleSlugOf(item),
 		Title:         articleStr(data, "title"),
@@ -410,7 +405,7 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		Revision:      articleRevisionOf(item),
 		UpdatedAt:     articleUpdatedAtOf(item),
 	}
-	out := &ArticleEditPageResp{
+	out := &contentdto.ArticleEditPageResp{
 		Title:           articleEditTitle,
 		Menu:            "articles",
 		IsNew:           item == nil && id == "",
@@ -439,8 +434,8 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 	return out
 }
 
-func articleProjectOptions(ctx context.Context, h *articlePageHandle) []OptionResp {
-	out := []OptionResp{}
+func articleProjectOptions(ctx context.Context, h *articlePageHandle) []contentdto.OptionResp {
+	out := []contentdto.OptionResp{}
 	if h.projects == nil {
 		return out
 	}
@@ -449,7 +444,7 @@ func articleProjectOptions(ctx context.Context, h *articlePageHandle) []OptionRe
 		return out
 	}
 	for _, p := range list {
-		out = append(out, OptionResp{ID: p.ID, Name: p.Name})
+		out = append(out, contentdto.OptionResp{ID: p.ID, Name: p.Name})
 	}
 	return out
 }
@@ -474,19 +469,13 @@ func firstNonEmptyMsg(values ...articleMsg) articleMsg {
 	return articleMsg{}
 }
 
-type translationLangOption struct {
-	Code   string
-	Label  string
-	Active bool
-}
-
 const staleImpactPageLimit = 8
 
-func staleImpactView(available bool, pages []StalePageRowResp, total int, truncated bool, hint articleMsg) *StaleImpactResp {
+func staleImpactView(available bool, pages []contentdto.StalePageRowResp, total int, truncated bool, hint articleMsg) *contentdto.StaleImpactResp {
 	if pages == nil {
-		pages = []StalePageRowResp{}
+		pages = []contentdto.StalePageRowResp{}
 	}
-	return &StaleImpactResp{
+	return &contentdto.StaleImpactResp{
 		Available: available,
 		Pages:     pages,
 		Total:     total,
@@ -496,7 +485,7 @@ func staleImpactView(available bool, pages []StalePageRowResp, total int, trunca
 	}
 }
 
-func articleStaleImpact(ctx context.Context, h *articlePageHandle) *StaleImpactResp {
+func articleStaleImpact(ctx context.Context, h *articlePageHandle) *contentdto.StaleImpactResp {
 	if h == nil || h.pages == nil {
 
 		return staleImpactView(false, nil, 0, false,
@@ -518,10 +507,10 @@ func articleStaleImpact(ctx context.Context, h *articlePageHandle) *StaleImpactR
 		logger.Scene("content").Warn("全站待重建清单返回空结果（契约实现异常）")
 		return staleImpactView(false, nil, 0, false, articleMsg{})
 	}
-	pages := make([]StalePageRowResp, 0, len(res.Pages))
+	pages := make([]contentdto.StalePageRowResp, 0, len(res.Pages))
 	for i := range res.Pages {
 
-		pages = append(pages, StalePageRowResp{
+		pages = append(pages, contentdto.StalePageRowResp{
 			ID:          res.Pages[i].ID,
 			Path:        res.Pages[i].Path,
 			ProjectID:   res.Pages[i].ProjectID,
@@ -551,12 +540,12 @@ func (h *articlePageHandle) ArticleStaleDrawer(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	rows := make([]StalePageRowResp, 0, len(res.Pages))
+	rows := make([]contentdto.StalePageRowResp, 0, len(res.Pages))
 
 	projects := make(map[string]struct{}, 2)
 	for i := range res.Pages {
 		projects[res.Pages[i].ProjectID] = struct{}{}
-		rows = append(rows, StalePageRowResp{
+		rows = append(rows, contentdto.StalePageRowResp{
 			ID:          res.Pages[i].ID,
 			Path:        res.Pages[i].Path,
 			ProjectName: res.Pages[i].ProjectName,
@@ -566,26 +555,17 @@ func (h *articlePageHandle) ArticleStaleDrawer(c *gin.Context) {
 			RebuildFailure: rebuildFailureViewOf(res.Pages[i].RebuildFailedStage, res.Pages[i].RebuildFailedAt),
 		})
 	}
-	pageview.RenderBare(c, ArticleStaleDrawerTemplate, &StalePagesDrawerResp{
+	pageview.RenderBare(c, ArticleStaleDrawerTemplate, &contentdto.StalePagesDrawerResp{
 		Rows: rows, Total: res.Total, Truncated: res.Truncated,
 		Limit: staleImpactPageLimit, MultiProject: len(projects) > 1,
 	})
 }
 
-type rebuildFailureView struct {
-	StageKey      string
-	StageFallback string
-
-	At string
-
-	Has bool
-}
-
-func rebuildFailureViewOf(stage string, at *utils.JSONTime) rebuildFailureView {
+func rebuildFailureViewOf(stage string, at *utils.JSONTime) contentdto.RebuildFailureView {
 	if strings.TrimSpace(stage) == "" && at == nil {
-		return rebuildFailureView{}
+		return contentdto.RebuildFailureView{}
 	}
-	view := rebuildFailureView{Has: true, StageFallback: stage}
+	view := contentdto.RebuildFailureView{Has: true, StageFallback: stage}
 	view.StageKey, view.StageFallback = pageenums.RebuildStageLabel(stage)
 	if at != nil {
 		view.At = time.Time(*at).Local().Format("2006-01-02 15:04")
@@ -746,131 +726,4 @@ func articleListJump(c *gin.Context, ok bool, msg articleMsg) {
 
 func articleEditJump(c *gin.Context, ok bool, id string, msg articleMsg) {
 	articlePageJump(c, ok, msg, articleJumpEditBack(c, id), articleJumpEditMsg)
-}
-
-type OptionResp struct {
-	ID   string
-	Name string
-}
-
-type TemplateOptionResp struct {
-	ID      string
-	Name    string
-	Version int64
-}
-
-type StalePageRowResp struct {
-	ID          string
-	Path        string
-	ProjectID   string
-	ProjectName string
-
-	Published bool
-
-	RebuildFailure any
-}
-
-type StaleImpactResp struct {
-	Available bool
-	Pages     []StalePageRowResp
-	Total     int
-	Truncated bool
-	Limit     int
-	Hint      any
-}
-
-type StalePagesDrawerResp struct {
-	Rows  []StalePageRowResp
-	Total int
-
-	Truncated bool
-
-	Limit int
-
-	MultiProject bool
-}
-
-type ArticleFormResp struct {
-	ID        string
-	Slug      string
-	Title     string
-	Body      string
-	Revision  int64
-	UpdatedAt string
-}
-
-type ArticleNewPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-	Form  *ArticleFormResp
-}
-
-type ArticleListRowResp struct {
-	ID        string
-	Title     string
-	Slug      string
-	Excerpt   string
-	Revision  int64
-	UpdatedAt any
-	Published bool
-	URLPath   string
-	PublicURL string
-	EditURL   string
-
-	StateKey      string
-	StateFallback string
-}
-
-type ArticleListPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-	Rows  []ArticleListRowResp
-	Total int
-	Empty bool
-	Err   any
-
-	BlogBase string
-	Keyword  string
-
-	ClearFilterURL string
-	Limit          int
-
-	FilterQuery string
-
-	StaleImpact *StaleImpactResp
-
-	Pagination pagination.Page
-}
-
-type ArticleEditFormResp struct {
-	ID            string
-	Slug          string
-	Title         string
-	Body          string
-	Excerpt       string
-	FeaturedImage string
-	FocusKeyword  string
-	Revision      int64
-	UpdatedAt     string
-}
-
-type ArticleEditPageResp struct {
-	Title string `view:"title"`
-	Menu  string
-
-	IsNew bool
-
-	Form ArticleEditFormResp
-	Err  any
-
-	InvalidField    string
-	EditUnavailable bool
-	ListURL         string
-
-	TemplateEditURL string
-
-	Score any
-
-	ArticlePublishBlockResp
-	ArticleImportBlockResp
 }

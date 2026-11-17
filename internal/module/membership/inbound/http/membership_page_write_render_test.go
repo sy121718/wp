@@ -3,13 +3,15 @@ package membershiphttp
 import (
 	"strings"
 	"testing"
+
+	membershipdto "go_wp/internal/module/membership/dto"
 )
 
 // 会员页面的写入口统一为「HTMX + Jet 片段」：每个写表单声明一个本站端点、
 // 一个结果区与一个错误区，信号完整；不再有页面 POST 或 JSON 提交器。
 func TestMembershipTemplatesDeclareHTMXWriteAPIs(t *testing.T) {
 	tier := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Edit": &membershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
+		"Edit": &membershipdto.MembershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
 	}))
 	assign := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
 	for _, tc := range []struct {

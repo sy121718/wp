@@ -38,7 +38,7 @@ func (h *inventoryTransferPageHandle) InventoryTransfersPage(c *gin.Context) {
 }
 
 func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
-	query *inventorydto.ListTransferReq) (*TransferListPageResp, error) {
+	query *inventorydto.ListTransferReq) (*inventorydto.TransferListPageResp, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -77,7 +77,7 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 	if werr != nil {
 		return nil, werr
 	}
-	return &TransferListPageResp{
+	return &inventorydto.TransferListPageResp{
 		Warehouses:      warehouses,
 		Menu:            "inventory-transfers",
 		Projects:        projectOptions(projects),
@@ -172,18 +172,18 @@ type inventoryTransferPageHandle struct {
 	transfers inventoryTransferContract
 	projects  projectcontract.ProjectService
 
-	warehouses func(c *gin.Context, projectID string) ([]WarehouseRowResp, error)
+	warehouses func(c *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
 func NewInventoryTransferPageHandle(transfers inventoryTransferContract,
 	projects projectcontract.ProjectService,
-	warehouseLister func(c *gin.Context, projectID string) ([]WarehouseRowResp, error)) *inventoryTransferPageHandle {
+	warehouseLister func(c *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error)) *inventoryTransferPageHandle {
 	return &inventoryTransferPageHandle{transfers: transfers, projects: projects, warehouses: warehouseLister}
 }
 
 // transferStatusOptions 只交值与顺序；标签由模板按请求语言取词。
-func transferStatusOptions() []OptionResp {
-	return []OptionResp{
+func transferStatusOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{
 		{Value: ""},
 		{Value: "requested"},
 		{Value: "pending"},
@@ -241,22 +241,4 @@ func runTransferWrite[F, R any](c *gin.Context,
 		return
 	}
 	success(c)
-}
-
-// TransferListPageResp 是该域页面的渲染数据。
-type TransferListPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []ProjectOptionResp
-	SelectedProject string
-	Warehouses      []WarehouseRowResp
-
-	Rows          []*inventorydto.TransferRowResp
-	FilterStatus  string
-	Keyword       string
-	StatusOptions []OptionResp
-
-	ListQuery  string
-	Pagination pagination.Page
 }

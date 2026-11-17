@@ -25,3 +25,15 @@ type TokenCreateResp struct {
 	Token string    `json:"token"`
 	Item  TokenItem `json:"item"`
 }
+
+// TokenRow 是令牌行的模板事实形状：显示格式由模板决定。
+type TokenRow struct {
+	ID        int64
+	Name      string
+	Prefix    string
+	Scopes    []string
+	Status    int16
+	Revoked   bool
+	LastUsed  *utils.JSONTime
+	ExpiresAt *utils.JSONTime
+}

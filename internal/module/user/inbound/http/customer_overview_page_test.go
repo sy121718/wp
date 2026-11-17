@@ -9,6 +9,7 @@ import (
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
+	userdto "go_wp/internal/module/user/dto"
 )
 
 type fakeGrowthReader struct {
@@ -118,7 +119,7 @@ func TestCustomerOverviewRangeBothEndsBrokenFallsBack(t *testing.T) {
 }
 
 func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
-	got := customerRangeQuery(customerOverviewRange{Key: "custom", From: "2026-10-01", To: "2026-10-03"})
+	got := customerRangeQuery(userdto.CustomerOverviewRangeResp{Key: "custom", From: "2026-10-01", To: "2026-10-03"})
 	if got != "from=2026-10-01&to=2026-10-03" {
 		t.Errorf("区间 query 片段应为 from=…&to=…，实际 %s", got)
 	}
@@ -130,7 +131,7 @@ func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
 func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 	data := customerOverviewPageData(
 		customerTestPageTitle,
-		customerOverviewRange{Key: "month", From: "2026-10-01", To: "2026-10-05"},
+		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
 		nil, customerMsg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
 	if data.GrowthReady != false {
 		t.Error("没拿到数据时 GrowthReady 必须是 false（模板据此渲染空态而不是一片 0）")
@@ -145,7 +146,7 @@ func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
 	data := customerOverviewPageData(
 		customerTestPageTitle,
-		customerOverviewRange{Key: "month", From: "2026-10-01", To: "2026-10-05"},
+		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
 		&orderdto.CustomerGrowthResp{
 			OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
 			Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",

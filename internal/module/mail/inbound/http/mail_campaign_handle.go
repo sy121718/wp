@@ -9,7 +9,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -25,32 +24,6 @@ const (
 
 	mailCampaignsPath = "/admin/mail/campaigns"
 )
-
-// CampaignsPageResp 是群发活动列表页的渲染数据。
-type CampaignsPageResp struct {
-	Title         string
-	Campaigns     []any
-	CampaignTotal int64
-	Accounts      []any
-	Templates     []any
-	Page          int
-
-	ListQuery string
-
-	Err facing.Msg
-
-	Pagination pagination.Page
-}
-
-// CampaignReportPageResp 是活动报表页的渲染数据。
-type CampaignReportPageResp struct {
-	Title string
-
-	R    any
-	Page int
-
-	Pagination pagination.Page
-}
 
 func mailCampaignsClampPage(page int, total int64) int {
 	if page < 1 {
@@ -95,7 +68,7 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	accounts, _ := h.mail.ListAccounts(ctx, "")
 	templates, _ := h.mail.ListTemplates(ctx, "")
 
-	view := &CampaignsPageResp{
+	view := &maildto.CampaignsPageResp{
 		Campaigns:     toAnySlice(campaigns.Items),
 		CampaignTotal: campaigns.Total,
 		Accounts:      toAnySlice(accounts),
@@ -110,8 +83,8 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }
 
-func mailCampaignsErrData(c *gin.Context, err error) *CampaignsPageResp {
-	return &CampaignsPageResp{
+func mailCampaignsErrData(c *gin.Context, err error) *maildto.CampaignsPageResp {
+	return &maildto.CampaignsPageResp{
 		Err:       mailErrMsg(c, err),
 		Campaigns: []any{},
 		Accounts:  []any{},
@@ -149,7 +122,7 @@ func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
 			}
 		}
 	}
-	view := &CampaignReportPageResp{
+	view := &maildto.CampaignReportPageResp{
 		R:    report,
 		Page: page,
 	}

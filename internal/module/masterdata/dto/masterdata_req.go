@@ -60,3 +60,15 @@ type EntityTimelineReq struct {
 	Page       int    `form:"page" json:"page"`
 	Size       int    `form:"size" json:"size"`
 }
+
+// ChangesFilter 是变更记录页的筛选条件（已去空白，供筛选与链接构造复用）。
+type ChangesFilter struct {
+	EntityType string
+	EntityID   string
+	Field      string
+	Action     string
+	Keyword    string
+	OperatorID string
+	Since      string
+	Until      string
+}

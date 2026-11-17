@@ -91,11 +91,11 @@ func (h *customerPageHandle) CustomerCohortPage(c *gin.Context) {
 	view.Path = customerCohortPath
 	view.CohortReady = res != nil
 
-	cols := []CohortColumnResp{}
+	cols := []userdto.CohortColumnResp{}
 	rows := res
 	if rows != nil {
 		for k := 0; k < rows.Months; k++ {
-			cols = append(cols, CohortColumnResp{Index: k, Text: strconv.Itoa(k)})
+			cols = append(cols, userdto.CohortColumnResp{Index: k, Text: strconv.Itoa(k)})
 		}
 	}
 	view.Columns = cols
@@ -240,26 +240,6 @@ func NewCustomerPageHandle(
 	}
 }
 
-type customerFilter struct {
-	Keyword        string
-	Status         int
-	EmailVerified  int
-	Locked         bool
-	RegisteredFrom string
-	RegisteredTo   string
-
-	Segment string
-
-	SegmentFrom string
-	SegmentTo   string
-
-	MinOrders int
-
-	TierID int64
-
-	RfmSegment string
-}
-
 func customerPageSegment(v string) string {
 	switch strings.TrimSpace(v) {
 	case customerSegmentNew, customerSegmentReturning, customerSegmentRepurchasing:
@@ -302,7 +282,7 @@ func customerPageMinOrders(v string) int {
 	return n
 }
 
-func (h *customerPageHandle) segmentCustomerIDs(ctx context.Context, f customerFilter) ([]int64, customerMsg) {
+func (h *customerPageHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.Segment == "" && f.MinOrders == 0 {
 		return nil, customerMsg{}
 	}
@@ -352,7 +332,7 @@ var customerSegmentUnavailableLabel = userLabel{
 	"按消费分段筛选暂时不可用（数据没接上），请先用其它条件。",
 }
 
-func customerSegmentWindow(f customerFilter, now time.Time) (from, to string) {
+func customerSegmentWindow(f userdto.CustomerFilter, now time.Time) (from, to string) {
 	from = strings.TrimSpace(f.SegmentFrom)
 	to = strings.TrimSpace(f.SegmentTo)
 	if from != "" && to != "" {
@@ -378,7 +358,7 @@ func (h *customerPageHandle) CustomersPage(c *gin.Context) {
 		return
 	}
 	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
-	filter := customerFilter{
+	filter := userdto.CustomerFilter{
 		Keyword:        strings.TrimSpace(query.Keyword),
 		Status:         customerPageStatus(query.Status),
 		EmailVerified:  customerPageEmailVerified(query.EmailVerified),
@@ -554,7 +534,7 @@ func customerListJumpFail(c *gin.Context, msg customerMsg) {
 	customerJump(c, false, msg, back, backText)
 }
 
-func (h *customerPageHandle) rfmSegmentIDs(ctx context.Context, f customerFilter) ([]int64, customerMsg) {
+func (h *customerPageHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.RfmSegment == "" {
 		return nil, customerMsg{}
 	}
@@ -622,7 +602,7 @@ var membershipFilterTruncatedLabel = userLabel{
 	"该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
 }
 
-func (h *customerPageHandle) tierCustomerIDs(ctx context.Context, f customerFilter) ([]int64, customerMsg) {
+func (h *customerPageHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, customerMsg) {
 	if f.TierID <= 0 {
 		return nil, customerMsg{}
 	}
@@ -664,8 +644,8 @@ var membershipFilterUnavailableLabel = userLabel{
 	"按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
 }
 
-func (h *customerPageHandle) membershipTierOptions(ctx context.Context) []MembershipTierOptionResp {
-	out := []MembershipTierOptionResp{}
+func (h *customerPageHandle) membershipTierOptions(ctx context.Context) []userdto.MembershipTierOptionResp {
+	out := []userdto.MembershipTierOptionResp{}
 	if h.membershipTiers == nil || h.projects == nil {
 		return out
 	}
@@ -679,7 +659,7 @@ func (h *customerPageHandle) membershipTierOptions(ctx context.Context) []Member
 	}
 	for _, t := range tiers {
 
-		out = append(out, MembershipTierOptionResp{ID: strconv.FormatInt(t.ID, 10), Name: t.Name})
+		out = append(out, userdto.MembershipTierOptionResp{ID: strconv.FormatInt(t.ID, 10), Name: t.Name})
 	}
 	return out
 }
@@ -694,13 +674,7 @@ const customerOverviewRangeMaxDays = 366
 
 var customerOverviewTitleLabel = userLabel{userenums.KeyCustomerOverviewTitle, "客户概览"}
 
-type customerOverviewRange struct {
-	Key  string
-	From string
-	To   string
-}
-
-func customerOverviewRangeOf(key, fromQ, toQ string, now time.Time) customerOverviewRange {
+func customerOverviewRangeOf(key, fromQ, toQ string, now time.Time) userdto.CustomerOverviewRangeResp {
 	if r, ok := customerOverviewExplicitRange(fromQ, toQ, now); ok {
 		return r
 	}
@@ -730,16 +704,16 @@ func customerOverviewRangeOf(key, fromQ, toQ string, now time.Time) customerOver
 	}
 
 	end := customerOverviewDayStart(now)
-	return customerOverviewRange{
+	return userdto.CustomerOverviewRangeResp{
 		Key:  key,
 		From: today.Format(utils.LayoutDay),
 		To:   end.Format(utils.LayoutDay),
 	}
 }
 
-func customerOverviewExplicitRange(fromQ, toQ string, now time.Time) (customerOverviewRange, bool) {
+func customerOverviewExplicitRange(fromQ, toQ string, now time.Time) (userdto.CustomerOverviewRangeResp, bool) {
 	if fromQ == "" && toQ == "" {
-		return customerOverviewRange{}, false
+		return userdto.CustomerOverviewRangeResp{}, false
 	}
 	today := customerOverviewDayStart(now)
 
@@ -747,7 +721,7 @@ func customerOverviewExplicitRange(fromQ, toQ string, now time.Time) (customerOv
 	to, toOK := customerOverviewParseDay(toQ)
 	if !fromOK && !toOK {
 
-		return customerOverviewRange{}, false
+		return userdto.CustomerOverviewRangeResp{}, false
 	}
 	if !fromOK {
 		from = today
@@ -768,7 +742,7 @@ func customerOverviewExplicitRange(fromQ, toQ string, now time.Time) (customerOv
 	if maxFrom := to.AddDate(0, 0, -(customerOverviewRangeMaxDays - 1)); from.Before(maxFrom) {
 		from = maxFrom
 	}
-	return customerOverviewRange{
+	return userdto.CustomerOverviewRangeResp{
 		Key:  "custom",
 		From: from.Format(utils.LayoutDay),
 		To:   to.Format(utils.LayoutDay),
@@ -791,13 +765,13 @@ func customerOverviewDayStart(t time.Time) time.Time {
 	return time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func customerRangeQuery(rng customerOverviewRange) string {
+func customerRangeQuery(rng userdto.CustomerOverviewRangeResp) string {
 	return "from=" + rng.From + "&to=" + rng.To
 }
 
-func customerOverviewPageData(title string, rng customerOverviewRange, growth *orderdto.CustomerGrowthResp, errMsg customerMsg) *CustomerCohortPageResp {
+func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp, errMsg customerMsg) *userdto.CustomerCohortPageResp {
 
-	view := &CustomerCohortPageResp{
+	view := &userdto.CustomerCohortPageResp{
 		Title:       title,
 		Path:        customerOverviewPath,
 		Range:       rng,
@@ -868,25 +842,10 @@ const customerRfmPath = "/admin/customers/rfm"
 
 var customerRfmTitleLabel = userLabel{userenums.KeyCustomerRfmTitle, "RFM 分析"}
 
-type customerRfmRow struct {
-	UserID        int64
-	Name          string
-	Email         string
-	LastOrderAt   string
-	RecencyDays   int
-	Frequency     int64
-	MonetaryLabel string
-	RScore        int
-	FScore        int
-	MScore        int
-	TotalScore    int
-	Segment       string
-}
-
-func customerRfmPageData(title string, rng customerOverviewRange,
-	res *orderdto.CustomerRfmResp, rows []customerRfmRow,
-	segment string, page, limit int, total int64, errMsg customerMsg) *CustomerRfmPageResp {
-	view := &CustomerRfmPageResp{
+func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
+	res *orderdto.CustomerRfmResp, rows []userdto.CustomerRfmRowResp,
+	segment string, page, limit int, total int64, errMsg customerMsg) *userdto.CustomerRfmPageResp {
+	view := &userdto.CustomerRfmPageResp{
 		Title:       title,
 		Path:        customerRfmPath,
 		Range:       rng,
@@ -901,7 +860,7 @@ func customerRfmPageData(title string, rng customerOverviewRange,
 
 		RfmReady: res != nil,
 
-		SegmentTabs: []RfmSegmentTabResp{},
+		SegmentTabs: []userdto.RfmSegmentTabResp{},
 	}
 	if res == nil {
 		return view
@@ -914,22 +873,22 @@ func customerRfmPageData(title string, rng customerOverviewRange,
 	return view
 }
 
-func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng customerOverviewRange) []RfmSegmentTabResp {
+func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng userdto.CustomerOverviewRangeResp) []userdto.RfmSegmentTabResp {
 	if res == nil {
 		return nil
 	}
-	mk := func(key, labelKey, label string, count int64) RfmSegmentTabResp {
+	mk := func(key, labelKey, label string, count int64) userdto.RfmSegmentTabResp {
 		url := customerRfmPath + "?" + customerRangeQuery(rng)
 		if key != "" {
 			url += "&segment=" + key
 		}
 
-		return RfmSegmentTabResp{
+		return userdto.RfmSegmentTabResp{
 			Key: key, LabelKey: labelKey, Label: label,
 			Count: count, Active: key == active, URL: url,
 		}
 	}
-	return []RfmSegmentTabResp{
+	return []userdto.RfmSegmentTabResp{
 		mk("", userenums.KeyCustomerRfmTabAll, "全部", res.Customers),
 		mk("vip", userenums.KeyCustomerRfmSegmentVip, "高价值", res.Vip),
 		mk("potential", userenums.KeyCustomerRfmSegmentPotential, "潜力", res.Potential),
@@ -1008,11 +967,11 @@ func (h *customerPageHandle) CustomerRfmPage(c *gin.Context) {
 	pageview.RenderPage(c, CustomerRfmPageTemplate, view)
 }
 
-func (h *customerPageHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []customerRfmRow {
+func (h *customerPageHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []userdto.CustomerRfmRowResp {
 	if res == nil || len(res.Items) == 0 {
 		return nil
 	}
-	names := map[int64]customerRfmRow{}
+	names := map[int64]userdto.CustomerRfmRowResp{}
 	if h.users != nil {
 		ids := make([]int64, 0, len(res.Items))
 		for _, it := range res.Items {
@@ -1022,13 +981,13 @@ func (h *customerPageHandle) customerRfmRows(ctx context.Context, res *orderdto.
 			UserIDs: ids, Limit: len(ids),
 		}); err == nil && list != nil {
 			for _, c := range list.List {
-				names[int64(c.ID)] = customerRfmRow{Name: c.DisplayName, Email: c.Email}
+				names[int64(c.ID)] = userdto.CustomerRfmRowResp{Name: c.DisplayName, Email: c.Email}
 			}
 		}
 	}
-	rows := make([]customerRfmRow, 0, len(res.Items))
+	rows := make([]userdto.CustomerRfmRowResp, 0, len(res.Items))
 	for _, it := range res.Items {
-		row := customerRfmRow{
+		row := userdto.CustomerRfmRowResp{
 			UserID:        it.UserID,
 			LastOrderAt:   it.LastOrderAt,
 			RecencyDays:   it.RecencyDays,
@@ -1056,9 +1015,9 @@ var customerRfmUnavailableLabel = userLabel{
 	"RFM 分析暂时不可用（数据没接上），请稍后再试。",
 }
 
-func customerListPageData(title string, list *userdto.CustomerListResp, filter customerFilter,
-	page, limit int, pageErr customerMsg, capabilityMissing bool) *CustomersListPageResp {
-	rows := make([]CustomerListRowResp, 0)
+func customerListPageData(title string, list *userdto.CustomerListResp, filter userdto.CustomerFilter,
+	page, limit int, pageErr customerMsg, capabilityMissing bool) *userdto.CustomersListPageResp {
+	rows := make([]userdto.CustomerListRowResp, 0)
 	counters := userdto.CustomerCounters{}
 	if list != nil {
 		counters = list.Counters
@@ -1066,7 +1025,7 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter c
 			rows = append(rows, customerRow(item))
 		}
 	}
-	return &CustomersListPageResp{
+	return &userdto.CustomersListPageResp{
 		Title:    title,
 		Menu:     "customers",
 		Rows:     rows,
@@ -1090,7 +1049,7 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter c
 		FilterRfm:         filter.RfmSegment,
 		FilterTier:        customerTierQueryValue(filter.TierID),
 
-		TierOptions: []MembershipTierOptionResp{},
+		TierOptions: []userdto.MembershipTierOptionResp{},
 		ErrKey:      pageErr.Key,
 		ErrFallback: pageErr.Fallback,
 		HasErr:      !pageErr.Empty(),
@@ -1101,8 +1060,8 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter c
 
 func customerDetailPageData(title, listURL string, detail *userdto.CustomerResp, projects []projectcontract.ProjectResp,
 	selected string, summary *ordercontract.CustomerOrderSummaryResp,
-	projectsFailed, summaryFailed bool, pageErr customerMsg) *CustomerDetailPageResp {
-	view := &CustomerDetailPageResp{
+	projectsFailed, summaryFailed bool, pageErr customerMsg) *userdto.CustomerDetailPageResp {
+	view := &userdto.CustomerDetailPageResp{
 		Title:           title,
 		Menu:            "customers",
 		ErrKey:          pageErr.Key,
@@ -1174,11 +1133,11 @@ func customerDetailPageData(title, listURL string, detail *userdto.CustomerResp,
 	return view
 }
 
-func customerRow(item *userdto.CustomerResp) CustomerListRowResp {
+func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 
 	statusKey, statusFallback := userenums.StatusLabel(item.Status)
 	verifyKey, verifyFallback := userenums.EmailVerifiedLabel(item.EmailVerified)
-	row := CustomerListRowResp{
+	row := userdto.CustomerListRowResp{
 		ID:       item.ID,
 		Username: customerTextOrEmpty(item.Username),
 		Email:    customerTextOrEmpty(item.Email),
@@ -1233,7 +1192,7 @@ func customerStatusText(c *gin.Context, status int) string {
 	return customerLabelText(c, userLabel{key: key, fallback: fallback})
 }
 
-func customerCounterTabs(counters userdto.CustomerCounters, filter customerFilter) []CounterTabResp {
+func customerCounterTabs(counters userdto.CustomerCounters, filter userdto.CustomerFilter) []userdto.CounterTabResp {
 	setStatus := func(v int) func(url.Values) {
 		return func(q url.Values) {
 			if v == customerStatusAll {
@@ -1284,7 +1243,7 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter customerFilte
 		{"unverified", unverifiedKey, unverifiedLabel, counters.Unverified,
 			filter.EmailVerified == userdto.EmailVerifiedNo, setVerified(userdto.EmailVerifiedNo)},
 	}
-	out := make([]CounterTabResp, 0, len(tabs))
+	out := make([]userdto.CounterTabResp, 0, len(tabs))
 	for _, t := range tabs {
 		q := url.Values{}
 		for k, val := range customerFilterValues(filter) {
@@ -1298,7 +1257,7 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter customerFilte
 			target += "?" + q.Encode()
 		}
 
-		out = append(out, CounterTabResp{
+		out = append(out, userdto.CounterTabResp{
 			Key: t.Key, LabelKey: t.LabelKey, Label: t.Label,
 			Count: t.Count, Active: t.Active, URL: target,
 		})
@@ -1306,7 +1265,7 @@ func customerCounterTabs(counters userdto.CustomerCounters, filter customerFilte
 	return out
 }
 
-func customerFilterActive(filter customerFilter) bool {
+func customerFilterActive(filter userdto.CustomerFilter) bool {
 	return strings.TrimSpace(filter.Keyword) != "" ||
 		filter.Status != customerStatusAll ||
 		filter.EmailVerified != userdto.EmailVerifiedAll ||
@@ -1315,7 +1274,7 @@ func customerFilterActive(filter customerFilter) bool {
 		strings.TrimSpace(filter.RegisteredTo) != ""
 }
 
-func customerFilterValues(filter customerFilter) map[string]string {
+func customerFilterValues(filter userdto.CustomerFilter) map[string]string {
 	return map[string]string{
 		"keyword":        filter.Keyword,
 		"status":         customerStatusQueryValue(filter.Status),
@@ -1382,34 +1341,20 @@ func customerTextOrEmpty(value string) string {
 	return value
 }
 
-type customerMembershipView struct {
-	HasMembership bool
-
-	TierName string
-
-	IsDefaultTier bool
-
-	FreeShipping bool
-
-	DiscountPercent int64
-
-	Notice customerMsg
-}
-
-func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context, projectID string, userID uint64) customerMembershipView {
+func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context, projectID string, userID uint64) userdto.CustomerMembershipViewResp {
 	if h.membership == nil {
 
-		return customerMembershipView{Notice: customerMembershipUnavailableLabel.msg()}
+		return userdto.CustomerMembershipViewResp{Notice: customerMembershipUnavailableLabel.msg()}
 	}
 	if userID == 0 || projectID == "" {
-		return customerMembershipView{Notice: customerMembershipNoProjectLabel.msg()}
+		return userdto.CustomerMembershipViewResp{Notice: customerMembershipNoProjectLabel.msg()}
 	}
 	member, err := h.membership.Resolve(ctx, &membershipdto.ResolveReq{ProjectID: projectID, UserID: userID})
 	if err != nil || member == nil {
 
-		return customerMembershipView{Notice: h.membershipFacingMsg(c, err)}
+		return userdto.CustomerMembershipViewResp{Notice: h.membershipFacingMsg(c, err)}
 	}
-	return customerMembershipView{
+	return userdto.CustomerMembershipViewResp{
 		HasMembership:   true,
 		TierName:        member.TierName,
 		IsDefaultTier:   member.IsDefaultTier,
@@ -1428,7 +1373,7 @@ func (h *customerPageHandle) membershipFacingMsg(c *gin.Context, err error) cust
 	return customerMembershipFailedLabel.msg()
 }
 
-func applyCustomerMembership(dst *CustomerDetailPageResp, view customerMembershipView) {
+func applyCustomerMembership(dst *userdto.CustomerDetailPageResp, view userdto.CustomerMembershipViewResp) {
 	dst.MembershipNoticeKey = view.Notice.Key
 	dst.MembershipNoticeFallback = view.Notice.Fallback
 	dst.HasMembershipNotice = !view.Notice.Empty()
@@ -1592,234 +1537,4 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *gin.Context) {
 // customerBulkFail 把批量请求的失败事实交给共享 HTML 出口。
 func customerBulkFail(c *gin.Context, err error) {
 	pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, err)
-}
-
-type CohortColumnResp struct {
-	Index int
-	Text  string
-}
-
-type CustomerCohortPageResp struct {
-	Title string
-	Path  string
-	Range any
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	CohortReady bool
-
-	Columns []CohortColumnResp
-	Colspan int
-
-	Cohorts   int64
-	Customers int64
-	Months    int
-	Rows      []any
-
-	GrowthReady         bool
-	OrderingCustomers   int64
-	NewCustomers        int64
-	ReturningCustomers  int64
-	Repurchasers        int64
-	NewRepurchasers     int64
-	RepurchaseRateLabel string
-
-	Pagination pagination.Page
-}
-
-type CounterTabResp struct {
-	Key string
-
-	LabelKey string
-	Label    string
-	Count    int64
-	Active   bool
-	URL      string
-}
-
-type RfmSegmentTabResp struct {
-	Key string
-
-	LabelKey string
-	Label    string
-	Count    int64
-	Active   bool
-	URL      string
-}
-
-type CustomerRfmPageResp struct {
-	Title   string
-	Path    string
-	Range   any
-	Segment string
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	Rows  []any
-	Page  int
-	Limit int
-	Total int64
-
-	RfmReady bool
-
-	SegmentTabs []RfmSegmentTabResp
-
-	Customers int64
-	Vip       int64
-	Potential int64
-	LowValue  int64
-
-	Pagination pagination.Page
-}
-
-type MembershipTierOptionResp struct {
-	ID   string
-	Name string
-}
-
-type CustomerListRowResp struct {
-	ID       uint64
-	Username string
-	Email    string
-
-	DisplayName string
-	Nickname    string
-
-	Status                int
-	StatusLabelKey        string
-	StatusLabelFallback   string
-	EmailVerified         bool
-	EmailVerifiedKey      string
-	EmailVerifiedFallback string
-
-	RegisteredAt      any
-	RegisterIP        string
-	RegisterLocation  string
-	LastLoginTime     any
-	LastLoginIP       string
-	LastLoginLocation string
-	Locked            bool
-	LockedUntil       any
-	LoginFailureCount int
-
-	Actionable        bool
-	NextStatus        int
-	StatusActionKey   string
-	StatusActionLabel string
-
-	PendingHintKey      string
-	PendingHintFallback string
-	LockHintKey         string
-	LockHintFallback    string
-}
-
-type CustomersListPageResp struct {
-	Title    string
-	Menu     string
-	Rows     []CustomerListRowResp
-	Total    int64
-	Page     int
-	Limit    int
-	Counters userdto.CustomerCounters
-
-	CounterTabs []CounterTabResp
-
-	TierOptions []MembershipTierOptionResp
-
-	FilterActive      bool
-	FilterStatus      int
-	FilterVerified    int
-	FilterLocked      bool
-	FilterTier        string
-	FilterMinOrders   string
-	FilterSegment     string
-	FilterRfm         string
-	FilterSegmentFrom string
-	FilterSegmentTo   string
-	FilterFrom        string
-	FilterTo          string
-	FilterKeyword     string
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	CapabilityMissing bool
-	BackPath          string
-
-	Pagination pagination.Page
-}
-
-type CustomerDetailPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	HasDetail bool
-
-	Customer any
-
-	Projects        []any
-	SelectedProject string
-	HasProjects     bool
-	ProjectsFailed  bool
-	SummaryFailed   bool
-	HasSummary      bool
-
-	ListURL string
-
-	ID                    uint64
-	Username              string
-	Email                 string
-	DisplayName           string
-	Nickname              string
-	Status                int
-	StatusLabelKey        string
-	StatusLabelFallback   string
-	EmailVerified         bool
-	EmailVerifiedKey      string
-	EmailVerifiedFallback string
-	RegisteredAt          any
-	RegisterIP            string
-	RegisterLocation      string
-	LastLoginTime         any
-	LastLoginIP           string
-	LastLoginLocation     string
-	Locked                bool
-	LockedUntil           any
-	LoginFailureCount     int
-	Actionable            bool
-	NextStatus            int
-	PendingHintKey        string
-	PendingHintFallback   string
-	LockHintKey           string
-	LockHintFallback      string
-	StatusActionKey       string
-	StatusActionLabel     string
-
-	OrderCount              int64
-	PaidOrderCount          int64
-	TotalAmountLabel        string
-	LastOrderNo             string
-	LastOrderTime           any
-	LastOrderID             uint64
-	HasOrders               bool
-	LastOrderStatusKey      string
-	LastOrderStatusFallback string
-
-	HasMembership             bool
-	MembershipTierName        string
-	MembershipIsDefault       bool
-	MembershipFreeShipping    bool
-	MembershipDiscountPercent any
-	HasMembershipNotice       bool
-	MembershipNoticeKey       string
-	MembershipNoticeFallback  string
 }

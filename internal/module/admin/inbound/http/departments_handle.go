@@ -17,21 +17,10 @@ import (
 
 const DepartmentsPageTemplate = "admin/system/departments"
 
-type adminDeptRow struct {
-	ID        uint64
-	DeptName  string
-	DeptCode  string
-	ParentID  uint64
-	Status    int
-	SortOrder int
-	Remark    string
-	Indent    string
-}
-
-func flattenAdminDeptTree(nodes []admindto.DeptTreeNode, depth int, out *[]adminDeptRow) {
+func flattenAdminDeptTree(nodes []admindto.DeptTreeNode, depth int, out *[]admindto.AdminDeptRow) {
 	indent := strings.Repeat("　", (depth-1)*2)
 	for _, n := range nodes {
-		*out = append(*out, adminDeptRow{
+		*out = append(*out, admindto.AdminDeptRow{
 			ID: n.ID, DeptName: n.DeptName, DeptCode: n.DeptCode, ParentID: n.ParentID,
 			Status: n.Status, SortOrder: n.SortOrder, Remark: n.Remark, Indent: indent,
 		})
@@ -41,13 +30,13 @@ func flattenAdminDeptTree(nodes []admindto.DeptTreeNode, depth int, out *[]admin
 	}
 }
 
-func flattenAdminDeptNodePtrs(nodes []*admindto.DeptTreeNode, depth int, out *[]adminDeptRow) {
+func flattenAdminDeptNodePtrs(nodes []*admindto.DeptTreeNode, depth int, out *[]admindto.AdminDeptRow) {
 	indent := strings.Repeat("　", (depth-1)*2)
 	for _, n := range nodes {
 		if n == nil {
 			continue
 		}
-		*out = append(*out, adminDeptRow{
+		*out = append(*out, admindto.AdminDeptRow{
 			ID: n.ID, DeptName: n.DeptName, DeptCode: n.DeptCode, ParentID: n.ParentID,
 			Status: n.Status, SortOrder: n.SortOrder, Remark: n.Remark, Indent: indent,
 		})

@@ -218,7 +218,7 @@ func TestStatusPageFactsCollectEveryRenderedStatus(t *testing.T) {
 }
 
 func TestStatusLabelFactHasNoFunctionField(t *testing.T) {
-	typ := reflect.TypeOf(StatusLabelFact{})
+	typ := reflect.TypeOf(orderdto.StatusLabelFact{})
 	if typ.NumField() != 2 {
 		t.Fatalf("事实字段数 = %d，want 2", typ.NumField())
 	}
@@ -310,7 +310,7 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 	})
 }
 
-func keysOf(facts map[string]StatusLabelFact) []string {
+func keysOf(facts map[string]orderdto.StatusLabelFact) []string {
 	out := make([]string, 0, len(facts))
 	for k := range facts {
 		out = append(out, k)

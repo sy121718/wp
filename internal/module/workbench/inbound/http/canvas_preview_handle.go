@@ -243,7 +243,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 		return
 	}
 
-	pageview.RenderPage(c, CanvasLayoutTemplate, &CanvasPageResp{
+	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
 		Title:      workbenchShortText(c, workbenchenums.TitleInstance),
 		PageID:     inst.ID,
 		IsBlock:    false,

@@ -30,14 +30,6 @@ import (
 // DashboardPageTemplate 是后台概览页模板。
 const DashboardPageTemplate = "admin/dashboard"
 
-// DashboardPageResp 是概览页的渲染数据。
-type DashboardPageResp struct {
-	Title string `view:"title"`
-	Menu  string
-
-	Overview any
-}
-
 const (
 	overviewTopLimit = 10
 
@@ -70,85 +62,10 @@ type OverviewCurrencyPort interface {
 	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
 }
 
-type overviewKPI struct {
-	RangeOrders     int64
-	RangeSalesCents int64
-	RangeSalesLabel string
-
-	RangeItems int64
-
-	PageViews int64
-
-	ArticleViews int64
-
-	NewCustomers     int64
-	ShipPendingCount int64
-	PendingCount     int64
-}
-
-type overviewTrendPoint struct {
-	Day string
-
-	DayLabel   string
-	Orders     int64
-	NetSales   int64
-	SalesLabel string
-
-	Views int64
-
-	SalesHeightPct int
-	ViewsHeightPct int
-
-	X        int
-	BarWidth int
-
-	ShowLabel bool
-
-	LabelX      int
-	LabelAnchor string
-}
-
-type overviewTopProduct struct {
-	Rank        int
-	ProductName string
-	SKU         string
-	Quantity    int64
-	AmountLabel string
-}
-
-type overviewTopPage struct {
-	Rank  int
-	Path  string
-	Kind  string
-	Views int64
-
-	KindKey string
-}
-
-type overviewSnapshot struct {
-	OrdersReady    bool
-	AnalyticsReady bool
-
-	Range overviewRange
-
-	Presets []rangePreset
-
-	GranularityPresets []granularityPreset
-	KPI                overviewKPI
-	Trend              []overviewTrendPoint
-	Top                []overviewTopProduct
-
-	TopPages []overviewTopPage
-
-	PortsReady bool
-
-	FailedBlocks []string
-}
-
 func (h *Handle) Dashboard(c *gin.Context) {
 
 	if h.projects == nil || h.pages == nil {
-		pageview.RenderPage(c, DashboardPageTemplate, &DashboardPageResp{
+		pageview.RenderPage(c, DashboardPageTemplate, &workbenchdto.DashboardPageResp{
 			Title: workbenchenums.MsgDashboardTitle,
 			Menu:  "dashboard",
 		})
@@ -166,7 +83,7 @@ func (h *Handle) Dashboard(c *gin.Context) {
 		return
 	}
 
-	pageview.RenderPage(c, DashboardPageTemplate, &DashboardPageResp{
+	pageview.RenderPage(c, DashboardPageTemplate, &workbenchdto.DashboardPageResp{
 		Title: workbenchenums.MsgDashboardTitle,
 		Menu:  "dashboard",
 
@@ -212,8 +129,8 @@ func (h *Handle) currencySymbol(ctx context.Context) string {
 	return code
 }
 
-func (h *Handle) collectOverview(ctx context.Context, projectIDs []string, rng overviewRange) overviewSnapshot {
-	snap := overviewSnapshot{Range: rng}
+func (h *Handle) collectOverview(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange) workbenchdto.OverviewSnapshot {
+	snap := workbenchdto.OverviewSnapshot{Range: rng}
 	byDay := h.collectOrderOverview(ctx, projectIDs, rng, &snap)
 	viewsByDay := make(map[string]int64)
 	viewsByPath := make(map[string]int64)
@@ -225,20 +142,20 @@ func (h *Handle) collectOverview(ctx context.Context, projectIDs []string, rng o
 	return snap
 }
 
-func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, rng overviewRange, snap *overviewSnapshot) map[string]*overviewTrendPoint {
+func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange, snap *workbenchdto.OverviewSnapshot) map[string]*workbenchdto.OverviewTrendPoint {
 	if h.overviewOrders == nil {
 		return nil
 	}
 	snap.OrdersReady = true
-	byDay := make(map[string]*overviewTrendPoint, rng.Days)
-	var products []overviewTopProduct
+	byDay := make(map[string]*workbenchdto.OverviewTrendPoint, rng.Days)
+	var products []workbenchdto.OverviewTopProduct
 
 	for _, pid := range projectIDs {
 
 		if res, err := h.overviewOrders.SummaryByRange(ctx, &orderdto.OrderRangeSummaryReq{
 			ProjectID: pid, From: rng.From, To: rng.To,
 		}); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			snap.KPI.RangeOrders += res.OrderCount
 			snap.KPI.RangeSalesCents += res.NetSales
@@ -247,7 +164,7 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		if res, err := h.overviewOrders.SoldQuantityByRange(ctx, &orderdto.OrderSoldQuantityReq{
 			ProjectID: pid, From: rng.From, To: rng.To,
 		}); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			snap.KPI.RangeItems += res.Quantity
 		}
@@ -255,25 +172,25 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		if res, err := h.overviewOrders.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
 			ProjectID: pid, From: rng.From, To: rng.To,
 		}); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			snap.KPI.NewCustomers += res.NewCustomers
 		}
 
 		if res, err := h.overviewOrders.StatusCounts(ctx, &orderdto.OrderStatusCountsReq{ProjectID: pid}); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			snap.KPI.ShipPendingCount += res.ShipPendingCount
 			snap.KPI.PendingCount += res.PendingCount
 		}
 
 		if res, err := h.trendSeries(ctx, pid, rng); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			for _, p := range res.Points {
 				pt := byDay[p.Day]
 				if pt == nil {
-					pt = &overviewTrendPoint{Day: p.Day}
+					pt = &workbenchdto.OverviewTrendPoint{Day: p.Day}
 					byDay[p.Day] = pt
 				}
 				pt.Orders += p.OrderCount
@@ -284,10 +201,10 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		if res, err := h.overviewOrders.TopProducts(ctx, &orderdto.OrderTopProductsReq{
 			ProjectID: pid, From: rng.From, To: rng.To, Limit: overviewTopLimit,
 		}); err != nil {
-			snap.fail("order", pid, err)
+			failOverviewBlock(snap, "order", pid, err)
 		} else {
 			for _, it := range res.Items {
-				products = append(products, overviewTopProduct{
+				products = append(products, workbenchdto.OverviewTopProduct{
 					ProductName: it.ProductName, SKU: it.SKU,
 					Quantity: it.Quantity, AmountLabel: it.AmountLabel,
 				})
@@ -298,7 +215,7 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 	return byDay
 }
 
-func (h *Handle) trendSeries(ctx context.Context, projectID string, rng overviewRange) (*orderdto.OrderDailySeriesResp, error) {
+func (h *Handle) trendSeries(ctx context.Context, projectID string, rng workbenchdto.OverviewRange) (*orderdto.OrderDailySeriesResp, error) {
 	req := &orderdto.OrderDailySeriesReq{ProjectID: projectID, From: rng.From, To: rng.To}
 	if rng.Granularity == trendGranularityHour {
 		return h.overviewOrders.HourlySeries(ctx, req)
@@ -306,7 +223,7 @@ func (h *Handle) trendSeries(ctx context.Context, projectID string, rng overview
 	return h.overviewOrders.DailySeries(ctx, req)
 }
 
-func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng overviewRange, snap *overviewSnapshot, viewsByDay map[string]int64, viewsByPath map[string]int64) {
+func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange, snap *workbenchdto.OverviewSnapshot, viewsByDay map[string]int64, viewsByPath map[string]int64) {
 	if h.overviewAnalytics == nil {
 		return
 	}
@@ -320,7 +237,7 @@ func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng over
 			Granularity: rng.Granularity,
 		})
 		if err != nil {
-			snap.fail("analytics", pid, err)
+			failOverviewBlock(snap, "analytics", pid, err)
 			continue
 		}
 		snap.KPI.PageViews += res.Total
@@ -341,7 +258,7 @@ func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng over
 		}
 		kinds, err := h.overviewPageKinds.KindsOfPaths(ctx, pid, paths)
 		if err != nil {
-			snap.fail("page", pid, err)
+			failOverviewBlock(snap, "page", pid, err)
 			continue
 		}
 		for _, p := range res.Paths {
@@ -357,7 +274,8 @@ func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng over
 	snap.TopPages = buildTopPages(viewsByPath, kindOfPath)
 }
 
-func (s *overviewSnapshot) fail(block, projectID string, err error) {
+// failOverviewBlock 记录失败的数据块并去重，日志留在控制器侧。
+func failOverviewBlock(s *workbenchdto.OverviewSnapshot, block, projectID string, err error) {
 	for _, b := range s.FailedBlocks {
 		if b == block {
 			return
@@ -378,15 +296,15 @@ const (
 	trendLabelMax = 12
 )
 
-func buildTrend(byDay map[string]*overviewTrendPoint, viewsByDay map[string]int64, granularity string, symbol string) []overviewTrendPoint {
-	buckets := make(map[string]*overviewTrendPoint, len(byDay)+len(viewsByDay))
+func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay map[string]int64, granularity string, symbol string) []workbenchdto.OverviewTrendPoint {
+	buckets := make(map[string]*workbenchdto.OverviewTrendPoint, len(byDay)+len(viewsByDay))
 	bucketKey := func(day string) string { return trendBucketKey(day, granularity) }
 
-	at := func(day string) *overviewTrendPoint {
+	at := func(day string) *workbenchdto.OverviewTrendPoint {
 		key := bucketKey(day)
 		pt := buckets[key]
 		if pt == nil {
-			pt = &overviewTrendPoint{Day: key}
+			pt = &workbenchdto.OverviewTrendPoint{Day: key}
 			buckets[key] = pt
 		}
 		return pt
@@ -399,11 +317,11 @@ func buildTrend(byDay map[string]*overviewTrendPoint, viewsByDay map[string]int6
 	for day, v := range viewsByDay {
 		at(day).Views += v
 	}
-	points := make([]overviewTrendPoint, 0, len(buckets))
+	points := make([]workbenchdto.OverviewTrendPoint, 0, len(buckets))
 	for _, p := range buckets {
 		points = append(points, *p)
 	}
-	slices.SortFunc(points, func(a, b overviewTrendPoint) int { return cmp.Compare(a.Day, b.Day) })
+	slices.SortFunc(points, func(a, b workbenchdto.OverviewTrendPoint) int { return cmp.Compare(a.Day, b.Day) })
 
 	var maxSales, maxViews int64
 	for _, p := range points {
@@ -465,7 +383,7 @@ func barHeightPct(v, max int64) int {
 	return pct
 }
 
-func layoutTrendBars(points []overviewTrendPoint) {
+func layoutTrendBars(points []workbenchdto.OverviewTrendPoint) {
 	n := len(points)
 	if n == 0 {
 		return
@@ -528,15 +446,15 @@ func weekStartOf(day string) string {
 	return t.AddDate(0, 0, -((int(t.Weekday()) + 6) % 7)).Format(utils.LayoutDay)
 }
 
-func buildTopPages(viewsByPath map[string]int64, kindOfPath map[string]string) []overviewTopPage {
-	items := make([]overviewTopPage, 0, len(viewsByPath))
+func buildTopPages(viewsByPath map[string]int64, kindOfPath map[string]string) []workbenchdto.OverviewTopPage {
+	items := make([]workbenchdto.OverviewTopPage, 0, len(viewsByPath))
 	for path, views := range viewsByPath {
 		kind := kindOfPath[path]
-		items = append(items, overviewTopPage{
+		items = append(items, workbenchdto.OverviewTopPage{
 			Path: path, Views: views, Kind: kind, KindKey: overviewPageKindKey(kind),
 		})
 	}
-	slices.SortFunc(items, func(a, b overviewTopPage) int {
+	slices.SortFunc(items, func(a, b workbenchdto.OverviewTopPage) int {
 		return cmp.Or(cmp.Compare(b.Views, a.Views), cmp.Compare(a.Path, b.Path))
 	})
 	if len(items) > overviewPageTopLimit {
@@ -570,11 +488,11 @@ func overviewPageKindKey(kind string) string {
 	}
 }
 
-func buildTop(products []overviewTopProduct) []overviewTopProduct {
+func buildTop(products []workbenchdto.OverviewTopProduct) []workbenchdto.OverviewTopProduct {
 	if len(products) == 0 {
 		return nil
 	}
-	slices.SortStableFunc(products, func(a, b overviewTopProduct) int {
+	slices.SortStableFunc(products, func(a, b workbenchdto.OverviewTopProduct) int {
 		return cmp.Or(
 			cmp.Compare(b.Quantity, a.Quantity),
 			cmp.Compare(a.ProductName, b.ProductName),
@@ -670,34 +588,7 @@ func defaultGranularity(days int) string {
 	}
 }
 
-type overviewRange struct {
-	Key string
-
-	From string
-	To   string
-
-	Days int
-
-	Granularity string
-
-	GranularityPresets []granularityPreset
-
-	GranularityTitleKey string
-
-	Clamped bool
-}
-
-type rangePreset struct {
-	Key string
-
-	LabelKey string
-	Label    string
-
-	URL    string
-	Active bool
-}
-
-func parseOverviewRange(c *gin.Context, today time.Time) overviewRange {
+func parseOverviewRange(c *gin.Context, today time.Time) workbenchdto.OverviewRange {
 	req, err := binding.ParseQuery[workbenchdto.DashboardQueryReq](c)
 	if err != nil {
 		req = &workbenchdto.DashboardQueryReq{}
@@ -708,7 +599,7 @@ func parseOverviewRange(c *gin.Context, today time.Time) overviewRange {
 	}
 	day := func(t time.Time) string { return t.Format(utils.LayoutDay) }
 
-	var r overviewRange
+	var r workbenchdto.OverviewRange
 	switch key {
 	case rangeToday:
 		d := day(today)
@@ -737,7 +628,7 @@ func granularityTitleKey(g string) string {
 	return workbenchenums.DashboardTrendTitlePrefix + g
 }
 
-func applyGranularity(r overviewRange, raw string) overviewRange {
+func applyGranularity(r workbenchdto.OverviewRange, raw string) workbenchdto.OverviewRange {
 	if g := strings.TrimSpace(raw); isTrendGranularity(g) {
 		if g != trendGranularityHour || r.Days <= trendHourlyMaxDays {
 			r.Granularity = g
@@ -756,13 +647,13 @@ func isTrendGranularity(g string) bool {
 	return false
 }
 
-func defaultRange(today time.Time) overviewRange {
+func defaultRange(today time.Time) workbenchdto.OverviewRange {
 	offset := (int(today.Weekday()) + 6) % 7
 	d := func(t time.Time) string { return t.Format(utils.LayoutDay) }
 	return newRange(rangeDefault, d(today.AddDate(0, 0, -offset)), d(today), false)
 }
 
-func parseCustomRange(req *workbenchdto.DashboardQueryReq, today time.Time) overviewRange {
+func parseCustomRange(req *workbenchdto.DashboardQueryReq, today time.Time) workbenchdto.OverviewRange {
 	from, errFrom := time.Parse(utils.LayoutDay, strings.TrimSpace(req.From))
 	to, errTo := time.Parse(utils.LayoutDay, strings.TrimSpace(req.To))
 	if errFrom != nil || errTo != nil {
@@ -786,7 +677,7 @@ func parseCustomRange(req *workbenchdto.DashboardQueryReq, today time.Time) over
 	return r
 }
 
-func newRange(key, from, to string, clamped bool) overviewRange {
+func newRange(key, from, to string, clamped bool) workbenchdto.OverviewRange {
 	f, errF := time.Parse(utils.LayoutDay, from)
 	t, errT := time.Parse(utils.LayoutDay, to)
 	days := 1
@@ -796,7 +687,7 @@ func newRange(key, from, to string, clamped bool) overviewRange {
 			days = 1
 		}
 	}
-	return overviewRange{
+	return workbenchdto.OverviewRange{
 		Key:         key,
 		From:        from,
 		To:          to,
@@ -806,15 +697,7 @@ func newRange(key, from, to string, clamped bool) overviewRange {
 	}
 }
 
-type granularityPreset struct {
-	Key      string
-	LabelKey string
-	Label    string
-	URL      string
-	Active   bool
-}
-
-func granularityPresetURL(c *gin.Context, g string, active overviewRange) string {
+func granularityPresetURL(c *gin.Context, g string, active workbenchdto.OverviewRange) string {
 	q := url.Values{}
 	if p := strings.TrimSpace(dashboardProject(c)); p != "" {
 		q.Set("project", p)
@@ -828,10 +711,10 @@ func granularityPresetURL(c *gin.Context, g string, active overviewRange) string
 	return dashboardPath + "?" + q.Encode()
 }
 
-func granularityPresets(c *gin.Context, active overviewRange) []granularityPreset {
-	out := make([]granularityPreset, 0, len(trendGranularityKeys))
+func granularityPresets(c *gin.Context, active workbenchdto.OverviewRange) []workbenchdto.GranularityPreset {
+	out := make([]workbenchdto.GranularityPreset, 0, len(trendGranularityKeys))
 	for _, g := range trendGranularityKeys {
-		out = append(out, granularityPreset{
+		out = append(out, workbenchdto.GranularityPreset{
 			Key:      g,
 			LabelKey: granularityLabelKey(g),
 			Label:    granularityLabel(g),
@@ -874,11 +757,11 @@ func rangePresetURL(c *gin.Context, key, from, to string) string {
 	return dashboardPath + "?" + q.Encode()
 }
 
-func rangePresets(c *gin.Context, active overviewRange) []rangePreset {
+func rangePresets(c *gin.Context, active workbenchdto.OverviewRange) []workbenchdto.RangePreset {
 	keys := []string{rangeToday, rangeYesterday, rangeWeek, rangeMonth, rangeYear, rangeCustom}
-	out := make([]rangePreset, 0, len(keys))
+	out := make([]workbenchdto.RangePreset, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, rangePreset{
+		out = append(out, workbenchdto.RangePreset{
 			Key:      k,
 			LabelKey: workbenchenums.DashboardRangePrefix + k,
 			Label:    rangePresetLabel(k),
@@ -917,7 +800,7 @@ func dashboardProject(c *gin.Context) string {
 	return req.Project
 }
 
-func withPresets(c *gin.Context, snap overviewSnapshot) overviewSnapshot {
+func withPresets(c *gin.Context, snap workbenchdto.OverviewSnapshot) workbenchdto.OverviewSnapshot {
 	snap.Presets = rangePresets(c, snap.Range)
 	snap.GranularityPresets = granularityPresets(c, snap.Range)
 	return snap

@@ -19,7 +19,6 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -121,91 +120,6 @@ const (
 	assignmentsMaxPageSize = 200
 )
 
-type membershipTierRow struct {
-	ID        int64
-	Name      string
-	SortOrder int
-
-	ThresholdAmount int64
-	IsDefault       bool
-	Remark          string
-
-	FreeShipping bool
-
-	HasDiscount     bool
-	DiscountPercent int64
-
-	HasEntitlement bool
-}
-
-type membershipTierEdit struct {
-	ID              int64
-	Name            string
-	SortOrder       int
-	ThresholdAmount int64
-	Remark          string
-	FreeShipping    bool
-	HasDiscount     bool
-	DiscountPercent int64
-	IsDefault       bool
-}
-
-type membershipAssignRow struct {
-	ID         int64
-	UserID     uint64
-	TierID     int64
-	TierName   string
-	Source     string
-	AssignedAt utils.JSONTime
-}
-
-type membershipTiersPageData struct {
-	Title           string
-	Menu            string
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Tiers           []membershipTierRow
-
-	HasTiers bool
-
-	Edit *membershipTierEdit
-
-	KindFreeShippingValue string
-	KindDiscountValue     string
-
-	ListQuery string
-
-	LoadErr string
-
-	LoadFailed bool
-}
-
-type membershipAssignmentsPageData struct {
-	Title           string
-	Menu            string
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	TierOptions     []membershipdto.TierOption
-	SourceOptions   []membershipdto.ValueOption
-	FilterTier      int64
-	FilterSource    string
-	FilterUser      uint64
-	Rows            []membershipAssignRow
-
-	Page  int
-	Total int64
-
-	SourceManual string
-
-	ListQuery string
-
-	LoadErr    string
-	LoadFailed bool
-
-	RecalcAvailable bool
-	Pagination      pagination.Page
-}
-
 // MembershipPage 渲染会员等级与权益页。
 func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
@@ -230,8 +144,8 @@ func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 		selected = h.pickProject(query.Project, projects)
 	}
 
-	rows := []membershipTierRow{}
-	var edit *membershipTierEdit
+	rows := []membershipdto.MembershipTierRow{}
+	var edit *membershipdto.MembershipTierEdit
 	if !loadFailed && selected != "" {
 		list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
 		if lerr != nil {
@@ -247,7 +161,7 @@ func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 		}
 	}
 
-	pageview.RenderPage(c, MembershipTiersPageTemplate, &membershipTiersPageData{
+	pageview.RenderPage(c, MembershipTiersPageTemplate, &membershipdto.MembershipTiersPageResp{
 		Title:                 membershipenums.PageTiersTitle,
 		Menu:                  "membership",
 		Projects:              projects,
@@ -292,7 +206,7 @@ func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 	filterUser := uint64(formInt64(query.UserID, 0))
 	page, limit := pagination.ParsePageParamsWith(query.Page, query.Limit, assignmentsPageSize, assignmentsMaxPageSize)
 
-	rows := []membershipAssignRow{}
+	rows := []membershipdto.MembershipAssignRow{}
 	tierOptions := []membershipdto.TierOption{}
 	var total int64
 	var pg pagination.Page
@@ -342,7 +256,7 @@ func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 		}
 	}
 
-	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, &membershipAssignmentsPageData{
+	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, &membershipdto.MembershipAssignmentsPageResp{
 		Title:           membershipenums.PageAssignmentsTitle,
 		Menu:            "membership-assignments",
 		Projects:        projects,
@@ -368,8 +282,8 @@ func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 	})
 }
 
-func membershipTierRowOf(tier *membershipdto.TierResp) membershipTierRow {
-	row := membershipTierRow{
+func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipTierRow {
+	row := membershipdto.MembershipTierRow{
 		ID:              tier.ID,
 		Name:            tier.Name,
 		SortOrder:       tier.SortOrder,
@@ -391,8 +305,8 @@ func membershipTierRowOf(tier *membershipdto.TierResp) membershipTierRow {
 	return row
 }
 
-func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipAssignRow {
-	return membershipAssignRow{
+func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.MembershipAssignRow {
+	return membershipdto.MembershipAssignRow{
 		ID:         item.ID,
 		UserID:     item.UserID,
 		TierID:     item.TierID,
@@ -447,7 +361,7 @@ func itoaU64(v uint64) string {
 	return strconv.FormatUint(v, 10)
 }
 
-func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *membershipTierEdit {
+func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *membershipdto.MembershipTierEdit {
 	if tierID <= 0 {
 		return nil
 	}
@@ -455,7 +369,7 @@ func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *members
 		if tier.ID != tierID {
 			continue
 		}
-		edit := &membershipTierEdit{
+		edit := &membershipdto.MembershipTierEdit{
 			ID:              tier.ID,
 			Name:            tier.Name,
 			SortOrder:       tier.SortOrder,

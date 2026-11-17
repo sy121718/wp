@@ -38,85 +38,6 @@ const (
 	inventoryMovementMaxPageSize = 200
 )
 
-// OptionResp 是页面下拉项：只交值与顺序，标签由模板取词。
-type OptionResp struct {
-	Value string
-	Label string
-}
-
-// ProjectOptionResp 是工程下拉项的渲染数据。
-type ProjectOptionResp struct {
-	ID   string
-	Name string
-}
-
-// VariantOptionResp 是商品变体下拉项的渲染数据。
-type VariantOptionResp struct {
-	VariantID string
-	ProductID string
-	SKUCode   string
-	Label     string
-}
-
-// StockByWarehouseRowResp 是某 SKU 在各仓库存的渲染行。
-type StockByWarehouseRowResp struct {
-	WarehouseID   string
-	WarehouseName string
-	WarehouseCode string
-
-	Present   bool
-	VariantID string
-	SKUCode   string
-
-	ExternalSKU string
-
-	TrackQuantity bool
-	Quantity      int
-
-	ReservedQuantity  int
-	AvailableQuantity int
-
-	// 数量展示由模板决定：TrackQuantity 与 Quantity 就是全部事实。
-	UpdatedAt string
-}
-
-// InventoryPageResp 是库存管理首页的渲染数据。
-type InventoryPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []ProjectOptionResp
-	SelectedProject string
-
-	Warehouses      []WarehouseRowResp
-	VariantOptions  []VariantOptionResp
-	SelectedSKU     string
-	SelectedVariant string
-	StockRows       []StockByWarehouseRowResp
-	Reasons         []ReasonRowResp
-
-	AdjustReasons    []ReasonRowResp
-	AdjustDirections []OptionResp
-	Directions       []OptionResp
-	Movements        []MovementRowResp
-
-	FilterSKU       string
-	FilterWarehouse string
-	FilterDirection string
-	FilterReason    string
-	FilterTimeFrom  string
-	FilterTimeTo    string
-
-	ListQuery string
-
-	Pagination pagination.Page
-
-	WarehouseTypes      []WarehouseTypeOptionResp
-	WarehouseCreateForm *WarehouseFormResp
-
-	ReasonCreateForm *ReasonFormResp
-}
-
 type inventoryPageHandle struct {
 	inventory inventorycontract.InventoryService
 	projects  projectcontract.ProjectService
@@ -165,7 +86,7 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 		sku = skuOfVariant(options, variantID)
 	}
 
-	stockRows := []StockByWarehouseRowResp{}
+	stockRows := []inventorydto.StockByWarehouseRowResp{}
 	if sku != "" {
 		rows, serr := h.inventory.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
 			ProjectID: selected, SKUCode: sku,
@@ -181,7 +102,7 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 		for _, w := range warehouses {
 			r := byWarehouse[w.ID]
 			if r == nil {
-				stockRows = append(stockRows, StockByWarehouseRowResp{
+				stockRows = append(stockRows, inventorydto.StockByWarehouseRowResp{
 					WarehouseID: w.ID, Present: false,
 					WarehouseName: w.Name, WarehouseCode: w.Code,
 					SKUCode: sku,
@@ -189,7 +110,7 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 				continue
 			}
 
-			stockRows = append(stockRows, StockByWarehouseRowResp{
+			stockRows = append(stockRows, inventorydto.StockByWarehouseRowResp{
 				WarehouseID: w.ID, Present: true,
 				WarehouseName: r.WarehouseName, WarehouseCode: r.WarehouseCode,
 				VariantID: r.VariantID, SKUCode: r.SKUCode,
@@ -223,7 +144,7 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 		return
 	}
 
-	pageData := &InventoryPageResp{
+	pageData := &inventorydto.InventoryPageResp{
 		Menu:            "inventory",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -264,9 +185,9 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 }
 
 func (h *inventoryPageHandle) listMovements(c *gin.Context, projectID, sku, warehouseID,
-	direction, reasonCode, timeFrom, timeTo string, page, limit int) (out []MovementRowResp, total int64, curPage int, err error) {
+	direction, reasonCode, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
 	ctx := c.Request.Context()
-	out = []MovementRowResp{}
+	out = []inventorydto.MovementRowResp{}
 	if projectID == "" {
 		return out, 0, 1, nil
 	}
@@ -457,22 +378,22 @@ func inventoryPageErrorData(c *gin.Context, meta inventoryPageMeta, err error) i
 
 		"SelectedVariant":     "",
 		"SelectedSKU":         "",
-		"Warehouses":          []WarehouseRowResp{},
+		"Warehouses":          []inventorydto.WarehouseRowResp{},
 		"WarehouseTypes":      []gin.H{},
 		"WarehouseCreateForm": gin.H{},
 		"VariantOptions":      []gin.H{},
-		"StockRows":           []StockByWarehouseRowResp{},
-		"Reasons":             []ReasonRowResp{},
-		"AdjustReasons":       []ReasonRowResp{},
-		"AdjustDirections":    []OptionResp{},
-		"Directions":          []OptionResp{},
-		"Movements":           []MovementRowResp{},
+		"StockRows":           []inventorydto.StockByWarehouseRowResp{},
+		"Reasons":             []inventorydto.ReasonRowResp{},
+		"AdjustReasons":       []inventorydto.ReasonRowResp{},
+		"AdjustDirections":    []inventorydto.OptionResp{},
+		"Directions":          []inventorydto.OptionResp{},
+		"Movements":           []inventorydto.MovementRowResp{},
 		"ReasonCreateForm":    gin.H{},
 
 		"Rows":            []inventorydto.StockSKURowResp{},
 		"FilterKeyword":   "",
 		"FilterStatus":    "",
-		"StatusOptions":   []OptionResp{},
+		"StatusOptions":   []inventorydto.OptionResp{},
 		"FilterWarehouse": "",
 		"FilterDirection": "",
 		"FilterReason":    "",

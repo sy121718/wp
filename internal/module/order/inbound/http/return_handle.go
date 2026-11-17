@@ -26,49 +26,6 @@ import (
 // ReturnListPageTemplate 是退货列表页模板。
 const ReturnListPageTemplate = "admin/order/returns.html"
 
-// ReturnWarehouseResp 是退货页可选仓库的渲染数据。
-type ReturnWarehouseResp struct {
-	ID   string
-	Name string
-}
-
-// ReturnListPageResp 是退货列表页的渲染数据。
-type ReturnListPageResp struct {
-	Title           string `view:"title"`
-	Menu            string `view:"menu"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Returns []*orderdto.ReturnResp
-	Counts  map[string]int64
-	Total   int64
-
-	CountsAll int64
-	Detail    *orderdto.ReturnDetailResp
-
-	StatusTabs []StatusTabResp
-
-	ReturnStatusLabels map[string]StatusLabelFact
-	OrderStatusLabels  map[string]StatusLabelFact
-
-	FilterStatus  string
-	FilterKeyword string
-	FilterOrderID uint64
-
-	LoadErr string
-
-	ListQuery string
-
-	Warehouses []ReturnWarehouseResp
-
-	CountryLabel func(string) string
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
-}
-
 type returnPageHandle struct {
 	orders     ordercontract.OrderService
 	projects   projectcontract.ProjectService
@@ -82,25 +39,15 @@ func NewReturnPageHandle(orders ordercontract.OrderService, projects projectcont
 	return &returnPageHandle{orders: orders, projects: projects, warehouses: warehouses, dict: dict}
 }
 
-type returnFilter struct {
-	Status string
-
-	Keyword string
-
-	OrderID uint64
-
-	ReturnID uint64
-}
-
 var returnStatusValues = []string{
 	"", "requested", "approved", "received", "completed", "rejected", "cancelled",
 }
 
-func statusLabelFacts(values []string, resolve func(string) (string, string)) map[string]StatusLabelFact {
-	facts := make(map[string]StatusLabelFact, len(values))
+func statusLabelFacts(values []string, resolve func(string) (string, string)) map[string]orderdto.StatusLabelFact {
+	facts := make(map[string]orderdto.StatusLabelFact, len(values))
 	for _, value := range values {
 		key, fallback := resolve(value)
-		facts[value] = StatusLabelFact{Key: key, Fallback: fallback}
+		facts[value] = orderdto.StatusLabelFact{Key: key, Fallback: fallback}
 	}
 	return facts
 }
@@ -131,7 +78,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
-	filter := returnFilter{
+	filter := orderdto.ReturnPageFilter{
 		Status:   strings.TrimSpace(query.Status),
 		Keyword:  strings.TrimSpace(query.Keyword),
 		OrderID:  orderQueryID(query.OrderID),
@@ -168,7 +115,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		}
 	}
 
-	view := &ReturnListPageResp{
+	view := &orderdto.ReturnListPageResp{
 		Title:           orderenums.ReturnsHeading,
 		Menu:            "orders",
 		Projects:        projects,
@@ -208,7 +155,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
 }
 
-func returnListQuery(projectID string, filter returnFilter, page, limit int) string {
+func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, limit int) string {
 	q := url.Values{}
 	set := func(key, value string) {
 		if strings.TrimSpace(value) != "" {
@@ -234,7 +181,7 @@ func returnStatusText(tr translate, status string) string {
 	return orderLabelOf(tr, orderLabel{key, fallback})
 }
 
-func returnStatusPageFacts(values []string, filterStatus string, returns []*orderdto.ReturnResp, detail *orderdto.ReturnDetailResp) map[string]StatusLabelFact {
+func returnStatusPageFacts(values []string, filterStatus string, returns []*orderdto.ReturnResp, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {
 	statuses := append([]string(nil), values...)
 	statuses = append(statuses, filterStatus)
 	for _, item := range returns {
@@ -250,7 +197,7 @@ func returnStatusPageFacts(values []string, filterStatus string, returns []*orde
 	return statusLabelFacts(statuses, orderenums.ReturnStatusLabel)
 }
 
-func orderStatusPageFacts(values []string, detail *orderdto.ReturnDetailResp) map[string]StatusLabelFact {
+func orderStatusPageFacts(values []string, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {
 	statuses := append([]string(nil), values...)
 	if detail != nil && detail.Order != nil {
 		statuses = append(statuses, detail.Order.Status)
@@ -328,10 +275,10 @@ func returnFacingText(raw string) string {
 	return ""
 }
 
-func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []ReturnWarehouseResp {
-	out := make([]ReturnWarehouseResp, 0, len(in))
+func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []orderdto.ReturnWarehouseResp {
+	out := make([]orderdto.ReturnWarehouseResp, 0, len(in))
 	for _, w := range in {
-		out = append(out, ReturnWarehouseResp{ID: w.ID, Name: w.Name})
+		out = append(out, orderdto.ReturnWarehouseResp{ID: w.ID, Name: w.Name})
 	}
 	return out
 }

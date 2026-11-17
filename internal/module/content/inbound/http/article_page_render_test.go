@@ -214,13 +214,13 @@ func TestArticleEditPublishStates(t *testing.T) {
 	cases := []struct {
 		name string
 
-		view    ArticlePublishBlockResp
+		view    contentdto.ArticlePublishBlockResp
 		want    []string
 		notWant []string
 	}{
 		{
 			name: "已发布",
-			view: ArticlePublishBlockResp{PublishConfigured: true, Published: true,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: true,
 				URLPath: "/blog/hello-world", PublicURL: "/site/blog/hello-world", Stale: true},
 			want: []string{"/site/blog/hello-world", "内容有更新，产物待重建", "/admin/articles/rebuild",
 
@@ -230,10 +230,10 @@ func TestArticleEditPublishStates(t *testing.T) {
 		},
 		{
 			name: "可发布（有模板）",
-			view: ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: true,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: true,
 				DefaultURLPath: "/blog/hello-world",
-				Projects:       []OptionResp{{ID: "p1", Name: "官网"}},
-				Templates:      []TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}}},
+				Projects:       []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
+				Templates:      []contentdto.TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}}},
 			want: []string{"/admin/articles/publish", "官网", "文章详情", "/blog/hello-world",
 
 				`form="article-publish-form"`, `form="article-form"`},
@@ -241,7 +241,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		},
 		{
 			name: "无模板",
-			view: ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: false,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: false,
 
 				NoTemplateHint: articlePublishHintMsg(articleNoTemplateHint)},
 			want: []string{"还没有「文章详情模板」"},
@@ -305,7 +305,7 @@ func articleSection(t *testing.T, body, start, end string) string {
 	return rest[:j]
 }
 
-func firstArticleBody(data *ArticleEditPageResp) string {
+func firstArticleBody(data *contentdto.ArticleEditPageResp) string {
 	sv, ok := data.Score.(scoreView)
 	if !ok {
 		return "Score 数据缺失"

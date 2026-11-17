@@ -62,20 +62,14 @@ func (h *McpPageHandle) pageData(c *gin.Context) *aidto.McpPageResp {
 	}
 }
 
-type toolRow struct {
-	Name        string
-	Description string
-	Permission  string
-}
-
-func (h *McpPageHandle) tools() []toolRow {
+func (h *McpPageHandle) tools() []aidto.ToolRow {
 	if h.registry == nil {
 		return nil
 	}
 	list := h.registry.List()
-	out := make([]toolRow, 0, len(list))
+	out := make([]aidto.ToolRow, 0, len(list))
 	for _, t := range list {
-		out = append(out, toolRow{
+		out = append(out, aidto.ToolRow{
 			Name:        t.Name(),
 			Description: t.Description(),
 			Permission:  string(t.Permission()),
@@ -84,17 +78,12 @@ func (h *McpPageHandle) tools() []toolRow {
 	return out
 }
 
-type scopeOption struct {
-	Code  string
-	Label string
-}
-
-func (h *McpPageHandle) scopeOptions(ctx context.Context) []scopeOption {
+func (h *McpPageHandle) scopeOptions(ctx context.Context) []aidto.ScopeOption {
 	if h.registry == nil {
 		return nil
 	}
 	seen := map[string]struct{}{}
-	out := make([]scopeOption, 0, 8)
+	out := make([]aidto.ScopeOption, 0, 8)
 	for _, t := range h.registry.List() {
 		p := t.Permission()
 		if p == "" {
@@ -104,7 +93,7 @@ func (h *McpPageHandle) scopeOptions(ctx context.Context) []scopeOption {
 			continue
 		}
 		seen[p] = struct{}{}
-		out = append(out, scopeOption{Code: p, Label: p})
+		out = append(out, aidto.ScopeOption{Code: p, Label: p})
 	}
 	// 名称一次性批量取；读不到就保留原始码，不让整页失败。
 	if h.dir != nil && len(out) > 0 {
@@ -124,7 +113,7 @@ func (h *McpPageHandle) scopeOptions(ctx context.Context) []scopeOption {
 			}
 		}
 	}
-	slices.SortFunc(out, func(a, b scopeOption) int { return cmp.Compare(a.Code, b.Code) })
+	slices.SortFunc(out, func(a, b aidto.ScopeOption) int { return cmp.Compare(a.Code, b.Code) })
 	return out
 }
 

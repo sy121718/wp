@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	workbenchdto "go_wp/internal/module/workbench/dto"
 )
 
 func rangeCtx(target string) *gin.Context {
@@ -187,7 +189,7 @@ func TestRangePresetsMarksActive(t *testing.T) {
 
 func TestLayoutTrendBarsFitsChart(t *testing.T) {
 	for _, n := range []int{1, 7, 30, 53} {
-		points := make([]overviewTrendPoint, n)
+		points := make([]workbenchdto.OverviewTrendPoint, n)
 		for i := range points {
 			points[i].Day = "2026-01-01"
 		}
@@ -239,7 +241,7 @@ func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 	if time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC).Weekday() != time.Monday {
 		t.Fatalf("用例前提不成立：2026-09-28 应是周一")
 	}
-	byDay := map[string]*overviewTrendPoint{
+	byDay := map[string]*workbenchdto.OverviewTrendPoint{
 		"2026-09-29": {Orders: 1, NetSales: 100},
 		"2026-09-30": {Orders: 2, NetSales: 200},
 	}

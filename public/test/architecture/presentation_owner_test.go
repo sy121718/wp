@@ -28,6 +28,9 @@ var pendingDTOPresentation = map[string]int{
 	"internal/module/order/dto/order_resp.go":         1,
 	"internal/module/order/dto/order_return_resp.go":  1,
 	"internal/module/user/dto/customer_admin_resp.go": 3,
+	// 客户展示名是用户录入的业务事实（不是后端拼的界面成品句），
+	// 与 CustomerResp.DisplayName 同源；页面视图沿用同一字段名。
+	"internal/module/user/dto/customer_page_resp.go": 2,
 
 	"internal/module/ai/dto/ai_page_resp.go": 1,
 

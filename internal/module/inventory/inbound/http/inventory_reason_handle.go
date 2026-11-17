@@ -17,12 +17,6 @@ import (
 // InventoryReasonsPageTemplate 是变动原因字典页模板。
 const InventoryReasonsPageTemplate = "admin/inventory/inventory_reasons.html"
 
-// ReasonFormResp 是原因表单的渲染数据。
-type ReasonFormResp struct {
-	SelectedProject string
-	Directions      []any
-}
-
 // InventoryReasonsPage 渲染变动原因字典页。
 func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -45,7 +39,7 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	pageview.RenderPage(c, InventoryReasonsPageTemplate, &InventoryPageResp{
+	pageview.RenderPage(c, InventoryReasonsPageTemplate, &inventorydto.InventoryPageResp{
 		Menu:            "inventory-reasons",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -116,9 +110,9 @@ func (h *inventoryPageHandle) InventoryReasonsBulkStatus(c *gin.Context) {
 	inventoryWriteOK(c)
 }
 
-func (h *inventoryPageHandle) listReasons(c *gin.Context, projectID string) (out []ReasonRowResp, err error) {
+func (h *inventoryPageHandle) listReasons(c *gin.Context, projectID string) (out []inventorydto.ReasonRowResp, err error) {
 	ctx := c.Request.Context()
-	out = []ReasonRowResp{}
+	out = []inventorydto.ReasonRowResp{}
 	if projectID == "" {
 		return out, nil
 	}
@@ -131,7 +125,7 @@ func (h *inventoryPageHandle) listReasons(c *gin.Context, projectID string) (out
 	for _, r := range rows {
 		// 原因名是文案：内置与自定义原因的 name 都是 i18n key（迁移 241 收口），
 		// 文案真源只有 sys_i18n。这里原样交 key，由模板按请求语言取词。
-		out = append(out, ReasonRowResp{
+		out = append(out, inventorydto.ReasonRowResp{
 			ID: r.ID, Code: r.Code, Name: r.Name,
 			Direction: r.Direction,
 			IsBuiltin: r.IsBuiltin, Status: r.Status, Sort: r.Sort,
@@ -140,8 +134,8 @@ func (h *inventoryPageHandle) listReasons(c *gin.Context, projectID string) (out
 	return out, nil
 }
 
-func adjustReasonOptions(reasons []ReasonRowResp) (out []ReasonRowResp) {
-	out = []ReasonRowResp{}
+func adjustReasonOptions(reasons []inventorydto.ReasonRowResp) (out []inventorydto.ReasonRowResp) {
+	out = []inventorydto.ReasonRowResp{}
 	for _, r := range reasons {
 		if r.Status != inventoryenums.StatusActive {
 			continue
@@ -155,8 +149,8 @@ func adjustReasonOptions(reasons []ReasonRowResp) (out []ReasonRowResp) {
 }
 
 // directionOptions 只交值与顺序；标签由模板按请求语言取词。
-func directionOptions() []OptionResp {
-	return []OptionResp{
+func directionOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{
 		{Value: inventoryenums.DirectionIn},
 		{Value: inventoryenums.DirectionOut},
 		{Value: inventoryenums.DirectionAdjust},
@@ -164,15 +158,15 @@ func directionOptions() []OptionResp {
 }
 
 // adjustDirectionOptions 只交值与顺序；标签由模板按请求语言取词。
-func adjustDirectionOptions() []OptionResp {
-	return []OptionResp{
+func adjustDirectionOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{
 		{Value: inventoryenums.DirectionAdjust},
 		{Value: inventoryenums.DirectionOut},
 	}
 }
 
-func reasonFormData(c *gin.Context, projectID string) *ReasonFormResp {
-	return &ReasonFormResp{
+func reasonFormData(c *gin.Context, projectID string) *inventorydto.ReasonFormResp {
+	return &inventorydto.ReasonFormResp{
 		SelectedProject: projectID,
 		Directions:      toAnySlice(directionOptions()),
 	}
@@ -196,15 +190,4 @@ func (h *inventoryPageHandle) reasonEditFormFail(c *gin.Context, err error) {
 	}
 
 	inventoryFail(c, err)
-}
-
-// ReasonRowResp 是该域页面的渲染数据。
-type ReasonRowResp struct {
-	ID        string
-	Code      string
-	Name      string
-	Direction string
-	IsBuiltin bool
-	Status    string
-	Sort      int
 }

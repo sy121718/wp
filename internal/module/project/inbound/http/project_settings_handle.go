@@ -40,20 +40,10 @@ const (
 	siteLocalesSavedFallback = "语言清单已保存。"
 )
 
-type urlPatternRow struct {
-	Kind    string
-	Label   string
-	Value   string
-	Default string
-	// Field 是该种类在表单里的**静态**控件名（urlPattern_<kind>）。
-	// 模板直接读它，不拼字符串；这样字段门禁能静态对账，也不需要运行时拼键。
-	Field string
-}
-
-func buildURLPatternRows(configured map[string]string) []urlPatternRow {
-	rows := make([]urlPatternRow, 0, len(siteurl.KnownKinds))
+func buildURLPatternRows(configured map[string]string) []projectdto.URLPatternRowResp {
+	rows := make([]projectdto.URLPatternRowResp, 0, len(siteurl.KnownKinds))
 	for _, k := range siteurl.KnownKinds {
-		rows = append(rows, urlPatternRow{
+		rows = append(rows, projectdto.URLPatternRowResp{
 			Kind:    k.Kind,
 			Label:   k.Label,
 			Value:   strings.TrimSpace(configured[k.Kind]),
@@ -62,49 +52,6 @@ func buildURLPatternRows(configured map[string]string) []urlPatternRow {
 		})
 	}
 	return rows
-}
-
-type siteSettingsData struct {
-	Title        string
-	Menu         string
-	Projects     []projectcontract.ProjectResp
-	Selected     string
-	Name         string
-	SiteName     string
-	SiteDesc     string
-	ContactEmail string
-
-	GA4MeasurementID string
-
-	SearchConsoleVerification string
-
-	HeadScripts string
-
-	BodyScripts string
-
-	HeadScriptsError string
-	BodyScriptsError string
-
-	NotFoundHTML string
-
-	ShippingBaseFeeYuan       string
-	ShippingFreeThresholdYuan string
-
-	URLPatterns []urlPatternRow
-
-	Locales []localeRow
-
-	LocaleError string
-
-	IndexNowKey string
-
-	LangURLOffWarning bool
-
-	LangURLMode string
-
-	Err projectMsg
-
-	LangOptions []sysconfigcontract.DictOption
 }
 
 type siteSettingsAdminHandle struct {
@@ -128,8 +75,8 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *gin.Context) {
 	pageview.RenderPage(c, SiteSettingsPageTemplate, data)
 }
 
-func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected string) *siteSettingsData {
-	data := &siteSettingsData{Title: siteSettingsMsgTitle, Menu: "settings"}
+func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected string) *projectdto.SiteSettingsPageResp {
+	data := &projectdto.SiteSettingsPageResp{Title: siteSettingsMsgTitle, Menu: "settings"}
 	projects, err := h.projects.List(c.Request.Context())
 	if err != nil {
 
@@ -153,7 +100,7 @@ func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected
 	return data
 }
 
-func (h *siteSettingsAdminHandle) fillProjectSettings(c *gin.Context, data *siteSettingsData) {
+func (h *siteSettingsAdminHandle) fillProjectSettings(c *gin.Context, data *projectdto.SiteSettingsPageResp) {
 	project, err := h.projects.Detail(c.Request.Context(), &projectcontract.DetailReq{ID: data.Selected})
 	if err != nil || project == nil {
 		logger.Scene("settings").With("project", data.Selected).Error(err, "读取站点工程失败")
@@ -188,7 +135,7 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *gin.Context, data *site
 	data.LangURLOffWarning = langURLOffWarning(data.LangURLMode, data.Locales)
 }
 
-func langURLOffWarning(mode string, rows []localeRow) bool {
+func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
 	if strings.TrimSpace(mode) != string(i18n.SiteLangURLModeOff) {
 		return false
 	}
@@ -463,13 +410,7 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 	return json.Marshal(obj)
 }
 
-type localeRow struct {
-	Lang      string
-	IsDefault bool
-	Enabled   bool
-}
-
-func (h *siteSettingsAdminHandle) localeRowsOf(c *gin.Context, projectID string) []localeRow {
+func (h *siteSettingsAdminHandle) localeRowsOf(c *gin.Context, projectID string) []projectdto.LocaleRowResp {
 	if h.projects == nil || strings.TrimSpace(projectID) == "" {
 		return nil
 	}
@@ -478,14 +419,14 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *gin.Context, projectID string)
 		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败")
 		return nil
 	}
-	out := make([]localeRow, 0, len(rows))
+	out := make([]projectdto.LocaleRowResp, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, localeRow{Lang: r.Lang, IsDefault: r.IsDefault, Enabled: r.Enabled})
+		out = append(out, projectdto.LocaleRowResp{Lang: r.Lang, IsDefault: r.IsDefault, Enabled: r.Enabled})
 	}
 	return out
 }
 
-func parseLocaleRows(form *projectdto.LocalesForm) []localeRow {
+func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
 	if form == nil || len(form.Langs) == 0 {
 		return nil
 	}
@@ -501,9 +442,9 @@ func parseLocaleRows(form *projectdto.LocalesForm) []localeRow {
 			defaultIdx = i
 		}
 	}
-	rows := make([]localeRow, 0, len(form.Langs))
+	rows := make([]projectdto.LocaleRowResp, 0, len(form.Langs))
 	for i, lang := range form.Langs {
-		rows = append(rows, localeRow{
+		rows = append(rows, projectdto.LocaleRowResp{
 			Lang:      strings.TrimSpace(lang),
 			IsDefault: i == defaultIdx,
 			Enabled:   enabled[i],
@@ -522,7 +463,7 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *gin.Context) {
 	switch strings.TrimSpace(form.Action) {
 	case "add":
 		lang := strings.TrimSpace(form.NewLang)
-		rows = append(rows, localeRow{Lang: lang, Enabled: true})
+		rows = append(rows, projectdto.LocaleRowResp{Lang: lang, Enabled: true})
 	case "remove":
 		if idx, err := strconv.Atoi(strings.TrimSpace(form.RemoveIndex)); err == nil && idx >= 0 && idx < len(rows) {
 			removedDefault := rows[idx].IsDefault

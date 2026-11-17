@@ -59,6 +59,19 @@ type PermDeleteResp struct {
 	DeletedCount int64 `json:"deleted_count"`
 }
 
+// PermChoiceItem 是权限点多选里的一项：权限码、显示名与是否已勾选。
+type PermChoiceItem struct {
+	Code    string
+	Name    string
+	Checked bool
+}
+
+// PermChoiceGroup 是按模块归组的权限点候选。
+type PermChoiceGroup struct {
+	Module string
+	Items  []PermChoiceItem
+}
+
 type PermBrief struct {
 	PermissionCode string `json:"permission_code"`
 	PermissionName string `json:"permission_name"`

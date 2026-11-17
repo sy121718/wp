@@ -33,6 +33,22 @@ type SubmitResp struct {
 	Message string
 }
 
+// CommentOptionResp 只交枚举值与选中事实；选项文案由模板取词，后端不预取。
+type CommentOptionResp struct {
+	Value      string
+	LabelKey   string
+	LabelFallb string
+	Selected   bool
+}
+
+// CommentFilterValues 是当前列表的筛选范围，用于生成分页事实。
+type CommentFilterValues struct {
+	Project    string
+	Status     string
+	EntityType string
+	Keyword    string
+}
+
 type AdminItem struct {
 	ID         int64
 	Body       string

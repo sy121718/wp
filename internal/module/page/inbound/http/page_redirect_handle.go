@@ -24,24 +24,6 @@ const (
 	redirectPagePath = "/api/page/redirect"
 )
 
-// RedirectPageResp 是重定向管理页的渲染事实；文案由模板取词。
-type RedirectPageResp struct {
-	ErrKey string
-
-	CreateSource string
-	CreateTarget string
-	CreateFailed bool
-
-	Projects        []pagedto.RedirectProjectOptionResp
-	SelectedProject string
-	Items           []pagedto.RedirectItemResp
-	Total           int
-	EffectiveCount  int
-
-	MultiHopCount int
-	LoopCount     int
-}
-
 func (h *Handle) RedirectPage(c *gin.Context) {
 	filter, err := binding.ParseQuery[pagedto.RedirectListReq](c)
 	if err != nil {
@@ -128,7 +110,7 @@ func (h *Handle) RedirectBulkDelete(c *gin.Context) {
 	redirectJump(c, true, outcomeMsg(pageenums.RedirectBulkDeleteOutcome(len(req.Paths), 0)))
 }
 
-func redirectPageData(c *gin.Context, res *pagedto.RedirectListResp, errKey string) *RedirectPageResp {
+func redirectPageData(c *gin.Context, res *pagedto.RedirectListResp, errKey string) *pagedto.RedirectPageResp {
 	token, err := builtin.GetCSRFToken(c)
 	if err != nil {
 
@@ -136,7 +118,7 @@ func redirectPageData(c *gin.Context, res *pagedto.RedirectListResp, errKey stri
 	}
 
 	_ = token
-	view := &RedirectPageResp{
+	view := &pagedto.RedirectPageResp{
 		ErrKey:          errKey,
 		Projects:        []pagedto.RedirectProjectOptionResp{},
 		Items:           []pagedto.RedirectItemResp{},

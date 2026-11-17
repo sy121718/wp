@@ -34,14 +34,14 @@ func renderPage(t *testing.T, instance string, data gin.H) string {
 	return rec.Body.String()
 }
 
-func pageDataFor(tokens []tokenRow, tools []toolRow) gin.H {
+func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) gin.H {
 	// 页面数据与生产的 McpPageResp 同形：没有 title/Title —— 标题是界面文案，
 	// 由 mcp.html 的 tr("admin.ai.mcp.title", …) 取词，不由 controller 塞成品句。
 	return gin.H{
 		"Endpoint":     "http://example.test/mcp",
 		"Tokens":       tokens,
 		"Tools":        tools,
-		"ScopeOptions": []scopeOption{{Code: "order:list", Label: "订单查看（order:list）"}},
+		"ScopeOptions": []aidto.ScopeOption{{Code: "order:list", Label: "订单查看（order:list）"}},
 
 		"McpEnabled": false,
 	}
@@ -49,7 +49,7 @@ func pageDataFor(tokens []tokenRow, tools []toolRow) gin.H {
 
 func TestMcpPageRendersToolsAndTokens(t *testing.T) {
 	body := renderPage(t, "admin/ai/mcp", pageDataFor(
-		[]tokenRow{{
+		[]aidto.TokenRow{{
 			ID: 7, Name: "dsh 本地客户端", Prefix: "wp_pat_ab12", Scopes: []string{"order:list"},
 			Status: int16(aienums.TokenStatusActive),
 			ExpiresAt: func() *utils.JSONTime {
@@ -58,7 +58,7 @@ func TestMcpPageRendersToolsAndTokens(t *testing.T) {
 				return &v
 			}(),
 		}},
-		[]toolRow{{Name: "orders_summary", Description: "订单汇总", Permission: "order:list"}},
+		[]aidto.ToolRow{{Name: "orders_summary", Description: "订单汇总", Permission: "order:list"}},
 	))
 
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
@@ -131,7 +131,7 @@ func TestTokenRowsFormatsEmptyTimes(t *testing.T) {
 	if len(rows) != 2 {
 		t.Fatalf("行数不对: %d", len(rows))
 	}
-	// 时间与分隔符都不在这里格式化：tokenRow 只交代时刻事实，显示格式由模板决定。
+	// 时间与分隔符都不在这里格式化：aidto.TokenRow 只交代时刻事实，显示格式由模板决定。
 	if rows[0].LastUsed == nil || !time.Time(*rows[0].LastUsed).Equal(time.Date(2026, 10, 5, 9, 30, 0, 0, time.UTC)) {
 		t.Errorf("最近使用时刻事实不对: %v", rows[0].LastUsed)
 	}

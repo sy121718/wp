@@ -156,7 +156,7 @@ func (h *articlePageHandle) ArticleUpdateURL(c *gin.Context) {
 	articleEditJump(c, true, id, articlePublishTextMsg(articleURLUpdatedText))
 }
 
-func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug string, projectOptions []OptionResp) ArticlePublishBlockResp {
+func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
 	if strings.TrimSpace(id) == "" {
 		return articlePublishUnavailable(articlePublishHintMsg(articleSaveFirstHint))
 	}
@@ -164,7 +164,7 @@ func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug stri
 		return articlePublishUnavailable(articlePublishHintMsg(articlePublishDepsMissingText))
 	}
 
-	out := ArticlePublishBlockResp{PublishConfigured: true}
+	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true}
 	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		EntityType: articleEntityType, EntityID: id,
 	})
@@ -186,9 +186,9 @@ func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug stri
 	return out
 }
 
-func articlePublishUnavailable(hint articleMsg) ArticlePublishBlockResp {
+func articlePublishUnavailable(hint articleMsg) contentdto.ArticlePublishBlockResp {
 
-	return ArticlePublishBlockResp{
+	return contentdto.ArticlePublishBlockResp{
 		PublishHint: hint,
 
 		NoTemplateHint: articlePublishHintMsg(""),
@@ -196,7 +196,7 @@ func articlePublishUnavailable(hint articleMsg) ArticlePublishBlockResp {
 }
 
 func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle,
-	projectOptions []OptionResp, slug, id string) string {
+	projectOptions []contentdto.OptionResp, slug, id string) string {
 	if len(projectOptions) > 0 {
 		if pid := projectOptions[0].ID; pid != "" {
 			if p := siteurl.DetailPathForProject(ctx, h.projects, pid, siteurl.KindArticle, slug, id); p != "" {
@@ -210,8 +210,8 @@ func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle,
 	return articleImportPathPrefix + slug
 }
 
-func articleTemplateOptions(ctx context.Context, h *articlePageHandle) []TemplateOptionResp {
-	out := []TemplateOptionResp{}
+func articleTemplateOptions(ctx context.Context, h *articlePageHandle) []contentdto.TemplateOptionResp {
+	out := []contentdto.TemplateOptionResp{}
 	if h.templates == nil {
 		return out
 	}
@@ -220,7 +220,7 @@ func articleTemplateOptions(ctx context.Context, h *articlePageHandle) []Templat
 		return out
 	}
 	for _, t := range list {
-		out = append(out, TemplateOptionResp{ID: t.ID, Name: t.Name, Version: t.DraftVersion})
+		out = append(out, contentdto.TemplateOptionResp{ID: t.ID, Name: t.Name, Version: t.DraftVersion})
 	}
 	return out
 }
@@ -235,19 +235,3 @@ const (
 	articleListPath     = "/admin/articles"
 	articleEditPagePath = "/admin/articles/edit"
 )
-
-type ArticlePublishBlockResp struct {
-	PublishConfigured bool
-	PublishHint       any
-	Published         bool
-	URLPath           string
-	PublicURL         string
-	Stale             bool
-	Status            string
-	DefaultURLPath    string
-
-	Projects       []OptionResp
-	Templates      []TemplateOptionResp
-	HasTemplates   bool
-	NoTemplateHint any
-}

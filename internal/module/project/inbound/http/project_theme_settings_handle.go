@@ -22,19 +22,14 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
+// panelOption 是主题字段候选表的内部条目（值 + 中文标签），只用于构造视图。
 type panelOption struct {
 	Value    string
 	Label    string
 	Selected bool
 }
 
-type panelOptionView struct {
-	Value         string
-	LabelKey      string
-	LabelFallback string
-	Selected      bool
-}
-
+// themeField 是主题设置字段的内部声明，只用于构造视图。
 type themeField struct {
 	Label   string
 	Path    string
@@ -43,30 +38,10 @@ type themeField struct {
 	Options []panelOption
 }
 
+// themeFieldGroup 是主题设置字段分组的内部声明，只用于构造视图。
 type themeFieldGroup struct {
 	Title  string
 	Fields []themeField
-}
-
-type themeFieldView struct {
-	LabelKey      string
-	LabelFallback string
-
-	Path    string
-	Name    string
-	Kind    string
-	Value   string
-	Options []panelOptionView
-
-	Invalid       bool
-	ErrorKey      string
-	ErrorFallback string
-}
-
-type themeFieldGroupView struct {
-	TitleKey      string
-	TitleFallback string
-	Fields        []themeFieldView
 }
 
 var themeLabelKeys = map[string]string{
@@ -278,24 +253,24 @@ func optionsOf(pairs ...string) []panelOption {
 	return out
 }
 
-func buildThemeGroups(settings map[string]any) []themeFieldGroupView {
-	groups := make([]themeFieldGroupView, 0, len(themeFieldGroups))
+func buildThemeGroups(settings map[string]any) []projectdto.ThemeFieldGroupResp {
+	groups := make([]projectdto.ThemeFieldGroupResp, 0, len(themeFieldGroups))
 	for _, g := range themeFieldGroups {
 		titleKey, titleFallback := themeLabelFact(g.Title)
-		view := themeFieldGroupView{
+		view := projectdto.ThemeFieldGroupResp{
 			TitleKey: titleKey, TitleFallback: titleFallback,
-			Fields: make([]themeFieldView, 0, len(g.Fields)),
+			Fields: make([]projectdto.ThemeFieldResp, 0, len(g.Fields)),
 		}
 		for _, f := range g.Fields {
 			value := propString(settings, f.Path)
 			labelKey, labelFallback := themeLabelFact(f.Label)
-			item := themeFieldView{
+			item := projectdto.ThemeFieldResp{
 				LabelKey: labelKey, LabelFallback: labelFallback,
 				Path: f.Path, Name: f.Name, Kind: f.Kind, Value: value,
 			}
 			for _, o := range f.Options {
 				optionKey, optionFallback := themeLabelFact(o.Label)
-				item.Options = append(item.Options, panelOptionView{
+				item.Options = append(item.Options, projectdto.PanelOptionResp{
 					Value: o.Value, LabelKey: optionKey, LabelFallback: optionFallback,
 					Selected: o.Value == value,
 				})
@@ -334,75 +309,18 @@ const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页�
 
 const themeSettingsFieldInvalidFallback = "这个值不合法：只能填颜色（#3d444f）、尺寸（16px）这类 CSS 值。"
 
+// themeSettingsData 是主题设置页的渲染适配器：视图字段在 dto，
+// 这里只补 pkg/view.Result 要求的状态与 no-store 语义。
+type themeSettingsData struct {
+	*projectdto.ThemeSettingsPageResp
+}
+
 // PageStatus 让失败重渲带上真实业务状态码（pkg/view.Result）。
 // 校验失败是受控 4xx；内部错误（落库/序列化失败）仍报 500。
 func (d *themeSettingsData) PageStatus() int { return d.Status }
 
 // PageNoStore 让失败的设置页不被缓存：同一个 URL 下一次可能已是成功重渲。
 func (d *themeSettingsData) PageNoStore() bool { return d.Status >= 400 }
-
-type themeSettingsData struct {
-	Title     string
-	Menu      string
-	ThemeID   string
-	ThemeName string
-	ProjectID string
-
-	PColor     string
-	TColor     string
-	BgColor    string
-	SColor     string
-	BdColor    string
-	FontFamily string
-
-	// 模板按 .ThemeSettings 取这份 JSON（回显脚本读同一段）。键名由 view tag 决定，
-	// 字段名 ThemeSettingsJSON 对模板不可见 —— 缺这条 tag 时 Jet 在缺键处中断，
-	// 保存失败的整页重渲会退化成 500，用户既看不到原因也拿不回输入。
-	ThemeSettingsJSON string `view:"ThemeSettings"`
-
-	// Status 是失败重渲时的真实 HTTP 状态（0 = 200）。模板不读它，
-	// 由 pkg/view.RenderPage 经 Result 接口取走，避免把校验失败报成 200。
-	Status int
-
-	Groups []themeFieldGroupView
-
-	HeaderBlockID string
-	FooterBlockID string
-
-	HeaderBlocks []blockOption
-	FooterBlocks []blockOption
-
-	AnnouncementBlocks  []blockOption
-	AnnouncementBlockID string
-
-	HeaderTemplateID string
-	FooterTemplateID string
-
-	SlotTemplates map[string]string
-
-	HeaderTemplateOptions []structureTemplateOptionView
-	FooterTemplateOptions []structureTemplateOptionView
-
-	Err projectMsg
-}
-
-type structureTemplateOptionView struct {
-	ID string
-
-	Name string
-
-	SuffixKey      string
-	SuffixFallback string
-	Selected       bool
-}
-
-type blockOption struct {
-	ID string
-
-	NameKey      string
-	NameFallback string
-	Kind         string
-}
 
 type themeSettingsJSON struct {
 	builder.ThemeSettings
@@ -443,10 +361,10 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 	if err != nil || theme == nil {
 		return nil
 	}
-	data := &themeSettingsData{
+	data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
 		Title: themeSettingsMsgTitle, Menu: "themes",
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
-	}
+	}}
 
 	ts, perr := builder.ParseThemeSettings(theme.Settings)
 	if perr != nil {
@@ -481,7 +399,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 	} else {
 		for _, o := range opts {
 
-			view := structureTemplateOptionView{ID: o.ID, Name: o.Name}
+			view := projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name}
 			if o.IsDefault {
 				view.SuffixKey = projectenums.ThemeSettingsStructureCurrent
 				view.SuffixFallback = "（当前生效）"
@@ -506,15 +424,15 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 
 	if blocks, err := h.blocks.List(ctx, &blockcontract.ListReq{ProjectID: theme.ProjectID}); err == nil {
 
-		unset := blockOption{
+		unset := projectdto.BlockOptionResp{
 			NameKey:      projectenums.ThemeSettingsBlockUnset,
 			NameFallback: "（未设置）",
 		}
-		data.HeaderBlocks = []blockOption{unset}
-		data.FooterBlocks = []blockOption{unset}
-		data.AnnouncementBlocks = []blockOption{unset}
+		data.HeaderBlocks = []projectdto.BlockOptionResp{unset}
+		data.FooterBlocks = []projectdto.BlockOptionResp{unset}
+		data.AnnouncementBlocks = []projectdto.BlockOptionResp{unset}
 		for _, b := range blocks {
-			opt := blockOption{ID: b.ID, NameFallback: b.Name, Kind: b.Kind}
+			opt := projectdto.BlockOptionResp{ID: b.ID, NameFallback: b.Name, Kind: b.Kind}
 			switch b.Kind {
 			case "header":
 				data.HeaderBlocks = append(data.HeaderBlocks, opt)
@@ -721,7 +639,7 @@ func themeSettingsEchoForm(c *gin.Context, data *themeSettingsData) {
 	}
 }
 
-func themeSettingsEchoGroups(form url.Values, groups []themeFieldGroupView) []themeFieldGroupView {
+func themeSettingsEchoGroups(form url.Values, groups []projectdto.ThemeFieldGroupResp) []projectdto.ThemeFieldGroupResp {
 	for gi := range groups {
 		for fi := range groups[gi].Fields {
 			f := &groups[gi].Fields[fi]
@@ -746,13 +664,13 @@ func themeSettingsFormValue(form url.Values, key string) (string, bool) {
 	return values[0], true
 }
 
-func themeSettingsMarkTemplateSelected(options []structureTemplateOptionView, current string) {
+func themeSettingsMarkTemplateSelected(options []projectdto.StructureTemplateOptionResp, current string) {
 	for i := range options {
 		options[i].Selected = options[i].ID == current
 	}
 }
 
-func themeSettingsInvalidField(groups []themeFieldGroupView, err error) (name, label, value string) {
+func themeSettingsInvalidField(groups []projectdto.ThemeFieldGroupResp, err error) (name, label, value string) {
 	if err == nil {
 		return "", "", ""
 	}
@@ -783,7 +701,7 @@ func themeSettingsQuotedValue(msg string) (string, bool) {
 	return v, true
 }
 
-func themeSettingsMarkInvalid(groups []themeFieldGroupView, name string, msg projectMsg) {
+func themeSettingsMarkInvalid(groups []projectdto.ThemeFieldGroupResp, name string, msg projectMsg) {
 	if name == "" {
 		return
 	}

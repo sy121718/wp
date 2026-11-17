@@ -186,8 +186,8 @@ func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSess
 	if m := strings.TrimSpace(req.ModelID); m != "" {
 		fields["model_id"] = m
 	}
-	if req.Status >= 0 {
-		fields["status"] = req.Status
+	if req.Status != nil && *req.Status >= 0 {
+		fields["status"] = *req.Status
 	}
 	if len(fields) == 0 {
 

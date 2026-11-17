@@ -31,11 +31,6 @@ const (
 	NavigationTranslationsTemplate = "admin/navigation/navigation_translations.html"
 )
 
-type navEditEcho struct {
-	ID, ProjectID, Kind, Title, Path, Target, UpdatedAt string
-	PanelBlockID, PanelWidth                            string
-}
-
 func (h *navigationPageHandle) NavigationEditFragment(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	query, err := binding.ParseQuery[navigationdto.NavigationEditQuery](c)
@@ -68,16 +63,16 @@ func (h *navigationPageHandle) NavigationEditFragment(c *gin.Context) {
 	if item.PanelBlockID != nil {
 		panelID = *item.PanelBlockID
 	}
-	h.renderNavigationEdit(c, navEditEcho{
+	h.renderNavigationEdit(c, navigationdto.NavigationEditEcho{
 		ID: item.ID, ProjectID: projectID, Kind: kind, Title: item.Title,
 		Path: item.Path, Target: item.Target, UpdatedAt: item.UpdatedAt,
 		PanelBlockID: panelID, PanelWidth: item.PanelWidth,
 	}, navText{})
 }
 
-func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navEditEcho, errMsg navText) {
+func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navigationdto.NavigationEditEcho, errMsg navText) {
 	c.Header("Cache-Control", "no-store")
-	blocks := make([]panelBlockOption, 0)
+	blocks := make([]navigationdto.NavigationPanelBlockOption, 0)
 	panelAvail := h.blocks != nil
 	if panelAvail {
 		list, err := h.blocks.List(c.Request.Context(), &blockcontract.ListReq{ProjectID: echo.ProjectID})
@@ -86,12 +81,12 @@ func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navEdit
 			panelAvail = false
 		} else {
 			for _, b := range list {
-				blocks = append(blocks, panelBlockOption{ID: b.ID, Name: b.Name})
+				blocks = append(blocks, navigationdto.NavigationPanelBlockOption{ID: b.ID, Name: b.Name})
 			}
 		}
 	}
 
-	data := &navigationEditFormView{
+	data := &navigationdto.NavigationEditFormResp{
 		NavEditEcho:        echo,
 		NavEditError:       response.MsgText(c, errMsg),
 		NavEditPanelAvail:  panelAvail,
@@ -110,7 +105,7 @@ func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navEdit
 
 func navEditHTMX(c *gin.Context) bool { return c.GetHeader("HX-Request") == "true" }
 
-func (h *navigationPageHandle) navEditFailure(c *gin.Context, err error, echo navEditEcho) {
+func (h *navigationPageHandle) navEditFailure(c *gin.Context, err error, echo navigationdto.NavigationEditEcho) {
 	if !navEditHTMX(c) {
 
 		navNotify(c, false, navigationErrMsg(c, err))
@@ -126,7 +121,7 @@ func (h *navigationPageHandle) navEditFailure(c *gin.Context, err error, echo na
 	h.renderNavigationEdit(c, echo, navigationErrMsg(c, err))
 }
 
-func (h *navigationPageHandle) navEditOwnedRow(c *gin.Context, echo navEditEcho) bool {
+func (h *navigationPageHandle) navEditOwnedRow(c *gin.Context, echo navigationdto.NavigationEditEcho) bool {
 	if echo.ID == "" || echo.ProjectID == "" || echo.Kind != normalizeNavKind(echo.Kind) {
 		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
 		return false
@@ -167,55 +162,6 @@ func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
 	return &navigationPageHandle{navigations: navigations, projects: projects, blocks: blocks}
 }
 
-type navMenuRow struct {
-	ID    string
-	Title string
-	Path  string
-
-	Depth int
-
-	Target     string
-	SourceType string
-	First      bool
-	Last       bool
-
-	PanelBlockID string
-	PanelWidth   string
-
-	UpdatedAt string
-}
-
-type navSourceGroup struct {
-	Type string
-
-	Title string
-	Items []navigationcontract.SourceCandidate
-
-	Usable bool
-}
-
-type panelBlockOption struct {
-	ID   string
-	Name string
-}
-
-type navigationsPageData struct {
-	Title           string
-	Menu            string
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Kind            string
-	Rows            []navMenuRow
-
-	ParentOptions []navMenuRow
-
-	SourceGroups []navSourceGroup
-
-	MenuID string
-
-	LoadError string
-}
-
 func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
@@ -233,7 +179,7 @@ func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 	pageview.RenderPage(c, NavigationsPageTemplate, data)
 }
 
-func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navigationdto.NavigationsPageQuery) (*navigationsPageData, error) {
+func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -244,7 +190,7 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navig
 		selected = projects[0].ID
 	}
 	kind := normalizeNavKind(query.Kind)
-	rows := make([]navMenuRow, 0, 8)
+	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
 	var groups []navigationcontract.SourceGroup
 	if selected != "" {
 		nodes, terr := h.navigations.Tree(ctx, selected, kind)
@@ -258,7 +204,7 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navig
 		}
 	}
 
-	sourceGroups := make([]navSourceGroup, 0, len(groups))
+	sourceGroups := make([]navigationdto.NavigationSourceGroup, 0, len(groups))
 	for _, g := range groups {
 		usable := false
 		for _, it := range g.Items {
@@ -267,16 +213,16 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navig
 				break
 			}
 		}
-		sourceGroups = append(sourceGroups, navSourceGroup{Type: g.Type, Title: g.Title, Items: g.Items, Usable: usable})
+		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Title: g.Title, Items: navSourceItemsOf(g.Items), Usable: usable})
 	}
 
-	parents := make([]navMenuRow, 0, len(rows))
+	parents := make([]navigationdto.NavigationMenuRow, 0, len(rows))
 	for _, r := range rows {
 		if r.Depth == 0 {
 			parents = append(parents, r)
 		}
 	}
-	return &navigationsPageData{
+	return &navigationdto.NavigationsPageResp{
 		Title: navigationsPageTitle, Menu: "navigations",
 		Projects: projects, SelectedProject: selected, Kind: kind,
 		Rows: rows, ParentOptions: parents, SourceGroups: sourceGroups,
@@ -300,9 +246,9 @@ func normalizeMenuFocus(raw string) string {
 	return v
 }
 
-func flattenNavRows(nodes []*navigationdto.NavigationNode, depth int, out *[]navMenuRow) {
+func flattenNavRows(nodes []*navigationdto.NavigationNode, depth int, out *[]navigationdto.NavigationMenuRow) {
 	for i, n := range nodes {
-		*out = append(*out, navMenuRow{
+		*out = append(*out, navigationdto.NavigationMenuRow{
 			ID: n.ID, Title: n.Title, Path: n.Path, Depth: depth,
 			Target: n.Target, SourceType: n.SourceType,
 			First: i == 0, Last: i == len(nodes)-1,
@@ -311,6 +257,17 @@ func flattenNavRows(nodes []*navigationdto.NavigationNode, depth int, out *[]nav
 		})
 		flattenNavRows(n.Children, depth+1, out)
 	}
+}
+
+// navSourceItemsOf 把来源候选（contract）映射成页面视图事实。
+func navSourceItemsOf(items []navigationcontract.SourceCandidate) []navigationdto.NavigationSourceItem {
+	out := make([]navigationdto.NavigationSourceItem, 0, len(items))
+	for _, it := range items {
+		out = append(out, navigationdto.NavigationSourceItem{
+			ID: it.ID, Label: it.Label, Title: it.Title, URL: it.URL,
+		})
+	}
+	return out
 }
 
 func panelBlockIDOf(n *navigationdto.NavigationNode) string {
@@ -329,11 +286,11 @@ func normalizeNavKind(kind string) string {
 }
 
 // navEditEchoOf 把绑定结果投影成回显事实（重渲抽屉时原样带回用户输入）。
-func navEditEchoOf(form *navigationdto.PanelForm) navEditEcho {
+func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEcho {
 	if form == nil {
-		return navEditEcho{}
+		return navigationdto.NavigationEditEcho{}
 	}
-	return navEditEcho{
+	return navigationdto.NavigationEditEcho{
 		ID: strings.TrimSpace(form.ID), ProjectID: strings.TrimSpace(form.ProjectID), Kind: strings.TrimSpace(form.Kind),
 		Title: form.Title, Path: form.Path, Target: form.Target, UpdatedAt: form.ExpectedUpdatedAt,
 		PanelBlockID: form.PanelBlockID, PanelWidth: form.PanelWidth,
@@ -354,7 +311,7 @@ func (h *navigationPageHandle) bindNavEditForm(c *gin.Context) (*navigationdto.P
 }
 
 // navEditMissingID 处理「表单没有 id」：HTMX 请求重渲抽屉，普通请求给提示。
-func (h *navigationPageHandle) navEditMissingID(c *gin.Context, echo navEditEcho) {
+func (h *navigationPageHandle) navEditMissingID(c *gin.Context, echo navigationdto.NavigationEditEcho) {
 	if navEditHTMX(c) {
 		h.renderNavigationEdit(c, echo, navInvalidParamMsg)
 		return
@@ -461,7 +418,7 @@ func (h *navigationPageHandle) PanelCreate(c *gin.Context) {
 	title := strings.TrimSpace(form.Title)
 
 	menuID := strings.TrimSpace(form.ID)
-	if !h.navEditOwnedRow(c, navEditEcho{ID: menuID, ProjectID: projectID, Kind: strings.TrimSpace(form.Kind)}) {
+	if !h.navEditOwnedRow(c, navigationdto.NavigationEditEcho{ID: menuID, ProjectID: projectID, Kind: strings.TrimSpace(form.Kind)}) {
 		return
 	}
 	if h.blocks == nil {
@@ -510,33 +467,6 @@ func panelBlockName(tr func(key, fallback string) string, kind, title string) st
 	return pos + "·" + t
 }
 
-type translationLangOption struct {
-	Code   string
-	Label  string
-	Active bool
-}
-
-type navigationTranslationRow struct {
-	Context    string
-	NodeID     string
-	Kind       string
-	Path       string
-	Source     string
-	SourceHash string
-	Target     string
-	Translated bool
-}
-
-type navigationTranslationGroup struct {
-	Kind  string
-	Title string
-	Rows  []navigationTranslationRow
-
-	LoadFailed bool
-
-	LoadError navigationLoadError
-}
-
 type navigationTranslationHandle struct {
 	navigations navigationcontract.NavigationService
 	projects    projectcontract.ProjectService
@@ -558,7 +488,7 @@ func (h *navigationTranslationHandle) sourceIndex(ctx context.Context, projectID
 	return opener.OpenSourceIndex(ctx, projectID)
 }
 
-func indexFailureFact(err error) navigationLoadError {
+func indexFailureFact(err error) navigationdto.NavigationLoadError {
 	return navigationLoadErrorOf(err)
 }
 
@@ -580,117 +510,13 @@ func (h *navigationTranslationHandle) NavigationTranslations(c *gin.Context) {
 	projectID := strings.TrimSpace(query.Project)
 	lang := strings.TrimSpace(query.Lang)
 	data := h.build(c.Request.Context(), projectID, lang, navTr(c))
-	data.filter(strings.TrimSpace(query.Keyword))
+	data.Filter(strings.TrimSpace(query.Keyword))
 
-	data.LoadDegraded = data.anyGroupFailed()
+	data.LoadDegraded = data.AnyGroupFailed()
 	pageview.RenderPage(c, NavigationTranslationsTemplate, data)
 }
 
-type navigationTranslationsData struct {
-	Title        string
-	Menu         string
-	ProjectID    string
-	Keyword      string
-	NoProject    bool
-	HasData      bool
-	VisibleCount int
-	Lang         string
-	Langs        []translationLangOption
-	Groups       []navigationTranslationGroup
-
-	LoadDegraded bool
-	RowCount     int
-	Done         int
-	Saved        bool
-	SavedNote    string
-	Errors       []string
-
-	SuccessURL string
-
-	kindsByHash map[string][]string
-}
-
-func (d *navigationTranslationsData) filter(keyword string) {
-	d.Keyword = keyword
-	d.VisibleCount = d.RowCount
-	if keyword == "" {
-		return
-	}
-	needle := strings.ToLower(keyword)
-	for i := range d.Groups {
-		rows := d.Groups[i].Rows
-		selected := make([]navigationTranslationRow, 0, len(rows))
-		for _, row := range rows {
-			if strings.Contains(strings.ToLower(row.Source+" "+row.Path), needle) {
-				selected = append(selected, row)
-			}
-		}
-		d.Groups[i].Rows = selected
-		d.VisibleCount -= len(rows) - len(selected)
-	}
-
-}
-
-func (d *navigationTranslationsData) anyGroupFailed() bool {
-	if d == nil {
-		return false
-	}
-	for i := range d.Groups {
-		if d.Groups[i].LoadFailed {
-			return true
-		}
-	}
-	return false
-}
-
-func (d *navigationTranslationsData) noteHashKind(hash, kind string) {
-	if d == nil || hash == "" || kind == "" {
-		return
-	}
-	if d.kindsByHash == nil {
-		d.kindsByHash = map[string][]string{}
-	}
-	for _, k := range d.kindsByHash[hash] {
-		if k == kind {
-			return
-		}
-	}
-	d.kindsByHash[hash] = append(d.kindsByHash[hash], kind)
-}
-
-func (d *navigationTranslationsData) kindsForHashes(hashes map[string]bool, fallback []string) []string {
-	if d == nil || len(hashes) == 0 {
-		return nil
-	}
-	out := make([]string, 0, 2)
-	seen := map[string]bool{}
-	for h := range hashes {
-		for _, kind := range d.kindsByHash[h] {
-			if strings.TrimSpace(kind) == "" || seen[kind] {
-				continue
-			}
-			seen[kind] = true
-			out = append(out, kind)
-		}
-	}
-	if len(out) == 0 {
-		return fallback
-	}
-	return out
-}
-
-func (d *navigationTranslationsData) sourceOf(hash string) (navigationTranslationRow, bool) {
-	for _, g := range d.Groups {
-		for _, r := range g.Rows {
-			if r.SourceHash == hash {
-				return r, true
-			}
-		}
-	}
-	return navigationTranslationRow{}, false
-}
-
-func scopeProjectID(data *navigationTranslationsData, formProjectID string) string {
+func scopeProjectID(data *navigationdto.NavigationTranslationsPageResp, formProjectID string) string {
 	if data != nil && strings.TrimSpace(data.ProjectID) != "" {
 		return strings.TrimSpace(data.ProjectID)
 	}
@@ -709,16 +535,16 @@ func navigationTranslationFilteredLocation(projectID, lang, keyword string) stri
 }
 
 func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang string,
-	tr func(key, fallback string) string) *navigationTranslationsData {
-	data := &navigationTranslationsData{
+	tr func(key, fallback string) string) *navigationdto.NavigationTranslationsPageResp {
+	data := &navigationdto.NavigationTranslationsPageResp{
 
 		Title: navigationenums.TranslationHeading, Menu: "navigation-translations",
 		ProjectID: projectID, Lang: lang,
-		Groups:    []navigationTranslationGroup{},
+		Groups:    []navigationdto.NavigationTranslationGroup{},
 		NoProject: projectID == "" && h.projects == nil,
 	}
 	for _, code := range i18n.AvailableLangs() {
-		data.Langs = append(data.Langs, translationLangOption{Code: code, Label: code, Active: code == lang})
+		data.Langs = append(data.Langs, navigationdto.TranslationLangOption{Code: code, Label: code, Active: code == lang})
 	}
 	if h.projects != nil {
 		projects, perr := h.projects.List(ctx)
@@ -756,7 +582,7 @@ func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang
 		return data
 	}
 
-	failed := map[string]navigationLoadError{}
+	failed := map[string]navigationdto.NavigationLoadError{}
 	for _, f := range index.KindErrors() {
 		if f.Kind == "" {
 			continue
@@ -778,8 +604,8 @@ func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang
 
 		groupOf[kind] = len(data.Groups)
 		fact, ok := failed[kind]
-		data.Groups = append(data.Groups, navigationTranslationGroup{
-			Kind: kind, Title: navKindTitleKey(kind), Rows: []navigationTranslationRow{},
+		data.Groups = append(data.Groups, navigationdto.NavigationTranslationGroup{
+			Kind: kind, Title: navKindTitleKey(kind), Rows: []navigationdto.NavigationTranslationRow{},
 			LoadFailed: ok, LoadError: fact,
 		})
 	}
@@ -799,15 +625,15 @@ func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang
 
 			continue
 		}
-		data.noteHashKind(entry.Hash, home)
+		data.NoteHashKind(entry.Hash, home)
 		for _, k := range entry.Kinds {
 			if k == home {
 				continue
 			}
-			data.noteHashKind(entry.Hash, k)
+			data.NoteHashKind(entry.Hash, k)
 		}
 		refs = append(refs, rowRef{groupIdx: gi, rowIdx: len(data.Groups[gi].Rows), hash: entry.Hash})
-		data.Groups[gi].Rows = append(data.Groups[gi].Rows, navigationTranslationRow{
+		data.Groups[gi].Rows = append(data.Groups[gi].Rows, navigationdto.NavigationTranslationRow{
 			Context: entry.Context, Kind: home,
 			Path: indexEntryPath(index, entry), Source: entry.Source, SourceHash: entry.Hash,
 		})
@@ -884,16 +710,11 @@ func indexEntryPath(index navigationcontract.SourceIndex, entry navigationcontra
 	return ""
 }
 
-type navigationLoadError struct {
-	Key      string
-	Fallback string
-}
-
-func navigationLoadErrorOf(err error) navigationLoadError {
+func navigationLoadErrorOf(err error) navigationdto.NavigationLoadError {
 	if fact, ok := facing.FactOf(err); ok {
-		return navigationLoadError{Key: fact.Key, Fallback: fact.Fallback}
+		return navigationdto.NavigationLoadError{Key: fact.Key, Fallback: fact.Fallback}
 	}
-	return navigationLoadError{Key: navigationenums.InternalKey, Fallback: "操作失败，请稍后重试（细节只进日志）"}
+	return navigationdto.NavigationLoadError{Key: navigationenums.InternalKey, Fallback: "操作失败，请稍后重试（细节只进日志）"}
 }
 
 const navigationListPath = "/admin/navigations"
@@ -916,12 +737,4 @@ func navNotify(c *gin.Context, ok bool, msg navText) {
 		return
 	}
 	pageview.FailMessage(c, navigationErrScene, msg.Key, msg.Fallback, msg.Args...)
-}
-
-type navigationEditFormView struct {
-	CSRFToken          string
-	NavEditEcho        any
-	NavEditError       string
-	NavEditPanelAvail  bool
-	NavEditPanelBlocks any
 }

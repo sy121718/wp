@@ -175,7 +175,7 @@ func TestMcpTokenRevokeFactsMatchRowTemplateKeys(t *testing.T) {
 	}
 	body := rec.Body.String()
 
-	// 行由服务端按 tokenRow 渲染：状态、权限点与时刻都在模板里取词，不再有前端取值指令。
+	// 行由服务端按 TokenRow 渲染：状态、权限点与时刻都在模板里取词，不再有前端取值指令。
 	for _, want := range []string{
 		`id="mcp-token-row-` + itoa(created.Item.ID) + `"`,
 		"键对齐",

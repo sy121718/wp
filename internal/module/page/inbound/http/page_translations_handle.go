@@ -23,7 +23,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -80,47 +79,14 @@ func translationFact(msg string) pageMsg {
 	return pageMsg{Key: msg, Fallback: translationMsgFallback[msg]}
 }
 
-func translationRowErrors(keys ...string) []TranslationRowErrorResp {
-	out := make([]TranslationRowErrorResp, 0, len(keys))
+func translationRowErrors(keys ...string) []pagedto.TranslationRowErrorResp {
+	out := make([]pagedto.TranslationRowErrorResp, 0, len(keys))
 	for _, k := range keys {
 		if fact := translationFact(k); !fact.Empty() {
-			out = append(out, TranslationRowErrorResp{Msg: fact})
+			out = append(out, pagedto.TranslationRowErrorResp{Msg: fact})
 		}
 	}
 	return out
-}
-
-type pageTranslationsData struct {
-	Title     string `view:"title"`
-	Menu      string `view:"menu"`
-	PageID    string
-	PagePath  string
-	ProjectID string
-	Lang      string
-	Langs     []TranslationLangOptionResp
-	Filter    string
-	Groups    []TranslationGroupResp
-	RowCount  int
-	PageDone  int
-	PageTotal int
-	SiteDone  int
-	SiteTotal int
-
-	SiteNote pageMsg
-
-	IsDefaultLang bool
-
-	Errors []TranslationRowErrorResp
-
-	LoadFailed bool
-	LoadError  pageMsg
-
-	ParamInvalid bool
-	ParamError   pageMsg
-
-	LangStates []PageLangResp
-
-	LangStatesErr pageMsg
 }
 
 const (
@@ -244,7 +210,7 @@ func (h *pagesAdminHandle) SavePageTranslations(c *gin.Context) {
 		return
 	}
 
-	var rowErrors []TranslationRowErrorResp
+	var rowErrors []pagedto.TranslationRowErrorResp
 	items := make([]i18n.ContentWriteItem, 0, len(contexts))
 	writeKeys := make([]string, 0, len(contexts))
 	queued := make(map[string]bool, len(contexts))
@@ -264,12 +230,12 @@ func (h *pagesAdminHandle) SavePageTranslations(c *gin.Context) {
 		queued[dedupeKey] = true
 
 		if strings.TrimSpace(hashes[i]) != i18n.ContentHash(source) {
-			rowErrors = append(rowErrors, TranslationRowErrorResp{Label: contextName,
+			rowErrors = append(rowErrors, pagedto.TranslationRowErrorResp{Label: contextName,
 				Msg: translationFact(pageenums.MsgTranslationStale)})
 			continue
 		}
 		if verr := builder.ValidateContentTarget(contextName, source, target); verr != nil {
-			rowErrors = append(rowErrors, TranslationRowErrorResp{Label: contextName,
+			rowErrors = append(rowErrors, pagedto.TranslationRowErrorResp{Label: contextName,
 				Msg: pageTranslationRowFact(c, verr)})
 			continue
 		}
@@ -346,12 +312,12 @@ func pageTranslationsSaved(c *gin.Context, written int) {
 //
 // 它是**失败**响应：状态码必须是 4xx，不能以 200 交回 —— 否则写基座会当成成功。
 // 逐行原因（哪一行、什么原因）是用户要的明细，所以保留专用片段而不是压成一句归口文案。
-func (h *pagesAdminHandle) renderTranslationError(c *gin.Context, pageID, lang string, errs []TranslationRowErrorResp) {
+func (h *pagesAdminHandle) renderTranslationError(c *gin.Context, pageID, lang string, errs []pagedto.TranslationRowErrorResp) {
 	pageview.RenderFragmentStatus(c, http.StatusBadRequest, "admin/page/page_translations_save_errors.html",
-		&TranslationErrorsResp{Title: pageMsg{Key: pageenums.MsgTranslationInvalid, Fallback: translationMsgFallback[pageenums.MsgTranslationInvalid]}, Errors: errs})
+		&pagedto.TranslationErrorsResp{Title: pageMsg{Key: pageenums.MsgTranslationInvalid, Fallback: translationMsgFallback[pageenums.MsgTranslationInvalid]}, Errors: errs})
 }
 
-func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID, wantLang, filter string) (*pageTranslationsData, error) {
+func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID, wantLang, filter string) (*pagedto.PageTranslationsPageResp, error) {
 
 	projectID, err := h.pages.ProjectOfPage(ctx, pageID)
 	if err != nil {
@@ -368,7 +334,7 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 		lang = defaultLang
 	}
 
-	data := &pageTranslationsData{
+	data := &pagedto.PageTranslationsPageResp{
 		Title: pageenums.MsgPageTranslationsTitle, Menu: "pages",
 		PageID: page.ID, PagePath: page.DraftPath, ProjectID: page.ProjectID,
 		Lang: lang, Filter: normalizeTranslationFilter(filter),
@@ -377,12 +343,12 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 
 	data.LangStates, data.LangStatesErr = h.pageLangStatesOf(ctx, page.ID)
 	for _, code := range langs {
-		data.Langs = append(data.Langs, TranslationLangOptionResp{Code: code, Label: code, Active: code == lang})
+		data.Langs = append(data.Langs, pagedto.TranslationLangOptionResp{Code: code, Label: code, Active: code == lang})
 	}
 
 	parsed, perr := builder.ParsePage(page.DraftDocument)
 	if perr != nil {
-		data.Errors = append(data.Errors, TranslationRowErrorResp{Msg: translationFact(pageenums.MsgTranslationDocInvalid)})
+		data.Errors = append(data.Errors, pagedto.TranslationRowErrorResp{Msg: translationFact(pageenums.MsgTranslationDocInvalid)})
 		return data, nil
 	}
 
@@ -422,7 +388,7 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 		data.SiteDone = h.countTranslated(ctx, page.ProjectID, lang, site)
 	}
 
-	groups := make([]TranslationGroupResp, 0, 8)
+	groups := make([]pagedto.TranslationGroupResp, 0, 8)
 	for _, cand := range candidates {
 		component, field, ok := i18n.ParseContentContext(cand.Context)
 		if !ok {
@@ -431,7 +397,7 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 		key := i18n.ContentIndexKey(i18n.ContentHash(cand.Source), cand.Context)
 		meta, _ := core.TranslatableFieldMeta(component, field)
 		limit, _ := builder.ContentTargetLimit(cand.Context)
-		row := TranslationRowResp{
+		row := pagedto.TranslationRowResp{
 			Context: cand.Context, Component: component, Field: field,
 			Source: cand.Source, SourceHash: i18n.ContentHash(cand.Source),
 			Rich: meta.Rich(), Limit: limit,
@@ -451,7 +417,7 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 			row.ReusePages, row.ReuseTotal = reuseCounts(row.ReusePaths, page.DraftPath)
 		}
 		if len(groups) == 0 || groups[len(groups)-1].Component != component {
-			groups = append(groups, TranslationGroupResp{Component: component})
+			groups = append(groups, pagedto.TranslationGroupResp{Component: component})
 		}
 		groups[len(groups)-1].Rows = append(groups[len(groups)-1].Rows, row)
 	}
@@ -492,13 +458,13 @@ func (h *pagesAdminHandle) countTranslated(ctx context.Context, projectID, lang 
 	return done
 }
 
-func filterTranslationGroups(groups []TranslationGroupResp, filter string) []TranslationGroupResp {
+func filterTranslationGroups(groups []pagedto.TranslationGroupResp, filter string) []pagedto.TranslationGroupResp {
 	if filter == translationFilterAll {
 		return groups
 	}
-	out := make([]TranslationGroupResp, 0, len(groups))
+	out := make([]pagedto.TranslationGroupResp, 0, len(groups))
 	for _, g := range groups {
-		rows := make([]TranslationRowResp, 0, len(g.Rows))
+		rows := make([]pagedto.TranslationRowResp, 0, len(g.Rows))
 		for _, row := range g.Rows {
 			switch filter {
 			case translationFilterMissing:
@@ -517,7 +483,7 @@ func filterTranslationGroups(groups []TranslationGroupResp, filter string) []Tra
 			rows = append(rows, row)
 		}
 		if len(rows) > 0 {
-			out = append(out, TranslationGroupResp{Component: g.Component, Rows: rows})
+			out = append(out, pagedto.TranslationGroupResp{Component: g.Component, Rows: rows})
 		}
 	}
 	return out
@@ -978,7 +944,7 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *gin.Context) {
 		Fallback: "已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"})
 }
 
-func (h *pagesAdminHandle) translationMissPageData(c *gin.Context, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *TranslationMissPageResp {
+func (h *pagesAdminHandle) translationMissPageData(c *gin.Context, projectID string, rows []pagedto.TranslationMissResp, errFact pageMsg) *pagedto.TranslationMissPageResp {
 	token, terr := builtin.GetCSRFToken(c)
 	if terr != nil {
 		token = ""
@@ -990,7 +956,7 @@ func (h *pagesAdminHandle) translationMissPageData(c *gin.Context, projectID str
 			projects = list
 		}
 	}
-	return &TranslationMissPageResp{
+	return &pagedto.TranslationMissPageResp{
 		CSRFToken:       token,
 		Projects:        projects,
 		SelectedProject: projectID,
@@ -1022,63 +988,4 @@ func pageTranslationsBack(c *gin.Context, pageID, lang string) string {
 		back += "&lang=" + url.QueryEscape(lang)
 	}
 	return back
-}
-
-// TranslationLangOptionResp 是翻译工作台的语言切换项。
-type TranslationLangOptionResp struct {
-	Code   string
-	Label  string
-	Active bool
-}
-
-// TranslationRowResp 是翻译工作台的一行内容事实。
-type TranslationRowResp struct {
-	Context    string
-	Component  string
-	Field      string
-	Source     string
-	SourceHash string
-	Target     string
-	Engine     string
-	Translated bool
-	Rich       bool
-	Limit      int
-
-	ReusePages int
-
-	ReuseTotal int
-
-	ReusePaths []string
-
-	Origin string
-}
-
-// TranslationGroupResp 是按组件分组的翻译行。
-type TranslationGroupResp struct {
-	Component string
-	Rows      []TranslationRowResp
-}
-
-// TranslationMissPageResp 是内容缺译报告页的渲染事实。
-type TranslationMissPageResp struct {
-	CSRFToken       string
-	Projects        any
-	SelectedProject string
-	Rows            any
-
-	Err any
-}
-
-// TranslationErrorsResp 是译文保存的逐行失败片段数据。
-//
-// Title 是归口标题的消息事实，Errors 是每行的标识与原因；两者都由模板取词。
-type TranslationErrorsResp struct {
-	Title  facing.Msg
-	Errors []TranslationRowErrorResp
-}
-
-// TranslationRowErrorResp 是译文保存失败的逐行原因。
-type TranslationRowErrorResp struct {
-	Label string
-	Msg   facing.Msg
 }

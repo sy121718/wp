@@ -18,21 +18,8 @@ import (
 // OutlineTreeTemplate 是结构树片段模板。
 const OutlineTreeTemplate = "fragments/outline_tree"
 
-// OutlineTreeResp 是结构树片段的渲染数据。
-type OutlineTreeResp struct {
-	HTML string
-}
-
 // InspectorPanelTemplate 是检查器面板片段模板。
 const InspectorPanelTemplate = "fragments/inspector_panel"
-
-// InspectorPanelResp 是检查器面板片段的渲染数据。
-type InspectorPanelResp struct {
-	NodeID   string
-	NodeType string
-
-	Sections any
-}
 
 // InspectorPanel 渲染选中节点的检查器面板片段。
 func (h *Handle) InspectorPanel(c *gin.Context) {
@@ -45,7 +32,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 	node, err := workbenchservice.FindDocNode(json.RawMessage(req.Document), nodeID)
 	if err != nil || node == nil {
 
-		pageview.RenderBare(c, InspectorPanelTemplate, &InspectorPanelResp{NodeID: ""})
+		pageview.RenderBare(c, InspectorPanelTemplate, &workbenchdto.InspectorPanelResp{NodeID: ""})
 		return
 	}
 
@@ -58,7 +45,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 		return
 	}
 
-	pageview.RenderBare(c, InspectorPanelTemplate, &InspectorPanelResp{
+	pageview.RenderBare(c, InspectorPanelTemplate, &workbenchdto.InspectorPanelResp{
 		NodeID: nodeID, NodeType: node.Type,
 		Sections: sections,
 	})
@@ -80,7 +67,7 @@ func (h *Handle) OutlineTree(c *gin.Context) {
 	selectedID := strings.TrimSpace(req.SelectedID)
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
-	pageview.RenderBare(c, OutlineTreeTemplate, &OutlineTreeResp{
+	pageview.RenderBare(c, OutlineTreeTemplate, &workbenchdto.OutlineTreeResp{
 		HTML: workbenchservice.RenderOutlineHTML(page.Root, selectedID, filter, workbenchTrFunc(c)),
 	})
 }

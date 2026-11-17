@@ -20,7 +20,7 @@ var intentionallyJSONOnlyDTOs = map[string]bool{
 	"internal/module/ai/inbound/http:sessionRenameBody":           true,
 	"internal/module/ai/inbound/http:tokenCreateBody":             true,
 	"internal/module/ai/inbound/http:tokenRevokeBody":             true,
-	"internal/module/build/inbound/http:retryReq":                 true,
+	"internal/module/build/dto:RetryReq":                          true,
 	"internal/module/product/inbound/http:productPricingApplyReq": true,
 }
 

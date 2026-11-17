@@ -13,6 +13,18 @@ type DeptPageRow struct {
 	Remark      string
 }
 
+// AdminDeptRow 是部门树扁平化后的一行，带缩进层级。
+type AdminDeptRow struct {
+	ID        uint64
+	DeptName  string
+	DeptCode  string
+	ParentID  uint64
+	Status    int
+	SortOrder int
+	Remark    string
+	Indent    string
+}
+
 type DeptParentChoice struct {
 	ID       uint64
 	DeptName string

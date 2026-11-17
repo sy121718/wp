@@ -41,6 +41,27 @@ type RoleMenuSaveResp struct {
 	RoleID uint64 `json:"role_id"`
 }
 
+// RolePermissionsDrawerView 是角色权限抽屉的数据：角色权限树与扁平化后的勾选行。
+type RolePermissionsDrawerView struct {
+	Role *RolePermissionTreeResp
+	Rows []PermTreeRow
+}
+
+// PermTreeRow 是扁平化后的权限树行，保留层级、父子关系与勾选事实。
+type PermTreeRow struct {
+	ID    uint64
+	Title string
+	Type  int
+	Depth int
+
+	ParentID uint64
+
+	PermissionCodes []string
+	Status          int
+	Checked         bool
+	HasChildren     bool
+}
+
 type RoleUserItem struct {
 	ID       uint64 `json:"id"`
 	Username string `json:"username,omitempty"`

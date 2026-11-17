@@ -2,6 +2,44 @@ package admindto
 
 import "go_wp/pkg/pagination"
 
+// AdministratorRolesDrawerView 是管理员角色分配抽屉的数据。
+type AdministratorRolesDrawerView struct {
+	Account *AdminDetailResp
+	Rows    []AdminRoleChoice
+}
+
+// AdministratorMenusDrawerView 是管理员菜单授权抽屉的数据。
+type AdministratorMenusDrawerView struct {
+	Account *AdminDetailResp
+	Rows    []AdminMenuTreeRow
+}
+
+// AdminRoleChoice 是角色分配候选：缺失标记表示绑定了不存在的角色。
+type AdminRoleChoice struct {
+	Code   string
+	Name   string
+	Status int
+
+	Missing bool
+
+	Checked bool
+}
+
+// AdminMenuTreeRow 是管理员菜单授权树的扁平行，含继承事实。
+type AdminMenuTreeRow struct {
+	ID       uint64
+	Title    string
+	Type     int
+	Depth    int
+	ParentID uint64
+
+	Checked bool
+
+	Inherited       bool
+	HasChildren     bool
+	PermissionCodes []string
+}
+
 type AdminListPageResp struct {
 	Menu        string `view:"menu"`
 	Rows        any

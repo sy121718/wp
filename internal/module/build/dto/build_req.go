@@ -23,3 +23,10 @@ type ListReq struct {
 	Status    string `form:"status" json:"status"`
 	Limit     int    `form:"limit" json:"limit"`
 }
+
+// RetryReq 是重试构建任务的 JSON 请求体。
+type RetryReq struct {
+	ID string `json:"id"`
+
+	ProjectID string `json:"projectId"`
+}

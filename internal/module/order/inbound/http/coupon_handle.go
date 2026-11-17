@@ -29,43 +29,6 @@ const CouponListPageTemplate = "admin/order/coupons.html"
 // CouponEditFormTemplate 是优惠码编辑表单片段模板。
 const CouponEditFormTemplate = "admin/order/coupon_edit_form.html"
 
-// CouponListPageResp 是优惠码列表页的渲染数据。
-type CouponListPageResp struct {
-	Title           string `view:"title"`
-	Menu            string `view:"menu"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Coupons []*orderdto.CouponResp
-	Total   int64
-
-	Expanded        *orderdto.CouponResp
-	Redemptions     []*orderdto.CouponRedemptionResp
-	RedemptionTotal int64
-	RedemptionLimit int
-
-	StatusValues      []string
-	StateLabels       map[string]StatusLabelFact
-	FilterStatus      string
-	FilterStatusValid bool
-	FilterKeyword     string
-
-	LoadErr string
-
-	ListQuery string
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
-}
-
-// CouponEditFormView 是优惠码编辑表单片段的渲染数据。
-type CouponEditFormView struct {
-	Coupon    *orderdto.CouponResp
-	ListQuery string
-}
-
 type couponPageHandle struct {
 	orders   ordercontract.OrderService
 	projects projectcontract.ProjectService
@@ -74,14 +37,6 @@ type couponPageHandle struct {
 // NewCouponPageHandle 构造优惠码页面控制器。
 func NewCouponPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectService) *couponPageHandle {
 	return &couponPageHandle{orders: orders, projects: projects}
-}
-
-type couponFilter struct {
-	Status string
-
-	Keyword string
-
-	CouponID uint64
 }
 
 const couponRedemptionPageSize = 50
@@ -94,11 +49,11 @@ var couponStatusFilterValues = []string{
 }
 
 // couponStateLabelFacts 把优惠券显示状态的词条 key 交给模板按请求语言取词。
-func couponStateLabelFacts() map[string]StatusLabelFact {
-	out := make(map[string]StatusLabelFact, len(couponStateLabelValues))
+func couponStateLabelFacts() map[string]orderdto.StatusLabelFact {
+	out := make(map[string]orderdto.StatusLabelFact, len(couponStateLabelValues))
 	for _, v := range couponStateLabelValues {
 		key, fallback := orderenums.CouponStateLabel(v)
-		out[v] = StatusLabelFact{Key: key, Fallback: fallback}
+		out[v] = orderdto.StatusLabelFact{Key: key, Fallback: fallback}
 	}
 	return out
 }
@@ -137,7 +92,7 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
-	filter := couponFilter{
+	filter := orderdto.CouponPageFilter{
 		Status:   strings.TrimSpace(query.Status),
 		Keyword:  strings.TrimSpace(query.Keyword),
 		CouponID: orderQueryID(query.CouponID),
@@ -188,7 +143,7 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 		}
 	}
 
-	view := &CouponListPageResp{
+	view := &orderdto.CouponListPageResp{
 		Title: orderenums.CouponsHeading,
 		Menu:  "coupons",
 
@@ -266,13 +221,13 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 		return
 	}
 
-	pageview.RenderFragment(c, CouponEditFormTemplate, CouponEditFormView{
+	pageview.RenderFragment(c, CouponEditFormTemplate, orderdto.CouponEditFormView{
 		Coupon:    cp,
-		ListQuery: couponListQuery(projectID, couponFilter{Status: query.Status, Keyword: query.Keyword}, 0, 0),
+		ListQuery: couponListQuery(projectID, orderdto.CouponPageFilter{Status: query.Status, Keyword: query.Keyword}, 0, 0),
 	})
 }
 
-func couponListQuery(projectID string, filter couponFilter, page, limit int) string {
+func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, limit int) string {
 	q := url.Values{}
 	set := func(key, value string) {
 		if strings.TrimSpace(value) != "" {
@@ -532,7 +487,7 @@ func couponTimeInputValue(raw string) string {
 // couponBackURL 是优惠码写成功后回到列表的地址：保留当前筛选上下文。
 // 查询参数经 binding.ParseQuery 读取（键名在 DTO 的 form tag 里），不手工读查询串。
 func couponBackURL(c *gin.Context, projectID string) string {
-	filter := couponFilter{}
+	filter := orderdto.CouponPageFilter{}
 	if q, err := binding.ParseQuery[orderdto.CouponListReq](c); err == nil {
 		filter.Status, filter.Keyword = q.Status, q.Keyword
 	} else {

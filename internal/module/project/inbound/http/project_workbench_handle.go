@@ -29,49 +29,16 @@ func requestScoreLang(c *gin.Context) string {
 	return response.RequestLanguage(c)
 }
 
-type settingsView struct {
-	LayoutMode        string
-	MainLandmark      bool
-	SEOTitle          string
-	SEODescription    string
-	FocusKeyword      string
-	Canonical         string
-	OGImage           string
-	SchemaType        string
-	RobotsIndex       string
-	RobotsFollow      string
-	SecondaryKeywords string
-	Intent            string
-
-	ThemeOverrides []themeOverrideFieldView
-
-	AccessType string
-
-	AccessPasswordSet bool
-
-	AccessHash string
-
-	AccessError string
-}
-
-type themeOverrideFieldView struct {
-	Label string
-
-	Path string
-
-	Value string
-}
-
 var themeOverrideKinds = map[string]bool{"color": true}
 
-func themeOverrideFields(overrides map[string]any) []themeOverrideFieldView {
-	var out []themeOverrideFieldView
+func themeOverrideFields(overrides map[string]any) []projectdto.ThemeOverrideFieldResp {
+	var out []projectdto.ThemeOverrideFieldResp
 	for _, g := range themeFieldGroups {
 		for _, f := range g.Fields {
 			if !themeOverrideKinds[f.Kind] {
 				continue
 			}
-			out = append(out, themeOverrideFieldView{
+			out = append(out, projectdto.ThemeOverrideFieldResp{
 				Label: g.Title + " · " + f.Label,
 				Path:  "settings.themeOverride." + f.Path,
 				Value: themePathString(overrides, f.Path),
@@ -171,7 +138,7 @@ func WorkbenchSeoScorePanel(c *gin.Context) {
 	pageview.RenderBare(c, SeoScoreFragmentTemplate, &projectdto.SeoScorePanelView{Score: scoreViewOf(req.Document, req.URL, requestScoreLang(c), projectTr(c))})
 }
 
-func settingsViewOf(doc json.RawMessage) settingsView {
+func settingsViewOf(doc json.RawMessage) projectdto.SettingsViewResp {
 	var parsed struct {
 		Settings struct {
 			Layout struct {
@@ -211,7 +178,7 @@ func settingsViewOf(doc json.RawMessage) settingsView {
 	if accessType == "" {
 		accessType = "public"
 	}
-	return settingsView{
+	return projectdto.SettingsViewResp{
 		LayoutMode:        mode,
 		MainLandmark:      parsed.Settings.Layout.MainLandmark,
 		SEOTitle:          parsed.Settings.SEO.Title,

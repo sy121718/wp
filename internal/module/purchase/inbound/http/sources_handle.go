@@ -46,37 +46,7 @@ func NewSourcePageHandle(purchase purchasecontract.PurchaseService,
 	return &sourcePageHandle{purchase: purchase, projects: projects}
 }
 
-type sourcesPageData struct {
-	Title           string `view:"title"`
-	Menu            string `view:"menu"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Sources         []purchasedto.SourceRowResp
-	HasSummary      bool
-	Summary         purchasedto.SourceSummaryView
-	FilterType      string
-	FilterRelated   string
-	FilterStatus    string
-	FilterKeyword   string
-
-	Err string
-
-	LoadFailed bool
-
-	Pagination pagination.Page
-
-	TypeOptions    []purchasedto.OptionResp
-	StatusOptions  []purchasedto.OptionResp
-	RelatedOptions []purchasedto.OptionResp
-
-	FilterStatusAll string
-
-	ListQuery string
-
-	SourceCreateForm *purchasedto.SourceFormResp
-}
-
-func fillSourceOptions(d *sourcesPageData, c *gin.Context) *sourcesPageData {
+func fillSourceOptions(d *purchasedto.SourcesPageResp, c *gin.Context) *purchasedto.SourcesPageResp {
 	d.Title, d.Menu = purchaseenums.MsgInventorySourcesTitle, "inventory-sources"
 	d.TypeOptions, d.StatusOptions = sourceTypeOptions(), sourceStatusOptions()
 	d.RelatedOptions, d.FilterStatusAll = sourceRelatedOptions(), sourceStatusFilterAll
@@ -84,7 +54,7 @@ func fillSourceOptions(d *sourcesPageData, c *gin.Context) *sourcesPageData {
 	return d
 }
 
-func (h *sourcePageHandle) sourcesPageView(c *gin.Context, d *sourcesPageData) any {
+func (h *sourcePageHandle) sourcesPageView(c *gin.Context, d *purchasedto.SourcesPageResp) any {
 	fillSourceOptions(d, c)
 	d.SourceCreateForm = sourceFormData(c, d.SelectedProject, false, nil)
 	return d
@@ -99,7 +69,7 @@ func (h *sourcePageHandle) SourcesPage(c *gin.Context) {
 	pageview.RenderPage(c, SourcesPageTemplate, h.sourcesPageView(c, h.sourcesPageFacts(c, q)))
 }
 
-func (h *sourcePageHandle) sourcesPageFacts(c *gin.Context, q *purchasedto.SourceListQueryReq) *sourcesPageData {
+func (h *sourcePageHandle) sourcesPageFacts(c *gin.Context, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {
 	d, selected, ok := h.sourcePageBasics(c, q)
 	if !ok {
 		return d
@@ -118,9 +88,9 @@ func (h *sourcePageHandle) sourcesPageFacts(c *gin.Context, q *purchasedto.Sourc
 }
 
 func (h *sourcePageHandle) sourcePageBasics(c *gin.Context, q *purchasedto.SourceListQueryReq) (
-	d *sourcesPageData, selected string, ok bool) {
+	d *purchasedto.SourcesPageResp, selected string, ok bool) {
 	projects, loadErr := h.projects.List(c.Request.Context())
-	d = &sourcesPageData{
+	d = &purchasedto.SourcesPageResp{
 		Projects:        projects,
 		Sources:         []purchasedto.SourceRowResp{},
 		FilterType:      strings.TrimSpace(q.Type),
@@ -146,7 +116,7 @@ func (h *sourcePageHandle) sourcePageBasics(c *gin.Context, q *purchasedto.Sourc
 }
 
 type sourcePageFilter struct {
-	d               *sourcesPageData
+	d               *purchasedto.SourcesPageResp
 	projectID       string
 	type_           string
 	relatedParty    string

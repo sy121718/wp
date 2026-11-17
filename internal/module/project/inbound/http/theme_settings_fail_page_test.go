@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -33,7 +34,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 		pageview.HTMLFragment, pageview.HTMLPage,
 		func(c *gin.Context) {
 			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
-			data := &themeSettingsData{
+			data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
 				Title: "MsgThemeSettingsTitle", Menu: "themes",
 				ThemeID: "t-1", ThemeName: "默认主题",
 				Groups: buildThemeGroups(map[string]any{
@@ -41,8 +42,8 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 				}),
 				// 绑定事实（面板不渲染的那几个）也由真实回显路径填回来。
 				HeaderBlockID: "blk-header",
-				HeaderBlocks:  []blockOption{{ID: "blk-header", NameFallback: "页眉块"}},
-			}
+				HeaderBlocks:  []projectdto.BlockOptionResp{{ID: "blk-header", NameFallback: "页眉块"}},
+			}}
 			themeSettingsFailPage(c, data, http.StatusBadRequest,
 				projectMsgOf(projectenums.MsgThemeSettingsInvalid, "主题设置不合法"),
 				errSample("colors.primary", "not-a-color"), nil)

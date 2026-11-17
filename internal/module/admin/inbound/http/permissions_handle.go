@@ -21,17 +21,6 @@ const (
 	PermissionEditDrawerTemplate = "admin/system/permission_edit_drawer.html"
 )
 
-type permChoiceItem struct {
-	Code    string
-	Name    string
-	Checked bool
-}
-
-type permChoiceGroup struct {
-	Module string
-	Items  []permChoiceItem
-}
-
 func (h *Handle) PermList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermListReq](c)
 	if err != nil {
@@ -238,7 +227,7 @@ func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
 //
 // 读失败必须上抛：返回 nil 会被模板当成「没有可绑定的权限点」，用户看不到任何
 // 勾选清单，保存时就把原有权限悄悄清掉了。
-func (h *Handle) buildPermChoices(c *gin.Context, selected []string) ([]permChoiceGroup, error) {
+func (h *Handle) buildPermChoices(c *gin.Context, selected []string) ([]admindto.PermChoiceGroup, error) {
 	res, err := h.perm.PermOptions(c.Request.Context(), &admindto.PermOptionsReq{})
 	if err != nil {
 		return nil, err
@@ -251,17 +240,17 @@ func (h *Handle) buildPermChoices(c *gin.Context, selected []string) ([]permChoi
 		picked[code] = struct{}{}
 	}
 
-	groups := make([]permChoiceGroup, 0, 8)
+	groups := make([]admindto.PermChoiceGroup, 0, 8)
 	index := make(map[string]int, 8)
 	for _, opt := range res.List {
 		i, ok := index[opt.Module]
 		if !ok {
 			i = len(groups)
 			index[opt.Module] = i
-			groups = append(groups, permChoiceGroup{Module: opt.Module})
+			groups = append(groups, admindto.PermChoiceGroup{Module: opt.Module})
 		}
 		_, on := picked[opt.PermissionCode]
-		groups[i].Items = append(groups[i].Items, permChoiceItem{
+		groups[i].Items = append(groups[i].Items, admindto.PermChoiceItem{
 			Code: opt.PermissionCode, Name: opt.PermissionName, Checked: on,
 		})
 	}

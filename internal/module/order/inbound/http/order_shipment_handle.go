@@ -183,55 +183,6 @@ func (h *Handle) SetCurrencyRate(c *gin.Context) {
 
 // ------------------------------------------------------------ 发货后台页面
 
-// PendingShipPageView 是待发货页的渲染数据。
-type PendingShipPageView struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Rows  []*orderdto.PendingShipRow
-	Total int64
-
-	FilterKeyword string
-
-	LoadFailed bool
-	LoadError  string
-
-	Page  int
-	Limit int
-
-	Base string
-}
-
-func (v PendingShipPageView) Paging() pagination.Page {
-	return pagination.Page{Total: v.Total, Page: v.Page, Limit: v.Limit, Base: v.Base}
-}
-
-// CarrierListPageView 是承运商页的渲染数据。
-type CarrierListPageView struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Carriers []*orderdto.CarrierResp
-
-	LoadFailed bool
-	LoadError  string
-}
-
-// ShipFormFragmentView 是发货表单片段（抽屉内容）的视图形状。
-//
-// 这里不往 data 里塞 "t"：RenderBare 已经注入 t/tf/tn/lang，重复接线会让
-// 「取词从哪来」出现第二个答案。
-type ShipFormFragmentView struct {
-	Form      *orderdto.ShipForm
-	CSRFToken string
-}
-
 type orderShipmentPageHandle struct {
 	svc      ordercontract.OrderService
 	projects projectcontract.ProjectService
@@ -267,7 +218,7 @@ func pendingShipWindow(query *orderdto.ShipmentPageQueryReq) (page, limit int) {
 	return page, limit
 }
 
-func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdto.ShipmentPageQueryReq) (*PendingShipPageView, bool) {
+func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdto.ShipmentPageQueryReq) (*orderdto.PendingShipPageViewResp, bool) {
 	ctx := c.Request.Context()
 	page, limit := pendingShipWindow(query)
 	projects, loadErr := h.projects.List(ctx)
@@ -301,7 +252,7 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 			}
 		}
 	}
-	return &PendingShipPageView{
+	return &orderdto.PendingShipPageViewResp{
 		Menu:            "orders-pending-ship",
 		Projects:        projects,
 		SelectedProject: selected,
@@ -317,7 +268,7 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 	}, loadFailed
 }
 
-func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) *CarrierListPageView {
+func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) *orderdto.CarrierListPageResp {
 	ctx := c.Request.Context()
 	projects, loadErr := h.projects.List(ctx)
 	loadFailed := loadErr != nil
@@ -343,7 +294,7 @@ func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) 
 			list = got
 		}
 	}
-	return &CarrierListPageView{
+	return &orderdto.CarrierListPageResp{
 		Menu:            "order-carriers",
 		Projects:        projects,
 		SelectedProject: selected,
@@ -366,7 +317,7 @@ func (h *orderShipmentPageHandle) ShipFormFragment(c *gin.Context) {
 		response.ErrorStatusAuto(c, "order", err)
 		return
 	}
-	pageview.RenderBare(c, ShipFormPageTemplate, &ShipFormFragmentView{
+	pageview.RenderBare(c, ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
 		Form:      form,
 		CSRFToken: csrfOf(c),
 	})

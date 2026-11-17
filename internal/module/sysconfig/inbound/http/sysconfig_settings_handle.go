@@ -48,12 +48,6 @@ func NewAdminHandle(svc sysconfigcontract.Service) *AdminHandle {
 	return &AdminHandle{svc: svc, dict: dict}
 }
 
-type groupView struct {
-	Key     string
-	Version int64
-	Data    map[string]any
-}
-
 func (h *AdminHandle) APIList(c *gin.Context) {
 	groups, err := h.svc.ListGroups(c.Request.Context())
 	if err != nil {
@@ -187,7 +181,7 @@ func (h *AdminHandle) mergeSaveGroups(c *gin.Context, inputs map[string]saveGrou
 }
 
 // loadGroup 是读取链路：页面数据里的 LoadErr 需要成品文案（JSON 出口取词）。
-func (h *AdminHandle) loadGroup(c *gin.Context, key string) (groupView, string) {
+func (h *AdminHandle) loadGroup(c *gin.Context, key string) (sysconfigdto.GroupViewResp, string) {
 	view, err := h.loadGroupErr(c, key)
 	if err == nil {
 		return view, ""
@@ -204,17 +198,17 @@ func facingKeyOf(err error) string {
 }
 
 // loadGroupErr 在保存链路里返回错误事实；调用方交共享失败出口取词。
-func (h *AdminHandle) loadGroupErr(c *gin.Context, key string) (groupView, error) {
+func (h *AdminHandle) loadGroupErr(c *gin.Context, key string) (sysconfigdto.GroupViewResp, error) {
 	ctx := c.Request.Context()
 	g, err := h.svc.GetGroup(ctx, key)
 	if err != nil {
 		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
-			return groupView{Key: key, Data: map[string]any{}},
+			return sysconfigdto.GroupViewResp{Key: key, Data: map[string]any{}},
 				facing.WithStatus(facing.New(sysconfigenums.AdminSystemGroupMissing), http.StatusInternalServerError)
 		}
-		return groupView{Key: key, Data: map[string]any{}}, err
+		return sysconfigdto.GroupViewResp{Key: key, Data: map[string]any{}}, err
 	}
-	return groupView{Key: g.Key, Version: g.Version, Data: g.Data}, nil
+	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: g.Data}, nil
 }
 
 func mergeGroup(current map[string]any, editable []string, values map[string]string) map[string]any {

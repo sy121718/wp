@@ -41,7 +41,7 @@ func (h *inventoryPageHandle) InventoryStockSKUsPage(c *gin.Context) {
 	pageview.RenderPage(c, InventoryStockSKUsPageTemplate, data)
 }
 
-func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.StockSKUPageReq) (*StockSKUListPageResp, error) {
+func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.StockSKUPageReq) (*inventorydto.StockSKUListPageResp, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -83,7 +83,7 @@ func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.
 		"keyword":     query.Keyword,
 		"status":      query.Status,
 	})
-	return &StockSKUListPageResp{
+	return &inventorydto.StockSKUListPageResp{
 		Menu:            "inventory-skus",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -145,28 +145,9 @@ func (h *inventoryPageHandle) InventoryStockStatus(c *gin.Context) {
 }
 
 // stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。
-func stockStatusOptions() []OptionResp {
-	return []OptionResp{
+func stockStatusOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{
 		{Value: inventoryenums.StatusActive},
 		{Value: inventoryenums.StatusDisabled},
 	}
-}
-
-// StockSKUListPageResp 是该域页面的渲染数据。
-type StockSKUListPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []ProjectOptionResp
-	SelectedProject string
-	Warehouses      []WarehouseRowResp
-
-	Rows            []inventorydto.StockSKURowResp
-	FilterWarehouse string
-	FilterKeyword   string
-	FilterStatus    string
-	StatusOptions   []OptionResp
-
-	ListQuery  string
-	Pagination pagination.Page
 }

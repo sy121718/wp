@@ -1,0 +1,243 @@
+package contentdto
+
+import "go_wp/pkg/pagination"
+
+// OptionResp 是页面下拉项：只交标识与名称。
+type OptionResp struct {
+	ID   string
+	Name string
+}
+
+// TemplateOptionResp 是内容模板下拉项。
+type TemplateOptionResp struct {
+	ID      string
+	Name    string
+	Version int64
+}
+
+// StalePageRowResp 是待重建页面行的渲染数据。
+type StalePageRowResp struct {
+	ID          string
+	Path        string
+	ProjectID   string
+	ProjectName string
+
+	Published bool
+
+	RebuildFailure any
+}
+
+// StaleImpactResp 是待重建影响面的渲染数据。
+type StaleImpactResp struct {
+	Available bool
+	Pages     []StalePageRowResp
+	Total     int
+	Truncated bool
+	Limit     int
+	Hint      any
+}
+
+// StalePagesDrawerResp 是待重建抽屉片段的渲染数据。
+type StalePagesDrawerResp struct {
+	Rows  []StalePageRowResp
+	Total int
+
+	Truncated bool
+
+	Limit int
+
+	MultiProject bool
+}
+
+// RebuildFailureView 是页面重建失败的事实（阶段 key + 兜底 + 时间）。
+type RebuildFailureView struct {
+	StageKey      string
+	StageFallback string
+
+	At string
+
+	Has bool
+}
+
+// ArticleFormResp 是文章新建页的表单初值。
+type ArticleFormResp struct {
+	ID        string
+	Slug      string
+	Title     string
+	Body      string
+	Revision  int64
+	UpdatedAt string
+}
+
+// ArticleNewPageResp 是文章新建页的渲染数据。
+type ArticleNewPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+	Form  *ArticleFormResp
+}
+
+// ArticleListRowResp 是文章列表行的渲染数据。
+type ArticleListRowResp struct {
+	ID        string
+	Title     string
+	Slug      string
+	Excerpt   string
+	Revision  int64
+	UpdatedAt any
+	Published bool
+	URLPath   string
+	PublicURL string
+	EditURL   string
+
+	StateKey      string
+	StateFallback string
+}
+
+// ArticleListPageResp 是文章列表页的渲染数据。
+type ArticleListPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+	Rows  []ArticleListRowResp
+	Total int
+	Empty bool
+	Err   any
+
+	BlogBase string
+	Keyword  string
+
+	ClearFilterURL string
+	Limit          int
+
+	FilterQuery string
+
+	StaleImpact *StaleImpactResp
+
+	Pagination pagination.Page
+}
+
+// ArticleEditFormResp 是文章编辑表单的初值。
+type ArticleEditFormResp struct {
+	ID            string
+	Slug          string
+	Title         string
+	Body          string
+	Excerpt       string
+	FeaturedImage string
+	FocusKeyword  string
+	Revision      int64
+	UpdatedAt     string
+}
+
+// ArticleEditPageResp 是文章编辑页的渲染数据。
+type ArticleEditPageResp struct {
+	Title string `view:"title"`
+	Menu  string
+
+	IsNew bool
+
+	Form ArticleEditFormResp
+	Err  any
+
+	InvalidField    string
+	EditUnavailable bool
+	ListURL         string
+
+	TemplateEditURL string
+
+	Score any
+
+	ArticlePublishBlockResp
+	ArticleImportBlockResp
+}
+
+// ArticlePublishBlockResp 是文章详情页发布区块的渲染数据。
+type ArticlePublishBlockResp struct {
+	PublishConfigured bool
+	PublishHint       any
+	Published         bool
+	URLPath           string
+	PublicURL         string
+	Stale             bool
+	Status            string
+	DefaultURLPath    string
+
+	Projects       []OptionResp
+	Templates      []TemplateOptionResp
+	HasTemplates   bool
+	NoTemplateHint any
+}
+
+// ArticleImportBlockResp 是正文导入画布区块的渲染数据。
+type ArticleImportBlockResp struct {
+	ImportAvailable     bool
+	ImportHint          any
+	ImportProjects      []OptionResp
+	ImportDefaultPath   string
+	ImportHasPublished  bool
+	ImportPreviewTarget string
+}
+
+// ArticleImportPreviewView 是正文导入预览的渲染数据。
+type ArticleImportPreviewView struct {
+	OK        bool
+	NodeCount int
+
+	CountText string
+	Types     []ArticleImportTypeView
+	Warnings  []ArticleImportWarningView
+	Lossless  bool
+}
+
+// ArticleImportTypeView 是导入预览里的组件类型计数。
+type ArticleImportTypeView struct {
+	Type string
+
+	LabelKey      string
+	LabelFallback string
+	Count         int
+}
+
+// ArticleImportWarningView 是导入预览里的降级动作说明。
+type ArticleImportWarningView struct {
+	Tag string
+
+	ActionKey      string
+	ActionFallback string
+
+	Detail string
+}
+
+// ArticleImportFragmentView 是正文导入预览片段的渲染数据。
+type ArticleImportFragmentView struct {
+	Preview any
+
+	Err any
+}
+
+// SeoScoreFragmentView 是 SEO 评分片段的渲染数据。
+type SeoScoreFragmentView struct {
+	Score any
+}
+
+// ArticleSeoDrawerResp 是 SEO 评测抽屉片段的渲染数据。
+type ArticleSeoDrawerResp struct {
+	Score any
+	IsNew bool
+}
+
+// PreviewNoticeResp 是文章预览提示的渲染数据：只交词条事实。
+type PreviewNoticeResp struct {
+	Key      string
+	Fallback string
+	Lang     string
+}
+
+// ArticleCreatedView 是新建成功的业务视图：只带实体事实。
+type ArticleCreatedView struct {
+	ID string
+}
+
+// ArticleImportedView 是导入成功的结论事实：只带新页面 id。
+type ArticleImportedView struct {
+	PageID string
+}

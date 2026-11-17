@@ -10,6 +10,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 )
 
 type stubOrderPort struct {
@@ -201,7 +202,7 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 	if len(snap.Trend) != 3 {
 		t.Fatalf("趋势点应合并成 3 天，实得 %d：%+v", len(snap.Trend), snap.Trend)
 	}
-	byDay := map[string]overviewTrendPoint{}
+	byDay := map[string]workbenchdto.OverviewTrendPoint{}
 	for _, p := range snap.Trend {
 		byDay[p.Day] = p
 	}
@@ -309,9 +310,9 @@ func TestCollectOverviewWithoutPortsIsNotReady(t *testing.T) {
 
 func TestBuildTopCapsAtLimit(t *testing.T) {
 	n := overviewTopLimit + 3
-	in := make([]overviewTopProduct, 0, n)
+	in := make([]workbenchdto.OverviewTopProduct, 0, n)
 	for i := 0; i < n; i++ {
-		in = append(in, overviewTopProduct{ProductName: string(rune('A' + i)), Quantity: int64(n - i)})
+		in = append(in, workbenchdto.OverviewTopProduct{ProductName: string(rune('A' + i)), Quantity: int64(n - i)})
 	}
 	out := buildTop(in)
 	if len(out) != overviewTopLimit {
@@ -343,7 +344,7 @@ func TestFormatCents(t *testing.T) {
 	}
 }
 
-func testRange() overviewRange {
+func testRange() workbenchdto.OverviewRange {
 	return newRange(rangeWeek, "2026-01-01", "2026-01-07", false)
 }
 

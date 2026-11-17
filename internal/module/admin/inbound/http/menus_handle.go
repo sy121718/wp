@@ -21,12 +21,6 @@ const (
 	MenuEditDrawerTemplate = "admin/system/menu_edit_drawer.html"
 )
 
-type menuEditView struct {
-	MenuEdit    *admindto.MenuDetailResp
-	PermChoices []permChoiceGroup
-	Parents     []admindto.MenuParentChoice
-}
-
 func (h *Handle) MenuTree(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.MenuTreeReq](c)
 	if err != nil {
@@ -176,7 +170,7 @@ func (h *Handle) MenusEditFragment(c *gin.Context) {
 }
 
 // menuEditData 交付字段与候选事实；任何候选读取失败均拒绝整个抽屉。
-func menuEditData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*menuEditView, error) {
+func menuEditData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*admindto.MenuEditView, error) {
 	choices, err := h.buildPermChoices(c, row.PermissionCodes)
 	if err != nil {
 		return nil, err
@@ -185,7 +179,7 @@ func menuEditData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*men
 	if err != nil {
 		return nil, err
 	}
-	return &menuEditView{
+	return &admindto.MenuEditView{
 		MenuEdit:    row,
 		PermChoices: choices,
 		Parents:     parents,

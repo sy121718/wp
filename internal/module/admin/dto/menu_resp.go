@@ -35,6 +35,13 @@ type MenuParentChoice struct {
 	Disabled bool
 }
 
+// MenuEditView 是菜单编辑抽屉的数据：当前菜单、权限点候选与上级菜单候选。
+type MenuEditView struct {
+	MenuEdit    *MenuDetailResp
+	PermChoices []PermChoiceGroup
+	Parents     []MenuParentChoice
+}
+
 type MenuPageResp struct {
 	Total int64
 	Rows  []MenuPageRow

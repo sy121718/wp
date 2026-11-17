@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/render"
+	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -195,13 +196,13 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
 
-	var current *pagesPageData
+	var current *pagedto.PagesPageResp
 	router.GET("/admin/pages", func(c *gin.Context) {
 		view.RenderPage(c, "admin/page/pages", current)
 	})
 	render := func(known, alert bool) string {
 		t.Helper()
-		current = &pagesPageData{Title: pageenums.MsgPagesTitle, Menu: "pages", ReceiptKnown: known, ReceiptAlert: alert}
+		current = &pagedto.PagesPageResp{Title: pageenums.MsgPagesTitle, Menu: "pages", ReceiptKnown: known, ReceiptAlert: alert}
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 		if rec.Code != http.StatusOK {

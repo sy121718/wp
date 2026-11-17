@@ -40,14 +40,14 @@ type commentsPageData struct {
 	Projects        []projectdto.ProjectResp
 	SelectedProject string
 	Rows            []commentRow
-	StatusOptions   []commentOptionResp
-	EntityOptions   []commentOptionResp
+	StatusOptions   []commentdto.CommentOptionResp
+	EntityOptions   []commentdto.CommentOptionResp
 
 	FilterStatus string
 
 	FilterEntity  string
 	FilterKeyword string
-	FilterValues  commentFilterValues
+	FilterValues  commentdto.CommentFilterValues
 
 	Total int64
 	Page  int
@@ -59,15 +59,6 @@ type commentsPageData struct {
 	HasRows bool
 
 	Pagination pagination.Page
-}
-
-// commentOptionResp 只交枚举值与选中事实；
-// 选项文案由模板用 t/key 取词，后端不预取。
-type commentOptionResp struct {
-	Value      string
-	LabelKey   string
-	LabelFallb string
-	Selected   bool
 }
 
 func (h *commentPageHandle) render(c *gin.Context, d *commentsPageData) {
@@ -109,7 +100,7 @@ func (h *commentPageHandle) CommentsPage(c *gin.Context) {
 		return
 	}
 
-	data.FilterValues = commentFilterValues{
+	data.FilterValues = commentdto.CommentFilterValues{
 		Project:    data.SelectedProject,
 		Status:     data.FilterStatus,
 		EntityType: data.FilterEntity,
@@ -243,9 +234,9 @@ func pickCommentProject(requested string, projects []projectdto.ProjectResp) str
 	return ""
 }
 
-func commentStatusOptions(selected string) []commentOptionResp {
-	out := make([]commentOptionResp, 0, len(commentenums.Statuses())+1)
-	out = append(out, commentOptionResp{
+func commentStatusOptions(selected string) []commentdto.CommentOptionResp {
+	out := make([]commentdto.CommentOptionResp, 0, len(commentenums.Statuses())+1)
+	out = append(out, commentdto.CommentOptionResp{
 		Value:      "",
 		LabelKey:   commentenums.LabelKeyFilterAll,
 		LabelFallb: commentenums.LabelFilterAll,
@@ -253,7 +244,7 @@ func commentStatusOptions(selected string) []commentOptionResp {
 	})
 	for _, status := range commentenums.Statuses() {
 		pair := commentenums.StatusLabel(status)
-		out = append(out, commentOptionResp{
+		out = append(out, commentdto.CommentOptionResp{
 			Value:      status,
 			LabelKey:   pair.Key,
 			LabelFallb: pair.Fallback,
@@ -263,8 +254,8 @@ func commentStatusOptions(selected string) []commentOptionResp {
 	return out
 }
 
-func commentEntityOptions(svc commentcontract.CommentService, selected string) []commentOptionResp {
-	out := []commentOptionResp{{
+func commentEntityOptions(svc commentcontract.CommentService, selected string) []commentdto.CommentOptionResp {
+	out := []commentdto.CommentOptionResp{{
 		Value:      "",
 		LabelKey:   commentenums.LabelKeyFilterAll,
 		LabelFallb: commentenums.LabelFilterAll,
@@ -274,7 +265,7 @@ func commentEntityOptions(svc commentcontract.CommentService, selected string) [
 		return out
 	}
 	for _, et := range svc.EntityTypeLabels(nil) {
-		out = append(out, commentOptionResp{
+		out = append(out, commentdto.CommentOptionResp{
 			Value:      et.Type,
 			LabelKey:   et.Key,
 			LabelFallb: et.Label,
@@ -309,14 +300,7 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-type commentFilterValues struct {
-	Project    string
-	Status     string
-	EntityType string
-	Keyword    string
-}
-
-func paginationFacts(total int64, page int, f commentFilterValues) pagination.Page {
+func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pagination.Page {
 	q := url.Values{}
 	q.Set("project", f.Project)
 	if f.Status != "" {

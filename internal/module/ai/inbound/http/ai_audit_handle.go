@@ -17,25 +17,6 @@ import (
 // AuditPageTemplate 是工具调用审计页的整页模板。
 const AuditPageTemplate = "admin/ai/audit"
 
-// toolCallAuditView 是审计页的装配形状：请求事实 + 一页业务事实 + 分页事实。
-//
-// 页面形状不进 dto：这里的 CSRF/PermSet/Buttons/Pagination 只有模板消费者。
-type toolCallAuditView struct {
-	CSRFToken string `view:"csrf_token"`
-	PermSet   any    `view:"PermSet"`
-	Buttons   any    `view:"Buttons"`
-
-	Filter aidto.ToolCallQuery
-	Rows   []aidto.ToolCallRow
-	Total  int64
-	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数。
-	TotalText string
-	Page      int
-	PageSize  int
-
-	Pagination pagination.Page
-}
-
 // AuditPageHandle 渲染工具调用审计页（/admin/ai/audit）。
 type AuditPageHandle struct{ svc *aiservice.SessionService }
 
@@ -60,7 +41,7 @@ func (h *AuditPageHandle) Page(c *gin.Context) {
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
-func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq) (*toolCallAuditView, error) {
+func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
 	filter := toolCallQueryOf(req)
 	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), userID(c), filter, req.Page, req.Size)
@@ -68,7 +49,7 @@ func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq
 		return nil, err
 	}
 	facts := pageview.PageFacts(c)
-	view := &toolCallAuditView{
+	view := &aidto.ToolCallAuditView{
 		CSRFToken: facts.CSRFToken,
 		PermSet:   facts.PermSet,
 		Buttons:   facts.Buttons,

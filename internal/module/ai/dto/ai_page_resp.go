@@ -14,6 +14,19 @@ type McpPageResp struct {
 	McpEnabled   bool
 }
 
+// ToolRow 是 MCP 接入页工具清单里的一行。
+type ToolRow struct {
+	Name        string
+	Description string
+	Permission  string
+}
+
+// ScopeOption 是 MCP 接入页的权限点选项。
+type ScopeOption struct {
+	Code  string
+	Label string
+}
+
 // PickerResp 是「获取可用模型」回给前端的事实：提供者（含 version，提交时要带回来）、
 // 候选 id 列表、以及已在目录里的 id 集合（前端据此置灰并标「已在目录」）。
 //

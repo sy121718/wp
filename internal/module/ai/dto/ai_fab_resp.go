@@ -8,3 +8,14 @@ package aidto
 type FabViewsCtx struct {
 	Views []any
 }
+
+// FabStreamChunk 是悬浮提问 SSE 出口的一段事实。
+type FabStreamChunk struct {
+	Kind string `json:"kind"`
+
+	Text string `json:"text,omitempty"`
+
+	Answer string `json:"answer,omitempty"`
+
+	Note string `json:"note,omitempty"`
+}

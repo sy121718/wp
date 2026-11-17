@@ -417,41 +417,6 @@ type SessionHandle struct{ svc *aiservice.SessionService }
 // NewSessionHandle 构造会话 JSON 控制器。
 func NewSessionHandle(svc *aiservice.SessionService) *SessionHandle { return &SessionHandle{svc: svc} }
 
-type sessionAppendBody struct {
-	SessionKey  string         `json:"sessionKey"`
-	SessionID   int64          `json:"sessionId"`
-	Kind        string         `json:"kind"`
-	Content     string         `json:"content"`
-	Tokens      int64          `json:"tokens"`
-	Meta        map[string]any `json:"meta"`
-	Title       string         `json:"title"`
-	ProviderKey string         `json:"providerKey"`
-	ModelID     string         `json:"modelId"`
-}
-
-type sessionRenameBody struct {
-	ID          int64  `json:"id"`
-	Title       string `json:"title"`
-	ProviderKey string `json:"providerKey"`
-	ModelID     string `json:"modelId"`
-
-	Status  *int16 `json:"status"`
-	Version int64  `json:"version"`
-}
-
-type sessionFoldPlanBody struct {
-	SessionID  int64 `json:"sessionId"`
-	KeepRecent int   `json:"keepRecent"`
-}
-
-type sessionFoldBody struct {
-	SessionID     int64  `json:"sessionId"`
-	FromSeq       int64  `json:"fromSeq"`
-	ToSeq         int64  `json:"toSeq"`
-	Summary       string `json:"summary"`
-	SummaryTokens int64  `json:"summaryTokens"`
-}
-
 // List 返回会话列表。
 func (h *SessionHandle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[aidto.SessionListReq](c)
@@ -512,23 +477,13 @@ func (h *SessionHandle) Events(c *gin.Context) {
 
 // Append 往会话追加一条事件。
 func (h *SessionHandle) Append(c *gin.Context) {
-	body, err := binding.ParseJSON[sessionAppendBody](c)
+	body, err := binding.ParseJSON[aidto.AppendEventReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return
 	}
-	res, err := h.svc.AppendEvent(c.Request.Context(), aidto.AppendEventReq{
-		SessionKey:  body.SessionKey,
-		SessionID:   body.SessionID,
-		Kind:        body.Kind,
-		Content:     body.Content,
-		Tokens:      body.Tokens,
-		Meta:        body.Meta,
-		Title:       body.Title,
-		ProviderKey: body.ProviderKey,
-		ModelID:     body.ModelID,
-		UserID:      userID(c),
-	})
+	body.UserID = userID(c)
+	res, err := h.svc.AppendEvent(c.Request.Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -554,24 +509,13 @@ func (h *SessionHandle) Send(c *gin.Context) {
 
 // Rename 修改会话标题、来源模型或状态。
 func (h *SessionHandle) Rename(c *gin.Context) {
-	body, err := binding.ParseJSON[sessionRenameBody](c)
+	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return
 	}
-	status := int16(-1)
-	if body.Status != nil {
-		status = *body.Status
-	}
-	res, err := h.svc.RenameSession(c.Request.Context(), aidto.RenameSessionReq{
-		ID:          body.ID,
-		Title:       body.Title,
-		ProviderKey: body.ProviderKey,
-		ModelID:     body.ModelID,
-		Status:      status,
-		Version:     body.Version,
-		UserID:      userID(c),
-	})
+	body.UserID = userID(c)
+	res, err := h.svc.RenameSession(c.Request.Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -581,18 +525,15 @@ func (h *SessionHandle) Rename(c *gin.Context) {
 
 // Archive 归档会话。
 func (h *SessionHandle) Archive(c *gin.Context) {
-	body, err := binding.ParseJSON[sessionRenameBody](c)
+	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return
 	}
 	archived := int16(aienums.SessionArchived)
-	res, err := h.svc.RenameSession(c.Request.Context(), aidto.RenameSessionReq{
-		ID:      body.ID,
-		Status:  archived,
-		Version: body.Version,
-		UserID:  userID(c),
-	})
+	body.Status = &archived
+	body.UserID = userID(c)
+	res, err := h.svc.RenameSession(c.Request.Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -602,15 +543,12 @@ func (h *SessionHandle) Archive(c *gin.Context) {
 
 // FoldPlan 计算折叠方案。
 func (h *SessionHandle) FoldPlan(c *gin.Context) {
-	body, err := binding.ParseJSON[sessionFoldPlanBody](c)
+	body, err := binding.ParseJSON[aidto.FoldPlanReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return
 	}
-	plan, err := h.svc.FoldPlan(c.Request.Context(), aidto.FoldPlanReq{
-		SessionID:  body.SessionID,
-		KeepRecent: body.KeepRecent,
-	})
+	plan, err := h.svc.FoldPlan(c.Request.Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -620,19 +558,13 @@ func (h *SessionHandle) FoldPlan(c *gin.Context) {
 
 // Fold 执行折叠。
 func (h *SessionHandle) Fold(c *gin.Context) {
-	body, err := binding.ParseJSON[sessionFoldBody](c)
+	body, err := binding.ParseJSON[aidto.FoldReq](c)
 	if err != nil {
 		response.ParamError(c)
 		return
 	}
-	res, err := h.svc.Fold(c.Request.Context(), aidto.FoldReq{
-		SessionID:     body.SessionID,
-		FromSeq:       body.FromSeq,
-		ToSeq:         body.ToSeq,
-		Summary:       body.Summary,
-		SummaryTokens: body.SummaryTokens,
-		UserID:        userID(c),
-	})
+	body.UserID = userID(c)
+	res, err := h.svc.Fold(c.Request.Context(), *body)
 	if err != nil {
 		aiErrExit(c, err)
 		return

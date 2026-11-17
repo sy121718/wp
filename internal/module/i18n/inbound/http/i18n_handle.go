@@ -30,16 +30,6 @@ const (
 	i18nErrScene = "i18n"
 )
 
-type i18nListView struct {
-	Entries     []i18n.Entry
-	Keyword     string
-	LangFilter  string
-	CatFilter   string
-	Categories  []string
-	LangOptions []sysconfigcontract.DictOption
-	Pagination  pagination.Page
-}
-
 // Handle 是全局词条管理的页面与写端点。
 type Handle struct {
 	pages i18nPageMarker
@@ -94,7 +84,7 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 		view.FailStatus(c, http.StatusInternalServerError, i18nErrScene, err)
 		return
 	}
-	data := &i18nListView{
+	data := &i18ndto.I18nListView{
 		Entries:    items,
 		Keyword:    filter.Keyword,
 		LangFilter: filter.Lang,

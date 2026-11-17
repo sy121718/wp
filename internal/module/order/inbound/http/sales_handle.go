@@ -21,42 +21,6 @@ import (
 // OrderSalesPageTemplate 是销售概览页模板。
 const OrderSalesPageTemplate = "admin/order/sales_overview.html"
 
-// OrderSalesPageResp 是销售概览页的渲染数据。
-type OrderSalesPageResp struct {
-	Title string `view:"title"`
-	Menu  string `view:"menu"`
-
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Todo SalesTodoResp
-
-	Overview *orderdto.SalesOverviewResp
-
-	FilterFrom   string
-	FilterTo     string
-	FilterStatus string
-	Monthly      int
-
-	StatusQuickValues []string
-
-	OrderStatusLabel func(string) string
-
-	LoadErr string
-
-	ListQuery string
-}
-
-// SalesTodoResp 是 OrderSalesPageResp.Todo 的字段值，模板按字段名访问
-// （.Todo.Total / .Todo.AlertCount / .Todo.PendingShip）。
-// 这里不写 view tag：MapOf 只转换顶层结构的字段，嵌套值仍是原生结构体，
-// Jet 对原生结构体只认字段名 —— 加 tag 会让下一个人误以为能写小写。
-type SalesTodoResp struct {
-	AlertCount  int
-	PendingShip int
-	Total       int
-}
-
 type orderSalesPageHandle struct {
 	orders   ordercontract.OrderSalesOverviewReader
 	projects projectcontract.ProjectService
@@ -135,7 +99,7 @@ func (h *orderSalesPageHandle) SalesOverviewPage(c *gin.Context) {
 		}
 	}
 
-	view := &OrderSalesPageResp{
+	view := &orderdto.OrderSalesPageResp{
 		Title:           orderenums.OrderSalesTitle,
 		Menu:            "orders",
 		Projects:        projects,
@@ -160,11 +124,11 @@ func (h *orderSalesPageHandle) SalesOverviewPage(c *gin.Context) {
 	pageview.RenderPage(c, OrderSalesPageTemplate, view)
 }
 
-type todoView = SalesTodoResp
+type todoView = orderdto.SalesTodoResp
 
 func (h *orderSalesPageHandle) buildTodoView(ctx context.Context, projectID string) todoView {
 	alertCount, pendingShip := h.todoCounts(ctx, projectID)
-	return SalesTodoResp{
+	return orderdto.SalesTodoResp{
 		AlertCount: alertCount, PendingShip: pendingShip,
 		Total: todoTotal(alertCount, pendingShip),
 	}

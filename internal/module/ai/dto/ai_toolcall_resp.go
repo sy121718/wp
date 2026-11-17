@@ -1,6 +1,9 @@
 package aidto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 // ToolCallQuery 是工具调用审计的筛选条件。
 //
@@ -56,4 +59,21 @@ type ToolCallListResp struct {
 	Total int64         `json:"total"`
 	Page  int           `json:"page"`
 	Size  int           `json:"size"`
+}
+
+// ToolCallAuditView 是审计页的装配形状：请求事实 + 一页业务事实 + 分页事实。
+type ToolCallAuditView struct {
+	CSRFToken string `view:"csrf_token"`
+	PermSet   any    `view:"PermSet"`
+	Buttons   any    `view:"Buttons"`
+
+	Filter ToolCallQuery
+	Rows   []ToolCallRow
+	Total  int64
+	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数。
+	TotalText string
+	Page      int
+	PageSize  int
+
+	Pagination pagination.Page
 }

@@ -24,40 +24,6 @@ const (
 	AdministratorMenusDrawerTemplate = "admin/system/administrator_menus_drawer.html"
 )
 
-type administratorRolesDrawerView struct {
-	Account *admindto.AdminDetailResp
-	Rows    []adminRoleChoice
-}
-
-type administratorMenusDrawerView struct {
-	Account *admindto.AdminDetailResp
-	Rows    []adminMenuTreeRow
-}
-
-type adminRoleChoice struct {
-	Code   string
-	Name   string
-	Status int
-
-	Missing bool
-
-	Checked bool
-}
-
-type adminMenuTreeRow struct {
-	ID       uint64
-	Title    string
-	Type     int
-	Depth    int
-	ParentID uint64
-
-	Checked bool
-
-	Inherited       bool
-	HasChildren     bool
-	PermissionCodes []string
-}
-
 func (h *Handle) AdminList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminListReq](c)
 	if err != nil {
@@ -313,7 +279,7 @@ func (h *Handle) AdministratorRolesDrawer(c *gin.Context) {
 	view.RenderFragment(c, AdministratorRolesDrawerTemplate, data)
 }
 
-func (h *Handle) administratorRolesDrawerData(c *gin.Context, userID uint64, checkedOverride []string) (*administratorRolesDrawerView, error) {
+func (h *Handle) administratorRolesDrawerData(c *gin.Context, userID uint64, checkedOverride []string) (*admindto.AdministratorRolesDrawerView, error) {
 	ctx := c.Request.Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
@@ -345,24 +311,24 @@ func (h *Handle) administratorRolesDrawerData(c *gin.Context, userID uint64, che
 		}
 	}
 
-	rows := make([]adminRoleChoice, 0, len(all)+len(checked))
+	rows := make([]admindto.AdminRoleChoice, 0, len(all)+len(checked))
 	seen := make(map[string]struct{}, len(all))
 	for _, role := range all {
 		_, on := checked[role.RoleCode]
 		seen[role.RoleCode] = struct{}{}
-		rows = append(rows, adminRoleChoice{Code: role.RoleCode, Name: role.RoleName, Status: role.Status, Checked: on})
+		rows = append(rows, admindto.AdminRoleChoice{Code: role.RoleCode, Name: role.RoleName, Status: role.Status, Checked: on})
 	}
 
 	for code := range checked {
 		if _, ok := seen[code]; ok {
 			continue
 		}
-		rows = append(rows, adminRoleChoice{Code: code, Checked: true, Missing: true})
+		rows = append(rows, admindto.AdminRoleChoice{Code: code, Checked: true, Missing: true})
 	}
 
 	sortRoleChoices(rows)
 
-	return &administratorRolesDrawerView{Account: account, Rows: rows}, nil
+	return &admindto.AdministratorRolesDrawerView{Account: account, Rows: rows}, nil
 }
 
 // AdministratorMenusDrawer 返回管理员直接授权与角色继承事实的 Jet 表单。
@@ -381,7 +347,7 @@ func (h *Handle) AdministratorMenusDrawer(c *gin.Context) {
 	view.RenderFragment(c, AdministratorMenusDrawerTemplate, data)
 }
 
-func (h *Handle) administratorMenusDrawerData(c *gin.Context, userID uint64, directOverride []uint64) (*administratorMenusDrawerView, error) {
+func (h *Handle) administratorMenusDrawerData(c *gin.Context, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {
 	ctx := c.Request.Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
@@ -418,9 +384,9 @@ func (h *Handle) administratorMenusDrawerData(c *gin.Context, userID uint64, dir
 		effective[id] = struct{}{}
 	}
 
-	rows := make([]adminMenuTreeRow, 0, 128)
+	rows := make([]admindto.AdminMenuTreeRow, 0, 128)
 	flattenGrantMenuTree(trees, 1, direct, effective, &rows)
-	return &administratorMenusDrawerView{Account: account, Rows: rows}, nil
+	return &admindto.AdministratorMenusDrawerView{Account: account, Rows: rows}, nil
 }
 
 func idSet(ids []uint64) map[uint64]struct{} {
@@ -431,11 +397,11 @@ func idSet(ids []uint64) map[uint64]struct{} {
 	return out
 }
 
-func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effective map[uint64]struct{}, out *[]adminMenuTreeRow) {
+func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effective map[uint64]struct{}, out *[]admindto.AdminMenuTreeRow) {
 	for _, n := range nodes {
 		_, isDirect := direct[n.ID]
 		_, isEffective := effective[n.ID]
-		*out = append(*out, adminMenuTreeRow{
+		*out = append(*out, admindto.AdminMenuTreeRow{
 			ID: n.ID, Title: n.Title, Type: n.Type,
 			Depth: depth, ParentID: n.ParentID,
 			Checked: isDirect || isEffective, Inherited: !isDirect && isEffective,
@@ -447,9 +413,9 @@ func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effe
 	}
 }
 
-func sortRoleChoices(rows []adminRoleChoice) {
-	known := make([]adminRoleChoice, 0, len(rows))
-	missing := make([]adminRoleChoice, 0, 2)
+func sortRoleChoices(rows []admindto.AdminRoleChoice) {
+	known := make([]admindto.AdminRoleChoice, 0, len(rows))
+	missing := make([]admindto.AdminRoleChoice, 0, 2)
 	for _, r := range rows {
 		if r.Missing {
 			missing = append(missing, r)

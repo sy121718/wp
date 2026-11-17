@@ -26,11 +26,11 @@ func (s *transferPageRenderStub) CountTransfers(context.Context, *inventorydto.L
 	return s.total, nil
 }
 
-func warehouseRowLister(_ *gin.Context, projectID string) ([]WarehouseRowResp, error) {
+func warehouseRowLister(_ *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error) {
 	if projectID == "" {
-		return []WarehouseRowResp{}, nil
+		return []inventorydto.WarehouseRowResp{}, nil
 	}
-	return []WarehouseRowResp{
+	return []inventorydto.WarehouseRowResp{
 		{ID: "wh-from", Code: "SZ", Name: "苏州仓"},
 		{ID: "wh-to", Code: "SH", Name: "上海仓"},
 	}, nil

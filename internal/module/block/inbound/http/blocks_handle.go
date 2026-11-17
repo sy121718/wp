@@ -65,48 +65,8 @@ func NewBlockPageHandle(blocks blockcontract.BlockService, projects projectcontr
 	return h
 }
 
-type blockRow struct {
-	ID        string
-	Name      string
-	Kind      string
-	ReuseMode string
-	UpdatedAt utils.JSONTime
-
-	RefCount int64
-}
-
-type blocksPageData struct {
-	Title    string
-	Menu     string
-	Projects []projectcontract.ProjectResp
-
-	SelectedProject string
-	Headers         []blockRow
-	Footers         []blockRow
-	Blocks          []blockRow
-
-	StaleImpact staleImpactView
-}
-
-type stalePageRow struct {
-	ID          string
-	Path        string
-	ProjectID   string
-	ProjectName string
-}
-
-type staleImpactView struct {
-	Available bool
-	Pages     []stalePageRow
-	Total     int
-	Truncated bool
-	Limit     int
-
-	Hint string
-}
-
-func toBlockRows(blocks []blockcontract.BlockResp, kind string) []blockRow {
-	rows := make([]blockRow, 0, len(blocks))
+func toBlockRows(blocks []blockcontract.BlockResp, kind string) []blockdto.BlockRow {
+	rows := make([]blockdto.BlockRow, 0, len(blocks))
 	for _, b := range blocks {
 		if b.Kind != kind {
 			continue
@@ -116,8 +76,8 @@ func toBlockRows(blocks []blockcontract.BlockResp, kind string) []blockRow {
 	return rows
 }
 
-func toOtherBlockRows(blocks []blockcontract.BlockResp) []blockRow {
-	rows := make([]blockRow, 0, len(blocks))
+func toOtherBlockRows(blocks []blockcontract.BlockResp) []blockdto.BlockRow {
+	rows := make([]blockdto.BlockRow, 0, len(blocks))
 	for _, b := range blocks {
 		if b.Kind == "header" || b.Kind == "footer" {
 			continue
@@ -127,8 +87,8 @@ func toOtherBlockRows(blocks []blockcontract.BlockResp) []blockRow {
 	return rows
 }
 
-func toBlockRow(b blockcontract.BlockResp) blockRow {
-	return blockRow{
+func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
+	return blockdto.BlockRow{
 		ID: b.ID, Name: b.Name, Kind: b.Kind,
 		ReuseMode: b.ReuseMode, UpdatedAt: b.UpdatedAt,
 	}
@@ -145,7 +105,7 @@ func (h *blockPageHandle) BlocksList(c *gin.Context) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, response.InternalKey)
 		return
 	}
-	data := &blocksPageData{
+	data := &blockdto.BlocksPageData{
 		Title:    blocksPageTitle,
 		Menu:     "blocks",
 		Projects: projects,
@@ -223,11 +183,11 @@ var (
 	}
 )
 
-func (h *blockPageHandle) blockStaleImpact(c *gin.Context, ctx context.Context) staleImpactView {
+func (h *blockPageHandle) blockStaleImpact(c *gin.Context, ctx context.Context) blockdto.StaleImpactView {
 
-	unavailable := func(msg facing.Msg) staleImpactView {
-		return staleImpactView{
-			Available: false, Pages: []stalePageRow{}, Total: 0, Truncated: false,
+	unavailable := func(msg facing.Msg) blockdto.StaleImpactView {
+		return blockdto.StaleImpactView{
+			Available: false, Pages: []blockdto.StalePageRow{}, Total: 0, Truncated: false,
 			Limit: blockStalePageLimit, Hint: response.MsgText(c, msg),
 		}
 	}
@@ -247,28 +207,28 @@ func (h *blockPageHandle) blockStaleImpact(c *gin.Context, ctx context.Context) 
 		logger.Scene("block").Warn("全站待重建清单返回空结果（契约实现异常）")
 		return unavailable(facing.Msg{})
 	}
-	pages := make([]stalePageRow, 0, len(res.Pages))
+	pages := make([]blockdto.StalePageRow, 0, len(res.Pages))
 	for i := range res.Pages {
-		pages = append(pages, stalePageRow{
+		pages = append(pages, blockdto.StalePageRow{
 			ID:          res.Pages[i].ID,
 			Path:        res.Pages[i].Path,
 			ProjectID:   res.Pages[i].ProjectID,
 			ProjectName: res.Pages[i].ProjectName,
 		})
 	}
-	return staleImpactView{
+	return blockdto.StaleImpactView{
 		Available: true, Pages: pages, Total: res.Total, Truncated: res.Truncated,
 		Limit: blockStalePageLimit, Hint: "",
 	}
 }
 
-func (h *blockPageHandle) fillRefCounts(ctx context.Context, rows []blockRow) {
+func (h *blockPageHandle) fillRefCounts(ctx context.Context, rows []blockdto.BlockRow) {
 	for i := range rows {
 		rows[i].RefCount = h.blockRefCount(ctx, rows[i])
 	}
 }
 
-func (h *blockPageHandle) blockRefCount(ctx context.Context, b blockRow) int64 {
+func (h *blockPageHandle) blockRefCount(ctx context.Context, b blockdto.BlockRow) int64 {
 	if h == nil || h.pages == nil {
 		return -1
 	}
@@ -303,11 +263,11 @@ func (h *blockPageHandle) BlocksStaleDrawer(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	rows := make([]staleDrawerRow, 0, len(res.Pages))
+	rows := make([]blockdto.StaleDrawerRow, 0, len(res.Pages))
 	projects := make(map[string]struct{}, 2)
 	for i := range res.Pages {
 		projects[res.Pages[i].ProjectID] = struct{}{}
-		rows = append(rows, staleDrawerRow{
+		rows = append(rows, blockdto.StaleDrawerRow{
 			ID:          res.Pages[i].ID,
 			Path:        res.Pages[i].Path,
 			ProjectName: res.Pages[i].ProjectName,
@@ -317,42 +277,17 @@ func (h *blockPageHandle) BlocksStaleDrawer(c *gin.Context) {
 		})
 	}
 
-	pageview.RenderBare(c, StalePagesDrawerTemplate, stalePagesDrawerView{
+	pageview.RenderBare(c, StalePagesDrawerTemplate, blockdto.StalePagesDrawerView{
 		Rows: rows, Total: res.Total, Truncated: res.Truncated,
 		Limit: blockStalePageLimit, MultiProject: len(projects) > 1,
 	})
 }
 
-type staleDrawerRow struct {
-	ID             string
-	Path           string
-	ProjectName    string
-	Published      bool
-	RebuildFailure rebuildFailureView
-}
-
-type stalePagesDrawerView struct {
-	Rows         []staleDrawerRow
-	Total        int
-	Truncated    bool
-	Limit        int
-	MultiProject bool
-}
-
-type rebuildFailureView struct {
-	StageKey      string
-	StageFallback string
-
-	At string
-
-	Has bool
-}
-
-func rebuildFailureViewOf(stage string, at *utils.JSONTime) rebuildFailureView {
+func rebuildFailureViewOf(stage string, at *utils.JSONTime) blockdto.RebuildFailureView {
 	if strings.TrimSpace(stage) == "" && at == nil {
-		return rebuildFailureView{}
+		return blockdto.RebuildFailureView{}
 	}
-	view := rebuildFailureView{Has: true, StageFallback: stage}
+	view := blockdto.RebuildFailureView{Has: true, StageFallback: stage}
 	switch stage {
 	case "plan":
 		view.StageKey, view.StageFallback = blockenums.ImpactStagePlan, "计划阶段（站点语言清单或旧发布范围读不到）"
