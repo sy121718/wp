@@ -30,6 +30,7 @@ import (
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	orderhttp "go_wp/internal/module/order/inbound/http"
@@ -202,7 +203,7 @@ func (a *assembly) mountModules() {
 		Plugins:           plugins,
 	})
 	instances := presentationMod.Service
-	mediaMod.Link(pageSvc, instances)
+	mediaMod.Link(mediaservice.MediaLinkDeps{Page: pageSvc, Presentation: instances})
 	blockMod.Link(blockservice.BlockLinkDeps{
 		StalePropagator: pageSvc.PropagateBlockStale,
 		ReferenceSources: &blockservice.BlockReferenceSources{

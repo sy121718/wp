@@ -114,7 +114,9 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 
 	pageSvc := pageservice.NewService(db,
 		nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
-	mediaSvc.SetStaleMarkers(pageSvc, stubStaleMarker{kind: mediacontract.RefKindPresentation})
+	mediaSvc.Link(mediaservice.MediaLinkDeps{
+		Page: pageSvc, Presentation: stubStaleMarker{kind: mediacontract.RefKindPresentation},
+	})
 
 	if pageIsStale(t, db, referencingPage) {
 		t.Fatal("前提不成立：引用页在换图前就已是 stale")
@@ -142,7 +144,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 	t.Logf("换图后变体新名：%v", paths)
 }
 
-func TestSetStaleMarkersPanicsWhenKindMissing(t *testing.T) {
+func TestLinkPanicsWhenKindMissing(t *testing.T) {
 	svc := mediaservice.NewService(nil)
 
 	defer func() {
@@ -162,7 +164,7 @@ func TestSetStaleMarkersPanicsWhenKindMissing(t *testing.T) {
 		}
 		t.Logf("装配期失败文案：%s", msg)
 	}()
-	svc.SetStaleMarkers(stubStaleMarker{kind: mediacontract.RefKindPage})
+	svc.Link(mediaservice.MediaLinkDeps{Page: stubStaleMarker{kind: mediacontract.RefKindPage}})
 }
 
 type stubStaleMarker struct{ kind string }

@@ -6,7 +6,6 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
-	mediacontract "go_wp/internal/module/media/contract"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -72,8 +71,8 @@ func NewMediaModule(c MediaConfig) *MediaModule {
 }
 
 // Link 接齐媒体失效标记的消费方；由组合根在 page/presentation 就位后调用。
-func (m *MediaModule) Link(page, instances mediacontract.StaleMarker) {
-	m.Service.SetStaleMarkers(page, instances)
+func (m *MediaModule) Link(d mediaservice.MediaLinkDeps) {
+	m.Service.Link(d)
 }
 
 // Setup 挂载 media 的 API 与后台页面。

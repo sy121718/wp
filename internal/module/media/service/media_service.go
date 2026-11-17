@@ -31,10 +31,21 @@ func NewService(db *gorm.DB) *Service {
 	}
 }
 
-func (s *Service) SetStaleMarkers(markers ...mediacontract.StaleMarker) {
+// MediaLinkDeps 是媒体换图失效通知的消费方：页面与展示实例各一。
+type MediaLinkDeps struct {
+	Page         mediacontract.StaleMarker
+	Presentation mediacontract.StaleMarker
+}
+
+// Link 接齐换图失效通知端口；两类消费方缺一即装配失败。
+func (s *Service) Link(d MediaLinkDeps) {
 	if s == nil {
 		return
 	}
+	s.setStaleMarkers(d.Page, d.Presentation)
+}
+
+func (s *Service) setStaleMarkers(markers ...mediacontract.StaleMarker) {
 	registered := map[string]mediacontract.StaleMarker{}
 	claimed := map[string]bool{}
 	for _, m := range markers {
@@ -60,7 +71,7 @@ func (s *Service) SetStaleMarkers(markers ...mediacontract.StaleMarker) {
 		panic("装配自检失败：媒体换图失效通知端口未接全（缺 " + strings.Join(missing, "、") +
 			"）\n  未接入的后果：换图后该类已发布页面永不更新" +
 			"（产物 srcset 指向旧变体名，旧文件按设计保留且 immutable，访客永远看到旧图）；" +
-			"接线见 page / presentation 路由文件里的 SetStaleMarkers")
+			"接线见 page / presentation 路由文件里的 media.Link")
 	}
 	s.staleMarkers = registered
 }
