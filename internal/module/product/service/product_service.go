@@ -56,6 +56,70 @@ func (s *Service) SetPublishAttemptPort(port productcontract.PublishAttemptReade
 	s.pagePublishAttempts = port
 }
 
+// ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
+type ProductLinkDeps struct {
+	Inventory              inventorycontract.ProductStockReader
+	InventoryService       inventorycontract.ProductStockPort
+	Availability           productcontract.VariantAvailabilityPort
+	PurchaseChecker        productcontract.PurchaseChecker
+	DependencyInvalidator  productcontract.DependencyInvalidator
+	WarehouseOptions       productcontract.WarehouseOptionsPort
+	EntityTemplate         productcontract.EntityTemplatePort
+	DetailTemplate         productcontract.DetailTemplatePort
+	PublishAttempt         productcontract.PublishAttemptReader
+	TranslationStore       ProductTranslationStorePort
+	TranslationInstances   ProductTranslationInstancePort
+	I18nStaleMarker        I18nStaleMarker
+	ArchiveInstanceEnsurer presentationcontract.ArchiveInstanceEnsurer
+	PublishedEntityLocator presentationcontract.PublishedEntityLocator
+}
+
+// Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d ProductLinkDeps) {
+	if d.Inventory != nil {
+		s.inv = d.Inventory
+	}
+	if d.InventoryService != nil {
+		s.invSvc = d.InventoryService
+	}
+	if d.Availability != nil {
+		s.availability = d.Availability
+	}
+	if d.PurchaseChecker != nil {
+		s.purchases = d.PurchaseChecker
+	}
+	if d.DependencyInvalidator != nil {
+		s.invalidator = d.DependencyInvalidator
+	}
+	if d.WarehouseOptions != nil {
+		s.pageWarehouses = d.WarehouseOptions
+	}
+	if d.EntityTemplate != nil {
+		s.pageTemplates = d.EntityTemplate
+	}
+	if d.DetailTemplate != nil {
+		s.pageDetailTemplates = d.DetailTemplate
+	}
+	if d.PublishAttempt != nil {
+		s.pagePublishAttempts = d.PublishAttempt
+	}
+	if d.TranslationStore != nil {
+		s.translationStore = d.TranslationStore
+	}
+	if d.TranslationInstances != nil {
+		s.translationInstances = d.TranslationInstances
+	}
+	if d.I18nStaleMarker != nil {
+		s.i18nStaleMarker = d.I18nStaleMarker
+	}
+	if d.ArchiveInstanceEnsurer != nil {
+		s.archiveEnsurer = d.ArchiveInstanceEnsurer
+	}
+	if d.PublishedEntityLocator != nil {
+		s.publishedLocator = d.PublishedEntityLocator
+	}
+}
+
 func (s *Service) SetInventory(reader inventorycontract.ProductStockReader) { s.inv = reader }
 
 // NewService 交出商品服务：m、project 与审计变更记录三件必需依赖都在这里给齐。

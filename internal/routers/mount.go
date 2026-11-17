@@ -121,10 +121,20 @@ func (a *assembly) mountModules() {
 	blockMod := blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
 	blocks := blockMod.Service
 	navigation := navigationservice.NewService(db, projects)
-	products := productservice.NewService(db, projects, masterdata, store)
-	inventories := inventoryservice.NewService(db, projects, secret, mediaatt.New(media))
-	inventories.SetVariantWarehouseStocks(products)
-	products.SetInventoryService(inventories)
+	productMod := producthttp.NewProductModule(producthttp.ProductConfig{
+		DB: db, Projects: projects, MasterData: masterdata, ContentStore: store,
+	})
+	products := productMod.Service
+
+	inventoryMod := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryConfig{
+		DB: db, Projects: projects, CipherSecret: secret, Attachments: mediaatt.New(media),
+	})
+	inventories := inventoryMod.Service
+
+	inventoryMod.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
+	productMod.Link(productservice.ProductLinkDeps{
+		Inventory: inventories, InventoryService: inventories, Availability: inventories,
+	})
 	membershipMod := membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
 	members := membershipMod.Service
 	users := userservice.NewService(db, mail, cfg.GetString("app.name"))
@@ -153,10 +163,6 @@ func (a *assembly) mountModules() {
 	})
 	orders := orderMod.Service
 	purchases := purchaseservice.NewService(db, projects, purchasestock.New(inventories, inventories, inventories), products, masterdata)
-	products.SetInventory(inventories)
-	products.SetAvailabilityPort(inventories)
-	products.SetPurchaseChecker(orders)
-	products.SetDependencyInvalidator(a.fanout)
 	countries := checkoutcountries.New(settings)
 	pageMod := pagehttp.NewPageModule(pagehttp.PageModuleConfig{
 		DB:                db,
@@ -209,18 +215,22 @@ func (a *assembly) mountModules() {
 		},
 	})
 	templates.SetInvalidator(ctports.NewDependencyInvalidator(a.fanout))
-	products.SetTranslationInstances(instances)
-	products.SetI18nStaleMarker(pageSvc)
-	products.SetArchiveInstanceEnsurer(instances)
-	products.SetPublishedEntityLocator(instances)
-	products.SetWarehouseOptionsPort(productinventory.New(inventories))
-	products.SetEntityTemplatePort(producttemplates.New(templates))
-	products.SetDetailTemplatePort(productdetail.New(templates, instances, instances))
-	products.SetPublishAttemptPort(productpublish.NewWithAttempts(instances))
-	products.SetTranslationStore(i18n.NewContentWriter(db))
+	productMod.Link(productservice.ProductLinkDeps{
+		PurchaseChecker:        orders,
+		DependencyInvalidator:  a.fanout,
+		WarehouseOptions:       productinventory.New(inventories),
+		EntityTemplate:         producttemplates.New(templates),
+		DetailTemplate:         productdetail.New(templates, instances, instances),
+		PublishAttempt:         productpublish.NewWithAttempts(instances),
+		TranslationStore:       i18n.NewContentWriter(db),
+		TranslationInstances:   instances,
+		I18nStaleMarker:        pageSvc,
+		ArchiveInstanceEnsurer: instances,
+		PublishedEntityLocator: instances,
+	})
 	cookieSecret, callbackSecret := carthttp.ResolveSecrets()
 	carts := cartservice.NewService(orders, products, products, mockpaypal.New(callbackSecret), cookieSecret, members, projects)
-	producthttp.RegisterProductSources(entities, collections, products)
+	productMod.RegisterSources(entities, collections)
 	templates.SetImpactSources(pageSvc, instances)
 	projects.SetStructureTemplateOptionsPort(ctports.NewStructureTemplateOptions(templates))
 	projects.SetTemplateExistencePort(templates)
@@ -309,13 +319,17 @@ func (a *assembly) mountModules() {
 	mailhttp.SetupTrackingRoutes(a.router, mail)
 	mailhttp.SetupMailPages(adminPages, mail)
 	webhookhttp.SetupWebhookRoutes(api, webhooks)
-	inventoryhttp.SetupInventoryRoutes(api, inventories, projects)
-	inventoryhttp.SetupInventoryPages(a.registry, adminPages, inventories, projects, products)
+	inventoryMod.Setup(inventoryhttp.InventorySetupDeps{
+		API: api, Registry: a.registry, AdminPages: adminPages,
+		Projects: projects, Products: products,
+	})
 	purchasehttp.SetupPurchaseRoutes(api, purchases)
 	purchasehttp.SetupPurchasePages(a.registry, adminPages, purchases, purchasestock.New(inventories, inventories, inventories), projects, purchasestock.NewCatalog(products, inventories))
-	producthttp.SetupProductRoutes(api, a.router, a.registry, products, products, templates, instances, projects)
-	producthttp.SetupProductPages(a.registry, adminPages, api, products, products, templates, instances, pageSvc, content)
-	producthttp.SetupProductTranslationRoutes(api, adminPages, products)
+	productMod.Setup(producthttp.ProductSetupDeps{
+		API: api, Router: a.router, Registry: a.registry, AdminPages: adminPages,
+		Projects: projects, Templates: templates, Presentations: instances,
+		Pages: pageSvc, Content: content,
+	})
 	contenttemplatehttp.SetupContentTemplatePages(a.registry, adminPages, templates, projects, products, content)
 	blockMod.Setup(api, a.registry, adminPages, pageSvc)
 	navigation.SetWritePorts(navigationservice.NewWriteDepsFromServices(pageSvc, instances, builds))
@@ -359,8 +373,8 @@ func (a *assembly) mountModules() {
 	if err := contentmcp.RegisterContentTools(a.toolReg, content, idem); err != nil {
 		panic(err)
 	}
-	producthttp.RegisterProductTools(a.toolReg, idem, products)
-	inventoryhttp.RegisterInventoryTools(a.toolReg, idem, inventories)
+	productMod.RegisterTools(a.toolReg, idem)
+	inventoryMod.RegisterTools(a.toolReg, idem)
 	orderMod.RegisterTools(a.toolReg, idem)
 	blockMod.RegisterTools(a.toolReg, idem)
 	navigationhttp.RegisterNavigationTools(a.toolReg, navigation)

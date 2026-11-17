@@ -8,6 +8,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -15,12 +16,14 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 const (
@@ -417,4 +420,62 @@ func ProductBackgroundTasks(svc productcontract.ProductService) []lifecycle.Back
 			return starter.StartOutboxWorker(ctx, 0)
 		},
 	}}
+}
+
+// ProductConfig 是 product 模块构造自身所需的依赖。
+type ProductConfig struct {
+	DB *gorm.DB
+
+	Projects     projectcontract.ProjectService
+	MasterData   masterdatacontract.MasterDataService
+	ContentStore i18n.ContentStore
+}
+
+// ProductModule 是 product 模块的装配结果：Service 供其他模块共享。
+type ProductModule struct {
+	Service *productservice.Service
+}
+
+// NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
+func NewProductModule(c ProductConfig) *ProductModule {
+	return &ProductModule{
+		Service: productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore),
+	}
+}
+
+// Link 接齐 product 的晚接端口；组合根可以分批调用。
+func (m *ProductModule) Link(d productservice.ProductLinkDeps) {
+	m.Service.Link(d)
+}
+
+// ProductSetupDeps 是挂载 product 入口时需要的平台句柄与页面读口。
+type ProductSetupDeps struct {
+	API           *mw.RouteGroup
+	Router        *gin.Engine
+	Registry      *mw.Registry
+	AdminPages    *gin.RouterGroup
+	Projects      projectcontract.ProjectService
+	Templates     contenttemplatecontract.ContentTemplateService
+	Presentations presentationcontract.PresentationService
+	Pages         pagecontract.PageService
+	Content       contentcontract.ContentService
+}
+
+// Setup 挂载 product 的 API、后台页面与翻译入口。
+func (m *ProductModule) Setup(d ProductSetupDeps) {
+	SetupProductRoutes(d.API, d.Router, d.Registry, m.Service, m.Service,
+		d.Templates, d.Presentations, d.Projects)
+	SetupProductPages(d.Registry, d.AdminPages, d.API, m.Service, m.Service,
+		d.Templates, d.Presentations, d.Pages, d.Content)
+	SetupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
+}
+
+// RegisterSources 登记商品的实体源与集合源。
+func (m *ProductModule) RegisterSources(entities core.EntitySourceRegistry, collections core.CollectionRegistry) {
+	RegisterProductSources(entities, collections, m.Service)
+}
+
+// RegisterTools 把 product 的 MCP 工具注册到应用工具表。
+func (m *ProductModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
+	RegisterProductTools(tools, idem, m.Service)
 }

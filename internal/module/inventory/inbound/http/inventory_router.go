@@ -1,8 +1,13 @@
 package inventoryhttp
 
 import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
+	inventoryservice "go_wp/internal/module/inventory/service"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -89,4 +94,50 @@ func RegisterInventoryTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
 	} else if err := tools.RegisterAll(reasonTools...); err != nil {
 		panic("变动原因工具注册失败：" + err.Error())
 	}
+}
+
+// InventoryConfig 是 inventory 模块构造自身所需的依赖。
+type InventoryConfig struct {
+	DB *gorm.DB
+
+	Projects     projectcontract.ProjectService
+	CipherSecret string
+	Attachments  inventorycontract.AttachmentResolver
+}
+
+// InventoryModule 是 inventory 模块的装配结果：Service 供其他模块共享。
+type InventoryModule struct {
+	Service *inventoryservice.Service
+}
+
+// NewInventoryModule 构造 inventory 服务；商品侧端口由 Link 在商品就位后接入。
+func NewInventoryModule(c InventoryConfig) *InventoryModule {
+	return &InventoryModule{
+		Service: inventoryservice.NewService(c.DB, c.Projects, c.CipherSecret, c.Attachments),
+	}
+}
+
+// Link 接齐 inventory 的晚接端口。
+func (m *InventoryModule) Link(d inventoryservice.InventoryLinkDeps) {
+	m.Service.Link(d)
+}
+
+// InventorySetupDeps 是挂载 inventory 入口时需要的平台句柄与页面读口。
+type InventorySetupDeps struct {
+	API        *mw.RouteGroup
+	Registry   *mw.Registry
+	AdminPages *gin.RouterGroup
+	Projects   projectcontract.ProjectService
+	Products   productcontract.VariantOptionsReader
+}
+
+// Setup 挂载 inventory 的 API 与后台页面。
+func (m *InventoryModule) Setup(d InventorySetupDeps) {
+	SetupInventoryRoutes(d.API, m.Service, d.Projects)
+	SetupInventoryPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products)
+}
+
+// RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。
+func (m *InventoryModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
+	RegisterInventoryTools(tools, idem, m.Service)
 }
