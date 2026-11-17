@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -72,7 +71,7 @@ func (h *purchasePageHandle) purchasesPageView(c *gin.Context, d *purchasedto.Pu
 func (h *purchasePageHandle) PurchasesPage(c *gin.Context) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "purchase")
 		return
 	}
 	pageview.RenderPage(c, PurchasesPageTemplate, h.purchasesPageView(c, h.purchasesPageFacts(c, q)))

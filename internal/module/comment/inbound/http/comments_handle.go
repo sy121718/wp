@@ -70,7 +70,7 @@ func (h *commentPageHandle) CommentsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	req, err := binding.ParseQuery[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "comment")
 		return
 	}
 	// 页面标题由模板 block 取词，后端不再预取。

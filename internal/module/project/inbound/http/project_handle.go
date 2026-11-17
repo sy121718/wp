@@ -29,7 +29,7 @@ func NewHandle(svc projectcontract.ProjectService) *Handle {
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.CreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	res, err := h.svc.Create(c.Request.Context(), req)
@@ -52,7 +52,7 @@ func (h *Handle) List(c *gin.Context) {
 func (h *Handle) Detail(c *gin.Context) {
 	req, err := binding.ParseQuery[projectdto.DetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	res, err := h.svc.Detail(c.Request.Context(), req)
@@ -66,7 +66,7 @@ func (h *Handle) Detail(c *gin.Context) {
 func (h *Handle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.UpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	res, err := h.svc.Update(c.Request.Context(), req)
@@ -89,7 +89,11 @@ func projectError(c *gin.Context, err error) {
 	default:
 		logger.Scene("project").Error(err, "工程操作失败")
 	}
-	response.ErrorWithMessage(c, status, message)
+	if facing.IsBusinessKey(message) {
+		view.FailStatus(c, status, projectErrScene, facing.New(message))
+		return
+	}
+	view.FailStatus(c, status, projectErrScene, facing.NewText(message))
 }
 
 type ThemeHandle struct {
@@ -101,13 +105,13 @@ func themeError(c *gin.Context, err error) {
 	if status == http.StatusInternalServerError {
 		logger.Scene("theme").Error(err, "主题操作失败")
 	}
-	response.ErrorWithMessage(c, status, key)
+	view.FailStatus(c, status, projectErrScene, facing.New(key))
 }
 
 func (h *ThemeHandle) List(c *gin.Context) {
 	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
 	if err != nil {
-		response.ParamError(c, projectenums.ErrThemeProjectIDEmpty)
+		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
 		return
 	}
 	res, err := h.svc.ListThemes(c.Request.Context(), query.ProjectID)
@@ -121,7 +125,7 @@ func (h *ThemeHandle) List(c *gin.Context) {
 func (h *ThemeHandle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.ThemeCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	res, err := h.svc.CreateTheme(c.Request.Context(), req)
@@ -135,7 +139,7 @@ func (h *ThemeHandle) Create(c *gin.Context) {
 func (h *ThemeHandle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.ThemeUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	res, err := h.svc.UpdateTheme(c.Request.Context(), req)
@@ -149,7 +153,7 @@ func (h *ThemeHandle) Update(c *gin.Context) {
 func (h *ThemeHandle) Activate(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	if err := h.svc.ActivateTheme(c.Request.Context(), req); err != nil {
@@ -162,7 +166,7 @@ func (h *ThemeHandle) Activate(c *gin.Context) {
 func (h *ThemeHandle) Delete(c *gin.Context) {
 	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, projectErrScene)
 		return
 	}
 	if err := h.svc.DeleteTheme(c.Request.Context(), req.ID); err != nil {
@@ -175,7 +179,7 @@ func (h *ThemeHandle) Delete(c *gin.Context) {
 func (h *ThemeHandle) Active(c *gin.Context) {
 	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
 	if err != nil {
-		response.ParamError(c, projectenums.ErrThemeProjectIDEmpty)
+		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
 		return
 	}
 	res, err := h.svc.GetActiveTheme(c.Request.Context(), query.ProjectID)
@@ -192,7 +196,7 @@ func paramBindFail(c *gin.Context, err error) {
 		logger.Scene("project").With("path", c.Request.URL.Path).
 			With("detail", err.Error()).Warn("theme 接口请求绑定失败")
 	}
-	response.ParamError(c)
+	view.FailParam(c, projectErrScene)
 }
 
 func projectErrStatusText(err error, fallbackKey string) (status int, key string) {

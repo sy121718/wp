@@ -99,3 +99,33 @@ func TestFailureWriterIsRequestLocalAndWritesOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestFailStatusKeepsPreRenderedTextFact(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/data", func(c *gin.Context) {
+		FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText("预览编译失败：节点 acc1 缺少内容"))
+	})
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/data", nil))
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("状态码应保持 422，实际 %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "预览编译失败：节点 acc1 缺少内容") {
+		t.Fatalf("已成句的受控消息不得被二次取词改写：%s", rec.Body.String())
+	}
+}
+
+func TestFailParamUsesSharedParamKey(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.GET("/data", func(c *gin.Context) { FailParam(c, "test") })
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/data", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("参数错误应返回 400，实际 %d（body=%s）", rec.Code, rec.Body.String())
+	}
+	if !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("未声明 HTML 的端点应返回 JSON，实际 %q", rec.Header().Get("Content-Type"))
+	}
+}

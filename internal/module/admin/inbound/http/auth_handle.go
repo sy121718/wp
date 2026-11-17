@@ -29,26 +29,26 @@ func (h *Handle) AdminLogin(c *gin.Context) {
 	// 输出仍是既有 JSON 响应；不再按 Content-Type 在 JSON/表单之间自动选择。
 	req, err := binding.ParseJSON[admindto.AdminLoginReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.admin.AdminLogin(c.Request.Context(), req, c.ClientIP())
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
 	if err := auth.SaveCookieSession(c, &auth.CookieSession{
 		SessionID: res.SessionID,
 	}, res.RememberMe); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
 	csrfToken, err := builtin.RotateCSRFToken(c)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -58,16 +58,16 @@ func (h *Handle) AdminLogin(c *gin.Context) {
 func (h *Handle) AdminLogout(c *gin.Context) {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		response.ErrorWithMessage(c, 401, adminenums.MsgUnauthorized)
+		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
 		return
 	}
 	uid, ok := userID.(int64)
 	if !ok {
-		response.ErrorWithMessage(c, 500, adminenums.MsgWrongUserType)
+		view.FailStatus(c, 500, "admin", facing.New(adminenums.MsgWrongUserType))
 		return
 	}
 	if err := h.admin.AdminLogout(c.Request.Context(), uint64(uid)); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -78,7 +78,7 @@ func (h *Handle) AdminLogout(c *gin.Context) {
 	}
 
 	if err := auth.ClearSession(c); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -89,19 +89,19 @@ func (h *Handle) AdminLogout(c *gin.Context) {
 func (h *Handle) AdminProfile(c *gin.Context) {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		response.ErrorWithMessage(c, 401, adminenums.MsgUnauthorized)
+		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
 		return
 	}
 
 	uid, ok := userID.(int64)
 	if !ok {
-		response.ErrorWithMessage(c, 500, adminenums.MsgWrongUserType)
+		view.FailStatus(c, 500, "admin", facing.New(adminenums.MsgWrongUserType))
 		return
 	}
 
 	res, err := h.admin.AdminProfile(c.Request.Context(), uint64(uid))
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -112,7 +112,7 @@ func (h *Handle) AdminProfile(c *gin.Context) {
 func (h *Handle) DevLogin(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.DevLoginReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if !isLoopbackRemote(c.Request.RemoteAddr) {
@@ -177,7 +177,7 @@ func safeRedirect(to string) string {
 func AdminLangSwitch(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.LangSwitchReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	lang, _ := response.NormalizeLang(req.Lang)

@@ -24,13 +24,13 @@ const (
 func (h *Handle) PermList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -39,13 +39,13 @@ func (h *Handle) PermList(c *gin.Context) {
 func (h *Handle) PermDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermDetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermDetail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -54,13 +54,13 @@ func (h *Handle) PermDetail(c *gin.Context) {
 func (h *Handle) PermOptions(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermOptionsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermOptions(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -69,13 +69,13 @@ func (h *Handle) PermOptions(c *gin.Context) {
 func (h *Handle) PermCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.PermCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermCreate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
@@ -84,13 +84,13 @@ func (h *Handle) PermCreate(c *gin.Context) {
 func (h *Handle) PermUpdate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.PermUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermUpdate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
@@ -99,13 +99,13 @@ func (h *Handle) PermUpdate(c *gin.Context) {
 func (h *Handle) PermDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.PermDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.perm.PermDelete(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
@@ -114,12 +114,12 @@ func (h *Handle) PermDelete(c *gin.Context) {
 func (h *Handle) PermissionsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.perm.PermList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	page, limit := req.GetPage(), req.GetLimit()
@@ -171,7 +171,7 @@ func (h *Handle) PermissionsCreate(c *gin.Context) {
 		req.APIMethod = "POST"
 	}
 	if _, err := h.perm.PermCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -201,7 +201,7 @@ func (h *Handle) PermissionsDelete(c *gin.Context) {
 		return
 	}
 	if _, err := h.perm.PermDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -217,7 +217,7 @@ func (h *Handle) PermissionsBulkDelete(c *gin.Context) {
 	}
 	res, err := h.perm.PermDelete(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)

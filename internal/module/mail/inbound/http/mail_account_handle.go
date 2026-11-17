@@ -22,7 +22,7 @@ func (h *mailPageHandle) MailPage(c *gin.Context) {
 
 	aq, err := binding.ParseQuery[maildto.MailAccountQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	accountRows, accountTotal, accountPage, err := h.mail.ListAccountsPage(ctx, "", mailPageNumber(aq.AccountPage), mailListPageSize)

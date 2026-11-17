@@ -24,13 +24,13 @@ const (
 func (h *Handle) MenuTree(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.MenuTreeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	list, err := h.menu.MenuTree(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, list)
@@ -39,13 +39,13 @@ func (h *Handle) MenuTree(c *gin.Context) {
 func (h *Handle) MenuDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.MenuDetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.menu.MenuDetail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -54,12 +54,12 @@ func (h *Handle) MenuDetail(c *gin.Context) {
 func (h *Handle) MenuCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.MenuCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	if err := h.menu.MenuCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -68,12 +68,12 @@ func (h *Handle) MenuCreate(c *gin.Context) {
 func (h *Handle) MenuUpdate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.MenuUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	if err := h.menu.MenuUpdate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -82,12 +82,12 @@ func (h *Handle) MenuUpdate(c *gin.Context) {
 func (h *Handle) MenuDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.MenuDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	if err := h.menu.MenuDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -108,21 +108,21 @@ func adminMenuTreeHas(nodes []admindto.MenuTreeNode, id uint64) bool {
 func (h *Handle) MenusPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.MenuPageListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	page, limit := req.GetPage(), req.GetLimit()
 	keyword := strings.TrimSpace(req.Keyword)
 	res, err := h.menu.MenuPage(c.Request.Context(), page, limit, keyword)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	// 列表页的行内编辑同样要带权限点清单：读失败就让整页失败，
 	// 否则每一行打开抽屉都看不到可绑定的权限点。
 	permChoices, err := h.buildPermChoices(c, nil)
 	if err != nil {
-		response.ErrorStatusAuto(c, "admin.menus", err)
+		view.FailScene(c, "admin.menus", err)
 		return
 	}
 	data := &admindto.MenuListPageResp{
@@ -192,7 +192,7 @@ func (h *Handle) MenusCreate(c *gin.Context) {
 		return
 	}
 	if err := h.menu.MenuCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -239,21 +239,21 @@ func (h *Handle) MenusDelete(c *gin.Context) {
 		return
 	}
 	if len(ids) == 0 {
-		response.ErrorStatusAuto(c, "admin.write", adminenums.BadRequest())
+		view.FailScene(c, "admin.write", adminenums.BadRequest())
 		return
 	}
 	id := ids[0]
 	nodes, err := h.menu.MenuTree(c.Request.Context(), &admindto.MenuTreeReq{})
 	if err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	if !adminMenuTreeHas(nodes, id) {
-		response.ErrorStatusAuto(c, "admin.write", adminenums.Err(adminenums.ErrMenuNotFound))
+		view.FailScene(c, "admin.write", adminenums.Err(adminenums.ErrMenuNotFound))
 		return
 	}
 	if err := h.menu.MenuDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -268,7 +268,7 @@ func (h *Handle) MenusBulkDelete(c *gin.Context) {
 		return
 	}
 	if err := h.menu.MenuDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c)

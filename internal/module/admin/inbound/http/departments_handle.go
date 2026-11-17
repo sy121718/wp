@@ -49,7 +49,7 @@ func flattenAdminDeptNodePtrs(nodes []*admindto.DeptTreeNode, depth int, out *[]
 func (h *Handle) DeptTree(c *gin.Context) {
 	list, err := h.dept.DeptTree(c.Request.Context())
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, list)
@@ -58,12 +58,12 @@ func (h *Handle) DeptTree(c *gin.Context) {
 func (h *Handle) DeptDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.DeptDetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.dept.DeptDetail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -72,11 +72,11 @@ func (h *Handle) DeptDetail(c *gin.Context) {
 func (h *Handle) DeptCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.DeptCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.dept.DeptCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -85,11 +85,11 @@ func (h *Handle) DeptCreate(c *gin.Context) {
 func (h *Handle) DeptUpdate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.DeptUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.dept.DeptUpdate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -98,11 +98,11 @@ func (h *Handle) DeptUpdate(c *gin.Context) {
 func (h *Handle) DeptDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.DeptDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.dept.DeptDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -111,12 +111,12 @@ func (h *Handle) DeptDelete(c *gin.Context) {
 func (h *Handle) DeptUserList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.DeptUserListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.dept.DeptUserList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -125,11 +125,11 @@ func (h *Handle) DeptUserList(c *gin.Context) {
 func (h *Handle) DeptUserSave(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.DeptUserSaveReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.dept.DeptUserSave(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -138,14 +138,14 @@ func (h *Handle) DeptUserSave(c *gin.Context) {
 func (h *Handle) DepartmentsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.DeptPageListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	page, limit := req.GetPage(), req.GetLimit()
 	keyword := strings.TrimSpace(req.Keyword)
 	res, err := h.dept.DeptPage(c.Request.Context(), page, limit, keyword)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	data := &admindto.DepartmentListPageResp{
@@ -169,7 +169,7 @@ func (h *Handle) DepartmentsCreate(c *gin.Context) {
 		return
 	}
 	if err := h.dept.DeptCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -181,7 +181,7 @@ func (h *Handle) DepartmentsUpdate(c *gin.Context) {
 		return
 	}
 	if err := h.dept.DeptUpdate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -196,7 +196,7 @@ func (h *Handle) DepartmentsDelete(c *gin.Context) {
 		return
 	}
 	if err := h.dept.DeptDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -211,7 +211,7 @@ func (h *Handle) DepartmentsBulkDelete(c *gin.Context) {
 		return
 	}
 	if err := h.dept.DeptDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c)

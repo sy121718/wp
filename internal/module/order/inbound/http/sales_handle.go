@@ -14,7 +14,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -48,7 +47,7 @@ func (h *orderSalesPageHandle) SalesOverviewPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.SalesOverviewPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 

@@ -278,13 +278,13 @@ func mailBatchIDsOrFail(c *gin.Context, raw []string) ([]uint64, bool) {
 func (h *Handle) AutomationSave(c *gin.Context) {
 	req, err := binding.ParseJSON[maildto.SaveAutomationReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	item, err := h.svc.SaveAutomation(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, item)
@@ -294,11 +294,11 @@ func (h *Handle) AutomationSave(c *gin.Context) {
 func (h *Handle) AutomationLayout(c *gin.Context) {
 	req, err := binding.ParseJSON[maildto.SaveAutomationLayoutReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	if err := h.svc.SaveAutomationLayout(c.Request.Context(), req); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
@@ -308,7 +308,7 @@ func (h *Handle) AutomationLayout(c *gin.Context) {
 func (h *Handle) AutomationList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailAutomationListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.ListAutomations(c.Request.Context(), &maildto.AutomationListReq{
@@ -317,7 +317,7 @@ func (h *Handle) AutomationList(c *gin.Context) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, res)
@@ -327,12 +327,12 @@ func (h *Handle) AutomationList(c *gin.Context) {
 func (h *Handle) AutomationGet(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	item, err := h.svc.GetAutomation(c.Request.Context(), parseID(query.ID))
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, item)
@@ -342,12 +342,12 @@ func (h *Handle) AutomationGet(c *gin.Context) {
 func (h *Handle) AutomationStatus(c *gin.Context) {
 	req, err := binding.ParseJSON[maildto.SetAutomationStatusReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if err := h.svc.SetAutomationStatus(c.Request.Context(), req); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
@@ -357,11 +357,11 @@ func (h *Handle) AutomationStatus(c *gin.Context) {
 func (h *Handle) AutomationDelete(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	if err := h.svc.DeleteAutomation(c.Request.Context(), parseID(query.ID)); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
@@ -371,17 +371,17 @@ func (h *Handle) AutomationDelete(c *gin.Context) {
 func (h *Handle) AutomationStartRun(c *gin.Context) {
 	req, err := binding.ParseJSON[maildto.AutomationRunReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	started, err := h.svc.StartRun(c.Request.Context(), req.AutomationID, req.ContactID, "manual")
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	if !started {
-		response.ErrorWithMessage(c, http.StatusBadRequest, mailenums.ErrAutomationRunExists)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrAutomationRunExists))
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgAutomationStarted, nil)
@@ -399,7 +399,7 @@ func jsonOutletTr(c *gin.Context) mailTr {
 func (h *Handle) AutomationRunList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailAutomationRunListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.ListAutomationRuns(c.Request.Context(), &maildto.AutomationRunListReq{
@@ -409,7 +409,7 @@ func (h *Handle) AutomationRunList(c *gin.Context) {
 		PageSize:     parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 
@@ -421,12 +421,12 @@ func (h *Handle) AutomationRunList(c *gin.Context) {
 func (h *Handle) AutomationRunDetail(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.AutomationRunDetail(c.Request.Context(), parseID(query.ID))
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	mailRunDetailTexts(jsonOutletTr(c), res)
@@ -437,7 +437,7 @@ func (h *Handle) AutomationRunDetail(c *gin.Context) {
 func (h *Handle) AutomationTick(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailTickQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	limit := query.Limit
@@ -446,7 +446,7 @@ func (h *Handle) AutomationTick(c *gin.Context) {
 	}
 	n, err := h.svc.EnqueueDueRuns(c.Request.Context(), limit)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, gin.H{"queued": n})
@@ -456,12 +456,12 @@ func (h *Handle) AutomationTick(c *gin.Context) {
 func (h *Handle) AccountList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailAccountListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	list, err := h.svc.ListAccounts(c.Request.Context(), query.Purpose)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, list)
@@ -471,7 +471,7 @@ func (h *Handle) AccountList(c *gin.Context) {
 func (h *Handle) AccountSave(c *gin.Context) {
 	req, err := binding.ParseForm[maildto.SaveAccountReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	var item *maildto.AccountItem
@@ -481,7 +481,7 @@ func (h *Handle) AccountSave(c *gin.Context) {
 		item, err = h.svc.CreateAccount(c.Request.Context(), req)
 	}
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, item)
@@ -491,16 +491,16 @@ func (h *Handle) AccountSave(c *gin.Context) {
 func (h *Handle) AccountDelete(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, mailenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrInvalidParam))
 		return
 	}
 	if err := h.svc.DeleteAccount(c.Request.Context(), id); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
@@ -510,16 +510,16 @@ func (h *Handle) AccountDelete(c *gin.Context) {
 func (h *Handle) AccountSetDefault(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, mailenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", facing.New(mailenums.ErrInvalidParam))
 		return
 	}
 	if err := h.svc.SetDefaultAccount(c.Request.Context(), id); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
@@ -529,13 +529,13 @@ func (h *Handle) AccountSetDefault(c *gin.Context) {
 func (h *Handle) AccountTestSend(c *gin.Context) {
 	req, err := binding.ParseForm[maildto.TestSendReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	req.Lang = response.RequestLanguage(c)
 	res, err := h.svc.TestSend(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgTestSent, res)
@@ -545,12 +545,12 @@ func (h *Handle) AccountTestSend(c *gin.Context) {
 func (h *Handle) TemplateList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailTemplateListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	list, err := h.svc.ListTemplates(c.Request.Context(), query.TemplateKey)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, list)
@@ -560,12 +560,12 @@ func (h *Handle) TemplateList(c *gin.Context) {
 func (h *Handle) TemplateSave(c *gin.Context) {
 	req, err := binding.ParseJSON[maildto.SaveTemplateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	item, err := h.svc.UpsertTemplate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, item)
@@ -575,11 +575,11 @@ func (h *Handle) TemplateSave(c *gin.Context) {
 func (h *Handle) TemplateDelete(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailTemplateKeyQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	if err := h.svc.DeleteTemplate(c.Request.Context(), query.TemplateKey, query.Locale); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
@@ -589,7 +589,7 @@ func (h *Handle) TemplateDelete(c *gin.Context) {
 func (h *Handle) ContactList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailContactListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	req := &maildto.ContactFilterReq{
@@ -603,7 +603,7 @@ func (h *Handle) ContactList(c *gin.Context) {
 	}
 	res, err := h.svc.ListContacts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, res)
@@ -613,7 +613,7 @@ func (h *Handle) ContactList(c *gin.Context) {
 func (h *Handle) ContactImport(c *gin.Context) {
 	form, err := binding.ParseForm[maildto.ContactImportFormReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	content := form.Content
@@ -633,7 +633,7 @@ func (h *Handle) ContactImport(c *gin.Context) {
 	}
 	res, err := h.svc.ImportContacts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgImportSuccess, res)
@@ -643,11 +643,11 @@ func (h *Handle) ContactImport(c *gin.Context) {
 func (h *Handle) ContactStatus(c *gin.Context) {
 	req, err := binding.ParseForm[maildto.UpdateContactStatusReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	if err := h.svc.UpdateContactStatus(c.Request.Context(), req); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, nil)
@@ -657,7 +657,7 @@ func (h *Handle) ContactStatus(c *gin.Context) {
 func (h *Handle) CampaignList(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailCampaignListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.ListCampaigns(c.Request.Context(), &maildto.CampaignListReq{
@@ -666,7 +666,7 @@ func (h *Handle) CampaignList(c *gin.Context) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, res)
@@ -676,12 +676,12 @@ func (h *Handle) CampaignList(c *gin.Context) {
 func (h *Handle) CampaignGet(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.GetCampaign(c.Request.Context(), parseID(query.ID))
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.Success(c, res)
@@ -691,12 +691,12 @@ func (h *Handle) CampaignGet(c *gin.Context) {
 func (h *Handle) CampaignSave(c *gin.Context) {
 	req, err := binding.ParseForm[maildto.SaveCampaignReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.SaveCampaign(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgSaveSuccess, res)
@@ -706,11 +706,11 @@ func (h *Handle) CampaignSave(c *gin.Context) {
 func (h *Handle) CampaignDelete(c *gin.Context) {
 	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	if err := h.svc.DeleteCampaign(c.Request.Context(), parseID(query.ID)); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgDeleteSuccess, nil)
@@ -720,12 +720,12 @@ func (h *Handle) CampaignDelete(c *gin.Context) {
 func (h *Handle) CampaignStart(c *gin.Context) {
 	req, err := binding.ParseForm[maildto.StartCampaignReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	res, err := h.svc.StartCampaign(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "mail", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
 	response.SuccessWithMessage(c, mailenums.MsgCampaignStarted, res)

@@ -6,7 +6,6 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -19,7 +18,7 @@ const (
 func (h *ProductPageHandle) ProductPublishRecordPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductPublishRecordPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -45,7 +44,7 @@ type publishAttemptHandle struct {
 func (h *publishAttemptHandle) ProductPublishAttempts(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.PublishAttemptListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.reader.ProductPublishAttempts(c.Request.Context(), req)

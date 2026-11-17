@@ -165,7 +165,7 @@ func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
 func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "navigation")
 		return
 	}
 	data, err := h.buildNavigationsData(c, query)
@@ -504,7 +504,7 @@ func navigationTranslationContext() string {
 func (h *navigationTranslationHandle) NavigationTranslations(c *gin.Context) {
 	query, err := binding.ParseQuery[navigationdto.NavigationTranslationsQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "navigation")
 		return
 	}
 	projectID := strings.TrimSpace(query.Project)

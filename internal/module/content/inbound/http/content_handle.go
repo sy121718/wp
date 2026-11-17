@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 type Handle struct {
@@ -29,12 +30,12 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[contentdto.CreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "content")
 		return
 	}
 	res, err := h.svc.Create(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgCreateSuccess, res)
@@ -43,12 +44,12 @@ func (h *Handle) Create(c *gin.Context) {
 func (h *Handle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[contentdto.UpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "content")
 		return
 	}
 	res, err := h.svc.Update(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgUpdateSuccess, res)
@@ -59,12 +60,12 @@ func (h *Handle) Update(c *gin.Context) {
 func (h *Handle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[contentdto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "content")
 		return
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusNotFound, "content", err)
+		pageview.FailStatus(c, http.StatusNotFound, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgDetailSuccess, res)
@@ -73,12 +74,12 @@ func (h *Handle) Get(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[contentdto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "content")
 		return
 	}
 	list, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgListSuccess, list)
@@ -88,7 +89,7 @@ func (h *Handle) Collections(c *gin.Context) {
 	if h.collections != nil {
 		items, err := h.collections.CollectionSchemas(c.Request.Context())
 		if err != nil {
-			response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+			pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 			return
 		}
 		response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
@@ -97,12 +98,12 @@ func (h *Handle) Collections(c *gin.Context) {
 	}
 	provider, ok := h.svc.(core.CollectionSchemaProvider)
 	if !ok {
-		response.ErrorWithMessage(c, http.StatusBadRequest, contentenums.ErrCollectionUnsupported)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", facing.New(contentenums.ErrCollectionUnsupported))
 		return
 	}
 	items, err := provider.CollectionSchemas(c.Request.Context())
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
@@ -131,11 +132,11 @@ func collectionSchemasForJSON(c *gin.Context, items []core.CollectionSchema) []c
 func (h *Handle) Delete(c *gin.Context) {
 	req, err := binding.ParseForm[contentdto.DeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "content")
 		return
 	}
 	if err := h.svc.Delete(c.Request.Context(), req); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "content", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "content", err)
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgDeleteSuccess, nil)

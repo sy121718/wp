@@ -198,9 +198,9 @@ func TestWorkbenchPageExitsVsPreviewEndpointShapes(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrMissingPageID)",
-		"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrPageNotFound)",
-		"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrDraftEncodeFailed)",
+		"pageview.FailStatus(c, http.StatusBadRequest, \"workbench\", facing.New(workbenchenums.ErrMissingPageID))",
+		"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrPageNotFound))",
+		"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrDraftEncodeFailed))",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("整页失败出口缺 %q", want)
@@ -543,34 +543,34 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		{
 			"func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {",
 			[]string{
-				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrBlockNotFound)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrBlockEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaBuildFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)",
+				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrBlockNotFound))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrBlockEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},
 		},
 		{
 			"func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, rawEntityID, rawProjectID string) {",
 			[]string{
-				"response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplateEditNotAssembled)",
-				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrTemplateNotFound)",
-				"response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrStructureTemplatePreviewNotAssembled)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrTemplateEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaBuildFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)",
+				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))",
+				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrTemplateNotFound))",
+				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrTemplateEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},
 		},
 		{
 			"func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string) {",
 			[]string{
-				"response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrInstanceEditNotAssembled)",
-				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrInstanceNotFound)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrDraftEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaBuildFailed)",
-				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)",
+				"pageview.FailStatus(c, http.StatusServiceUnavailable, \"workbench\", facing.New(workbenchenums.ErrInstanceEditNotAssembled))",
+				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrInstanceNotFound))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrDraftEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))",
+				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))",
 			},
 		},
 	}

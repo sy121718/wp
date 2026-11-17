@@ -56,7 +56,7 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
 	projects, err := h.projects.List(ctx)

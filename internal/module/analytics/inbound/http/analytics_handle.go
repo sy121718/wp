@@ -89,12 +89,12 @@ func (h *Handle) Collect(c *gin.Context) {
 func (h *Handle) Summary(c *gin.Context) {
 	req, err := binding.ParseQuery[analyticsdto.SummaryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, analyticsErrScene)
 		return
 	}
 	res, err := h.svc.Summary(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, analyticsErrScene, err)
+		pageview.FailScene(c, analyticsErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -119,14 +119,14 @@ func NewAnalyticsPageHandle(analytics analyticscontract.AnalyticsService,
 func (h *analyticsPageHandle) AnalyticsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[analyticsdto.AnalyticsPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, analyticsErrScene)
 		return
 	}
 
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		response.ErrorStatusAuto(c, analyticsErrScene, err)
+		pageview.FailScene(c, analyticsErrScene, err)
 		return
 	}
 
@@ -156,7 +156,7 @@ func (h *analyticsPageHandle) AnalyticsPage(c *gin.Context) {
 			ProjectID: selected, From: from, To: to, PathPage: page, PathLimit: limit,
 		})
 		if serr != nil {
-			response.ErrorStatusAuto(c, analyticsErrScene, serr)
+			pageview.FailScene(c, analyticsErrScene, serr)
 			return
 		}
 		if res != nil {

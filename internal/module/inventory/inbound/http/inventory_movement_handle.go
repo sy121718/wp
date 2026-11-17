@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/money"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -23,7 +22,7 @@ const InventoryMovementsPageTemplate = "admin/inventory/inventory_movements.html
 func (h *inventoryPageHandle) InventoryMovementsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.MovementPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	data, err := h.movementsData(c, query)

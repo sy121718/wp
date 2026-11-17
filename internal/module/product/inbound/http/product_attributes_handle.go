@@ -19,7 +19,7 @@ const ProductAttributesPageTemplate = "admin/product/product_attributes.html"
 func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -74,12 +74,12 @@ func (h *ProductHandle) SetAttributeValues(c *gin.Context) {
 func (h *ProductHandle) GetAttribute(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetAttributeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.GetAttribute(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -88,12 +88,12 @@ func (h *ProductHandle) GetAttribute(c *gin.Context) {
 func (h *ProductHandle) ListAttributes(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListAttributeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListAttributes(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)

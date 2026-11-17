@@ -70,5 +70,10 @@ func FailStatus(c *gin.Context, status int, scene string, err error) {
 			return
 		}
 	}
+	// 已成句的受控消息不再二次取词：保留调用方按请求语言完成的全句与参数替换。
+	if text, ok := facing.MessageTextOf(err); ok {
+		response.ErrorWithMessage(c, status, text)
+		return
+	}
 	response.ErrorAuto(c, status, scene, err)
 }

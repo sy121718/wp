@@ -24,7 +24,6 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -153,7 +152,7 @@ func RequireVisitorOrderUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		if visitorOrderUserID(c) == 0 {
-			response.ErrorStatusAuto(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
+			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
 			return
 		}

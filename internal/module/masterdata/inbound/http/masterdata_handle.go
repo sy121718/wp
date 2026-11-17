@@ -46,12 +46,12 @@ func NewHandle(svc masterdatacontract.MasterDataService) *Handle { return &Handl
 func (h *Handle) ListChanges(c *gin.Context) {
 	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "masterdata")
 		return
 	}
 	list, err := h.svc.ListChanges(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "masterdata", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
 	}
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
@@ -60,12 +60,12 @@ func (h *Handle) ListChanges(c *gin.Context) {
 func (h *Handle) CountChanges(c *gin.Context) {
 	req, err := binding.ParseQuery[masterdatadto.ListChangeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "masterdata")
 		return
 	}
 	total, err := h.svc.CountChanges(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "masterdata", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
 	}
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, gin.H{"total": total})
@@ -74,12 +74,12 @@ func (h *Handle) CountChanges(c *gin.Context) {
 func (h *Handle) ListEntities(c *gin.Context) {
 	req, err := binding.ParseQuery[masterdatadto.ListEntityReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "masterdata")
 		return
 	}
 	list, err := h.svc.ListEntities(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "masterdata", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
 	}
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, list)
@@ -88,12 +88,12 @@ func (h *Handle) ListEntities(c *gin.Context) {
 func (h *Handle) EntityTimeline(c *gin.Context) {
 	req, err := binding.ParseQuery[masterdatadto.EntityTimelineReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "masterdata")
 		return
 	}
 	res, err := h.svc.EntityTimeline(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "masterdata", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "masterdata", err)
 		return
 	}
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, res)
@@ -149,7 +149,7 @@ func masterDataEntityValues(f masterdatadto.ChangesFilter, projectID, entityType
 func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 	query, err := binding.ParseQuery[masterdatadto.ChangesPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "masterdata")
 		return
 	}
 

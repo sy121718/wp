@@ -9,7 +9,6 @@ import (
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -32,14 +31,14 @@ func NewSEOPageHandle(analytics analyticscontract.AnalyticsService,
 func (h *seoPageHandle) SEOPage(c *gin.Context) {
 	query, err := binding.ParseQuery[analyticsdto.SEOPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "analytics")
 		return
 	}
 
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		response.ErrorStatusAuto(c, analyticsErrScene, err)
+		pageview.FailScene(c, analyticsErrScene, err)
 		return
 	}
 
@@ -62,7 +61,7 @@ func (h *seoPageHandle) SEOPage(c *gin.Context) {
 			PathLimit: 10,
 		})
 		if summaryErr != nil {
-			response.ErrorStatusAuto(c, analyticsErrScene, summaryErr)
+			pageview.FailScene(c, analyticsErrScene, summaryErr)
 			return
 		}
 		if summary != nil {

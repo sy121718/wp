@@ -65,7 +65,7 @@ func NewOrderCreatePageHandle(orders ordercontract.OrderService,
 func (h *orderCreatePageHandle) OrderCreatePage(c *gin.Context) {
 	query, err := binding.ParseQuery[orderdto.OrderCreatePageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	form := orderdto.OrderNewFormResp{

@@ -22,7 +22,7 @@ const (
 func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -47,12 +47,12 @@ func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	result, err := h.svc.SearchCategoryParents(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, result)
@@ -62,7 +62,7 @@ func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
 func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -95,12 +95,12 @@ func (h *ProductHandle) UpdateCategory(c *gin.Context) {
 func (h *ProductHandle) GetCategory(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetCategoryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.GetCategory(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -109,12 +109,12 @@ func (h *ProductHandle) GetCategory(c *gin.Context) {
 func (h *ProductHandle) ListCategories(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListCategoryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListCategories(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
@@ -170,12 +170,12 @@ func (h *ProductHandle) UpdateBrand(c *gin.Context) {
 func (h *ProductHandle) GetBrand(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetBrandReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.GetBrand(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -184,12 +184,12 @@ func (h *ProductHandle) GetBrand(c *gin.Context) {
 func (h *ProductHandle) ListBrands(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListBrandReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListBrands(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)

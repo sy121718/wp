@@ -22,7 +22,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
@@ -79,7 +78,7 @@ func (h *Handle) Dashboard(c *gin.Context) {
 		logger.Scene("workbench").Error(err, "概览数据读取失败")
 		// 页面 GET 失败一律 JSON（AGENTS：没有失败页）。概览读不到不是「渲染一个空页」，
 		// 否则前端既拿不到真实状态码，也没法把失败与「本来就没有数据」区分开。
-		response.ErrorStatusAuto(c, "workbench.dashboard", err)
+		pageview.FailScene(c, "workbench.dashboard", err)
 		return
 	}
 

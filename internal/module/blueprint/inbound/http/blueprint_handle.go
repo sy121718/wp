@@ -10,6 +10,7 @@ import (
 	blueprintenums "go_wp/internal/module/blueprint/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 type Handle struct {
@@ -23,12 +24,12 @@ func NewHandle(svc blueprintcontract.BlueprintService) *Handle {
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[blueprintdto.CreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	res, err := h.svc.Create(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgCreateSuccess, res)
@@ -37,12 +38,12 @@ func (h *Handle) Create(c *gin.Context) {
 func (h *Handle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[blueprintdto.UpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	res, err := h.svc.Update(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgUpdateSuccess, res)
@@ -51,12 +52,12 @@ func (h *Handle) Update(c *gin.Context) {
 func (h *Handle) Publish(c *gin.Context) {
 	req, err := binding.ParseJSON[blueprintdto.PublishReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	res, err := h.svc.Publish(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgPublishSuccess, res)
@@ -68,12 +69,12 @@ func (h *Handle) Publish(c *gin.Context) {
 func (h *Handle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[blueprintdto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusNotFound, "blueprint", err)
+		pageview.FailStatus(c, http.StatusNotFound, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgDetailSuccess, res)
@@ -82,12 +83,12 @@ func (h *Handle) Get(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[blueprintdto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	list, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgListSuccess, list)
@@ -96,11 +97,11 @@ func (h *Handle) List(c *gin.Context) {
 func (h *Handle) Delete(c *gin.Context) {
 	req, err := binding.ParseJSON[blueprintdto.DeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	if err := h.svc.Delete(c.Request.Context(), req); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.SuccessWithMessage(c, blueprintenums.MsgDeleteSuccess, nil)
@@ -109,12 +110,12 @@ func (h *Handle) Delete(c *gin.Context) {
 func (h *Handle) Init(c *gin.Context) {
 	req, err := binding.ParseQuery[blueprintdto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "blueprint")
 		return
 	}
 	doc, err := h.svc.InitPageDocument(c.Request.Context(), req.ID)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "blueprint", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
 		return
 	}
 	response.Success(c, doc)

@@ -57,12 +57,12 @@ import (
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	publish "go_wp/pkg/publish"
-	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 )
 
@@ -558,13 +558,13 @@ func notFoundHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 
 		if isControlPlanePath(c.Request.URL.Path) {
-			response.NotFound(c, "请求的资源不存在")
+			view.FailStatus(c, 404, "router", facing.New("请求的资源不存在"))
 			return
 		}
 		if serveSiteNotFoundPage(c, siteFaceRootPath) {
 			return
 		}
-		response.NotFound(c, "请求的资源不存在")
+		view.FailStatus(c, 404, "router", facing.New("请求的资源不存在"))
 	}
 }
 

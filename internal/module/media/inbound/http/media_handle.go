@@ -63,12 +63,12 @@ func mediaLibJsVer() string {
 func (h *Handle) Upload(c *gin.Context) {
 	var form mediadto.UploadReq
 	if err := c.ShouldBindWith(&form, ginbinding.FormMultipart); err != nil || form.File == nil {
-		response.ParamError(c, mediaenums.ErrUploadEmpty)
+		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
 		return
 	}
 	att, err := h.svc.Upload(c.Request.Context(), form.File, form.CategoryIDValue())
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, att)
@@ -77,13 +77,13 @@ func (h *Handle) Upload(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[mediadto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 
 	resp, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusInternalServerError, "media", err)
+		pageview.FailStatus(c, http.StatusInternalServerError, "media", err)
 		return
 	}
 	response.Success(c, resp)
@@ -92,13 +92,13 @@ func (h *Handle) List(c *gin.Context) {
 func (h *Handle) Detail(c *gin.Context) {
 	req, err := binding.ParseQuery[mediadto.DetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 
 	att, err := h.svc.Detail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, att)
@@ -107,12 +107,12 @@ func (h *Handle) Detail(c *gin.Context) {
 func (h *Handle) Delete(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.DeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 
 	if err := h.svc.Delete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, nil)
@@ -122,22 +122,22 @@ func (h *Handle) Replace(c *gin.Context) {
 	// 替换是明确的 multipart 上传：文件头与 id 一起绑定，只解析一次请求体。
 	var form mediadto.ReplaceReq
 	if err := c.ShouldBindWith(&form, ginbinding.FormMultipart); err != nil {
-		response.ParamError(c, mediaenums.MsgBadRequest)
+		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
 		return
 	}
 	if form.ID == 0 {
-		response.ParamError(c, mediaenums.MsgBadRequest)
+		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
 		return
 	}
 	if form.File == nil {
-		response.ParamError(c, mediaenums.ErrUploadEmpty)
+		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
 		return
 	}
 	id := form.ID
 	file := form.File
 	att, err := h.svc.Replace(c.Request.Context(), id, file)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "media", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "media", err)
 		return
 	}
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, att)
@@ -146,12 +146,12 @@ func (h *Handle) Replace(c *gin.Context) {
 func (h *Handle) References(c *gin.Context) {
 	query, err := binding.ParseQuery[mediadto.ReferencesQuery](c)
 	if err != nil {
-		response.ParamError(c, mediaenums.MsgBadRequest)
+		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
 		return
 	}
 	refs, err := h.svc.References(c.Request.Context(), query.ID)
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, refs)
@@ -160,7 +160,7 @@ func (h *Handle) References(c *gin.Context) {
 func (h *Handle) CategoryTree(c *gin.Context) {
 	tree, err := h.svc.CategoryTree(c.Request.Context())
 	if err != nil {
-		response.ErrorAuto(c, http.StatusInternalServerError, "media", err)
+		pageview.FailStatus(c, http.StatusInternalServerError, "media", err)
 		return
 	}
 	response.Success(c, tree)
@@ -169,12 +169,12 @@ func (h *Handle) CategoryTree(c *gin.Context) {
 func (h *Handle) CategoryCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.CategoryCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 	res, err := h.svc.CreateCategory(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, res)
@@ -183,11 +183,11 @@ func (h *Handle) CategoryCreate(c *gin.Context) {
 func (h *Handle) CategoryUpdate(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.CategoryUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 	if err := h.svc.UpdateCategory(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, nil)
@@ -196,11 +196,11 @@ func (h *Handle) CategoryUpdate(c *gin.Context) {
 func (h *Handle) CategoryDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.CategoryDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 	if err := h.svc.DeleteCategory(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, nil)
@@ -209,11 +209,11 @@ func (h *Handle) CategoryDelete(c *gin.Context) {
 func (h *Handle) UpdateAttachment(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.AttachmentUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 	if err := h.svc.UpdateAttachment(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, nil)
@@ -222,12 +222,12 @@ func (h *Handle) UpdateAttachment(c *gin.Context) {
 func (h *Handle) GenerateVariants(c *gin.Context) {
 	req, err := binding.ParseJSON[mediadto.VariantsGenerateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "media")
 		return
 	}
 	variants, err := h.svc.GenerateVariants(c.Request.Context(), req.ID)
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, variants)
@@ -236,13 +236,13 @@ func (h *Handle) GenerateVariants(c *gin.Context) {
 func (h *Handle) Download(c *gin.Context) {
 	query, err := binding.ParseQuery[mediadto.DownloadQuery](c)
 	if err != nil {
-		response.ParamError(c, mediaenums.MsgBadRequest)
+		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
 		return
 	}
 
 	plan, err := h.svc.BuildDownloadPlan(c.Request.Context(), query.ID, response.RequestLanguage(c))
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	writeZipResponse(c, plan)
@@ -251,17 +251,17 @@ func (h *Handle) Download(c *gin.Context) {
 func (h *Handle) DownloadBatch(c *gin.Context) {
 	query, err := binding.ParseQuery[mediadto.DownloadBatchQuery](c)
 	if err != nil {
-		response.ParamError(c, mediaenums.ErrDownloadEmpty)
+		pageview.FailMessage(c, "media", mediaenums.ErrDownloadEmpty, "")
 		return
 	}
 	ids := parseIDList(query.IDs)
 	if len(ids) == 0 {
-		response.ParamError(c, mediaenums.ErrDownloadEmpty)
+		pageview.FailMessage(c, "media", mediaenums.ErrDownloadEmpty, "")
 		return
 	}
 	plan, err := h.svc.BuildBatchDownloadPlan(c.Request.Context(), ids, response.RequestLanguage(c))
 	if err != nil {
-		response.ErrorStatusAuto(c, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	writeZipResponse(c, plan)
@@ -366,5 +366,5 @@ func paramBindFail(c *gin.Context, err error) {
 		logger.Scene("media").With("path", c.Request.URL.Path).
 			With("detail", err.Error()).Warn("media 接口请求绑定失败")
 	}
-	response.ParamError(c)
+	pageview.FailParam(c, "media")
 }

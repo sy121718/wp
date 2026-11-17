@@ -11,8 +11,10 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 const maxCallbackBody = 64 << 10
@@ -28,12 +30,12 @@ func NewCallbackHandle(svc cartcontract.CartService) *CallbackHandle {
 func (h *CallbackHandle) PaymentCallback(c *gin.Context) {
 	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, maxCallbackBody))
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusBadRequest, cartenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "cart", facing.New(cartenums.ErrInvalidParam))
 		return
 	}
 	query, err := binding.ParseQuery[cartdto.PaymentCallbackQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	headers := make(map[string]string, len(c.Request.Header))
@@ -50,10 +52,10 @@ func (h *CallbackHandle) PaymentCallback(c *gin.Context) {
 	})
 	if serr != nil {
 		if msg := callbackErrorKey(serr.Error()); msg != "" {
-			response.ErrorWithMessage(c, http.StatusBadRequest, msg)
+			pageview.FailStatus(c, http.StatusBadRequest, "cart", facing.New(msg))
 		} else {
 			logger.Scene("cart").Error(serr, "支付回调处理失败")
-			response.ErrorWithMessage(c, http.StatusBadRequest, cartenums.ErrInternal)
+			pageview.FailStatus(c, http.StatusBadRequest, "cart", facing.New(cartenums.ErrInternal))
 		}
 		return
 	}

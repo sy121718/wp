@@ -7,7 +7,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gin-gonic/gin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
@@ -20,6 +19,8 @@ import (
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -97,12 +98,12 @@ func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
 func (h *blockPageHandle) BlocksList(c *gin.Context) {
 	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, blockErrScene)
 		return
 	}
 	projects, err := h.projects.List(c.Request.Context())
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusInternalServerError, response.InternalKey)
+		pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
 		return
 	}
 	data := &blockdto.BlocksPageData{
@@ -118,7 +119,7 @@ func (h *blockPageHandle) BlocksList(c *gin.Context) {
 	if data.SelectedProject != "" {
 		blocks, err := h.blocks.List(c.Request.Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
-			response.ErrorWithMessage(c, http.StatusInternalServerError, response.InternalKey)
+			pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
 			return
 		}
 		data.Headers = toBlockRows(blocks, "header")

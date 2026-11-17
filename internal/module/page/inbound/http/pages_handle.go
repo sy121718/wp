@@ -57,6 +57,28 @@ func pageMsgText(c *gin.Context, m pageMsg) string {
 	return response.MsgText(c, m)
 }
 
+// pageMsgErr 把消息事实转成错误事实，保留 key、兜底与位置参数。
+func pageMsgErr(m pageMsg) error {
+	key := strings.TrimSpace(m.Key)
+	fallback := strings.TrimSpace(m.Fallback)
+	if len(m.Args) > 0 {
+		if key == "" {
+			key = fallback
+		}
+		key += "|" + strings.Join(m.Args, "|")
+	}
+	if key == "" {
+		key = fallback
+	}
+	if key == "" {
+		return facing.New(response.InternalKey)
+	}
+	if fallback == "" {
+		return facing.New(key)
+	}
+	return facing.NewMessage(key, fallback)
+}
+
 const pageErrScene = "page"
 
 func pageErrMsg(c *gin.Context, err error) pageMsg {
@@ -465,12 +487,12 @@ func NewHandle(svc pagecontract.PageService) *Handle {
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.CreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.Create(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgPageCreated, res)
@@ -479,12 +501,12 @@ func (h *Handle) Create(c *gin.Context) {
 func (h *Handle) Detail(c *gin.Context) {
 	req, err := binding.ParseQuery[pagedto.DetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.Detail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgPageDetail, res)
@@ -493,12 +515,12 @@ func (h *Handle) Detail(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[pagedto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -507,12 +529,12 @@ func (h *Handle) List(c *gin.Context) {
 func (h *Handle) SaveDraft(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.SaveDraftReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.SaveDraft(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgDraftSaved, res)
@@ -521,12 +543,12 @@ func (h *Handle) SaveDraft(c *gin.Context) {
 func (h *Handle) Build(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.BuildReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.Build(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgBuildReady, res)
@@ -535,14 +557,14 @@ func (h *Handle) Build(c *gin.Context) {
 func (h *Handle) Publish(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.PublishReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	if req.AllLangs {
 
 		res, err := h.svc.PublishAllLanguages(c.Request.Context(), req)
 		if err != nil {
-			response.ErrorStatusAuto(c, pageErrScene, err)
+			pageview.FailScene(c, pageErrScene, err)
 			return
 		}
 		response.SuccessWithMessage(c, pageenums.MsgPublished, res)
@@ -550,7 +572,7 @@ func (h *Handle) Publish(c *gin.Context) {
 	}
 	res, err := h.svc.Publish(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgPublished, res)
@@ -559,12 +581,12 @@ func (h *Handle) Publish(c *gin.Context) {
 func (h *Handle) RebuildArtifact(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.RebuildArtifactReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.RebuildArtifact(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -573,12 +595,12 @@ func (h *Handle) RebuildArtifact(c *gin.Context) {
 func (h *Handle) GarbageCollectArtifacts(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.GCArtifactsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.GarbageCollectArtifacts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -587,12 +609,12 @@ func (h *Handle) GarbageCollectArtifacts(c *gin.Context) {
 func (h *Handle) SEOPatrol(c *gin.Context) {
 	req, err := binding.ParseQuery[pagedto.SEOPatrolReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.SEOPatrol(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -601,7 +623,7 @@ func (h *Handle) SEOPatrol(c *gin.Context) {
 func (h *Handle) AuditPublication(c *gin.Context) {
 	res, err := h.svc.AuditPublication(c.Request.Context())
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -610,12 +632,12 @@ func (h *Handle) AuditPublication(c *gin.Context) {
 func (h *Handle) Rollback(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.RollbackReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.Rollback(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgRollbackDone, res)
@@ -624,12 +646,12 @@ func (h *Handle) Rollback(c *gin.Context) {
 func (h *Handle) UpdateURL(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.UpdateURLReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.UpdateURL(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgURLUpdated, res)
@@ -638,11 +660,11 @@ func (h *Handle) UpdateURL(c *gin.Context) {
 func (h *Handle) Delete(c *gin.Context) {
 	req, err := binding.ParseJSON[pagedto.DeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	if err := h.svc.Delete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgPageDeleted, nil)
@@ -651,12 +673,12 @@ func (h *Handle) Delete(c *gin.Context) {
 func (h *Handle) ListRevisions(c *gin.Context) {
 	req, err := binding.ParseQuery[pagedto.RevisionReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, pageErrScene)
 		return
 	}
 	res, err := h.svc.ListRevisions(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, pageErrScene, err)
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, pageenums.MsgRevisionsListed, res)
@@ -701,13 +723,13 @@ func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
 	version, err := strconv.ParseInt(strings.TrimSpace(req.Version), 10, 64)
 	if pageID == "" || err != nil || h.pages == nil {
 
-		response.ErrorWithMessage(c, http.StatusBadRequest, pageenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, facing.New(pageenums.ErrInvalidParam))
 		return
 	}
 	revs, err := h.pages.ListRevisions(ctx, &pagecontract.RevisionReq{PageID: pageID})
 	if err != nil {
 		logger.Scene("page").With("page_id", pageID).Error(err, "读取页面修订失败")
-		response.ErrorWithMessage(c, http.StatusInternalServerError, response.InternalKey)
+		pageview.FailStatus(c, http.StatusInternalServerError, pageErrScene, facing.New(response.InternalKey))
 		return
 	}
 	var target *pagecontract.RevisionResp
@@ -718,12 +740,12 @@ func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
 		}
 	}
 	if target == nil {
-		response.ErrorWithMessage(c, http.StatusNotFound, pageenums.ErrRevisionNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, pageErrScene, facing.New(pageenums.ErrRevisionNotFound))
 		return
 	}
 	page, err := h.pageOf(c, pageID)
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusNotFound, pageenums.ErrPageNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, pageErrScene, facing.New(pageenums.ErrPageNotFound))
 		return
 	}
 	res, err := h.pages.SaveDraft(ctx, &pagecontract.SaveDraftReq{
@@ -733,7 +755,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
 	if err != nil {
 
 		logger.Scene("page").With("page_id", pageID).Error(err, "恢复页面修订失败")
-		response.ErrorWithMessage(c, http.StatusConflict, pageenums.ErrDraftVersionConflict)
+		pageview.FailStatus(c, http.StatusConflict, pageErrScene, facing.New(pageenums.ErrDraftVersionConflict))
 		return
 	}
 	response.Success(c, gin.H{"draftVersion": res.DraftVersion})

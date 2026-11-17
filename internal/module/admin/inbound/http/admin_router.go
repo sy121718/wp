@@ -17,7 +17,6 @@ import (
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 )
 
@@ -346,7 +345,7 @@ func (m *AdminModule) Tasks() []lifecycle.BackgroundTask {
 func bindAdminForm[T any](c *gin.Context) (*T, bool) {
 	req, err := binding.ParseForm[T](c)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, adminenums.BadRequest())
+		view.FailScene(c, adminErrScene, adminenums.BadRequest())
 		return nil, false
 	}
 	return req, true
@@ -362,7 +361,7 @@ func rejectBulkDeleteOverLimit(c *gin.Context, ids []uint64) bool {
 		raw = append(raw, strconv.FormatUint(id, 10))
 	}
 	if _, err := bulkids.Normalize(raw); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return true
 	}
 	return false

@@ -15,7 +15,9 @@ var stateAssertionGapBaseline = map[string]bool{
 }
 
 var statusAssertionMarkers = []string{
-	"StatusBadRequest", "StatusInternalServerError",
+	"StatusBadRequest", "StatusInternalServerError", "StatusNotFound",
+	"StatusConflict", "StatusForbidden", "StatusUnauthorized",
+	"StatusUnprocessableEntity", "StatusRequestEntityTooLarge", "StatusTooManyRequests",
 	"!= 400", "!= 500", "== 400", "== 500",
 }
 
@@ -36,7 +38,7 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 			return nil
 		}
 		raw, rerr := os.ReadFile(path)
-		if rerr != nil || !strings.Contains(string(raw), "response.ErrorAuto") {
+		if rerr != nil || !usesUnifiedFailureExit(string(raw)) {
 			return nil
 		}
 		rel := strings.TrimPrefix(slashed, moduleRoot+"/")
@@ -52,12 +54,22 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 
 	var gaps []string
 	for mod := range consumers {
-		dir := filepath.Join(testRoot, mod)
-		if _, statErr := os.Stat(dir); statErr != nil {
-			gaps = append(gaps, mod)
-			continue
+		// 路由级状态断言既可以在模块 feature，也可以在模块内的路由/handler 测试里。
+		checked := false
+		for _, dir := range []string{
+			filepath.Join(testRoot, mod),
+			filepath.Join(moduleRoot, mod, "inbound", "http"),
+		} {
+			if info, statErr := os.Stat(dir); statErr != nil || !info.IsDir() {
+				continue
+			}
+			checked = true
+			if dirHasStatusAssertion(dir) {
+				checked = false
+				break
+			}
 		}
-		if !dirHasStatusAssertion(dir) {
+		if checked {
 			gaps = append(gaps, mod)
 		}
 	}
@@ -78,6 +90,18 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 			t.Errorf("基线里的 %s 已经不在缺口里（已有断言或已不再使用 ErrorAuto），请从 stateAssertionGapBaseline 删掉", mod)
 		}
 	}
+}
+
+// usesUnifiedFailureExit 识别经 pkg/view 统一失败出口写入的模块。
+func usesUnifiedFailureExit(src string) bool {
+	for _, marker := range []string{
+		".FailStatus(", ".FailScene(", ".FailParam(", ".FailMessage(",
+	} {
+		if strings.Contains(src, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 func dirHasStatusAssertion(dir string) bool {

@@ -12,6 +12,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
@@ -27,13 +28,13 @@ const (
 func (h *Handle) AdminList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.admin.AdminList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -43,13 +44,13 @@ func (h *Handle) AdminList(c *gin.Context) {
 func (h *Handle) AdminDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminDetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	res, err := h.admin.AdminDetail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -59,12 +60,12 @@ func (h *Handle) AdminDetail(c *gin.Context) {
 func (h *Handle) AdminCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.AdminCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.admin.AdminCreate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -73,12 +74,12 @@ func (h *Handle) AdminCreate(c *gin.Context) {
 func (h *Handle) AdminEdit(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.AdminEditReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.admin.AdminEdit(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -87,20 +88,20 @@ func (h *Handle) AdminEdit(c *gin.Context) {
 func (h *Handle) AdminDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.AdminDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		response.ErrorWithMessage(c, 401, adminenums.MsgUnauthorized)
+		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
 		return
 	}
 	req.OperatorID = uid
 
 	res, err := h.admin.AdminDelete(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 
@@ -110,12 +111,12 @@ func (h *Handle) AdminDelete(c *gin.Context) {
 func (h *Handle) AdminRoleList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminRoleListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.admin.AdminRoleList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -144,12 +145,12 @@ func (h *Handle) AdminRoleSave(c *gin.Context) {
 func (h *Handle) AdminMenuList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminMenuListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.admin.AdminMenuList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -179,12 +180,12 @@ func (h *Handle) AdminMenuSave(c *gin.Context) {
 func (h *Handle) AdministratorsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.AdminListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.admin.AdminList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	name := strings.TrimSpace(req.Name)
@@ -212,7 +213,7 @@ func (h *Handle) AdministratorsCreate(c *gin.Context) {
 		return
 	}
 	if _, err := h.admin.AdminCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -224,7 +225,7 @@ func (h *Handle) AdministratorsUpdate(c *gin.Context) {
 		return
 	}
 	if _, err := h.admin.AdminEdit(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -240,7 +241,7 @@ func (h *Handle) AdministratorsDelete(c *gin.Context) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if _, err := h.admin.AdminDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -257,7 +258,7 @@ func (h *Handle) AdministratorsBulkDelete(c *gin.Context) {
 	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.admin.AdminDelete(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)

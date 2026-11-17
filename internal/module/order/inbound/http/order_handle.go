@@ -63,7 +63,7 @@ func operatorFromContext(c *gin.Context) (id uint64, name string) {
 func (h *Handle) CreateOrder(c *gin.Context) {
 	req, err := binding.ParseJSON[orderdto.CreateOrderReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 
@@ -75,7 +75,7 @@ func (h *Handle) CreateOrder(c *gin.Context) {
 
 	res, err := h.svc.CreateAPIOrder(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.SuccessWithMessage(c, orderenums.MsgCreateSuccess, res)
@@ -85,16 +85,16 @@ func (h *Handle) CreateOrder(c *gin.Context) {
 func (h *Handle) GetOrder(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 	if req.OrderID == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
 		return
 	}
 	res, err := h.svc.GetOrder(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -104,12 +104,12 @@ func (h *Handle) GetOrder(c *gin.Context) {
 func (h *Handle) ListOrders(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListOrderReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 	res, err := h.svc.ListOrders(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -201,16 +201,16 @@ func (h *Handle) RefundOrder(c *gin.Context) {
 func (h *Handle) ListItems(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 	if req.OrderID == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
 		return
 	}
 	res, err := h.svc.GetOrder(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res.Items)
@@ -220,16 +220,16 @@ func (h *Handle) ListItems(c *gin.Context) {
 func (h *Handle) ListLogs(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 	if req.OrderID == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, orderErrScene, facing.New(orderenums.ErrInvalidParam))
 		return
 	}
 	res, err := h.svc.GetOrder(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res.Logs)
@@ -283,7 +283,7 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.OrderListPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, orderErrScene)
 		return
 	}
 

@@ -14,7 +14,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
@@ -31,7 +30,7 @@ func (h *mailPageHandle) MailTemplatesPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	rows, total, page, err := h.mail.ListTemplatesPage(ctx, "", mailPageNumber(tq.Page), mailListPageSize)
@@ -117,7 +116,7 @@ func (h *mailPageHandle) MailTemplatesBulkDelete(c *gin.Context) {
 func (h *mailPageHandle) MailTemplateEditor(c *gin.Context) {
 	tq, err := binding.ParseQuery[maildto.MailTemplateQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	item := h.templateForEditor(c.Request.Context(),

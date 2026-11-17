@@ -7,8 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
@@ -19,7 +20,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -63,7 +63,7 @@ func (h *sourcePageHandle) sourcesPageView(c *gin.Context, d *purchasedto.Source
 func (h *sourcePageHandle) SourcesPage(c *gin.Context) {
 	q, err := binding.ParseQuery[purchasedto.SourceListQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "purchase")
 		return
 	}
 	pageview.RenderPage(c, SourcesPageTemplate, h.sourcesPageView(c, h.sourcesPageFacts(c, q)))

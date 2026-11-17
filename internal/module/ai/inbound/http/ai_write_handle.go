@@ -25,7 +25,7 @@ func userID(c *gin.Context) int64 {
 // aiErrExit 是 ai 域唯一的 JSON 失败出口：业务错误按声明里的状态码写真实状态，
 // 非业务错误归口成 500 且不把内部原文交给前端。
 func aiErrExit(c *gin.Context, err error) {
-	r.ErrorStatusAuto(c, aiErrScene, aiErrFact(err))
+	pageview.FailScene(c, aiErrScene, aiErrFact(err))
 }
 
 // aiErrFact 把任意错误归一成「带声明状态的可出口错误」。

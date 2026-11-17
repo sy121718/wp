@@ -89,12 +89,12 @@ func (h *ProductHandle) BulkPricing(c *gin.Context) {
 func (h *ProductHandle) ListPriceAdjustments(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListPriceAdjustmentReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListPriceAdjustments(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
@@ -104,12 +104,12 @@ func (h *ProductHandle) ListPriceAdjustments(c *gin.Context) {
 func (h *ProductHandle) GetPriceAdjustment(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetPriceAdjustmentReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.GetPriceAdjustment(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -119,7 +119,7 @@ func (h *ProductHandle) GetPriceAdjustment(c *gin.Context) {
 func (h *ProductPageHandle) ProductPricingPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductProjectReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)

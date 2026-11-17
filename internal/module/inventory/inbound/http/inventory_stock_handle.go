@@ -98,12 +98,12 @@ func stockRespond(c *gin.Context, run func() error) {
 func (h *Handle) StockAlert(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.StockAlertQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	res, err := h.svc.StockAlert(c.Request.Context(), query.ProjectID)
 	if err != nil {
-		response.ErrorAuto(c, 400, "inventory", err)
+		pageview.FailStatus(c, 400, "inventory", err)
 		return
 	}
 	response.Success(c, res)

@@ -6,6 +6,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 // Chat 开启一段新对话并把结果按 JSON 返回。
@@ -14,7 +15,7 @@ import (
 func (h *Handle) Chat(c *gin.Context) {
 	req, err := binding.ParseForm[aidto.ChatReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	req.UserID = userID(c)

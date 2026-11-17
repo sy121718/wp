@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 type Handle struct {
@@ -23,12 +24,12 @@ func NewHandle(svc webhookcontract.EndpointService) *Handle { return &Handle{svc
 func (h *Handle) EndpointList(c *gin.Context) {
 	req, err := binding.ParseQuery[webhookdto.EndpointListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	list, err := h.svc.ListEndpoints(c.Request.Context(), req.EventType)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 	response.Success(c, list)
@@ -37,7 +38,7 @@ func (h *Handle) EndpointList(c *gin.Context) {
 func (h *Handle) EndpointSave(c *gin.Context) {
 	req, err := binding.ParseJSON[webhookdto.SaveEndpointReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	var item *webhookdto.EndpointItem
@@ -47,7 +48,7 @@ func (h *Handle) EndpointSave(c *gin.Context) {
 		item, err = h.svc.CreateEndpoint(c.Request.Context(), req)
 	}
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgSaveSuccess, item)
@@ -56,16 +57,16 @@ func (h *Handle) EndpointSave(c *gin.Context) {
 func (h *Handle) EndpointDelete(c *gin.Context) {
 	query, err := binding.ParseQuery[webhookdto.EndpointIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, webhookenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", facing.New(webhookenums.ErrInvalidParam))
 		return
 	}
 	if err := h.svc.DeleteEndpoint(c.Request.Context(), id); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgDeleteSuccess, nil)
@@ -74,15 +75,15 @@ func (h *Handle) EndpointDelete(c *gin.Context) {
 func (h *Handle) EndpointStatus(c *gin.Context) {
 	req, err := binding.ParseJSON[webhookdto.SetEndpointStatusReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	if req.ID == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, webhookenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", facing.New(webhookenums.ErrInvalidParam))
 		return
 	}
 	if err := h.svc.SetEndpointStatus(c.Request.Context(), req.ID, req.Status); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgStatusSuccess, nil)
@@ -92,12 +93,12 @@ func (h *Handle) DeliveryList(c *gin.Context) {
 
 	req, err := binding.ParseQuery[webhookdto.DeliveryListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	res, err := h.svc.ListDeliveries(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 
@@ -108,16 +109,16 @@ func (h *Handle) DeliveryList(c *gin.Context) {
 func (h *Handle) DeliveryRetry(c *gin.Context) {
 	query, err := binding.ParseQuery[webhookdto.EndpointIDQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "webhook")
 		return
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, webhookenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", facing.New(webhookenums.ErrInvalidParam))
 		return
 	}
 	if err := h.svc.RetryDelivery(c.Request.Context(), id); err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgRetryQueued, nil)

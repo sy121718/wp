@@ -22,7 +22,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -135,7 +134,7 @@ func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	projects, err := h.projects.List(ctx)
@@ -232,7 +231,7 @@ func (h *contentTemplatePageHandle) templateRows(c *gin.Context,
 func (h *contentTemplatePageHandle) ContentTemplateEditPage(c *gin.Context) {
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplateEditPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	templateID := strings.TrimSpace(req.ID)

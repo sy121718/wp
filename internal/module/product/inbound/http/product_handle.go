@@ -117,12 +117,12 @@ func updateForm(c *gin.Context) (*productdto.UpdateReq, bool) {
 func (h *ProductHandle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -132,12 +132,12 @@ func (h *ProductHandle) Get(c *gin.Context) {
 func (h *ProductHandle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.QueryProducts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
@@ -174,14 +174,14 @@ func (h *ProductHandle) CreateVariant(c *gin.Context) {
 func (h *ProductHandle) UpdateVariant(c *gin.Context) {
 	req, err := binding.ParseJSON[productdto.UpdateVariantReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 
 	req.OperatorID = builtin.OperatorName(c)
 	res, err := h.svc.UpdateVariant(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgUpdateSuccess, res)
@@ -201,14 +201,14 @@ func (h *ProductHandle) DeleteVariant(c *gin.Context) {
 func (h *ProductHandle) GenerateVariants(c *gin.Context) {
 	req, err := binding.ParseJSON[productdto.GenerateVariantsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 
 	req.OperatorID = builtin.OperatorName(c)
 	res, err := h.svc.GenerateVariants(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgVariantGenerateSuccess, res)
@@ -225,7 +225,7 @@ func (h *ProductHandle) SaveVariantList(c *gin.Context) {
 	req.OperatorID = builtin.OperatorName(c)
 	res, err := h.svc.SaveVariantList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.SuccessMsg(c, productActionDoneMsg, res)
@@ -256,7 +256,7 @@ func (h *ProductHandle) DeleteRating(c *gin.Context) {
 func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductListPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -300,7 +300,7 @@ func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
 func (h *ProductPageHandle) ProductNewPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductNewPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -336,7 +336,7 @@ func (h *ProductPageHandle) ProductNewPage(c *gin.Context) {
 func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductEditPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -393,7 +393,7 @@ func (h *ProductPageHandle) ProductEditPage(c *gin.Context) {
 func (h *ProductPageHandle) ProductDetailPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
@@ -419,12 +419,12 @@ func (h *ProductPageHandle) ProductDetailPage(c *gin.Context) {
 func (h *ProductPageHandle) PreviewVariant(c *gin.Context) {
 	form, err := binding.ParseForm[productdto.VariantPreviewFormReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.products.PreviewVariantCombinations(c.Request.Context(), form.ServiceReq())
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -435,12 +435,12 @@ func (h *ProductPageHandle) ProductPreviewFrame(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[productdto.ProductPreviewFrameReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := productservice.PreviewSavedProduct(c.Request.Context(), h.products, h.reader, h.instances, req.ProjectID, req.ProductID)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(res.HTML))

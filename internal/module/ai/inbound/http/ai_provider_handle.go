@@ -155,7 +155,7 @@ func (h *Handle) RestoreDefaultModels(c *gin.Context) {
 func (h *Handle) FetchAvailableModels(c *gin.Context) {
 	req, err := binding.ParseForm[aidto.ProviderActionReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	req.UpdateBy = userID(c)

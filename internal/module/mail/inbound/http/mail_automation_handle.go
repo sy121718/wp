@@ -16,7 +16,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
@@ -42,7 +41,7 @@ func (h *mailPageHandle) MailAutomationPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	pq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	page := mailPageNumber(pq.Page)
@@ -164,7 +163,7 @@ func (h *mailPageHandle) MailAutomationRunsPage(c *gin.Context) {
 	tr := mailTranslate(c)
 	rq, err := binding.ParseQuery[maildto.AutomationRunQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	page := mailPageNumber(rq.Page)

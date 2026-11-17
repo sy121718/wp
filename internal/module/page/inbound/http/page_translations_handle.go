@@ -167,7 +167,7 @@ func (h *pagesAdminHandle) renderTranslationsFailure(c *gin.Context, status int,
 	if !f.paramError.Empty() {
 		msg = f.paramError
 	}
-	response.ErrorMsg(c, status, msg)
+	pageview.FailStatus(c, status, "page", pageMsgErr(msg))
 }
 
 func (h *pagesAdminHandle) SavePageTranslations(c *gin.Context) {

@@ -10,6 +10,7 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -25,7 +26,7 @@ const InspectorPanelTemplate = "fragments/inspector_panel"
 func (h *Handle) InspectorPanel(c *gin.Context) {
 	req, err := binding.ParseForm[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrPreviewParamsIncomplete)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
 		return
 	}
 	nodeID := strings.TrimSpace(req.NodeID)
@@ -41,7 +42,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 
 	sections, err := h.svc.InspectorSections(c.Request.Context(), node, tab, projectID, workbenchTrFunc(c))
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusInternalServerError, response.InternalKey)
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
 		return
 	}
 
@@ -58,7 +59,7 @@ func (h *Handle) OutlineTree(c *gin.Context) {
 	}
 	req, err := binding.ParseForm[workbenchdto.OutlineTreeReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "workbench")
 		return
 	}
 	if doc := req.Document; doc != "" {

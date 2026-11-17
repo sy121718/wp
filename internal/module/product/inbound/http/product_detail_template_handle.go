@@ -101,7 +101,7 @@ type ProductDetailTemplateModePort = presentationcontract.DetailTemplateModePort
 func (h *ProductPageHandle) ProductDetailTemplatePage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductDetailTemplatePageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)

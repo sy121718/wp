@@ -18,10 +18,10 @@ import (
 	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -88,7 +88,7 @@ func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
 func requireSiteUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if siteUserID(c) == 0 {
-			response.ErrorStatusAuto(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
+			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
 			return
 		}
@@ -273,7 +273,7 @@ func VisitorCSRFMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
 		if err != nil {
-			response.ErrorWithMessage(c, http.StatusInternalServerError, userenums.ErrInternal)
+			pageview.FailStatus(c, http.StatusInternalServerError, "user", facing.New(userenums.ErrInternal))
 			c.Abort()
 			return
 		}

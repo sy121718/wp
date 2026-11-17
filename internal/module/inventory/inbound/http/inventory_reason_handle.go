@@ -11,7 +11,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	bulkids "go_wp/pkg/bulkids"
-	"go_wp/pkg/response"
 )
 
 // InventoryReasonsPageTemplate 是变动原因字典页模板。
@@ -27,7 +26,7 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 	}
 	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
 	if qerr != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	selected := strings.TrimSpace(query.Project)

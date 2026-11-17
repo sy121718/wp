@@ -7,6 +7,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 // ProductPublicHandle 是访客面变体查询控制器。
@@ -23,12 +24,12 @@ func NewProductPublicHandle(svc productcontract.PublicVariantReader) *ProductPub
 func (h *ProductPublicHandle) Variants(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.PublicVariantsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	data, err := h.svc.PublicVariants(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.Success(c, data)
@@ -48,12 +49,12 @@ func NewProductCatalogHandle(svc productcontract.PublicCatalogReader) *ProductCa
 func (h *ProductCatalogHandle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.PublicCatalogReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	data, err := h.svc.PublicCatalog(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.Success(c, data)
@@ -72,12 +73,12 @@ func NewProductOptionsHandle(svc productcontract.PublicProductOptionsReader) *Pr
 func (h *ProductOptionsHandle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.PublicProductOptionsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	data, err := h.svc.PublicProductOptions(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, productErrScene, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	response.Success(c, data)

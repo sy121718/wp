@@ -13,6 +13,7 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
@@ -50,7 +51,7 @@ func localizeCustomerStatusLabel(c *gin.Context, res *userdto.CustomerStatusResp
 func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 	query, err := binding.ParseQuery[userdto.CustomerListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, userCustomerErrScene)
 		return
 	}
 	req := &userdto.CustomerListReq{
@@ -62,19 +63,19 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 	}
 	from, ferr := customerDayStart(query.RegisteredFrom)
 	if ferr != nil {
-		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
 		return
 	}
 	to, terr := customerDayEnd(query.RegisteredTo)
 	if terr != nil {
-		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
 		return
 	}
 	req.RegisteredFrom, req.RegisteredTo = utils.NewJSONTimePtr(from), utils.NewJSONTimePtr(to)
 
 	res, err := h.svc.ListCustomers(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "user", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
 	}
 	if res != nil {
@@ -86,17 +87,17 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 func (h *CustomerHandle) GetCustomer(c *gin.Context) {
 	query, qerr := binding.ParseQuery[userdto.CustomerIDQuery](c)
 	if qerr != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, userCustomerErrScene)
 		return
 	}
 	id, err := strconv.ParseUint(strings.TrimSpace(query.CustomerID), 10, 64)
 	if err != nil || id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, userCustomerErrScene, facing.New(userenums.ErrInvalidParam))
 		return
 	}
 	res, err := h.svc.GetCustomer(c.Request.Context(), id)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "user", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
 		return
 	}
 	if res != nil {

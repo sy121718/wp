@@ -17,6 +17,7 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -26,12 +27,12 @@ import (
 
 func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
 	if !h.svc.ContentTemplatesReady() {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplateEditNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplateEditNotAssembled))
 		return nil, false
 	}
 	tpl, err := h.svc.TemplateByID(c.Request.Context(), templateID, projectID)
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrTemplateNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
 		return nil, false
 	}
 	return tpl, true
@@ -41,7 +42,7 @@ func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID str
 func (h *Handle) TemplatePreview(c *gin.Context) {
 	req, err := binding.ParseQuery[workbenchdto.TemplatePreviewQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "workbench")
 		return
 	}
 	withEditorBridge := req.Editor == "1"
@@ -51,7 +52,7 @@ func (h *Handle) TemplatePreview(c *gin.Context) {
 	}
 	templateID := strings.TrimSpace(req.Template)
 	if templateID == "" {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrTemplateParamRequired)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrTemplateParamRequired))
 		return
 	}
 	projectID := req.ProjectID
@@ -65,13 +66,13 @@ func (h *Handle) TemplatePreview(c *gin.Context) {
 		return
 	}
 	if h.templatePreview == nil {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplatePreviewNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
 		return
 	}
 	entityType := strings.TrimSpace(req.EntityType)
 	entityID := strings.TrimSpace(req.EntityID)
 	if entityType == "" || entityID == "" {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrPreviewParamsRequired)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsRequired))
 		return
 	}
 	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, nil, withEditorBridge)
@@ -81,7 +82,7 @@ func (h *Handle) TemplatePreview(c *gin.Context) {
 func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 	req, err := binding.ParseForm[workbenchdto.TemplatePreviewDraftReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "workbench")
 		return
 	}
 	templateID := strings.TrimSpace(req.ID)
@@ -91,7 +92,7 @@ func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 		return
 	}
 	if templateID == "" || len(document) == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrPreviewParamsIncomplete)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
 		return
 	}
 	projectID := req.ProjectID
@@ -104,13 +105,13 @@ func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 		return
 	}
 	if h.templatePreview == nil {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplatePreviewNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
 		return
 	}
 	entityType := strings.TrimSpace(req.EntityType)
 	entityID := strings.TrimSpace(req.EntityID)
 	if entityType == "" || entityID == "" {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrPreviewParamsIncomplete)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
 		return
 	}
 	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, document, true)
@@ -119,11 +120,11 @@ func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 func (h *Handle) renderStructureTemplatePreview(c *gin.Context, document json.RawMessage,
 	projectID string, withEditorBridge bool) {
 	if h.pages == nil {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrStructureTemplatePreviewNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
 		return
 	}
 	if len(document) == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrTemplateDocumentEmpty)
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrTemplateDocumentEmpty))
 		return
 	}
 	h.renderPreview(c, document, projectID, "", withEditorBridge, previewQueryLang(c), workbenchservice.PreviewDocStructureTemplate)
@@ -143,7 +144,7 @@ func (h *Handle) renderInstancePreview(c *gin.Context, instanceID, projectID str
 
 func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
 	if h.templatePreview == nil {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplatePreviewNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrContentTemplatePreviewNotAssembled))
 		return
 	}
 	res, err := h.templatePreview.PreviewInstance(c.Request.Context(), req)
@@ -157,7 +158,7 @@ func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.Previe
 				message = text
 			}
 		}
-		response.ErrorWithMessage(c, http.StatusUnprocessableEntity, message)
+		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
 		return
 	}
 	html := res.HTML
@@ -176,7 +177,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	if h.instances == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).
 			Warn("实例编辑能力未装配")
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrInstanceEditNotAssembled)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrInstanceEditNotAssembled))
 		return
 	}
 	ctx := c.Request.Context()
@@ -184,15 +185,14 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
-		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrInstanceNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrInstanceNotFound))
 		return
 	}
 
 	document := inst.Document
 	if len(document) == 0 {
 
-		response.ErrorWithMessage(c, http.StatusUnprocessableEntity,
-			workbenchFacingText(c, workbenchenums.ErrInstanceNoDocument))
+		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.New(workbenchenums.ErrInstanceNoDocument))
 		return
 	}
 	documentJSON, derr := json.Marshal(document)
@@ -200,7 +200,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(derr, "实例文档序列化失败")
-		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrDraftEncodeFailed)
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrDraftEncodeFailed))
 		return
 	}
 
@@ -225,21 +225,21 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	if merr != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(merr, "工作台编辑器元数据序列化失败")
-		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
 		return
 	}
 	schemas, serr := componentsForCanvas()
 	if serr != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(serr, "组件 schema 生成失败")
-		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaBuildFailed)
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
 		return
 	}
 	schemasJSON, serr2 := json.Marshal(schemas)
 	if serr2 != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(serr2, "组件 schema 序列化失败")
-		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
 	}
 
@@ -267,12 +267,12 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 func (h *Handle) InstanceSave(c *gin.Context) {
 	if h.instances == nil {
 
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, response.InternalKey)
+		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(response.InternalKey))
 		return
 	}
 	body, err := binding.ParseJSON[presentationdto.WorkbenchSaveReq](c)
 	if err != nil || body.Override().InstanceID == "" || len(body.DraftDocument) == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchShortText(c, workbenchenums.ErrSaveParamsIncomplete))
+		pageview.FailStatus(c, http.StatusBadRequest, "workbench", workbenchShortError(workbenchenums.ErrSaveParamsIncomplete))
 		return
 	}
 	req := body.Override()
@@ -280,7 +280,7 @@ func (h *Handle) InstanceSave(c *gin.Context) {
 	if err != nil {
 
 		if strings.TrimSpace(err.Error()) == presentationenums.ErrDetachConfirmRequired {
-			response.ErrorWithMessage(c, http.StatusConflict, workbenchShortText(c, workbenchenums.ErrDetachConfirmRequired))
+			pageview.FailStatus(c, http.StatusConflict, "workbench", workbenchShortError(workbenchenums.ErrDetachConfirmRequired))
 			return
 		}
 
@@ -291,7 +291,7 @@ func (h *Handle) InstanceSave(c *gin.Context) {
 				message = text
 			}
 		}
-		response.ErrorWithMessage(c, http.StatusUnprocessableEntity, message)
+		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
 		return
 	}
 	mode := presentationdto.RenderModeTemplate

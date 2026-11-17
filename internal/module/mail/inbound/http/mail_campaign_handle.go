@@ -10,7 +10,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -47,7 +46,7 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	cq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	page := mailPageNumber(cq.Page)
@@ -103,7 +102,7 @@ func (h *mailPageHandle) MailCampaignPage(c *gin.Context) {
 	}
 	crq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	page := mailPageNumber(crq.Page)

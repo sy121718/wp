@@ -26,7 +26,7 @@ const InventoryTransfersPageTemplate = "admin/inventory/inventory_transfers.html
 func (h *inventoryTransferPageHandle) InventoryTransfersPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	data, err := h.transfersData(c, query)
@@ -94,7 +94,7 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 func (h *inventoryTransferPageHandle) InventoryTransferDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	_, err = h.transfers.GetTransfer(c.Request.Context(), req)
@@ -132,7 +132,7 @@ func (h *inventoryTransferPageHandle) ReceiveTransfer(c *gin.Context) {
 func (h *inventoryTransferPageHandle) InventoryTransferStockOptions(c *gin.Context) {
 	req, err := binding.ParseQuery[inventorydto.TransferStockOptionReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	list, err := h.transfers.ListTransferStockOptions(c.Request.Context(), req)
@@ -210,7 +210,7 @@ type inventoryTransferContract interface {
 func (h *inventoryTransferPageHandle) InventoryTransferListJSON(c *gin.Context) {
 	req, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	list, err := h.transfers.ListTransfers(c.Request.Context(), req)

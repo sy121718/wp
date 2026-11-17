@@ -4,13 +4,15 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	"go_wp/pkg/sitehttps"
+	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 type CartPublicHandle struct{ svc cartcontract.CartService }
@@ -22,13 +24,13 @@ func NewCartPublicHandle(svc cartcontract.CartService) *CartPublicHandle {
 func (h *CartPublicHandle) View(c *gin.Context) {
 	req, err := binding.ParseQuery[cartdto.CartViewReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	data, err := h.svc.View(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "cart", err)
+		pageview.FailScene(c, "cart", err)
 		return
 	}
 	response.Success(c, data)
@@ -36,13 +38,13 @@ func (h *CartPublicHandle) View(c *gin.Context) {
 func (h *CartPublicHandle) Add(c *gin.Context) {
 	req, err := binding.ParseForm[cartdto.CartAddReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	data, err := h.svc.Add(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "cart", err)
+		pageview.FailScene(c, "cart", err)
 		return
 	}
 	writeCartCookie(c, data.Cookie)
@@ -51,13 +53,13 @@ func (h *CartPublicHandle) Add(c *gin.Context) {
 func (h *CartPublicHandle) SetQuantity(c *gin.Context) {
 	req, err := binding.ParseForm[cartdto.CartSetQuantityReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	data, err := h.svc.SetQuantity(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "cart", err)
+		pageview.FailScene(c, "cart", err)
 		return
 	}
 	writeCartCookie(c, data.Cookie)
@@ -66,13 +68,13 @@ func (h *CartPublicHandle) SetQuantity(c *gin.Context) {
 func (h *CartPublicHandle) Clear(c *gin.Context) {
 	req, err := binding.ParseForm[cartdto.CartViewReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	data, err := h.svc.Clear(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "cart", err)
+		pageview.FailScene(c, "cart", err)
 		return
 	}
 	writeCartCookie(c, data.Cookie)
@@ -81,13 +83,13 @@ func (h *CartPublicHandle) Clear(c *gin.Context) {
 func (h *CartPublicHandle) Checkout(c *gin.Context) {
 	req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "cart")
 		return
 	}
 	checkoutRequestMetadata(c, req)
 	data, err := h.svc.Checkout(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "cart", err)
+		pageview.FailScene(c, "cart", err)
 		return
 	}
 	writeCartCookie(c, data.Cookie)

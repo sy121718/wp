@@ -16,7 +16,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -51,7 +50,7 @@ func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	lq, err := binding.ParseQuery[maildto.ContactListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	page := mailPageNumber(lq.Page)
@@ -207,7 +206,7 @@ func (h *mailPageHandle) MailMarketingRedirect(c *gin.Context) {
 	// 查询参数经 DTO 绑定：键名与列表页链接一致，不手工逐个读查询串。
 	lq, err := binding.ParseQuery[maildto.ContactListQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "mail")
 		return
 	}
 	query := url.Values{}

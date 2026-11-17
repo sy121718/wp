@@ -26,12 +26,12 @@ func NewHandle(svc contenttemplatecontract.ContentTemplateService) *Handle {
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[contenttemplatedto.CreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	res, err := h.svc.Create(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgCreateSuccess, res)
@@ -55,12 +55,12 @@ func (h *Handle) Activate(c *gin.Context) {
 func (h *Handle) Update(c *gin.Context) {
 	req, err := binding.ParseJSON[contenttemplatedto.UpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	res, err := h.svc.Update(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgUpdateSuccess, res)
@@ -94,12 +94,12 @@ func (h *Handle) Delete(c *gin.Context) {
 func (h *Handle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[contenttemplatedto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusNotFound, "contenttemplate", err)
+		pageview.FailStatus(c, http.StatusNotFound, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgDetailSuccess, res)
@@ -108,12 +108,12 @@ func (h *Handle) Get(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[contenttemplatedto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "contenttemplate")
 		return
 	}
 	list, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgListSuccess, list)

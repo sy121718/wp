@@ -2,10 +2,12 @@ package view
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 )
 
@@ -65,6 +67,13 @@ func SuccessWith(c *gin.Context, fact SuccessFact) {
 		}
 	}
 	FailScene(c, "view", errors.New("成功出口未装配：路由缺 SuccessWriter"))
+}
+
+// FailParam 输出参数错误（400），沿用共享的参数错误 key。
+//
+// 对应旧的 response.ParamError 无参形态：key 与状态码只在共享出口声明一次。
+func FailParam(c *gin.Context, scene string) {
+	FailStatus(c, http.StatusBadRequest, scene, facing.New(enums.ErrInvalidParams))
 }
 
 // FailMessage 输出一条明确的业务消息（失败出口），按真实业务状态码渲染。

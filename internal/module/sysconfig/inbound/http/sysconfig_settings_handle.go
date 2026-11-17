@@ -55,7 +55,7 @@ func (h *AdminHandle) APIList(c *gin.Context) {
 		if response.IsBusinessError(err) {
 			status = http.StatusBadRequest
 		}
-		response.ErrorAuto(c, status, "sysconfig", err)
+		pageview.FailStatus(c, status, "sysconfig", err)
 		return
 	}
 	response.Success(c, gin.H{"groups": groups})
@@ -64,13 +64,13 @@ func (h *AdminHandle) APIList(c *gin.Context) {
 func (h *AdminHandle) APISave(c *gin.Context) {
 	req, err := binding.ParseJSON[sysconfigdto.SetGroupReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "sysconfig")
 		return
 	}
 	req.UpdateBy = int64(builtin.CurrentUserID(c))
 	res, err := h.svc.SetGroup(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, http.StatusConflict, response.MessageOf(c, "sysconfig", err))
+		pageview.FailStatus(c, http.StatusConflict, "sysconfig", err)
 		return
 	}
 	response.SuccessWithMessage(c, sysconfigenums.MsgGroupSaved, res)

@@ -64,12 +64,12 @@ func shipOrderForm(c *gin.Context) (*orderdto.ShipOrderReq, bool) {
 func (h *Handle) ListShipments(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	list, err := h.svc.ListShipments(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, list)
@@ -79,12 +79,12 @@ func (h *Handle) ListShipments(c *gin.Context) {
 func (h *Handle) ListPendingShip(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.PendingShipReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.ListPendingShip(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -94,12 +94,12 @@ func (h *Handle) ListPendingShip(c *gin.Context) {
 func (h *Handle) ShipForm(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	form, err := h.svc.BuildShipForm(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, form)
@@ -109,12 +109,12 @@ func (h *Handle) ShipForm(c *gin.Context) {
 func (h *Handle) ListCarriers(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListCarrierReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	list, err := h.svc.ListCarriers(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, list)
@@ -154,12 +154,12 @@ func (h *Handle) UpdateCarrier(c *gin.Context) {
 func (h *Handle) GetCurrencyRate(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetRateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.GetRate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, 400, "order", err)
+		pageview.FailStatus(c, 400, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -175,7 +175,7 @@ func (h *Handle) SetCurrencyRate(c *gin.Context) {
 	}
 	res, err := h.svc.SetRate(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, 400, "order", err)
+		pageview.FailStatus(c, 400, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -197,7 +197,7 @@ func NewOrderShipmentPageHandle(svc ordercontract.OrderService, projects project
 func (h *orderShipmentPageHandle) PendingShipPage(c *gin.Context) {
 	query, err := binding.ParseQuery[orderdto.ShipmentPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	data, _ := h.pendingShipView(c, query)
@@ -308,13 +308,13 @@ func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) 
 func (h *orderShipmentPageHandle) ShipFormFragment(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListShipmentReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	form, err := h.svc.BuildShipForm(c.Request.Context(), req)
 	if err != nil {
 		// 页面 GET 失败交真实状态码：这一处原来是硬写 400。
-		response.ErrorStatusAuto(c, "order", err)
+		pageview.FailScene(c, "order", err)
 		return
 	}
 	pageview.RenderBare(c, ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
@@ -327,7 +327,7 @@ func (h *orderShipmentPageHandle) ShipFormFragment(c *gin.Context) {
 func (h *orderShipmentPageHandle) OrderCarriersPage(c *gin.Context) {
 	query, err := binding.ParseQuery[orderdto.ShipmentPageQueryReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	pageview.RenderPage(c, OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID))

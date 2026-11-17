@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
@@ -30,7 +29,7 @@ const InventoryStockSKUsPageTemplate = "admin/inventory/inventory_stock_skus.htm
 func (h *inventoryPageHandle) InventoryStockSKUsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.StockSKUPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "inventory")
 		return
 	}
 	data, err := h.stockSKUsData(c, query)

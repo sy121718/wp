@@ -479,7 +479,7 @@ func (h *SessionHandle) Events(c *gin.Context) {
 func (h *SessionHandle) Append(c *gin.Context) {
 	body, err := binding.ParseJSON[aidto.AppendEventReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)
@@ -495,7 +495,7 @@ func (h *SessionHandle) Append(c *gin.Context) {
 func (h *SessionHandle) Send(c *gin.Context) {
 	req, err := binding.ParseForm[aidto.SendMessageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	req.UserID = userID(c)
@@ -511,7 +511,7 @@ func (h *SessionHandle) Send(c *gin.Context) {
 func (h *SessionHandle) Rename(c *gin.Context) {
 	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)
@@ -527,7 +527,7 @@ func (h *SessionHandle) Rename(c *gin.Context) {
 func (h *SessionHandle) Archive(c *gin.Context) {
 	body, err := binding.ParseJSON[aidto.RenameSessionReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	archived := int16(aienums.SessionArchived)
@@ -545,7 +545,7 @@ func (h *SessionHandle) Archive(c *gin.Context) {
 func (h *SessionHandle) FoldPlan(c *gin.Context) {
 	body, err := binding.ParseJSON[aidto.FoldPlanReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	plan, err := h.svc.FoldPlan(c.Request.Context(), *body)
@@ -560,7 +560,7 @@ func (h *SessionHandle) FoldPlan(c *gin.Context) {
 func (h *SessionHandle) Fold(c *gin.Context) {
 	body, err := binding.ParseJSON[aidto.FoldReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "ai")
 		return
 	}
 	body.UserID = userID(c)

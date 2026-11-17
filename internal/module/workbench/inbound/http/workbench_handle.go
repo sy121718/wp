@@ -18,24 +18,25 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
+	pageview "go_wp/pkg/view"
 )
 
 func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {
 
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, response.InternalText(c))
+		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
 		return
 	}
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
 	req, err := binding.ParseForm[workbenchdto.NavigationCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
 	projectID, title := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Title)
 	path, kind := strings.TrimSpace(req.Path), strings.TrimSpace(req.Kind)
 	if projectID == "" || title == "" || path == "" || kind == "" {
-		response.ParamError(c)
+		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
 	created, err := h.svc.NavigationPicker().Create(c.Request.Context(), &navigationdto.CreateReq{
@@ -44,7 +45,7 @@ func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 	if err != nil || created == nil {
 		logger.Scene("workbench").With("user_id", builtin.CurrentUserID(c)).
 			With("project_id", projectID).Error(err, "检查器新建菜单项失败")
-		response.ErrorWithMessage(c, http.StatusBadRequest, response.MessageOf(c, "workbench", err))
+		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
 		return
 	}
 	response.Success(c, gin.H{
@@ -56,12 +57,12 @@ func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 func (h *Handle) SEOScore(c *gin.Context) {
 	req, err := binding.ParseForm[workbenchdto.SEOScoreReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
 	document := json.RawMessage(req.DraftDocument)
 	if len(document) == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchShortText(c, workbenchenums.ErrDraftDocumentEmpty))
+		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, workbenchShortError(workbenchenums.ErrDraftDocumentEmpty))
 		return
 	}
 	res, err := seoscore.ScoreDocument(document, req.URL, requestScoreLang(c))
@@ -179,6 +180,14 @@ func workbenchShortText(c *gin.Context, key string) string {
 		return response.InternalText(c)
 	}
 	return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
+}
+
+// workbenchShortError 把受控短句的 key + 中文兜底交给统一失败出口取词。
+func workbenchShortError(key string) error {
+	if fallback, ok := workbenchShortFallbacks[key]; ok {
+		return facing.NewMessage(key, fallback)
+	}
+	return facing.New(response.InternalKey)
 }
 
 func workbenchTrFunc(c *gin.Context) func(key string) string {

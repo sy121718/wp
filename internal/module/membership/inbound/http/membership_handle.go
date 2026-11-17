@@ -124,7 +124,7 @@ const (
 func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 
@@ -181,7 +181,7 @@ func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[membershipdto.AssignmentsPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 
@@ -544,7 +544,7 @@ func NewHandle(svc membershipcontract.MembershipService) *Handle {
 func (h *Handle) ListTiers(c *gin.Context) {
 	req, err := binding.ParseQuery[membershipdto.ListTiersReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 	list, err := h.svc.ListTiers(c.Request.Context(), req)
@@ -558,7 +558,7 @@ func (h *Handle) ListTiers(c *gin.Context) {
 func (h *Handle) GetTier(c *gin.Context) {
 	req, err := binding.ParseQuery[membershipdto.GetTierReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 	res, err := h.svc.GetTier(c.Request.Context(), req)
@@ -608,7 +608,7 @@ func (h *Handle) SaveEntitlements(c *gin.Context) {
 func (h *Handle) ListAssignments(c *gin.Context) {
 	req, err := binding.ParseQuery[membershipdto.ListAssignmentsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 	list, err := h.svc.ListAssignments(c.Request.Context(), req)
@@ -647,7 +647,7 @@ func (h *Handle) AssignUnlock(c *gin.Context) {
 func (h *Handle) Resolve(c *gin.Context) {
 	req, err := binding.ParseQuery[membershipdto.ResolveReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, membershipErrScene)
 		return
 	}
 	res, err := h.svc.Resolve(c.Request.Context(), req)

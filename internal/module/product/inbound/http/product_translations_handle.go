@@ -8,7 +8,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
@@ -39,7 +38,7 @@ func (h *ProductTranslationHandle) translationsReader() (productcontract.Product
 func (h *ProductTranslationHandle) ProductTranslations(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductTranslationsPageReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	view, err := h.page(c, req)

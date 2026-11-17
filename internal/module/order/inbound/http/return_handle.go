@@ -57,7 +57,7 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.ReturnPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 
@@ -381,12 +381,12 @@ func applyReturnOperator(c *gin.Context, req *orderdto.ReturnReviewReq) {
 func (h *Handle) ListReturns(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ReturnListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.ListReturns(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	if res != nil {
@@ -399,20 +399,20 @@ func (h *Handle) ListReturns(c *gin.Context) {
 func (h *Handle) GetReturn(c *gin.Context) {
 	query, err := binding.ParseQuery[orderdto.ReturnGetQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	id := orderQueryID(query.ReturnID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInvalidParam))
 		return
 	}
 	res, gerr := h.svc.GetReturn(c.Request.Context(), id)
 	if gerr != nil {
 		if msg := orderFacingText(gerr.Error()); msg != "" {
-			response.ErrorWithMessage(c, http.StatusBadRequest, msg)
+			pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(msg))
 		} else {
-			response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInternal)
+			pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInternal))
 		}
 		return
 	}

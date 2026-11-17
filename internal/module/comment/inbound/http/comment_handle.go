@@ -26,7 +26,7 @@ func NewHandle(svc commentcontract.CommentService) *Handle { return &Handle{svc:
 func (h *Handle) AdminList(c *gin.Context) {
 	req, err := binding.ParseQuery[commentdto.AdminListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "comment")
 		return
 	}
 	res, err := h.svc.AdminList(c.Request.Context(), req)
@@ -78,7 +78,7 @@ func commentFail(c *gin.Context, err error) {
 	case business:
 		status = http.StatusBadRequest
 	}
-	response.ErrorWithMessage(c, status, response.MessageOf(c, "comment", err))
+	pageview.FailStatus(c, status, "comment", err)
 }
 
 func reviewAffected(res *commentdto.ReviewResp) int64 {

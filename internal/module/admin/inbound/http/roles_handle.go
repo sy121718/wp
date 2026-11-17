@@ -11,6 +11,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
@@ -25,12 +26,12 @@ const (
 func (h *Handle) RoleList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.role.RoleList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -39,12 +40,12 @@ func (h *Handle) RoleList(c *gin.Context) {
 func (h *Handle) RoleDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleDetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.role.RoleDetail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -53,11 +54,11 @@ func (h *Handle) RoleDetail(c *gin.Context) {
 func (h *Handle) RoleCreate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.RoleCreateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.role.RoleCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -66,11 +67,11 @@ func (h *Handle) RoleCreate(c *gin.Context) {
 func (h *Handle) RoleUpdate(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.RoleUpdateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.role.RoleUpdate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -79,11 +80,11 @@ func (h *Handle) RoleUpdate(c *gin.Context) {
 func (h *Handle) RoleDelete(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.RoleDeleteReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	if err := h.role.RoleDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, nil)
@@ -92,12 +93,12 @@ func (h *Handle) RoleDelete(c *gin.Context) {
 func (h *Handle) RoleMenuList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleMenuListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.role.RoleMenuList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -126,12 +127,12 @@ func (h *Handle) RoleMenuSave(c *gin.Context) {
 func (h *Handle) RoleUserList(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleUserListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.role.RoleUserList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -140,19 +141,19 @@ func (h *Handle) RoleUserList(c *gin.Context) {
 func (h *Handle) RoleUserSave(c *gin.Context) {
 	req, err := binding.ParseJSON[admindto.RoleUserSaveReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		response.ErrorWithMessage(c, 401, adminenums.MsgUnauthorized)
+		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
 		return
 	}
 	req.OperatorID = uid
 	res, err := h.role.RoleUserSave(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, adminenums.MsgSuccess, res)
@@ -161,12 +162,12 @@ func (h *Handle) RoleUserSave(c *gin.Context) {
 func (h *Handle) RolesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.RoleListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		view.FailParam(c, "admin")
 		return
 	}
 	res, err := h.role.RoleList(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	page, limit := req.GetPage(), req.GetLimit()
@@ -191,7 +192,7 @@ func (h *Handle) RolesCreate(c *gin.Context) {
 		return
 	}
 	if err := h.role.RoleCreate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -203,7 +204,7 @@ func (h *Handle) RolesUpdate(c *gin.Context) {
 		return
 	}
 	if err := h.role.RoleUpdate(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -218,7 +219,7 @@ func (h *Handle) RolesDelete(c *gin.Context) {
 		return
 	}
 	if err := h.role.RoleDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, "admin.write", err)
+		view.FailScene(c, "admin.write", err)
 		return
 	}
 	response.Success(c)
@@ -233,7 +234,7 @@ func (h *Handle) RolesBulkDelete(c *gin.Context) {
 		return
 	}
 	if err := h.role.RoleDelete(c.Request.Context(), req); err != nil {
-		response.ErrorStatusAuto(c, adminErrScene, err)
+		view.FailScene(c, adminErrScene, err)
 		return
 	}
 	response.Success(c)

@@ -43,12 +43,12 @@ type Handle struct {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[blockdto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "block")
 		return
 	}
 	res, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, blockErrorStatus(err), blockErrorMessage(err))
+		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
 	}
 	response.Success(c, res)
@@ -57,12 +57,12 @@ func (h *Handle) List(c *gin.Context) {
 func (h *Handle) Detail(c *gin.Context) {
 	req, err := binding.ParseQuery[blockdto.DetailReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "block")
 		return
 	}
 	res, err := h.svc.Detail(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, blockErrorStatus(err), blockErrorMessage(err))
+		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
 	}
 	response.Success(c, res)
@@ -162,12 +162,12 @@ func (h *Handle) BulkDelete(c *gin.Context) {
 func (h *Handle) CloneAST(c *gin.Context) {
 	req, err := binding.ParseJSON[blockdto.CloneReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "block")
 		return
 	}
 	res, err := h.svc.CloneAST(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, blockErrorStatus(err), blockErrorMessage(err))
+		pageview.FailStatus(c, blockErrorStatus(err), "block", facing.New(blockErrorMessage(err)))
 		return
 	}
 	response.Success(c, res)
@@ -212,5 +212,5 @@ func paramBindFail(c *gin.Context, err error) {
 		logger.Scene("block").With("path", c.Request.URL.Path).
 			With("detail", err.Error()).Warn("block 接口请求绑定失败")
 	}
-	response.ParamError(c)
+	pageview.FailParam(c, "block")
 }

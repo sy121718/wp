@@ -71,7 +71,7 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.CouponPageQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 
@@ -184,7 +184,7 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 
 	query, err := binding.ParseQuery[orderdto.CouponEditFormQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	rawID := query.ID
@@ -192,7 +192,7 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 	projectID := strings.TrimSpace(query.Project)
 	if id == 0 || strconv.FormatUint(id, 10) != rawID || projectID == "" {
 		// 页面 GET 失败也要交 JSON 体：空 body 的 400 会让前端拿不到 message。
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	ctx := c.Request.Context()
@@ -202,7 +202,7 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 		return
 	}
 	if !exists {
-		response.ErrorWithMessage(c, http.StatusNotFound, orderenums.ErrCouponNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
 		return
 	}
 	cp, err := h.orders.GetCoupon(ctx, id)
@@ -210,14 +210,14 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
 		// 拿 err.Error() 和 key 做字符串比较会在包装或换文案时静默失效。
 		if errors.Is(err, orderenums.Err(orderenums.ErrCouponNotFound)) {
-			response.ErrorWithMessage(c, http.StatusNotFound, orderenums.ErrCouponNotFound)
+			pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
 			return
 		}
 		response.InternalErrorForPage(c, "coupon-edit-form", err)
 		return
 	}
 	if cp == nil || cp.ID != id || cp.ProjectID != projectID {
-		response.ErrorWithMessage(c, http.StatusNotFound, orderenums.ErrCouponNotFound)
+		pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
 		return
 	}
 
@@ -321,12 +321,12 @@ const couponEchoMemory = 32 << 20
 func (h *Handle) ListCoupons(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.CouponListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.ListCoupons(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -336,17 +336,17 @@ func (h *Handle) ListCoupons(c *gin.Context) {
 func (h *Handle) GetCoupon(c *gin.Context) {
 	query, err := binding.ParseQuery[orderdto.CouponGetQuery](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	id := orderQueryID(query.CouponID)
 	if id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", facing.New(orderenums.ErrInvalidParam))
 		return
 	}
 	res, err := h.svc.GetCoupon(c.Request.Context(), id)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -423,12 +423,12 @@ func (h *Handle) DeleteCoupon(c *gin.Context) {
 func (h *Handle) ValidateCoupon(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.CouponValidateReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.ValidateCoupon(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -438,12 +438,12 @@ func (h *Handle) ValidateCoupon(c *gin.Context) {
 func (h *Handle) ListCouponRedemptions(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.CouponRedemptionListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.ListCouponRedemptions(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -453,12 +453,12 @@ func (h *Handle) ListCouponRedemptions(c *gin.Context) {
 func (h *Handle) AuditCouponCounts(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.CouponCountAuditReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 		return
 	}
 	res, err := h.svc.AuditCouponCounts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
+		pageview.FailStatus(c, http.StatusBadRequest, "order", err)
 		return
 	}
 	response.Success(c, res)
@@ -491,7 +491,7 @@ func couponBackURL(c *gin.Context, projectID string) string {
 	if q, err := binding.ParseQuery[orderdto.CouponListReq](c); err == nil {
 		filter.Status, filter.Keyword = q.Status, q.Keyword
 	} else {
-		response.ParamError(c)
+		pageview.FailParam(c, "order")
 	}
 	return "/admin/coupons?" + couponListQuery(projectID, filter, 0, 0)
 }

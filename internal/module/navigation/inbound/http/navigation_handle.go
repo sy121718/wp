@@ -37,7 +37,7 @@ func (h *Handle) Create(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.Create(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, err)
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	pageview.Success(c)
@@ -53,7 +53,7 @@ func (h *Handle) Update(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.Update(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, err)
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	pageview.Success(c)
@@ -68,7 +68,7 @@ func (h *Handle) Move(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.SwapMove(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, err)
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	// 边界移动是合法结果（没有可交换的邻居），按钮在模板侧已按首末项禁用；
@@ -128,12 +128,12 @@ func (h *Handle) updateTranslations(c *gin.Context, env *navigationdto.UpdateEnv
 func (h *Handle) Get(c *gin.Context) {
 	req, err := binding.ParseQuery[navigationdto.GetReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, navigationErrScene)
 		return
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, navigationErrorStatus(err), navigationErrText(c, err))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	response.SuccessWithMessage(c, navigationenums.MsgDetailSuccess, res)
@@ -142,12 +142,12 @@ func (h *Handle) Get(c *gin.Context) {
 func (h *Handle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[navigationdto.ListReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, navigationErrScene)
 		return
 	}
 	list, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorWithMessage(c, navigationErrorStatus(err), navigationErrText(c, err))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	response.SuccessWithMessage(c, navigationenums.MsgListSuccess, list)
@@ -163,7 +163,7 @@ func (h *Handle) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.svc.Delete(c.Request.Context(), formReq); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, err)
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
 		return
 	}
 	pageview.Success(c)

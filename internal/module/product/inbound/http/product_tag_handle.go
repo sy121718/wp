@@ -28,12 +28,12 @@ func (h *ProductHandle) UpdateTag(c *gin.Context) {
 func (h *ProductHandle) GetTag(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.GetTagReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	res, err := h.svc.GetTag(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgDetailSuccess, res)
@@ -42,12 +42,12 @@ func (h *ProductHandle) GetTag(c *gin.Context) {
 func (h *ProductHandle) ListTags(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListTagReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListTags(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
@@ -56,12 +56,12 @@ func (h *ProductHandle) ListTags(c *gin.Context) {
 func (h *ProductHandle) ListTagProducts(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ListTagProductsReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	list, err := h.svc.ListTagProducts(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "product", err)
+		pageview.FailScene(c, "product", err)
 		return
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, list)
@@ -99,7 +99,7 @@ const ProductTagsPageTemplate = "admin/product/product_tags.html"
 func (h *ProductPageHandle) ProductTagsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
-		response.ParamError(c)
+		pageview.FailParam(c, "product")
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
