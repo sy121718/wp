@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/internal/module/membership/contract"
-	"go_wp/internal/module/membership/dto"
-	"go_wp/internal/module/membership/enums"
+	membershipcontract "go_wp/internal/module/membership/contract"
+	membershipdto "go_wp/internal/module/membership/dto"
+	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 )
@@ -492,4 +492,20 @@ func memberTierDelete(w membershipcontract.Writer) mcp.Tool {
 			}
 			return mcp.Result{Text: fmt.Sprintf("已删除会员等级（tierId=%d）。它是软删，记录还在，需要时可以恢复。", args.TierID)}, nil
 		})
+}
+
+// RegisterMembershipTools 把会员的查询与写工具登记到 MCP 目录，由启动层调用。
+func RegisterMembershipTools(reg *mcp.Registry, svc membershipcontract.MembershipService) error {
+	if reg == nil {
+		return errors.New("membershipmcp: 工具注册表缺失（装配期接线错误）")
+	}
+	memberTools, err := Tools(svc)
+	if err != nil {
+		return err
+	}
+	writeTools, err := WriteTools(svc)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(append(memberTools, writeTools...)...)
 }

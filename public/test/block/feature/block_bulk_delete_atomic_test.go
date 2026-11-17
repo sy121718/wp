@@ -9,9 +9,7 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/public/test/support"
@@ -25,12 +23,14 @@ func TestBlockBulkDeleteAllOrNothing(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	svc.SetReferenceUsageChecker(func(context.Context, string) ([]blockcontract.BlockUsage, error) {
-		return nil, nil
+	projects := projectservice.NewService(db)
+	svc := blockservice.NewService(db, projects, nil)
+	svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator: func(context.Context, string) error { return nil },
+		ReferenceUsageChecker: func(context.Context, string) ([]blockcontract.BlockUsage, error) {
+			return nil, nil
+		},
 	})
-	svc.SetStalePropagator(func(context.Context, string) error { return nil })
 
 	newProject := func(name string) string {
 		t.Helper()

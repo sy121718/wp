@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	productcontract "go_wp/internal/module/product/contract"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder/core"
@@ -28,9 +27,9 @@ func TestResolveCollectionOutOfRangeTotalIsRealCount(t *testing.T) {
 		}
 	}
 
-	svc := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	svc := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "分页越界"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := core.WithBuildProjectID(context.Background(), projectID)
 
 	page, err := svc.ResolveCollectionPage(ctx, productcontract.CollectionSourceProduct, core.CollectionQuery{Offset: 180, Limit: 20})

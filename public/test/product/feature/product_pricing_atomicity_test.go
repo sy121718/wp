@@ -10,11 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productmodel "go_wp/internal/module/product/model"
+	productservice "go_wp/internal/module/product/service"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -36,7 +38,7 @@ func TestPricingUnpriceableVariantRejectsEveryWrite(t *testing.T) {
 			before := pfGetProduct(t, f, p.ID)
 			batches := pfCountAdjustments(t, f)
 			engine := gin.New()
-			engine.POST("/apply", producthttp.NewProductHandle(f.svc).ApplyPricing)
+			engine.POST("/apply", producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
 			form := url.Values{"projectId": {f.projectID}, "ruleType": {productenums.PricingRuleCostMultiple}, "multiplier": {"2"}, "scope": {productenums.PricingScopeProduct}, "targetId": {p.ID}}
 			rec := postForm(engine, "/apply", form)
 			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), rejected.ID) || !strings.Contains(rec.Body.String(), rejected.SKUCode) || !strings.Contains(rec.Body.String(), tc.reason) || !strings.Contains(rec.Body.String(), "\"items\"") {

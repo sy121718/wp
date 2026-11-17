@@ -41,8 +41,7 @@ func newNewPageTemplateEngine(t *testing.T) (*gin.Engine, *detailFixture, string
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(base.products, base.products)
-	handle.SetDetailTemplateDeps(base.templates, base.pres)
+	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
 	return engine, base, other.ID
 }

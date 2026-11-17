@@ -44,8 +44,16 @@ type Service struct {
 	recalcStop func()
 }
 
-func NewService(m *membershipmodel.Model, projects projectcontract.ProjectService) *Service {
-	return &Service{model: m, projects: projects}
+// NewService 组合会员模型与跨模块端口。
+// 与订单互相依赖时，启动层在构造订单后、启动日结前通过 SetPurchaseSource 接齐。
+func NewService(db *gorm.DB, projects projectcontract.ProjectService,
+	purchases membershipcontract.PurchaseSource) *Service {
+	return &Service{model: membershipmodel.NewModel(db), projects: projects, purchases: purchases}
+}
+
+// SetPurchaseSource 仅用于启动期接通会员与订单的循环端口；后台任务启动后不再更换。
+func (s *Service) SetPurchaseSource(source membershipcontract.PurchaseSource) {
+	s.purchases = source
 }
 
 var (
@@ -56,13 +64,6 @@ var (
 	_ membershipcontract.RecalcPort          = (*Service)(nil)
 	_ membershipcontract.MembershipService   = (*Service)(nil)
 )
-
-func (s *Service) SetPurchaseSource(port membershipcontract.PurchaseSource) {
-	if s == nil {
-		return
-	}
-	s.purchases = port
-}
 
 func requireProject(projectID string) error {
 	if strings.TrimSpace(projectID) == "" {

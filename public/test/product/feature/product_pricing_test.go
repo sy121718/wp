@@ -15,15 +15,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
@@ -48,13 +45,13 @@ func newPricingFixture(t *testing.T) *pricingFixture {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "定价测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	registry := core.NewEntitySourceRegistry()
-	svc := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	if err := svc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品域实体类型失败: %v", err)
 	}
@@ -778,11 +775,11 @@ func newPricingPageEngine(t *testing.T) (*gin.Engine, *pricingFixture) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc)
+	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingPage)
-	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), producthttp.NewProductHandle(f.svc).PreviewPricing)
+	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).PreviewPricing)
 
-	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc).ApplyPricing)
+	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
 	return engine, f
 }
 

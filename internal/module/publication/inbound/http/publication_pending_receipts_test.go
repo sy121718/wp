@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	pubhttp "go_wp/internal/module/publication/inbound/http"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/public/test/support"
 )
@@ -18,7 +17,7 @@ func TestPendingReceiptsEndpointReturnsRealData(t *testing.T) {
 	if db == nil {
 		t.Skip("本地 PostgreSQL 不可用，跳过")
 	}
-	svc := pubservice.NewService(pubmodel.NewPublicationModel(db))
+	svc := pubservice.NewService(db)
 	h := pubhttp.PublicationPendingReceipts(svc)
 
 	gin.SetMode(gin.TestMode)

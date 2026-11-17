@@ -4,17 +4,13 @@ import (
 	"context"
 	"testing"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -30,11 +26,11 @@ func wirePresentationTranslationWriter(t *testing.T, f *presFixture, handle *nav
 	if handle == nil || navSvc == nil {
 		t.Fatal("wirePresentationTranslationWriter 需要真实句柄与真实导航服务")
 	}
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(f.db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(f.db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(f.db), artifacts, f.routes, projects, blocks,
+	artifacts := artifactservice.NewService(f.db)
+	blocks := blockservice.NewService(f.db, projects, nil)
+	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks,
 		nil, nil, navSvc, nil)
-	queue := buildservice.NewService(buildmodel.NewModel(f.db))
+	queue := buildservice.NewService(f.db)
 
 	navModel := navigationmodel.NewModel(f.db)
 	writer := navigationservice.NewTranslationWriter(navigationservice.TranslationWriterDeps{
@@ -57,7 +53,7 @@ func wirePresentationTranslationWriter(t *testing.T, f *presFixture, handle *nav
 		Queue:     queue,
 		Tx:        navModel,
 	})
-	handle.SetTranslationWriteService(writer)
+	*handle = *navigationhttp.NewHandle(navSvc, writer)
 	return writer
 }
 

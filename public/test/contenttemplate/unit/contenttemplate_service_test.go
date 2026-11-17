@@ -14,7 +14,6 @@ import (
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/builder/core"
 
@@ -36,12 +35,12 @@ func newService(t *testing.T) (*contenttemplateservice.Service, *gorm.DB, string
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行生产迁移建表失败: %v", err)
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "模板测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	return contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, testRegistry(t)), db, project.ID
+	return contenttemplateservice.NewService(db, projects, testRegistry(t)), db, project.ID
 }
 
 type stubEntitySource struct{ entityType string }

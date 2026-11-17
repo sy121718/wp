@@ -8,10 +8,10 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/module/sysconfig/contract"
-	"go_wp/internal/module/sysconfig/dto"
-	"go_wp/internal/module/sysconfig/enums"
-	"go_wp/internal/module/sysconfig/model"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	sysconfigenums "go_wp/internal/module/sysconfig/enums"
+	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -38,8 +38,9 @@ var (
 	_ sysconfigcontract.DictReader = (*Service)(nil)
 )
 
-func NewService(m *sysconfigmodel.Model, onChanged func()) *Service {
-	return &Service{m: m, onChanged: onChanged}
+// NewService 接数据库句柄与配置变更回调，在本模块内组合 Model。
+func NewService(db *gorm.DB, onChanged func()) *Service {
+	return &Service{m: sysconfigmodel.NewSysConfigModel(db), onChanged: onChanged}
 }
 
 func groupOf(e *sysconfigmodel.SysConfigEntity) *sysconfigdto.Group {

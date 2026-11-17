@@ -1170,6 +1170,8 @@ func ratingRespFromRows(projectID, productID string, rows []*productmodel.Produc
 }
 
 var _ productcontract.SearchPort = (*Service)(nil)
+var _ productcontract.VariantCostPort = (*Service)(nil)
+var _ productcontract.VariantOptionsReader = (*Service)(nil)
 
 func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keyword string, limit int) (hits []*productcontract.ProductSearchHit, err error) {
 	projectID = strings.TrimSpace(projectID)

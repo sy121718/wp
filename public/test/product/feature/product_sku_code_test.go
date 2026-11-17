@@ -9,16 +9,12 @@ import (
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 
 	"go_wp/public/test/support"
@@ -38,13 +34,13 @@ func newSKUFixture(t *testing.T) *skuFixture {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "SKU 编码测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{

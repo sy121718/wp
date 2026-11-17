@@ -9,27 +9,20 @@ import (
 
 	"gorm.io/gorm"
 
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	contentdto "go_wp/internal/module/content/dto"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
@@ -60,29 +53,29 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "菜单输入栅栏工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	contentSvc := contentservice.NewService(contentmodel.NewModel(db))
+	contentSvc := contentservice.NewService(db, nil, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	pubSvc := pubservice.NewService(pubmodel.NewPublicationModel(db))
+	tplSvc := contenttemplateservice.NewService(db, projects, registry)
+	pubSvc := pubservice.NewService(db)
 	var routes pubcontract.PublicationService = pubSvc
-	presSvc := presentationservice.NewService(presentationmodel.NewModel(db), tplSvc, registry, projects, nil, routes)
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	navSvc := navigationservice.NewService(db, projects)
 	presSvc.SetNavigationService(navSvc)
 	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
-		Pages:         pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil),
+		Pages:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,
-		Items:         pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil),
+		Items:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
 		ItemInstances: presSvc,
-		Queue:         buildservice.NewService(buildmodel.NewModel(db)),
+		Queue:         buildservice.NewService(db),
 	})
 
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
@@ -116,28 +109,28 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	t.Helper()
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "菜单输入栅栏邻工程"})
 	if err != nil {
 		t.Fatalf("创建邻工程失败: %v", err)
 	}
-	contentSvc := contentservice.NewService(contentmodel.NewModel(f.db))
+	contentSvc := contentservice.NewService(f.db, nil, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(f.db), projects, registry)
-	pubSvc := pubservice.NewService(pubmodel.NewPublicationModel(f.db))
+	tplSvc := contenttemplateservice.NewService(f.db, projects, registry)
+	pubSvc := pubservice.NewService(f.db)
 	var routes pubcontract.PublicationService = pubSvc
-	presSvc := presentationservice.NewService(presentationmodel.NewModel(f.db), tplSvc, registry, projects, nil, routes)
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(f.db), projects)
+	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes)
+	navSvc := navigationservice.NewService(f.db, projects)
 	presSvc.SetNavigationService(navSvc)
 	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
-		Pages:         pageservice.NewService(pagemodel.NewPageModel(f.db), nil, nil, projects, nil, nil, nil, nil, nil),
+		Pages:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,
-		Items:         pageservice.NewService(pagemodel.NewPageModel(f.db), nil, nil, projects, nil, nil, nil, nil, nil),
+		Items:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
 		ItemInstances: presSvc,
-		Queue:         buildservice.NewService(buildmodel.NewModel(f.db)),
+		Queue:         buildservice.NewService(f.db),
 	})
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
 		ProjectID: project.ID, Title: "邻工程菜单", Path: "/other-menu", Kind: "header",

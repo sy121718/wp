@@ -7,14 +7,12 @@ import (
 	"gorm.io/gorm"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 
 	"go_wp/public/test/support"
@@ -34,8 +32,8 @@ type fixture struct {
 func (f *fixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
 	f.changes = changes
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
-	f.svc = productservice.NewService(productmodel.NewModel(f.db), projects, changes)
+	projects := projectservice.NewService(f.db)
+	f.svc = productservice.NewService(f.db, projects, changes, nil)
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -44,14 +42,14 @@ func newFixture(t *testing.T) *fixture {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "商品测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	changes := masterdataservice.NewService(masterdatamodel.NewModel(db), projects)
+	changes := masterdataservice.NewService(db, projects)
 	return &fixture{
-		svc:       productservice.NewService(productmodel.NewModel(db), projects, changes),
+		svc:       productservice.NewService(db, projects, changes, nil),
 		db:        db,
 		projectID: project.ID,
 		changes:   changes,

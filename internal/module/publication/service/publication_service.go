@@ -3,10 +3,12 @@ package pubservice
 import (
 	"strings"
 
-	"go_wp/internal/module/publication/contract"
-	"go_wp/internal/module/publication/dto"
-	"go_wp/internal/module/publication/enums"
-	"go_wp/internal/module/publication/model"
+	"gorm.io/gorm"
+
+	pubcontract "go_wp/internal/module/publication/contract"
+	pubdto "go_wp/internal/module/publication/dto"
+	pubenums "go_wp/internal/module/publication/enums"
+	pubmodel "go_wp/internal/module/publication/model"
 	"go_wp/pkg/pathkit"
 	"go_wp/pkg/utils"
 )
@@ -17,8 +19,9 @@ type Service struct {
 	model *pubmodel.Model
 }
 
-func NewService(model *pubmodel.Model) *Service {
-	return &Service{model: model}
+// NewService 接数据库句柄，在本模块内组合 Model。
+func NewService(db *gorm.DB) *Service {
+	return &Service{model: pubmodel.NewPublicationModel(db)}
 }
 
 func (s *Service) Model() *pubmodel.Model {

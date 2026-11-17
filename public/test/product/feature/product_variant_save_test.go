@@ -21,15 +21,12 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -57,13 +54,13 @@ func newVariantListFixture(t *testing.T) *variantListFixture {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变体清单测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 	products.SetInventory(inventorymodel.NewModel(db))
@@ -461,10 +458,10 @@ func TestVariantListPagePreviewAndSaveFlow(t *testing.T) {
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.POST("/admin/products/variant/preview", handle.PreviewVariant)
 
-	engine.POST("/api/product/variant/save", producthttp.NewProductHandle(f.products).SaveVariantList)
+	engine.POST("/api/product/variant/save", producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{}, nil).SaveVariantList)
 
 	rec := postForm(engine, "/admin/products/variant/preview", url.Values{
 		"projectId": {f.projectID}, "productId": {p.ID}, "warehouseId": {f.warehouse.ID},
@@ -566,7 +563,7 @@ func TestVariantListSeedFromStoredVariants(t *testing.T) {
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 	rec := httptest.NewRecorder()
 

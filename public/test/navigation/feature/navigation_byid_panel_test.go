@@ -7,22 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/pipeline"
 	"go_wp/public/test/support"
@@ -39,26 +33,28 @@ func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
 	if db == nil {
 		return nil, nil, nil, nil, ""
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "菜单面板测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	nav := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	nav := navigationservice.NewService(db, projects)
 
 	attachNavWritePorts(t, nav, db, projects)
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks = blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pages = pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks, nil, nil, nav, nil)
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks = blockservice.NewService(db, projects, nil)
+	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nav, nil)
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)
 	nav.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(fanout))
 
-	blocks.SetStalePropagator(func(ctx context.Context, blockID string) error {
-		fanout.InvalidateKeys(ctx, publish.BlockKey(blockID))
-		return nil
+	blocks.Link(blockservice.BlockLinkDeps{
+		StalePropagator: func(ctx context.Context, blockID string) error {
+			fanout.InvalidateKeys(ctx, publish.BlockKey(blockID))
+			return nil
+		},
 	})
 	return db, pages, nav, blocks, project.ID
 }

@@ -9,7 +9,6 @@ import (
 
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 
 	"go_wp/public/test/support"
@@ -19,7 +18,7 @@ func newProjectService(t *testing.T) *projectservice.Service {
 	t.Helper()
 
 	db := support.NewMigratedPGTestDB(t)
-	return projectservice.NewService(projectmodel.NewProjectModel(db))
+	return projectservice.NewService(db)
 }
 
 func TestProjectCreateUpdateAndExists(t *testing.T) {

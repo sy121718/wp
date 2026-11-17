@@ -5,9 +5,10 @@ import (
 	"strconv"
 	"strings"
 
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -40,16 +41,8 @@ type purchasePageHandle struct {
 }
 
 func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purchasecontract.StockPort,
-	projects projectcontract.ProjectService) *purchasePageHandle {
-	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects}
-}
-
-func (h *purchasePageHandle) setVariantCatalog(catalog purchasecontract.VariantCatalog) {
-	h.catalog = catalog
-}
-
-func (h *purchasePageHandle) SetCatalog(catalog purchasecontract.VariantCatalog) {
-	h.catalog = catalog
+	projects projectcontract.ProjectService, catalog purchasecontract.VariantCatalog) *purchasePageHandle {
+	return &purchasePageHandle{purchase: purchase, stock: stock, projects: projects, catalog: catalog}
 }
 
 type purchasesPageData struct {

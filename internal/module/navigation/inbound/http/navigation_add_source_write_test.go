@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
@@ -20,6 +19,8 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 来源加入是「整批一次调用」：控制器只解析形状并调用 service.AddSources，
@@ -49,7 +50,7 @@ func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.Navigatio
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/navigation/sources", pageview.HTMLFragment, NewHandle(svc).CreateFromSource)
+	engine.POST("/api/navigation/sources", pageview.HTMLFragment, NewHandle(svc, nil).CreateFromSource)
 	return engine
 }
 

@@ -2,12 +2,14 @@ package producthttp
 
 import (
 	"context"
-	"github.com/gin-gonic/gin"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 )
 
 type parentSearchStub struct {
@@ -21,7 +23,7 @@ func (s *parentSearchStub) SearchCategoryParents(_ context.Context, q *productdt
 }
 func TestProductCategoryParentsReturnsFacts(t *testing.T) {
 	stub := &parentSearchStub{}
-	h := NewProductHandle(stub)
+	h := NewProductHandle(stub, productservice.DetailTemplateDeps{}, nil)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.GET("/pick", h.ProductCategoryParents)

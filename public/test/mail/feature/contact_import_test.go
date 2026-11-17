@@ -30,7 +30,7 @@ func newFixture(t *testing.T) *fixture {
 		return nil
 	}
 	m := mailmodel.NewMailModel(db)
-	return &fixture{svc: mailservice.NewService(m), m: m, db: db}
+	return &fixture{svc: mailservice.NewService(db, ""), m: m, db: db}
 }
 
 func TestContactTagsArrayRoundTrip(t *testing.T) {

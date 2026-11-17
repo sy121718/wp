@@ -11,7 +11,7 @@ import (
 
 const PluginsPageTemplate = "admin/plugin/plugins"
 
-func SetupPluginPages(reg *mw.Registry, adminPages *gin.RouterGroup, plugins plugincontract.PluginService) {
+func SetupPluginPages(adminPages *gin.RouterGroup, plugins plugincontract.PluginService) {
 	if adminPages == nil {
 		return
 	}

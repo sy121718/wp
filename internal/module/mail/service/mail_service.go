@@ -1,8 +1,11 @@
 package mailservice
 
 import (
-	mailmodel "go_wp/internal/module/mail/model"
 	"net/http"
+
+	"gorm.io/gorm"
+
+	mailmodel "go_wp/internal/module/mail/model"
 )
 
 type Service struct {
@@ -13,8 +16,8 @@ type Service struct {
 	webhookClient *http.Client
 }
 
-func NewService(m *mailmodel.MailModel) *Service {
-	return &Service{m: m}
+func NewService(db *gorm.DB, cipherSecret string) *Service {
+	return &Service{m: mailmodel.NewMailModel(db), cipherSecret: cipherSecret}
 }
 
 func (s *Service) SetWebhookClient(c *http.Client) { s.webhookClient = c }

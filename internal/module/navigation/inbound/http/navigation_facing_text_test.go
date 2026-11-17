@@ -66,7 +66,7 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	if err := logger.Init(conf); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandle(svc)
+	h := NewHandle(svc, nil)
 	r := gin.New()
 	r.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))

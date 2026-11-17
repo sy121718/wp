@@ -2,26 +2,20 @@ package feature
 
 import (
 	"context"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"testing"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/internal/pipeline"
@@ -39,7 +33,7 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	pipeline.RegisterBusinessViews()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -48,14 +42,13 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
-	pageModel := pagemodel.NewPageModel(db)
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	svc := pageservice.NewService(pageModel, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
 	// 页面写入在事务内复核结构模板引用（主题合并后文档可能带绑定）：
 	// 与生产装配一致注入端口，否则引用模板的写入会 fail-closed。
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, core.NewEntitySourceRegistry())
+	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	svc.SetTemplateExistencePort(tplSvc)
 	projects.SetTemplateExistencePort(tplSvc)
 	return db, svc, project.ID

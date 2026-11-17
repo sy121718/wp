@@ -68,15 +68,15 @@ func TestAnonSaltRotationWithIndependentSaltKeepsIPHash(t *testing.T) {
 		ip          = "203.0.113.7"
 	)
 
-	before := NewService(nil, mustSalt(t, independent, "session-secret-v1"))
-	after := NewService(nil, mustSalt(t, independent, "session-secret-v2"))
+	before := NewService(nil, nil, mustSalt(t, independent, "session-secret-v1"))
+	after := NewService(nil, nil, mustSalt(t, independent, "session-secret-v2"))
 
 	got, want := after.hashAnon(ip), before.hashAnon(ip)
 	if got != want {
 		t.Errorf("轮换会话密钥后 IP 哈希变了：%q → %q（历史数据会失效）", want, got)
 	}
 
-	legacy := NewService(nil, "session-secret-v1")
+	legacy := NewService(nil, nil, "session-secret-v1")
 	if want == legacy.hashAnon(ip) {
 		t.Error("独立盐的哈希与会话密钥当盐的哈希相同：盐没有真正解耦")
 	}
@@ -85,14 +85,14 @@ func TestAnonSaltRotationWithIndependentSaltKeepsIPHash(t *testing.T) {
 func TestAnonSaltRotationWithoutIndependentSaltFollowsSessionSecret(t *testing.T) {
 	const ip = "203.0.113.7"
 
-	before := NewService(nil, mustSalt(t, "", "session-secret-v1"))
-	after := NewService(nil, mustSalt(t, "", "session-secret-v2"))
+	before := NewService(nil, nil, mustSalt(t, "", "session-secret-v1"))
+	after := NewService(nil, nil, mustSalt(t, "", "session-secret-v2"))
 
 	if before.hashAnon(ip) == after.hashAnon(ip) {
 		t.Error("未配置独立盐时轮换会话密钥竟然不影响 IP 哈希，派生实现与文档不符")
 	}
 
-	legacy := NewService(nil, "session-secret-v1")
+	legacy := NewService(nil, nil, "session-secret-v1")
 	if before.hashAnon(ip) == legacy.hashAnon(ip) {
 		t.Error("派生态回落成了会话密钥直接当盐：密钥复用仍在")
 	}

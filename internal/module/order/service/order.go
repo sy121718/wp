@@ -678,13 +678,6 @@ func lineRefundAmount(it *ordermodel.OrderItemEntity, qty int) int64 {
 	return it.LineTotal * int64(qty) / int64(it.Quantity)
 }
 
-func (s *Service) SetMembershipReader(reader membershipcontract.Reader) {
-	if s == nil {
-		return
-	}
-	s.membership = reader
-}
-
 func membershipDiscountAmount(subtotal, remaining, percent int64) int64 {
 	if percent <= 0 || subtotal <= 0 || remaining <= 0 {
 		return 0

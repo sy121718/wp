@@ -10,14 +10,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 // productHTMLWriteStub 只核对传输与出口，事务和归属由真实 PG feature 验证。
@@ -63,7 +65,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...gin.Handler
 		c.Next()
 	})
 	engine.Use(middleware...)
-	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(svc))
+	registerProductCoreAPI(mw.NewRouteGroup(engine.Group("/api/product")), NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil))
 	return engine
 }
 

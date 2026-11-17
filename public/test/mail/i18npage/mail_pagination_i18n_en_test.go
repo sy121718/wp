@@ -10,17 +10,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/spf13/viper"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
-	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -83,7 +83,7 @@ func newMailI18nEnv(t *testing.T) (*gin.Engine, *mailservice.Service, *gorm.DB) 
 		t.Fatalf("初始化 i18n 缓存失败：%v", err)
 	}
 
-	svc := mailservice.NewService(mailmodel.NewMailModel(db))
+	svc := mailservice.NewService(db, "")
 	svc.SetCipherSecret("mail-i18n-page-test")
 
 	gin.SetMode(gin.TestMode)

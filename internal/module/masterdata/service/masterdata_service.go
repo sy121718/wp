@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
@@ -28,8 +29,8 @@ type Service struct {
 	project projectcontract.ProjectService
 }
 
-func NewService(m *masterdatamodel.Model, project projectcontract.ProjectService) *Service {
-	return &Service{m: m, project: project}
+func NewService(db *gorm.DB, project projectcontract.ProjectService) *Service {
+	return &Service{m: masterdatamodel.NewModel(db), project: project}
 }
 
 var _ masterdatacontract.MasterDataService = (*Service)(nil)

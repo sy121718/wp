@@ -3,54 +3,37 @@ package webhookhttp
 import (
 	"context"
 
-	"go_wp/config"
-	webhookcontract "go_wp/internal/module/webhook/contract"
-	webhookmodel "go_wp/internal/module/webhook/model"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/wiring"
+	mw "go_wp/pkg/middleware"
 )
 
-func init() {
-	wiring.Register[webhookcontract.EndpointService](SetupWebhookRoutes)
-	// 端点管理与事件派发是同一个服务的两个面，派发能力复用端点实例，不重复构造。
-	// 派发面是同一 service 的另一个接口：容器按接口子集自动命中，不必单独登记。
+// SetupWebhookRoutes 只挂端点：端点管理与事件派发是同一服务的两个面，
+// 服务实例由应用启动层构造后传入。
+func SetupWebhookRoutes(g *mw.RouteGroup, svc *webhookservice.Service) {
+	if g == nil || svc == nil {
+		return
+	}
+	h := NewHandle(svc)
+	group := g.Group("/webhook")
+
+	group.GET("/endpoint/list", h.EndpointList)
+	group.POST("/endpoint/save", h.EndpointSave)
+	group.POST("/endpoint/delete", h.EndpointDelete)
+	group.POST("/endpoint/status", h.EndpointStatus)
+
+	group.GET("/delivery/list", h.DeliveryList)
+	group.POST("/delivery/retry", h.DeliveryRetry)
 }
 
-// SetupWebhookRoutes 是 webhook 模块唯一入口：取依赖、构造服务、挂 API、登记投递重试
-// 循环，交出端点能力（派发能力是同实例的另一个出口，见 init）。
-func SetupWebhookRoutes(caps *wiring.Caps) webhookcontract.EndpointService {
-	db := wiring.DB(caps)
-
-	secret := ""
-	if v, err := config.GetViper(); err == nil && v != nil {
-		secret = v.GetString("app.secret")
+// BackgroundTasks 交出投递重试循环；启动与停止由应用启动层统一负责。
+func BackgroundTasks(svc *webhookservice.Service) []lifecycle.BackgroundTask {
+	if svc == nil {
+		return nil
 	}
-
-	svc := webhookservice.NewService(webhookmodel.NewWebhookModel(db))
-	svc.SetCipherSecret(secret)
-	var endpoint webhookcontract.EndpointService = svc
-
-	webhookservice.RegisterWebhookTaskHandler(db, secret)
-
-	h := NewHandle(svc)
-	g := wiring.AuthorizedAPI(caps).Group("/webhook")
-
-	g.GET("/endpoint/list", h.EndpointList)
-	g.POST("/endpoint/save", h.EndpointSave)
-	g.POST("/endpoint/delete", h.EndpointDelete)
-	g.POST("/endpoint/status", h.EndpointStatus)
-
-	g.GET("/delivery/list", h.DeliveryList)
-	g.POST("/delivery/retry", h.DeliveryRetry)
-
-	if _, ok := endpoint.(webhookcontract.Dispatcher); !ok {
-		panic("webhook 模块未实现 Dispatcher（事件派发契约），装配缺陷")
+	return []lifecycle.BackgroundTask{
+		{Name: "webhook.replay", Start: func(ctx context.Context) func() {
+			return webhookservice.StartWebhookReplayScheduler(ctx, svc)
+		}},
 	}
-
-	caps.AddTasks(lifecycle.BackgroundTask{Name: "webhook.replay", Start: func(ctx context.Context) func() {
-		return webhookservice.StartWebhookReplayScheduler(ctx, svc)
-	}})
-	wiring.Provide(caps, endpoint)
-	return endpoint
 }

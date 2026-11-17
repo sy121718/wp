@@ -8,6 +8,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventoryservice "go_wp/internal/module/inventory/service"
 )
 
 type stubAttachments struct{ known map[int64]bool }
@@ -166,7 +167,9 @@ func TestTransferRequiresVoucherOnShipAndReceive(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨凭证")
 	v := f.firstVariant(t, p.ID)
@@ -227,7 +230,9 @@ func TestTransferUnknownAttachmentRollsBack(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨坏凭证")
 	v := f.firstVariant(t, p.ID)
@@ -262,7 +267,9 @@ func TestTransferFullChain(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨全链路")
 	v := f.firstVariant(t, p.ID)
@@ -333,7 +340,9 @@ func TestTransferUnclaimedStock(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	loose := createStock(t, f, from.ID, "TRANSFER_ORPHAN", 6, true)
 	created, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{
@@ -414,7 +423,9 @@ func TestTransferAttachmentUniqueIndex(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 	p := mustProduct(t, f, "调拨凭证唯一")
 	v := f.firstVariant(t, p.ID)
 	changeIn(t, f, p, v, from.ID, 5, "purchase_in")
@@ -446,7 +457,9 @@ func TestTransferCancelOnlyPending(t *testing.T) {
 	}
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
-	f.inventory.SetAttachmentResolver(atts)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 	p := mustProduct(t, f, "调拨取消")
 	v := f.firstVariant(t, p.ID)
 	changeIn(t, f, p, v, from.ID, 5, "purchase_in")

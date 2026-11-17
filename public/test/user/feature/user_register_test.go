@@ -54,7 +54,7 @@ func newUserFixture(t *testing.T) *userFixture {
 	prefm := usermodel.NewUserPreferenceModel(db)
 	fm := &fakeMail{}
 	return &userFixture{
-		svc:   userservice.NewService(m, pm, prefm, fm, "测试站"),
+		svc:   userservice.NewService(db, fm, "测试站"),
 		m:     m,
 		pm:    pm,
 		prefm: prefm,

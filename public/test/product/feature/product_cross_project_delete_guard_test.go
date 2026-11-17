@@ -9,14 +9,11 @@ import (
 
 	"gorm.io/gorm"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
 	"go_wp/public/test/support"
@@ -239,7 +236,7 @@ func TestCrossProjectRefGuardUnderNonSuperRole(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	pA, err := projects.Create(ctx, &projectdto.CreateReq{Name: "守卫 A 工程"})
 	if err != nil {
 		t.Fatalf("建工程 A 失败: %v", err)
@@ -248,7 +245,7 @@ func TestCrossProjectRefGuardUnderNonSuperRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建工程 B 失败: %v", err)
 	}
-	svc := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	category, err := svc.CreateCategory(ctx, &productdto.CreateCategoryReq{ProjectID: pA.ID, Name: "非超级角色分类", Slug: "nonsuper-category"})
 	if err != nil {
 		t.Fatalf("建分类失败: %v", err)
@@ -306,8 +303,8 @@ func TestCrossProjectRefGuardUnderNonSuperRole(t *testing.T) {
 			return fmt.Errorf("未设作用域竟读到 %d 行 products：本角色没有受 RLS 约束，用例会失真", visible)
 		}
 
-		scopeProjects := projectservice.NewService(projectmodel.NewProjectModel(conn))
-		scoped := productservice.NewService(productmodel.NewModel(conn), scopeProjects, masterdataservice.NewService(masterdatamodel.NewModel(conn), scopeProjects))
+		scopeProjects := projectservice.NewService(conn)
+		scoped := productservice.NewService(conn, scopeProjects, masterdataservice.NewService(conn, scopeProjects), nil)
 		checks := []struct {
 			name string
 			key  string

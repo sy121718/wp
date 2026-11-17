@@ -5,14 +5,13 @@ import (
 
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/wiring"
 
 	"github.com/gin-gonic/gin"
 )
@@ -29,24 +28,17 @@ func PublicationPendingReceipts(svc pubcontract.PublicationService) gin.HandlerF
 	}
 }
 
-// init 登记本模块的构造配方：容器第一次取用发布能力时才真正构造。
-func init() {
-	wiring.Register[pubcontract.PublicationService](SetupPublicationRoutes)
-}
-
-// SetupPublicationRoutes 是发布模块唯一入口：取依赖、构造服务、挂路由、交出能力。
+// SetupPublicationRoutes 只挂端点：发布服务由应用启动层构造后传入。
 //
-// SEO 审计入口在这个函数内部登记，装配层不必知道。
-func SetupPublicationRoutes(caps *wiring.Caps) pubcontract.PublicationService {
-	db := wiring.DB(caps)
-	svc := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	g := wiring.AuthorizedAPI(caps).Group("/publication", builtin.SessionAuthMiddleware())
-
-	g.GET("/receipts/pending", PublicationPendingReceipts(svc))
+// SEO 审计入口的真实协议与守卫也在这里声明，启动层不必知道。
+func SetupPublicationRoutes(g *mw.RouteGroup, svc *pubservice.Service) {
+	if g == nil || svc == nil {
+		return
+	}
+	group := g.Group("/publication", builtin.SessionAuthMiddleware())
+	group.GET("/receipts/pending", PublicationPendingReceipts(svc))
 
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。
-	g.RouterGroup.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
+	group.RouterGroup.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
 		pageview.HTMLFragment, NewSeoAuditHandle(svc.RunSEOAudit).SeoAudit)
-	wiring.Provide(caps, svc)
-	return svc
 }

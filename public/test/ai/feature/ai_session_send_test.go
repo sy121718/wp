@@ -1,8 +1,8 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	pageview "go_wp/pkg/view"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -25,19 +25,26 @@ import (
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
+	"go_wp/public/test/support"
 )
 
 const sessionSendBaseURL = "http://198.51.100.7"
 
+// newSessionSendServices 按显式构造形态装一遍「供应商服务 + 会话服务」：
+// 口令、对话端口与两类流水端口都是构造参数，装配期不再有 Set* 接线。
+func newSessionSendServices(t *testing.T) (*aiservice.SessionService, *aiservice.Service, *gorm.DB) {
+	t.Helper()
+	db := support.NewMigratedPGTestDB(t)
+	applyProductionSchema(t, db)
+	calls := aiservice.NewCallLogPort(db)
+	svc := aiservice.NewService(db, testCipherSecret, calls)
+	sess := aiservice.NewSessionService(db, svc, nil, calls, nil, nil)
+	return sess, svc, db
+}
+
 func newSessionSendEnv(t *testing.T) (*aihttp.SessionHandle, *aiservice.SessionService, *aiservice.Service, *gorm.DB) {
 	t.Helper()
-	svc, db := newAIProviderService(t)
-	sess := aiservice.NewSessionService(aimodel.NewSessionModel(db))
-	sess.SetChatPort(svc)
-
-	callLog := aimodel.NewCallLogModel(db)
-	svc.SetCallLogWriter(callLog)
-	sess.SetCallLogReader(callLog)
+	sess, svc, db := newSessionSendServices(t)
 	// 续写已有会话只有一个入口：POST /api/ai/session/send（页面侧的 /admin 写路由已清退）。
 	return aihttp.NewSessionHandle(sess), sess, svc, db
 }

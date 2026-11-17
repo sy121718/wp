@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/public/test/support"
 )
@@ -37,7 +36,7 @@ func TestPublicCatalogPageBudget(t *testing.T) {
 	probe := attachSQLCountProbe(t, db)
 	read := func(t *testing.T, projectID string, page, size int) (*productdto.PublicCatalogResp, int) {
 		t.Helper()
-		s := productservice.NewService(productmodel.NewModel(db), newCatalogProjectStub(projectID, defaultLang), stubMasterDataChanges{})
+		s := productservice.NewService(db, newCatalogProjectStub(projectID, defaultLang), stubMasterDataChanges{}, nil)
 		probe.reset()
 		out, err := s.PublicCatalog(context.Background(), &productdto.PublicCatalogReq{
 			ProjectID: projectID, Page: page, PageSize: size,

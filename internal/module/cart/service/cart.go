@@ -15,7 +15,6 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -582,20 +581,6 @@ func atoi64Safe(s string) int64 {
 		return 0
 	}
 	return n
-}
-
-func (s *Service) SetMembershipReader(reader membershipcontract.Reader) {
-	if s == nil {
-		return
-	}
-	s.membership = reader
-}
-
-func (s *Service) SetShippingPolicyReader(reader projectcontract.ShippingPolicyReader) {
-	if s == nil {
-		return
-	}
-	s.shippingPolicy = reader
 }
 
 func (s *Service) shippingPolicyOf(ctx context.Context, projectID string) projectcontract.ShippingPolicy {

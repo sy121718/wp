@@ -12,7 +12,6 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	contenthttp "go_wp/internal/module/content/inbound/http"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"
@@ -23,7 +22,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	if db == nil {
 		return
 	}
-	svc := contentservice.NewService(contentmodel.NewModel(db))
+	svc := contentservice.NewService(db, nil, nil)
 	id := uuid.NewString()
 	if err := db.Exec(`INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, 'article', 'old-slug', 1, ?::jsonb, now(), now())`, id, `{"title":"旧标题","body":"<p>旧正文</p>","seoTitle":"旧 SEO"}`).Error; err != nil {
 		t.Fatalf("插入旧文章失败: %v", err)

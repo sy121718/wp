@@ -24,7 +24,7 @@ func newBuildFixture(t *testing.T) (*gorm.DB, *buildservice.Service) {
 	if db == nil {
 		return nil, nil
 	}
-	return db, buildservice.NewService(buildmodel.NewModel(db))
+	return db, buildservice.NewService(db)
 }
 
 func enqueue(t *testing.T, svc *buildservice.Service, sourceType string) string {

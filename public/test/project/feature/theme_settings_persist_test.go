@@ -15,7 +15,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
@@ -59,7 +58,7 @@ func (themeBlocksStub) List(context.Context, *blockdto.ListReq) ([]blockdto.Bloc
 // 生产 SaveThemeSettings 处理器 + 真实 project service + 迁移 PG，保存后回读数据库。
 func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	ctx := context.Background()
 
 	project, err := svc.Create(ctx, &projectdto.CreateReq{Name: "官网"})

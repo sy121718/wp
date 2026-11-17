@@ -14,16 +14,29 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aimodel "go_wp/internal/module/ai/model"
 	aiprompt "go_wp/internal/module/ai/prompt"
 	aiservice "go_wp/internal/module/ai/service"
 )
 
+// sessionChatWiring 是测试可换的端口：工具提供者与三类流水。
+//
+// 生产里这些都在启动层装好，测试按需要的子集给；零值等于「不接」。
+type sessionChatWiring struct {
+	Tools     aiservice.ToolProvider
+	CallLog   aiservice.CallLogReader
+	ToolCalls aiservice.ToolCallLogWriter
+	ToolLog   aiservice.ToolCallLogReader
+}
+
 func newSessionChatService(t *testing.T) (*aiservice.SessionService, *aiservice.Service) {
 	t.Helper()
+	return newSessionChatServiceWired(t, sessionChatWiring{})
+}
+
+func newSessionChatServiceWired(t *testing.T, w sessionChatWiring) (*aiservice.SessionService, *aiservice.Service) {
+	t.Helper()
 	svc, db := newChatTestService(t)
-	sess := aiservice.NewSessionService(aimodel.NewSessionModel(db))
-	sess.SetChatPort(svc)
+	sess := aiservice.NewSessionService(db, svc, w.Tools, w.CallLog, w.ToolCalls, w.ToolLog)
 	return sess, svc
 }
 
@@ -199,7 +212,7 @@ func TestSessionChatSendRejectsEmptyReply(t *testing.T) {
 
 func TestSessionChatSendWithoutChatPortFails(t *testing.T) {
 	_, db := newChatTestService(t)
-	sess := aiservice.NewSessionService(aimodel.NewSessionModel(db))
+	sess := aiservice.NewSessionService(db, nil, nil, nil, nil, nil)
 
 	_, err := sess.SendMessage(context.Background(), aidto.SendMessageReq{
 		SessionKey:  "chat-key-5",

@@ -6,26 +6,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
+
+	"github.com/gin-gonic/gin"
 
 	"go_wp/config"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
-	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
-	cartservice "go_wp/internal/module/cart/service"
-	membershipcontract "go_wp/internal/module/membership/contract"
-	ordercontract "go_wp/internal/module/order/contract"
-	productcontract "go_wp/internal/module/product/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	"go_wp/pkg/wiring"
 )
 
 const maxCallbackBody = 64 << 10
@@ -109,55 +103,26 @@ func SetupCartPublicRoutes(reg *mw.Registry, router *gin.Engine, svc cartcontrac
 	g.POST("/checkout", h.Checkout)
 }
 
-func init() {
-	wiring.Register[cartcontract.CartService](SetupCartRoutes)
+// SetupCartRoutes 挂访客购物车 API；服务由应用启动层构造（订单 / 商品 / 可用量 /
+// 支付网关 / 会员 / 运费规则都在构造函数里给齐）。
+func SetupCartRoutes(router *gin.Engine, registry *mw.Registry,
+	svc cartcontract.CartService, users usercontract.UserService) {
+	if router == nil || svc == nil {
+		return
+	}
+	SetupCartPublicRoutes(registry, router, svc,
+		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 }
 
-// SetupCartRoutes 是购物车模块唯一入口：解析自身密钥、用订单 / 商品 / 可用量构造服务，
-// 挂支付回调与访客购物车路由。
-//
-// 购物车 cookie 与支付回调各用独立密钥；没配置就回退到会话密钥并告警（轮换
-// auth.session_secret 会同时影响它们）。会员身份与运费规则会反向取用本模块，
-// 延迟到 Resolve 阶段接线。
-func SetupCartRoutes(caps *wiring.Caps) cartcontract.CartService {
+// ResolveSecrets 解析购物车自己的两个密钥；没配置就回退到会话密钥并告警
+// （轮换 auth.session_secret 会同时让购物车 cookie 与支付回调验签失效）。
+func ResolveSecrets() (cookieSecret, paymentCallbackSecret string) {
 	sessionSecret := auth.SessionSecret()
 	if strings.TrimSpace(sessionSecret) == "" {
 		panic("会话密钥未初始化（auth 组件未 Init），购物车 cookie 无法签名")
 	}
-
-	cartCookieSecret := resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret)
-	paymentCallbackSecret := resolvePurposeSecret("cart.payment_callback_secret", "支付回调验签", sessionSecret)
-
-	orders := wiring.Must[ordercontract.OrderService](caps)
-	products := wiring.Must[productcontract.ProductService](caps)
-	availability, ok := products.(productcontract.VariantAvailabilityLookupPort)
-	if !ok {
-		panic("商品模块未实现变体可用量查询端口（VariantAvailabilityLookupPort）")
-	}
-	users := wiring.Must[usercontract.UserService](caps)
-
-	svc := cartservice.NewService(orders, products, availability, mockpaypal.New(paymentCallbackSecret), cartCookieSecret)
-
-	// 支付回调（第三方回跳，按签名验）与访客购物车面（会话 + CSRF）。
-	SetupCartCallbackRoute(wiring.Router(caps), svc)
-	SetupCartPublicRoutes(wiring.RouteRegistry(caps), wiring.Router(caps), svc,
-		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
-
-	// 会员身份：购物车预估价按等级折扣（可选）。
-	wiring.Opt[membershipcontract.Reader](caps,
-		"购物车会员折扣", func(reader membershipcontract.Reader) error {
-			svc.SetMembershipReader(reader)
-			return nil
-		})
-
-	// 运费规则：结算运费来自工程模块的站点级规则（可选，缺了运费恒为 0）。
-	wiring.Opt[projectcontract.ShippingPolicyReader](caps,
-		"结算运费规则", func(reader projectcontract.ShippingPolicyReader) error {
-			svc.SetShippingPolicyReader(reader)
-			return nil
-		})
-	wiring.Provide(caps, svc)
-	return svc
+	return resolvePurposeSecret("cart.cookie_secret", "购物车 cookie 签名", sessionSecret),
+		resolvePurposeSecret("cart.payment_callback_secret", "支付回调验签", sessionSecret)
 }
 
 // resolvePurposeSecret 取专用密钥；没配置就回退到会话密钥并留下装配告警。

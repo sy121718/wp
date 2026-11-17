@@ -12,11 +12,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"
@@ -27,7 +25,7 @@ func TestSaveSiteSettingsMarksStaleOnlyWhenChanged(t *testing.T) {
 	if db == nil {
 		t.Skip("本地 PostgreSQL 不可用，跳过")
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "站点设置 stale 用例"})
 	if err != nil {
 		t.Fatalf("创建工程失败: %v", err)
@@ -38,7 +36,7 @@ func TestSaveSiteSettingsMarksStaleOnlyWhenChanged(t *testing.T) {
 			"VALUES (?, ?, 'home', 'none', '/', '{}'::jsonb, 1, now(), now())", pageID, project.ID).Error; err != nil {
 		t.Fatalf("准备页面失败: %v", err)
 	}
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	h := projecthttp.NewSiteSettingsAdminHandle(projects, pages, nil)
 
 	staleOf := func() bool {

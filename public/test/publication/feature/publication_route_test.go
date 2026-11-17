@@ -34,7 +34,7 @@ func newPublicationService(t *testing.T) *pubservice.Service {
 	if err := db.Exec("INSERT INTO projects (id, name, settings, create_time, update_time) VALUES (?, '站点', '{}', NOW(), NOW())", projectID).Error; err != nil {
 		t.Fatalf("准备工程失败: %v", err)
 	}
-	return pubservice.NewService(pubmodel.NewPublicationModel(db))
+	return pubservice.NewService(db)
 }
 
 func seedReservedRoute(t *testing.T, svc *pubservice.Service, path, pageID string) {

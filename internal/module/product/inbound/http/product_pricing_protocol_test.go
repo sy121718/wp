@@ -11,13 +11,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 type pricingProtocolStub struct {
@@ -47,7 +49,7 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	handle := NewProductHandle(service)
+	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
 	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, handle.ApplyPricing)
 	for _, action := range []string{"preview", "apply"} {
@@ -93,7 +95,7 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	handle := NewProductHandle(service)
+	handle := NewProductHandle(service, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
 	for _, fail := range []bool{false, true} {
 		service.fail = fail

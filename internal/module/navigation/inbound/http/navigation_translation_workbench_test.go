@@ -89,7 +89,7 @@ func newWorkbenchRouter(t *testing.T, nav navigationcontract.NavigationService) 
 	router := newNavigationsPageTestRouter(t, nav, &pagePresentationProjectStub{})
 	router.GET("/admin/navigations/translations",
 		pageview.Slot(NavigationTranslationsTemplate, pageview.RenderPage),
-		NewNavigationTranslationHandle(nav, &pagePresentationProjectStub{}).NavigationTranslations)
+		NewNavigationTranslationHandle(nav, &pagePresentationProjectStub{}, nil).NavigationTranslations)
 	return router
 }
 

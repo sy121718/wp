@@ -29,7 +29,7 @@ func TestTouchSessionDoesNotReviveRevokedSession(t *testing.T) {
 	}
 
 	db := support.NewMigratedPGTestDB(t)
-	svc := userservice.NewService(usermodel.NewUserModel(db), nil, nil, nil, "测试站")
+	svc := userservice.NewService(db, nil, "测试站")
 	if err := svc.RevokeSession(ctx, sess.UserID, userservice.SessionHashForTest(token)); err != nil {
 		t.Fatalf("撤销会话失败: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestResetPasswordRevokesSessions(t *testing.T) {
 	}
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
-	svc := userservice.NewService(usermodel.NewUserModel(db), nil, nil, nil, "测试站")
+	svc := userservice.NewService(db, nil, "测试站")
 
 	const email = "reset-revoke@example.test"
 	const oldPass = "OldPassw0rd!"
@@ -103,7 +103,7 @@ func TestDisableCustomerRevokesSessions(t *testing.T) {
 	}
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
-	svc := userservice.NewService(usermodel.NewUserModel(db), nil, nil, nil, "测试站")
+	svc := userservice.NewService(db, nil, "测试站")
 
 	const email = "disable-revoke@example.test"
 	const pass = "DisableMe1!"

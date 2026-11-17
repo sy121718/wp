@@ -39,10 +39,6 @@ func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
 	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products}
 }
 
-func (h *inventoryPageHandle) setProductCatalog(products productcontract.VariantOptionsReader) {
-	h.products = products
-}
-
 func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)

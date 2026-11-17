@@ -10,6 +10,7 @@ import (
 	"time"
 
 	contentdto "go_wp/internal/module/content/dto"
+	contentservice "go_wp/internal/module/content/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
 
@@ -140,7 +141,7 @@ func TestContentChangeAutoRebuildAndPublish(t *testing.T) {
 	fanout.SetSyncRebuild(true)
 	fanout.Register(publish.SourceTypePresentation, f.pres)
 	fanout.SetRebuilder(publish.SourceTypePresentation, f.pres)
-	f.content.SetDependencyInvalidator(fanout)
+	f.content = contentservice.NewService(f.db, fanout, nil)
 
 	f.createTemplate(t)
 	entityA, err := f.content.Create(ctx, &contentdto.CreateReq{

@@ -50,16 +50,14 @@ func newTemplateScopePageEngine(t *testing.T) (*gin.Engine, *projectScopeFixture
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"contenttemplate.create": true})
 	})
-	handle := producthttp.NewProductPageHandle(base.products, base.products)
-	handle.SetDetailTemplateDeps(base.templates, base.pres)
+	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
 
 	port := &detailTemplateRecordingPort{inner: dtoutbound.New(base.templates, base.pres)}
 	base.products.SetDetailTemplatePort(port)
 
-	api := producthttp.NewProductHandle(base.products)
-	api.SetDetailTemplateWriteDeps(productservice.DetailTemplateDeps{
+	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
-	})
+	}, nil)
 	engine.GET("/admin/products/template", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailTemplatePage)
 	engine.POST("/api/product/detail-template/create", pageview.HTMLFragment, api.CreateDetailTemplate)
 	return engine, scope, port

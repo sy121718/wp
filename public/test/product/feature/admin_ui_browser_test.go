@@ -14,6 +14,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -76,12 +77,12 @@ func newTaxonomyUIFixture(t *testing.T) *gin.Engine {
 
 	})
 	router.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	h := producthttp.NewProductPageHandle(f.svc, f.svc)
+	h := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	router.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
 	router.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), h.ProductCategoriesPage)
 	router.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
 
-	write := producthttp.NewProductHandle(f.svc)
+	write := producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil)
 	router.GET("/api/product/category/parents", write.ProductCategoryParents)
 	router.GET("/api/product/tag/products", write.ListTagProducts)
 	router.POST("/api/product/category/seo-score", pageview.HTMLFragment, h.CategorySeoScore)

@@ -93,7 +93,9 @@ type Service struct {
 	blockStaleInstances presentationcontract.PresentationService
 }
 
-func NewService(model *pagemodel.Model, artifacts artifactcontract.ArtifactService,
+// NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
+// 装配层不需要认识本模块的表访问单元。
+func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 	routes pubcontract.PublicationService, project projectcontract.ProjectService,
 	blocks blockcontract.BlockService, plugins plugincontract.PluginService,
 	content core.CollectionResolver, navigation navigationcontract.NavigationService,
@@ -103,7 +105,7 @@ func NewService(model *pagemodel.Model, artifacts artifactcontract.ArtifactServi
 	s := &Service{
 
 		pathLock:    publish.DefaultPathLocker(),
-		model:       model,
+		model:       pagemodel.NewPageModel(db),
 		artifacts:   artifacts,
 		routes:      routes,
 		project:     project,

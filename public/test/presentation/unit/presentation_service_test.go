@@ -8,29 +8,21 @@ import (
 	"strings"
 	"testing"
 
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
@@ -81,19 +73,19 @@ func newPresFixtureWith(t *testing.T,
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "自动发布测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	contentSvc := contentservice.NewService(contentmodel.NewModel(db))
+	contentSvc := contentservice.NewService(db, nil, nil)
 
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	pubSvc := pubservice.NewService(pubmodel.NewPublicationModel(db))
+	tplSvc := contenttemplateservice.NewService(db, projects, registry)
+	pubSvc := pubservice.NewService(db)
 	var routes pubcontract.PublicationService = pubSvc
 	if wrap != nil {
 		routes = wrap(routes)
@@ -102,7 +94,7 @@ func newPresFixtureWith(t *testing.T,
 	if wrapRegistry != nil {
 		presRegistry = wrapRegistry(presRegistry)
 	}
-	presSvc := presentationservice.NewService(presentationmodel.NewModel(db), tplSvc, presRegistry, projects, nil, routes)
+	presSvc := presentationservice.NewService(db, tplSvc, presRegistry, projects, nil, routes)
 	return &presFixture{
 		db: db, content: contentSvc, templates: tplSvc, pres: presSvc,
 		routes: routes, projectID: project.ID,
@@ -110,12 +102,12 @@ func newPresFixtureWith(t *testing.T,
 }
 
 func (f *presFixture) buildService() *buildservice.Service {
-	return buildservice.NewService(buildmodel.NewModel(f.db))
+	return buildservice.NewService(f.db)
 }
 
 func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
-	pages := pageservice.NewService(pagemodel.NewPageModel(f.db), nil, nil,
-		projectservice.NewService(projectmodel.NewProjectModel(f.db)), nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(f.db, nil, nil,
+		projectservice.NewService(f.db), nil, nil, nil, nil, nil)
 	return navigationservice.NavigationWriteDeps{
 		Pages: pages, Instances: f.pres, Items: pages,
 		ItemInstances: f.pres, Queue: f.buildService(),
@@ -123,8 +115,7 @@ func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
 }
 
 func (f *presFixture) newNavService() *navigationservice.Service {
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(f.db),
-		projectservice.NewService(projectmodel.NewProjectModel(f.db)))
+	navSvc := navigationservice.NewService(f.db, projectservice.NewService(f.db))
 	navSvc.SetWritePorts(f.navWriteDeps())
 	return navSvc
 }

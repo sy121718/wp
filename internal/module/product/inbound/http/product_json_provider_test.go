@@ -11,6 +11,7 @@ import (
 
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -58,7 +59,7 @@ func jsonProviderEngine(svc productcontract.ProductService) *gin.Engine {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	h := NewProductHandle(svc)
+	h := NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil)
 	e.POST("/api/product/tag/create", pageview.HTMLFragment, h.CreateTag)
 	e.POST("/api/product/category/create", pageview.HTMLFragment, h.CreateCategory)
 	e.POST("/api/product/attribute/create", pageview.HTMLFragment, h.CreateAttribute)

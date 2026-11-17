@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	blockenums "go_wp/internal/module/block/enums"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
@@ -40,6 +39,8 @@ import (
 	"go_wp/pkg/seo/scoring"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -123,13 +124,21 @@ type articlePageHandle struct {
 	linkLocator presentationcontract.PublishedEntityLocator
 }
 
+// NewArticlePageHandle 构造文章页 Handle。
+//
+// 内链建议要「已发布路径」，发布实例端口实现了 PublishedEntityLocator 就顺手取过来，
+// 没实现则只给建议不给路径 —— 不再由装配处事后补注入。
 func NewArticlePageHandle(contents contentcontract.ContentService, projects projectcontract.ProjectService,
 	templates contenttemplatecontract.ContentTemplateService, instances articlePublishPort,
 	pages pagecontract.PageService) *articlePageHandle {
-	return &articlePageHandle{
+	h := &articlePageHandle{
 		contents: contents, projects: projects, templates: templates,
 		instances: instances, pages: pages,
 	}
+	if loc, ok := instances.(presentationcontract.PublishedEntityLocator); ok {
+		h.linkLocator = loc
+	}
+	return h
 }
 
 func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
@@ -985,11 +994,10 @@ type articleTranslationHandle struct {
 	writer   *i18n.ContentWriter
 }
 
-func NewArticleTranslationHandle(contents contentcontract.ContentService) *articleTranslationHandle {
-	return &articleTranslationHandle{contents: contents}
+func NewArticleTranslationHandle(contents contentcontract.ContentService,
+	writer *i18n.ContentWriter) *articleTranslationHandle {
+	return &articleTranslationHandle{contents: contents, writer: writer}
 }
-
-func (h *articleTranslationHandle) SetContentWriter(w *i18n.ContentWriter) { h.writer = w }
 
 var articleFieldLabel = map[string]articleTranslationText{
 	"title":   {contentenums.TranslationsFieldTitle, "标题"},

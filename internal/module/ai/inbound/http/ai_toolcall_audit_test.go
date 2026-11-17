@@ -73,8 +73,7 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 
 	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(*gin.Context) string { return aiToolCallAuditCSRF }})
 
-	svc := &aiservice.SessionService{}
-	svc.SetToolCallLogReader(stub)
+	svc := aiservice.NewSessionService(nil, nil, nil, nil, nil, stub)
 
 	router := gin.New()
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))

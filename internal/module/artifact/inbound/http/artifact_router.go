@@ -8,32 +8,24 @@ import (
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactenums "go_wp/internal/module/artifact/enums"
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	"go_wp/pkg/wiring"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
-// init 登记本模块的构造配方：容器第一次取用产物能力时才真正构造。
-func init() {
-	wiring.Register[artifactcontract.ArtifactService](SetupArtifactRoutes)
-}
-
-// SetupArtifactRoutes 是产物模块唯一入口：取依赖、构造服务、挂路由、交出能力。
-func SetupArtifactRoutes(caps *wiring.Caps) artifactcontract.ArtifactService {
-	db := wiring.DB(caps)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	g := wiring.AuthorizedAPI(caps).Group("/artifact", builtin.SessionAuthMiddleware())
-
-	g.GET("/detail", ArtifactDetail(svc))
-	wiring.Provide(caps, svc)
-	return svc
+// SetupArtifactRoutes 只挂端点：产物服务由应用启动层构造后传入。
+func SetupArtifactRoutes(g *mw.RouteGroup, svc *artifactservice.Service) {
+	if g == nil || svc == nil {
+		return
+	}
+	group := g.Group("/artifact", builtin.SessionAuthMiddleware())
+	group.GET("/detail", ArtifactDetail(svc))
 }
 
 func ArtifactDetail(svc artifactcontract.ArtifactService) gin.HandlerFunc {

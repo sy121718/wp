@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -35,7 +36,7 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 		t.Fatalf("查询初始草稿失败: %v", err)
 	}
 
-	handle := workbenchhttp.New(svc, nil, nil, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := gin.New()
 	router.GET("/workbench/preview", handle.Preview)
 	router.POST("/workbench/preview", handle.PreviewDraft)
@@ -88,7 +89,7 @@ func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
 		t.Fatalf("创建测试页面失败: %v", err)
 	}
 
-	handle := workbenchhttp.New(svc, nil, nil, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := gin.New()
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{

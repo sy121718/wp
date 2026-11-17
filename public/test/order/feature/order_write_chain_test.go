@@ -12,14 +12,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	orderhttp "go_wp/internal/module/order/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 这组用例守的是「渲染出来的表单 → 真实端点 → 业务落定」这条链：
@@ -150,7 +150,7 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 
 	_, variantID := f.addProduct(t, "链式证据商品", 30, 50)
 	mkOrder := func(email string) uint64 {

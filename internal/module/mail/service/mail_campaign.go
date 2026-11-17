@@ -510,8 +510,7 @@ func handleCampaignDispatch(db *gorm.DB, cipherSecret string) queue.Handler {
 		if p.CampaignID == 0 {
 			return errors.New("展开任务载荷缺少 campaign_id")
 		}
-		svc := NewService(mailmodel.NewMailModel(db))
-		svc.SetCipherSecret(cipherSecret)
+		svc := NewService(db, cipherSecret)
 		return svc.DispatchCampaign(ctx, p.CampaignID, p.AfterID)
 	}
 }
@@ -526,8 +525,7 @@ func handleMailSend(db *gorm.DB, cipherSecret string) queue.Handler {
 			return errors.New("投递任务载荷缺少 log_id 或收件人")
 		}
 
-		svc := NewService(mailmodel.NewMailModel(db))
-		svc.SetCipherSecret(cipherSecret)
+		svc := NewService(db, cipherSecret)
 
 		logRow, err := svc.m.GetLog(ctx, p.LogID)
 		if err != nil {

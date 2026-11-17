@@ -35,8 +35,7 @@ func (f *fakeSegmentReader) CustomerSegmentIDsByRange(_ context.Context, req *or
 func TestCustomersPageSegmentFiltersByIDList(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	seg := &fakeSegmentReader{ids: []int64{9201, 9203}, total: 2}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -73,8 +72,7 @@ func TestCustomersPageSegmentFiltersByIDList(t *testing.T) {
 func TestCustomersPageSegmentZeroResultStaysEmpty(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	seg := &fakeSegmentReader{ids: []int64{}, total: 0}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -96,8 +94,7 @@ func TestCustomersPageSegmentZeroResultStaysEmpty(t *testing.T) {
 func TestCustomersPageSegmentFailureDoesNotFallBackToListAll(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	seg := &fakeSegmentReader{err: context.DeadlineExceeded}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -115,7 +112,7 @@ func TestCustomersPageSegmentFailureDoesNotFallBackToListAll(t *testing.T) {
 
 func TestCustomersPageSegmentWithoutPortShowsNotice(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -134,8 +131,7 @@ func TestCustomersPageSegmentWithoutPortShowsNotice(t *testing.T) {
 func TestCustomersPageSegmentDefaultsToThisMonth(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	seg := &fakeSegmentReader{ids: []int64{1}, total: 1}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -157,8 +153,7 @@ func TestCustomersPageSegmentDefaultsToThisMonth(t *testing.T) {
 func TestCustomersPageWithoutSegmentDoesNotQuerySegment(t *testing.T) {
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	seg := &fakeSegmentReader{}
-	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(users, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -177,8 +172,7 @@ func TestCustomersPageWithoutSegmentDoesNotQuerySegment(t *testing.T) {
 func TestCustomersPageMinOrdersFiltersByIDList(t *testing.T) {
 	seg := &fakeSegmentReader{ids: []int64{41, 42}}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -206,8 +200,7 @@ func TestCustomersPageMinOrdersFiltersByIDList(t *testing.T) {
 
 func TestCustomersPageMinOrdersUnknownFallsBack(t *testing.T) {
 	seg := &fakeSegmentReader{ids: []int64{41}}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg})
 	engine := newCustomerTestEngine(h)
 
 	for _, bad := range []string{"7", "0", "-3", "abc", "2.5"} {
@@ -228,8 +221,7 @@ func TestCustomersPageRfmSegmentFiltersByIDList(t *testing.T) {
 		Segment: "vip", UserIDs: []int64{301, 302, 303},
 	}}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -257,9 +249,7 @@ func TestCustomersPageRfmIntersectsWithSpendSegment(t *testing.T) {
 		Segment: "vip", UserIDs: []int64{301, 302},
 	}}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg, Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -280,9 +270,7 @@ func TestCustomersPageRfmIntersectionWithEmptyIsEmpty(t *testing.T) {
 	seg := &fakeSegmentReader{ids: []int64{}}
 	rfm := &fakeRfmReader{segRes: &orderdto.CustomerRfmSegmentIDsResp{UserIDs: []int64{301}}}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerSegments(seg)
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Segments: seg, Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -303,8 +291,7 @@ func TestCustomersPageRfmIntersectionWithEmptyIsEmpty(t *testing.T) {
 
 func TestCustomersPageRfmUnknownFallsBack(t *testing.T) {
 	rfm := &fakeRfmReader{}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 
 	for _, bad := range []string{"gold", "VIP", "0", "vip_x"} {
@@ -322,7 +309,7 @@ func TestCustomersPageRfmUnknownFallsBack(t *testing.T) {
 
 func TestCustomersPageRfmWithoutPortShowsNotice(t *testing.T) {
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -363,8 +350,7 @@ func TestCustomersPageTierFiltersByIDList(t *testing.T) {
 		{UserID: 501}, {UserID: 502},
 	}}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetMembershipFilters(assignments, nil)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{MembershipAdmin: assignments, MembershipTiers: nil})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -392,8 +378,7 @@ func TestCustomersPageTierFiltersByIDList(t *testing.T) {
 
 func TestCustomersPageTierPageSizeReachesModuleLimit(t *testing.T) {
 	assignments := &fakeAssignments{}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetMembershipFilters(assignments, nil)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{MembershipAdmin: assignments, MembershipTiers: nil})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -413,8 +398,7 @@ func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
 	}
 	assignments := &fakeAssignments{rows: rows}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
-	h.SetMembershipFilters(assignments, nil)
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{MembershipAdmin: assignments, MembershipTiers: nil})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -435,7 +419,7 @@ func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
 
 func TestCustomersPageTierWithoutPortShowsNotice(t *testing.T) {
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()})
+	h := NewCustomerPageHandle(admin, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -453,8 +437,7 @@ func TestCustomersPageTierWithoutPortShowsNotice(t *testing.T) {
 
 func TestCustomersPageTierUnknownValueIgnored(t *testing.T) {
 	assignments := &fakeAssignments{}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetMembershipFilters(assignments, nil)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{MembershipAdmin: assignments, MembershipTiers: nil})
 	engine := newCustomerTestEngine(h)
 
 	for _, bad := range []string{"0", "-1", "abc", ""} {

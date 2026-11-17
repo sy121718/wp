@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/public/test/support"
 )
@@ -32,7 +31,7 @@ func TestSiteLangURLModePerProject(t *testing.T) {
 	insert("10000000-0000-0000-0000-000000000002", "default_plain")
 	insert("10000000-0000-0000-0000-000000000003", "")
 
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 
 	got, err := svc.SiteLangURLMode(ctx, "10000000-0000-0000-0000-000000000001")
 	if err != nil || got != "all_prefix" {

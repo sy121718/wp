@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -12,6 +11,8 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -19,18 +20,6 @@ const (
 	ShipFormPageTemplate      = "admin/order/order_ship_form.html"
 	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
 )
-
-var salesPageAlertSinks []*orderSalesPageHandle
-
-func registerSalesPageAlerts(h *orderSalesPageHandle) {
-	salesPageAlertSinks = append(salesPageAlertSinks, h)
-}
-
-func SetSalesStockAlerts(fn func(ctx context.Context, projectID string) (int, error)) {
-	for _, h := range salesPageAlertSinks {
-		h.SetStockAlerts(fn)
-	}
-}
 
 const OrderNewPageTemplate = "admin/order/order_new.html"
 
@@ -44,9 +33,12 @@ const OrderListPageTemplate = "admin/order/orders.html"
 
 const OrderSalesPageTemplate = "admin/order/sales_overview.html"
 
+// SetupOrderPages 挂订单后台页面组。销售页的库存告警由应用启动层构造后传入，
+// 模块内不再有包级消费者注册表。
 func SetupOrderPages(reg *mw.Registry, pages *gin.RouterGroup, svc ordercontract.OrderService,
 	projects projectcontract.ProjectService, product productcontract.ProductService,
-	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader) {
+	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
+	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
 	if pages == nil {
 		return
 	}
@@ -57,13 +49,8 @@ func SetupOrderPages(reg *mw.Registry, pages *gin.RouterGroup, svc ordercontract
 		pageview.UseRenderer(pageview.RenderPage),
 		orderPages.OrdersPage)
 
-	salesPages := NewOrderSalesPageHandle(svc, projects)
-
-	if shipmentCounter, ok := svc.(orderShipmentCounter); ok {
-		salesPages.SetShipmentCounter(shipmentCounter)
-	}
-
-	registerSalesPageAlerts(salesPages)
+	shipmentCounter, _ := svc.(orderShipmentCounter)
+	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
 
 	pages.GET("/orders/overview",
 		mw.PageAuthz("/admin/orders/overview"),

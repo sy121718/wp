@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
@@ -30,9 +29,9 @@ func TestProductListPageWallClockByProductCount(t *testing.T) {
 	support.SeedProjectRow(t, db, projectID, "列表耗时基准")
 
 	probe := attachSQLCountProbe(t, db)
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "列表耗时基准"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 
 	t.Logf("环境：%s/%s，Go %s；商品档位 1 / 20 / 100（同一工程累积插入），每档热身 %d 次 + 连测 %d 次",

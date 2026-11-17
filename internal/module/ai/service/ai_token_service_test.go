@@ -21,8 +21,7 @@ func newTokenService(t *testing.T) (*aiservice.AccessTokenService, *aimodel.Acce
 	t.Helper()
 	_, db := newChatTestService(t)
 	m := aimodel.NewAccessTokenModel(db)
-	svc := aiservice.NewAccessTokenService(m)
-	svc.SetScopeValidator(tokenTestScopeOK)
+	svc := aiservice.NewAccessTokenService(db, tokenTestScopeOK)
 	return svc, m
 }
 
@@ -113,7 +112,7 @@ func TestTokenCreateScopesDedupKeepsOrder(t *testing.T) {
 
 func TestTokenCreateUnsetValidatorFailsClosed(t *testing.T) {
 	_, db := newChatTestService(t)
-	svc := aiservice.NewAccessTokenService(aimodel.NewAccessTokenModel(db))
+	svc := aiservice.NewAccessTokenService(db, nil)
 
 	_, err := svc.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "x", Scopes: []string{"order:list"}, UserID: testUserID,

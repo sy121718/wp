@@ -14,13 +14,10 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 
@@ -33,8 +30,8 @@ func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Ser
 	if db == nil {
 		return nil, nil, nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	projects := projectservice.NewService(db)
+	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -49,7 +46,7 @@ func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Ser
 
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
-	h := producthttp.NewProductPageHandle(svc, svc)
+	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
 	return engine, db, projects
 }

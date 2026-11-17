@@ -11,14 +11,13 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"go_wp/pkg/builder/core"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/builder/core"
 )
 
 type ctStubSource struct{ entityType string }
@@ -63,12 +62,12 @@ func ctFixture(t *testing.T) (*gorm.DB, contenttemplatecontract.ContentTemplateS
 	t.Helper()
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	reg := core.NewEntitySourceRegistry()
 	if err := reg.Register(ctStubSource{entityType: "article"}); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	svc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, reg)
+	svc := contenttemplateservice.NewService(db, projects, reg)
 	pA, pB := uuid.NewString(), uuid.NewString()
 	seedProject(t, db, pA, "工程 A")
 	seedProject(t, db, pB, "工程 B")
@@ -133,12 +132,12 @@ func TestRLS_ContentTemplate_ListAndResolveRequireExplicitProject(t *testing.T) 
 func TestRLS_ContentTemplate_SingleProjectUnchanged(t *testing.T) {
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	reg := core.NewEntitySourceRegistry()
 	if err := reg.Register(ctStubSource{entityType: "article"}); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	svc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, reg)
+	svc := contenttemplateservice.NewService(db, projects, reg)
 	ctx := context.Background()
 	pOnly := uuid.NewString()
 	seedProject(t, db, pOnly, "唯一工程")

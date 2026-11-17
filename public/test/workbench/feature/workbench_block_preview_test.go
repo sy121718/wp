@@ -2,6 +2,7 @@ package feature
 
 import (
 	"bytes"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,31 +10,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
+
+	"github.com/gin-gonic/gin"
+
 	"go_wp/public/test/support"
+
 	"gorm.io/gorm"
 )
 
@@ -61,7 +57,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if db == nil {
 		return
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "块草稿预览"})
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +66,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 	block, err := blocks.Create(t.Context(), &blockdto.CreateReq{ProjectID: project.ID, Name: "未保存预览", Document: []byte(workbenchStructureDoc)})
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +75,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, blocks, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil, nil)
 	_ = casbin.Close()
 	if err := casbin.InitCasbin(db); err != nil {
 		t.Fatal(err)
@@ -97,20 +93,11 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	caps := wiring.New()
-	wiring.Provide(caps, mw.NewRegistry())
-	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameWorkbench, group)
-	wiring.Provide[pagecontract.PageService](caps, pages)
-	wiring.Provide[projectcontract.ProjectService](caps, projects)
-	wiring.Provide[blockcontract.BlockService](caps, blocks)
-	wiring.Provide[plugincontract.PluginService](caps, noopPlugins{})
-	wiring.Provide[core.CollectionRegistry](caps, noopCollections{})
-	wiring.Provide[contenttemplatecontract.ContentTemplateService](caps, noopContentTemplates{})
-	wiring.Provide[presentationcontract.PresentationService](caps, noopPresentations{})
-	wiring.Provide[blueprintcontract.BlueprintService](caps, noopBlueprints{})
-	wiring.Provide[productcontract.ProductDataSource](caps, noopProducts{})
-	wiring.Provide[sysconfigcontract.DictReader](caps, noopDict{})
-	workbenchhttp.SetupWorkbenchRoutes(caps)
+	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{})
+	svc.SetPlugins(noopPlugins{})
+	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{})
+	handle.SetInstanceOverrideDeps(noopPresentations{})
+	workbenchhttp.SetupWorkbenchRoutes(group, handle)
 	writes := 0
 	for name, register := range map[string]func(string, func(*gorm.DB)) error{
 		"create": db.Callback().Create().Before("gorm:create").Register,

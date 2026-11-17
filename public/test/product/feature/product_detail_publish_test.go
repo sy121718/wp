@@ -11,25 +11,19 @@ import (
 	"time"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"
 
@@ -59,7 +53,7 @@ func newDetailFixture(t *testing.T) *detailFixture {
 		return nil
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "商品详情测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -70,15 +64,14 @@ func newDetailFixture(t *testing.T) *detailFixture {
 	}
 
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
-	products.SetContentStore(i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品实体类型失败: %v", err)
 	}
-	templates := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pres := presentationservice.NewService(presentationmodel.NewModel(db), templates, registry, projects, blocks,
-		pubservice.NewService(pubmodel.NewPublicationModel(db)))
+	templates := contenttemplateservice.NewService(db, projects, registry)
+	blocks := blockservice.NewService(db, projects, nil)
+	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
+		pubservice.NewService(db))
 	return &detailFixture{
 		db: db, products: products, templates: templates, blocks: blocks,
 		pres: pres, projects: projects, projectID: project.ID,

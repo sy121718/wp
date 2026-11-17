@@ -23,11 +23,8 @@ const (
 	AutomationPageTemplate     = "admin/mail/mail_automation.html"
 )
 
-// setupMailPageRoutes 装配邮件后台页面与 HTML 写入口。
-//
-// 除了挂路由，它还把每个页面/写入口登记到本次装配的权限索引：页面与其复用的
-// API 权限对象都要能在启动核对里被看到，不能只靠 PageAuthz/Casbin 中间件存在。
-func setupMailPageRoutes(reg *mw.Registry, pages *gin.RouterGroup, svc mailcontact.MailService) {
+// SetupMailPages 装配邮件后台页面与 HTML 写入口，页面组由应用启动层建好后传入。
+func SetupMailPages(pages *gin.RouterGroup, svc mailcontact.MailService) {
 	if pages == nil || svc == nil {
 		return
 	}

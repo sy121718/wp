@@ -74,7 +74,7 @@ func TestCommentReviewAPIRecordsReviewerAndReceipt(t *testing.T) {
 }
 
 func TestCommentReviewAPIRejectsEmptyAndOversizedBatches(t *testing.T) {
-	handler := commenthttp.NewHandle(commentservice.NewService(commentmodel.NewModel(nil), nil))
+	handler := commenthttp.NewHandle(commentservice.NewService(nil, nil, nil))
 	many := url.Values{"status": {"approved"}}
 	for i := 0; i < 201; i++ {
 		many.Add("ids", "1")

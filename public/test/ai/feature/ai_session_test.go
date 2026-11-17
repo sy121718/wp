@@ -9,11 +9,11 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/mcp"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/mcp"
 	"go_wp/public/test/support"
 )
 
@@ -21,7 +21,8 @@ func newAISessionService(t *testing.T) (*aiservice.SessionService, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
-	return aiservice.NewSessionService(aimodel.NewSessionModel(db)), db
+	// 该包的用例只验会话投影与折叠：对话端口、工具与流水都不参与。
+	return aiservice.NewSessionService(db, nil, nil, nil, nil, nil), db
 }
 
 func appendEvent(t *testing.T, svc *aiservice.SessionService, req aidto.AppendEventReq) *aidto.AppendEventResult {
@@ -351,7 +352,7 @@ func TestSessionIsolatedByOwner(t *testing.T) {
 
 func TestToolIdempotencyIsolatedByActor(t *testing.T) {
 	_, db := newAISessionService(t)
-	store := aiservice.NewToolIdempotencyStore(aimodel.NewToolIdempotencyModel(db))
+	store := aiservice.NewToolIdempotencyStore(db)
 
 	const (
 		alice int64 = 2001

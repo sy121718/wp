@@ -4,13 +4,13 @@ package navigationenums
 // 值不改；HTTP/MCP/令牌等跨入口共用同一份常量。
 
 const (
-	NavigationCreate = "navigation:create"
-	NavigationDelete = "navigation:delete"
+	NavigationCreate     = "navigation:create"
+	NavigationDelete     = "navigation:delete"
 	NavigationDeleteBulk = "navigation:deleteBulk"
-	NavigationGet = "navigation:get"
-	NavigationList = "navigation:list"
-	NavigationMove = "navigation:move"
-	NavigationSourceAdd = "navigation:sourceAdd"
-	NavigationTranslate = "navigation:translate"
-	NavigationUpdate = "navigation:update"
+	NavigationGet        = "navigation:get"
+	NavigationList       = "navigation:list"
+	NavigationMove       = "navigation:move"
+	NavigationSourceAdd  = "navigation:sourceAdd"
+	NavigationTranslate  = "navigation:translate"
+	NavigationUpdate     = "navigation:update"
 )

@@ -15,6 +15,7 @@ type Operator struct {
 }
 
 var _ ordercontract.StockOperator = (*Operator)(nil)
+var _ ordercontract.StockRowLocator = (*Operator)(nil)
 
 func New(svc *inventoryservice.Service) *Operator {
 	return &Operator{svc: svc}

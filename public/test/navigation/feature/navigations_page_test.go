@@ -2,20 +2,19 @@ package feature
 
 import (
 	"context"
+	"go_wp/internal/middleware/adminctx"
+	navigationenums "go_wp/internal/module/navigation/enums"
+	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navsource "go_wp/internal/module/navigation/outbound/source"
+	pagedto "go_wp/internal/module/page/dto"
+	projectservice "go_wp/internal/module/project/service"
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"go_wp/internal/middleware/adminctx"
-	navigationenums "go_wp/internal/module/navigation/enums"
-	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navsource "go_wp/internal/module/navigation/outbound/source"
-	pagedto "go_wp/internal/module/page/dto"
-	projectmodel "go_wp/internal/module/project/model"
-	projectservice "go_wp/internal/module/project/service"
-	"go_wp/internal/templates"
 
 	"github.com/gin-gonic/gin"
 )
@@ -45,8 +44,8 @@ func TestNavigationsPageRenders(t *testing.T) {
 	parentID := addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
 	addNavItem(t, navSvc, projectID, "新品", "/new", &parentID, "blank")
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects)
+	projects := projectservice.NewService(db)
+	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
 	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
 	for _, want := range []string{"导航菜单", "首页", "新品", "/api/navigation/create"} {
 		if !strings.Contains(body, want) {
@@ -94,8 +93,8 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 
 	navSvc.SetSourceResolver(navsource.New(pages, nil, nil, nil))
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects)
+	projects := projectservice.NewService(db)
+	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
 	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
 	for _, want := range []string{"从已有内容添加", "/about", "页面（1）"} {
 		if !strings.Contains(body, want) {

@@ -1,8 +1,9 @@
 package masterdatahttp
 
 import (
-	"github.com/gin-gonic/gin"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -11,7 +12,7 @@ import (
 
 const MasterDataChangesTemplate = "admin/masterdata/masterdata_changes.html"
 
-func SetupMasterDataPages(reg *mw.Registry, pages *gin.RouterGroup, svc masterdatacontract.MasterDataService,
+func SetupMasterDataPages(pages *gin.RouterGroup, svc masterdatacontract.MasterDataService,
 	project projectcontract.ProjectService) {
 	if pages == nil {
 		return

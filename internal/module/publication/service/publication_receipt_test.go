@@ -14,6 +14,7 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/public/test/support"
+
 	"gorm.io/gorm"
 )
 
@@ -24,7 +25,7 @@ const receiptTestPresentationID = "66666666-6666-6666-6666-666666666666"
 func newReceiptService(t *testing.T) (*gorm.DB, *pubservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	return db, pubservice.NewService(pubmodel.NewPublicationModel(db))
+	return db, pubservice.NewService(db)
 }
 
 func receiptDataOf(t *testing.T, db *gorm.DB, id int64) map[string]any {

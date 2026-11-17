@@ -4,7 +4,6 @@ import (
 	"context"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -24,7 +23,7 @@ func newSiteLocalesEnv(t *testing.T) (*gin.Engine, *projectservice.Service, stri
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "语言测试站点"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)

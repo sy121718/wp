@@ -32,10 +32,6 @@ type Service struct {
 	contentStore i18n.ContentStore
 }
 
-func (s *Service) SetDependencyInvalidator(inv contentcontract.DependencyInvalidator) {
-	s.invalidator = inv
-}
-
 func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Entity) {
 	if s == nil || s.invalidator == nil || e == nil {
 		return
@@ -48,7 +44,14 @@ func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Enti
 	}
 }
 
-func NewService(m *contentmodel.Model) *Service { return &Service{m: m} }
+// NewService 构造内容服务：依赖失效端口与译文存储都是构造型依赖。
+//
+// invalidator 由发布扇出实现（*publish.Fanout），store 是数据库译文存储；
+// 两者都可以为 nil —— 分别为「内容变更不标记待重建」与「不翻译」，业务写入照常。
+func NewService(db *gorm.DB, invalidator contentcontract.DependencyInvalidator,
+	store i18n.ContentStore) *Service {
+	return &Service{m: contentmodel.NewModel(db), invalidator: invalidator, contentStore: store}
+}
 
 var _ contentcontract.ContentService = (*Service)(nil)
 
@@ -239,8 +242,6 @@ func toResp(e *contentmodel.Entity, data map[string]any) *contentdto.ContentResp
 		UpdatedAt: e.UpdatedAt.Format("2006-01-02 15:04"),
 	}
 }
-
-func (s *Service) SetContentStore(store i18n.ContentStore) { s.contentStore = store }
 
 func (s *Service) translateData(ctx context.Context, lang, entityType string, data map[string]any) map[string]any {
 	if len(data) == 0 {

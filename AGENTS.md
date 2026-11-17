@@ -20,7 +20,7 @@ Model      internal/module/<mod>/model    本模块表访问
 - `internal/templates/**` 里现有的 Go（Jet 引擎适配 `jet_render.go`、模板函数 `funcs.go`、嵌入 `*_embed.go`）属**共享渲染基础设施**，不是业务后端代码，也不是可以在模板目录里写业务逻辑的许可。
 - 前端开发体验对标 Laravel Blade 的易用性（模板继承 / 布局 / 组件复用 / 全局取词 / 表单与统一交互能力）。这只是**体验目标**，不引入 Laravel 依赖、不照搬其全部功能、不在本仓再加一层包装链。
 - 依赖方向单向：`cmd → routers → module/* → pkg/*`；`pkg` 不 import `internal`；`contract` 不被越级穿透。
-- **装配层只调度，不接线**：`internal/routers` 只装平台基础（渲染器、静态面、探针、鉴权链、路由组），然后把已 import 的模块交给 `pkg/wiring` 能力容器构造——没有模块清单，也不表达启动顺序。模块之间「我需要什么 / 我能提供什么」由容器按需递归解析；装配层对业务模块只允许依赖 `contract` 与 `inbound/http`（`public/test/architecture/router_boundary_test.go`）。
+- **启动层显式构造与接线**：`internal/routers` 负责平台基础、服务构造顺序、跨模块契约端口、HTTP/MCP 注册及生命周期。Service 构造函数接收数据库与实际契约依赖，在模块内部组合 Model；路由函数只接成品服务及实际挂载参数。组合根可以依赖 service/outbound，不直接依赖业务 model/dto。
 
 ## 语言
 
@@ -88,7 +88,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 包 | 只准 | 一律禁止 |
 |---|---|---|
-| routers | 平台装配（渲染器、静态面、存活/就绪探针、鉴权链、路由组）与模块 import 登记（触发构造配方注册） | 业务逻辑、SQL、跨模块构造与注入、模块启动顺序、import 别人的 dto/service/model |
+| routers | 平台装配、显式服务构造、跨模块契约接线、HTTP/MCP 注册与生命周期 | 业务逻辑、SQL、直接 import 业务 dto/model |
 | view（`pkg/view`） | 视图结果、成功/失败出口、页面/局部渲染与公共上下文注入、Jet 失败出口 | 业务语义、数据派生、Go 拼界面 HTML |
 | text | 按请求语言注入 `t`/`tf`/`tn` 与语言上下文（**共享渲染基础设施**）、`FactOf` 判定 | 业务语义、读模型、替业务拼成品句 |
 | builder/** | 构建期编译与组件 | 控制面 DB 写、访客请求处理 |
@@ -106,7 +106,6 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
 | view | 视图结果接口、请求级渲染接线、页面/片段渲染入口、统一成功与失败出口（不含模板引擎） | 模板引擎实现、业务逻辑、按模块定制包装 |
 | money pagination | **按函数职责**：`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与 `templates` 的金额显示函数 → 前端展示；`pagination.ClampPage`/`Slice` → service/model 的数据库分页工具；`money.*` 的金额显示格式函数被模板侧调用 | 业务规则、金额求和、数据库筛选/count；**不要整包归一类** |
-| wiring | 装配期能力容器：**能力键就是类型本身**（`Must[T]`/`Provide[T]` 按类型解析，接口子集自动命中）；`Register` 登记「怎么造」（`Must` 首次取用时递归构造）、`Require`/`Optional` 收尾注入；平台句柄 `NameAPI`/`NameAdmin`/`NameWorkbench` 是具名路由组 | 业务语义、跨模块构造细节、字符串能力键 |
 | i18n logger database cache rls jsonx utils pathkit safepath | 基础设施 | import internal/** |
 | auth casbin crypto captcha mailer queue upload validate sitehttps sitetz datarule reqparams backpath bulkids enums | 能力包（provider 型带 `provider/` 实现） | 业务语义、import internal/** |
 
@@ -152,11 +151,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 5. **确定性构建**：同一输入产生相同 Artifact 字节。
 6. **冻结边界不可越权**：模块、组件、协议各有负责与禁止范围（[internal/module/CLAUDE.md](internal/module/CLAUDE.md)、[internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)）。
 7. **构建期数据源依赖方向**：共享形状在 `pkg/builder/source`；契约包不得反向 import `builder/core`（`scripts/check-contract-deps.sh` 判传递闭包）。
-8. **模块自装配**：每个模块只有路由文件里一个装配入口——`Setup<Mod>Routes(caps)` 构造本模块 model/service/handle、挂路由、注册 MCP 工具、把成品 `Provide` 到能力容器、把需要的别的模块 `Require`/`Optional` 到收尾解析、把后台循环 `AddTasks` 交给平台统一启动；文件顶部一行 `init` 用 `wiring.Register` 登记「怎么造」。
-
-   能力键就是类型：取用写 `wiring.Must[xxxcontract.XxxService](caps)`，提供写 `wiring.Provide[xxxcontract.XxxService](caps, svc)`，没有字符串键常量，也没有 per-模块的 `contract/wiring.go` 清单。一个模块对外给多个能力时，按接口类型分别 `Provide`（同一实例满足多个接口由容器按接口子集自动命中，不必另登记别名）；需要具名的平台句柄（`NameAPI`/`NameAdmin`/`NameWorkbench`）才用 `Named` 变体。
-
-   加一个模块只写它自己的路由文件，再在 `internal/routers/modules.go` 的 import 列表加一行，不改别人的接线：装配层不认识模块之间的依赖关系。
+8. **普通显式构造**：Service 通过普通构造函数组合本模块 Model，跨模块依赖用明确契约参数传入；必要的循环依赖在构造后、启动前通过 setter 接齐。路由入口只构造控制器并挂载路由，不查找服务、不注册全局工厂。启动组合根显式登记 MCP、队列处理器和后台任务，全部端口接齐并完成注册冻结后才启动任务；关闭时先取消并等待任务，再关闭组件。不得恢复反射容器、包级自动装配或统一服务参数袋。
 
 > 控制面的后台页面与局部界面由 Jet 实时渲染；访客完整页面仍静态，只有明确业务区域使用固定模板，不执行任意页面文档。
 

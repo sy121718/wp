@@ -19,7 +19,8 @@ const (
 	CustomerRfmPageTemplate      = "admin/user/customer_rfm"
 )
 
-func SetupCustomerPages(reg *mw.Registry, pages *gin.RouterGroup,
+// SetupCustomerPages 只建 Handle 并挂路由：跨模块端口全部是入参。
+func SetupCustomerPages(pages *gin.RouterGroup,
 	users usercontract.CustomerAdminPort,
 	orders ordercontract.CustomerOrderSummaryReader,
 	projects projectcontract.ProjectService,
@@ -34,14 +35,16 @@ func SetupCustomerPages(reg *mw.Registry, pages *gin.RouterGroup,
 		return
 	}
 
-	h := NewCustomerPageHandle(users, orders, projects)
+	h := NewCustomerPageHandle(users, orders, projects, CustomerPagePorts{
+		Membership:      membership,
+		Growth:          growth,
+		Segments:        segments,
+		Rfm:             rfm,
+		Cohort:          cohort,
+		MembershipAdmin: membershipAdmin,
+		MembershipTiers: membershipTiers,
+	})
 
-	h.SetMembershipDisplay(membership)
-	h.SetCustomerGrowth(growth)
-	h.SetCustomerSegments(segments)
-	h.SetCustomerRfm(rfm)
-	h.SetCustomerCohort(cohort)
-	h.SetMembershipFilters(membershipAdmin, membershipTiers)
 	pages.GET("/customers",
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
@@ -66,5 +69,4 @@ func SetupCustomerPages(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthz("/api/customer/list"),
 		pageview.UseRenderer(pageview.RenderPage),
 		h.CustomerDetailPage)
-
 }

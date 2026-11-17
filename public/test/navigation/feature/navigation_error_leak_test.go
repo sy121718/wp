@@ -43,7 +43,7 @@ func newNavErrContext(method, target string, body []byte) (*gin.Context, *httpte
 
 func TestNavigationListHidesInternalError(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc)
+	h := navigationhttp.NewHandle(navSvc, nil)
 
 	c, w := newNavErrContext(http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
 	h.List(c)
@@ -59,7 +59,7 @@ func TestNavigationListHidesInternalError(t *testing.T) {
 
 func TestNavigationCreateHidesInternalError(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc)
+	h := navigationhttp.NewHandle(navSvc, nil)
 
 	reqBody, err := json.Marshal(map[string]any{
 		"projectId": "not-a-uuid", "title": "首页", "path": "/", "kind": "header",
@@ -78,7 +78,7 @@ func TestNavigationCreateHidesInternalError(t *testing.T) {
 
 func TestNavigationBusinessErrorStillExposed(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc)
+	h := navigationhttp.NewHandle(navSvc, nil)
 
 	c, w := newNavErrContext(http.MethodGet, "/api/navigation/get?id=00000000-0000-0000-0000-000000000001", nil)
 	h.Get(c)

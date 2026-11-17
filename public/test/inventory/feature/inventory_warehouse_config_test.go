@@ -11,6 +11,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"go_wp/pkg/crypto"
 )
 
@@ -22,7 +23,9 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	f.inventory.SetCipherSecret(testCipherSecret)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	sz := f.createWarehouse(t, "SZ", "苏州仓", true)
 	if sz.Type != inventoryenums.WarehouseTypeSelf {
@@ -133,7 +136,9 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 		t.Fatalf("显式清除后不应再有凭据：%+v", cleared.ThirdParty)
 	}
 
-	f.inventory.SetCipherSecret("")
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", nil)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 	_, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{
 		ID: third.ID, Type: strPtr(inventoryenums.WarehouseTypeThirdParty),
 		ThirdParty: &inventorydto.WarehouseThirdPartyReq{APICredential: "sk-no-key"},
@@ -161,7 +166,9 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	if !ref.ThirdParty.HasCredential || ref.ThirdParty.SecretRef != "kms://warehouse/nanjing" {
 		t.Fatalf("引用名应作为凭据存在标志回显：%+v", ref.ThirdParty)
 	}
-	f.inventory.SetCipherSecret(testCipherSecret)
+	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: f.projectID, Code: "BAD", Name: "非法类型", Type: "somewhere",

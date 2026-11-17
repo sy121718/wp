@@ -51,7 +51,7 @@ func newScopeTransmitEngine(t *testing.T) (*gin.Engine, *scopeTransmitFixture) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(base.products, base.products)
+	handle := producthttp.NewProductPageHandle(base.products, base.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
 	engine.POST("/admin/products/variant/preview", handle.PreviewVariant)
 	return engine, f

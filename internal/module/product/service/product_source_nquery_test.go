@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -63,8 +62,7 @@ func TestCollectionRelatedTranslationQueryCountDoesNotGrowWithProducts(t *testin
 		}
 
 		store := &countingStore{}
-		svc := productservice.NewService(productmodel.NewModel(db), nqueryProjectStub{projectID: projectID}, stubMasterDataChanges{})
-		svc.SetContentStore(store)
+		svc := productservice.NewService(db, nqueryProjectStub{projectID: projectID}, stubMasterDataChanges{}, store)
 
 		ctx := core.WithBuildLang(core.WithBuildProjectID(context.Background(), projectID), "en-US")
 		if _, err := svc.ResolveCollection(ctx, "content:product", nil); err != nil {

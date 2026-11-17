@@ -13,10 +13,8 @@ import (
 
 	pageenums "go_wp/internal/module/page/enums"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -44,7 +42,7 @@ func newTranslationEnv(t *testing.T) (*gin.Engine, *pagehttp.PagesAdminHandle, *
 	if db == nil {
 		return nil, nil, nil, "", ""
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "翻译工作台站点"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -58,7 +56,7 @@ func newTranslationEnv(t *testing.T) (*gin.Engine, *pagehttp.PagesAdminHandle, *
 	pageID := "aaaaaaaa-0000-0000-0000-000000000001"
 	insertTranslationPage(t, db, pageID, project.ID, "/about", p5cPageDoc)
 
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	handle := pagehttp.NewPagesAdminHandle(pages, projects, nil, nil)
 	handle.SetContentTranslationStore(i18n.NewContentWriter(db))
 

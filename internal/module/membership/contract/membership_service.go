@@ -41,8 +41,6 @@ type PurchaseSource interface {
 }
 
 type RecalcPort interface {
-	SetPurchaseSource(port PurchaseSource)
-
 	// StartRecalcScheduler 返回的 stop 取消日结并等待在途一轮结束。
 	StartRecalcScheduler(ctx context.Context) func()
 

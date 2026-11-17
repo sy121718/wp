@@ -3,8 +3,6 @@ package producthttp
 import (
 	"net/http"
 
-	contentcontract "go_wp/internal/module/content/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/response"
@@ -13,11 +11,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
-
-func (h *ProductPageHandle) SetSeoTitleSources(pages pagecontract.PageService, contents contentcontract.ContentService) {
-	h.seoPages = pages
-	h.seoContents = contents
-}
 
 func (h *ProductPageHandle) seoTitleSources() productservice.SeoTitleExtraSources {
 	return productservice.SeoTitleExtraSources{Pages: h.seoPages, Contents: h.seoContents}

@@ -3,7 +3,6 @@ package pluginfeature
 import (
 	"context"
 	"errors"
-	admincontract "go_wp/internal/module/admin/contract"
 	plugincontract "go_wp/internal/module/plugin/contract"
 	plugindto "go_wp/internal/module/plugin/dto"
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
@@ -14,10 +13,8 @@ import (
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/wiring"
 	"go_wp/public/test/support"
 
-	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -29,11 +26,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
-
-// emptyAuthz 只占位：装配期要求后台授权能力在场，本用例不触发鉴权回调。
-type emptyAuthz struct {
-	admincontract.AuthzContextService
-}
 
 type writeService struct {
 	plugincontract.PluginService
@@ -196,7 +188,7 @@ func TestPluginJSONWriteServiceChain(t *testing.T) {
 	if err := db.Create(row).Error; err != nil {
 		t.Fatal(err)
 	}
-	h := pluginhttp.NewHandle(pluginservice.NewService(pluginmodel.NewModel(db)))
+	h := pluginhttp.NewHandle(pluginservice.NewService(db, nil))
 	r := gin.New()
 	r.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
 	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
@@ -227,13 +219,8 @@ func TestPluginJSONWriteServiceChain(t *testing.T) {
 func TestPluginPageWritesUseExistingRegisteredAPI(t *testing.T) {
 	r := gin.New()
 
-	caps := wiring.New()
-	wiring.Provide(caps, (*gorm.DB)(nil))
-	wiring.Provide(caps, mw.NewRouteGroup(r.Group("/api")))
-	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAdmin, r.Group("/admin"))
-	wiring.Provide(caps, mw.NewRegistry())
-	wiring.Provide(caps, emptyAuthz{})
-	pluginhttp.SetupPluginRoutes(caps)
+	// 装配入口只吃成品 Service 与原生路由句柄：这里给一个不触发的空实现。
+	pluginhttp.SetupPluginRoutes(mw.NewRouteGroup(r.Group("/api")), r.Group("/admin"), &writeService{})
 
 	for _, route := range r.Routes() {
 		if route.Path == "/admin/plugins/toggle" || route.Path == "/admin/plugins/uninstall" {

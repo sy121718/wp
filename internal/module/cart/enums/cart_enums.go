@@ -75,4 +75,3 @@ func Err(key string) error {
 	}
 	return facing.WithStatus(facing.New(key), status)
 }
-

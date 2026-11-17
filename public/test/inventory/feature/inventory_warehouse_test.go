@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	productinventory "go_wp/internal/module/product/outbound/inventory"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
@@ -21,21 +22,16 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	purchasemodel "go_wp/internal/module/purchase/model"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/internal/templates"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -85,19 +81,17 @@ func newInvFixture(t *testing.T) *invFixture {
 	}
 	// 失败区与结果片段只从词库取词：把本用例库里的词条灌进缓存，不读会漂移的全局库。
 	injectInventoryFeatureWords(t, db)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "库存测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 
-	purchase := purchaseservice.NewService(purchasemodel.NewModel(db), projects)
-	purchase.SetStock(purchasestock.New(inv, inv, inv))
-	purchase.SetVariantCost(products)
+	purchase := purchaseservice.NewService(db, projects, purchasestock.New(inv, inv, inv), products, nil)
 	return &invFixture{
 		inventory: inv, purchase: purchase, products: products, db: db,
 		projects: projects, projectID: project.ID,
@@ -590,12 +584,12 @@ func TestProductPageWarehouseSelect(t *testing.T) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"product:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
 	})
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-	handle.SetInventoryDeps(f.inventory)
+	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.Slot(producthttp.ProductListPageTemplate, pageview.RenderPage), handle.ProductsPage)
 	engine.GET("/admin/products/new", pageview.Slot(producthttp.ProductNewPageTemplate, pageview.RenderPage), handle.ProductNewPage)
 
-	engine.POST("/api/product/variant/create", pageview.HTMLFragment, producthttp.NewProductHandle(f.products).CreateVariant)
+	engine.POST("/api/product/variant/create", pageview.HTMLFragment, producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{}, nil).CreateVariant)
 
 	rec := httptestGet(engine, "/admin/products?project="+f.projectID)
 	if rec.Code != http.StatusOK {

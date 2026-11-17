@@ -46,7 +46,7 @@ func themeFixture(t *testing.T) (*gorm.DB, *projectservice.Service, string, stri
 	t.Helper()
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	pA, pB := uuid.NewString(), uuid.NewString()
 	seedProject(t, db, pA, "工程 A")
 	seedProject(t, db, pB, "工程 B")
@@ -97,7 +97,7 @@ func TestRLS_ProjectTheme_NotUnlimitedScope(t *testing.T) {
 func TestRLS_ProjectTheme_SingleProjectUnchanged(t *testing.T) {
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	ctx := context.Background()
 	pOnly := uuid.NewString()
 	seedProject(t, db, pOnly, "唯一工程")

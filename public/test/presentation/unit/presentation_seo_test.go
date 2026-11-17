@@ -9,18 +9,13 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
@@ -28,8 +23,8 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
+
 	"gorm.io/gorm"
 )
 
@@ -263,20 +258,19 @@ func newSEOProductFixture(t *testing.T) *seoProductFixture {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "商品 SEO 测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
-	products.SetContentStore(i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品实体类型失败: %v", err)
 	}
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	presSvc := presentationservice.NewService(presentationmodel.NewModel(db), tplSvc, registry, projects, nil,
-		pubservice.NewService(pubmodel.NewPublicationModel(db)))
+	tplSvc := contenttemplateservice.NewService(db, projects, registry)
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil,
+		pubservice.NewService(db))
 	return &seoProductFixture{
 		db: db, products: products, templates: tplSvc, pres: presSvc, projectID: project.ID,
 	}

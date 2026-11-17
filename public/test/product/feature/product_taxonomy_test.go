@@ -12,6 +12,7 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 
 	"go_wp/internal/middleware/adminctx"
@@ -441,7 +442,7 @@ func newTaxonomyPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc)
+	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 
 	engine.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), handle.ProductCategoriesPage)
 
@@ -451,7 +452,7 @@ func newTaxonomyPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 
-	engine.POST("/api/product/update", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc).Update)
+	engine.POST("/api/product/update", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).Update)
 	return engine, f
 }
 

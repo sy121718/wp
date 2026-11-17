@@ -10,11 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/crypto"
@@ -23,6 +21,8 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -59,8 +59,8 @@ func newAIProviderService(t *testing.T) (*aiservice.Service, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
-	svc := aiservice.NewService(aimodel.NewAIModel(db))
-	svc.SetCipherSecret(testCipherSecret)
+	// 口令与调用流水都是构造型依赖；这里不写流水，只验供应商与对话。
+	svc := aiservice.NewService(db, testCipherSecret, nil)
 	return svc, db
 }
 
@@ -331,7 +331,7 @@ func TestFetchAvailableModelsRejectsUnsafeEndpoint(t *testing.T) {
 func TestAIServiceRejectsMissingCipherSecret(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
-	svc := aiservice.NewService(aimodel.NewAIModel(db))
+	svc := aiservice.NewService(db, "", nil)
 	_, err := svc.SaveProvider(context.Background(), &aidto.SaveProviderReq{
 		ProviderKey: "openai", DisplayName: "OpenAI", APIKey: testPlainKey,
 	})
@@ -344,8 +344,7 @@ func newAIProviderEngine(t *testing.T) (*gin.Engine, *aiservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
-	svc := aiservice.NewService(aimodel.NewAIModel(db))
-	svc.SetCipherSecret(testCipherSecret)
+	svc := aiservice.NewService(db, testCipherSecret, nil)
 
 	gin.SetMode(gin.TestMode)
 	e := gin.New()

@@ -11,7 +11,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
 )
@@ -122,13 +121,7 @@ func TestRLS_CouponAuditServiceFanout(t *testing.T) {
 	couponB := seedCoupon(t, db, pB, "BBB", 1)
 	seedRedemption(t, db, pB, couponB, 9002, "BBB")
 
-	svc := orderservice.NewService(
-		ordermodel.NewOrderModel(db), nil, nil,
-		ordermodel.NewCouponModel(db), nil,
-		nil, nil, nil, nil,
-	)
-
-	svc.SetProjects(projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
 	res, err := svc.AuditCouponCounts(ctx, &orderdto.CouponCountAuditReq{ProjectID: "", Limit: 100})
 	if err != nil {
 		t.Fatalf("全站对账失败: %v", err)

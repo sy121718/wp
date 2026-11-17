@@ -35,7 +35,7 @@ func twoLocaleProject(t *testing.T, projects *projectservice.Service, projectID 
 
 func newQueueBackedPageService(t *testing.T, db *gorm.DB, svc pagecontract.PageService) *buildservice.Service {
 	t.Helper()
-	queue := buildservice.NewService(buildmodel.NewModel(db))
+	queue := buildservice.NewService(db)
 	setter, ok := svc.(interface {
 		SetBuildQueue(pagecontract.BuildQueueEnqueuer)
 	})

@@ -4,53 +4,44 @@ import (
 	"context"
 
 	"go_wp/internal/middleware/builtin"
-	mediacontract "go_wp/internal/module/media/contract"
-	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/wiring"
+	mw "go_wp/pkg/middleware"
 )
 
-func init() {
-	wiring.Register[mediacontract.MediaService](SetupMediaRoutes)
+// SetupMediaRoutes 只挂端点：媒体服务由应用启动层构造后传入。
+func SetupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
+	if g == nil || svc == nil {
+		return
+	}
+	handle := NewHandle(svc)
+	group := g.Group("/media", builtin.SessionAuthMiddleware())
+	group.POST("/upload", handle.Upload)
+	group.GET("/list", handle.List)
+	group.GET("/detail", handle.Detail)
+	group.POST("/delete", handle.Delete)
+	group.POST("/update", handle.UpdateAttachment)
+
+	group.POST("/replace", handle.Replace)
+	group.GET("/references", handle.References)
+	group.GET("/category/tree", handle.CategoryTree)
+	group.POST("/category/create", handle.CategoryCreate)
+	group.POST("/category/update", handle.CategoryUpdate)
+	group.POST("/category/delete", handle.CategoryDelete)
+
+	group.GET("/download", handle.Download)
+	group.GET("/download/batch", handle.DownloadBatch)
+	group.POST("/variants/generate", handle.GenerateVariants)
 }
 
-// SetupMediaRoutes 是媒体模块唯一入口：取依赖、构造服务、挂路由、登记巡检任务，
-// 交出媒体能力。
-func SetupMediaRoutes(caps *wiring.Caps) mediacontract.MediaService {
-	db := wiring.DB(caps)
-
-	am := mediamodel.NewAttachmentModel(db)
-	cm := mediamodel.NewFileCategoryModel(db)
-	vm := mediamodel.NewMediaVariantModel(db)
-	svc := mediaservice.NewService(am, cm, vm)
-	handle := NewHandle(svc)
-
-	mediaservice.RegisterVariantTaskHandler(db)
-
-	g := wiring.AuthorizedAPI(caps).Group("/media", builtin.SessionAuthMiddleware())
-	{
-		g.POST("/upload", handle.Upload)
-		g.GET("/list", handle.List)
-		g.GET("/detail", handle.Detail)
-		g.POST("/delete", handle.Delete)
-		g.POST("/update", handle.UpdateAttachment)
-
-		g.POST("/replace", handle.Replace)
-		g.GET("/references", handle.References)
-		g.GET("/category/tree", handle.CategoryTree)
-		g.POST("/category/create", handle.CategoryCreate)
-		g.POST("/category/update", handle.CategoryUpdate)
-		g.POST("/category/delete", handle.CategoryDelete)
-
-		g.GET("/download", handle.Download)
-		g.GET("/download/batch", handle.DownloadBatch)
-		g.POST("/variants/generate", handle.GenerateVariants)
+// BackgroundTasks 交出媒体巡检循环；启动与停止由应用启动层统一负责。
+func BackgroundTasks(svc *mediaservice.Service) []lifecycle.BackgroundTask {
+	if svc == nil {
+		return nil
 	}
-
-	caps.AddTasks(lifecycle.BackgroundTask{Name: "media.reconcile", Start: func(ctx context.Context) func() {
-		return mediaservice.StartMediaReconcileScheduler(ctx, svc)
-	}})
-	wiring.Provide(caps, svc)
-	return svc
+	return []lifecycle.BackgroundTask{
+		{Name: "media.reconcile", Start: func(ctx context.Context) func() {
+			return mediaservice.StartMediaReconcileScheduler(ctx, svc)
+		}},
+	}
 }

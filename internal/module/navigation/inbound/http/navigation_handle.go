@@ -22,12 +22,9 @@ type Handle struct {
 	writerSvc navigationcontract.TranslationWriteService
 }
 
-func NewHandle(svc navigationcontract.NavigationService) *Handle {
-	return &Handle{svc: svc}
-}
-
-func (h *Handle) SetTranslationWriteService(s navigationcontract.TranslationWriteService) {
-	h.writerSvc = s
+// NewHandle 交出导航端点句柄：业务服务与译文写服务都由应用启动层构造后传入。
+func NewHandle(svc navigationcontract.NavigationService, writerSvc navigationcontract.TranslationWriteService) *Handle {
+	return &Handle{svc: svc, writerSvc: writerSvc}
 }
 
 func (h *Handle) Create(c *gin.Context) {

@@ -19,7 +19,6 @@ import (
 	navigationservice "go_wp/internal/module/navigation/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -123,7 +122,7 @@ const navWriteLang = "en-US"
 func newNavWriteEnv(t *testing.T) *navWriteEnv {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project := mustCreateProject(t, projects, "译文写入工程")
 	other := mustCreateProject(t, projects, "译文写入隔离工程")
 	return newNavWriteEnvWith(t, db, projects, project, other)
@@ -141,7 +140,7 @@ func mustCreateProject(t *testing.T, projects projectcontract.ProjectService, na
 func newNavWriteEnvWith(t *testing.T, db *gorm.DB, projects projectcontract.ProjectService, projectID, otherID string) *navWriteEnv {
 	t.Helper()
 	navModel := navigationmodel.NewModel(db)
-	navSvc := navigationservice.NewService(navModel, projects)
+	navSvc := navigationservice.NewService(db, projects)
 	content := i18n.NewContentWriter(db)
 	probe := &navStaleProbe{}
 

@@ -8,11 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
@@ -23,10 +20,7 @@ func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
 	// 业务组件（含 core.cartIcon 这类扩展组件）的视图构建必须在编译前登记：
 	// 生产装配在 buildFoundation 里做同一件事（internal/routers/assembly.go）。
 	pipeline.RegisterBusinessViews()
-	env := newRefEnv(t)
-	env.blocks.(interface {
-		SetPresetResolver(blockcontract.PresetResolver)
-	}).SetPresetResolver(presets.BusinessPresetRegistry{})
+	env := newRefEnv(t, presets.BusinessPresetRegistry{})
 	block, err := env.blocks.Create(t.Context(), &blockdto.CreateReq{ProjectID: env.projectID, Name: "共享购物流程", PresetKey: "commerce.cart-checkout", PresetVersion: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -62,8 +56,8 @@ func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
 	if err != nil || stored.Name != loaded.Name || string(stored.Document) != string(loaded.Document) {
 		t.Fatalf("修正改变作者内容或名称: %v", err)
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(env.db))
-	pages := pageservice.NewService(pagemodel.NewPageModel(env.db), nil, nil, projects, env.blocks, nil, nil, nil, nil)
+	projects := projectservice.NewService(env.db)
+	pages := pageservice.NewService(env.db, nil, nil, projects, env.blocks, nil, nil, nil, nil)
 	pages.SetCheckoutCountries(func(context.Context, string) []core.CheckoutCountry {
 		return []core.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	})

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
@@ -21,6 +20,8 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
+
+	"github.com/gin-gonic/gin"
 )
 
 func newPurchasePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
@@ -47,8 +48,7 @@ func newPurchasePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
 		})
 
 	})
-	handle := purchasehttp.NewPurchasePageHandle(f.purchase, f.stock, f.projects)
-	handle.SetCatalog(f.catalog)
+	handle := purchasehttp.NewPurchasePageHandle(f.purchase, f.stock, f.projects, f.catalog)
 	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
 	engine.POST("/admin/inventory/purchases/create", pageview.HTMLFragment, handle.PurchaseCreate)
 	engine.POST("/admin/inventory/purchases/receipt", pageview.HTMLFragment, handle.PurchaseReceipt)

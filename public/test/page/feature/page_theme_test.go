@@ -7,14 +7,13 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
 func TestPageThemeBindingAndFilter(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 
 	first, err := svc.Create(ctx, &pagedto.CreateReq{
 		ProjectID: projectID, Kind: "home", ContentTargetType: "none",

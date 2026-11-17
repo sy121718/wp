@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/module/ai/dto"
-	"go_wp/internal/module/ai/enums"
-	"go_wp/internal/module/ai/model"
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/utils"
@@ -268,11 +268,13 @@ type AccessTokenService struct {
 	scopeOK ScopeValidator
 }
 
-func NewAccessTokenService(tokens *aimodel.AccessTokenModel) *AccessTokenService {
-	return &AccessTokenService{tokens: tokens}
+// NewAccessTokenService 构造访问令牌服务：scope 校验器是构造型依赖。
+//
+// scopeOK 由启动层给出（同时看「目录项已启用」与「真实登记过路由」）；
+// 为 nil 时任何 scope 都不被接受 —— 对外入口宁可不通，不可放过未校验的码。
+func NewAccessTokenService(db *gorm.DB, scopeOK ScopeValidator) *AccessTokenService {
+	return &AccessTokenService{tokens: aimodel.NewAccessTokenModel(db), scopeOK: scopeOK}
 }
-
-func (s *AccessTokenService) SetScopeValidator(v ScopeValidator) { s.scopeOK = v }
 
 func (s *AccessTokenService) Create(ctx context.Context, req *aidto.TokenCreateReq) (*aidto.TokenCreateResp, error) {
 	if req == nil {

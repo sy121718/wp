@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productdto "go_wp/internal/module/product/dto"
@@ -18,6 +17,8 @@ import (
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -57,10 +58,9 @@ func newProjectScopeEngine(t *testing.T) (*gin.Engine, *projectScopeFixture) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
-	api := producthttp.NewProductHandle(base.products)
-	api.SetDetailTemplateWriteDeps(productservice.DetailTemplateDeps{
+	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
-	})
+	}, nil)
 	engine.POST("/api/product/detail-template/update-url", pageview.HTMLFragment, api.UpdateDetailTemplateURL)
 	engine.POST("/api/product/detail-template/apply", pageview.HTMLFragment, api.ApplyDetailTemplate)
 	engine.POST("/api/product/detail-template/publish", pageview.HTMLFragment, api.PublishDetailTemplate)

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/internal/module/user/contract"
-	"go_wp/internal/module/user/dto"
-	"go_wp/internal/module/user/enums"
+	usercontract "go_wp/internal/module/user/contract"
+	userdto "go_wp/internal/module/user/dto"
+	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
 )
@@ -398,4 +398,20 @@ func unlockText(res *userdto.CustomerUnlockResp) string {
 		b.WriteString("本来就没有锁定，也没有失败计数 —— 没有做任何改动。")
 	}
 	return b.String()
+}
+
+// RegisterCustomerTools 把客户的查询与写工具登记到 MCP 目录，由启动层调用。
+func RegisterCustomerTools(reg *mcp.Registry, svc usercontract.CustomerAdminPort) error {
+	if reg == nil {
+		return errors.New("usermcp: 工具注册表缺失（装配期接线错误）")
+	}
+	queryTools, err := QueryTools(svc)
+	if err != nil {
+		return err
+	}
+	writeTools, err := WriteTools(svc)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(append(queryTools, writeTools...)...)
 }

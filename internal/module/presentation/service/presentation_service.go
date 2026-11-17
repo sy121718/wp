@@ -106,14 +106,15 @@ func (s *Service) lockInstance(entityType, entityID string) *sync.Mutex {
 	return &s.instanceLocks[h.Sum32()%instanceLockStripes]
 }
 
-func NewService(m *presentationmodel.Model,
+// NewService 接数据库句柄与跨模块契约：Model 在构造函数内部组合。
+func NewService(db *gorm.DB,
 	templates contenttemplatecontract.ContentTemplateService,
 	registry core.EntitySourceRegistry,
 	project projectcontract.ProjectService,
 	blocks blockcontract.BlockService,
 	routes pubcontract.PublicationService) *Service {
 	return &Service{
-		m:           m,
+		m:           presentationmodel.NewModel(db),
 		templates:   templates,
 		registry:    registry,
 		project:     project,
@@ -141,6 +142,9 @@ func (s *Service) newContentTranslator(ctx context.Context, projectID, lang stri
 }
 
 var _ presentationcontract.PresentationService = (*Service)(nil)
+
+// PageLinkPeer 是 page 模块回接时的最小视图；实现不完整时编译期就失败。
+var _ presentationcontract.PageLinkPeer = (*Service)(nil)
 
 var _ presentationcontract.DetailTemplateModePort = (*Service)(nil)
 

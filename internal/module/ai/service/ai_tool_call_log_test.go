@@ -49,15 +49,16 @@ func waitToolCallRows(t *testing.T, w *stubToolCallLogWriter, want int) []*aimod
 
 func toolLogArgs(t *testing.T, text string, status aienums.ToolCallStatus) (*aiservice.SessionService, *stubToolCallLogWriter) {
 	t.Helper()
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	writer := &stubToolCallLogWriter{}
-	sess.SetToolCallLogWriter(writer)
-	sess.SetToolProvider(&stubToolProvider{
-		specs:  []aidto.ToolSpec{ordersSummarySpec()},
-		text:   text,
-		status: status,
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{
+		Tools: &stubToolProvider{
+			specs:  []aidto.ToolSpec{ordersSummarySpec()},
+			text:   text,
+			status: status,
+		},
+		ToolCalls: writer,
 	})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "orders_summary", `{"projectId":"p1"}`),
 		`{"object":"response","status":"completed","output_text":"好的"}`,

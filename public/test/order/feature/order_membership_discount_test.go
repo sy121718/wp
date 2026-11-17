@@ -4,9 +4,11 @@ import (
 	"context"
 	"testing"
 
+	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	orderdto "go_wp/internal/module/order/dto"
+	orderservice "go_wp/internal/module/order/service"
 )
 
 type stubOrderMembership struct {
@@ -33,7 +35,7 @@ func TestOrderMembershipDiscountRecordedSeparately(t *testing.T) {
 	f.addCoupon(t, &orderdto.CouponSaveReq{Code: "member20", DiscountType: "percent", DiscountValue: 20})
 
 	member := &stubOrderMembership{percent: 10}
-	f.orders.SetMembershipReader(member)
+	f.orders = orderservice.NewService(f.db, f.products, orderstock.New(f.inventory), orderstock.New(f.inventory), f.users, nil, f.projects, orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), nil, member)
 
 	req := f.createBaseReq(vid, 1)
 	req.CouponCode = "member20"

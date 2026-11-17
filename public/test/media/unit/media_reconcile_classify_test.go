@@ -17,11 +17,7 @@ import (
 func TestReconcileSeparatesSupersededVariantsFromOrphans(t *testing.T) {
 	storageDir := initVariantUploadForTest(t)
 	db := support.NewMigratedPGTestDB(t)
-	svc := mediaservice.NewService(
-		mediamodel.NewAttachmentModel(db),
-		mediamodel.NewFileCategoryModel(db),
-		mediamodel.NewMediaVariantModel(db),
-	)
+	svc := mediaservice.NewService(db)
 
 	if err := os.WriteFile(filepath.Join(storageDir, "77.png"), []byte("x"), 0o644); err != nil {
 		t.Fatalf("落盘原图失败: %v", err)

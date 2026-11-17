@@ -1,7 +1,6 @@
 package analyticshttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -9,14 +8,15 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 )
 
 const SEOPageTemplate = "admin/analytics/seo.html"
 
 const AnalyticsPageTemplate = "admin/analytics/analytics.html"
 
-func setupAnalyticsPageRoutes(reg *mw.Registry, pages *gin.RouterGroup,
-	analytics analyticscontract.AnalyticsService, projects projectcontract.ProjectService) {
+func SetupAnalyticsPages(pages *gin.RouterGroup, analytics analyticscontract.AnalyticsService,
+	projects projectcontract.ProjectService) {
 	if pages == nil {
 		return
 	}
@@ -32,5 +32,4 @@ func setupAnalyticsPageRoutes(reg *mw.Registry, pages *gin.RouterGroup,
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
 		pageview.Slot(SEOPageTemplate, pageview.RenderPage),
 		seoPages.SEOPage)
-
 }

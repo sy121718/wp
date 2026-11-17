@@ -105,10 +105,9 @@ func sendWithTools(t *testing.T, sess *aiservice.SessionService, key string) *ai
 }
 
 func TestSessionChatToolRoundTrip(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	tools := &stubToolProvider{specs: []aidto.ToolSpec{ordersSummarySpec()}, text: "区间内 120 单"}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "orders_summary", `{"projectId":"p1"}`),
@@ -158,10 +157,9 @@ func TestSessionChatToolRoundTrip(t *testing.T) {
 }
 
 func TestSessionChatToolRoundsCapped(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	tools := &stubToolProvider{specs: []aidto.ToolSpec{ordersSummarySpec()}, text: "又一轮"}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc, responsesFunctionCall("call_x", "orders_summary", `{}`))
 
@@ -212,10 +210,9 @@ func TestSessionChatToolRoundsCapped(t *testing.T) {
 }
 
 func TestSessionChatManyToolsStillAnswers(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	tools := &stubToolProvider{specs: []aidto.ToolSpec{ordersSummarySpec()}, text: "查到了"}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	payloads := make([]string, 0, 6)
 	for i := 0; i < 5; i++ {
@@ -243,13 +240,12 @@ func TestSessionChatManyToolsStillAnswers(t *testing.T) {
 }
 
 func TestSessionChatToolFailureKeepsConversation(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 	tools := &stubToolProvider{
 		specs: []aidto.ToolSpec{ordersSummarySpec()},
 		err:   errors.New("db down: password=xxx"),
 	}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "orders_summary", `{}`),

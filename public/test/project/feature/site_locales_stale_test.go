@@ -9,11 +9,9 @@ import (
 	"testing"
 	"time"
 
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"
@@ -27,12 +25,12 @@ func newLocaleStaleEnv(t *testing.T) (*gin.Engine, *projectservice.Service, *gor
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "语言清单待重建站点"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	handle := projecthttp.NewSiteSettingsAdminHandle(projects, pages, nil)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)

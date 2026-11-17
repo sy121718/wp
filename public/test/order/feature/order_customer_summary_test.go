@@ -26,14 +26,7 @@ func newSummaryFixture(t *testing.T) (*ordermodel.OrderModel, *orderservice.Serv
 		return nil, nil
 	}
 	m := ordermodel.NewOrderModel(db)
-	svc := orderservice.NewService(
-		m,
-		ordermodel.NewOrderItemModel(db),
-		ordermodel.NewOrderStatusLogModel(db),
-		ordermodel.NewCouponModel(db),
-		ordermodel.NewReturnModel(db),
-		nil, nil, nil, nil,
-	)
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	return m, svc
 }
 

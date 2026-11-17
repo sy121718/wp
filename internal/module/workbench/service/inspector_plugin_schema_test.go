@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"go_wp/pkg/builder/source"
 	plugincontract "go_wp/internal/module/plugin/contract"
+	"go_wp/pkg/builder/source"
 )
 
 type inspectorPluginStub struct {
@@ -21,7 +21,7 @@ func (s *inspectorPluginStub) EnabledAssembly(context.Context) (*plugincontract.
 const pluginSchemaJSON = `[{"key":"demoNote","kind":"text","label":"示意字段","section":"content"}]`
 
 func TestInspectorSectionsSeesPluginSchema(t *testing.T) {
-	svc := New(nil, nil, nil, nil, nil, nil)
+	svc := New(nil, nil, nil, nil, nil)
 	svc.SetPlugins(&inspectorPluginStub{asm: &plugincontract.Assembly{
 
 		Specs: map[string]*source.PluginComponentSpec{"plugin.demo.card": {}},
@@ -52,7 +52,7 @@ func TestInspectorSectionsSeesPluginSchema(t *testing.T) {
 }
 
 func TestInspectorSectionsIgnoresPluginWhenNotAssembled(t *testing.T) {
-	svc := New(nil, nil, nil, nil, nil, nil)
+	svc := New(nil, nil, nil, nil, nil)
 
 	schemas, err := svc.InspectorSchemas(context.Background())
 	if err != nil {

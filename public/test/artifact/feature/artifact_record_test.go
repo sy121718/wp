@@ -8,7 +8,6 @@ import (
 
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactenums "go_wp/internal/module/artifact/enums"
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 	"go_wp/public/test/support"
 )
@@ -32,7 +31,7 @@ func newArtifactService(t *testing.T) *artifactservice.Service {
 	).Error; err != nil {
 		t.Fatalf("准备页面行失败：%v", err)
 	}
-	return artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	return artifactservice.NewService(db)
 }
 
 func validRecordReq() *artifactdto.RecordReq {

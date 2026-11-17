@@ -7,7 +7,6 @@ import (
 	"time"
 
 	contentdto "go_wp/internal/module/content/dto"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	pagecontract "go_wp/internal/module/page/contract"
 
@@ -17,12 +16,11 @@ import (
 func newContentFanoutPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, *contentservice.Service, string) {
 	t.Helper()
 	db, svc, _, projectID := newPageService(t)
-	contentSvc := contentservice.NewService(contentmodel.NewModel(db))
 	fanout := publish.NewFanout()
 	fanout.SetSyncRebuild(true)
 	fanout.Register(publish.SourceTypePage, svc)
 	fanout.SetRebuilder(publish.SourceTypePage, svc)
-	contentSvc.SetDependencyInvalidator(fanout)
+	contentSvc := contentservice.NewService(db, fanout, nil)
 	return db, svc, contentSvc, projectID
 }
 

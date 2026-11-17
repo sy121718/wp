@@ -14,7 +14,6 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/rls"
@@ -88,7 +87,7 @@ func TestRLS_OrderScope_MissingProjectRejected(t *testing.T) {
 
 func TestRLS_ProjectScope_FanoutListCoversProjects(t *testing.T) {
 	db, _, pA, pB := orderFixture(t)
-	list, err := projectservice.NewService(projectmodel.NewProjectModel(db)).List(context.Background())
+	list, err := projectservice.NewService(db).List(context.Background())
 	if err != nil {
 		t.Fatalf("取工程清单失败: %v", err)
 	}
@@ -161,12 +160,7 @@ func TestRLS_OrderScope_SubTableQueriesRequireProject(t *testing.T) {
 // couponRLSService 装配只含优惠码写路径的 service（工程清单来自真实 projects 表）。
 func couponRLSService(t *testing.T, db *gorm.DB) *orderservice.Service {
 	t.Helper()
-	svc := orderservice.NewService(
-		ordermodel.NewOrderModel(db), ordermodel.NewOrderItemModel(db), ordermodel.NewOrderStatusLogModel(db),
-		ordermodel.NewCouponModel(db), ordermodel.NewReturnModel(db),
-		nil, nil, nil, nil,
-	)
-	svc.SetProjects(projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
 	return svc
 }
 
@@ -343,10 +337,7 @@ FOR EACH ROW EXECUTE FUNCTION ` + fn + `();`).Error
 func TestRLS_OrderScope_ChangeStatusLocatesProject(t *testing.T) {
 	db, _, pA, pB := orderFixture(t)
 	ctx := context.Background()
-	svc := orderservice.NewService(
-		ordermodel.NewOrderModel(db), nil, ordermodel.NewOrderStatusLogModel(db),
-		nil, nil, nil, nil, nil, nil)
-	svc.SetProjects(projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
 	idB := seedOrder(t, db, pB, "CHG-B", ordermodel.OrderStatusPending, time.Hour)
 
 	if err := svc.ChangeStatus(ctx, &orderdto.ChangeStatusReq{

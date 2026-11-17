@@ -23,7 +23,8 @@ const (
 	SeoScoreFragmentTemplate      = "fragments/seo_score"
 )
 
-func SetupProjectPages(reg *mw.Registry, adminPages, workbenchPages *gin.RouterGroup,
+// SetupProjectPages 把工程相关页面挂到启动层交来的后台页与工作台页组上。
+func SetupProjectPages(adminPages, workbenchPages *gin.RouterGroup,
 	svc projectcontract.ProjectService, pages pagecontract.PageService, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {

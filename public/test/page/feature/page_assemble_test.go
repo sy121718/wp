@@ -9,11 +9,9 @@ import (
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
@@ -23,8 +21,8 @@ func TestPageAssembleInlinesHeaderBlock(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	projects := projectservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
 
 	header, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "站点页眉", Kind: "header",
@@ -127,7 +125,7 @@ func TestGlobalRefNodeInlinesBlockContent(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projectservice.NewService(projectmodel.NewProjectModel(db)))
+	blocks := blockservice.NewService(db, projectservice.NewService(db), nil)
 	block, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "促销横幅", Kind: "block",
 		Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"promo1","props":{"text":"PROMO-REF-MARK"}}]}`),

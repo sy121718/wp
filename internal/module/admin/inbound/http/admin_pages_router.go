@@ -1,13 +1,14 @@
 package adminhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -22,7 +23,8 @@ const (
 	LoginPageTemplate          = "admin/login"
 )
 
-func SetupAdminPages(reg *mw.Registry, adminPages *gin.RouterGroup,
+// SetupAdminPages 把后台管理页挂到启动层交来的后台页面组上。
+func SetupAdminPages(adminPages *gin.RouterGroup,
 	admins admincontract.AdminService, roles admincontract.RoleService,
 	perms admincontract.PermService, menus admincontract.MenuService,
 	depts admincontract.DeptService, rules admincontract.RuleService,

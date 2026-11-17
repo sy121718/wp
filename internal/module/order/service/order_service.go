@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
@@ -48,50 +50,37 @@ type Service struct {
 	currencies ordercontract.CurrencyLister
 }
 
-func NewService(
-	orders *ordermodel.OrderModel,
-	items *ordermodel.OrderItemModel,
-	logs *ordermodel.OrderStatusLogModel,
-	coupons *ordermodel.CouponModel,
-	returns *ordermodel.ReturnModel,
+// NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
+// 库存操作面与库存行定位共用同一个 orderstock.Operator 实例（下单占用 / 改库存定位同一份）。
+func NewService(db *gorm.DB,
 	product productcontract.VariantSnapshotPort,
 	stock ordercontract.StockOperator,
+	stockRows ordercontract.StockRowLocator,
 	guest usercontract.GuestAccountProvisioner,
 	webhooks webhookcontract.Dispatcher,
+	projects projectcontract.ProjectService,
+	warehouses ordercontract.WarehouseResolver,
+	warehouseSource ordercontract.ReturnWarehouseSource,
+	stockProbe ordercontract.ShipStockProbe,
+	currencies ordercontract.CurrencyLister,
+	membership membershipcontract.Reader,
 ) *Service {
-	return &Service{
-		orders: orders, items: items, logs: logs, coupons: coupons, returns: returns,
-		product: product, stock: stock, guest: guest,
-		webhooks: webhooks,
-	}
-}
+	svc := &Service{
+		orders:  ordermodel.NewOrderModel(db),
+		items:   ordermodel.NewOrderItemModel(db),
+		logs:    ordermodel.NewOrderStatusLogModel(db),
+		coupons: ordermodel.NewCouponModel(db),
+		returns: ordermodel.NewReturnModel(db),
 
-func (s *Service) SetWarehouseResolver(resolver ordercontract.WarehouseResolver) {
-	if s == nil {
-		return
-	}
-	s.warehouses = resolver
-}
+		shipments: ordermodel.NewOrderShipmentModel(db),
+		carriers:  ordermodel.NewOrderCarrierModel(db),
 
-func (s *Service) SetStockRowLocator(locator ordercontract.StockRowLocator) {
-	if s == nil {
-		return
+		product: product, stock: stock, stockRowLocator: stockRows, guest: guest,
+		webhooks: webhooks, projects: projects, warehouses: warehouses,
+		warehouseSource: warehouseSource, stockProbe: stockProbe,
+		currencies: currencies, membership: membership,
 	}
-	s.stockRowLocator = locator
-}
-
-func (s *Service) SetShipStockProbe(probe ordercontract.ShipStockProbe) {
-	if s == nil {
-		return
-	}
-	s.stockProbe = probe
-}
-
-func (s *Service) SetWarehouseSource(source ordercontract.ReturnWarehouseSource) {
-	if s == nil {
-		return
-	}
-	s.warehouseSource = source
+	return svc
 }
 
 const (
@@ -99,29 +88,7 @@ const (
 	pendingShipPageMax     = 200
 )
 
-func (s *Service) SetShipmentModels(shipments *ordermodel.OrderShipmentModel, carriers *ordermodel.OrderCarrierModel) {
-	if s == nil {
-		return
-	}
-	s.shipments = shipments
-	s.carriers = carriers
-}
-
 var _ ordercontract.OrderService = (*Service)(nil)
-
-func (s *Service) SetCurrencyLister(lister ordercontract.CurrencyLister) {
-	if s == nil {
-		return
-	}
-	s.currencies = lister
-}
-
-func (s *Service) SetProjects(projects projectcontract.ProjectService) {
-	if s == nil {
-		return
-	}
-	s.projects = projects
-}
 
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	if s == nil || s.orders == nil || s.projects == nil {

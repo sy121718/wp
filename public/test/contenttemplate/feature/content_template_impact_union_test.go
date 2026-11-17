@@ -9,9 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
@@ -19,13 +17,10 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
@@ -52,10 +47,10 @@ func (p unionStructureTemplatePort) ResolveStructureDocument(ctx context.Context
 
 func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.ProjectService) pagecontract.PageService {
 	t.Helper()
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	return pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
 }
 
 func createUnionPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {
@@ -96,7 +91,7 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "模板反查并集工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -106,7 +101,7 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
 
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, core.NewEntitySourceRegistry())
+	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	header, err := tplSvc.Create(ctx, &contenttemplatedto.CreateReq{
 		EntityType: contenttemplatemodel.EntityTypeHeader, Name: "站点页眉",
 		DraftDocument: []byte(unionStructureTemplateDocument), ProjectID: project.ID,

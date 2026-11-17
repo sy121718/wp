@@ -3,6 +3,8 @@ package feature
 import (
 	"context"
 	"fmt"
+	adminservice "go_wp/internal/module/admin/service"
+	mailservice "go_wp/internal/module/mail/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -20,15 +22,13 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
-	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
-	mcp "go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	view "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/wiring"
+
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -131,7 +131,8 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
+			adminAuthz := adminservice.NewService(db)
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthz)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -143,14 +144,9 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
-			mailCaps := wiring.New()
-			wiring.Provide(mailCaps, db)
-			wiring.Provide(mailCaps, engine)
-			wiring.Provide(mailCaps, authorizedAPI)
-			wiring.ProvideNamed[*gin.RouterGroup](mailCaps, wiring.NameAdmin, adminPages)
-			wiring.Provide(mailCaps, mw.NewRegistry())
-			wiring.Provide(mailCaps, mcp.NewRegistry())
-			mailhttp.SetupMailRoutes(mailCaps)
+			mailSvc := mailservice.NewService(db, "qa-mail-split-routes-secret")
+			mailhttp.SetupMailRoutes(authorizedAPI, mailSvc)
+			mailhttp.SetupMailPages(adminPages, mailSvc)
 		},
 	})
 	if err != nil {
@@ -867,7 +863,7 @@ func mailSplitRoutesJSONBody(t *testing.T, recorder *httptest.ResponseRecorder) 
 
 func mailSplitContactSeed(t *testing.T, env *mailSplitRoutesEnv, email string) uint64 {
 	t.Helper()
-	svc := mailservice.NewService(mailmodel.NewMailModel(env.DB))
+	svc := mailservice.NewService(env.DB, "")
 	id, err := svc.CreateContact(context.Background(), &maildto.SaveContactReq{
 		Email: email, Name: "Casbin JSON 验收", Status: mailmodel.ContactStatusPending, OperatorID: 1,
 	})

@@ -16,6 +16,7 @@ import (
 
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 )
 
 func paginationElement(base string, page, limit int) string {
@@ -123,7 +124,7 @@ func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 	want := &productdto.TagProductsListResp{TagID: "t1", TagName: "标签", Total: 45, Page: 2, PageSize: 20, Items: []*productdto.TagProductResp{{ID: "p1", Name: "商品"}}}
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{resp: want}).ListTagProducts)
+	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{resp: want}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?projectId=p1&id=t1&page=2&size=20", nil))
 	var result struct {
@@ -139,7 +140,7 @@ func TestTagProductsAPIKeepsPaginationFacts(t *testing.T) {
 func TestTagProductsAPIFailureIsJSON(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{err: errors.New("SQLSTATE secret_table")}).ListTagProducts)
+	engine.GET("/api/product/tag/products", NewProductHandle(&tagHitsStub{err: errors.New("SQLSTATE secret_table")}, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/product/tag/products?id=t1&projectId=p1", nil))
 	assertProductJSONFailure(t, "标签命中读取失败", rec, 500, "内部错误")

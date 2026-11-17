@@ -10,10 +10,8 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/public/test/support"
 )
@@ -26,8 +24,8 @@ func TestNewServiceRequiresAuditChanges(t *testing.T) {
 			t.Fatal("审计依赖为 nil 时构造应 panic，否则写操作会静默丢审计")
 		}
 	}()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(nil))
-	productservice.NewService(productmodel.NewModel(nil), projects, nil)
+	projects := projectservice.NewService(nil)
+	productservice.NewService(nil, projects, nil, nil)
 }
 
 // failingChanges 让审计写入必然失败：用来证明「审计失败 = 整笔写操作回滚」。
@@ -66,12 +64,12 @@ func TestCreateRollsBackWhenAuditFails(t *testing.T) {
 	if db == nil {
 		return
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "审计回滚工程"})
 	if err != nil {
 		t.Fatalf("建工程失败：%v", err)
 	}
-	svc := productservice.NewService(productmodel.NewModel(db), projects, failingChanges{})
+	svc := productservice.NewService(db, projects, failingChanges{}, nil)
 	price := 12.0
 	if _, err := svc.Create(context.Background(), &productdto.CreateReq{
 		ProjectID: project.ID, Name: "审计失败商品", Slug: "audit-fail", DefaultPrice: &price,

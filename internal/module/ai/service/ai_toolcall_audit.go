@@ -31,8 +31,6 @@ type ToolCallLogReader interface {
 	ListPage(ctx context.Context, f aimodel.ToolCallLogFilter, offset, limit int) ([]aimodel.AIToolCallLogEntity, int64, error)
 }
 
-func (s *SessionService) SetToolCallLogReader(r ToolCallLogReader) { s.toolLog = r }
-
 // ToolCallsOf 返回当前用户的一页工具调用流水。
 //
 // 身份只从调用方传入的可信 user id 来（controller 取认证上下文）；筛选结构里没有

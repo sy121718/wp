@@ -12,11 +12,9 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/pkg/i18n"
 	"go_wp/public/schema"
@@ -68,13 +66,13 @@ func newAttrFixture(t *testing.T) *attrFixture {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
 	loadFeatureWords(t, db)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "属性测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	return &attrFixture{
-		svc:       productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects)),
+		svc:       productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil),
 		db:        db,
 		projects:  projects,
 		projectID: project.ID,
@@ -84,7 +82,7 @@ func newAttrFixture(t *testing.T) *attrFixture {
 // rewireProductChanges 用另一份审计端口重建商品服务：审计是构造依赖，故障注入只能换装配。
 func (f *attrFixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
-	f.svc = productservice.NewService(productmodel.NewModel(f.db), f.projects, changes)
+	f.svc = productservice.NewService(f.db, f.projects, changes, nil)
 }
 
 func boolPtr(b bool) *bool { return &b }
@@ -319,7 +317,7 @@ func TestAttributeDeleteGuards(t *testing.T) {
 		t.Fatalf("解绑后应可删除，实际 %v", delErr)
 	}
 
-	otherProjects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	otherProjects := projectservice.NewService(f.db)
 	other, err := otherProjects.Create(ctx, &projectdto.CreateReq{Name: "另一个工程"})
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)
@@ -355,7 +353,7 @@ func TestAttributeKeyUniqueness(t *testing.T) {
 		t.Fatalf("同工程重名标识应返回 ErrAttrKeyTaken，实际 %v", err)
 	}
 
-	otherProjects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	otherProjects := projectservice.NewService(f.db)
 	other, err := otherProjects.Create(ctx, &projectdto.CreateReq{Name: "另一个工程 B"})
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)

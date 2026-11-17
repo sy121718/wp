@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/utils"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 var _ buildcontract.BuildService = (*Service)(nil)
@@ -39,9 +40,9 @@ type Service struct {
 	now        func() time.Time
 }
 
-func NewService(m *buildmodel.Model) *Service {
+func NewService(db *gorm.DB) *Service {
 	return &Service{
-		m:          m,
+		m:          buildmodel.NewModel(db),
 		executors:  map[string]buildcontract.Executor{},
 		workerIdle: defaultWorkerIdle,
 		leaseTTL:   defaultLeaseTTL,

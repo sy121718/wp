@@ -3,15 +3,10 @@ package blockservice
 import (
 	"context"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	json "go_wp/pkg/jsonx"
 )
-
-func (s *Service) SetPresetResolver(resolver blockcontract.PresetResolver) {
-	s.presetResolver = resolver
-}
 
 func (s *Service) resolveCreateDocument(ctx context.Context, req *blockdto.CreateReq) (json.RawMessage, error) {
 	if err := req.Validate(); err != nil {

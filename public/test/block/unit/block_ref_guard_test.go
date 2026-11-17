@@ -9,17 +9,21 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
+	blockservice "go_wp/internal/module/block/service"
 	"go_wp/pkg/facing"
 )
 
 func TestBlockDeleteReportsReferenceDetail(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
-	e.svc.SetReferenceUsageChecker(func(context.Context, string) ([]blockcontract.BlockUsage, error) {
-		return []blockcontract.BlockUsage{
-			{Kind: blockcontract.UsageKindBlockDocument, ProjectID: e.projectID, EntityID: "outer-block", Label: "外层块"},
-			{Kind: blockcontract.UsageKindContentTemplate, ProjectID: e.projectID, EntityID: "tpl-1", Label: "商品详情模板"},
-		}, nil
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator: func(context.Context, string) error { return nil },
+		ReferenceUsageChecker: func(context.Context, string) ([]blockcontract.BlockUsage, error) {
+			return []blockcontract.BlockUsage{
+				{Kind: blockcontract.UsageKindBlockDocument, ProjectID: e.projectID, EntityID: "outer-block", Label: "外层块"},
+				{Kind: blockcontract.UsageKindContentTemplate, ProjectID: e.projectID, EntityID: "tpl-1", Label: "商品详情模板"},
+			}, nil
+		},
 	})
 	b := e.createBlock(t, "内层块", "block")
 
@@ -72,8 +76,11 @@ func TestBlockDeleteReportsReferenceDetail(t *testing.T) {
 func TestBlockDeleteCheckFailureStillRefuses(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
-	e.svc.SetReferenceUsageChecker(func(context.Context, string) ([]blockcontract.BlockUsage, error) {
-		return nil, errors.New("反查失败")
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator: func(context.Context, string) error { return nil },
+		ReferenceUsageChecker: func(context.Context, string) ([]blockcontract.BlockUsage, error) {
+			return nil, errors.New("反查失败")
+		},
 	})
 	b := e.createBlock(t, "查不出引用的块", "block")
 	err := e.svc.Delete(ctx, &blockdto.DeleteReq{ID: b.ID})
@@ -85,7 +92,7 @@ func TestBlockDeleteCheckFailureStillRefuses(t *testing.T) {
 func TestBlockDeleteWithoutCheckerStillRefuses(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
-	e.svc.SetReferenceChecker(nil)
+	e.svc.Link(blockservice.BlockLinkDeps{})
 	b := e.createBlock(t, "未装配检查器的块", "block")
 	if err := e.svc.Delete(ctx, &blockdto.DeleteReq{ID: b.ID}); !errors.Is(err, blockcontract.ErrBlockInUse) {
 		t.Fatalf("检查器缺失时必须拒绝删除，实际 %v", err)

@@ -9,14 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	pluginmodel "go_wp/internal/module/plugin/model"
+	"gorm.io/gorm"
+
 	pluginservice "go_wp/internal/module/plugin/service"
 
 	plugindto "go_wp/internal/module/plugin/dto"
 
 	"go_wp/public/test/support"
-
-	"gorm.io/gorm"
 )
 
 func pluginZip(t *testing.T, manifest string) []byte {
@@ -52,7 +51,7 @@ func newService(t *testing.T) *pluginservice.Service {
 	t.Setenv("GO_WP_PLUGIN_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
 	grantPluginMigrationCreate(t, db)
-	return pluginservice.NewService(pluginmodel.NewModel(db))
+	return pluginservice.NewService(db, nil)
 }
 
 func grantPluginMigrationCreate(t *testing.T, db *gorm.DB) {
@@ -163,9 +162,9 @@ func TestInstallRollsBackSchemaWhenStorageFails(t *testing.T) {
   "components": [{"name":"probe","label":"探针","template":"probe.jet"}]
 }`
 	zipBytes := zipWithFiles(t, map[string]string{
-		"manifest.json":            manifest,
-		"components/probe.jet":     "<div>{{ .Classes }}</div>",
-		"migrations/001_init.sql":  "CREATE TABLE IF NOT EXISTS probe (id int);",
+		"manifest.json":           manifest,
+		"components/probe.jet":    "<div>{{ .Classes }}</div>",
+		"migrations/001_init.sql": "CREATE TABLE IF NOT EXISTS probe (id int);",
 	})
 	if _, err := svc.Install(ctx, zipBytes); err == nil {
 		t.Fatal("存储失败时安装必须报错")

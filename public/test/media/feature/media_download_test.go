@@ -41,10 +41,7 @@ func initDownloadEnv(t *testing.T) string {
 func newDownloadRouter(t *testing.T) (*gin.Engine, *gorm.DB) {
 	t.Helper()
 	db, _ := newMediaService(t)
-	am := mediamodel.NewAttachmentModel(db)
-	cm := mediamodel.NewFileCategoryModel(db)
-	vm := mediamodel.NewMediaVariantModel(db)
-	svc := mediaservice.NewService(am, cm, vm)
+	svc := mediaservice.NewService(db)
 	handle := mediahttp.NewHandle(svc)
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

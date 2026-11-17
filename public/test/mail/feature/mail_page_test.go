@@ -1,15 +1,14 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
@@ -17,6 +16,8 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/public/test/support"
+
+	"gorm.io/gorm"
 
 	"github.com/gin-gonic/gin"
 )
@@ -32,7 +33,7 @@ func newMailFeatureFixture(t *testing.T) *mailFixture {
 	if db == nil {
 		return nil
 	}
-	svc := mailservice.NewService(mailmodel.NewMailModel(db))
+	svc := mailservice.NewService(db, "")
 	svc.SetCipherSecret("page-test-secret")
 	loadMailFeatureWords(t, db)
 	return &mailFixture{svc: svc, db: db}
@@ -115,7 +116,7 @@ func newMailPageFixture(t *testing.T) (*gin.Engine, *mailservice.Service) {
 	if db == nil {
 		return nil, nil
 	}
-	svc := mailservice.NewService(mailmodel.NewMailModel(db))
+	svc := mailservice.NewService(db, "")
 	svc.SetCipherSecret("page-test-secret")
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

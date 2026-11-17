@@ -13,8 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/spf13/viper"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
@@ -22,6 +20,9 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/viper"
 )
 
 type moveWriteNavigationStub struct {
@@ -64,7 +65,7 @@ func newMoveWriteRouter(svc navigationcontract.NavigationService) *gin.Engine {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	router.POST("/api/navigation/move", pageview.HTMLFragment, NewHandle(svc).Move)
+	router.POST("/api/navigation/move", pageview.HTMLFragment, NewHandle(svc, nil).Move)
 	return router
 }
 

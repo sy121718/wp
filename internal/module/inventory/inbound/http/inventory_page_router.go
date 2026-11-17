@@ -5,6 +5,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -77,13 +78,12 @@ func registerInventoryTransferPage(reg *mw.Registry, pages *gin.RouterGroup, svc
 }
 
 func SetupInventoryPages(reg *mw.Registry, pages *gin.RouterGroup, svc inventorycontract.InventoryService,
-	project projectcontract.ProjectService) {
+	project projectcontract.ProjectService, products productcontract.VariantOptionsReader) {
 	if pages == nil {
 		return
 	}
 
-	inventoryPages := NewInventoryPageHandle(svc, project, nil)
-	pageCatalogConsumers = append(pageCatalogConsumers, inventoryPages)
+	inventoryPages := NewInventoryPageHandle(svc, project, products)
 	registerInventoryReadPages(reg, pages, inventoryPages)
 	registerInventoryWarehouseWritePages(reg, pages, inventoryPages)
 	registerInventoryTransferPage(reg, pages, svc, project, inventoryPages)

@@ -10,7 +10,6 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
@@ -19,10 +18,6 @@ import (
 )
 
 const articleLinkIndexSize = 100
-
-func (h *articlePageHandle) SetArticleLinkLocator(loc presentationcontract.PublishedEntityLocator) {
-	h.linkLocator = loc
-}
 
 func (h *articlePageHandle) ArticleLinkSuggestions(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -120,9 +115,10 @@ type Handle struct {
 	collections core.CollectionSchemaProvider
 }
 
-func NewHandle(svc contentcontract.ContentService) *Handle { return &Handle{svc: svc} }
-
-func (h *Handle) SetCollectionSchemas(p core.CollectionSchemaProvider) { h.collections = p }
+// NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
+func NewHandle(svc contentcontract.ContentService, collections core.CollectionSchemaProvider) *Handle {
+	return &Handle{svc: svc, collections: collections}
+}
 
 func (h *Handle) Create(c *gin.Context) {
 	req, err := binding.ParseJSON[contentdto.CreateReq](c)

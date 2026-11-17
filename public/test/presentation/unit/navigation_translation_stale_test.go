@@ -16,23 +16,17 @@ import (
 
 	"go_wp/internal/templates"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/i18n"
 )
@@ -116,7 +110,7 @@ func countMenuDependency(t *testing.T, f *presFixture, instanceID, key string) i
 func newNavDispatch(t *testing.T, f *presFixture) *navigationservice.Service {
 	t.Helper()
 
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(f.db), nil)
+	navSvc := navigationservice.NewService(f.db, nil)
 
 	navSvc.SetWritePorts(navWriteDeps(t, f, navSvc))
 	f.pres.SetNavigationService(navSvc)
@@ -125,17 +119,17 @@ func newNavDispatch(t *testing.T, f *presFixture) *navigationservice.Service {
 
 func navWriteDeps(t *testing.T, f *presFixture, navSvc *navigationservice.Service) navigationservice.NavigationWriteDeps {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(f.db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(f.db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(f.db), artifacts, f.routes, projects, blocks,
+	projects := projectservice.NewService(f.db)
+	artifacts := artifactservice.NewService(f.db)
+	blocks := blockservice.NewService(f.db, projects, nil)
+	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks,
 		nil, nil, navSvc, nil)
 	return navigationservice.NavigationWriteDeps{
 		Pages:         pages,
 		Instances:     f.pres,
 		Items:         pages,
 		ItemInstances: f.pres,
-		Queue:         buildservice.NewService(buildmodel.NewModel(f.db)),
+		Queue:         buildservice.NewService(f.db),
 	}
 }
 
@@ -193,9 +187,9 @@ func createInstanceWithTemplate(t *testing.T, f *presFixture, slug, urlPath, tem
 func saveNavTranslation(t *testing.T, f *presFixture, navSvc *navigationservice.Service,
 	sourceText, target string) {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 
-	handle := navigationhttp.NewHandle(navSvc)
+	handle := navigationhttp.NewHandle(navSvc, nil)
 	wirePresentationTranslationWriter(t, f, handle, navSvc, projects)
 
 	gin.SetMode(gin.TestMode)

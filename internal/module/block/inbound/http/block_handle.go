@@ -11,7 +11,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
-	blockservice "go_wp/internal/module/block/service"
 	"go_wp/pkg/binding"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
@@ -175,19 +174,19 @@ func blockErrorStatus(err error) int {
 		return status
 	}
 	switch {
-	case errors.Is(err, blockservice.ErrNotFound), errors.Is(err, blockservice.ErrProjectNotFound):
+	case errors.Is(err, blockcontract.ErrNotFound), errors.Is(err, blockcontract.ErrProjectNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, blockservice.ErrDuplicate):
+	case errors.Is(err, blockcontract.ErrDuplicate):
 		return http.StatusConflict
-	case errors.Is(err, blockservice.ErrBlockInUse):
+	case errors.Is(err, blockcontract.ErrBlockInUse):
 
 		return http.StatusConflict
-	case errors.Is(err, blockservice.ErrParamRequired),
-		errors.Is(err, blockservice.ErrNameRequired),
-		errors.Is(err, blockservice.ErrInvalidDoc),
-		errors.Is(err, blockservice.ErrInvalidKind),
-		errors.Is(err, blockservice.ErrInvalidCategory),
-		errors.Is(err, blockservice.ErrInvalidReuseMode):
+	case errors.Is(err, blockcontract.ErrParamRequired),
+		errors.Is(err, blockcontract.ErrNameRequired),
+		errors.Is(err, blockcontract.ErrInvalidDoc),
+		errors.Is(err, blockcontract.ErrInvalidKind),
+		errors.Is(err, blockcontract.ErrInvalidCategory),
+		errors.Is(err, blockcontract.ErrInvalidReuseMode):
 		return http.StatusBadRequest
 	default:
 		return http.StatusInternalServerError

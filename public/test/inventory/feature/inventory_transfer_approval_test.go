@@ -7,6 +7,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventoryservice "go_wp/internal/module/inventory/service"
 )
 
 func mustTransferStock(t *testing.T, f *invFixture, fromID, title string, qty int) (string, string) {
@@ -52,7 +53,9 @@ func TestTransferApproveThenShip(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	f.inventory.SetAttachmentResolver(&stubAttachments{known: map[int64]bool{1: true}})
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", &stubAttachments{known: map[int64]bool{1: true}})
+	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.products.SetInventoryService(f.inventory)
 	_, stockID := mustTransferStock(t, f, from.ID, "调拨审批同意", 5)
 
 	created, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{

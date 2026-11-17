@@ -31,7 +31,7 @@ func TestCustomersListPaginationFactsWiring(t *testing.T) {
 		Counters: userdto.CustomerCounters{Total: 45, Active: 45, Verified: 45},
 	}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: list}, fakeOrderSummaryReader{},
-		fakeProjects{items: []projectcontract.ProjectResp{{ID: "p1", Name: "官网"}}})
+		fakeProjects{items: []projectcontract.ProjectResp{{ID: "p1", Name: "官网"}}}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -67,8 +67,7 @@ func TestCustomerRfmPaginationFactsKeepWindowAndSegment(t *testing.T) {
 	res := rfmSample()
 	res.Total = 45
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil,
-		fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(&fakeRfmReader{res: res})
+		fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: res}})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 

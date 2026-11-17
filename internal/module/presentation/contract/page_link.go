@@ -1,0 +1,21 @@
+package presentationcontract
+
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
+
+// PageLinkPeer 是 page 模块回接实例模块时需要的最小视图：
+// 查询实例产物、解析已发布实例路径，以及在事务内标记 i18n 失效。
+type PageLinkPeer interface {
+	PresentationService
+
+	PublishedInstanceLocator
+
+	MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID string) error
+}
+
+// PageLink 由 page 模块实现，presentation 模块在构造完成后调用，
+// 把实例侧端口回接到 page，解决 page ↔ presentation 的构造环。
+type PageLink func(PageLinkPeer)

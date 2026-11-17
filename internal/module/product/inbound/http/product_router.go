@@ -2,32 +2,25 @@ package producthttp
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	inventorycontract "go_wp/internal/module/inventory/contract"
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
-	productmodel "go_wp/internal/module/product/model"
-	inventoryoutbound "go_wp/internal/module/product/outbound/inventory"
-	publishrecordoutbound "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/wiring"
+
+	"github.com/gin-gonic/gin"
 )
 
 const (
@@ -46,27 +39,24 @@ const (
 	ProductTranslationsPageTemplate   = "admin/product/product_translations.html"
 )
 
-func init() {
-	wiring.Register[productcontract.ProductService](SetupProductRoutes)
-}
-
-// SetupProductRoutes 是商品模块唯一入口：构造服务与写入口句柄、挂 API / 公开面、
-// 登记实体类型与集合源、注册商品工具、起依赖事件消费循环，交出商品能力。
+// SetupProductRoutes 挂商品 API 与访客公开面。
 //
-// 主数据变更记录是构造型依赖（主数据在本模块之前装配）；库存的可用量、库存
-// service 与库存读模型，采购侧的购买事实，发布管线的依赖失效扇出，自动发布的
-// 详情模板模式都是注入型依赖，延迟到 Resolve 阶段接线。
-func SetupProductRoutes(caps *wiring.Caps) productcontract.ProductService {
-	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps)
-	changes := wiring.Must[masterdatacontract.MasterDataService](caps)
+// Service 由应用启动层构造并按契约交出；这里只建写入口句柄、挂路由。详情模板
+// 写入口的依赖（内容模板 / 自动发布实例 / 工程）也由启动层按构造参数传入。
+func SetupProductRoutes(api *mw.RouteGroup, router *gin.Engine, registry *mw.Registry,
+	svc productcontract.ProductService, reader productcontract.ProductPageReader,
+	contentTemplates contenttemplatecontract.ContentTemplateService,
+	presentations presentationcontract.PresentationService,
+	projects projectcontract.ProjectService) *ProductHandle {
+	if api == nil || svc == nil {
+		return nil
+	}
 
-	svc := productservice.NewService(productmodel.NewModel(db), projects, changes)
-	svc.SetContentStore(i18n.NewDBContentStore(db))
-	var products productcontract.ProductService = svc
-	handle := NewProductHandle(svc)
+	handle := NewProductHandle(svc, productservice.DetailTemplateDeps{
+		Templates: contentTemplates, Instances: presentations, Products: svc, Projects: projects,
+	}, presentations)
 
-	g := wiring.AuthorizedAPI(caps).Group("/product")
+	g := api.Group("/product")
 
 	registerProductCoreAPI(g, handle)
 	registerProductDetailTemplateAPI(g, handle)
@@ -74,20 +64,12 @@ func SetupProductRoutes(caps *wiring.Caps) productcontract.ProductService {
 	registerProductTaxonomyAPI(g, handle)
 	registerProductTagAPI(g, handle)
 	registerProductPricingAPI(g, handle)
-	registerProductPublishHistoryAPI(g, NewPublishAttemptHandle(svc))
-	wiring.Provide(caps, products)
+	registerProductPublishHistoryAPI(g, NewPublishAttemptHandle(reader))
 
-	mountPublicProductRoutes(caps, products)
-	registerEntitySources(caps, products)
-	registerCatalogTools(caps, products)
-	registerTaxonomyTools(caps, products)
-	startOutboxWorker(caps, products)
-
-	wireInventoryPorts(caps, products)
-	wirePublishPorts(caps, products, handle)
-	mountProductPages(caps, products, svc, handle, projects)
-
-	return products
+	SetupProductPublicRoutes(registry, router, svc)
+	SetupProductCatalogRoutes(registry, router, svc)
+	SetupProductOptionsRoutes(registry, router, svc)
+	return handle
 }
 
 func SetupProductPublicRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicVariantReader) {
@@ -187,34 +169,19 @@ func registerProductPricingAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	g.GET("/pricing/adjustment", handle.GetPriceAdjustment)
 }
 
-func SetupProductPages(reg *mw.Registry, pages *gin.RouterGroup, api *mw.RouteGroup, writeHandle *ProductHandle,
+func SetupProductPages(reg *mw.Registry, pages *gin.RouterGroup, api *mw.RouteGroup,
 	products productcontract.ProductService,
 	reader productcontract.ProductPageReader,
-	projects projectcontract.ProjectService,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
 	presentations presentationcontract.PresentationService,
-	inventories inventorycontract.InventoryService,
 	pageSvc pagecontract.PageService,
 	contentSvc contentcontract.ContentService) *ProductPageHandle {
 	if pages == nil {
 		return nil
 	}
 
-	productPages := NewProductPageHandle(products, reader)
-
-	productPages.SetDetailTemplateDeps(contentTemplates, presentations)
-
-	productPages.SetInventoryDeps(inventories)
-
-	productPages.SetDetailTemplateModePort(presentations)
-
-	productPages.SetPublishRecordDeps(presentations)
-
-	writeHandle.SetDetailTemplateWriteDeps(productservice.DetailTemplateDeps{
-		Templates: contentTemplates, Instances: presentations, Products: products, Projects: projects,
-	})
-
-	productPages.SetSeoTitleSources(pageSvc, contentSvc)
+	productPages := NewProductPageHandle(products, reader, contentTemplates,
+		presentations, presentations, pageSvc, contentSvc)
 
 	registerProductReadAPI(api.Group("/product"), productPages)
 	registerProductListPages(reg, pages, productPages)
@@ -283,10 +250,9 @@ func registerProductPricingPages(reg *mw.Registry, pages *gin.RouterGroup, produ
 
 }
 
-func SetupProductTranslationRoutes(apiRoot *mw.RouteGroup, reg *mw.Registry, adminPages *gin.RouterGroup,
-	products productcontract.ProductService, pages pagecontract.PageService,
-	instances ProductTranslationInstancePort) *ProductTranslationHandle {
-	handle := NewProductTranslationHandle(products, pages, instances)
+func SetupProductTranslationRoutes(apiRoot *mw.RouteGroup, adminPages *gin.RouterGroup,
+	products productcontract.ProductService) *ProductTranslationHandle {
+	handle := NewProductTranslationHandle(products)
 	adminPages.GET("/products/translations", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), handle.ProductTranslations)
 
 	apiRoot.Group("/product").POST("/translations/save", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.SaveProductTranslations)
@@ -305,37 +271,23 @@ type ProductPageHandle struct {
 
 	modePort ProductDetailTemplateModePort
 
-	warehouses      productcontract.WarehouseOptionsPort
-	entityTemplates productcontract.EntityTemplatePort
-
 	seoPages    pagecontract.PageService
 	seoContents contentcontract.ContentService
 }
 
-func (h *ProductPageHandle) SetPublishRecordDeps(attempts presentationcontract.PublishAttemptPort) {
-	port := publishrecordoutbound.NewWithAttempts(attempts)
-	if wiring, ok := h.products.(productPagePortWiring); ok {
-		wiring.SetPublishAttemptPort(port)
-	}
-}
-
-type productPagePortWiring interface {
-	SetWarehouseOptionsPort(productcontract.WarehouseOptionsPort)
-	SetEntityTemplatePort(productcontract.EntityTemplatePort)
-	SetDetailTemplatePort(productcontract.DetailTemplatePort)
-
-	SetPublishAttemptPort(productcontract.PublishAttemptReader)
-}
-
-func NewProductPageHandle(products productcontract.ProductService, reader productcontract.ProductPageReader) *ProductPageHandle {
-	return &ProductPageHandle{products: products, reader: reader}
-}
-
-func (h *ProductPageHandle) SetInventoryDeps(inventory inventorycontract.InventoryService) {
-	port := inventoryoutbound.New(inventory)
-	h.warehouses = port
-	if wiring, ok := h.products.(productPagePortWiring); ok {
-		wiring.SetWarehouseOptionsPort(port)
+// NewProductPageHandle 交出商品后台页面句柄：渲染所需的跨模块端口全部是构造实参，
+// 句柄不再接受运行期注入；商品 service 的端口回填由应用启动层直接对它做。
+func NewProductPageHandle(products productcontract.ProductService,
+	reader productcontract.ProductPageReader,
+	templates contenttemplatecontract.ContentTemplateService,
+	instances ProductDetailTemplatePort,
+	modePort ProductDetailTemplateModePort,
+	seoPages pagecontract.PageService,
+	seoContents contentcontract.ContentService) *ProductPageHandle {
+	return &ProductPageHandle{
+		products: products, reader: reader,
+		templates: templates, instances: instances, modePort: modePort,
+		seoPages: seoPages, seoContents: seoContents,
 	}
 }
 
@@ -345,40 +297,49 @@ type ProductHandle struct {
 	modePort     presentationcontract.DetailTemplateModePort
 }
 
-func NewProductHandle(svc productcontract.ProductService) *ProductHandle {
-	return &ProductHandle{svc: svc}
+func NewProductHandle(svc productcontract.ProductService, deps productservice.DetailTemplateDeps,
+	modePort presentationcontract.DetailTemplateModePort) *ProductHandle {
+	return &ProductHandle{svc: svc, templateDeps: deps, modePort: modePort}
 }
 
 func SetupProductOptionsRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicProductOptionsReader) {
 	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), (&ProductOptionsHandle{svc: svc}).Get)
 }
 
-// mountPublicProductRoutes 挂访客面：商品详情变体、公开目录、选项清单。
-func mountPublicProductRoutes(caps *wiring.Caps, svc productcontract.ProductService) {
-	reg := wiring.RouteRegistry(caps)
-	router := wiring.Router(caps)
-	SetupProductPublicRoutes(reg, router, svc)
-	SetupProductCatalogRoutes(reg, router, svc)
-	SetupProductOptionsRoutes(reg, router, svc)
-}
-
-// registerEntitySources 商品既是构建期实体源（实体字段供模板与自动发布读取），也是集合源。
-func registerEntitySources(caps *wiring.Caps, svc productcontract.ProductService) {
-	if err := svc.RegisterEntityTypes(wiring.Must[core.EntitySourceRegistry](caps)); err != nil {
-		panic("商品实体类型注册失败: " + err.Error())
+// RegisterProductSources 登记构建期实体源与集合源：
+// 商品既是实体源（实体字段供模板与自动发布读取），也是集合源。
+func RegisterProductSources(entities core.EntitySourceRegistry, collections core.CollectionRegistry,
+	svc productcontract.ProductService) {
+	if entities != nil {
+		if err := svc.RegisterEntityTypes(entities); err != nil {
+			panic("商品实体类型注册失败: " + err.Error())
+		}
+	}
+	if collections == nil {
+		return
 	}
 	provider, ok := svc.(core.CollectionSourceProvider)
 	if !ok {
 		panic("商品模块未实现集合源契约（CollectionResolver + CollectionSchemaProvider）")
 	}
-	if err := wiring.Must[core.CollectionRegistry](caps).Register(provider); err != nil {
+	if err := collections.Register(provider); err != nil {
 		panic("商品集合源注册失败: " + err.Error())
 	}
 }
 
-// registerCatalogTools 注册商品查询 / 写 / 变体写工具。写工具的幂等存储由 ai 模块交出。
-func registerCatalogTools(caps *wiring.Caps, svc productcontract.ProductService) {
-	store := wiring.Must[mcp.IdempotencyStore](caps)
+// RegisterProductTools 注册商品查询 / 写 / 变体写 / 分类维度 / 属性工具。
+// 写工具的幂等存储由应用启动层交出。
+func RegisterProductTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
+	svc productcontract.ProductService) {
+	registerCatalogTools(tools, idem, svc)
+	registerTaxonomyTools(tools, svc)
+}
+
+func registerCatalogTools(tools *mcp.Registry, store mcp.IdempotencyStore,
+	svc productcontract.ProductService) {
+	if tools == nil || svc == nil {
+		return
+	}
 	productWriter, ok := svc.(productmcp.ProductWriter)
 	if !ok {
 		panic("商品模块未实现写工具所需的三个方法（Create / Update / Delete），装配缺陷")
@@ -389,7 +350,7 @@ func registerCatalogTools(caps *wiring.Caps, svc productcontract.ProductService)
 	}
 	if productTools, err := productmcp.Tools(productReader, productWriter, store); err != nil {
 		panic("商品模块工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(productTools...); err != nil {
+	} else if err := tools.RegisterAll(productTools...); err != nil {
 		panic("商品工具注册失败：" + err.Error())
 	}
 
@@ -399,13 +360,16 @@ func registerCatalogTools(caps *wiring.Caps, svc productcontract.ProductService)
 	}
 	if variantTools, err := productmcp.VariantWriteTools(variantWriter); err != nil {
 		panic("商品变体写工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(variantTools...); err != nil {
+	} else if err := tools.RegisterAll(variantTools...); err != nil {
 		panic("商品变体写工具注册失败：" + err.Error())
 	}
 }
 
 // registerTaxonomyTools 注册分类维度（清单 + 写）与属性写工具。
-func registerTaxonomyTools(caps *wiring.Caps, svc productcontract.ProductService) {
+func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductService) {
+	if tools == nil || svc == nil {
+		return
+	}
 	taxonomyWriter, ok := svc.(productmcp.TaxonomyWriter)
 	if !ok {
 		panic("商品模块未实现分类维度写工具所需的九个方法，装配缺陷")
@@ -416,12 +380,12 @@ func registerTaxonomyTools(caps *wiring.Caps, svc productcontract.ProductService
 	}
 	if taxonomyTools, err := productmcp.TaxonomyTools(taxonomyReader); err != nil {
 		panic("分类维度清单工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(taxonomyTools...); err != nil {
+	} else if err := tools.RegisterAll(taxonomyTools...); err != nil {
 		panic("分类维度清单工具注册失败：" + err.Error())
 	}
 	if taxonomyWriteTools, err := productmcp.TaxonomyWriteTools(taxonomyWriter); err != nil {
 		panic("分类维度写工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(taxonomyWriteTools...); err != nil {
+	} else if err := tools.RegisterAll(taxonomyWriteTools...); err != nil {
 		panic("分类维度写工具注册失败：" + err.Error())
 	}
 
@@ -431,124 +395,26 @@ func registerTaxonomyTools(caps *wiring.Caps, svc productcontract.ProductService
 	}
 	if attributeTools, err := productmcp.AttributeTools(attributeWriter); err != nil {
 		panic("属性工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(attributeTools...); err != nil {
+	} else if err := tools.RegisterAll(attributeTools...); err != nil {
 		panic("属性工具注册失败：" + err.Error())
 	}
 }
 
-// startOutboxWorker 起依赖事件消费：商品内容变更写进 outbox，由这个循环异步派发失效。
-func startOutboxWorker(caps *wiring.Caps, svc productcontract.ProductService) {
+// ProductBackgroundTasks 交出商品的后台循环。
+//
+// outbox 消费依赖失效事件：应用启动层必须把它排在任务列表末尾启动，保证其它
+// 模块的失效来源都已就绪。
+func ProductBackgroundTasks(svc productcontract.ProductService) []lifecycle.BackgroundTask {
 	starter, ok := svc.(interface {
 		StartOutboxWorker(ctx context.Context, interval time.Duration) func()
 	})
 	if !ok {
 		panic("商品模块未提供依赖事件消费入口（StartOutboxWorker）")
 	}
-	caps.AddTasks(lifecycle.BackgroundTask{Name: "product.outbox", Start: func(ctx context.Context) func() {
-		return starter.StartOutboxWorker(ctx, 0)
-	}})
-}
-
-// wireInventoryPorts 延迟接线库存：下单占用 / 释放（必需）、库存读模型（必需）、可售量（必需）。
-func wireInventoryPorts(caps *wiring.Caps, svc productcontract.ProductService) {
-	wiring.Require[inventorycontract.ProductStockPort](caps,
-		"商品下单占用与释放库存", func(port inventorycontract.ProductStockPort) error {
-			setter, ok := svc.(interface {
-				SetInventoryService(inventorycontract.ProductStockPort)
-			})
-			if !ok {
-				return errors.New("商品模块未提供库存 service 注入点（SetInventoryService）")
-			}
-			setter.SetInventoryService(port)
-			return nil
-		})
-
-	wiring.Require[inventorycontract.ProductStockReader](caps,
-		"变体删除与库存行事实需要库存读模型", func(reader inventorycontract.ProductStockReader) error {
-			setter, ok := svc.(interface {
-				SetInventory(inventorycontract.ProductStockReader)
-			})
-			if !ok {
-				return errors.New("商品模块未提供库存 reader 注入点（SetInventory）")
-			}
-			setter.SetInventory(reader)
-			return nil
-		})
-
-	wiring.Require[productcontract.VariantAvailabilityPort](caps,
-		"商品详情可售量来自库存", func(port productcontract.VariantAvailabilityPort) error {
-			setter, ok := svc.(interface {
-				SetAvailabilityPort(productcontract.VariantAvailabilityPort)
-			})
-			if !ok {
-				return errors.New("商品模块未提供可用量端口注入点（SetAvailabilityPort）")
-			}
-			setter.SetAvailabilityPort(port)
-			return nil
-		})
-}
-
-// wirePublishPorts 延迟接线购买事实（可选）、详情模板模式与依赖失效扇出。
-func wirePublishPorts(caps *wiring.Caps, svc productcontract.ProductService, handle *ProductHandle) {
-	// 购买事实：「评论必须买过」这条规则的事实来源（可选，缺了只退化为不校验）。
-	wiring.Opt[productcontract.PurchaseChecker](caps,
-		"商品评论的「必须买过」校验", func(checker productcontract.PurchaseChecker) error {
-			setter, ok := svc.(interface {
-				SetPurchaseChecker(productcontract.PurchaseChecker)
-			})
-			if !ok {
-				return errors.New("商品模块未提供购买事实校验注入点（SetPurchaseChecker）")
-			}
-			setter.SetPurchaseChecker(checker)
-			return nil
-		})
-
-	// 详情模板模式：商品详情页按页面 / 自动发布实例的模板模式出图（必需）。
-	wiring.Require[presentationcontract.DetailTemplateModePort](caps,
-		"商品详情页需要自动发布的详情模板模式", func(port presentationcontract.DetailTemplateModePort) error {
-			handle.SetDetailTemplateModePort(port)
-			return nil
-		})
-
-	// 依赖失效扇出：商品内容变更标记引用它的页面与实例待重建（平台能力，必需）。
-	wiring.Require[productcontract.DependencyInvalidator](caps,
-		"商品内容变更标记依赖页面与实例待重建", func(invalidator productcontract.DependencyInvalidator) error {
-			setter, ok := svc.(interface {
-				SetDependencyInvalidator(productcontract.DependencyInvalidator)
-			})
-			if !ok {
-				return errors.New("商品模块未提供依赖失效端口注入点（SetDependencyInvalidator）")
-			}
-			setter.SetDependencyInvalidator(invalidator)
-			return nil
-		})
-}
-
-// mountProductPages 后台页面组：模板 / 实例 / 库存 / 内容四份契约齐了才挂。
-func mountProductPages(caps *wiring.Caps, svc productcontract.ProductService,
-	reader productcontract.ProductPageReader, handle *ProductHandle, projects projectcontract.ProjectService) {
-	wiring.Require[pagecontract.PageService](caps,
-		"商品后台页面组需要模板 / 实例 / 库存 / 内容", func(pages pagecontract.PageService) error {
-			templates, ok := wiring.Try[contenttemplatecontract.ContentTemplateService](caps)
-			if !ok {
-				return errors.New("缺少 contenttemplate.ContentTemplateService：商品后台页面组无法挂载")
-			}
-			instances, ok := wiring.Try[presentationcontract.PresentationService](caps)
-			if !ok {
-				return errors.New("缺少 presentation.PresentationService：商品后台页面组无法挂载")
-			}
-			inventories, ok := wiring.Try[inventorycontract.InventoryService](caps)
-			if !ok {
-				return errors.New("缺少 inventory.InventoryService：商品后台页面组无法挂载")
-			}
-			contents, ok := wiring.Try[contentcontract.ContentService](caps)
-			if !ok {
-				return errors.New("缺少 content.ContentService：商品后台页面组无法挂载")
-			}
-			SetupProductPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), wiring.AuthorizedAPI(caps),
-				handle, svc, reader, projects, templates, instances, inventories, pages, contents)
-			SetupProductTranslationRoutes(wiring.AuthorizedAPI(caps), wiring.RouteRegistry(caps), wiring.AdminPages(caps),
-				svc, pages, instances)
-			return nil
-		})
+	return []lifecycle.BackgroundTask{{
+		Name: "product.outbox",
+		Start: func(ctx context.Context) func() {
+			return starter.StartOutboxWorker(ctx, 0)
+		},
+	}}
 }

@@ -16,7 +16,6 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	contenthttp "go_wp/internal/module/content/inbound/http"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
@@ -40,7 +39,7 @@ func newContentErrorLeakEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 	if db == nil {
 		return nil, nil
 	}
-	svc := contentservice.NewService(contentmodel.NewModel(db))
+	svc := contentservice.NewService(db, nil, nil)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
@@ -48,7 +47,7 @@ func newContentErrorLeakEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	translations := contenthttp.NewArticleTranslationHandle(svc)
+	translations := contenthttp.NewArticleTranslationHandle(svc, nil)
 	engine.GET("/admin/articles/translations", pageview.Slot(contenthttp.ArticleTranslationsTemplate, pageview.RenderPage), translations.ArticleTranslations)
 	page := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	engine.POST("/admin/articles/bulk-delete", pageview.HTMLFragment, page.ArticlesBulkDelete)
@@ -65,7 +64,7 @@ func TestArticleTranslationsHidesInternalError(t *testing.T) {
 		t.Fatalf("改名 contents 表失败：%v", err)
 	}
 
-	svc := contentservice.NewService(contentmodel.NewModel(db))
+	svc := contentservice.NewService(db, nil, nil)
 	_, rawErr := svc.List(context.Background(), &contentdto.ListReq{EntityType: "article", Limit: 50})
 	if rawErr == nil {
 		t.Fatalf("contents 表不存在时列表应失败")

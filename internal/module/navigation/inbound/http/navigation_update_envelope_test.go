@@ -9,12 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 导航写端点按动作拆开：一个端点一种确定协议。
@@ -46,7 +47,7 @@ func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc)
+	h := NewHandle(svc, nil)
 	router.POST("/api/navigation/update", pageview.HTMLFragment, h.Update)
 	router.POST("/api/navigation/move", pageview.HTMLFragment, h.Move)
 	router.POST("/api/navigation/translations", pageview.HTMLFragment, h.UpdateTranslations)

@@ -16,7 +16,6 @@ import (
 
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/i18n"
 
@@ -54,9 +53,9 @@ func TestNavigationTranslationSaveHidesInternalError(t *testing.T) {
 	}
 	t.Logf("原始错误（只应进日志）: %v", uerr)
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 
-	handle := navigationhttp.NewHandle(navSvc)
+	handle := navigationhttp.NewHandle(navSvc, nil)
 	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
 
 	gin.SetMode(gin.TestMode)
@@ -94,8 +93,8 @@ func TestNavigationTranslationSaveMessageIsLocalizedWithoutFormatGarbage(t *test
 	db, _, navSvc, projectID := newNavigationEnv(t)
 	addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	handle := navigationhttp.NewHandle(navSvc)
+	projects := projectservice.NewService(db)
+	handle := navigationhttp.NewHandle(navSvc, nil)
 	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
 
 	gin.SetMode(gin.TestMode)
@@ -152,8 +151,8 @@ func TestNavigationTranslationRowKeysAreRequired(t *testing.T) {
 	db, _, navSvc, projectID := newNavigationEnv(t)
 	addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	handle := navigationhttp.NewHandle(navSvc)
+	projects := projectservice.NewService(db)
+	handle := navigationhttp.NewHandle(navSvc, nil)
 	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
 
 	gin.SetMode(gin.TestMode)

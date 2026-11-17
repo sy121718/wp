@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 type fakeProductService struct {
@@ -98,7 +99,7 @@ func TestScorePanelsReturnEntityFacts(t *testing.T) {
 		cats:   []*productdto.CategoryResp{{ID: "c1", ProjectID: "proj-1", Name: "男装", Slug: "men"}},
 		brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "proj-1", Name: "示例品牌", Slug: "brand"}},
 	}
-	h := NewProductPageHandle(fake, nil)
+	h := NewProductPageHandle(fake, nil, nil, nil, nil, nil, nil)
 	cases := []struct {
 		id, kind, profile, title, path string
 		handler                        gin.HandlerFunc
@@ -143,7 +144,7 @@ func TestScorePanelsReportFailureStatusAndNeverExposeInternalError(t *testing.T)
 			{"数据库失败", "e1", "proj-1", errors.New("postgres password=private database failed"), 500},
 		} {
 			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				h := NewProductPageHandle(&fakeProductService{err: tc.err}, nil)
+				h := NewProductPageHandle(&fakeProductService{err: tc.err}, nil, nil, nil, nil, nil, nil)
 				handler := h.SeoScore
 				if kind == "category" {
 					handler = h.CategorySeoScore

@@ -11,13 +11,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/pkg/mcp"
 	aidto "go_wp/internal/module/ai/dto"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	orderenums "go_wp/internal/module/order/enums"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/mcp"
 	"go_wp/public/test/support"
 )
 
@@ -46,8 +45,7 @@ func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) 
 
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(aimodel.NewAccessTokenModel(db))
-	tokens.SetScopeValidator(func(_ context.Context, p string) bool { return p != "" })
+	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" })
 	created, err := tokens.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "外部集成", Scopes: scopes, UserID: 7,
 	})
@@ -60,14 +58,10 @@ func newMCPEngineCfg(t *testing.T, scopes []string, accountAllowed func(string) 
 		t.Fatalf("注册测试工具失败：%v", err)
 	}
 
-	endpoint := aihttp.NewMcpEndpoint(tokens, registry, aiservice.NewToolCallRecorder(aimodel.NewToolCallLogModel(db)))
-	endpoint.SetAccountAuthorizer(func(_ context.Context, _ int64, perm string) (bool, error) {
-		return accountAllowed(perm), nil
-	})
-
-	if cfg != nil {
-		endpoint.SetConfigReader(cfg)
-	}
+	endpoint := aihttp.NewMcpEndpoint(tokens, registry, aiservice.NewToolCallLogRecorder(db),
+		func(_ context.Context, _ int64, perm string) (bool, error) {
+			return accountAllowed(perm), nil
+		}, cfg)
 
 	gin.SetMode(gin.TestMode)
 	e := gin.New()

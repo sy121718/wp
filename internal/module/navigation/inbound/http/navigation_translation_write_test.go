@@ -15,12 +15,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+
+	"github.com/gin-gonic/gin"
 )
 
 type translationWriteNavigationStub struct {
@@ -73,10 +74,7 @@ var _ facing.BlockedError = (*translationWriteRejected)(nil)
 
 func newTranslationWriteRouter(svc navigationcontract.NavigationService, writer navigationcontract.TranslationWriteService) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	handle := NewHandle(svc)
-	if writer != nil {
-		handle.SetTranslationWriteService(writer)
-	}
+	handle := NewHandle(svc, writer)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
@@ -532,7 +530,7 @@ func TestNavigationUpdateTranslationsHaveNoLegacyAdapter(t *testing.T) {
 	text := string(src)
 	for _, want := range []string{
 		"writerSvc navigationcontract.TranslationWriteService",
-		"func (h *Handle) SetTranslationWriteService(s navigationcontract.TranslationWriteService)",
+		"func NewHandle(svc navigationcontract.NavigationService, writerSvc navigationcontract.TranslationWriteService)",
 		"h.writerSvc.WriteTranslations(",
 		"pageview.FailScene(c, navigationErrScene, err)",
 	} {
@@ -650,7 +648,7 @@ func TestNavigationTranslationsPageRendersJSONWriteForm(t *testing.T) {
 	router := newNavigationsPageTestRouter(t, workbench, projects)
 	router.GET("/admin/navigations/translations",
 		pageview.Slot(NavigationTranslationsTemplate, pageview.RenderPage),
-		NewNavigationTranslationHandle(workbench, projects).NavigationTranslations)
+		NewNavigationTranslationHandle(workbench, projects, nil).NavigationTranslations)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

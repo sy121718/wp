@@ -221,6 +221,7 @@ import (
 	__NAME__model "__MODULE__/internal/module/__NAME__/model"
 	"__MODULE__/pkg/enums"
 	"__MODULE__/pkg/facing"
+	"gorm.io/gorm"
 )
 
 // Service __NAME__ 模块业务服务。
@@ -228,9 +229,9 @@ type Service struct {
 	model *__NAME__model.DemoModel
 }
 
-// NewService 构造（装配层注入 model）。
-func NewService(m *__NAME__model.DemoModel) *Service {
-	return &Service{model: m}
+// NewService 构造服务并组合本模块数据模型。
+func NewService(db *gorm.DB) *Service {
+	return &Service{model: __NAME__model.NewDemoModel(db)}
 }
 
 // 编译期断言：Service 实现模块契约（internal/module 规范）。
@@ -257,29 +258,23 @@ func (s *Service) GetDemo(ctx context.Context, req *__NAME__dto.DemoReq) (res *_
 
 const moduleRouterTpl = `package __NAME__http
 
-// __NAME___router.go — __NAME__ 模块路由自装配。
+// __NAME___router.go — 挂载已构造服务的 HTTP 入口。
 //
-// 挂载点：应用装配层在登记索引 Freeze 之前调用 Setup__PASCAL__Routes(rg, db)。
+// 挂载点：应用启动层构造服务后调用 Setup__PASCAL__Routes(rg, svc)。
 // rg 的用途（受保护 / 页面）由应用提供；认证与 Casbin 必须已由应用挂好，
 // 骨架不重复装配认证器。
 
 import (
-	"gorm.io/gorm"
-
 	__NAME__contract "__MODULE__/internal/module/__NAME__/contract"
-	__NAME__model "__MODULE__/internal/module/__NAME__/model"
-	__NAME__service "__MODULE__/internal/module/__NAME__/service"
 	"__MODULE__/pkg/middleware"
 )
 
-// Setup__PASCAL__Routes 装配 __NAME__ 模块路由，返回模块契约。
-func Setup__PASCAL__Routes(rg *middleware.RouteGroup, db *gorm.DB) __NAME__contract.__PASCAL__Service {
-	svc := __NAME__service.NewService(__NAME__model.NewDemoModel(db))
+// Setup__PASCAL__Routes 只挂路由，服务由启动层构造。
+func Setup__PASCAL__Routes(rg *middleware.RouteGroup, svc __NAME__contract.__PASCAL__Service) {
 
 	handle := NewHandle(svc)
 	g := rg.Group("/__NAME__")
 	g.GET("/demo", handle.GetDemo)
-	return svc
 }
 `
 

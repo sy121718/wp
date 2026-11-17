@@ -173,3 +173,15 @@ func shortDay(day string) string {
 	}
 	return day
 }
+
+// RegisterTrafficTools 把访问统计工具登记到 MCP 目录，由启动层调用。
+func RegisterTrafficTools(reg *mcp.Registry, reader analyticscontract.TrafficReader) error {
+	if reg == nil {
+		return errors.New("analyticsmcp: 工具注册表缺失（装配期接线错误）")
+	}
+	tools, err := TrafficTools(reader)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(tools...)
+}

@@ -12,7 +12,6 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	pkgcasbin "go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"
@@ -50,19 +49,18 @@ func dualEntryBindings() *mw.PermIndex {
 }
 
 // dualEntryRunner 复制 ai_router.go 的 Runner 接线：同一个 RouteAuthorizer。
-func dualEntryRunner(bindings **mw.PermIndex) *mcp.Runner {
+func dualEntryRunner(bindings *mw.PermIndex) *mcp.Runner {
 	registry := mcp.NewRegistry()
 	_ = registry.Register(dualEntryTool())
 	return mcp.NewRunner(registry, mcp.Authorizer(aihttp.RouteAuthorizer(bindings)))
 }
 
 // newDualEntryMCPEngine 复制 ai_router.go 的 MCP 端点接线。
-func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings **mw.PermIndex) (*gin.Engine, string) {
+func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings *mw.PermIndex) (*gin.Engine, string) {
 	t.Helper()
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(aimodel.NewAccessTokenModel(db))
-	tokens.SetScopeValidator(func(context.Context, string) bool { return true })
+	tokens := aiservice.NewAccessTokenService(db, func(context.Context, string) bool { return true })
 	created, err := tokens.Create(context.Background(), &aidto.TokenCreateReq{
 		Name: "外部集成", Scopes: []string{"order:list"}, UserID: 9,
 	})
@@ -74,9 +72,8 @@ func newDualEntryMCPEngine(t *testing.T, db *gorm.DB, bindings **mw.PermIndex) (
 	if err := registry.Register(dualEntryTool()); err != nil {
 		t.Fatalf("注册工具失败：%v", err)
 	}
-	endpoint := aihttp.NewMcpEndpoint(tokens, registry, aiservice.NewToolCallRecorder(aimodel.NewToolCallLogModel(db)))
-	endpoint.SetAccountAuthorizer(aihttp.RouteAuthorizer(bindings))
-	endpoint.SetConfigReader(stubMCPConfig{enabled: true})
+	endpoint := aihttp.NewMcpEndpoint(tokens, registry, aiservice.NewToolCallLogRecorder(db),
+		aihttp.RouteAuthorizer(bindings), stubMCPConfig{enabled: true})
 
 	gin.SetMode(gin.TestMode)
 	e := gin.New()
@@ -134,7 +131,7 @@ func TestDualEntryRejectsWhenPolicyMissing(t *testing.T) {
 	initDualEntryCasbin(t, db)
 	bindings := dualEntryBindings()
 
-	res, err := dualEntryRunner(&bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
+	res, err := dualEntryRunner(bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
 	if strings.Contains(res.Text, "RAN:") {
 		t.Fatalf("没有策略时站内入口执行了工具：%+v", res)
 	}
@@ -143,7 +140,7 @@ func TestDualEntryRejectsWhenPolicyMissing(t *testing.T) {
 		t.Fatalf("已初始化但无策略必须判权限拒绝，实际 err=%v res=%+v", err, res)
 	}
 
-	e, token := newDualEntryMCPEngine(t, db, &bindings)
+	e, token := newDualEntryMCPEngine(t, db, bindings)
 	_, out := rpcCall(t, e, token, dualEntryCallBody)
 	if mcpRanTool(out) {
 		t.Fatalf("没有策略时外部入口执行了工具：%v", out)
@@ -161,7 +158,7 @@ func TestDualEntryTreatsAuthorizerErrorAsDenied(t *testing.T) {
 	t.Cleanup(func() { _ = pkgcasbin.Close() })
 	bindings := dualEntryBindings()
 
-	res, err := dualEntryRunner(&bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
+	res, err := dualEntryRunner(bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
 	if strings.Contains(res.Text, "RAN:") {
 		t.Fatalf("授权器不可用时站内入口执行了工具：%+v err=%v", res, err)
 	}
@@ -174,7 +171,7 @@ func TestDualEntryTreatsAuthorizerErrorAsDenied(t *testing.T) {
 		t.Fatalf("授权器不可用必须报错并拒绝，实际 err=nil res=%+v", res)
 	}
 
-	e, token := newDualEntryMCPEngine(t, db, &bindings)
+	e, token := newDualEntryMCPEngine(t, db, bindings)
 	code, out := rpcCall(t, e, token, dualEntryCallBody)
 	if code != http.StatusOK {
 		t.Fatalf("JSON-RPC 协议层仍应回 200，实际 %d", code)
@@ -196,7 +193,7 @@ func TestDualEntryRunsToolWhenPolicyAllows(t *testing.T) {
 	}
 	bindings := dualEntryBindings()
 
-	res, err := dualEntryRunner(&bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
+	res, err := dualEntryRunner(bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
 	if err != nil {
 		t.Fatalf("策略存在时站内入口应放行，实际 err=%v res=%+v", err, res)
 	}
@@ -204,7 +201,7 @@ func TestDualEntryRunsToolWhenPolicyAllows(t *testing.T) {
 		t.Fatalf("策略存在时站内入口应执行工具，实际 res=%+v", res)
 	}
 
-	e, token := newDualEntryMCPEngine(t, db, &bindings)
+	e, token := newDualEntryMCPEngine(t, db, bindings)
 	_, out := rpcCall(t, e, token, dualEntryCallBody)
 	if !mcpRanTool(out) {
 		t.Fatalf("策略存在时外部入口应执行工具：%v", out)

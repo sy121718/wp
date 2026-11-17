@@ -10,21 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
@@ -35,9 +29,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"
 
@@ -76,7 +68,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 		return nil
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "商品失效闭环测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -94,27 +86,26 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	}
 
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
-	products.SetContentStore(i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品实体类型失败: %v", err)
 	}
 
 	collections := core.NewCollectionRegistry()
-	if err := collections.Register(contentservice.NewService(contentmodel.NewModel(db))); err != nil {
+	if err := collections.Register(contentservice.NewService(db, nil, nil)); err != nil {
 		t.Fatalf("注册内容集合源失败: %v", err)
 	}
 	if err := collections.Register(products); err != nil {
 		t.Fatalf("注册商品集合源失败: %v", err)
 	}
 
-	templates := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pub := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	pres := presentationservice.NewService(presentationmodel.NewModel(db), templates, registry, projects, blocks, pub)
+	templates := contenttemplateservice.NewService(db, projects, registry)
+	blocks := blockservice.NewService(db, projects, nil)
+	pub := pubservice.NewService(db)
+	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub)
 	pres.SetCollectionResolver(collections)
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), artifacts, pub, projects, blocks, nil, collections, nil, nil)
+	artifacts := artifactservice.NewService(db)
+	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, nil, collections, nil, nil)
 
 	fanout := publish.NewFanout()
 	fanout.SetSyncRebuild(true)
@@ -134,8 +125,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 // 审计是构造依赖，故障注入只能换装配。
 func (f *outboxFixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
-	svc := productservice.NewService(productmodel.NewModel(f.db), f.projects, changes)
-	svc.SetContentStore(i18n.NewDBContentStore(f.db))
+	svc := productservice.NewService(f.db, f.projects, changes, i18n.NewDBContentStore(f.db))
 	svc.SetDependencyInvalidator(f.invalidator)
 	f.products = svc
 }

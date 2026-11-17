@@ -65,13 +65,13 @@ type Service struct {
 	staleMenu navigationcontract.MenuStaleDispatcher
 }
 
-func NewService(m *navigationmodel.Model, projects projectcontract.ProjectService) *Service {
+// NewService 交出导航服务：库表在内部组合，工程是构造实参。写端口、来源解析、
+// 失效派发与译文写服务属于跨模块端口，仍由应用启动层回填。
+func NewService(db *gorm.DB, projects projectcontract.ProjectService) *Service {
+	m := navigationmodel.NewModel(db)
 	s := &Service{m: m, projects: projects}
-	if m != nil {
-		s.rowsTx = navigationRowsModelTx{m: m}
-
-		s.writeTx = m
-	}
+	s.rowsTx = navigationRowsModelTx{m: m}
+	s.writeTx = m
 	return s
 }
 

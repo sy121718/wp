@@ -16,27 +16,17 @@ const (
 	PurchasesPageTemplate = "admin/purchase/purchases.html"
 )
 
-var pageCatalogConsumers []variantCatalogConsumer
-
-type variantCatalogConsumer interface {
-	setVariantCatalog(catalog purchasecontract.VariantCatalog)
-}
-
-func SetVariantCatalog(catalog purchasecontract.VariantCatalog) {
-	for _, consumer := range pageCatalogConsumers {
-		consumer.setVariantCatalog(catalog)
-	}
-}
-
+// SetupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
+// （product 的变体选项 + 库存裸 SKU 组合），模块内不再有包级消费者注册表。
 func SetupPurchasePages(reg *mw.Registry, pages *gin.RouterGroup, svc purchasecontract.PurchaseService,
-	stock purchasecontract.StockPort, project projectcontract.ProjectService) {
+	stock purchasecontract.StockPort, project projectcontract.ProjectService,
+	catalog purchasecontract.VariantCatalog) {
 	if pages == nil {
 		return
 	}
 
 	sourcePages := NewSourcePageHandle(svc, project)
-	purchases := NewPurchasePageHandle(svc, stock, project)
-	pageCatalogConsumers = append(pageCatalogConsumers, purchases)
+	purchases := NewPurchasePageHandle(svc, stock, project, catalog)
 
 	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"),
 		pageview.Slot(SourcesPageTemplate, pageview.RenderPage), sourcePages.SourcesPage)

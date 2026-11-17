@@ -2,14 +2,16 @@ package workbenchhttp
 
 import (
 	"context"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	presentationdto "go_wp/internal/module/presentation/dto"
+
+	"github.com/gin-gonic/gin"
 )
 
 type instancePreviewRecorder struct {
@@ -25,7 +27,7 @@ func (r *instancePreviewRecorder) PreviewInstance(_ context.Context, req *presen
 func TestInstancePreviewUsesInstanceIdentityWithoutTemplateParameter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	recorder := &instancePreviewRecorder{}
-	h := New(nil, nil, nil, nil, nil, nil, recorder)
+	h := New(workbenchservice.New(nil, nil, nil, nil, nil), nil, nil, nil, recorder, nil)
 	router := gin.New()
 	router.GET("/workbench/template/preview", h.TemplatePreview)
 	router.POST("/workbench/template/preview", h.TemplatePreviewDraft)

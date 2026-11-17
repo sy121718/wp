@@ -3,16 +3,15 @@ package feature
 import (
 	"context"
 	"fmt"
+	productinventory "go_wp/internal/module/product/outbound/inventory"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
@@ -20,6 +19,8 @@ import (
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 商品、库存与审计走真实迁移库；只在夹具中授予权限，不装配生产登录。
@@ -49,7 +50,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	if engine == nil {
 		t.Fatal("商品浏览器专项必须使用真实 PostgreSQL")
 	}
-	inventory := inventoryservice.NewService(inventorymodel.NewModel(f.db), f.projects)
+	inventory := inventoryservice.NewService(f.db, f.projects, "", nil)
 	f.svc.SetInventoryService(inventory)
 	inventory.SetVariantWarehouseStocks(f.svc)
 	for _, code := range []string{"SZ", "SH"} {
@@ -83,8 +84,8 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	if _, err := f.svc.Create(t.Context(), &productdto.CreateReq{ProjectID: f.projectID, Name: "已有商品", Slug: "browser-conflict"}); err != nil {
 		t.Fatal(err)
 	}
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc)
-	handle.SetInventoryDeps(inventory)
+	f.svc.SetWarehouseOptionsPort(productinventory.New(inventory))
+	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 	mountStaticAssets(engine)
 	server := httptest.NewServer(engine)

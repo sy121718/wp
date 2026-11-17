@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/internal/module/comment/contract"
-	"go_wp/internal/module/comment/dto"
-	"go_wp/internal/module/comment/enums"
+	commentcontract "go_wp/internal/module/comment/contract"
+	commentdto "go_wp/internal/module/comment/dto"
+	commentenums "go_wp/internal/module/comment/enums"
 	"go_wp/pkg/mcp"
 )
 
@@ -241,4 +241,22 @@ func inlineCommentBody(body string) string {
 	}
 
 	return string(runes[:commentBodyInlineMax]) + fmt.Sprintf("…（还有 %d 字）", len(runes)-commentBodyInlineMax)
+}
+
+// RegisterCommentTools 把评论的查询与审核工具登记到 MCP 目录，由启动层调用。
+//
+// 契约本身就带 AdminList 与 Review，两种工具都从同一个服务取，不需要装配期断言。
+func RegisterCommentTools(reg *mcp.Registry, svc commentcontract.CommentService) error {
+	if reg == nil {
+		return errors.New("commentmcp: 工具注册表缺失（装配期接线错误）")
+	}
+	queryTools, err := QueryTools(svc)
+	if err != nil {
+		return err
+	}
+	writeTools, err := WriteTools(svc)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(append(queryTools, writeTools...)...)
 }

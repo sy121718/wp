@@ -8,7 +8,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
@@ -21,6 +20,8 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 type navEditEcho struct {
@@ -150,8 +151,8 @@ type navigationPageHandle struct {
 }
 
 func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService) *navigationPageHandle {
-	return &navigationPageHandle{navigations: navigations, projects: projects}
+	projects projectcontract.ProjectService, blocks BlockPanelPort) *navigationPageHandle {
+	return &navigationPageHandle{navigations: navigations, projects: projects, blocks: blocks}
 }
 
 type navMenuRow struct {
@@ -396,13 +397,6 @@ type BlockPanelPort interface {
 	Create(ctx context.Context, req *blockcontract.CreateReq) (*blockcontract.BlockResp, error)
 }
 
-func (h *navigationPageHandle) SetBlockPanelPort(p BlockPanelPort) {
-	if h == nil {
-		return
-	}
-	h.blocks = p
-}
-
 func (h *navigationPageHandle) PanelSet(c *gin.Context) {
 	form, ok := h.bindNavEditForm(c)
 	if !ok {
@@ -552,11 +546,9 @@ func indexFailureFact(err error) navigationLoadError {
 }
 
 func NewNavigationTranslationHandle(navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService) *navigationTranslationHandle {
-	return &navigationTranslationHandle{navigations: navigations, projects: projects}
+	projects projectcontract.ProjectService, writer *i18n.ContentWriter) *navigationTranslationHandle {
+	return &navigationTranslationHandle{navigations: navigations, projects: projects, writer: writer}
 }
-
-func (h *navigationTranslationHandle) SetContentWriter(w *i18n.ContentWriter) { h.writer = w }
 
 func navigationTranslationContext() string {
 	return i18n.ContentContext("navigation", "label")

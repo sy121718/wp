@@ -7,14 +7,13 @@ import (
 	"testing"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
+
 	"gorm.io/gorm"
 )
 
@@ -54,12 +53,12 @@ func TestDeleteVariantKeepsOtherProject(t *testing.T) {
 				if bypass {
 					return fmt.Errorf("测试角色绕过 RLS")
 				}
-				projects := projectservice.NewService(projectmodel.NewProjectModel(conn))
-				var changes masterdatacontract.MasterDataService = masterdataservice.NewService(masterdatamodel.NewModel(conn), projects)
+				projects := projectservice.NewService(conn)
+				var changes masterdatacontract.MasterDataService = masterdataservice.NewService(conn, projects)
 				if audit {
 					changes = &capturedProductChanges{}
 				}
-				scoped := productservice.NewService(productmodel.NewModel(conn), projects, changes)
+				scoped := productservice.NewService(conn, projects, changes, nil)
 				if err := scoped.DeleteVariant(context.Background(), &productdto.DeleteVariantReq{ProjectID: f.projectID, ID: before.ID}); err == nil {
 					return fmt.Errorf("受 RLS 约束的跨工程删除应返回错误")
 				}

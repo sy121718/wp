@@ -1,15 +1,17 @@
 package sysconfighttp
 
 import (
-	"github.com/gin-gonic/gin"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 
 	mw "go_wp/pkg/middleware"
 )
 
 const SystemSettingsPageTemplate = "admin/system/settings"
 
-func SetupSysConfigPages(reg *mw.Registry, adminPages *gin.RouterGroup, h *AdminHandle) {
+// SetupSysConfigPages 把系统配置页挂到启动层交来的后台页面组上。
+func SetupSysConfigPages(adminPages *gin.RouterGroup, h *AdminHandle) {
 	if adminPages == nil || h == nil {
 		return
 	}

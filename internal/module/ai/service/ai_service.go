@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
@@ -30,12 +31,20 @@ type Service struct {
 	calls CallLogWriter
 }
 
-func NewService(m *aimodel.Model) *Service {
-	return &Service{m: m, client: newAIClient()}
+// NewService 构造 AI 供应商 / 对话服务：密钥与调用流水都是构造型依赖。
+//
+// cipherSecret 是供应商密钥的加解密口令；calls 是调用流水写入器（可为 nil，
+// 此时不写流水）。HTTP 客户端在构造时就位，测试用 SetHTTPClient 改指向。
+func NewService(db *gorm.DB, cipherSecret string, calls CallLogWriter) *Service {
+	return &Service{
+		m:            aimodel.NewAIModel(db),
+		cipherSecret: strings.TrimSpace(cipherSecret),
+		client:       newAIClient(),
+		calls:        calls,
+	}
 }
 
-func (s *Service) SetCipherSecret(secret string) { s.cipherSecret = strings.TrimSpace(secret) }
-
+// SetHTTPClient 只服务测试：生产的上游客户端在构造时固定。
 func (s *Service) SetHTTPClient(c *http.Client) {
 	if c != nil {
 		s.client = c

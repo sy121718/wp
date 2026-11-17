@@ -9,15 +9,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 type errStatusSvc struct {
@@ -49,7 +51,7 @@ func productErrStatusRequest(t *testing.T, err error, method, path, body string)
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	h := NewProductHandle(errStatusSvc{err: err})
+	h := NewProductHandle(errStatusSvc{err: err}, productservice.DetailTemplateDeps{}, nil)
 	engine.GET("/product/get", h.Get)
 	engine.POST("/product/update", view.HTMLFragment, h.Update)
 	engine.POST("/product/create", view.HTMLFragment, h.Create)

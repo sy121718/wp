@@ -16,7 +16,7 @@ func TestArticleTranslationsFilterSearchesBeforePagination(t *testing.T) {
 	if engine == nil {
 		return
 	}
-	engine.GET("/admin/articles/translations", pageview.Slot(contenthttp.ArticleTranslationsTemplate, pageview.RenderPage), contenthttp.NewArticleTranslationHandle(svc).ArticleTranslations)
+	engine.GET("/admin/articles/translations", pageview.Slot(contenthttp.ArticleTranslationsTemplate, pageview.RenderPage), contenthttp.NewArticleTranslationHandle(svc, nil).ArticleTranslations)
 	seedArticles(t, db, 65)
 
 	request := func(query string) string {
@@ -51,7 +51,7 @@ func TestArticleTranslationsFilterTreatsLikeWildcardsLiterally(t *testing.T) {
 	if engine == nil {
 		return
 	}
-	engine.GET("/admin/articles/translations", pageview.Slot(contenthttp.ArticleTranslationsTemplate, pageview.RenderPage), contenthttp.NewArticleTranslationHandle(svc).ArticleTranslations)
+	engine.GET("/admin/articles/translations", pageview.Slot(contenthttp.ArticleTranslationsTemplate, pageview.RenderPage), contenthttp.NewArticleTranslationHandle(svc, nil).ArticleTranslations)
 	seedArticles(t, db, 2)
 	for _, keyword := range []string{"%", "_"} {
 		rec := httptest.NewRecorder()

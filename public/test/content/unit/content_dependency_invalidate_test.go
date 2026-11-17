@@ -18,13 +18,12 @@ func (r *recordingInvalidator) Invalidate(_ context.Context, kind, key string) {
 }
 
 func TestContentChangeInvalidatesDependencySources(t *testing.T) {
-	svc := newService(t)
+	rec := &recordingInvalidator{}
+	svc := newServiceWith(t, rec)
 	if svc == nil {
 		return
 	}
 	ctx := context.Background()
-	rec := &recordingInvalidator{}
-	svc.SetDependencyInvalidator(rec)
 
 	created, err := svc.Create(ctx, &contentdto.CreateReq{
 		EntityType: "article", Slug: "fanout-story",
@@ -63,12 +62,11 @@ func TestContentChangeInvalidatesDependencySources(t *testing.T) {
 }
 
 func TestContentWithoutInvalidatorIsNoop(t *testing.T) {
-	svc := newService(t)
+	svc := newServiceWith(t, nil)
 	if svc == nil {
 		return
 	}
 	ctx := context.Background()
-	svc.SetDependencyInvalidator(nil)
 	if _, err := svc.Create(ctx, &contentdto.CreateReq{
 		EntityType: "article", Slug: "no-invalidator",
 		Data: map[string]any{"title": "无扇出"},

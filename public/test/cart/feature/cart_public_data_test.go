@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
 	"mime/multipart"
 	"net/http"
@@ -11,20 +12,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
-	"github.com/spf13/viper"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	carthttp "go_wp/internal/module/cart/inbound/http"
-	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/auth"
 	json "go_wp/pkg/jsonx"
-	mcp "go_wp/pkg/mcp"
-	"go_wp/pkg/wiring"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/spf13/viper"
 )
 
 func TestCartPublicDataProtocol(t *testing.T) {
@@ -40,15 +38,11 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = auth.Close() })
 	router := gin.New()
-	userCaps := wiring.New()
-	wiring.Provide(userCaps, f.db)
-	wiring.Provide(userCaps, router)
-	wiring.Provide(userCaps, mw.NewRegistry())
-	wiring.Provide(userCaps, mw.NewRouteGroup(router.Group("/api")))
-	wiring.Provide(userCaps, mcp.NewRegistry())
-	wiring.Provide[projectcontract.ProjectService](userCaps, f.projects)
-	wiring.Provide(userCaps, mailcontract.MailService(f.mail))
-	users := userhttp.SetupUserRoutes(userCaps)
+	users := userservice.NewService(f.db, f.mail, "go_wp")
+	if err := userhttp.SetupVisitorSessionStore(); err != nil {
+		t.Fatal(err)
+	}
+	userhttp.SetupUserRoutes(router, mw.NewRouteGroup(router.Group("/api")), users)
 	carthttp.SetupCartPublicRoutes(mw.NewRegistry(), router, f.cart, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	_, variant := f.addProduct(t, "纯数据商品", 12.34, 10)
 	cookies := map[string]*http.Cookie{}

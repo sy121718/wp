@@ -8,9 +8,8 @@ import (
 	"testing"
 )
 
-// 后台页面组由 admin 模块自己构造：权限上下文中间件要用它自己的授权服务。
-// 判据因此落在模块的装配入口（路由文件）上，不在这里另拼一份中间件链。
-var adminRouterPath = filepath.Join("..", "..", "internal", "module", "admin", "inbound", "http", "admin_router.go")
+// 后台页面组由组合根构造，两处挂载共用同一授权服务。
+var adminRouterPath = filepath.Join("mount.go")
 
 var permContextCall = regexp.MustCompile(`adminctx\.PermContextMiddleware\((\w+)\)`)
 

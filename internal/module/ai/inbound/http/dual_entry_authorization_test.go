@@ -37,7 +37,7 @@ func dualEntryBindings() *mw.PermIndex {
 	}})
 }
 
-func newDualEntryRunner(bindings **mw.PermIndex) *toolProvider {
+func newDualEntryRunner(bindings *mw.PermIndex) *toolProvider {
 	registry := mcp.NewRegistry()
 	_ = registry.Register(dualEntryTool())
 	return &toolProvider{runner: mcp.NewRunner(registry, mcp.Authorizer(RouteAuthorizer(bindings)))}
@@ -57,7 +57,7 @@ func TestToolRunnerRejectsWhenBindingsMissing(t *testing.T) {
 // 情形二：索引有绑定但 Casbin 无策略 —— 必须拒绝。
 func TestToolRunnerRejectsWhenPolicyMissing(t *testing.T) {
 	bindings := dualEntryBindings()
-	res, _ := newDualEntryRunner(&bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
+	res, _ := newDualEntryRunner(bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
 	if strings.Contains(res.Text, "RAN:") {
 		t.Fatalf("没有策略时站内入口执行了工具：%+v", res)
 	}
@@ -72,7 +72,7 @@ func TestToolRunnerRejectsWhenPolicyMissing(t *testing.T) {
 // 这里只钉住 toolProvider 的折叠契约：错误变成拒绝事实，工具不执行。
 func TestToolRunnerTreatsAuthorizerErrorAsDenied(t *testing.T) {
 	bindings := dualEntryBindings()
-	res, err := newDualEntryRunner(&bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
+	res, err := newDualEntryRunner(bindings).Run(context.Background(), 9, "orders_summary", `{"projectId":"p1"}`)
 	if err != nil {
 		t.Fatalf("授权错误应折叠成拒绝事实，而不是把内部错误抛给调用方：%v", err)
 	}

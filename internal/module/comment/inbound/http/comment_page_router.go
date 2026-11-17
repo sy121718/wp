@@ -1,8 +1,9 @@
 package commenthttp
 
 import (
-	"github.com/gin-gonic/gin"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	mw "go_wp/pkg/middleware"
@@ -10,7 +11,7 @@ import (
 
 const CommentsPageTemplate = "admin/comment/comments.html"
 
-func SetupCommentPages(reg *mw.Registry, pages *gin.RouterGroup, svc commentcontract.CommentService,
+func SetupCommentPages(pages *gin.RouterGroup, svc commentcontract.CommentService,
 	projects commentProjectLister) {
 	if pages == nil {
 		return

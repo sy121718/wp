@@ -10,7 +10,6 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/casbin"
 	"go_wp/public/test/support"
@@ -41,7 +40,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	svc := &editPermissionNavigation{}
 	r := gin.New()
 	pages := r.Group("/admin", func(c *gin.Context) { c.Set("user_id", int64(987654321)) })
-	navigationhttp.SetupNavigationPages(nil, pages, svc, projectcontract.ProjectService(nil), pagecontract.PageService(nil), blockcontract.BlockService(nil))
+	navigationhttp.SetupNavigationPages(nil, pages, svc, projectcontract.ProjectService(nil), blockcontract.BlockService(nil))
 	request := func() int {
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/navigations/edit?id=row-1&project=project-1&kind=header", nil))

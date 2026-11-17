@@ -51,13 +51,12 @@ func (r *Assembly) Stop() {
 
 // startBackgroundTasks 在全部装配完成后启动模块登记的后台循环。
 //
-// 任务由模块自己在 Assemble 里交给能力容器（caps.AddTasks），平台只负责
-// 在这一刻统一启动，并把停止函数交给装配句柄。
+// 组合根收集任务，接齐全部服务端口后统一启动，停止函数交给装配句柄。
 func (a *assembly) startBackgroundTasks() {
-	if a == nil {
+	if a == nil || a.bgCtx.Err() != nil {
 		return
 	}
-	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.caps.Tasks()...)
+	a.backgroundStop = lifecycle.StartBackground(a.bgCtx, a.tasks...)
 }
 
 // Registry 返回本次装配的权限登记索引。

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 
+	"gorm.io/gorm"
+
 	mediacontract "go_wp/internal/module/media/contract"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/logger"
@@ -20,8 +22,13 @@ type Service struct {
 	staleMarkers map[string]mediacontract.StaleMarker
 }
 
-func NewService(am *mediamodel.AttachmentModel, cm *mediamodel.FileCategoryModel, vm *mediamodel.MediaVariantModel) *Service {
-	return &Service{am: am, cm: cm, vm: vm}
+// NewService 接数据库句柄，在本模块内组合三个表访问单元。
+func NewService(db *gorm.DB) *Service {
+	return &Service{
+		am: mediamodel.NewAttachmentModel(db),
+		cm: mediamodel.NewFileCategoryModel(db),
+		vm: mediamodel.NewMediaVariantModel(db),
+	}
 }
 
 func (s *Service) SetStaleMarkers(markers ...mediacontract.StaleMarker) {

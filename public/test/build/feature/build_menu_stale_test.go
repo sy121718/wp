@@ -33,7 +33,7 @@ func newMenuFixture(t *testing.T) *menuFixture {
 	}
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "menu_stale 测试站点")
-	return &menuFixture{db: db, svc: buildservice.NewService(buildmodel.NewModel(db)), projectID: projectID}
+	return &menuFixture{db: db, svc: buildservice.NewService(db), projectID: projectID}
 }
 
 func (f *menuFixture) inScope(t *testing.T, fn func(tx *gorm.DB) error) error {

@@ -3,6 +3,8 @@ package artifactservice
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	artifactdto "go_wp/internal/module/artifact/dto"
 
 	artifactcontract "go_wp/internal/module/artifact/contract"
@@ -20,8 +22,9 @@ type Service struct {
 	externalRefs ExternalContentRefs
 }
 
-func NewService(model *artifactmodel.Model) *Service {
-	return &Service{model: model}
+// NewService 接数据库句柄，在本模块内组合 Model：构造是显式的，调用方只需交出连接。
+func NewService(db *gorm.DB) *Service {
+	return &Service{model: artifactmodel.NewArtifactModel(db)}
 }
 
 func (s *Service) Model() *artifactmodel.Model {

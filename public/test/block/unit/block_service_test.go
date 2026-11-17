@@ -38,11 +38,13 @@ func newEnv(t *testing.T) *env {
 	if err := db.AutoMigrate(&blockmodel.BlockEntity{}, &projectmodel.ProjectEntity{}); err != nil {
 		t.Fatalf("AutoMigrate 失败: %v", err)
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	projects := projectservice.NewService(db)
+	svc := blockservice.NewService(db, projects, nil)
 
-	svc.SetReferenceChecker(func(context.Context, string) (bool, error) { return false, nil })
-	svc.SetStalePropagator(func(context.Context, string) error { return nil })
+	svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { return nil },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return false, nil },
+	})
 	pid, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)

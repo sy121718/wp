@@ -28,7 +28,7 @@ func newProjectService(t *testing.T) *projectservice.Service {
 
 	themeTestDB = db
 	t.Cleanup(func() { themeTestDB = nil })
-	return projectservice.NewService(projectmodel.NewProjectModel(db))
+	return projectservice.NewService(db)
 }
 
 func wantErrContain(t *testing.T, err error, msg string) {

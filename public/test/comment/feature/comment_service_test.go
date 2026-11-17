@@ -27,7 +27,7 @@ func commentTypes() []commentcontract.EntityType {
 func setupCommentService(t *testing.T) (*commentservice.Service, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	return commentservice.NewService(commentmodel.NewModel(db), commentTypes()), db
+	return commentservice.NewService(db, commentTypes(), nil), db
 }
 
 func submitAndApprove(t *testing.T, svc *commentservice.Service, entityType, entityID, body string, userID uint64) int64 {

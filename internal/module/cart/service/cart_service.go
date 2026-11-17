@@ -29,13 +29,17 @@ func NewService(
 	availability productcontract.VariantAvailabilityLookupPort,
 	pay cartcontract.PaymentGateway,
 	secret string,
+	membership membershipcontract.Reader,
+	shippingPolicy projectcontract.ShippingPolicyReader,
 ) *Service {
 	return &Service{
-		orders:       orders,
-		product:      product,
-		availability: availability,
-		pay:          pay,
-		codec:        cookieCodec{secret: []byte(secret)},
+		orders:         orders,
+		product:        product,
+		availability:   availability,
+		pay:            pay,
+		membership:     membership,
+		shippingPolicy: shippingPolicy,
+		codec:          cookieCodec{secret: []byte(secret)},
 	}
 }
 

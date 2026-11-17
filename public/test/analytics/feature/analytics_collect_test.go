@@ -16,14 +16,11 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
-	projectcontract "go_wp/internal/module/project/contract"
+	analyticsservice "go_wp/internal/module/analytics/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/auth"
-	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -56,7 +53,7 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 		return nil
 	}
 	loadProductionGlossary(t, db)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "访问统计测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -69,15 +66,10 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	if err := auth.Init(cfg); err != nil {
 		t.Fatalf("初始化会话密钥失败: %v", err)
 	}
-	caps := wiring.New()
-	wiring.Provide(caps, db)
-	wiring.Provide(caps, engine)
-	wiring.Provide(caps, mw.NewRouteGroup(engine.Group("/api")))
-	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAdmin, (*gin.RouterGroup)(nil))
-	wiring.Provide(caps, mcp.NewRegistry())
-	wiring.Provide[projectcontract.ProjectService](caps, projects)
-
-	svc := analyticshttp.SetupAnalyticsRoutes(caps)
+	// 盐与任务归启动层：这里按启动层的顺序显式构造服务，再交成品给路由。
+	salt, _ := analyticsservice.ResolveAnonSalt(cfg.GetString("analytics.pepper"), auth.SessionSecret())
+	svc := analyticsservice.NewService(db, projects, salt)
+	analyticshttp.SetupAnalyticsRoutes(engine, mw.NewRouteGroup(engine.Group("/api")), nil, svc, projects)
 	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}
 }
 

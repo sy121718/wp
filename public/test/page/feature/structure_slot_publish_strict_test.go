@@ -12,7 +12,6 @@ import (
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
@@ -58,7 +57,7 @@ func TestPageStructureSlotTemplateCrossProjectFailsPublish(t *testing.T) {
 	ctx := context.Background()
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	other, err := projects.Create(ctx, &projectdto.CreateReq{Name: "另一个工程"})
 	if err != nil {
 		t.Fatalf("创建另一工程失败: %v", err)

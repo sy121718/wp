@@ -11,7 +11,6 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
 )
@@ -36,7 +35,7 @@ func newInvScope(t *testing.T) *invScope {
 	seedProject(t, db, pB, "工程 B")
 
 	im := inventorymodel.NewModel(db)
-	svc := inventoryservice.NewService(im, projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := inventoryservice.NewService(db, projectservice.NewService(db), "", nil)
 
 	f := &invScope{db: db, im: im, svc: svc, pA: pA, pB: pB}
 	f.whA, f.parentA, f.compA = seedInvProject(t, db, pA, "A")

@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
@@ -35,11 +36,16 @@ var (
 	_ commentcontract.FragmentPort   = (*Service)(nil)
 )
 
-func NewService(db *commentmodel.Model, entityTypes []commentcontract.EntityType) *Service {
+// NewService 构造评论服务：实体类型表与差异化规则都是构造型依赖。
+//
+// policy 可以是 nil（没有模块提供差异化规则时，所有提交一律进审核队列）。
+func NewService(db *gorm.DB, entityTypes []commentcontract.EntityType,
+	policy commentcontract.EntityPolicy) *Service {
 	s := &Service{
-		model:           db,
+		model:           commentmodel.NewModel(db),
 		entityTypes:     append([]commentcontract.EntityType(nil), entityTypes...),
 		byType:          make(map[string]commentcontract.EntityType, len(entityTypes)),
+		policy:          policy,
 		identityLimiter: newLimiter(submitPerIdentity, submitWindow),
 		sourceLimiter:   newLimiter(submitPerSource, submitWindow),
 		now:             time.Now,
@@ -50,8 +56,7 @@ func NewService(db *commentmodel.Model, entityTypes []commentcontract.EntityType
 	return s
 }
 
-func (s *Service) SetEntityPolicy(p commentcontract.EntityPolicy) { s.policy = p }
-
+// SetTimeSource 只服务测试：业务时钟在生产里恒为 time.Now。
 func (s *Service) SetTimeSource(now func() time.Time) {
 	if now != nil {
 		s.now = now

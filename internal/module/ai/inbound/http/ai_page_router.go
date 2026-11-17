@@ -14,7 +14,7 @@ import (
 	mw "go_wp/pkg/middleware"
 )
 
-func SetupAIPages(reg *mw.Registry, adminPages *gin.RouterGroup, svc aicontract.AIService,
+func SetupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
 	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir aicontract.PermDirectory) {
 	if adminPages == nil {
@@ -24,10 +24,8 @@ func SetupAIPages(reg *mw.Registry, adminPages *gin.RouterGroup, svc aicontract.
 
 	auditPage := NewAuditPageHandle(sessionSvc)
 
-	mcpPage := NewMcpPageHandle(tokenSvc, toolRegistry)
-	mcpPage.SetPermDirectory(dir)
+	mcpPage := NewMcpPageHandle(tokenSvc, toolRegistry, aiConfig, dir)
 
-	mcpPage.SetConfigService(aiConfig)
 	adminPages.GET("/ai/mcp", mw.PageAuthz("/api/ai/token/list"), pageview.Slot(McpPageTemplate, pageview.RenderPage), mcpPage.Page)
 
 	// 令牌的生成 / 撤销 / 对外接入点开关都只有 /api 一条入口（ai_router.go 的

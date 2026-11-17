@@ -6,28 +6,22 @@ import (
 
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 )
 
 func newDegradedPageService(t *testing.T, db *gorm.DB) pagecontract.PageService {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	return pageservice.NewService(
-		pagemodel.NewPageModel(db),
-		artifactservice.NewService(artifactmodel.NewArtifactModel(db)),
-		pubservice.NewService(pubmodel.NewPublicationModel(db)),
+	projects := projectservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	return pageservice.NewService(db,
+		artifactservice.NewService(db),
+		pubservice.NewService(db),
 		nil,
 		blocks, nil, nil, nil, nil,
 	)

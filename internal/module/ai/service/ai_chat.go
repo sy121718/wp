@@ -375,8 +375,6 @@ type CallLogWriter interface {
 	Insert(ctx context.Context, e *aimodel.AICallLogEntity) error
 }
 
-func (s *Service) SetCallLogWriter(w CallLogWriter) { s.calls = w }
-
 func (s *Service) logCallAsync(ctx context.Context, e *aimodel.AICallLogEntity) {
 	if s == nil || s.calls == nil || e == nil {
 		return

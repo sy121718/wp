@@ -8,22 +8,16 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 )
 
@@ -47,13 +41,13 @@ func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
 	if svc == nil || db == nil {
 		t.Fatal("装写端口需要真实的导航服务与同一作用域的库句柄")
 	}
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects,
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	pages := pageservice.NewService(db, artifacts, routes, projects,
 		nil, nil, nil, nil, nil)
-	instances := presentationservice.NewService(presentationmodel.NewModel(db),
+	instances := presentationservice.NewService(db,
 		nil, nil, projects, nil, routes)
-	queue := buildservice.NewService(buildmodel.NewModel(db))
+	queue := buildservice.NewService(db)
 	svc.SetWritePorts(navigationservice.NavigationWriteDeps{
 		Pages:         pages,
 		Instances:     instances,
@@ -67,8 +61,8 @@ func navigationScopeFixture(t *testing.T) (*gorm.DB, *navigationservice.Service,
 	t.Helper()
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	projects := projectservice.NewService(db)
+	svc := navigationservice.NewService(db, projects)
 	attachNavigationWritePorts(t, svc, db, projects)
 	pA, pB := uuid.NewString(), uuid.NewString()
 	seedProject(t, db, pA, "工程 A")
@@ -152,8 +146,7 @@ func TestRLS_NavigationLocate_ServiceWritesAcrossProjects(t *testing.T) {
 func TestRLS_NavigationLocate_EmptyProjectTableFailsExplicitly(t *testing.T) {
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	svc := navigationservice.NewService(navigationmodel.NewModel(db),
-		projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := navigationservice.NewService(db, projectservice.NewService(db))
 
 	_, err := svc.Get(context.Background(), &navigationdto.GetReq{ID: uuid.NewString()})
 	if err == nil || err.Error() != navigationenums.ErrProjectRequired {

@@ -155,7 +155,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Set(adminctx.ButtonsKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
 		c.Next()
 	})
-	h := NewNavigationPageHandle(nav, projects)
+	h := NewNavigationPageHandle(nav, projects, nil)
 	router.GET("/admin/navigations", pageview.Slot(NavigationsPageTemplate, pageview.RenderPage), h.NavigationsPage)
 	return router
 }

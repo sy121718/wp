@@ -13,6 +13,7 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	text "go_wp/pkg/view/jet"
@@ -33,8 +34,8 @@ func newProductsPageEngine(t *testing.T) (*gin.Engine, *detailFixture) {
 	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-	api := producthttp.NewProductHandle(f.products)
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
+	api := producthttp.NewProductHandle(f.products, productservice.DetailTemplateDeps{}, nil)
 
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)

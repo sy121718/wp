@@ -1,36 +1,29 @@
 package masterdatahttp
 
 import (
+	"github.com/gin-gonic/gin"
+
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
-	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/wiring"
+	mw "go_wp/pkg/middleware"
 )
 
-func init() {
-	wiring.Register[masterdatacontract.MasterDataService](SetupMasterDataRoutes)
-}
-
-// SetupMasterDataRoutes 是主数据模块唯一入口：取依赖、构造服务、挂后台 API 与页面组、
-// 交出主数据能力。
+// SetupMasterDataRoutes 只建 Handle 并注册路由：服务由启动层构造后传入。
 //
-// 主数据只依赖工程（构造型），没有跨模块注入点，也没有 MCP 工具。
-func SetupMasterDataRoutes(caps *wiring.Caps) masterdatacontract.MasterDataService {
-	db := wiring.DB(caps)
-	project := wiring.Must[projectcontract.ProjectService](caps)
-
-	svc := masterdataservice.NewService(masterdatamodel.NewModel(db), project)
+// 主数据只依赖工程（构造型），没有跨模块注入点，也没有 MCP 工具与后台任务。
+func SetupMasterDataRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+	svc masterdatacontract.MasterDataService, project projectcontract.ProjectService) {
+	if api == nil {
+		return
+	}
 	handle := NewHandle(svc)
 
-	g := wiring.AuthorizedAPI(caps).Group("/masterdata")
+	g := api.Group("/masterdata")
 
 	g.GET("/change/list", handle.ListChanges)
 	g.GET("/change/count", handle.CountChanges)
 	g.GET("/change/entities", handle.ListEntities)
 	g.GET("/change/entity", handle.EntityTimeline)
 
-	SetupMasterDataPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), svc, project)
-	wiring.Provide(caps, svc)
-	return svc
+	SetupMasterDataPages(adminPages, svc, project)
 }

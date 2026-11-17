@@ -142,7 +142,7 @@ func assertProjectionFields(t *testing.T, dest any, want []string) {
 
 func TestRecordDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 	db, _ := captureDB(t)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	mustRecord(t, svc, validReq())
 
 	var dup sql.NullString
@@ -166,7 +166,7 @@ func TestRecordDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 
 func TestEnsureRecordRebuildDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 	db, _ := captureDB(t)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	ctx := context.Background()
 
 	mustRecord(t, svc, validReq())
@@ -189,7 +189,7 @@ func TestEnsureRecordRebuildDoesNotWriteDuplicateManifestColumn(t *testing.T) {
 
 func TestListByPageProjectionExcludesBigColumns(t *testing.T) {
 	db, cap := captureDB(t)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	mustRecord(t, svc, validReq())
 
 	m := artifactmodel.NewArtifactModel(db.Session(&gorm.Session{Logger: cap}))
@@ -210,7 +210,7 @@ func TestListByPageProjectionExcludesBigColumns(t *testing.T) {
 
 func TestListGCCandidatesProjectionExcludesBigColumns(t *testing.T) {
 	db, cap := captureDB(t)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	mustRecord(t, svc, validReq())
 
 	m := artifactmodel.NewArtifactModel(db.Session(&gorm.Session{Logger: cap}))
@@ -231,7 +231,7 @@ func TestListGCCandidatesProjectionExcludesBigColumns(t *testing.T) {
 
 func TestDetailKeepsRebuildInputsAfterDedup(t *testing.T) {
 	db, _ := captureDB(t)
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	mustRecord(t, svc, validReq())
 
 	got, err := svc.DetailByID(context.Background(), &artifactdto.DetailByIDReq{ID: testArtifactID})

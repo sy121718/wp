@@ -71,7 +71,24 @@ type SessionService struct {
 	toolLog ToolCallLogReader
 }
 
-func NewSessionService(m *aimodel.SessionModel) *SessionService { return &SessionService{model: m} }
+// NewSessionService 构造会话服务：对话端口、工具提供者、两类流水端口都是构造型依赖。
+//
+// 站内 Runner（tools）与对话端口（chat）由启动层装好后传入；流水端口可为 nil，
+// 此时对应的列表 / 审计字段为空，业务写入不受影响。
+func NewSessionService(db *gorm.DB, chat ChatPort, tools ToolProvider,
+	callLog CallLogReader, toolCalls ToolCallLogWriter, toolLog ToolCallLogReader) *SessionService {
+	s := &SessionService{
+		model:   aimodel.NewSessionModel(db),
+		chat:    chat,
+		tools:   tools,
+		callLog: callLog,
+		toolLog: toolLog,
+	}
+	if toolCalls != nil {
+		s.toolCalls = NewToolCallRecorder(toolCalls)
+	}
+	return s
+}
 
 func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, modelID, title string, userID int64) (*aimodel.AISessionEntity, error) {
 	key = strings.TrimSpace(key)
@@ -509,8 +526,6 @@ type CallLogReader interface {
 	RecentCallsBySession(ctx context.Context, sessionIDs []int64, perSession int) ([]aimodel.SessionCallLogRow, error)
 }
 
-func (s *SessionService) SetCallLogReader(r CallLogReader) { s.callLog = r }
-
 func (s *SessionService) SessionCallsOf(ctx context.Context, sessionIDs []int64) (map[int64]aidto.SessionCalls, error) {
 	out := make(map[int64]aidto.SessionCalls, len(sessionIDs))
 	if s.callLog == nil || len(sessionIDs) == 0 {
@@ -594,10 +609,6 @@ type ToolProvider interface {
 
 	Run(ctx context.Context, userID int64, name, arguments string) (ToolRunResult, error)
 }
-
-func (s *SessionService) SetChatPort(p ChatPort) { s.chat = p }
-
-func (s *SessionService) SetToolProvider(p ToolProvider) { s.tools = p }
 
 var (
 	ErrUserRequired = aienums.Err(aienums.ErrUserRequired)
@@ -1847,6 +1858,11 @@ type ToolCallRecorder struct {
 
 func NewToolCallRecorder(w ToolCallLogWriter) *ToolCallRecorder { return &ToolCallRecorder{w: w} }
 
+// NewToolCallLogRecorder 由 db 直接构造记录器（启动层只传 db）。
+func NewToolCallLogRecorder(db *gorm.DB) *ToolCallRecorder {
+	return NewToolCallRecorder(aimodel.NewToolCallLogModel(db))
+}
+
 func (r *ToolCallRecorder) Record(ctx context.Context, e *aimodel.AIToolCallLogEntity) {
 	if r == nil || r.w == nil || e == nil {
 		return
@@ -1870,10 +1886,6 @@ func (r *ToolCallRecorder) Record(ctx context.Context, e *aimodel.AIToolCallLogE
 				Error(err, "AI 工具调用流水写入失败，已忽略")
 		}
 	}()
-}
-
-func (s *SessionService) SetToolCallLogWriter(w ToolCallLogWriter) {
-	s.toolCalls = NewToolCallRecorder(w)
 }
 
 func NewToolCallEntry(sessionID, userID int64, toolName string, args string, latency time.Duration) *aimodel.AIToolCallLogEntity {
@@ -1924,8 +1936,9 @@ type ToolIdempotencyStore struct {
 	m *aimodel.ToolIdempotencyModel
 }
 
-func NewToolIdempotencyStore(m *aimodel.ToolIdempotencyModel) *ToolIdempotencyStore {
-	return &ToolIdempotencyStore{m: m}
+// NewToolIdempotencyStore 构造写工具的幂等存储（表归本模块，全仓只有这一份）。
+func NewToolIdempotencyStore(db *gorm.DB) *ToolIdempotencyStore {
+	return &ToolIdempotencyStore{m: aimodel.NewToolIdempotencyModel(db)}
 }
 
 func (s *ToolIdempotencyStore) Lookup(ctx context.Context, tool, key string) (mcp.Result, bool, error) {

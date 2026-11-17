@@ -242,7 +242,7 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	grantProductPerms(engine)
 	failing := &failedAttributeListService{ProductService: f.svc}
-	handle := producthttp.NewProductPageHandle(failing, f.svc)
+	handle := producthttp.NewProductPageHandle(failing, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 
 	page := httptest.NewRecorder()

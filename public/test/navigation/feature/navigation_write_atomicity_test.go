@@ -11,9 +11,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -21,13 +19,10 @@ import (
 	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/facing"
 
@@ -249,7 +244,7 @@ func TestNavigationBulkDeleteSecondKindFailureRollsBackFirst(t *testing.T) {
 	// 页面用真实生产建表 + 真实页面服务创建，依赖行按生产 schema 插入。
 	db, _, navSvc, projectID, _ := newNavigationEnvPorts(t)
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 
 	headerRoot := addNavItemKind(t, navSvc, projectID, "header", "页眉根", "/rb-h", nil)
 	footerRoot := addNavItemKind(t, navSvc, projectID, "footer", "页脚根", "/rb-f", nil)
@@ -510,11 +505,11 @@ func TestNavigationAddSourcesStaleFailureRollsBackWrites(t *testing.T) {
 // 串行化，最多一批成功，路径只落一行。两端都用有界 ctx，失败时明确结束等待。
 func TestNavigationAddSourcesConcurrentSamePath(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	projectID := createProjectForAtomicity(t, db)
 
 	newSvc := func() navigationcontract.NavigationService {
-		impl := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+		impl := navigationservice.NewService(db, projects)
 		attachNavWritePorts(t, impl, db, projects)
 		impl.SetSourceResolver(sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
 			"page": {{ID: sourcePageA, Label: "/a", Title: "A 页", URL: "/a"}},
@@ -806,16 +801,16 @@ func insertAtomicityArtifact(t *testing.T, db *gorm.DB, pageID string) string {
 func newAtomicityPageService(t *testing.T, db *gorm.DB,
 	projects projectcontract.ProjectService, navSvc navigationcontract.NavigationService) pagecontract.PageService {
 	t.Helper()
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	return pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks,
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	return pageservice.NewService(db, artifacts, routes, projects, blocks,
 		nil, nil, navSvc, nil)
 }
 
 func createProjectForAtomicity(t *testing.T, db *gorm.DB) string {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	p, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "导航原子性工程"})
 	if err != nil {
 		t.Fatalf("创建工程失败: %v", err)

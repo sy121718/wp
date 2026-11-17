@@ -118,8 +118,7 @@ func assertNavigationJump(t *testing.T, rec *httptest.ResponseRecorder, state st
 func TestNavigationEditFragment(t *testing.T) {
 	item := &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "旧标题", Path: "/old", Target: "self", UpdatedAt: "2026-09-01T12:00:00.123456Z"}
 	svc := &editNavigationStub{item: item}
-	h := NewNavigationPageHandle(svc, nil)
-	h.SetBlockPanelPort(&editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}})
+	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}})
 	r := editRouter(t, h)
 	for _, tc := range []struct {
 		name, query string
@@ -179,7 +178,7 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			h := NewNavigationPageHandle(svc, nil)
+			h := NewNavigationPageHandle(svc, nil, nil)
 			r := editRouter(t, h)
 			values := url.Values{"id": {"row-1"}, "projectId": {tc.project}, "kind": {tc.kind}, "title": {"意外写入"}, "expectedUpdatedAt": {"old-token"}}
 			rec := httptest.NewRecorder()
@@ -196,7 +195,7 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 func TestNavigationUpdateHTMXRetainsSubmittedValues(t *testing.T) {
 	item := &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "库中标题", Path: "/saved", Target: "self", UpdatedAt: "new-token"}
 	svc := &editNavigationStub{item: item, updateErr: errors.New("database private detail")}
-	h := NewNavigationPageHandle(svc, nil)
+	h := NewNavigationPageHandle(svc, nil, nil)
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}, "title": {"我写的标题"}, "path": {"/submitted"}, "target": {"blank"}, "expectedUpdatedAt": {"old-token"}}
 	request := func(hx bool) *httptest.ResponseRecorder {
@@ -251,7 +250,7 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 	for _, path := range []string{"/admin/navigations/update", "/admin/navigations/panel"} {
 		t.Run(path, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			r := editRouter(t, NewNavigationPageHandle(svc, nil))
+			r := editRouter(t, NewNavigationPageHandle(svc, nil, nil))
 			values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
@@ -266,8 +265,7 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 
 func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
 	svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-	h := NewNavigationPageHandle(svc, nil)
-	h.SetBlockPanelPort(&editBlocksStub{created: &blockcontract.BlockResp{ID: "block-1"}})
+	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{created: &blockcontract.BlockResp{ID: "block-1"}})
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}, "title": {"我的菜单"}}
 	rec := httptest.NewRecorder()
@@ -299,8 +297,7 @@ func TestNavigationPanelHTMXRetainsExplicitClear(t *testing.T) {
 		ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "数据库标题", Path: "/saved",
 		Target: "self", PanelBlockID: &oldPanel, PanelWidth: "full", UpdatedAt: "new-token",
 	}, updateErr: errors.New("private database detail")}
-	h := NewNavigationPageHandle(svc, nil)
-	h.SetBlockPanelPort(&editBlocksStub{list: []blockcontract.BlockResp{{ID: oldPanel, Name: "旧块"}}})
+	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{list: []blockcontract.BlockResp{{ID: oldPanel, Name: "旧块"}}})
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"},
 		"menu": {"row-1"}, "title": {"用户标题"}, "path": {""}, "target": {"blank"},

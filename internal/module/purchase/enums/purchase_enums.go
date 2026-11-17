@@ -203,4 +203,3 @@ func ErrDetail(key, detail string) error {
 	}
 	return fmt.Errorf("%w: %s", Err(key), detail)
 }
-

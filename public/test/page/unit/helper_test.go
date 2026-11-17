@@ -6,28 +6,20 @@ import (
 	"testing"
 	"time"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	buildcontract "go_wp/internal/module/build/contract"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/public/test/support"
@@ -61,7 +53,7 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -70,24 +62,23 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
-	pageModel := pagemodel.NewPageModel(db)
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	var routes pubcontract.PublicationService = pubservice.NewService(pubmodel.NewPublicationModel(db))
+	artifacts := artifactservice.NewService(db)
+	var routes pubcontract.PublicationService = pubservice.NewService(db)
 	if wrap != nil {
 		routes = wrap(routes)
 	}
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	navSvc := navigationservice.NewService(db, projects)
 
-	return db, pageservice.NewService(pageModel, artifacts, routes, projects, blocks, nil, nil, navSvc, nil), projects, project.ID
+	return db, pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, navSvc, nil), projects, project.ID
 }
 
 func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, *projectservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -95,16 +86,15 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	if err := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; err != nil {
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(db),
-		artifactservice.NewService(artifactmodel.NewArtifactModel(db)),
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	navSvc := navigationservice.NewService(db, projects)
+	pages := pageservice.NewService(db,
+		artifactservice.NewService(db),
 		routes, projects, blocks, nil, nil, navSvc, nil)
 
-	instances := presentationservice.NewService(
-		presentationmodel.NewModel(db), nil, nil, projects, blocks, routes)
-	queue := buildservice.NewService(buildmodel.NewModel(db))
+	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
+	queue := buildservice.NewService(db)
 	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
 		Pages:         pageMenuStaleAdapter{svc: pages},
 		Instances:     presentationMenuStaleAdapter{svc: instances},

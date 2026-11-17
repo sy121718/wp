@@ -26,8 +26,7 @@ var _ membershipcontract.Reader = (*stubCustomerMembership)(nil)
 
 func detailBodyWithMembership(t *testing.T, reader membershipcontract.Reader) (int, string) {
 	t.Helper()
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{res: detailSummary()}, fakeProjects{items: detailProjects()})
-	h.SetMembershipDisplay(reader)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{res: detailSummary()}, fakeProjects{items: detailProjects()}, CustomerPagePorts{Membership: reader})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
@@ -103,8 +102,7 @@ func TestCustomerDetailMembershipFailureShowsDeclaredText(t *testing.T) {
 
 func TestCustomerDetailMembershipWithoutProjectIsVisible(t *testing.T) {
 
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{}, fakeProjects{})
-	h.SetMembershipDisplay(&stubCustomerMembership{res: &membershipdto.MembershipResp{TierName: "黄金会员"}})
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{}, fakeProjects{}, CustomerPagePorts{Membership: &stubCustomerMembership{res: &membershipdto.MembershipResp{TierName: "黄金会员"}}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()

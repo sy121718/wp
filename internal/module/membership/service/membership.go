@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/module/membership/dto"
-	"go_wp/internal/module/membership/enums"
-	"go_wp/internal/module/membership/model"
+	membershipdto "go_wp/internal/module/membership/dto"
+	membershipenums "go_wp/internal/module/membership/enums"
+	membershipmodel "go_wp/internal/module/membership/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -279,7 +279,7 @@ func (s *Service) StartRecalcScheduler(ctx context.Context) func() {
 	if s.purchases == nil {
 		logger.Scene(errScene).Warn(
 			"会员归属日结未启动：消费额批量只读端口（membershipcontract.PurchaseSource）尚未注入，" +
-				"归属重算整体不可用（等订单侧接线后调用 SetPurchaseSource + StartRecalcScheduler）")
+				"归属重算整体不可用（启动层构造会员服务时传入订单的 PurchaseSource 后日结才会启动）")
 		return func() {}
 	}
 	if ctx == nil {

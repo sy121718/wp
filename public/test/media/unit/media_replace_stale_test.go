@@ -12,9 +12,7 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
 
@@ -92,7 +90,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 	makeTestPNG(t, storageDir, key, 40, 30)
 
 	am := mediamodel.NewAttachmentModel(db)
-	mediaSvc := mediaservice.NewService(am, mediamodel.NewFileCategoryModel(db), mediamodel.NewMediaVariantModel(db))
+	mediaSvc := mediaservice.NewService(db)
 
 	att := &mediamodel.AttachmentEntity{
 		FileName:    "replace_target.png",
@@ -114,8 +112,8 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 		t.Fatalf("写入媒体引用失败: %v", err)
 	}
 
-	pageSvc := pageservice.NewService(pagemodel.NewPageModel(db),
-		nil, nil, projectservice.NewService(projectmodel.NewProjectModel(db)), nil, nil, nil, nil, nil)
+	pageSvc := pageservice.NewService(db,
+		nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
 	mediaSvc.SetStaleMarkers(pageSvc, stubStaleMarker{kind: mediacontract.RefKindPresentation})
 
 	if pageIsStale(t, db, referencingPage) {
@@ -145,7 +143,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 }
 
 func TestSetStaleMarkersPanicsWhenKindMissing(t *testing.T) {
-	svc := mediaservice.NewService(mediamodel.NewAttachmentModel(nil), nil, nil)
+	svc := mediaservice.NewService(nil)
 
 	defer func() {
 		r := recover()

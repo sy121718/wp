@@ -28,10 +28,9 @@ type Service struct {
 	asmCache       *plugincontract.Assembly
 }
 
-func NewService(m *pluginmodel.Model) *Service { return &Service{m: m} }
-
-func (s *Service) SetAdminAuthz(a admincontract.AuthzContextService) {
-	s.adminAuthz = a
+// NewService 构造插件服务：后台授权上下文是构造型依赖（判断「谁可以装插件」）。
+func NewService(db *gorm.DB, adminAuthz admincontract.AuthzContextService) *Service {
+	return &Service{m: pluginmodel.NewModel(db), adminAuthz: adminAuthz}
 }
 
 func (s *Service) AdminAuthz() admincontract.AuthzContextService {

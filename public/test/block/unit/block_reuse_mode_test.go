@@ -8,6 +8,7 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
+	blockservice "go_wp/internal/module/block/service"
 )
 
 func TestBlockReuseModeDefaultsAndValidation(t *testing.T) {
@@ -77,7 +78,10 @@ func TestBlockListFilterReuseMode(t *testing.T) {
 func TestBlockStalePropagationBranch(t *testing.T) {
 	e := newEnv(t)
 	calls := 0
-	e.svc.SetStalePropagator(func(context.Context, string) error { calls++; return nil })
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { calls++; return nil },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return false, nil },
+	})
 
 	global := e.createBlock(t, "引用块", "block")
 	if _, err := e.svc.Update(context.Background(), &blockdto.UpdateReq{ID: global.ID, ExpectedVersion: uint64(global.Version), Name: "引用块2"}); err != nil {
@@ -103,7 +107,10 @@ func TestBlockStalePropagationBranch(t *testing.T) {
 
 func TestBlockDeleteReferenceGuard(t *testing.T) {
 	e := newEnv(t)
-	e.svc.SetReferenceChecker(func(context.Context, string) (bool, error) { return true, nil })
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { return nil },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return true, nil },
+	})
 
 	global := e.createBlock(t, "被引用块", "header")
 	err := e.svc.Delete(context.Background(), &blockdto.DeleteReq{ID: global.ID})
@@ -125,7 +132,10 @@ func TestBlockDeleteReferenceGuard(t *testing.T) {
 
 func TestBlockUpdateSwitchGlobalToTemplateGuard(t *testing.T) {
 	e := newEnv(t)
-	e.svc.SetReferenceChecker(func(context.Context, string) (bool, error) { return true, nil })
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { return nil },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return true, nil },
+	})
 	b := e.createBlock(t, "引用块", "cta")
 
 	_, err := e.svc.Update(context.Background(), &blockdto.UpdateReq{ID: b.ID, ExpectedVersion: uint64(b.Version), Name: "引用块", ReuseMode: "template"})
@@ -133,7 +143,10 @@ func TestBlockUpdateSwitchGlobalToTemplateGuard(t *testing.T) {
 		t.Fatalf("期望 ErrBlockInUse，实际 %v", err)
 	}
 
-	e.svc.SetReferenceChecker(func(context.Context, string) (bool, error) { return false, nil })
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { return nil },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return false, nil },
+	})
 	res, err := e.svc.Update(context.Background(), &blockdto.UpdateReq{ID: b.ID, ExpectedVersion: uint64(b.Version), Name: "引用块", ReuseMode: "template"})
 	if err != nil || res.ReuseMode != "template" {
 		t.Fatalf("无引用切换应成功，res=%+v err=%v", res, err)

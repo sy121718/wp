@@ -10,16 +10,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 var orderLeakTokens = []string{"SQLSTATE", "uq_", "pg_", `relation "`, "constraint"}
@@ -169,7 +169,7 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 	if f == nil {
 		return
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)

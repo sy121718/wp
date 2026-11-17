@@ -69,8 +69,7 @@ func rfmSample() *orderdto.CustomerRfmResp {
 
 func TestCustomerRfmPageRendersRows(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -104,8 +103,7 @@ func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 		Items: []orderdto.CustomerRfmItem{},
 	}
 	rfm := &fakeRfmReader{res: empty}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -129,8 +127,7 @@ func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 
 func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -156,8 +153,7 @@ func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 
 func TestCustomerRfmPagePassesSegmentAndWindow(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -182,8 +178,7 @@ func TestCustomerRfmPagePassesSegmentAndWindow(t *testing.T) {
 
 func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -198,7 +193,7 @@ func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 }
 
 func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()})
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -222,8 +217,7 @@ func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
 
 func TestCustomerRfmPageWithoutProjectsShowsEmpty(t *testing.T) {
 	rfm := &fakeRfmReader{res: rfmSample()}
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{})
-	h.SetCustomerRfm(rfm)
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{}, CustomerPagePorts{Rfm: rfm})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 

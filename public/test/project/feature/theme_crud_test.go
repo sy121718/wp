@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/builder"
 
@@ -18,7 +17,7 @@ func newProjectThemeService(t *testing.T) *projectservice.Service {
 	t.Helper()
 
 	db := support.NewMigratedPGTestDB(t)
-	return projectservice.NewService(projectmodel.NewProjectModel(db))
+	return projectservice.NewService(db)
 }
 
 func TestThemeLifecycleActivateAndUpdate(t *testing.T) {

@@ -21,7 +21,6 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -49,7 +48,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	db := newProjectHTTPTestDB(t)
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	project, err := svc.Create(contextBack(), &projectdto.CreateReq{Name: "主题落库工程"})
 	if err != nil {
 		t.Fatalf("创建工程失败: %v", err)

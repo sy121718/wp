@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/database"
 
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
@@ -44,7 +43,7 @@ func TestSaveLocalesRequiresTranslations(t *testing.T) {
 		_ = db.Exec("DELETE FROM projects WHERE id = ?", projectID).Error
 	})
 
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	save := func(langs ...string) error {
 		t.Helper()
 		items := make([]projectdto.LocaleItem, 0, len(langs))

@@ -10,16 +10,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -32,7 +32,7 @@ func newSystemPageEnv(t *testing.T) (*sysconfighttp.AdminHandle, *sysconfigservi
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行种子数据失败: %v", err)
 	}
-	svc := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(db), nil)
+	svc := sysconfigservice.NewService(db, nil)
 	return sysconfighttp.NewAdminHandle(svc), svc, db
 }
 

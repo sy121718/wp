@@ -8,20 +8,14 @@ import (
 
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/pipeline"
 )
@@ -51,15 +45,15 @@ type navWritePortFixture struct {
 }
 
 func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectService) navWritePortFixture {
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks,
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks,
 		nil, nil, nil, nil)
 
-	instances := presentationservice.NewService(presentationmodel.NewModel(db),
+	instances := presentationservice.NewService(db,
 		nil, nil, projects, blocks, routes)
-	queue := buildservice.NewService(buildmodel.NewModel(db))
+	queue := buildservice.NewService(db)
 	return navWritePortFixture{
 		Pages:         pages,
 		Items:         pages,

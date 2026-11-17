@@ -140,3 +140,14 @@ func uiRenderText(spec *uispec.Spec) string {
 	return "展示指令已接受（共 " + fmt.Sprint(len(spec.Blocks)) + " 个积木：" +
 		strings.Join(parts, "、") + "）。数据由服务端按 source 查询后渲染，不要在本轮回答里复述具体数字。"
 }
+
+// Register 把 AI 的两类工具登记到 MCP 目录，由启动层调用。
+//
+// known 用来校验 ui_render 的 source 是否是已注册工具名，传 registry.Lookup 的包装即可；
+// nil 表示不做这项校验。工具注册不在这里冻结目录：冻结是启动层收尾的动作。
+func Register(reg *mcp.Registry, known func(name string) bool) error {
+	if reg == nil {
+		return errors.New("aimcp: 工具注册表缺失（装配期接线错误）")
+	}
+	return reg.RegisterAll(append(GuideTools(), UIRenderTools(known)...)...)
+}

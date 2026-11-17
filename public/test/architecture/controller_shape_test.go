@@ -120,25 +120,20 @@ var pendingControllerQuery = map[string]bool{
 }
 
 var pendingControllerMethods = map[string]bool{
-	"internal/module/admin/inbound/http/admin_pages_router.go:SetupAdminPages":                  true,
 	"internal/module/ai/inbound/http/ai_handle.go:FabAskStream":                                 true,
 	"internal/module/analytics/inbound/http/analytics_page.go:AnalyticsPage":                    true,
 	"internal/module/comment/inbound/http/comment_page.go:CommentsPage":                         true,
 	"internal/module/content/inbound/http/content_page.go:SaveArticleTranslations":              true,
 	"internal/module/content/inbound/http/content_page.go:build":                                true,
-	"internal/module/content/inbound/http/content_page_router.go:SetupContentPages":             true,
 	"internal/module/inventory/inbound/http/inventory_page_handle.go:InventoryPage":             true,
-	"internal/module/mail/inbound/http/mail_page_router.go:setupMailPageRoutes":                 true,
 	"internal/module/masterdata/inbound/http/masterdata_page.go:MasterDataChangesPage":          true,
 	"internal/module/membership/inbound/http/membership_page.go:MembershipAssignmentsPage":      true,
 	"internal/module/navigation/inbound/http/navigation_page_handle.go:build":                   true,
 	"internal/module/order/inbound/http/coupon_page.go:CouponsPage":                             true,
 	"internal/module/order/inbound/http/order_create_page.go:render":                            true,
 	"internal/module/order/inbound/http/order_list_page.go:OrdersPage":                          true,
-	"internal/module/order/inbound/http/order_page_router.go:SetupOrderPages":                   true,
 	"internal/module/order/inbound/http/return_page.go:ReturnsPage":                             true,
 	"internal/module/order/inbound/http/sales_page.go:SalesOverviewPage":                        true,
-	"internal/module/page/inbound/http/page_router.go:registerPageRoutes":                       true,
 	"internal/module/page/inbound/http/page_translations_handle.go:SavePageTranslations":        true,
 	"internal/module/page/inbound/http/page_translations_handle.go:buildPageTranslationsData":   true,
 	"internal/module/page/inbound/http/page_translations_handle.go:buildSiteContentIndex":       true,
@@ -161,8 +156,8 @@ var pendingControllerMethods = map[string]bool{
 const controllerMethodMaxLines = 60
 
 var (
-	// 模块的装配入口就在路由文件里（Setup<Mod>Routes，不处理请求）：它构造 model/service/handle、
-	// 挂路由并把能力交给 pkg/wiring，见 AGENTS.md 不变量 8。
+	// 路由入口 Setup<Mod>Routes 不处理请求，只接收成品服务、构造句柄并挂载路由。
+	// 服务构造与跨模块接线由启动组合根负责。
 	controllerFileName = regexp.MustCompile(`^[a-z0-9_]+_(router|handle)\.go$`)
 	// 只禁**自动合并**的入口：ShouldBind/Bind 会按 Content-Type 选 binder 并把
 	// query 并进表单，写 body 与查询串的边界因此不存在。原生显式绑定
@@ -348,7 +343,7 @@ func TestControllerQueryBinding(t *testing.T) {
 }
 
 // moduleAssemblyEntry 是模块唯一的装配入口（见 AGENTS.md 不变量 8），不是控制器方法。
-var moduleAssemblyEntry = regexp.MustCompile(`^Setup[A-Z]\w*Routes$`)
+var moduleAssemblyEntry = regexp.MustCompile(`^Setup[A-Z]\w*(Routes|Pages)$`)
 
 func TestControllerMethodSize(t *testing.T) {
 	root := repoRoot(t)

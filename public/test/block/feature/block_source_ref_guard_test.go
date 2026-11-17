@@ -10,22 +10,15 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	json "go_wp/pkg/jsonx"
@@ -40,22 +33,30 @@ type refEnv struct {
 	templates *contenttemplateservice.Service
 }
 
-func newRefEnv(t *testing.T) *refEnv {
+func newRefEnv(t *testing.T, resolvers ...blockcontract.PresetResolver) *refEnv {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "块引用保护站点")
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks, nil, nil, nil, nil)
-	templates := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, nil)
-	presentations := presentationservice.NewService(presentationmodel.NewModel(db), templates, nil, projects, blocks, routes)
+	projects := projectservice.NewService(db)
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	var resolver blockcontract.PresetResolver
+	if len(resolvers) > 0 {
+		resolver = resolvers[0]
+	}
+	blocks := blockservice.NewService(db, projects, resolver)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	templates := contenttemplateservice.NewService(db, projects, nil)
+	presentations := presentationservice.NewService(db, templates, nil, projects, blocks, routes)
 
-	blocks.SetReferenceSources(pages, templates, presentations, projects)
-	blocks.SetStalePropagator(func(context.Context, string) error { return nil })
+	blocks.Link(blockservice.BlockLinkDeps{
+		StalePropagator: func(context.Context, string) error { return nil },
+		ReferenceSources: &blockservice.BlockReferenceSources{
+			Pages: pages, Templates: templates, Presentations: presentations, Projects: projects,
+		},
+	})
 	return &refEnv{t: t, db: db, projectID: projectID, blocks: blocks, templates: templates}
 }
 

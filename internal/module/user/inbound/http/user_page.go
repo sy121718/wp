@@ -11,9 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
-	gsessions "github.com/gorilla/sessions"
 	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
@@ -32,6 +29,10 @@ import (
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-contrib/sessions"
+	"github.com/gin-gonic/gin"
+	gsessions "github.com/gorilla/sessions"
 )
 
 const customerCohortPath = "/admin/customers/cohort"
@@ -200,33 +201,36 @@ type customerPageHandle struct {
 	membershipTiers membershipcontract.TierAdminPort
 }
 
-func (h *customerPageHandle) SetMembershipFilters(admin membershipcontract.AssignmentAdminPort, tiers membershipcontract.TierAdminPort) {
-	h.membershipAdmin = admin
-	h.membershipTiers = tiers
-}
-
-func (h *customerPageHandle) SetCustomerCohort(cohort ordercontract.CustomerCohortReader) {
-	h.cohort = cohort
-}
-
-func (h *customerPageHandle) SetCustomerRfm(rfm ordercontract.CustomerRfmReader) {
-	h.rfm = rfm
-}
-
-func (h *customerPageHandle) SetCustomerSegments(segments ordercontract.CustomerSegmentReader) {
-	h.segments = segments
-}
-
-func (h *customerPageHandle) SetCustomerGrowth(growth ordercontract.CustomerGrowthReader) {
-	h.growth = growth
+// CustomerPagePorts 是客户页需要的跨模块只读端口。
+//
+// 它们是构造型依赖（页面取数时直接读），不走 Set 注入：装配期给不齐就整页不挂，
+// 而不是先挂上一条「装配缺陷」的占位提示。
+type CustomerPagePorts struct {
+	Membership      membershipcontract.Reader
+	Growth          ordercontract.CustomerGrowthReader
+	Segments        ordercontract.CustomerSegmentReader
+	Rfm             ordercontract.CustomerRfmReader
+	Cohort          ordercontract.CustomerCohortReader
+	MembershipAdmin membershipcontract.AssignmentAdminPort
+	MembershipTiers membershipcontract.TierAdminPort
 }
 
 func NewCustomerPageHandle(
 	users usercontract.CustomerAdminPort,
 	orders ordercontract.CustomerOrderSummaryReader,
 	projects projectcontract.ProjectService,
+	ports CustomerPagePorts,
 ) *customerPageHandle {
-	return &customerPageHandle{users: users, orders: orders, projects: projects}
+	return &customerPageHandle{
+		users: users, orders: orders, projects: projects,
+		membership:      ports.Membership,
+		growth:          ports.Growth,
+		segments:        ports.Segments,
+		rfm:             ports.Rfm,
+		cohort:          ports.Cohort,
+		membershipAdmin: ports.MembershipAdmin,
+		membershipTiers: ports.MembershipTiers,
+	}
 }
 
 type customerFilter struct {
@@ -1577,13 +1581,6 @@ type customerMembershipView struct {
 	DiscountPercent int64
 
 	Notice customerMsg
-}
-
-func (h *customerPageHandle) SetMembershipDisplay(reader membershipcontract.Reader) {
-	if h == nil {
-		return
-	}
-	h.membership = reader
 }
 
 func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context, projectID string, userID uint64) customerMembershipView {

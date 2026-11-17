@@ -26,7 +26,7 @@ func newUnitService(t *testing.T) *pubservice.Service {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	support.SeedProjectRow(t, db, projectID, "publication 测试站点")
-	return pubservice.NewService(pubmodel.NewPublicationModel(db))
+	return pubservice.NewService(db)
 }
 
 var presentationFixtureSeq atomic.Int64

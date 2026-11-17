@@ -40,9 +40,12 @@ func (r actionTargetReferences) ListActionTargetReferences(ctx context.Context, 
 	return out, nil
 }
 
-// wireActionTargetReferences 把合并后的引用读口与失效端口接到会读取它们的发布源上：
+// WireActionTargetReferences 把合并后的引用读口与失效端口接到会读取它们的发布源上：
 // 页面与自动发布实例各收一份，任一处缺失都不装配（漏了就会把被引用的目标删掉）。
-func wireActionTargetReferences(pages, blocks, templates, presentations any,
+//
+// 四个读口（页面 / 区块 / 内容模板 / 自动发布实例）与失效端口都由启动层显式交出：
+// 跨模块合并属装配期接线，不留在模块路由里。
+func WireActionTargetReferences(pages, blocks, templates, presentations any,
 	invalidator source.ActionTargetInvalidator) error {
 	all := actionTargetReferences{}
 	for _, candidate := range []any{pages, blocks, templates, presentations} {

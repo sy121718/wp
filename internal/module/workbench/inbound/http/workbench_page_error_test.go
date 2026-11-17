@@ -3,6 +3,7 @@ package workbenchhttp
 import (
 	"context"
 	"errors"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -98,7 +99,7 @@ func TestWorkbenchPageErrorExitsAsJSONNotShell(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	router := newWorkbenchPageErrorRouter(t, New(&workbenchPageStub{}, nil, nil, nil, nil, nil, nil))
+	router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(&workbenchPageStub{}, nil, nil, nil, nil), &workbenchPageStub{}, nil, nil, nil, nil))
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench?lang=zh-CN", nil))
 
@@ -142,7 +143,7 @@ func TestWorkbenchPageErrorDistinguishesMissingParamPageGoneAndServerFault(t *te
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newWorkbenchPageErrorRouter(t, New(tc.stub, nil, nil, nil, nil, nil, nil))
+			router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(tc.stub, nil, nil, nil, nil), tc.stub, nil, nil, nil, nil))
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
 
@@ -174,7 +175,7 @@ func TestWorkbenchPageErrorTextFollowsRequestLanguage(t *testing.T) {
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			stub := &workbenchPageStub{projectErr: errors.New("stub: 取不到")}
-			router := newWorkbenchPageErrorRouter(t, New(stub, nil, nil, nil, nil, nil, nil))
+			router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(stub, nil, nil, nil, nil), stub, nil, nil, nil, nil))
 			req := httptest.NewRequest(http.MethodGet, "/workbench?id=page-1", nil)
 			req.Header.Set("Accept-Language", tc.lang)
 			rec := httptest.NewRecorder()
@@ -330,7 +331,7 @@ type workbenchModeDeps struct {
 
 func (d workbenchModeDeps) newHandle() *Handle {
 
-	h := New(d.pages, nil, d.blocks, nil, nil, d.contentTemplates, d.templatePreview)
+	h := New(workbenchservice.New(d.pages, nil, d.blocks, d.contentTemplates, nil), d.pages, nil, nil, d.templatePreview, nil)
 	h.SetInstanceOverrideDeps(d.instances)
 	return h
 }
@@ -364,8 +365,9 @@ func TestPluginInspectorSchemaMergeEncodeFailure(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	router := newWorkbenchPageErrorRouter(t, New(&workbenchPageStub{page: pageOK}, nil,
-		&workbenchBlockStub{}, injectBrokenComponentSchema(t), nil, nil, nil))
+	svc := workbenchservice.New(&workbenchPageStub{page: pageOK}, nil, &workbenchBlockStub{}, nil, nil)
+	svc.SetPlugins(injectBrokenComponentSchema(t))
+	router := newWorkbenchPageErrorRouter(t, New(svc, &workbenchPageStub{page: pageOK}, nil, nil, nil, nil))
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench?id=page-1&lang=zh-CN", nil))
 

@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 	"go_wp/public/test/support"
 )
@@ -41,7 +40,7 @@ func TestArtifactDetailEndpointShapes(t *testing.T) {
 		artifactID, pageID, uuid.NewString()).Error; err != nil {
 		t.Fatalf("准备产物行失败：%v", err)
 	}
-	svc := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	svc := artifactservice.NewService(db)
 	h := artifacthttp.ArtifactDetail(svc)
 
 	call := func(query string) *httptest.ResponseRecorder {

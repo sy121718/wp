@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
@@ -22,6 +21,8 @@ import (
 	"go_wp/pkg/uispec"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 const fabSessionKey = "admin-fab"
@@ -162,14 +163,13 @@ type McpPageHandle struct {
 	dir      aicontract.PermDirectory
 }
 
-func NewMcpPageHandle(tokens *aiservice.AccessTokenService, registry *mcp.Registry) *McpPageHandle {
-	return &McpPageHandle{tokens: tokens, registry: registry}
+// NewMcpPageHandle 构造 MCP 页句柄：配置端口与权限目录都是构造型依赖。
+//
+// 权限目录是 scope 选项名称的唯一来源（只来自数据库），这里不维护代码侧名称表。
+func NewMcpPageHandle(tokens *aiservice.AccessTokenService, registry *mcp.Registry,
+	config sysconfigcontract.Service, dir aicontract.PermDirectory) *McpPageHandle {
+	return &McpPageHandle{tokens: tokens, registry: registry, config: config, dir: dir}
 }
-
-func (h *McpPageHandle) SetConfigService(s sysconfigcontract.Service) { h.config = s }
-
-// SetPermDirectory 注入权限目录读口：scope 选项的名称只来自数据库，不维护代码侧名称表。
-func (h *McpPageHandle) SetPermDirectory(d aicontract.PermDirectory) { h.dir = d }
 
 func (h *McpPageHandle) Page(c *gin.Context) {
 	data := h.pageData(c)

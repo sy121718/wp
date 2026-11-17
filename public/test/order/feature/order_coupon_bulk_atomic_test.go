@@ -16,7 +16,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/bulkids"
 	"go_wp/pkg/facing"
@@ -40,14 +39,9 @@ func newCouponBulkFixture(t *testing.T) *couponBulkFixture {
 	}
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "券批量原子性工程")
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	coupons := ordermodel.NewCouponModel(db)
-	svc := orderservice.NewService(
-		ordermodel.NewOrderModel(db), ordermodel.NewOrderItemModel(db), ordermodel.NewOrderStatusLogModel(db),
-		coupons, ordermodel.NewReturnModel(db),
-		nil, nil, nil, nil,
-	)
-	svc.SetProjects(projects)
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, projects, nil, nil, nil, nil, nil)
 	return &couponBulkFixture{db: db, svc: svc, coupons: coupons, projectID: projectID}
 }
 

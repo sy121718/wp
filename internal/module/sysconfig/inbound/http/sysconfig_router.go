@@ -1,56 +1,40 @@
 package sysconfighttp
 
 import (
-	"context"
-	"go_wp/internal/middleware/builtin"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
-	pagecontract "go_wp/internal/module/page/contract"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/internal/middleware/builtin"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigi18nvalues "go_wp/internal/module/sysconfig/outbound/i18nvalues"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/wiring"
 )
 
-func init() {
-	wiring.Register[sysconfigcontract.Service](SetupSysConfigRoutes)
+// SetupSysConfigRoutes 只挂端点：配置服务由应用启动层构造后传入。
+func SetupSysConfigRoutes(g *mw.RouteGroup, svc *sysconfigservice.Service) {
+	if g == nil || svc == nil {
+		return
+	}
+	h := NewAdminHandle(svc)
+	group := g.Group("/sysconfig")
+	group.GET("/get", h.APIList)
+	group.POST("/save", h.APISave)
+	group.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
 }
 
-// SetupSysConfigRoutes 构造系统配置服务、挂 API 与后台页面，并把两个读口交给容器。
-func SetupSysConfigRoutes(caps *wiring.Caps) sysconfigcontract.Service {
-	svc := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(wiring.DB(caps)), func() {
-		i18n.Invalidate()
-		pages, ok := wiring.Try[pagecontract.PageService](caps)
-		if !ok {
-			return
-		}
-		if err := pages.MarkStaleForI18n(context.Background()); err != nil {
-			logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
-		}
-	})
+// RegisterI18nValueLoader 把系统配置接成 i18n 的运行期读数来源；服务构造后由应用启动层调用一次。
+func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
+	if svc == nil {
+		return
+	}
 	i18n.SetValueLoader(sysconfigi18nvalues.New(svc).Load)
-
-	h := NewAdminHandle(svc)
-
-	g := wiring.AuthorizedAPI(caps).Group("/sysconfig")
-	g.GET("/get", h.APIList)
-	g.POST("/save", h.APISave)
-	g.POST("/system/save", pageview.HTMLFragment, h.APISystemSave)
-
-	SetupSysConfigPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), h)
-	// 字典读口是配置服务的子集接口，容器按接口自动命中，不必再登记一次。
-	wiring.Provide(caps, svc)
-	return svc
 }
 
 func (h *AdminHandle) APIList(c *gin.Context) {

@@ -7,17 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 )
 
@@ -47,14 +44,13 @@ func presBlockContentStore(rows ...[4]string) *presContentStore {
 
 func (f *presFixture) wireBlocks(t *testing.T) {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(f.db), projects)
+	projects := projectservice.NewService(f.db)
+	blocks := blockservice.NewService(f.db, projects, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := f.content.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	f.pres = presentationservice.NewService(
-		presentationmodel.NewModel(f.db), f.templates, registry, projects, blocks, f.routes)
+	f.pres = presentationservice.NewService(f.db, f.templates, registry, projects, blocks, f.routes)
 }
 
 func TestPresentationBlockContentTranslation(t *testing.T) {
@@ -74,7 +70,7 @@ func TestPresentationBlockContentTranslation(t *testing.T) {
 		[4]string{"en-US", "core.text.text", "块内促销文案", "Promo in block"},
 	))
 
-	blockSvc := blockservice.NewService(blockmodel.NewBlockModel(f.db), projectservice.NewService(projectmodel.NewProjectModel(f.db)))
+	blockSvc := blockservice.NewService(f.db, projectservice.NewService(f.db), nil)
 	promo, err := blockSvc.Create(ctx, &blockdto.CreateReq{
 		ProjectID: f.projectID, Name: "促销条", Kind: "block",
 		Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pb1","type":"core.text","props":{"text":"块内促销文案"}}]}`),

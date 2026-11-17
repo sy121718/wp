@@ -11,13 +11,12 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
 func (f *fixture) secondProject(t *testing.T) string {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 	p, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "相关商品测试工程B"})
 	if err != nil {
 		t.Fatalf("创建第二个测试工程失败: %v", err)

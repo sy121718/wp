@@ -12,7 +12,6 @@ import (
 	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
@@ -135,9 +134,9 @@ func TestProductDetailPageRatingReadFailureIsNotNoRating(t *testing.T) {
 	support.SeedProjectRow(t, db, projectID, ratingFailureScene)
 	fx := seedRatingFailureFixture(t, db, projectID)
 
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: ratingFailureScene}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 
 	emptyView, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: fx.noRating})
@@ -165,9 +164,9 @@ func TestProductEditPageRatingReadFailureIsNotNoRating(t *testing.T) {
 	support.SeedProjectRow(t, db, projectID, ratingFailureScene)
 	fx := seedRatingFailureFixture(t, db, projectID)
 
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: ratingFailureScene}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 
 	emptyView, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: fx.noRating})

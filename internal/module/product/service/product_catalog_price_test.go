@@ -8,7 +8,6 @@ import (
 	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/public/test/support"
 )
@@ -55,7 +54,7 @@ func TestPublicCatalogPriceUsesEnabledCheapestVariant(t *testing.T) {
 	})
 
 	seedCatalogPublication(t, db, projectID, "product", productID, "detail", "zh-CN", "/p/price-scope", "")
-	s := productservice.NewService(productmodel.NewModel(db), newCatalogProjectStub(projectID, "zh-CN"), stubMasterDataChanges{})
+	s := productservice.NewService(db, newCatalogProjectStub(projectID, "zh-CN"), stubMasterDataChanges{}, nil)
 	out, err := s.PublicCatalog(context.Background(), &productdto.PublicCatalogReq{
 		ProjectID: projectID, Page: 1, PageSize: 12,
 	})

@@ -6,6 +6,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
+	adminservice "go_wp/internal/module/admin/service"
 	captcharouter "go_wp/internal/module/common/captcha/router"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -56,7 +57,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			api := e.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
-			adminhttp.SetupAdminRoutes(support.NewCaps(db, e, api))
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminservice.NewService(db))
 		},
 	})
 	if err != nil {

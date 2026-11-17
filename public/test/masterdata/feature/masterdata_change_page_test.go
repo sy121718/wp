@@ -1,19 +1,20 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
+
+	"github.com/gin-gonic/gin"
 )
 
 func newMasterDataPageEngine(t *testing.T) (*gin.Engine, *mdFixture) {

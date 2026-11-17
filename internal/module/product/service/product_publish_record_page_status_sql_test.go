@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
+
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -97,9 +97,9 @@ func TestPublishRecordsStatusFilterRunsBeforePagination(t *testing.T) {
 	liveID := tailIDs[0]
 	seedPublishInstance(t, db, projectID, liveID, true)
 
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "发布状态筛选顺序判据"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 
 	t.Run("已上线筛选只留那一个", func(t *testing.T) {

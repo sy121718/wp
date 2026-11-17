@@ -1,7 +1,6 @@
 package mailhttp
 
 import (
-	mw "go_wp/pkg/middleware"
 	"os"
 	"regexp"
 	"testing"
@@ -13,7 +12,7 @@ import (
 
 var (
 	mailPagePostRe = regexp.MustCompile(`pages\.POST\("([^"]+)",[^)\n]*?CasbinMiddlewareForPath(?:As)?\("(/api/[^"]+)"`)
-	mailAPIPostRe  = regexp.MustCompile(`g\.POST\("(/[^"]+)"`)
+	mailAPIPostRe  = regexp.MustCompile(`mail\.POST\("(/[^"]+)"`)
 )
 
 func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {
@@ -46,7 +45,7 @@ func TestMailPagePostRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	pages := r.Group("/admin")
-	setupMailPageRoutes(mw.NewRegistry(), pages, &mailPageRegisterStub{})
+	SetupMailPages(pages, &mailPageRegisterStub{})
 
 	registered := map[string]bool{}
 	for _, route := range r.Routes() {

@@ -13,24 +13,19 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
-	purchasemodel "go_wp/internal/module/purchase/model"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	"go_wp/pkg/i18n"
@@ -59,19 +54,17 @@ func newMDFixture(t *testing.T) *mdFixture {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变更记录测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	changes := masterdataservice.NewService(masterdatamodel.NewModel(db), projects)
-	inventory := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, changes)
+	changes := masterdataservice.NewService(db, projects)
+	inventory := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, changes, nil)
 	products.SetInventoryService(inventory)
 	inventory.SetVariantWarehouseStocks(products)
-	purchase := purchaseservice.NewService(purchasemodel.NewModel(db), projects)
-	purchase.SetVariantCost(products)
-	purchase.SetMasterDataChanges(changes)
+	purchase := purchaseservice.NewService(db, projects, nil, products, changes)
 	// JSON 出口的 message 从词库取词：把本用例库里的词条灌进缓存，
 	// 否则业务错误会退成归口文案（测试模板库只跑结构迁移，seed 由这里显式执行过）。
 	injectMasterDataWords(t, db)

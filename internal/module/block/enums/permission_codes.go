@@ -5,10 +5,10 @@ package blockenums
 
 const (
 	BlockBulkDelete = "block:bulk_delete"
-	BlockClone = "block:clone"
-	BlockCreate = "block:create"
-	BlockDelete = "block:delete"
-	BlockDetail = "block:detail"
-	BlockList = "block:list"
-	BlockUpdate = "block:update"
+	BlockClone      = "block:clone"
+	BlockCreate     = "block:create"
+	BlockDelete     = "block:delete"
+	BlockDetail     = "block:detail"
+	BlockList       = "block:list"
+	BlockUpdate     = "block:update"
 )

@@ -71,9 +71,6 @@ func renderMetaOf(t *testing.T, events []aidto.SessionEventItem) string {
 }
 
 func TestUIRenderToolRendersBlocksIntoMeta(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
-
 	const specJSON = `{"text":"见下表","blocks":[{"type":"table","source":"orders_top_products","limit":5}]}`
 	spec, err := uispec.Parse([]byte(specJSON))
 	if err != nil {
@@ -98,7 +95,8 @@ func TestUIRenderToolRendersBlocksIntoMeta(t *testing.T) {
 			},
 		},
 	}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "ui_render", uiRenderArgs(t, specJSON)),
@@ -136,9 +134,6 @@ func TestUIRenderToolRendersBlocksIntoMeta(t *testing.T) {
 }
 
 func TestUIRenderToolSkipsOversizeRender(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
-
 	const specJSON = `{"blocks":[{"type":"table","source":"orders_top_products"}]}`
 	spec, err := uispec.Parse([]byte(specJSON))
 	if err != nil {
@@ -157,7 +152,8 @@ func TestUIRenderToolSkipsOversizeRender(t *testing.T) {
 			"orders_top_products": {Text: "取到 2000 行", Status: aienums.ToolCallStatusOK, Data: uispec.TableData{Columns: []uispec.Column{{Label: "商品"}}, Rows: rows}},
 		},
 	}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "ui_render", uiRenderArgs(t, specJSON)),
@@ -174,9 +170,6 @@ func TestUIRenderToolSkipsOversizeRender(t *testing.T) {
 }
 
 func TestUIRenderToolWithoutDataSkipsRender(t *testing.T) {
-	sess, svc := newSessionChatService(t)
-	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
-
 	tools := &renderStubProvider{
 		specs: []aidto.ToolSpec{ordersSpec()},
 		byTool: map[string]aiservice.ToolRunResult{
@@ -187,7 +180,8 @@ func TestUIRenderToolWithoutDataSkipsRender(t *testing.T) {
 			},
 		},
 	}
-	sess.SetToolProvider(tools)
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	newChatProvider(t, svc, "sess-tools", aienums.ProtocolOpenAIResponses)
 
 	bodies := sessionChatUpstreamSeq(t, svc,
 		responsesFunctionCall("call_1", "orders_top_products", `{"limit":5}`),

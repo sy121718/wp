@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -58,7 +57,7 @@ func newBlockI18nEnv(t *testing.T) (pagecontract.PageService, string, string) {
 	t.Helper()
 	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 
 	header, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "站点页眉", Kind: "header",
@@ -169,7 +168,7 @@ func around(html, needle string) string {
 func TestPageBlockOnlyContentTranslation(t *testing.T) {
 	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 	header, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "站点页眉", Kind: "header",
 		Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hb1","type":"core.button","props":{"text":"页眉按钮","action":"internal","value":"/a"}}]}`),
@@ -221,7 +220,7 @@ func TestPageBlockOnlyContentTranslationDependency(t *testing.T) {
 	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
 	withLangPrefix(t)
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 	header, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "站点页眉", Kind: "header",
 		Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hb1","type":"core.button","props":{"text":"页眉按钮","action":"internal","value":"/a"}}]}`),

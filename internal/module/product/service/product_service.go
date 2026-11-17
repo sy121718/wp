@@ -1,6 +1,8 @@
 package productservice
 
 import (
+	"gorm.io/gorm"
+
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -61,16 +63,21 @@ func (s *Service) SetInventory(reader inventorycontract.ProductStockReader) { s.
 // changes 是必需依赖而不是可晚接的 setter：商品的每次写都要在同一个事务里记审计变更，
 // 缺它只能在运行到写路径时才炸，那是装配错误被发现得最晚的一种。nil 直接 panic，
 // 让装配期就报出「没接 masterdata」。
-func NewService(m *productmodel.Model, project projectcontract.ProjectService,
-	changes masterdatacontract.MasterDataService) *Service {
+// contentStore 是集合翻译的取词存储：nil 表示用库内实现，测试可传入计数实现观测查询次数。
+func NewService(db *gorm.DB, project projectcontract.ProjectService,
+	changes masterdatacontract.MasterDataService, contentStore i18n.ContentStore) *Service {
 	if changes == nil {
 		panic("productservice.NewService：缺少 masterdata 审计变更依赖")
 	}
-	return &Service{m: m, project: project, changes: changes}
-}
-
-func (s *Service) SetContentStore(store i18n.ContentStore) {
-	s.contentStore = store
+	if contentStore == nil {
+		contentStore = i18n.NewDBContentStore(db)
+	}
+	return &Service{
+		m:            productmodel.NewModel(db),
+		project:      project,
+		changes:      changes,
+		contentStore: contentStore,
+	}
 }
 
 func (s *Service) SetInventoryService(port inventorycontract.ProductStockPort) {

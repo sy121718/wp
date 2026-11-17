@@ -8,7 +8,6 @@ import (
 
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactenums "go_wp/internal/module/artifact/enums"
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
 	"go_wp/public/test/support"
 
@@ -31,7 +30,7 @@ func newService(t *testing.T) *artifactservice.Service {
 	t.Helper()
 	db := support.NewMigratedPGTestDBTranslateError(t)
 	seedArtifactFixtures(t, db)
-	return artifactservice.NewService(artifactmodel.NewArtifactModel(db))
+	return artifactservice.NewService(db)
 }
 
 const testProjectID = "dddddddd-0000-0000-0000-000000000001"

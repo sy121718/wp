@@ -1,6 +1,8 @@
 package feature
 
 import (
+	adminservice "go_wp/internal/module/admin/service"
+	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"testing"
 
@@ -12,7 +14,7 @@ import (
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	"go_wp/pkg/wiring"
+
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -84,15 +86,12 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminservice.NewService(db))
 
 			authorizedGroup := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
 			authorizedAPI := mw.NewRouteGroup(authorizedGroup)
 
-			projectCaps := wiring.New()
-			wiring.Provide(projectCaps, db)
-			wiring.Provide(projectCaps, authorizedAPI)
-			projecthttp.SetupProjectRoutes(projectCaps)
+			projecthttp.SetupProjectRoutes(authorizedAPI, projectservice.NewService(db))
 
 			authorizedGroup.GET("/ping", func(c *gin.Context) {
 				response.Success(c, gin.H{"pong": true})

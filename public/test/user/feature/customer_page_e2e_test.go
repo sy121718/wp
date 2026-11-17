@@ -20,7 +20,6 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
@@ -50,22 +49,15 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	}
 
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "客户页测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	users := userservice.NewService(usermodel.NewUserModel(db), nil, nil, nil, "测试站")
+	users := userservice.NewService(db, nil, "测试站")
 
-	orders := orderservice.NewService(
-		ordermodel.NewOrderModel(db),
-		ordermodel.NewOrderItemModel(db),
-		ordermodel.NewOrderStatusLogModel(db),
-		ordermodel.NewCouponModel(db),
-		ordermodel.NewReturnModel(db),
-		nil, nil, nil, nil,
-	)
+	orders := orderservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -74,7 +66,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	page := userhttp.NewCustomerPageHandle(users, orders, projects)
+	page := userhttp.NewCustomerPageHandle(users, orders, projects, userhttp.CustomerPagePorts{})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.GET("/admin/customers/detail", pageview.Slot(userhttp.CustomerDetailPageTemplate, pageview.RenderPage), page.CustomerDetailPage)
 	engine.POST("/api/customer/status", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).SetCustomerStatus)
@@ -230,9 +222,7 @@ func TestCustomerPageE2EListDetailAndWrites(t *testing.T) {
 
 	t.Run("解析出的订单摘要与订单模块的契约一致", func(t *testing.T) {
 
-		orders := orderservice.NewService(
-			env.orders, ordermodel.NewOrderItemModel(env.db), ordermodel.NewOrderStatusLogModel(env.db),
-			ordermodel.NewCouponModel(env.db), ordermodel.NewReturnModel(env.db), nil, nil, nil, nil)
+		orders := orderservice.NewService(env.db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		res, err := orders.CustomerOrderSummaryOf(context.Background(), &orderdto.CustomerOrderSummaryReq{
 			ProjectID: env.project, UserID: customer.ID,
 		})

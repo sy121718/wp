@@ -34,7 +34,7 @@ func TestCanonicalSourceID(t *testing.T) {
 }
 
 func TestEnqueueRejectsNonUUIDSourceID(t *testing.T) {
-	svc := NewService(buildmodel.NewModel(nil))
+	svc := NewService(nil)
 	for _, c := range []struct {
 		sourceType, sourceID string
 	}{
@@ -56,7 +56,7 @@ func TestEnqueueRejectsNonUUIDSourceID(t *testing.T) {
 }
 
 func TestEnqueueRejectsMenuStaleFromGenericEntry(t *testing.T) {
-	svc := NewService(buildmodel.NewModel(nil))
+	svc := NewService(nil)
 	_, _, err := svc.Enqueue(context.Background(), &builddto.EnqueueReq{
 		SourceType: buildmodel.SourceTypeMenuStale,
 		SourceID:   "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f:header",

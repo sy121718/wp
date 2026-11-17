@@ -21,7 +21,7 @@ func newLocaleService(t *testing.T) (*projectservice.Service, string) {
 	if err := db.AutoMigrate(&projectmodel.ProjectEntity{}, &projectmodel.LocaleEntity{}); err != nil {
 		t.Fatalf("AutoMigrate projects/project_locales 失败: %v", err)
 	}
-	svc := projectservice.NewService(projectmodel.NewProjectModel(db))
+	svc := projectservice.NewService(db)
 	project, err := svc.Create(context.Background(), &projectdto.CreateReq{Name: "语言清单测试工程"})
 	if err != nil {
 		t.Fatalf("创建工程失败: %v", err)

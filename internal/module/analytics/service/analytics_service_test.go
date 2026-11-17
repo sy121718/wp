@@ -14,7 +14,7 @@ import (
 func fixedNow() time.Time { return time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC) }
 
 func newTestService() *Service {
-	s := NewService(nil, "test-pepper")
+	s := NewService(nil, nil, "test-pepper")
 	s.now = fixedNow
 	return s
 }
@@ -133,7 +133,7 @@ func TestHashAnon(t *testing.T) {
 		t.Error("不同输入撞哈希")
 	}
 
-	other := NewService(nil, "other-pepper")
+	other := NewService(nil, nil, "other-pepper")
 	if s.hashAnon("same") == other.hashAnon("same") {
 		t.Error("不同 pepper 得到同一哈希")
 	}

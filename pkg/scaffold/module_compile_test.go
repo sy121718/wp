@@ -209,7 +209,6 @@ import (
 	memberdto "__ROOT__/internal/module/member/dto"
 	memberhttp "__ROOT__/internal/module/member/inbound/http"
 	memberservice "__ROOT__/internal/module/member/service"
-	membermodel "__ROOT__/internal/module/member/model"
 	"__ROOT__/pkg/enums"
 	"__ROOT__/pkg/facing"
 	json "__ROOT__/pkg/jsonx"
@@ -317,7 +316,7 @@ func TestServiceRejectsNilAndEmptyWithoutPanic(t *testing.T) {
 }
 
 func TestServiceMapsNotFoundTo404(t *testing.T) {
-	svc := memberservice.NewService(membermodel.NewDemoModel(stubDB(t, "", nil)))
+	svc := memberservice.NewService(stubDB(t, "", nil))
 	_, err := svc.GetDemo(context.Background(), &memberdto.DemoReq{ID: sampleUUID})
 	if status, ok := facing.StatusOf(err); !ok || status != http.StatusNotFound {
 		t.Fatalf("err=%v，want 404 业务错误", err)
@@ -332,7 +331,7 @@ func TestServiceMapsNotFoundTo404(t *testing.T) {
 
 func TestServicePassesThroughInternalDBError(t *testing.T) {
 	boom := errors.New("ERROR: relation \"member_demo\" does not exist (SQLSTATE 42P01)")
-	svc := memberservice.NewService(membermodel.NewDemoModel(stubDB(t, "", boom)))
+	svc := memberservice.NewService(stubDB(t, "", boom))
 	_, err := svc.GetDemo(context.Background(), &memberdto.DemoReq{ID: sampleUUID})
 	if err == nil {
 		t.Fatal("数据库错误不应被吞掉")

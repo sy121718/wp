@@ -1,8 +1,8 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"fmt"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,7 +14,6 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/inbound/http"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 
@@ -27,7 +26,7 @@ func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.C
 	if db == nil {
 		return nil, nil, nil
 	}
-	svc := contentservice.NewService(contentmodel.NewModel(db))
+	svc := contentservice.NewService(db, nil, nil)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)

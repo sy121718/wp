@@ -18,13 +18,10 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 
 	"go_wp/internal/middleware/adminctx"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -86,8 +83,8 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	}
 	counter := &tagQueryCounter{}
 	counted := db.Session(&gorm.Session{Logger: counter})
-	projects := projectservice.NewService(projectmodel.NewProjectModel(counted))
-	svc := productservice.NewService(productmodel.NewModel(counted), projects, masterdataservice.NewService(masterdatamodel.NewModel(counted), projects))
+	projects := projectservice.NewService(counted)
+	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -103,9 +100,9 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	h := producthttp.NewProductPageHandle(svc, svc)
+	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-tags", pageview.UseRenderer(pageview.RenderPage), h.ProductTagsPage)
-	engine.GET("/api/product/tag/products", producthttp.NewProductHandle(svc).ListTagProducts)
+	engine.GET("/api/product/tag/products", producthttp.NewProductHandle(svc, productservice.DetailTemplateDeps{}, nil).ListTagProducts)
 	return &tagPageFixture{engine: engine, db: db, projects: projects, counter: counter}
 }
 

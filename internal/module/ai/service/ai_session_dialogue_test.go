@@ -53,7 +53,7 @@ func TestTailDialogueTurnsDropsDanglingUser(t *testing.T) {
 
 func TestRecentDialogueRejectsEmptyKey(t *testing.T) {
 
-	svc := NewSessionService(nil)
+	svc := NewSessionService(nil, nil, nil, nil, nil, nil)
 	if _, err := svc.RecentDialogue(context.Background(), "  ", 0, 0); err == nil {
 		t.Error("空会话键应当报错")
 	}

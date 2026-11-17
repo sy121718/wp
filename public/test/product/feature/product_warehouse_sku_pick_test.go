@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	productinventory "go_wp/internal/module/product/outbound/inventory"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
@@ -15,10 +16,8 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -26,7 +25,6 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -55,13 +53,13 @@ func newWPickFixture(t *testing.T) *wpickFixture {
 		return nil
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "从仓库选 SKU 测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 	sz, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
@@ -81,7 +79,7 @@ func newWPickFixture(t *testing.T) *wpickFixture {
 		db: db, projectID: project.ID, sz: sz, sh: sh,
 	}
 	fx.rewireProducts = func(changes masterdatacontract.MasterDataService) {
-		fx.products = productservice.NewService(productmodel.NewModel(db), projects, changes)
+		fx.products = productservice.NewService(db, projects, changes, nil)
 		fx.products.SetInventoryService(inv)
 	}
 	return fx
@@ -440,8 +438,8 @@ func TestNewPageRendersWarehouseSKUCatalog(t *testing.T) {
 		}
 	})
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-	handle.SetInventoryDeps(f.inventory)
+	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
 

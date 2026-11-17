@@ -5,13 +5,15 @@ import (
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookmodel "go_wp/internal/module/webhook/model"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/public/test/support"
 )
 
-func newClaimFixture(t *testing.T) (*webhookmodel.WebhookModel, *webhookmodel.WebhookDeliveryEntity) {
+func newClaimFixture(t *testing.T) (*webhookmodel.WebhookModel, *webhookmodel.WebhookDeliveryEntity, *gorm.DB) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	m := webhookmodel.NewWebhookModel(db)
@@ -33,7 +35,7 @@ func newClaimFixture(t *testing.T) (*webhookmodel.WebhookModel, *webhookmodel.We
 	if err := m.CreateDelivery(ctx, d); err != nil {
 		t.Fatalf("建投递日志失败: %v", err)
 	}
-	return m, d
+	return m, d, db
 }
 
 func reload(t *testing.T, m *webhookmodel.WebhookModel, id uint64) *webhookmodel.WebhookDeliveryEntity {
@@ -47,7 +49,7 @@ func reload(t *testing.T, m *webhookmodel.WebhookModel, id uint64) *webhookmodel
 
 func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 	ctx := context.Background()
-	m, d := newClaimFixture(t)
+	m, d, _ := newClaimFixture(t)
 
 	if ok, err := m.MarkDeliveryResult(ctx, d.ID, webhookenums.DeliveryStatusDelivered, 200, "", time.Now()); err != nil || ok {
 		t.Fatalf("未认领的行不应能落定终态：affected=%v err=%v", ok, err)
@@ -92,7 +94,7 @@ func TestWebhookDeliveryClaimExclusive(t *testing.T) {
 
 func TestWebhookDeliveryLeaseReclaim(t *testing.T) {
 	ctx := context.Background()
-	m, d := newClaimFixture(t)
+	m, d, _ := newClaimFixture(t)
 
 	claimAt := time.Now()
 	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, claimAt); err != nil || !ok {
@@ -119,7 +121,7 @@ func TestWebhookDeliveryLeaseReclaim(t *testing.T) {
 
 func TestWebhookDeliveryReleaseClaim(t *testing.T) {
 	ctx := context.Background()
-	m, d := newClaimFixture(t)
+	m, d, _ := newClaimFixture(t)
 
 	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
 		t.Fatalf("首次认领应成功：%v/%v", ok, err)
@@ -138,7 +140,7 @@ func TestWebhookDeliveryReleaseClaim(t *testing.T) {
 
 func TestWebhookStaleDeliveryListing(t *testing.T) {
 	ctx := context.Background()
-	m, fresh := newClaimFixture(t)
+	m, fresh, db := newClaimFixture(t)
 
 	old := &webhookmodel.WebhookDeliveryEntity{
 		EndpointID: fresh.EndpointID, EventType: "order.paid", Payload: "{}",
@@ -179,7 +181,7 @@ func TestWebhookStaleDeliveryListing(t *testing.T) {
 		t.Fatalf("刚创建的 pending 不该进重放名单（会变成重复投递）：%v", seen)
 	}
 
-	svc := webhookservice.NewService(m)
+	svc := webhookservice.NewService(db, "")
 	report, err := svc.ReplayPendingDeliveries(ctx, &webhookservice.ReplayPendingDeliveriesReq{Limit: 50})
 	if err != nil {
 		t.Fatalf("重放失败: %v", err)
@@ -204,7 +206,7 @@ func TestWebhookStaleDeliveryListing(t *testing.T) {
 
 func TestWebhookRetryOnlyFromFailed(t *testing.T) {
 	ctx := context.Background()
-	m, d := newClaimFixture(t)
+	m, d, _ := newClaimFixture(t)
 
 	if ok, err := m.ClaimDelivery(ctx, d.ID, 5*time.Minute, time.Now()); err != nil || !ok {
 		t.Fatalf("认领应成功：%v/%v", ok, err)

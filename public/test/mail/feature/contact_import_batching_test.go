@@ -57,7 +57,7 @@ func importFixture(t *testing.T, counter *sqlCounter) (*mailservice.Service, *ma
 	db := support.NewMigratedPGTestDB(t)
 	db = db.Session(&gorm.Session{Logger: counter})
 	m := mailmodel.NewMailModel(db)
-	return mailservice.NewService(m), m
+	return mailservice.NewService(db, ""), m
 }
 
 func TestImportWriteStatementProfile(t *testing.T) {

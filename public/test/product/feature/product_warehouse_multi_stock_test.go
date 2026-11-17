@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	productinventory "go_wp/internal/module/product/outbound/inventory"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"net/http"
@@ -496,8 +497,8 @@ func TestProductPageCreateMultiWarehouseForm(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-	handle.SetInventoryDeps(f.inventory)
+	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
@@ -620,8 +621,8 @@ func TestProductsPageStockColumnRendersThreeStates(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-	handle.SetInventoryDeps(f.inventory)
+	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
 	rec := httptest.NewRecorder()
@@ -673,9 +674,8 @@ func TestProductsPageStockUnknownRendersFailure(t *testing.T) {
 	grantProductPerms(engine)
 
 	f.products.SetInventoryService(stockFailurePort{ProductStockPort: f.inventory, err: errors.New("injected: 库存读失败")})
-	handle := producthttp.NewProductPageHandle(f.products, f.products)
-
-	handle.SetInventoryDeps(f.inventory)
+	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
 	rec := httptest.NewRecorder()

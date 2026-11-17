@@ -5,12 +5,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/google/uuid"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
+
+	"github.com/google/uuid"
 )
 
 func TestProductPricingHistoryRowsMatchPerBatchDetailPath(t *testing.T) {
@@ -18,9 +18,9 @@ func TestProductPricingHistoryRowsMatchPerBatchDetailPath(t *testing.T) {
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "调价记录对账")
 	seedPricingHistoryFixture(t, db, projectID, []int{2, 0, 3})
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "调价记录对账"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 	history, err := s.ListPriceAdjustments(ctx, &productdto.ListPriceAdjustmentReq{ProjectID: projectID, Limit: 10, IncludeItems: true})
 	if err != nil {

@@ -8,27 +8,19 @@ import (
 
 	"gorm.io/gorm"
 
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	contentdto "go_wp/internal/module/content/dto"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
@@ -64,24 +56,24 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "导航写端口工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	contentSvc := contentservice.NewService(contentmodel.NewModel(db))
+	contentSvc := contentservice.NewService(db, nil, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册实体类型失败: %v", err)
 	}
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	pubSvc := pubservice.NewService(pubmodel.NewPublicationModel(db))
+	tplSvc := contenttemplateservice.NewService(db, projects, registry)
+	pubSvc := pubservice.NewService(db)
 	var routes pubcontract.PublicationService = pubSvc
-	presSvc := presentationservice.NewService(presentationmodel.NewModel(db), tplSvc, registry, projects, nil, routes)
-	navSvc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
+	navSvc := navigationservice.NewService(db, projects)
 	presSvc.SetNavigationService(navSvc)
 
-	pageSvc := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 
 	fixture := &navWriteFixture{
 		db: db, projectID: project.ID, navSvc: navSvc, presSvc: presSvc, pageSvc: pageSvc,
@@ -105,7 +97,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 
 func (f *navWriteFixture) buildSvcTx() *buildservice.Service {
 	if f.buildSvc == nil {
-		f.buildSvc = buildservice.NewService(buildmodel.NewModel(f.db))
+		f.buildSvc = buildservice.NewService(f.db)
 	}
 	return f.buildSvc
 }

@@ -13,14 +13,11 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 
 	"go_wp/public/test/support"
@@ -85,8 +82,8 @@ func newBulkFixture(t *testing.T) *bulkFixture {
 	}
 	counter := &bulkQueryCounter{}
 	counted := db.Session(&gorm.Session{Logger: counter})
-	projects := projectservice.NewService(projectmodel.NewProjectModel(counted))
-	svc := productservice.NewService(productmodel.NewModel(counted), projects, masterdataservice.NewService(masterdatamodel.NewModel(counted), projects))
+	projects := projectservice.NewService(counted)
+	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
 	return &bulkFixture{db: db, svc: svc, projects: projects, counter: counter}
 }
 

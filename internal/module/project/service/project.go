@@ -41,8 +41,9 @@ func (s *Service) SetStructureTemplateOptionsPort(p projectcontract.StructureTem
 
 func (s *Service) SetLocaleRetirePort(port projectcontract.LocaleRetirePort) { s.retire = port }
 
-func NewService(model *projectmodel.Model) *Service {
-	return &Service{model: model}
+// NewService 接数据库句柄，在本模块内组合 Model。
+func NewService(db *gorm.DB) *Service {
+	return &Service{model: projectmodel.NewProjectModel(db)}
 }
 
 var (

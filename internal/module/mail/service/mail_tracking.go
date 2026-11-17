@@ -256,7 +256,7 @@ func handleTrackEvent(db *gorm.DB) queue.Handler {
 			return err
 		}
 
-		svc := NewService(m)
+		svc := NewService(db, "")
 		switch p.EventType {
 		case mailmodel.EventTypeOpen:
 			svc.OnEmailOpened(ctx, p.ContactID)

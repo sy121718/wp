@@ -4,12 +4,10 @@ import (
 	"context"
 	"testing"
 
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -47,8 +45,8 @@ func TestMcpToggleKeepsOtherKeysAndRejectsStaleVersion(t *testing.T) {
 		t.Fatalf("准备同组其它键应当命中 1 行（ai 组），实际 %d 行 —— 说明 seed 没种上", res.RowsAffected)
 	}
 
-	cfg := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(db), nil)
-	tokens := aiservice.NewAccessTokenService(aimodel.NewAccessTokenModel(db))
+	cfg := sysconfigservice.NewService(db, nil)
+	tokens := aiservice.NewAccessTokenService(db, nil)
 
 	if tokens.McpEnabled(ctx, cfg) {
 		t.Fatal("默认应为关闭（548 迁移里是 false）")

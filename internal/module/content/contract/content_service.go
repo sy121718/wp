@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	"go_wp/internal/module/content/dto"
+	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/builder/source"
 )
 
@@ -144,8 +144,6 @@ type ContentService interface {
 	ResolverFor(ctx context.Context, entityType, entityID string) (r source.ContentResolver, err error)
 
 	RegisterEntityTypes(reg source.EntitySourceRegistry) error
-
-	SetDependencyInvalidator(inv DependencyInvalidator)
 }
 
 type DependencyInvalidator interface {

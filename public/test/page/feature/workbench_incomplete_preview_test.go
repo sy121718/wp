@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -31,7 +32,7 @@ func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handle := workbenchhttp.New(svc, nil, nil, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := gin.New()
 	router.POST("/workbench/preview", handle.PreviewDraft)
 	body := url.Values{"id": {created.ID}, "expectedVersion": {"1"}, "draftDocument": {document}, "editor": {"1"}}.Encode()

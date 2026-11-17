@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
@@ -20,6 +19,8 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/spf13/viper"
 )
@@ -61,7 +62,7 @@ func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationSe
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc)
+	h := NewHandle(svc, nil)
 	engine.POST("/api/navigation/delete", pageview.HTMLFragment, h.Delete)
 	engine.POST("/api/navigation/delete-bulk", pageview.HTMLFragment, h.DeleteBulk)
 	return engine

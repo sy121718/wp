@@ -515,6 +515,7 @@ func normalizeStockSKU(code, warehouseCode string) (bare string, err error) {
 }
 
 var _ inventorycontract.ProductStockPort = (*Service)(nil)
+var _ inventorycontract.StockSKUReader = (*Service)(nil)
 
 func (s *Service) StockFactsByStockIDs(ctx context.Context, projectID string, stockIDs []string) (facts []*inventorycontract.StockFact, err error) {
 	pid, err := s.resolveProjectID(ctx, projectID)

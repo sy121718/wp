@@ -1,36 +1,25 @@
 package membershiphttp
 
 import (
-	"context"
-	"errors"
+	"github.com/gin-gonic/gin"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
-	membershipmodel "go_wp/internal/module/membership/model"
-	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/lifecycle"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/wiring"
 )
 
-func init() {
-	wiring.Register[membershipcontract.MembershipService](SetupMembershipRoutes)
-}
-
-// SetupMembershipRoutes 是会员模块唯一入口：取依赖、构造服务、挂 API 与后台页面组、
-// 注册会员工具、登记等级重算循环，交出会员能力。
+// SetupMembershipRoutes 只建 Handle 并注册路由：服务由启动层构造后传入。
 //
-// 消费额批量只读来自订单模块，两者相互取用会成环，延迟到 Resolve 阶段接线。
-func SetupMembershipRoutes(caps *wiring.Caps) membershipcontract.MembershipService {
-	db := wiring.DB(caps)
-	projects := wiring.Must[projectcontract.ProjectService](caps)
-
-	svc := membershipservice.NewService(membershipmodel.NewModel(db), projects)
-	var member membershipcontract.MembershipService = svc
+// 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
+func SetupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+	member membershipcontract.MembershipService, projects projectcontract.ProjectService) {
+	if api == nil {
+		return
+	}
 	handle := NewHandle(member)
 
-	g := wiring.AuthorizedAPI(caps).Group("/membership")
+	g := api.Group("/membership")
 
 	g.GET("/tier/list", handle.ListTiers)
 	g.GET("/tier/get", handle.GetTier)
@@ -47,44 +36,5 @@ func SetupMembershipRoutes(caps *wiring.Caps) membershipcontract.MembershipServi
 
 	g.POST("/recalc", pageview.HTMLFragment, handle.Recalc)
 
-	SetupMembershipPages(wiring.RouteRegistry(caps), wiring.AdminPages(caps), svc, projects)
-
-	if memberTools, err := membershipmcp.Tools(member); err != nil {
-		panic("会员工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(memberTools...); err != nil {
-		panic("会员工具注册失败：" + err.Error())
-	}
-
-	memberWriter, ok := member.(membershipcontract.Writer)
-	if !ok {
-		panic("会员模块未实现写工具所需的 Writer，装配缺陷")
-	}
-	if memberWriteTools, err := membershipmcp.WriteTools(memberWriter); err != nil {
-		panic("会员写工具装配失败：" + err.Error())
-	} else if err := wiring.Tools(caps).RegisterAll(memberWriteTools...); err != nil {
-		panic("会员写工具注册失败：" + err.Error())
-	}
-
-	// 消费额来源：等级重算按订单的已付金额累计（必需）。
-	wiring.Require[membershipcontract.PurchaseSource](caps,
-		"会员等级重算需要订单消费额", func(source membershipcontract.PurchaseSource) error {
-			setter, ok := member.(interface {
-				SetPurchaseSource(membershipcontract.PurchaseSource)
-			})
-			if !ok {
-				return errors.New("会员模块未提供消费额来源注入点（SetPurchaseSource）")
-			}
-			setter.SetPurchaseSource(source)
-			return nil
-		})
-
-	concrete, ok := member.(*membershipservice.Service)
-	if !ok {
-		panic("会员模块装配返回的不是具体 service（等级重算循环无法启动）")
-	}
-	caps.AddTasks(lifecycle.BackgroundTask{Name: "membership.recalc", Start: func(ctx context.Context) func() {
-		return concrete.StartRecalcScheduler(ctx)
-	}})
-	wiring.Provide(caps, member)
-	return member
+	SetupMembershipPages(adminPages, member, projects)
 }

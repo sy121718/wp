@@ -1,7 +1,6 @@
 package feature
 
 import (
-	mw "go_wp/pkg/middleware"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -41,11 +40,11 @@ func seedArticle(t *testing.T, f *detailFixture, title, slug, excerpt string) st
 
 func searchJSON(t *testing.T, f *detailFixture, q string) contentcontract.PublicSearchData {
 	t.Helper()
-	contents := contentservice.NewService(contentmodel.NewModel(f.db))
+	contents := contentservice.NewService(f.db, nil, nil)
 	reader := contentservice.NewPublicSearchService(contents, f.products, f.pres)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	contenthttp.SetupContentPublicRoutes(mw.NewRegistry(), engine, reader)
+	contenthttp.SetupContentPublicRoutes(engine, reader)
 	rec := httptest.NewRecorder()
 	params := url.Values{"projectId": {f.projectID}, "q": {q}}
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/search?"+params.Encode(), nil))

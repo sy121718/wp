@@ -10,10 +10,10 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
+	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/auth"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -76,10 +76,7 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 	api := mw.NewRouteGroup(r.Group("/api", func(c *gin.Context) {
 		c.Set("user_id", int64(987654321))
 	}, builtin.CasbinMiddleware()))
-	pubCaps := wiring.New()
-	wiring.Provide(pubCaps, db)
-	wiring.Provide(pubCaps, api)
-	pubhttp.SetupPublicationRoutes(pubCaps)
+	pubhttp.SetupPublicationRoutes(api, pubservice.NewService(db))
 	request := func() int {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="))

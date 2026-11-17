@@ -1,9 +1,10 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
 	"errors"
+	workbenchservice "go_wp/internal/module/workbench/service"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,20 +13,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/pkg/builder/core"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 	"go_wp/public/test/support"
 )
 
@@ -64,7 +62,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "结构模板工作台测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
@@ -73,12 +71,12 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	if err := registry.Register(workbenchStubEntitySource{entityType: "article"}); err != nil {
 		t.Fatalf("注册实体类型 article 失败：%v", err)
 	}
-	templatesSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, registry)
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, blocks, nil, nil, nil, nil)
+	templatesSvc := contenttemplateservice.NewService(db, projects, registry)
+	blocks := blockservice.NewService(db, projects, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil, nil)
 
 	previewPort := &workbenchRecorderPreviewPort{}
-	h := workbenchhttp.New(pages, projects, blocks, nil, nil, templatesSvc, previewPort)
+	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, previewPort, nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()

@@ -18,18 +18,14 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	purchasestock "go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	purchasecontract "go_wp/internal/module/purchase/contract"
-	purchasemodel "go_wp/internal/module/purchase/model"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	"go_wp/public/schema"
@@ -75,16 +71,16 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 		words[r.ItemKey][r.Lang] = r.Value
 	}
 	i18n.InjectForTest(words, nil)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "采购测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, stubMasterDataChanges{})
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, stubMasterDataChanges{}, nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
-	purchase := purchaseservice.NewService(purchasemodel.NewModel(db), projects)
+
 	lookup, ok := any(inv).(inventorycontract.ProductStockLookup)
 	if !ok {
 		t.Fatalf("库存 service 未实现 ProductStockLookup（契约漂移）")
@@ -94,8 +90,7 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 		t.Fatalf("库存 service 未实现 BatchStockWriter（契约漂移）")
 	}
 	stock := purchasestock.New(inv, lookup, batch)
-	purchase.SetStock(stock)
-	purchase.SetVariantCost(products)
+	purchase := purchaseservice.NewService(db, projects, stock, products, nil)
 	return &purchaseFixture{
 		purchase: purchase, stock: stock, inventory: inv, products: products,
 		db: db, projects: projects, projectID: project.ID,

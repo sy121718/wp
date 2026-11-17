@@ -459,11 +459,7 @@ func handleVariantTask(db *gorm.DB) func(ctx context.Context, payload []byte) er
 		if p.AttachmentID == 0 {
 			return errors.New("变体任务载荷缺少 attachment_id")
 		}
-		svc := NewService(
-			mediamodel.NewAttachmentModel(db),
-			mediamodel.NewFileCategoryModel(db),
-			mediamodel.NewMediaVariantModel(db),
-		)
+		svc := NewService(db)
 		_, err := svc.GenerateVariants(ctx, p.AttachmentID)
 		if err != nil {
 			switch err.Error() {

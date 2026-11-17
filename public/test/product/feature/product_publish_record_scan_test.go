@@ -10,10 +10,8 @@ import (
 	"gorm.io/gorm"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -30,13 +28,13 @@ func (s scanProjectStub) List(context.Context) ([]projectdto.ProjectResp, error)
 func newScanService(t *testing.T, db *gorm.DB, projectID string, changes masterdatacontract.MasterDataService) *productservice.Service {
 	t.Helper()
 	if changes == nil {
-		changes = masterdataservice.NewService(masterdatamodel.NewModel(db), scanProjectStub{
+		changes = masterdataservice.NewService(db, scanProjectStub{
 			rows: []projectdto.ProjectResp{{ID: projectID, Name: "发布记录整页读取"}},
 		})
 	}
-	return productservice.NewService(productmodel.NewModel(db), scanProjectStub{
+	return productservice.NewService(db, scanProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "发布记录整页读取"}},
-	}, changes)
+	}, changes, nil)
 }
 
 // seedScanProducts 造 rows 个商品：sort 与 create_time 同步递增（0..rows-1），

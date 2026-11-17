@@ -30,11 +30,8 @@ func (r *controlledPresetResolver) ResolvePreset(_ context.Context, key string, 
 }
 
 func TestBusinessPresetCreatePersistsAuthorityAndRejectsConflicts(t *testing.T) {
-	env := newRefEnv(t)
 	resolver := &controlledPresetResolver{}
-	env.blocks.(interface {
-		SetPresetResolver(blockcontract.PresetResolver)
-	}).SetPresetResolver(resolver)
+	env := newRefEnv(t, resolver)
 	ctx := context.Background()
 	created, err := env.blocks.Create(ctx, &blockdto.CreateReq{ProjectID: env.projectID, Name: "账号中心", PresetKey: "test.account", PresetVersion: 2})
 	if err != nil {
@@ -94,10 +91,7 @@ func TestBusinessPresetWithoutRegistryCannotCreate(t *testing.T) {
 }
 
 func TestBusinessPresetConcurrentNamesRejectWithConflict(t *testing.T) {
-	env := newRefEnv(t)
-	env.blocks.(interface {
-		SetPresetResolver(blockcontract.PresetResolver)
-	}).SetPresetResolver(&controlledPresetResolver{})
+	env := newRefEnv(t, &controlledPresetResolver{})
 	const workers = 4
 	var arrived atomic.Int32
 	barrier := make(chan struct{})

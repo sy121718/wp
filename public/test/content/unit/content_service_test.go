@@ -16,6 +16,12 @@ import (
 
 func newService(t *testing.T) *contentservice.Service {
 	t.Helper()
+	return newServiceWith(t, nil)
+}
+
+// newServiceWith 按显式构造形态建服务：依赖失效端口是构造参数，不再是装配期 setter。
+func newServiceWith(t *testing.T, invalidator contentcontract.DependencyInvalidator) *contentservice.Service {
+	t.Helper()
 	db, err := support.NewPGTestDB(t)
 	if err != nil {
 		t.Skipf("本地 PostgreSQL 不可用：%v", err)
@@ -24,7 +30,7 @@ func newService(t *testing.T) *contentservice.Service {
 	if err := db.AutoMigrate(&contentmodel.Entity{}); err != nil {
 		t.Fatalf("AutoMigrate 失败: %v", err)
 	}
-	return contentservice.NewService(contentmodel.NewModel(db))
+	return contentservice.NewService(db, invalidator, nil)
 }
 
 func TestContentCRUD(t *testing.T) {

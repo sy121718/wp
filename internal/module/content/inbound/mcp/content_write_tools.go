@@ -232,3 +232,17 @@ func contentDataSchema(desc string) mcp.Schema {
 	}
 	return mcp.Object(desc, props)
 }
+
+// RegisterContentTools 把内容的查找 / 读 / 写工具登记到 MCP 目录，由启动层调用。
+// store 是写工具的幂等存储，全仓只有 ai 模块的那一份，由启动层传入。
+func RegisterContentTools(reg *mcp.Registry, svc contentcontract.ContentService,
+	store mcp.IdempotencyStore) error {
+	if reg == nil {
+		return errors.New("contentmcp: 工具注册表缺失（装配期接线错误）")
+	}
+	tools, err := Tools(svc, svc, store)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(tools...)
+}

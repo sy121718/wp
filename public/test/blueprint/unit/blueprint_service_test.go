@@ -29,7 +29,7 @@ func newService(t *testing.T) (*blueprintservice.Service, *gorm.DB) {
 	if err := db.AutoMigrate(&blueprintmodel.BlueprintEntity{}, &blueprintmodel.VersionEntity{}); err != nil {
 		t.Fatalf("AutoMigrate 失败: %v", err)
 	}
-	return blueprintservice.NewService(blueprintmodel.NewModel(db)), db
+	return blueprintservice.NewService(db), db
 }
 
 func TestBlueprintCreate(t *testing.T) {

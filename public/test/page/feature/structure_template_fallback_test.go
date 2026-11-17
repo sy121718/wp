@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
@@ -21,7 +20,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
@@ -56,8 +54,8 @@ func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.Pag
 	if !ok {
 		t.Fatal("page service 未暴露结构模板端口注入点（SetStructureTemplatePort）")
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	tplSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, core.NewEntitySourceRegistry())
+	projects := projectservice.NewService(db)
+	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	setter.SetStructureTemplatePort(structureTemplatePortForTest{svc: tplSvc})
 	// 页面写入事务内的模板存在性复核端口：缺了它，任何引用结构模板的写入都会
 	// fail-closed（这正是生产行为），夹具必须与生产装配一样注入。
@@ -73,8 +71,8 @@ func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.Pag
 
 func createHeaderBlock(t *testing.T, db *gorm.DB, projectID, doc string) (blockID string) {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	projects := projectservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
 	block, err := blocks.Create(context.Background(), &blockdto.CreateReq{
 		ProjectID: projectID, Name: "站点页眉", Kind: "header", Document: json.RawMessage(doc),
 	})
@@ -86,11 +84,10 @@ func createHeaderBlock(t *testing.T, db *gorm.DB, projectID, doc string) (blockI
 
 func bindThemeStructure(t *testing.T, db *gorm.DB, projectID string, settings map[string]any) {
 	t.Helper()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	// 主题写入同样在事务内复核结构模板引用；夹具必须像生产装配那样注入端口，
 	// 否则任何带 headerTemplateId 的主题写入都会 fail-closed。
-	projects.SetTemplateExistencePort(contenttemplateservice.NewService(
-		contenttemplatemodel.NewModel(db), projects, core.NewEntitySourceRegistry()))
+	projects.SetTemplateExistencePort(contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry()))
 	raw, err := json.Marshal(settings)
 	if err != nil {
 		t.Fatalf("序列化主题设置失败: %v", err)

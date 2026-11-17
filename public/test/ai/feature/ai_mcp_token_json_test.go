@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 	aidto "go_wp/internal/module/ai/dto"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // 令牌的生成与撤销是普通后台表单：按新写契约回 Jet HTML 片段 + 真实状态码。
@@ -32,10 +32,10 @@ func newTokenPanelEnv(t *testing.T) (*aihttp.TokenHandle, *aiservice.AccessToken
 	db := support.NewMigratedPGTestDB(t)
 	applyProductionSchema(t, db)
 
-	tokens := aiservice.NewAccessTokenService(aimodel.NewAccessTokenModel(db))
-	tokens.SetScopeValidator(func(_ context.Context, p string) bool { return p != "" })
+	tokens := aiservice.NewAccessTokenService(db, func(_ context.Context, p string) bool { return p != "" })
 	// handler 从 gin.Context 上取当前用户；测试直接把它固定成同一个账号。
-	th := aihttp.NewTokenHandle(tokens)
+	// 配置端口只服务 /token/toggle（对外接入点开关），这条路径用不到，留 nil。
+	th := aihttp.NewTokenHandle(tokens, nil)
 	return th, tokens, db
 }
 

@@ -8,25 +8,18 @@ import (
 
 	"gorm.io/gorm"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	buildmodel "go_wp/internal/module/build/model"
 	buildservice "go_wp/internal/module/build/service"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/public/test/support"
@@ -39,12 +32,12 @@ func newNavigationService(t *testing.T) (*navigationservice.Service, *projectser
 	if db == nil {
 		return nil, nil, "", nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	svc := navigationservice.NewService(navigationmodel.NewModel(db), projects)
+	svc := navigationservice.NewService(db, projects)
 	attachNavigationWritePorts(t, svc, db, projects)
 	return svc, projects, project.ID, db
 }
@@ -52,14 +45,14 @@ func newNavigationService(t *testing.T) (*navigationservice.Service, *projectser
 func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
 	db *gorm.DB, projects projectcontract.ProjectService) {
 	t.Helper()
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks,
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks,
 		nil, nil, nil, nil)
-	instances := presentationservice.NewService(presentationmodel.NewModel(db),
+	instances := presentationservice.NewService(db,
 		nil, nil, projects, blocks, routes)
-	queue := buildservice.NewService(buildmodel.NewModel(db))
+	queue := buildservice.NewService(db)
 	svc.SetWritePorts(navigationservice.NavigationWriteDeps{
 		Pages:         pages,
 		Instances:     instances,

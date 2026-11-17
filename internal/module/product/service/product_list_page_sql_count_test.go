@@ -11,7 +11,6 @@ import (
 	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -164,9 +163,9 @@ func TestProductListPageSQLCountIsConstantInProductCount(t *testing.T) {
 	support.SeedProjectRow(t, db, projectID, "列表 SQL 判据")
 
 	probe := attachSQLCountProbe(t, db)
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "列表 SQL 判据"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	ctx := context.Background()
 
 	checkPage := func(label string, page int, wantRows int, wantTotal int64) int {

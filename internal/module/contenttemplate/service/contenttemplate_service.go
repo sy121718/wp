@@ -37,9 +37,11 @@ type Service struct {
 	refs contenttemplatecontract.TemplateReferenceTxReader
 }
 
-func NewService(m *contenttemplatemodel.Model, project projectcontract.ProjectService,
+// NewService 交出内容模板服务：库表在内部组合，工程与实体源注册表是构造实参；
+// 失效扇出与影响面读口属于跨模块端口，仍由应用启动层回填。
+func NewService(db *gorm.DB, project projectcontract.ProjectService,
 	registry core.EntitySourceRegistry) *Service {
-	return &Service{m: m, project: project, registry: registry}
+	return &Service{m: contenttemplatemodel.NewModel(db), project: project, registry: registry}
 }
 
 type DependencyInvalidator interface {

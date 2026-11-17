@@ -34,7 +34,7 @@ func newSourceIndexTxService(rows sourceRowsTxPort, resolver navigationcontract.
 }
 
 func TestNewServiceInjectsRowsTx(t *testing.T) {
-	svc := NewService(navigationmodel.NewModel(nil), nil)
+	svc := NewService(nil, nil)
 	if svc.rowsTx == nil {
 		t.Fatal("NewService 未注入 rowsTx：生产上 OpenSourceIndexTx 会恒返回 ErrProjectRequired")
 	}
@@ -121,7 +121,7 @@ func TestSourceIndexTxRejectsMissingPort(t *testing.T) {
 }
 
 func TestSourceIndexTxIsTheProductionPath(t *testing.T) {
-	svc := NewService(navigationmodel.NewModel(nil), nil)
+	svc := NewService(nil, nil)
 	rows := &txRowsStub{
 		byProject: map[string]map[string][]*navigationmodel.NavigationEntity{
 			"p1": {"header": {navRow("n1", "页眉", "")}},

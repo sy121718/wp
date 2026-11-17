@@ -1420,10 +1420,6 @@ func (h *Handle) DevLogin(c *gin.Context) {
 	c.Redirect(http.StatusFound, to)
 }
 
-func DevLoginHandler(db *gorm.DB) gin.HandlerFunc {
-	return NewHandle(adminservice.NewService(db)).DevLogin
-}
-
 func isLoopbackRemote(remoteAddr string) bool {
 	host, _, err := net.SplitHostPort(strings.TrimSpace(remoteAddr))
 	if err != nil {

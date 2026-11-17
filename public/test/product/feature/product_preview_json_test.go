@@ -9,10 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	producthttp "go_wp/internal/module/product/inbound/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type failedProductPreview struct {
@@ -45,8 +46,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 		{"依赖缺失", productID, nil, 500, "详情页模板能力尚未就绪"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := producthttp.NewProductPageHandle(f.products, f.products)
-			h.SetDetailTemplateDeps(f.templates, tc.port)
+			h := producthttp.NewProductPageHandle(f.products, f.products, f.templates, tc.port, nil, nil, nil)
 			engine := gin.New()
 			engine.GET("/admin/products/preview-frame", h.ProductPreviewFrame)
 			engine.POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)

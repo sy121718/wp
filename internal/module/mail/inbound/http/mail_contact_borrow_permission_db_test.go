@@ -19,7 +19,7 @@ import (
 	"go_wp/public/test/support"
 )
 
-var mailDeclareDBRe = regexp.MustCompile(`g\.POST\("(/[^"]+)",[^)\n]*?`)
+var mailDeclareDBRe = regexp.MustCompile(`mail\.POST\("(/[^"]+)",[^)\n]*?`)
 
 type mailDeclaredBorrow struct {
 	Act string

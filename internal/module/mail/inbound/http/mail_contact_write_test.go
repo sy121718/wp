@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
@@ -22,6 +21,8 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 type mailContactWriteStub struct {
@@ -390,7 +391,7 @@ func TestMailContactTagResultShape(t *testing.T) {
 }
 
 var (
-	mailAPIContactPostRe  = regexp.MustCompile(`g\.POST\("(/contact/[a-z]+)"`)
+	mailAPIContactPostRe  = regexp.MustCompile(`mail\.POST\("(/contact/[a-z]+)"`)
 	mailPageContactPostRe = regexp.MustCompile(`pages\.POST\("(/mail/contact[^"]*)"`)
 )
 

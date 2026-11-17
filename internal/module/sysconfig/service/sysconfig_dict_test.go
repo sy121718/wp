@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -18,7 +17,7 @@ func TestDictOptionsMatchEnabledRows(t *testing.T) {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行种子数据失败: %v", err)
 	}
-	svc := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(db), nil)
+	svc := sysconfigservice.NewService(db, nil)
 	ctx := context.Background()
 
 	langs, err := svc.ListDictOptions(ctx, "language")
@@ -60,7 +59,7 @@ func TestCountryLabelPicksLanguageAndFallsBack(t *testing.T) {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行种子数据失败: %v", err)
 	}
-	svc := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(db), nil)
+	svc := sysconfigservice.NewService(db, nil)
 	ctx := context.Background()
 
 	tests := []struct {

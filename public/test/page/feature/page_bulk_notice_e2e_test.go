@@ -6,18 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	pageenums "go_wp/internal/module/page/enums"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // TestBulkDeleteIsAllOrNothing 锁住批量删除的整批语义：
@@ -45,8 +44,8 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	// 第三个目标不存在：整批必须拒绝。
 	ids = append(ids, uuid.NewString())
 
-	proj := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, proj, nil, nil, nil, nil, nil)
+	proj := projectservice.NewService(db)
+	svc := pageservice.NewService(db, nil, nil, proj, nil, nil, nil, nil, nil)
 	h := pagehttp.NewPagesAdminHandle(svc, proj, nil, nil)
 
 	gin.SetMode(gin.TestMode)

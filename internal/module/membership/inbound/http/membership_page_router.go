@@ -1,8 +1,9 @@
 package membershiphttp
 
 import (
-	"github.com/gin-gonic/gin"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -14,7 +15,7 @@ const (
 	MembershipAssignmentsPageTemplate = "admin/membership/membership_assignments.html"
 )
 
-func SetupMembershipPages(reg *mw.Registry, pages *gin.RouterGroup, svc membershipcontract.MembershipService,
+func SetupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.MembershipService,
 	projects projectcontract.ProjectService) {
 	if pages == nil {
 		return

@@ -249,8 +249,7 @@ func TestCustomerRfmUnknownSegmentRendersRawKey(t *testing.T) {
 	res.Items[0].Segment = "lapsed"
 
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil,
-		fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(&fakeRfmReader{res: res})
+		fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: res}})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 
@@ -265,8 +264,7 @@ func TestCustomerRfmUnknownSegmentRendersRawKey(t *testing.T) {
 }
 
 func TestCustomerRfmSegmentToneComesFromTemplate(t *testing.T) {
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()})
-	h.SetCustomerRfm(&fakeRfmReader{res: rfmSample()})
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: rfmSample()}})
 	engine := newCustomerTestEngine(h)
 	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"gorm.io/gorm"
+
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -31,17 +33,15 @@ type Service struct {
 	attachments inventorycontract.AttachmentResolver
 }
 
-func NewService(m *inventorymodel.Model, project projectcontract.ProjectService) *Service {
-	return &Service{m: m, project: project}
-}
-
-func (s *Service) SetCipherSecret(secret string) { s.cipherSecret = secret }
-
-func (s *Service) SetAttachmentResolver(resolver inventorycontract.AttachmentResolver) {
-	if s == nil {
-		return
+// NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
+func NewService(db *gorm.DB, project projectcontract.ProjectService, cipherSecret string,
+	attachments inventorycontract.AttachmentResolver) *Service {
+	return &Service{
+		m:            inventorymodel.NewModel(db),
+		project:      project,
+		cipherSecret: cipherSecret,
+		attachments:  attachments,
 	}
-	s.attachments = resolver
 }
 
 func (s *Service) SetVariantWarehouseStocks(refs productcontract.VariantWarehouseStockPort) {
@@ -55,6 +55,9 @@ var (
 	_ inventorycontract.InventoryService = (*Service)(nil)
 
 	_ productcontract.VariantAvailabilityPort = (*Service)(nil)
+
+	// 商品的删除保护与库存事实直接取用本实例，不再另开一份 model 实例。
+	_ inventorycontract.ProductStockReader = (*Service)(nil)
 )
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {

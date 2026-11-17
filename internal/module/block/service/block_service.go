@@ -7,9 +7,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/module/block/contract"
-	"go_wp/internal/module/block/model"
-	"go_wp/internal/module/project/contract"
+	blockcontract "go_wp/internal/module/block/contract"
+	blockmodel "go_wp/internal/module/block/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 )
 
@@ -27,23 +27,30 @@ type Service struct {
 	usages func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
 }
 
-func NewService(model *blockmodel.Model, projects projectcontract.ProjectService) *Service {
-	return &Service{model: model, projects: projects}
+// NewService 交出区块服务：库表在内部组合，工程与受控预设解析器是构造实参。
+// 失效传播与引用检查属跨模块端口，仍由应用启动层在页面模块就位后回填。
+func NewService(db *gorm.DB, projects projectcontract.ProjectService, presetResolver blockcontract.PresetResolver) *Service {
+	return &Service{
+		model:          blockmodel.NewBlockModel(db),
+		projects:       projects,
+		presetResolver: presetResolver,
+	}
 }
 
+// RequireWiring 校验块模块的晚接端口是否接齐；由 block 模块入口在 Link 之后调用。
 func (s *Service) RequireWiring() {
 	if s.propagate == nil || (s.referenced == nil && s.usages == nil) {
-		panic("block.Service: stale 传播器与引用检查器必须注入（装配层在 page 装配后调用 RequireWiring）")
+		panic("block.Service: stale 传播器与引用检查器必须注入（block 模块入口调用 Link 后自检）")
 	}
 }
 
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	if s == nil || s.model == nil {
-		return nil, ErrProjectRequired
+		return nil, blockcontract.ErrProjectRequired
 	}
 
 	if s.projects == nil {
-		return nil, ErrProjectRequired
+		return nil, blockcontract.ErrProjectRequired
 	}
 	list, err := s.projects.List(ctx)
 	if err != nil {
@@ -57,7 +64,7 @@ func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	}
 	if len(ids) == 0 {
 
-		return nil, ErrProjectRequired
+		return nil, blockcontract.ErrProjectRequired
 	}
 	return ids, nil
 }
@@ -79,35 +86,25 @@ func (s *Service) locateBlockEntity(ctx context.Context, id string) (*blockmodel
 			return nil, gerr
 		}
 	}
-	return nil, ErrNotFound
+	return nil, blockcontract.ErrNotFound
 }
 
-var (
-	ErrParamRequired = blockcontract.ErrParamRequired
+// BlockLinkDeps 是块模块的晚接依赖：失效传播与引用反查在 page/presentation 就位后一次传入。
+type BlockLinkDeps struct {
+	StalePropagator       func(ctx context.Context, blockID string) error
+	ReferenceSources      *BlockReferenceSources
+	ReferenceChecker      func(ctx context.Context, blockID string) (bool, error)
+	ReferenceUsageChecker func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
+}
 
-	ErrNotFound = blockcontract.ErrNotFound
-
-	ErrProjectNotFound = blockcontract.ErrProjectNotFound
-
-	ErrProjectRequired = blockcontract.ErrProjectRequired
-
-	ErrNameRequired = blockcontract.ErrNameRequired
-
-	ErrInvalidDoc = blockcontract.ErrInvalidDoc
-
-	ErrInvalidKind = blockcontract.ErrInvalidKind
-
-	ErrInvalidCategory = blockcontract.ErrInvalidCategory
-
-	ErrDuplicate = blockcontract.ErrDuplicate
-
-	ErrInvalidReuseMode = blockcontract.ErrInvalidReuseMode
-
-	ErrBlockInUse = blockcontract.ErrBlockInUse
-)
-
-func (s *Service) SetStalePropagator(p func(ctx context.Context, blockID string) error) {
-	s.propagate = p
+// Link 接齐块模块的晚接端口；生产入口随后调用 RequireWiring 做启动自检。
+func (s *Service) Link(d BlockLinkDeps) {
+	s.propagate = d.StalePropagator
+	s.referenced = d.ReferenceChecker
+	s.usages = d.ReferenceUsageChecker
+	if s.usages == nil && d.ReferenceSources != nil {
+		s.setReferenceSources(*d.ReferenceSources)
+	}
 }
 
 func (s *Service) propagateStale(ctx context.Context, blockID, reuseMode string) {
@@ -117,21 +114,13 @@ func (s *Service) propagateStale(ctx context.Context, blockID, reuseMode string)
 	if s.propagate == nil {
 		logger.Scene("block").With("block_id", blockID).Error(
 			errors.New("stale 传播器未注入"),
-			"全局块变更未传播 stale，请检查 dashboard 装配是否调用 RequireWiring",
+			"全局块变更未传播 stale，请检查 block 模块入口是否调用 Link/RequireWiring",
 		)
 		return
 	}
 	if err := s.propagate(ctx, blockID); err != nil {
 		logger.Scene("block").With("block_id", blockID).Error(err, "全局块 stale 传播失败")
 	}
-}
-
-func (s *Service) SetReferenceChecker(r func(ctx context.Context, blockID string) (bool, error)) {
-	s.referenced = r
-}
-
-func (s *Service) SetReferenceUsageChecker(r func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)) {
-	s.usages = r
 }
 
 // blockRefStateTx 是删除事务内的引用复核：同工程块文档引用读事务快照，

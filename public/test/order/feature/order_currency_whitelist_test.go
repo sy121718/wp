@@ -6,16 +6,16 @@ import (
 	"strings"
 	"testing"
 
+	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/internal/module/order/outbound/currencydict"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
+	orderservice "go_wp/internal/module/order/service"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/i18n"
 )
 
 func (f *orderFixture) withCurrencyDict() {
-	f.orders.SetCurrencyLister(
-		currencydict.New(sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(f.db), nil)))
+	f.orders = orderservice.NewService(f.db, f.products, orderstock.New(f.inventory), orderstock.New(f.inventory), f.users, nil, f.projects, orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), currencydict.New(sysconfigservice.NewService(f.db, nil)), nil)
 }
 
 func TestCreateOrderRejectsUnknownCurrency(t *testing.T) {

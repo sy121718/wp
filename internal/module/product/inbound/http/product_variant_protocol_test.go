@@ -2,16 +2,18 @@ package producthttp
 
 import (
 	"context"
-	"github.com/gin-gonic/gin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 )
 
 type variantProtocolService struct{ productcontract.ProductService }
@@ -21,7 +23,7 @@ func (*variantProtocolService) SaveVariantList(context.Context, *productdto.Save
 }
 func TestVariantSaveRejectsWholeListWithJSONItems(t *testing.T) {
 	engine := gin.New()
-	engine.POST("/api/product/variant/save", NewProductHandle(&variantProtocolService{}).SaveVariantList)
+	engine.POST("/api/product/variant/save", NewProductHandle(&variantProtocolService{}, productservice.DetailTemplateDeps{}, nil).SaveVariantList)
 	req := httptest.NewRequest(http.MethodPost, "/api/product/variant/save", strings.NewReader("{\"productId\":\"p1\",\"rows\":[]}"))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

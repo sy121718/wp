@@ -38,18 +38,19 @@ const (
 	ArticleStaleDrawerTemplate = "admin/partials/stale_pages_drawer.html"
 )
 
-func SetupContentPages(reg *mw.Registry, pages *gin.RouterGroup, contents contentcontract.ContentService,
+// SetupContentPages 只建 Handle 并挂后台页面组：跨模块端口与译文写入器都是入参。
+//
+// translations 可为 nil —— 译文页此时不写译文（读取与管理照常）。
+func SetupContentPages(pages *gin.RouterGroup, contents contentcontract.ContentService,
 	projects projectcontract.ProjectService, templates contenttemplatecontract.ContentTemplateService,
-	pageSvc pagecontract.PageService, instances presentationcontract.PresentationService) {
+	pageSvc pagecontract.PageService, instances presentationcontract.PresentationService,
+	translations *i18n.ContentWriter) {
 	if pages == nil {
 		return
 	}
 
 	articlePages := NewArticlePageHandle(contents, projects, templates, instances, pageSvc)
 
-	if loc, ok := any(instances).(presentationcontract.PublishedEntityLocator); ok {
-		articlePages.SetArticleLinkLocator(loc)
-	}
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderPage),
@@ -76,11 +77,7 @@ func SetupContentPages(reg *mw.Registry, pages *gin.RouterGroup, contents conten
 
 	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete)
 
-	articleTranslations := NewArticleTranslationHandle(contents)
-
-	if writer, werr := i18n.NewContentWriterDefault(); werr == nil {
-		articleTranslations.SetContentWriter(writer)
-	}
+	articleTranslations := NewArticleTranslationHandle(contents, translations)
 	pages.GET("/articles/translations",
 		mw.PageAuthz("/api/content/list"),
 		pageview.UseRenderer(pageview.RenderPage),

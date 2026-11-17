@@ -11,7 +11,6 @@ import (
 	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
@@ -98,9 +97,9 @@ func TestProductPricingHistorySQLCountIsConstantInBatchCount(t *testing.T) {
 		}
 		seedPricingHistoryFixture(t, db, projectID, counts)
 
-		s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+		s := productservice.NewService(db, listPageProjectStub{
 			rows: []projectdto.ProjectResp{{ID: projectID, Name: "台账 SQL 判据"}},
-		}, stubMasterDataChanges{})
+		}, stubMasterDataChanges{}, nil)
 		probe.reset()
 		history, err := s.ListPriceAdjustments(ctx, &productdto.ListPriceAdjustmentReq{ProjectID: projectID, Limit: 10, IncludeItems: true})
 		if err != nil {

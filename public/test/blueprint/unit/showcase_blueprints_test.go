@@ -13,19 +13,13 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 
-	artifactmodel "go_wp/internal/module/artifact/model"
 	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
-	pluginmodel "go_wp/internal/module/plugin/model"
 	pluginservice "go_wp/internal/module/plugin/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/public/schema"
@@ -210,17 +204,16 @@ func TestShowcaseBlueprintsSeedIdempotent(t *testing.T) {
 func newShowcasePageService(t *testing.T, db *gorm.DB) (pagecontract.PageService, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "展示页蓝图测试站点"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	pageModel := pagemodel.NewPageModel(db)
-	artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-	routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-	plugins := pluginservice.NewService(pluginmodel.NewModel(db))
-	svc := pageservice.NewService(pageModel, artifacts, routes, projects, blocks, plugins, nil, nil, nil)
+	artifacts := artifactservice.NewService(db)
+	routes := pubservice.NewService(db)
+	blocks := blockservice.NewService(db, projects, nil)
+	plugins := pluginservice.NewService(db, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, plugins, nil, nil, nil)
 	return svc, project.ID
 }
 
@@ -230,7 +223,7 @@ func TestShowcaseBlueprintsCloneAndPreview(t *testing.T) {
 		return
 	}
 	pageSvc, projectID := newShowcasePageService(t, db)
-	bpSvc := blueprintservice.NewService(blueprintmodel.NewModel(db))
+	bpSvc := blueprintservice.NewService(db)
 	ctx := context.Background()
 
 	originalIDs := []string{

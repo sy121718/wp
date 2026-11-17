@@ -33,8 +33,7 @@ func newChatTestService(t *testing.T) (*aiservice.Service, *gorm.DB) {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("执行生产种子失败：%v", err)
 	}
-	svc := aiservice.NewService(aimodel.NewAIModel(db))
-	svc.SetCipherSecret(chatTestCipherSecret)
+	svc := aiservice.NewService(db, chatTestCipherSecret, nil)
 	return svc, db
 }
 

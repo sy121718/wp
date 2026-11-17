@@ -12,7 +12,6 @@ import (
 
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
-	webhookmodel "go_wp/internal/module/webhook/model"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/response"
 	"go_wp/public/test/support"
@@ -21,7 +20,7 @@ import (
 func newWebhookEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	svc := webhookservice.NewService(webhookmodel.NewWebhookModel(db))
+	svc := webhookservice.NewService(db, "")
 	svc.SetCipherSecret("test-webhook-secret")
 
 	gin.SetMode(gin.TestMode)
@@ -89,7 +88,7 @@ func TestWebhookEnumsAreBusinessErrors(t *testing.T) {
 
 func TestWebhookDispatchWithoutEndpointIsNoop(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	svc := webhookservice.NewService(webhookmodel.NewWebhookModel(db))
+	svc := webhookservice.NewService(db, "")
 	svc.SetCipherSecret("test-webhook-secret")
 
 	n, err := svc.DispatchEvent(context.Background(), "order.paid", map[string]any{"orderNo": "SO-1"})

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -87,7 +86,7 @@ func TestPageDependencyBlockAndI18nKeys(t *testing.T) {
 	db, svc, projects, projectID := newPageService(t)
 	ctx := context.Background()
 
-	header, err := blockservice.NewService(blockmodel.NewBlockModel(db), projects).Create(ctx, &blockdto.CreateReq{
+	header, err := blockservice.NewService(db, projects, nil).Create(ctx, &blockdto.CreateReq{
 		ProjectID: projectID, Name: "页眉块", Kind: "header",
 		Document: json.RawMessage(headerBlockDocument),
 	})

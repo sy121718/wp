@@ -8,7 +8,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
@@ -23,16 +22,15 @@ const NavigationsPageTemplate = "admin/navigation/navigations"
 
 const NavigationTranslationsTemplate = "admin/navigation/navigation_translations.html"
 
+// SetupNavigationPages 挂导航后台页面组：导航服务、工程与面板块端口都由启动层构造后传入。
 func SetupNavigationPages(reg *mw.Registry, adminPages *gin.RouterGroup,
 	navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService, _ pagecontract.PageService,
+	projects projectcontract.ProjectService,
 	blocks blockcontract.BlockService) {
 	if adminPages == nil {
 		return
 	}
-	h := NewNavigationPageHandle(navigations, projects)
-
-	h.SetBlockPanelPort(blocks)
+	h := NewNavigationPageHandle(navigations, projects, blocks)
 	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
 		pageview.Slot(NavigationsPageTemplate, pageview.RenderPage),
@@ -54,11 +52,8 @@ func SetupNavigationPages(reg *mw.Registry, adminPages *gin.RouterGroup,
 	adminPages.POST("/navigations/update",
 		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, h.NavigationUpdate)
 
-	translations := NewNavigationTranslationHandle(navigations, projects)
-
-	if writer, werr := i18n.NewContentWriterDefault(); werr == nil {
-		translations.SetContentWriter(writer)
-	}
+	writer, _ := i18n.NewContentWriterDefault()
+	translations := NewNavigationTranslationHandle(navigations, projects, writer)
 
 	adminPages.GET("/navigations/translations",
 		mw.PageAuthz("/api/navigation/list"),

@@ -32,8 +32,13 @@ type Service struct {
 	client *http.Client
 }
 
-func NewService(m *webhookmodel.WebhookModel) *Service {
-	return &Service{m: m, client: newWebhookClient()}
+// NewService 接数据库句柄与签名密钥，在本模块内组合 Model。
+func NewService(db *gorm.DB, cipherSecret string) *Service {
+	return &Service{
+		m:            webhookmodel.NewWebhookModel(db),
+		cipherSecret: cipherSecret,
+		client:       newWebhookClient(),
+	}
 }
 
 func (s *Service) SetCipherSecret(secret string) { s.cipherSecret = secret }
@@ -182,8 +187,7 @@ func handleWebhookDeliver(db *gorm.DB, cipherSecret string) queue.Handler {
 		if p.DeliveryID == 0 {
 			return errors.New("投递任务载荷缺少 delivery_id")
 		}
-		svc := NewService(webhookmodel.NewWebhookModel(db))
-		svc.SetCipherSecret(cipherSecret)
+		svc := NewService(db, cipherSecret)
 		return svc.DeliverDelivery(ctx, p.DeliveryID)
 	}
 }

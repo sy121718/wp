@@ -28,11 +28,11 @@ import (
 func (s *Service) List(ctx context.Context, req *blockdto.ListReq) (res []blockdto.BlockResp, err error) {
 
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
-		return nil, ErrParamRequired
+		return nil, blockcontract.ErrParamRequired
 	}
 	category := strings.TrimSpace(req.Category)
 	if category != "" && !categoryPattern.MatchString(category) {
-		return nil, ErrInvalidCategory
+		return nil, blockcontract.ErrInvalidCategory
 	}
 	reuseMode, err := normalizeReuseMode(req.ReuseMode)
 	if err != nil {
@@ -52,7 +52,7 @@ func (s *Service) List(ctx context.Context, req *blockdto.ListReq) (res []blockd
 func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blockdto.BlockResp, err error) {
 
 	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return nil, ErrParamRequired
+		return nil, blockcontract.ErrParamRequired
 	}
 	if strings.TrimSpace(req.ProjectID) == "" {
 		entity, lerr := s.getExistingBlock(ctx, req.ID)
@@ -66,7 +66,7 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 	}
 	entity, err := s.model.GetByID(ctx, strings.TrimSpace(req.ID), req.ProjectID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrNotFound
+		return nil, blockcontract.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
@@ -76,7 +76,7 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 
 func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blockdto.BlockResp, err error) {
 	if req == nil || strings.TrimSpace(req.Name) == "" {
-		return nil, ErrNameRequired
+		return nil, blockcontract.ErrNameRequired
 	}
 	if err = s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 		return nil, err
 	}
 	if exists {
-		return nil, ErrDuplicate
+		return nil, blockcontract.ErrDuplicate
 	}
 	now := time.Now().UTC()
 
@@ -119,7 +119,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 	}
 	if err = s.model.Create(ctx, entity); err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) || database.IsUniqueViolation(err) {
-			return nil, ErrDuplicate
+			return nil, blockcontract.ErrDuplicate
 		}
 		return nil, err
 	}
@@ -129,10 +129,10 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error) {
 
 	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return nil, ErrParamRequired
+		return nil, blockcontract.ErrParamRequired
 	}
 	if req.ExpectedVersion == 0 || req.ExpectedVersion > uint64(1<<63-1) {
-		return nil, facing.WithStatus(ErrParamRequired, http.StatusBadRequest)
+		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
 	}
 
 	entity, err := s.getExistingBlock(ctx, req.ID)
@@ -204,7 +204,7 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 func (s *Service) Delete(ctx context.Context, req *blockdto.DeleteReq) (err error) {
 
 	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return ErrParamRequired
+		return blockcontract.ErrParamRequired
 	}
 
 	located, err := s.getExistingBlock(ctx, req.ID)
@@ -226,7 +226,7 @@ func (s *Service) getExistingBlock(ctx context.Context, id string) (e *blockmode
 
 	trimmed := strings.TrimSpace(id)
 	if _, perr := uuid.Parse(trimmed); perr != nil {
-		return nil, ErrNotFound
+		return nil, blockcontract.ErrNotFound
 	}
 	return s.locateBlockEntity(ctx, trimmed)
 }
@@ -237,7 +237,7 @@ func (s *Service) requireProject(ctx context.Context, projectID string) error {
 		return err
 	}
 	if !exists {
-		return ErrProjectNotFound
+		return blockcontract.ErrProjectNotFound
 	}
 	return nil
 }
@@ -281,7 +281,7 @@ func blockRespPtr(e *blockmodel.BlockEntity) *blockdto.BlockResp {
 
 func (s *Service) CloneAST(ctx context.Context, req *blockdto.CloneReq) (res *blockdto.CloneResp, err error) {
 	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return nil, ErrParamRequired
+		return nil, blockcontract.ErrParamRequired
 	}
 	entity, err := s.getExistingBlock(ctx, req.ID)
 	if err != nil {
@@ -289,11 +289,11 @@ func (s *Service) CloneAST(ctx context.Context, req *blockdto.CloneReq) (res *bl
 	}
 	page, err := builder.ParsePage(entity.Document)
 	if err != nil {
-		return nil, ErrInvalidDoc
+		return nil, blockcontract.ErrInvalidDoc
 	}
 	out, err := json.Marshal(builder.ClonePageWithNewIDs(page))
 	if err != nil {
-		return nil, ErrInvalidDoc
+		return nil, blockcontract.ErrInvalidDoc
 	}
 	return &blockdto.CloneResp{Document: out}, nil
 }
@@ -304,14 +304,14 @@ func validateDocument(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	page, err := builder.ParsePage(raw)
 	if err != nil {
-		return nil, ErrInvalidDoc
+		return nil, blockcontract.ErrInvalidDoc
 	}
 	if err = builder.ValidatePage(page); err != nil {
-		return nil, ErrInvalidDoc
+		return nil, blockcontract.ErrInvalidDoc
 	}
 	out, err := json.Marshal(page)
 	if err != nil {
-		return nil, ErrInvalidDoc
+		return nil, blockcontract.ErrInvalidDoc
 	}
 	return out, nil
 }
@@ -324,7 +324,7 @@ func normalizeCategory(raw string) (string, error) {
 		return blockmodel.DefaultCategory, nil
 	}
 	if !categoryPattern.MatchString(s) {
-		return "", ErrInvalidCategory
+		return "", blockcontract.ErrInvalidCategory
 	}
 	return s, nil
 }
@@ -345,7 +345,7 @@ func normalizeKind(raw string) (string, error) {
 		return blockmodel.KindBlock, nil
 	}
 	if !kindWhitelist[s] {
-		return "", ErrInvalidKind
+		return "", blockcontract.ErrInvalidKind
 	}
 	return s, nil
 }
@@ -359,14 +359,14 @@ func normalizeReuseMode(raw string) (string, error) {
 	case blockmodel.ReuseTemplate:
 		return blockmodel.ReuseTemplate, nil
 	default:
-		return "", ErrInvalidReuseMode
+		return "", blockcontract.ErrInvalidReuseMode
 	}
 }
 
 // BulkDelete 在一个事务里删除多个块：任一失败整批回滚，并把失败原因交给调用方。
 func (s *Service) BulkDelete(ctx context.Context, req *blockdto.BulkDeleteReq) error {
 	if req == nil || len(req.IDs) == 0 {
-		return ErrParamRequired
+		return blockcontract.ErrParamRequired
 	}
 	targets, err := s.locateTargets(ctx, req.IDs)
 	if err != nil {
@@ -408,7 +408,7 @@ func (s *Service) locateTargets(ctx context.Context, rawIDs []string) ([]blockTa
 		entity, err := s.getExistingBlock(ctx, trimmed)
 		if err != nil {
 			key := blockenums.ErrBlockNotFound
-			if !errors.Is(err, ErrNotFound) {
+			if !errors.Is(err, blockcontract.ErrNotFound) {
 				key = blockenums.MsgInternalError
 			}
 			blocked = append(blocked, facing.BlockedItem{ID: trimmed, ReasonKey: key})
@@ -423,7 +423,7 @@ func (s *Service) locateTargets(ctx context.Context, rawIDs []string) ([]blockTa
 		return nil, &bulkBlockedError{items: blocked}
 	}
 	if len(targets) == 0 {
-		return nil, ErrParamRequired
+		return nil, blockcontract.ErrParamRequired
 	}
 	return targets, nil
 }

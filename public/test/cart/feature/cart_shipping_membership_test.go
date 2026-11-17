@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
+	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	orderdto "go_wp/internal/module/order/dto"
@@ -68,7 +70,7 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	f.setShippingPolicy(t, 800, 0)
 
 	member := &stubShippingMembershipFeature{free: true}
-	f.cart.SetMembershipReader(member)
+	f.cart = cartservice.NewService(f.orders, f.products, f.products, mockpaypal.New(cartTestSecret), cartTestSecret, member, f.projects)
 
 	guestSnap := f.addToCart(t, variantID, 1, "")
 	guestReq := f.checkoutReq(guestSnap.Cookie)

@@ -13,11 +13,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	userdto "go_wp/internal/module/user/dto"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
@@ -44,8 +42,8 @@ func newCustomerLeakEnv(t *testing.T) (*gin.Engine, *userservice.Service, *gorm.
 	if db == nil {
 		return nil, nil, nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	users := userservice.NewService(usermodel.NewUserModel(db), nil, nil, nil, "测试站")
+	projects := projectservice.NewService(db)
+	users := userservice.NewService(db, nil, "测试站")
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -54,7 +52,7 @@ func newCustomerLeakEnv(t *testing.T) (*gin.Engine, *userservice.Service, *gorm.
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
-	page := userhttp.NewCustomerPageHandle(users, nil, projects)
+	page := userhttp.NewCustomerPageHandle(users, nil, projects, userhttp.CustomerPagePorts{})
 	engine.GET("/admin/customers", pageview.Slot(userhttp.CustomersListPageTemplate, pageview.RenderPage), page.CustomersPage)
 	engine.POST("/api/customer/bulk-status", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).BulkCustomerStatus)
 	engine.POST("/api/customer/bulk-unlock", pageview.HTMLFragment, userhttp.NewCustomerHandle(users).BulkCustomerUnlock)

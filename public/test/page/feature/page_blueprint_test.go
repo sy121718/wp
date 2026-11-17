@@ -8,7 +8,6 @@ import (
 
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
-	blueprintmodel "go_wp/internal/module/blueprint/model"
 	blueprintservice "go_wp/internal/module/blueprint/service"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -19,7 +18,7 @@ const blueprintDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":
 func TestPageCreateFromBlueprint(t *testing.T) {
 	db, pageSvc, projectID := newPageService(t)
 	ctx := context.Background()
-	bpSvc := blueprintservice.NewService(blueprintmodel.NewModel(db))
+	bpSvc := blueprintservice.NewService(db)
 	injectable, ok := pageSvc.(interface {
 		SetBlueprints(blueprintcontract.BlueprintService)
 	})

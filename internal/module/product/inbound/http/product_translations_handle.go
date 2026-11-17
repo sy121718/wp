@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
@@ -15,36 +14,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type productTranslationPort = productservice.ProductTranslationStorePort
-
 type ProductTranslationInstancePort = productservice.ProductTranslationInstancePort
 
+// ProductTranslationHandle 只做出入口：译文相关的跨模块端口由应用启动层在构造
+// 商品 service 之后直接注入，句柄不再做运行期断言接线。
 type ProductTranslationHandle struct {
 	products productcontract.ProductService
 }
 
-type productTranslationWiring interface {
-	SetTranslationInstances(port productservice.ProductTranslationInstancePort)
-	SetI18nStaleMarker(m productservice.I18nStaleMarker)
-}
-
-func NewProductTranslationHandle(products productcontract.ProductService,
-	pages pagecontract.PageService, instances ProductTranslationInstancePort) *ProductTranslationHandle {
-	if w, ok := products.(productTranslationWiring); ok {
-		w.SetTranslationInstances(instances)
-		if pages != nil {
-			w.SetI18nStaleMarker(pages)
-		}
-	}
+func NewProductTranslationHandle(products productcontract.ProductService) *ProductTranslationHandle {
 	return &ProductTranslationHandle{products: products}
-}
-
-func (h *ProductTranslationHandle) SetContentTranslationStore(port productTranslationPort) {
-	if s, ok := h.products.(interface {
-		SetTranslationStore(productservice.ProductTranslationStorePort)
-	}); ok {
-		s.SetTranslationStore(port)
-	}
 }
 
 func (h *ProductTranslationHandle) translationsReader() (productcontract.ProductTranslationsReader, error) {

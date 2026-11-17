@@ -9,7 +9,6 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	commentmodel "go_wp/internal/module/comment/model"
 	"go_wp/pkg/facing"
 )
 
@@ -21,7 +20,7 @@ func testEntityTypes() []commentcontract.EntityType {
 }
 
 func newTestService() *Service {
-	return NewService(commentmodel.NewModel(nil), testEntityTypes())
+	return NewService(nil, testEntityTypes(), nil)
 }
 
 const testProjectID = "11111111-1111-4111-8111-111111111111"

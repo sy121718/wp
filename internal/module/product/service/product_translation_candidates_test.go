@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	productcontract "go_wp/internal/module/product/contract"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -30,7 +29,7 @@ func TestProjectTranslationCandidatesCoverListOmittedColumns(t *testing.T) {
 		t.Fatalf("造数据失败：%v", err)
 	}
 
-	svc := productservice.NewService(productmodel.NewModel(db), candidateProjectStub{projectID: projectID}, stubMasterDataChanges{})
+	svc := productservice.NewService(db, candidateProjectStub{projectID: projectID}, stubMasterDataChanges{}, nil)
 	list, err := svc.ProjectTranslationCandidates(context.Background(), projectID)
 	if err != nil {
 		t.Fatalf("取候选失败：%v", err)

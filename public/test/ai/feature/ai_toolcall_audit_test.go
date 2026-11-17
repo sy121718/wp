@@ -53,8 +53,8 @@ func toolCallAuditSeed(t *testing.T) (*aimodel.ToolCallLogModel, *aiservice.Sess
 		}
 	}
 
-	svc := &aiservice.SessionService{}
-	svc.SetToolCallLogReader(m)
+	// 审计读端口是构造型依赖：与写入共用同一个 model 实例。
+	svc := aiservice.NewSessionService(db, nil, nil, nil, nil, m)
 	return m, svc
 }
 

@@ -1,6 +1,7 @@
 package feature
 
 import (
+	adminservice "go_wp/internal/module/admin/service"
 	"net/http"
 	"strconv"
 	"strings"
@@ -129,8 +130,9 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
-			adminAuthzSvc := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
-			adminCRUD, ok := adminAuthzSvc.(interface {
+			adminAuthzSvc := adminservice.NewService(db)
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthzSvc)
+			adminCRUD, ok := any(adminAuthzSvc).(interface {
 				admincontract.AdminService
 				admincontract.RoleService
 				admincontract.PermService
@@ -146,7 +148,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthzSvc))
 
-			adminhttp.SetupAdminPages(mw.NewRegistry(), adminPages, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, nil, nil)
+			adminhttp.SetupAdminPages(adminPages, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, nil, nil)
 		},
 	})
 	if err != nil {

@@ -21,7 +21,8 @@ type Service struct {
 	m *blueprintmodel.Model
 }
 
-func NewService(m *blueprintmodel.Model) *Service { return &Service{m: m} }
+// NewService 接数据库句柄，在本模块内组合 Model。
+func NewService(db *gorm.DB) *Service { return &Service{m: blueprintmodel.NewModel(db)} }
 
 var _ blueprintcontract.BlueprintService = (*Service)(nil)
 

@@ -5,9 +5,9 @@ package contenttemplateenums
 
 const (
 	ContenttemplateActivate = "contenttemplate:activate"
-	ContenttemplateCreate = "contenttemplate:create"
-	ContenttemplateDelete = "contenttemplate:delete"
-	ContenttemplateGet = "contenttemplate:get"
-	ContenttemplateList = "contenttemplate:list"
-	ContenttemplateUpdate = "contenttemplate:update"
+	ContenttemplateCreate   = "contenttemplate:create"
+	ContenttemplateDelete   = "contenttemplate:delete"
+	ContenttemplateGet      = "contenttemplate:get"
+	ContenttemplateList     = "contenttemplate:list"
+	ContenttemplateUpdate   = "contenttemplate:update"
 )

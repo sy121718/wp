@@ -11,7 +11,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
@@ -37,9 +36,9 @@ func TestStockFactsDistinguishFailureFromEmpty(t *testing.T) {
 	ctx := context.Background()
 
 	newService := func(port inventorycontract.ProductStockPort) *productservice.Service {
-		s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+		s := productservice.NewService(db, listPageProjectStub{
 			rows: []projectdto.ProjectResp{{ID: projectID, Name: "库存事实"}},
-		}, stubMasterDataChanges{})
+		}, stubMasterDataChanges{}, nil)
 		s.SetWarehouseOptionsPort(parityWarehousePortStub{
 			options: []productdto.WarehouseOptionResp{{ID: parityWarehouseID, Name: "主仓"}},
 		})

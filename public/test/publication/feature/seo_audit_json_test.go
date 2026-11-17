@@ -3,6 +3,8 @@ package feature
 import (
 	"bytes"
 	"fmt"
+	adminservice "go_wp/internal/module/admin/service"
+	pubservice "go_wp/internal/module/publication/service"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -30,7 +32,7 @@ import (
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/wiring"
+
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -107,7 +109,8 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
+			adminAuthz := adminservice.NewService(db)
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthz)
 
 			_ = engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -117,10 +120,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
 					builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
-			pubCaps := wiring.New()
-			wiring.Provide(pubCaps, db)
-			wiring.Provide(pubCaps, authorizedAPI)
-			pubhttp.SetupPublicationRoutes(pubCaps)
+			pubhttp.SetupPublicationRoutes(authorizedAPI, pubservice.NewService(db))
 		},
 	})
 	if err != nil {

@@ -8,7 +8,6 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/public/test/support"
 )
@@ -34,9 +33,8 @@ func TestSetGroupOptimisticLock(t *testing.T) {
 		t.Fatalf("准备 sys_config 初始行失败：%v", err)
 	}
 
-	m := sysconfigmodel.NewSysConfigModel(db)
 	changed := 0
-	svc := sysconfigservice.NewService(m, func() { changed++ })
+	svc := sysconfigservice.NewService(db, func() { changed++ })
 
 	saved, err := svc.SetGroup(ctx, &sysconfigdto.SetGroupReq{
 		GroupKey: "i18n",

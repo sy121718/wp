@@ -11,8 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	adminservice "go_wp/internal/module/admin/service"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/wiring"
 )
 
 var (
@@ -66,14 +66,10 @@ func adminPageBorrows(t *testing.T) []adminPageBorrow {
 func setupAdminI18nBothSides(t *testing.T) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	SetupAdminPages(mw.NewRegistry(), gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
+	SetupAdminPages(gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
 	engine := gin.New()
-	caps := wiring.New()
-	wiring.Provide(caps, (*gorm.DB)(nil))
-	wiring.Provide(caps, engine)
-	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAPI, engine.Group("/api"))
-	wiring.Provide(caps, mw.NewRegistry())
-	SetupAdminRoutes(caps)
+	api := mw.NewRouteGroupIn(mw.NewRegistry(), engine.Group("/api"))
+	SetupAdminRoutes(api, adminservice.NewService((*gorm.DB)(nil)))
 	return engine
 }
 
@@ -121,7 +117,7 @@ func TestAdminI18nWriteEndpointIsRealRoute(t *testing.T) {
 func TestAdminPageBorrowRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	SetupAdminPages(mw.NewRegistry(), r.Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
+	SetupAdminPages(r.Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil)
 
 	registered := map[string]bool{}
 	for _, route := range r.Routes() {

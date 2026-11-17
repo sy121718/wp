@@ -12,10 +12,8 @@ import (
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagedto "go_wp/internal/module/page/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	json "go_wp/pkg/jsonx"
 )
@@ -23,7 +21,7 @@ import (
 func TestPageBuildPublishKeepsFrozenBlockVersionAndDocument(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projectservice.NewService(projectmodel.NewProjectModel(db)))
+	blocks := blockservice.NewService(db, projectservice.NewService(db), nil)
 	inner, err := blocks.Create(ctx, &blockdto.CreateReq{ProjectID: projectID, Name: "内部快照", Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"copy","type":"core.text","props":{"text":"OLD-SNAPSHOT-COPY"}}]}`)})
 	if err != nil {
 		t.Fatal(err)

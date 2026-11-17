@@ -7,13 +7,12 @@ import (
 	"fmt"
 	"testing"
 
+	"gorm.io/gorm"
+
 	plugindto "go_wp/internal/module/plugin/dto"
-	pluginmodel "go_wp/internal/module/plugin/model"
 	pluginservice "go_wp/internal/module/plugin/service"
 
 	"go_wp/public/test/support"
-
-	"gorm.io/gorm"
 )
 
 func newMigrateService(t *testing.T) (*gorm.DB, *pluginservice.Service) {
@@ -22,7 +21,7 @@ func newMigrateService(t *testing.T) (*gorm.DB, *pluginservice.Service) {
 	t.Setenv("GO_WP_PLUGIN_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
 	grantPluginMigrationCreate(t, db)
-	return db, pluginservice.NewService(pluginmodel.NewModel(db))
+	return db, pluginservice.NewService(db, nil)
 }
 
 func migrationManifest(id string) string {

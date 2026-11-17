@@ -22,20 +22,26 @@ type blockSourceSet struct {
 	projects      projectcontract.ProjectService
 }
 
-// SetReferenceSources 注入跨模块引用读口，并据此装配引用明细检查。
+// BlockReferenceSources 是块引用反查需要的跨模块读口。
+type BlockReferenceSources struct {
+	Pages         pagecontract.PageService
+	Templates     contenttemplatecontract.ContentTemplateService
+	Presentations presentationcontract.PresentationService
+	Projects      projectcontract.ProjectService
+}
+
+// setReferenceSources 注入跨模块引用读口，并据此装配引用明细检查。
 //
 // 块删除保护必须覆盖主题槽位绑定、页面引用、内容模板引用、自动发布实例引用
 // 与嵌套块；漏掉任一条，被引用的块会被删掉，线上页面直接塌成空洞。
-func (s *Service) SetReferenceSources(pages pagecontract.PageService,
-	templates contenttemplatecontract.ContentTemplateService,
-	presentations presentationcontract.PresentationService,
-	projects projectcontract.ProjectService) {
+func (s *Service) setReferenceSources(src BlockReferenceSources) {
 	if s == nil {
 		return
 	}
 	s.usages = func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error) {
 		return collectBlockReferenceUsages(ctx, blockID, blockSourceSet{
-			blocks: s, pages: pages, templates: templates, presentations: presentations, projects: projects,
+			blocks: s, pages: src.Pages, templates: src.Templates,
+			presentations: src.Presentations, projects: src.Projects,
 		})
 	}
 }

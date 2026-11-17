@@ -19,20 +19,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
+
+	"github.com/gin-gonic/gin"
 )
 
 // newLegacyProvidersEngine 挂上真实的会话页 handle —— 老地址复用同一个渲染函数。
 func newLegacyProvidersEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	svc, db := newAIProviderService(t)
-	sess := aiservice.NewSessionService(aimodel.NewSessionModel(db))
+	sess := aiservice.NewSessionService(db, nil, nil, nil, nil, nil)
 	sessionPage := aihttp.NewSessionPageHandle(sess, svc)
 
 	gin.SetMode(gin.TestMode)

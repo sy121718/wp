@@ -12,7 +12,7 @@ import (
 )
 
 func TestEnqueueMenuStaleRejectsInvalidKind(t *testing.T) {
-	svc := NewService(buildmodel.NewModel(nil))
+	svc := NewService(nil)
 	for _, kind := range []string{"", "sidebar", "HEADER", "header :mobile", "header_mobile2"} {
 		_, err := svc.EnqueueMenuStaleTx(context.Background(), nil, "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f", kind)
 		if err == nil {
@@ -26,7 +26,7 @@ func TestEnqueueMenuStaleRejectsInvalidKind(t *testing.T) {
 }
 
 func TestEnqueueMenuStaleRejectsInvalidProject(t *testing.T) {
-	svc := NewService(buildmodel.NewModel(nil))
+	svc := NewService(nil)
 	for _, id := range []string{"", "  ", "not-a-uuid", "3f0f1e3a-6d9a-4c0f-9a7e"} {
 		_, err := svc.EnqueueMenuStaleTx(context.Background(), nil, id, "header")
 		if err == nil {
@@ -39,7 +39,7 @@ func TestEnqueueMenuStaleRejectsInvalidProject(t *testing.T) {
 }
 
 func TestEnqueueMenuStaleRejectsMissingTx(t *testing.T) {
-	svc := NewService(buildmodel.NewModel(nil))
+	svc := NewService(nil)
 	_, err := svc.EnqueueMenuStaleTx(context.Background(), nil, "3f0f1e3a-6d9a-4c0f-9a7e-6f6b1c2d3e4f", "header")
 	if !errors.Is(err, buildmodel.ErrTxRequired) {
 		t.Fatalf("没有事务句柄时必须报 ErrTxRequired，实际 %v", err)

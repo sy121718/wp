@@ -13,24 +13,17 @@ import (
 	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailcontract "go_wp/internal/module/mail/contract"
 	orderdto "go_wp/internal/module/order/dto"
-	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -99,13 +92,13 @@ func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway
 		return nil
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "购物车测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 
@@ -118,34 +111,14 @@ func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway
 		t.Fatalf("建默认仓失败: %v", err)
 	}
 	mail := &fakeMail{}
-	users := userservice.NewService(
-		usermodel.NewUserModel(db),
-		usermodel.NewUserProfileModel(db),
-		usermodel.NewUserPreferenceModel(db),
+	users := userservice.NewService(db,
 		mail, "测试站",
 	)
-	orders := orderservice.NewService(
-		ordermodel.NewOrderModel(db),
-		ordermodel.NewOrderItemModel(db),
-		ordermodel.NewOrderStatusLogModel(db),
-		ordermodel.NewCouponModel(db),
-		ordermodel.NewReturnModel(db),
-		products,
-		orderstock.New(inv),
-		users,
-		nil,
-	)
-	orders.SetProjects(projects)
+	stock := orderstock.New(inv)
+	orders := orderservice.NewService(db, products, stock, stock, users, nil, projects,
+		orderstock.NewWarehouseResolver(inv), nil, nil, nil, nil)
+	cart := cartservice.NewService(orders, products, products, gateway, cartTestSecret, nil, projects)
 
-	orders.SetShipmentModels(ordermodel.NewOrderShipmentModel(db), ordermodel.NewOrderCarrierModel(db))
-	orders.SetWarehouseResolver(orderstock.NewWarehouseResolver(inv))
-	cart := cartservice.NewService(orders, products, products, gateway, cartTestSecret)
-
-	if reader, ok := projectcontract.ProjectService(projects).(projectcontract.ShippingPolicyReader); ok {
-		cart.SetShippingPolicyReader(reader)
-	} else {
-		t.Fatal("project service 未实现 ShippingPolicyReader（装配契约变了）")
-	}
 	return &cartFixture{
 		cart: cart, orders: orders, products: products, inventory: inv, users: users,
 		projects: projects, mail: mail, db: db, projectID: project.ID, warehouse: wh.ID,

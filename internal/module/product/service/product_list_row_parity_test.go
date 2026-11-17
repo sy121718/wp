@@ -13,7 +13,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
@@ -117,9 +116,9 @@ func TestProductListRowSummaryMatchesDetailPath(t *testing.T) {
 	support.SeedProjectRow(t, db, projectID, "行对账")
 	fx := seedParityFixture(t, db, projectID)
 
-	s := productservice.NewService(productmodel.NewModel(db), listPageProjectStub{
+	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "行对账"}},
-	}, stubMasterDataChanges{})
+	}, stubMasterDataChanges{}, nil)
 	s.SetWarehouseOptionsPort(parityWarehousePortStub{
 		options: []productdto.WarehouseOptionResp{{ID: parityWarehouseID, Name: "主仓"}},
 	})

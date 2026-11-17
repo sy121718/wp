@@ -9,14 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
+	"github.com/gin-gonic/gin"
+
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productservice "go_wp/internal/module/product/service"
 	bulkids "go_wp/pkg/bulkids"
 )
 
@@ -44,7 +46,7 @@ func newProductErrorLeakEnv(t *testing.T) (*gin.Engine, *attrFixture) {
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductHandle(f.svc)
+	handle := producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/api/product/delete", pageview.HTMLFragment, handle.Delete)
 	engine.POST("/api/product/bulk-delete", pageview.HTMLFragment, handle.BulkDelete)
 	return engine, f

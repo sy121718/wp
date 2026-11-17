@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
 
@@ -35,8 +35,8 @@ func blockScopeFixture(t *testing.T) (*gorm.DB, *blockservice.Service, string, s
 	t.Helper()
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	svc := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	projects := projectservice.NewService(db)
+	svc := blockservice.NewService(db, projects, nil)
 	pA, pB := uuid.NewString(), uuid.NewString()
 	seedProject(t, db, pA, "工程 A")
 	seedProject(t, db, pB, "工程 B")
@@ -87,7 +87,7 @@ func TestRLS_BlockLocate_ServiceFindsOwnerAcrossProjects(t *testing.T) {
 		t.Fatalf("应定位到工程 A，实际 %+v（err=%v）", resA, err)
 	}
 
-	if _, err := svc.Update(ctx, &blockdto.UpdateReq{ID: uuid.NewString(), ExpectedVersion: 1, Name: "x"}); !errors.Is(err, blockservice.ErrNotFound) {
+	if _, err := svc.Update(ctx, &blockdto.UpdateReq{ID: uuid.NewString(), ExpectedVersion: 1, Name: "x"}); !errors.Is(err, blockcontract.ErrNotFound) {
 		t.Fatalf("不存在的块应 ErrNotFound，实际 %v", err)
 	}
 }
@@ -111,11 +111,11 @@ func TestRLS_BlockLocate_DetailByIdFindsOwner(t *testing.T) {
 	if got, err := svc.Detail(ctx, &blockdto.DetailReq{ProjectID: pA, ID: idA}); err != nil || got.ID != idA {
 		t.Fatalf("带工程参数的详情查询应成功，实际 %+v（err=%v）", got, err)
 	}
-	if _, err := svc.Detail(ctx, &blockdto.DetailReq{ProjectID: pA, ID: idB}); !errors.Is(err, blockservice.ErrNotFound) {
+	if _, err := svc.Detail(ctx, &blockdto.DetailReq{ProjectID: pA, ID: idB}); !errors.Is(err, blockcontract.ErrNotFound) {
 		t.Fatalf("拿工程 A 的作用域查工程 B 的块应 ErrNotFound，实际 %v", err)
 	}
 
-	if _, err := svc.Detail(ctx, &blockdto.DetailReq{ID: uuid.NewString()}); !errors.Is(err, blockservice.ErrNotFound) {
+	if _, err := svc.Detail(ctx, &blockdto.DetailReq{ID: uuid.NewString()}); !errors.Is(err, blockcontract.ErrNotFound) {
 		t.Fatalf("不存在的块应 ErrNotFound，实际 %v", err)
 	}
 }
@@ -149,11 +149,10 @@ func TestRLS_BlockLocate_WritesLandOnOwnerRow(t *testing.T) {
 func TestRLS_BlockLocate_EmptyProjectTableFailsExplicitly(t *testing.T) {
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)
-	svc := blockservice.NewService(blockmodel.NewBlockModel(db),
-		projectservice.NewService(projectmodel.NewProjectModel(db)))
+	svc := blockservice.NewService(db, projectservice.NewService(db), nil)
 
 	_, err := svc.Update(context.Background(), &blockdto.UpdateReq{ID: uuid.NewString(), ExpectedVersion: 1, Name: "x"})
-	if !errors.Is(err, blockservice.ErrProjectRequired) {
+	if !errors.Is(err, blockcontract.ErrProjectRequired) {
 		t.Fatalf("无工程时定位应显式失败 ErrProjectRequired（而不是静默 ErrNotFound），实际 %v", err)
 	}
 }

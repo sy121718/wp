@@ -5,23 +5,14 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
-	artifactmodel "go_wp/internal/module/artifact/model"
-	artifactservice "go_wp/internal/module/artifact/service"
-	blockmodel "go_wp/internal/module/block/model"
+	adminservice "go_wp/internal/module/admin/service"
 	blockservice "go_wp/internal/module/block/service"
 	captcharouter "go_wp/internal/module/common/captcha/router"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
-	pagemodel "go_wp/internal/module/page/model"
-	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	pubmodel "go_wp/internal/module/publication/model"
-	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -90,7 +81,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 	plainID := navTranslationAuthzSeedPlainAdmin(t, db)
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "导航译文保存鉴权测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -102,7 +93,6 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 	var ports navWritePortFixture
 	var navHandle *navigationhttp.Handle
-	var pages pagecontract.PageService
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		GinMode:         gin.TestMode,
 		UseDefaultRoute: false,
@@ -118,7 +108,8 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminAuthz := adminhttp.SetupAdminRoutes(support.NewCaps(db, engine, api))
+			adminAuthz := adminservice.NewService(db)
+			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthz)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -127,19 +118,15 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			authorizedAPI := mw.NewRouteGroup(
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
-			navImpl = navigationservice.NewService(navigationmodel.NewModel(db), projects)
+			navImpl = navigationservice.NewService(db, projects)
 			navSvc = navImpl
-			navHandle = navigationhttp.NewHandle(navSvc)
-			navigationhttp.RegisterNavigationRoutes(authorizedAPI.Group("/navigation"), navHandle)
+			navHandle = navigationhttp.NewHandle(navSvc, nil)
 
-			artifacts := artifactservice.NewService(artifactmodel.NewArtifactModel(db))
-			routes := pubservice.NewService(pubmodel.NewPublicationModel(db))
-			blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
-			pages = pageservice.NewService(pagemodel.NewPageModel(db), artifacts, routes, projects, blocks,
-				nil, nil, navSvc, nil)
-			navigationhttp.SetupNavigationPages(nil, adminPages, navSvc, projects, pages, blocks)
+			blocks := blockservice.NewService(db, projects, nil)
+			navigationhttp.SetupNavigationPages(nil, adminPages, navSvc, projects, blocks)
 
 			wireNavigationTranslationWriter(t, db, navHandle, navImpl, projects)
+			navigationhttp.RegisterNavigationRoutes(authorizedAPI.Group("/navigation"), navHandle)
 
 			ports = attachNavWritePorts(t, navImpl, db, projects)
 		},

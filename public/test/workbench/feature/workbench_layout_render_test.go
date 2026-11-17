@@ -1,9 +1,10 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	workbenchservice "go_wp/internal/module/workbench/service"
 	json "go_wp/pkg/jsonx"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,23 +12,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/pkg/builder/core"
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pagedto "go_wp/internal/module/page/dto"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 	"go_wp/public/test/support"
 )
 
@@ -58,12 +56,12 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		return nil
 	}
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "工作台布局回归工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
 	}
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	page, err := pages.Create(ctx, &pagedto.CreateReq{
 		ProjectID: project.ID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/layout-render", DraftDocument: json.RawMessage(layoutPageDoc),
@@ -71,14 +69,14 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试页面失败：%v", err)
 	}
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 	block, err := blocks.Create(ctx, &blockdto.CreateReq{
 		ProjectID: project.ID, Name: "布局回归块", Document: json.RawMessage(layoutPageDoc),
 	})
 	if err != nil {
 		t.Fatalf("创建测试块失败：%v", err)
 	}
-	templatesSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, core.NewEntitySourceRegistry())
+	templatesSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
 	tpl, err := templatesSvc.Create(ctx, &contenttemplatedto.CreateReq{
 		EntityType: contenttemplatemodel.EntityTypeHeader, Name: "布局回归页眉",
 		ProjectID: project.ID, DraftDocument: []byte(layoutPageDoc),
@@ -86,7 +84,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试模板失败：%v", err)
 	}
-	h := workbenchhttp.New(pages, projects, blocks, nil, nil, templatesSvc, nil)
+	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, nil, nil)
 	instanceID := "11111111-2222-3333-4444-555555555555"
 	h.SetInstanceOverrideDeps(stubPresentationInstances{inst: &presentationdto.InstanceResp{
 		ID: instanceID, ProjectID: project.ID, EntityType: "product", EntityID: "p-1",

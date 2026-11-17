@@ -59,14 +59,7 @@ func newCountedSummaryFixture(t *testing.T) (*gorm.DB, *ordermodel.OrderModel, *
 	cl := &summaryQueryCounter{}
 	counted := db.Session(&gorm.Session{Logger: cl})
 	m := ordermodel.NewOrderModel(counted)
-	svc := orderservice.NewService(
-		m,
-		ordermodel.NewOrderItemModel(counted),
-		ordermodel.NewOrderStatusLogModel(counted),
-		ordermodel.NewCouponModel(counted),
-		ordermodel.NewReturnModel(counted),
-		nil, nil, nil, nil,
-	)
+	svc := orderservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	return db, m, svc, cl
 }
 

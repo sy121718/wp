@@ -6,13 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	ctoutbound "go_wp/internal/module/product/outbound/contenttemplate"
-	dtoutbound "go_wp/internal/module/product/outbound/detailtemplate"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
@@ -25,14 +22,6 @@ var (
 	_ productservice.ProductReadPort            = (productcontract.ProductService)(nil)
 	_ productservice.DetailTemplateInstancePort = (ProductDetailTemplatePort)(nil)
 )
-
-func (h *ProductHandle) SetDetailTemplateWriteDeps(deps productservice.DetailTemplateDeps) {
-	h.templateDeps = deps
-}
-
-func (h *ProductHandle) SetDetailTemplateModePort(port presentationcontract.DetailTemplateModePort) {
-	h.modePort = port
-}
 
 func (h *ProductHandle) ReapplyDetailTemplatePreset(c *gin.Context) {
 	req, err := binding.ParseForm[productdto.DetailTemplateModeReapplyReq](c)
@@ -108,33 +97,6 @@ type ProductDetailTemplatePort interface {
 }
 
 type ProductDetailTemplateModePort = presentationcontract.DetailTemplateModePort
-
-func (h *ProductPageHandle) SetDetailTemplateModePort(port ProductDetailTemplateModePort) {
-	h.modePort = port
-	if wiring, ok := h.products.(productPagePortWiring); ok {
-		wiring.SetDetailTemplatePort(dtoutbound.New(h.templates, h.instances, port))
-	}
-}
-
-func (h *ProductPageHandle) SetDetailTemplateDeps(templates contenttemplatecontract.ContentTemplateService,
-	instances ProductDetailTemplatePort) {
-	h.templates = templates
-	h.instances = instances
-
-	if templates == nil {
-		h.entityTemplates = nil
-	} else {
-		port := ctoutbound.New(templates)
-		h.entityTemplates = port
-		if wiring, ok := h.products.(productPagePortWiring); ok {
-			wiring.SetEntityTemplatePort(port)
-		}
-	}
-
-	if wiring, ok := h.products.(productPagePortWiring); ok {
-		wiring.SetDetailTemplatePort(dtoutbound.New(templates, instances, h.modePort))
-	}
-}
 
 func (h *ProductPageHandle) ProductDetailTemplatePage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.ProductDetailTemplatePageReq](c)

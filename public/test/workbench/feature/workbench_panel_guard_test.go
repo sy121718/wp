@@ -12,7 +12,6 @@ import (
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/public/test/support"
 )
 
@@ -45,7 +44,7 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	projecthttp.SetupProjectPages(mw.NewRegistry(), nil, workbench, nil, nil, nil, nil)
+	projecthttp.SetupProjectPages(nil, workbench, nil, nil, nil, nil)
 
 	post := func(path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

@@ -17,12 +17,9 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	orderenums "go_wp/internal/module/order/enums"
 	orderhttp "go_wp/internal/module/order/inbound/http"
-	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -49,21 +46,13 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 		t.Fatalf("载入 schema 失败: %v", err)
 	}
 
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "交易域空态测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	orders := orderservice.NewService(
-		ordermodel.NewOrderModel(db),
-		ordermodel.NewOrderItemModel(db),
-		ordermodel.NewOrderStatusLogModel(db),
-		ordermodel.NewCouponModel(db),
-		ordermodel.NewReturnModel(db),
-		nil, nil, nil, nil,
-	)
-	orders.SetProjects(projects)
+	orders := orderservice.NewService(db, nil, nil, nil, nil, nil, projects, nil, nil, nil, nil, nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
@@ -433,7 +422,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	if f == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(f.db))
+	projects := projectservice.NewService(f.db)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) {
@@ -446,7 +435,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
-	dict := sysconfigservice.NewService(sysconfigmodel.NewSysConfigModel(f.db), nil)
+	dict := sysconfigservice.NewService(f.db, nil)
 	page := orderhttp.NewOrderCreatePageHandle(f.orders, projects, f.products, dict)
 	engine.GET("/admin/orders/new", pageview.Slot(orderhttp.OrderNewPageTemplate, pageview.RenderPage), page.OrderCreatePage)
 	engine.POST("/admin/orders/create", pageview.HTMLFragment, page.OrderCreateSubmit)

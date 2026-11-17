@@ -12,14 +12,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	mailcontract "go_wp/internal/module/mail/contract"
-	projectcontract "go_wp/internal/module/project/contract"
-	projectmodel "go_wp/internal/module/project/model"
-	projectservice "go_wp/internal/module/project/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
-	mcp "go_wp/pkg/mcp"
-	"go_wp/pkg/wiring"
+	userservice "go_wp/internal/module/user/service"
 	"go_wp/public/test/support"
 )
 
@@ -41,16 +36,13 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	router := gin.New()
 
 	mail := &fakeMail{}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
-	userCaps := wiring.New()
-	wiring.Provide(userCaps, db)
-	wiring.Provide(userCaps, router)
-	wiring.Provide(userCaps, mw.NewRegistry())
-	wiring.Provide(userCaps, mw.NewRouteGroup(router.Group("/api")))
-	wiring.Provide(userCaps, mcp.NewRegistry())
-	wiring.Provide[projectcontract.ProjectService](userCaps, projects)
-	wiring.Provide(userCaps, mailcontract.MailService(mail))
-	userhttp.SetupUserRoutes(userCaps)
+	// 访客会话存储与登录探针是启动期的包级接线，按显式构造形态在这里装配。
+	if err := userhttp.SetupVisitorSessionStore(); err != nil {
+		t.Fatalf("初始化访客会话存储失败: %v", err)
+	}
+	users := userservice.NewService(db, mail, "go_wp")
+	userhttp.SetVisitorLoginProbe(users)
+	userhttp.SetupUserRoutes(router, mw.NewRouteGroup(router.Group("/api")), users)
 	return &userHTTPEnv{router: router, db: db, mail: mail}
 }
 

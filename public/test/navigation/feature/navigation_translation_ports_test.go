@@ -61,7 +61,7 @@ func wireNavigationTranslationWriter(t *testing.T, db *gorm.DB, handle *navigati
 		Queue:     ports.Queue,
 		Tx:        navModel,
 	})
-	handle.SetTranslationWriteService(writer)
+	*handle = *navigationhttp.NewHandle(navSvc, writer)
 	return &navigationTranslationWriteHandle{Handle: handle, Writer: writer, Queue: ports.BuildSvc}
 }
 

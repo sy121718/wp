@@ -9,7 +9,6 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/public/test/support"
 )
@@ -26,7 +25,7 @@ func TestPublicCatalogPageBounds(t *testing.T) {
 		t.Fatalf("插入商品失败：%v", err)
 	}
 	seedCatalogPublication(t, db, projectID, "product", productID, "detail", "zh-CN", "/p/bounds", "")
-	s := productservice.NewService(productmodel.NewModel(db), newCatalogProjectStub(projectID, "zh-CN"), stubMasterDataChanges{})
+	s := productservice.NewService(db, newCatalogProjectStub(projectID, "zh-CN"), stubMasterDataChanges{}, nil)
 
 	cases := []struct {
 		name             string

@@ -1,7 +1,7 @@
 package routers
 
 // platform 是应用装配的平台基础：渲染器、静态面、存活/就绪探针、鉴权链与
-// 路由组。业务模块的构造与接线不在这里 —— 每个模块自己 Assemble。
+// 路由组。业务模块的显式构造与跨模块接线集中在 mountModules。
 
 import (
 	"net/http"
@@ -15,11 +15,9 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/readyz"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/wiring"
 )
 
 // buildPlatform 装配与业务无关的平台面：/static、/storage、站点静态面、
@@ -29,8 +27,6 @@ import (
 func (a *assembly) buildPlatform(ready func() error) bool {
 	router := a.router
 
-	// 与数据库无关的平台句柄先交给容器：/readyz 与静态面在库未就绪时也要能报状态。
-	a.provideBaseCaps()
 	// 业务组件的视图构建必须在首次编译/组件缓存之前登记。
 	pipeline.RegisterBusinessViews()
 	// 请求事实由应用装配提供：框架的错误日志只问「这次请求的主体是谁」。
@@ -79,9 +75,8 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	router.GET("/readyz", func(c *gin.Context) {
 		data := gin.H{
-			"status": "ready",
-			"pendingReceipts": wiring.Must[*readyz.Registry](a.caps).
-				Snapshot(c.Request.Context()),
+			"status":          "ready",
+			"pendingReceipts": a.backlog.Snapshot(c.Request.Context()),
 		}
 		if !a.dbReady {
 			data["status"] = "not_ready"
@@ -129,7 +124,5 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		logger.Scene("init").With("err", err).Warn("业务权限策略重载失败（Casbin 未初始化时忽略）")
 	}
 
-	// 平台句柄交给能力容器：模块按能力键取用，不认装配实例。
-	a.providePlatformCaps()
 	return true
 }

@@ -13,22 +13,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -58,13 +56,13 @@ func newContentTemplateErrorLeakEnv(t *testing.T) *contentTemplateEnv {
 	if db == nil {
 		return nil
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "内容模板泄漏测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
 	}
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
-	templatesSvc := contenttemplateservice.NewService(contenttemplatemodel.NewModel(db), projects, nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
+	templatesSvc := contenttemplateservice.NewService(db, projects, nil)
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()

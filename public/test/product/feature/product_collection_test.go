@@ -5,22 +5,21 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
-	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 )
 
 func (f *detailFixture) collectionRegistry(t *testing.T) core.CollectionRegistry {
 	t.Helper()
 	reg := core.NewCollectionRegistry()
-	if err := reg.Register(contentservice.NewService(contentmodel.NewModel(f.db))); err != nil {
+	if err := reg.Register(contentservice.NewService(f.db, nil, nil)); err != nil {
 		t.Fatalf("注册内容集合源失败: %v", err)
 	}
 	if err := reg.Register(f.products); err != nil {

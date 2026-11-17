@@ -5,6 +5,7 @@ GET /admin
 GET /admin/administrators
 GET /admin/administrators/menus/drawer
 GET /admin/administrators/roles/drawer
+GET /admin/ai/audit
 GET /admin/ai/fab/history
 GET /admin/ai/mcp
 GET /admin/ai/providers
@@ -111,6 +112,7 @@ GET /api/ai/session/events
 GET /api/ai/session/get
 GET /api/ai/session/list
 GET /api/ai/token/list
+GET /api/ai/toolcall/list
 GET /api/analytics/summary
 GET /api/artifact/detail
 GET /api/block/detail
@@ -120,7 +122,6 @@ GET /api/blueprint/init
 GET /api/blueprint/list
 GET /api/build/jobs
 GET /api/build/queue
-GET /api/captcha
 GET /api/comment/list
 GET /api/content/collections
 GET /api/content/get

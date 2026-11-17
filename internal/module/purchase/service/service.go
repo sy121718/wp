@@ -26,15 +26,19 @@ type Service struct {
 	changes masterdatacontract.MasterDataService
 }
 
-func NewService(m *purchasemodel.Model, project projectcontract.ProjectService) *Service {
-	return &Service{m: m, project: project}
+// NewService 交出采购服务：库表、工程、库存批次端口、成本价写回与主数据变更
+// 四类依赖都在这里给齐，模块内不再有运行期 setter。
+func NewService(db *gorm.DB, project projectcontract.ProjectService,
+	stock purchasecontract.StockPort, variantCost productcontract.VariantCostPort,
+	changes masterdatacontract.MasterDataService) *Service {
+	return &Service{
+		m:           purchasemodel.NewModel(db),
+		project:     project,
+		stock:       stock,
+		variantCost: variantCost,
+		changes:     changes,
+	}
 }
-
-func (s *Service) SetStock(port purchasecontract.StockPort) { s.stock = port }
-
-func (s *Service) SetVariantCost(port productcontract.VariantCostPort) { s.variantCost = port }
-
-func (s *Service) SetMasterDataChanges(port masterdatacontract.MasterDataService) { s.changes = port }
 
 var _ purchasecontract.PurchaseService = (*Service)(nil)
 

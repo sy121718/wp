@@ -19,9 +19,9 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
+	adminservice "go_wp/internal/module/admin/service"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
-	"go_wp/pkg/wiring"
 )
 
 // grantDrawerService 只替换 Service；读取与写入均经过真实 Controller、binder 和 Jet。
@@ -300,12 +300,8 @@ func TestGrantSavesUseFormBodyAndTrustedOperator(t *testing.T) {
 
 func TestGrantSaveRoutesDeclareHTMLBeforeSession(t *testing.T) {
 	r := drawerEngine()
-	caps := wiring.New()
-	wiring.Provide(caps, (*gorm.DB)(nil))
-	wiring.Provide(caps, r)
-	wiring.ProvideNamed[*gin.RouterGroup](caps, wiring.NameAPI, r.Group("/api"))
-	wiring.Provide(caps, mw.NewRegistry())
-	SetupAdminRoutes(caps)
+	api := mw.NewRouteGroupIn(mw.NewRegistry(), r.Group("/api"))
+	SetupAdminRoutes(api, adminservice.NewService((*gorm.DB)(nil)))
 	for _, path := range []string{"/api/admin/role/save", "/api/admin/menu/save", "/api/role/menu/save"} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, path, nil)

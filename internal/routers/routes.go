@@ -12,8 +12,8 @@ import (
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/readyz"
 	"go_wp/pkg/response"
-	"go_wp/pkg/wiring"
 
 	"github.com/gin-gonic/gin"
 )
@@ -62,7 +62,8 @@ func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
 		toolReg:  mcp.NewRegistry(),
 		bgCtx:    bgCtx,
 		bgCancel: bgCancel,
-		caps:     wiring.New(),
+		backlog:  readyz.NewRegistry(),
+		fanout:   publish.NewFanout(),
 	}
 }
 

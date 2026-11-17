@@ -29,16 +29,11 @@ type orderShipmentCounter interface {
 	ListPendingShip(ctx context.Context, req *orderdto.PendingShipReq) (*orderdto.PendingShipPageResp, error)
 }
 
-func NewOrderSalesPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectService) *orderSalesPageHandle {
-	return &orderSalesPageHandle{orders: svc, projects: projects}
-}
-
-func (h *orderSalesPageHandle) SetStockAlerts(fn func(ctx context.Context, projectID string) (int, error)) {
-	h.stockAlerts = fn
-}
-
-func (h *orderSalesPageHandle) SetShipmentCounter(counter orderShipmentCounter) {
-	h.shipments = counter
+// NewOrderSalesPageHandle 交出销售概览页句柄：发货计数与库存告警都由应用启动层
+// 构造后一次传入，页面句柄不再对外暴露注入点。
+func NewOrderSalesPageHandle(svc ordercontract.OrderService, projects projectcontract.ProjectService,
+	shipments orderShipmentCounter, stockAlerts func(ctx context.Context, projectID string) (int, error)) *orderSalesPageHandle {
+	return &orderSalesPageHandle{orders: svc, projects: projects, shipments: shipments, stockAlerts: stockAlerts}
 }
 
 var salesStatusQuickValues = []string{"", "paid", "shipped", "completed"}

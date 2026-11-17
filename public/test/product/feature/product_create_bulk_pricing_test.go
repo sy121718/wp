@@ -13,6 +13,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 )
@@ -32,12 +33,12 @@ func newCreateFlowEngine(t *testing.T, middleware ...gin.HandlerFunc) (*gin.Engi
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(middleware...)
 	grantProductPerms(engine)
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc)
+	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
 
-	write := producthttp.NewProductHandle(f.svc)
+	write := producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil)
 	engine.POST("/api/product/create", pageview.HTMLFragment, write.Create)
 	engine.POST("/api/product/update", pageview.HTMLFragment, write.Update)
 	engine.POST("/api/product/delete", pageview.HTMLFragment, write.Delete)

@@ -5,7 +5,6 @@ import (
 	"errors"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	commentmodel "go_wp/internal/module/comment/model"
 	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -73,7 +72,7 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 }
 
 func TestCommentReviewRejectsInvalidForm(t *testing.T) {
-	svc := commentservice.NewService(commentmodel.NewModel(nil), nil)
+	svc := commentservice.NewService(nil, nil, nil)
 	manyIDs := url.Values{"status": {"approved"}}
 	for i := 0; i < commentenums.MaxReviewIDs+1; i++ {
 		manyIDs.Add("ids", "1")

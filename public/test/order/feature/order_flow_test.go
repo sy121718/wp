@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventorymodel "go_wp/internal/module/inventory/model"
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -18,15 +17,11 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	productdto "go_wp/internal/module/product/dto"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
-	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -91,13 +86,13 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	// schema.Apply 只写库、不刷 i18n 进程缓存；HTML 断言的取词必须先注入。
 	injectOrderFeatureWords(t, db)
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "订单测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(inventorymodel.NewModel(db), projects)
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
+	inv := inventoryservice.NewService(db, projects, "", nil)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.SetVariantWarehouseStocks(products)
 
@@ -108,10 +103,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 		t.Fatalf("建默认仓失败: %v", err)
 	}
 	mail := &fakeMail{}
-	users := userservice.NewService(
-		usermodel.NewUserModel(db),
-		usermodel.NewUserProfileModel(db),
-		usermodel.NewUserPreferenceModel(db),
+	users := userservice.NewService(db,
 		mail, "测试站",
 	)
 	if stock == nil {
@@ -122,23 +114,9 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	logModel := ordermodel.NewOrderStatusLogModel(db)
 	couponModel := ordermodel.NewCouponModel(db)
 	returnModel := ordermodel.NewReturnModel(db)
-	orders := orderservice.NewService(
-		orderModel, itemModel, logModel, couponModel, returnModel,
-		products,
-		stock,
-		users,
-		nil,
-	)
-	orders.SetProjects(projects)
+	orders := orderservice.NewService(db, products, stock, orderstock.New(inv), users, nil, projects,
+		orderstock.NewWarehouseResolver(inv), orderstock.NewWarehouseSource(inv), orderstock.NewShipProbe(inv, products), nil, nil)
 
-	orders.SetShipmentModels(ordermodel.NewOrderShipmentModel(db), ordermodel.NewOrderCarrierModel(db))
-	orders.SetWarehouseResolver(orderstock.NewWarehouseResolver(inv))
-
-	orders.SetStockRowLocator(orderstock.New(inv))
-
-	orders.SetShipStockProbe(orderstock.NewShipProbe(inv, products))
-
-	orders.SetWarehouseSource(orderstock.NewWarehouseSource(inv))
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
 		db: db, projectID: project.ID, warehouse: wh.ID, projects: projects,
@@ -148,16 +126,9 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 }
 
 func (f *orderFixture) serviceWithStock(stock ordercontract.StockOperator) *orderservice.Service {
-	svc := orderservice.NewService(
-		f.orderModel, f.itemModel, f.logModel, f.couponModel, f.returnModel,
-		f.products, stock, f.users, nil,
-	)
+	svc := orderservice.NewService(f.db, f.products, stock, orderstock.New(f.inventory), f.users, nil, f.projects,
+		orderstock.NewWarehouseResolver(f.inventory), orderstock.NewWarehouseSource(f.inventory), orderstock.NewShipProbe(f.inventory, f.products), nil, nil)
 
-	svc.SetShipmentModels(ordermodel.NewOrderShipmentModel(f.db), ordermodel.NewOrderCarrierModel(f.db))
-	svc.SetWarehouseResolver(orderstock.NewWarehouseResolver(f.inventory))
-	svc.SetStockRowLocator(orderstock.New(f.inventory))
-	svc.SetShipStockProbe(orderstock.NewShipProbe(f.inventory, f.products))
-	svc.SetWarehouseSource(orderstock.NewWarehouseSource(f.inventory))
 	return svc
 }
 

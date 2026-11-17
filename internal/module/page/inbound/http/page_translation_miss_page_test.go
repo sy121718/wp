@@ -14,7 +14,6 @@ import (
 
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"
@@ -44,7 +43,7 @@ func seedMissFixture(t *testing.T) (svc *pageservice.Service, projectID, project
 
 	insertMissArtifact(t, db, pageID, "ja", 1, `{"misses": 0, "candidates": 12, "policy": "fallback"}`)
 
-	svc = pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, nil, nil, nil, nil, nil, nil)
+	svc = pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil)
 	svc.SetPageArtifacts(stubPageArtifacts{db: db})
 	return svc, projectID, projectEmpty
 }

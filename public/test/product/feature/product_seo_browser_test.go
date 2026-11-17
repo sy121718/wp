@@ -9,13 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/pkg/auth"
 	pageview "go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 // TestProductSEORealBrowser 验证真实 PostgreSQL、Gin、Jet 与 Chrome 上的只读评分交互。
@@ -89,7 +90,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 		c.Set(adminctx.ButtonsKey, buttons)
 		c.Next()
 	})
-	handle := producthttp.NewProductPageHandle(f.svc, f.svc)
+	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 	engine.GET("/admin/product-categories", pageview.UseRenderer(pageview.RenderPage), handle.ProductCategoriesPage)
 	engine.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), handle.ProductBrandsPage)

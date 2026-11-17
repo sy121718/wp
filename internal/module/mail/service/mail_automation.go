@@ -1829,8 +1829,7 @@ func handleAutomationRun(db *gorm.DB, cipherSecret string) queue.Handler {
 		if p.RunID == 0 {
 			return errors.New("推进任务载荷缺少 run_id")
 		}
-		svc := NewService(mailmodel.NewMailModel(db))
-		svc.SetCipherSecret(cipherSecret)
+		svc := NewService(db, cipherSecret)
 		return svc.RunAutomation(ctx, p.RunID)
 	}
 }

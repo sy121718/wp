@@ -398,15 +398,18 @@ type McpEndpoint struct {
 	enabledUntil time.Time
 }
 
-// NewMcpEndpoint 不内置授权实现：未注入时按拒绝处理。
-// 外部 MCP 入口与站内工具 Runner 必须由装配处注入同一个授权闭包。
-func NewMcpEndpoint(tokens *aiservice.AccessTokenService, registry *mcp.Registry, recorder *aiservice.ToolCallRecorder) *McpEndpoint {
-	return &McpEndpoint{tokens: tokens, registry: registry, recorder: recorder}
+// NewMcpEndpoint 构造外部 MCP 端点：授权闭包与配置读取都是构造型依赖。
+//
+// 授权闭包必须与站内工具 Runner 用的是同一个值（都按数据库策略 + Casbin 判断）；
+// 传 nil 表示一律拒绝 —— 端点不会因为缺注入而放行。
+func NewMcpEndpoint(tokens *aiservice.AccessTokenService, registry *mcp.Registry,
+	recorder *aiservice.ToolCallRecorder, authorize AccountAuthorizer,
+	config sysconfigcontract.ConfigReader) *McpEndpoint {
+	return &McpEndpoint{
+		tokens: tokens, registry: registry, recorder: recorder,
+		authorize: authorize, config: config,
+	}
 }
-
-func (e *McpEndpoint) SetAccountAuthorizer(a AccountAuthorizer) { e.authorize = a }
-
-func (e *McpEndpoint) SetConfigReader(r sysconfigcontract.ConfigReader) { e.config = r }
 
 func (e *McpEndpoint) enabled(ctx context.Context) bool {
 	if e.config == nil {
@@ -860,10 +863,10 @@ type TokenHandle struct {
 	config sysconfigcontract.Service
 }
 
-func NewTokenHandle(svc *aiservice.AccessTokenService) *TokenHandle { return &TokenHandle{svc: svc} }
-
-// SetConfigService 注入配置端口：对外接入点开关就存在 AI 配置组里。
-func (h *TokenHandle) SetConfigService(cfg sysconfigcontract.Service) { h.config = cfg }
+// NewTokenHandle 构造令牌句柄：配置端口是构造型依赖（对外接入点开关存在 AI 配置组里）。
+func NewTokenHandle(svc *aiservice.AccessTokenService, cfg sysconfigcontract.Service) *TokenHandle {
+	return &TokenHandle{svc: svc, config: cfg}
+}
 
 type tokenCreateBody struct {
 	Name      string   `json:"name" form:"name"`
@@ -1079,12 +1082,12 @@ type permIndex = mw.PermIndex
 //
 // 两个执行入口必须用同一份判定：站内工具与外部 MCP 若各自接线，
 // 任一侧漏注入都会变成「未注入即放行」或「永远拒绝」的隐形分叉。
-func RouteAuthorizer(routeBindings **mw.PermIndex) AccountAuthorizer {
+func RouteAuthorizer(index *mw.PermIndex) AccountAuthorizer {
 	return func(ctx context.Context, userID int64, perm string) (bool, error) {
-		if routeBindings == nil {
+		if index == nil {
 			return false, nil
 		}
-		return casbinAuthorizer(*routeBindings, userID, perm)
+		return casbinAuthorizer(index, userID, perm)
 	}
 }
 

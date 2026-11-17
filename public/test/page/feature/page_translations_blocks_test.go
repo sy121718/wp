@@ -9,13 +9,10 @@ import (
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
-	blockmodel "go_wp/internal/module/block/model"
 	blockservice "go_wp/internal/module/block/service"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -40,7 +37,7 @@ func newBlockTranslationEnv(t *testing.T) (*gin.Engine, *gorm.DB, string, string
 	if db == nil {
 		return nil, nil, "", "", ""
 	}
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "块内文本工作台站点"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -51,7 +48,7 @@ func newBlockTranslationEnv(t *testing.T) (*gin.Engine, *gorm.DB, string, string
 	}); err != nil {
 		t.Fatalf("初始化语言清单失败: %v", err)
 	}
-	blocks := blockservice.NewService(blockmodel.NewBlockModel(db), projects)
+	blocks := blockservice.NewService(db, projects, nil)
 	header, err := blocks.Create(t.Context(), &blockdto.CreateReq{
 		ProjectID: project.ID, Name: "站点页眉", Kind: "header", Document: []byte(blockHeaderDocForTr),
 	})
@@ -69,7 +66,7 @@ func newBlockTranslationEnv(t *testing.T) (*gin.Engine, *gorm.DB, string, string
 		header.ID, promo.ID)
 	insertTranslationPage(t, db, pageID, project.ID, "/block-tr", doc)
 
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	handle := pagehttp.NewPagesAdminHandle(pages, projects, blocks, nil)
 	handle.SetContentTranslationStore(i18n.NewContentWriter(db))
 

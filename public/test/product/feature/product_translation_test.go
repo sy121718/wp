@@ -13,18 +13,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	masterdatamodel "go_wp/internal/module/masterdata/model"
 	masterdataservice "go_wp/internal/module/masterdata/service"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
-	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -65,7 +61,7 @@ func newTRFixture(t *testing.T) *trFixture {
 	}
 	loadFeatureWords(t, db)
 	ctx := context.Background()
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "商品多语言测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
@@ -82,8 +78,7 @@ func newTRFixture(t *testing.T) *trFixture {
 		t.Fatalf("初始化语言清单失败: %v", err)
 	}
 	registry := core.NewEntitySourceRegistry()
-	products := productservice.NewService(productmodel.NewModel(db), projects, masterdataservice.NewService(masterdatamodel.NewModel(db), projects))
-	products.SetContentStore(i18n.NewDBContentStore(db))
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), i18n.NewDBContentStore(db))
 	if err := products.RegisterEntityTypes(registry); err != nil {
 		t.Fatalf("注册商品域实体类型失败: %v", err)
 	}
@@ -171,9 +166,10 @@ func (idx trCandidates) hasContext(contextName string) bool {
 func trWorkbench(t *testing.T, f *trFixture) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	pages := pageservice.NewService(pagemodel.NewPageModel(f.db), nil, nil, f.projects, nil, nil, nil, nil, nil)
-	handle := producthttp.NewProductTranslationHandle(f.products, pages, nil)
-	handle.SetContentTranslationStore(i18n.NewContentWriter(f.db))
+	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil, nil)
+	f.products.SetI18nStaleMarker(pages)
+	f.products.SetTranslationStore(i18n.NewContentWriter(f.db))
+	handle := producthttp.NewProductTranslationHandle(f.products)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
@@ -728,9 +724,11 @@ func TestProductTranslationStalesPresentationInstances(t *testing.T) {
 	trInsertPage(t, f.db, pageID, f.projectID, "/about")
 
 	gin.SetMode(gin.TestMode)
-	pages := pageservice.NewService(pagemodel.NewPageModel(f.db), nil, nil, f.projects, nil, nil, nil, nil, nil)
-	handle := producthttp.NewProductTranslationHandle(f.products, pages, f.pres)
-	handle.SetContentTranslationStore(i18n.NewContentWriter(f.db))
+	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil, nil)
+	f.products.SetI18nStaleMarker(pages)
+	f.products.SetTranslationInstances(f.pres)
+	f.products.SetTranslationStore(i18n.NewContentWriter(f.db))
+	handle := producthttp.NewProductTranslationHandle(f.products)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

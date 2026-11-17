@@ -6,15 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
-	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/pipeline"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
 	"go_wp/public/test/support"
 )
 
@@ -22,13 +20,13 @@ const ga4DocJSON = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
 func TestSiteGA4InjectedIntoBuiltHead(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(projectmodel.NewProjectModel(db))
+	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "GA4 注入测试工程"})
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	pages := pageservice.NewService(pagemodel.NewPageModel(db), nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
 	ctx := context.Background()
 
 	setGA4 := func(raw string) {

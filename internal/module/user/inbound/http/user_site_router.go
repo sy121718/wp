@@ -1,16 +1,26 @@
 package userhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"go_wp/internal/middleware/builtin"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
-func setupSiteUserRoutes(reg *mw.Registry, router *gin.Engine, h *Handle) {
-	api := mw.NewRouteGroupIn(reg, router.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware()))
+const (
+	userSensitiveRateLimit  = 10
+	userSensitiveRateWindow = time.Minute
+)
+
+func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
+	if engine == nil || h == nil {
+		return
+	}
+	api := mw.NewRouteGroup(engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware()))
 	api.GET("/session", h.SiteSession)
 	limit := builtin.RequestRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow)
 	api.POST("/login", limit, h.SiteLogin)
