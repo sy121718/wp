@@ -11,9 +11,28 @@
 四条已定约束：
 
 1. 传输层保持 **htmx 4.0.0**，不引入 Unpoly / Turbo / Datastar
-2. 渲染层保持 **Jet v6.3.3 单一 Set**
+2. 渲染层保持 **Jet v6.3.3**（当前为后台页面 Set 与组件 Set 两个实例，见第零节）
 3. 组件模型向 `pkg/builder/components/` 看齐（props + children 递归）
 4. 浏览器原生能力按**渐进增强**使用：特效与动画不得承载核心功能，编译产物必须带能力守卫（见第九节）
+
+---
+
+## 零、已被任务书取代的结论（以 [frontend-taskbook.md](frontend-taskbook.md) 为准）
+
+本文是设计与论证材料，保留推导过程。以下六条在后续核验中被推翻或改写，**实施时不要照本文执行**：
+
+| 本文旧结论 | 现状 | 依据 |
+|---|---|---|
+| 第 2 步「片段目录归一」：把 4 个物理目录合并、废掉 `../partials/` | **不执行**（任务书 T8 已取消） | `internal/templates/ui_mount.go` 的 `compositeFS` 按**逻辑键**叠加三层，4 个物理目录在运行期本来就是 2 个逻辑目录，`../partials/badge.html` 解析正确 |
+| 第 3 步「把 `hx-target`/`hx-swap` 写进组件内部」 | **改为只读子树用容器声明 `:inherited`** | htmx 4 的 `implicitInheritance` 默认 false，官方迁移路径是显式继承；塞进组件只是把重复从调用点搬到组件里，重复数不变。写 form 仍按现行判据自持 target/swap |
+| 「`hx-post` 197 处应收敛到 `data-write`」 | **不收敛** | `data-write` 的职责是 CSRF + 响应校验 + 错误区 + 生命周期 + 成功动作，不是 `hx-post` 的替代品。需要的只是"该认领的表单认领"，不是归零 |
+| 「改 `renderView` 加缓冲做节点隔离」 | **改为统一包装模板** | 所有组件渲染（含根节点、扩展集合、引用块、菜单面板）统一经根级 `_nodewrap.jet`；子节点与根节点不再走两套隔离机制，也不再区分"发布直写不缓冲"。详见任务书 T3 |
+| 「`incomplete` 只阻断发布的一部分」/「校验期就地补 `node.Props`」 | **副本制 + 发布全阻断** | 保存链复用同一个 `*Page` 序列化入库，就地补默认值等于改存储；incomplete 与 invalid 一样阻断发布，区别只在编辑器文案 |
+| 「Jet 单一 Set」 | **当前是两个独立 Set**：后台页面 Set（`pkg/view/jet/jet_render.go:41`，扩展名 `{"", ".html"}`）与组件 Set（`internal/templates/components_embed.go:39`，扩展名 `{"", ".jet"}`，`sync.Once` 单例）。两者经 `owned_templates.go` 共享组件模板，但不是同一个 Set | 两者职责与失败域不同，本轮按现状保留。**扩展名不同不构成"物理上无法共用"的证明**；是否合并属独立架构判断，不在本任务范围 |
+
+其余结论（不换框架、htmx 4.0.0、Jet v6.3.3、组件模型向 `pkg/builder/components/` 看齐、原生能力渐进增强）**依然有效**。
+
+> 第八节（可视化编辑器编译容错）保留了最初的推导，其中「在 `Atom.Validate` 里就地深合并」「`renderView` 加缓冲」「5 个组件」已被任务书 T1–T3 改写。该节仅作背景，实施一律以任务书为准。
 
 ---
 
@@ -21,7 +40,7 @@
 
 | 项 | 实测值 | 判定 |
 |---|---|---|
-| 模板引擎 | Jet v6.3.3，单一 Set | 已归一 |
+| 模板引擎 | Jet v6.3.3，后台页面 Set + 组件 Set | 按职责保留两个 Set |
 | 建站组件 | `pkg/builder/components/` 下 33 个 `.jet`，用 `.V` props + `Children` 递归 | 真组件 |
 | 后台页面 | `internal/templates/admin/` 153 个 `.html`，19903 行 | 只有布局+片段 |
 | 公共 UI 模板 | `pkg/view/ui/templates/` 11 个 | 抽了一半 |
@@ -88,7 +107,9 @@ internal/templates/admin/partials/        5 个（locale_rows / media_field / me
 
 ---
 
-## 三、目标形态
+## 三、目标形态（历史草案）
+
+> **本节是起草时的目标形态，不是现行实施契约。** 新建 `ui/` 目录并废除相对路径的做法已随任务书 T8 取消；现行属主与调用规则见任务书第 1、2 章及 `internal/templates/CLAUDE.md`。
 
 ```
 pkg/view/ui/templates/
@@ -100,11 +121,11 @@ internal/templates/
   admin/**/*.html   只剩业务页面，只做编排
 ```
 
-**三条规则：**
+**三条规则（第 3 条已作废）：**
 
-1. 通用件在 `pkg/view/ui`，应用侧不持有第二份
-2. 能带 props 的放 `ui/`，不能的放 `partials/`
-3. 相对路径 `../partials/` 全部废除，改用命名空间 `ui/xxx`
+1. 通用件在 `pkg/view/ui`，应用侧不持有第二份（仍有效）
+2. 能带 props 的放 `ui/`，不能的放 `partials/`（仍有效；但本轮不为此搬迁文件）
+3. ~~相对路径 `../partials/` 全部废除，改用命名空间 `ui/xxx`~~（任务书 T8 已取消）
 
 ---
 
@@ -137,19 +158,19 @@ dot.jet   -> "dot=[译文(k.dot)]"
 
 ---
 
-### 第 2 步：片段目录归一
+### 第 2 步：片段目录归一（不执行）
 
-**改什么**：5 个片段从 `internal/templates/admin/partials/` 移到 `pkg/view/ui/templates/ui/`，扩展名统一 `.jet`；调用点从 `{{include "../partials/x.html"}}` 改为 `{{include "ui/x" ...}}`。
+**起草时的做法**：5 个片段从 `internal/templates/admin/partials/` 移到 `pkg/view/ui/templates/ui/`，扩展名统一 `.jet`；调用点从 `{{include "../partials/x.html"}}` 改为 `{{include "ui/x" ...}}`。
 
-**验收**：文件迁移后新旧路径均无残留引用；页面渲染结果不变。
-
-**风险**：低。
+**结论**：不做。复合 FS 按逻辑键叠加三层，`../partials/` 解析正确；物理目录分散不是已证实缺陷。详见任务书 T8。
 
 ---
 
-### 第 3 步：组件契约化（Top 5 先行）
+### 第 3 步：组件契约化（已被任务书 T9 收敛）
 
-**改什么**：给 `pagination` / `bulk_bar` / `badge` / `empty_state` / `date_filter` 定义 Go struct props。
+**现行范围**：本轮只做 `pagination` + `badge`；模板按现有逻辑键调用，不引 T8 已取消的 `ui/` 目录迁移。`hx-target` 不再塞进组件内部换取计数下降（那只是把重复换了位置），只对确有共同目标的只读子树使用容器 `:inherited`；写 form 仍按现行门禁自持 target/swap。
+
+以下为起草时的做法，仅作记录：给 `pagination` / `bulk_bar` / `badge` / `empty_state` / `date_filter` 定义 Go struct props。
 
 ```go
 // pkg/view/ui/props.go
@@ -167,11 +188,9 @@ func PDA(p *pagination.Page) PaginationProps
 {{ include "ui/pagination" ui.PDA(.Pagination) }}
 ```
 
-**约束（关键）**：组件的 `hx-target` / `hx-swap` 写在**组件内部**，调用点不传。这是"统一渲染管线"的实际落点。
+**约束（已被推翻）**：起草时主张把组件的 `hx-target` / `hx-swap` 写进组件内部。该做法只是把重复从调用点搬进组件，且会与写属性门禁冲突；现行做法见本节开头。
 
-**验收**：编译期能发现 props 漏字段；131 个调用点的行为不变；单个页面内的 `hx-target` 数量下降到仅剩页面特有目标。
-
-**风险**：中。需要批量改调用点。
+**验收（已修正）**：Go struct 不会让 Jet 模板获得编译期字段检查，必须补真实 struct + 互斥分支的模板执行测试；“131 个调用点行为不变”改为“这两个片段的全部真实调用点行为等价”。
 
 ---
 
@@ -185,7 +204,7 @@ func PDA(p *pagination.Page) PaginationProps
 
 **不做什么**：不动 `WBUI.register(init, dispose)` 与 MutationObserver 重扫机制 —— 已优于 Unpoly 的 compiler 实现（批量合并、错误隔离、`wbui:error` 广播）。
 
-**验收**：抽屉可后退关闭、可分享 URL；长会话内存曲线下降；`hx-post` 计数归零。
+**验收**：抽屉 URL 可分享、可后退关闭、可前进重开、失效链接有提示；长会话中存活对象不持续增长；需要的表单已认领 `data-write`（不是让 `hx-post` 归零）。详见任务书 T10。
 
 **风险**：中。
 
@@ -214,24 +233,24 @@ func PDA(p *pagination.Page) PaginationProps
 
 Unpoly 的立论：每一次交互（链接、表单、弹层、轮询）都汇聚到同一个 render pass，共享同一组选项。当前项目是 htmx 属性与自建 `data-write` 两套并行。
 
-**落点不在 JS，在组件边界**：组件内部自带 target 与 swap，调用点不传。见第 3 步约束。
+**起草时的落点（已被推翻）**：把 target 与 swap 塞进组件内部。现行做法是对确有共同目标的只读子树用容器 `hx-target:inherited`，写 form 仍按门禁自持；见任务书 T9。
 
-### ② `up.protocol`
+### ② `up.protocol`（草案，本轮不做）
 
-服务端用响应头告知前端渲染选项：
+起草时设想由服务端响应头告知前端渲染选项：
 
 ```
 X-WB-Target: #list-body
 X-WB-Swap: innerHTML
 ```
 
-模板只剩 `hx-post="/admin/bulk"`。布局变更不需要回头改 153 个模板。
+该设想与 `AGENTS.md`「Jet 定义界面、Go 不返回 DOM 选择器或导航配置」直接冲突，且 response-targets 能力已由 htmx 4 的 `hx-status` 覆盖。**本轮不做**；如将来重提，须先解决目标归模板还是归响应头这一职责冲突。
 
-**可选**，第 3 步完成后评估剩余 `hx-target` 数量再决定。
+### ③ 层 URL 化（草案不完整，以任务书 T10 为准）
 
-### ③ 层 URL 化
+起草时只考虑了“打开时 push、后退关闭”。该方案不能恢复首次访问、前进重开、远程抽屉参数和失效链接，**不要照抄**。现行五场景见任务书 T10。
 
-在 `pkg/view/ui/assets/js/ui/drawer.js` 内实现，约 40 行：
+起草时的约 40 行示例：
 
 ```js
 history.pushState({ wbDrawer: tplId }, '', '#' + tplId.slice(1));
@@ -254,18 +273,18 @@ window.addEventListener('popstate', (e) => {
 
 ---
 
-## 七、执行顺序与验收
+## 七、执行顺序与验收（已被任务书第 2、6 章取代）
 
-| 步 | 改动面 | 验收 |
-|---|---|---|
-| 1 取词 | 153 页 + 17 片段，3052 处 | build 通过；渲染字节一致；`.["t"]` 归零 |
-| 2 目录 | 5 文件 + 调用点 | 无残留引用；渲染一致 |
-| 3 契约 | Top 5 组件 + 131 调用点 | 编译期验证；页面内 hx-target 减少 |
-| 4 JS | 222 处 hx-post + drawer + 加载态 | 抽屉可后退；内存曲线；计数归零 |
+本节是起草时的排序，**不再作为实施指令**。现行批次、范围与验收以 [frontend-taskbook.md](frontend-taskbook.md) 第 2 章与第 5 章为准：
 
-**顺序不可调换**：第 3 步的组件边界是"统一渲染管线"的前置条件。先改 JS 接口会导致调用点改两遍。
+| 起草时 | 现行 |
+|---|---|
+| 1 取词（3052 处） | 任务书 T7，本轮**推迟** |
+| 2 目录归一 | 任务书 T8，**不执行**（复合 FS 按逻辑键合并，相对路径正确） |
+| 3 契约（Top 5 + 131 调用点） | 任务书 T9，本轮只做 `pagination` + `badge`；target 继承仅限只读子树 |
+| 4 JS（222 处 hx-post 归零） | 任务书 T10：按需认领 `data-write`，`hx-post` 不归零 |
 
-第 1 步与其余三步正交，可最先执行，收益最直接。
+“第 3 步是统一渲染管线前置条件”这一判断仍成立：组件边界先稳定，再改 JS 交互；范围已按上表收敛。
 
 ---
 
@@ -331,11 +350,13 @@ window.addEventListener('popstate', (e) => {
 3. **"用户还没填"一律返回 `core.ErrIncompleteNode`**：组件 `ValidateExtra` 不得用普通 `fmt.Errorf` 表示缺内容。参照 `pkg/builder/core/rich_media.go:54` 的写法
 4. **编辑期任何节点失败都降级**：降级为 `incomplete.jet` 占位，不得中断整页；发布期保持严格并报出节点 ID
 
-### 修复顺序
+### 修复顺序（历史推导，实施以任务书 T1–T3 为准）
 
-**① 服务端 defaulting（收益最大、改动集中）**
+> **以下 ①②③ 是起草时的方案，已被任务书取代，且其中若干细节会直接产生错误结果**（就地改 props 污染存储、catch 里输出 `e.Error()` 泄漏内部原文、只有父模板包 try 漏掉顶层节点、只改 5 个组件漏掉 heading）。阅读时只取“为什么要修”，不要照抄写法。
 
-在 `Atom[P].Validate` 解码之前，把 `a.Spec.DefaultProps` 与 `node.Props` 做**深合并**：
+**① 服务端 defaulting（历史：就地深合并会污染保存链）**
+
+起草时主张在 `Atom[P].Validate` 解码之前，把 `a.Spec.DefaultProps` 与 `node.Props` 做**深合并**：
 
 - 顶层缺键才补，嵌套对象递归补
 - 显式 `null` 视为"用户主动清除"，不补
@@ -343,7 +364,7 @@ window.addEventListener('popstate', (e) => {
 
 注意 `container` 的默认值是嵌套结构（`layout.flex` / `box.padding`），浅合并会把用户只写了一部分的 `layout` 整个覆盖掉，必须递归。
 
-**② 两层隔离：模板层 `try/catch` + Go 侧整页 buffer**
+**② 两层隔离（历史：已改为统一 `_nodewrap` 包装）**
 
 Jet 自带 `try/catch`（`eval.go:571-602 executeTry`），是模板生态里唯一现成的错误边界。它把块内输出重定向到 `bytes.Buffer`，失败时丢弃缓冲并执行 `catch`。实测：
 
@@ -351,9 +372,10 @@ Jet 自带 `try/catch`（`eval.go:571-602 executeTry`），是模板生态里唯
 HEAD{{try}}PART{{include 失败组件}}TAIL{{catch}}[F]{{end}}END  ->  HEAD[F]END
 ```
 
-半截输出被丢弃、`err = nil`，连 Go 侧 panic（如 nil map 赋值）也能捕获。所以组件 include 外层包 try，catch 渲染占位：
+半截输出被丢弃、`err = nil`，连 Go 侧 panic（如 nil map 赋值）也能捕获。起草时主张只给父模板里的 child include 包 try：
 
 ```jet
+{* 历史草案，勿照抄：嵌套 include、顶层节点、扩展集合都不覆盖；且 e.Error() 会把内部原文写进 HTML *}
 {{try}}
   {{ include child.Template child }}
 {{catch e}}
@@ -361,9 +383,9 @@ HEAD{{try}}PART{{include 失败组件}}TAIL{{catch}}[F]{{end}}END  ->  HEAD[F]EN
 {{end}}
 ```
 
-骨架组件（页面、布局）不包 try —— 让整页兜底接手，避免"骨架半残"。try 的成本是每块一次 `bytes.Buffer` 分配，按组件粒度包，不要按 span 粒度包。
+现行做法是所有组件渲染（根节点、子树、扩展、引用块、菜单面板）统一经根级 `_nodewrap.jet`，占位不含内部原文，详见任务书 T3。骨架与普通根节点的区分也按任务书执行，而不是简单“root 不包”。
 
-Go 侧仍需整页 buffer：后台页面入口 `pkg/view/jet/jet_render.go:106` 已经是 `var buf bytes.Buffer` 再 `WriteTo`，这一层不用改；缺的是构建器主渲染路径 `jetview.go:760 renderView` 直写 `w`。
+起草时还提出“发布直写不缓冲”。现行方案**预览与发布共用 try/catch 缓冲**，以换取嵌套节点身份正确；不再维护两条行为不同的渲染链。下面的历史示例仅说明 `renderView` 原签名：
 
 ```go
 func renderView(set *jet.Set, root *core.NodeView, ctx *core.RenderContext, w io.Writer) error {
@@ -384,9 +406,7 @@ func renderView(set *jet.Set, root *core.NodeView, ctx *core.RenderContext, w io
 }
 ```
 
-发布模式走直写分支，不付 buffer 成本。
-
-**③ 5 个组件改用 `ErrIncompleteNode`**
+**③ 组件错误语义（历史：只列 5 个，且 layoutSlot 未拆分支）**
 
 defaulting 救不了的两类，语义本来就是"用户还没填"：
 
@@ -558,19 +578,18 @@ else { fallbackDialog(el); }
 
 ---
 
-## 十一、执行顺序（含容错修复）
+## 十一、执行顺序（含容错修复，已被任务书取代）
 
-容错修复与归一四步完全正交，优先级最高 —— 它决定编辑器的可用性。
+起草时的“第 0 步”方案（`DecodeProps` 深合并 + 5 组件 + `renderView` buffer）已被任务书 T1–T3 改写。现行顺序：
 
-| 序 | 任务 | 改动面 | 验收 |
-|---|---|---|---|
-| **0** | **编辑期容错** | 服务端 defaulting（`DecodeProps` 深合并 `DefaultProps`）+ 5 组件错误语义 + 组件 `try/catch` + `renderView` buffer | 编辑器缺字段显示占位；发布仍拦截 |
-| 1 | 取词去前缀 | 153 页 + 17 片段，3052 处 | build 通过；渲染字节一致；`.["t"]` 归零 |
-| 2 | 片段目录归一 | 5 文件 + 调用点 | 无残留引用；渲染一致 |
-| 3 | 组件契约化 | Top 5 组件 + 131 调用点 | 编译期验证；页面内 hx-target 减少 |
-| 4 | JS 收尾 | 222 处 hx-post + drawer + 加载态 | 抽屉可后退；计数归零 |
+| 批 | 任务 | 要点 |
+|---|---|---|
+| 1 | T1 + T2 + T3 | 副本制默认值（含引用块等晚展开入口）+ 6 组件语义拆分 + 统一 `_nodewrap` 隔离 |
+| 2 | T11 | 复用既有 `FailScene`/`FailStatus`，按真实路由身份验收 |
+| 3 | T5 + T6 | 分支覆盖的字段契约；图标按需加载 |
+| 4–8 | T7（推迟）/ T8（不执行）/ T9 / T10 / T4 | 见任务书第 2 章 |
 
-第 0 步与 1–4 无依赖关系，可最先执行。
+容错修复仍与其余任务正交且优先级最高，这一点不变。
 
 ---
 
@@ -634,7 +653,7 @@ htmx 4 已把 response-targets 扩展收进核心（`hx-status`），并用 `<hx
 | 序 | 动作 | 对应本方案 |
 |---|---|---|
 | 1 | 容器写 `hx-target:inherited="#x"`，子元素删本地 target | 替代第 3 步的部分工作量 |
-| 2 | 错误走真实 4xx/422/5xx + `hx-status` 分区 | 修正第 4 步 |
+| 2 | 错误走真实 4xx/422/5xx + `hx-status` 分区 | 可选，需单独验证，不在本轮 T10 范围 |
 | 3 | `hx-indicator` + `hx-disable` 接管 loading / disabled | 第 4 步加载态统一 |
 | 4 | 组件契约前置到保存时校验 | 第 3 步 |
 | 5 | 分区块渲染隔离（buffer + recover + 占位） | `frontend-audit.md` 2.1 |

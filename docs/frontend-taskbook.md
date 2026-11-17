@@ -1,844 +1,407 @@
 # 前端任务书（Frontend Task Book）
 
-> 执行指令。本文件自包含：每条任务的现状证据、改动点、边界、验收都写在同一条目内，不依赖其他文档即可开工。
-> 背景论证见 `frontend-unification.md`（方案为什么这样选）与 `frontend-audit.md`（缺陷台账）；两份文档若与本文件冲突，以本文件为准。
+> 本文件是前端归一的实施清单。背景论证见 `frontend-unification.md`，历史缺陷证据见 `frontend-audit.md`；实施方案、范围与验收以本文件为准。架构判据与工程流程的唯一来源仍是根目录 `AGENTS.md`，本文件不得覆盖它。
+> 本轮修订只更新任务定义，不代表实现已完成。已有测试结果、历史探针和下文基线数字不能冒充新实现的验收结果。
 
----
+## 0. 第一准则与完成定义
 
-## 0. 完成定义
+**项目处于开发阶段：不考虑旧实现兼容，不以重构周期、人工耗损或迁移成本否决有实际收益的改进。** 技术路线、职责边界、数据语义与验证要求仍须遵守；不能为追求扫描归零而丢失真实行为。
 
-一个任务算完成，必须同时满足：
+一个批次完成，必须同时满足：
 
-1. 该任务「验收」表里的**每一条命令都跑过**，输出与期望一致（贴进提交说明或 PR 描述）
-2. 该任务「边界」列出的禁区**一条都没碰**
-3. 相关门禁脚本绿（按任务表指定，不跑全量）
-4. 改动落在 `main`，一个任务一个提交，提交信息写明改了什么文件、为什么
+1. 本批验收项目全部运行，退出码与行为断言符合预期，保留完整输出。
+2. 不越过任务边界；依赖任务已完成，不存在未说明的跳过项。
+3. `go build ./...` 与本批相关测试、门禁通过。日常不跑全量测试或全量门禁。
+4. 按 `AGENTS.md` 在 `main` 上形成该批独立提交，精确暂存；任务书明确组合的任务按批提交，不要求每个 T 各一个提交。
+5. 进度文件记录改动、验收结果、提交与剩余问题。中止、推迟与完成分别记录。
 
-不满足第 1 条就是没做完。**「应该可以」「逻辑上没问题」不算验收。**
+文档修订与实施代码分开提交。新增的正式回归测试必须保留；临时探针不能替代正式验收。不存在的测试按任务要求新增，禁止利用 `go test -run` 未匹配任何测试仍退出 0 的行为通过验收。
 
----
+## 1. 不变量与层归属
 
-## 1. 不变量（任何任务都不得偏离）
+| 编号 | 不变量 |
+|---|---|
+| I1 | 保持 Jet v6 + htmx 4 + HTML-over-the-wire；不引入第二套前端框架或模板语言。 |
+| I2 | Jet 定义结构、样式、文案、界面 URL 与交换目标；Go 不拼 HTML、成品属性串、DOM 选择器或导航配置。 |
+| I3 | 成功导航由发起模板声明；后端不发 302、`HX-Redirect`、`HX-Location`、`HX-Refresh`。 |
+| I4 | 访客完整页面走静态发布；后台页面与构建预览按各自明确协议处理。鉴权与访客业务端点遵守 `AGENTS.md`，不把所有前台入口笼统视为免鉴权。 |
+| I5 | 特效与动画按能力检测渐进增强，不承载核心功能；不判 UA、不引 polyfill 打包链。 |
+| I6 | 普通错误、非法配置保持严格；未完成内容允许预览占位，但阻断发布。内部错误原文只进日志。 |
+| I7 | 校验、诊断与编译不修改调用方持有的文档、props、actions 或解析器缓存。默认值只进入工作副本。 |
+| I8 | 保留真实状态码、错误事实、批量拒绝明细和语言隔离；不能只靠命名或计数认定协议正确。 |
 
-| 编号 | 不变量 | 违反示例 |
-|---|---|---|
-| I1 | 技术栈不变：Jet v6 + htmx 4 + HTML-over-the-wire | 引入 Vue/React/Alpine/Datatstar；把 htmx 换成 Turbo |
-| I2 | 分层不变：Jet 定义界面，Go 不写界面 | 在 Go 里拼 HTML 片段、拼属性串、返回 DOM 选择器 |
-| I3 | 协议不变：成功导航只由发起模板决定 | 后端发 302 / `HX-Redirect` / `HX-Location` / `HX-Refresh` |
-| I4 | 面分离：前台页面公开可访问，后台页面登录可访问 | 给前台页面加鉴权，或让后台页面走静态发布 |
-| I5 | 渐进增强：特效与动画不承载核心功能 | 用 View Transitions 实现"必须动画完成才能继续"的流程 |
-| I6 | 不引 polyfill 打包链，不判 UA | `if (isSafari) ...`；为 @scope 引 postcss 插件 |
-| I7 | 门禁与测试预算按仓库 AGENTS.md | 随手跑 `go test ./...`；为跑通改旧断言 |
+这里的“输入不变”指操作前后原对象及其序列化结果一致，**不是**保证 `Marshal(ParsePage(raw)) == raw`。现有解析再序列化会改变 JSON 的空白、字段顺序及省略形态；任务不新增原始字节保真序列化机制。
 
-I1 是用户明确要求的路线（"只要我的项目最终不偏移 htmx、jet、html 只出的路线"）。任何任务如果会破坏其中一条，**停下来汇报，不要自行放宽**。
+| 改动 | 层归属与允许职责 |
+|---|---|
+| 节点 props 默认值、节点局部校验 | `pkg/builder/core`：中立节点与校验规则，不反向 import `pkg/builder` 或 `internal`。 |
+| 整页工作副本、编译与诊断遍历 | `pkg/builder`：组合 core 能力，持有 `Page`，处理编译模式与渲染错误定位。 |
+| 渲染包装与占位 HTML | Jet 模板资产；Go 只装配、登记模板及传入错误处理回调。 |
+| 统一失败出口 | `pkg/view` 负责协议分发，handler 交错误事实；JSON 实现仍归 `pkg/response`。 |
+| 公共片段、图标加载、抽屉与加载态 | 公共 UI 资产与前端模板；业务页面只做业务编排。 |
+| 测试 | 按被测职责放入包内或模块 feature；不借本任务放宽架构判据。 |
 
----
+## 2. 本轮范围与顺序
 
-## 2. 任务总览
+| ID | 任务 | 优先级 | 依赖 | 主要范围 |
+|---|---|---|---|---|
+| T1 | 服务端默认值与工作副本 | P0 | — | core 节点处理、builder 编译与展开入口 |
+| T2 | 六个组件错误语义拆分 | P0 | T1 的默认值语义 | accordion、marquee、tabs、globalref、layoutSlot、heading |
+| T3 | 节点级渲染隔离 | P0 | T1、T2 | 通用/扩展模板、视图构造、全部组件渲染入口 |
+| T11 | 统一失败出口接线 | P0 | —，执行排在批 1 后 | handler 与 routers 的失败响应 |
+| T5 | 模板字段契约测试 | P1 | T3 的正式模板接线 | builder 与扩展组件测试 |
+| T6 | 图标库按需加载 | P1 | — | 公共加载入口、编辑器消费者、layout |
+| T7 | 取词去前缀 | 后续批次 | 本轮推迟 | 应用与公共模板 |
+| T8 | 片段目录归一 | 不执行 | — | 既有相对路径无已证实缺陷 |
+| T9 | pagination、badge 契约化 | P2 | T5、T6 完成后执行 | 两个片段与真实调用方；只读请求目标继承另列验收 |
+| T10 | 写基座、抽屉 URL、加载态 | P2 | T9 | 公共 UI 脚本与相关模板 |
+| T4 | 全量诊断清单 | P1，收尾批次 | T1、T2 | core 局部校验、builder 诊断与日志消费者 |
 
-| ID | 任务 | 档 | 预计 | 依赖 | 改动面 |
-|---|---|---|---|---|---|
-| T1 | 服务端 defaulting | **P0** | 半天 | — | `pkg/builder/core` |
-| T2 | 5 个组件错误语义 | **P0** | 2 小时 | — | 5 个组件 `validateExtra` |
-| T3 | 节点级渲染隔离 | **P0** | 半天 | T1、T2 | 组件模板 + `jetview.go` |
-| T11 | 统一失败出口接线 | **P0** | 1 天 | — | 301 处 `response.Error*` 调用 |
-| T4 | 发布前全量问题清单 | P1 | 1 天 | T2 | `core` + page service |
-| T5 | 模板字段契约测试 | P1 | 半天 | — | `pkg/builder` 测试 |
-| T6 | `icons.js` 按需加载 | P1 | 半天 | — | `internal/templates` |
-| T7 | 取词去前缀 | P1 | 1 天 | — | 153 页 + 15 片段 |
-| T8 | 片段目录归一 | **不执行** | — | — | 二次核验推翻原判断，见 T8 详述 |
-| T9 | 组件契约化（Top 5） | P2 | 1–2 天 | — | `pkg/view/ui` + 131 调用点 |
-| T10 | JS 收尾（写基座/抽屉/加载态） | P2 | 2 天 | T9 | `pkg/view/ui/assets/js` |
+批次：**1 = T1+T2+T3，2 = T11，3 = T5+T6，4 = T7（推迟），5 = T8（不执行），6 = T9，7 = T10，8 = T4**。批次是提交单位。T9 本轮只做两个片段；以后是否扩大以真实收益评估，不以兼容或人工成本否决。T7 推迟是当前优先级安排，不代表否认其收益。
 
-**P0 四项（T1、T2、T3、T11）必须先做完**：T1+T2+T3 治「编辑器里少填一点就整链崩」（用户痛点的直接解法，三者合成一个提交：T1 补默认值、T2 改错误语义、T3 兜渲染失败）；T11 治「失败响应各走各路」，单独一个提交。
-
-T4–T7 可按任意顺序，T9–T10 放最后。**T8 不执行**（见其详述）。
-
----
+前置未完成不得开始依赖任务；互不依赖的任务可以分析，但不得把未验收结果合并为已完成批次。
 
 ## 3. 任务详述
 
-> **命名说明**：本文件中出现的 `TestEmptyPropsMatrix` / `TestRenderIsolation` / `TestDiagnosePage` / `TestComponentTemplateFieldContract` 都是**需新增的测试**，文件名与函数名可按实际调整，但断言内容不得删减——它们就是"结果验证"本身。
+### T1 服务端默认值与工作副本
 
-### T1 服务端 defaulting（P0，半天）
+**基线。** 历史实测共 46 类型，空 `props={}`：通过 25、普通错误 18、incomplete 3（image、slider、text）。按缺键语义补 `PaletteMeta.DefaultProps` 后：通过 40、普通错误 5（accordion、globalref、layoutSlot、marquee、tabs）、incomplete 1（slider）。开工先复测并记录注册集合，不无条件沿用历史数字。
 
-**问题**：同一个组件的默认值在前后端有两份真相。编辑器插入节点时补默认值，服务端校验与渲染时按零值判断，于是"用户清空一个字段"就等于"整页编译失败"。
+**语义。** 缺键才补；两边都是对象才递归；显式 `null`、空字符串、0、false 与已有数组均保留。数组缺失时整体使用默认数组，不按下标合并。类型错误、非对象 props 和非法 JSON 不得被替换成合法默认值后静默通过。
 
-**现状证据**（实测，46 个类型全覆盖，逐类型互斥计数）：
+**职责与入口。**
 
-| 结果 | 数量 | 名单 |
-|---|---|---|
-| 空 `props={}` 直接通过 | **25** | — |
-| 返回 `ErrIncompleteNode`（可容错） | **3** | `image slider text` |
-| 返回普通 error（整页失败） | **18** | `accordion badge button container countdown faq form gallery globalref heading layoutSlot marquee product productCard productList quote tabs video` |
+1. `pkg/builder/core/defaults.go` 提供节点 props 补全与节点树副本处理。未知组件、非法 props 的错误须保留给校验；辅助函数应返回错误或原始非法载荷，不得忽略解析错误后造一个空对象。
+2. `ClonePageWithDefaults(p *Page)` 放在 **`pkg/builder` 包**：`Page` 定义在该包，不能把签名放进 core 或让 core import builder。复制 settings 的可变成员、root、children、props、actions 等，不与原对象共享可变数据。明确处理 nil 输入，保留现有空文档错误。
+3. `ValidatePage`、`ValidatePageTolerant` 只校验规范化工作副本。`Compile` 在自己的工作副本上构建；编译内部复用已规范化副本与内部校验入口，避免反复复制整页。
+4. **主页面复制不是全部入口。** 全局块、结构槽位、菜单悬浮面板经 resolver 后才得到节点；在取得这些新树后、进行视图构造前，同样复制并补默认值。共享统一节点处理函数，不修改 resolver 返回的缓存对象。
+5. 逐一核查 `blockRefViewOf`、`panelRenderer`、结构槽位展开及扩展组件的集合子节点构造。外部直接调用 `NodeViewOf` 的入口若存在，也须经同一工作副本规则；不能假定“都在 Compile 之后”就已覆盖。
 
-25 + 3 + 18 = 46。
+**边界。** 不改产品默认值、不写数据库、不改保存链的存储语义、不新增 JSON 库，不为旧形状建立兼容分支。JSON 统一经 `pkg/jsonx`。
 
-把 `PaletteMeta.DefaultProps` 序列化后当作 props 再校验：
-
-| 结果 | 数量 | 名单 |
-|---|---|---|
-| 由不通过转为通过 | **15** | `badge button container countdown faq form gallery heading image product productCard productList quote text video` |
-| 仍返回普通 error | **4** | `accordion marquee slider tabs` |
-| 无 DefaultProps（未参与） | **3** | `breadcrumb globalref layoutSlot` |
-
-其中 `image` / `text` 原本就可容错，真正从「普通 error」转正的是 **13** 个；`slider` 补了默认值仍缺媒体引用，回落为 `ErrIncompleteNode`。
-
-**由此推出 T1 完成后的确定预期**：通过 **40**（25 + 15）、普通错误 **5**（`accordion marquee tabs` 缺子节点 + `globalref layoutSlot` 无默认值且缺引用）、容错 **1**（`slider`）。三者相加仍是 46。
-
-**根因**：`PaletteMeta.DefaultProps`（`pkg/builder/core/palette.go:18`）只被注册期校验与 `core.PaletteOf` 读取。服务端解码有 5 类各自独立的入口，全都没有默认值注入：
-
-- `pkg/builder/core/atom.go:57`（校验期）
-- `pkg/builder/core/viewbuild.go:51 / 83 / 117`（渲染期）
-- `pkg/builder/jetview.go:174 DecodeProps[P]`（包装层，被 `:232 / :298 / :431 / :473` 使用）
-- `internal/builder/extensions/*` 直接调 `core.DecodeProps`
-- `pkg/builder/components/infobox/infobox.go:107`、`articlelist/articlelist.go:90`
-
-编辑器侧有：`pkg/builder/editor/assets/js/editor/catalog.js:57`（插入时 `deepClone(meta.defaultProps)`）、`:168`（`mergeMissing(props, defaultPropsOf(type))`）。但 `mergeMissing` 只在 `buildInsertNode` 执行一次。
-
-**方案**：不在 5 类 decode 入口各改一遍，而在**编译入口做一次 props 规范化** —— 把 `DefaultProps` 深合并进 `node.Props`（内存态），下游所有 decode 自动受益。
-
-**改动点**：
-
-1. 新增 `pkg/builder/core/defaults.go`：
-
-```go
-// NormalizeNodeProps 就地补全节点 props 中缺失的默认值（递归处理 children）。
-// 幂等：已在 props 里显式给出的值（含 null）一律不覆盖。
-func NormalizeNodeProps(node *Node)
-
-// mergeDefaults 深合并：顶层缺键才补；两边都是对象时递归；raw 为 null 视为显式清除。
-func mergeDefaults(defaults map[string]any, raw json.RawMessage) json.RawMessage
-```
-
-2. 调用点（三处，都要）：
-
-- `pkg/builder/builder.go` `ValidatePage`（:287）与 `ValidatePageTolerant`（:291）入口，遍历 `p.Root`
-- `pkg/builder/jetview.go` `NodeViewOf`（:69）入口，规范化当前节点及其子树
-- 若两处重复调用，靠幂等性保证安全
-
-**边界（不得越过的线）**：
-
-| 不做 | 理由 |
-|---|---|
-| 不改任何组件的 `DefaultProps` 取值 | 改默认值属于产品决策，不在本任务范围 |
-| 不回写数据库、不改 `ParsePage` / `Marshal` 的对外字节 | 规范化只发生在内存；已存文档的字节不得变化 |
-| 不把 `null` 当成"缺值"来补 | `null` 是用户主动清除，补回去会让"删掉默认 padding"做不到 |
-| 不合并数组（`tabs` / `faq` 的条目数组） | 数组合并语义模糊；数组缺失时整体用默认值，存在时原样保留 |
-| 不在 `DecodeProps` 内部做 | 15+ 调用点会重复合并，且泛型 `P` 拿不到 `DefaultProps` |
-| 不引新的 JSON 库 | 仓规：唯一 JSON 入口 `pkg/jsonx` |
-| 不顺手改组件校验逻辑 | 那是 T2 的事，混在一起无法判断哪一处消掉了哪个错误 |
-
-**实施步骤**：
-
-1. 写 `mergeDefaults` + 单测：深合并 / `null` 保留 / 数组不合并 / 幂等（跑两次结果相同）
-2. 挂到 `ValidatePageTolerant`，跑「46 类型空 props」探针 → 期望：通过 25 → **40**，普通 error 18 → **5**（剩 `accordion marquee tabs globalref layoutSlot`），容错 0 → **1**（`slider`）
-3. 挂到 `NodeViewOf`，对同一页面分别用「规范化后」与「手工补全 props」渲染，断言 HTML 一致
-4. 跑 `pkg/builder` 全包测试，确认无渲染字节回归
-
-**验收**：
+**验收。**
 
 ```bash
-# ① 空 props 探针：期望 通过=40 / 普通错误=5 / 容错=1（合计 46）
-go test ./pkg/builder/ -run TestEmptyPropsMatrix -v
-
-# ② 组件与渲染不回归
-go test ./pkg/builder/ 2>&1 | tail -3
-
-# ③ 模板与视图契约
-go test ./internal/templates/ 2>&1 | tail -3
-
-# ④ 门禁
-bash scripts/check-all.sh
+go test ./pkg/builder/core/ -run 'TestMergeDefaults|TestNodeDefaults' -v
+go test ./pkg/builder/ -run 'TestValidateDoesNotMutatePage|TestCompileDoesNotMutatePage|TestDefaultsIsolation|TestReferencedNodeDefaults|TestClearedFieldMatrix' -v
 ```
 
-断言：① 输出必须是 `通过=40 / 普通错误=5 / 容错=1`，且普通错误名单精确等于 `accordion marquee tabs globalref layoutSlot`、容错名单精确等于 `slider`；②③ 全绿；④ 绿。
+- **T1 与 T2 共用一条正式矩阵测试 `TestEmptyPropsMatrix`，它只断言最终状态。** T1 单独立项期间的 40 / 5 / 1 由临时探针观察并写进进度文件，不落成正式断言；batch 1 提交时 `TestEmptyPropsMatrix` 已是 T2 的 40 / 0 / 6。避免同一条测试在批内被要求先后成立两个互斥结果。若希望保留阶段证据，另设 `TestDefaultsMatrixBeforeErrorSemantics`，但不得与最终矩阵共用函数名。
+- 对代表性文档比较 **`before := Marshal(p)` 与操作后的 `Marshal(p)`**；校验、诊断、预览与发布失败均不修改 p。保留原始 props 字节的直接断言。
+- 工作副本应包含默认值；改变副本中的嵌套字段、actions 或 children 不得改变原对象和共享默认值源。
+- 同一节点分别直接出现在页面、引用块、结构槽位、菜单面板中，默认值效果一致；resolver 复用同一树多次时其原始内容不变。
+- 清空矩阵至少包括 `{"text":""}`、`{"text":null}`、`{"text":[]}`、部分嵌套对象、合法绑定、非法绑定。数组写入字符串字段属于类型错误，不是 incomplete。
+- 同一输入与同一冻结依赖重复编译的 HTML/CSS 相同；已显式填齐默认值的代表文档不发生非预期渲染变化。
 
-> 探针写法（三个必踩的坑，照抄即可）：`settings` 必须给 `{"layout":{"mode":"full"}}`，否则全部 46 个都报「无效的版心模式」；用 `json.Unmarshal` 构造 `Page` 而不是手搓 `core.Node`，保证走真实解码路径；三个桶（通过 / 容错 / 普通 error）必须互斥，`ValidatePageTolerant` 返回 `inc` 非空且 `err == nil` 才是容错。
+### T2 六个组件的错误语义拆分
 
-**回滚**：新增一个文件 + 两处调用，`git revert` 单提交即可，无数据迁移。
-
----
-
-### T2 5 个组件改用 `ErrIncompleteNode`（P0，2 小时）
-
-**问题**：T1 之后仍失败的 5 个组件，语义本来就是"用户还没填"，却返回普通 error，容错分支进不去。
-
-| 组件 | 当前错误文案 | 位置 |
+| 组件 | incomplete | 必须保持普通错误 |
 |---|---|---|
-| `core.accordion` | 手风琴至少需要一个折叠项（把组件拖入内部） | `components/accordion/accordion.go` |
-| `core.marquee` | 跑马灯至少需要一个内容（把组件拖入内部） | `components/marquee/marquee.go` |
-| `core.tabs` | 页签至少需要一个面板（把组件拖入内部） | `components/tabs/tabs.go` |
-| `core.globalref` | blockId 不能为空 | `components/globalref/globalref.go` |
-| `core.layoutSlot` | 未知槽位 "" | `components/layoutslot/layoutslot.go` |
+| accordion、marquee、tabs | 尚无内容子节点 | 非法配置、标签与子节点数量不匹配、非法枚举等 |
+| globalref | 未选择 blockId | 引用格式非法；引用不存在沿现有严格发布与降级策略，不冒充未填写 |
+| layoutSlot | slot 为空；slot 合法但 blockId 为空 | 非空未知 slot、非法格式 |
+| heading | 无文本且无有效内容绑定 | 非法 binding.field、decoration、weight、样式等 |
 
-**改动点**：把 5 处 `fmt.Errorf("...")` 改成 `fmt.Errorf("%w: ...", core.ErrIncompleteNode)`。
+**处理顺序是契约的一部分。** 先检查 ID、类型、格式、非法枚举与样式等，再判“缺内容”。将原来较早的 `return` 包成 incomplete 而不调整顺序，会让 `{"text":"","weight":"bad"}` 等同时含缺失与非法配置的输入被降级。六个组件均须补“未填 + 非法配置同时出现”的反例，普通错误优先；复合节点未完成时仍检查现有子节点与 actions。
 
-```go
-// 改前
-return fmt.Errorf("页签至少需要一个面板（把组件拖入内部）")
-// 改后
-return fmt.Errorf("%w: 页签至少需要一个面板", core.ErrIncompleteNode)
-```
-
-**边界**：
-
-- 只动这 5 处。**不顺手改其它组件的错误文案**——文案是用户在编辑器里看到的，改动需单独评估
-- 不改错误里的中文说明（除 "（把组件拖入内部）" 这类操作提示可保留）
-- 不把"越界 / 格式错误 / 引用不存在"也改成 incomplete（那会让真错误被静默降级）
-- 不改 `incomplete.jet` 占位模板的内容
-
-**验收**：
+layoutSlot 拆为：空槽位 incomplete；非空未知槽位普通错误；合法槽位缺 blockId incomplete。heading 的 `""` 与 null 可预览为占位，缺键由 T1 补默认值。不得把 `text:[]` 等类型错误降级。
 
 ```bash
-go test ./pkg/builder/ -run TestEmptyPropsMatrix -v   # 期望：容错=5，普通错误=0
-go test ./pkg/builder/ 2>&1 | tail -3
+go test ./pkg/builder/ -run 'TestEmptyPropsMatrix|TestClearedFieldMatrix|TestIncompleteInvalidPrecedence' -v
+go test ./pkg/builder/components/layoutslot/ -v
 ```
 
-附加断言：构造 `{"id":"t1","type":"core.tabs","props":{"tabs":[]}}` 在**预览模式**下 `Compile` 成功（返回占位而非 error），在**发布模式**下失败且错误信息含节点 ID。
+最终空 props 矩阵：**通过 40 / 普通错误 0 / incomplete 6**。incomplete 名单精确为 accordion、globalref、layoutSlot、marquee、slider、tabs；heading 空 props 已补默认值，在通过桶。清空 heading、空 tabs 的预览成功且显示对应节点占位，发布失败并含真实节点 ID。正式回归测试保留最终矩阵；T1 中间结果只作为阶段证据记录。
 
----
+### T3 节点级渲染隔离
 
-### T3 节点级渲染隔离（P0，半天）
+**目标。** 普通组件无论位于根、子树、扩展集合、引用块还是菜单面板，模板执行失败在预览中只替换失败节点；发布必须失败并定位最内层实际失败节点。校验期占位保持既有语义。文档壳、head/body、页面级布局与其他骨架构建失败仍整页失败；编辑文档里的普通 container 不因处于 root 就被当成文档骨架。
 
-**问题**：T1/T2 之后，校验期能过，但**渲染期**仍无隔离。`pkg/builder/builder.go:484` 的 `renderView(cfg.set, rv.view, &htmlBuf)` 一旦失败就 `:485 return nil, verr`，整页丢弃。而且子节点是在父模板里递归 include 的，不经过 Go 的 `renderView`——**整页 buffer 已有（不会输出半截），缺的是单节点降级**。
+**固定实现路径：所有组件渲染统一经过根级包装模板。**
 
-**现状证据**：实测 Jet v6.3.3 的三种失败模式：
+1. 在既有组件模板资产源 `internal/templates/components/` 新增 `_nodewrap.jet` 与 `_node_render_failure.jet`，使用现有嵌入与组件 Set 加载入口。逻辑键在根级，与 `heading.jet` 同级。若通用组件所属的实际装配路径需要登记同份资产，在既有装配处复用，开发与嵌入 Set 均须测试；不得复制第二份模板内容。
+2. 不新增 `components/nodewrap/` 伪组件目录，不改变组件类型数，也不靠放宽 manifest 断言解决目录数变化。HTML 源码存 `.jet`，不写 Go 常量。
+3. 通用与扩展模板中的 `include child.Template child`、`include n.Template n` 等全部改成 `include "_nodewrap" ...`。Go 的根节点与菜单面板 `renderView` 也加载 `_nodewrap`，而不是直接执行实际组件模板；这样不存在绕过包装的第二条根渲染路径。
+4. `core.NodeView` 暴露最小渲染错误回调 `OnRenderFailure func(any) string`。它只负责错误控制与诊断，不输出 HTML 或用户文案。catch 值可能是 error 或其他 panic 值，桥接层须转成可包装的 error。
+5. 在 `NodeViewOf` 的统一返回边界接入回调，覆盖普通分发、注册扩展、`ViewBuilder` 的提前返回和副本转换。每次绑定准确的 NodeID、Type、Template 与当前 `RenderContext.AllowIncomplete`；不能只改一两个构造函数。
+6. 预览回调通过 `logger.Scene("build").With(...)` 记录 `node_id`、`type`、`template`，使用真实签名 `Error(err, msg)`，然后只返回空串。严格模式回调抛出包含当前节点身份及原始错误的异常，让 Jet 返回执行错误。该异常只用于 Jet 模板错误桥接，不在 HTTP handler 中增加 panic 控制流。
+7. **嵌套节点身份必须逐层透传。** 内层 catch 的严格异常会被外层 catch 再次捕获；外层回调若用自身 NodeID 重新包装，错误会变成“外层节点 + 内层节点”的叠加，定位失真。回调在包装前先识别“已经携带节点身份的渲染失败”，识别到就**原样重新抛出**，不再附加当前节点。预览模式下识别到该值也同样原样上抛（或按约定记录后继续），不能用占位吞掉严格错误。已用 Jet 内存 Set 实测：朴素双层包装得到 `节点 outer-1 渲染失败: 节点 inner-42 …`，透传规则得到 `节点 inner-42 渲染失败: …`。
 
-| 写法 | 缺数据时 | 后果 |
-|---|---|---|
-| `.["t"]` 键缺失 | 输出空串 | 不报错 |
-| `.Missing.Deep` 点号缺键 | `there is no field or method 'Missing'` | 整页失败 |
-| struct 缺字段 | `can't use Title as field name in struct type` | 整页失败 |
-| 值是 nil | 渲染成 `<nil>` | 页面上真的出现 `<nil>` |
-
-**方案**：用 Jet 原生 `try/catch` 包住子节点渲染。
-
-官方语义（Jet 源码包的 `syntax.md:431-465`，本机 v6.3.3 核过）：
-
-> All render output generated inside the `try` block is buffered and only included in the surrounding output after execution of the entire block completed successfully. Any runtime error means no content from inside `try` is kept.
-> Errors occuring inside the `catch` block are not caught and will cause execution to abort.
-> You can also have the error assigned to a variable inside the `catch` block... Since it's a Go error value, you have to call `.Error()` on it.
-
-实测：`HEAD{{try}}PART{{include 失败组件}}TAIL{{catch}}[F]{{end}}END` → `HEAD[F]END`，`err=nil`，Go 侧 panic（nil map 赋值）同样被捕获。
-
-**改动点**：
-
-1. 新增片段 `pkg/builder/components/views/node.jet`（或 `pkg/view/ui/templates/ui/node.jet`，跟随 T8 的最终目录）：
+包装模板的控制形态：
 
 ```jet
-{{ if .Tolerant }}{{ try }}{{ include .Template . }}{{ catch e }}<div class="sky-node-incomplete" data-node="{{ .NodeID }}">{{ e.Error() }}</div>{{ end }}{{ else }}{{ include .Template . }}{{ end }}
+{{ try }}{{ include .Template . }}{{ catch e }}{{ .OnRenderFailure(e) }}{{ include "_node_render_failure" . }}{{ end }}
 ```
 
-2. 在 `core.NodeView` 上暴露 `Tolerant bool`（由 `RenderContext.AllowIncomplete` 赋值）
-3. 把所有 `{{ include child.Template child }}` 换成 `{{ include "views/node" child }}`。当前分布：`accordion` / `container` / `globalref` / `layoutslot` / `marquee` / `slider` 等含 children 的组件模板，逐一替换，**不得遗漏**（用 grep 计数对比前后）
+严格模式在回调处中止，不执行占位；预览才会进入占位。回调未接线视为装配错误，不允许静默吞错。catch 本身失败不再被当前 try 捕获，沿 Jet 既有错误出口处理。
 
-**边界**：
+**本次明确调整：预览与发布共用 try/catch，均付出节点缓冲成本。** 宽容与严格由错误处理语义区分，不再同时要求“捕获并补齐嵌套节点身份”和“发布完全不缓冲”。先保证完整性与定位正确，不因缓冲成本另建一条行为不同的发布渲染链。
 
-| 不做 | 理由 |
-|---|---|
-| 骨架组件（页面根、布局层）不包 try | 骨架失败就应该是整页失败，包了会得到"半残骨架" |
-| 发布模式（`Tolerant=false`）必须直出，不做缓冲 | 发布要严格，失败要报节点 ID |
-| 不吞掉错误 | catch 里必须把 `e.Error()` 渲染进占位（或写入 data 属性），并记录日志 |
-| 不改 `incomplete.jet` 的既有语义 | 那是"校验期已知不完整"的占位，本任务是"渲染期才失败"的兜底，两者视觉可区分 |
-| 不在 `try` 里包页面级内容 | 按组件粒度包，不要按 span 粒度包 |
-| 不改 `renderView` 的签名 | 它是 Go 侧入口，与模板层隔离是两件事 |
+`_node_render_failure.jet` 负责安全占位，保留编辑器识别所需的节点 ID、类及标记，并与校验期占位可区分。**组件 Set 执行时 `tpl.Execute(w, nil, root)` 的变量表是 nil，组件模板里没有请求级 `t`**，所以占位文案不能像后台页面那样直接写 `{{t(...)}}`。与现有 `incompleteViewOf` 一致：由 `RenderContext.Text` 在构建期按当前语言取词，作为 `NodeView` 上的占位文本字段传入模板，模板只负责结构与默认转义。内部 err、路径、SQL 或堆栈不得写入 HTML/data 属性。不得调用不存在的 `incompletePlaceholder` 后在 Go 中拼标签。
 
-**实施步骤**：
-
-1. 先只改 1 个组件（`container`），人为造一个坏模板，验证：预览模式出占位、发布模式报错
-2. 确认 `child.NodeID` 在 `catch` 内可访问（Jet 的 catch 与 try 同 scope）
-3. 全量替换，grep 计数对齐
-4. 用真实的"节点缺字段"页面做端到端验证
-
-**验收**：
+**验收。**
 
 ```bash
-# ① include 形态收敛：替换后 child.Template 直接 include 应为 0
-grep -rn 'include child.Template child' pkg/builder/components/ | wc -l   # 期望 0
-grep -rn 'include "views/node"' pkg/builder/components/ | wc -l           # 期望 = 替换前计数
-
-# ② 隔离行为（新增测试）
-go test ./pkg/builder/ -run TestRenderIsolation -v
-#   预览模式：坏节点 -> 占位 HTML，其余节点完整
-#   发布模式：坏节点 -> Compile 返回 error，且 error 含节点 ID
-
-# ③ 不回归
-go test ./pkg/builder/ ./internal/templates/ 2>&1 | tail -3
-```
-
-**回滚**：片段新增 + 模板机械替换，`git revert` 单提交。
-
----
-### T11 统一失败出口接线（P0，1 天）
-
-**问题**：失败出口早就统一了，但没人走完。`pkg/view/failure.go` 定义了唯一入口 `FailStatus`，`internal/middleware/middleware.go:28` 已经装好 `FailureMiddleware(view.RenderFailure)`，路由也声明了 178 处 `HTMLPage` / `HTMLFragment`——**设计完整，接线只做了 204 处，还有 301 处绕过它直接调 `response.Error*`**。
-
-**现状证据**
-
-| 项 | 数量 | 说明 |
-|---|---|---|
-| 已走 `FailStatus` | 204 | 正确路径 |
-| 路由已声明 HTML 协议 | 178 | `pageview.HTMLPage` / `HTMLFragment` |
-| 绕过：`response.ErrorStatusAuto` | **182** | 分布在 33 个文件 |
-| 绕过：`response.ErrorAuto` | **119** | — |
-| 绕过：`response.ErrorWithMessage` | 139 | 其中部分传已取词文案 |
-| 绕过：`response.ErrorStatus` / `ErrorInternal` / `ErrorMsg` | 15 | — |
-| **声明了 HTML 却返回 JSON 的 handler** | **6** | `AdminMenuList`、`RoleUserList`、`Create`、`Delete`、`Get`、`SaveVariantList` |
-
-统一的机制（已存在，不用新建）：
-
-```go
-// pkg/view/failure.go
-func FailStatus(c *gin.Context, status int, scene string, err error) {
-    if raw, ok := c.Get(ctxFailureWriter); ok {   // 路由声明了 HTMLPage/HTMLFragment
-        write(c, status, scene, err)               // → view.RenderFailure → Jet 渲染错误片段
-        return
-    }
-    response.ErrorAuto(c, status, scene, err)      // 未声明 HTML → 统一 JSON
-}
-```
-
-协议判定靠 `FailureMiddleware` 扫 `c.HandlerNames()` 找标记函数，**不读 Accept、不读 HX-Request**。
-
-**目标**：`internal/module/*/inbound/http/**`、`internal/routers/**` 里 **`response.Error` 直接调用归零**，全部经 `pageview.Fail*`。
-
-**新增 API（唯一需要写的代码）**
-
-```go
-// pkg/view/failure.go 追加
-// Fail 自动推导状态码后交给统一失败出口；与 FailStatus 只差状态码来源。
-func Fail(c *gin.Context, scene string, err error) {
-	FailStatus(c, response.ErrorStatus(err), scene, err)
-}
-```
-
-**替换映射（严格一一对应，行为等价）**
-
-| 原形态 | 新形态 | 数量 | 自动化 |
-|---|---|---|---|
-| `response.ErrorStatusAuto(c, scene, err)` | `pageview.Fail(c, scene, err)` | 182 | 纯文本替换 |
-| `response.ErrorAuto(c, status, scene, err)` | `pageview.FailStatus(c, status, scene, err)` | 119 | 纯文本替换 |
-| `response.ErrorWithMessage(c, s, response.MessageOf(c, sc, err))` | `pageview.FailStatus(c, s, sc, err)` | 多数 | 正则替换 |
-| `response.ErrorWithMessage(c, s, <key 常量>)` | `pageview.FailStatus(c, s, scene, facing.New(<key>))` | 少数 | 逐条判断 |
-| `response.ErrorWithMessage(c, s, <已取词文案>)` | 改成 key 后走上一行 | 少数 | 逐条判断 |
-
-**等价性证明**（执行者必须理解，否则会怀疑替换改变行为）：
-
-- `ErrorStatusAuto(c, scene, err)` ≡ `ErrorAuto(c, ErrorStatus(err), scene, err)`
-- `Fail(c, scene, err)` ≡ `FailStatus(c, ErrorStatus(err), scene, err)`
-- `FailStatus` 在没有 HTML writer 时，内部就是调 `response.ErrorAuto(c, status, scene, err)`
-
-所以对**未声明 HTML 的数据路由**，替换前后字节相同；对**声明了 HTML 的界面路由**，替换后从 JSON 变成 Jet 错误片段——这正是要修的。
-
-**执行步骤**
-
-1. **加 `Fail` 函数**（上面那段），`go build ./pkg/view/` 通过
-
-2. **按文件确认别名**（仓内有两种写法：148 个文件用 `pageview`、6 个用 `view`）：
-
-```bash
-cd /home/sky/project/go/wp
-# 对每个待改文件，确定该文件里 pkg/view 的别名
-for f in $(grep -rl 'response\.Error' internal/module/*/inbound/http/ internal/routers/ --include='*.go' | grep -v '_test.go'); do
-  if grep -q 'pageview "go_wp/pkg/view"' "$f"; then echo "pageview $f"
-  elif grep -q 'view "go_wp/pkg/view"' "$f"; then echo "view $f"
-  else echo "MISSING $f"
-  fi
-done | sort | uniq -c -w8
-```
-
-   标 `MISSING` 的文件没有 import `pkg/view`，替换后需在 import 块加 `pageview "go_wp/pkg/view"`。
-
-3. **第一批：两个纯文本替换**（182 + 119 = 301 处，零判断）
-
-```bash
-# 用 pageview 别名的文件
-grep -rl 'pageview "go_wp/pkg/view"' internal/module/*/inbound/http/ internal/routers/ --include='*.go' \
-  | xargs sed -i 's/response\.ErrorStatusAuto(/pageview.Fail(/g; s/response\.ErrorAuto(/pageview.FailStatus(/g'
-
-# 用 view 别名的文件
-grep -rl 'view "go_wp/pkg/view"' internal/module/*/inbound/http/ internal/routers/ --include='*.go' \
-  | xargs sed -i 's/response\.ErrorStatusAuto(/view.Fail(/g; s/response\.ErrorAuto(/view.FailStatus(/g'
-```
-
-4. **`go build ./...`**，按报错逐个补 import（`undefined: pageview` → 加 `pageview "go_wp/pkg/view"`）。这一步会暴露哪些文件没 import，逐条修到编译通过，不跳过。
-
-5. **第二批：`ErrorWithMessage` 三类分别处理**
-
-   - 参数是 `response.MessageOf(c, scene, err)` → 直接换成 `FailStatus(c, status, scene, err)`
-   - 参数是 key 常量（形如 `xxxenums.ErrXxx`）→ `FailStatus(c, status, scene, facing.New(key))`
-   - 参数是已取词文案（`response.InternalText(c)` 或字面量中文）→ 先找到它本来的语义 key，再按上一行处理；**找不到 key 的，保留原样并在提交说明里列出**，不许自己编 key
-
-6. **补路由声明**：对仍返回 HTML 但路由没声明 `HTMLPage`/`HTMLFragment` 的 handler，按真实协议补标记（这是第 6 个真 bug 的同类问题）。判定标准：handler 里调用了 `pageview.RenderPage`/`RenderFragment` 就是 HTML 路由。
-
-7. **收尾**：`grep -rn 'response\.Error' internal/module/*/inbound/http/ internal/routers/ | grep -v '_test.go'` 必须为 0。
-
-**边界（自动执行时不得越过）**
-
-| 不做 | 理由 |
-|---|---|
-| 不改 `pkg/response` 包内部 | 它本身就是 JSON 出口的实现，改它等于拆底座 |
-| 不改任何错误 key、文案、状态码 | 文案与状态语义不属本任务 |
-| 不改 `FailureMiddleware` 的判定逻辑 | 它已符合「不猜协议」的正确设计 |
-| 不给数据路由强行加 `HTMLFragment` | 数据消费者要 JSON；`FailStatus` 会自动回落，不需要标记 |
-| 不在替换时顺手改业务逻辑 | 一个提交只做一件事 |
-| 不删 `response.Error*` 函数本身 | 其它包（MCP、初始化）仍在用；只清 handler 层 |
-
-**验收（全自动可跑）**
-
-```bash
-cd /home/sky/project/go/wp
-
-# ① handler 层不再直接调 response.Error*
-n=$(grep -rn 'response\.Error' internal/module/*/inbound/http/ internal/routers/ --include='*.go' | grep -v '_test.go' | wc -l)
-echo "剩余 $n 处"; test "$n" -eq 0 || echo FAIL
-
-# ② 编译
-go build ./... || echo FAIL
-
-# ③ 声明 HTML 却返 JSON 的 handler 归零
-grep -rh -A1 'HTMLFragment\|HTMLPage' --include='*.go' internal/module/*/inbound/http/ \
-  | grep -oE 'h\.[A-Z][A-Za-z0-9_]+' | sed 's/^h\.//' | sort -u > /tmp/hh.txt
-awk '/^func \([^)]*\) [A-Z][A-Za-z0-9_]*\(/{match($0,/\*?\) [A-Z][A-Za-z0-9_]*\(/);s=substr($0,RSTART,RLENGTH);gsub(/[)*] |\(/,"",s);fn=s;next}
-     /response\.Error/ && fn!=""{print fn}' internal/module/*/inbound/http/*_handle.go | sort -u > /tmp/jh.txt
-comm -12 /tmp/hh.txt /tmp/jh.txt | wc -l   # 期望 0
-
-# ④ 门禁
+go test ./pkg/builder/ -run 'TestRenderIsolation|TestComponentRegistryComplete|TestComponentAssetsConsistent' -v
+go test ./internal/templates/ -run 'TestComponentWrapper|TestJetRenderFailureDoesNotCommitPartialSuccess' -v
 bash scripts/check-no-internal-error-leak.sh
-go test ./public/test/architecture/ 2>&1 | tail -3
 ```
 
-**回滚**：`git revert` 本批提交。替换是纯函数名，反向替换即可复原。
+- 实际运行根级坏 heading、container 内坏 heading、cardstack 普通与集合分支、引用块和菜单面板内坏节点；预览占位保留节点身份，兄弟内容完整，不留下失败节点的半截输出。
+- 发布同一输入均返回错误，错误包含**实际坏节点 ID**；仅含根 ID、父节点 ID 或模板名不算通过。再测一层嵌套（container 内 cardstack 内坏 heading），断言错误只含最内层坏节点，不叠加外层节点。
+- 注入日志收集器，断言被模板 catch 捕获的子节点失败也有正确结构化日志；不能只测试 Go 外层能看到的错误。
+- 文档骨架失败仍整页失败；占位不含内部错误原文。
+- 在开发与嵌入 Set 上测试正常组件通过包装后仍正常渲染；包装内动态 include 不错误解析到子目录。
+- 扫描两套组件资产中的动态递归 include，覆盖变量名和多次同一行出现的情况；验证所有实际递归入口已接包装，而不是只统计固定字符串行数。
+- 字段契约测试直接执行实际组件模板，不能经预览包装吞掉错误。
 
-**失败处理**：编译错按报错修；替换导致某 handler 行为变化（例如原本靠 JSON 分支区分）时，**记录到进度文件并跳过该文件**，不要就地改业务逻辑。
+### T11 统一失败出口接线
 
----
+**基线与口径。** 本轮复核 handler/routers 的直接失败写入集合共 742 次；集合为 `ErrorAuto|ErrorStatusAuto|ErrorWithMessage|ErrorWithData|ErrorInternal|ErrorMsg|ParamError|NotFound`，排除纯读取 `ErrorStatus`。开工重新扫描，记录基线 commit、路径与函数，不把历史数当固定验收线。
 
-### T4 发布前全量问题清单（P1，1 天）
+本任务归零的是上述**失败响应写入**，不包括合法 JSON 成功出口。数据路由仍返回 JSON；HTML 路由按已有明确标记返回 Jet 错误片段。不得依据 Accept、HX-Request、路径前缀或相邻行猜协议。
 
-**问题**：`ValidatePage` 遇到第一个非法节点就返回，用户改一处、再撞下一处。
+`pkg/view/render.go` 已有 `Fail(c, err)` 与 `FailScene(c, scene, err)`，`failure.go` 已有 `FailStatus`。不新增重名函数，优先复用已有能力。
 
-**现状**：`pkg/builder/builder.go:287 ValidatePage` 与 `:291 ValidatePageTolerant`。后者只收集 `incompleteIDs`（`map[string]bool`），不收集错误文本；前者压根不收。
+| 原形态 | 处理 |
+|---|---|
+| `ErrorStatusAuto(c, scene, err)` | `FailScene(c, scene, err)`。 |
+| `ErrorAuto(c, status, scene, err)` | `FailStatus(c, status, scene, err)`；核对原始实际状态，而不只看传入参数。 |
+| `ErrorWithMessage(c, status, MessageOf(...))` | 传原始错误事实给统一出口；比较状态、文案和是否新增/丢失明细。 |
+| `ParamError` / `NotFound` | 找到原有业务 key 与实际状态，以错误事实交 `FailStatus`；无参数形态复用已有默认 key。 |
+| `ErrorInternal` | 保持实际 500、归口文案和内部日志，不把内部错误变成对外业务文案。 |
+| `ErrorMsg` | 追溯 Msg 的原始错误来源，保留 key、fallback、位置/具名参数；禁止只留 Key 而丢弃其余字段。 |
+| `ErrorWithData` | 保留结构化拒绝事实与 data；禁止换成不携带明细的普通错误。 |
+| `ErrorStatus(err)` | 纯读取，不改、不计入归零。 |
 
-**改动点**：
+**实施规则。**
 
-```go
-// pkg/builder/diagnose.go
-type NodeIssue struct {
-    NodeID   string
-    NodeType string
-    Path     string // 形如 "root[0].children[2]"
-    Severity string // "incomplete" | "invalid"
-    Message  string
-}
-func DiagnosePage(p *Page) []NodeIssue
-```
+1. 按实际 import 确认 `pageview` / `view` 别名，缺少的逐文件补齐。
+2. 文案 key、参数、fallback、状态码和错误数据逐类核对。找不到来源或当前事实契约承载不了时，登记具体阻塞并解决本任务范围内的错误事实传递；不得编造 key、丢字段，也不得留下旧出口后宣布归零完成。若解决需要越过已定边界，中止并说明原因。
+3. 不在模板/handler 预先取词，不改 `pkg/response` 的既有实现，不为数据路由强加 HTML 标记，不新增兼容双轨。
+4. 建立 `METHOD + PATH + 包 + 接收者类型 + 方法` 的路由清单，跟踪路由组、别名、多行注册、包装函数和提前拒绝中间件。文本扫描仅用于候选发现；禁止再把“只看同一行的 h.Method”当作准确路由解析。
+5. 只对明确返回界面的路由检查或补齐 HTML 协议标记，数据端点继续明确 JSON。路由声明在鉴权、CSRF、限流等提前拒绝前可识别。
 
-遍历整棵树，对每个节点跑一次 `Validate`，按 `errors.Is(err, core.ErrIncompleteNode)` 分两档，全部收集后返回。
-
-**边界**：
-
-- **不改** `ValidatePage` 的严格语义（第一个错误即返回）—— 发布链依赖它
-- **不自动修复**任何节点
-- 不改发布接口的响应形状；清单先只给编辑器与日志用
-- `incomplete` 不算"发布阻断"，它与 `invalid` 处置不同
-
-**验收**：
+**等价性范围。** 两个 Auto 形态在普通未写出 JSON 请求上可复用已有回落机制；不能由此推导所有 `ErrorWithMessage` / `ErrorMsg` / `ErrorWithData` 都字节等价。先固定状态、文案与 data 契约，再逐类验证。HTML 端点修复 JSON 失败出口是预期协议变化，不作为“行为变化就跳过”的理由。
 
 ```bash
-go test ./pkg/builder/ -run TestDiagnosePage -v
-# 造 3 处问题的页面（1 incomplete + 2 invalid）
-# 期望 len(issues)==3、顺序按文档顺序、Severity 正确
+go test ./pkg/view/ -run 'TestFailureProtocol|TestDataRouteCannotBecomeHTML|TestFailureWriter' -v
+go test ./pkg/response/ -run 'TestErrorAuto|TestBadRequestForPage' -v
+bash scripts/check-no-internal-error-leak.sh
 ```
 
----
+以上验证共享机制。**实际路由接线另行验收**：在受影响模块的包内路由测试或对应 feature 中测试生产注册链，记录明确测试名与命令；需要真实 PG 时按用例限定，不放入纯扫描的 architecture 包。
 
-### T5 模板字段契约测试（P1，半天）
+- 每个被改动的 HTML 路由必须有路由身份与出口核对记录；每种不同注册链及替换形态均有实际请求覆盖，不能用一条虚构路由代替全部 742 处接线。
+- HTML 与数据路由分别覆盖参数错、业务错、401、403，并补内部 500、413 与带拒绝明细的代表性用例。业务状态按该错误真实语义，不强制一律 422。
+- 断言状态码、Content-Type、HTML 的 `data-ui-error` 或 JSON 结构、词库文案、参数与 data；HTML 不含内部原文、登录页壳或重定向。失败保留输入，不触发成功动作。
+- 静态失败写入集合最终为零，排除 `_test.go` 与纯读取；构建通过。未清零即本任务未完成。
 
-**问题**：`pkg/builder/components_manifest_test.go` 只校验"注册数 = 目录数"与"模板已注册"，**不校验模板引用的 `.V.Xxx` 字段是否存在于 View**。改 View 字段名忘改模板时，错误只在渲染期暴露。
+### T4 全量诊断清单
 
-**改动点**：增加一条测试：对每个组件用零值 `NodeView` 执行模板，断言不出现 `can't use .* as field name in struct type`。
+**固定职责。** `core.ValidateNode` 现有实现会递归；复合组件的 `ValidateSelf` 才是当前节点校验。不得逐节点再调用递归入口，不采用“父节点先记一条、子节点再记一条、最后按字符串去重”的方案。
 
-**边界**：
+1. 在 core 提供明确的**仅当前节点校验入口** `ValidateNodeSelf(node, ids)`，统一组件查找、局部配置与 actions 检查，不递归 children。复合组件调用其 `ValidateSelf`，叶子组件调用既有叶子校验。现有严格/宽容遍历复用该局部入口，继续保持原有首次错误返回与 incomplete 分类语义。
+2. `DiagnosePage(p *Page) []NodeIssue` 放 builder。先取 T1 的规范化副本，按文档深度优先顺序只遍历一次。**整页共用 ID/自定义 ID 检查状态**，同时覆盖不同 root、跨子树的冲突；不能每个节点新建空 map。
+3. 每条 issue 定位实际当前节点与 path，结构为 NodeID、NodeType、Path、Severity、Message。不把子节点错误记到合法父节点；先避免重复执行，不依赖错误文案去重。
+4. 父配置失败时仍检查可解析的 children；nil 节点、未知类型、settings 与深度上限也要有可定位问题。页面级错误用空 NodeID/NodeType 及 `settings` 等明确 path；达到深度上限记录后停止该越界分支，保证遍历终止。
+5. 普通非法配置优先于 incomplete；全量指收集全部问题节点，不承诺穷举单个节点每个独立字段错误。不自动修复，不改变严格发布出口；incomplete 同样阻断发布。
 
-- 只断言"字段解析失败"这一类，不断言渲染结果是否正确
-- 需要非零值才能渲染的组件允许跳过，但必须**登记到显式白名单**，增删写进提交说明
-- 不引入新测试框架
+**本轮消费者明确只进日志。** 在 page service 的预览校验与发布编译校验失败路径记录诊断清单，结构化字段包含 node_id、node_type、path、severity、message。不得把内部诊断原文写进 HTTP 响应。本轮不新增“检查”端点、按钮或权限数据；编辑器可点击清单另行任务化，不能把仅有函数写成编辑器已接通。
 
-**验收**：
+```bash
+go test ./pkg/builder/ -run 'TestDiagnosePage|TestValidateNodeSelf|TestDiagnosticsDoNotMutatePage' -v
+go test ./pkg/builder/core/ -run 'TestValidateNodeSelf|TestActionDeclarationsRejectInvalidAfterIncomplete' -v
+go test ./internal/module/page/service/ -run TestDiagnosticLogConsumer -v
+```
+
+测试必须覆盖：1 incomplete + 2 invalid 得 3 条且顺序稳定；合法 container 内坏 heading 只定位 heading 一条；两个 root 同 ID、不同子树同 ID、自定义 ID 冲突均拒绝；父子同时非法分别定位；nil、未知类型、settings、越界深度；缺省 props 不产生误报；原对象不变；真实消费者产生结构化日志。新测试若实际放入其他合法测试包，在进度中更新准确命令，不运行不存在的测试名充数。
+
+### T5 模板字段契约测试
+
+用**真实 View 类型、实际组件模板、分支夹具**验证字段访问。`core.Lookup` 只保证取得 Component，不保证提供统一 View 构造函数；测试应复用实际视图构造入口，并为所需内容解析器、集合数据、子节点提供明确测试夹具。
+
+- 按模板条件建立覆盖表：每个互斥分支至少一例、每个 range 至少一例非空、嵌套条件覆盖真实可达组合。不能只用“全真”与“全空”。
+- 例如 heading 至少覆盖 Highlight 开启、Highlight 关闭且 Segments 非空、两者关闭，以及 Subtitle/CustomID；image 覆盖 lightbox/link/普通图片三个分支。
+- 直接执行组件模板，不经 T3 的预览容错包装。任何非预期执行错误都失败，不能只搜一种错误文案后忽略其他错误。
+- 不承诺 Go 编译器检查 Jet 字段。不能构造的分支列入明确缺陷台账，不作为完整覆盖通过；不新增豁免使已知失败变绿。
 
 ```bash
 go test ./pkg/builder/ -run TestComponentTemplateFieldContract -v
 ```
 
-**反向验证（必须做）**：把任一模板里的 `.V.Title` 改成 `.V.NoSuchField`，该测试必须变红；改回必须变绿。没做反向验证不算完成。
+反向验证优先使用内存 loader：复制代表模板到内存并将**普通分支和互斥分支各一个字段**改成不存在的名字，断言均失败且指向字段。再执行原模板通过。不得为此修改用户正在编辑的源模板；正式测试保留分支覆盖表与反向样例。
 
----
+### T6 图标库按需加载
 
-### T6 `icons.js` 按需加载（P1，半天）
+`icons.js` 历史体积约 749 KB。消费者包括通用 iconfield 的列表和表单、编辑器组件库按钮、图标控件、workspace 初始化；现有部分读取有 `if (window.WPIcons)` 守卫，缺库主要会静默缺图，不应笼统描述为必然启动异常。
 
-**问题**：`internal/templates/static/js/icons.js` 749 KB，在 `internal/templates/workbench/layout.html:200` 同步引入，全站加载，实际只服务图标选择器。
+**固定加载契约。**
 
-**改动点**：从 layout 移除同步 `<script>`；图标选择器首次打开时按需加载（`import()` 或注入 script），加载中显示占位。
+1. 在公共 UI 的轻量资产中提供独立于重文件存在的 `ensureIcons()`（或同等单一入口）。首次真实需求才注入脚本，所有并发消费者共享一个加载 Promise。不得写成“未加载 WPIcons 时调用 WPIcons.ready()”。
+2. 复用并收口 iconfield 现有按需加载能力；通用 UI 与编辑器不能各维护一份重文件请求状态机。
+3. 逐一盘点消费者，将初始化、首次打开时缓存 names 的控件、后续重扫都接入 ready 之后；等待期间有占位，失败可见，重试策略明确。拒绝重复请求、重复监听和迟到回调更新已销毁控件。
+4. 从 layout 删除无条件同步或 async 的重文件标签。`<script async src="icons.js">` 仍立即请求，不能用于满足首屏零请求。
 
-**边界**：
-
-- 不改图标数据内容，不重新生成
-- 不把 749 KB 拆成大量小请求
-- 不改变图标选择器的 DOM 结构与既有事件契约
-- 若 `icons.js` 依赖全局加载顺序，先确认再动
-
-**验收**：
+**场景化验收。**
 
 ```bash
-grep -n 'icons.js' internal/templates/workbench/layout.html   # 期望 0 条同步引用
-# Network 面板：打开工作台首页 icons.js 请求数=0；点开图标选择器后 =1
 go test ./internal/templates/ -run 'Workbench|Icon' -v
 ```
 
----
+浏览器验证：不含图标消费者的后台首页重文件请求为 0；编辑器启动若实际要绘制图标，可在该真实需求处请求，不强求编辑器首屏为 0。首次需求只请求一次，并发打开、重复重扫和再次打开不重复请求；已有图标和选择器目录完整；断网有反馈，约定重试成功可恢复；控件销毁后加载完成不回写旧 DOM。保留加载状态与消费者清单，不改图标数据、选择器结构或既有事件契约。
 
-### T7 取词去前缀（P1，1 天）
+### T7 取词去前缀（本轮推迟）
 
-**问题**：3052 处 `{{ .["t"]("k","中文") }}`，与 `{{ t(...) }}` 两套写法并存。
+将 `. ["t"]` 一类 data 取词调用收敛为执行期 `t` / `tf` / `tn`，实际替换目标为 `. ["t"]` 去掉其中书写分隔空格后的既有语法。实施时精确识别模板表达式，不误改 JS 或业务数据。
 
-**前提已具备**：`pkg/view/jet/render_scope.go:35 VarMap()` 已把 `t` / `tf` / `tn` / `lang` 放进执行期变量表（每 `Execute` 一份，按请求语言）。实测两种写法输出一致：
+原有 `tr := .["t"]` 声明与 `tr(...)` 使用点必须同次迁移，顺序为改使用点再删声明。扫描应用模板、公共模板和真实模板属主，包含公共 pagination/bulk_bar；覆盖嵌套表达式内的 `tr(...)`，不能只搜 `{{tr(`。不改词条、语言回落或请求级注入。
 
-```
-bare.jet  -> "bare=[译文(k.bare)] lang=[zh-CN]"
-dot.jet   -> "dot=[译文(k.dot)]"
-```
+验收：无旧 data 取词形态及已退役 `tr` 别名引用；真实页面、struct include、深层 include 与多语言并发测试通过；与改造前渲染的代表页面 HTML 逐字节相同（这里明确用渲染产物比较，不是输入 JSON）。复用现有语言隔离用例。重新开启时再确定准确测试与扫描命令，本轮不把推迟项写成完成。
 
-**改动点**：机械替换 `.["t"](` → `t(`、`.["tf"](` → `tf(`、`.["tn"](` → `tn(`；删除页面头部 `{{tr := .["t"]}}` 样板。
+### T8 片段目录归一（不执行）
 
-**边界**：
+复合 FS 已按逻辑键合并公共 UI、编辑器与应用模板；同名逻辑键装配报错。`admin/product/list.html` 的 `../partials/badge.html` 可正确命中公共片段，物理目录分散不是已证实缺陷。
 
-| 不做 | 理由 |
-|---|---|
-| 不按语言预构建 Jet Set | 0.42ms/模板 × 153 页 × 8 语言 ≈ 0.5s 启动 + 每语言一份 AST；取词实测 895ns/次，非瓶颈 |
-| 不改 `pkg/i18n` 的取词实现与回落 | 本任务只改模板写法 |
-| 不新增/删除词条 | 词库变更走独立 seed 流程 |
-| 不动 Go 侧 `request_text.go` 的 `t` 注入 | data 里的 `t` 键可能仍被使用，只改模板 |
+不为目录数量搬文件；也不以“190 处改动太多”否决其他有收益方案。业务专用片段不因“归一”机械移入通用 pkg。若将来发现明确复用或属主问题，按职责另定范围，不混进本轮。
 
-**验收**：
+### T9 pagination、badge 契约化
+
+本轮只做两个片段：定义明确 props 与模板可调用的构造入口，提供真实 struct 的执行测试。分页窗口与链接、徽标档位和界面文案仍归前端展示，handler/service 不生产 DOM 目标或页面成品句。沿现有模板逻辑键调用，不引 T8 已取消的目录迁移。
+
+**目标继承的范围单列。** 写 form 按现行判据保留自身非空 target/swap；只对确有共同目标的只读查询子树采用 `hx-target:inherited`，不为降低计数机械改所有请求。若无合适只读调用，不制造用例凑计数，在核对记录里说明真实结论。任何扩大到写 form 的判据修改另行说明，不静默放宽门禁。
 
 ```bash
-grep -rn '\["t"\]\|\["tf"\]\|\["tn"\]' internal/templates pkg/view/ui/templates | wc -l   # 期望 0
-go build ./...
-go test ./internal/templates/ ./public/test/architecture/ 2>&1 | tail -3
-```
-
-**渲染字节一致性**（关键）：改造前后各渲染同一批页面（列表、表单、编辑器、include 深度 > 3 的页面各取几个），`diff` HTML 必须为空。
-
----
-### T8 片段目录归一（P2）—— 二次核验后判定：**不执行**
-
-**结论：不做。** 保留编号是为了不让后续批次错位，本条只有结论，没有实施步骤。
-
-**原判断（被推翻）**：17 个片段散在 4 个物理目录，`../partials/xxx.html` 使「路径深度随文件位置变化」，需要归一到单一目录。
-
-**实测推翻的三条**：
-
-1. **4 个物理目录在运行期只对应 2 个逻辑目录。** `internal/templates/ui_mount.go` 的 `compositeFS` 把三层模板源按**逻辑键**叠起来（`pkg/view/ui` → `pkg/builder/editor` → `app`），`checkConflicts` 在装配期对同名键直接报错：
-
-```go
-c := &compositeFS{layers: []layer{
-    {name: "pkg/view/ui", fsys: ui.TemplatesFS()},
-    {name: "pkg/builder/editor", fsys: editor.TemplatesFS()},
-    {name: "app", fsys: app},
-}}
-```
-
-   所以 `pkg/view/ui/templates/admin/partials/badge.html` 与 `internal/templates/admin/partials/locale_rows.html` 在逻辑上是**同一个目录** `admin/partials/` 的两个文件，不是两个目录各管一批。
-
-2. **`../partials/` 是对的，不是 bug。** `internal/templates/admin/product/list.html` 的逻辑键是 `admin/product/list.html`，`../partials/badge.html` 解析成 `admin/partials/badge.html` —— 正好命中 pkg 层那份。深度与目录结构本来就是一一对应的。
-
-3. **绝对键虽然可用，但不该推广。** 实测 `{{include "/partials/ui_scripts.html"}}` 能渲染（Jet 的 `getSiblingTemplate` 对 `path.IsAbs` 的路径跳过 `path.Join(siblingDir, ...)`，本仓 `FSLoader.normalize` 再 `path.Join("/", ...)` 后 `TrimPrefix`），但 `internal/templates/CLAUDE.md` 已定「引用路径相对当前文件」，改用绝对键只是换一种约定，收益是「移文件不必改引用」，代价是全仓 190 处改写 + 偏离既有规范。
-
-**唯一还有价值的选项（未采纳）**：把 5 个业务专用片段（`locale_rows` `media_field` `media_gallery` `rich_editor` `stale_pages_drawer`）也移交 `pkg/view/ui`，让「公共控件」与「业务片段」的属主边界更硬。这属于归属重构，不解决任何实际缺陷，收益不足以进本任务书。
-
-**对后续任务的影响**：T9 的验收命令原写 `include "ui/pagination"`（假设了本任务新建的 `ui/` 目录），已改为不限定路径的写法。
-
----
-
-### T9 组件契约化（Top 5，P2，1–2 天）
-
-**问题**：257 处 include 里 172 带 `map(...)`、59 处仅模板名（依赖上游作用域变量，是最难排查的隐式契约）；同时 239 处 `hx-target` 重复书写，而 `hx-target:inherited` 全仓 **0 处** —— 4.x 的显式继承能力完全没被使用。
-
-**改动点**：
-
-1. `pagination` / `bulk_bar` / `badge` / `empty_state` / `date_filter` 定义 Go struct props + 构造函数
-2. `hx-target` 改为容器声明一次、子树继承
-
-**关键事实（htmx 4 语义，已核本地产物）**：`implicitInheritance` 默认 false，"In htmx 4, inheritance is explicit by default"。父容器的 `hx-target` **不再自动下传**，必须写 `:inherited`：
-
-```html
-<!-- 正确 -->
-<div hx-target:inherited="#result"> <button hx-get="/a">A</button> </div>
-<!-- 错误：子元素不会继承 -->
-<div hx-target="#result"> <button hx-get="/a">A</button> </div>
-```
-
-**边界**：
-
-| 不做 | 理由 |
-|---|---|
-| 不把 `hx-target` / `hx-swap` 塞进每个组件内部 | 这是早期方案，已被 `:inherited` 推翻——塞进去等于把 `hx-target` 的重复从调用点搬进组件，重复数不变 |
-| 不一次性改完 59 处无参 include | 按模块收敛，一次一个模块，每次单独验收 |
-| 不改片段视觉与结构 | 只改 props 传递方式 |
-| 不改 htmx 版本 | 已固定 4.0.0 |
-
-**验收**：
-
-```bash
-# ① 5 个片段的 map(...) 调用归零
-grep -rn 'include "[^"]*pagination[^"]*".*map(' internal/templates | wc -l   # 期望 0
-
-# ② target 重复下降：改造前后各统计一次
-grep -rho 'hx-target="[^"]*"' internal/templates | sort | uniq -c | sort -rn | head
-
-# ③ 门禁
+go test ./internal/templates/ -run 'Pagination|Badge|ComponentProps|InheritedTarget' -v
 bash scripts/check-htmx-api.sh
-go test ./internal/templates/ ./public/test/architecture/ 2>&1 | tail -3
+bash scripts/check-write-attributes.sh
 ```
 
-渲染字节一致性同 T7：抽取 10 个代表页面 diff。
+验收必须核对**两个片段全部真实调用点**，不只扫描 pagination 的 map 调用；规定的显式 props 形态无遗漏，未引入第二套片段。视觉和结构不变；主动改 HTMX 属性时不要求 HTML 字节一致，而在真实交互中断言请求参数、目标、交换方式与成功/失败行为等价。分页边界、空集、已有筛选查询参数与徽标档位均覆盖。
 
----
+### T10 写基座、抽屉 URL 与加载态
 
-### T10 JS 收尾（P2，2 天）
+1. **写基座认领。** 按真实表单盘点 CSRF、响应校验、失败区、迟到响应和成功动作需求；需要者接入 data-write。历史“只有 10 处”不能当事实，开工统计真实标记与消费者。hx-post 是执行属性，不要求归零。
+2. **抽屉 URL。** 覆盖本地与远程两类，URL 带足身份与参数；首次访问自动恢复、后退关闭、前进重开、连续切换不串内容。区分“本页打开时 push 的条目”与“直接访问已有抽屉 URL”：前者主动关闭可回退自建条目，后者使用 replaceState 清除抽屉状态，不能盲目 history.back() 离开页面。失效记录有明确提示并恢复列表，迟到远程响应不得重开旧抽屉。
+3. **加载态。** 统一一个请求生命周期所有者，CSS 指示器与 aria-busy 是该生命周期的表现，不因名称不同强行删成一个属性。正常、失败、超时、取消、并发和控件移除均正确收尾；明确哪些旧 JS 状态实现被删除，不能只保留四套逻辑改名称。
 
-**三件事**：
-
-1. 写基座认领：`data-write` 目前只有 10 处，而 `hx-post` 有 222 处。**目标不是让 hx-post 归零**——`data-write` 的职责是 CSRF + 响应校验 + 错误区 + 生命周期 + 成功动作；缺这些能力的表单才加它。先盘点哪些表单需要错误区与成功动作，再决定认领范围
-2. 抽屉 URL 化：`data-drawer-open` 打开时 `history.pushState`，`popstate` 关闭
-3. 加载态统一：`hx-progress` / `hx-progress-slide` / `busy.js` / `aria-busy` 四套并成一套
-
-**边界**：
-
-- **不动** `WBUI.register(init, dispose)` 与 MutationObserver 重扫机制 —— 已优于 Unpoly 的 compiler 实现（批量合并、错误隔离、`wbui:error` 广播）
-- **不动** `admin.js:327-333` 的 `htmx:response:error` / `htmx:error` 判定，它已是 4.x 语义
-- 不改 `hx-sync="this:drop"`（182 处）与 `hx-disable="findAll ..."`（109 处），两者都符合 4.x
-- 不引入前端框架
-
-**验收**：
+不改 `WBUI.register(init, dispose)` 的生命周期契约，不引前端框架；现有符合 htmx 4 的事件、防重入与原禁用态保护按语义保留。
 
 ```bash
-grep -rn 'data-write[ >]' internal/templates | wc -l   # 目标：需要的表单全部认领（先盘点，不是归零）
-go test ./internal/templates/ -run 'Write|Drawer' -v
+go test ./internal/templates/ -run 'Write|Drawer|Busy|Loading' -v
+bash scripts/check-write-attributes.sh
+bash scripts/check-htmx-api.sh
 ```
 
-行为断言：抽屉打开后 URL 变化、浏览器后退可关闭、链接可分享；长会话内存曲线不上升。
+浏览器行为验收：复制 URL 新标签打开同一抽屉；三轮前进后退；直接 URL 打开后主动关闭不离站；远程参数恢复完整；记录失效；请求失败与迟到响应保留当前输入；全部 loading 状态解除。内存测试记录预热、50 次开关、垃圾回收后的 retained DOM/监听器与堆趋势，不能要求瞬时采样值每次都不上升；确认没有随次数持续增长的存活对象。
 
----
+## 4. 全局边界与决策
 
-## 4. 全局边界清单
+- 不升级 vendored htmx/idiomorph，不改 schema、权限码、系统授权数据或已上线词条 key。
+- 不修改 `AGENTS.md`、既有架构判据或 `scripts/check-*.sh` 来迁就实现。行为测试放合法包内或 feature；新增架构判据另行说明，不把本任务所需的 HTTP 行为测试塞进 architecture 纯扫描包。
+- 不新增兼容层、旧执行器或双轨路径；不丢弃错误参数、fallback、明细来强行复用出口。
+- 不提前取词、不在 Go 中写模板 HTML；不按请求 AddGlobal 导致语言串用。
+- 不做组件结果缓存、跨文档动画、iframe 特效预览等额外项目。
+- 发布 incomplete 阻断；预览只对未完成与组件渲染异常按约定降级，非法输入不静默通过。
+- 保留现有 idiomorph 回调用途；本轮不因内置 morph 存在就删除真实消费者。
+- 浏览器基线沿现行产品约定，具体新能力必须特性检测；不得从“Chrome 120+”推导其具备 moveBefore 等更晚出现的能力。
+- 后台与组件 Set 目前独立，按职责和失败域保留；扩展名不同不构成“技术上不能共用”的证明，本轮也不据此发起 Set 合并。
 
-### 4.1 任何任务都不得触碰
-
-| 对象 | 原因 |
-|---|---|
-| `internal/templates/static/js/ui/htmx.min.js`、`vendor/idiomorph/` | 版本升级走独立流程与独立验收 |
-| `public/schema` | 表结构是独立契约 |
-| 权限码 / `sys_casbin_rule` | 权限由数据库数据决定，不随代码改 |
-| `AGENTS.md` 判据、`public/test/architecture/`、`scripts/check-*.sh` | 判据先于实现；改判据要单独说明理由 |
-| 已上线词条 key | 改名要同步真实消费者与词库 |
-
-### 4.2 方案黑名单
-
-| 方案 | 为什么不 |
-|---|---|
-| 迁移 templ / gomponents / html/template | 19903 行重写 + 第二套语法；gomponents 让视图进 `.go`，违反 I2 |
-| 按语言预构建 Jet Set | 启动成本 × 语言数，模板改动要全量重建 |
-| 引入 Alpine / Datastar / Vue / React | 违反 I1 |
-| React 式全局 error boundary | Jet 没有这个概念；`try/catch` 是模板级、按组件包 |
-| 用 `HX-Retarget` 做常规重定向通道 | 违反 I3；只作幂等兜底 |
-| 引 polyfill 打包链 / 判 UA | 违反 I6 |
-| 在 `DecodeProps` 里做 defaulting | 15+ 调用点重复合并，且泛型拿不到 `DefaultProps` |
-
-### 4.3 已知问题，但不在本次范围
-
-| 问题 | 为什么不做 |
-|---|---|
-| 编辑器 iframe 内无法实时预览容器特效 | 跨文档限制，`drawElementImage` 只能画同 document 元素；需要独立架构决策 |
-| 前台页面的跨文档 View Transitions | Firefox 无实现；保持渐进增强 |
-| 组件级结果缓存（partialCached 思路） | 等 T1–T3 稳定后再评估 |
-| 取词 `strings.TrimSpace` 开销 | 实测 895ns/次，非瓶颈 |
-
----
+这些是本轮确定的范围。遇到语义或边界冲突应记录明确阻塞；不因文档写了“无人值守”就自行放宽规则或假报完成。
 
 ## 5. 验证矩阵
 
-| 任务 | 命令 | 期望 | 失败常见原因 |
-|---|---|---|---|
-| T1 | `go test ./pkg/builder/ -run TestEmptyPropsMatrix` | 通过 40 / 普通错误 5 / 容错 1 | 深合并写成了浅合并；`null` 被当成缺值 |
-| T2 | 同上 | 容错 5 / 普通错误 0 | 只改了文案没加 `%w` |
-| T3 | `go test ./pkg/builder/ -run TestRenderIsolation` | 预览出占位、发布报错 | `Tolerant` 没接到 `NodeView`；骨架也被包了 try |
-| T4 | `go test ./pkg/builder/ -run TestDiagnosePage` | 3 条 issue | 遍历时提前 return |
-| T5 | `go test ./pkg/builder/ -run TestComponentTemplateFieldContract` + 反向验证 | 故意改错字段必须变红 | 只写了正向，没做反向 |
-| T6 | Network 面板 + `grep icons.js layout.html` | 首屏 0 请求 | 惰性脚本被 layout 里别处引用 |
-| T7 | `grep '\["t"\]' | wc -l` | 0 | 正则漏了 `['t']` 单引号形态 |
-| T8 | —（不执行） | — | 二次核验推翻原判断：4 个物理目录在运行期合并成 2 个逻辑目录，`../partials/` 本来就是对的 |
-| T9 | `bash scripts/check-htmx-api.sh` | 绿 | 用了 `hx-target` 而非 `:inherited` |
-| T10 | `grep 'data-write[ >]'` + 行为断言 | 需要的表单全部认领 | 写基座没覆盖某种表单编码 |
-| T11 | 第 3 步的 ①②③④ 四条 | 剩余 0 / 违规 0 / 门禁绿 | 替换时漏了 `view` 别名的 6 个文件 |
+| 任务 | 正式验收重点 |
+|---|---|
+| T1 | 原对象不变、副本隔离、缺键合并、非法类型保留；引用块/槽位/面板入口一致。阶段矩阵 40/5/1 只作为探针证据，正式断言由 T2 的 40/0/6 承担。 |
+| T2 | 最终矩阵 40/0/6；清空可预览，非法配置优先；发布拒绝且定位节点。 |
+| T3 | 根、子、扩展集合、引用与面板统一隔离；日志包含实际坏节点；发布错误定位与骨架严格。 |
+| T11 | 直接失败写入零遗留；共享出口测试与受影响真实路由接线验证分开；状态、文案、明细与类型完整。 |
+| T4 | 一次遍历、共享身份状态、节点准确归属、全局冲突不漏；原对象不变、日志消费者真实运行。 |
+| T5 | 真实 View 与互斥分支覆盖，直接执行模板，反向字段错误必红。 |
+| T6 | 无消费者页面零请求；真实需求一次加载、并发共享；完整渲染、失败反馈与销毁保护。 |
+| T7/T8 | 本轮推迟/不执行，不能计为实现完成。 |
+| T9 | 两个片段全部调用点收敛；类型执行测试与真实交互等价；写属性门禁通过。 |
+| T10 | 表单认领、历史恢复、远程竞态、加载态收尾与长会话对象释放。 |
 
-**统一前置**：任何任务开工前先跑一次基线，确认改动前是绿的：
+任务中的新增测试名是实现目标，不代表已存在。开工先查测试清单；调整测试所在包或名称时，在进度文件登记准确命令与同等断言。
+
+## 6. 自动化执行协议
+
+### 6.1 开工基线与工作区
+
+1. 先读根规则与范围内局部规则。记录时间、HEAD、分支、完整 `git status --short` 及本次涉及文件的已有差异。
+2. **实施代码批次必须在 main。** 若当前不是 main，先记录分支前置阻塞，不自动切分支、merge 或搬移工作区，也不以“原地执行”绕过根规则。文档审阅/修订不冒充代码批次已经开工。
+3. 既有改动逐项查明属主，原样保留。不创建基线快照提交，不使用 `git add -A` / `git add .`。本次与既有修改重叠时，精确区分变更块；无法分开则不暂存整个文件冒充本批产物。
+4. **不按名字认定文件可删。** 仓库存在正式受版本控制的 `zz_*_test.go`。只有本次创建且内容核实为临时探针的文件才可清理；不删除别人的测试、截图或脚本。探针优先放仓库外临时目录，不改 `.git/info/exclude` 隐藏未知文件。
+5. 更新既有 `docs/frontend-taskbook-progress.md`，不覆盖已有记录。记录本批相关测试和门禁的执行前结果，保留完整输出。正常 build 可执行；不以全量 architecture 或全量门禁代替本批基线。
+
+### 6.2 按批实施与证据
+
+1. 复测任务事实与登记的类型/路由集合，数字变化先定位原因，再按真实契约更新证据，不改宽松断言求绿。
+2. 按层归属实施本批，统一更新对应正式测试，定向验证，相关包收尾只跑所需范围。
+3. 所有验收项完成、`go build ./...` 干净且相关门禁绿后，精确暂存本批变更，检查暂存差异，按批提交。
+4. 记录命令、退出码、完整日志位置、关键行为断言、提交 hash 和遗留问题。中文提交说明写清目的与文件；遵循当前环境提交署名要求。不 push、不 merge。
+5. 不因回调、状态码、错误明细发生变化就“跳过文件”。先判断是否为本任务预期变化；非预期回归必须修正，未修正则批次未完成。
+
+### 6.3 退出码与扫描规则
+
+每个验收 shell 显式启用 `set -o pipefail`；保留完整输出，不仅保留 tail。需要截取展示时，退出码仍取实际命令。禁止 `命令 || echo FAIL` 掩盖失败。
+
+**`go test -run` 未匹配到任何测试时退出码仍是 0。** 本任务书引用的多数测试目前并不存在，直接跑会得到“通过”的假象。任何验收用例在运行前先确认至少命中一个用例，例如：
 
 ```bash
-cd /home/sky/project/go/wp
-go build ./...
-go test ./public/test/architecture/ 2>&1 | tail -3
+go test ./pkg/builder/ -list 'TestEmptyPropsMatrix'
 ```
 
----
+输出必须包含该测试名；否则该验收项记为**未通过（缺测试）**，先按断言实现测试。测试名调整时同步更新命令，不能靠放宽正则掩盖“一个都没跑”。
 
-## 6. 待用户决策（开工前需要回答）
+**零匹配是合法结果，但扫描错误不是。** `grep` / `rg` 返回 0 表示命中、1 表示无命中、其他值表示扫描失败。不得把“预期零命中”的 grep 管道在 pipefail 下直接当成功门禁；也不得使用无条件 `|| true` 吞掉真实错误。
 
-| ID | 问题 | 选项 | 建议默认 |
-|---|---|---|---|
-| D1 | 浏览器基线是否按三档：后台 Chrome 110 / 编辑器 Chrome 120+ / 前台 Chrome 90 | 认可 / 调整 | 认可 |
-| D2 | vendored `idiomorph` 与 htmx 4 内置 morph 双实现是否保留 | 保留 / 只留内置 | **保留**（工作台要 `beforeNodeMorphed` 回调保 `<details>` 折叠态，内置 morph 不暴露全局与回调） |
-| D3 | T7 取词去前缀（1 天，纯整洁性）是否值得做 | 做 / 推迟 | 推迟到 T1–T3 之后 |
-| D4 | 发布期遇到 `incomplete` 节点：阻断还是警告后发布 | 阻断 / 警告 | 阻断（发布要严格） |
-| D5 | T9 会改 131 个调用点、跨 40+ 模板，是否接受 | 接受 / 缩小到 2 个组件 | 先做 2 个（pagination + badge） |
-| D6 | 是否允许临时新增探针测试文件并在提交前删除 | 允许 / 禁止 | 允许（本次实测即此方式，提交里不含探针） |
+静态失败调用归零可使用一个明确校验路径、读取错误和结果数量的 Python 检查，返回非零表示文件错误或仍有候选。例如：
 
----
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import re
 
-## 7. 批次与提交顺序
+roots = [Path('internal/module'), Path('internal/routers')]
+pattern = re.compile(r'\bresponse\.(?:ErrorAuto|ErrorStatusAuto|ErrorWithMessage|ErrorWithData|ErrorInternal|ErrorMsg|ParamError|NotFound)\s*\(')
+remaining = []
+for root in roots:
+    if not root.is_dir():
+        raise SystemExit(f'扫描根不存在：{root}')
+    for path in sorted(root.rglob('*.go')):
+        if path.name.endswith('_test.go'):
+            continue
+        if root.name == 'module' and '/inbound/http/' not in path.as_posix():
+            continue
+        text = path.read_text(encoding='utf-8')
+        for match in pattern.finditer(text):
+            line = text.count('\n', 0, match.start()) + 1
+            remaining.append(f'{path}:{line}: {match.group(0)}')
+print('\n'.join(remaining) if remaining else '直接失败写入候选为 0')
+raise SystemExit(1 if remaining else 0)
+PY
+```
 
-| 批 | 内容 | 前置 | 验收要点 |
-|---|---|---|---|
-| 1 | **T1 + T2 + T3** | 无 | build / `./pkg/builder` `./internal/templates` / 探针矩阵 |
-| 2 | **T11** | 批 1 | build / handler 层 `response.Error` 归零 / 6 个违规 handler 归零 |
-| 3 | T5 + T6 | 批 1 | build / 反向验证 / Network 面板 |
-| 4 | T7 | D3 默认**推迟**，本批跳过 | 渲染字节 diff |
-| 5 | ~~T8~~ **跳过** | — | 不执行，见 T8 详述 |
-| 6 | T9（缩到 2 个组件） | 批 5 | `check-htmx-api.sh` / 渲染 diff |
-| 7 | T10 | 批 6 | build / 行为断言 |
-| 8 | T4 | 批 3 | DiagnosePage 测试 |
+该扫描仍只是候选检查：import 别名、注释、间接包装、路由协议由真实代码与测试核对。更换扫描实现时须保留这些语义要求，不能把未扫描变成已通过。
 
-**批 1 与批 2 是 P0**，其余按依赖顺序。每批一个提交，中文说明改了什么文件、为什么；不混入无关改动。
-
-> 第 8.3 节是同一顺序的执行版（含跳过规则），两处不一致时以 8.3 为准。
-
----
-
-## 8. 自动化执行协议（无人值守）
-
-本章是给**执行代理**看的：没有人类在旁边看、没有中途确认、没有「问一下再决定」。所有判断点都已在此写定。
-
-### 8.1 开工前（严格按顺序）
-
-1. `cd /home/sky/project/go/wp`
-2. 记录基线：`git rev-parse --abbrev-ref HEAD`、`git status --short > /tmp/taskbook-baseline.txt`
-3. **工作区有未提交改动时**：
-   - 先排除不应入库的东西：`*.log`、`*.tmp`、`zz_*_test.go`（探针）、`*.png`（临时截图）
-   - 其余执行 `git add -A && git commit -m "chore: 任务书执行前基线快照"`
-   - **不为这批改动写业务说明**，它就是基线
-4. 不切换分支、不 merge、不 rebase
-5. 新建 `docs/frontend-taskbook-progress.md`，首行：开始时间 + 基线 commit hash
-
-### 8.2 每批执行循环
-
-对每个任务 T：
-
-1. 读该任务的「现状证据」→ 用命令**亲自复现一次**（数字对不上就停下核对，不要沿用文档里的旧数字）
-2. 按「实施步骤」改
-3. 跑该任务「验收」里**每一条**命令，输出追加到进度文件
-4. 验收失败 → 修到通过。**不允许**把失败的验收项删掉或改成宽松断言
-5. `go build ./...` 通过才能提交
-6. `git add <本次改动的精确文件>`（**不用** `git add -A`）
-7. `git commit -m "<T编号> <任务名>：<改动摘要>"`
-8. 进度文件追加一行：批次 / commit hash / 验收结果 / 遗留问题
-
-**验收里引用的测试若不存在**（`TestEmptyPropsMatrix`、`TestRenderIsolation`、`TestDiagnosePage`、`TestComponentTemplateFieldContract`）：按该任务写明的断言内容自己实现，文件名不限，但断言不得弱化。
-
-### 8.3 执行顺序（依赖不可乱）
-
-| 批 | 任务 | 说明 |
-|---|---|---|
-| 1 | T1 + T2 + T3 | 三者共享 props 规范化与容错语义，必须同一提交 |
-| 2 | T11 | 失败出口接线，与批 1 无耦合，但必须在 T3 之后（模板改动别叠在一起） |
-| 3 | T5 + T6 | 互相独立 |
-| 4 | T7 | 若 D3 默认值 = 推迟，**跳过本批** |
-| 5 | ~~T8~~ **跳过** | 二次核验推翻，直接进第 6 批 |
-| 6 | T9 | 依赖 T8 的目录形态 |
-| 7 | T10 | 依赖 T9 |
-| 8 | T4 | 收尾 |
-
-### 8.4 待决策项按默认值执行，不阻塞
-
-| ID | 默认 | 说明 |
-|---|---|---|
-| D1 | 认可三档基线 | 后台 Chrome 110 / 编辑器 120+ / 前台 90 |
-| D2 | 保留 idiomorph 双实现 | 不删 vendored 版本 |
-| D3 | **推迟** T7 | 跳过第 4 批 |
-| D4 | 发布遇 `incomplete` **阻断** | 不降级为警告 |
-| D5 | T9 只做 pagination + badge | 不做 131 个调用点 |
-| D6 | 允许临时探针 | 提交前必须删除 |
-
-遇到 D 项，按默认走，**不因为「无法确认」而停下来**。
-
-### 8.5 失败与中止
+### 6.4 失败、中止与收尾
 
 | 情况 | 处理 |
 |---|---|
-| 编译失败 | 修到通过，不跳过 |
-| 测试失败 | 先 `git stash` 后复跑同一用例判断归属；本批引入的必修；执行前就红的记录后跳过，**不顺带改** |
-| 门禁失败 | 按门禁提示修；门禁本身有 bug 时记录并继续，**不改门禁脚本** |
-| 同一错误连修 3 次不过 | 记录到进度文件，跳到下一批 |
-| 替换后某 handler 行为变化 | 记录并**跳过该文件**，不就地改业务逻辑 |
+| 本批编译/测试/门禁回归 | 定位并修复，不跳过文件或削弱断言。 |
+| 执行前已红 | 以开工时同一工作区的定向基线为依据记录，不用全局 git stash 移走他人改动后猜归属。影响本批验收的既有失败未解决时，不宣称本批完成。 |
+| 缺少基线而归属不明 | 检查精确差异，登记不确定项；不能靠破坏或隐藏既有工作区建立“干净基线”。 |
+| 门禁判据与合法目标冲突 | 说明具体判据与目标，作为阻塞提出，不擅改门禁、不记录后继续算通过。 |
+| 同一问题多次修复仍失败或需要越界 | 保存已做工作和证据，中止本批；不启动依赖任务。 |
 
-**任何情况下不得**：改 `AGENTS.md` 判据、改 `scripts/check-*.sh`、删或跳过测试、引入新依赖、切换技术栈、revert 别人的改动、push 远程、merge 分支。
+只有全部本轮实施批次完成才报告任务书实施完成；T7 推迟和 T8 不执行单独列出。`check-all.sh` 是全仓验收，**仅在用户明确要求该次全仓验收时**执行，不因“收尾”自动运行；未授权时如实记录未执行。不得自行运行 `go test ./...`。
 
-### 8.6 结束条件
+## 7. 关联文档的解释边界
 
-全部批次跑完（或按 8.5 跳过）后：
-
-1. 进度文件写总结：完成清单、未完成及原因、全部 commit hash
-2. 跑一次 `bash scripts/check-all.sh`（这是唯一允许的全量门禁，且只在收尾跑一次）
-3. `go build ./...` 必须干净
-4. 向调用者报告：完成了哪些 T、哪些跳过、为什么
-
----
-
-## 9. 附录：实测证据索引
-
-| 结论 | 复现方式 | 输出摘要 |
-|---|---|---|
-| 空 props 校验结果矩阵 | 对 `core.Types()` 46 个类型构造 `props={}` 走 `ValidatePageTolerant`（settings 给 `{"layout":{"mode":"full"}}`，手搓 `core.Node` 会漏掉真实解码路径） | 通过 **25** / 普通错误 **18** / 容错 **3**（`image slider text`） |
-| `DefaultProps` 能修复 13 个 | 同上，props 换成 `PaletteOf(type).DefaultProps` | `badge button container countdown faq form gallery heading product productCard productList quote video` 全部通过；`image text` 由容错转通过；`slider` 仍容错；`accordion marquee tabs globalref layoutSlot` 仍报错 |
-| `heading` 预览也拒绝 | `{"id":"p1","type":"core.heading","props":{}}` 走 `Compile(WithCompileMode(CompileModePreview))` | `节点 p1: 必须提供静态文本或 CMS 绑定` |
-| 裸标识符 `t()` 可用 | `pkg/view/jet` 内存 Set + `RenderScope.VarMap()` | `bare=[译文(k.bare)] lang=[zh-CN]` |
-| `.["t"]` 缺键不报错 | Jet v6.3.3 探针 | 输出空串，`err=nil` |
-| `.Missing.Deep` 报错 | 同上 | `there is no field or method 'Missing' in map[string]interface {}` |
-| struct 缺字段报错 | 同上 | `can't use Title as field name in struct type` |
-| `try/catch` 丢弃半截输出 | 同上 | `HEAD{{try}}...失败{{catch}}[F]{{end}}END` → `HEAD[F]END` |
-| `try` 捕获 Go panic | 同上（nil map 赋值） | `A[CAUGHT:assignment to entry in nil map]B` |
-| htmx 4 支持 `innerMorph` / `outerMorph` | `grep -o 'innerMorph\|outerMorph' pkg/view/ui/assets/js/ui/htmx.min.js` | 各 1 次 |
-| htmx 4 `hx-status:` 语法 | 同上 `grep 'hx-status'` | `this.#E(t.sourceElement,"hx-status:"+r)`，值走 `e.merge(s,t)`，可含 `swap:none` |
-| htmx 4 继承是显式的 | 同上 `grep implicitInheritance` | 4 次出现，默认 false，需 `:inherited` |
-| 复合 FS 按逻辑键合并 | `sed -n '25,40p' internal/templates/ui_mount.go` | 三层 `pkg/view/ui` → `pkg/builder/editor` → `app`，`checkConflicts` 同名即装配期报错 |
-| 绝对键 include 可用但不采纳 | 用 `set.Parse` + `Execute` 实测三形态 | `/partials/ui_scripts.html` / `../partials/...` / 从 `admin/` 深度用 `../`，三者都渲染成功（2177 字节）；不采纳因 `internal/templates/CLAUDE.md` 已定相对路径约定 |
-| 统一失败出口已存在 | `sed -n '50,74p' pkg/view/failure.go` | `FailStatus` 按 `ctxFailureWriter` 分发；无 writer 回落 `response.ErrorAuto` |
-| 中间件已装配 | `grep -rn FailureMiddleware internal/middleware` | `middleware.go:28 engine.Use(view.FailureMiddleware(view.RenderFailure))` |
-| 协议声明靠路由标记 | `grep -c 'HTMLFragment\\|HTMLPage'` | 178 处；`FailureMiddleware` 扫 `c.HandlerNames()`，不读 Accept |
-| 绕过出口的调用量 | `grep -rhoE 'response\\.(Error[A-Za-z]*)'` | ErrorStatusAuto 182 / ErrorWithMessage 139 / ErrorAuto 119 |
-| 声明 HTML 却返 JSON 的 handler | 见 T11 第 3 步 ③ 命令 | 6 个：AdminMenuList / RoleUserList / Create / Delete / Get / SaveVariantList |
-| htmx 默认不 swap 的状态码 | `grep -o 'noSwap:\\[[^]]*\\]' htmx.min.js` | `noSwap:[204,304]` —— 4xx/5xx **会** swap |
-| Jet 官方 try/catch 语义 | `$GOMODCACHE/github.com/!cloudy!kit/jet/v6@v6.3.3` 下的 `syntax.md:431-465` | "All render output generated inside the try block is buffered…" |
-
----
-
-## 10. 文档地位
-
-| 文件 | 地位 |
-|---|---|
-| `docs/frontend-taskbook.md`（本文件） | **执行指令**，冲突以本文件为准 |
-| `docs/frontend-unification.md` | 方案依据与业界对标，供理解"为什么" |
-| `docs/frontend-audit.md` | 缺陷台账与证据，供追溯"哪来的" |
-
-本文件与另两份的实测数据同源；若后续实测推翻本文件某条，**先改本文件再改代码**。
+- 本文件写当前实施契约；`frontend-unification.md` 可保留调研推导，但被替代方案必须明确标为历史，不得同时当实施指令。
+- `frontend-audit.md` 是历史证据台账，旧行号与计数需要开工复测，不把旧建议覆盖本文件的新方案。
+- 本轮已验证的关键事实：原始 46 类型矩阵、JSON 解析再序列化不保留原字节、`ValidateNode` 递归而 `ValidateSelf` 不递归、独立 ids 会漏跨 root 冲突、引用树晚于主页面展开、Jet include 相对逻辑模板路径解析、单纯全真/全空夹具漏互斥分支。
+- 技术事实发生变化时先修任务与验收，再改实现；不能将本文件的方案说明当作已经执行过的新证据。

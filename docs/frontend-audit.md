@@ -2,6 +2,8 @@
 
 审计对象：后台 Jet 模板、建站组件、htmx 接线、前端脚本。所有结论均经实测，行号为实测值。
 
+> **证据台账说明**：本文记录当时的事实与修复建议，行号、计数和服务端方案可能已随代码与任务书推进而变化。**实施以 [frontend-taskbook.md](frontend-taskbook.md) 为准**；复现前先核对当前源码。下面已标注被后续核验推翻的具体条目。
+
 ## 摘要
 
 | 类别 | 结论 |
@@ -56,6 +58,8 @@ for _, kv := range p.StyleEx.Attributes {
 ### 2.1 渲染期无降级
 
 `pkg/builder/jetview.go:760 renderView` 的模板执行错误直接上返，主渲染路径 `pkg/builder/builder.go:484` 直接 `return nil, verr`。任一节点渲染失败等于整页失败。
+
+后续核验补充：顶层 root 走 Go 循环，子节点走父模板 include，两条路径都没有隔离；只给父模板加 try 会漏掉顶层与扩展集合分支。现行方案见任务书 T3。
 
 ### 2.2 错误语义用错，18/46 组件在编辑期就整页失败（用户痛点根源）
 
@@ -113,7 +117,7 @@ func validateExtra(p *Props, nodeID string) (err error) {
 
 **这 13 个的“少填就崩”只要服务端补 defaulting 就能消除，组件代码零改动。**
 
-**第二层：5 个组件的语义用错**
+**第二层：组件的语义用错（后续核验补为 6 个）**
 
 `accordion` / `marquee` / `tabs`（子节点为空）、`globalref` / `layoutSlot`（目标未选）即使套上默认值也不完整，应返回 `ErrIncompleteNode`：
 
@@ -122,6 +126,8 @@ return fmt.Errorf("%w: 页签至少需要一个面板", core.ErrIncompleteNode)
 ```
 
 判据：**空值、未选择、未上传 → 先由 defaulting 补齐；补齐后仍缺 → `ErrIncompleteNode`；格式错误、越界、引用不存在 → 普通 error**。
+
+后续核验补充：① `heading` 在用户主动清空文本时同样属于“未完成”，原先因空 props 恰好有默认值而未被列出；② `layoutSlot` 须区分“空槽位 / 合法槽位缺块”（incomplete）与“未知槽位值”（普通错误）；③ 同时存在未填与非法配置时普通错误优先，不能因先碰到 incomplete 就跳过非法检查。详见任务书 T2。
 
 ### 2.3 保存宽容、发布严格，错误暴露太晚
 
@@ -146,7 +152,9 @@ return fmt.Errorf("%w: 页签至少需要一个面板", core.ErrIncompleteNode)
 
 ### 3.1 `icons.js` 749 KB 同步加载（中）
 
-`internal/templates/static/js/icons.js` 在 `internal/templates/workbench/layout.html:200` 以同步 `<script src>` 引入，是内置图标数据表（与 Go 侧 `core/icons.go` 同源）。它只服务检查器的图标选择器，却让工作台所有页面承担 749 KB。
+`internal/templates/static/js/icons.js` 在 `internal/templates/workbench/layout.html:200` 以同步 `<script src>` 引入，是内置图标数据表（与 Go 侧 `core/icons.go` 同源），让工作台所有页面承担约 749 KB。
+
+**后来核验推翻了“只服务检查器的图标选择器”**：组件库按钮、已有图标显示、workspace 初始化也依赖 `WPIcons`。现行方案与验收见任务书 T6。
 
 **修复方向**：按需 `import()`／服务端只输出当前页用到的子集／SVG sprite + `<use>`。
 
@@ -186,16 +194,18 @@ return fmt.Errorf("%w: 页签至少需要一个面板", core.ErrIncompleteNode)
 
 ---
 
-## 六、修复优先级
+## 六、修复优先级（历史排序，现行见任务书第 2 章）
 
-| 序 | 项 | 成本 | 收益 |
-|---|---|---|---|
-| 1 | 服务端 defaulting：`DecodeProps` 深合并 `DefaultProps` | 半天 | **14/18 的“少填就崩”零组件改动消除** |
-| 2 | 5 个组件改用 `ErrIncompleteNode` | 2 小时 | 剩余“未拖入内容”不再整页失败 |
-| 3 | 组件 include 外层 `try/catch` + `renderView` 整页 buffer | 半天 | 兜住模板执行异常（前两项救不了的那类） |
-| 4 | 发布前全量问题节点清单 | 1 天 | 用户不再逐个撞错 |
-| 5 | `icons.js` 按需加载 | 半天 | 工作台首屏减 749 KB |
-| 6 | 模板字段契约测试 | 半天 | 渲染期错误前移到测试 |
-| 7 | 取词去前缀 | 1 天 | 模板可读性（VarMap 已就绪，零架构成本） |
+| 序 | 历史建议 | 后续修正 |
+|---|---|---|
+| 1 | `DecodeProps` 深合并 `DefaultProps` | 改为 builder 层工作副本；只复制主页面会漏掉引用块等晚展开节点 |
+| 2 | 5 个组件改用 `ErrIncompleteNode` | 实际为 6 个：补 heading 清空场景；layoutSlot 须拆分支；非法配置优先级不变 |
+| 3 | 组件 include 外层 `try/catch` + `renderView` 整页 buffer | 改为统一根级 `_nodewrap`；所有组件入口经包装；预览与发布共用容错缓冲 |
+| 4 | 发布前全量问题节点清单 | 保留；遍历与身份检查设计须按任务书 T4 重做 |
+| 5 | `icons.js` 按需加载 | 保留；消费者盘点后改为轻量加载入口 + 首次需求触发 |
+| 6 | 模板字段契约测试 | 零值方案不足；改为真实 View + 互斥分支覆盖 |
+| 7 | 取词去前缀 | 保留；推迟执行，实施时须同步迁移 `tr` 别名 |
+
+成本列不作为否决改进的理由：项目处于开发阶段，有实际收益即可考虑实施；上表的优先顺序按风险与依赖排列。
 
 1 优先于 2：defaulting 是“补齐本来就该有的值”，比“把错误标成不完整”更接近用户期望。2 与 3 必须一起做 —— 只改语义不降级仍会漏掉模板执行异常；只降级不改语义，占位符会把“没填完”显示成“渲染失败”。
