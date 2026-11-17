@@ -1,6 +1,8 @@
 package blueprinthttp
 
 import (
+	"gorm.io/gorm"
+
 	blueprintservice "go_wp/internal/module/blueprint/service"
 	mw "go_wp/pkg/middleware"
 )
@@ -19,4 +21,24 @@ func SetupBlueprintRoutes(g *mw.RouteGroup, svc *blueprintservice.Service) {
 	group.GET("/list", handle.List)
 	group.POST("/delete", handle.Delete)
 	group.GET("/init", handle.Init)
+}
+
+// BlueprintConfig 是 blueprint 模块构造自身所需的依赖。
+type BlueprintConfig struct {
+	DB *gorm.DB
+}
+
+// BlueprintModule 是 blueprint 模块的装配结果。
+type BlueprintModule struct {
+	Service *blueprintservice.Service
+}
+
+// NewBlueprintModule 构造 blueprint 服务。
+func NewBlueprintModule(c BlueprintConfig) *BlueprintModule {
+	return &BlueprintModule{Service: blueprintservice.NewService(c.DB)}
+}
+
+// Setup 挂载 blueprint 的 HTTP 入口。
+func (m *BlueprintModule) Setup(g *mw.RouteGroup) {
+	SetupBlueprintRoutes(g, m.Service)
 }

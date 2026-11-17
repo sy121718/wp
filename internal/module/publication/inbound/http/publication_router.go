@@ -3,6 +3,8 @@ package pubhttp
 import (
 	"net/http"
 
+	"gorm.io/gorm"
+
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
 	pubservice "go_wp/internal/module/publication/service"
@@ -41,4 +43,24 @@ func SetupPublicationRoutes(g *mw.RouteGroup, svc *pubservice.Service) {
 	// 真实入口是 POST /api/publication/seo-audit，鉴权按复用的 /api/seo/audit 策略对象校验。
 	group.RouterGroup.POST("/seo-audit", builtin.CasbinMiddlewareForPath("/api/seo/audit"),
 		pageview.HTMLFragment, NewSeoAuditHandle(svc.RunSEOAudit).SeoAudit)
+}
+
+// PublicationConfig 是 publication 模块构造自身所需的依赖。
+type PublicationConfig struct {
+	DB *gorm.DB
+}
+
+// PublicationModule 是 publication 模块的装配结果。
+type PublicationModule struct {
+	Service *pubservice.Service
+}
+
+// NewPublicationModule 构造 publication 服务。
+func NewPublicationModule(c PublicationConfig) *PublicationModule {
+	return &PublicationModule{Service: pubservice.NewService(c.DB)}
+}
+
+// Setup 挂载 publication 的 HTTP 入口。
+func (m *PublicationModule) Setup(g *mw.RouteGroup) {
+	SetupPublicationRoutes(g, m.Service)
 }

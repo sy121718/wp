@@ -16,18 +16,14 @@ import (
 	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
-	artifactservice "go_wp/internal/module/artifact/service"
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	blockservice "go_wp/internal/module/block/service"
 	blueprinthttp "go_wp/internal/module/blueprint/inbound/http"
-	blueprintservice "go_wp/internal/module/blueprint/service"
 	buildhttp "go_wp/internal/module/build/inbound/http"
-	buildservice "go_wp/internal/module/build/service"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	"go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
-	commentmcp "go_wp/internal/module/comment/inbound/mcp"
 	commentservice "go_wp/internal/module/comment/service"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
@@ -43,7 +39,6 @@ import (
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailservice "go_wp/internal/module/mail/service"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
-	masterdataservice "go_wp/internal/module/masterdata/service"
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
@@ -55,7 +50,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
-	pluginservice "go_wp/internal/module/plugin/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
@@ -66,7 +60,6 @@ import (
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
-	publicationservice "go_wp/internal/module/publication/service"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
@@ -98,15 +91,21 @@ func (a *assembly) mountModules() {
 	adminMod := adminhttp.NewAdminModule(adminhttp.AdminConfig{DB: db})
 	admins := adminMod.Service
 	projects := projectservice.NewService(db)
-	artifacts := artifactservice.NewService(db)
-	publications := publicationservice.NewService(db)
+	artifactMod := artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
+	artifacts := artifactMod.Service
+	publicationMod := publicationhttp.NewPublicationModule(publicationhttp.PublicationConfig{DB: db})
+	publications := publicationMod.Service
 	media := mediaservice.NewService(db)
-	blueprints := blueprintservice.NewService(db)
-	builds := buildservice.NewService(db)
+	blueprintMod := blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
+	blueprints := blueprintMod.Service
+	buildMod := buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
+	builds := buildMod.Service
 	mail := mailservice.NewService(db, secret)
 	webhooks := webhookservice.NewService(db, secret)
-	plugins := pluginservice.NewService(db, admins)
-	masterdata := masterdataservice.NewService(db, projects)
+	pluginMod := pluginhttp.NewPluginModule(pluginhttp.PluginConfig{DB: db, Admin: admins})
+	plugins := pluginMod.Service
+	masterdataMod := masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
+	masterdata := masterdataMod.Service
 	store := i18n.NewDBContentStore(db)
 	content := contentservice.NewService(db, a.fanout, store)
 	collections, err := contentservice.NewCollectionRegistry(content)
@@ -235,7 +234,9 @@ func (a *assembly) mountModules() {
 	projects.SetStructureTemplateOptionsPort(ctports.NewStructureTemplateOptions(templates))
 	projects.SetTemplateExistencePort(templates)
 	projects.SetLocaleRetirePort(pageSvc)
-	comments := commentservice.NewService(db, commentservice.EntityTypes(), products)
+	commentMod := commenthttp.NewCommentModule(commenthttp.CommentConfig{
+		DB: db, EntityTypes: commentservice.EntityTypes(), Policy: products,
+	})
 	analytics := analyticsservice.NewService(db, projects, secret)
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, secret, calls)
@@ -263,13 +264,13 @@ func (a *assembly) mountModules() {
 	sysconfighttp.RegisterI18nValueLoader(settings)
 	sysconfighttp.SetupSysConfigRoutes(api, settings)
 	sysconfighttp.SetupSysConfigPages(adminPages, sysconfighttp.NewAdminHandle(settings))
-	artifacthttp.SetupArtifactRoutes(api, artifacts)
-	publicationhttp.SetupPublicationRoutes(api, publications)
-	blueprinthttp.SetupBlueprintRoutes(api, blueprints)
-	buildhttp.SetupBuildRoutes(api, builds)
+	artifactMod.Setup(api)
+	publicationMod.Setup(api)
+	blueprintMod.Setup(api)
+	buildMod.Setup(api)
 	contenttemplatehttp.SetupContentTemplateRoutes(api, templates)
-	pluginhttp.SetupPluginRoutes(api, adminPages, plugins)
-	masterdatahttp.SetupMasterDataRoutes(api, adminPages, masterdata, projects)
+	pluginMod.Setup(api, adminPages)
+	masterdataMod.Setup(api, adminPages)
 	membershipMod.Setup(api, adminPages)
 	if err := userhttp.SetupVisitorSessionStore(); err != nil {
 		panic(err)
@@ -302,7 +303,7 @@ func (a *assembly) mountModules() {
 	contenthttp.SetupContentRoutes(api, content, collections)
 	contenthttp.SetupContentPages(adminPages, content, projects, templates, pageSvc, instances, i18n.NewContentWriter(db))
 	contenthttp.SetupContentPublicRoutes(a.router, contentservice.NewPublicSearchService(content, products, instances))
-	commenthttp.SetupCommentRoutes(api, adminPages, comments, projects)
+	commentMod.Setup(api, adminPages, projects)
 	analyticshttp.SetupAnalyticsRoutes(a.router, api, adminPages, analytics, projects)
 	aihttp.SetupAIRoutes(api, adminPages, a.router, ai, sessions, tokens, a.toolReg, settings, permDirectory, perms, recorder)
 	workbenchHandle := workbenchhttp.New(workbench, pageSvc, projects, collections, instances, blueprints)
@@ -351,7 +352,7 @@ func (a *assembly) mountModules() {
 		Backlog: a.backlog,
 		Fanout:  a.fanout,
 	})
-	if err := buildhttp.RegisterExecutors(builds, pageSvc, instances); err != nil {
+	if err := buildMod.RegisterExecutors(pageSvc, instances); err != nil {
 		panic(err)
 	}
 	idem := aiservice.NewToolIdempotencyStore(db)
@@ -361,7 +362,7 @@ func (a *assembly) mountModules() {
 	if err := analyticsmcp.RegisterTrafficTools(a.toolReg, analytics); err != nil {
 		panic(err)
 	}
-	if err := commentmcp.RegisterCommentTools(a.toolReg, comments); err != nil {
+	if err := commentMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	if err := membershipMod.RegisterTools(a.toolReg); err != nil {
@@ -395,9 +396,9 @@ func (a *assembly) mountModules() {
 	mailservice.RegisterMailAutomationTaskHandler(db, secret)
 	a.tasks = append(a.tasks, analyticsservice.BackgroundTasks(analytics)...)
 	a.tasks = append(a.tasks, membershipMod.Tasks()...)
-	a.tasks = append(a.tasks, pluginservice.BackgroundTasks(plugins)...)
+	a.tasks = append(a.tasks, pluginMod.Tasks()...)
 	a.tasks = append(a.tasks, adminMod.Tasks()...)
-	a.tasks = append(a.tasks, buildhttp.BackgroundTasks(builds)...)
+	a.tasks = append(a.tasks, buildMod.Tasks()...)
 	a.tasks = append(a.tasks, mailhttp.BackgroundTasks(mail)...)
 	a.tasks = append(a.tasks, webhookhttp.BackgroundTasks(webhooks)...)
 	a.tasks = append(a.tasks, mediahttp.BackgroundTasks(media)...)

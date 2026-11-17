@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"gorm.io/gorm"
+
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactenums "go_wp/internal/module/artifact/enums"
@@ -16,7 +18,6 @@ import (
 	"go_wp/pkg/response"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 // SetupArtifactRoutes 只挂端点：产物服务由应用启动层构造后传入。
@@ -57,4 +58,24 @@ func artifactDetailResponse(c *gin.Context, res *artifactdto.ArtifactResp, err e
 		logger.Scene("artifact").With("path", c.Request.URL.Path).Error(err, "产物详情查询失败")
 		response.ErrorWithMessage(c, http.StatusInternalServerError, artifactenums.ErrArtifactNotFound)
 	}
+}
+
+// ArtifactConfig 是 artifact 模块构造自身所需的依赖。
+type ArtifactConfig struct {
+	DB *gorm.DB
+}
+
+// ArtifactModule 是 artifact 模块的装配结果。
+type ArtifactModule struct {
+	Service *artifactservice.Service
+}
+
+// NewArtifactModule 构造 artifact 服务。
+func NewArtifactModule(c ArtifactConfig) *ArtifactModule {
+	return &ArtifactModule{Service: artifactservice.NewService(c.DB)}
+}
+
+// Setup 挂载 artifact 的 HTTP 入口。
+func (m *ArtifactModule) Setup(g *mw.RouteGroup) {
+	SetupArtifactRoutes(g, m.Service)
 }

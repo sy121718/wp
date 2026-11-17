@@ -2,8 +2,10 @@ package masterdatahttp
 
 import (
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
 )
@@ -26,4 +28,30 @@ func SetupMasterDataRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 	g.GET("/change/entity", handle.EntityTimeline)
 
 	SetupMasterDataPages(adminPages, svc, project)
+}
+
+// MasterDataConfig 是 masterdata 模块构造自身所需的依赖。
+type MasterDataConfig struct {
+	DB       *gorm.DB
+	Projects projectcontract.ProjectService
+}
+
+// MasterDataModule 是 masterdata 模块的装配结果。
+type MasterDataModule struct {
+	Service *masterdataservice.Service
+
+	projects projectcontract.ProjectService
+}
+
+// NewMasterDataModule 构造 masterdata 服务。
+func NewMasterDataModule(c MasterDataConfig) *MasterDataModule {
+	return &MasterDataModule{
+		Service:  masterdataservice.NewService(c.DB, c.Projects),
+		projects: c.Projects,
+	}
+}
+
+// Setup 挂载 masterdata 的 API 与后台页面。
+func (m *MasterDataModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
+	SetupMasterDataRoutes(api, adminPages, m.Service, m.projects)
 }

@@ -2,9 +2,13 @@ package commenthttp
 
 import (
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	commentcontract "go_wp/internal/module/comment/contract"
+	commentmcp "go_wp/internal/module/comment/inbound/mcp"
+	commentservice "go_wp/internal/module/comment/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
@@ -26,4 +30,33 @@ func SetupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 	g.POST("/review", pageview.HTMLFragment, handle.Review)
 
 	SetupCommentPages(adminPages, svc, projects)
+}
+
+// CommentConfig 是 comment 模块构造自身所需的依赖。
+type CommentConfig struct {
+	DB *gorm.DB
+
+	EntityTypes []commentcontract.EntityType
+	Policy      commentcontract.EntityPolicy
+}
+
+// CommentModule 是 comment 模块的装配结果。
+type CommentModule struct {
+	Service *commentservice.Service
+}
+
+// NewCommentModule 构造 comment 服务。
+func NewCommentModule(c CommentConfig) *CommentModule {
+	return &CommentModule{Service: commentservice.NewService(c.DB, c.EntityTypes, c.Policy)}
+}
+
+// Setup 挂载 comment 的 API 与后台页面。
+func (m *CommentModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+	projects projectcontract.ProjectService) {
+	SetupCommentRoutes(api, adminPages, m.Service, projects)
+}
+
+// RegisterTools 把 comment 的 MCP 工具注册到应用工具表。
+func (m *CommentModule) RegisterTools(reg *mcp.Registry) error {
+	return commentmcp.RegisterCommentTools(reg, m.Service)
 }
