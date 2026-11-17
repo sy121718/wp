@@ -9,24 +9,9 @@ import (
 	"strings"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	pagecontract "go_wp/internal/module/page/contract"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/builder"
 	publish "go_wp/pkg/publish"
 )
-
-// SetImpactSources 注入影响面反查需要的两个跨模块读口：页面草稿与自动发布实例。
-//
-// 只给读口不给整服务：模板模块只回答「谁引用了这个模板」，
-// 不判断页面是否要重建、实例是否需要重新发布。
-func (s *Service) SetImpactSources(pages pagecontract.PageService,
-	instances presentationcontract.TemplateImpactReader) {
-	if s == nil {
-		return
-	}
-	s.impactPages = pages
-	s.impactInstances = instances
-}
 
 // impactSourcesReady 表示影响面反查是否可用；两个源都没有时调用方给「不可用」而不是空列表，
 // 让界面区分「没人用」和「没能力查」。

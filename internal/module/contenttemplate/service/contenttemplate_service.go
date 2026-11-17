@@ -48,7 +48,28 @@ type DependencyInvalidator interface {
 	Invalidate(ctx context.Context, kind, key string)
 }
 
-func (s *Service) SetInvalidator(inv DependencyInvalidator) { s.invalidator = inv }
+// ContentTemplateLinkDeps 是内容模板的晚接依赖：失效扇出与影响面反查读口。
+type ContentTemplateLinkDeps struct {
+	Invalidator DependencyInvalidator
+	Pages       pagecontract.PageService
+	Instances   presentationcontract.TemplateImpactReader
+}
+
+// Link 接齐内容模板的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d ContentTemplateLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.Invalidator != nil {
+		s.invalidator = d.Invalidator
+	}
+	if d.Pages != nil {
+		s.impactPages = d.Pages
+	}
+	if d.Instances != nil {
+		s.impactInstances = d.Instances
+	}
+}
 
 func (s *Service) notifyTemplateChanged(ctx context.Context, templateID string) {
 	if s == nil || s.invalidator == nil || strings.TrimSpace(templateID) == "" {

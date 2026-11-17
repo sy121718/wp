@@ -22,6 +22,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/module/inventory/outbound/mediaatt"
 	"go_wp/internal/module/inventory/outbound/orderstock"
@@ -231,7 +232,7 @@ func (a *assembly) mountModules() {
 		Membership: members, ShippingPolicy: projects,
 	})
 	productMod.RegisterSources(entities, collections)
-	contenttemplateMod.Link(contenttemplatehttp.ContentTemplateLinkDeps{
+	contenttemplateMod.Link(contenttemplateservice.ContentTemplateLinkDeps{
 		Invalidator: ctports.NewDependencyInvalidator(a.fanout),
 		Pages:       pageSvc,
 		Instances:   instances,

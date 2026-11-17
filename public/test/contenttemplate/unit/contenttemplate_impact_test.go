@@ -9,6 +9,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/facing"
 )
@@ -52,9 +53,11 @@ func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建结构模板失败: %v", err)
 	}
-	svc.SetImpactSources(nil, &impactInstanceSource{rows: []presentationcontract.TemplateImpactInstance{{
-		ID: "inst-1", TemplateID: header.ID, EntityType: "product", EntityID: "p-1", URLPath: "/p/1",
-	}}})
+	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{Instances: &impactInstanceSource{
+		rows: []presentationcontract.TemplateImpactInstance{{
+			ID: "inst-1", TemplateID: header.ID, EntityType: "product", EntityID: "p-1", URLPath: "/p/1",
+		}},
+	}})
 	res, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID})
 	if err != nil {
 		t.Fatalf("Impact 失败: %v", err)
@@ -63,7 +66,7 @@ func TestTemplateImpactReportsAvailabilityAndReferences(t *testing.T) {
 		t.Fatalf("注入实例读口后应 Available=true 且 1 条引用，实际 %+v", res)
 	}
 
-	svc.SetImpactSources(nil, &impactInstanceSource{err: context.DeadlineExceeded})
+	svc.Link(contenttemplateservice.ContentTemplateLinkDeps{Instances: &impactInstanceSource{err: context.DeadlineExceeded}})
 	if _, err = svc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: projectID}); err == nil {
 		t.Fatal("端口报错时 Impact 应上抛错误")
 	}

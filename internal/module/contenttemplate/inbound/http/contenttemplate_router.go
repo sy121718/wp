@@ -6,8 +6,6 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	pagecontract "go_wp/internal/module/page/contract"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
@@ -54,21 +52,9 @@ func NewContentTemplateModule(c ContentTemplateConfig) *ContentTemplateModule {
 	}
 }
 
-// ContentTemplateLinkDeps 是 contenttemplate 模块的晚接依赖。
-type ContentTemplateLinkDeps struct {
-	Invalidator contenttemplateservice.DependencyInvalidator
-	Pages       pagecontract.PageService
-	Instances   presentationcontract.TemplateImpactReader
-}
-
 // Link 接齐 contenttemplate 的晚接端口。
-func (m *ContentTemplateModule) Link(d ContentTemplateLinkDeps) {
-	if d.Invalidator != nil {
-		m.Service.SetInvalidator(d.Invalidator)
-	}
-	if d.Pages != nil && d.Instances != nil {
-		m.Service.SetImpactSources(d.Pages, d.Instances)
-	}
+func (m *ContentTemplateModule) Link(d contenttemplateservice.ContentTemplateLinkDeps) {
+	m.Service.Link(d)
 }
 
 // ContentTemplateSetupDeps 是挂载 contenttemplate 入口时需要的平台句柄。

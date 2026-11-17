@@ -76,7 +76,7 @@ func TestStructureTemplateVersionChangeStalesInstance(t *testing.T) {
 	if !ok {
 		t.Fatalf("夹具的模板服务应为具体实现，实际 %T", f.templates)
 	}
-	tplImpl.SetInvalidator(fanout)
+	tplImpl.Link(contenttemplateservice.ContentTemplateLinkDeps{Invalidator: fanout})
 
 	if err := f.db.Exec(`UPDATE presentation_instances SET stale = false WHERE id = ?`, inst.ID).Error; err != nil {
 		t.Fatalf("复位 stale 失败: %v", err)
