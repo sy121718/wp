@@ -1,7 +1,10 @@
 package inventoryhttp
 
 import (
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+
+	"go_wp/internal/middleware/builtin"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorymcp "go_wp/internal/module/inventory/inbound/mcp"
@@ -14,11 +17,11 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupInventoryRoutes 把库存 API 挂到给定路由组上。
+// setupInventoryRoutes 把库存 API 挂到给定路由组上，只由 Setup 调用。
 //
 // Service 由应用启动层构造：数据库、工程契约与跨模块端口都在启动层给齐；这里只建
 // 句柄、挂路由，不构造 service、不取容器、不做跨模块接线。
-func SetupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService,
+func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService,
 	project projectcontract.ProjectService) {
 	if api == nil || svc == nil {
 		return
@@ -130,13 +133,49 @@ type InventorySetupDeps struct {
 	Products productcontract.VariantOptionsReader
 }
 
-// Setup 挂载 inventory 的 API 与后台页面。
+// Setup 是 inventory 模块唯一出口：API 与后台页面都在这里一次挂完。
 func (m *InventoryModule) Setup(d InventorySetupDeps) {
-	SetupInventoryRoutes(d.API, m.Service, d.Projects)
-	SetupInventoryPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products)
+	setupInventoryRoutes(d.API, m.Service, d.Projects)
+	setupInventoryPages(d.AdminPages, m.Service, d.Projects, d.Products)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools, d.Idem)
 	}
+}
+
+// setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
+func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
+	project projectcontract.ProjectService, products productcontract.VariantOptionsReader) {
+	if pages == nil {
+		return
+	}
+
+	inventoryPages := NewInventoryPageHandle(svc, project, products)
+
+	pages.GET("/inventory", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryPage)
+	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage)
+	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage)
+	pages.GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage)
+	pages.GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage)
+
+	pages.POST("/inventory/warehouse/create", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseCreate)
+	pages.POST("/inventory/warehouse/update", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseUpdate)
+	pages.POST("/inventory/warehouse/default", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseDefault)
+	pages.POST("/inventory/warehouse/delete", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseDelete)
+	pages.POST("/inventory/warehouses/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), pageview.HTMLFragment, inventoryPages.InventoryWarehousesBulkDelete)
+
+	pages.POST("/inventory/stock/change", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, inventoryPages.InventoryStockChange)
+	pages.POST("/inventory/external-sku", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, inventoryPages.InventoryExternalSKUUpdate)
+	pages.POST("/inventory/stock/tracking", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, inventoryPages.InventoryStockTrackingUpdate)
+	pages.POST("/inventory/stock/create", builtin.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), pageview.HTMLFragment, inventoryPages.InventoryStockCreate)
+	pages.POST("/inventory/stock/update", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, inventoryPages.InventoryStockUpdate)
+	pages.POST("/inventory/stock/status", builtin.CasbinMiddlewareForPath("/api/inventory/stock/change"), pageview.HTMLFragment, inventoryPages.InventoryStockStatus)
+
+	pages.POST("/inventory/reason/create", builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"), pageview.HTMLFragment, inventoryPages.InventoryReasonCreate)
+	pages.POST("/inventory/reason/update", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), pageview.HTMLFragment, inventoryPages.InventoryReasonUpdate)
+	pages.POST("/inventory/reasons/bulk-status", builtin.CasbinMiddlewareForPath("/api/inventory/reason/update"), pageview.HTMLFragment, inventoryPages.InventoryReasonsBulkStatus)
+
+	transferPages := NewInventoryTransferPageHandle(svc, project, inventoryPages.listWarehouses)
+	pages.GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage)
 }
 
 // RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。

@@ -503,7 +503,7 @@ func TestNavigationUpdateReadsBodyOnce(t *testing.T) {
 }
 
 func TestNavigationUpdateTranslationsHaveNoLegacyAdapter(t *testing.T) {
-	for _, file := range []string{"navigation_handle.go", "navigation_translations_handle.go"} {
+	for _, file := range []string{"navigation_handle.go", "navigation_add_source_handle.go"} {
 		src, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatalf("读 %s 失败: %v", file, err)
@@ -555,7 +555,7 @@ func TestNavigationTranslationWriteRouteAndTemplateContract(t *testing.T) {
 		t.Fatal("译文写必须挂在调度的 POST /api/navigation/translations 上")
 	}
 
-	pageRouter := readFile("navigation_page_router.go")
+	pageRouter := readFile("navigation_router.go")
 	if strings.Contains(pageRouter, "translations/save") {
 		t.Fatal("页面侧的译文保存 POST 必须已经删除")
 	}
@@ -647,7 +647,6 @@ func TestNavigationTranslationsPageRendersJSONWriteForm(t *testing.T) {
 	}}
 	router := newNavigationsPageTestRouter(t, workbench, projects)
 	router.GET("/admin/navigations/translations",
-		pageview.Slot(NavigationTranslationsTemplate, pageview.RenderPage),
 		NewNavigationTranslationHandle(workbench, projects, nil).NavigationTranslations)
 
 	rec := httptest.NewRecorder()

@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,12 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestPublicCatalogFactsAndPaging(t *testing.T) {
@@ -54,7 +54,7 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	}
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	producthttp.SetupProductCatalogRoutes(mw.NewRegistry(), engine, f.products)
+	engine.GET("/api/site/product/catalog", producthttp.NewProductCatalogHandle(f.products).List)
 	read := func(q url.Values, status int) productdto.PublicCatalogResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

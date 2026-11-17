@@ -9,9 +9,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/middleware/builtin"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
+	pageview "go_wp/pkg/view"
 	"go_wp/public/test/support"
 )
 
@@ -44,7 +46,12 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	projecthttp.SetupProjectPages(nil, workbench, nil, nil, nil, nil)
+	workbench.POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		pageview.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
+	workbench.POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		pageview.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
+	workbench.POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
+		pageview.HTMLFragment, projecthttp.WorkbenchGlobalPanel)
 
 	post := func(path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()

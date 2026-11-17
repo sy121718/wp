@@ -170,4 +170,3 @@ func FieldLabel(entityType, field string) LabelPair {
 }
 
 func Err(key string) error { return facing.New(key) }
-

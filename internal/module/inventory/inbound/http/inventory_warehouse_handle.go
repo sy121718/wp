@@ -11,8 +11,41 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	bulkids "go_wp/pkg/bulkids"
+	"go_wp/pkg/response"
 )
 
+// InventoryWarehousesPageTemplate 是仓库管理页模板。
+const InventoryWarehousesPageTemplate = "admin/inventory/inventory_warehouses.html"
+
+// WarehousesPageResp 是仓库管理页的渲染数据。
+type WarehousesPageResp struct {
+	Title           string
+	Menu            string
+	Projects        []any
+	SelectedProject string
+
+	Warehouses          []WarehouseRowResp
+	WarehouseTypes      []WarehouseTypeOptionResp
+	WarehouseCreateForm *WarehouseFormResp
+
+	ListQuery string
+}
+
+// WarehouseTypeOptionResp 是仓库类型下拉项。
+type WarehouseTypeOptionResp struct {
+	Value string
+	Label string
+}
+
+// WarehouseFormResp 是仓库表单的渲染数据。
+type WarehouseFormResp struct {
+	IsEdit          bool
+	Row             *WarehouseRowResp
+	SelectedProject string
+	WarehouseTypes  []WarehouseTypeOptionResp
+}
+
+// InventoryWarehousesPage 渲染仓库管理页。
 func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
@@ -20,7 +53,12 @@ func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	selected := strings.TrimSpace(c.Query("project"))
+	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	if qerr != nil {
+		response.ParamError(c)
+		return
+	}
+	selected := strings.TrimSpace(query.Project)
 	if selected == "" && len(projects) > 0 {
 		selected = projects[0].ID
 	}
@@ -29,7 +67,7 @@ func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	pageview.RenderTemplate(c, InventoryWarehousesPageTemplate, &WarehousesPageResp{
+	pageview.RenderPage(c, InventoryWarehousesPageTemplate, &WarehousesPageResp{
 		Menu:                "inventory-warehouses",
 		Projects:            toAnySlice(projects),
 		SelectedProject:     selected,
@@ -179,4 +217,19 @@ func toAnySlice[T any](in []T) []any {
 		out = append(out, in[i])
 	}
 	return out
+}
+
+// WarehouseRowResp 是仓库行的渲染数据。
+type WarehouseRowResp struct {
+	ID        string
+	Code      string
+	Name      string
+	Type      string
+	Status    string
+	IsDefault bool
+	Sort      int
+
+	DeductPriority int
+
+	ThirdParty *inventorydto.WarehouseThirdPartyResp
 }

@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -81,13 +80,10 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	switch kind {
 	case "orders":
 
-		pageview.Slot(OrderListPageTemplate, pageview.RenderPage)(c)
 		NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
 	case "coupons":
-		pageview.Slot(CouponListPageTemplate, pageview.RenderPage)(c)
 		NewCouponPageHandle(svc, projects).CouponsPage(c)
 	case "returns":
-		pageview.Slot(ReturnListPageTemplate, pageview.RenderPage)(c)
 		NewReturnPageHandle(svc, projects, nil, nil).ReturnsPage(c)
 	default:
 		t.Fatalf("unknown page %q", kind)

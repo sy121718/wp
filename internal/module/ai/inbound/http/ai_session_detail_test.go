@@ -84,7 +84,9 @@ func TestAttachSessionDetailSkipsWithoutID(t *testing.T) {
 	view := &aidto.SessionListPageResp{}
 
 	h := &SessionPageHandle{}
-	h.attachSessionDetail(c, context.Background(), view)
+	if err := h.attachSessionDetail(c, context.Background(), view, nil); err != nil {
+		t.Fatalf("不带 id 时不该报错：%v", err)
+	}
 
 	if view.Detail != nil || view.DetailID != 0 ||
 		len(view.Events) != 0 {

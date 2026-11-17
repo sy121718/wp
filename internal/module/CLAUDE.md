@@ -11,6 +11,7 @@
   model/         表访问单元：本模块表 CRUD、聚合内原子组合、分页筛选
   service/       业务规则、校验、事务边界、聚合与查询（交业务事实）
   inbound/http/  控制器：<mod>_router.go 路由 + <domain>_handle.go 处理器
+  inbound/tasks/ 后台循环：模块入口返回任务描述，启动与停止归组合根
   inbound/mcp/   AI 工具（读用 mcp.New、写用 mcp.NewWrite）
   outbound/      对外部系统的适配器
 ```

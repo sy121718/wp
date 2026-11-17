@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -18,17 +19,45 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
 	ginbinding "github.com/gin-gonic/gin/binding"
 )
 
+// MediaPageTemplate 是媒体库后台页的模板。
+const MediaPageTemplate = "admin/media/media"
+
+// Handle 是媒体数据接口的控制器集合。
 type Handle struct {
 	svc mediacontract.MediaService
 }
 
+// NewHandle 构造媒体数据接口控制器。
 func NewHandle(svc mediacontract.MediaService) *Handle {
 	return &Handle{svc: svc}
+}
+
+// MediaPage 渲染媒体库后台页。
+func MediaPage(c *gin.Context) {
+	pageview.RenderPage(c, MediaPageTemplate, &mediadto.MediaPageResp{
+		Title: mediaenums.Heading,
+		JSVer: mediaLibJsVer(),
+	})
+}
+
+// mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
+func mediaLibJsVer() string {
+	latest := int64(0)
+	for _, name := range []string{"media-lib.js", "media-admin.js"} {
+		if fi, err := os.Stat(filepath.Join("internal", "templates", "static", "js", name)); err == nil && fi.ModTime().Unix() > latest {
+			latest = fi.ModTime().Unix()
+		}
+	}
+	if latest > 0 {
+		return strconv.FormatInt(latest, 10)
+	}
+	return "0"
 }
 
 func (h *Handle) Upload(c *gin.Context) {
@@ -115,12 +144,12 @@ func (h *Handle) Replace(c *gin.Context) {
 }
 
 func (h *Handle) References(c *gin.Context) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Query("id")), 10, 64)
-	if err != nil || id == 0 {
+	query, err := binding.ParseQuery[mediadto.ReferencesQuery](c)
+	if err != nil {
 		response.ParamError(c, mediaenums.MsgBadRequest)
 		return
 	}
-	refs, err := h.svc.References(c.Request.Context(), id)
+	refs, err := h.svc.References(c.Request.Context(), query.ID)
 	if err != nil {
 		response.ErrorStatusAuto(c, "media", err)
 		return
@@ -205,13 +234,13 @@ func (h *Handle) GenerateVariants(c *gin.Context) {
 }
 
 func (h *Handle) Download(c *gin.Context) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Query("id")), 10, 64)
-	if err != nil || id == 0 {
+	query, err := binding.ParseQuery[mediadto.DownloadQuery](c)
+	if err != nil {
 		response.ParamError(c, mediaenums.MsgBadRequest)
 		return
 	}
 
-	plan, err := h.svc.BuildDownloadPlan(c.Request.Context(), id, response.RequestLanguage(c))
+	plan, err := h.svc.BuildDownloadPlan(c.Request.Context(), query.ID, response.RequestLanguage(c))
 	if err != nil {
 		response.ErrorStatusAuto(c, "media", err)
 		return
@@ -220,8 +249,13 @@ func (h *Handle) Download(c *gin.Context) {
 }
 
 func (h *Handle) DownloadBatch(c *gin.Context) {
-	ids, err := parseIDList(c.Query("ids"))
-	if err != nil || len(ids) == 0 {
+	query, err := binding.ParseQuery[mediadto.DownloadBatchQuery](c)
+	if err != nil {
+		response.ParamError(c, mediaenums.ErrDownloadEmpty)
+		return
+	}
+	ids := parseIDList(query.IDs)
+	if len(ids) == 0 {
 		response.ParamError(c, mediaenums.ErrDownloadEmpty)
 		return
 	}
@@ -233,7 +267,8 @@ func (h *Handle) DownloadBatch(c *gin.Context) {
 	writeZipResponse(c, plan)
 }
 
-func parseIDList(raw string) ([]uint64, error) {
+// parseIDList 解析逗号分隔的附件 id，非法段与 0 值静默跳过。
+func parseIDList(raw string) []uint64 {
 	var ids []uint64
 	for _, part := range strings.Split(raw, ",") {
 		part = strings.TrimSpace(part)
@@ -246,7 +281,7 @@ func parseIDList(raw string) ([]uint64, error) {
 		}
 		ids = append(ids, id)
 	}
-	return ids, nil
+	return ids
 }
 
 func writeZipResponse(c *gin.Context, plan *mediadto.DownloadPlan) {

@@ -12,7 +12,6 @@
 {{csrf := .["csrf_token"]}}
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
-{{lq := ""}}{{if isset(.ListQuery)}}{{lq = .ListQuery}}{{end}}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/permission/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["permission.delete"])}}
 <div class="stack">
@@ -42,7 +41,7 @@
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
-        <form method="post" action="/admin/permissions/bulk-delete?{{if lq}}{{lq}}{{end}}">
+        <form method="post" action="/admin/permissions/bulk-delete">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
@@ -98,7 +97,7 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, p := .Rows}}
     {{if isset(.Buttons["permission.delete"])}}
-    <form id="perm-del-{{p.ID}}" method="post" action="/admin/permissions/delete?{{if lq}}{{lq}}{{end}}" class="hidden-form"
+    <form id="perm-del-{{p.ID}}" method="post" action="/admin/permissions/delete" class="hidden-form"
           data-confirm="{{tr("admin.permissions.confirm.delete", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">
@@ -109,7 +108,7 @@
 
 {* ===== 新建权限点（抽屉表单模板） ===== *}
 <template id="tpl-perm-create">
-    <form method="post" action="/admin/permissions/create?{{if lq}}{{lq}}{{end}}">
+    <form method="post" action="/admin/permissions/create">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <div class="form-group">
             <label class="form-label req">{{ .["t"]("admin.permissions.field.code", "权限编码") }}</label>

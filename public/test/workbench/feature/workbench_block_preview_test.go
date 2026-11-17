@@ -27,6 +27,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/middleware/builtin"
+
 	"go_wp/public/test/support"
 
 	"gorm.io/gorm"
@@ -94,7 +96,8 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{})
 	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{})
 	handle.SetInstanceOverrideDeps(noopPresentations{})
-	workbenchhttp.SetupWorkbenchRoutes(group, handle)
+	group.POST("/workbench/block/preview",
+		builtin.CasbinMiddlewareForPath("/api/block/update"), workbenchhttp.PreviewContext, handle.BlockPreviewDraft)
 	writes := 0
 	for name, register := range map[string]func(string, func(*gorm.DB)) error{
 		"create": db.Callback().Create().Before("gorm:create").Register,

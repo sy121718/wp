@@ -22,7 +22,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 
-	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -51,7 +50,7 @@ func i18nPageRenderEnv(t *testing.T) (*gin.Engine, *gorm.DB, string) {
 				c.Set("button_set", map[string]bool{"i18n.manage": true})
 				c.Next()
 			})
-			adminhttp.SetupAdminPages(pages, nil, nil, nil, nil, nil, nil, nil, nil)
+			setupI18nTestRoutes(pages, nil, nil)
 		},
 	})
 	if err != nil {

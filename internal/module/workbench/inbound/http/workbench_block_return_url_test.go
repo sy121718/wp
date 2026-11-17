@@ -2,7 +2,6 @@ package workbenchhttp
 
 import (
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -25,7 +24,7 @@ func newWorkbenchBlockReturnURLRouter(t *testing.T) *gin.Engine {
 		ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Version: 7,
 		Document: json.RawMessage(`{"type":"root"}`),
 	}}}
-	router.GET("/workbench", pageview.Slot(CanvasLayoutTemplate, pageview.RenderPage), deps.newHandle().Workbench)
+	router.GET("/workbench", deps.newHandle().Workbench)
 	return router
 }
 

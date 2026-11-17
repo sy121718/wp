@@ -98,7 +98,24 @@ func purchaseFailMsg(c *gin.Context, msg facing.Msg) {
 	if len(msg.Args) > 0 {
 		key += "|" + strings.Join(msg.Args, "|")
 	}
-	pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, facing.New(key))
+	pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, facing.NewMessage(key, msg.Fallback))
+}
+
+// purchaseBulkIDsTooMany 只做请求形状的上限检查：超限在触碰 service 之前拒绝。
+// 去重与空项归一仍由 service 的 bulkids.Normalize 负责，这里不改写 id。
+func purchaseBulkIDsTooMany(raw []string) *bulkids.IDsError {
+	seen := make(map[string]struct{}, len(raw))
+	for _, v := range raw {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		seen[v] = struct{}{}
+	}
+	if len(seen) > bulkids.MaxIDs {
+		return &bulkids.IDsError{Count: len(seen), Max: bulkids.MaxIDs}
+	}
+	return nil
 }
 
 func purchaseBulkIDsMsg(c *gin.Context, err error) facing.Msg {
@@ -131,24 +148,6 @@ func projectOptions(in []projectcontract.ProjectResp) []purchasedto.ProjectOptio
 		out = append(out, purchasedto.ProjectOptionResp{ID: p.ID, Name: p.Name})
 	}
 	return out
-}
-
-func purchasePageParams(rawPage, rawLimit, defaultSize, maxSize int) (page, limit int) {
-	page = rawPage
-	if page < 1 {
-		page = 1
-	}
-	limit = rawLimit
-	if limit < 1 {
-		limit = defaultSize
-	}
-	if limit < 1 {
-		limit = defaultSize
-	}
-	if limit > maxSize {
-		limit = maxSize
-	}
-	return page, limit
 }
 
 func parseIntOr(raw string, fallback int) int {

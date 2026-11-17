@@ -72,6 +72,21 @@ type DeleteReq struct {
 	ID        uint64 `json:"id" form:"id" binding:"required"`
 }
 
+// ReferencesQuery 是附件引用查询的查询串。
+type ReferencesQuery struct {
+	ID uint64 `form:"id" binding:"required"`
+}
+
+// DownloadQuery 是单个附件下载的查询串。
+type DownloadQuery struct {
+	ID uint64 `form:"id" binding:"required"`
+}
+
+// DownloadBatchQuery 是批量下载的查询串：ids 为逗号分隔的附件 id。
+type DownloadBatchQuery struct {
+	IDs string `form:"ids"`
+}
+
 type VariantsGenerateReq struct {
 	ID uint64 `json:"id" form:"id" binding:"required"`
 }

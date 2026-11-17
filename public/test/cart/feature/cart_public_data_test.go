@@ -3,14 +3,17 @@ package feature
 import (
 	"bytes"
 	"context"
+	"go_wp/internal/middleware/builtin"
 	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
@@ -39,11 +42,20 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	router := gin.New()
 	users := userservice.NewService(f.db, f.mail, "go_wp")
-	if err := userhttp.SetupVisitorSessionStore(); err != nil {
+	userMod := userhttp.NewUserModule(userhttp.UserConfig{DB: f.db, Mail: f.mail, SiteName: "go_wp"})
+	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	if err := userMod.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
 		t.Fatal(err)
 	}
-	userhttp.SetupUserRoutes(router, mw.NewRouteGroup(router.Group("/api")), users)
-	carthttp.SetupCartPublicRoutes(mw.NewRegistry(), router, f.cart, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
+	cartGroup := mw.NewRouteGroupIn(mw.NewRegistry(), router.Group("/api/site/cart",
+		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()))
+	cartGroup.Use(builtin.RequestRateLimitMiddleware(90, time.Minute))
+	cartHandle := carthttp.NewCartPublicHandle(f.cart)
+	cartGroup.GET("", cartHandle.View)
+	cartGroup.POST("/add", cartHandle.Add)
+	cartGroup.POST("/quantity", cartHandle.SetQuantity)
+	cartGroup.POST("/clear", cartHandle.Clear)
+	cartGroup.POST("/checkout", cartHandle.Checkout)
 	_, variant := f.addProduct(t, "纯数据商品", 12.34, 10)
 	cookies := map[string]*http.Cookie{}
 	csrf := ""

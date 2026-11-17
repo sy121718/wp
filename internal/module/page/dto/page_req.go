@@ -50,3 +50,15 @@ type RevisionReq struct {
 type DeleteReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 }
+
+// PageTranslationsQueryReq 是翻译工作台页面的查询串。
+type PageTranslationsQueryReq struct {
+	PageID string `form:"pageId"`
+	Lang   string `form:"lang"`
+	Filter string `form:"filter"`
+}
+
+// TranslationMissQueryReq 是内容缺译报告页的查询串。
+type TranslationMissQueryReq struct {
+	Project string `form:"project"`
+}

@@ -38,6 +38,47 @@ type MailAccountQuery struct {
 	AccountPage string `form:"account_page"`
 }
 
+// MailAccountListQuery 是账户 API 列表的用途筛选。
+type MailAccountListQuery struct {
+	Purpose string `form:"purpose"`
+}
+
+// MailTemplateListQuery 是模板 API 列表的键筛选。
+type MailTemplateListQuery struct {
+	TemplateKey string `form:"templateKey"`
+}
+
+// MailContactListQuery 是联系人 API 列表的筛选与分页。
+type MailContactListQuery struct {
+	Keyword  string `form:"keyword"`
+	Status   string `form:"status"`
+	Tags     string `form:"tags"`
+	Page     string `form:"page"`
+	PageSize string `form:"pageSize"`
+}
+
+// MailCampaignListQuery 是群发活动 API 列表的筛选与分页。
+type MailCampaignListQuery struct {
+	Status   string `form:"status"`
+	Page     string `form:"page"`
+	PageSize string `form:"pageSize"`
+}
+
+// MailAutomationListQuery 是自动化流程 API 列表的筛选与分页。
+type MailAutomationListQuery struct {
+	Status   string `form:"status"`
+	Page     string `form:"page"`
+	PageSize string `form:"pageSize"`
+}
+
+// MailAutomationRunListQuery 是自动化运行记录 API 列表的筛选与分页。
+type MailAutomationRunListQuery struct {
+	AutomationID string `form:"automationId"`
+	Status       string `form:"status"`
+	Page         string `form:"page"`
+	PageSize     string `form:"pageSize"`
+}
+
 // 邮件 API 的只读查询串入口：删除 / 默认 / 定时这几条写端点只从 URL query
 // 取标识与上限，body 不参与。声明成 DTO 后写端点契约能给出确定协议与字段表，
 // 不再逐字段手工读查询串。

@@ -69,7 +69,7 @@ func TestCustomerRfmPaginationFactsKeepWindowAndSegment(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil,
 		fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: res}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
+	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

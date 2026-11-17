@@ -100,8 +100,10 @@ func TestPageSlotHandlersUseRenderOnly(t *testing.T) {
 	root := repoRoot(t)
 	wired := pageSlotWiredHandlers(t, root)
 
-	if len(wired) < 27 {
-		t.Fatalf("只找到 %d 个挂 PageSlot 的 handler：判据失效（路由写法变了？）", len(wired))
+	// 新契约：模板由控制器选择，路由层不再挂 PageSlot。
+	// 有挂载才是遗留半迁移；零挂载是目标状态，不是判据失效。
+	if len(wired) > 0 {
+		t.Fatalf("路由层仍有 %d 个 handler 挂在 PageSlot 上 —— 模板选择应回到控制器", len(wired))
 	}
 	for method, pos := range wired {
 		for _, hit := range controllerCallsCHTML(t, root, method) {

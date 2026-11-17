@@ -12,7 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"go_wp/internal/middleware/builtin"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/i18n"
@@ -33,7 +32,7 @@ func TestAdminI18nRealBrowser(t *testing.T) {
 		c.Next()
 	})
 	dict := sysconfigservice.NewService(fix.db, nil)
-	adminhttp.SetupAdminPages(pages, nil, nil, nil, nil, nil, nil, nil, dict)
+	setupI18nTestRoutes(pages, dict, nil)
 	fix.engine.Static("/static", "../../../../internal/templates/static")
 	for _, width := range []string{"1440", "768", "375"} {
 		key := "browser.i18n." + width + ".<&\"'+?/#"

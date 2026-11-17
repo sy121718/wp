@@ -24,6 +24,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const (
+	NavigationEditFormTemplate     = "admin/navigation/navigation_edit_form"
+	NavigationPanelCreatedTemplate = "admin/navigation/panel_created"
+	NavigationsPageTemplate        = "admin/navigation/navigations"
+	NavigationTranslationsTemplate = "admin/navigation/navigation_translations.html"
+)
+
 type navEditEcho struct {
 	ID, ProjectID, Kind, Title, Path, Target, UpdatedAt string
 	PanelBlockID, PanelWidth                            string
@@ -31,9 +38,14 @@ type navEditEcho struct {
 
 func (h *navigationPageHandle) NavigationEditFragment(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	id := strings.TrimSpace(c.Query("id"))
-	projectID := strings.TrimSpace(c.Query("project"))
-	kind := strings.TrimSpace(c.Query("kind"))
+	query, err := binding.ParseQuery[navigationdto.NavigationEditQuery](c)
+	if err != nil {
+		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
+		return
+	}
+	id := strings.TrimSpace(query.ID)
+	projectID := strings.TrimSpace(query.Project)
+	kind := strings.TrimSpace(query.Kind)
 	if id == "" || projectID == "" || kind != normalizeNavKind(kind) {
 		c.String(http.StatusBadRequest, "%s", response.MsgText(c, navInvalidParamMsg))
 		return
@@ -93,7 +105,7 @@ func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navEdit
 		return
 	}
 	data.CSRFToken = token
-	pageview.Render(c, data)
+	pageview.RenderBare(c, NavigationEditFormTemplate, data)
 }
 
 func navEditHTMX(c *gin.Context) bool { return c.GetHeader("HX-Request") == "true" }
@@ -205,7 +217,12 @@ type navigationsPageData struct {
 }
 
 func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
-	data, err := h.buildNavigationsData(c)
+	query, err := binding.ParseQuery[navigationdto.NavigationsPageQuery](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	data, err := h.buildNavigationsData(c, query)
 	if err != nil {
 
 		logger.Scene("page").With("path", c.Request.URL.Path).Error(err, "加载导航菜单页失败")
@@ -213,20 +230,20 @@ func (h *navigationPageHandle) NavigationsPage(c *gin.Context) {
 		pageview.Fail(c, err)
 		return
 	}
-	pageview.Render(c, data)
+	pageview.RenderPage(c, NavigationsPageTemplate, data)
 }
 
-func (h *navigationPageHandle) buildNavigationsData(c *gin.Context) (*navigationsPageData, error) {
+func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navigationdto.NavigationsPageQuery) (*navigationsPageData, error) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(c.Query("project"))
+	selected := strings.TrimSpace(query.Project)
 	if selected == "" && len(projects) > 0 {
 		selected = projects[0].ID
 	}
-	kind := normalizeNavKind(c.Query("kind"))
+	kind := normalizeNavKind(query.Kind)
 	rows := make([]navMenuRow, 0, 8)
 	var groups []navigationcontract.SourceGroup
 	if selected != "" {
@@ -264,7 +281,7 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context) (*navigation
 		Projects: projects, SelectedProject: selected, Kind: kind,
 		Rows: rows, ParentOptions: parents, SourceGroups: sourceGroups,
 
-		MenuID: normalizeMenuFocus(c.Query("menu")),
+		MenuID: normalizeMenuFocus(query.Menu),
 	}, nil
 }
 
@@ -469,7 +486,7 @@ func (h *navigationPageHandle) PanelCreate(c *gin.Context) {
 
 	// 新建面板块是真实业务视图：提示由共享组件出，下一步链接由模板声明，
 	// 不降成不含目标链接的纯提示，也不在 Go 里拼跳转页。
-	c.HTML(http.StatusOK, NavigationPanelCreatedTemplate, pageview.Objects(
+	pageview.RenderFragment(c, NavigationPanelCreatedTemplate, pageview.Objects(
 		pageview.Object("Target", target),
 	))
 }
@@ -555,13 +572,18 @@ func navigationTranslationContext() string {
 }
 
 func (h *navigationTranslationHandle) NavigationTranslations(c *gin.Context) {
-	projectID := strings.TrimSpace(c.Query("project"))
-	lang := strings.TrimSpace(c.Query("lang"))
+	query, err := binding.ParseQuery[navigationdto.NavigationTranslationsQuery](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	projectID := strings.TrimSpace(query.Project)
+	lang := strings.TrimSpace(query.Lang)
 	data := h.build(c.Request.Context(), projectID, lang, navTr(c))
-	data.filter(strings.TrimSpace(c.Query("keyword")))
+	data.filter(strings.TrimSpace(query.Keyword))
 
 	data.LoadDegraded = data.anyGroupFailed()
-	pageview.Render(c, data)
+	pageview.RenderPage(c, NavigationTranslationsTemplate, data)
 }
 
 type navigationTranslationsData struct {

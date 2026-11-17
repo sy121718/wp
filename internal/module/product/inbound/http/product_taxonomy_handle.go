@@ -13,6 +13,12 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
+const (
+	ProductCategoriesPageTemplate = "admin/product/product_categories.html"
+	ProductBrandsPageTemplate     = "admin/product/product_brands.html"
+)
+
+// ProductCategoriesPage 渲染商品分类页。
 func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -21,21 +27,21 @@ func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
 	result, err := h.products.QueryCategories(c.Request.Context(), req)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	pageview.RenderTemplate(c, ProductCategoriesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("Categories", categories)))
+	pageview.RenderPage(c, ProductCategoriesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("Categories", categories)))
 }
 
 func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
@@ -51,6 +57,8 @@ func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
 	}
 	response.SuccessWithMessage(c, productenums.MsgListSuccess, result)
 }
+
+// ProductBrandsPage 渲染商品品牌页。
 func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -59,17 +67,17 @@ func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
 	result, err := h.products.QueryBrands(c.Request.Context(), req)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 
-	pageview.RenderTemplate(c, ProductBrandsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
+	pageview.RenderPage(c, ProductBrandsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
 }
 
 func (h *ProductHandle) CreateCategory(c *gin.Context) {

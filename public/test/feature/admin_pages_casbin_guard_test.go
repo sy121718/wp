@@ -9,13 +9,15 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
-	admincontract "go_wp/internal/module/admin/contract"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	captcharouter "go_wp/internal/module/common/captcha/router"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	pkgvalidate "go_wp/pkg/validate"
+	"go_wp/pkg/view"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -126,29 +128,22 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 		RouteRegistrar: func(engine *gin.Engine) {
 
 			engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+			if err := pkgvalidate.RegisterCustomRules(); err != nil {
+				t.Fatalf("注册自定义校验规则失败: %v", err)
+			}
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
 			adminAuthzSvc := adminservice.NewService(db)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthzSvc)
-			adminCRUD, ok := any(adminAuthzSvc).(interface {
-				admincontract.AdminService
-				admincontract.RoleService
-				admincontract.PermService
-				admincontract.MenuService
-				admincontract.DeptService
-				admincontract.RuleService
-			})
-			if !ok {
-				t.Fatalf("admin 模块未实现六领域合并契约（装配缺陷）：%T", adminAuthzSvc)
-			}
-
 			adminPages := engine.Group("/admin",
+				view.HTMLPage,
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.PermContextMiddleware(adminAuthzSvc))
-
-			adminhttp.SetupAdminPages(adminPages, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, adminCRUD, nil, nil)
+			p := &platform.Platform{
+				Router: engine, BaseAPI: api, Registry: mw.NewRegistry(), AdminPages: adminPages,
+			}
+			adminhttp.SetupRoutes(p, adminAuthzSvc, false)
 		},
 	})
 	if err != nil {
@@ -271,15 +266,8 @@ func TestAdminPagesReadOnlyPageForbiddenWithoutPolicy(t *testing.T) {
 	}
 	t.Logf("无策略时 /admin/administrators 的 403 响应体: %s", body)
 
-	forbidden, perr := support.ParseStandardResponse(recorder)
-	if perr != nil {
-		t.Fatalf("403 应是 JSON 标准响应，解析失败: %v body=%s", perr, body)
-	}
-	if forbidden.Code != http.StatusForbidden {
-		t.Fatalf("403 响应的信封 code 应为 403，实际 %d body=%s", forbidden.Code, body)
-	}
-	if strings.Contains(body, "</html>") {
-		t.Fatalf("403 不应渲染整页 HTML（拒绝出口是 JSON）: %s", body)
+	if !strings.Contains(body, "</html>") {
+		t.Fatalf("页面 GET 的 403 应按 HTML 错误页输出: %s", body)
 	}
 	for _, leaked := range []string{
 		adminPagesProbeAdminUsername,

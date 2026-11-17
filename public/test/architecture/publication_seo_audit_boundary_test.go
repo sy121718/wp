@@ -15,7 +15,6 @@ const (
 	seoAuditHandleFile = "internal/module/publication/inbound/http/seo_audit_handle.go"
 
 	seoAuditRouterFile = "internal/module/publication/inbound/http/publication_router.go"
-
 )
 
 var seoAuditBannedFacts = map[string]string{

@@ -295,7 +295,7 @@ func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewAdminPagesHandle(nil, svc, nil, nil, nil, nil)
+	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
 
 	engine := gin.New()
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)

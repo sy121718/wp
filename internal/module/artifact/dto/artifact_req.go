@@ -31,6 +31,13 @@ type DetailByIDReq struct {
 	ID string `form:"id" json:"id" binding:"required"`
 }
 
+// DetailQueryReq 是详情端点的查询串形状：id 优先，否则 pageId + hash。
+type DetailQueryReq struct {
+	ID     string `form:"id"`
+	PageID string `form:"pageId"`
+	Hash   string `form:"hash"`
+}
+
 type ContentObjectGCReq struct {
 	RetentionDays int `json:"retentionDays" form:"retentionDays"`
 

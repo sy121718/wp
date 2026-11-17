@@ -417,9 +417,9 @@ func TestMailContactWriteEndpointsAreRealRoutes(t *testing.T) {
 }
 
 func TestMailContactPageWritePostsAreGone(t *testing.T) {
-	raw, err := os.ReadFile("mail_page_router.go")
+	raw, err := os.ReadFile("mail_router.go")
 	if err != nil {
-		t.Fatalf("读 mail_page_router.go 失败：%v", err)
+		t.Fatalf("读 mail_router.go 失败：%v", err)
 	}
 	got := map[string]bool{}
 	for _, m := range mailPageContactPostRe.FindAllStringSubmatch(string(raw), -1) {

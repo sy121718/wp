@@ -3,12 +3,13 @@ package feature
 import (
 	"context"
 	"errors"
-	"gorm.io/gorm"
 	"reflect"
 	"sort"
 	"strings"
 	"testing"
 	"time"
+
+	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"

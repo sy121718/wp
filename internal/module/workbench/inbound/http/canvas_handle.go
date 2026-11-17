@@ -1,41 +1,78 @@
 package workbenchhttp
 
 import (
-	_ "embed"
-	"go_wp/internal/builder/extensions/presets"
-	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/builder/extensions/presets"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/safepath"
 	"go_wp/pkg/upload"
 	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
 )
 
+// CanvasLayoutTemplate 是工作台编辑器画布布局模板。
+const CanvasLayoutTemplate = "workbench/layout"
+
+// CanvasPageResp 是画布布局模板的渲染数据：页面、块、模板与实例四种模式共用。
+type CanvasPageResp struct {
+	Title      string `view:"title"`
+	PageID     string `view:"pageId"`
+	IsBlock    bool   `view:"isBlock"`
+	IsTemplate bool   `view:"isTemplate"`
+
+	IsStructureTemplate bool   `view:"isStructureTemplate"`
+	DraftPath           string `view:"draftPath"`
+	Version             int64  `view:"version"`
+
+	Document string `view:"document"`
+	Meta     string `view:"meta"`
+	Schemas  string `view:"schemas"`
+
+	JSVer string `view:"jsVer"`
+
+	PreviewQS string `view:"previewQS"`
+
+	// PreviewURL 是画布 iframe 的初始地址：页面/块/结构模板/实例四种模式由应用决定，
+	// 工具布局只消费这个事实。
+	PreviewURL string `view:"previewURL"`
+
+	InstanceMode    bool   `view:"instanceMode"`
+	RenderMode      string `view:"renderMode"`
+	RenderModeLabel string `view:"renderModeLabel"`
+}
+
+// Workbench 渲染工作台编辑器页面：按查询参数分流页面、全局块、模板与实例。
 func (h *Handle) Workbench(c *gin.Context) {
-	if blockID := strings.TrimSpace(c.Query("block")); blockID != "" {
-		h.workbenchBlock(c, blockID)
+	req, err := binding.ParseQuery[workbenchdto.EditorQueryReq](c)
+	if err != nil {
+		response.ParamError(c)
 		return
 	}
-	if templateID := strings.TrimSpace(c.Query("template")); templateID != "" {
-		h.workbenchTemplate(c, templateID)
+	if blockID := strings.TrimSpace(req.Block); blockID != "" {
+		h.workbenchBlock(c, blockID, req.ReturnURL)
 		return
 	}
-	if instanceID := strings.TrimSpace(c.Query("instance")); instanceID != "" {
-		h.workbenchInstance(c, instanceID)
+	if templateID := strings.TrimSpace(req.Template); templateID != "" {
+		h.workbenchTemplate(c, templateID, req.EntityType, req.EntityID, req.ProjectID)
 		return
 	}
-	pageID := strings.TrimSpace(c.Query("id"))
+	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
+		h.workbenchInstance(c, instanceID, req.ProjectID)
+		return
+	}
+	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrMissingPageID)
 		return
@@ -89,7 +126,7 @@ func (h *Handle) Workbench(c *gin.Context) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)
 		return
 	}
-	pageview.RenderTemplate(c, CanvasLayoutTemplate, &CanvasPageResp{
+	pageview.RenderPage(c, CanvasLayoutTemplate, &CanvasPageResp{
 		Title:      workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
 		PageID:     page.ID,
 		IsBlock:    false,
@@ -103,7 +140,7 @@ func (h *Handle) Workbench(c *gin.Context) {
 	})
 }
 
-func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {
+func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 	block, err := h.svc.BlockByID(c.Request.Context(), blockID)
 	if err != nil || block == nil {
 
@@ -137,7 +174,7 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {
 		"version":          block.Version,
 	}
 
-	if back := safepath.LocalReturnPath(c.Query("returnUrl")); back != "" {
+	if back := safepath.LocalReturnPath(returnURL); back != "" {
 		meta["returnUrl"] = back
 	}
 	metaJSON, err := json.Marshal(meta)
@@ -161,7 +198,7 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaEncodeFailed)
 		return
 	}
-	pageview.RenderTemplate(c, CanvasLayoutTemplate, &CanvasPageResp{
+	pageview.RenderPage(c, CanvasLayoutTemplate, &CanvasPageResp{
 		Title:      workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
 		PageID:     block.ID,
 		IsBlock:    true,
@@ -174,7 +211,7 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {
 	})
 }
 
-func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
+func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, rawEntityID, rawProjectID string) {
 	if !h.svc.ContentTemplatesReady() {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).
@@ -192,8 +229,8 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
 	}
 
 	noEntity := contenttemplatecontract.IsStructureTemplateType(tpl.EntityType)
-	entityID := strings.TrimSpace(c.Query("entityId"))
-	entityType := strings.TrimSpace(c.Query("entityType"))
+	entityID := strings.TrimSpace(rawEntityID)
+	entityType := strings.TrimSpace(rawEntityType)
 	if entityType == "" || noEntity {
 
 		entityType = tpl.EntityType
@@ -220,7 +257,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
 		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrStructureTemplatePreviewNotAssembled)
 		return
 	}
-	projectID := strings.TrimSpace(c.Query("projectId"))
+	projectID := strings.TrimSpace(rawProjectID)
 	documentJSON, err := json.Marshal(tpl.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
@@ -266,7 +303,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
 		return
 	}
 	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID)
-	pageview.RenderTemplate(c, CanvasLayoutTemplate, &CanvasPageResp{
+	pageview.RenderPage(c, CanvasLayoutTemplate, &CanvasPageResp{
 		Title:      workbenchShortText(c, workbenchenums.TitleTemplatePrefix) + tpl.Name,
 		PageID:     tpl.ID,
 		IsBlock:    false,
@@ -282,15 +319,99 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
 	})
 }
 
-func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
-	if !h.svc.ContentTemplatesReady() {
-		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplateEditNotAssembled)
-		return nil, false
+const (
+	EditTargetPage     = "page"
+	EditTargetBlock    = "block"
+	EditTargetTemplate = "template"
+
+	EditTargetInstance = "instance"
+)
+
+// TargetEndpoint 是编辑目标保存端点事实。
+type TargetEndpoint struct {
+	Path string `json:"path"`
+}
+
+// TargetSaveBody 是编辑目标保存请求体字段映射。
+type TargetSaveBody struct {
+	IDKey string `json:"idKey"`
+
+	DocumentKey string `json:"documentKey"`
+
+	VersionKey string `json:"versionKey,omitempty"`
+
+	PathKey string `json:"pathKey,omitempty"`
+
+	Extras map[string]string `json:"extras,omitempty"`
+}
+
+// TargetCapabilities 是编辑目标声明的可用操作。
+type TargetCapabilities struct {
+	Publish  bool `json:"publish"`
+	Build    bool `json:"build"`
+	Rollback bool `json:"rollback"`
+	History  bool `json:"history"`
+	URL      bool `json:"url"`
+}
+
+// EditTarget 是工作台编辑目标：保存端点、字段映射与能力。
+type EditTarget struct {
+	Type     string             `json:"type"`
+	Save     TargetEndpoint     `json:"save"`
+	SaveBody TargetSaveBody     `json:"saveBody"`
+	Caps     TargetCapabilities `json:"caps"`
+}
+
+var workbenchTargets = map[string]EditTarget{
+	EditTargetPage: {
+		Type: EditTargetPage,
+		Save: TargetEndpoint{Path: "/api/page/draft/save"},
+		SaveBody: TargetSaveBody{
+			IDKey: "id", DocumentKey: "draftDocument",
+			VersionKey: "expectedVersion", PathKey: "draftPath",
+		},
+
+		Caps: TargetCapabilities{Publish: true, Build: true, Rollback: true, History: true, URL: true},
+	},
+	EditTargetBlock: {
+		Type: EditTargetBlock,
+		Save: TargetEndpoint{Path: "/admin/blocks/save-content"},
+		SaveBody: TargetSaveBody{
+			IDKey: "id", DocumentKey: "document", VersionKey: "expectedVersion",
+			Extras: map[string]string{"name": "blockName"},
+		},
+
+		Caps: TargetCapabilities{},
+	},
+	EditTargetTemplate: {
+		Type:     EditTargetTemplate,
+		Save:     TargetEndpoint{Path: "/api/contenttemplate/update"},
+		SaveBody: TargetSaveBody{IDKey: "id", DocumentKey: "draftDocument"},
+
+		Caps: TargetCapabilities{},
+	},
+
+	EditTargetInstance: {
+		Type: EditTargetInstance,
+		Save: TargetEndpoint{Path: "/workbench/instance/save"},
+		SaveBody: TargetSaveBody{
+			IDKey: "id", DocumentKey: "draftDocument",
+			Extras: map[string]string{"projectId": "projectId"},
+		},
+		Caps: TargetCapabilities{},
+	},
+}
+
+func workbenchTargetOf(targetType string) EditTarget {
+	target, ok := EditTargetFor(targetType)
+	if !ok {
+		panic("工作台编辑目标未注册: " + targetType)
 	}
-	tpl, err := h.svc.TemplateByID(c.Request.Context(), templateID, projectID)
-	if err != nil {
-		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrTemplateNotFound)
-		return nil, false
-	}
-	return tpl, true
+	return target
+}
+
+// EditTargetFor 按类型返回编辑目标。
+func EditTargetFor(targetType string) (EditTarget, bool) {
+	t, ok := workbenchTargets[targetType]
+	return t, ok
 }

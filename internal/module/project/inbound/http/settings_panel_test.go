@@ -22,8 +22,8 @@ func newSettingsRouter(t *testing.T) *gin.Engine {
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
 
-	router.POST("/workbench/settings", pageview.Slot(SettingsPanelFragmentTemplate, pageview.RenderBare), workbenchSettingsPanel)
-	router.POST("/workbench/seo-score-panel", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), workbenchSeoScorePanel)
+	router.POST("/workbench/settings", pageview.HTMLFragment, WorkbenchSettingsPanel)
+	router.POST("/workbench/seo-score-panel", pageview.HTMLFragment, WorkbenchSeoScorePanel)
 	return router
 }
 
@@ -83,7 +83,7 @@ func TestSeoScorePanelRendersScore(t *testing.T) {
 //
 // 注意范围：这里手工写「守卫 + 渲染 + handler」，只验证守卫**行为**；
 // 生产注册处是否真的挂了守卫，由 public/test/workbench/feature 的
-// TestWorkbenchPanelGuardComesFromProductionRouter 直接调用 SetupProjectPages 证明。
+// TestWorkbenchPanelGuardComesFromProductionRouter 直接调用 setupProjectPages 证明。
 // 请求带头上的 test_user，走到策略判定而不是「未登录」分支。
 func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -99,13 +99,13 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 		tpl     string
 		handler gin.HandlerFunc
 	}{
-		{"/workbench/settings", SettingsPanelFragmentTemplate, workbenchSettingsPanel},
-		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, workbenchSeoScorePanel},
-		{"/workbench/global", GlobalPanelFragmentTemplate, workbenchGlobalPanel},
+		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
+		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
+		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
 	}
 	for _, p := range panels {
 		pages.POST(p.path, builtin.CasbinMiddlewareForPath("/api/project/update"),
-			pageview.Slot(p.tpl, pageview.RenderBare), p.handler)
+			pageview.HTMLFragment, p.handler)
 	}
 
 	// 有身份、但 Casbin 未初始化：拒绝必须来自鉴权器不可用，而不是未登录。
@@ -130,9 +130,9 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 		tpl  string
 		h    gin.HandlerFunc
 	}{
-		{"/workbench/settings", SettingsPanelFragmentTemplate, workbenchSettingsPanel},
-		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, workbenchSeoScorePanel},
-		{"/workbench/global", GlobalPanelFragmentTemplate, workbenchGlobalPanel},
+		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
+		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
+		{"/workbench/global", GlobalPanelFragmentTemplate, WorkbenchGlobalPanel},
 	} {
 		gin.SetMode(gin.TestMode)
 		router := gin.New()
@@ -142,7 +142,7 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 		router.Use(pageview.FailureMiddleware(func(c *gin.Context, status int, _ string, _ error) {
 			c.Status(status)
 		}))
-		router.POST(tc.path, pageview.HTMLFragment, pageview.Slot(tc.tpl, pageview.RenderBare), tc.h)
+		router.POST(tc.path, pageview.HTMLFragment, tc.h)
 
 		form := url.Values{"document": {settingsDocument}, "url": {"/about"}, "themeId": {"t-1"}}
 		rec := httptest.NewRecorder()

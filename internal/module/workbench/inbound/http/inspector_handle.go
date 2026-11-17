@@ -1,10 +1,6 @@
 package workbenchhttp
 
 import (
-	_ "embed"
-	"go_wp/pkg/binding"
-	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
 
@@ -13,9 +9,32 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/binding"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
+// OutlineTreeTemplate 是结构树片段模板。
+const OutlineTreeTemplate = "fragments/outline_tree"
+
+// OutlineTreeResp 是结构树片段的渲染数据。
+type OutlineTreeResp struct {
+	HTML string
+}
+
+// InspectorPanelTemplate 是检查器面板片段模板。
+const InspectorPanelTemplate = "fragments/inspector_panel"
+
+// InspectorPanelResp 是检查器面板片段的渲染数据。
+type InspectorPanelResp struct {
+	NodeID   string
+	NodeType string
+
+	Sections any
+}
+
+// InspectorPanel 渲染选中节点的检查器面板片段。
 func (h *Handle) InspectorPanel(c *gin.Context) {
 	req, err := binding.ParseForm[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
@@ -26,7 +45,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 	node, err := workbenchservice.FindDocNode(json.RawMessage(req.Document), nodeID)
 	if err != nil || node == nil {
 
-		pageview.RenderTemplate(c, InspectorPanelTemplate, &InspectorPanelResp{NodeID: ""})
+		pageview.RenderBare(c, InspectorPanelTemplate, &InspectorPanelResp{NodeID: ""})
 		return
 	}
 
@@ -39,12 +58,13 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 		return
 	}
 
-	pageview.RenderTemplate(c, InspectorPanelTemplate, &InspectorPanelResp{
+	pageview.RenderBare(c, InspectorPanelTemplate, &InspectorPanelResp{
 		NodeID: nodeID, NodeType: node.Type,
 		Sections: sections,
 	})
 }
 
+// OutlineTree 渲染草稿文档的结构树片段。
 func (h *Handle) OutlineTree(c *gin.Context) {
 	var page struct {
 		Root []workbenchservice.OutlineNode `json:"root"`
@@ -60,7 +80,7 @@ func (h *Handle) OutlineTree(c *gin.Context) {
 	selectedID := strings.TrimSpace(req.SelectedID)
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
-	pageview.RenderTemplate(c, OutlineTreeTemplate, &OutlineTreeResp{
+	pageview.RenderBare(c, OutlineTreeTemplate, &OutlineTreeResp{
 		HTML: workbenchservice.RenderOutlineHTML(page.Root, selectedID, filter, workbenchTrFunc(c)),
 	})
 }

@@ -15,6 +15,7 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 
+	"go_wp/pkg/bulkids"
 	"go_wp/pkg/rls"
 )
 
@@ -499,6 +500,13 @@ func (s *Service) BulkDeleteSources(ctx context.Context, req *purchasedto.BulkDe
 	if req == nil || len(req.IDs) == 0 {
 		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
+	ids, err := bulkids.Normalize(req.IDs)
+	if err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return err
@@ -507,7 +515,7 @@ func (s *Service) BulkDeleteSources(ctx context.Context, req *purchasedto.BulkDe
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
-		for _, raw := range req.IDs {
+		for _, raw := range ids {
 			locked, lerr := s.m.LockSourceTx(ctx, tx, raw, projectID)
 			if lerr != nil {
 				return mapSourceNotFound(lerr)

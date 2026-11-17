@@ -1,0 +1,74 @@
+package mailhttp
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	mailcontract "go_wp/internal/module/mail/contract"
+	mailenums "go_wp/internal/module/mail/enums"
+	mailmodel "go_wp/internal/module/mail/model"
+	pageview "go_wp/pkg/view"
+)
+
+const (
+	mailTrackLinkInvalidText       = "链接无效或已过期"
+	mailUnsubscribeLinkInvalidText = "退订链接无效或已过期"
+)
+
+// trackingHandle 是邮件追踪与退订的访客面控制器。
+type trackingHandle struct {
+	svc mailcontract.TrackingService
+}
+
+// NewTrackingHandle 构造邮件追踪控制器。
+func NewTrackingHandle(svc mailcontract.TrackingService) *trackingHandle {
+	return &trackingHandle{svc: svc}
+}
+
+var transparentGIF = []byte{
+	0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00,
+	0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x21, 0xf9, 0x04, 0x01, 0x00, 0x00, 0x00,
+	0x00, 0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x02,
+	0x44, 0x01, 0x00, 0x3b,
+}
+
+// Open 记录打开事件并返回透明占位图。
+func (h *trackingHandle) Open(c *gin.Context) {
+	token := strings.TrimSuffix(c.Param("token"), ".gif")
+	if p, err := h.svc.ParseTrackToken(token); err == nil {
+		h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeOpen, c.ClientIP(), c.Request.UserAgent())
+	}
+	c.Header("Cache-Control", "no-store, no-cache, must-revalidate, private")
+	c.Data(http.StatusOK, "image/gif", transparentGIF)
+}
+
+// Click 记录点击事件并跳回原链接。
+func (h *trackingHandle) Click(c *gin.Context) {
+	p, err := h.svc.ParseTrackToken(c.Param("token"))
+	if err != nil || strings.TrimSpace(p.URL) == "" {
+		mailVisitorLog(c, err, "邮件点击链路处理失败")
+		c.String(http.StatusBadRequest,
+			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))
+		return
+	}
+	h.svc.RecordTrackEvent(c.Request.Context(), p, mailmodel.EventTypeClick, c.ClientIP(), c.Request.UserAgent())
+	c.Redirect(http.StatusFound, p.URL)
+}
+
+// Unsubscribe 按令牌退订收件人。
+func (h *trackingHandle) Unsubscribe(c *gin.Context) {
+	email, err := h.svc.UnsubscribeByToken(c.Request.Context(), c.Param("token"), c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		mailVisitorLogError(c, err, "邮件退订链路处理失败")
+		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
+		// 该端点与点击端点同形：访客拿到纯文本结论，不是 HTML 片段也不是 JSON。
+		c.String(http.StatusBadRequest,
+			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		return
+	}
+	// 退订成功是提示类响应：文案、结构与语言归公共成功组件与 Jet 取词，
+	// 控制器只交明确的消息事实（收件地址作为参数）。
+	pageview.SuccessMessage(c, "mailUnsubDone", "%s 不会再收到我们的营销邮件。", email)
+}

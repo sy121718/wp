@@ -11,7 +11,7 @@ import (
 var controllerTranslatePattern = regexp.MustCompile(`adminui\.MsgText\(|adminui\.TranslateArgs\(|shell\.TranslateFor\(`)
 
 func TestControllerI18nBoundary(t *testing.T) {
-	// 控制器取词已全部收敛：page_jump.go 改走共享出口后不再有成品串。
+	// 控制器取词已全部收敛：页面消息事实经共享出口，不在控制器里拼成品串。
 	allow := map[string]string{}
 
 	hits := scanControllerTranslate(t)

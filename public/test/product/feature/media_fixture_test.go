@@ -5,9 +5,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/spf13/viper"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/upload"
+
+	"github.com/spf13/viper"
 )
 
 const testMediaBaseURL = "https://media.example.test/storage"

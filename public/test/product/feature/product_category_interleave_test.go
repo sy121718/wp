@@ -2,9 +2,10 @@ package feature
 
 import (
 	"context"
-	"gorm.io/gorm"
 	"strings"
 	"testing"
+
+	"gorm.io/gorm"
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"

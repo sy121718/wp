@@ -4,8 +4,8 @@ package masterdataenums
 // 值不改；HTTP/MCP/令牌等跨入口共用同一份常量。
 
 const (
-	MasterdataChangeCount = "masterdata:change_count"
+	MasterdataChangeCount    = "masterdata:change_count"
 	MasterdataChangeEntities = "masterdata:change_entities"
-	MasterdataChangeEntity = "masterdata:change_entity"
-	MasterdataChangeList = "masterdata:change_list"
+	MasterdataChangeEntity   = "masterdata:change_entity"
+	MasterdataChangeList     = "masterdata:change_list"
 )

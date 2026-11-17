@@ -1,0 +1,52 @@
+package i18nhttp
+
+import (
+	"go_wp/internal/middleware/builtin"
+	pagecontract "go_wp/internal/module/page/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+)
+
+// Deps 是词条管理页需要的跨模块读口。
+type Deps struct {
+	Pages pagecontract.PageService
+	Dict  sysconfigcontract.DictReader
+}
+
+// Module 是全局词条管理的模块入口。
+type Module struct {
+	deps Deps
+}
+
+func NewModule(deps Deps) *Module { return &Module{deps: deps} }
+
+func (m *Module) Setup(p *platform.Platform) {
+	if p == nil {
+		return
+	}
+	h := NewHandle()
+	h.SetPageMarker(m.deps.Pages)
+	h.SetDictReader(m.deps.Dict)
+	setupRoutes(p, h)
+}
+
+func setupRoutes(p *platform.Platform, h *Handle) {
+	if p == nil || h == nil {
+		return
+	}
+	api := p.NewRouteGroup().Group("/i18n").Use(
+		builtin.SessionAuthMiddleware(),
+		builtin.CSRFMiddleware(),
+		builtin.CasbinMiddleware(),
+	)
+	api.POST("/save", view.HTMLFragment, h.I18nEntryWrite)
+
+	if p.AdminPages == nil {
+		return
+	}
+	p.AdminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
+	p.AdminPages.GET("/i18n/edit", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditFragment)
+}

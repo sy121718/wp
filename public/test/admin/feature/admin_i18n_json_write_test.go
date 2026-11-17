@@ -3,11 +3,12 @@ package feature
 import (
 	"context"
 	"errors"
+	"go_wp/internal/middleware/builtin"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
-	adminservice "go_wp/internal/module/admin/service"
 	captcharouter "go_wp/internal/module/common/captcha/router"
+	i18nenums "go_wp/internal/module/i18n/enums"
+	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
@@ -57,7 +58,12 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			api := e.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminservice.NewService(db))
+			i18nAPI := api.Group("/i18n").Use(
+				builtin.SessionAuthMiddleware(),
+				builtin.CSRFMiddleware(),
+				builtin.CasbinMiddleware(),
+			)
+			i18nAPI.POST("/save", view.HTMLFragment, i18nhttp.NewHandle().I18nEntryWrite)
 		},
 	})
 	if err != nil {
@@ -279,7 +285,7 @@ func TestAdminI18nBulkDeleteMissingRollsBackWholeBatch(t *testing.T) {
 	if !strings.Contains(resp, absent) {
 		t.Fatalf("整批拒绝应给出可定位的词条明细：%s", resp)
 	}
-	if strings.Contains(resp, adminenums.ErrI18nEntryMissing) {
+	if strings.Contains(resp, i18nenums.ErrI18nEntryMissing) {
 		t.Fatalf("失败文案不得回显内部 key：%q", resp)
 	}
 	for _, m := range pageLeakMarkers {
@@ -428,7 +434,7 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	// 不声明 view.HTMLFragment、也不装 FailureMiddleware：失败走共享 JSON 出口。
-	engine.POST("/json/i18n/save", adminhttp.NewAdminI18nEntryHandle().I18nEntryWrite)
+	engine.POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,
@@ -464,7 +470,7 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 		t.Fatalf("data.items 应只列缺失的那一条：%+v", body.Data.Items)
 	}
 	item := body.Data.Items[0]
-	if item.ID != absent || item.Name != absent || item.ReasonKey != adminenums.ErrI18nEntryMissing {
+	if item.ID != absent || item.Name != absent || item.ReasonKey != i18nenums.ErrI18nEntryMissing {
 		t.Fatalf("data.items 未保留可定位事实：%+v", item)
 	}
 	if item.Message == "" || item.Message == item.ReasonKey {
@@ -489,7 +495,7 @@ func TestAdminI18nFormWriteErrorTextFollowsRequestLanguage(t *testing.T) {
 	var restore []original
 	for _, lang := range []string{"en-US", "zh-CN"} {
 		var row struct{ Value string }
-		err := fix.db.Raw(`SELECT item_value AS value FROM sys_i18n WHERE item_key = ? AND lang = ?`, adminenums.ErrI18nValueEmpty, lang).Scan(&row).Error
+		err := fix.db.Raw(`SELECT item_value AS value FROM sys_i18n WHERE item_key = ? AND lang = ?`, i18nenums.ErrI18nValueEmpty, lang).Scan(&row).Error
 		if err != nil {
 			t.Fatalf("读原词条(%s)失败：%v", lang, err)
 		}
@@ -500,10 +506,10 @@ func TestAdminI18nFormWriteErrorTextFollowsRequestLanguage(t *testing.T) {
 			var err error
 			if row.found {
 				err = fix.db.Exec(`UPDATE sys_i18n SET item_value = ? WHERE item_key = ? AND lang = ?`,
-					row.value, adminenums.ErrI18nValueEmpty, row.lang).Error
+					row.value, i18nenums.ErrI18nValueEmpty, row.lang).Error
 			} else {
 				err = fix.db.Exec(`DELETE FROM sys_i18n WHERE item_key = ? AND lang = ?`,
-					adminenums.ErrI18nValueEmpty, row.lang).Error
+					i18nenums.ErrI18nValueEmpty, row.lang).Error
 			}
 			if err != nil {
 				t.Errorf("还原词条(%s)失败：%v", row.lang, err)
@@ -518,7 +524,7 @@ func TestAdminI18nFormWriteErrorTextFollowsRequestLanguage(t *testing.T) {
 		if err := fix.db.Exec(`INSERT INTO sys_i18n (item_key, lang, item_value, category, remark, status, http_code, update_time)
 			VALUES (?, ?, ?, 'test', 'form write chain', 1, 200, NOW())
 			ON CONFLICT (item_key, lang) DO UPDATE SET item_value = EXCLUDED.item_value`,
-			adminenums.ErrI18nValueEmpty, row.lang, row.value).Error; err != nil {
+			i18nenums.ErrI18nValueEmpty, row.lang, row.value).Error; err != nil {
 			t.Fatalf("写入合成词条失败：%v", err)
 		}
 	}

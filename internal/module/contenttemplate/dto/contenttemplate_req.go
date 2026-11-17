@@ -50,3 +50,18 @@ type ListReq struct {
 type ImpactReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 }
+
+// ContentTemplatesPageQueryReq 是内容模板管理页的查询串。
+type ContentTemplatesPageQueryReq struct {
+	Project    string `form:"project"`
+	EntityType string `form:"entityType"`
+}
+
+// ContentTemplateEditPageQueryReq 是内容模板编辑入口的查询串。
+type ContentTemplateEditPageQueryReq struct {
+	ID         string `form:"id"`
+	EntityID   string `form:"entityId"`
+	EntityType string `form:"entityType"`
+	ProjectID  string `form:"projectId"`
+	Project    string `form:"project"`
+}

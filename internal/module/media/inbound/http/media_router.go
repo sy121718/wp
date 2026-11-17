@@ -1,19 +1,54 @@
 package mediahttp
 
 import (
-	"context"
-
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
+	mediatasks "go_wp/internal/module/media/inbound/tasks"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
 
-// SetupMediaRoutes 只挂端点：媒体服务由应用启动层构造后传入。
-func SetupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
+// MediaConfig 是 media 模块构造自身所需的依赖。
+type MediaConfig struct {
+	DB *gorm.DB
+}
+
+// MediaModule 是 media 模块的装配结果。
+type MediaModule struct {
+	Service *mediaservice.Service
+
+	tasks []lifecycle.BackgroundTask
+}
+
+// NewMediaModule 构造 media 服务。
+func NewMediaModule(c MediaConfig) *MediaModule {
+	svc := mediaservice.NewService(c.DB)
+	return &MediaModule{
+		Service: svc,
+		tasks:   mediatasks.Tasks(svc),
+	}
+}
+
+// Link 接齐媒体失效标记的消费方；由组合根在 page/presentation 就位后调用。
+func (m *MediaModule) Link(d mediaservice.MediaLinkDeps) {
+	m.Service.Link(d)
+}
+
+// Setup 是 media 模块唯一入口：API 与后台页面都在这里一次挂完。
+func (m *MediaModule) Setup(p *platform.Platform) {
+	if p == nil || m == nil || m.Service == nil {
+		return
+	}
+	setupMediaRoutes(p.API, m.Service)
+	setupMediaPages(p.AdminPages)
+}
+
+// setupMediaRoutes 只挂数据端点：媒体服务由模块入口构造后传入。
+func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}
@@ -37,48 +72,15 @@ func SetupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 	group.POST("/variants/generate", handle.GenerateVariants)
 }
 
-// BackgroundTasks 交出媒体巡检循环；启动与停止由应用启动层统一负责。
-func BackgroundTasks(svc *mediaservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
+// setupMediaPages 把媒体页挂到后台页面组上；它只由 Setup 调用。
+func setupMediaPages(adminPages *gin.RouterGroup) {
+	if adminPages == nil {
+		return
 	}
-	return []lifecycle.BackgroundTask{
-		{Name: "media.reconcile", Start: func(ctx context.Context) func() {
-			return mediaservice.StartMediaReconcileScheduler(ctx, svc)
-		}},
-	}
-}
+	adminPages.GET("/media",
+		mw.PageAuthz("/api/media/list"),
+		MediaPage)
 
-// MediaConfig 是 media 模块构造自身所需的依赖。
-type MediaConfig struct {
-	DB *gorm.DB
-}
-
-// MediaModule 是 media 模块的装配结果。
-type MediaModule struct {
-	Service *mediaservice.Service
-
-	tasks []lifecycle.BackgroundTask
-}
-
-// NewMediaModule 构造 media 服务。
-func NewMediaModule(c MediaConfig) *MediaModule {
-	svc := mediaservice.NewService(c.DB)
-	return &MediaModule{
-		Service: svc,
-		tasks:   BackgroundTasks(svc),
-	}
-}
-
-// Link 接齐媒体失效标记的消费方；由组合根在 page/presentation 就位后调用。
-func (m *MediaModule) Link(d mediaservice.MediaLinkDeps) {
-	m.Service.Link(d)
-}
-
-// Setup 挂载 media 的 API 与后台页面。
-func (m *MediaModule) Setup(p *platform.Platform) {
-	SetupMediaRoutes(p.API, m.Service)
-	SetupMediaPages(p.AdminPages)
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

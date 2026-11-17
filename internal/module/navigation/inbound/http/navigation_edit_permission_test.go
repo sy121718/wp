@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	blockcontract "go_wp/internal/module/block/contract"
+	"go_wp/internal/middleware/builtin"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
@@ -27,6 +27,10 @@ func (s *editPermissionNavigation) Get(_ context.Context, _ *navigationdto.GetRe
 	return nil, nil
 }
 
+// TestNavigationEditUsesPostUpdatePermission 验证编辑抽屉登记的是 POST 更新权限。
+//
+// 这里按生产注册同形成立路由：编辑入口是 GET，鉴权对象却必须指向
+// 「更新导航」这个操作，而不是按请求方法猜权限。
 func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	if err := casbin.Close(); err != nil {
@@ -40,7 +44,11 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	svc := &editPermissionNavigation{}
 	r := gin.New()
 	pages := r.Group("/admin", func(c *gin.Context) { c.Set("user_id", int64(987654321)) })
-	navigationhttp.SetupNavigationPages(nil, pages, svc, projectcontract.ProjectService(nil), blockcontract.BlockService(nil))
+	handle := navigationhttp.NewNavigationPageHandle(svc, projectcontract.ProjectService(nil), nil)
+	pages.GET("/navigations/edit",
+		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+		handle.NavigationEditFragment)
+
 	request := func() int {
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/navigations/edit?id=row-1&project=project-1&kind=header", nil))

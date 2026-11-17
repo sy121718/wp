@@ -1,0 +1,876 @@
+package contenthttp
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	blockenums "go_wp/internal/module/block/enums"
+	contentcontract "go_wp/internal/module/content/contract"
+	contentdto "go_wp/internal/module/content/dto"
+	contentenums "go_wp/internal/module/content/enums"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	pagecontract "go_wp/internal/module/page/contract"
+	pageenums "go_wp/internal/module/page/enums"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	presentationdto "go_wp/internal/module/presentation/dto"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/backpath"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/bulkids"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/reqparams"
+	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
+)
+
+const (
+	ArticlesPageTemplate   = "admin/content/articles.html"
+	ArticleNewPageTemplate = "admin/content/article_new.html"
+
+	ArticleEditPageTemplate = "admin/content/article_edit.html"
+	ArticleCreatedTemplate  = "admin/content/article_created.html"
+
+	ArticleStaleDrawerTemplate = "admin/partials/stale_pages_drawer.html"
+)
+
+const (
+	articleEntityType = "article"
+
+	articleListPageSize = 20
+
+	articlePageTitle = "MsgArticlesTitle"
+	articleEditTitle = "MsgArticlesEditTitle"
+	articleNewTitle  = "新建文章"
+
+	articleEmptyField = "—"
+
+	articleBlogPathPrefix = "/blog/"
+)
+
+const (
+	articleCreatedText = contentenums.OkCreated
+	articleSavedText   = contentenums.OkSaved
+	articleDeletedText = contentenums.OkDeleted
+)
+
+type articleMsg = facing.Msg
+
+var articleFallbacks = map[string]string{
+
+	articleCreatedText:      "文章已创建。写完正文后记得保存。",
+	articleSavedText:        "已保存。引用这篇文章的页面与已发布的详情页已标记待重建。",
+	articleDeletedText:      "文章已删除。",
+	articleMissingIDText:    "缺少文章标识，请回到列表页重试。",
+	articleMissingTitleText: "请先填写文章标题。",
+	articleMissingSlugText:  "请先填写文章路径（slug）。",
+
+	articleImportEmptyBodyText: "这篇文章的正文是空的，没有可导入的内容。先写点东西再导入。",
+	articleImportNoProjectText: "请先选择目标站点工程。",
+	articleImportNoPathText:    "请填写新页面的访问路径。",
+	articleImportNoPageText:    "导入需要页面能力（未装配），请联系管理员。",
+	articleImportDepsText:      "页面能力未装配（装配缺陷），本页只显示文章内容。",
+}
+
+const (
+	articleMissingIDText    = contentenums.ErrMissingID
+	articleMissingTitleText = contentenums.ErrMissingTitle
+	articleMissingSlugText  = contentenums.ErrMissingSlug
+)
+
+func articleFacingMsgOf(key string) articleMsg {
+	return articleMsg{Key: key, Fallback: articleFallbacks[key]}
+}
+
+var (
+	articleCreatedMsg = articleFacingMsgOf(articleCreatedText)
+	articleSavedMsg   = articleFacingMsgOf(articleSavedText)
+	articleDeletedMsg = articleFacingMsgOf(articleDeletedText)
+
+	articleMissingIDMsg = articleFacingMsgOf(articleMissingIDText)
+
+	articleMissingTitleMsg = articleFacingMsgOf(articleMissingTitleText)
+	articleMissingSlugMsg  = articleFacingMsgOf(articleMissingSlugText)
+)
+
+type articlePublishPort interface {
+	GetByEntity(ctx context.Context, req *presentationdto.GetByEntityReq) (res *presentationdto.InstanceResp, err error)
+	CreateInstance(ctx context.Context, req *presentationdto.CreateInstanceReq) (res *presentationdto.InstanceResp, err error)
+	Rebuild(ctx context.Context, req *presentationdto.RebuildReq) (res *presentationdto.InstanceResp, err error)
+
+	UpdateURL(ctx context.Context, req *presentationdto.UpdateURLReq) (res *presentationdto.InstanceResp, err error)
+
+	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
+}
+
+type articlePageHandle struct {
+	contents  contentcontract.ContentService
+	projects  projectcontract.ProjectService
+	templates contenttemplatecontract.ContentTemplateService
+
+	instances articlePublishPort
+
+	pages pagecontract.PageService
+
+	linkLocator presentationcontract.PublishedEntityLocator
+}
+
+// NewArticlePageHandle 构造文章页 Handle。
+//
+// 内链建议要「已发布路径」，发布实例端口实现了 PublishedEntityLocator 就顺手取过来，
+// 没实现则只给建议不给路径 —— 不再由装配处事后补注入。
+func NewArticlePageHandle(contents contentcontract.ContentService, projects projectcontract.ProjectService,
+	templates contenttemplatecontract.ContentTemplateService, instances articlePublishPort,
+	pages pagecontract.PageService) *articlePageHandle {
+	h := &articlePageHandle{
+		contents: contents, projects: projects, templates: templates,
+		instances: instances, pages: pages,
+	}
+	if loc, ok := instances.(presentationcontract.PublishedEntityLocator); ok {
+		h.linkLocator = loc
+	}
+	return h
+}
+
+func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	pageErr := articleMsg{}
+
+	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
+	if err != nil {
+		q = &contentdto.ArticleListQuery{}
+	}
+	q.Normalize()
+	page, limit := q.Page, q.Limit
+	keyword := q.Keyword
+	filter := &contentdto.ListReq{EntityType: articleEntityType, Keyword: keyword}
+
+	total, cerr := h.contents.Count(ctx, filter)
+	if cerr != nil {
+		pageErr = firstNonEmptyMsg(pageErr, articleFacingErrMsg(c, cerr))
+	} else {
+		page = articleClampPage(page, limit, total)
+	}
+	filter.Limit, filter.Offset = limit, (page-1)*limit
+	list, err := h.contents.List(ctx, filter)
+	if err != nil {
+		pageErr = firstNonEmptyMsg(pageErr, articleFacingErrMsg(c, err))
+	}
+	data := articleListPageData(list, articlesPublished(ctx, h.instances, list), pageErr)
+	data.Keyword = keyword
+	data.Limit = limit
+	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{"limit": strconv.Itoa(limit)})
+
+	// 筛选串不含问号：模板里写 `?{{...}}`，端点路径本身保持静态 ——
+	// 写端点的字段契约按 METHOD+PATH 对账，动态 action 等于没有契约。
+	data.FilterQuery = url.Values{"keyword": {keyword}, "limit": {strconv.Itoa(limit)}}.Encode()
+
+	if cerr == nil {
+		data.Total = int(total)
+	}
+
+	data.Pagination = pagination.Page{Total: total, Page: page, Limit: limit,
+		Base: reqparams.FilterBaseURL("/admin/articles", map[string]string{"keyword": keyword})}
+
+	data.StaleImpact = articleStaleImpact(ctx, h)
+	pageview.RenderPage(c, ArticlesPageTemplate, data)
+}
+
+func articleClampPage(page, limit int, total int64) int {
+	if limit < 1 {
+		limit = articleListPageSize
+	}
+	if page < 1 {
+		page = 1
+	}
+	pages := int((total + int64(limit) - 1) / int64(limit))
+	if pages < 1 {
+		return 1
+	}
+	if page > pages {
+		return pages
+	}
+	return page
+}
+
+func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
+	if err != nil {
+		q = &contentdto.ArticleIDQuery{}
+	}
+	q.Normalize()
+	id := q.ID
+
+	pageErr := articleMsg{}
+
+	var item *contentdto.ContentResp
+	if id != "" {
+		got, err := h.contents.Get(ctx, &contentdto.GetReq{ID: id})
+		if err != nil {
+			pageErr = articleFacingErrMsg(c, err)
+		} else {
+			item = got
+		}
+	}
+	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c)))
+}
+
+// articleCreatedView 是新建成功的业务视图：只带实体事实，链接与文案由模板生成。
+type articleCreatedView struct {
+	ID string
+}
+
+func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	form.Normalize()
+	if form.Title == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(articleMissingTitleText))
+		return
+	}
+	if form.Slug == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(articleMissingSlugText))
+		return
+	}
+	res, err := h.contents.Create(c.Request.Context(), &contentdto.CreateReq{
+		EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
+	})
+	if err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	// 成功交业务视图：结论与「打开编辑器」的真实链接都由 Jet 生成，
+	// 发起表单按 data-write-nav 声明的节点导航（与商品新建同一契约）。
+	pageview.RenderFragment(c, ArticleCreatedTemplate, articleCreatedView{ID: res.ID})
+}
+
+func (h *articlePageHandle) ArticleUpdate(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	form.Normalize()
+	if form.ID == "" {
+		pageview.FailMessage(c, articleErrScene, articleMissingIDMsg.Key, articleMissingIDMsg.Fallback)
+		return
+	}
+	if form.Title == "" {
+		pageview.FailMessage(c, articleErrScene, articleMissingTitleMsg.Key, articleMissingTitleMsg.Fallback)
+		return
+	}
+	if _, err := h.contents.Update(c.Request.Context(), &contentdto.UpdateReq{ID: form.ID, Data: form.Data()}); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	// 编辑是普通表单写：成功交共享成功出口（单根状态节点），失败进入发起宿主的错误区。
+	// 不再回 JSON —— 同一页面里的新建已是 HTML 结论，更新没有理由是另一种协议。
+	pageview.SuccessMessage(c, articleSavedMsg.Key, articleSavedMsg.Fallback, articleSavedMsg.Args...)
+}
+
+func (h *articlePageHandle) ArticleDelete(c *gin.Context) {
+	req, err := binding.ParseForm[contentdto.ArticleDeleteReq](c)
+	if err != nil {
+		articleListJump(c, false, articleMissingIDMsg)
+		return
+	}
+	if req.ID == "" {
+		articleListJump(c, false, articleMissingIDMsg)
+		return
+	}
+	if err := h.contents.Delete(c.Request.Context(), &contentdto.DeleteReq{ID: req.ID}); err != nil {
+		articleListJump(c, false, articleFacingErrMsg(c, err))
+		return
+	}
+	articleListJump(c, true, articleDeletedMsg)
+}
+
+func (h *articlePageHandle) ArticlesBulkDelete(c *gin.Context) {
+	req, err := binding.ParseForm[contentdto.ArticleBulkDeleteReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
+	if err := h.contents.BulkDeleteArticles(c.Request.Context(), req.IDs); err != nil {
+		pageview.FailScene(c, articleErrScene, err)
+		return
+	}
+	pageview.Success(c)
+}
+
+var articleBulkResultTemplates = []articleMsg{
+	{Key: contentenums.BulkArticleNoneSelected, Fallback: "没有选中任何文章，列表未改动。"},
+	{Key: contentenums.BulkArticleAllDeleted, Fallback: "已删除 %s 篇文章。"},
+	{Key: contentenums.BulkArticleAllSkipped, Fallback: "%s 篇文章都未能删除，列表未改动。"},
+	{Key: contentenums.BulkArticlePartial, Fallback: "已删除 %s 篇，%s 篇未能删除（可能已被删除）。"},
+}
+
+func articleBulkDeleteResult(deleted, skipped int) articleMsg {
+	switch {
+	case deleted == 0 && skipped == 0:
+		return articleBulkResultTemplates[0]
+	case skipped == 0:
+		return articleBulkResultTemplates[1].WithArgs(strconv.Itoa(deleted))
+	case deleted == 0:
+		return articleBulkResultTemplates[2].WithArgs(strconv.Itoa(skipped))
+	default:
+		return articleBulkResultTemplates[3].WithArgs(strconv.Itoa(deleted), strconv.Itoa(skipped))
+	}
+}
+
+func (h *articlePageHandle) ArticleNewPage(c *gin.Context) {
+	pageview.RenderPage(c, ArticleNewPageTemplate, &ArticleNewPageResp{
+		Title: articleNewTitle,
+		Menu:  "articles",
+
+		Form: &ArticleFormResp{},
+	})
+}
+
+func articleListPageData(list []*contentdto.ContentResp, published map[string]string, pageErr articleMsg) *ArticleListPageResp {
+	rows := make([]ArticleListRowResp, 0, len(list))
+	for _, it := range list {
+		rows = append(rows, articleListRow(it, published[it.ID]))
+	}
+	return &ArticleListPageResp{
+		Title:          articlePageTitle,
+		Menu:           "articles",
+		Rows:           rows,
+		Total:          len(rows),
+		Empty:          len(rows) == 0,
+		Err:            pageErr,
+		BlogBase:       articleBlogPathPrefix,
+		Keyword:        "",
+		ClearFilterURL: "/admin/articles",
+		Limit:          articleListPageSize,
+
+		FilterQuery: "",
+	}
+}
+
+func articleListRow(it *contentdto.ContentResp, urlPath string) ArticleListRowResp {
+	published := strings.TrimSpace(urlPath) != ""
+	stateKey, stateFallback := articleStateLabel(published)
+	return ArticleListRowResp{
+		ID:        it.ID,
+		Title:     articleTextOrEmpty(articleStr(it.Data, "title")),
+		Slug:      articleTextOrEmpty(it.Slug),
+		Excerpt:   articleTextOrEmpty(articleStr(it.Data, "excerpt")),
+		Revision:  it.Revision,
+		UpdatedAt: it.UpdatedAt,
+		Published: published,
+		URLPath:   urlPath,
+		PublicURL: articlePublicURL(urlPath),
+		EditURL:   articleEditURL(it.ID),
+
+		StateKey:      stateKey,
+		StateFallback: stateFallback,
+	}
+}
+
+func articleStateLabel(published bool) (key, fallback string) {
+	if published {
+		return contentenums.StatePublished, "已发布"
+	}
+	return contentenums.StateUnpublished, "未发布"
+}
+
+func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
+	id string, pageErr articleMsg, lang string, trs ...func(key, fallback string) string) *ArticleEditPageResp {
+	tr := articlePublishTr(trs)
+	data := gin.H{}
+	if item != nil {
+		data = item.Data
+	}
+	form := ArticleEditFormResp{
+		ID:            id,
+		Slug:          articleSlugOf(item),
+		Title:         articleStr(data, "title"),
+		Body:          articleStr(data, "body"),
+		Excerpt:       articleStr(data, "excerpt"),
+		FeaturedImage: articleStr(data, "featuredImage"),
+		FocusKeyword:  articleStr(data, "focusKeyword"),
+		Revision:      articleRevisionOf(item),
+		UpdatedAt:     articleUpdatedAtOf(item),
+	}
+	out := &ArticleEditPageResp{
+		Title:           articleEditTitle,
+		Menu:            "articles",
+		IsNew:           item == nil && id == "",
+		Form:            form,
+		Err:             pageErr,
+		ListURL:         "/admin/articles",
+		TemplateEditURL: "",
+
+		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang, tr),
+	}
+
+	projectOptions := articleProjectOptions(ctx, h)
+	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectOptions)
+	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projectOptions)
+	if h != nil && h.templates != nil && id != "" {
+		if resolved, err := h.templates.ResolveTemplate(ctx, articleEntityType); err == nil {
+			projectID := ""
+			if len(projectOptions) > 0 {
+				if pid := projectOptions[0].ID; pid != "" {
+					projectID = pid
+				}
+			}
+			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, projectID)
+		}
+	}
+	return out
+}
+
+func articleProjectOptions(ctx context.Context, h *articlePageHandle) []OptionResp {
+	out := []OptionResp{}
+	if h.projects == nil {
+		return out
+	}
+	list, err := h.projects.List(ctx)
+	if err != nil {
+		return out
+	}
+	for _, p := range list {
+		out = append(out, OptionResp{ID: p.ID, Name: p.Name})
+	}
+	return out
+}
+
+func articleTemplateEditURL(templateID, entityType, entityID, projectID string) string {
+	q := url.Values{}
+	q.Set("template", templateID)
+	q.Set("entityType", entityType)
+	q.Set("entityId", entityID)
+	if projectID != "" {
+		q.Set("projectId", projectID)
+	}
+	return "/workbench?" + q.Encode()
+}
+
+func firstNonEmptyMsg(values ...articleMsg) articleMsg {
+	for _, v := range values {
+		if !v.Empty() {
+			return v
+		}
+	}
+	return articleMsg{}
+}
+
+type translationLangOption struct {
+	Code   string
+	Label  string
+	Active bool
+}
+
+const staleImpactPageLimit = 8
+
+func staleImpactView(available bool, pages []StalePageRowResp, total int, truncated bool, hint articleMsg) *StaleImpactResp {
+	if pages == nil {
+		pages = []StalePageRowResp{}
+	}
+	return &StaleImpactResp{
+		Available: available,
+		Pages:     pages,
+		Total:     total,
+		Truncated: truncated,
+		Limit:     staleImpactPageLimit,
+		Hint:      hint,
+	}
+}
+
+func articleStaleImpact(ctx context.Context, h *articlePageHandle) *StaleImpactResp {
+	if h == nil || h.pages == nil {
+
+		return staleImpactView(false, nil, 0, false,
+			articleMsg{Key: blockenums.ImpactUnavailableNoPageCapability,
+				Fallback: "页面能力未装配（装配层未把 page 契约传给块管理页），本次无法统计待重建影响面。"})
+	}
+	res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{
+		Limit:      staleImpactPageLimit,
+		Descending: true,
+	})
+	if err != nil {
+
+		logger.Scene("content").Error(err, "读取全站待重建清单失败，待重建影响面本次不可用")
+		return staleImpactView(false, nil, 0, false,
+			articleMsg{Key: blockenums.ImpactUnavailableProjectReadFailed,
+				Fallback: "读取站点工程失败，本次无法统计待重建影响面。"})
+	}
+	if res == nil {
+		logger.Scene("content").Warn("全站待重建清单返回空结果（契约实现异常）")
+		return staleImpactView(false, nil, 0, false, articleMsg{})
+	}
+	pages := make([]StalePageRowResp, 0, len(res.Pages))
+	for i := range res.Pages {
+
+		pages = append(pages, StalePageRowResp{
+			ID:          res.Pages[i].ID,
+			Path:        res.Pages[i].Path,
+			ProjectID:   res.Pages[i].ProjectID,
+			ProjectName: res.Pages[i].ProjectName,
+		})
+	}
+	return staleImpactView(true, pages, res.Total, res.Truncated, articleMsg{})
+}
+
+func (h *articlePageHandle) ArticleStaleDrawer(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if h == nil || h.pages == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	res, err := h.pages.ListStalePages(c.Request.Context(), &pagecontract.StalePageListReq{
+		Limit:      staleImpactPageLimit,
+		Descending: true,
+	})
+	if err != nil {
+		logger.Scene("content").Error(err, "读取全站待重建清单失败（抽屉片段）")
+		c.Status(http.StatusNotFound)
+		return
+	}
+	if res == nil {
+		logger.Scene("content").Warn("全站待重建清单返回空结果（契约实现异常，抽屉片段）")
+		c.Status(http.StatusNotFound)
+		return
+	}
+	rows := make([]StalePageRowResp, 0, len(res.Pages))
+
+	projects := make(map[string]struct{}, 2)
+	for i := range res.Pages {
+		projects[res.Pages[i].ProjectID] = struct{}{}
+		rows = append(rows, StalePageRowResp{
+			ID:          res.Pages[i].ID,
+			Path:        res.Pages[i].Path,
+			ProjectName: res.Pages[i].ProjectName,
+
+			Published: res.Pages[i].Published,
+
+			RebuildFailure: rebuildFailureViewOf(res.Pages[i].RebuildFailedStage, res.Pages[i].RebuildFailedAt),
+		})
+	}
+	pageview.RenderBare(c, ArticleStaleDrawerTemplate, &StalePagesDrawerResp{
+		Rows: rows, Total: res.Total, Truncated: res.Truncated,
+		Limit: staleImpactPageLimit, MultiProject: len(projects) > 1,
+	})
+}
+
+type rebuildFailureView struct {
+	StageKey      string
+	StageFallback string
+
+	At string
+
+	Has bool
+}
+
+func rebuildFailureViewOf(stage string, at *utils.JSONTime) rebuildFailureView {
+	if strings.TrimSpace(stage) == "" && at == nil {
+		return rebuildFailureView{}
+	}
+	view := rebuildFailureView{Has: true, StageFallback: stage}
+	view.StageKey, view.StageFallback = pageenums.RebuildStageLabel(stage)
+	if at != nil {
+		view.At = time.Time(*at).Local().Format("2006-01-02 15:04")
+	}
+	return view
+}
+
+const articleErrScene = "content"
+
+func articleStr(data map[string]any, key string) string {
+	if data == nil {
+		return ""
+	}
+	s, _ := data[key].(string)
+	return strings.TrimSpace(s)
+}
+
+func articleTextOrEmpty(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return articleEmptyField
+	}
+	return value
+}
+
+func articleSlugOf(item *contentdto.ContentResp) string {
+	if item == nil {
+		return ""
+	}
+	return item.Slug
+}
+
+func articleRevisionOf(item *contentdto.ContentResp) int64 {
+	if item == nil {
+		return 0
+	}
+	return item.Revision
+}
+
+func articleUpdatedAtOf(item *contentdto.ContentResp) string {
+	if item == nil {
+		return ""
+	}
+	return item.UpdatedAt
+}
+
+func articleEditURL(id string) string {
+	return "/admin/articles/edit?" + url.Values{"id": {id}}.Encode()
+}
+
+func articlePreviewURL(slug string) string {
+	slug = strings.TrimSpace(slug)
+	if slug == "" {
+		return ""
+	}
+	return articleBlogPathPrefix + slug
+}
+
+func articlePublicURL(path string) string {
+	p := strings.TrimSpace(path)
+	if p == "" {
+		return ""
+	}
+	return "/site/" + strings.TrimPrefix(p, "/")
+}
+
+func articlesPublished(ctx context.Context, port articlePublishPort, list []*contentdto.ContentResp) map[string]string {
+	out := map[string]string{}
+	if port == nil {
+		return out
+	}
+	for _, it := range list {
+		res, err := port.GetByEntity(ctx, &presentationdto.GetByEntityReq{
+			EntityType: articleEntityType, EntityID: it.ID,
+		})
+		if err != nil || res == nil {
+			continue
+		}
+		if strings.TrimSpace(res.URLPath) != "" {
+			out[it.ID] = res.URLPath
+		}
+	}
+	return out
+}
+
+func requestScoreLang(c *gin.Context) string {
+	return response.RequestLanguage(c)
+}
+
+func articleErrMsg(c *gin.Context, err error) articleMsg {
+	return articleErrMsgOf(c, articleFallbacks, err)
+}
+
+func articleErrMsgQuiet(c *gin.Context, err error) articleMsg {
+	return articleErrMsgOfFact(articleFallbacks, pageview.PageErrorFactQuiet(c, articleErrScene, err))
+}
+
+func articleFacingErrMsg(c *gin.Context, err error) articleMsg {
+	if msg, ok := articleBulkIDsMsg(err); ok {
+		return msg
+	}
+	return articleErrMsg(c, err)
+}
+
+func articleErrMsgOf(c *gin.Context, scoped map[string]string, err error) articleMsg {
+	return articleErrMsgOfFact(scoped, pageview.PageErrorFact(c, articleErrScene, err))
+}
+
+func articleErrMsgOfFact(scoped map[string]string, fact pageview.ErrFact) articleMsg {
+	if fact.Key == "" {
+		return articleMsg{}
+	}
+	return articleMsg{Key: fact.Key, Fallback: articleErrFallback(scoped, fact.Key, fact.Fallback)}
+}
+
+func articleErrFallback(scoped map[string]string, key, factFallback string) string {
+
+	for _, fb := range []string{scoped[key], articleFallbacks[key], factFallback} {
+		if fb = strings.TrimSpace(fb); fb != "" {
+			return fb
+		}
+	}
+	return key
+}
+
+func articleBulkIDsMsg(err error) (articleMsg, bool) {
+	var tooMany *bulkids.IDsError
+	if !errors.As(err, &tooMany) {
+		return articleMsg{}, false
+	}
+	return articleMsg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
+		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count)), true
+}
+
+func articleJumpListBack(c *gin.Context) string {
+	return backpath.FromRequest(c.Request.URL.Query(), articleListPath, "/admin", "content", "keyword", "limit")
+}
+
+func articleJumpEditBack(c *gin.Context, id string) string {
+	return backpath.WithParams(articleEditPagePath, map[string]string{"id": strings.TrimSpace(id)})
+}
+
+var (
+	articleJumpListMsg = articleMsg{Key: articlePageTitle, Fallback: "文章"}
+	articleJumpEditMsg = articleMsg{Key: articleEditTitle, Fallback: "编辑文章"}
+)
+
+func articlePageJump(c *gin.Context, ok bool, msg articleMsg, _ string, _ articleMsg) {
+	if ok {
+		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
+		return
+	}
+	pageview.FailMessage(c, articleErrScene, msg.Key, msg.Fallback, msg.Args...)
+}
+
+func articleListJump(c *gin.Context, ok bool, msg articleMsg) {
+	articlePageJump(c, ok, msg, articleJumpListBack(c), articleJumpListMsg)
+}
+
+func articleEditJump(c *gin.Context, ok bool, id string, msg articleMsg) {
+	articlePageJump(c, ok, msg, articleJumpEditBack(c, id), articleJumpEditMsg)
+}
+
+type OptionResp struct {
+	ID   string
+	Name string
+}
+
+type TemplateOptionResp struct {
+	ID      string
+	Name    string
+	Version int64
+}
+
+type StalePageRowResp struct {
+	ID          string
+	Path        string
+	ProjectID   string
+	ProjectName string
+
+	Published bool
+
+	RebuildFailure any
+}
+
+type StaleImpactResp struct {
+	Available bool
+	Pages     []StalePageRowResp
+	Total     int
+	Truncated bool
+	Limit     int
+	Hint      any
+}
+
+type StalePagesDrawerResp struct {
+	Rows  []StalePageRowResp
+	Total int
+
+	Truncated bool
+
+	Limit int
+
+	MultiProject bool
+}
+
+type ArticleFormResp struct {
+	ID        string
+	Slug      string
+	Title     string
+	Body      string
+	Revision  int64
+	UpdatedAt string
+}
+
+type ArticleNewPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+	Form  *ArticleFormResp
+}
+
+type ArticleListRowResp struct {
+	ID        string
+	Title     string
+	Slug      string
+	Excerpt   string
+	Revision  int64
+	UpdatedAt any
+	Published bool
+	URLPath   string
+	PublicURL string
+	EditURL   string
+
+	StateKey      string
+	StateFallback string
+}
+
+type ArticleListPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+	Rows  []ArticleListRowResp
+	Total int
+	Empty bool
+	Err   any
+
+	BlogBase string
+	Keyword  string
+
+	ClearFilterURL string
+	Limit          int
+
+	FilterQuery string
+
+	StaleImpact *StaleImpactResp
+
+	Pagination pagination.Page
+}
+
+type ArticleEditFormResp struct {
+	ID            string
+	Slug          string
+	Title         string
+	Body          string
+	Excerpt       string
+	FeaturedImage string
+	FocusKeyword  string
+	Revision      int64
+	UpdatedAt     string
+}
+
+type ArticleEditPageResp struct {
+	Title string `view:"title"`
+	Menu  string
+
+	IsNew bool
+
+	Form ArticleEditFormResp
+	Err  any
+
+	InvalidField    string
+	EditUnavailable bool
+	ListURL         string
+
+	TemplateEditURL string
+
+	Score any
+
+	ArticlePublishBlockResp
+	ArticleImportBlockResp
+}

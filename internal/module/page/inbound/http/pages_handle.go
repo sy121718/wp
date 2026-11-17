@@ -3,9 +3,11 @@ package pagehttp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -15,10 +17,13 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
+	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectenums "go_wp/internal/module/project/enums"
+	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
 	bulkids "go_wp/pkg/bulkids"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -26,6 +31,97 @@ import (
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
+
+const (
+	// PagesListPageTemplate 是页面管理列表整页模板。
+	PagesListPageTemplate = "admin/page/pages"
+
+	// PageHistoryListTemplate 是工作台修订历史片段模板。
+	PageHistoryListTemplate = "fragments/history_list"
+)
+
+var pageListBackKeys = []string{"project"}
+
+const pageListPath = "/admin/pages"
+
+func pageListBack(c *gin.Context) string {
+	return backpath.FromRequest(c.Request.URL.Query(), pageListPath, "/admin", "page", pageListBackKeys...)
+}
+
+var pageListBackMsg = pageMsg{Key: pageenums.MsgPagesTitle, Fallback: "页面管理"}
+
+// pageMsg 是页面侧的归口消息事实：key + 兜底文案，由模板或共享出口取词。
+type pageMsg = facing.Msg
+
+func pageMsgText(c *gin.Context, m pageMsg) string {
+	return response.MsgText(c, m)
+}
+
+const pageErrScene = "page"
+
+func pageErrMsg(c *gin.Context, err error) pageMsg {
+	return pageErrMsgOf(c, pageview.PageErrorFact(c, pageErrScene, err))
+}
+
+func pageErrMsgQuiet(c *gin.Context, err error) pageMsg {
+	return pageErrMsgOf(c, pageview.PageErrorFactQuiet(c, pageErrScene, err))
+}
+
+func pageErrMsgOf(c *gin.Context, f pageview.ErrFact) pageMsg {
+	if f.Key == "" {
+		return pageMsg{}
+	}
+	if f.Tail != "" {
+		if detail := pageDetailText(c, f.Tail); detail != "" {
+
+			return pageMsg{Fallback: response.ArgsText(c, f.Key, f.Fallback, nil) + "：" + detail}
+		}
+	}
+	return pageMsg{Key: f.Key, Fallback: f.Fallback}
+}
+
+func pageDetailText(c *gin.Context, tail string) string {
+	parts, ok := i18n.ParseErrorDetails(tail)
+	if !ok {
+		logger.Scene(pageErrScene).With("tail", i18n.DetailTailForLog(tail)).
+			Warn("业务错误的补充说明不是登记的词条形态，已丢弃（不再原样透出）")
+		return ""
+	}
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		fallback, registered := pageenums.ErrDetailFallbacks[p.Key]
+		if !registered || fallback == "" {
+			logger.Scene(pageErrScene).With("detail_key", p.Key).
+				Warn("业务错误的补充说明词条未登记，已省略该段")
+			continue
+		}
+		out = append(out, response.FillText(c, p.Key, fallback, p.Args))
+	}
+	return strings.Join(out, "；")
+}
+
+// pageJump 只交结果事实：成功走统一提示组件，失败走共享失败出口。
+// 回跳由发起页面声明，本层不再构造整页跳转提示。
+func pageJump(c *gin.Context, ok bool, msg pageMsg, _ string, _ pageMsg) {
+	if ok {
+		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
+		return
+	}
+	pageview.FailMessage(c, pageErrScene, msg.Key, msg.Fallback, msg.Args...)
+}
+
+func pageListJump(c *gin.Context, ok bool, msg pageMsg) {
+	pageJump(c, ok, msg, pageListBack(c), pageListBackMsg)
+}
+
+func outcomeMsg(o pageenums.Outcome) pageMsg {
+	return pageMsg{Key: o.Key, Fallback: o.Fallback, Args: o.Args}
+}
+
+func pageInternalMsg() pageMsg {
+	f := pageview.InternalErrorFact()
+	return pageMsg{Key: f.Key, Fallback: f.Fallback}
+}
 
 type pagesAdminHandle struct {
 	pages    pagecontract.PageService
@@ -112,7 +208,7 @@ func (h *pagesAdminHandle) PagesList(c *gin.Context) {
 			Err: pageErrMsg(c, err),
 		}
 	}
-	pageview.RenderTemplate(c, PagesListPageTemplate, data)
+	pageview.RenderPage(c, PagesListPageTemplate, data)
 }
 
 func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagesPageData, error) {
@@ -629,7 +725,7 @@ func (h *pagesAdminHandle) HistoryPanel(c *gin.Context) {
 			view.Revisions = views
 		}
 	}
-	pageview.RenderTemplate(c, PageHistoryListTemplate, view)
+	pageview.RenderBare(c, PageHistoryListTemplate, view)
 }
 
 func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
@@ -679,4 +775,178 @@ func (h *pagesAdminHandle) HistoryRestore(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{"draftVersion": res.DraftVersion})
+}
+
+type receiptBacklogObserver interface {
+	PendingReceiptBacklog(ctx context.Context) (pending int64, oldestAge time.Duration, lastConvergeAt time.Time, err error)
+}
+
+func (h *pagesAdminHandle) receiptBacklog(ctx context.Context) (pending int64, oldest string, last *utils.JSONTime) {
+	observer, ok := h.pages.(receiptBacklogObserver)
+	if !ok {
+		return 0, "", nil
+	}
+	count, oldestAge, lastConvergeAt, err := observer.PendingReceiptBacklog(ctx)
+	if err != nil {
+		logger.Scene("page").With("err", err).Warn("读取待收敛发布回执失败（列表页不显示回执状态）")
+		return 0, "", nil
+	}
+	if count > 0 && oldestAge > 0 {
+		oldest = formatReceiptAge(oldestAge)
+	}
+
+	if !lastConvergeAt.IsZero() {
+		last = utils.NewJSONTimePtr(&lastConvergeAt)
+	}
+	return count, oldest, last
+}
+
+func formatReceiptAge(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return fmt.Sprintf("%ds", int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf("%dm%ds", int(d.Minutes()), int(d.Seconds())%60)
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh%dm", int(d.Hours()), int(d.Minutes())%60)
+	default:
+		return fmt.Sprintf("%dd%dh", int(d.Hours())/24, int(d.Hours())%24)
+	}
+}
+
+const staleOverviewLimit = 8
+
+func (h *pagesAdminHandle) staleOverview(ctx context.Context) *StaleOverviewResp {
+	empty := &StaleOverviewResp{
+		Available: true, Total: 0, Pages: []StaleItemResp{},
+
+		Limit: staleOverviewLimit, Truncated: false,
+	}
+	unavailable := &StaleOverviewResp{
+		Available: false, Total: 0, Pages: []StaleItemResp{},
+		Limit: 0, Truncated: false,
+	}
+	if h == nil || h.pages == nil {
+
+		return unavailable
+	}
+	res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{
+
+		Limit:      staleOverviewLimit,
+		Descending: true,
+	})
+	if err != nil {
+		if errors.Is(err, pageservice.ErrProjectRequired) {
+			return empty
+		}
+		logger.Scene("page").With("err", err).Warn("读取全站待重建清单失败（页面列表页的该区块显示为不可用）")
+		return unavailable
+	}
+	if res == nil {
+
+		logger.Scene("page").Warn("全站待重建清单返回空结果（契约实现异常）")
+		return unavailable
+	}
+	items := make([]StaleItemResp, 0, len(res.Pages))
+	for i := range res.Pages {
+		stage, at := rebuildFailureFact(res.Pages[i].RebuildFailedStage, res.Pages[i].RebuildFailedAt)
+		items = append(items, StaleItemResp{
+			ID:                  res.Pages[i].ID,
+			Path:                strings.TrimSpace(res.Pages[i].Path),
+			ProjectName:         strings.TrimSpace(res.Pages[i].ProjectName),
+			Published:           res.Pages[i].Published,
+			FailedStageKey:      stage.Key,
+			FailedStageFallback: stage.Fallback,
+			FailedAt:            at,
+		})
+	}
+	return &StaleOverviewResp{
+		Available: true,
+		Total:     res.Total,
+		Pages:     items,
+		Limit:     res.Limit,
+		Truncated: res.Truncated,
+	}
+}
+
+func rebuildFailureFact(stage string, at *utils.JSONTime) (pageMsg, *utils.JSONTime) {
+	stage = strings.TrimSpace(stage)
+	if stage == "" && at == nil {
+		return pageMsg{}, nil
+	}
+
+	key, fallback := pageenums.RebuildStageLabel(stage)
+	return pageMsg{Key: key, Fallback: fallback}, at
+}
+
+// StaleItemResp 是全站待重建清单的一行事实；文案由模板取词。
+type StaleItemResp struct {
+	ID          string
+	Path        string
+	ProjectName string
+
+	Published bool
+
+	FailedStageKey      string
+	FailedStageFallback string
+
+	FailedAt *utils.JSONTime
+}
+
+// StaleOverviewResp 是全站待重建区块的渲染事实。
+type StaleOverviewResp struct {
+	Available bool
+	Total     int
+	Pages     []StaleItemResp
+	Limit     int
+	Truncated bool
+}
+
+// PageRowResp 是页面列表的一行事实；文案由模板取词。
+type PageRowResp struct {
+	ID           string
+	ProjectID    string
+	Kind         string
+	DraftPath    string
+	ActivePath   string
+	Publications []pagedto.PagePublicationResp
+	Active       bool
+	Staged       bool
+	Stale        bool
+	Version      int64
+	UpdatedAt    utils.JSONTime
+
+	LangScope     string
+	LangStatusKey string
+	LangStatusFb  string
+}
+
+// PageListLangOptionResp 是页面列表的语言筛选项。
+type PageListLangOptionResp struct {
+	Value   string
+	Label   string
+	Default bool
+	Active  bool
+}
+
+// PageListStateOptionResp 是页面列表的语言状态筛选项。
+type PageListStateOptionResp struct {
+	Value    string
+	Key      string
+	Fallback string
+	Active   bool
+}
+
+// PageHistoryListResp 是工作台修订历史片段的数据。
+type PageHistoryListResp struct {
+	Revisions []HistoryRowResp
+
+	Error any
+}
+
+// HistoryRowResp 是修订历史的一行事实。
+type HistoryRowResp struct {
+	Version   int64
+	Path      string
+	CreatedAt utils.JSONTime
 }

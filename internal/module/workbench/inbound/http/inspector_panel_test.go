@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,7 +18,7 @@ func newInspectorRouter(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.POST("/workbench/inspector", pageview.Slot(InspectorPanelTemplate, pageview.RenderBare), handle.InspectorPanel)
+	router.POST("/workbench/inspector", handle.InspectorPanel)
 	return router
 }
 

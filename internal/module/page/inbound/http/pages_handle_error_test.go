@@ -3,7 +3,6 @@ package pagehttp
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,7 +29,7 @@ func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
 
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
-	router.GET("/api/page/redirect", pageview.Slot(RedirectPageTemplate, pageview.RenderPage), NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
+	router.GET("/api/page/redirect", NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/page/redirect?project=p1&lang=zh-CN", nil))

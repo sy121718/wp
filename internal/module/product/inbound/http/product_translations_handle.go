@@ -14,6 +14,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const ProductTranslationsPageTemplate = "admin/product/product_translations.html"
+
 type ProductTranslationInstancePort = productservice.ProductTranslationInstancePort
 
 // ProductTranslationHandle 只做出入口：译文相关的跨模块端口由应用启动层在构造
@@ -42,15 +44,15 @@ func (h *ProductTranslationHandle) ProductTranslations(c *gin.Context) {
 	}
 	view, err := h.page(c, req)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	pageview.RenderTemplate(c, ProductTranslationsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Translations", view)))
+	pageview.RenderPage(c, ProductTranslationsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Translations", view)))
 }
 
 func (h *ProductTranslationHandle) SaveProductTranslations(c *gin.Context) {
@@ -68,7 +70,7 @@ func (h *ProductTranslationHandle) SaveProductTranslations(c *gin.Context) {
 
 func replySaveRejected(c *gin.Context, view *productcontract.TranslationSaveResult, err error) {
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	// 行级错误是业务事实：结构化交给 Jet 片段取词，不走 JSON 出口。

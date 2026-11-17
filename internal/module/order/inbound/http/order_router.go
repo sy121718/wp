@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,6 +12,7 @@ import (
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	ordermcp "go_wp/internal/module/order/inbound/mcp"
+	ordertasks "go_wp/internal/module/order/inbound/tasks"
 	orderservice "go_wp/internal/module/order/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -26,10 +28,9 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupOrderRoutes 挂订单后台 API：服务由应用启动层构造，全部端口都在构造函数里给齐。
-// 页面组、访客面、工具面与后台循环分别由 SetupOrderPages / SetupOrderPublicRoutes /
-// RegisterOrderTools / OrderBackgroundTasks 显式装配。
-func SetupOrderRoutes(api *mw.RouteGroup, svc ordercontract.OrderService) {
+// setupOrderRoutes 挂订单后台 API，只由 Setup 调用：服务由应用启动层构造，
+// 全部端口都在构造函数里给齐。
+func setupOrderRoutes(api *mw.RouteGroup, svc ordercontract.OrderService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -133,22 +134,13 @@ func RegisterOrderTools(tools *mcp.Registry, idem mcp.IdempotencyStore, svc orde
 	}
 }
 
-// OrderBackgroundTasks 交出订单的后台循环（待支付超时关闭）。
-func OrderBackgroundTasks(svc *orderservice.Service) []lifecycle.BackgroundTask {
-	return []lifecycle.BackgroundTask{{
-		Name: "order.pending_expiry",
-		Start: func(ctx context.Context) func() {
-			return orderservice.StartPendingOrderExpiryScheduler(ctx, svc)
-		},
-	}}
-}
-
-func SetupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontract.VisitorOrderPort, middleware ...gin.HandlerFunc) {
+// setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
+func setupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontract.VisitorOrderPort, middleware ...gin.HandlerFunc) {
 	if router == nil || svc == nil {
 		return
 	}
 	publicAPI := mw.NewRouteGroupIn(reg, router.Group("/api/site/orders", middleware...))
-	publicAPI.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), requireVisitorOrderUser())
+	publicAPI.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	h := &PublicHandle{svc: svc}
 	publicAPI.GET("", h.VisitorList)
 	publicAPI.GET("/detail", h.VisitorDetail)
@@ -156,7 +148,8 @@ func SetupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontr
 	publicAPI.GET("/returns", h.VisitorReturns)
 	publicAPI.POST("/returns", h.VisitorRequestReturn)
 }
-func requireVisitorOrderUser() gin.HandlerFunc {
+
+func RequireVisitorOrderUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		if visitorOrderUserID(c) == 0 {
@@ -167,8 +160,6 @@ func requireVisitorOrderUser() gin.HandlerFunc {
 		c.Next()
 	}
 }
-
-// wireOrderStockPorts 延迟接线库存侧端口：仓库解析（必需）、发货探针与销售页告警（可选）。
 
 // OrderConfig 是 order 模块构造自身所需的依赖。
 type OrderConfig struct {
@@ -206,7 +197,7 @@ func NewOrderModule(c OrderConfig) *OrderModule {
 		c.Webhooks, c.Projects, c.Warehouses, c.WarehouseSource, c.StockProbe,
 		c.Currencies, c.Membership)
 	c.LinkMembership(svc)
-	return &OrderModule{Service: svc, tasks: OrderBackgroundTasks(svc)}
+	return &OrderModule{Service: svc, tasks: ordertasks.Tasks(svc)}
 }
 
 // OrderSetupDeps 是挂载 order 入口时需要的平台句柄与页面读口。
@@ -222,15 +213,71 @@ type OrderSetupDeps struct {
 	PublicMiddleware []gin.HandlerFunc
 }
 
-// Setup 挂载 order 的 API、后台页面与访客面。
+// Setup 是 order 模块唯一出口：API、后台页面与访客面都在这里一次挂完。
 func (m *OrderModule) Setup(d OrderSetupDeps) {
-	SetupOrderRoutes(d.API, m.Service)
-	SetupOrderPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products,
+	setupOrderRoutes(d.API, m.Service)
+	setupOrderPages(d.AdminPages, m.Service, d.Projects, d.Products,
 		d.Warehouses, d.Dict, d.StockAlerts)
-	SetupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
+	setupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools, d.Idem)
 	}
+}
+
+// setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
+func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
+	projects projectcontract.ProjectService, product productcontract.ProductService,
+	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
+	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
+	if pages == nil {
+		return
+	}
+
+	orderPages := NewOrderPageHandle(svc, projects, dict)
+	pages.GET("/orders",
+		mw.PageAuthz("/api/order/list"),
+		orderPages.OrdersPage)
+
+	shipmentCounter, _ := svc.(orderShipmentCounter)
+	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
+
+	pages.GET("/orders/overview",
+		mw.PageAuthz("/admin/orders/overview"),
+		salesPages.SalesOverviewPage)
+
+	orderCreate := NewOrderCreatePageHandle(svc, projects, product, dict)
+	pages.GET("/orders/new",
+		mw.PageAuthz("/api/order/list"),
+		orderCreate.OrderCreatePage)
+
+	pages.POST("/orders/create",
+		builtin.CasbinMiddlewareForPath("/api/order/create"),
+		pageview.HTMLFragment,
+		orderCreate.OrderCreateSubmit)
+
+	returnPages := NewReturnPageHandle(svc, projects, warehouses, dict)
+	pages.GET("/returns",
+		mw.PageAuthz("/api/order/return/list"),
+		returnPages.ReturnsPage)
+
+	shipPages := NewOrderShipmentPageHandle(svc, projects)
+	pages.GET("/orders/pending-ship", mw.PageAuthz("/api/order/shipment/pending"),
+		shipPages.PendingShipPage)
+
+	pages.GET("/orders/ship-form", builtin.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
+		shipPages.ShipFormFragment)
+
+	pages.GET("/order-carriers", mw.PageAuthz("/api/order/carrier/list"),
+		shipPages.OrderCarriersPage)
+
+	couponPages := NewCouponPageHandle(svc, projects)
+	pages.GET("/coupons",
+		mw.PageAuthz("/api/order/coupon/list"),
+		couponPages.CouponsPage)
+
+	pages.GET("/coupons/edit-form",
+		builtin.CasbinMiddlewareForPathAs("/api/order/coupon/update", http.MethodPost),
+		couponPages.CouponEditForm)
 }
 
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。

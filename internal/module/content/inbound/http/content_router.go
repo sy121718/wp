@@ -1,6 +1,7 @@
 package contenthttp
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,40 +21,10 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	pageview "go_wp/pkg/view"
 )
 
 const contentSearchRateLimit = 90
-
-// SetupContentRoutes 只建 Handle 并注册内容 API：服务与注册表都由启动层构造后传入。
-//
-// 构建期两份注册表（集合源 / 实体源）由 contentservice.NewCollectionRegistry /
-// NewEntitySourceRegistry 构造，商品模块随后往同一份里登记；访客检索、后台页面组、
-// 内容工具与发布扇出都在启动层完成（见 .superpowers/explicit-construction-domain.md）。
-func SetupContentRoutes(api *mw.RouteGroup, svc contentcontract.ContentService,
-	collections core.CollectionSchemaProvider) {
-	if api == nil {
-		return
-	}
-	handle := NewHandle(svc, collections)
-
-	g := api.Group("/content")
-	g.POST("/create", handle.Create)
-	g.POST("/update", handle.Update)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
-	g.GET("/collections", handle.Collections)
-	g.POST("/delete", handle.Delete)
-}
-
-// SetupContentPublicRoutes 挂访客检索入口：reader 由启动层合并文章 / 商品 / 已发布索引后构造。
-func SetupContentPublicRoutes(engine *gin.Engine, reader contentcontract.PublicSearchReader) {
-	if engine == nil || reader == nil {
-		return
-	}
-	mw.NewRouteGroup(engine.Group("")).GET("/api/site/search",
-		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
-		NewContentPublicHandle(reader).Search)
-}
 
 // ContentConfig 是 content 模块构造自身所需的依赖。
 type ContentConfig struct {
@@ -104,18 +75,117 @@ type ContentSetupDeps struct {
 	PublishedEntities presentationcontract.PublishedEntityIndex
 }
 
-// Setup 挂载 content 的 API、后台页面与访客检索。
+// Setup 是 content 模块唯一公开路由入口：API、后台页面与访客检索都在这里一次挂完。
 func (m *ContentModule) Setup(d ContentSetupDeps) {
-	SetupContentRoutes(d.API, m.Service, m.Collections)
-	SetupContentPages(d.AdminPages, m.Service, d.Projects, d.Templates, d.Pages, d.Instances,
+	registerContentAPI(d.API, m.Service, m.Collections)
+	registerContentPages(d.AdminPages, m.Service, d.Projects, d.Templates, d.Pages, d.Instances,
 		i18n.NewContentWriter(m.db))
-	SetupContentPublicRoutes(d.Router,
+	setupContentPublicRoutes(d.Router,
 		contentservice.NewPublicSearchService(m.Service, d.SearchProducts, d.PublishedEntities))
 	if d.Tools != nil {
 		if err := m.RegisterTools(d.Tools, d.Idem); err != nil {
 			panic("content 工具注册失败: " + err.Error())
 		}
 	}
+}
+
+// registerContentAPI 挂内容 API；它只由 Setup 调用。
+func registerContentAPI(api *mw.RouteGroup, svc contentcontract.ContentService,
+	collections core.CollectionSchemaProvider) {
+	if api == nil {
+		return
+	}
+	handle := NewHandle(svc, collections)
+
+	g := api.Group("/content")
+	g.POST("/create", handle.Create)
+	g.POST("/update", handle.Update)
+	g.GET("/get", handle.Get)
+	g.GET("/list", handle.List)
+	g.GET("/collections", handle.Collections)
+	g.POST("/delete", handle.Delete)
+}
+
+// registerContentPages 挂后台页面组；跨模块端口与译文写入器都是入参，只由 Setup 调用。
+//
+// translations 可为 nil —— 译文页此时不写译文（读取与管理照常）。
+func registerContentPages(pages *gin.RouterGroup, contents contentcontract.ContentService,
+	projects projectcontract.ProjectService, templates contenttemplatecontract.ContentTemplateService,
+	pageSvc pagecontract.PageService, instances presentationcontract.PresentationService,
+	translations *i18n.ContentWriter) {
+	if pages == nil {
+		return
+	}
+
+	articlePages := NewArticlePageHandle(contents, projects, templates, instances, pageSvc)
+
+	pages.GET("/articles",
+		mw.PageAuthz("/api/content/list"),
+		articlePages.ArticlesPage)
+
+	pages.GET("/articles/stale/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticleStaleDrawer)
+
+	pages.GET("/articles/new",
+		builtin.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost),
+		articlePages.ArticleNewPage)
+
+	pages.GET("/articles/edit",
+		mw.PageAuthz("/api/content/list"),
+		articlePages.ArticleEditPage)
+
+	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate)
+
+	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate)
+
+	pages.POST("/articles/delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete)
+
+	pages.POST("/articles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete)
+
+	articleTranslations := NewArticleTranslationHandle(contents, translations)
+	pages.GET("/articles/translations",
+		mw.PageAuthz("/api/content/list"),
+		articleTranslations.ArticleTranslations)
+
+	pages.POST("/articles/translations/save",
+		builtin.CasbinMiddlewareForPath("/api/content/update"),
+		articleTranslations.SaveArticleTranslations)
+
+	pages.POST("/articles/score",
+		builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticleScorePanel)
+
+	pages.GET("/articles/seo/drawer", builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticleSeoDrawer)
+
+	pages.GET("/articles/preview-frame", builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticlePreviewFrame)
+
+	pages.POST("/articles/link-suggestions",
+		builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticleLinkSuggestions)
+
+	pages.POST("/articles/import-preview",
+		builtin.CasbinMiddlewareForPath("/api/content/list"),
+		articlePages.ArticleImportPreview)
+
+	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate)
+
+	pages.POST("/articles/publish", builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish)
+
+	pages.POST("/articles/rebuild", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild)
+
+	pages.POST("/articles/url", builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL)
+}
+
+// setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
+func setupContentPublicRoutes(engine *gin.Engine, reader contentcontract.PublicSearchReader) {
+	if engine == nil || reader == nil {
+		return
+	}
+	mw.NewRouteGroup(engine.Group("")).GET("/api/site/search",
+		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
+		NewContentPublicHandle(reader).Search)
 }
 
 // RegisterTools 把 content 的 MCP 工具注册到应用工具表。

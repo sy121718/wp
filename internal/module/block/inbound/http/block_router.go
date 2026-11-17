@@ -1,6 +1,7 @@
 package blockhttp
 
 import (
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/builder/extensions/presets"
@@ -15,9 +16,10 @@ import (
 	"go_wp/pkg/platform"
 )
 
-// SetupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
+// setupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
 // 构造函数里给齐）。失效传播、引用检查与装配自检仍由启动层按页面模块就位后回填。
-func SetupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
+// 它只由 BlockModule.Setup 调用。
+func setupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -31,6 +33,25 @@ func SetupBlockRoutes(api *mw.RouteGroup, svc blockcontract.BlockService) {
 
 	g.POST("/bulk-delete", h.BulkDelete)
 	g.POST("/clone", h.CloneAST)
+}
+
+// setupBlockPages 挂区块后台页面；它只由 BlockModule.Setup 调用。
+func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockService,
+	projects projectcontract.ProjectService, pages ...pagecontract.PageService) {
+	if adminPages == nil {
+		return
+	}
+	h := NewBlockPageHandle(blocks, projects, pages...)
+
+	adminPages.GET("/blocks",
+		mw.PageAuthz("/api/block/list"),
+		h.BlocksList)
+
+	adminPages.GET("/blocks/stale/drawer",
+		builtin.CasbinMiddlewareForPath("/api/block/list"),
+		h.BlocksStaleDrawer)
+
+	adminPages.POST("/blocks/save-content", builtin.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent)
 }
 
 // RegisterBlockTools 注册全局块工具（读 + 写）。
@@ -88,8 +109,8 @@ func (m *BlockModule) Link(d blockservice.BlockLinkDeps) {
 
 // Setup 挂载 block 的 API 端点与后台页面。
 func (m *BlockModule) Setup(p *platform.Platform, pages pagecontract.PageService) {
-	SetupBlockRoutes(p.API, m.Service)
-	SetupBlockPages(p.Registry, p.AdminPages, m.Service, m.projects, pages)
+	setupBlockRoutes(p.API, m.Service)
+	setupBlockPages(p.AdminPages, m.Service, m.projects, pages)
 	if p.Tools != nil {
 		m.RegisterTools(p.Tools, p.Idem)
 	}

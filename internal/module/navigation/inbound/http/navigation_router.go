@@ -1,8 +1,12 @@
 package navigationhttp
 
 import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	buildcontract "go_wp/internal/module/build/contract"
 	contentcontract "go_wp/internal/module/content/contract"
@@ -22,16 +26,6 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupNavigationRoutes 挂导航端点：服务由应用启动层构造（库表与工程都在构造函数
-// 里给齐），失效派发、来源解析、写端口与译文写服务同样在启动层显式注入。
-func SetupNavigationRoutes(api *mw.RouteGroup, svc navigationcontract.NavigationService,
-	writerSvc navigationcontract.TranslationWriteService) {
-	if api == nil || svc == nil {
-		return
-	}
-	RegisterNavigationRoutes(api.Group("/navigation"), NewHandle(svc, writerSvc))
-}
-
 // RegisterNavigationTools 注册导航工具（读 + 写）。
 func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.NavigationService) {
 	if tools == nil || svc == nil {
@@ -44,23 +38,6 @@ func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.Navigat
 	if err := tools.RegisterAll(navTools...); err != nil {
 		panic("导航工具注册失败：" + err.Error())
 	}
-}
-
-// RegisterNavigationRoutes 把导航端点挂到给定的路由组上：一个端点一种确定协议，
-// 普通界面是标准表单，译文行是明确的 JSON 对象。装配入口与集成测试共用这一段。
-func RegisterNavigationRoutes(g *mw.RouteGroup, handle *Handle) {
-	if g == nil || handle == nil {
-		panic("导航路由注册缺少路由组或入口句柄（装配缺陷）")
-	}
-	g.POST("/create", pageview.HTMLFragment, handle.Create)
-	g.POST("/update", pageview.HTMLFragment, handle.Update)
-	g.POST("/move", pageview.HTMLFragment, handle.Move)
-	g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)
-	g.POST("/translations", pageview.HTMLFragment, handle.UpdateTranslations)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
-	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
-	g.POST("/delete-bulk", pageview.HTMLFragment, handle.DeleteBulk)
 }
 
 // NavigationConfig 是 navigation 模块构造自身所需的依赖。
@@ -124,13 +101,68 @@ type NavigationSetupDeps struct {
 	Blocks blockcontract.BlockService
 }
 
-// Setup 挂载 navigation 的 API 与后台页面。
+// Setup 是 navigation 模块唯一入口：API、后台页面与工具都从这里挂。
 func (m *NavigationModule) Setup(d NavigationSetupDeps) {
-	SetupNavigationRoutes(d.API, m.Service, m.writer)
-	SetupNavigationPages(d.Registry, d.AdminPages, m.Service, m.projects, d.Blocks)
+	setupNavigationAPI(d.API, m.Service, m.writer)
+	setupNavigationPages(d.AdminPages, m.Service, m.projects, d.Blocks)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools)
 	}
+}
+
+// setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。
+//
+// 一个端点一种确定协议：普通界面是标准表单，译文行是明确的 JSON 对象。
+func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationService,
+	writerSvc navigationcontract.TranslationWriteService) {
+	if api == nil || svc == nil {
+		return
+	}
+	g := api.Group("/navigation")
+	handle := NewHandle(svc, writerSvc)
+	g.POST("/create", pageview.HTMLFragment, handle.Create)
+	g.POST("/update", pageview.HTMLFragment, handle.Update)
+	g.POST("/move", pageview.HTMLFragment, handle.Move)
+	g.POST("/sources", pageview.HTMLFragment, handle.CreateFromSource)
+	g.POST("/translations", pageview.HTMLFragment, handle.UpdateTranslations)
+	g.GET("/get", handle.Get)
+	g.GET("/list", handle.List)
+	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
+	g.POST("/delete-bulk", pageview.HTMLFragment, handle.DeleteBulk)
+}
+
+// setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
+func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcontract.NavigationService,
+	projects projectcontract.ProjectService, blocks blockcontract.BlockService) {
+	if adminPages == nil {
+		return
+	}
+	pageHandle := NewNavigationPageHandle(navigations, projects, blocks)
+	adminPages.GET("/navigations",
+		mw.PageAuthz("/api/navigation/list"),
+		pageHandle.NavigationsPage)
+
+	adminPages.GET("/navigations/edit",
+		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+		pageHandle.NavigationEditFragment)
+
+	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
+	// 不整页跳转、不返回 JSON，状态码保留真实语义。
+	adminPages.POST("/navigations/panel",
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.PanelSet)
+
+	adminPages.POST("/navigations/panel/create",
+		builtin.CasbinMiddlewareForPath("/api/block/create"), pageview.HTMLFragment, pageHandle.PanelCreate)
+
+	adminPages.POST("/navigations/update",
+		builtin.CasbinMiddlewareForPath("/api/navigation/update"), pageview.HTMLFragment, pageHandle.NavigationUpdate)
+
+	writer, _ := i18n.NewContentWriterDefault()
+	translations := NewNavigationTranslationHandle(navigations, projects, writer)
+
+	adminPages.GET("/navigations/translations",
+		mw.PageAuthz("/api/navigation/list"),
+		translations.NavigationTranslations)
 }
 
 // RegisterTools 把 navigation 的 MCP 工具注册到应用工具表。

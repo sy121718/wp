@@ -13,6 +13,9 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
+const ProductAttributesPageTemplate = "admin/product/product_attributes.html"
+
+// ProductAttributesPage 渲染商品属性页。
 func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -21,17 +24,17 @@ func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
 	result, err := h.products.QueryAttributes(c.Request.Context(), req)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 
-	pageview.RenderTemplate(c, ProductAttributesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
+	pageview.RenderPage(c, ProductAttributesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
 }
 
 func (h *ProductHandle) CreateAttribute(c *gin.Context) {

@@ -114,3 +114,24 @@ type PanelForm struct {
 type BulkDeleteForm struct {
 	IDs []string `json:"ids" form:"ids" binding:"required"`
 }
+
+// NavigationsPageQuery 是导航菜单页的查询串输入。
+type NavigationsPageQuery struct {
+	Project string `form:"project"`
+	Kind    string `form:"kind"`
+	Menu    string `form:"menu"`
+}
+
+// NavigationEditQuery 是导航编辑抽屉的查询串输入。
+type NavigationEditQuery struct {
+	ID      string `form:"id"`
+	Project string `form:"project"`
+	Kind    string `form:"kind"`
+}
+
+// NavigationTranslationsQuery 是导航译文工作台的查询串输入。
+type NavigationTranslationsQuery struct {
+	Project string `form:"project"`
+	Lang    string `form:"lang"`
+	Keyword string `form:"keyword"`
+}

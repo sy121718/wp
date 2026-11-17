@@ -16,18 +16,14 @@ var (
 )
 
 func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {
-	raw := readMailPageRouterSource(t)
+	raw := readMailRouterSource(t)
 	borrows := mailPagePostBorrows(raw)
 	if len(borrows) == 0 {
 		t.Fatal("没有扫到任何页面 POST 的鉴权对象 —— 正则与注册写法脱节，本用例会静默变成空转")
 	}
 
-	apiRaw, err := os.ReadFile("mail_router.go")
-	if err != nil {
-		t.Fatalf("读 mail_router.go 失败：%v", err)
-	}
 	apiObjs := map[string]bool{}
-	for _, m := range mailAPIPostRe.FindAllStringSubmatch(string(apiRaw), -1) {
+	for _, m := range mailAPIPostRe.FindAllStringSubmatch(raw, -1) {
 		apiObjs["/api/mail"+m[1]] = true
 	}
 	if len(apiObjs) == 0 {
@@ -45,13 +41,13 @@ func TestMailPagePostRoutesAreRegistered(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	pages := r.Group("/admin")
-	SetupMailPages(pages, &mailPageRegisterStub{})
+	setupMailPages(pages, &mailPageRegisterStub{})
 
 	registered := map[string]bool{}
 	for _, route := range r.Routes() {
 		registered[route.Method+" "+route.Path] = true
 	}
-	borrows := mailPagePostBorrows(readMailPageRouterSource(t))
+	borrows := mailPagePostBorrows(readMailRouterSource(t))
 	if len(borrows) == 0 {
 		t.Fatal("没有扫到任何页面 POST 的鉴权对象 —— 正则与注册写法脱节")
 	}
@@ -74,11 +70,11 @@ type mailPageRegisterStub struct {
 	mailcontract.MailService
 }
 
-func readMailPageRouterSource(t *testing.T) string {
+func readMailRouterSource(t *testing.T) string {
 	t.Helper()
-	raw, err := os.ReadFile("mail_page_router.go")
+	raw, err := os.ReadFile("mail_router.go")
 	if err != nil {
-		t.Fatalf("读 mail_page_router.go 失败：%v", err)
+		t.Fatalf("读 mail_router.go 失败：%v", err)
 	}
 	return string(raw)
 }

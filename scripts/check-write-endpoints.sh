@@ -8,7 +8,7 @@ cd "$ROOT" || exit 1
 
 routes_file="$(mktemp)" || exit 1
 trap 'rm -f "$routes_file"' EXIT
-if ! WP_DUMP_ROUTES=1 go test ./internal/routers/ -run '^TestDumpRoutesForAudit$' -count=1 -v > "$routes_file" 2>&1; then
+if ! WP_AUDIT_NO_SEED=1 WP_DUMP_ROUTES=1 go test ./internal/routers/ -run '^TestDumpRoutesForAudit$' -count=1 -v > "$routes_file" 2>&1; then
   printf '端点存在性未检查：真实路由装配失败；检查数据库与审计配置。\n' >&2
   exit 1
 fi

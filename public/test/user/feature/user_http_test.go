@@ -2,6 +2,7 @@ package feature
 
 import (
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -36,13 +37,14 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 	router := gin.New()
 
 	mail := &fakeMail{}
-	// 访客会话存储与登录探针是启动期的包级接线，按显式构造形态在这里装配。
-	if err := userhttp.SetupVisitorSessionStore(); err != nil {
-		t.Fatalf("初始化访客会话存储失败: %v", err)
-	}
+	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
 	users := userservice.NewService(db, mail, "go_wp")
 	userhttp.SetVisitorLoginProbe(users)
-	userhttp.SetupUserRoutes(router, mw.NewRouteGroup(router.Group("/api")), users)
+	userMod := userhttp.NewUserModule(userhttp.UserConfig{DB: db, Mail: mail, SiteName: "go_wp"})
+	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	if err := userMod.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
+		t.Fatalf("装配 user 模块失败: %v", err)
+	}
 	return &userHTTPEnv{router: router, db: db, mail: mail}
 }
 

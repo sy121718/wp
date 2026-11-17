@@ -8,26 +8,13 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	buildcontract "go_wp/internal/module/build/contract"
+	buildtasks "go_wp/internal/module/build/inbound/tasks"
 	buildservice "go_wp/internal/module/build/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/lifecycle"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
-
-// SetupBuildRoutes 挂构建队列的后台 API。服务由应用启动层构造后传入。
-func SetupBuildRoutes(g *mw.RouteGroup, svc *buildservice.Service) {
-	if g == nil || svc == nil {
-		return
-	}
-	handle := NewHandle(svc)
-
-	build := g.Group("/build", builtin.SessionAuthMiddleware())
-	build.GET("/queue", handle.Queue)
-	build.GET("/jobs", handle.List)
-	build.POST("/retry", handle.Retry)
-}
 
 // RegisterExecutors 在 page / presentation 构造完成后接上三个构建执行体：
 // 页面自动发布、实例重建与菜单失效重建。调用顺序与失败处理归应用启动层。
@@ -64,18 +51,6 @@ func RegisterExecutors(svc *buildservice.Service,
 	return nil
 }
 
-// BackgroundTasks 交出构建 worker 循环；启动与收尾由应用启动层负责。
-func BackgroundTasks(svc *buildservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
-	}
-	return []lifecycle.BackgroundTask{
-		{Name: "build.workers", Start: func(ctx context.Context) func() {
-			return svc.StartWorkers(ctx, 2)
-		}},
-	}
-}
-
 // BuildConfig 是 build 模块构造自身所需的依赖。
 type BuildConfig struct {
 	DB *gorm.DB
@@ -93,13 +68,20 @@ func NewBuildModule(c BuildConfig) *BuildModule {
 	svc := buildservice.NewService(c.DB)
 	return &BuildModule{
 		Service: svc,
-		tasks:   BackgroundTasks(svc),
+		tasks:   buildtasks.Tasks(svc),
 	}
 }
 
-// Setup 挂载 build 的 HTTP 入口。
+// Setup 是 build 模块唯一入口：后台 API 在这里挂完。
 func (m *BuildModule) Setup(p *platform.Platform) {
-	SetupBuildRoutes(p.API, m.Service)
+	if p == nil || m == nil || m.Service == nil || p.API == nil {
+		return
+	}
+	handle := NewHandle(m.Service)
+	build := p.API.Group("/build", builtin.SessionAuthMiddleware())
+	build.GET("/queue", handle.Queue)
+	build.GET("/jobs", handle.List)
+	build.POST("/retry", handle.Retry)
 }
 
 // RegisterExecutors 在 page/presentation 就位后接上构建执行体。

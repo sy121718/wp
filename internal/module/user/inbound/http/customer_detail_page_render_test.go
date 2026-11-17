@@ -27,7 +27,7 @@ func detailProjects() []projectcontract.ProjectResp {
 }
 
 func TestCustomerDetailTemplateRenders(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, nil, customerSample(), detailProjects(), "p1", detailSummary(),
+	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
 		false, false, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -48,7 +48,7 @@ func TestCustomerDetailTemplateRenders(t *testing.T) {
 
 func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 	summary := &ordercontract.CustomerOrderSummaryResp{UserID: 42, ProjectID: "p1"}
-	data := customerDetailPageData(customerTestDetailTitle, nil, customerSample(), detailProjects(), "p1", summary,
+	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", summary,
 		false, false, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -61,7 +61,7 @@ func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateNoProjects(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, nil, customerSample(), nil, "", nil, false, false, customerMsg{})
+	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), nil, "", nil, false, false, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if !strings.Contains(body, "还没有站点工程，因此没有订单可统计") {
@@ -73,7 +73,7 @@ func TestCustomerDetailTemplateNoProjects(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateSummaryFailed(t *testing.T) {
-	data := customerDetailPageData(customerTestDetailTitle, nil, customerSample(), detailProjects(), "p1", nil,
+	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(), "p1", nil,
 		false, true, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -89,7 +89,7 @@ func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
 	item.StatusLabel = "待激活"
-	data := customerDetailPageData(customerTestDetailTitle, nil, item, nil, "", nil, false, false, customerMsg{})
+	data := customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if strings.Contains(body, "/api/customer/status") {

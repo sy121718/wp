@@ -48,19 +48,24 @@ func localizeCustomerStatusLabel(c *gin.Context, res *userdto.CustomerStatusResp
 }
 
 func (h *CustomerHandle) ListCustomers(c *gin.Context) {
-	req := &userdto.CustomerListReq{
-		Keyword:       strings.TrimSpace(c.Query("keyword")),
-		Status:        customerQueryStatus(c.Query("status")),
-		EmailVerified: customerQueryEmailVerified(c.Query("emailVerified")),
-		Offset:        customerQueryInt(c.Query("offset"), 0),
-		Limit:         customerQueryInt(c.Query("limit"), 0),
+	query, err := binding.ParseQuery[userdto.CustomerListQuery](c)
+	if err != nil {
+		response.ParamError(c)
+		return
 	}
-	from, ferr := customerDayStart(c.Query("registeredFrom"))
+	req := &userdto.CustomerListReq{
+		Keyword:       strings.TrimSpace(query.Keyword),
+		Status:        customerQueryStatus(query.Status),
+		EmailVerified: customerQueryEmailVerified(query.EmailVerified),
+		Offset:        customerQueryInt(query.Offset, 0),
+		Limit:         customerQueryInt(query.Limit, 0),
+	}
+	from, ferr := customerDayStart(query.RegisteredFrom)
 	if ferr != nil {
 		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
 		return
 	}
-	to, terr := customerDayEnd(c.Query("registeredTo"))
+	to, terr := customerDayEnd(query.RegisteredTo)
 	if terr != nil {
 		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
 		return
@@ -79,7 +84,12 @@ func (h *CustomerHandle) ListCustomers(c *gin.Context) {
 }
 
 func (h *CustomerHandle) GetCustomer(c *gin.Context) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Query("customerId")), 10, 64)
+	query, qerr := binding.ParseQuery[userdto.CustomerIDQuery](c)
+	if qerr != nil {
+		response.ParamError(c)
+		return
+	}
+	id, err := strconv.ParseUint(strings.TrimSpace(query.CustomerID), 10, 64)
 	if err != nil || id == 0 {
 		response.ErrorWithMessage(c, http.StatusBadRequest, userenums.ErrInvalidParam)
 		return

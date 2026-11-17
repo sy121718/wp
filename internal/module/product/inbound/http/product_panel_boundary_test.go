@@ -9,7 +9,7 @@ import (
 )
 
 func TestProductPageHandlerDoesNotAssembleTemplatePanel(t *testing.T) {
-	for _, name := range []string{"product_subject_handle.go", "product_detail_template_handle.go"} {
+	for _, name := range []string{"product_handle.go", "product_detail_template_handle.go"} {
 		fset := token.NewFileSet()
 		file, err := parser.ParseFile(fset, filepath.Join(".", name), nil, 0)
 		if err != nil {

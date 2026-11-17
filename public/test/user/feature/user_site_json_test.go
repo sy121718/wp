@@ -118,14 +118,14 @@ func TestSiteUserJSONVisitorIsolationAndInputErrors(t *testing.T) {
 			t.Fatal("未登录错误没有稳定JSON文案")
 		}
 	}
-	missing := siteForm(t, env, "/api/site/user/login", map[string]string{"account":"siteuser","password":"password123"}, "", cookies)
+	missing := siteForm(t, env, "/api/site/user/login", map[string]string{"account": "siteuser", "password": "password123"}, "", cookies)
 	siteData(t, missing, http.StatusForbidden)
-	wrong := siteForm(t, env, "/api/site/user/login", map[string]string{"account":"siteuser","password":"incorrect-password"}, csrf, cookies)
+	wrong := siteForm(t, env, "/api/site/user/login", map[string]string{"account": "siteuser", "password": "incorrect-password"}, csrf, cookies)
 	bad := siteData(t, wrong, http.StatusUnauthorized)
 	if bad["message"] == "" || strings.Contains(wrong.Body.String(), "bcrypt") || strings.Contains(wrong.Body.String(), "password123") {
 		t.Fatal("凭据错误泄漏内部信息")
 	}
-	login := siteForm(t, env, "/api/site/user/login", map[string]string{"account":"siteuser","password":"password123","remember":"1"}, csrf, cookies)
+	login := siteForm(t, env, "/api/site/user/login", map[string]string{"account": "siteuser", "password": "password123", "remember": "1"}, csrf, cookies)
 	got := siteData(t, login, http.StatusOK)
 	if got["data"].(map[string]any)["authenticated"] != true {
 		t.Fatal("正常登录未建立访客会话")
@@ -174,7 +174,7 @@ func TestSiteUserJSONVisitorIsolationAndInputErrors(t *testing.T) {
 
 	secondGuest := env.get(t, "/api/site/user/session", nil)
 	secondCookies := siteCookies(nil, secondGuest)
-	secondLogin := siteForm(t, env, "/api/site/user/login", map[string]string{"account":"siteuser","password":"password123"}, secondGuest.Header().Get("X-CSRF-Token"), secondCookies, "SiteDeviceRevokeProbe")
+	secondLogin := siteForm(t, env, "/api/site/user/login", map[string]string{"account": "siteuser", "password": "password123"}, secondGuest.Header().Get("X-CSRF-Token"), secondCookies, "SiteDeviceRevokeProbe")
 	siteData(t, secondLogin, http.StatusOK)
 	secondCookies = siteCookies(secondCookies, secondLogin)
 	refreshed := siteData(t, env.get(t, "/api/site/user/sessions", cookies), http.StatusOK)["data"].([]any)

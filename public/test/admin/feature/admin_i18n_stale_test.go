@@ -7,11 +7,9 @@ import (
 	"net/url"
 	"testing"
 
-	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pagecontract "go_wp/internal/module/page/contract"
 	"go_wp/pkg/i18n"
 
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -35,8 +33,7 @@ func TestAdminI18nMarksStaleOnlyAfterCommittedWrites(t *testing.T) {
 	fix := newI18nWriteFixture(t)
 	fix.allow(t)
 	probe := &i18nStaleProbe{}
-	adminhttp.SetupAdminPages(fix.engine.Group("/admin"), nil, nil, nil, nil, nil, nil, probe, nil)
-	t.Cleanup(func() { adminhttp.SetupAdminPages(gin.New().Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil) })
+	setupI18nTestRoutes(fix.engine.Group("/admin"), nil, probe)
 	const key = "stale.write.timing"
 	for _, lang := range []string{"zh-CN", "ja-JP"} {
 		if err := i18n.SaveEntry(context.Background(), i18n.Entry{Key: key, Lang: lang, Value: "保留"}); err != nil {

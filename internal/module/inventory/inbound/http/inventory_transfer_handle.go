@@ -19,6 +19,10 @@ import (
 
 const inventoryTransfersPath = "/admin/inventory/transfers"
 
+// InventoryTransfersPageTemplate 是调拨单页模板。
+const InventoryTransfersPageTemplate = "admin/inventory/inventory_transfers.html"
+
+// InventoryTransfersPage 渲染调拨单页。
 func (h *inventoryTransferPageHandle) InventoryTransfersPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
 	if err != nil {
@@ -27,10 +31,10 @@ func (h *inventoryTransferPageHandle) InventoryTransfersPage(c *gin.Context) {
 	}
 	data, err := h.transfersData(c, query)
 	if err != nil {
-		pageview.RenderTemplate(c, InventoryTransfersPageTemplate, inventoryPageErrorData(c, inventoryMetaTransfers, err))
+		pageview.RenderPage(c, InventoryTransfersPageTemplate, inventoryPageErrorData(c, inventoryMetaTransfers, err))
 		return
 	}
-	pageview.RenderTemplate(c, InventoryTransfersPageTemplate, data)
+	pageview.RenderPage(c, InventoryTransfersPageTemplate, data)
 }
 
 func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
@@ -237,4 +241,22 @@ func runTransferWrite[F, R any](c *gin.Context,
 		return
 	}
 	success(c)
+}
+
+// TransferListPageResp 是该域页面的渲染数据。
+type TransferListPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+
+	Rows          []*inventorydto.TransferRowResp
+	FilterStatus  string
+	Keyword       string
+	StatusOptions []OptionResp
+
+	ListQuery  string
+	Pagination pagination.Page
 }

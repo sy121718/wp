@@ -2,7 +2,6 @@ package analyticshttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -48,7 +47,7 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 	}
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.GET("/admin/seo", pageview.Slot(SEOPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	engine.GET("/admin/seo", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/analytics/seo.html", data)
 	})
 
@@ -96,8 +95,8 @@ func TestSEOPageTemplateRequiresAuditPermissionForAction(t *testing.T) {
 	}
 }
 
-func readPageRouterSources(dir string) (string, error) {
-	chunk, err := os.ReadFile(filepath.Join(dir, "analytics_page_router.go"))
+func readRouterSources(dir string) (string, error) {
+	chunk, err := os.ReadFile(filepath.Join(dir, "analytics_router.go"))
 	if err != nil {
 		return "", err
 	}
@@ -106,9 +105,9 @@ func readPageRouterSources(dir string) (string, error) {
 
 func TestSEORouteIsRegisteredOnAuthenticatedAdminGroup(t *testing.T) {
 
-	body, err := readPageRouterSources(".")
+	body, err := readRouterSources(".")
 	if err != nil {
-		t.Fatalf("读取 analytics 页面路由失败：%v", err)
+		t.Fatalf("读取 analytics 路由失败：%v", err)
 	}
 	if !strings.Contains(body, `pages.GET("/seo",`) {
 		t.Fatal("SEO 页面必须注册在已认证的 admin 页面组")
@@ -131,7 +130,7 @@ func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
 	)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.GET("/admin/seo", pageview.Slot(SEOPageTemplate, pageview.RenderPage), h.SEOPage)
+	engine.GET("/admin/seo", h.SEOPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -149,9 +148,9 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		products = catalog[0]
 	}
 	h := NewInventoryPageHandle(inv, projects, products)
-	router.GET("/admin/inventory", pageview.Slot(InventoryListPageTemplate, pageview.RenderPage), h.InventoryPage)
-	router.GET("/admin/inventory/warehouses", pageview.Slot(InventoryWarehousesPageTemplate, pageview.RenderPage), h.InventoryWarehousesPage)
-	router.GET("/admin/inventory/reasons", pageview.Slot(InventoryReasonsPageTemplate, pageview.RenderPage), h.InventoryReasonsPage)
+	router.GET("/admin/inventory", h.InventoryPage)
+	router.GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
+	router.GET("/admin/inventory/reasons", h.InventoryReasonsPage)
 	return router
 }
 

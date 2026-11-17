@@ -2,17 +2,16 @@ package feature
 
 import (
 	adminservice "go_wp/internal/module/admin/service"
-	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"testing"
 
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	captcharouter "go_wp/internal/module/common/captcha/router"
-	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 
 	"go_wp/public/schema"
@@ -86,12 +85,19 @@ func newAuthFeatureEngine(t *testing.T) (*gin.Engine, *support.AdminSession) {
 
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminservice.NewService(db))
 
 			authorizedGroup := api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware())
 			authorizedAPI := mw.NewRouteGroup(authorizedGroup)
 
-			projecthttp.SetupProjectRoutes(authorizedAPI, projectservice.NewService(db))
+			adminPages := engine.Group("/admin",
+				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware())
+			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
+				Registry: mw.NewRegistry(), AdminPages: adminPages}
+			adminhttp.SetupRoutes(p, adminservice.NewService(db), false)
+
+			authorizedGroup.GET("/project/list", func(c *gin.Context) {
+				response.Success(c, gin.H{"list": []string{}})
+			})
 
 			authorizedGroup.GET("/ping", func(c *gin.Context) {
 				response.Success(c, gin.H{"pong": true})

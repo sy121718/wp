@@ -1,0 +1,297 @@
+package sysconfighttp
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"go_wp/internal/middleware/builtin"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	sysconfigenums "go_wp/internal/module/sysconfig/enums"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
+)
+
+const (
+	SystemSettingsPageTemplate = "admin/system/settings"
+
+	groupI18N  = "i18n"
+	groupTrade = "trade"
+)
+
+var i18nEditableKeys = []string{"default_lang", "site_lang_url_mode"}
+var tradeEditableKeys = []string{"default_country", "default_currency"}
+
+var siteLangURLModeValues = []string{"default_plain", "all_prefix", "off"}
+
+type dictReader interface {
+	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
+	ListCountryOptions(ctx context.Context, lang string) ([]sysconfigdto.CountryOption, error)
+}
+
+type AdminHandle struct {
+	svc  sysconfigcontract.Service
+	dict dictReader
+}
+
+func NewAdminHandle(svc sysconfigcontract.Service) *AdminHandle {
+	dict, ok := svc.(dictReader)
+	if !ok {
+		panic("sysconfig: 注入的服务未实现字典读取口（ListDictOptions / ListCountryOptions）")
+	}
+	return &AdminHandle{svc: svc, dict: dict}
+}
+
+type groupView struct {
+	Key     string
+	Version int64
+	Data    map[string]any
+}
+
+func (h *AdminHandle) APIList(c *gin.Context) {
+	groups, err := h.svc.ListGroups(c.Request.Context())
+	if err != nil {
+		status := http.StatusInternalServerError
+		if response.IsBusinessError(err) {
+			status = http.StatusBadRequest
+		}
+		response.ErrorAuto(c, status, "sysconfig", err)
+		return
+	}
+	response.Success(c, gin.H{"groups": groups})
+}
+
+func (h *AdminHandle) APISave(c *gin.Context) {
+	req, err := binding.ParseJSON[sysconfigdto.SetGroupReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	req.UpdateBy = int64(builtin.CurrentUserID(c))
+	res, err := h.svc.SetGroup(c.Request.Context(), req)
+	if err != nil {
+		response.ErrorWithMessage(c, http.StatusConflict, response.MessageOf(c, "sysconfig", err))
+		return
+	}
+	response.SuccessWithMessage(c, sysconfigenums.MsgGroupSaved, res)
+}
+
+func (h *AdminHandle) SystemPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	i18nGroup, errText := h.loadGroup(c, groupI18N)
+	tradeGroup, terr := h.loadGroup(c, groupTrade)
+	if errText == "" && terr != "" {
+		errText = terr
+	}
+	langs, lerr := h.dict.ListDictOptions(ctx, "language")
+	currencies, cerr := h.dict.ListDictOptions(ctx, "currency")
+	countries, coerr := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
+	if errText == "" {
+		switch {
+		case lerr != nil:
+			errText = response.MessageOf(c, "sysconfig", lerr)
+		case cerr != nil:
+			errText = response.MessageOf(c, "sysconfig", cerr)
+		case coerr != nil:
+			errText = response.MessageOf(c, "sysconfig", coerr)
+		}
+	}
+	pageview.RenderPage(c, SystemSettingsPageTemplate, &sysconfigdto.SystemSettingsPageResp{
+		I18N:            i18nGroup,
+		Trade:           tradeGroup,
+		LangOptions:     toAnySlice(langs),
+		CurrencyOptions: toAnySlice(currencies),
+		CountryOptions:  toAnySlice(countries),
+		ModeOptions:     toAnySlice(siteLangURLModeValues),
+		LoadErr:         errText,
+	})
+}
+
+// APISystemSave 接收标准表单，成功后由 Jet 返回统一成功片段。
+func (h *AdminHandle) APISystemSave(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseForm[sysconfigdto.SystemSaveReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "sysconfig", err)
+		return
+	}
+	ctx := c.Request.Context()
+	lang, mode := strings.TrimSpace(req.DefaultLang), strings.TrimSpace(req.SiteLangURLMode)
+	country, currency := strings.TrimSpace(req.DefaultCountry), strings.TrimSpace(req.DefaultCurrency)
+	if status, verr := h.validateOptions(c, lang, mode, country, currency); verr != nil {
+		pageview.FailStatus(c, status, "sysconfig", verr)
+		return
+	}
+
+	groups, gerr := h.mergeSaveGroups(c, map[string]saveGroupInput{
+		groupI18N:  {version: req.I18NVersion, values: map[string]string{"default_lang": lang, "site_lang_url_mode": mode}},
+		groupTrade: {version: req.TradeVersion, values: map[string]string{"default_country": country, "default_currency": currency}},
+	})
+	if gerr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, "sysconfig", gerr)
+		return
+	}
+
+	if _, err := h.svc.SetGroups(ctx, &sysconfigdto.SetGroupsReq{
+		Groups:   groups,
+		UpdateBy: int64(builtin.CurrentUserID(c)),
+	}); err != nil {
+		status := http.StatusInternalServerError
+		if response.IsBusinessError(err) {
+			status = http.StatusConflict
+		}
+		pageview.FailStatus(c, status, "sysconfig", err)
+		return
+	}
+	pageview.Success(c)
+}
+
+// saveGroupInput 是保存时每个分组要合并的可编辑字段。
+type saveGroupInput struct {
+	version int64
+	values  map[string]string
+}
+
+// mergeSaveGroups 读出各分组当前数据，再把本次可编辑字段合并进去。
+// 顺序固定（i18n → trade），保证同一请求的写入顺序与登记顺序一致。
+func (h *AdminHandle) mergeSaveGroups(c *gin.Context, inputs map[string]saveGroupInput) ([]sysconfigdto.SetGroupReq, error) {
+	order := []struct {
+		key      string
+		editable []string
+	}{
+		{groupI18N, i18nEditableKeys},
+		{groupTrade, tradeEditableKeys},
+	}
+	out := make([]sysconfigdto.SetGroupReq, 0, len(order))
+	for _, g := range order {
+		in, ok := inputs[g.key]
+		if !ok {
+			continue
+		}
+		group, err := h.loadGroupErr(c, g.key)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, sysconfigdto.SetGroupReq{
+			GroupKey: g.key, Version: in.version,
+			Data: mergeGroup(group.Data, g.editable, in.values),
+		})
+	}
+	return out, nil
+}
+
+// loadGroup 是读取链路：页面数据里的 LoadErr 需要成品文案（JSON 出口取词）。
+func (h *AdminHandle) loadGroup(c *gin.Context, key string) (groupView, string) {
+	view, err := h.loadGroupErr(c, key)
+	if err == nil {
+		return view, ""
+	}
+	return view, response.MsgText(c, facing.Msg{Key: facingKeyOf(err), Fallback: ""})
+}
+
+// facingKeyOf 取错误事实的 key；非业务错误交给归口。
+func facingKeyOf(err error) string {
+	if fact, ok := facing.FactOf(err); ok && fact.Business {
+		return fact.Key
+	}
+	return response.InternalKey
+}
+
+// loadGroupErr 在保存链路里返回错误事实；调用方交共享失败出口取词。
+func (h *AdminHandle) loadGroupErr(c *gin.Context, key string) (groupView, error) {
+	ctx := c.Request.Context()
+	g, err := h.svc.GetGroup(ctx, key)
+	if err != nil {
+		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
+			return groupView{Key: key, Data: map[string]any{}},
+				facing.WithStatus(facing.New(sysconfigenums.AdminSystemGroupMissing), http.StatusInternalServerError)
+		}
+		return groupView{Key: key, Data: map[string]any{}}, err
+	}
+	return groupView{Key: g.Key, Version: g.Version, Data: g.Data}, nil
+}
+
+func mergeGroup(current map[string]any, editable []string, values map[string]string) map[string]any {
+	merged := make(map[string]any, len(current)+len(editable))
+	for k, v := range current {
+		merged[k] = v
+	}
+	for _, k := range editable {
+		if v, ok := values[k]; ok {
+			merged[k] = v
+		}
+	}
+	return merged
+}
+
+// validateOptions 只用业务错误事实回答：状态码与词条 key 都在事实里，
+// 成品文案由共享失败出口按请求语言取。
+func (h *AdminHandle) validateOptions(c *gin.Context, lang, mode, country, currency string) (int, error) {
+	ctx := c.Request.Context()
+	if lang == "" || country == "" || currency == "" || !contains(siteLangURLModeValues, mode) {
+		return http.StatusBadRequest, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+	}
+	langs, err := h.dict.ListDictOptions(ctx, "language")
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if !hasCode(langs, lang) {
+		return http.StatusBadRequest, facing.WithStatus(facing.New(sysconfigenums.AdminSystemErrLangUnknown), http.StatusBadRequest)
+	}
+	currencies, err := h.dict.ListDictOptions(ctx, "currency")
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if !hasCode(currencies, currency) {
+		return http.StatusBadRequest, facing.WithStatus(facing.New(sysconfigenums.AdminSystemErrCurrencyUnknown), http.StatusBadRequest)
+	}
+	countries, err := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if !hasCode2(countries, country) {
+		return http.StatusBadRequest, facing.WithStatus(facing.New(sysconfigenums.AdminSystemErrCountryUnknown), http.StatusBadRequest)
+	}
+	return http.StatusOK, nil
+}
+
+func contains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func hasCode(opts []sysconfigdto.DictOption, code string) bool {
+	for _, o := range opts {
+		if o.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func hasCode2(opts []sysconfigdto.CountryOption, code string) bool {
+	for _, o := range opts {
+		if o.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func toAnySlice[T any](in []T) []any {
+	out := make([]any, 0, len(in))
+	for i := range in {
+		out = append(out, in[i])
+	}
+	return out
+}

@@ -24,7 +24,6 @@ var noScriptPages = []struct {
 		glob:   "internal/templates/admin/errors/failure.html",
 		reason: "局部失败片段只更新错误区，不能再引入脚本依赖",
 	},
-
 }
 
 func TestNoScriptPagesStayScriptFree(t *testing.T) {

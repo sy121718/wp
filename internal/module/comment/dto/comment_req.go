@@ -38,6 +38,15 @@ type AdminListReq struct {
 	PageSize int    `json:"pageSize" form:"pageSize"`
 }
 
+// CommentsPageQueryReq 是评论管理页的查询串。
+type CommentsPageQueryReq struct {
+	ProjectID  string `form:"project"`
+	Status     string `form:"status"`
+	EntityType string `form:"entityType"`
+	Keyword    string `form:"keyword"`
+	Page       int    `form:"page"`
+}
+
 type ReviewReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 

@@ -19,7 +19,7 @@ func newGlobalRouter(t *testing.T) *gin.Engine {
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
 
-	router.POST("/workbench/global", pageview.Slot(GlobalPanelFragmentTemplate, pageview.RenderBare), workbenchGlobalPanel)
+	router.POST("/workbench/global", pageview.HTMLFragment, WorkbenchGlobalPanel)
 	return router
 }
 

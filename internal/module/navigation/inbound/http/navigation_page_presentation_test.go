@@ -156,7 +156,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Next()
 	})
 	h := NewNavigationPageHandle(nav, projects, nil)
-	router.GET("/admin/navigations", pageview.Slot(NavigationsPageTemplate, pageview.RenderPage), h.NavigationsPage)
+	router.GET("/admin/navigations", pageview.HTMLPage, h.NavigationsPage)
 	return router
 }
 

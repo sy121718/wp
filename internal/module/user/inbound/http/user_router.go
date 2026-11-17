@@ -1,7 +1,9 @@
 package userhttp
 
 import (
+	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -11,20 +13,23 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
+	userdto "go_wp/internal/module/user/dto"
+	userenums "go_wp/internal/module/user/enums"
 	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
 
-// SetupUserRoutes 只挂访客面与后台客户 API：服务由启动层构造后传入。
+// setupUserRoutes 挂访客面与后台客户 API；它只由 Setup 调用。
 //
 // 会话 CookieStore 与访问守卫登录探针是**启动期的包级状态**，已改成启动层显式调用
 // （SetupVisitorSessionStore / SetVisitorLoginProbe），不在这里顺手装。
-func SetupUserRoutes(engine *gin.Engine, api *mw.RouteGroup, svc *userservice.Service) {
+func setupUserRoutes(engine *gin.Engine, api *mw.RouteGroup, svc *userservice.Service) {
 	if svc == nil {
 		return
 	}
@@ -33,10 +38,11 @@ func SetupUserRoutes(engine *gin.Engine, api *mw.RouteGroup, svc *userservice.Se
 
 	// *userservice.Service 对 CustomerAdminPort 的实现由 service 包的编译期断言保证，
 	// 这里直接传，不再做运行期断言。
-	SetupCustomerAdminRoutes(api, svc)
+	setupCustomerAdminRoutes(api, svc)
 }
 
-func SetupCustomerAdminRoutes(rg *mw.RouteGroup, svc usercontract.CustomerAdminPort) {
+// setupCustomerAdminRoutes 挂后台客户 JSON 接口；它只由 Setup 调用。
+func setupCustomerAdminRoutes(rg *mw.RouteGroup, svc usercontract.CustomerAdminPort) {
 	if rg == nil || svc == nil {
 		return
 	}
@@ -48,6 +54,75 @@ func SetupCustomerAdminRoutes(rg *mw.RouteGroup, svc usercontract.CustomerAdminP
 	g.POST("/unlock", pageview.HTMLFragment, h.UnlockCustomer)
 	g.POST("/bulk-status", pageview.HTMLFragment, h.BulkCustomerStatus)
 	g.POST("/bulk-unlock", pageview.HTMLFragment, h.BulkCustomerUnlock)
+}
+
+const (
+	userSensitiveRateLimit  = 10
+	userSensitiveRateWindow = time.Minute
+)
+
+func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
+	if engine == nil || h == nil {
+		return
+	}
+	api := mw.NewRouteGroup(engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware()))
+	api.GET("/session", h.SiteSession)
+	limit := builtin.RequestRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow)
+	api.POST("/login", limit, h.SiteLogin)
+	api.POST("/register", limit, h.SiteRegister)
+	api.POST("/forgot", limit, h.SiteForgot)
+	api.POST("/activate", limit, h.SiteActivate)
+	api.POST("/resend", limit, h.SiteResendActivation)
+	api.POST("/reset", limit, h.SiteReset)
+	api.POST("/logout", h.SiteLogout)
+	own := api.Group("", requireSiteUser())
+	own.GET("/account", h.SiteAccount)
+	own.GET("/sessions", h.SiteDevices)
+	own.POST("/account/profile", h.SiteUpdateProfile)
+	own.POST("/account/preference", h.SiteUpdatePreference)
+	own.POST("/account/password", limit, h.SiteChangePassword)
+	own.POST("/sessions/revoke", h.SiteRevokeDevice)
+	own.POST("/sessions/revoke-others", h.SiteRevokeOtherDevices)
+}
+
+func requireSiteUser() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if siteUserID(c) == 0 {
+			response.ErrorStatusAuto(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
+func siteUserID(c *gin.Context) uint64 {
+	if session := currentSession(c); session != nil {
+		return session.UserID
+	}
+	return 0
+}
+
+func (h *Handle) saveSiteLogin(c *gin.Context, token string, remember bool) error {
+	if err := writeUserToken(c, token, remember); err != nil {
+		_ = h.svc.Logout(c.Request.Context(), token)
+		return err
+	}
+	csrf, err := builtin.RotateCSRFTokenWith(c, userCSRFStore{})
+	if err != nil {
+		_ = h.svc.Logout(c.Request.Context(), token)
+		_ = clearUserSession(c)
+		return err
+	}
+	c.Header("X-CSRF-Token", csrf)
+	return nil
+}
+
+func (h *Handle) changeSitePasswordSession(c *gin.Context, req *userdto.ChangePasswordReq) error {
+	if err := h.svc.ChangePassword(c.Request.Context(), req); err != nil {
+		return err
+	}
+	return clearUserSession(c)
 }
 
 // SetupVisitorSessionStore 建立访客会话 CookieStore（原包级副作用的显式入口）。
@@ -124,14 +199,14 @@ type UserSetupDeps struct {
 	MembershipTiers membershipcontract.TierAdminPort
 }
 
-// Setup 初始化访客会话，并挂载 user 的访客面、后台 API 与客户页面。
+// Setup 是 user 模块唯一入口：访客会话、访客面、后台 API、客户页面与工具都从这里挂。
 func (m *UserModule) Setup(d UserSetupDeps) error {
 	if err := SetupVisitorSessionStore(); err != nil {
 		return err
 	}
-	SetupUserRoutes(d.Router, d.API, m.Service)
+	setupUserRoutes(d.Router, d.API, m.Service)
 	SetVisitorLoginProbe(m.Service)
-	SetupCustomerPages(d.AdminPages, m.Service, d.Orders, d.Projects, d.Membership,
+	setupCustomerPages(d.AdminPages, m.Service, d.Orders, d.Projects, d.Membership,
 		d.Growth, d.Segments, d.Rfm, d.Cohort, d.MembershipAdmin, d.MembershipTiers)
 	if d.Tools != nil {
 		if err := m.RegisterTools(d.Tools); err != nil {
@@ -141,7 +216,70 @@ func (m *UserModule) Setup(d UserSetupDeps) error {
 	return nil
 }
 
+// setupCustomerPages 挂客户后台页面；它只由 Setup 调用。
+func setupCustomerPages(pages *gin.RouterGroup,
+	users usercontract.CustomerAdminPort,
+	orders ordercontract.CustomerOrderSummaryReader,
+	projects projectcontract.ProjectService,
+	membership membershipcontract.Reader,
+	growth ordercontract.CustomerGrowthReader,
+	segments ordercontract.CustomerSegmentReader,
+	rfm ordercontract.CustomerRfmReader,
+	cohort ordercontract.CustomerCohortReader,
+	membershipAdmin membershipcontract.AssignmentAdminPort,
+	membershipTiers membershipcontract.TierAdminPort) {
+	if pages == nil {
+		return
+	}
+
+	h := NewCustomerPageHandle(users, orders, projects, CustomerPagePorts{
+		Membership:      membership,
+		Growth:          growth,
+		Segments:        segments,
+		Rfm:             rfm,
+		Cohort:          cohort,
+		MembershipAdmin: membershipAdmin,
+		MembershipTiers: membershipTiers,
+	})
+
+	pages.GET("/customers",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomersPage)
+
+	pages.GET("/customers/overview",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerOverviewPage)
+
+	pages.GET("/customers/rfm",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerRfmPage)
+
+	pages.GET("/customers/cohort",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerCohortPage)
+
+	pages.GET("/customers/detail",
+		mw.PageAuthz("/api/customer/list"),
+		h.CustomerDetailPage)
+}
+
 // RegisterTools 把 user 的 MCP 工具注册到应用工具表。
 func (m *UserModule) RegisterTools(reg *mcp.Registry) error {
 	return usermcp.RegisterCustomerTools(reg, m.Service)
+}
+
+func VisitorCSRFMiddleware() gin.HandlerFunc {
+	check := builtin.CSRFMiddlewareWith(userCSRFStore{})
+	return func(c *gin.Context) {
+		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
+		if err != nil {
+			response.ErrorWithMessage(c, http.StatusInternalServerError, userenums.ErrInternal)
+			c.Abort()
+			return
+		}
+		c.Set(usercontract.VisitorCSRFContextKey, token)
+		c.Header("X-CSRF-Token", token)
+		c.Header("Cache-Control", "no-store")
+		check(c)
+	}
 }

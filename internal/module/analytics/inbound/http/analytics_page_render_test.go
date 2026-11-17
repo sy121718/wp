@@ -2,7 +2,6 @@ package analyticshttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -279,7 +278,7 @@ func renderAnalyticsPage(t *testing.T, over map[string]any) string {
 			t.Errorf("页面渲染错误: %v", err.Err)
 		}
 	})
-	engine.GET("/admin/analytics", pageview.Slot(AnalyticsPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	engine.GET("/admin/analytics", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/analytics/analytics.html", data)
 	})
 	rec := httptest.NewRecorder()
@@ -298,7 +297,7 @@ func analyticsPageBody(t *testing.T, target string, resp *analyticscontract.Summ
 	}})
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.GET("/admin/analytics", pageview.Slot(AnalyticsPageTemplate, pageview.RenderPage), handle.AnalyticsPage)
+	engine.GET("/admin/analytics", handle.AnalyticsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	if rec.Code != http.StatusOK {

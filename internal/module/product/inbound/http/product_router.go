@@ -1,7 +1,6 @@
 package producthttp
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
+	producttasks "go_wp/internal/module/product/inbound/tasks"
 	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
 	productdetail "go_wp/internal/module/product/outbound/detailtemplate"
 	productinventory "go_wp/internal/module/product/outbound/inventory"
@@ -32,27 +32,11 @@ import (
 	"gorm.io/gorm"
 )
 
-const (
-	ProductListPageTemplate    = "admin/product/products.html"
-	ProductNewPageTemplate     = "admin/product/products_new.html"
-	ProductEditPageTemplate    = "admin/product/product_edit.html"
-	ProductDetailPageTemplate  = "admin/product/product_detail.html"
-	ProductPricingPageTemplate = "admin/product/product_pricing.html"
-
-	ProductPublishRecordPageTemplate  = "admin/product/product_publish_records.html"
-	ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
-	ProductAttributesPageTemplate     = "admin/product/product_attributes.html"
-	ProductCategoriesPageTemplate     = "admin/product/product_categories.html"
-	ProductBrandsPageTemplate         = "admin/product/product_brands.html"
-	ProductTagsPageTemplate           = "admin/product/product_tags.html"
-	ProductTranslationsPageTemplate   = "admin/product/product_translations.html"
-)
-
-// SetupProductRoutes 挂商品 API 与访客公开面。
+// setupProductRoutes 挂商品 API 与访客公开面，是模块唯一的 HTTP 装配入口。
 //
 // Service 由应用启动层构造并按契约交出；这里只建写入口句柄、挂路由。详情模板
 // 写入口的依赖（内容模板 / 自动发布实例 / 工程）也由启动层按构造参数传入。
-func SetupProductRoutes(api *mw.RouteGroup, router *gin.Engine, registry *mw.Registry,
+func setupProductRoutes(api *mw.RouteGroup, router *gin.Engine, registry *mw.Registry,
 	svc productcontract.ProductService, reader productcontract.ProductPageReader,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
 	presentations presentationcontract.PresentationService,
@@ -73,28 +57,31 @@ func SetupProductRoutes(api *mw.RouteGroup, router *gin.Engine, registry *mw.Reg
 	registerProductTaxonomyAPI(g, handle)
 	registerProductTagAPI(g, handle)
 	registerProductPricingAPI(g, handle)
-	registerProductPublishHistoryAPI(g, NewPublishAttemptHandle(reader))
+	registerProductPublishHistoryAPI(g, &publishAttemptHandle{reader: reader})
 
-	SetupProductPublicRoutes(registry, router, svc)
-	SetupProductCatalogRoutes(registry, router, svc)
-	SetupProductOptionsRoutes(registry, router, svc)
+	registerProductPublicRoutes(registry, router, svc)
+	registerProductCatalogRoutes(registry, router, svc)
+	registerProductOptionsRoutes(registry, router, svc)
 	return handle
 }
 
-func SetupProductPublicRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicVariantReader) {
+func registerProductPublicRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicVariantReader) {
 	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/product/variants", builtin.RequestRateLimitMiddleware(90, time.Minute), NewProductPublicHandle(svc).Variants)
 }
 
-func SetupProductCatalogRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicCatalogReader) {
+func registerProductCatalogRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicCatalogReader) {
 	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/product/catalog", builtin.RequestRateLimitMiddleware(90, time.Minute), NewProductCatalogHandle(svc).List)
 }
 
-func registerProductPublishHistoryAPI(g *mw.RouteGroup, handle *PublishAttemptHandle) {
-	g.GET("/publish-attempts", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.ProductPublishAttempts)
+func registerProductOptionsRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicProductOptionsReader) {
+	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), (&ProductOptionsHandle{svc: svc}).Get)
+}
+
+func registerProductPublishHistoryAPI(g *mw.RouteGroup, handle *publishAttemptHandle) {
+	g.GET("/publish-attempts", pageview.HTMLFragment, handle.ProductPublishAttempts)
 }
 
 func registerProductCoreAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.GET("/list", handle.List)
 	g.GET("/get", handle.Get)
 	g.POST("/create", pageview.HTMLFragment, handle.Create)
@@ -110,12 +97,11 @@ func registerProductCoreAPI(g *mw.RouteGroup, handle *ProductHandle) {
 
 	g.POST("/variant/save", handle.SaveVariantList)
 
-	g.POST("/rating/add", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.AddRating)
-	g.POST("/rating/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.DeleteRating)
+	g.POST("/rating/add", pageview.HTMLFragment, handle.AddRating)
+	g.POST("/rating/delete", pageview.HTMLFragment, handle.DeleteRating)
 }
 
 func registerProductDetailTemplateAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.POST("/detail-template/reapply-preset", pageview.HTMLFragment, handle.ReapplyDetailTemplatePreset)
 	g.POST("/detail-template/rollback-document", pageview.HTMLFragment, handle.RollbackDetailTemplateDocument)
 	g.POST("/detail-template/create", pageview.HTMLFragment, handle.CreateDetailTemplate)
@@ -125,7 +111,6 @@ func registerProductDetailTemplateAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 func registerProductAttributeAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.GET("/attribute/list", handle.ListAttributes)
 	g.GET("/attribute/get", handle.GetAttribute)
 	g.POST("/attribute/create", pageview.HTMLFragment, handle.CreateAttribute)
@@ -137,7 +122,6 @@ func registerProductAttributeAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 func registerProductTaxonomyAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.GET("/category/list", handle.ListCategories)
 	g.GET("/category/parents", handle.ProductCategoryParents)
 	g.GET("/category/get", handle.GetCategory)
@@ -154,7 +138,6 @@ func registerProductTaxonomyAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 func registerProductTagAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.GET("/tag/list", handle.ListTags)
 	g.GET("/tag/get", handle.GetTag)
 	g.GET("/tag/products", handle.ListTagProducts)
@@ -167,10 +150,9 @@ func registerProductTagAPI(g *mw.RouteGroup, handle *ProductHandle) {
 }
 
 func registerProductPricingAPI(g *mw.RouteGroup, handle *ProductHandle) {
-
 	g.GET("/pricing/rules", handle.ListPricingRuleTypes)
 	g.GET("/pricing/roundings", handle.ListPricingRoundingOptions)
-	g.POST("/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.PreviewPricing)
+	g.POST("/pricing/preview", pageview.HTMLFragment, handle.PreviewPricing)
 	g.POST("/pricing/apply", pageview.HTMLFragment, handle.ApplyPricing)
 
 	g.POST("/bulk-pricing", pageview.HTMLFragment, handle.BulkPricing)
@@ -178,7 +160,8 @@ func registerProductPricingAPI(g *mw.RouteGroup, handle *ProductHandle) {
 	g.GET("/pricing/adjustment", handle.GetPriceAdjustment)
 }
 
-func SetupProductPages(reg *mw.Registry, pages *gin.RouterGroup, api *mw.RouteGroup,
+// setupProductPages 挂商品后台页面与页面读 / 评分入口，只由 setupProductRoutes 调用。
+func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	products productcontract.ProductService,
 	reader productcontract.ProductPageReader,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
@@ -193,12 +176,12 @@ func SetupProductPages(reg *mw.Registry, pages *gin.RouterGroup, api *mw.RouteGr
 		presentations, presentations, pageSvc, contentSvc)
 
 	registerProductReadAPI(api.Group("/product"), productPages)
-	registerProductListPages(reg, pages, productPages)
-	registerProductTemplatePages(reg, pages, productPages)
-	registerProductAttributePages(reg, pages, productPages)
-	registerProductTaxonomyPages(reg, pages, productPages)
-	registerProductTagPages(reg, pages, productPages)
-	registerProductPricingPages(reg, pages, productPages)
+	registerProductListPages(pages, productPages)
+	registerProductTemplatePages(pages, productPages)
+	registerProductAttributePages(pages, productPages)
+	registerProductTaxonomyPages(pages, productPages)
+	registerProductTagPages(pages, productPages)
+	registerProductPricingPages(pages, productPages)
 	return productPages
 }
 
@@ -209,110 +192,52 @@ func registerProductReadAPI(g *mw.RouteGroup, handle *ProductPageHandle) {
 	g.POST("/brand/seo-score", handle.BrandSeoScore)
 }
 
-func registerProductListPages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
+func registerProductListPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/products", mw.PageAuthz("/api/product/list"), productPages.ProductsPage)
 
-	pages.GET("/products", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductsPage)
+	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), productPages.ProductNewPage)
 
-	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), pageview.UseRenderer(pageview.RenderPage), productPages.ProductNewPage)
+	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), productPages.ProductDetailPage)
 
-	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductDetailPage)
+	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), productPages.ProductEditPage)
 
-	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), pageview.UseRenderer(pageview.RenderPage), productPages.ProductEditPage)
-
-	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductPublishRecordPage)
+	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), productPages.ProductPublishRecordPage)
 
 	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), productPages.ProductPreviewFrame)
-
 }
 
-func registerProductTemplatePages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
-
-	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductDetailTemplatePage)
+func registerProductTemplatePages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), productPages.ProductDetailTemplatePage)
 
 	pages.POST("/products/template/preview", builtin.CasbinMiddlewareForPath("/api/presentation/preview"), productPages.ProductDetailTemplatePreview)
-
 }
 
-func registerProductAttributePages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
-
-	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductAttributesPage)
-
+func registerProductAttributePages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), productPages.ProductAttributesPage)
 }
 
-func registerProductTaxonomyPages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
+func registerProductTaxonomyPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), productPages.ProductCategoriesPage)
 
-	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductCategoriesPage)
-
-	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductBrandsPage)
-
+	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), productPages.ProductBrandsPage)
 }
 
-func registerProductTagPages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
-
-	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductTagsPage)
-
+func registerProductTagPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), productPages.ProductTagsPage)
 }
 
-func registerProductPricingPages(reg *mw.Registry, pages *gin.RouterGroup, productPages *ProductPageHandle) {
-
-	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), productPages.ProductPricingPage)
-
+func registerProductPricingPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
+	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), productPages.ProductPricingPage)
 }
 
-func SetupProductTranslationRoutes(apiRoot *mw.RouteGroup, adminPages *gin.RouterGroup,
+// setupProductTranslationRoutes 挂商品译文工作台的页面与保存入口。
+func setupProductTranslationRoutes(apiRoot *mw.RouteGroup, adminPages *gin.RouterGroup,
 	products productcontract.ProductService) *ProductTranslationHandle {
 	handle := NewProductTranslationHandle(products)
-	adminPages.GET("/products/translations", mw.PageAuthz("/api/product/list"), pageview.UseRenderer(pageview.RenderPage), handle.ProductTranslations)
+	adminPages.GET("/products/translations", mw.PageAuthz("/api/product/list"), handle.ProductTranslations)
 
-	apiRoot.Group("/product").POST("/translations/save", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.SaveProductTranslations)
+	apiRoot.Group("/product").POST("/translations/save", pageview.HTMLFragment, handle.SaveProductTranslations)
 	return handle
-}
-
-const variantSelectionPrefix = "attr:"
-
-type ProductPageHandle struct {
-	products productcontract.ProductService
-
-	reader productcontract.ProductPageReader
-
-	templates contenttemplatecontract.ContentTemplateService
-	instances ProductDetailTemplatePort
-
-	modePort ProductDetailTemplateModePort
-
-	seoPages    pagecontract.PageService
-	seoContents contentcontract.ContentService
-}
-
-// NewProductPageHandle 交出商品后台页面句柄：渲染所需的跨模块端口全部是构造实参，
-// 句柄不再接受运行期注入；商品 service 的端口回填由应用启动层直接对它做。
-func NewProductPageHandle(products productcontract.ProductService,
-	reader productcontract.ProductPageReader,
-	templates contenttemplatecontract.ContentTemplateService,
-	instances ProductDetailTemplatePort,
-	modePort ProductDetailTemplateModePort,
-	seoPages pagecontract.PageService,
-	seoContents contentcontract.ContentService) *ProductPageHandle {
-	return &ProductPageHandle{
-		products: products, reader: reader,
-		templates: templates, instances: instances, modePort: modePort,
-		seoPages: seoPages, seoContents: seoContents,
-	}
-}
-
-type ProductHandle struct {
-	svc          productcontract.ProductService
-	templateDeps productservice.DetailTemplateDeps
-	modePort     presentationcontract.DetailTemplateModePort
-}
-
-func NewProductHandle(svc productcontract.ProductService, deps productservice.DetailTemplateDeps,
-	modePort presentationcontract.DetailTemplateModePort) *ProductHandle {
-	return &ProductHandle{svc: svc, templateDeps: deps, modePort: modePort}
-}
-
-func SetupProductOptionsRoutes(reg *mw.Registry, router *gin.Engine, svc productcontract.PublicProductOptionsReader) {
-	mw.NewRouteGroupIn(reg, router.Group("")).GET("/api/site/product/options", builtin.RequestRateLimitMiddleware(90, time.Minute), (&ProductOptionsHandle{svc: svc}).Get)
 }
 
 // RegisterProductSources 登记构建期实体源与集合源：
@@ -409,25 +334,6 @@ func registerTaxonomyTools(tools *mcp.Registry, svc productcontract.ProductServi
 	}
 }
 
-// ProductBackgroundTasks 交出商品的后台循环。
-//
-// outbox 消费依赖失效事件：应用启动层必须把它排在任务列表末尾启动，保证其它
-// 模块的失效来源都已就绪。
-func ProductBackgroundTasks(svc productcontract.ProductService) []lifecycle.BackgroundTask {
-	starter, ok := svc.(interface {
-		StartOutboxWorker(ctx context.Context, interval time.Duration) func()
-	})
-	if !ok {
-		panic("商品模块未提供依赖事件消费入口（StartOutboxWorker）")
-	}
-	return []lifecycle.BackgroundTask{{
-		Name: "product.outbox",
-		Start: func(ctx context.Context) func() {
-			return starter.StartOutboxWorker(ctx, 0)
-		},
-	}}
-}
-
 // ProductConfig 是 product 模块构造自身所需的依赖。
 type ProductConfig struct {
 	DB *gorm.DB
@@ -448,7 +354,7 @@ type ProductModule struct {
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(c ProductConfig) *ProductModule {
 	svc := productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore)
-	return &ProductModule{Service: svc, db: c.DB, tasks: ProductBackgroundTasks(svc)}
+	return &ProductModule{Service: svc, db: c.DB, tasks: producttasks.Tasks(svc)}
 }
 
 // ProductInventoryLink 是商品侧需要的库存能力集合。
@@ -514,11 +420,11 @@ type ProductSetupDeps struct {
 
 // Setup 挂载 product 的 API、后台页面与翻译入口。
 func (m *ProductModule) Setup(d ProductSetupDeps) {
-	SetupProductRoutes(d.API, d.Router, d.Registry, m.Service, m.Service,
+	setupProductRoutes(d.API, d.Router, d.Registry, m.Service, m.Service,
 		d.Templates, d.Presentations, d.Projects)
-	SetupProductPages(d.Registry, d.AdminPages, d.API, m.Service, m.Service,
+	setupProductPages(d.AdminPages, d.API, m.Service, m.Service,
 		d.Templates, d.Presentations, d.Pages, d.Content)
-	SetupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
+	setupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools, d.Idem)
 	}

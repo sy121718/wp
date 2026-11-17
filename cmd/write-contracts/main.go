@@ -175,7 +175,8 @@ func run(check bool) error {
 
 func runtimeWriteRoutes() ([]route, error) {
 	cmd := exec.Command("go", "test", "./internal/routers/", "-run", "^TestDumpRoutesForAudit$", "-count=1", "-v")
-	cmd.Env = append(os.Environ(), "WP_DUMP_ROUTES=1")
+	// 只读路由表，不需要在审计库上重放 seed 或结构变更。
+	cmd.Env = append(os.Environ(), "WP_DUMP_ROUTES=1", "WP_AUDIT_NO_SEED=1")
 	raw, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("导出运行时路由表失败（需要数据库；使用根目录 config.yaml 或显式 GOWP_AUDIT_CONFIG）：%w", err)

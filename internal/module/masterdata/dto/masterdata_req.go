@@ -1,5 +1,23 @@
 package masterdatadto
 
+// ChangesPageQuery 是变更记录页的查询串。
+//
+// Page / Limit 用字符串承接：非法或缺失由页面统一回落到默认分页，不因一个坏参数拒绝整页。
+type ChangesPageQuery struct {
+	Project    string `form:"project"`
+	EntityType string `form:"entityType"`
+	EntityID   string `form:"entityId"`
+	Field      string `form:"field"`
+	Action     string `form:"action"`
+	Keyword    string `form:"keyword"`
+	OperatorID string `form:"operatorId"`
+	Since      string `form:"since"`
+	Until      string `form:"until"`
+	View       string `form:"view"`
+	Page       string `form:"page"`
+	Limit      string `form:"limit"`
+}
+
 type ListChangeReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 

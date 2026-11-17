@@ -541,7 +541,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		want []string
 	}{
 		{
-			"func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {",
+			"func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {",
 			[]string{
 				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrBlockNotFound)",
 				"response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrBlockEncodeFailed)",
@@ -551,7 +551,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {",
+			"func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, rawEntityID, rawProjectID string) {",
 			[]string{
 				"response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplateEditNotAssembled)",
 				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrTemplateNotFound)",
@@ -563,7 +563,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 			},
 		},
 		{
-			"func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {",
+			"func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string) {",
 			[]string{
 				"response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrInstanceEditNotAssembled)",
 				"response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrInstanceNotFound)",

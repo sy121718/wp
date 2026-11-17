@@ -111,7 +111,10 @@ func newTrackingRouter(t *testing.T) (*gin.Engine, *fixture) {
 		},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	mailhttp.SetupTrackingRoutes(router, mailcontract.TrackingService(f.svc))
+	tracking := mailhttp.NewTrackingHandle(mailcontract.TrackingService(f.svc))
+	router.GET("/_t/o/:token", tracking.Open)
+	router.GET("/_t/c/:token", tracking.Click)
+	router.GET("/_t/u/:token", tracking.Unsubscribe)
 	return router, f
 }
 

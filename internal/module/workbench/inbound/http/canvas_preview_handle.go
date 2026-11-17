@@ -1,63 +1,83 @@
 package workbenchhttp
 
 import (
-	_ "embed"
-	"go_wp/internal/builder/extensions/presets"
-	"go_wp/pkg/binding"
-	json "go_wp/pkg/jsonx"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/builder/extensions/presets"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/upload"
+	pageview "go_wp/pkg/view"
 )
 
+func (h *Handle) previewTemplateTarget(c *gin.Context, templateID, projectID string) (tpl *contenttemplatedto.TemplateResp, ok bool) {
+	if !h.svc.ContentTemplatesReady() {
+		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplateEditNotAssembled)
+		return nil, false
+	}
+	tpl, err := h.svc.TemplateByID(c.Request.Context(), templateID, projectID)
+	if err != nil {
+		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrTemplateNotFound)
+		return nil, false
+	}
+	return tpl, true
+}
+
+// TemplatePreview 按查询串预览模板或呈现实例。
 func (h *Handle) TemplatePreview(c *gin.Context) {
-	if instanceID := strings.TrimSpace(c.Query("instance")); instanceID != "" {
-		h.renderInstancePreview(c, instanceID, c.Query("projectId"), nil, c.Query("editor") == "1")
+	req, err := binding.ParseQuery[workbenchdto.TemplatePreviewQueryReq](c)
+	if err != nil {
+		response.ParamError(c)
 		return
 	}
-	templateID := strings.TrimSpace(c.Query("template"))
+	withEditorBridge := req.Editor == "1"
+	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
+		h.renderInstancePreview(c, instanceID, req.ProjectID, nil, withEditorBridge)
+		return
+	}
+	templateID := strings.TrimSpace(req.Template)
 	if templateID == "" {
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrTemplateParamRequired)
 		return
 	}
-	projectID := c.Query("projectId")
+	projectID := req.ProjectID
 	tpl, ok := h.previewTemplateTarget(c, templateID, projectID)
 	if !ok {
 		return
 	}
 	if contenttemplatecontract.IsStructureTemplateType(tpl.EntityType) {
 
-		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, c.Query("editor") == "1")
+		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, withEditorBridge)
 		return
 	}
 	if h.templatePreview == nil {
 		response.ErrorWithMessage(c, http.StatusServiceUnavailable, workbenchenums.ErrContentTemplatePreviewNotAssembled)
 		return
 	}
-	entityType := strings.TrimSpace(c.Query("entityType"))
-	entityID := strings.TrimSpace(c.Query("entityId"))
+	entityType := strings.TrimSpace(req.EntityType)
+	entityID := strings.TrimSpace(req.EntityID)
 	if entityType == "" || entityID == "" {
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrPreviewParamsRequired)
 		return
 	}
-	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, nil,
-		c.Query("editor") == "1")
+	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, nil, withEditorBridge)
 }
 
+// TemplatePreviewDraft 用表单提交的草稿预览模板或实例。
 func (h *Handle) TemplatePreviewDraft(c *gin.Context) {
 	req, err := binding.ParseForm[workbenchdto.TemplatePreviewDraftReq](c)
 	if err != nil {
@@ -106,7 +126,7 @@ func (h *Handle) renderStructureTemplatePreview(c *gin.Context, document json.Ra
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrTemplateDocumentEmpty)
 		return
 	}
-	h.renderPreview(c, document, projectID, "", withEditorBridge, workbenchservice.PreviewDocStructureTemplate)
+	h.renderPreview(c, document, projectID, "", withEditorBridge, previewQueryLang(c), workbenchservice.PreviewDocStructureTemplate)
 }
 
 func (h *Handle) renderTemplatePreview(c *gin.Context, templateID, entityType, entityID, projectID string,
@@ -147,11 +167,12 @@ func (h *Handle) renderEntityPreview(c *gin.Context, req *presentationdto.Previe
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
 }
 
+// SetInstanceOverrideDeps 注入呈现实例服务；由模块构造期接齐。
 func (h *Handle) SetInstanceOverrideDeps(instances presentationcontract.PresentationService) {
 	h.instances = instances
 }
 
-func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {
+func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string) {
 	if h.instances == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).
 			Warn("实例编辑能力未装配")
@@ -159,7 +180,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {
 		return
 	}
 	ctx := c.Request.Context()
-	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: c.Query("projectId")})
+	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: projectID})
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
@@ -222,7 +243,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {
 		return
 	}
 
-	pageview.RenderTemplate(c, CanvasLayoutTemplate, &CanvasPageResp{
+	pageview.RenderPage(c, CanvasLayoutTemplate, &CanvasPageResp{
 		Title:      workbenchShortText(c, workbenchenums.TitleInstance),
 		PageID:     inst.ID,
 		IsBlock:    false,
@@ -242,6 +263,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {
 	})
 }
 
+// InstanceSave 保存实例的独立文档。
 func (h *Handle) InstanceSave(c *gin.Context) {
 	if h.instances == nil {
 

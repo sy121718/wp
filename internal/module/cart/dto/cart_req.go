@@ -40,6 +40,11 @@ type PaymentCallbackReq struct {
 	RawBody   []byte
 }
 
+// PaymentCallbackQueryReq 是支付回调的查询串形状。
+type PaymentCallbackQueryReq struct {
+	ProjectID string `form:"projectId"`
+}
+
 type CartCheckoutReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
 	Cookie    string `json:"-" form:"-"`

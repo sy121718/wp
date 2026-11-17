@@ -6,6 +6,7 @@ import (
 	adminservice "go_wp/internal/module/admin/service"
 	mailservice "go_wp/internal/module/mail/service"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/platform"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -132,7 +133,6 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 			adminAuthz := adminservice.NewService(db)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthz)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -144,9 +144,10 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			if v, cerr := config.GetViper(); cerr == nil && v != nil {
 				v.Set("app.secret", "qa-mail-split-routes-secret")
 			}
-			mailSvc := mailservice.NewService(db, "qa-mail-split-routes-secret")
-			mailhttp.SetupMailRoutes(authorizedAPI, mailSvc)
-			mailhttp.SetupMailPages(adminPages, mailSvc)
+			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
+				Registry: mw.NewRegistry(), AdminPages: adminPages}
+			adminhttp.SetupRoutes(p, adminAuthz, false)
+			mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: "qa-mail-split-routes-secret"}).Setup(p)
 		},
 	})
 	if err != nil {

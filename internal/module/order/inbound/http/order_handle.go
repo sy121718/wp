@@ -1,7 +1,9 @@
 package orderhttp
 
 import (
+	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -11,16 +13,90 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	orderservice "go_wp/internal/module/order/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
+const orderOperatorTypeAdmin = "admin"
+
+// OrderListPageTemplate 是订单列表页模板。
+const OrderListPageTemplate = "admin/order/orders.html"
+
+const orderErrScene = "order"
+
+// Handle 是订单后台 API 的控制器集合。
 type Handle struct {
 	svc ordercontract.OrderService
 }
 
+// NewHandle 构造订单后台 API 控制器。
 func NewHandle(svc ordercontract.OrderService) *Handle { return &Handle{svc: svc} }
+
+// StatusTabResp 是状态筛选标签：只交值与色调，文案由模板取词。
+type StatusTabResp struct {
+	Value string
+	Kind  string
+}
+
+// StatusLabelFact 是状态到词条的事实，模板按请求语言取词。
+type StatusLabelFact struct {
+	Key      string
+	Fallback string
+}
+
+// OrderListPageResp 是订单列表页的渲染数据。
+type OrderListPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Orders []*orderdto.OrderResp
+	Counts map[string]int64
+	Total  int64
+	Detail *orderdto.OrderDetailResp
+
+	StatusTabs []StatusTabResp
+	CountsAll  int64
+
+	OrderStatusLabel func(string) string
+
+	CountryLabel func(string) string
+
+	FilterStatus  string
+	FilterKeyword string
+	FilterPayment string
+
+	FulfillmentTabs []StatusTabResp
+
+	FulfillmentCounts map[string]int64
+
+	FulfillmentLabels map[string]StatusLabelFact
+	FilterFulfillment string
+
+	CreatedViaValues []string
+	FilterCreatedVia string
+
+	CreatedViaLabels map[string]StatusLabelFact
+
+	LoadErr string
+
+	ListQuery string
+
+	Page  int
+	Limit int
+
+	Pagination pagination.Page
+}
 
 func operatorFromContext(c *gin.Context) (id uint64, name string) {
 	name = strings.TrimSpace(builtin.GetUsername(c))
@@ -41,6 +117,7 @@ func operatorFromContext(c *gin.Context) (id uint64, name string) {
 	return id, name
 }
 
+// CreateOrder 创建订单（JSON 数据出口）。
 func (h *Handle) CreateOrder(c *gin.Context) {
 	req, err := binding.ParseJSON[orderdto.CreateOrderReq](c)
 	if err != nil {
@@ -62,6 +139,7 @@ func (h *Handle) CreateOrder(c *gin.Context) {
 	response.SuccessWithMessage(c, orderenums.MsgCreateSuccess, res)
 }
 
+// GetOrder 取一条订单（JSON 数据出口）。
 func (h *Handle) GetOrder(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
@@ -80,6 +158,7 @@ func (h *Handle) GetOrder(c *gin.Context) {
 	response.Success(c, res)
 }
 
+// ListOrders 列出订单（JSON 数据出口）。
 func (h *Handle) ListOrders(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.ListOrderReq](c)
 	if err != nil {
@@ -94,6 +173,7 @@ func (h *Handle) ListOrders(c *gin.Context) {
 	response.Success(c, res)
 }
 
+// ChangeStatus 流转订单状态（HTML 片段出口）。
 func (h *Handle) ChangeStatus(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
@@ -123,6 +203,7 @@ func (h *Handle) ChangeStatus(c *gin.Context) {
 	orderWriteOK(c, "ordStChanged")
 }
 
+// CancelOrder 取消订单（HTML 片段出口）。
 func (h *Handle) CancelOrder(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	if orderBulkFormIDs(c) != nil {
@@ -148,6 +229,7 @@ func (h *Handle) CancelOrder(c *gin.Context) {
 	orderWriteOK(c, "ordCancelled")
 }
 
+// RefundOrder 退款订单（HTML 片段出口）。
 func (h *Handle) RefundOrder(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	form, err := binding.ParseForm[orderdto.OrderRefundForm](c)
@@ -173,6 +255,7 @@ func (h *Handle) RefundOrder(c *gin.Context) {
 	orderWriteOK(c, "ordRefunded")
 }
 
+// ListItems 列出订单明细（JSON 数据出口）。
 func (h *Handle) ListItems(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
@@ -191,6 +274,7 @@ func (h *Handle) ListItems(c *gin.Context) {
 	response.Success(c, res.Items)
 }
 
+// ListLogs 列出订单日志（JSON 数据出口）。
 func (h *Handle) ListLogs(c *gin.Context) {
 	req, err := binding.ParseQuery[orderdto.GetOrderReq](c)
 	if err != nil {
@@ -209,275 +293,7 @@ func (h *Handle) ListLogs(c *gin.Context) {
 	response.Success(c, res.Logs)
 }
 
-func (h *Handle) ListCoupons(c *gin.Context) {
-	req, err := binding.ParseQuery[orderdto.CouponListReq](c)
-	if err != nil {
-		response.ParamError(c)
-		return
-	}
-	res, err := h.svc.ListCoupons(c.Request.Context(), req)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) GetCoupon(c *gin.Context) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Query("couponId")), 10, 64)
-	if err != nil || id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
-		return
-	}
-	res, err := h.svc.GetCoupon(c.Request.Context(), id)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) CreateCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[orderdto.CouponSaveReq](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req.StartsAt = couponTimeInputValue(req.StartsAt)
-	req.EndsAt = couponTimeInputValue(req.EndsAt)
-	applyCouponOperator(c, req)
-	if _, err := h.svc.CreateCoupon(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteResultNav(c, "ordCpCreated", couponBackURL(c, req.ProjectID))
-}
-
-func (h *Handle) UpdateCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		h.couponToggleBulk(c)
-		return
-	}
-	req, err := binding.ParseForm[orderdto.CouponSaveReq](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if req.ID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req.StartsAt = couponTimeInputValue(req.StartsAt)
-	req.EndsAt = couponTimeInputValue(req.EndsAt)
-	applyCouponOperator(c, req)
-	if _, err := h.svc.UpdateCoupon(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteResultNav(c, "ordCpUpdated", couponBackURL(c, req.ProjectID))
-}
-
-func (h *Handle) DeleteCoupon(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		h.couponDeleteBulk(c)
-		return
-	}
-	form, err := binding.ParseForm[orderdto.CouponDeleteForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.ID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if err := h.svc.DeleteCoupon(c.Request.Context(), form.ID); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordCpDeleted")
-}
-
-func (h *Handle) ValidateCoupon(c *gin.Context) {
-	req, err := binding.ParseQuery[orderdto.CouponValidateReq](c)
-	if err != nil {
-		response.ParamError(c)
-		return
-	}
-	res, err := h.svc.ValidateCoupon(c.Request.Context(), req)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) ListCouponRedemptions(c *gin.Context) {
-	req, err := binding.ParseQuery[orderdto.CouponRedemptionListReq](c)
-	if err != nil {
-		response.ParamError(c)
-		return
-	}
-	res, err := h.svc.ListCouponRedemptions(c.Request.Context(), req)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) AuditCouponCounts(c *gin.Context) {
-	req, err := binding.ParseQuery[orderdto.CouponCountAuditReq](c)
-	if err != nil {
-		response.ParamError(c)
-		return
-	}
-	res, err := h.svc.AuditCouponCounts(c.Request.Context(), req)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	response.Success(c, res)
-}
-
-// localizeReturnLabels 给退货列表/详情补状态文案。
-//
-// 这是**数据接口**（response.Success 直接把 ReturnResp 交给调用方），状态文案是
-// 该字段的对外内容，因此取词走 pkg/response 的正式口，不在这里自建 i18n 闭包。
-func localizeReturnLabels(c *gin.Context, resps ...*orderdto.ReturnResp) {
-	for _, r := range resps {
-		if r == nil {
-			continue
-		}
-		key, fallback := orderenums.ReturnStatusLabel(r.Status)
-		r.StatusLabel = response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
-	}
-}
-
-func (h *Handle) ListReturns(c *gin.Context) {
-	req, err := binding.ParseQuery[orderdto.ReturnListReq](c)
-	if err != nil {
-		response.ParamError(c)
-		return
-	}
-	res, err := h.svc.ListReturns(c.Request.Context(), req)
-	if err != nil {
-		response.ErrorAuto(c, http.StatusBadRequest, "order", err)
-		return
-	}
-	if res != nil {
-		localizeReturnLabels(c, res.List...)
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) GetReturn(c *gin.Context) {
-	id, err := strconv.ParseUint(strings.TrimSpace(c.Query("returnId")), 10, 64)
-	if err != nil || id == 0 {
-		response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInvalidParam)
-		return
-	}
-	res, gerr := h.svc.GetReturn(c.Request.Context(), id)
-	if gerr != nil {
-
-		if msg := orderFacingText(gerr.Error()); msg != "" {
-			response.ErrorWithMessage(c, http.StatusBadRequest, msg)
-		} else {
-			response.ErrorWithMessage(c, http.StatusBadRequest, orderenums.ErrInternal)
-		}
-		return
-	}
-	if res != nil {
-		localizeReturnLabels(c, res.Return)
-	}
-	response.Success(c, res)
-}
-
-func (h *Handle) ApproveReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		h.returnBulkApprove(c)
-		return
-	}
-	form, err := binding.ParseForm[orderdto.ReturnReviewForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req := &orderdto.ReturnReviewReq{
-		ReturnID:      form.ReturnID,
-		Remark:        form.Remark,
-		AutoReceive:   form.AutoReceive,
-		WarehouseID:   form.WarehouseID,
-		TransactionID: form.TransactionID,
-	}
-	applyReturnOperator(c, req)
-	if _, err := h.svc.ApproveReturn(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordRetApproved")
-}
-
-func (h *Handle) RejectReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		h.returnBulkReject(c)
-		return
-	}
-	form, err := binding.ParseForm[orderdto.ReturnReviewForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req := &orderdto.ReturnReviewReq{ReturnID: form.ReturnID, Remark: form.Remark}
-	applyReturnOperator(c, req)
-	if _, err := h.svc.RejectReturn(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordRetRejected")
-}
-
-func (h *Handle) ReceiveReturn(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
-	form, err := binding.ParseForm[orderdto.ReturnReceiveForm](c)
-	if err != nil {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	if form.ReturnID == 0 {
-		orderWriteBadInput(c, orderenums.ErrInvalidParam)
-		return
-	}
-	req := &orderdto.ReturnReceiveReq{
-		ReturnID:      form.ReturnID,
-		WarehouseID:   form.WarehouseID,
-		Remark:        form.Remark,
-		TransactionID: form.TransactionID,
-	}
-	id, name := operatorFromContext(c)
-	req.OperatorType = "admin"
-	req.OperatorID = id
-	req.OperatorName = name
-	if _, err := h.svc.ReceiveReturn(c.Request.Context(), req); err != nil {
-		orderWriteFail(c, err)
-		return
-	}
-	orderWriteOK(c, "ordRetReceived")
-}
-
+// UpdateOrderNote 保存后台备注（HTML 片段出口）。
 func (h *Handle) UpdateOrderNote(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	form, err := binding.ParseForm[orderdto.OrderNoteForm](c)
@@ -501,15 +317,579 @@ func (h *Handle) UpdateOrderNote(c *gin.Context) {
 	orderWriteOK(c, "ordNoteSaved")
 }
 
-func applyReturnOperator(c *gin.Context, req *orderdto.ReturnReviewReq) {
-	id, name := operatorFromContext(c)
-	req.OperatorType = "admin"
-	req.OperatorID = id
-	req.OperatorName = name
+// ---------------------------------------------------------------- 订单列表页
+
+type orderPageHandle struct {
+	orders   ordercontract.OrderService
+	projects projectcontract.ProjectService
+
+	dict sysconfigcontract.DictReader
 }
 
-func applyCouponOperator(c *gin.Context, req *orderdto.CouponSaveReq) {
-	id, name := operatorFromContext(c)
-	req.OperatorID = id
-	req.OperatorName = name
+// NewOrderPageHandle 构造订单列表页控制器。
+func NewOrderPageHandle(orders ordercontract.OrderService, projects projectcontract.ProjectService,
+	dict sysconfigcontract.DictReader) *orderPageHandle {
+	return &orderPageHandle{orders: orders, projects: projects, dict: dict}
+}
+
+type orderFilter struct {
+	Status string
+
+	Keyword string
+
+	PaymentMethod string
+
+	CreatedVia string
+
+	Fulfillment string
+
+	OrderID uint64
+}
+
+var orderStatusValues = []string{
+	"", "pending", "paid", "shipped", "completed", "cancelled", "refunded",
+}
+
+// OrdersPage 渲染订单列表页。
+func (h *orderPageHandle) OrdersPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	query, err := binding.ParseQuery[orderdto.OrderListPageQuery](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+
+	projects, loadErr := h.projects.List(ctx)
+
+	loadErrText := ""
+	if loadErr != nil {
+		projects = nil
+		loadErrText = orderFacingError(c, loadErr)
+	}
+
+	selected := ""
+	if loadErr == nil {
+		selected = strings.TrimSpace(query.Project)
+		if selected == "" && len(projects) > 0 {
+			selected = projects[0].ID
+		}
+	}
+
+	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
+	filter := orderFilterOf(query)
+	data := h.ordersPageData(c, selected, filter, page, limit, loadErrText)
+	orders := data.Orders
+
+	view := &OrderListPageResp{
+		Title:           orderenums.OrdersHeading,
+		Menu:            "orders",
+		Projects:        projects,
+		SelectedProject: selected,
+
+		Orders: orders,
+		Counts: data.Counts,
+		Total:  data.Total,
+		Detail: data.Detail,
+
+		StatusTabs: orderStatusTabs(),
+
+		CountsAll: countsAll(data.Counts),
+
+		OrderStatusLabel: orderStatusLabelFunc(c),
+		FilterStatus:     filter.Status,
+
+		FulfillmentTabs:   fulfillmentTabs(),
+		FulfillmentLabels: fulfillmentPageFacts(filter.Fulfillment, orders),
+		FilterFulfillment: filter.Fulfillment,
+		CreatedViaValues:  createdViaValues,
+		FilterCreatedVia:  filter.CreatedVia,
+		CreatedViaLabels:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+
+		FilterKeyword:     filter.Keyword,
+		FilterPayment:     filter.PaymentMethod,
+		FulfillmentCounts: data.FulfillmentCounts,
+
+		LoadErr: data.LoadErr,
+
+		ListQuery: orderListQuery(selected, filter, page, limit),
+
+		CountryLabel: countryLabelFunc(c, h.dict),
+		Page:         page,
+		Limit:        limit,
+	}
+
+	view.Pagination = pagination.Page{
+		Total: data.Total, Page: page, Limit: limit,
+		Base: backpath.WithParams("/admin/orders", map[string]string{
+			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
+			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
+			"fulfillment": filter.Fulfillment,
+		}),
+	}
+	pageview.RenderPage(c, OrderListPageTemplate, view)
+}
+
+func orderFilterOf(query *orderdto.OrderListPageQuery) orderFilter {
+	return orderFilter{
+		Status:        strings.TrimSpace(query.Status),
+		Keyword:       strings.TrimSpace(query.Keyword),
+		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
+		CreatedVia:    strings.TrimSpace(query.CreatedVia),
+		Fulfillment:   strings.TrimSpace(query.Fulfillment),
+		OrderID:       orderQueryID(query.OrderID),
+	}
+}
+
+func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter orderFilter,
+	page, limit int, loadErrText string) *OrderListPageResp {
+	ctx := c.Request.Context()
+
+	out := &OrderListPageResp{
+		LoadErr:           loadErrText,
+		Counts:            countsFilled(nil, orderStatusValues),
+		FulfillmentCounts: countsFilled(nil, orderenums.FulfillmentStatuses),
+	}
+	if selected == "" {
+		return out
+	}
+	list, lerr := h.orders.ListOrders(ctx, &orderdto.ListOrderReq{
+		ProjectID:         selected,
+		Status:            filter.Status,
+		Keyword:           filter.Keyword,
+		PaymentMethod:     filter.PaymentMethod,
+		CreatedVia:        filter.CreatedVia,
+		FulfillmentStatus: filter.Fulfillment,
+		Offset:            pagination.PageOffset(page, limit),
+		Limit:             limit,
+	})
+	if lerr != nil {
+		out.LoadErr = firstNonEmpty(out.LoadErr, orderFacingError(c, lerr))
+		return out
+	}
+
+	out.Orders, out.Total = list.List, list.Total
+	out.Counts = countsFilled(list.Counts, orderStatusValues)
+	out.FulfillmentCounts = countsFilled(list.FulfillmentCounts, orderenums.FulfillmentStatuses)
+	if filter.OrderID == 0 {
+		return out
+	}
+	det, derr := h.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: selected, OrderID: filter.OrderID})
+	if derr != nil {
+		out.LoadErr = firstNonEmpty(out.LoadErr, orderFacingError(c, derr))
+		return out
+	}
+	out.Detail = det
+	return out
+}
+
+func orderListQuery(projectID string, filter orderFilter, page, limit int) string {
+	q := url.Values{}
+	set := func(key, value string) {
+		if strings.TrimSpace(value) != "" {
+			q.Set(key, value)
+		}
+	}
+	set("project", projectID)
+	set("keyword", filter.Keyword)
+	set("paymentMethod", filter.PaymentMethod)
+	set("createdVia", filter.CreatedVia)
+	if filter.OrderID > 0 {
+		set("orderId", strconv.FormatUint(filter.OrderID, 10))
+	}
+	if page > 0 {
+		set("page", strconv.Itoa(page))
+	}
+	if limit > 0 {
+		set("limit", strconv.Itoa(limit))
+	}
+	return q.Encode()
+}
+
+func countryLabelFunc(c *gin.Context, dict sysconfigcontract.DictReader) func(string) string {
+	label := countryLabelFn(c, dict)
+	if label == nil {
+		return func(code string) string { return strings.TrimSpace(code) }
+	}
+	return label
+}
+
+// ------------------------------------------------------------ 共享事实与出口
+
+func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
+	out := make(map[string]int64, len(keys))
+	for _, k := range keys {
+		out[k] = counts[k]
+	}
+	return out
+}
+
+func orderStatusTabs() []StatusTabResp {
+	tabs := make([]StatusTabResp, 0, len(orderStatusValues))
+	for _, v := range orderStatusValues {
+		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.OrderStatusTone(v)})
+	}
+	return tabs
+}
+
+func returnStatusTabs() []StatusTabResp {
+	tabs := make([]StatusTabResp, 0, len(returnStatusValues))
+	for _, v := range returnStatusValues {
+		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.ReturnStatusTone(v)})
+	}
+	return tabs
+}
+
+var createdViaValues = []string{"", "checkout", "admin", "api"}
+
+func fulfillmentTabs() []StatusTabResp {
+	tabs := make([]StatusTabResp, 0, len(orderenums.FulfillmentStatuses))
+	for _, v := range orderenums.FulfillmentStatuses {
+		tabs = append(tabs, StatusTabResp{Value: v, Kind: orderenums.FulfillmentTone(v)})
+	}
+	return tabs
+}
+
+func fulfillmentPageFacts(filterValue string, orders []*orderdto.OrderResp) map[string]StatusLabelFact {
+	list := append([]string(nil), orderenums.FulfillmentStatuses...)
+	list = append(list, filterValue)
+	for _, o := range orders {
+		if o != nil {
+			list = append(list, o.FulfillmentStatus)
+		}
+	}
+	return statusLabelFacts(list, orderenums.FulfillmentLabel)
+}
+
+type translate = func(key, fallback string) string
+
+func orderTr(c *gin.Context) translate {
+	return func(key, fallback string) string {
+		return response.ArgsText(c, key, fallback, nil)
+	}
+}
+
+type orderLabel struct{ key, fallback string }
+
+func orderLabelOf(tr translate, l orderLabel) string {
+	if tr == nil {
+		return l.fallback
+	}
+	return tr(l.key, l.fallback)
+}
+
+func countryLabelFn(c *gin.Context, dict sysconfigcontract.DictReader) func(string) string {
+	if c == nil || dict == nil {
+		return nil
+	}
+	ctx := c.Request.Context()
+	lang := response.RequestLanguage(c)
+	return func(code string) string {
+		code = strings.TrimSpace(code)
+		if code == "" {
+			return ""
+		}
+		if label := strings.TrimSpace(dict.CountryLabel(ctx, lang, code)); label != "" {
+			return label
+		}
+		return code
+	}
+}
+
+// orderPageWindow 解析页面分页事实：缺 page 时按 offset 回算页码。
+func orderPageWindow(pageRaw, limitRaw, offsetRaw string) (page, limit int) {
+	page, _ = strconv.Atoi(strings.TrimSpace(pageRaw))
+	limit, _ = strconv.Atoi(strings.TrimSpace(limitRaw))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 20
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	if strings.TrimSpace(pageRaw) != "" {
+		return page, limit
+	}
+	if offset, err := strconv.Atoi(strings.TrimSpace(offsetRaw)); err == nil && offset > 0 {
+		page = offset/limit + 1
+	}
+	return page, limit
+}
+
+func orderQueryID(raw string) uint64 {
+	id, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
+	if err != nil {
+		return 0
+	}
+	return id
+}
+
+// orderFacingMsg 把错误收成一条消息事实，取词留给出口。
+//
+// 允许上屏的只有 orderenums.UserFacingMessages 里的 key；其余一律归口成内部错误文案。
+func orderFacingMsg(c *gin.Context, err error) facing.Msg {
+	if err == nil {
+		return facing.Msg{}
+	}
+	if key := orderFacingText(err.Error()); key != "" {
+		// Key 与 Fallback 同值是有意的：词库查得到就用译文，查不到时
+		// response.ArgsText 会先看 fallback 是否等于 key，相等即整条归口
+		// 成内部错误文案 —— 这正是我们要的「不许裸 key 上屏」。
+		return facing.Msg{Key: key, Fallback: key}
+	}
+	// orderFacingText 白名单里有 ErrInternal 这个中文常量（不是 key），
+	// 它上面已经命中过；走到这里说明是真实失败，记日志再归口。
+	logger.Scene("order-page").With("path", c.Request.URL.Path).Error(err, "订单后台页处理失败")
+	return pageview.InternalMsg()
+}
+
+// orderFacingError 保留原签名：调用点都在页面 View 里填 LoadErr 字符串。
+//
+// nil 必须在进 MsgText 之前短路：空 Msg{} 会被 ArgsText 当成「缺词」，
+// 反过来产出一条内部错误文案 —— nil 不是错误，不该产出任何文案。
+func orderFacingError(c *gin.Context, err error) string {
+	if err == nil {
+		return ""
+	}
+	return response.MsgText(c, orderFacingMsg(c, err))
+}
+
+func orderFacingText(raw string) string {
+	msg := strings.TrimSpace(raw)
+	if msg == "" {
+		return ""
+	}
+	for _, allowed := range orderenums.UserFacingMessages {
+		if msg == allowed {
+			return msg
+		}
+	}
+	return ""
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// ---------------------------------------------------------------- 写出口
+
+var orderWriteFallback = map[string]string{
+	"ordSaved":        "已保存。",
+	"ordStChanged":    "订单状态已流转。",
+	"ordCancelled":    "订单已取消，未发货部分库存已归还。",
+	"ordRefunded":     "订单已退款。",
+	"ordNoteSaved":    "后台备注已保存。",
+	"ordCpDeleted":    "优惠码已删除。",
+	"ordShipped":      "已发货，库存已按明细扣减。",
+	"ordCarrierSaved": "承运商已保存。",
+	"ordRetApproved":  "退货申请已通过。",
+	"ordRetRejected":  "退货申请已拒绝。",
+	"ordRetReceived":  "退货已收货，库存与退款已处理。",
+}
+
+// orderWriteOK 输出纯成功消息：只有一句结论，走共享成功出口。
+func orderWriteOK(c *gin.Context, key string) {
+	pageview.SuccessMessage(c, key, orderWriteFallback[key])
+}
+
+// orderWriteResultNav 渲染带实体链接的结论片段。
+func orderWriteResultNav(c *gin.Context, key, href string) {
+	pageview.RenderFragment(c, "admin/order/order_write_result.html", map[string]any{"Key": key, "Href": href})
+}
+
+// orderWriteBadInput 把原生 binder / 表单校验的失败交给统一失败出口。
+func orderWriteBadInput(c *gin.Context, key string) {
+	orderWriteFail(c, facing.WithStatus(facing.New(key), http.StatusBadRequest))
+}
+
+// orderWriteFail 是 order 写端点的 HTML 失败出口。
+func orderWriteFail(c *gin.Context, err error) {
+	pageview.FailStatus(c, response.ErrorStatus(err), orderErrScene, err)
+}
+
+// orderBulkFail 是批量写被整批拒绝时的失败片段。
+func orderBulkFail(c *gin.Context, items []facing.BlockedItem) {
+	pageview.FailStatus(c, http.StatusConflict, orderErrScene,
+		&orderBulkRejectedError{items: items})
+}
+
+// orderWriteFailure 记录内部原因后走公共失败出口。
+func orderWriteFailure(c *gin.Context, err error, message string) {
+	orderLogWriteError(c, err, message)
+	orderWriteFail(c, err)
+}
+
+// orderBulkFailure 是批量写失败的完整出口：记录内部原因并整批拒绝。
+func orderBulkFailure(c *gin.Context, err error, message, firstID string) {
+	orderLogWriteError(c, err, message)
+	orderBulkFail(c, []facing.BlockedItem{{
+		ID:        firstID,
+		ReasonKey: orderenums.ErrBulkRejected,
+		Fallback:  orderFacingFallback(c, err),
+	}})
+}
+
+type orderBulkRejectedError struct {
+	items []facing.BlockedItem
+}
+
+func (e *orderBulkRejectedError) Error() string { return orderenums.ErrBulkRejected }
+
+func (e *orderBulkRejectedError) Facing() (string, string) {
+	return orderenums.ErrBulkRejected, ""
+}
+
+func (e *orderBulkRejectedError) BlockedItems() []facing.BlockedItem { return e.items }
+
+// orderNormalizeBulkIDs 把归一交给 service（去重与上限属于业务规则），
+// 这里只负责把失败事实交给共享出口。
+func orderNormalizeBulkIDs(c *gin.Context, ids []string) ([]string, bool) {
+	normalized, err := orderservice.NormalizeBatchIDs(ids)
+	if err != nil {
+		orderWriteFail(c, err)
+		return nil, false
+	}
+	return normalized, true
+}
+
+// orderBulkFormIDs 从表单读 ids；完全没有这个键时返回 nil。
+func orderBulkFormIDs(c *gin.Context) []string {
+	if c.Request == nil {
+		return nil
+	}
+	if err := c.Request.ParseMultipartForm(1 << 20); err != nil {
+		if perr := c.Request.ParseForm(); perr != nil {
+			return nil
+		}
+	}
+	vals, ok := c.Request.PostForm["ids"]
+	if !ok {
+		return nil
+	}
+	return orderdto.OrderBulkIDs(vals)
+}
+
+// orderLogWriteError 记录写失败的内部原因，对外只给声明词条。
+func orderLogWriteError(c *gin.Context, err error, message string) {
+	logger.Scene(orderErrScene).With("user_id", c.GetInt64("user_id")).Error(err, message)
+}
+
+// orderFacingFallback 取一条业务错误按请求语言取词后的兜底文案；非业务错误统一给内部错误。
+func orderFacingFallback(c *gin.Context, err error) string {
+	if key := orderFacingText(err.Error()); key != "" {
+		if text := response.TranslateMessage(c, key); text != key {
+			return text
+		}
+	}
+	return response.TranslateMessage(c, orderenums.ErrInternal)
+}
+
+// ------------------------------------------------------------ 批量写骨架
+
+// runOrderBulkWrite 是批量写端点的统一骨架：绑定 → 归一 → 投影 → 调用 → 出口。
+func runOrderBulkWrite[F, T any](c *gin.Context,
+	idsOf func(*F) []string,
+	build func(*gin.Context, *F, []string) ([]*T, bool),
+	call func(context.Context, []*T) error,
+	message string) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[F](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	ids, ok := orderNormalizeBulkIDs(c, idsOf(form))
+	if !ok {
+		return
+	}
+	reqs, ok := build(c, form, ids)
+	if !ok {
+		return
+	}
+	if err := call(c.Request.Context(), reqs); err != nil {
+		orderBulkFailure(c, err, message, ids[0])
+		return
+	}
+	pageview.Success(c)
+}
+
+// orderStatusBulk 是勾选多张订单的批量流转。
+func (h *Handle) orderStatusBulk(c *gin.Context) {
+	runOrderBulkWrite(c,
+		func(f *orderdto.OrderStatusForm) []string { return f.OrderIDs },
+		orderStatusBulkReqs,
+		func(ctx context.Context, reqs []*orderdto.ChangeStatusReq) error {
+			return h.svc.ChangeStatusBatch(ctx, reqs)
+		}, "批量流转订单失败")
+}
+
+func orderStatusBulkReqs(c *gin.Context, form *orderdto.OrderStatusForm,
+	ids []string) ([]*orderdto.ChangeStatusReq, bool) {
+	to := strings.TrimSpace(form.ToStatus)
+	if to == "" {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return nil, false
+	}
+	operatorID, operatorName := operatorFromContext(c)
+	return orderChangeStatusReqs(ids, to, form.Remark, operatorID, operatorName), true
+}
+
+func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
+	operatorName string) []*orderdto.ChangeStatusReq {
+	reqs := make([]*orderdto.ChangeStatusReq, 0, len(ids))
+	for _, rawID := range ids {
+		id, _ := strconv.ParseUint(rawID, 10, 64)
+		reqs = append(reqs, &orderdto.ChangeStatusReq{
+			OrderID:  id,
+			ToStatus: to,
+			Remark:   remark,
+
+			OperatorType: orderOperatorTypeAdmin,
+			OperatorID:   operatorID,
+			OperatorName: operatorName,
+		})
+	}
+	return reqs
+}
+
+// orderCancelBulk 是勾选多张订单的批量取消：备注即取消原因。
+func (h *Handle) orderCancelBulk(c *gin.Context) {
+	runOrderBulkWrite(c,
+		func(f *orderdto.OrderCancelForm) []string { return f.OrderIDs },
+		orderCancelBulkReqs,
+		func(ctx context.Context, reqs []*orderdto.CancelOrderReq) error {
+			return h.svc.CancelOrderBatch(ctx, reqs)
+		}, "批量取消订单失败")
+}
+
+func orderCancelBulkReqs(c *gin.Context, form *orderdto.OrderCancelForm,
+	ids []string) ([]*orderdto.CancelOrderReq, bool) {
+	// 批量取消的备注框就叫 remark；单条取消叫 reason。两者都接受，优先 remark。
+	reason := strings.TrimSpace(form.Remark)
+	if reason == "" {
+		reason = strings.TrimSpace(form.Reason)
+	}
+	if reason == "" {
+		orderWriteBadInput(c, orderenums.BulkCancelReasonRequired)
+		return nil, false
+	}
+	operatorID, operatorName := operatorFromContext(c)
+	reqs := make([]*orderdto.CancelOrderReq, 0, len(ids))
+	for _, rawID := range ids {
+		id, _ := strconv.ParseUint(rawID, 10, 64)
+		reqs = append(reqs, &orderdto.CancelOrderReq{
+			OrderID:      id,
+			Reason:       reason,
+			OperatorType: orderOperatorTypeAdmin,
+			OperatorID:   operatorID,
+			OperatorName: operatorName,
+		})
+	}
+	return reqs, true
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"net/http"
 
@@ -92,4 +93,18 @@ func stockRespond(c *gin.Context, run func() error) {
 		return
 	}
 	inventoryWriteOK(c)
+}
+
+func (h *Handle) StockAlert(c *gin.Context) {
+	query, err := binding.ParseQuery[inventorydto.StockAlertQueryReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	res, err := h.svc.StockAlert(c.Request.Context(), query.ProjectID)
+	if err != nil {
+		response.ErrorAuto(c, 400, "inventory", err)
+		return
+	}
+	response.Success(c, res)
 }

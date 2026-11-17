@@ -86,13 +86,10 @@ func editRouter(t *testing.T, h *navigationPageHandle) *gin.Engine {
 		}
 		c.Next()
 	})
-	r.GET("/admin/navigations/edit", pageview.Slot(NavigationEditFormTemplate, pageview.RenderBare), h.NavigationEditFragment)
-	r.POST("/admin/navigations/update", pageview.HTMLFragment,
-		pageview.Slot(NavigationEditFormTemplate, pageview.RenderBare), h.NavigationUpdate)
-	r.POST("/admin/navigations/panel", pageview.HTMLFragment,
-		pageview.Slot(NavigationEditFormTemplate, pageview.RenderBare), h.PanelSet)
-	r.POST("/admin/navigations/panel/create", pageview.HTMLFragment,
-		pageview.Slot(NavigationEditFormTemplate, pageview.RenderBare), h.PanelCreate)
+	r.GET("/admin/navigations/edit", pageview.HTMLFragment, h.NavigationEditFragment)
+	r.POST("/admin/navigations/update", pageview.HTMLFragment, h.NavigationUpdate)
+	r.POST("/admin/navigations/panel", pageview.HTMLFragment, h.PanelSet)
+	r.POST("/admin/navigations/panel/create", pageview.HTMLFragment, h.PanelCreate)
 	return r
 }
 

@@ -4,14 +4,17 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"go_wp/internal/middleware/builtin"
 	userservice "go_wp/internal/module/user/service"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
@@ -35,11 +38,20 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	router := gin.New()
 	users := userservice.NewService(f.db, f.mail, "go_wp")
-	if err := userhttp.SetupVisitorSessionStore(); err != nil {
+	userMod := userhttp.NewUserModule(userhttp.UserConfig{DB: f.db, Mail: f.mail, SiteName: "go_wp"})
+	p := &platform.Platform{Router: router, API: mw.NewRouteGroup(router.Group("/api")), Registry: mw.NewRegistry()}
+	if err := userMod.Setup(userhttp.UserSetupDeps{Platform: p}); err != nil {
 		t.Fatal(err)
 	}
-	userhttp.SetupUserRoutes(router, mw.NewRouteGroup(router.Group("/api")), users)
-	orderhttp.SetupOrderPublicRoutes(mw.NewRegistry(), router, f.orders, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
+	orderGroup := mw.NewRouteGroupIn(mw.NewRegistry(), router.Group("/api/site/orders",
+		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()))
+	orderGroup.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
+	orderHandle := orderhttp.NewPublicHandle(f.orders)
+	orderGroup.GET("", orderHandle.VisitorList)
+	orderGroup.GET("/detail", orderHandle.VisitorDetail)
+	orderGroup.GET("/returnable", orderHandle.VisitorReturnable)
+	orderGroup.GET("/returns", orderHandle.VisitorReturns)
+	orderGroup.POST("/returns", orderHandle.VisitorRequestReturn)
 	_, variant := f.addProduct(t, "订单JSON商品", 23.45, 10)
 	orderID, _, itemID := f.paidOrder(t, "order-json-owner@example.com", variant, 3)
 	otherOrder, _, _ := f.paidOrder(t, "order-json-other@example.com", variant, 1)

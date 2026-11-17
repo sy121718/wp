@@ -1,6 +1,7 @@
 package contenttemplatehttp
 
 import (
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	contentcontract "go_wp/internal/module/content/contract"
@@ -14,9 +15,10 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。
+// setupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。
 // 失效注入、主题设置候选与影响面注入也在启动层显式完成，模块内不再取容器。
-func SetupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.ContentTemplateService) {
+// 它只由 ContentTemplateModule.Setup 调用。
+func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.ContentTemplateService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -27,9 +29,26 @@ func SetupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.
 	g.POST("/update", handle.Update)
 
 	g.POST("/activate", pageview.HTMLFragment, handle.Activate)
-	g.POST("/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), handle.Delete)
+	g.POST("/delete", pageview.HTMLFragment, handle.Delete)
 	g.GET("/get", handle.Get)
 	g.GET("/list", handle.List)
+}
+
+// setupContentTemplatePages 挂内容模板后台页面；它只由 ContentTemplateModule.Setup 调用。
+func setupContentTemplatePages(adminPages *gin.RouterGroup,
+	templates contenttemplatecontract.ContentTemplateService,
+	projects projectcontract.ProjectService, products productcontract.ProductService,
+	contents contentcontract.ContentService) {
+	if adminPages == nil {
+		return
+	}
+	pageHandle := NewContentTemplatePageHandle(templates, projects, products, contents)
+
+	adminPages.GET("/content-templates",
+		mw.PageAuthz("/api/contenttemplate/list"),
+		pageHandle.ContentTemplatesPage)
+
+	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage)
 }
 
 // ContentTemplateConfig 是 contenttemplate 模块构造自身所需的依赖。
@@ -68,6 +87,6 @@ type ContentTemplateSetupDeps struct {
 
 // Setup 挂载 contenttemplate 的 API 与后台页面。
 func (m *ContentTemplateModule) Setup(d ContentTemplateSetupDeps) {
-	SetupContentTemplateRoutes(d.API, m.Service)
-	SetupContentTemplatePages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products, d.Contents)
+	setupContentTemplateRoutes(d.API, m.Service)
+	setupContentTemplatePages(d.AdminPages, m.Service, d.Projects, d.Products, d.Contents)
 }

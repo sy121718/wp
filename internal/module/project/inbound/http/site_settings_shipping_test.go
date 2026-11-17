@@ -212,12 +212,15 @@ func TestSiteSettingsWriteKeysAreRegistered(t *testing.T) {
 	if projectenums.ErrGA4IDInvalid != "ErrGA4IDInvalid" || projectenums.ErrProjectInternal != "ErrProjectInternal" {
 		t.Fatal("enums 常量值不再等于常量名：本判据的前提失效，需改为「名字 → 值」的显式映射")
 	}
-	src, err := os.ReadFile("project_page.go")
-	if err != nil {
-		t.Fatalf("读取站点设置页源码失败（路径假设变了要同步改）: %v", err)
-	}
 	re := regexp.MustCompile(`projectMsgOf\(projectenums\.([A-Za-z0-9_]+),`)
-	matches := re.FindAllStringSubmatch(string(src), -1)
+	var matches [][]string
+	for _, name := range []string{"project_handle.go", "project_settings_handle.go", "project_theme_handle.go", "project_theme_settings_handle.go"} {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatalf("读取站点设置页源码失败（路径假设变了要同步改）: %v", err)
+		}
+		matches = append(matches, re.FindAllStringSubmatch(string(src), -1)...)
+	}
 	if len(matches) == 0 {
 		t.Fatal("没有从源码里提取到任何受控文案出口：判据的空转形态（正则或调用形态变了）")
 	}

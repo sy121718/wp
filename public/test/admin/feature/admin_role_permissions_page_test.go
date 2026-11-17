@@ -2,12 +2,6 @@ package feature
 
 import (
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
-	"slices"
-	"strings"
-	"testing"
 	admindto "go_wp/internal/module/admin/dto"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
@@ -15,6 +9,12 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
 
 	"github.com/gin-gonic/gin"
 )
@@ -31,7 +31,7 @@ func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *gin.Engi
 
 func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *gin.Engine {
 	t.Helper()
-	handle := adminhttp.NewAdminPagesHandle(nil, svc, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
 	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),

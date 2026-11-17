@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"github.com/gin-gonic/gin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	adminservice "go_wp/internal/module/admin/service"
@@ -17,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
@@ -44,7 +45,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewAdminPagesHandle(svc, svc, svc, svc, svc, svc)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, svc, svc)
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *gin.Context) {

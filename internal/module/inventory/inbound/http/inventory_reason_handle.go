@@ -11,8 +11,19 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	bulkids "go_wp/pkg/bulkids"
+	"go_wp/pkg/response"
 )
 
+// InventoryReasonsPageTemplate 是变动原因字典页模板。
+const InventoryReasonsPageTemplate = "admin/inventory/inventory_reasons.html"
+
+// ReasonFormResp 是原因表单的渲染数据。
+type ReasonFormResp struct {
+	SelectedProject string
+	Directions      []any
+}
+
+// InventoryReasonsPage 渲染变动原因字典页。
 func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
@@ -20,7 +31,12 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	selected := strings.TrimSpace(c.Query("project"))
+	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	if qerr != nil {
+		response.ParamError(c)
+		return
+	}
+	selected := strings.TrimSpace(query.Project)
 	if selected == "" && len(projects) > 0 {
 		selected = projects[0].ID
 	}
@@ -29,7 +45,7 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	pageview.RenderTemplate(c, InventoryReasonsPageTemplate, &InventoryPageResp{
+	pageview.RenderPage(c, InventoryReasonsPageTemplate, &InventoryPageResp{
 		Menu:            "inventory-reasons",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -180,4 +196,15 @@ func (h *inventoryPageHandle) reasonEditFormFail(c *gin.Context, err error) {
 	}
 
 	inventoryFail(c, err)
+}
+
+// ReasonRowResp 是该域页面的渲染数据。
+type ReasonRowResp struct {
+	ID        string
+	Code      string
+	Name      string
+	Direction string
+	IsBuiltin bool
+	Status    string
+	Sort      int
 }

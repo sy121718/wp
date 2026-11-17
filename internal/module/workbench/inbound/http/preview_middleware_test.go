@@ -18,7 +18,7 @@ func TestPreviewStateBindingIsTemporaryAndClosed(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			router := gin.New()
 			var got source.PreviewState
-			router.GET("/preview", previewContext, func(c *gin.Context) { got = source.PreviewStateFrom(c.Request.Context()); c.Status(http.StatusOK) })
+			router.GET("/preview", PreviewContext, func(c *gin.Context) { got = source.PreviewStateFrom(c.Request.Context()); c.Status(http.StatusOK) })
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/preview"+tc.query, nil))
 			if rec.Code != tc.status || got != tc.want {

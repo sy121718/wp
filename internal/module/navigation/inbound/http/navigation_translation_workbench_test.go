@@ -7,7 +7,6 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -88,7 +87,6 @@ func newWorkbenchRouter(t *testing.T, nav navigationcontract.NavigationService) 
 	injectWorkbenchKindEntries(t)
 	router := newNavigationsPageTestRouter(t, nav, &pagePresentationProjectStub{})
 	router.GET("/admin/navigations/translations",
-		pageview.Slot(NavigationTranslationsTemplate, pageview.RenderPage),
 		NewNavigationTranslationHandle(nav, &pagePresentationProjectStub{}, nil).NavigationTranslations)
 	return router
 }

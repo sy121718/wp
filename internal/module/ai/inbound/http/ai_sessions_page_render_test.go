@@ -193,7 +193,7 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 	})
 	handle := NewSessionPageHandle(svc, providers)
 
-	router.GET("/admin/ai/sessions", pageview.Slot(SessionsPageTemplate, pageview.RenderPage), handle.SessionsPage)
+	router.GET("/admin/ai/sessions", handle.SessionsPage)
 	return router, httptest.NewRecorder()
 }
 

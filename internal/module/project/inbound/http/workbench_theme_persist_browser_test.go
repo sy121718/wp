@@ -87,9 +87,8 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	})
 	// 生产保存端点：真实处理器，失败与成功都走共享出口。
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment,
-		pageview.Slot(ThemeSettingsPageTemplate, pageview.RenderPage), h.SaveThemeSettings)
-	engine.POST("/workbench/global", pageview.HTMLFragment,
-		pageview.Slot(GlobalPanelFragmentTemplate, pageview.RenderBare), workbenchGlobalPanel)
+		pageview.HTMLPage, h.SaveThemeSettings)
+	engine.POST("/workbench/global", pageview.HTMLFragment, WorkbenchGlobalPanel)
 	engine.GET("/", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(persistenceShell(theme.ID)))
 	})

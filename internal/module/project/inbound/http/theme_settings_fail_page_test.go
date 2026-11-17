@@ -30,7 +30,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 与生产注册同形：同一条路由既服务后台普通表单，也服务工作台 HTMX。
 	engine.POST("/admin/themes/settings/save",
-		pageview.HTMLFragment, pageview.Slot(ThemeSettingsPageTemplate, pageview.RenderPage),
+		pageview.HTMLFragment, pageview.HTMLPage,
 		func(c *gin.Context) {
 			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 			data := &themeSettingsData{

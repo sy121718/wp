@@ -5,41 +5,9 @@
 #   handler pageview.Render(c, view)
 #   视图    dto 里的强类型结构体（字段名 = 模板契约）
 #
-# 为什么两级：总量挡住"整体变多"，文件级挡住"把代码从 A 搬到 B"——
-# 后者总量不变，但新代码已经去了不该去的地方。缺了文件级这就是个计数器。
-#
-# 计数口径见 scripts/page-view-scan.py：**按语句**判定"这条 gin.H 是不是要交给模板"。
-# 跨行的 JSON-RPC 载荷、空字面量、[]gin.H 容器都不计入 —— 它们不是页面视图。
-#
-# ## gin.H 那一半已经收口
-#
-# 全仓 gin.H 页面视图 **归零**：控制器现场拼 map 交给模板这个形态已经从代码里消失。
-#
-# ## c.HTML 的合法形态：HTMX 局部片段
-#
-# AGENTS.md「分层判据」第 59 行把两种出口都列为合法：控制器直接
-# `c.HTML(status, tpl, data)`，或经共享渲染基础设施。判据不是「出现 c.HTML 即欠账」，
-# 而是**这个出口是不是整页 GET**：
-#
-#   · 整页 GET 成功 → 必须走 PageSlot + pageview.Render（gin.H 那一半已归零）；
-#   · 写成功之后的 HTMX 局部替换 → 片段本来就该是 HTML，c.HTML 是合法写法。
-#
-# 因此本台账只守「gin.H 装配页面视图」与「页面的渲染出口是否走共享入口」，
-# 不把 HTMX 片段计成欠账。下方仍按 **双向精确匹配** 记账，防止片段数量无节制增长。
+# 当前全仓页面视图已清零：控制器不再用 gin.H 现场拼模板数据，也不再直接 c.HTML 整页。
+# 台账保留为双向精确匹配：一旦新文件重新引入 gin.H / c.HTML，判据立即变红。
 #
 # 格式：<文件> gin=<n> html=<n>；末行 --total 是本仓当前值（**双向精确匹配**）。
 
-internal/module/admin/inbound/http/admin_page.go gin=0 html=6
-internal/module/ai/inbound/http/ai_handle.go gin=5 html=4
-internal/module/ai/inbound/http/ai_write_handle.go gin=2 html=0
-internal/module/block/inbound/http/block_handle.go gin=0 html=1
-internal/module/block/inbound/http/block_page.go gin=0 html=1
-internal/module/comment/inbound/http/comment_handle.go gin=0 html=1
-internal/module/membership/inbound/http/membership_handle.go gin=0 html=1
-internal/module/navigation/inbound/http/navigation_page_handle.go gin=0 html=1
-internal/module/order/inbound/http/order_write_handle.go gin=1 html=1
-internal/module/product/inbound/http/product_score_handle.go gin=0 html=3
-internal/module/product/inbound/http/product_subject_handle.go gin=0 html=1
-internal/module/publication/inbound/http/seo_audit_handle.go gin=0 html=1
-
---total gin=8 html=20
+--total gin=0 html=0

@@ -193,9 +193,9 @@ func newCustomerTestEngine(h *customerPageHandle) *gin.Engine {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/customers", pageview.HTMLPage, pageview.Slot(CustomersListPageTemplate, pageview.RenderPage), h.CustomersPage)
-	engine.GET("/admin/customers/overview", pageview.HTMLPage, pageview.Slot(CustomerOverviewPageTemplate, pageview.RenderPage), h.CustomerOverviewPage)
-	engine.GET("/admin/customers/detail", pageview.HTMLPage, pageview.Slot(CustomerDetailPageTemplate, pageview.RenderPage), h.CustomerDetailPage)
+	engine.GET("/admin/customers", pageview.HTMLPage, h.CustomersPage)
+	engine.GET("/admin/customers/overview", pageview.HTMLPage, h.CustomerOverviewPage)
+	engine.GET("/admin/customers/detail", pageview.HTMLPage, h.CustomerDetailPage)
 	api := NewCustomerHandle(h.users)
 	engine.POST("/api/customer/status", pageview.HTMLFragment, api.SetCustomerStatus)
 	engine.POST("/api/customer/unlock", pageview.HTMLFragment, api.UnlockCustomer)
@@ -650,7 +650,7 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 		t.Errorf("计数徽章与行内状态标签应共用同一份 key（各出现一次），实际 %d 次", n)
 	}
 
-	detailData := customerTestLayoutData(customerDetailPageData(customerTestDetailTitle, nil, customerSample(), detailProjects(),
+	detailData := customerTestLayoutData(customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(),
 		"p1", detailSummary(), false, false, customerMsg{}))
 	detailData["t"] = fakeTr
 	body = renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", detailData)

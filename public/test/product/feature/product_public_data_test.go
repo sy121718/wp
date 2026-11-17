@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,14 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type publicAvailability struct {
@@ -59,7 +59,7 @@ func TestPublicVariantData(t *testing.T) {
 	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	producthttp.SetupProductPublicRoutes(mw.NewRegistry(), engine, f.products)
+	engine.GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 	read := func(project, ids string, status int) []productdto.PublicVariantResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

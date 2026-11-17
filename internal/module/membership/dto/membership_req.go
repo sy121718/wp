@@ -11,6 +11,22 @@ type ListTiersReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 }
 
+// TiersPageQuery 是会员等级页的查询串。
+type TiersPageQuery struct {
+	Project string `form:"project"`
+	Edit    string `form:"edit"`
+}
+
+// AssignmentsPageQuery 是会员归属页的查询串。
+type AssignmentsPageQuery struct {
+	Project string `form:"project"`
+	TierID  string `form:"tierId"`
+	Source  string `form:"source"`
+	UserID  string `form:"userId"`
+	Page    string `form:"page"`
+	Limit   string `form:"limit"`
+}
+
 type GetTierReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 	TierID    int64  `json:"tierId" form:"tierId"`

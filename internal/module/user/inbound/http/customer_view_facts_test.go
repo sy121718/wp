@@ -161,7 +161,7 @@ func TestCustomerDetailToneComesFromTemplate(t *testing.T) {
 			item := customerSample()
 			item.Status = tc.status
 			body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, nil, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
+				customerDetailPageData(customerTestDetailTitle, customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
 
 			if want := `<span class="badge ` + tc.want + `</span></h2>`; !strings.Contains(body, want) {
 				t.Errorf("详情页状态徽章应为 %q", want)
@@ -181,7 +181,7 @@ func TestCustomerDetailToneComesFromTemplate(t *testing.T) {
 			item := customerSample()
 			item.EmailVerified = tc.verified
 			body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, nil, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
+				customerDetailPageData(customerTestDetailTitle, customerListPath, item, detailProjects(), "p1", detailSummary(), false, false, customerMsg{})))
 
 			if want := `<span class="badge ` + tc.want + `</span>`; !strings.Contains(body, want) {
 				t.Errorf("详情页邮箱验证徽章应为 %q", want)
@@ -218,7 +218,7 @@ func TestCustomerDisplayNameFallbackIsRenderedByTemplate(t *testing.T) {
 			}
 
 			detailBody := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-				customerDetailPageData(customerTestDetailTitle, nil, item, nil, "", nil, false, false, customerMsg{})))
+				customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})))
 			if want := `<h2>` + tc.want + ` <span class="badge`; !strings.Contains(detailBody, want) {
 				t.Errorf("详情页的展示名应为 %q（三级回退在模板里）", tc.want)
 			}
@@ -231,7 +231,7 @@ func TestCustomerDetailEmptyTimesRenderPlaceholder(t *testing.T) {
 	item.RegisteredAt = nil
 	item.LastLoginTime = nil
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(
-		customerDetailPageData(customerTestDetailTitle, nil, item, nil, "", nil, false, false, customerMsg{})))
+		customerDetailPageData(customerTestDetailTitle, customerListPath, item, nil, "", nil, false, false, customerMsg{})))
 
 	for _, want := range []string{
 		"<dt>注册时间</dt><dd>—</dd>",
@@ -251,7 +251,7 @@ func TestCustomerRfmUnknownSegmentRendersRawKey(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil,
 		fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: res}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
+	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm", nil))
@@ -266,7 +266,7 @@ func TestCustomerRfmUnknownSegmentRendersRawKey(t *testing.T) {
 func TestCustomerRfmSegmentToneComesFromTemplate(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{list: customerListSample()}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Rfm: &fakeRfmReader{res: rfmSample()}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/rfm", pageview.Slot(CustomerRfmPageTemplate, pageview.RenderPage), h.CustomerRfmPage)
+	engine.GET("/admin/customers/rfm", pageview.HTMLPage, h.CustomerRfmPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?range=month", nil))

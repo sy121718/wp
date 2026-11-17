@@ -78,6 +78,18 @@ func (r *AdminDeleteReq) IDList() []uint64 {
 	return []uint64{r.ID}
 }
 
+// LangSwitchReq 是后台语言切换的查询串输入。
+type LangSwitchReq struct {
+	Lang     string `form:"lang"`
+	Redirect string `form:"redirect"`
+}
+
+// DevLoginReq 是本机一键登录的查询串输入。
+type DevLoginReq struct {
+	User string `form:"user"`
+	To   string `form:"to"`
+}
+
 type AdminListByDeptIDReq struct {
 	DeptID uint64 `form:"dept_id" json:"dept_id" binding:"required" validate:"required"`
 	AdminPageReq

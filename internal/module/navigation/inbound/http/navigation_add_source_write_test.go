@@ -258,7 +258,7 @@ func TestNavigationAddSourceTemplateContract(t *testing.T) {
 		return string(raw)
 	}
 
-	router := readFile("navigation_page_router.go")
+	router := readFile("navigation_router.go")
 	if strings.Contains(router, "add-source") {
 		t.Fatalf("页面 add-source 路由应已退役：%s", router)
 	}

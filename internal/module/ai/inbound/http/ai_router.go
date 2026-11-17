@@ -1,11 +1,12 @@
 package aihttp
 
 import (
-	"context"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	aicontract "go_wp/internal/module/ai/contract"
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
 	aiservice "go_wp/internal/module/ai/service"
@@ -13,98 +14,8 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
 )
-
-// SetupAIRoutes 只建 Handle 并注册路由：服务、工具注册表、配置与权限索引都由启动层传入。
-//
-// 授权闭包（RouteAuthorizer）在这里构造 —— 它是 http 适配物，不是装配：
-// 站内 Runner 与外部 MCP 端点必须共用同一个判定，缺注入即拒绝。
-func SetupAIRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup, mcpRoot *gin.Engine,
-	svc *aiservice.Service, sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	tools *mcp.Registry, cfg sysconfigcontract.Service, dir aicontract.PermDirectory,
-	perms *mw.PermIndex, recorder *aiservice.ToolCallRecorder) {
-	if api == nil {
-		return
-	}
-	handle := NewHandle(svc)
-
-	// 两个执行入口共用同一个授权闭包：都按「数据库策略投影出的权限索引 + Casbin 主体/对象/方法」
-	// 判断，缺一即拒绝。
-	authorize := RouteAuthorizer(perms)
-
-	sessionHandle := NewSessionHandle(sessionSvc)
-
-	tokenHandle := NewTokenHandle(tokenSvc, cfg)
-
-	if mcpRoot != nil && tools != nil {
-		endpoint := NewMcpEndpoint(tokenSvc, tools, recorder, authorize, cfg)
-		mcpRoot.POST("/mcp", endpoint.Handle)
-	}
-
-	g := api.Group("/ai")
-
-	g.GET("/provider/list", handle.ListProviders)
-	g.GET("/provider/get", handle.GetProvider)
-	g.GET("/provider/models/list", handle.ListModels)
-
-	g.POST("/provider/save", handle.SaveProvider)
-	g.POST("/provider/delete", handle.DeleteProvider)
-	g.POST("/provider/status", handle.SetProviderStatus)
-	g.POST("/provider/models/save", handle.SaveModels)
-	g.POST("/provider/models/restore", handle.RestoreDefaultModels)
-	g.POST("/provider/models/fetch", handle.FetchAvailableModels)
-
-	// 候选与追加各有独立权限点：前者会解密密钥打远端 /models，后者会改写目录。
-	g.POST("/provider/models/candidates", handle.ModelCandidates)
-	g.POST("/provider/models/append", handle.AppendModels)
-
-	g.GET("/session/list", sessionHandle.List)
-	g.GET("/session/get", sessionHandle.Get)
-	g.GET("/session/events", sessionHandle.Events)
-	g.POST("/session/fold/plan", sessionHandle.FoldPlan)
-	g.POST("/session/append", sessionHandle.Append)
-	g.POST("/session/rename", sessionHandle.Rename)
-	g.POST("/session/archive", sessionHandle.Archive)
-	g.POST("/session/fold", sessionHandle.Fold)
-	g.POST("/session/send", sessionHandle.Send)
-
-	g.POST("/chat", handle.Chat)
-
-	g.GET("/token/list", tokenHandle.List)
-	g.POST("/token/create", tokenHandle.Create)
-	g.POST("/token/revoke", tokenHandle.Revoke)
-
-	// 对外接入点开关有自己的权限点：它不改令牌，改的是「本站数据要不要对外开口」。
-	g.POST("/token/toggle", tokenHandle.SetMcpEnabled)
-
-	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询，
-	// 身份一律来自认证上下文，请求参数里没有「看谁」。
-	auditHandle := NewToolCallAuditHandle(sessionSvc)
-	g.GET("/toolcall/list", auditHandle.List)
-
-	SetupAIPages(adminPages, svc, sessionSvc, tokenSvc, tools, cfg, dir)
-}
-
-// NewToolProvider 构造站内工具 Runner 的提供者（会话服务要用它跑工具轮次）。
-func NewToolProvider(registry *mcp.Registry, authorize AccountAuthorizer) aiservice.ToolProvider {
-	if registry == nil {
-		return nil
-	}
-	return &toolProvider{runner: mcp.NewRunner(registry, mcp.Authorizer(authorize))}
-}
-
-// NewScopeValidator 构造令牌 scope 校验：必须同时是「已启用的目录项」与「真实登记过路由的操作」。
-//
-// 只看目录会放行没有执行入口的码，查询失败按拒绝处理。
-func NewScopeValidator(dir aicontract.PermDirectory, perms *mw.PermIndex) aiservice.ScopeValidator {
-	return func(ctx context.Context, perm string) bool {
-		if dir == nil || perms == nil || !perms.Has(perm) {
-			return false
-		}
-		ok, err := dir.Exists(ctx, perm)
-		return err == nil && ok
-	}
-}
 
 // AIConfig 是 ai 模块构造自身所需的依赖。
 type AIConfig struct {
@@ -148,13 +59,112 @@ func NewAIModule(c AIConfig) *AIModule {
 
 // Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
 func (m *AIModule) Setup(p *platform.Platform) {
-	SetupAIRoutes(p.API, p.AdminPages, p.Router, m.Service, m.Sessions, m.Tokens,
+	setupAIRoutes(p, m.Service, m.Sessions, m.Tokens,
 		m.cfg.Tools, m.cfg.Settings, m.cfg.PermDirectory, m.perms, m.Recorder)
 	if m.cfg.Tools != nil {
 		if err := m.RegisterTools(); err != nil {
 			panic("ai 工具注册失败: " + err.Error())
 		}
 	}
+}
+
+// setupAIRoutes 只建 Handle 并注册路由：服务、工具注册表、配置与权限索引都由启动层传入。
+//
+// 授权闭包（RouteAuthorizer）在这里构造 —— 它是 http 适配物，不是装配：
+// 站内 Runner 与外部 MCP 端点必须共用同一个判定，缺注入即拒绝。
+func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
+	tokenSvc *aiservice.AccessTokenService, tools *mcp.Registry, cfg sysconfigcontract.Service,
+	dir aicontract.PermDirectory, perms *mw.PermIndex, recorder *aiservice.ToolCallRecorder) {
+	if p == nil || p.API == nil {
+		return
+	}
+	handle := NewHandle(svc)
+
+	// 两个执行入口共用同一个授权闭包：都按「数据库策略投影出的权限索引 + Casbin 主体/对象/方法」
+	// 判断，缺一即拒绝。
+	authorize := RouteAuthorizer(perms)
+
+	sessionHandle := NewSessionHandle(sessionSvc)
+
+	tokenHandle := NewTokenHandle(tokenSvc, cfg)
+
+	if p.Router != nil && tools != nil {
+		endpoint := NewMcpEndpoint(tokenSvc, tools, recorder, authorize, cfg)
+		p.Router.POST("/mcp", endpoint.Handle)
+	}
+
+	g := p.API.Group("/ai")
+
+	g.GET("/provider/list", handle.ListProviders)
+	g.GET("/provider/get", handle.GetProvider)
+	g.GET("/provider/models/list", handle.ListModels)
+
+	g.POST("/provider/save", handle.SaveProvider)
+	g.POST("/provider/delete", handle.DeleteProvider)
+	g.POST("/provider/status", handle.SetProviderStatus)
+	g.POST("/provider/models/save", handle.SaveModels)
+	g.POST("/provider/models/restore", handle.RestoreDefaultModels)
+	g.POST("/provider/models/fetch", handle.FetchAvailableModels)
+
+	// 候选与追加各有独立权限点：前者会解密密钥打远端 /models，后者会改写目录。
+	g.POST("/provider/models/candidates", handle.ModelCandidates)
+	g.POST("/provider/models/append", handle.AppendModels)
+
+	g.GET("/session/list", sessionHandle.List)
+	g.GET("/session/get", sessionHandle.Get)
+	g.GET("/session/events", sessionHandle.Events)
+	g.POST("/session/fold/plan", sessionHandle.FoldPlan)
+	g.POST("/session/append", sessionHandle.Append)
+	g.POST("/session/rename", sessionHandle.Rename)
+	g.POST("/session/archive", sessionHandle.Archive)
+	g.POST("/session/fold", sessionHandle.Fold)
+	g.POST("/session/send", sessionHandle.Send)
+
+	g.POST("/chat", handle.Chat)
+
+	g.GET("/token/list", tokenHandle.List)
+	g.POST("/token/create", tokenHandle.Create)
+	g.POST("/token/revoke", tokenHandle.Revoke)
+
+	// 对外接入点开关有自己的权限点：它不改令牌，改的是「本站数据要不要对外开口」。
+	g.POST("/token/toggle", tokenHandle.SetMcpEnabled)
+
+	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询。
+	auditHandle := NewToolCallAuditHandle(sessionSvc)
+	g.GET("/toolcall/list", auditHandle.List)
+
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, tools, cfg, dir)
+}
+
+// setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
+func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
+	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
+	toolRegistry *mcp.Registry, aiConfig sysconfigcontract.Service, dir aicontract.PermDirectory) {
+	if adminPages == nil {
+		return
+	}
+	sessionPage := NewSessionPageHandle(sessionSvc, svc)
+	auditPage := NewAuditPageHandle(sessionSvc)
+	mcpPage := NewMcpPageHandle(tokenSvc, toolRegistry, aiConfig, dir)
+
+	adminPages.GET("/ai/mcp", mw.PageAuthz("/api/ai/token/list"), mcpPage.Page)
+
+	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
+	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
+	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), sessionPage.ProvidersPage)
+
+	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
+	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionsPage)
+
+	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
+	// HTMLPage 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
+	adminPages.GET("/ai/audit", view.HTMLPage, mw.PageAuthz("/api/ai/toolcall/list"), auditPage.Page)
+
+	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
+	// 它读的仍是 /api/ai/chat 的权限点。
+	adminPages.POST("/ai/ask/stream", builtin.CasbinMiddlewareForPath("/api/ai/chat"), sessionPage.FabAskStream)
+
+	adminPages.GET("/ai/fab/history", builtin.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), sessionPage.FabHistory)
 }
 
 // RegisterTools 注册 AI 自身的 MCP 工具。

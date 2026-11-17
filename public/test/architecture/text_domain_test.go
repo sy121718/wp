@@ -72,11 +72,11 @@ func TestTemplateTranslateKeysStayInUIDomain(t *testing.T) {
 var errorConstantName = regexp.MustCompile("^Err[A-Z]")
 
 var pendingMsgTextDomain = map[string]int{
-	"internal/module/page/inbound/http/page_translations_handle.go":      2,
-	"internal/module/navigation/inbound/http/navigation_error_handle.go": 2,
-	"internal/module/user/inbound/http/user_page.go":                     1,
-	"internal/module/page/inbound/http/pages_handle.go":                  1,
-	"internal/module/mail/inbound/http/mail_err.go":                      1,
+	"internal/module/page/inbound/http/page_translations_handle.go": 2,
+	"internal/module/page/inbound/http/pages_handle.go":             1,
+	"internal/module/navigation/inbound/http/navigation_handle.go":  2,
+	"internal/module/user/inbound/http/customer_page_handle.go":     1,
+	"internal/module/mail/inbound/http/mail_handle.go":              1,
 }
 
 func msgKeyIsErrorFact(value ast.Expr) bool {

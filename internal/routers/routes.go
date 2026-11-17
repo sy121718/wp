@@ -2,20 +2,68 @@ package routers
 
 import (
 	"context"
-	publish "go_wp/pkg/publish"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"go_wp/internal/middleware/builtin"
-	"go_wp/pkg/mcp"
-	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/readyz"
-	"go_wp/pkg/response"
-
 	"github.com/gin-gonic/gin"
+
+	"go_wp/config"
+	"go_wp/internal/middleware/adminctx"
+	"go_wp/internal/middleware/builtin"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
+	"go_wp/internal/module/admin/outbound/aipermdirectory"
+	aihttp "go_wp/internal/module/ai/inbound/http"
+	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	artifacthttp "go_wp/internal/module/artifact/inbound/http"
+	blockhttp "go_wp/internal/module/block/inbound/http"
+	blockservice "go_wp/internal/module/block/service"
+	blueprinthttp "go_wp/internal/module/blueprint/inbound/http"
+	buildhttp "go_wp/internal/module/build/inbound/http"
+	carthttp "go_wp/internal/module/cart/inbound/http"
+	commenthttp "go_wp/internal/module/comment/inbound/http"
+	commentservice "go_wp/internal/module/comment/service"
+	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
+	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
+	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	"go_wp/internal/module/inventory/outbound/mediaatt"
+	"go_wp/internal/module/inventory/outbound/orderstock"
+	"go_wp/internal/module/inventory/outbound/purchasestock"
+	inventoryservice "go_wp/internal/module/inventory/service"
+	mailhttp "go_wp/internal/module/mail/inbound/http"
+	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
+	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediaservice "go_wp/internal/module/media/service"
+	membershiphttp "go_wp/internal/module/membership/inbound/http"
+	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	orderhttp "go_wp/internal/module/order/inbound/http"
+	"go_wp/internal/module/order/outbound/currencydict"
+	pagehttp "go_wp/internal/module/page/inbound/http"
+	pageservice "go_wp/internal/module/page/service"
+	presentationhttp "go_wp/internal/module/presentation/inbound/http"
+	producthttp "go_wp/internal/module/product/inbound/http"
+	projecthttp "go_wp/internal/module/project/inbound/http"
+	projectservice "go_wp/internal/module/project/service"
+	publicationhttp "go_wp/internal/module/publication/inbound/http"
+	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
+	userhttp "go_wp/internal/module/user/inbound/http"
+	webhookhttp "go_wp/internal/module/webhook/inbound/http"
+	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/i18n"
+	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	publish "go_wp/pkg/publish"
+	"go_wp/pkg/response"
+	"go_wp/pkg/view"
 )
 
 func SetupRoutes(router *gin.Engine, ready func() error) {
@@ -44,39 +92,339 @@ func SetupRoutesWithRegistry(ctx context.Context, router *gin.Engine, ready func
 	return a.registry
 }
 
-// newAssembly 建立一次装配实例：登记索引、工具注册表与后台停止表都归它持有。
-func newAssembly(ctx context.Context, router *gin.Engine) *assembly {
-	if router == nil {
-		return nil
+// installModules 是应用装配里唯一的业务模块清单。
+//
+// 构造顺序只由依赖决定；模块自己的路由、页面、任务仍归模块入口。
+func (a *assembly) installModules() {
+	db := a.db
+	cfg, err := config.GetViper()
+	if err != nil {
+		panic(err)
 	}
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	// 每次装配建一个登记索引：它随本次的 RouteGroup / 模块装配下发。
-	// 包级 mw.Snapshot()/Reset() 只服务于没有装配索引的模块单测，
-	// 因此测试里的 Reset 不会清掉正在服务实例的索引。
-	bgCtx, bgCancel := context.WithCancel(ctx)
-	return &assembly{
-		router:   router,
-		registry: mw.NewRegistry(),
-		toolReg:  mcp.NewRegistry(),
-		bgCtx:    bgCtx,
-		bgCancel: bgCancel,
-		backlog:  readyz.NewRegistry(),
-		fanout:   publish.NewFanout(),
-	}
-}
+	debug := strings.EqualFold(cfg.GetString("server.mode"), "debug")
+	secret := cfg.GetString("app.secret")
+	appName := cfg.GetString("app.name")
 
-// handle 把装配实例投影成交给调用方的句柄。
-func (a *assembly) handle() *Assembly {
-	if a == nil {
-		return nil
+	adminMod := adminhttp.NewAdminModule(adminhttp.AdminConfig{DB: db})
+	admins := adminMod.Service
+
+	projectsMod := projecthttp.NewProjectModule(projecthttp.ProjectConfig{DB: db})
+	projects := projectsMod.Service
+
+	artifactsMod := artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
+	artifacts := artifactsMod.Service
+
+	publicationsMod := publicationhttp.NewPublicationModule(publicationhttp.PublicationConfig{DB: db})
+	publications := publicationsMod.Service
+
+	mediaMod := mediahttp.NewMediaModule(mediahttp.MediaConfig{DB: db})
+	media := mediaMod.Service
+
+	blueprintsMod := blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
+	blueprints := blueprintsMod.Service
+
+	buildsMod := buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
+	builds := buildsMod.Service
+
+	mailMod := mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: secret})
+	mail := mailMod.Service
+
+	webhooksMod := webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: secret})
+	webhooks := webhooksMod.Service
+
+	masterdataMod := masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
+	masterdata := masterdataMod.Service
+
+	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{
+		DB: db, Invalidator: a.fanout,
+	})
+	if err != nil {
+		panic(err)
 	}
-	var stops []func()
-	if a.backgroundStop != nil {
-		stops = append(stops, a.backgroundStop)
+	collections := contentMod.Collections
+	entities := contentMod.Entities
+
+	templatesMod := contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateConfig{
+		DB: db, Projects: projects, Entities: entities,
+	})
+	templates := templatesMod.Service
+
+	blocksMod := blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
+	blocks := blocksMod.Service
+
+	navigationMod := navigationhttp.NewNavigationModule(navigationhttp.NavigationConfig{DB: db, Projects: projects})
+	navigation := navigationMod.Service
+
+	productsMod := producthttp.NewProductModule(producthttp.ProductConfig{
+		DB: db, Projects: projects, MasterData: masterdata,
+	})
+	products := productsMod.Service
+
+	inventoriesMod := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryConfig{
+		DB: db, Projects: projects, CipherSecret: secret, Attachments: mediaatt.New(media),
+	})
+	inventories := inventoriesMod.Service
+
+	membershipMod := membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
+	members := membershipMod.Service
+
+	usersMod := userhttp.NewUserModule(userhttp.UserConfig{
+		DB: db, Mail: mail, SiteName: appName,
+	})
+	users := usersMod.Service
+
+	var pageSvc *pageservice.Service
+	sysconfigMod := sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigConfig{
+		DB: db,
+		OnChanged: func() {
+			i18n.Invalidate()
+			if pageSvc == nil {
+				return
+			}
+			if err := pageSvc.MarkStaleForI18n(context.Background()); err != nil {
+				logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
+			}
+		},
+	})
+	settings := sysconfigMod.Service
+
+	stock := orderstock.New(inventories)
+	ordersMod := orderhttp.NewOrderModule(orderhttp.OrderConfig{
+		DB:              db,
+		Product:         products,
+		Stock:           stock,
+		StockRows:       stock,
+		Guest:           users,
+		Webhooks:        webhooks,
+		Projects:        projects,
+		Warehouses:      orderstock.NewWarehouseResolver(inventories),
+		WarehouseSource: orderstock.NewWarehouseSource(inventories),
+		StockProbe:      orderstock.NewShipProbe(inventories, products),
+		Currencies:      currencydict.New(settings),
+		Membership:      members,
+		LinkMembership:  membershipMod.LinkPurchaseSource(),
+	})
+	orders := ordersMod.Service
+
+	purchasesMod := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseConfig{
+		DB:          db,
+		Projects:    projects,
+		Stock:       purchasestock.New(inventories, inventories, inventories),
+		VariantCost: products,
+		MasterData:  masterdata,
+	})
+
+	countries := checkoutcountries.New(settings)
+	pageMod := pagehttp.NewPageModule(pagehttp.PageModuleConfig{
+		DB:                db,
+		Artifacts:         artifacts,
+		Publications:      publications,
+		Projects:          projects,
+		Blocks:            blocks,
+		Collections:       collections,
+		Navigation:        navigation,
+		Media:             media,
+		Blueprints:        blueprints,
+		BuildQueue:        builds,
+		Products:          products,
+		StructureTemplate: ctports.NewStructureTemplate(templates),
+		CheckoutCountries: countries.Countries,
+	})
+	pageSvc = pageMod.Service
+
+	i18nMod := i18nhttp.NewModule(i18nhttp.Deps{Pages: pageSvc, Dict: settings})
+
+	presentationsMod := presentationhttp.NewPresentationModule(presentationhttp.PresentationModuleConfig{
+		DB:                db,
+		Templates:         templates,
+		Entities:          entities,
+		Projects:          projects,
+		Blocks:            blocks,
+		Publications:      publications,
+		Page:              pageSvc,
+		LinkPage:          pageMod.LinkPage(),
+		BuildQueue:        builds,
+		MediaProbe:        media.ProbeImageVariants,
+		CheckoutCountries: countries.Countries,
+		Collections:       collections,
+		Products:          products,
+		Navigation:        navigation,
+	})
+	instances := presentationsMod.Service
+
+	cartsMod := carthttp.NewCartModule(carthttp.CartConfig{
+		Orders: orders, Product: products, Availability: products,
+		Membership: members, ShippingPolicy: projects,
+	})
+	commentsMod := commenthttp.NewCommentModule(commenthttp.CommentConfig{
+		DB: db, EntityTypes: commentservice.EntityTypes(), Policy: products,
+	})
+	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsConfig{
+		DB: db, Projects: projects, Pepper: secret,
+	})
+	aiMod := aihttp.NewAIModule(aihttp.AIConfig{
+		DB: db, Secret: secret, Tools: a.toolReg, Settings: settings,
+		PermDirectory: aipermdirectory.New(admins),
+	})
+	workbenchMod := workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
+		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
+		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
+	})
+
+	adminPages := a.router.Group("/admin",
+		view.HTMLPage,
+		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(admins))
+	workbenchPages := a.router.Group("",
+		view.HTMLPage,
+		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(admins))
+	p := &platform.Platform{
+		DB: db, Router: a.router, API: a.authorizedAPI, BaseAPI: a.api,
+		Registry: a.registry, AdminPages: adminPages, WorkbenchPages: workbenchPages,
+		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg, Idem: aiMod.Idem,
 	}
-	return &Assembly{registry: a.registry, bgCancel: a.bgCancel, stops: stops}
+
+	inventoriesMod.Link(inventoryservice.InventoryLinkDeps{
+		VariantWarehouseStocks: products,
+	})
+	mediaMod.Link(mediaservice.MediaLinkDeps{
+		Page: pageSvc, Presentation: instances,
+	})
+	blocksMod.Link(blockservice.BlockLinkDeps{
+		StalePropagator: pageSvc.PropagateBlockStale,
+		ReferenceSources: &blockservice.BlockReferenceSources{
+			Pages:         pageSvc,
+			Templates:     templates,
+			Presentations: instances,
+			Projects:      projects,
+		},
+	})
+	productsMod.Link(producthttp.ProductLinkDeps{
+		Inventory:             inventories,
+		PurchaseChecker:       orders,
+		DependencyInvalidator: a.fanout,
+		Templates:             templates,
+		Presentations:         instances,
+		PublishedPages:        pageSvc,
+	})
+	productsMod.RegisterSources(contentMod.Entities, contentMod.Collections)
+	templatesMod.Link(contenttemplateservice.ContentTemplateLinkDeps{
+		Invalidator: ctports.NewDependencyInvalidator(a.fanout),
+		Pages:       pageSvc,
+		Instances:   instances,
+	})
+	projectsMod.Link(projectservice.ProjectLinkDeps{
+		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
+		TemplateExistence:  templates,
+		LocaleRetire:       pageSvc,
+	})
+	workbenchMod.Link(workbenchservice.WorkbenchLinkDeps{
+		Navigation: navigation,
+	})
+	if err := navigationMod.Link(navigationhttp.NavigationLinkDeps{
+		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
+		Blocks: blocks, Contents: contentMod.Service, Builds: builds,
+	}); err != nil {
+		panic(err)
+	}
+
+	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
+	aiMod.Setup(p)
+	adminMod.Setup(p, debug)
+	sysconfigMod.Setup(p)
+	artifactsMod.Setup(p)
+	publicationsMod.Setup(p)
+	blueprintsMod.Setup(p)
+	buildsMod.Setup(p)
+	masterdataMod.Setup(p)
+	membershipMod.Setup(p)
+	ordersMod.Setup(orderhttp.OrderSetupDeps{
+		Platform:   p,
+		Projects:   projects,
+		Products:   products,
+		Warehouses: orderstock.NewWarehouseSource(inventories),
+		Dict:       settings,
+		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
+			res, err := inventories.StockAlert(ctx, projectID)
+			if err != nil {
+				return 0, err
+			}
+			return int(res.Alert), nil
+		},
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(users),
+			userhttp.VisitorCSRFMiddleware(),
+		},
+	})
+	cartsMod.Setup(carthttp.CartSetupDeps{Platform: p, Users: users})
+	contentMod.Setup(contenthttp.ContentSetupDeps{
+		Platform: p,
+		Projects: projects, Templates: templates, Pages: pageSvc,
+		Instances: instances, SearchProducts: products, PublishedEntities: instances,
+	})
+	commentsMod.Setup(p, projects)
+	analyticsMod.Setup(p, projects)
+	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
+		Platform: p, Orders: orders, Analytics: analyticsMod.Service,
+		PageKinds: pageSvc, Currencies: settings,
+	})
+	if err := usersMod.Setup(userhttp.UserSetupDeps{
+		Platform: p,
+		Orders:   orders, Growth: orders, Segments: orders,
+		Rfm: orders, Cohort: orders,
+		Projects: projects, Membership: members,
+		MembershipAdmin: members, MembershipTiers: members,
+	}); err != nil {
+		panic(err)
+	}
+	projectsMod.Setup(projecthttp.ProjectSetupDeps{
+		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
+	})
+	mediaMod.Setup(p)
+	mailMod.Setup(p)
+	webhooksMod.Setup(p)
+	inventoriesMod.Setup(inventoryhttp.InventorySetupDeps{
+		Platform: p, Projects: projects, Products: products,
+	})
+	purchasesMod.Setup(purchasehttp.PurchaseSetupDeps{
+		Platform: p,
+		Stock:    purchasestock.New(inventories, inventories, inventories),
+		Projects: projects, Catalog: purchasestock.NewCatalog(products, inventories),
+	})
+	productsMod.Setup(producthttp.ProductSetupDeps{
+		Platform: p,
+		Projects: projects, Templates: templates, Presentations: instances,
+		Pages: pageSvc, Content: contentMod.Service,
+	})
+	templatesMod.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
+		Platform: p,
+		Projects: projects, Products: products, Contents: contentMod.Service,
+	})
+	blocksMod.Setup(p, pageSvc)
+	navigationMod.Setup(navigationhttp.NavigationSetupDeps{Platform: p, Blocks: blocks})
+	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
+	presentationsMod.Setup(presentationhttp.PresentationSetupDeps{Platform: p})
+	i18nMod.Setup(p)
+	if err := buildsMod.RegisterExecutors(pageSvc, instances); err != nil {
+		panic(err)
+	}
+
+	mediaMod.RegisterTaskHandlers(db)
+	webhooksMod.RegisterTaskHandlers(db)
+	mailMod.RegisterTaskHandlers(db)
+	a.tasks = append(a.tasks, analyticsMod.Tasks()...)
+	a.tasks = append(a.tasks, membershipMod.Tasks()...)
+	a.tasks = append(a.tasks, adminMod.Tasks()...)
+	a.tasks = append(a.tasks, buildsMod.Tasks()...)
+	a.tasks = append(a.tasks, mailMod.Tasks()...)
+	a.tasks = append(a.tasks, webhooksMod.Tasks()...)
+	a.tasks = append(a.tasks, mediaMod.Tasks()...)
+	a.tasks = append(a.tasks, pageMod.Tasks()...)
+	a.tasks = append(a.tasks, presentationsMod.Tasks()...)
+	a.tasks = append(a.tasks, ordersMod.Tasks()...)
+	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
+	a.tasks = append(a.tasks, productsMod.Tasks()...)
 }
 
 func setupStaticFace(router *gin.Engine) {

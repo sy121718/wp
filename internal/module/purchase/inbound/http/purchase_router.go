@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -17,6 +18,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 )
 
 type Handle struct {
@@ -196,9 +198,10 @@ func (h *Handle) RegisterProductionInbound(c *gin.Context) {
 	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
 }
 
-// SetupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
+// setupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
 // 成本价写回与主数据变更都在构造函数里给齐），这里只建句柄、声明路由。
-func SetupPurchaseRoutes(api *mw.RouteGroup, svc purchasecontract.PurchaseService) {
+// 它只由 PurchaseModule.Setup 调用。
+func setupPurchaseRoutes(api *mw.RouteGroup, svc purchasecontract.PurchaseService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -267,8 +270,52 @@ type PurchaseSetupDeps struct {
 	Catalog  purchasecontract.VariantCatalog
 }
 
+// setupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
+// （product 的变体选项 + 库存裸 SKU 组合），模块内不再有包级消费者注册表。
+// 它只由 PurchaseModule.Setup 调用。
+func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseService,
+	stock purchasecontract.StockPort, project projectcontract.ProjectService,
+	catalog purchasecontract.VariantCatalog) {
+	if pages == nil || svc == nil {
+		return
+	}
+
+	sourcePages := NewSourcePageHandle(svc, project)
+	purchases := NewPurchasePageHandle(svc, stock, project, catalog)
+
+	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), sourcePages.SourcesPage)
+
+	pages.POST("/inventory/sources/create", builtin.CasbinMiddlewareForPath("/api/inventory/source/create"), pageview.HTMLFragment, sourcePages.SourceCreate)
+
+	pages.POST("/inventory/sources/update", builtin.CasbinMiddlewareForPath("/api/inventory/source/update"), pageview.HTMLFragment, sourcePages.SourceUpdate)
+
+	pages.POST("/inventory/sources/delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, sourcePages.SourceDelete)
+
+	pages.POST("/inventory/sources/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, sourcePages.SourcesBulkDelete)
+
+	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), purchases.PurchasesPage)
+
+	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, purchases.PurchaseCreate)
+
+	pages.POST("/inventory/purchases/update", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseUpdate)
+
+	pages.POST("/inventory/purchases/receipt", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/receipt"), pageview.HTMLFragment, purchases.PurchaseReceipt)
+
+	pages.POST("/inventory/purchases/production", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/production"), pageview.HTMLFragment, purchases.PurchaseProduction)
+
+	pages.POST("/inventory/purchases/finish", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseFinish)
+
+	pages.POST("/inventory/purchases/cancel", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseCancel)
+
+	pages.POST("/inventory/purchases/place", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchasePlace)
+
+	pages.POST("/inventory/purchases/exception", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseException)
+
+	pages.POST("/inventory/purchases/resume", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/update"), pageview.HTMLFragment, purchases.PurchaseResume)
+}
+
 // Setup 挂载 purchase 的 API 与后台页面。
 func (m *PurchaseModule) Setup(d PurchaseSetupDeps) {
-	SetupPurchaseRoutes(d.API, m.Service)
-	SetupPurchasePages(d.Registry, d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog)
+	setupPurchaseRoutes(d.API, m.Service)
+	setupPurchasePages(d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog)
 }

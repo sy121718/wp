@@ -61,11 +61,11 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 
 	// 面板端点与生产注册同形：片段协议 + 渲染出口 + 真实处理器。
 	engine.POST("/workbench/settings",
-		pageview.HTMLFragment, pageview.Slot(SettingsPanelFragmentTemplate, pageview.RenderBare), workbenchSettingsPanel)
+		pageview.HTMLFragment, WorkbenchSettingsPanel)
 	engine.POST("/workbench/seo-score-panel",
-		pageview.HTMLFragment, pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), workbenchSeoScorePanel)
+		pageview.HTMLFragment, WorkbenchSeoScorePanel)
 	engine.POST("/workbench/global",
-		pageview.HTMLFragment, pageview.Slot(GlobalPanelFragmentTemplate, pageview.RenderBare), workbenchGlobalPanel)
+		pageview.HTMLFragment, WorkbenchGlobalPanel)
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *gin.Context) {
 		// 保存端点在这里只作为「成功回执」：主题落库由后台页面用例覆盖。
 		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))

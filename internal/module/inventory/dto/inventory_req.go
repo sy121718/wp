@@ -364,3 +364,22 @@ type SourceSummaryReq struct {
 type StockAlertQueryReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 }
+
+// StockPageQuery 是库存首页的筛选与分页：键名与页面链接一致。
+type StockPageQuery struct {
+	Project     string `form:"project"`
+	SKUCode     string `form:"sku"`
+	VariantID   string `form:"variantId"`
+	WarehouseID string `form:"warehouseId"`
+	Direction   string `form:"direction"`
+	ReasonCode  string `form:"reasonCode"`
+	TimeFrom    string `form:"timeFrom"`
+	TimeTo      string `form:"timeTo"`
+	Page        int    `form:"page"`
+	Limit       int    `form:"limit"`
+}
+
+// ProjectPageQuery 是仅按工程筛选的页面查询。
+type ProjectPageQuery struct {
+	Project string `form:"project"`
+}

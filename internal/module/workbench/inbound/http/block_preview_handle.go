@@ -23,5 +23,5 @@ func (h *Handle) BlockPreviewDraft(c *gin.Context) {
 		response.ErrorWithMessage(c, response.ErrorStatus(err), response.MessageOf(c, "workbench.block-preview", err))
 		return
 	}
-	h.renderPreview(c, json.RawMessage(req.DraftDocument), block.ProjectID, "", true, workbenchservice.PreviewDocBlock)
+	h.renderPreview(c, json.RawMessage(req.DraftDocument), block.ProjectID, "", true, previewQueryLang(c), workbenchservice.PreviewDocBlock)
 }

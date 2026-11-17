@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
@@ -32,7 +31,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 				c.Set("button_set", map[string]bool{"i18n.manage": true})
 				c.Next()
 			})
-			adminhttp.SetupAdminPages(pages, nil, nil, nil, nil, nil, nil, nil, nil)
+			setupI18nTestRoutes(pages, nil, nil)
 		},
 	})
 	if err != nil {

@@ -2,8 +2,6 @@ package workbenchhttp
 
 import (
 	_ "embed"
-	"go_wp/pkg/binding"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,12 +11,34 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/builder/source"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 )
 
+// PreviewContext 把查询串里的预览状态注入请求上下文；非法取值在绑定期直接拒绝。
+func PreviewContext(c *gin.Context) {
+	req, err := binding.ParseQuery[workbenchdto.PreviewStateReq](c)
+	if err != nil {
+		response.ParamError(c)
+		c.Abort()
+		return
+	}
+	c.Request = c.Request.WithContext(source.WithPreviewState(c.Request.Context(), req.PreviewState))
+	c.Next()
+}
+
+// Preview 预览页面草稿。
 func (h *Handle) Preview(c *gin.Context) {
-	pageID := strings.TrimSpace(c.Query("id"))
+	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrMissingPageID)
 		return
@@ -28,11 +48,17 @@ func (h *Handle) Preview(c *gin.Context) {
 		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrPageNotFound)
 		return
 	}
-	h.renderPreview(c, page.DraftDocument, page.ProjectID, page.DraftPath, c.Query("editor") == "1", workbenchservice.PreviewDocPage)
+	h.renderPreview(c, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
 }
 
+// BlockPreview 预览全局块。
 func (h *Handle) BlockPreview(c *gin.Context) {
-	blockID := strings.TrimSpace(c.Query("id"))
+	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	blockID := strings.TrimSpace(req.ID)
 	if blockID == "" {
 		response.ErrorWithMessage(c, http.StatusBadRequest, workbenchenums.ErrMissingBlockID)
 		return
@@ -42,9 +68,10 @@ func (h *Handle) BlockPreview(c *gin.Context) {
 		response.ErrorWithMessage(c, http.StatusNotFound, workbenchenums.ErrBlockNotFound)
 		return
 	}
-	h.renderPreview(c, block.Document, block.ProjectID, "", c.Query("editor") == "1", workbenchservice.PreviewDocBlock)
+	h.renderPreview(c, block.Document, block.ProjectID, "", req.Editor == "1", req.Lang, workbenchservice.PreviewDocBlock)
 }
 
+// PreviewDraft 用表单提交的草稿预览页面。
 func (h *Handle) PreviewDraft(c *gin.Context) {
 	req, bindErr := binding.ParseForm[workbenchdto.PreviewDraftReq](c)
 	if bindErr != nil {
@@ -67,14 +94,23 @@ func (h *Handle) PreviewDraft(c *gin.Context) {
 		response.ErrorWithMessage(c, http.StatusConflict, workbenchenums.ErrDraftVersionStale)
 		return
 	}
-	h.renderPreview(c, document, page.ProjectID, page.DraftPath, true, workbenchservice.PreviewDocPage)
+	h.renderPreview(c, document, page.ProjectID, page.DraftPath, true, previewQueryLang(c), workbenchservice.PreviewDocPage)
+}
+
+// previewQueryLang 读预览写端点的查询串语言：语言不是表单字段，仍走统一查询绑定。
+func previewQueryLang(c *gin.Context) string {
+	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+	if err != nil {
+		return ""
+	}
+	return req.Lang
 }
 
 func (h *Handle) renderPreview(c *gin.Context, document json.RawMessage, projectID, currentPath string,
-	withEditorBridge bool, kind workbenchservice.PreviewDocKind) {
+	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) {
 
 	html, outcome, err := h.svc.RenderPreview(c.Request.Context(), document, projectID, currentPath,
-		c.Query("lang"), withEditorBridge)
+		lang, withEditorBridge)
 	switch outcome {
 	case workbenchservice.PreviewOK:
 		if withEditorBridge {
@@ -150,94 +186,42 @@ func injectEditorBridge(html string, tr func(key, fallback string) string) strin
 	return html[:idx] + editorBridgeScriptTag(editorBridgeScriptFor(tr)) + html[idx:]
 }
 
-const (
-	EditTargetPage     = "page"
-	EditTargetBlock    = "block"
-	EditTargetTemplate = "template"
+// workbenchCompileFallback 是预览编译失败的中文兜底句。
+const workbenchCompileFallback = "预览编译失败"
 
-	EditTargetInstance = "instance"
-)
-
-type TargetEndpoint struct {
-	Path string `json:"path"`
+func workbenchFacingText(c *gin.Context, key string) string {
+	// 走统一消息出口：词库命中就用译文；缺词时 response 会记一条可定位的
+	// logMissingMessage（key / lang / 调用处 / 路径）并交回归口文案。
+	// 这里不能自己调 TranslateFunc 把兜底传空串 —— 那会把「缺词」变成页面上
+	// 的空消息槽，既不可读也没有任何线索能查是哪条词缺了。
+	return response.MsgText(c, facing.Msg{Key: key})
 }
 
-type TargetSaveBody struct {
-	IDKey string `json:"idKey"`
-
-	DocumentKey string `json:"documentKey"`
-
-	VersionKey string `json:"versionKey,omitempty"`
-
-	PathKey string `json:"pathKey,omitempty"`
-
-	Extras map[string]string `json:"extras,omitempty"`
+func workbenchCompileFallbackText(c *gin.Context) string {
+	return response.MsgText(c, facing.Msg{Key: workbenchenums.MsgCompileFailed, Fallback: workbenchCompileFallback})
 }
 
-type TargetCapabilities struct {
-	Publish  bool `json:"publish"`
-	Build    bool `json:"build"`
-	Rollback bool `json:"rollback"`
-	History  bool `json:"history"`
-	URL      bool `json:"url"`
-}
+func writePreviewCompileRejected(c *gin.Context, document json.RawMessage, kind workbenchservice.PreviewDocKind, err error) {
 
-type EditTarget struct {
-	Type     string             `json:"type"`
-	Save     TargetEndpoint     `json:"save"`
-	SaveBody TargetSaveBody     `json:"saveBody"`
-	Caps     TargetCapabilities `json:"caps"`
-}
+	logger.Scene(workbenchErrScene).
+		With("path", c.Request.URL.Path).
+		With("doc_kind", workbenchservice.PreviewDocKindName(kind)).
+		Error(err, "预览编译失败")
 
-var workbenchTargets = map[string]EditTarget{
-	EditTargetPage: {
-		Type: EditTargetPage,
-		Save: TargetEndpoint{Path: "/api/page/draft/save"},
-		SaveBody: TargetSaveBody{
-			IDKey: "id", DocumentKey: "draftDocument",
-			VersionKey: "expectedVersion", PathKey: "draftPath",
-		},
-
-		Caps: TargetCapabilities{Publish: true, Build: true, Rollback: true, History: true, URL: true},
-	},
-	EditTargetBlock: {
-		Type: EditTargetBlock,
-		Save: TargetEndpoint{Path: "/admin/blocks/save-content"},
-		SaveBody: TargetSaveBody{
-			IDKey: "id", DocumentKey: "document", VersionKey: "expectedVersion",
-			Extras: map[string]string{"name": "blockName"},
-		},
-
-		Caps: TargetCapabilities{},
-	},
-	EditTargetTemplate: {
-		Type:     EditTargetTemplate,
-		Save:     TargetEndpoint{Path: "/api/contenttemplate/update"},
-		SaveBody: TargetSaveBody{IDKey: "id", DocumentKey: "draftDocument"},
-
-		Caps: TargetCapabilities{},
-	},
-
-	EditTargetInstance: {
-		Type: EditTargetInstance,
-		Save: TargetEndpoint{Path: "/workbench/instance/save"},
-		SaveBody: TargetSaveBody{
-			IDKey: "id", DocumentKey: "draftDocument",
-			Extras: map[string]string{"projectId": "projectId"},
-		},
-		Caps: TargetCapabilities{},
-	},
-}
-
-func workbenchTargetOf(targetType string) EditTarget {
-	target, ok := EditTargetFor(targetType)
-	if !ok {
-		panic("工作台编辑目标未注册: " + targetType)
+	problem, key := workbenchservice.ClassifyPreviewRejection(document, kind, err)
+	if problem != "" {
+		// TODO(编码明细出口)：这里把「前缀 + problem」拼成一句，违反「编码明细只在出口
+		// 逐段取词」。等 MsgCompileFailed 词条改成带 %s 的形态后，改成 key+"|"+problem，
+		// 由 pkg/response 的 translate 逐段取词。
+		response.ErrorWithMessage(c, http.StatusUnprocessableEntity, workbenchCompileFallbackText(c)+"："+problem)
+		return
 	}
-	return target
-}
+	if key != "" {
+		if text := workbenchFacingText(c, key); text != "" {
+			response.ErrorWithMessage(c, http.StatusUnprocessableEntity, text)
+			return
+		}
+	}
 
-func EditTargetFor(targetType string) (EditTarget, bool) {
-	t, ok := workbenchTargets[targetType]
-	return t, ok
+	response.ErrorWithMessage(c, http.StatusUnprocessableEntity, workbenchCompileFallbackText(c))
 }

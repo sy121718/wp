@@ -2,7 +2,6 @@ package membershiphttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -61,7 +60,7 @@ func mbPagRender(t *testing.T, svc *mbPagSvc, query string) string {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.GET("/admin/membership/assignments", pageview.Slot(MembershipAssignmentsPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+	engine.GET("/admin/membership/assignments", func(c *gin.Context) {
 
 		handle.MembershipAssignmentsPage(c)
 	})
@@ -169,7 +168,7 @@ func TestMembershipAssignmentsLoadFailureInjectsNoPagination(t *testing.T) {
 	handle := NewMembershipPageHandle(svc, mbPagProjects{})
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.GET("/admin/membership/assignments", pageview.Slot(MembershipAssignmentsPageTemplate, pageview.RenderPage), handle.MembershipAssignmentsPage)
+	engine.GET("/admin/membership/assignments", handle.MembershipAssignmentsPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/assignments", nil))
 	if rec.Code != http.StatusOK {

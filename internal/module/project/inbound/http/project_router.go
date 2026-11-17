@@ -1,23 +1,24 @@
 package projecthttp
 
 import (
-	"context"
-
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	pagecontract "go_wp/internal/module/page/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	projecttasks "go_wp/internal/module/project/inbound/tasks"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
-	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	pageview "go_wp/pkg/view"
 )
 
-// SetupProjectRoutes 只挂端点：工程服务由应用启动层构造后传入。
-func SetupProjectRoutes(g *mw.RouteGroup, svc *projectservice.Service) {
+// setupProjectAPI 挂工程与主题端点；它只由 Setup 调用。
+func setupProjectAPI(g *mw.RouteGroup, svc *projectservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}
@@ -37,26 +38,6 @@ func SetupProjectRoutes(g *mw.RouteGroup, svc *projectservice.Service) {
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
 	group.POST("/update", handle.Update)
-}
-
-// BackgroundTasks 交出启动期一次性的默认主题补齐；失败只记日志、不阻断启动。
-// 启动与停止由应用启动层统一负责。
-func BackgroundTasks(svc *projectservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
-	}
-	return []lifecycle.BackgroundTask{{
-		Name: "project.default-themes",
-		Start: func(ctx context.Context) func() {
-			fixed, err := svc.EnsureDefaultThemes(ctx)
-			if err != nil {
-				logger.Scene("init").Error(err, "默认主题补齐失败（不阻断启动）")
-			} else if fixed > 0 {
-				logger.Scene("init").With("count", fixed).Info("已为无主题工程补默认主题（后台风格色值）")
-			}
-			return nil
-		},
-	}}
 }
 
 // ProjectConfig 是 project 模块构造自身所需的依赖。
@@ -88,13 +69,67 @@ type ProjectSetupDeps struct {
 	Dict   sysconfigcontract.DictReader
 }
 
-// Setup 挂载 project 的 API 与后台/工作台页面。
+// Setup 是 project 模块唯一入口：API、后台页面与工作台面板都从这里挂。
 func (m *ProjectModule) Setup(d ProjectSetupDeps) {
-	SetupProjectRoutes(d.API, m.Service)
-	SetupProjectPages(d.AdminPages, d.WorkbenchPages, m.Service, d.Pages, d.Blocks, d.Dict)
+	setupProjectAPI(d.API, m.Service)
+	setupProjectPages(d.AdminPages, d.WorkbenchPages, m.Service, d.Pages, d.Blocks, d.Dict)
+}
+
+// setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
+func setupProjectPages(adminPages, workbenchPages *gin.RouterGroup,
+	svc projectcontract.ProjectService, pages pagecontract.PageService, blocks blockcontract.BlockService,
+	dict sysconfigcontract.DictReader) {
+	if adminPages != nil {
+		themes := &themeAdminHandle{projects: svc, pages: pages, blocks: blocks}
+		adminPages.GET("/themes",
+			mw.PageAuthz("/api/theme/list"),
+			themes.ThemeManage)
+
+		adminPages.POST("/themes/create", builtin.CasbinMiddlewareForPath("/api/theme/create"), pageview.HTMLFragment, themes.CreateTheme)
+
+		adminPages.POST("/themes/activate", builtin.CasbinMiddlewareForPath("/api/theme/activate"), pageview.HTMLFragment, themes.ActivateTheme)
+
+		adminPages.POST("/themes/delete", builtin.CasbinMiddlewareForPath("/api/theme/delete"), pageview.HTMLFragment, themes.DeleteTheme)
+
+		adminPages.GET("/themes/settings",
+			mw.PageAuthz("/api/theme/list"),
+			themes.ThemeSettings)
+
+		adminPages.POST("/themes/settings/save", builtin.CasbinMiddlewareForPath("/api/theme/update"),
+			pageview.HTMLFragment, themes.SaveThemeSettings)
+
+		adminPages.GET("/theme", themes.ThemeRedirect)
+
+		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
+		adminPages.GET("/settings",
+			mw.PageAuthz("/api/project/detail"),
+			settings.SiteSettings)
+
+		adminPages.POST("/settings/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteSettings)
+
+		adminPages.POST("/settings/locales/rows", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			pageview.HTMLFragment, settings.LocaleRowsFragment)
+
+		adminPages.POST("/settings/locales/save", builtin.CasbinMiddlewareForPath("/api/project/update"), pageview.HTMLFragment, settings.SaveSiteLocales)
+
+	}
+	if workbenchPages != nil {
+		// 登记与**实际守卫**必须成对出现：父组只提供会话/CSRF/权限上下文，
+		// 不代替逐操作鉴权。三块面板读的是站点设置文档，守卫用项目更新对象。
+		// 失败按已声明的 HTML 片段协议输出。
+		workbenchPages.POST("/workbench/settings", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			pageview.HTMLFragment, WorkbenchSettingsPanel)
+
+		workbenchPages.POST("/workbench/seo-score-panel", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			pageview.HTMLFragment, WorkbenchSeoScorePanel)
+
+		workbenchPages.POST("/workbench/global", builtin.CasbinMiddlewareForPath("/api/project/update"),
+			pageview.HTMLFragment, WorkbenchGlobalPanel)
+
+	}
 }
 
 // Tasks 交出 project 的后台循环。
 func (m *ProjectModule) Tasks() []lifecycle.BackgroundTask {
-	return BackgroundTasks(m.Service)
+	return projecttasks.Tasks(m.Service)
 }

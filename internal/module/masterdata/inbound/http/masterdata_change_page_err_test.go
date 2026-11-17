@@ -3,7 +3,6 @@ package masterdatahttp
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -64,7 +63,6 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
 	engine.GET("/admin/masterdata/changes",
-		pageview.Slot(MasterDataChangesTemplate, pageview.RenderPage),
 		handle.MasterDataChangesPage)
 
 	rec := httptest.NewRecorder()

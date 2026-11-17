@@ -2,19 +2,19 @@ package feature
 
 import (
 	"context"
-	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	json "go_wp/pkg/jsonx"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
@@ -39,7 +39,7 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 	}
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	producthttp.SetupProductOptionsRoutes(mw.NewRegistry(), engine, f.products)
+	engine.GET("/api/site/product/options", producthttp.NewProductOptionsHandle(f.products).Get)
 	read := func(project, productID string, status int) *productdto.PublicProductOptionsResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

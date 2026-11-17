@@ -72,6 +72,11 @@ type ListReq struct {
 	ReuseMode string `json:"reuseMode" form:"reuseMode"`
 }
 
+// BlocksPageQueryReq 是区块管理页的查询串。
+type BlocksPageQueryReq struct {
+	ProjectID string `form:"project"`
+}
+
 type DeleteReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 }
@@ -103,4 +108,13 @@ type DeleteForm struct {
 
 type BulkDeleteForm struct {
 	IDs []string `form:"ids"`
+
+	// HasIDsField 记录表单里是否出现过 ids 键：表单编码下「完全没有 ids」
+	// 与「ids 全为空」语义不同，只有前者是缺形状。
+	HasIDsField bool `form:"-"`
+}
+
+func (r *BulkDeleteForm) BindForm(values url.Values) error {
+	_, r.HasIDsField = values["ids"]
+	return nil
 }

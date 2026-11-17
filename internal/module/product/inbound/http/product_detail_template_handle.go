@@ -16,7 +16,7 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-var productActionDoneMsg = productenums.ActionDoneMessage()
+const ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
 
 var (
 	_ productservice.ProductReadPort            = (productcontract.ProductService)(nil)
@@ -106,31 +106,31 @@ func (h *ProductPageHandle) ProductDetailTemplatePage(c *gin.Context) {
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	candidates, err := h.reader.QueryDetailTemplates(c.Request.Context(), scope.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	defaultID, err := h.reader.QueryDefaultDetailTemplate(c.Request.Context(), scope.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	bound, err := h.reader.QueryBoundDetailTemplate(c.Request.Context(), scope.ProjectID, product.ID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	path := h.reader.ProductDetailPath(c.Request.Context(), scope.ProjectID, product)
-	pageview.RenderTemplate(c, ProductDetailTemplatePageTemplate, pageview.Objects(
+	pageview.RenderPage(c, ProductDetailTemplatePageTemplate, pageview.Objects(
 		pageview.Object("Scope", scope), pageview.Object("Product", product),
 		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultID),
 		pageview.Object("Bound", bound), pageview.Object("DetailPath", path),

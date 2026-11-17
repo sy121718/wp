@@ -9,8 +9,6 @@ type AdminListPageResp struct {
 	FilterName  string
 	FilterEmail string
 
-	ListQuery string
-
 	Pagination pagination.Page
 }
 
@@ -20,7 +18,6 @@ type RuleListPageResp struct {
 	Total        int64
 	Domains      any
 	FilterDomain string
-	ListQuery    string
 
 	Pagination pagination.Page
 }
@@ -31,7 +28,6 @@ type DepartmentListPageResp struct {
 	Parents       any
 	Total         int64
 	FilterKeyword string
-	ListQuery     string
 
 	Pagination pagination.Page
 }
@@ -42,7 +38,6 @@ type MenuListPageResp struct {
 	Parents       any
 	Total         int64
 	FilterKeyword string
-	ListQuery     string
 
 	SearchMode bool
 
@@ -56,7 +51,6 @@ type RoleListPageResp struct {
 	Rows          any
 	Total         int64
 	FilterKeyword string
-	ListQuery     string
 
 	Pagination pagination.Page
 }
@@ -84,8 +78,6 @@ type PermListPageResp struct {
 
 	FilterCode   string
 	FilterModule string
-
-	ListQuery string
 
 	Pagination pagination.Page
 }

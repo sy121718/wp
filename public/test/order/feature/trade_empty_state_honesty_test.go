@@ -199,17 +199,12 @@ func TestOrdersEmptyCopyMatchesRoutes(t *testing.T) {
 		return
 	}
 
-	snapshot, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "routers", "testdata", "routes.snapshot"))
+	routerSrc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "module", "order", "inbound", "http", "order_router.go"))
 	if err != nil {
-		t.Fatalf("读取路由快照失败: %v", err)
+		t.Fatalf("读取订单路由装配失败: %v", err)
 	}
 
-	hasCreateRoute := false
-	for _, line := range strings.Split(string(snapshot), "\n") {
-		if strings.TrimSpace(line) == "GET /admin/orders/new" {
-			hasCreateRoute = true
-		}
-	}
+	hasCreateRoute := strings.Contains(string(routerSrc), `"/orders/new"`)
 	if !hasCreateRoute {
 		t.Fatalf("路由表里没有 GET /admin/orders/new —— 建单页的实现被回退了（本判据的前提已不成立）")
 	}

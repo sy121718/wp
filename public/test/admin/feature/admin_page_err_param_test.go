@@ -2,18 +2,18 @@ package feature
 
 import (
 	"fmt"
-	"net/http"
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	i18nenums "go_wp/internal/module/i18n/enums"
+	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/database"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,20 +26,20 @@ var pageRequiredCopyForms = map[string]bool{
 }
 
 var pageI18nEmptyCopyForms = map[string]map[string]bool{
-	adminenums.ErrI18nKeyEmpty: {
-		adminenums.ErrI18nKeyEmpty: true,
-		"词条 key 不能为空":              true,
-		"Entry key is required":    true,
+	i18nenums.ErrI18nKeyEmpty: {
+		i18nenums.ErrI18nKeyEmpty: true,
+		"词条 key 不能为空":             true,
+		"Entry key is required":   true,
 	},
-	adminenums.ErrI18nLangEmpty: {
-		adminenums.ErrI18nLangEmpty:  true,
+	i18nenums.ErrI18nLangEmpty: {
+		i18nenums.ErrI18nLangEmpty:   true,
 		"词条语言不能为空":                   true,
 		"Entry language is required": true,
 	},
-	adminenums.ErrI18nValueEmpty: {
-		adminenums.ErrI18nValueEmpty: true,
-		"词条内容不能为空":                   true,
-		"Entry text is required":     true,
+	i18nenums.ErrI18nValueEmpty: {
+		i18nenums.ErrI18nValueEmpty: true,
+		"词条内容不能为空":                  true,
+		"Entry text is required":    true,
 	},
 }
 
@@ -121,7 +121,7 @@ func newAdminI18nWriteEngine() *gin.Engine {
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/i18n/save", view.HTMLFragment, adminhttp.NewAdminI18nEntryHandle().I18nEntryWrite)
+	engine.POST("/api/i18n/save", view.HTMLFragment, i18nhttp.NewHandle().I18nEntryWrite)
 	return engine
 }
 
@@ -147,11 +147,11 @@ func TestAdminI18nWriteBusinessTextVisible(t *testing.T) {
 		body string
 		want string
 	}{
-		{"新建时 key 为空", "action=create&lang=zh-CN&value=x", adminenums.ErrI18nKeyEmpty},
-		{"新建时语言为空", "action=create&key=a.b&value=x", adminenums.ErrI18nLangEmpty},
-		{"新建时内容为空", "action=create&key=a.b&lang=zh-CN&value=+++", adminenums.ErrI18nValueEmpty},
-		{"删除时 key 为空", "action=delete&lang=zh-CN", adminenums.ErrI18nKeyEmpty},
-		{"删除时语言为空", "action=delete&key=a.b", adminenums.ErrI18nLangEmpty},
+		{"新建时 key 为空", "action=create&lang=zh-CN&value=x", i18nenums.ErrI18nKeyEmpty},
+		{"新建时语言为空", "action=create&key=a.b&value=x", i18nenums.ErrI18nLangEmpty},
+		{"新建时内容为空", "action=create&key=a.b&lang=zh-CN&value=+++", i18nenums.ErrI18nValueEmpty},
+		{"删除时 key 为空", "action=delete&lang=zh-CN", i18nenums.ErrI18nKeyEmpty},
+		{"删除时语言为空", "action=delete&key=a.b", i18nenums.ErrI18nLangEmpty},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -171,9 +171,9 @@ func TestAdminI18nEmptyFieldTextsAreDistinct(t *testing.T) {
 	engine := newAdminI18nWriteEngine()
 
 	wantKey := map[string]string{
-		"key":   adminenums.ErrI18nKeyEmpty,
-		"lang":  adminenums.ErrI18nLangEmpty,
-		"value": adminenums.ErrI18nValueEmpty,
+		"key":   i18nenums.ErrI18nKeyEmpty,
+		"lang":  i18nenums.ErrI18nLangEmpty,
+		"value": i18nenums.ErrI18nValueEmpty,
 	}
 	bodies := map[string]string{
 		"key":   "action=create&lang=zh-CN&value=x",

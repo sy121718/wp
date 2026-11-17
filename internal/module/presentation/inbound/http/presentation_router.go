@@ -11,41 +11,19 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
+	presentationtasks "go_wp/internal/module/presentation/inbound/tasks"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 )
-
-// SetupPresentationRoutes 只挂端点：广告实例服务由启动层构造后传入。
-func SetupPresentationRoutes(api *mw.RouteGroup, svc *presentationservice.Service) {
-	if api == nil || svc == nil {
-		return
-	}
-	handle := NewHandle(svc)
-
-	g := api.Group("/presentation")
-	g.POST("/create", handle.CreateInstance)
-	g.POST("/rebuild", handle.Rebuild)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
-	g.POST("/delete", handle.Delete)
-
-	g.GET("/get-by-entity", handle.GetByEntity)
-
-	g.POST("/preview", handle.Preview)
-
-	g.POST("/update-url", handle.UpdateURL)
-}
 
 // RegisterPresentationBacklog 把实例的待收敛回执观测交给 /readyz；没有实现就留告警。
 func RegisterPresentationBacklog(svc *presentationservice.Service, backlog *readyz.Registry) {
@@ -71,29 +49,6 @@ func RegisterPresentationFanout(svc *presentationservice.Service, fanout *publis
 		return
 	}
 	fanout.SetRebuilder(publish.SourceTypePresentation, rebuilder)
-}
-
-// BackgroundTasks 交出实例模块的后台循环（保留原有顺序），启动与停止归启动层。
-func BackgroundTasks(svc *presentationservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
-	}
-	return []lifecycle.BackgroundTask{
-		{Name: "presentation.receipt_convergence", Start: func(ctx context.Context) func() {
-			return presentationservice.StartPendingReceiptConvergenceScheduler(ctx, svc)
-		}},
-		// 启动期一次：比对组件注册版本，把受影响实例标记待重建并异步重建。
-		{Name: "presentation.registry-version", Start: func(ctx context.Context) func() {
-			if marked, err := svc.MarkStaleByRegistryVersion(ctx, builder.RegistryVersion()); err != nil {
-				logger.Scene("init").Error(err, "自动发布实例组件版本比对失败（不阻断启动）")
-			} else if len(marked) > 0 {
-				logger.Scene("init").With("count", len(marked)).With("registryVersion", builder.RegistryVersion()).
-					Info("检测到组件已更新：相关自动发布实例已标记待重建并开始自动重建")
-				publish.RebuildAsync("init", svc, marked)
-			}
-			return nil
-		}},
-	}
 }
 
 // 编译期断言：实例服务满足对外契约，并保持对发布扇出的两个角色。
@@ -153,7 +108,7 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 	c.LinkPage(svc)
 	return &PresentationModule{
 		Service: svc,
-		tasks:   BackgroundTasks(svc),
+		tasks:   presentationtasks.Tasks(svc),
 	}
 }
 
@@ -162,9 +117,23 @@ type PresentationSetupDeps struct {
 	*platform.Platform
 }
 
-// Setup 挂载 presentation 的 HTTP 端点、readyz 观测与发布扇出。
+// Setup 是 presentation 模块唯一入口：HTTP 端点、readyz 观测与发布扇出都在这里接。
 func (m *PresentationModule) Setup(d PresentationSetupDeps) {
-	SetupPresentationRoutes(d.API, m.Service)
+	if d.Platform == nil || m == nil || m.Service == nil {
+		return
+	}
+	if d.API != nil {
+		handle := NewHandle(m.Service)
+		g := d.API.Group("/presentation")
+		g.POST("/create", handle.CreateInstance)
+		g.POST("/rebuild", handle.Rebuild)
+		g.GET("/get", handle.Get)
+		g.GET("/list", handle.List)
+		g.POST("/delete", handle.Delete)
+		g.GET("/get-by-entity", handle.GetByEntity)
+		g.POST("/preview", handle.Preview)
+		g.POST("/update-url", handle.UpdateURL)
+	}
 	RegisterPresentationBacklog(m.Service, d.Backlog)
 	RegisterPresentationFanout(m.Service, d.Fanout)
 }

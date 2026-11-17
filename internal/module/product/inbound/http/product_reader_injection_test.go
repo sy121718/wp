@@ -25,7 +25,7 @@ func TestPageHandleReaderIsConstructorRequired(t *testing.T) {
 }
 
 func TestSetupProductRoutesTakesBuiltService(t *testing.T) {
-	routes := reflect.TypeOf(SetupProductRoutes)
+	routes := reflect.TypeOf(setupProductRoutes)
 	svcType := reflect.TypeOf((*productcontract.ProductService)(nil)).Elem()
 	hasService, hasCaps := false, false
 	for i := 0; i < routes.NumIn(); i++ {

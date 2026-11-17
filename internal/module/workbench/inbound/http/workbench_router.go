@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
@@ -17,11 +19,9 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/platform"
-	pageview "go_wp/pkg/view"
-
-	"github.com/gin-gonic/gin"
 )
 
+// Handle 持有工作台各业务域的依赖：页面、项目、预览与呈现实例端口共同服务编辑器页面。
 type Handle struct {
 	pages pagecontract.PageService
 
@@ -45,10 +45,12 @@ type Handle struct {
 	overviewCurrencies OverviewCurrencyPort
 }
 
+// TemplatePreviewPort 是模板与实例预览所需的能力端口。
 type TemplatePreviewPort interface {
 	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
 }
 
+// ContentTranslationPort 是工作台编辑器读写内容翻译的能力端口。
 type ContentTranslationPort interface {
 	LoadDetails(ctx context.Context, lang string, hashes []string) (map[string]i18n.ContentTargetInfo, error)
 	LoadDetailsForProject(ctx context.Context, projectID, lang string, hashes []string) (map[string]i18n.ContentTargetInfo, error)
@@ -65,47 +67,38 @@ func New(svc *workbenchservice.Service, pages pagecontract.PageService,
 		templatePreview: templatePreview, blueprints: blueprints, svc: svc}
 }
 
-// SetupWorkbenchRoutes 只挂端点：工作台页组与成品句柄都由启动层交出。
-func SetupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
+// setupWorkbenchRoutes 只挂端点：工作台页组与成品句柄都由启动层交出。
+func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 	if g == nil || h == nil {
 		return
 	}
 
 	registerWorkbenchShellPages(g, h)
 
-	g.GET("/workbench/preview", builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), previewContext, h.Preview)
+	g.GET("/workbench/preview", builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
 
-	g.POST("/workbench/preview", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), previewContext, h.PreviewDraft)
+	g.POST("/workbench/preview", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
 
 	g.POST("/workbench/inspector", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
-		pageview.UseRenderer(pageview.RenderBare), h.InspectorPanel)
+		h.InspectorPanel)
 
 	g.POST("/workbench/outline", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
-		pageview.UseRenderer(pageview.RenderBare), h.OutlineTree)
+		h.OutlineTree)
 
 	g.POST("/workbench/seo-score", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
-	g.GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), previewContext, h.BlockPreview)
+	g.GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
 
-	g.POST("/workbench/block/preview", builtin.CasbinMiddlewareForPath("/api/block/update"), previewContext, h.BlockPreviewDraft)
+	g.POST("/workbench/block/preview", builtin.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
 
-	g.GET("/workbench/template/preview", builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), previewContext, h.TemplatePreview)
+	g.GET("/workbench/template/preview", builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
 
-	g.POST("/workbench/template/preview", builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), previewContext, h.TemplatePreviewDraft)
+	g.POST("/workbench/template/preview", builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
 
 	g.POST("/workbench/instance/save", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
 
 	g.POST("/workbench/navigation/create", builtin.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
 }
-
-const (
-	DashboardPageTemplate = "admin/dashboard"
-
-	CanvasLayoutTemplate = "workbench/layout"
-
-	InspectorPanelTemplate = "fragments/inspector_panel"
-	OutlineTreeTemplate    = "fragments/outline_tree"
-)
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，不读业务数据。
@@ -118,8 +111,7 @@ func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
 		{"/workbench", h.Workbench},
 	}
 	for _, page := range shell {
-		g.GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"),
-			pageview.UseRenderer(pageview.RenderPage), page.handler)
+		g.GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"), page.handler)
 	}
 }
 
@@ -165,8 +157,8 @@ type WorkbenchSetupDeps struct {
 	Currencies OverviewCurrencyPort
 }
 
-// Setup 挂载工作台页面。
+// Setup 是 workbench 模块唯一的公开装配入口：页面、预览与写端点都在这里一次挂完。
 func (m *WorkbenchModule) Setup(d WorkbenchSetupDeps) {
 	m.handle.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
-	SetupWorkbenchRoutes(d.WorkbenchPages, m.handle)
+	setupWorkbenchRoutes(d.WorkbenchPages, m.handle)
 }

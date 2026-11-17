@@ -14,11 +14,12 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupCommentRoutes 只建 Handle 并注册路由：服务由启动层构造后传入。
+// setupCommentRoutes 建 Handle 并注册路由：服务由启动层构造后传入。
 //
 // 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
-func SetupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
-	svc commentcontract.CommentService, projects projectcontract.ProjectService) {
+// 它只由 CommentModule.Setup 调用。
+func setupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+	svc commentcontract.CommentService, projects commentProjectLister) {
 	if api == nil {
 		return
 	}
@@ -30,7 +31,12 @@ func SetupCommentRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 
 	g.POST("/review", pageview.HTMLFragment, handle.Review)
 
-	SetupCommentPages(adminPages, svc, projects)
+	if adminPages != nil {
+		pageHandle := NewCommentPageHandle(svc, projects)
+		adminPages.GET("/comments",
+			mw.PageAuthz("/api/comment/list"),
+			pageHandle.CommentsPage)
+	}
 }
 
 // CommentConfig 是 comment 模块构造自身所需的依赖。
@@ -53,7 +59,7 @@ func NewCommentModule(c CommentConfig) *CommentModule {
 
 // Setup 挂载 comment 的 API 与后台页面。
 func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
-	SetupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
+	setupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("comment 工具注册失败: " + err.Error())

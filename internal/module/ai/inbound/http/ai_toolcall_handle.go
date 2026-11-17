@@ -13,14 +13,15 @@ import (
 // ToolCallAuditHandle 是工具调用审计的只读出口：列表接口与页面共用同一个 service 查询。
 type ToolCallAuditHandle struct{ svc *aiservice.SessionService }
 
+// NewToolCallAuditHandle 构造审计列表控制器。
 func NewToolCallAuditHandle(svc *aiservice.SessionService) *ToolCallAuditHandle {
 	return &ToolCallAuditHandle{svc: svc}
 }
 
 // List 返回当前登录用户的工具调用流水（JSON）。
 //
-// 绑定失败一律按参数错（400）出口：查询串里的页码、状态、日期区间都是用户可改的
-// 输入，静默回退成「全部」会让界面显示的条件与实际查询不一致。
+// 绑定失败一律按参数错（400）出口：查询串里的页码、状态、日期区间都是用户可改的输入，
+// 静默回退成「全部」会让界面显示的条件与实际查询不一致。
 func (h *ToolCallAuditHandle) List(c *gin.Context) {
 	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
 	if err != nil {

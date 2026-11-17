@@ -97,12 +97,12 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 }
 
 func TestInventoryReasonBulkUsesUpdatePermission(t *testing.T) {
-	body, err := os.ReadFile("inventory_page_router.go")
+	body, err := os.ReadFile("inventory_router.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	route := regexp.MustCompile(`pages\.POST\("/inventory/reasons/bulk-status",\s*builtin\.CasbinMiddlewareForPath\("/api/inventory/reason/update"\),\s*(?:pageview\.HTMLFragment,\s*)?[\w.]+\.InventoryReasonsBulkStatus\)`)
+	route := regexp.MustCompile(`pages\.POST\("/inventory/reasons/bulk-status",\s*builtin\.CasbinMiddlewareForPath\("/api/inventory/reason/update"\),\s*pageview\.HTMLFragment,\s*[\w.]+\.InventoryReasonsBulkStatus\)`)
 	if !route.Match(body) {
 		t.Fatal("bulk route must share reason_update enforcement")
 	}

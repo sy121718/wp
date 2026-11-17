@@ -2,7 +2,6 @@ package masterdatahttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -59,7 +58,6 @@ func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
 
 	engine.GET("/admin/masterdata/changes",
-		pageview.Slot(MasterDataChangesTemplate, pageview.RenderPage),
 		handle.MasterDataChangesPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/masterdata/changes"+query, nil))

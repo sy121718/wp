@@ -178,7 +178,7 @@ func TestProductionI18nContractUsesNativeFormPost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := route{Method: "POST", Path: "/api/i18n/save", Handler: "go_wp/internal/module/admin/inbound/http.(*adminI18nEntryHandle).I18nEntryWrite-fm"}
+	r := route{Method: "POST", Path: "/api/i18n/save", Handler: "go_wp/internal/module/i18n/inbound/http.(*Handle).I18nEntryWrite-fm"}
 	ep := buildContracts([]route{r}, index)["POST /api/i18n/save"]
 	want := []fieldSchema{{Name: "action", Required: true}, {Name: "key"}, {Name: "lang"}, {Name: "value"}, {Name: "category"}, {Name: "remark"}, {Name: "ids"}}
 	if ep.Protocol != "form" || ep.Reason != "" || !reflect.DeepEqual(ep.Fields, want) {

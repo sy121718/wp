@@ -16,3 +16,23 @@ type UpdateReq struct {
 type DetailReq struct {
 	ID string `form:"id" json:"id" binding:"required"`
 }
+
+// ThemeProjectQuery 是主题接口按工程过滤的查询串输入。
+type ThemeProjectQuery struct {
+	ProjectID string `form:"projectId" binding:"required"`
+}
+
+// ThemeManageQuery 是主题管理页的查询串输入。
+type ThemeManageQuery struct {
+	Project string `form:"project"`
+}
+
+// ThemeSettingsQuery 是主题设置页的查询串输入。
+type ThemeSettingsQuery struct {
+	ID string `form:"id"`
+}
+
+// SiteSettingsQuery 是站点设置页的查询串输入。
+type SiteSettingsQuery struct {
+	Project string `form:"project"`
+}

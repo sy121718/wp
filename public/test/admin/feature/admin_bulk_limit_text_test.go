@@ -11,12 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
-	"go_wp/pkg/response"
 	"go_wp/internal/templates"
 	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/response"
+
+	"github.com/gin-gonic/gin"
 )
 
 func adminBulkOverLimitForm() url.Values {
@@ -47,7 +48,7 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	h := adminhttp.NewAdminPagesHandle(nil, nil, nil, nil, nil, nil)
+	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil, nil, nil)
 	engine.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
 	engine.POST("/admin/permissions/bulk-delete", h.PermissionsBulkDelete)

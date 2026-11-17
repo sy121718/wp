@@ -20,7 +20,7 @@ func pageLogicFiles(t *testing.T) []string {
 			continue
 		}
 
-		if f == "router.go" || f == "workbench_err.go" || f == "workbench_handle.go" {
+		if f == "workbench_router.go" || f == "workbench_handle.go" {
 			continue
 		}
 		out = append(out, f)

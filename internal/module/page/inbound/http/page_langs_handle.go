@@ -110,3 +110,22 @@ func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) 
 	}
 	return rows, pageMsg{}
 }
+
+// PageLangResp 是页面语言产出状态的一行事实；文案由模板取词。
+type PageLangResp struct {
+	Lang string
+
+	IsDefault bool
+
+	Excluded bool
+
+	Published bool
+
+	StatusKey      string
+	StatusFallback string
+
+	CanRepublish bool
+
+	NoteKey      string
+	NoteFallback string
+}

@@ -29,8 +29,8 @@ func renderSiteSettings(t *testing.T, data map[string]any) string {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/settings", pageview.Slot("admin/project/settings", pageview.RenderPage), func(c *gin.Context) {
-		pageview.Render(c, data)
+	engine.GET("/admin/settings", pageview.HTMLPage, func(c *gin.Context) {
+		pageview.RenderPage(c, SiteSettingsPageTemplate, data)
 	})
 
 	rec := httptest.NewRecorder()

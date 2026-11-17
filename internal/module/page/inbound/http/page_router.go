@@ -14,13 +14,13 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagemcp "go_wp/internal/module/page/inbound/mcp"
+	pagetasks "go_wp/internal/module/page/inbound/tasks"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
@@ -32,20 +32,9 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-const RedirectPageTemplate = "admin/page/page_redirects.html"
-
-const PagesListPageTemplate = "admin/page/pages"
-
-const (
-	PageHistoryListTemplate = "fragments/history_list"
-
-	PageTranslationsTemplate = "admin/page/page_translations"
-
-	PageTranslationMissesTemplate = "admin/page/page_translation_misses.html"
-)
-
-// SetupPageRoutes 只挂端点：页面服务与两个后台页组都由启动层交出。
-func SetupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterGroup,
+// setupPageRoutes 是 page 模块唯一的公开路由装配入口，只由 Setup 调用：
+// 页面服务与两个后台页组都由启动层交出，模板选择与渲染交给各领域处理器。
+func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterGroup,
 	svc *pageservice.Service, projects projectcontract.ProjectService,
 	blocks blockcontract.BlockService) {
 	if api == nil || svc == nil {
@@ -62,7 +51,7 @@ func SetupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 	g.GET("/detail", handle.Detail)
 	g.POST("/draft/save", handle.SaveDraft)
 	// 译文保存是 JSON 写出口：写基座只对接 /api/ 端点（data-write-url 的契约）。
-	g.POST("/translations/save", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderBare), adminHandle.SavePageTranslations)
+	g.POST("/translations/save", pageview.HTMLFragment, adminHandle.SavePageTranslations)
 	g.GET("/revision/list", handle.ListRevisions)
 	g.POST("/build", handle.Build)
 	g.POST("/publish", handle.Publish)
@@ -78,8 +67,7 @@ func SetupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 	g.POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
-		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"),
-			pageview.UseRenderer(pageview.RenderPage), adminHandle.PagesList)
+		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList)
 
 		adminPages.POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), pageview.HTMLFragment, adminHandle.CreatePage)
 
@@ -91,7 +79,7 @@ func SetupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 
 		if workbenchPages != nil {
 			workbenchPages.POST("/workbench/history", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
-				pageview.UseRenderer(pageview.RenderBare), adminHandle.HistoryPanel)
+				adminHandle.HistoryPanel)
 
 			workbenchPages.POST("/workbench/history/restore", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)
 		}
@@ -102,17 +90,14 @@ func SetupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 
 		adminPages.POST("/page-langs/republish", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.PageLangRepublish)
 
-		adminPages.GET("/pages/translations", mw.PageAuthz("/api/page/list"),
-			pageview.UseRenderer(pageview.RenderPage), adminHandle.PageTranslations)
+		adminPages.GET("/pages/translations", mw.PageAuthz("/api/page/list"), adminHandle.PageTranslations)
 
 		adminPages.GET("/page-translation-misses", builtin.CasbinMiddlewareForPath("/api/page/list"),
-			pageview.UseRenderer(pageview.RenderPage), adminHandle.TranslationMissesPage)
+			adminHandle.TranslationMissesPage)
 
 		adminPages.POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.TranslationMissCancel)
 
-		g.GET("/redirect",
-			pageview.UseRenderer(pageview.RenderPage),
-			handle.RedirectPage)
+		g.GET("/redirect", handle.RedirectPage)
 		g.POST("/redirect/create", pageview.HTMLFragment, handle.RedirectCreate)
 		g.POST("/redirect/delete", pageview.HTMLFragment, handle.RedirectDelete)
 		g.POST("/redirect/merge", pageview.HTMLFragment, handle.RedirectMerge)
@@ -163,32 +148,6 @@ func RegisterPageFanout(svc *pageservice.Service, fanout *publish.Fanout) {
 	fanout.SetRebuilder(publish.SourceTypePage, rebuilder)
 }
 
-// BackgroundTasks 交出页面模块的后台循环（保留原有顺序），启动与停止归启动层。
-func BackgroundTasks(svc *pageservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
-	}
-	return []lifecycle.BackgroundTask{
-		{Name: "page.retention", Start: func(ctx context.Context) func() {
-			return pageservice.StartPageRetentionScheduler(ctx, svc)
-		}},
-		{Name: "page.receipt_convergence", Start: func(ctx context.Context) func() {
-			return pageservice.StartPendingReceiptConvergenceScheduler(ctx, svc)
-		}},
-		// 启动期一次：比对组件注册版本，把受影响页面标记待重建并异步重建。
-		{Name: "page.registry-version", Start: func(ctx context.Context) func() {
-			if marked, err := svc.MarkStaleByRegistryVersion(ctx, builder.RegistryVersion()); err != nil {
-				logger.Scene("init").Error(err, "组件版本比对失败（不阻断启动）")
-			} else if len(marked) > 0 {
-				logger.Scene("init").With("count", len(marked)).With("registryVersion", builder.RegistryVersion()).
-					Info("检测到组件已更新：相关页面已标记待重建并开始自动重建")
-				publish.RebuildAsync("init", svc, marked)
-			}
-			return nil
-		}},
-	}
-}
-
 // PageModuleConfig 是 page 模块构造自身所需的依赖。
 type PageModuleConfig struct {
 	DB *gorm.DB
@@ -230,7 +189,7 @@ func NewPageModule(c PageModuleConfig) *PageModule {
 	})
 	return &PageModule{
 		Service:  svc,
-		tasks:    BackgroundTasks(svc),
+		tasks:    pagetasks.Tasks(svc),
 		projects: c.Projects,
 		blocks:   c.Blocks,
 	}
@@ -251,7 +210,7 @@ type PageSetupDeps struct {
 
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。
 func (m *PageModule) Setup(d PageSetupDeps) {
-	SetupPageRoutes(d.API, d.AdminPages, d.WorkbenchPages, m.Service, m.projects, m.blocks)
+	setupPageRoutes(d.API, d.AdminPages, d.WorkbenchPages, m.Service, m.projects, m.blocks)
 	RegisterPageBacklog(m.Service, d.Backlog)
 	RegisterPageFanout(m.Service, d.Fanout)
 	if d.Tools != nil {

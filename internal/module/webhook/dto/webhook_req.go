@@ -1,5 +1,10 @@
 package webhookdto
 
+// EndpointListReq 是端点列表的查询串。
+type EndpointListReq struct {
+	EventType string `form:"eventType" json:"eventType"`
+}
+
 type SaveEndpointReq struct {
 	ID uint64 `form:"id" json:"id"`
 

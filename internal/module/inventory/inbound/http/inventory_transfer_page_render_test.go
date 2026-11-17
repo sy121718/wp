@@ -2,7 +2,6 @@ package inventoryhttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -42,7 +41,7 @@ func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *gi
 	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
 	handle := NewInventoryTransferPageHandle(stub, &inventoryPageRenderProjects{}, warehouseRowLister)
 	router.GET("/admin/inventory/transfers",
-		pageview.Slot(InventoryTransfersPageTemplate, pageview.RenderPage), handle.InventoryTransfersPage)
+		handle.InventoryTransfersPage)
 	return router
 }
 

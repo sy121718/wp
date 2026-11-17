@@ -20,8 +20,9 @@ import (
 	pageview "go_wp/pkg/view"
 	"strings"
 
-	"github.com/gin-gonic/gin"
 	productservice "go_wp/internal/module/product/service"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 商品、库存与审计走真实迁移库；只在夹具中授予权限，不装配生产登录。

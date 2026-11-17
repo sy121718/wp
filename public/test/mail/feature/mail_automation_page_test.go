@@ -221,12 +221,12 @@ func TestMailAutomationEditRouteIsGone(t *testing.T) {
 		t.Fatal("表单编辑页模板仍存在：入口合并没做完")
 	}
 
-	snapshot, err := os.ReadFile("../../../../internal/routers/testdata/routes.snapshot")
+	routerSrc, err := os.ReadFile("../../../../internal/module/mail/inbound/http/mail_router.go")
 	if err != nil {
-		t.Fatalf("读取路由快照失败: %v", err)
+		t.Fatalf("读取邮件路由装配失败: %v", err)
 	}
-	if strings.Contains(string(snapshot), "/admin/mail/automation/edit") {
-		t.Fatal("路由快照里仍有 GET /admin/mail/automation/edit：/edit 入口没删干净")
+	if strings.Contains(string(routerSrc), "/admin/mail/automation/edit") {
+		t.Fatal("邮件路由里仍有 GET /admin/mail/automation/edit：/edit 入口没删干净")
 	}
 
 	list, err := os.ReadFile("../../../../internal/templates/admin/mail/mail_automation.html")

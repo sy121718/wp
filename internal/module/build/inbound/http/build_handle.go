@@ -20,7 +20,12 @@ type Handle struct {
 func NewHandle(svc buildcontract.BuildService) *Handle { return &Handle{svc: svc} }
 
 func (h *Handle) Queue(c *gin.Context) {
-	res, err := h.svc.Stats(c.Request.Context(), strings.TrimSpace(c.Query("project")))
+	req, err := binding.ParseQuery[builddto.StatsReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	res, err := h.svc.Stats(c.Request.Context(), strings.TrimSpace(req.ProjectID))
 	if err != nil {
 		response.ErrorInternal(c, "build", err)
 		return

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
 

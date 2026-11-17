@@ -23,6 +23,10 @@ const (
 	stockSKUMaxPageSize = 200
 )
 
+// InventoryStockSKUsPageTemplate 是仓库商品 SKU 页模板。
+const InventoryStockSKUsPageTemplate = "admin/inventory/inventory_stock_skus.html"
+
+// InventoryStockSKUsPage 渲染仓库商品 SKU 页。
 func (h *inventoryPageHandle) InventoryStockSKUsPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.StockSKUPageReq](c)
 	if err != nil {
@@ -31,10 +35,10 @@ func (h *inventoryPageHandle) InventoryStockSKUsPage(c *gin.Context) {
 	}
 	data, err := h.stockSKUsData(c, query)
 	if err != nil {
-		pageview.RenderTemplate(c, InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, inventoryMetaStockSKUs, err))
+		pageview.RenderPage(c, InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, inventoryMetaStockSKUs, err))
 		return
 	}
-	pageview.RenderTemplate(c, InventoryStockSKUsPageTemplate, data)
+	pageview.RenderPage(c, InventoryStockSKUsPageTemplate, data)
 }
 
 func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.StockSKUPageReq) (*StockSKUListPageResp, error) {
@@ -51,7 +55,7 @@ func (h *inventoryPageHandle) stockSKUsData(c *gin.Context, query *inventorydto.
 	if err != nil {
 		return nil, err
 	}
-	page, limit := inventoryPageParams(c, stockSKUPageSize, stockSKUMaxPageSize)
+	page, limit := inventoryPageWindow(query.Page, query.Limit)
 	rows := []inventorydto.StockSKURowResp{}
 	var total int64
 	if selected != "" {
@@ -146,4 +150,23 @@ func stockStatusOptions() []OptionResp {
 		{Value: inventoryenums.StatusActive},
 		{Value: inventoryenums.StatusDisabled},
 	}
+}
+
+// StockSKUListPageResp 是该域页面的渲染数据。
+type StockSKUListPageResp struct {
+	Title string `view:"title"`
+	Menu  string `view:"menu"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+
+	Rows            []inventorydto.StockSKURowResp
+	FilterWarehouse string
+	FilterKeyword   string
+	FilterStatus    string
+	StatusOptions   []OptionResp
+
+	ListQuery  string
+	Pagination pagination.Page
 }

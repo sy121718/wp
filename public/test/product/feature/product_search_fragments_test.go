@@ -44,7 +44,7 @@ func searchJSON(t *testing.T, f *detailFixture, q string) contentcontract.Public
 	reader := contentservice.NewPublicSearchService(contents, f.products, f.pres)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	contenthttp.SetupContentPublicRoutes(engine, reader)
+	engine.GET("/api/site/search", contenthttp.NewContentPublicHandle(reader).Search)
 	rec := httptest.NewRecorder()
 	params := url.Values{"projectId": {f.projectID}, "q": {q}}
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/search?"+params.Encode(), nil))

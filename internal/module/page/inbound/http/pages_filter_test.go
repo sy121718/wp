@@ -2,7 +2,6 @@ package pagehttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -81,7 +80,7 @@ func renderPagesList(t *testing.T, h *pagesAdminHandle, query string) *httptest.
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
-	router.GET("/admin/pages", pageview.Slot(PagesListPageTemplate, pageview.RenderPage), h.PagesList)
+	router.GET("/admin/pages", h.PagesList)
 
 	target := "/admin/pages"
 	if query != "" {

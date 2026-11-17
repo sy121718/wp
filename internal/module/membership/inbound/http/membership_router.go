@@ -6,6 +6,7 @@ import (
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
+	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
@@ -15,10 +16,10 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupMembershipRoutes 只建 Handle 并注册路由：服务由启动层构造后传入。
+// membershipConfig 之外的装配都走 Setup；路由函数只建 Handle 并挂端点。
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
-func SetupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
+func setupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 	member membershipcontract.MembershipService, projects projectcontract.ProjectService) {
 	if api == nil {
 		return
@@ -42,7 +43,24 @@ func SetupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 
 	g.POST("/recalc", pageview.HTMLFragment, handle.Recalc)
 
-	SetupMembershipPages(adminPages, member, projects)
+	setupMembershipPages(adminPages, member, projects)
+}
+
+// setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
+func setupMembershipPages(pages *gin.RouterGroup, svc membershipcontract.MembershipService,
+	projects projectcontract.ProjectService) {
+	if pages == nil {
+		return
+	}
+	pageHandle := NewMembershipPageHandle(svc, projects)
+	pages.GET("/membership",
+		mw.PageAuthz("/api/membership/tier/list"),
+		pageHandle.MembershipPage)
+
+	pages.GET("/membership/assignments",
+		mw.PageAuthz("/api/membership/assign/list"),
+		pageHandle.MembershipAssignmentsPage)
+
 }
 
 // MembershipConfig 是 membership 模块构造自身所需的依赖。
@@ -64,7 +82,7 @@ func NewMembershipModule(c MembershipConfig) *MembershipModule {
 	svc := membershipservice.NewService(c.DB, c.Projects)
 	return &MembershipModule{
 		Service:  svc,
-		tasks:    membershipservice.BackgroundTasks(svc),
+		tasks:    membershiptasks.Tasks(svc),
 		projects: c.Projects,
 	}
 }
@@ -78,7 +96,10 @@ func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourc
 
 // Setup 挂载 membership 的 API 端点与后台页面。
 func (m *MembershipModule) Setup(p *platform.Platform) {
-	SetupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	if p == nil || m == nil || m.Service == nil {
+		return
+	}
+	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("membership 工具注册失败: " + err.Error())

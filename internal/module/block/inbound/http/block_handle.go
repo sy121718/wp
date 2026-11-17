@@ -19,6 +19,9 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
+// BlockCreatedTemplate 是新建块成功后的结论片段模板。
+const BlockCreatedTemplate = "admin/block/block_created.html"
+
 // blockWriteOK 是写操作的统一成功片段。
 func blockWriteOK(c *gin.Context) {
 	pageview.Success(c)
@@ -38,10 +41,12 @@ type Handle struct {
 }
 
 func (h *Handle) List(c *gin.Context) {
-	res, err := h.svc.List(c.Request.Context(), &blockdto.ListReq{
-		ProjectID: c.Query("projectId"), Kind: c.Query("kind"), Category: c.Query("category"),
-		ReuseMode: c.Query("reuseMode"),
-	})
+	req, err := binding.ParseQuery[blockdto.ListReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	res, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
 		response.ErrorWithMessage(c, blockErrorStatus(err), blockErrorMessage(err))
 		return
@@ -95,7 +100,7 @@ func (h *Handle) Create(c *gin.Context) {
 		pageview.FailScene(c, blockErrScene, err)
 		return
 	}
-	c.HTML(http.StatusOK, "admin/block/block_created.html", pageview.Objects(
+	pageview.RenderFragment(c, BlockCreatedTemplate, pageview.Objects(
 		pageview.Object("Name", res.Name),
 		pageview.Object("ID", res.ID),
 	))
@@ -138,7 +143,7 @@ func (h *Handle) BulkDelete(c *gin.Context) {
 		return
 	}
 	// 表单编码下「完全没有 ids」与「ids 全为空」不相等：前者是缺形状，后者是空勾选。
-	if _, present := c.Request.PostForm["ids"]; !present {
+	if !form.HasIDsField {
 		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
 		return
 	}

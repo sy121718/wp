@@ -242,6 +242,14 @@ def route_group_vars(clean):
     """
     names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
     names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
+    # 模块入口现在收 *platform.Platform：p.API 是已挂鉴权链的 /api 组，
+    # p.NewRouteGroup() 是模块自管鉴权的 /api 基础组。二者及其派生组都免检。
+    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.API(?:\.Group\(|\s*$)", clean, re.M))
+    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.NewRouteGroup\(\s*\)", clean))
+    if re.search(r"\w+\.API\.Group\(", clean):
+        names.add("API")
+    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.Group\(", clean):
+        names.add("NewRouteGroup")
     derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.Group\(", clean)
     changed = True
     while changed:

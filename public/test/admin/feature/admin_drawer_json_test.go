@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
@@ -20,6 +19,8 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
+
+	"github.com/gin-gonic/gin"
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
 )
@@ -43,7 +44,7 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *gin.Engine {
 	i18n.InjectForTest(lexicon, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewAdminPagesHandle(svc, svc, svc, svc, nil, nil)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil, nil)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.Use(view.FailureMiddleware(view.RenderFailure))

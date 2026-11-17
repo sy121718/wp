@@ -56,7 +56,7 @@ func cohortSample() *orderdto.CustomerCohortResp {
 func TestCustomerCohortPageRendersMatrix(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/cohort", pageview.Slot(CustomerCohortPageTemplate, pageview.RenderPage), h.CustomerCohortPage)
+	engine.GET("/admin/customers/cohort", pageview.HTMLPage, h.CustomerCohortPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort?range=year", nil))
@@ -83,7 +83,7 @@ func TestCustomerCohortPageRendersMatrix(t *testing.T) {
 func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: &fakeCohortReader{res: cohortSample()}})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/cohort", pageview.Slot(CustomerCohortPageTemplate, pageview.RenderPage), h.CustomerCohortPage)
+	engine.GET("/admin/customers/cohort", pageview.HTMLPage, h.CustomerCohortPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -104,7 +104,7 @@ func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
 func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/cohort", pageview.Slot(CustomerCohortPageTemplate, pageview.RenderPage), h.CustomerCohortPage)
+	engine.GET("/admin/customers/cohort", pageview.HTMLPage, h.CustomerCohortPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -131,7 +131,7 @@ func TestCustomerCohortPageWithoutProjectsShowsEmpty(t *testing.T) {
 	reader := &fakeCohortReader{res: cohortSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{}, CustomerPagePorts{Cohort: reader})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/cohort", pageview.Slot(CustomerCohortPageTemplate, pageview.RenderPage), h.CustomerCohortPage)
+	engine.GET("/admin/customers/cohort", pageview.HTMLPage, h.CustomerCohortPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
@@ -150,7 +150,7 @@ func TestCustomerCohortPagePassesWindow(t *testing.T) {
 	reader := &fakeCohortReader{res: cohortSample()}
 	h := NewCustomerPageHandle(&fakeCustomerAdmin{}, nil, fakeProjects{items: detailProjects()}, CustomerPagePorts{Cohort: reader})
 	engine := newCustomerTestEngine(h)
-	engine.GET("/admin/customers/cohort", pageview.Slot(CustomerCohortPageTemplate, pageview.RenderPage), h.CustomerCohortPage)
+	engine.GET("/admin/customers/cohort", pageview.HTMLPage, h.CustomerCohortPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort?range=month", nil))

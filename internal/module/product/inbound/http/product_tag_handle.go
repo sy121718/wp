@@ -93,6 +93,9 @@ func (h *ProductHandle) BulkDeleteTags(c *gin.Context) {
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductTags, form)
 }
 
+const ProductTagsPageTemplate = "admin/product/product_tags.html"
+
+// ProductTagsPage 渲染商品标签页。
 func (h *ProductPageHandle) ProductTagsPage(c *gin.Context) {
 	req, err := binding.ParseQuery[productdto.CatalogTaxonomyReq](c)
 	if err != nil {
@@ -101,15 +104,15 @@ func (h *ProductPageHandle) ProductTagsPage(c *gin.Context) {
 	}
 	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	req.ProjectID = scope.ProjectID
 	result, err := h.products.QueryTags(c.Request.Context(), req)
 	if err != nil {
-		pageview.Fail(c, err)
+		pageview.FailScene(c, productErrScene, err)
 		return
 	}
 	rules := h.products.ListTagRuleTypes(c.Request.Context())
-	pageview.RenderTemplate(c, ProductTagsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("RuleTypes", rules)))
+	pageview.RenderPage(c, ProductTagsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("RuleTypes", rules)))
 }

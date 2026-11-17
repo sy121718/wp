@@ -1,7 +1,6 @@
 package adminenums
 
 import (
-	"errors"
 	"net/http"
 
 	"go_wp/pkg/enums"
@@ -98,18 +97,6 @@ const (
 )
 
 const (
-	ErrI18nKeyEmpty   = "admin.err.i18nKeyEmpty"
-	ErrI18nLangEmpty  = "admin.err.i18nLangEmpty"
-	ErrI18nValueEmpty = "admin.err.i18nValueEmpty"
-
-	// ErrI18nSelectionEmpty 是「批量删除一条都没选」。
-	ErrI18nSelectionEmpty = "admin.err.i18nSelectionEmpty"
-
-	// ErrI18nEntryMissing 是「要删的词条不存在」——整批拒绝时的主 key。
-	ErrI18nEntryMissing = "admin.err.i18nEntryMissing"
-)
-
-const (
 	// ErrAdminSelectionEmpty 是「批量操作一个人都没选」：空选择不是「改了 0 条」的成功。
 	ErrAdminSelectionEmpty = "admin.err.adminSelectionEmpty"
 
@@ -130,13 +117,6 @@ const (
 	BulkNounMenu       = "admin.bulk.noun.menu"
 	BulkNounDept       = "admin.bulk.noun.dept"
 	BulkNounDatarule   = "admin.bulk.noun.datarule"
-)
-
-const (
-	BulkI18nNoneSelected = "admin.i18nBulk.noneSelected"
-	BulkI18nAllDeleted   = "admin.i18nBulk.allDeleted"
-	BulkI18nAllSkipped   = "admin.i18nBulk.allSkipped"
-	BulkI18nPartial      = "admin.i18nBulk.partial"
 )
 
 const (
@@ -172,43 +152,6 @@ func BadRequest() error {
 
 // i18nMissingEntriesError 携带「哪几条词条不存在」，并实现 facing.BlockedError，
 // 让统一出口把明细放进 data.items。
-//
-// 这是 controller 侧的声明：词库层（pkg/i18n）不认识 facing，它只交 MissingEntry 事实。
-type i18nMissingEntriesError struct {
-	items []facing.BlockedItem
-}
-
-func (e *i18nMissingEntriesError) Error() string { return "批量删除的词条不存在" }
-
-func (e *i18nMissingEntriesError) BlockedItems() []facing.BlockedItem { return e.items }
-
-// I18nEntryRef 是 controller 交给本函数的最小事实：哪条词条没找到。
-type I18nEntryRef struct {
-	Key  string
-	Lang string
-}
-
-// MissingI18nEntries 声明「批量删除里有词条不存在」：主 key + 404，明细进 data.items。
-//
-// 为什么不是 409：用户下一步是改选（刷新列表看现在还有什么），与「对象存在但
-// 当前状态不允许删」是两种处置。整批不删，所以状态取最该先说的那一条。
-func MissingI18nEntries(missing []I18nEntryRef) error {
-	items := make([]facing.BlockedItem, 0, len(missing))
-	for _, m := range missing {
-		name := m.Key
-		if m.Lang != "" {
-			name = m.Key + "|" + m.Lang
-		}
-		items = append(items, facing.BlockedItem{
-			ID:        name,
-			Name:      name,
-			ReasonKey: ErrI18nEntryMissing,
-		})
-	}
-	base := facing.WithStatus(facing.New(ErrI18nEntryMissing), http.StatusNotFound)
-	return errors.Join(base, &i18nMissingEntriesError{items: items})
-}
-
 // StatusOf 给出业务 key 的错误声明状态码；0 表示这个 key 没声明状态。
 //
 // 批量删除要知道「这批里最该先说的那条是什么状态」，靠的不是比较字符串，
@@ -218,11 +161,11 @@ func StatusOf(key string) int {
 	switch key {
 	// 查无此对象：用户下一步是改选，先说这个。
 	case ErrAdminNotFound, ErrRoleNotFound, ErrPermissionNotFound,
-		ErrMenuNotFound, ErrDeptNotFound, ErrRuleNotFound, ErrI18nEntryMissing:
+		ErrMenuNotFound, ErrDeptNotFound, ErrRuleNotFound:
 		return http.StatusNotFound
 
 	// 请求本身没给出可操作的东西：改请求，不是改数据。
-	case ErrI18nSelectionEmpty, ErrAdminSelectionEmpty, ErrAdminBatchTooMany:
+	case ErrAdminSelectionEmpty, ErrAdminBatchTooMany:
 		return http.StatusBadRequest
 
 	// 存在但当前状态不允许删：用户下一步是先去解除引用/关系，再回来删。

@@ -2,19 +2,19 @@ package feature
 
 import (
 	"fmt"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminmodel "go_wp/internal/module/admin/model"
+	adminservice "go_wp/internal/module/admin/service"
+	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
-	adminmodel "go_wp/internal/module/admin/model"
-	adminservice "go_wp/internal/module/admin/service"
-	"go_wp/internal/templates"
-	text "go_wp/pkg/view/jet"
-	"go_wp/public/test/support"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -24,7 +24,7 @@ func newDepartmentMenuPageEngine(t *testing.T, db *gorm.DB) *gin.Engine {
 	t.Helper()
 	svc := adminservice.NewService(db)
 
-	h := adminhttp.NewAdminPagesHandle(nil, nil, svc, svc, svc, nil)
+	h := adminhttp.NewHandleWithDeps(nil, nil, svc, svc, svc, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: support.NewComponentTestConfig(t), GinMode: gin.TestMode, InitComponents: true,
 		RouteRegistrar: func(e *gin.Engine) {

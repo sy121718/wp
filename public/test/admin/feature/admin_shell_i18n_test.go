@@ -1,14 +1,14 @@
 package feature
 
 import (
+	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
-	"go_wp/internal/templates"
-	"go_wp/public/test/support"
 
 	"github.com/gin-gonic/gin"
 )

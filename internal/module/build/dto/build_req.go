@@ -13,6 +13,11 @@ type EnqueueReq struct {
 	BuildInputHash string `json:"buildInputHash" form:"buildInputHash"`
 }
 
+// StatsReq 是构建队列统计的查询串。
+type StatsReq struct {
+	ProjectID string `form:"project" json:"project"`
+}
+
 type ListReq struct {
 	ProjectID string `form:"project" json:"projectId"`
 	Status    string `form:"status" json:"status"`

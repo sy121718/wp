@@ -21,7 +21,12 @@ type Handle struct {
 func NewHandle(svc webhookcontract.EndpointService) *Handle { return &Handle{svc: svc} }
 
 func (h *Handle) EndpointList(c *gin.Context) {
-	list, err := h.svc.ListEndpoints(c.Request.Context(), c.Query("eventType"))
+	req, err := binding.ParseQuery[webhookdto.EndpointListReq](c)
+	if err != nil {
+		response.ParamError(c)
+		return
+	}
+	list, err := h.svc.ListEndpoints(c.Request.Context(), req.EventType)
 	if err != nil {
 		response.ErrorAuto(c, http.StatusBadRequest, "webhook", err)
 		return

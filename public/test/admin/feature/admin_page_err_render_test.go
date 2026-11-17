@@ -2,17 +2,17 @@ package feature
 
 import (
 	"errors"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
+	"go_wp/internal/templates"
+	jsonx "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
-	"go_wp/internal/templates"
-	jsonx "go_wp/pkg/jsonx"
-	text "go_wp/pkg/view/jet"
-	"go_wp/public/test/support"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,7 +24,7 @@ func newAdminRolesPageEngine(t *testing.T) *gin.Engine {
 
 func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *gin.Engine {
 	t.Helper()
-	handle := adminhttp.NewAdminPagesHandle(nil, svc, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		GinMode:        gin.TestMode,
@@ -85,7 +85,7 @@ func TestAdminRolesPageErrQueryNoLongerRenders(t *testing.T) {
 	}
 }
 
-func TestAdminRolesPageFormActionsCarryFilters(t *testing.T) {
+func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	engine := newAdminRolesPageEngine(t)
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles?keyword=editor&page=2", nil))
@@ -93,11 +93,11 @@ func TestAdminRolesPageFormActionsCarryFilters(t *testing.T) {
 
 	for _, want := range []string{
 
-		`action="/admin/roles/bulk-delete?keyword=editor&amp;page=2"`,
-		`action="/admin/roles/create?keyword=editor&amp;page=2"`,
+		`action="/admin/roles/bulk-delete"`,
+		`action="/admin/roles/create"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("写表单 action 应带筛选上下文 %q：%s", want, body)
+			t.Fatalf("写表单 action 应是静态路径 %q：%s", want, body)
 		}
 	}
 }

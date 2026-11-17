@@ -12,7 +12,6 @@
 {{csrf := .["csrf_token"]}}
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
-{{lq := ""}}{{if isset(.ListQuery)}}{{lq = .ListQuery}}{{end}}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/menu/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["menu.delete"])}}
 <div class="stack">
@@ -53,7 +52,7 @@
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1）。
            批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，提交时浏览器直接带上所有勾中的 ids，
            不需要在提交前注入隐藏域。行内删除表单留在表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
-        <form method="post" action="/admin/menus/bulk-delete?{{if lq}}{{lq}}{{end}}">
+        <form method="post" action="/admin/menus/bulk-delete">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
@@ -127,7 +126,7 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}
     {{if isset(.Buttons["menu.delete"])}}
-    <form id="menu-del-{{m.ID}}" method="post" action="/admin/menus/delete?{{if lq}}{{lq}}{{end}}" class="hidden-form"
+    <form id="menu-del-{{m.ID}}" method="post" action="/admin/menus/delete" class="hidden-form"
           data-confirm="{{tr("admin.menus.confirm_delete", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{m.ID}}">
@@ -138,7 +137,7 @@
 
 {* ===== 新建菜单（抽屉表单模板） ===== *}
 <template id="tpl-menu-create">
-    <form method="post" action="/admin/menus/create?{{if lq}}{{lq}}{{end}}">
+    <form method="post" action="/admin/menus/create">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <div class="form-group">
             <label class="form-label req">{{ .["t"]("admin.menus.field.title", "菜单标题") }}</label>

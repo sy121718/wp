@@ -2,7 +2,6 @@ package orderhttp
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -82,7 +81,6 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	engine.HTMLRender = cap
 	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil)
-	pageview.Slot(ReturnListPageTemplate, pageview.RenderPage)(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
 	c.Writer.WriteHeaderNow()
 	if cap.err != nil {

@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
@@ -108,7 +109,6 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			api := engine.Group("/api")
 			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
 			adminAuthz := adminservice.NewService(db)
-			adminhttp.SetupAdminRoutes(mw.NewRouteGroup(api), adminAuthz)
 
 			adminPages := engine.Group("/admin",
 				builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -117,15 +117,40 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			authorizedAPI := mw.NewRouteGroup(
 				api.Group("", builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(), builtin.CasbinMiddleware()))
 
+			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
+				Registry: mw.NewRegistry(), AdminPages: adminPages}
+			adminhttp.SetupRoutes(p, adminAuthz, false)
+
 			navImpl = navigationservice.NewService(db, projects)
 			navSvc = navImpl
 			navHandle = navigationhttp.NewHandle(navSvc, nil)
 
 			blocks := blockservice.NewService(db, projects, nil)
-			navigationhttp.SetupNavigationPages(nil, adminPages, navSvc, projects, blocks)
+			navPage := navigationhttp.NewNavigationPageHandle(navSvc, projects, blocks)
+			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage)
+			adminPages.GET("/navigations/edit", builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
+				navPage.NavigationEditFragment)
+			adminPages.POST("/navigations/panel", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+				pageview.HTMLFragment, navPage.PanelSet)
+			adminPages.POST("/navigations/panel/create", builtin.CasbinMiddlewareForPath("/api/block/create"),
+				pageview.HTMLFragment, navPage.PanelCreate)
+			adminPages.POST("/navigations/update", builtin.CasbinMiddlewareForPath("/api/navigation/update"),
+				pageview.HTMLFragment, navPage.NavigationUpdate)
 
 			wireNavigationTranslationWriter(t, db, navHandle, navImpl, projects)
-			navigationhttp.RegisterNavigationRoutes(authorizedAPI.Group("/navigation"), navHandle)
+			trans := navigationhttp.NewNavigationTranslationHandle(navSvc, projects, i18n.NewContentWriter(db))
+			adminPages.GET("/navigations/translations", mw.PageAuthz("/api/navigation/list"), trans.NavigationTranslations)
+
+			ng := authorizedAPI.Group("/navigation")
+			ng.POST("/create", pageview.HTMLFragment, navHandle.Create)
+			ng.POST("/update", pageview.HTMLFragment, navHandle.Update)
+			ng.POST("/move", pageview.HTMLFragment, navHandle.Move)
+			ng.POST("/sources", pageview.HTMLFragment, navHandle.CreateFromSource)
+			ng.POST("/translations", pageview.HTMLFragment, navHandle.UpdateTranslations)
+			ng.GET("/get", navHandle.Get)
+			ng.GET("/list", navHandle.List)
+			ng.POST("/delete", pageview.HTMLFragment, navHandle.Delete)
+			ng.POST("/delete-bulk", pageview.HTMLFragment, navHandle.DeleteBulk)
 
 			ports = attachNavWritePorts(t, navImpl, db, projects)
 		},

@@ -2,7 +2,6 @@ package pagehttp_test
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -111,7 +110,7 @@ func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httpt
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
 	h := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
-	router.GET("/admin/page-translation-misses", pageview.Slot(pagehttp.PageTranslationMissesTemplate, pageview.RenderPage), h.TranslationMissesPage)
+	router.GET("/admin/page-translation-misses", h.TranslationMissesPage)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-translation-misses"+query, nil))
 	return rec

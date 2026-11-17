@@ -9,19 +9,32 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 )
 
-func fabForm(fields map[string]string) *gin.Context {
+// fabForm 按生产绑定路径把表单解析成 DTO：字段名与前端提交保持一致。
+func fabForm(t *testing.T, fields map[string]string) *aidto.FabAskFormReq {
+	t.Helper()
 	c, _ := gin.CreateTestContext(nil)
-	req := httptestNewForm(fields)
-	c.Request = req
+	c.Request = httptestNewForm(fields)
+	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
+	if err != nil {
+		t.Fatalf("解析表单失败：%v", err)
+	}
+	return form
+}
+
+// mustCtx 是只需要请求上下文（不需要表单字段）的用例用的空上下文。
+func mustCtx() *gin.Context {
+	c, _ := gin.CreateTestContext(nil)
+	c.Request = httptestNewForm(nil)
 	return c
 }
 
 func TestComposeFabInputIncludesPageContext(t *testing.T) {
-	got := composeFabInput(fabForm(map[string]string{
+	got := composeFabInput(fabForm(t, map[string]string{
 		"input":    "这周卖得怎么样",
 		"ctxPath":  "/admin/orders",
 		"ctxQuery": "?status=paid",
@@ -36,7 +49,7 @@ func TestComposeFabInputIncludesPageContext(t *testing.T) {
 }
 
 func TestComposeFabInputOmitsMissingContext(t *testing.T) {
-	got := composeFabInput(fabForm(map[string]string{"input": "你好"}), "你好")
+	got := composeFabInput(fabForm(t, map[string]string{"input": "你好"}), "你好")
 	if got != "你好" {
 		t.Fatalf("没有上下文时应当只有问题本身，实得 %q", got)
 	}
@@ -47,7 +60,7 @@ func TestComposeFabInputOmitsMissingContext(t *testing.T) {
 
 func TestComposeFabInputTruncatesLongQuery(t *testing.T) {
 	long := "?" + strings.Repeat("a=1&", 200)
-	got := composeFabInput(fabForm(map[string]string{
+	got := composeFabInput(fabForm(t, map[string]string{
 		"input": "问问", "ctxPath": "/admin/customers", "ctxQuery": long,
 	}), "问问")
 	if !strings.Contains(got, "（已截断）") {
@@ -99,7 +112,7 @@ func TestFabTextResolvesKeysToMessages(t *testing.T) {
 		aienums.MsgFabTruncated, aienums.MsgFabToolsPrefix, aienums.MsgFabToolsSuffix,
 		aienums.MsgFabEmpty,
 	} {
-		got := response.MsgText(fabForm(nil), facing.Msg{Key: key})
+		got := response.MsgText(mustCtx(), facing.Msg{Key: key})
 		if got == "" {
 			t.Errorf("%s 没有文案", key)
 		}

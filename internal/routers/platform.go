@@ -1,7 +1,7 @@
 package routers
 
 // platform 是应用装配的平台基础：渲染器、静态面、存活/就绪探针、鉴权链与
-// 路由组。业务模块的显式构造与跨模块接线集中在 mountModules。
+// 路由组。业务模块的显式构造与跨模块接线集中在 installModules。
 
 import (
 	"net/http"

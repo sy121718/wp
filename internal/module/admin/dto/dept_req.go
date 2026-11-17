@@ -1,5 +1,29 @@
 package admindto
 
+// DeptPageListReq 是部门列表页的查询串输入。
+type DeptPageListReq struct {
+	Page    int    `form:"page" binding:"omitempty,gte=1" validate:"omitempty,gte=1"`
+	Limit   int    `form:"limit" binding:"omitempty,gte=1,lte=100" validate:"omitempty,gte=1,lte=100"`
+	Keyword string `form:"keyword" binding:"omitempty,max=50" validate:"omitempty,max=50"`
+}
+
+func (r *DeptPageListReq) GetPage() int {
+	if r.Page < 1 {
+		return 1
+	}
+	return r.Page
+}
+
+func (r *DeptPageListReq) GetLimit() int {
+	if r.Limit < 1 {
+		return 20
+	}
+	if r.Limit > 100 {
+		return 100
+	}
+	return r.Limit
+}
+
 type DeptDetailReq struct {
 	ID uint64 `form:"id" json:"id" binding:"required" validate:"required"`
 }

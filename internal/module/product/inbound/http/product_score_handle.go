@@ -1,8 +1,6 @@
 package producthttp
 
 import (
-	"net/http"
-
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/response"
@@ -11,6 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+const productSEOPanelTemplate = "admin/product/product_seo_panel.html"
 
 func (h *ProductPageHandle) seoTitleSources() productservice.SeoTitleExtraSources {
 	return productservice.SeoTitleExtraSources{Pages: h.seoPages, Contents: h.seoContents}
@@ -27,7 +27,7 @@ func (h *ProductPageHandle) SeoScore(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	c.HTML(http.StatusOK, "admin/product/product_seo_panel.html", res)
+	pageview.RenderFragment(c, productSEOPanelTemplate, res)
 }
 
 // CategorySeoScore 返回分类评分事实的 Jet HTML。
@@ -41,7 +41,7 @@ func (h *ProductPageHandle) CategorySeoScore(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	c.HTML(http.StatusOK, "admin/product/product_seo_panel.html", res)
+	pageview.RenderFragment(c, productSEOPanelTemplate, res)
 }
 
 // BrandSeoScore 返回品牌评分事实的 Jet HTML。
@@ -55,5 +55,5 @@ func (h *ProductPageHandle) BrandSeoScore(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	c.HTML(http.StatusOK, "admin/product/product_seo_panel.html", res)
+	pageview.RenderFragment(c, productSEOPanelTemplate, res)
 }

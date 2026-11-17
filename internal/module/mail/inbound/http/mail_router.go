@@ -1,13 +1,15 @@
 package mailhttp
 
 import (
-	"context"
 	"fmt"
 
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
+	mailtasks "go_wp/internal/module/mail/inbound/tasks"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
@@ -16,9 +18,9 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-// SetupMailRoutes 挂邮件后台 API。服务由应用启动层构造后传入：发信密钥是构造
-// 参数，任务处理器、页面组、追踪路由与 MCP 工具都由启动层各自调用。
-func SetupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
+// setupMailRoutes 挂邮件后台 API，只由 Setup 调用：发信密钥是构造参数，
+// 任务处理器、页面组、追踪路由与 MCP 工具都由启动层各自调用。
+func setupMailRoutes(g *mw.RouteGroup, svc *mailservice.Service) {
 	if g == nil || svc == nil {
 		return
 	}
@@ -113,21 +115,6 @@ func MCPTools(svc mailcontract.MailService) ([]mcp.Tool, error) {
 	return out, nil
 }
 
-// BackgroundTasks 交出邮件的保留期清理与自动化推进两个周期任务。
-func BackgroundTasks(svc *mailservice.Service) []lifecycle.BackgroundTask {
-	if svc == nil {
-		return nil
-	}
-	return []lifecycle.BackgroundTask{
-		{Name: "mail.retention", Start: func(ctx context.Context) func() {
-			return mailservice.StartMailRetentionScheduler(ctx, svc)
-		}},
-		{Name: "mail.automation", Start: func(ctx context.Context) func() {
-			return mailservice.StartMailAutomationScheduler(ctx, svc)
-		}},
-	}
-}
-
 // MailConfig 是 mail 模块构造自身所需的依赖。
 type MailConfig struct {
 	DB     *gorm.DB
@@ -148,20 +135,107 @@ func NewMailModule(c MailConfig) *MailModule {
 	return &MailModule{
 		Service: svc,
 		secret:  c.Secret,
-		tasks:   BackgroundTasks(svc),
+		tasks:   mailtasks.Tasks(svc),
 	}
 }
 
-// Setup 挂载 mail 的 API、追踪路由与后台页面。
+// Setup 是 mail 模块唯一出口：API、追踪路由与后台页面在这里一次挂完。
 func (m *MailModule) Setup(p *platform.Platform) {
-	SetupMailRoutes(p.API, m.Service)
-	SetupTrackingRoutes(p.Router, m.Service)
-	SetupMailPages(p.AdminPages, m.Service)
+	if p == nil || m == nil || m.Service == nil {
+		return
+	}
+	setupMailRoutes(p.API, m.Service)
+	setupMailTrackingRoutes(p.Router, m.Service)
+	setupMailPages(p.AdminPages, m.Service)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("mail 工具注册失败: " + err.Error())
 		}
 	}
+}
+
+// setupMailTrackingRoutes 挂邮件追踪路由；它只由 Setup 调用。
+func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingService) {
+	if router == nil || svc == nil {
+		return
+	}
+	h := NewTrackingHandle(svc)
+	router.GET("/_t/o/:token", h.Open)
+	router.GET("/_t/c/:token", h.Click)
+	router.GET("/_t/u/:token", h.Unsubscribe)
+}
+
+// setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
+func setupMailPages(pages *gin.RouterGroup, svc mailcontract.MailService) {
+	if pages == nil || svc == nil {
+		return
+	}
+	mailPage := NewMailPageHandle(svc)
+
+	pages.GET("/mail",
+		mw.PageAuthz("/api/mail/account/list"),
+		mailPage.MailPage)
+	pages.POST("/mail/account/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave)
+	pages.POST("/mail/account/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountDelete)
+	pages.POST("/mail/account/default", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/default"), mailPage.MailAccountDefault)
+	pages.POST("/mail/account/test", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/test"), mailPage.MailAccountTest)
+
+	pages.GET("/mail/templates",
+		mw.PageAuthz("/api/mail/template/list"),
+		mailPage.MailTemplatesPage)
+
+	pages.GET("/mail/templates/editor",
+		mw.PageAuthz("/api/mail/template/list"),
+		mailPage.MailTemplateEditor)
+	pages.POST("/mail/template/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/template/save"), mailPage.MailTemplateSave)
+	pages.POST("/mail/template/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplateDelete)
+
+	pages.POST("/mail/accounts/bulk-delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountsBulkDelete)
+	pages.POST("/mail/templates/bulk-delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplatesBulkDelete)
+
+	pages.GET("/mail/contacts",
+		mw.PageAuthz("/api/mail/contact/list"),
+		mailPage.MailContactsPage)
+	pages.POST("/mail/contact/import", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/import"), mailPage.MailContactImport)
+	pages.POST("/mail/contact/status", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactStatus)
+	pages.POST("/mail/contacts/bulk-status", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactsBulkStatus)
+
+	pages.GET("/mail/campaigns",
+		mw.PageAuthz("/api/mail/campaign/list"),
+		mailPage.MailCampaignsPage)
+	pages.POST("/mail/campaign/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/save"), mailPage.MailCampaignSave)
+	pages.POST("/mail/campaign/start", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignStart)
+	pages.POST("/mail/campaign/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignDelete)
+	pages.POST("/mail/campaigns/bulk-delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignsBulkDelete)
+
+	pages.GET("/mail/campaign",
+		mw.PageAuthz("/api/mail/campaign/list"),
+		mailPage.MailCampaignPage)
+
+	// 历史入口 /admin/mail/marketing 跳到联系人页：鉴权对象跟目标页一致（联系人列表），
+	// 不能只靠组级会话/CSRF 就留下一条未登记的页面入口。
+	pages.GET("/mail/marketing",
+		mw.PageAuthz("/api/mail/contact/list"),
+		mailPage.MailMarketingRedirect)
+
+	pages.GET("/mail/automation",
+		mw.PageAuthz("/api/mail/automation/list"),
+		mailPage.MailAutomationPage)
+
+	pages.GET("/mail/automation/runs",
+		mw.PageAuthz("/api/mail/automation/list"),
+		mailPage.MailAutomationRunsPage)
+	pages.GET("/mail/automation/run",
+		mw.PageAuthz("/api/mail/automation/list"),
+		mailPage.MailAutomationRunDetail)
+
+	pages.GET("/mail/automation/canvas",
+		mw.PageAuthz("/api/mail/automation/list"),
+		mailPage.MailAutomationCanvas)
+	pages.POST("/mail/automation/status", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/automation/status"), mailPage.MailAutomationStatus)
+	pages.POST("/mail/automation/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationDelete)
+	pages.POST("/mail/automations/bulk-delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationsBulkDelete)
+	pages.POST("/mail/automation/tick", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/automation/tick"), mailPage.MailAutomationTick)
 }
 
 // RegisterTools 把 mail 的 MCP 工具注册到应用工具表。

@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -129,13 +130,28 @@ const (
 	translationFilterAI      = "ai"
 )
 
+const (
+	// PageTranslationsTemplate 是翻译工作台整页模板。
+	PageTranslationsTemplate = "admin/page/page_translations"
+
+	// PageTranslationMissesTemplate 是内容缺译报告整页模板。
+	PageTranslationMissesTemplate = "admin/page/page_translation_misses.html"
+)
+
 const translationsPageMenu = "pages"
 
 var errPagesServiceMissing = errors.New("pages service 未装配")
 
 func (h *pagesAdminHandle) PageTranslations(c *gin.Context) {
-	pageID := strings.TrimSpace(c.Query("pageId"))
-	lang := strings.TrimSpace(c.Query("lang"))
+	filter, err := binding.ParseQuery[pagedto.PageTranslationsQueryReq](c)
+	if err != nil {
+		h.renderTranslationsFailure(c, http.StatusBadRequest, pageTranslationsFailure{
+			paramError: pagesLocalNoticeMissingPageIDGet,
+		})
+		return
+	}
+	pageID := strings.TrimSpace(filter.PageID)
+	lang := strings.TrimSpace(filter.Lang)
 	if pageID == "" {
 
 		h.renderTranslationsFailure(c, http.StatusBadRequest, pageTranslationsFailure{
@@ -153,7 +169,7 @@ func (h *pagesAdminHandle) PageTranslations(c *gin.Context) {
 		return
 	}
 	data, err := h.buildPageTranslationsData(c.Request.Context(), pageID, lang,
-		strings.TrimSpace(c.Query("filter")))
+		strings.TrimSpace(filter.Filter))
 	if err != nil {
 		logger.Scene("page").With("pageId", pageID).Error(err, "打开翻译工作台失败")
 		h.renderTranslationsFailure(c, translationsFailureStatus(err), pageTranslationsFailure{
@@ -161,7 +177,7 @@ func (h *pagesAdminHandle) PageTranslations(c *gin.Context) {
 		})
 		return
 	}
-	pageview.RenderTemplate(c, PageTranslationsTemplate, data)
+	pageview.RenderPage(c, PageTranslationsTemplate, data)
 }
 
 type pageTranslationsFailure struct {
@@ -918,8 +934,13 @@ func reuseCounts(paths []string, currentPath string) (others int, total int) {
 }
 
 func (h *pagesAdminHandle) TranslationMissesPage(c *gin.Context) {
+	filter, err := binding.ParseQuery[pagedto.TranslationMissQueryReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
 
-	projectID := strings.TrimSpace(c.Query("project"))
+	projectID := strings.TrimSpace(filter.Project)
 	rows := []pagedto.TranslationMissResp{}
 
 	var errFact pageMsg
@@ -938,7 +959,7 @@ func (h *pagesAdminHandle) TranslationMissesPage(c *gin.Context) {
 
 		rows = append(rows, list...)
 	}
-	pageview.RenderTemplate(c, PageTranslationMissesTemplate, h.translationMissPageData(c, projectID, rows, errFact))
+	pageview.RenderPage(c, PageTranslationMissesTemplate, h.translationMissPageData(c, projectID, rows, errFact))
 }
 
 func (h *pagesAdminHandle) TranslationMissCancel(c *gin.Context) {
@@ -1001,4 +1022,63 @@ func pageTranslationsBack(c *gin.Context, pageID, lang string) string {
 		back += "&lang=" + url.QueryEscape(lang)
 	}
 	return back
+}
+
+// TranslationLangOptionResp 是翻译工作台的语言切换项。
+type TranslationLangOptionResp struct {
+	Code   string
+	Label  string
+	Active bool
+}
+
+// TranslationRowResp 是翻译工作台的一行内容事实。
+type TranslationRowResp struct {
+	Context    string
+	Component  string
+	Field      string
+	Source     string
+	SourceHash string
+	Target     string
+	Engine     string
+	Translated bool
+	Rich       bool
+	Limit      int
+
+	ReusePages int
+
+	ReuseTotal int
+
+	ReusePaths []string
+
+	Origin string
+}
+
+// TranslationGroupResp 是按组件分组的翻译行。
+type TranslationGroupResp struct {
+	Component string
+	Rows      []TranslationRowResp
+}
+
+// TranslationMissPageResp 是内容缺译报告页的渲染事实。
+type TranslationMissPageResp struct {
+	CSRFToken       string
+	Projects        any
+	SelectedProject string
+	Rows            any
+
+	Err any
+}
+
+// TranslationErrorsResp 是译文保存的逐行失败片段数据。
+//
+// Title 是归口标题的消息事实，Errors 是每行的标识与原因；两者都由模板取词。
+type TranslationErrorsResp struct {
+	Title  facing.Msg
+	Errors []TranslationRowErrorResp
+}
+
+// TranslationRowErrorResp 是译文保存失败的逐行原因。
+type TranslationRowErrorResp struct {
+	Label string
+	Msg   facing.Msg
 }

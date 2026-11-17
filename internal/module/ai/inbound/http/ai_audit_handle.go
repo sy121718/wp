@@ -14,10 +14,12 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
+// AuditPageTemplate 是工具调用审计页的整页模板。
+const AuditPageTemplate = "admin/ai/audit"
+
 // toolCallAuditView 是审计页的装配形状：请求事实 + 一页业务事实 + 分页事实。
 //
-// 页面形状不进 dto：dto 只放请求校验与被 JSON 调用方消费的响应对象，
-// 这里的 CSRF/PermSet/Buttons/Pagination 只有模板消费者。
+// 页面形状不进 dto：这里的 CSRF/PermSet/Buttons/Pagination 只有模板消费者。
 type toolCallAuditView struct {
 	CSRFToken string `view:"csrf_token"`
 	PermSet   any    `view:"PermSet"`
@@ -26,8 +28,7 @@ type toolCallAuditView struct {
 	Filter aidto.ToolCallQuery
 	Rows   []aidto.ToolCallRow
 	Total  int64
-	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数，
-	// 模板又要把它拼进徽标文案，所以在装配层备好，模板只做插值。
+	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数。
 	TotalText string
 	Page      int
 	PageSize  int
@@ -38,21 +39,15 @@ type toolCallAuditView struct {
 // AuditPageHandle 渲染工具调用审计页（/admin/ai/audit）。
 type AuditPageHandle struct{ svc *aiservice.SessionService }
 
+// NewAuditPageHandle 构造审计页句柄。
 func NewAuditPageHandle(svc *aiservice.SessionService) *AuditPageHandle {
 	return &AuditPageHandle{svc: svc}
 }
 
-// Page 只做绑定 → 取一页事实 → 选真实模板三件事；视图装配在 auditViewOf 里。
-//
-// 失败回**整页 HTML 错误形状**（路由注册处带 view.HTMLPage 标记，pkg/view 交给共享
-// HTML 失败写出器渲染 admin/errors/page.html）：这是一次页面导航，把 JSON 塞回去
-// 会让浏览器拿到一段没有人渲染的正文。状态码与词条取自 ai 域声明（aiErrFact），
-// 非业务错误归口 500，内部原文只进日志。
+// Page 只做绑定 → 取一页事实 → 选真实模板三件事。
 func (h *AuditPageHandle) Page(c *gin.Context) {
 	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
 	if err != nil {
-		// 查询串里的页码、状态、日期都是用户可改的输入；静默回退成「全部」会让
-		// 页面显示的条件与实际查询不一致，所以按参数错出口。
 		auditPageFail(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
@@ -61,12 +56,12 @@ func (h *AuditPageHandle) Page(c *gin.Context) {
 		auditPageFail(c, err)
 		return
 	}
-	pageview.RenderTemplate(c, AuditPageTemplate, view)
+	pageview.RenderPage(c, AuditPageTemplate, view)
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
 func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq) (*toolCallAuditView, error) {
-	// 页面与 JSON 出口共用同一份筛选转换，controller 不再重复归一。
+	// 页面与 JSON 出口共用同一份筛选转换。
 	filter := toolCallQueryOf(req)
 	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), userID(c), filter, req.Page, req.Size)
 	if err != nil {
@@ -108,9 +103,6 @@ func toolCallSessionText(id int64) string {
 }
 
 // auditPageFail 是审计页唯一的失败出口：错误事实走 pkg/view 的 HTML 写出器。
-//
-// 状态码不在这里按场景猜：aiErrFact 把任意错误归一成「带声明状态的可出口错误」，
-// r.ErrorStatus 读回声明状态（未声明即 500）。
 func auditPageFail(c *gin.Context, err error) {
 	fact := aiErrFact(err)
 	pageview.FailStatus(c, r.ErrorStatus(fact), aiErrScene, fact)

@@ -244,7 +244,7 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 		return string(raw)
 	}
 
-	router := readFile("navigation_page_router.go")
+	router := readFile("navigation_router.go")
 	if strings.Contains(router, `/navigations/move`) {
 		t.Fatalf("页面 move 路由应已退役（净删 1）：%s", router)
 	}
