@@ -435,13 +435,14 @@ type ProductConfig struct {
 // ProductModule 是 product 模块的装配结果：Service 供其他模块共享。
 type ProductModule struct {
 	Service *productservice.Service
+
+	tasks []lifecycle.BackgroundTask
 }
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(c ProductConfig) *ProductModule {
-	return &ProductModule{
-		Service: productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore),
-	}
+	svc := productservice.NewService(c.DB, c.Projects, c.MasterData, c.ContentStore)
+	return &ProductModule{Service: svc, tasks: ProductBackgroundTasks(svc)}
 }
 
 // Link 接齐 product 的晚接端口；组合根可以分批调用。
@@ -477,4 +478,9 @@ func (m *ProductModule) RegisterSources(entities core.EntitySourceRegistry, coll
 // RegisterTools 把 product 的 MCP 工具注册到应用工具表。
 func (m *ProductModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
 	RegisterProductTools(tools, idem, m.Service)
+}
+
+// Tasks 交出 product 的后台循环；组合根排在其它任务之后启动。
+func (m *ProductModule) Tasks() []lifecycle.BackgroundTask {
+	return m.tasks
 }

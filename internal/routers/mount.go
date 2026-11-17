@@ -401,5 +401,7 @@ func (a *assembly) mountModules() {
 	a.tasks = append(a.tasks, mediaMod.Tasks()...)
 	a.tasks = append(a.tasks, pageMod.Tasks()...)
 	a.tasks = append(a.tasks, presentationMod.Tasks()...)
-
+	a.tasks = append(a.tasks, orderMod.Tasks()...)
+	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
+	a.tasks = append(a.tasks, productMod.Tasks()...)
 }

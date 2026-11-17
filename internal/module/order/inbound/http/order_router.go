@@ -193,6 +193,8 @@ type OrderConfig struct {
 // OrderModule 是 order 模块的装配结果：Service 供其他模块共享。
 type OrderModule struct {
 	Service *orderservice.Service
+
+	tasks []lifecycle.BackgroundTask
 }
 
 // NewOrderModule 构造 order 服务，并在构造完成后回接 membership 的消费额来源。
@@ -204,7 +206,7 @@ func NewOrderModule(c OrderConfig) *OrderModule {
 		c.Webhooks, c.Projects, c.Warehouses, c.WarehouseSource, c.StockProbe,
 		c.Currencies, c.Membership)
 	c.LinkMembership(svc)
-	return &OrderModule{Service: svc}
+	return &OrderModule{Service: svc, tasks: OrderBackgroundTasks(svc)}
 }
 
 // OrderSetupDeps 是挂载 order 入口时需要的平台句柄与页面读口。
@@ -231,4 +233,9 @@ func (m *OrderModule) Setup(d OrderSetupDeps) {
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。
 func (m *OrderModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
 	RegisterOrderTools(tools, idem, m.Service)
+}
+
+// Tasks 交出 order 的后台循环。
+func (m *OrderModule) Tasks() []lifecycle.BackgroundTask {
+	return m.tasks
 }
