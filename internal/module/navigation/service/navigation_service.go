@@ -99,20 +99,14 @@ func (s *Service) Link(d NavigationLinkDeps) {
 	if s == nil {
 		return
 	}
-	if d.WritePorts.Pages != nil {
-		s.menuPages = d.WritePorts.Pages
-	}
-	if d.WritePorts.Instances != nil {
-		s.menuInstances = d.WritePorts.Instances
-	}
-	if d.WritePorts.Items != nil {
-		s.menuItems = d.WritePorts.Items
-	}
-	if d.WritePorts.ItemInstances != nil {
-		s.menuItemInstances = d.WritePorts.ItemInstances
-	}
-	if d.WritePorts.Queue != nil {
-		s.menuQueue = d.WritePorts.Queue
+	// 写端口是一组完整能力：只要给了任意一个，就按整组替换，
+	// 让缺项（含显式 nil）保留 fail-closed 判定；整组为空则不动已有端口。
+	w := d.WritePorts
+	if w.Pages != nil || w.Instances != nil || w.Items != nil ||
+		w.ItemInstances != nil || w.Queue != nil {
+		s.menuPages, s.menuInstances = w.Pages, w.Instances
+		s.menuItems, s.menuItemInstances = w.Items, w.ItemInstances
+		s.menuQueue = w.Queue
 	}
 	if d.Source != nil {
 		s.sources = d.Source
