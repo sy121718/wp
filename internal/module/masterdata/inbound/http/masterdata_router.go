@@ -8,6 +8,7 @@ import (
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupMasterDataRoutes 只建 Handle 并注册路由：服务由启动层构造后传入。
@@ -52,6 +53,6 @@ func NewMasterDataModule(c MasterDataConfig) *MasterDataModule {
 }
 
 // Setup 挂载 masterdata 的 API 与后台页面。
-func (m *MasterDataModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
-	SetupMasterDataRoutes(api, adminPages, m.Service, m.projects)
+func (m *MasterDataModule) Setup(p *platform.Platform) {
+	SetupMasterDataRoutes(p.API, p.AdminPages, m.Service, m.projects)
 }

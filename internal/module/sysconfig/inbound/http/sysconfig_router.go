@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
@@ -84,8 +85,8 @@ func NewSysConfigModule(c SysConfigConfig) *SysConfigModule {
 }
 
 // Setup 登记 i18n 读数来源，并挂载 sysconfig 的 API 与后台页面。
-func (m *SysConfigModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
+func (m *SysConfigModule) Setup(p *platform.Platform) {
 	RegisterI18nValueLoader(m.Service)
-	SetupSysConfigRoutes(api, m.Service)
-	SetupSysConfigPages(adminPages, NewAdminHandle(m.Service))
+	SetupSysConfigRoutes(p.API, m.Service)
+	SetupSysConfigPages(p.AdminPages, NewAdminHandle(m.Service))
 }

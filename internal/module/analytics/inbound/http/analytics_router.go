@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 const (
@@ -67,9 +68,8 @@ func NewAnalyticsModule(c AnalyticsConfig) *AnalyticsModule {
 }
 
 // Setup 挂载 analytics 的采集入口与后台页面。
-func (m *AnalyticsModule) Setup(engine *gin.Engine, api *mw.RouteGroup,
-	adminPages *gin.RouterGroup, projects projectcontract.ProjectService) {
-	SetupAnalyticsRoutes(engine, api, adminPages, m.Service, projects)
+func (m *AnalyticsModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
+	SetupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, projects)
 }
 
 // RegisterTools 把 analytics 的 MCP 工具注册到应用工具表。

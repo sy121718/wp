@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 )
@@ -208,10 +209,8 @@ func NewOrderModule(c OrderConfig) *OrderModule {
 
 // OrderSetupDeps 是挂载 order 入口时需要的平台句柄与页面读口。
 type OrderSetupDeps struct {
-	API         *mw.RouteGroup
-	Registry    *mw.Registry
-	Router      *gin.Engine
-	AdminPages  *gin.RouterGroup
+	*platform.Platform
+
 	Projects    projectcontract.ProjectService
 	Products    productcontract.ProductService
 	Warehouses  ordercontract.ReturnWarehouseSource

@@ -54,7 +54,7 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 	"strings"
 )
@@ -259,22 +259,23 @@ func (a *assembly) mountModules() {
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
 	api := a.authorizedAPI
-	adminMod.Setup(a.router, mw.NewRouteGroupIn(a.registry, a.api), adminPages,
-		strings.EqualFold(cfg.GetString("server.mode"), "debug"),
+	p := &platform.Platform{
+		DB: db, Router: a.router, API: api, BaseAPI: a.api,
+		Registry: a.registry, AdminPages: adminPages, WorkbenchPages: workbenchPages,
+		Backlog: a.backlog, Fanout: a.fanout, Tools: a.toolReg,
+	}
+	adminMod.Setup(p, strings.EqualFold(cfg.GetString("server.mode"), "debug"),
 		adminhttp.AdminPageDeps{Pages: pageSvc, Dict: settings})
-	sysconfigMod.Setup(api, adminPages)
-	artifactMod.Setup(api)
-	publicationMod.Setup(api)
-	blueprintMod.Setup(api)
-	buildMod.Setup(api)
-	pluginMod.Setup(api, adminPages)
-	masterdataMod.Setup(api, adminPages)
-	membershipMod.Setup(api, adminPages)
+	sysconfigMod.Setup(p)
+	artifactMod.Setup(p)
+	publicationMod.Setup(p)
+	blueprintMod.Setup(p)
+	buildMod.Setup(p)
+	pluginMod.Setup(p)
+	masterdataMod.Setup(p)
+	membershipMod.Setup(p)
 	orderMod.Setup(orderhttp.OrderSetupDeps{
-		API:        api,
-		Registry:   a.registry,
-		Router:     a.router,
-		AdminPages: adminPages,
+		Platform:   p,
 		Projects:   projects,
 		Products:   products,
 		Warehouses: orderstock.NewWarehouseSource(inventories),
@@ -291,79 +292,65 @@ func (a *assembly) mountModules() {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 	})
-	cartMod.Setup(carthttp.CartSetupDeps{Router: a.router, Registry: a.registry, Users: users})
+	cartMod.Setup(carthttp.CartSetupDeps{Platform: p, Users: users})
 	contentMod.Setup(contenthttp.ContentSetupDeps{
-		API: api, Router: a.router, AdminPages: adminPages,
+		Platform: p,
 		Projects: projects, Templates: templates, Pages: pageSvc,
 		Instances: instances, SearchProducts: products, PublishedEntities: instances,
 	})
-	commentMod.Setup(api, adminPages, projects)
-	analyticsMod.Setup(a.router, api, adminPages, projects)
-	aiMod.Setup(api, adminPages, a.router)
+	commentMod.Setup(p, projects)
+	analyticsMod.Setup(p, projects)
+	aiMod.Setup(p)
 	workbenchMod := workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
 		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
 		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
 	})
 	workbenchMod.Link(workbenchhttp.WorkbenchLinkDeps{Navigation: navigation, Plugins: plugins})
 	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
-		Pages: workbenchPages, Orders: orders, Analytics: analytics,
+		Platform: p, Orders: orders, Analytics: analytics,
 		PageKinds: pageSvc, Currencies: settings,
 	})
 	if err := userMod.Setup(userhttp.UserSetupDeps{
-		Router: a.router, API: api, AdminPages: adminPages,
-		Orders: orders, Growth: orders, Segments: orders, Rfm: orders, Cohort: orders,
+		Platform: p,
+		Orders:   orders, Growth: orders, Segments: orders, Rfm: orders, Cohort: orders,
 		Projects: projects, Membership: members,
 		MembershipAdmin: members, MembershipTiers: members,
 	}); err != nil {
 		panic(err)
 	}
 	projectMod.Setup(projecthttp.ProjectSetupDeps{
-		API: api, AdminPages: adminPages, WorkbenchPages: workbenchPages,
-		Pages: pageSvc, Blocks: blocks, Dict: settings,
+		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
 	})
-	mediaMod.Setup(api, adminPages)
-	mailMod.Setup(api, a.router, adminPages)
-	webhookMod.Setup(api)
+	mediaMod.Setup(p)
+	mailMod.Setup(p)
+	webhookMod.Setup(p)
 	inventoryMod.Setup(inventoryhttp.InventorySetupDeps{
-		API: api, Registry: a.registry, AdminPages: adminPages,
-		Projects: projects, Products: products,
+		Platform: p, Projects: projects, Products: products,
 	})
 	purchaseMod.Setup(purchasehttp.PurchaseSetupDeps{
-		API: api, Registry: a.registry, AdminPages: adminPages,
+		Platform: p,
 		Stock:    purchasestock.New(inventories, inventories, inventories),
 		Projects: projects, Catalog: purchasestock.NewCatalog(products, inventories),
 	})
 	productMod.Setup(producthttp.ProductSetupDeps{
-		API: api, Router: a.router, Registry: a.registry, AdminPages: adminPages,
+		Platform: p,
 		Projects: projects, Templates: templates, Presentations: instances,
 		Pages: pageSvc, Content: content,
 	})
 	contenttemplateMod.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
-		API: api, Registry: a.registry, AdminPages: adminPages,
+		Platform: p,
 		Projects: projects, Products: products, Contents: content,
 	})
-	blockMod.Setup(api, a.registry, adminPages, pageSvc)
+	blockMod.Setup(p, pageSvc)
 	if err := navigationMod.Link(navigationhttp.NavigationLinkDeps{
 		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
 		Blocks: blocks, Contents: content, Builds: builds,
 	}); err != nil {
 		panic(err)
 	}
-	navigationMod.Setup(navigationhttp.NavigationSetupDeps{
-		API: api, Registry: a.registry, AdminPages: adminPages, Blocks: blocks,
-	})
-	pageMod.Setup(pagehttp.PageSetupDeps{
-		API:            api,
-		AdminPages:     adminPages,
-		WorkbenchPages: workbenchPages,
-		Backlog:        a.backlog,
-		Fanout:         a.fanout,
-	})
-	presentationMod.Setup(presentationhttp.PresentationSetupDeps{
-		API:     api,
-		Backlog: a.backlog,
-		Fanout:  a.fanout,
-	})
+	navigationMod.Setup(navigationhttp.NavigationSetupDeps{Platform: p, Blocks: blocks})
+	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
+	presentationMod.Setup(presentationhttp.PresentationSetupDeps{Platform: p})
 	if err := buildMod.RegisterExecutors(pageSvc, instances); err != nil {
 		panic(err)
 	}

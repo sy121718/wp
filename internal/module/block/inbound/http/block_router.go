@@ -1,7 +1,6 @@
 package blockhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/builder/extensions/presets"
@@ -13,6 +12,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
@@ -87,10 +87,9 @@ func (m *BlockModule) Link(d blockservice.BlockLinkDeps) {
 }
 
 // Setup 挂载 block 的 API 端点与后台页面。
-func (m *BlockModule) Setup(api *mw.RouteGroup, reg *mw.Registry, adminPages *gin.RouterGroup,
-	pages pagecontract.PageService) {
-	SetupBlockRoutes(api, m.Service)
-	SetupBlockPages(reg, adminPages, m.Service, m.projects, pages)
+func (m *BlockModule) Setup(p *platform.Platform, pages pagecontract.PageService) {
+	SetupBlockRoutes(p.API, m.Service)
+	SetupBlockPages(p.Registry, p.AdminPages, m.Service, m.projects, pages)
 }
 
 // RegisterTools 把 block 的 MCP 工具注册到应用工具表。

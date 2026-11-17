@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	mailcontract "go_wp/internal/module/mail/contract"
@@ -13,6 +12,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -153,10 +153,10 @@ func NewMailModule(c MailConfig) *MailModule {
 }
 
 // Setup 挂载 mail 的 API、追踪路由与后台页面。
-func (m *MailModule) Setup(api *mw.RouteGroup, router *gin.Engine, adminPages *gin.RouterGroup) {
-	SetupMailRoutes(api, m.Service)
-	SetupTrackingRoutes(router, m.Service)
-	SetupMailPages(adminPages, m.Service)
+func (m *MailModule) Setup(p *platform.Platform) {
+	SetupMailRoutes(p.API, m.Service)
+	SetupTrackingRoutes(p.Router, m.Service)
+	SetupMailPages(p.AdminPages, m.Service)
 }
 
 // RegisterTools 把 mail 的 MCP 工具注册到应用工具表。

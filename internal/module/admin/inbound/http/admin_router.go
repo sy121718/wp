@@ -13,6 +13,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
 )
 
@@ -224,17 +225,16 @@ type AdminPageDeps struct {
 }
 
 // Setup 挂载 admin 的 API、后台页面、数据权限和调试登录。
-func (m *AdminModule) Setup(router *gin.Engine, api *mw.RouteGroup, adminPages *gin.RouterGroup,
-	devMode bool, deps AdminPageDeps) {
+func (m *AdminModule) Setup(p *platform.Platform, devMode bool, deps AdminPageDeps) {
 	BootstrapDataRule(m.Service, m.db)
 	WireDataRuleDeptResolver(m.Service)
 
-	SetupAdminRoutes(api, m.Service)
-	SetupAdminShellPages(router)
+	SetupAdminRoutes(p.NewRouteGroup(), m.Service)
+	SetupAdminShellPages(p.Router)
 	if devMode {
-		SetupAdminDevLogin(router, m.Service)
+		SetupAdminDevLogin(p.Router, m.Service)
 	}
-	SetupAdminPages(adminPages,
+	SetupAdminPages(p.AdminPages,
 		m.Service, m.Service, m.Service, m.Service, m.Service, m.Service,
 		deps.Pages, deps.Dict)
 }

@@ -15,6 +15,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -76,6 +77,6 @@ func NewArtifactModule(c ArtifactConfig) *ArtifactModule {
 }
 
 // Setup 挂载 artifact 的 HTTP 入口。
-func (m *ArtifactModule) Setup(g *mw.RouteGroup) {
-	SetupArtifactRoutes(g, m.Service)
+func (m *ArtifactModule) Setup(p *platform.Platform) {
+	SetupArtifactRoutes(p.API, m.Service)
 }

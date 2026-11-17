@@ -157,7 +157,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"reqparams": {}, "response": {}, "rls": {}, "safepath": {}, "sitehttps": {},
 	"sitetz": {}, "ssrf": {}, "tree": {}, "upload": {}, "utils": {}, "validate": {},
 	"view": {}, "middleware": {}, "seo": {}, "uispec": {}, "builder": {}, "lifecycle": {}, "mcp": {}, "publish": {}, "scaffold": {}, "richtext": {},
-	"wiring": {}, "readyz": {},
+	"wiring": {}, "readyz": {}, "platform": {},
 }
 
 var pendingPkgDirs = map[string]int{}

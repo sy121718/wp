@@ -1,7 +1,6 @@
 package navigationhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -18,6 +17,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
 )
@@ -117,10 +117,9 @@ func (m *NavigationModule) Link(d NavigationLinkDeps) error {
 
 // NavigationSetupDeps 是挂载 navigation 入口时需要的平台句柄。
 type NavigationSetupDeps struct {
-	API        *mw.RouteGroup
-	Registry   *mw.Registry
-	AdminPages *gin.RouterGroup
-	Blocks     blockcontract.BlockService
+	*platform.Platform
+
+	Blocks blockcontract.BlockService
 }
 
 // Setup 挂载 navigation 的 API 与后台页面。

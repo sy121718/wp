@@ -9,6 +9,7 @@ import (
 	pluginservice "go_wp/internal/module/plugin/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -54,8 +55,8 @@ func NewPluginModule(c PluginConfig) *PluginModule {
 }
 
 // Setup 挂载 plugin 的 API 与后台页面。
-func (m *PluginModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
-	SetupPluginRoutes(api, adminPages, m.Service)
+func (m *PluginModule) Setup(p *platform.Platform) {
+	SetupPluginRoutes(p.API, p.AdminPages, m.Service)
 }
 
 // Tasks 交出 plugin 的后台循环。

@@ -1,7 +1,6 @@
 package inventoryhttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -11,6 +10,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -124,11 +124,10 @@ func (m *InventoryModule) Link(d inventoryservice.InventoryLinkDeps) {
 
 // InventorySetupDeps 是挂载 inventory 入口时需要的平台句柄与页面读口。
 type InventorySetupDeps struct {
-	API        *mw.RouteGroup
-	Registry   *mw.Registry
-	AdminPages *gin.RouterGroup
-	Projects   projectcontract.ProjectService
-	Products   productcontract.VariantOptionsReader
+	*platform.Platform
+
+	Projects projectcontract.ProjectService
+	Products productcontract.VariantOptionsReader
 }
 
 // Setup 挂载 inventory 的 API 与后台页面。

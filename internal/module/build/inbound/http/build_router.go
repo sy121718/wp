@@ -13,6 +13,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupBuildRoutes 挂构建队列的后台 API。服务由应用启动层构造后传入。
@@ -97,8 +98,8 @@ func NewBuildModule(c BuildConfig) *BuildModule {
 }
 
 // Setup 挂载 build 的 HTTP 入口。
-func (m *BuildModule) Setup(g *mw.RouteGroup) {
-	SetupBuildRoutes(g, m.Service)
+func (m *BuildModule) Setup(p *platform.Platform) {
+	SetupBuildRoutes(p.API, m.Service)
 }
 
 // RegisterExecutors 在 page/presentation 就位后接上构建执行体。

@@ -3,7 +3,6 @@ package projecthttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
@@ -16,6 +15,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupProjectRoutes 只挂端点：工程服务由应用启动层构造后传入。
@@ -98,12 +98,11 @@ func (m *ProjectModule) Link(d ProjectLinkDeps) {
 
 // ProjectSetupDeps 是挂载 project 入口时需要的平台句柄与页面读口。
 type ProjectSetupDeps struct {
-	API            *mw.RouteGroup
-	AdminPages     *gin.RouterGroup
-	WorkbenchPages *gin.RouterGroup
-	Pages          pagecontract.PageService
-	Blocks         blockcontract.BlockService
-	Dict           sysconfigcontract.DictReader
+	*platform.Platform
+
+	Pages  pagecontract.PageService
+	Blocks blockcontract.BlockService
+	Dict   sysconfigcontract.DictReader
 }
 
 // Setup 挂载 project 的 API 与后台/工作台页面。

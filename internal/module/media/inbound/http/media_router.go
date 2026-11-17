@@ -3,7 +3,6 @@ package mediahttp
 import (
 	"context"
 
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
@@ -11,6 +10,7 @@ import (
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupMediaRoutes 只挂端点：媒体服务由应用启动层构造后传入。
@@ -77,9 +77,9 @@ func (m *MediaModule) Link(page, instances mediacontract.StaleMarker) {
 }
 
 // Setup 挂载 media 的 API 与后台页面。
-func (m *MediaModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
-	SetupMediaRoutes(api, m.Service)
-	SetupMediaPages(adminPages)
+func (m *MediaModule) Setup(p *platform.Platform) {
+	SetupMediaRoutes(p.API, m.Service)
+	SetupMediaPages(p.AdminPages)
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

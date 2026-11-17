@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
@@ -450,10 +451,8 @@ func (m *ProductModule) Link(d productservice.ProductLinkDeps) {
 
 // ProductSetupDeps 是挂载 product 入口时需要的平台句柄与页面读口。
 type ProductSetupDeps struct {
-	API           *mw.RouteGroup
-	Router        *gin.Engine
-	Registry      *mw.Registry
-	AdminPages    *gin.RouterGroup
+	*platform.Platform
+
 	Projects      projectcontract.ProjectService
 	Templates     contenttemplatecontract.ContentTemplateService
 	Presentations presentationcontract.PresentationService

@@ -12,6 +12,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupAIRoutes 只建 Handle 并注册路由：服务、工具注册表、配置与权限索引都由启动层传入。
@@ -146,8 +147,8 @@ func NewAIModule(c AIConfig) *AIModule {
 }
 
 // Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
-func (m *AIModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup, router *gin.Engine) {
-	SetupAIRoutes(api, adminPages, router, m.Service, m.Sessions, m.Tokens,
+func (m *AIModule) Setup(p *platform.Platform) {
+	SetupAIRoutes(p.API, p.AdminPages, p.Router, m.Service, m.Sessions, m.Tokens,
 		m.cfg.Tools, m.cfg.Settings, m.cfg.PermDirectory, m.perms, m.Recorder)
 }
 

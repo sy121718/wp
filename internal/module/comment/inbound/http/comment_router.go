@@ -10,6 +10,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -51,9 +52,8 @@ func NewCommentModule(c CommentConfig) *CommentModule {
 }
 
 // Setup 挂载 comment 的 API 与后台页面。
-func (m *CommentModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup,
-	projects projectcontract.ProjectService) {
-	SetupCommentRoutes(api, adminPages, m.Service, projects)
+func (m *CommentModule) Setup(p *platform.Platform, projects projectcontract.ProjectService) {
+	SetupCommentRoutes(p.API, p.AdminPages, m.Service, projects)
 }
 
 // RegisterTools 把 comment 的 MCP 工具注册到应用工具表。

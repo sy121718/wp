@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 const contentSearchRateLimit = 90
@@ -90,9 +91,8 @@ func NewContentModule(c ContentConfig) (*ContentModule, error) {
 
 // ContentSetupDeps 是挂载 content 入口时需要的平台句柄与页面读口。
 type ContentSetupDeps struct {
-	API               *mw.RouteGroup
-	Router            *gin.Engine
-	AdminPages        *gin.RouterGroup
+	*platform.Platform
+
 	Projects          projectcontract.ProjectService
 	Templates         contenttemplatecontract.ContentTemplateService
 	Pages             pagecontract.PageService

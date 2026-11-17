@@ -5,6 +5,7 @@ import (
 
 	blueprintservice "go_wp/internal/module/blueprint/service"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupBlueprintRoutes 只挂端点：蓝图服务由应用启动层构造后传入。
@@ -39,6 +40,6 @@ func NewBlueprintModule(c BlueprintConfig) *BlueprintModule {
 }
 
 // Setup 挂载 blueprint 的 HTTP 入口。
-func (m *BlueprintModule) Setup(g *mw.RouteGroup) {
-	SetupBlueprintRoutes(g, m.Service)
+func (m *BlueprintModule) Setup(p *platform.Platform) {
+	SetupBlueprintRoutes(p.API, m.Service)
 }

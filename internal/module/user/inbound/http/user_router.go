@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -110,9 +111,7 @@ func NewUserModule(c UserConfig) *UserModule {
 
 // UserSetupDeps 是挂载 user 入口时需要的平台句柄与客户页读口。
 type UserSetupDeps struct {
-	Router     *gin.Engine
-	API        *mw.RouteGroup
-	AdminPages *gin.RouterGroup
+	*platform.Platform
 
 	Orders          ordercontract.CustomerOrderSummaryReader
 	Growth          ordercontract.CustomerGrowthReader

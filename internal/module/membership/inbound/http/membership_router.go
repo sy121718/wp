@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -76,8 +77,8 @@ func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourc
 }
 
 // Setup 挂载 membership 的 API 端点与后台页面。
-func (m *MembershipModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
-	SetupMembershipRoutes(api, adminPages, m.Service, m.projects)
+func (m *MembershipModule) Setup(p *platform.Platform) {
+	SetupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
 }
 
 // RegisterTools 把 membership 的 MCP 工具注册到应用工具表。

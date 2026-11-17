@@ -27,6 +27,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 	pageview "go_wp/pkg/view"
@@ -247,11 +248,7 @@ func (m *PageModule) LinkPage() presentationcontract.PageLink {
 
 // PageSetupDeps 是挂载 page 入口时需要的平台句柄。
 type PageSetupDeps struct {
-	API            *mw.RouteGroup
-	AdminPages     *gin.RouterGroup
-	WorkbenchPages *gin.RouterGroup
-	Backlog        *readyz.Registry
-	Fanout         *publish.Fanout
+	*platform.Platform
 }
 
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。

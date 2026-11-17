@@ -15,6 +15,7 @@ import (
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 )
 
@@ -259,12 +260,11 @@ func NewPurchaseModule(c PurchaseConfig) *PurchaseModule {
 
 // PurchaseSetupDeps 是挂载 purchase 入口时需要的平台句柄与页面读口。
 type PurchaseSetupDeps struct {
-	API        *mw.RouteGroup
-	Registry   *mw.Registry
-	AdminPages *gin.RouterGroup
-	Stock      purchasecontract.StockPort
-	Projects   projectcontract.ProjectService
-	Catalog    purchasecontract.VariantCatalog
+	*platform.Platform
+
+	Stock    purchasecontract.StockPort
+	Projects projectcontract.ProjectService
+	Catalog  purchasecontract.VariantCatalog
 }
 
 // Setup 挂载 purchase 的 API 与后台页面。

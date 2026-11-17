@@ -17,6 +17,7 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 
 	"github.com/gin-gonic/gin"
@@ -165,7 +166,8 @@ func (m *WorkbenchModule) Link(d WorkbenchLinkDeps) {
 
 // WorkbenchSetupDeps 是挂载工作台入口时需要的平台句柄与概览读口。
 type WorkbenchSetupDeps struct {
-	Pages      *gin.RouterGroup
+	*platform.Platform
+
 	Orders     OverviewOrderPort
 	Analytics  OverviewAnalyticsPort
 	PageKinds  OverviewPageKindPort
@@ -175,5 +177,5 @@ type WorkbenchSetupDeps struct {
 // Setup 挂载工作台页面。
 func (m *WorkbenchModule) Setup(d WorkbenchSetupDeps) {
 	m.handle.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
-	SetupWorkbenchRoutes(d.Pages, m.handle)
+	SetupWorkbenchRoutes(d.WorkbenchPages, m.handle)
 }

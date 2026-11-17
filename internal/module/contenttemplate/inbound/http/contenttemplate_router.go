@@ -1,7 +1,6 @@
 package contenttemplatehttp
 
 import (
-	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	contentcontract "go_wp/internal/module/content/contract"
@@ -13,6 +12,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 )
 
@@ -73,12 +73,11 @@ func (m *ContentTemplateModule) Link(d ContentTemplateLinkDeps) {
 
 // ContentTemplateSetupDeps 是挂载 contenttemplate 入口时需要的平台句柄。
 type ContentTemplateSetupDeps struct {
-	API        *mw.RouteGroup
-	Registry   *mw.Registry
-	AdminPages *gin.RouterGroup
-	Projects   projectcontract.ProjectService
-	Products   productcontract.ProductService
-	Contents   contentcontract.ContentService
+	*platform.Platform
+
+	Projects projectcontract.ProjectService
+	Products productcontract.ProductService
+	Contents contentcontract.ContentService
 }
 
 // Setup 挂载 contenttemplate 的 API 与后台页面。

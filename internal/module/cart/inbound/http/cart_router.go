@@ -25,6 +25,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 )
 
@@ -173,9 +174,9 @@ func NewCartModule(c CartConfig) *CartModule {
 
 // CartSetupDeps 是挂载 cart 入口时需要的平台句柄。
 type CartSetupDeps struct {
-	Router   *gin.Engine
-	Registry *mw.Registry
-	Users    usercontract.UserService
+	*platform.Platform
+
+	Users usercontract.UserService
 }
 
 // Setup 挂载购物车公开面与支付回调。

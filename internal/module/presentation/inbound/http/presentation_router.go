@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
 )
@@ -158,9 +159,7 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 
 // PresentationSetupDeps 是挂载 presentation 入口时需要的平台句柄。
 type PresentationSetupDeps struct {
-	API     *mw.RouteGroup
-	Backlog *readyz.Registry
-	Fanout  *publish.Fanout
+	*platform.Platform
 }
 
 // Setup 挂载 presentation 的 HTTP 端点、readyz 观测与发布扇出。

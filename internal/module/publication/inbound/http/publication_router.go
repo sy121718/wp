@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 
@@ -61,6 +62,6 @@ func NewPublicationModule(c PublicationConfig) *PublicationModule {
 }
 
 // Setup 挂载 publication 的 HTTP 入口。
-func (m *PublicationModule) Setup(g *mw.RouteGroup) {
-	SetupPublicationRoutes(g, m.Service)
+func (m *PublicationModule) Setup(p *platform.Platform) {
+	SetupPublicationRoutes(p.API, m.Service)
 }

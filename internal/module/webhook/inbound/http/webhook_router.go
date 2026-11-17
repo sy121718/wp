@@ -8,6 +8,7 @@ import (
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
 )
 
 // SetupWebhookRoutes 只挂端点：端点管理与事件派发是同一服务的两个面，
@@ -65,8 +66,8 @@ func NewWebhookModule(c WebhookConfig) *WebhookModule {
 }
 
 // Setup 挂载 webhook 的 HTTP 入口。
-func (m *WebhookModule) Setup(api *mw.RouteGroup) {
-	SetupWebhookRoutes(api, m.Service)
+func (m *WebhookModule) Setup(p *platform.Platform) {
+	SetupWebhookRoutes(p.API, m.Service)
 }
 
 // RegisterTaskHandlers 登记 webhook 队列处理器。
