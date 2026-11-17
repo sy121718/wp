@@ -571,7 +571,7 @@ func TestProductDetailTemplatePageTemplateListFailureStopsDerivedQueries(t *test
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
 	port := &detailTemplateFailingPort{}
-	f.products.SetDetailTemplatePort(port)
+	f.products.Link(productservice.ProductLinkDeps{DetailTemplate: port})
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
@@ -603,7 +603,7 @@ func TestProductDetailTemplatePageEmptyFactsStillRenderPage(t *testing.T) {
 		return
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
-	f.products.SetDetailTemplatePort(&detailTemplateEmptyPort{})
+	f.products.Link(productservice.ProductLinkDeps{DetailTemplate: &detailTemplateEmptyPort{}})
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,

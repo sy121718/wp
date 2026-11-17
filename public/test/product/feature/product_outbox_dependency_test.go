@@ -113,7 +113,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	fanout.Register(publish.SourceTypePresentation, pres)
 	fanout.SetRebuilder(publish.SourceTypePage, pages)
 	fanout.SetRebuilder(publish.SourceTypePresentation, pres)
-	products.SetDependencyInvalidator(fanout)
+	products.Link(productservice.ProductLinkDeps{DependencyInvalidator: fanout})
 
 	return &outboxFixture{
 		db: db, products: products, templates: templates, pres: pres, pages: pages,
@@ -126,7 +126,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 func (f *outboxFixture) rewireProductChanges(t *testing.T, changes masterdatacontract.MasterDataService) {
 	t.Helper()
 	svc := productservice.NewService(f.db, f.projects, changes, i18n.NewDBContentStore(f.db))
-	svc.SetDependencyInvalidator(f.invalidator)
+	svc.Link(productservice.ProductLinkDeps{DependencyInvalidator: f.invalidator})
 	f.products = svc
 }
 
@@ -485,7 +485,7 @@ func TestCategoryArchivePageListsCategoryProducts(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	f.products.SetArchiveInstanceEnsurer(f.pres)
+	f.products.Link(productservice.ProductLinkDeps{ArchiveInstanceEnsurer: f.pres})
 
 	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
 		ProjectID: f.projectID, EntityType: productcontract.EntityTypeCategory,

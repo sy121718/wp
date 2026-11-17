@@ -119,9 +119,9 @@ func TestProductListRowSummaryMatchesDetailPath(t *testing.T) {
 	s := productservice.NewService(db, listPageProjectStub{
 		rows: []projectdto.ProjectResp{{ID: projectID, Name: "行对账"}},
 	}, stubMasterDataChanges{}, nil)
-	s.SetWarehouseOptionsPort(parityWarehousePortStub{
+	s.Link(productservice.ProductLinkDeps{WarehouseOptions: parityWarehousePortStub{
 		options: []productdto.WarehouseOptionResp{{ID: parityWarehouseID, Name: "主仓"}},
-	})
+	}})
 	s.SetInventoryService(parityStockPortStub{rows: []inventorydto.ProductWarehouseStock{
 		{ProductID: fx.variantProduct, WarehouseID: parityWarehouseID, WarehouseName: "主仓",
 			TrackQuantity: true, Quantity: 7},

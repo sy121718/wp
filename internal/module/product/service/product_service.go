@@ -48,14 +48,6 @@ type Service struct {
 	pagePublishAttempts productcontract.PublishAttemptReader
 }
 
-func (s *Service) SetDetailTemplatePort(port productcontract.DetailTemplatePort) {
-	s.pageDetailTemplates = port
-}
-
-func (s *Service) SetPublishAttemptPort(port productcontract.PublishAttemptReader) {
-	s.pagePublishAttempts = port
-}
-
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
 type ProductLinkDeps struct {
 	Inventory              inventorycontract.ProductStockReader
@@ -76,6 +68,9 @@ type ProductLinkDeps struct {
 
 // Link 接齐商品的晚接端口；组合根可以分批调用，nil 字段不会覆盖已接好的端口。
 func (s *Service) Link(d ProductLinkDeps) {
+	if s == nil {
+		return
+	}
 	if d.Inventory != nil {
 		s.inv = d.Inventory
 	}
@@ -120,8 +115,6 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 }
 
-func (s *Service) SetInventory(reader inventorycontract.ProductStockReader) { s.inv = reader }
-
 // NewService 交出商品服务：m、project 与审计变更记录三件必需依赖都在这里给齐。
 //
 // changes 是必需依赖而不是可晚接的 setter：商品的每次写都要在同一个事务里记审计变更，
@@ -144,20 +137,9 @@ func NewService(db *gorm.DB, project projectcontract.ProjectService,
 	}
 }
 
+// SetInventoryService 仅测试使用：允许显式清空库存端口；生产走 Link。
 func (s *Service) SetInventoryService(port inventorycontract.ProductStockPort) {
 	s.invSvc = port
-}
-
-func (s *Service) SetAvailabilityPort(port productcontract.VariantAvailabilityPort) {
-	s.availability = port
-}
-
-func (s *Service) SetArchiveInstanceEnsurer(port presentationcontract.ArchiveInstanceEnsurer) {
-	s.archiveEnsurer = port
-}
-
-func (s *Service) SetPublishedEntityLocator(port presentationcontract.PublishedEntityLocator) {
-	s.publishedLocator = port
 }
 
 var (
@@ -167,10 +149,3 @@ var (
 
 	_ productcontract.VariantCostPort = (*Service)(nil)
 )
-
-func (s *Service) SetDependencyInvalidator(inv productcontract.DependencyInvalidator) {
-	if s == nil {
-		return
-	}
-	s.invalidator = inv
-}

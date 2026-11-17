@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	productcontract "go_wp/internal/module/product/contract"
+	"go_wp/pkg/builder/core"
 )
 
 func TestProductCollectionMultiCategoryAndBrand(t *testing.T) {

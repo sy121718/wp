@@ -584,7 +584,7 @@ func TestProductPageWarehouseSelect(t *testing.T) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"product:create": true})
 		c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
 	})
-	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.Slot(producthttp.ProductListPageTemplate, pageview.RenderPage), handle.ProductsPage)
 	engine.GET("/admin/products/new", pageview.Slot(producthttp.ProductNewPageTemplate, pageview.RenderPage), handle.ProductNewPage)

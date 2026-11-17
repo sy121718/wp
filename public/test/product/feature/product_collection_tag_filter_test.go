@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/builder/core"
 )
 
 func TestProductCollectionMultiTagAndOnSale(t *testing.T) {

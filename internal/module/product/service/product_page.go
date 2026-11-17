@@ -6,13 +6,6 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 )
 
-func (s *Service) SetWarehouseOptionsPort(port productcontract.WarehouseOptionsPort) {
-	s.pageWarehouses = port
-}
-func (s *Service) SetEntityTemplatePort(port productcontract.EntityTemplatePort) {
-	s.pageTemplates = port
-}
-
 func (s *Service) CatalogWarehouses(ctx context.Context, projectID string) ([]productdto.WarehouseOptionResp, error) {
 	if s.pageWarehouses == nil || projectID == "" {
 		return []productdto.WarehouseOptionResp{}, nil

@@ -102,7 +102,7 @@ func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	products.SetAvailabilityPort(inv)
+	products.Link(productservice.ProductLinkDeps{Availability: inv})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true,

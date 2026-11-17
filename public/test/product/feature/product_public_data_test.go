@@ -1,8 +1,8 @@
 package feature
 
 import (
-	mw "go_wp/pkg/middleware"
 	"context"
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +15,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 )
@@ -55,7 +56,7 @@ func TestPublicVariantData(t *testing.T) {
 	}
 	id, draftVariant, missing := product.Variants[0].ID, draft.Variants[0].ID, uuid.NewString()
 	stock := &publicAvailability{}
-	f.products.SetAvailabilityPort(stock)
+	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	producthttp.SetupProductPublicRoutes(mw.NewRegistry(), engine, f.products)

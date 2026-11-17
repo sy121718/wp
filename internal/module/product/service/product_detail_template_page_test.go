@@ -39,7 +39,7 @@ func newDetailTemplateReadModel(projects []projectdto.ProjectResp, projectErr er
 	ps := productPageProjectStub{rows: projects, err: projectErr}
 	s, _, _ := newProductPageReadModel(ps)
 	if port != nil {
-		s.SetDetailTemplatePort(port)
+		s.Link(ProductLinkDeps{DetailTemplate: port})
 	}
 	return s, &ps
 }

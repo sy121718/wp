@@ -1,8 +1,8 @@
 package feature
 
 import (
-	mw "go_wp/pkg/middleware"
 	"context"
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/http/httptest"
 	"net/url"

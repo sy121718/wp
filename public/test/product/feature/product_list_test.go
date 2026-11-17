@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 )
 
 func productListPage(t *testing.T, props string) *builder.Page {

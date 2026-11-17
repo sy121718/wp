@@ -438,7 +438,7 @@ func TestNewPageRendersWarehouseSKUCatalog(t *testing.T) {
 		}
 	})
 	grantProductPerms(engine)
-	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 	engine.GET("/admin/products/new", pageview.UseRenderer(pageview.RenderPage), handle.ProductNewPage)

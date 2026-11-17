@@ -53,7 +53,7 @@ func newTemplateScopePageEngine(t *testing.T) (*gin.Engine, *projectScopeFixture
 	handle := producthttp.NewProductPageHandle(base.products, base.products, base.templates, base.pres, nil, nil, nil)
 
 	port := &detailTemplateRecordingPort{inner: dtoutbound.New(base.templates, base.pres)}
-	base.products.SetDetailTemplatePort(port)
+	base.products.Link(productservice.ProductLinkDeps{DetailTemplate: port})
 
 	api := producthttp.NewProductHandle(base.products, productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,

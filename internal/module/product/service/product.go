@@ -1198,10 +1198,6 @@ func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keywor
 
 var _ commentcontract.EntityPolicy = (*Service)(nil)
 
-func (s *Service) SetPurchaseChecker(port productcontract.PurchaseChecker) {
-	s.purchases = port
-}
-
 func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyReq) (denial *commentcontract.PolicyDenial, err error) {
 	if req == nil || strings.TrimSpace(req.EntityType) != productcontract.EntityTypeProduct {
 		return nil, nil

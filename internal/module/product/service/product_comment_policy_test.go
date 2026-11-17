@@ -37,7 +37,7 @@ func TestAllowCommentPurchasePolicy(t *testing.T) {
 
 	t.Run("请求为空一律放行", func(t *testing.T) {
 		s := NewService(nil, nil, stubMasterDataChanges{}, nil)
-		s.SetPurchaseChecker(&fakePurchaseChecker{purchased: false})
+		s.Link(ProductLinkDeps{PurchaseChecker: &fakePurchaseChecker{purchased: false}})
 		denial, err := s.AllowComment(context.Background(), nil)
 		if err != nil || denial != nil {
 			t.Fatalf("期望放行，实际 denial=%+v err=%v", denial, err)
@@ -47,7 +47,7 @@ func TestAllowCommentPurchasePolicy(t *testing.T) {
 	t.Run("非商品实体不问订单", func(t *testing.T) {
 		s := NewService(nil, nil, stubMasterDataChanges{}, nil)
 		fake := &fakePurchaseChecker{purchased: false}
-		s.SetPurchaseChecker(fake)
+		s.Link(ProductLinkDeps{PurchaseChecker: fake})
 		denial, err := s.AllowComment(context.Background(), reqOf(articleType))
 		if err != nil || denial != nil {
 			t.Fatalf("文章评论不该被商品规则拦住，实际 denial=%+v err=%v", denial, err)
@@ -67,7 +67,7 @@ func TestAllowCommentPurchasePolicy(t *testing.T) {
 
 	t.Run("买过则放行", func(t *testing.T) {
 		s := NewService(nil, nil, stubMasterDataChanges{}, nil)
-		s.SetPurchaseChecker(&fakePurchaseChecker{purchased: true})
+		s.Link(ProductLinkDeps{PurchaseChecker: &fakePurchaseChecker{purchased: true}})
 		denial, err := s.AllowComment(context.Background(), reqOf(productcontract.EntityTypeProduct))
 		if err != nil || denial != nil {
 			t.Fatalf("买过应放行，实际 denial=%+v err=%v", denial, err)
@@ -76,7 +76,7 @@ func TestAllowCommentPurchasePolicy(t *testing.T) {
 
 	t.Run("没买过则拒绝且带可翻译文案", func(t *testing.T) {
 		s := NewService(nil, nil, stubMasterDataChanges{}, nil)
-		s.SetPurchaseChecker(&fakePurchaseChecker{purchased: false})
+		s.Link(ProductLinkDeps{PurchaseChecker: &fakePurchaseChecker{purchased: false}})
 		denial, err := s.AllowComment(context.Background(), reqOf(productcontract.EntityTypeProduct))
 		if err != nil {
 			t.Fatalf("拒绝不是故障，不该返回 error：%v", err)
@@ -95,7 +95,7 @@ func TestAllowCommentPurchasePolicy(t *testing.T) {
 
 	t.Run("判定失败放行而不是拒绝", func(t *testing.T) {
 		s := NewService(nil, nil, stubMasterDataChanges{}, nil)
-		s.SetPurchaseChecker(&fakePurchaseChecker{err: errors.New("查询故障")})
+		s.Link(ProductLinkDeps{PurchaseChecker: &fakePurchaseChecker{err: errors.New("查询故障")}})
 		denial, err := s.AllowComment(context.Background(), reqOf(productcontract.EntityTypeProduct))
 		if err != nil {
 			t.Fatalf("端口故障不该把 error 抛给调用方（应由本实现归口）：%v", err)

@@ -28,14 +28,6 @@ type I18nStaleMarker interface {
 	MarkStaleForI18n(ctx context.Context) error
 }
 
-func (s *Service) SetTranslationStore(port ProductTranslationStorePort) { s.translationStore = port }
-
-func (s *Service) SetTranslationInstances(port ProductTranslationInstancePort) {
-	s.translationInstances = port
-}
-
-func (s *Service) SetI18nStaleMarker(m I18nStaleMarker) { s.i18nStaleMarker = m }
-
 func (s *Service) translationPort() (ProductTranslationStorePort, error) {
 	if s.translationStore != nil {
 		return s.translationStore, nil

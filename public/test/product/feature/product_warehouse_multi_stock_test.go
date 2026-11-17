@@ -25,6 +25,7 @@ import (
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/public/schema"
 )
 
@@ -497,7 +498,7 @@ func TestProductPageCreateMultiWarehouseForm(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
@@ -621,7 +622,7 @@ func TestProductsPageStockColumnRendersThreeStates(t *testing.T) {
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 
@@ -674,7 +675,7 @@ func TestProductsPageStockUnknownRendersFailure(t *testing.T) {
 	grantProductPerms(engine)
 
 	f.products.SetInventoryService(stockFailurePort{ProductStockPort: f.inventory, err: errors.New("injected: 库存读失败")})
-	f.products.SetWarehouseOptionsPort(productinventory.New(f.inventory))
+	f.products.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(f.inventory)})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products", pageview.UseRenderer(pageview.RenderPage), handle.ProductsPage)
 

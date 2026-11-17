@@ -7,10 +7,11 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productdto "go_wp/internal/module/product/dto"
 	publishrecordoutbound "go_wp/internal/module/product/outbound/publishrecord"
+	productservice "go_wp/internal/module/product/service"
 )
 
 func (f *detailFixture) withPublishAttemptPort() {
-	f.products.SetPublishAttemptPort(publishrecordoutbound.NewWithAttempts(f.pres))
+	f.products.Link(productservice.ProductLinkDeps{PublishAttempt: publishrecordoutbound.NewWithAttempts(f.pres)})
 }
 
 func TestPublishAttemptsRecordsEveryPublish(t *testing.T) {

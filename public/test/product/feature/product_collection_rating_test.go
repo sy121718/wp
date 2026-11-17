@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/builder/core"
 )
 
 func setRatings(t *testing.T, f *detailFixture, productID string, scores ...float64) {

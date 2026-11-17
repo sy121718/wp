@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	productservice "go_wp/internal/module/product/service"
 )
 
 // 商品、库存与审计走真实迁移库；只在夹具中授予权限，不装配生产登录。
@@ -84,7 +85,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	if _, err := f.svc.Create(t.Context(), &productdto.CreateReq{ProjectID: f.projectID, Name: "已有商品", Slug: "browser-conflict"}); err != nil {
 		t.Fatal(err)
 	}
-	f.svc.SetWarehouseOptionsPort(productinventory.New(inventory))
+	f.svc.Link(productservice.ProductLinkDeps{WarehouseOptions: productinventory.New(inventory)})
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
 	mountStaticAssets(engine)

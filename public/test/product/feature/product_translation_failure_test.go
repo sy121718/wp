@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/pkg/i18n"
 )
 
@@ -53,7 +54,7 @@ func TestProductTranslationStorageFailureIsJSON500(t *testing.T) {
 			} else {
 				port.writeErr = failure
 			}
-			f.products.SetTranslationStore(port)
+			f.products.Link(productservice.ProductLinkDeps{TranslationStore: port})
 			rec := postForm(engine, "/api/product/translations/save", url.Values{
 				"projectId": {f.projectID}, "productId": {product.ID}, "lang": {"en-US"},
 				"rowContext": {"product.name"}, "rowHash": {i18n.ContentHash(product.Name)}, "rowTarget": {"Translated product"},

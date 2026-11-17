@@ -55,7 +55,7 @@ func newProductPageReadModel(projects productPageProjectStub) (*Service, *produc
 	wh := &productPageWarehousePortStub{}
 	tpl := &productPageTemplatePortStub{}
 	s := NewService(nil, projects, stubMasterDataChanges{}, nil)
-	s.SetWarehouseOptionsPort(wh)
-	s.SetEntityTemplatePort(tpl)
+	s.Link(ProductLinkDeps{WarehouseOptions: wh})
+	s.Link(ProductLinkDeps{EntityTemplate: tpl})
 	return s, wh, tpl
 }

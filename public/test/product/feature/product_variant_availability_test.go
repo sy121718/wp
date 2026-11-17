@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 )
 
 type stubAvailabilityPort struct {
@@ -48,7 +49,7 @@ func TestVariantAvailabilitiesLookup(t *testing.T) {
 	}
 
 	port := &stubAvailabilityPort{data: map[string]int{v1: 7}}
-	f.products.SetAvailabilityPort(port)
+	f.products.Link(productservice.ProductLinkDeps{Availability: port})
 	got, err = f.products.VariantAvailabilities(ctx, f.projectID, []string{v1, v1, " ", v2, "does-not-exist"})
 	if err != nil {
 		t.Fatalf("查询失败: %v", err)

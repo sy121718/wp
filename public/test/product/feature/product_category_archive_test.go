@@ -8,6 +8,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 )
 
 type stubArchiveEnsurer struct {
@@ -32,7 +33,7 @@ func TestCategoryCreateEnsuresArchivePage(t *testing.T) {
 	}
 	ctx := context.Background()
 	stub := &stubArchiveEnsurer{}
-	f.svc.SetArchiveInstanceEnsurer(stub)
+	f.svc.Link(productservice.ProductLinkDeps{ArchiveInstanceEnsurer: stub})
 
 	cat, err := f.svc.CreateCategory(ctx, &productdto.CreateCategoryReq{
 		ProjectID: f.projectID, Name: "电子设备", Slug: "electronics",
@@ -69,7 +70,7 @@ func TestCategoryCreateSurvivesArchiveFailure(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	f.svc.SetArchiveInstanceEnsurer(&stubArchiveEnsurer{err: errors.New("presentation 暂时不可用")})
+	f.svc.Link(productservice.ProductLinkDeps{ArchiveInstanceEnsurer: &stubArchiveEnsurer{err: errors.New("presentation 暂时不可用")}})
 
 	cat, err := f.svc.CreateCategory(ctx, &productdto.CreateCategoryReq{
 		ProjectID: f.projectID, Name: "归档失败也不该拦", Slug: "archive-fail",

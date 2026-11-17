@@ -63,7 +63,7 @@ func newVariantListFixture(t *testing.T) *variantListFixture {
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
-	products.SetInventory(inventorymodel.NewModel(db))
+	products.Link(productservice.ProductLinkDeps{Inventory: inventorymodel.NewModel(db)})
 	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "SZ", Name: "苏州仓",
 	})
