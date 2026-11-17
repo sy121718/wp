@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
 	blueprintservice "go_wp/internal/module/blueprint/service"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
+	pageservice "go_wp/internal/module/page/service"
 )
 
 const blueprintDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"bp-node-1","type":"core.text","props":{"text":"FROM-BLUEPRINT"}}]}`
@@ -20,12 +20,12 @@ func TestPageCreateFromBlueprint(t *testing.T) {
 	ctx := context.Background()
 	bpSvc := blueprintservice.NewService(db)
 	injectable, ok := pageSvc.(interface {
-		SetBlueprints(blueprintcontract.BlueprintService)
+		Link(pageservice.PageLinkDeps)
 	})
 	if !ok {
-		t.Fatalf("page service 应提供蓝图注入点（SetBlueprints）")
+		t.Fatalf("page service 应提供 Link 注入点")
 	}
-	injectable.SetBlueprints(bpSvc)
+	injectable.Link(pageservice.PageLinkDeps{Blueprints: bpSvc})
 
 	bp, err := bpSvc.Create(ctx, &blueprintdto.CreateReq{
 		Name: "落地页骨架", Kind: "page", DraftDocument: json.RawMessage(blueprintDocument),

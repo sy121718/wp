@@ -16,6 +16,7 @@ import (
 	buildservice "go_wp/internal/module/build/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 )
@@ -37,12 +38,12 @@ func newQueueBackedPageService(t *testing.T, db *gorm.DB, svc pagecontract.PageS
 	t.Helper()
 	queue := buildservice.NewService(db)
 	setter, ok := svc.(interface {
-		SetBuildQueue(pagecontract.BuildQueueEnqueuer)
+		Link(pageservice.PageLinkDeps)
 	})
 	if !ok {
-		t.Fatal("页面模块未提供构建队列注入点（SetBuildQueue）")
+		t.Fatal("页面模块未提供 Link 注入点")
 	}
-	setter.SetBuildQueue(queue)
+	setter.Link(pageservice.PageLinkDeps{BuildQueue: queue})
 	queue.RegisterExecutor("page", func(ctx context.Context, job *buildcontract.Job) error {
 		return svc.RunPageBuildJob(ctx, &pagedto.PageBuildJobReq{
 			ID: job.SourceID, Lang: job.Lang, Intent: job.Intent,

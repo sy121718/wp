@@ -58,9 +58,9 @@ func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
 	}
 	projects := projectservice.NewService(env.db)
 	pages := pageservice.NewService(env.db, nil, nil, projects, env.blocks, nil, nil, nil, nil)
-	pages.SetCheckoutCountries(func(context.Context, string) []core.CheckoutCountry {
+	pages.Link(pageservice.PageLinkDeps{CheckoutCountries: func(context.Context, string) []core.CheckoutCountry {
 		return []core.CheckoutCountry{{Code: "CN", Label: "中国"}}
-	})
+	}})
 	document := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"first","type":"core.globalref","props":{"blockId":%q}},{"id":"second","type":"core.globalref","props":{"blockId":%q}}]}`, block.ID, block.ID)
 	html, err := pages.CompilePreview(t.Context(), []byte(document), env.projectID, "/business-preview", "zh-CN", true)
 	if err != nil {

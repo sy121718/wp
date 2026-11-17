@@ -12,8 +12,8 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 )
 
-type peerSetter interface {
-	SetI18nStalePeer(pageservice.I18nStalePeer)
+type pageLinker interface {
+	Link(pageservice.PageLinkDeps)
 }
 
 type fakeI18nPeer struct {
@@ -108,13 +108,13 @@ func TestMarkStaleForI18nRollsBackWithPeer(t *testing.T) {
 	if err := db.Exec("UPDATE pages SET stale = false WHERE project_id = ?", projectID).Error; err != nil {
 		t.Fatalf("清理 stale 失败: %v", err)
 	}
-	setter, ok := svc.(peerSetter)
+	setter, ok := svc.(pageLinker)
 	if !ok {
-		t.Fatal("页面服务未暴露 SetI18nStalePeer 注入点")
+		t.Fatal("页面服务未暴露 Link 注入点")
 	}
 
 	peer := &fakeI18nPeer{fail: true}
-	setter.SetI18nStalePeer(peer)
+	setter.Link(pageservice.PageLinkDeps{I18nPeer: peer})
 	if err := svc.MarkStaleForI18n(ctx); err == nil {
 		t.Fatal("peer 失败时整站标记必须返回错误（静默半截正是要消除的形态）")
 	}

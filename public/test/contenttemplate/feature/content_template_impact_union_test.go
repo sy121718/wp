@@ -22,7 +22,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
-	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 
 	"go_wp/public/test/support"
@@ -116,12 +115,12 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 		SetTemplateExistencePort(contenttemplatecontract.TemplateExistenceTxReader)
 	}).SetTemplateExistencePort(tplSvc)
 	setter, ok := pageSvc.(interface {
-		SetStructureTemplatePort(pipeline.StructureTemplatePort)
+		Link(pageservice.PageLinkDeps)
 	})
 	if !ok {
-		t.Fatal("page service 未暴露结构模板端口注入点（SetStructureTemplatePort）")
+		t.Fatal("page service 未暴露 Link 注入点")
 	}
-	setter.SetStructureTemplatePort(unionStructureTemplatePort{svc: tplSvc})
+	setter.Link(pageservice.PageLinkDeps{StructureTemplate: unionStructureTemplatePort{svc: tplSvc}})
 
 	boundDoc := fmt.Sprintf(
 		`{"settings":{"layout":{"mode":"full"},"structure":{"headerTemplateId":%q}},"root":[{"id":"p-bound","type":"core.heading","props":{"text":"绑定模板"}}]}`,

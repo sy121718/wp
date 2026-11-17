@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strings"
 
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
@@ -26,17 +25,6 @@ type blockPageStale interface {
 
 type blockInstanceStale interface {
 	MarkStaleByDependency(ctx context.Context, kind, key string) ([]string, error)
-}
-
-// SetBlockStaleInstances 注入块变更失效传播需要的自动发布实例契约。
-//
-// 传「实例服务」而不是实例模块的 model：页面侧只负责把变更标成待重建，
-// 具体哪些实例受影响由实例模块自己判。
-func (s *Service) SetBlockStaleInstances(svc presentationcontract.PresentationService) {
-	if s == nil {
-		return
-	}
-	s.blockStaleInstances = svc
 }
 
 // PropagateBlockStale 把一次全局块变更传导到页面与自动发布实例。

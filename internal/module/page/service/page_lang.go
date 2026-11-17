@@ -189,10 +189,6 @@ type I18nStalePeer interface {
 	MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID string) error
 }
 
-func (s *Service) SetI18nStalePeer(peer I18nStalePeer) {
-	s.i18nPeer = peer
-}
-
 func (s *Service) MarkStaleForI18n(ctx context.Context) error {
 	projectIDs, err := s.fanoutProjectIDs(ctx)
 	if err != nil {

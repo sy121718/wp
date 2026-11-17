@@ -10,13 +10,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/builder"
 )
-
-func (s *Service) SetPublishedInstanceLocator(locator presentationcontract.PublishedInstanceLocator) {
-	s.actionInstances = locator
-}
 
 func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang string) (string, error) {
 	if uuid.Validate(projectID) != nil || uuid.Validate(pageID) != nil || strings.TrimSpace(lang) == "" {

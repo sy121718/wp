@@ -1293,10 +1293,6 @@ func siteBaseURL() string {
 	return strings.TrimSpace(os.Getenv("WP_SITE_BASE_URL"))
 }
 
-func (s *Service) SetExternalArtifactOwners(provider func(ctx context.Context) ([]string, error)) {
-	s.externalArtifactOwners = provider
-}
-
 func (s *Service) auditOrphanArtifacts(ctx context.Context) (orphans []pagedto.OrphanArtifactResp, checked int, err error) {
 	if s == nil || s.store == nil {
 		return nil, 0, nil
@@ -2688,13 +2684,6 @@ func (s *Service) RunPageBuildJob(ctx context.Context, req *pagedto.PageBuildJob
 	logger.Scene("build").With("pageId", page.ID).With("lang", req.Lang).With("intent", plan.Intent).
 		With("rebuilt", rebuilt).With("published", published).Info("构建任务执行完成")
 	return nil
-}
-
-func (s *Service) SetBuildQueue(q pagecontract.BuildQueueEnqueuer) {
-	if s == nil {
-		return
-	}
-	s.buildQueue = q
 }
 
 func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, ids []string) error {

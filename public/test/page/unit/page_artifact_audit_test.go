@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
 )
 
 func TestAuditPublicationReportsOrphanArtifacts(t *testing.T) {
@@ -62,14 +63,14 @@ func TestAuditPublicationTreatsExternalOwnersAsOwned(t *testing.T) {
 	writeArtifactDir(t, root, sharedHash)
 
 	setter, ok := any(svc).(interface {
-		SetExternalArtifactOwners(func(ctx context.Context) ([]string, error))
+		Link(pageservice.PageLinkDeps)
 	})
 	if !ok {
-		t.Fatal("页面服务未提供产物属主注入点")
+		t.Fatal("页面服务未提供 Link 注入点")
 	}
-	setter.SetExternalArtifactOwners(func(context.Context) ([]string, error) {
+	setter.Link(pageservice.PageLinkDeps{ArtifactOwners: func(context.Context) ([]string, error) {
 		return []string{sharedHash}, nil
-	})
+	}})
 	res, err := svc.AuditPublication(context.Background())
 	if err != nil {
 		t.Fatalf("对账失败: %v", err)

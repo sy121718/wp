@@ -137,39 +137,45 @@ type PageLinkDeps struct {
 	StructureTemplate pipeline.StructureTemplatePort
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 	Presentation      presentationcontract.PageLinkPeer
+
+	// ArtifactOwners/I18nPeer 供只实现单个端口的调用方与测试使用。
+	ArtifactOwners func(ctx context.Context) ([]string, error)
+	I18nPeer       I18nStalePeer
 }
 
 // Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
 func (s *Service) Link(d PageLinkDeps) {
 	if d.Blueprints != nil {
-		s.SetBlueprints(d.Blueprints)
+		s.blueprints = d.Blueprints
 	}
 	if d.BuildQueue != nil {
-		s.SetBuildQueue(d.BuildQueue)
+		s.buildQueue = d.BuildQueue
 	}
 	if d.Products != nil {
-		s.SetProductDataSource(d.Products)
+		s.productDS = d.Products
 	}
 	if d.StructureTemplate != nil {
-		s.SetStructureTemplatePort(d.StructureTemplate)
+		s.structureTemplates = d.StructureTemplate
 	}
 	if d.CheckoutCountries != nil {
-		s.SetCheckoutCountries(d.CheckoutCountries)
+		s.checkoutCountries = d.CheckoutCountries
+	}
+	if d.ArtifactOwners != nil {
+		s.externalArtifactOwners = d.ArtifactOwners
+	}
+	if d.I18nPeer != nil {
+		s.i18nPeer = d.I18nPeer
 	}
 	if d.Presentation != nil {
-		s.SetExternalArtifactOwners(d.Presentation.ListArtifactHashes)
-		s.SetPublishedInstanceLocator(d.Presentation)
-		s.SetBlockStaleInstances(d.Presentation)
-		s.SetI18nStalePeer(d.Presentation)
+		s.externalArtifactOwners = d.Presentation.ListArtifactHashes
+		s.actionInstances = d.Presentation
+		s.blockStaleInstances = d.Presentation
+		s.i18nPeer = d.Presentation
 	}
 }
 
 func (s *Service) SetPageArtifacts(reader artifactcontract.PageArtifactReader) {
 	s.pageArtifacts = reader
-}
-
-func (s *Service) SetStructureTemplatePort(port pipeline.StructureTemplatePort) {
-	s.structureTemplates = port
 }
 
 func (s *Service) SetPublicationPathLocker(locker publish.PublicationPathLocker) {
@@ -209,14 +215,6 @@ func (s *Service) getExistingPage(ctx context.Context, id string) (page *pagemod
 	}
 	return page, nil
 }
-
-func (s *Service) SetProductDataSource(ds productcontract.ProductDataSource) { s.productDS = ds }
-
-func (s *Service) SetCheckoutCountries(fn func(ctx context.Context, lang string) []core.CheckoutCountry) {
-	s.checkoutCountries = fn
-}
-
-func (s *Service) SetBlueprints(bp blueprintcontract.BlueprintService) { s.blueprints = bp }
 
 func (s *Service) SetPublishWindowFault(fn func() error) {
 	if s == nil {

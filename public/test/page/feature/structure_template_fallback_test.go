@@ -19,6 +19,7 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/pipeline"
@@ -49,14 +50,14 @@ func (p structureTemplatePortForTest) ResolveStructureDocument(ctx context.Conte
 func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.PageService) *contenttemplateservice.Service {
 	t.Helper()
 	setter, ok := svc.(interface {
-		SetStructureTemplatePort(pipeline.StructureTemplatePort)
+		Link(pageservice.PageLinkDeps)
 	})
 	if !ok {
-		t.Fatal("page service 未暴露结构模板端口注入点（SetStructureTemplatePort）")
+		t.Fatal("page service 未暴露 Link 注入点")
 	}
 	projects := projectservice.NewService(db)
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
-	setter.SetStructureTemplatePort(structureTemplatePortForTest{svc: tplSvc})
+	setter.Link(pageservice.PageLinkDeps{StructureTemplate: structureTemplatePortForTest{svc: tplSvc}})
 	// 页面写入事务内的模板存在性复核端口：缺了它，任何引用结构模板的写入都会
 	// fail-closed（这正是生产行为），夹具必须与生产装配一样注入。
 	if existence, ok := svc.(interface {
