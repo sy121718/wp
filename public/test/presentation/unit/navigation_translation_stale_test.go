@@ -113,7 +113,7 @@ func newNavDispatch(t *testing.T, f *presFixture) *navigationservice.Service {
 
 	navSvc := navigationservice.NewService(f.db, nil)
 
-	navSvc.SetWritePorts(navWriteDeps(t, f, navSvc))
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navWriteDeps(t, f, navSvc)})
 	f.pres.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	return navSvc
 }

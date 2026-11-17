@@ -67,18 +67,18 @@ func (f failMenuQueue) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, proj
 func attachFailQueue(t *testing.T, svc navigationcontract.NavigationService, fx navWritePortFixture, kind string) {
 	t.Helper()
 	setter, ok := svc.(interface {
-		SetWritePorts(navigationservice.NavigationWriteDeps)
+		Link(navigationservice.NavigationLinkDeps)
 	})
 	if !ok {
-		t.Fatal("NavSvc 未暴露 SetWritePorts")
+		t.Fatal("NavSvc 未暴露 Link")
 	}
-	setter.SetWritePorts(navigationservice.NavigationWriteDeps{
+	setter.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         fx.Pages,
 		Instances:     fx.Instances,
 		Items:         fx.Items,
 		ItemInstances: fx.ItemInstances,
 		Queue:         failMenuQueue{nav: fx.Queue, kind: kind},
-	})
+	}})
 }
 
 // TestNavigationBulkDeleteMixedKindSubtreeIsAtomic 覆盖：
@@ -365,13 +365,13 @@ const (
 func newAddSourceEnv(t *testing.T) (*gorm.DB, navigationcontract.NavigationService, navWritePortFixture, string) {
 	t.Helper()
 	db, _, navSvc, projectID, ports := newNavigationEnvPorts(t)
-	navSvc.SetSourceResolver(sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
+	navSvc.Link(navigationservice.NavigationLinkDeps{Source: sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
 		"page": {
 			{ID: sourcePageA, Label: "/a", Title: "A 页", URL: "/a"},
 			{ID: sourcePageB, Label: "/b", Title: "B 页", URL: "/b"},
 			{ID: sourceDraft, Label: "/draft", Title: "草稿页", URL: ""},
 		},
-	}})
+	}}})
 	return db, navSvc, ports, projectID
 }
 
@@ -511,9 +511,9 @@ func TestNavigationAddSourcesConcurrentSamePath(t *testing.T) {
 	newSvc := func() navigationcontract.NavigationService {
 		impl := navigationservice.NewService(db, projects)
 		attachNavWritePorts(t, impl, db, projects)
-		impl.SetSourceResolver(sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
+		impl.Link(navigationservice.NavigationLinkDeps{Source: sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
 			"page": {{ID: sourcePageA, Label: "/a", Title: "A 页", URL: "/a"}},
-		}})
+		}}})
 		return impl
 	}
 	first := newSvc()

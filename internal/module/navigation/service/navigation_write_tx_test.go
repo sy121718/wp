@@ -85,7 +85,7 @@ func newMenuWriteService(t *testing.T) (*Service, *menuWriteRecorder, *txRunnerS
 
 func setAllPorts(svc *Service, rec *menuWriteRecorder, hits int64) {
 	p := writePortsStub{rec: rec, hits: hits}
-	svc.SetWritePorts(NavigationWriteDeps{Pages: p, Instances: p, Items: p, ItemInstances: p, Queue: p})
+	svc.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p, Items: p, ItemInstances: p, Queue: p}})
 }
 
 func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
@@ -96,7 +96,7 @@ func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
 		{"全部缺失", func() *Service { return &Service{m: navigationmodel.NewModel(nil)} }},
 		{"缺页端口", func() *Service {
 			s := &Service{m: navigationmodel.NewModel(nil)}
-			s.SetWritePorts(NavigationWriteDeps{})
+			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{}})
 			return s
 		}},
 		{"缺实例端口", func() *Service {
@@ -104,7 +104,7 @@ func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
 			rec := &menuWriteRecorder{}
 			s := &Service{m: navigationmodel.NewModel(nil)}
 			p := writePortsStub{rec: rec}
-			s.SetWritePorts(NavigationWriteDeps{Pages: p, Items: p, Queue: p})
+			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Items: p, Queue: p}})
 			s.writeTx = &txRunnerStub{tx: newScopeOnlyTx(t)}
 			return s
 		}},
@@ -113,7 +113,7 @@ func TestMenuWriteFailsClosedWithoutPorts(t *testing.T) {
 			rec := &menuWriteRecorder{}
 			s := &Service{m: navigationmodel.NewModel(nil)}
 			p := writePortsStub{rec: rec}
-			s.SetWritePorts(NavigationWriteDeps{Pages: p, Instances: p, Items: p, Queue: p})
+			s.Link(NavigationLinkDeps{WritePorts: NavigationWriteDeps{Pages: p, Instances: p, Items: p, Queue: p}})
 			s.writeTx = &txRunnerStub{tx: newScopeOnlyTx(t)}
 			return s
 		}},

@@ -49,8 +49,6 @@ type NavigationService interface {
 
 	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationdto.NavigationNode, err error)
 
-	SetSourceResolver(r SourceResolver)
-
 	SourceGroups(ctx context.Context, projectID string) (groups []SourceGroup, err error)
 
 	SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) (res *navigationdto.SwapMoveResp, err error)

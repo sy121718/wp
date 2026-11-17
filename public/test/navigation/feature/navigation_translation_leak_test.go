@@ -15,7 +15,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
-	navigationservice "go_wp/internal/module/navigation/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/i18n"
 
@@ -56,7 +55,7 @@ func TestNavigationTranslationSaveHidesInternalError(t *testing.T) {
 	projects := projectservice.NewService(db)
 
 	handle := navigationhttp.NewHandle(navSvc, nil)
-	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
+	wireNavigationTranslationWriter(t, db, handle, navSvc, projects)
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -95,7 +94,7 @@ func TestNavigationTranslationSaveMessageIsLocalizedWithoutFormatGarbage(t *test
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, nil)
-	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
+	wireNavigationTranslationWriter(t, db, handle, navSvc, projects)
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -153,7 +152,7 @@ func TestNavigationTranslationRowKeysAreRequired(t *testing.T) {
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, nil)
-	wireNavigationTranslationWriter(t, db, handle, navSvc.(*navigationservice.Service), projects)
+	wireNavigationTranslationWriter(t, db, handle, navSvc, projects)
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

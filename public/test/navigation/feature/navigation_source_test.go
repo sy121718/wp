@@ -8,6 +8,7 @@ import (
 
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navsource "go_wp/internal/module/navigation/outbound/source"
+	navigationservice "go_wp/internal/module/navigation/service"
 	pagedto "go_wp/internal/module/page/dto"
 )
 
@@ -32,7 +33,7 @@ func TestNavigationSourcePageResolved(t *testing.T) {
 		t.Fatalf("创建导航项失败: %v", err)
 	}
 
-	navSvc.SetSourceResolver(navsource.New(pages, nil, nil, nil))
+	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navsource.New(pages, nil, nil, nil)})
 	nodes, err := navSvc.Tree(ctx, projectID, "header")
 	if err != nil {
 		t.Fatalf("查询菜单树失败: %v", err)
@@ -70,7 +71,7 @@ func TestNavigationSourceFallbackWhenEntityMissing(t *testing.T) {
 		t.Fatalf("创建导航项失败: %v", err)
 	}
 
-	navSvc.SetSourceResolver(navsource.New(pages, nil, nil, nil))
+	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navsource.New(pages, nil, nil, nil)})
 	nodes, err := navSvc.Tree(ctx, projectID, "header")
 	if err != nil {
 		t.Fatalf("查询菜单树失败: %v", err)

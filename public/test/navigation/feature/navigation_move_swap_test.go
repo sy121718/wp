@@ -56,12 +56,12 @@ func navSwapAttachCounter(t *testing.T, svc navigationcontract.NavigationService
 	ports navWritePortFixture, counter *navStaleCounter) {
 	t.Helper()
 	setter, ok := svc.(interface {
-		SetWritePorts(navigationservice.NavigationWriteDeps)
+		Link(navigationservice.NavigationLinkDeps)
 	})
 	if !ok {
-		t.Fatalf("NavSvc 未暴露 SetWritePorts：端口注入点变了，本用例失去计数能力")
+		t.Fatalf("NavSvc 未暴露 Link：端口注入点变了，本用例失去计数能力")
 	}
-	setter.SetWritePorts(navStaleCountDeps(ports, counter))
+	setter.Link(navigationservice.NavigationLinkDeps{WritePorts: navStaleCountDeps(ports, counter)})
 }
 
 type navSwapRowState struct {

@@ -79,11 +79,11 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 		db: db, projectID: project.ID, navSvc: navSvc, presSvc: presSvc, pageSvc: pageSvc,
 		tplSvc: tplSvc, contentSvc: contentSvc,
 	}
-	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages: fixture.pageSvc, Instances: fixture.presSvc,
 		Items: fixture.pageSvc, ItemInstances: fixture.presSvc,
 		Queue: fixture.buildSvcTx(),
-	})
+	}})
 
 	created, err := navSvc.Create(ctx, &navigationdto.CreateReq{
 		ProjectID: project.ID, Title: "写端口菜单", Path: "/wp-menu", Kind: "header",
@@ -163,13 +163,13 @@ func TestNavigationWritePortsAreAllReal(t *testing.T) {
 	}
 	f.instByPos, f.instByItem = byPos.ID, byItem.ID
 
-	f.navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	f.navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         f.pageSvc,
 		Instances:     f.presSvc,
 		Items:         f.pageSvc,
 		ItemInstances: f.presSvc,
 		Queue:         f.buildSvcTx(),
-	})
+	}})
 
 	newPath := "/wp-menu-renamed"
 	if _, err := f.navSvc.Update(ctx, &navigationdto.UpdateReq{ID: f.menuItemID, Path: &newPath}); err != nil {
@@ -211,13 +211,13 @@ func TestNavigationWritePortsFailClosed(t *testing.T) {
 	ctx := context.Background()
 
 	queuedBefore := f.menuStaleCount(t, "header")
-	f.navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	f.navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         f.pageSvc,
 		Instances:     f.presSvc,
 		Items:         f.pageSvc,
 		ItemInstances: nil,
 		Queue:         f.buildSvcTx(),
-	})
+	}})
 	newPath := "/wp-menu-blocked"
 	if _, err := f.navSvc.Update(ctx, &navigationdto.UpdateReq{ID: f.menuItemID, Path: &newPath}); err == nil {
 		t.Fatalf("缺 ItemInstances 端口时必须整笔拒绝（fail closed）")

@@ -144,13 +144,13 @@ func newNavWriteEnvWith(t *testing.T, db *gorm.DB, projects projectcontract.Proj
 	content := i18n.NewContentWriter(db)
 	probe := &navStaleProbe{}
 
-	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         navProbePage{p: probe},
 		Instances:     navProbeInstances{p: probe},
 		Items:         navProbeItem{p: probe},
 		ItemInstances: navProbeItemInstances{p: probe},
 		Queue:         navProbeQueue{p: probe},
-	})
+	}})
 	writer := navigationservice.NewTranslationWriter(navigationservice.TranslationWriterDeps{
 		Rows:    navigationservice.NewNavigationRowsTx(navModel),
 		Sources: navSvc,

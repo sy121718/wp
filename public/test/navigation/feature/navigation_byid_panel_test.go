@@ -48,7 +48,7 @@ func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)
-	nav.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(fanout))
+	nav.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 
 	blocks.Link(blockservice.BlockLinkDeps{
 		StalePropagator: func(ctx context.Context, blockID string) error {

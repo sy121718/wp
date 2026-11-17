@@ -76,13 +76,13 @@ func attachNavWritePorts(t *testing.T, svc *navigationservice.Service,
 		t.Fatal("attachNavWritePorts 需要真实迁移库（端口要往同一事务里写）")
 	}
 	fx := navWritePortsFor(db, projects)
-	svc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         fx.Pages,
 		Instances:     fx.Instances,
 		Items:         fx.Items,
 		ItemInstances: fx.ItemInstances,
 		Queue:         fx.Queue,
-	})
+	}})
 	return fx
 }
 

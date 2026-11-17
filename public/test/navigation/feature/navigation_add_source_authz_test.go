@@ -75,7 +75,7 @@ func navAddSourceSuccess(t *testing.T, rec *httptest.ResponseRecorder) string {
 
 func TestNavigationAddSourceWriteAuthzChain(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	navWriteAuthzSetPolicy(t, env, navSourceAPIPath, navSourcePermission, false)
 	if got := navWriteAuthzPolicyCount(t, env, navSourceAPIPath, navSourcePermission); got != 0 {
 		t.Fatalf("反例前提不成立：普通管理员仍有 %d 条 %s 策略", got, navSourcePermission)
@@ -122,7 +122,7 @@ func navItemSourceBinding(t *testing.T, env *navTranslationAuthzEnv, id string) 
 // 合法项与「无公开路径」项混合时，整批拒绝、合法项也不落库。
 func TestNavigationAddSourceMixedBatchRejectedWhole(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	i18n.InjectForTest(map[string]map[string]string{
 		navigationenums.ErrBatchReject: {"zh-CN": "合成-整批拒绝", "en-US": "synth-batch-rejected"},
 		// 逐条原因也要有词：明细在 HTML 里按 key 取词，夹具替换词库时必须一并注入。
@@ -153,7 +153,7 @@ func TestNavigationAddSourceMixedBatchRejectedWhole(t *testing.T) {
 // TestNavigationAddSourceMissingCandidateIsNotFound 覆盖候选缺失：状态按 404 声明。
 func TestNavigationAddSourceMissingCandidateIsNotFound(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	before := navCountItems(t, env)
 	recorder := navWriteAuthzPost(t, env, env.Super, navSourceAPIPath,
 		navAddSourcePayload(env, "page", navSrcPageOne, "00000000-0000-0000-0000-0000000000aa"), true)
@@ -168,7 +168,7 @@ func TestNavigationAddSourceMissingCandidateIsNotFound(t *testing.T) {
 // TestNavigationAddSourcePathConflictRejectsWholeBatch 覆盖路径冲突：整批拒绝且零写入。
 func TestNavigationAddSourcePathConflictRejectsWholeBatch(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	before := navCountItems(t, env)
 	recorder := navWriteAuthzPost(t, env, env.Super, navSourceAPIPath,
 		navAddSourcePayload(env, "page", navSrcPageOne, navSrcPageThree), true)
@@ -190,7 +190,7 @@ func TestNavigationAddSourcePathConflictRejectsWholeBatch(t *testing.T) {
 
 func TestNavigationAddSourceRequiresCSRF(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 
 	before := navCountItems(t, env)
 	withoutToken := navWriteAuthzPost(t, env, env.Super, navSourceAPIPath,
@@ -212,7 +212,7 @@ func TestNavigationAddSourceRequiresCSRF(t *testing.T) {
 
 func TestNavigationAddSourceOverLimitIsRejected(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 
 	ids := make([]string, 0, bulkids.MaxIDs+1)
 	for i := 0; i < bulkids.MaxIDs+1; i++ {
@@ -255,7 +255,7 @@ func TestNavigationAddSourceLegacyPagePostIsGone(t *testing.T) {
 		t.Fatalf("旧页面写路由应 404，实际 %d: %s", recorder.Code, recorder.Body.String())
 	}
 
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	page, err := support.SendRequest(env.Engine, support.RequestOptions{
 		Method: http.MethodGet,
 		Path:   "/admin/navigations?project=" + env.ProjectID + "&kind=header",
@@ -301,13 +301,7 @@ func navStaleSpyAttach(t *testing.T, env *navTranslationAuthzEnv, spy *navStaleS
 		t.Fatalf("env.Ports 未装配：计数装饰器需要真实端口做委派")
 	}
 
-	setter, ok := env.NavSvc.(interface {
-		SetWritePorts(navigationservice.NavigationWriteDeps)
-	})
-	if !ok {
-		t.Fatalf("NavSvc 未暴露 SetWritePorts：端口注入点变了，本用例失去计数能力")
-	}
-	setter.SetWritePorts(navStaleCountDeps(env.Ports, &spy.c))
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navStaleCountDeps(env.Ports, &spy.c)})
 }
 
 type navSourceErrStub struct{}
@@ -322,7 +316,7 @@ func (navSourceErrStub) ResolveSource(_ context.Context, _, _, _ string) (string
 
 func TestNavigationAddSourceDispatchesStalePerCreatedItem(t *testing.T) {
 	env := newNavTranslationAuthzEnv(t)
-	env.NavSvc.SetSourceResolver(navSourceStub{})
+	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	spy := &navStaleSpy{}
 	navStaleSpyAttach(t, env, spy)
 
@@ -360,7 +354,7 @@ func TestNavigationAddSourceDispatchesStalePerCreatedItem(t *testing.T) {
 func TestNavigationAddSourceNoDispatchWhenNothingWritten(t *testing.T) {
 	t.Run("整批拒绝", func(t *testing.T) {
 		env := newNavTranslationAuthzEnv(t)
-		env.NavSvc.SetSourceResolver(navSourceStub{})
+		env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 		spy := &navStaleSpy{}
 		navStaleSpyAttach(t, env, spy)
 
@@ -376,7 +370,7 @@ func TestNavigationAddSourceNoDispatchWhenNothingWritten(t *testing.T) {
 
 	t.Run("读候选失败", func(t *testing.T) {
 		env := newNavTranslationAuthzEnv(t)
-		env.NavSvc.SetSourceResolver(navSourceErrStub{})
+		env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceErrStub{}})
 		spy := &navStaleSpy{}
 		navStaleSpyAttach(t, env, spy)
 

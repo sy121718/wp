@@ -87,13 +87,39 @@ type NavigationWriteDeps struct {
 	Queue navigationcontract.MenuStaleEnqueuePort
 }
 
-func (s *Service) SetWritePorts(d NavigationWriteDeps) {
+// NavigationLinkDeps 是导航的晚接依赖：写端口、来源解析与菜单失效派发。
+type NavigationLinkDeps struct {
+	WritePorts NavigationWriteDeps
+	Source     navigationcontract.SourceResolver
+	StaleMenu  navigationcontract.MenuStaleDispatcher
+}
+
+// Link 接齐导航的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d NavigationLinkDeps) {
 	if s == nil {
 		return
 	}
-	s.menuPages, s.menuInstances = d.Pages, d.Instances
-	s.menuItems, s.menuItemInstances = d.Items, d.ItemInstances
-	s.menuQueue = d.Queue
+	if d.WritePorts.Pages != nil {
+		s.menuPages = d.WritePorts.Pages
+	}
+	if d.WritePorts.Instances != nil {
+		s.menuInstances = d.WritePorts.Instances
+	}
+	if d.WritePorts.Items != nil {
+		s.menuItems = d.WritePorts.Items
+	}
+	if d.WritePorts.ItemInstances != nil {
+		s.menuItemInstances = d.WritePorts.ItemInstances
+	}
+	if d.WritePorts.Queue != nil {
+		s.menuQueue = d.WritePorts.Queue
+	}
+	if d.Source != nil {
+		s.sources = d.Source
+	}
+	if d.StaleMenu != nil {
+		s.staleMenu = d.StaleMenu
+	}
 }
 
 func (s *Service) writePortsReady() error {
@@ -253,8 +279,6 @@ func (s *Service) staleTitle(ctx context.Context, e *navigationmodel.NavigationE
 	return e.Title
 }
 
-func (s *Service) SetSourceResolver(r navigationcontract.SourceResolver) { s.sources = r }
-
 func (s *Service) SourceGroups(ctx context.Context, projectID string) (groups []navigationcontract.SourceGroup, err error) {
 	if s.sources == nil {
 		return nil, nil
@@ -286,13 +310,6 @@ func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nod
 	}
 }
 
-func (s *Service) SetMenuStaleDispatcher(d navigationcontract.MenuStaleDispatcher) {
-	if s == nil {
-		return
-	}
-	s.staleMenu = d
-}
-
 func (s *Service) invalidateMenu(ctx context.Context, projectID, kind string) {
 	projectID = strings.TrimSpace(projectID)
 	kind = strings.TrimSpace(kind)
@@ -303,7 +320,7 @@ func (s *Service) invalidateMenu(ctx context.Context, projectID, kind string) {
 	if s.staleMenu == nil {
 		logger.Scene("navigation").With("project_id", projectID).With("kind", kind).
 			Error(errors.New("导航失效派发端口未注入"),
-				"导航变更未派发 stale，已发布页面/实例会停在旧导航上；请检查装配（wiring: navigation.SetMenuStaleDispatcher）")
+				"导航变更未派发 stale，已发布页面/实例会停在旧导航上；请检查装配（wiring: navigation.Link）")
 		return
 	}
 	if err := s.staleMenu.InvalidateMenu(ctx, projectID, kind); err != nil {

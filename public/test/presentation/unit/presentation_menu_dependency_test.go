@@ -8,6 +8,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationservice "go_wp/internal/module/navigation/service"
 
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
@@ -63,7 +64,7 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePresentation, f.pres)
-	navSvc.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(fanout))
+	navSvc.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 	newPath := "/new-menu"
 	var itemID string
 	rows, err := navSvc.List(ctx, &navigationdto.ListReq{ProjectID: f.projectID, Kind: "header"})

@@ -95,13 +95,13 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
-	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         pageMenuStaleAdapter{svc: pages},
 		Instances:     presentationMenuStaleAdapter{svc: instances},
 		Items:         pageNavigationStaleAdapter{svc: pages},
 		ItemInstances: presentationNavigationStaleAdapter{svc: instances},
 		Queue:         buildQueueAdapter{svc: queue},
-	})
+	}})
 	return db, pages, navSvc, projects, project.ID
 }
 

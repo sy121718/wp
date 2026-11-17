@@ -99,9 +99,11 @@ type NavigationLinkDeps struct {
 
 // Link 接齐导航的失效派发、来源解析、写端口与译文写服务。
 func (m *NavigationModule) Link(d NavigationLinkDeps) error {
-	m.Service.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(d.Fanout))
-	m.Service.SetSourceResolver(navsource.New(d.Pages, d.Contents, d.Instances, d.Blocks))
-	m.Service.SetWritePorts(navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds))
+	m.Service.Link(navigationservice.NavigationLinkDeps{
+		StaleMenu:  pipeline.NewMenuStaleAdapter(d.Fanout),
+		Source:     navsource.New(d.Pages, d.Contents, d.Instances, d.Blocks),
+		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
+	})
 	writer, err := m.Service.NewTranslationWriterFor(navigationservice.TranslationWriterWiring{
 		Pages:     d.Pages,
 		Instances: d.Instances,

@@ -8,7 +8,6 @@ import (
 	adminservice "go_wp/internal/module/admin/service"
 	blockservice "go_wp/internal/module/block/service"
 	captcharouter "go_wp/internal/module/common/captcha/router"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -48,7 +47,7 @@ type navTranslationAuthzEnv struct {
 	Plain     *support.AdminSession
 	PlainID   int64
 	ProjectID string
-	NavSvc    navigationcontract.NavigationService
+	NavSvc    *navigationservice.Service
 
 	Ports navWritePortFixture
 }
@@ -87,7 +86,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	var navSvc navigationcontract.NavigationService
+	var navSvc *navigationservice.Service
 
 	var navImpl *navigationservice.Service
 

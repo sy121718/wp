@@ -25,13 +25,13 @@ const navDocument = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"导�
 
 const customNavDocument = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"手写导航页"}},"root":[{"id":"nav1","type":"core.nav","props":{"items":[{"label":"关于我们","url":"/about"}]}}]}`
 
-func newNavigationEnv(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, string) {
+func newNavigationEnv(t *testing.T) (*gorm.DB, pagecontract.PageService, *navigationservice.Service, string) {
 	t.Helper()
 	db, pages, navSvc, projectID, _ := newNavigationEnvPorts(t)
 	return db, pages, navSvc, projectID
 }
 
-func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, string, navWritePortFixture) {
+func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, *navigationservice.Service, string, navWritePortFixture) {
 	t.Helper()
 	registerNavigationBusinessViews(t)
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())

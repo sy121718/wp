@@ -70,13 +70,13 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 
 	navSvc := navigationservice.NewService(db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
-	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,
 		Items:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
 		ItemInstances: presSvc,
 		Queue:         buildservice.NewService(db),
-	})
+	}})
 
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
 		ProjectID: project.ID, Title: "栅栏菜单", Path: "/fence-menu", Kind: "header",
@@ -125,13 +125,13 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes)
 	navSvc := navigationservice.NewService(f.db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
-	navSvc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
 		Instances:     presSvc,
 		Items:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
 		ItemInstances: presSvc,
 		Queue:         buildservice.NewService(f.db),
-	})
+	}})
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
 		ProjectID: project.ID, Title: "邻工程菜单", Path: "/other-menu", Kind: "header",
 	}); err != nil {

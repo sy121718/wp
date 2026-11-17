@@ -48,13 +48,13 @@ func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
 	instances := presentationservice.NewService(db,
 		nil, nil, projects, nil, routes)
 	queue := buildservice.NewService(db)
-	svc.SetWritePorts(navigationservice.NavigationWriteDeps{
+	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:         pages,
 		Instances:     instances,
 		Items:         pages,
 		ItemInstances: instances,
 		Queue:         queue,
-	})
+	}})
 }
 
 func navigationScopeFixture(t *testing.T) (*gorm.DB, *navigationservice.Service, string, string) {

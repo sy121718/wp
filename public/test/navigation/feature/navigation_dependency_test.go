@@ -49,7 +49,7 @@ func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageServ
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)
-	nav.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(fanout))
+	nav.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 	return db, pages, navSvc, projects, project.ID
 }
 

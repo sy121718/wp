@@ -116,7 +116,7 @@ func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
 
 func (f *presFixture) newNavService() *navigationservice.Service {
 	navSvc := navigationservice.NewService(f.db, projectservice.NewService(f.db))
-	navSvc.SetWritePorts(f.navWriteDeps())
+	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: f.navWriteDeps()})
 	return navSvc
 }
 
