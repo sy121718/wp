@@ -44,7 +44,7 @@ func makeJsonbPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, *pr
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 	return db, svc, projects, project.ID
 }
 

@@ -23,7 +23,7 @@ func newDegradedPageService(t *testing.T, db *gorm.DB) pagecontract.PageService 
 		artifactservice.NewService(db),
 		pubservice.NewService(db),
 		nil,
-		blocks, nil, nil, nil, nil,
+		blocks, nil, nil, nil,
 	)
 }
 

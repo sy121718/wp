@@ -105,7 +105,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub)
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
 	artifacts := artifactservice.NewService(db)
-	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, nil, collections, nil, nil)
+	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, collections, nil, nil)
 
 	fanout := publish.NewFanout()
 	fanout.SetSyncRebuild(true)

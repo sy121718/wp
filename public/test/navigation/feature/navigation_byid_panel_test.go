@@ -44,7 +44,7 @@ func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks = blockservice.NewService(db, projects, nil)
-	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nav, nil)
+	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nav, nil)
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)

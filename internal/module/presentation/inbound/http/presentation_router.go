@@ -10,7 +10,6 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productcontract "go_wp/internal/module/product/contract"
@@ -122,7 +121,6 @@ type PresentationModuleConfig struct {
 	ContentStore      i18n.ContentStore
 	Products          productcontract.ProductDataSource
 	Navigation        navigationcontract.NavigationService
-	Plugins           plugincontract.PluginService
 }
 
 // PresentationModule 是 presentation 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
@@ -151,7 +149,6 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 		ContentStore:      c.ContentStore,
 		Products:          c.Products,
 		Navigation:        c.Navigation,
-		Plugins:           c.Plugins,
 	})
 	c.LinkPage(svc)
 	return &PresentationModule{

@@ -45,7 +45,7 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	ids = append(ids, uuid.NewString())
 
 	proj := projectservice.NewService(db)
-	svc := pageservice.NewService(db, nil, nil, proj, nil, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, nil, nil, proj, nil, nil, nil, nil)
 	h := pagehttp.NewPagesAdminHandle(svc, proj, nil, nil)
 
 	gin.SetMode(gin.TestMode)

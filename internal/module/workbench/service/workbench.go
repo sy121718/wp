@@ -13,7 +13,6 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	pagecontract "go_wp/internal/module/page/contract"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
 	workbenchenums "go_wp/internal/module/workbench/enums"
@@ -72,20 +71,6 @@ func (s *Service) TemplateByID(ctx context.Context, templateID, projectID string
 		return s.contentTemplates.GetScoped(ctx, pid, templateID)
 	}
 	return s.contentTemplates.Get(ctx, &contenttemplatedto.GetReq{ID: templateID})
-}
-
-func (s *Service) PluginAssembly(ctx context.Context) *plugincontract.Assembly {
-	if s.plugins == nil {
-		return nil
-	}
-	asm, err := s.plugins.EnabledAssembly(ctx)
-	if err != nil {
-		return nil
-	}
-	if asm != nil && (len(asm.PluginFS) > 0 || len(asm.Specs) > 0) {
-		return asm
-	}
-	return nil
 }
 
 func TemplatePreviewQuery(templateID, entityType, entityID, projectID string) string {
@@ -262,28 +247,14 @@ type InspectorField = editor.InspectorField
 type InspectorSection = editor.InspectorSection
 type DocNode = editor.DocNode
 
-// InspectorSchemas 返回组件 Inspector schema（含插件 schema 合并）。
-func (s *Service) InspectorSchemas(ctx context.Context) (map[string]json.RawMessage, error) {
-	schemas, err := builder.ComponentSchemas()
-	if err != nil {
-		return nil, err
-	}
-	if s == nil {
-		return schemas, nil
-	}
-	asm := s.PluginAssembly(ctx)
-	if asm == nil {
-		return schemas, nil
-	}
-	for t, data := range asm.InspectorSchemas {
-		schemas[t] = data
-	}
-	return schemas, nil
+// InspectorSchemas 返回内置组件的 Inspector schema。
+func (s *Service) InspectorSchemas() (map[string]json.RawMessage, error) {
+	return builder.ComponentSchemas()
 }
 
 // InspectorSections 用工具内核构建字段；实体引用与导航候选等业务选项经窄端口注入。
 func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, projectID string, tr Translate) ([]InspectorSection, error) {
-	schemas, err := s.InspectorSchemas(ctx)
+	schemas, err := s.InspectorSchemas()
 	if err != nil {
 		return nil, err
 	}

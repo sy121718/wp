@@ -17,7 +17,6 @@ import (
 	blockservice "go_wp/internal/module/block/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pageservice "go_wp/internal/module/page/service"
-	pluginservice "go_wp/internal/module/plugin/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
@@ -212,8 +211,7 @@ func newShowcasePageService(t *testing.T, db *gorm.DB) (pagecontract.PageService
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	plugins := pluginservice.NewService(db, nil)
-	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, plugins, nil, nil, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 	return svc, project.ID
 }
 

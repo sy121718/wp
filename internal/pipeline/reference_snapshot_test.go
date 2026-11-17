@@ -39,7 +39,7 @@ func (r referenceMenu) ResolveNavigation(p, id string) ([]core.NavigationItem, e
 
 func TestReferenceSnapshotFreezesRecursiveRepeatedAndMultilingualReads(t *testing.T) {
 	ctx := context.Background()
-	set, _, err := ComponentSetWithPlugins(nil)
+	set, err := ComponentSet()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestReferenceSnapshotLeavesCyclesToExistingCompiler(t *testing.T) {
 		t.Fatal(err)
 	}
 	page, _ := builder.ParsePage(root)
-	set, _, err := ComponentSetWithPlugins(nil)
+	set, err := ComponentSet()
 	if err != nil {
 		t.Fatal(err)
 	}

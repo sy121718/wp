@@ -36,7 +36,7 @@ func TestSaveSiteSettingsMarksStaleOnlyWhenChanged(t *testing.T) {
 			"VALUES (?, ?, 'home', 'none', '/', '{}'::jsonb, 1, now(), now())", pageID, project.ID).Error; err != nil {
 		t.Fatalf("准备页面失败: %v", err)
 	}
-	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	h := projecthttp.NewSiteSettingsAdminHandle(projects, pages, nil)
 
 	staleOf := func() bool {

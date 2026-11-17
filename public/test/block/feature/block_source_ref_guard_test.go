@@ -47,7 +47,7 @@ func newRefEnv(t *testing.T, resolvers ...blockcontract.PresetResolver) *refEnv 
 		resolver = resolvers[0]
 	}
 	blocks := blockservice.NewService(db, projects, resolver)
-	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 	templates := contenttemplateservice.NewService(db, projects, nil)
 	presentations := presentationservice.NewService(db, templates, nil, projects, blocks, routes)
 

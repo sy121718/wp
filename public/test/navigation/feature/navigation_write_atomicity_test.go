@@ -804,8 +804,7 @@ func newAtomicityPageService(t *testing.T, db *gorm.DB,
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	return pageservice.NewService(db, artifacts, routes, projects, blocks,
-		nil, nil, navSvc, nil)
+	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
 }
 
 func createProjectForAtomicity(t *testing.T, db *gorm.DB) string {

@@ -18,7 +18,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -321,26 +320,6 @@ func (s *Service) collectionSourcesOf(ctx context.Context, roots []*core.Node) [
 
 	for _, src := range core.CollectionSourcesOf(roots) {
 		add(src)
-	}
-
-	asm := pipeline.LoadPluginAssembly(ctx, s.plugins)
-	if asm != nil && len(asm.Specs) > 0 {
-		resolver := plugincontract.AssemblyResolver(asm)
-		var walk func(n *core.Node)
-		walk = func(n *core.Node) {
-			if n == nil {
-				return
-			}
-			if spec, ok := resolver.LookupPluginComponent(n.Type); ok && spec != nil && spec.Collection != nil {
-				add(spec.Collection.Source)
-			}
-			for _, c := range n.Children {
-				walk(c)
-			}
-		}
-		for _, r := range roots {
-			walk(r)
-		}
 	}
 	return out
 }

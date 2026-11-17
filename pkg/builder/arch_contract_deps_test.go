@@ -10,9 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"go_wp/pkg/builder/core"
-	"go_wp/pkg/builder/source"
 )
 
 const contractRoot = "../../internal/module"
@@ -25,18 +22,7 @@ var allowedBuilderImports = map[string]bool{
 
 var exemptedBuilderImports = map[string]bool{}
 
-var knownContracts = []string{"content", "product", "plugin"}
-
-func pluginShapesStayInSync() {
-	var (
-		fromSource source.PluginResolver
-		fromCore   core.PluginResolver
-	)
-	fromSource = fromCore
-	fromCore = fromSource
-	_ = fromSource
-	_ = fromCore
-}
+var knownContracts = []string{"content", "product"}
 
 func TestModuleContractPackagesDoNotImportBuilderCore(t *testing.T) {
 	dirs, err := contractDirs(contractRoot)

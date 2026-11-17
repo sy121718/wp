@@ -32,7 +32,6 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
 	pagehttp "go_wp/internal/module/page/inbound/http"
-	pluginhttp "go_wp/internal/module/plugin/inbound/http"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
@@ -70,8 +69,6 @@ func (m *moduleSet) construct(a *assembly, db *gorm.DB, secret, appName string) 
 	mail := m.mail.Service
 	m.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: secret})
 	webhooks := m.webhooks.Service
-	m.plugins = pluginhttp.NewPluginModule(pluginhttp.PluginConfig{DB: db, Admin: admins})
-	plugins := m.plugins.Service
 	m.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
 	masterdata := m.masterdata.Service
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{
@@ -146,7 +143,6 @@ func (m *moduleSet) construct(a *assembly, db *gorm.DB, secret, appName string) 
 		Publications:      publications,
 		Projects:          projects,
 		Blocks:            blocks,
-		Plugins:           plugins,
 		Collections:       collections,
 		Navigation:        navigation,
 		Media:             media,
@@ -173,7 +169,6 @@ func (m *moduleSet) construct(a *assembly, db *gorm.DB, secret, appName string) 
 		Collections:       collections,
 		Products:          products,
 		Navigation:        navigation,
-		Plugins:           plugins,
 	})
 	instances := m.presentations.Service
 	m.carts = carthttp.NewCartModule(carthttp.CartConfig{

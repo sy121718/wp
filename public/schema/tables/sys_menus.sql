@@ -144,7 +144,6 @@ INSERT INTO public.sys_menus VALUES
 	(62, 'inventory:source_list', '货源管理', 2, 2, '/admin/inventory/sources', 'view.inventory.sources', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.227349+08', 0, '2026-11-15 20:36:56.217957+08', NULL, NULL),
 	(66, 'inventory:purchase_list', '采购入库', 2, 2, '/admin/inventory/purchases', 'view.inventory.purchases', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.231493+08', 0, '2026-11-15 20:36:56.217957+08', NULL, NULL),
 	(115, NULL, '仪表盘', 0, 2, '/admin', '', '', 'layout-dashboard', 1, 0, 1, 1, 0, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(35, 'plugin:list', '插件管理', 98, 2, '/admin/plugins', 'plugin/list', '', 'puzzle', 1, 0, 0, 1, 60, NULL, 0, '2026-11-15 20:36:55.162361+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(118, 'comment:list', '评论审核', 5, 2, '/admin/comments', 'view.comments', '', '', 1, 0, 0, 1, 30, NULL, 0, '2026-11-15 20:36:55.90286+08', 0, '2026-11-15 20:36:55.90286+08', NULL, 'admin.comment.menu'),
 	(119, 'sysconfig:get', '系统设置', 97, 2, '/admin/system', '', '', 'settings', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-11-15 20:36:55.980196+08', NULL, NULL),
 	(122, NULL, '营销', 0, 1, '', '', '', 'megaphone', 1, 0, 0, 1, 5, '营销模块一级目录：联系人 / 群发活动 / 邮件模板 / 自动化任务', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),

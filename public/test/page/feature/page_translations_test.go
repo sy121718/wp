@@ -56,7 +56,7 @@ func newTranslationEnv(t *testing.T) (*gin.Engine, *pagehttp.PagesAdminHandle, *
 	pageID := "aaaaaaaa-0000-0000-0000-000000000001"
 	insertTranslationPage(t, db, pageID, project.ID, "/about", p5cPageDoc)
 
-	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	handle := pagehttp.NewPagesAdminHandle(pages, projects, nil, nil)
 	handle.SetContentTranslationStore(i18n.NewContentWriter(db))
 

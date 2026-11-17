@@ -48,8 +48,7 @@ func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	pages := pageservice.NewService(db, artifacts, routes, projects, blocks,
-		nil, nil, nil, nil)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 	instances := presentationservice.NewService(db,
 		nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)

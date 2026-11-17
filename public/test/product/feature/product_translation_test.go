@@ -166,7 +166,7 @@ func (idx trCandidates) hasContext(contextName string) bool {
 func trWorkbench(t *testing.T, f *trFixture) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil)
 	f.products.Link(productservice.ProductLinkDeps{I18nStaleMarker: pages})
 	f.products.Link(productservice.ProductLinkDeps{TranslationStore: i18n.NewContentWriter(f.db)})
 	handle := producthttp.NewProductTranslationHandle(f.products)
@@ -724,7 +724,7 @@ func TestProductTranslationStalesPresentationInstances(t *testing.T) {
 	trInsertPage(t, f.db, pageID, f.projectID, "/about")
 
 	gin.SetMode(gin.TestMode)
-	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(f.db, nil, nil, f.projects, nil, nil, nil, nil)
 	f.products.Link(productservice.ProductLinkDeps{I18nStaleMarker: pages})
 	f.products.Link(productservice.ProductLinkDeps{TranslationInstances: f.pres})
 	f.products.Link(productservice.ProductLinkDeps{TranslationStore: i18n.NewContentWriter(f.db)})

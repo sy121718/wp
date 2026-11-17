@@ -73,7 +73,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	}
 	templatesSvc := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
-	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil)
 
 	previewPort := &workbenchRecorderPreviewPort{}
 	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, previewPort, nil)

@@ -15,7 +15,6 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagemcp "go_wp/internal/module/page/inbound/mcp"
 	pageservice "go_wp/internal/module/page/service"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -198,7 +197,6 @@ type PageModuleConfig struct {
 	Publications pubcontract.PublicationService
 	Projects     projectcontract.ProjectService
 	Blocks       blockcontract.BlockService
-	Plugins      plugincontract.PluginService
 	Collections  core.CollectionResolver
 	Navigation   navigationcontract.NavigationService
 	Media        mediacontract.MediaService
@@ -222,7 +220,7 @@ type PageModule struct {
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
 func NewPageModule(c PageModuleConfig) *PageModule {
 	svc := pageservice.NewService(c.DB, c.Artifacts, c.Publications, c.Projects, c.Blocks,
-		c.Plugins, c.Collections, c.Navigation, c.Media)
+		c.Collections, c.Navigation, c.Media)
 	svc.Link(pageservice.PageLinkDeps{
 		Blueprints:        c.Blueprints,
 		BuildQueue:        c.BuildQueue,

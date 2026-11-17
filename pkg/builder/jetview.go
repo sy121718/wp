@@ -64,7 +64,6 @@ func nodeViewFromCore(v *core.NodeView) *core.NodeView {
 	return out
 }
 
-
 func init() { core.NodeViewDispatch = NodeViewOf }
 
 func NodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *core.NodeView, err error) {
@@ -168,10 +167,6 @@ func NodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	case formPkg.Type:
 		return formViewOf(node, topLevel, ctx)
 	default:
-
-		if strings.HasPrefix(node.Type, pluginTypePrefix) {
-			return pluginViewOf(node, topLevel, ctx)
-		}
 		return nil, fmt.Errorf("nodeView: 不支持的组件类型 %q", node.Type)
 	}
 }

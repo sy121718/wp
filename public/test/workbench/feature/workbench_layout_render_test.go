@@ -61,7 +61,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
 	}
-	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	page, err := pages.Create(ctx, &pagedto.CreateReq{
 		ProjectID: project.ID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/layout-render", DraftDocument: json.RawMessage(layoutPageDoc),

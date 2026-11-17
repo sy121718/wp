@@ -20,13 +20,11 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/source"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 )
@@ -334,47 +332,6 @@ func (d workbenchModeDeps) newHandle() *Handle {
 	h := New(workbenchservice.New(d.pages, nil, d.blocks, d.contentTemplates, nil), d.pages, nil, nil, d.templatePreview, nil)
 	h.SetInstanceOverrideDeps(d.instances)
 	return h
-}
-
-type workbenchPluginStub struct {
-	plugincontract.PluginService
-	asm *plugincontract.Assembly
-}
-
-func (s *workbenchPluginStub) EnabledAssembly(_ context.Context) (*plugincontract.Assembly, error) {
-	return s.asm, nil
-}
-
-func injectBrokenComponentSchema(t *testing.T) plugincontract.PluginService {
-	t.Helper()
-	return &workbenchPluginStub{asm: &plugincontract.Assembly{
-
-		Specs: map[string]*source.PluginComponentSpec{"plugin.broken": {}},
-		InspectorSchemas: map[string][]byte{
-			"plugin.broken": []byte("{ 这不是 JSON"),
-		},
-	}}
-}
-
-func TestPluginInspectorSchemaMergeEncodeFailure(t *testing.T) {
-	goodDoc := json.RawMessage(`{"type":"root"}`)
-	pageOK := &pagedto.PageResp{ID: "page-1", ProjectID: "project-1", DraftDocument: goodDoc}
-
-	i18n.InjectForTest(map[string]map[string]string{
-		workbenchenums.ErrComponentSchemaEncodeFailed: {"zh-CN": "组件 schema 序列化失败"},
-	}, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-
-	svc := workbenchservice.New(&workbenchPageStub{page: pageOK}, nil, &workbenchBlockStub{}, nil, nil)
-	svc.Link(workbenchservice.WorkbenchLinkDeps{Plugins: injectBrokenComponentSchema(t)})
-	router := newWorkbenchPageErrorRouter(t, New(svc, &workbenchPageStub{page: pageOK}, nil, nil, nil, nil))
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench?id=page-1&lang=zh-CN", nil))
-
-	msg := assertWorkbenchJSONError(t, rec, http.StatusInternalServerError, "组件 schema 序列化失败")
-	if strings.Contains(msg, "这不是 JSON") {
-		t.Errorf("插件 schema 的原文漏进了响应体：%q", msg)
-	}
 }
 
 func TestWorkbenchModeErrorBranchesRenderJSON(t *testing.T) {

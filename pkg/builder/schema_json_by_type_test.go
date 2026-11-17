@@ -47,7 +47,7 @@ func TestComponentSchemasConcurrentCallers(t *testing.T) {
 				errs <- err
 				return
 			}
-			schemas["plugin.example.button"] = json.RawMessage(`[]`)
+			schemas["test.example.button"] = json.RawMessage(`[]`)
 			_, err = json.Marshal(schemas)
 			errs <- err
 		}()
@@ -62,7 +62,7 @@ func TestComponentSchemasConcurrentCallers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("生成 schema 失败: %v", err)
 	}
-	if _, leaked := schemas["plugin.example.button"]; leaked {
+	if _, leaked := schemas["test.example.button"]; leaked {
 		t.Error("并发调用的写入泄漏到了后续请求：存在共享 map")
 	}
 }

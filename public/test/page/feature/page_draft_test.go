@@ -45,7 +45,7 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 	// 页面写入在事务内复核结构模板引用（主题合并后文档可能带绑定）：
 	// 与生产装配一致注入端口，否则引用模板的写入会 fail-closed。
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())

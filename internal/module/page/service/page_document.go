@@ -635,8 +635,7 @@ func (s *Service) syncMediaRefs(ctx context.Context, pageID, pagePath string, ht
 
 func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID, currentPath, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
 
-	asm := pipeline.LoadPluginAssembly(ctx, s.plugins)
-	set, pluginOpts, err := pipeline.ComponentSetWithPlugins(asm)
+	set, err := pipeline.ComponentSet()
 	if err != nil {
 		return nil, err
 	}
@@ -672,7 +671,6 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	if diags != nil {
 		opts = append(opts, builder.WithDegradeCollector(diags))
 	}
-	opts = append(opts, pluginOpts...)
 	opts = append(opts, pipeline.LocaleCompileOptions(lang)...)
 	opts = append(opts, pipeline.ClientAssetOptions()...)
 	if s.content != nil {

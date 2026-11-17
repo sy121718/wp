@@ -64,7 +64,7 @@ func pageFanoutFixture(t *testing.T) (*gorm.DB, *pageservice.Service, string, st
 	db, _ := rlsFixture(t)
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	projects := projectservice.NewService(db)
-	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	pA, pB := uuid.NewString(), uuid.NewString()
 	seedProject(t, db, pA, "工程 A")
 	seedProject(t, db, pB, "工程 B")
@@ -261,7 +261,7 @@ func TestRLS_PageFanout_EmptyProjectTableFailsExplicitly(t *testing.T) {
 		t.Fatalf("切回非超级角色失败: %v", err)
 	}
 	projects := projectservice.NewService(db)
-	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 
 	if err := svc.MarkStaleForI18n(context.Background()); !errors.Is(err, pageservice.ErrProjectRequired) {
 		t.Fatalf("无工程时 MarkStaleForI18n 应 ErrProjectRequired，实际 %v", err)
@@ -276,7 +276,7 @@ func TestRLS_PageFanout_SingleProjectUnchanged(t *testing.T) {
 	db, _ := rlsFixture(t)
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	projects := projectservice.NewService(db)
-	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	svc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	ctx := context.Background()
 	pOnly := uuid.NewString()
 	seedProject(t, db, pOnly, "唯一工程")

@@ -18,7 +18,7 @@ func TestActionTargetDependenciesComeFromSuccessfulComponentConsumption(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	set, _, err := ComponentSetWithPlugins(nil)
+	set, err := ComponentSet()
 	if err != nil {
 		t.Fatal(err)
 	}

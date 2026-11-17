@@ -30,7 +30,7 @@ func TestVerifyAnimationRefsRejectsUndefined(t *testing.T) {
 func TestVerifyAnimationRefsIgnoresNonNamespace(t *testing.T) {
 	css := ".sky-c-a {\n  animation: none;\n}\n" +
 		".sky-c-b {\n  animation: 2s ease;\n}\n" +
-		"// 插件自己的命名空间，不归本项目管\n.sky-c-c {\n  animation: plugin-fx 1s linear;\n}\n" +
+		"// 外部命名空间，不归本项目管\n.sky-c-c {\n  animation: plugin-fx 1s linear;\n}\n" +
 		".sky-c-d {\n  animation-timeline: view();\n  animation-range: entry 0% exit 100%;\n}"
 	if err := verifyAnimationRefs(css); err != nil {
 		t.Fatalf("不该报错（误报会让插件样式无法落地）: %v", err)

@@ -73,7 +73,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	navSvc := navigationservice.NewService(db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 
-	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 
 	fixture := &navWriteFixture{
 		db: db, projectID: project.ID, navSvc: navSvc, presSvc: presSvc, pageSvc: pageSvc,

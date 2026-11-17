@@ -49,7 +49,7 @@ func (m *moduleSet) link(a *assembly) {
 		LocaleRetire:       m.pages,
 	})
 	m.workbench.Link(workbenchservice.WorkbenchLinkDeps{
-		Navigation: m.navigation.Service, Plugins: m.plugins.Service,
+		Navigation: m.navigation.Service,
 	})
 	if err := m.navigation.Link(navigationhttp.NavigationLinkDeps{
 		Fanout: a.fanout, Pages: m.pages, Instances: m.presentations.Service,

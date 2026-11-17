@@ -5,7 +5,6 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"sort"
-	"strings"
 )
 
 type Node struct {
@@ -109,18 +108,6 @@ func ValidateNodeTolerant(node *Node, ids map[string]bool, incomplete map[string
 func validateNode(node *Node, ids map[string]bool, incomplete map[string]bool) error {
 	if node == nil {
 		return fmt.Errorf("节点为空")
-	}
-	if strings.HasPrefix(node.Type, "plugin.") {
-		if len(node.Actions) > 0 {
-			return fmt.Errorf("节点 %s: 插件未声明动作", node.ID)
-		}
-		if err := ValidateNodeID(node.ID, node.Name, ids); err != nil {
-			return err
-		}
-		if len(node.Children) > 0 {
-			return fmt.Errorf("节点 %s: 插件组件不支持子节点", node.ID)
-		}
-		return nil
 	}
 	comp, err := Lookup(node.Type)
 	if err != nil {

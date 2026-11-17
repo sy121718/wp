@@ -123,8 +123,7 @@ func navWriteDeps(t *testing.T, f *presFixture, navSvc *navigationservice.Servic
 	projects := projectservice.NewService(f.db)
 	artifacts := artifactservice.NewService(f.db)
 	blocks := blockservice.NewService(f.db, projects, nil)
-	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks,
-		nil, nil, navSvc, nil)
+	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks, nil, navSvc, nil)
 	return navigationservice.NavigationWriteDeps{
 		Pages:         pages,
 		Instances:     f.pres,

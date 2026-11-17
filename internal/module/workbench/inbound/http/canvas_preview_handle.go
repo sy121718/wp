@@ -207,7 +207,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID string) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)
 		return
 	}
-	schemas, serr := componentsForCanvas(nil)
+	schemas, serr := componentsForCanvas()
 	if serr != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(serr, "组件 schema 生成失败")

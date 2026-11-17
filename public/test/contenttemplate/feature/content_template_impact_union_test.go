@@ -49,7 +49,7 @@ func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.Pro
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, nil)
+	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 }
 
 func createUnionPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {

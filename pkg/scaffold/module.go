@@ -331,7 +331,7 @@ func (h *Handle) GetDemo(c *gin.Context) {
 `
 
 const moduleReadmeTpl = "# __NAME__ 模块骨架\n" + `
-由 ` + "`plugin module __NAME__ <module-path>`" + ` 生成。生成代码中的导入按传入的实际根模块路径书写；
+由 ` + "`pkg/scaffold`" + ` 的模块生成器产出。生成代码中的导入按传入的实际根模块路径书写；
 把整个目录拷进 ` + "`internal/module/__NAME__/`" + ` 后 ` + "`go build ./...`" + ` 通过。
 
 分层与既有模块一致：

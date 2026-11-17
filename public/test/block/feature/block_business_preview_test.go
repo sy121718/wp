@@ -57,7 +57,7 @@ func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
 		t.Fatalf("修正改变作者内容或名称: %v", err)
 	}
 	projects := projectservice.NewService(env.db)
-	pages := pageservice.NewService(env.db, nil, nil, projects, env.blocks, nil, nil, nil, nil)
+	pages := pageservice.NewService(env.db, nil, nil, projects, env.blocks, nil, nil, nil)
 	pages.Link(pageservice.PageLinkDeps{CheckoutCountries: func(context.Context, string) []core.CheckoutCountry {
 		return []core.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	}})

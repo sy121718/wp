@@ -107,7 +107,7 @@ func (f *presFixture) buildService() *buildservice.Service {
 
 func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
 	pages := pageservice.NewService(f.db, nil, nil,
-		projectservice.NewService(f.db), nil, nil, nil, nil, nil)
+		projectservice.NewService(f.db), nil, nil, nil, nil)
 	return navigationservice.NavigationWriteDeps{
 		Pages: pages, Instances: f.pres, Items: pages,
 		ItemInstances: f.pres, Queue: f.buildService(),

@@ -20,13 +20,6 @@ type rawSQLEntry struct {
 
 var rawSQLAllowedList = []rawSQLEntry{
 	{
-		File: "internal/module/plugin/model/plugin_model.go",
-		Max:  3,
-		Reason: "两处插件 schema DDL（CREATE / DROP SCHEMA）加上一处 PG 目录查询" +
-			"（pg_namespace + pg_class，用途限定为「注册表里没有、库里还在」的孤儿 schema 对账）：" +
-			"DDL 与系统表都没有 Entity 可映射",
-	},
-	{
 		File: "internal/module/page/model/page_model.go",
 		Max:  1,
 		Reason: "PruneRevisions 的批量 DELETE 同时用到 ctid（物理行位置）、" +

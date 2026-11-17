@@ -12,7 +12,6 @@ import (
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder"
@@ -55,17 +54,6 @@ func (h *Handle) Workbench(c *gin.Context) {
 		return
 	}
 
-	var pluginComponents []plugincontract.ComponentSummary
-	var pluginPresets []plugincontract.PresetSummary
-	asm := h.svc.PluginAssembly(c.Request.Context())
-	if asm != nil {
-		pluginComponents = asm.Components
-		pluginPresets = asm.Presets
-	}
-
-	if pluginPresets == nil {
-		pluginPresets = []plugincontract.PresetSummary{}
-	}
 	metaJSON, err := json.Marshal(gin.H{
 
 		"mediaBaseUrl":     upload.BaseURL(),
@@ -81,10 +69,6 @@ func (h *Handle) Workbench(c *gin.Context) {
 
 		"themeId":       workbenchservice.ThemeIDOf(page),
 		"themeSettings": h.svc.ThemeSettingsOf(c.Request.Context(), page),
-
-		"plugins": pluginComponents,
-
-		"presets": pluginPresets,
 	})
 	if err != nil {
 
@@ -93,7 +77,7 @@ func (h *Handle) Workbench(c *gin.Context) {
 		return
 	}
 
-	schemas, err := componentsForCanvas(asm)
+	schemas, err := componentsForCanvas()
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "组件 schema 生成失败")
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrComponentSchemaBuildFailed)
@@ -163,7 +147,7 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID string) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)
 		return
 	}
-	schemas, err := componentsForCanvas(nil)
+	schemas, err := componentsForCanvas()
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("blockId", blockID).
 			Error(err, "组件 schema 生成失败")
@@ -267,7 +251,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID string) {
 		response.ErrorWithMessage(c, http.StatusInternalServerError, workbenchenums.ErrEditorMetaEncodeFailed)
 		return
 	}
-	schemas, err := componentsForCanvas(nil)
+	schemas, err := componentsForCanvas()
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
 			Error(err, "组件 schema 生成失败")

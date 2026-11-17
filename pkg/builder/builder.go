@@ -89,7 +89,6 @@ type compileConfig struct {
 	content    core.ContentResolver
 	block      core.BlockResolver
 	set        *jet.Set
-	plugin     core.PluginResolver
 	action     core.ActionResolver
 	collection core.CollectionResolver
 
@@ -120,8 +119,6 @@ type compileConfig struct {
 	translate func(key, fallback string) string
 
 	contentTranslator *i18n.ContentTranslator
-
-	extraCSS string
 
 	uiSources map[string]string
 	uiStyle   string
@@ -188,15 +185,6 @@ func WithBlockResolver(r core.BlockResolver) CompileOption {
 
 func WithComponentSet(set *jet.Set) CompileOption {
 	return func(c *compileConfig) { c.set = set }
-}
-
-func WithExtraCSS(css string) CompileOption {
-	cleaned := strings.ReplaceAll(css, "</style", "")
-	return func(c *compileConfig) { c.extraCSS = cleaned }
-}
-
-func WithPluginResolver(r core.PluginResolver) CompileOption {
-	return func(c *compileConfig) { c.plugin = r }
 }
 
 func WithProductDataSource(ds core.ProductDataSource) CompileOption {
@@ -422,9 +410,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		CSS: &b, Context: buildCtx, Content: cfg.content, Block: cfg.block,
 		IncompleteNodes: incompleteIDs,
 		AllowIncomplete: cfg.mode != CompileModePublish,
-		Plugin:          cfg.plugin, Collection: cfg.collection,
-		Product:    cfg.product,
-		Navigation: cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
+		Collection:      cfg.collection,
+		Product:         cfg.product,
+		Navigation:      cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
 		Lang: lang, Translate: translate, Locales: cfg.locales,
 
 		Checkout: core.CheckoutInput{
@@ -525,10 +513,6 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	var cssParts []string
 	cssParts = append(cssParts, "@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;")
 	cssParts = append(cssParts, "@layer sky-base {\n"+b.String()+"\n}")
-	if cfg.extraCSS != "" {
-		cssParts = append(cssParts, "@layer sky-plugin {\n"+cfg.extraCSS+"\n}")
-	}
-
 	if cq := b.ContainerQueryCSS(); cq != "" {
 		cssParts = append(cssParts, cq)
 	}

@@ -23,7 +23,6 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
-	pluginhttp "go_wp/internal/module/plugin/inbound/http"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
@@ -52,7 +51,6 @@ type moduleSet struct {
 	builds        *buildhttp.BuildModule
 	mail          *mailhttp.MailModule
 	webhooks      *webhookhttp.WebhookModule
-	plugins       *pluginhttp.PluginModule
 	masterdata    *masterdatahttp.MasterDataModule
 	content       *contenthttp.ContentModule
 	templates     *contenttemplatehttp.ContentTemplateModule

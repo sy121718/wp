@@ -48,8 +48,6 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/page/inbound/http/page_langs_handle.go":                    {offenders: 1, max: 10},
 	"internal/module/page/inbound/http/page_translations_handle.go":             {offenders: 3, max: 51},
 	"internal/module/page/inbound/http/pages_handle.go":                         {offenders: 4, max: 17},
-	"internal/module/plugin/inbound/http/plugin_handle.go":                      {offenders: 1, max: 8},
-	"internal/module/plugin/inbound/http/plugin_page_handle.go":                 {offenders: 2, max: 13},
 	// 9 → 8：三块编辑器面板改显式 JSON 绑定后，workbenchSettingsPanel 视图构造
 	// 抽到 settingsPanelViewOf，语句数回到预算内。
 	"internal/module/project/inbound/http/project_page.go":            {offenders: 8, max: 45},
@@ -60,7 +58,7 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/workbench/inbound/http/workbench_handle.go":      {offenders: 1, max: 8},
 
 	"internal/module/workbench/inbound/http/inspector_handle.go":      {offenders: 1, max: 8},
-	"internal/module/workbench/inbound/http/canvas_handle.go":         {offenders: 1, max: 29},
+	"internal/module/workbench/inbound/http/canvas_handle.go":         {offenders: 1, max: 23},
 	"internal/module/workbench/inbound/http/canvas_preview_handle.go": {offenders: 3, max: 15},
 	"internal/module/workbench/inbound/http/canvas_bridge_handle.go":  {offenders: 1, max: 10},
 }

@@ -141,12 +141,12 @@ func TestCollectFieldRefsCarriesCollectionSource(t *testing.T) {
 
 func TestCollectionEntityType(t *testing.T) {
 	cases := map[string]string{
-		"content:product":   "product",
-		"content:article":   "article",
-		" content:product":  "product",
-		"":                  "",
-		"plugin:shop.items": "",
-		"content:":          "",
+		"content:product":    "product",
+		"content:article":    "article",
+		" content:product":   "product",
+		"":                   "",
+		"unknown:shop.items": "",
+		"content:":           "",
 	}
 	for in, want := range cases {
 		if got := core.CollectionEntityType(in); got != want {

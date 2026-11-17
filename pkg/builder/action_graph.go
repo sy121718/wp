@@ -58,9 +58,6 @@ func configureActions(roots []*core.Node, ctx *core.RenderContext, published ...
 		return err
 	}
 	for _, node := range graph.ordered {
-		if strings.HasPrefix(node.Type, "plugin.") && len(node.Actions) == 0 {
-			continue
-		}
 		comp, err := core.Lookup(node.Type)
 		if err != nil {
 			return err

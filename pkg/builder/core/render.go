@@ -28,8 +28,6 @@ type RenderContext struct {
 
 	BlockStack []string
 
-	Plugin PluginResolver
-
 	Collection CollectionResolver
 
 	Product ProductDataSource

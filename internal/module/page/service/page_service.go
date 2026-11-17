@@ -20,7 +20,6 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -51,7 +50,6 @@ type Service struct {
 	blocks     blockcontract.BlockService
 
 	blueprints blueprintcontract.BlueprintService
-	plugins    plugincontract.PluginService
 	content    core.CollectionResolver
 
 	productDS productcontract.ProductDataSource
@@ -97,7 +95,7 @@ type Service struct {
 // 装配层不需要认识本模块的表访问单元。
 func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 	routes pubcontract.PublicationService, project projectcontract.ProjectService,
-	blocks blockcontract.BlockService, plugins plugincontract.PluginService,
+	blocks blockcontract.BlockService,
 	content core.CollectionResolver, navigation navigationcontract.NavigationService,
 	media mediacontract.MediaService) *Service {
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
@@ -110,7 +108,6 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 		routes:      routes,
 		project:     project,
 		blocks:      blocks,
-		plugins:     plugins,
 		content:     content,
 		navigation:  navigation,
 		media:       media,

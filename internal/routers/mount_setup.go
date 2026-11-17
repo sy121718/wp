@@ -34,7 +34,6 @@ func (m *moduleSet) setup(debug bool) {
 	m.publications.Setup(p)
 	m.blueprints.Setup(p)
 	m.builds.Setup(p)
-	m.plugins.Setup(p)
 	m.masterdata.Setup(p)
 	m.members.Setup(p)
 	m.orders.Setup(orderhttp.OrderSetupDeps{

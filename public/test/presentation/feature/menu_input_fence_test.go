@@ -71,9 +71,9 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	navSvc := navigationservice.NewService(db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
+		Pages:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil),
 		Instances:     presSvc,
-		Items:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil),
+		Items:         pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil),
 		ItemInstances: presSvc,
 		Queue:         buildservice.NewService(db),
 	}})
@@ -126,9 +126,9 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	navSvc := navigationservice.NewService(f.db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
+		Pages:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil),
 		Instances:     presSvc,
-		Items:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil, nil),
+		Items:         pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil),
 		ItemInstances: presSvc,
 		Queue:         buildservice.NewService(f.db),
 	}})

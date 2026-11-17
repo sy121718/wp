@@ -26,7 +26,7 @@ func TestSiteGA4InjectedIntoBuiltHead(t *testing.T) {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	ctx := context.Background()
 
 	setGA4 := func(raw string) {

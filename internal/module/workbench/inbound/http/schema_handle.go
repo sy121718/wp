@@ -1,12 +1,10 @@
 package workbenchhttp
 
 import (
-	"maps"
 	"sync"
 
 	json "go_wp/pkg/jsonx"
 
-	plugincontract "go_wp/internal/module/plugin/contract"
 	"go_wp/pkg/builder"
 )
 
@@ -16,21 +14,6 @@ var componentSchemaSnapshot = sync.OnceValues(func() (map[string]json.RawMessage
 
 var componentSchemaSnapshotFunc = componentSchemaSnapshot
 
-func componentsForCanvas(asm *plugincontract.Assembly) (map[string]json.RawMessage, error) {
-	base, err := componentSchemaSnapshotFunc()
-	if err != nil {
-		return nil, err
-	}
-	out := maps.Clone(base)
-	if out == nil {
-
-		out = map[string]json.RawMessage{}
-	}
-	if asm == nil {
-		return out, nil
-	}
-	for t, data := range asm.InspectorSchemas {
-		out[t] = data
-	}
-	return out, nil
+func componentsForCanvas() (map[string]json.RawMessage, error) {
+	return componentSchemaSnapshotFunc()
 }

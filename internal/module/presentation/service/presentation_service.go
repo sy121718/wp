@@ -18,7 +18,6 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	productcontract "go_wp/internal/module/product/contract"
@@ -56,8 +55,6 @@ type Service struct {
 	actionPages pagecontract.PublishedPageLocator
 
 	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
-
-	plugins plugincontract.PluginService
 
 	contentStore i18n.ContentStore
 	store        *publish.LocalStore
@@ -138,7 +135,6 @@ type PresentationLinkDeps struct {
 	ContentStore      i18n.ContentStore
 	Products          productcontract.ProductDataSource
 	Navigation        navigationcontract.NavigationService
-	Plugins           plugincontract.PluginService
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -169,9 +165,6 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	}
 	if d.Navigation != nil {
 		s.navigation = d.Navigation
-	}
-	if d.Plugins != nil {
-		s.plugins = d.Plugins
 	}
 }
 

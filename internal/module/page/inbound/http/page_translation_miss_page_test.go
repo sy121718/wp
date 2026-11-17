@@ -43,7 +43,7 @@ func seedMissFixture(t *testing.T) (svc *pageservice.Service, projectID, project
 
 	insertMissArtifact(t, db, pageID, "ja", 1, `{"misses": 0, "candidates": 12, "policy": "fallback"}`)
 
-	svc = pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil, nil)
+	svc = pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil)
 	svc.SetPageArtifacts(stubPageArtifacts{db: db})
 	return svc, projectID, projectEmpty
 }

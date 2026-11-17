@@ -66,5 +66,5 @@ func newPageServiceWithArtifact(t *testing.T, wrap func(artifactcontract.Artifac
 	}
 	pubRoutes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	return db, pageservice.NewService(db, artifacts, pubRoutes, projects, blocks, nil, nil, nil, nil), project.ID
+	return db, pageservice.NewService(db, artifacts, pubRoutes, projects, blocks, nil, nil, nil), project.ID
 }

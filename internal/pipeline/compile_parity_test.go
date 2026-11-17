@@ -18,14 +18,10 @@ func TestDocumentCompileSharedLayers(t *testing.T) {
 	}
 	_ = AnalyticsCompileOptions(ctx, nil, projectID)
 
-	set, pluginOpts, err := ComponentSetWithPlugins(nil)
+	set, err := ComponentSet()
 	if err != nil || set == nil {
-		t.Fatalf("ComponentSetWithPlugins(nil): set=%v err=%v", set, err)
+		t.Fatalf("ComponentSet(): set=%v err=%v", set, err)
 	}
-	if len(pluginOpts) != 0 {
-		t.Fatalf("无插件时不应附加 plugin opts")
-	}
-
 	siteOpts, err := SiteCompileOptions(SiteCompilePorts{}, SiteCompileParams{
 		Ctx: ctx, ProjectID: projectID, Lang: lang,
 		LogicalPath: "/products/x", CurrentPath: "/products/x",

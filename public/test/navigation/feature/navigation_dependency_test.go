@@ -45,7 +45,7 @@ func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageServ
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, navSvc, nil)
+	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)

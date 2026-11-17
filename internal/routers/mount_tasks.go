@@ -7,7 +7,6 @@ func (m *moduleSet) startTasks(a *assembly) {
 	m.mail.RegisterTaskHandlers(a.db)
 	a.tasks = append(a.tasks, m.analytics.Tasks()...)
 	a.tasks = append(a.tasks, m.members.Tasks()...)
-	a.tasks = append(a.tasks, m.plugins.Tasks()...)
 	a.tasks = append(a.tasks, m.admin.Tasks()...)
 	a.tasks = append(a.tasks, m.builds.Tasks()...)
 	a.tasks = append(a.tasks, m.mail.Tasks()...)

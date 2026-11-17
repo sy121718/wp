@@ -71,7 +71,7 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 
 	navSvc := navigationservice.NewService(db, projects)
 
-	return db, pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, navSvc, nil), projects, project.ID
+	return db, pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil), projects, project.ID
 }
 
 func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, *projectservice.Service, string) {
@@ -91,7 +91,7 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	navSvc := navigationservice.NewService(db, projects)
 	pages := pageservice.NewService(db,
 		artifactservice.NewService(db),
-		routes, projects, blocks, nil, nil, navSvc, nil)
+		routes, projects, blocks, nil, navSvc, nil)
 
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)

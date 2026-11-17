@@ -12,13 +12,13 @@ import (
 // 68 → 67 的下降来自 admin 域页面写操作收口（administrators/roles 的列表空态改走
 // partials/empty_state.html 片段），本批 admin 侧只同步数字：降的那一处不在 task-35 范围，
 // 这里如实记账，不把别人的收口算成自己的成果。
-const emptyStateBudget = 67
+const emptyStateBudget = 66
 
 const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state.html"
 
 // 151 → 153：工作区既有的模板改动新增两处手写徽标（不在本次模板属主迁移范围内），
 // 按实际值记账，不把别人的改动算成本轮成果，也不放宽到「以后随便加」。
-const badgeBudget = 153
+const badgeBudget = 150
 
 const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
 

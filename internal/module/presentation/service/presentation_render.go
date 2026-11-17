@@ -177,8 +177,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	if err = applyEntitySEO(page, entityType, urlPath, s.registry.FieldWhitelist(entityType), resolver); err != nil {
 		return nil, err
 	}
-	asm := pipeline.LoadPluginAssembly(ctx, s.plugins)
-	set, pluginOpts, err := pipeline.ComponentSetWithPlugins(asm)
+	set, err := pipeline.ComponentSet()
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +212,6 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 	if diags != nil {
 		compileOpts = append(compileOpts, builder.WithDegradeCollector(diags))
 	}
-	compileOpts = append(compileOpts, pluginOpts...)
 	compileOpts = append(compileOpts, archiveOpts...)
 	compileOpts = append(compileOpts, pipeline.LocaleCompileOptions(lang)...)
 

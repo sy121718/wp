@@ -28,8 +28,7 @@ func wirePresentationTranslationWriter(t *testing.T, f *presFixture, handle *nav
 	}
 	artifacts := artifactservice.NewService(f.db)
 	blocks := blockservice.NewService(f.db, projects, nil)
-	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks,
-		nil, nil, navSvc, nil)
+	pages := pageservice.NewService(f.db, artifacts, f.routes, projects, blocks, nil, navSvc, nil)
 	queue := buildservice.NewService(f.db)
 
 	navModel := navigationmodel.NewModel(f.db)

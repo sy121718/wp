@@ -66,7 +66,7 @@ func newBlockTranslationEnv(t *testing.T) (*gin.Engine, *gorm.DB, string, string
 		header.ID, promo.ID)
 	insertTranslationPage(t, db, pageID, project.ID, "/block-tr", doc)
 
-	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	handle := pagehttp.NewPagesAdminHandle(pages, projects, blocks, nil)
 	handle.SetContentTranslationStore(i18n.NewContentWriter(db))
 

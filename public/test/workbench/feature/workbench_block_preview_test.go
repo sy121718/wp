@@ -15,7 +15,6 @@ import (
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pageservice "go_wp/internal/module/page/service"
-	plugincontract "go_wp/internal/module/plugin/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -35,7 +34,6 @@ import (
 
 // 装配期空实现：本用例只验证块草稿预览链路，其余能力只需在场。
 type (
-	noopPlugins          struct{ plugincontract.PluginService }
 	noopCollections      struct{ core.CollectionRegistry }
 	noopContentTemplates struct {
 		contenttemplatecontract.ContentTemplateService
@@ -75,7 +73,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil, nil)
+	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil)
 	_ = casbin.Close()
 	if err := casbin.InitCasbin(db); err != nil {
 		t.Fatal(err)
@@ -94,7 +92,6 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Next()
 	})
 	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{})
-	svc.Link(workbenchservice.WorkbenchLinkDeps{Plugins: noopPlugins{}})
 	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{})
 	handle.SetInstanceOverrideDeps(noopPresentations{})
 	workbenchhttp.SetupWorkbenchRoutes(group, handle)

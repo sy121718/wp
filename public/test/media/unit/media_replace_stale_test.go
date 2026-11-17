@@ -113,7 +113,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 	}
 
 	pageSvc := pageservice.NewService(db,
-		nil, nil, projectservice.NewService(db), nil, nil, nil, nil, nil)
+		nil, nil, projectservice.NewService(db), nil, nil, nil, nil)
 	mediaSvc.Link(mediaservice.MediaLinkDeps{
 		Page: pageSvc, Presentation: stubStaleMarker{kind: mediacontract.RefKindPresentation},
 	})
