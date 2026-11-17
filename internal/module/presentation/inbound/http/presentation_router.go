@@ -137,6 +137,9 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 	if c.LinkPage == nil {
 		panic("presentation.NewPresentationModule 缺少 LinkPage：page ↔ presentation 是构造环，必须显式回接")
 	}
+	if c.ContentStore == nil {
+		c.ContentStore = i18n.NewDBContentStore(c.DB)
+	}
 	svc := presentationservice.NewService(c.DB, c.Templates, c.Entities,
 		c.Projects, c.Blocks, c.Publications)
 	svc.Link(presentationservice.PresentationLinkDeps{

@@ -88,9 +88,8 @@ func (a *assembly) mountModules() {
 	plugins := pluginMod.Service
 	masterdataMod := masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
 	masterdata := masterdataMod.Service
-	store := i18n.NewDBContentStore(db)
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{
-		DB: db, Invalidator: a.fanout, Store: store,
+		DB: db, Invalidator: a.fanout,
 	})
 	if err != nil {
 		panic(err)
@@ -107,7 +106,7 @@ func (a *assembly) mountModules() {
 	navigationMod := navigationhttp.NewNavigationModule(navigationhttp.NavigationConfig{DB: db, Projects: projects})
 	navigation := navigationMod.Service
 	productMod := producthttp.NewProductModule(producthttp.ProductConfig{
-		DB: db, Projects: projects, MasterData: masterdata, ContentStore: store,
+		DB: db, Projects: projects, MasterData: masterdata,
 	})
 	products := productMod.Service
 
@@ -191,7 +190,6 @@ func (a *assembly) mountModules() {
 		MediaProbe:        media.ProbeImageVariants,
 		CheckoutCountries: countries.Countries,
 		Collections:       collections,
-		ContentStore:      store,
 		Products:          products,
 		Navigation:        navigation,
 		Plugins:           plugins,

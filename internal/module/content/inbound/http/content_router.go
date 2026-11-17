@@ -75,6 +75,9 @@ type ContentModule struct {
 
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(c ContentConfig) (*ContentModule, error) {
+	if c.Store == nil {
+		c.Store = i18n.NewDBContentStore(c.DB)
+	}
 	svc := contentservice.NewService(c.DB, c.Invalidator, c.Store)
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
