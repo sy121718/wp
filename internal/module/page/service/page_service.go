@@ -129,6 +129,41 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 	return s
 }
 
+// PageLinkDeps 是 page 模块的晚接依赖：前向端口与 presentation 回边。
+type PageLinkDeps struct {
+	Blueprints        blueprintcontract.BlueprintService
+	BuildQueue        pagecontract.BuildQueueEnqueuer
+	Products          productcontract.ProductDataSource
+	StructureTemplate pipeline.StructureTemplatePort
+	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	Presentation      presentationcontract.PageLinkPeer
+}
+
+// Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d PageLinkDeps) {
+	if d.Blueprints != nil {
+		s.SetBlueprints(d.Blueprints)
+	}
+	if d.BuildQueue != nil {
+		s.SetBuildQueue(d.BuildQueue)
+	}
+	if d.Products != nil {
+		s.SetProductDataSource(d.Products)
+	}
+	if d.StructureTemplate != nil {
+		s.SetStructureTemplatePort(d.StructureTemplate)
+	}
+	if d.CheckoutCountries != nil {
+		s.SetCheckoutCountries(d.CheckoutCountries)
+	}
+	if d.Presentation != nil {
+		s.SetExternalArtifactOwners(d.Presentation.ListArtifactHashes)
+		s.SetPublishedInstanceLocator(d.Presentation)
+		s.SetBlockStaleInstances(d.Presentation)
+		s.SetI18nStalePeer(d.Presentation)
+	}
+}
+
 func (s *Service) SetPageArtifacts(reader artifactcontract.PageArtifactReader) {
 	s.pageArtifacts = reader
 }

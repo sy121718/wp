@@ -138,15 +138,17 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 	}
 	svc := presentationservice.NewService(c.DB, c.Templates, c.Entities,
 		c.Projects, c.Blocks, c.Publications)
-	svc.SetBuildQueue(c.BuildQueue)
-	svc.SetMediaProbe(c.MediaProbe)
-	svc.SetPublishedPageLocator(c.Page)
-	svc.SetCheckoutCountries(c.CheckoutCountries)
-	svc.SetCollectionResolver(c.Collections)
-	svc.SetContentTranslationStore(c.ContentStore)
-	svc.SetProductDataSource(c.Products)
-	svc.SetNavigationService(c.Navigation)
-	svc.SetPluginService(c.Plugins)
+	svc.Link(presentationservice.PresentationLinkDeps{
+		BuildQueue:        c.BuildQueue,
+		MediaProbe:        c.MediaProbe,
+		Page:              c.Page,
+		CheckoutCountries: c.CheckoutCountries,
+		Collections:       c.Collections,
+		ContentStore:      c.ContentStore,
+		Products:          c.Products,
+		Navigation:        c.Navigation,
+		Plugins:           c.Plugins,
+	})
 	c.LinkPage(svc)
 	return &PresentationModule{
 		Service: svc,

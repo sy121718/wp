@@ -128,6 +128,50 @@ func NewService(db *gorm.DB,
 	}
 }
 
+// PresentationLinkDeps 是 presentation 模块的晚接依赖。
+type PresentationLinkDeps struct {
+	BuildQueue        presentationcontract.BuildQueueEnqueuer
+	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
+	Page              pagecontract.PublishedPageLocator
+	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	Collections       core.CollectionResolver
+	ContentStore      i18n.ContentStore
+	Products          productcontract.ProductDataSource
+	Navigation        navigationcontract.NavigationService
+	Plugins           plugincontract.PluginService
+}
+
+// Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
+func (s *Service) Link(d PresentationLinkDeps) {
+	if d.BuildQueue != nil {
+		s.SetBuildQueue(d.BuildQueue)
+	}
+	if d.MediaProbe != nil {
+		s.SetMediaProbe(d.MediaProbe)
+	}
+	if d.Page != nil {
+		s.SetPublishedPageLocator(d.Page)
+	}
+	if d.CheckoutCountries != nil {
+		s.SetCheckoutCountries(d.CheckoutCountries)
+	}
+	if d.Collections != nil {
+		s.SetCollectionResolver(d.Collections)
+	}
+	if d.ContentStore != nil {
+		s.SetContentTranslationStore(d.ContentStore)
+	}
+	if d.Products != nil {
+		s.SetProductDataSource(d.Products)
+	}
+	if d.Navigation != nil {
+		s.SetNavigationService(d.Navigation)
+	}
+	if d.Plugins != nil {
+		s.SetPluginService(d.Plugins)
+	}
+}
+
 func (s *Service) SetCollectionResolver(r core.CollectionResolver) { s.collection = r }
 
 func (s *Service) SetContentTranslationStore(store i18n.ContentStore) {

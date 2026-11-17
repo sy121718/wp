@@ -222,11 +222,13 @@ type PageModule struct {
 func NewPageModule(c PageModuleConfig) *PageModule {
 	svc := pageservice.NewService(c.DB, c.Artifacts, c.Publications, c.Projects, c.Blocks,
 		c.Plugins, c.Collections, c.Navigation, c.Media)
-	svc.SetBlueprints(c.Blueprints)
-	svc.SetBuildQueue(c.BuildQueue)
-	svc.SetProductDataSource(c.Products)
-	svc.SetStructureTemplatePort(c.StructureTemplate)
-	svc.SetCheckoutCountries(c.CheckoutCountries)
+	svc.Link(pageservice.PageLinkDeps{
+		Blueprints:        c.Blueprints,
+		BuildQueue:        c.BuildQueue,
+		Products:          c.Products,
+		StructureTemplate: c.StructureTemplate,
+		CheckoutCountries: c.CheckoutCountries,
+	})
 	return &PageModule{
 		Service:  svc,
 		tasks:    BackgroundTasks(svc),
@@ -239,10 +241,7 @@ func NewPageModule(c PageModuleConfig) *PageModule {
 // 把实例侧端口回接到 page；这是 page ↔ presentation 真环的晚接边。
 func (m *PageModule) LinkPage() presentationcontract.PageLink {
 	return func(presentation presentationcontract.PageLinkPeer) {
-		m.Service.SetExternalArtifactOwners(presentation.ListArtifactHashes)
-		m.Service.SetPublishedInstanceLocator(presentation)
-		m.Service.SetBlockStaleInstances(presentation)
-		m.Service.SetI18nStalePeer(presentation)
+		m.Service.Link(pageservice.PageLinkDeps{Presentation: presentation})
 	}
 }
 
