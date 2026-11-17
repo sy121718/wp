@@ -59,8 +59,6 @@ import (
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	usermcp "go_wp/internal/module/user/inbound/mcp"
-	userservice "go_wp/internal/module/user/service"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -132,7 +130,10 @@ func (a *assembly) mountModules() {
 	})
 	membershipMod := membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
 	members := membershipMod.Service
-	users := userservice.NewService(db, mail, cfg.GetString("app.name"))
+	userMod := userhttp.NewUserModule(userhttp.UserConfig{
+		DB: db, Mail: mail, SiteName: cfg.GetString("app.name"),
+	})
+	users := userMod.Service
 	var pages pagecontract.PageService
 	sysconfigMod := sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigConfig{
 		DB: db,
@@ -281,11 +282,6 @@ func (a *assembly) mountModules() {
 	pluginMod.Setup(api, adminPages)
 	masterdataMod.Setup(api, adminPages)
 	membershipMod.Setup(api, adminPages)
-	if err := userhttp.SetupVisitorSessionStore(); err != nil {
-		panic(err)
-	}
-	userhttp.SetupUserRoutes(a.router, api, users)
-	userhttp.SetVisitorLoginProbe(users)
 	orderMod.Setup(orderhttp.OrderSetupDeps{
 		API:        api,
 		Registry:   a.registry,
@@ -320,7 +316,14 @@ func (a *assembly) mountModules() {
 	workbenchHandle.SetInstanceOverrideDeps(instances)
 	workbenchHandle.SetOverviewPorts(orders, analytics, pageSvc, settings)
 	workbenchhttp.SetupWorkbenchRoutes(workbenchPages, workbenchHandle)
-	userhttp.SetupCustomerPages(adminPages, users, orders, projects, members, orders, orders, orders, orders, members, members)
+	if err := userMod.Setup(userhttp.UserSetupDeps{
+		Router: a.router, API: api, AdminPages: adminPages,
+		Orders: orders, Growth: orders, Segments: orders, Rfm: orders, Cohort: orders,
+		Projects: projects, Membership: members,
+		MembershipAdmin: members, MembershipTiers: members,
+	}); err != nil {
+		panic(err)
+	}
 	projectMod.Setup(projecthttp.ProjectSetupDeps{
 		API: api, AdminPages: adminPages, WorkbenchPages: workbenchPages,
 		Pages: pageSvc, Blocks: blocks, Dict: settings,
@@ -379,7 +382,7 @@ func (a *assembly) mountModules() {
 	if err := membershipMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
-	if err := usermcp.RegisterCustomerTools(a.toolReg, users); err != nil {
+	if err := userMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	if err := contentmcp.RegisterContentTools(a.toolReg, content, idem); err != nil {

@@ -4,11 +4,17 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
+	membershipcontract "go_wp/internal/module/membership/contract"
+	ordercontract "go_wp/internal/module/order/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
+	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
@@ -82,4 +88,56 @@ func visitorLoginProbe(svc usercontract.UserService) func(*gin.Context) bool {
 		id, ok := svc.ResolveVisitorID(c.Request.Context(), token)
 		return ok && id != 0
 	}
+}
+
+// UserConfig 是 user 模块构造自身所需的依赖。
+type UserConfig struct {
+	DB *gorm.DB
+
+	Mail     usercontract.MailSender
+	SiteName string
+}
+
+// UserModule 是 user 模块的装配结果。
+type UserModule struct {
+	Service *userservice.Service
+}
+
+// NewUserModule 构造 user 服务。
+func NewUserModule(c UserConfig) *UserModule {
+	return &UserModule{Service: userservice.NewService(c.DB, c.Mail, c.SiteName)}
+}
+
+// UserSetupDeps 是挂载 user 入口时需要的平台句柄与客户页读口。
+type UserSetupDeps struct {
+	Router     *gin.Engine
+	API        *mw.RouteGroup
+	AdminPages *gin.RouterGroup
+
+	Orders          ordercontract.CustomerOrderSummaryReader
+	Growth          ordercontract.CustomerGrowthReader
+	Segments        ordercontract.CustomerSegmentReader
+	Rfm             ordercontract.CustomerRfmReader
+	Cohort          ordercontract.CustomerCohortReader
+	Projects        projectcontract.ProjectService
+	Membership      membershipcontract.Reader
+	MembershipAdmin membershipcontract.AssignmentAdminPort
+	MembershipTiers membershipcontract.TierAdminPort
+}
+
+// Setup 初始化访客会话，并挂载 user 的访客面、后台 API 与客户页面。
+func (m *UserModule) Setup(d UserSetupDeps) error {
+	if err := SetupVisitorSessionStore(); err != nil {
+		return err
+	}
+	SetupUserRoutes(d.Router, d.API, m.Service)
+	SetVisitorLoginProbe(m.Service)
+	SetupCustomerPages(d.AdminPages, m.Service, d.Orders, d.Projects, d.Membership,
+		d.Growth, d.Segments, d.Rfm, d.Cohort, d.MembershipAdmin, d.MembershipTiers)
+	return nil
+}
+
+// RegisterTools 把 user 的 MCP 工具注册到应用工具表。
+func (m *UserModule) RegisterTools(reg *mcp.Registry) error {
+	return usermcp.RegisterCustomerTools(reg, m.Service)
 }
