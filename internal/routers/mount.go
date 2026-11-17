@@ -10,8 +10,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aimcp "go_wp/internal/module/ai/inbound/mcp"
-	aiservice "go_wp/internal/module/ai/service"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
 	blockhttp "go_wp/internal/module/block/inbound/http"
@@ -248,14 +246,10 @@ func (a *assembly) mountModules() {
 		DB: db, Projects: projects, Pepper: secret,
 	})
 	analytics := analyticsMod.Service
-	calls := aiservice.NewCallLogPort(db)
-	ai := aiservice.NewService(db, secret, calls)
-	perms := aihttp.PermIndexFromPolicy()
-	toolCalls := aiservice.NewToolCallLogPort(db)
-	sessions := aiservice.NewSessionService(db, ai, aihttp.NewToolProvider(a.toolReg, aihttp.RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
-	permDirectory := adminhttp.NewPermDirectory(admins)
-	tokens := aiservice.NewAccessTokenService(db, aihttp.NewScopeValidator(permDirectory, perms))
-	recorder := aiservice.NewToolCallRecorder(toolCalls)
+	aiMod := aihttp.NewAIModule(aihttp.AIConfig{
+		DB: db, Secret: secret, Tools: a.toolReg, Settings: settings,
+		PermDirectory: adminhttp.NewPermDirectory(admins),
+	})
 	adminPages := a.router.Group("/admin",
 		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
@@ -305,7 +299,7 @@ func (a *assembly) mountModules() {
 	})
 	commentMod.Setup(api, adminPages, projects)
 	analyticsMod.Setup(a.router, api, adminPages, projects)
-	aihttp.SetupAIRoutes(api, adminPages, a.router, ai, sessions, tokens, a.toolReg, settings, permDirectory, perms, recorder)
+	aiMod.Setup(api, adminPages, a.router)
 	workbenchMod := workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
 		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
 		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
@@ -373,8 +367,8 @@ func (a *assembly) mountModules() {
 	if err := buildMod.RegisterExecutors(pageSvc, instances); err != nil {
 		panic(err)
 	}
-	idem := aiservice.NewToolIdempotencyStore(db)
-	if err := aimcp.Register(a.toolReg, func(name string) bool { _, ok := a.toolReg.Lookup(name); return ok }); err != nil {
+	idem := aiMod.Idem
+	if err := aiMod.RegisterTools(); err != nil {
 		panic(err)
 	}
 	if err := analyticsMod.RegisterTools(a.toolReg); err != nil {

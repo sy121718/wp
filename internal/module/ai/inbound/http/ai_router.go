@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	aicontract "go_wp/internal/module/ai/contract"
+	aimcp "go_wp/internal/module/ai/inbound/mcp"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/mcp"
@@ -101,4 +103,58 @@ func NewScopeValidator(dir aicontract.PermDirectory, perms *mw.PermIndex) aiserv
 		ok, err := dir.Exists(ctx, perm)
 		return err == nil && ok
 	}
+}
+
+// AIConfig 是 ai 模块构造自身所需的依赖。
+type AIConfig struct {
+	DB *gorm.DB
+
+	Secret        string
+	Tools         *mcp.Registry
+	Settings      sysconfigcontract.Service
+	PermDirectory aicontract.PermDirectory
+}
+
+// AIModule 是 ai 模块的装配结果；工具幂等存储供其他模块共享。
+type AIModule struct {
+	Service  *aiservice.Service
+	Sessions *aiservice.SessionService
+	Tokens   *aiservice.AccessTokenService
+	Recorder *aiservice.ToolCallRecorder
+	Idem     *aiservice.ToolIdempotencyStore
+
+	perms *mw.PermIndex
+	cfg   AIConfig
+}
+
+// NewAIModule 构造 AI 服务、会话、令牌、调用记录与幂等存储。
+func NewAIModule(c AIConfig) *AIModule {
+	calls := aiservice.NewCallLogPort(c.DB)
+	ai := aiservice.NewService(c.DB, c.Secret, calls)
+	perms := PermIndexFromPolicy()
+	toolCalls := aiservice.NewToolCallLogPort(c.DB)
+	sessions := aiservice.NewSessionService(c.DB, ai,
+		NewToolProvider(c.Tools, RouteAuthorizer(perms)), calls, toolCalls, toolCalls)
+	tokens := aiservice.NewAccessTokenService(c.DB, NewScopeValidator(c.PermDirectory, perms))
+	recorder := aiservice.NewToolCallRecorder(toolCalls)
+	return &AIModule{
+		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
+		Idem:  aiservice.NewToolIdempotencyStore(c.DB),
+		perms: perms,
+		cfg:   c,
+	}
+}
+
+// Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
+func (m *AIModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup, router *gin.Engine) {
+	SetupAIRoutes(api, adminPages, router, m.Service, m.Sessions, m.Tokens,
+		m.cfg.Tools, m.cfg.Settings, m.cfg.PermDirectory, m.perms, m.Recorder)
+}
+
+// RegisterTools 注册 AI 自身的 MCP 工具。
+func (m *AIModule) RegisterTools() error {
+	return aimcp.Register(m.cfg.Tools, func(name string) bool {
+		_, ok := m.cfg.Tools.Lookup(name)
+		return ok
+	})
 }
