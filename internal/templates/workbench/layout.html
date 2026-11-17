@@ -197,7 +197,6 @@
     <script type="application/json" id="wb-schemas">{{ .schemas | unsafe }}</script>
     {* Trix 富文本编辑器（text 组件 richtext 模式）：本地 vendor 资源，不再走 CDN *}
     <script src="/static/vendor/trix/trix.umd.js?v={{.jsVer}}"></script>
-    <script src="/static/js/icons.js"></script>
     <script src="/static/js/media-lib.js"></script>
     {* idiomorph（本地 vendor 0.8.0）：面板片段用 DOM morphing 替换，保留滚动位置/输入焦点/展开态
         （docs/06-C §四）。必须早于编辑器入口（editor-app/index.js）加载：工具 core.js 的 morphHTML 直接调全局 Idiomorph。 *}

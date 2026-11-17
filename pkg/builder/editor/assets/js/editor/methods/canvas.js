@@ -129,7 +129,15 @@ export const canvasMethods = {
                     var appearance = elementAppearance(item.type);
                     var compact = categoryOf(item.type) === 'basic';
                     button.innerHTML = '<span class="wb-palette-icon" aria-hidden="true"></span>';
-                    button.querySelector('.wb-palette-icon').innerHTML = window.WPIcons ? window.WPIcons.svg(appearance[0]) : '';
+                    var paletteIcon = button.querySelector('.wb-palette-icon');
+                    if (window.WPIcons) {
+                        paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
+                    } else if (window.WBUI && window.WBUI.ensureIcons) {
+                        window.WBUI.ensureIcons().then(function () {
+                            if (!button.isConnected || !paletteIcon.isConnected) { return; }
+                            paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
+                        }, function () { /* 图标库不可用时保留空占位 */ });
+                    }
                     var host = button;
                     var name = document.createElement('strong');
                     name.textContent = item.label;

@@ -208,11 +208,18 @@ export function typographyPanel(ctx, typoPath) {
 // renderIcon 安全渲染图标：仅白名单（WPIcons.names）名走 innerHTML（SVG 来自常量），
 // 其余（自定义/未知名）退回 textContent，杜绝非白名单值注入。
 export function renderIcon(el, name, fallback) {
-    if (name && window.WPIcons && window.WPIcons.names && window.WPIcons.names.indexOf(name) >= 0) {
-        el.innerHTML = window.WPIcons.svg(name);
-    } else {
-        el.textContent = (name || fallback || '');
+    if (!el) { return; }
+    var wasConnected = el.isConnected;
+    function draw() {
+        if (wasConnected && !el.isConnected) { return; }
+        if (name && window.WPIcons && window.WPIcons.names && window.WPIcons.names.indexOf(name) >= 0) {
+            el.innerHTML = window.WPIcons.svg(name);
+        } else {
+            el.textContent = (name || fallback || '');
+        }
     }
+    if (window.WPIcons || !window.WBUI || !window.WBUI.ensureIcons) { draw(); return; }
+    window.WBUI.ensureIcons().then(draw, draw);
 }
 
 // iconFilterBar 图标选择器工具栏：搜索框 + 分类标签。
@@ -263,9 +270,18 @@ export function iconFilterBar(names, onchange) {
         return b;
     }
     catBtn('', '全部').classList.add('is-active');
-    (window.WPIcons && window.WPIcons.categories || []).forEach(function (c) {
-        catBtn(c, window.WPIcons.categoryLabel(c));
-    });
+    function fillCategories() {
+        if (!window.WPIcons || !window.WPIcons.categories || cats.dataset.loaded === '1') { return; }
+        cats.dataset.loaded = '1';
+        window.WPIcons.categories.forEach(function (c) {
+            catBtn(c, window.WPIcons.categoryLabel(c));
+        });
+    }
+    if (window.WPIcons) {
+        fillCategories();
+    } else if (window.WBUI && window.WBUI.ensureIcons) {
+        window.WBUI.ensureIcons().then(fillCategories, function () { /* 失败保持「全部」分类 */ });
+    }
     bar.appendChild(cats);
     return {
         el: bar,
@@ -288,6 +304,11 @@ export function iconFilterBar(names, onchange) {
 export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     opts = opts || {};
     var names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+    if (!opts.names && !window.WPIcons && window.WBUI && window.WBUI.ensureIcons) {
+        window.WBUI.ensureIcons().then(function () {
+            names = window.WPIcons ? window.WPIcons.names : names;
+        }, function () { /* 失败保留空列表，下次打开重试 */ });
+    }
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wb-icon-pop';
@@ -399,8 +420,22 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
         if (pop.style.display === 'block') { closePop(); return; }
         pop.style.display = 'block';
         btn.setAttribute('aria-expanded', 'true');
-        buildGrid();
         document.addEventListener('click', onDocClick);
+        if (!names.length && window.WBUI && window.WBUI.ensureIcons) {
+            grid.textContent = '图标加载中…';
+            window.WBUI.ensureIcons().then(function () {
+                if (pop.style.display !== 'block') { return; }
+                names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+                grid.textContent = '';
+                buildGrid();
+            }, function () {
+                if (pop.style.display === 'block') {
+                    grid.textContent = '图标库加载失败，关闭后重试';
+                }
+            });
+            return;
+        }
+        buildGrid();
     });
     return { btn: btn, pop: pop, refresh: function(v){ current=v; renderIcon(btn, v, '＋'); } };
 }
@@ -439,6 +474,25 @@ export function iconPicker(ctx, label, path, opts) {
         });
     }
     paint();
+    if (!names.length) {
+        grid.textContent = '图标加载中…';
+        if (window.WBUI && window.WBUI.ensureIcons) {
+            window.WBUI.ensureIcons().then(function () {
+                if (!wrap.isConnected) { return; }
+                names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+                grid.textContent = '';
+                paint();
+            }, function () {
+                if (!wrap.isConnected) { return; }
+                grid.textContent = '图标库加载失败，点击重试';
+                grid.addEventListener('click', function () {
+                    if (window.WBUI && window.WBUI.ensureIcons) {
+                        window.WBUI.ensureIcons().then(function () { paint(); }, function () {});
+                    }
+                }, { once: true });
+            });
+        }
+    }
     wrap.appendChild(toolbar.el);
     wrap.appendChild(grid);
     ctx.panel.appendChild(wrap);

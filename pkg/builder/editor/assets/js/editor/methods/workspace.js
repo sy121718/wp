@@ -3,7 +3,14 @@ export const workspaceMethods = {
     initWorkspace() {
         var self = this;
         document.querySelectorAll('[data-wb-icon]').forEach(function (el) {
-            if (window.WPIcons) el.innerHTML = window.WPIcons.svg(el.dataset.wbIcon);
+            function drawIcon() {
+                if (!el.isConnected || !window.WPIcons) { return; }
+                el.innerHTML = window.WPIcons.svg(el.dataset.wbIcon);
+            }
+            if (window.WPIcons) { drawIcon(); }
+            else if (window.WBUI && window.WBUI.ensureIcons) {
+                window.WBUI.ensureIcons().then(drawIcon, function () { /* 失败保留文本占位 */ });
+            }
         });
         document.querySelectorAll('[data-wb-view]').forEach(function (button) {
             button.addEventListener('click', function () { self.showPanel(button.dataset.wbView); });
