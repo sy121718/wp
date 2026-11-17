@@ -301,7 +301,9 @@ import (
 
 	__NAME__contract "__MODULE__/internal/module/__NAME__/contract"
 	__NAME__dto "__MODULE__/internal/module/__NAME__/dto"
+	"__MODULE__/pkg/binding"
 	"__MODULE__/pkg/response"
+	pageview "__MODULE__/pkg/view"
 )
 
 // Handle __NAME__ 模块 HTTP 出口。
@@ -316,14 +318,14 @@ func NewHandle(svc __NAME__contract.__PASCAL__Service) *Handle {
 
 // GetDemo GET /demo?id=<uuid>（实际路径前缀由应用路由组决定）。
 func (h *Handle) GetDemo(c *gin.Context) {
-	var req __NAME__dto.DemoReq
-	if err := c.ShouldBindQuery(&req); err != nil {
-		response.ParamError(c)
+	req, err := binding.ParseQuery[__NAME__dto.DemoReq](c)
+	if err != nil {
+		pageview.FailParam(c, "__NAME__/demo")
 		return
 	}
-	resp, err := h.svc.GetDemo(c.Request.Context(), &req)
+	resp, err := h.svc.GetDemo(c.Request.Context(), req)
 	if err != nil {
-		response.ErrorStatusAuto(c, "__NAME__/demo", err)
+		pageview.FailScene(c, "__NAME__/demo", err)
 		return
 	}
 	response.Success(c, resp)

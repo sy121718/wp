@@ -31,3 +31,15 @@ func TestFailureDataWithoutBlockedItems(t *testing.T) {
 		t.Fatalf("单条错误不应凭空产生明细：%+v", data.Items)
 	}
 }
+
+// 已成句的受控消息不是 key：清空 Key、整句进 Fallback，模板直接显示。
+func TestFailureDataKeepsPreRenderedText(t *testing.T) {
+	const text = "预览编译失败：节点 acc1 缺少内容"
+	data := BuildFailureData(400, facing.Fact{Key: "x.err", Fallback: "x.err", Business: true}, facing.NewText(text))
+	if data.Fact.Key != "" {
+		t.Fatalf("成品句不应继续当 key：%+v", data.Fact)
+	}
+	if data.Fact.Fallback != text {
+		t.Fatalf("成品句必须保留在 Fallback：%+v", data.Fact)
+	}
+}

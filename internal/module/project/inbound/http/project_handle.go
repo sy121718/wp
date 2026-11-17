@@ -78,22 +78,19 @@ func (h *Handle) Update(c *gin.Context) {
 }
 
 func projectError(c *gin.Context, err error) {
-	status, message := http.StatusInternalServerError, projectenums.ErrProjectInternal
+	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, projectservice.ErrProjectNotFound):
-		status, message = http.StatusNotFound, projectenums.ErrProjectNotFound
+		status = http.StatusNotFound
 	case errors.Is(err, projectservice.ErrInvalidName),
 		errors.Is(err, projectservice.ErrInvalidSettings),
 		errors.Is(err, projectservice.ErrInvalidParam):
-		status, message = http.StatusBadRequest, err.Error()
+		status = http.StatusBadRequest
 	default:
 		logger.Scene("project").Error(err, "工程操作失败")
+		err = facing.New(projectenums.ErrProjectInternal)
 	}
-	if facing.IsBusinessKey(message) {
-		view.FailStatus(c, status, projectErrScene, facing.New(message))
-		return
-	}
-	view.FailStatus(c, status, projectErrScene, facing.NewText(message))
+	view.FailStatus(c, status, projectErrScene, err)
 }
 
 type ThemeHandle struct {

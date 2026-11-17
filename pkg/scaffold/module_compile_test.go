@@ -14,6 +14,7 @@ import (
 // go list -deps ./pkg/response ./pkg/middleware 实测得出，只取非测试 Go 文件）。
 var moduleClosure = []string{
 	"pkg/facing",
+	"pkg/binding",
 	"pkg/enums",
 	"pkg/response",
 	"pkg/middleware",

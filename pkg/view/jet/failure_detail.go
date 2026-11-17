@@ -28,6 +28,11 @@ type FailureData struct {
 
 // BuildFailureData 把错误事实展开成模板可取词的结构。
 func BuildFailureData(status int, fact facing.Fact, err error) FailureData {
+	// 已成句的受控消息不是 key：清空 Key、把整句放进 Fallback，
+	// 模板按「有兜底且与 Key 不同」分支直接显示，不再查词库。
+	if text, ok := facing.MessageTextOf(err); ok {
+		fact = facing.Fact{Fallback: text, Business: true}
+	}
 	data := FailureData{Status: status, Fact: fact}
 	if !fact.Business {
 		return data

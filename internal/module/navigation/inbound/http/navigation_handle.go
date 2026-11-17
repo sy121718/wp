@@ -37,7 +37,7 @@ func (h *Handle) Create(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.Create(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	pageview.Success(c)
@@ -53,7 +53,7 @@ func (h *Handle) Update(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.Update(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	pageview.Success(c)
@@ -68,7 +68,7 @@ func (h *Handle) Move(c *gin.Context) {
 		return
 	}
 	if _, err := h.svc.SwapMove(c.Request.Context(), req); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	// 边界移动是合法结果（没有可交换的邻居），按钮在模板侧已按首末项禁用；
@@ -133,7 +133,7 @@ func (h *Handle) Get(c *gin.Context) {
 	}
 	res, err := h.svc.Get(c.Request.Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	response.SuccessWithMessage(c, navigationenums.MsgDetailSuccess, res)
@@ -147,7 +147,7 @@ func (h *Handle) List(c *gin.Context) {
 	}
 	list, err := h.svc.List(c.Request.Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	response.SuccessWithMessage(c, navigationenums.MsgListSuccess, list)
@@ -163,7 +163,7 @@ func (h *Handle) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.svc.Delete(c.Request.Context(), formReq); err != nil {
-		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, facing.New(navigationErrText(c, err)))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 	pageview.Success(c)
@@ -212,19 +212,31 @@ func navigationFact(err error) (facing.Fact, bool) {
 	return fact, true
 }
 
-func navigationErrText(c *gin.Context, err error) string {
+// navigationFailure 保留错误事实：有明细时交受控整句，其余交原始事实。
+func navigationFailure(c *gin.Context, err error) error {
 	fact, business := navigationFact(err)
 	if !business {
 		logger.Scene(navigationErrScene).
 			With("user_id", builtin.CurrentUserID(c)).
 			Error(err, "navigation 接口内部错误")
-		return navigationInternalKey
+		return facing.New(navigationInternalKey)
 	}
+	if fact.Tail == "" {
+		return err
+	}
+	sep := ": "
+	if pageview.IsFragment(c) {
+		sep = navigationDetailSep(c)
+	}
+	return facing.NewText(navigationBaseText(c, fact) + sep + fact.Tail)
+}
 
-	if fact.Tail != "" {
-		return fact.Key + ": " + fact.Tail
+// navigationBaseText 取词条整句：带位置参数的 key 与普通 key 各走既有通道。
+func navigationBaseText(c *gin.Context, fact facing.Fact) string {
+	if key, param, hasParam := strings.Cut(fact.Key, "|"); hasParam {
+		return response.MsgText(c, facing.Msg{Key: key, Fallback: fact.Fallback}.WithArgs(param))
 	}
-	return fact.Key
+	return response.ArgsText(c, fact.Key, fact.Fallback, nil)
 }
 
 func navigationErrMsg(c *gin.Context, err error) facing.Msg {
