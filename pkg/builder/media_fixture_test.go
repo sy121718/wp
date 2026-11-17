@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/spf13/viper"
-	"go_wp/internal/templates"
 	"go_wp/internal/builder/extensions/views"
+	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/upload"
@@ -109,14 +109,14 @@ func (r richMediaResolver) ResolveString(field string) (string, error) { return 
 
 func TestRichMediaFieldsCompileToAbsoluteURLs(t *testing.T) {
 	raw := `{"settings":{"layout":{"mode":"full"}},"root":[
- {"id":"text","type":"core.text","props":{"text":"<p>正文<img src='/storage/text.jpg'></p>"}},
+ {"id":"text","type":"core.text","props":{"mode":"richtext","text":"<p>正文<img src='/storage/text.jpg'></p>"}},
  {"id":"card","type":"core.card","props":{"title":"卡片","text":"<img src='/storage/card-rich.jpg'>"}},
  {"id":"quote","type":"core.quote","props":{"text":"<img src='/storage/quote-rich.jpg'>"}},
  {"id":"faq","type":"core.faq","props":{"items":[{"question":"问题","answer":"<img src='/storage/faq-rich.jpg'>"}]}},
  {"id":"info","type":"core.infobox","props":{"title":"信息","text":"<img src='/storage/info-rich.jpg'>"}},
- {"id":"cms","type":"core.text","props":{"binding":{"field":"article.content"}}},
+ {"id":"cms","type":"core.text","props":{"mode":"richtext","binding":{"field":"article.content"}}},
  {"id":"product","type":"core.product","props":{"descriptionField":"product.description"}},
- {"id":"external","type":"core.text","props":{"text":"<img src='https://external.test/storage/original.jpg'>"}},
+ {"id":"external","type":"core.text","props":{"mode":"richtext","text":"<img src='https://external.test/storage/original.jpg'>"}},
  {"id":"plain","type":"core.text","props":{"mode":"plaintext","text":"<img src='/unowned/example.jpg'>"}}
  ]}`
 	page, err := ParsePage([]byte(raw))
@@ -160,9 +160,9 @@ func TestRichMediaDraftFailureIsLocalAndPublishStrict(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, node := range []*core.Node{
-		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"text":"<img src='/unowned/image.jpg'>"}`)},
+		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","text":"<img src='/unowned/image.jpg'>"}`)},
 		{ID: "bad", Type: "core.faq", Props: json.RawMessage(`{"items":[{"question":"问题","answer":"<img src='/unowned/image.jpg'>"}]}`)},
-		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"binding":{"field":"article.content"}}`)},
+		{ID: "bad", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","binding":{"field":"article.content"}}`)},
 		{ID: "bad", Type: "core.product", Props: json.RawMessage(`{"descriptionField":"product.description"}`)},
 	} {
 		t.Run(node.Type+string(node.Props), func(t *testing.T) {
@@ -179,7 +179,7 @@ func TestRichMediaDraftFailureIsLocalAndPublishStrict(t *testing.T) {
 			}
 		})
 	}
-	page := &Page{Root: []*core.Node{{ID: "unsafe", Type: "core.text", Props: json.RawMessage(`{"text":"<img src='/unowned/image.jpg'>","advanced":{"widthMode":"fixed","widthValue":"bad; color:red"}}`)}}}
+	page := &Page{Root: []*core.Node{{ID: "unsafe", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","text":"<img src='/unowned/image.jpg'>","advanced":{"widthMode":"fixed","widthValue":"bad; color:red"}}`)}}}
 	if _, err := Compile(page, WithCompileMode(CompileModePreview), WithComponentSet(set)); err == nil || errors.Is(err, core.ErrIncompleteNode) {
 		t.Fatalf("富文本未完成不能绕过Advanced安全校验: %v", err)
 	}

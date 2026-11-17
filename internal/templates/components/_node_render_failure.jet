@@ -1,0 +1,1 @@
+<div class="{{ .Classes }} sky-render-failed" data-sky-render-failed="true" data-sky-id="{{ .NodeID }}"{{ if .Type }} data-sky-type="{{ .Type }}"{{ end }}><span>{{ .PlaceholderText }}</span></div>

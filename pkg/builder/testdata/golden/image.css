@@ -1,6 +1,21 @@
 @layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;
 
 @layer sky-base {
+.sky-render-failed {
+  min-height: 72px;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 1px dashed var(--sky-c-border, #e5e7eb);
+  border-radius: 8px;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text-muted, #6b7280);
+  font: 13px/1.5 sans-serif;
+}
+
 body {
   container-name: sky-theme;
 }
@@ -15,6 +30,10 @@ body {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+
+.sky-c-img1 {
+  width: 100%;
 }
 
 .sky-lightbox {
@@ -50,6 +69,10 @@ body {
   font-size: 2rem;
   line-height: 1;
   text-decoration: none;
+}
+
+.sky-c-img2, .sky-c-img3 {
+  width: 100%;
 }
 }
 

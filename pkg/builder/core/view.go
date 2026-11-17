@@ -27,6 +27,15 @@ type NodeView struct {
 	BgSlides    []string
 
 	SlotFrame *SlotFrame
+
+	// OnRenderFailure 是组件模板执行失败时的唯一错误桥接点。
+	//
+	// 预览模式记录错误并返回空串，由包装模板继续渲染安全占位；
+	// 严格模式抛出 *NodeRenderError。模板不得直接输出内部错误原文。
+	OnRenderFailure func(any) string
+
+	// PlaceholderText 是渲染失败占位文案，构建期按当前语言取词后传入模板。
+	PlaceholderText string
 }
 
 // ViewBuilder 是组件的可选视图构建入口。

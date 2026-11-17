@@ -35,11 +35,19 @@ type props struct {
 	BlockID string `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
 }
 
-func decode(node *core.Node) (p props, err error) {
+func decodeProps(node *core.Node) (p props, err error) {
 	if len(node.Props) > 0 {
 		if err = json.Unmarshal(node.Props, &p); err != nil {
 			return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
+	}
+	return p, nil
+}
+
+func decode(node *core.Node) (p props, err error) {
+	p, err = decodeProps(node)
+	if err != nil {
+		return p, err
 	}
 	p.Slot = strings.TrimSpace(p.Slot)
 	if !IsValidSlot(p.Slot) {
@@ -100,8 +108,23 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 结构槽位为叶子节点，不允许子节点", node.ID)
 	}
-	if _, err = decode(node); err != nil {
+	p, derr := decodeProps(node)
+	if derr != nil {
+		return derr
+	}
+	// 先查格式与非法值，再区分两种“未完成”：空槽位、合法槽位缺 blockId。
+	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
+	}
+	p.Slot = strings.TrimSpace(p.Slot)
+	if p.Slot == "" {
+		return fmt.Errorf("%w: 节点 %s: 尚未选择槽位", core.ErrIncompleteNode, node.ID)
+	}
+	if !IsValidSlot(p.Slot) {
+		return fmt.Errorf("节点 %s: 未知槽位 %q", node.ID, p.Slot)
+	}
+	if strings.TrimSpace(p.BlockID) == "" {
+		return fmt.Errorf("%w: 节点 %s: 尚未选择全局块", core.ErrIncompleteNode, node.ID)
 	}
 	return nil
 }

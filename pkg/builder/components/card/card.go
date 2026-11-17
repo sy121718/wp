@@ -38,6 +38,8 @@ func (p *Props) NormalizeLegacy(raw json.RawMessage) error {
 	return core.ApplyLegacyKeysInto(raw, p, cardLegacyKeys)
 }
 
+func (p *Props) LegacyKeys() []core.LegacyKey { return cardLegacyKeys }
+
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "卡片",

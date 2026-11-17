@@ -56,6 +56,8 @@ func (p *Props) NormalizeLegacy(raw json.RawMessage) error {
 	return core.ApplyLegacyKeysInto(raw, p, articlelistLegacyKeys)
 }
 
+func (p *Props) LegacyKeys() []core.LegacyKey { return articlelistLegacyKeys }
+
 type Component struct{}
 
 func (c *Component) CollectionProp() string { return "collectionSource" }

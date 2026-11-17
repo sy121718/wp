@@ -96,6 +96,8 @@ func (p *Props) NormalizeLegacy(raw json.RawMessage) error {
 	return core.ApplyLegacyKeysInto(raw, p, infoboxLegacyKeys)
 }
 
+func (p *Props) LegacyKeys() []core.LegacyKey { return infoboxLegacyKeys }
+
 func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err

@@ -1,0 +1,1 @@
+{{ try }}{{ include .Template . }}{{ catch e }}{{ .OnRenderFailure(e) }}{{ include "_node_render_failure" . }}{{ end }}

@@ -46,6 +46,8 @@ func (p *Props) NormalizeLegacy(raw json.RawMessage) error {
 	return core.ApplyLegacyKeysInto(raw, p, addtocartLegacyKeys)
 }
 
+func (p *Props) LegacyKeys() []core.LegacyKey { return addtocartLegacyKeys }
+
 type Component struct{ core.Atom[Props] }
 
 func (c Component) Validate(node *core.Node, ids map[string]bool) error {

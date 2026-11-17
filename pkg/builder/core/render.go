@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	src "go_wp/pkg/builder/source"
@@ -328,4 +329,61 @@ type ProductDataSource interface {
 type AssetVariant struct {
 	URL   string
 	Width int
+}
+
+// NodeRenderError 是模板执行失败时携带节点身份的渲染错误。
+//
+// 它只用于 Jet try/catch 的错误桥接：严格模式在节点包装模板的回调处抛出，
+// 外层包装识别到该类型后原样重抛，避免错误被逐层改写成外层节点身份。
+type NodeRenderError struct {
+	NodeID string
+
+	NodeType string
+
+	Template string
+
+	Err error
+}
+
+func (e *NodeRenderError) Error() string {
+	if e == nil {
+		return ""
+	}
+	msg := "节点 " + e.NodeID + " 渲染失败"
+	if e.Template != "" {
+		msg += "（模板 " + e.Template + "）"
+	}
+	if e.Err != nil {
+		msg += ": " + e.Err.Error()
+	}
+	return msg
+}
+
+func (e *NodeRenderError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.Err
+}
+
+// RenderFailureError 把 Jet catch 到的任意值转成可承载的 error。
+func RenderFailureError(caught any) error {
+	if err, ok := caught.(error); ok {
+		return err
+	}
+	return fmt.Errorf("%v", caught)
+}
+
+// RenderFailureNodeError 识别已经携带节点身份的渲染失败。
+func RenderFailureNodeError(caught any) (*NodeRenderError, bool) {
+	switch value := caught.(type) {
+	case *NodeRenderError:
+		return value, true
+	case error:
+		var nodeErr *NodeRenderError
+		if errors.As(value, &nodeErr) {
+			return nodeErr, true
+		}
+	}
+	return nil, false
 }

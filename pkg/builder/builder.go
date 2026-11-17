@@ -284,13 +284,23 @@ func resolveCompileI18n(cfg *compileConfig) (string, func(key, fallback string) 
 
 const MaxNodeDepth = 10
 
+// ValidatePage 在整页工作副本上做严格校验，不修改调用方持有的文档。
 func ValidatePage(p *Page) error {
-	return validatePageNodes(p, nil)
+	work, err := ClonePageWithDefaults(p)
+	if err != nil {
+		return err
+	}
+	return validatePageNodes(work, nil)
 }
 
+// ValidatePageTolerant 在整页工作副本上做宽容校验，不修改调用方持有的文档。
 func ValidatePageTolerant(p *Page) (incompleteIDs map[string]bool, err error) {
+	work, err := ClonePageWithDefaults(p)
+	if err != nil {
+		return nil, err
+	}
 	incompleteIDs = map[string]bool{}
-	if err = validatePageNodes(p, incompleteIDs); err != nil {
+	if err = validatePageNodes(work, incompleteIDs); err != nil {
 		return nil, err
 	}
 	return incompleteIDs, nil
@@ -379,11 +389,17 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		opt(cfg)
 	}
 
+	// 编译只在自己的工作副本上构建：默认值、渲染与失败诊断都不能写回调用方文档。
+	work, err := ClonePageWithDefaults(p)
+	if err != nil {
+		return nil, err
+	}
 	var incompleteIDs map[string]bool
 	if cfg.mode == CompileModePublish {
-		err = ValidatePage(p)
+		err = validatePageNodes(work, nil)
 	} else {
-		incompleteIDs, err = ValidatePageTolerant(p)
+		incompleteIDs = map[string]bool{}
+		err = validatePageNodes(work, incompleteIDs)
 	}
 	if err != nil {
 		return nil, err
@@ -397,7 +413,17 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	var b core.CSSBuckets
-	compileSettingsCSS(&p.Settings, &b)
+	if cfg.mode != CompileModePublish {
+		// 预览才会渲染失败占位；规则提前加入，避免插在组件规则之间破坏相邻合并。
+		b.Add(core.BreakpointDesktop, ".sky-render-failed", []string{
+			"min-height: 72px", "width: 100%", "box-sizing: border-box",
+			"display: flex", "align-items: center", "justify-content: center",
+			"padding: 16px", "border: 1px dashed var(--sky-c-border, #e5e7eb)",
+			"border-radius: 8px", "background: var(--sky-c-surface-muted, #f3f4f6)",
+			"color: var(--sky-c-text-muted, #6b7280)", "font: 13px/1.5 sans-serif",
+		})
+	}
+	compileSettingsCSS(&work.Settings, &b)
 
 	features := core.NewFeatureSet()
 
@@ -447,7 +473,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		isSlot bool
 	}
 
-	rootNodes := expandStructureSlots(p.Root, cfg.structureSlots)
+	rootNodes := expandStructureSlots(work.Root, cfg.structureSlots)
 	if err := configureActions(rootNodes, ctx, cfg.action); err != nil {
 		return nil, err
 	}
@@ -465,7 +491,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	mainStart, mainEnd := -1, -1
-	if p.Settings.Layout.MainLandmark && len(roots) > 0 {
+	if work.Settings.Layout.MainLandmark && len(roots) > 0 {
 		mainStart, mainEnd = 0, len(roots)
 		for mainStart < mainEnd && (roots[mainStart].isSlot || roots[mainStart].tag == "header" || roots[mainStart].tag == "footer") {
 			mainStart++
@@ -490,12 +516,12 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	classes := []string{bodyClassPage}
-	if p.Settings.Layout.Mode == LayoutBoxed {
+	if work.Settings.Layout.Mode == LayoutBoxed {
 		classes = append(classes, bodyClassBoxed)
 	} else {
 		classes = append(classes, bodyClassFull)
 	}
-	classes = append(classes, p.Settings.BodyClasses...)
+	classes = append(classes, work.Settings.BodyClasses...)
 
 	breadcrumbHome := "Home"
 	if cfg.translate != nil {
@@ -506,9 +532,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	if seoTrans == nil {
 		seoTrans = func(sourceText, _ string) string { return sourceText }
 	}
-	seoTitle := seoTrans(p.Settings.SEO.Title, SEOTitleContext)
-	seoDescription := seoTrans(p.Settings.SEO.Description, SEODescriptionContext)
-	seoHead := BuildSEOHead(p.Settings.SEO, p.Settings.SEO.Canonical, seoTitle, seoDescription, breadcrumbHome, cfg.alternates)
+	seoTitle := seoTrans(work.Settings.SEO.Title, SEOTitleContext)
+	seoDescription := seoTrans(work.Settings.SEO.Description, SEODescriptionContext)
+	seoHead := BuildSEOHead(work.Settings.SEO, work.Settings.SEO.Canonical, seoTitle, seoDescription, breadcrumbHome, cfg.alternates)
 
 	var cssParts []string
 	cssParts = append(cssParts, "@layer sky-base, sky-plugin, sky-auto, sky-theme, sky-local;")

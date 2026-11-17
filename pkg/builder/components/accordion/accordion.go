@@ -81,14 +81,23 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	if len(node.Children) == 0 {
-		return fmt.Errorf("节点 %s: 手风琴至少需要一个折叠项（把组件拖入内部）", node.ID)
-	}
 	var p Props
 	if len(node.Props) > 0 {
 		if err = json.Unmarshal(node.Props, &p); err != nil {
 			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
+	}
+	// 非法配置先于“缺内容”判定：同时存在两类问题时必须保持普通错误。
+	if adv := core.AdvancedOf(&p); adv != nil {
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
+	}
+	if err = core.ValidateSpec(&p, node.ID); err != nil {
+		return err
+	}
+	if len(node.Children) == 0 {
+		return fmt.Errorf("%w: 节点 %s: 手风琴至少需要一个折叠项（把组件拖入内部）", core.ErrIncompleteNode, node.ID)
 	}
 	if len(p.Items) != len(node.Children) {
 		return fmt.Errorf("节点 %s: 折叠项标题数（%d）需与内容数（%d）一致", node.ID, len(p.Items), len(node.Children))
@@ -97,12 +106,6 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		if it.Title == "" {
 			return fmt.Errorf("节点 %s: 第 %d 个折叠项缺少标题", node.ID, i+1)
 		}
-	}
-	if adv := core.AdvancedOf(&p); adv != nil {
-		return core.ValidateAdvanced(adv, node.ID, ids)
-	}
-	if err = core.ValidateSpec(&p, node.ID); err != nil {
-		return err
 	}
 	return nil
 }

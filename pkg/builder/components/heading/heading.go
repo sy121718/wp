@@ -133,11 +133,7 @@ func resolveWeight(w string) (value string, err error) {
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
-	hasText := p.Text != ""
-	hasBinding := p.Binding != nil && p.Binding.Field != ""
-	if !hasText && !hasBinding {
-		return fmt.Errorf("必须提供静态文本或 CMS 绑定")
-	}
+	// 非法配置先于“缺内容”判定：同时存在两类问题时必须保持普通错误。
 	if p.Binding != nil && p.Binding.Field != "" {
 		if !fieldPathRe.MatchString(p.Binding.Field) {
 			return fmt.Errorf("无效的绑定字段路径: %q", p.Binding.Field)
@@ -154,7 +150,15 @@ func validateExtra(p *Props, nodeID string) (err error) {
 			return fmt.Errorf("无效的 %s 端宽度: %q", bp, w)
 		}
 	}
-	return core.ValidateTextStyle(nodeID, &p.Typography)
+	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
+		return err
+	}
+	hasText := p.Text != ""
+	hasBinding := p.Binding != nil && p.Binding.Field != ""
+	if !hasText && !hasBinding {
+		return fmt.Errorf("%w: 必须提供静态文本或 CMS 绑定", core.ErrIncompleteNode)
+	}
+	return nil
 }
 
 func textAnimOn(p *Props) bool {

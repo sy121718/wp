@@ -11,6 +11,8 @@ import (
 
 	"github.com/CloudyKit/jet/v6"
 
+	"go_wp/pkg/logger"
+
 	accordionPkg "go_wp/pkg/builder/components/accordion"
 	badgePkg "go_wp/pkg/builder/components/badge"
 	breadcrumbPkg "go_wp/pkg/builder/components/breadcrumb"
@@ -56,7 +58,8 @@ func nodeViewFromCore(v *core.NodeView) *core.NodeView {
 		CustomID: v.CustomID, TopLevel: v.TopLevel, Props: v.Props, V: v.V,
 		Tag: v.Tag, Attrs: v.Attrs, Text: v.Text, IconPrefix: v.IconPrefix,
 		IconSuffix: v.IconSuffix, ShapeTop: v.ShapeTop, ShapeBottom: v.ShapeBottom,
-		BgSlides: v.BgSlides,
+		BgSlides:        v.BgSlides,
+		PlaceholderText: v.PlaceholderText,
 	}
 	for _, child := range v.Children {
 		out.Children = append(out.Children, nodeViewFromCore(child))
@@ -67,6 +70,24 @@ func nodeViewFromCore(v *core.NodeView) *core.NodeView {
 func init() { core.NodeViewDispatch = NodeViewOf }
 
 func NodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *core.NodeView, err error) {
+	if node == nil {
+		return nil, errors.New("节点为空")
+	}
+	// 渲染入口同样使用工作副本：直接调用本函数的扩展与测试不会绕过服务端默认值，
+	// 已补齐的节点不复制，原始文档不被改写。
+	if node, err = core.NodeWithDefaults(node); err != nil {
+		return nil, err
+	}
+	// 所有返回路径（含 BuildNodeView 提前返回与扩展登记入口）都在这里统一接线：
+	// 预览模式记录并降级，严格模式抛出带当前节点身份的 *NodeRenderError。
+	defer func() {
+		if err != nil && ctx != nil && ctx.AllowIncomplete && errors.Is(err, core.ErrIncompleteNode) {
+			view, err = incompleteViewOf(node, topLevel, ctx), nil
+		}
+		if err == nil && view != nil {
+			bindNodeRenderFailure(node, view, ctx)
+		}
+	}()
 	// 组件注册表里的可选 BuildNodeView 入口优先：通用组件与业务扩展都经它渲染，
 	// 不再由本文件按类型硬编码分发。
 	if component, lookupErr := core.Lookup(node.Type); lookupErr == nil {
@@ -80,12 +101,6 @@ func NodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 			}
 		}
 	}
-
-	defer func() {
-		if err != nil && ctx != nil && ctx.AllowIncomplete && errors.Is(err, core.ErrIncompleteNode) {
-			view, err = incompleteViewOf(node, topLevel, ctx), nil
-		}
-	}()
 	if ctx != nil && ctx.IncompleteNodes[node.ID] {
 		return incompleteViewOf(node, topLevel, ctx), nil
 	}
@@ -687,6 +702,12 @@ func blockRefViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext, ref
 		}, nil
 	}
 
+	// resolver 返回的是缓存树：BuildView 已复制，再在这份副本上补默认值，
+	// 保证同一引用被多处、多语言复用时原始内容不变。
+	if derr := core.ApplyNodeDefaultsDeep(roots); derr != nil {
+		return nil, derr
+	}
+
 	ctx.BlockStack = append(ctx.BlockStack, blockID)
 	children := make([]*core.NodeView, 0, len(roots))
 	for _, r := range roots {
@@ -741,6 +762,9 @@ func panelRenderer(ctx *core.RenderContext, resolve core.BlockResolver, set *jet
 		if view.IsPlaceholder {
 			return "", nil
 		}
+		if derr := core.ApplyNodeDefaultsDeep(roots); derr != nil {
+			return "", derr
+		}
 		ctx.BlockStack = append(ctx.BlockStack, id)
 		defer func() { ctx.BlockStack = ctx.BlockStack[:len(ctx.BlockStack)-1] }()
 		var buf bytes.Buffer
@@ -757,10 +781,47 @@ func panelRenderer(ctx *core.RenderContext, resolve core.BlockResolver, set *jet
 	}
 }
 
+// bindNodeRenderFailure 为节点视图绑定唯一的渲染失败回调。
+func bindNodeRenderFailure(node *core.Node, view *core.NodeView, ctx *core.RenderContext) {
+	view.OnRenderFailure = func(caught any) string {
+		// 内层已经携带节点身份：原样重抛，不叠加外层节点。
+		if _, ok := core.RenderFailureNodeError(caught); ok {
+			panic(caught)
+		}
+		err := core.RenderFailureError(caught)
+		nodeID := node.ID
+		if view.NodeID != "" {
+			nodeID = view.NodeID
+		}
+		nodeType := node.Type
+		if view.Type != "" {
+			nodeType = view.Type
+		}
+		if ctx != nil && ctx.AllowIncomplete {
+			logger.Scene("build").
+				With("node_id", nodeID).
+				With("type", nodeType).
+				With("template", view.Template).
+				Error(err, "组件渲染失败，已替换为节点占位")
+			return ""
+		}
+		panic(&core.NodeRenderError{
+			NodeID: nodeID, NodeType: nodeType, Template: view.Template, Err: err,
+		})
+	}
+	if view.PlaceholderText == "" {
+		view.PlaceholderText = "待完善内容"
+		if ctx != nil {
+			view.PlaceholderText = ctx.Text("workbench.preview.incomplete", "待完善内容")
+		}
+	}
+}
+
 func renderView(set *jet.Set, root *core.NodeView, w io.Writer) error {
-	tpl, err := set.GetTemplate(root.Template)
+	// 根节点、扩展集合与菜单面板都经同一包装模板，不存在绕过隔离的第二条根渲染路径。
+	tpl, err := set.GetTemplate("_nodewrap")
 	if err != nil {
-		return fmt.Errorf("获取组件模板 %q 失败: %w", root.Template, err)
+		return fmt.Errorf("获取节点包装模板失败: %w", err)
 	}
 	return tpl.Execute(w, nil, root)
 }
