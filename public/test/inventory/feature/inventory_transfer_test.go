@@ -168,7 +168,7 @@ func TestTransferRequiresVoucherOnShipAndReceive(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨凭证")
@@ -231,7 +231,7 @@ func TestTransferUnknownAttachmentRollsBack(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨坏凭证")
@@ -268,7 +268,7 @@ func TestTransferFullChain(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	p := mustProduct(t, f, "调拨全链路")
@@ -341,7 +341,7 @@ func TestTransferUnclaimedStock(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	loose := createStock(t, f, from.ID, "TRANSFER_ORPHAN", 6, true)
@@ -424,7 +424,7 @@ func TestTransferAttachmentUniqueIndex(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 	p := mustProduct(t, f, "调拨凭证唯一")
 	v := f.firstVariant(t, p.ID)
@@ -458,7 +458,7 @@ func TestTransferCancelOnlyPending(t *testing.T) {
 	ctx := context.Background()
 	atts := &stubAttachments{known: map[int64]bool{1: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 	p := mustProduct(t, f, "调拨取消")
 	v := f.firstVariant(t, p.ID)

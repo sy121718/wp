@@ -230,12 +230,11 @@ func TestMailTagContactsReverseOrderNoDeadlock(t *testing.T) {
 // TestMailAccountTemplateCampaignBatchAtomic 覆盖账号 / 模板 / 活动的批量删除：
 // 混合缺失项整批拒绝；多行 DELETE 中途抛错时整条语句及其事务一并回滚。
 func TestMailAccountTemplateCampaignBatchAtomic(t *testing.T) {
-	f := newFixture(t)
+	f := newFixture(t, "batch-atomic-secret")
 	if f == nil {
 		return
 	}
 	ctx := context.Background()
-	f.svc.SetCipherSecret("batch-atomic-secret")
 
 	seedAccount := func(name, email string) uint64 {
 		t.Helper()

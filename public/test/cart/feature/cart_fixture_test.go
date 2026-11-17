@@ -100,7 +100,7 @@ func newCartFixtureWithGateway(t *testing.T, gateway cartcontract.PaymentGateway
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
-	inv.SetVariantWarehouseStocks(products)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	products.SetAvailabilityPort(inv)
 

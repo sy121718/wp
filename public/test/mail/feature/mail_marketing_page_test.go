@@ -1,16 +1,16 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	"go_wp/internal/middleware/adminctx"
+	mailhttp "go_wp/internal/module/mail/inbound/http"
+	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
-	"go_wp/internal/middleware/adminctx"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
-	"go_wp/internal/templates"
 
 	"github.com/gin-gonic/gin"
 )

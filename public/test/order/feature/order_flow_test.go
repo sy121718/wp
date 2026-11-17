@@ -94,7 +94,7 @@ func newOrderFixtureWithStock(t *testing.T, stock ordercontract.StockOperator) *
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
-	inv.SetVariantWarehouseStocks(products)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true,

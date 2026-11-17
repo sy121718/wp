@@ -275,12 +275,11 @@ func TestMailImportRollbackOnLateFailure(t *testing.T) {
 
 // TestMailBatchDeleteRejectsSendingCampaign 覆盖活动批量删除的拒绝事实与计数归零。
 func TestMailBatchDeleteRejectsSendingCampaign(t *testing.T) {
-	f := newFixture(t)
+	f := newFixture(t, "mail-batch-test-secret")
 	if f == nil {
 		return
 	}
 	ctx := context.Background()
-	f.svc.SetCipherSecret("mail-batch-test-secret")
 	acc, err := f.svc.CreateAccount(ctx, &maildto.SaveAccountReq{
 		Name: "营销账号", Purpose: mailmodel.AccountPurposeMarketing,
 		FromEmail: "news@clker.cn", Host: "mail.clker.cn", Port: 587, Password: "p",

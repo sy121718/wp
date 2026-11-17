@@ -33,8 +33,7 @@ func newMailFeatureFixture(t *testing.T) *mailFixture {
 	if db == nil {
 		return nil
 	}
-	svc := mailservice.NewService(db, "")
-	svc.SetCipherSecret("page-test-secret")
+	svc := mailservice.NewService(db, "page-test-secret")
 	loadMailFeatureWords(t, db)
 	return &mailFixture{svc: svc, db: db}
 }
@@ -116,8 +115,7 @@ func newMailPageFixture(t *testing.T) (*gin.Engine, *mailservice.Service) {
 	if db == nil {
 		return nil, nil
 	}
-	svc := mailservice.NewService(db, "")
-	svc.SetCipherSecret("page-test-secret")
+	svc := mailservice.NewService(db, "page-test-secret")
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 

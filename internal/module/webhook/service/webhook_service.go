@@ -41,10 +41,6 @@ func NewService(db *gorm.DB, cipherSecret string) *Service {
 	}
 }
 
-func (s *Service) SetCipherSecret(secret string) { s.cipherSecret = secret }
-
-func (s *Service) SetHTTPClient(c *http.Client) { s.client = c }
-
 var (
 	_ webhookcontract.EndpointService = (*Service)(nil)
 	_ webhookcontract.Dispatcher      = (*Service)(nil)

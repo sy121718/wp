@@ -52,7 +52,7 @@ func newGuardFixture(t *testing.T) *guardFixture {
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
-	inv.SetVariantWarehouseStocks(products)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 	products.SetInventory(inventorymodel.NewModel(db))
 	products.SetAvailabilityPort(inv)
 	sz, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{

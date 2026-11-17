@@ -24,7 +24,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	}
 	ctx := context.Background()
 	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	sz := f.createWarehouse(t, "SZ", "苏州仓", true)
@@ -137,7 +137,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	}
 
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", nil)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 	_, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{
 		ID: third.ID, Type: strPtr(inventoryenums.WarehouseTypeThirdParty),
@@ -167,7 +167,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 		t.Fatalf("引用名应作为凭据存在标志回显：%+v", ref.ThirdParty)
 	}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{

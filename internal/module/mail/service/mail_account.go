@@ -17,8 +17,6 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 )
 
-func (s *Service) SetCipherSecret(secret string) { s.cipherSecret = secret }
-
 func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (res *maildto.AccountItem, err error) {
 	if req == nil {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)

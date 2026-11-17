@@ -63,7 +63,7 @@ func newMDFixture(t *testing.T) *mdFixture {
 	inventory := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, changes, nil)
 	products.SetInventoryService(inventory)
-	inventory.SetVariantWarehouseStocks(products)
+	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 	purchase := purchaseservice.NewService(db, projects, nil, products, changes)
 	// JSON 出口的 message 从词库取词：把本用例库里的词条灌进缓存，
 	// 否则业务错误会退成归口文案（测试模板库只跑结构迁移，seed 由这里显式执行过）。

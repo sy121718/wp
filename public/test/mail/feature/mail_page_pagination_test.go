@@ -1,9 +1,9 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
 	"fmt"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,11 +12,11 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/net/html"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
+	"golang.org/x/net/html"
 )
 
 func newMailPaginationRouter(t *testing.T, f *mailFixture) *gin.Engine {

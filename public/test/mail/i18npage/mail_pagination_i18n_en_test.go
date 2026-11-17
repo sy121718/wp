@@ -83,8 +83,7 @@ func newMailI18nEnv(t *testing.T) (*gin.Engine, *mailservice.Service, *gorm.DB) 
 		t.Fatalf("初始化 i18n 缓存失败：%v", err)
 	}
 
-	svc := mailservice.NewService(db, "")
-	svc.SetCipherSecret("mail-i18n-page-test")
+	svc := mailservice.NewService(db, "mail-i18n-page-test")
 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()

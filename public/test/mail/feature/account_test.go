@@ -15,12 +15,7 @@ import (
 const testSecret = "unit-test-app-secret"
 
 func newAccountFixture(t *testing.T) *fixture {
-	f := newFixture(t)
-	if f == nil {
-		return nil
-	}
-	f.svc.SetCipherSecret(testSecret)
-	return f
+	return newFixture(t, testSecret)
 }
 
 func TestAccountRequiresCipherSecret(t *testing.T) {

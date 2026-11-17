@@ -79,7 +79,7 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, stubMasterDataChanges{}, nil)
 	products.SetInventoryService(inv)
-	inv.SetVariantWarehouseStocks(products)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	lookup, ok := any(inv).(inventorycontract.ProductStockLookup)
 	if !ok {

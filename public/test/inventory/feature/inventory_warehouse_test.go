@@ -89,7 +89,7 @@ func newInvFixture(t *testing.T) *invFixture {
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
-	inv.SetVariantWarehouseStocks(products)
+	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, purchasestock.New(inv, inv, inv), products, nil)
 	return &invFixture{

@@ -54,7 +54,7 @@ func TestTransferApproveThenShip(t *testing.T) {
 	}
 	ctx := context.Background()
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", &stubAttachments{known: map[int64]bool{1: true}})
-	f.inventory.SetVariantWarehouseStocks(f.products)
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.SetInventoryService(f.inventory)
 	_, stockID := mustTransferStock(t, f, from.ID, "调拨审批同意", 5)
 

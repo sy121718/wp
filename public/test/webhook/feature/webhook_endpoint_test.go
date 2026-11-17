@@ -20,8 +20,7 @@ import (
 func newWebhookEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	svc := webhookservice.NewService(db, "")
-	svc.SetCipherSecret("test-webhook-secret")
+	svc := webhookservice.NewService(db, "test-webhook-secret")
 
 	gin.SetMode(gin.TestMode)
 	e := gin.New()
@@ -88,8 +87,7 @@ func TestWebhookEnumsAreBusinessErrors(t *testing.T) {
 
 func TestWebhookDispatchWithoutEndpointIsNoop(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	svc := webhookservice.NewService(db, "")
-	svc.SetCipherSecret("test-webhook-secret")
+	svc := webhookservice.NewService(db, "test-webhook-secret")
 
 	n, err := svc.DispatchEvent(context.Background(), "order.paid", map[string]any{"orderNo": "SO-1"})
 	if err != nil {

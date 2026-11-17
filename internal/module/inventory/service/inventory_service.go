@@ -51,14 +51,7 @@ type InventoryLinkDeps struct {
 
 // Link 接齐库存的晚接端口；由 inventory 模块入口在商品模块就位后调用。
 func (s *Service) Link(d InventoryLinkDeps) {
-	s.SetVariantWarehouseStocks(d.VariantWarehouseStocks)
-}
-
-func (s *Service) SetVariantWarehouseStocks(refs productcontract.VariantWarehouseStockPort) {
-	if s == nil {
-		return
-	}
-	s.refs = refs
+	s.refs = d.VariantWarehouseStocks
 }
 
 var (

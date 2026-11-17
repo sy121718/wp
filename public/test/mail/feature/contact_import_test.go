@@ -23,14 +23,18 @@ type fixture struct {
 	db  *gorm.DB
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T, secrets ...string) *fixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {
 		return nil
 	}
+	secret := ""
+	if len(secrets) > 0 {
+		secret = secrets[0]
+	}
 	m := mailmodel.NewMailModel(db)
-	return &fixture{svc: mailservice.NewService(db, ""), m: m, db: db}
+	return &fixture{svc: mailservice.NewService(db, secret), m: m, db: db}
 }
 
 func TestContactTagsArrayRoundTrip(t *testing.T) {

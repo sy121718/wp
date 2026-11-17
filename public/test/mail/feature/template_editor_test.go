@@ -1,18 +1,18 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	maildto "go_wp/internal/module/mail/dto"
+	mailhttp "go_wp/internal/module/mail/inbound/http"
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	pageview "go_wp/pkg/view"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
-	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
-	"go_wp/internal/templates"
 
 	"github.com/gin-gonic/gin"
 )

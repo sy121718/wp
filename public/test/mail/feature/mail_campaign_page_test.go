@@ -1,14 +1,14 @@
 package feature
 
 import (
-	pageview "go_wp/pkg/view"
 	"context"
+	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
-	"go_wp/internal/templates"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
