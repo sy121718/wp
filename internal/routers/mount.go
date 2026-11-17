@@ -35,7 +35,6 @@ import (
 	"go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
-	mailservice "go_wp/internal/module/mail/service"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
@@ -63,7 +62,6 @@ import (
 	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
-	webhookservice "go_wp/internal/module/webhook/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/internal/pipeline"
@@ -96,8 +94,10 @@ func (a *assembly) mountModules() {
 	blueprints := blueprintMod.Service
 	buildMod := buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
 	builds := buildMod.Service
-	mail := mailservice.NewService(db, secret)
-	webhooks := webhookservice.NewService(db, secret)
+	mailMod := mailhttp.NewMailModule(mailhttp.MailConfig{DB: db, Secret: secret})
+	mail := mailMod.Service
+	webhookMod := webhookhttp.NewWebhookModule(webhookhttp.WebhookConfig{DB: db, Secret: secret})
+	webhooks := webhookMod.Service
 	pluginMod := pluginhttp.NewPluginModule(pluginhttp.PluginConfig{DB: db, Admin: admins})
 	plugins := pluginMod.Service
 	masterdataMod := masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
@@ -326,10 +326,8 @@ func (a *assembly) mountModules() {
 		Pages: pageSvc, Blocks: blocks, Dict: settings,
 	})
 	mediaMod.Setup(api, adminPages)
-	mailhttp.SetupMailRoutes(api, mail)
-	mailhttp.SetupTrackingRoutes(a.router, mail)
-	mailhttp.SetupMailPages(adminPages, mail)
-	webhookhttp.SetupWebhookRoutes(api, webhooks)
+	mailMod.Setup(api, a.router, adminPages)
+	webhookMod.Setup(api)
 	inventoryMod.Setup(inventoryhttp.InventorySetupDeps{
 		API: api, Registry: a.registry, AdminPages: adminPages,
 		Projects: projects, Products: products,
@@ -395,25 +393,19 @@ func (a *assembly) mountModules() {
 	if err := pageMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
-	mailTools, err := mailhttp.MCPTools(mail)
-	if err != nil {
-		panic(err)
-	}
-	if err := a.toolReg.RegisterAll(mailTools...); err != nil {
+	if err := mailMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	mediaMod.RegisterTaskHandlers(db)
-	webhookservice.RegisterWebhookTaskHandler(db, secret)
-	mailservice.RegisterMailTaskHandler(db, secret)
-	mailservice.RegisterMailTrackTaskHandler(db)
-	mailservice.RegisterMailAutomationTaskHandler(db, secret)
+	webhookMod.RegisterTaskHandlers(db)
+	mailMod.RegisterTaskHandlers(db)
 	a.tasks = append(a.tasks, analyticsMod.Tasks()...)
 	a.tasks = append(a.tasks, membershipMod.Tasks()...)
 	a.tasks = append(a.tasks, pluginMod.Tasks()...)
 	a.tasks = append(a.tasks, adminMod.Tasks()...)
 	a.tasks = append(a.tasks, buildMod.Tasks()...)
-	a.tasks = append(a.tasks, mailhttp.BackgroundTasks(mail)...)
-	a.tasks = append(a.tasks, webhookhttp.BackgroundTasks(webhooks)...)
+	a.tasks = append(a.tasks, mailMod.Tasks()...)
+	a.tasks = append(a.tasks, webhookMod.Tasks()...)
 	a.tasks = append(a.tasks, mediaMod.Tasks()...)
 	a.tasks = append(a.tasks, pageMod.Tasks()...)
 	a.tasks = append(a.tasks, presentationMod.Tasks()...)

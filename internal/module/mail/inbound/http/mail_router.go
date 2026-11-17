@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
 	mailservice "go_wp/internal/module/mail/service"
@@ -123,4 +126,56 @@ func BackgroundTasks(svc *mailservice.Service) []lifecycle.BackgroundTask {
 			return mailservice.StartMailAutomationScheduler(ctx, svc)
 		}},
 	}
+}
+
+// MailConfig 是 mail 模块构造自身所需的依赖。
+type MailConfig struct {
+	DB     *gorm.DB
+	Secret string
+}
+
+// MailModule 是 mail 模块的装配结果。
+type MailModule struct {
+	Service *mailservice.Service
+
+	secret string
+	tasks  []lifecycle.BackgroundTask
+}
+
+// NewMailModule 构造 mail 服务。
+func NewMailModule(c MailConfig) *MailModule {
+	svc := mailservice.NewService(c.DB, c.Secret)
+	return &MailModule{
+		Service: svc,
+		secret:  c.Secret,
+		tasks:   BackgroundTasks(svc),
+	}
+}
+
+// Setup 挂载 mail 的 API、追踪路由与后台页面。
+func (m *MailModule) Setup(api *mw.RouteGroup, router *gin.Engine, adminPages *gin.RouterGroup) {
+	SetupMailRoutes(api, m.Service)
+	SetupTrackingRoutes(router, m.Service)
+	SetupMailPages(adminPages, m.Service)
+}
+
+// RegisterTools 把 mail 的 MCP 工具注册到应用工具表。
+func (m *MailModule) RegisterTools(reg *mcp.Registry) error {
+	tools, err := MCPTools(m.Service)
+	if err != nil {
+		return err
+	}
+	return reg.RegisterAll(tools...)
+}
+
+// RegisterTaskHandlers 登记邮件相关队列处理器。
+func (m *MailModule) RegisterTaskHandlers(db *gorm.DB) {
+	mailservice.RegisterMailTaskHandler(db, m.secret)
+	mailservice.RegisterMailTrackTaskHandler(db)
+	mailservice.RegisterMailAutomationTaskHandler(db, m.secret)
+}
+
+// Tasks 交出 mail 的后台循环。
+func (m *MailModule) Tasks() []lifecycle.BackgroundTask {
+	return m.tasks
 }
