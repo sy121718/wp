@@ -19,8 +19,6 @@ import (
 	blueprinthttp "go_wp/internal/module/blueprint/inbound/http"
 	buildhttp "go_wp/internal/module/build/inbound/http"
 	carthttp "go_wp/internal/module/cart/inbound/http"
-	"go_wp/internal/module/cart/outbound/mockpaypal"
-	cartservice "go_wp/internal/module/cart/service"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	commentservice "go_wp/internal/module/comment/service"
 	contenthttp "go_wp/internal/module/content/inbound/http"
@@ -28,7 +26,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
-	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	"go_wp/internal/module/inventory/outbound/mediaatt"
 	"go_wp/internal/module/inventory/outbound/orderstock"
@@ -110,7 +107,10 @@ func (a *assembly) mountModules() {
 	if err != nil {
 		panic(err)
 	}
-	templates := contenttemplateservice.NewService(db, projects, entities)
+	contenttemplateMod := contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateConfig{
+		DB: db, Projects: projects, Entities: entities,
+	})
+	templates := contenttemplateMod.Service
 	blockMod := blockhttp.NewBlockModule(blockhttp.BlockConfig{DB: db, Projects: projects})
 	blocks := blockMod.Service
 	navigation := navigationservice.NewService(db, projects)
@@ -220,7 +220,6 @@ func (a *assembly) mountModules() {
 			Projects:      projects,
 		},
 	})
-	templates.SetInvalidator(ctports.NewDependencyInvalidator(a.fanout))
 	productMod.Link(productservice.ProductLinkDeps{
 		PurchaseChecker:        orders,
 		DependencyInvalidator:  a.fanout,
@@ -234,10 +233,16 @@ func (a *assembly) mountModules() {
 		ArchiveInstanceEnsurer: instances,
 		PublishedEntityLocator: instances,
 	})
-	cookieSecret, callbackSecret := carthttp.ResolveSecrets()
-	carts := cartservice.NewService(orders, products, products, mockpaypal.New(callbackSecret), cookieSecret, members, projects)
+	cartMod := carthttp.NewCartModule(carthttp.CartConfig{
+		Orders: orders, Product: products, Availability: products,
+		Membership: members, ShippingPolicy: projects,
+	})
 	productMod.RegisterSources(entities, collections)
-	templates.SetImpactSources(pageSvc, instances)
+	contenttemplateMod.Link(contenttemplatehttp.ContentTemplateLinkDeps{
+		Invalidator: ctports.NewDependencyInvalidator(a.fanout),
+		Pages:       pageSvc,
+		Instances:   instances,
+	})
 	projectMod.Link(projecthttp.ProjectLinkDeps{
 		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
 		TemplateExistence:  templates,
@@ -278,7 +283,6 @@ func (a *assembly) mountModules() {
 	publicationMod.Setup(api)
 	blueprintMod.Setup(api)
 	buildMod.Setup(api)
-	contenttemplatehttp.SetupContentTemplateRoutes(api, templates)
 	pluginMod.Setup(api, adminPages)
 	masterdataMod.Setup(api, adminPages)
 	membershipMod.Setup(api, adminPages)
@@ -303,8 +307,7 @@ func (a *assembly) mountModules() {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 	})
-	carthttp.SetupCartRoutes(a.router, a.registry, carts, users)
-	carthttp.SetupCartCallbackRoute(a.router, carts)
+	cartMod.Setup(carthttp.CartSetupDeps{Router: a.router, Registry: a.registry, Users: users})
 	contenthttp.SetupContentRoutes(api, content, collections)
 	contenthttp.SetupContentPages(adminPages, content, projects, templates, pageSvc, instances, i18n.NewContentWriter(db))
 	contenthttp.SetupContentPublicRoutes(a.router, contentservice.NewPublicSearchService(content, products, instances))
@@ -345,7 +348,10 @@ func (a *assembly) mountModules() {
 		Projects: projects, Templates: templates, Presentations: instances,
 		Pages: pageSvc, Content: content,
 	})
-	contenttemplatehttp.SetupContentTemplatePages(a.registry, adminPages, templates, projects, products, content)
+	contenttemplateMod.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
+		API: api, Registry: a.registry, AdminPages: adminPages,
+		Projects: projects, Products: products, Contents: content,
+	})
 	blockMod.Setup(api, a.registry, adminPages, pageSvc)
 	navigation.SetWritePorts(navigationservice.NewWriteDepsFromServices(pageSvc, instances, builds))
 	navigationWriter, err := navigation.NewTranslationWriterFor(navigationservice.TranslationWriterWiring{Pages: pageSvc, Instances: instances, Queue: builds, Content: i18n.NewContentWriter(db)})

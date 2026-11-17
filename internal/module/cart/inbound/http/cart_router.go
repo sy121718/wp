@@ -14,6 +14,12 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
+	"go_wp/internal/module/cart/outbound/mockpaypal"
+	cartservice "go_wp/internal/module/cart/service"
+	membershipcontract "go_wp/internal/module/membership/contract"
+	ordercontract "go_wp/internal/module/order/contract"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/auth"
@@ -139,4 +145,41 @@ func resolvePurposeSecret(configKey, purpose, sessionSecret string) string {
 	}
 	logger.Scene("init").Warn("未配置 " + configKey + "：" + purpose + "回退到会话密钥，轮换 auth.session_secret 会同时影响它；建议配置独立密钥（openssl rand -hex 32）")
 	return sessionSecret
+}
+
+// CartConfig 是 cart 模块构造自身所需的依赖。
+type CartConfig struct {
+	Orders         ordercontract.OrderService
+	Product        productcontract.VariantSnapshotPort
+	Availability   productcontract.VariantAvailabilityLookupPort
+	Membership     membershipcontract.Reader
+	ShippingPolicy projectcontract.ShippingPolicyReader
+}
+
+// CartModule 是 cart 模块的装配结果。
+type CartModule struct {
+	Service *cartservice.Service
+}
+
+// NewCartModule 构造 cart 服务；两个密钥由模块入口自行解析。
+func NewCartModule(c CartConfig) *CartModule {
+	cookieSecret, callbackSecret := ResolveSecrets()
+	return &CartModule{Service: cartservice.NewService(
+		c.Orders, c.Product, c.Availability,
+		mockpaypal.New(callbackSecret), cookieSecret,
+		c.Membership, c.ShippingPolicy,
+	)}
+}
+
+// CartSetupDeps 是挂载 cart 入口时需要的平台句柄。
+type CartSetupDeps struct {
+	Router   *gin.Engine
+	Registry *mw.Registry
+	Users    usercontract.UserService
+}
+
+// Setup 挂载购物车公开面与支付回调。
+func (m *CartModule) Setup(d CartSetupDeps) {
+	SetupCartRoutes(d.Router, d.Registry, m.Service, d.Users)
+	SetupCartCallbackRoute(d.Router, m.Service)
 }
