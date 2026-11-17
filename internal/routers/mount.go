@@ -2,6 +2,9 @@ package routers
 
 import (
 	"context"
+
+	"github.com/gin-gonic/gin"
+
 	"go_wp/config"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
@@ -44,14 +47,11 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
-	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
-	membershipservice "go_wp/internal/module/membership/service"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navsource "go_wp/internal/module/navigation/outbound/source"
 	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/module/order/outbound/currencydict"
-	orderservice "go_wp/internal/module/order/service"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pluginhttp "go_wp/internal/module/plugin/inbound/http"
@@ -125,7 +125,8 @@ func (a *assembly) mountModules() {
 	inventories := inventoryservice.NewService(db, projects, secret, mediaatt.New(media))
 	inventories.SetVariantWarehouseStocks(products)
 	products.SetInventoryService(inventories)
-	members := membershipservice.NewService(db, projects, nil)
+	membershipMod := membershiphttp.NewMembershipModule(membershiphttp.MembershipConfig{DB: db, Projects: projects})
+	members := membershipMod.Service
 	users := userservice.NewService(db, mail, cfg.GetString("app.name"))
 	var pages pagecontract.PageService
 	settings := sysconfigservice.NewService(db, func() {
@@ -135,10 +136,22 @@ func (a *assembly) mountModules() {
 		}
 	})
 	stock := orderstock.New(inventories)
-	orders := orderservice.NewService(db, products, stock, stock, users, webhooks, projects,
-		orderstock.NewWarehouseResolver(inventories), orderstock.NewWarehouseSource(inventories),
-		orderstock.NewShipProbe(inventories, products), currencydict.New(settings), members)
-	members.SetPurchaseSource(orders)
+	orderMod := orderhttp.NewOrderModule(orderhttp.OrderConfig{
+		DB:              db,
+		Product:         products,
+		Stock:           stock,
+		StockRows:       stock,
+		Guest:           users,
+		Webhooks:        webhooks,
+		Projects:        projects,
+		Warehouses:      orderstock.NewWarehouseResolver(inventories),
+		WarehouseSource: orderstock.NewWarehouseSource(inventories),
+		StockProbe:      orderstock.NewShipProbe(inventories, products),
+		Currencies:      currencydict.New(settings),
+		Membership:      members,
+		LinkMembership:  membershipMod.LinkPurchaseSource(),
+	})
+	orders := orderMod.Service
 	purchases := purchaseservice.NewService(db, projects, purchasestock.New(inventories, inventories, inventories), products, masterdata)
 	products.SetInventory(inventories)
 	products.SetAvailabilityPort(inventories)
@@ -247,21 +260,33 @@ func (a *assembly) mountModules() {
 	contenttemplatehttp.SetupContentTemplateRoutes(api, templates)
 	pluginhttp.SetupPluginRoutes(api, adminPages, plugins)
 	masterdatahttp.SetupMasterDataRoutes(api, adminPages, masterdata, projects)
-	membershiphttp.SetupMembershipRoutes(api, adminPages, members, projects)
+	membershipMod.Setup(api, adminPages)
 	if err := userhttp.SetupVisitorSessionStore(); err != nil {
 		panic(err)
 	}
 	userhttp.SetupUserRoutes(a.router, api, users)
 	userhttp.SetVisitorLoginProbe(users)
-	orderhttp.SetupOrderRoutes(api, orders)
-	orderhttp.SetupOrderPages(a.registry, adminPages, orders, projects, products, orderstock.NewWarehouseSource(inventories), settings, func(ctx context.Context, projectID string) (int, error) {
-		res, err := inventories.StockAlert(ctx, projectID)
-		if err != nil {
-			return 0, err
-		}
-		return int(res.Alert), nil
+	orderMod.Setup(orderhttp.OrderSetupDeps{
+		API:        api,
+		Registry:   a.registry,
+		Router:     a.router,
+		AdminPages: adminPages,
+		Projects:   projects,
+		Products:   products,
+		Warehouses: orderstock.NewWarehouseSource(inventories),
+		Dict:       settings,
+		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
+			res, err := inventories.StockAlert(ctx, projectID)
+			if err != nil {
+				return 0, err
+			}
+			return int(res.Alert), nil
+		},
+		PublicMiddleware: []gin.HandlerFunc{
+			userhttp.VisitorIdentityMiddleware(users),
+			userhttp.VisitorCSRFMiddleware(),
+		},
 	})
-	orderhttp.SetupOrderPublicRoutes(a.registry, a.router, orders, userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	carthttp.SetupCartRoutes(a.router, a.registry, carts, users)
 	carthttp.SetupCartCallbackRoute(a.router, carts)
 	contenthttp.SetupContentRoutes(api, content, collections)
@@ -325,7 +350,7 @@ func (a *assembly) mountModules() {
 	if err := commentmcp.RegisterCommentTools(a.toolReg, comments); err != nil {
 		panic(err)
 	}
-	if err := membershipmcp.RegisterMembershipTools(a.toolReg, members); err != nil {
+	if err := membershipMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	if err := usermcp.RegisterCustomerTools(a.toolReg, users); err != nil {
@@ -336,7 +361,7 @@ func (a *assembly) mountModules() {
 	}
 	producthttp.RegisterProductTools(a.toolReg, idem, products)
 	inventoryhttp.RegisterInventoryTools(a.toolReg, idem, inventories)
-	orderhttp.RegisterOrderTools(a.toolReg, idem, orders)
+	orderMod.RegisterTools(a.toolReg, idem)
 	blockMod.RegisterTools(a.toolReg, idem)
 	navigationhttp.RegisterNavigationTools(a.toolReg, navigation)
 	if err := pageMod.RegisterTools(a.toolReg); err != nil {
@@ -355,7 +380,7 @@ func (a *assembly) mountModules() {
 	mailservice.RegisterMailTrackTaskHandler(db)
 	mailservice.RegisterMailAutomationTaskHandler(db, secret)
 	a.tasks = append(a.tasks, analyticsservice.BackgroundTasks(analytics)...)
-	a.tasks = append(a.tasks, membershipservice.BackgroundTasks(members)...)
+	a.tasks = append(a.tasks, membershipMod.Tasks()...)
 	a.tasks = append(a.tasks, pluginservice.BackgroundTasks(plugins)...)
 	a.tasks = append(a.tasks, adminMod.Tasks()...)
 	a.tasks = append(a.tasks, buildhttp.BackgroundTasks(builds)...)

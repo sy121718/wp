@@ -40,6 +40,10 @@ type PurchaseSource interface {
 	SpentTotalsByUser(ctx context.Context, projectID string) (totals map[uint64]int64, err error)
 }
 
+// PurchaseSourceLink 由 order 模块在构造完成后调用，回接会员的消费额来源。
+// 这是 membership ↔ order 真环的晚接边，编译器强制由 order 的模块入口传入。
+type PurchaseSourceLink func(PurchaseSource)
+
 type RecalcPort interface {
 	// StartRecalcScheduler 返回的 stop 取消日结并等待在途一轮结束。
 	StartRecalcScheduler(ctx context.Context) func()

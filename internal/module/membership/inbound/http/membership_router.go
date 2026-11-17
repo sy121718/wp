@@ -2,9 +2,14 @@ package membershiphttp
 
 import (
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
+	membershipmcp "go_wp/internal/module/membership/inbound/mcp"
+	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/lifecycle"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 )
@@ -37,4 +42,50 @@ func SetupMembershipRoutes(api *mw.RouteGroup, adminPages *gin.RouterGroup,
 	g.POST("/recalc", pageview.HTMLFragment, handle.Recalc)
 
 	SetupMembershipPages(adminPages, member, projects)
+}
+
+// MembershipConfig 是 membership 模块构造自身所需的依赖。
+type MembershipConfig struct {
+	DB       *gorm.DB
+	Projects projectcontract.ProjectService
+}
+
+// MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
+type MembershipModule struct {
+	Service *membershipservice.Service
+
+	tasks    []lifecycle.BackgroundTask
+	projects projectcontract.ProjectService
+}
+
+// NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。
+func NewMembershipModule(c MembershipConfig) *MembershipModule {
+	svc := membershipservice.NewService(c.DB, c.Projects)
+	return &MembershipModule{
+		Service:  svc,
+		tasks:    membershipservice.BackgroundTasks(svc),
+		projects: c.Projects,
+	}
+}
+
+// LinkPurchaseSource 交出 membership ↔ order 真环的回边，由 order 模块入口调用。
+func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourceLink {
+	return func(src membershipcontract.PurchaseSource) {
+		m.Service.Link(membershipservice.LinkDeps{Purchases: src})
+	}
+}
+
+// Setup 挂载 membership 的 API 端点与后台页面。
+func (m *MembershipModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
+	SetupMembershipRoutes(api, adminPages, m.Service, m.projects)
+}
+
+// RegisterTools 把 membership 的 MCP 工具注册到应用工具表。
+func (m *MembershipModule) RegisterTools(reg *mcp.Registry) error {
+	return membershipmcp.RegisterMembershipTools(reg, m.Service)
+}
+
+// Tasks 交出 membership 的后台循环，启动与停止仍由应用启动层负责。
+func (m *MembershipModule) Tasks() []lifecycle.BackgroundTask {
+	return m.tasks
 }

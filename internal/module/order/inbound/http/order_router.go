@@ -5,12 +5,19 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
+	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	ordermcp "go_wp/internal/module/order/inbound/mcp"
 	orderservice "go_wp/internal/module/order/service"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
+	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -161,3 +168,68 @@ func requireVisitorOrderUser() gin.HandlerFunc {
 }
 
 // wireOrderStockPorts 延迟接线库存侧端口：仓库解析（必需）、发货探针与销售页告警（可选）。
+
+// OrderConfig 是 order 模块构造自身所需的依赖。
+type OrderConfig struct {
+	DB *gorm.DB
+
+	Product         productcontract.VariantSnapshotPort
+	Stock           ordercontract.StockOperator
+	StockRows       ordercontract.StockRowLocator
+	Guest           usercontract.GuestAccountProvisioner
+	Webhooks        webhookcontract.Dispatcher
+	Projects        projectcontract.ProjectService
+	Warehouses      ordercontract.WarehouseResolver
+	WarehouseSource ordercontract.ReturnWarehouseSource
+	StockProbe      ordercontract.ShipStockProbe
+	Currencies      ordercontract.CurrencyLister
+	Membership      membershipcontract.Reader
+
+	// LinkMembership 是 membership ↔ order 真环的回边，必填。
+	LinkMembership membershipcontract.PurchaseSourceLink
+}
+
+// OrderModule 是 order 模块的装配结果：Service 供其他模块共享。
+type OrderModule struct {
+	Service *orderservice.Service
+}
+
+// NewOrderModule 构造 order 服务，并在构造完成后回接 membership 的消费额来源。
+func NewOrderModule(c OrderConfig) *OrderModule {
+	if c.LinkMembership == nil {
+		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
+	}
+	svc := orderservice.NewService(c.DB, c.Product, c.Stock, c.StockRows, c.Guest,
+		c.Webhooks, c.Projects, c.Warehouses, c.WarehouseSource, c.StockProbe,
+		c.Currencies, c.Membership)
+	c.LinkMembership(svc)
+	return &OrderModule{Service: svc}
+}
+
+// OrderSetupDeps 是挂载 order 入口时需要的平台句柄与页面读口。
+type OrderSetupDeps struct {
+	API         *mw.RouteGroup
+	Registry    *mw.Registry
+	Router      *gin.Engine
+	AdminPages  *gin.RouterGroup
+	Projects    projectcontract.ProjectService
+	Products    productcontract.ProductService
+	Warehouses  ordercontract.ReturnWarehouseSource
+	Dict        sysconfigcontract.DictReader
+	StockAlerts func(ctx context.Context, projectID string) (int, error)
+
+	PublicMiddleware []gin.HandlerFunc
+}
+
+// Setup 挂载 order 的 API、后台页面与访客面。
+func (m *OrderModule) Setup(d OrderSetupDeps) {
+	SetupOrderRoutes(d.API, m.Service)
+	SetupOrderPages(d.Registry, d.AdminPages, m.Service, d.Projects, d.Products,
+		d.Warehouses, d.Dict, d.StockAlerts)
+	SetupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
+}
+
+// RegisterTools 把 order 的 MCP 工具注册到应用工具表。
+func (m *OrderModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyStore) {
+	RegisterOrderTools(tools, idem, m.Service)
+}

@@ -45,15 +45,19 @@ type Service struct {
 }
 
 // NewService 组合会员模型与跨模块端口。
-// 与订单互相依赖时，启动层在构造订单后、启动日结前通过 SetPurchaseSource 接齐。
-func NewService(db *gorm.DB, projects projectcontract.ProjectService,
-	purchases membershipcontract.PurchaseSource) *Service {
-	return &Service{model: membershipmodel.NewModel(db), projects: projects, purchases: purchases}
+// 消费额来源是 membership ↔ order 真环的晚接边，由 Link 在订单构造完成后回填。
+func NewService(db *gorm.DB, projects projectcontract.ProjectService) *Service {
+	return &Service{model: membershipmodel.NewModel(db), projects: projects}
 }
 
-// SetPurchaseSource 仅用于启动期接通会员与订单的循环端口；后台任务启动后不再更换。
-func (s *Service) SetPurchaseSource(source membershipcontract.PurchaseSource) {
-	s.purchases = source
+// LinkDeps 是会员模块的晚接依赖。
+type LinkDeps struct {
+	Purchases membershipcontract.PurchaseSource
+}
+
+// Link 接齐会员的消费额来源；由 order 模块入口在订单构造完成后调用。
+func (s *Service) Link(d LinkDeps) {
+	s.purchases = d.Purchases
 }
 
 var (
