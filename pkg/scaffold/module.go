@@ -258,21 +258,35 @@ func (s *Service) GetDemo(ctx context.Context, req *__NAME__dto.DemoReq) (res *_
 
 const moduleRouterTpl = `package __NAME__http
 
-// __NAME___router.go — 挂载已构造服务的 HTTP 入口。
+// __NAME___router.go — 模块公开装配入口。
 //
-// 挂载点：应用启动层构造服务后调用 Setup__PASCAL__Routes(rg, svc)。
-// rg 的用途（受保护 / 页面）由应用提供；认证与 Casbin 必须已由应用挂好，
-// 骨架不重复装配认证器。
+// 模块自己构造 Service、挂路由；应用组合根只调用 NewModule 与 Setup。
 
 import (
-	__NAME__contract "__MODULE__/internal/module/__NAME__/contract"
+	"gorm.io/gorm"
+
+	__NAME__service "__MODULE__/internal/module/__NAME__/service"
 	"__MODULE__/pkg/middleware"
 )
 
-// Setup__PASCAL__Routes 只挂路由，服务由启动层构造。
-func Setup__PASCAL__Routes(rg *middleware.RouteGroup, svc __NAME__contract.__PASCAL__Service) {
+// ModuleConfig 是模块构造自身所需的依赖。
+type ModuleConfig struct {
+	DB *gorm.DB
+}
 
-	handle := NewHandle(svc)
+// Module 是模块的装配结果：Service 供其他模块共享。
+type Module struct {
+	Service *__NAME__service.Service
+}
+
+// NewModule 构造模块；本模块 Model 在 service.NewService 内部组合。
+func NewModule(c ModuleConfig) *Module {
+	return &Module{Service: __NAME__service.NewService(c.DB)}
+}
+
+// Setup 挂载模块的 HTTP 入口。
+func (m *Module) Setup(rg *middleware.RouteGroup) {
+	handle := NewHandle(m.Service)
 	g := rg.Group("/__NAME__")
 	g.GET("/demo", handle.GetDemo)
 }
@@ -327,14 +341,16 @@ const moduleReadmeTpl = "# __NAME__ 模块骨架\n" + `
 - model/     数据访问（只暴露本模块表的具名读方法，不暴露 DB）
 - enums/     模块权限点（业务错误与消息复用 pkg/enums 与词库）
 - service/   业务服务（实现契约，映射 400 / 404 业务错误）
-- inbound/http/  路由自装配 + handler（JSON 数据出口）
+- inbound/http/  模块公开入口（NewModule + Setup）与 handler（JSON 数据出口）
 
 ## 装配触点（骨架不自动接线，需人工正式接入）
 
-1. 路由挂载：应用装配层在登记索引 ` + "`Registry.Freeze()`" + ` 之前调用
-   ` + "`http.Setup__PASCAL__Routes(rg, db)`" + `；` + "`rg`" + ` 是应用提供的 ` + "`*middleware.RouteGroup`" + `，
+1. 路由挂载：应用组合根调用 ` + "`mod := http.NewModule(http.ModuleConfig{DB: db})`" + `，
+   再调用 ` + "`mod.Setup(rg)`" + `；` + "`rg`" + ` 是应用提供的 ` + "`*middleware.RouteGroup`" + `，
    调用方必须已经挂好认证与 Casbin，骨架不重复装配认证器。
-2. 权限目录：` + "`__NAME__:demo_read`" + ` 需按项目权限迁移流程正式登记（人工接入）。
-3. 迁移注册：建表 SQL 加入项目迁移目录并顺延编号（人工接入）。
-4. 路由与权限登记完成后由装配层冻结本次索引（` + "`Registry.Freeze()`" + `）；冻结后注册会明确失败。
+2. 共享实例：如果其他模块需要本模块的 ` + "`Service`" + `，组合根把 ` + "`mod.Service`" + ` 传过去。
+3. 权限目录：` + "`__NAME__:demo_read`" + ` 需按项目权限迁移流程正式登记（人工接入）。
+4. 迁移注册：建表 SQL 加入项目迁移目录并顺延编号（人工接入）。
+5. 后台任务 / MCP：如模块需要，在路由文件增加 ` + "`Tasks()`" + ` / ` + "`RegisterTools()`" + `，
+   由组合根统一启动与注册；不要在模块内直接启动任务。
 `
