@@ -4,10 +4,20 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
+	contentmcp "go_wp/internal/module/content/inbound/mcp"
+	contentservice "go_wp/internal/module/content/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	pagecontract "go_wp/internal/module/page/contract"
+	presentationcontract "go_wp/internal/module/presentation/contract"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/i18n"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 )
 
@@ -42,4 +52,65 @@ func SetupContentPublicRoutes(engine *gin.Engine, reader contentcontract.PublicS
 	mw.NewRouteGroup(engine.Group("")).GET("/api/site/search",
 		builtin.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
+}
+
+// ContentConfig 是 content 模块构造自身所需的依赖。
+type ContentConfig struct {
+	DB *gorm.DB
+
+	Invalidator contentcontract.DependencyInvalidator
+	Store       i18n.ContentStore
+}
+
+// ContentModule 是 content 模块的装配结果；集合源与实体源注册表由模块持有。
+type ContentModule struct {
+	Service *contentservice.Service
+
+	Collections core.CollectionRegistry
+	Entities    core.EntitySourceRegistry
+
+	db *gorm.DB
+}
+
+// NewContentModule 构造 content 服务与两份构建期注册表。
+func NewContentModule(c ContentConfig) (*ContentModule, error) {
+	svc := contentservice.NewService(c.DB, c.Invalidator, c.Store)
+	collections, err := contentservice.NewCollectionRegistry(svc)
+	if err != nil {
+		return nil, err
+	}
+	entities, err := contentservice.NewEntitySourceRegistry(svc)
+	if err != nil {
+		return nil, err
+	}
+	return &ContentModule{
+		Service: svc, Collections: collections, Entities: entities, db: c.DB,
+	}, nil
+}
+
+// ContentSetupDeps 是挂载 content 入口时需要的平台句柄与页面读口。
+type ContentSetupDeps struct {
+	API               *mw.RouteGroup
+	Router            *gin.Engine
+	AdminPages        *gin.RouterGroup
+	Projects          projectcontract.ProjectService
+	Templates         contenttemplatecontract.ContentTemplateService
+	Pages             pagecontract.PageService
+	Instances         presentationcontract.PresentationService
+	SearchProducts    productcontract.SearchPort
+	PublishedEntities presentationcontract.PublishedEntityIndex
+}
+
+// Setup 挂载 content 的 API、后台页面与访客检索。
+func (m *ContentModule) Setup(d ContentSetupDeps) {
+	SetupContentRoutes(d.API, m.Service, m.Collections)
+	SetupContentPages(d.AdminPages, m.Service, d.Projects, d.Templates, d.Pages, d.Instances,
+		i18n.NewContentWriter(m.db))
+	SetupContentPublicRoutes(d.Router,
+		contentservice.NewPublicSearchService(m.Service, d.SearchProducts, d.PublishedEntities))
+}
+
+// RegisterTools 把 content 的 MCP 工具注册到应用工具表。
+func (m *ContentModule) RegisterTools(reg *mcp.Registry, idem mcp.IdempotencyStore) error {
+	return contentmcp.RegisterContentTools(reg, m.Service, idem)
 }

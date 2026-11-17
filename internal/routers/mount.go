@@ -22,8 +22,6 @@ import (
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	commentservice "go_wp/internal/module/comment/service"
 	contenthttp "go_wp/internal/module/content/inbound/http"
-	contentmcp "go_wp/internal/module/content/inbound/mcp"
-	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	ctports "go_wp/internal/module/contenttemplate/outbound/ports"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
@@ -95,15 +93,15 @@ func (a *assembly) mountModules() {
 	masterdataMod := masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataConfig{DB: db, Projects: projects})
 	masterdata := masterdataMod.Service
 	store := i18n.NewDBContentStore(db)
-	content := contentservice.NewService(db, a.fanout, store)
-	collections, err := contentservice.NewCollectionRegistry(content)
+	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentConfig{
+		DB: db, Invalidator: a.fanout, Store: store,
+	})
 	if err != nil {
 		panic(err)
 	}
-	entities, err := contentservice.NewEntitySourceRegistry(content)
-	if err != nil {
-		panic(err)
-	}
+	content := contentMod.Service
+	collections := contentMod.Collections
+	entities := contentMod.Entities
 	contenttemplateMod := contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateConfig{
 		DB: db, Projects: projects, Entities: entities,
 	})
@@ -304,9 +302,11 @@ func (a *assembly) mountModules() {
 		},
 	})
 	cartMod.Setup(carthttp.CartSetupDeps{Router: a.router, Registry: a.registry, Users: users})
-	contenthttp.SetupContentRoutes(api, content, collections)
-	contenthttp.SetupContentPages(adminPages, content, projects, templates, pageSvc, instances, i18n.NewContentWriter(db))
-	contenthttp.SetupContentPublicRoutes(a.router, contentservice.NewPublicSearchService(content, products, instances))
+	contentMod.Setup(contenthttp.ContentSetupDeps{
+		API: api, Router: a.router, AdminPages: adminPages,
+		Projects: projects, Templates: templates, Pages: pageSvc,
+		Instances: instances, SearchProducts: products, PublishedEntities: instances,
+	})
 	commentMod.Setup(api, adminPages, projects)
 	analyticsMod.Setup(a.router, api, adminPages, projects)
 	aihttp.SetupAIRoutes(api, adminPages, a.router, ai, sessions, tokens, a.toolReg, settings, permDirectory, perms, recorder)
@@ -389,7 +389,7 @@ func (a *assembly) mountModules() {
 	if err := userMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
-	if err := contentmcp.RegisterContentTools(a.toolReg, content, idem); err != nil {
+	if err := contentMod.RegisterTools(a.toolReg, idem); err != nil {
 		panic(err)
 	}
 	productMod.RegisterTools(a.toolReg, idem)
