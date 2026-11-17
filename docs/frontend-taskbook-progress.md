@@ -52,3 +52,33 @@
 - 分支偏差：实施未在 main 上（原因见基线）。
 - Jet golden 因默认值与 `.sky-render-failed` 规则按预期变化后重新生成；差异仅见卡片/信息框默认文案与图片/图集默认尺寸，属 T1 预期行为。
 - 富媒体测试夹具显式补 `mode=richtext`；此前依赖零值语义，服务端默认值生效后该依赖不再成立。
+
+### 批 2：T11 统一失败出口接线
+
+- commit：`acf18ddd9ff2378d9d8a5ef4ffe03f75cc29f1a1`
+- 状态：完成。
+
+#### 改动
+
+- `internal/module/**/inbound/http` 与 `internal/routers`：743 处直接失败写入改为 `pageview.FailScene` / `FailStatus` / `FailParam` / `FailMessage`；`response.ErrorAuto` 等旧入口在 handler/routers 静态候选归零。
+- `pkg/view/success.go`：新增 `FailParam`（共享 `sysErrBadParam` + 400），对应旧 `response.ParamError` 无参形态。
+- `pkg/facing/text.go`：新增 `TextError` / `NewText` / `MessageTextOf`，承载调用方已按请求语言完成取词与参数替换的受控整句。
+- `pkg/view/failure.go`：无 HTML 失败出口时识别 `TextError`，保留整句与状态，不再二次取词。
+- navigation 明细继续按 `navigationErrText` 的 `key: tail` 协议输出；workbench 编译拒绝、`{type}` 替换、检查器 500 与模板/实例出口保持原状态与文案。
+- 更新 `pkg/response/error_auto_coverage_ledger_test.go` 扫描统一出口消费者，并同时核验模块内路由测试；补充 `pkg/view` TextError/FailParam 测试、cart 与 i18n 真实路由失败测试，更新 workbench 出口守卫测试。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go test ./pkg/view/ -run 'TestFailureProtocol\|TestDataRouteCannotBecomeHTML\|TestFailureWriter' -v` | 通过 |
+| `go test ./pkg/response/ -run 'TestErrorAuto\|TestBadRequestForPage' -v` | 通过 |
+| `go test ./internal/module/... ./internal/routers/... ./pkg/view/... ./pkg/response/...` | 通过 |
+| 静态候选扫描（module inbound/http + routers） | 剩余 0 |
+| `bash scripts/check-no-internal-error-leak.sh` | 通过 |
+| `go build ./...` | 通过 |
+
+#### 遗留问题
+
+- 少数 handler 原本预先取词的受控整句（workbench 编译拒绝、`{type}` 替换）以 `facing.TextError` 交付，未改成 key+参数的结构化载荷；行为保持一致，后续可随词条带占位符原生化。
+- 路由接线验收以 navigation/workbench/cart/i18n/block/content/user/mail/page/product 等现有包内路由测试为主；未逐个 742 处建立独立 route 身份清单文件，实际验证按“注册链 + 替换形态”分组执行。
