@@ -4,10 +4,15 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
+	masterdatacontract "go_wp/internal/module/masterdata/contract"
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
@@ -228,4 +233,42 @@ func (h *Handle) ListPurchaseHistory(c *gin.Context) {
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
+}
+
+// PurchaseConfig 是 purchase 模块构造自身所需的依赖。
+type PurchaseConfig struct {
+	DB *gorm.DB
+
+	Projects    projectcontract.ProjectService
+	Stock       purchasecontract.StockPort
+	VariantCost productcontract.VariantCostPort
+	MasterData  masterdatacontract.MasterDataService
+}
+
+// PurchaseModule 是 purchase 模块的装配结果。
+type PurchaseModule struct {
+	Service *purchaseservice.Service
+}
+
+// NewPurchaseModule 构造 purchase 服务。
+func NewPurchaseModule(c PurchaseConfig) *PurchaseModule {
+	return &PurchaseModule{
+		Service: purchaseservice.NewService(c.DB, c.Projects, c.Stock, c.VariantCost, c.MasterData),
+	}
+}
+
+// PurchaseSetupDeps 是挂载 purchase 入口时需要的平台句柄与页面读口。
+type PurchaseSetupDeps struct {
+	API        *mw.RouteGroup
+	Registry   *mw.Registry
+	AdminPages *gin.RouterGroup
+	Stock      purchasecontract.StockPort
+	Projects   projectcontract.ProjectService
+	Catalog    purchasecontract.VariantCatalog
+}
+
+// Setup 挂载 purchase 的 API 与后台页面。
+func (m *PurchaseModule) Setup(d PurchaseSetupDeps) {
+	SetupPurchaseRoutes(d.API, m.Service)
+	SetupPurchasePages(d.Registry, d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog)
 }

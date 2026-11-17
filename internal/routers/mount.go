@@ -13,8 +13,6 @@ import (
 	aimcp "go_wp/internal/module/ai/inbound/mcp"
 	aiservice "go_wp/internal/module/ai/service"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
-	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
-	analyticsservice "go_wp/internal/module/analytics/service"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	blockservice "go_wp/internal/module/block/service"
@@ -40,7 +38,6 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
-	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navsource "go_wp/internal/module/navigation/outbound/source"
@@ -58,13 +55,10 @@ import (
 	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projecthttp "go_wp/internal/module/project/inbound/http"
-	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
-	purchaseservice "go_wp/internal/module/purchase/service"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
-	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermcp "go_wp/internal/module/user/inbound/mcp"
 	userservice "go_wp/internal/module/user/service"
@@ -90,12 +84,14 @@ func (a *assembly) mountModules() {
 	secret := cfg.GetString("app.secret")
 	adminMod := adminhttp.NewAdminModule(adminhttp.AdminConfig{DB: db})
 	admins := adminMod.Service
-	projects := projectservice.NewService(db)
+	projectMod := projecthttp.NewProjectModule(projecthttp.ProjectConfig{DB: db})
+	projects := projectMod.Service
 	artifactMod := artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
 	artifacts := artifactMod.Service
 	publicationMod := publicationhttp.NewPublicationModule(publicationhttp.PublicationConfig{DB: db})
 	publications := publicationMod.Service
-	media := mediaservice.NewService(db)
+	mediaMod := mediahttp.NewMediaModule(mediahttp.MediaConfig{DB: db})
+	media := mediaMod.Service
 	blueprintMod := blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintConfig{DB: db})
 	blueprints := blueprintMod.Service
 	buildMod := buildhttp.NewBuildModule(buildhttp.BuildConfig{DB: db})
@@ -138,12 +134,16 @@ func (a *assembly) mountModules() {
 	members := membershipMod.Service
 	users := userservice.NewService(db, mail, cfg.GetString("app.name"))
 	var pages pagecontract.PageService
-	settings := sysconfigservice.NewService(db, func() {
-		i18n.Invalidate()
-		if err := pages.MarkStaleForI18n(context.Background()); err != nil {
-			logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
-		}
+	sysconfigMod := sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigConfig{
+		DB: db,
+		OnChanged: func() {
+			i18n.Invalidate()
+			if err := pages.MarkStaleForI18n(context.Background()); err != nil {
+				logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
+			}
+		},
 	})
+	settings := sysconfigMod.Service
 	stock := orderstock.New(inventories)
 	orderMod := orderhttp.NewOrderModule(orderhttp.OrderConfig{
 		DB:              db,
@@ -161,7 +161,13 @@ func (a *assembly) mountModules() {
 		LinkMembership:  membershipMod.LinkPurchaseSource(),
 	})
 	orders := orderMod.Service
-	purchases := purchaseservice.NewService(db, projects, purchasestock.New(inventories, inventories, inventories), products, masterdata)
+	purchaseMod := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseConfig{
+		DB:          db,
+		Projects:    projects,
+		Stock:       purchasestock.New(inventories, inventories, inventories),
+		VariantCost: products,
+		MasterData:  masterdata,
+	})
 	countries := checkoutcountries.New(settings)
 	pageMod := pagehttp.NewPageModule(pagehttp.PageModuleConfig{
 		DB:                db,
@@ -201,7 +207,7 @@ func (a *assembly) mountModules() {
 		Plugins:           plugins,
 	})
 	instances := presentationMod.Service
-	media.SetStaleMarkers(pageSvc, instances)
+	mediaMod.Link(pageSvc, instances)
 	navigation.SetMenuStaleDispatcher(pipeline.NewMenuStaleAdapter(a.fanout))
 	navigation.SetSourceResolver(navsource.New(pageSvc, content, instances, blocks))
 	blockMod.Link(blockservice.BlockLinkDeps{
@@ -231,13 +237,18 @@ func (a *assembly) mountModules() {
 	carts := cartservice.NewService(orders, products, products, mockpaypal.New(callbackSecret), cookieSecret, members, projects)
 	productMod.RegisterSources(entities, collections)
 	templates.SetImpactSources(pageSvc, instances)
-	projects.SetStructureTemplateOptionsPort(ctports.NewStructureTemplateOptions(templates))
-	projects.SetTemplateExistencePort(templates)
-	projects.SetLocaleRetirePort(pageSvc)
+	projectMod.Link(projecthttp.ProjectLinkDeps{
+		StructureTemplates: ctports.NewStructureTemplateOptions(templates),
+		TemplateExistence:  templates,
+		LocaleRetire:       pageSvc,
+	})
 	commentMod := commenthttp.NewCommentModule(commenthttp.CommentConfig{
 		DB: db, EntityTypes: commentservice.EntityTypes(), Policy: products,
 	})
-	analytics := analyticsservice.NewService(db, projects, secret)
+	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsConfig{
+		DB: db, Projects: projects, Pepper: secret,
+	})
+	analytics := analyticsMod.Service
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, secret, calls)
 	perms := aihttp.PermIndexFromPolicy()
@@ -261,9 +272,7 @@ func (a *assembly) mountModules() {
 	adminMod.Setup(a.router, mw.NewRouteGroupIn(a.registry, a.api), adminPages,
 		strings.EqualFold(cfg.GetString("server.mode"), "debug"),
 		adminhttp.AdminPageDeps{Pages: pageSvc, Dict: settings})
-	sysconfighttp.RegisterI18nValueLoader(settings)
-	sysconfighttp.SetupSysConfigRoutes(api, settings)
-	sysconfighttp.SetupSysConfigPages(adminPages, sysconfighttp.NewAdminHandle(settings))
+	sysconfigMod.Setup(api, adminPages)
 	artifactMod.Setup(api)
 	publicationMod.Setup(api)
 	blueprintMod.Setup(api)
@@ -304,7 +313,7 @@ func (a *assembly) mountModules() {
 	contenthttp.SetupContentPages(adminPages, content, projects, templates, pageSvc, instances, i18n.NewContentWriter(db))
 	contenthttp.SetupContentPublicRoutes(a.router, contentservice.NewPublicSearchService(content, products, instances))
 	commentMod.Setup(api, adminPages, projects)
-	analyticshttp.SetupAnalyticsRoutes(a.router, api, adminPages, analytics, projects)
+	analyticsMod.Setup(a.router, api, adminPages, projects)
 	aihttp.SetupAIRoutes(api, adminPages, a.router, ai, sessions, tokens, a.toolReg, settings, permDirectory, perms, recorder)
 	workbenchHandle := workbenchhttp.New(workbench, pageSvc, projects, collections, instances, blueprints)
 	workbenchHandle.SetNavigationPicker(navigation)
@@ -312,10 +321,11 @@ func (a *assembly) mountModules() {
 	workbenchHandle.SetOverviewPorts(orders, analytics, pageSvc, settings)
 	workbenchhttp.SetupWorkbenchRoutes(workbenchPages, workbenchHandle)
 	userhttp.SetupCustomerPages(adminPages, users, orders, projects, members, orders, orders, orders, orders, members, members)
-	projecthttp.SetupProjectRoutes(api, projects)
-	projecthttp.SetupProjectPages(adminPages, workbenchPages, projects, pageSvc, blocks, settings)
-	mediahttp.SetupMediaRoutes(api, media)
-	mediahttp.SetupMediaPages(adminPages)
+	projectMod.Setup(projecthttp.ProjectSetupDeps{
+		API: api, AdminPages: adminPages, WorkbenchPages: workbenchPages,
+		Pages: pageSvc, Blocks: blocks, Dict: settings,
+	})
+	mediaMod.Setup(api, adminPages)
 	mailhttp.SetupMailRoutes(api, mail)
 	mailhttp.SetupTrackingRoutes(a.router, mail)
 	mailhttp.SetupMailPages(adminPages, mail)
@@ -324,8 +334,11 @@ func (a *assembly) mountModules() {
 		API: api, Registry: a.registry, AdminPages: adminPages,
 		Projects: projects, Products: products,
 	})
-	purchasehttp.SetupPurchaseRoutes(api, purchases)
-	purchasehttp.SetupPurchasePages(a.registry, adminPages, purchases, purchasestock.New(inventories, inventories, inventories), projects, purchasestock.NewCatalog(products, inventories))
+	purchaseMod.Setup(purchasehttp.PurchaseSetupDeps{
+		API: api, Registry: a.registry, AdminPages: adminPages,
+		Stock:    purchasestock.New(inventories, inventories, inventories),
+		Projects: projects, Catalog: purchasestock.NewCatalog(products, inventories),
+	})
 	productMod.Setup(producthttp.ProductSetupDeps{
 		API: api, Router: a.router, Registry: a.registry, AdminPages: adminPages,
 		Projects: projects, Templates: templates, Presentations: instances,
@@ -359,7 +372,7 @@ func (a *assembly) mountModules() {
 	if err := aimcp.Register(a.toolReg, func(name string) bool { _, ok := a.toolReg.Lookup(name); return ok }); err != nil {
 		panic(err)
 	}
-	if err := analyticsmcp.RegisterTrafficTools(a.toolReg, analytics); err != nil {
+	if err := analyticsMod.RegisterTools(a.toolReg); err != nil {
 		panic(err)
 	}
 	if err := commentMod.RegisterTools(a.toolReg); err != nil {
@@ -389,19 +402,19 @@ func (a *assembly) mountModules() {
 	if err := a.toolReg.RegisterAll(mailTools...); err != nil {
 		panic(err)
 	}
-	mediaservice.RegisterVariantTaskHandler(db)
+	mediaMod.RegisterTaskHandlers(db)
 	webhookservice.RegisterWebhookTaskHandler(db, secret)
 	mailservice.RegisterMailTaskHandler(db, secret)
 	mailservice.RegisterMailTrackTaskHandler(db)
 	mailservice.RegisterMailAutomationTaskHandler(db, secret)
-	a.tasks = append(a.tasks, analyticsservice.BackgroundTasks(analytics)...)
+	a.tasks = append(a.tasks, analyticsMod.Tasks()...)
 	a.tasks = append(a.tasks, membershipMod.Tasks()...)
 	a.tasks = append(a.tasks, pluginMod.Tasks()...)
 	a.tasks = append(a.tasks, adminMod.Tasks()...)
 	a.tasks = append(a.tasks, buildMod.Tasks()...)
 	a.tasks = append(a.tasks, mailhttp.BackgroundTasks(mail)...)
 	a.tasks = append(a.tasks, webhookhttp.BackgroundTasks(webhooks)...)
-	a.tasks = append(a.tasks, mediahttp.BackgroundTasks(media)...)
+	a.tasks = append(a.tasks, mediaMod.Tasks()...)
 	a.tasks = append(a.tasks, pageMod.Tasks()...)
 	a.tasks = append(a.tasks, presentationMod.Tasks()...)
 

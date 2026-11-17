@@ -4,10 +4,15 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	analyticsmcp "go_wp/internal/module/analytics/inbound/mcp"
+	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/lifecycle"
+	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 )
 
@@ -36,4 +41,43 @@ func SetupAnalyticsRoutes(engine *gin.Engine, api *mw.RouteGroup, adminPages *gi
 	}
 
 	SetupAnalyticsPages(adminPages, svc, projects)
+}
+
+// AnalyticsConfig 是 analytics 模块构造自身所需的依赖。
+type AnalyticsConfig struct {
+	DB       *gorm.DB
+	Projects projectcontract.ProjectService
+	Pepper   string
+}
+
+// AnalyticsModule 是 analytics 模块的装配结果。
+type AnalyticsModule struct {
+	Service *analyticsservice.Service
+
+	tasks []lifecycle.BackgroundTask
+}
+
+// NewAnalyticsModule 构造 analytics 服务。
+func NewAnalyticsModule(c AnalyticsConfig) *AnalyticsModule {
+	svc := analyticsservice.NewService(c.DB, c.Projects, c.Pepper)
+	return &AnalyticsModule{
+		Service: svc,
+		tasks:   analyticsservice.BackgroundTasks(svc),
+	}
+}
+
+// Setup 挂载 analytics 的采集入口与后台页面。
+func (m *AnalyticsModule) Setup(engine *gin.Engine, api *mw.RouteGroup,
+	adminPages *gin.RouterGroup, projects projectcontract.ProjectService) {
+	SetupAnalyticsRoutes(engine, api, adminPages, m.Service, projects)
+}
+
+// RegisterTools 把 analytics 的 MCP 工具注册到应用工具表。
+func (m *AnalyticsModule) RegisterTools(reg *mcp.Registry) error {
+	return analyticsmcp.RegisterTrafficTools(reg, m.Service)
+}
+
+// Tasks 交出 analytics 的后台循环。
+func (m *AnalyticsModule) Tasks() []lifecycle.BackgroundTask {
+	return m.tasks
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
@@ -64,4 +65,27 @@ func (h *AdminHandle) APISave(c *gin.Context) {
 		return
 	}
 	response.SuccessWithMessage(c, sysconfigenums.MsgGroupSaved, res)
+}
+
+// SysConfigConfig 是 sysconfig 模块构造自身所需的依赖。
+type SysConfigConfig struct {
+	DB        *gorm.DB
+	OnChanged func()
+}
+
+// SysConfigModule 是 sysconfig 模块的装配结果。
+type SysConfigModule struct {
+	Service *sysconfigservice.Service
+}
+
+// NewSysConfigModule 构造 sysconfig 服务。
+func NewSysConfigModule(c SysConfigConfig) *SysConfigModule {
+	return &SysConfigModule{Service: sysconfigservice.NewService(c.DB, c.OnChanged)}
+}
+
+// Setup 登记 i18n 读数来源，并挂载 sysconfig 的 API 与后台页面。
+func (m *SysConfigModule) Setup(api *mw.RouteGroup, adminPages *gin.RouterGroup) {
+	RegisterI18nValueLoader(m.Service)
+	SetupSysConfigRoutes(api, m.Service)
+	SetupSysConfigPages(adminPages, NewAdminHandle(m.Service))
 }
