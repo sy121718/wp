@@ -45,7 +45,7 @@
                     {{end}}
                 </select>
                 <noscript><button type="submit" class="btn btn-sm">{{ t("trNoJsSwitch", "切换") }}</button></noscript>
-                <span class="badge badge-mute">{{t("trProgress", "完成度 {done} / {total} 条", map("done", .Translations.Done, "total", .Translations.Total))}}</span>
+                {{include "../partials/badge.html" badge("mute", t("trProgress", "完成度 {done} / {total} 条", map("done", .Translations.Done, "total", .Translations.Total)))}}
                 {{end}}
                 {{if .Translations.ProductID}}<a class="btn btn-sm btn-secondary" href="/admin/products/translations?project={{.Translations.ProjectID}}">{{ t("trViewProj", "查看整个工程") }}</a>{{end}}
             </form>
@@ -109,7 +109,7 @@
 
         {{range _, g := .Translations.Groups}}
         <section class="card card-body">
-            <h2 class="card-title mb-lg">{{include "translation_entity_name.html" map("EntityType", g.EntityType)}} · {{g.EntityName}} <span class="badge badge-mute">{{t("trGroupInfo", "（{count} 条 · {type}）", map("count", len(g.Rows), "type", g.EntityType))}}</span></h2>
+            <h2 class="card-title mb-lg">{{include "translation_entity_name.html" map("EntityType", g.EntityType)}} · {{g.EntityName}} {{include "../partials/badge.html" badge("mute", t("trGroupInfo", "（{count} 条 · {type}）", map("count", len(g.Rows), "type", g.EntityType)))}}</h2>
             <div class="table-wrap">
                 <table class="data-table data-table-wide tr-table">
                     <thead>

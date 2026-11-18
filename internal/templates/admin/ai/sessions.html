@@ -255,7 +255,7 @@
                             <td class="cell-wrap">{{r.Title}}<br><span class="badge badge-mute">{{r.SessionKey}}</span></td>
                             <td>{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
                             <td>{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
-                            <td>{{if r.Status == 1}}<span class="badge badge-success">{{t("admin.ai.session.status.active", "进行中")}}</span>{{else}}<span class="badge badge-mute">{{t("admin.ai.session.status.archived", "已归档")}}</span>{{end}}</td>
+                            <td>{{if r.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.ai.session.status.active", "进行中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.ai.session.status.archived", "已归档"))}}{{end}}</td>
                             <td>{{r.EventCount}}</td>
                             {* token 单元格是这一页的信息入口：总量本身没多少信息量，
                                「哪家供应商 / 哪个模型消耗的」才是要回答的问题。
@@ -318,7 +318,7 @@
                                                     {* 失败那一格按错误 key 取词（缺词落「调用失败」兜底），
                                                        排查时要知道是「供应商不存在」还是「上游非 2xx」——
                                                        service 只交 key，文案在这里取。 *}
-                                                    <td>{{if c.OK}}<span class="badge badge-success">{{t("admin.ai.session.calls.ok", "成功")}}</span>{{else}}<span class="badge badge-warning">{{t(c.ErrorKey, "调用失败")}}</span>{{end}}</td>
+                                                    <td>{{if c.OK}}{{include "../partials/badge.html" badge("success", t("admin.ai.session.calls.ok", "成功"))}}{{else}}{{include "../partials/badge.html" badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
                                                 </tr>
                                                 {{end}}
                                             </tbody>

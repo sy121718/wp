@@ -156,9 +156,9 @@
                     <td>{{r.Excerpt}}</td>
                     <td>
                         {{if r.Published}}
-                        <span class="badge badge-success">{{t(r.StateKey, r.StateFallback)}}</span>
+                        {{include "../partials/badge.html" badge("success", t(r.StateKey, r.StateFallback))}}
                         {{else}}
-                        <span class="badge badge-mute">{{t(r.StateKey, r.StateFallback)}}</span>
+                        {{include "../partials/badge.html" badge("mute", t(r.StateKey, r.StateFallback))}}
                         {{end}}
                     </td>
                     <td>v{{r.Revision}}</td>

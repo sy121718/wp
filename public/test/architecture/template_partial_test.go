@@ -16,9 +16,10 @@ const emptyStateBudget = 66
 
 const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state.html"
 
-// 151 → 153：工作区既有的模板改动新增两处手写徽标（不在本次模板属主迁移范围内），
-// 按实际值记账，不把别人的改动算成本轮成果，也不放宽到「以后随便加」。
-const badgeBudget = 150
+// 150 → 81：本轮把「字面量档位 + 单个 t(...) label」的状态徽标迁到公共片段
+// （69 处），预算随收口同步下调；只剩带额外属性 / 嵌套子元素 / 动态拼接 / 计数的
+// 特例，它们不是徽标形态，不能硬套片段。
+const badgeBudget = 81
 
 const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
 

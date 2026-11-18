@@ -84,10 +84,10 @@
                 <td>{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
                 <td>
-                    {{if a.Status == 1}}<span class="badge badge-success">{{t("admin.admins.status.enabled", "启用")}}</span>
-                    {{else if a.Status == 2}}<span class="badge badge-danger">{{t("admin.admins.status.disabled", "禁用")}}</span>
-                    {{else if a.Status == 3}}<span class="badge badge-danger">{{t("admin.admins.status.banned", "封禁")}}</span>
-                    {{else}}<span class="badge badge-mute">{{t("admin.admins.status.unknown", "未知")}}</span>{{end}}
+                    {{if a.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.admins.status.enabled", "启用"))}}
+                    {{else if a.Status == 2}}{{include "../partials/badge.html" badge("danger", t("admin.admins.status.disabled", "禁用"))}}
+                    {{else if a.Status == 3}}{{include "../partials/badge.html" badge("danger", t("admin.admins.status.banned", "封禁"))}}
+                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.admins.status.unknown", "未知"))}}{{end}}
                 </td>
                 <td class="col-actions">
                     {* 授权分配通过 HTMX 按需读取 Jet 片段：一次只装一个人的授权集合。 *}

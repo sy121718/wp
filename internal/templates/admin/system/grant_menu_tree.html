@@ -27,7 +27,7 @@
             <span class="perm-title">{{n.Title}}</span>
             {{range _, code := n.PermissionCodes}}<code class="perm-code">{{code}}</code>{{end}}
             <span class="perm-type">{{if n.Type == 1}}{{t("admin.menus.type.dir", "目录")}}{{else if n.Type == 2}}{{t("admin.menus.type.menu", "菜单")}}{{else if n.Type == 3}}{{t("admin.menus.type.button", "按钮")}}{{else if n.Type == 4}}iframe{{else if n.Type == 5}}{{t("admin.menus.type.link", "外链")}}{{else}}{{t("admin.menus.type.unknown", "未知")}}{{end}}</span>
-            {{if showInherited}}{{if n.Inherited}}<span class="badge badge-mute">{{t("admin.admins.menu.inherited", "来自角色")}}</span>{{end}}{{end}}
+            {{if showInherited}}{{if n.Inherited}}{{include "../partials/badge.html" badge("mute", t("admin.admins.menu.inherited", "来自角色"))}}{{end}}{{end}}
         </label>
     </div>
     {{end}}

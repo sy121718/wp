@@ -151,11 +151,11 @@
                             </td>
                             <td>
                                 {{if it.Loop}}
-                                <span class="badge badge-danger">{{t("admin.redirect.badge.loop", "成环")}}</span>
+                                {{include "../partials/badge.html" badge("danger", t("admin.redirect.badge.loop", "成环"))}}
                                 {{else if it.Effective}}
                                 <span class="badge badge-success">{{t("admin.redirect.badge.effective", "生效")}} {{it.StatusCode}}</span>
                                 {{else}}
-                                <span class="badge badge-warning">{{t("admin.redirect.badge.inactive", "未生效")}}</span>
+                                {{include "../partials/badge.html" badge("warning", t("admin.redirect.badge.inactive", "未生效"))}}
                                 {{end}}
                             </td>
                             <td>

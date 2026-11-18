@@ -63,9 +63,9 @@
                 <dt>{{ t("admin.customer_detail.field.lock_status", "锁定状态") }}</dt>
                 <dd>
                     {{if .Locked}}
-                    <span class="badge badge-warning">{{ t("admin.customer_detail.lock.locked", "已锁定") }}</span>{{ t("admin.customer_detail.lock.until", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("admin.customer_detail.lock.auto", "（到时间会自动解除）") }}
+                    {{include "../partials/badge.html" badge("warning", t("admin.customer_detail.lock.locked", "已锁定"))}}{{ t("admin.customer_detail.lock.until", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("admin.customer_detail.lock.auto", "（到时间会自动解除）") }}
                     {{else}}
-                    <span class="badge badge-mute">{{ t("admin.customer_detail.lock.unlocked", "未锁定") }}</span>
+                    {{include "../partials/badge.html" badge("mute", t("admin.customer_detail.lock.unlocked", "未锁定"))}}
                     {{end}}
                 </dd>
             </div>
@@ -145,15 +145,15 @@
                 <dt>{{ t("admin.customer_detail.membership.tier", "当前等级") }}</dt>
                 <dd>
                     <span class="badge badge-info">{{.MembershipTierName}}</span>
-                    {{if .MembershipIsDefault}}<span class="badge badge-mute">{{ t("admin.customer_detail.membership.default_tier", "默认等级（这个客户还没有会员归属）") }}</span>{{end}}
+                    {{if .MembershipIsDefault}}{{include "../partials/badge.html" badge("mute", t("admin.customer_detail.membership.default_tier", "默认等级（这个客户还没有会员归属）"))}}{{end}}
                 </dd>
             </div>
             <div class="kv-item">
                 <dt>{{ t("admin.customer_detail.membership.benefits", "权益") }}</dt>
                 <dd>
-                    {{if .MembershipFreeShipping}}<span class="badge badge-success">{{ t("admin.customer_detail.membership.free_shipping", "免运费") }}</span>{{end}}
+                    {{if .MembershipFreeShipping}}{{include "../partials/badge.html" badge("success", t("admin.customer_detail.membership.free_shipping", "免运费"))}}{{end}}
                     {{if .MembershipDiscountPercent}}<span class="badge badge-info">{{ t("admin.customer_detail.membership.discount", "折扣") }} {{.MembershipDiscountPercent}}%</span>{{end}}
-                    {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}<span class="badge badge-mute">{{ t("admin.customer_detail.membership.no_benefit", "该等级没有配置权益") }}</span>{{end}}
+                    {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}{{include "../partials/badge.html" badge("mute", t("admin.customer_detail.membership.no_benefit", "该等级没有配置权益"))}}{{end}}
                 </dd>
             </div>
         </dl>

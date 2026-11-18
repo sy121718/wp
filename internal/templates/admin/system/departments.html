@@ -81,7 +81,7 @@
                 <td>{{if isset(.Buttons["dept.update"])}}<button type="button" class="row-title-link" data-drawer-open="#tpl-dept-edit-{{d.ID}}" data-drawer-title="{{t("admin.depts.edit.title", "编辑部门：")}}{{d.DeptName}}">{{d.DeptName}}</button>{{else}}{{d.DeptName}}{{end}}</td>
                 <td class="text-mute">{{if d.ParentTitle}}{{d.ParentTitle}}{{else}}—{{end}}</td>
                  <td class="text-mute">{{d.DeptCode}}</td>
-                <td>{{if d.Status == 1}}<span class="badge badge-success">{{t("admin.depts.status.enabled", "启用")}}</span>{{else}}<span class="badge badge-mute">{{t("admin.depts.status.disabled", "禁用")}}</span>{{end}}</td>
+                <td>{{if d.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.depts.status.enabled", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.depts.status.disabled", "禁用"))}}{{end}}</td>
                 <td>{{d.SortOrder}}</td>
                 <td>{{if d.Remark}}{{d.Remark}}{{end}}</td>
                 <td class="col-actions">

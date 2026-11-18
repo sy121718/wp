@@ -90,7 +90,7 @@
             <p class="stat-note">{{t("admin.pages.impact.scope_note", "口径：全部站点工程。下方页面列表只显示当前聚焦的工程，两处的数不是同一个。")}}</p>
             <ul>
                 {{range _, p := .StaleOverview.Pages}}
-                <li><code>{{p.Path}}</code> <span class="stat-note">{{p.ProjectName}}</span>{{if !p.Published}} <span class="badge badge-mute">{{t("admin.pages.impact.never_published", "未上线")}}</span>{{end}} <a href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
+                <li><code>{{p.Path}}</code> <span class="stat-note">{{p.ProjectName}}</span>{{if !p.Published}} {{include "../partials/badge.html" badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}} <a href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
                     {* 失败痕迹：与文章 / 块页的抽屉同一口径（同一批页面，三处显示必须一致）。 *}
                     {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note">{{t("admin.pages.impact.rebuild_failed", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}</li>
                 {{end}}
@@ -226,10 +226,10 @@
                     <td>{{p.Kind}}</td>
                     <td>
                         {{if p.Active}}
-                        <span class="badge badge-success">{{t("admin.pages.status.published", "已发布")}}</span>
-                        {{if p.Stale}}<span class="badge badge-warning">{{t("admin.pages.status.stale", "有更新未发布")}}</span>{{end}}
-                        {{else if p.Staged}}<span class="badge badge-info">{{t("admin.pages.status.staged", "已暂存待发布")}}</span>
-                        {{else}}<span class="badge badge-mute">{{t("admin.pages.status.draft", "草稿")}}</span>{{end}}
+                        {{include "../partials/badge.html" badge("success", t("admin.pages.status.published", "已发布"))}}
+                        {{if p.Stale}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
+                        {{else if p.Staged}}{{include "../partials/badge.html" badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
+                        {{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
                         {* 语言维度徽标：按语言筛选时补一枚「这门语言在这页是什么状态」。
                            筛选条件本身只说「我筛了什么」，徽标才说明「这行为什么出现在这里」
                            —— 尤其状态是「未发布」时，用户要能立刻分辨它不是筛错了。 *}

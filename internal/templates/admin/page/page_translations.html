@@ -48,7 +48,7 @@
             </form>
             <span class="badge badge-mute">{{ t("admin.page_translations.page_progress", "本页完成度 ") }}{{.PageDone}} / {{.PageTotal}}</span>
             {{if .SiteNote.Key != "" || .SiteNote.Fallback != ""}}
-            <span class="badge badge-mute">{{t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args)}}</span>
+            {{include "../partials/badge.html" badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
             {{else}}
             <span class="badge badge-mute">{{ t("admin.page_translations.site_progress_lead", "全站完成度 ") }}{{.Lang}}{{ t("admin.page_translations.site_progress_mid", "：") }}{{.SiteDone}} / {{.SiteTotal}}{{ t("admin.page_translations.site_progress_tail", " 条") }}</span>
             {{end}}
@@ -239,7 +239,7 @@
                     {* 首列留空：组件的归属已由上面的分组行表达；**列数必须与表头一致** ——
                        数据行少一个 td 时浏览器把缺的列补在行尾，整表会左移一列（字段列显示成组件列）。 *}
                     <td class="tr-component"></td>
-                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br><span class="badge badge-mute">{{t("admin.page_translations.rich", "富文本")}}</span>{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
+                    <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{include "../partials/badge.html" badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
                     <td class="tr-source">{{r.Source}}</td>
                     <td class="tr-target">
                         <textarea class="form-textarea" name="rowTarget" rows="{{if r.Rich}}4{{else}}2{{end}}" maxlength="{{r.Limit}}" placeholder="{{t("admin.page_translations.target_placeholder", "填写译文（留空则不写入）")}}">{{r.Target}}</textarea>
@@ -250,9 +250,9 @@
                     </td>
                     <td>
                         {{if r.Translated}}
-                        <span class="badge badge-success">{{t("admin.page_translations.status.translated", "已翻译")}}</span>
+                        {{include "../partials/badge.html" badge("success", t("admin.page_translations.status.translated", "已翻译"))}}
                         {{else}}
-                        <span class="badge badge-warning">{{t("admin.page_translations.status.missing", "缺失")}}</span>
+                        {{include "../partials/badge.html" badge("warning", t("admin.page_translations.status.missing", "缺失"))}}
                         {{end}}
                     </td>
                     <td>

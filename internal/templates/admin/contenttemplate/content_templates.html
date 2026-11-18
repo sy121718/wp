@@ -149,16 +149,16 @@
                        而这一页真正要看的是「哪套生效 / 引用在哪」两列（项目多端规范：宽度写 min(100%, …)）。 *}
                     <td style="max-width:min(100%,280px);word-break:break-all">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
-                        {{if tpl.IsDefault}}<span class="badge badge-success">{{t("admin.content.templates.activeBadge", "当前生效")}}</span>{{end}}
+                        {{if tpl.IsDefault}}{{include "../partials/badge.html" badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}{{end}}
                     </td>
                     <td>
-                        {{if tpl.IsStructure}}<span class="badge badge-info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
+                        {{if tpl.IsStructure}}{{include "../partials/badge.html" badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                     </td>
                     <td>v{{tpl.DraftVersion}}</td>
                     <td>
                         {{if tpl.IsDefault}}
-                        <span class="badge badge-success">{{t("admin.content.templates.activeBadge", "当前生效")}}</span>
+                        {{include "../partials/badge.html" badge("success", t("admin.content.templates.activeBadge", "当前生效"))}}
                         {{else}}
                         {* 同一（工程, 类型）下只允许一套生效：切换是 POST，与 JSON 接口共用权限点
                            contenttemplate:activate（页面入口经 CasbinMiddlewareForPath 映射）。 *}

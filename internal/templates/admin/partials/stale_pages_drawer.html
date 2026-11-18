@@ -41,7 +41,7 @@
                 {{if multi}}<td class="text-mute">{{p.ProjectName}}</td>{{end}}
                 {* 「已发布但有更新」与「从未上线」是两件事：后者的处置不是重建，而是先发布 ——
                    合并成一句会让运营按「重建」处理一个根本还没上线的页面。 *}
-                <td>{{if p.Published}}<span class="badge badge-warning">{{t("admin.pages.status.stale", "有更新未发布")}}</span>{{else}}<span class="badge badge-mute">{{t("admin.pages.impact.never_published", "未上线")}}</span>{{end}}
+                <td>{{if p.Published}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}}
                     {* 失败痕迹：有痕迹说明这页**不是还没轮到重建，而是重建失败过** ——
                        两者的处置相反（等 vs 查日志），只给 stale 徽标时读的人只能猜。
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按

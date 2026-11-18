@@ -88,9 +88,9 @@
           </td>
           <td class="text-sm">{{if a.TriggerType == "manual"}}{{t("admin.mail.automation.trigger.manual", "手工添加（后台选人加入）")}}{{else if a.TriggerType == "contact_created"}}{{t("admin.mail.automation.trigger.contact_created", "新联系人产生")}}{{else if a.TriggerType == "contact_subscribed"}}{{t("admin.mail.automation.trigger.contact_subscribed", "变为已订阅")}}{{else if a.TriggerType == "email_opened"}}{{t("admin.mail.automation.trigger.email_opened", "打开过营销邮件")}}{{else if a.TriggerType == "email_clicked"}}{{t("admin.mail.automation.trigger.email_clicked", "点击过营销链接")}}{{else if a.TriggerType == "tag_added"}}{{t("admin.mail.automation.trigger.tag_added", "被打上某个标签")}}{{else}}{{a.TriggerType}}{{end}}</td>
           <td>
-            {{if a.Status == "active"}}<span class="badge badge-success">{{t("admin.mail.automation.status.active", "启用中")}}</span>
-            {{else if a.Status == "paused"}}<span class="badge badge-warning">{{t("admin.mail.automation.status.paused", "已暂停")}}</span>
-            {{else}}<span class="badge badge-mute">{{t("admin.mail.automation.status.draft", "草稿")}}</span>{{end}}
+            {{if a.Status == "active"}}{{include "../partials/badge.html" badge("success", t("admin.mail.automation.status.active", "启用中"))}}
+            {{else if a.Status == "paused"}}{{include "../partials/badge.html" badge("warning", t("admin.mail.automation.status.paused", "已暂停"))}}
+            {{else}}{{include "../partials/badge.html" badge("mute", t("admin.mail.automation.status.draft", "草稿"))}}{{end}}
           </td>
           <td>v{{a.Version}}</td>
           <td class="col-actions">

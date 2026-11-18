@@ -91,11 +91,11 @@
       {{range _, a := .Accounts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
-        <td>{{if canSaveAccount}}<button type="button" class="row-title-link" data-drawer-open="#tpl-account-edit-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.edit_full", "编辑发信账号：")}}{{a.Name}}">{{a.Name}}</button>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} <span class="badge badge-mute">{{t("admin.mail.accounts.default_badge", "默认")}}</span>{{end}}</td>
+        <td>{{if canSaveAccount}}<button type="button" class="row-title-link" data-drawer-open="#tpl-account-edit-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.edit_full", "编辑发信账号：")}}{{a.Name}}">{{a.Name}}</button>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{include "../partials/badge.html" badge("mute", t("admin.mail.accounts.default_badge", "默认"))}}{{end}}</td>
         <td>{{a.Purpose}}</td>
         <td>{{a.FromEmail}}</td>
         <td class="text-mute text-sm">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td>{{if a.HasPassword}}{{t("admin.mail.accounts.password_set", "已配置")}}{{else}}<span class="badge badge-warning">{{t("admin.mail.accounts.password_unset", "未配置")}}</span>{{end}}</td>
+        <td>{{if a.HasPassword}}{{t("admin.mail.accounts.password_set", "已配置")}}{{else}}{{include "../partials/badge.html" badge("warning", t("admin.mail.accounts.password_unset", "未配置"))}}{{end}}</td>
         <td>
           {{if a.LastCheckError != ""}}<span class="badge badge-warning">{{a.LastCheckError}}</span>
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
