@@ -22,6 +22,6 @@
 {{end}}
 {{if attempts.HasMore}}
 <button type="button" class="btn btn-sm" hx-get="/api/product/publish-attempts?project={{projectID}}&amp;productId={{productID}}&amp;page={{nextPage}}"
-        hx-target="closest .ph-box" hx-swap="beforeend" hx-sync="this:drop">{{t("pPubHistMore", "加载更多")}}</button>
+        hx-target="this" hx-swap="outerHTML" hx-sync="this:drop">{{t("pPubHistMore", "加载更多")}}</button>
 {{end}}
 {{end}}

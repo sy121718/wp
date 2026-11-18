@@ -72,10 +72,17 @@ func TestPublishAttemptRowsFragmentOwnsRowShape(t *testing.T) {
 		t.Fatalf("读片段模板失败: %v", err)
 	}
 	text := string(body)
-	for _, want := range []string{"formatTime(a.CreatedAt)", "a.OperatorName", "a.Langs", "a.ArtifactHash", "a.DurationMs", `t("pPubHistTNew"`, `t("pPubHistFail"`} {
+	for _, want := range []string{
+		"formatTime(a.CreatedAt)", "a.OperatorName", "a.Langs", "a.ArtifactHash", "a.DurationMs",
+		`t("pPubHistTNew"`, `t("pPubHistFail"`,
+		`hx-target="this"`, `hx-swap="outerHTML"`,
+	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("发布历史片段缺少 %q", want)
 		}
+	}
+	if strings.Contains(text, `hx-swap="beforeend"`) {
+		t.Fatal("加载更多必须自替换；beforeend 会让旧按钮留在 DOM，重复插入同一页")
 	}
 }
 
