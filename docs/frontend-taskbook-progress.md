@@ -9,7 +9,7 @@
 
 - 开始时间：2026-11-18T04:32:29+08:00
 - 基线 commit：c234c69490c30cbcf02ca6affdaa5a5dec3c98ce1
-- 分支：ai/artex-fusion-20261116-1041（**非 main**）
+- 分支：ai/artex-fusion-20261116-1041（**非 main**；收尾合并与推送决策见文末「合入 main 与远端推送计划」）
 - 前置说明：任务书 6.1 要求在 main 上实施。当前工作区分支领先 main 46 个提交，且用户本次明确要求执行全部任务；未自动切分支、merge 或搬移工作区，实施留在当前分支。该分支前置条件如实记录为偏差。
 - 开始前 `git status --short`：`docs/frontend-audit.md`、`docs/frontend-taskbook.md`、`docs/frontend-unification.md` 三个既有文档修改，属用户原有改动，本批未暂存。
 - 开始前 `go build ./...`：通过。
@@ -298,3 +298,22 @@
 - 跨壳进度：`e3e70b89` 新增公共 `htmx-progress.js`，admin 与 workbench 共用一条进度，admin.js 删除 131 行重复生命周期；owned 请求仍归 write-base，JS 42 文件 / 233 用例通过。
 - 内联徽标：`40013509` 将 25 个文件、69 处字面量状态徽标迁到 `badge()`，收口预算 150 → 81；裸计数、额外类、嵌套与动态拼接作为例外保留，模板/架构/模块页面测试通过。
 - 未做/边界：T8 目录归一不执行；未跑全量 `go test ./...`。
+
+## 合入 main 与远端推送计划
+
+基线记录的偏差（任务书 6.1 要求 main，实际从 `ai/artex-fusion-20261116-1041` 开工）在收尾时闭合，补记决策如下。
+
+**实测关系（2026-11-18，当前 `main`）**
+
+- `ai/artex-fusion-20261116-1041` 已完全包含在 `main`：`ai..main = 54`，`main..ai = 0`；`git merge-base --is-ancestor ai main` 成立。
+- `main` 领先 `origin/main` 123 个提交，`origin/main` 没有独有提交。
+- 因此“这 57 个提交如何回 main”不再需要 merge/rebase/squash：分支历史已经进入 `main`；当前待决策的是本地 `main` 如何发布到远端，而不是分支如何合入。
+- 基线 46 是当时 `ai` 相对 `main` 的领先数；收尾时 `ai` 已并入 `main`，后续 54/123 是收尾实测，数字口径不同，不混用。
+
+**决策**
+
+- 保留完整提交历史，**不 rebase、不 squash**；`main` 作为唯一集成分支，批次与验收记录都按提交可追溯。
+- 本批不执行 push。用户确认后使用 `git push origin main` 直接 fast-forward；不 force。
+- 若确认推送前 `origin/main` 已有新提交，先 `fetch` 再决定 `merge --no-ff`，不得对远端历史做强制覆盖。
+- `ai/artex-fusion-20261116-1041` 在确认不再需要归档引用后再删除；本轮不自动删除。
+- 任何来自其他工作区/远端的领先数，推送前重新跑上述三条 `rev-list` 核对，不沿用本文旧数字。
