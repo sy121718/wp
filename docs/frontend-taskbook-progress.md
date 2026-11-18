@@ -147,3 +147,33 @@
 
 - 预览入口只收文档 JSON，没有页面 ID，诊断日志的 `page_id` 为空；不虚构 ID。
 - 本轮消费者只进日志，不新增检查端点、按钮或权限数据。
+
+### T10 JS 部分：抽屉 URL 与加载态
+
+- commit：`9b93efb0`
+- 状态：部分完成；T10 的模板失败区、壳进度节点与写基座按需认领仍待做。
+
+#### 改动
+
+- `drawer.js`：本地写 `?drawer=<selector>`、远程写 `?drawer-url=<hx-get>`；打开 push、切换 replace、直达 URL 恢复；关闭按条目来源选择 `history.back()` 或 `replaceState`；失效记录提示并清参；关闭/切换广播 `wbui:drawer-discard`，由 `htmx-bridge` 作废在途请求；新增 `wbui:drawer-invalid`。
+- `write-base.js`：成功关闭改同步收尾，避免 reload 前 URL 仍带抽屉参数。
+- `site-data.js` / `iconfield.js`：`aria-busy` 收尾统一移除属性，不再写 `"false"`。
+- `htmx-bridge.js`：关闭 htmx 自带 history（全仓无 `hx-push-url`/`hx-replace-url`/`hx-boost` 消费者），页面历史归 drawer.js。
+- 新增 `drawer-url-browser.test.cjs`（8 例）与 `loading-browser.test.cjs`（4 例）；同步 `site-data.test.cjs` 的 aria-busy 断言。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `node --test internal/templates/static/js/ui/drawer-url-browser.test.cjs` | 8/8 |
+| `node --test .../loading-browser.test.cjs .../drawer.test.cjs .../site-data.test.cjs` | 19/19 |
+| `bash scripts/check-js-controls.sh` | 33 文件 / 202 用例通过 |
+| `bash scripts/check-controls-no-htmx.sh` | 通过 |
+| `node --check` 全部改动 JS | 通过 |
+
+#### 遗留问题
+
+- 失效记录的 toast 文案仍是硬编码中文，抽屉没有 `data-msg` 取词入口；后续模板批次可补。
+- 未做堆/GC 留存对象采样；当前只验证 DOM 收尾与事件计数。
+- 没有 `[data-hx-progress]` 的壳仍走 no-op；壳节点补齐属 T10 模板部分。
+- 关闭的 `history.back()` 与立即重开之间存在极小的竞态，未在自动化中覆盖。
