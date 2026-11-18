@@ -85,8 +85,9 @@ func TestCompileQueries(t *testing.T) {
 			{Kind: "local", Container: "sky-card", Prop: "--sky-layout", Value: "wide", Decls: [][2]string{{"flex-direction", "row"}}},
 		},
 	}}}
-	_, cq := compileWithQueries(t, "q-1", nil, s)
+	base, cq := compileWithQueries(t, "q-1", nil, s)
 	for _, want := range []string{
+		"@supports (container-type: inline-size) {",
 		"@container (width >= 480px) {",
 		"@container sky-theme style(--sky-density: compact) {",
 		"@container sky-card style(--sky-layout: wide) {",
@@ -98,6 +99,12 @@ func TestCompileQueries(t *testing.T) {
 		if !strings.Contains(cq, want) {
 			t.Fatalf("容器查询输出缺少 %q:\n%s", want, cq)
 		}
+	}
+	if !strings.HasPrefix(cq, "@supports (container-type: inline-size) {\n") {
+		t.Fatalf("@supports 守卫应包住整段容器查询:\n%s", cq)
+	}
+	if strings.Contains(base, "@container") {
+		t.Fatalf("不支持容器查询时的基准样式不应含 @container:\n%s", base)
 	}
 	auto := strings.Index(cq, "@layer sky-auto {")
 	theme := strings.Index(cq, "@layer sky-theme {")

@@ -115,6 +115,7 @@ body {
 }
 }
 
+@supports (container-type: inline-size) {
 @layer sky-auto {
 @container (width >= 480px) {
   .sky-c-cd1 {
@@ -166,6 +167,7 @@ body {
   align-items: center;
   gap: var(--sky-space-7, 16px);
 
+}
 }
 }
 }

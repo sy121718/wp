@@ -92,7 +92,7 @@ func TestGalleryCSSContainerQuery(t *testing.T) {
 	if strings.Contains(b.String(), "@container") {
 		t.Errorf("容器查询不该混进基础样式:\n%s", b.String())
 	}
-	want := "@layer sky-auto {\n@container (width < 400px) {\n  .sky-c-t {"
+	want := "@supports (container-type: inline-size) {\n@layer sky-auto {\n@container (width < 400px) {\n  .sky-c-t {"
 	if !strings.Contains(b.ContainerQueryCSS(), want) {
 		t.Errorf("容器查询应落在 sky-auto 层，缺少 %q\n%s", want, b.ContainerQueryCSS())
 	}

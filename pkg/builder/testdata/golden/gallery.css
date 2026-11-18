@@ -169,11 +169,13 @@ body {
 }
 }
 
+@supports (container-type: inline-size) {
 @layer sky-auto {
 @container (width < 400px) {
   .sky-c-ga1 {
   grid-template-columns: 1fr;
 
+}
 }
 }
 }

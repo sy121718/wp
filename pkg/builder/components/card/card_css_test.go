@@ -37,13 +37,19 @@ func TestCardCSSContainerLayers(t *testing.T) {
 	compileCSS("t", &Props{}, &b)
 	got := b.ContainerQueryCSS()
 	for _, want := range []string{
-		"@layer sky-auto {\n@container (width >= 480px) {",
+		"@supports (container-type: inline-size) {\n@layer sky-auto {\n@container (width >= 480px) {",
 		"@layer sky-theme {\n@container sky-theme style(--sky-density: compact) {",
 		"@layer sky-local {\n@container sky-theme style(--sky-card-layout: horizontal) {",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("容器查询层归属不对，缺少 %q\n%s", want, got)
 		}
+	}
+	if !strings.HasSuffix(got, "\n}") {
+		t.Errorf("@supports 守卫未闭合:\n%s", got)
+	}
+	if strings.Contains(b.String(), "@container") {
+		t.Errorf("容器查询不该混进不支持时的基准样式:\n%s", b.String())
 	}
 
 	autoIdx := strings.Index(got, "sky-auto {")

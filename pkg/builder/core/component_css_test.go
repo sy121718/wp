@@ -394,6 +394,52 @@ func TestComponentCSSBucketQueries(t *testing.T) {
 	}
 }
 
+func TestContainerQueriesGuardedBySupports(t *testing.T) {
+	var b CSSBuckets
+	b.AddContainer("(width >= 480px)", ".x", []string{"flex-direction: row"})
+	b.AddContainer("(width < 400px)", ".x", []string{"display: block"})
+	b.AddThemeQuery("sky-theme", "--sky-density", "compact", ".x", []string{"padding: 8px"})
+
+	cq := b.ContainerQueryCSS()
+	const guard = "@supports (container-type: inline-size) {\n"
+	if !strings.HasPrefix(cq, guard) {
+		t.Fatalf("容器查询应由 @supports 守卫包住:\n%s", cq)
+	}
+	if !strings.HasSuffix(cq, "\n}") {
+		t.Fatalf("守卫缺少闭合括号:\n%s", cq)
+	}
+	if strings.Count(cq, "@supports") != 1 || strings.Count(cq, "@container") != 3 {
+		t.Errorf("守卫应只有一层且包住全部容器查询:\n%s", cq)
+	}
+
+	wantOrder := []string{
+		"@container (width >= 480px) {",
+		"@container (width < 400px) {",
+		"@container sky-theme style(--sky-density: compact) {",
+	}
+	prev := -1
+	for _, want := range wantOrder {
+		idx := strings.Index(cq, want)
+		if idx < 0 {
+			t.Fatalf("缺少 %q:\n%s", want, cq)
+		}
+		if idx < prev {
+			t.Fatalf("断点顺序被打乱，%q 位置 %d 早于上一条 %d:\n%s", want, idx, prev, cq)
+		}
+		prev = idx
+	}
+
+	// 不支持容器查询的浏览器拿到的基准样式必须不含 @container，守卫整段不生效。
+	if base := b.String(); strings.Contains(base, "@container") || strings.Contains(base, "@supports") {
+		t.Errorf("基准样式不应含容器查询或守卫:\n%s", base)
+	}
+
+	var empty CSSBuckets
+	if got := empty.ContainerQueryCSS(); got != "" {
+		t.Errorf("无容器查询时应输出空串，得到:\n%s", got)
+	}
+}
+
 func TestComponentCSSHovernoneIsNotHover(t *testing.T) {
 	var b CSSBuckets
 	if err := ApplyComponentCSS(&b, ".x", "@hovernone & { transform: none }\n"); err != nil {

@@ -315,6 +315,8 @@ func (b *CSSBuckets) addQuery(bucket *[]string, containerName, prop, value, sel 
 	*bucket = append(*bucket, wrapped)
 }
 
+// ContainerQueryCSS 输出容器查询层；不支持容器查询的浏览器由外层
+// @supports 守卫整段跳过，基准样式仍由 String 输出生效。
 func (b *CSSBuckets) ContainerQueryCSS() string {
 	if b.discardCSS() {
 		return ""
@@ -332,7 +334,10 @@ func (b *CSSBuckets) ContainerQueryCSS() string {
 			parts = append(parts, "@layer "+g.layer+" {\n"+strings.Join(mergeScopeSiblings(g.rules), "\n")+"\n}")
 		}
 	}
-	return strings.Join(parts, "\n\n")
+	if len(parts) == 0 {
+		return ""
+	}
+	return "@supports (container-type: inline-size) {\n" + strings.Join(parts, "\n\n") + "\n}"
 }
 
 func (b *CSSBuckets) TopLevelCSS() string {
