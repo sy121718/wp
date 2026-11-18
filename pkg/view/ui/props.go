@@ -17,8 +17,8 @@ import (
 //   - 不做档位归一：tone 是模板选定的展示档，构造器不映射、不改写。
 //
 // 商品目录沿用 size 作为每页条数参数：pagination.Page.LimitParam 让同一份公共片段
-// 生成 size 链接，目录不再维护第二套算术模板。admin/product/status_label.html 与
-// 各页内联的 <span class="badge ..."> 不是 badge 片段的调用点，不在本次收敛范围。
+// 生成 size 链接，目录不再维护第二套算术模板。状态徽标已收敛到 badge()；裸计数徽标、
+// 带额外类或动态拼接的片段不是徽标形态，保留为显式例外（收口预算见架构测试）。
 
 // BadgeProps 是 admin/partials/badge.html 的唯一入参。
 //

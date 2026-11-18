@@ -207,7 +207,7 @@
 
 #### 遗留问题
 
-- `admin/product/catalog_pagination.html` 当时仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖（后续 `905b16ea` 已并入统一分页）；`status_label.html` 与 221 行内联 badge 同样未收敛。
+- `admin/product/catalog_pagination.html` 当时仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖（后续 `905b16ea` 已并入统一分页）；内联 badge 后续由 `40013509` 收敛到预算 81，剩余裸计数/额外类/动态特例。
 - `hx-target:inherited` 结论为 0：17 处抽屉开启按钮的共同祖先混有无自身 target 的写按钮，容器继承会改写写落点；不制造用例凑计数。
 - order feature 的 8 条既有红项仍存在，需独立修复。
 
@@ -228,7 +228,7 @@
 - 已认领：`orders.html` 两个批量按钮（需要写基座的 CSRF、HTML/状态校验、生命周期与结果区）。
 - 其余非 form 触发保持原生 `hx-post`：它们是无输入的行操作按钮，页面已有 CSRF 与显式结果区，不涉及输入保留/失败区需求；不为了计数强行接入 data-write。
 - `admin/ai/provider_models.html:40` 的未认领 `hx-post` 表单是候选模型查询（GET 语义），不按写入处理。
-- 跨壳进度条边界：admin 壳的全局进度条只覆盖加载 `admin.js` 的壳；被认领写请求的 `aria-busy` 由 `write-base` 统一负责；不迁移 `admin.js`/CSS，也不新增第二套进度条。
+- 跨壳进度条边界：admin 壳的全局进度条只覆盖加载 `admin.js` 的壳；被认领写请求的 `aria-busy` 由 `write-base` 统一负责；不迁移 `admin.js`/CSS，也不新增第二套进度条（后续 `e3e70b89` 已抽成公共 `htmx-progress.js`，两壳共用一条）。
 
 #### 验收结果
 
@@ -275,7 +275,7 @@
 #### 遗留问题
 
 - 代表页面由现有精确渲染断言（页面/片段/多语言/深 include）覆盖并通过；未额外保留一个跨 commit 的全页字节对比探针。
-- 为验证历史 Jet 通道而保留的旧形态 probe 测试仍在测试代码里，不进入生产模板；后续可随 Jet 适配层清理单独移除。
+- 为验证历史 Jet 通道而保留的旧形态 probe 测试仍在测试代码里，不进入生产模板；后续由 `51dadbb3` 清理。
 - order feature 的 8 条既有红项仍存在，需独立修复。
 
 ### 后续批次：原生能力、htmx、T5/T10、T4 与红项清零
@@ -292,7 +292,9 @@
 - T4 编辑器消费者：`eb75e4ef` 新增 `POST /workbench/diagnostics` 只读端点、检查面板与问题节点跳转；直接复用 `builder.DiagnosePage`，不新增 page contract、不写库、不改发布校验出口。
 - 目录分页统一：`905b16ea` 删除 `catalog_pagination.html`，`pagination.Page` 增加 `LimitParam` 保留目录 `size` 参数；同一套 Pager 修掉越界区间、缺页与重复 `size`。
 - 抽屉竞态：`c4760345` 在关闭回退收尾期间排队新打开，popstate 稳定后复用真实 opener 重开；真实浏览器 5 轮 close→open 回归通过。
-- 门禁修正：`6613e78e` 权限缺口排除 login/logout/profile 会话自助端点；`db888dd5` 菜单绑定复用只读路由装配；`a8eb76d8` 权限缺口识别 PageAuthz 与未指定方法的真实鉴权对象。`check-all.sh` plain 36/36 通过；JS 控件 41 文件 / 222 用例通过。
+- 门禁修正：`6613e78e` 权限缺口排除 login/logout/profile 会话自助端点；`db888dd5` 菜单绑定复用只读路由装配；`a8eb76d8` 权限缺口识别 PageAuthz 与未指定方法的真实鉴权对象。`check-all.sh` plain 36/36 通过。
 - 本地库同步：补齐仓库已有的缺失 i18n 键、`ai:toolcall_list` 权限/策略/审计菜单，刷新 `schema-0139fb37` 水位；`schema-adopt --refresh` 结构/必需键核验通过，`check-all.sh --db-only` 7/7 通过。
 - T7 历史 probe：`51dadbb3` 移除旧数据 t 通道、hasVal 假全局、预翻译 map 探针与解释性 Set 共享用例，保留 isset/并发/include 继承等当前契约，净减 174 行。
+- 跨壳进度：`e3e70b89` 新增公共 `htmx-progress.js`，admin 与 workbench 共用一条进度，admin.js 删除 131 行重复生命周期；owned 请求仍归 write-base，JS 42 文件 / 233 用例通过。
+- 内联徽标：`40013509` 将 25 个页面的字面量状态徽标迁到 `badge()`，收口预算 150 → 81；裸计数、额外类、嵌套与动态拼接作为例外保留，模板/架构/模块页面测试通过。
 - 未做/边界：T8 目录归一不执行；未跑全量 `go test ./...`。
