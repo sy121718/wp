@@ -294,4 +294,5 @@
 - 抽屉竞态：`c4760345` 在关闭回退收尾期间排队新打开，popstate 稳定后复用真实 opener 重开；真实浏览器 5 轮 close→open 回归通过。
 - 门禁修正：`6613e78e` 权限缺口排除 login/logout/profile 会话自助端点；`db888dd5` 菜单绑定复用只读路由装配；`a8eb76d8` 权限缺口识别 PageAuthz 与未指定方法的真实鉴权对象。`check-all.sh` plain 36/36 通过；JS 控件 41 文件 / 222 用例通过。
 - 本地库同步：补齐仓库已有的缺失 i18n 键、`ai:toolcall_list` 权限/策略/审计菜单，刷新 `schema-0139fb37` 水位；`schema-adopt --refresh` 结构/必需键核验通过，`check-all.sh --db-only` 7/7 通过。
-- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`。
+- T7 历史 probe：`51dadbb3` 移除旧数据 t 通道、hasVal 假全局、预翻译 map 探针与解释性 Set 共享用例，保留 isset/并发/include 继承等当前契约，净减 174 行。
+- 未做/边界：T8 目录归一不执行；未跑全量 `go test ./...`。
