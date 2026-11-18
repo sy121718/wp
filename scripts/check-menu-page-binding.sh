@@ -52,7 +52,8 @@ tmp_raw=$(mktemp); tmp_gets=$(mktemp); tmp_menus=$(mktemp); tmp_dead=$(mktemp)
 trap 'rm -f "$tmp_raw" "$tmp_gets" "$tmp_menus" "$tmp_dead"' EXIT
 
 echo "→ 装配路由表（会初始化一次组件，需要数据库 ${DB_HOST}:${DB_PORT}/${DB_NAME}）…"
-WP_DUMP_ROUTES=1 go test ./internal/routers/ -run TestDumpRoutesForAudit -count=1 -v 2>/dev/null > "$tmp_raw"
+# 与 check-permission-gaps.sh 同源：审计只读路由，不因库水位摘要过期而拒绝装配。
+WP_AUDIT_NO_SEED=1 WP_DUMP_ROUTES=1 go test ./internal/routers/ -run TestDumpRoutesForAudit -count=1 -v 2>/dev/null > "$tmp_raw"
 grep -E "^GET /" "$tmp_raw" | awk '{print $2}' | sort -u > "$tmp_gets"
 if [ ! -s "$tmp_gets" ]; then
     echo "路由表为空 —— 组件装配失败（先确认数据库可连、config.yaml 正确）。" >&2
