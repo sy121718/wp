@@ -142,7 +142,8 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `name="site-preview-mode" content="readonly"`) || !strings.Contains(rec.Body.String(), `name="site-preview-state" content="empty"`) {
 		t.Fatal("块预览丢失统一只读/模拟上下文")
 	}
-	emptyImage := `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.image","id":"draft-empty-image","props":{}}]}`
+	// 显式清空 src 才是“空图”；props 缺键会补图片组件默认占位图，不是空图。
+	emptyImage := `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.image","id":"draft-empty-image","props":{"src":""}}]}`
 	rec = post("810", project.ID, version, emptyImage)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "draft-empty-image") || !strings.Contains(rec.Body.String(), "data-sky-incomplete") {
 		t.Fatalf("编辑中空图应局部待完善：%d %s", rec.Code, firstN(rec.Body.String(), 700))

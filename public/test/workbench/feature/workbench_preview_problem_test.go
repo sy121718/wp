@@ -29,23 +29,26 @@ func postStructureTemplateDraft(t *testing.T, env *workbenchTemplateEnv, templat
 	return rec
 }
 
-func TestStructureTemplatePreviewShowsValidationProblem(t *testing.T) {
+func TestStructureTemplatePreviewShowsIncompletePlaceholder(t *testing.T) {
 	env := newWorkbenchTemplateEnv(t)
 	if env == nil {
 		return
 	}
-	headerID := env.create(t, "站点页眉（含校验问题）", contenttemplatemodel.EntityTypeHeader, workbenchStructureDoc)
+	headerID := env.create(t, "站点页眉（含未完成组件）", contenttemplatemodel.EntityTypeHeader, workbenchStructureDoc)
 
 	rec := postStructureTemplateDraft(t, env, headerID, env.projectID, workbenchEmptyAccordionDoc)
-	if rec.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("含校验问题的草稿应 422，实际 %d，body=%s", rec.Code, firstN(rec.Body.String(), 400))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("未完成草稿应在预览降级为占位，实际 %d，body=%s", rec.Code, firstN(rec.Body.String(), 400))
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "手风琴至少需要一个折叠项") {
-		t.Fatalf("响应体应透出组件校验提示原文（作者可操作），实际：%s", firstN(body, 400))
+	if !strings.Contains(body, "data-sky-incomplete") {
+		t.Fatalf("预览应标记未完成组件，实际：%s", firstN(body, 400))
 	}
 	if !strings.Contains(body, "acc1") {
 		t.Fatalf("响应体应带节点定位（作者据此在画布上找到组件），实际：%s", firstN(body, 400))
+	}
+	if strings.Contains(body, "手风琴至少需要一个折叠项") {
+		t.Fatalf("预览占位不得透出校验原文，实际：%s", firstN(body, 400))
 	}
 }
 
