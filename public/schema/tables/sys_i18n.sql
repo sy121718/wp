@@ -13829,4 +13829,18 @@ INSERT INTO public.sys_i18n VALUES
 	(14149, 'statusOk', 'zh-CN', '成功', 200, 1, '2026-11-16 11:00:00.000000+08', '2026-11-16 11:00:00.000000+08', 'admin', 'internal/templates/admin/ai/audit.html: statusOk'),
 	(14150, 'statusOk', 'en-US', 'OK', 200, 1, '2026-11-16 11:00:00.000000+08', '2026-11-16 11:00:00.000000+08', 'admin', 'internal/templates/admin/ai/audit.html: statusOk') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14150, true);
+INSERT INTO public.sys_i18n VALUES
+	(14151, 'workbench.ui.nav.diagnostics', 'zh-CN', '检查', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'workbench rail: read-only diagnostics'),
+	(14152, 'workbench.ui.nav.diagnostics', 'en-US', 'Checks', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'workbench rail: read-only diagnostics'),
+	(14153, 'workbench.ui.diagnostics.run', 'zh-CN', '重新检查', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: rerun'),
+	(14154, 'workbench.ui.diagnostics.run', 'en-US', 'Re-check', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: rerun'),
+	(14155, 'workbench.ui.diagnostics.empty', 'zh-CN', '未发现问题。', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: empty state'),
+	(14156, 'workbench.ui.diagnostics.empty', 'en-US', 'No issues found.', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: empty state'),
+	(14157, 'workbench.ui.diagnostics.count', 'zh-CN', '共 {count} 个问题', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: issue count'),
+	(14158, 'workbench.ui.diagnostics.count', 'en-US', '{count} issues found', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: issue count'),
+	(14159, 'workbench.ui.diagnostics.sevIncomplete', 'zh-CN', '未完成', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: incomplete severity'),
+	(14160, 'workbench.ui.diagnostics.sevIncomplete', 'en-US', 'Incomplete', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: incomplete severity'),
+	(14161, 'workbench.ui.diagnostics.sevInvalid', 'zh-CN', '严重', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: invalid severity'),
+	(14162, 'workbench.ui.diagnostics.sevInvalid', 'en-US', 'Invalid', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: invalid severity') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14162, true);

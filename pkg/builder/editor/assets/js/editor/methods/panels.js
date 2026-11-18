@@ -6,11 +6,11 @@ export const panelsMethods = {
     showPanel(view) {
         this.view = view;
         this.setPreviewMode(false);
-        var titles = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史' };
+        var titles = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
         var heading = document.querySelector('.wb-sidebar-top > span');
         if (heading) heading.textContent = titles[view] || '组件库';
         document.querySelectorAll('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
-        var views = ['library', 'edit', 'settings', 'global', 'history'];
+        var views = ['library', 'edit', 'settings', 'global', 'history', 'diagnostics'];
         views.forEach(function (v) {
             var el = document.getElementById('wb-panel-' + v);
             if (el) el.hidden = (v !== view);
@@ -21,6 +21,8 @@ export const panelsMethods = {
         if (view === 'settings' && this.renderSettingsPanel) this.renderSettingsPanel();
         if (view === 'global' && this.renderGlobalPanel) this.renderGlobalPanel();
         if (view === 'history' && this.loadHistory) this.loadHistory();
+        // 检查面板同属应用宿主能力：工具只负责切面板，取数与跳转由宿主提供。
+        if (view === 'diagnostics' && this.renderDiagnosticsPanel) this.renderDiagnosticsPanel();
     },
     showLibraryPanel() {
         var hint = document.getElementById('wb-library-hint');

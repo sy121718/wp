@@ -48,6 +48,12 @@
         return { document: docOf(), url: metaOf().draftPath || '' };
     });
 
+    // 检查面板只读：提交编辑器当前文档，不携带页面 id / 版本，也不写库。
+    // 文档形状与保存、预览完全一致，端点侧直接走 builder.ParsePage。
+    ui.writeBase.registerPayloadBuilder('workbench-diagnostics', function () {
+        return { document: docOf() };
+    });
+
     ui.writeBase.registerPayloadBuilder('workbench-global', function () {
         var meta = metaOf();
         return { themeId: meta.themeId || '', settings: meta.themeSettings || {} };

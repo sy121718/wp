@@ -264,4 +264,30 @@ export const appPanelMethods = {
             // 全局设置：字段表与渲染在服务端（renderGlobalPanelHtmx）。
             renderGlobalPanel() { this.renderGlobalPanelHtmx(); },
 
+            // ---- 检查面板（只读诊断清单）----
+            // 清单由服务端诊断片段渲染（fragments/diagnostics_list），请求走共享写基座
+            // （workbench-diagnostics 提供器提交当前文档）；客户端只做触发与点击跳转。
+            renderDiagnosticsPanel() {
+                var body = document.getElementById('wb-diagnostics-body');
+                if (!body) return;
+                var self = this;
+                // 事件委托挂在存活的外壳上：片段每次整块替换，逐项绑定会累积监听器。
+                if (!body.__wbDiagBound) {
+                    body.__wbDiagBound = true;
+                    body.addEventListener('click', function (e) {
+                        var item = e.target && e.target.closest ? e.target.closest('[data-wb-node]') : null;
+                        if (!item) return;
+                        // 复用既有节点选中机制；节点在诊断后被删除时 select 会静默失败。
+                        self.select(item.getAttribute('data-wb-node'));
+                    });
+                }
+                var run = document.getElementById('wb-diagnostics-run');
+                if (run && !run.__wbDiagBound) {
+                    run.__wbDiagBound = true;
+                    run.addEventListener('click', function () { panelTrigger('wb:diagnostics-panel'); });
+                }
+                if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>';
+                panelTrigger('wb:diagnostics-panel');
+            },
+
 };

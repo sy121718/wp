@@ -245,6 +245,13 @@ const DRIVERS = {
             { name: '评分面板（文档 + 草稿地址）', endpoint: 'POST /workbench/seo-score-panel' },
         ],
     },
+    // 检查面板只读：提交当前编辑器文档，端点 DTO 只有 document 一个键。
+    'workbench-diagnostics': {
+        file: 'internal/templates/static/js/editor-app/panel-requests.js',
+        cases: [
+            { name: '检查面板（只读诊断，整份文档）', endpoint: 'POST /workbench/diagnostics' },
+        ],
+    },
     'workbench-global': {
         file: 'internal/templates/static/js/editor-app/panel-requests.js',
         cases: [

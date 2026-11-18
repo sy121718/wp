@@ -361,6 +361,12 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-history-head strong { font-size: 13px; }
 .wb-history-info { flex: 1; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ===== 检查面板：只读诊断清单 ===== */
+.wb-diag-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); }
+.wb-diag-path { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-diag-node { font-size: 12px; color: var(--sky-c-text-mute, #9ca3af); }
+.wb-diag-msg { flex: 1 1 100%; font-size: 12px; line-height: 1.5; color: var(--sky-c-text, #111827); }
+
 /* 全局设置面板颜色行 */
 #wb-global-body .wb-color-row { display: flex; align-items: center; gap: 6px; }
 #wb-global-body .wb-color-row label { font-size: 13px; }

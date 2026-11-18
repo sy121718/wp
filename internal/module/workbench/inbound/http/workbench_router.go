@@ -85,6 +85,10 @@ func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 	g.POST("/workbench/outline", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.OutlineTree)
 
+	// 只读诊断清单：读的是编辑器当前文档，守卫与保存同权；不写库、不建第二套文档格式。
+	g.POST("/workbench/diagnostics", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+		h.Diagnostics)
+
 	g.POST("/workbench/seo-score", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
 	g.GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)

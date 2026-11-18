@@ -1,0 +1,23 @@
+{* fragments/diagnostics_list.html — 可视化编辑器的只读诊断清单（检查面板）。
+   数据：Issues（NodeID / NodeType / Path / Severity / Message）—— 由 builder.DiagnosePage
+   产出，handler 只做事实投影，不在模板里判断业务规则。
+   问题带节点时 data-wb-node 交给应用宿主复用既有 wb.select(nodeId)；页面级问题
+   （settings / 节点为空等）没有可选中节点，只列事实。
+   取词：本片段经 pageview.RenderBare（PrepareBare 注入 t），词条在 sys_i18n 中英成对。 *}
+
+{{if len(.Issues) == 0}}
+<p class="wb-empty" data-wb-diag-empty>{{t("workbench.ui.diagnostics.empty", "未发现问题。")}}</p>
+{{else}}
+<p class="form-hint" data-wb-diag-count>{{t("workbench.ui.diagnostics.count", "共 {count} 个问题", map("count", len(.Issues)))}}</p>
+<ul class="wb-seo-issues" data-wb-diag-list>
+    {{range _, issue := .Issues}}
+    <li class="wb-diag-item{{if issue.NodeID != ""}} is-jump{{end}}"{{if issue.NodeID != ""}} data-wb-node="{{issue.NodeID}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>
+        {{if issue.Severity == "incomplete"}}{{include "../admin/partials/badge.html" badge("warning", t("workbench.ui.diagnostics.sevIncomplete", "未完成"))}}
+        {{else}}{{include "../admin/partials/badge.html" badge("danger", t("workbench.ui.diagnostics.sevInvalid", "严重"))}}{{end}}
+        <code class="wb-diag-path">{{issue.Path}}</code>
+        {{if issue.NodeType != ""}}<span class="wb-diag-node">{{issue.NodeType}}{{if issue.NodeID}} · {{issue.NodeID}}{{end}}</span>{{end}}
+        <span class="wb-diag-msg">{{issue.Message}}</span>
+    </li>
+    {{end}}
+</ul>
+{{end}}

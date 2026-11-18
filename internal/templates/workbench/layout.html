@@ -37,6 +37,7 @@
                     <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true"></span>{{t("workbench.ui.nav.pageSettings", "页面设置")}}</button>
                     <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true"></span>{{t("workbench.ui.nav.global", "全局设置（主题）")}}</button>
                     <button type="button" data-wb-view="history"><span data-wb-icon="history" aria-hidden="true"></span>{{t("workbench.ui.nav.history", "修订历史")}}</button>
+                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true"></span>{{t("workbench.ui.nav.diagnostics", "检查")}}</button>
                     <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true"></span>{{t("workbench.ui.nav.back", "返回后台")}}</a>
                 </div>
             </details>
@@ -133,6 +134,24 @@
                 <div class="wb-panel-head"><strong>{{t("workbench.ui.nav.history", "修订历史")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-history-body">
                     <p class="wb-empty">{{t("workbench.ui.common.loading", "加载中…")}}</p>
+                </div>
+            </section>
+            {* 检查视图（只读）：问题清单由服务端诊断片段渲染；点问题复用既有节点选中。
+               输入是编辑器当前文档（workbench-diagnostics 对象提供器），不经写库。 *}
+            <section class="wb-panel" id="wb-panel-diagnostics" aria-label="{{t("workbench.ui.nav.diagnostics", "检查")}}" hidden>
+                <div class="wb-panel-head">
+                    <strong>{{t("workbench.ui.nav.diagnostics", "检查")}}</strong>
+                    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-diagnostics-run">{{t("workbench.ui.diagnostics.run", "重新检查")}}</button>
+                </div>
+                <div class="wb-inspector-body" data-write-host>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <form id="wb-diagnostics-form" data-write hx-post="/workbench/diagnostics"
+                          hx-trigger="wb:diagnostics-panel from:body" hx-target="#wb-diagnostics-body"
+                          hx-swap="innerMorph" hx-sync="this:replace"
+                          data-write-builder="workbench-diagnostics"></form>
+                    <div id="wb-diagnostics-body">
+                        <p class="wb-empty">{{t("workbench.ui.common.loading", "加载中…")}}</p>
+                    </div>
                 </div>
             </section>
         </aside>

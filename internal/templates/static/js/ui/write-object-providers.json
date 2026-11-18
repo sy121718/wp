@@ -107,7 +107,7 @@
     ],
     "caseShape": "7b42c08f233ae3cb",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "attributeIds",
       "brandId",
@@ -164,7 +164,7 @@
     ],
     "caseShape": "1a92ea9c6544ecdd",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "kind",
       "name",
@@ -209,7 +209,7 @@
     ],
     "caseShape": "3883cfb7db938b24",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "id",
       "kind",
@@ -255,7 +255,7 @@
     ],
     "caseShape": "073af9c3abd5ffbc",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "description",
       "image",
@@ -302,7 +302,7 @@
     ],
     "caseShape": "db91d1273a481c1e",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "description",
       "id",
@@ -362,7 +362,7 @@
     ],
     "caseShape": "31e2f97973c7e033",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "amount",
       "ids",
@@ -416,7 +416,7 @@
     ],
     "caseShape": "79a12b341fc3cb70",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "fromWarehouseId",
       "lines",
@@ -461,7 +461,7 @@
     ],
     "caseShape": "957fff0bfb5d36b6",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "action",
       "lang",
@@ -502,7 +502,7 @@
     ],
     "caseShape": "67b6a423dda837cb",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "models",
       "providerId",
@@ -542,7 +542,7 @@
     ],
     "caseShape": "e1345fd2a3e00e61",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "id",
       "projectId",
@@ -579,7 +579,7 @@
     ],
     "caseShape": "af114bc533816705",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "id",
       "isVariation",
@@ -619,7 +619,7 @@
     ],
     "caseShape": "245437113a0b48c8",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "isVariation",
       "key",
@@ -633,7 +633,7 @@
     "dto": "go_wp/internal/module/project/dto.SettingsPanelReq",
     "provider": "workbench-settings",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "b429b5708be5f017",
+    "sourceHash": "9b3fad4ac15ccb8d",
     "fields": [
       "document",
       "accessPassword"
@@ -659,7 +659,7 @@
     ],
     "caseShape": "def17dfcd38aa3ce",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "accessPassword",
       "document"
@@ -669,7 +669,7 @@
     "dto": "go_wp/internal/module/project/dto.SeoScorePanelReq",
     "provider": "workbench-seo",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "b429b5708be5f017",
+    "sourceHash": "9b3fad4ac15ccb8d",
     "fields": [
       "document",
       "url"
@@ -687,17 +687,42 @@
     ],
     "caseShape": "3d1c6f031787e9e3",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "document",
       "url"
+    ]
+  },
+  "POST /workbench/diagnostics": {
+    "dto": "go_wp/internal/module/workbench/dto.DiagnosticsReq",
+    "provider": "workbench-diagnostics",
+    "source": "internal/templates/static/js/editor-app/panel-requests.js",
+    "sourceHash": "9b3fad4ac15ccb8d",
+    "fields": [
+      "document"
+    ],
+    "fieldsHash": "63d49e65bce9f037",
+    "cases": [
+      {
+        "name": "检查面板（只读诊断，整份文档）",
+        "keys": [
+          "document"
+        ],
+        "endpoint": "POST /workbench/diagnostics"
+      }
+    ],
+    "caseShape": "0162cf14ecece881",
+    "driver": "scripts/write-object-keys.js",
+    "driverHash": "de3ecd2c80ed0486",
+    "keys": [
+      "document"
     ]
   },
   "POST /workbench/global": {
     "dto": "go_wp/internal/module/project/dto.GlobalPanelReq",
     "provider": "workbench-global",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "b429b5708be5f017",
+    "sourceHash": "9b3fad4ac15ccb8d",
     "fields": [
       "themeId",
       "settings"
@@ -715,7 +740,7 @@
     ],
     "caseShape": "51c0ab8b3a3d575e",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "settings",
       "themeId"
@@ -755,7 +780,7 @@
     ],
     "caseShape": "0dd85d6cdec608e7",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "dab88a5c0ec32717",
+    "driverHash": "de3ecd2c80ed0486",
     "keys": [
       "productId",
       "projectId",
