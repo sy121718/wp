@@ -120,3 +120,30 @@
 - scaffold：生成器改用 `binding.ParseQuery` + `view.FailParam/FailScene`，模块编译闭包补 `pkg/binding`。
 - 加强：`pkg/view/jet.BuildFailureData` 识别 `TextError`，HTML 失败片段可显示成品句；新增 architecture 门禁禁止 handler/routers 直接写 `response.Error*`，并禁止中文直句传给 `facing.New`。
 - 验收：`go build ./...`、architecture 全绿、`pkg/view|response|facing|scaffold` 测试、navigation/project 包测试、静态失败写入扫描 0。
+
+### 批 8（提前实施）：T4 全量诊断清单
+
+- commit：`ea6f3e92`
+- 状态：完成。
+
+#### 改动
+
+- `pkg/builder/core/component.go`：新增 `ValidateNodeSelf`，只校验当前节点；复合组件走 `ValidateSelf`，叶子走既有 `Validate`；普通非法配置优先于 incomplete。`ValidateNode` / `ValidateNodeTolerant` 的递归与首次错误语义不变。
+- `pkg/builder/diagnose.go`：新增 `NodeIssue` 与 `DiagnosePage`，在规范化副本上单次 DFS，整页共享 ID/自定义 ID 状态，path 为 `root[i].children[j]`，深度越界剪枝，不修改原文档。
+- `internal/module/page/service/diagnose_log.go`：预览/发布校验失败时输出 `build` 场景结构化日志，字段含 page_id/lang/mode/node_id/node_type/path/severity/total；纯渲染错误不误记，诊断原文不进 HTTP 响应。
+- 测试：DiagnosePage 12 个场景、ValidateNodeSelf 6 个场景、真实日志消费者。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go test ./pkg/builder/ -run 'TestDiagnosePage\|TestValidateNodeSelf\|TestDiagnosticsDoNotMutatePage' -v` | 通过 |
+| `go test ./pkg/builder/core/ -run 'TestValidateNodeSelf\|TestActionDeclarationsRejectInvalidAfterIncomplete' -v` | 通过 |
+| `go test ./internal/module/page/service/ -run TestDiagnosticLogConsumer -v` | 通过 |
+| `go test ./pkg/builder/ ./pkg/builder/core/ ./internal/module/page/service/ -count=1` | 通过 |
+| `go build ./...` / `go vet` | 通过 |
+
+#### 遗留问题
+
+- 预览入口只收文档 JSON，没有页面 ID，诊断日志的 `page_id` 为空；不虚构 ID。
+- 本轮消费者只进日志，不新增检查端点、按钮或权限数据。
