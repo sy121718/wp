@@ -114,7 +114,6 @@ func TestAdminOrderCreatePageRejectsUnknownCurrency(t *testing.T) {
 	if env == nil {
 		return
 	}
-	env.fixture.withCurrencyDict()
 	_, vid := env.fixture.addProduct(t, "页面币种", 30, 5)
 
 	form := adminOrderCreateForm(env.project, vid, "currency@example.com", "req-currency-1")

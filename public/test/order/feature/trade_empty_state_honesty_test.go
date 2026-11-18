@@ -430,6 +430,8 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
+	// 生产装配的 order service 带币种字典；页面提交的币种白名单校验依赖它。
+	f.withCurrencyDict()
 	dict := sysconfigservice.NewService(f.db, nil)
 	page := orderhttp.NewOrderCreatePageHandle(f.orders, projects, f.products, dict)
 	engine.GET("/admin/orders/new", pageview.Slot(orderhttp.OrderNewPageTemplate, pageview.RenderPage), page.OrderCreatePage)
