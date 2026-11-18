@@ -191,6 +191,23 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
 
             await page.click('[data-wb-node="empty-text"]');
             await page.waitForFunction(() => window.__selected === 'empty-text', { timeout: 3000 });
+
+            // 诊断失败只能落到声明错误区，不能把上一次的问题清单换掉。
+            const before = await page.$eval('[data-wb-diag-list]', (el) => el.textContent);
+            await page.evaluate(() => {
+                window.__wb.doc = { settings: {}, root: 'not-an-array' };
+                window.__wb.renderDiagnosticsPanel();
+            });
+            try {
+                await page.waitForFunction(() => {
+                    const box = document.querySelector('#wb-diagnostics-host [data-write-status]');
+                    return box && !box.hidden && (box.textContent || '').trim() !== '';
+                }, { timeout: 6000 });
+            } catch (e) {
+                throw new Error('诊断失败没有进入 data-write-status；页面错误：' + page.errors.join(' | '));
+            }
+            const after = await page.$eval('[data-wb-diag-list]', (el) => el.textContent);
+            assert.equal(after, before, '失败响应不得替换已经展示的问题清单');
             await page.close();
         });
 
