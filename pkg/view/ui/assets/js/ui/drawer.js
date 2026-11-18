@@ -19,6 +19,7 @@
     var restoring = false;   // 直达/历史恢复期间，真实 opener 点击不得再写历史
     var popping = false;     // popstate 驱动期间不再写历史
     var pendingBack = false; // 主动关闭已回退自建条目，等待 popstate 收尾
+    var pendingOpen = null;  // 回退收尾期间的新打开请求，等落点稳定后重放
     var INVALID = '抽屉链接已失效，已返回列表';
 
     function canHistory() {
@@ -275,15 +276,38 @@
         }
     }
 
+    // 回退收尾后再重放打开：不能直接提交新抽屉，否则随后的 popstate 会把新条目关掉。
+    function reopenQueued(queued) {
+        if (!queued || !queued.opener) return;
+        var opener = queued.opener;
+        if (opener.isConnected) {
+            // 真实点击让 HTMX 自己发请求；本地入口也会重新走 openDrawer。
+            opener.click();
+            return;
+        }
+        var remote = opener.hasAttribute('hx-get');
+        if (remote) {
+            var found = findOpener({ identity: opener.getAttribute('hx-get'), remote: true });
+            if (found) { found.click(); return; }
+            notifyInvalid();
+            return;
+        }
+        // 本地入口可能随关闭时的 resetBody 被移除，但模板选择器仍有效。
+        openDrawer(opener, queued.opts || {});
+    }
+
     function onPopState() {
         popping = true;
         pendingBack = false;
+        var queued = pendingOpen;
+        pendingOpen = null;
         try {
             // 历史状态与 URL 一致时优先按 URL 恢复；失效记录只提示一次并清除参数。
             var entry = drawerState() || restoreEntry();
             if (entry) restoreFrom(entry);
             else if (!drawer.hidden) finishClose();
         } finally { popping = false; }
+        if (queued) setTimeout(function () { reopenQueued(queued); }, 0);
     }
 
     function restoreOnLoad() {
@@ -314,6 +338,13 @@
         document.addEventListener('click', function (e) {
             var opener = e.target.closest('[data-drawer-open]');
             if (!opener) return;
+            // 关闭回退尚未收尾：先排队，等 popstate 稳定后再重放；现在提交会被回退关掉。
+            if (pendingBack) {
+                pendingOpen = { opener: opener, opts: {} };
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
             // 直达 URL 的恢复借真实 opener 点击触发 HTMX 请求，历史写入由 restoring 抑制。
             if (!opener.hasAttribute('hx-get')) e.preventDefault();
             openDrawer(opener);

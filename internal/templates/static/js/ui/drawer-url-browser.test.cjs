@@ -189,6 +189,57 @@ test('抽屉 URL 与历史：本地/远程、直达恢复、后退前进、失�
             await p.close();
         });
 
+        await t.test('关闭后立即重开：历史回退不得关掉新抽屉', async () => {
+            const p = await setup();
+            for (let i = 0; i < 5; i++) {
+                await p.click('#open-a');
+                await waitOpen(p);
+                // 同一任务里先触发 close 的 history.back()，再点 B；回退事件稍后才到。
+                const trace = await p.evaluate(() => {
+                    const state = () => ({
+                        hidden: document.querySelector('[data-drawer]').hidden,
+                        content: document.querySelector('[data-drawer-body] [data-content]')?.textContent || '',
+                        title: document.querySelector('[data-drawer-title]')?.textContent || '',
+                        search: location.search,
+                        state: history.state,
+                    });
+                    const before = state();
+                    document.querySelector('[data-drawer-close]').click();
+                    const afterClose = state();
+                    // 抽屉内的切换入口不在 inert 背景内；关闭回退尚未收尾时切到 B。
+                    document.querySelector('#switch-b').click();
+                    return { before, afterClose, afterB: state(), hasSwitch: !!document.querySelector('#switch-b') };
+                });
+                try {
+                    await p.waitForFunction(() => {
+                        const content = document.querySelector('[data-drawer-body] [data-content]');
+                        return !document.querySelector('[data-drawer]').hidden && content?.textContent === 'B';
+                    }, { timeout: 3000 });
+                } catch (e) {
+                    const state = await p.evaluate(() => {
+                        const drawer = document.querySelector('[data-drawer]');
+                        const content = document.querySelector('[data-drawer-body] [data-content]');
+                        return {
+                            hidden: drawer?.hidden,
+                            content: content?.textContent,
+                            title: document.querySelector('[data-drawer-title]')?.textContent,
+                            search: location.search,
+                            state: history.state,
+                        };
+                    });
+                    throw new Error('立即重开未稳定：' + JSON.stringify({ state, trace })
+                        + '；toast=' + JSON.stringify(await p.evaluate(() => window.toasts)));
+                }
+                await new Promise(resolve => setTimeout(resolve, 250));
+                assert.equal(await isOpen(p), true, `第 ${i + 1} 次：回退事件关掉了新抽屉`);
+                assert.equal(await content(p), 'B', `第 ${i + 1} 次：回退事件恢复了旧内容`);
+                assert.equal(new URLSearchParams(await query(p)).get('drawer'), '#tpl-b');
+                await p.click('[data-drawer-close]');
+                await waitClosed(p);
+            }
+            await p.close();
+        });
+
         await t.test('关闭抽屉后远程迟到响应不重开旧抽屉', async () => {
             // 关闭后没有新开抽屉：迟到的旧响应既不能落地内容，也不能重开外壳。
             const idle = await setup();
