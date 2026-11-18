@@ -12,9 +12,19 @@ import (
 
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	"go_wp/pkg/i18n"
 )
 
 const navInternalKey = "navigation.err.internal"
+
+func injectNavErrorText(t *testing.T) {
+	t.Helper()
+	i18n.InjectForTest(map[string]map[string]string{
+		navInternalKey:              {"zh-CN": "操作失败，请稍后重试"},
+		navigationenums.ErrNotFound: {"zh-CN": "请求资源不存在"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+}
 
 var internalLeakTokens = []string{
 	"SQLSTATE", "uq_", "pg_", "navigations", "constraint", "uuid", "invalid input syntax",
@@ -42,6 +52,7 @@ func newNavErrContext(method, target string, body []byte) (*gin.Context, *httpte
 }
 
 func TestNavigationListHidesInternalError(t *testing.T) {
+	injectNavErrorText(t)
 	_, _, navSvc, _ := newNavigationEnv(t)
 	h := navigationhttp.NewHandle(navSvc, nil)
 
@@ -52,8 +63,11 @@ func TestNavigationListHidesInternalError(t *testing.T) {
 		t.Fatalf("非法工程 id 属内部错误，状态码应为 500，实际 %d，body=%s", w.Code, w.Body.String())
 	}
 	assertNoInternalLeak(t, w.Body.String())
-	if !strings.Contains(w.Body.String(), navInternalKey) {
-		t.Errorf("响应体应返回归口文案 %q，实际 %s", navInternalKey, w.Body.String())
+	if !strings.Contains(w.Body.String(), "操作失败，请稍后重试") {
+		t.Errorf("响应体应返回归口译文，实际 %s", w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), navInternalKey) {
+		t.Errorf("响应体不得输出裸归口 key，实际 %s", w.Body.String())
 	}
 }
 
@@ -77,6 +91,7 @@ func TestNavigationCreateHidesInternalError(t *testing.T) {
 }
 
 func TestNavigationBusinessErrorStillExposed(t *testing.T) {
+	injectNavErrorText(t)
 	_, _, navSvc, _ := newNavigationEnv(t)
 	h := navigationhttp.NewHandle(navSvc, nil)
 
@@ -86,8 +101,11 @@ func TestNavigationBusinessErrorStillExposed(t *testing.T) {
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("不存在的导航项应为 404，实际 %d，body=%s", w.Code, w.Body.String())
 	}
-	if !strings.Contains(w.Body.String(), navigationenums.ErrNotFound) {
-		t.Errorf("业务错误应原样透出 %q，实际 %s", navigationenums.ErrNotFound, w.Body.String())
+	if !strings.Contains(w.Body.String(), "请求资源不存在") {
+		t.Errorf("业务错误应透出对应译文，实际 %s", w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), navigationenums.ErrNotFound) {
+		t.Errorf("业务错误不得输出裸 key，实际 %s", w.Body.String())
 	}
 	assertNoInternalLeak(t, w.Body.String())
 }
