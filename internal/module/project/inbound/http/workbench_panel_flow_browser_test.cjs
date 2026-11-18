@@ -164,6 +164,36 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             await page.close();
         });
 
+        await t.test('检查面板：真实端点、片段换入与节点跳转', async () => {
+            const page = await open(browser);
+            await page.evaluate(() => {
+                window.__wb.doc = {
+                    settings: { layout: { mode: 'full' } },
+                    root: [{ id: 'empty-text', type: 'core.text', props: { mode: 'plaintext', text: '' } }],
+                };
+                window.__selected = '';
+                // 选中联动是宿主职责；这里只验证面板把节点 id 交回既有入口。
+                window.__wb.select = (id) => { window.__selected = id; };
+            });
+            await page.evaluate(() => window.__wb.renderDiagnosticsPanel());
+            try {
+                await page.waitForSelector('[data-wb-node="empty-text"]', { timeout: 6000 });
+            } catch (e) {
+                const load = page.sent.filter((r) => r.path === '/workbench/diagnostics').at(-1);
+                throw new Error('检查面板没有换入问题清单；请求=' + JSON.stringify(load)
+                    + '；页面错误：' + page.errors.join(' | '));
+            }
+            const text = await page.$eval('[data-wb-diag-list]', (el) => el.textContent);
+            assert.match(text, /未完成/);
+            const load = page.sent.filter((r) => r.path === '/workbench/diagnostics').at(-1);
+            assert.match(load.contentType, /application\/json/);
+            assert.match(load.body, /empty-text/);
+
+            await page.click('[data-wb-node="empty-text"]');
+            await page.waitForFunction(() => window.__selected === 'empty-text', { timeout: 3000 });
+            await page.close();
+        });
+
         await t.test('延迟保存只确认本次提交，保留并提示后续编辑', async () => {
             const page = await open(browser);
             try {

@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"go_wp/internal/templates"
+	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -69,6 +70,7 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 		pageview.HTMLFragment, WorkbenchSeoScorePanel)
 	engine.POST("/workbench/global",
 		pageview.HTMLFragment, WorkbenchGlobalPanel)
+	engine.POST("/workbench/diagnostics", (&workbenchhttp.Handle{}).Diagnostics)
 	engine.POST("/admin/themes/settings/save", pageview.HTMLFragment, func(c *gin.Context) {
 		// 保存端点在这里只作为「成功回执」：主题落库由后台页面用例覆盖。
 		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">主题已保存</p>`))
@@ -121,6 +123,14 @@ const panelFlowShell = `<!DOCTYPE html><html lang="zh-CN"><head>
         hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-global"></form>
   <div id="wb-global-content"></div>
   <div role="status" aria-live="polite" id="wb-global-save-result"></div>
+</section>
+<section data-write-host id="wb-diagnostics-host">
+  <p class="form-hint" data-write-status role="status" hidden></p>
+  <form id="wb-diagnostics-form" data-write hx-post="/workbench/diagnostics"
+        hx-trigger="wb:diagnostics-panel from:body" hx-target="#wb-diagnostics-body"
+        hx-swap="innerMorph" hx-sync="this:replace" data-write-builder="workbench-diagnostics"></form>
+  <button type="button" id="wb-diagnostics-run">重新检查</button>
+  <div id="wb-diagnostics-body"><p class="wb-empty">加载中…</p></div>
 </section>
 <script type="application/json" id="wb-meta">{"themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"},"typography":{"heading":{"fontWeight":"600"}},"headerBlockId":"blk-header"},"draftPath":"/flow"}</script>
 <script type="application/json" id="wb-bootstrap">{"settings":{"access":{"type":"password"},"seo":{"title":"标题"}},"root":[]}</script>
