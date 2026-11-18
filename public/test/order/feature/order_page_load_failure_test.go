@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -50,6 +51,7 @@ func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *
 		GinMode:        gin.TestMode,
 		InitComponents: true,
 		RouteRegistrar: func(e *gin.Engine) {
+			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 
 			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orders.OrdersPage)

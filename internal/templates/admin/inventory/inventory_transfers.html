@@ -19,10 +19,10 @@
    明细行是 lines[i].stockId / lines[i].quantity：表单没有嵌套数组语法，DTO 的
    BindForm 收这个形状（见 inventory_transfer_req.go）。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ .["t"]("admin.inventory.transfers.title", "调拨单") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("admin.inventory.transfers.title", "调拨单") }}{{end}}
+{{block pageTitle()}}{{ t("admin.inventory.transfers.title", "调拨单") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory.transfers.title", "调拨单") }}{{end}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
@@ -35,20 +35,20 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{tr("admin.inventory.transfers.title", "调拨单")}}</h1>
+                <h1>{{t("admin.inventory.transfers.title", "调拨单")}}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.inventory.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{tr("admin.inventory.transfers.hint", "调拨是仓库之间的移库：申请 → 同意 → 出货（扣源仓）→ 签收（加目标仓）。出货与签收都必须上传凭证附件 —— 一张没有凭证的移库事后无法证明货是谁交出去的、谁签收的。")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.inventory.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{t("admin.inventory.transfers.hint", "调拨是仓库之间的移库：申请 → 同意 → 出货（扣源仓）→ 签收（加目标仓）。出货与签收都必须上传凭证附件 —— 一张没有凭证的移库事后无法证明货是谁交出去的、谁签收的。")}}</span>
                 </span>
             </div>
-            <p class="page-sub">{{tr("admin.inventory.transfers.sub", "调拨用的是可售数量（被订单预占的部分不能调拨）。无归属的货也可以调拨 —— 它同样是仓库里的一批货。建单只是申请，同意之后才能出货。")}}</p>
+            <p class="page-sub">{{t("admin.inventory.transfers.sub", "调拨用的是可售数量（被订单预占的部分不能调拨）。无归属的货也可以调拨 —— 它同样是仓库里的一批货。建单只是申请，同意之后才能出货。")}}</p>
         </div>
         <div class="page-actions">
             <button type="button" class="btn btn-primary" data-drawer-open="#tpl-transfer-create"
-                    data-drawer-title="{{tr("admin.inventory.transfers.create", "发起调拨申请")}}">＋ {{tr("admin.inventory.transfers.create", "发起调拨申请")}}</button>
+                    data-drawer-title="{{t("admin.inventory.transfers.create", "发起调拨申请")}}">＋ {{t("admin.inventory.transfers.create", "发起调拨申请")}}</button>
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/inventory/transfers">
-                <label class="sr-only" for="tr-project">{{tr("admin.inventory.field.project", "站点工程")}}</label>
+                <label class="sr-only" for="tr-project">{{t("admin.inventory.field.project", "站点工程")}}</label>
                 <select class="form-select" id="tr-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -62,33 +62,33 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{tr("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
+        <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
     <section class="card list-card">
         <div class="card-header">
-            <span class="card-title">{{if len(rows) > 0}}{{tr("admin.inventory.transfers.listLead", "调拨单（")}}{{len(rows)}}{{tr("admin.inventory.list.titleTail", "）")}}{{else}}{{tr("admin.inventory.transfers.title", "调拨单")}}{{end}}</span>
+            <span class="card-title">{{if len(rows) > 0}}{{t("admin.inventory.transfers.listLead", "调拨单（")}}{{len(rows)}}{{t("admin.inventory.list.titleTail", "）")}}{{else}}{{t("admin.inventory.transfers.title", "调拨单")}}{{end}}</span>
         </div>
         <div class="filter-bar">
             <form method="get" action="/admin/inventory/transfers" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="tr-status">{{tr("admin.inventory.transfers.col.status", "状态")}}</label>
+                    <label for="tr-status">{{t("admin.inventory.transfers.col.status", "状态")}}</label>
                     <select class="form-select" id="tr-status" name="status">
                         {* 选项只交值与顺序；标签按请求语言取词（固定映射放模板）。 *}
                         {{range _, o := .StatusOptions}}
-                        <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == ""}}{{tr("admin.inventory.filter.all", "（全部）")}}{{else if o.Value == "requested"}}{{tr("admin.inventory.transfers.status.requested", "待审批")}}{{else if o.Value == "pending"}}{{tr("admin.inventory.transfers.status.pending", "待出货")}}{{else if o.Value == "in_transit"}}{{tr("admin.inventory.transfers.status.in_transit", "在途")}}{{else if o.Value == "completed"}}{{tr("admin.inventory.transfers.status.completed", "已完成")}}{{else if o.Value == "rejected"}}{{tr("admin.inventory.transfers.status.rejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{tr("admin.inventory.transfers.status.cancelled", "已取消")}}{{else}}{{o.Value}}{{end}}</option>
+                        <option value="{{o.Value}}" {{if o.Value == filterStatus}}selected{{end}}>{{if o.Value == ""}}{{t("admin.inventory.filter.all", "（全部）")}}{{else if o.Value == "requested"}}{{t("admin.inventory.transfers.status.requested", "待审批")}}{{else if o.Value == "pending"}}{{t("admin.inventory.transfers.status.pending", "待出货")}}{{else if o.Value == "in_transit"}}{{t("admin.inventory.transfers.status.in_transit", "在途")}}{{else if o.Value == "completed"}}{{t("admin.inventory.transfers.status.completed", "已完成")}}{{else if o.Value == "rejected"}}{{t("admin.inventory.transfers.status.rejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{t("admin.inventory.transfers.status.cancelled", "已取消")}}{{else}}{{o.Value}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="tr-keyword">{{tr("admin.inventory.filter.keyword", "关键词")}}</label>
+                    <label for="tr-keyword">{{t("admin.inventory.filter.keyword", "关键词")}}</label>
                     <input type="text" class="form-input" id="tr-keyword" name="keyword" value="{{.Keyword}}"
-                           placeholder="{{tr("admin.inventory.transfers.filter.keywordPh", "单号或备注")}}" autocomplete="off">
+                           placeholder="{{t("admin.inventory.transfers.filter.keywordPh", "单号或备注")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{tr("admin.inventory.filter.submit", "查询")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{tr("admin.common.action.reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("admin.inventory.filter.submit", "查询")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{t("admin.common.action.reset", "重置")}}</a>
                 </div>
             </form>
         </div>
@@ -97,63 +97,63 @@
         <table class="data-table data-table-wide">
             <thead>
             <tr>
-                <th>{{tr("admin.inventory.transfers.col.no", "单号")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.route", "仓库")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.status", "状态")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.items", "品类数")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.totalQty", "总数量")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.createdAt", "创建时间")}}</th>
-                <th>{{tr("admin.inventory.transfers.col.rejected", "驳回原因")}}</th>
-                <th class="col-actions">{{tr("admin.common.col.actions", "操作")}}</th>
+                <th>{{t("admin.inventory.transfers.col.no", "单号")}}</th>
+                <th>{{t("admin.inventory.transfers.col.route", "仓库")}}</th>
+                <th>{{t("admin.inventory.transfers.col.status", "状态")}}</th>
+                <th>{{t("admin.inventory.transfers.col.items", "品类数")}}</th>
+                <th>{{t("admin.inventory.transfers.col.totalQty", "总数量")}}</th>
+                <th>{{t("admin.inventory.transfers.col.createdAt", "创建时间")}}</th>
+                <th>{{t("admin.inventory.transfers.col.rejected", "驳回原因")}}</th>
+                <th class="col-actions">{{t("admin.common.col.actions", "操作")}}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="8" class="cell-wrap">
                 {{include "../partials/empty_state.html" map(
-                    "title", tr("admin.inventory.transfers.emptyHeading", "还没有调拨单"),
-                    "desc", tr("admin.inventory.transfers.emptyDesc", "仓库之间移库时用「发起调拨申请」：申请 → 同意 → 出货（需凭证）→ 签收（需凭证）。"))}}
+                    "title", t("admin.inventory.transfers.emptyHeading", "还没有调拨单"),
+                    "desc", t("admin.inventory.transfers.emptyDesc", "仓库之间移库时用「发起调拨申请」：申请 → 同意 → 出货（需凭证）→ 签收（需凭证）。"))}}
             </td></tr>
             {{else}}
             {{range _, r := rows}}
             <tr>
-                <td data-label="{{tr("admin.inventory.transfers.col.no", "单号")}}"><code>{{r.TransferNo}}</code></td>
-                <td data-label="{{tr("admin.inventory.transfers.col.route", "仓库")}}">
+                <td data-label="{{t("admin.inventory.transfers.col.no", "单号")}}"><code>{{r.TransferNo}}</code></td>
+                <td data-label="{{t("admin.inventory.transfers.col.route", "仓库")}}">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
-                <td data-label="{{tr("admin.inventory.transfers.col.status", "状态")}}">
+                <td data-label="{{t("admin.inventory.transfers.col.status", "状态")}}">
                     {* 配色按「还需要人做什么」分档：完成后不需要动（success）、在途要盯（info）、
                        待审批/待出货要人动手（warning）、驳回要回话（danger）、取消不用管（mute）。 *}
-                    {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", tr("admin.inventory.transfers.status.completed", "已完成"))}}
-                    {{else if r.Status == "in_transit"}}{{include "../partials/badge.html" badge("info", tr("admin.inventory.transfers.status.in_transit", "在途"))}}
-                    {{else if r.Status == "pending"}}{{include "../partials/badge.html" badge("warning", tr("admin.inventory.transfers.status.pending", "待出货"))}}
-                    {{else if r.Status == "requested"}}{{include "../partials/badge.html" badge("warning", tr("admin.inventory.transfers.status.requested", "待审批"))}}
-                    {{else if r.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", tr("admin.inventory.transfers.status.rejected", "已驳回"))}}
-                    {{else}}{{include "../partials/badge.html" badge("mute", tr("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
+                    {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("admin.inventory.transfers.status.completed", "已完成"))}}
+                    {{else if r.Status == "in_transit"}}{{include "../partials/badge.html" badge("info", t("admin.inventory.transfers.status.in_transit", "在途"))}}
+                    {{else if r.Status == "pending"}}{{include "../partials/badge.html" badge("warning", t("admin.inventory.transfers.status.pending", "待出货"))}}
+                    {{else if r.Status == "requested"}}{{include "../partials/badge.html" badge("warning", t("admin.inventory.transfers.status.requested", "待审批"))}}
+                    {{else if r.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", t("admin.inventory.transfers.status.rejected", "已驳回"))}}
+                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
                     {{if r.ApprovedName != ""}}<span class="move-meta">{{r.ApprovedName}}</span>{{end}}
                 </td>
-                <td data-label="{{tr("admin.inventory.transfers.col.items", "品类数")}}">{{r.ItemCount}}</td>
-                <td data-label="{{tr("admin.inventory.transfers.col.totalQty", "总数量")}}">{{r.TotalQuantity}}</td>
-                <td data-label="{{tr("admin.inventory.transfers.col.createdAt", "创建时间")}}">{{r.CreateTime}}</td>
-                <td data-label="{{tr("admin.inventory.transfers.col.rejected", "驳回原因")}}">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
-                <td class="col-actions" data-label="{{tr("admin.common.col.actions", "操作")}}">
+                <td data-label="{{t("admin.inventory.transfers.col.items", "品类数")}}">{{r.ItemCount}}</td>
+                <td data-label="{{t("admin.inventory.transfers.col.totalQty", "总数量")}}">{{r.TotalQuantity}}</td>
+                <td data-label="{{t("admin.inventory.transfers.col.createdAt", "创建时间")}}">{{r.CreateTime}}</td>
+                <td data-label="{{t("admin.inventory.transfers.col.rejected", "驳回原因")}}">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
+                <td class="col-actions" data-label="{{t("admin.common.col.actions", "操作")}}">
                     {{if r.Status == "requested"}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-transfer-approve-{{r.ID}}"
-                            data-drawer-title="{{tr("admin.inventory.transfers.approveTitle", "同意这次调拨")}}">{{tr("admin.inventory.transfers.approve", "同意")}}</button>
+                            data-drawer-title="{{t("admin.inventory.transfers.approveTitle", "同意这次调拨")}}">{{t("admin.inventory.transfers.approve", "同意")}}</button>
                     <button type="button" class="btn btn-sm btn-danger" data-drawer-open="#tpl-transfer-reject-{{r.ID}}"
-                            data-drawer-title="{{tr("admin.inventory.transfers.rejectTitle", "驳回这次调拨")}}">{{tr("admin.inventory.transfers.reject", "驳回")}}</button>
+                            data-drawer-title="{{t("admin.inventory.transfers.rejectTitle", "驳回这次调拨")}}">{{t("admin.inventory.transfers.reject", "驳回")}}</button>
                     {{end}}
                     {{if r.Status == "pending"}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-transfer-ship-{{r.ID}}"
-                            data-drawer-title="{{tr("admin.inventory.transfers.ship", "出货（需凭证）")}}">{{tr("admin.inventory.transfers.ship", "出货")}}</button>
+                            data-drawer-title="{{t("admin.inventory.transfers.ship", "出货（需凭证）")}}">{{t("admin.inventory.transfers.ship", "出货")}}</button>
                     {{end}}
                     {{if r.Status == "in_transit"}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-transfer-receive-{{r.ID}}"
-                            data-drawer-title="{{tr("admin.inventory.transfers.receive", "签收（需凭证）")}}">{{tr("admin.inventory.transfers.receive", "签收")}}</button>
+                            data-drawer-title="{{t("admin.inventory.transfers.receive", "签收（需凭证）")}}">{{t("admin.inventory.transfers.receive", "签收")}}</button>
                     {{end}}
                     {{if r.Status == "requested" || r.Status == "pending"}}
                     <button type="submit" form="tr-cancel-{{r.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden disabled
-                            data-confirm="{{tr("admin.inventory.transfers.cancelConfirm", "取消这张调拨单？")}}" data-confirm-danger>{{tr("admin.inventory.transfers.cancel", "取消")}}</button>
+                            data-confirm="{{t("admin.inventory.transfers.cancelConfirm", "取消这张调拨单？")}}" data-confirm-danger>{{t("admin.inventory.transfers.cancel", "取消")}}</button>
                     {{end}}
                 </td>
             </tr>
@@ -175,7 +175,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{r.ID}}">
-        <input type="hidden" name="remark" value="{{tr("admin.inventory.transfers.cancelRemark", "运营在列表页取消")}}">
+        <input type="hidden" name="remark" value="{{t("admin.inventory.transfers.cancelRemark", "运营在列表页取消")}}">
     </form>
     {{end}}
     {{end}}
@@ -190,24 +190,24 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
-            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{tr("admin.inventory.transfers.units", "件")}}</p>
-            <p class="hint">{{tr("admin.inventory.transfers.approveHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
+            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{t("admin.inventory.transfers.units", "件")}}</p>
+            <p class="hint">{{t("admin.inventory.transfers.approveHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
             <div class="form-group">
-                <label class="form-label" for="tr-approve-to-{{r.ID}}">{{tr("admin.inventory.transfers.approveToWh", "目标仓（可改）")}}</label>
+                <label class="form-label" for="tr-approve-to-{{r.ID}}">{{t("admin.inventory.transfers.approveToWh", "目标仓（可改）")}}</label>
                 <select class="form-select" id="tr-approve-to-{{r.ID}}" name="toWarehouseId">
-                    <option value="">{{tr("admin.inventory.transfers.approveKeepTo", "沿用申请时的目标仓")}}</option>
+                    <option value="">{{t("admin.inventory.transfers.approveKeepTo", "沿用申请时的目标仓")}}</option>
                     {{range _, w := warehouses}}
                     <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                     {{end}}
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tr-approve-remark-{{r.ID}}">{{tr("admin.inventory.transfers.remark", "备注")}}</label>
+                <label class="form-label" for="tr-approve-remark-{{r.ID}}">{{t("admin.inventory.transfers.remark", "备注")}}</label>
                 <input type="text" class="form-input" id="tr-approve-remark-{{r.ID}}" name="remark" maxlength="200" autocomplete="off">
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{tr("admin.inventory.transfers.approveSubmit", "确认同意")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.approveSubmit", "确认同意")}}</button>
             </div>
         </form>
     </template>
@@ -224,16 +224,16 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
-            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{tr("admin.inventory.transfers.units", "件")}}</p>
+            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{t("admin.inventory.transfers.units", "件")}}</p>
             <div class="form-group">
-                <label class="form-label req" for="tr-reject-reason-{{r.ID}}">{{tr("admin.inventory.transfers.rejectReason", "驳回理由")}}</label>
+                <label class="form-label req" for="tr-reject-reason-{{r.ID}}">{{t("admin.inventory.transfers.rejectReason", "驳回理由")}}</label>
                 <textarea class="form-textarea" id="tr-reject-reason-{{r.ID}}" name="reason" rows="3" required maxlength="500"
-                          placeholder="{{tr("admin.inventory.transfers.rejectReasonPh", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
-                <p class="hint">{{tr("admin.inventory.transfers.rejectReasonHint", "理由会显示在列表的「驳回原因」列，申请人据此决定怎么改。")}}</p>
+                          placeholder="{{t("admin.inventory.transfers.rejectReasonPh", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
+                <p class="hint">{{t("admin.inventory.transfers.rejectReasonHint", "理由会显示在列表的「驳回原因」列，申请人据此决定怎么改。")}}</p>
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{tr("admin.inventory.transfers.rejectSubmit", "确认驳回")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("admin.inventory.transfers.rejectSubmit", "确认驳回")}}</button>
             </div>
         </form>
     </template>
@@ -250,24 +250,24 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
-            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{tr("admin.inventory.transfers.units", "件")}}</p>
+            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{t("admin.inventory.transfers.units", "件")}}</p>
             <div class="form-group">
-                <label class="form-label req">{{tr("admin.inventory.transfers.attachments", "出货凭证")}}</label>
-                <p class="hint">{{tr("admin.inventory.transfers.shipAttachHint", "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。")}}</p>
+                <label class="form-label req">{{t("admin.inventory.transfers.attachments", "出货凭证")}}</label>
+                <p class="hint">{{t("admin.inventory.transfers.shipAttachHint", "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。")}}</p>
                 <div class="attach-pick" data-attach-pick>
                     <div class="attach-grid" data-attach-grid></div>
-                    <p class="attach-empty" data-attach-empty>{{tr("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
-                    <button type="button" class="btn btn-sm" data-attach-add>{{tr("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
+                    <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
+                    <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
                     <div data-attach-values data-attach-name="attachmentIds"></div>
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tr-ship-remark-{{r.ID}}">{{tr("admin.inventory.transfers.remark", "备注")}}</label>
+                <label class="form-label" for="tr-ship-remark-{{r.ID}}">{{t("admin.inventory.transfers.remark", "备注")}}</label>
                 <input type="text" class="form-input" id="tr-ship-remark-{{r.ID}}" name="remark" maxlength="200" autocomplete="off">
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{tr("admin.inventory.transfers.shipSubmit", "确认出货")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.shipSubmit", "确认出货")}}</button>
             </div>
         </form>
     </template>
@@ -284,24 +284,24 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
-            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{tr("admin.inventory.transfers.units", "件")}}</p>
+            <p class="hint">{{r.TransferNo}}<code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code> · {{r.TotalQuantity}} {{t("admin.inventory.transfers.units", "件")}}</p>
             <div class="form-group">
-                <label class="form-label req">{{tr("admin.inventory.transfers.attachments", "签收凭证")}}</label>
-                <p class="hint">{{tr("admin.inventory.transfers.receiveAttachHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
+                <label class="form-label req">{{t("admin.inventory.transfers.attachments", "签收凭证")}}</label>
+                <p class="hint">{{t("admin.inventory.transfers.receiveAttachHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
                 <div class="attach-pick" data-attach-pick>
                     <div class="attach-grid" data-attach-grid></div>
-                    <p class="attach-empty" data-attach-empty>{{tr("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
-                    <button type="button" class="btn btn-sm" data-attach-add>{{tr("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
+                    <p class="attach-empty" data-attach-empty>{{t("admin.inventory.transfers.attachEmpty", "还没有选凭证")}}</p>
+                    <button type="button" class="btn btn-sm" data-attach-add>{{t("admin.inventory.transfers.attachAdd", "从媒体库选凭证")}}</button>
                     <div data-attach-values data-attach-name="attachmentIds"></div>
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tr-receive-remark-{{r.ID}}">{{tr("admin.inventory.transfers.remark", "备注")}}</label>
+                <label class="form-label" for="tr-receive-remark-{{r.ID}}">{{t("admin.inventory.transfers.remark", "备注")}}</label>
                 <input type="text" class="form-input" id="tr-receive-remark-{{r.ID}}" name="remark" maxlength="200" autocomplete="off">
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{tr("admin.inventory.transfers.receiveSubmit", "确认签收")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.receiveSubmit", "确认签收")}}</button>
             </div>
         </form>
     </template>
@@ -318,40 +318,40 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div class="form-group">
-                <label class="form-label req" for="tr-from">{{tr("admin.inventory.transfers.fromWarehouse", "源仓")}}</label>
+                <label class="form-label req" for="tr-from">{{t("admin.inventory.transfers.fromWarehouse", "源仓")}}</label>
                 <select class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
-                    <option value="">{{tr("admin.inventory.create.warehousePh", "选择仓库")}}</option>
+                    <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
                     {{range _, w := .Warehouses}}
                     <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                     {{end}}
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label req" for="tr-to">{{tr("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
+                <label class="form-label req" for="tr-to">{{t("admin.inventory.transfers.toWarehouse", "目标仓")}}</label>
                 <select class="form-select" id="tr-to" name="toWarehouseId" required>
-                    <option value="">{{tr("admin.inventory.create.warehousePh", "选择仓库")}}</option>
+                    <option value="">{{t("admin.inventory.create.warehousePh", "选择仓库")}}</option>
                     {{range _, w := .Warehouses}}
                     <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
                     {{end}}
                 </select>
-                <p class="hint">{{tr("admin.inventory.transfers.sameWarehouseHint", "源仓与目标仓不能相同 —— 自己搬给自己不是调拨。目标仓在同意时还能改。")}}</p>
+                <p class="hint">{{t("admin.inventory.transfers.sameWarehouseHint", "源仓与目标仓不能相同 —— 自己搬给自己不是调拨。目标仓在同意时还能改。")}}</p>
             </div>
             <div class="form-group">
-                <label class="form-label req">{{tr("admin.inventory.transfers.lines", "调拨明细")}}</label>
-                <p class="hint">{{tr("admin.inventory.transfers.linesHint", "先选源仓，再逐行挑那里的货与件数；同一行货只能出现一次。")}}</p>
+                <label class="form-label req">{{t("admin.inventory.transfers.lines", "调拨明细")}}</label>
+                <p class="hint">{{t("admin.inventory.transfers.linesHint", "先选源仓，再逐行挑那里的货与件数；同一行货只能出现一次。")}}</p>
                 <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
                     <div data-transfer-lines-body></div>
-                    <p class="hint" data-transfer-lines-empty hidden>{{tr("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-                    <button type="button" class="btn btn-sm" data-transfer-line-add>{{tr("admin.inventory.transfers.lineAdd", "加一行")}}</button>
+                    <p class="hint" data-transfer-lines-empty hidden>{{t("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
+                    <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("admin.inventory.transfers.lineAdd", "加一行")}}</button>
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label" for="tr-create-remark">{{tr("admin.inventory.transfers.remark", "备注")}}</label>
+                <label class="form-label" for="tr-create-remark">{{t("admin.inventory.transfers.remark", "备注")}}</label>
                 <input type="text" class="form-input" id="tr-create-remark" name="remark" maxlength="200" autocomplete="off">
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{tr("admin.inventory.transfers.createSubmit", "提交申请")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.inventory.transfers.createSubmit", "提交申请")}}</button>
             </div>
         </form>
     </template>

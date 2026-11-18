@@ -22,22 +22,22 @@
 {{projectID := .ProjectID}}
 {{errors := .Errors}}
 {{keyword := .["Keyword"]}}
-{{tr := .["t"]}}
+
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.navigation_translations.heading", "导航译文") }}</h1>
+                <h1>{{ t("admin.navigation_translations.heading", "导航译文") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.navigation_translations.intro", "菜单文字不写在页面里，而在导航项上 —— 所以它不出现在页面翻译工作台，改这里的译文才生效。译文按「原文 + 语境」寻址：改菜单文字后旧译文自动失效，构建期回退原文。") }}<br><br>{{ .["t"]("admin.navigation_translations.dedupe_hint", "同一个位置里出现多次的相同文字只列一行（译文按原文寻址，列出多行会让人不知道改哪一行才算数）。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.navigation_translations.intro", "菜单文字不写在页面里，而在导航项上 —— 所以它不出现在页面翻译工作台，改这里的译文才生效。译文按「原文 + 语境」寻址：改菜单文字后旧译文自动失效，构建期回退原文。") }}<br><br>{{ t("admin.navigation_translations.dedupe_hint", "同一个位置里出现多次的相同文字只列一行（译文按原文寻址，列出多行会让人不知道改哪一行才算数）。") }}</span>
                 </span>
             </div>
         </div>
         <div class="page-actions">
-            <span class="badge badge-mute">{{ .["t"]("admin.navigation_translations.summary_lead", "共 ") }}{{.RowCount}}{{ .["t"]("admin.navigation_translations.summary_mid", " 条菜单文字，已翻译 ") }}{{.Done}}{{ .["t"]("admin.navigation_translations.summary_tail", " 条。") }}</span>
+            <span class="badge badge-mute">{{ t("admin.navigation_translations.summary_lead", "共 ") }}{{.RowCount}}{{ t("admin.navigation_translations.summary_mid", " 条菜单文字，已翻译 ") }}{{.Done}}{{ t("admin.navigation_translations.summary_tail", " 条。") }}</span>
             <form class="page-context" method="get" action="/admin/navigations/translations">
-                <label class="sr-only" for="nav-tr-lang">{{ .["t"]("admin.navigation_translations.lang_label", "语言") }}</label>
+                <label class="sr-only" for="nav-tr-lang">{{ t("admin.navigation_translations.lang_label", "语言") }}</label>
                 <input type="hidden" name="project" value="{{projectID}}">
                 <input type="hidden" name="keyword" value="{{keyword}}">
                 <select class="form-select" id="nav-tr-lang" name="lang" onchange="this.form.submit()">
@@ -45,10 +45,10 @@
                     <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                     {{end}}
                 </select>
-                <noscript><button type="submit" class="btn btn-sm">{{ .["t"]("admin.navigation_translations.switch_lang", "切换语言") }}</button></noscript>
+                <noscript><button type="submit" class="btn btn-sm">{{ t("admin.navigation_translations.switch_lang", "切换语言") }}</button></noscript>
             </form>
             {{if len(groups) > 0}}{{if !.["NoProject"]}}{{if !isset(.["VisibleCount"]) || .["VisibleCount"] > 0}}
-            <button type="submit" form="nav-translations-form" class="btn btn-primary" disabled data-requires-js>{{ .["t"]("admin.navigation_translations.save", "保存译文") }}</button>
+            <button type="submit" form="nav-translations-form" class="btn btn-primary" disabled data-requires-js>{{ t("admin.navigation_translations.save", "保存译文") }}</button>
             {{end}}{{end}}{{end}}
         </div>
     </header>
@@ -59,13 +59,13 @@
         <input type="hidden" name="lang" value="{{lang}}">
         <div class="filter-fields">
             <div class="filter-field">
-                <label for="nav-tr-keyword">{{tr("admin.navigation_translations.filter_keyword", "关键词")}}</label>
-                <input id="nav-tr-keyword" class="form-input filter-search" type="search" name="keyword" value="{{keyword}}" placeholder="{{tr("admin.navigation_translations.filter_placeholder", "菜单文字 / 链接")}}">
+                <label for="nav-tr-keyword">{{t("admin.navigation_translations.filter_keyword", "关键词")}}</label>
+                <input id="nav-tr-keyword" class="form-input filter-search" type="search" name="keyword" value="{{keyword}}" placeholder="{{t("admin.navigation_translations.filter_placeholder", "菜单文字 / 链接")}}">
             </div>
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn btn-primary">{{tr("admin.common.filter.submit", "筛选")}}</button>
-            <a class="btn" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{tr("admin.common.action.reset", "重置")}}</a>
+            <button type="submit" class="btn btn-primary">{{t("admin.common.filter.submit", "筛选")}}</button>
+            <a class="btn" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("admin.common.action.reset", "重置")}}</a>
         </div>
     </form>
     {{end}}
@@ -82,17 +82,17 @@
     <section class="card list-card">
         <div class="empty-state">
             {{if .["NoProject"]}}
-            <p class="empty-title">{{tr("admin.navigation_translations.no_project.title", "还没有站点工程")}}</p>
-            <p class="empty-desc">{{tr("admin.navigation_translations.no_project.desc", "先创建站点工程，再管理导航译文。")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{tr("admin.navigation_translations.no_project.action", "去页面管理")}}</a></div>
+            <p class="empty-title">{{t("admin.navigation_translations.no_project.title", "还没有站点工程")}}</p>
+            <p class="empty-desc">{{t("admin.navigation_translations.no_project.desc", "先创建站点工程，再管理导航译文。")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.navigation_translations.no_project.action", "去页面管理")}}</a></div>
             {{else if keyword != "" && .["HasData"]}}
-            <p class="empty-title">{{tr("admin.navigation_translations.no_match.title", "没有匹配的菜单文字")}}</p>
-            <p class="empty-desc">{{tr("admin.navigation_translations.no_match.desc", "换一个关键词，或清除筛选查看全部菜单文字。")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{tr("admin.navigation_translations.no_match.action", "清除筛选")}}</a></div>
+            <p class="empty-title">{{t("admin.navigation_translations.no_match.title", "没有匹配的菜单文字")}}</p>
+            <p class="empty-desc">{{t("admin.navigation_translations.no_match.desc", "换一个关键词，或清除筛选查看全部菜单文字。")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations/translations?lang={{lang}}&amp;project={{projectID}}">{{t("admin.navigation_translations.no_match.action", "清除筛选")}}</a></div>
             {{else}}
-            <p class="empty-title">{{tr("admin.navigation_translations.empty.title", "没有可翻译的菜单文字")}}</p>
-            <p class="empty-desc">{{tr("admin.navigation_translations.empty.desc", "先在「导航菜单」页添加菜单项，再回来填译文。")}}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations?project={{projectID}}">{{tr("admin.navigation_translations.empty.action", "去导航菜单")}}</a></div>
+            <p class="empty-title">{{t("admin.navigation_translations.empty.title", "没有可翻译的菜单文字")}}</p>
+            <p class="empty-desc">{{t("admin.navigation_translations.empty.desc", "先在「导航菜单」页添加菜单项，再回来填译文。")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/navigations?project={{projectID}}">{{t("admin.navigation_translations.empty.action", "去导航菜单")}}</a></div>
             {{end}}
         </div>
     </section>
@@ -111,18 +111,18 @@
         {{range _, g := groups}}
         <section class="card card-body">
             {* 标题是 key（Go 侧只交事实），取词在这里发生：range 内 . 指向元素，取不到根数据的 t。 *}
-            <h2>{{tr(g.Title, "页眉导航")}}</h2>
+            <h2>{{t(g.Title, "页眉导航")}}</h2>
             {{if g.LoadFailed}}
             {* 该位置读取失败：与「这里没有菜单项」分开呈现 —— 读不到时给错误事实，
                其余位置照常展示（读侧逐位置降级，不是整页失败）。隐藏域仍然输出，
                所以「已有译文、暂时读不到来源」的行不会被一并提交成空译文。 *}
-            <div class="tr-alert" role="alert">{{tr(g.LoadError.Key, g.LoadError.Fallback)}}</div>
-            {{else if len(g.Rows) == 0}}{{if !isset(.["Keyword"]) || keyword == ""}}<p class="text-mute text-sm">{{tr("admin.navigation_translations.empty_group", "该位置还没有菜单项。")}}</p>{{end}}{{end}}
+            <div class="tr-alert" role="alert">{{t(g.LoadError.Key, g.LoadError.Fallback)}}</div>
+            {{else if len(g.Rows) == 0}}{{if !isset(.["Keyword"]) || keyword == ""}}<p class="text-mute text-sm">{{t("admin.navigation_translations.empty_group", "该位置还没有菜单项。")}}</p>{{end}}{{end}}
             {{range _, r := g.Rows}}
             <div class="field nav-tr-row">
-                <label>{{r.Source}}{{if r.Translated}} · {{tr("admin.navigation_translations.has_target", "已有译文")}}{{end}}</label>
+                <label>{{r.Source}}{{if r.Translated}} · {{t("admin.navigation_translations.has_target", "已有译文")}}{{end}}</label>
                 <span class="text-mute text-sm">{{r.Path}}</span>
-                <input type="text" class="form-input" name="target" value="{{r.Target}}" placeholder="{{tr("admin.navigation_translations.target_placeholder", "译文")}}">
+                <input type="text" class="form-input" name="target" value="{{r.Target}}" placeholder="{{t("admin.navigation_translations.target_placeholder", "译文")}}">
                 <input type="hidden" name="context" value="{{r.Context}}">
                 <input type="hidden" name="hash" value="{{r.SourceHash}}">
             </div>

@@ -6,11 +6,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ .["t"](.Key, .Fallback) }}</title>
+<title>{{ t(.Key, .Fallback) }}</title>
 <style>
 body{margin:0;padding:24px;font:14px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#57606a;background:#fff}
 p{margin:0}
 </style>
 </head>
-<body><p>{{ .["t"](.Key, .Fallback) }}</p></body>
+<body><p>{{ t(.Key, .Fallback) }}</p></body>
 </html>

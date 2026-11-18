@@ -66,6 +66,8 @@ func p0plusRenderData(t *testing.T, tpl string, data map[string]any) (out string
 	l.Set("probe/globals.html", tpl)
 	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
+	// 模板只保留 t；测试探针也走执行期变量，不再依赖 data 里的 .["t"]。
+	set.AddGlobal("t", TranslateFunc("zh-CN"))
 	p0plusGlobal(t, set, "pageNumbers", p0plusStandInPageNumbers)
 	p0plusGlobal(t, set, "sprintf", p0plusStandInSprintf)
 	p0plusGlobal(t, set, "queryURL", p0plusStandInQueryURL)

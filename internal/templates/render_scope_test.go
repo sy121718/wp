@@ -79,7 +79,7 @@ func TestLanguageIsolatedPerRequestThroughRealWiring(t *testing.T) {
 
 	engine := newScopeEngine(t, map[string]string{
 		// include 传 struct：同时验证「struct 也能取词」这条在本批成立。
-		"page.html": `[{{t("probe.title", "兜底")}}|{{tf("probe.count", "共 %s 条", .Args)}}]`,
+		"page.html": `[{{t("probe.title", "兜底")}}|{{t("probe.count", "共 %s 条", .Args)}}]`,
 	}, func(engine *gin.Engine) {
 		engine.GET("/page", func(c *gin.Context) {
 			type payload struct{ Args []string }
@@ -177,7 +177,7 @@ func TestIncludeStructGetsTranslateFuncsThroughRealWiring(t *testing.T) {
 
 	engine := newScopeEngine(t, map[string]string{
 		"page.html":  `{{include "row" .Row}}`,
-		"row.html":   `[{{t("probe.title", "兜底")}}|{{tf("probe.count", "共 %s 条", .Args)}}]`,
+		"row.html":   `[{{t("probe.title", "兜底")}}|{{t("probe.count", "共 %s 条", .Args)}}]`,
 		"deep1.html": `{{include "deep2" .}}`,
 		"deep2.html": `{{include "row" .}}`,
 	}, func(engine *gin.Engine) {

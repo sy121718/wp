@@ -23,7 +23,7 @@
    渲染上下文：Views []uispec.View + 页面全局 t/tr。四类空态（stat/table/list/accordion）
    在「一行数据都没有」时由这里用 tr 取词显示 —— 数据源只管交数据与表头，
    不替界面准备成品句（那个 Empty 字段因此没有任何生产构造者，读侧也一并停用）。 *}
-{{tr := .["t"]}}
+
 {{range .Views}}
 {{if .Type == "stat"}}
 <div class="stat-grid">
@@ -35,7 +35,7 @@
     </div>
     {{end}}
 </div>
-{{if len(.Stat.Items) == 0}}<p class="form-hint">{{tr("admin.ai.blocks.empty", "暂无数据")}}</p>{{end}}
+{{if len(.Stat.Items) == 0}}<p class="form-hint">{{t("admin.ai.blocks.empty", "暂无数据")}}</p>{{end}}
 {{end}}
 
 {{if .Type == "table"}}
@@ -56,7 +56,7 @@
             </table>
         </div>
         {{else}}
-        <p class="form-hint">{{tr("admin.ai.blocks.empty", "暂无数据")}}</p>
+        <p class="form-hint">{{t("admin.ai.blocks.empty", "暂无数据")}}</p>
         {{end}}
     </div>
 </div>
@@ -78,7 +78,7 @@
             </tbody>
         </table>
         {{else}}
-        <p class="form-hint">{{tr("admin.ai.blocks.empty", "暂无数据")}}</p>
+        <p class="form-hint">{{t("admin.ai.blocks.empty", "暂无数据")}}</p>
         {{end}}
     </div>
 </div>
@@ -105,6 +105,6 @@
     </div>
 </details>
 {{end}}
-{{if len(.Accord.Groups) == 0}}<p class="form-hint">{{tr("admin.ai.blocks.empty", "暂无数据")}}</p>{{end}}
+{{if len(.Accord.Groups) == 0}}<p class="form-hint">{{t("admin.ai.blocks.empty", "暂无数据")}}</p>{{end}}
 {{end}}
 {{end}}

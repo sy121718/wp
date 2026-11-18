@@ -6,27 +6,27 @@
    取词会静默变成空串 —— 不报错、不 500、不记日志）。槽位放的是事实，取词发生在这里。
    唯一还留在 Go 侧的是 CountText：它的词条用**具名占位符** `{count}`，而注入的 tf 只支持
    `%s`（换占位符要改写已 seed 的词条），且中英语序不同、拆前后缀会让英文那半落到空串上。 *}
-{{tr := .["t"]}}
-{{tf := .["tf"]}}
+
+
 {{if .Err.Fallback != ""}}
-<p class="badge badge-warning">{{tf(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+<p class="badge badge-warning">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
 {{else if .Preview.OK}}
 <p class="hint">{{.Preview.CountText}}</p>
 <div class="action-row">
-    {{range _, t := .Preview.Types}}
-    <span class="badge badge-mute">{{tr(t.LabelKey, t.LabelFallback)}} × {{t.Count}}</span>
+    {{range _, typ := .Preview.Types}}
+    <span class="badge badge-mute">{{t(typ.LabelKey, typ.LabelFallback)}} × {{typ.Count}}</span>
     {{end}}
 </div>
 {{if .Preview.Lossless}}
-<p class="badge badge-success">{{tr("admin.article.import.lossless", "无损转换：这些内容都能在画布里继续编辑")}}</p>
+<p class="badge badge-success">{{t("admin.article.import.lossless", "无损转换：这些内容都能在画布里继续编辑")}}</p>
 {{else}}
-<p class="badge badge-warning">{{tr("admin.article.import.lossy", "有损转换：下面这些内容在导入时发生了降级")}}</p>
+<p class="badge badge-warning">{{t("admin.article.import.lossy", "有损转换：下面这些内容在导入时发生了降级")}}</p>
 <ul class="hint">
     {{range _, w := .Preview.Warnings}}
-    <li><code>{{w.Tag}}</code> · {{tr(w.ActionKey, w.ActionFallback)}} —— {{w.Detail}}</li>
+    <li><code>{{w.Tag}}</code> · {{t(w.ActionKey, w.ActionFallback)}} —— {{w.Detail}}</li>
     {{end}}
 </ul>
 {{end}}
 {{else}}
-<p class="hint">{{tr("admin.article.import.empty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
+<p class="hint">{{t("admin.article.import.empty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
 {{end}}

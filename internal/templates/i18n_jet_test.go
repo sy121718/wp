@@ -55,13 +55,52 @@ func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderS
 	if err != nil {
 		return "", err
 	}
-	var vars jet.VarMap
+	// 生产装配始终带请求级取词作用域；测试默认按同一路径注入 t/tf/tn，
+	// 避免模板用执行期 t 后还要每个用例手抄一份 VarMap。
+	scope := groupDRenderScope()
 	if len(scopes) > 0 {
-		vars = scopes[0].VarMap()
+		scope = scopes[0]
+	} else {
+		scope = groupDRenderScopeFor(dataLanguage(data))
+		// 旧用例把翻译闭包放在 data 的 t/tf/tn 上；模板改用执行期变量后，
+		// 测试仍可显式注入自定义词表，但走生产同一条 VarMap 通道。
+		if fn, ok := dataField(data, "t").(func(string, string) string); ok {
+			scope.Translate = fn
+		}
+		if fn, ok := dataField(data, "tf").(func(string, string, []string) string); ok {
+			scope.TranslateArgs = fn
+		}
+		if fn, ok := dataField(data, "tn").(func(string, string, map[string]any) string); ok {
+			scope.TranslateNamed = fn
+		}
 	}
+	vars := scope.VarMap()
 	var buf bytes.Buffer
 	err = tmpl.Execute(&buf, vars, data)
 	return buf.String(), err
+}
+
+// dataField 从页面 data map 里取一个键；data 可能是 map[string]any 或 gin.H。
+func dataField(data any, key string) any {
+	rv := reflect.ValueOf(data)
+	if rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
+		return nil
+	}
+	v := rv.MapIndex(reflect.ValueOf(key))
+	if !v.IsValid() {
+		return nil
+	}
+	return v.Interface()
+}
+
+// dataLanguage 从页面 data 里取请求语言；测试不传 scope 时按它选默认取词闭包。
+func dataLanguage(data any) string {
+	for _, key := range []string{"lang", "Lang"} {
+		if lang, ok := dataField(data, key).(string); ok && lang != "" {
+			return lang
+		}
+	}
+	return "zh-CN"
 }
 
 func TestTranslateFuncFallbackChain(t *testing.T) {
@@ -157,7 +196,7 @@ func TestJetSetGlobalIsProcessShared(t *testing.T) {
 	})
 
 	set.AddGlobal("t", func(key, fallback string) string { return "zh-CN" })
-	out, err := render(t, set, "c.html", map[string]any{})
+	out, err := render(t, set, "c.html", map[string]any{}, RenderScope{})
 	if err != nil {
 		t.Fatalf("AddGlobal 渲染不应报错，实际 %v", err)
 	}
@@ -166,7 +205,7 @@ func TestJetSetGlobalIsProcessShared(t *testing.T) {
 	}
 
 	set.AddGlobal("t", func(key, fallback string) string { return "en-US" })
-	out, err = render(t, set, "c.html", map[string]any{})
+	out, err = render(t, set, "c.html", map[string]any{}, RenderScope{})
 	if err != nil {
 		t.Fatalf("AddGlobal 渲染不应报错，实际 %v", err)
 	}
@@ -182,7 +221,7 @@ func TestJetSetGlobalIsProcessShared(t *testing.T) {
 		seen = a.Runtime().Context().Interface()
 		return reflect.ValueOf("")
 	}))
-	if _, err := render(t, set, "ctx.html", map[string]any{"lang": "zh-CN"}); err != nil {
+	if _, err := render(t, set, "ctx.html", map[string]any{"lang": "zh-CN"}, RenderScope{}); err != nil {
 		t.Fatalf("Runtime.Context 探针不应报错，实际 %v", err)
 	}
 	if m, ok := seen.(map[string]any); !ok || m["lang"] != "zh-CN" {

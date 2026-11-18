@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -118,6 +119,7 @@ func newMailPageFixture(t *testing.T) (*gin.Engine, *mailservice.Service) {
 	svc := mailservice.NewService(db, "page-test-secret")
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	router.Use(func(c *gin.Context) {
 		c.Next()

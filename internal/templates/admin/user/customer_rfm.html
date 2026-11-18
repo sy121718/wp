@@ -8,15 +8,15 @@
 {{import "customer_badges.html"}}
 {{block body()}}
 {{rows := .Rows}}
-{{tr := .["t"]}}
+
 <div class="stack customers-page">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.customer.rfm.title", "RFM 分析") }}</h1>
+                <h1>{{ t("admin.customer.rfm.title", "RFM 分析") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.customer.rfm.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.customer.rfm.hint.score.lead", "R / F / M 三个分数都是") }}<strong>{{ .["t"]("admin.customer.rfm.hint.score.strong", "五分位（相对分）") }}</strong>{{ .["t"]("admin.customer.rfm.hint.score.tail", "：按这段时间里下单的这批人排队，前 20% 得 5 分、后 20% 得 1 分。同一个人换一个时间段，分数会变 —— 它们不是绝对等级，换个区间比分数没有意义。") }}<br><br><strong>{{ .["t"]("admin.customer.rfm.hint.def.strong", "三个字母的意思") }}</strong>{{ .["t"]("admin.customer.rfm.hint.def.tail", "：R = 最近一次下单距今多久（越近分越高）；F = 这段时间里下了几单；M = 这段时间的净消费额。前两个都只看计入消费的订单，游客单（没有账号）不计入。") }}<br><br><strong>{{ .["t"]("admin.customer.rfm.hint.seg.strong", "分段") }}</strong>{{ .["t"]("admin.customer.rfm.hint.seg.tail", "按三项总分划分：≥12 是高价值，≥8 是潜力，其余是一般。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.customer.rfm.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.customer.rfm.hint.score.lead", "R / F / M 三个分数都是") }}<strong>{{ t("admin.customer.rfm.hint.score.strong", "五分位（相对分）") }}</strong>{{ t("admin.customer.rfm.hint.score.tail", "：按这段时间里下单的这批人排队，前 20% 得 5 分、后 20% 得 1 分。同一个人换一个时间段，分数会变 —— 它们不是绝对等级，换个区间比分数没有意义。") }}<br><br><strong>{{ t("admin.customer.rfm.hint.def.strong", "三个字母的意思") }}</strong>{{ t("admin.customer.rfm.hint.def.tail", "：R = 最近一次下单距今多久（越近分越高）；F = 这段时间里下了几单；M = 这段时间的净消费额。前两个都只看计入消费的订单，游客单（没有账号）不计入。") }}<br><br><strong>{{ t("admin.customer.rfm.hint.seg.strong", "分段") }}</strong>{{ t("admin.customer.rfm.hint.seg.tail", "按三项总分划分：≥12 是高价值，≥8 是潜力，其余是一般。") }}</span>
                 </span>
             </div>
         </div>
@@ -25,7 +25,7 @@
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     {{include "../partials/date_filter.html" map(
-        "t", .["t"],
+
         "idPrefix", "rf",
         "formAction", "/admin/customers/rfm",
         "fromName", "from", "toName", "to",
@@ -41,9 +41,9 @@
             {* 分段档位与徽章拼法在 customer_badges.html 的 customerRfmSegmentTab（与列表页的
                计数徽章共用同一个 <a> 片段，档位按各自键域取）：vip → ok、potential → info，
                其余（含「全部」）落 mute —— 原先「全部」没有色调类，与列表页的「全部」长得不一样。 *}
-            {{yield customerRfmSegmentTab(tab=tab, tr=tr)}}
+            {{yield customerRfmSegmentTab(tab=tab)}}
             {{end}}
-            <span class="text-mute text-sm">{{ .["t"]("admin.customer.rfm.scope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
+            <span class="text-mute text-sm">{{ t("admin.customer.rfm.scope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
         </div>
     </div>
 
@@ -52,25 +52,25 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>{{ .["t"]("admin.customer.rfm.col.customer", "客户") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.lastOrder", "最近下单") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.recency", "距今") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.frequency", "区间单数") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.monetary", "区间消费") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.scores", "R / F / M") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.total", "总分") }}</th>
-                        <th>{{ .["t"]("admin.customer.rfm.col.segment", "分段") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.customer", "客户") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.lastOrder", "最近下单") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.recency", "距今") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.frequency", "区间单数") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.monetary", "区间消费") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.scores", "R / F / M") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.total", "总分") }}</th>
+                        <th>{{ t("admin.customer.rfm.col.segment", "分段") }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {{range _, r := rows}}
                     <tr>
                         <td>
-                            <a href="/admin/customers/detail?id={{r.UserID}}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ .["t"]("admin.customer.rfm.unnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
+                            <a href="/admin/customers/detail?id={{r.UserID}}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("admin.customer.rfm.unnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
                             {{if r.Email != ""}}<div class="text-mute text-sm">{{r.Email}}</div>{{end}}
                         </td>
                         <td>{{r.LastOrderAt}}</td>
-                        <td>{{r.RecencyDays}}{{ .["t"]("admin.customer.rfm.daysBefore", " 天前") }}</td>
+                        <td>{{r.RecencyDays}}{{ t("admin.customer.rfm.daysBefore", " 天前") }}</td>
                         <td class="col-num">{{r.Frequency}}</td>
                         <td class="col-num">{{r.MonetaryLabel}}</td>
                         <td class="col-num">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
@@ -79,17 +79,17 @@
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}
                         {{segment := r.Segment}}
-                        {{if segment == "vip"}}{{segment = tr("admin.customer.rfm.segment.vip", "高价值")}}{{else if segment == "potential"}}{{segment = tr("admin.customer.rfm.segment.potential", "潜力")}}{{else if segment == "low_value"}}{{segment = tr("admin.customer.rfm.segment.lowValue", "一般")}}{{end}}
+                        {{if segment == "vip"}}{{segment = t("admin.customer.rfm.segment.vip", "高价值")}}{{else if segment == "potential"}}{{segment = t("admin.customer.rfm.segment.potential", "潜力")}}{{else if segment == "low_value"}}{{segment = t("admin.customer.rfm.segment.lowValue", "一般")}}{{end}}
                         <td>{{segment}}</td>
                     </tr>
                     {{end}}
                     {{if .HasErr}}
                     {* 查询失败：仍然保留表头（用户能看见这一页有哪些列），把原因放进正文。 *}
-                    <tr><td colspan="8" class="cell-wrap">{{ .["t"](.ErrKey, .ErrFallback) }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
                     {{else if !.RfmReady}}
-                    <tr><td colspan="8" class="cell-wrap">{{ .["t"]("admin.customer.rfm.empty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t("admin.customer.rfm.empty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
                     {{else if len(rows) == 0}}
-                    <tr><td colspan="8" class="cell-wrap">{{ .["t"]("admin.customer.rfm.noRows", "这个分段在这段时间里没有客户。") }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t("admin.customer.rfm.noRows", "这个分段在这段时间里没有客户。") }}</td></tr>
                     {{end}}
                 </tbody>
             </table>

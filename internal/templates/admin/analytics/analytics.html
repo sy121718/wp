@@ -42,11 +42,11 @@
 </div>
 {{end}}
 {{end}}
-{{block pageTitle()}}{{ .["t"]("admin.analytics.title", "访问统计") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("admin.analytics.title", "访问统计") }}{{end}}
+{{block pageTitle()}}{{ t("admin.analytics.title", "访问统计") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.analytics.title", "访问统计") }}{{end}}
 {{block body()}}
 {* range 内取词要先取 t 函数（Jet 不在 range 内做 := 赋值，且 range 内 . 指向当前元素）。 *}
-{{tr := .["t"]}}
+
 {{selectedProject := .SelectedProject}}
 {{daily := .Daily}}
 {{paths := .Paths}}
@@ -67,13 +67,13 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.analytics.title", "访问统计") }}</h1>
+                <h1>{{ t("admin.analytics.title", "访问统计") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.analytics.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.analytics.help.label", "查看说明") }}" aria-expanded="false">?</button>
                     {* 5 张维度表收进 tabs 之后，各维度的口径说明统一收在页头的这一个 ? 里 ——
                        标签栏里放不下说明（ARIA 的 tablist 只允许 tab 元素），面板里放常驻文字
                        又违反「正文零说明文字」。 *}
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.analytics.intro.lead", "数据由访客浏览器打点（") }}<code>POST /analytics/collect</code>{{ .["t"]("admin.analytics.intro.after", "）：访问面是静态产物直出，服务端不在访客请求路径上，所以计数只能从客户端来。打点失败静默丢弃 —— 统计永远不会影响访客看到的页面。") }}<br><br>{{ .["t"]("admin.analytics.metrics.lead", "「浏览数」是页面打开次数（PV）；「独立访客」按匿名标识去重（UV）—— 匿名标识由客户端派生、服务端再加盐哈希后落库，库里既没有 IP 明文，也没有原始 cookie 值。日期按 ") }}<strong>{{ .["t"]("admin.analytics.metrics.strong", "UTC 日界") }}</strong>{{ .["t"]("admin.analytics.metrics.tail", "切分：产物由全球访客访问，用 UTC 才不会有跨时区的口径歧义。") }}<br><br>{{ .["t"]("admin.analytics.range.actual_post", "（含当天）。两个日期留空即最近 30 天；结束日期不会超过今天。") }}<br><br>{{ .["t"]("admin.analytics.referrers.hint", "打点只上报域名（服务端再去掉协议与路径），所以同一站点的不同页面算同一个来源。空值是没有来源的访问：从地址栏输入、书签打开，或客户端没有发送 referrer。") }}<br><br>{{ .["t"]("admin.analytics.ua.hint", "分类由服务端按请求头判定（desktop / tablet / mobile / bot），不采信上报里的字段 —— 客户端可以自称任何设备。空值是请求没有带 UA。") }}<br><br>{{ .["t"]("admin.analytics.langs.hint", "语言由产物在构建期烘进打点配置，所以它反映的是页面自己声明的语言，不是访客的浏览器语言。空值是这一页没有上报语言。") }}<br><br>{{ .["t"]("admin.analytics.rank.hint_lead", "下面三个维度榜各取前") }}<strong>{{rankLimit}}</strong>{{ .["t"]("admin.analytics.rank.hint_tail", "条，按浏览数降序、并列时按取值升序（顺序是确定的，刷新不会换名次）；它们恒定读访问明细，与上方的「取数来源」无关。") }}</span>
+                    <span class="help-pop" role="tooltip">{{ t("admin.analytics.intro.lead", "数据由访客浏览器打点（") }}<code>POST /analytics/collect</code>{{ t("admin.analytics.intro.after", "）：访问面是静态产物直出，服务端不在访客请求路径上，所以计数只能从客户端来。打点失败静默丢弃 —— 统计永远不会影响访客看到的页面。") }}<br><br>{{ t("admin.analytics.metrics.lead", "「浏览数」是页面打开次数（PV）；「独立访客」按匿名标识去重（UV）—— 匿名标识由客户端派生、服务端再加盐哈希后落库，库里既没有 IP 明文，也没有原始 cookie 值。日期按 ") }}<strong>{{ t("admin.analytics.metrics.strong", "UTC 日界") }}</strong>{{ t("admin.analytics.metrics.tail", "切分：产物由全球访客访问，用 UTC 才不会有跨时区的口径歧义。") }}<br><br>{{ t("admin.analytics.range.actual_post", "（含当天）。两个日期留空即最近 30 天；结束日期不会超过今天。") }}<br><br>{{ t("admin.analytics.referrers.hint", "打点只上报域名（服务端再去掉协议与路径），所以同一站点的不同页面算同一个来源。空值是没有来源的访问：从地址栏输入、书签打开，或客户端没有发送 referrer。") }}<br><br>{{ t("admin.analytics.ua.hint", "分类由服务端按请求头判定（desktop / tablet / mobile / bot），不采信上报里的字段 —— 客户端可以自称任何设备。空值是请求没有带 UA。") }}<br><br>{{ t("admin.analytics.langs.hint", "语言由产物在构建期烘进打点配置，所以它反映的是页面自己声明的语言，不是访客的浏览器语言。空值是这一页没有上报语言。") }}<br><br>{{ t("admin.analytics.rank.hint_lead", "下面三个维度榜各取前") }}<strong>{{rankLimit}}</strong>{{ t("admin.analytics.rank.hint_tail", "条，按浏览数降序、并列时按取值升序（顺序是确定的，刷新不会换名次）；它们恒定读访问明细，与上方的「取数来源」无关。") }}</span>
                 </span>
             </div>
         </div>
@@ -85,7 +85,7 @@
                若不把它同步进来，换工程会带着渲染时的旧 view 重载，用户被弹回原标签。 *}
             <form class="page-context" method="get" action="/admin/analytics">
                 <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
-                <label class="sr-only" for="analytics-project">{{ .["t"]("admin.common.field.project", "站点工程") }}</label>
+                <label class="sr-only" for="analytics-project">{{ t("admin.common.field.project", "站点工程") }}</label>
                 <select class="form-select" id="analytics-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -101,7 +101,7 @@
         <div class="empty-state">
             {* 页面只在取数成功时渲染（失败走 JSON 早退），所以这里只剩「还没有工程」一档：
                读不出来时页面根本不会出现，「刷新重试」那种失败态提示条也随之删掉了。 *}
-            <p class="empty-title">{{ .["t"]("admin.analytics.no_project.lead", "还没有站点工程 —— 统计按工程归集，先去") }}<a href="/admin/pages">{{ .["t"]("admin.analytics.no_project.link", "页面管理") }}</a>{{ .["t"]("admin.analytics.no_project.tail", "建一个工程并发布页面。") }}</p>
+            <p class="empty-title">{{ t("admin.analytics.no_project.lead", "还没有站点工程 —— 统计按工程归集，先去") }}<a href="/admin/pages">{{ t("admin.analytics.no_project.link", "页面管理") }}</a>{{ t("admin.analytics.no_project.tail", "建一个工程并发布页面。") }}</p>
             {* 这一档不给 .empty-actions：句子里的「页面管理」已经是可点的下一步动作，
                再补一个指向同一处（或多个按钮）只会让空态变成按钮堆。 *}
         </div>
@@ -111,11 +111,11 @@
     {{if selectedProject != ""}}
     {* 三个维度榜空态的动作（明细被保留期清理时不给按钮：数据原本有、汇总仍在，
        空态描述解释原因；真没流量时才指向页面管理）。 *}
-    {{rankEmptyAction := tr("admin.analytics.empty.action", "去页面管理发布页面")}}
+    {{rankEmptyAction := t("admin.analytics.empty.action", "去页面管理发布页面")}}
     {{rankEmptyDesc := ""}}
     {{if isset(.BreakdownUnavailable) && .BreakdownUnavailable}}
     {{rankEmptyAction = ""}}
-    {{rankEmptyDesc = tr("admin.analytics.breakdown.retention_hint", "该时间段的访问明细已过保留期并被清理，维度分布不可用；总数与路径榜来自按天汇总，仍然有效。")}}
+    {{rankEmptyDesc = t("admin.analytics.breakdown.retention_hint", "该时间段的访问明细已过保留期并被清理，维度分布不可用；总数与路径榜来自按天汇总，仍然有效。")}}
     {{end}}
     <section class="card list-card">
         {* 时间范围是**筛选**、不是视图：它对 5 个维度都生效，所以留在 tabs 之外（原位）。
@@ -125,7 +125,7 @@
            一张只有筛选语义的 .card-body 里；时间范围是一个**区间**，两个 date 保留在 DOM 里
            参与提交，视觉上由 ui/daterange.js 接管（审计 02-O G5 / 02-K §3）。 *}
         <div class="card-header">
-            <span class="card-title">{{ .["t"]("admin.analytics.range.title", "时间范围") }}</span>
+            <span class="card-title">{{ t("admin.analytics.range.title", "时间范围") }}</span>
         </div>
         <form class="filter-bar" method="get" action="/admin/analytics">
             <input type="hidden" name="project" value="{{selectedProject}}">
@@ -136,7 +136,7 @@
                    提交键与重置键由组件渲染，「最近 30 天」也在组件的快捷下拉里，
                    所以本页原来的 .filter-actions 整块去掉 —— 否则同一个表单会有两个提交键。 *}
                 {{include "../partials/date_filter.html" map(
-                    "t", .["t"],
+
                     "idPrefix", "an",
                     "formAction", "",
                     "fromName", "from", "toName", "to",
@@ -150,35 +150,35 @@
            所以留在筛选栏之外 —— 但它仍要跟着卡的内边距走，故保留 .card-body 的内边距元素。 *}
         <div class="card-body action-row">
             {{if .RangeFrom != ""}}
-            <span class="badge">{{ .["t"]("admin.analytics.range.actual_pre", "实际统计窗口：") }}<strong>{{.RangeFrom}}</strong>{{ .["t"]("admin.analytics.range.actual_mid", " 至 ") }}<strong>{{.RangeTo}}</strong></span>
+            <span class="badge">{{ t("admin.analytics.range.actual_pre", "实际统计窗口：") }}<strong>{{.RangeFrom}}</strong>{{ t("admin.analytics.range.actual_mid", " 至 ") }}<strong>{{.RangeTo}}</strong></span>
             {{end}}
-            <span class="badge">{{ .["t"]("admin.analytics.badge.views", "总浏览数") }} {{.Total}}</span>
-            <span class="badge">{{ .["t"]("admin.analytics.badge.visitors", "独立访客") }} {{.Visitors}}</span>
-            <span class="badge">{{ .["t"]("admin.analytics.badge.paths", "不同路径") }} {{.PathTotal}}</span>
+            <span class="badge">{{ t("admin.analytics.badge.views", "总浏览数") }} {{.Total}}</span>
+            <span class="badge">{{ t("admin.analytics.badge.visitors", "独立访客") }} {{.Visitors}}</span>
+            <span class="badge">{{ t("admin.analytics.badge.paths", "不同路径") }} {{.PathTotal}}</span>
         </div>
     </section>
 
     {* 5 张维度表：同一批筛选条件下的 5 种看法，一次只展示一种，其余面板 hidden（不是不渲染）。 *}
     <section class="card list-card">
         <div class="tabs" data-tabs>
-            <div class="tab-list" role="tablist" aria-label="{{ .["t"]("admin.analytics.view.label", "统计维度") }}">
+            <div class="tab-list" role="tablist" aria-label="{{ t("admin.analytics.view.label", "统计维度") }}">
                 <button type="button" class="tab" role="tab" id="an-tab-daily" aria-controls="an-panel-daily"
-                        aria-selected="{{if isDaily}}true{{else}}false{{end}}" tabindex="{{if isDaily}}0{{else}}-1{{end}}">{{ .["t"]("admin.analytics.daily.title", "按天") }}</button>
+                        aria-selected="{{if isDaily}}true{{else}}false{{end}}" tabindex="{{if isDaily}}0{{else}}-1{{end}}">{{ t("admin.analytics.daily.title", "按天") }}</button>
                 <button type="button" class="tab" role="tab" id="an-tab-paths" aria-controls="an-panel-paths"
-                        aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}">{{ .["t"]("admin.analytics.paths.title", "按路径") }}</button>
+                        aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}">{{ t("admin.analytics.paths.title", "按路径") }}</button>
                 <button type="button" class="tab" role="tab" id="an-tab-referrers" aria-controls="an-panel-referrers"
-                        aria-selected="{{if isReferrers}}true{{else}}false{{end}}" tabindex="{{if isReferrers}}0{{else}}-1{{end}}">{{ .["t"]("admin.analytics.referrers.title", "来源域") }}</button>
+                        aria-selected="{{if isReferrers}}true{{else}}false{{end}}" tabindex="{{if isReferrers}}0{{else}}-1{{end}}">{{ t("admin.analytics.referrers.title", "来源域") }}</button>
                 <button type="button" class="tab" role="tab" id="an-tab-ua" aria-controls="an-panel-ua"
-                        aria-selected="{{if isUAClasses}}true{{else}}false{{end}}" tabindex="{{if isUAClasses}}0{{else}}-1{{end}}">{{ .["t"]("admin.analytics.ua.title", "设备分类") }}</button>
+                        aria-selected="{{if isUAClasses}}true{{else}}false{{end}}" tabindex="{{if isUAClasses}}0{{else}}-1{{end}}">{{ t("admin.analytics.ua.title", "设备分类") }}</button>
                 <button type="button" class="tab" role="tab" id="an-tab-langs" aria-controls="an-panel-langs"
-                        aria-selected="{{if isLangs}}true{{else}}false{{end}}" tabindex="{{if isLangs}}0{{else}}-1{{end}}">{{ .["t"]("admin.analytics.langs.title", "语言") }}</button>
+                        aria-selected="{{if isLangs}}true{{else}}false{{end}}" tabindex="{{if isLangs}}0{{else}}-1{{end}}">{{ t("admin.analytics.langs.title", "语言") }}</button>
             </div>
 
             {* ===== 面板一：按天 ===== *}
             <div class="tab-panel" role="tabpanel" id="an-panel-daily" aria-labelledby="an-tab-daily" {{if !isDaily}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ .["t"]("admin.analytics.col.day", "日期（UTC）") }}</th><th>{{ .["t"]("admin.analytics.col.views", "浏览数") }}</th><th>{{ .["t"]("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("admin.analytics.col.day", "日期（UTC）") }}</th><th>{{ t("admin.analytics.col.views", "浏览数") }}</th><th>{{ t("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
                         <tbody>
                             {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：
                                日期（UTC） / 浏览数 / 独立访客）。 *}
@@ -186,7 +186,7 @@
                             <tr><td colspan="3" class="cell-wrap">
                                 {* 这一档（按天汇总，不受明细保留期影响）没有数据的唯一来源是「还没发布页面」，
                                    所以下一步指向页面管理而不是「刷新」或「换时间范围」。 *}
-                                {{yield analyticsEmpty(title=tr("admin.analytics.daily.empty.lead", "这个窗口里还没有浏览记录。"), strong=tr("admin.analytics.daily.empty.strong", "发布页面之后"), tail=tr("admin.analytics.daily.empty.tail", "才会有数据 —— 打点脚本是随产物一起发出去的（统计代码在构建期烘进 HTML），改配置不会回溯已有产物。"), action=tr("admin.analytics.empty.action", "去页面管理发布页面"), desc="")}}
+                                {{yield analyticsEmpty(title=t("admin.analytics.daily.empty.lead", "这个窗口里还没有浏览记录。"), strong=t("admin.analytics.daily.empty.strong", "发布页面之后"), tail=t("admin.analytics.daily.empty.tail", "才会有数据 —— 打点脚本是随产物一起发出去的（统计代码在构建期烘进 HTML），改配置不会回溯已有产物。"), action=t("admin.analytics.empty.action", "去页面管理发布页面"), desc="")}}
                             </td></tr>
                             {{else}}
                             {{range _, d := daily}}
@@ -202,12 +202,12 @@
             <div class="tab-panel" role="tabpanel" id="an-panel-paths" aria-labelledby="an-tab-paths" {{if !isPaths}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ .["t"]("admin.analytics.col.path", "路径") }}</th><th>{{ .["t"]("admin.analytics.col.views", "浏览数") }}</th><th>{{ .["t"]("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("admin.analytics.col.path", "路径") }}</th><th>{{ t("admin.analytics.col.views", "浏览数") }}</th><th>{{ t("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
                         <tbody>
                             {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：路径 / 浏览数 / 独立访客）。 *}
                             {{if len(paths) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{yield analyticsEmpty(title=tr("admin.analytics.paths.empty", "没有路径数据。"), strong="", tail="", action=tr("admin.analytics.empty.action", "去页面管理发布页面"), desc="")}}
+                                {{yield analyticsEmpty(title=t("admin.analytics.paths.empty", "没有路径数据。"), strong="", tail="", action=t("admin.analytics.empty.action", "去页面管理发布页面"), desc="")}}
                             </td></tr>
                             {{else}}
                             {{range _, p := paths}}
@@ -230,16 +230,16 @@
             <div class="tab-panel" role="tabpanel" id="an-panel-referrers" aria-labelledby="an-tab-referrers" {{if !isReferrers}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ .["t"]("admin.analytics.col.referrer", "来源域") }}</th><th>{{ .["t"]("admin.analytics.col.views", "浏览数") }}</th><th>{{ .["t"]("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("admin.analytics.col.referrer", "来源域") }}</th><th>{{ t("admin.analytics.col.views", "浏览数") }}</th><th>{{ t("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
                         <tbody>
                             {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：来源域 / 浏览数 / 独立访客）。 *}
                             {{if len(referrers) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{yield analyticsEmpty(title=tr("admin.analytics.referrers.empty", "没有来源数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
+                                {{yield analyticsEmpty(title=t("admin.analytics.referrers.empty", "没有来源数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
                             </td></tr>
                             {{else}}
                             {{range _, v := referrers}}
-                            <tr><td>{{if v.Value == ""}}{{tr("admin.analytics.referrers.unknown", "（无来源）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
+                            <tr><td>{{if v.Value == ""}}{{t("admin.analytics.referrers.unknown", "（无来源）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -251,16 +251,16 @@
             <div class="tab-panel" role="tabpanel" id="an-panel-ua" aria-labelledby="an-tab-ua" {{if !isUAClasses}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ .["t"]("admin.analytics.col.ua_class", "设备分类") }}</th><th>{{ .["t"]("admin.analytics.col.views", "浏览数") }}</th><th>{{ .["t"]("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("admin.analytics.col.ua_class", "设备分类") }}</th><th>{{ t("admin.analytics.col.views", "浏览数") }}</th><th>{{ t("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
                         <tbody>
                             {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：设备分类 / 浏览数 / 独立访客）。 *}
                             {{if len(uaClasses) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{yield analyticsEmpty(title=tr("admin.analytics.ua.empty", "没有设备数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
+                                {{yield analyticsEmpty(title=t("admin.analytics.ua.empty", "没有设备数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
                             </td></tr>
                             {{else}}
                             {{range _, v := uaClasses}}
-                            <tr><td>{{if v.Value == ""}}{{tr("admin.analytics.ua.unknown", "（未识别）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
+                            <tr><td>{{if v.Value == ""}}{{t("admin.analytics.ua.unknown", "（未识别）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>
@@ -272,16 +272,16 @@
             <div class="tab-panel" role="tabpanel" id="an-panel-langs" aria-labelledby="an-tab-langs" {{if !isLangs}}hidden{{end}}>
                 <div class="table-wrap table-scroll" tabindex="0">
                     <table class="data-table">
-                        <thead><tr><th>{{ .["t"]("admin.analytics.col.lang", "语言") }}</th><th>{{ .["t"]("admin.analytics.col.views", "浏览数") }}</th><th>{{ .["t"]("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
+                        <thead><tr><th>{{ t("admin.analytics.col.lang", "语言") }}</th><th>{{ t("admin.analytics.col.views", "浏览数") }}</th><th>{{ t("admin.analytics.col.visitors", "独立访客") }}</th></tr></thead>
                         <tbody>
                             {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：语言 / 浏览数 / 独立访客）。 *}
                             {{if len(langs) == 0}}
                             <tr><td colspan="3" class="cell-wrap">
-                                {{yield analyticsEmpty(title=tr("admin.analytics.langs.empty", "没有语言数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
+                                {{yield analyticsEmpty(title=t("admin.analytics.langs.empty", "没有语言数据。"), strong="", tail="", action=rankEmptyAction, desc=rankEmptyDesc)}}
                             </td></tr>
                             {{else}}
                             {{range _, v := langs}}
-                            <tr><td>{{if v.Value == ""}}{{tr("admin.analytics.langs.unknown", "（未上报）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
+                            <tr><td>{{if v.Value == ""}}{{t("admin.analytics.langs.unknown", "（未上报）")}}{{else}}<code>{{v.Value}}</code>{{end}}</td><td>{{v.Views}}</td><td>{{v.Visitors}}</td></tr>
                             {{end}}
                             {{end}}
                         </tbody>

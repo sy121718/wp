@@ -10,18 +10,18 @@
 
    为什么目录 / iframe / 外链也照常能勾：那份限制由服务端拒绝（ErrCodeNotBindable，文案已说清规则），
    前端隐藏整块会让「目录为什么没有权限点」变成一个只能靠猜的新问题；而多勾一下的代价只是一句报错。 *}
-{{tr := t}}
+
 <div class="form-group">
-    <label class="form-label">{{tr("admin.menus.field.permissions", "权限点")}}</label>
-    <p class="form-hint">{{tr("admin.menus.field.permissions_hint", "菜单与按钮至少绑一个权限点，可以绑多个；目录 / iframe / 外链不允许绑。")}}</p>
+    <label class="form-label">{{t("admin.menus.field.permissions", "权限点")}}</label>
+    <p class="form-hint">{{t("admin.menus.field.permissions_hint", "菜单与按钮至少绑一个权限点，可以绑多个；目录 / iframe / 外链不允许绑。")}}</p>
     <div class="perm-picker" data-perm-picker>
         <div class="perm-picker-tools">
             <input type="search" class="form-input" data-perm-picker-search autocomplete="off"
-                   placeholder="{{tr("admin.menus.field.permissions_search", "搜索权限码或权限名")}}"
-                   aria-label="{{tr("admin.menus.field.permissions_search", "搜索权限码或权限名")}}">
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{tr("admin.roles.perm.action.none", "清空")}}</button>
+                   placeholder="{{t("admin.menus.field.permissions_search", "搜索权限码或权限名")}}"
+                   aria-label="{{t("admin.menus.field.permissions_search", "搜索权限码或权限名")}}">
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("admin.roles.perm.action.none", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
-            <span class="badge badge-mute" data-selected-count data-selected-template="{{tr("admin.common.bulk.selected", "已选 {n} 项")}}" aria-live="polite"></span>
+            <span class="badge badge-mute" data-selected-count data-selected-template="{{t("admin.common.bulk.selected", "已选 {n} 项")}}" aria-live="polite"></span>
         </div>
         {{if isset(.PermChoices)}}
         <div class="perm-picker-list">
@@ -39,6 +39,6 @@
             {{end}}
         </div>
         {{end}}
-        <p class="perm-picker-empty" data-perm-picker-empty hidden>{{tr("admin.menus.field.permissions_empty", "没有匹配的权限点。")}}</p>
+        <p class="perm-picker-empty" data-perm-picker-empty hidden>{{t("admin.menus.field.permissions_empty", "没有匹配的权限点。")}}</p>
     </div>
 </div>

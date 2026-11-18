@@ -4,6 +4,7 @@ import (
 	"context"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -32,6 +33,7 @@ func TestMailCampaignPageRenders(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 
 	router.GET("/admin/mail/campaign",

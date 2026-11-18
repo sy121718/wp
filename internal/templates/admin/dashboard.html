@@ -12,22 +12,22 @@
        与回答抢地方）。「收起回答」按钮把这一页交还给数据。 *}
 {{extends "layout.html"}}
 {{block body()}}
-{{tr := .["t"]}}
+
 <div class="stack dash-page">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.dashboard.title", "仪表盘") }}</h1>
+                <h1>{{ t("admin.dashboard.title", "仪表盘") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.dashboard.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.intro", "统计口径：KPI 与趋势按 UTC 日界（与访问统计同口径），“今日”指 UTC 当天。销售额为净额 = 计入消费的订单金额 − 已实际收货的退款额，货币为站点默认货币。「热销商品」只统计已付款/已发货/已完成的订单，商品名与 SKU 是下单当时的快照，金额不含退款分摊。全部为实时查询，不做缓存。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.dashboard.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.dashboard.intro", "统计口径：KPI 与趋势按 UTC 日界（与访问统计同口径），“今日”指 UTC 当天。销售额为净额 = 计入消费的订单金额 − 已实际收货的退款额，货币为站点默认货币。「热销商品」只统计已付款/已发货/已完成的订单，商品名与 SKU 是下单当时的快照，金额不含退款分摊。全部为实时查询，不做缓存。") }}</span>
                 </span>
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/admin/orders">{{ .["t"]("admin.dashboard.action.orders", "订单管理") }}</a>
-            <a class="btn" href="/admin/pages">{{ .["t"]("admin.dashboard.action.pages", "页面管理") }}</a>
-            <a class="btn" href="/admin/products">{{ .["t"]("admin.dashboard.action.products", "商品管理") }}</a>
+            <a class="btn" href="/admin/orders">{{ t("admin.dashboard.action.orders", "订单管理") }}</a>
+            <a class="btn" href="/admin/pages">{{ t("admin.dashboard.action.pages", "页面管理") }}</a>
+            <a class="btn" href="/admin/products">{{ t("admin.dashboard.action.products", "商品管理") }}</a>
         </div>
     </header>
 
@@ -42,23 +42,23 @@
        面板恒展开（不是 hidden），因为在这个页面上它本身就是主内容。
        本页有它的时候，全局悬浮球会自动隐藏（同一段会话的两个入口不该同时出现）。 *}
     <section class="dash-ai" data-ai-fab data-ai-fab-dock
-             data-think-label="{{ .["t"]("admin.ai.fab.thinkLabel", "思考过程") }}"
-             data-thinking-label="{{ .["t"]("admin.ai.fab.thinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
-             data-error-label="{{ .["t"]("admin.ai.fab.failed", "这次没能拿到回答，请稍后再试。") }}"
-             data-image-remove-label="{{ .["t"]("admin.ai.fab.imageRemove", "移除这张图") }}"
-             aria-label="{{ .["t"]("admin.dashboard.ai.title", "问 AI（经营数据）") }}">
+             data-think-label="{{ t("admin.ai.fab.thinkLabel", "思考过程") }}"
+             data-thinking-label="{{ t("admin.ai.fab.thinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
+             data-error-label="{{ t("admin.ai.fab.failed", "这次没能拿到回答，请稍后再试。") }}"
+             data-image-remove-label="{{ t("admin.ai.fab.imageRemove", "移除这张图") }}"
+             aria-label="{{ t("admin.dashboard.ai.title", "问 AI（经营数据）") }}">
         <div class="dash-ai-inner">
             <div class="dash-ai-head">
-                <span class="dash-ai-title"><span aria-hidden="true">✦</span>{{ .["t"]("admin.dashboard.ai.title", "问 AI（经营数据）") }}</span>
+                <span class="dash-ai-title"><span aria-hidden="true">✦</span>{{ t("admin.dashboard.ai.title", "问 AI（经营数据）") }}</span>
                 {* 一行说明：用户第一次看到这个框时的唯一提示 —— 设计稿把它放在徽章右边。
                    aria-hidden 不给：它是这页的主要能力说明，读屏用户也该听到。 *}
-                <span class="dash-ai-hint">{{ .["t"]("admin.dashboard.ai.hint", "直接问，它会自己查订单、商品、客户与流量数据。") }}</span>
-                <a class="dash-ai-more" href="/admin/ai/sessions">{{ .["t"]("admin.ai.fab.history", "全部会话") }}</a>
+                <span class="dash-ai-hint">{{ t("admin.dashboard.ai.hint", "直接问，它会自己查订单、商品、客户与流量数据。") }}</span>
+                <a class="dash-ai-more" href="/admin/ai/sessions">{{ t("admin.ai.fab.history", "全部会话") }}</a>
                 {* 收起回答：把这一页交还给概览数据（清空轮次 + 去掉 .is-asking，
                    那三块数据随之展开回来）。它只在提问之后显示 —— 没有回答时
                    没有可关的东西。会话不删，再问一句就是接着上一轮。 *}
-                <button type="button" class="dash-ai-resume" data-ai-fab-resume>{{ .["t"]("admin.dashboard.ai.resume", "继续上次对话") }}</button>
-                <button type="button" class="dash-ai-dismiss" data-ai-fab-dismiss>{{ .["t"]("admin.dashboard.ai.dismiss", "收起回答") }}</button>
+                <button type="button" class="dash-ai-resume" data-ai-fab-resume>{{ t("admin.dashboard.ai.resume", "继续上次对话") }}</button>
+                <button type="button" class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("admin.dashboard.ai.dismiss", "收起回答") }}</button>
             </div>
             <div class="ai-fab-body" data-ai-fab-body>
                 <div class="ai-fab-turns" data-ai-fab-turns></div>
@@ -72,27 +72,27 @@
                    把下面的卡片整个挤出了视口。 *}
                 <div class="dash-ai-row">
                     <button type="button" class="ai-fab-pick" data-ai-fab-pick
-                            title="{{ .["t"]("admin.ai.fab.pickImage", "加图片") }}"
-                            aria-label="{{ .["t"]("admin.ai.fab.pickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
+                            title="{{ t("admin.ai.fab.pickImage", "加图片") }}"
+                            aria-label="{{ t("admin.ai.fab.pickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
                     <input type="file" accept="image/*" multiple hidden data-ai-fab-file
                            aria-hidden="true" tabindex="-1">
                     <textarea class="form-textarea dash-ai-input" name="input" rows="1" required
                               data-ai-fab-input
-                              placeholder="{{ .["t"]("admin.dashboard.ai.placeholder", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
-                              aria-label="{{ .["t"]("admin.dashboard.ai.placeholder", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
-                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ .["t"]("admin.ai.fab.send", "发送") }}</button>
+                              placeholder="{{ t("admin.dashboard.ai.placeholder", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
+                              aria-label="{{ t("admin.dashboard.ai.placeholder", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
+                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("admin.ai.fab.send", "发送") }}</button>
                 </div>
                 <div class="ai-fab-actions">
-                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ .["t"]("admin.ai.fab.stop", "停止") }}</button>
+                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("admin.ai.fab.stop", "停止") }}</button>
                 </div>
                 {* 快捷提问（设计稿的 .suggestions）。四条都对应真实存在的工具，
                    点了就填进输入框（不直接提交 —— 用户应当能改措辞再发）。 *}
                 <div class="dash-ai-chips">
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ .["t"]("admin.dashboard.ai.chip1", "这两周卖得怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ .["t"]("admin.dashboard.ai.chip2", "哪几单还没发货？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ .["t"]("admin.dashboard.ai.chip3", "这个后台有多少客户？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ .["t"]("admin.dashboard.ai.chip4", "这周流量怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ .["t"]("admin.dashboard.ai.chip5", "有哪些评论在等审核？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("admin.dashboard.ai.chip1", "这两周卖得怎么样？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("admin.dashboard.ai.chip2", "哪几单还没发货？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("admin.dashboard.ai.chip3", "这个后台有多少客户？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("admin.dashboard.ai.chip4", "这周流量怎么样？") }}</button>
+                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("admin.dashboard.ai.chip5", "有哪些评论在等审核？") }}</button>
                 </div>
             </form>
         </div>
@@ -108,7 +108,7 @@
         + 两个原生 date + 应用。原先这里是一排胶囊 <a>（服务端按预设拼好 URL），
         换成下拉后区间由前端算，不必再让服务端为每个预设拼一条带着全部其它筛选的链。 *}
     {{include "partials/date_filter.html" map(
-        "t", .["t"],
+
         "idPrefix", "dash",
         "formAction", "/admin",
         "fromName", "from", "toName", "to",
@@ -118,7 +118,7 @@
         "hint", "")}}
     <p class="text-mute text-sm dash-range-note">
         {{.Overview.Range.From}} ~ {{.Overview.Range.To}}
-        {{if .Overview.Range.Clamped}}{{ .["t"]("admin.dashboard.range.clamped", "（区间已按上限截取）") }}{{end}}
+        {{if .Overview.Range.Clamped}}{{ t("admin.dashboard.range.clamped", "（区间已按上限截取）") }}{{end}}
     </p>
 
     {* 三张卡：销售数据（四个数字合一）/ 新客户 / 页面浏览。
@@ -135,34 +135,34 @@
            一句说不清的说明。 *}
         <a class="card stat-card stat-card-link" href="/admin/orders?status=paid">
             <span class="stat-icon" aria-hidden="true">⌁</span>
-            <div class="stat-label">{{ .["t"]("admin.dashboard.kpi.salesData", "销售数据") }}</div>
+            <div class="stat-label">{{ t("admin.dashboard.kpi.salesData", "销售数据") }}</div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline">
                     <div class="stat-label">
-                        {{ .["t"]("admin.dashboard.kpi.orders", "订单数") }}
+                        {{ t("admin.dashboard.kpi.orders", "订单数") }}
                         <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.kpi.ordersNote", "区间内创建的全部订单（含取消）") }}</span>
+                            <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                            <span class="help-pop" role="tooltip">{{ t("admin.dashboard.kpi.ordersNote", "区间内创建的全部订单（含取消）") }}</span>
                         </span>
                     </div>
                     <div class="stat-value-sm">{{.Overview.KPI.RangeOrders}}</div>
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">
-                        {{ .["t"]("admin.dashboard.kpi.sales", "销售额") }}
+                        {{ t("admin.dashboard.kpi.sales", "销售额") }}
                         <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.kpi.salesNote", "已扣掉已收货退款的部分") }}</span>
+                            <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                            <span class="help-pop" role="tooltip">{{ t("admin.dashboard.kpi.salesNote", "已扣掉已收货退款的部分") }}</span>
                         </span>
                     </div>
                     <div class="stat-value-sm">{{.Overview.KPI.RangeSalesLabel}}</div>
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">
-                        {{ .["t"]("admin.dashboard.kpi.shipPending", "待发货") }}
+                        {{ t("admin.dashboard.kpi.shipPending", "待发货") }}
                         <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.kpi.pendingNote", "待付款：") }}{{.Overview.KPI.PendingCount}}</span>
+                            <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                            <span class="help-pop" role="tooltip">{{ t("admin.dashboard.kpi.pendingNote", "待付款：") }}{{.Overview.KPI.PendingCount}}</span>
                         </span>
                     </div>
                     <div class="stat-value-sm">{{.Overview.KPI.ShipPendingCount}}</div>
@@ -177,10 +177,10 @@
         <a class="card stat-card stat-card-link" href="/admin/customers/overview?range={{.Overview.Range.Key}}">
             <span class="stat-icon" aria-hidden="true">＋</span>
             <div class="stat-label">
-                {{ .["t"]("admin.dashboard.kpi.newCustomers", "新客户") }}
+                {{ t("admin.dashboard.kpi.newCustomers", "新客户") }}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.kpi.newCustomersNote", "首次下单落在这段时间") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.dashboard.kpi.newCustomersNote", "首次下单落在这段时间") }}</span>
                 </span>
             </div>
             <div class="stat-value">{{.Overview.KPI.NewCustomers}}</div>
@@ -188,10 +188,10 @@
         <div class="card stat-card">
             <span class="stat-icon" aria-hidden="true">◉</span>
             <div class="stat-label">
-                {{ .["t"]("admin.dashboard.kpi.pageViews", "页面浏览") }}
+                {{ t("admin.dashboard.kpi.pageViews", "页面浏览") }}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.dashboard.kpi.pageViewsNote", "全站路径；其中文章页：") }}{{.Overview.KPI.ArticleViews}}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.dashboard.kpi.pageViewsNote", "全站路径；其中文章页：") }}{{.Overview.KPI.ArticleViews}}</span>
                 </span>
             </div>
             <div class="stat-value">{{.Overview.KPI.PageViews}}</div>
@@ -204,31 +204,31 @@
     <div class="grid-split">
         <section class="card">
             <div class="card-header">
-                <span class="card-title">{{ .["t"](.Overview.Range.GranularityTitleKey, "") }}</span>
+                <span class="card-title">{{ t(.Overview.Range.GranularityTitleKey, "") }}</span>
                 {* 粒度切换：默认跟着区间走（短区间按小时、长区间按周），这排按钮是**覆盖**。
                    每个链接都带着当前区间（自定义区间带上 from/to），所以换粒度不换窗口。
                    区间按钮则相反 —— 它不保留粒度，见 rangePresetURL 的注释。 *}
-                <div class="gran-bar" role="group" aria-label="{{ .["t"]("admin.dashboard.trend.granularity", "聚合粒度") }}">
+                <div class="gran-bar" role="group" aria-label="{{ t("admin.dashboard.trend.granularity", "聚合粒度") }}">
                     {{range _, g := .Overview.GranularityPresets}}
                     <a class="gran-btn{{if g.Active}} is-active{{end}}" href="{{g.URL}}"
-                       {{if g.Active}}aria-current="true"{{end}}>{{ .["t"](g.LabelKey, g.Label) }}</a>
+                       {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, g.Label) }}</a>
                     {{end}}
                 </div>
                 <span class="text-mute text-sm">{{.Overview.Range.From}} ~ {{.Overview.Range.To}}</span>
             </div>
             <div class="card-body">
                 {{if len(.Overview.Trend) == 0}}
-                <p class="empty-desc">{{ .["t"]("admin.dashboard.trend.empty", "这段时间没有数据") }}</p>
+                <p class="empty-desc">{{ t("admin.dashboard.trend.empty", "这段时间没有数据") }}</p>
                 {{else}}
                 {* 两个维度共用一根日期轴，各画各的柱子。面板全部在服务端渲染好，
                    切换是纯前端行为（不产生请求）—— 契约见 static/js/admin.js 的 data-tabs：
                    容器 [data-tabs]、标签 [role=tab] 带 aria-controls、面板按 id + hidden。 *}
                 <div class="tabs" data-tabs>
-                    <div class="tab-list" role="tablist" aria-label="{{ .["t"]("admin.dashboard.chart.tabs", "图表维度") }}">
+                    <div class="tab-list" role="tablist" aria-label="{{ t("admin.dashboard.chart.tabs", "图表维度") }}">
                         <button type="button" class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales"
-                                aria-selected="true" tabindex="0">{{ .["t"]("admin.dashboard.chart.tabSales", "销售额与订单") }}</button>
+                                aria-selected="true" tabindex="0">{{ t("admin.dashboard.chart.tabSales", "销售额与订单") }}</button>
                         <button type="button" class="tab" role="tab" id="dash-tab-views" aria-controls="dash-panel-views"
-                                aria-selected="false" tabindex="-1">{{ .["t"]("admin.dashboard.chart.tabViews", "页面浏览") }}</button>
+                                aria-selected="false" tabindex="-1">{{ t("admin.dashboard.chart.tabViews", "页面浏览") }}</button>
                     </div>
                     {* 两份 SVG 是刻意的重复：两张图读的是同一批柱子上的**不同字段**
                        （SalesHeightPct / ViewsHeightPct），而 Jet 没有动态字段访问，
@@ -240,12 +240,12 @@
                            用户看到的只是半张图。y/height 仍是这里的定值算术（与点数无关）。
                            日期标签稀疏化（ShowLabel）：30 根柱子每个都带日期会糊成一团。 *}
                         <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
-                             aria-label="{{ .["t"]("admin.dashboard.trend.aria", "销售趋势柱状图") }}">
+                             aria-label="{{ t("admin.dashboard.trend.aria", "销售趋势柱状图") }}">
                             {{range _, p := .Overview.Trend}}
                             <rect class="trend-bar{{if p.SalesHeightPct == 0}} is-zero{{end}}"
                                   x="{{p.X}}" y="{{135 - p.SalesHeightPct * 135 / 100}}"
                                   width="{{p.BarWidth}}" height="{{p.SalesHeightPct * 135 / 100}}" rx="4">
-                                <title>{{p.Day}} · {{p.Orders}} {{ .["t"]("admin.dashboard.trend.ordersUnit", "单") }} · {{p.SalesLabel}}</title>
+                                <title>{{p.Day}} · {{p.Orders}} {{ t("admin.dashboard.trend.ordersUnit", "单") }} · {{p.SalesLabel}}</title>
                             </rect>
                             {{if p.ShowLabel}}
                             <text class="trend-day" x="{{p.LabelX}}" y="157" text-anchor="{{p.LabelAnchor}}">{{p.DayLabel}}</text>
@@ -257,12 +257,12 @@
                     </div>
                     <div class="tab-panel" id="dash-panel-views" role="tabpanel" aria-labelledby="dash-tab-views" hidden>
                         <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
-                             aria-label="{{ .["t"]("admin.dashboard.chart.viewsAria", "页面浏览柱状图") }}">
+                             aria-label="{{ t("admin.dashboard.chart.viewsAria", "页面浏览柱状图") }}">
                             {{range _, p := .Overview.Trend}}
                             <rect class="trend-bar{{if p.ViewsHeightPct == 0}} is-zero{{end}}"
                                   x="{{p.X}}" y="{{135 - p.ViewsHeightPct * 135 / 100}}"
                                   width="{{p.BarWidth}}" height="{{p.ViewsHeightPct * 135 / 100}}" rx="4">
-                                <title>{{p.Day}} · {{p.Views}} {{ .["t"]("admin.dashboard.chart.viewsUnit", "浏览") }}</title>
+                                <title>{{p.Day}} · {{p.Views}} {{ t("admin.dashboard.chart.viewsUnit", "浏览") }}</title>
                             </rect>
                             {{if p.ShowLabel}}
                             <text class="trend-day" x="{{p.LabelX}}" y="157" text-anchor="{{p.LabelAnchor}}">{{p.DayLabel}}</text>
@@ -279,36 +279,36 @@
 
         <section class="card">
             <div class="card-header">
-                <span class="card-title">{{ .["t"]("admin.dashboard.top.title", "排行榜（当前区间）") }}</span>
+                <span class="card-title">{{ t("admin.dashboard.top.title", "排行榜（当前区间）") }}</span>
             </div>
             {{if len(.Overview.Top) == 0 && len(.Overview.TopPages) == 0}}
             <div class="card-body">
-                <p class="empty-desc">{{ .["t"]("admin.dashboard.rank.empty", "这段时间没有可排行的数据") }}</p>
+                <p class="empty-desc">{{ t("admin.dashboard.rank.empty", "这段时间没有可排行的数据") }}</p>
             </div>
             {{else}}
             {* 与趋势图同一套 Tab 契约（data-tabs + aria-controls + 面板 hidden）。
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
             <div class="tabs" data-tabs>
-                <div class="tab-list" role="tablist" aria-label="{{ .["t"]("admin.dashboard.rank.tabs", "排行维度") }}">
+                <div class="tab-list" role="tablist" aria-label="{{ t("admin.dashboard.rank.tabs", "排行维度") }}">
                     <button type="button" class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod"
-                            aria-selected="true" tabindex="0">{{ .["t"]("admin.dashboard.rank.tabProducts", "热销商品") }}</button>
+                            aria-selected="true" tabindex="0">{{ t("admin.dashboard.rank.tabProducts", "热销商品") }}</button>
                     <button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"
-                            aria-selected="false" tabindex="-1">{{ .["t"]("admin.dashboard.rank.tabPages", "热门页面") }}</button>
+                            aria-selected="false" tabindex="-1">{{ t("admin.dashboard.rank.tabPages", "热门页面") }}</button>
                 </div>
                 <div class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
                     {{if len(.Overview.Top) == 0}}
                     <div class="card-body">
-                        <p class="empty-desc">{{ .["t"]("admin.dashboard.top.empty", "这段时间没有已付款的订单") }}</p>
+                        <p class="empty-desc">{{ t("admin.dashboard.top.empty", "这段时间没有已付款的订单") }}</p>
                     </div>
                     {{else}}
-                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ .["t"]("admin.dashboard.rank.tabProducts", "热销商品") }}">
+                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.dashboard.rank.tabProducts", "热销商品") }}">
                         <table class="data-table">
                             <thead>
                             <tr>
-                                <th class="col-num">{{ .["t"]("admin.dashboard.top.col.rank", "名次") }}</th>
-                                <th>{{ .["t"]("admin.dashboard.top.col.product", "商品") }}</th>
-                                <th class="col-num">{{ .["t"]("admin.dashboard.top.quantity", "销量") }}</th>
-                                <th class="col-num">{{ .["t"]("admin.dashboard.top.amount", "销售额") }}</th>
+                                <th class="col-num">{{ t("admin.dashboard.top.col.rank", "名次") }}</th>
+                                <th>{{ t("admin.dashboard.top.col.product", "商品") }}</th>
+                                <th class="col-num">{{ t("admin.dashboard.top.quantity", "销量") }}</th>
+                                <th class="col-num">{{ t("admin.dashboard.top.amount", "销售额") }}</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -331,16 +331,16 @@
                 <div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage" hidden>
                     {{if len(.Overview.TopPages) == 0}}
                     <div class="card-body">
-                        <p class="empty-desc">{{ .["t"]("admin.dashboard.pages.empty", "这段时间没有访问记录") }}</p>
+                        <p class="empty-desc">{{ t("admin.dashboard.pages.empty", "这段时间没有访问记录") }}</p>
                     </div>
                     {{else}}
-                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ .["t"]("admin.dashboard.rank.tabPages", "热门页面") }}">
+                    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.dashboard.rank.tabPages", "热门页面") }}">
                         <table class="data-table">
                             <thead>
                             <tr>
-                                <th class="col-num">{{ .["t"]("admin.dashboard.top.col.rank", "名次") }}</th>
-                                <th>{{ .["t"]("admin.dashboard.pages.col.path", "路径") }}</th>
-                                <th class="col-num">{{ .["t"]("admin.dashboard.pages.col.views", "浏览量") }}</th>
+                                <th class="col-num">{{ t("admin.dashboard.top.col.rank", "名次") }}</th>
+                                <th>{{ t("admin.dashboard.pages.col.path", "路径") }}</th>
+                                <th class="col-num">{{ t("admin.dashboard.pages.col.views", "浏览量") }}</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -349,7 +349,7 @@
                                 <td class="text-mute">{{it.Rank}}</td>
                                 <td class="cell-path">
                                     <div class="text-mono">{{it.Path}}</div>
-                                    {{if it.KindKey}}{{kindLabel := tr(it.KindKey, it.Kind)}}{{include "partials/badge.html" badge("mute", kindLabel)}}{{end}}
+                                    {{if it.KindKey}}{{kindLabel := t(it.KindKey, it.Kind)}}{{include "partials/badge.html" badge("mute", kindLabel)}}{{end}}
                                 </td>
                                 <td class="col-num">{{it.Views}}</td>
                             </tr>
@@ -364,7 +364,7 @@
         </section>
     </div>
     {{else}}
-    <p class="badge badge-warning">{{ .["t"]("admin.dashboard.overview.unavailable", "部分概览数据暂不可用（对应模块未接线）。") }}</p>
+    <p class="badge badge-warning">{{ t("admin.dashboard.overview.unavailable", "部分概览数据暂不可用（对应模块未接线）。") }}</p>
     {{end}}
     {{end}}
 </div>

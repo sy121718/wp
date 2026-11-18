@@ -6,7 +6,7 @@
         <span class="badge badge-mute">{{t("prPrevSumRule", "规则：")}}{{preview.RuleType}}</span>
         <span class="badge badge-mute">{{t("prPrevSumRound", "尾数：")}}{{preview.Rounding}}</span>
         <span class="badge badge-mute">{{t("prPrevSumScope", "范围：")}}{{preview.Scope}}</span>
-        <span class="badge">{{tn("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
+        <span class="badge">{{t("prPrevSummary", "参与 {target} 个变体（改价 {changed} / 价格不变 {same} / 跳过 {skipped}）", map("target", preview.TargetCount, "changed", preview.ChangedCount, "same", preview.UnchangedCount, "skipped", preview.SkippedCount))}}</span>
     </div>
     <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("prPrevTableAria", "试算明细（可横向滚动查看）")}}">
         <table class="data-table data-table-wide pricing-page-table">

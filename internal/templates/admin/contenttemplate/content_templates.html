@@ -12,35 +12,35 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {* range 内 . 指向元素（且模板项变量名就是 t），故先存成变量 tr，在 range 内用它取词。 *}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.content.templates.heading", "内容模板") }}</h1>
+                <h1>{{ t("admin.content.templates.heading", "内容模板") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.content.templates.intro", "内容模板决定商品 / 文章等详情页的排版。可视化编辑在工作台进行，预览需绑定一条样例实体以解析字段绑定。") }}<br><br>{{ .["t"]("admin.content.templates.introStructure", "结构模板（页眉 / 页脚）不是内容实体，也不接受字段绑定；同一工程内每类只允许一套生效，「设为生效」后引用它的页面与实例会重新构建。") }}<br><br>{{ .["t"]("admin.content.templates.footerLead", "商品详情模板的新建 / 发布仍在") }}<a href="/admin/products?project={{selectedProject}}">{{ .["t"]("admin.content.templates.footerProductsLink", "商品列表 → 详情页模板") }}</a>{{ .["t"]("admin.content.templates.footerMiddle", "；文章发布在") }}<a href="/admin/articles?project={{selectedProject}}">{{ .["t"]("admin.content.templates.footerArticlesLink", "文章编辑页") }}</a>{{ .["t"]("admin.content.templates.footerTail", "。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.content.templates.intro", "内容模板决定商品 / 文章等详情页的排版。可视化编辑在工作台进行，预览需绑定一条样例实体以解析字段绑定。") }}<br><br>{{ t("admin.content.templates.introStructure", "结构模板（页眉 / 页脚）不是内容实体，也不接受字段绑定；同一工程内每类只允许一套生效，「设为生效」后引用它的页面与实例会重新构建。") }}<br><br>{{ t("admin.content.templates.footerLead", "商品详情模板的新建 / 发布仍在") }}<a href="/admin/products?project={{selectedProject}}">{{ t("admin.content.templates.footerProductsLink", "商品列表 → 详情页模板") }}</a>{{ t("admin.content.templates.footerMiddle", "；文章发布在") }}<a href="/admin/articles?project={{selectedProject}}">{{ t("admin.content.templates.footerArticlesLink", "文章编辑页") }}</a>{{ t("admin.content.templates.footerTail", "。") }}</span>
                 </span>
             </div>
         </div>
     </header>
 
     {{if isset(.Err)}}{{if !.Err.Empty()}}
-    <p class="badge badge-warning" role="alert">{{ .["t"]("admin.content.templates.errorLead", "提示：") }}{{if len(.Err.Args) > 0}}{{ .["tf"](.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{ .["t"](.Err.Key, .Err.Fallback)}}{{end}}</p>
+    <p class="badge badge-warning" role="alert">{{ t("admin.content.templates.errorLead", "提示：") }}{{if len(.Err.Args) > 0}}{{ t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{ t(.Err.Key, .Err.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     {* 写动作的结论不在本页回显（走 shell.RenderJump 提示页，见 content_template_err.go），
        提示条只由「列表取数失败」填充（见上面的降级分支）。 *}
     {{if !.Ready}}
-    <p class="badge badge-warning" role="alert">{{ .["t"]("admin.content.templates.notReady", "内容模板能力未装配，本页暂不可用。") }}</p>
+    <p class="badge badge-warning" role="alert">{{ t("admin.content.templates.notReady", "内容模板能力未装配，本页暂不可用。") }}</p>
     {{end}}
 
     {{if .Ready}}
     {* 影响面状态：只在「查不出来 / 可能不完整」时出现。它不能与「没有引用」长得一样 ——
        后者会让人拿一个空白引用列表当证据去删模板。 *}
     {{if isset(.ImpactNote)}}{{if !.ImpactNote.Empty()}}
-    <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{ .["tf"](.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{ .["t"](.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
+    <p class="badge badge-warning" role="alert">{{if len(.ImpactNote.Args) > 0}}{{ t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{ t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</p>
     {{end}}{{end}}
     <section class="card list-card">
         <div class="filter-bar">
@@ -48,7 +48,7 @@
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
-                    <label for="ct-project">{{ .["t"]("admin.content.templates.projectLabel", "工程") }}</label>
+                    <label for="ct-project">{{ t("admin.content.templates.projectLabel", "工程") }}</label>
                     <select class="form-select" id="ct-project" name="project" onchange="this.form.submit()">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -57,18 +57,18 @@
                 </div>
                 {{end}}
                 <div class="filter-field">
-                    <label for="ct-entity-type">{{ .["t"]("admin.content.templates.entityTypeLabel", "实体类型") }}</label>
+                    <label for="ct-entity-type">{{ t("admin.content.templates.entityTypeLabel", "实体类型") }}</label>
                     {* 下拉里混着两个维度：结构模板（页眉 / 页脚，没有样例实体、不接受字段绑定）
                        与内容实体（product / article）。平铺时「页眉」与「product」在同一个平面选项
                        列表里，用户看不出它们为什么会在同一张下拉里 —— 分组标签把这件事说出来。
                        「全部」不属于任何一组，留在 optgroup 之外。 *}
                     <select class="form-select" id="ct-entity-type" name="entityType" onchange="this.form.submit()">
-                        <option value="" {{if .EntityType == ""}}selected{{end}}>{{ .["t"]("admin.content.templates.entityAll", "全部") }}</option>
-                        <optgroup label="{{ .["t"]("admin.content.templates.entityGroupStructure", "结构模板") }}">
-                            <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ .["t"]("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
-                            <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ .["t"]("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
+                        <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("admin.content.templates.entityAll", "全部") }}</option>
+                        <optgroup label="{{ t("admin.content.templates.entityGroupStructure", "结构模板") }}">
+                            <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
+                            <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
                         </optgroup>
-                        <optgroup label="{{ .["t"]("admin.content.templates.entityGroupContent", "内容实体") }}">
+                        <optgroup label="{{ t("admin.content.templates.entityGroupContent", "内容实体") }}">
                             <option value="product" {{if .EntityType == "product"}}selected{{end}}>product</option>
                             <option value="article" {{if .EntityType == "article"}}selected{{end}}>article</option>
                         </optgroup>
@@ -81,7 +81,7 @@
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}
         {{if .TemplateCount > 0}}
         <div class="list-toolbar">
-            <strong>{{ .["t"]("admin.content.templates.listHeading", "模板列表（") }}{{.TemplateCount}}{{ .["t"]("admin.content.templates.listHeadingClose", "）") }}</strong>
+            <strong>{{ t("admin.content.templates.listHeading", "模板列表（") }}{{.TemplateCount}}{{ t("admin.content.templates.listHeadingClose", "）") }}</strong>
         </div>
         {{end}}
         {* 「设为生效」是独立端点按钮：按模板规则用 type="button" + hx-post +
@@ -97,29 +97,29 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
-        <noscript><p>{{tr("admin.content.templates.write.noJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
+        <noscript><p>{{t("admin.content.templates.write.noJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if .TemplateCount > 0}}
-        {{yield bulkBarOpen(count=tr("admin.common.bulk.selected", "已选 {n} 项"))}}
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{tr("admin.content.templates.bulkDeleteConfirm", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{tr("admin.common.bulk.delete", "批量删除")}}</button>
+        {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("admin.content.templates.bulkDeleteConfirm", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("admin.common.bulk.delete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         </form>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ .["t"]("admin.content.templates.tableAria", "内容模板列表") }}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.content.templates.tableAria", "内容模板列表") }}">
             <table class="data-table data-table-wide">
                 <thead>
                 <tr>
                     <th class="col-check">
-                        <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{ .["t"]("admin.common.bulk.selectAll", "全选") }}">
+                        <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}">
                     </th>
-                    <th>{{ .["t"]("admin.content.templates.colName", "名称") }}</th>
-                    <th>{{ .["t"]("admin.content.templates.colType", "类型") }}</th>
-                    <th>{{ .["t"]("admin.content.templates.colRevision", "版本") }}</th>
-                    <th>{{ .["t"]("admin.content.templates.colStatus", "状态") }}</th>
-                    <th>{{ .["t"]("admin.content.templates.colRefs", "引用") }}</th>
-                    <th>{{ .["t"]("admin.content.templates.colUpdatedAt", "更新时间") }}</th>
-                    <th class="col-actions">{{ .["t"]("admin.content.templates.colActions", "操作") }}</th>
+                    <th>{{ t("admin.content.templates.colName", "名称") }}</th>
+                    <th>{{ t("admin.content.templates.colType", "类型") }}</th>
+                    <th>{{ t("admin.content.templates.colRevision", "版本") }}</th>
+                    <th>{{ t("admin.content.templates.colStatus", "状态") }}</th>
+                    <th>{{ t("admin.content.templates.colRefs", "引用") }}</th>
+                    <th>{{ t("admin.content.templates.colUpdatedAt", "更新时间") }}</th>
+                    <th class="col-actions">{{ t("admin.content.templates.colActions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -131,34 +131,34 @@
                         {* 装载失败与「还没有模板」是两回事：前者是这一次没读出来（工程列表没读到，
                            模板清单与引用面都不可信），后者是列表真的为空。用后者去描述前者，
                            用户会去建模板，而问题其实在别处。 *}
-                        <p class="empty-title">{{ .["t"]("admin.content.templates.loadFailed.title", "列表没读出来") }}</p>
-                        <p class="empty-desc">{{ .["t"]("admin.content.templates.loadFailed", "这一次没取到模板清单（不是「还没有模板」）—— 先看上方的提示，刷新后重试。") }}</p>
+                        <p class="empty-title">{{ t("admin.content.templates.loadFailed.title", "列表没读出来") }}</p>
+                        <p class="empty-desc">{{ t("admin.content.templates.loadFailed", "这一次没取到模板清单（不是「还没有模板」）—— 先看上方的提示，刷新后重试。") }}</p>
                         {{else}}
-                        <p class="empty-title">{{ .["t"]("admin.content.templates.empty.title", "还没有内容模板") }}</p>
-                        <p class="empty-desc">{{ .["t"]("admin.content.templates.empty", "还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧需先跑迁移种子或 API 创建。") }}</p>
+                        <p class="empty-title">{{ t("admin.content.templates.empty.title", "还没有内容模板") }}</p>
+                        <p class="empty-desc">{{ t("admin.content.templates.empty", "还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧需先跑迁移种子或 API 创建。") }}</p>
                         {{end}}
                     </div>
                 </td></tr>
                 {{else}}
-                {{range _, t := .Templates}}
+                {{range _, tpl := .Templates}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{t.ID}}" form="ct-bulk-form" data-check-item aria-label="{{tr("admin.common.bulk.selectRow", "选择该行") }}">
+                        <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行") }}">
                     </td>
                     {* 名称列限宽：标题是用户自由文本，不限宽时长标题会把整张表撑到必须横滚，
                        而这一页真正要看的是「哪套生效 / 引用在哪」两列（项目多端规范：宽度写 min(100%, …)）。 *}
                     <td style="max-width:min(100%,280px);word-break:break-all">
-                        {{if t.EditURL != ""}}<a class="row-title-link" href="{{t.EditURL}}">{{t.Name}}</a>{{else}}{{t.Name}}{{end}}
-                        {{if t.IsDefault}}<span class="badge badge-success">{{tr("admin.content.templates.activeBadge", "当前生效")}}</span>{{end}}
+                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{tpl.EditURL}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
+                        {{if tpl.IsDefault}}<span class="badge badge-success">{{t("admin.content.templates.activeBadge", "当前生效")}}</span>{{end}}
                     </td>
                     <td>
-                        {{if t.IsStructure}}<span class="badge badge-info">{{tr(t.Type.Key, t.Type.Fallback)}}</span>{{else}}<code>{{t.EntityType}}</code> <span class="text-mute text-sm">{{tr(t.Type.Key, t.Type.Fallback)}}</span>{{end}}
-                        <span class="text-mute text-sm">{{tr("admin.content.templates.roleLabel", "角色")}}：{{tr(t.Role.Key, t.Role.Fallback)}}</span>
+                        {{if tpl.IsStructure}}<span class="badge badge-info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
+                        <span class="text-mute text-sm">{{t("admin.content.templates.roleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                     </td>
-                    <td>v{{t.DraftVersion}}</td>
+                    <td>v{{tpl.DraftVersion}}</td>
                     <td>
-                        {{if t.IsDefault}}
-                        <span class="badge badge-success">{{tr("admin.content.templates.activeBadge", "当前生效")}}</span>
+                        {{if tpl.IsDefault}}
+                        <span class="badge badge-success">{{t("admin.content.templates.activeBadge", "当前生效")}}</span>
                         {{else}}
                         {* 同一（工程, 类型）下只允许一套生效：切换是 POST，与 JSON 接口共用权限点
                            contenttemplate:activate（页面入口经 CasbinMiddlewareForPath 映射）。 *}
@@ -166,40 +166,40 @@
                                 data-write hx-post="/api/contenttemplate/activate"
                                 hx-target="next .ct-activate-result" hx-swap="innerHTML"
                                 hx-sync="closest form:drop"
-                                hx-vals='{"id":"{{t.ID}}"}'>{{tr("admin.content.templates.activate", "设为生效")}}</button>
+                                hx-vals='{"id":"{{tpl.ID}}"}'>{{t("admin.content.templates.activate", "设为生效")}}</button>
                         <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
                         {{end}}
                     </td>
                     <td>
                         {{if .ImpactAvailable}}
-                            {{if t.RefCount > 0}}
+                            {{if tpl.RefCount > 0}}
                             <details>
-                                <summary class="text-sm">{{tr("admin.content.templates.refPages", "页面")}} {{t.RefPageCount}} · {{tr("admin.content.templates.refInstances", "实例")}} {{t.RefInstanceCount}}</summary>
+                                <summary class="text-sm">{{t("admin.content.templates.refPages", "页面")}} {{tpl.RefPageCount}} · {{t("admin.content.templates.refInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
-                                    {{range _, p := t.RefPages}}
-                                    <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} <span class="badge badge-mute">{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{tr(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
+                                    {{range _, p := tpl.RefPages}}
+                                    <li><a href="{{p.URL}}">{{p.Label}}</a>{{if len(p.Slots) > 0}} <span class="badge badge-mute">{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
                                     {{end}}
-                                    {{range _, i := t.RefInstances}}
-                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} <span class="badge badge-mute">{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{tr(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}</li>
+                                    {{range _, i := tpl.RefInstances}}
+                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} <span class="badge badge-mute">{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</span>{{end}}</li>
                                     {{end}}
                                 </ul>
                             </details>
                             {{else}}
-                            <span class="text-mute text-sm">{{tr("admin.content.templates.refNone", "无引用")}}</span>
+                            <span class="text-mute text-sm">{{t("admin.content.templates.refNone", "无引用")}}</span>
                             {{end}}
                         {{else}}
-                        <span class="text-mute text-sm">{{tr("admin.content.templates.refUnknown", "引用未知")}}</span>
+                        <span class="text-mute text-sm">{{t("admin.content.templates.refUnknown", "引用未知")}}</span>
                         {{end}}
                     </td>
-                    <td class="text-mute text-sm">{{t.UpdatedAt}}</td>
+                    <td class="text-mute text-sm">{{tpl.UpdatedAt}}</td>
                     <td class="col-actions">
-                        {{if t.EditURL != ""}}
-                        <a class="btn btn-sm" href="{{t.EditURL}}">{{tr("admin.content.templates.visualEdit", "可视化编辑") }}</a>
-                        <a class="btn btn-sm btn-ghost" href="/admin/content-templates/edit?id={{t.ID}}&project={{selectedProject}}">{{tr("admin.content.templates.editEntry", "编辑入口") }}</a>
+                        {{if tpl.EditURL != ""}}
+                        <a class="btn btn-sm" href="{{tpl.EditURL}}">{{t("admin.content.templates.visualEdit", "可视化编辑") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="/admin/content-templates/edit?id={{tpl.ID}}&project={{selectedProject}}">{{t("admin.content.templates.editEntry", "编辑入口") }}</a>
                         {{else}}
                         {* 没有编辑入口时只给一句短话 + 悬停看原因：完整说明（缺样例实体）铺在单元格里
                            会把操作列撑成整表最宽的一列，反而挤掉了「状态 / 引用」两列。 *}
-                        <span class="text-mute text-sm" title="{{if t.SampleNote.Key}}{{tr(t.SampleNote.Key, t.SampleNote.Fallback)}}{{end}}">{{tr("admin.content.templates.noVisualEdit", "无可视化编辑入口")}}</span>
+                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("admin.content.templates.noVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
                     </td>
                 </tr>

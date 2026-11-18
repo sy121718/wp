@@ -15,15 +15,12 @@ func TestInjectProvidesNamedPlaceholderTranslate(t *testing.T) {
 	c.Request = httptest.NewRequest("GET", "/admin/products", nil)
 
 	data := jet.Inject(c, nil)
-	tn, ok := data["tn"].(func(string, string, map[string]any) string)
+	tr, ok := data["t"].(func(string, string, ...any) string)
 	if !ok {
-		t.Fatalf("tn 未注入或签名不符，实际 %T", data["tn"])
+		t.Fatalf("t 未注入或签名不符，实际 %T", data["t"])
 	}
-	if got := tn("admin.products.list.tagCount", "{n} 个", map[string]any{"n": 4}); got != "4 个" {
+	if got := tr("admin.products.list.tagCount", "{n} 个", map[string]any{"n": 4}); got != "4 个" {
 		t.Fatalf("具名占位符未被填充：%q", got)
-	}
-	if _, ok := data["t"].(func(string, string) string); !ok {
-		t.Fatalf("t 未注入，实际 %T", data["t"])
 	}
 }
 
@@ -50,8 +47,8 @@ func TestInjectSeedsNestedIncludeData(t *testing.T) {
 	if _, ok := inner["t"]; !ok {
 		t.Fatal("嵌套 map 没拿到 t：include 里的取词会全是空串且页面 200")
 	}
-	if _, ok := typed["tf"]; !ok {
-		t.Fatal("gin.H 形态的嵌套片段没拿到 tf")
+	if _, ok := typed["t"]; !ok {
+		t.Fatal("gin.H 形态的嵌套片段没拿到 t")
 	}
 	if gt := keep["t"]; gt != "自定义取词函数" {
 		t.Fatalf("已有键被覆盖了：%v", gt)

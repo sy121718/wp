@@ -5,7 +5,7 @@
 
    写回全部是标准表单 + HTMX：保存与启停把整张卡换回服务端渲染的结果，
    删除直接把这张卡从页面删掉；失败由写基座放进卡片里的 data-write-status 区。 *}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 {{p := .Provider}}
 {{canSave := isset(.Buttons["ai.provider_save"])}}
@@ -13,16 +13,16 @@
 {{canDelete := isset(.Buttons["ai.provider_delete"])}}
 <details class="card ai-provider" id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
     <summary class="card-header ai-provider-head">
-        <span class="badge badge-{{if p.Status == 1}}ok{{else}}warn{{end}}">{{if p.Status == 1}}{{tr("admin.ai.status.enabled", "启用")}}{{else}}{{tr("admin.ai.status.disabled", "停用")}}{{end}}</span>
+        <span class="badge badge-{{if p.Status == 1}}ok{{else}}warn{{end}}">{{if p.Status == 1}}{{t("admin.ai.status.enabled", "启用")}}{{else}}{{t("admin.ai.status.disabled", "停用")}}{{end}}</span>
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">
             {{if canToggle}}
-            <button type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.Status == 1}}{{tr("admin.ai.action.disable", "停用")}}{{else}}{{tr("admin.ai.action.enable", "启用")}}{{end}}</button>
+            <button type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.Status == 1}}{{t("admin.ai.action.disable", "停用")}}{{else}}{{t("admin.ai.action.enable", "启用")}}{{end}}</button>
             {{end}}
             {{if canDelete}}
             <button type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
-                    hx-confirm="{{tr("admin.ai.confirm.delete", "删除该供应商？它下面的模型目录会一并删除。")}}">{{tr("admin.common.action.delete", "删除")}}</button>
+                    hx-confirm="{{t("admin.ai.confirm.delete", "删除该供应商？它下面的模型目录会一并删除。")}}">{{t("admin.common.action.delete", "删除")}}</button>
             {{end}}
         </span>
     </summary>
@@ -39,46 +39,46 @@
             <input type="hidden" name="version" value="{{p.Version}}">
             <div class="form-grid">
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.displayName", "显示名称")}}</label>
+                    <label class="form-label req">{{t("admin.ai.field.displayName", "显示名称")}}</label>
                     <input type="text" class="form-input" name="displayName" value="{{p.DisplayName}}" required autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.status", "状态")}}</label>
+                    <label class="form-label">{{t("admin.ai.field.status", "状态")}}</label>
                     <select class="form-select" name="status">
-                        <option value="1" {{if p.Status == 1}}selected{{end}}>{{tr("admin.ai.status.enabled", "启用")}}</option>
-                        <option value="0" {{if p.Status == 0}}selected{{end}}>{{tr("admin.ai.status.disabled", "停用")}}</option>
+                        <option value="1" {{if p.Status == 1}}selected{{end}}>{{t("admin.ai.status.enabled", "启用")}}</option>
+                        <option value="0" {{if p.Status == 0}}selected{{end}}>{{t("admin.ai.status.disabled", "停用")}}</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.sort", "排序")}}</label>
+                    <label class="form-label">{{t("admin.ai.field.sort", "排序")}}</label>
                     <input type="number" class="form-input" name="sort" value="{{p.Sort}}" inputmode="numeric" step="1">
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">{{tr("admin.ai.field.apiKey", "API 密钥")}}</label>
+                <label class="form-label">{{t("admin.ai.field.apiKey", "API 密钥")}}</label>
                 <input type="password" class="form-input" name="apiKey" autocomplete="new-password"
-                       placeholder="{{if p.HasAPIKey}}{{tr("admin.ai.ph.apiKeySet", "已配置 —— 输入新值可替换")}}{{else}}{{tr("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}{{end}}">
-                <p class="form-hint">{{if p.HasAPIKey}}{{tr("admin.ai.hint.apiKeySet", "已配置（密文存储）。留空表示不修改。")}}{{else}}{{tr("admin.ai.hint.apiKeyNew", "密钥只保存密文，任何接口都不会回传明文。")}}{{end}}</p>
+                       placeholder="{{if p.HasAPIKey}}{{t("admin.ai.ph.apiKeySet", "已配置 —— 输入新值可替换")}}{{else}}{{t("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}{{end}}">
+                <p class="form-hint">{{if p.HasAPIKey}}{{t("admin.ai.hint.apiKeySet", "已配置（密文存储）。留空表示不修改。")}}{{else}}{{t("admin.ai.hint.apiKeyNew", "密钥只保存密文，任何接口都不会回传明文。")}}{{end}}</p>
             </div>
             <details class="section-fold">
-                <summary>{{tr("admin.ai.section.custom", "自定义设置")}}</summary>
+                <summary>{{t("admin.ai.section.custom", "自定义设置")}}</summary>
                 <div class="form-grid">
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.baseUrl", "API 地址")}}</label>
-                        <input type="text" class="form-input" name="baseUrl" value="{{p.BaseURL}}" placeholder="{{tr("admin.ai.ph.baseUrl", "提供商默认")}}" autocomplete="off">
+                        <label class="form-label">{{t("admin.ai.field.baseUrl", "API 地址")}}</label>
+                        <input type="text" class="form-input" name="baseUrl" value="{{p.BaseURL}}" placeholder="{{t("admin.ai.ph.baseUrl", "提供商默认")}}" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.protocol", "API 协议")}}</label>
+                        <label class="form-label">{{t("admin.ai.field.protocol", "API 协议")}}</label>
                         <select class="form-select" name="protocol">
                             {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}" {{if o.Value == p.Protocol}}selected{{end}}>{{o.Label}}</option>{{end}}
                         </select>
                     </div>
                 </div>
-                <p class="form-hint">{{tr("admin.ai.hint.baseUrl", "API 地址留空时使用该供应商的默认地址（")}}{{if isset(.DefaultBaseURL)}}{{if .DefaultBaseURL != ""}}<code>{{.DefaultBaseURL}}</code>{{else}}{{tr("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{else}}{{tr("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{tr("admin.ai.hint.baseUrlTail", "）。")}}</p>
+                <p class="form-hint">{{t("admin.ai.hint.baseUrl", "API 地址留空时使用该供应商的默认地址（")}}{{if isset(.DefaultBaseURL)}}{{if .DefaultBaseURL != ""}}<code>{{.DefaultBaseURL}}</code>{{else}}{{t("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{else}}{{t("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{t("admin.ai.hint.baseUrlTail", "）。")}}</p>
             </details>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{tr("admin.ai.action.saveProvider", "保存供应商")}}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.ai.action.saveProvider", "保存供应商")}}</button>
             </div>
         </form>
         {{end}}

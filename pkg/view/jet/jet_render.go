@@ -45,7 +45,7 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) ginrender.HTMLRender {
 	)
 
 	// 这里只装「与请求无关」的函数：金额、时间、分页窗口等纯显示格式。
-	// t / tf / tn 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
+	// t 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
 	// 挂上去的取词函数会绑死一种语言，跨请求必然串。
 	injectGlobals(set)
 	return &jetHTMLRender{set: set}
@@ -138,7 +138,7 @@ func NewJetHTMLRenderWithSet(set *jet.Set) ginrender.HTMLRender {
 }
 
 // InjectGlobalsForTest 给测试用的 Set 补上与生产一致的全局显示函数
-// （money / dateTime / pager 等），不含 t / tf / tn —— 那三个是按请求注入的。
+// （money / dateTime / pager 等），不含 t —— 它按请求注入。
 func InjectGlobalsForTest(set *jet.Set) {
 	if set == nil {
 		return

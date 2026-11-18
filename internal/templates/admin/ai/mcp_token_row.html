@@ -4,7 +4,7 @@
    LastUsed / ExpiresAt）与 csrf_token。状态词、分隔符与时刻格式都在这里按请求语言取词，
    Go 不产出展示句。 *}
 {{r := .Token}}
-{{t := .["t"]}}
+
 <tr id="mcp-token-row-{{r.ID}}" data-row>
     <td>{{r.Name}}</td>
     <td><code>{{r.Prefix}}…</code></td>

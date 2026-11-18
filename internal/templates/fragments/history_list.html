@@ -3,19 +3,19 @@
    取词：本片段不经 adminui.Prepare，t / tf 由调用点经 adminui.PrepareBare 注入。
    模板侧只认事实（`tr`/`tf` 取词），Go 侧不产出成品串 —— 否则中英混排会从「某句话没词条」
    变成「整片文案锁死在中文」。 *}
-{{tr := .["t"]}}
-{{tf := .["tf"]}}
+
+
 {{if .Error.Key != "" || .Error.Fallback != ""}}
-<p class="wb-empty">{{tf(.Error.Key, .Error.Fallback, .Error.Args)}}</p>
+<p class="wb-empty">{{t(.Error.Key, .Error.Fallback, .Error.Args)}}</p>
 {{else if len(.Revisions) == 0}}
-<p class="wb-empty">{{tr("workbench.ui.history.empty", "还没有修订历史。每次保存草稿都会生成一条快照。")}}</p>
+<p class="wb-empty">{{t("workbench.ui.history.empty", "还没有修订历史。每次保存草稿都会生成一条快照。")}}</p>
 {{else}}
 {{range _, r := .Revisions}}
 <div class="wb-history-row">
     <div class="wb-history-head">
         <strong>v{{r.Version}}</strong>
         <span class="wb-history-info">{{r.Path}} · {{dateTime(r.CreatedAt)}}</span>
-        <button type="button" class="btn btn-secondary btn-sm" data-wb-restore="{{r.Version}}">{{tr("workbench.ui.history.restore", "恢复")}}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-wb-restore="{{r.Version}}">{{t("workbench.ui.history.restore", "恢复")}}</button>
     </div>
 </div>
 {{end}}

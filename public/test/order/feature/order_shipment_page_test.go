@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -20,6 +21,7 @@ func newShipPagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	handle := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
 	engine.GET("/admin/orders/pending-ship",

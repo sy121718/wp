@@ -1,8 +1,8 @@
 {* fragments/seo_grade.html — 评分档位名。数据：color / tr，词条使用完整短 key。 *}
-{{c := .["color"]}}{{tr := .["tr"]}}
-{{if c == "green"}}{{tr("seoGradeGreat", "优秀")}}
-{{else if c == "lightgreen"}}{{tr("seoGradeGood", "良好")}}
-{{else if c == "yellow"}}{{tr("seoGradeImprove", "需改进")}}
-{{else if c == "red"}}{{tr("seoGradePoor", "差")}}
-{{else if c == "red-blocking"}}{{tr("seoGradeMissing", "缺失")}}
+{{c := .["color"]}}
+{{if c == "green"}}{{t("seoGradeGreat", "优秀")}}
+{{else if c == "lightgreen"}}{{t("seoGradeGood", "良好")}}
+{{else if c == "yellow"}}{{t("seoGradeImprove", "需改进")}}
+{{else if c == "red"}}{{t("seoGradePoor", "差")}}
+{{else if c == "red-blocking"}}{{t("seoGradeMissing", "缺失")}}
 {{else}}{{c}}{{end}}

@@ -17,7 +17,7 @@
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{selectedProject := .SelectedProject}}
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
@@ -27,17 +27,17 @@
     <header class="page-head">
         <div class="page-head-main">
         <div class="page-title-row">
-            <h1>{{tr("admin.orders.heading", "订单管理")}}</h1>
+            <h1>{{t("admin.orders.heading", "订单管理")}}</h1>
         <span class="help">
-            <button type="button" class="help-btn" aria-label="{{tr("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
-            <span class="help-pop" role="tooltip">{{tr("admin.orders.hint.snapshot.lead", "这里的每一单都是")}}<strong>{{tr("admin.orders.hint.snapshot.strong", "下单当时的事实快照")}}</strong>{{tr("admin.orders.hint.snapshot.mid", "：商品后来改名改价，历史订单里的商品名、规格与单价都不变。金额一律以")}}<strong>{{tr("admin.orders.hint.snapshot.strong_cent", "分")}}</strong>{{tr("admin.orders.hint.snapshot.tail", "存储，页面上换算成元展示（保留两位小数）。")}} {{tr("admin.orders.hint.flow.lead", "状态流转有")}}<strong>{{tr("admin.orders.hint.flow.strong_edges", "合法边")}}</strong>{{tr("admin.orders.hint.flow.mid", "：待付款 → 已付款 → 已发货 → 已完成；待付款 / 已付款可以取消（取消会归还尚未发货那部分库存）；已付款 / 已发货 / 已完成可以退款（")}}<strong>{{tr("admin.orders.hint.flow.strong_refund", "退款不归还库存")}}</strong>{{tr("admin.orders.hint.flow.mid2", " —— 钱与货分开，退货入库是另一件事）。页面只列出「可能」的目标，")}}<strong>{{tr("admin.orders.hint.flow.strong_server", "合法性由服务端裁决")}}</strong>{{tr("admin.orders.hint.flow.tail", "：选了不允许的边，服务端会把原因经提示页回给你。")}}</span>
+            <button type="button" class="help-btn" aria-label="{{t("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
+            <span class="help-pop" role="tooltip">{{t("admin.orders.hint.snapshot.lead", "这里的每一单都是")}}<strong>{{t("admin.orders.hint.snapshot.strong", "下单当时的事实快照")}}</strong>{{t("admin.orders.hint.snapshot.mid", "：商品后来改名改价，历史订单里的商品名、规格与单价都不变。金额一律以")}}<strong>{{t("admin.orders.hint.snapshot.strong_cent", "分")}}</strong>{{t("admin.orders.hint.snapshot.tail", "存储，页面上换算成元展示（保留两位小数）。")}} {{t("admin.orders.hint.flow.lead", "状态流转有")}}<strong>{{t("admin.orders.hint.flow.strong_edges", "合法边")}}</strong>{{t("admin.orders.hint.flow.mid", "：待付款 → 已付款 → 已发货 → 已完成；待付款 / 已付款可以取消（取消会归还尚未发货那部分库存）；已付款 / 已发货 / 已完成可以退款（")}}<strong>{{t("admin.orders.hint.flow.strong_refund", "退款不归还库存")}}</strong>{{t("admin.orders.hint.flow.mid2", " —— 钱与货分开，退货入库是另一件事）。页面只列出「可能」的目标，")}}<strong>{{t("admin.orders.hint.flow.strong_server", "合法性由服务端裁决")}}</strong>{{t("admin.orders.hint.flow.tail", "：选了不允许的边，服务端会把原因经提示页回给你。")}}</span>
         </span>
         </div>
         </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/orders">
-                <label class="sr-only" for="orders-project">{{tr("admin.orders.field.project", "站点工程")}}</label>
+                <label class="sr-only" for="orders-project">{{t("admin.orders.field.project", "站点工程")}}</label>
                 <select class="form-select" id="orders-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -46,16 +46,16 @@
             </form>
             {{end}}
             {{if isset(.Buttons["order.create"])}}
-            <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{tr("admin.orders.action.create", "代客建单")}}</a>
+            <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
             {{end}}
             {* 销售概览入口放在「代客建单」之后：读数据是看、建单是改，主行动贴右。
                带着当前工程过去 —— 否则概览页会落回第一个工程，而运营刚才看的是另一个站点。 *}
-            <a class="btn btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{tr("admin.order.sales.title", "销售概览")}}</a>
+            <a class="btn btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("admin.order.sales.title", "销售概览")}}</a>
         </div>
     </header>
 
     {{if .LoadErr != ""}}
-    <p class="badge badge-warning" role="alert">{{tr("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
     {* ===== 主区：筛选工具行 + 列表，同一张卡 ===== *}
@@ -71,7 +71,7 @@
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {* 点了状态徽章要保留同一条正交轴上的履约筛选：两条轴各自独立，
                    互相覆盖的话运营点两下就回到「只剩一条筛选」的错觉。 *}
-                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{sv}}&fulfillment={{.FilterFulfillment}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{tr("site.fragment.order.tab_all", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
+                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{sv}}&fulfillment={{.FilterFulfillment}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("site.fragment.order.tab_all", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
                 {{end}}
             </div>
             {* 履约状态行（B7）：与上面「钱」的状态行并列的第二条事实轴。
@@ -80,12 +80,12 @@
             <div class="filter-row">
                 {{fcAll := 0}}{{range _, v := .FulfillmentCounts}}{{fcAll = fcAll + v}}{{end}}
                 {* 「全部」= 清掉履约筛选（与状态行的「全部」同一形态），计数是各履约状态之和。 *}
-                <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{.FilterStatus}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{tr("site.fragment.order.tab_all", "全部")}} {{fcAll}}</a>
+                <a class="badge badge-mute{{if .FilterFulfillment == ""}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{.FilterStatus}}" {{if .FilterFulfillment == ""}}aria-current="page"{{end}}>{{if .FilterFulfillment == ""}}✓ {{end}}{{t("site.fragment.order.tab_all", "全部")}} {{fcAll}}</a>
                 {{range _, tab := .FulfillmentTabs}}
                 {{fv := tab.Value}}
                 {{fcnt := .FulfillmentCounts[fv]}}
                 {{fact := .FulfillmentLabels[fv]}}
-                <a class="badge badge-{{tab.Kind}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{tr(fact.Key, fact.Fallback)}} {{fcnt}}</a>
+                <a class="badge badge-{{tab.Kind}}{{if fv == .FilterFulfillment}} is-active{{end}}" href="/admin/orders?{{listQuery}}&status={{.FilterStatus}}&fulfillment={{fv}}" {{if fv == .FilterFulfillment}}aria-current="page"{{end}}>{{if fv == .FilterFulfillment}}✓ {{end}}{{t(fact.Key, fact.Fallback)}} {{fcnt}}</a>
                 {{end}}
             </div>
             <form method="get" action="/admin/orders" class="filter-fields">
@@ -96,27 +96,27 @@
                 {* 履约维度同样只带回、不在这里改（改它的是上面那行徽章）。 *}
                 <input type="hidden" name="fulfillment" value="{{.FilterFulfillment}}">
                 <div class="filter-field">
-                    <label for="orders-filter-keyword">{{tr("admin.common.field.keyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="orders-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{tr("admin.orders.ph.keyword_short", "订单号 / 客户邮箱 / 客户姓名")}}" autocomplete="off">
+                    <label for="orders-filter-keyword">{{t("admin.common.field.keyword", "关键词")}}</label>
+                    <input type="text" class="form-input filter-search" id="orders-filter-keyword" name="keyword" value="{{.FilterKeyword}}" placeholder="{{t("admin.orders.ph.keyword_short", "订单号 / 客户邮箱 / 客户姓名")}}" autocomplete="off">
                 </div>
                 {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
                    团队 / 站点 / 销售 / 同步站点在 go_wp 没有实体，故不在此处。 *}
                 <div class="filter-field">
-                    <label for="orders-filter-created-via">{{tr("admin.orders.col.created_via", "来源")}}</label>
+                    <label for="orders-filter-created-via">{{t("admin.orders.col.created_via", "来源")}}</label>
                     <select class="form-select" id="orders-filter-created-via" name="createdVia">
                         {{range _, cv := .CreatedViaValues}}
                         {{cvFact := .CreatedViaLabels[cv]}}
-                        <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{tr("admin.orders.filter.created_via_all", "全部来源")}}{{else}}{{tr(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
+                        <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{t("admin.orders.filter.created_via_all", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="orders-filter-payment">{{tr("admin.orders.col.payment", "支付方式")}}</label>
-                    <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{tr("admin.orders.ph.payment_short", "如 paypal")}}" autocomplete="off">
+                    <label for="orders-filter-payment">{{t("admin.orders.col.payment", "支付方式")}}</label>
+                    <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("admin.orders.ph.payment_short", "如 paypal")}}" autocomplete="off">
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{tr("admin.orders.filter.submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/orders?project={{selectedProject}}">{{tr("admin.orders.filter.reset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("admin.orders.filter.submit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/orders?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>
                 </div>
             </form>
         </div>
@@ -131,14 +131,14 @@
         <form method="post" id="ord-list-form">
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(orders) > 0}}
-            {{yield bulkBarOpen(count=tr("admin.common.bulk.selected", "已选 {n} 项"))}}
-                <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{tr("admin.orders.bulk.target", "目标状态")}}">
+            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+                <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("admin.orders.bulk.target", "目标状态")}}">
                     {* 通用流转的三个目标：取消与退款各有独立用例（走通用入口必被拒绝）。 *}
                     <option value="paid">{{statusLabel("paid")}}</option>
                     <option value="shipped">{{statusLabel("shipped")}}</option>
                     <option value="completed">{{statusLabel("completed")}}</option>
                 </select>
-                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{tr("admin.orders.ph.bulk_remark", "备注（可选；批量取消时作为取消原因，必填）")}}">
+                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("admin.orders.ph.bulk_remark", "备注（可选；批量取消时作为取消原因，必填）")}}">
                 {* 两个批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
                    批量动作是 action-only（只有勾选与备注，没有需要保留的编辑表单），失败由基座
                    toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
@@ -148,13 +148,13 @@
                         hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-status-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{tr("admin.orders.bulkStatusConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{tr("admin.orders.bulk.status", "批量流转")}}</button>
+                        hx-confirm="{{t("admin.orders.bulkStatusConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("admin.orders.bulk.status", "批量流转")}}</button>
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="ord-bulk-cancel-form"
                         hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-cancel-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{tr("admin.orders.bulkCancelConfirm", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{tr("admin.orders.bulk.cancel", "批量取消")}}</button>
+                        hx-confirm="{{t("admin.orders.bulkCancelConfirm", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("admin.orders.bulk.cancel", "批量取消")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
             {* 批量结果区（两个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
@@ -168,37 +168,37 @@
                 <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
             </form>
             <div id="ord-bulk-result" role="status"></div>
-            <noscript><p class="form-hint">{{tr("admin.orders.write.noJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
+            <noscript><p class="form-hint">{{t("admin.orders.write.noJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{tr("admin.common.bulk.selectAll", "全选")}}"></th><th>{{tr("admin.orders.col.order_no", "订单号")}}</th><th>{{tr("admin.orders.col.status", "状态")}}</th><th>{{tr("admin.orders.col.fulfillment", "履约")}}</th><th>{{tr("admin.orders.col.created_via", "来源")}}</th><th>{{tr("admin.orders.col.customer", "客户")}}</th><th>{{tr("admin.orders.col.amount", "金额")}}</th><th>{{tr("admin.orders.col.payment", "支付方式")}}</th><th>{{tr("admin.orders.col.created_at", "下单时间")}}</th><th class="col-actions">{{tr("admin.orders.col.actions", "操作")}}</th></tr>
+            <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.orders.col.order_no", "订单号")}}</th><th>{{t("admin.orders.col.status", "状态")}}</th><th>{{t("admin.orders.col.fulfillment", "履约")}}</th><th>{{t("admin.orders.col.created_via", "来源")}}</th><th>{{t("admin.orders.col.customer", "客户")}}</th><th>{{t("admin.orders.col.amount", "金额")}}</th><th>{{t("admin.orders.col.payment", "支付方式")}}</th><th>{{t("admin.orders.col.created_at", "下单时间")}}</th><th class="col-actions">{{t("admin.orders.col.actions", "操作")}}</th></tr>
             </thead>
             <tbody>
             {{if len(orders) == 0}}
             <tr><td colspan="10" class="cell-wrap">
                 {{if .LoadErr != ""}}
-                {{include "../partials/empty_state.html" map("title", tr("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"), "desc", tr("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。"))}}
+                {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"), "desc", t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。"))}}
                 {{else if len(.Projects) == 0}}
                 <div class="empty-state">
-                    <p class="empty-title">{{tr("admin.orders.no_project.heading", "还没有站点工程")}}</p>
-                    <p class="empty-desc">{{tr("admin.orders.no_project.lead", "还没有站点工程 —— 先去")}}{{tr("admin.orders.no_project.link", "页面管理")}}{{tr("admin.orders.no_project.tail", "建一个工程，订单是挂在工程下的。")}}</p>
-                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{tr("admin.orders.no_project.link", "页面管理")}}</a></div>
+                    <p class="empty-title">{{t("admin.orders.no_project.heading", "还没有站点工程")}}</p>
+                    <p class="empty-desc">{{t("admin.orders.no_project.lead", "还没有站点工程 —— 先去")}}{{t("admin.orders.no_project.link", "页面管理")}}{{t("admin.orders.no_project.tail", "建一个工程，订单是挂在工程下的。")}}</p>
+                    <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{t("admin.orders.no_project.link", "页面管理")}}</a></div>
                 </div>
                 {{else}}
                 <div class="empty-state">
-                    <p class="empty-title">{{if selectedProject}}{{tr("admin.orders.list.empty_project", "这个工程还没有订单")}}{{else}}{{tr("admin.orders.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
-                    <p class="empty-desc">{{tr("admin.orders.list.empty_tail", "台前下单后就会出现在这里。若已经下过单，检查上面的筛选条件是不是过窄了。")}}
+                    <p class="empty-title">{{if selectedProject}}{{t("admin.orders.list.empty_project", "这个工程还没有订单")}}{{else}}{{t("admin.orders.list.empty_no_project", "还没有站点工程")}}{{end}}</p>
+                    <p class="empty-desc">{{t("admin.orders.list.empty_tail", "台前下单后就会出现在这里。若已经下过单，检查上面的筛选条件是不是过窄了。")}}
                     {* 带着（可能已失效的）状态筛选时必须说出来：徽章全不亮 + 空列表看起来就像
                        「这个列表坏了」或者「我没有权限」。 *}
-                    {{if .FilterStatus != ""}}{{tr("admin.returns.list.status_filter_lead", "当前还带着状态筛选「")}}{{statusLabel(.FilterStatus)}}{{tr("admin.returns.list.status_filter_tail", "」—— 点上面的「全部」可以清掉。")}}{{end}}</p>
+                    {{if .FilterStatus != ""}}{{t("admin.returns.list.status_filter_lead", "当前还带着状态筛选「")}}{{statusLabel(.FilterStatus)}}{{t("admin.returns.list.status_filter_tail", "」—— 点上面的「全部」可以清掉。")}}{{end}}</p>
                     {{if isset(.Buttons["order.create"]) || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
                     <div class="empty-actions">
                         {{if isset(.Buttons["order.create"])}}
-                        <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{tr("admin.orders.action.create", "代客建单")}}</a>
+                        <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
                         {{end}}
                         {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterFulfillment != "" || .FilterCreatedVia != ""}}
-                        <a class="btn" href="/admin/orders?project={{selectedProject}}">{{tr("admin.orders.filter.reset", "重置")}}</a>
+                        <a class="btn" href="/admin/orders?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>
                         {{end}}
                     </div>
                     {{end}}
@@ -208,23 +208,23 @@
             {{else}}
             {{range _, o := orders}}
             <tr>
-                <td class="col-check" data-label="{{tr("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{tr("admin.common.bulk.selectRow", "选择该行")}}"></td>
-                <td data-label="{{tr("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
-                <td data-label="{{tr("admin.orders.col.status", "状态")}}"><span class="badge badge-{{o.StatusTone}}">{{statusLabel(o.Status)}}</span></td>
+                <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
+                <td data-label="{{t("admin.orders.col.order_no", "订单号")}}"><a class="row-title-link" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}"><code>{{o.OrderNo}}</code></a></td>
+                <td data-label="{{t("admin.orders.col.status", "状态")}}"><span class="badge badge-{{o.StatusTone}}">{{statusLabel(o.Status)}}</span></td>
                 {* 履约列（B7）：与状态列并列的两条事实轴。分档 FulfillmentTone 由服务端给。 *}
-                <td data-label="{{tr("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{include "../partials/badge.html" badge(o.FulfillmentTone, tr(ffact.Key, ffact.Fallback))}}</td>
-                <td data-label="{{tr("admin.orders.col.created_via", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{tr(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
-                <td data-label="{{tr("admin.orders.col.customer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
-                <td data-label="{{tr("admin.orders.col.amount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
-                <td data-label="{{tr("admin.orders.col.payment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
-                <td data-label="{{tr("admin.orders.col.created_at", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
-                <td class="col-actions" data-label="{{tr("admin.orders.col.actions", "操作")}}">
+                <td data-label="{{t("admin.orders.col.fulfillment", "履约")}}">{{ffact := .FulfillmentLabels[o.FulfillmentStatus]}}{{include "../partials/badge.html" badge(o.FulfillmentTone, t(ffact.Key, ffact.Fallback))}}</td>
+                <td data-label="{{t("admin.orders.col.created_via", "来源")}}">{{cvfact := .CreatedViaLabels[o.CreatedVia]}}{{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}</td>
+                <td data-label="{{t("admin.orders.col.customer", "客户")}}">{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>
+                <td data-label="{{t("admin.orders.col.amount", "金额")}}"><strong>{{money(o.Total, currencyPrefix(o.Currency))}}</strong></td>
+                <td data-label="{{t("admin.orders.col.payment", "支付方式")}}">{{if o.PaymentMethodTitle}}{{o.PaymentMethodTitle}}{{if o.PaymentMethod}}（{{o.PaymentMethod}}）{{end}}{{else}}{{if o.PaymentMethod}}{{o.PaymentMethod}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("admin.orders.col.created_at", "下单时间")}}">{{dateTime(o.CreateTime)}}</td>
+                <td class="col-actions" data-label="{{t("admin.orders.col.actions", "操作")}}">
                     {{if .Detail}}{{if o.ID == .Detail.Head.ID}}
-                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}">{{tr("admin.orders.action.collapse", "收起详情")}}</a>
+                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}">{{t("admin.orders.action.collapse", "收起详情")}}</a>
                     {{else}}
-                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}">{{tr("admin.orders.action.view", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}">{{t("admin.orders.action.view", "查看详情")}}</a>
                     {{end}}{{else}}
-                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}">{{tr("admin.orders.action.view", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="/admin/orders?{{listQuery}}&orderId={{o.ID}}">{{t("admin.orders.action.view", "查看详情")}}</a>
                     {{end}}
                 </td>
             </tr>
@@ -241,51 +241,51 @@
     {{head := .Detail.Head}}
     {{cur := currencyPrefix(head.Currency)}}
     <section class="card card-body">
-        <h2>{{tr("admin.orders.detail.heading", "订单详情")}} <code>{{head.OrderNo}}</code> <span class="badge badge-{{head.StatusTone}}">{{statusLabel(head.Status)}}</span></h2>
+        <h2>{{t("admin.orders.detail.heading", "订单详情")}} <code>{{head.OrderNo}}</code> <span class="badge badge-{{head.StatusTone}}">{{statusLabel(head.Status)}}</span></h2>
         {* 详情头部：标签 + 值走 .kv 网格，扫读替代原来的一串段落。 *}
         <dl class="kv">
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.customer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.amount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{tr("admin.orders.detail.amount_total", " 合计 ")}}<span class="hint">{{tr("admin.orders.detail.breakdown.subtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{tr("admin.orders.detail.breakdown.discount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{tr("admin.orders.detail.breakdown.shipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{tr("admin.orders.detail.breakdown.tax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{tr("admin.orders.detail.breakdown.close", "）")}}</span></dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.pay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{tr("admin.orders.detail.pay_txn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.created_at", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.paid_at", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.completed_at", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.via", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{tr("admin.orders.created_via.checkout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{tr("admin.orders.created_via.admin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{tr("admin.orders.created_via.api", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.customer_note", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.admin_note", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.customer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.amount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{t("admin.orders.detail.amount_total", " 合计 ")}}<span class="hint">{{t("admin.orders.detail.breakdown.subtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{t("admin.orders.detail.breakdown.discount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{t("admin.orders.detail.breakdown.shipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{t("admin.orders.detail.breakdown.tax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("admin.orders.detail.breakdown.close", "）")}}</span></dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.pay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{t("admin.orders.detail.pay_txn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.created_at", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.paid_at", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.completed_at", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.via", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{t("admin.orders.created_via.checkout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{t("admin.orders.created_via.admin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{t("admin.orders.created_via.api", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.customer_note", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.admin_note", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
             {{if head.CancelReason}}
-            <div class="kv-item"><dt>{{tr("admin.orders.detail.cancel_reason", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.cancel_reason", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
             {{end}}
-            <div class="kv-item kv-item--wide"><dt>{{tr("admin.orders.detail.shipping_address", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{tr("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{tr("admin.orders.detail.billing_address", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{tr("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.shipping_address", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.billing_address", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
         </dl>
 
-        <h3>{{tr("admin.orders.items.heading", "订单项")}}
+        <h3>{{t("admin.orders.items.heading", "订单项")}}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{tr("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{tr("admin.orders.items.snapshot_hint.lead", "订单项是")}}<strong>{{tr("admin.orders.items.snapshot_hint.strong", "下单时的快照")}}</strong>{{tr("admin.orders.items.snapshot_hint.tail", "（含当时的价格与规格），不是商品当前的值。")}}</span>
+                <button type="button" class="help-btn" aria-label="{{t("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{t("admin.orders.items.snapshot_hint.lead", "订单项是")}}<strong>{{t("admin.orders.items.snapshot_hint.strong", "下单时的快照")}}</strong>{{t("admin.orders.items.snapshot_hint.tail", "（含当时的价格与规格），不是商品当前的值。")}}</span>
             </span>
         </h3>
         {{if len(.Detail.Items) == 0}}
-        <p class="hint">{{tr("admin.orders.items.empty", "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。")}}</p>
+        <p class="hint">{{t("admin.orders.items.empty", "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。")}}</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th>{{tr("admin.orders.col.product", "商品")}}</th><th>{{tr("admin.orders.col.variant", "规格")}}</th><th>SKU</th><th>{{tr("admin.orders.col.unit_price", "单价")}}</th><th>{{tr("admin.orders.col.quantity", "数量")}}</th><th>{{tr("admin.orders.col.line_subtotal", "行小计")}}</th><th>{{tr("admin.orders.col.line_discount", "优惠")}}</th><th>{{tr("admin.orders.col.line_tax", "税")}}</th><th>{{tr("admin.orders.col.line_total", "行合计")}}</th></tr>
+            <tr><th>{{t("admin.orders.col.product", "商品")}}</th><th>{{t("admin.orders.col.variant", "规格")}}</th><th>SKU</th><th>{{t("admin.orders.col.unit_price", "单价")}}</th><th>{{t("admin.orders.col.quantity", "数量")}}</th><th>{{t("admin.orders.col.line_subtotal", "行小计")}}</th><th>{{t("admin.orders.col.line_discount", "优惠")}}</th><th>{{t("admin.orders.col.line_tax", "税")}}</th><th>{{t("admin.orders.col.line_total", "行合计")}}</th></tr>
             </thead>
             <tbody>
             {{range _, it := .Detail.Items}}
             <tr>
-                <td data-label="{{tr("admin.orders.col.product", "商品")}}">{{it.ProductName}}</td>
-                <td data-label="{{tr("admin.orders.col.variant", "规格")}}">{{it.VariantLabel}}</td>
+                <td data-label="{{t("admin.orders.col.product", "商品")}}">{{it.ProductName}}</td>
+                <td data-label="{{t("admin.orders.col.variant", "规格")}}">{{it.VariantLabel}}</td>
                 <td data-label="SKU"><code>{{it.SKU}}</code></td>
-                <td data-label="{{tr("admin.orders.col.unit_price", "单价")}}">{{money(it.UnitPrice, cur)}}</td>
-                <td data-label="{{tr("admin.orders.col.quantity", "数量")}}">{{it.Quantity}}</td>
-                <td data-label="{{tr("admin.orders.col.line_subtotal", "行小计")}}">{{money(it.LineSubtotal, cur)}}</td>
-                <td data-label="{{tr("admin.orders.col.line_discount", "优惠")}}">{{money(it.LineDiscount, cur)}}</td>
-                <td data-label="{{tr("admin.orders.col.line_tax", "税")}}">{{money(it.LineTax, cur)}}</td>
-                <td data-label="{{tr("admin.orders.col.line_total", "行合计")}}">{{money(it.LineTotal, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.unit_price", "单价")}}">{{money(it.UnitPrice, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.quantity", "数量")}}">{{it.Quantity}}</td>
+                <td data-label="{{t("admin.orders.col.line_subtotal", "行小计")}}">{{money(it.LineSubtotal, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_discount", "优惠")}}">{{money(it.LineDiscount, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_tax", "税")}}">{{money(it.LineTax, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_total", "行合计")}}">{{money(it.LineTotal, cur)}}</td>
             </tr>
             {{end}}
             </tbody>
@@ -293,24 +293,24 @@
         </div>
         {{end}}
 
-        <h3>{{tr("admin.orders.logs.heading", "状态流转链")}}</h3>
+        <h3>{{t("admin.orders.logs.heading", "状态流转链")}}</h3>
         {{if len(.Detail.Logs) == 0}}
-        <p class="hint">{{tr("admin.orders.logs.empty", "这一单还没有任何流转记录。")}}</p>
+        <p class="hint">{{t("admin.orders.logs.empty", "这一单还没有任何流转记录。")}}</p>
         {{else}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide orders-page-table">
             <thead>
-            <tr><th>{{tr("admin.orders.col.time", "时间")}}</th><th>{{tr("admin.orders.logs.col.from", "从")}}</th><th>{{tr("admin.orders.logs.col.to", "到")}}</th><th>{{tr("admin.orders.logs.col.operator_type", "操作人类型")}}</th><th>{{tr("admin.orders.logs.col.operator", "操作人")}}</th><th>{{tr("admin.orders.logs.col.remark", "备注")}}</th></tr>
+            <tr><th>{{t("admin.orders.col.time", "时间")}}</th><th>{{t("admin.orders.logs.col.from", "从")}}</th><th>{{t("admin.orders.logs.col.to", "到")}}</th><th>{{t("admin.orders.logs.col.operator_type", "操作人类型")}}</th><th>{{t("admin.orders.logs.col.operator", "操作人")}}</th><th>{{t("admin.orders.logs.col.remark", "备注")}}</th></tr>
             </thead>
             <tbody>
             {{range _, lg := .Detail.Logs}}
             <tr>
-                <td data-label="{{tr("admin.orders.col.time", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
-                <td data-label="{{tr("admin.orders.logs.col.from", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
-                <td data-label="{{tr("admin.orders.logs.col.to", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
-                <td data-label="{{tr("admin.orders.logs.col.operator_type", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{tr("admin.orders.operator_type.admin", "后台")}}{{else if lg.OperatorType == "system"}}{{tr("admin.orders.operator_type.system", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{tr("admin.orders.operator_type.customer", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
-                <td data-label="{{tr("admin.orders.logs.col.operator", "操作人")}}">{{lg.OperatorName}}</td>
-                <td data-label="{{tr("admin.orders.logs.col.remark", "备注")}}">{{lg.Remark}}</td>
+                <td data-label="{{t("admin.orders.col.time", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
+                <td data-label="{{t("admin.orders.logs.col.from", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
+                <td data-label="{{t("admin.orders.logs.col.to", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
+                <td data-label="{{t("admin.orders.logs.col.operator_type", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{t("admin.orders.operator_type.admin", "后台")}}{{else if lg.OperatorType == "system"}}{{t("admin.orders.operator_type.system", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{t("admin.orders.operator_type.customer", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
+                <td data-label="{{t("admin.orders.logs.col.operator", "操作人")}}">{{lg.OperatorName}}</td>
+                <td data-label="{{t("admin.orders.logs.col.remark", "备注")}}">{{lg.Remark}}</td>
             </tr>
             {{end}}
             </tbody>
@@ -318,10 +318,10 @@
         </div>
         {{end}}
 
-        <h3>{{tr("admin.orders.actions.heading", "操作")}}
+        <h3>{{t("admin.orders.actions.heading", "操作")}}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{tr("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{tr("admin.orders.hint.cancel_refund.lead", "取消与退款各是独立用例：取消会归还")}}<strong>{{tr("admin.orders.hint.cancel_refund.strong", "尚未发货")}}</strong>{{tr("admin.orders.hint.cancel_refund.tail", "那部分库存，退款只动钱与状态（不归还库存）。")}}</span>
+                <button type="button" class="help-btn" aria-label="{{t("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{t("admin.orders.hint.cancel_refund.lead", "取消与退款各是独立用例：取消会归还")}}<strong>{{t("admin.orders.hint.cancel_refund.strong", "尚未发货")}}</strong>{{t("admin.orders.hint.cancel_refund.tail", "那部分库存，退款只动钱与状态（不归还库存）。")}}</span>
             </span>
         </h3>
         {* 四个详情写动作全部迁到「前端直调 JSON」（static/js/ui/write-base.js）：端点即
@@ -340,24 +340,24 @@
         {{if head.Status == "pending" || head.Status == "paid" || head.Status == "shipped"}}
         <form class="form-inline" data-write hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="orderId" value="{{head.ID}}">
-            <select class="form-select" name="toStatus" required aria-label="{{tr("admin.orders.action.transition", "流转状态")}}">
+            <select class="form-select" name="toStatus" required aria-label="{{t("admin.orders.action.transition", "流转状态")}}">
                 {{if head.Status == "pending"}}<option value="paid">{{statusLabel("paid")}}</option>{{end}}
                 {{if head.Status == "paid"}}<option value="shipped">{{statusLabel("shipped")}}</option>{{end}}
                 {{if head.Status == "shipped"}}<option value="completed">{{statusLabel("completed")}}</option>{{end}}
             </select>
-            <input type="text" class="form-input input-wide" name="remark" placeholder="{{tr("admin.orders.ph.transition_remark", "流转备注（可选，如「已联系快递」）")}}" autocomplete="off">
-            <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{tr("admin.orders.action.transition", "流转状态")}}</button>
+            <input type="text" class="form-input input-wide" name="remark" placeholder="{{t("admin.orders.ph.transition_remark", "流转备注（可选，如「已联系快递」）")}}" autocomplete="off">
+            <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{t("admin.orders.action.transition", "流转状态")}}</button>
         </form>
         {{else}}
-        <p class="hint">{{tr("admin.orders.no_transition", "当前状态没有可用的通用流转目标（已取消与已退款是终态，不能再改）。")}}</p>
+        <p class="hint">{{t("admin.orders.no_transition", "当前状态没有可用的通用流转目标（已取消与已退款是终态，不能再改）。")}}</p>
         {{end}}
 
         {* 可取消 = 未发货（已发货的单要退就走退款，退货入库另算）。 *}
         {{if head.Status == "pending" || head.Status == "paid"}}
-        <form class="form-inline" data-write hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload hx-confirm="{{tr("admin.orders.bulkCancelConfirm", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">
+        <form class="form-inline" data-write hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload hx-confirm="{{t("admin.orders.bulkCancelConfirm", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">
             <input type="hidden" name="orderId" value="{{head.ID}}">
-            <input type="text" class="form-input input-wide" name="reason" placeholder="{{tr("admin.orders.ph.cancel_reason", "取消原因（必填）")}}" required autocomplete="off">
-            <button data-requires-js hidden type="submit" class="btn btn-sm">{{tr("admin.orders.action.cancel", "取消订单")}}</button>
+            <input type="text" class="form-input input-wide" name="reason" placeholder="{{t("admin.orders.ph.cancel_reason", "取消原因（必填）")}}" required autocomplete="off">
+            <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("admin.orders.action.cancel", "取消订单")}}</button>
         </form>
         {{end}}
 
@@ -365,17 +365,17 @@
         {{if head.Status == "paid" || head.Status == "shipped" || head.Status == "completed"}}
         <form class="form-inline" data-write hx-post="/api/order/refund" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="orderId" value="{{head.ID}}">
-            <input type="text" class="form-input input-wide" name="reason" placeholder="{{tr("admin.orders.ph.refund_reason", "退款原因（必填）")}}" required autocomplete="off">
-            <input type="text" class="form-input input-wide" name="transactionId" placeholder="{{tr("admin.orders.ph.txn_optional", "通道流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
-            <button data-requires-js hidden type="submit" class="btn btn-sm">{{tr("admin.orders.action.refund", "退款")}}</button>
+            <input type="text" class="form-input input-wide" name="reason" placeholder="{{t("admin.orders.ph.refund_reason", "退款原因（必填）")}}" required autocomplete="off">
+            <input type="text" class="form-input input-wide" name="transactionId" placeholder="{{t("admin.orders.ph.txn_optional", "通道流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
+            <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("admin.orders.action.refund", "退款")}}</button>
         </form>
         {{end}}
         </div>
 
-        <h3>{{tr("admin.orders.note.heading", "后台备注")}}
+        <h3>{{t("admin.orders.note.heading", "后台备注")}}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{tr("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{tr("admin.orders.note.hint.lead", "备注记的是")}}<strong>{{tr("admin.orders.note.hint.strong_judgement", "人对这张单的判断")}}</strong>{{tr("admin.orders.note.hint.mid", "（客服记客户说了什么、仓库记为什么改地址），它")}}<strong>{{tr("admin.orders.note.hint.strong_state", "不改变订单状态")}}</strong>{{tr("admin.orders.note.hint.tail", "，也不会写进上面的状态流转链 —— 那一列回答的是「订单处在哪一步」，混进备注就再也看不出什么时候发的货。客户自己填的备注在详情上方另有一栏，两者互不覆盖。")}}</span>
+                <button type="button" class="help-btn" aria-label="{{t("admin.orders.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{t("admin.orders.note.hint.lead", "备注记的是")}}<strong>{{t("admin.orders.note.hint.strong_judgement", "人对这张单的判断")}}</strong>{{t("admin.orders.note.hint.mid", "（客服记客户说了什么、仓库记为什么改地址），它")}}<strong>{{t("admin.orders.note.hint.strong_state", "不改变订单状态")}}</strong>{{t("admin.orders.note.hint.tail", "，也不会写进上面的状态流转链 —— 那一列回答的是「订单处在哪一步」，混进备注就再也看不出什么时候发的货。客户自己填的备注在详情上方另有一栏，两者互不覆盖。")}}</span>
             </span>
         </h3>
         <div data-write-host>
@@ -383,9 +383,9 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         <form class="form-stack" data-write hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="orderId" value="{{head.ID}}">
-            <textarea class="form-input" name="adminNote" rows="3" maxlength="500" placeholder="{{tr("admin.orders.ph.admin_note", "例如：客户电话说改地址，已同步仓库")}}">{{head.AdminNote}}</textarea>
+            <textarea class="form-input" name="adminNote" rows="3" maxlength="500" placeholder="{{t("admin.orders.ph.admin_note", "例如：客户电话说改地址，已同步仓库")}}">{{head.AdminNote}}</textarea>
             <div class="action-row">
-                <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{tr("admin.orders.action.save_note", "保存备注")}}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{t("admin.orders.action.save_note", "保存备注")}}</button>
             </div>
         </form>
         </div>

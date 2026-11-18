@@ -20,7 +20,7 @@
    与旧实现的整数截断相差不到 1px。 *}
 {{extends "../layout.html"}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
 {{o := .Overview}}
@@ -29,12 +29,12 @@
     <header class="page-head">
         <div class="page-head-main">
         <div class="page-title-row">
-            <h1 class="page-title">{{tr("admin.order.sales.title", "销售概览")}}</h1>
+            <h1 class="page-title">{{t("admin.order.sales.title", "销售概览")}}</h1>
         </div>
-            <p class="page-desc">{{tr("admin.order.sales.desc", "按区间看销量、客单与客户结构。")}}</p>
+            <p class="page-desc">{{t("admin.order.sales.desc", "按区间看销量、客单与客户结构。")}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{tr("admin.order.sales.toOrders", "订单列表")}}</a>
+            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{t("admin.order.sales.toOrders", "订单列表")}}</a>
         </div>
     </header>
 
@@ -48,7 +48,7 @@
             <form method="get" action="/admin/orders/overview" class="filter-fields">
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
-                    <label for="sales-project">{{tr("admin.orders.field.project", "站点工程")}}</label>
+                    <label for="sales-project">{{t("admin.orders.field.project", "站点工程")}}</label>
                     <select class="form-select" id="sales-project" name="project">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -61,7 +61,7 @@
                 {* 日期区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
                    formAction 传空串：本页的外层表单已经把工程 / 状态 / 月数包在同一份查询里。 *}
                 {{include "../partials/date_filter.html" map(
-                    "t", .["t"],
+
                     "idPrefix", "sales",
                     "formAction", "",
                     "fromName", "from", "toName", "to",
@@ -70,15 +70,15 @@
                     "resetHref", "/admin/orders/overview?project=" + selectedProject,
                     "hint", "")}}
                 <div class="filter-field">
-                    <label for="sales-status">{{tr("admin.order.sales.field.status", "订单状态")}}</label>
+                    <label for="sales-status">{{t("admin.order.sales.field.status", "订单状态")}}</label>
                     <select class="form-select" id="sales-status" name="status">
                         {{range _, sv := .StatusQuickValues}}
-                        <option value="{{sv}}" {{if sv == .FilterStatus}}selected{{end}}>{{if sv == ""}}{{tr("admin.order.sales.status.all", "全部")}}{{else}}{{ .OrderStatusLabel(sv) }}{{end}}</option>
+                        <option value="{{sv}}" {{if sv == .FilterStatus}}selected{{end}}>{{if sv == ""}}{{t("admin.order.sales.status.all", "全部")}}{{else}}{{ .OrderStatusLabel(sv) }}{{end}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field filter-field-narrow">
-                    <label for="sales-monthly">{{tr("admin.order.sales.field.monthly", "趋势月数")}}</label>
+                    <label for="sales-monthly">{{t("admin.order.sales.field.monthly", "趋势月数")}}</label>
                     <input type="number" class="form-input" id="sales-monthly" name="monthly" min="1" max="24" value="{{.Monthly}}">
                 </div>
             </form>
@@ -92,14 +92,14 @@
     {{if .LoadErr != ""}}
     <section class="card">
         <div class="card-body">
-            <p class="empty-desc">{{tr("admin.order.sales.loadFailed", "数据没能读出来，稍后重试。")}}</p>
+            <p class="empty-desc">{{t("admin.order.sales.loadFailed", "数据没能读出来，稍后重试。")}}</p>
         </div>
     </section>
     {{else if !o || (o.OrderCount == 0 && o.Monthly == 0)}}
     <section class="card">
         <div class="card-body">
-            <p class="empty-desc">{{tr("admin.order.sales.empty", "这段时间没有计入消费的订单。")}}</p>
-            <p class="empty-hint">{{tr("admin.order.sales.emptyHint", "换一个区间，或把状态筛成「全部」。")}}</p>
+            <p class="empty-desc">{{t("admin.order.sales.empty", "这段时间没有计入消费的订单。")}}</p>
+            <p class="empty-hint">{{t("admin.order.sales.emptyHint", "换一个区间，或把状态筛成「全部」。")}}</p>
         </div>
     </section>
     {{else}}
@@ -110,20 +110,20 @@
     <section class="stat-grid sales-cards">
         <div class="card stat-card sales-card accent-primary">
             <div class="stat-label">
-                {{tr("admin.order.sales.label.orders", "订单数")}}
+                {{t("admin.order.sales.label.orders", "订单数")}}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{fill(tr("admin.order.sales.note.orders", "含没有商品明细的订单；共 %d 行明细"), "value", o.ItemRows)}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{fill(t("admin.order.sales.note.orders", "含没有商品明细的订单；共 %d 行明细"), "value", o.ItemRows)}}</span>
                 </span>
             </div>
             <div class="stat-value">{{o.OrderCount}}</div>
         </div>
         <div class="card stat-card sales-card accent-success">
             <div class="stat-label">
-                {{tr("admin.order.sales.label.sales", "销售额")}}
+                {{t("admin.order.sales.label.sales", "销售额")}}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{tr("admin.order.sales.note.sales", "商品行实付合计，不含退款分摊（净销售额是另一个口径）")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.sales", "商品行实付合计，不含退款分摊（净销售额是另一个口径）")}}</span>
                 </span>
             </div>
             <div class="stat-value">{{money(o.Sales, cur)}}</div>
@@ -133,27 +133,27 @@
            而件数与毛利才是运营每天要看的两件事（AOV / ACV 仍在下面的明细块里）。 *}
         <div class="card stat-card sales-card accent-info">
             <div class="stat-label">
-                {{tr("admin.order.sales.label.units", "总订购件数")}}
+                {{t("admin.order.sales.label.units", "总订购件数")}}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{tr("admin.order.sales.note.units", "Σ 明细数量（一单多行各算一次）")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.units", "Σ 明细数量（一单多行各算一次）")}}</span>
                 </span>
             </div>
             <div class="stat-value">{{o.Units}}</div>
         </div>
         <div class="card stat-card sales-card accent-mute">
             <div class="stat-label">
-                {{tr("admin.order.sales.label.grossProfit", "毛利")}}
+                {{t("admin.order.sales.label.grossProfit", "毛利")}}
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{tr("admin.order.sales.note.grossProfit", "毛利 = 行实付 − 行成本 − 运费；税不扣（代收）、优惠已含在行实付里不重复扣。")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.grossProfit", "毛利 = 行实付 − 行成本 − 运费；税不扣（代收）、优惠已含在行实付里不重复扣。")}}</span>
                 </span>
             </div>
             <div class="stat-value">{{money(o.GrossProfit, cur)}}</div>
             {* 「含 N 行成本未核算」是**必须显示**的：把未知成本记成 0 会让毛利虚高，
                而那个数字比不显示更糟 —— 运营会拿它做决策。 *}
             {{if o.CostIncomplete}}
-            <div class="stat-note">{{tr("admin.order.sales.costIncomplete", "含")}} {{o.CostIncompleteRows}} {{tr("admin.order.sales.costIncompleteTail", "行成本未核算")}}</div>
+            <div class="stat-note">{{t("admin.order.sales.costIncomplete", "含")}} {{o.CostIncompleteRows}} {{t("admin.order.sales.costIncompleteTail", "行成本未核算")}}</div>
             {{end}}
         </div>
     </section>
@@ -165,28 +165,28 @@
     {{if o.Converted}}
     <section class="card">
         <div class="card-header">
-            <h2 class="card-title">{{tr("admin.order.sales.converted.title", "折算到")}} {{o.Converted.BaseCurrency}}</h2>
-            <span class="card-sub">{{tr("admin.order.sales.converted.hint", "按下单时刻的汇率快照折算；汇率之后再变不影响这些数字。")}}</span>
+            <h2 class="card-title">{{t("admin.order.sales.converted.title", "折算到")}} {{o.Converted.BaseCurrency}}</h2>
+            <span class="card-sub">{{t("admin.order.sales.converted.hint", "按下单时刻的汇率快照折算；汇率之后再变不影响这些数字。")}}</span>
         </div>
         <div class="card-body">
             <div class="stat-grid">
                 <div class="card stat-card">
-                    <div class="stat-label">{{tr("admin.order.sales.converted.sales", "折算销售额")}}</div>
+                    <div class="stat-label">{{t("admin.order.sales.converted.sales", "折算销售额")}}</div>
                     <div class="stat-value">{{money(o.Converted.ConvertedSales, cur)}}</div>
                 </div>
                 <div class="card stat-card">
-                    <div class="stat-label">{{tr("admin.order.sales.converted.profit", "折算毛利")}}</div>
+                    <div class="stat-label">{{t("admin.order.sales.converted.profit", "折算毛利")}}</div>
                     <div class="stat-value">{{money(o.Converted.ConvertedProfit, cur)}}</div>
                 </div>
                 <div class="card stat-card">
-                    <div class="stat-label">{{tr("admin.order.sales.converted.orders", "已折算订单")}}</div>
+                    <div class="stat-label">{{t("admin.order.sales.converted.orders", "已折算订单")}}</div>
                     <div class="stat-value">{{o.Converted.ConvertedOrders}}</div>
                 </div>
                 <div class="card stat-card">
-                    <div class="stat-label">{{tr("admin.order.sales.converted.unconverted", "汇率未固化")}}</div>
+                    <div class="stat-label">{{t("admin.order.sales.converted.unconverted", "汇率未固化")}}</div>
                     <div class="stat-value">{{o.Converted.UnconvertedOrders}}</div>
                     {{if o.Converted.UnconvertedOrders}}
-                    <div class="stat-note">{{tr("admin.order.sales.converted.unconvertedNote", "这些单没有汇率快照，不进上面的折算金额")}}</div>
+                    <div class="stat-note">{{t("admin.order.sales.converted.unconvertedNote", "这些单没有汇率快照，不进上面的折算金额")}}</div>
                     {{end}}
                 </div>
             </div>
@@ -201,23 +201,23 @@
     {{if .Todo.Total}}
     <section class="card">
         <div class="card-header">
-            <h2 class="card-title">{{tr("admin.order.sales.todo.titleLead", "共")}} {{.Todo.Total}} {{tr("admin.order.sales.todo.titleTail", "项待办")}}</h2>
+            <h2 class="card-title">{{t("admin.order.sales.todo.titleLead", "共")}} {{.Todo.Total}} {{t("admin.order.sales.todo.titleTail", "项待办")}}</h2>
         </div>
         <div class="card-body todo-list">
             {{if .Todo.AlertCount}}{{if .Todo.AlertCount}}
             <a class="todo-item" href="/admin/inventory?project={{selectedProject}}">
-                <span class="todo-label">{{tr("admin.order.sales.todo.alerts", "库存预警")}}</span>
+                <span class="todo-label">{{t("admin.order.sales.todo.alerts", "库存预警")}}</span>
                 <span class="todo-count">{{.Todo.AlertCount}}</span>
             </a>
             {{end}}{{end}}
             {{if .Todo.PendingShip}}
             <a class="todo-item" href="/admin/orders/pending-ship?project={{selectedProject}}">
-                <span class="todo-label">{{tr("admin.order.sales.todo.pendingShip", "待发货")}}</span>
+                <span class="todo-label">{{t("admin.order.sales.todo.pendingShip", "待发货")}}</span>
                 <span class="todo-count">{{.Todo.PendingShip}}</span>
             </a>
             {{end}}
             <a class="todo-item" href="/admin/inventory/transfers?project={{selectedProject}}&status=pending">
-                <span class="todo-label">{{tr("admin.order.sales.todo.transfers", "调拨待出货")}}</span>
+                <span class="todo-label">{{t("admin.order.sales.todo.transfers", "调拨待出货")}}</span>
             </a>
         </div>
     </section>
@@ -227,16 +227,16 @@
     {{if o.Compare}}
     <section class="card">
         <div class="card-header">
-            <h2 class="card-title">{{tr("admin.order.sales.compare", "环比上一段等长区间")}}</h2>
-            <span class="card-sub">{{tr("admin.order.sales.compareHint", "上一段与本段同样长，不与自然月对比")}}</span>
+            <h2 class="card-title">{{t("admin.order.sales.compare", "环比上一段等长区间")}}</h2>
+            <span class="card-sub">{{t("admin.order.sales.compareHint", "上一段与本段同样长，不与自然月对比")}}</span>
         </div>
         <div class="card-body">
             <table class="table">
                 <thead>
                     <tr>
-                        <th>{{tr("admin.order.sales.compare.metric", "指标")}}</th>
-                        <th>{{tr("admin.order.sales.compare.prev", "上一期")}}</th>
-                        <th>{{tr("admin.order.sales.compare.change", "变化")}}</th>
+                        <th>{{t("admin.order.sales.compare.metric", "指标")}}</th>
+                        <th>{{t("admin.order.sales.compare.prev", "上一期")}}</th>
+                        <th>{{t("admin.order.sales.compare.change", "变化")}}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -245,33 +245,33 @@
                        0% 会让「上期一单没卖」看起来像「持平」；恰好 0 走 flat（不染涨跌色）。 *}
                     {{cmp := o.Compare}}
                     <tr>
-                        <td>{{tr("admin.order.sales.label.orders", "订单数")}}</td>
+                        <td>{{t("admin.order.sales.label.orders", "订单数")}}</td>
                         <td>{{cmp.OrderCount}}</td>
                         {{dir := percentChangeDir(cmp.OrderCountChangePct)}}
                         <td>
-                            {{if dir == "none"}}<span class="text-mute">{{tr("admin.order.sales.compare.noBase", "上期无数据")}}</span>
+                            {{if dir == "none"}}<span class="text-mute">{{t("admin.order.sales.compare.noBase", "上期无数据")}}</span>
                             {{else if dir == "up"}}<span class="is-up">{{percentChange(cmp.OrderCountChangePct, 1)}}</span>
                             {{else if dir == "down"}}<span class="is-down">{{percentChange(cmp.OrderCountChangePct, 1)}}</span>
                             {{else}}<span class="text-mute">{{percentChange(cmp.OrderCountChangePct, 1)}}</span>{{end}}
                         </td>
                     </tr>
                     <tr>
-                        <td>{{tr("admin.order.sales.label.sales", "销售额")}}</td>
+                        <td>{{t("admin.order.sales.label.sales", "销售额")}}</td>
                         <td>{{money(cmp.Sales, cur)}}</td>
                         {{dir := percentChangeDir(cmp.SalesChangePct)}}
                         <td>
-                            {{if dir == "none"}}<span class="text-mute">{{tr("admin.order.sales.compare.noBase", "上期无数据")}}</span>
+                            {{if dir == "none"}}<span class="text-mute">{{t("admin.order.sales.compare.noBase", "上期无数据")}}</span>
                             {{else if dir == "up"}}<span class="is-up">{{percentChange(cmp.SalesChangePct, 1)}}</span>
                             {{else if dir == "down"}}<span class="is-down">{{percentChange(cmp.SalesChangePct, 1)}}</span>
                             {{else}}<span class="text-mute">{{percentChange(cmp.SalesChangePct, 1)}}</span>{{end}}
                         </td>
                     </tr>
                     <tr>
-                        <td>{{tr("admin.order.sales.label.customers", "下单客户")}}</td>
+                        <td>{{t("admin.order.sales.label.customers", "下单客户")}}</td>
                         <td>{{cmp.Customers}}</td>
                         {{dir := percentChangeDir(cmp.CustomersChangePct)}}
                         <td>
-                            {{if dir == "none"}}<span class="text-mute">{{tr("admin.order.sales.compare.noBase", "上期无数据")}}</span>
+                            {{if dir == "none"}}<span class="text-mute">{{t("admin.order.sales.compare.noBase", "上期无数据")}}</span>
                             {{else if dir == "up"}}<span class="is-up">{{percentChange(cmp.CustomersChangePct, 1)}}</span>
                             {{else if dir == "down"}}<span class="is-down">{{percentChange(cmp.CustomersChangePct, 1)}}</span>
                             {{else}}<span class="text-mute">{{percentChange(cmp.CustomersChangePct, 1)}}</span>{{end}}
@@ -293,14 +293,14 @@
     {{hasSales := false}}{{range _, p := points}}{{if p.Sales > 0}}{{hasSales = true}}{{end}}{{end}}
     <section class="card">
         <div class="card-header">
-            <h2 class="card-title">{{tr("admin.order.sales.monthly", "月度趋势")}}</h2>
-            <span class="card-sub">{{tr("admin.order.sales.monthlyHint", "固定回看，与上面的筛选区间无关")}}</span>
+            <h2 class="card-title">{{t("admin.order.sales.monthly", "月度趋势")}}</h2>
+            <span class="card-sub">{{t("admin.order.sales.monthlyHint", "固定回看，与上面的筛选区间无关")}}</span>
         </div>
         <div class="card-body">
             {* 回看窗口里的月份是补零出来的，所以「有数据」几乎恒真；一笔销售都没有时
                整块画布会是一片空白 —— 那不是「趋势平缓」，是「没数据」。 *}
             {{if !hasSales}}
-            <p class="sales-chart-empty">{{tr("admin.order.sales.monthly.empty", "这段时间没有计入消费的订单，趋势暂无可画的线。")}}</p>
+            <p class="sales-chart-empty">{{t("admin.order.sales.monthly.empty", "这段时间没有计入消费的订单，趋势暂无可画的线。")}}</p>
             {{else}}
             {* 三条线的点位先算出来（折线用），点位的命中块在下面单独一轮循环里画。 *}
             {{ptsNew := ""}}{{totNew := 0}}
@@ -318,7 +318,7 @@
             {{end}}
             <div class="chart-trend">
                 <svg class="chart-trend-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
-                     aria-label="{{tr("admin.order.sales.monthly.title", "月度销售额趋势")}} {{.FilterFrom}} – {{.FilterTo}}">
+                     aria-label="{{t("admin.order.sales.monthly.title", "月度销售额趋势")}} {{.FilterFrom}} – {{.FilterTo}}">
                     <polyline class="chart-trend-line" points="{{ptsNew}}" style="stroke: var(--chart-c3)"></polyline>
                     <polyline class="chart-trend-line" points="{{ptsReturning}}" style="stroke: var(--chart-c1)"></polyline>
                     <polyline class="chart-trend-line" points="{{ptsGuest}}" style="stroke: var(--chart-c8)"></polyline>
@@ -332,13 +332,13 @@
                     {{yRet := (peak > 0 && p.ReturningSales > 0) ? (12 + 148 - p.ReturningSales*148/peak) : 160}}
                     {{yGst := (peak > 0 && p.GuestSales > 0) ? (12 + 148 - p.GuestSales*148/peak) : 160}}
                     <rect class="chart-trend-point" x="{{x}}" y="{{yNew}}" width="14" height="14" rx="3" transform="translate(-7,-7)" fill="transparent">
-                        <title>{{p.Month}}｜{{tr("admin.order.sales.mix.new", "新客")}} {{money(p.NewSales, cur)}}｜{{tr("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
+                        <title>{{p.Month}}｜{{t("admin.order.sales.mix.new", "新客")}} {{money(p.NewSales, cur)}}｜{{t("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
                     </rect>
                     <rect class="chart-trend-point" x="{{x}}" y="{{yRet}}" width="14" height="14" rx="3" transform="translate(-7,-7)" fill="transparent">
-                        <title>{{p.Month}}｜{{tr("admin.order.sales.mix.returning", "回头客")}} {{money(p.ReturningSales, cur)}}｜{{tr("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
+                        <title>{{p.Month}}｜{{t("admin.order.sales.mix.returning", "回头客")}} {{money(p.ReturningSales, cur)}}｜{{t("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
                     </rect>
                     <rect class="chart-trend-point" x="{{x}}" y="{{yGst}}" width="14" height="14" rx="3" transform="translate(-7,-7)" fill="transparent">
-                        <title>{{p.Month}}｜{{tr("admin.order.sales.mix.guest", "游客单")}} {{money(p.GuestSales, cur)}}｜{{tr("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
+                        <title>{{p.Month}}｜{{t("admin.order.sales.mix.guest", "游客单")}} {{money(p.GuestSales, cur)}}｜{{t("admin.order.sales.monthly.total", "合计")}} {{money(p.Sales, cur)}}</title>
                     </rect>
                     {{end}}
                     {* 横轴刻度：首尾两个贴边会出界，anchor 往内收。 *}
@@ -352,20 +352,20 @@
             <ul class="chart-trend-legend">
                 <li class="chart-trend-legend-item">
                     <span class="chart-trend-swatch" style="background: var(--chart-c3)"></span>
-                    <span class="chart-trend-legend-label">{{tr("admin.order.sales.mix.new", "新客")}}</span>
+                    <span class="chart-trend-legend-label">{{t("admin.order.sales.mix.new", "新客")}}</span>
                     <span class="chart-trend-legend-value">{{money(totNew, cur)}}</span>
                 </li>
                 <li class="chart-trend-legend-item">
                     <span class="chart-trend-swatch" style="background: var(--chart-c1)"></span>
-                    <span class="chart-trend-legend-label">{{tr("admin.order.sales.mix.returning", "回头客")}}</span>
+                    <span class="chart-trend-legend-label">{{t("admin.order.sales.mix.returning", "回头客")}}</span>
                     <span class="chart-trend-legend-value">{{money(totReturning, cur)}}</span>
                 </li>
                 <li class="chart-trend-legend-item">
                     <span class="chart-trend-swatch" style="background: var(--chart-c8)"></span>
-                    <span class="chart-trend-legend-label">{{tr("admin.order.sales.mix.guest", "游客单")}}</span>
+                    <span class="chart-trend-legend-label">{{t("admin.order.sales.mix.guest", "游客单")}}</span>
                     <span class="chart-trend-legend-value">{{money(totGuest, cur)}}</span>
                 </li>
-                <li class="chart-trend-legend-note">{{tr("admin.order.sales.mix.hint", "新客 = 该客户首单落在本自然月（与查询区间无关）")}}</li>
+                <li class="chart-trend-legend-note">{{t("admin.order.sales.mix.hint", "新客 = 该客户首单落在本自然月（与查询区间无关）")}}</li>
             </ul>
             {{end}}
         </div>

@@ -132,8 +132,8 @@ func TestMailI18nUsedKeysAreSeeded(t *testing.T) {
 
 func TestMailI18nKeyGuardIsNotVacuous(t *testing.T) {
 	const usedSample = `
-		<h1>{{ .["t"]("admin.mail.accounts.heading", "发信账号") }}</h1>
-		<p>{{ .["t"]("admin.mail.never.seeded.key", "只有兜底") }}</p>
+		<h1>{{ t("admin.mail.accounts.heading", "发信账号") }}</h1>
+		<p>{{ t("admin.mail.never.seeded.key", "只有兜底") }}</p>
 	`
 	const seededSample = `
 		INSERT INTO sys_i18n (item_key, lang, item_value) VALUES
@@ -263,8 +263,8 @@ func TestMailI18nTemplateFallbackMatchesMigratedValue(t *testing.T) {
 
 func TestMailI18nFallbackGuardIsNotVacuous(t *testing.T) {
 	pairs := mailI18nGuardFallbackPairs(
-		`{{ .["t"]("admin.mail.campaign.back", "返回营销页") }}` + "\n" +
-			`{{ tr := .["t"] }}{{ tr("admin.mail.campaign.empty.action", "回营销页启动群发") }}`)
+		`{{ t("admin.mail.campaign.back", "返回营销页") }}` + "\n" +
+			`{{ t("admin.mail.campaign.empty.action", "回营销页启动群发") }}`)
 
 	if got := pairs["admin.mail.campaign.back"]; len(got) != 1 || got[0] != "返回营销页" {
 		t.Fatalf("抽取结果 = %v，期望一条「返回营销页」", got)

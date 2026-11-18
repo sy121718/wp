@@ -45,8 +45,12 @@ root = pathlib.Path(sys.argv[2])
 
 # Jet 注释 {* … *}（不支持嵌套，取到第一个 *}）。
 COMMENT = re.compile(r'\{\*.*?\*}', re.S)
-# 赋值右侧直调：:= 之后紧接 .["t"] / .["tf"] 再带实参（跨行也命中，故不按行扫）。
-BAD = re.compile(r':\s*=\s*\.[ \t]*\["t(?:f)?"\][ \t]*\(')
+# T7 后模板只保留一个取词入口 t(...)：
+#   - 旧 data 形态 .["t"] / .["tf"] / .["tn"] 已退役；
+#   - tf(...) / tn(...) 也已退役，带参数时统一写 t(key, fallback, args)。
+# .["tr"] 是数据字段，不在本判据内。
+BAD = re.compile(r'\.\s*\[\s*"(?:t|tf|tn)"\s*\]|(?<![\w.])t[fn]\s*\(')
+PUBLIC_TPL = root / 'pkg/view/ui/templates'
 
 
 def mask_comments(text):
@@ -59,6 +63,8 @@ def line_of(text, offset):
 
 
 files = sorted(tpl_dir.rglob('*.html'))
+if PUBLIC_TPL.is_dir():
+    files += sorted(PUBLIC_TPL.rglob('*.html'))
 hits = []
 for path in files:
     masked = mask_comments(path.read_text(encoding='utf-8'))
@@ -66,13 +72,14 @@ for path in files:
         hits.append((path.relative_to(root), line_of(masked, m.start()), m.group(0)))
 
 if hits:
-    print('✗ Jet 取词调用形态违规 %d 处（扫描 %d 个模板）' % (len(hits), len(files)))
+    print('✗ Jet 取词形态违规 %d 处（扫描 %d 个模板）' % (len(hits), len(files)))
     for rel, no, frag in hits:
         print('  %s:%d  ←  %s' % (rel, no, frag))
-        print('    原因：赋值右侧直接调用 .["t"](…) / .["tf"](…) 会被 Jet 拒绝：')
-        print('         Jet Runtime Error: unexpected node type .["t"] in unary expression evaluating')
-        print('    改法：先 {{tr := .["t"]}} 再 tr("key", "兜底")；或去掉赋值、直接写 {{ .["t"](…) }}。')
+        print('    原因：T7 后模板只保留一个取词入口 t(...)；')
+        print('         .["t"] / .["tf"] / .["tn"] 与 tf(...) / tn(...) 均已退役。')
+        print('    改法：无参数 t(key, fallback)；位置参数 t(key, fallback, []string{...})；')
+        print('         具名参数 t(key, fallback, map[string]any{...})。')
     sys.exit(1)
 
-print('✓ Jet 取词赋值形态合规（扫描 %d 个模板，0 处违规）' % len(files))
+print('✓ 取词入口只有 t（扫描 %d 个模板，0 处违规）' % len(files))
 PYEOF

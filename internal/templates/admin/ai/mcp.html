@@ -11,15 +11,15 @@
 {{extends "../layout.html"}}
 
 {{block body()}}
-{{tr := .["t"]}}
+
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{tr("admin.ai.mcp.title", "MCP 与外部访问")}}</h1>
+                <h1>{{t("admin.ai.mcp.title", "MCP 与外部访问")}}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("admin.ai.mcp.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip"><strong>{{tr("admin.ai.mcp.help.title", "这一页管什么")}}</strong>{{tr("admin.ai.mcp.help.body", "把本站的工具开放给外部程序调用。外部程序带一把令牌（Authorization: Bearer）连 POST /mcp，按 MCP 协议先列工具、再调工具。令牌明文只在生成时出现一次，请立刻保存。")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("admin.ai.mcp.help.label", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip"><strong>{{t("admin.ai.mcp.help.title", "这一页管什么")}}</strong>{{t("admin.ai.mcp.help.body", "把本站的工具开放给外部程序调用。外部程序带一把令牌（Authorization: Bearer）连 POST /mcp，按 MCP 协议先列工具、再调工具。令牌明文只在生成时出现一次，请立刻保存。")}}</span>
                 </span>
             </div>
         </div>
@@ -27,12 +27,12 @@
 
 
     <section class="card">
-        <div class="card-header"><h2 class="card-title">{{tr("admin.ai.mcp.endpoint.title", "接入地址")}}</h2></div>
+        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.endpoint.title", "接入地址")}}</h2></div>
         <div class="card-body">
-            <p class="form-hint">{{tr("admin.ai.mcp.endpoint.hint", "把下面这个地址填进 MCP 客户端（HTTP 传输），并在请求头带上 Authorization: Bearer <令牌>。")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.endpoint.hint", "把下面这个地址填进 MCP 客户端（HTTP 传输），并在请求头带上 Authorization: Bearer <令牌>。")}}</p>
             <p><code>{{.Endpoint}}</code></p>
-            <p class="form-hint">{{tr("admin.ai.mcp.endpoint.auth", "请求头：Authorization: Bearer 你的令牌")}}</p>
-            <p class="form-hint">{{tr("admin.ai.mcp.scope.hint", "令牌只能调用它声明、且账号自身仍有权限的工具；两者取交集，缺一不可。")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.endpoint.auth", "请求头：Authorization: Bearer 你的令牌")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.scope.hint", "令牌只能调用它声明、且账号自身仍有权限的工具；两者取交集，缺一不可。")}}</p>
 
             {* 开关：默认关闭。它是本站数据对外的出口，必须由人显式打开 ——
                关闭时端点对任何请求都回 404（不是 403：探测者不该知道这里有个可以打开的东西）。 *}
@@ -41,22 +41,22 @@
                  · 按钮（动作）：关闭接入 / 开启接入 —— 动作名不是状态名，混用会把按钮写成
                    「已开启」，用户看不出点它会做什么。 *}
             <div class="action-row" id="mcp-switch">
-                <span class="badge badge-{{if .McpEnabled}}ok{{else}}mute{{end}}">{{if .McpEnabled}}{{tr("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{tr("admin.ai.mcp.switch.off", "已关闭")}}{{end}}</span>
+                <span class="badge badge-{{if .McpEnabled}}ok{{else}}mute{{end}}">{{if .McpEnabled}}{{t("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{t("admin.ai.mcp.switch.off", "已关闭")}}{{end}}</span>
                 <form class="inline-form" data-write
                       hx-post="/api/ai/token/toggle" hx-target="#mcp-switch" hx-swap="outerHTML" hx-sync="this:drop">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="enabled" value="{{if .McpEnabled}}0{{else}}1{{end}}">
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-sm{{if .McpEnabled}} btn-danger{{else}} btn-primary{{end}}"{{if not .McpEnabled}} hx-confirm="{{tr("admin.ai.mcp.switch.confirm", "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。")}}"{{end}}>
-                        {{if .McpEnabled}}{{tr("admin.ai.mcp.switch.disable", "关闭接入")}}{{else}}{{tr("admin.ai.mcp.switch.enable", "开启接入")}}{{end}}
+                    <button type="submit" data-requires-js hidden disabled class="btn btn-sm{{if .McpEnabled}} btn-danger{{else}} btn-primary{{end}}"{{if not .McpEnabled}} hx-confirm="{{t("admin.ai.mcp.switch.confirm", "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。")}}"{{end}}>
+                        {{if .McpEnabled}}{{t("admin.ai.mcp.switch.disable", "关闭接入")}}{{else}}{{t("admin.ai.mcp.switch.enable", "开启接入")}}{{end}}
                     </button>
                 </form>
             </div>
-            <p class="form-hint">{{tr("admin.ai.mcp.switch.hint", "默认关闭。开关改动最迟 5 秒后对请求生效；关闭后端点对任何请求都返回 404。")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.switch.hint", "默认关闭。开关改动最迟 5 秒后对请求生效；关闭后端点对任何请求都返回 404。")}}</p>
         </div>
     </section>
 
     <section class="card">
-        <div class="card-header"><h2 class="card-title">{{tr("admin.ai.mcp.token.create.section", "生成新令牌")}}</h2></div>
+        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.token.create.section", "生成新令牌")}}</h2></div>
         <div class="card-body">
             {* 生成成功回的是「一次性明文 + 新的一行」Jet 片段：明文与行都由服务端渲染，
                OOB 把新行插进本页的令牌列表。 *}
@@ -64,26 +64,26 @@
                   hx-target="#mcp-token-create-result" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <div class="form-group">
-                    <label class="form-label req" for="mcp-token-name">{{tr("admin.ai.mcp.token.create.name", "用途备注")}}</label>
-                    <input id="mcp-token-name" type="text" class="form-input" name="name" required maxlength="100" autocomplete="off" placeholder="{{tr("admin.ai.mcp.token.create.name.ph", "例如：dsh 本地客户端")}}">
-                    <p class="form-hint">{{tr("admin.ai.mcp.token.create.name.hint", "写清「给谁用」；日后要撤销时，只能靠这一行认出来。")}}</p>
+                    <label class="form-label req" for="mcp-token-name">{{t("admin.ai.mcp.token.create.name", "用途备注")}}</label>
+                    <input id="mcp-token-name" type="text" class="form-input" name="name" required maxlength="100" autocomplete="off" placeholder="{{t("admin.ai.mcp.token.create.name.ph", "例如：dsh 本地客户端")}}">
+                    <p class="form-hint">{{t("admin.ai.mcp.token.create.name.hint", "写清「给谁用」；日后要撤销时，只能靠这一行认出来。")}}</p>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.mcp.token.create.scopes", "权限点")}}</label>
+                    <label class="form-label">{{t("admin.ai.mcp.token.create.scopes", "权限点")}}</label>
                     {{if .ScopeOptions}}
                     {{range .ScopeOptions}}
                     <label class="form-label"><input type="checkbox" name="scopes" value="{{.Code}}"> {{.Label}}</label>
                     {{end}}
                     {{else}}
-                    <p class="form-hint">{{tr("admin.ai.mcp.token.create.noScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
+                    <p class="form-hint">{{t("admin.ai.mcp.token.create.noScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
                     {{end}}
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="mcp-token-expires">{{tr("admin.ai.mcp.token.create.expires", "过期日（可空，当天有效）")}}</label>
+                    <label class="form-label" for="mcp-token-expires">{{t("admin.ai.mcp.token.create.expires", "过期日（可空，当天有效）")}}</label>
                     <input id="mcp-token-expires" type="date" class="form-input" name="expiresAt">
                 </div>
                 <div class="action-row">
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{tr("admin.ai.mcp.token.create.submit", "生成令牌")}}</button>
+                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("admin.ai.mcp.token.create.submit", "生成令牌")}}</button>
                 </div>
                 <div id="mcp-token-create-result"></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -95,16 +95,16 @@
     {{include "mcp_tokens.html"}}
 
     <section class="card">
-        <div class="card-header"><h2 class="card-title">{{tr("admin.ai.mcp.tool.section", "可用工具")}}</h2></div>
+        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.tool.section", "可用工具")}}</h2></div>
         <div class="card-body">
-            <p class="form-hint">{{tr("admin.ai.mcp.tool.hint", "工具在代码里注册（各模块的 inbound/mcp），装配期一次性完成 —— 这一页只读，运行期没有增删入口。")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.tool.hint", "工具在代码里注册（各模块的 inbound/mcp），装配期一次性完成 —— 这一页只读，运行期没有增删入口。")}}</p>
             {{if .Tools}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{tr("admin.ai.mcp.tool.section", "可用工具")}}">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.ai.mcp.tool.section", "可用工具")}}">
                 <table class="data-table">
                     <thead><tr>
-                        <th>{{tr("admin.ai.mcp.tool.col.name", "工具")}}</th>
-                        <th>{{tr("admin.ai.mcp.tool.col.desc", "说明")}}</th>
-                        <th>{{tr("admin.ai.mcp.tool.col.perm", "所需权限")}}</th>
+                        <th>{{t("admin.ai.mcp.tool.col.name", "工具")}}</th>
+                        <th>{{t("admin.ai.mcp.tool.col.desc", "说明")}}</th>
+                        <th>{{t("admin.ai.mcp.tool.col.perm", "所需权限")}}</th>
                     </tr></thead>
                     <tbody>
                     {{range .Tools}}
@@ -118,7 +118,7 @@
                 </table>
             </div>
             {{else}}
-            <p class="form-hint">{{tr("admin.ai.mcp.tool.empty", "没有注册任何工具。")}}</p>
+            <p class="form-hint">{{t("admin.ai.mcp.tool.empty", "没有注册任何工具。")}}</p>
             {{end}}
         </div>
     </section>

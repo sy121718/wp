@@ -12,11 +12,13 @@ import (
 	"testing"
 )
 
-var templateKeyCall = regexp.MustCompile("(?:\\[\"tf?\"\\]|[A-Za-z]*[Tt]r)\\(\\s*\"([^\"]*)\"")
+// T7 后模板统一使用执行期 t / tf / tn；扫描新形态，不把旧 data 取词当唯一入口。
+var templateKeyCall = regexp.MustCompile(`(?m)(?:^|[^\w.])t\s*\(\s*"([^"]*)"`)
 
 var templateComment = regexp.MustCompile("(?s)<!--.*?-->|\\{\\*.*?\\*\\}")
 
-var uiKeyPrefixes = []string{"admin.", "shell.", "user.", "workbench.", "site.", "msg_"}
+// http.* 是错误模板的共享错误词条（admin/errors/*），属于界面错误展示，不是业务模块 key。
+var uiKeyPrefixes = []string{"admin.", "shell.", "user.", "workbench.", "site.", "msg_", "http."}
 
 // flatUIKey 是 AGENTS.md 规定的扁平短 key 形态：ASCII 字母数字、首字符字母、长度 1–15。
 var flatUIKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,14}$`)
@@ -43,7 +45,13 @@ func TestTemplateTranslateKeysStayInUIDomain(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() {
+			if d.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 		if ext := filepath.Ext(path); ext != ".html" && ext != ".jet" {
@@ -60,7 +68,7 @@ func TestTemplateTranslateKeysStayInUIDomain(t *testing.T) {
 			if key == "" || uiKeyAllowed(key) {
 				continue
 			}
-			t.Errorf("%s 用错误 key 取界面词条：%q（界面文案前缀只能是 admin./shell./user./workbench./site.、msg_ 或 Msg* 归口 key）", rel, key)
+			t.Errorf("%s 用错误 key 取界面词条：%q（界面文案前缀只能是 admin./shell./user./workbench./site./http.、msg_ 或 Msg*/扁平短 key）", rel, key)
 		}
 		return nil
 	})

@@ -9,4 +9,4 @@
     <p><code id="mcp-token-plain">{{.Token}}</code></p>
 </div>
 {{end}}
-{{include "mcp_tokens.html" map("t", .["t"], "csrf_token", .csrf_token, "Tokens", .Tokens, "oob", true)}}
+{{include "mcp_tokens.html" map( "csrf_token", .csrf_token, "Tokens", .Tokens, "oob", true)}}

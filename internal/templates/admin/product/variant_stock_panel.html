@@ -27,15 +27,15 @@
 {{if isset(.groups)}}{{groups = .groups}}{{end}}
 {{known := false}}
 {{if isset(.known)}}{{known = .known}}{{end}}
-{{tr := .t}}
+
 {{hasGroups := false}}
 {{if isset(groups)}}{{hasGroups = len(groups) > 0}}{{end}}
 <div class="stock-panel" data-stock-panel data-stocks-known="{{if known}}1{{else}}0{{end}}"
-     data-i18n-qty="{{tr("pStocksQty", "该仓在库数量（目标值）")}}"
-     data-i18n-untracked="{{tr("pStockTrackHint", "这一行现在不跟踪库存（无限）。填一个数字就改为跟踪，并校准到该数量。")}}"
-     data-i18n-remove="{{tr("pStocksRemove", "移除这条货")}}"
-     data-i18n-unlimited="{{tr("pStocksUnlimit", "无限")}}"
-     data-i18n-duplicate="{{tr("pStocksDup", "这个仓里的这条货已经挂上了：直接改它的数量即可，不用再加一行。")}}">
+     data-i18n-qty="{{t("pStocksQty", "该仓在库数量（目标值）")}}"
+     data-i18n-untracked="{{t("pStockTrackHint", "这一行现在不跟踪库存（无限）。填一个数字就改为跟踪，并校准到该数量。")}}"
+     data-i18n-remove="{{t("pStocksRemove", "移除这条货")}}"
+     data-i18n-unlimited="{{t("pStocksUnlimit", "无限")}}"
+     data-i18n-duplicate="{{t("pStocksDup", "这个仓里的这条货已经挂上了：直接改它的数量即可，不用再加一行。")}}">
     <div class="stock-groups" data-stock-groups>
         {{if hasGroups}}{{range _, g := groups}}
         <div class="stock-group" data-stock-group data-warehouse-id="{{g.WarehouseID}}" data-warehouse-code="{{g.WarehouseCode}}">
@@ -51,21 +51,21 @@
                     <span class="stock-code">{{r.SKUCode}}</span>
                     <input type="number" class="form-input stock-qty" min="0" step="1" inputmode="numeric"
                            data-stock-qty value="{{if r.TrackQuantity}}{{r.Quantity}}{{end}}"
-                           placeholder="{{if r.TrackQuantity}}{{else}}{{tr("pStocksUnlimit", "无限")}}{{end}}"
-                           aria-label="{{tr("pStocksQty", "该仓在库数量（目标值）")}}"
-                           {{if !r.TrackQuantity}}title="{{tr("pStockTrackHint", "这一行现在不跟踪库存（无限）。填一个数字就改为跟踪，并校准到该数量。")}}"{{end}}>
-                    <button type="button" class="btn btn-sm btn-ghost" data-stock-remove aria-label="{{tr("pStocksRemove", "移除这条货")}}">×</button>
+                           placeholder="{{if r.TrackQuantity}}{{else}}{{t("pStocksUnlimit", "无限")}}{{end}}"
+                           aria-label="{{t("pStocksQty", "该仓在库数量（目标值）")}}"
+                           {{if !r.TrackQuantity}}title="{{t("pStockTrackHint", "这一行现在不跟踪库存（无限）。填一个数字就改为跟踪，并校准到该数量。")}}"{{end}}>
+                    <button type="button" class="btn btn-sm btn-ghost" data-stock-remove aria-label="{{t("pStocksRemove", "移除这条货")}}">×</button>
                 </div>
                 {{end}}{{end}}
             </div>
         </div>
         {{end}}{{end}}
     </div>
-    <p class="hint stock-empty" data-stock-empty {{if hasGroups}}hidden{{end}}>{{tr("pStocksEmpty", "这个变体还没有挂任何仓库货行。")}}</p>
+    <p class="hint stock-empty" data-stock-empty {{if hasGroups}}hidden{{end}}>{{t("pStocksEmpty", "这个变体还没有挂任何仓库货行。")}}</p>
     <div class="stock-add">
-        <select class="form-select" data-stock-add-select aria-label="{{tr("pStockAddLabel", "选择要挂到本变体的仓库货品")}}">
-            <option value="">{{tr("pStocksAddPh", "选一条仓库里的货…")}}</option>
+        <select class="form-select" data-stock-add-select aria-label="{{t("pStockAddLabel", "选择要挂到本变体的仓库货品")}}">
+            <option value="">{{t("pStocksAddPh", "选一条仓库里的货…")}}</option>
         </select>
-        <button type="button" class="btn btn-sm" data-stock-add>{{tr("pStockAdd", "添加")}}</button>
+        <button type="button" class="btn btn-sm" data-stock-add>{{t("pStockAdd", "添加")}}</button>
     </div>
 </div>

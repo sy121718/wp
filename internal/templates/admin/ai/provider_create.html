@@ -12,13 +12,13 @@
 
    两个页签都是「新建供应商」：标准表单提交 /api/ai/provider/save，成功回一条结论片段；
    新卡片由服务端渲染，页面刷新后出现（同页其它卡片里未保存的密钥与草稿不能被自动刷新吃掉）。 *}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 <template id="tpl-ai-provider-create">
     <div class="tabs" data-tabs data-create-scope>
         <div class="tab-list" role="tablist">
-            <button type="button" role="tab" id="ai-tab-preset" aria-controls="ai-panel-preset" aria-selected="true" tabindex="0">{{tr("admin.ai.tab.preset", "第三方模型提供商")}}</button>
-            <button type="button" role="tab" id="ai-tab-custom" aria-controls="ai-panel-custom" aria-selected="false" tabindex="-1">{{tr("admin.ai.tab.custom", "自定义模型 API")}}</button>
+            <button type="button" role="tab" id="ai-tab-preset" aria-controls="ai-panel-preset" aria-selected="true" tabindex="0">{{t("admin.ai.tab.preset", "第三方模型提供商")}}</button>
+            <button type="button" role="tab" id="ai-tab-custom" aria-controls="ai-panel-custom" aria-selected="false" tabindex="-1">{{t("admin.ai.tab.custom", "自定义模型 API")}}</button>
         </div>
 
         {* 新建成功的落点：留在当前页，**不自动刷新** —— 同页其它供应商卡片里可能还有
@@ -30,91 +30,91 @@
 
         {* ===== tab1：内置预设提供商（provider_key / 协议 / 默认地址都由预设兜底） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-preset" aria-labelledby="ai-tab-preset">
-            <p class="form-hint">{{tr("admin.ai.tab.presetHint", "从内置目录中选择 OpenAI、Anthropic、Kimi 等提供商，填入其 API 密钥即可使用。")}}</p>
+            <p class="form-hint">{{t("admin.ai.tab.presetHint", "从内置目录中选择 OpenAI、Anthropic、Kimi 等提供商，填入其 API 密钥即可使用。")}}</p>
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.preset", "提供商")}}</label>
+                    <label class="form-label req">{{t("admin.ai.field.preset", "提供商")}}</label>
                     <select class="form-select" name="providerKey" required>
-                        <option value="">{{tr("admin.ai.ph.preset", "选择提供商")}}</option>
+                        <option value="">{{t("admin.ai.ph.preset", "选择提供商")}}</option>
                         {{if isset(.Presets)}}{{range _, o := .Presets}}
                         <option value="{{o.Key}}">{{o.DisplayName}}（{{o.Key}}）</option>
                         {{end}}{{end}}
                     </select>
-                    <p class="form-hint">{{tr("admin.ai.hint.preset", "标识决定「恢复默认模型」读哪份内置清单。默认地址与协议按该提供商的预设填入，可在下面改。")}}</p>
+                    <p class="form-hint">{{t("admin.ai.hint.preset", "标识决定「恢复默认模型」读哪份内置清单。默认地址与协议按该提供商的预设填入，可在下面改。")}}</p>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.apiKey", "API 密钥")}}</label>
-                    <input type="password" class="form-input" name="apiKey" autocomplete="new-password" placeholder="{{tr("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}">
+                    <label class="form-label">{{t("admin.ai.field.apiKey", "API 密钥")}}</label>
+                    <input type="password" class="form-input" name="apiKey" autocomplete="new-password" placeholder="{{t("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}">
                 </div>
                 <details class="section-fold">
-                    <summary>{{tr("admin.ai.section.custom", "自定义设置")}}</summary>
+                    <summary>{{t("admin.ai.section.custom", "自定义设置")}}</summary>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.displayName", "显示名称")}}</label>
-                        <input type="text" class="form-input" name="displayName" placeholder="{{tr("admin.ai.ph.displayNamePreset", "留空使用提供商默认名称")}}" autocomplete="off">
+                        <label class="form-label">{{t("admin.ai.field.displayName", "显示名称")}}</label>
+                        <input type="text" class="form-input" name="displayName" placeholder="{{t("admin.ai.ph.displayNamePreset", "留空使用提供商默认名称")}}" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.baseUrl", "API 地址")}}</label>
-                        <input type="text" class="form-input" name="baseUrl" placeholder="{{tr("admin.ai.ph.baseUrl", "提供商默认")}}" autocomplete="off">
+                        <label class="form-label">{{t("admin.ai.field.baseUrl", "API 地址")}}</label>
+                        <input type="text" class="form-input" name="baseUrl" placeholder="{{t("admin.ai.ph.baseUrl", "提供商默认")}}" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.protocol", "API 协议")}}</label>
+                        <label class="form-label">{{t("admin.ai.field.protocol", "API 协议")}}</label>
                         <select class="form-select" name="protocol">
-                            <option value="">{{tr("admin.ai.ph.protocolPreset", "按提供商预设")}}</option>
+                            <option value="">{{t("admin.ai.ph.protocolPreset", "按提供商预设")}}</option>
                             {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}">{{o.Label}}</option>{{end}}
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.sort", "排序")}}</label>
+                        <label class="form-label">{{t("admin.ai.field.sort", "排序")}}</label>
                         <input type="number" class="form-input" name="sort" value="0" inputmode="numeric" step="1">
                     </div>
                 </details>
                 <div class="action-row">
-                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{tr("admin.ai.create.submitPreset", "添加提供商")}}</button>
+                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.ai.create.submitPreset", "添加提供商")}}</button>
                 </div>
             </form>
         </div>
 
         {* ===== tab2：自定义端点（没有任何预设可依据，字段全手填） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-custom" aria-labelledby="ai-tab-custom" hidden>
-            <p class="form-hint">{{tr("admin.ai.tab.customHint", "连接中转站、自部署服务或其他兼容 OpenAI / Anthropic 协议的接口，需填写 API 地址、协议和模型。")}}</p>
+            <p class="form-hint">{{t("admin.ai.tab.customHint", "连接中转站、自部署服务或其他兼容 OpenAI / Anthropic 协议的接口，需填写 API 地址、协议和模型。")}}</p>
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.providerKey", "供应商标识")}}</label>
-                    <input type="text" class="form-input" name="providerKey" placeholder="{{tr("admin.ai.ph.providerKeyCustom", "如 acme-gateway")}}" required autocomplete="off">
-                    <p class="form-hint">{{tr("admin.ai.hint.providerKeyCustom", "以小写字母开头的标识，在请求中唯一标识该提供商，并用于派生凭据名。保存后不可修改，也不参与「恢复默认模型」（自定义端点没有内置清单）。")}}</p>
+                    <label class="form-label req">{{t("admin.ai.field.providerKey", "供应商标识")}}</label>
+                    <input type="text" class="form-input" name="providerKey" placeholder="{{t("admin.ai.ph.providerKeyCustom", "如 acme-gateway")}}" required autocomplete="off">
+                    <p class="form-hint">{{t("admin.ai.hint.providerKeyCustom", "以小写字母开头的标识，在请求中唯一标识该提供商，并用于派生凭据名。保存后不可修改，也不参与「恢复默认模型」（自定义端点没有内置清单）。")}}</p>
                 </div>
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.displayName", "显示名称")}}</label>
-                    <input type="text" class="form-input" name="displayName" placeholder="{{tr("admin.ai.ph.displayName", "如 DeepSeek")}}" required autocomplete="off">
+                    <label class="form-label req">{{t("admin.ai.field.displayName", "显示名称")}}</label>
+                    <input type="text" class="form-input" name="displayName" placeholder="{{t("admin.ai.ph.displayName", "如 DeepSeek")}}" required autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.baseUrl", "API 地址")}}</label>
-                    <input type="text" class="form-input" name="baseUrl" placeholder="{{tr("admin.ai.ph.baseUrlCustom", "如 https://gateway.example.com/v1")}}" autocomplete="off">
+                    <label class="form-label req">{{t("admin.ai.field.baseUrl", "API 地址")}}</label>
+                    <input type="text" class="form-input" name="baseUrl" placeholder="{{t("admin.ai.ph.baseUrlCustom", "如 https://gateway.example.com/v1")}}" autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.field.protocol", "API 协议")}}</label>
+                    <label class="form-label req">{{t("admin.ai.field.protocol", "API 协议")}}</label>
                     <select class="form-select" name="protocol">
                         {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}">{{o.Label}}</option>{{end}}
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.apiKey", "API 密钥")}}</label>
-                    <input type="password" class="form-input" name="apiKey" autocomplete="new-password" placeholder="{{tr("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}">
+                    <label class="form-label">{{t("admin.ai.field.apiKey", "API 密钥")}}</label>
+                    <input type="password" class="form-input" name="apiKey" autocomplete="new-password" placeholder="{{t("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.sort", "排序")}}</label>
+                    <label class="form-label">{{t("admin.ai.field.sort", "排序")}}</label>
                     <input type="number" class="form-input" name="sort" value="0" inputmode="numeric" step="1">
                 </div>
                 <div class="action-row">
-                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{tr("admin.ai.create.submitCustom", "添加模型 API")}}</button>
+                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.ai.create.submitCustom", "添加模型 API")}}</button>
                 </div>
             </form>
         </div>

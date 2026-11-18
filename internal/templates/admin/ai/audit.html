@@ -3,49 +3,49 @@
    参数/结果两列是摘要（非原文）：长文本在写入时已被截断；truncated 表示
    「交给模型的结果被剪枝」，与摘要是否截断无关，所以两件事分开标注。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ .["t"]("auditTitle", "工具调用审计") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("auditTitle", "工具调用审计") }}{{end}}
+{{block pageTitle()}}{{ t("auditTitle", "工具调用审计") }}{{end}}
+{{block topbarTitle()}}{{ t("auditTitle", "工具调用审计") }}{{end}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{f := .Filter}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{tr("auditTitle", "工具调用审计")}}</h1>
-                {{include "../partials/badge.html" badge("mute", tr("auditTotal", "共") + " " + .TotalText)}}
+                <h1>{{t("auditTitle", "工具调用审计")}}</h1>
+                {{include "../partials/badge.html" badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
             </div>
-            <p class="text-mute text-sm">{{tr("auditLead", "只读流水：这里是当前登录账号调用过的工具，按时间倒序。")}}</p>
+            <p class="text-mute text-sm">{{t("auditLead", "只读流水：这里是当前登录账号调用过的工具，按时间倒序。")}}</p>
         </div>
     </header>
 
-    <p class="form-hint" role="note">{{tr("auditHint", "参数与结果都是摘要（非原文），长文本会被截断；“模型结果已剪枝”表示交给模型的结果被剪枝，与摘要截断无关。")}}</p>
+    <p class="form-hint" role="note">{{t("auditHint", "参数与结果都是摘要（非原文），长文本会被截断；“模型结果已剪枝”表示交给模型的结果被剪枝，与摘要截断无关。")}}</p>
 
     <section class="card list-card">
         <div class="filter-bar">
             <form class="filter-row" method="get" action="/admin/ai/audit">
                 <div class="filter-field">
                     <input type="text" class="form-input filter-search" name="tool" value="{{f.Tool}}"
-                           maxlength="64" placeholder="{{tr("auditFilterPh", "工具名")}}"
-                           aria-label="{{tr("auditFilterTool", "工具")}}">
+                           maxlength="64" placeholder="{{t("auditFilterPh", "工具名")}}"
+                           aria-label="{{t("auditFilterTool", "工具")}}">
                 </div>
                 <div class="filter-field">
-                    <select class="form-select" name="status" aria-label="{{tr("auditStatus", "状态")}}">
-                        <option value="">{{tr("auditAllStatus", "全部状态")}}</option>
-                        <option value="ok"{{if f.Status == "ok"}} selected{{end}}>{{tr("statusOk", "成功")}}</option>
-                        <option value="args_error"{{if f.Status == "args_error"}} selected{{end}}>{{tr("statusArgsErr", "参数错误")}}</option>
-                        <option value="forbidden"{{if f.Status == "forbidden"}} selected{{end}}>{{tr("statusForbidden", "无权限")}}</option>
-                        <option value="failed"{{if f.Status == "failed"}} selected{{end}}>{{tr("statusFailed", "失败")}}</option>
+                    <select class="form-select" name="status" aria-label="{{t("auditStatus", "状态")}}">
+                        <option value="">{{t("auditAllStatus", "全部状态")}}</option>
+                        <option value="ok"{{if f.Status == "ok"}} selected{{end}}>{{t("statusOk", "成功")}}</option>
+                        <option value="args_error"{{if f.Status == "args_error"}} selected{{end}}>{{t("statusArgsErr", "参数错误")}}</option>
+                        <option value="forbidden"{{if f.Status == "forbidden"}} selected{{end}}>{{t("statusForbidden", "无权限")}}</option>
+                        <option value="failed"{{if f.Status == "failed"}} selected{{end}}>{{t("statusFailed", "失败")}}</option>
                     </select>
                 </div>
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"
                            value="{{if f.Session > 0}}{{f.Session}}{{end}}"
-                           placeholder="{{tr("auditSession", "会话 ID")}}" aria-label="{{tr("auditSession", "会话 ID")}}">
+                           placeholder="{{t("auditSession", "会话 ID")}}" aria-label="{{t("auditSession", "会话 ID")}}">
                 </div>
                 {* 区间走后台统一组件；formAction 传空串，外层 form 已把工具/状态/会话包在同一份查询里。 *}
                 {{include "../partials/date_filter.html" map(
-                    "t", .["t"],
+
                     "idPrefix", "ai-audit",
                     "formAction", "",
                     "fromName", "from", "toName", "to",
@@ -56,19 +56,19 @@
             </form>
         </div>
 
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{tr("auditTitle", "工具调用审计")}}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("auditTitle", "工具调用审计")}}">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>{{tr("auditColTime", "时间")}}</th>
-                    <th>{{tr("auditColTool", "工具")}}</th>
-                    <th>{{tr("auditColSession", "会话")}}</th>
-                    <th>{{tr("auditColStatus", "状态")}}</th>
-                    <th>{{tr("auditColLatency", "耗时")}}</th>
-                    <th>{{tr("auditColLen", "结果字符数")}}</th>
-                    <th>{{tr("auditColPruned", "模型结果已剪枝")}}</th>
-                    <th>{{tr("auditColArgs", "参数摘要")}}</th>
-                    <th>{{tr("auditColResult", "结果摘要")}}</th>
+                    <th>{{t("auditColTime", "时间")}}</th>
+                    <th>{{t("auditColTool", "工具")}}</th>
+                    <th>{{t("auditColSession", "会话")}}</th>
+                    <th>{{t("auditColStatus", "状态")}}</th>
+                    <th>{{t("auditColLatency", "耗时")}}</th>
+                    <th>{{t("auditColLen", "结果字符数")}}</th>
+                    <th>{{t("auditColPruned", "模型结果已剪枝")}}</th>
+                    <th>{{t("auditColArgs", "参数摘要")}}</th>
+                    <th>{{t("auditColResult", "结果摘要")}}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -76,8 +76,8 @@
                 <tr>
                     <td colspan="9" class="cell-wrap">
                         {{include "../partials/empty_state.html" map(
-                            "title", tr("auditEmptyTitle", "还没有工具调用记录"),
-                            "desc", tr("auditEmptyDesc", "这里显示你自己的工具调用流水；发生调用后即刻出现。"))}}
+                            "title", t("auditEmptyTitle", "还没有工具调用记录"),
+                            "desc", t("auditEmptyDesc", "这里显示你自己的工具调用流水；发生调用后即刻出现。"))}}
                     </td>
                 </tr>
                 {{else}}
@@ -87,14 +87,14 @@
                     <td><code>{{row.ToolName}}</code></td>
                     <td class="text-mute">{{row.SessionID}}</td>
                     <td>
-                        {{if row.Status == "ok"}}{{include "../partials/badge.html" badge("success", tr("statusOk", "成功"))}}
-                        {{else if row.Status == "args_error"}}{{include "../partials/badge.html" badge("warning", tr("statusArgsErr", "参数错误"))}}
-                        {{else if row.Status == "forbidden"}}{{include "../partials/badge.html" badge("danger", tr("statusForbidden", "无权限"))}}
-                        {{else}}{{include "../partials/badge.html" badge("mute", tr("statusFailed", "失败"))}}{{end}}
+                        {{if row.Status == "ok"}}{{include "../partials/badge.html" badge("success", t("statusOk", "成功"))}}
+                        {{else if row.Status == "args_error"}}{{include "../partials/badge.html" badge("warning", t("statusArgsErr", "参数错误"))}}
+                        {{else if row.Status == "forbidden"}}{{include "../partials/badge.html" badge("danger", t("statusForbidden", "无权限"))}}
+                        {{else}}{{include "../partials/badge.html" badge("mute", t("statusFailed", "失败"))}}{{end}}
                     </td>
                     <td class="text-mute">{{row.LatencyMs}} ms</td>
                     <td class="text-mute">{{row.ResultLen}}</td>
-                    <td>{{if row.Truncated}}{{include "../partials/badge.html" badge("warning", tr("auditYes", "已剪枝"))}}{{else}}{{include "../partials/badge.html" badge("mute", tr("auditNo", "未剪枝"))}}{{end}}</td>
+                    <td>{{if row.Truncated}}{{include "../partials/badge.html" badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
                     <td class="cell-wrap text-sm"><code>{{row.ArgumentsSummary}}</code></td>
                     <td class="cell-wrap text-sm"><code>{{row.ResultSummary}}</code></td>
                 </tr>

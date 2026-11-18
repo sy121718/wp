@@ -10,7 +10,7 @@
    ② 改草稿的（添加一行 / 移除一行）：**纯前端本地**，不发请求、也没有后端落点。
       草稿就是用户还没保存的表单状态，为它开一个接口既多一次往返，又会把「还没保存」
       与「已保存」两种事实搅在一起。ai-models.js 直接增删 DOM，行序号与勾选状态也由它自己算。 *}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 {{p := .Provider}}
 {{canManage := isset(.Buttons["ai.provider_models_save"])}}
@@ -20,7 +20,7 @@
 {{canCandidates := isset(.Buttons["ai.provider_models_candidates"])}}
 <div class="ai-models" data-ai-models-host id="ai-models-{{p.ID}}">
     <div class="card-header ai-models-head">
-        <span class="card-title">{{tr("admin.ai.models.title", "模型目录")}}</span>
+        <span class="card-title">{{t("admin.ai.models.title", "模型目录")}}</span>
         <span class="ai-models-actions">
             {{if canRestore}}
             {* 恢复默认只改已落库的目录：它需要一个**自己的**表单，只带 providerId/version。
@@ -31,7 +31,7 @@
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
-                <button type="submit" data-requires-js hidden disabled class="btn btn-sm">{{tr("admin.ai.models.restore", "恢复默认模型")}}</button>
+                <button type="submit" data-requires-js hidden disabled class="btn btn-sm">{{t("admin.ai.models.restore", "恢复默认模型")}}</button>
             </form>
             {{end}}
             {{if canCandidates}}
@@ -42,7 +42,7 @@
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
-                <button type="submit" class="btn btn-sm">{{tr("admin.ai.models.fetch", "获取可用模型")}}</button>
+                <button type="submit" class="btn btn-sm">{{t("admin.ai.models.fetch", "获取可用模型")}}</button>
             </form>
             {{end}}
         </span>
@@ -55,35 +55,35 @@
     <div class="ai-model-row">
         <div class="form-grid">
             <div class="form-group">
-                <label class="form-label req">{{tr("admin.ai.models.modelId", "模型 ID")}}</label>
-                <input type="text" class="form-input" name="modelId" data-field="id" placeholder="{{tr("admin.ai.ph.modelId", "如 deepseek-chat")}}" autocomplete="off">
+                <label class="form-label req">{{t("admin.ai.models.modelId", "模型 ID")}}</label>
+                <input type="text" class="form-input" name="modelId" data-field="id" placeholder="{{t("admin.ai.ph.modelId", "如 deepseek-chat")}}" autocomplete="off">
             </div>
             <div class="form-group">
-                <label class="form-label">{{tr("admin.ai.models.displayName", "显示名称")}}</label>
-                <input type="text" class="form-input" name="modelDisplayName" data-field="displayName" placeholder="{{tr("admin.ai.ph.modelDisplayName", "列表里显示的名字")}}" autocomplete="off">
+                <label class="form-label">{{t("admin.ai.models.displayName", "显示名称")}}</label>
+                <input type="text" class="form-input" name="modelDisplayName" data-field="displayName" placeholder="{{t("admin.ai.ph.modelDisplayName", "列表里显示的名字")}}" autocomplete="off">
             </div>
             {{if canManage}}
             <div class="form-group">
                 <span class="form-label">&nbsp;</span>
-                <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{tr("admin.ai.models.removeRow", "移除该模型")}}</button>
+                <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("admin.ai.models.removeRow", "移除该模型")}}</button>
             </div>
             {{end}}
         </div>
         <details class="section-fold">
-            <summary>{{tr("admin.ai.models.detail", "详情")}}</summary>
+            <summary>{{t("admin.ai.models.detail", "详情")}}</summary>
             <div class="form-grid">
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.contextWindow", "上下文窗口")}}</label>
+                    <label class="form-label">{{t("admin.ai.field.contextWindow", "上下文窗口")}}</label>
                     <input type="number" class="form-input" name="modelContextWindow" data-field="contextWindow" inputmode="numeric" step="1" min="0">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.field.maxOutputTokens", "最大输出 token 数")}}</label>
+                    <label class="form-label">{{t("admin.ai.field.maxOutputTokens", "最大输出 token 数")}}</label>
                     <input type="number" class="form-input" name="modelMaxOutputTokens" data-field="maxOutputTokens" inputmode="numeric" step="1" min="0">
                 </div>
                 <div class="form-group">
-                    <span class="form-label">{{tr("admin.ai.field.inputTypes", "输入类型")}}</span>
-                    <label class="var-value"><input type="checkbox" name="input_text_0" data-index-name="input_text" data-check="text" value="text"> {{tr("admin.ai.input.text", "文本")}}</label>
-                    <label class="var-value"><input type="checkbox" name="input_image_0" data-index-name="input_image" data-check="image" value="image"> {{tr("admin.ai.input.image", "图片")}}</label>
+                    <span class="form-label">{{t("admin.ai.field.inputTypes", "输入类型")}}</span>
+                    <label class="var-value"><input type="checkbox" name="input_text_0" data-index-name="input_text" data-check="text" value="text"> {{t("admin.ai.input.text", "文本")}}</label>
+                    <label class="var-value"><input type="checkbox" name="input_image_0" data-index-name="input_image" data-check="image" value="image"> {{t("admin.ai.input.image", "图片")}}</label>
                 </div>
             </div>
         </details>
@@ -102,48 +102,48 @@
         <input type="hidden" name="providerId" value="{{p.ID}}">
         <input type="hidden" name="version" value="{{p.Version}}">
 
-        <p class="form-hint" data-models-empty{{if .Rows}} hidden{{end}}>{{tr("admin.ai.models.empty", "还没有模型。可以「获取可用模型」拉取候选，或手工添加。")}}</p>
+        <p class="form-hint" data-models-empty{{if .Rows}} hidden{{end}}>{{t("admin.ai.models.empty", "还没有模型。可以「获取可用模型」拉取候选，或手工添加。")}}</p>
 
         <div data-models-rows>
         {{range i, row := .Rows}}
         <div class="ai-model-row">
             <div class="form-grid">
                 <div class="form-group">
-                    <label class="form-label req">{{tr("admin.ai.models.modelId", "模型 ID")}}</label>
-                    <input type="text" class="form-input" name="modelId" value="{{row.ID}}" placeholder="{{tr("admin.ai.ph.modelId", "如 deepseek-chat")}}" autocomplete="off">
+                    <label class="form-label req">{{t("admin.ai.models.modelId", "模型 ID")}}</label>
+                    <input type="text" class="form-input" name="modelId" value="{{row.ID}}" placeholder="{{t("admin.ai.ph.modelId", "如 deepseek-chat")}}" autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">{{tr("admin.ai.models.displayName", "显示名称")}}</label>
-                    <input type="text" class="form-input" name="modelDisplayName" value="{{row.DisplayName}}" placeholder="{{tr("admin.ai.ph.modelDisplayName", "列表里显示的名字")}}" autocomplete="off">
+                    <label class="form-label">{{t("admin.ai.models.displayName", "显示名称")}}</label>
+                    <input type="text" class="form-input" name="modelDisplayName" value="{{row.DisplayName}}" placeholder="{{t("admin.ai.ph.modelDisplayName", "列表里显示的名字")}}" autocomplete="off">
                 </div>
                 {{if canManage}}
                 <div class="form-group">
                     <span class="form-label">&nbsp;</span>
-                    <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{tr("admin.ai.models.removeRow", "移除该模型")}}</button>
+                    <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("admin.ai.models.removeRow", "移除该模型")}}</button>
                 </div>
                 {{end}}
             </div>
             <details class="section-fold">
-                <summary>{{tr("admin.ai.models.detail", "详情")}}</summary>
+                <summary>{{t("admin.ai.models.detail", "详情")}}</summary>
                 <div class="form-grid">
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.contextWindow", "上下文窗口")}}</label>
+                        <label class="form-label">{{t("admin.ai.field.contextWindow", "上下文窗口")}}</label>
                         <input type="number" class="form-input" name="modelContextWindow" value="{{row.ContextWindow}}" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">{{tr("admin.ai.field.maxOutputTokens", "最大输出 token 数")}}</label>
+                        <label class="form-label">{{t("admin.ai.field.maxOutputTokens", "最大输出 token 数")}}</label>
                         <input type="number" class="form-input" name="modelMaxOutputTokens" value="{{row.MaxOutputTokens}}" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-group">
-                        <span class="form-label">{{tr("admin.ai.field.inputTypes", "输入类型")}}</span>
+                        <span class="form-label">{{t("admin.ai.field.inputTypes", "输入类型")}}</span>
                         {* 行序号 = 表单里第几条，输入类型的勾选 = InputTypes 里有没有 text / image：
                            两者都是显示派生，由这一行现算，后端不预算。
                            data-index-name / data-check 与行模板一字不差：删掉前面一行后，
                            reindex 要能重写这一行的 input_text_N / input_image_N ——
                            服务端直出的行和前端克隆的行必须用同一套标记，否则序号错位，
                            collectModels 按新序号找 input_image_N 会取不到，图片标记被悄悄丢掉。 *}
-                        <label class="var-value"><input type="checkbox" name="input_text_{{i}}" data-index-name="input_text" data-check="text" value="text" {{if has(row.InputTypes, "text")}}checked{{end}}> {{tr("admin.ai.input.text", "文本")}}</label>
-                        <label class="var-value"><input type="checkbox" name="input_image_{{i}}" data-index-name="input_image" data-check="image" value="image" {{if has(row.InputTypes, "image")}}checked{{end}}> {{tr("admin.ai.input.image", "图片")}}</label>
+                        <label class="var-value"><input type="checkbox" name="input_text_{{i}}" data-index-name="input_text" data-check="text" value="text" {{if has(row.InputTypes, "text")}}checked{{end}}> {{t("admin.ai.input.text", "文本")}}</label>
+                        <label class="var-value"><input type="checkbox" name="input_image_{{i}}" data-index-name="input_image" data-check="image" value="image" {{if has(row.InputTypes, "image")}}checked{{end}}> {{t("admin.ai.input.image", "图片")}}</label>
                     </div>
                 </div>
             </details>
@@ -154,8 +154,8 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{if canManage}}
         <div class="action-row">
-            <button type="button" data-row-add class="btn btn-sm">＋ {{tr("admin.ai.models.addRow", "添加模型")}}</button>
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{tr("admin.ai.models.save", "保存模型目录")}}</button>
+            <button type="button" data-row-add class="btn btn-sm">＋ {{t("admin.ai.models.addRow", "添加模型")}}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.ai.models.save", "保存模型目录")}}</button>
         </div>
         {{end}}
     </form>

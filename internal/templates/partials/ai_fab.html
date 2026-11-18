@@ -8,30 +8,30 @@
    有与 ui_blocks.html 的 include 契约 —— 在 JS 里拼第二份必然与这里分叉。
    骨架常驻、面板 hidden，代价是几十个字节的 HTML，换来的是「一处定义」。 *}
 <div class="ai-fab" data-ai-fab
-     data-think-label="{{ .["t"]("admin.ai.fab.thinkLabel", "思考过程") }}"
-     data-thinking-label="{{ .["t"]("admin.ai.fab.thinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
-     data-error-label="{{ .["t"]("admin.ai.fab.failed", "这次没能拿到回答，请稍后再试。") }}"
-     data-image-remove-label="{{ .["t"]("admin.ai.fab.imageRemove", "移除这张图") }}">
+     data-think-label="{{ t("admin.ai.fab.thinkLabel", "思考过程") }}"
+     data-thinking-label="{{ t("admin.ai.fab.thinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
+     data-error-label="{{ t("admin.ai.fab.failed", "这次没能拿到回答，请稍后再试。") }}"
+     data-image-remove-label="{{ t("admin.ai.fab.imageRemove", "移除这张图") }}">
     <button type="button" class="ai-fab-btn" data-ai-fab-toggle
             aria-expanded="false" aria-controls="ai-fab-panel"
-            aria-label="{{ .["t"]("admin.ai.fab.toggle", "问 AI") }}"
-            title="{{ .["t"]("admin.ai.fab.toggle", "问 AI") }}">
+            aria-label="{{ t("admin.ai.fab.toggle", "问 AI") }}"
+            title="{{ t("admin.ai.fab.toggle", "问 AI") }}">
         <span aria-hidden="true">✦</span>
     </button>
 
     <section class="ai-fab-panel" id="ai-fab-panel" data-ai-fab-panel hidden
-             aria-label="{{ .["t"]("admin.ai.fab.title", "问 AI（当前页面）") }}">
+             aria-label="{{ t("admin.ai.fab.title", "问 AI（当前页面）") }}">
         <header class="ai-fab-head">
-            <span class="ai-fab-title">{{ .["t"]("admin.ai.fab.title", "问 AI（当前页面）") }}</span>
-            <a class="ai-fab-more" href="/admin/ai/sessions">{{ .["t"]("admin.ai.fab.history", "全部会话") }}</a>
+            <span class="ai-fab-title">{{ t("admin.ai.fab.title", "问 AI（当前页面）") }}</span>
+            <a class="ai-fab-more" href="/admin/ai/sessions">{{ t("admin.ai.fab.history", "全部会话") }}</a>
             {* 回概览继续：概览页的提问框与这个球是**同一个会话**（同一个会话键、
                同一个历史接口）。在别的页面上问完想接着看经营数据，从这里回去，
                页内框会把同一段对话铺出来 —— 不必再点一次球、也不必重问。
                概览页自己会藏起这个球，所以这条链接在概览页上不会出现。 *}
-            <a class="ai-fab-more" href="/admin" data-ai-fab-back>{{ .["t"]("admin.ai.fab.backToDashboard", "回概览继续") }}</a>
+            <a class="ai-fab-more" href="/admin" data-ai-fab-back>{{ t("admin.ai.fab.backToDashboard", "回概览继续") }}</a>
             <button type="button" class="ai-fab-close" data-ai-fab-close
-                    aria-label="{{ .["t"]("shell.action.close", "关闭") }}"
-                    title="{{ .["t"]("shell.action.close", "关闭") }}">✕</button>
+                    aria-label="{{ t("shell.action.close", "关闭") }}"
+                    title="{{ t("shell.action.close", "关闭") }}">✕</button>
         </header>
         {* 内容区由 JS 直接追加（fetch + SSE），不再用 htmx 换片段 ——
            流式要的是「往同一个节点持续追加」，而 htmx 的模型是「换一段 HTML」。
@@ -53,18 +53,18 @@
             <div class="ai-fab-attach" data-ai-fab-attach hidden></div>
             <textarea class="form-textarea ai-fab-input" name="input" rows="2" required
                       data-ai-fab-input
-                      placeholder="{{ .["t"]("admin.ai.fab.placeholder", "问点什么…（Enter 发送，Shift+Enter 换行）") }}"
-                      aria-label="{{ .["t"]("admin.ai.fab.placeholder", "问点什么…（Enter 发送，Shift+Enter 换行）") }}"></textarea>
+                      placeholder="{{ t("admin.ai.fab.placeholder", "问点什么…（Enter 发送，Shift+Enter 换行）") }}"
+                      aria-label="{{ t("admin.ai.fab.placeholder", "问点什么…（Enter 发送，Shift+Enter 换行）") }}"></textarea>
             <div class="ai-fab-actions">
                 {* 选图按钮：与「粘贴」等价的一条路。没有它的话，触屏设备上没有任何
                    办法附图片（那些设备没有 Ctrl+V）。 *}
                 <button type="button" class="ai-fab-pick" data-ai-fab-pick
-                        title="{{ .["t"]("admin.ai.fab.pickImage", "加图片") }}"
-                        aria-label="{{ .["t"]("admin.ai.fab.pickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
+                        title="{{ t("admin.ai.fab.pickImage", "加图片") }}"
+                        aria-label="{{ t("admin.ai.fab.pickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
                 <input type="file" accept="image/*" multiple hidden data-ai-fab-file
                        aria-hidden="true" tabindex="-1">
-                <button type="button" class="btn btn-primary ai-fab-send" data-ai-fab-send>{{ .["t"]("admin.ai.fab.send", "发送") }}</button>
-                <button type="button" class="btn ai-fab-stop" data-ai-fab-stop hidden>{{ .["t"]("admin.ai.fab.stop", "停止") }}</button>
+                <button type="button" class="btn btn-primary ai-fab-send" data-ai-fab-send>{{ t("admin.ai.fab.send", "发送") }}</button>
+                <button type="button" class="btn ai-fab-stop" data-ai-fab-stop hidden>{{ t("admin.ai.fab.stop", "停止") }}</button>
             </div>
         </form>
     </section>

@@ -1,32 +1,32 @@
 {* 页面内复用模板：结构与取词只在前端，schema 仅交字段与操作符事实。 *}
-<div class="datarule-editor" id="datarule-config-editor" data-datarule-editor data-loading="{{.["t"]("admin.datarules.editor.loading", "正在加载字段，请稍候")}}" data-domain-conflict="{{.["t"]("admin.datarules.editor.domain_conflict", "新数据域与当前条件或屏蔽字段不匹配，请先调整配置")}}" data-load-error="{{.["t"]("admin.datarules.editor.load_failed", "字段加载失败，请重试")}}">
+<div class="datarule-editor" id="datarule-config-editor" data-datarule-editor data-loading="{{t("admin.datarules.editor.loading", "正在加载字段，请稍候")}}" data-domain-conflict="{{t("admin.datarules.editor.domain_conflict", "新数据域与当前条件或屏蔽字段不匹配，请先调整配置")}}" data-load-error="{{t("admin.datarules.editor.load_failed", "字段加载失败，请重试")}}">
     <div class="form-group">
-        <label class="form-label">{{.["t"]("admin.datarules.field.omit_fields", "屏蔽字段（查询结果中不返回这些列）")}}</label>
+        <label class="form-label">{{t("admin.datarules.field.omit_fields", "屏蔽字段（查询结果中不返回这些列）")}}</label>
         <div class="checkbox-grid" data-datarule-fields>
         {{if .Editor}}
         {{range _, f := .Editor.Fields}}
             <label class="checkbox-item" data-datarule-field>
                 <input type="checkbox" name="omit_fields" value="{{f.Field}}"{{range _, omitted := .Detail.Config.OmitFields}}{{if omitted == f.Field}} checked{{end}}{{end}}>
-                <span data-field-label>{{f.Label}}{{.["t"]("admin.datarules.paren_open", "（")}}{{f.Field}}{{.["t"]("admin.datarules.paren_close", "）")}}</span>
+                <span data-field-label>{{f.Label}}{{t("admin.datarules.paren_open", "（")}}{{f.Field}}{{t("admin.datarules.paren_close", "）")}}</span>
                 <template data-field-operators>{{range _, op := f.Operators}}<option value="{{op}}">{{op}}</option>{{end}}</template>
             </label>
         {{end}}
         {{end}}
         </div>
-        <p class="hint" data-datarule-empty hidden>{{.["t"]("admin.datarules.editor.no_domain", "该数据域没有已声明的可配置字段｜请先在实体上声明 datarule 标签")}} {{.["t"]("admin.datarules.editor.no_domain_hint", "选定数据域并为其声明字段后才能配置条件")}}</p>
+        <p class="hint" data-datarule-empty hidden>{{t("admin.datarules.editor.no_domain", "该数据域没有已声明的可配置字段｜请先在实体上声明 datarule 标签")}} {{t("admin.datarules.editor.no_domain_hint", "选定数据域并为其声明字段后才能配置条件")}}</p>
     </div>
     <div class="form-group">
-        <label class="form-label">{{.["t"]("admin.datarules.field.conditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</label>
+        <label class="form-label">{{t("admin.datarules.field.conditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</label>
         <div data-datarule-groups>
         {{range gi, g := .Detail.Config.ConditionGroups}}
             <fieldset class="datarule-group" data-datarule-group>
                 <div class="datarule-group-head">
-                    <span class="datarule-group-title">{{.["t"]("admin.datarules.editor.group", "条件组")}} <span data-group-index>{{gi}}</span></span>
+                    <span class="datarule-group-title">{{t("admin.datarules.editor.group", "条件组")}} <span data-group-index>{{gi}}</span></span>
                     <select class="form-select datarule-logic" data-group-logic name="groupLogic">
-                        <option value="AND"{{if g.Logic == "AND"}} selected{{end}}>{{.["t"]("admin.datarules.editor.logic_and", "组内全部满足（AND）")}}</option>
-                        <option value="OR"{{if g.Logic == "OR"}} selected{{end}}>{{.["t"]("admin.datarules.editor.logic_or", "组内任一满足（OR）")}}</option>
+                        <option value="AND"{{if g.Logic == "AND"}} selected{{end}}>{{t("admin.datarules.editor.logic_and", "组内全部满足（AND）")}}</option>
+                        <option value="OR"{{if g.Logic == "OR"}} selected{{end}}>{{t("admin.datarules.editor.logic_or", "组内任一满足（OR）")}}</option>
                     </select>
-                    <button type="button" class="btn btn-sm" data-rule-action="del-group">{{.["t"]("admin.datarules.editor.del_group", "删除本组")}}</button>
+                    <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("admin.datarules.editor.del_group", "删除本组")}}</button>
                 </div>
                 <div data-group-rows>
                 {{range ri, r := g.Conditions}}
@@ -34,42 +34,42 @@
                         <input type="hidden" name="condGroup" data-cond-group data-group-value="{{gi}}">
                         <select class="form-select" data-row-field name="condField" data-cond-field data-initial-field="{{r.Field}}"></select>
                         <select class="form-select" data-row-op name="condOp" data-cond-op data-initial-op="{{r.Op}}"></select>
-                        <input type="text" class="form-input" data-row-value name="condValue" data-cond-value value="{{r.Value}}" placeholder="{{.["t"]("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
-                        <button type="button" class="btn btn-sm" data-rule-action="del-row">{{.["t"]("admin.datarules.editor.del_row", "删除")}}</button>
+                        <input type="text" class="form-input" data-row-value name="condValue" data-cond-value value="{{r.Value}}" placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
+                        <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("admin.datarules.editor.del_row", "删除")}}</button>
                     </div>
                 {{end}}
                 </div>
-                <button type="button" class="btn btn-sm" data-rule-action="add-row">{{.["t"]("admin.datarules.editor.add_row", "+ 添加条件")}}</button>
+                <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("admin.datarules.editor.add_row", "+ 添加条件")}}</button>
             </fieldset>
         {{end}}
         </div>
-        <button type="button" class="btn btn-sm" data-rule-action="add-group">{{.["t"]("admin.datarules.editor.add_group", "+ 添加条件组")}}</button>
+        <button type="button" class="btn btn-sm" data-rule-action="add-group">{{t("admin.datarules.editor.add_group", "+ 添加条件组")}}</button>
     </div>
-    <p class="hint">{{.["t"]("admin.datarules.editor.hint", "字段与操作符都来自该数据域的声明（实体上的 datarule 标签）｜没有值条件的行不会落库，空条件组会被忽略")}}</p>
+    <p class="hint">{{t("admin.datarules.editor.hint", "字段与操作符都来自该数据域的声明（实体上的 datarule 标签）｜没有值条件的行不会落库，空条件组会被忽略")}}</p>
     <p role="status" data-rule-status></p>
-    <template data-rule-field-placeholder><option value="">{{.["t"]("admin.datarules.editor.field_placeholder", "请选择字段")}}</option></template>
-    <template data-rule-op-placeholder><option value="">{{.["t"]("admin.datarules.editor.field_required", "请先选择字段")}}</option></template>
+    <template data-rule-field-placeholder><option value="">{{t("admin.datarules.editor.field_placeholder", "请选择字段")}}</option></template>
+    <template data-rule-op-placeholder><option value="">{{t("admin.datarules.editor.field_required", "请先选择字段")}}</option></template>
     <template data-rule-field-template><label class="checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><template data-field-operators></template></label></template>
     <template data-rule-option-template><option></option></template>
-    <template data-rule-label-template><span data-schema-label></span>{{.["t"]("admin.datarules.paren_open", "（")}}<span data-schema-field></span>{{.["t"]("admin.datarules.paren_close", "）")}}</template>
+    <template data-rule-label-template><span data-schema-label></span>{{t("admin.datarules.paren_open", "（")}}<span data-schema-field></span>{{t("admin.datarules.paren_close", "）")}}</template>
     <template data-rule-row-template>
         <div class="datarule-row" data-datarule-row>
             <input type="hidden" name="condGroup" data-cond-group>
             <select class="form-select" data-row-field></select>
             <select class="form-select" data-row-op></select>
-            <input type="text" class="form-input" data-row-value placeholder="{{.["t"]("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
-            <button type="button" class="btn btn-sm" data-rule-action="del-row">{{.["t"]("admin.datarules.editor.del_row", "删除")}}</button>
+            <input type="text" class="form-input" data-row-value placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
+            <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("admin.datarules.editor.del_row", "删除")}}</button>
         </div>
     </template>
     <template data-rule-group-template>
         <fieldset class="datarule-group" data-datarule-group>
             <div class="datarule-group-head">
-                <span class="datarule-group-title">{{.["t"]("admin.datarules.editor.group", "条件组")}} <span data-group-index></span></span>
-                <select class="form-select datarule-logic" data-group-logic><option value="AND">{{.["t"]("admin.datarules.editor.logic_and", "组内全部满足（AND）")}}</option><option value="OR">{{.["t"]("admin.datarules.editor.logic_or", "组内任一满足（OR）")}}</option></select>
-                <button type="button" class="btn btn-sm" data-rule-action="del-group">{{.["t"]("admin.datarules.editor.del_group", "删除本组")}}</button>
+                <span class="datarule-group-title">{{t("admin.datarules.editor.group", "条件组")}} <span data-group-index></span></span>
+                <select class="form-select datarule-logic" data-group-logic><option value="AND">{{t("admin.datarules.editor.logic_and", "组内全部满足（AND）")}}</option><option value="OR">{{t("admin.datarules.editor.logic_or", "组内任一满足（OR）")}}</option></select>
+                <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("admin.datarules.editor.del_group", "删除本组")}}</button>
             </div>
             <div data-group-rows></div>
-            <button type="button" class="btn btn-sm" data-rule-action="add-row">{{.["t"]("admin.datarules.editor.add_row", "+ 添加条件")}}</button>
+            <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("admin.datarules.editor.add_row", "+ 添加条件")}}</button>
         </fieldset>
     </template>
 </div>

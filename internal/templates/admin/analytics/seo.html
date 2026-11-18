@@ -2,10 +2,10 @@
    列表页标准骨架（评审规则 admin-ui-logic §7）：页头一行（标题 + ? 悬浮说明 + 工程选择），
    正文零说明文字，主区是标准表格卡；空状态、失败提示用统一形态。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ .["t"]("admin.seo.title", "SEO 控制台") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("admin.seo.title", "SEO 控制台") }}{{end}}
+{{block pageTitle()}}{{ t("admin.seo.title", "SEO 控制台") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.seo.title", "SEO 控制台") }}{{end}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{paths := .Paths}}
@@ -13,17 +13,17 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.seo.title", "SEO 控制台") }}</h1>
+                <h1>{{ t("admin.seo.title", "SEO 控制台") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.seo.subtitle", "查看当前站点的产物体检入口、热门路径与能力接入状态。") }}<br><br><strong>{{ .["t"]("admin.seo.pending.heading", "尚未接入的能力") }}</strong><br>{{ .["t"]("admin.seo.sources.unavailable", "来源统计当前不可用：analytics 已采集来源域，但只读聚合契约尚未提供来源排行。") }}<br>{{ .["t"]("admin.seo.site_files.unavailable", "sitemap / feed 实时状态当前不可用：publication 尚未提供只读状态契约。") }}<br>{{ .["t"]("admin.seo.external.unavailable", "外部搜索平台数据当前不可用：未配置 Search Console、Bing Webmaster Tools 等外部 API。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.seo.subtitle", "查看当前站点的产物体检入口、热门路径与能力接入状态。") }}<br><br><strong>{{ t("admin.seo.pending.heading", "尚未接入的能力") }}</strong><br>{{ t("admin.seo.sources.unavailable", "来源统计当前不可用：analytics 已采集来源域，但只读聚合契约尚未提供来源排行。") }}<br>{{ t("admin.seo.site_files.unavailable", "sitemap / feed 实时状态当前不可用：publication 尚未提供只读状态契约。") }}<br>{{ t("admin.seo.external.unavailable", "外部搜索平台数据当前不可用：未配置 Search Console、Bing Webmaster Tools 等外部 API。") }}</span>
                 </span>
             </div>
         </div>
         {{if len(.Projects) > 1}}
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
-                <label class="sr-only" for="seo-project">{{ .["t"]("admin.seo.label.project", "站点") }}</label>
+                <label class="sr-only" for="seo-project">{{ t("admin.seo.label.project", "站点") }}</label>
                 <select id="seo-project" name="project" class="form-select" onchange="this.form.submit()">
                     {{range _, project := .Projects}}
                     <option value="{{project.ID}}"{{if project.ID == selectedProject}} selected{{end}}>{{project.Name}}</option>
@@ -39,10 +39,10 @@
        JS 既不能从 form 往下找到结果区，也不该用全页 selector 误配别的卡。
        锚点放在共同的 <section> 上，查找只在它内部进行。 *}
     <section class="card card-body" data-seo-audit-scope>
-        <h2>{{ .["t"]("admin.seo.audit.title", "产物 SEO 体检") }}
+        <h2>{{ t("admin.seo.audit.title", "产物 SEO 体检") }}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ .["t"]("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{ t("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。") }}</span>
             </span>
         </h2>
         {{if isset(.Buttons["seo.audit"])}}
@@ -52,27 +52,27 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="action-row">
-                <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == ""}} disabled{{end}}>{{ .["t"]("admin.seo.audit.run", "运行当前站点体检") }}</button>
+                <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == ""}} disabled{{end}}>{{ t("admin.seo.audit.run", "运行当前站点体检") }}</button>
             </div>
             <p data-write-status role="status" hidden></p>
         </form>
         <div class="stack" data-seo-audit-result role="region" aria-live="polite">
-            {{placeholderTitle := tr("admin.seo.audit.placeholder", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
-            {{placeholderDesc := tr("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
+            {{placeholderTitle := t("admin.seo.audit.placeholder", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
+            {{placeholderDesc := t("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
             {{include "../partials/empty_state.html" map("title", placeholderTitle, "desc", placeholderDesc)}}
         </div>
         {{else}}
-        <p class="badge badge-warning">{{ .["t"]("admin.seo.audit.no_permission", "需要 SEO 体检权限才能运行检查。") }}</p>
+        <p class="badge badge-warning">{{ t("admin.seo.audit.no_permission", "需要 SEO 体检权限才能运行检查。") }}</p>
         {{end}}
     </section>
 
     {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
     <section class="card list-card">
         <div class="card-header">
-            <span class="card-title">{{ .["t"]("admin.seo.paths.title", "热门路径") }}</span>
+            <span class="card-title">{{ t("admin.seo.paths.title", "热门路径") }}</span>
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ .["t"]("admin.seo.paths.eyebrow", "近 30 天") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{ t("admin.seo.paths.eyebrow", "近 30 天") }}</span>
             </span>
         </div>
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
@@ -80,7 +80,7 @@
         {{if .HasPaths}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
-                <thead><tr><th>{{ .["t"]("admin.seo.paths.col.path", "路径") }}</th><th>{{ .["t"]("admin.seo.paths.col.views", "浏览") }}</th><th>{{ .["t"]("admin.seo.paths.col.visitors", "访客") }}</th></tr></thead>
+                <thead><tr><th>{{ t("admin.seo.paths.col.path", "路径") }}</th><th>{{ t("admin.seo.paths.col.views", "浏览") }}</th><th>{{ t("admin.seo.paths.col.visitors", "访客") }}</th></tr></thead>
                 <tbody>
                 {{range _, item := paths}}
                 <tr><td><code>{{item.Path}}</code></td><td>{{item.Views}}</td><td>{{item.Visitors}}</td></tr>
@@ -92,9 +92,9 @@
         {* 空态动作指向该页真正的下一步：这一栏只是「近 30 天路径」的摘要，
            没有数据时更该去看更全的访问统计（那里还有按天 / 来源 / 设备 / 语言）。
            选了工程才带 project 参数 —— 不带会落到统计页的默认工程上，等于换了个站点看。 *}
-        {{pathsEmptyTitle := tr("admin.seo.paths.empty", "当前站点还没有可展示的访问数据。")}}
-        {{pathsEmptyDesc := tr("admin.seo.paths.empty_desc", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
-        {{pathsEmptyLabel := tr("admin.seo.paths.empty.action", "去访问统计")}}
+        {{pathsEmptyTitle := t("admin.seo.paths.empty", "当前站点还没有可展示的访问数据。")}}
+        {{pathsEmptyDesc := t("admin.seo.paths.empty_desc", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
+        {{pathsEmptyLabel := t("admin.seo.paths.empty.action", "去访问统计")}}
         {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "desc", pathsEmptyDesc, "actionHref", "/admin/analytics" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
     </section>

@@ -15,26 +15,26 @@
 {{extends "../layout.html"}}
 
 {{import "../partials/bulk_bar.html"}}
-{{block pageTitle()}}{{ .["t"]("admin.comment.menu", "评论审核") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("admin.comment.menu", "评论审核") }}{{end}}
+{{block pageTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ tr("admin.comment.menu", "评论审核") }}</h1>
+                <h1>{{ t("admin.comment.menu", "评论审核") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ tr("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ tr("admin.comment.hint", "评论按「站点工程 + 实体」隔离；只有「已通过」的评论会出现在公开页面上。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.comment.hint", "评论按「站点工程 + 实体」隔离；只有「已通过」的评论会出现在公开页面上。") }}</span>
                 </span>
             </div>
         </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/comments">
-                <label class="sr-only" for="cm-project">{{ tr("admin.common.field.project", "站点工程") }}</label>
+                <label class="sr-only" for="cm-project">{{ t("admin.common.field.project", "站点工程") }}</label>
                 <select class="form-select" id="cm-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -46,37 +46,37 @@
     </header>
 
     {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
-    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ tr("admin.comment.load_failed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
-    {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ tr("admin.comment.no_project", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
+    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.load_failed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
+    {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.no_project", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
     <section class="card">
         <form method="get" action="/admin/comments" class="filter-bar">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <label class="sr-only" for="cm-f-status">{{ tr("admin.comment.filter.status", "状态") }}</label>
+            <label class="sr-only" for="cm-f-status">{{ t("admin.comment.filter.status", "状态") }}</label>
             <select class="form-select" id="cm-f-status" name="status">
                 {{range _, o := .StatusOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
                 {{end}}
             </select>
-            <label class="sr-only" for="cm-f-entity">{{ tr("admin.comment.filter.entity_type", "实体类型") }}</label>
+            <label class="sr-only" for="cm-f-entity">{{ t("admin.comment.filter.entity_type", "实体类型") }}</label>
             <select class="form-select" id="cm-f-entity" name="entityType">
                 {{range _, o := .EntityOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
                 {{end}}
             </select>
-            <label class="sr-only" for="cm-f-keyword">{{ tr("admin.comment.filter.keyword", "关键词") }}</label>
+            <label class="sr-only" for="cm-f-keyword">{{ t("admin.comment.filter.keyword", "关键词") }}</label>
             <input type="text" class="form-input" id="cm-f-keyword" name="keyword" value="{{.FilterKeyword}}"
-                   placeholder="{{ tr("admin.comment.filter.keyword", "关键词") }}">
-            <button type="submit" class="btn">{{ tr("admin.comment.filter.search", "筛选") }}</button>
-            <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ tr("admin.comment.filter.reset", "重置") }}</a>
+                   placeholder="{{ t("admin.comment.filter.keyword", "关键词") }}">
+            <button type="submit" class="btn">{{ t("admin.comment.filter.search", "筛选") }}</button>
+            <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ t("admin.comment.filter.reset", "重置") }}</a>
         </form>
     </section>
 
     {* ===== 列表 ===== *}
     <section class="card list-card">
         <div class="card-header">
-            <span class="card-title">{{ tr("admin.comment.menu", "评论审核") }}{{if .Total > 0}}（{{.Total}}）{{end}}</span>
+            <span class="card-title">{{ t("admin.comment.menu", "评论审核") }}{{if .Total > 0}}（{{.Total}}）{{end}}</span>
         </div>
         <form data-write hx-post="/api/comment/review" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
@@ -84,37 +84,37 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if isset(.Buttons["comment.review"])}}
-            {{yield bulkBarOpen(count=tr("admin.common.bulk.selected", "已选 {n} 项"))}}
-                <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{tr("admin.comment.action.approve", "通过")}}</button>
+            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+                <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("admin.comment.action.approve", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
-                        hx-post="/api/comment/review" hx-confirm="{{tr("admin.comment.confirmReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{tr("admin.comment.action.reject", "驳回")}}</button>
+                        hx-post="/api/comment/review" hx-confirm="{{t("admin.comment.confirmReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("admin.comment.action.reject", "驳回")}}</button>
             {{yield bulkBarClose()}}
-            <noscript><p class="form-hint">{{tr("admin.comment.write.noJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
+            <noscript><p class="form-hint">{{t("admin.comment.write.noJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
             {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
                 <thead><tr>
-                    {{if isset(.Buttons["comment.review"])}}<th class="col-check"><span class="sr-only">{{ tr("admin.common.bulk.selectAll", "全选") }}</span></th>{{end}}
-                    <th>{{ tr("admin.comment.col.body", "内容") }}</th>
-                    <th>{{ tr("admin.comment.col.entity", "评论对象") }}</th>
-                    <th>{{ tr("admin.comment.col.author", "评论人") }}</th>
-                    <th>{{ tr("admin.comment.col.status", "状态") }}</th>
-                    <th>{{ tr("admin.comment.col.time", "提交时间") }}</th>
-                    <th class="col-actions">{{ tr("admin.comment.col.actions", "操作") }}</th>
+                    {{if isset(.Buttons["comment.review"])}}<th class="col-check"><span class="sr-only">{{ t("admin.common.bulk.selectAll", "全选") }}</span></th>{{end}}
+                    <th>{{ t("admin.comment.col.body", "内容") }}</th>
+                    <th>{{ t("admin.comment.col.entity", "评论对象") }}</th>
+                    <th>{{ t("admin.comment.col.author", "评论人") }}</th>
+                    <th>{{ t("admin.comment.col.status", "状态") }}</th>
+                    <th>{{ t("admin.comment.col.time", "提交时间") }}</th>
+                    <th class="col-actions">{{ t("admin.comment.col.actions", "操作") }}</th>
                 </tr></thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{if isset(.Buttons["comment.review"])}}7{{else}}6{{end}}" class="cell-wrap">
-                    {{include "../partials/empty_state.html" map("title", tr("admin.comment.empty", "没有符合条件的评论。"), "desc", tr("admin.comment.empty_hint", "换一个筛选条件，或等访客提交新的评论。"))}}
+                    {{include "../partials/empty_state.html" map("title", t("admin.comment.empty", "没有符合条件的评论。"), "desc", t("admin.comment.empty_hint", "换一个筛选条件，或等访客提交新的评论。"))}}
                 </td></tr>
                 {{end}}
                 {{range _, r := .Rows}}
                 <tr>
                     {{if isset(.Buttons["comment.review"])}}
-                    <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ tr("admin.common.bulk.selectRow", "选择该行") }}"></td>
+                    <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
                     {{end}}
                     <td class="cell-wrap">
-                        {{if r.IsReply}}<span class="badge">{{ tr("admin.comment.replyBadge", "回复") }}</span>{{end}}
+                        {{if r.IsReply}}<span class="badge">{{ t("admin.comment.replyBadge", "回复") }}</span>{{end}}
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
                     <td class="cell-wrap">

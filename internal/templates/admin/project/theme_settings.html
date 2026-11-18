@@ -7,27 +7,27 @@
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
 {{block body()}}
-{{tr := .["t"]}}
-{{tf := .["tf"]}}
+
+
 <div class="stack theme-settings-page">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}</h1>
+                <h1>{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.theme_settings.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.theme_settings.notes", "所有设计令牌保存后合入该主题下全部页面的文档（settings.theme），构建产物注入 :root CSS 变量（--sky-c-* 色板、--sky-heading-* / --sky-body-* / --sky-link-* 排版、--sky-btn-* 按钮、--sky-radius / --sky-border-* / --sky-shadow 表面、--sky-tr-duration / --sky-easing 动效）——组件中 var(--sky-*) 全局生效；已发布页面需重新构建才会带新主题。页眉/页脚块在构建页面时编译期内联进产物（访问面保持纯静态），保存后该主题下页面将标记为待重建。没有候选块？先到「全局块」新建页眉/页脚块。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.theme_settings.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.theme_settings.notes", "所有设计令牌保存后合入该主题下全部页面的文档（settings.theme），构建产物注入 :root CSS 变量（--sky-c-* 色板、--sky-heading-* / --sky-body-* / --sky-link-* 排版、--sky-btn-* 按钮、--sky-radius / --sky-border-* / --sky-shadow 表面、--sky-tr-duration / --sky-easing 动效）——组件中 var(--sky-*) 全局生效；已发布页面需重新构建才会带新主题。页眉/页脚块在构建页面时编译期内联进产物（访问面保持纯静态），保存后该主题下页面将标记为待重建。没有候选块？先到「全局块」新建页眉/页脚块。") }}</span>
                 </span>
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/admin/themes?project={{.ProjectID}}">{{ .["t"]("admin.theme_settings.back", "返回列表") }}</a>
+            <a class="btn" href="/admin/themes?project={{.ProjectID}}">{{ t("admin.theme_settings.back", "返回列表") }}</a>
             {* 页头主行动：本页 52 个字段、2.2 屏，保存按钮原先只落在表单底部
                （实测 saveBtnTop=2.12 屏、滚 1.21 屏才够得着）—— 改一个颜色要先把页面拉到底。
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
-            <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ .["t"]("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
+            <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
         </div>
     </header>
 
@@ -36,7 +36,7 @@
        「部分成功」（整站刷新失败）不再回带本页 —— 走 shell.RenderJump 渲染整页提示（见 project_jump.go）。
        isset 包裹是硬要求：本模板会被不带该键的渲染路径复用（如模板结构测试）。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{tf(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
     <section class="card card-body">
@@ -64,8 +64,8 @@
                组里全是可编辑字段，所以默认全开；折叠是给「我不想看这一组」用的，不是省版面用的。 *}
             <details class="section-fold" open>
                 <summary>
-                    <span class="fold-title">{{tr(g.TitleKey, g.TitleFallback)}}</span>
-                    <span class="fold-note">{{len(g.Fields)}} {{ .["t"]("admin.theme_settings.group_items", "项") }}</span>
+                    <span class="fold-title">{{t(g.TitleKey, g.TitleFallback)}}</span>
+                    <span class="fold-note">{{len(g.Fields)}} {{ t("admin.theme_settings.group_items", "项") }}</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
@@ -80,22 +80,22 @@
                    两个键都用 isset 包裹：直接渲染本模板的单测不带它们，缺键会让整页从这一行起断掉。 *}
                 <div class="form-field">
                     {{if f.Kind == "select"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{tr(f.LabelKey, f.LabelFallback)}}</label>
+                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
                     <select id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-select"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                        {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{tr(o.LabelKey, o.LabelFallback)}}</option>{{end}}
+                        {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}
                     </select>
                     {{else if f.Kind == "datalist"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{tr(f.LabelKey, f.LabelFallback)}}</label>
+                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
                     <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" list="theme-dl-{{f.Name}}" value="{{f.Value}}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                    <datalist id="theme-dl-{{f.Name}}">{{range _, o := f.Options}}<option value="{{o.Value}}">{{tr(o.LabelKey, o.LabelFallback)}}</option>{{end}}</datalist>
+                    <datalist id="theme-dl-{{f.Name}}">{{range _, o := f.Options}}<option value="{{o.Value}}">{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}</datalist>
                     {{else if f.Kind == "color"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{tr(f.LabelKey, f.LabelFallback)}}</label>
-                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" data-color-field value="{{f.Value}}" placeholder="{{ .["t"]("admin.theme_settings.color_placeholder", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
+                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
+                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" data-color-field value="{{f.Value}}" placeholder="{{ t("admin.theme_settings.color_placeholder", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
                     {{else}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{tr(f.LabelKey, f.LabelFallback)}}</label>
+                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
                     <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" value="{{f.Value}}"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
                     {{end}}
-                    {{if isset(f.Invalid)}}{{if f.Invalid}}<p class="form-error" role="alert">{{tr(f.ErrorKey, f.ErrorFallback)}}</p>{{end}}{{end}}
+                    {{if isset(f.Invalid)}}{{if f.Invalid}}<p class="form-error" role="alert">{{t(f.ErrorKey, f.ErrorFallback)}}</p>{{end}}{{end}}
                 </div>
                 {{end}}
                 </div>
@@ -106,8 +106,8 @@
             {* 全局块绑定：高频（改一次颜色往往连带调页眉页脚），默认展开；3 个 select 都是可编辑字段。 *}
             <details class="section-fold" open>
                 <summary>
-                    <span class="fold-title">{{ .["t"]("admin.theme_settings.global_blocks", "全局页眉 / 页脚块") }}</span>
-                    <span class="fold-note">{{ .["t"]("admin.theme_settings.global_blocks_note", "3 项 —— 构建期内联进产物") }}</span>
+                    <span class="fold-title">{{ t("admin.theme_settings.global_blocks", "全局页眉 / 页脚块") }}</span>
+                    <span class="fold-note">{{ t("admin.theme_settings.global_blocks_note", "3 项 —— 构建期内联进产物") }}</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
@@ -115,34 +115,34 @@
                    同一条链路，同一个块、不复制）。链接只由**候选里真正选中的那条 option** 生成 ——
                    候选外的 id 渲染成不可点击的 button，页面不替后端猜 id。 *}
                 <div class="form-field">
-                    <label class="form-label" for="tsf-headerBlockId">{{ .["t"]("admin.theme_settings.header_block", "页眉块") }}</label>
+                    <label class="form-label" for="tsf-headerBlockId">{{ t("admin.theme_settings.header_block", "页眉块") }}</label>
                     <select id="tsf-headerBlockId" name="headerBlockId" class="form-select">
                         {{range _, b := .HeaderBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .HeaderBlockID}}selected{{end}}>{{tr(b.NameKey, b.NameFallback)}}</option>
+                        <option value="{{b.ID}}" {{if b.ID == .HeaderBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
                         {{end}}
                     </select>
                     {{chosen := ""}}{{range _, b := .HeaderBlocks}}{{if b.ID == .HeaderBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="headerBlockId" data-customize-empty-title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
+                    <div class="form-inline" data-block-customize="headerBlockId" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
                         {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</a>
+                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
                         {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
                         {{end}}
                     </div>
                 </div>
                 <div class="form-field">
-                    <label class="form-label" for="tsf-footerBlockId">{{ .["t"]("admin.theme_settings.footer_block", "页脚块") }}</label>
+                    <label class="form-label" for="tsf-footerBlockId">{{ t("admin.theme_settings.footer_block", "页脚块") }}</label>
                     <select id="tsf-footerBlockId" name="footerBlockId" class="form-select">
                         {{range _, b := .FooterBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .FooterBlockID}}selected{{end}}>{{tr(b.NameKey, b.NameFallback)}}</option>
+                        <option value="{{b.ID}}" {{if b.ID == .FooterBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
                         {{end}}
                     </select>
                     {{chosen := ""}}{{range _, b := .FooterBlocks}}{{if b.ID == .FooterBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="footerBlockId" data-customize-empty-title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
+                    <div class="form-inline" data-block-customize="footerBlockId" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
                         {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</a>
+                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
                         {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
                         {{end}}
                     </div>
                 </div>
@@ -151,18 +151,18 @@
                    服务端 selected 走 AnnouncementBlockID（= slots.announcement）；前端回填脚本按同一 name 再兜一次。
                    自定义入口同上：选中就编辑同一个块，不复制。 *}
                 <div class="form-field">
-                    <label class="form-label" for="tsf-slots-announcement">{{ .["t"]("admin.theme_settings.announcement_block", "公告条块") }}</label>
+                    <label class="form-label" for="tsf-slots-announcement">{{ t("admin.theme_settings.announcement_block", "公告条块") }}</label>
                     <select id="tsf-slots-announcement" name="slots.announcement" class="form-select">
                         {{range _, b := .AnnouncementBlocks}}
-                        <option value="{{b.ID}}" {{if b.ID == .AnnouncementBlockID}}selected{{end}}>{{tr(b.NameKey, b.NameFallback)}}</option>
+                        <option value="{{b.ID}}" {{if b.ID == .AnnouncementBlockID}}selected{{end}}>{{t(b.NameKey, b.NameFallback)}}</option>
                         {{end}}
                     </select>
                     {{chosen := ""}}{{range _, b := .AnnouncementBlocks}}{{if b.ID == .AnnouncementBlockID}}{{chosen = b.ID}}{{end}}{{end}}
-                    <div class="form-inline" data-block-customize="slots.announcement" data-customize-empty-title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
+                    <div class="form-inline" data-block-customize="slots.announcement" data-customize-empty-title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}">
                         {{if chosen}}
-                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</a>
+                        <a class="btn btn-sm btn-secondary" href="{{queryURL("/workbench", "block", chosen)}}" data-block-customize-link>{{ t("admin.theme_settings.customize", "自定义") }}</a>
                         {{else}}
-                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ .["t"]("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ .["t"]("admin.theme_settings.customize", "自定义") }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" title="{{ t("admin.theme_settings.customize_empty", "先选一个块再自定义") }}" data-block-customize-empty>{{ t("admin.theme_settings.customize", "自定义") }}</button>
                         {{end}}
                     </div>
                 </div>
@@ -176,8 +176,8 @@
                与之相对，含可编辑字段的组一律默认展开（收起会让用户看不见却照常提交旧值）。 *}
             <details class="section-fold">
                 <summary>
-                    <span class="fold-title">{{ .["t"]("admin.theme_settings.structure_templates", "结构模板（页眉 / 页脚）") }}</span>
-                    <span class="fold-note">{{ .["t"]("admin.theme_settings.structure_templates_note", "2 项 —— 构建期优先于块") }}</span>
+                    <span class="fold-title">{{ t("admin.theme_settings.structure_templates", "结构模板（页眉 / 页脚）") }}</span>
+                    <span class="fold-note">{{ t("admin.theme_settings.structure_templates_note", "2 项 —— 构建期优先于块") }}</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
@@ -186,25 +186,25 @@
                        候选里带「当前生效」标注：多套并存时最要紧的就是看出哪套真的在生效。
                        后缀是**事实**（SuffixKey/SuffixFallback），在本模板拼在模板名之后并取词。 *}
                     <div class="form-field">
-                        <label class="form-label" for="tsf-headerTemplateId">{{ .["t"]("admin.theme_settings.header_template", "页眉模板") }}</label>
+                        <label class="form-label" for="tsf-headerTemplateId">{{ t("admin.theme_settings.header_template", "页眉模板") }}</label>
                         <select id="tsf-headerTemplateId" name="headerTemplateId" class="form-select">
-                            <option value="">{{ .["t"]("admin.theme_settings.structure_none", "（不绑定，用上面的页眉块）") }}</option>
+                            <option value="">{{ t("admin.theme_settings.structure_none", "（不绑定，用上面的页眉块）") }}</option>
                             {{if isset(.HeaderTemplateOptions)}}{{range _, o := .HeaderTemplateOptions}}
-                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{tr(o.SuffixKey, o.SuffixFallback)}}</option>
+                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
                             {{end}}{{end}}
                         </select>
                     </div>
                     <div class="form-field">
-                        <label class="form-label" for="tsf-footerTemplateId">{{ .["t"]("admin.theme_settings.footer_template", "页脚模板") }}</label>
+                        <label class="form-label" for="tsf-footerTemplateId">{{ t("admin.theme_settings.footer_template", "页脚模板") }}</label>
                         <select id="tsf-footerTemplateId" name="footerTemplateId" class="form-select">
-                            <option value="">{{ .["t"]("admin.theme_settings.structure_none_footer", "（不绑定，用上面的页脚块）") }}</option>
+                            <option value="">{{ t("admin.theme_settings.structure_none_footer", "（不绑定，用上面的页脚块）") }}</option>
                             {{if isset(.FooterTemplateOptions)}}{{range _, o := .FooterTemplateOptions}}
-                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{tr(o.SuffixKey, o.SuffixFallback)}}</option>
+                            <option value="{{o.ID}}" {{if o.Selected}}selected{{end}}>{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
                             {{end}}{{end}}
                         </select>
                     </div>
                 </div>
-                <p class="text-mute text-sm">{{ .["t"]("admin.theme_settings.structure_hint", "结构模板在构建时优先于上面的块；模板未绑定或解析失败时回退到块，页眉不会因此消失。同一类型只允许一套生效，「设为生效」在内容模板列表页。") }}</p>
+                <p class="text-mute text-sm">{{ t("admin.theme_settings.structure_hint", "结构模板在构建时优先于上面的块；模板未绑定或解析失败时回退到块，页眉不会因此消失。同一类型只允许一套生效，「设为生效」在内容模板列表页。") }}</p>
                 </div>
             </details>
             {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段），
@@ -221,7 +221,7 @@
             {{end}}
 
             <div class="form-inline theme-actions">
-                <button type="submit" class="btn btn-primary">{{ .["t"]("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
+                <button type="submit" class="btn btn-primary">{{ t("admin.theme_settings.save", "保存并应用到该主题页面") }}</button>
             </div>
         </form>
     </section>

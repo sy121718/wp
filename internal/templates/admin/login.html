@@ -9,7 +9,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ .["t"]("shell.login.title", "登录") }} — go_wp {{ .["t"]("shell.brand", "管理后台") }}</title>
+    <title>{{ t("shell.login.title", "登录") }} — go_wp {{ t("shell.brand", "管理后台") }}</title>
     <script>
         {* 防止主题闪烁：在 CSS 加载前就从 localStorage 读取主题 *}
         (function() {
@@ -84,12 +84,12 @@
 <body>
     <div class="login-card">
         <div class="login-brand">go<span>_wp</span></div>
-        <div class="login-sub">{{ .["t"]("shell.brand", "管理后台") }}</div>
+        <div class="login-sub">{{ t("shell.brand", "管理后台") }}</div>
         {* ===== 语言切换（登录前）：/admin/lang 走会话鉴权（未登录 401），
                故登录页用 ?lang= 查询参数切换（requestLanguage 第 2 优先级），链接即刷新。
                登录后由后台外壳的语言下拉写 Cookie 持久化。 *}
         {{if .["langs"]}}
-        <div class="login-lang" role="group" aria-label="{{ .["t"]("shell.lang.label", "语言") }}">
+        <div class="login-lang" role="group" aria-label="{{ t("shell.lang.label", "语言") }}">
             {{range _, l := .["langs"]}}
             {{if l.Active}}
             <span class="lang-link is-active" aria-current="true">{{l.Label}}</span>
@@ -100,36 +100,36 @@
         </div>
         {{end}}
         <form id="login-form"
-              data-msg-failed="{{ .["t"]("shell.login.failed", "登录失败") }}"
-              data-msg-network="{{ .["t"]("shell.login.network_error", "网络异常，请重试") }}">
+              data-msg-failed="{{ t("shell.login.failed", "登录失败") }}"
+              data-msg-network="{{ t("shell.login.network_error", "网络异常，请重试") }}">
             <div class="login-field">
-                <label for="username">{{ .["t"]("shell.login.username", "用户名") }}</label>
+                <label for="username">{{ t("shell.login.username", "用户名") }}</label>
                 <input class="form-input" id="username" name="username" type="text" autocomplete="username" required>
             </div>
             <div class="login-field">
-                <label for="password">{{ .["t"]("shell.login.password", "密码") }}</label>
+                <label for="password">{{ t("shell.login.password", "密码") }}</label>
                 <input class="form-input" id="password" name="password" type="password" autocomplete="current-password" required>
             </div>
             <div class="login-field">
-                <label for="captcha">{{ .["t"]("shell.login.captcha", "验证码") }}</label>
+                <label for="captcha">{{ t("shell.login.captcha", "验证码") }}</label>
                 <div class="captcha-row">
                     <input class="form-input" id="captcha" name="captcha" type="text" maxlength="10" autocomplete="off" required>
                     {* 服务端渲染了验证码图则直接展示；点击图片或图缺失时经 /api/captcha 刷新 *}
                     {* JS 文案经 data-msg-* 下发（属性转义安全，避免在 script 内拼接被 HTML 转义的字符串）；
                        占位符 %s 由 JS 用 replace 填充。 *}
                     <img id="captcha-img" class="captcha-img" src="{{ .["captcha_image"] }}"
-                         alt="{{ .["t"]("shell.login.captcha", "验证码") }}"
-                         title="{{ .["t"]("shell.login.captcha_refresh", "点击刷新") }}"
-                         data-msg-busy="{{ .["t"]("shell.login.captcha_busy", "验证码刷新过于频繁，请稍后再试") }}"
-                         data-msg-ttl="{{ .["t"]("shell.login.captcha_ttl", "点击刷新（%s 秒内有效）") }}"
-                         data-msg-failed="{{ .["t"]("shell.login.captcha_failed", "验证码加载失败，请重试") }}">
+                         alt="{{ t("shell.login.captcha", "验证码") }}"
+                         title="{{ t("shell.login.captcha_refresh", "点击刷新") }}"
+                         data-msg-busy="{{ t("shell.login.captcha_busy", "验证码刷新过于频繁，请稍后再试") }}"
+                         data-msg-ttl="{{ t("shell.login.captcha_ttl", "点击刷新（%s 秒内有效）") }}"
+                         data-msg-failed="{{ t("shell.login.captcha_failed", "验证码加载失败，请重试") }}">
                 </div>
             </div>
             {* 服务端已生成验证码（captcha_image/captcha_id 同时下发）：必须把 id 一并写入隐藏域，
                否则首屏图片对应的 id 丢失，用户不点一次图片刷新就必然带着空 captcha_id 提交。
                链式索引写法对 map 缺 key 安全（JS 侧仍会在刷新时覆盖）。 *}
             <input type="hidden" name="captcha_id" id="captcha-id" value="{{ .["captcha_id"] }}">
-            <button class="login-btn" type="submit">{{ .["t"]("shell.login.submit", "登 录") }}</button>
+            <button class="login-btn" type="submit">{{ t("shell.login.submit", "登 录") }}</button>
             <div class="login-msg" id="login-msg" role="alert" aria-live="polite" tabindex="-1"></div>
         </form>
 
@@ -139,8 +139,8 @@
            与 layout 里 {{ .["csrf_token"] }} 同一原因。 *}
         {{if .["DevLogin"]}}
         <p class="text-sm text-mute" style="margin-top:14px;text-align:center;line-height:1.7">
-          <a href="/admin/dev-login?to=/admin">{{ .["t"]("shell.login.dev_login", "开发环境一键登录") }}</a><br>
-          <span class="text-xs">{{ .["t"]("shell.login.dev_login_hint", "免密码，仅本机可访问；release 模式不提供") }}</span>
+          <a href="/admin/dev-login?to=/admin">{{ t("shell.login.dev_login", "开发环境一键登录") }}</a><br>
+          <span class="text-xs">{{ t("shell.login.dev_login_hint", "免密码，仅本机可访问；release 模式不提供") }}</span>
         </p>
         {{end}}
     </div>

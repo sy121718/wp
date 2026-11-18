@@ -26,6 +26,17 @@ func groupDRenderScope() RenderScope {
 func groupDRenderScopeFor(lang string) RenderScope {
 	return RenderScope{
 		Lang: lang, Translate: TranslateFunc(lang),
+		TranslateArgs: func(key, fallback string, args []string) string {
+			text := TranslateFunc(lang)(key, fallback)
+			if len(args) == 0 {
+				return text
+			}
+			values := make([]any, len(args))
+			for i, arg := range args {
+				values[i] = arg
+			}
+			return fmt.Sprintf(text, values...)
+		},
 		TranslateNamed: func(key, fallback string, args map[string]any) string {
 			params := make(map[string]string, len(args))
 			for k, v := range args {
@@ -41,7 +52,7 @@ func groupDData(extra map[string]any) map[string]any {
 	d := map[string]any{
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"),
 		"title": "组D", "t": scope.Translate, "csrf_token": "tok",
-		"tn": scope.TranslateNamed,
+		"tn":      scope.TranslateNamed,
 		"PermSet": map[string]bool{},
 
 		"Buttons": map[string]any{

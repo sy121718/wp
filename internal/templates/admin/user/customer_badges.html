@@ -13,18 +13,18 @@
    未知取值一律落 mute：宁可显示得平淡，也不要把不认识的状态渲染成成功或失败。
 
    用法：{{import "customer_badges.html"}} 之后 {{yield customerStatusBadge(status=r.Status, ...)}}。
-   tr 是 per-request 取词闭包（.["t"]），必须由调用点传进来 —— 全局函数读不到请求上下文。
+   tr 是 per-request 取词闭包（t），必须由调用点传进来 —— 全局函数读不到请求上下文。
 
    **每个 block 的块体都写成一行**：yield 会把块体的首尾换行一起输出，行内调用
    （`<h2>{{displayName}} {{yield customerStatusBadge(...)}}</h2>`）会因此在展示名与徽章之间
    多出一个空行 —— 视觉上被 HTML 折叠成空格，但相邻文本节点的断言（渲染测试）会当场红。 *}
 
-{{block customerStatusBadge(status, labelKey, labelFallback, tr)}}{{tone := "mute"}}{{if status == 1}}{{tone = "ok"}}{{else if status == 0}}{{tone = "danger"}}{{else if status == 2}}{{tone = "warn"}}{{end}}<span class="badge badge-{{tone}}">{{tr(labelKey, labelFallback)}}</span>{{end}}
+{{block customerStatusBadge(status, labelKey, labelFallback, tr)}}{{tone := "mute"}}{{if status == 1}}{{tone = "ok"}}{{else if status == 0}}{{tone = "danger"}}{{else if status == 2}}{{tone = "warn"}}{{end}}<span class="badge badge-{{tone}}">{{t(labelKey, labelFallback)}}</span>{{end}}
 
-{{block customerVerifyBadge(verified, labelKey, labelFallback, tr)}}{{tone := "warn"}}{{if verified}}{{tone = "ok"}}{{end}}<span class="badge badge-{{tone}}">{{tr(labelKey, labelFallback)}}</span>{{end}}
+{{block customerVerifyBadge(verified, labelKey, labelFallback, tr)}}{{tone := "warn"}}{{if verified}}{{tone = "ok"}}{{end}}<span class="badge badge-{{tone}}">{{t(labelKey, labelFallback)}}</span>{{end}}
 
-{{block customerFilterTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "active"}}{{tone = "ok"}}{{else if tab.Key == "disabled"}}{{tone = "danger"}}{{else if tab.Key == "pending"}}{{tone = "warn"}}{{else if tab.Key == "locked"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tr=tr, tone=tone)}}{{end}}
+{{block customerFilterTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "active"}}{{tone = "ok"}}{{else if tab.Key == "disabled"}}{{tone = "danger"}}{{else if tab.Key == "pending"}}{{tone = "warn"}}{{else if tab.Key == "locked"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tone=tone)}}{{end}}
 
-{{block customerRfmSegmentTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "vip"}}{{tone = "ok"}}{{else if tab.Key == "potential"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tr=tr, tone=tone)}}{{end}}
+{{block customerRfmSegmentTab(tab, tr)}}{{tone := "mute"}}{{if tab.Key == "vip"}}{{tone = "ok"}}{{else if tab.Key == "potential"}}{{tone = "info"}}{{end}}{{yield customerTabAnchor(tab=tab, tone=tone)}}{{end}}
 
-{{block customerTabAnchor(tab, tr, tone)}}<a class="badge badge-{{tone}}" href="{{tab.URL}}"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{tr(tab.LabelKey, tab.Label)}}</strong>{{else}}{{tr(tab.LabelKey, tab.Label)}}{{end}} {{tab.Count}}</a>{{end}}
+{{block customerTabAnchor(tab, tone)}}<a class="badge badge-{{tone}}" href="{{tab.URL}}"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{t(tab.LabelKey, tab.Label)}}</strong>{{else}}{{t(tab.LabelKey, tab.Label)}}{{end}} {{tab.Count}}</a>{{end}}

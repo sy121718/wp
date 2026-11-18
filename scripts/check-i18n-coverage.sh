@@ -81,9 +81,9 @@ t_call = re.compile(
 # 动态 key 的合法形态：key 本身是 Controller 交来的业务消息事实（如 .Key = MsgSaved），
 # 模板只提供兜底文案 —— `t(.Key, "已保存")`。这不是「硬编码文案」，是消息事实出口；
 # 但扫描只能看到变量，因此单独认这种「取词函数 + 首个参数是变量、第二个是字面量」的调用。
-t_call_dynamic = re.compile(r'(?:\.\["t"\]|\bt[fn]?)\(\s*\.?[A-Za-z_][A-Za-z0-9_.]*\s*,\s*"')
+t_call_dynamic = re.compile(r'\bt\(\s*\.?[A-Za-z_][A-Za-z0-9_.]*\s*,\s*"')
 # 兜底形态：不带兜底文案的取词调用（t("key") / .["t"]("key")）。
-t_call_bare = re.compile(r'(?:\.\["t"\]|\btr)\(')
+t_call_bare = re.compile(r'(?:^|[^\w.])t\s*\(')
 rows = []
 # **admin/ 必须递归**：admin/ 已按后端模块分子目录（admin/<模块>/x.html，根下只剩 layout / login /
 # dashboard 三个壳页面）。写成 `admin/*.html` 会静默缩水成「只查 3 个文件」—— 门禁照样绿，

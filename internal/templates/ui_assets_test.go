@@ -2,7 +2,6 @@ package templates
 
 import (
 	"io/fs"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"regexp"
@@ -11,7 +10,7 @@ import (
 )
 
 func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
-	renderer := NewJetHTMLRender(".", true)
+	set := newAdminTitleSet(t)
 	for _, tc := range []struct {
 		isBlock, isTemplate bool
 		previewQS           string
@@ -20,16 +19,14 @@ func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 		{true, false, ""},
 		{false, true, "template=t1&entityType=product&entityId=e1&editor=1"},
 	} {
-		recorder := httptest.NewRecorder()
-		err := renderer.Instance("workbench/layout.html", map[string]any{
+		html, err := render(t, set, "workbench/layout", map[string]any{
 			"title": "控件检查", "csrf_token": "test", "jsVer": "test",
 			"isBlock": tc.isBlock, "isTemplate": tc.isTemplate, "previewQS": tc.previewQS,
 			"pageId": "test-page", "document": `{}`, "meta": `{}`, "schemas": `{}`,
-		}).Render(recorder)
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		html := recorder.Body.String()
 		for _, want := range []string{`<body class="wb-body">`, `id="wb-main"`, `id="inspector-panel"`, `id="wb-canvas"`, `id="wb-save-draft"`, `id="wb-bootstrap"`, `/static/css/ui.css`} {
 			if !strings.Contains(html, want) {
 				t.Errorf("工作台整页缺少 %s", want)

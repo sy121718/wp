@@ -2,27 +2,23 @@ package templates
 
 import (
 	"context"
-	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/gin-gonic/gin"
 
 	"go_wp/pkg/uispec"
 )
 
 func renderBlocks(t *testing.T, views []uispec.View) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	rec := httptest.NewRecorder()
 	// ui_blocks 的空态走页面全局 t（页面上由 adminui 注入）：
 	// 测试里给一个只返回兜底的取词函数，与真实渲染同形。
-	data := gin.H{"Views": views, "t": func(_, fallback string) string { return fallback }}
-	if err := NewJetHTMLRender(".", true).Instance("admin/ai/ui_blocks", data).Render(rec); err != nil {
+	data := map[string]any{"Views": views, "t": func(_, fallback string) string { return fallback }}
+	out, err := render(t, newAdminTitleSet(t), "admin/ai/ui_blocks", data)
+	if err != nil {
 		t.Fatalf("spec 片段渲染失败: %v", err)
 	}
-	return rec.Body.String()
+	return out
 }
 
 func countTag(body, tag string) int {

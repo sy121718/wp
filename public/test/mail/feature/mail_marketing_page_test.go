@@ -6,6 +6,7 @@ import (
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -33,6 +34,7 @@ func newMarketingPageRouter(t *testing.T) (*gin.Engine, *mailFixture) {
 	}
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *gin.Context) {
 		c.Set(adminctx.PermSetKey, marketingPagePerms)
 		c.Set(adminctx.ButtonsKey, buttonsOf(marketingPagePerms))
@@ -169,6 +171,7 @@ func TestMailContactsPageRendersEmpty(t *testing.T) {
 func TestMailMarketingLegacyPathRedirects(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/mail/marketing", mailhttp.NewMailPageHandle(nil).MailMarketingRedirect)
 
 	for _, tc := range []struct {

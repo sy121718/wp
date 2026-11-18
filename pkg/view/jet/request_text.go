@@ -161,23 +161,21 @@ func Inject(c *gin.Context, data map[string]any) map[string]any {
 
 	scope := Scope(c)
 	lang := scope.Lang
-	t := scope.Translate
+	translate := scope.translate
 
 	data["lang"] = lang
-	data["t"] = t
-	data["tf"] = scope.TranslateArgs
-	data["tn"] = scope.TranslateNamed
+	data["t"] = translate
 	data["langs"] = LanguageOptions(lang)
 
 	data["req_path"] = RequestURI(c)
 	data["lang_redirect"] = LangRedirect(c)
 
 	if title, ok := data["title"].(string); ok && title != "" {
-		data["title"] = t(title, title)
+		data["title"] = translate(title, title)
 	}
 
 	seedNested(data, map[string]any{
-		"lang": lang, "t": t, "tf": scope.TranslateArgs, "tn": scope.TranslateNamed,
+		"lang": lang, "t": translate,
 		"langs": data["langs"], "lang_redirect": data["lang_redirect"], "req_path": data["req_path"],
 	}, 1)
 	return data

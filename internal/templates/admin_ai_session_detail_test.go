@@ -1,12 +1,9 @@
 package templates
 
 import (
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/gin-gonic/gin"
 
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/uispec"
@@ -14,12 +11,11 @@ import (
 
 func renderSessionPage(t *testing.T, data map[string]any) string {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-	rec := httptest.NewRecorder()
-	if err := NewJetHTMLRender(".", true).Instance("admin/ai/sessions", data).Render(rec); err != nil {
+	out, err := render(t, newAdminTitleSet(t), "admin/ai/sessions", data)
+	if err != nil {
 		t.Fatalf("会话页渲染失败: %v", err)
 	}
-	return rec.Body.String()
+	return out
 }
 
 func sessionPageBase() map[string]any {

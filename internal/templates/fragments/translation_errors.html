@@ -10,10 +10,10 @@
 {* isset 兜住「整页数据里没有 Errors 键」的情形：include 的消费方不一定给全。 *}
 {{if isset(.Errors)}}{{if .Errors}}
 <div class="tr-alert" role="alert">
-    <strong>{{ .["t"]("admin.page_translations.unsaved", "未保存：请先修正以下问题") }}</strong>
+    <strong>{{ t("admin.page_translations.unsaved", "未保存：请先修正以下问题") }}</strong>
     <ul class="list-reset">
         {{range _, e := .Errors}}
-        <li>{{if e.Label}}{{e.Label}}：{{end}}{{ .["tf"](e.Msg.Key, e.Msg.Fallback, e.Msg.Args) }}</li>
+        <li>{{if e.Label}}{{e.Label}}：{{end}}{{ t(e.Msg.Key, e.Msg.Fallback, e.Msg.Args) }}</li>
         {{end}}
     </ul>
 </div>

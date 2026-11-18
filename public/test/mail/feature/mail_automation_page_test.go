@@ -8,6 +8,7 @@ import (
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,6 +23,7 @@ func newAutomationRouter(t *testing.T, f *mailFixture) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *gin.Context) {
 		c.Next()
 		for _, e := range c.Errors {
@@ -155,6 +157,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *gin.Context) {
 		c.Next()
 		for _, e := range c.Errors {

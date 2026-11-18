@@ -8,13 +8,13 @@
    勾选本身是纯客户端行为（列表筛选走 admin.js 的 data-filter-* 基座）。
 
    上下文：Provider / Candidates / Existing（键存在即表示「已在目录」）/ Buttons / t。 *}
-{{tr := .["t"]}}
+
 <dialog class="wb-modal" id="ai-picker-dialog" data-modal data-modal-auto-open
         data-modal-autofocus="#ai-picker-search" style="width:min(94vw,720px)">
         <div class="wb-modal-inner">
             <header class="wb-modal-head">
-                <strong>{{tr("admin.ai.picker.title", "选择要添加的模型")}}</strong>
-                <button type="button" class="wb-modal-x" data-modal-close aria-label="{{tr("admin.ai.picker.close", "关闭")}}">×</button>
+                <strong>{{t("admin.ai.picker.title", "选择要添加的模型")}}</strong>
+                <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("admin.ai.picker.close", "关闭")}}">×</button>
             </header>
             {{canAppend := isset(.Buttons["ai.provider_models_append"])}}
             {{if canAppend}}
@@ -25,7 +25,7 @@
                 <input type="hidden" name="providerId" value="{{.Provider.ID}}">
                 <input type="hidden" name="version" value="{{.Provider.Version}}">
                 <div class="wb-modal-body">
-                    <p class="form-hint">{{tr("admin.ai.picker.lead", "以下是模型提供商的可用模型，勾选要添加的模型。")}}</p>
+                    <p class="form-hint">{{t("admin.ai.picker.lead", "以下是模型提供商的可用模型，勾选要添加的模型。")}}</p>
 
                     {* 筛选用 admin.js 的 data-filter-input / data-filter-text：它的事件委托挂在 document 上，
                        模板克隆出来的行也能被筛。全选（data-check-all）**没有**放进来：那套在 admin.js
@@ -33,10 +33,10 @@
                        摆一个按不动的全选框比不摆更糟。真需要时再按委托重写那套。 *}
                     <div class="ai-picker-bar">
                         <input type="search" class="form-input" id="ai-picker-search" data-filter-input
-                               placeholder="{{tr("admin.ai.picker.search", "搜索模型")}}" autocomplete="off">
+                               placeholder="{{t("admin.ai.picker.search", "搜索模型")}}" autocomplete="off">
                     </div>
 
-                    <p class="form-hint" data-picker-empty hidden>{{tr("admin.ai.picker.empty", "该提供商没有返回可添加的模型。")}}</p>
+                    <p class="form-hint" data-picker-empty hidden>{{t("admin.ai.picker.empty", "该提供商没有返回可添加的模型。")}}</p>
 
                     <div data-picker-rows>
                     {{if .Candidates}}
@@ -44,17 +44,17 @@
                     <label class="var-value ai-picker-row" data-filter-text="{{id}}">
                         <input type="checkbox" name="modelIds" value="{{id}}" data-check-item{{if has(.Existing, id)}} disabled{{end}}>
                         <code>{{id}}</code>
-                        {{if has(.Existing, id)}}<span class="badge">{{tr("admin.ai.picker.inCatalog", "已在目录")}}</span>{{end}}
+                        {{if has(.Existing, id)}}<span class="badge">{{t("admin.ai.picker.inCatalog", "已在目录")}}</span>{{end}}
                     </label>
                     {{end}}
                     {{end}}
                     </div>
 
-                    <p class="form-hint" data-filter-empty hidden>{{tr("admin.ai.picker.filterEmpty", "没有匹配的模型。")}}</p>
+                    <p class="form-hint" data-filter-empty hidden>{{t("admin.ai.picker.filterEmpty", "没有匹配的模型。")}}</p>
                 </div>
                 <footer class="wb-modal-foot">
-                    <button type="button" class="btn btn-ghost" data-modal-close>{{tr("admin.common.action.cancel", "取消")}}</button>
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{tr("admin.ai.picker.submit", "添加所选")}}</button>
+                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("admin.common.action.cancel", "取消")}}</button>
+                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("admin.ai.picker.submit", "添加所选")}}</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </footer>
             </form>
@@ -62,8 +62,8 @@
             {* 没有追加权限就把提交入口整个收掉：留着按不动的按钮比不摆更糟，
                而且服务器端才是真正的鉴权点（/api/ai/provider/models/append 路由）。 *}
             <footer class="wb-modal-foot">
-                <button type="button" class="btn btn-ghost" data-modal-close>{{tr("admin.common.action.cancel", "关闭")}}</button>
-                <p class="form-hint">{{tr("admin.ai.picker.noPermission", "没有追加模型的权限。")}}</p>
+                <button type="button" class="btn btn-ghost" data-modal-close>{{t("admin.common.action.cancel", "关闭")}}</button>
+                <p class="form-hint">{{t("admin.ai.picker.noPermission", "没有追加模型的权限。")}}</p>
             </footer>
             {{end}}
         </div>

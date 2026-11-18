@@ -2,6 +2,7 @@ package jet
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/CloudyKit/jet/v6"
 )
@@ -9,10 +10,10 @@ import (
 // RenderScope 是「这一次请求的模板取词上下文」。
 //
 // 它只装语言与取词函数两类东西，不装业务数据：业务数据仍走控制器交来的 data / 根对象。
-// 放这里的理由是可见性 —— t / tf / tn 必须对 base 模板、include 进去的片段、
+// 放这里的理由是可见性 —— t 必须对 base 模板、include 进去的片段、
 // 以及传给 include 的裸 struct 都可见，而 Jet 的 include 只沿 scope 的 parent 链解析变量
 // （eval.go:186-215 的 resolve）：顶层 map 里的键能被继承，struct 的字段不会变成变量名。
-// 把取词函数放进执行期 VarMap，它们就在顶层变量表里，任意 include 深度都继承得到。
+// 把取词函数放进执行期 VarMap，它就在顶层变量表里，任意 include 深度都继承得到。
 //
 // 值类型、不持有 gin.Context：取词函数是按请求语言生成的闭包，
 // 放进 VarMap（每次 Execute 一份）才能保证每个请求用自己的语言。
@@ -20,33 +21,67 @@ type RenderScope struct {
 	// Lang 是这一次请求的界面语言。它作为顶层变量 lang 出现，
 	// 与根对象自身的字段（.Lang / .lang）是两回事，不覆盖调用方数据。
 	Lang string
-	// Translate 对应模板的 t：取词，缺词回退 fallback。
+	// Translate 是无参数取词：t(key, fallback)。
 	Translate func(key, fallback string) string
-	// TranslateArgs 对应模板的 tf：取词后填位置参数。
+	// TranslateArgs 是位置参数取词：t(key, fallback, []string{...})。
 	TranslateArgs func(key, fallback string, args []string) string
-	// TranslateNamed 对应模板的 tn：取词后填具名占位符。
+	// TranslateNamed 是具名参数取词：t(key, fallback, map[string]any{...})。
 	TranslateNamed func(key, fallback string, args map[string]any) string
 }
 
 // VarMap 把这份上下文转成 Jet 的执行期变量表。
 //
-// 键名必须与模板里已经在用的形态一致（t / tf / tn / lang），
-// 否则模板要么报「变量不存在」，要么静默渲染成空串。
+// 模板只暴露一个 t 入口：额外参数是 []string 时走位置参数，是 map 时走具名参数。
+// 这样模板作者只记一种写法；tf / tn 不再作为独立全局出现。
 func (s RenderScope) VarMap() jet.VarMap {
 	vars := jet.VarMap{}
-	if s.Translate != nil {
-		vars.Set("t", s.Translate)
-	}
-	if s.TranslateArgs != nil {
-		vars.Set("tf", s.TranslateArgs)
-	}
-	if s.TranslateNamed != nil {
-		vars.Set("tn", s.TranslateNamed)
+	if s.Translate != nil || s.TranslateArgs != nil || s.TranslateNamed != nil {
+		vars.Set("t", s.translate)
 	}
 	if s.Lang != "" {
 		vars.Set("lang", s.Lang)
 	}
 	return vars
+}
+
+func (s RenderScope) translate(key, fallback string, args ...any) string {
+	if len(args) == 0 {
+		if s.Translate != nil {
+			return s.Translate(key, fallback)
+		}
+		return fallback
+	}
+	if len(args) == 1 {
+		switch v := args[0].(type) {
+		case []string:
+			if s.TranslateArgs != nil {
+				return s.TranslateArgs(key, fallback, v)
+			}
+		case map[string]any:
+			if s.TranslateNamed != nil {
+				return s.TranslateNamed(key, fallback, v)
+			}
+		case map[string]string:
+			if s.TranslateNamed != nil {
+				named := make(map[string]any, len(v))
+				for k, item := range v {
+					named[k] = item
+				}
+				return s.TranslateNamed(key, fallback, named)
+			}
+		}
+	}
+	if s.TranslateArgs != nil {
+		positional := make([]string, len(args))
+		for i, arg := range args {
+			positional[i] = fmt.Sprint(arg)
+		}
+		return s.TranslateArgs(key, fallback, positional)
+	}
+	if s.Translate != nil {
+		return s.Translate(key, fallback)
+	}
+	return fallback
 }
 
 // TemplateRenderError 表示「模板这一层渲染失败」，与业务错误区分开。

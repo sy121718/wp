@@ -172,6 +172,7 @@ func TestOrderPageHidesInternalError(t *testing.T) {
 	projects := projectservice.NewService(f.db)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), orderhttp.NewOrderPageHandle(f.orders, projects, nil).OrdersPage)
 

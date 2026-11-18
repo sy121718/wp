@@ -14,10 +14,10 @@
 
    只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ .["t"]("pPubTitle", "发布记录") }}{{end}}
-{{block topbarTitle()}}{{ .["t"]("pPubTitle", "发布记录") }}{{end}}
+{{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
+{{block topbarTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block body()}}
-{{tr := .["t"]}}
+
 {{selectedProject := .Scope.ProjectID}}
 {{siteName := ""}}{{range _, p := .Scope.Projects}}{{if p.ID == selectedProject}}{{siteName = p.Name}}{{end}}{{end}}
 {{records := .Records.Records}}
@@ -29,18 +29,18 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{tr("pPubTitle", "发布记录")}}</h1>
+                <h1>{{t("pPubTitle", "发布记录")}}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{tr("invHelp", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{tr("pPubLead", "这里看的是每个商品**当前**的发布状态：有没有建详情页实例、线上路径是什么、什么时候发的、产物是哪一版、要不要重建。")}} {{tr("pPubHistHint", "行内「发布历史」列出这个商品的每一次发布尝试（含自动重建与失败），默认最近 10 次，可加载更多。")}} {{tr("pPubStaleHint", "「待重建」表示商品的字段或模板变过、线上还是旧产物：点「重新发布」按当前模板再发一次。")}}</span>
+                    <button type="button" class="help-btn" aria-label="{{t("invHelp", "查看说明")}}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{t("pPubLead", "这里看的是每个商品**当前**的发布状态：有没有建详情页实例、线上路径是什么、什么时候发的、产物是哪一版、要不要重建。")}} {{t("pPubHistHint", "行内「发布历史」列出这个商品的每一次发布尝试（含自动重建与失败），默认最近 10 次，可加载更多。")}} {{t("pPubStaleHint", "「待重建」表示商品的字段或模板变过、线上还是旧产物：点「重新发布」按当前模板再发一次。")}}</span>
                 </span>
             </div>
-            <p class="page-sub">{{tr("prPubProgram", "发布的具体动作在「翻译与发布」页；模板绑定在商品的编辑页。本页与它们读同一份发布真源。")}} <a href="/admin/product-translations?project={{selectedProject}}">{{tr("prPubLink", "翻译与发布")}}</a></p>
+            <p class="page-sub">{{t("prPubProgram", "发布的具体动作在「翻译与发布」页；模板绑定在商品的编辑页。本页与它们读同一份发布真源。")}} <a href="/admin/product-translations?project={{selectedProject}}">{{t("prPubLink", "翻译与发布")}}</a></p>
         </div>
         <div class="page-actions">
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/products/publish-records">
-                <label class="sr-only" for="pub-project">{{tr("invFieldProj", "站点工程")}}</label>
+                <label class="sr-only" for="pub-project">{{t("invFieldProj", "站点工程")}}</label>
                 <select class="form-select" id="pub-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Scope.Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -53,29 +53,29 @@
 
     <section class="card list-card">
         <div class="card-header">
-            <span class="card-title">{{tr("pPubTitle", "发布记录")}}{{if siteName}} · {{siteName}}{{end}}</span>
-            <span class="card-sub">{{sprintf(tr("pPubTotalNote", "共 %s 个商品"), total)}}</span>
+            <span class="card-title">{{t("pPubTitle", "发布记录")}}{{if siteName}} · {{siteName}}{{end}}</span>
+            <span class="card-sub">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
         </div>
         <div class="filter-bar">
             <form method="get" action="/admin/products/publish-records" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
-                    <label for="pub-keyword">{{tr("uiFieldKw", "关键词")}}</label>
+                    <label for="pub-keyword">{{t("uiFieldKw", "关键词")}}</label>
                     <input type="text" class="form-input" id="pub-keyword" name="keyword" value="{{fKeyword}}"
-                           placeholder="{{tr("pKw", "商品名称")}}" autocomplete="off">
+                           placeholder="{{t("pKw", "商品名称")}}" autocomplete="off">
                 </div>
                 <div class="filter-field">
-                    <label for="pub-status">{{tr("pPubOnline", "状态")}}</label>
+                    <label for="pub-status">{{t("pPubOnline", "状态")}}</label>
                     <select class="form-select" id="pub-status" name="status">
-                        <option value="">{{tr("pPubStatusAll", "全部状态")}}</option>
-                        <option value="active" {{if fStatus == "active"}}selected{{end}}>{{tr("pPubActive", "已上线")}}</option>
-                        <option value="draft" {{if fStatus == "draft"}}selected{{end}}>{{tr("pPubStatusDraft", "有实例未上线")}}</option>
-                        <option value="none" {{if fStatus == "none"}}selected{{end}}>{{tr("pPubStatusNone", "未建实例")}}</option>
+                        <option value="">{{t("pPubStatusAll", "全部状态")}}</option>
+                        <option value="active" {{if fStatus == "active"}}selected{{end}}>{{t("pPubActive", "已上线")}}</option>
+                        <option value="draft" {{if fStatus == "draft"}}selected{{end}}>{{t("pPubStatusDraft", "有实例未上线")}}</option>
+                        <option value="none" {{if fStatus == "none"}}selected{{end}}>{{t("pPubStatusNone", "未建实例")}}</option>
                     </select>
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{tr("pFltSubmit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}">{{tr("pFltReset", "重置")}}</a>
+                    <button type="submit" class="btn btn-sm">{{t("pFltSubmit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}">{{t("pFltReset", "重置")}}</a>
                 </div>
             </form>
         </div>
@@ -85,67 +85,67 @@
         <table class="data-table data-table-wide">
             <thead>
             <tr>
-                <th>{{tr("pPubProd", "商品")}}</th>
-                <th>{{tr("pPubSite", "站点")}}</th>
-                <th>{{tr("pPubOnline", "发布状态")}}</th>
-                <th>{{tr("pPubLang", "语言与线上路径")}}</th>
-                <th>{{tr("pPubLiveAt", "发布时间")}}</th>
-                <th>{{tr("pPubArtifact", "产物版本")}}</th>
-                <th class="col-actions">{{tr("uiActions", "操作")}}</th>
+                <th>{{t("pPubProd", "商品")}}</th>
+                <th>{{t("pPubSite", "站点")}}</th>
+                <th>{{t("pPubOnline", "发布状态")}}</th>
+                <th>{{t("pPubLang", "语言与线上路径")}}</th>
+                <th>{{t("pPubLiveAt", "发布时间")}}</th>
+                <th>{{t("pPubArtifact", "产物版本")}}</th>
+                <th class="col-actions">{{t("uiActions", "操作")}}</th>
             </tr>
             </thead>
             <tbody>
             {{if len(records) == 0}}
             <tr><td colspan="7" class="cell-wrap">
                 {{include "../partials/empty_state.html" map(
-                    "title", tr("pPubEmptyHead", "没有符合条件的商品"),
-                    "desc", tr("pPubEmptyDesc", "当前筛选下没有商品。换个状态或清空关键词再试；商品本身在商品列表页维护。"))}}
+                    "title", t("pPubEmptyHead", "没有符合条件的商品"),
+                    "desc", t("pPubEmptyDesc", "当前筛选下没有商品。换个状态或清空关键词再试；商品本身在商品列表页维护。"))}}
             </td></tr>
             {{else}}
             {{range _, r := records}}
             <tr>
-                <td data-label="{{tr("pPubProd", "商品")}}">
+                <td data-label="{{t("pPubProd", "商品")}}">
                     <div class="cell-stack">
                         <a class="cell-title" href="/admin/products/edit?project={{selectedProject}}&id={{r.ProductID}}">{{r.ProductName}}</a>
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
-                <td data-label="{{tr("pPubSite", "站点")}}">{{if siteName}}{{siteName}}{{else}}—{{end}}</td>
-                <td data-label="{{tr("pPubOnline", "发布状态")}}">
+                <td data-label="{{t("pPubSite", "站点")}}">{{if siteName}}{{siteName}}{{else}}—{{end}}</td>
+                <td data-label="{{t("pPubOnline", "发布状态")}}">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
-                        {{include "../partials/badge.html" badge("mute", tr("pPubStatusNone", "未建实例"))}}
+                        {{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}
                     {{else if r.Online}}
-                        {{include "../partials/badge.html" badge("success", tr("pPubActive", "已上线"))}}
+                        {{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}
                     {{else}}
-                        {{include "../partials/badge.html" badge("warning", tr("pPubStatusDraft", "有实例未上线"))}}
+                        {{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
                     {{end}}
-                    {{if r.Stale}}{{include "../partials/badge.html" badge("warning", tr("pPubStatusStale", "待重建"))}}{{end}}
+                    {{if r.Stale}}{{include "../partials/badge.html" badge("warning", t("pPubStatusStale", "待重建"))}}{{end}}
                     </div>
                 </td>
-                <td data-label="{{tr("pPubLang", "语言与线上路径")}}">
+                <td data-label="{{t("pPubLang", "语言与线上路径")}}">
                     <div class="cell-stack">
                     {{range _, l := r.Langs}}
                         <div>
                             {{include "../partials/badge.html" badge("mute", l.Lang != "" ? l.Lang : "—")}}
                             {{if l.Online}}
-                                {{if l.OnlinePath}}<a href="{{l.OnlinePath}}" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta">{{tr("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
+                                {{if l.OnlinePath}}<a href="{{l.OnlinePath}}" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
                             {{else}}
-                                <span class="move-meta">{{tr("pPubLangNoLive", "该语言还没发布成功")}}</span>
+                                <span class="move-meta">{{t("pPubLangNoLive", "该语言还没发布成功")}}</span>
                             {{end}}
                         </div>
                     {{end}}
-                    {{if !r.HasInstance}}<span class="move-meta">{{tr("pPubNoInstHint", "还没有详情页实例：在编辑页选一套详情页模板并发布")}}</span>{{end}}
+                    {{if !r.HasInstance}}<span class="move-meta">{{t("pPubNoInstHint", "还没有详情页实例：在编辑页选一套详情页模板并发布")}}</span>{{end}}
                     </div>
                 </td>
-                <td data-label="{{tr("pPubLiveAt", "发布时间")}}">{{if r.Online}}{{formatTime(r.PublishedAt)}}{{else}}—{{end}}</td>
-                <td data-label="{{tr("pPubArtifact", "产物版本")}}">
+                <td data-label="{{t("pPubLiveAt", "发布时间")}}">{{if r.Online}}{{formatTime(r.PublishedAt)}}{{else}}—{{end}}</td>
+                <td data-label="{{t("pPubArtifact", "产物版本")}}">
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}
                     {{if r.ArtifactHash}}<code class="move-meta">{{r.ArtifactHash}}</code>{{end}}
                     </div>
                 </td>
-                <td class="col-actions" data-label="{{tr("uiActions", "操作")}}">
+                <td class="col-actions" data-label="{{t("uiActions", "操作")}}">
                     {{if r.HasInstance}}
                     {* 重新发布 = 按当前绑定再发一次（templateId 留空即沿用实例绑定）。
                        走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
@@ -154,7 +154,7 @@
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="productId" value="{{r.ProductID}}">
                         <p class="form-hint" data-write-status role="status" hidden></p>
-                        <button type="submit" class="btn btn-sm" data-requires-js hidden disabled>{{tr("pPubRepublish", "重新发布")}}</button>
+                        <button type="submit" class="btn btn-sm" data-requires-js hidden disabled>{{t("pPubRepublish", "重新发布")}}</button>
                     </form>
                     {{end}}
                     {* 发布历史：本行展开，按页返回 Jet 片段；共用同一份行模板。
@@ -163,10 +163,10 @@
                     <button type="button" class="btn btn-sm btn-ghost"
                             hx-get="/api/product/publish-attempts?project={{selectedProject}}&amp;productId={{r.ProductID}}&amp;page=1"
                             hx-target="#ph-box-{{r.ProductID}}" hx-swap="innerHTML"
-                            hx-sync="this:drop" onclick="document.getElementById('ph-box-{{r.ProductID}}').hidden=false">{{tr("pPubHistTitle", "发布历史")}}</button>
+                            hx-sync="this:drop" onclick="document.getElementById('ph-box-{{r.ProductID}}').hidden=false">{{t("pPubHistTitle", "发布历史")}}</button>
                     <div class="ph-box" id="ph-box-{{r.ProductID}}" hidden></div>
                     {{end}}
-                    <a class="btn btn-sm" href="/admin/products/edit?project={{selectedProject}}&id={{r.ProductID}}">{{tr("pRowEdit", "编辑")}}</a>
+                    <a class="btn btn-sm" href="/admin/products/edit?project={{selectedProject}}&id={{r.ProductID}}">{{t("pRowEdit", "编辑")}}</a>
                 </td>
             </tr>
             {{end}}
@@ -175,7 +175,7 @@
         </table>
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
-        {{include "catalog_pagination.html" map("Result", map("Total", .Records.Total, "Page", .Records.Page, "Size", .Records.Limit), "req_path", .["req_path"], "t", tr)}}
+        {{include "catalog_pagination.html" map("Result", map("Total", .Records.Total, "Page", .Records.Page, "Size", .Records.Limit), "req_path", .["req_path"])}}
     </section>
 
 </div>

@@ -12,15 +12,15 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ .["t"]("admin.customer_detail.heading", "客户详情") }}</h1>
+                <h1>{{ t("admin.customer_detail.heading", "客户详情") }}</h1>
                 <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ .["t"]("admin.customer_detail.ip_hint", "「最近登录 IP」是客户上一次成功登录时的地址；「注册来源」是他注册时的地址。客服判断「是不是本人操作」时看这两个。") }}<br><br>{{ .["t"]("admin.customer_detail.back_hint", "返回列表时会保留你的筛选条件。") }}</span>
+                    <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                    <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.ip_hint", "「最近登录 IP」是客户上一次成功登录时的地址；「注册来源」是他注册时的地址。客服判断「是不是本人操作」时看这两个。") }}<br><br>{{ t("admin.customer_detail.back_hint", "返回列表时会保留你的筛选条件。") }}</span>
                 </span>
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.ListURL}}">← {{ .["t"]("admin.customer_detail.back", "返回客户列表") }}</a>
+            <a class="btn btn-ghost" href="{{.ListURL}}">← {{ t("admin.customer_detail.back", "返回客户列表") }}</a>
         </div>
     </header>
 
@@ -28,21 +28,21 @@
        shell.RenderJump 渲染整页提示，不再经 ?err= / ?ok= 回带 —— 前缀「上一次操作未完成：」
        随之退役（它描述的正是那条已被删除的通道）。 *}
     {{if .HasErr}}
-    <p class="badge badge-warning" role="alert">{{ .["t"](.ErrKey, .ErrFallback) }}</p>
+    <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
     {{end}}
 
     {{if not .HasDetail}}
     <section class="card card-body">
-        {{include "../partials/empty_state.html" map("title", tr("admin.customer_detail.no_detail.title", "客户信息读不出来"), "desc", tr("admin.customer_detail.no_detail", "客户信息读不出来（多半是装配问题），页面只显示这个外壳。请联系开发确认用户模块的后台客户能力是否已注入。"))}}
+        {{include "../partials/empty_state.html" map("title", t("admin.customer_detail.no_detail.title", "客户信息读不出来"), "desc", t("admin.customer_detail.no_detail", "客户信息读不出来（多半是装配问题），页面只显示这个外壳。请联系开发确认用户模块的后台客户能力是否已注入。"))}}
     </section>
     {{end}}
 
-    <noscript><p>{{ .["t"]("admin.customers.write.noJs", "修改客户状态和解除锁定需要 JavaScript。") }}</p></noscript>
+    <noscript><p>{{ t("admin.customers.write.noJs", "修改客户状态和解除锁定需要 JavaScript。") }}</p></noscript>
     {{if .HasDetail}}
     {* 展示名三级回退与时刻格式化在这里做，状态 / 邮箱验证的徽章走 customer_badges.html
        （与列表页共用同一份档位映射，一处改两页生效）。
        判空走 trimSpace（"   " 也算没填，否则挡住回退链），被挑中的值原样显示（同移走前的 customerDisplayLabel）。 *}
-    {{tr := .["t"]}}
+
     {{displayName := .DisplayName}}
     {{if trimSpace(displayName) == ""}}{{displayName = .Nickname}}{{end}}
     {{if trimSpace(displayName) == ""}}{{displayName = .Username}}{{end}}
@@ -50,34 +50,34 @@
     {{registeredAt := dateTime(.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}
     {{lastLogin := dateTime(.LastLoginTime)}}{{if lastLogin == ""}}{{lastLogin = "—"}}{{end}}
     <section class="card card-body">
-        <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback, tr=tr)}}</h2>
+        <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.username", "登录名") }}</dt><dd>{{.Username}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.email", "邮箱") }}</dt><dd>{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback, tr=tr)}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.registered_at", "注册时间") }}</dt><dd>{{registeredAt}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.register_source", "注册来源") }}</dt><dd>{{.RegisterIP}}{{if .RegisterLocation}} · {{.RegisterLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.last_login", "最近登录") }}</dt><dd>{{lastLogin}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.last_login_ip", "最近登录 IP") }}</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ .["t"]("admin.customer_detail.field.login_failures", "登录失败次数") }}</dt><dd>{{.LoginFailureCount}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.username", "登录名") }}</dt><dd>{{.Username}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.email", "邮箱") }}</dt><dd>{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.registered_at", "注册时间") }}</dt><dd>{{registeredAt}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.register_source", "注册来源") }}</dt><dd>{{.RegisterIP}}{{if .RegisterLocation}} · {{.RegisterLocation}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.last_login", "最近登录") }}</dt><dd>{{lastLogin}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.last_login_ip", "最近登录 IP") }}</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.customer_detail.field.login_failures", "登录失败次数") }}</dt><dd>{{.LoginFailureCount}}</dd></div>
             <div class="kv-item">
-                <dt>{{ .["t"]("admin.customer_detail.field.lock_status", "锁定状态") }}</dt>
+                <dt>{{ t("admin.customer_detail.field.lock_status", "锁定状态") }}</dt>
                 <dd>
                     {{if .Locked}}
-                    <span class="badge badge-warning">{{ .["t"]("admin.customer_detail.lock.locked", "已锁定") }}</span>{{ .["t"]("admin.customer_detail.lock.until", " 至 ") }}{{dateTime(.LockedUntil)}}{{ .["t"]("admin.customer_detail.lock.auto", "（到时间会自动解除）") }}
+                    <span class="badge badge-warning">{{ t("admin.customer_detail.lock.locked", "已锁定") }}</span>{{ t("admin.customer_detail.lock.until", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("admin.customer_detail.lock.auto", "（到时间会自动解除）") }}
                     {{else}}
-                    <span class="badge badge-mute">{{ .["t"]("admin.customer_detail.lock.unlocked", "未锁定") }}</span>
+                    <span class="badge badge-mute">{{ t("admin.customer_detail.lock.unlocked", "未锁定") }}</span>
                     {{end}}
                 </dd>
             </div>
         </dl>
-        {{if isset(.LockHintKey)}}<p class="hint">{{ .["t"](.LockHintKey, .LockHintFallback) }}</p>{{end}}
+        {{if isset(.LockHintKey)}}<p class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>{{end}}
     </section>
 
     <section class="card card-body">
-        <h2>{{ .["t"]("admin.customer_detail.orders.heading", "订单摘要") }}
+        <h2>{{ t("admin.customer_detail.orders.heading", "订单摘要") }}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ .["t"]("admin.customer_detail.orders.spend_hint.lead", "累计消费只统计") }}<strong>{{ .["t"]("admin.customer_detail.orders.spend_hint.strong", "已付款 / 已发货 / 已完成") }}</strong>{{ .["t"]("admin.customer_detail.orders.spend_hint.mid", "的订单实付总额：待付款的单还没付钱，取消与退款的单的钱没有留下 —— 把三类都算进去会得到一个「比实际流水大」的数字。切换上面的工程可以看他在别的站点的情况。这里只给摘要：具体单据在") }}<a href="/admin/orders">{{ .["t"]("admin.customer_detail.orders.spend_hint.link", "订单管理") }}</a>{{ .["t"]("admin.customer_detail.orders.spend_hint.tail", "里，上面「最近一单」的订单号点进去就是那一单。") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.orders.spend_hint.lead", "累计消费只统计") }}<strong>{{ t("admin.customer_detail.orders.spend_hint.strong", "已付款 / 已发货 / 已完成") }}</strong>{{ t("admin.customer_detail.orders.spend_hint.mid", "的订单实付总额：待付款的单还没付钱，取消与退款的单的钱没有留下 —— 把三类都算进去会得到一个「比实际流水大」的数字。切换上面的工程可以看他在别的站点的情况。这里只给摘要：具体单据在") }}<a href="/admin/orders">{{ t("admin.customer_detail.orders.spend_hint.link", "订单管理") }}</a>{{ t("admin.customer_detail.orders.spend_hint.tail", "里，上面「最近一单」的订单号点进去就是那一单。") }}</span>
             </span>
         </h2>
         {* 工程上下文：多工程才渲染下拉；只有一个工程时它是唯一选项，下拉是纯占位 ——
@@ -86,7 +86,7 @@
         {{if len(.Projects) > 1}}
         <form method="get" action="/admin/customers/detail" class="page-context">
             <input type="hidden" name="id" value="{{.ID}}">
-            <label class="sr-only" for="customer-detail-project">{{ .["t"]("admin.common.field.project", "站点工程") }}</label>
+            <label class="sr-only" for="customer-detail-project">{{ t("admin.common.field.project", "站点工程") }}</label>
             <select class="form-select" id="customer-detail-project" name="project" onchange="this.form.submit()">
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == .SelectedProject}}selected{{end}}>{{p.Name}}</option>
@@ -98,26 +98,26 @@
         {{end}}
         {{end}}
         {{if .SummaryFailed}}
-        <p class="hint">{{ .["t"]("admin.customer_detail.orders.summary_failed", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
+        <p class="hint">{{ t("admin.customer_detail.orders.summary_failed", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
         {{else if not .HasProjects}}
         <div class="empty-state">
-            <p class="empty-title">{{ .["t"]("admin.customer_detail.orders.no_projects.title", "还没有站点工程") }}</p>
-            <p class="empty-desc">{{ .["t"]("admin.customer_detail.orders.no_projects.lead", "还没有站点工程，因此没有订单可统计。客户资料本身不受影响；在") }}{{ .["t"]("admin.customer_detail.orders.no_projects.link", "页面管理") }}{{ .["t"]("admin.customer_detail.orders.no_projects.tail", "里建好工程后，这一块会显示该客户在这个工程的消费情况。") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ .["t"]("admin.customer_detail.orders.no_projects.link", "页面管理") }}</a></div>
+            <p class="empty-title">{{ t("admin.customer_detail.orders.no_projects.title", "还没有站点工程") }}</p>
+            <p class="empty-desc">{{ t("admin.customer_detail.orders.no_projects.lead", "还没有站点工程，因此没有订单可统计。客户资料本身不受影响；在") }}{{ t("admin.customer_detail.orders.no_projects.link", "页面管理") }}{{ t("admin.customer_detail.orders.no_projects.tail", "里建好工程后，这一块会显示该客户在这个工程的消费情况。") }}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("admin.customer_detail.orders.no_projects.link", "页面管理") }}</a></div>
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
-            <span class="badge badge-mute">{{ .["t"]("admin.customer_detail.orders.count_lead", "订单数 ") }}{{.OrderCount}}</span>
-            <span class="badge badge-success">{{ .["t"]("admin.customer_detail.orders.paid_lead", "计入消费 ") }}{{.PaidOrderCount}}{{ .["t"]("admin.customer_detail.orders.paid_tail", " 单") }}</span>
-            <span class="badge badge-info">{{ .["t"]("admin.customer_detail.orders.spend_lead", "累计消费 ¥") }}{{.TotalAmountLabel}}</span>
+            <span class="badge badge-mute">{{ t("admin.customer_detail.orders.count_lead", "订单数 ") }}{{.OrderCount}}</span>
+            <span class="badge badge-success">{{ t("admin.customer_detail.orders.paid_lead", "计入消费 ") }}{{.PaidOrderCount}}{{ t("admin.customer_detail.orders.paid_tail", " 单") }}</span>
+            <span class="badge badge-info">{{ t("admin.customer_detail.orders.spend_lead", "累计消费 ¥") }}{{.TotalAmountLabel}}</span>
         </div>
         <dl class="kv">
             <div class="kv-item kv-item--wide">
-                <dt>{{ .["t"]("admin.customer_detail.orders.last_order", "最近一单") }}</dt>
+                <dt>{{ t("admin.customer_detail.orders.last_order", "最近一单") }}</dt>
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
-                <dd>{{if .HasOrders}}<a href="/admin/orders?project={{.SelectedProject}}&orderId={{.LastOrderID}}"><code>{{.LastOrderNo}}</code></a> · {{if isset(.LastOrderStatusKey)}}{{ .["t"](.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}} · {{dateTime(.LastOrderTime)}}{{else}}{{ .["t"]("admin.customer_detail.orders.no_order", "这个客户在当前工程里还没有下过单。") }}{{end}}</dd>
+                <dd>{{if .HasOrders}}<a href="/admin/orders?project={{.SelectedProject}}&orderId={{.LastOrderID}}"><code>{{.LastOrderNo}}</code></a> · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}} · {{dateTime(.LastOrderTime)}}{{else}}{{ t("admin.customer_detail.orders.no_order", "这个客户在当前工程里还没有下过单。") }}{{end}}</dd>
             </div>
         </dl>
         {{end}}
@@ -128,32 +128,32 @@
        MembershipNoticeKey/Fallback 三个键：模板不猜原因、不取词前拼句子。
        渲染键由 Go 侧恒设（缺键会让 Jet 中断整页 → 500 → htmx 不 swap）。 *}
     <section class="card card-body">
-        <h2>{{ .["t"]("admin.customer_detail.membership.heading", "会员等级") }}
+        <h2>{{ t("admin.customer_detail.membership.heading", "会员等级") }}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ .["t"]("admin.customer_detail.membership.hint", "等级按「站点工程 + 客户账号」解析：同一个客户在不同工程可以是不同等级。这里只读 —— 指定等级与解除锁定在「会员归属」页。") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.membership.hint", "等级按「站点工程 + 客户账号」解析：同一个客户在不同工程可以是不同等级。这里只读 —— 指定等级与解除锁定在「会员归属」页。") }}</span>
             </span>
         </h2>
         {* 三档由服务端收敛：HasMembershipNotice = 有降级说明；否则看 HasMembership。
            两个键都由 Go 侧恒设（applyCustomerMembership），所以直接参与 if 判断是安全的；
-           取词走 .["t"](key, 兜底) —— 服务端只交事实，不再在 Go 里拼句子。 *}
+           取词走 t(key, 兜底) —— 服务端只交事实，不再在 Go 里拼句子。 *}
         {{if .HasMembershipNotice}}
-        <p class="hint">{{ .["t"](.MembershipNoticeKey, .MembershipNoticeFallback) }}</p>
+        <p class="hint">{{ t(.MembershipNoticeKey, .MembershipNoticeFallback) }}</p>
         {{else if isset(.HasMembership) && .HasMembership}}
         <dl class="kv">
             <div class="kv-item">
-                <dt>{{ .["t"]("admin.customer_detail.membership.tier", "当前等级") }}</dt>
+                <dt>{{ t("admin.customer_detail.membership.tier", "当前等级") }}</dt>
                 <dd>
                     <span class="badge badge-info">{{.MembershipTierName}}</span>
-                    {{if .MembershipIsDefault}}<span class="badge badge-mute">{{ .["t"]("admin.customer_detail.membership.default_tier", "默认等级（这个客户还没有会员归属）") }}</span>{{end}}
+                    {{if .MembershipIsDefault}}<span class="badge badge-mute">{{ t("admin.customer_detail.membership.default_tier", "默认等级（这个客户还没有会员归属）") }}</span>{{end}}
                 </dd>
             </div>
             <div class="kv-item">
-                <dt>{{ .["t"]("admin.customer_detail.membership.benefits", "权益") }}</dt>
+                <dt>{{ t("admin.customer_detail.membership.benefits", "权益") }}</dt>
                 <dd>
-                    {{if .MembershipFreeShipping}}<span class="badge badge-success">{{ .["t"]("admin.customer_detail.membership.free_shipping", "免运费") }}</span>{{end}}
-                    {{if .MembershipDiscountPercent}}<span class="badge badge-info">{{ .["t"]("admin.customer_detail.membership.discount", "折扣") }} {{.MembershipDiscountPercent}}%</span>{{end}}
-                    {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}<span class="badge badge-mute">{{ .["t"]("admin.customer_detail.membership.no_benefit", "该等级没有配置权益") }}</span>{{end}}
+                    {{if .MembershipFreeShipping}}<span class="badge badge-success">{{ t("admin.customer_detail.membership.free_shipping", "免运费") }}</span>{{end}}
+                    {{if .MembershipDiscountPercent}}<span class="badge badge-info">{{ t("admin.customer_detail.membership.discount", "折扣") }} {{.MembershipDiscountPercent}}%</span>{{end}}
+                    {{if !.MembershipFreeShipping && !.MembershipDiscountPercent}}<span class="badge badge-mute">{{ t("admin.customer_detail.membership.no_benefit", "该等级没有配置权益") }}</span>{{end}}
                 </dd>
             </div>
         </dl>
@@ -161,10 +161,10 @@
     </section>
 
     <section class="card card-body">
-        <h2>{{ .["t"]("admin.customer_detail.actions.heading", "操作") }}
+        <h2>{{ t("admin.customer_detail.actions.heading", "操作") }}
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip"><strong>{{ .["t"]("admin.customer_detail.actions.disable_strong", "停用") }}</strong>{{ .["t"]("admin.customer_detail.actions.disable_mid", "是管理动作：账号从此登不上去（数据全部保留），需要在这里重新启用。") }}<strong>{{ .["t"]("admin.customer_detail.actions.unlock_strong", "解除锁定") }}</strong>{{ .["t"]("admin.customer_detail.actions.unlock_tail", "只针对连续输错密码被临时锁住的账号：那个状态到时间会自己解除，这里只是让客户不用等。") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip"><strong>{{ t("admin.customer_detail.actions.disable_strong", "停用") }}</strong>{{ t("admin.customer_detail.actions.disable_mid", "是管理动作：账号从此登不上去（数据全部保留），需要在这里重新启用。") }}<strong>{{ t("admin.customer_detail.actions.unlock_strong", "解除锁定") }}</strong>{{ t("admin.customer_detail.actions.unlock_tail", "只针对连续输错密码被临时锁住的账号：那个状态到时间会自己解除，这里只是让客户不用等。") }}</span>
             </span>
         </h2>
         {{if .Actionable}}
@@ -178,13 +178,13 @@
             {* 动词与后缀两段都走词条：原先前半句是服务端硬编码中文（「停用」），
                英文界面上与 i18n 的 account_suffix 拼起来就是「Disable这个账号」式中英混排。
                现在中英各自成句（zh「停用」+「这个账号」/ en "Disable" + " this account"）。 *}
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ .["t"](.StatusActionKey, .StatusActionLabel) }}{{ .["t"]("admin.customer_detail.action.account_suffix", "这个账号") }}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t(.StatusActionKey, .StatusActionLabel) }}{{ t("admin.customer_detail.action.account_suffix", "这个账号") }}</button>
         </form>
         {{else}}
         <p class="hint">
             {* 状态说明（待激活）与「这个状态改不了」的兜底：两者都由服务端给 key + 中文兜底，
                模板只取词 —— 写死中文就等于英文界面永远中文。 *}
-            {{if isset(.PendingHintKey)}}{{ .["t"](.PendingHintKey, .PendingHintFallback) }}{{else}}{{ .["t"]("admin.customer_detail.status_locked", "这个账号的状态当前不能在这里修改。") }}{{end}}
+            {{if isset(.PendingHintKey)}}{{ t(.PendingHintKey, .PendingHintFallback) }}{{else}}{{ t("admin.customer_detail.status_locked", "这个账号的状态当前不能在这里修改。") }}{{end}}
         </p>
         {{end}}
         {{if .Locked}}
@@ -194,12 +194,12 @@
  <p data-write-status role="status" aria-live="polite"></p>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="customerId" value="{{.ID}}">
-            <button data-requires-js hidden type="submit" class="btn">{{ .["t"]("admin.customer_detail.action.unlock", "解除锁定") }}</button>
+            <button data-requires-js hidden type="submit" class="btn">{{ t("admin.customer_detail.action.unlock", "解除锁定") }}</button>
         </form>
         {{else}}
         <p class="hint">
-            {{ .["t"]("admin.customer_detail.lock.not_locked", "该账号当前没有被锁定") }}
-            {{if .LoginFailureCount}}{{ .["t"]("admin.customer_detail.lock.failures_lead", "（但还有 ") }}{{.LoginFailureCount}}{{ .["t"]("admin.customer_detail.lock.failures_tail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ .["t"]("admin.customer_detail.sentence_period", "。") }}
+            {{ t("admin.customer_detail.lock.not_locked", "该账号当前没有被锁定") }}
+            {{if .LoginFailureCount}}{{ t("admin.customer_detail.lock.failures_lead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("admin.customer_detail.lock.failures_tail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("admin.customer_detail.sentence_period", "。") }}
         </p>
         {{end}}
     </section>

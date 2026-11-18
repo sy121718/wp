@@ -128,7 +128,7 @@ func moduleTranslationsIn(t *testing.T, path string) int {
 	return count
 }
 
-// 三种取词形态都要认：全局 t / tf / tn、点作用域 .["t"] / .["tf"] / .["tn"]，以及别名 tr。
+// 取词只认执行期 t；旧 .["t"] / .["tf"] / .["tn"] 与 tr 别名已退役。
 var templateTranslateCall = regexp.MustCompile(`\["tf?"\]\(|\["tn"\]\(|\btr\(|\btf?\(|\btn\(`)
 
 // templateNotWholePage 识别**片段**：它们由写出端点单独渲染，不经整页布局，

@@ -69,10 +69,11 @@ func TestProductStatusLabelUsesInjectedTranslator(t *testing.T) {
 		seen = append(seen, key)
 		return "EN:" + fallback
 	}
+	scope := RenderScope{Translate: tr}
 	for _, status := range []string{"draft", "published", "archived"} {
 		seen = seen[:0]
 		out, err := render(t, groupDSet(t), "admin/product/status_label.html",
-			groupDData(map[string]any{"status": status, "t": tr}))
+			groupDData(map[string]any{"status": status, "t": tr}), scope)
 		if err != nil {
 			t.Fatalf("渲染状态片段失败: %v", err)
 		}
@@ -86,7 +87,7 @@ func TestProductStatusLabelUsesInjectedTranslator(t *testing.T) {
 	}
 	seen = seen[:0]
 	if _, err := render(t, groupDSet(t), "admin/product/status_label.html",
-		groupDData(map[string]any{"status": "on_hold", "t": tr})); err != nil {
+		groupDData(map[string]any{"status": "on_hold", "t": tr}), scope); err != nil {
 		t.Fatalf("渲染未知状态失败: %v", err)
 	}
 	if len(seen) != 0 {

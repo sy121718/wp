@@ -5,7 +5,7 @@
 <section id="product-ratings-{{rating.ProductID}}" class="card list-card" data-write-host>
     <div class="list-toolbar">
         <span class="card-title">{{t("pRating", "评分")}}</span>
-        <span class="badge badge-mute">{{if rating.HasRating}}<span data-product-rating="{{rating.Rating}}">{{amount(rating.Rating)}}</span>{{tn("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}</span>
+        <span class="badge badge-mute">{{if rating.HasRating}}<span data-product-rating="{{rating.Rating}}">{{amount(rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}</span>
         <span class="toolbar-spacer"></span>
         {{if canAdd}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-rating-add-{{rating.ProductID}}" data-drawer-title="{{t("pRatingAdd", "添加评分")}}">{{t("pRatingAdd", "添加评分")}}</button>

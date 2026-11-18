@@ -33,7 +33,7 @@ var groupFTemplates = []string{
 	"admin/analytics/analytics.html",
 }
 
-// 三种真实取词形态都要认：全局 t(...)、数据键 .["t"](...)、别名 tr(...)。
+// 取词只认执行期 t(...)；旧数据键与 tr/tf/tn 别名已退役。
 // 只认后两种会让改用全局 t 的模板被判成「词条与模板失去同步」。
 var groupFCallRe = regexp.MustCompile(`(?:\.\["t"\]|\bt(?:r|f|n)?)\("([^"]+)",\s*"((?:[^"\\]|\\.)*)"`)
 

@@ -1,4 +1,4 @@
-{{tr := t}}
+
 
 {{cfProject := .Scope.ProjectID}}
 
@@ -50,7 +50,7 @@
                 <legend>{{ t("pNewAttrs", "引用的属性组（可多选，可留空）") }}</legend>
                 {{range _, a := .Attributes}}
                 <label class="var-value">
-                    <input type="checkbox" name="attributeIds" value="{{a.ID}}"> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{include "../partials/badge.html" badge("mute", tr("attrIsVar", "参与变体"))}}{{end}}
+                    <input type="checkbox" name="attributeIds" value="{{a.ID}}"> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{include "../partials/badge.html" badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
                 </label>
                 {{end}}
             </fieldset>
@@ -64,7 +64,7 @@
                 <legend>{{ t("pWhs", "建在哪些仓（可多选，不勾即默认仓）") }}</legend>
                 {{range _, w := cfWarehouses}}
                 <label class="var-value">
-                    <input type="checkbox" name="warehouseIds" value="{{w.ID}}" data-warehouse-check data-code="{{w.Code}}" data-label="{{if w.IsDefault}}{{tn("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{tn("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}" {{if w.IsDefault}}data-default="1"{{end}}> {{if w.IsDefault}}{{tn("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{tn("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}
+                    <input type="checkbox" name="warehouseIds" value="{{w.ID}}" data-warehouse-check data-code="{{w.Code}}" data-label="{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}" {{if w.IsDefault}}data-default="1"{{end}}> {{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}
                 </label>
                 {{end}}
                 <p class="hint">{{ t("pWhsHint", "按本表顺序第一个勾中的仓是认领仓（决定主体 SKU 的仓码前缀）；仓库里已有同编码的行会复用、不新建。") }}</p>

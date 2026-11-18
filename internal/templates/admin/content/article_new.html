@@ -14,14 +14,14 @@
 <div class="stack article-new-page">
     <header class="page-head">
         <div class="page-head-main">
-            <h1>{{ .["t"]("admin.article.new.heading", "新建文章") }}</h1>
+            <h1>{{ t("admin.article.new.heading", "新建文章") }}</h1>
             <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.new.intro", "左边写正文，右边跟着实时预览。保存后自动进入编辑页，在那里补摘要、封面与 SEO 字段，并把正文导入画布做可视化编辑。") }}<br><br><strong>{{ .["t"]("admin.article.new.slugStable", "路径（slug）是文章的稳定身份") }}</strong>{{ .["t"]("admin.article.new.slugStableTail", "：创建后不可修改。") }}</span>
+                <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                <span class="help-pop" role="tooltip">{{ t("admin.article.new.intro", "左边写正文，右边跟着实时预览。保存后自动进入编辑页，在那里补摘要、封面与 SEO 字段，并把正文导入画布做可视化编辑。") }}<br><br><strong>{{ t("admin.article.new.slugStable", "路径（slug）是文章的稳定身份") }}</strong>{{ t("admin.article.new.slugStableTail", "：创建后不可修改。") }}</span>
             </span>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/admin/articles">{{ .["t"]("admin.article.edit.backToList", "← 返回列表") }}</a>
+            <a class="btn" href="/admin/articles">{{ t("admin.article.edit.backToList", "← 返回列表") }}</a>
         </div>
     </header>
 
@@ -38,27 +38,27 @@
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div data-write-result></div>
             <section class="card card-body">
-                <h2>{{ .["t"]("admin.article.new.formHeading", "正文") }}</h2>
+                <h2>{{ t("admin.article.new.formHeading", "正文") }}</h2>
 
-                <label class="form-label" for="article-title">{{ .["t"]("admin.article.edit.titleLabel", "标题") }}</label>
+                <label class="form-label" for="article-title">{{ t("admin.article.edit.titleLabel", "标题") }}</label>
                 <input class="form-input" id="article-title" type="text" name="title"
-                       value="{{form.Title}}" placeholder="{{ .["t"]("admin.article.new.titlePlaceholder", "文章标题") }}" required>
+                       value="{{form.Title}}" placeholder="{{ t("admin.article.new.titlePlaceholder", "文章标题") }}" required>
 
                 <div class="field-label-row">
-                    <label class="form-label" for="article-slug">{{ .["t"]("admin.article.edit.slugLabel", "路径（slug）") }}</label>
+                    <label class="form-label" for="article-slug">{{ t("admin.article.edit.slugLabel", "路径（slug）") }}</label>
                     <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.edit.slugNewHint", "路径片段，创建后") }}<strong>{{ .["t"]("admin.article.edit.slugImmutable", "不可修改") }}</strong>{{ .["t"]("admin.article.edit.slugNewHintTail", "（它是文章的稳定身份）。") }}</span>
+                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.slugNewHint", "路径片段，创建后") }}<strong>{{ t("admin.article.edit.slugImmutable", "不可修改") }}</strong>{{ t("admin.article.edit.slugNewHintTail", "（它是文章的稳定身份）。") }}</span>
                     </span>
                 </div>
                 <input class="form-input" id="article-slug" type="text" name="slug"
                        value="{{form.Slug}}" placeholder="hello-world" required>
 
                 <div class="field-label-row">
-                    <label class="form-label" for="rich-body-article-new">{{ .["t"]("admin.article.edit.contentLabel", "内容") }}</label>
+                    <label class="form-label" for="rich-body-article-new">{{ t("admin.article.edit.contentLabel", "内容") }}</label>
                     <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.edit.bodyHint", "正文支持标题（h1~h5 原样保留，不降级）、段落、列表、引用、代码块、表格、折叠块、水平线、链接与图片；白名单之外的元素（script / style / iframe 等）与一切 on* 事件属性会在保存时被清洗掉。正文里写的标题会进入 SEO 的标题结构评测。") }}</span>
+                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.bodyHint", "正文支持标题（h1~h5 原样保留，不降级）、段落、列表、引用、代码块、表格、折叠块、水平线、链接与图片；白名单之外的元素（script / style / iframe 等）与一切 on* 事件属性会在保存时被清洗掉。正文里写的标题会进入 SEO 的标题结构评测。") }}</span>
                     </span>
                 </div>
                 {* 正文编辑器统一走 partials/rich_editor.html（与编辑页 / 商品分类 / 品牌描述同源）：
@@ -66,10 +66,10 @@
                 {{yield richEditor(field="body", key="article-new", value=form.Body)}}
 
                 <div class="action-row">
-                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{ .["t"]("admin.article.new.submit", "保存并继续编辑") }}</button>
+                    <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.article.new.submit", "保存并继续编辑") }}</button>
                     <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.new.submitHint", "保存后自动进入编辑页：摘要、封面、SEO 字段与发布都在那边。") }}</span>
+                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                        <span class="help-pop" role="tooltip">{{ t("admin.article.new.submitHint", "保存后自动进入编辑页：摘要、封面、SEO 字段与发布都在那边。") }}</span>
                     </span>
                 </div>
             </section>
@@ -77,26 +77,26 @@
 
         <aside class="article-edit-side">
             <section class="card card-body">
-                <h2>{{ .["t"]("admin.article.new.previewHeading", "实时预览") }}
+                <h2>{{ t("admin.article.new.previewHeading", "实时预览") }}
                     <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.new.previewHint", "正文改动约 0.2 秒后同步到这里。预览在独立文档里渲染（白底正文排版），后台的主题样式不会影响它 —— 看到的接近访客最终看到的。") }}</span>
+                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                        <span class="help-pop" role="tooltip">{{ t("admin.article.new.previewHint", "正文改动约 0.2 秒后同步到这里。预览在独立文档里渲染（白底正文排版），后台的主题样式不会影响它 —— 看到的接近访客最终看到的。") }}</span>
                     </span>
                 </h2>
                 <iframe id="article-live-preview" class="article-preview-frame" sandbox=""
-                        title="{{ .["t"]("admin.article.new.previewHeading", "实时预览") }}"
+                        title="{{ t("admin.article.new.previewHeading", "实时预览") }}"
                         style="width:100%;min-height:420px;border:1px solid var(--sky-c-border);border-radius:6px;background:var(--sky-c-surface);"></iframe>
             </section>
 
             <section class="card card-body">
-                <h2>{{ .["t"]("admin.article.edit.visualHeading", "可视化编辑") }}
+                <h2>{{ t("admin.article.edit.visualHeading", "可视化编辑") }}
                     <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ .["t"]("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ .["t"]("admin.article.edit.visualIntro", "把正文转换成") }}<strong>{{ .["t"]("admin.article.edit.importIntroStrong", "组件树") }}</strong>{{ .["t"]("admin.article.edit.importIntroTail", "，新建一个页面草稿并在工作台里打开它。这是一次") }}<strong>{{ .["t"]("admin.article.edit.importCopyStrong", "复制") }}</strong>{{ .["t"]("admin.article.edit.importCopyTail", "而不是绑定：之后改文章不会改页面，改页面也不会改文章。") }}</span>
+                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
+                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.visualIntro", "把正文转换成") }}<strong>{{ t("admin.article.edit.importIntroStrong", "组件树") }}</strong>{{ t("admin.article.edit.importIntroTail", "，新建一个页面草稿并在工作台里打开它。这是一次") }}<strong>{{ t("admin.article.edit.importCopyStrong", "复制") }}</strong>{{ t("admin.article.edit.importCopyTail", "而不是绑定：之后改文章不会改页面，改页面也不会改文章。") }}</span>
                     </span>
                 </h2>
-                <p class="hint">{{ .["t"]("admin.article.new.visualLockedHint", "这篇文章还没保存 —— 先点「保存并继续编辑」，在编辑页里就能一键去可视化编辑。") }}</p>
-                <button type="button" class="btn" disabled>{{ .["t"]("admin.article.edit.visualGo", "去可视化编辑") }}</button>
+                <p class="hint">{{ t("admin.article.new.visualLockedHint", "这篇文章还没保存 —— 先点「保存并继续编辑」，在编辑页里就能一键去可视化编辑。") }}</p>
+                <button type="button" class="btn" disabled>{{ t("admin.article.edit.visualGo", "去可视化编辑") }}</button>
             </section>
         </aside>
     </div>
