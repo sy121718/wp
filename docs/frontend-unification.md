@@ -47,12 +47,12 @@
 |---|---|---|
 | T1 + T2 + T3 | 已提交并验收 | 批 1，commit `cea3da75` |
 | T11 | 已提交并验收（含偏移修复） | `acf18ddd`，修复 `e558215b` |
-| T5 + T6 | 已提交，定向回归通过 | `b3ad0896` + `5b683308`。T5 未覆盖全部可达分支；T6 已补真实浏览器 Network 验收（6 例，真实 766KB icons.js） |
+| T5 + T6 | 已提交并验收 | `b3ad0896` + `5b683308`；T5 全分支补于 `bcf8f941`（138 子测试，不可达分支记录证据）；T6 已补真实浏览器 Network 验收（6 例，真实 766KB icons.js） |
 | T7 取词去前缀 | 已提交并验收 | `47d96957`：只保留 `t`，`tf`/`tn` 与旧 data 形态清零；T8 仍不执行 |
 | T8 片段目录归一 | 不执行 | 复合 FS 按逻辑键合并，相对路径正确 |
 | T9 pagination、badge | 已提交并验收 | `090dc5f0`：55 处 badge + 33 处 pagination 显式 props；目标继承结论 0；`catalog_pagination.html` 第二实现登记未合并 |
-| T10 写基座、抽屉、加载态 | 已提交并验收 | `9b93efb0` + `715226f2`：抽屉 URL/历史、加载态收尾、输入表单失败区与 action-only 认领完成；跨壳进度条按边界不迁移 |
-| T4 全量诊断清单 | 批 8 提前落地并验收 | 实现 `ea6f3e92`，验收记录 `bd19929e`；诊断清单只进结构化日志，不改变 HTTP 失败出口 |
+| T10 写基座、抽屉、加载态 | 已提交并验收 | `9b93efb0` + `715226f2`：抽屉 URL/历史、加载态收尾、输入表单失败区与 action-only 认领完成；`59d03137` 补 50 轮长会话留存采样；跨壳进度条按边界不迁移 |
+| T4 全量诊断清单 | 已实现编辑器消费者 | `ea6f3e92` 诊断清单与结构化日志；`eb75e4ef` 增加 `POST /workbench/diagnostics` 只读端点与检查面板，不改变 HTTP 失败出口 |
 
 除上表外，不换框架、htmx 4.0.0、Jet v6.3.3、组件模型向 `pkg/builder/components/` 看齐、原生能力渐进增强、访客页静态发布，这些结论仍然有效。
 
@@ -257,7 +257,7 @@ internal/templates/admin/partials/       应用片段（locale_rows / media_fiel
 
 ### 检测与降级
 
-- 先写可用的基准布局。容器尺寸查询可用 `@supports (container-type: inline-size)` 隔离增强；查询依赖容器的后代结构，不用容器自己的尺寸查询反过来控制自己。现有 [CSS 生成器](../pkg/builder/core/css.go) 的 `AddContainer` 直接生成 `@container`，没有自动加 `@supports`；自动守卫不是本轮已实现的能力。
+- 先写可用的基准布局。容器尺寸查询可用 `@supports (container-type: inline-size)` 隔离增强；查询依赖容器的后代结构，不用容器自己的尺寸查询反过来控制自己。现有 [CSS 生成器](../pkg/builder/core/css.go) 已由 `2c971ba9` 统一给容器查询层加 `@supports` 守卫。
 - JS 探测实际使用的 API，不判 UA。Popover 是非模态能力，不替代对话框，也不等于 CSS 锚点定位；不因支持 Popover 就重写现有 hovercard。`moveBefore()` 缺失时，`insertBefore()` 不是保留 iframe 或视频内部状态的等价操作，不承诺无损重排。
 - 新特性不可用时，核心流程仍能通过键盘、链接或表单完成。OPFS 不保证数据永久保留，不替代已保存草稿；跨文档切换不依赖 View Transitions。
 
@@ -337,7 +337,7 @@ Chrome 隔离探针已验证后代 GET 能继承并更新该目标。这不能�
 | 能力 | 取舍 |
 |---|---|
 | [`hx-trigger="intersect once"`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/07-hx-trigger.md#intersect) | 可试后台非关键只读区的按需加载。同一元素只自动触发一次；先有普通入口或明确重试动作，不延迟首屏核心内容或引入访客整页动态渲染 |
-| [`innerMorph` / `outerMorph`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/08-hx-swap.md) | [工作台](../internal/templates/workbench/layout.html) 已用 `innerMorph`；只在 DOM 身份稳定且有明确收益的区域继续试，验证焦点、输入和媒体状态，不取代现有需要回调的 idiomorph 消费者 |
+| [`innerMorph` / `outerMorph`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/08-hx-swap.md) | [工作台](../internal/templates/workbench/layout.html) 已用 `innerMorph`；`b8cbaa46` 用真实 Chrome 钉住焦点/光标与失焦后跟随服务端的行为；只在 DOM 身份稳定且有明确收益的区域继续试，不取代现有需要回调的 idiomorph 消费者 |
 | [`hx-preserve`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/27-hx-preserve.md) | 依赖同一个稳定 ID，不保证文本框光标、iframe 等状态；没有明确保留对象时不加 |
 | [`hx-indicator`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/20-hx-indicator.md) 与 [`hx-sync`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/01-attributes/22-hx-sync.md) | indicator 是加载态表现，不新增第二套全局进度；保留写操作防重的 `drop`，只读查询可按需要用 `replace` 让新查询取代旧查询，不把取消客户端请求当成撤回服务端写入 |
 | [`<hx-partial>`](https://github.com/bigskysoftware/htmx/blob/v4.0.0/www/src/content/reference/06-tags/01-hx-partial.md) | 确需一份成功响应更新多块区域时才考虑；不接管错误区，不强制改现有 OOB |
@@ -369,4 +369,4 @@ Chrome 隔离探针已验证后代 GET 能继承并更新该目标。这不能�
 
 ### 13.3 T5 字段契约测试
 
-[字段契约测试](../pkg/builder/component_template_contract_test.go) 用真实 View 执行组件模板，并用普通分支、互斥分支各一处错误字段名做反向验证。图集夹具只有 `grid`，没有轮播；视频只测直接 MP4，没有嵌入分支；分支没构造、子测试被跳过，都不能算覆盖。
+[字段契约测试](../pkg/builder/component_template_contract_test.go) 用真实 View 执行组件模板，并用普通分支、互斥分支各一处错误字段名做反向验证。`bcf8f941` 已补齐图集轮播、视频嵌入、表单多字段、表格空态、导航悬浮面板、集合卡片等可达分支；显式夹具落入 incomplete 会直接失败，不可达分支以校验器或 `BuildView` 证据记录，不用跳过当覆盖。

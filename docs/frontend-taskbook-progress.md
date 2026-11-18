@@ -277,3 +277,18 @@
 - 代表页面由现有精确渲染断言（页面/片段/多语言/深 include）覆盖并通过；未额外保留一个跨 commit 的全页字节对比探针。
 - 为验证历史 Jet 通道而保留的旧形态 probe 测试仍在测试代码里，不进入生产模板；后续可随 Jet 适配层清理单独移除。
 - order feature 的 8 条既有红项仍存在，需独立修复。
+
+### 后续批次：原生能力、htmx、T5/T10、T4 与红项清零
+
+- 状态：完成；明确边界项保留。
+- 原生能力：`6701e2b1` 落地 `aria-current`、原生 dialog 预览放大、缩略图 lazy、`:focus-visible`、减少动效与 `aspect-ratio`；`2c971ba9` 给容器查询统一加 `@supports` 守卫；`84f92d8d` 修变参 `t` 的测试遗留。
+- htmx 可选能力：`b8cbaa46` 只新增 `innerMorph` 真实浏览器行为用例；实测 `intersect once`、`hx-preserve`、`<hx-partial>`、`hx-history-elt` 无真实落点或会破坏既有契约，未引入第二套机制。工作区生产模板/JS 未因此改动。
+- 发布历史“加载更多”：`a30b7b5e` 改为按钮自替换，修掉旧按钮残留导致同页重复插入；`5a52459c` 补发布记录/属性页测试取词作用域。
+- T10 长会话：`59d03137` 新增 50 轮本地/远程抽屉开合与后退采样；强制 GC 后 DOM/document/监听器回到基线，堆增长约 2KB，负向注入可触发断言。
+- order 红项：`17a6d466` 恢复未发货退货的库存预占释放（`ed2cf699` 归零接线时丢失）；`d9a5fbe5` 修币种字典与摘要计数器测试装配。8 条既有红项清零。
+- 预览对比：`e12e8fb6` 让 product 预览/发布对比忽略缩进与预览专用 `.sky-render-failed` 样式。
+- T7 测试作用域清扫：`636ef989` 覆盖 47 个测试文件，补 `AttachScope` 或改走 `c.Writer`；`90810b41`、`c21afc30`、`5aee6bc3` 修 navigation/workbench 的错误文案与预览语义断言。
+- T5 全分支：`bcf8f941` 把组件模板契约测试扩到 137 个显式/冒烟夹具、138 个子测试；图集轮播、视频嵌入、表单多字段、表格空态、导航悬浮面板、集合卡片等可达分支均真实执行；不可达分支记录校验器/BuildView 证据。
+- T4 编辑器消费者：`eb75e4ef` 新增 `POST /workbench/diagnostics` 只读端点、检查面板与问题节点跳转；直接复用 `builder.DiagnosePage`，不新增 page contract、不写库、不改发布校验出口。
+- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 221 用例通过。
+- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；`catalog_pagination.html` 第二实现不合并；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`/`check-all.sh`；新增 i18n seed 需按项目流程应用到数据库。
