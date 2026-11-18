@@ -79,7 +79,7 @@
             <div data-write-result></div>
             <p class="form-hint" data-bulk-none="{{tr("attrBulkNoneSel", "没有勾选任何属性组，列表未改动。")}}" role="status" hidden></p>
             <a class="btn btn-sm btn-ghost" href="/admin/product-attributes?project={{selectedProject}}">{{tr("attrBulkRefresh", "刷新列表")}}</a>
-            <p class="form-hint" role="status" hidden></p>
+            <p class="form-hint" data-write-status role="status" hidden></p>
 
             {{if canDelete}}{{if len(.Result.Items) > 0}}
             {{yield bulkBarOpen(count=tr("uiBulkSel", "已选 {n} 项"))}}

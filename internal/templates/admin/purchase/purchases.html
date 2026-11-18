@@ -292,6 +292,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="orderId" value="{{o.ID}}">
         <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             {* 一张单一个幂等键：重复提交（连点 / 网络重试）命中同一张入库单，不会二次加库存。 *}
             <input type="hidden" name="requestId" value="{{o.RequestID}}">
             {{range _, l := o.Lines}}
@@ -350,6 +351,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="requestId" value="{{.ProductionRequestID}}">
         <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory_purchases.production.labelSource", "生产来源") }}</label>
                 <select class="form-select" name="sourceId" required aria-label="{{ .["t"]("admin.inventory_purchases.production.labelSource", "生产来源") }}">

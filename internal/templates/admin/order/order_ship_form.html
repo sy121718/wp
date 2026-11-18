@@ -14,6 +14,7 @@
       hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
     <div data-write-result role="status" class="form-error"></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     {{include "../partials/csrf_field.html" map("csrf", csrf)}}
     <input type="hidden" name="orderId" value="{{form.OrderID}}">
     {* 幂等键：每次渲染一个。双击提交 / 网络重试只会产生一张发货单，库存也只减一次。 *}

@@ -119,6 +119,7 @@
         <div data-inventory-reason-host>
             <form data-write method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" class="form-stack" hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
                 <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}"><input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="builtin" value="{{if r.IsBuiltin}}1{{else}}0{{end}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 {{if !r.IsBuiltin}}<div class="form-group"><label class="form-label req">{{ .["t"]("admin.inventory.reasons.labelName", "原因名称") }}</label><input type="text" class="form-input" name="name" value="{{ .["t"](r.Name, "") }}" required></div>{{end}}
                 <div class="form-group"><label class="form-label">{{ .["t"]("admin.inventory.ph.sort", "排序") }}</label><input type="number" class="form-input" name="sort" value="{{r.Sort}}" step="1"></div>
                 <div class="action-row"><button type="button" class="btn btn-ghost" data-drawer-close>{{ .["t"]("admin.common.action.cancel", "取消") }}</button><button data-requires-js hidden type="submit" class="btn btn-primary">{{ .["t"]("admin.common.action.save", "保存") }}</button></div>
@@ -134,6 +135,7 @@
         <form data-write method="post" action="/admin/inventory/reason/create?{{ .ListQuery }}" class="form-stack" hx-post="/admin/inventory/reason/create?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory.reasons.labelCode", "原因 code") }}</label>
                 <input type="text" class="form-input" name="code" placeholder="{{ .["t"]("admin.inventory.reasons.phCode", "如 vip_gift_out") }}" required autocomplete="off">

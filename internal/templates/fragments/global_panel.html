@@ -20,6 +20,7 @@
       data-msg-failed="{{tr("workbench.ui.settings.saveFailed", "主题设置未保存，请检查输入值。")}}">
     {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
     <input type="hidden" name="id" value="{{.ThemeID}}">
+    <p class="form-hint" data-write-status role="status" hidden></p>
     {* 本面板不渲染的绑定事实原样带回：保存是整份主题设置，
        缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚解绑了。
        空值不输出 —— 空串提交会主动解绑，那是本面板之外的编辑动作。 *}

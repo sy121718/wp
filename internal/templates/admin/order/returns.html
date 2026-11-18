@@ -141,6 +141,7 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="returnId" value="{{r.ID}}">
             <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-inline">
                 <input type="text" class="form-input" name="remark" placeholder="{{tr("admin.returns.ph.review_remark", "审核意见（可选，客户可见）")}}" autocomplete="off">
                 <select class="form-select" name="warehouseId" aria-label="{{tr("admin.returns.warehouse.default", "入库仓库（默认仓）")}}">
@@ -165,6 +166,7 @@
               hx-post="/api/order/return/reject" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="returnId" value="{{r.ID}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="text" class="form-input" name="remark" placeholder="{{tr("admin.returns.ph.reject_remark", "拒绝原因（必填，客户要知道为什么）")}}" required autocomplete="off">
             <button data-requires-js hidden type="submit" class="btn btn-sm">{{tr("admin.returns.action.reject", "拒绝申请")}}</button>
             <div data-write-result role="status"></div>
@@ -177,6 +179,7 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="returnId" value="{{r.ID}}">
             <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-inline">
                 <select class="form-select" name="warehouseId" aria-label="{{tr("admin.returns.warehouse.default", "入库仓库（默认仓）")}}">
                     <option value="">{{tr("admin.returns.warehouse.default", "入库仓库（默认仓）")}}</option>
@@ -202,6 +205,7 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="returnId" value="{{r.ID}}">
             <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-inline">
                 <input type="text" class="form-input" name="transactionId" placeholder="{{tr("admin.returns.ph.txn_optional", "退款流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
                 <input type="text" class="form-input" name="remark" placeholder="{{tr("admin.returns.ph.remark_short", "备注（可选）")}}" autocomplete="off">

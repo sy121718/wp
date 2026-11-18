@@ -1,7 +1,9 @@
 {{tr := .["t"]}}
 {{f := .NavEditEcho}}
-<div data-drawer-fragment data-nav-edit-host>
+<div data-drawer-fragment data-nav-edit-host data-write-host>
     {{if .NavEditError != ""}}<p class="badge badge-warning" role="alert">{{.NavEditError}}</p>{{end}}
+    {* 三个写表单共用本宿主的唯一失败区：失败只落这里，正在编辑的字段不被替换。 *}
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <form data-write hx-post="/admin/navigations/update?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
           hx-target="closest [data-nav-edit-host]" hx-swap="outerHTML" hx-sync="this:drop">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">

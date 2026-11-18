@@ -166,6 +166,7 @@
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">
                         {{if isset(r.WarehouseID)}}<input type="hidden" name="warehouseId" value="{{r.WarehouseID}}">{{end}}
+                        <p class="form-hint" data-write-status role="status" hidden></p>
                         <input type="text" class="form-input" name="externalSku" maxlength="128" autocomplete="off"
                                value="{{if isset(r.ExternalSKU)}}{{r.ExternalSKU}}{{end}}"
                                placeholder="{{ .["t"]("admin.inventory.sku.externalSku.ph", "留空 = 该仓用我们的 SKU") }}"
@@ -192,6 +193,7 @@
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">
                         {{if isset(r.WarehouseID)}}<input type="hidden" name="warehouseId" value="{{r.WarehouseID}}">{{end}}
+                        <p class="form-hint" data-write-status role="status" hidden></p>
                         <label class="check-inline" title="{{ .["t"]("admin.inventory.stock.actionHint", "切换这条 SKU 在本仓的跟踪开关并写入数量；改成跟踪会按「手工调整」记一条流水") }}">
                             <input type="checkbox" name="trackQuantity" value="1"
                                    {{if isset(r.TrackQuantity)}}{{if r.TrackQuantity}}checked{{end}}{{end}}
@@ -272,6 +274,7 @@
         <form data-write method="post" action="/admin/inventory/stock/change?{{ .ListQuery }}" class="form-stack" hx-post="/admin/inventory/stock/change?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory.change.labelSku", "SKU") }}</label>
                 <select class="form-select" name="variantId" required>

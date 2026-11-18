@@ -118,6 +118,8 @@
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-nav="[data-order-next]">
         <div data-write-result role="status"></div>
+        {* 失败区在表单内：失败只播报原因，已填字段与字段级错误原样保留。 *}
+        <p class="form-hint" data-write-status role="status" hidden></p>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         {* 幂等键：同一份表单重复提交（含失败后刷新重放）只落一单。 *}

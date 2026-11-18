@@ -200,6 +200,7 @@
               hx-post="/admin/inventory/stock/create?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{tr("admin.inventory.sku.col.warehouse", "仓库")}}</label>
                 <select class="form-select" name="warehouseId" required>
@@ -296,6 +297,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <p class="hint">{{r.WarehouseName}} · <code>{{r.SKUCode}}</code> —— {{tr("admin.inventory.stock_skus.identityHint", "仓与编码不可改（它们是这条货的身份）")}}</p>
             <div class="form-group">
                 <label class="form-label">{{tr("admin.inventory.stock_skus.name", "商品名称")}}</label>

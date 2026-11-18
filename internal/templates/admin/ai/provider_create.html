@@ -35,6 +35,7 @@
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
                     <label class="form-label req">{{tr("admin.ai.field.preset", "提供商")}}</label>
                     <select class="form-select" name="providerKey" required>
@@ -84,6 +85,7 @@
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
                     <label class="form-label req">{{tr("admin.ai.field.providerKey", "供应商标识")}}</label>
                     <input type="text" class="form-input" name="providerKey" placeholder="{{tr("admin.ai.ph.providerKeyCustom", "如 acme-gateway")}}" required autocomplete="off">

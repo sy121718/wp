@@ -172,6 +172,7 @@
         <form data-write method="post" action="/admin/inventory/warehouse/create?{{ .ListQuery }}" hx-post="/admin/inventory/warehouse/create?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory.col.code", "仓库短码") }}</label>
                 <input type="text" class="form-input" name="code" placeholder="{{ .["t"]("admin.inventory.ph.code", "仓库短码（如 SZ，大写字母数字）") }}" required autocomplete="off">
@@ -248,6 +249,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory.label.name", "仓库名称") }}</label>
                 <input type="text" class="form-input" name="name" value="{{w.Name}}" required>

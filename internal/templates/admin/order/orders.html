@@ -139,13 +139,17 @@
                     <option value="completed">{{statusLabel("completed")}}</option>
                 </select>
                 <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{tr("admin.orders.ph.bulk_remark", "备注（可选；批量取消时作为取消原因，必填）")}}">
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                {* 两个批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
+                   批量动作是 action-only（只有勾选与备注，没有需要保留的编辑表单），失败由基座
+                   toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
+                   过滤，不能在这里伪造一个“失败区”。成功片段仍换进结果区。 *}
+                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
                         form="ord-bulk-status-form"
                         hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-status-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         hx-confirm="{{tr("admin.orders.bulkStatusConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{tr("admin.orders.bulk.status", "批量流转")}}</button>
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="ord-bulk-cancel-form"
                         hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-cancel-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
@@ -330,6 +334,9 @@
            不用 single 模式：那只发 {id}，改状态要带的 toStatus / reason / remark 会全丢。 *}
         <div data-write-host>
         <div data-write-result role="status"></div>
+        {* 三个写表单（流转 / 取消 / 退款）共用本宿主的唯一失败区：
+           失败只落这里，不替换仍在编辑的字段；成功由 write-base 清空。 *}
+        <p class="form-hint" data-write-status role="status" hidden></p>
         {{if head.Status == "pending" || head.Status == "paid" || head.Status == "shipped"}}
         <form class="form-inline" data-write hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="orderId" value="{{head.ID}}">
@@ -373,6 +380,7 @@
         </h3>
         <div data-write-host>
         <div data-write-result role="status"></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
         <form class="form-stack" data-write hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="orderId" value="{{head.ID}}">
             <textarea class="form-input" name="adminNote" rows="3" maxlength="500" placeholder="{{tr("admin.orders.ph.admin_note", "例如：客户电话说改地址，已同步仓库")}}">{{head.AdminNote}}</textarea>

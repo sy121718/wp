@@ -19,6 +19,7 @@
                 <input type="hidden" name="projectId" value="{{.SelectedProject}}">
                 {* 结果区：失败写在这儿（表单内容原样保留），成功后按片段里的链接整页回列表。 *}
                 <div data-write-result role="status"></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <noscript><p class="form-hint">{{tr("admin.coupons.write.noJs", "本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
                 <div class="form-inline">
                     <input type="text" class="form-input" name="code" placeholder="{{tr("admin.coupons.create.ph.code", "券码（工程内唯一，如 SAVE20）")}}"

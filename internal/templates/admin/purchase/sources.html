@@ -259,6 +259,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory_sources.label.code", "货源编码") }}</label>
                 <input type="text" class="form-input" name="code" placeholder="{{ .["t"]("admin.inventory_sources.ph.code", "如 SZ_SUPPLIER") }}" required autocomplete="off">
@@ -313,6 +314,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{s.ID}}">
         <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-group">
                 <label class="form-label req">{{ .["t"]("admin.inventory_sources.label.name", "货源名称") }}</label>
                 <input type="text" class="form-input" name="name" value="{{s.Name}}" required>
