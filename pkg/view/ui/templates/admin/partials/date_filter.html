@@ -17,14 +17,14 @@
    presetName 仍然保留：它是已发布 URL 的一部分，删掉会让老链接里的值失去落点。
 
    **文案在组件内部取**（不用调用方传）：调用方传进来的 data 是 map(...) 造的字面量，
-   而 Jet 不允许在 map 的参数位置写 .["t"]（实测报 "unexpected node type .[\"t\"] in
+   而 Jet 不允许在 map 的参数位置写 t（实测报 "unexpected node type .[\"t\"] in
    unary expression evaluating"）。所以「开始日期 / 结束日期 / 查询 / 重置 / 清除」这几处
    由组件自己取词，顺带把各页原本不一致的叫法（起始日 / 起始日期 / 筛选 / 应用）统一掉。
 
    参数（Jet 的 map(...) 传；除 resetHref / hint 外全部必传，组件不做隐式默认 ——
    隐式默认会让漏传参数时渲染出一个「看起来正常但没有名字」的控件，那种缺陷只有提交后才发现）：
 
-     t           调用方的取词函数（传 .["t"]），组件内所有文案都经它
+     t           调用方的取词函数（传 t），组件内所有文案都经它
      idPrefix    同页多组区间时区分 id 的前缀（如 "dash"、"an"）；决定 label[for] 与两个 date 的 id
      formAction  表单 action；空串则组件不渲染 <form>（调用方已有外层表单时用）
      fromName    起始 date 的表单字段名
@@ -49,30 +49,30 @@
 <form method="get" action="{{ .["formAction"] }}">
     {{end}}
 <div class="date-filter" data-wb-daterange
-     data-wb-placeholder="{{ .["t"]("admin.common.filter.placeholder", "选择日期区间") }}"
-     data-wb-sep="{{ .["t"]("admin.common.filter.sep", "至") }}"
-     data-wb-clear="{{ .["t"]("admin.common.filter.clear", "清除") }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-from" }}">{{ .["t"]("admin.common.filter.from", "开始日期") }}</label>
+     data-wb-placeholder="{{ t("admin.common.filter.placeholder", "选择日期区间") }}"
+     data-wb-sep="{{ t("admin.common.filter.sep", "至") }}"
+     data-wb-clear="{{ t("admin.common.filter.clear", "清除") }}">
+    <label class="sr-only" for="{{ .["idPrefix"] + "-from" }}">{{ t("admin.common.filter.from", "开始日期") }}</label>
     <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-from" }}"
            name="{{ .["fromName"] }}" value="{{ .["from"] }}">
     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
     <input type="date" class="form-input date-filter-date" id="{{ .["idPrefix"] + "-to" }}"
            name="{{ .["toName"] }}" value="{{ .["to"] }}">
-    <label class="sr-only" for="{{ .["idPrefix"] + "-to" }}">{{ .["t"]("admin.common.filter.to", "结束日期") }}</label>
+    <label class="sr-only" for="{{ .["idPrefix"] + "-to" }}">{{ t("admin.common.filter.to", "结束日期") }}</label>
     {* 快捷区间：文案在这里，区间计算在 ui/daterange.js。取值恒为 custom —— from/to 才是真源。 *}
     <input type="hidden" name="{{ .["presetName"] }}" value="custom" data-wb-preset-value>
     <div class="wbd-presets" data-wb-presets hidden>
-        <button type="button" class="wbd-preset" data-preset="today">{{ .["t"]("admin.common.filter.preset.today", "今天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="yesterday">{{ .["t"]("admin.common.filter.preset.yesterday", "昨天") }}</button>
-        <button type="button" class="wbd-preset" data-preset="week">{{ .["t"]("admin.common.filter.preset.week", "本周") }}</button>
-        <button type="button" class="wbd-preset" data-preset="month">{{ .["t"]("admin.common.filter.preset.month", "本月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="lastMonth">{{ .["t"]("admin.common.filter.preset.lastMonth", "上个月") }}</button>
-        <button type="button" class="wbd-preset" data-preset="halfYear">{{ .["t"]("admin.common.filter.preset.halfYear", "近半年") }}</button>
-        <button type="button" class="wbd-preset" data-preset="year">{{ .["t"]("admin.common.filter.preset.year", "本年") }}</button>
+        <button type="button" class="wbd-preset" data-preset="today">{{ t("admin.common.filter.preset.today", "今天") }}</button>
+        <button type="button" class="wbd-preset" data-preset="yesterday">{{ t("admin.common.filter.preset.yesterday", "昨天") }}</button>
+        <button type="button" class="wbd-preset" data-preset="week">{{ t("admin.common.filter.preset.week", "本周") }}</button>
+        <button type="button" class="wbd-preset" data-preset="month">{{ t("admin.common.filter.preset.month", "本月") }}</button>
+        <button type="button" class="wbd-preset" data-preset="lastMonth">{{ t("admin.common.filter.preset.lastMonth", "上个月") }}</button>
+        <button type="button" class="wbd-preset" data-preset="halfYear">{{ t("admin.common.filter.preset.halfYear", "近半年") }}</button>
+        <button type="button" class="wbd-preset" data-preset="year">{{ t("admin.common.filter.preset.year", "本年") }}</button>
     </div>
     {{if .["showActions"] != "0"}}
-    <button type="submit" class="btn btn-sm">{{ .["t"]("admin.common.filter.submit", "查询") }}</button>
-    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ .["resetHref"] }}">{{ .["t"]("admin.common.filter.reset", "重置") }}</a>{{end}}
+    <button type="submit" class="btn btn-sm">{{ t("admin.common.filter.submit", "查询") }}</button>
+    {{if .["resetHref"]}}<a class="btn btn-sm btn-ghost" href="{{ .["resetHref"] }}">{{ t("admin.common.filter.reset", "重置") }}</a>{{end}}
     {{end}}
 </div>
 {{if .["formAction"]}}
