@@ -12,6 +12,7 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
@@ -21,6 +22,7 @@ func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *h
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
 
 	engine.Use(func(c *gin.Context) {
+		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{
 			"product.attribute_create": true,
 			"product.attribute_update": true,

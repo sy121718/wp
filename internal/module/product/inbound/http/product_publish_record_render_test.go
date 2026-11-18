@@ -16,6 +16,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func publishRecordRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
@@ -23,6 +24,7 @@ func publishRecordRequest(t *testing.T, h *ProductPageHandle, target string) *ht
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/products/publish-records",
 		pageview.UseRenderer(pageview.RenderPage), h.ProductPublishRecordPage)
 	rec := httptest.NewRecorder()
