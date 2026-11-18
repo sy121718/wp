@@ -315,5 +315,5 @@
 - 保留完整提交历史，**不 rebase、不 squash**；`main` 作为唯一集成分支，批次与验收记录都按提交可追溯。
 - 本批不执行 push。用户确认后使用 `git push origin main` 直接 fast-forward；不 force。
 - 若确认推送前 `origin/main` 已有新提交，先 `fetch` 再决定 `merge --no-ff`，不得对远端历史做强制覆盖。
-- `ai/artex-fusion-20261116-1041` 在确认不再需要归档引用后再删除；本轮不自动删除。
+- 分支清理已确认执行（2026-11-18）：删除本地 `ai/artex-fusion-20261116-1041`（41c91f56）、`ai/overnight-opt-20261115-2325`（f59a1008）、`refactor/foundation-finalize-20261106`（111194b9）；三者 `main..branch = 0`，无未合入提交。远端分支未动。
 - 任何来自其他工作区/远端的领先数，推送前重新跑上述三条 `rev-list` 核对，不沿用本文旧数字。
