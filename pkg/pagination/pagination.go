@@ -6,8 +6,11 @@ type Page struct {
 	Limit int
 
 	PageParam string
-	DropLimit bool
-	Base      string
+	// LimitParam 是每页条数的查询参数名；空值等价 "limit"。
+	// 商品目录沿用 "size"，统一分页因此不再需要第二套模板。
+	LimitParam string
+	DropLimit  bool
+	Base       string
 }
 
 // WithBase 返回一份只把 Base 换掉的副本，作为分页取址的**纯展示**能力。

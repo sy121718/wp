@@ -196,7 +196,7 @@
             </table>
         </div>
         </form>
-        {{include "catalog_pagination.html" .}}
+        {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
     </section>
 
     {{range _, p := .Result.Items}}

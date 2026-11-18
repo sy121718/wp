@@ -106,6 +106,29 @@ func TestProductsPagePaginationFactsRenderLinks(t *testing.T) {
 		t.Fatal("分页未保留筛选条件")
 	}
 }
+func TestProductsPagePaginationClampsOutOfRange(t *testing.T) {
+	h := &ProductPageHandle{products: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 99, Size: 20}}}
+	rec := productPageRequest(t, h, "/admin/products?project=p1&page=99")
+	if rec.Code != 200 {
+		t.Fatalf("渲染失败: %s", rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"共 25 条，第 21-25 条",
+		`<span class="pagination-btn is-active">2</span>`,
+		"/admin/products?project=p1&amp;page=1&amp;size=20",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("缺少 %s", want)
+		}
+	}
+	for _, deny := range []string{"1961", "第 -", "size=20&amp;size=20"} {
+		if strings.Contains(body, deny) {
+			t.Errorf("越界页码或重复参数: %s", deny)
+		}
+	}
+}
+
 func TestProductsPageFailureAfterTotalIsJSON(t *testing.T) {
 	h := &ProductPageHandle{products: &productPageReaderStub{listErr: errors.New("读取商品汇总失败")}}
 	assertProductJSONFailure(t, "列表读取失败", productPageRequest(t, h, "/admin/products?project=p1"), 500, "内部错误")

@@ -175,7 +175,7 @@
         </table>
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
-        {{include "catalog_pagination.html" map("Result", map("Total", .Records.Total, "Page", .Records.Page, "Size", .Records.Limit), "req_path", .["req_path"])}}
+        {{include "../partials/pagination.html" catalogPaginationProps(.Records.Total, .Records.Page, .Records.Limit, .["req_path"])}}
     </section>
 
 </div>

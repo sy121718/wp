@@ -159,7 +159,7 @@
 
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        {{include "catalog_pagination.html"}}
+        {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
     </section>
 
 

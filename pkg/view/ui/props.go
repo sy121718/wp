@@ -16,10 +16,9 @@ import (
 //   - 不取词：界面文案仍由执行期 t 生成，片段不接收 label 以外的文本来源；
 //   - 不做档位归一：tone 是模板选定的展示档，构造器不映射、不改写。
 //
-// 第二分页实现 admin/product/catalog_pagination.html（算术 + pageNumbers + size 参数）
-// 不归本文件：本轮不合并、不覆盖它；本文件只服务 admin/partials/pagination.html 的
-// 全部真实调用点。同理，admin/product/status_label.html 与各页内联的
-// <span class="badge ..."> 不是 badge 片段的调用点，不在本次收敛范围。
+// 商品目录沿用 size 作为每页条数参数：pagination.Page.LimitParam 让同一份公共片段
+// 生成 size 链接，目录不再维护第二套算术模板。admin/product/status_label.html 与
+// 各页内联的 <span class="badge ..."> 不是 badge 片段的调用点，不在本次收敛范围。
 
 // BadgeProps 是 admin/partials/badge.html 的唯一入参。
 //
@@ -66,7 +65,11 @@ func NewPagination(v any, reqPath string) PaginationProps {
 			// 与 pagination.Derive 的默认页码参数同名；这里只用于从 req_path 摘除旧参数。
 			param = "page"
 		}
-		page.Base = pagination.PageBase(reqPath, param, "limit")
+		limitParam := page.LimitParam
+		if limitParam == "" {
+			limitParam = "limit"
+		}
+		page.Base = pagination.PageBase(reqPath, param, limitParam)
 	}
 	return PaginationProps{Page: page, ReqPath: reqPath, Present: present}
 }

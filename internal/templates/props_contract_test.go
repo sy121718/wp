@@ -110,6 +110,33 @@ func TestPaginationPropsBaseFallback(t *testing.T) {
 	}
 }
 
+// 目录页沿用 size 作为每页条数参数：统一片段必须夹取越界页码、保留 size 且不重复。
+func TestCatalogPaginationUsesSizeParameter(t *testing.T) {
+	p := pagination.Page{
+		Total: 120, Page: 99, Limit: 20, LimitParam: "size",
+	}
+	props := pageviewui.NewPagination(p, "/admin/products?size=20&page=99")
+	if got := props.Pager().Base; got != "/admin/products" {
+		t.Fatalf("size 也应从 req_path 摘除，得到 %q", got)
+	}
+	html := renderPropsPartial(t, "admin/partials/pagination.html", props)
+	for _, want := range []string{
+		"共 120 条，第 101-120 条",
+		`<span class="pagination-btn is-active">6</span>`,
+		`href="/admin/products?page=5&amp;size=20"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("目录分页缺少 %q：%s", want, html)
+		}
+	}
+	if strings.Contains(html, "limit=") || strings.Contains(html, "size=20&amp;size=20") {
+		t.Fatalf("目录分页不得带 limit 或重复 size：%s", html)
+	}
+	if strings.Contains(html, "1961") || strings.Contains(html, "-79") {
+		t.Fatalf("越界页码必须被夹取，不能出现错误区间：%s", html)
+	}
+}
+
 func TestPaginationPartialExecutesPropsStruct(t *testing.T) {
 	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x"}
 	html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(p, ""))
@@ -310,7 +337,7 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 				}
 			case strings.HasPrefix(tag, `include "../partials/pagination.html"`), strings.HasPrefix(tag, `include "partials/pagination.html"`):
 				pagCalls++
-				if !regexp.MustCompile(`include\s+"[^"]*partials/pagination\.html"\s+paginationProps\(`).MatchString(tag) {
+				if !regexp.MustCompile(`include\s+"[^"]*partials/pagination\.html"\s+(?:paginationProps|catalogPaginationProps)\(`).MatchString(tag) {
 					bad = append(bad, f+": "+tag)
 				}
 			}

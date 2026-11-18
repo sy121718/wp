@@ -45,6 +45,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("pager", PagerOf)
 	set.AddGlobal("badge", ui.NewBadge)
 	set.AddGlobal("paginationProps", paginationPropsGlobal())
+	set.AddGlobal("catalogPaginationProps", catalogPaginationPropsGlobal())
 	set.AddGlobal("amount", amount)
 	set.AddGlobal("amountDash", amountDash)
 	set.AddGlobal("tokens", tokens)
@@ -76,6 +77,33 @@ func paginationPropsGlobal() jet.Func {
 			reqPath = stringify(a.Get(1).Interface())
 		}
 		return reflect.ValueOf(ui.NewPagination(page, reqPath))
+	}
+}
+
+// catalogPaginationPropsGlobal 是商品目录的统一分页适配器：
+// 目录结果仍以 Total / Page / Size 三列交事实，这里转成公共 PaginationProps，
+// 并保留 size 作为每页条数参数名。模板不再维护第二套窗口与算术。
+func catalogPaginationPropsGlobal() jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		var total int64
+		if a.IsSet(0) {
+			total = toInt64("catalogPaginationProps", a.Get(0).Interface())
+		}
+		page := 1
+		if a.IsSet(1) {
+			page = int(toInt64("catalogPaginationProps", a.Get(1).Interface()))
+		}
+		size := pagination.DefaultPageSize
+		if a.IsSet(2) {
+			size = int(toInt64("catalogPaginationProps", a.Get(2).Interface()))
+		}
+		var reqPath string
+		if a.IsSet(3) {
+			reqPath = stringify(a.Get(3).Interface())
+		}
+		return reflect.ValueOf(ui.NewPagination(pagination.Page{
+			Total: total, Page: page, Limit: size, LimitParam: "size",
+		}, reqPath))
 	}
 }
 

@@ -22,9 +22,12 @@ func legacyDerive(p Page) Derived {
 		page = pages
 	}
 	d := Derived{Total: p.Total, Page: page, Limit: limit, Pages: pages,
-		PageParam: p.PageParam, KeepLimit: !p.DropLimit, Base: p.Base}
+		PageParam: p.PageParam, LimitParam: p.LimitParam, KeepLimit: !p.DropLimit, Base: p.Base}
 	if d.PageParam == "" {
 		d.PageParam = "page"
+	}
+	if d.LimitParam == "" {
+		d.LimitParam = "limit"
 	}
 	if p.Total > 0 {
 		d.Start = (page-1)*limit + 1
@@ -130,6 +133,30 @@ func TestDerivedItemsURLOrder(t *testing.T) {
 		}
 		if strings.Contains(it.URL, "limit=") {
 			t.Fatalf("DropLimit 时链接不该带 limit，实际 %q", it.URL)
+		}
+	}
+}
+
+func TestDerivedCustomLimitParam(t *testing.T) {
+	d := Derive(Page{Total: 120, Page: 99, Limit: 20, LimitParam: "size", Base: "/admin/products"})
+	if d.Page != 6 || d.Start != 101 || d.End != 120 {
+		t.Fatalf("size 参数必须沿用同一套夹取与区间：%+v", d)
+	}
+	if got := d.NextURL(); got != "" {
+		t.Fatalf("末页不该有下一页：%q", got)
+	}
+	if got := d.PrevURL(); got != "/admin/products?page=5&size=20" {
+		t.Fatalf("上一页链接应带 size 且不重复：%q", got)
+	}
+	for _, it := range d.Items() {
+		if it.Gap || it.Page == d.Page {
+			continue
+		}
+		if !strings.Contains(it.URL, "size=20") || strings.Contains(it.URL, "limit=") {
+			t.Fatalf("目录链接应保留 size、不出现 limit：%q", it.URL)
+		}
+		if strings.Count(it.URL, "size=20") != 1 {
+			t.Fatalf("size 参数重复：%q", it.URL)
 		}
 	}
 }

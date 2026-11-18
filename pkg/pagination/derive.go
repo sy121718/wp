@@ -8,9 +8,10 @@ type Derived struct {
 	Start int
 	End   int
 
-	PageParam string
-	KeepLimit bool
-	Base      string
+	PageParam  string
+	LimitParam string
+	KeepLimit  bool
+	Base       string
 }
 
 func Derive(p Page) Derived {
@@ -31,10 +32,13 @@ func Derive(p Page) Derived {
 	}
 	d := Derived{
 		Total: p.Total, Page: page, Limit: limit, Pages: pages,
-		PageParam: p.PageParam, KeepLimit: !p.DropLimit, Base: p.Base,
+		PageParam: p.PageParam, LimitParam: p.LimitParam, KeepLimit: !p.DropLimit, Base: p.Base,
 	}
 	if d.PageParam == "" {
 		d.PageParam = "page"
+	}
+	if d.LimitParam == "" {
+		d.LimitParam = "limit"
 	}
 	if p.Total > 0 {
 		d.Start = (page-1)*limit + 1
@@ -62,7 +66,7 @@ func (d Derived) Items() []Item {
 
 func (d Derived) PageURL(n int) string {
 	if d.KeepLimit {
-		return QueryURL(d.Base, d.PageParam, n, "limit", d.Limit)
+		return QueryURL(d.Base, d.PageParam, n, d.LimitParam, d.Limit)
 	}
 	return QueryURL(d.Base, d.PageParam, n)
 }
