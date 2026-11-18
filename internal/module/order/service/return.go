@@ -896,7 +896,26 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		return serr
 	}
 	if !shipped {
-
+		// 未发货的退货没有“入库”可做，实质是释放这批货的预占（与取消同一条账）。
+		// 释放按订单行固化的发货仓、退货件数；行已无预占（已被取消释放）视为幂等成功，
+		// 其余失败必须上抛，否则会留下“退了货但预占一直占着”的静默不一致。
+		reservedLines := s.returnReservationLinesTx(ctx, tx, rt.OrderID, items)
+		if len(reservedLines) == 0 {
+			return nil
+		}
+		if rerr := s.stock.ReleaseStockTx(ctx, tx, &ordercontract.StockReservation{
+			ProjectID:  rt.ProjectID,
+			SourceType: "order_return",
+			SourceRef:  rt.ReturnNo,
+			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
+			Lines:      reservedLines,
+		}); rerr != nil {
+			if strings.Contains(rerr.Error(), "ErrStockNotFound") ||
+				strings.Contains(rerr.Error(), "ErrReserveUnderflow") {
+				return nil
+			}
+			return mapStockError(rerr)
+		}
 		return nil
 	}
 	if err := s.stock.ChangeStockTx(ctx, tx, &ordercontract.StockAdjustment{
