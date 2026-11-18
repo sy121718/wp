@@ -5,9 +5,9 @@ const http = require('node:http');
 const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-// 公共控件属主在 pkg/view/ui；进度条与失败提示的属主仍在应用侧 admin.js。
+// 公共控件属主在 pkg/view/ui；进度与失败提示的属主是公共控件 htmx-progress.js，
+// 后台与工作台共用这一份，不再从 admin.js 加载第二套实现。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
-const APP_SRC = path.join(__dirname, '..');
 
 // 四套忙碌实现收敛后的真实收尾矩阵：正常、4xx、5xx、超时、断开、并发、控件移除。
 test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t => {
@@ -45,7 +45,7 @@ test('加载态：进度条、aria-busy 与按钮在全部出口收尾', async t
                 window.WBUI = { toast: (text, options) => window.toasts.push({ text, type: options.type }) };
                 document.addEventListener('htmx:finally:request', () => window.finals++);
             });
-            for (const file of [path.join(UI_SRC, 'write-base.js'), path.join(UI_SRC, 'htmx-bridge.js'), path.join(APP_SRC, 'admin.js')]) {
+            for (const file of [path.join(UI_SRC, 'write-base.js'), path.join(UI_SRC, 'htmx-bridge.js'), path.join(UI_SRC, 'htmx-progress.js')]) {
                 await p.addScriptTag({ content: fs.readFileSync(file, 'utf8') });
             }
             await p.evaluate(() => htmx.process(document.body));

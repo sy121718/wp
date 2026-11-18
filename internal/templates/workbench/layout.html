@@ -26,6 +26,14 @@
 </head>
 <body class="wb-body">
 
+    {* 全局 HTMX 进度条：与后台外壳同形（同一个公共控件 ui/htmx-progress.js、同一条
+       [data-hx-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
+       文案，由控件读取；属性缺失时 JS 回退中文原文。 *}
+    <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
+         data-msg-error="{{t("shell.htmx.error", "请求失败，请重试")}}"
+         data-msg-network="{{t("shell.htmx.network", "网络异常，请求未送达")}}"
+         data-msg-timeout="{{t("shell.htmx.timeout", "请求超时，请重试")}}"><span></span></div>
+
     {* ===== 顶栏 ===== *}
     <header class="wb-topbar">
         <div class="wb-topbar-left">

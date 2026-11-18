@@ -61,6 +61,8 @@ func uiCSSSections() []uiCSSSection {
 		{id: "langswitch", anchor: "语言切换（后台外壳，多语言 P1 第二步）：GET /admin/lang 表单，零 JS 依赖", trigger: sectionTriggerClasses, owner: ownerBackend},
 
 		{id: "tabs", anchor: "页签（tabs）基座 —— UIK-011", trigger: sectionTriggerClasses},
+
+		{id: "htmx-progress", anchor: "/* ===== HTMX 全局进度（js/ui/htmx-progress.js）=====", trigger: sectionTriggerClasses},
 	}
 }
 

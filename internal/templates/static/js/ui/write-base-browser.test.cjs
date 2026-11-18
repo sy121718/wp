@@ -5,9 +5,8 @@ const http = require('node:http');
 const path = require('node:path');
 const puppeteer = require('/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-// 公共控件属主在 pkg/view/ui；应用专用脚本（admin.js）仍在应用侧，两处分别显式定位。
+// 公共控件属主在 pkg/view/ui（含进度与请求生命周期反馈 htmx-progress.js）。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
-const APP_SRC = path.join(__dirname, '..');
 
 // 不替换 fetch：编码、网络、交换、取消与 finally 均由仓内 HTMX 执行。
 test('HTML 写基座的真实浏览器契约', async t => {
@@ -65,7 +64,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
             });
             await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8') });
             await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx-bridge.js'), 'utf8') });
-            await p.addScriptTag({ content: fs.readFileSync(path.join(APP_SRC, 'admin.js'), 'utf8') });
+            await p.addScriptTag({ content: fs.readFileSync(path.join(UI_SRC, 'htmx-progress.js'), 'utf8') });
             await p.evaluate(() => htmx.process(document.body));
             return p;
         }

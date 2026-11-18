@@ -29,18 +29,9 @@
    未声明时为缺 key（链式索引安全）→ 不输出任何字节。后台不常驻加载那 63 条营销动效。 *}
 {{if .["KeyframesCSS"]}}<style>{{ .["KeyframesCSS"] | unsafe }}</style>{{end}}
 {* 全局 HTMX 请求指示（审计 UI-011）：后台所有 hx- 请求共用这一条，页面无需再逐个写
-   hx-indicator —— 显隐由 admin.js 的 initHtmxFeedback 在 beforeRequest / afterRequest
-   上统一控制（引用计数，并发请求只显示一条）。样式写在这里而不是 css/theme.css，
-   是因为它只服务后台外壳这一处，且用主题令牌取色（暗色模式自动跟随）。 *}
-<style>
-.hx-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; pointer-events: none; overflow: hidden; }
-.hx-progress[hidden] { display: none; }
-.hx-progress > span { display: block; width: 40%; height: 100%; background: var(--c-primary, #3d444f); animation: hx-progress-slide 1s ease-in-out infinite; }
-@keyframes hx-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@media (prefers-reduced-motion: reduce) {
-    .hx-progress > span { width: 100%; animation: none; opacity: .5; }
-}
-</style>
+   hx-indicator —— 显隐由公共控件 ui/htmx-progress.js 在 before:request / finally:request
+   上统一控制（引用计数，并发请求只显示一条）。外观在公共 ui.css 的进度段，
+   后台与工作台共用一份，不再各自内联。 *}
 {* 页面可选的 head 追加点（默认空）：提示页用它挂 meta refresh 自动跳转，
    其它页面不需要就不覆盖 —— 空块不输出任何字节。 *}
 {{block head()}}{{end}}
@@ -50,8 +41,8 @@
    此时请求不带 token、由 CSRF 中间件按未授权处理；各页面 handler 应在渲染数据中
    传入 gin.H{"csrf_token": builtin.GetCSRFToken(c)} 的 token 值。 *}
 <body class="{{if !.["SidebarOpen"]}}sidebar-collapsed{{end}}" hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'>
-    {* 全局 HTMX 进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由 admin.js 读取；
-       属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
+    {* 全局 HTMX 进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由公共控件
+       ui/htmx-progress.js 读取；属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
          data-msg-error="{{ t("shell.htmx.error", "请求失败，请重试") }}"
          data-msg-network="{{ t("shell.htmx.network", "网络异常，请求未送达") }}"
