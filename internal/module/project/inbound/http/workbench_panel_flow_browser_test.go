@@ -122,7 +122,7 @@ const panelFlowShell = `<!DOCTYPE html><html lang="zh-CN"><head>
   <div id="wb-global-content"></div>
   <div role="status" aria-live="polite" id="wb-global-save-result"></div>
 </section>
-<script type="application/json" id="wb-meta">{"themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"},"headerBlockId":"blk-header"},"draftPath":"/flow"}</script>
+<script type="application/json" id="wb-meta">{"themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"},"typography":{"heading":{"fontWeight":"600"}},"headerBlockId":"blk-header"},"draftPath":"/flow"}</script>
 <script type="application/json" id="wb-bootstrap">{"settings":{"access":{"type":"password"},"seo":{"title":"标题"}},"root":[]}</script>
 <script type="application/json" id="wb-schemas">{}</script>
 <script src="/static/js/ui/htmx.min.js"></script>

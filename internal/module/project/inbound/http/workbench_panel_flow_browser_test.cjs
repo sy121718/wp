@@ -102,6 +102,68 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             await page.close();
         });
 
+        await t.test('全局保存后重开：select 跟随服务端已保存值', async () => {
+            const page = await open(browser);
+            const selector = '#wb-global-save select[name="typography.heading.weight"]';
+            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+            await page.waitForSelector(selector, { timeout: 6000 });
+            const initial = await page.evaluate((sel) => {
+                const select = document.querySelector(sel);
+                return {
+                    value: select?.value,
+                    options: Array.from(select?.options || []).map((o) => ({
+                        value: o.value, selected: o.selected, attr: o.hasAttribute('selected'),
+                    })),
+                    html: select?.outerHTML || '',
+                    request: (window.__wb.meta.themeSettings || {}),
+                };
+            }, selector);
+            assert.equal(initial.value, '600', JSON.stringify(initial));
+
+            await page.select(selector, '700');
+            await page.click('#wb-global-save-btn');
+            await page.waitForFunction(
+                () => window.__wb.meta.themeSettings?.typography?.heading?.fontWeight === '700',
+                { timeout: 6000 });
+            await page.waitForFunction(
+                () => !document.querySelector('#wb-global-save-btn').disabled,
+                { timeout: 6000 });
+
+            // 保存后又改了一个未保存值，失焦后重开：面板应回到已保存的 700，
+            // 不能把这次未提交的 500 当成服务端事实留在 DOM 里。
+            await page.select(selector, '500');
+            await page.evaluate((sel) => document.querySelector(sel).blur(), selector);
+            await page.evaluate(() => window.__wb.renderGlobalPanelHtmx());
+
+            try {
+                await page.waitForFunction(
+                    (sel) => document.querySelector(sel)?.value === '700',
+                    { timeout: 6000 }, selector);
+            } catch (e) {
+                const state = await page.evaluate((sel) => {
+                    const select = document.querySelector(sel);
+                    return {
+                        value: select?.value,
+                        selected: Array.from(select?.selectedOptions || []).map((o) => o.value),
+                        marked: Array.from(select?.options || []).filter((o) => o.hasAttribute('selected')).map((o) => o.value),
+                    };
+                }, selector);
+                const load = page.sent.filter((r) => r.path === '/workbench/global').at(-1);
+                throw new Error('重开面板后 select 未跟随服务端已保存值：' + JSON.stringify({ state, load })
+                    + '；页面错误：' + page.errors.join(' | '));
+            }
+            const state = await page.evaluate((sel) => {
+                const select = document.querySelector(sel);
+                return {
+                    value: select?.value,
+                    marked: Array.from(select?.options || []).filter((o) => o.hasAttribute('selected')).map((o) => o.value),
+                };
+            }, selector);
+            assert.equal(state.value, '700');
+            assert.deepEqual(state.marked, ['700']);
+            await page.close();
+        });
+
         await t.test('延迟保存只确认本次提交，保留并提示后续编辑', async () => {
             const page = await open(browser);
             try {
