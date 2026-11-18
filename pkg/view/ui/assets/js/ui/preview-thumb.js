@@ -31,9 +31,12 @@
     function apply(root) {
         var scale = scaleOf(root);
         root.style.setProperty('--preview-scale', String(scale));
-        // 容器高度必须跟着缩，否则会留出与缩放后内容等高的空白。
+        // 容器高度由 CSS 的 aspect-ratio 从「视口宽 / 视口高」直接得到：
+        // 高度 = 容器宽 × 视口高 / 视口宽，与 scale 无关，所以 iframe 加载前后、
+        // 甚至脚本尚未运行时，占位尺寸都一致（不需要 JS 先量一遍写死高度）。
+        var viewport = parseFloat(root.getAttribute('data-preview-viewport')) || DEFAULT_VIEWPORT;
         var height = parseFloat(root.getAttribute('data-preview-height')) || DEFAULT_HEIGHT;
-        root.style.setProperty('--preview-outer-height', (height * scale) + 'px');
+        root.style.setProperty('--preview-aspect', viewport + ' / ' + height);
     }
 
     WBUI.register(function (scope) {

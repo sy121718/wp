@@ -171,6 +171,11 @@
             var imgUrl = M.thumbUrl(item);
             if (imgUrl) {
                 var img = document.createElement('img');
+                // 非首屏缩略图交给浏览器原生懒加载：网格一次渲染 24 张，屏幕外的图
+                // 没有理由和首屏抢带宽。尺寸与 URL、替代文本不变，布局靠
+                // .media-card-thumb 的固定高度占位（资源未到时也不塌）。
+                img.loading = 'lazy';
+                img.decoding = 'async';
                 img.src = imgUrl; img.alt = item.file_name || '';
                 thumb.appendChild(img);
             } else {

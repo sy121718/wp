@@ -1,5 +1,11 @@
 /* ui/preview-zoom.js — 详情页预览的就地放大（点击右栏缩略 → 覆盖层里看大的）。
 
+ * 为什么用原生 <dialog> + showModal()：模态语义（焦点陷阱、背景 inert、Esc）由浏览器
+ * 提供，不再自绘「遮罩 div + role=dialog + 手工 Esc」。后台兼容基线（Chrome/Edge 110、
+ * Safari 16.4、Firefox 110）都支持 showModal()；不支持时退回带 open 属性的 <dialog>
+ *（布局仍是同一套 fixed 覆盖层，只是没有 backdrop 与自动焦点陷阱），核心的「新标签
+ * 打开（1:1）」与右栏预览不依赖本控件。
+ *
  * 为什么不用抽屉：抽屉基座（ui/drawer.js）的片段校验**禁止 iframe**，而预览必须是 iframe
  *（详情页是完整文档，自带样式与脚本；通过仅 allow-scripts 的 iframe 隔离执行）。
  * 放宽那条白名单是为一个预览松安全边界，代价不对等。
@@ -17,18 +23,44 @@
     var WBUI = global.WBUI || (global.WBUI = {});
 
     var VIEWPORT = 1440;
-    var mask = null;
-    var onKeydown = null;
+    var dialog = null;
+    var observer = null;
+    var returnFocus = null;
+    var prevOverflow = '';
 
-    function close() {
-        if (!mask) {
+    // finish 收尾：同步执行，不等待任何过渡或 close 事件。
+    // 焦点在 close() 里就归还 —— 减少动效偏好下更不该依赖动画结束。
+    function finish() {
+        if (!dialog) {
             return;
         }
-        document.removeEventListener('keydown', onKeydown, true);
-        mask.remove();
-        mask = null;
-        onKeydown = null;
-        document.body.style.overflow = '';
+        var current = dialog;
+        dialog = null;
+        if (observer) {
+            observer.disconnect();
+            observer = null;
+        }
+        if (current.parentNode) {
+            current.parentNode.removeChild(current);
+        }
+        document.body.style.overflow = prevOverflow;
+        prevOverflow = '';
+        if (returnFocus && returnFocus.isConnected && returnFocus.focus) {
+            returnFocus.focus();
+        }
+        returnFocus = null;
+    }
+
+    function close() {
+        if (!dialog) {
+            return;
+        }
+        // 原生 close() 之后 close 事件是异步派发的；这里同步收尾，
+        // 再由 close 监听兜住浏览器自己的关闭入口（如平台 Esc）。
+        if (typeof dialog.close === 'function' && dialog.open) {
+            dialog.close();
+        }
+        finish();
     }
 
     function fitScale(box) {
@@ -40,13 +72,12 @@
         return Math.min(1, avail / viewport);
     }
 
-    function open(src, title, srcdoc, failed) {
+    function open(src, title, srcdoc, failed, opener) {
         close();
-        mask = document.createElement('div');
-        mask.className = 'preview-zoom-mask';
-        mask.setAttribute('role', 'dialog');
-        mask.setAttribute('aria-modal', 'true');
-        mask.setAttribute('aria-label', title || '预览');
+
+        var dlg = document.createElement('dialog');
+        dlg.className = 'preview-zoom';
+        dlg.setAttribute('aria-label', title || '预览');
 
         var box = document.createElement('div');
         box.className = 'preview-zoom-box';
@@ -83,33 +114,68 @@
 
         box.appendChild(bar);
         box.appendChild(frame);
-        mask.appendChild(box);
-        document.body.appendChild(mask);
+        dlg.appendChild(box);
+
+        // 焦点归还目标：发起放大的那个容器（模板带 role=button + tabindex=0）。
+        // 必须先取，append 之后 activeElement 会随 showModal 改变。
+        returnFocus = opener && opener.focus ? opener
+            : (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+
+        dlg.addEventListener('close', function () {
+            // close 事件可能晚于新一轮打开到达：只收尾自己这一份。
+            if (dialog === dlg) {
+                finish();
+            }
+        });
+        // Esc 自己处理，不依赖浏览器的 default action：合成键盘事件（CDP/自动化）不产生
+        // default action —— 与 modal.js / confirm.js 同一条教训。cancel 只负责拦下浏览器
+        // 可能同时触发的默认关闭，避免重复收尾。
+        dlg.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            close();
+        });
+        dlg.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+            }
+        });
+        // 点背景关闭（点内容不关）：dialog 自身即是 backdrop 命中的目标。
+        dlg.addEventListener('click', function (event) {
+            if (event.target === dlg) {
+                close();
+            }
+        });
+
+        document.body.appendChild(dlg);
+        dialog = dlg;
+
+        // 模态期间锁住页面滚动；关闭时恢复原值，不假设原来是空串。
+        prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+
+        if (typeof dlg.showModal === 'function') {
+            dlg.showModal();
+        } else {
+            // 没有 showModal 的基线：仍以 open 属性显示同一套覆盖层（无 backdrop）。
+            dlg.setAttribute('open', '');
+        }
 
         // 内层按 1440 宽渲染，外层等比缩放 —— 与右栏缩略同一套做法，
         // 只是容器更大，于是 scale 更接近 1。
         var apply = function () {
+            if (!dialog) {
+                return;
+            }
             box.style.setProperty('--preview-scale', String(fitScale(box)));
         };
         apply();
         if (typeof ResizeObserver === 'function') {
-            new ResizeObserver(apply).observe(box);
+            observer = new ResizeObserver(apply);
+            observer.observe(box);
         }
 
-        // 点背景关闭（点内容不关）：比整层可点更不容易误关。
-        mask.addEventListener('click', function (e) {
-            if (e.target === mask) {
-                close();
-            }
-        });
-        onKeydown = function (e) {
-            if (e.key === 'Escape') {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener('keydown', onKeydown, true);
         shut.focus();
     }
 
@@ -127,7 +193,7 @@
             var trigger = function () {
                 if (frame.hidden || (!frame.getAttribute('src') && !frame.getAttribute('srcdoc'))) return;
                 var host = root.closest('[data-product-preview]');
-                open(frame.getAttribute('src'), root.getAttribute('data-preview-zoom') || '', frame.getAttribute('srcdoc'), host && host.getAttribute('data-preview-failed') || '');
+                open(frame.getAttribute('src'), root.getAttribute('data-preview-zoom') || '', frame.getAttribute('srcdoc'), host && host.getAttribute('data-preview-failed') || '', root);
             };
             root.addEventListener('click', trigger);
             // 容器声明了 role="button" + tabindex="0"：那就必须能用键盘触发。

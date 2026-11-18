@@ -685,6 +685,31 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; border-right: 0; opaci
 .tree-link .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sky-c-border-strong); flex: 0 0 auto; }
 .tree-link.is-active .dot { background: var(--sky-c-primary); }
 
+/* 侧栏/分页的键盘焦点：这些元素此前没有任何 :focus-visible 规则，
+   鼠标态有 hover、键盘态却和普通文本一样 —— Tab 到导航项时看不出停在哪。
+   焦点环与基座其它控件同一外观（2px 主色 + 2px 偏移）。 */
+.rail-btn:focus-visible,
+.subnav-overview:focus-visible,
+.pin-btn:focus-visible,
+.tree-link:focus-visible,
+.tree-toggle:focus-visible,
+.pagination-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px;
+}
+
+/* 减少动效偏好：侧栏折叠（flex-basis/opacity）、窄屏抽屉位移、树三角旋转
+   一并归零。状态切换本身是同步的（class 立即变化、焦点立即归还），
+   归零的只是过渡时长，核心交互不受影响。 */
+@media (prefers-reduced-motion: reduce) {
+    .subnav,
+    .rail,
+    .tree-toggle .caret,
+    .nav-source-summary::before {
+        transition: none;
+    }
+}
+
 /* 分页按钮（partials/pagination.html 用 .pagination-btn，含 span/a 两种标签） */
 .pagination-btn {
     display: inline-flex;
@@ -1793,16 +1818,33 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* 详情页预览的等比缩略（ui/preview-thumb.js 算 --preview-scale）。
    iframe 按**真实桌面视口**渲染（1440×900），再由 transform 整体缩放：
    右栏里因此是完整的页面形态，而不是窄视口下的「一条」。 */
-.preview-thumb { position: relative; overflow: hidden; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; height: var(--preview-outer-height, 420px); }
+/* 高度用 aspect-ratio 从预览视口（1440×900，页面可给更高的 data-preview-height）推出来：
+   占位由比例决定，不靠 JS 写死高度，资源加载前后尺寸一致。 */
+.preview-thumb { position: relative; overflow: hidden; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; aspect-ratio: var(--preview-aspect, 1440 / 900); }
 .preview-thumb > iframe { width: var(--preview-viewport-width, 1440px); height: var(--preview-viewport-height, 900px); border: 0; display: block; transform-origin: 0 0; transform: scale(var(--preview-scale, 1)); }
 /* 预览放大覆盖层（ui/preview-zoom.js）：大但仍在后台页面上，Esc 回到编辑。
+   原生 <dialog> + showModal()：遮罩走 ::backdrop，模态与焦点陷阱由浏览器负责。
    内层 iframe 与右栏缩略同一套缩放模型（1440 视口 + transform scale）。 */
 .preview-thumb.is-zoomable { cursor: zoom-in; }
-.preview-zoom-mask { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 4vh 4vw; background: rgba(0, 0, 0, .45); }
+.preview-zoom {
+    position: fixed; inset: 0; margin: auto;
+    /* 自身也带遮罩色：没有 showModal 的旧基线用 open 属性显示同一套覆盖层，
+       此时 ::backdrop 不会出现，背景仍要有暗层。 */
+    padding: 0; border: 0; background: rgba(0, 0, 0, .45); overflow: visible;
+    width: 100vw; height: 100vh; max-width: none; max-height: none;
+}
+/* 只在打开时改成居中的 flex：UA 的 dialog:not([open]) 会隐藏它，
+   这里不写无条件 display，避免覆盖掉那条默认隐藏。 */
+.preview-zoom[open] { display: flex; align-items: center; justify-content: center; }
+.preview-zoom::backdrop { background: rgba(0, 0, 0, .45); }
 .preview-zoom-box { display: flex; flex-direction: column; width: min(1440px, 92vw); height: 88vh; overflow: hidden; background: #fff; border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
 .preview-zoom-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border, #d0d7de); font-size: 14px; font-weight: 600; }
 .preview-zoom-bar > span { margin-right: auto; }
 .preview-zoom-frame { flex: 1 1 auto; width: var(--preview-viewport-width, 1440px); height: var(--preview-viewport-height, 900px); border: 0; display: block; transform-origin: 0 0; transform: scale(var(--preview-scale, 1)); }
+@media (prefers-reduced-motion: reduce) {
+    /* 覆盖层没有进出场动画；这里显式归零，避免未来给 ::backdrop 加过渡时漏掉偏好分支。 */
+    .preview-zoom, .preview-zoom::backdrop { transition: none; animation: none; }
+}
 
 /* 编辑页两栏（文章 / 商品同构）：左编辑 + 右详情页预览。
    右列给 35% 而不是固定像素：预览是按真实桌面视口（1440）渲染再等比缩小，
@@ -1831,7 +1873,9 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    网格用 auto-fill 固定列宽：图是等大的方块，按容器宽塞尽量多的列即可。 */
 .media-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 12px; }
 .media-gallery-cell { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; }
-.media-gallery-cell img { width: 100%; height: 96px; object-fit: contain; background: #f6f8fa; border-radius: 4px; }
+/* 图集缩略框用比例占位（4:3 约等于原 140px 格子下的 96px 高度），
+   图片未加载时格子高度不塌；object-fit: contain 保留完整画面。 */
+.media-gallery-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f6f8fa; border-radius: 4px; }
 .media-gallery-alt { font-size: 12px; }
 .media-gallery-del { align-self: flex-start; }
 .media-gallery-empty { margin: 0 0 8px; color: #57606a; font-size: 14px; }

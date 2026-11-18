@@ -81,6 +81,26 @@ func NavIsOwner(item NavItem, owner string) bool {
 	return self != "" && self == owner
 }
 
+// NavIsCurrent 判断这一项是否**就是当前页面**，用于 aria-current="page"。
+//
+// 与 NavIsOwner 的区别：owner 是整棵菜单树里最长的段前缀归属，所以「菜单里的
+// /admin/orders」也会成为 /admin/orders/new 的 owner —— 这适合高亮父栏目，但不适合
+// 宣称「当前页」。这里只做精确比较，并只归一化首尾空白与末尾斜杠：
+// 菜单路径带着查询串（如 /admin/pages?trash=1）时，不把无查询串的当前路径判成同一页。
+func NavIsCurrent(item NavItem, currentPath string) bool {
+	current := trimTrailingSlash(strings.TrimSpace(currentPath))
+	self := trimTrailingSlash(strings.TrimSpace(item.Path))
+	return current != "" && self != "" && self == current
+}
+
+// trimTrailingSlash 去掉末尾斜杠，但保留根路径 "/"。
+func trimTrailingSlash(p string) string {
+	if len(p) > 1 {
+		return strings.TrimRight(p, "/")
+	}
+	return p
+}
+
 // NavBranchActive 判断该项的子树里是否包含当前路径的归属（用于分组高亮）。
 func NavBranchActive(item NavItem, owner string) bool {
 	if owner == "" {

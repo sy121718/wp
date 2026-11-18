@@ -55,7 +55,7 @@
         {{if len(g.Children) > 0}}
         <div class="subnav-group{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" data-group="{{g.ID}}">
             <div class="subnav-title">{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}</div>
-            {{yield navNodes(nodes=g.Children, depth=0, owner=navOwner(.["NavItems"], .["NavCurrentPath"]))}}
+            {{yield navNodes(nodes=g.Children, depth=0, owner=navOwner(.["NavItems"], .["NavCurrentPath"]), currentPath=.["NavCurrentPath"])}}
         </div>
         {{end}}
         {{end}}

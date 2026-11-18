@@ -55,6 +55,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("navBranchActive", NavBranchActive)
 	set.AddGlobal("navOwner", NavOwner)
 	set.AddGlobal("navIsOwner", NavIsOwner)
+	set.AddGlobal("navIsCurrent", NavIsCurrent)
 	set.AddGlobal("navFirstURL", NavFirstURL)
 }
 
