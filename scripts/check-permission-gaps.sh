@@ -25,8 +25,11 @@ cd "$(dirname "$0")/.."
 CONFIG_PATH="${GOWP_AUDIT_CONFIG:-config.yaml}"
 
 # 访客面：/api/site/* 由访客会话、限流与 CSRF 各自处理，不挂后台 Casbin。
-# 这是唯一允许「有路由、无后台策略」的前缀；新增访客面必须改这一行并写明理由。
+# 认证/自助端点：登录发生在前置阶段；登出与个人资料只认 SessionAuth + CSRF，
+# 不按权限码判定，也不应凭空造一条谁都需要的策略。它们不是访客面，但同样不走 Casbin。
+# 新增这两类前缀必须改这里并写明理由。
 VISITOR_PREFIX='^/api/site/'
+AUTH_SELF_PREFIX='^/api/admin/(login|logout|profile)$'
 
 # 对账函数自检：受保护路由减去策略与显式对象，必须只剩真正的缺口。
 gap_of() {
@@ -83,7 +86,10 @@ fi
 
 # 受保护面：/api 下除访客前缀。页面组（/admin、/workbench）走菜单权限，/mcp 走密钥，
 # 静态与探针不是权限入口，都不在这里。
-grep -E '^[A-Z]+ /api/' "$tmp_routes" | grep -Ev "^[A-Z]+ ${VISITOR_PREFIX#^}" | sort -u > "$tmp_protected"
+grep -E '^[A-Z]+ /api/' "$tmp_routes" \
+    | grep -Ev "^[A-Z]+ ${VISITOR_PREFIX#^}" \
+    | grep -Ev "^[A-Z]+ ${AUTH_SELF_PREFIX#^}" \
+    | sort -u > "$tmp_protected"
 
 # 策略：p 策略的 (obj, act) 判定集合。code（v3）不参与判定。
 psql_q "SELECT DISTINCT upper(v2) || ' ' || v1 FROM sys_casbin_rule
@@ -106,7 +112,7 @@ if [ -s "$tmp_gap" ]; then
     echo
     echo "  修法：在 sys_casbin_rule 与 sys_permission 各加一行（一条迁移），"
     echo "  obj/v1 = 真实路径，act/v2 = 方法，code/v3 = 权限码；后台授权界面据此列出可勾选项。"
-    echo "  若这是访客面（不该走后台鉴权），把前缀加进本脚本的 VISITOR_PREFIX 并写明理由。"
+    echo "  若这是访客面或认证自助端点（不该走后台鉴权），把前缀加进 VISITOR_PREFIX / AUTH_SELF_PREFIX 并写明理由。"
     exit 1
 fi
 echo "✓ 受保护路由全部有策略行"
