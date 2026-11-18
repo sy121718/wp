@@ -33,7 +33,7 @@ test('同一实时数据请求同时服务价格和库存，事实不携带 HTML
     assert.equal(calls,1);
     assert.equal(price.textContent,'价格更新为 ¥129.5');
     assert.equal(stock.textContent,'仅剩 3 件');
-    assert.equal(price.attrs['aria-busy'],'false');
+    assert.equal(price.attrs['aria-busy'],undefined);
 });
 
 test('价格一致、未知、下架和库存零值的展示各自正确', async()=>{
@@ -113,7 +113,7 @@ test('模拟预览零真实读取，跳过prepare并只消费组件声明的状�
     await api.refresh(root);
     assert.equal(fetches,0);assert.equal(preparations,0);assert.equal(realRenders,0);
     assert.deepEqual(states,['forbidden']);assert.equal(root.textContent,'模拟 forbidden');assert.equal(root.attrs['data-site-simulated'],'true');
-    assert.equal(root.attrs['aria-busy'],'false');assert.equal(root.events.length,0);
+    assert.equal(root.attrs['aria-busy'],undefined);assert.equal(root.events.length,0);
 });
 test('组件未声明当前模拟状态则回default，未接模拟renderer仍不得读真实数据',async()=>{
     let fetches=0;

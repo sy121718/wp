@@ -213,6 +213,12 @@
 
     /* HTMX 全局进度只在 finally 收尾，包括取消、超时与网络失败。
        写请求的失败区与成功动作归 write-base；这里不重复提示或接管其按钮。
+
+       所有权边界（与 write-base 同一 htmx 生命周期，不各自猜测状态）：
+       · 页面进度条归本函数，按 htmx:before:request / finally:request 统计**全部**请求，
+         并发只显示一条；被基座认领的请求也计数，但收尾不碰它的 aria-busy。
+       · 被认领请求的 aria-busy 归 write-base 的 active 计数；未认领请求的按钮忙碌态
+         归 WBUI.busy（本函数只对非认领请求启用，写表单的按钮由 hx-disable 管）。
        本仓 HTMX 4 不会因 HTTP >=400 自动停止交换，不能依赖旧版 responseHandling。 */
     (function initHtmxFeedback() {
         var bar = document.querySelector('[data-hx-progress]');

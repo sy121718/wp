@@ -119,7 +119,8 @@
         var close = attr(state, 'data-write-close');
         if (close) {
             var panel = document.querySelector(close);
-            if (panel?.matches('[data-drawer]') && typeof ui.closeDrawer === 'function') ui.closeDrawer();
+            // 成功动作常紧跟 reload/navigate：抽屉必须同步收尾并清掉 URL 参数。
+            if (panel?.matches('[data-drawer]') && typeof ui.closeDrawer === 'function') ui.closeDrawer({ immediate: true });
             else if (panel) {
                 panel.hidden = true;
                 panel.dispatchEvent(new CustomEvent('wbui:drawer-close', { bubbles: true }));

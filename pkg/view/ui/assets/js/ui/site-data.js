@@ -70,7 +70,8 @@
                 if (status) status.textContent = err.message;
                 el.dispatchEvent(new CustomEvent('site:data:error', {bubbles:true, detail:{message:err.message,status:Number(err.status)||0}}));
             }).finally(function () {
-                if (el._siteGeneration === generation) el.setAttribute('aria-busy', 'false');
+                // 忙碌态是布尔属性：收尾必须移除，写 "false" 会被读屏当成仍在忙碌。
+                if (el._siteGeneration === generation) el.removeAttribute('aria-busy');
             });
     }
     function mount(el) {

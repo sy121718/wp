@@ -19,6 +19,11 @@
 
     if (!window.htmx || typeof window.htmx.process !== 'function') return;
 
+    // 页面历史归 drawer.js：本仓不使用 hx-push-url / hx-replace-url，htmx 自带的
+    // traverse 拦截会重新请求整页并 outerSync，冲掉抽屉的 URL/历史落点。关闭它，
+    // 只保留 htmx 的请求与交换能力。
+    if (window.htmx.config) window.htmx.config.history = false;
+
     // 一次只处理一个 el；同一 tick 里的重复请求合并（抽屉 + 模态同时开的情况）。
     var pending = [];
     var scheduled = false;
@@ -47,5 +52,13 @@
             // 微任务合并：同一轮里多个控件各广播一次时，htmx 只被调一次。
             Promise.resolve().then(flush);
         }
+    });
+
+    // 控件要求作废一个在途请求（抽屉关闭或切换内容）：htmx 在触发元素上监听
+    // htmx:abort，中止其当前请求。控件只广播意图，不直接调用传输层。
+    document.addEventListener('wbui:drawer-discard', function (ev) {
+        var opener = ev && ev.detail && ev.detail.opener;
+        if (!opener || !opener.isConnected) return;
+        opener.dispatchEvent(new CustomEvent('htmx:abort', { bubbles: false }));
     });
 })();

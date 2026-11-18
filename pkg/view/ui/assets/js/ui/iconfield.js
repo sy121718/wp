@@ -104,7 +104,7 @@
             WBUI.each(hosts, function (host) {
                 if (!host.isConnected || host.dataset.iconReady === '1') { return; }
                 host.dataset.iconError = '1';
-                host.setAttribute('aria-busy', 'false');
+                host.removeAttribute('aria-busy');
                 host.title = '图标库加载失败，点击重试';
                 markRetry(host);
             });
