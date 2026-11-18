@@ -9,8 +9,6 @@ import (
 	"github.com/CloudyKit/jet/v6"
 )
 
-const jcHasValGlobal = "jcHasVal"
-
 type jcInner struct{ N int }
 
 type jcRow struct {
@@ -20,14 +18,8 @@ type jcRow struct {
 	NilPtr       *jcInner
 }
 
-func jcProbeSet(t *testing.T, files map[string]string) *jet.Set {
-	t.Helper()
-	set := memSet(t, files)
-	injectGlobals(set)
-	set.AddGlobal(jcHasValGlobal, func(v any) bool { return !isNil(v) })
-	return set
-}
-
+// jcRender 用页面数据根执行模板：这一组用例只探 isset 对数据根键与 struct 字段的语义，
+// 不经过请求级取词通道；取词契约由下面的执行期变量用例守。
 func jcRender(t *testing.T, set *jet.Set, name string, data map[string]any) (out string, err error) {
 	t.Helper()
 	tmpl, err := set.GetTemplate(name)
@@ -60,6 +52,8 @@ type jcCell struct {
 	want  bool
 }
 
+// jcMatrixCells 覆盖 isset 在数据根键上的取值分类：只有 typed nil 与零值要区分，
+// 非 nil 的空 map / 空 slice / 空字符串都算「存在」。
 func jcMatrixCells() []jcCell {
 	var (
 		nilFloat *float64
@@ -91,9 +85,10 @@ func jcMatrixCells() []jcCell {
 	}
 }
 
-func TestJetContractIssetVsHasValMatrix(t *testing.T) {
-	const tpl = `field=[{{if isset(.X)}}T{{else}}F{{end}}] index=[{{if isset(.["X"])}}T{{else}}F{{end}}] hasVal=[{{jcHasVal(.X)}}]`
-	set := jcProbeSet(t, map[string]string{"probe/matrix.html": tpl})
+// 数据根是 map 且键可选：isset 必须按 .X 与 .["X"] 两种表达式形态给同一个结果。
+func TestJetContractIssetMatrix(t *testing.T) {
+	const tpl = `field=[{{if isset(.X)}}T{{else}}F{{end}}] index=[{{if isset(.["X"])}}T{{else}}F{{end}}]`
+	set := memSet(t, map[string]string{"probe/matrix.html": tpl})
 
 	for _, c := range jcMatrixCells() {
 		t.Run(c.name, func(t *testing.T) {
@@ -101,20 +96,21 @@ func TestJetContractIssetVsHasValMatrix(t *testing.T) {
 			if err != nil {
 				t.Fatalf("矩阵格渲染失败（isset 对任何非缺键输入都不该报错）: %v", err)
 			}
-			want := fmt.Sprintf("field=[%s] index=[%s] hasVal=[%v]", jcBool(c.want), jcBool(c.want), c.want)
+			want := fmt.Sprintf("field=[%s] index=[%s]", jcBool(c.want), jcBool(c.want))
 			if out != want {
-				t.Fatalf("格 %q 实测 %s，期望 %s（dd.txt 4.2）", c.name, out, want)
+				t.Fatalf("格 %q 实测 %s，期望 %s", c.name, out, want)
 			}
 			if got := !isNil(c.value); got != c.want {
-				t.Fatalf("Go 侧 !isNil(%#v) = %v，dd.txt 4.2 期望 %v", c.value, got, c.want)
+				t.Fatalf("Go 侧 !isNil(%#v) = %v，期望 %v", c.value, got, c.want)
 			}
-			t.Logf("格 %q → %s", c.name, out)
 		})
 	}
 }
 
-const jcShapeTpl = "isset=[{{if isset(EXPR)}}T{{else}}F{{end}}] hasVal=[{{jcHasVal(EXPR)}}]"
+const jcShapeTpl = "isset=[{{if isset(EXPR)}}T{{else}}F{{end}}]"
 
+// struct 字段与 map 键在 isset 下的取值形状：行元素是 struct 时字段一定存在，
+// 可选 map 键才需要先做存在性判断。
 func TestJetContractGuardShapeMatrix(t *testing.T) {
 	var zero = 0.0
 	for _, tc := range []struct {
@@ -134,80 +130,41 @@ func TestJetContractGuardShapeMatrix(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := strings.ReplaceAll(jcShapeTpl, "EXPR", tc.expr)
-			set := jcProbeSet(t, map[string]string{"probe/shape.html": src})
+			set := memSet(t, map[string]string{"probe/shape.html": src})
 			out, err := jcRender(t, set, "probe/shape.html", tc.data)
 			if err != nil {
 				t.Fatalf("渲染失败: %v", err)
 			}
-			want := fmt.Sprintf("isset=[%s] hasVal=[%v]", jcBool(tc.want), tc.want)
+			want := fmt.Sprintf("isset=[%s]", jcBool(tc.want))
 			if out != want {
 				t.Fatalf("实测 %s，期望 %s", out, want)
 			}
-			t.Logf("%s（%s）→ %s", tc.name, tc.expr, out)
 		})
 	}
 }
 
-func TestJetContractMissingKeyIsTheDifferenceCell(t *testing.T) {
-	set := jcProbeSet(t, map[string]string{
-		"probe/missing.html":      `issetField=[{{if isset(.Missing)}}T{{else}}F{{end}}] issetIndex=[{{if isset(.["Missing"])}}T{{else}}F{{end}}]`,
-		"probe/hasval_field.html": `[{{jcHasVal(.Missing)}}]`,
-		"probe/hasval_index.html": `[{{jcHasVal(.["Missing"])}}]`,
+// 缺键的 isset 必须静默给 F：这是全部可选键守卫的前提。
+func TestJetContractMissingKeyIsSilentFalse(t *testing.T) {
+	set := memSet(t, map[string]string{
+		"probe/missing.html": `issetField=[{{if isset(.Missing)}}T{{else}}F{{end}}] issetIndex=[{{if isset(.["Missing"])}}T{{else}}F{{end}}]`,
 	})
 	out, err := jcRender(t, set, "probe/missing.html", map[string]any{})
 	if err != nil {
-		t.Fatalf("缺键的 isset 必须静默给 F（这是 488 处守卫的前提），实际报错: %v", err)
+		t.Fatalf("缺键的 isset 必须静默给 F，实际报错: %v", err)
 	}
 	if out != "issetField=[F] issetIndex=[F]" {
 		t.Fatalf("缺键 isset 期望两个形态全 F，实际 %q", out)
 	}
-	t.Logf("缺键 isset：%s（err=nil）", out)
-
-	for _, c := range []struct{ form, tpl string }{
-		{".Missing", "probe/hasval_field.html"},
-		{`.["Missing"]`, "probe/hasval_index.html"},
-	} {
-		t.Run("hasVal"+c.form, func(t *testing.T) {
-			got, err := jcRender(t, set, c.tpl, map[string]any{})
-			t.Logf("hasVal(%s) 缺键 → out=%q err=%v", c.form, got, err)
-			if err == nil && strings.Contains(got, "false") {
-				t.Fatalf("hasVal(%s) 在缺键上静默给了 false —— 与「缺键 ≠ 有值」的结论冲突，需重写契约", c.form)
-			}
-			if err == nil {
-				t.Logf("hasVal(%s) 缺键未报错，输出 %q（非 false 形态），记录在案", c.form, got)
-			}
-		})
-	}
 }
 
-func TestJetContractHasValIfEverRegisteredMustEqualNotIsNil(t *testing.T) {
-	set := memSet(t, map[string]string{"probe/x.html": "x"})
-	injectGlobals(set)
-
-	raw, ok := set.LookupGlobal("hasVal")
-	if !ok {
-		t.Logf("生产未注册 hasVal（本次定稿：复用 isset + isNil）—— 本用例作为前向闸门待命")
-		return
-	}
-	fn, ok := raw.(func(any) bool)
-	if !ok {
-		t.Fatalf("生产的 hasVal 类型是 %T，不是 func(any) bool —— 语义无法对账", raw)
-	}
-	for _, c := range jcMatrixCells() {
-		if got := fn(c.value); got != c.want {
-			t.Fatalf("生产 hasVal(%#v) = %v，dd.txt 4.2 期望 %v（与 isNil 分叉）", c.value, got, c.want)
-		}
-	}
-	t.Logf("生产 hasVal 与 !isNil 在 %d 格上一致", len(jcMatrixCells()))
-}
-
+// 请求级取词只能走执行期 VarMap，不能注册成进程级 Set 全局。
 func TestJetContractTranslatorMustNotBeASetGlobal(t *testing.T) {
 	set := memSet(t, map[string]string{"probe/x.html": "x"})
 	injectGlobals(set)
 
-	for _, name := range []string{"t", "tf", "tr", "currentLocale", "currentTranslator", "lang"} {
+	for _, name := range []string{"t", "tf", "tn", "tr", "currentLocale", "currentTranslator", "lang"} {
 		if v, found := set.LookupGlobal(name); found {
-			t.Fatalf("Set 级全局 %q 被注册（%T）—— 请求级状态不能走 Set.AddGlobal（见 adminui/injectI18n 的注释）", name, v)
+			t.Fatalf("Set 级全局 %q 被注册（%T）—— 请求级状态不能走 Set.AddGlobal", name, v)
 		}
 	}
 	for _, name := range []string{"money", "pageNumbers", "siteDateTime"} {
@@ -217,6 +174,7 @@ func TestJetContractTranslatorMustNotBeASetGlobal(t *testing.T) {
 	}
 }
 
+// 每渲染一份的 VarMap 必须被 include 继承：模板里的 t 在任意 include 深度都可见。
 func TestJetContractPerRenderVarsChannelReachesInclude(t *testing.T) {
 	set := memSet(t, map[string]string{
 		"probe/parent.html": `P[{{include "child.html"}}]`,
@@ -238,51 +196,70 @@ func TestJetContractPerRenderVarsChannelReachesInclude(t *testing.T) {
 	if buf.String() != "P[L:k]" {
 		t.Fatalf("每渲染变量表必须被 include 继承，期望 P[L:k]，实际 %q", buf.String())
 	}
-	t.Logf("per-render vars → include 继承：%q", buf.String())
 
 	if _, found := set.LookupGlobal("t"); found {
 		t.Fatal("探针 Set 里出现了全局 t —— 变量通道被污染，结论不成立")
 	}
 }
 
+// 执行期 t 的两种生产写法：直调与「先赋值再用」。
 func TestJetContractAssignmentFormDependsOnChannel(t *testing.T) {
-	set := jcProbeSet(t, map[string]string{
-		"probe/direct.html":      `[{{ .["t"]("k", "兜底") }}]`,
-		"probe/assign_data.html": `{{x := .["t"]("k", "兜底")}}[{{x}}]`,
+	set := memSet(t, map[string]string{
+		"probe/direct.html":   `[{{ t("k", "兜底") }}]`,
+		"probe/assign_t.html": `{{x := t("k", "兜底")}}[{{x}}]`,
 	})
+	injectGlobals(set)
 	tf := func(key, fallback string) string { return "L:" + key }
 
-	if out, err := jcRender(t, set, "probe/direct.html", map[string]any{"t": tf}); err != nil || out != "[L:k]" {
-		t.Fatalf("data 通道直调形态应可用，实际 out=%q err=%v", out, err)
+	renderVars := func(name string) (string, error) {
+		tmpl, err := set.GetTemplate(name)
+		if err != nil {
+			return "", err
+		}
+		vars := jet.VarMap{}
+		vars.Set("t", tf)
+		var buf strings.Builder
+		err = tmpl.Execute(&buf, vars, nil)
+		return buf.String(), err
 	}
 
-	_, err := jcRender(t, set, "probe/assign_data.html", map[string]any{"t": tf})
-	if err == nil {
-		t.Fatalf("data 通道的赋值形态竟然通过了 —— CLAUDE.md 第 2 条失效，需重评 3600 处写法")
+	for _, tc := range []struct{ name, tpl string }{
+		{"直调形态", "probe/direct.html"},
+		{"赋值形态", "probe/assign_t.html"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := renderVars(tc.tpl)
+			if err != nil {
+				t.Fatalf("%s渲染失败: %v", tc.name, err)
+			}
+			if out != "[L:k]" {
+				t.Fatalf("%s输出 %q，期望 [L:k]", tc.name, out)
+			}
+		})
 	}
-	if !strings.Contains(err.Error(), "unary expression") {
-		t.Fatalf("期望 unary expression 报错，实际 %v", err)
-	}
-	t.Logf("data 通道赋值形态：%v", err)
 
-	vset := memSet(t, map[string]string{"probe/assign_vars.html": `{{x := t("k", "兜底")}}[{{x}}]`})
-	injectGlobals(vset)
-	vtmpl, err := vset.GetTemplate("probe/assign_vars.html")
-	if err != nil {
-		t.Logf("per-render 通道赋值形态编译失败（形态不可用）：%v", err)
-		return
-	}
-	vars := jet.VarMap{}
-	vars.Set("t", tf)
-	var buf strings.Builder
-	execErr := vtmpl.Execute(&buf, vars, nil)
-	t.Logf("per-render 通道赋值形态：out=%q err=%v", buf.String(), execErr)
+	// 退役的数据通道反向证据：脚本 check-jet-translation-call-sites.sh 引用的
+	// 「赋值右侧直调」语法错误仍由 Jet 触发。保留它，脚本的判据来源不落空。
+	t.Run("数据通道赋值形态被 Jet 拒绝", func(t *testing.T) {
+		badSet := memSet(t, map[string]string{
+			"probe/assign_data.html": `{{x := .["t"]("k", "兜底")}}[{{x}}]`,
+		})
+		_, err := jcRender(t, badSet, "probe/assign_data.html", map[string]any{"t": tf})
+		if err == nil {
+			t.Fatal("数据通道的赋值形态竟然通过了，需重评门禁脚本的判据")
+		}
+		if !strings.Contains(err.Error(), "unary expression") {
+			t.Fatalf("期望 unary expression 报错，实际 %v", err)
+		}
+	})
 }
 
+// 同一个 Set 上并发执行多语言请求：每个请求的 t 与 lang 必须只属于自己。
 func TestJetContractConcurrentPerRequestTranslatorIsolated(t *testing.T) {
-	set := jcProbeSet(t, map[string]string{
-		"probe/lang.html": `{{tr := .["t"]}}[{{tr("k", "兜底")}}|{{tr("m", "兜底")}}|{{ .["lang"] }}]`,
+	set := memSet(t, map[string]string{
+		"probe/lang.html": `[{{t("k", "兜底")}}|{{t("m", "兜底")}}|{{lang}}]`,
 	})
+	injectGlobals(set)
 	tmpl, err := set.GetTemplate("probe/lang.html")
 	if err != nil {
 		t.Fatalf("取模板失败: %v", err)
@@ -301,16 +278,15 @@ func TestJetContractConcurrentPerRequestTranslatorIsolated(t *testing.T) {
 			go func(lang string) {
 				defer wg.Done()
 
-				data := map[string]any{
-					"lang": lang,
-					"t": func(key, fallback string) string {
-						return lang + ":" + key
-					},
-				}
+				vars := jet.VarMap{}
+				vars.Set("lang", lang)
+				vars.Set("t", func(key, fallback string) string {
+					return lang + ":" + key
+				})
 				want := "[" + lang + ":k|" + lang + ":m|" + lang + "]"
 				for n := 0; n < perRoutine; n++ {
 					var buf strings.Builder
-					if err := tmpl.Execute(&buf, nil, data); err != nil {
+					if err := tmpl.Execute(&buf, vars, nil); err != nil {
 						errs <- fmt.Sprintf("lang=%s 渲染失败: %v", lang, err)
 						return
 					}
@@ -332,47 +308,6 @@ func TestJetContractConcurrentPerRequestTranslatorIsolated(t *testing.T) {
 		}
 	}
 	if bad > 0 {
-		t.Fatalf("并发下语言串用/渲染失败 %d 次（data 注入通道不成立）", bad)
+		t.Fatalf("并发下语言串用/渲染失败 %d 次", bad)
 	}
-	t.Logf("并发渲染 %d 次（%d 语言 × %d 协程 × %d 轮）无串用",
-		goroutines*len(langs)*perRoutine, len(langs), goroutines, perRoutine)
-}
-
-func TestJetContractMapArgAndAssignmentShapes(t *testing.T) {
-	const (
-		tplAssignVars = `{{tr := .["t"]}}{{x := tr("k", "兜底")}}[{{x}}]`
-		tplMapArgData = `{{include "child_map.html" map("t", .["t"], "p", "P")}}`
-		tplMapArgVars = `{{include "child_map.html" map("t", t, "p", "P")}}`
-		tplChildMap   = `{{ .["t"]("k", "兜底") }}|{{ .["p"] }}`
-	)
-	tf := func(key, fallback string) string { return "L:" + key }
-
-	set1 := jcProbeSet(t, map[string]string{"probe/a.html": tplAssignVars})
-	if out, err := jcRender(t, set1, "probe/a.html", map[string]any{"t": tf}); err != nil || out != "[L:k]" {
-		t.Fatalf("tr 变量形态在赋值位置应可用，实际 out=%q err=%v", out, err)
-	} else {
-		t.Logf("① data 通道 + tr 变量赋值位置：out=%q err=nil", out)
-	}
-
-	set2 := jcProbeSet(t, map[string]string{"probe/p.html": tplMapArgData, "probe/child_map.html": tplChildMap})
-	out2, err2 := jcRender(t, set2, "probe/p.html", map[string]any{"t": tf})
-	if err2 != nil || out2 != "L:k|P" {
-		t.Fatalf("map 传参形态（data 通道）应可用，实际 out=%q err=%v", out2, err2)
-	}
-	t.Logf("② map 传参形态（data 通道 .[\"t\"]）→ out=%q err=nil", out2)
-
-	set3 := memSet(t, map[string]string{"probe/p.html": tplMapArgVars, "probe/child_map.html": tplChildMap})
-	injectGlobals(set3)
-	tmpl3, err := set3.GetTemplate("probe/p.html")
-	if err != nil {
-		t.Fatalf("取模板失败: %v", err)
-	}
-	vars := jet.VarMap{}
-	vars.Set("t", tf)
-	var buf strings.Builder
-	execErr := tmpl3.Execute(&buf, vars, nil)
-	if execErr != nil || buf.String() != "L:k|P" {
-		t.Fatalf("map 传参（参数位写标识符）在变量通道下应可用，实际 out=%q err=%v", buf.String(), execErr)
-	}
-	t.Logf("③ per-render vars + map 传参（参数位写标识符）→ out=%q err=nil", buf.String())
 }

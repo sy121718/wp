@@ -55,23 +55,16 @@ func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderS
 	if err != nil {
 		return "", err
 	}
-	// 生产装配始终带请求级取词作用域；测试默认按同一路径注入 t/tf/tn，
+	// 生产装配始终带请求级取词作用域；测试默认按同一路径注入执行期 t，
 	// 避免模板用执行期 t 后还要每个用例手抄一份 VarMap。
 	scope := groupDRenderScope()
 	if len(scopes) > 0 {
 		scope = scopes[0]
 	} else {
 		scope = groupDRenderScopeFor(dataLanguage(data))
-		// 旧用例把翻译闭包放在 data 的 t/tf/tn 上；模板改用执行期变量后，
-		// 测试仍可显式注入自定义词表，但走生产同一条 VarMap 通道。
+		// 部分用例把自定义取词闭包放在 data 的 t 上；走生产同一条 VarMap 通道。
 		if fn, ok := dataField(data, "t").(func(string, string) string); ok {
 			scope.Translate = fn
-		}
-		if fn, ok := dataField(data, "tf").(func(string, string, []string) string); ok {
-			scope.TranslateArgs = fn
-		}
-		if fn, ok := dataField(data, "tn").(func(string, string, map[string]any) string); ok {
-			scope.TranslateNamed = fn
 		}
 	}
 	vars := scope.VarMap()
@@ -138,12 +131,13 @@ func TestLanguageOptions(t *testing.T) {
 	}
 }
 
+// 执行期 t 必须穿透 import / include / block+yield 三种组合方式。
 func TestJetTranslateFuncPath(t *testing.T) {
 	set := memSet(t, map[string]string{
-		"root.html": "{{import \"blk.html\"}}ROOT[{{ .[\"t\"](\"k\", \"兜底\") }}]" +
+		"root.html": "{{import \"blk.html\"}}ROOT[{{ t(\"k\", \"兜底\") }}]" +
 			"{{include \"inc.html\"}}{{yield blk(nodes=.Nodes, depth=0)}}",
-		"inc.html": "INC[{{ .[\"t\"](\"k\", \"兜底\") }}]",
-		"blk.html": "{{block blk(nodes, depth)}}BLK[{{ .[\"t\"](\"k\", \"兜底\") }}][len={{len(nodes)}}]{{end}}",
+		"inc.html": "INC[{{ t(\"k\", \"兜底\") }}]",
+		"blk.html": "{{block blk(nodes, depth)}}BLK[{{ t(\"k\", \"兜底\") }}][len={{len(nodes)}}]{{end}}",
 	})
 	data := map[string]any{
 		"t":     func(key, fallback string) string { return "T(" + fallback + ")" },
@@ -151,81 +145,11 @@ func TestJetTranslateFuncPath(t *testing.T) {
 	}
 	out, err := render(t, set, "root.html", data)
 	if err != nil {
-		t.Fatalf("函数值路径应渲染成功，实际 %v", err)
+		t.Fatalf("执行期取词路径应渲染成功，实际 %v", err)
 	}
 	want := "ROOT[T(兜底)]INC[T(兜底)]BLK[T(兜底)][len=1]"
 	if out != want {
-		t.Fatalf("函数值路径输出 = %q，want %q", out, want)
-	}
-
-	out, err = render(t, set, "root.html", map[string]any{"Nodes": []map[string]any{}})
-	if err != nil {
-		t.Fatalf("缺 t 时不应报错，实际 %v", err)
-	}
-	if strings.Contains(out, "T(") {
-		t.Fatalf("缺 t 时不应有翻译输出，实际 %q", out)
-	}
-}
-
-func TestJetPreTranslatedMapIsFragile(t *testing.T) {
-	set := memSet(t, map[string]string{
-		"b.html": "B[{{ .[\"i18n\"][\"k\"] }}][{{ .[\"i18n\"][\"missing\"] }}]",
-	})
-	out, err := render(t, set, "b.html", map[string]any{"i18n": map[string]string{"k": "已翻译"}})
-	if err != nil {
-		t.Fatalf("map 路径渲染不应报错，实际 %v", err)
-	}
-
-	if out != "B[已翻译][]" {
-		t.Fatalf("预翻译 map 缺 key 应为空串，实际 %q", out)
-	}
-
-	_, err = render(t, set, "b.html", map[string]any{})
-	if err == nil {
-		t.Fatal("i18n map 整体缺失时应为运行时错误（这是放弃该路径的原因）")
-	}
-	if !strings.Contains(err.Error(), "invalid reflect.Value") {
-		t.Fatalf("预期 invalid reflect.Value 运行时错误，实际 %v", err)
-	}
-}
-
-func TestJetSetGlobalIsProcessShared(t *testing.T) {
-	set := memSet(t, map[string]string{
-		"c.html":   "C[{{ t(\"k\", \"兜底\") }}]",
-		"ctx.html": "{{ ctx() }}",
-	})
-
-	set.AddGlobal("t", func(key, fallback string) string { return "zh-CN" })
-	out, err := render(t, set, "c.html", map[string]any{}, RenderScope{})
-	if err != nil {
-		t.Fatalf("AddGlobal 渲染不应报错，实际 %v", err)
-	}
-	if out != "C[zh-CN]" {
-		t.Fatalf("AddGlobal 输出 = %q，want C[zh-CN]", out)
-	}
-
-	set.AddGlobal("t", func(key, fallback string) string { return "en-US" })
-	out, err = render(t, set, "c.html", map[string]any{}, RenderScope{})
-	if err != nil {
-		t.Fatalf("AddGlobal 渲染不应报错，实际 %v", err)
-	}
-	if out != "C[en-US]" {
-		t.Fatalf("AddGlobal 共享状态应被改写，实际 %q", out)
-	}
-	if _, found := set.LookupGlobal("t"); !found {
-		t.Fatal("AddGlobal 写入的是 Set 全局表（进程级共享）")
-	}
-
-	var seen any
-	set.AddGlobal("ctx", jet.Func(func(a jet.Arguments) reflect.Value {
-		seen = a.Runtime().Context().Interface()
-		return reflect.ValueOf("")
-	}))
-	if _, err := render(t, set, "ctx.html", map[string]any{"lang": "zh-CN"}, RenderScope{}); err != nil {
-		t.Fatalf("Runtime.Context 探针不应报错，实际 %v", err)
-	}
-	if m, ok := seen.(map[string]any); !ok || m["lang"] != "zh-CN" {
-		t.Fatalf("Runtime.Context 指向渲染数据，实际 %#v", seen)
+		t.Fatalf("执行期取词输出 = %q，want %q", out, want)
 	}
 }
 

@@ -52,7 +52,6 @@ func groupDData(extra map[string]any) map[string]any {
 	d := map[string]any{
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"),
 		"title": "组D", "t": scope.Translate, "csrf_token": "tok",
-		"tn":      scope.TranslateNamed,
 		"PermSet": map[string]bool{},
 
 		"Buttons": map[string]any{
