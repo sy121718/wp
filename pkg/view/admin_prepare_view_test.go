@@ -92,11 +92,14 @@ func TestPrepareViewInjectsI18nAndFlattens(t *testing.T) {
 	if data["Projects"] == nil {
 		t.Fatalf("视图键应已摊平，实际 %#v", data)
 	}
-	if _, ok := data["t"].(func(string, string) string); !ok {
+	if _, ok := data["t"].(func(string, string, ...any) string); !ok {
 		t.Fatalf("应注入取词函数 t，实际 %#v", data["t"])
 	}
-	if _, ok := data["tf"]; !ok {
-		t.Fatalf("应注入带占位符的取词函数 tf")
+	if _, ok := data["tf"]; ok {
+		t.Fatalf("tf 已退役，模板只保留 t，不应再注入 tf")
+	}
+	if _, ok := data["tn"]; ok {
+		t.Fatalf("tn 已退役，模板只保留 t，不应再注入 tn")
 	}
 	if _, ok := data["csrf_token"]; !ok {
 		t.Fatalf("整页渲染入口必须带 csrf_token（表单提交靠它）")

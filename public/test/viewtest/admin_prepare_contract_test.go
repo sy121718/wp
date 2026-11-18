@@ -136,9 +136,9 @@ func TestPrepareInjectsI18nShellAndLangRedirect(t *testing.T) {
 		t.Fatal("t 必须注入（模板顶部 {{tr := .[\"t\"]}}）")
 	}
 
-	tr, ok := data["t"].(func(key, fallback string) string)
+	tr, ok := data["t"].(func(key, fallback string, args ...any) string)
 	if !ok {
-		t.Fatalf("t 的签名必须是 func(key, fallback string) string，实际 %T", data["t"])
+		t.Fatalf("t 的签名必须是 func(key, fallback string, args ...any) string，实际 %T", data["t"])
 	}
 	if got := tr("admin.absent.key", "兜底"); got != "兜底" {
 		t.Fatalf("词条缺失时 t 必须回落 fallback，实际 %q", got)
