@@ -210,3 +210,37 @@
 - `admin/product/catalog_pagination.html` 仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖；`status_label.html` 与 221 行内联 badge 同样未收敛。
 - `hx-target:inherited` 结论为 0：17 处抽屉开启按钮的共同祖先混有无自身 target 的写按钮，容器继承会改写写落点；不制造用例凑计数。
 - order feature 的 8 条既有红项仍存在，需独立修复。
+
+### T10 模板部分：写失败区与 action-only 认领
+
+- commit：`715226f2`
+- 状态：完成。T10 整体完成：JS 部分 `9b93efb0` + 模板部分 `715226f2`。
+
+#### 改动
+
+- 18 个模板：输入型 `data-write` 表单补表单内 `data-write-status`；抽屉/详情共用宿主表单的失败区按 `write-base.statusOf` 语义落在唯一 host status，并在测试中显式登记。
+- `orders.html`：两个批量按钮认领 `data-write`；批量动作是 action-only，失败明确走基座 toast，删掉会被 `closest('form')` 过滤的假失败区。
+- `product_attributes.html`：批量失败区补 `data-write-status`。
+- 新增 `TestWriteFormsHaveResolvableFailureZone`：输入表单必须有可解析失败区；纯行操作/hidden 表单允许 toast；宿主覆盖文件显式登记，防新增输入表单静默漏掉。
+
+#### 认领分类
+
+- 已认领：`orders.html` 两个批量按钮（需要写基座的 CSRF、HTML/状态校验、生命周期与结果区）。
+- 其余非 form 触发保持原生 `hx-post`：它们是无输入的行操作按钮，页面已有 CSRF 与显式结果区，不涉及输入保留/失败区需求；不为了计数强行接入 data-write。
+- `admin/ai/provider_models.html:40` 的未认领 `hx-post` 表单是候选模型查询（GET 语义），不按写入处理。
+- 跨壳进度条边界：admin 壳的全局进度条只覆盖加载 `admin.js` 的壳；被认领写请求的 `aria-busy` 由 `write-base` 统一负责；不迁移 `admin.js`/CSS，也不新增第二套进度条。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go build ./...` | 通过 |
+| `go test ./internal/templates/ -run 'Write\|Drawer\|Busy\|Loading' -count=1` | 通过 |
+| `go test ./internal/templates/ -count=1` | 通过 |
+| `bash scripts/check-write-attributes.sh` / `check-htmx-api.sh` / `check-template-presentation.sh` | 通过 |
+
+#### 遗留问题
+
+- action-only 批量表单的失败提示是 toast，不是页内固定的失败区；这是本轮明确判据，不是漏项。
+- workbench 没有全局进度条（未加载 `admin.js`）；其被认领写请求仍有 `write-base` 的 `aria-busy`，未为统一进度条做迁移。
+- 未做长会话堆/GC 留存采样；现有 T10 JS 测试覆盖 DOM 收尾与事件计数。
