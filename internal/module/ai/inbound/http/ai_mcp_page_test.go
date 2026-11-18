@@ -4,6 +4,7 @@ import (
 	"context"
 	aicontract "go_wp/internal/module/ai/contract"
 	json "go_wp/pkg/jsonx"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/mcp"
 	"go_wp/pkg/utils"
+	text "go_wp/pkg/view/jet"
 )
 
 func trStub(_, fallback string) string { return fallback }
@@ -26,9 +28,14 @@ func renderPage(t *testing.T, instance string, data gin.H) string {
 	t.Helper()
 	data["t"] = trStub
 	data["csrf_token"] = "test-csrf"
+	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter），
+	// 不是根数据 map 的键。
 	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance(instance, data).Render(rec); err != nil {
+		Instance(instance, data).Render(c.Writer); err != nil {
 		t.Fatalf("渲染 %s 失败: %v", instance, err)
 	}
 	return rec.Body.String()

@@ -14,6 +14,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func articleNewPageData() gin.H {
@@ -85,6 +86,7 @@ func TestArticleNewPageHandler(t *testing.T) {
 		e := gin.New()
 
 		e.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+		e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 		return e
 	}
 

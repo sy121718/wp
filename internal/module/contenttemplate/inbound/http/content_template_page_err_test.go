@@ -27,6 +27,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	text "go_wp/pkg/view/jet"
 )
 
 const ctProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
@@ -156,6 +157,7 @@ func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
 	handle := NewContentTemplatePageHandle(ctFailingTemplates{}, ctOKProjects{}, nil, nil)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/content-templates",
 		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)
@@ -226,6 +228,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 	handle := NewContentTemplatePageHandle(templatesSvc, projects, products, contents)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/content-templates",
 		pageview.Slot(ContentTemplatesPageTemplate, pageview.RenderPage),
 		handle.ContentTemplatesPage)

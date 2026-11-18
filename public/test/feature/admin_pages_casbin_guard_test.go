@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/platform"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -128,6 +129,9 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 		RouteRegistrar: func(engine *gin.Engine) {
 
 			engine.HTMLRender = templates.NewJetHTMLRender("../../../internal/templates", true)
+			// 生产在平台基础层挂请求取词作用域（internal/routers/platform.go）：
+			// 管理页的 t 来自执行期 VarMap，缺了它整页模板只会渲染出空响应。
+			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 			if err := pkgvalidate.RegisterCustomRules(); err != nil {
 				t.Fatalf("注册自定义校验规则失败: %v", err)
 			}

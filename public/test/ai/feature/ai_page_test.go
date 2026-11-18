@@ -142,8 +142,12 @@ func serveAIPage(t *testing.T, h *aihttp.Handle, method, target, body string) *h
 
 func renderAITemplate(t *testing.T, name string, data gin.H) string {
 	t.Helper()
+	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter）。
 	rec := httptest.NewRecorder()
-	if err := templates.NewJetHTMLRender("../../../../internal/templates", true).Instance(name, data).Render(rec); err != nil {
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	text.AttachScope(c)
+	if err := templates.NewJetHTMLRender("../../../../internal/templates", true).Instance(name, data).Render(c.Writer); err != nil {
 		t.Fatalf("模板 %s 渲染失败：%v", name, err)
 	}
 	return rec.Body.String()

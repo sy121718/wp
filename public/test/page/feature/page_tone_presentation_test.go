@@ -14,6 +14,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	text "go_wp/pkg/view/jet"
 )
 
 func pageToneRender(t *testing.T, name string, data map[string]any) (int, string) {
@@ -21,6 +22,7 @@ func pageToneRender(t *testing.T, name string, data map[string]any) (int, string
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/t", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/t", nil))

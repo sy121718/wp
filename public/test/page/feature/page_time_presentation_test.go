@@ -17,6 +17,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
+	text "go_wp/pkg/view/jet"
 )
 
 const (
@@ -45,6 +46,7 @@ func pageTimePresRender(t *testing.T, name string, data map[string]any) (int, st
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/t", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/t", nil))
@@ -84,6 +86,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 	}
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	projects := projectservice.NewService(db)
 	handle := pagehttp.NewPagesAdminHandle(svc, projects, nil, nil)
 	router.GET("/admin/pages", pageview.Slot(pagehttp.PagesListPageTemplate, pageview.RenderPage), handle.PagesList)

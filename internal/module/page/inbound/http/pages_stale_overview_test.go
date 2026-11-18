@@ -12,6 +12,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	text "go_wp/pkg/view/jet"
 )
 
 func staleOverviewHandle(t *testing.T, projects []projectcontract.ProjectResp,
@@ -154,6 +155,7 @@ func renderPagesBareData(t *testing.T, data gin.H) string {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", func(c *gin.Context) {
 		view.RenderBare(c, "admin/page/pages", data)
 	})

@@ -14,6 +14,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func TestRedirectAdminPageRenders(t *testing.T) {
@@ -43,6 +44,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/api/page/redirect", pageview.Slot(pagehttp.RedirectPageTemplate, pageview.RenderPage), pagehttp.NewHandle(svc).RedirectPage)
 
 	rec := httptest.NewRecorder()

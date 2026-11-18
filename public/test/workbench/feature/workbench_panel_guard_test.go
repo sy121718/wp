@@ -14,6 +14,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
 
@@ -39,6 +40,8 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 生产在基础层挂请求取词作用域：面板片段的 t 来自执行期 VarMap（T7 后统一为 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	// 与生产组同形：会话/CSRF/权限上下文在组上，守卫逐条挂在操作上。
 	// 这里用测试身份注入替代会话中间件，只为让请求走到守卫。
 	workbench := engine.Group("", func(c *gin.Context) {

@@ -19,6 +19,7 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -48,6 +49,7 @@ func renderCustomerAdminTemplate(t *testing.T, name string, data gin.H) string {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
@@ -624,22 +626,17 @@ func TestCustomersBulkStatusKeepsGoingAfterOneFailure(t *testing.T) {
 }
 
 func TestCustomersLabelsGoThroughI18n(t *testing.T) {
-	fakeTr := func(key, fallback string) string {
-		switch key {
-		case userenums.LabelKeyStatusActive:
-			return "Active"
-		case userenums.LabelKeyVerified:
-			return "Email verified"
-		case "site.fragment.order.status.paid":
-			return "Paid"
-		default:
-			return fallback
-		}
-	}
+	// T7 后模板取词统一走执行期 t（作用域注入），不能用 data["t"] 覆盖；
+	// 按同包既有写法把词条注入词库，断言仍要求页面出现译文而不是裸 key / 兜底中文。
+	i18n.InjectForTest(map[string]map[string]string{
+		userenums.LabelKeyStatusActive:    {"zh-CN": "Active"},
+		userenums.LabelKeyVerified:        {"zh-CN": "Email verified"},
+		"site.fragment.order.status.paid": {"zh-CN": "Paid"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	listData := customerTestLayoutData(customerListPageData(customerTestPageTitle, customerListSample(),
 		userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false))
-	listData["t"] = fakeTr
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", listData)
 	for _, want := range []string{"Active", "Email verified"} {
 		if !strings.Contains(body, want) {
@@ -652,7 +649,6 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 
 	detailData := customerTestLayoutData(customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), detailProjects(),
 		"p1", detailSummary(), false, false, customerMsg{}))
-	detailData["t"] = fakeTr
 	body = renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", detailData)
 	for _, want := range []string{"Active", "Email verified", "Paid"} {
 		if !strings.Contains(body, want) {

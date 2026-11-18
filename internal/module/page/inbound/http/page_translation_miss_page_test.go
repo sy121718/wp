@@ -15,6 +15,7 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
 
@@ -109,6 +110,7 @@ func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httpt
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	router.GET("/admin/page-translation-misses", h.TranslationMissesPage)
 	rec := httptest.NewRecorder()

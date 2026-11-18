@@ -5,6 +5,7 @@ import (
 	"errors"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -81,6 +82,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/workbench", pageview.Slot(workbenchhttp.CanvasLayoutTemplate, pageview.RenderPage), h.Workbench)
 	engine.GET("/workbench/template/preview", h.TemplatePreview)
 	engine.POST("/workbench/template/preview", h.TemplatePreviewDraft)

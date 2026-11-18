@@ -16,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 )
 
 // 工作台三块面板的**真实前端闭环**：生产片段 + 生产模块，真实 Chrome。
@@ -40,6 +41,8 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	// 生产在基础层挂请求取词作用域：面板片段的 t 来自执行期 VarMap（T7 后统一为 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	// /static 由真实复合资产源提供：ES module 之间的相对 import 与生产同源。
 	engine.GET("/static/*filepath", func(c *gin.Context) {

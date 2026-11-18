@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
@@ -134,6 +135,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	conf := viper.New()
 	conf.Set("log.base_dir", "/tmp/navigation-page-presentation-test-logs")
 	if err := logger.Init(conf); err != nil {

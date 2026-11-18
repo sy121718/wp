@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,6 +26,7 @@ func renderNavigationsPage(t *testing.T, page gin.HandlerFunc, projectID string,
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *gin.Context) {
 		c.Set(adminctx.PermSetKey, perms)
 		c.Set(adminctx.ButtonsKey, buttonsOf(perms))

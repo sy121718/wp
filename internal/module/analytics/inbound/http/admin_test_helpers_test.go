@@ -11,6 +11,7 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func articleLayoutData(base gin.H) gin.H {
@@ -29,6 +30,7 @@ func renderAdminTemplate(t *testing.T, name string, data gin.H) string {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))

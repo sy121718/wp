@@ -197,6 +197,7 @@ func TestArticleImportPreviewFragmentRenders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	h := &articlePageHandle{contents: failingContentService{}}
 	engine.POST("/admin/articles/import-preview", pageview.Slot(ArticleImportFragmentTemplate, pageview.RenderBare), h.ArticleImportPreview)

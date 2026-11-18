@@ -132,6 +132,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 0}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&articlePageHandle{contents: contents}).ArticlesPage)
 
@@ -322,6 +323,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	h := &articlePageHandle{}
 	engine.POST("/admin/articles/score", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), h.ArticleScorePanel)

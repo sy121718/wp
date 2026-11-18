@@ -13,6 +13,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	text "go_wp/pkg/view/jet"
 )
 
 type filterProjectList struct {
@@ -80,6 +81,7 @@ func renderPagesList(t *testing.T, h *pagesAdminHandle, query string) *httptest.
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", h.PagesList)
 
 	target := "/admin/pages"

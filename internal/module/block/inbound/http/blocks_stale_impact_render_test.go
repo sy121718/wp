@@ -11,6 +11,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
@@ -44,6 +45,7 @@ func renderBlocksPage(t *testing.T, data gin.H) string {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, "admin/block/blocks.html", blocksLayoutData(data)) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))

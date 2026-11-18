@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,6 +16,7 @@ func TestWorkbenchPageShell(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/workbench", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "workbench/layout", gin.H{
 			"title":      "测试页",

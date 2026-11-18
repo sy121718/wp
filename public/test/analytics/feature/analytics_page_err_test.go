@@ -17,6 +17,7 @@ import (
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 const analyticsProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
@@ -35,6 +36,7 @@ func serveAnalyticsPageOnce(t *testing.T, handler gin.HandlerFunc, path string) 
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/analytics", pageview.Slot(analyticshttp.AnalyticsPageTemplate, pageview.RenderPage), handler)
 	engine.GET("/admin/seo", pageview.Slot(analyticshttp.SEOPageTemplate, pageview.RenderPage), handler)
 	rec := httptest.NewRecorder()

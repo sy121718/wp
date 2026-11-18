@@ -16,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 )
 
 // 工作台面板的输入矩阵：三视口（1440/768/375）× 四种输入（鼠标/滚轮/触摸/键盘）。
@@ -37,6 +38,8 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	// 生产在基础层挂请求取词作用域：布局的 t 来自执行期 VarMap（T7 后统一为 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	engine.GET("/static/*filepath", func(c *gin.Context) {
 		name := strings.TrimPrefix(c.Param("filepath"), "/")
@@ -77,13 +80,12 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 			"meta":       `{"pageId":"p1","themeId":"theme-flow-1","themeSettings":{"colors":{"primary":"#111111","text":"#333333"}},"version":1}`,
 			"schemas":    `{}`, "t": func(_ string, fallback string) string { return fallback },
 		}
-		rec := httptest.NewRecorder()
-		if err := engine.HTMLRender.Instance("workbench/layout.html", data).Render(rec); err != nil {
+		// 直接渲染也要走当前请求的 writer：取词作用域挂在 c.Writer 上（ScopeWriter），
+		// 渲染到裸 recorder 会丢掉执行期 t。
+		if err := engine.HTMLRender.Instance("workbench/layout.html", data).Render(c.Writer); err != nil {
 			t.Errorf("生产布局渲染失败：%v", err)
 			c.Status(http.StatusInternalServerError)
-			return
 		}
-		c.Data(http.StatusOK, "text/html; charset=utf-8", rec.Body.Bytes())
 	})
 	// 画布预览不是本矩阵的验收对象；空文档预览不引入假业务字段。
 	engine.POST("/workbench/preview", func(c *gin.Context) {

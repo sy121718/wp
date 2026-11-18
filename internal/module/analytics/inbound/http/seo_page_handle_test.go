@@ -13,6 +13,7 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 type fakeSEOAnalytics struct {
@@ -47,6 +48,7 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 	}
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/analytics/seo.html", data)
 	})
@@ -130,6 +132,7 @@ func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
 	)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/seo", h.SEOPage)
 
 	rec := httptest.NewRecorder()

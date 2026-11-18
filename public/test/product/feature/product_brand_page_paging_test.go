@@ -20,6 +20,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"go_wp/public/test/support"
 )
@@ -46,6 +47,7 @@ func newBrandPagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, *projectservice.Ser
 
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender(attrTemplateRoot(), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductPageHandle(svc, svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-brands", pageview.UseRenderer(pageview.RenderPage), h.ProductBrandsPage)
 	return engine, db, projects

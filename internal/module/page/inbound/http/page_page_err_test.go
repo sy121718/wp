@@ -18,6 +18,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 )
 
 func pageErrCtx(t *testing.T, rawErr string) *gin.Context {
@@ -171,6 +172,7 @@ func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: filterProjectList{list: twoProjects()}, pages: &filterPageList{}}
 	router.GET("/admin/pages", h.PagesList)
 
@@ -195,6 +197,7 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	var current *pagedto.PagesPageResp
 	router.GET("/admin/pages", func(c *gin.Context) {
@@ -234,6 +237,7 @@ func TestPagesListDegradesOnProjectLoadFailure(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = newPageErrTestRender(t)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := &pagesAdminHandle{projects: failingProjectList{err: errors.New(`pq: relation "projects" does not exist (SQLSTATE 42P01)`)}}
 	router.GET("/admin/pages", h.PagesList)
 

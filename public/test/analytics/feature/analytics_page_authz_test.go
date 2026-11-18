@@ -23,6 +23,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -114,6 +115,7 @@ func newAnalyticsAuthzEngine(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *gin.Context) {
 		c.Next()
 		for _, err := range c.Errors {
@@ -197,6 +199,7 @@ func TestAnalyticsPageWithoutIdentityReturnsJSON401(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/analytics",
 		mw.PageAuthz("/api/analytics/summary"),
 		pageview.Slot(analyticshttp.AnalyticsPageTemplate, pageview.RenderPage),

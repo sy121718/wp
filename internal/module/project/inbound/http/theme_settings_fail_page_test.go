@@ -13,6 +13,7 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 )
 
 // themeSettingsFailPage 是保存失败的唯一出口，两个发起方各有一条受控响应。
@@ -29,6 +30,8 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	// 生产在基础层挂请求取词作用域：失败页也要按请求语言取词。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	// 与生产注册同形：同一条路由既服务后台普通表单，也服务工作台 HTMX。
 	engine.POST("/admin/themes/settings/save",
 		pageview.HTMLFragment, pageview.HTMLPage,

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 )
@@ -18,6 +19,7 @@ func newGlobalRouter(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	router.POST("/workbench/global", pageview.HTMLFragment, WorkbenchGlobalPanel)
 	return router

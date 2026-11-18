@@ -24,6 +24,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 
@@ -87,6 +88,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	group := engine.Group("")
 	group.Use(func(c *gin.Context) {
 		id, _ := strconv.ParseInt(c.GetHeader("X-Test-User"), 10, 64)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,6 +18,7 @@ func TestPagesListTemplate(t *testing.T) {
 	now := time.Now()
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/page/pages", map[string]any{
 

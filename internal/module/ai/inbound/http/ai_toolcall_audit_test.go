@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 )
 
 // 审计页 / 审计 JSON 接口的链路判据：身份只从请求上下文来，筛选条件被服务层归一，
@@ -81,6 +82,8 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 		t.Errorf("模板失败：%v", err)
 	}))
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	store := cookie.NewStore([]byte("ai-toolcall-audit-test-secret-32bytes"))
 	router.Use(sessions.Sessions(aiToolCallAuditSessionName, store))

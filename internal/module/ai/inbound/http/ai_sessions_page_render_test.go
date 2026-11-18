@@ -28,6 +28,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
+	text "go_wp/pkg/view/jet"
 )
 
 const (
@@ -175,6 +176,8 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 	router := gin.New()
 	router.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { t.Errorf("模板失败：%v", err) }))
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	// 生产在基础层挂请求取词作用域：模板的 t 来自执行期 VarMap（T7 后统一为 t）。
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	store := cookie.NewStore([]byte("ai-sessions-page-render-test-secret-32b"))
 	router.Use(sessions.Sessions(aiSessionsRenderSessionName, store))

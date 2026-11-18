@@ -13,6 +13,7 @@ import (
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,6 +27,7 @@ func newMasterDataPageEngine(t *testing.T) (*gin.Engine, *mdFixture) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(templateRoot(), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	handle := masterdatahttp.NewMasterDataChangePageHandle(f.changes, f.projects)
 	engine.GET("/admin/masterdata/changes",
 		pageview.Slot(masterdatahttp.MasterDataChangesTemplate, pageview.RenderPage),

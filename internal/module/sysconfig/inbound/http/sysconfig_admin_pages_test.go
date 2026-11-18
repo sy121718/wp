@@ -84,9 +84,13 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 		"Err":             "",
 		"Done":            "",
 	}
+	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter）。
 	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	text.AttachScope(c)
 	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		Instance("admin/system/settings", data).Render(rec); err != nil {
+		Instance("admin/system/settings", data).Render(c.Writer); err != nil {
 		t.Fatalf("系统设置页渲染失败: %v", err)
 	}
 	body := rec.Body.String()

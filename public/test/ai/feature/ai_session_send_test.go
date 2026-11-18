@@ -25,6 +25,7 @@ import (
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
 
@@ -91,6 +92,7 @@ func serveSessionSend(t *testing.T, h *aihttp.SessionHandle, target, body string
 		c.Next()
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.POST("/api/ai/session/send", h.Send)
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -208,6 +210,7 @@ func serveSessionsPage(t *testing.T, ph *aihttp.SessionPageHandle) *httptest.Res
 		c.Next()
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/ai/sessions", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), ph.SessionsPage)
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil)

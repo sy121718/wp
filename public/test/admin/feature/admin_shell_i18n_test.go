@@ -4,6 +4,7 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
@@ -24,6 +25,7 @@ func newAdminShellEngine(t *testing.T) *gin.Engine {
 		RouteRegistrar: func(e *gin.Engine) {
 
 			e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 			e.GET("/admin", pageview.Slot(workbenchhttp.DashboardPageTemplate, pageview.RenderPage), home.Dashboard)
 		},
 	})

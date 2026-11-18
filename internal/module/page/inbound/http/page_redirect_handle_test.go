@@ -7,6 +7,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -56,6 +57,7 @@ func TestRedirectCreateFailedRequestKeepsInput(t *testing.T) {
 			stub := &redirectCreateStub{createErr: tc.createErr, listErr: tc.listErr}
 			router := gin.New()
 			router.HTMLRender = newPageErrTestRender(t)
+			router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 			router.POST("/api/page/redirect/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreate)
 			req := httptest.NewRequest(http.MethodPost, "/api/page/redirect/create", strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
