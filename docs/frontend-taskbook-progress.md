@@ -176,7 +176,7 @@
 - 失效记录的 toast 文案仍是硬编码中文，抽屉没有 `data-msg` 取词入口；后续模板批次可补。
 - 未做堆/GC 留存对象采样；当前只验证 DOM 收尾与事件计数。
 - 没有 `[data-hx-progress]` 的壳仍走 no-op；壳节点补齐属 T10 模板部分。
-- 关闭的 `history.back()` 与立即重开之间存在极小的竞态，未在自动化中覆盖。
+- 关闭的 `history.back()` 与立即重开之间存在极小的竞态，未在自动化中覆盖（后续 `c4760345` 已修复并补 5 轮真实浏览器回归）。
 
 ### T9 pagination、badge 契约化
 
@@ -291,5 +291,6 @@
 - T5 全分支：`bcf8f941` 把组件模板契约测试扩到 137 个显式/冒烟夹具、138 个子测试；图集轮播、视频嵌入、表单多字段、表格空态、导航悬浮面板、集合卡片等可达分支均真实执行；不可达分支记录校验器/BuildView 证据。
 - T4 编辑器消费者：`eb75e4ef` 新增 `POST /workbench/diagnostics` 只读端点、检查面板与问题节点跳转；直接复用 `builder.DiagnosePage`，不新增 page contract、不写库、不改发布校验出口。
 - 目录分页统一：`905b16ea` 删除 `catalog_pagination.html`，`pagination.Page` 增加 `LimitParam` 保留目录 `size` 参数；同一套 Pager 修掉越界区间、缺页与重复 `size`。
-- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、product HTTP/feature、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 221 用例通过。
+- 抽屉竞态：`c4760345` 在关闭回退收尾期间排队新打开，popstate 稳定后复用真实 opener 重开；真实浏览器 5 轮 close→open 回归通过。
+- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、product HTTP/feature、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 222 用例通过。
 - 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`/`check-all.sh`；新增 i18n seed 需按项目流程应用到数据库。
