@@ -189,7 +189,7 @@
 - `pkg/view/jet/funcs.go`：注册 `badge` 与 `paginationProps` 模板全局；后者用 `jet.Func` + `IsSet` 处理缺键。
 - 两个公共片段改读 struct 字段，取词走执行期 `t`；删除 `.["t"]` / `.["req_path"]`。
 - badge 55 处、pagination 33 处调用点全部显式传构造结果；无 `map("tone")`、无裸 include。
-- 新增 11 个真实执行/边界/调用点/唯一属主/档位词表/目标继承测试；`catalog_pagination.html` 第二实现与内联 badge 明确登记，不合并、不迁目录。
+- 新增 11 个真实执行/边界/调用点/唯一属主/档位词表/目标继承测试；`catalog_pagination.html` 第二实现与内联 badge 明确登记，不合并、不迁目录（后续 `905b16ea` 已将目录分页并入统一分页）。
 - 直接渲染页面的模块与 feature 测试补生产同款请求取词作用域 `text.AttachScope`。
 
 #### 验收结果
@@ -207,7 +207,7 @@
 
 #### 遗留问题
 
-- `admin/product/catalog_pagination.html` 仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖；`status_label.html` 与 221 行内联 badge 同样未收敛。
+- `admin/product/catalog_pagination.html` 当时仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖（后续 `905b16ea` 已并入统一分页）；`status_label.html` 与 221 行内联 badge 同样未收敛。
 - `hx-target:inherited` 结论为 0：17 处抽屉开启按钮的共同祖先混有无自身 target 的写按钮，容器继承会改写写落点；不制造用例凑计数。
 - order feature 的 8 条既有红项仍存在，需独立修复。
 
@@ -290,5 +290,6 @@
 - T7 测试作用域清扫：`636ef989` 覆盖 47 个测试文件，补 `AttachScope` 或改走 `c.Writer`；`90810b41`、`c21afc30`、`5aee6bc3` 修 navigation/workbench 的错误文案与预览语义断言。
 - T5 全分支：`bcf8f941` 把组件模板契约测试扩到 137 个显式/冒烟夹具、138 个子测试；图集轮播、视频嵌入、表单多字段、表格空态、导航悬浮面板、集合卡片等可达分支均真实执行；不可达分支记录校验器/BuildView 证据。
 - T4 编辑器消费者：`eb75e4ef` 新增 `POST /workbench/diagnostics` 只读端点、检查面板与问题节点跳转；直接复用 `builder.DiagnosePage`，不新增 page contract、不写库、不改发布校验出口。
-- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 221 用例通过。
-- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；`catalog_pagination.html` 第二实现不合并；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`/`check-all.sh`；新增 i18n seed 需按项目流程应用到数据库。
+- 目录分页统一：`905b16ea` 删除 `catalog_pagination.html`，`pagination.Page` 增加 `LimitParam` 保留目录 `size` 参数；同一套 Pager 修掉越界区间、缺页与重复 `size`。
+- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、product HTTP/feature、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 221 用例通过。
+- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`/`check-all.sh`；新增 i18n seed 需按项目流程应用到数据库。

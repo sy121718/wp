@@ -50,7 +50,7 @@
 | T5 + T6 | 已提交并验收 | `b3ad0896` + `5b683308`；T5 全分支补于 `bcf8f941`（138 子测试，不可达分支记录证据）；T6 已补真实浏览器 Network 验收（6 例，真实 766KB icons.js） |
 | T7 取词去前缀 | 已提交并验收 | `47d96957`：只保留 `t`，`tf`/`tn` 与旧 data 形态清零；T8 仍不执行 |
 | T8 片段目录归一 | 不执行 | 复合 FS 按逻辑键合并，相对路径正确 |
-| T9 pagination、badge | 已提交并验收 | `090dc5f0`：55 处 badge + 33 处 pagination 显式 props；目标继承结论 0；`catalog_pagination.html` 第二实现登记未合并 |
+| T9 pagination、badge | 已提交并验收 | `090dc5f0`：55 处 badge + 33 处 pagination 显式 props；目标继承结论 0；目录第二实现已由 `905b16ea` 并入统一分页（`LimitParam=size`） |
 | T10 写基座、抽屉、加载态 | 已提交并验收 | `9b93efb0` + `715226f2`：抽屉 URL/历史、加载态收尾、输入表单失败区与 action-only 认领完成；`59d03137` 补 50 轮长会话留存采样；跨壳进度条按边界不迁移 |
 | T4 全量诊断清单 | 已实现编辑器消费者 | `ea6f3e92` 诊断清单与结构化日志；`eb75e4ef` 增加 `POST /workbench/diagnostics` 只读端点与检查面板，不改变 HTTP 失败出口 |
 
