@@ -292,5 +292,6 @@
 - T4 编辑器消费者：`eb75e4ef` 新增 `POST /workbench/diagnostics` 只读端点、检查面板与问题节点跳转；直接复用 `builder.DiagnosePage`，不新增 page contract、不写库、不改发布校验出口。
 - 目录分页统一：`905b16ea` 删除 `catalog_pagination.html`，`pagination.Page` 增加 `LimitParam` 保留目录 `size` 参数；同一套 Pager 修掉越界区间、缺页与重复 `size`。
 - 抽屉竞态：`c4760345` 在关闭回退收尾期间排队新打开，popstate 稳定后复用真实 opener 重开；真实浏览器 5 轮 close→open 回归通过。
-- 验收：`go build ./...`、architecture、`internal/templates`、`pkg/builder`、workbench 全包、product HTTP/feature、模板/写协议/i18n/架构门禁通过；JS 控件 41 文件 / 222 用例通过。
-- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`/`check-all.sh`；新增 i18n seed 需按项目流程应用到数据库。
+- 门禁修正：`6613e78e` 权限缺口排除 login/logout/profile 会话自助端点；`db888dd5` 菜单绑定复用只读路由装配，避免库水位摘要过期误报死链。`check-all.sh` plain 36/36 通过；JS 控件 41 文件 / 222 用例通过。
+- DB 门禁剩余：本地库 schema 水位为 `schema-fda0662c`，仓库为 `schema-0139fb37`；`schema-adopt --refresh` 核验结构一致，但库缺仓库已有系统键（`sys_i18n` audit 键、`ai:toolcall_list` 权限/菜单），因此拒绝接入。未执行任何写库操作。
+- 未做/边界：T8 目录归一不执行；跨壳进度条不迁移；T9 内联 badge 存量不收敛；T7 历史 probe 测试仍在测试代码；未跑全量 `go test ./...`；DB 系统数据需按项目流程应用到本地库。
