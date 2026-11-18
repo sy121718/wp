@@ -94,7 +94,7 @@
         {* 三个新键都用 isset 包一层：直接渲染本模板的单测用 map 造数据，
            缺键时点号取值会中断整页（HTTP 仍 200，后面整块消失）。 *}
         {{if isset(.LangStatesErr) && (.LangStatesErr.Key != "" || .LangStatesErr.Fallback != "")}}
-        <p role="alert">{{include "../partials/badge.html" map("tone", "warn", "label", tf(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
+        <p role="alert">{{include "../partials/badge.html" badge("warn", tf(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
         {{end}}
         {* 空态表头常驻（门禁 check-empty-state-table-head.sh）：table 不进 if，空态整行进 tbody。 *}
         <div class="table-wrap table-scroll">
@@ -119,8 +119,8 @@
                     <td>
                         {* 档位取词表内的 ok/warn/mute（ui.css 的 .badge-<tone> 别名）：
                            自造档在 ui.css 里没有别名，页面不报错、只是静默失色。 *}
-                        {{badge := "mute"}}{{if r.Excluded}}{{badge = "warn"}}{{else if r.Published}}{{badge = "ok"}}{{end}}
-                        {{include "../partials/badge.html" map("tone", badge, "label", tr(r.StatusKey, r.StatusFallback))}}
+                        {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
+                        {{include "../partials/badge.html" badge(langTone, tr(r.StatusKey, r.StatusFallback))}}
                     </td>
                     <td class="text-sm">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{tr(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                     <td class="col-actions">

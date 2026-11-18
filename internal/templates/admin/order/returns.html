@@ -351,7 +351,7 @@
         </table>
         </div>
         </form>
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 </div>
 {{end}}

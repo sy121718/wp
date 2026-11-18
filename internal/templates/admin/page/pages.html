@@ -235,7 +235,7 @@
                            —— 尤其状态是「未发布」时，用户要能立刻分辨它不是筛错了。 *}
                         {{if isset(p.LangScope) && p.LangScope != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
-                        {{include "../partials/badge.html" map("tone", langBadge, "label", selectedLang + " · " + tr(p.LangStatusKey, p.LangStatusFb))}}
+                        {{include "../partials/badge.html" badge(langBadge, selectedLang + " · " + tr(p.LangStatusKey, p.LangStatusFb))}}
                         {{end}}
                     </td>
                     <td>v{{p.Version}}</td>

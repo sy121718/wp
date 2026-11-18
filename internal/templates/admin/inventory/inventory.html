@@ -262,7 +262,7 @@
            第 51 条之后的老记录永远看不到。片段读 handler 注入的 PaginationInfo / PaginationLinks
            （基址带当前 SKU / 仓库 / 方向 / 原因 / 时间筛选，翻页不丢条件）；
            单页时不注入这两个键，片段自然不渲染。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
     {* ===== 抽屉：库存调整（盘点 / 报损）===== *}

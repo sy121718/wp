@@ -1,0 +1,473 @@
+package templates
+
+import (
+	"io/fs"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/CloudyKit/jet/v6"
+
+	"go_wp/pkg/pagination"
+	pageviewui "go_wp/pkg/view/ui"
+)
+
+// 本文件是 T9（pagination / badge 契约化）的正式回归。
+//
+// 它守四件事：
+//  1. 构造器只做「事实 → 展示入参」的搬运：Base 回退口径、nil/缺失零值、不取词、不归一档位；
+//  2. 两个片段能在真实的 props struct 上执行，边界（空集 / 单页 / 首页 / 末页 / 空槽）正确；
+//  3. 全部真实调用点显式传构造结果，没有 map("tone"…) / 无参 include 回流；
+//  4. 片段不产出 HTMX 属性、不取词、不写死档位词表之外的值；首屏无目标继承（结论为 0，理由见下）。
+
+// renderPropsPartial 用真实模板源渲染一个公共片段，入参是 props struct，取词走执行期 t。
+func renderPropsPartial(t *testing.T, name string, data any) string {
+	t.Helper()
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.GetTemplate(name)
+	if err != nil {
+		t.Fatalf("编译片段 %s 失败: %v", name, err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, vars, data); err != nil {
+		t.Fatalf("渲染片段 %s 失败: %v", name, err)
+	}
+	return buf.String()
+}
+
+func TestPaginationPropsFromFacts(t *testing.T) {
+	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x?k=v", PageParam: "p", DropLimit: true}
+	props := pageviewui.NewPagination(p, "/admin/x?page=3&limit=20")
+	if props.Page != p {
+		t.Fatalf("构造器应原样搬运分页事实（不改档位、不派生），得到 %+v", props.Page)
+	}
+	if props.ReqPath != "/admin/x?page=3&limit=20" {
+		t.Fatalf("ReqPath 应保留入参原值，得到 %q", props.ReqPath)
+	}
+	if !props.Present {
+		t.Fatal("给了真实事实时 Present 应为真（模板据此保留旧 isset 守卫的空白边界）")
+	}
+
+	ptr := pageviewui.NewPagination(&p, "")
+	if ptr.Page != p {
+		t.Fatalf("指针入参应解引用，得到 %+v", ptr.Page)
+	}
+}
+
+func TestPaginationPropsBaseFallback(t *testing.T) {
+	// Base 非空：优先用 Page.Base，req_path 不覆盖。
+	explicit := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20, Base: "/admin/explicit"}, "/admin/req?page=2&limit=20&keep=1")
+	if got := explicit.Pager().Base; got != "/admin/explicit" {
+		t.Fatalf("Page.Base 非空时应优先，得到 %q", got)
+	}
+	if explicit.Pager().KeepLimit != true {
+		t.Fatal("默认 DropLimit=false 时应保留 limit 参数")
+	}
+
+	// Base 为空：从 req_path 去掉 page 与 limit，其它筛选参数保留。
+	fallback := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20}, "/admin/req?keep=1&page=2&limit=20")
+	want := "/admin/req?keep=1"
+	if got := fallback.Pager().Base; got != want {
+		t.Fatalf("Base 为空时应从 req_path 回退为 %q，得到 %q", want, got)
+	}
+
+	// 自定义页码参数名：从 req_path 摘除的是同一个参数。
+	custom := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20, PageParam: "account_page", DropLimit: true}, "/admin/mail?account_page=2&limit=20&q=x")
+	if got := custom.Pager().Base; got != "/admin/mail?q=x" {
+		t.Fatalf("应摘除自定义页码参数与 limit，得到 %q", got)
+	}
+	if got := custom.Pager().PageURL(3); got != "/admin/mail?q=x&account_page=3" {
+		t.Fatalf("DropLimit 时页码链接不应带 limit，得到 %q", got)
+	}
+
+	// 无 req_path 且无 Base：Base 留空，链接为空串（与改造前空 base 行为一致）。
+	bare := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20}, "")
+	if got := bare.Pager().Base; got != "" {
+		t.Fatalf("既无 Base 也无 req_path 时应留空，得到 %q", got)
+	}
+
+	// nil / 缺失：零值 + Present 假，片段因此整段不渲染。
+	for name, v := range map[string]any{"nil interface": nil, "nil pointer": (*pagination.Page)(nil)} {
+		props := pageviewui.NewPagination(v, "/admin/x?page=2")
+		if props.Present {
+			t.Fatalf("%s：不应记为有事实", name)
+		}
+		if props.Page != (pagination.Page{}) {
+			t.Fatalf("%s：应给零值 Page，得到 %+v", name, props.Page)
+		}
+		if html := renderPropsPartial(t, "admin/partials/pagination.html", props); strings.Contains(html, "<nav") {
+			t.Fatalf("%s：无事实时不该渲染分页条，得到 %q", name, html)
+		}
+	}
+
+	// 陌生类型同样按「没有分页事实」处理：不据此派生 Base（不把任意值当成分页输入）。
+	if props := pageviewui.NewPagination("not-a-page", "/admin/x?page=2"); props.Present || props.Page != (pagination.Page{}) {
+		t.Fatalf("陌生类型应给「无事实 + 零值」，得到 %+v", props)
+	}
+}
+
+func TestPaginationPartialExecutesPropsStruct(t *testing.T) {
+	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x"}
+	html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(p, ""))
+
+	for _, want := range []string{
+		`<nav class="pagination" aria-label="分页">`,
+		`<div class="pagination-info">共 120 条，第 41-60 条</div>`,
+		`<a class="pagination-btn" href="/admin/x?page=2&amp;limit=20">上一页</a>`,
+		`<span class="pagination-btn is-active">3</span>`,
+		`<a class="pagination-btn" href="/admin/x?page=4&amp;limit=20">下一页</a>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("片段输出缺少 %q\n%s", want, html)
+		}
+	}
+}
+
+func TestPaginationPartialBoundaries(t *testing.T) {
+	cases := []struct {
+		name string
+		page pagination.Page
+		want []string
+		deny []string
+	}{
+		{
+			name: "空集不渲染",
+			page: pagination.Page{Total: 0, Page: 1, Limit: 20, Base: "/x"},
+			deny: []string{"<nav", "pagination-btn"},
+		},
+		{
+			name: "单页不渲染",
+			page: pagination.Page{Total: 20, Page: 1, Limit: 20, Base: "/x"},
+			deny: []string{"<nav", "pagination-btn"},
+		},
+		{
+			name: "首页：上一页禁用、下一页可达",
+			page: pagination.Page{Total: 120, Page: 1, Limit: 20, Base: "/x"},
+			want: []string{
+				`<span class="pagination-btn is-disabled">上一页</span>`,
+				`<span class="pagination-btn is-active">1</span>`,
+				`<a class="pagination-btn" href="/x?page=2&amp;limit=20">下一页</a>`,
+			},
+		},
+		{
+			name: "末页：下一页禁用、上一页可达",
+			page: pagination.Page{Total: 120, Page: 6, Limit: 20, Base: "/x"},
+			want: []string{
+				`<a class="pagination-btn" href="/x?page=5&amp;limit=20">上一页</a>`,
+				`<span class="pagination-btn is-active">6</span>`,
+				`<span class="pagination-btn is-disabled">下一页</span>`,
+			},
+			deny: []string{`href="/x?page=7`},
+		},
+		{
+			name: "中段有省略号槽",
+			page: pagination.Page{Total: 999, Page: 20, Limit: 20, Base: "/x"},
+			want: []string{`<span class="pagination-btn is-disabled">…</span>`},
+		},
+		{
+			name: "页码超上界夹到末页",
+			page: pagination.Page{Total: 120, Page: 99, Limit: 20, Base: "/x"},
+			want: []string{`<span class="pagination-btn is-active">6</span>`, `共 120 条，第 101-120 条`},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(tc.page, ""))
+			for _, want := range tc.want {
+				if !strings.Contains(html, want) {
+					t.Fatalf("缺少 %q\n%s", want, html)
+				}
+			}
+			for _, deny := range tc.deny {
+				if strings.Contains(html, deny) {
+					t.Fatalf("不该出现 %q\n%s", deny, html)
+				}
+			}
+		})
+	}
+}
+
+// TestPaginationPartialNoArithmeticOrKeyLeak 守片段边界：
+//   - 模板不做窗口算术（窗口在 pkg/pagination），也不持有旧 map 键（.["t"] / .["req_path"]）；
+//   - 取词走执行期 t；不靠调用点传取词函数。
+func TestPaginationPartialNoArithmeticOrKeyLeak(t *testing.T) {
+	src := stripJetComments(layeredTemplateSource(t, "admin/partials/pagination.html"))
+	for _, banned := range []string{"pageNumbers", "n-prev", "prev = n", "queryURL", `.["t"]`, `.["req_path"]`, "pager(.Pagination)", ".Pagination"} {
+		if strings.Contains(src, banned) {
+			t.Fatalf("片段里仍出现 %q：入参应是 PaginationProps，窗口与取址在 pkg/pagination，取词用执行期 t", banned)
+		}
+	}
+	for _, want := range []string{".Pager()", "pg.Items()", "it.Gap", "pg.PrevURL()", "pg.NextURL()"} {
+		if !strings.Contains(src, want) {
+			t.Fatalf("片段缺少 %q：应直接消费派生视图的槽位与链接", want)
+		}
+	}
+}
+
+func TestBadgePartialExecutesPropsStruct(t *testing.T) {
+	html := renderPropsPartial(t, "admin/partials/badge.html", pageviewui.NewBadge("warning", "库存读取失败"))
+	if want := `<span class="badge badge-warning">库存读取失败</span>`; !strings.Contains(html, want) {
+		t.Fatalf("徽标输出应为 %q，实际 %q", want, html)
+	}
+
+	// 文案含 HTML 特殊字符时由模板统一转义（片段不拼 HTML）。
+	escaped := renderPropsPartial(t, "admin/partials/badge.html", pageviewui.NewBadge("mute", `a & b <c>`))
+	if !strings.Contains(escaped, `a &amp; b &lt;c&gt;`) {
+		t.Fatalf("徽标文案应被转义，实际 %q", escaped)
+	}
+}
+
+func TestBadgePartialDoesNotTranslate(t *testing.T) {
+	// 片段不取词：执行期 t 被换成一个「一旦调用就失败」的闭包，渲染仍必须成功，
+	// 且 label 原样上屏 —— 证明片段只是输出已取好词的文本。
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	injectGlobals(set)
+	tpl, err := set.GetTemplate("admin/partials/badge.html")
+	if err != nil {
+		t.Fatalf("编译片段失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(key, fallback string) string {
+		panic("badge 片段不应调用取词函数，key=" + key)
+	})
+	var buf strings.Builder
+	if err := tpl.Execute(&buf, vars, pageviewui.NewBadge("success", "已启用")); err != nil {
+		t.Fatalf("渲染失败（片段不该取词）: %v", err)
+	}
+	if got := buf.String(); !strings.Contains(got, "已启用") || strings.Contains(got, "启用") && strings.Contains(got, "success") == false {
+		t.Fatalf("label 应原样上屏，得到 %q", got)
+	}
+}
+
+// TestPaginationBadgeThroughRealPages 走真实后台页面（同一份模板源、同一份全局函数），
+// 证明两个片段在真实调用点（struct props，不是手工 map）下确实渲染出分页条与徽标。
+func TestPaginationBadgeThroughRealPages(t *testing.T) {
+	tr := func(key, fallback string) string { return fallback }
+	set := newAdminTitleSet(t)
+
+	data := adminTitleData(tr, titleLangZh)
+	data["NavItems"] = []any{}
+	data["NavCurrentPath"] = "/admin/ai/audit"
+	data["req_path"] = "/admin/ai/audit?page=2&status=ok"
+	data["Filter"] = map[string]any{"Tool": "search", "Status": "ok", "Session": int64(0), "From": "", "To": ""}
+	data["TotalText"] = "45"
+	data["Rows"] = []any{
+		map[string]any{
+			"CreateTime": "2026-11-18 10:00", "ToolName": "search", "SessionID": int64(7),
+			"Status": "ok", "LatencyMs": 12, "ResultLen": 100, "Truncated": false,
+			"ArgumentsSummary": "{}", "ResultSummary": "{}",
+		},
+		map[string]any{
+			"CreateTime": "2026-11-18 10:01", "ToolName": "fetch", "SessionID": int64(7),
+			"Status": "failed", "LatencyMs": 40, "ResultLen": 5, "Truncated": true,
+			"ArgumentsSummary": "{}", "ResultSummary": "{}",
+		},
+	}
+	data["Pagination"] = pagination.Page{Total: 45, Page: 2, Limit: 20}
+
+	out, err := render(t, set, "admin/ai/audit.html", data, titleScope(tr, titleLangZh))
+	if err != nil {
+		t.Fatalf("审计页渲染失败: %v", err)
+	}
+	for _, want := range []string{
+		`<nav class="pagination"`,
+		`共 45 条，第 21-40 条`,
+		`<span class="pagination-btn is-active">2</span>`,
+		`<span class="badge badge-success">成功</span>`,
+		`<span class="badge badge-warning">已剪枝</span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("审计页（真实调用点）缺少 %q", want)
+		}
+	}
+}
+
+// TestComponentPropsCallSitesAreExplicit 扫全部真实调用点：
+//   - badge / pagination 的每个 include 都显式传 badge(...) / paginationProps(...)；
+//   - 不允许回流 map("tone"…)、map("t"…) 或裸 include。
+//
+// 数量下限按全仓实测（badge ≥55、pagination ≥33）；只增不减是本轮之后的常态，
+// 因此断言「至少」，并把两种片段各自统计，避免一处改名把另一处带过。
+func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
+	files := adminTemplateFiles(t)
+	if len(files) == 0 {
+		t.Fatal("没扫到后台模板 —— 判据成了空转")
+	}
+	var badgeCalls, pagCalls int
+	var bad []string
+	for _, f := range files {
+		src := stripJetComments(readFileString(t, f))
+		for _, tag := range scanTemplateTags(src) {
+			switch {
+			case strings.HasPrefix(tag, `include "../partials/badge.html"`), strings.HasPrefix(tag, `include "partials/badge.html"`):
+				badgeCalls++
+				if !regexp.MustCompile(`include\s+"[^"]*partials/badge\.html"\s+badge\(`).MatchString(tag) {
+					bad = append(bad, f+": "+tag)
+				}
+			case strings.HasPrefix(tag, `include "../partials/pagination.html"`), strings.HasPrefix(tag, `include "partials/pagination.html"`):
+				pagCalls++
+				if !regexp.MustCompile(`include\s+"[^"]*partials/pagination\.html"\s+paginationProps\(`).MatchString(tag) {
+					bad = append(bad, f+": "+tag)
+				}
+			}
+			if strings.Contains(tag, `map("tone"`) {
+				bad = append(bad, f+"（badge 仍用 map 传参）: "+tag)
+			}
+			if strings.Contains(tag, "partials/pagination.html") && strings.Contains(tag, ` map(`) {
+				bad = append(bad, f+"（pagination 仍用 map 传参）: "+tag)
+			}
+		}
+	}
+	if len(bad) > 0 {
+		t.Fatalf("存在未显式传构造结果的片段调用（%d 处）：\n%s", len(bad), strings.Join(bad, "\n"))
+	}
+	if badgeCalls < 55 {
+		t.Fatalf("badge 显式调用只剩 %d 处（实测下限 55）：是否有人删了徽标调用点，或改了片段路径", badgeCalls)
+	}
+	if pagCalls < 33 {
+		t.Fatalf("pagination 显式调用只剩 %d 处（实测下限 33）：是否有人删了分页调用点，或改了片段路径", pagCalls)
+	}
+}
+
+// TestComponentPropsSingleFragmentOwner 守「只有一套片段、属主不变」：
+//   - 两个片段只在 pkg/view/ui/templates 有一份；
+//   - 应用模板目录里没有同名副本被 include 命中（若有副本，复合 FS 会在装配期报冲突，
+//     这里再静态核对一次，避免副本从未被 include 却潜伏在磁盘上）。
+func TestComponentPropsSingleFragmentOwner(t *testing.T) {
+	owner := map[string]string{
+		"admin/partials/badge.html":      "../../pkg/view/ui/templates/admin/partials/badge.html",
+		"admin/partials/pagination.html": "../../pkg/view/ui/templates/admin/partials/pagination.html",
+	}
+	for logical, physical := range owner {
+		if _, err := os.ReadFile(physical); err != nil {
+			t.Fatalf("公共片段属主文件读不到 %s：%v", physical, err)
+		}
+		// 逻辑键经复合 FS 能读到（pkg 层），且应用磁盘目录里没有同名物理副本。
+		if !strings.Contains(layeredTemplateSource(t, logical), "badge-") && strings.Contains(logical, "badge") {
+			t.Fatalf("%s 经复合 FS 读到的不是徽标片段", logical)
+		}
+		if _, err := os.Stat(logical); err == nil {
+			t.Fatalf("%s 在应用目录也有一份：片段的物理属主只能是 pkg/view/ui（逻辑键唯一属主由复合 FS 守）", logical)
+		}
+	}
+}
+
+func TestBadgeToneVocabulary(t *testing.T) {
+	// 判据：badge 调用点的 tone 实参只能是词表内的档位（字面量或已知事实字段）。
+	// 覆盖 pkg 片段本身，补 check-template-presentation.sh 不扫 pkg 的缺口。
+	allowed := map[string]bool{"success": true, "warning": true, "danger": true, "mute": true, "info": true, "ok": true, "warn": true}
+	literal := regexp.MustCompile(`badge\("([^"]*)"\s*,`)
+	files := adminTemplateFiles(t)
+	checked := 0
+	for _, f := range files {
+		src := stripJetComments(readFileString(t, f))
+		for _, m := range literal.FindAllStringSubmatch(src, -1) {
+			checked++
+			if !allowed[m[1]] {
+				t.Errorf("%s：badge 档位 %q 不在词表（success/warning/danger/mute/info/ok/warn）内 —— 自造档在 ui.css 没有别名，页面静默失色", f, m[1])
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("没扫到任何字面量 badge 档位 —— 判据成了空转（写法变了？）")
+	}
+
+	// 片段自身也只用 .Tone 透传，不写死档位字面量。
+	frag := layeredTemplateSource(t, "admin/partials/badge.html")
+	if !strings.Contains(frag, `badge-{{.Tone}}`) {
+		t.Fatalf("徽标片段必须从 .Tone 取档，实际 %s", frag)
+	}
+	if regexp.MustCompile(`badge-(success|warning|danger|mute|info|ok|warn)\b`).MatchString(stripJetComments(frag)) {
+		t.Fatalf("徽标片段里写死了档位类名：档位应完全来自 .Tone")
+	}
+}
+
+// TestInheritedTargetScopeIsEmptyOrReadOnly 是 T9「目标继承」的核对结论。
+//
+// 调研结论（2026-11-18）：**当前没有安全的只读子树可套 hx-target:inherited**。
+// 抽屉开启按钮（data-drawer-open / 远程 hx-get 抽屉）的共同祖先里混有「无自身 target」的
+// 写按钮，任何容器级的 hx-target 继承都会改写这些写按钮的落点。因此本轮以 0 处收口：
+// 不制造用例凑计数，也不为降低计数放宽写 form 的 target/swap 判据。
+//
+// 判据形式：断言全仓（应用模板 + 公共模板）当前确实没有 hx-target=":inherited"
+// / "inherited" 用法；将来若真有安全只读子树需要继承，这里会先红，要求同步更新
+// 本用例的理由与写 form 门禁说明，而不是静默扩大范围。
+func TestInheritedTargetScopeIsEmptyOrReadOnly(t *testing.T) {
+	roots := []string{"admin", "partials", "workbench", "fragments"}
+	inherited := regexp.MustCompile(`hx-target\s*=\s*"[^"]*inherited`)
+	writeTag := regexp.MustCompile(`\bhx-(post|put|patch|delete)\s*=`)
+	found := 0
+	for _, root := range roots {
+		for _, f := range templateFilesUnder(t, root) {
+			src := stripJetComments(layeredTemplateSource(t, f))
+			if !inherited.MatchString(src) {
+				continue
+			}
+			found++
+			// 若将来出现继承，所在文件必须没有写请求标签 —— 只读子树才允许继承。
+			if writeTag.MatchString(src) {
+				t.Errorf("%s 同时含 hx-target:inherited 与写请求标签：容器继承会改写写按钮落点，写 form 必须自持 target/swap", f)
+			}
+		}
+	}
+	if found != 0 {
+		t.Fatalf("本轮核对结论是 0 处只读目标继承，实际扫到 %d 处：请先确认真有安全的只读子树，并同步更新写 form 门禁说明", found)
+	}
+}
+
+// TestPaginationBadgeMarkupHasNoHTMXOrWriteAttrs 守「片段只是展示」：
+// 两个片段的标签上不出现任何 hx-* 或 data-write* 属性 —— 交互归调用页面声明，
+// 片段不替页面决定请求目标、交换方式或写协议。
+func TestPaginationBadgeMarkupHasNoHTMXOrWriteAttrs(t *testing.T) {
+	for _, name := range []string{"admin/partials/pagination.html", "admin/partials/badge.html"} {
+		src := stripJetComments(layeredTemplateSource(t, name))
+		tag := regexp.MustCompile(`<[a-zA-Z][^>]*>`)
+		for _, m := range tag.FindAllString(src, -1) {
+			if strings.Contains(m, "hx-") || strings.Contains(m, "data-write") {
+				t.Errorf("%s 的标签带交互属性：%s（片段只做展示）", name, m)
+			}
+		}
+	}
+}
+
+// ---- 小工具 ----
+
+func readFileString(t *testing.T, path string) string {
+	t.Helper()
+	b, err := readTemplateSource(path)
+	if err != nil {
+		t.Fatalf("读取模板 %s 失败: %v", path, err)
+	}
+	return b
+}
+
+// templateFilesUnder 返回复合 FS 任意层里以 root 为前缀的 .html 模板逻辑键。
+func templateFilesUnder(t *testing.T, root string) []string {
+	t.Helper()
+	seen := map[string]bool{}
+	var out []string
+	for _, layer := range templateLayers(t) {
+		err := fs.WalkDir(layer.fsys, root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				if os.IsNotExist(err) || err == fs.ErrNotExist {
+					return nil
+				}
+				return err
+			}
+			if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet")) || seen[p] {
+				return nil
+			}
+			seen[p] = true
+			out = append(out, p)
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("遍历模板根 %s 失败: %v", root, err)
+		}
+	}
+	return out
+}

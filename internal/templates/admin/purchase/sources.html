@@ -210,7 +210,7 @@
            页面上没有任何提示。片段读 handler 注入的 PaginationInfo / PaginationLinks
            （基址带类型 / 关联方 / 状态 / 关键词筛选，翻页不丢条件）；
            单页与装载失败时这两个键都不注入，片段自然不渲染。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
     {{if .HasSummary}}

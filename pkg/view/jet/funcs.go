@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/sitetz"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/view/ui"
 )
 
 func injectGlobals(set *jet.Set) {
@@ -42,6 +43,8 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("icon", iconGlobal())
 	set.AddGlobal("pageNumbers", pageNumbers)
 	set.AddGlobal("pager", PagerOf)
+	set.AddGlobal("badge", ui.NewBadge)
+	set.AddGlobal("paginationProps", paginationPropsGlobal())
 	set.AddGlobal("amount", amount)
 	set.AddGlobal("amountDash", amountDash)
 	set.AddGlobal("tokens", tokens)
@@ -53,6 +56,26 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("navOwner", NavOwner)
 	set.AddGlobal("navIsOwner", NavIsOwner)
 	set.AddGlobal("navFirstURL", NavFirstURL)
+}
+
+// paginationPropsGlobal 是模板 paginationProps(page, req_path) 的执行期入口。
+//
+// 它必须是 jet.Func 而不是直接挂 ui.NewPagination：模板实参里的 .Pagination 与
+// .["req_path"] 都可能缺键（单页 / 片段渲染 / 旧页面没有注入 req_path 时），
+// 普通函数调用会在求值实参阶段就报「不是有效值」。jet.Func 能先用 IsSet 判空，
+// 缺键按零值交给构造器（片段于是不渲染），与改造前 isset 守卫的边界一致。
+func paginationPropsGlobal() jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		var page any
+		if a.IsSet(0) {
+			page = a.Get(0).Interface()
+		}
+		var reqPath string
+		if a.IsSet(1) {
+			reqPath = stringify(a.Get(1).Interface())
+		}
+		return reflect.ValueOf(ui.NewPagination(page, reqPath))
+	}
 }
 
 func money(cents any, symbol string) string {

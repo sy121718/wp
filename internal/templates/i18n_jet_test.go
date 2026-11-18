@@ -493,6 +493,8 @@ type navigationTranslationGroup struct {
 func TestArticleTranslationsPageRenders(t *testing.T) {
 	loader := testTemplateLoader()
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	// T9 起分页片段由调用点显式传 paginationProps(...)，与生产一致地注册显示/构造全局。
+	injectGlobals(set)
 	data := map[string]any{
 		"lang": "en-US", "Langs": []translationLangOption{{Code: "en-US", Label: "en-US", Active: true}},
 		"title": "文章翻译", "menu": "article-translations", "t": TranslateFunc("en-US"),
@@ -506,7 +508,8 @@ func TestArticleTranslationsPageRenders(t *testing.T) {
 			},
 		}},
 	}
-	out, err := render(t, set, "admin/content/article_translations", data)
+	// T9：分页片段用执行期 t（请求级 VarMap），这个独立渲染用例按生产装配补取词作用域。
+	out, err := render(t, set, "admin/content/article_translations", data, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("文章翻译页渲染失败: %v", err)
 	}

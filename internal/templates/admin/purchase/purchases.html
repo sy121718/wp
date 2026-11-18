@@ -169,16 +169,16 @@
                        已完结 / 已取消 = 收尾了（mute，不再是待办）。 *}
                     {{tone := "mute"}}{{if o.Status == "received"}}{{tone = "success"}}{{else if o.Status == "partial"}}{{tone = "warning"}}{{else if o.Status == "exception"}}{{tone = "danger"}}{{end}}
                     {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = tr("admin.inventory_purchases.status.draft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = tr("admin.inventory_purchases.status.ordered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = tr("admin.inventory_purchases.status.partial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = tr("admin.inventory_purchases.status.received", "已到货")}}{{else if o.Status == "exception"}}{{statusText = tr("admin.inventory_purchases.status.exception", "异常")}}{{else if o.Status == "finished"}}{{statusText = tr("admin.inventory_purchases.status.finished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = tr("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
-                    {{include "../partials/badge.html" map("tone", tone, "label", statusText)}}
+                    {{include "../partials/badge.html" badge(tone, statusText)}}
                 </td>
                 <td data-label="{{ .["t"]("admin.inventory_purchases.col.progress", "收货进度") }}">
                     {* 四个数（订购 / 已到 / 未到 / 进度%）全部由 service 算好，模板只显示 ——
                        模板里的减法和百分号换算是没有测试的第二份业务实现，且看不到除零边界。 *}
                     {{receivedText := tr("admin.inventory_purchases.col.received", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
                     {{outstandingText := tr("admin.inventory_purchases.col.outstanding", "未入库") + " " + o.OutstandingQuantity}}
-                    {{include "../partials/badge.html" map("tone", "mute", "label", receivedText)}}
-                    {{include "../partials/badge.html" map("tone", o.OutstandingTone, "label", outstandingText)}}
-                    {{include "../partials/badge.html" map("tone", "mute", "label", o.ProgressLabel)}}
+                    {{include "../partials/badge.html" badge("mute", receivedText)}}
+                    {{include "../partials/badge.html" badge(o.OutstandingTone, outstandingText)}}
+                    {{include "../partials/badge.html" badge("mute", o.ProgressLabel)}}
                 </td>
                 <td data-label="{{ .["t"]("admin.inventory_purchases.col.orderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td class="col-actions" data-label="{{ .["t"]("admin.common.col.actions", "操作") }}">
@@ -221,7 +221,7 @@
            页面上没有任何提示。片段读 handler 注入的 PaginationInfo / PaginationLinks
            （基址带状态 / 货源 / 关键词筛选，翻页不丢条件）；
            单页与装载失败时这两个键都不注入，片段自然不渲染。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
     {* ===== 采购单动作的隐藏表单（表格外，按钮用 form="<id>" 关联） =====

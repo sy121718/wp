@@ -157,7 +157,7 @@
                                会显示成「未入库」—— 那是把它当成事实在说。所以这里只交代故障本身，且不展开分仓：
                                那一屏列出的每个仓都是伪「未入库」。列表本身不因这个附属读取失败而整体失败。 *}
                             <summary aria-label="{{tr("pStockUnknown", "库存读取失败")}}">
-                                {{include "../partials/badge.html" map("tone", "warning", "label", tr("pStockUnknown", "库存读取失败"))}}
+                                {{include "../partials/badge.html" badge("warning", tr("pStockUnknown", "库存读取失败"))}}
                             </summary>
                             {{else}}
                             <summary aria-label="{{tr("pStockExpand", "展开分仓库存")}}">

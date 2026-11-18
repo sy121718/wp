@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
@@ -111,6 +112,8 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	logDir := t.TempDir()
 	inventoryPageTestLogDirs.Store(t.Name(), logDir)

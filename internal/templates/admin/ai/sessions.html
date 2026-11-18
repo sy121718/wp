@@ -339,7 +339,7 @@
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}
-            {{include "../partials/pagination.html" map("t", tr, "Pagination", .["Pagination"])}}
+            {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
         </div>
 
         {* 详情区：只在 ?id= 时渲染。与列表同一个 URL —— 详情是叠加在列表上的一块，

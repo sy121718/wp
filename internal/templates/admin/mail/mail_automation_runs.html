@@ -128,7 +128,7 @@
     <div class="card-header"><span class="text-mute text-sm">{{ .["t"]("admin.mail.automation.runs.total_prefix", "共 ") }}{{.RunTotal}}{{ .["t"]("admin.mail.automation.runs.total_suffix", " 个实例。") }}</span></div>
     {{end}}
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
-    {{include "../partials/pagination.html" map("t", tr, "Pagination", .["Pagination"])}}
+    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
   </section>
 
   {* 补投表单放列表外：HTML 不允许 form 嵌套，页头按钮用 form="<id>" 关联。

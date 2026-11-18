@@ -109,7 +109,7 @@
       </div>
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
-    {{include "../partials/pagination.html" map("t", tr, "Pagination", .["Pagination"])}}
+    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
   </section>
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}

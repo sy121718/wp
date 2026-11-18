@@ -118,7 +118,7 @@
       </div>
     </form>
     {* 发信账号表的分页条（每页 20 条；单页时不渲染）。 *}
-    {{include "../partials/pagination.html" map("t", tr, "Pagination", .["Pagination"])}}
+    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
   </section>
 
 

@@ -132,7 +132,7 @@
                 </td>
                 <td data-label="{{tr("admin.inventory.sku.col.warehouse", "仓库")}}">
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
-                    {{if r.IsDefault}}{{include "../partials/badge.html" map("tone", "info", "label", tr("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
+                    {{if r.IsDefault}}{{include "../partials/badge.html" badge("info", tr("admin.inventory.defaultWarehouse", "默认仓"))}}{{end}}
                 </td>
                 <td data-label="{{tr("admin.inventory.sku.col.qty", "数量")}}">
                     {* 三态：不跟踪（∞ 无限）不该显示 0 —— 0 是「卖光」这个具体事实，
@@ -145,19 +145,19 @@
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
                     <span class="move-meta">{{tr("admin.inventory.stock_skus.col.freight", "运费")}} {{r.FreightText}}</span>
                     {* 汇率未固化不显示 1:1 —— 报表会因此凭空多一个能算的折算金额。 *}
-                    {{if r.FXMissing}}{{include "../partials/badge.html" map("tone", "warning", "label", tr("admin.inventory.stock_skus.fxMissing", "汇率未固化"))}}{{end}}
+                    {{if r.FXMissing}}{{include "../partials/badge.html" badge("warning", tr("admin.inventory.stock_skus.fxMissing", "汇率未固化"))}}{{end}}
                 </td>
                 <td data-label="{{tr("admin.inventory.stock_skus.col.variants", "被商品引用")}}">
                     {{if r.VariantCount == 0}}
-                    {{include "../partials/badge.html" map("tone", "mute", "label", tr("admin.inventory.stock_skus.noVariant", "暂无商品引用"))}}
+                    {{include "../partials/badge.html" badge("mute", tr("admin.inventory.stock_skus.noVariant", "暂无商品引用"))}}
                     {{else}}
                     {{range _, u := r.Variants}}<code class="move-meta">{{u.SKUCode}}</code> {{end}}
                     {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{tr("admin.inventory.stock_skus.variantMore", "等")}} {{r.VariantCount}} {{tr("admin.inventory.stock_skus.variantCount", "个变体")}}</span>{{end}}
                     {{end}}
                 </td>
                 <td data-label="{{tr("admin.inventory.col.status", "状态")}}">
-                    {{if r.Status == "disabled"}}{{include "../partials/badge.html" map("tone", "mute", "label", tr("admin.inventory.status.disabled", "已停用"))}}
-                    {{else}}{{include "../partials/badge.html" map("tone", "success", "label", tr("admin.inventory.status.active", "启用中"))}}{{end}}
+                    {{if r.Status == "disabled"}}{{include "../partials/badge.html" badge("mute", tr("admin.inventory.status.disabled", "已停用"))}}
+                    {{else}}{{include "../partials/badge.html" badge("success", tr("admin.inventory.status.active", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{tr("admin.inventory.sku.col.updatedAt", "更新时间")}}">{{formatTime(r.UpdatedAt)}}</td>
                 <td class="col-actions" data-label="{{tr("admin.common.col.actions", "操作")}}">
@@ -177,7 +177,7 @@
             </tbody>
         </table>
         </div>
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 
         {* 行内启停表单放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
         {{if isset(.Buttons["inventory.stock_update"])}}

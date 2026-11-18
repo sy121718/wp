@@ -151,7 +151,7 @@
         </div>
         {* 分页条：handler 只交事实（.Pagination = pagination.Page）—— 单页 / 装载失败时
            HasPagination() 为假，片段自然不渲染；信息行与链接由 partial 用模板函数现算。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 </div>
 {{end}}

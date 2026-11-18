@@ -70,8 +70,8 @@ func TestBadgeMarkupStaysInPartial(t *testing.T) {
 	if err != nil {
 		t.Fatalf("徽标片段读不到: %v", err)
 	}
-	if !strings.Contains(string(partial), `<span class="badge badge-{{.tone}}">{{.label}}</span>`) {
-		t.Fatal("徽标片段必须是唯一形态：<span class=\"badge badge-{{.tone}}\">{{.label}}</span>")
+	if !strings.Contains(string(partial), `<span class="badge badge-{{.Tone}}">{{.Label}}</span>`) {
+		t.Fatal("徽标片段必须是唯一形态：<span class=\"badge badge-{{.Tone}}\">{{.Label}}</span>（T9 起入参是 ui.BadgeProps）")
 	}
 
 	count := 0
@@ -94,7 +94,7 @@ func TestBadgeMarkupStaysInPartial(t *testing.T) {
 	}
 	if count != badgeBudget {
 		t.Fatalf("手写徽标 %d 处，预算 %d 处：\n"+
-			"· 多出来 = 新写了一处徽标 → 改用 {{include \"../partials/badge.html\" map(\"tone\", …)}}\n"+
+			"· 多出来 = 新写了一处徽标 → 改用 {{include \"../partials/badge.html\" badge(\"tone\", …)}}\n"+
 			"· 变少 = 已经收口 → 把本文件的 badgeBudget 改成 %d（预算只减不增）",
 			count, badgeBudget, count)
 	}

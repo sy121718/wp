@@ -139,7 +139,7 @@
             <legend>{{ t("pNewAttrs", "引用的属性组（可多选，可留空）") }}</legend>
             {{range _, a := .Attributes}}
             <label class="var-value">
-                <input type="checkbox" name="attributeIds" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{include "../partials/badge.html" map("tone", "mute", "label", tr("attrIsVar", "参与变体"))}}{{end}}
+                <input type="checkbox" name="attributeIds" value="{{a.ID}}" {{range _, id := p.AttributeIDs}}{{if id == a.ID}}checked{{end}}{{end}}> {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}{{if a.IsVariation}} {{include "../partials/badge.html" badge("mute", tr("attrIsVar", "参与变体"))}}{{end}}
             </label>
             {{end}}
         </fieldset>
@@ -273,7 +273,7 @@
                         <td>{{amount(v.Price)}}</td>
                         <td>{{amountDash(v.ComparePrice)}}</td>
                         <td>{{amountDash(v.CostPrice)}}</td>
-                        <td>{{if v.Enabled}}{{include "../partials/badge.html" map("tone", "success", "label", tr("pVarOn", "启用"))}}{{else}}{{include "../partials/badge.html" map("tone", "mute", "label", tr("pVarOff", "停用"))}}{{end}}</td>
+                        <td>{{if v.Enabled}}{{include "../partials/badge.html" badge("success", tr("pVarOn", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", tr("pVarOff", "停用"))}}{{end}}</td>
                         <td>
                             {{v.StockTotal}}
 
@@ -337,7 +337,7 @@
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
-                <td>{{include "../partials/badge.html" map("tone", "mute", "label", tr("pVarPendingSave", "保存后生效"))}}</td>
+                <td>{{include "../partials/badge.html" badge("mute", tr("pVarPendingSave", "保存后生效"))}}</td>
                 <td>
                     —
                     <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle
@@ -363,7 +363,7 @@
     <details class="section-fold card">
         <summary>
             <span class="fold-title">{{ t("pRowDetailTpl", "详情页模板") }}</span>
-            {{if isset(.TplPanel.Bound.RenderMode)}}{{if .TplPanel.Bound.RenderMode == "document"}}{{include "../partials/badge.html" map("tone", "info", "label", tr("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" map("tone", "mute", "label", tr("pdTplModeTpl", "跟随模板"))}}{{end}}{{end}}
+            {{if isset(.TplPanel.Bound.RenderMode)}}{{if .TplPanel.Bound.RenderMode == "document"}}{{include "../partials/badge.html" badge("info", tr("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" badge("mute", tr("pdTplModeTpl", "跟随模板"))}}{{end}}{{end}}
         </summary>
         <div class="fold-body">
         {{if isset(.TplPanel.Bound.InstanceID)}}

@@ -17,6 +17,8 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
+	text "go_wp/pkg/view/jet"
+	pageviewui "go_wp/pkg/view/ui"
 )
 
 type orderPaginationService struct {
@@ -67,6 +69,13 @@ type orderPaginationRender struct {
 
 func (r *orderPaginationRender) Instance(name string, data any) ginrender.Render {
 	r.name, r.data = name, data
+	// 分页片段的入参是 pkg/view/ui.PaginationProps（T9 契约）：把捕获到的页面事实
+	// 经构造器转成片段入参，再渲染真实片段。断言仍落在片段产出的链接字节上。
+	reqPath := ""
+	if m, ok := data.(gin.H); ok {
+		reqPath, _ = m["req_path"].(string)
+		data = pageviewui.NewPagination(m["Pagination"], reqPath)
+	}
 	return r.delegate.Instance("admin/partials/pagination.html", data)
 }
 
@@ -77,6 +86,8 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("", false)}
 	engine.HTMLRender = renderer
 	c.Request = httptest.NewRequest(http.MethodGet, "/admin/"+kind+query, nil)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	text.AttachScope(c)
 	switch kind {
 	case "orders":
 

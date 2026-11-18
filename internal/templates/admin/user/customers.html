@@ -298,7 +298,7 @@
         </form>
         {{end}}
         {{end}}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 </div>
 {{end}}

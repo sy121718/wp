@@ -103,7 +103,7 @@
             </table>
         </div>
         </form>
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
     {* 行内删除表单必须放在表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器

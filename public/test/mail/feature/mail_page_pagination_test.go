@@ -16,6 +16,7 @@ import (
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 	"golang.org/x/net/html"
 )
 
@@ -31,6 +32,8 @@ func newMailPaginationRouter(t *testing.T, f *mailFixture) *gin.Engine {
 		}
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(f.svc)
 	engine.GET("/admin/mail",
 		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)

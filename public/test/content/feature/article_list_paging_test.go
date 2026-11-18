@@ -16,6 +16,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 
 	"go_wp/public/test/support"
 )
@@ -30,6 +31,8 @@ func newArticlePagingEnv(t *testing.T) (*gin.Engine, *gorm.DB, contentcontract.C
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	page := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
 	engine.GET("/admin/articles", pageview.Slot(contenthttp.ArticlesPageTemplate, pageview.RenderPage), page.ArticlesPage)
 	return engine, db, svc

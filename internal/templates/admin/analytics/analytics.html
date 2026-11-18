@@ -222,7 +222,7 @@
                 {{anPg := .Pagination}}
                 {{pgPath := "/admin/analytics"}}{{if isset(.["req_path"])}}{{pgPath = .["req_path"]}}{{end}}
                 {{anPg = anPg.WithBase(queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths"))}}
-                {{include "../partials/pagination.html" map("Pagination", anPg, "t", .["t"])}}
+                {{include "../partials/pagination.html" paginationProps(anPg, .["req_path"])}}
                 {{end}}
             </div>
 

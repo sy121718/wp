@@ -18,6 +18,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	text "go_wp/pkg/view/jet"
 )
 
 type returnLabelsService struct {
@@ -81,6 +82,8 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	engine.HTMLRender = cap
 	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns"+query, nil)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	text.AttachScope(c)
 	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnsPage(c)
 	c.Writer.WriteHeaderNow()
 	if cap.err != nil {

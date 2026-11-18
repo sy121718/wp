@@ -65,7 +65,7 @@
             <span class="badge">{{.Bound.Status}}</span>
             <span>{{ .["t"]("tplLive", "已发布") }}</span>
             {{else}}
-            {{include "../partials/badge.html" map("tone", "mute", "label", tr("tplNoLive", "未发布"))}}
+            {{include "../partials/badge.html" badge("mute", tr("tplNoLive", "未发布"))}}
             {{end}}
         </p>
         {{boundID := .Bound.TemplateID}}{{if not .Bound.Exists}}{{boundID = .DefaultTemplateID}}{{end}}
@@ -164,7 +164,7 @@
                     <td>{{if isset(tpl.UpdatedAt)}}{{formatTime(tpl.UpdatedAt)}}{{end}}</td>
                     <td>
                         {{if tpl.ID == boundID}}<span class="badge">{{ .["t"]("tplNamedBind", "当前使用") }}</span>{{end}}
-                        {{if tpl.ID == defaultID}}{{include "../partials/badge.html" map("tone", "info", "label", tr("tplNamedTypeDef", "类型默认"))}}{{end}}
+                        {{if tpl.ID == defaultID}}{{include "../partials/badge.html" badge("info", tr("tplNamedTypeDef", "类型默认"))}}{{end}}
                     </td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="/workbench?template={{tpl.ID}}&amp;entityType=product&amp;entityId={{.Product.ID}}&amp;projectId={{selectedProject}}">{{ .["t"]("tplVisualEdit", "可视化编辑") }}</a>

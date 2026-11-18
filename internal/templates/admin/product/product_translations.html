@@ -138,9 +138,9 @@
                         </td>
                         <td>
                             {{if r.Target != ""}}
-                            {{include "../partials/badge.html" map("tone", "success", "label", t("trStateDone", "已翻译"))}}
+                            {{include "../partials/badge.html" badge("success", t("trStateDone", "已翻译"))}}
                             {{else}}
-                            {{include "../partials/badge.html" map("tone", "warning", "label", t("trStateMiss", "缺失"))}}
+                            {{include "../partials/badge.html" badge("warning", t("trStateMiss", "缺失"))}}
                             {{end}}
                         </td>
                         <td>

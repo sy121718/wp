@@ -34,7 +34,7 @@
                     {{range _, tpl := .TemplateCatalog.Items}}
                     <li>
                         <strong>{{tpl.Name}}</strong>
-                        {{if tpl.ID == defaultTplID}}{{include "../partials/badge.html" map("tone", "info", "label", tr("uiDef", "默认"))}}{{end}}
+                        {{if tpl.ID == defaultTplID}}{{include "../partials/badge.html" badge("info", tr("uiDef", "默认"))}}{{end}}
                     </li>
                     {{end}}
                 </ul>

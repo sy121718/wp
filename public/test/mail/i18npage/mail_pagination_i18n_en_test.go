@@ -16,6 +16,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -94,6 +95,8 @@ func newMailI18nEnv(t *testing.T) (*gin.Engine, *mailservice.Service, *gorm.DB) 
 		}
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewMailPageHandle(svc)
 	engine.GET("/admin/mail/templates", pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), h.MailTemplatesPage)
 	return engine, svc, db

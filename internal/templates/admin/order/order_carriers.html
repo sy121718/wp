@@ -82,7 +82,7 @@
                 <td data-label="{{tr("admin.order.carriers.col.code", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{tr("admin.order.carriers.col.status", "状态")}}">
                     {* 停用是「不再可选」而不是错误态：用 mute 而不是 danger（badge partial 的档位由模板选）。 *}
-                    {{if c.Status == "disabled"}}{{include "../partials/badge.html" map("tone", "mute", "label", tr("admin.order.carriers.disabled", "已停用"))}}{{else}}{{include "../partials/badge.html" map("tone", "success", "label", tr("admin.order.carriers.active", "启用中"))}}{{end}}
+                    {{if c.Status == "disabled"}}{{include "../partials/badge.html" badge("mute", tr("admin.order.carriers.disabled", "已停用"))}}{{else}}{{include "../partials/badge.html" badge("success", tr("admin.order.carriers.active", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{tr("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{tr("admin.order.carriers.col.sort", "排序")}}">{{c.Sort}}</td>

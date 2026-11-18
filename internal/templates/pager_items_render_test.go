@@ -10,6 +10,7 @@ import (
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/pagination"
+	pageviewui "go_wp/pkg/view/ui"
 )
 
 var (
@@ -197,13 +198,11 @@ func renderPagerPartial(t *testing.T, p pagination.Page) string {
 	if err != nil {
 		t.Fatalf("编译 partial 失败: %v", err)
 	}
+	// 片段入参是 pkg/view/ui.PaginationProps（T9 契约），取词走执行期 t（请求级 VarMap）。
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string) string { return fallback })
 	var buf strings.Builder
-	data := map[string]any{
-		"Pagination": p,
-
-		"t": func(_ string, fallback string) string { return fallback },
-	}
-	if err := tpl.Execute(&buf, nil, data); err != nil {
+	if err := tpl.Execute(&buf, vars, pageviewui.NewPagination(p, "")); err != nil {
 		t.Fatalf("渲染 partial 失败: %v", err)
 	}
 	return buf.String()

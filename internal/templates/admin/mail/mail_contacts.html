@@ -216,7 +216,7 @@
     {* 分页条：联系人此前**已按页取数**（handler 传 Page/PageSize），但模板从不渲染翻页控件 ——
         第 51 个联系人永远点不到。现在 handler 注入顶层事实键 "Pagination"，信息行与链接由
         分页片段自己渲染。 *}
-    {{include "../partials/pagination.html" map("t", tr, "Pagination", .["Pagination"])}}
+    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
   </section>
 
   {* 行内表单与抽屉模板放列表外：HTML 不允许 form 嵌套，按钮用 data-drawer-open 打开。

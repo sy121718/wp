@@ -173,7 +173,7 @@
         </div>
         {* 分页条：基址带当前全部筛选维度（工程 / SKU / 仓 / 方向 / 原因 / 时间区间），
            翻页不丢条件 —— 丢了条件会让人以为「记录变多了」，实际是筛选被清掉。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
     {{end}}
 </div>

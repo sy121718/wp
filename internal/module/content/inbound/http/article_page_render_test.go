@@ -16,6 +16,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func articleLayoutData(anyView any) gin.H {
@@ -37,6 +38,8 @@ func renderAdminTemplate(t *testing.T, name string, data gin.H) string {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.GET("/page", func(c *gin.Context) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
@@ -92,6 +95,8 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	contents := &articleSearchContentStub{total: 2}
 	h := &articlePageHandle{contents: contents}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), h.ArticlesPage)

@@ -134,7 +134,7 @@
             </div>
         </form>
         {* 分页条：单页 / 装载失败时 handler 不注入那两个键，片段自然不渲染。 *}
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 </div>
 {{end}}

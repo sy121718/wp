@@ -159,7 +159,7 @@
                             <td>{{if r.FieldKey}}{{ .["t"](r.FieldKey, r.FieldFallback) }}{{else}}{{r.FieldFallback}}{{end}} <span class="masterdata-meta">{{r.Field}}</span></td>
                             <td>{{r.OldValue}}</td>
                             <td>{{r.NewValue}}</td>
-                            <td>{{include "../partials/badge.html" map("tone", "mute", "label", r.Origin)}}</td>
+                            <td>{{include "../partials/badge.html" badge("mute", r.Origin)}}</td>
                             <td>{{r.OperatorID}}</td>
                         </tr>
                         {{end}}
@@ -167,7 +167,7 @@
                         </tbody>
                     </table>
                 </div>
-                {{include "../partials/pagination.html"}}
+                {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
             </div>
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}

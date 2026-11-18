@@ -124,12 +124,12 @@
                 <td data-label="{{tr("admin.inventory.transfers.col.status", "状态")}}">
                     {* 配色按「还需要人做什么」分档：完成后不需要动（success）、在途要盯（info）、
                        待审批/待出货要人动手（warning）、驳回要回话（danger）、取消不用管（mute）。 *}
-                    {{if r.Status == "completed"}}{{include "../partials/badge.html" map("tone", "success", "label", tr("admin.inventory.transfers.status.completed", "已完成"))}}
-                    {{else if r.Status == "in_transit"}}{{include "../partials/badge.html" map("tone", "info", "label", tr("admin.inventory.transfers.status.in_transit", "在途"))}}
-                    {{else if r.Status == "pending"}}{{include "../partials/badge.html" map("tone", "warning", "label", tr("admin.inventory.transfers.status.pending", "待出货"))}}
-                    {{else if r.Status == "requested"}}{{include "../partials/badge.html" map("tone", "warning", "label", tr("admin.inventory.transfers.status.requested", "待审批"))}}
-                    {{else if r.Status == "rejected"}}{{include "../partials/badge.html" map("tone", "danger", "label", tr("admin.inventory.transfers.status.rejected", "已驳回"))}}
-                    {{else}}{{include "../partials/badge.html" map("tone", "mute", "label", tr("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
+                    {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", tr("admin.inventory.transfers.status.completed", "已完成"))}}
+                    {{else if r.Status == "in_transit"}}{{include "../partials/badge.html" badge("info", tr("admin.inventory.transfers.status.in_transit", "在途"))}}
+                    {{else if r.Status == "pending"}}{{include "../partials/badge.html" badge("warning", tr("admin.inventory.transfers.status.pending", "待出货"))}}
+                    {{else if r.Status == "requested"}}{{include "../partials/badge.html" badge("warning", tr("admin.inventory.transfers.status.requested", "待审批"))}}
+                    {{else if r.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", tr("admin.inventory.transfers.status.rejected", "已驳回"))}}
+                    {{else}}{{include "../partials/badge.html" badge("mute", tr("admin.inventory.transfers.status.cancelled", "已取消"))}}{{end}}
                     {{if r.ApprovedName != ""}}<span class="move-meta">{{r.ApprovedName}}</span>{{end}}
                 </td>
                 <td data-label="{{tr("admin.inventory.transfers.col.items", "品类数")}}">{{r.ItemCount}}</td>
@@ -162,7 +162,7 @@
             </tbody>
         </table>
         </div>
-        {{include "../partials/pagination.html"}}
+        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
     {* ===== 取消（隐藏表单，按钮用 form="<id>" 关联） ===== *}

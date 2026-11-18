@@ -18,6 +18,7 @@ import (
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 type mdPagChanges struct {
@@ -56,6 +57,8 @@ func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 	engine.GET("/admin/masterdata/changes",
 		handle.MasterDataChangesPage)

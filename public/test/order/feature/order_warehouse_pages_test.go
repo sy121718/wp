@@ -14,6 +14,7 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/internal/templates"
+	text "go_wp/pkg/view/jet"
 )
 
 func newWarehousePagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
@@ -21,6 +22,8 @@ func newWarehousePagesEngine(t *testing.T, f *orderFixture) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	ship := orderhttp.NewOrderShipmentPageHandle(f.orders, f.projects)
 	returns := orderhttp.NewReturnPageHandle(f.orders, f.projects,
 		orderstock.NewWarehouseSource(f.inventory), nil)

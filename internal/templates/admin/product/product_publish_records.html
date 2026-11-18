@@ -114,20 +114,20 @@
                 <td data-label="{{tr("pPubOnline", "发布状态")}}">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
-                        {{include "../partials/badge.html" map("tone", "mute", "label", tr("pPubStatusNone", "未建实例"))}}
+                        {{include "../partials/badge.html" badge("mute", tr("pPubStatusNone", "未建实例"))}}
                     {{else if r.Online}}
-                        {{include "../partials/badge.html" map("tone", "success", "label", tr("pPubActive", "已上线"))}}
+                        {{include "../partials/badge.html" badge("success", tr("pPubActive", "已上线"))}}
                     {{else}}
-                        {{include "../partials/badge.html" map("tone", "warning", "label", tr("pPubStatusDraft", "有实例未上线"))}}
+                        {{include "../partials/badge.html" badge("warning", tr("pPubStatusDraft", "有实例未上线"))}}
                     {{end}}
-                    {{if r.Stale}}{{include "../partials/badge.html" map("tone", "warning", "label", tr("pPubStatusStale", "待重建"))}}{{end}}
+                    {{if r.Stale}}{{include "../partials/badge.html" badge("warning", tr("pPubStatusStale", "待重建"))}}{{end}}
                     </div>
                 </td>
                 <td data-label="{{tr("pPubLang", "语言与线上路径")}}">
                     <div class="cell-stack">
                     {{range _, l := r.Langs}}
                         <div>
-                            {{include "../partials/badge.html" map("tone", "mute", "label", l.Lang != "" ? l.Lang : "—")}}
+                            {{include "../partials/badge.html" badge("mute", l.Lang != "" ? l.Lang : "—")}}
                             {{if l.Online}}
                                 {{if l.OnlinePath}}<a href="{{l.OnlinePath}}" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta">{{tr("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}
                             {{else}}
