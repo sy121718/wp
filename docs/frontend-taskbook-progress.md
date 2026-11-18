@@ -177,3 +177,36 @@
 - 未做堆/GC 留存对象采样；当前只验证 DOM 收尾与事件计数。
 - 没有 `[data-hx-progress]` 的壳仍走 no-op；壳节点补齐属 T10 模板部分。
 - 关闭的 `history.back()` 与立即重开之间存在极小的竞态，未在自动化中覆盖。
+
+### T9 pagination、badge 契约化
+
+- commit：`090dc5f0`
+- 状态：完成。
+
+#### 改动
+
+- `pkg/view/ui/props.go`：新增 `BadgeProps` / `PaginationProps` 与构造入口；分页 Base 回退、`Present` 事实位保留旧 `isset(.Pagination)` 的空输出边界。
+- `pkg/view/jet/funcs.go`：注册 `badge` 与 `paginationProps` 模板全局；后者用 `jet.Func` + `IsSet` 处理缺键。
+- 两个公共片段改读 struct 字段，取词走执行期 `t`；删除 `.["t"]` / `.["req_path"]`。
+- badge 55 处、pagination 33 处调用点全部显式传构造结果；无 `map("tone")`、无裸 include。
+- 新增 11 个真实执行/边界/调用点/唯一属主/档位词表/目标继承测试；`catalog_pagination.html` 第二实现与内联 badge 明确登记，不合并、不迁目录。
+- 直接渲染页面的模块与 feature 测试补生产同款请求取词作用域 `text.AttachScope`。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go build ./...` | 通过 |
+| `go test ./internal/templates/ -run 'Pagination\|Badge\|ComponentProps\|InheritedTarget' -v` | 通过（11 个新用例） |
+| `go test ./internal/templates/ ./pkg/view/jet/... -count=1` | 通过 |
+| `go test ./public/test/architecture/ -count=1` | 通过 |
+| `bash scripts/check-htmx-api.sh` / `check-write-attributes.sh` / `check-template-presentation.sh` | 通过 |
+| 改动模块的 controller 测试（analytics/content/inventory/masterdata/membership/order/mail） | 通过 |
+| `go test ./public/test/content/feature ./public/test/mail/feature ./public/test/mail/i18npage` | 通过 |
+| `go test ./public/test/order/feature` | 8 条失败；在干净 HEAD worktree 复跑同一包结果相同，确认是既有失败，不是 T9 引入 |
+
+#### 遗留问题
+
+- `admin/product/catalog_pagination.html` 仍是第二套分页实现（算术 + pageNumbers + size），本轮不合并、不覆盖；`status_label.html` 与 221 行内联 badge 同样未收敛。
+- `hx-target:inherited` 结论为 0：17 处抽屉开启按钮的共同祖先混有无自身 target 的写按钮，容器继承会改写写落点；不制造用例凑计数。
+- order feature 的 8 条既有红项仍存在，需独立修复。
