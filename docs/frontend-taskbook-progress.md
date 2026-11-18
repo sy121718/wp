@@ -244,3 +244,35 @@
 - action-only 批量表单的失败提示是 toast，不是页内固定的失败区；这是本轮明确判据，不是漏项。
 - workbench 没有全局进度条（未加载 `admin.js`）；其被认领写请求仍有 `write-base` 的 `aria-busy`，未为统一进度条做迁移。
 - 未做长会话堆/GC 留存采样；现有 T10 JS 测试覆盖 DOM 收尾与事件计数。
+
+### 批 4：T7 取词去前缀（重新开启）
+
+- commit：`47d96957`
+- 状态：完成。
+
+#### 改动
+
+- 模板只保留一个取词入口 `t`：无参数 `t(key, fallback)`，位置参数 `t(key, fallback, []string)`，具名参数 `t(key, fallback, map[string]any)`；`tf` / `tn` 从 VarMap、数据注入与模板中全部退役。
+- 迁移 124 个模板；删除旧 `.["t"]/["tf"]/["tn"]`、`tr/tf/tn` 别名与 SEO 片段的数据 `tr`/`tn` 及 include map 条目。
+- `RenderScope.VarMap` 只注入 `t` 与 `lang`；`Inject` 也注入同一个可变参数 `t`，不再写 `tf`/`tn` 数据键。
+- 门禁同步：`text_domain_test.go` 扫 `t(...)`；`check-jet-translation-call-sites.sh` 禁止旧 data 形态与 `tf`/`tn` 并把公共模板纳入扫描；`check-i18n-coverage.sh` 扫 `t(...)`。`testdata` 夹具与 `http.*` 错误模板词条按边界处理，不放宽真实模板判据。
+- 测试夹具补请求取词作用域/数据桥；邮件的页面 feature 路由补 `AttachScope`；订单页面错误/发货页路由补 `AttachScope`。
+
+#### 验收结果
+
+| 命令 | 结果 |
+|---|---|
+| `go build ./...` | 通过 |
+| `go test ./pkg/view/jet ./internal/templates -count=1` | 通过 |
+| `go test ./public/test/architecture/ -count=1` | 通过 |
+| `go test ./public/test/content/feature ./public/test/mail/feature ./public/test/mail/i18npage -count=1` | 通过 |
+| `go test ./public/test/order/feature -count=1` | 8 条既有失败（与 T7 前同名同因），无新增 |
+| `bash scripts/check-jet-translation-call-sites.sh` | 通过：扫描 184 个模板，0 处旧形态/tf/tn |
+| `bash scripts/check-i18n-coverage.sh` / `check-i18n-keys-seeded.sh` / `check-template-presentation.sh` / `check-htmx-api.sh` / `check-write-attributes.sh` | 通过 |
+| 残留扫描 | `.["t"]/.["tf"]/.["tn"]`、`tf(`/`tn(`、`tr(` 均为 0 |
+
+#### 遗留问题
+
+- 代表页面由现有精确渲染断言（页面/片段/多语言/深 include）覆盖并通过；未额外保留一个跨 commit 的全页字节对比探针。
+- 为验证历史 Jet 通道而保留的旧形态 probe 测试仍在测试代码里，不进入生产模板；后续可随 Jet 适配层清理单独移除。
+- order feature 的 8 条既有红项仍存在，需独立修复。
