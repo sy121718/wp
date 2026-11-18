@@ -11,6 +11,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/safepath"
+	text "go_wp/pkg/view/jet"
 
 	"github.com/gin-gonic/gin"
 )
@@ -20,6 +21,7 @@ func newWorkbenchBlockReturnURLRouter(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	deps := workbenchModeDeps{blocks: &workbenchBlockStub{block: &blockdto.BlockResp{
 		ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Version: 7,
 		Document: json.RawMessage(`{"type":"root"}`),
