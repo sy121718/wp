@@ -97,6 +97,55 @@ type selfValidator interface {
 	ValidateSelf(node *Node, ids map[string]bool) error
 }
 
+// isCompound 判断组件是否自带子节点遍历语义。
+//
+// 复合组件实现 ValidateSelf，真正的递归校验由 core 的统一入口负责；
+// 叶子组件没有该接口，其 Validate 只校验当前节点。
+func isCompound(comp Component) bool {
+	_, ok := comp.(selfValidator)
+	return ok
+}
+
+// ValidateNodeSelf 只校验当前节点本身：组件查找、局部配置与动作声明，不递归 children。
+//
+// 复合组件调用其 ValidateSelf，叶子组件调用既有 Validate。普通非法配置优先于
+// incomplete 返回；同一节点只返回首个错误。
+func ValidateNodeSelf(node *Node, ids map[string]bool) error {
+	_, err := validateNodeLocal(node, ids)
+	return err
+}
+
+// validateNodeLocal 返回组件实例与该节点的首错，供递归与仅当前节点两个入口复用。
+//
+// 局部配置错误若不是 incomplete 立即返回；incomplete 先挂起，若动作声明存在普通
+// 非法配置则仍以普通错误返回，保证非法配置不被“未完成”吞掉。
+func validateNodeLocal(node *Node, ids map[string]bool) (Component, error) {
+	if node == nil {
+		return nil, fmt.Errorf("节点为空")
+	}
+	comp, err := Lookup(node.Type)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	var localErr error
+	if isCompound(comp) {
+		localErr = comp.(selfValidator).ValidateSelf(node, ids)
+	} else {
+		localErr = comp.Validate(node, ids)
+	}
+	if localErr != nil && !errors.Is(localErr, ErrIncompleteNode) {
+		return comp, localErr
+	}
+	actionErr := ValidateNodeActions(node, comp)
+	if actionErr != nil && !errors.Is(actionErr, ErrIncompleteNode) {
+		return comp, actionErr
+	}
+	if localErr != nil {
+		return comp, localErr
+	}
+	return comp, actionErr
+}
+
 func ValidateNode(node *Node, ids map[string]bool) error {
 	return validateNode(node, ids, nil)
 }
@@ -106,32 +155,14 @@ func ValidateNodeTolerant(node *Node, ids map[string]bool, incomplete map[string
 }
 
 func validateNode(node *Node, ids map[string]bool, incomplete map[string]bool) error {
-	if node == nil {
-		return fmt.Errorf("节点为空")
-	}
-	comp, err := Lookup(node.Type)
-	if err != nil {
-		return fmt.Errorf("节点 %s: %w", node.ID, err)
-	}
-	local, hasChildren := comp.(selfValidator)
-	if hasChildren {
-		err = local.ValidateSelf(node, ids)
-	} else {
-		err = comp.Validate(node, ids)
-	}
+	comp, err := validateNodeLocal(node, ids)
 	if err != nil {
 		if incomplete == nil || !errors.Is(err, ErrIncompleteNode) {
 			return err
 		}
 		incomplete[node.ID] = true
 	}
-	if actionErr := ValidateNodeActions(node, comp); actionErr != nil {
-		if incomplete == nil || !errors.Is(actionErr, ErrIncompleteNode) {
-			return actionErr
-		}
-		incomplete[node.ID] = true
-	}
-	if hasChildren {
+	if comp != nil && isCompound(comp) {
 		return validateChildren(node, ids, incomplete)
 	}
 	return nil

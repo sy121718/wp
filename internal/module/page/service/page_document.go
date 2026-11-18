@@ -610,7 +610,7 @@ func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([
 
 	// 发布内核只收中立诊断；collector 是构建器侧的实现，在应用适配层持有。
 	diags := builder.NewDegradeCollector()
-	html, err := s.compileDocument(ctx, page, projectID, currentPath, in.Lang, in.Usage, true,
+	html, err := s.compileDocument(ctx, page, projectID, currentPath, in.PageID, in.Lang, in.Usage, true,
 		builder.CompileModePublish, diags, in.Plan,
 		s.buildActionOptions(ctx, projectID, in.Lang, in.PageID, in.Path))
 	if err != nil {
@@ -633,7 +633,7 @@ func (s *Service) syncMediaRefs(ctx context.Context, pageID, pagePath string, ht
 	}
 }
 
-func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID, currentPath, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
+func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID, currentPath, pageID, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
 
 	set, err := pipeline.ComponentSet()
 	if err != nil {
@@ -742,6 +742,13 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	compiled, err := builder.Compile(page, opts...)
 	if err != nil {
 
+		if isPageValidationFailure(err) {
+			logMode := "preview"
+			if mode == builder.CompileModePublish {
+				logMode = "publish"
+			}
+			logPageDiagnostics(ctx, page, pageID, lang, logMode)
+		}
 		if verr := previewValidationProblem(page); verr != nil {
 			return nil, fmt.Errorf("%w: %w", errCompileFailed,
 				pagecontract.NewPreviewProblem(verr.Error(), errCompileFailed))
@@ -855,7 +862,7 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	if canvasFrames {
 		extra = append(extra, builder.WithCanvasSlotFrames())
 	}
-	html, err = s.compileDocument(ctx, page, projectID, currentPath, buildLang(lang), nil, false,
+	html, err = s.compileDocument(ctx, page, projectID, currentPath, "", buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {
