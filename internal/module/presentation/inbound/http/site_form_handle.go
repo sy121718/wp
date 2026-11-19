@@ -28,24 +28,30 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 	return &SiteFormHandle{svc: svc, pepper: pepper}
 }
 
-// siteFormSubmitForm 是浏览器表单的显式入口形态：project 与 page_path 是
-// 模板注入的隐藏字段（page_path 由构建器渲染期写入表单）。
-type siteFormSubmitForm struct {
-	Project string `form:"project"`
-	Page    string `form:"page_path"`
-}
-
 // Submit 接收标准表单编码：字段名来自表单声明白名单，服务端二次校验。
 // 失败走 FailScene → 失败中间件按片段出口渲染 admin/errors/failure.html
 //（单根 data-ui-error 形态，write-base 的 errorOf 认领进表单失败区）。
 func (h *SiteFormHandle) Submit(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	var head siteFormSubmitForm
-	if _, err := binding.ParseForm[siteFormSubmitForm](c); err != nil {
+	req, err := h.parseSubmit(c)
+	if err != nil {
 		pageview.FailParam(c, "presentation")
 		return
 	}
-	// 表单正文键集 = 全部提交键减去协议键；字段白名单在 service 侧核对。
+	if err := h.svc.SubmitSiteForm(c.Request.Context(), req); err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	pageview.RenderFragment(c, SiteFormSubmittedTemplate, nil)
+}
+
+// parseSubmit 绑定协议字段并装配提交请求：表单正文键集 = 全部提交键减去
+// 协议键（project / page_path）；字段白名单在 service 侧核对。
+func (h *SiteFormHandle) parseSubmit(c *gin.Context) (*presentationdto.SiteFormSubmitReq, error) {
+	var head presentationdto.SiteFormSubmitForm
+	if _, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c); err != nil {
+		return nil, err
+	}
 	fields := map[string]string{}
 	for name, values := range c.Request.PostForm {
 		if name == "project" || name == "page_path" {
@@ -55,19 +61,13 @@ func (h *SiteFormHandle) Submit(c *gin.Context) {
 			fields[name] = strings.TrimSpace(values[len(values)-1])
 		}
 	}
-
-	req := &presentationdto.SiteFormSubmitReq{
+	return &presentationdto.SiteFormSubmitReq{
 		ProjectID: strings.TrimSpace(head.Project),
 		PagePath:  strings.TrimSpace(head.Page),
 		Locale:    requestLocale(c),
 		IPHash:    h.hashIP(c.ClientIP()),
 		Fields:    fields,
-	}
-	if err := h.svc.SubmitSiteForm(c.Request.Context(), req); err != nil {
-		pageview.FailScene(c, "presentation", err)
-		return
-	}
-	pageview.RenderFragment(c, SiteFormSubmittedTemplate, nil)
+	}, nil
 }
 
 // hashIP 与 analytics/comments 同口径：pepper + sha256，取前 16 字节 hex。

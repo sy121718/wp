@@ -16,6 +16,12 @@
   outbound/      对外部系统的适配器
 ```
 
+## 结构豁免（不按六件套补齐）
+- **`i18n`**（只有 dto/enums/inbound）：词条横切查询通道，无自有表、无对外契约消费方 —— 它是被各模块按请求取词的基础设施在 internal 侧的落位。给它补 contract/model/service 会造出假分层，不要补。
+- **`workbench`**（缺 contract/model）：可视化编辑器的应用侧装配聚合器 —— 编辑器机制本体在 `pkg/builder/editor`，这里只做宿主接线与页面出口。无自有表。
+- `inbound/` 下 `http` / `mcp` / `tasks` 按需存在，缺哪个都合法，不是债。
+- 历史：`common/captcha` 单文件模块已删除（零挂载死模块，能力在 `pkg/captcha`），路由挂载在组合根 `installModules`（登录页验证码刷新的生产 404 随之修复）。
+
 ## 本目录真实局部约定
 - 文件名只有两种：`<mod>_router.go`、`<domain>_handle.go`；类型 `<Module>Handle` / `<Module><Domain>PageHandle`。
 - 本模块内部按根规则的单向分层依赖（`inbound/http → service → model`，只往下不往回，model 不 import service）；**跨模块**只经对方的 `contract`，不 import 别人的 model/service，也不直接读别人的表。

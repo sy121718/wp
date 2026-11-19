@@ -19,7 +19,6 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
-	captcharouter "go_wp/internal/module/common/captcha/router"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
@@ -131,7 +130,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 			engine.Use(view.FailureMiddleware(view.RenderFailure))
 
 			api := engine.Group("/api")
-			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
+			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",

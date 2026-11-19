@@ -57,6 +57,7 @@ import (
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/pkg/captcha"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -413,6 +414,15 @@ func (a *assembly) installModules() {
 		SiteFormPepper: secret,
 	})
 	i18nMod.Setup(p)
+
+	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
+	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
+	// 原先的 internal/module/common/captcha 是零挂载死模块（刷新链路生产 404），此处在
+	// 组合根直接接 pkg/captcha.HTTPServe，单文件模块已删除。
+	p.NewRouteGroup().GET("/captcha",
+		builtin.RequestRateLimitMiddleware(10, time.Minute),
+		captcha.HTTPServe)
+
 	if err := buildsMod.RegisterExecutors(pageSvc, instances); err != nil {
 		panic(err)
 	}

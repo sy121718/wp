@@ -6,10 +6,10 @@ import (
 	"go_wp/internal/middleware/builtin"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
-	captcharouter "go_wp/internal/module/common/captcha/router"
 	i18nenums "go_wp/internal/module/i18n/enums"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
@@ -56,7 +56,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 			}
 			fix.db = db
 			api := e.Group("/api")
-			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
+			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
 
 			i18nAPI := api.Group("/i18n").Use(
 				builtin.SessionAuthMiddleware(),

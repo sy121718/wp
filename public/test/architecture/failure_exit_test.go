@@ -19,8 +19,8 @@ import (
 func TestHandlersUseUnifiedFailureExit(t *testing.T) {
 	root := repoRoot(t)
 	forbidden := map[string]bool{
-		"ErrorAuto":       true,
-		"ErrorStatusAuto": true,
+		"ErrorAuto":        true,
+		"ErrorStatusAuto":  true,
 		"ErrorWithMessage": true,
 		"ErrorWithData":    true,
 		"ErrorInternal":    true,

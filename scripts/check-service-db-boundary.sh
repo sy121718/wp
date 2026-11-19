@@ -4,38 +4,29 @@
 # 为什么需要一条脚本而不是靠评审记：这条边界只写在 AGENTS.md 里 ——
 # 新模块照抄任何一条 service 直查 DB 的写法不会有东西拦下来，一旦破窗，表隔离约定就靠自觉了。
 #
+# 分工（2026-11 收口）：本脚本与 public/test/architecture/service_db_type_boundary_test.go
+# 是同一判据（CQ-025）的两层互补实现：
+#   · **句柄识别**归 AST 测试（按类型：*gorm.DB 参数 / 局部变量 / `…DB(ctx)` 返回值链）——
+#     model 新增任何返回句柄的出口（无论命名）都被认出，不再维护名字清单；
+#   · 本脚本保留判据 **①b**（service 在事务/裸句柄上直接拼查询，跨行正则形态，与 AST
+#     的赋值收集互补）与判据 **②**（service 跨模块 import model/service）。
+#   历史：判据 ①（29 个句柄出口名字白名单）已退役 —— 名字识别被 AST 的类型识别完全
+#   覆盖且无「清单漏一个就没人拦」的维护负担。
+#
 # 判据（命中即失败，对 `internal/module/<mod>/service` 下的所有模块生效，无模块豁免）：
-#   ①  service 出现**任意裸句柄门面** `.<Name>DB(ctx)` —— 含
-#      DB(ctx) / RevisionDB(ctx)，也含 model 自定的 RouteDB(ctx) / ReceiptDB(ctx) /
-#      PublicationDB(ctx) / VariantDB(ctx) 这类。
 #   ①b service 在**事务/裸句柄**上直接拼查询
 #      （tx.WithContext(ctx).Model(...) / tx.Create(...) / tx.Where(...) / tx.Exec(...) …，
 #      入口是下方 ENTRY 列出的裸查询全族）。
 #      句柄名 = 固定白名单（tx/txn/trx/session/dbtx/dbx/db/t）**加上动态收集**：
 #      同一函数里形如 `q := s.model.ReceiptDB(ctx)` / `q = x.RouteDB(ctx)` 的局部变量名
 #      也纳入扫描（q.Where(...) / q.Create(...) 同样命中）。
-#      **为什么 ① 要扩到任意 …DB(ctx)**（2026-09 收口）：判据 ① 原只认 DB(ctx) /
-#      RevisionDB(ctx) 两个具名门面，于是 model 只要把裸句柄改个名字暴露
-#      （publication 的 RouteDB(ctx) / ReceiptDB(ctx)），service 就能照旧在它上面拼
-#      .Where()/.Create() —— 绕过 model 具名方法的程度与原来完全相同，而 ① 不认、
-#      ①b 的句柄白名单里也没有 receiptdb / routedb 这种名字。这是「换个名字即豁免」的洞。
-#   ① 对**事务句柄**完全失明，那是 ①b 的职责：
-#      Transaction(ctx, func(tx *gorm.DB) error { return tx.WithContext(ctx).Model(&X{}).Where(...).Updates(...) })
-#      一句都不命中，但它绕过 model 具名方法的程度与 ① 完全相同（实测案例：
-#      mail 的 SetDefaultAccount 在事务里直查 tx.WithContext(ctx).Model(&MailAccountEntity{})）。
-#      ①b 的入口曾是「只认 .Model(」——tx.Where(...) / tx.Create(...) / tx.Exec(...) 是同一类
-#      越界却一句都不命中（实测漏网：artifact 的 Record 事务里 tx.Create(产物行) 与
-#      tx.Clauses(...).Create(内容对象)；publication 的 activateRouteIn / reservePathIn /
-#      deleteRoutesByPageIn / deactivateIn 四个自由函数在事务句柄上拼 SQL）。2026-09 收口到全族。
 #   ②  任何模块的 service 直接 import 其它模块的 model / service 包 ——
 #      service 只能依赖对方 contract 与不可变 dto，绕过它等于绕过对方的仓储方法。
 #
-# **① / ①b 仍然是启发式**（脚本绿 ≠ 边界干净）。当前已知的边界，改这条判据的人请一并维护：
+# **①b 仍然是启发式**（脚本绿 ≠ 边界干净）。当前已知的边界，改这条判据的人请一并维护：
 #   · ①b 的动态收集是**静态近似**，只认同一函数内、同一行上的 `<var> :=| = ……DB(ctx)`：
 #     跨函数传递（本函数取句柄、调另一个函数在它上面拼查询）、同一变量先后取两次句柄、
 #     取到的句柄存进结构体字段之后再取用 —— 这三类都扫不到；
-#   · 句柄若不以 `…DB(ctx)` 形态暴露（例如 model 直接暴露 `m.db` 或某个
-#     `Session(...)` 包装），① 也认不出 —— 判据锚定的是**命名形状**，不是能力；
 #   · 动态收集会把「持有终端调用结果」的变量也收进来（`err := …ReceiptDB(ctx).Create(x)`
 #     里的 err）—— 属过度收紧的方向，只会让门禁更严，不会放过真违规；
 #   · 先取句柄存到局部再用（q := tx.Model(&X{}) 之后 q.Where(...)）只按句柄名锚定第一处；
@@ -56,39 +47,6 @@ if [ ! -d "$TARGET" ]; then
 fi
 
 failed=0
-
-# 判据 ①：service 目录下的裸 gorm 句柄（无模块豁免）。
-#
-# 匹配的是**句柄出口的精确名字集合**，不是「名字里带 DB」也不是自然语言动词：
-# 下面这 29 个名字是 `rg 'func \(m \*\w+\) \w+DB\(ctx context\.Context\) \*gorm\.DB'`
-# 在当前 model 层实测出来的全部出口（DB / RevisionDB / RouteDB / ReceiptDB / …）。
-# 新增 model 句柄出口时必须同步这份清单 —— 清单漏一个，那条出口就没人拦。
-#
-# 为什么不用「.XXXDB(ctx)」通配：它会连 `return s.loadDataRuleSnapshotFromDB(ctx)` 一起抓，
-# 那是方法名里恰好带 DB 的普通调用，不是拿句柄；为了放行它只能按 From/For/load 这类
-# 自然语言动词排除，而动词排除又会把 `s.getFromDB(ctx)` 这类真句柄一起放过 —— 那是扩大豁免。
-# 精确名字集合没有这个问题：不在集合里的名字一律不算句柄。
-#
-# **已知边界（不掩盖）**：这份清单是白名单式的，所以 model 只要新加一个
-# `func (m *X) getFromDB(ctx) *gorm.DB`（名字不在集合里），service 拿它拼查询就拦不住。
-# 判据 ① 的兜底是判据 ①b（事务/句柄上的 .Model()/.Where()/.Create() 全族）与
-# internal/module/admin/arch/service_db_boundary_test.go 的 AST 扫描；
-# 真要根治这一条，应当把 ① 也换成 AST：判断「返回值类型是 *gorm.DB 的方法」而不是名字。
-HANDLES='AdjustmentDB|AdjustmentItemDB|ArtifactDB|AssignmentDB|attrDB|AttributeDB|BrandDB|catDB|CategoryDB|DB|DependencyDB|EntitlementDB|InstanceDB|LocaleDB|PublicationDB|PublicationPlanDB|PublishAttemptDB|RatingDB|reasonDB|ReceiptDB|RevisionDB|RouteDB|SnapshotDB|SourceDB|StockDB|TagDB|ThemeDB|varDB|VariantDB'
-
-DIRECT=$(grep -rn --include='*.go' -E "\.($HANDLES)\(ctx\)" "$TARGET" \
-  | grep '/service/' \
-  | grep -v '_test\.go:' \
-  | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
-
-if [ -n "$DIRECT" ]; then
-  echo "✗ service 直接使用了裸 gorm 句柄：" >&2
-  echo "$DIRECT" >&2
-  echo "" >&2
-  echo "  持久化的唯一入口是 model 的具名方法；缺查询就给 model 加方法，" >&2
-  echo "  不要在 service 里拼 .Where()/.Create()（AGENTS.md「model 层定位」）。" >&2
-  failed=1
-fi
 
 # 判据 ①b：service 在事务/裸 gorm 句柄上直接拼查询。
 ALLOW_FILE="$ROOT/scripts/service-db-boundary-allow.txt"
@@ -276,4 +234,4 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
-echo "✓ service 层数据访问边界无违规（判据 ①/①b 无直查、判据 ② 无跨模块 model/service 引用）"
+echo "✓ service 层数据访问边界无违规（判据 ①b 无句柄直查、判据 ② 无跨模块 model/service 引用；句柄识别由 AST 测试承担）"

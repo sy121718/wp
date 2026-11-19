@@ -70,3 +70,21 @@ func assembleRouteDump() ([]string, []string, error) {
 	}
 	return lines, handlers, nil
 }
+
+// TestCaptchaRefreshRouteWiredInAssembly 钉住登录页验证码刷新端点的装配注册：
+// admin/login.html 的 fetch('/api/captcha') 依赖组合根这行注册 —— 原先的
+// internal/module/common/captcha 是零挂载死模块（刷新链路生产 404），删除时把
+// 挂载收进 installModules；这里静态对账防回归（误删注册行时先红）。
+func TestCaptchaRefreshRouteWiredInAssembly(t *testing.T) {
+	src, err := os.ReadFile("routes.go")
+	if err != nil {
+		t.Fatalf("读 routes.go 失败: %v", err)
+	}
+	text := string(src)
+	if !strings.Contains(text, `p.NewRouteGroup().GET("/captcha",`) {
+		t.Fatal("installModules 缺 GET /captcha 注册：admin/login.html 的验证码刷新将回到 404（见 common/captcha 删除记录）")
+	}
+	if !strings.Contains(text, "captcha.HTTPServe") {
+		t.Fatal("GET /captcha 必须接 pkg/captcha.HTTPServe（能力包唯一 handler，不再有第二份 router 模块）")
+	}
+}

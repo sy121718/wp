@@ -10,7 +10,6 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
-	captcharouter "go_wp/internal/module/common/captcha/router"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -137,7 +136,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			}
 
 			api := engine.Group("/api")
-			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
+			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
 
 			adminAuthzSvc := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",

@@ -24,3 +24,4 @@ cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是
 # ---- 只读 / 纯计算（POST 传参，不写库不写产物） ----
 # 原有 12 条工作台预览/检查器/大纲/评分与文章评分、内链建议、导入预览已随路由改造
 # 挂上显式 Casbin 鉴权（CasbinMiddlewareForPath / DeclarePageWrite），不再需要豁免。
+internal/module/presentation/inbound/http/presentation_router.go /submit	站点表单访客收件：发布页面的联系表单提交，调用方是无会话访客 —— 鉴权靠访客 CSRF（VisitorCSRFMiddleware）+ 提交频率限制 + 服务端按发布文档字段白名单校验，无后台权限点可挂（同组惯例见 /api/site/user/*、/api/site/orders/*）

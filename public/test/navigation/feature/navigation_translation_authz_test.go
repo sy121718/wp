@@ -7,7 +7,6 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminservice "go_wp/internal/module/admin/service"
 	blockservice "go_wp/internal/module/block/service"
-	captcharouter "go_wp/internal/module/common/captcha/router"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -107,7 +106,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 
 			api := engine.Group("/api")
-			captcharouter.SetupCaptchaRoutes(mw.NewRegistry(), api)
+			mw.NewRouteGroupIn(mw.NewRegistry(), api).GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",

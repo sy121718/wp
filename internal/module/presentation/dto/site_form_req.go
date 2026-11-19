@@ -11,3 +11,10 @@ type SiteFormSubmitReq struct {
 	IPHash    string
 	Fields    map[string]string
 }
+
+// SiteFormSubmitForm 是浏览器表单的显式入口形态（binding.ParseForm 绑定）：
+// project 与 page_path 是模板注入的隐藏字段（page_path 由构建器渲染期写入表单）。
+type SiteFormSubmitForm struct {
+	Project string `form:"project"`
+	Page    string `form:"page_path"`
+}
