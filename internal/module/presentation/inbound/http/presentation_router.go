@@ -3,6 +3,7 @@ package presentationhttp
 import (
 	"context"
 
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -23,6 +24,7 @@ import (
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
+	pageview "go_wp/pkg/view"
 )
 
 // RegisterPresentationBacklog 把实例的待收敛回执观测交给 /readyz；没有实现就留告警。
@@ -115,6 +117,13 @@ func NewPresentationModule(c PresentationModuleConfig) *PresentationModule {
 // PresentationSetupDeps 是挂载 presentation 入口时需要的平台句柄。
 type PresentationSetupDeps struct {
 	*platform.Platform
+
+	// SiteMiddleware 是站点访客面（/api/site/form）的中间件链：访客身份、CSRF。
+	// 由组合根给出（与 orders 的 PublicMiddleware 同模式）；为空不挂站点面。
+	SiteMiddleware []gin.HandlerFunc
+
+	// SiteFormPepper 是站点表单提交的来源 IP 哈希盐（与 analytics 口径一致）。
+	SiteFormPepper string
 }
 
 // Setup 是 presentation 模块唯一入口：HTTP 端点、readyz 观测与发布扇出都在这里接。
@@ -133,6 +142,12 @@ func (m *PresentationModule) Setup(d PresentationSetupDeps) {
 		g.GET("/get-by-entity", handle.GetByEntity)
 		g.POST("/preview", handle.Preview)
 		g.POST("/update-url", handle.UpdateURL)
+	}
+	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
+	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。
+	if d.Router != nil && len(d.SiteMiddleware) > 0 {
+		siteForm := d.Router.Group("/api/site/form", d.SiteMiddleware...)
+		siteForm.POST("/submit", pageview.HTMLFragment, NewSiteFormHandle(m.Service, d.SiteFormPepper).Submit)
 	}
 	RegisterPresentationBacklog(m.Service, d.Backlog)
 	RegisterPresentationFanout(m.Service, d.Fanout)

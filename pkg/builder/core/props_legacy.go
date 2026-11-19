@@ -91,10 +91,26 @@ func ApplyLegacyKeysInto(raw json.RawMessage, dst any, legacy []LegacyKey) error
 	return nil
 }
 
+// LegacyPreDecoder 在正式 Unmarshal 之前改写原始 JSON。
+//
+// 与 LegacyNormalizer 的分工：NormalizeLegacy 跑在 Unmarshal 之后，只能搬键；
+// 旧形态与新字段**类型不兼容**（如 options 从字符串数组改为对象数组）时，Unmarshal
+// 本身就会失败，归一必须发生在解码之前 —— 零值实例上做，不依赖已解码内容。
+type LegacyPreDecoder interface {
+	PreDecodeLegacy(raw json.RawMessage) (json.RawMessage, error)
+}
+
 func DecodeProps[P any](raw json.RawMessage) (P, error) {
 	var p P
 	if len(raw) == 0 {
 		return p, nil
+	}
+	if d, ok := any(&p).(LegacyPreDecoder); ok {
+		patched, err := d.PreDecodeLegacy(raw)
+		if err != nil {
+			return p, err
+		}
+		raw = patched
 	}
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return p, err

@@ -115,7 +115,7 @@ func uiScriptForTest(t *testing.T, content string, sources map[string]string) st
 }
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
-	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "write-base.js", "htmx-bridge.js", "requires_js.js", "select.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
+	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "write-base.js", "htmx-bridge.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
 	got := UIAssetFiles()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("资源清单 = %v", got)

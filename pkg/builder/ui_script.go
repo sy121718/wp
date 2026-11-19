@@ -48,6 +48,7 @@ var uiBlocks = []uiBlock{
 	{file: "htmx-bridge.js", attrs: []string{"data-write", "data-drawer", "data-modal"}, prefixes: []string{"hx-"}, noStyle: true},
 	{file: "requires_js.js", attrs: []string{"data-requires-js"}, noStyle: true},
 	{file: "select.js", attrs: []string{"data-ui-select"}},
+	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true},
 	{file: "modal.js", attrs: []string{"data-modal", "data-modal-open", "data-modal-close"}},
 	{file: "drawer.js", attrs: []string{"data-drawer-open", "data-drawer-close", "data-drawer", "data-drawer-mask"}},
 	{file: "confirm.js", attrs: []string{"data-confirm"}},

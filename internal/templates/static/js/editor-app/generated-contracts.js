@@ -273,12 +273,13 @@ export const paletteSpec = {
         "core.form": {
             "type": "core.form",
             "displayName": "表单",
-            "hint": "联系/订阅表单",
+            "hint": "联系/订阅表单，提交进入站点表单记录",
             "category": "basic",
             "defaultProps": {
                 "fields": [
                     {
                         "label": "姓名",
+                        "maxLength": 50,
                         "name": "name",
                         "required": true,
                         "type": "text"
@@ -288,6 +289,11 @@ export const paletteSpec = {
                         "name": "email",
                         "required": true,
                         "type": "email"
+                    },
+                    {
+                        "label": "留言",
+                        "name": "message",
+                        "type": "textarea"
                     }
                 ],
                 "submitLabel": "提交"

@@ -413,7 +413,9 @@ func ratingViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*cor
 }
 
 func formViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	return core.AtomViewOf(node, topLevel, ctx, formPkg.Type, "form", formPkg.CompileCSS, formPkg.BuildView)
+	return core.AtomViewOf(node, topLevel, ctx, formPkg.Type, "form", formPkg.CompileCSS, func(p *formPkg.Props) formPkg.View {
+		return formPkg.BuildView(p, node.ID, ctx.CurrentPath, ctx.ProjectID)
+	})
 }
 
 func listViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

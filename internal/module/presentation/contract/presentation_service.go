@@ -46,6 +46,10 @@ type PresentationService interface {
 	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
 
 	ListArtifactHashes(ctx context.Context) (hashes []string, err error)
+
+	// SubmitSiteForm 站点表单提交（core.form 收件）：字段白名单来自发布文档里的
+	// 表单节点声明；防刷与入库见 service/site_form.go。
+	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq) error
 }
 
 type ArchiveInstanceEnsurer interface {

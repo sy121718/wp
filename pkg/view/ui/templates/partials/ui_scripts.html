@@ -24,6 +24,8 @@
 <script src="/static/js/ui/confirm.js"></script>
 <script src="/static/js/ui/modal.js"></script>
 <script src="/static/js/ui/toast.js"></script>
+{* 表单字段条件显示（core.form 的 data-show-if-*）：未命中字段挂 disabled 不参与提交。 *}
+<script src="/static/js/ui/showif.js"></script>
 {* HTMX 全局进度与请求生命周期反馈：后台与工作台共用同一条 [data-hx-progress]。
    排在 busy / toast 之后 —— 它复用 WBUI.busy 的忙碌态收尾与 WBUI.toast 的失败提示；
    被 write-base 认领的请求只计数、不碰其 aria-busy。 *}

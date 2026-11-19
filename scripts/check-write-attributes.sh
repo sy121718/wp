@@ -105,6 +105,11 @@ def judge(kind, tag):
         errors.append(('E2', 'hx-post', '按钮只能声明一个 HTMX 写方法'))
     for method in methods:
         url = own.get(method) or ''
+        # 动态模板值（Jet 表达式）在扫描期不可判协议：E3b 只裁决字面 URL；
+        # 动态值运行期由固定常量生成（form 的 SubmitPath）或经 write-base 同源检查，
+        # 静态门禁不制造不可验证的判据。
+        if url.startswith('{{'):
+            continue
         if not url.startswith('/') or url.startswith('//') or '\\' in url or re.search(r'[\x00-\x1f]', url):
             errors.append(('E3b', method, '必须使用本站绝对路径；不按 /api/ 前缀判断协议'))
     return errors

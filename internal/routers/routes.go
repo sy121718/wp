@@ -405,7 +405,13 @@ func (a *assembly) installModules() {
 	blocksMod.Setup(p, pageSvc)
 	navigationMod.Setup(navigationhttp.NavigationSetupDeps{Platform: p, Blocks: blocks})
 	pageMod.Setup(pagehttp.PageSetupDeps{Platform: p})
-	presentationsMod.Setup(presentationhttp.PresentationSetupDeps{Platform: p})
+	// 站点表单提交（core.form 收件）挂访客面：访客身份 + CSRF 与 analytics 同源的
+	// pepper 由组合根显式给出，中间件与 orders 的 PublicMiddleware 同模式。
+	presentationsMod.Setup(presentationhttp.PresentationSetupDeps{
+		Platform:       p,
+		SiteMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()},
+		SiteFormPepper: secret,
+	})
 	i18nMod.Setup(p)
 	if err := buildsMod.RegisterExecutors(pageSvc, instances); err != nil {
 		panic(err)
