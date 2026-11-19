@@ -192,8 +192,8 @@ internal/templates/admin/partials/       应用片段（locale_rows / media_fiel
 
 ### 现行（T1–T3 已落地）
 
-- **服务端默认值**：`pkg/builder/clone.go` 的 `ClonePageWithDefaults` 生成工作副本；主页面与晚展开入口（全局块、结构槽位、菜单悬浮面板、扩展集合的子节点）在视图构造前都走副本补默认值，不修改 resolver 返回的缓存对象。
-- **补全语义**：缺键才补，两侧都是对象才递归；显式 `null`、空串、`0`、`false` 与已有数组保留。非法 JSON、非对象 props、类型错误不被替换成合法默认值后静默通过。
+- **服务端默认值**：`pkg/builder/clone.go` 的 `ClonePageWithDefaults` 生成工作副本；主页面与晚展开入口（全局块、结构槽位、菜单悬浮面板、扩展集合的子节点）在视图构造前都走副本补默认值，不修改 resolver 返回的缓存对象。`ContentKeys` 标记的内容字段只给编辑器插入使用，服务端不补（图片 src/alt、文本 text、图集 items、按钮/标题 text 等）。
+- **补全语义**：缺键才补，两侧都是对象才递归；显式 `null`、空串、`0`、`false` 与已有数组保留。内容字段不补，空内容保持 incomplete，不能把第三方占位图或示例文案带进发布产物。非法 JSON、非对象 props、类型错误不被替换成合法默认值后静默通过。
 - **错误优先级**：非法配置优先于“未填写”。六个组件（accordion、marquee、tabs、globalref、layoutSlot、heading）先检查 ID、格式、枚举与样式，再判缺内容。
 - **两阶段一致**：未完成内容在预览降级为占位，发布一律阻断并报出真实节点 ID；非法配置在预览也不静默通过。
 - **节点隔离**：所有组件渲染统一经 `_nodewrap.jet` 的 try/catch。Jet 的 try 把块内输出写入缓冲，成功才提交，失败丢弃半截输出；占位不含内部错误原文。根节点、递归子树、扩展集合、引用块、菜单面板都覆盖；文档壳与页面级骨架构建失败仍整页失败，普通 container 不因处于根位置被当成骨架。
