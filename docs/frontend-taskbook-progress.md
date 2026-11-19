@@ -114,6 +114,7 @@
 ### 偏移修复：批 2 失败出口接线
 
 - 状态：完成。
+- commit：代码 `e558215b`，文档 `19fe9b92`。
 - 404：`internal/routers/routes.go` 把中文成品句传给 `facing.New`，被当成 key 后退成归口文案；改用已登记的 `enums.ErrNotFound`。
 - navigation：`facing.New(navigationErrText(...))` 把 `key: tail` 拍平成 key；改为有明细时交 `facing.NewText`，其余交原始错误事实；JSON 保持 ASCII 分隔，HTML 使用请求语言分隔。
 - project：删除 `facing.IsBusinessKey` 形状猜测；service 哨兵已是 `facing` 事实，直接交 `FailStatus`。
@@ -317,3 +318,21 @@
 - 若确认推送前 `origin/main` 已有新提交，先 `fetch` 再决定 `merge --no-ff`，不得对远端历史做强制覆盖。
 - 分支清理已确认执行（2026-11-18）：删除本地 `ai/artex-fusion-20261116-1041`（41c91f56）、`ai/overnight-opt-20261115-2325`（f59a1008）、`refactor/foundation-finalize-20261106`（111194b9）；三者 `main..branch = 0`，无未合入提交。远端分支未动。
 - 任何来自其他工作区/远端的领先数，推送前重新跑上述三条 `rev-list` 核对，不沿用本文旧数字。
+
+### 批次补充 2026-11-19：编辑器测试补齐与 core.form 收件闭环
+
+- 状态：完成；两项试点被真实判据否决并如实记录。
+- 编辑器测试补齐：撤销/重做与拖拽落地的实现早已完整（`pkg/builder/editor` 的 state.js 双栈快照 + nodes.js moveNode），此前**零行为测试**。新增 `editor-undo.test.cjs`（快照时序、三处重绘、字节快照隔离、栈上限 100、栈底/空栈 no-op）与 `editor-move.test.cjs`（同父 before/after 索引重算、inside 跨父、自拖/祖先子树/空参不快照、越界 no-op），61/61 全绿。
+- core.form 收件闭环（用户确认走通用收件端点方向）：
+  - 字段契约：类型补 radio/number/date/tel/url/range/hidden/heading 分组；options 改 {value,label}，旧字符串数组经 `core.LegacyPreDecoder`（新钩子，Unmarshal 前归一）转换；校验补 min/max/minLength/maxLength/pattern/name 去重/show-if 链环检测；action/method 退役，提交恒走内建 `SubmitPath`。
+  - 模板：write-base 协议全声明（hx-post/hx-target="closest form"/hx-swap=outerHTML + data-write-session=visitor + 失败区 + data-requires-js）；字段渲染收敛到 jet 全局函数 `formFieldHTML`（HTML5 原生约束与 htmx 4 默认校验共用一份声明）；ScriptHint 走取词。
+  - 服务端：新表 `site_form_submissions`（RLS 按工程）；`/api/site/form/submit` 访客面端点（VisitorIdentity + VisitorCSRF + pepper IP 哈希防刷窗口）；键白名单来自**发布文档里的表单声明**（按 page_path 反查实例→快照文档→收集 core.form 节点），required/选项/长度服务端二次校验；成功片段整替表单、失败走 FailScene 片段出口。
+  - 前端：`ui/showif.js` 求值 data-show-if-*（未命中字段挂 disabled 不参与提交），ui_scripts 与发布 uiBlocks 双出口登记。
+  - 门禁：`check-write-attributes.sh` E3b 对 Jet 表达式动态 URL 放行（字面 URL 仍严查）——动态值在扫描期不可判协议，静态门禁不制造不可验证判据。
+- 断点体系测试补齐：`responsive_breakpoints_test.go` 4 例钉住三档分桶契约（此前零覆盖）；判定**不**再造通用 ResponsiveProps 抽象——ResponsiveSpacing + TabletCSS/MobileCSS 已是统一契约，slider 组件侧已有三断点用例。
+- globalref 实例覆盖：引用节点可带 overrides（原始节点 ID → 字段 → 文本），渲染期按 `core.TranslatableFieldMeta` 白名单应用、越界静默丢弃、空值=显式清除；静态校验覆盖形状边界。layoutslot 具名多槽**不做**：三槽是站点结构语义（PositionOf 定渲染排序），自定义槽破坏排序且无真实消费场景。
+- 试点否决记录：
+  - View Transitions 包抽屉开合——showDrawer/finishClose 是状态机变更（hidden/inert/焦点/URL 联动），包帧变异步后 drawer-url-browser 真实浏览器 7 例超时（基线 9/9）；全部撤回，零 diff。该 API 更适合后台 MPA 页面导航，另立批次再议。
+  - Jet vendor 化——go.sum checksum 锁死 + module proxy 永久缓存已内建停摆对冲，自建副本是负收益（双 go.mod 维护）；判定入会话记忆，需要 patch 时 fork + replace 即可。
+- 既有红项对照：`public/test/builder/unit` 的 7 条失败（flex/button/gallery/heading/image/text/colors）经干净基线 `git stash -u` 复跑确认与本轮无关，是批 1 错误语义拆分后公共测试未跟上的存量债，待独立批次清零。
+- 未做：htmx-progress 公共控件化与 26 模板 badge 收敛的工作区改动仍在本批之前（含 htmx-progress.js 新文件），归入下一批提交记录。
