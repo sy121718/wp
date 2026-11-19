@@ -53,16 +53,53 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	if len(core.Types()) != 46 {
 		t.Fatalf("组件类型数 = %d，期望 46（注册集合变化需先核对组件目录）", len(core.Types()))
 	}
-	if len(passed) != 40 {
-		t.Errorf("空 props 通过数 = %d，期望 40\n通过: %v", len(passed), passed)
+	if len(passed) != 35 {
+		t.Errorf("空 props 通过数 = %d，期望 35（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
 	}
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)
 	}
-	wantIncomplete := []string{"core.accordion", "core.globalref", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs"}
+	wantIncomplete := []string{"core.accordion", "core.button", "core.gallery", "core.globalref", "core.heading", "core.image", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
 	slices.Sort(incomplete)
 	if !slices.Equal(incomplete, wantIncomplete) {
 		t.Errorf("incomplete 名单 = %v，期望 %v", incomplete, wantIncomplete)
+	}
+}
+
+// 内容性默认值只服务编辑器插入：预览不得渲染第三方占位图或示例文案，发布必须被
+// incomplete 阻断；编辑器的 Palette 仍保留这些默认值给新节点打底。
+func TestContentDefaultsEditorOnly(t *testing.T) {
+	set := frontendComponentSet(t)
+	cases := []struct {
+		typeName, contentKey, placeholder string
+	}{
+		{"core.image", "src", "placehold.co"},
+		{"core.text", "text", "在这里输入正文内容。"},
+		{"core.gallery", "items", "图集占位图"},
+		{"core.button", "text", "了解更多"},
+		{"core.heading", "text", "新标题"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.typeName, func(t *testing.T) {
+			meta, ok := core.PaletteOf(tc.typeName)
+			if !ok || meta.DefaultProps[tc.contentKey] == nil {
+				t.Fatalf("编辑器 Palette 仍应保留内容默认值 %q", tc.contentKey)
+			}
+			page := frontendPage(t, `[{"id":"n1","type":"`+tc.typeName+`","props":{}}]`)
+			preview, err := Compile(page, WithComponentSet(set), WithCompileMode(CompileModePreview))
+			if err != nil {
+				t.Fatalf("预览应降级而非失败: %v", err)
+			}
+			if !strings.Contains(preview.HTML, `data-sky-incomplete="true"`) {
+				t.Fatalf("空内容预览必须标记 incomplete，实际 HTML:\n%s", preview.HTML)
+			}
+			if strings.Contains(preview.HTML, tc.placeholder) {
+				t.Fatalf("内容默认值泄漏到预览产物：%q\n%s", tc.placeholder, preview.HTML)
+			}
+			if _, err = Compile(page, WithComponentSet(set), WithCompileMode(CompileModePublish)); !errors.Is(err, core.ErrIncompleteNode) {
+				t.Fatalf("发布必须被 incomplete 阻断，实际: %v", err)
+			}
+		})
 	}
 }
 
@@ -191,7 +228,7 @@ func TestDefaultsPartialNestedObject(t *testing.T) {
 func TestValidateDoesNotMutatePage(t *testing.T) {
 	page := frontendPage(t, `[
 		{"id":"box","type":"core.container","props":{},"children":[
-			{"id":"h1","type":"core.heading","props":{}},
+			{"id":"h1","type":"core.heading","props":{"text":"标题"}},
 			{"id":"btn","type":"core.button","props":{"text":"按钮"}}
 		]}
 	]`)
@@ -292,9 +329,9 @@ func TestDefaultsIsolation(t *testing.T) {
 func cachedBlockRoots() map[string][]*core.Node {
 	return map[string][]*core.Node{
 		"shared": {
-			{ID: "bh", Type: "core.heading", Props: json.RawMessage(`{}`)},
+			{ID: "bh", Type: "core.heading", Props: json.RawMessage(`{"text":"新标题"}`)},
 			{ID: "bct", Type: "core.container", Props: json.RawMessage(`{"layout":{"flex":{"gap":"24px"}}}`), Children: []*core.Node{
-				{ID: "bct-h", Type: "core.heading", Props: json.RawMessage(`{}`)},
+				{ID: "bct-h", Type: "core.heading", Props: json.RawMessage(`{"text":"新标题"}`)},
 			}},
 		},
 	}

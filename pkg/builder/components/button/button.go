@@ -189,7 +189,9 @@ var Widget = core.Atom[Props]{
 			"action": "internal",
 			"value":  "/",
 		},
-		TypeName:      Type,
+		TypeName:    Type,
+		ContentKeys: []string{"text"},
+
 		ValidateExtra: validateExtra,
 
 		Translatable: []string{"text"},
@@ -205,7 +207,7 @@ var (
 
 func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Text == "" && (p.Binding == nil || p.Binding.Field == "") {
-		return fmt.Errorf("必须提供按钮文本或动态链接绑定")
+		return fmt.Errorf("%w: 必须提供按钮文本或动态链接绑定", core.ErrIncompleteNode)
 	}
 	if p.Binding != nil && p.Binding.Field != "" && !fieldPathRe.MatchString(p.Binding.Field) {
 		return fmt.Errorf("无效的绑定字段路径: %q", p.Binding.Field)

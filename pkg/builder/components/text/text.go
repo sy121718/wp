@@ -61,7 +61,9 @@ var Widget = core.Atom[Props]{
 			"plainTag": "p",
 			"text":     "在这里输入正文内容。",
 		},
-		TypeName:      Type,
+		TypeName:    Type,
+		ContentKeys: []string{"text"},
+
 		ValidateExtra: validateExtra,
 
 		Translatable: []string{"text"},

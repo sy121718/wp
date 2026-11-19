@@ -97,7 +97,9 @@ var Widget = core.Atom[Props]{
 			"text": "新标题",
 			"tag":  "h2",
 		},
-		TypeName:      Type,
+		TypeName:    Type,
+		ContentKeys: []string{"text"},
+
 		ValidateExtra: validateExtra,
 
 		Translatable: []string{"text", "subtitle"},

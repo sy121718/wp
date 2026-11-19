@@ -22,6 +22,9 @@ type AtomSpec[P any] struct {
 
 	DefaultProps map[string]any
 
+	// ContentKeys 标记 DefaultProps 中属于用户内容、不能由服务端补的键。
+	ContentKeys []string
+
 	PaletteEntityContext bool
 }
 
@@ -42,6 +45,7 @@ func (a Atom[P]) Palette() PaletteMeta {
 		Hint:               a.Spec.Hint,
 		Category:           a.Spec.PaletteCategory,
 		DefaultProps:       a.Spec.DefaultProps,
+		ContentKeys:        a.Spec.ContentKeys,
 		NeedsEntityContext: a.Spec.PaletteEntityContext,
 	}
 }

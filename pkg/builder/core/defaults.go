@@ -105,19 +105,42 @@ func ApplyNodeDefaults(node *Node) error {
 		return nil
 	}
 	meta, ok := PaletteOf(node.Type)
-	if !ok || len(meta.DefaultProps) == 0 {
+	if !ok {
+		return nil
+	}
+	defaults := serverDefaultProps(meta)
+	if len(defaults) == 0 {
 		return nil
 	}
 	normalized, err := normalizeRawLegacy(node.Type, node.Props)
 	if err != nil {
 		return fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	merged, err := MergePropsDefaults(normalized, meta.DefaultProps)
+	merged, err := MergePropsDefaults(normalized, defaults)
 	if err != nil {
 		return fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	node.Props = merged
 	return nil
+}
+
+// serverDefaultProps 返回服务端可补的默认值：内容字段只留给编辑器插入，
+// 不能在校验/编译/发布时替用户编内容，否则 incomplete 会被静默绕过。
+func serverDefaultProps(meta PaletteMeta) map[string]any {
+	if len(meta.ContentKeys) == 0 {
+		return meta.DefaultProps
+	}
+	content := make(map[string]bool, len(meta.ContentKeys))
+	for _, key := range meta.ContentKeys {
+		content[key] = true
+	}
+	out := make(map[string]any, len(meta.DefaultProps))
+	for key, value := range meta.DefaultProps {
+		if !content[key] {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 // NodeWithDefaults 返回补齐默认 props 的节点视图。
@@ -129,14 +152,18 @@ func NodeWithDefaults(node *Node) (*Node, error) {
 		return nil, nil
 	}
 	meta, ok := PaletteOf(node.Type)
-	if !ok || len(meta.DefaultProps) == 0 {
+	if !ok {
+		return node, nil
+	}
+	defaults := serverDefaultProps(meta)
+	if len(defaults) == 0 {
 		return node, nil
 	}
 	normalized, err := normalizeRawLegacy(node.Type, node.Props)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	merged, err := MergePropsDefaults(normalized, meta.DefaultProps)
+	merged, err := MergePropsDefaults(normalized, defaults)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}

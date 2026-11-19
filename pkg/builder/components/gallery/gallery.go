@@ -144,7 +144,9 @@ var Widget = core.Atom[Props]{
 			"objectFit":   "cover",
 			"radius":      "8px",
 		},
-		TypeName:      Type,
+		TypeName:    Type,
+		ContentKeys: []string{"items"},
+
 		ValidateExtra: validateExtra,
 
 		Translatable: []string{"alt", "caption"},
@@ -159,7 +161,7 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	hasStatic := len(p.Items) > 0
 	hasBinding := p.Binding != nil && p.Binding.Field != ""
 	if !hasStatic && !hasBinding {
-		return fmt.Errorf("必须提供静态图集或 CMS 图集绑定")
+		return fmt.Errorf("%w: 必须提供静态图集或 CMS 图集绑定", core.ErrIncompleteNode)
 	}
 	if hasBinding && !fieldPathRe.MatchString(p.Binding.Field) {
 		return fmt.Errorf("无效的绑定字段路径: %q", p.Binding.Field)

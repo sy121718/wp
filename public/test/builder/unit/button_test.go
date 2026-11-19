@@ -126,7 +126,7 @@ func TestButtonValidate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := compile(t, buttonDoc(t, tc.props))
+			_, err := compile(t, buttonDoc(t, tc.props), builder.WithCompileMode(builder.CompileModePublish))
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("期望错误含 %q，实际: %v", tc.want, err)
 			}

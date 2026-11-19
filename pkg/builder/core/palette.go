@@ -17,6 +17,11 @@ type PaletteMeta struct {
 
 	DefaultProps map[string]any `json:"defaultProps,omitempty"`
 
+	// ContentKeys 是 DefaultProps 中只服务编辑器插入的内容字段。
+	// 服务端校验/编译/发布不会补这些键：没选图、没填正文、没有图集项必须保持为空，
+	// 由组件的 incomplete 规则阻断发布；编辑器仍用完整 DefaultProps 给新节点打底。
+	ContentKeys []string `json:"-"`
+
 	NeedsEntityContext bool `json:"-"`
 
 	RequiredEntityTypes []string `json:"requiredEntityTypes,omitempty"`
@@ -45,6 +50,14 @@ func ValidatePaletteMeta(typeName string, spec any, meta PaletteMeta) (err error
 	for k := range meta.DefaultProps {
 		if !names[k] {
 			return fmt.Errorf("默认 Props 的字段 %q 不在组件 Props 中（键名拼错即拒绝）", k)
+		}
+	}
+	for _, k := range meta.ContentKeys {
+		if !names[k] {
+			return fmt.Errorf("内容默认字段 %q 不在组件 Props 中（键名拼错即拒绝）", k)
+		}
+		if _, ok := meta.DefaultProps[k]; !ok {
+			return fmt.Errorf("内容默认字段 %q 没有对应的 DefaultProps 值", k)
 		}
 	}
 	return nil

@@ -418,9 +418,9 @@ export const paletteSpec = {
             "hint": "站点菜单（支持二级）",
             "category": "basic",
             "defaultProps": {
-                "color": "#3B3C40",
+                "color": "var(--sky-c-text, #3B3C40)",
                 "gap": "24px",
-                "hoverColor": "#D93425",
+                "hoverColor": "var(--sky-c-primary, #D93425)",
                 "itemPadding": "8px 0",
                 "items": [
                     {

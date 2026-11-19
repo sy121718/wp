@@ -108,7 +108,9 @@ var Widget = core.Atom[Props]{
 			"objectFit": "cover",
 			"width":     "100%",
 		},
-		TypeName:      Type,
+		TypeName:    Type,
+		ContentKeys: []string{"src", "alt"},
+
 		ValidateExtra: validateExtra,
 
 		Translatable: []string{"alt", "title", "caption"},

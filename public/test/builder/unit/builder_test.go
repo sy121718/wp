@@ -227,7 +227,7 @@ func TestValidateErrors(t *testing.T) {
 		{"定宽缺最大宽度", `{"settings":{"layout":{"mode":"boxed"}},"root":[]}`, "最大内容宽度"},
 		{"非法语义标签", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"span","layout":{"engine":"flex","flex":{}}}}]}`, "无效的语义标签"},
 		{"非法排版引擎", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"table"}}}]}`, "无效的排版引擎"},
-		{"flex缺参数", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex"}}}]}`, "必须提供 flex 参数"},
+		{"flex非法方向", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"diagonal"}}}}]}`, "无效的主轴方向"},
 		{"栅格列数越界", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"grid","grid":{"columns":{"desktop":13}}}}}]}`, "1~12"},
 
 		{"非法阴影级别", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"visual":{"shadow":"xxl"}}}]}`, "无效的阴影级别"},
