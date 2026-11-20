@@ -152,14 +152,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 		panic(fmt.Sprintf("cartIcon 组件样式解析失败: %v", err))
 	}
-
-	b.AddHover(sel+" .sky-cart-icon-trigger:hover", []string{"filter: brightness(1.08)"})
-	b.AddActive(sel+" .sky-cart-icon-trigger:active", []string{"filter: brightness(0.94)"})
-
-	if mode == ModeHover {
-		b.AddHover(sel+" .sky-cart-icon-hoverwrap:hover .sky-cart-icon-panel", []string{"display: block"})
-	}
-
 }
 
 //go:embed enhance.js

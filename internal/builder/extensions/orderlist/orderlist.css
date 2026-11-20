@@ -30,4 +30,7 @@
 & .sky-orders-reason { display:flex; flex-direction:column; gap:8px; margin:20px 0; min-width:0; }
 & textarea { width:100%; resize:vertical; }
 & [data-write-status], & [data-site-status] { overflow-wrap:anywhere; }
-@media(max-width:767px) { & .sky-orders-meta { grid-template-columns:minmax(0,1fr); } & .sky-orders-row, & .sky-orders-line { padding:14px; gap:10px; } }
+@media(max-width:767px) {
+  & .sky-orders-meta { grid-template-columns:minmax(0,1fr); }
+  & .sky-orders-row, & .sky-orders-line { padding:14px; gap:10px; }
+}

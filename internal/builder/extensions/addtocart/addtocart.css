@@ -64,3 +64,12 @@
 
 & .sky-cart-add-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 & .sky-cart-add-btn[hidden] { display: none; }
+
+/* 按压与悬停反馈：hover 只在鼠标环境输出；active 用于触屏按压。 */
+@hover & .sky-cart-add-btn:hover {
+  filter: brightness(1.08);
+}
+
+@active & .sky-cart-add-btn:active {
+  filter: brightness(0.94);
+}

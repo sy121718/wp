@@ -286,3 +286,19 @@
 &[data-cart-panel-dismissed] .sky-cart-icon-panel {
   display: none;
 }
+
+/* 按压与悬停反馈：hover 只在鼠标环境输出；active 用于触屏按压。 */
+@hover & .sky-cart-icon-trigger:hover {
+  filter: brightness(1.08);
+}
+
+@active & .sky-cart-icon-trigger:active {
+  filter: brightness(0.94);
+}
+
+/* 悬停展开模式：只在鼠标环境把面板显示出来。 */
+@if hover
+@hover & .sky-cart-icon-hoverwrap:hover .sky-cart-icon-panel {
+  display: block;
+}
+@endif

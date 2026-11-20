@@ -94,10 +94,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 		panic(fmt.Sprintf("addToCart 组件样式解析失败: %v", err))
 	}
-
-	b.AddHover(sel+" .sky-cart-add-btn:hover", []string{"filter: brightness(1.08)"})
-	b.AddActive(sel+" .sky-cart-add-btn:active", []string{"filter: brightness(0.94)"})
-
 }
 
 //go:embed add_to_cart.jet

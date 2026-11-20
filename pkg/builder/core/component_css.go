@@ -271,6 +271,9 @@ func (p *cssSourceParser) run() error {
 			if global == "" {
 				return cssApplyError(i+1, "@global 缺少选择器")
 			}
+			if !isSafeCSSSelector(global) {
+				return cssApplyError(i+1, "@global 选择器含非法字符：%q", global)
+			}
 			bp := p.mediaBP
 			if bp == "" {
 				bp = BreakpointDesktop
@@ -288,6 +291,18 @@ func (p *cssSourceParser) run() error {
 			return cssApplyError(i+1, "选择器里的变量取到空值：%q", selector)
 		}
 		selector = expanded
+		// @hover / @active 是样式桶专用指令；校验的是指令后的真实选择器，
+		// 不是带前缀的整串。
+		selForCheck := selector
+		for _, directive := range []string{"@hover ", "@active "} {
+			if strings.HasPrefix(selForCheck, directive) {
+				selForCheck = strings.TrimSpace(strings.TrimPrefix(selForCheck, directive))
+				break
+			}
+		}
+		if !isSafeCSSSelector(selForCheck) {
+			return cssApplyError(i+1, "选择器含非法字符：%q", selForCheck)
+		}
 
 		if !strings.Contains(selector, "&") {
 			return cssApplyError(i+1, "选择器必须含 &（& 会被替换成该组件实例的作用域），或用 @global 显式声明全局规则，got %q", selector)
@@ -435,7 +450,30 @@ func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
 	if len(cond) != 0 {
 		return nil, fmt.Errorf("@if 没有对应的 @endif")
 	}
+	for _, d := range decls {
+		if err := validateCSSDecl(d); err != nil {
+			return nil, err
+		}
+	}
 	return decls, nil
+}
+
+// validateCSSDecl 是声明进入样式桶前的唯一校验：属性必须在白名单，
+// 值不得含能提前结束声明或规则块的字符。属性名与值分开报告，便于定位。
+func validateCSSDecl(decl string) error {
+	idx := strings.Index(decl, ":")
+	if idx <= 0 {
+		return fmt.Errorf("声明缺少属性名：%q", decl)
+	}
+	prop := strings.TrimSpace(decl[:idx])
+	value := strings.TrimSpace(decl[idx+1:])
+	if !isSafeDeclProp(prop) {
+		return fmt.Errorf("CSS 属性 %q 不在白名单", prop)
+	}
+	if !isSafeCSSDeclValue(value) {
+		return fmt.Errorf("属性 %q 的值含非法字符：%q", prop, value)
+	}
+	return nil
 }
 
 func (p *cssSourceParser) expandVars(s string) (out string, empty bool, err error) {
@@ -643,6 +681,9 @@ func (p *cssSourceParser) applyBucketQuery(name, args string, decls []string) er
 		if err != nil {
 			return err
 		}
+		if !isSafeContainerCondition(condition) {
+			return fmt.Errorf("容器查询条件非法：%q（形如 \"(width >= 480px)\"）", condition)
+		}
 		sel, err := p.bucketSelector(tail)
 		if err != nil {
 			return err
@@ -652,6 +693,15 @@ func (p *cssSourceParser) applyBucketQuery(name, args string, decls []string) er
 		tokens, tail, err := cutTokens(args, 3)
 		if err != nil {
 			return err
+		}
+		if !isSafeContainerName(tokens[0]) {
+			return fmt.Errorf("容器名非法：%q", tokens[0])
+		}
+		if !isSafeQueryProp(tokens[1]) {
+			return fmt.Errorf("查询属性非法：%q（须为 -- 开头的自定义属性）", tokens[1])
+		}
+		if !isSafeQueryValue(tokens[2]) {
+			return fmt.Errorf("查询值非法：%q", tokens[2])
 		}
 		sel, err := p.bucketSelector(tail)
 		if err != nil {
@@ -676,6 +726,9 @@ func (p *cssSourceParser) bucketSelector(raw string) (string, error) {
 	}
 	if empty {
 		return "", fmt.Errorf("选择器里的变量取到空值：%q", raw)
+	}
+	if !isSafeCSSSelector(sel) {
+		return "", fmt.Errorf("选择器含非法字符：%q", sel)
 	}
 	if !strings.Contains(sel, "&") {
 		return "", fmt.Errorf("选择器必须以 & 开头（& 会被替换成该组件实例的作用域），got %q", sel)

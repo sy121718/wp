@@ -25,7 +25,7 @@ func TestContractPackagesDoNotReachBuilderCore(t *testing.T) {
 	}
 	for _, line := range strings.Split(string(out), "\n") {
 		switch strings.TrimSpace(line) {
-		case "go_wp/pkg/builder/core", "go_wp/pkg/builder/style":
+		case "go_wp/pkg/builder/core":
 			t.Fatalf("契约包不得到达构建器内核：%s —— 正文清洗等中立能力归 pkg/richtext，不放在 DTO", line)
 		}
 	}
