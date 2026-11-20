@@ -44,7 +44,7 @@ function unitInput(ctx, label, path, units) {
   ctx.panel.appendChild(wrap);
 }
 function responsiveUnitField(ctx, label, objPath, units) {
-  units = units || ["px", "%", "em", "rem", "vw"];
+  var unitList = units || ["px", "%", "em", "rem", "vw"];
   var wrap = document.createElement("div");
   wrap.className = "wb-field wb-field-unit";
   var caption = document.createElement("label");
@@ -58,7 +58,7 @@ function responsiveUnitField(ctx, label, objPath, units) {
   var unitSel = document.createElement("select");
   unitSel.className = "wb-unit-select";
   unitSel.setAttribute("data-wb-native", "");
-  units.forEach(function(u) {
+  unitList.forEach(function(u) {
     var o = document.createElement("option");
     o.value = u;
     o.textContent = u;
@@ -77,7 +77,7 @@ function responsiveUnitField(ctx, label, objPath, units) {
     var raw = readVal(dev);
     var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
     input.value = m ? m[1] : raw && !m ? raw : "";
-    unitSel.value = m ? m[2].toLowerCase() : units[0];
+    unitSel.value = m ? m[2].toLowerCase() : unitList[0];
     devBtns.forEach(function(b) {
       b.classList.toggle("is-active", b.dataset.dev === device);
       b.classList.toggle("has-val", !!readVal(b.dataset.dev));

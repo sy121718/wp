@@ -46,14 +46,16 @@
       for (var i = 0; i < mutations.length; i++) {
         var added = mutations[i].addedNodes;
         for (var j = 0; j < added.length; j++) {
-          if (added[j].nodeType === 1) {
-            queue.push(added[j]);
+          var addedNode = added[j];
+          if (addedNode.nodeType === 1) {
+            queue.push(addedNode);
           }
         }
         var deleted = mutations[i].removedNodes;
         for (var k = 0; k < deleted.length; k++) {
-          if (deleted[k].nodeType === 1) {
-            removed.push(deleted[k]);
+          var removedNode = deleted[k];
+          if (removedNode.nodeType === 1) {
+            removed.push(removedNode);
           }
         }
       }
@@ -66,6 +68,7 @@
   }
   global.WBUI.ready(observe);
   document.addEventListener("htmx:after:swap", function(e) {
-    scan(e.target || document);
+    var target = e.target;
+    scan(target instanceof Element ? target : document);
   });
 })(window);

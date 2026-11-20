@@ -1,16 +1,59 @@
 // 独立规格展示器的选品入口；加购按钮不使用作者选品。
 import { meta } from '../../../editor/core.js';
-import { get, set, commit } from '../../../editor/methods/controls/base.js';
+import { set, commit } from '../../../editor/methods/controls/base.js';
+import type { InspectorContext } from '../../../editor/actions.js';
+
+/** 已发布商品目录的一行：只读 id 与名称。 */
+interface CatalogProduct {
+    id: string;
+    name: string;
+}
+
+/** 商品规格接口的回执：商品名与规格行数（只用到这两项）。 */
+interface ProductOptions {
+    name: string;
+    variants: unknown[];
+}
+
+/** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
+function recordOf(value: unknown): Record<string, unknown> | null {
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+/** 从目录回执里取出商品行；非数组按空处理，缺失 id/name 的行用空串。 */
+function catalogOf(value: unknown): CatalogProduct[] {
+    if (!Array.isArray(value)) return [];
+    const out: CatalogProduct[] = [];
+    for (const row of value) {
+        const record = recordOf(row);
+        if (!record) continue;
+        out.push({ id: String(record['id'] || ''), name: String(record['name'] || '') });
+    }
+    return out;
+}
+
+/** 读节点 props 上的字符串值；非字符串按空串（props 是 RawMessage 收窄后的记录）。 */
+function propString(ctx: InspectorContext, key: string): string {
+    const value = ctx.node.props[key];
+    return typeof value === 'string' ? value : '';
+}
+
+/** meta 数据岛未声明 lang 键；按运行时属性读取，缺失或非字符串保持空串。 */
+function metaLang(): string {
+    const value: unknown = Reflect.get(meta, 'lang');
+    return typeof value === 'string' ? value : '';
+}
 
 // 商品选品属于应用业务扩展面板，由宿主注入检查器 extras 调用。
-export function productBindingPanel(ctx) {
+export function productBindingPanel(ctx: InspectorContext) {
     var root = document.createElement('div');
     root.className = 'wb-product-binding';
     ctx.panel.prepend(root);
-    var mode = get(ctx, 'props.productSource') || 'current';
+    var mode = propString(ctx, 'productSource') || 'current';
     var title = document.createElement('label'); title.textContent = '商品来源';
     var segment = document.createElement('div'); segment.className = 'wb-seg';
-    [['current', '当前商品'], ['specific', '指定商品']].forEach(function (choice) {
+    var choices: Array<[string, string]> = [['current', '当前商品'], ['specific', '指定商品']];
+    choices.forEach(function (choice) {
         var button = document.createElement('button'); button.type = 'button';
         button.className = 'wb-seg-btn'; button.textContent = choice[1];
         button.classList.toggle('is-active', mode === choice[0]);
@@ -40,59 +83,68 @@ export function productBindingPanel(ctx) {
     var product = selectField('已发布商品');
     var status = document.createElement('p'); status.className = 'wb-field-hint'; status.setAttribute('role', 'status');
     root.appendChild(status);
-    var searchSeq = 0, optionSeq = 0, timer;
-    var configured = get(ctx, 'props.productId') || '';
+    var searchSeq = 0, optionSeq = 0, timer: number | undefined;
+    var configured = propString(ctx, 'productId');
     var selectedName = configured ? '已选商品（正在读取）' : '';
     replaceProducts([]);
 
     function active() {
-        return root.isConnected && (!ctx.self.findNode || ctx.self.findNode(ctx.node.id) === ctx.node);
+        return root.isConnected && ctx.self.findNode(ctx.node.id) === ctx.node;
     }
-    function selectField(label) {
+    function selectField(label: string) {
         var wrap = document.createElement('div'); wrap.className = 'wb-field';
         var caption = document.createElement('label'); caption.textContent = label;
         var control = document.createElement('select'); control.setAttribute('aria-label', label);
         wrap.append(caption, control); root.appendChild(wrap); return control;
     }
-    function option(control, value, name) {
+    function option(control: HTMLSelectElement, value: string, name: string) {
         var row = document.createElement('option'); row.value = value; row.textContent = name; control.appendChild(row);
     }
-    function replaceProducts(items) {
+    function replaceProducts(items: CatalogProduct[]) {
         product.replaceChildren(); option(product, '', '请选择商品');
         if (configured && !items.some(function (item) { return item.id === configured; })) option(product, configured, selectedName || '已选商品');
         items.forEach(function (item) { option(product, item.id, item.name); });
         product.value = configured;
     }
-    async function read(path, params) {
-        var query = new URLSearchParams(Object.assign({ projectId: meta.projectId || '', lang: meta.lang || '' }, params));
+    // 选品读取只取协议里的 data 对象；非 200 用 message（缺省给固定句）。
+    async function read(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
+        var query = new URLSearchParams(Object.assign({
+            projectId: meta.projectId || '',
+            lang: metaLang()
+        }, params));
         var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-        var body = await response.json();
-        if (!response.ok || body.code !== 200) throw new Error(body.message || '读取失败，请重试');
-        return body.data;
+        var raw: unknown = await response.json();
+        var body = recordOf(raw);
+        if (!response.ok || !body || body['code'] !== 200) throw new Error((body && typeof body['message'] === 'string' && body['message']) || '读取失败，请重试');
+        return recordOf(body['data']) || {};
     }
     async function searchProducts() {
         var seq = ++searchSeq; status.textContent = '正在搜索商品…';
         try {
             var data = await read('/api/site/product/catalog', { q: search.value.trim(), page: '1', pageSize: '20' });
             if (!active() || seq !== searchSeq) return;
-            var items = data.items || []; replaceProducts(items);
+            var items = catalogOf(data['items']); replaceProducts(items);
             status.textContent = items.length ? '选择商品后可继续配置规格。' : '没有找到已发布商品，请换个关键词。';
         } catch (err) {
-            if (active() && seq === searchSeq) status.textContent = err.message;
+            if (active() && seq === searchSeq) status.textContent = (err as Error).message;
         }
     }
-    async function loadOptions(id) {
+    async function loadOptions(id: string) {
         var seq = ++optionSeq;
         if (!id) return;
         status.textContent = '正在读取商品规格…';
         try {
             var data = await read('/api/site/product/options', { productId: id });
             if (!active() || seq !== optionSeq || configured !== id) return;
-            selectedName = data.name;
-            Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = data.name; });
-            status.textContent = (data.variants || []).length ? '' : '此商品没有可用规格，请选择其他商品。';
+            var options: ProductOptions = {
+                name: typeof data['name'] === 'string' ? data['name'] : '',
+                variants: Array.isArray(data['variants']) ? data['variants'] : [],
+            };
+            selectedName = options.name;
+            Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = options.name; });
+            status.textContent = options.variants.length ? '' : '此商品没有可用规格，请选择其他商品。';
         } catch (err) {
-            if (active() && seq === optionSeq && configured === id) status.textContent = err.message + '，原选择已保留。';
+            if (active() && seq === optionSeq && configured === id) status.textContent = (err as Error).message + '，原选择已保留。';
         }
     }
     product.addEventListener('change', function () {
@@ -101,8 +153,10 @@ export function productBindingPanel(ctx) {
         loadOptions(configured);
     });
     searchButton.addEventListener('click', searchProducts);
-    search.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); searchProducts(); } });
-    search.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { if (active()) searchProducts(); }, 300); });
+    search.addEventListener('keydown', function (event: KeyboardEvent) {
+        if (event.key === 'Enter') { event.preventDefault(); if (timer !== undefined) clearTimeout(timer); searchProducts(); }
+    });
+    search.addEventListener('input', function () { if (timer !== undefined) clearTimeout(timer); timer = setTimeout(function () { if (active()) searchProducts(); }, 300); });
     searchProducts();
     if (configured) loadOptions(configured);
 }

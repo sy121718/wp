@@ -13,27 +13,33 @@
  *
  * alt 与图集**逐行对应**：写回时空 alt 也要占位（不能 filter 掉空行，否则后面所有 alt 错位）。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
-    function lines(value) {
+    // 图集条目：地址 + 该图的替代文字。
+    interface GalleryItem {
+        url: string;
+        alt: string;
+    }
+
+    function lines(value: unknown): string[] {
         return String(value || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
     }
 
-    function itemsOf(root) {
-        var values = root.querySelector('[data-gallery-values]');
-        var alts = root.querySelector('[data-gallery-alts]');
+    function itemsOf(root: Element): GalleryItem[] {
+        var values = root.querySelector<HTMLInputElement>('[data-gallery-values]');
+        var alts = root.querySelector<HTMLInputElement>('[data-gallery-alts]');
         var urls = lines(values ? values.value : '');
         // alt 与图片逐项对应，空说明也占位，不能像 URL 一样过滤空行。
         var altList = String(alts ? alts.value : '').split('\n');
         return urls.map(function (url, i) { return { url: url, alt: altList[i] || '' }; });
     }
 
-    function writeItems(root, items) {
-        var values = root.querySelector('[data-gallery-values]');
-        var alts = root.querySelector('[data-gallery-alts]');
+    function writeItems(root: Element, items: GalleryItem[]) {
+        var values = root.querySelector<HTMLInputElement>('[data-gallery-values]');
+        var alts = root.querySelector<HTMLInputElement>('[data-gallery-alts]');
         if (values) {
             values.value = items.map(function (it) { return it.url; }).join('\n');
         }
@@ -45,8 +51,9 @@
 
 
     // appendAddBox 在网格末尾放一个「＋」框 —— 它是本控件**唯一**的添加入口。
-    function appendAddBox(root, grid) {
-        var box = root.querySelector('[data-gallery-addbox]');
+    function appendAddBox(root: Element, grid: Element) {
+        var existing = root.querySelector<HTMLButtonElement>('[data-gallery-addbox]');
+        var box = existing;
         if (!box) {
             box = document.createElement('button');
             box.type = 'button';
@@ -57,12 +64,14 @@
         grid.appendChild(box);
     }
 
-    function render(root) {
-        var grid = root.querySelector('[data-gallery-grid]');
-        var empty = root.querySelector('[data-gallery-empty]');
+    function render(root: Element) {
+        var grid = root.querySelector<HTMLElement>('[data-gallery-grid]');
+        var empty = root.querySelector<HTMLElement>('[data-gallery-empty]');
         if (!grid) {
             return;
         }
+        // 闭包里复用一个已确认非空的引用（守卫对回调内的读取不生效）。
+        var gridEl = grid;
         var items = itemsOf(root);
         grid.innerHTML = '';
         if (empty) {
@@ -138,7 +147,7 @@
 
             attachDrag(root, cell);
 
-            grid.appendChild(cell);
+            gridEl.appendChild(cell);
         });
         // 「＋」框放在**所有格子之后** —— 它必须先被清掉再重建，
         // 否则 render 之后它会停在第一格（先插入的排前面）。
@@ -150,37 +159,37 @@
     //
     // 顺序以 **DOM 为准**而不是内存里的数组：拖拽期间我们是直接移动节点的（不重渲染，
     // 否则每次 pointermove 都要重建一遍 DOM、光标与滚动位置全丢），DOM 就是这一刻的事实。
-    function syncFromDOM(root) {
-        var cells = Array.prototype.slice.call(root.querySelectorAll('.media-gallery-cell'));
+    function syncFromDOM(root: Element) {
+        var cells = Array.prototype.slice.call(root.querySelectorAll('.media-gallery-cell')) as Element[];
         var items = cells.map(function (cell) {
-            var alt = cell.querySelector('[data-gallery-alt]');
+            var alt = cell.querySelector<HTMLInputElement>('[data-gallery-alt]');
             return { url: cell.getAttribute('data-gallery-url') || '', alt: alt ? alt.value : '' };
         });
         writeItems(root, items);
-        var empty = root.querySelector('[data-gallery-empty]');
+        var empty = root.querySelector<HTMLElement>('[data-gallery-empty]');
         if (empty) {
             empty.hidden = items.length > 0;
         }
     }
 
     // moveCell 把一格向前/向后挪一位（键盘等价的落点）。
-    function moveCell(cell, delta) {
+    function moveCell(cell: Element, delta: number) {
         var root = cell.closest ? cell.closest('[data-media-gallery]') : null;
         if (!root) {
             return;
         }
         if (delta < 0 && cell.previousElementSibling) {
-            cell.parentNode.insertBefore(cell, cell.previousElementSibling);
+            (cell.parentNode as Node).insertBefore(cell, cell.previousElementSibling);
         } else if (delta > 0 && cell.nextElementSibling) {
-            cell.parentNode.insertBefore(cell.nextElementSibling, cell);
+            (cell.parentNode as Node).insertBefore(cell.nextElementSibling, cell);
         }
         syncFromDOM(root);
     }
 
     // nearestCell 找指针最近的一格（用于判断往哪儿插）。
-    function nearestCell(root, x, y) {
-        var cells = Array.prototype.slice.call(root.querySelectorAll('.media-gallery-cell'));
-        var best = null;
+    function nearestCell(root: Element, x: number, y: number): Element | null {
+        var cells = Array.prototype.slice.call(root.querySelectorAll('.media-gallery-cell')) as Element[];
+        var best: Element | null = null;
         var bestDist = Infinity;
         cells.forEach(function (cell) {
             var r = cell.getBoundingClientRect();
@@ -200,39 +209,41 @@
     // 用 pointer* 而不是 HTML5 的 drag*：后者在触屏上不触发，而「多端可用」是硬规则。
     // 落点判断只比**左右半格**（网格是等宽列，左右就够）：上下半格会把「往右挪一格」
     // 误判成「换行到下一行」—— 那在自适应列数的网格里是常态，不是特例。
-    function attachDrag(root, cell) {
-        var handle = cell.querySelector('[data-gallery-drag]');
+    function attachDrag(root: Element, cell: Element) {
+        var handle = cell.querySelector<HTMLElement>('[data-gallery-drag]');
         if (!handle || !handle.setPointerCapture) {
             return;
         }
+        // 闭包内复用一个已确认非空的引用。
+        var dragHandle = handle;
         handle.addEventListener('pointerdown', function (e) {
             // 阻止默认：否则触屏上会先触发滚动/文本选择，拖不起来。
             e.preventDefault();
-            try { handle.setPointerCapture(e.pointerId); } catch (err) { /* 捕获失败不致命 */ }
+            try { dragHandle.setPointerCapture(e.pointerId); } catch (err) { /* 捕获失败不致命 */ }
             cell.classList.add('is-dragging');
 
-            var onMove = function (ev) {
+            var onMove = function (ev: PointerEvent) {
                 var target = nearestCell(root, ev.clientX, ev.clientY);
                 if (!target || target === cell) {
                     return;
                 }
                 var rect = target.getBoundingClientRect();
                 if (ev.clientX < rect.left + rect.width / 2) {
-                    target.parentNode.insertBefore(cell, target);
+                    (target.parentNode as Node).insertBefore(cell, target);
                 } else {
-                    target.parentNode.insertBefore(cell, target.nextElementSibling);
+                    (target.parentNode as Node).insertBefore(cell, target.nextElementSibling);
                 }
             };
             var onUp = function () {
-                handle.removeEventListener('pointermove', onMove);
-                handle.removeEventListener('pointerup', onUp);
-                handle.removeEventListener('pointercancel', onUp);
+                dragHandle.removeEventListener('pointermove', onMove);
+                dragHandle.removeEventListener('pointerup', onUp);
+                dragHandle.removeEventListener('pointercancel', onUp);
                 cell.classList.remove('is-dragging');
                 syncFromDOM(root);
             };
-            handle.addEventListener('pointermove', onMove);
-            handle.addEventListener('pointerup', onUp);
-            handle.addEventListener('pointercancel', onUp);
+            dragHandle.addEventListener('pointermove', onMove);
+            dragHandle.addEventListener('pointerup', onUp);
+            dragHandle.addEventListener('pointercancel', onUp);
         });
     }
 
@@ -261,12 +272,12 @@
             };
             // 「＋」框是唯一的添加入口。事件委托到容器上 —— 它在每次 render 时被重建，逐个绑会漏。
             root.addEventListener('click', function (e) {
-                var t = e.target;
-                if (!t || !t.closest) { return; }
+                var t = e.target instanceof Element ? e.target : null;
+                if (!t) { return; }
                 if (t.closest('[data-gallery-addbox]')) {
                     addTo();
                 }
             });
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

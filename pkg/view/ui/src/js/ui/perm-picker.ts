@@ -15,24 +15,30 @@
  * 搜索只影响显示、不影响提交：保存始终提交**全部勾选**（清单里没搜到但勾着的项照常提交），
  * 与角色权限抽屉的搜索同一约定 —— 否则「搜完点保存」会被误当成「只保存搜到的那些」。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function init(scope) {
+    function init(scope: ParentNode) {
         WBUI.each(WBUI.$$('[data-perm-picker]', scope), function (picker) {
             if (!WBUI.markOnce(picker, 'PermPicker')) { return; }
 
-            var boxes = Array.prototype.slice.call(picker.querySelectorAll('[data-perm-picker-item]'));
+            var boxes: HTMLInputElement[] = Array.prototype.slice.call(
+                picker.querySelectorAll<HTMLInputElement>('[data-perm-picker-item]')
+            );
             if (!boxes.length) { return; }
-            var rows = Array.prototype.slice.call(picker.querySelectorAll('[data-perm-picker-row]'));
-            var groups = Array.prototype.slice.call(picker.querySelectorAll('[data-perm-picker-group]'));
-            var searchEl = picker.querySelector('[data-perm-picker-search]');
-            var countEl = picker.querySelector('[data-selected-count]');
-            var emptyEl = picker.querySelector('[data-perm-picker-empty]');
+            var rows: HTMLElement[] = Array.prototype.slice.call(
+                picker.querySelectorAll<HTMLElement>('[data-perm-picker-row]')
+            );
+            var groups: HTMLElement[] = Array.prototype.slice.call(
+                picker.querySelectorAll<HTMLElement>('[data-perm-picker-group]')
+            );
+            var searchEl = picker.querySelector<HTMLInputElement>('[data-perm-picker-search]');
+            var countEl = picker.querySelector<HTMLElement>('[data-selected-count]');
+            var emptyEl = picker.querySelector<HTMLElement>('[data-perm-picker-empty]');
 
             /* 计数：任何改变勾选的路径都要过这里（逐项 change、清空、初始渲染）。
                {n} 由 data-selected-template 提供，与列表页批量条、角色权限抽屉同一约定。 */
@@ -59,7 +65,7 @@
                    标题不参与搜索本身（它是模块名，用户搜的是权限名或码）。 */
                 groups.forEach(function (group) {
                     var any = false;
-                    var groupRows = group.querySelectorAll('[data-perm-picker-row]');
+                    var groupRows = group.querySelectorAll<HTMLElement>('[data-perm-picker-row]');
                     for (var i = 0; i < groupRows.length; i++) {
                         if (!groupRows[i].hidden) { any = true; break; }
                     }
@@ -70,7 +76,7 @@
 
             boxes.forEach(function (box) { box.addEventListener('change', refreshCount); });
 
-            var noneBtn = picker.querySelector('[data-perm-picker-none]');
+            var noneBtn = picker.querySelector<HTMLElement>('[data-perm-picker-none]');
             if (noneBtn) {
                 noneBtn.addEventListener('click', function () {
                     boxes.forEach(function (box) { box.checked = false; });
@@ -86,4 +92,4 @@
     }
 
     WBUI.register(init);
-})(window);
+})(window as WBUIGlobalHost);

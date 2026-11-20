@@ -8,6 +8,9 @@
   var openRoot = null;
   var instances = /* @__PURE__ */ new WeakMap();
   var nextId = 0;
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function closeAll(except) {
     if (openRoot && openRoot !== except) {
       var t = openRoot.querySelector(".wbs-trigger");
@@ -23,11 +26,15 @@
         t.removeAttribute("aria-activedescendant");
       }
     }
-    openRoot = except || null;
+    openRoot = except instanceof HTMLElement ? except : null;
   }
   function labelTextFor(sel) {
-    if (sel.getAttribute("aria-label")) return sel.getAttribute("aria-label");
-    if (sel.labels && sel.labels.length) return sel.labels[0].textContent.trim();
+    if (sel.getAttribute("aria-label")) {
+      return sel.getAttribute("aria-label") || "";
+    }
+    if (sel.labels && sel.labels.length) {
+      return (sel.labels[0].textContent || "").trim();
+    }
     var wrap = sel.closest("label");
     if (wrap) {
       var t = "";
@@ -43,20 +50,32 @@
   }
   function enhance(sel) {
     if (sel.hasAttribute("data-wb-native") || sel.multiple || sel.size > 1) {
-      return;
+      return { root: sel, trigger: sel, open: function() {
+      }, close: function() {
+      }, sync: function() {
+      }, value: sel.value, destroy: function() {
+      } };
     }
     var previous = instances.get(sel);
-    if (previous && sel.parentNode === previous.root && previous.root.contains(previous.trigger)) return previous;
-    if (previous) previous.destroy();
+    if (previous && sel.parentNode === previous.root && previous.root.contains(previous.trigger)) {
+      return previous;
+    }
+    if (previous) {
+      previous.destroy();
+    }
     var label = labelTextFor(sel);
-    var root = sel.parentElement;
-    if (root.classList.contains("wbs")) {
-      root.replaceChildren(sel);
-      root.classList.remove(OPEN_CLASS);
+    var parent = sel.parentElement;
+    var root;
+    if (parent && parent.classList.contains("wbs")) {
+      parent.replaceChildren(sel);
+      parent.classList.remove(OPEN_CLASS);
+      root = parent;
     } else {
       root = document.createElement("div");
       root.className = "wbs";
-      sel.parentNode.insertBefore(root, sel);
+      if (sel.parentNode) {
+        sel.parentNode.insertBefore(root, sel);
+      }
       root.appendChild(sel);
     }
     sel.classList.add("wbs-native");
@@ -89,7 +108,7 @@
     function available(i) {
       var opt = sel.options[i];
       var group = opt && opt.parentElement;
-      return opt && !opt.disabled && !opt.hidden && !(group && group.tagName === "OPTGROUP" && (group.disabled || group.hidden));
+      return !!opt && !opt.disabled && !opt.hidden && !(group && group.tagName === "OPTGROUP" && (group.disabled || group.hidden));
     }
     function rebuild() {
       menu.innerHTML = "";
@@ -101,7 +120,8 @@
         li.dataset.index = String(i);
         li.id = menu.id + "-" + i;
         li.textContent = opt.label;
-        li.hidden = opt.hidden || opt.parentElement.tagName === "OPTGROUP" && opt.parentElement.hidden;
+        var group = opt.parentElement;
+        li.hidden = opt.hidden || !!(group && group.tagName === "OPTGROUP" && group.hidden);
         if (!available(i)) {
           li.setAttribute("aria-disabled", "true");
         }
@@ -109,7 +129,9 @@
         items.push(li);
       });
       sync();
-      if (root.classList.contains(OPEN_CLASS)) highlight(sel.selectedIndex, 1);
+      if (root.classList.contains(OPEN_CLASS)) {
+        highlight(sel.selectedIndex, 1);
+      }
     }
     rebuild();
     root.appendChild(trigger);
@@ -119,7 +141,9 @@
       value.textContent = opt ? opt.label : "";
       trigger.disabled = sel.disabled;
       trigger.setAttribute("aria-disabled", sel.disabled ? "true" : "false");
-      if (sel.disabled) close();
+      if (sel.disabled) {
+        close();
+      }
       items.forEach(function(li, i) {
         li.classList.toggle("is-selected", i === sel.selectedIndex);
         li.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
@@ -138,14 +162,19 @@
         li.classList.toggle("is-active", k === active);
       });
       var el = items[active];
-      if (el) trigger.setAttribute("aria-activedescendant", el.id);
-      else trigger.removeAttribute("aria-activedescendant");
+      if (el) {
+        trigger.setAttribute("aria-activedescendant", el.id);
+      } else {
+        trigger.removeAttribute("aria-activedescendant");
+      }
       if (el && el.scrollIntoView) {
         el.scrollIntoView({ block: "nearest" });
       }
     }
     function open() {
-      if (sel.disabled) return;
+      if (sel.disabled) {
+        return;
+      }
       sync();
       closeAll(root);
       menu.hidden = false;
@@ -158,10 +187,14 @@
       root.classList.remove(OPEN_CLASS);
       trigger.setAttribute("aria-expanded", "false");
       trigger.removeAttribute("aria-activedescendant");
-      if (openRoot === root) openRoot = null;
+      if (openRoot === root) {
+        openRoot = null;
+      }
     }
     function choose(i) {
-      if (sel.disabled) return;
+      if (sel.disabled) {
+        return;
+      }
       if (i < 0 || i >= sel.options.length) {
         return;
       }
@@ -242,12 +275,12 @@
       }
     }
     function menuClick(e) {
-      var li = e.target.closest(".wbs-option");
+      var li = elementOf(e.target)?.closest(".wbs-option");
       if (!li) {
         return;
       }
       e.preventDefault();
-      choose(parseInt(li.dataset.index, 10));
+      choose(parseInt(li.dataset.index || "0", 10));
     }
     trigger.addEventListener("click", triggerClick);
     trigger.addEventListener("keydown", triggerKeydown);
@@ -257,7 +290,7 @@
     }
     sel.addEventListener("focus", focusTrigger);
     sel.addEventListener("change", sync);
-    var observer;
+    var observer = null;
     if (window.MutationObserver) {
       observer = new MutationObserver(function() {
         rebuild();
@@ -285,9 +318,13 @@
         sync();
       },
       destroy: function() {
-        if (instances.get(sel) !== api) return;
+        if (instances.get(sel) !== api) {
+          return;
+        }
         close();
-        if (observer) observer.disconnect();
+        if (observer) {
+          observer.disconnect();
+        }
         trigger.removeEventListener("click", triggerClick);
         trigger.removeEventListener("keydown", triggerKeydown);
         menu.removeEventListener("click", menuClick);
@@ -301,10 +338,15 @@
   }
   WBUI.select = {
     create: function(choices, current, opts) {
-      opts = opts || {};
-      var mount = document.createElement("div"), sel = document.createElement("select");
-      if (opts.label) sel.setAttribute("aria-label", opts.label);
-      if (opts.key) sel.dataset.uiKey = String(opts.key);
+      var o = opts || {};
+      var mount = document.createElement("div");
+      var sel = document.createElement("select");
+      if (o.label) {
+        sel.setAttribute("aria-label", o.label);
+      }
+      if (o.key) {
+        sel.dataset.uiKey = String(o.key);
+      }
       choices.forEach(function(choice) {
         var opt = document.createElement("option");
         opt.value = String(choice[0]);
@@ -312,9 +354,12 @@
         sel.appendChild(opt);
       });
       sel.value = current == null ? "" : String(current);
-      if (opts.onChange) sel.addEventListener("change", function() {
-        opts.onChange(sel.value);
-      });
+      const onChange = o.onChange;
+      if (onChange) {
+        sel.addEventListener("change", function() {
+          onChange(sel.value);
+        });
+      }
       mount.appendChild(sel);
       return enhance(sel);
     },
@@ -327,15 +372,21 @@
       });
     },
     restoreOpen: function(scope, keys) {
-      if (!keys || !keys.length) return;
+      if (!keys || !keys.length) {
+        return;
+      }
       WBUI.each(scope.querySelectorAll("select[data-ui-key]"), function(sel) {
         var api = instances.get(sel);
-        if (api && keys.indexOf(sel.dataset.uiKey) >= 0) api.open();
+        if (api && keys.indexOf(sel.dataset.uiKey) >= 0) {
+          api.open();
+        }
       });
     }
   };
   function eachSelect(scope, fn) {
-    if (scope.matches && scope.matches("select")) fn(scope);
+    if (scope instanceof Element && scope.matches("select")) {
+      fn(scope);
+    }
     WBUI.each(WBUI.$$("select", scope), fn);
   }
   WBUI.register(function(scope) {
@@ -343,11 +394,15 @@
   }, function(scope) {
     eachSelect(scope, function(sel) {
       var api = instances.get(sel);
-      if (api) api.destroy();
+      if (api) {
+        api.destroy();
+      }
     });
   });
   document.addEventListener("click", function(e) {
-    if (openRoot && !openRoot.contains(e.target)) closeAll(null);
+    if (openRoot && !openRoot.contains(e.target instanceof Node ? e.target : null)) {
+      closeAll(null);
+    }
   });
   document.addEventListener("keydown", function(e) {
     if (e.key === "Escape") {
@@ -355,12 +410,19 @@
     }
   });
   document.addEventListener("reset", function(e) {
-    var form = e.target;
+    var form = e.target instanceof HTMLFormElement ? e.target : null;
     setTimeout(function() {
-      if (e.defaultPrevented) return;
-      WBUI.each(form.elements, function(sel) {
-        var api = instances.get(sel);
-        if (api) api.sync();
+      if (e.defaultPrevented || !form) {
+        return;
+      }
+      WBUI.each(form.elements, function(el) {
+        if (!(el instanceof HTMLSelectElement)) {
+          return;
+        }
+        var api = instances.get(el);
+        if (api) {
+          api.sync();
+        }
       });
     }, 0);
   });

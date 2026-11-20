@@ -4,9 +4,13 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function treeEvents() {
+    // 产物导出是文末 `export { treeMethods };` 块，剥掉后剩 `const treeMethods` ——
+    // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
     const source = fs.readFileSync(__dirname + '/methods/tree.js', 'utf8')
-        .replace(/^import\s*\{[\s\S]*?\}\s*from\s*'[^']*';/gm, '')
-        .replace('export const treeMethods', 'var treeMethods');
+        // 产物由 esbuild 生成：import 语句用双引号，所以按整句（不匹配引号种类）剥。
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^const\s+treeMethods\s*=/gm, 'var treeMethods =');
     const context = vm.createContext({});
     vm.runInContext(source, context);
     const listeners = new Map();

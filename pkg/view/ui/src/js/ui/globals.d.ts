@@ -1,0 +1,447 @@
+// 公共控件树的全局声明。
+//
+// 这棵树全部是经典脚本 IIFE，靠 window.WBUI 串联、靠 <script src> 顺序加载；
+// 每个脚本用 `var WBUI = global.WBUI || (global.WBUI = {});` 自举。
+// 这里只声明**确实存在**的 API，不给万能索引签名：成员缺了就是编译期报错。
+//
+// 不声明 `interface Window`：pkg/builder/editor 与 internal/templates 的编辑器宿主
+// 对 Window.WBUI / Window.WPIcons / Window.htmx 各有自己的声明，再声明一次会改变
+// 它们的类型解析。本树用独立的宿主接口，IIFE 入口断言 window 收窄。
+
+/** 控件初始化函数：DOM 就绪或子树重扫时调用，root 是被扫描的子树根。 */
+interface WBControlInit {
+    (root: ParentNode): void;
+}
+
+/** 控件销毁回调：子树被移出文档时调用。 */
+interface WBControlDispose {
+    (scope: ParentNode): void;
+}
+
+/** 忙碌态选项。 */
+interface WBBusyOptions {
+    /** 忙碌时替换按钮文字的文案（结束时还原）。 */
+    label?: string;
+}
+
+/** 确认框选项。 */
+interface WBConfirmOptions {
+    title?: string;
+    ok?: string;
+    cancel?: string;
+    danger?: boolean;
+    /** 只保留一个「确定」按钮。 */
+    alertOnly?: boolean;
+}
+
+/** 提示框选项。 */
+interface WBAlertOptions {
+    title?: string;
+    ok?: string;
+    danger?: boolean;
+    onOk?: (() => void) | null;
+}
+
+/** 轻提示选项。 */
+interface WBToastOptions {
+    /** info（默认）| success | error。 */
+    type?: string;
+    /** 毫秒；0 表示不自动消失。 */
+    duration?: number;
+    /** 是否带关闭按钮。 */
+    dismissible?: boolean;
+}
+
+/** 轻提示：可直接调用，附带 dismiss 手动关闭。 */
+interface WBToastApi {
+    (message: unknown, opts?: WBToastOptions): HTMLElement | null;
+    dismiss(el: Element | null): void;
+}
+
+/** 模态弹窗对外接口。 */
+interface WBModalApi {
+    /** 打开弹窗；找不到或已打开时返回该弹窗元素（找不到为 null）。 */
+    open(id: string | Element | null, opener?: Element | null): HTMLElement | null;
+    close(id: string | Element | null): void;
+}
+
+/** 主题切换对外接口。 */
+interface WBThemeApi {
+    current(): string;
+    apply(theme: string): void;
+}
+
+/** 自绘下拉实例（select.create 的返回值）。 */
+interface WBSelectInstance {
+    root: HTMLElement;
+    trigger: HTMLElement;
+    open(): void;
+    close(): void;
+    sync(): void;
+    value: string;
+    destroy(): void;
+}
+
+/** 自绘下拉对外接口。 */
+interface WBSelectApi {
+    create(
+        choices: Array<[string | number, string]>,
+        current: string | number | null | undefined,
+        opts?: { label?: string; key?: string; onChange?: (value: string) => void }
+    ): WBSelectInstance;
+    closeAll(): void;
+    openKeys(scope: ParentNode): Array<string | undefined>;
+    restoreOpen(scope: ParentNode, keys: Array<string | undefined>): void;
+}
+
+/** 日期区间实例（daterange.create 的返回值）。 */
+interface WBDaterangeInstance {
+    root: HTMLElement;
+    open(): void;
+    close(): void;
+    reload(): void;
+    destroy(): void;
+}
+
+/** 日期区间对外接口。 */
+interface WBDaterangeApi {
+    create(root: HTMLElement): WBDaterangeInstance;
+    rangeOf(root: Element): string;
+    popMetrics(root: Element): unknown;
+    closeAll(): void;
+}
+
+/** 写基座对外接口。 */
+interface WBWriteBaseApi {
+    owns(ctx: unknown): boolean;
+    begin(form: HTMLFormElement): () => void;
+    errorBoxOf(form: HTMLFormElement): HTMLElement | null;
+    registerPayloadBuilder(name: string, build: (form: HTMLFormElement) => unknown): void;
+}
+
+/** 媒体库条目。 */
+interface WBMediaItem {
+    url: string;
+    id?: string;
+    name?: string;
+    type?: string;
+    size?: number;
+    /** 服务端字段名（列表接口原样返回）。 */
+    file_name?: string;
+    /** 文件体积（字节）。 */
+    file_size?: number;
+    /** MIME 类型。 */
+    mime_type?: string;
+    /** 附加信息的 JSON 字符串（附件说明等）。 */
+    extra_info?: string;
+}
+
+/** 媒体选择（单选）回调。 */
+interface WBMediaPickHandler {
+    (url: string, item?: WBMediaItem | null): void;
+}
+
+/** 媒体选择（多选）回调。 */
+interface WBMediaPickMultiHandler {
+    (urls: string[], items: WBMediaItem[]): void;
+}
+
+/** 媒体选择选项。 */
+interface WBMediaPickerOptions {
+    /** image（默认）| all | video | document。 */
+    fileType?: string;
+    multi?: boolean;
+}
+
+/** 构建预览对外接口。 */
+interface WBProductPreviewApi {
+    openWindow(): Window | null;
+    showDocument(win: Window | null, html: string, title: string): boolean;
+    /** 请求并规范化预览文档（POST 时要求 JSON 契约）。 */
+    readDocument(url: string, options?: RequestInit, failed?: string): Promise<string>;
+}
+
+/** 商品标签命中列表对外接口。 */
+interface WBProductTagHitsApi {
+    render(panel: HTMLElement, data: unknown, state: unknown): void;
+}
+
+/** AI 模型目录行编辑对外接口。 */
+interface WBAiModelsApi {
+    addRow(form: HTMLFormElement): void;
+    removeRow(row: Element): void;
+    collectModels(form: HTMLFormElement): unknown;
+}
+
+/** 趋势图对外接口。 */
+interface WBAiTrendApi {
+    render(svg: Element | null): boolean;
+    renderAll(): number;
+    valuesOf(raw: string | null): number[];
+    pointsOf(values: number[], peak: unknown): Array<[number, number]>;
+}
+
+/** 分析视图同步对外接口。 */
+interface WBAnalyticsViewApi {
+    viewOf(tab: Element | null): string;
+    sync(doc: Document | null, view: string): number;
+    syncFromEvent(doc: Document | null, tab: Element | null): number;
+    selectedTab(doc: Document): Element | null;
+    bind(doc: Document | null): boolean;
+}
+
+/** 图标库的窄形状（编辑器宿主只声明 names / svg）。 */
+interface WBMinimalIconsApi {
+    /** 图标名清单。 */
+    names: string[];
+    /** 取一个图标的 SVG 标记。 */
+    svg(name: string): string;
+}
+
+/** 图标库（internal/templates/static/js/icons.js 注册）在本树用到的成员。 */
+interface WBControlIconsApi {
+    /** 图标名清单。 */
+    names: string[];
+    /** 取一个图标的 SVG 标记。 */
+    svg(name: string): string;
+    /** 取一个图标的可读名。 */
+    label(name: string): string;
+    /** 通用图标选择器。 */
+    picker(opts: {
+        value?: string;
+        placeholder?: string;
+        allowEmpty?: boolean;
+        onPick?: (name: string) => void;
+        names?: string[];
+    }): { el: HTMLElement; value: string; set(name: string): void };
+}
+
+/** 站点预览事实。 */
+interface WBSitePreviewApi {
+    active: boolean;
+    state: string;
+    states: ReadonlyArray<string>;
+}
+
+/** 访客会话。 */
+interface WBSiteSessionApi {
+    csrfToken?: string;
+}
+
+/** 站点数据视图基座。 */
+interface WBSiteDataApi {
+    register(name: string, render: (root: Element, data: unknown) => void, prepare?: (input: unknown) => unknown): void;
+    registerPreview(name: string, render: (root: Element, state: string) => void, states?: string[]): void;
+    supportedPreviewStates(root?: Element | null): string[];
+    refresh(root: Element): unknown;
+}
+
+/** 站点动作执行器。 */
+interface WBSiteActionsApi {
+    run(source: Element | null, key: string | null): boolean;
+}
+
+/** 商品属性取值（值键 + 可读标签）。 */
+interface WBProductAttributeValue {
+    key: string;
+    label: string;
+}
+
+/** 商品属性维度（维度键 + 可读名 + 可选取值）。 */
+interface WBProductAttribute {
+    key: string;
+    name: string;
+    values?: WBProductAttributeValue[];
+}
+
+/** 商品显示转换。 */
+interface WBProductDisplayApi {
+    /** 把「维度键 → 值键」的投影拼成可读规格文案。 */
+    formatSpec(values: unknown, attributes?: WBProductAttribute[] | null): string;
+    /** 当前商品的属性维度。 */
+    attributes: WBProductAttribute[];
+}
+
+/** 行内悬浮明细卡。 */
+interface WBHoverApi {
+    open(source: Element): void;
+    close(): void;
+    readonly current: Element | null;
+}
+
+/** HTMX 运行时的窄形状（编辑器宿主只声明 process / trigger）。 */
+interface WBMinimalHtmxApi {
+    process(el: Element): void;
+    trigger(el: Element, event: string, detail?: unknown): void;
+}
+
+/** HTMX after:swap 事件的 detail（只声明本树读取的字段）。 */
+interface HTMXAfterSwapDetail {
+    /** 请求上下文。 */
+    ctx?: HTMXRequestContext;
+}
+
+/** 控件广播 wb:rescan：需要重新认领的新 DOM。 */
+interface WBRescanDetail {
+    /** 需要认领的元素。 */
+    el?: Element;
+}
+
+/** 控件广播 wbui:drawer-discard：作废该 opener 的在途请求。 */
+interface WBDrawerDiscardDetail {
+    /** 发起抽屉的 opener。 */
+    opener?: Element;
+}
+
+/** HTMX 请求配置事件的 detail（只声明本树读取的字段）。 */
+interface HTMXConfigDetail {
+    /** 请求上下文。 */
+    ctx?: HTMXRequestContext;
+}
+
+/** HTMX 请求上下文。 */
+interface HTMXRequestContext {
+    /** 请求描述。 */
+    request?: { action?: unknown; [key: string]: unknown };
+    /** 本次交换的目标元素。 */
+    target?: Element;
+    [key: string]: unknown;
+}
+
+/** HTMX 运行时。 */
+interface WBHtmxApi {
+    process(el: Element): void;
+    trigger(el: Element, event: string, detail?: unknown): void;
+    registerExtension(name: string, ext: Record<string, unknown>): void;
+    config: {
+        history?: boolean;
+        defaultTimeout?: number;
+        [key: string]: unknown;
+    };
+}
+
+/** 公共控件树挂到 window.WBUI 上的成员（全部脚本加载完之后完整）。 */
+interface WBUIRuntime {
+    /** 文档就绪后回调；已就绪则同步执行。 */
+    ready(fn: () => void): void;
+    /** 类数组遍历。 */
+    each<T>(list: ArrayLike<T> | null | undefined, fn: (value: T, index: number) => void): void;
+    /** 查询（scope 缺省 document）。 */
+    $$<T extends HTMLElement = HTMLElement>(sel: string, scope?: ParentNode | null): NodeListOf<T>;
+    /** 打一次性标记；已标记返回 false。 */
+    markOnce(el: HTMLElement | null, flag: string): boolean;
+    /** 登记控件增强与可选销毁回调。 */
+    register(init: WBControlInit, dispose?: WBControlDispose): void;
+    /** 已登记的初始化函数表。 */
+    controls: Array<WBControlInit>;
+    /** 对给定范围跑一遍全部控件，返回发生的错误。 */
+    scan(scope?: ParentNode | null): unknown[];
+    /** 对给定范围跑一遍全部销毁回调，返回发生的错误。 */
+    dispose(scope: ParentNode): unknown[];
+    /** 读取实际 CSS 过渡时长（毫秒）。 */
+    transitionTime(el: Element): number;
+    /** 按钮忙碌态包装；返回收尾函数。 */
+    busy(btn: HTMLElement | null, wait?: Promise<unknown> | WBBusyOptions | null, opts?: WBBusyOptions): () => void;
+    /** 确认框。 */
+    confirm(message: string, onOk: (() => void) | null, opts?: WBConfirmOptions): void;
+    /** 单按钮提示框。 */
+    alert(message: string, opts?: WBAlertOptions): void;
+    /** 轻提示（首次加载 toast 后可用）。 */
+    toast?: WBToastApi;
+    /** 模态弹窗（首次加载 modal 后可用）。 */
+    modal?: WBModalApi;
+    /** 主题切换（首次加载 themetoggle 后可用）。 */
+    theme?: WBThemeApi;
+    /** 自绘下拉（首次加载 select 后可用）。 */
+    select?: WBSelectApi;
+    /** 日期区间（首次加载 daterange 后可用）。 */
+    daterange?: WBDaterangeApi;
+    /** 写基座（首次加载 write-base 后可用）。 */
+    writeBase?: WBWriteBaseApi;
+    /** HTMX 进度（首次加载 htmx-progress 后可用）。 */
+    htmxProgress?: Record<string, unknown>;
+    /** 按需加载图标库。 */
+    ensureIcons?(): Promise<WBControlIconsApi | undefined>;
+    /** 图标库是否就绪。 */
+    iconsReady?(): boolean;
+    /** 图标库加载状态（只读 getter）。 */
+    readonly iconsState?: number;
+    /** 打开媒体选择器（单选）。 */
+    openMediaPicker?: (onPick: WBMediaPickHandler, opts?: WBMediaPickerOptions) => void;
+    /** 打开媒体选择器（多选）。 */
+    openMediaPickerMulti?: (onPick: WBMediaPickMultiHandler, opts?: WBMediaPickerOptions) => void;
+    /** 关闭抽屉。 */
+    closeDrawer?: (opts?: { immediate?: boolean }) => void;
+    /** 构建预览。 */
+    productPreview?: WBProductPreviewApi;
+    /** 商品标签命中列表。 */
+    productTagHits?: WBProductTagHitsApi;
+    /** AI 模型目录行编辑。 */
+    aiModels?: WBAiModelsApi;
+    /** 趋势图。 */
+    aiTrend?: WBAiTrendApi;
+    /** 分析视图同步。 */
+    analyticsView?: WBAnalyticsViewApi;
+}
+
+/** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */
+interface WBUIGlobalHost {
+    /** 公共控件基座。另一支是编辑器宿主已声明的窄形状，读取时收窄成本树完整形状。 */
+    WBUI?: WBUIRuntime | WBUIGlobal;
+    /** 图标库（/static/js/icons.js 按需注册）。另一支是编辑器宿主的窄声明。 */
+    WPIcons?: WBControlIconsApi | WBMinimalIconsApi;
+    /** HTMX 运行时。另一支是编辑器宿主的窄声明。 */
+    htmx?: WBHtmxApi | WBMinimalHtmxApi;
+    /** 站点预览事实（site-preview.js 注册）。 */
+    WPSitePreview?: WBSitePreviewApi;
+    /** 访客会话。 */
+    WPSiteSession?: WBSiteSessionApi | null;
+    /** 站点数据视图基座（site-data.js 注册）。 */
+    WPSiteData?: WBSiteDataApi;
+    /** 站点动作执行器（site-actions.js 注册）。 */
+    WPSiteActions?: WBSiteActionsApi;
+    /** 商品显示转换（product-display.js 注册）。 */
+    WBProductDisplay?: WBProductDisplayApi;
+    /** 行内悬浮明细卡（hovercard.js 注册）。 */
+    WBHover?: WBHoverApi;
+    /** 文档。 */
+    document: Document;
+    /** 窗口位置。 */
+    location: Location;
+    /** 历史记录。 */
+    history: History;
+    /** MutationObserver 构造器。 */
+    MutationObserver: typeof MutationObserver;
+    /** 老 WebKit 的 MutationObserver 别名。 */
+    WebKitMutationObserver?: typeof MutationObserver;
+    /** 定时器。 */
+    setTimeout(handler: TimerHandler, timeout?: number): number;
+    /** 清除定时器。 */
+    clearTimeout(id?: number): void;
+    /** 计算样式。 */
+    getComputedStyle(el: Element): CSSStyleDeclaration;
+    /** fetch。 */
+    fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+    /** 会话存储。 */
+    sessionStorage: Storage;
+    /** 本地存储。 */
+    localStorage: Storage;
+    /** 解析器。 */
+    DOMParser: typeof DOMParser;
+    /** 新开窗口。 */
+    open(url?: string, target?: string, features?: string): Window | null;
+    /** 视口宽度。 */
+    innerWidth: number;
+    /** 视口高度。 */
+    innerHeight: number;
+    /** 导航器。 */
+    navigator: Navigator;
+    /** 注册窗口级事件。 */
+    addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+    /** 移除窗口级事件。 */
+    removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+
+
+/** HTMX 扩展 API 以裸全局名使用（write-base 只在 htmx 已加载时执行）。 */
+declare var htmx: WBHtmxApi;

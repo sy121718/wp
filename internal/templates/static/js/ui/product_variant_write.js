@@ -1,15 +1,16 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function(global) {
   "use strict";
+  var ui = global.WBUI;
   function variantListBody() {
     return global.document.querySelector("[data-variant-list]");
   }
   function variantRowEls() {
-    return Array.prototype.slice.call(global.document.querySelectorAll("[data-variant-row]"));
+    return Array.from(global.document.querySelectorAll("[data-variant-row]"));
   }
   function stocksRowOf(tr) {
     var next = tr ? tr.nextElementSibling : null;
-    return next && next.hasAttribute("data-variant-stocks-row") ? next : null;
+    return next instanceof HTMLElement && next.hasAttribute("data-variant-stocks-row") ? next : null;
   }
   function variantListOptionValues() {
     var out = [];
@@ -26,7 +27,7 @@
     if (!tpl || !tpl.content) {
       return [];
     }
-    return Array.prototype.slice.call(tpl.content.querySelectorAll("optgroup"));
+    return Array.from(tpl.content.querySelectorAll("optgroup"));
   }
   function fillStockSelect(panel) {
     var sel = panel.querySelector("[data-stock-add-select]");
@@ -116,7 +117,7 @@
     var label = "";
     var og = opt.closest("optgroup");
     if (og && og.getAttribute("label")) {
-      label = og.getAttribute("label");
+      label = og.getAttribute("label") || "";
     }
     var name = global.document.createElement("span");
     name.className = "stock-group-name";
@@ -154,17 +155,19 @@
     var rows = group.querySelector("[data-stock-rows]");
     var warehouseID = opt.getAttribute("data-warehouse-id") || "";
     var sku = opt.getAttribute("data-sku-code") || "";
-    var duplicated = Array.prototype.some.call(panel.querySelectorAll("[data-stock-row]"), function(el) {
+    var duplicated = Array.from(panel.querySelectorAll("[data-stock-row]")).some(function(el) {
       return el.getAttribute("data-warehouse-id") === warehouseID && el.getAttribute("data-sku-code") === sku;
     });
     if (duplicated) {
       var tip = stocksI18n(panel).duplicate;
-      if (tip && global.WBUI && global.WBUI.toast) {
-        global.WBUI.toast(tip, { type: "error" });
+      if (tip && ui && ui.toast) {
+        ui.toast(tip, { type: "error" });
       }
       return;
     }
-    rows.appendChild(stockRowHTML(opt, stocksI18n(panel)));
+    if (rows) {
+      rows.appendChild(stockRowHTML(opt, stocksI18n(panel)));
+    }
     toggleStockEmpty(panel);
   }
   function stocksOf(tr) {
@@ -177,7 +180,7 @@
       return null;
     }
     var out = [];
-    Array.prototype.forEach.call(panel.querySelectorAll("[data-stock-row]"), function(el) {
+    Array.from(panel.querySelectorAll("[data-stock-row]")).forEach(function(el) {
       var qty = el.querySelector("[data-stock-qty]");
       var raw = qty ? String(qty.value).trim() : "";
       out.push({
@@ -213,8 +216,8 @@
     return rows;
   }
   function appendVariantRows(rows) {
-    var body = variantListBody();
-    var tpl = global.document.querySelector("[data-variant-row-tpl]");
+    const body = variantListBody();
+    const tpl = global.document.querySelector("[data-variant-row-tpl]");
     if (!body || !tpl) {
       return;
     }
@@ -226,8 +229,9 @@
       }
       tr.setAttribute("data-option-values", JSON.stringify(row.optionValues || {}));
       var spec = tr.querySelector("[data-cell-spec]");
-      if (spec) {
-        spec.textContent = global.WBProductDisplay.formatSpec(row.optionValues, global.WBProductDisplay.attributes);
+      var display = global.WBProductDisplay;
+      if (spec && display) {
+        spec.textContent = display.formatSpec(row.optionValues, display.attributes);
       }
       var sku = tr.querySelector("[data-variant-sku]");
       if (sku) {
@@ -265,7 +269,11 @@
     });
   }
   global.document.addEventListener("click", function(e) {
-    var remove = e.target.closest("[data-variant-remove]");
+    var target = e.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    var remove = target.closest("[data-variant-remove]");
     if (remove) {
       var tr = remove.closest("[data-variant-row]");
       if (tr) {
@@ -278,7 +286,7 @@
       hideVariantEmptyRow();
       return;
     }
-    var toggle = e.target.closest("[data-variant-stocks-toggle]");
+    var toggle = target.closest("[data-variant-stocks-toggle]");
     if (toggle) {
       var owner = toggle.closest("[data-variant-row]");
       var row = stocksRowOf(owner);
@@ -296,7 +304,7 @@
       }
       return;
     }
-    var addStock = e.target.closest("[data-stock-add]");
+    var addStock = target.closest("[data-stock-add]");
     if (addStock) {
       var stockPanel = addStock.closest("[data-stock-panel]");
       var sel = stockPanel ? stockPanel.querySelector("[data-stock-add-select]") : null;
@@ -304,11 +312,13 @@
       if (!opt || !opt.value) {
         return;
       }
-      addStockRow(stockPanel, opt);
+      if (stockPanel) {
+        addStockRow(stockPanel, opt);
+      }
       sel.selectedIndex = 0;
       return;
     }
-    var removeStock = e.target.closest("[data-stock-remove]");
+    var removeStock = target.closest("[data-stock-remove]");
     if (removeStock) {
       var el = removeStock.closest("[data-stock-row]");
       var group = el ? el.closest("[data-stock-group]") : null;
@@ -324,11 +334,11 @@
       }
       return;
     }
-    var trigger = e.target.closest("[data-generate-selected], [data-generate-all]");
+    var trigger = target.closest("[data-generate-selected], [data-generate-all]");
     if (!trigger) {
       return;
     }
-    var box = trigger.closest("[data-variant-generate]");
+    const box = trigger.closest("[data-variant-generate]");
     if (!box) {
       return;
     }
@@ -381,19 +391,20 @@
       toggleStockEmpty(panel);
     }
   }
-  if (global.WBUI && global.WBUI.register) {
-    global.WBUI.register(function(scope) {
+  const runtime = ui;
+  if (runtime && runtime.register) {
+    runtime.register(function(scope) {
       (scope || global.document).querySelectorAll("[data-variant-row]").forEach(function(tr) {
-        if (!global.WBUI.markOnce(tr, "VariantStocks")) {
+        if (!runtime.markOnce(tr, "VariantStocks")) {
           return;
         }
         enhanceStocksRow(tr);
       });
     });
   }
-  function variantRowsBuilder(form, submitter, payload) {
+  function variantRowsBuilder(_form, _submitter, payload) {
     payload.rows = variantRows();
     return payload;
   }
-  global.WBUI.writeBase.registerPayloadBuilder("product-variant-rows", variantRowsBuilder);
+  ui.writeBase.registerPayloadBuilder("product-variant-rows", variantRowsBuilder);
 })(window);

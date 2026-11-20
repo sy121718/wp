@@ -232,11 +232,13 @@ function applyAligned(ctx, next) {
 function bindRepeaterPanel(ctx) {
   var spec = alignedRepeatersOf()[ctx.node.type];
   if (!spec) return false;
+  const repeatSpec = spec;
   var root = ctx.panel.querySelector("[data-wb-rep]");
-  if (!root || root.getAttribute("data-wb-rep") !== ctx.node.type || root.getAttribute("data-wb-rep-field") !== spec.field) {
+  if (!root || root.getAttribute("data-wb-rep") !== ctx.node.type || root.getAttribute("data-wb-rep-field") !== repeatSpec.field) {
     throw new Error("重复项面板契约不一致：" + ctx.node.type);
   }
-  var path = "props." + spec.alignKey;
+  const panelRoot = root;
+  var path = "props." + repeatSpec.alignKey;
   function entries() {
     var list = get(ctx, path);
     if (list == null) return [];
@@ -249,9 +251,10 @@ function bindRepeaterPanel(ctx) {
     if (!next) throw new Error("重复项操作无效：" + action.op);
     applyAligned(ctx, next);
   }
-  root.onclick = function(e) {
-    var btn = e.target && e.target.closest ? e.target.closest("[data-wb-rep-op]") : null;
-    if (!btn || !root.contains(btn)) return;
+  panelRoot.onclick = function(e) {
+    var target = e.target instanceof Element ? e.target : null;
+    var btn = target ? target.closest("[data-wb-rep-op]") : null;
+    if (!btn || !panelRoot.contains(btn)) return;
     var op = btn.getAttribute("data-wb-rep-op");
     var idx = Number(btn.getAttribute("data-wb-rep-index"));
     if (op === "add") {
@@ -268,13 +271,14 @@ function bindRepeaterPanel(ctx) {
     }
     throw new Error("未知重复项操作：" + op);
   };
-  root.onchange = function(e) {
-    var t = e.target;
-    if (!t || !t.getAttribute) return;
+  panelRoot.onchange = function(e) {
+    var target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+    var t = target;
     var inputIndex = t.getAttribute("data-wb-rep-input");
     var extra = t.getAttribute("data-wb-rep-extra");
     if (inputIndex === null && !extra) return;
-    if (extra && !(spec.extra || []).some(function(field) {
+    if (extra && !(repeatSpec.extra || []).some(function(field) {
       return field.key === extra;
     })) {
       throw new Error("未知重复项字段：" + extra);
@@ -286,7 +290,8 @@ function bindRepeaterPanel(ctx) {
     }
     var next = list.slice();
     next[idx] = Object.assign({}, list[idx]);
-    next[idx][inputIndex !== null ? spec.field : extra] = inputIndex !== null ? t.value : t.checked;
+    var key = inputIndex !== null ? repeatSpec.field : extra || "";
+    next[idx][key] = inputIndex !== null ? t.value : t.checked;
     commit(ctx, path, next);
   };
   return true;

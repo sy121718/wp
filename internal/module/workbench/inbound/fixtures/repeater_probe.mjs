@@ -8,6 +8,16 @@ import { paletteSpec, alignedRepeaters } from '../../../../templates/static/js/e
 
 configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters });
 
+// 迁移后的控件用 instanceof 收窄事件目标（浏览器里这些构造函数恒存在）。
+// 探针的 DOM 适配器必须提供同名构造链，桩也要挂上去，否则合法桩会被当成
+// 「不是元素」而整段跳过。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
+globalThis.Node = DomNode;
+globalThis.Element = DomElement;
+globalThis.HTMLElement = DomHTMLElement;
+
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 const node = input.node;
@@ -17,12 +27,12 @@ assert.ok(key && field);
 const snapshots = [];
 const results = [];
 let sequence = 0;
-const elements = input.elements.map(attrs => ({
+const elements = input.elements.map(attrs => Object.setPrototypeOf({
     attrs,
     value: attrs.value || '',
     getAttribute(name) { return Object.hasOwn(this.attrs, name) ? this.attrs[name] : null; },
     closest() { return this; }
-}));
+}, DomHTMLElement.prototype));
 const root = {
     attrs: input.root,
     listeners: {},

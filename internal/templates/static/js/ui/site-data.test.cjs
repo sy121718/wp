@@ -6,19 +6,24 @@ const vm = require('node:vm');
 // 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄查询结果
+// （浏览器里恒存在），桩必须挂在同名构造链上，沙箱也要注入这些构造函数。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
 function element(attrs) {
-    return { attrs:{...attrs}, textContent:'原内容', isConnected:true, events:[],
+    return Object.setPrototypeOf({ attrs:{...attrs}, textContent:'原内容', isConnected:true, events:[],
         classes:new Set(), getAttribute(k) { return this.attrs[k] ?? null; },
         setAttribute(k,v) { this.attrs[k]=String(v); }, removeAttribute(k) { delete this.attrs[k]; },
-        querySelector() { return null; }, dispatchEvent(ev) { this.events.push(ev); },
+        querySelector() { return null; }, closest() { return null; }, dispatchEvent(ev) { this.events.push(ev); },
         get classList() { return {toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)}; }
-    };
+    }, DomHTMLElement.prototype);
 }
 function env(fetch, preview, session, visitorWrite = false) {
     const document={readyState:'loading',addEventListener(){},querySelectorAll(){return [];},
-        querySelector(selector){return visitorWrite && selector === '[data-write-session="visitor"]' ? {} : null;}};
+        querySelector(selector){return visitorWrite && selector === '[data-write-session="visitor"]' ? element({}) : null;}};
     const window={document,WPSitePreview:preview,WPSiteSession:session,location:{href:'https://shop.test/shop',origin:'https://shop.test'},fetch};
-    const ctx=vm.createContext({window,URL,Map,Promise,CustomEvent:class {constructor(type, options){this.type=type;Object.assign(this,options);}}});
+    const ctx=vm.createContext({Node:DomNode,Element:DomElement,HTMLElement:DomHTMLElement,window,URL,Map,Promise,CustomEvent:class {constructor(type, options){this.type=type;Object.assign(this,options);}}});
     for (const name of ['site-data','site-product']) vm.runInContext(fs.readFileSync(path.join(UI_SRC, name+'.js'),'utf8'),ctx);
     return window.WPSiteData;
 }

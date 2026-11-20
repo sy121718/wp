@@ -150,7 +150,8 @@ function formPanel(ctx) {
       ["select", "下拉选择"],
       ["checkbox", "复选框"]
     ], function(_, value) {
-      if (value === "select" && !(get(nested, path + ".options") || []).length) set(nested, path + ".options", ["选项一"]);
+      var options2 = get(nested, path + ".options");
+      if (value === "select" && !(options2 || []).length) set(nested, path + ".options", ["选项一"]);
       ctx.self._formEditingIndex = index;
       ctx.self.syncInspector();
     });

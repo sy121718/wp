@@ -47,7 +47,7 @@
       return false;
     }
     doc.addEventListener("wbui:tabs-change", function(e) {
-      var tab = e && e.detail && e.detail.tab;
+      var tab = e.detail?.tab;
       if (tab) {
         sync(doc, viewOf(tab));
       }
@@ -55,7 +55,8 @@
     return true;
   }
   ui.analyticsView = { viewOf, sync, syncFromEvent, selectedTab, bind };
-  if (global.document && global.document.querySelectorAll) {
+  var probe = global.document;
+  if (probe.querySelectorAll) {
     bind(global.document);
     var first = selectedTab(global.document);
     if (first) {

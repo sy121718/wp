@@ -63,7 +63,8 @@ function rowOf(doc, node, depth, opts) {
   }));
   row.appendChild(actions);
   row.addEventListener("click", function(ev) {
-    if (ev.target.closest && ev.target.closest(".tpl-tree-actions")) {
+    var target = ev.target;
+    if (target.closest && target.closest(".tpl-tree-actions")) {
       return;
     }
     if (opts.onSelect) {

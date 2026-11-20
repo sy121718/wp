@@ -32,15 +32,38 @@
  *   · 左侧分类树按 category/tree 过滤，顶部搜索按文件名过滤 —— 两条收窄路径都要有，
  *     417 张的库只靠搜索等于没有导航。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
+    // 弹窗内部选择的回调形状：单选传 (url, item)，多选传 (urls, items)，
+    // 两个调用方各自按约定使用自己的那一支。
+    type MediaPickFn = (first: string | string[], second?: WBMediaItem | WBMediaItem[] | null) => void;
+
+    // 分类树节点（只读用到的字段）。
+    interface MediaCategoryNode {
+        id?: number;
+        name?: string;
+        category_name?: string;
+    }
+
+    // 弹窗共享状态（字段在 openModal 里按需填写）。
+    interface MediaPickerState {
+        page: number;
+        search: string;
+        total: number;
+        limit: number;
+        multi?: boolean;
+        fileType?: string;
+        picked?: string[];
+        categoryId?: number;
+    }
+
     // srcOf 值 → 预览地址；判不出来返回空串（不猜）。
-    function srcOf(value) {
+    function srcOf(value: unknown): string {
         var v = String(value == null ? '' : value).trim();
         if (!v) { return ''; }
         if (/^https?:\/\//i.test(v) || v.charAt(0) === '/' || /^data:/i.test(v)) { return v; }
@@ -49,12 +72,12 @@
 
     // renderPreview 按当前值刷新图像框：有图显示缩略图、无图显示提示；
     // 地址行与「移除」只在有图时出现（空框上挂一个「移除」没有意义）。
-    function renderPreview(root) {
-        var input = root.querySelector('[data-media-input]');
-        var img = root.querySelector('[data-media-img]');
-        var tip = root.querySelector('[data-media-tip]');
-        var urlText = root.querySelector('[data-media-url]');
-        var clear = root.querySelector('[data-media-clear]');
+    function renderPreview(root: HTMLElement): void {
+        var input = root.querySelector<HTMLInputElement>('[data-media-input]');
+        var img = root.querySelector<HTMLImageElement>('[data-media-img]');
+        var tip = root.querySelector<HTMLElement>('[data-media-tip]');
+        var urlText = root.querySelector<HTMLElement>('[data-media-url]');
+        var clear = root.querySelector<HTMLElement>('[data-media-clear]');
         var value = input ? String(input.value || '').trim() : '';
         var src = srcOf(value);
         if (img) {
@@ -79,14 +102,14 @@
         root.classList.toggle('is-filled', !!src);
     }
 
-    function applyValue(root, value, item) {
-        var input = root.querySelector('[data-media-input]');
+    function applyValue(root: HTMLElement, value: string, item?: WBMediaItem | null): void {
+        var input = root.querySelector<HTMLInputElement>('[data-media-input]');
         if (!input) { return; }
         input.value = value;
         // 仅为显式声明替代文字输入的宿主预填附件说明；之后的手工修改仍属于本表单。
-        var alt = root.closest('[data-media-with-alt]')?.querySelector('[data-media-alt]');
+        var alt = root.closest<HTMLElement>('[data-media-with-alt]')?.querySelector<HTMLInputElement>('[data-media-alt]');
         if (alt) {
-            var extra;
+            var extra: { alt?: unknown } | null;
             try { extra = JSON.parse(item?.extra_info || '{}'); } catch (_) { extra = null; }
             alt.value = typeof extra?.alt === 'string' ? extra.alt : '';
             alt.dispatchEvent(new Event('input', { bubbles: true }));
@@ -98,20 +121,20 @@
 
     // ---------- 媒体库弹窗（全局单例） ----------
 
-    var modal = null;
+    var modal: HTMLElement | null = null;
     // 分类树数据（loadTree 写、renderTreeBox 读）。**必须声明**：它是闭包内共享状态，
     // 漏了声明时严格模式下直接 ReferenceError —— 而它被 catch 吞掉，表现成
     // 「分类加载失败」，看上去像接口或权限问题（实际接口 200、数据也在）。
-    var tree = null;
-    var pickHandler = null;
-    var state = { page: 1, search: '', total: 0, limit: 48 };
+    var tree: MediaCategoryNode[] | null = null;
+    var pickHandler: MediaPickFn | null = null;
+    var state: MediaPickerState = { page: 1, search: '', total: 0, limit: 48 };
     // pickedItems 按 url 记住被选中的完整 item（含 id / file_name / file_size）。
     // 为什么需要：多选回调原来只给 url 数组，而「附件」这类字段要的是**媒体 id**
     // （后端存 attachment_id，不是地址）。多给一个 items 参数是对既有回调的兼容扩展：
     // 只声明一个形参的调用方（图集）不受影响。
-    var pickedItems = {};
+    var pickedItems: Record<string, WBMediaItem | undefined> = {};
 
-    function buildModal() {
+    function buildModal(): HTMLElement {
         var wrap = document.createElement('div');
         wrap.className = 'media-pick-mask';
         wrap.hidden = true;
@@ -148,36 +171,36 @@
             '</div>'
         ].join('');
         document.body.appendChild(wrap);
-        var treeSearch = wrap.querySelector('[data-pick-tree-search]');
+        var treeSearch = wrap.querySelector<HTMLInputElement>('[data-pick-tree-search]');
         if (treeSearch) {
             treeSearch.addEventListener('input', renderTreeBox);
         }
-        var confirm = wrap.querySelector('[data-pick-confirm]');
+        var confirm = wrap.querySelector<HTMLButtonElement>('[data-pick-confirm]');
         if (confirm) {
             confirm.addEventListener('click', function () {
-                if (!state.multi || !state.picked.length) { return; }
-                var picked = state.picked.slice();
+                if (!state.multi || !state.picked!.length) { return; }
+                var picked = state.picked!.slice();
                 // **先取出 handler 再关窗**：closeModal 会把 pickHandler 置空，
                 // 反过来的话回调永远不会执行 —— 表现是「选了 7 张、点了确定，什么都没发生」。
                 var handler = pickHandler;
                 // items 与 picked 同序同长：需要 id 的字段（附件）按 url 取回完整项。
                 // 只声明一个形参的调用方（图集）不受影响。
-                var items = picked.map(function (url) { return pickedItems[url] || {}; });
+                var items = picked.map(function (url): WBMediaItem { return pickedItems[url] || ({} as WBMediaItem); });
                 closeModal();
                 if (handler) { handler(picked, items); }
             });
         }
 
         wrap.addEventListener('click', function (e) { if (e.target === wrap) { closeModal(); } });
-        wrap.querySelector('[data-pick-close]').addEventListener('click', closeModal);
-        wrap.querySelector('[data-pick-prev]').addEventListener('click', function () {
+        wrap.querySelector('[data-pick-close]')!.addEventListener('click', closeModal);
+        wrap.querySelector('[data-pick-prev]')!.addEventListener('click', function () {
             if (state.page > 1) { state.page -= 1; loadGrid(); }
         });
-        wrap.querySelector('[data-pick-next]').addEventListener('click', function () {
+        wrap.querySelector('[data-pick-next]')!.addEventListener('click', function () {
             if (state.page * state.limit < state.total) { state.page += 1; loadGrid(); }
         });
-        var search = wrap.querySelector('[data-pick-search]');
-        var timer = null;
+        var search = wrap.querySelector<HTMLInputElement>('[data-pick-search]')!;
+        var timer: number | undefined;
         search.addEventListener('input', function () {
             clearTimeout(timer);
             timer = setTimeout(function () {
@@ -195,7 +218,7 @@
     // openModal(onPick, opts)：opts.multi = true 进入多选 —— 点图累积选中、不关窗，
     // 按「确定」一次性把 url 数组回调出去。多图字段（商品图集）用这个模式；
     // 单选（封面图 / 富文本插图）行为不变。
-    function openModal(onPick, opts) {
+    function openModal(onPick: MediaPickFn, opts?: WBMediaPickerOptions): void {
         if (!modal) { modal = buildModal(); }
         pickHandler = onPick;
         state.multi = !!(opts && opts.multi);
@@ -207,7 +230,7 @@
         state.categoryId = state.categoryId || 0;
         modal.hidden = false;
         state.page = 1;
-        var search = modal.querySelector('[data-pick-search]');
+        var search = modal.querySelector<HTMLInputElement>('[data-pick-search]');
         if (search) { search.value = ''; state.search = ''; }
         syncMultiBar();
         renderDetail(null);
@@ -216,28 +239,28 @@
     }
 
     // syncMultiBar 刷新多选状态条（单选模式下整条隐藏）。
-    function syncMultiBar() {
+    function syncMultiBar(): void {
         if (!modal) { return; }
-        var bar = modal.querySelector('[data-pick-multi]');
+        var bar = modal.querySelector<HTMLElement>('[data-pick-multi]');
         if (!bar) { return; }
         bar.hidden = !state.multi;
         if (!state.multi) { return; }
-        var count = bar.querySelector('[data-pick-count]');
-        if (count) { count.textContent = String(state.picked.length); }
-        var confirm = bar.querySelector('[data-pick-confirm]');
-        if (confirm) { confirm.disabled = state.picked.length === 0; }
+        var count = bar.querySelector<HTMLElement>('[data-pick-count]');
+        if (count) { count.textContent = String(state.picked!.length); }
+        var confirm = bar.querySelector<HTMLButtonElement>('[data-pick-confirm]');
+        if (confirm) { confirm.disabled = state.picked!.length === 0; }
     }
 
-    function closeModal() {
+    function closeModal(): void {
         if (modal) { modal.hidden = true; }
         renderDetail(null);
         pickHandler = null;
     }
 
-    function loadGrid() {
+    function loadGrid(): void {
         if (!modal) { return; }
-        var grid = modal.querySelector('[data-pick-grid]');
-        var info = modal.querySelector('[data-pick-info]');
+        var grid = modal.querySelector<HTMLElement>('[data-pick-grid]')!;
+        var info = modal.querySelector<HTMLElement>('[data-pick-info]')!;
         grid.innerHTML = '<p class="media-pick-empty">…</p>';
         var qs = 'page=' + state.page + '&limit=' + state.limit;
         // 'all' 表示「不加类型过滤」而不是「类型等于 all」（与列表页 MediaLib.list 同一口径）——
@@ -251,8 +274,8 @@
         fetch('/api/media/list?' + qs, { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (j) {
-                var data = (j && j.data) || {};
-                var list = data.list || [];
+                var data: { list?: WBMediaItem[]; total?: number } = (j && j.data) || {};
+                var list: WBMediaItem[] = data.list || [];
                 state.total = data.total || 0;
                 grid.innerHTML = '';
                 if (!list.length) {
@@ -276,7 +299,7 @@
                     name.textContent = item.file_name || '';
                     name.title = item.file_name || '';
                     cell.appendChild(name);
-                    if (state.picked.indexOf(item.url) >= 0) {
+                    if (state.picked!.indexOf(item.url) >= 0) {
                         cell.classList.add('is-picked');
                     }
                     cell.setAttribute('data-pick-url', item.url);
@@ -284,13 +307,13 @@
                         // 点图 = 选中它 + 右侧显示详情（大图与尺寸），**不关窗**。
                         // 要不要用这张，由详情区的按钮决定 —— 原来的「点一下就选中并关闭」
                         // 让人来不及看图有多大、是不是要找的那张。
-                        var at = state.picked.indexOf(item.url);
+                        var at = state.picked!.indexOf(item.url);
                         if (state.multi) {
                             if (at >= 0) {
-                                state.picked.splice(at, 1);
+                                state.picked!.splice(at, 1);
                                 delete pickedItems[item.url];
                             } else {
-                                state.picked.push(item.url);
+                                state.picked!.push(item.url);
                                 pickedItems[item.url] = item;
                             }
                         } else {
@@ -322,9 +345,9 @@
     // **任意后台编辑页**（商品 / 文章 / 图集），编辑者不一定有这个权限。
     // 所以拿不到时**整栏隐去**（退回两栏），而不是把 403 显示成「分类加载失败」：
     // 对他而言那不是错误，只是「没有分类可筛」。报错会让人以为面板坏了。
-    function loadTree() {
+    function loadTree(): void {
         if (!modal) { return; }
-        var box = modal.querySelector('[data-pick-tree]');
+        var box = modal.querySelector<HTMLElement>('[data-pick-tree]');
         if (!box) { return; }
         fetch('/api/media/category/tree', { credentials: 'same-origin' })
             .then(function (r) {
@@ -334,8 +357,9 @@
             .then(function (j) {
                 // 列表页的 api() 直接返回 data，这里自己打 fetch 所以取 .data；
                 // 兼容两种形状（有的端点 data 就是数组本身）。
-                tree = (j && j.data) ? j.data : (j || []);
-                if (!tree.length) {
+                var nodes: MediaCategoryNode[] = (j && j.data) ? j.data : (j || []);
+                tree = nodes;
+                if (!nodes.length) {
                     hideTreePanel();
                     return;
                 }
@@ -355,32 +379,34 @@
     }
 
     // hideTreePanel 隐去左栏（三栏变两栏）。
-    function hideTreePanel() {
+    function hideTreePanel(): void {
         if (!modal) { return; }
-        var panel = modal.querySelector('[data-pick-tree-panel]');
+        var panel = modal.querySelector<HTMLElement>('[data-pick-tree-panel]');
         if (panel) {
             panel.hidden = true;
         }
-        var body = modal.querySelector('[data-pick-body]');
+        var body = modal.querySelector<HTMLElement>('[data-pick-body]');
         if (body) {
             body.classList.add('is-no-tree');
         }
     }
 
-    function renderTreeBox() {
+    function renderTreeBox(): void {
         if (!modal) { return; }
-        var box = modal.querySelector('[data-pick-tree]');
+        var box = modal.querySelector<HTMLElement>('[data-pick-tree]');
         if (!box) { return; }
-        var search = modal.querySelector('[data-pick-tree-search]');
+        // 闭包里会再用到，先固定成非空别名（var 的收窄在回调里会失效）。
+        var boxEl: HTMLElement = box;
+        var search = modal.querySelector<HTMLInputElement>('[data-pick-tree-search]');
         var kw = (search && search.value ? search.value : '').trim().toLowerCase();
-        box.innerHTML = '';
+        boxEl.innerHTML = '';
 
         var all = document.createElement('button');
         all.type = 'button';
         all.className = 'media-pick-tree-node' + (state.categoryId ? '' : ' is-selected');
         all.textContent = '全部';
         all.addEventListener('click', function () { selectCategory(0); });
-        box.appendChild(all);
+        boxEl.appendChild(all);
 
         (tree || []).forEach(function (node) {
             var name = node.category_name || node.name || '';
@@ -390,11 +416,11 @@
             btn.className = 'media-pick-tree-node' + (state.categoryId === node.id ? ' is-selected' : '');
             btn.textContent = name;
             btn.addEventListener('click', function () { selectCategory(node.id); });
-            box.appendChild(btn);
+            boxEl.appendChild(btn);
         });
     }
 
-    function selectCategory(id) {
+    function selectCategory(id?: number): void {
         state.categoryId = id || 0;
         state.page = 1;
         renderTreeBox();
@@ -402,7 +428,7 @@
     }
 
     // ---------- 详情（右栏）----------
-    function fmtSize(bytes) {
+    function fmtSize(bytes?: number | null): string {
         var n = Number(bytes || 0);
         if (!n) { return '—'; }
         if (n < 1024) { return n + ' B'; }
@@ -410,10 +436,10 @@
         return (n / 1024 / 1024).toFixed(1) + ' MB';
     }
 
-    function renderDetail(item) {
+    function renderDetail(item: WBMediaItem | null): void {
         if (!modal) { return; }
-        var panel = modal.querySelector('[data-pick-detail]');
-        var body = modal.querySelector('[data-pick-detail-body]');
+        var panel = modal.querySelector<HTMLElement>('[data-pick-detail]');
+        var body = modal.querySelector<HTMLElement>('[data-pick-detail-body]');
         if (!panel || !body) { return; }
         if (!item) {
             panel.hidden = true;
@@ -432,7 +458,7 @@
         // 尺寸不取接口字段：列表接口不返回 width/height（详情接口才返回），
         // 显示成「0 × 0」比不显示更误导。改从图片自身读（load 后就有了），
         // 读不到就留「—」——它标的是「这张图的像素尺寸」，前端本来就知道得更准。
-        var kv = [
+        var kv: Array<[string, string]> = [
             ['文件名', item.file_name || ''],
             ['类型', item.mime_type || ''],
             ['尺寸', '—'],
@@ -440,7 +466,7 @@
         ];
         var dl = document.createElement('dl');
         dl.className = 'media-pick-detail-kv';
-        var sizeDD = null;
+        var sizeDD: HTMLElement | null = null;
         kv.forEach(function (pair) {
             var dt = document.createElement('dt');
             dt.textContent = pair[0];
@@ -463,8 +489,8 @@
         act.textContent = state.multi ? '加入选择' : '选用这张';
         act.addEventListener('click', function () {
             if (state.multi) {
-                if (state.picked.indexOf(item.url) < 0) {
-                    state.picked.push(item.url);
+                if (state.picked!.indexOf(item.url) < 0) {
+                    state.picked!.push(item.url);
                 }
                 syncPickedCells();
                 syncMultiBar();
@@ -478,12 +504,12 @@
     }
 
     // syncPickedCells 按 state.picked 刷新网格里的选中态。
-    function syncPickedCells() {
+    function syncPickedCells(): void {
         if (!modal) { return; }
         var cells = modal.querySelectorAll('[data-pick-url]');
-        Array.prototype.forEach.call(cells, function (cell) {
+        Array.prototype.forEach.call(cells, function (cell: Element) {
             var url = cell.getAttribute('data-pick-url');
-            if (state.picked.indexOf(url) >= 0) {
+            if (state.picked!.indexOf(url as string) >= 0) {
                 cell.classList.add('is-picked');
             } else {
                 cell.classList.remove('is-picked');
@@ -497,14 +523,14 @@
     //（一边能搜能翻页、另一边只能粘贴地址）。
     // opts.fileType：'image'（默认）| 'all' | 'video' | 'document'。
     // 回调第二个参数是完整 item（文件名/类型/体积），附件插入要用它。
-    WBUI.openMediaPicker = function (onPick, opts) {
-        openModal(onPick, opts || {});
+    WBUI.openMediaPicker = function (onPick, opts?) {
+        openModal(onPick as MediaPickFn, opts || {});
     };
     // 多选入口（onPick(urls, items)）。图集只用 urls；附件要 id，读第二个参数。
-    WBUI.openMediaPickerMulti = function (onPick, opts) {
+    WBUI.openMediaPickerMulti = function (onPick, opts?) {
         var merged = opts || {};
         merged.multi = true;
-        openModal(onPick, merged);
+        openModal(onPick as MediaPickFn, merged);
     };
 
     // ---------- 控件注册 ----------
@@ -512,12 +538,12 @@
     WBUI.register(function (scope) {
         WBUI.$$('[data-media-field]', scope).forEach(function (root) {
             if (!WBUI.markOnce(root, 'MediaField')) { return; }
-            var pick = root.querySelector('[data-media-pick]');
-            var clear = root.querySelector('[data-media-clear]');
-            var input = root.querySelector('[data-media-input]');
+            var pick = root.querySelector<HTMLElement>('[data-media-pick]');
+            var clear = root.querySelector<HTMLElement>('[data-media-clear]');
+            var input = root.querySelector<HTMLInputElement>('[data-media-input]');
             if (pick) {
                 pick.addEventListener('click', function () {
-                    openModal(function (url, item) { applyValue(root, url, item); });
+                    openModal(function (url, item) { applyValue(root, url as string, item as WBMediaItem | undefined); });
                 });
             }
             if (clear) {
@@ -531,4 +557,4 @@
             renderPreview(root);
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

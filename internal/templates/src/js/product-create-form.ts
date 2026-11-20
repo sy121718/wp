@@ -3,25 +3,25 @@
     'use strict';
     var WBUI = window.WBUI;
 
-    function enhance(form) {
-        var input = form.querySelector('[data-sku-input]');
+    function enhance(form: HTMLFormElement): void {
+        var input = form.querySelector<HTMLInputElement>('[data-sku-input]');
         if (!input || input.dataset.skuEnhanced === '1') return;
         input.dataset.skuEnhanced = '1';
         form.dataset.skuEnhanced = '1';
 
-        var warehouses = Array.from(form.querySelectorAll('[data-warehouse-check]'));
-        var candidates = form.querySelector('[data-sku-candidates]');
-        var track = form.querySelector('[data-track-quantity]');
-        var quantity = form.querySelector('[data-quantity-input]');
-        var priceSwitch = form.querySelector('[data-default-price-switch]');
-        var price = form.querySelector('[data-default-price-input]');
+        var warehouses = Array.from(form.querySelectorAll<HTMLInputElement>('[data-warehouse-check]'));
+        var candidates = form.querySelector<HTMLSelectElement>('[data-sku-candidates]');
+        var track = form.querySelector<HTMLInputElement>('[data-track-quantity]');
+        var quantity = form.querySelector<HTMLInputElement>('[data-quantity-input]');
+        var priceSwitch = form.querySelector<HTMLInputElement>('[data-default-price-switch]');
+        var price = form.querySelector<HTMLInputElement>('[data-default-price-input]');
 
         function syncCandidates() {
             if (!candidates) return;
             var selected = warehouses.filter(function (box) { return box.checked; }).map(function (box) { return box.value; });
-            Array.from(candidates.querySelectorAll('option')).forEach(function (option) {
+            Array.from(candidates.querySelectorAll<HTMLOptionElement>('option')).forEach(function (option) {
                 // 未选择仓库时保留所有候选，默认仓、复用与编码最终均由 Service 判定。
-                option.disabled = selected.length > 0 && selected.indexOf(option.dataset.warehouse) < 0;
+                option.disabled = selected.length > 0 && selected.indexOf(option.dataset.warehouse as string) < 0;
             });
         }
 
@@ -45,9 +45,11 @@
         syncPrice();
     }
 
-    function scan(scope) {
-        if (scope.matches && scope.matches('form[data-product-create-form]')) enhance(scope);
-        scope.querySelectorAll('form[data-product-create-form]').forEach(enhance);
+    function scan(scope: ParentNode) {
+        // 扫描根可能是 Document；只有元素才有 matches。
+        var maybeForm = scope as ParentNode & { matches?: (selector: string) => boolean };
+        if (maybeForm.matches && maybeForm.matches('form[data-product-create-form]')) enhance(scope as HTMLFormElement);
+        scope.querySelectorAll('form[data-product-create-form]').forEach(function (form) { enhance(form as HTMLFormElement); });
     }
 
     WBUI.register(scan);

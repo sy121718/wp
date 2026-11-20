@@ -1,6 +1,20 @@
 // 编辑体验信息属于前端；组件校验与默认属性继续使用生成的契约。
 // 分类展示属于编辑体验：基础分类通用，站点/电商等业务分类由应用注入。
-export let libraryCategories = [
+
+/** 组件库分类：key 用于筛选，title 用于展示。 */
+export interface LibraryCategory {
+    key: string;
+    title: string;
+}
+
+/** 应用注入的体验配置（站点/电商分类与分类清单）。 */
+export interface ExperienceConfig {
+    siteTypes?: string[];
+    commerceTypes?: string[];
+    libraryCategories?: LibraryCategory[];
+}
+
+export let libraryCategories: LibraryCategory[] = [
     { key: 'basic', title: '基础元素' },
     { key: 'interactive', title: '交互展示' },
     { key: 'site', title: '内容与站点' },
@@ -10,15 +24,15 @@ export let libraryCategories = [
     { key: 'all', title: '全部' }
 ];
 
-let siteTypes = new Set();
-let commerceTypes = new Set();
-export function configureExperience(conf) {
+let siteTypes: Set<string> = new Set();
+let commerceTypes: Set<string> = new Set();
+export function configureExperience(conf: ExperienceConfig | null | undefined) {
     conf = conf || {};
     if (Array.isArray(conf.siteTypes)) siteTypes = new Set(conf.siteTypes);
     if (Array.isArray(conf.commerceTypes)) commerceTypes = new Set(conf.commerceTypes);
     if (Array.isArray(conf.libraryCategories)) libraryCategories = conf.libraryCategories;
 }
-const basicElements = {
+const basicElements: Record<string, [string, string]> = {
     'core.container': ['square-dashed', 'div / section'],
     'core.heading': ['heading', 'h1 – h6'],
     'core.text': ['pilcrow', 'p / span'],
@@ -32,22 +46,22 @@ const basicElements = {
     'core.icon': ['shapes', '图标'],
     'core.table': ['table-2', 'table']
 };
-export function categoryOf(type) {
+export function categoryOf(type: string): 'basic' | 'plugins' | 'site' | 'commerce' | 'interactive' {
     if (basicElements[type]) return 'basic';
     if (!type.startsWith('core.')) return 'plugins';
     if (siteTypes.has(type.slice(5))) return 'site';
     if (commerceTypes.has(type.slice(5))) return 'commerce';
     return 'interactive';
 }
-export function initialInspectorTabOf(type) {
+export function initialInspectorTabOf(type: string): string {
     if (type === 'core.container' || type === 'core.spacer') return 'layout';
     return type === 'core.divider' ? 'style' : 'content';
 }
-export function elementAppearance(type) {
+export function elementAppearance(type: string): [string, string] {
     return basicElements[type] || [categoryOf(type) === 'commerce' ? 'blocks' : 'component', ''];
 }
 // 分组由声明保留；页签只是字段的展示位置，不改变字段路径与存储形状。
-export function inspectorTabOf(section, path) {
+export function inspectorTabOf(section: string, path?: string): string {
     path = path || '';
     if (section === 'collection') return 'content';
     if (/^(motion|hover|transform)$/.test(section) || /(^|\.)(interaction|hover|animation|textAnim|textAnimDelay)(\.|$)/.test(path)) return 'motion';

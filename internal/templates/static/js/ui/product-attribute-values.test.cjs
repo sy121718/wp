@@ -6,6 +6,12 @@ const vm = require('node:vm');
 // 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄事件目标
+// （浏览器里恒存在），桩必须挂在同名构造链上，沙箱也要注入这些构造函数。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
+
 // 属性值是嵌套数组：脚本只注册请求对象提供器，发送与响应由写基座/HTMX 负责。
 function setup() {
     const listeners = {window: {}, document: {}};
@@ -13,8 +19,12 @@ function setup() {
         return (name, fn) => { (listeners[surface][name] ||= []).push(fn); };
     }
     function fire(name, target) {
+        // 事件目标按真实元素处理：挂到 HTMLElement 原型链上只影响 instanceof 判定。
+        const evtTarget = typeof target === 'object' && target !== null
+            ? Object.setPrototypeOf(target, DomHTMLElement.prototype)
+            : target;
         for (const surface of ['document']) {
-            for (const fn of listeners[surface][name] || []) fn({target});
+            for (const fn of listeners[surface][name] || []) fn({target: evtTarget});
         }
     }
     function makeFields(values) {
@@ -81,6 +91,7 @@ function setup() {
     // 冒充其中一个，否则两个 provider 的语义会互相覆盖测试。
     const builders = {};
     const sandbox = {
+        Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement,
         window: {WBUI: {writeBase: {registerPayloadBuilder(name, fn) { builders[name] = fn; }}}},
         document: {addEventListener: listen('document')},
         FormData: FakeFormData,

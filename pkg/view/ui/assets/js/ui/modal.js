@@ -4,6 +4,9 @@
   var WBUI = global.WBUI || (global.WBUI = {});
   global.WBUI = WBUI;
   WBUI.controls = WBUI.controls || [];
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function get(ref) {
     if (!ref) {
       return null;
@@ -11,7 +14,7 @@
     if (typeof ref === "string") {
       return document.getElementById(ref);
     }
-    return ref.tagName ? ref : null;
+    return ref instanceof HTMLDialogElement ? ref : null;
   }
   function emit(dlg, kind) {
     dlg.dispatchEvent(new CustomEvent("wbui:modal-" + kind, {
@@ -42,7 +45,7 @@
       return;
     }
     var triggerID = dlg.getAttribute("data-modal-trigger-id");
-    var trigger = triggerID && document.getElementById(triggerID);
+    var trigger = triggerID ? document.getElementById(triggerID) : null;
     if (trigger) {
       trigger.setAttribute("data-modal-open", dlg.id);
       trigger.setAttribute("aria-controls", dlg.id);
@@ -85,7 +88,8 @@
     if (dlg.hasAttribute("open")) {
       return dlg;
     }
-    dlg.__wbuiOpener = opener || (document.activeElement !== document.body ? document.activeElement : null);
+    var active = document.activeElement;
+    dlg.__wbuiOpener = opener instanceof HTMLElement ? opener : active instanceof HTMLElement && active !== document.body ? active : null;
     if (WBUI.scan) {
       WBUI.scan(dlg);
     }
@@ -113,16 +117,17 @@
     emit(dlg, "close");
   }
   document.addEventListener("click", function(e) {
-    if (!e.target || !e.target.closest) {
+    var target = elementOf(e.target);
+    if (!target) {
       return;
     }
-    var opener = e.target.closest("[data-modal-open]");
-    if (opener) {
+    var openerEl = target.closest("[data-modal-open]");
+    if (openerEl) {
       e.preventDefault();
-      open(opener.getAttribute("data-modal-open"), opener);
+      open(openerEl.getAttribute("data-modal-open"), openerEl);
       return;
     }
-    var closer = e.target.closest("[data-modal-close]");
+    var closer = target.closest("[data-modal-close]");
     if (closer) {
       e.preventDefault();
       close(closer.closest("dialog") || closer.getAttribute("data-modal-close"));
@@ -136,7 +141,8 @@
     open(dlg);
   }
   WBUI.register(function(scope) {
-    WBUI.each(WBUI.$$("[data-modal]", scope || document), function(dlg) {
+    WBUI.each(WBUI.$$("[data-modal]", scope || document), function(el) {
+      var dlg = el;
       enhance(dlg);
       autoOpen(dlg);
     });

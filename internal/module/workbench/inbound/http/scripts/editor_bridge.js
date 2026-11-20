@@ -1,4 +1,7 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+function eventElement(target) {
+  return target instanceof Element ? target : null;
+}
 (function() {
   var editorState = { nodes: [], preview: false };
   var WB_SKY_PREFIX = "sky-c-";
@@ -25,28 +28,30 @@
     });
   }
   document.addEventListener("dragstart", function(ev) {
-    if (editorState.preview || ev.target.closest('[data-wb-locked="true"]')) {
+    var el = eventElement(ev.target);
+    if (editorState.preview || !el || el.closest('[data-wb-locked="true"]')) {
       ev.preventDefault();
       return;
     }
-    if (ev.target.closest && ev.target.closest("[data-sky-slot]")) return;
-    var target = ev.target.closest ? ev.target.closest("[data-sky-id]") : null;
-    if (!target) return;
+    if (el.closest("[data-sky-slot]")) return;
+    var target = el.closest("[data-sky-id]");
+    if (!target || !ev.dataTransfer) return;
     ev.dataTransfer.effectAllowed = "move";
-    ev.dataTransfer.setData("application/x-wb-node", target.getAttribute("data-sky-id"));
+    ev.dataTransfer.setData("application/x-wb-node", target.getAttribute("data-sky-id") || "");
     target.style.opacity = "0.4";
     setTimeout(function() {
       target.style.opacity = "";
     }, 0);
   }, true);
   document.addEventListener("dragover", function(ev) {
-    if (editorState.preview || ev.target.closest('[data-wb-locked="true"]')) return;
-    if (ev.target.closest && ev.target.closest("[data-sky-slot]")) {
+    var el = eventElement(ev.target);
+    if (editorState.preview || !el || el.closest('[data-wb-locked="true"]')) return;
+    if (el.closest("[data-sky-slot]")) {
       clearDropMarks();
       dropCtx = null;
       return;
     }
-    var target = ev.target.closest ? ev.target.closest("[data-sky-id]") : null;
+    var target = el.closest("[data-sky-id]");
     clearDropMarks();
     if (!target) return;
     ev.preventDefault();
@@ -67,13 +72,14 @@
     if (editorState.preview) return;
     ev.preventDefault();
     clearDropMarks();
+    if (!ev.dataTransfer) return;
     var componentType = ev.dataTransfer.getData("application/x-wb-component");
     if (componentType) {
       return;
     }
     var nodeID = ev.dataTransfer.getData("application/x-wb-node");
     if (!nodeID) return;
-    var ctx = dropCtx || {};
+    var ctx = dropCtx || { targetID: null, placement: "", inMiddle: false, hasChildren: false };
     dropCtx = null;
     parent.postMessage({
       type: "wb-canvas-drop",
@@ -106,7 +112,8 @@
   document.head.appendChild(style);
   document.addEventListener("click", function(ev) {
     if (editorState.preview) return;
-    var slotEl = ev.target.closest ? ev.target.closest("[data-sky-slot]") : null;
+    var clickEl = eventElement(ev.target);
+    var slotEl = clickEl ? clickEl.closest("[data-sky-slot]") : null;
     if (slotEl) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -119,7 +126,7 @@
       }, location.origin);
       return;
     }
-    var target = ev.target.closest("[data-sky-id]");
+    var target = clickEl ? clickEl.closest("[data-sky-id]") : null;
     if (!target) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -160,18 +167,20 @@
     }
   });
   document.addEventListener("dblclick", function(ev) {
-    if (editorState.preview || ev.target.closest('[data-wb-locked="true"]')) return;
-    if (ev.target.closest && ev.target.closest("[data-sky-slot]")) return;
-    var target = ev.target.closest("[data-sky-id]");
-    if (!target) return;
-    if (!/^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(target.tagName) || target.querySelector("[data-sky-id]")) return;
+    var dblEl = eventElement(ev.target);
+    if (editorState.preview || !dblEl || dblEl.closest('[data-wb-locked="true"]')) return;
+    if (dblEl.closest("[data-sky-slot]")) return;
+    var found = dblEl.closest("[data-sky-id]");
+    if (!found) return;
+    if (!/^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(found.tagName) || found.querySelector("[data-sky-id]")) return;
+    const target = found;
     ev.preventDefault();
     ev.stopPropagation();
     if (target.isContentEditable) return;
     var originalHTML = target.innerHTML;
     var originalText = target.textContent;
     var selection = window.getSelection();
-    var originalRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    var originalRange = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
     var finished = false;
     target.setAttribute("contenteditable", "plaintext-only");
     target.setAttribute("draggable", "false");
@@ -179,8 +188,10 @@
     var range = document.createRange();
     range.selectNodeContents(target);
     var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
     target.classList.add("wb-editing");
     function finish(save) {
       if (finished) return;
@@ -198,7 +209,7 @@
         }, location.origin);
       } else {
         target.innerHTML = originalHTML;
-        if (originalRange) {
+        if (originalRange && selection) {
           try {
             selection.removeAllRanges();
             selection.addRange(originalRange);
@@ -232,8 +243,10 @@
     }
   }
   document.addEventListener("contextmenu", function(ev) {
-    if (editorState.preview || ev.target.closest('[data-wb-locked="true"]')) return;
-    var slotHit = ev.target.closest ? ev.target.closest("[data-sky-slot]") : null;
+    var ctxEl = eventElement(ev.target);
+    if (!ctxEl) return;
+    if (editorState.preview || ctxEl.closest('[data-wb-locked="true"]')) return;
+    var slotHit = ctxEl.closest("[data-sky-slot]");
     closeCtxMenu();
     if (slotHit) {
       ev.preventDefault();
@@ -247,7 +260,7 @@
       }, location.origin);
       return;
     }
-    var target = ev.target.closest("[data-sky-id]");
+    var target = ctxEl.closest("[data-sky-id]");
     if (!target) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -335,7 +348,7 @@
     quickBar.style.display = "flex";
     quickBar.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - quickBar.offsetWidth)) + "px";
     quickBar.style.top = Math.max(0, rect.top - 30) + window.scrollY + "px";
-    quickBar.setAttribute("data-target-id", el.getAttribute("data-sky-id"));
+    quickBar.setAttribute("data-target-id", el.getAttribute("data-sky-id") || "");
     var info = editorState.nodes.find(function(node) {
       return node.id === el.getAttribute("data-sky-id");
     });
@@ -428,14 +441,15 @@
     });
     editorState.nodes.forEach(function(node) {
       document.querySelectorAll('[data-sky-id="' + node.id + '"]').forEach(function(element) {
-        element.dataset.wbLocked = String(node.locked);
-        element.dataset.wbHidden = String(node.hidden);
-        element.draggable = !editorState.preview && !node.locked;
+        var el = element;
+        el.dataset.wbLocked = String(node.locked);
+        el.dataset.wbHidden = String(node.hidden);
+        el.draggable = !editorState.preview && !node.locked;
         element.classList.toggle("wb-empty-container", node.type === "core.container" && !element.querySelector("[data-sky-id]") && !element.textContent.trim());
         element.classList.toggle("wb-selected", !editorState.preview && node.id === editorState.selectedId);
       });
     });
-    var selected = editorState.selectedId && document.querySelector('[data-sky-id="' + editorState.selectedId + '"]');
+    var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
     if (!editorState.preview && selected && selected.dataset.wbLocked !== "true") positionQuickBar(selected);
     else quickBar.style.display = "none";
     if (editorState.preview) {

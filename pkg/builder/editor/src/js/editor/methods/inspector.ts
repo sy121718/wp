@@ -5,14 +5,76 @@ import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.j
 import { fillInspectorSlots, inlineSlots, renderInspectorExtras, sectionFor } from './controls/misc.js';
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
+import type { InspectorContext } from '../actions.js';
 import { get, set } from './controls/base.js';
+import type { ControlContext } from './controls/base.js';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
+import type { ComponentNode } from '../contracts.js';
+import type { EditorInstance } from '../instance.js';
+
+/** 宿主提供的检查器扩展：片段渲染与菜单项创建（EditorHost 索引签名下的实际形状）。 */
+interface NavigationItem {
+    id?: string;
+    label?: string;
+    title?: string;
+}
+
+interface InspectorHost {
+    fetchInspector(wb: EditorInstance, node: ComponentNode): Promise<string> | string;
+    createNavigation(
+        wb: EditorInstance,
+        item: { title: string; path: string; kind: string },
+    ): Promise<NavigationItem | null> | NavigationItem | null;
+}
+
+/** 检查器面板根：除常规 HTMLElement 外，运行时还挂了 focusout / composition 处理器字段。 */
+type InspectorPanel = HTMLElement & {
+    onfocusout: ((this: GlobalEventHandlers, ev: FocusEvent) => void) | null;
+    oncompositionstart: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
+    oncompositionend: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
+};
+
+/** 被提交的字段元素：表单控件成员与带 data-wb-path 的包裹元素共用的并集形状。 */
+interface FieldElement extends HTMLElement {
+    type: string;
+    value: string;
+    /** 仅 checkbox 有；读之前先判断 type。 */
+    checked?: boolean;
+    validity?: ValidityState | null;
+}
+
+/**
+ * 本模块方法的实现签名（节点/面板形状与实例接口的窄声明不同）：
+ * 片段端点实际收面板元素、编排入口收控件上下文、创建菜单项走宿主扩展。
+ *
+ * 必须列全本模块的方法：漏列的方法不会从 EditorInstance 的 Omit 里剔除，
+ * 实例装配时会被认为「没人实现它」。
+ */
+interface InspectorOverrides {
+    invalidateInspector(): void;
+    fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void): void;
+    arrangeInspector(ctx: ControlContext): void;
+    bindInspectorHtmx(): void;
+    refreshFieldHints(): void;
+    applyLinkedFields(changedPath: string): boolean;
+    syncInspector(): void;
+}
+
+/** 内部状态的实际形状：_inspectorNode 运行时是「上回渲染的节点对象或 null」，接口里声明为 string。 */
+interface InspectorState {
+    _inspectorNode: ComponentNode | null;
+}
+
+/** 方法体里的 this：实例 + 本模块的宽签名 + 宿主注入的工程上下文（无工程时返回空）。 */
+type InspectorThis = Omit<EditorInstance, keyof InspectorOverrides | '_inspectorNode'> & InspectorOverrides & InspectorState & {
+    contextProjectId?: () => string | null;
+};
 
 export const inspectorMethods = {
             // 撤销替换了节点对象：先废止请求与旧控件，再读取新快照。
-            invalidateInspector() {
+            invalidateInspector(): void {
                 this._inspectorReq = (this._inspectorReq || 0) + 1;
-                var panel = document.getElementById('inspector-panel');
+                var panel = document.getElementById('inspector-panel') as InspectorPanel | null;
                 if (!panel) return;
                 panel.onchange = null;
                 panel.oninput = null;
@@ -26,12 +88,14 @@ export const inspectorMethods = {
             // 说明：面板/结构树/设置的 HTML 全部由服务端渲染（fragments/*），客户端只做
             // 「值回写 + 事件委托」。旧的前端渲染路径已删除，故不再有 htmx 开关。
             // fetchInspectorPanel 拉取服务端渲染的面板片段并填入面板（done 回调在片段就绪后执行）。
-            fetchInspectorPanel(node, panel, done) {
+            fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void): void {
                 var self = this;
                 // 请求序号：快速切换页签/节点时丢弃过期响应（否则后发先至会显示错页签内容）。
                 var seq = (this._inspectorReq = (this._inspectorReq || 0) + 1);
                 // 检查器片段由宿主端点渲染（组件 schema、工程实体选项与文案都属于应用）。
-                Promise.resolve(getHost().fetchInspector(self, node)).then(function (html) {
+                // 局部变量仍是同一个宿主对象：方法调用保持原接收者，不改运行时语义。
+                var host = getHost() as unknown as InspectorHost;
+                Promise.resolve(host.fetchInspector(self as unknown as EditorInstance, node)).then(function (html) {
                     if (seq !== self._inspectorReq) return;   // 过期响应：丢弃
                     // morph 替换：未变节点（输入框/展开的分组）原地保留，滚动位置与焦点不复位。
                     morphHTML(panel, html);
@@ -52,56 +116,56 @@ export const inspectorMethods = {
                     morphHTML(panel, '<p class="wb-empty">面板加载失败</p>');
                 });
             },
-            arrangeInspector(ctx) {
+            arrangeInspector(ctx: ControlContext): void {
                 var panel = ctx.panel;
                 var tab = this.tab;
-                Array.from(panel.querySelectorAll('[data-wb-section]')).forEach(function (group) {
+                Array.from(panel.querySelectorAll<HTMLElement>('[data-wb-section]')).forEach(function (group) {
                     var section = group.dataset.wbSection;
                     if (section === 'collection') {
                         var summary = group.querySelector('summary');
                         var count = summary && summary.querySelector('.wb-group-count');
                         if (summary) { summary.textContent = '数据源'; if (count) summary.appendChild(count); }
                     }
-                    Array.from(group.children).forEach(function (field) {
+                    Array.from(group.children as HTMLCollectionOf<HTMLElement>).forEach(function (field) {
                         if (field.tagName === 'SUMMARY') return;
-                        var input = field.matches('[data-wb-path]') ? field : field.querySelector('[data-wb-path]');
+                        var input = field.matches('[data-wb-path]') ? field : field.querySelector<HTMLElement>('[data-wb-path]');
                         var path = field.dataset.wbSlot || (input && input.dataset.wbPath) || '';
-                        var destination = inspectorTabOf(section, path);
-                        if (destination === inspectorTabOf(section)) return;
-                        var labels = { layout: '尺寸与布局', motion: '动效与交互', style: '基础样式', content: '内容' };
+                        var destination = inspectorTabOf(section || '', path);
+                        if (destination === inspectorTabOf(section || '')) return;
+                        var labels: Record<string, string> = { layout: '尺寸与布局', motion: '动效与交互', style: '基础样式', content: '内容' };
                         var target = sectionFor(ctx, destination, labels[destination]);
                         target.open = true;
                         target.appendChild(field);
                     });
                 });
-                panel.querySelectorAll('[data-wb-section]').forEach(function (group) {
-                    if (inspectorTabOf(group.dataset.wbSection) !== tab || group.children.length < 2) group.remove();
+                panel.querySelectorAll<HTMLElement>('[data-wb-section]').forEach(function (group) {
+                    if (inspectorTabOf(group.dataset.wbSection || '') !== tab || group.children.length < 2) group.remove();
                 });
             },
-            bindInspectorHtmx() {
-                var panel = document.getElementById('inspector-panel');
+            bindInspectorHtmx(): void {
+                var panel = document.getElementById('inspector-panel') as InspectorPanel | null;
                 if (!panel) return;
                 var self = this;
                 var boundNode = self.findNode(self.selectedId);
-                var composing = new WeakSet();
-                function setPath(path, value) {
-                    var node = self.findNode(self.selectedId);
+                var composing = new WeakSet<Element>();
+                function setPath(path: string, value: unknown): void {
+                    var node = self.findNode(self.selectedId) as unknown as Record<string, unknown> | null;
                     if (!node) return;
                     var parts = ('props.' + path).split('.');
-                    var target = node;
+                    var target: Record<string, unknown> = node;
                     for (var i = 0; i < parts.length - 1; i++) {
                         if (!target[parts[i]]) target[parts[i]] = {};
-                        target = target[parts[i]];
+                        target = target[parts[i]] as Record<string, unknown>;
                     }
                     target[parts[parts.length - 1]] = value;
                 }
-                function commit(el, numericInput) {
-                    if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel.contains(el)) return;
+                function commit(el: FieldElement, numericInput?: boolean): void {
+                    if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(el)) return;
                     if (composing.has(el)) return;
                     var path = el.getAttribute('data-wb-path');
                     if (!path) return;
                     var kind = el.getAttribute('data-wb-kind') || 'text';
-                    var value;
+                    var value: unknown;
                     if (el.type === 'checkbox') { value = el.checked; }
                     else if (kind === 'number') {
                         // 不改写正在输入的空值、负号、小数或 IME 中间态。
@@ -111,14 +175,14 @@ export const inspectorMethods = {
                         value = el.value === '' ? '' : Number(el.value);
                         if (value !== '' && !Number.isFinite(value)) return;
                         // input 已同步的值不再因 change / focusout 重复入历史。
-                        if (get({ node: boundNode }, 'props.' + path) === value) return;
+                        if (get({ node: boundNode } as ControlContext, 'props.' + path) === value) return;
                     }
-                    else if (kind === 'mediaList') { value = el.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+                    else if (kind === 'mediaList') { value = (el.value as string).split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
                     else if (kind === 'multientityref') {
                         // 勾选项拼成逗号分隔 id 串（EDT-007）：与手写格式一致，
                         // 存储格式与构建期解析都不动，换的只是编辑方式。
-                        var picked = [];
-                        Array.prototype.slice.call(el.querySelectorAll('input[data-wb-ref]')).forEach(function (box) {
+                        var picked: Array<string | null> = [];
+                        Array.prototype.slice.call(el.querySelectorAll<HTMLInputElement>('input[data-wb-ref]')).forEach(function (box) {
                             if (box.checked) picked.push(box.getAttribute('data-wb-ref'));
                         });
                         value = picked.join(',');
@@ -126,10 +190,11 @@ export const inspectorMethods = {
                     else if (kind === 'rangelist') {
                         // 逐行拼回 `a-b,c-d,N+`：上限留空即「以上」。
                         // 起值为空的行直接跳过 —— 那是作者正在输入的中间态，不该被写成档位。
-                        var ranges = [];
-                        Array.prototype.slice.call(el.querySelectorAll('.wb-range-row')).forEach(function (row) {
-                            var lo = row.querySelector('[data-wb-range="min"]');
-                            var hi = row.querySelector('[data-wb-range="max"]');
+                        var ranges: string[] = [];
+                        var rangeRows = Array.prototype.slice.call(el.querySelectorAll<HTMLElement>('.wb-range-row')) as HTMLElement[];
+                        rangeRows.forEach(function (row) {
+                            var lo = row.querySelector<HTMLInputElement>('[data-wb-range="min"]');
+                            var hi = row.querySelector<HTMLInputElement>('[data-wb-range="max"]');
                             var min = lo ? lo.value.trim() : '';
                             var max = hi ? hi.value.trim() : '';
                             if (!min) return;
@@ -149,19 +214,19 @@ export const inspectorMethods = {
                 }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
                 panel.onchange = function (e) {
-                    var el = e.target && e.target.closest ? e.target.closest('[data-wb-path]') : null;
-                    if (el && panel.contains(el)) commit(el);
+                    var el = e.target && (e.target as Element).closest ? (e.target as Element).closest<FieldElement>('[data-wb-path]') : null;
+                    if (el && panel!.contains(el)) commit(el);
                 };
                 // 数值字段不能只等 change：有效输入立即进入草稿，结束编辑只补交未同步的值。
                 // 原生字段共用此入口，不在商品列表等组件内另绑一份事件。
-                function numberField(e) {
-                    var el = e.target;
+                function numberField(e: Event): FieldElement | null {
+                    var el = e.target as FieldElement | null;
                     return el && el.getAttribute && el.getAttribute('data-wb-kind') === 'number'
                         && el.hasAttribute('data-wb-path') ? el : null;
                 }
                 panel.oninput = function (e) {
                     var el = numberField(e);
-                    if (el && !e.isComposing) commit(el, true);
+                    if (el && !(e as InputEvent).isComposing) commit(el, true);
                 };
                 panel.onfocusout = function (e) {
                     var el = numberField(e);
@@ -181,27 +246,28 @@ export const inspectorMethods = {
                 // 契约，权限点沿用 navigation:create）：客户端只负责把返回的新项塞进当前字段。
                 // 为什么不在本地先占位、保存时再建 —— 那样一次保存会带上两处写，失败时
                 // 「菜单项建了、页面没存」这种半截状态没人能收拾。
-                function createNav(btn) {
-                    var box = btn.closest('[data-wb-nav-new]');
+                function createNav(btn: HTMLButtonElement): void {
+                    var box = btn.closest<HTMLElement>('[data-wb-nav-new]');
                     if (!box) return;
                     var fieldKey = box.getAttribute('data-wb-nav-new');
-                    var titleEl = box.querySelector('[data-wb-nav-field="title"]');
-                    var pathEl = box.querySelector('[data-wb-nav-field="path"]');
-                    var kindEl = box.querySelector('[data-wb-nav-field="kind"]');
-                    var msg = box.querySelector('[data-wb-nav-msg]');
+                    var titleEl = box.querySelector<HTMLInputElement>('[data-wb-nav-field="title"]');
+                    var pathEl = box.querySelector<HTMLInputElement>('[data-wb-nav-field="path"]');
+                    var kindEl = box.querySelector<HTMLInputElement>('[data-wb-nav-field="kind"]');
+                    var msg = box.querySelector<HTMLElement>('[data-wb-nav-msg]');
                     var title = titleEl ? titleEl.value.trim() : '';
                     var path = pathEl ? pathEl.value.trim() : '';
                     var kind = kindEl ? kindEl.value : 'header';
-                    function say(text) { if (msg) msg.textContent = text || ''; }
+                    function say(text: string): void { if (msg) msg.textContent = text || ''; }
                     if (!self.contextProjectId || !self.contextProjectId()) { say('当前文档没有站点工程上下文，无法新建菜单项。'); return; }
                     if (!title || !path) { say('标题与链接都要填。'); return; }
                     btn.disabled = true;
                     say('');
                     // 菜单项创建是宿主业务写操作（权限与实体校验在应用）；工具只接返回的实体事实。
-                    Promise.resolve(getHost().createNavigation(self, { title: title, path: path, kind: kind })).then(function (item) {
+                    var host = getHost() as unknown as InspectorHost;
+                    Promise.resolve(host.createNavigation(self as unknown as EditorInstance, { title: title, path: path, kind: kind })).then(function (item) {
                         btn.disabled = false;
                         if (!item || !item.id) { say('新建失败，请稍后重试。'); return; }
-                        var sel = panel.querySelector('select[data-wb-path="' + fieldKey + '"]');
+                        var sel = panel!.querySelector<HTMLSelectElement>('select[data-wb-path="' + fieldKey + '"]');
                         if (!sel) return;
                         var opt = document.createElement('option');
                         opt.value = item.id;
@@ -211,18 +277,19 @@ export const inspectorMethods = {
                         if (titleEl) titleEl.value = '';
                         if (pathEl) pathEl.value = '';
                         commit(sel);
-                    }).catch(function (error) {
+                    }).catch(function (error: { message?: string } | null) {
                         btn.disabled = false;
                         say((error && error.message) || '新建失败，请稍后重试。');
                     });
                 }
                 panel.onclick = function (e) {
-                    var pick = e.target && e.target.closest ? e.target.closest('[data-wb-media-pick]') : null;
+                    var target = e.target as Element | null;
+                    var pick = target && target.closest ? target.closest<HTMLElement>('[data-wb-media-pick]') : null;
                     if (pick) {
-                        var key = pick.getAttribute('data-wb-media-pick');
-                        var input = panel.querySelector('[data-wb-path="' + key + '"]');
-                        self.openMediaPicker(function (url) {
-                            if (self.findNode(self.selectedId) !== boundNode || !input || !panel.contains(input)) return;
+                        var key = pick.getAttribute('data-wb-media-pick') as string;
+                        var input = panel!.querySelector<HTMLInputElement>('[data-wb-path="' + key + '"]');
+                        self.openMediaPicker!(function (url) {
+                            if (self.findNode(self.selectedId) !== boundNode || !input || !panel!.contains(input)) return;
                             if (input) input.value = url;
                             self.snapshot();
                             setPath(key, url);
@@ -230,22 +297,22 @@ export const inspectorMethods = {
                         });
                         return;
                     }
-                    var create = e.target && e.target.closest ? e.target.closest('[data-wb-nav-create]') : null;
+                    var create = target && target.closest ? target.closest<HTMLButtonElement>('[data-wb-nav-create]') : null;
                     if (create) { e.preventDefault(); createNav(create); }
                 };
             },
             // refreshFieldHints 提交后按模型刷新联动提示（值补全 → 提示立刻消失）。
-            refreshFieldHints() {
+            refreshFieldHints(): void {
                 var panel = document.getElementById('inspector-panel');
                 var node = this.findNode(this.selectedId);
                 if (!panel || !node) return;
-                refreshFieldHints({ panel: panel, node: node, self: this });
+                refreshFieldHints({ panel: panel, node: node, self: this as unknown as EditorInstance });
             },
 
             // applyLinkedFields 字段联动落地：声明在 core.js 的 WB_FIELD_LINKS（唯一实现），
             // 两条提交路径（本文件 bindInspectorHtmx.commit 与 controls/base.js commit）
             // 都在写入源字段后调用它，避免各写一份联动逻辑。返回 true 表示有改写。
-            applyLinkedFields(changedPath) {
+            applyLinkedFields(changedPath: string): boolean {
                 var node = this.findNode(this.selectedId);
                 if (!node) return false;
                 var patch = wbLinkedPatch(node, changedPath);
@@ -253,16 +320,16 @@ export const inspectorMethods = {
                 var touched = false;
                 patch.forEach(function (l) {
                     if (!l.changed) return;
-                    set({ node: node }, l.path, l.value);
+                    set({ node: node } as ControlContext, l.path, l.value);
                     touched = true;
                 });
                 return touched;
             },
 
             // ---------------- 可视化属性检查器（docs/02-C3 schema 驱动） ----------------
-            syncInspector() {
+            syncInspector(): void {
                 var activeTab = this.tab;
-                document.querySelectorAll('.wb-tabs [data-tab]').forEach(function (button) {
+                document.querySelectorAll<HTMLElement>('.wb-tabs [data-tab]').forEach(function (button) {
                     var selected = button.dataset.tab === activeTab;
                     button.classList.toggle('is-active', selected);
                     button.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -270,7 +337,7 @@ export const inspectorMethods = {
                 // 注意：服务端片段就绪后的填充依赖下方闭包控件函数（函数声明会提升）——
                 // htmx 路径要用同一批闭包控件函数填充 slot，提前 return 会导致面板控件为空。
                 // 说明：控件函数已按功能拆分到 methods/controls/*，统一通过 ctx 传递面板/节点/实例。
-                var panel = document.getElementById('inspector-panel');
+                var panel = document.getElementById('inspector-panel') as InspectorPanel | null;
                 if (!panel) return;
                 var node = this.findNode(this.selectedId);
                 var self = this;
@@ -294,7 +361,7 @@ export const inspectorMethods = {
                 // 简单字段由服务端渲染（fragments/inspector_panel）；增强字段（取色器/
                 // 联动锁/媒体选择等）由服务端输出 slot，这里用既有控件函数就地填充。
                 // 旧「schema → DOM」渲染路径已删除，此处是唯一入口。
-                var ctx = { panel: panel, node: node, self: self };
+                var ctx: ControlContext = { panel: panel, node: node, self: self as unknown as EditorInstance };
                 // 展开态搬运：morph 会整体替换客户端创建的下拉子树（服务端片段里没有它），
                 // 不在这里记录，重渲染就等于把用户刚点开的下拉强行收起。
                 var openSelectKeys = window.WBUI && window.WBUI.select ? window.WBUI.select.openKeys(panel) : [];
@@ -306,23 +373,24 @@ export const inspectorMethods = {
                     // 原生字段与复杂字段使用同一个公共下拉。
                     upgradeNativeSelects(ctx);
                     renderInspectorExtras(ctx);
-                    renderHeadingLink(ctx);
-                    renderActionTargets(ctx, meta);
-                    panel.querySelectorAll('.wb-field').forEach(function (field, index) {
+                    renderHeadingLink(ctx as unknown as InspectorContext);
+                    renderActionTargets(ctx as unknown as InspectorContext, meta);
+                    // 闭包里沿用 ctx.panel：与闭包外收窄过的 panel 是同一个元素。
+                    ctx.panel.querySelectorAll<HTMLElement>('.wb-field').forEach(function (field, index) {
                         var label = field.querySelector('label');
-                        var input = field.querySelector('input:not([type=hidden]), textarea, select');
+                        var input = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input:not([type=hidden]), textarea, select');
                         if (!label || !input || input.type === 'checkbox') return;
                         var path = input.dataset.wbPath || field.dataset.wbSlot || '';
-                        if (label.textContent.trim() === path) label.textContent = controlLabel(path);
-                        input.id = 'wb-field-' + node.id + '-' + index;
+                        if ((label.textContent || '').trim() === path) label.textContent = controlLabel(path);
+                        input.id = 'wb-field-' + node!.id + '-' + index;
                         label.htmlFor = input.id;
-                        input.setAttribute('aria-label', label.textContent.trim());
+                        input.setAttribute('aria-label', (label.textContent || '').trim());
                     });
                     // 联动后仍非法的字段给出就地提示（如 native 动作缺号码）。
                     renderFieldHints(ctx);
-                    window.WBUI.select.restoreOpen(panel, openSelectKeys);
+                    window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
                     self.bindInspectorHtmx();
                 });
             },
 
-};
+} as Pick<EditorInstance, never> & InspectorOverrides & ThisType<InspectorThis>;

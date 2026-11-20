@@ -19,10 +19,10 @@
     return el;
   }
   function dismiss(el) {
-    if (!el || el.__wbToastLeaving) {
+    if (!el || el.dataset["wbToastLeaving"] === "1") {
       return;
     }
-    el.__wbToastLeaving = true;
+    el.dataset["wbToastLeaving"] = "1";
     el.classList.add("is-leaving");
     global.setTimeout(function() {
       if (el.parentNode) {
@@ -66,8 +66,8 @@
     }
     return el;
   }
-  WBUI.toast = toast;
-  WBUI.toast.dismiss = dismiss;
+  var api = Object.assign(toast, { dismiss });
+  WBUI.toast = api;
   WBUI.register(function() {
   });
 })(window);

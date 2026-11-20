@@ -45,8 +45,8 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS) {
       var inp = document.createElement("input");
       inp.type = "text";
       inp.placeholder = "—";
-      var raw = get(ctx, prefix + cn[0]);
-      raw = raw == null ? "" : String(raw);
+      var stored = get(ctx, prefix + cn[0]);
+      var raw = stored == null ? "" : String(stored);
       var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
       inp.value = m ? m[1] : raw;
       if (m && m[2]) unit = m[2];

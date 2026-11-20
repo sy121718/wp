@@ -11,7 +11,7 @@
       } catch (e) {
       }
     }
-    var input = document.getElementById(el.getAttribute("input"));
+    var input = document.getElementById(String(el.getAttribute("input")));
     return input ? input.value : "";
   }
   function render(frame, editors) {
@@ -22,8 +22,9 @@
     frame.srcdoc = BASE_HEAD + html + BASE_TAIL;
   }
   function init() {
-    var frame = document.getElementById("article-live-preview");
-    if (!frame) return;
+    const host = document.getElementById("article-live-preview");
+    if (!host) return;
+    const frame = host;
     var editors = Array.prototype.slice.call(document.querySelectorAll("trix-editor"));
     if (!editors.length) return;
     var timer = null;

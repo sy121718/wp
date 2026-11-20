@@ -5,6 +5,7 @@
   if (SRE.table) {
     return;
   }
+  var TRIM_SPACE_RE = /^\s+|\s+$/g;
   function maxColumns(rows) {
     var n = 1;
     for (var i = 0; i < rows.length; i++) {
@@ -16,7 +17,7 @@
   }
   function normalize(data) {
     var rows = data && data.rows || [];
-    var cols = Math.max(1, Math.min(12, parseInt(data && data.cols, 10) || maxColumns(rows)));
+    var cols = Math.max(1, Math.min(12, parseInt(String(data && data.cols), 10) || maxColumns(rows)));
     var out = [];
     for (var i = 0; i < rows.length; i++) {
       var row = [];
@@ -61,7 +62,7 @@
         { name: "cols", label: "列数", type: "number", value: 3, min: 1, max: 12 }
       ],
       onSubmit: function(values) {
-        var att = attachmentFor(emptyPayload(values.rows || 3, values.cols || 3));
+        var att = attachmentFor(emptyPayload(Number(values.rows || 3), Number(values.cols || 3)));
         if (att && editorController) {
           editorController.insertAttachment(att);
         }
@@ -128,7 +129,7 @@
         }
       ],
       onSubmit: function(values) {
-        var headerOn = String(values.header || "").replace(/^\s+|\s+$/g, "") !== "";
+        var headerOn = String(values.header || "").replace(TRIM_SPACE_RE, "") !== "";
         var headerCells = splitCells(values.header);
         var rows = [];
         if (headerOn) {
@@ -136,7 +137,7 @@
         }
         var bodyLines = String(values.body || "").split("\n");
         for (var i2 = 0; i2 < bodyLines.length; i2++) {
-          if (!bodyLines[i2].replace(/^\s+|\s+$/g, "")) {
+          if (!bodyLines[i2].replace(TRIM_SPACE_RE, "")) {
             continue;
           }
           rows.push(splitCells(bodyLines[i2]));
@@ -150,7 +151,7 @@
   }
   function splitCells(line) {
     return String(line == null ? "" : line).split("|").map(function(cell) {
-      return cell.replace(/^\s+|\s+$/g, "");
+      return cell.replace(TRIM_SPACE_RE, "");
     });
   }
   function hydrate(tableEl) {
@@ -164,7 +165,7 @@
       }
       var row = [];
       for (var j = 0; j < cells.length; j++) {
-        row.push(String(cells[j].textContent || "").replace(/^\s+|\s+$/g, ""));
+        row.push(String(cells[j].textContent || "").replace(TRIM_SPACE_RE, ""));
       }
       if (!rows.length && trs[i].querySelector("th")) {
         header = true;

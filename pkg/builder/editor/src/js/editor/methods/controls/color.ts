@@ -1,13 +1,17 @@
 // editor/methods/controls/color.js — 颜色控件（从 methods/inspector.js 提取）。
 
 import { wbColorPicker } from '../../core.js';
+import type { ColorPickerOptions } from '../../core.js';
 import { commit, get } from './base.js';
+import type { ControlContext } from './base.js';
+import type { ComponentNode, Control } from '../../contracts.js';
 
 // cssPropOf 由字段路径推断要读取的计算样式属性。
 //
 // 只做提示用，认不出来就返回空（不猜、不报错）。
-function cssPropOf(path) {
-    var key = String(path || '').split('.').pop().toLowerCase();
+function cssPropOf(path: string | null | undefined): string {
+    var key = String(path || '').split('.').pop();
+    key = (key || '').toLowerCase();
     if (key.indexOf('background') === 0 || key === 'bg' || key === 'bgcolor') return 'bg';
     if (key.indexOf('border') === 0) return 'border-color';
     if (key === 'color' || key === 'textcolor' || key === 'fill' || key === 'stroke') return 'color';
@@ -20,12 +24,12 @@ function cssPropOf(path) {
 // getComputedStyle 拿到的是已经算完的最终值 —— 主题、页面级覆盖、组件自身 CSS 全都算进去了，
 // 而令牌映射表既不完备（各组件字段名不同）也会随主题结构变化而失真。
 // 背景色要沿祖先上溯到第一个不透明的元素，否则组件外层没有底色时只会显示 transparent。
-function effectiveColorOf(node, path) {
+function effectiveColorOf(node: ComponentNode | null | undefined, path: string): string {
     if (!node || !node.id) return '';
-    var frame = document.getElementById('wb-canvas');
+    var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
     var win = frame && frame.contentWindow;
-    var doc = win && win.contentDocument;
-    if (!doc) return '';
+    var doc = win && (win as Window & { contentDocument?: Document | null }).contentDocument;
+    if (!win || !doc) return '';
     var el = doc.querySelector('.sky-c-' + node.id);
     if (!el) return '';
     var kind = cssPropOf(path);
@@ -36,7 +40,7 @@ function effectiveColorOf(node, path) {
     }
     // border-color：沿自身向上找第一条可见边框。
     if (kind === 'border-color') {
-        var cur = el;
+        var cur: Element | null = el;
         while (cur) {
             var s = win.getComputedStyle(cur);
             if (s.borderTopWidth && parseFloat(s.borderTopWidth) > 0) {
@@ -46,7 +50,7 @@ function effectiveColorOf(node, path) {
         }
         return '';
     }
-    var node2 = el;
+    var node2: Element | null = el;
     while (node2) {
         var bg = win.getComputedStyle(node2).backgroundColor;
         if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') return bg;
@@ -60,23 +64,25 @@ function effectiveColorOf(node, path) {
 // 属性为空 = 继承：此时把画布上当前生效的颜色显示出来（含"继承"小字提示），
 // 只作展示不写模型 —— 用户改一下才落到组件属性上。
 // 否则从组件面板拖出来的组件颜色字段是空框，看起来像"没应用主题"。
-export function colorControl(ctx, label, path, ctl) {
+export function colorControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var raw = get(ctx, path);
     var empty = raw == null || String(raw).trim() === '';
     var inherited = empty ? effectiveColorOf(ctx.node, path) : '';
     // 内联取色器：拖动时 150ms 防抖提交（实时预览），松手/输入结束立即提交。
-    var cpTimer = null;
-    var picker = wbColorPicker({
+    var cpTimer: ReturnType<typeof setTimeout> | null = null;
+    var options: ColorPickerOptions = {
         value: empty ? '' : String(raw),
-        placeholder: inherited ? '继承 ' + inherited : undefined,
         onInput: function (v, final) {
             if (cpTimer) { clearTimeout(cpTimer); cpTimer = null; }
             if (final) { commit(ctx, path, v); return; }
             cpTimer = setTimeout(function () { cpTimer = null; commit(ctx, path, v); }, 150);
         }
-    });
+    };
+    // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
+    if (inherited) { options.placeholder = '继承 ' + inherited; }
+    var picker = wbColorPicker(options);
     wrap.appendChild(picker);
     if (inherited) {
         var hint = document.createElement('div'); hint.className = 'wb-field-hint';

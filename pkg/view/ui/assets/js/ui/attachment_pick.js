@@ -2,6 +2,9 @@
 (function(global) {
   "use strict";
   var WBUI = global.WBUI || (global.WBUI = {});
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function cellsOf(root) {
     var grid = root.querySelector("[data-attach-grid]");
     return grid ? Array.prototype.slice.call(grid.querySelectorAll("[data-attach-cell]")) : [];
@@ -11,8 +14,9 @@
     if (!box) {
       return;
     }
-    var name = box.getAttribute("data-attach-name") || "attachmentIds";
-    box.innerHTML = "";
+    var valuesBox = box;
+    var name = valuesBox.getAttribute("data-attach-name") || "attachmentIds";
+    valuesBox.innerHTML = "";
     cellsOf(root).forEach(function(cell) {
       var id = cell.getAttribute("data-id");
       if (!id) {
@@ -22,7 +26,7 @@
       input.type = "hidden";
       input.name = name;
       input.value = id;
-      box.appendChild(input);
+      valuesBox.appendChild(input);
     });
   }
   function syncEmpty(root) {
@@ -118,7 +122,8 @@
         });
       }
       root.addEventListener("click", function(e) {
-        var del = e.target && e.target.closest ? e.target.closest("[data-attach-remove]") : null;
+        var target = elementOf(e.target);
+        var del = target && target.closest ? target.closest("[data-attach-remove]") : null;
         if (!del) {
           return;
         }

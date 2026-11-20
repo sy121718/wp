@@ -47,10 +47,11 @@
     return work;
   }
   function refresh(el) {
+    var target = el;
     var render = views[el.getAttribute("data-site-view")];
     if (!render || !el.isConnected) return Promise.resolve();
-    var generation = (el._siteGeneration || 0) + 1;
-    el._siteGeneration = generation;
+    var generation = (target._siteGeneration || 0) + 1;
+    target._siteGeneration = generation;
     el.setAttribute("aria-busy", "true");
     return Promise.resolve().then(function() {
       var name = el.getAttribute("data-site-view");
@@ -69,29 +70,30 @@
       var url = endpoint(el.getAttribute("data-site-read"));
       if (url !== sessionURL && !global.WPSiteSession?.csrfToken && global.document.querySelector?.('[data-write-session="visitor"]')) {
         return request(sessionURL).then(function() {
-          if (el.isConnected && el._siteGeneration === generation && !global.WPSitePreview?.active) return request(url);
+          if (el.isConnected && target._siteGeneration === generation && !global.WPSitePreview?.active) return request(url);
         });
       }
       return request(url);
     }).then(function(data) {
-      if (!el.isConnected || el._siteGeneration !== generation) return;
+      if (!el.isConnected || target._siteGeneration !== generation) return;
       if (global.WPSitePreview && global.WPSitePreview.active) return;
       render(el, data);
       el.removeAttribute("data-site-error");
       el.dispatchEvent(new CustomEvent("site:data", { bubbles: true, detail: { data } }));
     }).catch(function(err) {
-      if (!el.isConnected || el._siteGeneration !== generation) return;
+      if (!el.isConnected || target._siteGeneration !== generation) return;
       el.setAttribute("data-site-error", "true");
       var status = el.querySelector("[data-site-status]");
       if (status) status.textContent = err.message;
       el.dispatchEvent(new CustomEvent("site:data:error", { bubbles: true, detail: { message: err.message, status: Number(err.status) || 0 } }));
     }).finally(function() {
-      if (el._siteGeneration === generation) el.removeAttribute("aria-busy");
+      if (target._siteGeneration === generation) el.removeAttribute("aria-busy");
     });
   }
   function mount(el) {
-    if (el._siteMounted || !views[el.getAttribute("data-site-view")]) return;
-    el._siteMounted = true;
+    var target = el;
+    if (target._siteMounted || !views[el.getAttribute("data-site-view")]) return;
+    target._siteMounted = true;
     refresh(el);
     var seconds = Number(el.getAttribute("data-site-poll"));
     if (seconds >= 30 && !(global.WPSitePreview && global.WPSitePreview.active)) {
@@ -104,7 +106,8 @@
     }
   }
   function scan(root) {
-    if (root.matches && root.matches(selector)) mount(root);
+    var element = root instanceof Element ? root : null;
+    if (element && element.matches(selector)) mount(element);
     root.querySelectorAll(selector).forEach(mount);
   }
   function start() {
@@ -136,18 +139,19 @@
     supportedPreviewStates: function(root) {
       var helper = global.WPSitePreview;
       if (!helper || !helper.active) return [];
+      var previewHelper = helper;
       var present = /* @__PURE__ */ Object.create(null);
       var scope = root || global.document;
       var nodes = Array.from(scope.querySelectorAll(selector));
-      if (scope.matches && scope.matches(selector)) nodes.unshift(scope);
+      if (scope instanceof Element && scope.matches(selector)) nodes.unshift(scope);
       nodes.forEach(function(node) {
         var preview = previews[node.getAttribute("data-site-view")];
         if (!preview || !Array.isArray(preview.states)) return;
         preview.states.forEach(function(state) {
-          if (helper.states.indexOf(state) !== -1) present[state] = true;
+          if (previewHelper.states.indexOf(state) !== -1) present[state] = true;
         });
       });
-      return helper.states.filter(function(state) {
+      return previewHelper.states.filter(function(state) {
         return present[state];
       });
     },

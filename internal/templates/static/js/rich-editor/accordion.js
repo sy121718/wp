@@ -5,6 +5,7 @@
   if (SRE.accordion) {
     return;
   }
+  var TRIM_SPACE_RE = /^\s+|\s+$/g;
   function attachmentFor(payload) {
     var Trix = window.Trix;
     if (!Trix) {
@@ -29,7 +30,7 @@
         { name: "body", label: "内容（空行分段）", type: "textarea", rows: 6, value: "" }
       ],
       onSubmit: function(values) {
-        var att = attachmentFor({ title: values.title || "折叠块", body: values.body || "" });
+        var att = attachmentFor({ title: String(values.title || "折叠块"), body: String(values.body || "") });
         if (att && editorController) {
           editorController.insertAttachment(att);
         }
@@ -44,7 +45,7 @@
         { name: "body", label: "内容（空行分段）", type: "textarea", rows: 8, value: payload && payload.body || "" }
       ],
       onSubmit: function(values) {
-        var att = attachmentFor({ title: values.title || "折叠块", body: values.body || "" });
+        var att = attachmentFor({ title: String(values.title || "折叠块"), body: String(values.body || "") });
         if (!att || !editorController) {
           return;
         }
@@ -57,7 +58,7 @@
   }
   function hydrate(detailsEl) {
     var summary = detailsEl.querySelector("summary");
-    var title = summary ? String(summary.textContent || "").replace(/^\s+|\s+$/g, "") : "折叠块";
+    var title = summary ? String(summary.textContent || "").replace(TRIM_SPACE_RE, "") : "折叠块";
     var clone = detailsEl.cloneNode(true);
     var cloneSummary = clone.querySelector("summary");
     if (cloneSummary) {

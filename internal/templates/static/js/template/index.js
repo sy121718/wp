@@ -105,7 +105,8 @@ function renderCanvasInto() {
   if (!canvasBox) {
     return;
   }
-  canvasBox.innerHTML = "";
+  var canvas = canvasBox;
+  canvas.innerHTML = "";
   var doc = document;
   var host = selected ? findNode(tree, selected) : { node: tree.root };
   if (!host) {
@@ -116,7 +117,7 @@ function renderCanvasInto() {
     var empty = doc.createElement("p");
     empty.className = "tpl-canvas-empty";
     empty.textContent = "这一层还没有块。用左栏的 + 添加。";
-    canvasBox.appendChild(empty);
+    canvas.appendChild(empty);
     return;
   }
   kids.forEach(function(kid) {
@@ -140,7 +141,7 @@ function renderCanvasInto() {
     card.addEventListener("click", function() {
       select(kid.key);
     });
-    canvasBox.appendChild(card);
+    canvas.appendChild(card);
   });
 }
 function renderAttrsInto() {
@@ -323,7 +324,8 @@ document.addEventListener("keydown", function(ev) {
     return;
   }
   if ((ev.key === "Delete" || ev.key === "Backspace") && selected) {
-    var tag = ev.target && ev.target.tagName || "";
+    var target = ev.target;
+    var tag = target && target.tagName || "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
       return;
     }

@@ -11,8 +11,9 @@ const previewMethods = {
     var wrapper = document.getElementById("wb-preview-states");
     var select = document.getElementById("wb-preview-state");
     if (!frame || !wrapper || !select) return;
-    var helper = frame.contentWindow && frame.contentWindow.WPSitePreview;
-    var data = frame.contentWindow && frame.contentWindow.WPSiteData;
+    var site = frame.contentWindow;
+    var helper = site && site.WPSitePreview;
+    var data = site && site.WPSiteData;
     var states = helper && helper.active && data && data.supportedPreviewStates ? data.supportedPreviewStates() : [];
     this._previewStates = states;
     wrapper.hidden = states.length < 2;
@@ -22,7 +23,7 @@ const previewMethods = {
     });
     select.value = this.previewState || "default";
     var link = document.getElementById("wb-preview-link");
-    if (link) link.setAttribute("href", previewRequestURL(link.getAttribute("href"), this.previewState));
+    if (link) link.setAttribute("href", previewRequestURL(link.getAttribute("href") || "", this.previewState));
   },
   setPreviewState(state) {
     if ((this._previewStates || []).indexOf(state) === -1 || state === this.previewState) return;
@@ -32,9 +33,12 @@ const previewMethods = {
   initPreviewControls() {
     var self = this;
     var select = document.getElementById("wb-preview-state");
-    if (select) select.addEventListener("change", function() {
-      self.setPreviewState(select.value);
-    });
+    if (select) {
+      var target = select;
+      target.addEventListener("change", function() {
+        self.setPreviewState(target.value);
+      });
+    }
     self.syncPreviewControls();
   }
 };

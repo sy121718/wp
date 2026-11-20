@@ -1,17 +1,17 @@
 /* 调拨建单表单 → 结构化请求对象；发送、CSRF 与失败区交给 write-base 基座。
    明细行由 ui/transfer_lines.js 渲染成 lines[i].stockId / lines[i].quantity 的扁平键，
    这里把它们收成明确的 lines 数组后按 JSON 提交。 */
-(function (global) {
+(function (global: WBUITemplatesHost) {
     'use strict';
-    var ui = global.WBUI;
+    var ui = global.WBUI as WBUIRuntime | undefined;
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 
-    ui.writeBase.registerPayloadBuilder('inventory-transfer', function (form) {
+    ui.writeBase.registerPayloadBuilder('inventory-transfer', function (form: HTMLFormElement) {
         var fields = new FormData(form);
-        var lines = [];
-        form.querySelectorAll('.transfer-line').forEach(function (row) {
-            var stock = row.querySelector('[data-line-stock]');
-            var qty = row.querySelector('[data-line-qty]');
+        var lines: Array<{ stockId: string; quantity: number }> = [];
+        form.querySelectorAll<HTMLElement>('.transfer-line').forEach(function (row) {
+            var stock = row.querySelector<HTMLInputElement>('[data-line-stock]');
+            var qty = row.querySelector<HTMLInputElement>('[data-line-qty]');
             var stockId = stock ? String(stock.value || '').trim() : '';
             if (!stockId) { return; }
             var quantity = parseInt(qty ? qty.value : '', 10);
@@ -25,4 +25,4 @@
             lines: lines
         };
     });
-})(window);
+})(window as WBUITemplatesHost);

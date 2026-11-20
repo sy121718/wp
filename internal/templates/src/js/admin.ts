@@ -10,33 +10,41 @@
 (function () {
     'use strict';
 
+    /** 抽屉打开广播的 detail（drawer.js 派发，本文件只读 body）。 */
+    interface DrawerOpenDetail {
+        body?: Element;
+    }
+
     // 抽屉打开：接管基座广播，挂载本页面的业务增强。
     // 图标字段不在这里挂 —— 它已随基座扫描（WBUI.scan(body)）一起生效。
     document.addEventListener('wbui:drawer-open', function (e) {
-        var body = e.detail && e.detail.body;
-        if (!body) return;
-        applyParentFilter(body);
+        var body = (e as CustomEvent<DrawerOpenDetail>).detail;
+        if (!body || !body.body) return;
+        applyParentFilter(body.body);
     });
 
     /* 上级菜单候选过滤：按当前「类型」只列出合法父级（事前预防，与后端 validateMenuPlacement 双保险）。
        目录只能挂目录下；菜单/iframe/外链可挂目录或菜单下（父级菜单可有子菜单）；按钮挂菜单下。
        data-self="1"（编辑抽屉标出的「它自己与它的子孙」）永远不合法 —— 那类选择必然成环，
        服务端 MenuParentOptions 已经标好，这里只需认这个标记，别用类型规则去猜。 */
-    function applyParentFilter(scope) {
-        var typeSel = scope.querySelector('select[name="type"]');
-        var parentSel = scope.querySelector('select[name="parent_id"]');
-        if (!typeSel || !parentSel) return;
-        function filter() {
+    function applyParentFilter(scope: Element) {
+        var rawTypeSel = scope.querySelector<HTMLSelectElement>('select[name="type"]');
+        var rawParentSel = scope.querySelector<HTMLSelectElement>('select[name="parent_id"]');
+        if (!rawTypeSel || !rawParentSel) return;
+        // 收窄后的 const 别名：闭包里都能保持非空类型（运行时与直接使用同一节点）。
+        var typeSel = rawTypeSel;
+        var parentSel = rawParentSel;
+        var filter = function (): void {
             var t = parseInt(typeSel.value, 10);
             var allow = (t === 1) ? ['1'] : (t === 3 ? ['2'] : ['1', '2']);
-            Array.prototype.forEach.call(parentSel.querySelectorAll('option'), function (o) {
+            Array.prototype.forEach.call(parentSel.querySelectorAll<HTMLOptionElement>('option'), function (o: HTMLOptionElement) {
                 if (o.value === '0') return;
-                var ok = o.getAttribute('data-self') !== '1' && allow.indexOf(o.getAttribute('data-type')) >= 0;
+                var ok = o.getAttribute('data-self') !== '1' && allow.indexOf(o.getAttribute('data-type') || '') >= 0;
                 o.hidden = !ok;
                 o.disabled = !ok;
                 if (!ok && o.selected) parentSel.value = '0';
             });
-        }
+        };
         typeSel.addEventListener('change', filter);
         filter();
     }
@@ -48,6 +56,8 @@
         // 此时一级图标点击走「跳转到该组第一个页面」分支（见下方）。
         var subnav = document.querySelector('.subnav');
         if (!rail) return;
+        // const 别名：闭包里保持非空类型（运行时与 rail 是同一节点）。
+        const railEl = rail;
 
         // 窄屏（<1024px）导航是覆盖式抽屉（theme.css 的断点段 + 下方的 initNavDrawer）：
         // 桌面那套「收起后写 cookie」的自动收放在窄屏不适用 —— 让它写 cookie 会污染桌面首屏态。
@@ -56,10 +66,10 @@
         var pinned = document.body.classList.contains('sidebar-pinned') ||
                      document.cookie.indexOf('sidebar_pinned=1') >= 0;
 
-        function setCookie(name, value) {
+        function setCookie(name: string, value: string) {
             document.cookie = name + '=' + value + '; path=/; max-age=31536000; SameSite=Lax';
         }
-        function setCollapsed(v) {
+        function setCollapsed(v: boolean) {
             // 窄屏：rail / subnav 是覆盖式抽屉（theme.css 断点段），开合只认 body.nav-open。
             // 桌面那套「收起态」在窄屏既不适用、写进 cookie 还会污染桌面首屏（手机上逛一圈，
             // 回到桌面打开后台会看到二级栏默认收起）—— 窄屏一律不落状态。
@@ -69,7 +79,7 @@
         }
         // 文案由服务端按请求语言渲染进 data-label-*/data-hint-*（sys_i18n shell.sidebar.*）；
         // 属性缺失时回退中文原文，保证不出现空白（多语言 P1 第二步）。
-        function labelOf(btn, key, fallback) {
+        function labelOf(btn: HTMLElement | null, key: string, fallback: string): string {
             return (btn && btn.dataset && btn.dataset[key]) || fallback;
         }
         function applyPin() {
@@ -86,10 +96,10 @@
         }
 
         // 一级图标：切换分组 + 展开；点当前分组则收起/展开切换
-        var current = (document.querySelector('.subnav-group.is-active') || {}).dataset;
-        var currentKey = current ? current.group : null;
-        rail.addEventListener('click', function (e) {
-            var btn = e.target.closest('.rail-btn[data-group]');
+        var activeGroup = document.querySelector<HTMLElement>('.subnav-group.is-active');
+        var currentKey = activeGroup ? activeGroup.dataset.group : null;
+        railEl.addEventListener('click', function (e) {
+            var btn = (e.target as Element).closest<HTMLElement>('.rail-btn[data-group]');
             if (!btn) return;
             // 当前页未渲染二级栏（如仪表盘这类直接链接页）→ 跳该组第一个页面，
             // 目标页会正常渲染二级栏（服务端按 HasSubnav 决定）。
@@ -104,10 +114,10 @@
             // 走这条分支会让窄屏点当前分组变成「什么都没发生」。
             if (!mobileNav.matches && key === currentKey && !collapsed) { setCollapsed(true); return; }
             currentKey = key;
-            Array.prototype.forEach.call(rail.querySelectorAll('.rail-btn'), function (b) {
+            Array.prototype.forEach.call(railEl.querySelectorAll<HTMLElement>('.rail-btn'), function (b: HTMLElement) {
                 b.classList.toggle('is-active', b === btn);
             });
-            Array.prototype.forEach.call(document.querySelectorAll('.subnav-group'), function (g) {
+            Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.subnav-group'), function (g: HTMLElement) {
                 g.classList.toggle('is-active', g.getAttribute('data-group') === key);
             });
             setCollapsed(false);
@@ -115,16 +125,16 @@
 
         // 三角：展开/收起子级（点文字仍走链接导航）
         if (subnav) subnav.addEventListener('click', function (e) {
-            var toggle = e.target.closest('.tree-toggle');
+            var toggle = (e.target as Element).closest<HTMLElement>('.tree-toggle');
             if (!toggle) return;
             e.preventDefault();
             e.stopPropagation();
-            toggle.closest('.tree-node').classList.toggle('is-open');
+            toggle.closest<HTMLElement>('.tree-node')!.classList.toggle('is-open');
         });
 
         // 点菜单项：未固定时先收起再让浏览器导航（cookie 已写，新页面首屏即收起态）
         if (subnav) subnav.addEventListener('click', function (e) {
-            var link = e.target.closest('a.tree-link, a.subnav-overview');
+            var link = (e.target as Element).closest('a.tree-link, a.subnav-overview');
             if (!link) return;
             if (pinned) return;
             setCollapsed(true);   // 不 preventDefault：浏览器照常跳转
@@ -172,20 +182,22 @@
        回到桌面宽度时清理。无 JS 时按钮由 CSS 隐藏（.nav-toggle { display: none }），
        桌面布局与降级路径都不受影响。 */
     (function initNavDrawer() {
-        var toggle = document.getElementById('navToggle');
-        if (!toggle) return;
+        var rawToggle = document.getElementById('navToggle');
+        if (!rawToggle) return;
+        // const 别名：闭包内保持非空类型（运行时与 rawToggle 是同一节点）。
+        const toggle = rawToggle;
         var scrim = document.querySelector('[data-nav-scrim]');
         var mq = window.matchMedia('(max-width: 1023px)');
 
         // 文案由服务端按请求语言渲染进 data-label-*（sys_i18n shell.nav.*），属性缺失回退中文原文 ——
         // 与固定按钮（pinBtn）同一手法，避免 JS 里再存一份词表。
-        function label(key, fallback) {
+        function label(key: string, fallback: string): string {
             return (toggle.dataset && toggle.dataset[key]) || fallback;
         }
         function isOpen() {
             return document.body.classList.contains('nav-open');
         }
-        function setOpen(open) {
+        function setOpen(open: boolean) {
             document.body.classList.toggle('nav-open', open);
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             var text = label(open ? 'labelClose' : 'labelOpen', open ? '关闭导航' : '打开导航');
@@ -222,23 +234,23 @@
 (function () {
     'use strict';
 
-    function popOf(host) { return host.querySelector('.help-pop'); }
-    function btnOf(host) { return host.querySelector('.help-btn'); }
+    function popOf(host: HTMLElement): Element | null { return host.querySelector('.help-pop'); }
+    function btnOf(host: HTMLElement): Element | null { return host.querySelector('.help-btn'); }
 
-    function close(host) {
+    function close(host: HTMLElement | null) {
         if (!host) return;
         host.removeAttribute('data-open');
         var b = btnOf(host);
         if (b) b.setAttribute('aria-expanded', 'false');
     }
-    function closeAll(except) {
-        var open = document.querySelectorAll('.help[data-open]');
+    function closeAll(except: Element | null) {
+        var open = document.querySelectorAll<HTMLElement>('.help[data-open]');
         for (var i = 0; i < open.length; i++) {
             if (open[i] !== except) close(open[i]);
         }
     }
     // 贴右边缘的说明往左展开：展开态才有真实盒尺寸，所以先展开再校正。
-    function align(host) {
+    function align(host: HTMLElement) {
         var pop = popOf(host);
         if (!pop) return;
         host.removeAttribute('data-align');
@@ -247,9 +259,10 @@
     }
 
     document.addEventListener('click', function (e) {
-        var host = e.target && e.target.closest ? e.target.closest('.help') : null;
+        var target = e.target as Element | null;
+        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
         if (!host) { closeAll(null); return; }
-        if (!e.target.closest('.help-btn')) { closeAll(host); return; }
+        if (!target!.closest('.help-btn')) { closeAll(host); return; }
         var on = host.hasAttribute('data-open');
         closeAll(host);
         if (on) { close(host); return; }
@@ -265,7 +278,8 @@
 
     // Tab 走开时同步收起 aria 状态（视觉收起已由 :focus-within 负责）。
     document.addEventListener('focusin', function (e) {
-        var host = e.target && e.target.closest ? e.target.closest('.help') : null;
+        var target = e.target as Element | null;
+        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
         closeAll(host);
     });
 
@@ -277,13 +291,16 @@
     // rAF 在样式计算之后执行，此时 :hover 已经生效，量到的是真实盒。
     // 窗口尺寸变了旧结论就不成立，所以 resize 时清掉标记重来。
     document.addEventListener('mouseover', function (e) {
-        var host = e.target && e.target.closest ? e.target.closest('.help') : null;
+        var target = e.target as Element | null;
+        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
         if (!host || host.dataset.helpAligned) return;
         host.dataset.helpAligned = '1';
-        requestAnimationFrame(function () { align(host); });
+        // const 别名：rAF 回调里保持非空类型（运行时仍是同一个节点）。
+        const aligned = host;
+        requestAnimationFrame(function () { align(aligned); });
     });
     window.addEventListener('resize', function () {
-        var hosts = document.querySelectorAll('.help[data-help-aligned]');
+        var hosts = document.querySelectorAll<HTMLElement>('.help[data-help-aligned]');
         for (var i = 0; i < hosts.length; i++) delete hosts[i].dataset.helpAligned;
     });
 })();
@@ -296,10 +313,13 @@
     // 注意：这里**不能**写「页面加载时找不到字段就直接 return」——描述字段几乎都在抽屉里，
     // 而抽屉内容打开时才进 DOM，初始化时一个都没有。提前返回会把下面的委托监听器
     // 一起跳过，表现是「计数永远是空的」，而且刷新页面不会好（每次加载都提前返回）。
-    function refresh(el) {
+    /** 字数提示作用的可输入控件（input / textarea / select）。 */
+    type CountField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+    function refresh(el: CountField) {
         var out = document.querySelector('[data-counter-out="' + el.id + '"]');
         if (!out) return;
-        var max = parseInt(el.getAttribute('data-counter'), 10) || 0;
+        var max = parseInt(el.getAttribute('data-counter') || '', 10) || 0;
         var n = (el.value || '').length;
         var tpl = out.getAttribute('data-counter-template') || '{n} / {max}';
         out.textContent = tpl.replace('{n}', String(n)).replace('{max}', String(max));
@@ -310,11 +330,11 @@
     // 打开时才从 <template> 克隆进 DOM 的 —— 只在页面加载时 querySelectorAll 一次，
     // 这些字段永远绑不上（表现为计数一直是空的）。
     document.addEventListener('input', function (e) {
-        var t = e.target;
+        var t = e.target as CountField | null;
         if (t && t.hasAttribute && t.hasAttribute('data-counter')) refresh(t);
     });
     document.addEventListener('wbui:drawer-open', function () {
-        Array.prototype.forEach.call(document.querySelectorAll('[data-counter]'), refresh);
+        Array.prototype.forEach.call(document.querySelectorAll<CountField>('[data-counter]'), function (el: CountField) { refresh(el); });
     });
     // 注意这里不要把初始化写成「遍历页面加载时找到的字段」——那需要提前查一次
     // querySelectorAll，而抽屉里的字段那时还不存在；真正生效的是上面两个委托监听器。
@@ -328,17 +348,17 @@
    背景：模板里长期写着「admin.js 按 data-filter-text 匹配」但实现从未落地，
    于是「筛选框」是个死控件 —— 能输入、无反应，且不会报错。 */
 (function () {
-    function filterScope(el) {
+    function filterScope(el: Element): Element | Document {
         return (el.closest && el.closest('.list-card, .card, form')) || document;
     }
 
-    function applyFilter(input) {
+    function applyFilter(input: HTMLInputElement) {
         var scope = filterScope(input);
         var raw = (input.value || '').trim().toLowerCase();
         var terms = raw ? raw.split(/\s+/) : [];
-        var rows = scope.querySelectorAll('[data-filter-text]');
+        var rows = scope.querySelectorAll<HTMLElement>('[data-filter-text]');
         var shown = 0;
-        Array.prototype.forEach.call(rows, function (row) {
+        Array.prototype.forEach.call(rows, function (row: HTMLElement) {
             var hay = (row.getAttribute('data-filter-text') || '').toLowerCase();
             var hit = true;
             for (var i = 0; i < terms.length; i++) {
@@ -350,7 +370,7 @@
             // checkbox（用 hidden 属性判断做不到）。所以筛掉时把该行的勾选一并撤销，
             // 并让 change 冒泡通知下面的批量选择模块刷新计数与全选态。
             if (!hit && row.querySelector) {
-                var box = row.querySelector('[data-check-item]');
+                var box = row.querySelector<HTMLInputElement>('[data-check-item]');
                 if (box && box.checked) {
                     box.checked = false;
                     box.dispatchEvent(new Event('change', { bubbles: true }));
@@ -358,17 +378,17 @@
             }
         });
         // 空结果提示：让「被筛掉了」与「本来就没数据」在界面上可区分。
-        var note = scope.querySelector('[data-filter-empty]');
+        var note = scope.querySelector<HTMLElement>('[data-filter-empty]');
         if (note) note.hidden = !(terms.length > 0 && shown === 0);
     }
 
     document.addEventListener('input', function (e) {
-        var t = e.target;
+        var t = e.target as HTMLInputElement | null;
         if (t && t.hasAttribute && t.hasAttribute('data-filter-input')) applyFilter(t);
     });
     // 抽屉注入的列表同样适用（与字数提示同一考虑：不能只在页面加载时绑一次）。
     document.addEventListener('wbui:drawer-open', function () {
-        Array.prototype.forEach.call(document.querySelectorAll('[data-filter-input]'), applyFilter);
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLInputElement>('[data-filter-input]'), function (el: HTMLInputElement) { applyFilter(el); });
     });
 })();
 
@@ -383,14 +403,14 @@
    会漏掉它们 —— 表现是「点标签毫无反应、控制台也不报错」，比抛错更难查。
    委托版本对静态与动态两种来源一视同仁，也不需要重复初始化。 */
 (function () {
-    function activate(root, target) {
-        var tabs = root.querySelectorAll('[role="tab"]');
-        Array.prototype.forEach.call(tabs, function (t) {
+    function activate(root: Element, target: Element) {
+        var tabs = root.querySelectorAll<HTMLElement>('[role="tab"]');
+        Array.prototype.forEach.call(tabs, function (t: HTMLElement) {
             var on = t === target;
             t.setAttribute('aria-selected', on ? 'true' : 'false');
             t.setAttribute('tabindex', on ? '0' : '-1');
             var id = t.getAttribute('aria-controls');
-            var panel = id ? root.querySelector('#' + id) : null;
+            var panel = id ? root.querySelector<HTMLElement>('#' + id) : null;
             if (panel) panel.hidden = !on;
         });
         // 状态改完之后再广播一次，订阅方拿到的一定是新状态。
@@ -402,24 +422,24 @@
 
     /* 命中的节点必须是「某个 [data-tabs] 之内的 [role=tab]」——
        前者限定作用域（页面可有多个标签组），后者排除图表等自带 role=tab 的第三方结构。 */
-    function tabOf(node) {
+    function tabOf(node: Element | null): HTMLElement | null {
         if (!node || !node.closest) return null;
-        var tab = node.closest('[role="tab"]');
+        var tab = node.closest<HTMLElement>('[role="tab"]');
         return tab && tab.closest('[data-tabs]') ? tab : null;
     }
 
     document.addEventListener('click', function (e) {
-        var tab = tabOf(e.target);
+        var tab = tabOf(e.target as Element | null);
         if (!tab) return;
-        activate(tab.closest('[data-tabs]'), tab);
+        activate(tab.closest<HTMLElement>('[data-tabs]')!, tab);
         tab.focus();
     });
 
     document.addEventListener('keydown', function (e) {
-        var tab = tabOf(e.target);
+        var tab = tabOf(e.target as Element | null);
         if (!tab) return;
-        var root = tab.closest('[data-tabs]');
-        var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+        var root = tab.closest<HTMLElement>('[data-tabs]')!;
+        var tabs = Array.prototype.slice.call(root.querySelectorAll<HTMLElement>('[role="tab"]')) as HTMLElement[];
         var i = tabs.indexOf(tab);
         var next = null;
         if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
@@ -438,10 +458,10 @@
    提交时浏览器直接带上所有勾中的 ids，不需要在提交前注入隐藏域。
    作用域取勾选框所在的 form：一个页面可以有多个列表，互不干扰。 */
 (function () {
-    var boxes = document.querySelectorAll('[data-check-all]');
+    var boxes = document.querySelectorAll<HTMLInputElement>('[data-check-all]');
     if (!boxes.length) return;
 
-    function scopeOf(el) {
+    function scopeOf(el: Element): Element | Document {
         return (el.closest && el.closest('form')) || document;
     }
 
@@ -450,41 +470,41 @@
        「全选态判定」之外。hidden 只影响显示，浏览器照样提交隐藏表格行里的 checkbox，
        所以不过滤的后果是：筛出 17 行 → 点全选 → 勾中 117 行、批量表单带上 117 个 id，
        用户以为在删 17 行。静默越界，不报错。 */
-    function isFilteredOut(el) {
-        var tr = el && el.closest ? el.closest('tr') : null;
+    function isFilteredOut(el: Element | null): boolean {
+        var tr = el && el.closest ? el.closest<HTMLElement>('tr') : null;
         return !!(tr && tr.hidden);
     }
 
-    function refresh(scope) {
-        var items = scope.querySelectorAll('[data-check-item]');
+    function refresh(scope: Element | Document) {
+        var items = scope.querySelectorAll<HTMLInputElement>('[data-check-item]');
         var visible = 0;   // 可见（未被筛选隐藏）的行数 —— 全选态的分母
         var checked = 0;
-        Array.prototype.forEach.call(items, function (it) {
-            var tr = it.closest ? it.closest('tr') : null;
+        Array.prototype.forEach.call(items, function (it: HTMLInputElement) {
+            var tr = it.closest ? it.closest<HTMLElement>('tr') : null;
             if (tr) tr.classList.toggle('is-selected', !!it.checked);
             if (isFilteredOut(it)) return;
             visible++;
             if (it.checked) checked++;
         });
-        var box = scope.querySelector('[data-check-all]');
+        var box = scope.querySelector<HTMLInputElement>('[data-check-all]');
         if (box) {
             // 分母只算可见行：用 items.length 的话，过滤状态下 17/117 会显示成「已全选」。
             box.checked = checked > 0 && checked === visible;
             box.indeterminate = checked > 0 && checked < visible;
         }
-        var bar = scope.querySelector('[data-bulk-bar]');
+        var bar = scope.querySelector<HTMLElement>('[data-bulk-bar]');
         if (bar) bar.hidden = checked === 0;
-        var count = scope.querySelector('[data-bulk-count]');
+        var count = scope.querySelector<HTMLElement>('[data-bulk-count]');
         if (count) {
             var tpl = count.getAttribute('data-bulk-template') || '已选 {n} 项';
             count.textContent = tpl.replace('{n}', String(checked));
         }
     }
 
-    Array.prototype.forEach.call(boxes, function (box) {
+    Array.prototype.forEach.call(boxes, function (box: HTMLInputElement) {
         box.addEventListener('change', function () {
             var scope = scopeOf(box);
-            Array.prototype.forEach.call(scope.querySelectorAll('[data-check-item]'), function (it) {
+            Array.prototype.forEach.call(scope.querySelectorAll<HTMLInputElement>('[data-check-item]'), function (it: HTMLInputElement) {
                 // 只勾选**当前可见**的行：被筛选隐藏的行不参与本次全选（见 isFilteredOut）。
                 // 不过滤等于「用户选了 17 行、提交 117 个 id」—— 删除/改状态类批量动作会
                 // 静默改到用户从未看到的记录。没有过滤时不存在 hidden 行，行为完全不变。
@@ -498,7 +518,7 @@
     // 行首勾选框没有属性值，getAttribute('data-check-item') 返回空串（falsy），
     // 必须用 hasAttribute 判断是否存在 —— 否则单行勾选静默失效（全选仍正常，极易漏测）。
     document.addEventListener('change', function (e) {
-        var t = e.target;
+        var t = e.target as Element | null;
         if (!t || !t.hasAttribute || !t.hasAttribute('data-check-item')) return;
         refresh(scopeOf(t));
     });
@@ -509,9 +529,9 @@
     // 结果一个都不剩 —— 按钮做了与标签相反的事。监听器注册在筛选模块之后，
     // 执行时行上的 hidden 已经更新完毕。
     document.addEventListener('input', function (e) {
-        var t = e.target;
+        var t = e.target as Element | null;
         if (!t || !t.hasAttribute || !t.hasAttribute('data-filter-input')) return;
-        Array.prototype.forEach.call(boxes, function (b) { refresh(scopeOf(b)); });
+        Array.prototype.forEach.call(boxes, function (b: HTMLInputElement) { refresh(scopeOf(b)); });
     });
 })();
 
@@ -533,19 +553,19 @@
     // 触屏上这两条路径不存在，click 的 pin 语义承担全部开合。
     var canHover = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
 
-    function closest(el, sel) {
+    function closest(el: Element | null, sel: string): Element | null {
         return (el && el.closest) ? el.closest(sel) : null;
     }
-    function rootOf(el) {
+    function rootOf(el: Element | null): Element | null {
         return closest(el, '[data-panel-preview]');
     }
 
     // setOpen 是唯一的可见性实现：iframe 的 src 只在**首次打开**时写入 ——
     // 一个菜单项一个 iframe，整页渲染就等于同时发起几十次预览编译。
-    function setOpen(root, on) {
-        var btn = root.querySelector('[data-panel-preview-toggle]');
-        var pop = root.querySelector('.nav-panel-preview-pop');
-        var frame = root.querySelector('[data-panel-preview-frame]');
+    function setOpen(root: Element, on: boolean) {
+        var btn = root.querySelector<HTMLElement>('[data-panel-preview-toggle]');
+        var pop = root.querySelector<HTMLElement>('.nav-panel-preview-pop');
+        var frame = root.querySelector<HTMLIFrameElement>('[data-panel-preview-frame]');
         if (!btn || !pop || !frame) return;
         if (on && !frame.getAttribute('src')) {
             frame.setAttribute('src', btn.getAttribute('data-preview-src') || '');
@@ -555,40 +575,41 @@
         root.classList.toggle('is-open', on);
     }
 
-    function setPinned(root, on) {
+    function setPinned(root: Element, on: boolean) {
         root.classList.toggle('is-pinned', on);
     }
 
     // close 是唯一的关闭路径：取消固定 + 收起。两者必须一起做，否则会留下
     // 「已固定但不可见」的状态，下一次 mouseout 会因为它而拒绝收起。
-    function close(root) {
+    function close(root: Element) {
         setPinned(root, false);
         setOpen(root, false);
     }
 
-    function focusTrigger(root) {
-        var btn = root.querySelector('[data-panel-preview-toggle]');
+    function focusTrigger(root: Element) {
+        var btn = root.querySelector<HTMLElement>('[data-panel-preview-toggle]');
         if (btn) btn.focus();
     }
 
-    function closeAll(except) {
-        var open = document.querySelectorAll('[data-panel-preview].is-open, [data-panel-preview].is-pinned');
-        Array.prototype.forEach.call(open, function (root) {
+    function closeAll(except: Element | null) {
+        var open = document.querySelectorAll<HTMLElement>('[data-panel-preview].is-open, [data-panel-preview].is-pinned');
+        Array.prototype.forEach.call(open, function (root: HTMLElement) {
             if (root !== except) close(root);
         });
     }
 
     // 点击：按钮固定/取消固定（触屏的唯一开合路径）、关闭按钮收起、点外部收起。
     document.addEventListener('click', function (e) {
-        var root = rootOf(e.target);
+        var target = e.target as Element | null;
+        var root = rootOf(target);
         if (root) {
-            if (closest(e.target, '[data-panel-preview-close]')) {
+            if (closest(target, '[data-panel-preview-close]')) {
                 e.preventDefault();
                 close(root);
                 focusTrigger(root);
                 return;
             }
-            if (closest(e.target, '[data-panel-preview-toggle]')) {
+            if (closest(target, '[data-panel-preview-toggle]')) {
                 e.preventDefault();
                 if (root.classList.contains('is-pinned')) {
                     // 已固定：这是用户主动收起（有 hover 与无 hover 都走这一条）。
@@ -617,7 +638,7 @@
     // 不拦事件，抽屉的 Esc 行为原样保留。
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
-        var open = document.querySelector('[data-panel-preview].is-open');
+        var open = document.querySelector<HTMLElement>('[data-panel-preview].is-open');
         if (!open) return;
         e.preventDefault();
         e.stopPropagation();
@@ -628,17 +649,17 @@
     // 悬停触发：只在真正具备悬停能力的设备上绑（触屏没有 hover，走上面 click 的 pin 语义）。
     if (canHover) {
         document.addEventListener('mouseover', function (e) {
-            var root = rootOf(e.target);
+            var root = rootOf(e.target as Element | null);
             if (!root) return;
             closeAll(root);
             setOpen(root, true);
         });
         document.addEventListener('mouseout', function (e) {
-            var root = rootOf(e.target);
+            var root = rootOf(e.target as Element | null);
             if (!root || !root.classList.contains('is-open')) return;
             // 被固定住的浮层不随鼠标移开而关闭（用户点它就是为了让它留在屏幕上）。
             if (root.classList.contains('is-pinned')) return;
-            if (e.relatedTarget && root.contains(e.relatedTarget)) return;
+            if (e.relatedTarget && root.contains(e.relatedTarget as Node | null)) return;
             // 焦点还在浮层里（键盘用户正在操作 iframe）时不收。
             if (root.contains(document.activeElement)) return;
             setOpen(root, false);
@@ -653,7 +674,7 @@
    早于它触发点击会静默无效（按钮点了没反应，且没有任何报错）。 */
 (function () {
     function autoOpen() {
-        var btn = document.querySelector('[data-drawer-auto]');
+        var btn = document.querySelector<HTMLElement>('[data-drawer-auto]');
         if (!btn || btn.getAttribute('data-drawer-auto-done')) return;
         btn.setAttribute('data-drawer-auto-done', '1');
         btn.click();

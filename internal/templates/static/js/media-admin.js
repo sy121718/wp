@@ -1,8 +1,9 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function() {
   "use strict";
-  var M = window.MediaLib;
-  if (!M) return;
+  var lib = window.MediaLib;
+  if (!lib) return;
+  const M = lib;
   var state = {
     page: 1,
     limit: 24,
@@ -23,6 +24,9 @@
     counts: {}
     // 分类 → 附件数（后续可按需扩展）
   };
+  function byId(id) {
+    return document.getElementById(id);
+  }
   function notify(message, opts) {
     if (window.WBUI && WBUI.toast) {
       WBUI.toast(message, opts);
@@ -67,7 +71,7 @@
   function renderTree() {
     var box = document.getElementById("ml-tree");
     if (!box) return;
-    var kw = (document.getElementById("ml-tree-search") || {}).value || "";
+    var kw = document.getElementById("ml-tree-search")?.value || "";
     var tree = M.filterTree(state.tree, kw.trim().toLowerCase());
     var allRow = document.createElement("div");
     allRow.className = "media-tree-node is-root" + (state.categoryId === 0 ? " is-selected" : "");
@@ -167,7 +171,7 @@
     });
   }
   function renderGrid(list) {
-    var grid = document.getElementById("ml-grid");
+    const grid = document.getElementById("ml-grid");
     if (!grid) return;
     grid.innerHTML = "";
     list.forEach(function(item) {
@@ -178,7 +182,7 @@
       check.className = "media-card-check";
       check.dataset.mlCheckItem = String(item.id);
       check.setAttribute("aria-label", "选择 " + (item.file_name || "附件"));
-      check.checked = !!state.checked[item.id];
+      check.checked = !!state.checked[String(item.id)];
       card.appendChild(check);
       var thumb = document.createElement("div");
       thumb.className = "media-card-thumb";
@@ -205,7 +209,7 @@
     });
   }
   function renderTable(list) {
-    var body = document.getElementById("ml-table-body");
+    const body = document.getElementById("ml-table-body");
     if (!body) return;
     body.innerHTML = "";
     list.forEach(function(item) {
@@ -215,7 +219,7 @@
       check.type = "checkbox";
       check.dataset.mlCheckItem = String(item.id);
       check.setAttribute("aria-label", "选择 " + (item.file_name || "附件"));
-      check.checked = !!state.checked[item.id];
+      check.checked = !!state.checked[String(item.id)];
       tdCheck.appendChild(check);
       tr.appendChild(tdCheck);
       var tdFile = document.createElement("td");
@@ -238,7 +242,7 @@
       });
       tdOps.className = "col-actions";
       tdOps.appendChild(btn);
-      tr.classList.toggle("is-selected", !!state.checked[item.id]);
+      tr.classList.toggle("is-selected", !!state.checked[String(item.id)]);
       tr.appendChild(tdFile);
       tr.appendChild(tdCat);
       tr.appendChild(tdType);
@@ -251,7 +255,7 @@
   function catName(id) {
     function find(nodes) {
       for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name;
+        if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name || null;
         var hit = find(nodes[i].children || []);
         if (hit) return hit;
       }
@@ -264,9 +268,9 @@
     if (!pager) return;
     var pages = Math.max(1, Math.ceil(total / state.limit));
     pager.hidden = pages <= 1;
-    document.getElementById("ml-page-info").textContent = "第 " + state.page + " / " + pages + " 页 · 共 " + total + " 项";
-    document.getElementById("ml-prev").disabled = state.page <= 1;
-    document.getElementById("ml-next").disabled = state.page >= pages;
+    byId("ml-page-info").textContent = "第 " + state.page + " / " + pages + " 页 · 共 " + total + " 项";
+    byId("ml-prev").disabled = state.page <= 1;
+    byId("ml-next").disabled = state.page >= pages;
   }
   function mkBaseControl(tag, baseClass) {
     var el = document.createElement(tag);
@@ -275,8 +279,8 @@
   }
   function openDetail(item) {
     state.selected = item;
-    var panel = document.getElementById("ml-detail");
-    var body = document.getElementById("ml-detail-body");
+    const panel = document.getElementById("ml-detail");
+    const body = document.getElementById("ml-detail-body");
     if (!panel || !body) return;
     panel.hidden = false;
     var extra = M.parseExtra(item);
@@ -317,8 +321,8 @@
         (function fill(nodes, depth) {
           nodes.forEach(function(n) {
             var o = document.createElement("option");
-            o.value = n.id;
-            o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name);
+            o.value = String(n.id);
+            o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name || "");
             input.appendChild(o);
             fill(n.children || [], depth + 1);
           });
@@ -337,7 +341,7 @@
     var meta = document.createElement("div");
     meta.className = "media-detail-meta";
     var metaType = document.createElement("div");
-    metaType.textContent = "类型：" + M.typeLabel(item.file_type) + (item.mime_type ? "（" + item.mime_type + "）" : "");
+    metaType.textContent = "类型：" + M.typeLabel(item.file_type || "") + (item.mime_type ? "（" + item.mime_type + "）" : "");
     var metaSize = document.createElement("div");
     metaSize.textContent = "大小：" + M.formatSize(item.file_size);
     var metaTime = document.createElement("div");
@@ -356,7 +360,7 @@
         var b = document.createElement("span");
         b.className = "media-variant-badge is-" + (v.status || "pending");
         b.title = (v.width && v.height ? v.width + "×" + v.height + " " : "") + M.formatSize(v.file_size);
-        b.textContent = (labels[v.variant_type] || v.variant_type) + "·" + (texts[v.status] || v.status);
+        b.textContent = (labels[v.variant_type || ""] || v.variant_type) + "·" + (texts[v.status || ""] || v.status);
         variantRow.appendChild(b);
       });
     }
@@ -367,7 +371,7 @@
     });
     var urlRow = document.createElement("div");
     urlRow.className = "media-detail-url";
-    var urlInput = mkBaseControl("input", "form-input");
+    const urlInput = mkBaseControl("input", "form-input");
     urlInput.type = "text";
     urlInput.readOnly = true;
     urlInput.value = item.url || "";
@@ -417,7 +421,7 @@
         M.api("delete", { method: "POST", body: { id: item.id } }).then(function() {
           state.selected = null;
           panel.hidden = true;
-          delete state.checked[item.id];
+          delete state.checked[String(item.id)];
           loadList();
         }).catch(function(err) {
           notifyError(err.message);
@@ -461,7 +465,7 @@
     for (var file of Array.from(files || [])) {
       var form = new FormData();
       form.append("file", file);
-      if (categoryID) form.append("category_id", categoryID);
+      if (categoryID) form.append("category_id", String(categoryID));
       var row = document.createElement("div");
       row.setAttribute("role", "status");
       row.textContent = file.name + "：上传中…";
@@ -470,7 +474,8 @@
         var r = await fetch("/api/media/upload", { method: "POST", headers: M.apiHeaders({}), body: form });
         var receipt = await r.json();
         if (!r.ok || receipt.code !== 200) throw new Error(receipt.message || "上传未成功");
-        if (!receipt.data || !receipt.data.id) throw new Error("未收到附件记录");
+        var data = receipt.data;
+        if (!data || !data.id) throw new Error("未收到附件记录");
         row.textContent = file.name + "：上传完成";
         saved = true;
       } catch (err) {
@@ -483,8 +488,8 @@
     }
   }
   function openUpload() {
-    document.getElementById("ml-upload-list").replaceChildren();
-    renderCatOptions(document.getElementById("ml-upload-category"));
+    byId("ml-upload-list").replaceChildren();
+    renderCatOptions(byId("ml-upload-category"));
     openModal("ml-upload-modal");
   }
   function closeUpload() {
@@ -492,10 +497,10 @@
   }
   function openCatModal(node, defaultParent) {
     if (!document.getElementById("ml-cat-modal")) return;
-    document.getElementById("ml-cat-title").textContent = node ? "编辑分类" : "新建分类";
-    document.getElementById("ml-cat-id").value = node ? node.id : "";
-    renderCatOptions(document.getElementById("ml-cat-parent"), node ? node.parent_id : defaultParent || 0, node ? node.id : 0);
-    document.getElementById("ml-cat-name").value = node ? node.category_name || node.name : "";
+    byId("ml-cat-title").textContent = node ? "编辑分类" : "新建分类";
+    byId("ml-cat-id").value = node ? String(node.id) : "";
+    renderCatOptions(byId("ml-cat-parent"), node ? node.parent_id : defaultParent || 0, node ? node.id : 0);
+    byId("ml-cat-name").value = node ? node.category_name || node.name || "" : "";
     openModal("ml-cat-modal");
   }
   function closeCatModal() {
@@ -539,8 +544,8 @@
       nodes.forEach(function(n) {
         if (excludeId && n.id === excludeId) return;
         var o = document.createElement("option");
-        o.value = n.id;
-        o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name);
+        o.value = String(n.id);
+        o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name || "");
         select.appendChild(o);
         fill(n.children || [], depth + 1);
       });
@@ -548,9 +553,9 @@
     select.value = String(selected || 0);
   }
   function saveCategory() {
-    var id = Number(document.getElementById("ml-cat-id").value || 0);
-    var name = document.getElementById("ml-cat-name").value.trim();
-    var parentId = Number(document.getElementById("ml-cat-parent").value || 0);
+    var id = Number(byId("ml-cat-id").value || 0);
+    var name = byId("ml-cat-name").value.trim();
+    var parentId = Number(byId("ml-cat-parent").value || 0);
     if (!name) {
       notify("请输入分类名称", { type: "error" });
       return;
@@ -564,10 +569,10 @@
     });
   }
   function bind() {
-    var searchInput = document.getElementById("ml-search");
+    var searchInput = byId("ml-search");
     var searchTimer = null;
     searchInput.addEventListener("input", function() {
-      clearTimeout(searchTimer);
+      clearTimeout(searchTimer ?? void 0);
       searchTimer = setTimeout(function() {
         state.search = searchInput.value.trim();
         state.page = 1;
@@ -575,30 +580,30 @@
         loadList();
       }, 300);
     });
-    document.getElementById("ml-tree-search").addEventListener("input", function() {
+    byId("ml-tree-search").addEventListener("input", function() {
       renderTree();
     });
-    document.getElementById("ml-prev").addEventListener("click", function() {
+    byId("ml-prev").addEventListener("click", function() {
       if (state.page > 1) {
         state.page--;
         clearSelection();
         loadList();
       }
     });
-    document.getElementById("ml-next").addEventListener("click", function() {
+    byId("ml-next").addEventListener("click", function() {
       state.page++;
       clearSelection();
       loadList();
     });
-    document.getElementById("ml-view-grid").addEventListener("click", function() {
+    byId("ml-view-grid").addEventListener("click", function() {
       state.view = "grid";
       refreshView();
     });
-    document.getElementById("ml-view-list").addEventListener("click", function() {
+    byId("ml-view-list").addEventListener("click", function() {
       state.view = "list";
       refreshView();
     });
-    var library = document.getElementById("media-lib");
+    var library = byId("media-lib");
     library.addEventListener("change", function(e) {
       var check = e.target;
       if (check.dataset.mlCheckItem) {
@@ -606,17 +611,17 @@
         else delete state.checked[check.dataset.mlCheckItem];
       } else if (check.id === "ml-check-all-grid" || check.id === "ml-check-all-table") {
         state.items.forEach(function(item) {
-          if (check.checked) state.checked[item.id] = true;
-          else delete state.checked[item.id];
+          if (check.checked) state.checked[String(item.id)] = true;
+          else delete state.checked[String(item.id)];
         });
       } else return;
       refreshSelection();
     });
-    document.getElementById("ml-batch-download").addEventListener("click", function() {
+    byId("ml-batch-download").addEventListener("click", function() {
       var ids = selectedIds();
       if (!ids.length) return;
       var unsupported = state.items.filter(function(item) {
-        return state.checked[item.id] && item.storage_type !== "local";
+        return state.checked[String(item.id)] && item.storage_type !== "local";
       });
       if (unsupported.length) {
         notifyError("选中项包含非本地存储附件，资源包下载只支持本地存储");
@@ -624,10 +629,10 @@
       }
       window.open("/api/media/download/batch?ids=" + ids.join(","), "_blank");
     });
-    document.getElementById("ml-batch-delete").addEventListener("click", deleteSelected);
-    document.getElementById("ml-upload-btn").addEventListener("click", openUpload);
-    var fileInput = document.getElementById("ml-file-input");
-    var drop = document.getElementById("ml-drop");
+    byId("ml-batch-delete").addEventListener("click", deleteSelected);
+    byId("ml-upload-btn").addEventListener("click", openUpload);
+    var fileInput = byId("ml-file-input");
+    var drop = byId("ml-drop");
     drop.addEventListener("click", function() {
       fileInput.click();
     });
@@ -638,30 +643,30 @@
       }
     });
     fileInput.addEventListener("change", function() {
-      uploadFiles(fileInput.files, Number(document.getElementById("ml-upload-category").value || 0));
+      uploadFiles(fileInput.files, Number(byId("ml-upload-category").value || 0));
       fileInput.value = "";
     });
-    document.getElementById("ml-drop").addEventListener("dragover", function(e) {
+    byId("ml-drop").addEventListener("dragover", function(e) {
       e.preventDefault();
     });
-    document.getElementById("ml-drop").addEventListener("drop", function(e) {
+    byId("ml-drop").addEventListener("drop", function(e) {
       e.preventDefault();
-      uploadFiles(e.dataTransfer.files, Number(document.getElementById("ml-upload-category").value || 0));
+      uploadFiles(e.dataTransfer.files, Number(byId("ml-upload-category").value || 0));
     });
-    document.getElementById("ml-category-add").addEventListener("click", function() {
+    byId("ml-category-add").addEventListener("click", function() {
       openCatModal(null, 0);
     });
-    document.getElementById("ml-cat-save").addEventListener("click", saveCategory);
-    document.getElementById("ml-detail-close").addEventListener("click", function() {
-      document.getElementById("ml-detail").hidden = true;
+    byId("ml-cat-save").addEventListener("click", saveCategory);
+    byId("ml-detail-close").addEventListener("click", function() {
+      byId("ml-detail").hidden = true;
       state.selected = null;
     });
   }
   function refreshView() {
-    document.getElementById("ml-view-grid").classList.toggle("is-active", state.view === "grid");
-    document.getElementById("ml-view-list").classList.toggle("is-active", state.view === "list");
-    document.getElementById("ml-view-grid").setAttribute("aria-pressed", String(state.view === "grid"));
-    document.getElementById("ml-view-list").setAttribute("aria-pressed", String(state.view === "list"));
+    byId("ml-view-grid").classList.toggle("is-active", state.view === "grid");
+    byId("ml-view-list").classList.toggle("is-active", state.view === "list");
+    byId("ml-view-grid").setAttribute("aria-pressed", String(state.view === "grid"));
+    byId("ml-view-list").setAttribute("aria-pressed", String(state.view === "list"));
     document.querySelector(".media-grid-select").hidden = state.view !== "grid" || !state.items.length;
     loadList();
   }
@@ -673,18 +678,18 @@
       return !!state.checked[id];
     }).length;
     document.querySelectorAll("#media-lib [data-ml-check-item]").forEach(function(check) {
-      check.checked = !!state.checked[check.dataset.mlCheckItem];
+      check.checked = !!state.checked[check.dataset.mlCheckItem || ""];
       var row = check.closest("tr, .media-card");
       if (row) row.classList.toggle("is-selected", check.checked);
     });
     ["ml-check-all-grid", "ml-check-all-table"].forEach(function(id) {
-      var box = document.getElementById(id);
+      var box = byId(id);
       box.checked = ids.length > 0 && count === ids.length;
       box.indeterminate = count > 0 && count < ids.length;
       box.disabled = ids.length === 0;
     });
-    document.getElementById("ml-bulk-bar").hidden = count === 0;
-    document.getElementById("ml-bulk-count").textContent = "已选 " + count + " 项";
+    byId("ml-bulk-bar").hidden = count === 0;
+    byId("ml-bulk-count").textContent = "已选 " + count + " 项";
   }
   function clearSelection() {
     state.checked = {};
@@ -698,7 +703,7 @@
     });
   }
   function buttonBusy() {
-    return document.getElementById("ml-batch-delete").disabled;
+    return byId("ml-batch-delete").disabled;
   }
   function deleteSelected() {
     var ids = selectedIds();
@@ -709,7 +714,7 @@
         notifyError("列表或选择已变化，请重新选择后再删除");
         return;
       }
-      var button = document.getElementById("ml-batch-delete");
+      var button = byId("ml-batch-delete");
       var done = busy(button, { label: "删除中…" });
       var success = 0;
       var failed = [];
@@ -726,7 +731,7 @@
       }, Promise.resolve()).then(function() {
         clearSelection();
         if (state.selected && ids.indexOf(String(state.selected.id)) !== -1 && failedIds.indexOf(String(state.selected.id)) === -1) {
-          document.getElementById("ml-detail").hidden = true;
+          byId("ml-detail").hidden = true;
           state.selected = null;
         }
         loadList();
@@ -744,7 +749,7 @@
     try {
       init();
     } catch (e) {
-      window.__mediaInitError = String(e && e.stack || e);
+      window.__mediaInitError = String(e?.stack || e);
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safeInit);

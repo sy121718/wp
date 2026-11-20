@@ -6,12 +6,17 @@ const vm = require('node:vm');
 function numberEditor(props = {}) {
     const node = { id: 'list-1', type: 'core.productList', props };
     const panel = { contains: el => el.connected !== false };
-    const stripImports = source => source.replace(/^import\s*\{[\s\S]*?\}\s*from\s*'[^']*';/gm, '');
+    // 产物由 esbuild 生成：import 整句剥掉（引号已是双引号），导出是文末
+    // `export { … };` 块；剥掉块后剩 `const inspectorMethods` —— vm 顶层 const
+    // 不挂 context，改成 var。只换加载方式，断言不动。
+    const stripImports = source => source
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     const context = vm.createContext({ console, WeakSet, Number, document: { getElementById: () => panel } });
     vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/controls/base.js', 'utf8'))
-        .replace(/export function /g, 'function '), context);
+        .replace(/^export\s+function\s/gm, 'function '), context);
     vm.runInContext(stripImports(fs.readFileSync(__dirname + '/methods/inspector.js', 'utf8'))
-        .replace('export const inspectorMethods', 'var inspectorMethods'), context);
+        .replace(/^const\s+inspectorMethods\s*=/gm, 'var inspectorMethods ='), context);
     const wb = {
         selectedId: node.id, current: node, history: [], saveState: 'saved',
         findNode(id) { return this.current.id === id ? this.current : null; },

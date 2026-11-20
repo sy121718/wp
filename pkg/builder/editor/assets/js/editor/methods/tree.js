@@ -7,16 +7,19 @@ const treeMethods = {
   renderTreeHtmx(rootUl) {
     var self = this;
     var sequence = this._treeRequest = (this._treeRequest || 0) + 1;
-    Promise.resolve(getHost().fetchOutline(this)).then(function(html) {
+    var fetchOutline = getHost().fetchOutline;
+    if (!fetchOutline) throw new Error("编辑器宿主未实现操作：fetchOutline");
+    Promise.resolve(fetchOutline(this)).then(function(html) {
       if (sequence !== self._treeRequest) return;
       var collapsed = new Set(Array.from(rootUl.querySelectorAll("li.is-collapsed > .wb-node")).map(function(row) {
-        return row.dataset.id;
+        return row.getAttribute("data-id") || "";
       }));
       rootUl.innerHTML = html;
       rootUl.querySelectorAll(".wb-node").forEach(function(row) {
-        if (!collapsed.has(row.dataset.id)) return;
-        row.closest("li").classList.add("is-collapsed");
-        var caret = row.querySelector(".wb-caret");
+        var rowEl = row;
+        if (!collapsed.has(rowEl.getAttribute("data-id") || "")) return;
+        rowEl.closest("li").classList.add("is-collapsed");
+        var caret = rowEl.querySelector(".wb-caret");
         if (caret) caret.textContent = "▸";
       });
       self.bindTreeHtmx(rootUl);
@@ -27,28 +30,30 @@ const treeMethods = {
     });
   },
   bindTreeHtmx(rootUl) {
-    if (rootUl.dataset.wbBound === "1") {
+    if (rootUl.dataset["wbBound"] === "1") {
       this.localizeTree(rootUl);
       return;
     }
-    rootUl.dataset.wbBound = "1";
+    rootUl.dataset["wbBound"] = "1";
     var self = this;
     rootUl.addEventListener("click", function(e) {
-      var caret = e.target.closest(".wb-caret");
+      var ev = e;
+      var targetEl = ev.target;
+      var caret = targetEl.closest(".wb-caret");
       if (caret) {
         var li = caret.closest("li");
         if (li) {
           li.classList.toggle("is-collapsed");
           caret.textContent = li.classList.contains("is-collapsed") ? "▸" : "▾";
         }
-        e.stopPropagation();
+        ev.stopPropagation();
         return;
       }
-      var act = e.target.closest(".wb-node-action");
+      var act = targetEl.closest(".wb-node-action");
       if (act) {
-        e.stopPropagation();
+        ev.stopPropagation();
         var arow = act.closest(".wb-node");
-        var aid = arow && arow.dataset.id;
+        var aid = arow && arow.getAttribute("data-id");
         if (!aid) return;
         var op = act.getAttribute("data-wb-op");
         if (op === "up") {
@@ -64,101 +69,117 @@ const treeMethods = {
         }
         return;
       }
-      var row = e.target.closest(".wb-node");
-      if (row && row.dataset.id) self.select(row.dataset.id);
+      var row = targetEl.closest(".wb-node");
+      var rowId = row && row.getAttribute("data-id");
+      if (rowId) self.select(rowId);
     });
     rootUl.addEventListener("dblclick", function(e) {
       var row = e.target.closest(".wb-node");
-      if (row && row.dataset.id) self.renameNode(row.dataset.id);
+      var rowId = row && row.getAttribute("data-id");
+      if (rowId) self.renameNode(rowId);
     });
     rootUl.addEventListener("contextmenu", function(e) {
-      var row = e.target.closest(".wb-node");
-      if (!row || !row.dataset.id) return;
-      e.preventDefault();
-      e.stopPropagation();
-      self.select(row.dataset.id);
-      var n = self.findNode(row.dataset.id);
-      if (n) self.showNodeMenu(e.clientX, e.clientY, n);
+      var ev = e;
+      var row = ev.target.closest(".wb-node");
+      var rowId = row && row.getAttribute("data-id");
+      if (!rowId) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      self.select(rowId);
+      var n = self.findNode(rowId);
+      if (n) self.showNodeMenu(ev.clientX, ev.clientY, n);
     });
     rootUl.addEventListener("dragstart", function(e) {
-      var row = e.target.closest(".wb-node");
-      if (!row || !row.dataset.id) return;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("application/x-wb-node", row.dataset.id);
+      var ev = e;
+      var row = ev.target.closest(".wb-node");
+      var rowId = row && row.getAttribute("data-id");
+      if (!rowId) return;
+      var dt = ev.dataTransfer;
+      if (!dt) return;
+      dt.effectAllowed = "move";
+      dt.setData("application/x-wb-node", rowId);
     });
     rootUl.addEventListener("dragover", function(e) {
-      var row = e.target.closest(".wb-node");
-      if (!row || !e.dataTransfer.types.length) return;
-      e.preventDefault();
+      var ev = e;
+      var row = ev.target.closest(".wb-node");
+      if (!row || !ev.dataTransfer || !ev.dataTransfer.types.length) return;
+      ev.preventDefault();
       var bounds = row.getBoundingClientRect();
-      var offset = e.clientY - bounds.top;
+      var offset = ev.clientY - bounds.top;
       var isContainer = row.getAttribute("data-type") === "core.container";
       var placement = isContainer && offset > bounds.height * 0.25 && offset < bounds.height * 0.75 ? "inside" : offset < bounds.height / 2 ? "before" : "after";
-      row.dataset.dropPlacement = placement;
+      row.setAttribute("data-drop-placement", placement);
       row.classList.add("is-drop-target", "is-drop-" + placement);
     });
     rootUl.addEventListener("dragleave", function(e) {
       var row = e.target.closest(".wb-node");
       if (!row) return;
       row.classList.remove("is-drop-target", "is-drop-before", "is-drop-after", "is-drop-inside");
-      delete row.dataset.dropPlacement;
+      row.removeAttribute("data-drop-placement");
     });
     rootUl.addEventListener("drop", function(e) {
-      var row = e.target.closest(".wb-node");
-      if (!row || !row.dataset.id) return;
-      e.preventDefault();
+      var ev = e;
+      var row = ev.target.closest(".wb-node");
+      if (!row || !row.getAttribute("data-id")) return;
+      ev.preventDefault();
       var isContainer = row.getAttribute("data-type") === "core.container";
-      var placement = row.dataset.dropPlacement || (isContainer ? "inside" : "after");
+      var placement = row.getAttribute("data-drop-placement") || (isContainer ? "inside" : "after");
       row.classList.remove("is-drop-target", "is-drop-before", "is-drop-after", "is-drop-inside");
-      delete row.dataset.dropPlacement;
-      var type = e.dataTransfer.getData("application/x-wb-component");
-      var nodeID = e.dataTransfer.getData("application/x-wb-node");
+      row.removeAttribute("data-drop-placement");
+      var dt = ev.dataTransfer;
+      if (!dt) return;
+      var type = dt.getData("application/x-wb-component");
+      var nodeID = dt.getData("application/x-wb-node");
+      var rowId = row.getAttribute("data-id") || "";
       if (type) {
-        var item = self.resolveDropItem(type, e.dataTransfer);
-        if (item) self.insertComponent(item, row.dataset.id, placement);
+        var item = self.resolveDropItem(type, dt);
+        if (item) self.insertComponent(item, rowId, placement === "inside" ? "inside" : placement === "before" ? "before" : "after");
       } else if (nodeID) {
-        self.moveNode(nodeID, row.dataset.id, placement);
+        self.moveNode(nodeID, rowId, placement === "inside" ? "inside" : placement === "before" ? "before" : "after");
       }
     });
     rootUl.addEventListener("keydown", function(e) {
-      var row = e.target.closest ? e.target.closest(".wb-node") : null;
-      if (!row || e.target !== row || !rootUl.contains(row)) return;
+      var ev = e;
+      var row = ev.target.closest ? ev.target.closest(".wb-node") : null;
+      if (!row || ev.target !== row || !rootUl.contains(row)) return;
       var rows = Array.prototype.filter.call(rootUl.querySelectorAll(".wb-node"), function(el) {
         return el.offsetParent !== null;
       });
       var idx = rows.indexOf(row);
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        var next = rows[idx + (e.key === "ArrowDown" ? 1 : -1)];
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        var next = rows[idx + (ev.key === "ArrowDown" ? 1 : -1)];
         if (next) next.focus();
         return;
       }
-      if (e.key === "Enter") {
-        e.preventDefault();
-        if (row.dataset.id) self.select(row.dataset.id);
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        var enterId = row.getAttribute("data-id");
+        if (enterId) self.select(enterId);
         return;
       }
-      if (e.key === " " || e.key === "Spacebar") {
-        e.preventDefault();
+      if (ev.key === " " || ev.key === "Spacebar") {
+        ev.preventDefault();
         var caret = row.querySelector(".wb-caret");
         if (caret && caret.textContent) caret.click();
         return;
       }
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
         var li = row.closest("li");
         var caret2 = row.querySelector(".wb-caret");
         if (!li || !caret2 || !caret2.textContent) return;
-        e.preventDefault();
+        ev.preventDefault();
         var collapsed = li.classList.contains("is-collapsed");
-        if (e.key === "ArrowRight" && collapsed) caret2.click();
-        if (e.key === "ArrowLeft" && !collapsed) caret2.click();
+        if (ev.key === "ArrowRight" && collapsed) caret2.click();
+        if (ev.key === "ArrowLeft" && !collapsed) caret2.click();
         return;
       }
-      if (e.key === "ContextMenu" || e.shiftKey && e.key === "F10") {
-        e.preventDefault();
-        if (!row.dataset.id) return;
-        self.select(row.dataset.id);
-        var n = self.findNode(row.dataset.id);
+      if (ev.key === "ContextMenu" || ev.shiftKey && ev.key === "F10") {
+        ev.preventDefault();
+        var ctxId = row.getAttribute("data-id");
+        if (!ctxId) return;
+        self.select(ctxId);
+        var n = self.findNode(ctxId);
         if (n) {
           var rect = row.getBoundingClientRect();
           self.showNodeMenu(rect.left + 12, rect.bottom, n);
@@ -184,12 +205,14 @@ const treeMethods = {
   //（对标 Elementor：编辑全局部件不离开当前页面，避免丢失未保存的编辑状态）。
   renderThemeStructure(rootUl) {
     var self = this;
-    var slots = getHost().structureSlots ? getHost().structureSlots() || [] : [];
+    var structureSlots = getHost().structureSlots;
+    var slots = structureSlots ? structureSlots() || [] : [];
     if (!slots.length) return;
     var head = document.createElement("li");
     head.className = "wb-tree-section";
     head.textContent = "主题结构";
     rootUl.appendChild(head);
+    var openBlockEditor = getHost().openBlockEditor;
     slots.forEach(function(it) {
       var li = document.createElement("li");
       var row = document.createElement("div");
@@ -208,21 +231,23 @@ const treeMethods = {
       row.appendChild(nm);
       row.appendChild(ext);
       row.addEventListener("click", function() {
-        getHost().openBlockEditor(it.id);
+        if (openBlockEditor) openBlockEditor(it.id);
       });
       li.appendChild(row);
       rootUl.appendChild(li);
     });
+    void self;
   },
   markTreeSelection() {
-    var hitEl = null;
+    var picked = { el: null };
     var selected = window.__wb && window.__wb.selectedId || this.selectedId;
     document.querySelectorAll("#wb-tree .wb-node").forEach(function(el) {
-      var hit = el.dataset.id === selected;
+      var hit = el.getAttribute("data-id") === selected;
       el.classList.toggle("is-selected", hit);
-      if (hit) hitEl = el;
+      if (hit) picked.el = el;
     });
-    if (hitEl) {
+    if (picked.el) {
+      var hitEl = picked.el;
       var scroller = hitEl.closest(".wb-tree-scroll") || document.getElementById("wb-tree");
       if (scroller) {
         var er = hitEl.getBoundingClientRect();

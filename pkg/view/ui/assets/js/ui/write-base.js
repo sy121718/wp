@@ -1,7 +1,8 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function() {
   "use strict";
-  var ui = window.WBUI = window.WBUI || {};
+  var global = window;
+  var ui = global.WBUI = global.WBUI || {};
   if (ui.writeBase) return;
   var requests = /* @__PURE__ */ new WeakMap();
   var generations = /* @__PURE__ */ new WeakMap();
@@ -25,7 +26,7 @@
     return boxes.length === 1 ? boxes[0] : null;
   }
   function stale(state) {
-    return !state.owner.isConnected || generations.get(state.scope) !== state.generation || state.target && !state.target.isConnected;
+    return !state.owner.isConnected || generations.get(state.scope) !== state.generation || !!state.target && !state.target.isConnected;
   }
   function toast(message) {
     if (typeof ui.toast === "function") ui.toast(message, { type: "error", duration: 6e3 });
@@ -50,7 +51,7 @@
   }
   function errorOf(fragment) {
     var root = fragment.firstElementChild;
-    if (fragment.children.length !== 1 || !root?.matches('[data-ui-error][role="alert"]')) return null;
+    if (!root || fragment.children.length !== 1 || !root.matches('[data-ui-error][role="alert"]')) return null;
     for (var node of [root, ...root.querySelectorAll("*")]) {
       if (/^(SCRIPT|STYLE|LINK|META|IFRAME|OBJECT|EMBED|FORM|INPUT|BUTTON|SELECT|TEXTAREA|TEMPLATE)$/.test(node.tagName) || node.tagName.startsWith("HX-")) return null;
       for (var attribute of node.attributes) {
@@ -61,7 +62,7 @@
   }
   function drawerFragmentOf(fragment) {
     var root = fragment.firstElementChild;
-    if (fragment.children.length !== 1 || !root?.matches("[data-drawer-fragment]")) return false;
+    if (!root || fragment.children.length !== 1 || !root.matches("[data-drawer-fragment]")) return false;
     if (!root.matches("[data-drawer-readonly], form") && !root.querySelector("form")) return false;
     for (var node of [root, ...root.querySelectorAll("*")]) {
       if (/^(SCRIPT|STYLE|LINK|META|BASE|IFRAME|OBJECT|EMBED|SVG|MATH|TEMPLATE|NOSCRIPT)$/.test(node.tagName) || node.tagName.startsWith("HX-")) return false;
@@ -128,11 +129,11 @@
       var url = new URL(request.action, document.baseURI);
       if (url.origin !== location.origin) state.error = "界面请求必须使用本站端点";
       if (!unsafe) return;
-      if (window.WPSitePreview?.active) state.error = "模拟预览：不会提交真实数据，请在发布页面中操作。";
+      if (global.WPSitePreview?.active) state.error = "模拟预览：不会提交真实数据，请在发布页面中操作。";
       var session = attr(state, "data-write-session");
       state.visitor = session === "visitor";
       if (session && session !== "visitor") state.error = "未知的写请求会话类型";
-      state.session = state.visitor ? window.WPSiteSession : null;
+      state.session = state.visitor ? global.WPSiteSession : null;
       var token = state.visitor ? state.session?.csrfToken : owner.querySelector('[name="csrf_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content;
       state.csrfToken = token;
       if (!token) state.error = state.visitor ? "访客会话尚未就绪，请稍后重试" : "缺少 CSRF 令牌，请刷新页面";
@@ -168,7 +169,7 @@
       var ctx = detail.ctx;
       var state = requests.get(ctx);
       if (!state) return;
-      if (state.visitor && state.session && window.WPSiteSession === state.session) {
+      if (state.visitor && state.session && global.WPSiteSession === state.session) {
         var token = ctx.response.headers.get("X-CSRF-Token");
         if (token && state.session.csrfToken === state.csrfToken) state.session.csrfToken = token;
       }
@@ -238,7 +239,7 @@
   };
   document.addEventListener("submit", function(event) {
     var form = event.target;
-    if (window.WPSitePreview?.active && (form.method.toLowerCase() !== "get" || form.hasAttribute("data-write"))) {
+    if (global.WPSitePreview?.active && (form.method.toLowerCase() !== "get" || form.hasAttribute("data-write"))) {
       event.preventDefault();
       var box = statusOf(form);
       if (box) {

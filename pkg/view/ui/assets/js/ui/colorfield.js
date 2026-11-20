@@ -5,30 +5,30 @@
   global.WBUI = WBUI;
   WBUI.controls = WBUI.controls || [];
   function colorizable(v) {
-    v = String(v == null ? "" : v).trim();
-    if (!v) {
+    var s = String(v == null ? "" : v).trim();
+    if (!s) {
       return "";
     }
-    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) {
-      return v;
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) {
+      return s;
     }
-    if (/^(rgb|hsl)a?\(/i.test(v)) {
+    if (/^(rgb|hsl)a?\(/i.test(s)) {
       var probe = document.createElement("span");
       probe.style.color = "";
-      probe.style.color = v;
-      return probe.style.color ? v : "";
+      probe.style.color = s;
+      return probe.style.color ? s : "";
     }
     return "";
   }
   function toHex(v) {
-    v = String(v == null ? "" : v).trim();
-    if (/^#[0-9a-f]{6}$/i.test(v)) {
-      return v.toLowerCase();
+    var s = String(v == null ? "" : v).trim();
+    if (/^#[0-9a-f]{6}$/i.test(s)) {
+      return s.toLowerCase();
     }
-    if (/^#([0-9a-f]{3})$/i.test(v)) {
-      return ("#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]).toLowerCase();
+    if (/^#([0-9a-f]{3})$/i.test(s)) {
+      return ("#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
     }
-    var m = v.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    var m = s.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
     if (m) {
       var h = function(n) {
         var x = Math.max(0, Math.min(255, parseInt(n, 10))).toString(16);
@@ -44,7 +44,7 @@
     }
     var wrap = document.createElement("span");
     wrap.className = "wbc";
-    el.parentNode.insertBefore(wrap, el);
+    el.parentNode?.insertBefore(wrap, el);
     wrap.appendChild(el);
     var swatch = document.createElement("button");
     swatch.type = "button";

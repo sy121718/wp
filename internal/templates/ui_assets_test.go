@@ -206,17 +206,21 @@ func TestProductCategoryTreeSelectionSync(t *testing.T) {
 	script := `
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ROOT = process.argv[1];
+// 控件用 instanceof 收窄事件目标（浏览器里这些构造函数恒存在）；桩必须挂上构造链。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {};
 const handlers = {};
 const bar = {hidden: true};
 const count = {dataset: {bulkTemplate: '已选 {n} 项'}, textContent: ''};
 const all = {checked: false, indeterminate: false};
 const marked = [];
 const row = {classList: {toggle: (cls, on) => marked.push([cls, on])}};
-const makeBox = checked => ({
+const makeBox = checked => Object.setPrototypeOf({
   checked, disabled: false,
   matches: selector => selector.includes('data-check-item'),
   closest: selector => selector === '[data-category-tree-form]' ? form : (selector === '[data-category-row]' ? row : null)
-});
+}, DomHTMLElement.prototype);
 const boxes = [makeBox(true), makeBox(false)];
 const form = {
   querySelectorAll: selector => selector === '[data-check-item]' ? boxes : [],
@@ -224,7 +228,7 @@ const form = {
     : (selector === '[data-bulk-bar]' ? bar : (selector === '[data-bulk-count]' ? count : null))
 };
 const document = {addEventListener: (type, fn) => { handlers[type] = fn; }};
-vm.runInNewContext(fs.readFileSync(ROOT + '/js/ui/product-category-tree.js', 'utf8'), {document, window: {}});
+vm.runInNewContext(fs.readFileSync(ROOT + '/js/ui/product-category-tree.js', 'utf8'), {Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement, document, window: {}});
 assert.ok(!handlers.keydown, '展开 / 折叠已退役，键盘监听不该还在');
 handlers.change({target: boxes[0], stopPropagation: () => {}});
 assert.equal(count.textContent, '已选 1 项', '批量条计数没有跟着勾选走');

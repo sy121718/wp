@@ -1,16 +1,22 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function(global) {
   "use strict";
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   document.addEventListener("click", function(event) {
-    var add = event.target.closest("[data-attribute-add]");
+    var target = elementOf(event.target);
+    if (!target) return;
+    var add = target.closest("[data-attribute-add]");
     if (add) {
       var host = add.closest("[data-attribute-values]");
       var fragment = host.querySelector("[data-attribute-prototype]").content.cloneNode(true);
-      host.querySelector("[data-attribute-value-list]").appendChild(fragment);
-      host.querySelector("[data-attribute-value-list]").lastElementChild.querySelector('[data-attribute-field="label"]').focus();
+      var list = host.querySelector("[data-attribute-value-list]");
+      list.appendChild(fragment);
+      list.lastElementChild.querySelector('[data-attribute-field="label"]').focus();
       return;
     }
-    var remove = event.target.closest("[data-attribute-remove]");
+    var remove = target.closest("[data-attribute-remove]");
     if (remove) remove.closest("[data-attribute-value-row]").remove();
   });
   var ui = global.WBUI;

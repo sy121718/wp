@@ -51,7 +51,8 @@ const stateMethods = {
   registerPluginPalette() {
     if (this._pluginPaletteRegistered) return;
     this._pluginPaletteRegistered = true;
-    if (meta.plugins && meta.plugins.length && paletteGroups.every(function(g) {
+    var plugins = meta.plugins;
+    if (plugins && plugins.length && paletteGroups.every(function(g) {
       return g.key !== "plugins";
     })) {
       var types = paletteItems.filter(function(item) {

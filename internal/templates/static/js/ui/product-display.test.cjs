@@ -6,11 +6,15 @@ const vm = require('node:vm');
 // 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
+// vm 沙箱没有浏览器全局。脚本用 instanceof 收窄输入框，浏览器里恒真；
+// 桩必须是同名构造函数的实例，否则处理器一进来就 ReferenceError。
+class HTMLInputElement {}
+
 function load(product, ratings = []) {
   let init, loadedHTML;
   const source = product ? {textContent: JSON.stringify(product)} : null;
   const ratingNodes = ratings.map(score => ({dataset: {productRating: String(score)}, textContent: ''}));
-  const input = {id: 'rich-descriptionHtml-product', value: ''};
+  const input = Object.assign(Object.create(HTMLInputElement.prototype), {id: 'rich-descriptionHtml-product', value: ''});
   const spec = {dataset: {productSpec: 'v1'}, textContent: ''};
   const document = {
     getElementById: id => id === 'product-display-data' ? source : input,
@@ -18,7 +22,7 @@ function load(product, ratings = []) {
     querySelectorAll: selector => selector === '[data-product-rating]' ? ratingNodes : [spec],
   };
   const window = {document, WBUI: {register: callback => {init = callback;}, markOnce: () => true}};
-  vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window});
+  vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window, HTMLInputElement});
   init();
   return {api: window.WBProductDisplay, input, spec, loadedHTML, ratingNodes};
 }

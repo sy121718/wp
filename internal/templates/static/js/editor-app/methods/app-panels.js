@@ -1,5 +1,55 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { meta, clone, wbColorPicker } from "../../editor/core.js";
+const panelBound = /* @__PURE__ */ new WeakSet();
+const saveBound = /* @__PURE__ */ new WeakSet();
+const diagBound = /* @__PURE__ */ new WeakSet();
+function recordOf(value) {
+  return typeof value === "object" && value !== null ? value : null;
+}
+function elementOf(target) {
+  return target instanceof Element ? target : null;
+}
+function readByPath(root, path) {
+  let cur = root;
+  const parts = path.split(".");
+  for (let i = 0; i < parts.length; i++) {
+    const record = recordOf(cur);
+    if (!record) return void 0;
+    cur = record[parts[i]];
+  }
+  return cur;
+}
+function probePath(root, path) {
+  let cur = root;
+  const parts = path.split(".");
+  for (let i = 0; i < parts.length - 1; i++) {
+    const record2 = recordOf(cur);
+    if (!record2) return { parent: false, value: void 0 };
+    cur = record2[parts[i]];
+  }
+  const record = recordOf(cur);
+  if (!record) return { parent: false, value: void 0 };
+  return { parent: true, value: record[parts[parts.length - 1]] };
+}
+function writeByPath(root, path, value) {
+  let cursor = root;
+  const parts = path.split(".");
+  for (let i = 0; i < parts.length - 1; i++) {
+    const next = cursor[parts[i]];
+    if (!next) {
+      const made = {};
+      cursor[parts[i]] = made;
+      cursor = made;
+      continue;
+    }
+    cursor = next;
+  }
+  cursor[parts[parts.length - 1]] = value;
+}
+function controlValue(el) {
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return el.value;
+  return void 0;
+}
 function panelTrigger(id) {
   (document.body || document).dispatchEvent(new CustomEvent(id, { bubbles: true }));
 }
@@ -7,14 +57,15 @@ const appPanelMethods = {
   // ---- 页面设置面板 HTMX 路径（docs/09 §3）----
   // 表单与评分均由服务端渲染；客户端只做「值变更 → 回写 doc.settings → 刷新画布/评分」。
   renderSettingsPanelHtmx() {
-    var host = document.getElementById("wb-settings-body");
-    if (!host) return;
+    var hostNode = document.getElementById("wb-settings-body");
+    if (!hostNode) return;
+    const host = hostNode;
     var self = this;
-    if (!host.__wbPanelBound) {
-      host.__wbPanelBound = true;
+    if (!panelBound.has(host)) {
+      panelBound.add(host);
       host.addEventListener("write:success", function(e) {
-        var owner = e.target;
-        var formID = owner && owner.getAttribute ? owner.getAttribute("id") || "" : "";
+        var owner = elementOf(e.target);
+        var formID = owner ? owner.getAttribute("id") || "" : "";
         if (formID === "wb-settings-form") {
           self.bindSettingsHtmx(host);
           self.refreshSeoScoreHtmx();
@@ -36,12 +87,13 @@ const appPanelMethods = {
     var body = document.getElementById("wb-settings-body");
     if (!body) return;
     var input = body.querySelector("[name=wb-access-password]");
-    if (!input) return;
+    if (!(input instanceof HTMLInputElement)) return;
     var pwd = input.value || "";
     if (!pwd) return;
     var form = document.getElementById("wb-settings-password-form");
     if (!form) return;
-    var hidden = form.querySelector("[name=wb-access-password]");
+    var hiddenNode = form.querySelector("[name=wb-access-password]");
+    var hidden = hiddenNode instanceof HTMLInputElement ? hiddenNode : null;
     if (!hidden) {
       hidden = document.createElement("input");
       hidden.type = "hidden";
@@ -57,60 +109,57 @@ const appPanelMethods = {
   bindSettingsHtmx(body) {
     var self = this;
     function setByPath(path, value) {
-      var parts = path.split(".");
-      var target = self.doc;
-      for (var i = 0; i < parts.length - 1; i++) {
-        if (!target[parts[i]]) target[parts[i]] = {};
-        target = target[parts[i]];
-      }
-      target[parts[parts.length - 1]] = value;
+      writeByPath(self.doc, path, value);
       self.saveState = "dirty";
       self.refreshCanvas();
     }
     body.onchange = function(e) {
-      var el = e.target && e.target.closest ? e.target.closest("[data-wb-setting]") : null;
-      if (!el || el.tagName === "BUTTON") return;
-      var path = el.getAttribute("data-wb-setting");
-      var value = el.getAttribute("data-wb-kind") === "list" ? el.value.split(/\s+/).filter(Boolean) : el.value;
+      var el = elementOf(e.target);
+      var field = el ? el.closest("[data-wb-setting]") : null;
+      if (!field || field.tagName === "BUTTON") return;
+      var path = field.getAttribute("data-wb-setting") || "";
+      var raw = controlValue(field);
+      var value = field.getAttribute("data-wb-kind") === "list" ? String(raw || "").split(/\s+/).filter(Boolean) : raw;
       self.snapshot();
       setByPath(path, value);
       if (path.indexOf("settings.seo.") === 0) self.refreshSeoScoreHtmx();
     };
     body.onclick = function(e) {
-      var setPwd = e.target && e.target.closest ? e.target.closest("[data-wb-access-set]") : null;
+      var el = elementOf(e.target);
+      var setPwd = el ? el.closest("[data-wb-access-set]") : null;
       if (setPwd) {
         self.applyAccessPassword();
         return;
       }
-      var btn = e.target && e.target.closest ? e.target.closest("button[data-wb-setting]") : null;
+      var btn = el ? el.closest("button[data-wb-setting]") : null;
       if (!btn) return;
-      var path = btn.getAttribute("data-wb-setting");
+      var path = btn.getAttribute("data-wb-setting") || "";
       self.snapshot();
       setByPath(path, btn.getAttribute("data-wb-value"));
       var seg = btn.parentNode;
-      Array.prototype.forEach.call(seg.querySelectorAll(".wb-seg-btn"), function(x) {
-        x.classList.toggle("is-active", x === btn);
-      });
+      if (seg) {
+        seg.querySelectorAll(".wb-seg-btn").forEach(function(x) {
+          x.classList.toggle("is-active", x === btn);
+        });
+      }
       if (path.indexOf("settings.seo.") === 0) self.refreshSeoScoreHtmx();
     };
-    Array.prototype.forEach.call(body.querySelectorAll("[data-wb-setting][data-wb-apply]"), function(el) {
-      var path = el.getAttribute("data-wb-setting");
-      var value = el.getAttribute("data-wb-kind") === "list" ? el.value.split(/\s+/).filter(Boolean) : el.value;
-      var cur = self.doc;
-      var parts = path.split(".");
-      for (var i = 0; i < parts.length - 1 && cur; i++) {
-        cur = cur[parts[i]];
-      }
-      if (!cur || cur[parts[parts.length - 1]] === value) return;
+    body.querySelectorAll("[data-wb-setting][data-wb-apply]").forEach(function(el) {
+      var path = el.getAttribute("data-wb-setting") || "";
+      var raw = controlValue(el);
+      var value = el.getAttribute("data-wb-kind") === "list" ? String(raw || "").split(/\s+/).filter(Boolean) : raw;
+      var current = probePath(self.doc, path);
+      if (!current.parent || current.value === value) return;
       self.snapshot();
       setByPath(path, value);
     });
     var box = document.getElementById("wb-seo-score");
     if (!box) return;
     box.onclick = function(e) {
-      var li = e.target && e.target.closest ? e.target.closest("[data-wb-jump]") : null;
+      var el = elementOf(e.target);
+      var li = el ? el.closest("[data-wb-jump]") : null;
       if (!li) return;
-      var target = li.getAttribute("data-wb-jump");
+      var target = li.getAttribute("data-wb-jump") || "";
       if (target.indexOf("settings.seo.") === 0) {
         var map = {
           title: "SEO 标题",
@@ -121,13 +170,13 @@ const appPanelMethods = {
           schemaType: "结构化数据"
         };
         var label = map[target.replace("settings.seo.", "")];
-        var wrap = Array.prototype.slice.call(body.querySelectorAll(".wb-field")).filter(function(w) {
+        var wrap = Array.from(body.querySelectorAll(".wb-field")).filter(function(w) {
           var l = w.querySelector("label");
           return l && l.textContent === label;
         })[0];
         if (wrap) {
           var inp = wrap.querySelector("input, textarea");
-          if (inp) {
+          if (inp instanceof HTMLElement) {
             inp.focus();
             inp.scrollIntoView({ block: "center", behavior: "smooth" });
           }
@@ -164,21 +213,25 @@ const appPanelMethods = {
   // ---- 全局设置面板 HTMX 路径（docs/09 §3）----
   // 字段表与渲染在服务端（fragments/global_panel）；客户端只做取色器增强与保存。
   renderGlobalPanelHtmx() {
-    var body = document.getElementById("wb-global-body");
+    var bodyNode = document.getElementById("wb-global-body");
     var content = document.getElementById("wb-global-content");
-    if (!body || !content) return;
+    if (!bodyNode || !content) return;
+    const body = bodyNode;
     var self = this;
     if (!meta.themeId) {
       content.innerHTML = '<p class="wb-empty">当前页面未挂接主题。<br>到后台「主题管理」创建并激活主题后，这里可就地调整。</p>';
       return;
     }
-    if (!body.__wbSaveBound) {
-      body.__wbSaveBound = true;
+    if (!saveBound.has(body)) {
+      saveBound.add(body);
       body.addEventListener("write:success", function(e) {
-        var owner = e.target;
-        var formID = owner && owner.getAttribute ? owner.getAttribute("id") || "" : "";
+        if (!(e instanceof CustomEvent)) return;
+        var owner = elementOf(e.target);
+        var formID = owner ? owner.getAttribute("id") || "" : "";
+        var detail = recordOf(e.detail);
+        var requestBody = detail ? detail["requestBody"] : void 0;
         if (formID === "wb-global-load") self.bindGlobalHtmx(body);
-        else if (formID === "wb-global-save") self.commitGlobalSave(owner, e.detail?.requestBody);
+        else if (formID === "wb-global-save") self.commitGlobalSave(owner, requestBody);
       });
     }
     if (!content.firstChild) content.innerHTML = '<p class="wb-empty">加载中…</p>';
@@ -187,20 +240,15 @@ const appPanelMethods = {
   bindGlobalHtmx(body) {
     var self = this;
     var t = meta.themeSettings || {};
-    function getByPath(obj, path) {
-      return path.split(".").reduce(function(o, k) {
-        return o == null ? void 0 : o[k];
-      }, obj);
-    }
-    Array.prototype.forEach.call(body.querySelectorAll("[data-wb-theme-color]"), function(slot) {
-      var name = slot.getAttribute("data-wb-theme-color");
+    body.querySelectorAll("[data-wb-theme-color]").forEach(function(slot) {
+      var name = slot.getAttribute("data-wb-theme-color") || "";
       var path = slot.getAttribute("data-wb-theme-path") || name;
-      var hidden = slot.querySelector('input[type=hidden][name="' + name + '"]');
-      if (!hidden) {
-        hidden = document.createElement("input");
+      var existing = slot.querySelector('input[type=hidden][name="' + name + '"]');
+      if (!(existing instanceof HTMLInputElement)) {
+        const hidden = document.createElement("input");
         hidden.type = "hidden";
         hidden.name = name;
-        hidden.value = getByPath(t, path) || "";
+        hidden.value = String(readByPath(t, path) || "");
         slot.appendChild(hidden);
         slot.appendChild(wbColorPicker({
           value: hidden.value,
@@ -214,19 +262,20 @@ const appPanelMethods = {
   // 保存成功：把刚提交的字段合回本地主题状态并刷新画布。
   // 服务端的成功回执只说明「这一跳成功」，本地状态仍要按本次提交值更新。
   commitGlobalSave(form, requestBody) {
-    if (!form || typeof requestBody !== "string") return;
+    if (!(form instanceof HTMLFormElement) || typeof requestBody !== "string") return;
     var submitted = new URLSearchParams(requestBody);
     var current = new FormData(form);
     var t = clone(meta.themeSettings || {});
     var self = this;
     var pending = false;
-    Array.prototype.forEach.call(form.querySelectorAll("[data-wb-theme-path]"), function(el) {
+    form.querySelectorAll("[data-wb-theme-path]").forEach(function(el) {
       var name = el.getAttribute("data-wb-theme-color") || el.getAttribute("name");
       var path = el.getAttribute("data-wb-theme-path");
       if (!name || !path || !submitted.has(name)) return;
       self.setThemePath(t, path, submitted.get(name));
       var colorText = el.querySelector(".wb-color-text");
-      if ((colorText ? colorText.value : current.get(name)) !== submitted.get(name)) pending = true;
+      var colorValue = colorText instanceof HTMLInputElement ? colorText.value : void 0;
+      if ((colorText ? colorValue : current.get(name)) !== submitted.get(name)) pending = true;
     });
     meta.themeSettings = t;
     this.doc.settings = this.doc.settings || {};
@@ -235,13 +284,7 @@ const appPanelMethods = {
     this.refreshCanvas();
   },
   setThemePath(obj, path, value) {
-    var parts = path.split(".");
-    var o = obj;
-    for (var i = 0; i < parts.length - 1; i++) {
-      if (!o[parts[i]]) o[parts[i]] = {};
-      o = o[parts[i]];
-    }
-    o[parts[parts.length - 1]] = value;
+    writeByPath(obj, path, value);
   },
   // 全局设置：字段表与渲染在服务端（renderGlobalPanelHtmx）。
   renderGlobalPanel() {
@@ -251,20 +294,22 @@ const appPanelMethods = {
   // 清单由服务端诊断片段渲染（fragments/diagnostics_list），请求走共享写基座
   // （workbench-diagnostics 提供器提交当前文档）；客户端只做触发与点击跳转。
   renderDiagnosticsPanel() {
-    var body = document.getElementById("wb-diagnostics-body");
-    if (!body) return;
+    var bodyNode = document.getElementById("wb-diagnostics-body");
+    if (!bodyNode) return;
+    const body = bodyNode;
     var self = this;
-    if (!body.__wbDiagBound) {
-      body.__wbDiagBound = true;
+    if (!diagBound.has(body)) {
+      diagBound.add(body);
       body.addEventListener("click", function(e) {
-        var item = e.target && e.target.closest ? e.target.closest("[data-wb-node]") : null;
+        var el = elementOf(e.target);
+        var item = el ? el.closest("[data-wb-node]") : null;
         if (!item) return;
-        self.select(item.getAttribute("data-wb-node"));
+        self.select(item.getAttribute("data-wb-node") || "");
       });
     }
     var run = document.getElementById("wb-diagnostics-run");
-    if (run && !run.__wbDiagBound) {
-      run.__wbDiagBound = true;
+    if (run && !diagBound.has(run)) {
+      diagBound.add(run);
       run.addEventListener("click", function() {
         panelTrigger("wb:diagnostics-panel");
       });

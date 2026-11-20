@@ -1,48 +1,133 @@
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
-    meta, initialDoc, getCSRFToken, csrfHeaders, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
-    alignKeyOf, alignFromChildren,
+    alignKeyOf, alignFromChildren, MAX_NEST_DEPTH,
 } from '../core.js';
+import type { EditorInstance, DropPlacement, NodeLocation } from '../instance.js';
+import type { ComponentNode } from '../contracts.js';
+
+/** 树遍历回调：叶子需要兄弟数组与下标来定位。 */
+type WalkCallback = (node: ComponentNode, parent: ComponentNode | null, siblings: ComponentNode[], index: number) => void | boolean;
+
+/** 对齐动作（结构型组件的 children ↔ props 数组同步）。 */
+interface AlignAction {
+    op: 'insert' | 'remove' | 'move';
+    index: number;
+    to?: number;
+}
+
+/** 遍历时的筹集位置：NodeLocation 的 TS 镜像只声明了「父 + 下标」，
+ *  但运行时 findLocation 还带 node / siblings（删除与移动都要用），
+ *  因此本模块用更宽的形状实现，调用方按 NodeLocation 消费。 */
+interface Located extends NodeLocation {
+    node: ComponentNode;
+    siblings: ComponentNode[];
+}
+
+/**
+ * 本模块实现的成员相对实例接口更宽（walk 的回调多两个参数、
+ * findLocation 带 node/siblings、syncAlignFromChildren 收结构化动作），
+ * 用覆盖签名把实现与消费两侧都表达清楚：消费侧仍按 EditorInstance 的窄签名，
+ * 实现侧按下列宽签名。
+ */
+/**
+ * 本模块对实例方法的**宽实现**：实例接口里的签名更窄（例如 walk 返回 void），
+ * 这里按实际返回值声明，构造成员后再与实例接口对上。
+ *
+ * 必须列全本模块的每个方法：漏列的方法不会从 EditorInstance 的 Omit 里剔除，
+ * 于是 instance.ts 会认为「没人实现它」而报缺成员。
+ */
+interface NodesOverrides {
+    walk(list: ComponentNode[], fn: WalkCallback, parent?: ComponentNode | null): boolean;
+    findNode(id: string): ComponentNode | null;
+    findParent(id: string): ComponentNode | null;
+    findLocation(id: string): Located | null;
+    isInsideTarget(node: ComponentNode): boolean;
+    syncAlignFromChildren(parent: ComponentNode, action: AlignAction): boolean;
+    removeById(id: string): Located | null;
+    containsNode(node: ComponentNode, id: string): boolean;
+    maxDepth(node: ComponentNode): number;
+    moveNode(sourceID: string, targetID: string, placement: DropPlacement): void;
+    showNodeMenu(x: number, y: number, node: ComponentNode): void;
+    moveNodeOrder(id: string, dir: number): void;
+    select(id: string): void;
+    selectSlotFrame(frame: unknown): void;
+}
+
+/** 方法体里的 this：实例 + 本模块的宽签名。 */
+type NodesThis = Omit<EditorInstance, keyof NodesOverrides> & NodesOverrides;
+
+/** 右键菜单项：enabled 为 false 时显示为禁用态。 */
+interface MenuItem {
+    label: string;
+    action?: () => void;
+    enabled?: boolean;
+    danger?: boolean;
+}
+
+/** 槽位选择帧：桥接层上报的槽位事实。 */
+interface SlotFrame {
+    slot?: unknown;
+    ref?: unknown;
+    refKind?: unknown;
+    id?: unknown;
+    degrade?: unknown;
+}
+
+/** 槽位运行态：页面里没有它的节点，只记录引用与可编辑目标。 */
+interface SlotState {
+    slot: string;
+    ref: string;
+    refKind: string;
+    nodeId: string;
+    degradable: boolean;
+}
+
+/** 恢复的实例运行态：selectedSlot 在运行时是槽位对象（接口里声明为 string | null），
+ *  pendingInsertTarget 在运行时是 { id, placement }（接口里声明为 string | null）。 */
+type SlotThis = Omit<NodesThis, 'selectedSlot' | 'pendingInsertTarget'> & {
+    selectedSlot: SlotState | null;
+    pendingInsertTarget: { id: string; placement: DropPlacement } | null;
+};
 
 export const nodesMethods = {
             // ---------------- 节点查找 ----------------
-            walk(list, fn, parent) {
+            walk(list: ComponentNode[], fn: WalkCallback, parent?: ComponentNode | null): boolean {
                 for (var i = 0; i < list.length; i++) {
-                    if (fn(list[i], parent, list, i) === false) return false;
+                    if (fn(list[i], parent ?? null, list, i) === false) return false;
                     if (list[i].children && !this.walk(list[i].children, fn, list[i])) return false;
                 }
                 return true;
             },
-            findNode(id) {
-                var found = null;
+            findNode(id: string): ComponentNode | null {
+                var found: ComponentNode | null = null;
                 this.walk(this.doc.root, function (n) { if (n.id === id) { found = n; return false; } });
                 return found;
             },
-            findParent(id) {
-                var found = null;
+            findParent(id: string): ComponentNode | null {
+                var found: ComponentNode | null = null;
                 this.walk(this.doc.root, function (n, p) {
                     if ((n.children || []).some(function (c) { return c.id === id; })) { found = n; return false; }
                 });
                 return found;
             },
-            findLocation(id) {
-                var location = null;
+            findLocation(id: string): Located | null {
+                var location: Located | null = null;
                 this.walk(this.doc.root, function (n, p, siblings, idx) {
-                    if (n.id === id) { location = { node: n, parent: p, siblings: siblings, index: idx }; return false; }
+                    if (n.id === id) { location = { node: n, parent: p, parentId: p ? p.id : '', siblings: siblings, index: idx }; return false; }
                 });
                 return location;
             },
             // isInsideTarget 落点「插入到内部」的合法目标：布局容器，以及结构型组件
             // （tabs/accordion —— 拖入其内部即新增一个面板 / 折叠项，props 数组同步补一条）。
-            isInsideTarget(node) {
+            isInsideTarget(node: ComponentNode): boolean {
                 if (!node) return false;
                 return node.type === 'core.container' || !!alignKeyOf(node.type);
             },
             // syncAlignFromChildren 画布方向对齐的落地入口：children 已变更 → props 数组跟随。
             // 走 palette.js 的纯函数 alignFromChildren（浏览器与契约测试同一份实现）：
             // 只有能安全定位（变更前数量一致）时才写 props，脏数据返回 false 保持原样。
-            syncAlignFromChildren(parent, action) {
+            syncAlignFromChildren(parent: ComponentNode, action: AlignAction): boolean {
                 if (!parent) return false;
                 var key = alignKeyOf(parent.type);
                 if (!key) return false;
@@ -55,7 +140,7 @@ export const nodesMethods = {
             // removeById 画布删除的唯一入口：先把父级（结构型组件）的内容数组同步删掉
             // 对应条目，再摘除节点 —— 删除页签面板 / 折叠项不再留下「标签数 ≠ 面板数」。
             // 顺序：先删 children 再对齐，alignFromChildren 才能看到「变更后」的子节点数。
-            removeById(id) {
+            removeById(id: string): Located | null {
                 var location = this.findLocation(id);
                 if (!location) return null;
                 var parent = location.parent, index = location.index;
@@ -63,14 +148,14 @@ export const nodesMethods = {
                 if (parent) this.syncAlignFromChildren(parent, { op: 'remove', index: index });
                 return location;
             },
-            containsNode(node, id) {
+            containsNode(node: ComponentNode, id: string): boolean {
                 if (!node) return false;
                 if (node.id === id) return true;
                 var self = this;
                 return (node.children || []).some(function (child) { return self.containsNode(child, id); });
             },
             // maxDepth 统计某节点子树最大深度（叶子=1，含自身），用于限制容器嵌套层级。
-            maxDepth(node) {
+            maxDepth(node: ComponentNode): number {
                 if (!node || !(node.children && node.children.length)) return 1;
                 var self = this, max = 0;
                 node.children.forEach(function (c) {
@@ -79,7 +164,7 @@ export const nodesMethods = {
                 });
                 return 1 + max;
             },
-            moveNode(sourceID, targetID, placement) {
+            moveNode(sourceID: string, targetID: string, placement: DropPlacement): void {
                 if (!sourceID || !targetID || sourceID === targetID) return;
                 var source = this.findLocation(sourceID);
                 var targetLocation = this.findLocation(targetID);
@@ -109,7 +194,9 @@ export const nodesMethods = {
                     }
                 } else {
                     // 删除源节点后目标索引可能向前移动，重新定位保证顺序稳定。
-                    targetLocation = this.findLocation(targetID);
+                    // 重新定位的结果在本分支内必然存在（targetID 此前已解析成功），
+                    // 非空断言收窄而不是再包一层分支，保持原调用顺序不变。
+                    targetLocation = this.findLocation(targetID)!;
                     var index = targetLocation.index + (placement === 'before' ? 0 : 1);
                     targetLocation.siblings.splice(index, 0, source.node);
                     if (sourceParent && targetLocation.parent === sourceParent) {
@@ -131,12 +218,12 @@ export const nodesMethods = {
             // 复制/粘贴/剪切复用既有剪贴板（copyNode/pasteInto 支持子树深拷贝与 ID 重写）。
 
             // showNodeMenu 渲染右键菜单（单例浮层，点击别处关闭）。
-            showNodeMenu(x, y, node) {
+            showNodeMenu(x: number, y: number, node: ComponentNode): void {
                 var self = this;
                 var old = document.getElementById('wb-context-menu');
                 if (old) old.remove();
                 var isContainer = node.type === 'core.container';
-                var items = [
+                var items: MenuItem[] = [
                     { label: '编辑', action: function () { self.select(node.id); self.showPanel('edit'); } },
                     { label: '复制', action: function () { self.selectedId = node.id; self.copyNode(); } },
                     { label: '剪切', action: function () { self.selectedId = node.id; self.cutNode(); } },
@@ -157,7 +244,7 @@ export const nodesMethods = {
                     b.textContent = item.label;
                     if (item.danger) b.classList.add('is-danger');
                     if (item.enabled === false) { b.disabled = true; }
-                    else b.addEventListener('click', function () { menu.remove(); item.action(); });
+                    else b.addEventListener('click', function () { menu.remove(); item.action!(); });
                     menu.appendChild(b);
                 });
                 document.body.appendChild(menu);
@@ -171,13 +258,13 @@ export const nodesMethods = {
                         document.removeEventListener('click', closer);
                     });
                     document.addEventListener('contextmenu', function closer2(ev) {
-                        if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener('contextmenu', closer2); }
+                        if (!menu.contains(ev.target as Node)) { menu.remove(); document.removeEventListener('contextmenu', closer2); }
                     });
                 }, 0);
             },
 
             // 同层上移/下移（dir: -1 上移, 1 下移）。
-            moveNodeOrder(id, dir) {
+            moveNodeOrder(id: string, dir: number): void {
                 var loc = this.findLocation(id);
                 if (!loc) return;
                 var target = loc.index + dir;
@@ -194,7 +281,7 @@ export const nodesMethods = {
             },
 
             // ---------------- 选择与联动 ----------------
-            select(id) {
+            select(id: string): void {
                 var node = this.findNode(id);
                 if (!node || node.locked) return;
                 this.selectedSlot = null; // 选中普通节点即退出槽位态（两者互斥）
@@ -212,14 +299,14 @@ export const nodesMethods = {
             // 只记录 selectedSlot —— 面板据此渲染「这是站点结构的一部分 + 去编辑那个全局块」，
             // 而不是把页眉当成一个可删除、可拖动的本页元素（那正是「文档里也留一份页眉、
             // 于是出现两个页眉」的入口）。
-            selectSlotFrame(frame) {
+            selectSlotFrame(frame: SlotFrame): void {
                 if (!frame || !frame.slot) return;
                 this.selectedId = '';
                 this.selectedSlot = {
                     slot: String(frame.slot),
-                    ref: frame.ref || '',
-                    refKind: frame.refKind || 'block',
-                    nodeId: frame.id || '',
+                    ref: frame.ref ? String(frame.ref) : '',
+                    refKind: frame.refKind ? String(frame.refKind) : 'block',
+                    nodeId: frame.id ? String(frame.id) : '',
                     // 降级占位（块拿不到 / 空块）没有可编辑的目标，面板只做说明。
                     degradable: !!frame.degrade,
                 };
@@ -227,4 +314,4 @@ export const nodesMethods = {
                 this.markTreeSelection(); // 结构树里没有槽位节点，此举只为清掉旧高亮
                 this.showEdit();
             },
-};
+} as Pick<EditorInstance, never> & NodesOverrides & ThisType<SlotThis>;

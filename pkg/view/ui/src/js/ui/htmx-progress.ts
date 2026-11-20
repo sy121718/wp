@@ -14,10 +14,10 @@
  *     不叠加）；失败文案取进度节点的 data-msg-*，属性缺失时用中文兜底。
  * 本仓 HTMX 4 不会因 HTTP >=400 自动停止交换，不能依赖旧版 responseHandling。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
@@ -27,64 +27,65 @@
 
     var document = global.document;
     var inflight = 0;
-    var pending = new Map();      // 触发元素 → 忙碌态收尾函数
-    var started = new WeakSet();  // 仅收尾真正开始的请求，编码错误不会误减其他请求计数。
-    var reported = new WeakSet(); // 同一请求只提示一次，response:error 与 error 不叠加。
+    var pending = new Map<Element, () => void>();     // 触发元素 → 忙碌态收尾函数
+    var started = new WeakSet<object>();  // 仅收尾真正开始的请求，编码错误不会误减其他请求计数。
+    var reported = new WeakSet<object>(); // 同一请求只提示一次，response:error 与 error 不叠加。
 
     // 进度节点按需查询：局部替换或后插入的壳也能被找到。
-    function bar() { return document.querySelector('[data-hx-progress]'); }
+    function bar(): HTMLElement | null { return document.querySelector<HTMLElement>('[data-hx-progress]'); }
 
-    function owned(ctx) {
+    function owned(ctx: HTMXRequestContext): boolean {
         return !!(WBUI.writeBase && typeof WBUI.writeBase.owns === 'function' && WBUI.writeBase.owns(ctx));
     }
 
-    function fallback(key, text) {
+    function fallback(key: string, text: string): string {
         var node = bar();
         return (node && node.getAttribute('data-msg-' + key)) || text;
     }
 
-    function setBar(on) {
+    function setBar(on: boolean) {
         var node = bar();
         if (!node) { return; }
         if (on) { node.removeAttribute('hidden'); } else { node.setAttribute('hidden', ''); }
     }
 
     // 忙碌态落在触发元素（或其内的提交按钮）上，只服务未认领请求。
-    function markBusy(elt) {
+    function markBusy(elt: Element | undefined) {
         if (!elt || elt.nodeType !== 1 || pending.has(elt)) { return; }
-        var btn = elt;
-        if (btn.tagName !== 'BUTTON' && !(btn.tagName === 'INPUT' && btn.type === 'submit')) {
+        var btn: Element | null = elt;
+        if (btn.tagName !== 'BUTTON' && !(btn.tagName === 'INPUT' && (btn as HTMLInputElement).type === 'submit')) {
             btn = btn.querySelector('button[type="submit"], input[type="submit"], button');
         }
         if (!btn) { return; }
-        var finish;
+        var finish: () => void;
+        var button = btn as HTMLElement;
         if (WBUI.busy) {
-            finish = WBUI.busy(btn);
+            finish = WBUI.busy(button);
         } else {
-            btn.classList.add('is-busy');
-            btn.setAttribute('aria-busy', 'true');
+            button.classList.add('is-busy');
+            button.setAttribute('aria-busy', 'true');
             finish = function () {
-                btn.classList.remove('is-busy');
-                btn.removeAttribute('aria-busy');
+                button.classList.remove('is-busy');
+                button.removeAttribute('aria-busy');
             };
         }
         pending.set(elt, finish);
     }
 
-    function unmarkBusy(elt) {
+    function unmarkBusy(elt: Element | undefined) {
         var finish = elt && pending.get(elt);
         if (!finish) { return; }
-        pending.delete(elt);
+        pending.delete(elt as Element);
         finish();
     }
 
     // 只取纯文本：服务端可能回 JSON（统一响应结构）或 HTML 错误页，剥掉标签后再交给
     // toast —— 提示文案不是注入点。
-    function clean(s) {
+    function clean(s: unknown): string {
         return String(s).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
     }
 
-    function bodyMessage(raw) {
+    function bodyMessage(raw: unknown): string {
         if (!raw || typeof raw !== 'string') { return ''; }
         var s = raw.trim();
         if (!s) { return ''; }
@@ -105,14 +106,17 @@
     //   ctx.response      —— { raw: 原生 Response, status, headers }
     //   ctx.text          —— 响应正文
     // 取不到时回空对象，调用点各自做空值判断 —— 事件在异常路径上也可能缺 ctx。
-    function ctxOf(e) { return (e && e.detail && e.detail.ctx) || {}; }
+    function ctxOf(e: Event): HTMXRequestContext {
+        var detail = (e as CustomEvent<HTMXAfterSwapDetail | undefined>).detail;
+        return (detail && detail.ctx) || {};
+    }
 
-    function report(e, kind) {
+    function report(e: Event, kind: string) {
         var ctx = ctxOf(e);
         if (owned(ctx)) { return; }
         if (reported.has(ctx)) { return; }
         reported.add(ctx);
-        var res = ctx.response || {};
+        var res = (ctx.response || {}) as { status?: number };
         var tail = kind === 'network' ? fallback('network', '网络异常，请求未送达')
             : kind === 'timeout' ? fallback('timeout', '请求超时，请重试')
                 : fallback('error', '请求失败，请重试');
@@ -130,7 +134,7 @@
         inflight++;
         setBar(true);
         // 写表单由 HTMX 的 hx-disable 管按钮，避免两套机制争抢 disabled。
-        if (!owned(ctx)) { markBusy(ctx.sourceElement); }
+        if (!owned(ctx)) { markBusy(ctx.sourceElement as Element | undefined); }
     });
 
     // 网络异常、取消和异步结果处理均在 finally 收尾，不以收到响应作为结束。
@@ -140,7 +144,7 @@
         started.delete(ctx);
         inflight = Math.max(0, inflight - 1);
         if (inflight === 0) { setBar(false); }
-        if (!owned(ctx)) { unmarkBusy(ctx.sourceElement); }
+        if (!owned(ctx)) { unmarkBusy(ctx.sourceElement as Element | undefined); }
     });
 
     // htmx 4 的错误事件只有两个，且分工明确（官方文档 htmx:error / htmx:response:error）：
@@ -149,4 +153,4 @@
     // v2 的 sendError 与 timeout 在 v4 里都不存在，分别并入 htmx:error。
     document.addEventListener('htmx:response:error', function (e) { report(e, 'response'); });
     document.addEventListener('htmx:error', function (e) { report(e, 'network'); });
-})(window);
+})(window as WBUIGlobalHost);

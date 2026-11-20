@@ -22,8 +22,9 @@ function refreshFieldHints(ctx) {
   renderFieldHints(ctx);
 }
 function renderFieldHints(ctx) {
-  var panel = ctx.panel;
-  if (!panel || !panel.querySelector) return;
+  var found = ctx.panel;
+  if (!found) return;
+  const panel = found;
   wbFieldHints(ctx.node).forEach(function(h) {
     var key = String(h.path).replace(/^props\./, "");
     var el = panel.querySelector('[data-wb-path="' + key.replace(/"/g, "") + '"]');

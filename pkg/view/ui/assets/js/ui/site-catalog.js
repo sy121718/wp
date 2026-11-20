@@ -15,7 +15,7 @@
     }
   }
   function yuan(cents) {
-    if (!Number.isSafeInteger(cents)) return "";
+    if (typeof cents !== "number" || !Number.isSafeInteger(cents)) return "";
     var digits = String(Math.abs(cents)).padStart(3, "0");
     return ((cents < 0 ? "-" : "") + digits.slice(0, -2) + "." + digits.slice(-2)).replace(/0+$/, "").replace(/\.$/, "");
   }
@@ -67,8 +67,8 @@
     return value;
   }
   function base(root) {
-    if (!root._catalogBase) root._catalogBase = root.getAttribute("data-site-read");
-    return new URL(root._catalogBase, global.location.href);
+    var read = root._catalogBase || (root._catalogBase = root.getAttribute("data-site-read"));
+    return new URL(read, global.location.href);
   }
   function defaults(root) {
     var q = new URLSearchParams(root.getAttribute("data-catalog-default-query") || "");
@@ -112,7 +112,7 @@
     if (items) {
       items.style.display = q.get("layout") === "list" ? "flex" : "grid";
       items.style.flexDirection = q.get("layout") === "list" ? "column" : "";
-      var columns = q.get("columns");
+      var columns = q.get("columns") || "";
       if (/^[234]$/.test(columns)) items.style.setProperty("--catalog-columns", "repeat(" + columns + ",minmax(0,1fr))");
       else items.style.removeProperty("--catalog-columns");
     }
@@ -172,7 +172,8 @@
         var all = single ? selected.includes(ids[0]) : ids.every((id) => selected.includes(id));
         var partial = !single && !all && ids.some((id) => selected.includes(id));
         var state = all ? "all" : partial ? "partial" : "none";
-        if (node.getAttribute("data-state") !== state && node.firstElementChild?.tagName === "DETAILS") node.firstElementChild.open = state !== "none";
+        var first = node.firstElementChild;
+        if (node.getAttribute("data-state") !== state && first?.tagName === "DETAILS") first.open = state !== "none";
         node.setAttribute("data-state", state);
         link.classList.toggle("is-active", all);
         link.classList.toggle("is-partial", partial);
@@ -228,17 +229,19 @@
     var key = String(binding || "").replace(/^(item|product)\./, "");
     return ["seoTitle", "seoDescription", "minPrice", "priceRange"].includes(key) || Object.hasOwn(item, key);
   }
-  function catalog(root, data) {
+  function catalog(rootEl, data) {
+    var root = rootEl;
     var host = root.querySelector("[data-catalog-results]"), template = root.querySelector("template[data-catalog-card]");
     if (!host || !template) return;
-    if (!data || !Array.isArray(data.items)) throw new Error("无效的商品目录数据");
+    var payload = data;
+    if (!payload || !Array.isArray(payload.items)) throw new Error("无效的商品目录数据");
     var list = global.document.createElement("ul");
     list.className = "sky-product-list-items";
     if (!root._catalogPublished) {
       root._catalogPublished = /* @__PURE__ */ new Map();
       host.querySelectorAll("[data-catalog-id]").forEach((node) => root._catalogPublished.set(node.getAttribute("data-catalog-id"), node));
     }
-    data.items.forEach(function(item) {
+    payload.items.forEach(function(item) {
       var row = template.content.firstElementChild.cloneNode(true), currency = root.getAttribute("data-catalog-currency");
       var published = root._catalogPublished.get(item.id);
       function prior(binding2, selector) {
@@ -272,9 +275,8 @@
         if (!node.textContent) (node.className === "sky-product-list-price" ? node.parentElement : node).remove();
       });
       row.querySelectorAll("[data-catalog-tags]").forEach(function(node) {
-        var binding2 = node.getAttribute("data-catalog-tags"), saved = prior(binding2, ".sky-product-list-tags"), tags = field(item, binding2);
-        if (saved) tags = Array.from(saved.children, (t) => t.textContent);
-        else if (!Array.isArray(tags)) tags = tags ? [tags] : [];
+        var binding2 = node.getAttribute("data-catalog-tags"), saved = prior(binding2, ".sky-product-list-tags"), rawTags = field(item, binding2);
+        var tags = saved ? Array.from(saved.children, (t) => t.textContent) : Array.isArray(rawTags) ? rawTags.map((v) => String(v)) : rawTags ? [String(rawTags)] : [];
         tags.forEach(function(value) {
           var tag = global.document.createElement("li");
           tag.className = "sky-product-list-tag";
@@ -286,7 +288,7 @@
       list.appendChild(row);
     });
     host.replaceChildren(list);
-    if (data.items.length === 0) {
+    if (payload.items.length === 0) {
       var empty = global.document.createElement("p");
       empty.className = "sky-product-list-empty";
       empty.textContent = root.getAttribute("data-catalog-empty") || "";
@@ -304,14 +306,14 @@
         pager.appendChild(a);
       };
       pager.replaceChildren();
-      pager.hidden = data.total <= data.pageSize && data.page <= 1;
-      if (data.page > 1) pageLink(data.page - 1, root.getAttribute("data-catalog-prev"));
+      pager.hidden = payload.total <= payload.pageSize && payload.page <= 1;
+      if (payload.page > 1) pageLink(payload.page - 1, root.getAttribute("data-catalog-prev"));
       var count = global.document.createElement("span");
       count.className = "sky-product-list-page-current";
       count.setAttribute("aria-current", "page");
-      count.textContent = String(data.page) + " / " + String(Math.max(1, Math.ceil(data.total / data.pageSize)));
+      count.textContent = String(payload.page) + " / " + String(Math.max(1, Math.ceil(payload.total / payload.pageSize)));
       pager.appendChild(count);
-      if (data.page * data.pageSize < data.total) pageLink(data.page + 1, root.getAttribute("data-catalog-next"));
+      if (payload.page * payload.pageSize < payload.total) pageLink(payload.page + 1, root.getAttribute("data-catalog-next"));
     }
     var status = root.querySelector("[data-site-status]");
     if (status) status.textContent = "";
@@ -329,10 +331,11 @@
   function search(root, data) {
     var host = root.querySelector("[data-search-results]"), template = root.querySelector("template[data-search-hit]");
     if (!host || !template) return;
-    if (!data || !Array.isArray(data.articles) || !Array.isArray(data.products)) throw new Error("无效的搜索数据");
+    var payload = data;
+    if (!payload || !Array.isArray(payload.articles) || !Array.isArray(payload.products)) throw new Error("无效的搜索数据");
     var list = global.document.createElement("ul");
     list.className = "sky-search-list";
-    (data.articles || []).concat(data.products || []).forEach(function(hit) {
+    (payload.articles || []).concat(payload.products || []).forEach(function(hit) {
       var href = safeURL(hit.url, false);
       if (!href) return;
       var row = template.content.firstElementChild.cloneNode(true), title = row.querySelector(".sky-search-title"), excerpt = row.querySelector(".sky-search-excerpt");
@@ -347,8 +350,12 @@
     var input = root.querySelector('[name="q"]'), query = input ? input.value.trim() : "", status = root.querySelector("[data-site-status]");
     if (status) status.textContent = list.childElementCount ? "" : query ? (root.getAttribute("data-search-no-results") || "").replace("%s", query) : root.getAttribute("data-search-empty") || "";
   }
-  global.WPSiteData.register("catalog", catalog, prepareCatalog);
-  global.WPSiteData.register("search", search, prepareSearch);
+  global.WPSiteData.register("catalog", catalog, function(input) {
+    prepareCatalog(input);
+  });
+  global.WPSiteData.register("search", search, function(input) {
+    prepareSearch(input);
+  });
   var readStates = ["default", "loading", "empty", "service-error"];
   function previewStatus(root, state, message) {
     var status = root.querySelector("[data-site-status]");
@@ -364,7 +371,8 @@
     previewStatus(root, state, state === "loading" ? "模拟预览：正在读取…" : "模拟预览：读取失败");
     return true;
   }
-  global.WPSiteData.registerPreview("catalog", function(root, state) {
+  global.WPSiteData.registerPreview("catalog", function(rootEl, state) {
+    var root = rootEl;
     prepareCatalog(root);
     if (previewBlocked(root, state, "[data-catalog-results]")) return;
     var q = current(root), min = Number(q.get("minPrice") || 0), max = q.get("maxPrice");
@@ -385,7 +393,8 @@
     catalog(root, { items: items.slice((page - 1) * size, page * size), total: items.length, page, pageSize: size });
     previewStatus(root, state, items.length ? "模拟预览：示例商品" : "模拟预览：没有匹配的商品");
   }, readStates);
-  global.WPSiteData.registerPreview("search", function(root, state) {
+  global.WPSiteData.registerPreview("search", function(rootEl, state) {
+    var root = rootEl;
     prepareSearch(root);
     if (previewBlocked(root, state, "[data-search-results]")) return;
     var query = root.querySelector('[name="q"]').value.trim();
@@ -396,11 +405,12 @@
     previewStatus(root, state, "模拟预览：" + (status.textContent || "示例搜索结果"));
   }, readStates);
   global.document.addEventListener("click", function(event) {
-    var link = event.target.closest("[data-catalog-query],[data-catalog-page]");
-    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var mouse = event;
+    var link = mouse.target.closest("[data-catalog-query],[data-catalog-page]");
+    if (!link || mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
     var root = link.closest("[data-site-catalog]");
     if (!root) return;
-    event.preventDefault();
+    mouse.preventDefault();
     var q = link.hasAttribute("data-catalog-page") ? current(root) : changeQuery(root, link);
     if (link.hasAttribute("data-catalog-page")) q.set("page", link.getAttribute("data-catalog-page"));
     navigate(root, q, true);

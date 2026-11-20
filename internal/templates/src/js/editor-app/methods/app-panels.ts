@@ -1,13 +1,98 @@
-// editor-app/methods/app-panels.js — 应用业务面板：页面设置、全局主题与修订历史。
+// editor-app/methods/app-panels.ts — 应用业务面板：页面设置、全局主题与修订历史。
 // 端点、评分服务与主题保存属于应用；通用检查器面板在 pkg/builder/editor。
 import { meta, clone, wbColorPicker } from '../../editor/core.js';
+import type { ComponentNode } from '../../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.js';
 
-// panelTrigger 触发一次服务端渲染的面板请求。
-//
-// 发送、CSRF、HTML/状态校验、失败区与迟到响应隔离全部在写基座
-// （ui/write-base.js + 布局里的 data-write 表单）；这里只广播触发事件，
-// 不再另写执行器 —— 否则同一页会出现两套 CSRF/失败语义。
-function panelTrigger(id) {
+/**
+ * 应用业务面板在通用实例上追加的方法。
+ *
+ * 通用实例只把设置/全局/检查三个面板声明为可选扩展点；它们在本模块内互调，
+ * 因此本层给出必需签名。页面设置面板还附带若干只在应用宿主使用的内部方法。
+ */
+interface AppPanelEditor extends EditorInstance {
+    renderSettingsPanelHtmx(): void;
+    applyAccessPassword(): void;
+    refreshSeoScoreHtmx(): void;
+    bindSettingsHtmx(body: HTMLElement): void;
+    findNodeByTypeHtmx(nodes: ComponentNode[], type: string): ComponentNode | null;
+    renderGlobalPanelHtmx(): void;
+    bindGlobalHtmx(body: HTMLElement): void;
+    commitGlobalSave(form: Element | null, requestBody: unknown): void;
+    setThemePath(obj: object, path: string, value: unknown): void;
+}
+
+/** 一次性的挂载标记：元素只绑定一次监听，避免面板整块替换后监听器累积。 */
+const panelBound = new WeakSet<HTMLElement>();
+const saveBound = new WeakSet<HTMLElement>();
+const diagBound = new WeakSet<HTMLElement>();
+
+/** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
+function recordOf(value: unknown): Record<string, unknown> | null {
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+}
+
+/** 事件目标收窄：只在是 Element 时才允许 closest / getAttribute。 */
+function elementOf(target: EventTarget | null): Element | null {
+    return target instanceof Element ? target : null;
+}
+
+/** 按点分路径读取嵌套值；中途不是对象时返回 undefined（与 reduce 的 o==null 语义一致）。 */
+function readByPath(root: unknown, path: string): unknown {
+    let cur: unknown = root;
+    const parts = path.split('.');
+    for (let i = 0; i < parts.length; i++) {
+        const record = recordOf(cur);
+        if (!record) return undefined;
+        cur = record[parts[i]];
+    }
+    return cur;
+}
+
+/** 定位路径的父对象并读末段值；父对象不存在时 parent=false（调用方据此跳过写入）。 */
+function probePath(root: unknown, path: string): { parent: boolean; value: unknown } {
+    let cur: unknown = root;
+    const parts = path.split('.');
+    for (let i = 0; i < parts.length - 1; i++) {
+        const record = recordOf(cur);
+        if (!record) return { parent: false, value: undefined };
+        cur = record[parts[i]];
+    }
+    const record = recordOf(cur);
+    if (!record) return { parent: false, value: undefined };
+    return { parent: true, value: record[parts[parts.length - 1]] };
+}
+
+/** 按点分路径写入嵌套值；中途缺失的对象就地补成空对象。 */
+function writeByPath(root: object, path: string, value: unknown): void {
+    let cursor = root as Record<string, unknown>;
+    const parts = path.split('.');
+    for (let i = 0; i < parts.length - 1; i++) {
+        const next = cursor[parts[i]];
+        if (!next) {
+            const made: Record<string, unknown> = {};
+            cursor[parts[i]] = made;
+            cursor = made;
+            continue;
+        }
+        cursor = next as Record<string, unknown>;
+    }
+    cursor[parts[parts.length - 1]] = value;
+}
+
+/** 读取表单控件的值；非表单控件返回 undefined（与原生 .value 缺席一致）。 */
+function controlValue(el: Element): string | undefined {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return el.value;
+    return undefined;
+}
+
+/** panelTrigger 触发一次服务端渲染的面板请求。
+ *
+ * 发送、CSRF、HTML/状态校验、失败区与迟到响应隔离全部在写基座
+ * （ui/write-base.js + 布局里的 data-write 表单）；这里只广播触发事件，
+ * 不再另写执行器 —— 否则同一页会出现两套 CSRF/失败语义。
+ */
+function panelTrigger(id: string) {
     // 触发体是 body：布局里写成 `from:body`，在 document 上派发不会冒泡到子节点。
     (document.body || document).dispatchEvent(new CustomEvent(id, { bubbles: true }));
 }
@@ -16,20 +101,22 @@ export const appPanelMethods = {
             // ---- 页面设置面板 HTMX 路径（docs/09 §3）----
             // 表单与评分均由服务端渲染；客户端只做「值变更 → 回写 doc.settings → 刷新画布/评分」。
             renderSettingsPanelHtmx() {
-                var host = document.getElementById('wb-settings-body');
-                if (!host) return;
+                var hostNode = document.getElementById('wb-settings-body');
+                if (!hostNode) return;
+                // 收窄后另存 const：事件回调闭包里仍是非空元素。
+                const host = hostNode;
                 var self = this;
                 // 成功监听必须挂在**存活的外壳**上：面板与「设置访问密码」是两个兄弟
                 // 表单写同一个区域，挂在某一个表单上时，另一个表单成功就收不到事件
                 // （密码哈希回填链因此断开）。write:success 从发起表单冒泡，按
                 // data-write-builder 区分是谁成功。
-                if (!host.__wbPanelBound) {
-                    host.__wbPanelBound = true;
-                    host.addEventListener('write:success', function (e) {
-                        var owner = e.target;
+                if (!panelBound.has(host)) {
+                    panelBound.add(host);
+                    host.addEventListener('write:success', function (e: Event) {
+                        var owner = elementOf(e.target);
                         // 一律读 id 属性，不用 `.id`：表单里有 name="id" 的控件时，
                         // 该控件会遮蔽表单自身的 id 属性（真实 Chrome 实测）。
-                        var formID = owner && owner.getAttribute ? owner.getAttribute('id') || '' : '';
+                        var formID = owner ? owner.getAttribute('id') || '' : '';
                         if (formID === 'wb-settings-form') {
                             self.bindSettingsHtmx(host);
                             self.refreshSeoScoreHtmx();
@@ -53,12 +140,13 @@ export const appPanelMethods = {
                 var body = document.getElementById('wb-settings-body');
                 if (!body) return;
                 var input = body.querySelector('[name=wb-access-password]');
-                if (!input) return;
+                if (!(input instanceof HTMLInputElement)) return;
                 var pwd = input.value || '';
                 if (!pwd) return;
                 var form = document.getElementById('wb-settings-password-form');
                 if (!form) return;
-                var hidden = form.querySelector('[name=wb-access-password]');
+                var hiddenNode = form.querySelector('[name=wb-access-password]');
+                var hidden = hiddenNode instanceof HTMLInputElement ? hiddenNode : null;
                 if (!hidden) {
                     hidden = document.createElement('input');
                     hidden.type = 'hidden';
@@ -72,79 +160,78 @@ export const appPanelMethods = {
                 // 评分区是设置面板内的子区域：请求同样走写基座，失败只落本宿主的错误区。
                 panelTrigger('wb:seo-panel');
             },
-            bindSettingsHtmx(body) {
+            bindSettingsHtmx(body: HTMLElement) {
                 var self = this;
-                function setByPath(path, value) {
-                    var parts = path.split('.');
-                    var target = self.doc;
-                    for (var i = 0; i < parts.length - 1; i++) {
-                        if (!target[parts[i]]) target[parts[i]] = {};
-                        target = target[parts[i]];
-                    }
-                    target[parts[parts.length - 1]] = value;
+                function setByPath(path: string, value: unknown) {
+                    writeByPath(self.doc, path, value);
                     self.saveState = 'dirty';
                     self.refreshCanvas();
                 }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
-                body.onchange = function (e) {
-                    var el = e.target && e.target.closest ? e.target.closest('[data-wb-setting]') : null;
-                    if (!el || el.tagName === 'BUTTON') return;
-                    var path = el.getAttribute('data-wb-setting');
-                    var value = el.getAttribute('data-wb-kind') === 'list'
-                        ? el.value.split(/\s+/).filter(Boolean) : el.value;
+                body.onchange = function (e: Event) {
+                    var el = elementOf(e.target);
+                    var field = el ? el.closest('[data-wb-setting]') : null;
+                    if (!field || field.tagName === 'BUTTON') return;
+                    var path = field.getAttribute('data-wb-setting') || '';
+                    var raw = controlValue(field);
+                    var value: unknown = field.getAttribute('data-wb-kind') === 'list'
+                        ? String(raw || '').split(/\s+/).filter(Boolean) : raw;
                     self.snapshot();
                     setByPath(path, value);
                     if (path.indexOf('settings.seo.') === 0) self.refreshSeoScoreHtmx();
                 };
-                body.onclick = function (e) {
+                body.onclick = function (e: Event) {
                     // 访问密码：明文不回写文档，交给服务端 bcrypt（PIPE-6）。
-                    var setPwd = e.target && e.target.closest ? e.target.closest('[data-wb-access-set]') : null;
+                    var el = elementOf(e.target);
+                    var setPwd = el ? el.closest('[data-wb-access-set]') : null;
                     if (setPwd) { self.applyAccessPassword(); return; }
-                    var btn = e.target && e.target.closest ? e.target.closest('button[data-wb-setting]') : null;
+                    var btn = el ? el.closest<HTMLButtonElement>('button[data-wb-setting]') : null;
                     if (!btn) return;
-                    var path = btn.getAttribute('data-wb-setting');
+                    var path = btn.getAttribute('data-wb-setting') || '';
                     self.snapshot();
                     setByPath(path, btn.getAttribute('data-wb-value'));
                     var seg = btn.parentNode;
-                    Array.prototype.forEach.call(seg.querySelectorAll('.wb-seg-btn'), function (x) {
-                        x.classList.toggle('is-active', x === btn);
-                    });
+                    if (seg) {
+                        seg.querySelectorAll('.wb-seg-btn').forEach(function (x) {
+                            x.classList.toggle('is-active', x === btn);
+                        });
+                    }
                     if (path.indexOf('settings.seo.') === 0) self.refreshSeoScoreHtmx();
                 };
                 // 服务端就地下发的值（目前只有刚设置的访问密码哈希）：它不是用户输入，
                 // 不会触发 change —— 面板整块替换后在这里应用一次。
                 // 值没变就不写回，避免每次打开面板都把文档标脏、顺便刷一次画布。
-                Array.prototype.forEach.call(body.querySelectorAll('[data-wb-setting][data-wb-apply]'), function (el) {
-                    var path = el.getAttribute('data-wb-setting');
-                    var value = el.getAttribute('data-wb-kind') === 'list'
-                        ? el.value.split(/\s+/).filter(Boolean) : el.value;
-                    var cur = self.doc;
-                    var parts = path.split('.');
-                    for (var i = 0; i < parts.length - 1 && cur; i++) { cur = cur[parts[i]]; }
-                    if (!cur || cur[parts[parts.length - 1]] === value) return;
+                body.querySelectorAll('[data-wb-setting][data-wb-apply]').forEach(function (el) {
+                    var path = el.getAttribute('data-wb-setting') || '';
+                    var raw = controlValue(el);
+                    var value: unknown = el.getAttribute('data-wb-kind') === 'list'
+                        ? String(raw || '').split(/\s+/).filter(Boolean) : raw;
+                    var current = probePath(self.doc, path);
+                    if (!current.parent || current.value === value) return;
                     self.snapshot();
                     setByPath(path, value);
                 });
                 // 评分建议跳转（data-wb-jump）：settings.seo.x → 聚焦对应输入；node:type → 选中首个该类型组件。
                 var box = document.getElementById('wb-seo-score');
                 if (!box) return;
-                box.onclick = function (e) {
-                    var li = e.target && e.target.closest ? e.target.closest('[data-wb-jump]') : null;
+                box.onclick = function (e: Event) {
+                    var el = elementOf(e.target);
+                    var li = el ? el.closest('[data-wb-jump]') : null;
                     if (!li) return;
-                    var target = li.getAttribute('data-wb-jump');
+                    var target = li.getAttribute('data-wb-jump') || '';
                     if (target.indexOf('settings.seo.') === 0) {
-                        var map = {
+                        var map: Record<string, string> = {
                             title: 'SEO 标题', description: 'SEO 描述', focusKeyword: '焦点关键词',
                             secondaryKeywords: '次级关键词', canonical: 'Canonical 链接', schemaType: '结构化数据'
                         };
                         var label = map[target.replace('settings.seo.', '')];
-                        var wrap = Array.prototype.slice.call(body.querySelectorAll('.wb-field')).filter(function (w) {
+                        var wrap = Array.from(body.querySelectorAll<HTMLElement>('.wb-field')).filter(function (w) {
                             var l = w.querySelector('label');
                             return l && l.textContent === label;
                         })[0];
                         if (wrap) {
                             var inp = wrap.querySelector('input, textarea');
-                            if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+                            if (inp instanceof HTMLElement) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
                         }
                         return;
                     }
@@ -155,10 +242,10 @@ export const appPanelMethods = {
                 };
             },
             // findNodeByTypeHtmx 深度优先查找首个指定组件类型（评分建议跳转用）。
-            findNodeByTypeHtmx(nodes, type) {
+            findNodeByTypeHtmx(nodes: ComponentNode[], type: string): ComponentNode | null {
                 var want = 'core.' + type;
-                var found = null;
-                var walk = function (list) {
+                var found: ComponentNode | null = null;
+                var walk = function (list: ComponentNode[] | undefined) {
                     (list || []).forEach(function (n) {
                         if (found) return;
                         if (n.type === want) { found = n; return; }
@@ -175,9 +262,11 @@ export const appPanelMethods = {
             // ---- 全局设置面板 HTMX 路径（docs/09 §3）----
             // 字段表与渲染在服务端（fragments/global_panel）；客户端只做取色器增强与保存。
             renderGlobalPanelHtmx() {
-                var body = document.getElementById('wb-global-body');
+                var bodyNode = document.getElementById('wb-global-body');
                 var content = document.getElementById('wb-global-content');
-                if (!body || !content) return;
+                if (!bodyNode || !content) return;
+                // 收窄后另存 const：事件回调闭包里仍是非空元素。
+                const body = bodyNode;
                 var self = this;
                 if (!meta.themeId) {
                     content.innerHTML = '<p class="wb-empty">当前页面未挂接主题。<br>到后台「主题管理」创建并激活主题后，这里可就地调整。</p>';
@@ -186,38 +275,39 @@ export const appPanelMethods = {
                 // 主题设置是多层对象：由 workbench-global 提供对象，HTMX 发送并交换。
                 // 保存表单在服务端片段里，每次交换都会换新节点：两个表单都只能靠
                 // 委托到**存活的外壳**上识别（write:success 从发起表单冒泡）。
-                if (!body.__wbSaveBound) {
-                    body.__wbSaveBound = true;
-                    body.addEventListener('write:success', function (e) {
+                if (!saveBound.has(body)) {
+                    saveBound.add(body);
+                    body.addEventListener('write:success', function (e: Event) {
+                        if (!(e instanceof CustomEvent)) return;
                         // 一律用 getAttribute('id')：表单里有 name="id" 的隐藏控件时，
                         // 该控件会遮蔽表单的 `.id` 属性（真实 Chrome 实测为 INPUT 对象）。
-                        var owner = e.target;
-                        var formID = owner && owner.getAttribute ? owner.getAttribute('id') || '' : '';
+                        var owner = elementOf(e.target);
+                        var formID = owner ? owner.getAttribute('id') || '' : '';
+                        var detail = recordOf(e.detail);
+                        var requestBody = detail ? detail['requestBody'] : undefined;
                         if (formID === 'wb-global-load') self.bindGlobalHtmx(body);
-                        else if (formID === 'wb-global-save') self.commitGlobalSave(owner, e.detail?.requestBody);
+                        else if (formID === 'wb-global-save') self.commitGlobalSave(owner, requestBody);
                     });
                 }
                 if (!content.firstChild) content.innerHTML = '<p class="wb-empty">加载中…</p>';
                 panelTrigger('wb:global-panel');
             },
-            bindGlobalHtmx(body) {
+            bindGlobalHtmx(body: HTMLElement) {
                 var self = this;
                 var t = meta.themeSettings || {};
-                function getByPath(obj, path) {
-                    return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj);
-                }
                 // 颜色槽：hidden input（提交名）+ 内联取色器（复用旧控件）。
                 // hidden 只在首次增强时补一次：morph 会复用这些节点，重复补会让同名
                 // 字段提交两遍（Gin 首值绑定下等同于值漂移）。
-                Array.prototype.forEach.call(body.querySelectorAll('[data-wb-theme-color]'), function (slot) {
-                    var name = slot.getAttribute('data-wb-theme-color');
+                body.querySelectorAll('[data-wb-theme-color]').forEach(function (slot) {
+                    var name = slot.getAttribute('data-wb-theme-color') || '';
                     var path = slot.getAttribute('data-wb-theme-path') || name;
-                    var hidden = slot.querySelector('input[type=hidden][name="' + name + '"]');
-                    if (!hidden) {
-                        hidden = document.createElement('input');
+                    var existing = slot.querySelector('input[type=hidden][name="' + name + '"]');
+                    if (!(existing instanceof HTMLInputElement)) {
+                        // 新建分支用 const：取色器闭包直接引用这个非空控件。
+                        const hidden = document.createElement('input');
                         hidden.type = 'hidden';
                         hidden.name = name;
-                        hidden.value = getByPath(t, path) || '';
+                        hidden.value = String(readByPath(t, path) || '');
                         slot.appendChild(hidden);
                         slot.appendChild(wbColorPicker({
                             value: hidden.value,
@@ -228,21 +318,22 @@ export const appPanelMethods = {
             },
             // 保存成功：把刚提交的字段合回本地主题状态并刷新画布。
             // 服务端的成功回执只说明「这一跳成功」，本地状态仍要按本次提交值更新。
-            commitGlobalSave(form, requestBody) {
-                if (!form || typeof requestBody !== 'string') return;
+            commitGlobalSave(form: Element | null, requestBody: unknown) {
+                if (!(form instanceof HTMLFormElement) || typeof requestBody !== 'string') return;
                 var submitted = new URLSearchParams(requestBody);
                 var current = new FormData(form);
                 var t = clone(meta.themeSettings || {});
                 var self = this;
                 var pending = false;
-                Array.prototype.forEach.call(form.querySelectorAll('[data-wb-theme-path]'), function (el) {
+                form.querySelectorAll('[data-wb-theme-path]').forEach(function (el) {
                     var name = el.getAttribute('data-wb-theme-color') || el.getAttribute('name');
                     var path = el.getAttribute('data-wb-theme-path');
                     if (!name || !path || !submitted.has(name)) return;
                     // 只合回发出的值；等待期间的新输入留在原控件里，不冒认为已保存。
                     self.setThemePath(t, path, submitted.get(name));
                     var colorText = el.querySelector('.wb-color-text');
-                    if ((colorText ? colorText.value : current.get(name)) !== submitted.get(name)) pending = true;
+                    var colorValue = colorText instanceof HTMLInputElement ? colorText.value : undefined;
+                    if ((colorText ? colorValue : current.get(name)) !== submitted.get(name)) pending = true;
                 });
                 meta.themeSettings = t;
                 this.doc.settings = this.doc.settings || {};
@@ -251,14 +342,8 @@ export const appPanelMethods = {
                     '主题已保存，重新构建后应用到已发布页面');
                 this.refreshCanvas();
             },
-            setThemePath(obj, path, value) {
-                var parts = path.split('.');
-                var o = obj;
-                for (var i = 0; i < parts.length - 1; i++) {
-                    if (!o[parts[i]]) o[parts[i]] = {};
-                    o = o[parts[i]];
-                }
-                o[parts[parts.length - 1]] = value;
+            setThemePath(obj: object, path: string, value: unknown) {
+                writeByPath(obj, path, value);
             },
 
             // 全局设置：字段表与渲染在服务端（renderGlobalPanelHtmx）。
@@ -268,26 +353,35 @@ export const appPanelMethods = {
             // 清单由服务端诊断片段渲染（fragments/diagnostics_list），请求走共享写基座
             // （workbench-diagnostics 提供器提交当前文档）；客户端只做触发与点击跳转。
             renderDiagnosticsPanel() {
-                var body = document.getElementById('wb-diagnostics-body');
-                if (!body) return;
+                var bodyNode = document.getElementById('wb-diagnostics-body');
+                if (!bodyNode) return;
+                // 收窄后另存 const：事件回调闭包里仍是非空元素。
+                const body = bodyNode;
                 var self = this;
                 // 事件委托挂在存活的外壳上：片段每次整块替换，逐项绑定会累积监听器。
-                if (!body.__wbDiagBound) {
-                    body.__wbDiagBound = true;
-                    body.addEventListener('click', function (e) {
-                        var item = e.target && e.target.closest ? e.target.closest('[data-wb-node]') : null;
+                if (!diagBound.has(body)) {
+                    diagBound.add(body);
+                    body.addEventListener('click', function (e: Event) {
+                        var el = elementOf(e.target);
+                        var item = el ? el.closest('[data-wb-node]') : null;
                         if (!item) return;
                         // 复用既有节点选中机制；节点在诊断后被删除时 select 会静默失败。
-                        self.select(item.getAttribute('data-wb-node'));
+                        // 属性存在即节点事实；缺失时按空串交给 select（与原实现一致）。
+                        self.select(item.getAttribute('data-wb-node') || '');
                     });
                 }
                 var run = document.getElementById('wb-diagnostics-run');
-                if (run && !run.__wbDiagBound) {
-                    run.__wbDiagBound = true;
+                if (run && !diagBound.has(run)) {
+                    diagBound.add(run);
                     run.addEventListener('click', function () { panelTrigger('wb:diagnostics-panel'); });
                 }
                 if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>';
                 panelTrigger('wb:diagnostics-panel');
             },
 
-};
+} satisfies Pick<AppPanelEditor,
+    | 'renderSettingsPanelHtmx' | 'applyAccessPassword' | 'refreshSeoScoreHtmx' | 'bindSettingsHtmx'
+    | 'findNodeByTypeHtmx' | 'renderSettingsPanel'
+    | 'renderGlobalPanelHtmx' | 'bindGlobalHtmx' | 'commitGlobalSave' | 'setThemePath' | 'renderGlobalPanel'
+    | 'renderDiagnosticsPanel'
+> & ThisType<AppPanelEditor>;

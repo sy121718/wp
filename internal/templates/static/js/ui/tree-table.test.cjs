@@ -22,8 +22,14 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 const utilSrc = fs.readFileSync(path.join(UI_SRC, '_util.js'), 'utf8');
 const treeSrc = fs.readFileSync(path.join(UI_SRC, 'tree-table.js'), 'utf8');
 
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄事件目标
+// （浏览器里恒存在），桩要挂到同名构造链上，沙箱也要注入这些构造函数。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
+
 function makeNode(attrs) {
-    return {
+    return Object.setPrototypeOf({
         attrs: Object.assign({}, attrs),
         hidden: false,
         checked: false,
@@ -42,7 +48,7 @@ function makeNode(attrs) {
         fire(type, target) {
             this.events.filter((e) => e.type === type).forEach((e) => e.fn({ target: target || this }));
         },
-    };
+    }, DomHTMLElement.prototype);
 }
 
 // makeRow 造一行：attrs 给 data-tree-id / data-tree-depth；expanded 给定时造折叠按钮。
@@ -80,7 +86,7 @@ function setup(rows, opts) {
         },
     };
     const window = {};
-    const ctx = { window, document: documentScope, Event: class { constructor(type) { this.type = type; } } };
+    const ctx = { Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement, window, document: documentScope, Event: class { constructor(type) { this.type = type; } } };
     vm.createContext(ctx);
     vm.runInContext(utilSrc, ctx);
     vm.runInContext(treeSrc, ctx);

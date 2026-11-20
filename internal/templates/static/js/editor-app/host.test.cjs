@@ -23,7 +23,10 @@ function loadHost(meta, options = {}) {
         return { version: 2 };
     };
     const csrfHeaders = extra => Object.assign({ 'X-CSRF-Token': 'csrf' }, extra || {});
-    const mod = require('node:fs').readFileSync(__dirname + '/host.js', 'utf8').replace('export function createEditorHost', 'function createEditorHost');
+    const mod = require('node:fs').readFileSync(__dirname + '/host.js', 'utf8')
+        // 产物由 esbuild 生成，导出是文末的 `export { createEditorHost };` 块；
+        // 只剥导出语句，断言一律不动。
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     const sandbox = { module: { exports: {} }, exports: {}, URLSearchParams, Promise, JSON };
     const fn = new Function('module', 'exports', 'URL', 'URLSearchParams', 'Promise', 'JSON', 'window', 'document', 'fetch', mod + '\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;');
     const context = fn(sandbox.module, sandbox.exports, URL, URLSearchParams, Promise, JSON, window, document, options.fetch || (() => { throw new Error('unexpected fetch'); }));
@@ -80,7 +83,11 @@ function loadToolApi(getHost) {
     const vm = require('node:vm');
     const file = path.join(__dirname, '../../../../../pkg/builder/editor/assets/js/editor/methods/api.js');
     const src = fs.readFileSync(file, 'utf8')
-        .replace(/^import[\s\S]*?;\n/m, '').replace('export const apiMethods', 'var apiMethods');
+        .replace(/^import[\s\S]*?;\n/m, '')
+        // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
+        // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^const\s+apiMethods\s*=/gm, 'var apiMethods =');
     const ctx = vm.createContext({ getHost, console, JSON, fetch() { throw new Error('工具不得直接 fetch 应用端点'); } });
     vm.runInContext(src, ctx, { filename: 'api.js' });
     return ctx.apiMethods;

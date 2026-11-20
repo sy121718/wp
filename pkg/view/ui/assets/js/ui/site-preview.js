@@ -8,7 +8,8 @@
   var state = active && marker && states.indexOf(marker.content) !== -1 ? marker.content : "default";
   global.WPSitePreview = Object.freeze({ active, state, states: Object.freeze(states) });
   if (active) global.document.addEventListener("htmx:config:request", function(event) {
-    var ctx = event.detail && event.detail.ctx;
+    var detail = event.detail;
+    var ctx = detail && detail.ctx;
     var path = ctx && ctx.request && ctx.request.action;
     if (typeof path !== "string") return;
     var url;

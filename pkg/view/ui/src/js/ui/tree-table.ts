@@ -15,27 +15,27 @@
  * 禁用 JS 时不会更糟：服务端渲染的就是「浏览态只显示顶级 / 搜索态展开命中路径」，
  * 脚本只提供切换能力，初始那一屏不依赖它。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function init(scope) {
+    function init(scope: ParentNode) {
         WBUI.each(WBUI.$$('[data-tree-table]', scope), function (table) {
             if (!WBUI.markOnce(table, 'TreeTable')) { return; }
-            var rows = Array.prototype.slice.call(table.querySelectorAll('[data-tree-id]'));
+            var rows = Array.prototype.slice.call(table.querySelectorAll<HTMLTableRowElement>('[data-tree-id]')) as HTMLTableRowElement[];
             if (!rows.length) { return; }
 
-            function depthOf(row) {
+            function depthOf(row: Element): number {
                 return Number(row.getAttribute('data-tree-depth')) || 0;
             }
-            function idOf(row) {
-                return row.getAttribute('data-tree-id');
+            function idOf(row: Element): string {
+                return row.getAttribute('data-tree-id') as string;
             }
 
-            var collapsed = Object.create(null);
+            var collapsed: Record<string, boolean> = Object.create(null);
 
             /* 初始折叠态直接读服务端给的渲染结果（折叠按钮的 aria-expanded），
                不在这里重新推导「哪些该折叠」—— 浏览态与搜索态的差别是服务端的判断
@@ -47,8 +47,8 @@
                 }
             });
 
-            function uncheckRow(row) {
-                WBUI.each(row.querySelectorAll('input[type="checkbox"]'), function (box) {
+            function uncheckRow(row: Element) {
+                WBUI.each(row.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'), function (box) {
                     if (!box.checked || box.disabled) { return; }
                     box.checked = false;
                     // 派发 change 而不是直接改计数：批量条的计数 / 全选态由 admin.js 统一维护，
@@ -60,7 +60,7 @@
             /* 折叠 = 隐藏本行之后连续出现、且 depth 更大的所有行。
                这个区间式判定成立的前提是 DFS 前序（子树在行序里连续），由服务端保证。 */
             function apply() {
-                var hidden = Object.create(null);
+                var hidden: Record<string, boolean> = Object.create(null);
                 rows.forEach(function (row, i) {
                     if (!collapsed[idOf(row)]) { return; }
                     var depth = depthOf(row);
@@ -76,7 +76,7 @@
                 });
             }
 
-            function setCollapsed(row, on) {
+            function setCollapsed(row: Element, on: boolean) {
                 var btn = row.querySelector('[data-tree-toggle]');
                 if (!btn) { return; }
                 collapsed[idOf(row)] = on;
@@ -84,8 +84,10 @@
                 row.classList.toggle('is-collapsed', on);
             }
 
+            // elementOf 事件目标收窄：只有 Element 才有 closest。
             table.addEventListener('click', function (e) {
-                var btn = e.target && e.target.closest ? e.target.closest('[data-tree-toggle]') : null;
+                var target = e.target instanceof Element ? e.target : null;
+                var btn = target && target.closest ? target.closest('[data-tree-toggle]') : null;
                 if (!btn) { return; }
                 var row = btn.closest('[data-tree-id]');
                 if (!row) { return; }
@@ -95,7 +97,7 @@
 
             /* 展开 / 折叠全部按钮在表格外（筛选行里），所以按文档查找；
                markOnce 打在按钮上：同一页面反复扫描时不会叠出第二套监听。 */
-            [['[data-tree-expand-all]', false], ['[data-tree-collapse-all]', true]].forEach(function (pair) {
+            ([['[data-tree-expand-all]', false], ['[data-tree-collapse-all]', true]] as Array<[string, boolean]>).forEach(function (pair) {
                 WBUI.each(WBUI.$$(pair[0], document), function (el) {
                     if (!WBUI.markOnce(el, 'TreeTableAll')) { return; }
                     el.addEventListener('click', function () {
@@ -110,4 +112,4 @@
     }
 
     WBUI.register(init);
-})(window);
+})(window as WBUIGlobalHost);

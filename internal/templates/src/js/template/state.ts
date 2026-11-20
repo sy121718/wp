@@ -12,8 +12,52 @@
 // 拿回 body_compiled_html 塞进 iframe srcdoc。前端拼一份 = 预览与发信两套生成器，
 // 而那种差异没人会在测试里发现（预览看起来对、发出去不对）。
 
+/** 块节点：模板正文块树中的一个节点。 */
+export interface TemplateNode {
+    /** 块的身份键，重排不变。 */
+    key: string;
+    /** 块类型（对应 BLOCK_SPEC 的键）。 */
+    type: string;
+    /** 块属性（值一律字符串，空串表示用默认）。 */
+    attrs: Record<string, string>;
+    /** 块的文本内容（只有 hasText 的类型使用）。 */
+    text: string;
+    /** 子块。 */
+    children: TemplateNode[];
+}
+
+/** 块树：编辑器与服务端交换的正文结构。 */
+export interface TemplateTree {
+    schema: number;
+    root: TemplateNode;
+}
+
+/** 块的界面规格：名字、能放什么、有哪些属性。 */
+interface BlockSpec {
+    label: string;
+    accepts: string[];
+    attrs: string[];
+    hasText?: boolean;
+}
+
+/** findNode 的命中结果。 */
+export interface NodeHit {
+    node: TemplateNode;
+    parent: TemplateNode | null;
+    index: number;
+}
+
+/** 导出给服务端的节点形状（只保留契约字段）。 */
+interface ExportedNode {
+    key: string;
+    type: string;
+    attrs?: Record<string, string>;
+    text?: string;
+    children?: ExportedNode[];
+}
+
 /** BLOCK_SPEC 12 种块的界面规格：名字、能放什么、有哪些属性。 */
-export var BLOCK_SPEC = {
+export var BLOCK_SPEC: Record<string, BlockSpec> = {
     body: {
         label: '正文',
         accepts: ['wrapper', 'section', 'raw'],
@@ -84,7 +128,7 @@ export var BLOCK_SPEC = {
 export var BLOCK_ORDER = ['section', 'column', 'text', 'button', 'image', 'divider', 'spacer', 'group', 'social', 'raw'];
 
 /** createTree 造一棵空树（body 根）。 */
-export function createTree() {
+export function createTree(): TemplateTree {
     return {
         schema: 1,
         root: { key: 'root', type: 'body', attrs: {}, children: [], text: '' }
@@ -92,43 +136,46 @@ export function createTree() {
 }
 
 /** normalizeTree 把服务端返回的树规整成编辑器形状（缺字段补默认）。 */
-export function normalizeTree(raw) {
-    if (!raw || typeof raw !== 'object' || !raw.root) { return createTree(); }
-    return { schema: raw.schema || 1, root: normalizeNode(raw.root) };
+export function normalizeTree(raw: unknown): TemplateTree {
+    var src = raw as { schema?: number; root?: unknown } | null | undefined;
+    if (!src || typeof src !== 'object' || !src.root) { return createTree(); }
+    return { schema: src.schema || 1, root: normalizeNode(src.root) };
 }
 
-function normalizeNode(n) {
+function normalizeNode(n: unknown): TemplateNode {
+    var node = n as Partial<TemplateNode>;
     return {
-        key: String(n.key || ''),
-        type: String(n.type || 'text'),
-        attrs: shallow(n.attrs),
-        text: typeof n.text === 'string' ? n.text : '',
-        children: Array.isArray(n.children) ? n.children.map(normalizeNode) : []
+        key: String(node.key || ''),
+        type: String(node.type || 'text'),
+        attrs: shallow(node.attrs),
+        text: typeof node.text === 'string' ? node.text : '',
+        children: Array.isArray(node.children) ? node.children.map(normalizeNode) : []
     };
 }
 
-function shallow(v) {
-    var dst = {};
+function shallow(v: unknown): Record<string, string> {
+    var dst: Record<string, string> = {};
     if (!v || typeof v !== 'object') { return dst; }
-    Object.keys(v).forEach(function (k) { dst[k] = String(v[k]); });
+    var src = v as Record<string, unknown>;
+    Object.keys(src).forEach(function (k: string) { dst[k] = String(src[k]); });
     return dst;
 }
 
 /** accepts 某个块类型能放哪些子类型（来自 BLOCK_SPEC；未登记的返回空）。 */
-export function accepts(type) {
+export function accepts(type: string): string[] {
     var spec = BLOCK_SPEC[type];
     return spec && spec.accepts ? spec.accepts : [];
 }
 
 /** clone 深拷贝一棵树（撤销栈用）。 */
-export function clone(tree) {
-    return JSON.parse(JSON.stringify(tree));
+export function clone(tree: TemplateTree): TemplateTree {
+    return JSON.parse(JSON.stringify(tree)) as TemplateTree;
 }
 
 /** findNode 按 key 找节点（返回 {node, parent, index}；找不到返回 null）。 */
-export function findNode(tree, key) {
-    var found = null;
-    (function walk(node, parent, index) {
+export function findNode(tree: TemplateTree, key: string): NodeHit | null {
+    var found: NodeHit | null = null;
+    (function walk(node: TemplateNode, parent: TemplateNode | null, index: number) {
         if (found) { return; }
         if (node.key === key) {
             found = { node: node, parent: parent, index: index };
@@ -144,18 +191,18 @@ export function findNode(tree, key) {
 
 /** nextKey 生成一个稳定 key（块的身份：重排不换）。 */
 var seq = 0;
-export function nextKey(type) {
+export function nextKey(type: string): string {
     seq++;
     return type + '_' + Date.now().toString(36) + '_' + seq;
 }
 
 /** addChild 在 parentKey 下插入一个块（position 省略 = 追加）。 */
-export function addChild(tree, parentKey, type, position) {
+export function addChild(tree: TemplateTree, parentKey: string, type: string, position?: number): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, parentKey);
     if (!hit) { return tree; }
     if (accepts(hit.node.type).indexOf(type) < 0) { return tree; }
-    var node = { key: nextKey(type), type: type, attrs: defaultAttrs(type), text: defaultText(type), children: [] };
+    var node: TemplateNode = { key: nextKey(type), type: type, attrs: defaultAttrs(type), text: defaultText(type), children: [] };
     if (typeof position === 'number' && position >= 0 && position <= hit.node.children.length) {
         hit.node.children.splice(position, 0, node);
     } else {
@@ -165,7 +212,7 @@ export function addChild(tree, parentKey, type, position) {
 }
 
 /** defaultAttrs 新块的属性初值（够过校验的最小合法值）。 */
-function defaultAttrs(type) {
+function defaultAttrs(type: string): Record<string, string> {
     if (type === 'text') { return { 'font-size': '15px', 'line-height': '1.7' }; }
     if (type === 'section' || type === 'column') { return { padding: '16px' }; }
     if (type === 'button') { return { href: 'https://' }; }
@@ -174,7 +221,7 @@ function defaultAttrs(type) {
     return {};
 }
 
-function defaultText(type) {
+function defaultText(type: string): string {
     if (type === 'text') { return '在这里写正文，支持 {{.name}} 这样的变量。'; }
     if (type === 'button') { return '点这里'; }
     if (type === 'social') { return '关注我们'; }
@@ -183,7 +230,7 @@ function defaultText(type) {
 }
 
 /** removeNode 删除一个块（连同它的子树）。根节点不可删。 */
-export function removeNode(tree, key) {
+export function removeNode(tree: TemplateTree, key: string): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
     if (!hit || !hit.parent) { return tree; }
@@ -192,7 +239,7 @@ export function removeNode(tree, key) {
 }
 
 /** moveNode 在**同一父节点内**上移 / 下移（方向 -1 / +1）。 */
-export function moveNode(tree, key, direction) {
+export function moveNode(tree: TemplateTree, key: string, direction: number): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
     if (!hit || !hit.parent) { return tree; }
@@ -206,7 +253,7 @@ export function moveNode(tree, key, direction) {
 }
 
 /** setAttr 改一个属性（空串 = 用默认，从 attrs 里删掉）。 */
-export function setAttr(tree, key, attr, value) {
+export function setAttr(tree: TemplateTree, key: string, attr: string, value: unknown): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
     if (!hit) { return tree; }
@@ -219,7 +266,7 @@ export function setAttr(tree, key, attr, value) {
 }
 
 /** setText 改块的文本（只有 hasText 的类型用）。 */
-export function setText(tree, key, text) {
+export function setText(tree: TemplateTree, key: string, text: unknown): TemplateTree {
     var next = clone(tree);
     var hit = findNode(next, key);
     if (!hit) { return tree; }
@@ -228,12 +275,12 @@ export function setText(tree, key, text) {
 }
 
 /** toJSON 导出提交给服务端的树（只保留契约字段）。 */
-export function toJSON(tree) {
+export function toJSON(tree: TemplateTree): { schema: number; root: ExportedNode } {
     return { schema: 1, root: exportNode(tree.root) };
 }
 
-function exportNode(n) {
-    var out = { key: n.key, type: n.type };
+function exportNode(n: TemplateNode): ExportedNode {
+    var out: ExportedNode = { key: n.key, type: n.type };
     if (n.attrs && Object.keys(n.attrs).length) { out.attrs = n.attrs; }
     if (n.text) { out.text = n.text; }
     if (n.children && n.children.length) { out.children = n.children.map(exportNode); }
@@ -241,7 +288,7 @@ function exportNode(n) {
 }
 
 /** walk 深度优先遍历（渲染 / 结构树共用）。 */
-export function walk(node, fn, depth) {
+export function walk(node: TemplateNode, fn: (node: TemplateNode, depth: number) => void, depth?: number): void {
     fn(node, depth || 0);
     for (var i = 0; i < node.children.length; i++) {
         walk(node.children[i], fn, (depth || 0) + 1);

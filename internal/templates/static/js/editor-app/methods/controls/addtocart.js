@@ -13,6 +13,13 @@ function clearRetiredCartWiring(node) {
   });
   delete node.actions;
 }
+function labelOf(node) {
+  const label = node.props["label"];
+  if (label) return label;
+  const buttonText = node.props["buttonText"];
+  if (buttonText) return buttonText;
+  return "加入购物车";
+}
 function addToCartPanel(ctx) {
   var root = document.createElement("div");
   root.className = "wb-field";
@@ -30,7 +37,7 @@ function addToCartPanel(ctx) {
     button.className = "wb-btn wb-btn-secondary wb-btn-sm";
     button.textContent = "改为当前商品加购";
     button.addEventListener("click", function() {
-      commit(ctx, "props.label", ctx.node.props.label || ctx.node.props.buttonText || "加入购物车", function() {
+      commit(ctx, "props.label", labelOf(ctx.node), function() {
         clearRetiredCartWiring(ctx.node);
       });
       ctx.self.syncInspector();

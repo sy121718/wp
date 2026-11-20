@@ -15,22 +15,28 @@
  * 同名多值 → Go 侧 []int64 直接绑上）。缩略图只是这些 id 的视图，
  * 每次变更都从视图写回隐藏域，页面的表单收集逻辑一行都不用改。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
-    function cellsOf(root) {
+    // elementOf 事件目标收窄：只有 Element 才有 closest。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
+    }
+
+    function cellsOf(root: Element): Element[] {
         var grid = root.querySelector('[data-attach-grid]');
-        return grid ? Array.prototype.slice.call(grid.querySelectorAll('[data-attach-cell]')) : [];
+        return grid ? (Array.prototype.slice.call(grid.querySelectorAll('[data-attach-cell]')) as Element[]) : [];
     }
 
     // syncInputs 按缩略图重写隐藏域（顺序 = 选择顺序）。
-    function syncInputs(root) {
-        var box = root.querySelector('[data-attach-values]');
+    function syncInputs(root: Element) {
+        var box = root.querySelector<HTMLElement>('[data-attach-values]');
         if (!box) { return; }
-        var name = box.getAttribute('data-attach-name') || 'attachmentIds';
-        box.innerHTML = '';
+        var valuesBox = box;
+        var name = valuesBox.getAttribute('data-attach-name') || 'attachmentIds';
+        valuesBox.innerHTML = '';
         cellsOf(root).forEach(function (cell) {
             var id = cell.getAttribute('data-id');
             if (!id) { return; }
@@ -38,16 +44,16 @@
             input.type = 'hidden';
             input.name = name;
             input.value = id;
-            box.appendChild(input);
+            valuesBox.appendChild(input);
         });
     }
 
-    function syncEmpty(root) {
-        var empty = root.querySelector('[data-attach-empty]');
+    function syncEmpty(root: Element) {
+        var empty = root.querySelector<HTMLElement>('[data-attach-empty]');
         if (empty) { empty.hidden = cellsOf(root).length > 0; }
     }
 
-    function addCell(root, id, url, label, size) {
+    function addCell(root: Element, id: string, url: string | null, label: string, size: string) {
         if (cellsOf(root).some(function (c) { return c.getAttribute('data-id') === id; })) { return; }
         var grid = root.querySelector('[data-attach-grid]');
         if (!grid) { return; }
@@ -65,7 +71,8 @@
             var img = document.createElement('img');
             img.alt = label || '';
             img.loading = 'lazy';
-            img.src = url;
+            // url 可能为 null：赋给 src 等价于清空，保持原行为。
+            img.src = url as string;
             link.appendChild(img);
         } else {
             // 非图片（PDF 交货单 / 拍照压缩包）显示文件名而不是一个碎图图标。
@@ -94,7 +101,7 @@
         grid.appendChild(cell);
     }
 
-    function sizeText(bytes) {
+    function sizeText(bytes: number | undefined) {
         if (!bytes || bytes <= 0) { return ''; }
         if (bytes < 1024) { return bytes + ' B'; }
         if (bytes < 1024 * 1024) { return Math.round(bytes / 1024) + ' KB'; }
@@ -110,7 +117,8 @@
                     if (typeof WBUI.openMediaPickerMulti !== 'function') { return; }
                     // fileType 'all'：交货单常是 PDF、拍照可能是 HEIC —— 只筛图片会把真实凭证挡在外面。
                     WBUI.openMediaPickerMulti(function (urls, items) {
-                        var picked = items && items.length ? items : (urls || []).map(function (u) { return { url: u }; });
+                        // 控件基座可能只给 url 数组：退化成最小条目，后续按「无 id」跳过。
+                        var picked: WBMediaItem[] = items && items.length ? items : (urls || []).map(function (u) { return { url: u }; });
                         picked.forEach(function (it) {
                             if (!it || !it.id) { return; }
                             addCell(root, String(it.id), it.url, it.file_name || it.name || '', sizeText(it.file_size));
@@ -121,7 +129,8 @@
                 });
             }
             root.addEventListener('click', function (e) {
-                var del = e.target && e.target.closest ? e.target.closest('[data-attach-remove]') : null;
+                var target = elementOf(e.target);
+                var del = target && target.closest ? target.closest('[data-attach-remove]') : null;
                 if (!del) { return; }
                 var cell = del.closest('[data-attach-cell]');
                 if (cell) { cell.remove(); }
@@ -131,4 +140,4 @@
             syncEmpty(root);
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

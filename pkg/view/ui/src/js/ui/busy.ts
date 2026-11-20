@@ -11,18 +11,26 @@
  *   ② 请求 reject 时忘了恢复，按钮从此卡在禁用态。
  * 这里两件都兜住：记住原状态、成功失败都恢复。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function busy(btn, wait, opts) {
+    // 忙碌态收尾函数挂在按钮上，同一按钮重复进入时复用；按钮带 disabled 语义。
+    interface BusyButton extends HTMLElement {
+        /** 原生 disabled。 */
+        disabled: boolean;
+        /** 当前在途的收尾函数。 */
+        __wbBusyFinish?: (() => void) | null;
+    }
+
+    function busy(btn: BusyButton | null, wait?: Promise<unknown> | WBBusyOptions | null, opts?: WBBusyOptions): () => void {
         if (!btn) { return function () {}; }
         // 兼容 busy(btn, { label: '…' })：第二参不是 promise 时当 opts。
-        if (wait && typeof wait === 'object' && typeof wait.then !== 'function') {
-            opts = wait;
+        if (wait && typeof wait === 'object' && typeof (wait as { then?: unknown }).then !== 'function') {
+            opts = wait as WBBusyOptions;
             wait = null;
         }
         opts = opts || {};
@@ -30,7 +38,7 @@
         if (btn.__wbBusyFinish) { return btn.__wbBusyFinish; }
 
         var prevDisabled = !!btn.disabled;
-        var prevHTML = null;
+        var prevHTML: string | null = null;
         if (opts.label != null) {
             prevHTML = btn.innerHTML;
             btn.textContent = opts.label;
@@ -52,8 +60,8 @@
         };
         btn.__wbBusyFinish = finish;
 
-        if (wait && typeof wait.then === 'function') {
-            wait.then(finish, finish);   // 失败也要恢复，否则按钮永远卡住
+        if (wait && typeof (wait as Promise<unknown>).then === 'function') {
+            (wait as Promise<unknown>).then(finish, finish);   // 失败也要恢复，否则按钮永远卡住
         }
         return finish;
     }
@@ -61,4 +69,4 @@
     WBUI.busy = busy;
 
     WBUI.register(function () { /* API 控件：无声明式用法 */ });
-})(window);
+})(window as WBUIGlobalHost);

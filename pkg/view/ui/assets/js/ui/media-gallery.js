@@ -31,7 +31,8 @@
     }
   }
   function appendAddBox(root, grid) {
-    var box = root.querySelector("[data-gallery-addbox]");
+    var existing = root.querySelector("[data-gallery-addbox]");
+    var box = existing;
     if (!box) {
       box = document.createElement("button");
       box.type = "button";
@@ -47,6 +48,7 @@
     if (!grid) {
       return;
     }
+    var gridEl = grid;
     var items = itemsOf(root);
     grid.innerHTML = "";
     if (empty) {
@@ -113,7 +115,7 @@
       row.appendChild(del);
       cell.appendChild(row);
       attachDrag(root, cell);
-      grid.appendChild(cell);
+      gridEl.appendChild(cell);
     });
     appendAddBox(root, grid);
   }
@@ -162,10 +164,11 @@
     if (!handle || !handle.setPointerCapture) {
       return;
     }
+    var dragHandle = handle;
     handle.addEventListener("pointerdown", function(e) {
       e.preventDefault();
       try {
-        handle.setPointerCapture(e.pointerId);
+        dragHandle.setPointerCapture(e.pointerId);
       } catch (err) {
       }
       cell.classList.add("is-dragging");
@@ -182,15 +185,15 @@
         }
       };
       var onUp = function() {
-        handle.removeEventListener("pointermove", onMove);
-        handle.removeEventListener("pointerup", onUp);
-        handle.removeEventListener("pointercancel", onUp);
+        dragHandle.removeEventListener("pointermove", onMove);
+        dragHandle.removeEventListener("pointerup", onUp);
+        dragHandle.removeEventListener("pointercancel", onUp);
         cell.classList.remove("is-dragging");
         syncFromDOM(root);
       };
-      handle.addEventListener("pointermove", onMove);
-      handle.addEventListener("pointerup", onUp);
-      handle.addEventListener("pointercancel", onUp);
+      dragHandle.addEventListener("pointermove", onMove);
+      dragHandle.addEventListener("pointerup", onUp);
+      dragHandle.addEventListener("pointercancel", onUp);
     });
   }
   WBUI.register(function(scope) {
@@ -218,8 +221,8 @@
         });
       };
       root.addEventListener("click", function(e) {
-        var t = e.target;
-        if (!t || !t.closest) {
+        var t = e.target instanceof Element ? e.target : null;
+        if (!t) {
           return;
         }
         if (t.closest("[data-gallery-addbox]")) {

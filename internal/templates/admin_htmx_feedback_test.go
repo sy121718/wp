@@ -72,10 +72,8 @@ func TestWorkbenchHtmxProgressIndicatorInShell(t *testing.T) {
 // 进度与请求生命周期反馈的唯一属主是公共控件 ui/htmx-progress.js；admin.js 不再保留
 // 第二套监听（两套会各计一次数，进度条与 toast 都会翻倍）。
 func TestHtmxProgressOwnedBySharedControl(t *testing.T) {
-	src, err := StaticJS("ui/htmx-progress.js")
-	if err != nil {
-		t.Fatal(err)
-	}
+	// 检查作者代码：产物由 esbuild 重新排版（引号统一成双引号），断言写法的门禁读 TS 源。
+	src := sourceTextOf(t, "js/ui/htmx-progress.js")
 	for _, ev := range []string{
 		"htmx:before:request", "htmx:finally:request",
 		"htmx:response:error", "htmx:error",
@@ -94,12 +92,9 @@ func TestHtmxProgressOwnedBySharedControl(t *testing.T) {
 		t.Error("htmx-progress.js 缺少同一请求的错误去重（response:error 与 error 会各弹一次）")
 	}
 
-	admin, err := AssetFile("js/admin.js")
-	if err != nil {
-		t.Fatal(err)
-	}
+	admin := sourceTextOf(t, "js/admin.js")
 	for _, retired := range []string{"initHtmxFeedback", "htmx:finally:request", "htmx:before:request"} {
-		if strings.Contains(string(admin), retired) {
+		if strings.Contains(admin, retired) {
 			t.Errorf("admin.js 仍保留第二套 HTMX 生命周期逻辑 %q —— 进度与反馈只有一个属主", retired)
 		}
 	}

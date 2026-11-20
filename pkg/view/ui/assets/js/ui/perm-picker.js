@@ -9,12 +9,18 @@
       if (!WBUI.markOnce(picker, "PermPicker")) {
         return;
       }
-      var boxes = Array.prototype.slice.call(picker.querySelectorAll("[data-perm-picker-item]"));
+      var boxes = Array.prototype.slice.call(
+        picker.querySelectorAll("[data-perm-picker-item]")
+      );
       if (!boxes.length) {
         return;
       }
-      var rows = Array.prototype.slice.call(picker.querySelectorAll("[data-perm-picker-row]"));
-      var groups = Array.prototype.slice.call(picker.querySelectorAll("[data-perm-picker-group]"));
+      var rows = Array.prototype.slice.call(
+        picker.querySelectorAll("[data-perm-picker-row]")
+      );
+      var groups = Array.prototype.slice.call(
+        picker.querySelectorAll("[data-perm-picker-group]")
+      );
       var searchEl = picker.querySelector("[data-perm-picker-search]");
       var countEl = picker.querySelector("[data-selected-count]");
       var emptyEl = picker.querySelector("[data-perm-picker-empty]");

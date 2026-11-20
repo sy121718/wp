@@ -8,7 +8,7 @@ function createMediaField(ctx, label, path, val, applyValue) {
   caption.textContent = label;
   wrap.appendChild(caption);
   var current = normalizeAssetURL(val);
-  val = val == null ? "" : String(val);
+  var raw = val == null ? "" : String(val);
   var header = document.createElement("div");
   header.className = "wb-media-header";
   var box = document.createElement("button");
@@ -47,7 +47,7 @@ function createMediaField(ctx, label, path, val, applyValue) {
   ext.placeholder = "完整媒体地址（https://…）";
   ext.setAttribute("aria-label", label + "完整地址");
   ext.spellcheck = false;
-  ext.value = current || val;
+  ext.value = current || raw;
   img.addEventListener("error", function() {
     img.classList.add("is-empty");
     box.classList.remove("has-image");
@@ -65,7 +65,7 @@ function createMediaField(ctx, label, path, val, applyValue) {
     tip.textContent = url ? { image: "", video: "视频", audio: "音频", file: "文件" }[kind] : "选择";
     var filename = "";
     try {
-      filename = decodeURIComponent(new URL(url).pathname.split("/").pop());
+      filename = decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
     } catch (e) {
     }
     name.textContent = filename || "尚未选择媒体";

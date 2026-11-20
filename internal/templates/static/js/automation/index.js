@@ -32,6 +32,9 @@ import {
 import { openPalette, openEdgeMenu } from "./menu.js";
 var rawNodes = readJSON("autoNodes", []);
 var meta = readJSON("autoMeta", {});
+function targetOf(ev) {
+  return ev.target instanceof Element ? ev.target : null;
+}
 var canvasEl = document.getElementById("autoCanvas");
 if (!canvasEl) {
   canvasEl = document.createElement("div");
@@ -155,8 +158,9 @@ function existingPositions() {
 function nodeEl(key) {
   return nodesLayer.querySelector('.auto-node[data-key="' + cssEscape(key) + '"]');
 }
+var CSS_ESCAPE_RE = /(["\\])/g;
 function cssEscape(s) {
-  return String(s).replace(/(["\\])/g, "\\$1");
+  return String(s).replace(CSS_ESCAPE_RE, "\\$1");
 }
 function fillSidePanel() {
   if (!propForm) {
@@ -170,7 +174,7 @@ function fillSidePanel() {
     }
     return;
   }
-  var n = nodeByKey(state, selected);
+  const n = nodeByKey(state, selected);
   if (!n) {
     selected = null;
     propForm.hidden = true;
@@ -197,7 +201,7 @@ function fillSidePanel() {
   if (pHint) {
     pHint.textContent = PARAM_HINT_FALLBACK[n.type] || "";
   }
-  var outletBox = document.getElementById("fOutlets");
+  const outletBox = document.getElementById("fOutlets");
   if (outletBox) {
     outletBox.innerHTML = "";
     var names = outletsOf(state, n.type);
@@ -206,7 +210,7 @@ function fillSidePanel() {
       row.className = "auto-outlet-row";
       var label = document.createElement("label");
       label.textContent = name;
-      var sel = document.createElement("select");
+      const sel = document.createElement("select");
       sel.className = "form-select";
       sel.setAttribute("data-outlet", name);
       sel.disabled = locked;
@@ -262,7 +266,10 @@ function paramInputText(n) {
   if (n.type === "filter") {
     var conds = Array.isArray(p.conditions) ? p.conditions : [];
     return conds.map(function(c) {
-      return typeof c === "string" ? c : c.field + " " + c.op + " " + c.value;
+      if (typeof c === "string") {
+        return c;
+      }
+      return c.field + " " + c.op + " " + c.value;
     }).join(", ");
   }
   if (n.type === "webhook") {
@@ -329,15 +336,17 @@ function openPaletteAt(x, y, fromOutlet, anchor) {
   });
 }
 document.addEventListener("click", function(ev) {
-  var btn = ev.target.closest ? ev.target.closest("[data-palette-type]") : null;
+  var target = targetOf(ev);
+  var btn = target && target.closest ? target.closest("[data-palette-type]") : null;
   if (!btn) {
     return;
   }
   ev.preventDefault();
-  addAt(btn.getAttribute("data-palette-type"), viewportCenter(), null);
+  addAt(btn.getAttribute("data-palette-type") || "", viewportCenter(), null);
 });
 portsLayer.addEventListener("click", function(ev) {
-  var btn = ev.target.closest ? ev.target.closest(".auto-port") : null;
+  var target = targetOf(ev);
+  var btn = target && target.closest ? target.closest(".auto-port") : null;
   if (!btn) {
     return;
   }
@@ -345,17 +354,18 @@ portsLayer.addEventListener("click", function(ev) {
   ev.stopPropagation();
   var rect = btn.getBoundingClientRect();
   openPaletteAt(rect.left, rect.bottom + 4, {
-    from: btn.getAttribute("data-from"),
-    outlet: btn.getAttribute("data-outlet")
+    from: btn.getAttribute("data-from") || "",
+    outlet: btn.getAttribute("data-outlet") || ""
   }, btn);
 });
 var edgeHot = null;
 svgEl.addEventListener("pointermove", function(ev) {
-  var g = ev.target.closest ? ev.target.closest(".auto-edge") : null;
+  var target = targetOf(ev);
+  var g = target && target.closest ? target.closest(".auto-edge") : null;
   if (!g) {
     return;
   }
-  edgeHot = { from: g.getAttribute("data-from"), outlet: g.getAttribute("data-outlet") };
+  edgeHot = { from: g.getAttribute("data-from") || "", outlet: g.getAttribute("data-outlet") || "" };
   if (edgeMenuOpen) {
     return;
   }
@@ -403,7 +413,8 @@ function showEdgeMenu(edge, at) {
 }
 var drag = null;
 nodesLayer.addEventListener("pointerdown", function(ev) {
-  var el = ev.target.closest ? ev.target.closest(".auto-node") : null;
+  var target = targetOf(ev);
+  var el = target && target.closest ? target.closest(".auto-node") : null;
   if (!el) {
     return;
   }
@@ -483,7 +494,8 @@ document.addEventListener("keydown", function(ev) {
     doRedo();
     return;
   }
-  var tag = ev.target && ev.target.tagName || "";
+  var target = targetOf(ev);
+  var tag = target && target.tagName || "";
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
     return;
   }
@@ -644,6 +656,8 @@ function saveStructure() {
   var triggerType = triggerEl && triggerEl.value || meta.triggerType || "manual";
   var freqEl = document.getElementById("autoFrequency");
   var exitEl = document.getElementById("autoExitOnReply");
+  void freqEl;
+  void exitEl;
   setStatus("保存中…");
   fetch("/api/mail/automation/save", {
     method: "POST",

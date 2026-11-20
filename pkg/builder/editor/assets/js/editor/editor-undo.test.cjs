@@ -9,9 +9,12 @@ const vm = require('node:vm');
 // 形态沿用 editor-state.test.cjs：strip import 后在 vm 里执行，桩 document 与宿主。
 
 function loadState() {
+    // 产物导出是文末 `export { stateMethods };` 块，剥掉后剩 `const stateMethods` ——
+    // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
     const source = fs.readFileSync(__dirname + '/methods/state.js', 'utf8')
         .replace(/^import[\s\S]*?;\n/gm, '')
-        .replace('export const stateMethods', 'var stateMethods');
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^const\s+stateMethods\s*=/gm, 'var stateMethods =');
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({
         document, console, JSON, setTimeout, clearTimeout,

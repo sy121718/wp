@@ -6,7 +6,7 @@ function initCardDecks() {
     var cards = [].slice.call(root.querySelectorAll(".sky-cardstack-card"));
     if (cards.length < 2) return;
     var total = cards.length;
-    var active = parseInt(root.getAttribute("data-cardstack-deck"), 10) || 0;
+    var active = parseInt(root.getAttribute("data-cardstack-deck") || "", 10) || 0;
     if (active < 0 || active >= total) active = Math.floor(total / 2);
     var loop = root.getAttribute("data-cardstack-loop") === "1";
     var axisY = root.getAttribute("data-cardstack-deck-axis") === "y";

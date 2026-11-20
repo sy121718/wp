@@ -1,8 +1,6 @@
 package templates
 
 import (
-	"io/fs"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -96,44 +94,32 @@ func jsControlVerdict(h jsControlHit) (bool, string) {
 	return false, ""
 }
 
+// jsScanExcludedTree 判断 TS 源在 /static/js 下的相对路径是否落在排除目录里
+// （与 jsScanExcludedDirs 同一份理由，只是扫描面从产物换成了 TS 源）。
+func jsScanExcludedTree(rel string) bool {
+	for dir := range jsScanExcludedDirs {
+		if rel == dir || strings.HasPrefix(rel, dir+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 func TestJSGeneratedControlsCarryBaseClass(t *testing.T) {
 	var hits []jsControlHit
 	hitFiles := map[string]int{}
-	assets, aerr := StaticAssets()
-	if aerr != nil {
-		t.Fatalf("构建静态资产复合 FS 失败: %v", aerr)
-	}
-	err := fs.WalkDir(assets, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	// 检查作者代码：动态控件的基座类写在 createElement 同一行的注释/赋值里，
+	// 产物会丢注释、改写引号与换行 —— 按产物扫描会漏掉证据，必须读 TS 源。
+	for _, src := range walkTSSources(t) {
+		rel := strings.TrimPrefix(src.logical, "js/")
+		if jsScanExcludedTree(rel) {
+			continue
 		}
-		if d.IsDir() {
-			if _, skip := jsScanExcludedDirs[d.Name()]; skip {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		name := d.Name()
-		if !strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".min.js") {
-			return nil
-		}
-		data, err := fs.ReadFile(assets, path)
-		if err != nil {
-			return err
-		}
-		if !strings.HasPrefix(path, "js/") {
-			return nil
-		}
-		rel := filepath.ToSlash(strings.TrimPrefix(path, "js/"))
-		hs := scanJSControlCreations(rel, string(data))
+		hs := scanJSControlCreations(rel, src.text)
 		if len(hs) > 0 {
 			hitFiles[rel] = len(hs)
 			hits = append(hits, hs...)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("扫描 %s 失败: %v", jsScanRoot, err)
 	}
 
 	if len(hits) == 0 {

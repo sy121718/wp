@@ -1,16 +1,66 @@
 // editor/methods/panels.js — 左侧面板切换与结构槽位面板（通用编辑器区域）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个编辑器实例。
 import { controlLabel, getHost, normalizeAssetURL } from '../core.js';
+import type { EditorInstance } from '../instance.js';
+
+/** 槽位运行态：与 nodes.ts 的 SlotState 同形（选中槽位时面板据此渲染）。 */
+interface SlotState {
+    slot: string;
+    ref: string;
+    refKind: string;
+    nodeId: string;
+    degradable: boolean;
+}
+
+/** 宿主给出的槽位事实：字段随宿主不同，缺省即不渲染对应分支。 */
+interface SlotFacts {
+    label: string;
+    ref?: string;
+    refName?: string;
+    degradable?: boolean;
+    editURL?: string;
+    editLabel?: string;
+}
+
+/** 带槽位能力的宿主扩展。 */
+type SlotHost = {
+    slotFacts?: (wb: unknown, slot: SlotState | null) => SlotFacts | null;
+};
+
+/**
+ * 本模块的宽实现：接口里 showPanel 收 string（接口 view 只剩 library/edit），
+ * 面板实际还会切到 settings / global / history / diagnostics。
+ */
+interface PanelsOverrides {
+    showPanel(view: string): void;
+    showLibraryPanel(): void;
+    showEditPanel(): void;
+    renderSlotPanel(): void;
+    showLibrary(): void;
+    showEdit(): void;
+}
+
+/** 方法体里的 this：view 按任意页签名收窄，selectedSlot / pendingInsertTarget
+ *  按运行时对象形状收窄，setPreviewMode 实际接收布尔值。 */
+type PanelsThis = Omit<
+    EditorInstance,
+    keyof PanelsOverrides | 'view' | 'selectedSlot' | 'pendingInsertTarget' | 'setPreviewMode'
+> & PanelsOverrides & {
+    view: string;
+    selectedSlot: SlotState | null;
+    pendingInsertTarget: { id: string; placement: string } | null;
+    setPreviewMode(mode: string | boolean): void;
+};
 
 export const panelsMethods = {
-    showPanel(view) {
+    showPanel(view: string) {
         this.view = view;
         this.setPreviewMode(false);
         this.setMobilePanel(true);
-        var titles = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
+        var titles: Record<string, string> = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
         var heading = document.querySelector('.wb-sidebar-top > span');
         if (heading) heading.textContent = titles[view] || '组件库';
-        document.querySelectorAll('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
+        document.querySelectorAll<HTMLDetailsElement>('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
         var views = ['library', 'edit', 'settings', 'global', 'history', 'diagnostics'];
         views.forEach(function (v) {
             var el = document.getElementById('wb-panel-' + v);
@@ -37,7 +87,7 @@ export const panelsMethods = {
                 hint.style.display = 'none';
             }
         }
-        var search = document.getElementById('wb-library-search');
+        var search = document.getElementById('wb-library-search') as HTMLElement | null;
         // 触屏只有主动点搜索才应接管焦点或唤起软键盘。
         if (search && !window.matchMedia('(pointer: coarse)').matches) search.focus();
     },
@@ -59,7 +109,8 @@ export const panelsMethods = {
         var slot = this.selectedSlot;
         var panel = document.getElementById('inspector-panel');
         if (!panel) return;
-        var host = getHost();
+        // slotFacts 是宿主扩展点，不在 EditorHost 的窄签名里。
+        var host = getHost() as SlotHost;
         var facts = host.slotFacts ? host.slotFacts(this, slot) : null;
         if (!facts) {
             panel.innerHTML = '<p class="wb-empty">当前槽位不可编辑。</p>';
@@ -81,9 +132,10 @@ export const panelsMethods = {
         html += '</div>';
         panel.innerHTML = html;
         var refEl = panel.querySelector('.wb-slot-ref strong');
-        if (refEl) refEl.textContent = facts.refName || facts.ref;
+        // 走到这里 facts.ref 必为真（上面的分支已判过），refName 缺省时回退到它。
+        if (refEl) refEl.textContent = facts.refName || facts.ref!;
         panel.scrollTop = 0;
     },
     showLibrary() { this.showPanel('library'); },
     showEdit() { this.showPanel('edit'); },
-};
+} as Pick<EditorInstance, never> & PanelsOverrides & ThisType<PanelsThis>;

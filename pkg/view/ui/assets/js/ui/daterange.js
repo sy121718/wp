@@ -204,8 +204,9 @@
     }
     trigger.setAttribute("aria-controls", pop.id);
     var presetBox = root.querySelector("[data-wb-presets]");
+    var presets = null;
     if (presetBox) {
-      var presets = document.createElement("div");
+      presets = document.createElement("div");
       presets.className = "wbd-presets";
       while (presetBox.firstChild) {
         presets.appendChild(presetBox.firstChild);
@@ -257,8 +258,9 @@
       return !!a && !!b && a.y === b.y && a.m === b.m;
     }
     function setView(fromAnchor, toAnchor) {
-      state.left = { y: fromAnchor.y, m: fromAnchor.m, d: 1 };
-      var right = toAnchor && !sameMonth(toAnchor, fromAnchor) ? toAnchor : shiftMonth(state.left, 1);
+      var left = { y: fromAnchor.y, m: fromAnchor.m, d: 1 };
+      state.left = left;
+      var right = toAnchor && !sameMonth(toAnchor, fromAnchor) ? toAnchor : shiftMonth(left, 1);
       state.right = { y: right.y, m: right.m, d: 1 };
     }
     function sideOf(p) {
@@ -442,8 +444,10 @@
       if (sameMonth(state.focus, state.left) || sameMonth(state.focus, state.right)) {
         return;
       }
-      state.left = { y: state.focus.y, m: state.focus.m, d: 1 };
-      state.right = shiftMonth(state.left, 1);
+      var focus = state.focus;
+      var left = { y: focus.y, m: focus.m, d: 1 };
+      state.left = left;
+      state.right = shiftMonth(left, 1);
     }
     function focusDay() {
       var btn = months.querySelector('.wbd-day[data-date="' + toISO(state.focus) + '"]');
@@ -567,7 +571,8 @@
     to.addEventListener("change", reload);
     if (presets) {
       presets.addEventListener("click", function(e) {
-        var btn = e.target.closest ? e.target.closest("[data-preset]") : null;
+        var target = e.target;
+        var btn = target.closest ? target.closest("[data-preset]") : null;
         if (!btn) {
           return;
         }
@@ -587,13 +592,14 @@
     }
     var NAV_STEP = { prevYear: -12, prev: -1, next: 1, nextYear: 12 };
     months.addEventListener("click", function(e) {
-      var nav = e.target.closest ? e.target.closest("[data-mact]") : null;
+      var target = e.target;
+      var nav = target.closest ? target.closest("[data-mact]") : null;
       if (nav) {
         e.preventDefault();
         stepMonth(NAV_STEP[nav.dataset.mact] || 0, nav.dataset.side);
         return;
       }
-      var day = e.target.closest ? e.target.closest(".wbd-day") : null;
+      var day = target.closest ? target.closest(".wbd-day") : null;
       if (!day) {
         return;
       }
@@ -601,7 +607,8 @@
       choose(parseISO(day.dataset.date));
     });
     months.addEventListener("mouseover", function(e) {
-      var day = e.target.closest ? e.target.closest(".wbd-day") : null;
+      var target = e.target;
+      var day = target.closest ? target.closest(".wbd-day") : null;
       if (!day || !state.start || state.end) {
         return;
       }
@@ -634,28 +641,29 @@
         trigger.focus();
         return;
       }
-      if (!state.focus) {
+      var focus = state.focus;
+      if (!focus) {
         return;
       }
       var handled = true;
       switch (e.key) {
         case "ArrowLeft":
-          moveFocus(shiftDay(state.focus, -1));
+          moveFocus(shiftDay(focus, -1));
           break;
         case "ArrowRight":
-          moveFocus(shiftDay(state.focus, 1));
+          moveFocus(shiftDay(focus, 1));
           break;
         case "ArrowUp":
-          moveFocus(shiftDay(state.focus, -7));
+          moveFocus(shiftDay(focus, -7));
           break;
         case "ArrowDown":
-          moveFocus(shiftDay(state.focus, 7));
+          moveFocus(shiftDay(focus, 7));
           break;
         case "Home":
-          moveFocus(shiftDay(state.focus, -weekdayIndex(state.focus.y, state.focus.m, state.focus.d)));
+          moveFocus(shiftDay(focus, -weekdayIndex(focus.y, focus.m, focus.d)));
           break;
         case "End":
-          moveFocus(shiftDay(state.focus, 6 - weekdayIndex(state.focus.y, state.focus.m, state.focus.d)));
+          moveFocus(shiftDay(focus, 6 - weekdayIndex(focus.y, focus.m, focus.d)));
           break;
         case "PageUp":
           stepMonth(-1);
@@ -723,8 +731,9 @@
     }
   };
   WBUI.register(function(scope) {
-    if (scope && scope.nodeType === 1 && scope.matches && scope.matches("[data-wb-daterange]")) {
-      enhance(scope);
+    var el = scope;
+    if (scope && scope.nodeType === 1 && el.matches && el.matches("[data-wb-daterange]")) {
+      enhance(el);
     }
     WBUI.each(WBUI.$$("[data-wb-daterange]", scope), enhance);
   });
@@ -739,13 +748,15 @@
     }
   });
   document.addEventListener("reset", function(e) {
-    var form = e.target;
-    if (!form || !form.elements) {
+    var raw = e.target;
+    if (!raw || !raw.elements) {
       return;
     }
+    var form = raw;
     setTimeout(function() {
       WBUI.each(form.elements, function(el) {
-        var host = el.parentNode && el.parentNode.closest ? el.parentNode.closest("[data-wb-daterange]") : null;
+        var parent = el.parentNode;
+        var host = parent && parent.closest ? parent.closest("[data-wb-daterange]") : null;
         var api = host ? instances.get(host) : null;
         if (api) {
           api.reload();

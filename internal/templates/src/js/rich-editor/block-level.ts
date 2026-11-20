@@ -19,7 +19,7 @@
     // trix.umd.js 之前（partial 嵌在文档中间，vendor 脚本在文末）。先打标记再 return，
     // 后续任何一次重跑都会在标记处早退 —— 扩展永久不生效，商品编辑页的工具条因此
     // 一直停留在 Trix 默认那套（2026-10-01 实测：SRE.blocks 缺失 → boot 永远失败）。
-    var Trix = window.Trix;
+    var Trix = window.Trix as RichTrixApi | undefined;
     if (!Trix || !Trix.config || !Trix.config.blockAttributes) {
         return;
     }
@@ -33,7 +33,7 @@
     var BLOCK_ATTRS = ['heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'paragraph'];
 
     // 标题级别 → 标签名。h1~h5 全部保留（不再降级）。
-    var LEVELS = [
+    var LEVELS: RichBlockLevel[] = [
         { name: 'heading1', tag: 'h1', label: '标题 1' },
         { name: 'heading2', tag: 'h2', label: '标题 2' },
         { name: 'heading3', tag: 'h3', label: '标题 3' },
@@ -64,7 +64,7 @@
 
     // switchBlock 把某个块级属性设为当前块的唯一属性。
     // name 传 'paragraph' 表示「取消所有标题，回到段落」。
-    function switchBlock(editorController, name) {
+    function switchBlock(editorController: RichTrixEditorController | null | undefined, name: string | null): void {
         if (!editorController) {
             return;
         }
@@ -78,7 +78,7 @@
     }
 
     // currentBlock 返回当前选区所在的块级属性名（没有则返回 'paragraph'）。
-    function currentBlock(editorController) {
+    function currentBlock(editorController: RichTrixEditorController | null | undefined): string {
         if (!editorController) {
             return 'paragraph';
         }

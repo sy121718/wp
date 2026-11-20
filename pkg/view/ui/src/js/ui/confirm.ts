@@ -19,22 +19,53 @@
  * 这些自己拿 div 拼要写一堆还容易出错（读屏读不到上下文、Tab 能跑出弹窗）。
  * 内联 onclick/onsubmit 在这里被彻底去掉：模板里只留一个属性。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    var dlg = null, msgEl = null, titleEl = null, okBtn = null, cancelBtn = null;
-    var pending = null;   // 等待确认的动作
+    // 打开确认框所需的全部事实；onOk 为确认后的动作。
+    interface ConfirmRequest {
+        title: string;
+        message: string;
+        ok: string;
+        cancel: string;
+        danger: boolean;
+        alertOnly: boolean;
+        onOk: (() => void) | null;
+    }
+
+    var dlg: HTMLDialogElement | null = null;
+    var msgEl: HTMLElement | null = null;
+    var titleEl: HTMLElement | null = null;
+    var okBtn: HTMLButtonElement | null = null;
+    var cancelBtn: HTMLButtonElement | null = null;
+    var pending: (() => void) | null = null;   // 等待确认的动作
+
+    // elementOf 事件目标收窄：只有 Element 才有 closest / getAttribute。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
+    }
+
+    // formOf 读取元素的关联表单：只有表单控件类型带 form 属性。
+    function formOf(el: Element): HTMLFormElement | null {
+        if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement ||
+            el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement ||
+            el instanceof HTMLFieldSetElement || el instanceof HTMLObjectElement ||
+            el instanceof HTMLOutputElement) {
+            return el.form;
+        }
+        return null;
+    }
 
     function build() {
         if (dlg) { return; }
-        dlg = document.createElement('dialog');
-        dlg.className = 'wb-confirm';
-        dlg.setAttribute('role', 'alertdialog');
-        dlg.innerHTML =
+        var dialog = document.createElement('dialog');
+        dialog.className = 'wb-confirm';
+        dialog.setAttribute('role', 'alertdialog');
+        dialog.innerHTML =
             '<form method="dialog" class="wb-confirm-inner">' +
             '  <h3 class="wb-confirm-title"></h3>' +
             '  <p class="wb-confirm-msg"></p>' +
@@ -43,25 +74,26 @@
             '    <button type="submit" class="btn btn-primary wb-confirm-ok" value="ok"></button>' +
             '  </div>' +
             '</form>';
-        document.body.appendChild(dlg);
-        titleEl = dlg.querySelector('.wb-confirm-title');
-        msgEl = dlg.querySelector('.wb-confirm-msg');
-        okBtn = dlg.querySelector('.wb-confirm-ok');
-        cancelBtn = dlg.querySelector('.wb-confirm-cancel');
+        document.body.appendChild(dialog);
+        titleEl = dialog.querySelector<HTMLElement>('.wb-confirm-title');
+        msgEl = dialog.querySelector<HTMLElement>('.wb-confirm-msg');
+        okBtn = dialog.querySelector<HTMLButtonElement>('.wb-confirm-ok');
+        cancelBtn = dialog.querySelector<HTMLButtonElement>('.wb-confirm-cancel');
+        dlg = dialog;
 
-        cancelBtn.addEventListener('click', function () { close(false); });
+        cancelBtn?.addEventListener('click', function () { close(false); });
         // Esc 自己处理，不依赖 <dialog> 的原生 Esc：原生 Esc 属于浏览器的 default action，
         // 合成键盘事件（自动化 / 部分嵌入环境）不产生它 —— 实测原生 <dialog> 在 CDP 下按
         // Esc 不关。依赖它就等于「能手动用、测不到、真出问题时没有兜底」。
-        dlg.addEventListener('keydown', function (e) {
+        dialog.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape') { return; }
             e.preventDefault();
             e.stopPropagation();
             close(false);
         });
-        dlg.addEventListener('close', function () {
+        dialog.addEventListener('close', function () {
             // Esc 关闭时 returnValue 为空串，等同于取消。
-            var confirmed = dlg.returnValue === 'ok';
+            var confirmed = dialog.returnValue === 'ok';
             var act = pending;
             pending = null;
             if (confirmed && act) { act(); }
@@ -70,8 +102,9 @@
 
     // openDialog 统一入口：声明式（data-confirm）与代码调用（WBUI.confirm / WBUI.alert）
     // 两条路都走这里，视觉与键盘行为不会分叉。
-    function openDialog(o) {
+    function openDialog(o: ConfirmRequest) {
         build();
+        if (!dlg || !titleEl || !msgEl || !okBtn || !cancelBtn) { return; }
         pending = o.onOk || null;
         // is-alert：只留「确定」，取消按钮靠 CSS 隐去（不依赖 [hidden]，ui.css 不引别的样式表）。
         dlg.classList.toggle('is-alert', !!o.alertOnly);
@@ -85,18 +118,19 @@
         okBtn.focus();
     }
 
-    function open(el, run) {
+    function open(el: Element, run: () => void) {
         openDialog({
             title: el.getAttribute('data-confirm-title') || '请确认',
             message: el.getAttribute('data-confirm') || '确定执行该操作？',
             ok: el.getAttribute('data-confirm-ok') || '确定',
             cancel: el.getAttribute('data-confirm-cancel') || '取消',
             danger: el.hasAttribute('data-confirm-danger'),
+            alertOnly: false,
             onOk: run
         });
     }
 
-    function close(confirmed) {
+    function close(confirmed: boolean) {
         if (!dlg) { return; }
         dlg.returnValue = confirmed ? 'ok' : 'cancel';
         dlg.close();
@@ -105,9 +139,11 @@
     // 提交表单前的确认。
     document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!form || !form.hasAttribute || !form.hasAttribute('data-confirm')) { return; }
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) { return; }
         e.preventDefault();
-        open(form, function () { submitConfirmed(form); });
+        // 收窄后的值要提到局部常量：回调稍后执行，不能再依赖事件对象上的窄化。
+        var target = form;
+        open(target, function () { submitConfirmed(target); });
     }, true);
 
     // submitConfirmed 在确认之后放行「这一次」提交。
@@ -120,7 +156,7 @@
     // 跑完才返回，所以「摘除—恢复」包在 try/finally 里就是严格的一次性令牌 —— 期间
     // 其它控件（如 ui/json_write.js 的提交监听）看到的是一张「本来就没有 data-confirm」
     // 的表单，事件结束后属性原样回来，下一次提交照样要确认。
-    function submitConfirmed(form) {
+    function submitConfirmed(form: HTMLFormElement) {
         var saved = form.getAttribute('data-confirm');
         form.removeAttribute('data-confirm');
         try {
@@ -135,22 +171,35 @@
     //   - button[form] + type=submit：确认后提交该表单；
     //   - 其他 <a>/<button>：确认后走原生导航/默认行为。
     document.addEventListener('click', function (e) {
-        var el = e.target.closest('[data-confirm]');
-        if (!el || el.tagName === 'FORM') { return; }
+        var found = elementOf(e.target)?.closest('[data-confirm]');
+        if (!found || found.tagName === 'FORM') { return; }
         e.preventDefault();
+        var el = found;
         open(el, function () { activateConfirmed(el); });
     }, true);
 
     // activateConfirmed 放行「这一次」点击：与 submitConfirmed 同一手法（临时摘属性，
     // 而不是留标记），理由见上 —— 留在元素上的标记会让第二次点击不再确认。
-    function activateConfirmed(el) {
+    function activateConfirmed(el: Element) {
         var saved = el.getAttribute('data-confirm');
         el.removeAttribute('data-confirm');
         try {
-            if (el.tagName === 'A' && el.href) { global.location.href = el.href; return; }
-            if (el.form && el.form.requestSubmit) { el.form.requestSubmit(el); return; }
-            if (el.form) { el.form.submit(); return; }
-            el.click();
+            if (el instanceof HTMLAnchorElement && el.href) {
+                global.location.href = el.href;
+                return;
+            }
+            var form = formOf(el);
+            if (form && form.requestSubmit) {
+                // requestSubmit 的 submitter 只接受表单控件；非控件元素的 form 恒为 null。
+                if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) {
+                    form.requestSubmit(el);
+                } else {
+                    form.requestSubmit();
+                }
+                return;
+            }
+            if (form) { form.submit(); return; }
+            if (el instanceof HTMLElement) { el.click(); }
         } finally {
             if (saved !== null) { el.setAttribute('data-confirm', saved); }
         }
@@ -160,13 +209,14 @@
     //   WBUI.confirm('确认发布？', function () { … }, { title, ok, cancel, danger })
     // 走同一个 <dialog>，视觉与键盘行为与声明式用法完全一致。
     WBUI.confirm = function (message, onOk, opts) {
-        opts = opts || {};
+        var o = opts || {};
         openDialog({
-            title: opts.title || '请确认',
+            title: o.title || '请确认',
             message: message,
-            ok: opts.ok || '确定',
-            cancel: opts.cancel || '取消',
-            danger: !!opts.danger,
+            ok: o.ok || '确定',
+            cancel: o.cancel || '取消',
+            danger: !!o.danger,
+            alertOnly: false,
             onOk: onOk
         });
     };
@@ -176,16 +226,17 @@
     // （「已复制 URL」「已保存」「请输入分类名称」…）都用它。
     //   opts: { title, ok, danger, onOk }
     WBUI.alert = function (message, opts) {
-        opts = opts || {};
+        var o = opts || {};
         openDialog({
-            title: opts.title || '提示',
+            title: o.title || '提示',
             message: message,
-            ok: opts.ok || '知道了',
-            danger: !!opts.danger,
+            ok: o.ok || '知道了',
+            cancel: '取消',
+            danger: !!o.danger,
             alertOnly: true,
-            onOk: opts.onOk || null
+            onOk: o.onOk || null
         });
     };
 
     WBUI.register(function () { /* 声明式控件：无需按元素增强，事件委托已覆盖 */ });
-})(window);
+})(window as WBUIGlobalHost);

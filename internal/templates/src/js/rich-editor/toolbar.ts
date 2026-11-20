@@ -24,19 +24,19 @@
         return;
     }
 
-    function attrButton(attribute, label, title) {
+    function attrButton(attribute: string, label: string, title: string): string {
         return '<button type="button" class="trix-button sre-toolbar-btn" data-trix-attribute="' + attribute +
             '" title="' + title + '">' + label + '</button>';
     }
 
-    function actionButton(action, label, title) {
+    function actionButton(action: string, label: string, title: string): string {
         return '<button type="button" class="trix-button sre-toolbar-btn" data-trix-action="' + action +
             '" title="' + title + '">' + label + '</button>';
     }
 
     // toolbarHTML 生成整段工具条 HTML。
-    function toolbarHTML() {
-        var html = [];
+    function toolbarHTML(): string {
+        var html: string[] = [];
         html.push('<div class="trix-button-row sre-toolbar-row">');
 
         // 行内格式
@@ -49,8 +49,8 @@
 
         // 块级格式：标题 1~5 与段落（互斥组，见 block-level.js）
         html.push('<span class="trix-button-group" data-trix-button-group="block-tools">');
-        for (var i = 0; i < SRE.blocks.LEVELS.length; i++) {
-            var level = SRE.blocks.LEVELS[i];
+        for (var i = 0; i < SRE.blocks!.LEVELS.length; i++) {
+            var level = SRE.blocks!.LEVELS[i];
             html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-block="' + level.name +
                 '" title="' + level.label + '" aria-pressed="false">H' + (i + 1) + '</button>');
         }
@@ -90,12 +90,12 @@
     }
 
     // editorOfToolbar 由工具条元素反查它服务的编辑器（Trix 的 trix-toolbar 用 toolbar 属性关联）。
-    function editorOfToolbar(toolbarEl) {
-        var editor = toolbarEl.closest('trix-editor');
+    function editorOfToolbar(toolbarEl: Element): RichTrixEditorElement | null {
+        var editor = toolbarEl.closest<RichTrixEditorElement>('trix-editor');
         if (editor) {
             return editor;
         }
-        var editors = document.querySelectorAll('trix-editor');
+        var editors = document.querySelectorAll<RichTrixEditorElement>('trix-editor');
         for (var i = 0; i < editors.length; i++) {
             if (editors[i].toolbarElement === toolbarEl) {
                 return editors[i];
@@ -105,7 +105,7 @@
     }
 
     // syncToolbar 按当前选区更新块按钮的 aria-pressed（标题与段落互斥，同一时刻只有一个为真）。
-    function syncToolbar(editorEl) {
+    function syncToolbar(editorEl: RichTrixEditorElement | null | undefined): void {
         if (!editorEl || !editorEl.editor) {
             return;
         }
@@ -113,7 +113,7 @@
         if (!toolbarEl) {
             return;
         }
-        var current = SRE.blocks.currentBlock(editorEl.editor);
+        var current = SRE.blocks!.currentBlock(editorEl.editor);
         var buttons = toolbarEl.querySelectorAll('[data-sre-block]');
         for (var i = 0; i < buttons.length; i++) {
             var on = buttons[i].getAttribute('data-sre-block') === current;
@@ -123,7 +123,7 @@
     }
 
     // bindEvents 在 document 上做一次委托：工具条的点击、方向键与 mousedown 全部在这里处理。
-    function bindEvents() {
+    function bindEvents(): void {
         if (SRE.__toolbarBound) {
             return;
         }
@@ -131,13 +131,15 @@
 
         // mousedown 阻止默认：点工具条不应该让编辑器失焦（失焦会丢选区）。
         document.addEventListener('mousedown', function (event) {
-            if (event.target.closest && event.target.closest('trix-toolbar')) {
+            // 与原实现一致：事件目标按 Element 处理（document 级 mousedown 目标不会是 null）。
+            var target = event.target as Element;
+            if (target.closest && target.closest('trix-toolbar')) {
                 event.preventDefault();
             }
         }, true);
 
         document.addEventListener('click', function (event) {
-            var target = event.target;
+            var target = event.target as Element | null;
             if (!target || !target.closest) {
                 return;
             }
@@ -154,7 +156,7 @@
             if (blockBtn) {
                 event.preventDefault();
                 editorEl.focus();
-                SRE.blocks.switchBlock(editorEl.editor, blockBtn.getAttribute('data-sre-block'));
+                SRE.blocks!.switchBlock(editorEl.editor, blockBtn.getAttribute('data-sre-block'));
                 syncToolbar(editorEl);
                 return;
             }
@@ -165,22 +167,22 @@
                 editorEl.focus();
                 var kind = insertBtn.getAttribute('data-sre-insert');
                 if (kind === 'image') {
-                    SRE.image.insert(editorEl.editor);
+                    SRE.image!.insert(editorEl.editor);
                 } else if (kind === 'attachment') {
-                    SRE.attachment.insert(editorEl.editor);
+                    SRE.attachment!.insert(editorEl.editor);
                 } else if (kind === 'rule') {
-                    SRE.rule.insert(editorEl.editor);
+                    SRE.rule!.insert(editorEl.editor);
                 } else if (kind === 'table') {
-                    SRE.table.insert(editorEl.editor);
+                    SRE.table!.insert(editorEl.editor);
                 } else if (kind === 'accordion') {
-                    SRE.accordion.insert(editorEl.editor);
+                    SRE.accordion!.insert(editorEl.editor);
                 }
             }
         });
 
         // 方向键在按钮组内移动焦点，Home/End 跳首尾。
         document.addEventListener('keydown', function (event) {
-            var target = event.target;
+            var target = event.target as Element | null;
             if (!target || !target.closest) {
                 return;
             }
@@ -189,7 +191,7 @@
                 return;
             }
             var group = target.closest('.trix-button-group') || toolbarEl;
-            var buttons = Array.prototype.slice.call(group.querySelectorAll('button'));
+            var buttons = Array.prototype.slice.call(group.querySelectorAll('button')) as HTMLElement[];
             var index = buttons.indexOf(target);
             if (index < 0) {
                 return;

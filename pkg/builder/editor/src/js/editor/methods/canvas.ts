@@ -7,11 +7,155 @@ import { paletteUnavailableReason } from '../catalog.js';
 
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from '../experience.js';
 
+import type { PaletteItem } from '../catalog.js';
+import type { LibraryCategory } from '../experience.js';
+import type { EditorInstance, DropPlacement } from '../instance.js';
+import type { BlockSummary, BusinessPreset, ComponentNode, Control } from '../contracts.js';
+
+/** 预设（起始模板 / 业务预设）：画布侧只读这些字段。 */
+interface CanvasPreset {
+    id?: string;
+    label?: string;
+    category?: string;
+    presetKey?: string;
+    presetVersion?: number;
+    thumbnail?: string;
+    document?: ComponentNode[];
+}
+
+/** 可插入条目：组件库条目与全局引用条目共用。 */
+interface CanvasInsertItem {
+    type: string;
+    label?: string;
+    hint?: string;
+    props: Record<string, unknown>;
+}
+
+/** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
+interface PendingInsertTarget {
+    id: string;
+    placement: DropPlacement;
+}
+
+/** 节点位置的运行态形状：比实例接口多带 node / siblings（插入与粘贴要用）。 */
+interface CanvasLocated {
+    node: ComponentNode;
+    parent: ComponentNode | null;
+    parentId: string;
+    siblings: ComponentNode[];
+    index: number;
+}
+
+/** 画布剪贴板：节点子树快照与 copy/cut 模式（接口里声明为节点数组）。 */
+interface CanvasClipboard {
+    mode: 'copy' | 'cut';
+    node: ComponentNode;
+}
+
+/** 样式剪贴板：节点类型 + props 快照。 */
+interface CanvasStyleClipboard {
+    type: string;
+    props: Record<string, unknown>;
+}
+
+/** 站点结构绑定：slotRoleOf 读取的文档设置字段。 */
+interface StructureBinding {
+    slots?: Record<string, string>;
+    headerBlockId?: string;
+    footerBlockId?: string;
+}
+
+/** 画布 iframe 文档：一次性拖放绑定的标记挂在文档对象上。 */
+type CanvasFrameDocument = Document & { __wbDropBound?: boolean };
+
+/** 宿主端口：本模块用到的那些操作（比 EditorHost 的索引签名更窄）。 */
+interface CanvasHost {
+    submitPreview(wb: EditorInstance, frame: HTMLIFrameElement): void;
+    fetchPreview(wb: EditorInstance): Promise<string>;
+    presets?: () => BusinessPreset[] | null | undefined;
+    openBusinessPreset(wb: EditorInstance, preset: BusinessPreset): void;
+    cloneBlock(block: BlockSummary): unknown;
+}
+
+/** 节点动作的运行态形状：动作表里可能带 instance 定位。 */
+interface InstanceAction {
+    kind: string;
+    nodeId?: string;
+}
+
+/**
+ * 本模块对实例方法的宽实现：实例接口里的签名更窄（剪贴板形状、位置返回值等），
+ * 这里按运行态声明，构造成员后再与实例接口对上。必须列全本模块的每个方法。
+ */
+interface CanvasOverrides {
+    textFieldOf(type: string): string | null;
+    handleCanvasCtx(id: string, op: string, value: string): void;
+    presetList(): CanvasPreset[];
+    presetIdentity(preset: CanvasPreset): string;
+    openBusinessPreset(preset: CanvasPreset): void;
+    cloneBlock(block: BlockSummary): Promise<unknown>;
+    renderPalette(): void;
+    renderPaletteComponents(): void;
+    renderPaletteBlocks(): void;
+    slotRoleOf(blockID: string): string;
+    globalRefItem(b: BlockSummary): CanvasInsertItem;
+    insertBlockClone(b: BlockSummary): void;
+    resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined;
+    makeIdAllocator(): (base: string) => string;
+    insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void;
+    insertPreset(preset: CanvasPreset): void;
+    refreshCanvas(): void;
+    flushCanvas(): void;
+    submitCanvas(): void;
+    fetchCanvasHTML(): Promise<string>;
+    patchCanvas(nodeId: string): void;
+    bindCanvasDrop(): void;
+    highlightInCanvas(id: string): void;
+    newId(base: string): string;
+    prepareInsertedNodes(nodes: ComponentNode[]): void;
+    deepCopyStripMeta(node: ComponentNode): ComponentNode;
+    copyNode(): void;
+    cutNode(): void;
+    pasteInto(parentId: string): void;
+    pasteAfter(nodeId: string): void;
+    copyStyle(): void;
+    pasteStyle(): void;
+    duplicate(): void;
+    deleteSelected(): void;
+}
+
+/** 本模块调用的节点/选择方法：按运行态放宽（接受 null、结构化对齐动作）。 */
+interface CanvasNodeHelpers {
+    findLocation(id: string): CanvasLocated | null;
+    isInsideTarget(node: ComponentNode | null | undefined): boolean;
+    maxDepth(node: ComponentNode | null | undefined): number;
+    syncAlignFromChildren(parent: ComponentNode, action: { op: string; index: number; to?: number }): boolean;
+}
+
+/** 方法体里的 this：实例 + 本模块宽签名 + 运行态字段。 */
+type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeHelpers | 'pendingInsertTarget' | 'clipboard' | 'styleClipboard' | '_canvasTimer'> & CanvasOverrides & CanvasNodeHelpers & {
+    pendingInsertTarget: PendingInsertTarget | null;
+    clipboard: CanvasClipboard | null;
+    styleClipboard: CanvasStyleClipboard | null;
+    _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
+};
+
+/**
+ * 预设身份：运行期由应用脚本提供同名全局函数；这里只做类型声明，
+ * `declare` 不产生运行时代码，调用点取值路径与改造前一致。
+ */
+declare const presetIdentity: (preset: CanvasPreset) => string;
+
+/** 宿主端的松散字段按本模块端口收窄（运行期即同一对象）。 */
+function canvasHost(): CanvasHost {
+    return getHost() as unknown as CanvasHost;
+}
+
 export const canvasMethods = {
             // ---------------- 画布直改支持 ----------------
             // textFieldOf 组件类型 → 就地编辑的文本 prop 键（双击编辑回写目标）。
-            textFieldOf(type) {
-                var map = {
+            textFieldOf(type: string): string | null {
+                var map: Record<string, string> = {
                     'core.heading': 'text', 'core.text': 'text', 'core.button': 'text',
                     'core.card': 'title', 'core.quote': 'text', 'core.badge': 'text',
                     'core.infobox': 'title', 'core.counter': 'suffix', 'core.progress': 'label'
@@ -19,7 +163,7 @@ export const canvasMethods = {
                 return map[type] || null;
             },
             // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
-            handleCanvasCtx(id, op, value) {
+            handleCanvasCtx(id: string, op: string, value: string): void {
                 this.selectedId = id;
                 switch (op) {
                     case 'copy': this.copyNode(); break;
@@ -35,11 +179,12 @@ export const canvasMethods = {
                         if (n) {
                             this.snapshot();
                             n.props = n.props || {};
-                            var owner = n.type === 'core.container' ? n.props : (n.props.advanced = n.props.advanced || {});
+                            var owner = (n.type === 'core.container' ? n.props : (n.props.advanced = n.props.advanced || {})) as Record<string, unknown>;
                             owner.interaction = owner.interaction || {};
                             // 切换：同值再点取消。
-                            owner.interaction.entrance =
-                                owner.interaction.entrance === value ? '' : value;
+                            var interaction = owner.interaction as Record<string, unknown>;
+                            interaction.entrance =
+                                interaction.entrance === value ? '' : value;
                             this.saveState = 'dirty';
                             this.renderTree(); this.refreshCanvas(); this.renderUI();
                         }
@@ -49,10 +194,11 @@ export const canvasMethods = {
                         if (n2) {
                             this.snapshot();
                             n2.props = n2.props || {};
-                            var owner2 = n2.type === 'core.container' ? n2.props : (n2.props.advanced = n2.props.advanced || {});
+                            var owner2 = (n2.type === 'core.container' ? n2.props : (n2.props.advanced = n2.props.advanced || {})) as Record<string, unknown>;
                             owner2.interaction = owner2.interaction || {};
-                            owner2.interaction.hoverEffect =
-                                owner2.interaction.hoverEffect === value ? '' : value;
+                            var interaction2 = owner2.interaction as Record<string, unknown>;
+                            interaction2.hoverEffect =
+                                interaction2.hoverEffect === value ? '' : value;
                             this.saveState = 'dirty';
                             this.renderTree(); this.refreshCanvas(); this.renderUI();
                         }
@@ -60,22 +206,24 @@ export const canvasMethods = {
                 }
             },
             // presetList/presetIdentity/insertPreset 走宿主：预设内容属于应用（业务预设、起始模板）。
-            presetList() { return starterPresets.concat(getHost().presets ? (getHost().presets() || []) : []); },
-            presetIdentity(preset) { return presetIdentity(preset); },
-            openBusinessPreset(preset) { getHost().openBusinessPreset(this, preset); },
-            cloneBlock(block) { return Promise.resolve(getHost().cloneBlock(block)); },
-            renderPalette() {
+            presetList(): CanvasPreset[] { return (starterPresets as CanvasPreset[]).concat(canvasHost().presets ? (canvasHost().presets!() || []) : []); },
+            presetIdentity(preset: CanvasPreset): string { return presetIdentity(preset); },
+            openBusinessPreset(preset: CanvasPreset): void { canvasHost().openBusinessPreset(this as unknown as EditorInstance, preset as BusinessPreset); },
+            cloneBlock(block: BlockSummary): Promise<unknown> { return Promise.resolve(canvasHost().cloneBlock(block)); },
+            renderPalette(): void {
                 this.renderPaletteComponents();
                 this.renderPaletteBlocks();
             },
             // 组件页签：按类型手风琴分组（布局/文本/媒体/元素/区块），点击标题展开收起。
-            renderPaletteComponents() {
+            renderPaletteComponents(): void {
                 var root = document.getElementById('wb-palette');
                 if (!root) return;
-                root.innerHTML = '';
+                var paletteRoot = root;
+                paletteRoot.innerHTML = '';
                 var self = this;
                 var categories = document.getElementById('wb-library-categories');
                 if (categories) {
+                    var categoryBar = categories;
                     categories.replaceChildren();
                     libraryCategories.filter(function (category) {
                         return category.key !== 'plugins' || paletteItems.some(function (item) { return categoryOf(item.type) === 'plugins'; });
@@ -86,12 +234,12 @@ export const canvasMethods = {
                         button.className = self.libraryCategory === category.key ? 'is-active' : '';
                         button.setAttribute('aria-pressed', String(self.libraryCategory === category.key));
                         button.addEventListener('click', function () { self.libraryCategory = category.key; self.renderPaletteComponents(); });
-                        categories.appendChild(button);
+                        categoryBar.appendChild(button);
                     });
                 }
                 var f = (this.libraryFilter || '').toLowerCase();
-                function match(text) { return !f || text.toLowerCase().indexOf(f) >= 0; }
-                function makeGroup(title, key, fill) {
+                function match(text: string): boolean { return !f || text.toLowerCase().indexOf(f) >= 0; }
+                function makeGroup(title: string, key: string, fill: () => HTMLElement[]): void {
                     var hits = fill();
                     if (!hits.length) return;
                     var open = true;
@@ -111,10 +259,10 @@ export const canvasMethods = {
                         body.style.display = self.paletteOpen[key] ? '' : 'none';
                     });
                     hits.forEach(function (el) { body.appendChild(el); });
-                    root.appendChild(head);
-                    root.appendChild(body);
+                    paletteRoot.appendChild(head);
+                    paletteRoot.appendChild(body);
                 }
-                function makeItem(item) {
+                function makeItem(item: PaletteItem): HTMLElement {
                     var button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'wb-palette-item';
@@ -129,7 +277,7 @@ export const canvasMethods = {
                     var appearance = elementAppearance(item.type);
                     var compact = categoryOf(item.type) === 'basic';
                     button.innerHTML = '<span class="wb-palette-icon" aria-hidden="true"></span>';
-                    var paletteIcon = button.querySelector('.wb-palette-icon');
+                    var paletteIcon = button.querySelector('.wb-palette-icon') as HTMLElement;
                     if (window.WPIcons) {
                         paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
                     } else if (window.WBUI && window.WBUI.ensureIcons) {
@@ -138,7 +286,7 @@ export const canvasMethods = {
                             paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
                         }, function () { /* 图标库不可用时保留空占位 */ });
                     }
-                    var host = button;
+                    var host: HTMLElement = button;
                     var name = document.createElement('strong');
                     name.textContent = item.label;
                     if (compact) {
@@ -170,15 +318,15 @@ export const canvasMethods = {
                         }
                         self.showEdit();
                     });
-                    button.addEventListener('dragstart', function (event) {
+                    button.addEventListener('dragstart', function (event: DragEvent) {
                         if (unavailable) { event.preventDefault(); return; }
-                        event.dataTransfer.effectAllowed = 'copy';
-                        event.dataTransfer.setData('application/x-wb-component', item.type);
+                        event.dataTransfer!.effectAllowed = 'copy';
+                        event.dataTransfer!.setData('application/x-wb-component', item.type);
                     });
                     return host;
                 }
                 // 区块预设项：整段 AST 片段（对比 makeItem 的单组件 type+props）。
-                function makePresetItem(p) {
+                function makePresetItem(p: CanvasPreset): HTMLElement {
                     var button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'wb-palette-item wb-preset-item';
@@ -189,7 +337,7 @@ export const canvasMethods = {
                         var img = document.createElement('img');
                         img.className = 'wb-preset-thumb';
                         img.src = p.thumbnail;
-                        img.alt = p.label || p.id;
+                        img.alt = p.label || (p.id as string);
                         // 内联尺寸约束（不改 CSS 文件）：缩略图固定高度封面，文字紧随其后。
                         img.style.cssText = 'width:100%;height:52px;object-fit:cover;border-radius:4px;margin-bottom:6px;display:block;background:#f1f5f9;';
                         // 缩略图路径失效（如包内相对路径无静态服务）→ 移除退化为纯文字。
@@ -197,7 +345,7 @@ export const canvasMethods = {
                         button.appendChild(img);
                     }
                     var strong = document.createElement('strong');
-                    strong.textContent = p.label || p.id;
+                    strong.textContent = p.label || (p.id as string);
                     button.appendChild(strong);
                     var span = document.createElement('span');
                     span.textContent = p.presetKey ? '业务预设 · 创建后可复用' : (p.category || '区块预设');
@@ -206,15 +354,15 @@ export const canvasMethods = {
                         self.insertPreset(p);
                         self.showEdit();
                     });
-                    if (!p.presetKey) button.addEventListener('dragstart', function (event) {
+                    if (!p.presetKey) button.addEventListener('dragstart', function (event: DragEvent) {
                         // 展示预设拖拽：复用 globalref 的 id 传值机制（document 已在
                         // meta.presets 内存中，无需把整段 AST 序列化进 DataTransfer）。
-                        event.dataTransfer.effectAllowed = 'copy';
-                        event.dataTransfer.setData('application/x-wb-preset', self.presetIdentity(p));
+                        event.dataTransfer!.effectAllowed = 'copy';
+                        event.dataTransfer!.setData('application/x-wb-preset', self.presetIdentity(p));
                     });
                     return button;
                 }
-                libraryCategories.filter(function (category) { return !['all', 'presets'].includes(category.key); }).forEach(function (category) {
+                libraryCategories.filter(function (category: LibraryCategory) { return !['all', 'presets'].includes(category.key); }).forEach(function (category: LibraryCategory) {
                     if (!f && self.libraryCategory !== 'all' && self.libraryCategory !== category.key) return;
                     makeGroup(category.title, category.key, function () {
                         return paletteItems.filter(function (item) {
@@ -232,26 +380,27 @@ export const canvasMethods = {
                         }).map(makePresetItem);
                     });
                 }
-                if (root.children.length === 0) {
-                    root.innerHTML = '<p class="wb-empty">没有匹配的组件</p>';
+                if (paletteRoot.children.length === 0) {
+                    paletteRoot.innerHTML = '<p class="wb-empty">没有匹配的组件</p>';
                 }
             },
             // 全局块页签：页眉/页脚/区块分组（拖拽或点击插入 globalref 引用）。
-            renderPaletteBlocks() {
+            renderPaletteBlocks(): void {
                 var root = document.getElementById('wb-palette-blocks');
                 if (!root) return;
-                root.innerHTML = '';
+                var blocksRoot = root;
+                blocksRoot.innerHTML = '';
                 var self = this;
                 var f = (this.libraryFilter || '').toLowerCase();
-                function match(text) { return !f || text.toLowerCase().indexOf(f) >= 0; }
-                var kindLabels = { header: '页眉', footer: '页脚', block: '区块',
+                function match(text: string): boolean { return !f || text.toLowerCase().indexOf(f) >= 0; }
+                var kindLabels: Record<string, string> = { header: '页眉', footer: '页脚', block: '区块',
                     announcement: '公告栏', sidebar: '侧边栏', breadcrumb: '面包屑', drawer: '抽屉导航', search: '搜索框',
                     cta: 'CTA 段', trust: '信任徽章', brands: '品牌墙', contact: '联系方式', about: '关于我们',
                     banner: '横幅', grid: '多栏布局', snippet: '片段模板' };
                 // isTemplate：一次性复制语义 —— 点击即由宿主复制独立 AST。
                 // 复制独立 AST 插入；不允许以引用方式插入（构建期会拒绝 template 引用）。
-                function isTemplate(b) { return b.reuseMode === 'template'; }
-                function makeBlockButton(b) {
+                function isTemplate(b: BlockSummary): boolean { return b.reuseMode === 'template'; }
+                function makeBlockButton(b: BlockSummary): HTMLButtonElement {
                     var button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'wb-palette-item';
@@ -271,10 +420,10 @@ export const canvasMethods = {
                             '：在画布上点页眉 / 页脚区域即可进入它的编辑。';
                     }
                     button.innerHTML = '<strong></strong><span></span>';
-                    button.querySelector('strong').textContent = b.name;
-                    button.querySelector('span').textContent = slotRole
+                    button.querySelector('strong')!.textContent = b.name;
+                    button.querySelector('span')!.textContent = slotRole
                         ? '已是本站' + (slotRole === 'header' ? '页眉' : '页脚') + ' · 点画布上的页眉 / 页脚进入编辑'
-                        : (kindLabels[b.kind] || '区块') +
+                        : (kindLabels[b.kind as string] || '区块') +
                           ' · ' + (tpl ? '复制（点击插入独立副本）' : '引用（点击/拖拽；Shift+点击改为复制）');
                     button.addEventListener('click', function (ev) {
                         if (tpl) { self.insertBlockClone(b); return; }
@@ -283,35 +432,34 @@ export const canvasMethods = {
                         self.insertComponent(self.globalRefItem(b));
                         self.showEdit();
                     });
-                    if (!tpl) button.addEventListener('dragstart', function (event) {
-                        event.dataTransfer.effectAllowed = 'copy';
-                        event.dataTransfer.setData('application/x-wb-component', 'core.globalref');
-                        event.dataTransfer.setData('application/x-wb-block', b.id);
+                    if (!tpl) button.addEventListener('dragstart', function (event: DragEvent) {
+                        event.dataTransfer!.effectAllowed = 'copy';
+                        event.dataTransfer!.setData('application/x-wb-component', 'core.globalref');
+                        event.dataTransfer!.setData('application/x-wb-block', b.id);
                     });
                     return button;
                 }
                 var any = false;
                 // 分组策略：页眉/页脚按 kind 分组；区块（block）按 category 细分
                 // （对接后续商品区块/文章区块/营销区块等自定义分类）。
-                var categoryLabels = { general: '通用区块', product: '商品区块', article: '文章区块', marketing: '营销区块' };
-                function appendGroup(title, items) {
+                var categoryLabels: Record<string, string> = { general: '通用区块', product: '商品区块', article: '文章区块', marketing: '营销区块' };
+                function appendGroup(title: string, items: BlockSummary[]): void {
                     if (!items.length) return;
                     any = true;
                     var h = document.createElement('div');
                     h.className = 'wb-palette-group';
                     h.textContent = title;
-                    root.appendChild(h);
-                    items.forEach(function (b) { root.appendChild(makeBlockButton(b)); });
+                    blocksRoot.appendChild(h);
+                    items.forEach(function (b) { blocksRoot.appendChild(makeBlockButton(b)); });
                 }
-                var self = this;
                 [['header', '页眉'], ['footer', '页脚']].forEach(function (g) {
-                    appendGroup(g[1], self.blocks().filter(function (b) { return b.kind === g[0] && match(b.name); }));
+                    appendGroup(g[1], self.blocks().filter(function (b: BlockSummary) { return b.kind === g[0] && match(b.name); }));
                 });
                 // 其余全部类型（block/骨架/内容段/布局/snippet，docs/02-D §4）：按 category 分组。
-                var blockHits = this.blocks().filter(function (b) {
+                var blockHits = this.blocks().filter(function (b: BlockSummary) {
                     return b.kind !== 'header' && b.kind !== 'footer' && match(b.name);
                 });
-                var byCat = {};
+                var byCat: Record<string, BlockSummary[]> = {};
                 blockHits.forEach(function (b) {
                     var cat = b.category || 'general';
                     (byCat[cat] = byCat[cat] || []).push(b);
@@ -319,16 +467,16 @@ export const canvasMethods = {
                 Object.keys(byCat).sort().forEach(function (cat) {
                     appendGroup(categoryLabels[cat] || (cat + ' 区块'), byCat[cat]);
                 });
-                if (!any) root.innerHTML = '<p class="wb-empty">还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。</p>';
+                if (!any) blocksRoot.innerHTML = '<p class="wb-empty">还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。</p>';
             },
             // slotRoleOf 该块是否已被站点结构占用为页眉 / 页脚（'header' | 'footer' | ''）。
             //
             // 判据取**本页文档的 settings.structure**：编译期展开页眉页脚用的就是这一份绑定
             //（主题绑定在保存时合入本字段）。不按块的 kind 判 ——「kind=header 的块」完全可以
             // 没挂在站点结构上，那时把它插进页面是合法的。
-            slotRoleOf(blockID) {
+            slotRoleOf(blockID: string): string {
                 if (!blockID) return '';
-                var st = (this.doc && this.doc.settings && this.doc.settings.structure) || {};
+                var st = ((this.doc && this.doc.settings && this.doc.settings.structure) || {}) as StructureBinding;
                 var slots = st.slots || {};
                 if (st.headerBlockId === blockID || slots.header === blockID) return 'header';
                 if (st.footerBlockId === blockID || slots.footer === blockID) return 'footer';
@@ -336,26 +484,26 @@ export const canvasMethods = {
             },
 
             // globalRefItem 全局块的插入描述（引用节点只带 blockId）。
-            globalRefItem(b) {
+            globalRefItem(b: BlockSummary): CanvasInsertItem {
                 return { type: 'core.globalref', label: b.name, hint: '全局块', props: { blockId: b.id } };
             },
             // insertBlockClone 「插入-复制」动作：由宿主取独立 AST（全部节点已重生成 ID），
             // 复用 insertPreset 顶级平铺插入。
             // 之后与源块互不影响；源块修改不传播（template 语义）。
-            insertBlockClone(b) {
+            insertBlockClone(b: BlockSummary): void {
                 var self = this;
                 // 复制独立 AST 是宿主的业务操作（应用端点、权限）；工具只接返回的节点树。
-                return this.cloneBlock(b).then(function (nodes) {
+                this.cloneBlock(b).then(function (nodes) {
                     if (!Array.isArray(nodes) || !nodes.length) return;
-                    self.insertPreset({ document: nodes });
+                    self.insertPreset({ document: nodes as ComponentNode[] });
                     self.showEdit();
                 }).catch(function (err) { console.warn('复制块失败', err); });
             },
             // resolveDropItem 拖入落点解析：全局块按 DataTransfer 里的块 ID 匹配。
-            resolveDropItem(type, dataTransfer) {
+            resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined {
                 var self = this;
                 if (type === 'core.globalref') {
-                    var bid = dataTransfer.getData('application/x-wb-block');
+                    var bid = (dataTransfer as DataTransfer).getData('application/x-wb-block');
                     return this.blocks().filter(function (b) { return b.id === bid; })
                         .map(function (b) { return self.globalRefItem(b); })[0];
                 }
@@ -364,10 +512,10 @@ export const canvasMethods = {
             // makeIdAllocator 生成一批插入节点的 ID 分配器：本批内不重复，
             // 也不与当前文档已有 ID 冲突。newId 只查文档，批量生成（父节点 +
             // 默认子节点）时同 base 会撞车，故由分配器统一记账。
-            makeIdAllocator() {
-                var used = {};
+            makeIdAllocator(): (base: string) => string {
+                var used: Record<string, boolean> = {};
                 var self = this;
-                return function (base) {
+                return function (base: string): string {
                     var prefix = String(base || 'node').split('-')[0] || 'node';
                     var n = 1;
                     while (used[prefix + '-' + n] || self.findNode(prefix + '-' + n)) n++;
@@ -381,19 +529,19 @@ export const canvasMethods = {
             //   B 类数组型（faq/form/gallery）自动补一条默认项；
             //   C 类必需标量（标题文本 / 图片地址 / 容器语义标签…）缺失时兜底。
             // 于是「从组件库拖入或点击插入」的节点天然满足 Go 侧最小校验。
-            insertComponent(item, targetID, placement) {
+            insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void {
                 if (!item) return;
-                var unavailable = paletteUnavailableReason(item, meta);
+                var unavailable = paletteUnavailableReason(item as PaletteItem, meta);
                 if (unavailable) { this.setNotice(unavailable); return; }
                 // 槽位块禁止插进文档：块面板已置灰，但拖拽、粘贴等路径都要拦住 ——
                 // 拦漏一处就会得到「文档里一份 + 站点结构一份」的两个页眉。
-                var slotRole = this.slotRoleOf(item.props && item.props.blockId);
+                var slotRole = this.slotRoleOf((item.props && item.props.blockId) as string);
                 if (slotRole) {
                     this.setNotice('「' + item.label + '」已是本站' + (slotRole === 'header' ? '页眉' : '页脚') +
                         '：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。');
                     return;
                 }
-                var node = buildInsertNode(item, this.makeIdAllocator());
+                var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
                 if (!node) return;
                 var targetLocation = this.findLocation(targetID || this.selectedId);
                 var target = targetLocation && targetLocation.node;
@@ -407,11 +555,11 @@ export const canvasMethods = {
                 }
                 this.snapshot();
                 if (insideTarget) {
-                    target.children = target.children || [];
-                    var insideAt = target.children.length; // 追加到末尾：新位置即 children.length
-                    target.children.push(node);
+                    target!.children = target!.children || [];
+                    var insideAt = target!.children.length; // 追加到末尾：新位置即 children.length
+                    target!.children.push(node);
                     // 结构型组件（tabs/accordion）：拖入内部即新增面板 / 折叠项，内容数组同步补一条。
-                    this.syncAlignFromChildren(target, { op: 'insert', index: insideAt });
+                    this.syncAlignFromChildren(target!, { op: 'insert', index: insideAt });
                 } else if (targetLocation) {
                     var sibAt = targetLocation.index + (placement === 'before' ? 0 : 1);
                     targetLocation.siblings.splice(sibAt, 0, node);
@@ -462,7 +610,7 @@ export const canvasMethods = {
             // refreshCanvas 调度版：250ms 防抖合并。连续 AST 变更（拖拽/滑块/连续
             // 字段提交）只触发一次 iframe 提交，最后一次以最新 doc 为准；
             // 结构性/需要立即反馈的场景（保存成功、历史回放）用 flushCanvas 强制提交。
-            refreshCanvas() {
+            refreshCanvas(): void {
                 var self = this;
                 if (!document.getElementById('wb-canvas')) return;
                 // 撤销/结构变更已切换文档，等待中的局部结果从此失效。
@@ -474,7 +622,7 @@ export const canvasMethods = {
                 }, 250);
             },
             // flushCanvas 立即提交当前画布（清掉未决的防抖定时器）。
-            flushCanvas() {
+            flushCanvas(): void {
                 if (this._canvasTimer) {
                     clearTimeout(this._canvasTimer);
                     this._canvasTimer = null;
@@ -482,24 +630,27 @@ export const canvasMethods = {
                 this.submitCanvas();
             },
             // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
-            submitCanvas() {
-                var frame = document.getElementById('wb-canvas');
+            submitCanvas(): void {
+                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!frame) return;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
                 // 预览端点、字段与目标属于宿主；工具只交当前文档、版本与模拟状态。
-                getHost().submitPreview(this, frame);
+                canvasHost().submitPreview(this as unknown as EditorInstance, frame);
             },
             // fetchCanvasHTML 拉取整页预览 HTML（不重载 iframe），供局部刷新提取节点片段。
-            fetchCanvasHTML() {
-                return getHost().fetchPreview(this);
+            fetchCanvasHTML(): Promise<string> {
+                return canvasHost().fetchPreview(this as unknown as EditorInstance);
             },
             // patchCanvas 局部刷新：把目标节点的新 DOM 与整页 CSS 送进 iframe 替换，
             // 不重载 iframe（滚动位置/输入焦点保持）；失败或无节点上下文回退整页刷新。
-            patchCanvas(nodeId) {
+            patchCanvas(nodeId: string): void {
                 var self = this;
-                var frame = document.getElementById('wb-canvas');
-                if (!nodeId || !frame || !frame.contentWindow) { this.refreshCanvas(); return; }
+                var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
+                // 捕获进局部常量：回调里 TS 不保留外层判空，取值路径不变。
+                var frame = frameEl!;
+                var frameWindow = frame.contentWindow!;
                 // 连续改动会产生并发请求：只接受最后一次的响应，避免旧 HTML 覆盖新状态。
                 var seq = (this._patchSeq = (this._patchSeq || 0) + 1);
                 this.fetchCanvasHTML().then(function (html) {
@@ -512,7 +663,7 @@ export const canvasMethods = {
                     var currentDoc = frame.contentDocument;
                     if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
                     var styleEl = doc.querySelector('style');
-                    frame.contentWindow.postMessage({
+                    frameWindow.postMessage({
                         type: 'wb-patch',
                         id: nodeId,
                         html: fresh.outerHTML,
@@ -522,55 +673,58 @@ export const canvasMethods = {
                     if (self._patchSeq === seq) self.refreshCanvas();
                 });
             },
-            bindCanvasDrop() {
-                var frame = document.getElementById('wb-canvas');
-                var doc = frame && frame.contentDocument;
+            bindCanvasDrop(): void {
+                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                var doc = (frame && frame.contentDocument) as CanvasFrameDocument | null;
                 if (!doc || doc.__wbDropBound) return;
                 doc.__wbDropBound = true;
+                var frameDoc = doc;
                 var self = this;
-                function clearDropMarks(scope) {
-                    (scope || doc).querySelectorAll('.wb-drop-before,.wb-drop-after,.wb-drop-inside').forEach(function (el) {
+                function clearDropMarks(scope?: ParentNode | null): void {
+                    (scope || frameDoc).querySelectorAll('.wb-drop-before,.wb-drop-after,.wb-drop-inside').forEach(function (el) {
                         el.classList.remove('wb-drop-before', 'wb-drop-after', 'wb-drop-inside');
                     });
                 }
-                doc.addEventListener('dragover', function (event) {
+                doc.addEventListener('dragover', function (event: DragEvent) {
                     if (self.immersive) return;
                     event.preventDefault();
                     // 槽位子树不接收落点：往页眉里插组件等于往「站点结构那份块」插，
                     // 而这里改的是本页文档 —— 落点必须落在本页节点上。
-                    if (event.target.closest && event.target.closest('[data-sky-slot]')) {
+                    var overTarget = event.target as Element | null;
+                    if (overTarget && overTarget.closest && overTarget.closest('[data-sky-slot]')) {
                         clearDropMarks();
                         return;
                     }
-                    var target = event.target.closest && event.target.closest('[data-sky-id]');
+                    var target = overTarget && overTarget.closest && overTarget.closest('[data-sky-id]') as HTMLElement | null;
                     clearDropMarks();
                     if (!target) return;
                     var bounds = target.getBoundingClientRect();
                     var offset = event.clientY - bounds.top;
-                    var isContainer = (target.getAttribute('data-sky-id') && (self.findNode(target.getAttribute('data-sky-id')) || {}).type === 'core.container');
-                    var placement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
+                    var isContainer = (target.getAttribute('data-sky-id') && (self.findNode(target.getAttribute('data-sky-id')!) || ({} as ComponentNode)).type === 'core.container');
+                    var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
                     target.classList.add('wb-drop-' + placement);
                 });
-                doc.addEventListener('dragleave', function (event) {
+                doc.addEventListener('dragleave', function (event: DragEvent) {
                     if (!event.relatedTarget) clearDropMarks();
                 });
-                doc.addEventListener('drop', function (event) {
+                doc.addEventListener('drop', function (event: DragEvent) {
                     if (self.immersive) return;
                     event.preventDefault();
                     clearDropMarks();
                     // 槽位子树不作为落点：目标置空 → 组件插到文档末尾（顶级平铺），
                     // 而不是插进页眉 / 页脚内部。
-                    var inSlot = event.target.closest && event.target.closest('[data-sky-slot]');
-                    var target = inSlot ? null : (event.target.closest && event.target.closest('[data-sky-id]'));
+                    var dropTarget = event.target as Element | null;
+                    var inSlot = dropTarget && dropTarget.closest && dropTarget.closest('[data-sky-slot]');
+                    var target = inSlot ? null : (dropTarget && dropTarget.closest && dropTarget.closest('[data-sky-id]') as HTMLElement | null);
                     var targetID = target && target.getAttribute('data-sky-id');
                     // 预设拖入：按 id 找回预设并整段插入（与点击一致的顶级平铺）。
-                    var presetID = event.dataTransfer.getData('application/x-wb-preset');
+                    var presetID = event.dataTransfer!.getData('application/x-wb-preset');
                     if (presetID) {
                         var preset = self.presetList().filter(function (x) { return self.presetIdentity(x) === presetID; })[0];
                         if (preset) self.insertPreset(preset);
                         return;
                     }
-                    var type = event.dataTransfer.getData('application/x-wb-component');
+                    var type = event.dataTransfer!.getData('application/x-wb-component');
                     // 树/画布内元素拖动(x-wb-node)由 iframe 桥接统一处理,此处只接组件库拖入。
                     if (!type) return;
                     var item = self.resolveDropItem(type, event.dataTransfer);
@@ -578,17 +732,18 @@ export const canvasMethods = {
                     if (targetID) {
                         var targetNode = self.findNode(targetID);
                         var isContainer = targetNode && targetNode.type === 'core.container';
-                        var bounds = target.getBoundingClientRect();
+                        var bounds = (target as HTMLElement).getBoundingClientRect();
                         var offset = event.clientY - bounds.top;
-                        var placement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
+                        var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
                         self.insertComponent(item, targetID, placement);
                     } else {
                         self.insertComponent(item);
                     }
                 });
             },
-            highlightInCanvas(id) {
-                var win = document.getElementById('wb-canvas') && document.getElementById('wb-canvas').contentWindow;
+            highlightInCanvas(id: string): void {
+                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                var win = frame && frame.contentWindow;
                 if (!win || !win.document) return;
                 var el = win.document.querySelector('[data-sky-id="' + id + '"]');
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -597,21 +752,21 @@ export const canvasMethods = {
             },
 
             // ---------------- 剪贴板 ----------------
-            newId(base) {
+            newId(base: string): string {
                 var prefix = (base.split('-')[0] || 'node');
                 var n = 1; while (this.findNode(prefix + '-' + n)) n++;
                 return prefix + '-' + n;
             },
-            prepareInsertedNodes(nodes) {
+            prepareInsertedNodes(nodes: ComponentNode[]): void {
                 var allocate = this.makeIdAllocator();
-                var anchors = {};
-                var instanceIds = {};
-                (function assign(list) {
-                    list.forEach(function (node) {
+                var anchors: Record<string, string> = {};
+                var instanceIds: Record<string, string> = {};
+                (function assign(list: ComponentNode[]) {
+                    list.forEach(function (node: ComponentNode) {
                         var previousId = node.id;
                         node.id = allocate(previousId || 'node');
                         if (previousId) instanceIds[previousId] = node.id;
-                        var advanced = node.props && node.props.advanced;
+                        var advanced = (node.props && node.props.advanced) as { customId?: string } | undefined;
                         if (advanced && advanced.customId) {
                             var previous = advanced.customId;
                             advanced.customId = node.id + '-anchor';
@@ -620,37 +775,36 @@ export const canvasMethods = {
                         assign(node.children || []);
                     });
                 })(nodes);
-                (function link(list) {
-                    list.forEach(function (node) {
-                        if (node.type === 'core.button' && node.props && node.props.action === 'anchor' && anchors[node.props.value]) node.props.value = anchors[node.props.value];
-                        Object.keys(node.actions || {}).forEach(function (key) {
-                            var target = node.actions[key];
-                            if (target.kind === 'instance' && instanceIds[target.nodeId]) target.nodeId = instanceIds[target.nodeId];
+                (function link(list: ComponentNode[]) {
+                    list.forEach(function (node: ComponentNode) {
+                        if (node.type === 'core.button' && node.props && node.props.action === 'anchor' && anchors[node.props.value as string]) node.props.value = anchors[node.props.value as string];
+                        Object.keys(node.actions || {}).forEach(function (key: string) {
+                            var target = node.actions![key] as InstanceAction;
+                            if (target.kind === 'instance' && instanceIds[target.nodeId!]) target.nodeId = instanceIds[target.nodeId!];
                         });
                         link(node.children || []);
                     });
                 })(nodes);
             },
-            deepCopyStripMeta(node) {
+            deepCopyStripMeta(node: ComponentNode): ComponentNode {
                 var copy = clone(node);
                 copy.locked = false; copy.hidden = false;
-                (function strip(list) { (list || []).forEach(function (c) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
+                (function strip(list: ComponentNode[]) { (list || []).forEach(function (c: ComponentNode) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
                 return copy;
             },
-            copyNode() {
+            copyNode(): void {
                 var node = this.findNode(this.selectedId); if (!node) return;
                 this.clipboard = { mode: 'copy', node: clone(node) };
                 this.copyStyle();
             },
-            cutNode() {
+            cutNode(): void {
                 var node = this.findNode(this.selectedId); if (!node) return;
-                this.copyNode(); this.clipboard.mode = 'cut';
+                this.copyNode(); this.clipboard!.mode = 'cut';
             },
-            pasteInto(parentId) {
+            pasteInto(parentId: string): void {
                 if (!this.clipboard) return;
                 this.snapshot();
                 var node = this.deepCopyStripMeta(this.clipboard.node);
-                var self = this;
                 this.prepareInsertedNodes([node]);
                 if (parentId) {
                     var parent = this.findNode(parentId);
@@ -667,11 +821,10 @@ export const canvasMethods = {
                 this.renderTree(); this.refreshCanvas();
             },
             // pasteAfter 把剪贴板内容粘贴为目标节点之后的兄弟（对标 Elementor 粘贴语义）。
-            pasteAfter(nodeId) {
+            pasteAfter(nodeId: string): void {
                 if (!this.clipboard) return;
                 this.snapshot();
                 var node = this.deepCopyStripMeta(this.clipboard.node);
-                var self = this;
                 this.prepareInsertedNodes([node]);
                 var loc = this.findLocation(nodeId);
                 if (!loc) return;
@@ -683,43 +836,51 @@ export const canvasMethods = {
                 this.selectedId = node.id;
                 this.renderTree(); this.syncInspector(); this.refreshCanvas(); this.renderUI();
             },
-            copyStyle() {
+            copyStyle(): void {
                 var node = this.findNode(this.selectedId);
                 if (!node) return;
                 this.styleClipboard = { type: node.type, props: clone(node.props || {}) };
                 this.setNotice('样式已复制');
             },
-            pasteStyle() {
+            pasteStyle(): void {
                 var node = this.findNode(this.selectedId);
-                var source = this.styleClipboard;
-                if (!node || !source) { this.setNotice('请先复制一个元素的样式'); return; }
-                var paths = node.type === 'core.container'
+                var styleClipboard = this.styleClipboard;
+                // 节点或剪贴板缺失都按同一句提示退出（保留原实现的合并判断）。
+                if (!node || !styleClipboard) { this.setNotice('请先复制一个元素的样式'); return; }
+                var targetNode = node;
+                var styleClip = styleClipboard;
+                var paths: string[] = targetNode.type === 'core.container'
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
-                if (source.type === node.type) {
-                    (componentSchemas[node.type] || []).forEach(function (control) {
+                if (styleClip.type === targetNode.type) {
+                    // 运行态里每个组件类型的控件表是数组（契约镜像写成按分组映射），按数组消费。
+                    ((componentSchemas[targetNode.type] || []) as unknown as Control[]).forEach(function (control: Control) {
                         if (control.section && control.section !== 'content' && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
                     });
                 } else {
                     paths = paths.filter(function (path) { return path === 'advanced' || path === 'typography'; });
                 }
                 this.snapshot();
-                node.props = node.props || {};
+                var props = targetNode.props || (targetNode.props = {});
                 paths.forEach(function (path) {
                     var parts = path.split('.');
-                    var value = parts.reduce(function (object, key) { return object == null ? undefined : object[key]; }, source.props);
+                    var value = parts.reduce<unknown>(function (object, key) {
+                        return object == null ? undefined : (object as Record<string, unknown>)[key];
+                    }, styleClip.props);
                     if (value === undefined) return;
-                    value = clone(value);
+                    var copied = clone(value);
                     if (path === 'advanced') {
-                        delete value.customId;
-                        if (node.props.advanced && node.props.advanced.customId) value.customId = node.props.advanced.customId;
+                        var advanced = copied as Record<string, unknown>;
+                        delete advanced.customId;
+                        var ownAdvanced = props.advanced as { customId?: unknown } | undefined;
+                        if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;
                     }
-                    var target = node.props;
-                    parts.slice(0, -1).forEach(function (key) { target = target[key] = target[key] || {}; });
+                    var target = props;
+                    parts.slice(0, -1).forEach(function (key) { target = (target[key] = target[key] || {}) as Record<string, unknown>; });
                     target[parts[parts.length - 1]] = clone(value);
                 });
                 this.renderTree(); this.refreshCanvas(); this.syncInspector(); this.renderUI();
             },
-            duplicate() {
+            duplicate(): void {
                 var node = this.findNode(this.selectedId); if (!node) return;
                 var backupClip = this.clipboard;
                 this.clipboard = { mode: 'copy', node: clone(node) };
@@ -727,7 +888,7 @@ export const canvasMethods = {
                 this.clipboard = backupClip;
                 this.showEdit();
             },
-            deleteSelected() {
+            deleteSelected(): void {
                 if (!this.selectedId) return;
                 this.snapshot();
                 this.removeById(this.selectedId);
@@ -737,4 +898,4 @@ export const canvasMethods = {
                 this.showLibrary();
             },
 
-};
+} as Pick<EditorInstance, never> & CanvasOverrides & ThisType<CanvasThis>;

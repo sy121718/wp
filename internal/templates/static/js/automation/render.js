@@ -2,9 +2,11 @@
 import { outletsOf, isTerminal } from "./state.js";
 var NODE_W = 180;
 var NODE_H = 64;
+var HTML_ESCAPE_RE = /[&<>"']/g;
+var HTML_ESCAPE_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 function escapeHTML(s) {
-  return String(s === void 0 || s === null ? "" : s).replace(/[&<>"']/g, function(c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  return String(s === void 0 || s === null ? "" : s).replace(HTML_ESCAPE_RE, function(c) {
+    return HTML_ESCAPE_MAP[c];
   });
 }
 function nodeLabel(state, type) {
@@ -55,7 +57,8 @@ function conditionText(c) {
     return c;
   }
   if (c && typeof c === "object") {
-    return String(c.field || "") + " " + String(c.op || "") + " " + String(c.value === void 0 ? "" : c.value);
+    var cond = c;
+    return String(cond.field || "") + " " + String(cond.op || "") + " " + String(cond.value === void 0 ? "" : cond.value);
   }
   return "";
 }

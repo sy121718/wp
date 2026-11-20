@@ -13,8 +13,45 @@
  *   3. 「停止」能真正中断：AbortController 断开 HTTP 连接，服务端从 ctx 上
  *      收到取消，上游调用随之结束（不是只把界面藏起来）。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
+
+    // 待发送图片：缩略图条与提问气泡上的标识行共用这一形状。
+    interface FabImage {
+        label: string;
+        uri: string;
+    }
+
+    // 一轮问答要写入正文的三个节点。
+    interface FabTurn {
+        answer: HTMLElement;
+        think: HTMLElement;
+        thinkBody: HTMLElement;
+    }
+
+    // 一轮流式答复里服务端下发的增量：kind 决定写到哪里。
+    interface FabChunk {
+        kind: string;
+        text: string;
+        answer: string;
+        note: string;
+    }
+
+    // 历史接口返回的一条记录。
+    interface FabHistoryItem {
+        role: string;
+        text: string;
+        reasoning: string;
+        imageLabels: string[] | null;
+    }
+
+    // 宿主元素：闭包外的状态挂在节点上，避免两个悬浮球互相串数据。
+    interface FabHost extends HTMLElement {
+        /** 当前待发送图片。 */
+        __fabImages?: FabImage[];
+        /** 在途请求的取消句柄。 */
+        __fabAbort?: AbortController | null;
+    }
 
     // CONTINUE_KEY 一条 sessionStorage 记录：用户在概览页提过问。
     // 用它把「页内提问框」与「悬浮球」串成同一个入口 —— 跳页之后球自动展开、
@@ -22,29 +59,29 @@
     // 接着看」的意思，关掉标签页就该忘掉。
     var CONTINUE_KEY = 'aiFabContinue';
 
-    function fabOf(root) { return root; }
+    function fabOf(root: FabHost): FabHost { return root; }
 
-    function panelOf(root) { return root.querySelector('[data-ai-fab-panel]'); }
-    function buttonOf(root) { return root.querySelector('[data-ai-fab-toggle]'); }
-    function inputOf(root) { return root.querySelector('[data-ai-fab-input]'); }
+    function panelOf(root: FabHost): HTMLElement | null { return root.querySelector<HTMLElement>('[data-ai-fab-panel]'); }
+    function buttonOf(root: FabHost): HTMLButtonElement | null { return root.querySelector<HTMLButtonElement>('[data-ai-fab-toggle]'); }
+    function inputOf(root: FabHost): HTMLTextAreaElement | null { return root.querySelector<HTMLTextAreaElement>('[data-ai-fab-input]'); }
 
     // autoGrow 让多行输入框随内容长高（上限 40vh，由 CSS 的 max-height 兜底）。
     //
     // 先把高度归零再读 scrollHeight：不归零时 scrollHeight 取「内容高度」与
     // 「当前高度」的较大者，于是删掉几行之后框**不会缩回去** —— 用户看到的是
     // 一个删空了却还占着半屏的输入框。
-    function autoGrow(input) {
+    function autoGrow(input: HTMLTextAreaElement | null) {
         if (!input || input.tagName !== 'TEXTAREA') { return; }
         input.style.height = 'auto';
         var max = Math.round(global.innerHeight * 0.4);
         input.style.height = Math.min(input.scrollHeight, max) + 'px';
     }
-    function sendOf(root) { return root.querySelector('[data-ai-fab-send]'); }
-    function stopOf(root) { return root.querySelector('[data-ai-fab-stop]'); }
-    function stateOf(root) { return root.querySelector('[data-ai-fab-state]'); }
-    function attachOf(root) { return root.querySelector('[data-ai-fab-attach]'); }
-    function pickOf(root) { return root.querySelector('[data-ai-fab-pick]'); }
-    function fileOf(root) { return root.querySelector('[data-ai-fab-file]'); }
+    function sendOf(root: FabHost): HTMLButtonElement | null { return root.querySelector<HTMLButtonElement>('[data-ai-fab-send]'); }
+    function stopOf(root: FabHost): HTMLButtonElement | null { return root.querySelector<HTMLButtonElement>('[data-ai-fab-stop]'); }
+    function stateOf(root: FabHost): HTMLElement | null { return root.querySelector<HTMLElement>('[data-ai-fab-state]'); }
+    function attachOf(root: FabHost): HTMLElement | null { return root.querySelector<HTMLElement>('[data-ai-fab-attach]'); }
+    function pickOf(root: FabHost): HTMLElement | null { return root.querySelector<HTMLElement>('[data-ai-fab-pick]'); }
+    function fileOf(root: FabHost): HTMLInputElement | null { return root.querySelector<HTMLInputElement>('[data-ai-fab-file]'); }
 
     // fabImageFallbackLabel 与 ai_fab_image.go 里的同名常量对应：没有文件名时
     // 界面上画什么。两边都写死「图片」而不是空串 —— 空串会让标识行变成
@@ -54,9 +91,9 @@
     // imagesOf 当前待发送的图片（{label, uri}），存在 root 上而不是闭包里：
     // 一个页面上可能有两个悬浮球宿主（概览页那个常驻输入框 + 右下角球），
     // 闭包变量会让它们互相串图。
-    function imagesOf(root) { return root.__fabImages || []; }
+    function imagesOf(root: FabHost): FabImage[] { return root.__fabImages || []; }
 
-    function clearImages(root) {
+    function clearImages(root: FabHost) {
         root.__fabImages = [];
         renderAttach(root);
     }
@@ -66,11 +103,11 @@
     // 为什么在前端读 base64 而不是上传到媒体库再传地址：上游模型在另一台机器上，
     // 站内相对地址它取不到；而让服务端去「按地址取图」等于凭空开一个 SSRF 面
     //（用户可控的 URL 能指到内网）。图片只给模型看，一次性的像素没必要落库。
-    function addImageFiles(root, files) {
+    function addImageFiles(root: FabHost, files: FileList | File[] | null | undefined) {
         if (!files || !files.length) { return; }
         var list = imagesOf(root).slice();
         var pending = files.length;
-        Array.prototype.forEach.call(files, function (file) {
+        Array.prototype.forEach.call(files, function (file: File) {
             if (!file || file.type.indexOf('image/') !== 0) {
                 pending -= 1;
                 return;
@@ -98,9 +135,11 @@
     }
 
     // renderAttach 画待发送图片的缩略图条。没有图时整块 hidden（不占高度）。
-    function renderAttach(root) {
-        var box = attachOf(root);
-        if (!box) { return; }
+    function renderAttach(root: FabHost) {
+        var found = attachOf(root);
+        if (!found) { return; }
+        // 收窄后的值提到局部常量：下面的 forEach 回调里不再依赖外层的空值判断。
+        var box = found;
         var list = imagesOf(root);
         box.textContent = '';
         if (!list.length) {
@@ -126,7 +165,7 @@
             del.type = 'button';
             del.className = 'ai-fab-chip-del';
             del.setAttribute('aria-label', root.getAttribute('data-image-remove-label') || '');
-            del.title = del.getAttribute('aria-label');
+            del.title = del.getAttribute('aria-label') || '';
             del.textContent = '✕';
             del.addEventListener('click', function () {
                 var next = imagesOf(root).slice();
@@ -141,13 +180,13 @@
         box.hidden = false;
     }
 
-    function csrfToken() {
-        var meta = document.querySelector('meta[name="csrf-token"]');
+    function csrfToken(): string {
+        var meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
         if (meta && meta.content) { return meta.content; }
         return '';
     }
 
-    function open(root) {
+    function open(root: FabHost) {
         var panel = panelOf(root);
         var btn = buttonOf(root);
         if (!panel) { return; }
@@ -157,7 +196,7 @@
         if (input) { input.focus(); }
     }
 
-    function close(root) {
+    function close(root: FabHost) {
         var panel = panelOf(root);
         var btn = buttonOf(root);
         if (!panel) { return; }
@@ -170,7 +209,7 @@
     }
 
     // turnsOf 历史轮次的容器（有它才是「一段对话」而不是「一次问答」）。
-    function turnsOf(root) { return root.querySelector('[data-ai-fab-turns]'); }
+    function turnsOf(root: FabHost): HTMLElement | null { return root.querySelector<HTMLElement>('[data-ai-fab-turns]'); }
 
     // beginTurn 开一轮：把用户的提问插进去，返回这一轮要写正文的三个节点。
     //
@@ -181,7 +220,7 @@
     // 两条渲染路径（悬浮球与 dashboard 的同构提问框）都有 [data-ai-fab-turns]，
     // 所以这里只有一种写法。没有 turns 容器就是标记坏了 —— 直接返回，不拿「单个回答位」
     // 的旧形状兜底（那条路径随非流式 /admin/ai/ask 一起退役了，留着只会让真实缺口静默通过）。
-    function beginTurn(root, userText, imageLabels) {
+    function beginTurn(root: FabHost, userText: string, imageLabels: string[] | null): FabTurn | null {
         var turns = turnsOf(root);
         if (!turns) { return null; }
 
@@ -225,7 +264,7 @@
 
     // appendTurn 往面板里补一轮完整对话（用于历史回填：历史是「一条提问、
     // 一条回答」两条记录，界面上要合回一轮）。
-    function appendTurn(root, userText, answerText, reasoning, imageLabels) {
+    function appendTurn(root: FabHost, userText: string, answerText: string, reasoning: string, imageLabels: string[] | null): FabTurn | null {
         var cur = beginTurn(root, userText, imageLabels);
         if (!cur) { return null; }
         if (reasoning) {
@@ -241,14 +280,18 @@
     // 服务端那边会话一直是连着的（会话键固定、历史逐轮进请求），只有界面每次
     // 从空白开始 —— 于是「它记得上一轮」这件事用户看不见，只觉得是个搜索框。
     // 历史为空时什么都不做（首访不留痕迹）。
-    function loadHistory(root) {
+    function loadHistory(root: FabHost) {
         var turns = turnsOf(root);
         if (!turns || root.getAttribute('data-ai-fab-history') === 'off') { return; }
         var url = root.getAttribute('data-ai-fab-history-url') || '/admin/ai/fab/history';
         global.fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(function (resp) { return resp.ok ? resp.json() : null; })
-            .then(function (body) {
-                var items = body && body.data && body.data.items;
+            .then(function (body: unknown) {
+                var record = body && typeof body === 'object'
+                    ? body as { data?: { items?: unknown[] } }
+                    : null;
+                var raw = record && record.data && Array.isArray(record.data.items) ? record.data.items : null;
+                var items = raw ? raw.map(historyItemOf).filter(notNull) : null;
                 if (!items || !items.length) { return; }
                 // 概览页的宿主：有历史回答时**只亮出「继续上次对话」入口，不自动展开**。
                 //
@@ -263,7 +306,7 @@
                 }
                 // 一条提问后面可能没有回答（上一轮中断了）：那就只画提问，
                 // 不要凭空造一个空回答块。
-                var pending = null;
+                var pending: string | null = null;
                 items.forEach(function (it) {
                     if (it.role === 'user') {
                         pending = it.text;
@@ -274,7 +317,7 @@
                     pending = null;
                 });
                 if (pending !== null) { beginTurn(root, pending, null); }
-                var scroller = root.querySelector('[data-ai-fab-body]');
+                var scroller = root.querySelector<HTMLElement>('[data-ai-fab-body]');
                 if (scroller) { scroller.scrollTop = scroller.scrollHeight; }
             })
             .catch(function () {
@@ -283,7 +326,7 @@
     }
 
     // imageRow 一轮提问下的图片标识行。
-    function imageRow(labels) {
+    function imageRow(labels: string[]): HTMLElement {
         var row = document.createElement('div');
         row.className = 'ai-turn-images';
         labels.forEach(function (label) {
@@ -306,14 +349,14 @@
         return row;
     }
 
-    function setState(root, text) {
+    function setState(root: FabHost, text: string) {
         var state = stateOf(root);
         if (!state) { return; }
         state.textContent = text || '';
         state.hidden = !text;
     }
 
-    function setBusy(root, busy) {
+    function setBusy(root: FabHost, busy: boolean) {
         var send = sendOf(root);
         var stop = stopOf(root);
         var input = inputOf(root);
@@ -324,17 +367,52 @@
 
     // appendText 往节点里追加文本（对话内容一律走 textContent，不拼 HTML ——
     // 模型输出是不可信内容，拼进 innerHTML 就等于把它的标记渲染出来）。
-    function appendText(el, text) {
+    function appendText(el: HTMLElement, text: string) {
         if (!el || !text) { return; }
         el.appendChild(document.createTextNode(text));
         // 滚到最新：两个宿主（悬浮球的 .ai-fab-panel、概览页的 .dash-ai .ai-fab-body）
         // 的可滚容器不同，按最近的祖先找 —— 不滚的话长回答一超出就得手动往下拖。
-        var scroller = el.closest('[data-ai-fab-body], .ai-fab-panel');
+        var scroller = el.closest<HTMLElement>('[data-ai-fab-body], .ai-fab-panel');
         if (scroller) { scroller.scrollTop = scroller.scrollHeight; }
     }
 
+    /** 取字符串字段；不是字符串时给空串（外部输入一律先收窄）。 */
+    function strOf(value: unknown): string {
+        return typeof value === 'string' ? value : '';
+    }
+
+    /** 把一条 SSE data 收窄成增量形状；不是对象时返回 null。 */
+    function chunkOf(value: unknown): FabChunk | null {
+        if (!value || typeof value !== 'object') { return null; }
+        var record = value as Record<string, unknown>;
+        return {
+            kind: strOf(record['kind']),
+            text: strOf(record['text']),
+            answer: strOf(record['answer']),
+            note: strOf(record['note']),
+        };
+    }
+
+    /** 过滤掉收窄失败（null）的条目。 */
+    function notNull<T>(value: T | null): value is T {
+        return value !== null;
+    }
+
+    /** 把历史接口的一条记录收窄成视图形状。 */
+    function historyItemOf(value: unknown): FabHistoryItem | null {
+        if (!value || typeof value !== 'object') { return null; }
+        var record = value as Record<string, unknown>;
+        var labels = record['imageLabels'];
+        return {
+            role: strOf(record['role']),
+            text: strOf(record['text']),
+            reasoning: strOf(record['reasoning']),
+            imageLabels: Array.isArray(labels) ? labels.map(strOf) : null,
+        };
+    }
+
     // handleChunk 处理一条 SSE 数据（cur 是 beginTurn 返回的当前轮节点）。
-    function handleChunk(root, chunk, cur) {
+    function handleChunk(root: FabHost, chunk: FabChunk, cur: FabTurn) {
         var answer = cur.answer;
         switch (chunk.kind) {
         case 'reasoning':
@@ -379,11 +457,16 @@
 
     // readStream 消费 SSE 正文。分帧规则按协议：两条换行分隔一个事件，
     // 每个事件里可能有多个 data: 行（按顺序拼接）。
-    function readStream(root, reader, done, cur) {
+    function readStream(
+        root: FabHost,
+        reader: ReadableStreamDefaultReader<Uint8Array>,
+        done: () => void,
+        cur: FabTurn
+    ): Promise<void> {
         var buffer = '';
         var decoder = new TextDecoder('utf-8');
 
-        function pump() {
+        function pump(): Promise<void> {
             return reader.read().then(function (result) {
                 if (result.done) { done(); return; }
                 buffer += decoder.decode(result.value, { stream: true });
@@ -400,7 +483,9 @@
                     });
                     if (!payload) { continue; }
                     try {
-                        handleChunk(root, JSON.parse(payload), cur);
+                        // 外部输入：先按 unknown 收窄成对象，再当作增量形状使用。
+                        var chunk = chunkOf(JSON.parse(payload));
+                        if (chunk) { handleChunk(root, chunk, cur); }
                     } catch (e) {
                         // 坏片跳过：与协议层同一条规矩，已经显示出来的部分不该被丢掉。
                     }
@@ -411,9 +496,11 @@
         return pump();
     }
 
-    function ask(root) {
-        var input = inputOf(root);
-        if (!input) { return; }
+    function ask(root: FabHost) {
+        var found = inputOf(root);
+        if (!found) { return; }
+        // 收窄后的值提到局部常量：finish / fail 稍后执行，不能依赖这里的空值判断。
+        var input = found;
         var text = input.value.trim();
         if (!text) { return; }
         var draft = text;
@@ -427,6 +514,7 @@
 
         var cur = beginTurn(root, draft, imageLabels);
         if (!cur) { return; }
+        var turn: FabTurn = cur;
         // 带 data-ai-fab-dock 的实例（概览页那只会常驻的提问框）：提问期间给根加
         // .is-asking —— 它的作用是**收起下面那三块数据**（CSS 里的相邻兄弟选择器），
         // 而不是把这个提问框挪到页面底部。挪位置的做法会把卡片与图表留在视口里
@@ -470,8 +558,8 @@
             input.focus();
         }
 
-        function fail(msg) {
-            var answer = cur.answer;
+        function fail(msg: string) {
+            var answer = turn.answer;
             if (answer) {
                 var p = document.createElement('p');
                 p.className = 'ai-fab-error';
@@ -495,18 +583,19 @@
             if (!resp.ok || !resp.body) {
                 throw new Error('bad status');
             }
-            return readStream(root, resp.body.getReader(), finish, cur);
-        }).catch(function (err) {
+            return readStream(root, resp.body.getReader(), finish, turn);
+        }).catch(function (err: unknown) {
             // abort 是用户主动停止，不是失败 —— 不弹错误、也不把草稿填回去。
-            if (err && err.name === 'AbortError') { finish(); return; }
+            if (err instanceof Error && err.name === 'AbortError') { finish(); return; }
             fail(root.getAttribute('data-error-label') || '请求失败');
             finish();
         });
     }
 
-    global.WBUI.register(function (scope) {
-        var roots = (scope || global.document).querySelectorAll('[data-ai-fab]');
-        Array.prototype.forEach.call(roots, function (root) {
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+    WBUI.register(function (scope) {
+        var roots = (scope || global.document).querySelectorAll<FabHost>('[data-ai-fab]');
+        Array.prototype.forEach.call(roots, function (root: FabHost) {
             if (root.getAttribute('data-ai-fab-ready') === '1') { return; }
             root.setAttribute('data-ai-fab-ready', '1');
 
@@ -546,18 +635,18 @@
             // 概览页的「继续上次对话」：把上一轮回答重新铺开（加 is-asking，
             // 那三块数据随之让位）。它是 loadHistory 不自动展开之后的对应入口 ——
             // 历史仍然加载着，只是要用户点一下才显示。
-            var resume = root.querySelector('[data-ai-fab-resume]');
+            var resume = root.querySelector<HTMLElement>('[data-ai-fab-resume]');
             if (resume) {
                 resume.addEventListener('click', function () {
                     root.classList.add('is-asking');
-                    var scroller = root.querySelector('[data-ai-fab-body]');
+                    var scroller = root.querySelector<HTMLElement>('[data-ai-fab-body]');
                     if (scroller) { scroller.scrollTop = scroller.scrollHeight; }
                 });
             }
             // 概览页的「关闭回答」：把这一页交还给概览数据（收起回答 + 用
             // 去掉 .is-asking 让那三块数据展开回来）。
             // 只收界面、**不删会话** —— 再问一句就是接着上一轮。
-            var dismiss = root.querySelector('[data-ai-fab-dismiss]');
+            var dismiss = root.querySelector<HTMLElement>('[data-ai-fab-dismiss]');
             if (dismiss) {
                 dismiss.addEventListener('click', function () {
                     var turns = turnsOf(root);
@@ -567,7 +656,7 @@
                     if (input) { input.focus(); }
                 });
             }
-            var closer = root.querySelector('[data-ai-fab-close]');
+            var closer = root.querySelector<HTMLElement>('[data-ai-fab-close]');
             if (closer) {
                 closer.addEventListener('click', function () { close(root); });
             }
@@ -591,15 +680,17 @@
             var pick = pickOf(root);
             var file = fileOf(root);
             if (pick && file) {
+                // 收窄后的值提到局部常量：监听器稍后执行，不能依赖这里的空值判断。
+                var fileInput = file;
                 pick.addEventListener('click', function (e) {
                     e.preventDefault();
-                    file.click();
+                    fileInput.click();
                 });
-                file.addEventListener('change', function () {
-                    addImageFiles(root, file.files);
+                fileInput.addEventListener('change', function () {
+                    addImageFiles(root, fileInput.files);
                     // 清空 value：不然连选同一个文件两次时第二次不触发 change
                     //（值没变），表现是「再选一次没反应」。
-                    file.value = '';
+                    fileInput.value = '';
                 });
             }
 
@@ -608,11 +699,11 @@
                 // 粘贴图片：与选文件等价的一条路，且是用户最自然的动作。
                 // 剪贴板里同时有文字与图片时**不拦默认行为** —— 文字照常进输入框，
                 // 两种内容一起收到才是用户预期的结果。
-                input.addEventListener('paste', function (e) {
+                input.addEventListener('paste', function (e: ClipboardEvent) {
                     var dt = e.clipboardData;
                     if (!dt || !dt.files || !dt.files.length) { return; }
-                    var picked = [];
-                    Array.prototype.forEach.call(dt.files, function (f) {
+                    var picked: File[] = [];
+                    Array.prototype.forEach.call(dt.files, function (f: File) {
                         if (f && f.type && f.type.indexOf('image/') === 0) { picked.push(f); }
                     });
                     if (picked.length) { addImageFiles(root, picked); }
@@ -631,7 +722,7 @@
 
             // 快捷提问：点了**填进输入框**，不直接发出去。
             // 直接发的话用户没有机会改措辞，而这些示例只是起点。
-            Array.prototype.forEach.call(root.querySelectorAll('[data-ai-fab-chip]'), function (chip) {
+            Array.prototype.forEach.call(root.querySelectorAll<HTMLElement>('[data-ai-fab-chip]'), function (chip: HTMLElement) {
                 chip.addEventListener('click', function () {
                     var input = inputOf(root);
                     if (!input) { return; }
@@ -647,4 +738,4 @@
             });
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

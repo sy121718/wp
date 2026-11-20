@@ -1,16 +1,38 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { meta } from "../../../editor/core.js";
-import { get, set, commit } from "../../../editor/methods/controls/base.js";
+import { set, commit } from "../../../editor/methods/controls/base.js";
+function recordOf(value) {
+  return typeof value === "object" && value !== null ? value : null;
+}
+function catalogOf(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const row of value) {
+    const record = recordOf(row);
+    if (!record) continue;
+    out.push({ id: String(record["id"] || ""), name: String(record["name"] || "") });
+  }
+  return out;
+}
+function propString(ctx, key) {
+  const value = ctx.node.props[key];
+  return typeof value === "string" ? value : "";
+}
+function metaLang() {
+  const value = Reflect.get(meta, "lang");
+  return typeof value === "string" ? value : "";
+}
 function productBindingPanel(ctx) {
   var root = document.createElement("div");
   root.className = "wb-product-binding";
   ctx.panel.prepend(root);
-  var mode = get(ctx, "props.productSource") || "current";
+  var mode = propString(ctx, "productSource") || "current";
   var title = document.createElement("label");
   title.textContent = "商品来源";
   var segment = document.createElement("div");
   segment.className = "wb-seg";
-  [["current", "当前商品"], ["specific", "指定商品"]].forEach(function(choice) {
+  var choices = [["current", "当前商品"], ["specific", "指定商品"]];
+  choices.forEach(function(choice) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "wb-seg-btn";
@@ -54,11 +76,11 @@ function productBindingPanel(ctx) {
   status.setAttribute("role", "status");
   root.appendChild(status);
   var searchSeq = 0, optionSeq = 0, timer;
-  var configured = get(ctx, "props.productId") || "";
+  var configured = propString(ctx, "productId");
   var selectedName = configured ? "已选商品（正在读取）" : "";
   replaceProducts([]);
   function active() {
-    return root.isConnected && (!ctx.self.findNode || ctx.self.findNode(ctx.node.id) === ctx.node);
+    return root.isConnected && ctx.self.findNode(ctx.node.id) === ctx.node;
   }
   function selectField(label) {
     var wrap = document.createElement("div");
@@ -89,11 +111,15 @@ function productBindingPanel(ctx) {
     product.value = configured;
   }
   async function read(path, params) {
-    var query = new URLSearchParams(Object.assign({ projectId: meta.projectId || "", lang: meta.lang || "" }, params));
+    var query = new URLSearchParams(Object.assign({
+      projectId: meta.projectId || "",
+      lang: metaLang()
+    }, params));
     var response = await fetch(path + "?" + query.toString(), { credentials: "same-origin", headers: { Accept: "application/json" } });
-    var body = await response.json();
-    if (!response.ok || body.code !== 200) throw new Error(body.message || "读取失败，请重试");
-    return body.data;
+    var raw = await response.json();
+    var body = recordOf(raw);
+    if (!response.ok || !body || body["code"] !== 200) throw new Error(body && typeof body["message"] === "string" && body["message"] || "读取失败，请重试");
+    return recordOf(body["data"]) || {};
   }
   async function searchProducts() {
     var seq = ++searchSeq;
@@ -101,7 +127,7 @@ function productBindingPanel(ctx) {
     try {
       var data = await read("/api/site/product/catalog", { q: search.value.trim(), page: "1", pageSize: "20" });
       if (!active() || seq !== searchSeq) return;
-      var items = data.items || [];
+      var items = catalogOf(data["items"]);
       replaceProducts(items);
       status.textContent = items.length ? "选择商品后可继续配置规格。" : "没有找到已发布商品，请换个关键词。";
     } catch (err) {
@@ -115,11 +141,15 @@ function productBindingPanel(ctx) {
     try {
       var data = await read("/api/site/product/options", { productId: id });
       if (!active() || seq !== optionSeq || configured !== id) return;
-      selectedName = data.name;
+      var options = {
+        name: typeof data["name"] === "string" ? data["name"] : "",
+        variants: Array.isArray(data["variants"]) ? data["variants"] : []
+      };
+      selectedName = options.name;
       Array.from(product.options).forEach(function(item) {
-        if (item.value === id) item.textContent = data.name;
+        if (item.value === id) item.textContent = options.name;
       });
-      status.textContent = (data.variants || []).length ? "" : "此商品没有可用规格，请选择其他商品。";
+      status.textContent = options.variants.length ? "" : "此商品没有可用规格，请选择其他商品。";
     } catch (err) {
       if (active() && seq === optionSeq && configured === id) status.textContent = err.message + "，原选择已保留。";
     }
@@ -135,12 +165,12 @@ function productBindingPanel(ctx) {
   search.addEventListener("keydown", function(event) {
     if (event.key === "Enter") {
       event.preventDefault();
-      clearTimeout(timer);
+      if (timer !== void 0) clearTimeout(timer);
       searchProducts();
     }
   });
   search.addEventListener("input", function() {
-    clearTimeout(timer);
+    if (timer !== void 0) clearTimeout(timer);
     timer = setTimeout(function() {
       if (active()) searchProducts();
     }, 300);

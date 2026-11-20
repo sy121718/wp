@@ -7,10 +7,34 @@
 //
 // 值一律当字符串：空串表示「用默认」，与 TemplateNode.Attrs 的契约一致。
 
-import { BLOCK_SPEC } from './state.js';
+import { BLOCK_SPEC, type TemplateNode } from './state.js';
+
+/** 属性面板的字段配置（fieldOf 的入参）。 */
+interface AttrFieldConfig {
+    /** 字段标签。 */
+    label: string;
+    /** 初始值。 */
+    value: string;
+    /** 输入提示。 */
+    placeholder: string;
+    /** 是否多行（textarea）。 */
+    multiline: boolean;
+    /** 输入时的回调。 */
+    onChange(value: string): void;
+}
+
+/** 属性面板的回调集合。 */
+interface AttrRenderOptions {
+    /** 文档对象（测试可注入）。 */
+    document?: Document;
+    /** 文本字段变化。 */
+    onText?(key: string, value: string): void;
+    /** 属性字段变化。 */
+    onAttr?(key: string, attr: string, value: string): void;
+}
 
 /** ATTR_LABEL 属性名的界面文案（key + 兜底，模板取词后再注入也行；这里给兜底）。 */
-var ATTR_LABEL = {
+var ATTR_LABEL: Record<string, string> = {
     'background-color': '背景色',
     'padding': '内边距',
     'width': '宽度',
@@ -25,7 +49,7 @@ var ATTR_LABEL = {
 };
 
 /** ATTR_PLACEHOLDER 每个属性的填法提示（比 label 更能省一次试错）。 */
-var ATTR_PLACEHOLDER = {
+var ATTR_PLACEHOLDER: Record<string, string> = {
     'background-color': '#ffffff',
     'padding': '16px',
     'width': '100%',
@@ -40,7 +64,7 @@ var ATTR_PLACEHOLDER = {
 };
 
 /** ATTRIBUTE_KEYS 可编辑的文本字段（与 BLOCK_SPEC.attrs 无关的那些）。 */
-export function attrFields(node) {
+export function attrFields(node: TemplateNode): { attrs: string[]; hasText: boolean } {
     var spec = BLOCK_SPEC[node.type] || { attrs: [], hasText: false };
     return {
         attrs: spec.attrs || [],
@@ -49,8 +73,8 @@ export function attrFields(node) {
 }
 
 /** renderAttrs 生成属性面板的 DOM 片段（先清空再由调用方挂上）。 */
-export function renderAttrs(node, opts) {
-    var o = opts || {};
+export function renderAttrs(node: TemplateNode | null, opts?: AttrRenderOptions): DocumentFragment {
+    var o: AttrRenderOptions = opts || {};
     var doc = o.document || document;
     var frag = doc.createDocumentFragment();
     if (!node) { return frag; }
@@ -90,7 +114,7 @@ export function renderAttrs(node, opts) {
     return frag;
 }
 
-function fieldOf(doc, cfg) {
+function fieldOf(doc: Document, cfg: AttrFieldConfig): HTMLElement {
     var wrap = doc.createElement('p');
     wrap.className = 'tpl-attr-field';
     var label = doc.createElement('label');
@@ -98,7 +122,7 @@ function fieldOf(doc, cfg) {
     // 基座类在创建时立刻挂上（外观真源只有 ui.css 一处）：动态控件忘带基座类的
     // 表现是「控件在页面上长得像浏览器默认样式」，而它不会让任何测试变红 ——
     // 所以把它们写在 createElement 的同一行，并由门禁盯着（js-base-skip 之外必须有类）。
-    var input;
+    var input: HTMLInputElement | HTMLTextAreaElement;
     if (cfg.multiline) {
         input = doc.createElement('textarea'); // 基座类：form-textarea
         input.rows = 4;

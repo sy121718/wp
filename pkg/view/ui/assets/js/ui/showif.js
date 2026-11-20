@@ -3,8 +3,14 @@
   "use strict";
   var WBUI = global.WBUI || (global.WBUI = {});
   global.WBUI = WBUI;
+  function isDisableable(el) {
+    return el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement || el instanceof HTMLFieldSetElement;
+  }
   function setDisabled(box, disabled) {
     WBUI.each(WBUI.$$("input, select, textarea, button", box), function(input) {
+      if (!isDisableable(input)) {
+        return;
+      }
       if (disabled) {
         if (!input.hasAttribute("data-showif-lock")) {
           input.setAttribute("data-showif-lock", input.disabled ? "1" : "0");
@@ -16,24 +22,38 @@
       }
     });
   }
+  function controlOf(el) {
+    if (el instanceof HTMLInputElement) {
+      return { name: el.name, type: el.type, value: el.value, checked: el.checked, disabled: el.disabled };
+    }
+    if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) {
+      return { name: el.name, type: el.type, value: el.value || "", checked: false, disabled: el.disabled };
+    }
+    return null;
+  }
   function evaluate(form) {
     var fields = /* @__PURE__ */ new Map();
-    WBUI.each(form.elements, function(el) {
-      if (!el.name || el.disabled && el.getAttribute("data-showif-lock") !== "0") {
+    WBUI.each(Array.from(form.elements), function(el) {
+      var control = controlOf(el);
+      if (!control || !control.name) {
         return;
       }
-      var field = fields.get(el.name);
+      if (control.disabled && el.getAttribute("data-showif-lock") !== "0") {
+        return;
+      }
+      var field = fields.get(control.name);
       if (!field) {
         field = { value: "", box: el.closest("[data-show-if-field]") };
-        fields.set(el.name, field);
+        fields.set(control.name, field);
       }
-      if (el.type !== "radio" && el.type !== "checkbox" || el.checked) {
-        field.value = el.value;
+      if (control.type !== "radio" && control.type !== "checkbox" || control.checked) {
+        field.value = control.value;
       }
     });
-    function enabled(box) {
+    function enabled(start) {
+      var box = start;
       for (var depth = 0; box; depth++) {
-        var source = fields.get(box.getAttribute("data-show-if-field"));
+        var source = fields.get(box.getAttribute("data-show-if-field") || "");
         if (!source || depth >= fields.size || source.value !== (box.getAttribute("data-show-if-value") || "")) {
           return false;
         }
@@ -61,15 +81,18 @@
     evaluate(form);
   }
   WBUI.register(function(scope) {
-    var forms = {};
+    var forms = /* @__PURE__ */ new Map();
     WBUI.each(WBUI.$$("[data-show-if-field]", scope || document), function(box) {
       var form = box.closest("form");
       if (form) {
-        forms[form.__showifKey || (form.__showifKey = "f" + Math.random().toString(36).slice(2))] = form;
+        if (!form.__showifKey) {
+          form.__showifKey = "f" + Math.random().toString(36).slice(2);
+        }
+        forms.set(form.__showifKey, form);
       }
     });
-    WBUI.each(Object.keys(forms), function(key) {
-      enhance(forms[key]);
+    forms.forEach(function(form) {
+      enhance(form);
     });
   });
 })(window);

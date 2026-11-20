@@ -46,7 +46,7 @@ function initCartIconPanels() {
     }
   }
   roots.forEach(function(root) {
-    var details = root.querySelector("details[data-cart-icon-panel]");
+    const details = root.querySelector("details[data-cart-icon-panel]");
     if (details) details.addEventListener("toggle", function() {
       if (details.open) place(root);
     });
@@ -68,9 +68,10 @@ function initCartIconPanels() {
     });
   });
   document.addEventListener("site:action", function(event) {
-    if (!event.detail || event.detail.key !== "checkout") return;
+    var detail = event.detail;
+    if (!detail || detail.key !== "checkout") return;
     roots.forEach(function(root) {
-      if (root.getAttribute("data-component-instance") === event.detail.sourceInstanceId) close(root, false);
+      if (root.getAttribute("data-component-instance") === detail.sourceInstanceId) close(root, false);
     });
   });
   document.addEventListener("keydown", function(event) {

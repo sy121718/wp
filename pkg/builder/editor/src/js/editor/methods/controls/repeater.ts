@@ -2,28 +2,49 @@
 
 import { alignMutation, clone } from '../../core.js';
 import { alignedRepeatersOf } from '../../catalog.js';
+import type { AlignAction, AlignMutation } from '../../catalog.js';
 import { commit, get, set, heading } from './base.js';
+import type { ControlContext } from './base.js';
 import { iconPopupPicker, richTextField } from './text.js';
 
+/** list 组件的条目。 */
+interface ListItem { icon?: string; text?: string; link?: string }
+
+/** faq 组件的条目。 */
+interface FaqItem { question?: string; answer?: string; open?: boolean }
+
+/** social_buttons 组件的条目。 */
+interface SocialItem { platform?: string; url?: string }
+
+/** nav 组件的条目（可嵌套一层子项）。 */
+interface NavItem { label?: string; url?: string; target?: string; children?: NavItem[] }
+
+/** 应用注入的结构型对齐声明（本模块只消费 field / alignKey / extra）。 */
+interface RepeatSpec {
+    field: string;
+    alignKey: string;
+    extra?: Array<{ key: string }>;
+}
+
 // 从最新节点复制后再修改，快照才能保留修改前的值，也不会覆盖富文本刚提交的答案。
-function updateItems(ctx, change) {
-    var items = clone(get(ctx, 'props.items') || []);
+function updateItems<T extends object>(ctx: ControlContext, change: (items: T[]) => void): void {
+    var items = clone((get(ctx, 'props.items') || []) as T[]);
     change(items);
     commit(ctx, 'props.items', items);
 }
 
 // list 列表面板：样式 + 项 repeater。
-export function listPanel(ctx) {
+export function listPanel(ctx: ControlContext): void {
     heading(ctx, '列表项');
     // 列表样式（图标/序号/圆点）已由 schema 驱动（ct tag）渲染。
-    var items = get(ctx, 'props.items') || [];
+    var items = (get(ctx, 'props.items') || []) as ListItem[];
     items.forEach(function (item, idx) {
         var row = document.createElement('div'); row.className = 'wb-repeater-row';
         var mid = document.createElement('div'); mid.className = 'wb-repeater-mid';
         if (get(ctx, 'props.style') === 'icon') {
             // 弹层图标选择：点击图标按钮弹出 SVG 网格，点选回填。
             var ipo = iconPopupPicker(ctx, '图标', item.icon || 'check', function (v) {
-                updateItems(ctx, function (next) { next[idx].icon = v; });
+                updateItems<ListItem>(ctx, function (next) { next[idx].icon = v; });
                 ipo.refresh(v);
             }, { allowEmpty: true });
             var ipoWrap = document.createElement('div');
@@ -33,24 +54,24 @@ export function listPanel(ctx) {
             mid.appendChild(ipoWrap);
         }
         var text = document.createElement('input'); text.type = 'text'; text.placeholder = '列表项文本'; text.value = item.text || '';
-        text.addEventListener('change', function () { updateItems(ctx, function (next) { next[idx].text = text.value; }); });
+        text.addEventListener('change', function () { updateItems<ListItem>(ctx, function (next) { next[idx].text = text.value; }); });
         mid.appendChild(text);
         var link = document.createElement('input'); link.type = 'text'; link.placeholder = '链接（可选）'; link.value = item.link || '';
-        link.addEventListener('change', function () { updateItems(ctx, function (next) { next[idx].link = link.value; }); });
+        link.addEventListener('change', function () { updateItems<ListItem>(ctx, function (next) { next[idx].link = link.value; }); });
         mid.appendChild(link);
         var del = document.createElement('button'); del.type = 'button'; del.className = 'wb-icon-btn'; del.textContent = '✕';
-        del.addEventListener('click', function () { updateItems(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
+        del.addEventListener('click', function () { updateItems<ListItem>(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
         row.appendChild(mid); row.appendChild(del);
         ctx.panel.appendChild(row);
     });
     var add = document.createElement('button'); add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add';
     add.textContent = '+ 添加列表项';
-    add.addEventListener('click', function () { updateItems(ctx, function (next) { next.push({ icon: 'check', text: '新列表项', link: '' }); }); ctx.self.syncInspector(); });
+    add.addEventListener('click', function () { updateItems<ListItem>(ctx, function (next) { next.push({ icon: 'check', text: '新列表项', link: '' }); }); ctx.self.syncInspector(); });
     ctx.panel.appendChild(add);
 }
 
 // infobox 信息框面板：仅图标选择（其余字段 schema 驱动）。
-export function infoboxPanel(ctx) {
+export function infoboxPanel(ctx: ControlContext): void {
     heading(ctx, '图标 / 图片');
     // 弹层选择：内联网格会把上千个图标全部铺开、占满面板；
     // 改为「点击当前图标 → 弹出选择器」（含搜索 + 分类切换），选中回填。
@@ -69,24 +90,24 @@ export function infoboxPanel(ctx) {
 
 // faq 常见问题面板：问题 / 答案（富文本）/ 默认展开。
 // Items 为数组字段且无 ct tag（schema 反射不递归数组），故答案与展开态在此手写。
-export function faqPanel(ctx) {
+export function faqPanel(ctx: ControlContext): void {
     heading(ctx, '常见问题');
-    var items = get(ctx, 'props.items') || [];
+    var items = (get(ctx, 'props.items') || []) as FaqItem[];
     items.forEach(function (it, idx) {
         var row = document.createElement('div'); row.className = 'wb-repeater-row';
         var mid = document.createElement('div'); mid.className = 'wb-repeater-mid';
         var q = document.createElement('input'); q.type = 'text'; q.placeholder = '问题' + (idx + 1);
         q.value = it.question || '';
-        q.addEventListener('change', function () { updateItems(ctx, function (next) { next[idx].question = q.value; }); });
+        q.addEventListener('change', function () { updateItems<FaqItem>(ctx, function (next) { next[idx].question = q.value; }); });
         mid.appendChild(q);
         var openLabel = document.createElement('label'); openLabel.className = 'wb-check-field';
         var openCk = document.createElement('input'); openCk.type = 'checkbox'; openCk.checked = !!it.open;
-        openCk.addEventListener('change', function () { updateItems(ctx, function (next) { next[idx].open = openCk.checked; }); });
+        openCk.addEventListener('change', function () { updateItems<FaqItem>(ctx, function (next) { next[idx].open = openCk.checked; }); });
         openLabel.appendChild(openCk); openLabel.appendChild(document.createTextNode('默认展开'));
         mid.appendChild(openLabel);
         row.appendChild(mid);
         var del = document.createElement('button'); del.type = 'button'; del.className = 'wb-icon-btn'; del.textContent = '✕';
-        del.addEventListener('click', function () { updateItems(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
+        del.addEventListener('click', function () { updateItems<FaqItem>(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
         row.appendChild(del);
         ctx.panel.appendChild(row);
         // 答案：富文本（Trix），另起一块（编辑器需要横向空间，不塞进 repeater 行）。
@@ -98,34 +119,34 @@ export function faqPanel(ctx) {
     });
     var add = document.createElement('button'); add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add';
     add.textContent = '+ 添加常见问题';
-    add.addEventListener('click', function () { updateItems(ctx, function (next) { next.push({ question: '新问题', answer: '', open: false }); }); ctx.self.syncInspector(); });
+    add.addEventListener('click', function () { updateItems<FaqItem>(ctx, function (next) { next.push({ question: '新问题', answer: '', open: false }); }); ctx.self.syncInspector(); });
     ctx.panel.appendChild(add);
 }
 
 // social_buttons 面板：平台 repeater。
-export function socialPanel(ctx) {
-    var items = get(ctx, 'props.items') || [];
+export function socialPanel(ctx: ControlContext): void {
+    var items = (get(ctx, 'props.items') || []) as SocialItem[];
     var platforms = ['facebook', 'x', 'instagram', 'youtube', 'tiktok', 'telegram', 'whatsapp', 'pinterest', 'linkedin'];
-    var labels = { facebook: 'Facebook', x: 'X', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', telegram: 'Telegram', whatsapp: 'WhatsApp', pinterest: 'Pinterest', linkedin: 'LinkedIn' };
+    var labels: Record<string, string> = { facebook: 'Facebook', x: 'X', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', telegram: 'Telegram', whatsapp: 'WhatsApp', pinterest: 'Pinterest', linkedin: 'LinkedIn' };
     items.forEach(function (item, idx) {
         var row = document.createElement('div'); row.className = 'wb-repeater-row';
         var mid = document.createElement('div'); mid.className = 'wb-repeater-mid';
-        var platChoices = platforms.map(function (pl) { return [pl, labels[pl]]; });
+        var platChoices = platforms.map(function (pl): [string, string] { return [pl, labels[pl]]; });
         var sel = window.WBUI.select.create(platChoices, item.platform || 'facebook', {
             key: 'props.items.' + idx + '.platform', label: '社交平台',
-            onChange: function (v) { updateItems(ctx, function (next) { next[idx].platform = v; }); }
+            onChange: function (v) { updateItems<SocialItem>(ctx, function (next) { next[idx].platform = v; }); }
         }).root;
         var link = document.createElement('input'); link.type = 'text'; link.placeholder = '链接地址'; link.value = item.url || '';
-        link.addEventListener('change', function () { updateItems(ctx, function (next) { next[idx].url = link.value; }); });
+        link.addEventListener('change', function () { updateItems<SocialItem>(ctx, function (next) { next[idx].url = link.value; }); });
         mid.appendChild(sel); mid.appendChild(link);
         var del = document.createElement('button'); del.type = 'button'; del.className = 'wb-icon-btn'; del.textContent = '✕';
-        del.addEventListener('click', function () { updateItems(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
+        del.addEventListener('click', function () { updateItems<SocialItem>(ctx, function (next) { next.splice(idx, 1); }); ctx.self.syncInspector(); });
         row.appendChild(mid); row.appendChild(del);
         ctx.panel.appendChild(row);
     });
     var add = document.createElement('button'); add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add';
     add.textContent = '+ 添加平台';
-    add.addEventListener('click', function () { updateItems(ctx, function (next) { next.push({ platform: 'facebook', url: '' }); }); ctx.self.syncInspector(); });
+    add.addEventListener('click', function () { updateItems<SocialItem>(ctx, function (next) { next.push({ platform: 'facebook', url: '' }); }); ctx.self.syncInspector(); });
     ctx.panel.appendChild(add);
 }
 
@@ -142,7 +163,7 @@ export function socialPanel(ctx) {
 // applyAligned 落地一次对齐结果。顺序关键：先 snapshot（记录改动前的整文档），
 // 再同时写 props 与 children —— 一次撤销即可同时回退标签与面板，不会留下
 // 「撤销后数量又不一致」的中间态。
-export function applyAligned(ctx, next) {
+export function applyAligned(ctx: ControlContext, next: AlignMutation | null | undefined): void {
     if (!next) return;
     ctx.self.snapshot();
     set(ctx, 'props.' + next.key, next.list);
@@ -155,30 +176,34 @@ export function applyAligned(ctx, next) {
 
 // 服务端负责全部结构，客户端只绑定行为。预期骨架缺失或契约错位必须报错。
 // morph 会保留根节点，使用覆盖式委托，重复增强不会累积旧闭包。
-export function bindRepeaterPanel(ctx) {
-    var spec = alignedRepeatersOf()[ctx.node.type];
+export function bindRepeaterPanel(ctx: ControlContext): boolean {
+    var spec = alignedRepeatersOf()[ctx.node.type] as RepeatSpec | undefined;
     if (!spec) return false;
-    var root = ctx.panel.querySelector('[data-wb-rep]');
+    // 收窄后的值供下面的闭包共用（闭包会让可变量的收窄失效）。
+    const repeatSpec = spec;
+    var root = ctx.panel.querySelector<HTMLElement>('[data-wb-rep]');
     if (!root || root.getAttribute('data-wb-rep') !== ctx.node.type ||
-        root.getAttribute('data-wb-rep-field') !== spec.field) {
+        root.getAttribute('data-wb-rep-field') !== repeatSpec.field) {
         throw new Error('重复项面板契约不一致：' + ctx.node.type);
     }
-    var path = 'props.' + spec.alignKey;
-    function entries() {
+    const panelRoot = root;
+    var path = 'props.' + repeatSpec.alignKey;
+    function entries(): Record<string, unknown>[] {
         var list = get(ctx, path);
         if (list == null) return [];
         if (!Array.isArray(list)) throw new Error('重复项属性必须是数组：' + path);
-        return list;
+        return list as Record<string, unknown>[];
     }
     entries();
-    function mutate(action) {
+    function mutate(action: AlignAction) {
         var next = alignMutation(ctx.node.type, entries(), ctx.node.children || [], action, ctx.self.makeIdAllocator());
         if (!next) throw new Error('重复项操作无效：' + action.op);
         applyAligned(ctx, next);
     }
-    root.onclick = function (e) {
-        var btn = e.target && e.target.closest ? e.target.closest('[data-wb-rep-op]') : null;
-        if (!btn || !root.contains(btn)) return;
+    panelRoot.onclick = function (e) {
+        var target = e.target instanceof Element ? e.target : null;
+        var btn = target ? target.closest<HTMLElement>('[data-wb-rep-op]') : null;
+        if (!btn || !panelRoot.contains(btn)) return;
         var op = btn.getAttribute('data-wb-rep-op');
         var idx = Number(btn.getAttribute('data-wb-rep-index'));
         if (op === 'add') { mutate({ op: 'add' }); return; }
@@ -189,13 +214,15 @@ export function bindRepeaterPanel(ctx) {
         }
         throw new Error('未知重复项操作：' + op);
     };
-    root.onchange = function (e) {
-        var t = e.target;
-        if (!t || !t.getAttribute) return;
+    panelRoot.onchange = function (e) {
+        var target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        // 事件目标只按控件成员读取：文本取 value、勾选取 checked。
+        var t = target as HTMLElement & { value?: string; checked?: boolean };
         var inputIndex = t.getAttribute('data-wb-rep-input');
         var extra = t.getAttribute('data-wb-rep-extra');
         if (inputIndex === null && !extra) return;
-        if (extra && !(spec.extra || []).some(function (field) { return field.key === extra; })) {
+        if (extra && !(repeatSpec.extra || []).some(function (field) { return field.key === extra; })) {
             throw new Error('未知重复项字段：' + extra);
         }
         var idx = Number(inputIndex !== null ? inputIndex : t.getAttribute('data-wb-rep-index'));
@@ -206,14 +233,15 @@ export function bindRepeaterPanel(ctx) {
         // 先复制再交给 commit；原数组不能提前改，否则 snapshot 无法记录编辑前的值。
         var next = list.slice();
         next[idx] = Object.assign({}, list[idx]);
-        next[idx][inputIndex !== null ? spec.field : extra] = inputIndex !== null ? t.value : t.checked;
+        var key = inputIndex !== null ? repeatSpec.field : (extra || '');
+        next[idx][key] = inputIndex !== null ? t.value : t.checked;
         commit(ctx, path, next);
     };
     return true;
 }
 
 // marquee 面板。
-export function marqueePanel(ctx) {
+export function marqueePanel(ctx: ControlContext): void {
     // 速度/方向/间距/悬停暂停均已由 schema 驱动（ct tag）渲染。
     var tip = document.createElement('p'); tip.className = 'wb-empty';
     tip.textContent = '向跑马灯内部拖入任意组件（文本/Logo/卡片），内容将无缝滚动。';
@@ -223,12 +251,12 @@ export function marqueePanel(ctx) {
 
 // spacer 高度面板（Responsive 嵌套结构）。
 // navPanel 导航菜单项编辑器（items 为嵌套数组，schema 不递归渲染）。
-export function navPanel(ctx) {
+export function navPanel(ctx: ControlContext): void {
     heading(ctx, '菜单项');
     if (!Array.isArray(get(ctx, 'props.items'))) set(ctx, 'props.items', []);
-    var items = get(ctx, 'props.items');
+    var items = get(ctx, 'props.items') as NavItem[];
     function save() { commit(ctx, 'props.items', items); }
-    function itemRow(item, list, idx, isChild) {
+    function itemRow(item: NavItem, list: NavItem[], idx: number, isChild: boolean): HTMLElement {
         var row = document.createElement('div'); row.className = 'wb-repeater-row';
         var mid = document.createElement('div'); mid.className = 'wb-repeater-mid';
         var lab = document.createElement('input'); lab.type = 'text';
@@ -272,7 +300,7 @@ export function navPanel(ctx) {
         if (Array.isArray(item.children) && item.children.length) {
             var subWrap = document.createElement('div'); subWrap.className = 'wb-nav-sub-items';
             item.children.forEach(function (child, ci) {
-                subWrap.appendChild(itemRow(child, item.children, ci, true));
+                subWrap.appendChild(itemRow(child, item.children as NavItem[], ci, true));
             });
             ctx.panel.appendChild(subWrap);
         }

@@ -1,11 +1,12 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function(global) {
   "use strict";
-  if (global.WPSiteOrdersReady || !global.WPSiteData) return;
+  var siteData = global.WPSiteData;
+  if (global.WPSiteOrdersReady || !siteData) return;
   global.WPSiteOrdersReady = true;
   var document = global.document;
   function owner(node) {
-    return node?.closest?.("[data-site-orders]");
+    return node?.closest?.("[data-site-orders]") || null;
   }
   function part(root, name) {
     return root.querySelector('[data-orders-panel="' + name + '"]');
@@ -27,16 +28,17 @@
   }
   function status(root, value, isReturn) {
     var key = isReturn && (value === "completed" || value === "cancelled") ? "return" + value : value;
-    return label(root, key) || value || "";
+    return label(root, key || "") || value || "";
   }
   function formOf(root) {
     return root.querySelector("form[data-order-return]");
   }
   function canApply(root) {
-    return root._ordersReady && root._ordersDetail && root._ordersReturnable?.canRequest;
+    return !!root._ordersReady && !!root._ordersDetail && !!root._ordersReturnable?.canRequest;
   }
   function enableFields(root) {
-    formOf(root).querySelector("[data-orders-fields]").disabled = root.getAttribute("data-orders-active") !== "return" || !canApply(root) || !global.WPSiteSession?.csrfToken || !global.WBUI?.writeBase || !!global.WPSitePreview?.active;
+    var fields = formOf(root).querySelector("[data-orders-fields]");
+    fields.disabled = root.getAttribute("data-orders-active") !== "return" || !canApply(root) || !global.WPSiteSession?.csrfToken || !global.WBUI?.writeBase || !!global.WPSitePreview?.active;
   }
   function show(root, name, focus) {
     if (!root._ordersReady) name = "";
@@ -57,7 +59,7 @@
   }
   function refresh(root) {
     if (root.hasAttribute("data-site-orders") && !root.hasAttribute("data-site-read")) root = root.querySelector("[data-orders-session]");
-    var work = global.WPSiteData.refresh(root);
+    var work = siteData.refresh(root);
     if (root.hasAttribute("data-site-orders")) root._ordersListRead = work;
     else if (root.hasAttribute("data-order-read")) root._ordersRead = work;
     return work;
@@ -71,8 +73,8 @@
       });
       return;
     }
-    var url = new URL(root.getAttribute("data-orders-" + name + "-url"), document.baseURI || global.location.href);
-    url.searchParams.set("orderId", orderID);
+    var url = new URL(root.getAttribute("data-orders-" + name + "-url") || "", document.baseURI || global.location.href);
+    url.searchParams.set("orderId", orderID || "");
     host.setAttribute("data-site-read", url.pathname + url.search);
     refresh(host);
   }
@@ -91,7 +93,7 @@
       row.querySelector("[data-order-open]").setAttribute("data-order-id", String(item.id));
       list.appendChild(row);
     });
-    var url = new URL(root.getAttribute("data-site-read"), document.baseURI || global.location.href), offset = Number(url.searchParams.get("offset") || 0), limit = Number(url.searchParams.get("limit") || 10);
+    var url = new URL(root.getAttribute("data-site-read") || "", document.baseURI || global.location.href), offset = Number(url.searchParams.get("offset") || 0), limit = Number(url.searchParams.get("limit") || 10);
     root.querySelector("[data-orders-empty]").hidden = items.length !== 0;
     root.querySelector("[data-orders-prev]").disabled = offset === 0;
     root.querySelector("[data-orders-next]").disabled = offset + items.length >= Number(data && data.total || 0);
@@ -103,7 +105,7 @@
     root._ordersLimit = limit;
   }
   function renderDetail(host, data) {
-    var root = owner(host);
+    const root = owner(host);
     if (!root || !data || !data.head) return;
     if (!root._ordersReady || String(data.head.id) !== root._ordersSelected) return;
     root._ordersDetail = data;
@@ -112,8 +114,9 @@
     text(host, "[data-detail-number]", head.orderNo);
     text(host, "[data-detail-time]", time(head.createTime));
     text(host, "[data-detail-status]", status(root, head.status));
+    var fieldMap = { discount: "discountTotal", shipping: "shippingTotal", tax: "taxTotal" };
     ["subtotal", "discount", "shipping", "tax", "total"].forEach(function(name) {
-      var field = { discount: "discountTotal", shipping: "shippingTotal", tax: "taxTotal" }[name] || name;
+      var field = fieldMap[name] || name;
       text(host, "[data-detail-" + name + "]", money(head[field], head.currency));
     });
     text(host, "[data-detail-address]", [head.shipName, head.shipPhone, [head.shipCountry, head.shipProvince, head.shipCity, head.shipDistrict, head.shipAddress, head.shipZip].filter(Boolean).join(" ")].filter(Boolean).join("\n"));
@@ -141,7 +144,7 @@
     if (root._ordersReturns) renderReturns(root.querySelector('[data-order-read="returns"]'), root._ordersReturns);
   }
   function renderReturnable(host, data) {
-    var root = owner(host);
+    const root = owner(host);
     if (!root?._ordersReady || !root._ordersSelected) return;
     root._ordersReturnable = data;
     enableFields(root);
@@ -151,7 +154,7 @@
     text(host, "[data-site-status]", "");
   }
   function renderReturns(host, data) {
-    var root = owner(host);
+    const root = owner(host);
     if (!root?._ordersReady || !root._ordersSelected) return;
     root._ordersReturns = data;
     var list = host.querySelector("[data-orders-returns]"), template = host.querySelector("template[data-order-return-row]");
@@ -204,7 +207,7 @@
   }
   function prepareReturn(root) {
     var data = root._ordersDetail, available = root._ordersReturnable;
-    if (!canApply(root)) return false;
+    if (!canApply(root) || !data) return false;
     var form = formOf(root), orderID = String(data.head.id);
     if (form.querySelector('[name="orderId"]').value === orderID && !root._ordersCompleted) {
       show(root, "return", true);
@@ -222,7 +225,7 @@
     var list = form.querySelector("[data-orders-return-lines]"), template = form.querySelector("template[data-order-return-item]");
     list.replaceChildren();
     var byID = /* @__PURE__ */ new Map();
-    (available.items || []).forEach(function(item) {
+    (available && available.items || []).forEach(function(item) {
       byID.set(String(item.orderItemId), item);
     });
     (data.items || []).forEach(function(item) {
@@ -255,20 +258,28 @@
       if (root._ordersChecking !== check) return;
       root._ordersChecking = null;
       if (authenticated) {
-        root.setAttribute("data-site-read", root.getAttribute("data-orders-list-url"));
+        root.setAttribute("data-site-read", root.getAttribute("data-orders-list-url") || "");
         refresh(root);
       }
     });
   }
-  global.WPSiteData.register("ordersSession", function(host, data) {
+  siteData.register("ordersSession", function(host, data) {
     confirmSession(owner(host), data);
   });
-  global.WPSiteData.register("ordersList", renderList);
-  global.WPSiteData.register("orderDetail", renderDetail);
-  global.WPSiteData.register("orderReturnable", renderReturnable);
-  global.WPSiteData.register("orderReturns", renderReturns);
+  siteData.register("ordersList", function(root, data) {
+    renderList(root, data);
+  });
+  siteData.register("orderDetail", function(root, data) {
+    renderDetail(root, data);
+  });
+  siteData.register("orderReturnable", function(root, data) {
+    renderReturnable(root, data);
+  });
+  siteData.register("orderReturns", function(root, data) {
+    renderReturns(root, data);
+  });
   document.addEventListener("write:success", function(event) {
-    var form = event.target, root = owner(form);
+    const form = event.target, root = owner(form);
     if (!root?._ordersReady || form !== formOf(root) || !form.querySelector("[data-order-return-receipt]")) return;
     root._ordersCompleted = true;
     if (root.getAttribute("data-orders-active") === "return") show(root, "result", true);
@@ -284,14 +295,14 @@
   document.addEventListener("click", function(event) {
     var trigger = event.target.closest("[data-order-open], [data-orders-show], [data-orders-apply], [data-orders-prev], [data-orders-next], [data-orders-retry]");
     if (!trigger) return;
-    var root = owner(trigger);
+    const root = owner(trigger);
     if (!root) return;
     if (trigger.hasAttribute("data-order-open")) {
       openOrder(root, trigger.getAttribute("data-order-id"));
       return;
     }
     if (trigger.hasAttribute("data-orders-show")) {
-      show(root, trigger.getAttribute("data-orders-show"), true);
+      show(root, trigger.getAttribute("data-orders-show") || "", true);
       return;
     }
     if (trigger.hasAttribute("data-orders-apply")) {
@@ -302,7 +313,7 @@
       refresh(root._ordersRetryTarget || root);
       return;
     }
-    var url = new URL(root.getAttribute("data-site-read"), document.baseURI || global.location.href), limit = Number(url.searchParams.get("limit") || 10), offset = Number(url.searchParams.get("offset") || 0);
+    var url = new URL(root.getAttribute("data-site-read") || "", document.baseURI || global.location.href), limit = Number(url.searchParams.get("limit") || 10), offset = Number(url.searchParams.get("offset") || 0);
     url.searchParams.set("offset", String(Math.max(0, offset + (trigger.hasAttribute("data-orders-next") ? limit : -limit))));
     root.setAttribute("data-site-read", url.pathname + url.search);
     refresh(root);
@@ -311,7 +322,7 @@
     var target = event.target, root = owner(target);
     if (!root) return;
     if (target.hasAttribute("data-orders-filter")) {
-      var url = new URL(root.getAttribute("data-site-read"), document.baseURI || global.location.href);
+      var url = new URL(root.getAttribute("data-site-read") || "", document.baseURI || global.location.href);
       url.searchParams.set("status", target.value);
       url.searchParams.delete("offset");
       root.setAttribute("data-site-read", url.pathname + url.search);
@@ -322,9 +333,10 @@
     });
   });
   document.addEventListener("site:data:error", function(event) {
+    var e = event;
     var root = owner(event.target);
     if (!root) return;
-    var session = root.querySelector("[data-orders-session]"), code = event.detail?.status;
+    var session = root.querySelector("[data-orders-session]"), code = e.detail?.status;
     if (event.target !== session && (root._ordersChecking || event.target !== root && !root._ordersSelected)) return;
     if (event.target === session || code === 401) {
       root._ordersAuthenticated = void 0;
@@ -346,21 +358,24 @@
     root.querySelector("[data-orders-retry]").hidden = false;
   });
   document.addEventListener("site:action", function(event) {
-    var root = owner(event.target), detail = event.detail;
+    var e = event;
+    var root = owner(event.target), detail = e.detail;
     if (!root || detail?.instanceId !== root.getAttribute("data-component-instance")) return;
     if (detail.part === "return" && prepareReturn(root)) return;
     show(root, detail.part, true);
     if (detail.part === "list") refresh(root);
   });
   document.addEventListener("site:data", function(event) {
-    if (!event.target.hasAttribute("data-user-form") || typeof event.detail?.data?.authenticated !== "boolean" || event.target.getAttribute("data-site-read") !== "/api/site/user/session") return;
+    var e = event;
+    if (!event.target.hasAttribute("data-user-form") || typeof e.detail?.data?.authenticated !== "boolean" || event.target.getAttribute("data-site-read") !== "/api/site/user/session") return;
     document.querySelectorAll("[data-site-orders]").forEach(function(root) {
-      confirmSession(root, event.detail.data);
+      confirmSession(root, e.detail.data);
     });
   });
-  if (global.WPSiteData.registerPreview) {
-    let previewList = function(root, state) {
-      root.setAttribute("data-site-read", root.getAttribute("data-orders-list-url"));
+  if (typeof siteData.registerPreview === "function") {
+    let previewList = function(rawRoot, state) {
+      var root = rawRoot;
+      root.setAttribute("data-site-read", root.getAttribute("data-orders-list-url") || "");
       if (state === "unauthenticated") {
         root.querySelector("[data-orders-guest]").hidden = false;
         root.querySelectorAll("[data-orders-panel]").forEach(function(panel) {
@@ -392,17 +407,17 @@
     };
     var sample = { head: { id: 1001, orderNo: "PREVIEW-20261029", status: "paid", currency: "CNY", subtotal: 5800, total: 5800, discountTotal: 0, shippingTotal: 0, taxTotal: 0, createTime: 1793232e6, shipName: "示例收件人", shipAddress: "预览地址" }, items: [{ id: 101, productName: "示例商品", variantLabel: "默认规格", quantity: 2, lineTotal: 5800 }], logs: [{ toStatus: "paid", createTime: 1793232e6 }] };
     var previewStates = ["default", "unauthenticated", "service-error", "forbidden", "not-found", "loading", "empty", "validation-error", "submitting", "success"];
-    global.WPSiteData.registerPreview("ordersSession", function(host, state) {
+    siteData.registerPreview("ordersSession", function(host, state) {
       previewList(owner(host), state);
     }, previewStates);
-    global.WPSiteData.registerPreview("ordersList", previewList, previewStates);
-    global.WPSiteData.registerPreview("orderDetail", function(host) {
+    siteData.registerPreview("ordersList", previewList, previewStates);
+    siteData.registerPreview("orderDetail", function(host) {
       renderDetail(host, sample);
     }, ["default"]);
-    global.WPSiteData.registerPreview("orderReturnable", function(host) {
+    siteData.registerPreview("orderReturnable", function(host) {
       renderReturnable(host, { canRequest: true, items: [{ orderItemId: 101, returnable: 2 }] });
     }, ["default"]);
-    global.WPSiteData.registerPreview("orderReturns", function(host) {
+    siteData.registerPreview("orderReturns", function(host) {
       renderReturns(host, { list: [] });
     }, ["default"]);
   }

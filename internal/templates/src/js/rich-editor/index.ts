@@ -45,12 +45,12 @@
     // 模块按依赖顺序加载：util 最先，toolbar 依赖 block-level 的 LEVELS。
     var MODULES = ['util.js', 'block-level.js', 'dialog.js', 'horizontal-rule.js', 'table.js', 'accordion.js', 'image.js', 'attachment.js', 'toolbar.js'];
 
-    function loadOne(name) {
-        return new Promise(function (resolve) {
+    function loadOne(name: string): Promise<void> {
+        return new Promise<void>(function (resolve) {
             var script = document.createElement('script');
             script.src = BASE + name;
             script.async = false; // 动态脚本默认 async，关掉才能保证按插入顺序执行
-            script.onload = resolve;
+            script.onload = function () { resolve(); };
             script.onerror = function () {
                 console.error('[rich-editor] 模块加载失败：' + name);
                 resolve();
@@ -59,8 +59,8 @@
         });
     }
 
-    function loadAll() {
-        return MODULES.reduce(function (chain, name) {
+    function loadAll(): Promise<void> {
+        return MODULES.reduce(function (chain: Promise<void>, name: string) {
             return chain.then(function () {
                 return loadOne(name);
             });
@@ -71,15 +71,18 @@
     // 暴露 boot 供重复执行时补启动（见文件顶部 __booting 分支）。
     SRE.boot = boot;
 
-    loadAll().then(boot).catch(function (err) {
+    loadAll().then(boot).catch(function (err: unknown) {
         console.error('[rich-editor] 启动失败', err);
     });
 
+    // 需要装换成附件形态的块标签（表格 / 折叠块 / 水平线）。
+    var CONVERTIBLE_BLOCK_TAG_RE = /<(table|details|hr)[\s/>]/i;
+
     // ── 装载：隐藏 input 的 HTML → 编辑器能接受的 HTML ─────────────────────────
-    function hydrateValue(raw) {
+    function hydrateValue(raw: string): string {
         // 纯文本走「转义 + 分段」，与 Go 侧 pkg/richtext.RichTextHTML 同口径。
-        var html = SRE.util.safeEditorHTML(raw);
-        if (!html || !SRE.util.hasRichMarkup(html) || !html.match(/<(table|details|hr)[\s/>]/i)) {
+        var html = SRE.util!.safeEditorHTML(raw);
+        if (!html || !SRE.util!.hasRichMarkup(html) || !html.match(CONVERTIBLE_BLOCK_TAG_RE)) {
             return html;
         }
         var doc = new DOMParser().parseFromString('<div id="sre-hydrate-root">' + html + '</div>', 'text/html');
@@ -90,36 +93,36 @@
         // 先折叠块、后表格：折叠块的 hydrate 会整体接管 details 内部的节点。
         var details = root.querySelectorAll('details');
         for (var i = 0; i < details.length; i++) {
-            var acc = SRE.accordion.hydrate(details[i]);
+            var acc = SRE.accordion!.hydrate(details[i]);
             if (acc) {
-                details[i].parentNode.replaceChild(acc, details[i]);
+                details[i].parentNode!.replaceChild(acc, details[i]);
             }
         }
         var tables = root.querySelectorAll('table');
         for (var j = 0; j < tables.length; j++) {
-            var fig = SRE.table.hydrate(tables[j]);
+            var fig = SRE.table!.hydrate(tables[j]);
             if (fig) {
-                tables[j].parentNode.replaceChild(fig, tables[j]);
+                tables[j].parentNode!.replaceChild(fig, tables[j]);
             }
         }
         var rules = root.querySelectorAll('hr');
         for (var k = 0; k < rules.length; k++) {
-            var rule = SRE.rule.hydrate(rules[k]);
+            var rule = SRE.rule!.hydrate(rules[k]);
             if (rule) {
-                rules[k].parentNode.replaceChild(rule, rules[k]);
+                rules[k].parentNode!.replaceChild(rule, rules[k]);
             }
         }
         return root.innerHTML;
     }
 
     // ── 提交：编辑器的 HTML → 服务端认识的 HTML ────────────────────────────────
-    var ATTACHMENT_HANDLERS = {
-        'application/vnd.go-wp.rich-editor.table+json': function () { return SRE.table; },
-        'application/vnd.go-wp.rich-editor.accordion+json': function () { return SRE.accordion; },
-        'application/vnd.go-wp.rich-editor.rule+json': function () { return SRE.rule; }
+    var ATTACHMENT_HANDLERS: Record<string, () => RichTableApi | RichAccordionApi | RichRuleApi> = {
+        'application/vnd.go-wp.rich-editor.table+json': function () { return SRE.table!; },
+        'application/vnd.go-wp.rich-editor.accordion+json': function () { return SRE.accordion!; },
+        'application/vnd.go-wp.rich-editor.rule+json': function () { return SRE.rule!; }
     };
 
-    function documentHTML(editorValue) {
+    function documentHTML(editorValue: string): string {
         var value = String(editorValue == null ? '' : editorValue);
         if (value.indexOf('data-trix-attachment') < 0) {
             return value;
@@ -132,17 +135,18 @@
         var figures = root.querySelectorAll('figure[data-trix-attachment]');
         for (var i = 0; i < figures.length; i++) {
             var figure = figures[i];
-            var attributes;
+            var attributes: { contentType?: string; content?: string };
             try {
-                attributes = JSON.parse(figure.getAttribute('data-trix-attachment') || '{}');
+                attributes = JSON.parse(figure.getAttribute('data-trix-attachment') || '{}') as { contentType?: string; content?: string };
             } catch (err) {
                 continue;
             }
-            var factory = ATTACHMENT_HANDLERS[attributes.contentType];
+            var factory = ATTACHMENT_HANDLERS[String(attributes.contentType)];
             if (!factory) {
                 continue;
             }
-            var payload = SRE.util.decodePayload(attributes.content);
+            var payload = SRE.util!.decodePayload(attributes.content);
+            // 处理器缺失时保持原有失败方式（运行时抛错），不做静默跳过。
             var html = factory().toDocumentHTML(payload);
             if (html == null) {
                 continue;
@@ -153,7 +157,7 @@
             while (holder.firstChild) {
                 fragment.appendChild(holder.firstChild);
             }
-            figure.parentNode.replaceChild(fragment, figure);
+            figure.parentNode!.replaceChild(fragment, figure);
         }
         return root.innerHTML;
     }
@@ -163,7 +167,7 @@
     // 变了且编辑器已经初始化时，调用方要用 loadHTML 把新值灌回去 ——
     // Trix 只在初始化时从 input 读一次，之后是「编辑器 → input」单向写，
     // 直接改 input.value 不会反映到编辑器里。
-    function hydrateElement(editorEl) {
+    function hydrateElement(editorEl: RichTrixEditorElement | null | undefined): boolean {
         if (!editorEl || editorEl.__sreHydrated) {
             return false;
         }
@@ -180,7 +184,7 @@
         return changed;
     }
 
-    function adopt(editorEl) {
+    function adopt(editorEl: RichTrixEditorElement | null | undefined): void {
         if (!editorEl || editorEl.tagName !== 'TRIX-EDITOR') {
             return;
         }
@@ -188,14 +192,14 @@
             // index.js 晚于 Trix 初始化（编辑器已经写在页面 HTML 里）时，装载要手动补一次：
             // 改完 input 值再 loadHTML 灌回编辑器，否则表格/折叠块会以原始标签形态出现。
             if (hydrateElement(editorEl)) {
-                editorEl.editor.loadHTML(editorEl.inputElement.value);
+                editorEl.editor.loadHTML(editorEl.inputElement!.value);
             }
-            SRE.toolbar.sync(editorEl);
+            SRE.toolbar!.sync(editorEl);
         }
         if (!editorEl.__sreAdopted) {
             editorEl.__sreAdopted = true;
             editorEl.addEventListener('trix-selection-change', function () {
-                SRE.toolbar.sync(editorEl);
+                SRE.toolbar!.sync(editorEl);
             });
         }
     }
@@ -203,7 +207,7 @@
     // 表格 / 折叠块卡片：单击打开对应的编辑对话框（新增行列就在那个对话框里）。
     function bindAttachmentEditing() {
         document.addEventListener('click', function (event) {
-            var target = event.target;
+            var target = event.target as Element | null;
             if (!target || !target.closest) {
                 return;
             }
@@ -211,29 +215,31 @@
             if (!figure) {
                 return;
             }
-            var editorEl = figure.closest('trix-editor');
+            const editorEl = figure.closest<RichTrixEditorElement>('trix-editor');
             if (!editorEl || !editorEl.editor) {
                 return;
             }
-            var attributes;
+            var attributes: { contentType?: string; content?: string };
             try {
-                attributes = JSON.parse(figure.getAttribute('data-trix-attachment') || '{}');
+                attributes = JSON.parse(figure.getAttribute('data-trix-attachment') || '{}') as { contentType?: string; content?: string };
             } catch (err) {
                 return;
             }
-            var isTable = attributes.contentType === SRE.MIME.TABLE;
-            var isAccordion = attributes.contentType === SRE.MIME.ACCORDION;
+            var isTable = attributes.contentType === SRE.MIME!.TABLE;
+            var isAccordion = attributes.contentType === SRE.MIME!.ACCORDION;
             if (!isTable && !isAccordion) {
                 return;
             }
-            var payload = SRE.util.decodePayload(attributes.content);
+            var payload = SRE.util!.decodePayload(attributes.content);
             // 等 Trix 把选区更新到被点击的附件上，再取范围用于替换。
             setTimeout(function () {
-                var range = editorEl.editor.getSelectedRange();
+                // 与原来一致：回调执行时再读 editorEl.editor（Trix 可能重新初始化）。
+                var editor = editorEl.editor!;
+                var range = editor.getSelectedRange();
                 if (isTable) {
-                    SRE.table.edit(editorEl.editor, range, payload);
+                    SRE.table!.edit(editor, range, payload);
                 } else {
-                    SRE.accordion.edit(editorEl.editor, range, payload);
+                    SRE.accordion!.edit(editor, range, payload);
                 }
             }, 0);
         });
@@ -242,11 +248,11 @@
     // 提交前把附件展开成真标签（捕获阶段，保证早于表单序列化）。
     function bindFormSubmit() {
         document.addEventListener('submit', function (event) {
-            var form = event.target;
+            var form = event.target as Element;
             if (!form || form.tagName !== 'FORM') {
                 return;
             }
-            var editors = document.querySelectorAll('trix-editor');
+            var editors = document.querySelectorAll<RichTrixEditorElement>('trix-editor');
             for (var i = 0; i < editors.length; i++) {
                 var editorEl = editors[i];
                 var input = editorEl.inputElement;
@@ -258,15 +264,17 @@
         }, true);
     }
 
-    function scanTree(node) {
+    function scanTree(node: Node | null): void {
         if (!node || node.nodeType !== 1) {
             return;
         }
-        if (node.matches && node.matches('trix-editor')) {
-            adopt(node);
+        // nodeType === 1 即元素节点；收窄后按原逻辑判断是否命中编辑器。
+        var el = node as Element;
+        if (el.matches && el.matches('trix-editor')) {
+            adopt(el as RichTrixEditorElement);
         }
-        if (node.querySelectorAll) {
-            var found = node.querySelectorAll('trix-editor');
+        if (el.querySelectorAll) {
+            var found = el.querySelectorAll<RichTrixEditorElement>('trix-editor');
             for (var i = 0; i < found.length; i++) {
                 adopt(found[i]);
             }
@@ -279,7 +287,7 @@
     // 这里自己把模块重跑一遍（模块都幂等），最多 3 次，间隔递增。
     var rebootTries = 0;
 
-    function scheduleReboot() {
+    function scheduleReboot(): void {
         if (rebootTries >= 3) {
             return;
         }
@@ -289,12 +297,12 @@
         }, 100 * rebootTries);
     }
 
-    function boot() {
+    function boot(): void {
         if (SRE.__booted) {
             return;
         }
 
-        var Trix = window.Trix;
+        var Trix = window.Trix as RichTrixApi | undefined;
         if (!Trix || !Trix.config || !SRE.toolbar || !SRE.blocks) {
             // 刻意不在这里置 __booted：Trix 晚于本脚本加载是正常顺序（vendor 脚本在文末），
             // 在这里定局就再也没有重试机会。
@@ -305,27 +313,27 @@
         SRE.__booted = true;
 
         // 工具条整体替换：已经有工具条的元素要重建一次（它们可能在本次 boot 之前就渲染过了）。
-        Trix.config.toolbar.getDefaultHTML = SRE.toolbar.html;
-        var toolbars = document.querySelectorAll('trix-toolbar');
+        Trix.config.toolbar.getDefaultHTML = SRE.toolbar!.html;
+        var toolbars = document.querySelectorAll<HTMLElement>('trix-toolbar');
         for (var i = 0; i < toolbars.length; i++) {
-            toolbars[i].innerHTML = SRE.toolbar.html();
+            toolbars[i].innerHTML = SRE.toolbar!.html();
         }
 
-        SRE.toolbar.bindEvents();
+        SRE.toolbar!.bindEvents();
         bindAttachmentEditing();
         bindFormSubmit();
 
         // 关键时机：trix-before-initialize 在 TrixTemplate 读取 input.value 之前同步派发
         // （vendor 源码 trix.umd.js:13886 -> 13889），在这里改 value 才是「装载」。
         document.addEventListener('trix-before-initialize', function (event) {
-            var editorEl = event.target;
+            var editorEl = event.target as RichTrixEditorElement;
             if (!editorEl || editorEl.tagName !== 'TRIX-EDITOR') {
                 return;
             }
             hydrateElement(editorEl);
         });
         document.addEventListener('trix-initialize', function (event) {
-            adopt(event.target);
+            adopt(event.target as RichTrixEditorElement);
         });
 
         var observer = new MutationObserver(function (records) {
@@ -339,14 +347,14 @@
         observer.observe(document.documentElement, { childList: true, subtree: true });
 
         SRE.rescan = function () {
-            var editors = document.querySelectorAll('trix-editor');
+            var editors = document.querySelectorAll<RichTrixEditorElement>('trix-editor');
             for (var n = 0; n < editors.length; n++) {
                 adopt(editors[n]);
             }
-            var bars = document.querySelectorAll('trix-toolbar');
+            var bars = document.querySelectorAll<HTMLElement>('trix-toolbar');
             for (var m = 0; m < bars.length; m++) {
                 if (!bars[m].querySelector('.sre-toolbar-row')) {
-                    bars[m].innerHTML = SRE.toolbar.html();
+                    bars[m].innerHTML = SRE.toolbar!.html();
                 }
             }
         };

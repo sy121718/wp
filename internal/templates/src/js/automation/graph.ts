@@ -9,12 +9,46 @@
 //
 // 叫什么名字是历史包袱（它曾经承担渲染），改名会让缓存版本与引用一起漂，故保留。
 
+/** 节点参数：已知字段给具体类型，其余键保留原值。 */
+export interface AutoParams {
+    minutes?: number;
+    template_key?: string;
+    add?: string[];
+    remove?: string[];
+    conditions?: Array<string | { field?: unknown; op?: unknown; value?: unknown }>;
+    mode?: string;
+    variants?: Array<{ id: string; name: string; weight: number }>;
+    url?: string;
+    [key: string]: unknown;
+}
+
+/** 参数解析成功。 */
+export interface ParseParamOk {
+    ok: true;
+    params: AutoParams;
+}
+
+/** 参数解析失败（带一句人话原因）。 */
+export interface ParseParamErr {
+    ok: false;
+    error: string;
+}
+
+/** parseParam 的返回：成功带 params，失败带 error。 */
+export type ParseParamResult = ParseParamOk | ParseParamErr;
+
+/** WEBHOOK_SCHEME_RE 回调地址必须是 https。 */
+const WEBHOOK_SCHEME_RE = /^https:\/\//i;
+
+/** splitList 逗号 / 中文逗号 / 顿号分隔 → 去空白去空项。 */
+const LIST_SEPARATOR_RE = /[，、]/g;
+
 /** readJSON 从页面的 script[type=application/json] 里读数据（服务端注入，避免内联脚本）。 */
-export function readJSON(id, fallback) {
+export function readJSON<T>(id: string, fallback: T): T {
     var el = document.getElementById(id);
     if (!el) { return fallback; }
     try {
-        return JSON.parse(el.textContent || '');
+        return JSON.parse(el.textContent || '') as T;
     } catch (e) {
         return fallback;
     }
@@ -30,7 +64,7 @@ export function readJSON(id, fallback) {
  * 参数提示仍然留在前端：它是「这一格该填什么」的输入提示，不是业务语义，
  * 而服务端的类型表只给到 label / hint 两句。缺条目时渲染空串即可。
  */
-export var PARAM_HINT_FALLBACK = {
+export var PARAM_HINT_FALLBACK: Record<string, string> = {
     trigger: '入口不需要参数。',
     delay: '等待分钟数，例如 1440 表示一天。',
     email: '邮件模板的 template_key。',
@@ -48,7 +82,7 @@ export var PARAM_HINT_FALLBACK = {
  * 返回 { ok, params, error }。**这是唯一一份文本↔参数规则**：侧栏是唯一的文本编辑入口，
  * 不再有「表单页」需要对齐（那个页面已删除）。
  */
-export function parseParam(type, raw) {
+export function parseParam(type: string, raw: string | null | undefined): ParseParamResult {
     var v = (raw || '').trim();
     if (type === 'delay') {
         var n = parseInt(v, 10);
@@ -70,15 +104,15 @@ export function parseParam(type, raw) {
         return { ok: true, params: { conditions: conds } };
     }
     if (type === 'webhook') {
-        if (!/^https:\/\//i.test(v)) { return { ok: false, error: '回调地址必须以 https:// 开头' }; }
+        if (!WEBHOOK_SCHEME_RE.test(v)) { return { ok: false, error: '回调地址必须以 https:// 开头' }; }
         return { ok: true, params: { url: v } };
     }
     return { ok: true, params: {} };
 }
 
 /** splitList 逗号 / 中文逗号 / 顿号分隔 → 去空白去空项。 */
-export function splitList(raw) {
-    return (raw || '').replace(/[，、]/g, ',').split(',')
+export function splitList(raw: string | null | undefined): string[] {
+    return (raw || '').replace(LIST_SEPARATOR_RE, ',').split(',')
         .map(function (s) { return s.trim(); })
         .filter(function (s) { return s !== ''; });
 }

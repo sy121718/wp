@@ -16,26 +16,69 @@
  * 文案一律从 data-msg-* / data-write-* / 面板里的 aria-label 取（服务端按当前语言渲染），
  * 脚本里不写死文案。清单全页唯一（一页只编辑一个商品），查询都用 document 作用域。
  */
-(function (global) {
+
+/** 变体行的一条仓库明细（服务端按 stockId 对账）。 */
+interface VariantStockRow {
+    stockId: string;
+    warehouseId: string;
+    skuCode: string;
+    quantity: number;
+}
+
+/** 提交给服务端的变体行。 */
+interface VariantWriteRow {
+    variantId: string;
+    skuCode: string;
+    optionValues: Record<string, unknown>;
+    stocks?: VariantStockRow[];
+}
+
+/** 预览接口回带的一行（与清单行同形）。 */
+interface VariantPreviewRow {
+    variantId?: string;
+    skuCode?: string;
+    optionValues?: Record<string, unknown>;
+}
+
+/** 明细行上由服务端按语言渲染的提示文案。 */
+interface VariantStockI18n {
+    qtyLabel: string;
+    untracked: string;
+    unlimited: string;
+    remove: string;
+    duplicate: string;
+}
+
+/** 预览接口的 JSON 回执（只读取本表消费的字段）。 */
+interface VariantPreviewBody {
+    code?: number;
+    message?: string;
+    data?: { rows?: VariantPreviewRow[] };
+}
+
+(function (global: WBUITemplatesHost) {
     'use strict';
 
-    function variantListBody() {
+    // 本脚本用到基座的控件登记与轻提示，收窄到公共控件树的完整形状。
+    var ui = global.WBUI as WBUIRuntime | undefined;
+
+    function variantListBody(): Element | null {
         return global.document.querySelector('[data-variant-list]');
     }
 
-    function variantRowEls() {
-        return Array.prototype.slice.call(global.document.querySelectorAll('[data-variant-row]'));
+    function variantRowEls(): HTMLElement[] {
+        return Array.from(global.document.querySelectorAll<HTMLElement>('[data-variant-row]'));
     }
 
     // stocksRowOf 取某个变体行后面那一行仓库明细（结构见 product_edit.html 的 data-variant-stocks-row）。
-    function stocksRowOf(tr) {
+    function stocksRowOf(tr: Element | null): HTMLElement | null {
         var next = tr ? tr.nextElementSibling : null;
-        return next && next.hasAttribute('data-variant-stocks-row') ? next : null;
+        return next instanceof HTMLElement && next.hasAttribute('data-variant-stocks-row') ? next : null;
     }
 
     // 清单里每行的 option_values（规范化 JSON 文本）：原样回传给预览接口做去重判据。
-    function variantListOptionValues() {
-        var out = [];
+    function variantListOptionValues(): string[] {
+        var out: string[] = [];
         variantRowEls().forEach(function (tr) {
             var raw = tr.getAttribute('data-option-values');
             if (raw) { out.push(raw); }
@@ -47,30 +90,30 @@
 
     // catalogOptions 把整页一份的候选（<template data-stock-catalog>）复制成新节点。
     // 按 template 取而不是各页内联候选：一个 200 变体的商品按行渲候选会渲出几万个 <option>。
-    function catalogOptions() {
-        var tpl = global.document.querySelector('[data-stock-catalog]');
+    function catalogOptions(): Element[] {
+        var tpl = global.document.querySelector<HTMLTemplateElement>('[data-stock-catalog]');
         if (!tpl || !tpl.content) { return []; }
-        return Array.prototype.slice.call(tpl.content.querySelectorAll('optgroup'));
+        return Array.from(tpl.content.querySelectorAll('optgroup'));
     }
 
-    function fillStockSelect(panel) {
-        var sel = panel.querySelector('[data-stock-add-select]');
+    function fillStockSelect(panel: Element): void {
+        var sel = panel.querySelector<HTMLSelectElement>('[data-stock-add-select]');
         if (!sel || sel.getAttribute('data-filled') === '1') { return; }
         var groups = catalogOptions();
         if (!groups.length) { return; }
-        groups.forEach(function (g) { sel.appendChild(g.cloneNode(true)); });
+        groups.forEach(function (g) { sel!.appendChild(g.cloneNode(true)); });
         sel.setAttribute('data-filled', '1');
     }
 
     // stockPanelOf 取「某个变体行」的明细面板（不存在则返回 null）。
-    function stockPanelOf(tr) {
+    function stockPanelOf(tr: Element | null): Element | null {
         var row = stocksRowOf(tr);
         return row ? row.querySelector('[data-stock-panel]') : null;
     }
 
     // stockRowHTML 一条明细行的骨架。下标由 ensureStockIndex 全量重排，不在这里写死 ——
     // 删掉中间一行之后，写死的下标会让两行撞号（服务端按重复拒掉）。
-    function stockRowHTML(opt, i18n) {
+    function stockRowHTML(opt: HTMLOptionElement, i18n: VariantStockI18n): HTMLElement {
         // 不跟踪（无限）的行数量框留空 + 提示「无限」：填数字等于把它改成跟踪并校准到该数，
         // 留空 = 一动不动。表单里「空」与「0」必须是两件事（0 = 这批货卖光了）。
         var tracked = opt.getAttribute('data-track') === '1';
@@ -107,7 +150,7 @@
         return row;
     }
 
-    function ensureStockGroup(panel, opt) {
+    function ensureStockGroup(panel: Element, opt: HTMLOptionElement): Element | null {
         var groups = panel.querySelector('[data-stock-groups]');
         if (!groups) { return null; }
         var warehouseID = opt.getAttribute('data-warehouse-id') || '';
@@ -123,7 +166,7 @@
         // 组头的仓名从 optgroup 的 label 取（服务端已按「仓名（仓码）」拼好）。
         var label = '';
         var og = opt.closest('optgroup');
-        if (og && og.getAttribute('label')) { label = og.getAttribute('label'); }
+        if (og && og.getAttribute('label')) { label = og.getAttribute('label') || ''; }
         var name = global.document.createElement('span');
         name.className = 'stock-group-name'; name.textContent = label || warehouseID;
         head.appendChild(name);
@@ -136,13 +179,13 @@
         return group;
     }
 
-    function toggleStockEmpty(panel) {
-        var empty = panel.querySelector('[data-stock-empty]');
+    function toggleStockEmpty(panel: Element): void {
+        var empty = panel.querySelector<HTMLElement>('[data-stock-empty]');
         if (!empty) { return; }
         empty.hidden = !!panel.querySelector('[data-stock-row]');
     }
 
-    function stocksI18n(panel) {
+    function stocksI18n(panel: Element): VariantStockI18n {
         return {
             qtyLabel: panel.getAttribute('data-i18n-qty') || '',
             untracked: panel.getAttribute('data-i18n-untracked') || '',
@@ -152,23 +195,23 @@
         };
     }
 
-    function addStockRow(panel, opt) {
+    function addStockRow(panel: Element, opt: HTMLOptionElement): void {
         var group = ensureStockGroup(panel, opt);
         if (!group) { return; }
         var rows = group.querySelector('[data-stock-rows]');
         var warehouseID = opt.getAttribute('data-warehouse-id') || '';
         var sku = opt.getAttribute('data-sku-code') || '';
-        var duplicated = Array.prototype.some.call(panel.querySelectorAll('[data-stock-row]'), function (el) {
+        var duplicated = Array.from(panel.querySelectorAll('[data-stock-row]')).some(function (el) {
             return el.getAttribute('data-warehouse-id') === warehouseID && el.getAttribute('data-sku-code') === sku;
         });
         if (duplicated) {
             // 同一个仓同一个 SKU 在库里只有一行：重复添加在服务端会被拒（ErrVariantStockDuplicated），
             // 在客户端就把它挡住，并说清怎么办 —— 改数量即可，不用再加一行。
             var tip = stocksI18n(panel).duplicate;
-            if (tip && global.WBUI && global.WBUI.toast) { global.WBUI.toast(tip, { type: 'error' }); }
+            if (tip && ui && ui.toast) { ui.toast(tip, { type: 'error' }); }
             return;
         }
-        rows.appendChild(stockRowHTML(opt, stocksI18n(panel)));
+        if (rows) { rows.appendChild(stockRowHTML(opt, stocksI18n(panel))); }
         toggleStockEmpty(panel);
     }
 
@@ -182,14 +225,14 @@
     // 折叠状态也照提交：面板内容就是服务端渲染的那份真相，没编辑过时提交等于原样回传
     //（服务端按目标值比较，数量没变就不写库）。若只在展开时提交，「删了一条又收起」
     // 的改动就会静默丢失。
-    function stocksOf(tr) {
+    function stocksOf(tr: Element | null): VariantStockRow[] | null {
         var row = stocksRowOf(tr);
         if (!row) { return null; }
         var panel = row.querySelector('[data-stock-panel]');
         if (!panel || panel.getAttribute('data-stocks-known') !== '1') { return null; }
-        var out = [];
-        Array.prototype.forEach.call(panel.querySelectorAll('[data-stock-row]'), function (el) {
-            var qty = el.querySelector('[data-stock-qty]');
+        var out: VariantStockRow[] = [];
+        Array.from(panel.querySelectorAll('[data-stock-row]')).forEach(function (el) {
+            var qty = el.querySelector<HTMLInputElement>('[data-stock-qty]');
             var raw = qty ? String(qty.value).trim() : '';
             // 空 = 不动（服务端按目标值比较，不跟踪行当前值恒 0，于是这一行整行跳过）。
             // 只有真的写了数字才提交该数字 —— 空与 0 在作数上不同。
@@ -206,13 +249,13 @@
     // variantRows 把清单 DOM 组装成服务端的 rows（顺序即期望顺序）：
     // variantId 为空 = 新增行；skuCode 是用户可编辑的那一格；optionValues 原样回传；
     // stocks 只在明细行被打开过（或已渲染出内容）时带上 —— 见 stocksOf。
-    function variantRows() {
-        var rows = [];
+    function variantRows(): VariantWriteRow[] {
+        var rows: VariantWriteRow[] = [];
         variantRowEls().forEach(function (tr) {
-            var sku = tr.querySelector('[data-variant-sku]');
-            var opts = {};
+            var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
+            var opts: Record<string, unknown> = {};
             try { opts = JSON.parse(tr.getAttribute('data-option-values') || '{}') || {}; } catch (err) { opts = {}; }
-            var row = {
+            var row: VariantWriteRow = {
                 variantId: tr.getAttribute('data-variant-id') || '',
                 skuCode: sku ? sku.value : '',
                 optionValues: opts
@@ -224,18 +267,20 @@
         return rows;
     }
 
-    function appendVariantRows(rows) {
-        var body = variantListBody();
-        var tpl = global.document.querySelector('[data-variant-row-tpl]');
+    function appendVariantRows(rows: VariantPreviewRow[]): void {
+        // const 声明让判空收窄在回调里继续成立（var 不会跨闭包保留收窄）。
+        const body = variantListBody();
+        const tpl = global.document.querySelector<HTMLTemplateElement>('[data-variant-row-tpl]');
         if (!body || !tpl) { return; }
         rows.forEach(function (row) {
-            var frag = tpl.content.cloneNode(true);
+            var frag = tpl.content.cloneNode(true) as DocumentFragment;
             var tr = frag.querySelector('tr');
             if (!tr) { return; }
             tr.setAttribute('data-option-values', JSON.stringify(row.optionValues || {}));
             var spec = tr.querySelector('[data-cell-spec]');
-            if (spec) { spec.textContent = global.WBProductDisplay.formatSpec(row.optionValues, global.WBProductDisplay.attributes); }
-            var sku = tr.querySelector('[data-variant-sku]');
+            var display = global.WBProductDisplay;
+            if (spec && display) { spec.textContent = display.formatSpec(row.optionValues, display.attributes); }
+            var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
             if (sku) { sku.value = row.skuCode || ''; }
             body.appendChild(frag);
             var added = body.lastElementChild;
@@ -246,10 +291,10 @@
 
     // 空态行：有行时隐藏。hidden 之外再给一次行内 display —— 页面样式里若给行设过
     // display，UA 的 [hidden] 规则会被盖掉（.btn 与 [hidden] 的同一个坑）。
-    function hideVariantEmptyRow() {
+    function hideVariantEmptyRow(): void {
         var body = variantListBody();
         if (!body) { return; }
-        var empty = body.querySelector('[data-variant-empty]');
+        var empty = body.querySelector<HTMLElement>('[data-variant-empty]');
         if (!empty) { return; }
         var hasRow = !!body.querySelector('[data-variant-row]');
         if (hasRow) {
@@ -261,14 +306,16 @@
         }
     }
 
-    function setGenerateStatus(text) {
-        global.document.querySelectorAll('[data-generate-status]').forEach(function (box) {
+    function setGenerateStatus(text: string): void {
+        global.document.querySelectorAll<HTMLElement>('[data-generate-status]').forEach(function (box) {
             box.textContent = text || '';
         });
     }
 
     global.document.addEventListener('click', function (e) {
-        var remove = e.target.closest('[data-variant-remove]');
+        var target = e.target;
+        if (!(target instanceof Element)) { return; }
+        var remove = target.closest<HTMLElement>('[data-variant-remove]');
         if (remove) {
             var tr = remove.closest('[data-variant-row]');
             if (tr) {
@@ -279,7 +326,7 @@
             hideVariantEmptyRow();
             return;
         }
-        var toggle = e.target.closest('[data-variant-stocks-toggle]');
+        var toggle = target.closest<HTMLElement>('[data-variant-stocks-toggle]');
         if (toggle) {
             var owner = toggle.closest('[data-variant-row]');
             var row = stocksRowOf(owner);
@@ -295,17 +342,17 @@
             }
             return;
         }
-        var addStock = e.target.closest('[data-stock-add]');
+        var addStock = target.closest<HTMLElement>('[data-stock-add]');
         if (addStock) {
             var stockPanel = addStock.closest('[data-stock-panel]');
-            var sel = stockPanel ? stockPanel.querySelector('[data-stock-add-select]') : null;
+            var sel = stockPanel ? stockPanel.querySelector<HTMLSelectElement>('[data-stock-add-select]') : null;
             var opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
             if (!opt || !opt.value) { return; }
-            addStockRow(stockPanel, opt);
-            sel.selectedIndex = 0;
+            if (stockPanel) { addStockRow(stockPanel, opt); }
+            sel!.selectedIndex = 0;
             return;
         }
-        var removeStock = e.target.closest('[data-stock-remove]');
+        var removeStock = target.closest<HTMLElement>('[data-stock-remove]');
         if (removeStock) {
             var el = removeStock.closest('[data-stock-row]');
             var group = el ? el.closest('[data-stock-group]') : null;
@@ -316,17 +363,17 @@
             if (ownerPanel) { toggleStockEmpty(ownerPanel); }
             return;
         }
-        var trigger = e.target.closest('[data-generate-selected], [data-generate-all]');
+        var trigger = target.closest<HTMLElement>('[data-generate-selected], [data-generate-all]');
         if (!trigger) { return; }
-        var box = trigger.closest('[data-variant-generate]');
+        const box = trigger.closest<HTMLElement>('[data-variant-generate]');
         if (!box) { return; }
         var fd = new FormData();
         fd.append('projectId', box.getAttribute('data-project') || '');
         fd.append('productId', box.getAttribute('data-product') || '');
-        var warehouse = box.querySelector('[data-generate-warehouse]');
+        var warehouse = box.querySelector<HTMLInputElement>('[data-generate-warehouse]');
         fd.append('warehouseId', warehouse ? warehouse.value : '');
         if (!trigger.hasAttribute('data-generate-all')) {
-            box.querySelectorAll('input[type=checkbox][name^="attr:"]:checked').forEach(function (cb) {
+            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][name^="attr:"]:checked').forEach(function (cb) {
                 fd.append(cb.name, cb.value);
             });
         }
@@ -337,7 +384,7 @@
             headers: { 'X-CSRF-Token': box.getAttribute('data-csrf') || '' },
             body: fd
         }).then(function (res) {
-            return res.json().catch(function () { return null; });
+            return res.json().catch(function () { return null; }) as Promise<VariantPreviewBody | null>;
         }).then(function (data) {
             if (!data || data.code !== 200) {
                 var reason = data && data.message ? data.message : '';
@@ -358,7 +405,7 @@
 
     // 克隆进 DOM 的明细行：候选下拉要在打开时才填（见 fillStockSelect），
     // 这里只做一次性标记，避免 WBUI.scan 重扫时重复处理。
-    function enhanceStocksRow(tr) {
+    function enhanceStocksRow(tr: Element): void {
         var row = stocksRowOf(tr);
         if (!row) { return; }
         var panel = row.querySelector('[data-stock-panel]');
@@ -366,10 +413,11 @@
     }
 
     // WBUI 控件登记：整页扫描与 htmx 局部替换后都会跑一遍（详见 ui/_util.js 的 scan）。
-    if (global.WBUI && global.WBUI.register) {
-        global.WBUI.register(function (scope) {
-            (scope || global.document).querySelectorAll('[data-variant-row]').forEach(function (tr) {
-                if (!global.WBUI.markOnce(tr, 'VariantStocks')) { return; }
+    const runtime = ui as WBUIRuntime | undefined;
+    if (runtime && runtime.register) {
+        runtime.register(function (scope) {
+            (scope || global.document).querySelectorAll<HTMLElement>('[data-variant-row]').forEach(function (tr) {
+                if (!runtime.markOnce(tr, 'VariantStocks')) { return; }
                 enhanceStocksRow(tr);
             });
         });
@@ -377,10 +425,13 @@
 
     // rows 由清单 DOM 组装（不是表单控件），基座收不到 —— 用它的 builder 逃生舱补上。
     // 通过唯一写基座登记清单组装器。
-    function variantRowsBuilder(form, submitter, payload) {
-        payload.rows = variantRows();
-        return payload;
+    //
+    // 注意：基座当前按 builder(form, submitter) 调用，未传 payload；第三个参数是
+    // 行为测试约定的入参。这里如实保留旧函数形状，不自行补一个空对象（那会改变运行行为）。
+    function variantRowsBuilder(_form: HTMLFormElement, _submitter?: Element | null, payload?: Record<string, unknown>): Record<string, unknown> {
+        payload!.rows = variantRows();
+        return payload!;
     }
 
-    global.WBUI.writeBase.registerPayloadBuilder('product-variant-rows', variantRowsBuilder);
-})(window);
+    ui!.writeBase!.registerPayloadBuilder('product-variant-rows', variantRowsBuilder);
+})(window as WBUITemplatesHost);

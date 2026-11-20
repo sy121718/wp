@@ -14,19 +14,29 @@
   function hasRichMarkup(src) {
     return TAG_RE.test(String(src == null ? "" : src));
   }
+  var AMP_RE = /&/g;
+  var LT_RE = /</g;
+  var GT_RE = />/g;
+  var DQUOTE_RE = /"/g;
+  var SQUOTE_RE = /'/g;
   function escapeHTML(src) {
-    return String(src == null ? "" : src).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&#34;").replace(/'/g, "&#39;");
+    return String(src == null ? "" : src).replace(AMP_RE, "&amp;").replace(LT_RE, "&lt;").replace(GT_RE, "&gt;").replace(DQUOTE_RE, "&#34;").replace(SQUOTE_RE, "&#39;");
   }
+  var CRLF_RE = /\r\n/g;
+  var CR_RE = /\r/g;
+  var PARAGRAPH_SPLIT_RE = /\n[ \t]*\n+/;
+  var BLOCK_TRIM_RE = /^[ \t\n]+|[ \t\n]+$/g;
+  var NEWLINE_RE = /\n/g;
   function plainTextToHTML(src) {
-    var s = String(src == null ? "" : src).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-    var blocks = s.split(/\n[ \t]*\n+/);
+    var s = String(src == null ? "" : src).replace(CRLF_RE, "\n").replace(CR_RE, "\n");
+    var blocks = s.split(PARAGRAPH_SPLIT_RE);
     var out = [];
     for (var i = 0; i < blocks.length; i++) {
-      var block = blocks[i].replace(/^[ \t\n]+|[ \t\n]+$/g, "");
+      var block = blocks[i].replace(BLOCK_TRIM_RE, "");
       if (!block) {
         continue;
       }
-      out.push("<p>" + escapeHTML(block).replace(/\n/g, "<br>") + "</p>");
+      out.push("<p>" + escapeHTML(block).replace(NEWLINE_RE, "<br>") + "</p>");
     }
     return out.join("");
   }
@@ -58,6 +68,8 @@
       return null;
     }
   }
+  var BLANK_LINE_RUN_RE = /\n{3,}/g;
+  var EDGE_NEWLINES_RE = /^\n+|\n+$/g;
   function toPlainText(html) {
     var holder = document.createElement("div");
     holder.innerHTML = String(html == null ? "" : html);
@@ -65,7 +77,7 @@
     for (var i = 0; i < blocks.length; i++) {
       blocks[i].appendChild(document.createTextNode("\n"));
     }
-    return String(holder.textContent || "").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+    return String(holder.textContent || "").replace(BLANK_LINE_RUN_RE, "\n\n").replace(EDGE_NEWLINES_RE, "");
   }
   function focusEnd(el) {
     if (!el) {

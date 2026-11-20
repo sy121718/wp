@@ -2,25 +2,27 @@
 (function() {
   "use strict";
   document.addEventListener("wbui:drawer-open", function(e) {
-    var body = e.detail && e.detail.body;
-    if (!body) return;
-    applyParentFilter(body);
+    var body = e.detail;
+    if (!body || !body.body) return;
+    applyParentFilter(body.body);
   });
   function applyParentFilter(scope) {
-    var typeSel = scope.querySelector('select[name="type"]');
-    var parentSel = scope.querySelector('select[name="parent_id"]');
-    if (!typeSel || !parentSel) return;
-    function filter() {
+    var rawTypeSel = scope.querySelector('select[name="type"]');
+    var rawParentSel = scope.querySelector('select[name="parent_id"]');
+    if (!rawTypeSel || !rawParentSel) return;
+    var typeSel = rawTypeSel;
+    var parentSel = rawParentSel;
+    var filter = function() {
       var t = parseInt(typeSel.value, 10);
       var allow = t === 1 ? ["1"] : t === 3 ? ["2"] : ["1", "2"];
       Array.prototype.forEach.call(parentSel.querySelectorAll("option"), function(o) {
         if (o.value === "0") return;
-        var ok = o.getAttribute("data-self") !== "1" && allow.indexOf(o.getAttribute("data-type")) >= 0;
+        var ok = o.getAttribute("data-self") !== "1" && allow.indexOf(o.getAttribute("data-type") || "") >= 0;
         o.hidden = !ok;
         o.disabled = !ok;
         if (!ok && o.selected) parentSel.value = "0";
       });
-    }
+    };
     typeSel.addEventListener("change", filter);
     filter();
   }
@@ -28,6 +30,7 @@
     var rail = document.querySelector(".rail");
     var subnav = document.querySelector(".subnav");
     if (!rail) return;
+    const railEl = rail;
     var mobileNav = window.matchMedia("(max-width: 1023px)");
     var pinned = document.body.classList.contains("sidebar-pinned") || document.cookie.indexOf("sidebar_pinned=1") >= 0;
     function setCookie(name, value) {
@@ -53,9 +56,9 @@
       }
       setCookie("sidebar_pinned", pinned ? "1" : "0");
     }
-    var current = (document.querySelector(".subnav-group.is-active") || {}).dataset;
-    var currentKey = current ? current.group : null;
-    rail.addEventListener("click", function(e) {
+    var activeGroup = document.querySelector(".subnav-group.is-active");
+    var currentKey = activeGroup ? activeGroup.dataset.group : null;
+    railEl.addEventListener("click", function(e) {
       var btn = e.target.closest(".rail-btn[data-group]");
       if (!btn) return;
       if (!document.querySelector(".subnav")) {
@@ -70,7 +73,7 @@
         return;
       }
       currentKey = key;
-      Array.prototype.forEach.call(rail.querySelectorAll(".rail-btn"), function(b) {
+      Array.prototype.forEach.call(railEl.querySelectorAll(".rail-btn"), function(b) {
         b.classList.toggle("is-active", b === btn);
       });
       Array.prototype.forEach.call(document.querySelectorAll(".subnav-group"), function(g) {
@@ -120,8 +123,9 @@
     applyPin();
   })();
   (function initNavDrawer() {
-    var toggle = document.getElementById("navToggle");
-    if (!toggle) return;
+    var rawToggle = document.getElementById("navToggle");
+    if (!rawToggle) return;
+    const toggle = rawToggle;
     var scrim = document.querySelector("[data-nav-scrim]");
     var mq = window.matchMedia("(max-width: 1023px)");
     function label(key, fallback) {
@@ -184,12 +188,13 @@
     if (r.right > window.innerWidth - 8) host.setAttribute("data-align", "end");
   }
   document.addEventListener("click", function(e) {
-    var host = e.target && e.target.closest ? e.target.closest(".help") : null;
+    var target = e.target;
+    var host = target && target.closest ? target.closest(".help") : null;
     if (!host) {
       closeAll(null);
       return;
     }
-    if (!e.target.closest(".help-btn")) {
+    if (!target.closest(".help-btn")) {
       closeAll(host);
       return;
     }
@@ -208,15 +213,18 @@
     if (e.key === "Escape" || e.key === "Esc") closeAll(null);
   });
   document.addEventListener("focusin", function(e) {
-    var host = e.target && e.target.closest ? e.target.closest(".help") : null;
+    var target = e.target;
+    var host = target && target.closest ? target.closest(".help") : null;
     closeAll(host);
   });
   document.addEventListener("mouseover", function(e) {
-    var host = e.target && e.target.closest ? e.target.closest(".help") : null;
+    var target = e.target;
+    var host = target && target.closest ? target.closest(".help") : null;
     if (!host || host.dataset.helpAligned) return;
     host.dataset.helpAligned = "1";
+    const aligned = host;
     requestAnimationFrame(function() {
-      align(host);
+      align(aligned);
     });
   });
   window.addEventListener("resize", function() {
@@ -228,7 +236,7 @@
   function refresh(el) {
     var out = document.querySelector('[data-counter-out="' + el.id + '"]');
     if (!out) return;
-    var max = parseInt(el.getAttribute("data-counter"), 10) || 0;
+    var max = parseInt(el.getAttribute("data-counter") || "", 10) || 0;
     var n = (el.value || "").length;
     var tpl = out.getAttribute("data-counter-template") || "{n} / {max}";
     out.textContent = tpl.replace("{n}", String(n)).replace("{max}", String(max));
@@ -239,7 +247,9 @@
     if (t && t.hasAttribute && t.hasAttribute("data-counter")) refresh(t);
   });
   document.addEventListener("wbui:drawer-open", function() {
-    Array.prototype.forEach.call(document.querySelectorAll("[data-counter]"), refresh);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-counter]"), function(el) {
+      refresh(el);
+    });
   });
 })();
 (function() {
@@ -279,7 +289,9 @@
     if (t && t.hasAttribute && t.hasAttribute("data-filter-input")) applyFilter(t);
   });
   document.addEventListener("wbui:drawer-open", function() {
-    Array.prototype.forEach.call(document.querySelectorAll("[data-filter-input]"), applyFilter);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter-input]"), function(el) {
+      applyFilter(el);
+    });
   });
 })();
 (function() {
@@ -420,15 +432,16 @@
     });
   }
   document.addEventListener("click", function(e) {
-    var root = rootOf(e.target);
+    var target = e.target;
+    var root = rootOf(target);
     if (root) {
-      if (closest(e.target, "[data-panel-preview-close]")) {
+      if (closest(target, "[data-panel-preview-close]")) {
         e.preventDefault();
         close(root);
         focusTrigger(root);
         return;
       }
-      if (closest(e.target, "[data-panel-preview-toggle]")) {
+      if (closest(target, "[data-panel-preview-toggle]")) {
         e.preventDefault();
         if (root.classList.contains("is-pinned")) {
           close(root);

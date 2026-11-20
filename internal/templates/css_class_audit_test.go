@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/staticasset"
 )
 
 var (
@@ -473,14 +475,33 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
 	})
 	tplFiles = append(tplFiles, editorTplFiles...)
-	var jsFiles []string
+	// JS 使用侧语料取**作者代码**：产物由 esbuild 重新排版并丢弃注释，
+	// 有些类名只出现在控件头部的签约说明里（如 mediafield.ts 的标记示例），
+	// 扫产物会把它们误报成死样式。已迁 TS 的读 .ts 源，树外/生成物退回产物。
+	// 未迁 TS 时不改变口径：仍是「模板 + JS 文本」的 token 边界出现。
+	type auditJS struct {
+		key  string
+		text string
+	}
+	var jsFiles []auditJS
 	jsErr := fs.WalkDir(assets, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
 		if strings.HasPrefix(p, "js/") && strings.HasSuffix(p, ".js") &&
 			!strings.HasSuffix(p, ".min.js") && !strings.HasSuffix(p, ".test.cjs") {
-			jsFiles = append(jsFiles, p)
+			text, ok := assetSrc[p]
+			if !ok {
+				text = readFile(t, p)
+			}
+			if tsRel, migrated := staticasset.SourceOf(p); migrated {
+				if b, rerr := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(tsRel))); rerr == nil {
+					text = string(b)
+				} else if !os.IsNotExist(rerr) {
+					return rerr
+				}
+			}
+			jsFiles = append(jsFiles, auditJS{key: p, text: text})
 		}
 		return nil
 	})
@@ -488,16 +509,14 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历 JS 资产失败: %v", jsErr)
 	}
 
-	readAudit := func(p string) string {
-		if src, ok := assetSrc[p]; ok {
-			return src
-		}
-		return readFile(t, p)
-	}
-
-	for _, p := range append(append([]string{}, tplFiles...), jsFiles...) {
-		src := readAudit(p)
+	for _, tpl := range tplFiles {
+		src := readFile(t, tpl)
 		for _, tok := range reAuditLooseToken.FindAllString(src, -1) {
+			f.looseTokens[tok] = true
+		}
+	}
+	for _, js := range jsFiles {
+		for _, tok := range reAuditLooseToken.FindAllString(js.text, -1) {
 			f.looseTokens[tok] = true
 		}
 	}
@@ -541,9 +560,9 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 			}
 		}
 	}
-	for _, p := range jsFiles {
-		r := p
-		lines := strings.Split(readAudit(p), "\n")
+	for _, js := range jsFiles {
+		r := js.key
+		lines := strings.Split(js.text, "\n")
 		for i, line := range lines {
 			for _, m := range reAuditClassAttr.FindAllStringSubmatch(line, -1) {
 				auditClassValue(m[1], true, r, i+1, line, f)

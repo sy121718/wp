@@ -30,21 +30,32 @@
  * 事件（自 dialog 冒泡，可挂在 document 上）：
  *   wbui:modal-open / wbui:modal-close   detail { dialog, id }
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    // get 按 id 或按元素取弹窗。
-    function get(ref) {
-        if (!ref) { return null; }
-        if (typeof ref === 'string') { return document.getElementById(ref); }
-        return ref.tagName ? ref : null;
+    // 弹窗元素：自带 showModal / close 与打开前记住的触发者。
+    interface ModalDialog extends HTMLDialogElement {
+        /** 关闭后要把焦点还回去的元素。 */
+        __wbuiOpener?: HTMLElement | null;
     }
 
-    function emit(dlg, kind) {
+    // elementOf 事件目标收窄：只有 Element 才有 closest。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
+    }
+
+    // get 按 id 或按元素取弹窗。
+    function get(ref: string | Element | null): ModalDialog | null {
+        if (!ref) { return null; }
+        if (typeof ref === 'string') { return document.getElementById(ref) as ModalDialog | null; }
+        return ref instanceof HTMLDialogElement ? (ref as ModalDialog) : null;
+    }
+
+    function emit(dlg: ModalDialog, kind: string) {
         dlg.dispatchEvent(new CustomEvent('wbui:modal-' + kind, {
             bubbles: true,
             detail: { dialog: dlg, id: dlg.id || '' }
@@ -54,23 +65,23 @@
     // focusFirst 打开后落焦。
     // .wbs-trigger 排在原生 select 之前：原生 select 被基座换成自绘触发器后只剩 1×1 的
     // 隐藏元素，聚焦到它上面对用户等于没有焦点（与 ui/index.js 里那条「先扫描再聚焦」同源）。
-    function focusFirst(dlg) {
+    function focusFirst(dlg: ModalDialog) {
         var sel = dlg.getAttribute('data-modal-autofocus');
-        var el = sel ? dlg.querySelector(sel) : null;
-        if (!el) { el = dlg.querySelector('.wbs-trigger'); }
+        var el: HTMLElement | null = sel ? dlg.querySelector<HTMLElement>(sel) : null;
+        if (!el) { el = dlg.querySelector<HTMLElement>('.wbs-trigger'); }
         if (!el) {
-            el = dlg.querySelector('input:not([type=hidden]):not([disabled]), textarea, [href], [tabindex]:not([tabindex="-1"])');
+            el = dlg.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), textarea, [href], [tabindex]:not([tabindex="-1"])');
         }
-        if (!el) { el = dlg.querySelector('button, select'); }
+        if (!el) { el = dlg.querySelector<HTMLElement>('button, select'); }
         if (el && el.focus) { el.focus(); } else if (dlg.focus) { dlg.focus(); }
     }
 
     // enhance 一次性初始化：markOnce 防 htmx 重扫时叠出第二套监听。
-    function enhance(dlg) {
+    function enhance(dlg: ModalDialog) {
         if (!WBUI.markOnce(dlg, 'Modal')) { return; }
         // 静态定位容器由作者指定开关 ID；接入与 data-modal-open 相同的打开路径。
         var triggerID = dlg.getAttribute('data-modal-trigger-id');
-        var trigger = triggerID && document.getElementById(triggerID);
+        var trigger = triggerID ? document.getElementById(triggerID) : null;
         if (trigger) {
             trigger.setAttribute('data-modal-open', dlg.id);
             trigger.setAttribute('aria-controls', dlg.id);
@@ -106,12 +117,14 @@
         });
     }
 
-    function open(ref, opener) {
+    function open(ref: string | Element | null, opener?: Element | null): ModalDialog | null {
         var dlg = get(ref);
         if (!dlg) { return null; }
         enhance(dlg);
         if (dlg.hasAttribute('open')) { return dlg; }
-        dlg.__wbuiOpener = opener || (document.activeElement !== document.body ? document.activeElement : null);
+        var active = document.activeElement;
+        dlg.__wbuiOpener = opener instanceof HTMLElement ? opener
+            : (active instanceof HTMLElement && active !== document.body ? active : null);
         // 先扫描再聚焦：扫描会把弹窗里的原生 select 换成自绘触发器。
         if (WBUI.scan) { WBUI.scan(dlg); }
         if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
@@ -121,7 +134,7 @@
         return dlg;
     }
 
-    function close(ref) {
+    function close(ref: string | Element | null) {
         var dlg = get(ref);
         if (!dlg || !dlg.hasAttribute('open')) { return; }
         if (typeof dlg.close === 'function') {
@@ -135,14 +148,15 @@
 
     // 声明式触发走 document 委托：触发按钮可能是 htmx 换进来的，逐个绑定必漏。
     document.addEventListener('click', function (e) {
-        if (!e.target || !e.target.closest) { return; }
-        var opener = e.target.closest('[data-modal-open]');
-        if (opener) {
+        var target = elementOf(e.target);
+        if (!target) { return; }
+        var openerEl = target.closest('[data-modal-open]');
+        if (openerEl) {
             e.preventDefault();
-            open(opener.getAttribute('data-modal-open'), opener);
+            open(openerEl.getAttribute('data-modal-open'), openerEl);
             return;
         }
-        var closer = e.target.closest('[data-modal-close]');
+        var closer = target.closest('[data-modal-close]');
         if (closer) {
             e.preventDefault();
             close(closer.closest('dialog') || closer.getAttribute('data-modal-close'));
@@ -152,18 +166,19 @@
     // autoOpen 打开声明了 data-modal-auto-open 的弹窗（用一次即摘属性）。
     // 摘属性是必须的：WBUI.scan 在每次 htmx:after:swap 后都会重跑这个注册回调，
     // 留着属性等于「用户关一次、下一次局部刷新又给他弹回来」。
-    function autoOpen(dlg) {
+    function autoOpen(dlg: ModalDialog) {
         if (!dlg.hasAttribute('data-modal-auto-open')) { return; }
         dlg.removeAttribute('data-modal-auto-open');
         open(dlg);
     }
 
     WBUI.register(function (scope) {
-        WBUI.each(WBUI.$$('[data-modal]', scope || document), function (dlg) {
+        WBUI.each(WBUI.$$<HTMLDialogElement>('[data-modal]', scope || document), function (el) {
+            var dlg = el as ModalDialog;
             enhance(dlg);
             autoOpen(dlg);
         });
     });
 
     WBUI.modal = { open: open, close: close };
-})(window);
+})(window as WBUIGlobalHost);

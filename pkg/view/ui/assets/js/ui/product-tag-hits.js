@@ -5,7 +5,9 @@
   function text(root, selector, value) {
     root.querySelector(selector).textContent = value == null ? "" : String(value);
   }
-  function render(panel, data, state) {
+  function render(panel, rawData, rawState) {
+    var data = rawData;
+    var state = rawState;
     text(panel, "[data-tag-name]", data.tagName);
     text(panel, "[data-tag-total]", panel.getAttribute("data-hit-text").replace(/\{count\}/g, String(data.total)));
     var rows = panel.querySelector("[data-tag-rows]");
@@ -22,7 +24,7 @@
     var to = data.items.length ? from + data.items.length - 1 : 0;
     var values = [data.total, from, to];
     text(panel, "[data-tag-page-info]", panel.getAttribute("data-page-info").replace(/%s/g, function() {
-      return values.shift();
+      return String(values.shift());
     }));
     panel.querySelector('[data-tag-page="-1"]').disabled = data.page <= 1;
     panel.querySelector('[data-tag-page="1"]').disabled = data.page * data.pageSize >= data.total;
@@ -33,7 +35,7 @@
     panel.querySelector("[data-tag-result]").hidden = false;
   }
   function load(id, project, page, size) {
-    var panel = document.querySelector("[data-product-tag-panel]");
+    const panel = document.querySelector("[data-product-tag-panel]");
     if (!panel) return;
     if (active) active.abort.abort();
     var state = { id, project, page, size: size || 20, abort: new AbortController() };
@@ -43,7 +45,7 @@
     panel.querySelector("[data-tag-result]").hidden = true;
     var status = panel.querySelector("[data-tag-status]");
     status.hidden = true;
-    var query = new URLSearchParams({ id, projectId: project, page, size: state.size });
+    var query = new URLSearchParams({ id, projectId: project, page: String(page), size: String(state.size) });
     fetch("/api/product/tag/products?" + query.toString(), { credentials: "same-origin", redirect: "error", signal: state.abort.signal, headers: { "Accept": "application/json" } }).then(function(response) {
       if (!(response.headers.get("content-type") || "").includes("application/json")) throw new Error(panel.getAttribute("data-failed"));
       return response.json().then(function(payload) {
@@ -67,12 +69,13 @@
     });
   }
   document.addEventListener("click", function(event) {
-    var trigger = event.target.closest("[data-product-tag-hits]");
+    var target = event.target;
+    var trigger = target.closest("[data-product-tag-hits]");
     if (trigger) {
       load(trigger.getAttribute("data-product-tag-hits"), trigger.getAttribute("data-project-id"), 1, 20);
       return;
     }
-    var next = event.target.closest("[data-tag-page]");
+    var next = target.closest("[data-tag-page]");
     if (next && active && !next.disabled) load(active.id, active.project, active.page + Number(next.getAttribute("data-tag-page")), active.size);
   });
   global.WBUI.productTagHits = { render };

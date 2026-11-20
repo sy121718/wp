@@ -27,8 +27,14 @@ const builders = {};
 // 只实现脚本实际用到的三件事：querySelector / querySelectorAll / 属性与 value。
 // 不去模拟完整 DOM：桩越厚，测试越容易变成"测桩"而不是测组装逻辑。
 
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄行元素
+// （浏览器里恒存在），桩必须挂在同名构造链上，沙箱也要注入这些构造函数。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
+
 function el(props) {
-    const self = {
+    const self = Object.setPrototypeOf({
         value: props.value,
         content: props.content,
         _attrs: props.attrs || {},
@@ -52,7 +58,7 @@ function el(props) {
         cloneNode() {
             return el(props);
         }
-    };
+    }, DomHTMLElement.prototype);
     return self;
 }
 
@@ -88,7 +94,7 @@ function install({ rows = [], stockRows = {} } = {}) {
         // 这里只吞掉注册 —— 本文件测的是组装形状，不是事件路由。
         addEventListener() {},
         createElement() {
-            return {style: {}, setAttribute() {}, appendChild() {}, querySelector() { return null; }};
+            return Object.setPrototypeOf({style: {}, setAttribute() {}, appendChild() {}, querySelector() { return null; }}, DomHTMLElement.prototype);
         },
         querySelector() {
             return null;
@@ -114,7 +120,7 @@ function install({ rows = [], stockRows = {} } = {}) {
             }
         }}
     };
-    vm.runInNewContext(fs.readFileSync(__dirname + '/product_variant_write.js', 'utf8'), {window: win});
+    vm.runInNewContext(fs.readFileSync(__dirname + '/product_variant_write.js', 'utf8'), {Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement, window: win});
     return win;
 }
 

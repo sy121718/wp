@@ -12,7 +12,7 @@
  * 上传与选择**只走媒体库**：本文件不持有文件输入，入口是 WBUI.openMediaPicker（fileType='all'）。
  * 非图片文件要先在媒体库里传好 —— 与图片那条路径同一条约定。
  */
-(function () {
+(function (): void {
     'use strict';
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
@@ -20,24 +20,32 @@
         return;
     }
 
-    function escapeAttr(v) {
-        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    // 属性值 / 文本节点转义的逐字符匹配（& 必须最先替换）。
+    var AMP_RE = /&/g;
+    var DQUOTE_RE = /"/g;
+    var LT_RE = /</g;
+    var GT_RE = />/g;
+
+    // 属性值转义：只处理会破坏引号包裹的三类字符（& " <）。
+    function escapeAttr(v: unknown): string {
+        return String(v == null ? '' : v).replace(AMP_RE, '&amp;').replace(DQUOTE_RE, '&quot;').replace(LT_RE, '&lt;');
     }
 
-    function escapeText(v) {
-        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // 文本节点转义：& < >。
+    function escapeText(v: unknown): string {
+        return String(v == null ? '' : v).replace(AMP_RE, '&amp;').replace(LT_RE, '&lt;').replace(GT_RE, '&gt;');
     }
 
     SRE.attachment = {
-        insert: function (editor) {
+        insert: function (editor: RichTrixEditorController | null | undefined): void {
             if (!editor) {
                 return;
             }
-            var WBUI = window.WBUI;
+            var WBUI = window.WBUI as WBUIRuntime | undefined;
             if (!WBUI || typeof WBUI.openMediaPicker !== 'function') {
                 return; // 控件基座没加载：装配问题，不弹提示
             }
-            WBUI.openMediaPicker(function (url, item) {
+            WBUI.openMediaPicker!(function (url, item) {
                 if (!url) {
                     return;
                 }

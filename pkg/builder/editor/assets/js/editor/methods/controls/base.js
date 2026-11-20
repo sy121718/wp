@@ -3,31 +3,46 @@ import { wbColorPicker, optionLabel } from "../../core.js";
 import { createMediaField } from "./media-field.js";
 function get(ctx, path) {
   return path.split(".").reduce(function(value, key) {
-    return value == null ? void 0 : value[key];
+    if (value == null) {
+      return void 0;
+    }
+    return value[key];
   }, ctx.node);
 }
 function set(ctx, path, value) {
   var parts = path.split(".");
   var target = ctx.node;
   for (var i = 0; i < parts.length - 1; i++) {
-    if (!target[parts[i]]) target[parts[i]] = {};
+    if (!target[parts[i]]) {
+      target[parts[i]] = {};
+    }
     target = target[parts[i]];
   }
   target[parts[parts.length - 1]] = value;
 }
 function commit(ctx, path, value, after) {
-  if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
+  if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) {
+    return;
+  }
   ctx.self.snapshot();
   set(ctx, path, value);
-  if (after) after(ctx, value);
+  if (after) {
+    after(ctx, value);
+  }
   var linked = ctx.self.applyLinkedFields ? ctx.self.applyLinkedFields(path) : false;
   ctx.self.renderTree();
   ctx.self.renderUI();
-  var nid = typeof ctx.node !== "undefined" && ctx.node && ctx.node.id ? ctx.node.id : "";
-  if (nid) ctx.self.patchCanvas(nid);
-  else ctx.self.refreshCanvas();
-  if (linked && ctx.self.syncInspector) ctx.self.syncInspector();
-  else if (ctx.self.refreshFieldHints) ctx.self.refreshFieldHints();
+  var nid = ctx.node && ctx.node.id ? ctx.node.id : "";
+  if (nid) {
+    ctx.self.patchCanvas(nid);
+  } else {
+    ctx.self.refreshCanvas();
+  }
+  if (linked && ctx.self.syncInspector) {
+    ctx.self.syncInspector();
+  } else if (ctx.self.refreshFieldHints) {
+    ctx.self.refreshFieldHints();
+  }
 }
 function heading(ctx, text) {
   var h = document.createElement("h3");
@@ -49,12 +64,12 @@ function field(ctx, label, path, kind, choices, after, extra) {
     seg.className = "wb-seg";
     var current = get(ctx, path) == null ? "" : String(get(ctx, path));
     var segBtns = [];
-    choices.forEach(function(ch) {
+    (choices || []).forEach(function(ch) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "wb-seg-btn";
       b.textContent = ch[1];
-      b.title = ch[0];
+      b.title = String(ch[0]);
       if (ch[0] === current || !current && ch[2]) b.classList.add("is-active");
       b.addEventListener("click", function() {
         commit(ctx, path, ch[0], after);
@@ -76,7 +91,10 @@ function field(ctx, label, path, kind, choices, after, extra) {
   caption.textContent = label;
   wrap.appendChild(caption);
   if (kind === "select") {
-    wrap.appendChild(window.WBUI.select.create(choices, get(ctx, path) == null ? "" : String(get(ctx, path)), {
+    var pairs = (choices || []).map(function(ch) {
+      return [ch[0], ch[1]];
+    });
+    wrap.appendChild(window.WBUI.select.create(pairs, get(ctx, path) == null ? "" : String(get(ctx, path)), {
       key: path,
       label,
       onChange: function(v) {
@@ -110,29 +128,34 @@ function field(ctx, label, path, kind, choices, after, extra) {
     return;
   }
   var input = document.createElement(kind === "textarea" ? "textarea" : "input");
-  if (kind === "textarea") input.rows = 4;
+  if (kind === "textarea") {
+    input.rows = 4;
+  }
+  var numeric = input;
   if (kind === "number") {
-    input.type = "number";
+    numeric.type = "number";
   }
   if (extra) {
-    if (extra.min !== void 0) input.min = extra.min;
-    if (extra.max !== void 0) input.max = extra.max;
-    if (extra.step !== void 0) input.step = extra.step;
+    if (extra.min !== void 0) numeric.min = String(extra.min);
+    if (extra.max !== void 0) numeric.max = String(extra.max);
+    if (extra.step !== void 0) numeric.step = String(extra.step);
   }
   input.value = get(ctx, path) == null ? "" : String(get(ctx, path));
   input.addEventListener("change", function() {
     var value = input.value;
-    if (kind === "number") value = input.value === "" ? "" : Number(input.value);
+    if (kind === "number") {
+      value = input.value === "" ? "" : Number(input.value);
+    }
     commit(ctx, path, value, after);
   });
   if (kind === "number" && extra && extra.range && extra.min !== void 0 && extra.max !== void 0) {
     var slider = document.createElement("input");
     slider.type = "range";
     slider.className = "wb-range";
-    slider.min = extra.min;
-    slider.max = extra.max;
-    slider.step = extra.step !== void 0 ? extra.step : 1;
-    slider.value = input.value === "" ? extra.min : Number(input.value);
+    slider.min = String(extra.min);
+    slider.max = String(extra.max);
+    slider.step = extra.step !== void 0 ? String(extra.step) : "1";
+    slider.value = input.value === "" ? String(extra.min) : String(Number(input.value));
     var rangeTimer = null;
     var flushRange = function(delay) {
       if (rangeTimer) {
@@ -152,7 +175,7 @@ function field(ctx, label, path, kind, choices, after, extra) {
       flushRange(0);
     });
     input.addEventListener("input", function() {
-      if (input.value !== "" && Number(input.value) >= slider.min && Number(input.value) <= slider.max) {
+      if (input.value !== "" && Number(input.value) >= Number(slider.min) && Number(input.value) <= Number(slider.max)) {
         slider.value = input.value;
       }
     });

@@ -15,8 +15,82 @@
 // nodeOutlets）。本文件不复制那张表：出口名由服务端经 meta.nodeTypes 注入，
 // 前端只按「这个节点类型有哪些出口」渲染圆钮。
 
+import type { AutoParams } from './graph.js';
+
+export type { AutoParams };
+
+/** 节点（画布内部形状）。 */
+export interface AutoNode {
+    key: string;
+    type: string;
+    params: AutoParams;
+    out: Record<string, string>;
+    x: number;
+    y: number;
+}
+
+/** 服务端注入的节点类型。 */
+export interface AutoNodeType {
+    value: string;
+    label?: string;
+    hint?: string;
+    outlets?: string[];
+    disabled?: boolean;
+    disabledReason?: string;
+}
+
+/** 一份图的快照（进撤销栈）。 */
+export interface AutoSnapshot {
+    entry: string;
+    nodes: AutoNode[];
+}
+
+/** 提交给服务端的定义（v2）。 */
+export interface AutoDefinition {
+    schema: 2;
+    entry: string;
+    nodes: Array<{ key: string; type: string; out: Record<string, string>; x: number; y: number; params?: AutoParams }>;
+}
+
+/** 画布状态（唯一真相）。 */
+export interface AutoState {
+    entry: string;
+    nodes: AutoNode[];
+    nodeTypes: AutoNodeType[];
+    past: AutoSnapshot[];
+    future: AutoSnapshot[];
+    lastStamp: number;
+    lastKind: string;
+}
+
+/** createState 的入参。 */
+export interface AutoStateOptions {
+    entry?: string;
+    nodes?: AutoRawNode[];
+    nodeTypes?: AutoNodeType[];
+}
+
+/** 服务端 / 存量数据里的节点（v1 投影也认）。 */
+export interface AutoRawNode {
+    key?: string;
+    type?: string;
+    params?: unknown;
+    out?: Record<string, string>;
+    next?: string;
+    yes?: string;
+    no?: string;
+    x?: number;
+    y?: number;
+}
+
+/** 出边来源：从某个节点的某个出口出发。 */
+export interface AutoFromOutlet {
+    from: string;
+    outlet: string;
+}
+
 /** 出口名表缺省值（服务端没注入时的兜底，与服务端 nodeOutlets 一致）。 */
-var FALLBACK_OUTLETS = {
+var FALLBACK_OUTLETS: Record<string, string[]> = {
     trigger: ['next'],
     delay: ['next'],
     email: ['next'],
@@ -28,17 +102,18 @@ var FALLBACK_OUTLETS = {
 };
 
 /** 没有出口的类型（`end`）：不画圆钮，也不允许连出。 */
-var TERMINAL_TYPES = { end: true };
+var TERMINAL_TYPES: Record<string, boolean> = { end: true };
+
+/** 同类操作 300ms 内合并（拖拽会连续产生几十次 move）。 */
+var HISTORY_MERGE_MS = 300;
+
+/** 撤销栈上限。 */
+var HISTORY_LIMIT = 100;
 
 /**
  * createState 造一份画布状态。
- *
- * @param {object} opts
- *   opts.nodes     节点数组（每项 {key,type,params,out,x,y}）
- *   opts.entry     入口 key
- *   opts.nodeTypes 服务端注入的类型表 [{value,label,hint,outlets,disabled}]
  */
-export function createState(opts) {
+export function createState(opts: AutoStateOptions | null | undefined): AutoState {
     var meta = opts || {};
     return {
         entry: meta.entry || 'n1',
@@ -54,8 +129,8 @@ export function createState(opts) {
 }
 
 /** normalizeNode 把服务端 / 存量数据规整成画布用的形状（不改入参）。 */
-function normalizeNode(n) {
-    var out = {};
+function normalizeNode(n: AutoRawNode): AutoNode {
+    var out: Record<string, string> = {};
     var src = n.out || {};
     // 服务端下发的是 v1 投影（next / yes / no）——画布内部一律用 out。
     Object.keys(src).forEach(function (k) { out[k] = src[k]; });
@@ -74,15 +149,16 @@ function normalizeNode(n) {
     };
 }
 
-function shallow(v) {
-    var dst = {};
+function shallow(v: unknown): AutoParams {
+    var dst: AutoParams = {};
     if (!v || typeof v !== 'object') { return dst; }
-    Object.keys(v).forEach(function (k) { dst[k] = v[k]; });
+    var src = v as Record<string, unknown>;
+    Object.keys(src).forEach(function (k) { dst[k] = src[k]; });
     return dst;
 }
 
 /** outletsOf 该节点类型有哪些出口名（服务端注入优先，缺省回落到与后端一致的表）。 */
-export function outletsOf(state, nodeType) {
+export function outletsOf(state: AutoState, nodeType: string): string[] {
     for (var i = 0; i < state.nodeTypes.length; i++) {
         var t = state.nodeTypes[i];
         if (t.value === nodeType && t.outlets && t.outlets.length) { return t.outlets; }
@@ -91,17 +167,17 @@ export function outletsOf(state, nodeType) {
 }
 
 /** isTerminal 该类型是否没有出口。 */
-export function isTerminal(nodeType) {
+export function isTerminal(nodeType: string): boolean {
     return !!TERMINAL_TYPES[nodeType];
 }
 
 /** outletLabel 出口名在界面上的说法（与出口名本身同形，便于对照服务端报错）。 */
-export function outletLabel(name) {
+export function outletLabel(name: string | null | undefined): string {
     return name || '';
 }
 
 /** nodeByKey 按 key 找节点（找不到返回 null）。 */
-export function nodeByKey(state, key) {
+export function nodeByKey(state: AutoState, key: string | null | undefined): AutoNode | null {
     for (var i = 0; i < state.nodes.length; i++) {
         if (state.nodes[i].key === key) { return state.nodes[i]; }
     }
@@ -109,16 +185,23 @@ export function nodeByKey(state, key) {
 }
 
 /** snapshot 当前图的一份深拷贝（进撤销栈用）。 */
-export function snapshot(state) {
+export function snapshot(state: AutoState): AutoSnapshot {
     return {
         entry: state.entry,
         nodes: state.nodes.map(function (n) {
             return {
                 key: n.key, type: n.type, params: shallow(n.params),
-                out: shallow(n.out), x: n.x, y: n.y
+                out: shallowOut(n.out), x: n.x, y: n.y
             };
         })
     };
+}
+
+/** shallowOut 出边的浅拷贝。 */
+function shallowOut(v: Record<string, string>): Record<string, string> {
+    var dst: Record<string, string> = {};
+    Object.keys(v).forEach(function (k) { dst[k] = v[k]; });
+    return dst;
 }
 
 /**
@@ -127,26 +210,26 @@ export function snapshot(state) {
  * kind 用来做 300ms 合并：拖拽会在一秒内产生几十次 move，每一次都进栈的话
  * 「撤销一次」只挪回 8px，用户要按几十次才能撤销一次拖动。
  */
-function pushHistory(state, kind) {
+function pushHistory(state: AutoState, kind: string): void {
     var now = Date.now();
-    if (kind && kind === state.lastKind && now - state.lastStamp < 300) {
+    if (kind && kind === state.lastKind && now - state.lastStamp < HISTORY_MERGE_MS) {
         state.lastStamp = now;
         return;
     }
     state.past.push(snapshot(state));
-    if (state.past.length > 100) { state.past.shift(); }
+    if (state.past.length > HISTORY_LIMIT) { state.past.shift(); }
     state.future = [];
     state.lastStamp = now;
     state.lastKind = kind || '';
 }
 
-function replaceNodes(state, nodes) {
+function replaceNodes(state: AutoState, nodes: AutoNode[]): AutoState {
     var next = Object.assign({}, state, { nodes: nodes });
     return next;
 }
 
 /** moveNode 移动节点到 (x, y)（坐标夹在内容层内）。 */
-export function moveNode(state, key, x, y) {
+export function moveNode(state: AutoState, key: string, x: number, y: number): AutoState {
     pushHistory(state, 'move');
     var next = state.nodes.map(function (n) {
         if (n.key !== key) { return n; }
@@ -161,12 +244,17 @@ export function moveNode(state, key, x, y) {
 /**
  * addNode 在 at 处建一个节点；给了 fromOutlet 就顺手连上那条边。
  *
- * @returns {state, key} 新节点的 key（调用方要拿它去选中）
+ * @returns 新节点的 key（调用方要拿它去选中）
  */
-export function addNode(state, type, at, fromOutlet) {
+export function addNode(
+    state: AutoState,
+    type: string,
+    at: { x?: number; y?: number } | null | undefined,
+    fromOutlet: AutoFromOutlet | null | undefined
+): { state: AutoState; key: string } {
     pushHistory(state, 'add');
     var key = freeKey(state, type);
-    var node = {
+    var node: AutoNode = {
         key: key, type: type, params: defaultParams(type), out: {},
         x: Math.max(0, Math.round(at && at.x || 0)),
         y: Math.max(0, Math.round(at && at.y || 0))
@@ -180,7 +268,7 @@ export function addNode(state, type, at, fromOutlet) {
 }
 
 /** defaultParams 新节点的参数初值（够过校验的最小合法值）。 */
-function defaultParams(type) {
+function defaultParams(type: string): AutoParams {
     if (type === 'delay') { return { minutes: 60 }; }
     if (type === 'filter') { return { mode: 'all', conditions: [] }; }
     if (type === 'tag') { return { add: [] }; }
@@ -191,8 +279,8 @@ function defaultParams(type) {
 }
 
 /** freeKey 生成一个没被占用的节点 key（与后端 freeKey 同形：n1 / n2 …）。 */
-function freeKey(state, type) {
-    var used = {};
+function freeKey(state: AutoState, type: string): string {
+    var used: Record<string, boolean> = {};
     for (var i = 0; i < state.nodes.length; i++) { used[state.nodes[i].key] = true; }
     var base = type === 'end' ? 'end' : 'n';
     for (var n = 1; n < 1000; n++) {
@@ -208,12 +296,12 @@ function freeKey(state, type) {
  * 只删节点不删边，会留下指向不存在节点的出边 —— 服务端校验会拒绝整张图，
  * 而用户看到的是「删了一个节点，保存却报某条边不存在」，那句话里提到的节点已经不在了。
  */
-export function removeNode(state, key) {
+export function removeNode(state: AutoState, key: string): AutoState {
     pushHistory(state, 'remove');
     var nodes = state.nodes
         .filter(function (n) { return n.key !== key; })
         .map(function (n) {
-            var out = {};
+            var out: Record<string, string> = {};
             Object.keys(n.out).forEach(function (k) {
                 if (n.out[k] !== key) { out[k] = n.out[k]; }
             });
@@ -228,13 +316,13 @@ export function removeNode(state, key) {
  * **一个出口只允许一个目标**（图是确定性的）：重连时直接覆盖，而不是追加。
  * 同一个目标被两条出口指向是合法的（两条分支汇合），这里不管。
  */
-export function connect(state, from, outlet, to) {
+export function connect(state: AutoState, from: string | null | undefined, outlet: string, to: string | null | undefined): AutoState {
     if (!from || !to || from === to) { return state; }
     var changed = false;
     var nodes = state.nodes.map(function (n) {
         if (n.key !== from) { return n; }
         changed = true;
-        var out = shallow(n.out);
+        var out = shallowOut(n.out);
         out[outlet] = to;
         return Object.assign({}, n, { out: out });
     });
@@ -243,12 +331,12 @@ export function connect(state, from, outlet, to) {
 }
 
 /** disconnect 断开某个出口（该出口变回空）。 */
-export function disconnect(state, from, outlet) {
+export function disconnect(state: AutoState, from: string | null | undefined, outlet: string): AutoState {
     var changed = false;
     var nodes = state.nodes.map(function (n) {
         if (n.key !== from || !n.out[outlet]) { return n; }
         changed = true;
-        var out = shallow(n.out);
+        var out = shallowOut(n.out);
         delete out[outlet];
         return Object.assign({}, n, { out: out });
     });
@@ -262,12 +350,12 @@ export function disconnect(state, from, outlet) {
  * 三段缺一段都会让图非法（新节点没有入边不会被拒绝，但它的出边必须指向 target，
  * 否则那一段分支的人就走到这里没了）。
  */
-export function insertOnEdge(state, from, outlet, type) {
-    var target = null;
+export function insertOnEdge(state: AutoState, from: string, outlet: string, type: string): { state: AutoState; key: string } {
+    var target: string | null = null;
     var src = nodeByKey(state, from);
     if (src) { target = src.out[outlet] || null; }
     if (!target) { return { state: state, key: '' }; }
-    var mid = null;
+    var mid: { x: number; y: number } | null = null;
     if (src) { mid = { x: (src.x || 0) + 220, y: src.y || 0 }; }
     var added = addNode(state, type, mid || { x: 0, y: 0 }, null);
     var next = connect(added.state, from, outlet, added.key);
@@ -278,7 +366,7 @@ export function insertOnEdge(state, from, outlet, type) {
 }
 
 /** setParams 改节点参数（侧栏属性面板用）。 */
-export function setParams(state, key, params) {
+export function setParams(state: AutoState, key: string, params: unknown): AutoState {
     pushHistory(state, 'params');
     var nodes = state.nodes.map(function (n) {
         if (n.key !== key) { return n; }
@@ -288,16 +376,16 @@ export function setParams(state, key, params) {
 }
 
 /** setEntry 改入口节点。 */
-export function setEntry(state, key) {
+export function setEntry(state: AutoState, key: string): AutoState {
     pushHistory(state, 'entry');
     return Object.assign({}, state, { entry: key });
 }
 
 /** undo 撤销一步（弹栈 → 恢复快照，当前态进重做栈）。 */
-export function undo(state) {
+export function undo(state: AutoState): AutoState {
     if (!state.past.length) { return state; }
     var past = state.past.slice();
-    var prev = past.pop();
+    var prev = past.pop()!;
     var future = state.future.concat([snapshot(state)]);
     var next = Object.assign({}, state, { past: past, future: future, lastKind: '', lastStamp: 0 });
     next.nodes = prev.nodes.map(normalizeNode);
@@ -306,10 +394,10 @@ export function undo(state) {
 }
 
 /** redo 重做一步。 */
-export function redo(state) {
+export function redo(state: AutoState): AutoState {
     if (!state.future.length) { return state; }
     var future = state.future.slice();
-    var nextSnap = future.pop();
+    var nextSnap = future.pop()!;
     var past = state.past.concat([snapshot(state)]);
     var next = Object.assign({}, state, { past: past, future: future, lastKind: '', lastStamp: 0 });
     next.nodes = nextSnap.nodes.map(normalizeNode);
@@ -318,8 +406,8 @@ export function redo(state) {
 }
 
 /** canUndo / canRedo 给按钮的禁用态用。 */
-export function canUndo(state) { return state.past.length > 0; }
-export function canRedo(state) { return state.future.length > 0; }
+export function canUndo(state: AutoState): boolean { return state.past.length > 0; }
+export function canRedo(state: AutoState): boolean { return state.future.length > 0; }
 
 /**
  * toDefinition 导出提交给服务端的定义（v2 形状）。
@@ -327,21 +415,21 @@ export function canRedo(state) { return state.future.length > 0; }
  * 空出口不入 map：`{"next": ""}` 与「没有 next」在下游是同一种意思，进去只会让
  * 服务端多一次空串判断。
  */
-export function toDefinition(state) {
+export function toDefinition(state: AutoState): AutoDefinition {
     var nodes = state.nodes.map(function (n) {
-        var out = {};
+        var out: Record<string, string> = {};
         Object.keys(n.out).forEach(function (k) {
             if (n.out[k]) { out[k] = n.out[k]; }
         });
-        var item = { key: n.key, type: n.type, out: out, x: n.x, y: n.y };
+        var item: AutoDefinition['nodes'][number] = { key: n.key, type: n.type, out: out, x: n.x, y: n.y };
         if (n.params && Object.keys(n.params).length) { item.params = n.params; }
         return item;
     });
     return { schema: 2, entry: state.entry, nodes: nodes };
 }
 
-/** dirtySinceDefinition 判断当前图与一份定义是否等价（决定「有未保存改动」提示）。 */
-export function sameAsDefinition(state, def) {
+/** sameAsDefinition 判断当前图与一份定义是否等价（决定「有未保存改动」提示）。 */
+export function sameAsDefinition(state: AutoState, def: { entry?: string; nodes?: unknown } | null | undefined): boolean {
     if (!def || !def.nodes) { return false; }
     var a = JSON.stringify(toDefinition(state));
     var b = JSON.stringify({ schema: 2, entry: def.entry, nodes: def.nodes });

@@ -1,30 +1,50 @@
 /* 属性值行只编辑 DOM；写入由写基座按显式 JSON 对象提交，响应仍由 Jet 输出。 */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
+
+    // elementOf 事件目标收窄：只有 Element 才有 closest。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
+    }
+
+    // 属性值行读出的对象：具名字段有确定类型，其余字段按名字写入。
+    interface AttributeValueItem {
+        id: string;
+        key: string;
+        label: string;
+        sort: number;
+        enabled: boolean;
+        [field: string]: unknown;
+    }
+
     document.addEventListener('click', function (event) {
-        var add = event.target.closest('[data-attribute-add]');
+        var target = elementOf(event.target);
+        if (!target) return;
+        var add = target.closest('[data-attribute-add]');
         if (add) {
-            var host = add.closest('[data-attribute-values]');
-            var fragment = host.querySelector('[data-attribute-prototype]').content.cloneNode(true);
-            host.querySelector('[data-attribute-value-list]').appendChild(fragment);
-            host.querySelector('[data-attribute-value-list]').lastElementChild.querySelector('[data-attribute-field="label"]').focus();
+            // 标记只落在 [data-attribute-values] 卡片上。
+            var host = add.closest('[data-attribute-values]') as Element;
+            var fragment = (host.querySelector('[data-attribute-prototype]') as HTMLTemplateElement).content.cloneNode(true);
+            var list = host.querySelector('[data-attribute-value-list]') as Element;
+            list.appendChild(fragment);
+            (list.lastElementChild as Element).querySelector<HTMLElement>('[data-attribute-field="label"]')!.focus();
             return;
         }
-        var remove = event.target.closest('[data-attribute-remove]');
-        if (remove) remove.closest('[data-attribute-value-row]').remove();
+        var remove = target.closest('[data-attribute-remove]');
+        if (remove) (remove.closest('[data-attribute-value-row]') as Element).remove();
     });
-    var ui = global.WBUI;
+    var ui = global.WBUI as WBUIRuntime;
     if (!ui || !ui.writeBase) return;
     ui.writeBase.registerPayloadBuilder('product-attribute-values', function (form) {
         var fields = new FormData(form);
-        var values = [];
+        var values: AttributeValueItem[] = [];
         form.querySelectorAll('[data-attribute-value-row]').forEach(function (row) {
-            var item = {id: '', key: '', label: '', sort: 0, enabled: true};
-            row.querySelectorAll('[data-attribute-field]').forEach(function (node) {
-                var name = node.getAttribute('data-attribute-field');
-                if (name === 'enabled') item.enabled = !!node.checked;
-                else if (name === 'sort') item.sort = Number(node.value || 0);
-                else item[name] = node.value;
+            var item: AttributeValueItem = {id: '', key: '', label: '', sort: 0, enabled: true};
+            row.querySelectorAll<HTMLElement>('[data-attribute-field]').forEach(function (node) {
+                var name = node.getAttribute('data-attribute-field') as string;
+                if (name === 'enabled') item.enabled = !!(node as HTMLInputElement).checked;
+                else if (name === 'sort') item.sort = Number((node as HTMLInputElement).value || 0);
+                else item[name] = (node as HTMLInputElement).value;
             });
             values.push(item);
         });
@@ -36,18 +56,19 @@
        否则服务端拿到的组字段是空的（只有 values）。 */
     ui.writeBase.registerPayloadBuilder('product-attribute-group', function (form) {
         var fields = new FormData(form);
-        var values = [];
+        var values: AttributeValueItem[] = [];
         form.querySelectorAll('[data-attribute-value-row]').forEach(function (row) {
-            var item = {id: '', key: '', label: '', sort: 0, enabled: true};
-            row.querySelectorAll('[data-attribute-field]').forEach(function (node) {
-                var name = node.getAttribute('data-attribute-field');
-                if (name === 'enabled') item.enabled = !!node.checked;
-                else if (name === 'sort') item.sort = Number(node.value || 0);
-                else item[name] = node.value;
+            var item: AttributeValueItem = {id: '', key: '', label: '', sort: 0, enabled: true};
+            row.querySelectorAll<HTMLElement>('[data-attribute-field]').forEach(function (node) {
+                var name = node.getAttribute('data-attribute-field') as string;
+                if (name === 'enabled') item.enabled = !!(node as HTMLInputElement).checked;
+                else if (name === 'sort') item.sort = Number((node as HTMLInputElement).value || 0);
+                else item[name] = (node as HTMLInputElement).value;
             });
             values.push(item);
         });
-        var payload = {
+        // 新建抽屉的 id 与值行都是按需补上的键。
+        var payload: { projectId: FormDataEntryValue | null; key: FormDataEntryValue; name: FormDataEntryValue; sort: number; isVariation: boolean; id?: FormDataEntryValue | null; values?: AttributeValueItem[] } = {
             projectId: fields.get('projectId') || '',
             key: fields.get('key') || '',
             name: fields.get('name') || '',
@@ -61,4 +82,4 @@
         if (values.length > 0) payload.values = values;
         return payload;
     });
-})(window);
+})(window as WBUIGlobalHost);

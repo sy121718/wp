@@ -4,14 +4,19 @@ const fs=require('node:fs'),path=require('node:path');
 const vm=require('node:vm');
 // 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄查询结果
+// （浏览器里恒存在），桩要挂到同名构造链上，沙箱也要注入这些构造函数。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
 function element(attrs={}) {
-    return {attrs:{...attrs},isConnected:true,classes:new Set(),getAttribute(k){return this.attrs[k]??null;},setAttribute(k,v){this.attrs[k]=String(v);},removeAttribute(k){delete this.attrs[k];},hasAttribute(k){return Object.hasOwn(this.attrs,k);},querySelector(){return null;},querySelectorAll(){return [];},dispatchEvent(){},get classList(){return {toggle:(k,v)=>v?this.classes.add(k):this.classes.delete(k)};}};
+    return Object.setPrototypeOf({attrs:{...attrs},isConnected:true,classes:new Set(),getAttribute(k){return this.attrs[k]??null;},setAttribute(k,v){this.attrs[k]=String(v);},removeAttribute(k){delete this.attrs[k];},hasAttribute(k){return Object.hasOwn(this.attrs,k);},querySelector(){return null;},querySelectorAll(){return [];},dispatchEvent(){},get classList(){return {toggle:(k,v)=>v?this.classes.add(k):this.classes.delete(k)};}}, DomHTMLElement.prototype);
 }
 function setup(href='https://shop.test/catalog',fetch) {
     const listeners={},views={},prepared={},location=new URL(href),roots=[];
     const document={readyState:'loading',addEventListener(k,fn){listeners[k]=fn;},querySelectorAll(){return roots;}};
     const window={document,location,fetch,addEventListener(){},history:{pushState(_a,_b,url){const u=new URL(url,location);location.href=u.href;}}};
-    const context=vm.createContext({window,URL,URLSearchParams,Map,Promise,CustomEvent:class {constructor(type,options){this.type=type;Object.assign(this,options);}}});
+    const context=vm.createContext({Node:DomNode,Element:DomElement,HTMLElement:DomHTMLElement,window,URL,URLSearchParams,Map,Promise,CustomEvent:class {constructor(type,options){this.type=type;Object.assign(this,options);}}});
     if(fetch) vm.runInContext(fs.readFileSync(path.join(UI_SRC, 'site-data.js'),'utf8'),context);
     else window.WPSiteData={register(name,render,prepare){views[name]=render;prepared[name]=prepare;},registerPreview(){},refresh(root){prepared[root.attrs['data-site-view']](root);return Promise.resolve();}};
     vm.runInContext(fs.readFileSync(path.join(UI_SRC, 'site-catalog.js'),'utf8'),context);

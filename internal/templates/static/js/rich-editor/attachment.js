@@ -5,11 +5,15 @@
   if (SRE.attachment) {
     return;
   }
+  var AMP_RE = /&/g;
+  var DQUOTE_RE = /"/g;
+  var LT_RE = /</g;
+  var GT_RE = />/g;
   function escapeAttr(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return String(v == null ? "" : v).replace(AMP_RE, "&amp;").replace(DQUOTE_RE, "&quot;").replace(LT_RE, "&lt;");
   }
   function escapeText(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(v == null ? "" : v).replace(AMP_RE, "&amp;").replace(LT_RE, "&lt;").replace(GT_RE, "&gt;");
   }
   SRE.attachment = {
     insert: function(editor) {

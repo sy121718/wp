@@ -11,7 +11,7 @@
         return;
     }
 
-    function buildField(field) {
+    function buildField(field: RichDialogField): HTMLElement {
         var wrap = document.createElement('label');
         wrap.className = 'sre-dialog-field';
         var caption = document.createElement('span');
@@ -19,20 +19,20 @@
         caption.textContent = field.label;
         wrap.appendChild(caption);
 
-        var input;
+        var input: HTMLInputElement | HTMLTextAreaElement;
         if (field.type === 'textarea') {
             input = document.createElement('textarea');
             input.rows = field.rows || 6;
-            input.value = field.value == null ? '' : field.value;
+            input.value = field.value == null ? '' : String(field.value);
         } else {
             input = document.createElement('input');
             input.type = field.type === 'number' ? 'number' : 'text';
             if (field.type === 'number') {
-                input.min = field.min == null ? 1 : field.min;
-                input.max = field.max == null ? 12 : field.max;
-                input.step = 1;
+                input.min = String(field.min == null ? 1 : field.min);
+                input.max = String(field.max == null ? 12 : field.max);
+                input.step = '1';
             }
-            input.value = field.value == null ? '' : field.value;
+            input.value = field.value == null ? '' : String(field.value);
         }
         input.name = field.name;
         if (field.placeholder) {
@@ -49,7 +49,7 @@
     //   options.extra     「增删行列」这类辅助按钮 [{label, onClick(values)}]
     //   options.onSubmit  (values) => void，确定时调用
     // onCancel 省略时仅关闭。
-    function open(options) {
+    function open(options: RichDialogOptions): HTMLDialogElement {
         var previous = document.querySelector('dialog.sre-dialog');
         if (previous) {
             previous.remove();
@@ -75,8 +75,8 @@
         form.appendChild(body);
 
         function readValues() {
-            var values = {};
-            var inputs = body.querySelectorAll('.sre-dialog-input');
+            var values: RichDialogValues = {};
+            var inputs = body.querySelectorAll<HTMLInputElement>('.sre-dialog-input');
             for (var j = 0; j < inputs.length; j++) {
                 var raw = inputs[j].value;
                 values[inputs[j].name] = inputs[j].type === 'number' ? parseInt(raw, 10) : raw;
@@ -96,9 +96,9 @@
                     btn.addEventListener('click', function () {
                         item.onClick(readValues(), {
                             set: function (name, value) {
-                                var input = body.querySelector('.sre-dialog-input[name="' + name + '"]');
+                                var input = body.querySelector<HTMLInputElement>('.sre-dialog-input[name="' + name + '"]');
                                 if (input) {
-                                    input.value = value;
+                                    input.value = String(value);
                                 }
                             }
                         });

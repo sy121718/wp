@@ -49,7 +49,7 @@
   }
   function reindex(root) {
     root.querySelectorAll("[data-datarule-group]").forEach(function(group, gi) {
-      group.querySelector("[data-group-index]").textContent = gi;
+      group.querySelector("[data-group-index]").textContent = String(gi);
       group.querySelector("[data-group-logic]").name = "groupLogic";
       group.querySelectorAll("[data-datarule-row]").forEach(function(row) {
         ["field", "op", "value"].forEach(function(name) {
@@ -205,7 +205,8 @@
     }
   });
   if (WBUI.register) WBUI.register(function(scope) {
-    (scope || document).querySelectorAll("[data-datarule-editor]").forEach(function(root) {
+    (scope || document).querySelectorAll("[data-datarule-editor]").forEach(function(rootEl) {
+      var root = rootEl;
       if (!WBUI.markOnce(root, "DataruleEditor")) return;
       root.querySelectorAll("[data-datarule-row]").forEach(function(row) {
         fillRow(root, row);

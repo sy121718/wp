@@ -30,7 +30,7 @@
     'ecosia.', 'sogou.', 'so.com', 'naver.', 'qwant.', 'brave.', 'startpage.', '360.cn'];
 
   // 广告点击 id：只有点击 id、没有 utm 时按平台的默认值归类（与 Sourcebuster 的 gclid 规则一致）。
-  var CLICK_IDS = [
+  var CLICK_IDS: SkyTrackClickSpec[] = [
     { key: 'gclid', platform: 'google', medium: 'cpc', campaign: 'google_cpc' },
     { key: 'gbraid', platform: 'google', medium: 'cpc', campaign: 'google_cpc' },
     { key: 'wbraid', platform: 'google', medium: 'cpc', campaign: 'google_cpc' },
@@ -39,7 +39,13 @@
     { key: 'msclkid', platform: 'bing', medium: 'cpc', campaign: 'bing_cpc' }
   ];
 
-  function readCookie(name) {
+  /** 键值对（cookie 编解码与查询参数共用）。 */
+  type KV = Record<string, string | undefined>;
+
+  /** 轨迹条目：路径、标题、时间戳。 */
+  type TrailEntry = [string, string, number];
+
+  function readCookie(name: string) {
     var parts = document.cookie ? document.cookie.split('; ') : [];
     for (var i = 0; i < parts.length; i++) {
       var idx = parts[i].indexOf('=');
@@ -48,7 +54,7 @@
     return '';
   }
 
-  function writeCookie(name, value, days) {
+  function writeCookie(name: string, value: string, days: number) {
     var c = name + '=' + value + '; Path=/; SameSite=Lax';
     if (days) c += '; Max-Age=' + (days * 24 * 60 * 60);
     if (location.protocol === 'https:') c += '; Secure';
@@ -56,8 +62,8 @@
   }
 
   // 解析 "k=v&k=v"（值逐段 URL 编码）与构造它的逆操作。
-  function parseKV(raw) {
-    var out = {};
+  function parseKV(raw: string): KV {
+    var out: KV = {};
     if (!raw) return out;
     var s;
     try { s = decodeURIComponent(raw); } catch (e) { return out; }
@@ -70,8 +76,8 @@
   }
 
   // 只对值编码、不整体再编码：整体编码会让服务端必须解两次，少解一次的表现是「中文来源名变成 %E4%B8%AD」。
-  function buildKV(obj) {
-    var parts = [];
+  function buildKV(obj: KV): string {
+    var parts: string[] = [];
     for (var k in obj) {
       if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
       var v = obj[k];
@@ -94,11 +100,11 @@
     return 'desktop';
   }
 
-  function hostOf(url) {
+  function hostOf(url: string) {
     try { return new URL(url, location.href).hostname.toLowerCase(); } catch (e) { return ''; }
   }
 
-  function matchDomain(host, list) {
+  function matchDomain(host: string, list: string[]) {
     for (var i = 0; i < list.length; i++) if (host.indexOf(list[i]) >= 0) return list[i];
     return '';
   }
@@ -106,8 +112,8 @@
   function nowSec() { return Math.floor(Date.now() / 1000); }
 
   // 本次页面的查询参数（键统一小写，容忍 UTM_SOURCE 这种写法）。
-  function queryParams() {
-    var out = {};
+  function queryParams(): KV {
+    var out: KV = {};
     var q = location.search;
     if (!q || q.length < 2) return out;
     var pairs = q.slice(1).split('&');
@@ -123,12 +129,12 @@
   }
 
   // 判定本次触达；返回 null 表示站内跳转（不产生新来源）。
-  function detect() {
+  function detect(): SkyTrackTouch | null {
     var q = queryParams();
     var ref = document.referrer || '';
     var refHost = ref ? hostOf(ref) : '';
     var selfHost = location.hostname.toLowerCase();
-    var click = null;
+    var click: SkyTrackClick | null = null;
     var i;
 
     for (i = 0; i < CLICK_IDS.length; i++) {
@@ -137,7 +143,7 @@
         click = {
           key: CLICK_IDS[i].key, platform: CLICK_IDS[i].platform,
           medium: CLICK_IDS[i].medium, campaign: CLICK_IDS[i].campaign,
-          value: q[CLICK_IDS[i].key]
+          value: q[CLICK_IDS[i].key] || ''
         };
         break;
       }
@@ -167,7 +173,7 @@
   }
 
   // 覆盖规则（见文件头三条）。
-  function shouldOverride(candidate, existing, hasSession) {
+  function shouldOverride(candidate: SkyTrackTouch, existing: KV, hasSession: boolean): boolean {
     if (!existing) return true;
     if (candidate.t === 'typein') return false;
     if (candidate.t === 'utm' || candidate.t === 'organic' || candidate.t === 'paid') return true;
@@ -179,7 +185,7 @@
     var sess = parseKV(readCookie(C_SESS));
     var hasSession = !!sess.e;
 
-    var pages = parseInt(sess.p, 10);
+    var pages = parseInt(sess.p || '', 10);
     if (isNaN(pages) || pages < 0) pages = 0;
     pages += 1;
     if (!sess.e) { sess.e = location.pathname; sess.st = String(nowSec()); }
@@ -191,7 +197,7 @@
 
     // 访客计数跨会话持久（会话 cookie 数不清「第几次来」）。
     var vis = parseKV(readCookie(C_VIS));
-    var visits = parseInt(vis.n, 10);
+    var visits = parseInt(vis.n || '', 10);
     if (isNaN(visits) || visits < 0) visits = 0;
     if (!hasSession) visits += 1;
     if (!vis.f) vis.f = String(nowSec());
@@ -201,7 +207,7 @@
     if (det) {
       var cur = parseKV(readCookie(C_SRC));
       if (shouldOverride(det, cur, hasSession)) {
-        var next = {
+        var next: KV = {
           t: det.t, s: det.s, m: det.m, c: det.c, n: det.n, k: det.k, i: det.i,
           r: det.r, ts: String(nowSec())
         };
@@ -217,7 +223,7 @@
       var strong = det.t === 'utm' || det.t === 'paid' || det.t === 'organic';
       var firstWeak = !first.t || first.t === 'typein' || first.t === 'referral';
       if (!first.t || (strong && firstWeak)) {
-        var f = {
+        var f: KV = {
           t: det.t, s: det.s, m: det.m, c: det.c, n: det.n, k: det.k,
           r: det.r, rp: location.pathname, ts: String(nowSec())
         };
@@ -227,7 +233,7 @@
     }
 
     // 轨迹：同路径只更新时间戳（刷新不该灌满轨迹），最多留最近 8 条。
-    var trail = [];
+    var trail: TrailEntry[] = [];
     try {
       trail = JSON.parse(decodeURIComponent(readCookie(C_TRAIL)) || '[]');
       if (!(trail instanceof Array)) trail = [];

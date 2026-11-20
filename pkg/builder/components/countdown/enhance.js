@@ -3,7 +3,8 @@ function initCountdowns() {
   var els = document.querySelectorAll("[data-countdown]");
   if (!els.length) return;
   els.forEach(function(el) {
-    var target = new Date(el.getAttribute("data-target")).getTime();
+    var targetAttr = el.getAttribute("data-target");
+    var target = new Date(targetAttr === null ? 0 : targetAttr).getTime();
     if (isNaN(target)) return;
     var showDaysAttr = el.getAttribute("data-show-days");
     var showDays = showDaysAttr === "1" || showDaysAttr === "true";

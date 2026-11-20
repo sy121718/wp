@@ -1,19 +1,31 @@
 // editor/methods/controls/media.js — 媒体选择与图片列表控件（从 methods/inspector.js 提取）。
 
 import { commit, get, set } from './base.js';
+import type { ControlContext } from './base.js';
 import { normalizeAssetURL } from '../../core.js';
+import type { Control } from '../../contracts.js';
 import { createMediaField } from './media-field.js';
 
-export function mediaControl(ctx, label, path, ctl) {
+/** 图库条目：字段按后端 []item 的形状读写。 */
+interface GalleryItem {
+    url?: string;
+    alt?: string;
+    caption?: string;
+    link?: string;
+    loading?: string;
+    fetchPriority?: string;
+}
+
+export function mediaControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     createMediaField(ctx, label, path, get(ctx, path), function (url) { commit(ctx, path, url); });
 }
 
 // mediaListControl 多图列表（后端 []string，媒体库逐张添加/移除；用于背景轮播）。
-export function mediaListControl(ctx, label, path, ctl) {
+export function mediaListControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-    var list = get(ctx, path);
-    if (!Array.isArray(list)) list = [];
+    var stored = get(ctx, path);
+    var list = (Array.isArray(stored) ? stored as string[] : []);
     var box = document.createElement('div'); box.className = 'wb-medialist';
     list.forEach(function (url, idx) {
         var row = document.createElement('div'); row.className = 'wb-medialist-row';
@@ -22,7 +34,8 @@ export function mediaListControl(ctx, label, path, ctl) {
         var del = document.createElement('button'); del.type = 'button';
         del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = '移除';
         del.addEventListener('click', function () {
-            var next = (Array.isArray(get(ctx, path)) ? get(ctx, path) : []).slice();
+            var current = get(ctx, path);
+            var next: string[] = (Array.isArray(current) ? current as string[] : []).slice();
             next.splice(idx, 1);
             commit(ctx, path, next);
             ctx.self.syncInspector();
@@ -32,8 +45,9 @@ export function mediaListControl(ctx, label, path, ctl) {
     var add = document.createElement('button'); add.type = 'button';
     add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = '+ 添加图片';
     add.addEventListener('click', function () {
-        ctx.self.openMediaPicker(function (u) {
-            var next = (Array.isArray(get(ctx, path)) ? get(ctx, path) : []).slice();
+        ctx.self.openMediaPicker!(function (u) {
+            var current = get(ctx, path);
+            var next: string[] = (Array.isArray(current) ? current as string[] : []).slice();
             next.push(u);
             commit(ctx, path, next);
             ctx.self.syncInspector();
@@ -46,9 +60,9 @@ export function mediaListControl(ctx, label, path, ctl) {
 
 // spacer 三端高度已由 schema 驱动（ct:"rtext"）渲染。
 // gallery 图片列表 repeater:逐项媒体库选图/alt/删除,底部添加。
-export function galleryItemsPanel(ctx, itemsPath) {
+export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void {
     if (!Array.isArray(get(ctx, itemsPath))) set(ctx, itemsPath, []);
-    var items = get(ctx, itemsPath);
+    var items = get(ctx, itemsPath) as GalleryItem[];
     function save() {
         commit(ctx, itemsPath, items);
     }
@@ -64,7 +78,7 @@ export function galleryItemsPanel(ctx, itemsPath) {
         pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm';
         pick.textContent = '选图';
         pick.addEventListener('click', function () {
-            ctx.self.openMediaPicker(function (url) {
+            ctx.self.openMediaPicker!(function (url) {
                 item.url = url;
                 save();
             });
@@ -121,14 +135,15 @@ export function galleryItemsPanel(ctx, itemsPath) {
 }
 
 // 轮播首图优先加载开关（默认开启：首图立即加载 + fetchpriority=high，压 LCP）
-export function carouselFirstEagerControl(ctx) {
+export function carouselFirstEagerControl(ctx: ControlContext): void {
     var label = document.createElement('label');
     label.className = 'wb-field wb-field-check';
     var box = document.createElement('input');
     box.type = 'checkbox';
     box.checked = !get(ctx, 'props.carousel.firstEagerOff');
     box.addEventListener('change', function () {
-        var c = get(ctx, 'props.carousel') || {};
+        var existing = get(ctx, 'props.carousel');
+        var c = (existing && typeof existing === 'object' ? existing : {}) as Record<string, unknown>;
         c.firstEagerOff = !box.checked;
         commit(ctx, 'props.carousel', c);
     });
@@ -137,4 +152,3 @@ export function carouselFirstEagerControl(ctx) {
     label.appendChild(box); label.appendChild(txt);
     ctx.panel.appendChild(label);
 }
-

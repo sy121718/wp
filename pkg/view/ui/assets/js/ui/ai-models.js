@@ -155,8 +155,8 @@
     return !!(node && node.checked);
   }
   document.addEventListener("click", function(event) {
-    var target = event.target;
-    if (!target || !target.closest) {
+    var target = event.target instanceof Element ? event.target : null;
+    if (!target) {
       return;
     }
     var remove = target.closest("[data-row-remove]");
@@ -181,7 +181,7 @@
       models: collectModels(form)
     };
   });
-  global.WBUI.aiModels = {
+  ui.aiModels = {
     addRow,
     removeRow,
     collectModels

@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-// readTemplateFile 读源码文件：静态资产走复合 FS，模板与 Go 源码直接读磁盘。
+// readTemplateFile 读源码文件：静态资产经 sourceTextOf（已迁 TS 的读 .ts 源，
+// 手写资产读产物），模板与 Go 源码直接读磁盘。
+//
+// 这些断言都在检查作者代码里的具体写法（分支、拼接、入口），产物已被 esbuild
+// 重新排版，按产物断言会成片误报；发布行为另由 node --check / 浏览器夹具覆盖。
 func readTemplateFile(t *testing.T, path string) string {
 	t.Helper()
 	if strings.HasPrefix(path, "static/") {
-		b, err := AssetFile(strings.TrimPrefix(path, "static/"))
-		if err != nil {
-			t.Fatalf("读取 %s 失败: %v", path, err)
-		}
-		return string(b)
+		return sourceTextOf(t, strings.TrimPrefix(path, "static/"))
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {

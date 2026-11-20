@@ -18,12 +18,40 @@
  *   - 键盘：Tab 聚焦触发器，Enter/Space/↓ 展开，Esc 收起并还焦；日历内 ←→↑↓ 移动、
  *     Home/End 到本周首/末日、PageUp/PageDown 换月、Enter 选定。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
+
+    // 日历值：只走本地日历字段，不经过 UTC 往返。
+    interface CalDate {
+        y: number;
+        m: number;
+        d: number;
+    }
+
+    // 日期区间实例（与 WBDaterangeInstance 契约一致，附带内部定位用的元素引用）。
+    interface DaterangeInstance {
+        root: HTMLElement;
+        trigger: HTMLButtonElement;
+        pop: HTMLDivElement;
+        open(): void;
+        close(): void;
+        reload(): void;
+        destroy(): void;
+    }
+
+    // 控件状态：左 / 右栏所在月、区间两端、hover 预览与键盘焦点。
+    interface DaterangeState {
+        left: CalDate | null;
+        right: CalDate | null;
+        start: CalDate | null;
+        end: CalDate | null;
+        hover: CalDate | null;
+        focus: CalDate | null;
+    }
 
     var OPEN_CLASS = 'is-open';
     var EDGE = 12;                 // 弹层与视口边缘的最小距离
@@ -31,45 +59,45 @@
     var DESIGN_DOUBLE = 660;       // 双月 + 快捷列的设计宽度
     var WHEEL_LOCK_MS = 140;       // 滚轮换月的节流窗口
 
-    var openRoot = null;
-    var instances = new WeakMap();
+    var openRoot: HTMLElement | null = null;
+    var instances = new WeakMap<HTMLElement, DaterangeInstance>();
     var nextId = 0;
-    var weekdayCache = null;
-    var formatters = {};
+    var weekdayCache: string[] | null = null;
+    var formatters: Record<string, Intl.DateTimeFormat | null> = {};
 
     // ---- 日历值：一律按本地日历字段处理，不经过 UTC 往返（否则时区会把日期挪一天）----
 
-    function parseISO(value) {
+    function parseISO(value: unknown): CalDate | null {
         var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value == null ? '' : value).trim());
         if (!m) { return null; }
         return { y: +m[1], m: +m[2], d: +m[3] };
     }
 
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function pad(n: number): string { return n < 10 ? '0' + n : String(n); }
 
-    function toISO(p) { return p.y + '-' + pad(p.m) + '-' + pad(p.d); }
+    function toISO(p: CalDate): string { return p.y + '-' + pad(p.m) + '-' + pad(p.d); }
 
-    function compare(a, b) { return a.y - b.y || a.m - b.m || a.d - b.d; }
+    function compare(a: CalDate, b: CalDate): number { return a.y - b.y || a.m - b.m || a.d - b.d; }
 
-    function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+    function daysInMonth(y: number, m: number): number { return new Date(y, m, 0).getDate(); }
 
     // 一周从**周日**起算（中文日历习惯）：Date.getDay() 的 0 就是周日，直接可用。
-    function weekdayIndex(y, m, d) { return new Date(y, m - 1, d).getDay(); }
+    function weekdayIndex(y: number, m: number, d: number): number { return new Date(y, m - 1, d).getDay(); }
 
-    function shiftMonth(p, delta) {
+    function shiftMonth(p: CalDate, delta: number): CalDate {
         var total = p.y * 12 + (p.m - 1) + delta;
         var y = Math.floor(total / 12);
         return { y: y, m: total - y * 12 + 1, d: 1 };
     }
 
-    function shiftDay(p, delta) {
+    function shiftDay(p: CalDate, delta: number): CalDate {
         var dt = new Date(p.y, p.m - 1, p.d + delta);
         return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
     }
 
-    function sameDay(a, b) { return !!a && !!b && compare(a, b) === 0; }
+    function sameDay(a: CalDate | null, b: CalDate | null): boolean { return !!a && !!b && compare(a, b) === 0; }
 
-    function today() {
+    function today(): CalDate {
         var dt = new Date();
         return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
     }
@@ -77,7 +105,7 @@
     // ---- 快捷区间：口径与 date_filter.html 的档位名一一对应 ----
 
     // 近半年：同一日往前六个月，月末裁剪到目标月的最后一天（8 月 31 日 → 2 月 28/29 日）。
-    function halfYearAgo(p) {
+    function halfYearAgo(p: CalDate): CalDate {
         var t = shiftMonth(p, -6);
         return { y: t.y, m: t.m, d: Math.min(p.d, daysInMonth(t.y, t.m)) };
     }
@@ -85,7 +113,7 @@
     // rangeOf 返回 [fromISO, toISO]；key 不认识时返回 null（调用方据此不做任何事）。
     // 「本周」是本周一 ~ 今天：未来的日期没有数据，把窗口伸到周日只会让日均变小。
     // base 只给测试用（固定「今天」才能断言跨月/跨年边界），页面调用一律省略。
-    function rangeOf(key, base) {
+    function rangeOf(key: string | undefined, base?: CalDate | null): [string, string] | null {
         var t = base || today();
         switch (key) {
             case 'today':
@@ -114,7 +142,7 @@
     // ---- 弹层尺寸：只由视口宽度决定，与 DOM 无关（所以能被单测钉住）----
 
     // 视口够宽才双月；不够就单月并把宽度收到可用宽度内。返回给 layout() 用。
-    function popMetrics(viewport) {
+    function popMetrics(viewport: number): { width: number; months: number } {
         var avail = Math.max(viewport - EDGE * 2, 0);
         var double = avail >= DESIGN_DOUBLE;
         return { width: Math.min(double ? DESIGN_DOUBLE : DESIGN_SINGLE, avail), months: double ? 2 : 1 };
@@ -122,15 +150,15 @@
 
     // ---- 文案：月份 / 星期 / 完整日期交给 Intl（按页面 lang），控件内不写死词条 ----
 
-    function locale() {
+    function locale(): string {
         var lang = document.documentElement && document.documentElement.getAttribute('lang');
         if (lang) { return lang; }
         return (global.navigator && global.navigator.language) || 'zh-CN';
     }
 
-    function formatter(key, options) {
+    function formatter(key: string, options: Intl.DateTimeFormatOptions & Record<string, unknown>): Intl.DateTimeFormat | null {
         if (!(key in formatters)) {
-            var made = null;
+            var made: Intl.DateTimeFormat | null = null;
             try {
                 made = new Intl.DateTimeFormat(locale(), options);
             } catch (e) {
@@ -141,20 +169,20 @@
         return formatters[key];
     }
 
-    function monthLabel(ym) {
+    function monthLabel(ym: CalDate): string {
         var f = formatter('month', { year: 'numeric', month: 'long' });
         return f ? f.format(new Date(ym.y, ym.m - 1, 1)) : (ym.y + '-' + pad(ym.m));
     }
 
-    function dayLabel(p) {
+    function dayLabel(p: CalDate): string {
         var f = formatter('day', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
         return f ? f.format(new Date(p.y, p.m - 1, p.d)) : toISO(p);
     }
 
-    function weekdayLabels() {
+    function weekdayLabels(): string[] {
         if (weekdayCache) { return weekdayCache; }
         var f = formatter('weekday', { short: true, weekday: 'short' });
-        var out = [];
+        var out: string[] = [];
         for (var i = 0; i < 7; i++) {
             // 2024-01-07 是周日：以它为一周起点取七个短名，与日历的周日起始口径一致。
             out.push(f ? f.format(new Date(2024, 0, 7 + i)) : '');
@@ -165,7 +193,7 @@
 
     // ---- 弹层开关：同一时刻只留一个（跨控件也互斥）----
 
-    function closeAll(except) {
+    function closeAll(except: HTMLElement | null): void {
         if (openRoot && openRoot !== except) {
             var api = instances.get(openRoot);
             if (api) { api.close(); } else { openRoot = null; }
@@ -173,15 +201,15 @@
         openRoot = except || null;
     }
 
-    function ensureId(el, prefix) {
+    function ensureId(el: HTMLElement, prefix: string): string {
         if (!el.id) { el.id = prefix + (++nextId); }
         return el.id;
     }
 
     // ---- 增强 ----
 
-    function enhance(root) {
-        var inputs = root.querySelectorAll('input[type="date"]');
+    function enhance(root: HTMLElement): DaterangeInstance | null {
+        var inputs = root.querySelectorAll<HTMLInputElement>('input[type="date"]');
         // 结构不完整（不是「区间」形态）时不接管：原生控件留在原地继续可用，属优雅退化。
         if (inputs.length < 2) { return null; }
 
@@ -189,7 +217,7 @@
         if (previous && root.contains(previous.trigger)) { return previous; }
         if (previous) { previous.destroy(); }
         // morph / clone 会复制外观但不复制监听器：清掉残留的自绘部分再重建。
-        WBUI.each(Array.prototype.slice.call(root.children), function (child) {
+        WBUI.each(Array.prototype.slice.call(root.children) as HTMLElement[], function (child: HTMLElement) {
             if (child.classList && (child.classList.contains('wbd-trigger') || child.classList.contains('wbd-pop'))) {
                 root.removeChild(child);
             }
@@ -200,23 +228,23 @@
 
         // 视觉隐藏原生框（不是 display:none）：label[for] 的点击转焦仍在，由下面的 focus
         // 转发交给可见触发器；表单提交、name/value 完全不受影响。
-        WBUI.each([from, to], function (input) {
+        WBUI.each([from, to], function (input: HTMLInputElement) {
             input.classList.add('wbd-native');
             input.setAttribute('tabindex', '-1');
             input.setAttribute('aria-hidden', 'true');
         });
         // 无 JS 时两个原生框之间的「~」分隔符：接管后由触发器里的「至」表达，这里收起来。
-        WBUI.each(root.children, function (child) {
+        WBUI.each(root.children as HTMLCollectionOf<HTMLElement>, function (child: HTMLElement) {
             if (child.hasAttribute && child.hasAttribute('data-wb-sep-toggle')) { child.hidden = true; }
         });
         root.classList.add('wbd');
 
         var placeholder = root.getAttribute('data-wb-placeholder') || '';
         var separator = root.getAttribute('data-wb-sep') || '\u81f3';
-        var presetInput = root.querySelector('[data-wb-preset-value]');
+        var presetInput = root.querySelector<HTMLInputElement>('[data-wb-preset-value]');
 
-        var labelIds = [];
-        WBUI.each(root.querySelectorAll('label'), function (lab) { labelIds.push(ensureId(lab, 'wbd-label-')); });
+        var labelIds: string[] = [];
+        WBUI.each(root.querySelectorAll<HTMLLabelElement>('label'), function (lab: HTMLLabelElement) { labelIds.push(ensureId(lab, 'wbd-label-')); });
 
         var trigger = document.createElement('button');
         trigger.type = 'button';
@@ -245,12 +273,13 @@
         trigger.setAttribute('aria-controls', pop.id);
 
         // 快捷列：模板已经渲染好按钮，这里只是把它搬进弹层（文案留在模板层，控件不掺和）。
-        var presetBox = root.querySelector('[data-wb-presets]');
+        var presetBox = root.querySelector<HTMLElement>('[data-wb-presets]');
+        var presets: HTMLElement | null = null;
         if (presetBox) {
-            var presets = document.createElement('div');
+            presets = document.createElement('div');
             presets.className = 'wbd-presets';
             while (presetBox.firstChild) { presets.appendChild(presetBox.firstChild); }
-            presetBox.parentNode.removeChild(presetBox);
+            presetBox.parentNode!.removeChild(presetBox);
             pop.appendChild(presets);
         }
 
@@ -263,7 +292,7 @@
         body.appendChild(months);
 
         var clearLabel = root.getAttribute('data-wb-clear');
-        var clearBtn = null;
+        var clearBtn: HTMLButtonElement | null = null;
         if (clearLabel) {
             var foot = document.createElement('div');
             foot.className = 'wbd-foot';
@@ -281,7 +310,7 @@
         root.insertBefore(trigger, from);
         root.appendChild(pop);
 
-        var state = {
+        var state: DaterangeState = {
             left: null,     // 左栏所在月（区间起点侧）
             right: null,    // 右栏所在月（区间终点侧，两栏互不联动）
             start: parseISO(from.value),
@@ -300,20 +329,21 @@
 
         // ---- 渲染 ----
 
-        function sameMonth(a, b) { return !!a && !!b && a.y === b.y && a.m === b.m; }
+        function sameMonth(a: CalDate | null, b: CalDate | null): boolean { return !!a && !!b && a.y === b.y && a.m === b.m; }
 
         // 两栏 = 区间的两端，各自独立翻月（不是「连续两个月」）：起点 1 月、终点 10 月这种
         // 跨半年的区间，连续两月根本表达不出来。没有区间时左为今天、右为下个月。
-        function setView(fromAnchor, toAnchor) {
-            state.left = { y: fromAnchor.y, m: fromAnchor.m, d: 1 };
-            var right = toAnchor && !sameMonth(toAnchor, fromAnchor) ? toAnchor : shiftMonth(state.left, 1);
+        function setView(fromAnchor: CalDate, toAnchor: CalDate | null): void {
+            var left: CalDate = { y: fromAnchor.y, m: fromAnchor.m, d: 1 };
+            state.left = left;
+            var right = toAnchor && !sameMonth(toAnchor, fromAnchor) ? toAnchor : shiftMonth(left, 1);
             state.right = { y: right.y, m: right.m, d: 1 };
         }
 
         // 焦点落在哪一栏；不在任何一栏时按左栏算（下一句 ensureFocusVisible 会把它拉回来）。
-        function sideOf(p) { return sameMonth(p, state.right) ? 'right' : 'left'; }
+        function sideOf(p: CalDate | null): 'left' | 'right' { return sameMonth(p, state.right) ? 'right' : 'left'; }
 
-        function rangeEnds() {
+        function rangeEnds(): [CalDate, CalDate] | null {
             if (state.start && state.end) { return [state.start, state.end]; }
             if (state.start && state.hover) {
                 return compare(state.hover, state.start) < 0 ? [state.hover, state.start] : [state.start, state.hover];
@@ -321,7 +351,7 @@
             return null;
         }
 
-        function buildDay(p) {
+        function buildDay(p: CalDate): HTMLButtonElement {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'wbd-day';
@@ -332,11 +362,11 @@
             return btn;
         }
 
-        function buildMonth(ym) {
+        function buildMonth(ym: CalDate): HTMLDivElement {
             var grid = document.createElement('div');
             grid.className = 'wbd-grid';
             // 日期按钮自带完整日期名，星期行只是视觉表头，不重复给读屏器。
-            WBUI.each(weekdayLabels(), function (name) {
+            WBUI.each(weekdayLabels(), function (name: string) {
                 var cell = document.createElement('span');
                 cell.className = 'wbd-weekday';
                 cell.setAttribute('aria-hidden', 'true');
@@ -364,11 +394,11 @@
         }
 
         // paint 只改状态类，不重建 DOM（hover 预览会高频触发，重建会闪）。
-        function paint() {
+        function paint(): void {
             var range = rangeEnds();
             var now = today();
-            WBUI.each(months.querySelectorAll('.wbd-day'), function (btn) {
-                var p = parseISO(btn.dataset.date);
+            WBUI.each(months.querySelectorAll<HTMLButtonElement>('.wbd-day'), function (btn: HTMLButtonElement) {
+                var p = parseISO(btn.dataset.date)!;
                 var isStart = sameDay(p, state.start);
                 var isEnd = sameDay(p, state.end);
                 var inRange = !!range && compare(p, range[0]) > 0 && compare(p, range[1]) < 0;
@@ -383,7 +413,7 @@
 
         // 每栏一组「« ‹ 标题 › »」：年退 / 月退 / 月进 / 年进。可访问名就是目标月份本身
         // （Intl 生成，零硬编码词条）—— 读屏器读「2025年12月 按钮」，比「上个月」准。
-        function monthNav(act, side, glyph, label) {
+        function monthNav(act: string, side: string, glyph: string, label: string): HTMLButtonElement {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'wbd-mnav';
@@ -394,7 +424,7 @@
             return btn;
         }
 
-        function buildMonthBlock(ym, side) {
+        function buildMonthBlock(ym: CalDate, side: string): HTMLDivElement {
             var box = document.createElement('div');
             box.className = 'wbd-month';
             box.setAttribute('role', 'group');
@@ -416,15 +446,15 @@
             return box;
         }
 
-        function render() {
+        function render(): void {
             months.innerHTML = '';
-            months.appendChild(buildMonthBlock(state.left, 'left'));
-            if (monthCount > 1) { months.appendChild(buildMonthBlock(state.right, 'right')); }
+            months.appendChild(buildMonthBlock(state.left!, 'left'));
+            if (monthCount > 1) { months.appendChild(buildMonthBlock(state.right!, 'right')); }
             pop.classList.toggle('is-double', monthCount > 1);
             paint();
         }
 
-        function rangeText() {
+        function rangeText(): string {
             var a = state.start ? toISO(state.start) : '';
             var b = state.end ? toISO(state.end) : '';
             if (!a && !b) { return placeholder; }
@@ -433,7 +463,7 @@
             return a + ' ' + separator + ' ' + b;
         }
 
-        function writeInput(input, next) {
+        function writeInput(input: HTMLInputElement, next: string): void {
             if (input.value === next) { return; }
             input.value = next;
             input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -442,9 +472,9 @@
 
         // 快捷列的选中态：当前两端恰好等于某个档位就算命中（不猜、不记忆 —— 手改日期后
         // 自然不再命中，无需另写一条「回落自定义」的分支）。
-        function paintPresets() {
+        function paintPresets(): void {
             if (!presets) { return; }
-            WBUI.each(presets.querySelectorAll('[data-preset]'), function (btn) {
+            WBUI.each(presets.querySelectorAll<HTMLButtonElement>('[data-preset]'), function (btn: HTMLButtonElement) {
                 var r = rangeOf(btn.dataset.preset);
                 var hit = !!r && !!state.start && !!state.end && r[0] === toISO(state.start) && r[1] === toISO(state.end);
                 btn.classList.toggle('is-active', hit);
@@ -452,7 +482,7 @@
             });
         }
 
-        function sync() {
+        function sync(): void {
             syncing = true;
             try {
                 writeInput(from, state.start ? toISO(state.start) : '');
@@ -471,7 +501,7 @@
         // 横向位置：默认与触发器左缘对齐，越界就贴边 —— 绝对定位的参照物是 .date-filter，
         // 它的宽度与视口无关（可能只占卡片里的半行），所以只有 left 的像素值可靠；
         // 早先靠 right:0 翻转，容器比弹层窄时就会把弹层推出屏幕左侧。
-        function layout() {
+        function layout(): void {
             var rect = trigger.getBoundingClientRect();
             var host = pop.offsetParent || root;
             var hostRect = host.getBoundingClientRect();
@@ -493,18 +523,20 @@
 
         // 键盘能把焦点带出两栏之外（连按 ↓ 跨月、快捷区间跨年）：把左栏拉过去，
         // 右栏跟成同一月的下一个月 —— 两栏都在视口里，焦点才不会丢。
-        function ensureFocusVisible() {
+        function ensureFocusVisible(): void {
             if (sameMonth(state.focus, state.left) || sameMonth(state.focus, state.right)) { return; }
-            state.left = { y: state.focus.y, m: state.focus.m, d: 1 };
-            state.right = shiftMonth(state.left, 1);
+            var focus = state.focus!;
+            var left: CalDate = { y: focus.y, m: focus.m, d: 1 };
+            state.left = left;
+            state.right = shiftMonth(left, 1);
         }
 
-        function focusDay() {
-            var btn = months.querySelector('.wbd-day[data-date="' + toISO(state.focus) + '"]');
+        function focusDay(): void {
+            var btn = months.querySelector<HTMLButtonElement>('.wbd-day[data-date="' + toISO(state.focus!) + '"]');
             if (btn) { btn.focus(); }
         }
 
-        function open() {
+        function open(): void {
             if (from.disabled || to.disabled) { return; }
             if (WBUI.select && WBUI.select.closeAll) { WBUI.select.closeAll(); }
             closeAll(root);
@@ -522,7 +554,7 @@
             focusDay();
         }
 
-        function close() {
+        function close(): void {
             pop.hidden = true;
             root.classList.remove(OPEN_CLASS);
             trigger.setAttribute('aria-expanded', 'false');
@@ -535,7 +567,7 @@
         // （实测：点清除后 to 残留旧日期，清不掉）。syncing 期间 reload 直接让路。
         var syncing = false;
 
-        function reload() {
+        function reload(): void {
             if (syncing) { return; }
             state.start = parseISO(from.value);
             state.end = parseISO(to.value);
@@ -554,12 +586,12 @@
             }
         }
 
-        function choose(p) {
+        function choose(p: CalDate | null): void {
             if (!state.start || state.end) {
                 state.start = p;
                 state.end = null;
                 state.hover = null;
-            } else if (compare(p, state.start) < 0) {
+            } else if (compare(p!, state.start) < 0) {
                 state.end = state.start;
                 state.start = p;
             } else {
@@ -576,7 +608,7 @@
             paint();
         }
 
-        function moveFocus(target) {
+        function moveFocus(target: CalDate | null): void {
             if (!target) { return; }
             state.focus = target;
             ensureFocusVisible();
@@ -585,11 +617,11 @@
         }
 
         // side 决定翻哪一栏（按钮自带 data-side）；滚轮 / PageUp 没有 side 时翻焦点所在栏。
-        function stepMonth(delta, side) {
-            var target = side === 'left' || side === 'right' ? side : sideOf(state.focus);
-            var next = shiftMonth(state[target], delta);
+        function stepMonth(delta: number, side?: string): void {
+            var target: 'left' | 'right' = side === 'left' || side === 'right' ? side : sideOf(state.focus);
+            var next = shiftMonth(state[target]!, delta);
             state[target] = next;
-            state.focus = { y: next.y, m: next.m, d: Math.min(state.focus.d, daysInMonth(next.y, next.m)) };
+            state.focus = { y: next.y, m: next.m, d: Math.min(state.focus!.d, daysInMonth(next.y, next.m)) };
             render();
             focusDay();
         }
@@ -621,7 +653,8 @@
 
         if (presets) {
             presets.addEventListener('click', function (e) {
-                var btn = e.target.closest ? e.target.closest('[data-preset]') : null;
+                var target = e.target as Element;
+                var btn = target.closest ? target.closest<HTMLElement>('[data-preset]') : null;
                 if (!btn) { return; }
                 e.preventDefault();
                 var r = rangeOf(btn.dataset.preset);
@@ -636,23 +669,25 @@
             });
         }
 
-        var NAV_STEP = { prevYear: -12, prev: -1, next: 1, nextYear: 12 };
+        var NAV_STEP: Record<string, number> = { prevYear: -12, prev: -1, next: 1, nextYear: 12 };
 
         months.addEventListener('click', function (e) {
-            var nav = e.target.closest ? e.target.closest('[data-mact]') : null;
+            var target = e.target as Element;
+            var nav = target.closest ? target.closest<HTMLElement>('[data-mact]') : null;
             if (nav) {
                 e.preventDefault();
-                stepMonth(NAV_STEP[nav.dataset.mact] || 0, nav.dataset.side);
+                stepMonth(NAV_STEP[nav.dataset.mact as string] || 0, nav.dataset.side);
                 return;
             }
-            var day = e.target.closest ? e.target.closest('.wbd-day') : null;
+            var day = target.closest ? target.closest<HTMLElement>('.wbd-day') : null;
             if (!day) { return; }
             e.preventDefault();
             choose(parseISO(day.dataset.date));
         });
 
         months.addEventListener('mouseover', function (e) {
-            var day = e.target.closest ? e.target.closest('.wbd-day') : null;
+            var target = e.target as Element;
+            var day = target.closest ? target.closest<HTMLElement>('.wbd-day') : null;
             if (!day || !state.start || state.end) { return; }
             state.hover = parseISO(day.dataset.date);
             paint();
@@ -685,15 +720,16 @@
                 trigger.focus();
                 return;
             }
-            if (!state.focus) { return; }
+            var focus = state.focus;
+            if (!focus) { return; }
             var handled = true;
             switch (e.key) {
-                case 'ArrowLeft': moveFocus(shiftDay(state.focus, -1)); break;
-                case 'ArrowRight': moveFocus(shiftDay(state.focus, 1)); break;
-                case 'ArrowUp': moveFocus(shiftDay(state.focus, -7)); break;
-                case 'ArrowDown': moveFocus(shiftDay(state.focus, 7)); break;
-                case 'Home': moveFocus(shiftDay(state.focus, -weekdayIndex(state.focus.y, state.focus.m, state.focus.d))); break;
-                case 'End': moveFocus(shiftDay(state.focus, 6 - weekdayIndex(state.focus.y, state.focus.m, state.focus.d))); break;
+                case 'ArrowLeft': moveFocus(shiftDay(focus, -1)); break;
+                case 'ArrowRight': moveFocus(shiftDay(focus, 1)); break;
+                case 'ArrowUp': moveFocus(shiftDay(focus, -7)); break;
+                case 'ArrowDown': moveFocus(shiftDay(focus, 7)); break;
+                case 'Home': moveFocus(shiftDay(focus, -weekdayIndex(focus.y, focus.m, focus.d))); break;
+                case 'End': moveFocus(shiftDay(focus, 6 - weekdayIndex(focus.y, focus.m, focus.d))); break;
                 case 'PageUp': stepMonth(-1); break;
                 case 'PageDown': stepMonth(1); break;
                 default: handled = false;
@@ -719,7 +755,7 @@
 
         sync();
 
-        var api = {
+        var api: DaterangeInstance = {
             root: root,
             trigger: trigger,
             pop: pop,
@@ -728,7 +764,7 @@
             reload: reload,
             destroy: function () {
                 close();
-                WBUI.each([from, to], function (input) {
+                WBUI.each([from, to], function (input: HTMLInputElement) {
                     input.classList.remove('wbd-native');
                     input.removeAttribute('tabindex');
                     input.removeAttribute('aria-hidden');
@@ -751,33 +787,36 @@
         rangeOf: rangeOf,
         popMetrics: popMetrics,
         closeAll: function () { closeAll(null); }
-    };
+    } as unknown as WBDaterangeApi;
 
     // 控件登记：index.js 与 htmx 重扫都会调用。找不到元素时什么都不做（不 return 掉整个扫描），
     // 字段随抽屉进 DOM 的场景由 MutationObserver 的重扫接上。
     WBUI.register(function (scope) {
-        if (scope && scope.nodeType === 1 && scope.matches && scope.matches('[data-wb-daterange]')) {
-            enhance(scope);
+        var el = scope as Element;
+        if (scope && scope.nodeType === 1 && el.matches && el.matches('[data-wb-daterange]')) {
+            enhance(el as HTMLElement);
         }
         WBUI.each(WBUI.$$('[data-wb-daterange]', scope), enhance);
     });
 
     document.addEventListener('click', function (e) {
-        if (openRoot && !openRoot.contains(e.target)) { closeAll(null); }
+        if (openRoot && !openRoot.contains(e.target as Node | null)) { closeAll(null); }
     });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && openRoot) { closeAll(null); }
     });
     // 表单 reset 不派发 change：按钮回到初值时触发器必须跟着回到初值。
     document.addEventListener('reset', function (e) {
-        var form = e.target;
-        if (!form || !form.elements) { return; }
+        var raw = e.target as HTMLFormElement | null;
+        if (!raw || !raw.elements) { return; }
+        var form = raw;
         setTimeout(function () {
-            WBUI.each(form.elements, function (el) {
-                var host = el.parentNode && el.parentNode.closest ? el.parentNode.closest('[data-wb-daterange]') : null;
-                var api = host ? instances.get(host) : null;
+            WBUI.each(form.elements, function (el: Element) {
+                var parent = el.parentNode as Element | null;
+                var host = parent && parent.closest ? parent.closest('[data-wb-daterange]') : null;
+                var api = host ? instances.get(host as HTMLElement) : null;
                 if (api) { api.reload(); }
             });
         }, 0);
     });
-})(window);
+})(window as WBUIGlobalHost);

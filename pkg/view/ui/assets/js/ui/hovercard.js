@@ -78,14 +78,18 @@
   function cancelClose() {
     clearTimeout(hideTimer);
   }
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function hostOf(node) {
-    return node && node.closest ? node.closest(HOST) : null;
+    return node ? node.closest(HOST) : null;
   }
   function insidePanel(node) {
     return !!(current && node && current.panel.contains(node));
   }
   document.addEventListener("mouseover", function(e) {
-    var host = hostOf(e.target);
+    var target = elementOf(e.target);
+    var host = hostOf(target);
     if (host) {
       cancelClose();
       if (!current || current.host !== host) {
@@ -102,7 +106,8 @@
     }
   });
   document.addEventListener("focusin", function(e) {
-    var host = hostOf(e.target);
+    var target = elementOf(e.target);
+    var host = hostOf(target);
     if (host) {
       open(host);
       return;
@@ -112,7 +117,8 @@
     }
   });
   document.addEventListener("click", function(e) {
-    var host = hostOf(e.target);
+    var target = elementOf(e.target);
+    var host = hostOf(target);
     if (host) {
       if (host.getAttribute("data-wb-hover") === "hint") {
         close();

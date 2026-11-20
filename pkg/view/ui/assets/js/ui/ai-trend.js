@@ -66,11 +66,11 @@
       if (pts.length === 1) {
         var rect = el("rect");
         rect.setAttribute("class", "chart-trend-point");
-        rect.setAttribute("x", pts[0][0]);
-        rect.setAttribute("y", pts[0][1]);
-        rect.setAttribute("width", 14);
-        rect.setAttribute("height", 14);
-        rect.setAttribute("rx", 3);
+        rect.setAttribute("x", String(pts[0][0]));
+        rect.setAttribute("y", String(pts[0][1]));
+        rect.setAttribute("width", "14");
+        rect.setAttribute("height", "14");
+        rect.setAttribute("rx", "3");
         rect.setAttribute("transform", "translate(-7,-7)");
         rect.setAttribute("style", "fill: " + color);
         svg.appendChild(rect);
@@ -94,7 +94,8 @@
     return svgs.length;
   }
   ui.aiTrend = { render, renderAll, valuesOf, pointsOf };
-  if (global.document && global.document.querySelectorAll) {
+  var probe = global.document;
+  if (probe.querySelectorAll) {
     renderAll();
   }
 })(typeof window !== "undefined" ? window : globalThis);

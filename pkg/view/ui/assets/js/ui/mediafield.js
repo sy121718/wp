@@ -146,7 +146,7 @@
       }
     });
     var search = wrap.querySelector("[data-pick-search]");
-    var timer = null;
+    var timer;
     search.addEventListener("input", function() {
       clearTimeout(timer);
       timer = setTimeout(function() {
@@ -301,8 +301,9 @@
       }
       return r.json();
     }).then(function(j) {
-      tree = j && j.data ? j.data : j || [];
-      if (!tree.length) {
+      var nodes = j && j.data ? j.data : j || [];
+      tree = nodes;
+      if (!nodes.length) {
         hideTreePanel();
         return;
       }
@@ -338,9 +339,10 @@
     if (!box) {
       return;
     }
+    var boxEl = box;
     var search = modal.querySelector("[data-pick-tree-search]");
     var kw = (search && search.value ? search.value : "").trim().toLowerCase();
-    box.innerHTML = "";
+    boxEl.innerHTML = "";
     var all = document.createElement("button");
     all.type = "button";
     all.className = "media-pick-tree-node" + (state.categoryId ? "" : " is-selected");
@@ -348,7 +350,7 @@
     all.addEventListener("click", function() {
       selectCategory(0);
     });
-    box.appendChild(all);
+    boxEl.appendChild(all);
     (tree || []).forEach(function(node) {
       var name = node.category_name || node.name || "";
       if (kw && name.toLowerCase().indexOf(kw) < 0) {
@@ -361,7 +363,7 @@
       btn.addEventListener("click", function() {
         selectCategory(node.id);
       });
-      box.appendChild(btn);
+      boxEl.appendChild(btn);
     });
   }
   function selectCategory(id) {

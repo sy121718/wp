@@ -22,8 +22,10 @@
       images: [],
       imageAlts: []
     };
-    if (fields.get("sku")?.trim()) payload.sku = fields.get("sku");
-    if (fields.get("slug")?.trim()) payload.slug = fields.get("slug");
+    var sku = fields.get("sku");
+    if (typeof sku === "string" && sku.trim()) payload.sku = sku;
+    var slug = fields.get("slug");
+    if (typeof slug === "string" && slug.trim()) payload.slug = slug;
     var price = form.elements.namedItem("defaultPrice");
     var weight = form.elements.namedItem("weight");
     if (price.value === "") payload.clearDefaultPrice = true;
@@ -67,7 +69,8 @@
     var fields = new FormData(form);
     var scope = document.querySelector("[data-list-bulk]");
     var ids = [];
-    (scope ? scope.querySelectorAll('input[name="ids"]:checked') : []).forEach(function(node) {
+    var checked = scope ? scope.querySelectorAll('input[name="ids"]:checked') : [];
+    checked.forEach(function(node) {
       ids.push(node.value);
     });
     return {

@@ -1,4 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+const WEBHOOK_SCHEME_RE = /^https:\/\//i;
+const LIST_SEPARATOR_RE = /[，、]/g;
 function readJSON(id, fallback) {
   var el = document.getElementById(id);
   if (!el) {
@@ -51,7 +53,7 @@ function parseParam(type, raw) {
     return { ok: true, params: { conditions: conds } };
   }
   if (type === "webhook") {
-    if (!/^https:\/\//i.test(v)) {
+    if (!WEBHOOK_SCHEME_RE.test(v)) {
       return { ok: false, error: "回调地址必须以 https:// 开头" };
     }
     return { ok: true, params: { url: v } };
@@ -59,7 +61,7 @@ function parseParam(type, raw) {
   return { ok: true, params: {} };
 }
 function splitList(raw) {
-  return (raw || "").replace(/[，、]/g, ",").split(",").map(function(s) {
+  return (raw || "").replace(LIST_SEPARATOR_RE, ",").split(",").map(function(s) {
     return s.trim();
   }).filter(function(s) {
     return s !== "";

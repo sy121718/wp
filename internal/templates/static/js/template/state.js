@@ -73,18 +73,20 @@ function createTree() {
   };
 }
 function normalizeTree(raw) {
-  if (!raw || typeof raw !== "object" || !raw.root) {
+  var src = raw;
+  if (!src || typeof src !== "object" || !src.root) {
     return createTree();
   }
-  return { schema: raw.schema || 1, root: normalizeNode(raw.root) };
+  return { schema: src.schema || 1, root: normalizeNode(src.root) };
 }
 function normalizeNode(n) {
+  var node = n;
   return {
-    key: String(n.key || ""),
-    type: String(n.type || "text"),
-    attrs: shallow(n.attrs),
-    text: typeof n.text === "string" ? n.text : "",
-    children: Array.isArray(n.children) ? n.children.map(normalizeNode) : []
+    key: String(node.key || ""),
+    type: String(node.type || "text"),
+    attrs: shallow(node.attrs),
+    text: typeof node.text === "string" ? node.text : "",
+    children: Array.isArray(node.children) ? node.children.map(normalizeNode) : []
   };
 }
 function shallow(v) {
@@ -92,8 +94,9 @@ function shallow(v) {
   if (!v || typeof v !== "object") {
     return dst;
   }
-  Object.keys(v).forEach(function(k) {
-    dst[k] = String(v[k]);
+  var src = v;
+  Object.keys(src).forEach(function(k) {
+    dst[k] = String(src[k]);
   });
   return dst;
 }

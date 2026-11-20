@@ -21,7 +21,11 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     const get = (ctx, path) => path.split('.').reduce((v, key) => v && v[key], ctx.node);
     const set = (ctx, path, value) => { const keys = path.split('.'); let target = ctx.node; for (const key of keys.slice(0, -1)) target = target[key] || (target[key] = {}); target[keys.at(-1)] = value; };
     const ctx = { panel, node, self: { findNode: () => node, syncInspector() { state.syncs++; } } };
-    const script = fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8').replace(/^import.*$/gm, '').replace(/export function /g, 'function ');
+    // 产物由 esbuild 生成：导出是文末的 `export { productBindingPanel };` 块；
+    // 顶层 function 声明在 vm 里会挂到 context 上。只换加载方式，断言不动。
+    const script = fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8')
+        .replace(/^import.*$/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     const sandbox = vm.createContext({ document: { createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
         meta: { projectId: 'project', lang: 'zh-CN' }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
     vm.runInContext(script, sandbox); sandbox.productBindingPanel(ctx);
@@ -44,7 +48,7 @@ test('切换规格展示器来源一次历史清理旧引用',async()=>{
 });
 
 test('加购旧接线明确转换，保留文案数量和样式，不保留其它商品或动作',()=>{
- const code=fs.readFileSync(__dirname+'/methods/controls/addtocart.js','utf8').replace(/^import.*$/gm,'').replace(/export (function|const) /g,'$1 ');
+ const code=fs.readFileSync(__dirname+'/methods/controls/addtocart.js','utf8').replace(/^import.*$/gm,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'');
  const sandbox=vm.createContext({Object});vm.runInContext(code,sandbox);
  const a={props:{label:'放入购物袋',showQuantity:true,color:'#111',advanced:{customClass:'x'},productSource:'specific',productId:'another',variantId:'fixed',currency:'¥',variantMode:'perVariant'},actions:{success:{kind:'external',url:'https://invalid.test'}}};
  assert.equal(sandbox.hasRetiredCartWiring(a),true);sandbox.clearRetiredCartWiring(a);

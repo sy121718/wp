@@ -1,152 +1,254 @@
 /* 订单服务提供事实；此脚本只回填静态外壳和管理本实例的阅读/申请步骤。 */
-(function (global) {
+
+/** 订单列表项。 */
+interface SiteOrderItem {
+    id: number | string;
+    orderNo?: string;
+    status?: string;
+    currency?: string;
+    createTime?: number;
+    total?: number;
+    productName?: string;
+    variantLabel?: string;
+    sku?: string;
+    quantity?: number;
+    lineTotal?: number;
+    [key: string]: unknown;
+}
+
+/** 订单头（只声明本脚本读取/透传的字段，其余按原样搬运）。 */
+interface SiteOrderHead {
+    id: number | string;
+    orderNo?: string;
+    status?: string;
+    currency?: string;
+    createTime?: number;
+    shipName?: string;
+    shipPhone?: string;
+    shipCountry?: string;
+    shipProvince?: string;
+    shipCity?: string;
+    shipDistrict?: string;
+    shipAddress?: string;
+    shipZip?: string;
+    paymentMethodTitle?: string;
+    paymentMethod?: string;
+    remark?: string;
+    [key: string]: unknown;
+}
+
+/** 订单明细。 */
+interface SiteOrderDetail {
+    head: SiteOrderHead;
+    items?: SiteOrderItem[];
+    logs?: Array<{ toStatus?: string; createTime?: number }>;
+}
+
+/** 列表视图拿到的数据。 */
+interface SiteOrderList {
+    list?: SiteOrderItem[];
+    total?: number;
+}
+
+/** 可退项。 */
+interface SiteOrderReturnableItem {
+    orderItemId: number | string;
+    returnable: number;
+}
+
+/** 可退事实。 */
+interface SiteOrderReturnable {
+    canRequest?: boolean;
+    items?: SiteOrderReturnableItem[];
+}
+
+/** 退货申请记录。 */
+interface SiteOrderReturnRecord {
+    returnNo?: string;
+    reason?: string;
+    status?: string;
+    refundAmount?: number;
+    [key: string]: unknown;
+}
+
+/** 退货记录视图。 */
+interface SiteOrderReturns {
+    list?: SiteOrderReturnRecord[];
+}
+
+/** 订单外壳元素：承载本脚本在本实例上的阅读/申请状态。 */
+interface SiteOrdersRoot extends HTMLElement {
+    _ordersReady?: boolean;
+    _ordersListRead?: Promise<unknown>;
+    _ordersRead?: Promise<unknown>;
+    _ordersSelected?: string;
+    _ordersDetail?: SiteOrderDetail | null;
+    _ordersReturnable?: SiteOrderReturnable | null;
+    _ordersReturns?: SiteOrderReturns | null;
+    _ordersCompleted?: boolean;
+    _ordersAuthenticated?: boolean | undefined;
+    _ordersToken?: string | null;
+    _ordersChecking?: object | null;
+    _ordersLimit?: number;
+    _ordersRetryTarget?: Element | null;
+}
+
+/** 读取宿主元素：记录在途读取，供写后重读排序。 */
+interface SiteOrderReadHost extends HTMLElement {
+    _ordersRead?: Promise<unknown>;
+}
+
+(function (global: WBUITemplatesHost) {
     'use strict';
-    if (global.WPSiteOrdersReady || !global.WPSiteData) return;
+    var siteData = global.WPSiteData;
+    if (global.WPSiteOrdersReady || !siteData) return;
     global.WPSiteOrdersReady = true;
     var document = global.document;
-    function owner(node) { return node?.closest?.('[data-site-orders]'); }
-    function part(root, name) { return root.querySelector('[data-orders-panel="' + name + '"]'); }
-    function label(root, key) { return root.getAttribute('data-label-' + key.toLowerCase()) || ''; }
-    function text(root, selector, value) { var el = root.querySelector(selector); if (el) el.textContent = value == null ? '' : String(value); }
-    function money(value, currency) { var cents = Number(value); return (currency || '') + ' ' + (Number.isFinite(cents) ? (cents / 100).toFixed(2) : '—'); }
-    function time(value) { var date = new Date(Number(value)); return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''; }
-    function status(root, value, isReturn) { var key = isReturn && (value === 'completed' || value === 'cancelled') ? 'return' + value : value; return label(root, key) || value || ''; }
-    function formOf(root) { return root.querySelector('form[data-order-return]'); }
-    function canApply(root) { return root._ordersReady && root._ordersDetail && root._ordersReturnable?.canRequest; }
-    function enableFields(root) {
+    function owner(node: Element | null): SiteOrdersRoot | null { return node?.closest?.('[data-site-orders]') || null; }
+    function part(root: Element, name: string): HTMLElement | null { return root.querySelector<HTMLElement>('[data-orders-panel="' + name + '"]'); }
+    function label(root: Element, key: string): string { return root.getAttribute('data-label-' + key.toLowerCase()) || ''; }
+    function text(root: Element, selector: string, value: unknown): void { var el = root.querySelector(selector); if (el) el.textContent = value == null ? '' : String(value); }
+    function money(value: unknown, currency?: string | null): string { var cents = Number(value); return (currency || '') + ' ' + (Number.isFinite(cents) ? (cents / 100).toFixed(2) : '—'); }
+    function time(value: unknown): string { var date = new Date(Number(value)); return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''; }
+    function status(root: Element, value: string | null | undefined, isReturn?: boolean): string { var key = isReturn && (value === 'completed' || value === 'cancelled') ? 'return' + value : value; return label(root, key || '') || value || ''; }
+    function formOf(root: Element): HTMLFormElement | null { return root.querySelector<HTMLFormElement>('form[data-order-return]'); }
+    function canApply(root: SiteOrdersRoot): boolean | undefined { return !!root._ordersReady && !!root._ordersDetail && !!root._ordersReturnable?.canRequest; }
+    function enableFields(root: Element): void {
         // 订单读取已确认本人归属、服务允许申请且访客令牌就绪后才放行；预览始终只读。
-        formOf(root).querySelector('[data-orders-fields]').disabled = root.getAttribute('data-orders-active') !== 'return' ||
-            !canApply(root) || !global.WPSiteSession?.csrfToken || !global.WBUI?.writeBase || !!global.WPSitePreview?.active;
+        var fields = formOf(root)!.querySelector<HTMLFieldSetElement>('[data-orders-fields]')!;
+        fields.disabled = root.getAttribute('data-orders-active') !== 'return' ||
+            !canApply(root as SiteOrdersRoot) || !global.WPSiteSession?.csrfToken || !global.WBUI?.writeBase || !!global.WPSitePreview?.active;
     }
-    function show(root, name, focus) {
+    function show(root: SiteOrdersRoot, name: string, focus: boolean): void {
         if (!root._ordersReady) name = '';
         else if (name !== 'list' && !root._ordersSelected) name = 'list';
         else if (name === 'return' && !canApply(root) || name === 'result' && !root._ordersCompleted) name = 'detail';
         var panel = name && part(root, name);
         root.setAttribute('data-orders-active', name);
-        root.querySelectorAll('[data-orders-panel]').forEach(function (section) { section.hidden = section !== panel; });
+        root.querySelectorAll<HTMLElement>('[data-orders-panel]').forEach(function (section) { section.hidden = section !== panel; });
         enableFields(root);
         if (focus && panel) panel.focus();
     }
-    function clearStatus(root) { text(root, '[data-site-status]', ''); var retry = root.querySelector('[data-orders-retry]'); if (retry) retry.hidden = true; }
-    function refresh(root) {
+    function clearStatus(root: Element): void { text(root, '[data-site-status]', ''); var retry = root.querySelector<HTMLElement>('[data-orders-retry]'); if (retry) retry.hidden = true; }
+    function refresh(root: SiteOrdersRoot): Promise<unknown> {
         // 尚未获准读取订单时，重试或作者的列表动作只重新确认访客会话。
-        if (root.hasAttribute('data-site-orders') && !root.hasAttribute('data-site-read')) root = root.querySelector('[data-orders-session]');
-        var work = global.WPSiteData.refresh(root);
+        if (root.hasAttribute('data-site-orders') && !root.hasAttribute('data-site-read')) root = root.querySelector('[data-orders-session]') as SiteOrdersRoot;
+        var work = siteData!.refresh(root) as Promise<unknown>;
         if (root.hasAttribute('data-site-orders')) root._ordersListRead = work;
         else if (root.hasAttribute('data-order-read')) root._ordersRead = work;
-        return work;
+        return work as Promise<unknown>;
     }
-    function read(root, name, orderID, afterWrite) {
-        var host = root.querySelector('[data-order-read="' + name + '"]'); if (!host) return;
+    function read(root: SiteOrdersRoot, name: string, orderID: string | undefined, afterWrite?: boolean): void {
+        var host = root.querySelector<SiteOrderReadHost>('[data-order-read="' + name + '"]'); if (!host) return;
         // 读取基座会合并同 URL 的请求；成功后必须等事务之前的 GET 退出，再取一次新事实。
         if (afterWrite && host.hasAttribute('aria-busy')) {
             Promise.resolve(host._ordersRead).then(function () { if (root._ordersSelected === orderID) read(root, name, orderID); });
             return;
         }
-        var url = new URL(root.getAttribute('data-orders-' + name + '-url'), document.baseURI || global.location.href);
-        url.searchParams.set('orderId', orderID);
-        host.setAttribute('data-site-read', url.pathname + url.search); refresh(host);
+        var url = new URL(root.getAttribute('data-orders-' + name + '-url') || '', document.baseURI || global.location.href);
+        url.searchParams.set('orderId', orderID || '');
+        host.setAttribute('data-site-read', url.pathname + url.search); refresh(host as SiteOrdersRoot);
     }
-    function renderList(root, data) {
-        var list = root.querySelector('[data-orders-list]'), template = root.querySelector('template[data-orders-row]');
+    function renderList(root: SiteOrdersRoot, data: SiteOrderList): void {
+        var list = root.querySelector('[data-orders-list]')!, template = root.querySelector<HTMLTemplateElement>('template[data-orders-row]')!;
         if ((!root._ordersAuthenticated && !global.WPSitePreview?.active) || root._ordersChecking || !Array.isArray(data?.list)) return;
         root._ordersReady = true;
         list.replaceChildren();
         var items = data && data.list || [];
         items.forEach(function (item) {
-            var row = template.content.firstElementChild.cloneNode(true);
+            var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
             text(row, '[data-order-number]', item.orderNo); text(row, '[data-order-time]', time(item.createTime));
             text(row, '[data-order-status]', status(root, item.status)); text(row, '[data-order-total]', money(item.total, item.currency));
-            row.querySelector('[data-order-open]').setAttribute('data-order-id', String(item.id)); list.appendChild(row);
+            row.querySelector('[data-order-open]')!.setAttribute('data-order-id', String(item.id)); list.appendChild(row);
         });
-        var url = new URL(root.getAttribute('data-site-read'), document.baseURI || global.location.href), offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 10);
-        root.querySelector('[data-orders-empty]').hidden = items.length !== 0;
-        root.querySelector('[data-orders-prev]').disabled = offset === 0;
-        root.querySelector('[data-orders-next]').disabled = offset + items.length >= Number(data && data.total || 0);
+        var url = new URL(root.getAttribute('data-site-read') || '', document.baseURI || global.location.href), offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 10);
+        root.querySelector<HTMLElement>('[data-orders-empty]')!.hidden = items.length !== 0;
+        root.querySelector<HTMLButtonElement>('[data-orders-prev]')!.disabled = offset === 0;
+        root.querySelector<HTMLButtonElement>('[data-orders-next]')!.disabled = offset + items.length >= Number(data && data.total || 0);
         text(root, '[data-orders-count]', data && data.total || 0);
-        var wasGuest = !root.querySelector('[data-orders-guest]').hidden;
-        root.querySelector('[data-orders-guest]').hidden = true; clearStatus(root);
+        var wasGuest = !root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden;
+        root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden = true; clearStatus(root);
         if (wasGuest || !root.getAttribute('data-orders-active')) show(root, 'list', false);
         root._ordersLimit = limit;
     }
-    function renderDetail(host, data) {
-        var root = owner(host); if (!root || !data || !data.head) return;
+    function renderDetail(host: Element, data: SiteOrderDetail | null | undefined): void {
+        const root = owner(host); if (!root || !data || !data.head) return;
         if (!root._ordersReady || String(data.head.id) !== root._ordersSelected) return;
         root._ordersDetail = data; var head = data.head;
-        if(root._ordersReturnable)root.querySelector('[data-orders-apply]').disabled=!root._ordersReturnable.canRequest;
+        if(root._ordersReturnable)root.querySelector<HTMLButtonElement>('[data-orders-apply]')!.disabled=!root._ordersReturnable.canRequest;
         text(host, '[data-detail-number]', head.orderNo); text(host, '[data-detail-time]', time(head.createTime)); text(host, '[data-detail-status]', status(root, head.status));
-        ['subtotal','discount','shipping','tax','total'].forEach(function (name) { var field = {discount:'discountTotal',shipping:'shippingTotal',tax:'taxTotal'}[name] || name; text(host, '[data-detail-' + name + ']', money(head[field], head.currency)); });
+        var fieldMap: Record<string, string> = {discount:'discountTotal',shipping:'shippingTotal',tax:'taxTotal'};
+        ['subtotal','discount','shipping','tax','total'].forEach(function (name) { var field = fieldMap[name] || name; text(host, '[data-detail-' + name + ']', money(head[field], head.currency)); });
         text(host, '[data-detail-address]', [head.shipName,head.shipPhone,[head.shipCountry,head.shipProvince,head.shipCity,head.shipDistrict,head.shipAddress,head.shipZip].filter(Boolean).join(' ')].filter(Boolean).join('\n'));
         text(host, '[data-detail-payment]', head.paymentMethodTitle || head.paymentMethod || '—'); text(host, '[data-detail-remark]', head.remark || '—');
-        var list = host.querySelector('[data-detail-items]'), template = host.querySelector('template[data-order-item-row]'); list.replaceChildren();
-        (data.items || []).forEach(function (item) { var row = template.content.firstElementChild.cloneNode(true); text(row,'[data-item-name]',item.productName); text(row,'[data-item-variant]',item.variantLabel || item.sku); text(row,'[data-item-quantity]','× ' + item.quantity); text(row,'[data-item-total]',money(item.lineTotal,head.currency)); list.appendChild(row); });
-        var history = host.querySelector('[data-detail-history]'), logTemplate = host.querySelector('template[data-order-log-row]'); history.replaceChildren();
-        (data.logs || []).forEach(function (log) { var row = logTemplate.content.firstElementChild.cloneNode(true); text(row,'[data-log-status]',status(root,log.toStatus)); text(row,'[data-log-time]',time(log.createTime)); history.appendChild(row); });
+        var list = host.querySelector('[data-detail-items]')!, template = host.querySelector<HTMLTemplateElement>('template[data-order-item-row]')!; list.replaceChildren();
+        (data.items || []).forEach(function (item) { var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-item-name]',item.productName); text(row,'[data-item-variant]',item.variantLabel || item.sku); text(row,'[data-item-quantity]','× ' + item.quantity); text(row,'[data-item-total]',money(item.lineTotal,head.currency)); list.appendChild(row); });
+        var history = host.querySelector('[data-detail-history]')!, logTemplate = host.querySelector<HTMLTemplateElement>('template[data-order-log-row]')!; history.replaceChildren();
+        (data.logs || []).forEach(function (log) { var row = logTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-log-status]',status(root,log.toStatus)); text(row,'[data-log-time]',time(log.createTime)); history.appendChild(row); });
         text(host,'[data-site-status]','');
-        if(root._ordersReturns)renderReturns(root.querySelector('[data-order-read="returns"]'),root._ordersReturns);
+        if(root._ordersReturns)renderReturns(root.querySelector('[data-order-read="returns"]')!,root._ordersReturns);
     }
-    function renderReturnable(host, data) {
-        var root = owner(host); if (!root?._ordersReady || !root._ordersSelected) return;
+    function renderReturnable(host: Element, data: SiteOrderReturnable | null | undefined): void {
+        const root = owner(host); if (!root?._ordersReady || !root._ordersSelected) return;
         root._ordersReturnable = data;
         enableFields(root);
-        host.querySelector('[data-orders-apply]').hidden = !(data && data.canRequest);
-        host.querySelector('[data-orders-apply]').disabled = !root._ordersDetail;
-        host.querySelector('[data-orders-no-returnable]').hidden = !!(data && data.canRequest);
+        host.querySelector<HTMLElement>('[data-orders-apply]')!.hidden = !(data && data.canRequest);
+        host.querySelector<HTMLButtonElement>('[data-orders-apply]')!.disabled = !root._ordersDetail;
+        host.querySelector<HTMLElement>('[data-orders-no-returnable]')!.hidden = !!(data && data.canRequest);
         text(host,'[data-site-status]','');
     }
-    function renderReturns(host, data) {
-        var root = owner(host); if (!root?._ordersReady || !root._ordersSelected) return;
+    function renderReturns(host: Element, data: SiteOrderReturns | null | undefined): void {
+        const root = owner(host); if (!root?._ordersReady || !root._ordersSelected) return;
         root._ordersReturns = data;
-        var list = host.querySelector('[data-orders-returns]'), template = host.querySelector('template[data-order-return-row]'); list.replaceChildren();
+        var list = host.querySelector('[data-orders-returns]')!, template = host.querySelector<HTMLTemplateElement>('template[data-order-return-row]')!; list.replaceChildren();
         var currency = root._ordersDetail && root._ordersDetail.head.currency;
-        (data && data.list || []).forEach(function (item) { var row = template.content.firstElementChild.cloneNode(true); text(row,'[data-return-number]',item.returnNo); text(row,'[data-return-reason]',item.reason); text(row,'[data-return-status]',status(root,item.status,true)); text(row,'[data-return-amount]',money(item.refundAmount,currency)); list.appendChild(row); });
+        (data && data.list || []).forEach(function (item) { var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-return-number]',item.returnNo); text(row,'[data-return-reason]',item.reason); text(row,'[data-return-status]',status(root,item.status,true)); text(row,'[data-return-amount]',money(item.refundAmount,currency)); list.appendChild(row); });
         text(host,'[data-site-status]','');
     }
-    function resetOrder(root) {
+    function resetOrder(root: SiteOrdersRoot): void {
         root._ordersSelected = ''; root._ordersDetail = root._ordersReturnable = root._ordersReturns = null;
         root._ordersCompleted = false;
         root.querySelectorAll('[data-order-read]').forEach(function (host) { host.removeAttribute('data-site-read'); });
-        root.querySelectorAll('[data-detail-number], [data-detail-time], [data-detail-status], [data-detail-items], [data-detail-history], .sky-orders-totals dd, .sky-orders-meta p, [data-orders-returns], [data-orders-return-lines], [data-write-status]').forEach(function (node) { node.replaceChildren(); });
-        var form = formOf(root); form.reset();
-        form.querySelector('[name="orderId"]').value = form.querySelector('[name="requestId"]').value = '';
+        root.querySelectorAll<HTMLElement>('[data-detail-number], [data-detail-time], [data-detail-status], [data-detail-items], [data-detail-history], .sky-orders-totals dd, .sky-orders-meta p, [data-orders-returns], [data-orders-return-lines], [data-write-status]').forEach(function (node) { node.replaceChildren(); });
+        var form = formOf(root)!; form.reset();
+        form.querySelector<HTMLInputElement>('[name="orderId"]')!.value = form.querySelector<HTMLInputElement>('[name="requestId"]')!.value = '';
         // 换订单或退出时断开旧交换目标，已在途的回执不能进入新表单。
-        var receipt = form.querySelector('[data-orders-receipt]'); receipt.replaceWith(receipt.cloneNode(false));
-        root.querySelector('[data-orders-apply]').hidden = root.querySelector('[data-orders-no-returnable]').hidden = true;
+        var receipt = form.querySelector('[data-orders-receipt]')!; receipt.replaceWith(receipt.cloneNode(false));
+        root.querySelector<HTMLElement>('[data-orders-apply]')!.hidden = root.querySelector<HTMLElement>('[data-orders-no-returnable]')!.hidden = true;
         enableFields(root);
     }
-    function forgetPrivate(root) {
+    function forgetPrivate(root: SiteOrdersRoot): void {
         root._ordersReady = false; root._ordersRetryTarget = null;
         resetOrder(root);
-        root.querySelector('[data-orders-list]').replaceChildren(); text(root, '[data-orders-count]', '');
+        root.querySelector('[data-orders-list]')!.replaceChildren(); text(root, '[data-orders-count]', '');
         show(root, '', false);
     }
-    function openOrder(root, id) {
+    function openOrder(root: SiteOrdersRoot, id: string | null): void {
         if (!root._ordersReady || !id) return;
         if (root._ordersSelected !== String(id)) resetOrder(root);
         root._ordersSelected = String(id);
         show(root,'detail',true); ['detail','returnable','returns'].forEach(function (name) { read(root,name,id); });
     }
-    function prepareReturn(root) {
-        var data = root._ordersDetail, available = root._ordersReturnable; if (!canApply(root)) return false;
-        var form = formOf(root), orderID = String(data.head.id);
-        if (form.querySelector('[name="orderId"]').value === orderID && !root._ordersCompleted) { show(root,'return',true); return true; }
-        form.querySelector('[name="orderId"]').value = orderID;
-        form.querySelector('[name="requestId"]').value = global.WPSitePreview?.active ? '' : global.crypto.randomUUID();
+    function prepareReturn(root: SiteOrdersRoot): boolean {
+        var data = root._ordersDetail, available = root._ordersReturnable; if (!canApply(root) || !data) return false;
+        var form = formOf(root)!, orderID = String(data.head.id);
+        if (form.querySelector<HTMLInputElement>('[name="orderId"]')!.value === orderID && !root._ordersCompleted) { show(root,'return',true); return true; }
+        form.querySelector<HTMLInputElement>('[name="orderId"]')!.value = orderID;
+        form.querySelector<HTMLInputElement>('[name="requestId"]')!.value = global.WPSitePreview?.active ? '' : global.crypto.randomUUID();
         root._ordersCompleted = false;
-        form.querySelector('[name="reason"]').value = '';
-        var error = form.querySelector('[data-write-status]'); if (error) { error.textContent = ''; error.hidden = true; }
-        var list = form.querySelector('[data-orders-return-lines]'), template = form.querySelector('template[data-order-return-item]'); list.replaceChildren();
-        var byID = new Map(); (available.items || []).forEach(function(item){byID.set(String(item.orderItemId),item);});
+        form.querySelector<HTMLInputElement>('[name="reason"]')!.value = '';
+        var error = form.querySelector<HTMLElement>('[data-write-status]'); if (error) { error.textContent = ''; error.hidden = true; }
+        var list = form.querySelector('[data-orders-return-lines]')!, template = form.querySelector<HTMLTemplateElement>('template[data-order-return-item]')!; list.replaceChildren();
+        var byID = new Map<string, SiteOrderReturnableItem>(); (available && available.items || []).forEach(function(item){byID.set(String(item.orderItemId),item);});
         (data.items || []).forEach(function (item) {
             var fact = byID.get(String(item.id)); if (!fact || fact.returnable <= 0) return;
-            var row = template.content.firstElementChild.cloneNode(true);
+            var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
             text(row,'[data-return-item-name]',item.productName); text(row,'[data-return-item-variant]',item.variantLabel || item.sku); text(row,'[data-return-item-max]',fact.returnable);
-            row.querySelector('[name="orderItemId"]').value = String(item.id); row.querySelector('[name="quantity"]').max = String(fact.returnable); list.appendChild(row);
+            row.querySelector<HTMLInputElement>('[name="orderItemId"]')!.value = String(item.id); row.querySelector<HTMLInputElement>('[name="quantity"]')!.max = String(fact.returnable); list.appendChild(row);
         });
         show(root,'return',true); return true;
     }
-    function confirmSession(root, data) {
+    function confirmSession(root: SiteOrdersRoot, data: { authenticated?: boolean } | null | undefined): void {
         var token = global.WPSiteSession?.csrfToken;
         var authenticated = !!token && data?.authenticated === true;
         if (root._ordersAuthenticated === authenticated && root._ordersToken === token) return;
@@ -155,57 +257,58 @@
         var check = root._ordersChecking = {};
         var old = root._ordersListRead;
         forgetPrivate(root); root.removeAttribute('data-site-read');
-        root.querySelector('[data-orders-guest]').hidden = authenticated;
+        root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden = authenticated;
         if (!authenticated) clearStatus(root);
         Promise.resolve(old).then(function () {
             if (root._ordersChecking !== check) return;
             root._ordersChecking = null;
             if (authenticated) {
-                root.setAttribute('data-site-read', root.getAttribute('data-orders-list-url'));
+                root.setAttribute('data-site-read', root.getAttribute('data-orders-list-url') || '');
                 refresh(root);
             }
         });
     }
-    global.WPSiteData.register('ordersSession', function (host, data) { confirmSession(owner(host), data); });
-    global.WPSiteData.register('ordersList',renderList);
-    global.WPSiteData.register('orderDetail',renderDetail);
-    global.WPSiteData.register('orderReturnable',renderReturnable);
-    global.WPSiteData.register('orderReturns',renderReturns);
+    siteData!.register('ordersSession', function (host, data) { confirmSession(owner(host)!, data as { authenticated?: boolean }); });
+    siteData!.register('ordersList', function (root, data) { renderList(root as SiteOrdersRoot, data as SiteOrderList); });
+    siteData!.register('orderDetail', function (root, data) { renderDetail(root, data as SiteOrderDetail); });
+    siteData!.register('orderReturnable', function (root, data) { renderReturnable(root, data as SiteOrderReturnable); });
+    siteData!.register('orderReturns', function (root, data) { renderReturns(root, data as SiteOrderReturns); });
     document.addEventListener('write:success', function (event) {
-        var form = event.target, root = owner(form);
+        const form = event.target as Element, root = owner(form);
         if (!root?._ordersReady || form !== formOf(root) || !form.querySelector('[data-order-return-receipt]')) return;
         root._ordersCompleted = true;
         if (root.getAttribute('data-orders-active') === 'return') show(root, 'result', true);
         // 成功交换才重新读取可退项与申请记录，不从回执或本地数量推算。
-        document.querySelectorAll('[data-site-orders]').forEach(function (other) {
+        document.querySelectorAll<SiteOrdersRoot>('[data-site-orders]').forEach(function (other) {
             if (other._ordersSelected !== root._ordersSelected) return;
-            other._ordersReturnable = null; other.querySelector('[data-orders-apply]').disabled = true; enableFields(other);
+            other._ordersReturnable = null; other.querySelector<HTMLButtonElement>('[data-orders-apply]')!.disabled = true; enableFields(other);
             read(other, 'returnable', other._ordersSelected, true); read(other, 'returns', other._ordersSelected, true);
         });
     });
     document.addEventListener('click',function(event){
-        var trigger = event.target.closest('[data-order-open], [data-orders-show], [data-orders-apply], [data-orders-prev], [data-orders-next], [data-orders-retry]'); if (!trigger) return;
-        var root = owner(trigger); if (!root) return;
+        var trigger = (event.target as Element).closest('[data-order-open], [data-orders-show], [data-orders-apply], [data-orders-prev], [data-orders-next], [data-orders-retry]'); if (!trigger) return;
+        const root = owner(trigger); if (!root) return;
         if (trigger.hasAttribute('data-order-open')) { openOrder(root,trigger.getAttribute('data-order-id')); return; }
-        if (trigger.hasAttribute('data-orders-show')) { show(root,trigger.getAttribute('data-orders-show'),true); return; }
+        if (trigger.hasAttribute('data-orders-show')) { show(root,trigger.getAttribute('data-orders-show') || '',true); return; }
         if (trigger.hasAttribute('data-orders-apply')) { prepareReturn(root); return; }
-        if (trigger.hasAttribute('data-orders-retry')) { refresh(root._ordersRetryTarget || root); return; }
-        var url = new URL(root.getAttribute('data-site-read'),document.baseURI || global.location.href), limit = Number(url.searchParams.get('limit') || 10), offset = Number(url.searchParams.get('offset') || 0);
+        if (trigger.hasAttribute('data-orders-retry')) { refresh(root._ordersRetryTarget as SiteOrdersRoot || root); return; }
+        var url = new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href), limit = Number(url.searchParams.get('limit') || 10), offset = Number(url.searchParams.get('offset') || 0);
         url.searchParams.set('offset',String(Math.max(0,offset + (trigger.hasAttribute('data-orders-next') ? limit : -limit)))); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root);
     });
     document.addEventListener('change',function(event){
-        var target = event.target, root = owner(target); if (!root) return;
-        if (target.hasAttribute('data-orders-filter')) { var url = new URL(root.getAttribute('data-site-read'),document.baseURI || global.location.href); url.searchParams.set('status',target.value); url.searchParams.delete('offset'); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root); }
-        if (target.hasAttribute('data-return-select')) target.closest('.sky-orders-return-line').querySelectorAll('[name="orderItemId"], [name="quantity"]').forEach(function(input){input.disabled = !target.checked;});
+        var target = event.target as HTMLInputElement, root = owner(target); if (!root) return;
+        if (target.hasAttribute('data-orders-filter')) { var url = new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href); url.searchParams.set('status',target.value); url.searchParams.delete('offset'); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root); }
+        if (target.hasAttribute('data-return-select')) target.closest('.sky-orders-return-line')!.querySelectorAll<HTMLInputElement>('[name="orderItemId"], [name="quantity"]').forEach(function(input){input.disabled = !target.checked;});
     });
     document.addEventListener('site:data:error',function(event){
-        var root = owner(event.target); if (!root) return;
-        var session = root.querySelector('[data-orders-session]'), code = event.detail?.status;
+        var e = event as CustomEvent<{ status?: number }>;
+        var root = owner(event.target as Element); if (!root) return;
+        var session = root.querySelector('[data-orders-session]'), code = e.detail?.status;
         if (event.target !== session && (root._ordersChecking || (event.target !== root && !root._ordersSelected))) return;
         if (event.target === session || code === 401) {
             root._ordersAuthenticated = undefined; root._ordersChecking = null;
             root.removeAttribute('data-site-read'); forgetPrivate(root);
-            root.querySelector('[data-orders-guest]').hidden = code !== 401;
+            root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden = code !== 401;
             text(root, '[data-site-status]', code === 401 ? '' : label(root, 'Unavailable'));
             root._ordersRetryTarget = session;
         } else if (code === 404 || code === 403) {
@@ -213,37 +316,41 @@
             else { resetOrder(root); show(root, 'list', false); }
             text(root, '[data-site-status]', label(root, code === 404 ? 'NotFound' : 'Forbidden'));
             root._ordersRetryTarget = root;
-        } else root._ordersRetryTarget = event.target;
-        root.querySelector('[data-orders-retry]').hidden = false;
+        } else root._ordersRetryTarget = event.target as Element;
+        root.querySelector<HTMLElement>('[data-orders-retry]')!.hidden = false;
     });
     document.addEventListener('site:action',function(event){
-        var root = owner(event.target), detail = event.detail;
+        var e = event as CustomEvent<{ instanceId?: string; part: string }>;
+        var root = owner(event.target as Element), detail = e.detail;
         if (!root || detail?.instanceId !== root.getAttribute('data-component-instance')) return;
         if (detail.part === 'return' && prepareReturn(root)) return;
         show(root, detail.part, true); if (detail.part === 'list') refresh(root);
     });
     document.addEventListener('site:data',function(event){
-        if (!event.target.hasAttribute('data-user-form') || typeof event.detail?.data?.authenticated !== 'boolean' || event.target.getAttribute('data-site-read') !== '/api/site/user/session') return;
-        document.querySelectorAll('[data-site-orders]').forEach(function (root) { confirmSession(root, event.detail.data); });
+        var e = event as CustomEvent<{ data?: { authenticated?: boolean } }>;
+        if (!(event.target as Element).hasAttribute('data-user-form') || typeof e.detail?.data?.authenticated !== 'boolean' || (event.target as Element).getAttribute('data-site-read') !== '/api/site/user/session') return;
+        document.querySelectorAll<SiteOrdersRoot>('[data-site-orders]').forEach(function (root) { confirmSession(root, e.detail.data); });
     });
-    if(global.WPSiteData.registerPreview){
-        var sample={head:{id:1001,orderNo:'PREVIEW-20261029',status:'paid',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址'},items:[{id:101,productName:'示例商品',variantLabel:'默认规格',quantity:2,lineTotal:5800}],logs:[{toStatus:'paid',createTime:1793232000000}]};
-        function previewList(root,state){
-            root.setAttribute('data-site-read', root.getAttribute('data-orders-list-url'));
-            if(state==='unauthenticated'){root.querySelector('[data-orders-guest]').hidden=false;root.querySelectorAll('[data-orders-panel]').forEach(function(panel){panel.hidden=true;});clearStatus(root);return;}
+    // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
+    if (typeof siteData!.registerPreview === 'function') {
+        var sample: SiteOrderDetail = {head:{id:1001,orderNo:'PREVIEW-20261029',status:'paid',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址'},items:[{id:101,productName:'示例商品',variantLabel:'默认规格',quantity:2,lineTotal:5800}],logs:[{toStatus:'paid',createTime:1793232000000}]};
+        function previewList(rawRoot: Element,state: string){
+            var root = rawRoot as SiteOrdersRoot;
+            root.setAttribute('data-site-read', root.getAttribute('data-orders-list-url') || '');
+            if(state==='unauthenticated'){root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden=false;root.querySelectorAll<HTMLElement>('[data-orders-panel]').forEach(function(panel){panel.hidden=true;});clearStatus(root);return;}
             if(state==='service-error'||state==='forbidden'||state==='not-found'||state==='loading'){text(root,'[data-site-status]',label(root,state==='loading'?'Loading':state==='forbidden'?'Forbidden':state==='not-found'?'NotFound':'Unavailable'));return;}
-            renderList(root,{list:state==='empty'?[]:[sample.head],total:state==='empty'?0:1});
+            renderList(root,{list:state==='empty'?[]:[sample.head as SiteOrderItem],total:state==='empty'?0:1});
             if(state==='validation-error'||state==='submitting'||state==='success'){
-                root._ordersSelected='1001';renderDetail(root.querySelector('[data-order-read="detail"]'),sample);renderReturnable(root.querySelector('[data-order-read="returnable"]'),{canRequest:true,items:[{orderItemId:101,returnable:2}]});prepareReturn(root);
+                root._ordersSelected='1001';renderDetail(root.querySelector('[data-order-read="detail"]')!,sample);renderReturnable(root.querySelector('[data-order-read="returnable"]')!,{canRequest:true,items:[{orderItemId:101,returnable:2}]});prepareReturn(root);
                 if (state === 'success') { root._ordersCompleted = true; text(root, '[data-orders-receipt]', label(root, 'ReturnSuccess') + ' · PREVIEW-RMA-001'); show(root, 'result', false); }
-                else{var form=formOf(root);text(form,'[data-write-status]',label(root,state==='submitting'?'Loading':'ReturnPlaceholder'));form.querySelector('[data-write-status]').hidden=false;}
+                else{var form=formOf(root)!;text(form,'[data-write-status]',label(root,state==='submitting'?'Loading':'ReturnPlaceholder'));form.querySelector<HTMLElement>('[data-write-status]')!.hidden=false;}
             }
         }
         var previewStates = ['default','unauthenticated','service-error','forbidden','not-found','loading','empty','validation-error','submitting','success'];
-        global.WPSiteData.registerPreview('ordersSession',function(host,state){previewList(owner(host),state);},previewStates);
-        global.WPSiteData.registerPreview('ordersList',previewList,previewStates);
-        global.WPSiteData.registerPreview('orderDetail',function(host){renderDetail(host,sample);},['default']);
-        global.WPSiteData.registerPreview('orderReturnable',function(host){renderReturnable(host,{canRequest:true,items:[{orderItemId:101,returnable:2}]});},['default']);
-        global.WPSiteData.registerPreview('orderReturns',function(host){renderReturns(host,{list:[]});},['default']);
+        siteData!.registerPreview('ordersSession',function(host,state){previewList(owner(host)!,state);},previewStates);
+        siteData!.registerPreview('ordersList',previewList,previewStates);
+        siteData!.registerPreview('orderDetail',function(host){renderDetail(host,sample);},['default']);
+        siteData!.registerPreview('orderReturnable',function(host){renderReturnable(host,{canRequest:true,items:[{orderItemId:101,returnable:2}]});},['default']);
+        siteData!.registerPreview('orderReturns',function(host){renderReturns(host,{list:[]});},['default']);
     }
-})(window);
+})(window as WBUITemplatesHost);

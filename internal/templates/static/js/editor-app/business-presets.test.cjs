@@ -49,7 +49,9 @@ function setup(blocks = []) {
     const requests=[];
     const sandbox = vm.createContext({document,window,URL,FormData,CustomEvent:class{constructor(type,detail){this.type=type;this.detail=detail;}},fetch:async(url,opts)=>{requests.push({url,opts});throw new Error('业务预设不得自行发请求');}});
     document.addEventListener('wb:rescan', () => state.rescans++);
-    vm.runInContext(fs.readFileSync(__dirname+'/business-presets.js','utf8').replace(/export function /g,'function '),sandbox);
+    // 产物由 esbuild 生成：导出是文末的 `export { … };` 块（顶层 function 声明
+    // 在 vm 里会挂到 context 上）；只剥导出语句，断言一律不动。
+    vm.runInContext(fs.readFileSync(__dirname+'/business-presets.js','utf8').replace(/export\s*\{[\s\S]*?\}\s*;?/g,''),sandbox);
     function open() { sandbox.openBusinessPreset(self,preset,meta); return document.getElementById('wb-business-preset-dialog'); }
     return {document,opener,state,self,meta,preset,window,open,all,sandbox,requests};
 }
@@ -136,7 +138,7 @@ test('缺项目或写基座明确反馈，不打开无法提交的对话框', ()
 test('真实调色板保留基础组件拖放，业务预设点击命名且元数据缺席不报错', () => {
     const e=setup(),root=e.document.createElement('div');root.id='wb-palette';e.document.body.append(root);
     Object.assign(e.sandbox,{meta:e.meta,paletteUnavailableReason:()=>'',starterPresets:[],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
-    const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace('export const canvasMethods','var canvasMethods');
+    const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'').replace(/^const\s+canvasMethods\s*=/gm,'var canvasMethods =');
     vm.runInContext(source,e.sandbox);
     const self={...e.self,libraryCategory:'all',libraryFilter:'',paletteOpen:{},presetList:()=>(e.meta.businessPresets||[]),presetIdentity:p=>p.presetKey?'business:'+p.presetKey+'@'+p.presetVersion:p.id,openBusinessPreset:p=>e.sandbox.openBusinessPreset(e.self,p,e.meta),insertPreset:p=>e.sandbox.openBusinessPreset(e.self,p,e.meta)};
     e.sandbox.canvasMethods.renderPaletteComponents.call(self);

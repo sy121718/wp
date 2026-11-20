@@ -101,6 +101,8 @@ export interface EditorInstance {
     _previewStates: PreviewState[];
     _pluginPaletteRegistered: boolean;
     _initError?: string;
+    /** 表单字段面板当前展开的条目下标（面板重渲染后恢复展开态）。 */
+    _formEditingIndex?: number;
 
     // ---------------- 基础方法 ----------------
     /** 宿主提供的全局块清单。 */
@@ -232,6 +234,8 @@ export interface EditorInstance {
     initMediaPicker?(...args: unknown[]): void;
     loadMediaList?(...args: unknown[]): void;
     loadHistory?(...args: unknown[]): void;
+    /** 媒体库选择器（宿主应用注入）：选中后回传资源地址。 */
+    openMediaPicker?(onPick: (url: string) => void): void;
 }
 
 /**

@@ -3,16 +3,16 @@ function initCardStacks() {
   var roots = document.querySelectorAll("[data-cardstack-drag]");
   if (!roots.length) return;
   roots.forEach(function(root) {
-    var track = root.querySelector("[data-cardstack-track]");
+    const track = root.querySelector("[data-cardstack-track]");
     if (!track) return;
     var rot = 0;
     var drag = null;
     var moved = false;
     var KEY_STEP = 15;
     var PER_PX = 0.5;
-    function apply() {
+    const apply = () => {
       track.style.setProperty("--sky-cardstack-rot", rot.toFixed(2) + "deg");
-    }
+    };
     function down(x) {
       drag = { x, rot };
       moved = false;

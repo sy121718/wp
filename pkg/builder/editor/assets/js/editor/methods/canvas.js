@@ -3,6 +3,9 @@ import { meta, getHost, clone, componentSchemas, paletteItems, MAX_NEST_DEPTH, b
 import { starterPresets } from "../starter-presets.js";
 import { paletteUnavailableReason } from "../catalog.js";
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from "../experience.js";
+function canvasHost() {
+  return getHost();
+}
 const canvasMethods = {
   // ---------------- 画布直改支持 ----------------
   // textFieldOf 组件类型 → 就地编辑的文本 prop 键（双击编辑回写目标）。
@@ -52,7 +55,8 @@ const canvasMethods = {
           n.props = n.props || {};
           var owner = n.type === "core.container" ? n.props : n.props.advanced = n.props.advanced || {};
           owner.interaction = owner.interaction || {};
-          owner.interaction.entrance = owner.interaction.entrance === value ? "" : value;
+          var interaction = owner.interaction;
+          interaction.entrance = interaction.entrance === value ? "" : value;
           this.saveState = "dirty";
           this.renderTree();
           this.refreshCanvas();
@@ -66,7 +70,8 @@ const canvasMethods = {
           n2.props = n2.props || {};
           var owner2 = n2.type === "core.container" ? n2.props : n2.props.advanced = n2.props.advanced || {};
           owner2.interaction = owner2.interaction || {};
-          owner2.interaction.hoverEffect = owner2.interaction.hoverEffect === value ? "" : value;
+          var interaction2 = owner2.interaction;
+          interaction2.hoverEffect = interaction2.hoverEffect === value ? "" : value;
           this.saveState = "dirty";
           this.renderTree();
           this.refreshCanvas();
@@ -77,16 +82,16 @@ const canvasMethods = {
   },
   // presetList/presetIdentity/insertPreset 走宿主：预设内容属于应用（业务预设、起始模板）。
   presetList() {
-    return starterPresets.concat(getHost().presets ? getHost().presets() || [] : []);
+    return starterPresets.concat(canvasHost().presets ? canvasHost().presets() || [] : []);
   },
   presetIdentity(preset) {
     return presetIdentity(preset);
   },
   openBusinessPreset(preset) {
-    getHost().openBusinessPreset(this, preset);
+    canvasHost().openBusinessPreset(this, preset);
   },
   cloneBlock(block) {
-    return Promise.resolve(getHost().cloneBlock(block));
+    return Promise.resolve(canvasHost().cloneBlock(block));
   },
   renderPalette() {
     this.renderPaletteComponents();
@@ -96,10 +101,12 @@ const canvasMethods = {
   renderPaletteComponents() {
     var root = document.getElementById("wb-palette");
     if (!root) return;
-    root.innerHTML = "";
+    var paletteRoot = root;
+    paletteRoot.innerHTML = "";
     var self = this;
     var categories = document.getElementById("wb-library-categories");
     if (categories) {
+      var categoryBar = categories;
       categories.replaceChildren();
       libraryCategories.filter(function(category) {
         return category.key !== "plugins" || paletteItems.some(function(item) {
@@ -115,7 +122,7 @@ const canvasMethods = {
           self.libraryCategory = category.key;
           self.renderPaletteComponents();
         });
-        categories.appendChild(button);
+        categoryBar.appendChild(button);
       });
     }
     var f = (this.libraryFilter || "").toLowerCase();
@@ -144,8 +151,8 @@ const canvasMethods = {
       hits.forEach(function(el) {
         body.appendChild(el);
       });
-      root.appendChild(head);
-      root.appendChild(body);
+      paletteRoot.appendChild(head);
+      paletteRoot.appendChild(body);
     }
     function makeItem(item) {
       var button = document.createElement("button");
@@ -269,15 +276,16 @@ const canvasMethods = {
         }).map(makePresetItem);
       });
     }
-    if (root.children.length === 0) {
-      root.innerHTML = '<p class="wb-empty">没有匹配的组件</p>';
+    if (paletteRoot.children.length === 0) {
+      paletteRoot.innerHTML = '<p class="wb-empty">没有匹配的组件</p>';
     }
   },
   // 全局块页签：页眉/页脚/区块分组（拖拽或点击插入 globalref 引用）。
   renderPaletteBlocks() {
     var root = document.getElementById("wb-palette-blocks");
     if (!root) return;
-    root.innerHTML = "";
+    var blocksRoot = root;
+    blocksRoot.innerHTML = "";
     var self = this;
     var f = (this.libraryFilter || "").toLowerCase();
     function match(text) {
@@ -348,12 +356,11 @@ const canvasMethods = {
       var h = document.createElement("div");
       h.className = "wb-palette-group";
       h.textContent = title;
-      root.appendChild(h);
+      blocksRoot.appendChild(h);
       items.forEach(function(b) {
-        root.appendChild(makeBlockButton(b));
+        blocksRoot.appendChild(makeBlockButton(b));
       });
     }
-    var self = this;
     [["header", "页眉"], ["footer", "页脚"]].forEach(function(g) {
       appendGroup(g[1], self.blocks().filter(function(b) {
         return b.kind === g[0] && match(b.name);
@@ -370,7 +377,7 @@ const canvasMethods = {
     Object.keys(byCat).sort().forEach(function(cat) {
       appendGroup(categoryLabels[cat] || cat + " 区块", byCat[cat]);
     });
-    if (!any) root.innerHTML = '<p class="wb-empty">还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。</p>';
+    if (!any) blocksRoot.innerHTML = '<p class="wb-empty">还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。</p>';
   },
   // slotRoleOf 该块是否已被站点结构占用为页眉 / 页脚（'header' | 'footer' | ''）。
   //
@@ -394,7 +401,7 @@ const canvasMethods = {
   // 之后与源块互不影响；源块修改不传播（template 语义）。
   insertBlockClone(b) {
     var self = this;
-    return this.cloneBlock(b).then(function(nodes) {
+    this.cloneBlock(b).then(function(nodes) {
       if (!Array.isArray(nodes) || !nodes.length) return;
       self.insertPreset({ document: nodes });
       self.showEdit();
@@ -528,21 +535,23 @@ const canvasMethods = {
     var frame = document.getElementById("wb-canvas");
     if (!frame) return;
     this._patchSeq = (this._patchSeq || 0) + 1;
-    getHost().submitPreview(this, frame);
+    canvasHost().submitPreview(this, frame);
   },
   // fetchCanvasHTML 拉取整页预览 HTML（不重载 iframe），供局部刷新提取节点片段。
   fetchCanvasHTML() {
-    return getHost().fetchPreview(this);
+    return canvasHost().fetchPreview(this);
   },
   // patchCanvas 局部刷新：把目标节点的新 DOM 与整页 CSS 送进 iframe 替换，
   // 不重载 iframe（滚动位置/输入焦点保持）；失败或无节点上下文回退整页刷新。
   patchCanvas(nodeId) {
     var self = this;
-    var frame = document.getElementById("wb-canvas");
-    if (!nodeId || !frame || !frame.contentWindow) {
+    var frameEl = document.getElementById("wb-canvas");
+    if (!nodeId || !frameEl || !frameEl.contentWindow) {
       this.refreshCanvas();
       return;
     }
+    var frame = frameEl;
+    var frameWindow = frame.contentWindow;
     var seq = this._patchSeq = (this._patchSeq || 0) + 1;
     this.fetchCanvasHTML().then(function(html) {
       if (self._patchSeq !== seq) return;
@@ -558,7 +567,7 @@ const canvasMethods = {
         return;
       }
       var styleEl = doc.querySelector("style");
-      frame.contentWindow.postMessage({
+      frameWindow.postMessage({
         type: "wb-patch",
         id: nodeId,
         html: fresh.outerHTML,
@@ -573,20 +582,22 @@ const canvasMethods = {
     var doc = frame && frame.contentDocument;
     if (!doc || doc.__wbDropBound) return;
     doc.__wbDropBound = true;
+    var frameDoc = doc;
     var self = this;
     function clearDropMarks(scope) {
-      (scope || doc).querySelectorAll(".wb-drop-before,.wb-drop-after,.wb-drop-inside").forEach(function(el) {
+      (scope || frameDoc).querySelectorAll(".wb-drop-before,.wb-drop-after,.wb-drop-inside").forEach(function(el) {
         el.classList.remove("wb-drop-before", "wb-drop-after", "wb-drop-inside");
       });
     }
     doc.addEventListener("dragover", function(event) {
       if (self.immersive) return;
       event.preventDefault();
-      if (event.target.closest && event.target.closest("[data-sky-slot]")) {
+      var overTarget = event.target;
+      if (overTarget && overTarget.closest && overTarget.closest("[data-sky-slot]")) {
         clearDropMarks();
         return;
       }
-      var target = event.target.closest && event.target.closest("[data-sky-id]");
+      var target = overTarget && overTarget.closest && overTarget.closest("[data-sky-id]");
       clearDropMarks();
       if (!target) return;
       var bounds = target.getBoundingClientRect();
@@ -602,8 +613,9 @@ const canvasMethods = {
       if (self.immersive) return;
       event.preventDefault();
       clearDropMarks();
-      var inSlot = event.target.closest && event.target.closest("[data-sky-slot]");
-      var target = inSlot ? null : event.target.closest && event.target.closest("[data-sky-id]");
+      var dropTarget = event.target;
+      var inSlot = dropTarget && dropTarget.closest && dropTarget.closest("[data-sky-slot]");
+      var target = inSlot ? null : dropTarget && dropTarget.closest && dropTarget.closest("[data-sky-id]");
       var targetID = target && target.getAttribute("data-sky-id");
       var presetID = event.dataTransfer.getData("application/x-wb-preset");
       if (presetID) {
@@ -630,7 +642,8 @@ const canvasMethods = {
     });
   },
   highlightInCanvas(id) {
-    var win = document.getElementById("wb-canvas") && document.getElementById("wb-canvas").contentWindow;
+    var frame = document.getElementById("wb-canvas");
+    var win = frame && frame.contentWindow;
     if (!win || !win.document) return;
     var el = win.document.querySelector('[data-sky-id="' + id + '"]');
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -701,7 +714,6 @@ const canvasMethods = {
     if (!this.clipboard) return;
     this.snapshot();
     var node = this.deepCopyStripMeta(this.clipboard.node);
-    var self = this;
     this.prepareInsertedNodes([node]);
     if (parentId) {
       var parent = this.findNode(parentId);
@@ -728,7 +740,6 @@ const canvasMethods = {
     if (!this.clipboard) return;
     this.snapshot();
     var node = this.deepCopyStripMeta(this.clipboard.node);
-    var self = this;
     this.prepareInsertedNodes([node]);
     var loc = this.findLocation(nodeId);
     if (!loc) return;
@@ -753,14 +764,16 @@ const canvasMethods = {
   },
   pasteStyle() {
     var node = this.findNode(this.selectedId);
-    var source = this.styleClipboard;
-    if (!node || !source) {
+    var styleClipboard = this.styleClipboard;
+    if (!node || !styleClipboard) {
       this.setNotice("请先复制一个元素的样式");
       return;
     }
-    var paths = node.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
-    if (source.type === node.type) {
-      (componentSchemas[node.type] || []).forEach(function(control) {
+    var targetNode = node;
+    var styleClip = styleClipboard;
+    var paths = targetNode.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
+    if (styleClip.type === targetNode.type) {
+      (componentSchemas[targetNode.type] || []).forEach(function(control) {
         if (control.section && control.section !== "content" && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
       });
     } else {
@@ -769,19 +782,21 @@ const canvasMethods = {
       });
     }
     this.snapshot();
-    node.props = node.props || {};
+    var props = targetNode.props || (targetNode.props = {});
     paths.forEach(function(path) {
       var parts = path.split(".");
       var value = parts.reduce(function(object, key) {
         return object == null ? void 0 : object[key];
-      }, source.props);
+      }, styleClip.props);
       if (value === void 0) return;
-      value = clone(value);
+      var copied = clone(value);
       if (path === "advanced") {
-        delete value.customId;
-        if (node.props.advanced && node.props.advanced.customId) value.customId = node.props.advanced.customId;
+        var advanced = copied;
+        delete advanced.customId;
+        var ownAdvanced = props.advanced;
+        if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;
       }
-      var target = node.props;
+      var target = props;
       parts.slice(0, -1).forEach(function(key) {
         target = target[key] = target[key] || {};
       });

@@ -166,11 +166,12 @@ function loadCollections(cb) {
     return;
   }
   var done = function(list) {
-    collectionSchemas = list;
+    collectionSchemas = list || null;
     cb(list || []);
   };
   try {
-    Promise.resolve(getHost().collections ? getHost().collections() : []).then(function(list) {
+    var host = getHost();
+    Promise.resolve(host.collections ? host.collections() : []).then(function(list) {
       done(list);
     }).catch(function() {
       done([]);
@@ -204,14 +205,15 @@ function collectionFieldControl(ctx, label, path) {
       if (c.Source === source) schema = c;
     });
     var options = [["", "（不显示）"], ["slug", "slug（链接用）"]];
-    if (schema) {
-      (schema.Fields || []).forEach(function(f) {
+    var matched = schema;
+    if (matched) {
+      (matched.Fields || []).forEach(function(f) {
         options.push([f, f]);
       });
     }
     holder.textContent = "";
     holder.className = "";
-    holder.appendChild(window.WBUI.select.create(options, get(ctx, path) || "", {
+    holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ""), {
       key: path,
       label,
       onChange: function(v) {
@@ -254,7 +256,7 @@ function bindingFieldControl(ctx, label, path, ctl) {
     });
     holder.textContent = "";
     holder.className = "";
-    holder.appendChild(window.WBUI.select.create(options, get(ctx, path) || "", {
+    holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ""), {
       key: path,
       label,
       onChange: function(v) {
@@ -265,7 +267,7 @@ function bindingFieldControl(ctx, label, path, ctl) {
     manual.type = "text";
     manual.className = "wb-input";
     manual.placeholder = "或手动输入字段路径";
-    manual.value = get(ctx, path) || "";
+    manual.value = String(get(ctx, path) || "");
     manual.addEventListener("change", function() {
       commit(ctx, path, manual.value.trim());
     });
@@ -288,15 +290,15 @@ function containerLayout(ctx) {
     [["desktop", "桌面列数"], ["tablet", "平板列数"], ["mobile", "手机列数"]].forEach(function(device) {
       field(ctx, device[1], "props.layout.grid.columns." + device[0], "select", [[1, "1 列"], [2, "2 列"], [3, "3 列"], [4, "4 列"], [6, "6 列"]], null, { number: true });
     });
-    unitInput(ctx, "列间距", "props.layout.grid.columnGap");
-    unitInput(ctx, "行间距", "props.layout.grid.rowGap");
+    unitInput(ctx, "列间距", "props.layout.grid.columnGap", void 0);
+    unitInput(ctx, "行间距", "props.layout.grid.rowGap", void 0);
   } else {
     heading(ctx, "Flex 布局");
     field(ctx, "排列方向", "props.layout.flex.direction", "segment", [["column", "纵向"], ["row", "横向"]]);
     field(ctx, "主轴分布", "props.layout.flex.justify", "segment", [["flex-start", "起始"], ["center", "居中"], ["flex-end", "末端"], ["space-between", "两端"], ["space-around", "环绕"], ["space-evenly", "均分"]]);
     field(ctx, "交叉对齐", "props.layout.flex.align", "segment", [["stretch", "拉伸"], ["center", "居中"], ["flex-start", "起始"], ["flex-end", "末端"]]);
     checkbox(ctx, "允许换行", "props.layout.flex.wrap");
-    unitInput(ctx, "组件间距", "props.layout.flex.gap");
+    unitInput(ctx, "组件间距", "props.layout.flex.gap", void 0);
   }
 }
 function dividerInset(ctx) {
@@ -305,7 +307,7 @@ function dividerInset(ctx) {
   field(ctx, "嵌入文本", "props.inset.text", "input");
   field(ctx, "图标样式", "props.inset.iconName", "select", [["star", "星形"], ["diamond", "菱形"], ["dot", "圆点"]]);
   field(ctx, "嵌入位置", "props.inset.position", "segment", [["center", "居中"], ["left", "靠左"], ["right", "靠右"]]);
-  unitInput(ctx, "两侧留白", "props.inset.spacing");
+  unitInput(ctx, "两侧留白", "props.inset.spacing", void 0);
 }
 function dividerInsetStyle(ctx) {
   heading(ctx, "嵌入文本样式");
@@ -328,7 +330,7 @@ function sliderPanel(ctx) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "wb-seg-btn";
-      b.textContent = n;
+      b.textContent = String(n);
       if (cur === n) b.classList.add("is-active");
       b.addEventListener("click", function() {
         commit(ctx, "props.perView." + d[0], n);
@@ -395,7 +397,8 @@ function inlineSlots(ctx, keyA, keyB) {
   if (!a || !b || a.parentNode !== b.parentNode) return;
   var row = document.createElement("div");
   row.className = "wb-inline-row";
-  a.parentNode.insertBefore(row, a);
+  var parent = a.parentNode;
+  parent.insertBefore(row, a);
   row.appendChild(a);
   row.appendChild(b);
 }
@@ -408,7 +411,7 @@ function fillInspectorSlots(ctx) {
     byKey[c.key] = c;
   });
   Array.prototype.forEach.call(slots, function(slot) {
-    var key = slot.getAttribute("data-wb-slot");
+    var key = String(slot.getAttribute("data-wb-slot"));
     var ctl = byKey[key];
     if (!ctl) return;
     var label = ctl.label || controlLabel(key);
@@ -505,8 +508,8 @@ function renderInspectorExtras(ctx) {
         return child.tagName !== "SUMMARY";
       });
       into(ctx, group, containerLayout);
-      fields.forEach(function(field2) {
-        group.appendChild(field2);
+      fields.forEach(function(child) {
+        group.appendChild(child);
       });
     }
   } else if (ctx.self.tab === "content") {
@@ -522,7 +525,8 @@ function renderInspectorExtras(ctx) {
       if (ctx.node.type === "core.nav") navPanel(ctx);
       bindRepeaterPanel(ctx);
       if (ctx.node.type === "core.marquee") marqueePanel(ctx);
-      if (getHostExtras().inspectorExtras) getHostExtras().inspectorExtras(ctx);
+      var extras = getHostExtras();
+      if (extras.inspectorExtras) extras.inspectorExtras(ctx);
       if (ctx.node.type === "core.gallery") {
         heading(ctx, "图片列表");
         galleryItemsPanel(ctx, "props.items");
@@ -549,13 +553,14 @@ function renderInspectorExtras(ctx) {
   ctx.panel.prepend(nameWrap);
   var actions = document.createElement("div");
   actions.className = "wb-inspector-actions";
-  [["创建副本", ctx.self.duplicate.bind(ctx.self)], ["复制样式", ctx.self.copyStyle.bind(ctx.self)], ["粘贴样式", ctx.self.pasteStyle.bind(ctx.self)], [ctx.node.hidden ? "显示元素" : "隐藏元素", function() {
+  var actionPairs = [["创建副本", ctx.self.duplicate.bind(ctx.self)], ["复制样式", ctx.self.copyStyle.bind(ctx.self)], ["粘贴样式", ctx.self.pasteStyle.bind(ctx.self)], [ctx.node.hidden ? "显示元素" : "隐藏元素", function() {
     ctx.self.toggleHidden(ctx.node.id);
     ctx.self.syncInspector();
   }], [ctx.node.locked ? "解锁元素" : "锁定元素", function() {
     ctx.self.toggleLocked(ctx.node.id);
     ctx.self.syncInspector();
-  }], ["删除元素", ctx.self.deleteSelected.bind(ctx.self)]].forEach(function(pair) {
+  }], ["删除元素", ctx.self.deleteSelected.bind(ctx.self)]];
+  actionPairs.forEach(function(pair) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "wb-btn wb-btn-secondary wb-btn-sm";

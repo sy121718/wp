@@ -17,15 +17,15 @@
  * 商品预览复制已经校验成功的 srcdoc，不再次请求可能返回 JSON 错误的端点；
  * 其它使用 src 的预览仍保持原行为。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
     var VIEWPORT = 1440;
-    var dialog = null;
-    var observer = null;
-    var returnFocus = null;
+    var dialog: HTMLDialogElement | null = null;
+    var observer: ResizeObserver | null = null;
+    var returnFocus: HTMLElement | null = null;
     var prevOverflow = '';
 
     // finish 收尾：同步执行，不等待任何过渡或 close 事件。
@@ -63,8 +63,8 @@
         finish();
     }
 
-    function fitScale(box) {
-        var viewport = parseFloat(box.getAttribute('data-preview-viewport')) || VIEWPORT;
+    function fitScale(box: Element) {
+        var viewport = parseFloat(box.getAttribute('data-preview-viewport') as string) || VIEWPORT;
         var avail = box.clientWidth;
         if (!avail || viewport <= 0) {
             return 1;
@@ -72,7 +72,7 @@
         return Math.min(1, avail / viewport);
     }
 
-    function open(src, title, srcdoc, failed, opener) {
+    function open(src: string | null, title: string | null, srcdoc: string | null, failed: string | null, opener: Element | null) {
         close();
 
         var dlg = document.createElement('dialog');
@@ -89,11 +89,13 @@
         label.textContent = title || '';
         var full = document.createElement('a');
         full.className = 'btn btn-ghost';
-        full.href = srcdoc ? '#' : src;
+        // 属性赋值接受 null（等价于清空 href）；断言只为通过类型检查。
+        full.href = (srcdoc ? '#' : src) as string;
         if (srcdoc) full.addEventListener('click', function (event) {
             event.preventDefault();
-            var shown = WBUI.productPreview && WBUI.productPreview.showDocument(WBUI.productPreview.openWindow(), srcdoc, title);
-            if (!shown && WBUI.toast) WBUI.toast(failed, {type: 'error'});
+            // srcdoc 在这一分支内一定非空。
+            var shown = WBUI.productPreview && WBUI.productPreview.showDocument(WBUI.productPreview.openWindow(), srcdoc as string, title as string);
+            if (!shown && WBUI.toast) WBUI.toast(failed as string, {type: 'error'});
         });
         full.target = '_blank';
         full.rel = 'noopener';
@@ -110,7 +112,7 @@
         var frame = document.createElement('iframe');
         frame.className = 'preview-zoom-frame';
         frame.setAttribute('sandbox', srcdoc ? 'allow-scripts' : '');
-        if (srcdoc) frame.srcdoc = srcdoc; else frame.src = src;
+        if (srcdoc) frame.srcdoc = srcdoc; else frame.src = src as string;
 
         box.appendChild(bar);
         box.appendChild(frame);
@@ -118,8 +120,9 @@
 
         // 焦点归还目标：发起放大的那个容器（模板带 role=button + tabindex=0）。
         // 必须先取，append 之后 activeElement 会随 showModal 改变。
-        returnFocus = opener && opener.focus ? opener
-            : (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+        // 原逻辑按「opener.focus 为真」判断；类型上 Element 没有该成员，只在读取处断言，判定条件不变。
+        returnFocus = opener && (opener as HTMLElement).focus ? (opener as HTMLElement)
+            : (document.activeElement && document.activeElement !== document.body ? document.activeElement as HTMLElement : null);
 
         dlg.addEventListener('close', function () {
             // close 事件可能晚于新一轮打开到达：只收尾自己这一份。
@@ -185,15 +188,17 @@
             if (!frame) {
                 return;
             }
+            // 闭包内复用一个已确认非空的引用。
+            var frameEl = frame;
             // 幂等标记落在**内容节点**（iframe）而不是容器上：htmx 复用容器、只换里面的内容时，
             // 容器级标记会让新的 iframe 失去点击能力（见 internal/templates/CLAUDE.md 的同类教训）。
-            if (!WBUI.markOnce(frame, 'PreviewZoom')) {
+            if (!WBUI.markOnce(frameEl, 'PreviewZoom')) {
                 return;
             }
             var trigger = function () {
-                if (frame.hidden || (!frame.getAttribute('src') && !frame.getAttribute('srcdoc'))) return;
+                if (frameEl.hidden || (!frameEl.getAttribute('src') && !frameEl.getAttribute('srcdoc'))) return;
                 var host = root.closest('[data-product-preview]');
-                open(frame.getAttribute('src'), root.getAttribute('data-preview-zoom') || '', frame.getAttribute('srcdoc'), host && host.getAttribute('data-preview-failed') || '', root);
+                open(frameEl.getAttribute('src'), root.getAttribute('data-preview-zoom') || '', frameEl.getAttribute('srcdoc'), host && host.getAttribute('data-preview-failed') || '', root);
             };
             root.addEventListener('click', trigger);
             // 容器声明了 role="button" + tabindex="0"：那就必须能用键盘触发。
@@ -207,4 +212,4 @@
             root.classList.add('is-zoomable');
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

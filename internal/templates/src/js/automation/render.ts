@@ -8,20 +8,24 @@
 // 节点之间的空隙，而节点要能接收指针事件 —— 混在一层里必然要处理 z-index 与命中穿透。
 
 import { outletsOf, isTerminal, outletLabel } from './state.js';
+import type { AutoNode, AutoState } from './state.js';
+import type { AutoParams } from './graph.js';
 
 /** NODE_W / NODE_H 节点盒尺寸（与 automation.css 的 .auto-node 一致）。 */
 export var NODE_W = 180;
 export var NODE_H = 64;
 
 /** escapeHTML 文本进 DOM 前转义（节点 key / 参数可能含用户输入）。 */
-export function escapeHTML(s) {
-    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+var HTML_ESCAPE_RE = /[&<>"']/g;
+var HTML_ESCAPE_MAP: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export function escapeHTML(s: unknown): string {
+    return String(s === undefined || s === null ? '' : s).replace(HTML_ESCAPE_RE, function (c) {
+        return HTML_ESCAPE_MAP[c];
     });
 }
 
 /** nodeLabel 节点类型的界面名（来自服务端注入的类型表；缺省回落到类型值本身）。 */
-export function nodeLabel(state, type) {
+export function nodeLabel(state: AutoState, type: string): string {
     for (var i = 0; i < state.nodeTypes.length; i++) {
         if (state.nodeTypes[i].value === type) { return state.nodeTypes[i].label || type; }
     }
@@ -29,7 +33,7 @@ export function nodeLabel(state, type) {
 }
 
 /** nodeParamText 节点参数的摘要（节点盒上的一行小字）。 */
-export function nodeParamText(node) {
+export function nodeParamText(node: AutoNode): string {
     var p = node.params || {};
     if (node.type === 'delay') { return p.minutes ? (p.minutes + ' min') : ''; }
     if (node.type === 'email') { return String(p.template_key || ''); }
@@ -47,15 +51,16 @@ export function nodeParamText(node) {
     return '';
 }
 
-function joinList(v) {
-    if (Object.prototype.toString.call(v) === '[object Array]') { return v.join(', '); }
+function joinList(v: unknown): string {
+    if (Object.prototype.toString.call(v) === '[object Array]') { return (v as unknown[]).join(', '); }
     return '';
 }
 
-function conditionText(c) {
+function conditionText(c: unknown): string {
     if (typeof c === 'string') { return c; }
     if (c && typeof c === 'object') {
-        return String(c.field || '') + ' ' + String(c.op || '') + ' ' + String(c.value === undefined ? '' : c.value);
+        var cond = c as { field?: unknown; op?: unknown; value?: unknown };
+        return String(cond.field || '') + ' ' + String(cond.op || '') + ' ' + String(cond.value === undefined ? '' : cond.value);
     }
     return '';
 }
@@ -69,7 +74,15 @@ function conditionText(c) {
  * @param {object} state 画布状态
  * @param {object} opts  {selected, entry, disabledTypes:{type:true}, document}
  */
-export function renderNodes(state, opts) {
+export interface RenderNodesOptions {
+    selected?: string | null;
+    entry?: string;
+    entryLabel?: string;
+    disabledTypes?: Record<string, string | true>;
+    document?: Document | null;
+}
+
+export function renderNodes(state: AutoState, opts: RenderNodesOptions | null | undefined): DocumentFragment | null {
     var o = opts || {};
     var doc = o.document || (typeof document !== 'undefined' ? document : null);
     if (!doc) { return null; }
@@ -102,7 +115,7 @@ export function renderNodes(state, opts) {
     return frag;
 }
 
-function ariaOf(state, n, isEntry) {
+function ariaOf(state: AutoState, n: AutoNode, isEntry: boolean): string {
     var parts = [n.key, nodeLabel(state, n.type)];
     if (isEntry) { parts.push('entry'); }
     var p = nodeParamText(n);
@@ -118,7 +131,7 @@ function ariaOf(state, n, isEntry) {
  * 新节点。老画布只能先建节点、再去侧栏下拉改边，两步骤都属于「让用户理解图」，
  * 而这正是他没有的上下文。
  */
-export function renderPorts(state, opts) {
+export function renderPorts(state: AutoState, opts: RenderNodesOptions | null | undefined): DocumentFragment | null {
     var o = opts || {};
     var doc = o.document || (typeof document !== 'undefined' ? document : null);
     if (!doc) { return null; }
@@ -147,7 +160,7 @@ export function renderPorts(state, opts) {
 }
 
 /** portOffset 多出口时纵向错开，避免两个圆钮叠在一起。 */
-function portOffset(state, node, index, total) {
+function portOffset(state: AutoState, node: AutoNode, index: number, total: number): number {
     if (total <= 1) { return NODE_H / 2 - 12; }
     var span = NODE_H - 24;
     return 12 + (span * index) / (total - 1);
@@ -159,9 +172,9 @@ function portOffset(state, node, index, total) {
  * 从源节点右边中点连到目标节点左边中点，用三次贝塞尔。目标在左边时（回绕）改从左边出发，
  * 避免线穿过节点本身。
  */
-export function renderEdges(state, opts) {
+export function renderEdges(state: AutoState, opts: RenderNodesOptions | null | undefined): string {
     var o = opts || {};
-    var byKey = {};
+    var byKey: Record<string, AutoNode> = {};
     var nodes = state.nodes;
     for (var i = 0; i < nodes.length; i++) { byKey[nodes[i].key] = nodes[i]; }
 
@@ -189,7 +202,7 @@ export function renderEdges(state, opts) {
 }
 
 /** edgePath 两点之间的贝塞尔路径（导出以便单测几何）。 */
-export function edgePath(from, to) {
+export function edgePath(from: AutoNode, to: AutoNode): string {
     var x1 = (from.x || 0) + NODE_W;
     var y1 = (from.y || 0) + NODE_H / 2;
     var x2 = (to.x || 0);
@@ -209,7 +222,13 @@ export function edgePath(from, to) {
  * 缩略图不是为了好看：图一大就要靠滚动找节点，而「我现在在哪、整张图长什么样」
  * 是唯一能靠缩略图回答的问题（Fit View 按钮点它，视口居中到点击处）。
  */
-export function renderMiniMap(state, opts) {
+export interface RenderMiniMapOptions {
+    selected?: string | null;
+    width?: number;
+    height?: number;
+}
+
+export function renderMiniMap(state: AutoState, opts: RenderMiniMapOptions | null | undefined): string {
     var o = opts || {};
     var w = o.width || 160;
     var h = o.height || 100;
@@ -246,7 +265,7 @@ export function renderMiniMap(state, opts) {
 }
 
 /** edgeMidpoint 边的中点（插入按钮与断开按钮画在这里）。 */
-export function edgeMidpoint(from, to) {
+export function edgeMidpoint(from: AutoNode, to: AutoNode): { x: number; y: number } {
     var x1 = (from.x || 0) + NODE_W;
     var y1 = (from.y || 0) + NODE_H / 2;
     var x2 = (to.x || 0);

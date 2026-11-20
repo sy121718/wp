@@ -1,18 +1,20 @@
     // ---------- 倒计时：data-countdown 按 data-target 计算剩余时间 ----------
     function initCountdowns() {
-        var els = document.querySelectorAll('[data-countdown]');
+        var els = document.querySelectorAll<HTMLElement>('[data-countdown]');
         if (!els.length) return;
         els.forEach(function (el) {
-            var target = new Date(el.getAttribute('data-target')).getTime();
+            // 缺失时沿用原语义：new Date(null) 等价于 1970（数字 0）。
+            var targetAttr = el.getAttribute('data-target');
+            var target = new Date(targetAttr === null ? 0 : targetAttr).getTime();
             if (isNaN(target)) return;
             // 服务端输出的是 "1"/"0"（见 countdown/jet.go ShowDaysData），
             // 这里原判 === 'true' 永不成立，ShowDays 一直等价于关闭。
             var showDaysAttr = el.getAttribute('data-show-days');
             var showDays = showDaysAttr === '1' || showDaysAttr === 'true';
-            var nums = el.querySelectorAll('.cd-num');
+            var nums = el.querySelectorAll<HTMLElement>('.cd-num');
             if (!nums.length) return;
-            function pad(n) { return n < 10 ? '0' + n : '' + n; }
-            function units(ms) {
+            function pad(n: number) { return n < 10 ? '0' + n : '' + n; }
+            function units(ms: number): number[] {
                 var s = Math.max(0, Math.floor(ms / 1000));
                 var d = Math.floor(s / 86400);
                 var h = Math.floor((s % 86400) / 3600);

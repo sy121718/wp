@@ -5,9 +5,11 @@ const vm = require('node:vm');
 
 // 加载工具内核（core 的依赖目录需要桩）；只验通用状态语义，不触应用端点。
 function loadCore() {
+    // 产物由 esbuild 生成：import 与文末 `export { … };` 块要整体剥掉才能进 vm。
     const source = fs.readFileSync(__dirname + '/core.js', 'utf8')
-        .replace(/^export\s*\{[^}]*\}\s*from\s*'[^']*';?/gm, '')
-        .replace(/^export /gm, '');
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/^export\s*\{[\s\S]*?\}\s*;?/gm, '')
+        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({ document, console, JSON, URL, URLSearchParams, window: {}, sessionStorage: { getItem() { return null; } } });
     vm.runInContext(source, ctx, { filename: 'core.js' });
@@ -16,7 +18,9 @@ function loadCore() {
 
 function loadApi(core) {
     const source = fs.readFileSync(__dirname + '/methods/api.js', 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '').replace('export const apiMethods', 'var apiMethods');
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^const\s+apiMethods\s*=/gm, 'var apiMethods =');
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
     const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,

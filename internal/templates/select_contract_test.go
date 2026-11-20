@@ -119,6 +119,9 @@ function matches(el, sel) {
   return true;
 }
 function El(tag) {
+  // 控件用 instanceof 收窄（浏览器里这些构造函数恒存在）。按标签挂到同名构造链，
+  // 否则 select 元素无法通过 sel instanceof HTMLSelectElement，控件会整段跳过。
+  if (String(tag).toLowerCase() === 'select') { Object.setPrototypeOf(this, HTMLSelectElement.prototype); }
   this.nodeName = String(tag).toUpperCase();
   this.children = []; this.parentNode = null; this._cls = {}; this._listeners = {};
   this.dataset = {}; this.attrs = {}; this.textContent = ''; this._selectedIndex = -1;
@@ -152,6 +155,7 @@ Object.defineProperties(El.prototype, {
          set(v) {if(this.tagName==='SELECT') this.selectedIndex=this.options.findIndex(o=>o.value===String(v)); else this._value=String(v);}},
  innerHTML: {set(v) {if(v!=='') throw Error('适配器只支持清空'); this.children.forEach(c=>c.parentNode=null); this.children=[];}}
 });
+El.prototype.matches=function(sel) {return matches(this,sel);};
 El.prototype.hasAttribute=function(k) {return Object.hasOwn(this.attrs,k);};
 El.prototype.removeAttribute=function(k) {delete this.attrs[k];};
 El.prototype.contains=function(el) {return el===this || this.descendants().includes(el);};
@@ -183,6 +187,17 @@ El.prototype.descendants = function () {
 El.prototype.querySelectorAll = function (sel) { return this.descendants().filter(function (n) { return matches(n, sel); }); };
 El.prototype.querySelector = function (sel) { return this.querySelectorAll(sel)[0] || null; };
 
+// 浏览器全局在 node 里不存在：桩统一挂到同名构造链上。
+// 通用元素是 HTMLElement；select 额外是 HTMLSelectElement，且仍继承 El 的方法。
+globalThis.Node = class {};
+globalThis.Element = class extends Node {};
+globalThis.HTMLElement = class extends Element {};
+globalThis.HTMLSelectElement = class extends HTMLElement {};
+globalThis.HTMLFormElement = class extends HTMLElement {};
+globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
+Object.setPrototypeOf(El.prototype, HTMLElement.prototype);
+Object.setPrototypeOf(HTMLSelectElement.prototype, El.prototype);
+
 var docListeners = {};
 var documentStub = {
   nodeName: '#document', _listeners: docListeners,
@@ -190,6 +205,7 @@ var documentStub = {
   createElement: function (t) { return new El(t); },
   getElementById: function () { return null; },
   addEventListener: function (t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
+  dispatchEvent: function () { return true; },
   querySelectorAll: function (sel) { return documentStub.body.querySelectorAll(sel); },
   querySelector: function (sel) { return documentStub.body.querySelector(sel); }
 };

@@ -82,7 +82,8 @@
     }
     SRE.__toolbarBound = true;
     document.addEventListener("mousedown", function(event) {
-      if (event.target.closest && event.target.closest("trix-toolbar")) {
+      var target = event.target;
+      if (target.closest && target.closest("trix-toolbar")) {
         event.preventDefault();
       }
     }, true);

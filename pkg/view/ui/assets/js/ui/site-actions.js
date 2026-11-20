@@ -1,13 +1,19 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function(global) {
   "use strict";
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
+  function isDisabled(el) {
+    return (el instanceof HTMLButtonElement || el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || el instanceof HTMLFieldSetElement) && el.disabled;
+  }
   function owned(root, selector, attribute, value) {
     return Array.from(root.querySelectorAll(selector)).filter(function(el) {
       return el.getAttribute(attribute) === value && el.closest("[data-component-instance]") === root;
     });
   }
   function run(source, key) {
-    var root = source && source.closest && source.closest("[data-component-instance]");
+    var root = source ? source.closest("[data-component-instance]") : null;
     if (!root || !key) return false;
     var controls = owned(root, "[data-component-action]", "data-component-action", key);
     if (controls.length !== 1) return false;
@@ -37,16 +43,16 @@
     var part = parts[0];
     part.hidden = false;
     if (!part.hasAttribute("tabindex")) part.setAttribute("tabindex", "-1");
-    if (part.scrollIntoView) part.scrollIntoView({ block: "nearest", behavior: "auto" });
-    if (part.focus) part.focus({ preventScroll: true });
+    part.scrollIntoView({ block: "nearest", behavior: "auto" });
+    part.focus({ preventScroll: true });
     target.dispatchEvent(new CustomEvent("site:action", { bubbles: true, detail: { key, kind, part: partKey, instanceId: instance, sourceInstanceId: root.getAttribute("data-component-instance") } }));
     return true;
   }
   global.WPSiteActions = Object.freeze({ run });
   global.document.addEventListener("click", function(event) {
     if (event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    var control = event.target.closest && event.target.closest("[data-component-action]");
-    if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
+    var control = elementOf(event.target)?.closest("[data-component-action]");
+    if (!control || isDisabled(control) || control.getAttribute("aria-disabled") === "true") return;
     if (run(control, control.getAttribute("data-component-action"))) event.preventDefault();
   });
 })(window);

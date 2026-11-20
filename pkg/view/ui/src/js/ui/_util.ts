@@ -5,10 +5,11 @@
  * 放在普通脚本里（非 ES module）是因为两个消费方都吃不了 import：
  * 后台页面用 <script src>，前台产物由构建期内联。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
+
 
     // ready DOM 就绪后回调（已就绪则同步执行）。
     WBUI.ready = function (fn) {
@@ -20,13 +21,13 @@
     };
 
     // each 类数组遍历（NodeList 在老环境没有 forEach）。
-    WBUI.each = function (list, fn) {
+    WBUI.each = function <T>(list: ArrayLike<T> | null | undefined, fn: (value: T, index: number) => void): void {
         Array.prototype.forEach.call(list || [], fn);
     };
 
-    // $$ 查询（scope 缺省 document）。
-    WBUI.$$ = function (sel, scope) {
-        return (scope || document).querySelectorAll(sel);
+    // $$ 查询（scope 缺省 document）。默认只命中 HTML 元素，调用方可指定更窄的元素子类型。
+    WBUI.$$ = function <T extends HTMLElement = HTMLElement>(sel: string, scope?: ParentNode | null): NodeListOf<T> {
+        return (scope || document).querySelectorAll<T>(sel);
     };
 
     // markOnce 打一次性标记：同一元素不会被二次增强。
@@ -39,7 +40,7 @@
     };
 
     // register 登记增强及实际需要的销毁回调；DOM 移动不算销毁。
-    var disposers = [];
+    var disposers: Array<(scope: ParentNode) => void> = [];
     WBUI.controls = WBUI.controls || [];
     WBUI.register = function (init, dispose) {
         WBUI.controls.push(init);
@@ -47,7 +48,7 @@
     };
 
     WBUI.dispose = function (scope) {
-        var errors = [];
+        var errors: unknown[] = [];
         disposers.forEach(function (dispose) {
             try {
                 dispose(scope);
@@ -63,7 +64,7 @@
     // 读取实际 CSS 过渡时长，JS 收尾不再维护第二份毫秒常量。
     WBUI.transitionTime = function (el) {
         var style = global.getComputedStyle(el);
-        function times(value) {
+        function times(value: string): number[] {
             return value.split(',').map(function (part) {
                 part = part.trim();
                 return (parseFloat(part) || 0) * (part.endsWith('ms') ? 1 : 1000);
@@ -76,7 +77,7 @@
 
     // scan 对给定范围跑一遍全部已登记控件。
     WBUI.scan = function (scope) {
-        var errors = [];
+        var errors: unknown[] = [];
         WBUI.controls.forEach(function (init) {
             try {
                 init(scope || document);
@@ -89,4 +90,4 @@
         });
         return errors;
     };
-})(window);
+})(window as WBUIGlobalHost);

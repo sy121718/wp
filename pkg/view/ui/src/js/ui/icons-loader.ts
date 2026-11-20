@@ -6,24 +6,25 @@
  *   · 失败后清空 Promise，下一次需求会重试；
  *   · 成功后广播 wb:icons-ready，供无法 await 的旧调用点补渲染。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
 
     // 0=未开始 1=加载中 2=就绪 3=失败
     var state = 0;
-    var pending = null;
+    var pending: Promise<WBControlIconsApi | undefined> | null = null;
 
-    function iconsReady() {
-        return !!(global.WPIcons && global.WPIcons.picker);
+    function iconsReady(): boolean {
+        var icons = global.WPIcons;
+        return !!(icons && typeof (icons as WBControlIconsApi).picker === 'function');
     }
 
-    function ensureIcons() {
+    function ensureIcons(): Promise<WBControlIconsApi | undefined> {
         if (iconsReady()) {
             state = 2;
-            return Promise.resolve(global.WPIcons);
+            return Promise.resolve(global.WPIcons as WBControlIconsApi);
         }
         if (pending) { return pending; }
         state = 1;
@@ -39,7 +40,7 @@
                     return;
                 }
                 state = 2;
-                resolve(global.WPIcons);
+                resolve(global.WPIcons as WBControlIconsApi);
                 try {
                     document.dispatchEvent(new CustomEvent('wb:icons-ready'));
                 } catch (e) { /* 事件失败不影响已就绪的图标库 */ }
@@ -59,4 +60,4 @@
     Object.defineProperty(WBUI, 'iconsState', {
         get: function () { return state; }
     });
-})(window);
+})(window as WBUIGlobalHost);

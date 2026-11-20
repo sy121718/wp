@@ -4,12 +4,12 @@
     // 但元素的计算值（transform / filter）恒为初始值，动画等于没跑（同元素普通动画正常）。
     // 用 IntersectionObserver 以轨道为 root 判断卡片可见比例，切换类名触发普通 animation。
     function initSlideStacks() {
-        var roots = document.querySelectorAll('[data-cardstack-slide]');
+        var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-slide]');
         if (!roots.length) return;
         roots.forEach(function (root) {
-            var track = root.querySelector('[data-cardstack-track]');
+            var track = root.querySelector<HTMLElement>('[data-cardstack-track]');
             if (!track) return;
-            var cards = [].slice.call(track.querySelectorAll('.sky-cardstack-card'));
+            var cards: HTMLElement[] = [].slice.call(track.querySelectorAll<HTMLElement>('.sky-cardstack-card'));
             if (!cards.length) return;
             watchTrack(track, cards);
         });
@@ -21,12 +21,12 @@
     // 渲染帧调度，在无头/自动化环境里对页面脚本创建的实例不回调（手动创建的同参数实例却正常），
     // 导致「实现看着对、行为完全不发生」且无法自动验证。几何计算是同步的、可断言的，
     // 顺带天然满足「只在用户操作时触发」—— 初始只标当前屏，不播入场动画。
-    function watchTrack(track, cards) {
-        var lastRatio = new WeakMap();
+    function watchTrack(track: HTMLElement, cards: HTMLElement[]) {
+        var lastRatio = new WeakMap<HTMLElement, number>();
 
         function measure() {
             var tr = track.getBoundingClientRect();
-            var out = [];
+            var out: Array<{ card: HTMLElement; ratio: number }> = [];
             cards.forEach(function (c) {
                 var r = c.getBoundingClientRect();
                 var overlap = Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top);
@@ -35,7 +35,7 @@
             return out;
         }
 
-        function apply(allowEnter) {
+        function apply(allowEnter: boolean) {
             measure().forEach(function (m) {
                 var c = m.card;
                 var r = m.ratio;

@@ -4,23 +4,78 @@
  */
 (function () {
     'use strict';
-    var ui = window.WBUI = window.WBUI || {};
+    var global = window as WBUIGlobalHost;
+    var ui = (global.WBUI = (global.WBUI as WBUIRuntime | undefined) || ({} as WBUIRuntime));
     if (ui.writeBase) return;
-    var requests = new WeakMap();
-    var generations = new WeakMap();
-    var active = new WeakMap();
-    var builders = Object.create(null);
 
-    function attr(state, name) {
+    // HTMX 请求描述：本文件读取的字段（headers 由基座直接改写）。
+    interface WriteRequest {
+        form?: HTMLFormElement | null;
+        submitter?: HTMLElement | null;
+        headers: Record<string, string>;
+        method: string;
+        action: string;
+        body?: BodyInit | null;
+        timeout?: number | null;
+        redirect?: string;
+    }
+
+    // HTMX 响应描述：原生 Response 与协议头。
+    interface WriteResponse {
+        headers: Headers;
+        raw: Response;
+    }
+
+    // HTMX 请求上下文：请求、响应、交换目标与响应指令容器。
+    interface WriteCtx {
+        request: WriteRequest;
+        response: WriteResponse;
+        target?: Element;
+        text?: string;
+        hx?: Record<string, unknown>;
+        [key: string]: unknown;
+    }
+
+    // 单次写请求的状态：归属、错误区、代数与成功动作。
+    interface WriteState {
+        owner: Element;
+        submitter: Element | null;
+        target?: Element;
+        errorBox: Element | null;
+        write?: boolean;
+        scope?: Element;
+        error?: string;
+        visitor?: boolean;
+        session?: WBSiteSessionApi | null;
+        csrfToken?: string;
+        generation?: number;
+        successDetail?: Record<string, unknown>;
+        next?: string;
+        started?: boolean;
+        accepted?: boolean;
+        done?: boolean;
+    }
+
+    // HTMX 扩展事件的 detail：只声明本文件读取的 ctx。
+    interface WriteDetail {
+        ctx: WriteCtx;
+    }
+
+    var requests = new WeakMap<object, WriteState>();
+    var generations = new WeakMap<Element, number>();
+    var active = new WeakMap<Element, number>();
+    var builders: Record<string, (owner: Element, submitter: Element | null) => unknown> = Object.create(null);
+
+    function attr(state: WriteState, name: string): string {
         if (state.submitter?.hasAttribute(name)) return state.submitter.getAttribute(name) || '';
         return state.owner.getAttribute(name) || '';
     }
 
-    function hasAttr(state, name) {
+    function hasAttr(state: WriteState, name: string): boolean {
         return !!state.submitter?.hasAttribute(name) || state.owner.hasAttribute(name);
     }
 
-    function statusOf(owner) {
+    function statusOf(owner: Element): Element | null {
         var own = owner.querySelector('[data-write-status]');
         if (own) return own;
         var host = owner.closest('[data-write-host]');
@@ -32,39 +87,39 @@
         return boxes.length === 1 ? boxes[0] : null;
     }
 
-    function stale(state) {
-        return !state.owner.isConnected || generations.get(state.scope) !== state.generation ||
-            (state.target && !state.target.isConnected);
+    function stale(state: WriteState): boolean {
+        return !state.owner.isConnected || generations.get(state.scope as Element) !== state.generation ||
+            (!!state.target && !state.target.isConnected);
     }
 
-    function toast(message) {
+    function toast(message: string): void {
         if (typeof ui.toast === 'function') ui.toast(message, { type: 'error', duration: 6000 });
     }
 
-    function fail(state, message, fragment) {
+    function fail(state: WriteState, message: string, fragment?: Element | DocumentFragment | null): void {
         if (state.done || stale(state)) return;
         state.done = true;
         var box = state.errorBox;
         if (box) {
             if (fragment) box.replaceChildren(fragment);
             else box.textContent = message;
-            box.hidden = false;
+            (box as HTMLElement).hidden = false;
             box.setAttribute('data-tone', 'error');
         }
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
-        if (!fragment || !box) toast(message || fragment.textContent.trim());
+        if (!fragment || !box) toast(message || (fragment as Element).textContent!.trim());
     }
 
-    function fragmentOf(text) {
+    function fragmentOf(text: string | undefined): DocumentFragment | null {
         if (!text?.trim() || /<!doctype\b|<\/?(?:html|head|body)\b/i.test(text)) return null;
         var template = document.createElement('template');
         template.innerHTML = text;
         return template.content;
     }
 
-    function errorOf(fragment) {
+    function errorOf(fragment: DocumentFragment): Element | null {
         var root = fragment.firstElementChild;
-        if (fragment.children.length !== 1 || !root?.matches('[data-ui-error][role="alert"]')) return null;
+        if (!root || fragment.children.length !== 1 || !root.matches('[data-ui-error][role="alert"]')) return null;
         // 错误模板是静态事实展示，不接受脚本、表单或跨区域交换指令。
         for (var node of [root, ...root.querySelectorAll('*')]) {
             if (/^(SCRIPT|STYLE|LINK|META|IFRAME|OBJECT|EMBED|FORM|INPUT|BUTTON|SELECT|TEXTAREA|TEMPLATE)$/.test(node.tagName) || node.tagName.startsWith('HX-')) return null;
@@ -75,9 +130,9 @@
         return root;
     }
 
-    function drawerFragmentOf(fragment) {
+    function drawerFragmentOf(fragment: DocumentFragment): boolean {
         var root = fragment.firstElementChild;
-        if (fragment.children.length !== 1 || !root?.matches('[data-drawer-fragment]')) return false;
+        if (!root || fragment.children.length !== 1 || !root.matches('[data-drawer-fragment]')) return false;
         if (!root.matches('[data-drawer-readonly], form') && !root.querySelector('form')) return false;
         // 抽屉只接纳显式声明的单根片段；拒绝活动内容与外站表单/资源。
         for (var node of [root, ...root.querySelectorAll('*')]) {
@@ -93,32 +148,32 @@
         return true;
     }
 
-    function nextURL(state, fragment) {
+    function nextURL(state: WriteState, fragment: DocumentFragment): string {
         var selector = attr(state, 'data-write-nav');
         if (!selector) return '';
-        var link = fragment.querySelector(selector);
+        var link = fragment.querySelector(selector) as Element | null;
         if (!link?.matches('a[href]')) throw new Error('成功响应缺少声明的下一步链接');
-        var url = new URL(link.getAttribute('href'), document.baseURI);
+        var url = new URL(link.getAttribute('href') as string, document.baseURI);
         if (url.origin !== location.origin) throw new Error('成功导航必须使用本站链接');
         return url.href;
     }
 
-    function succeed(state, ctx) {
-        if (state.done || generations.get(state.scope) !== state.generation) return;
+    function succeed(state: WriteState, ctx: WriteCtx): void {
+        if (state.done || generations.get(state.scope as Element) !== state.generation) return;
         state.done = true;
         if (state.errorBox?.isConnected) {
             state.errorBox.replaceChildren();
-            state.errorBox.hidden = true;
+            (state.errorBox as HTMLElement).hidden = true;
             state.errorBox.removeAttribute('data-tone');
         }
         if (!state.write) return;
-        var eventTarget = state.owner.isConnected ? state.owner : document;
+        var eventTarget: Element | Document = state.owner.isConnected ? state.owner : document;
         eventTarget.dispatchEvent(new CustomEvent('write:success', {
             bubbles: true, detail: state.successDetail || {}
         }));
         var close = attr(state, 'data-write-close');
         if (close) {
-            var panel = document.querySelector(close);
+            var panel = document.querySelector(close) as HTMLElement | null;
             // 成功动作常紧跟 reload/navigate：抽屉必须同步收尾并清掉 URL 参数。
             if (panel?.matches('[data-drawer]') && typeof ui.closeDrawer === 'function') ui.closeDrawer({ immediate: true });
             else if (panel) {
@@ -131,12 +186,12 @@
     }
 
     htmx.registerExtension('write-base', {
-        htmx_config_request: function (elt, detail) {
+        htmx_config_request: function (elt: Element, detail: WriteDetail) {
             var ctx = detail.ctx;
             var request = ctx.request;
-            var owner = request.form || elt.form || elt.closest('form') || elt;
+            var owner: Element = request.form || (elt as HTMLFormElement).form || elt.closest('form') || elt;
             var submitter = request.submitter || (elt !== owner ? elt : null);
-            var state = { owner: owner, submitter: submitter, target: ctx.target, errorBox: statusOf(owner) };
+            var state: WriteState = { owner: owner, submitter: submitter, target: ctx.target, errorBox: statusOf(owner) };
             var unsafe = !/^(GET|HEAD|OPTIONS)$/i.test(request.method);
             if (unsafe && !hasAttr(state, 'data-write')) return;
             state.write = unsafe;
@@ -153,29 +208,29 @@
             var url = new URL(request.action, document.baseURI);
             if (url.origin !== location.origin) state.error = '界面请求必须使用本站端点';
             if (!unsafe) return;
-            if (window.WPSitePreview?.active) state.error = '模拟预览：不会提交真实数据，请在发布页面中操作。';
+            if (global.WPSitePreview?.active) state.error = '模拟预览：不会提交真实数据，请在发布页面中操作。';
             var session = attr(state, 'data-write-session');
             state.visitor = session === 'visitor';
             if (session && session !== 'visitor') state.error = '未知的写请求会话类型';
-            state.session = state.visitor ? window.WPSiteSession : null;
+            state.session = state.visitor ? global.WPSiteSession : null;
             var token = state.visitor ? state.session?.csrfToken :
-                owner.querySelector('[name="csrf_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content;
+                owner.querySelector<HTMLInputElement>('[name="csrf_token"]')?.value || document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
             state.csrfToken = token;
             if (!token) state.error = state.visitor ? '访客会话尚未就绪，请稍后重试' : '缺少 CSRF 令牌，请刷新页面';
             else request.headers['X-CSRF-Token'] = token;
         },
-        htmx_before_request: function (_elt, detail) {
+        htmx_before_request: function (_elt: Element, detail: WriteDetail) {
             var ctx = detail.ctx;
             var state = requests.get(ctx);
             if (!state) return;
-            state.generation = (generations.get(state.scope) || 0) + 1;
-            generations.set(state.scope, state.generation);
+            state.generation = (generations.get(state.scope as Element) || 0) + 1;
+            generations.set(state.scope as Element, state.generation);
             if (state.error) throw new Error(state.error);
             var name = state.write && attr(state, 'data-write-builder');
             if (name) {
                 if (!builders[name]) throw new Error('未注册的业务对象提供器: ' + name);
                 var payload = builders[name](state.owner, state.submitter);
-                if (!payload || typeof payload !== 'object' || Array.isArray(payload) || typeof payload.then === 'function') throw new Error('业务对象提供器必须返回对象');
+                if (!payload || typeof payload !== 'object' || Array.isArray(payload) || typeof (payload as { then?: unknown }).then === 'function') throw new Error('业务对象提供器必须返回对象');
                 ctx.request.body = JSON.stringify(payload);
                 ctx.request.headers['Content-Type'] = 'application/json';
             }
@@ -192,11 +247,11 @@
             active.set(state.owner, (active.get(state.owner) || 0) + 1);
             state.owner.setAttribute('aria-busy', 'true');
         },
-        htmx_before_response: function (_elt, detail) {
+        htmx_before_response: function (_elt: Element, detail: WriteDetail) {
             var ctx = detail.ctx;
             var state = requests.get(ctx);
             if (!state) return;
-            if (state.visitor && state.session && window.WPSiteSession === state.session) {
+            if (state.visitor && state.session && global.WPSiteSession === state.session) {
                 var token = ctx.response.headers.get('X-CSRF-Token');
                 // 会话轮换独立于表单代数；迟到响应只能更新发出时仍有效的令牌。
                 if (token && state.session.csrfToken === state.csrfToken) state.session.csrfToken = token;
@@ -208,7 +263,7 @@
             // 在读取正文与任何后端导航、trigger、历史更新之前清除响应指令。
             ctx.hx = {};
         },
-        htmx_after_request: function (_elt, detail) {
+        htmx_after_request: function (_elt: Element, detail: WriteDetail) {
             var ctx = detail.ctx;
             var state = requests.get(ctx);
             if (!state) return;
@@ -235,19 +290,19 @@
             state.accepted = true;
             // 成功交回 HTMX 原生交换，不解释 JSON 或生成界面。
         },
-        htmx_before_swap: function (_elt, detail) {
+        htmx_before_swap: function (_elt: Element, detail: WriteDetail) {
             var state = requests.get(detail.ctx);
             if (state && (!state.accepted || stale(state))) return false;
         },
-        htmx_after_swap: function (_elt, detail) {
+        htmx_after_swap: function (_elt: Element, detail: WriteDetail) {
             var state = requests.get(detail.ctx);
             if (state?.accepted) succeed(state, detail.ctx);
         },
-        htmx_error: function (_elt, detail) {
+        htmx_error: function (_elt: Element, detail: WriteDetail) {
             var state = detail.ctx && requests.get(detail.ctx);
             if (state) fail(state, state.error || attr(state, 'data-msg-failed') || '请求失败，请重试');
         },
-        htmx_finally_request: function (_elt, detail) {
+        htmx_finally_request: function (_elt: Element, detail: WriteDetail) {
             var state = requests.get(detail.ctx);
             if (!state?.started) return;
             var count = Math.max(0, (active.get(state.owner) || 1) - 1);
@@ -256,24 +311,27 @@
         }
     });
 
+    // 运行时只导出 owns / registerPayloadBuilder；globals.d.ts 的 begin / errorBoxOf
+    // 是编辑器宿主声明的旧形状，本实现不提供（与既有产物一致）。
     ui.writeBase = {
-        owns: function (ctx) { return !!ctx && requests.has(ctx); },
-        registerPayloadBuilder: function (name, fn) {
+        owns: function (ctx: unknown) { return !!ctx && requests.has(ctx as object); },
+        registerPayloadBuilder: function (name: string, fn: (owner: Element, submitter: Element | null) => unknown) {
             if (!name || typeof fn !== 'function') throw new Error('注册能力需要名称和函数');
             if (Object.prototype.hasOwnProperty.call(builders, name)) throw new Error('能力重复注册: ' + name);
             builders[name] = fn;
         }
-    };
+    } as unknown as WBWriteBaseApi;
 
     // 静态编辑器预览也拦截未被 HTMX 认领的原生写提交，不发送真实业务请求。
     document.addEventListener('submit', function (event) {
-        var form = event.target;
-        if (window.WPSitePreview?.active && (form.method.toLowerCase() !== 'get' || form.hasAttribute('data-write'))) {
+        // submit 的 target 是提交的表单元素。
+        var form = event.target as HTMLFormElement;
+        if (global.WPSitePreview?.active && (form.method.toLowerCase() !== 'get' || form.hasAttribute('data-write'))) {
             event.preventDefault();
             var box = statusOf(form);
             if (box) {
                 box.textContent = '模拟预览：不会提交真实数据，请在发布页面中操作。';
-                box.hidden = false;
+                (box as HTMLElement).hidden = false;
             }
         }
     }, true);

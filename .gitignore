@@ -71,6 +71,7 @@ public/backup/
 /formtags
 /write-contracts
 /assetbuild
+/icon-catalog
 
 # TypeScript 检查工具的依赖（npm ci 生成）。只用于开发与 CI，服务进程不依赖。
 /node_modules/

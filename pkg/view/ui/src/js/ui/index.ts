@@ -15,14 +15,14 @@
  * 能让 htmx 换入的控件在首帧就是增强态（避免「先看到原生 select，再跳成自绘」）。
  * 没有 htmx 时那条监听不会注册，其余逻辑不受影响。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function scan(el) {
+    function scan(el: ParentNode) {
         if (WBUI.scan) { WBUI.scan(el || document); }
     }
 
@@ -31,7 +31,7 @@
     // ── 主路径：MutationObserver ────────────────────────────────────────────
     //
     // 合并同一轮的新增扫描与移除销毁，避免一段片段的多条 mutation 重复处理控件。
-    var queue = [], removed = [];
+    var queue: Element[] = [], removed: Element[] = [];
     var scheduled = false;
 
     function flush() {
@@ -45,7 +45,7 @@
         var batch = queue;
         queue = [];
         // 去重：被祖先覆盖的节点不再单独扫。
-        var roots = [];
+        var roots: Element[] = [];
         batch.forEach(function (el) {
             if (!el.isConnected) { return; }
             for (var i = 0; i < roots.length; i++) {
@@ -63,11 +63,13 @@
             for (var i = 0; i < mutations.length; i++) {
                 var added = mutations[i].addedNodes;
                 for (var j = 0; j < added.length; j++) {
-                    if (added[j].nodeType === 1) { queue.push(added[j]); }
+                    var addedNode = added[j];
+                    if (addedNode.nodeType === 1) { queue.push(addedNode as Element); }
                 }
                 var deleted = mutations[i].removedNodes;
                 for (var k = 0; k < deleted.length; k++) {
-                    if (deleted[k].nodeType === 1) { removed.push(deleted[k]); }
+                    var removedNode = deleted[k];
+                    if (removedNode.nodeType === 1) { removed.push(removedNode as Element); }
                 }
             }
             if ((queue.length || removed.length) && !scheduled) {
@@ -85,6 +87,8 @@
     // 不存在也不影响：没有 htmx 时这段不注册，MutationObserver 仍然会扫到。
     // htmx 4 的事件名是冒号分段（afterSwap → after:swap）。
     document.addEventListener('htmx:after:swap', function (e) {
-        scan(e.target || document);
+        var target = e.target;
+        // 交换事件的 target 是换入的元素；拿不到元素时退回整页扫描。
+        scan(target instanceof Element ? target : document);
     });
-})(window);
+})(window as WBUIGlobalHost);

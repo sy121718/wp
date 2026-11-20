@@ -1,14 +1,14 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import {
-  MAX_NEST_DEPTH,
   alignKeyOf,
-  alignFromChildren
+  alignFromChildren,
+  MAX_NEST_DEPTH
 } from "../core.js";
 const nodesMethods = {
   // ---------------- 节点查找 ----------------
   walk(list, fn, parent) {
     for (var i = 0; i < list.length; i++) {
-      if (fn(list[i], parent, list, i) === false) return false;
+      if (fn(list[i], parent ?? null, list, i) === false) return false;
       if (list[i].children && !this.walk(list[i].children, fn, list[i])) return false;
     }
     return true;
@@ -39,7 +39,7 @@ const nodesMethods = {
     var location = null;
     this.walk(this.doc.root, function(n, p, siblings, idx) {
       if (n.id === id) {
-        location = { node: n, parent: p, siblings, index: idx };
+        location = { node: n, parent: p, parentId: p ? p.id : "", siblings, index: idx };
         return false;
       }
     });
@@ -239,9 +239,9 @@ const nodesMethods = {
     this.selectedId = "";
     this.selectedSlot = {
       slot: String(frame.slot),
-      ref: frame.ref || "",
-      refKind: frame.refKind || "block",
-      nodeId: frame.id || "",
+      ref: frame.ref ? String(frame.ref) : "",
+      refKind: frame.refKind ? String(frame.refKind) : "block",
+      nodeId: frame.id ? String(frame.id) : "",
       // 降级占位（块拿不到 / 空块）没有可编辑的目标，面板只做说明。
       degradable: !!frame.degrade
     };

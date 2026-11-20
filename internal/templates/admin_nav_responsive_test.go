@@ -225,20 +225,23 @@ func TestAdminLayoutRendersNavToggle(t *testing.T) {
 }
 
 func TestAdminNavDrawerScriptParses(t *testing.T) {
-	src, err := AssetFile("js/admin.js")
-	if err != nil {
-		t.Fatalf("读取 admin.js 失败: %v", err)
-	}
-	js := string(src)
+	// 源码断言读 TS 源：产物是 esbuild 重新排版的，引号与换行不可依赖。
+	srcText := sourceTextOf(t, "js/admin.js")
 	for _, want := range []string{
 		"initNavDrawer",
 		"matchMedia('(max-width: 1023px)')",
 		"nav-open",
 	} {
-		if !strings.Contains(js, want) {
+		if !strings.Contains(srcText, want) {
 			t.Errorf("admin.js 缺少 %q", want)
 		}
 	}
+	// 发布行为仍测产物：/static 实际交给浏览器的是这份经典脚本，node --check 必须能解析。
+	src, err := AssetFile("js/admin.js")
+	if err != nil {
+		t.Fatalf("读取 admin.js 失败: %v", err)
+	}
+	js := string(src)
 	node, err := exec.LookPath("node")
 	if err != nil {
 		if os.Getenv("GOWP_REQUIRE_NODE") == "1" {

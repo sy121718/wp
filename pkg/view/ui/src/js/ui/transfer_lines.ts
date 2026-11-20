@@ -10,10 +10,10 @@
  * 换源仓时清空已选行：留着上一仓的 stockId 会让提交时报「这条货不在源仓」，
  * 而人看上去什么都没做错（他只是换了仓）。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
     // rowTemplate 一行明细的骨架。data-index 由 ensureIndex 填，不在这里写死 ——
     // 删行之后下标要重排，写死会让两行撞同一个 index（服务端收成一行）。
@@ -25,44 +25,63 @@
         '</div>'
     ].join('');
 
-    function lineEls(root) {
+    // 源仓可选的货品行（接口原样返回的字段）。
+    interface StockOption {
+        stockId: string;
+        name?: string;
+        skuCode: string;
+        availableQuantity: number;
+    }
+
+    // 控件根：候选缓存在根节点上，删行重绘时直接复用。
+    type TransferRoot = Element & { _options?: StockOption[] };
+
+    // elementOf 事件目标收窄：只有 Element 才有 closest。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
+    }
+
+    function lineEls(root: Element): Element[] {
         var body = root.querySelector('[data-transfer-lines-body]');
-        return body ? Array.prototype.slice.call(body.querySelectorAll('[data-transfer-line]')) : [];
+        return body ? (Array.prototype.slice.call(body.querySelectorAll('[data-transfer-line]')) as Element[]) : [];
     }
 
     // ensureIndex 按当前顺序重排 name（lines[0].stockId / lines[0].quantity …）。
     //
     // 每次都全量重排而不是只补新的：删掉中间一行后，若只重排被删行之后的部分，
     // 前面的下标还停在旧值 —— 两行撞号时服务端把第二行当成「重复 StockID」拒掉。
-    function ensureIndex(root) {
+    function ensureIndex(root: Element) {
         var name = root.getAttribute('data-transfer-lines-name') || 'lines';
         lineEls(root).forEach(function (line, i) {
-            var sel = line.querySelector('[data-line-stock]');
-            var qty = line.querySelector('[data-line-qty]');
+            var sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
+            var qty = line.querySelector<HTMLInputElement>('[data-line-qty]');
             if (sel) { sel.name = name + '[' + i + '].stockId'; }
             if (qty) { qty.name = name + '[' + i + '].quantity'; }
         });
     }
 
-    function fillOptions(root, options) {
+    function fillOptions(root: TransferRoot, options?: StockOption[] | null) {
         root._options = options || [];
         lineEls(root).forEach(function (line) {
-            var sel = line.querySelector('[data-line-stock]');
+            var sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
             if (!sel) { return; }
-            var keep = sel.value;
-            sel.innerHTML = '<option value="">选择货品</option>';
-            root._options.forEach(function (o) {
+            // 闭包里复用一个已确认非空的引用。
+            var select = sel;
+            var keep = select.value;
+            select.innerHTML = '<option value="">选择货品</option>';
+            var cached = root._options as StockOption[];
+            cached.forEach(function (o) {
                 var opt = document.createElement('option');
                 opt.value = o.stockId;
                 // 可售数量写在文案里：选一条只有 2 件可售的货去搬 10 件，提交时必失败。
                 opt.textContent = (o.name ? o.name + ' · ' : '') + o.skuCode + '（可售 ' + o.availableQuantity + '）';
                 if (o.stockId === keep) { opt.selected = true; }
-                sel.appendChild(opt);
+                select.appendChild(opt);
             });
         });
     }
 
-    function loadOptions(root, warehouseId) {
+    function loadOptions(root: TransferRoot, warehouseId?: string | null) {
         if (!warehouseId) {
             fillOptions(root, []);
             return;
@@ -73,17 +92,17 @@
         fetch(url + sep + 'warehouseId=' + encodeURIComponent(warehouseId), { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (j) {
-                var data = (j && j.data) || [];
+                var data: StockOption[] = (j && j.data) || [];
                 fillOptions(root, data);
                 if (!data.length) {
-                    var empty = root.querySelector('[data-transfer-lines-empty]');
+                    var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');
                     if (empty) { empty.hidden = false; }
                 }
             })
             .catch(function () {
                 // 载入失败不静默：空下拉会让人以为「这个仓没货」，而那与事实相反。
                 fillOptions(root, []);
-                var empty = root.querySelector('[data-transfer-lines-empty]');
+                var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');
                 if (empty) {
                     empty.hidden = false;
                     empty.textContent = '可调货品载入失败，请刷新页面重试';
@@ -91,21 +110,24 @@
             });
     }
 
-    function addLine(root) {
+    function addLine(root: TransferRoot) {
         var body = root.querySelector('[data-transfer-lines-body]');
         if (!body) { return; }
         var wrap = document.createElement('div');
         wrap.innerHTML = ROW_HTML;
-        var line = wrap.firstElementChild;
+        var line = wrap.firstElementChild as Element;
         body.appendChild(line);
-        var sel = line.querySelector('[data-line-stock]');
+        var sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
         if (sel && root._options) {
-            sel.innerHTML = '<option value="">选择货品</option>';
-            root._options.forEach(function (o) {
+            // 闭包里复用一个已确认非空的引用。
+            var select = sel;
+            var cached = root._options;
+            select.innerHTML = '<option value="">选择货品</option>';
+            cached.forEach(function (o) {
                 var opt = document.createElement('option');
                 opt.value = o.stockId;
                 opt.textContent = (o.name ? o.name + ' · ' : '') + o.skuCode + '（可售 ' + o.availableQuantity + '）';
-                sel.appendChild(opt);
+                select.appendChild(opt);
             });
         }
         ensureIndex(root);
@@ -119,7 +141,8 @@
                 add.addEventListener('click', function () { addLine(root); });
             }
             root.addEventListener('click', function (e) {
-                var rm = e.target && e.target.closest ? e.target.closest('[data-line-remove]') : null;
+                var target = elementOf(e.target);
+                var rm = target && target.closest ? target.closest('[data-line-remove]') : null;
                 if (!rm) { return; }
                 var line = rm.closest('[data-transfer-line]');
                 if (line) { line.remove(); }
@@ -131,18 +154,20 @@
 
             // 源仓变化：清空已选行（上一仓的 stockId 在别的仓不存在）再拉候选。
             var form = root.closest('form');
-            var from = form ? form.querySelector('[data-transfer-from]') : null;
+            var from = form ? form.querySelector<HTMLInputElement>('[data-transfer-from]') : null;
             if (from) {
-                from.addEventListener('change', function () {
+                // 闭包里复用一个已确认非空的引用。
+                var fromEl = from;
+                fromEl.addEventListener('change', function () {
                     var body = root.querySelector('[data-transfer-lines-body]');
                     if (body) { body.innerHTML = ''; }
-                    var empty = root.querySelector('[data-transfer-lines-empty]');
+                    var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');
                     if (empty) { empty.hidden = true; }
                     addLine(root);
-                    loadOptions(root, from.value);
+                    loadOptions(root, fromEl.value);
                 });
             }
             ensureIndex(root);
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

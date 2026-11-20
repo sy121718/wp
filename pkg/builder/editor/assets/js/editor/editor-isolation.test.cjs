@@ -19,16 +19,25 @@ test('工具源码不出现 internal/ 引用与旧目录回退', () => {
     }
 });
 
+// exportsName 判断产物是否对外导出某个名字：两种形态都对 ——
+// 作者代码 `export function name(`，或 esbuild 产物文末的 `export { …, name, … };` 块。
+function exportsName(src, name) {
+    return src.includes('export function ' + name + '(') ||
+        new RegExp('export\\s*\\{[\\s\\S]*?\\b' + name + '\\b[\\s\\S]*?\\}').test(src);
+}
+
 test('工具入口不自动 boot，宿主必须先配置再 mount', () => {
     const src = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8');
-    assert.ok(src.includes('export function mount('), '缺少显式 mount 入口');
+    // 产物由 esbuild 生成：导出是文末的 `export { mount, … };` 块，
+    // 「显式 mount 入口」既可以是 `export function mount(`，也可以在导出块里。
+    assert.ok(exportsName(src, 'mount'), '缺少显式 mount 入口');
     assert.ok(!/document\.addEventListener\('DOMContentLoaded', boot\)/.test(src), '工具不得自行启动');
     assert.ok(!/if \(window\.__wb\) return;/.test(src), '启动判定应只在 mount 内');
 });
 
 test('工具目录数据来自显式注入，不内嵌应用组件清单', () => {
     const catalog = fs.readFileSync(path.join(__dirname, 'catalog.js'), 'utf8');
-    assert.ok(catalog.includes('export function configureCatalog('), '缺少目录注入入口');
+    assert.ok(exportsName(catalog, 'configureCatalog'), '缺少目录注入入口');
     assert.ok(!/core\.product(List|Card|Selector)?['"]/.test(catalog), '工具目录内嵌了应用业务组件');
     assert.ok(!catalog.includes('generated-contracts'), '工具不得内置应用生成契约');
 });

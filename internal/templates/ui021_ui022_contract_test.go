@@ -26,16 +26,13 @@ func TestUI021WorkbenchFocusModeContract(t *testing.T) {
 			t.Errorf("工作台渲染缺少 %q", want)
 		}
 	}
-	js, err := readTemplateAsset("../../pkg/builder/editor/assets/js/editor/methods/shortcuts.js")
-	if err != nil {
-		t.Fatal(err)
-	}
+	js := sourceTextOf(t, "js/editor/methods/shortcuts.js")
 	for _, want := range []string{"toggleImmersive()", "this.setPreviewMode(!this.immersive)", "case 'p': this.toggleImmersive()"} {
 		if !strings.Contains(js, want) {
 			t.Errorf("工作台聚焦模式脚本缺少 %q", want)
 		}
 	}
-	workspace := readTemplateFile(t, "../../pkg/builder/editor/assets/js/editor/methods/workspace.js")
+	workspace := sourceTextOf(t, "js/editor/methods/workspace.js")
 	for _, want := range []string{"is-immersive", "wb-sidebar-restore", "wb-editor-state", "preview: this.immersive"} {
 		if !strings.Contains(workspace, want) {
 			t.Errorf("预览与恢复面板缺少 %q", want)

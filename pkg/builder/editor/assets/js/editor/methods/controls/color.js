@@ -2,7 +2,8 @@
 import { wbColorPicker } from "../../core.js";
 import { commit, get } from "./base.js";
 function cssPropOf(path) {
-  var key = String(path || "").split(".").pop().toLowerCase();
+  var key = String(path || "").split(".").pop();
+  key = (key || "").toLowerCase();
   if (key.indexOf("background") === 0 || key === "bg" || key === "bgcolor") return "bg";
   if (key.indexOf("border") === 0) return "border-color";
   if (key === "color" || key === "textcolor" || key === "fill" || key === "stroke") return "color";
@@ -13,7 +14,7 @@ function effectiveColorOf(node, path) {
   var frame = document.getElementById("wb-canvas");
   var win = frame && frame.contentWindow;
   var doc = win && win.contentDocument;
-  if (!doc) return "";
+  if (!win || !doc) return "";
   var el = doc.querySelector(".sky-c-" + node.id);
   if (!el) return "";
   var kind = cssPropOf(path);
@@ -51,9 +52,8 @@ function colorControl(ctx, label, path, ctl) {
   var empty = raw == null || String(raw).trim() === "";
   var inherited = empty ? effectiveColorOf(ctx.node, path) : "";
   var cpTimer = null;
-  var picker = wbColorPicker({
+  var options = {
     value: empty ? "" : String(raw),
-    placeholder: inherited ? "继承 " + inherited : void 0,
     onInput: function(v, final) {
       if (cpTimer) {
         clearTimeout(cpTimer);
@@ -68,7 +68,11 @@ function colorControl(ctx, label, path, ctl) {
         commit(ctx, path, v);
       }, 150);
     }
-  });
+  };
+  if (inherited) {
+    options.placeholder = "继承 " + inherited;
+  }
+  var picker = wbColorPicker(options);
   wrap.appendChild(picker);
   if (inherited) {
     var hint = document.createElement("div");

@@ -14,18 +14,19 @@
  *
  * 谁用这个事件：drawer.js（抽屉打开后）、modal.js（模态内容注入后）。
  */
-(function () {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    if (!window.htmx || typeof window.htmx.process !== 'function') return;
+    if (!global.htmx || typeof global.htmx.process !== 'function') return;
+    var htmx = global.htmx;
 
     // 页面历史归 drawer.js：本仓不使用 hx-push-url / hx-replace-url，htmx 自带的
     // traverse 拦截会重新请求整页并 outerSync，冲掉抽屉的 URL/历史落点。关闭它，
     // 只保留 htmx 的请求与交换能力。
-    if (window.htmx.config) window.htmx.config.history = false;
+    if ('config' in htmx) htmx.config.history = false;
 
     // 一次只处理一个 el；同一 tick 里的重复请求合并（抽屉 + 模态同时开的情况）。
-    var pending = [];
+    var pending: Element[] = [];
     var scheduled = false;
 
     function flush() {
@@ -33,18 +34,20 @@
         var batch = pending;
         pending = [];
         batch.forEach(function (el) {
-            if (el && el.isConnected !== false) window.htmx.process(el);
+            if (el && el.isConnected !== false) htmx.process(el);
         });
     }
 
     // 传输层交换结束后广播内容就绪，控件无需订阅 HTMX 或调用其 API。
     document.addEventListener('htmx:after:swap', function (ev) {
-        var el = ev.detail?.ctx?.target;
+        var detail = (ev as CustomEvent<HTMXAfterSwapDetail>).detail;
+        var el = detail?.ctx?.target;
         if (el?.isConnected) document.dispatchEvent(new CustomEvent('wb:content-ready', { detail: { el: el } }));
     });
 
     document.addEventListener('wb:rescan', function (ev) {
-        var el = ev && ev.detail && ev.detail.el;
+        var detail = (ev as CustomEvent<WBRescanDetail>).detail;
+        var el = detail && detail.el;
         if (!el) return;
         pending.push(el);
         if (!scheduled) {
@@ -57,8 +60,9 @@
     // 控件要求作废一个在途请求（抽屉关闭或切换内容）：htmx 在触发元素上监听
     // htmx:abort，中止其当前请求。控件只广播意图，不直接调用传输层。
     document.addEventListener('wbui:drawer-discard', function (ev) {
-        var opener = ev && ev.detail && ev.detail.opener;
+        var detail = (ev as CustomEvent<WBDrawerDiscardDetail>).detail;
+        var opener = detail && detail.opener;
         if (!opener || !opener.isConnected) return;
         opener.dispatchEvent(new CustomEvent('htmx:abort', { bubbles: false }));
     });
-})();
+})(window as WBUIGlobalHost);

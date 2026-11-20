@@ -1,9 +1,13 @@
 // editor/methods/controls/corners.js — 四角圆角控件（从 methods/inspector.js 提取）。
 
 import { commit, get } from './base.js';
+import type { ControlContext } from './base.js';
+import type { Control } from '../../contracts.js';
 
 // cornersControl 四角圆角（radiusTL/TR/BR/BL 合并渲染：四输入 + 单位 + 联动锁）。
-export function cornersControl(ctx, label, ctl, prefix, CORNERS) {
+export function cornersControl(
+    ctx: ControlContext, label: string, ctl: Control, prefix: string, CORNERS: Array<[string, string]>,
+): void {
     var unit = ctl.unit || 'px';
     var linked = false;
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
@@ -33,8 +37,8 @@ export function cornersControl(ctx, label, ctl, prefix, CORNERS) {
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = cn[1];
             var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
-            var raw = get(ctx, prefix + cn[0]);
-            raw = raw == null ? '' : String(raw);
+            var stored = get(ctx, prefix + cn[0]);
+            var raw = stored == null ? '' : String(stored);
             var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
             inp.value = m ? m[1] : raw;
             if (m && m[2]) unit = m[2];
@@ -56,4 +60,3 @@ export function cornersControl(ctx, label, ctl, prefix, CORNERS) {
     render();
     ctx.panel.appendChild(wrap);
 }
-

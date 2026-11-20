@@ -1,12 +1,16 @@
 /* 原生开合补上视口避让、外点关闭和 Esc 后焦点归还。 */
+// 函数自身的幂等标记（原写法挂在函数对象上；为便于类型检查在此补声明）。
+declare namespace initCartIconPanels {
+  let ready: boolean;
+}
 function initCartIconPanels() {
   if (initCartIconPanels.ready) return;
   initCartIconPanels.ready = true;
-  var roots = document.querySelectorAll('[data-cart-icon]');
-  function place(root) {
+  var roots = document.querySelectorAll<HTMLElement>('[data-cart-icon]');
+  function place(root: HTMLElement) {
     var mode = root.getAttribute('data-cart-icon');
     if (mode !== 'dropdown' && mode !== 'hover') return;
-    var panel = root.querySelector('.sky-cart-icon-panel');
+    var panel = root.querySelector<HTMLElement>('.sky-cart-icon-panel');
     if (!panel || !panel.getClientRects().length) return;
     panel.style.transform = '';
     panel.style.top = '';
@@ -29,42 +33,45 @@ function initCartIconPanels() {
       panel.style.maxHeight = Math.max(80, below) + 'px';
     }
   }
-  function open(root) {
-    var details = root.querySelector('details[data-cart-icon-panel]');
-    var toggle = root.querySelector('.sky-cart-icon-toggle');
+  function open(root: HTMLElement) {
+    var details = root.querySelector<HTMLDetailsElement>('details[data-cart-icon-panel]');
+    var toggle = root.querySelector<HTMLInputElement>('.sky-cart-icon-toggle');
     return details && details.hasAttribute('open') || toggle && toggle.checked || root.getAttribute('data-cart-icon') === 'hover' && root.matches(':hover');
   }
-  function close(root, focus) {
-    var details = root.querySelector('details[data-cart-icon-panel]');
-    var toggle = root.querySelector('.sky-cart-icon-toggle');
+  function close(root: HTMLElement, focus: boolean) {
+    var details = root.querySelector<HTMLDetailsElement>('details[data-cart-icon-panel]');
+    var toggle = root.querySelector<HTMLInputElement>('.sky-cart-icon-toggle');
     if (details) details.removeAttribute('open');
     if (toggle) toggle.checked = false;
     if (focus) {
-      var trigger = details ? details.querySelector('summary') : toggle;
+      var trigger = details ? details.querySelector<HTMLElement>('summary') : toggle;
       if (trigger) trigger.focus();
       if (root.getAttribute('data-cart-icon') === 'hover') root.setAttribute('data-cart-panel-dismissed', '');
     }
   }
-  roots.forEach(function(root) {
-    var details = root.querySelector('details[data-cart-icon-panel]');
+  roots.forEach(function(root: HTMLElement) {
+    // const 保留判空窄化：toggle 回调里仍读同一个 details。
+    const details = root.querySelector<HTMLDetailsElement>('details[data-cart-icon-panel]');
     if (details) details.addEventListener('toggle', function() { if (details.open) place(root); });
     root.addEventListener('mouseenter', function() { root.removeAttribute('data-cart-panel-dismissed'); place(root); });
     root.addEventListener('focusin', function() { root.removeAttribute('data-cart-panel-dismissed'); place(root); });
     root.addEventListener('change', function() { place(root); });
   });
-  document.addEventListener('click', function(event) {
-    roots.forEach(function(root) { if (open(root) && !root.contains(event.target)) close(root, false); });
+  document.addEventListener('click', function(event: MouseEvent){
+    roots.forEach(function(root: HTMLElement) { if (open(root) && !root.contains(event.target as Node | null)) close(root, false); });
   });
   // 页面内的结算动作不会导航；跟随已解析的目标收起发起面板，不抢回结算焦点。
-  document.addEventListener('site:action', function(event) {
-    if (!event.detail || event.detail.key !== 'checkout') return;
-    roots.forEach(function(root) {
-      if (root.getAttribute('data-component-instance') === event.detail.sourceInstanceId) close(root, false);
+  document.addEventListener('site:action', function(event: Event) {
+    // site:action 由站点动作执行器以 CustomEvent 派发，载荷在 detail 上。
+    var detail = (event as CustomEvent<{ key?: string; sourceInstanceId?: string }>).detail;
+    if (!detail || detail.key !== 'checkout') return;
+    roots.forEach(function(root: HTMLElement) {
+      if (root.getAttribute('data-component-instance') === detail.sourceInstanceId) close(root, false);
     });
   });
-  document.addEventListener('keydown', function(event) {
+  document.addEventListener('keydown', function(event: KeyboardEvent){
     if (event.key !== 'Escape' && event.key !== 'Esc') return;
-    roots.forEach(function(root) { if (open(root)) close(root, root.contains(document.activeElement)); });
+    roots.forEach(function(root: HTMLElement) { if (open(root)) close(root, root.contains(document.activeElement)); });
   });
-  window.addEventListener('resize', function() { roots.forEach(function(root) { if (open(root)) place(root); }); });
+  window.addEventListener('resize', function() { roots.forEach(function(root: HTMLElement) { if (open(root)) place(root); }); });
 }

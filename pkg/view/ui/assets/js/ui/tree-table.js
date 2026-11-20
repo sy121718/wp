@@ -67,7 +67,8 @@
         row.classList.toggle("is-collapsed", on);
       }
       table.addEventListener("click", function(e) {
-        var btn = e.target && e.target.closest ? e.target.closest("[data-tree-toggle]") : null;
+        var target = e.target instanceof Element ? e.target : null;
+        var btn = target && target.closest ? target.closest("[data-tree-toggle]") : null;
         if (!btn) {
           return;
         }

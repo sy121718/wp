@@ -2,7 +2,7 @@
 (function(global) {
   "use strict";
   function release(root) {
-    var nodes = (root || document).querySelectorAll("[data-requires-js]");
+    var nodes = root.querySelectorAll("[data-requires-js]");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       var mode = el.getAttribute("data-requires-js");
@@ -30,12 +30,13 @@
           if (node.nodeType !== 1) {
             continue;
           }
-          if (node.hasAttribute && node.hasAttribute("data-requires-js")) {
-            release(node.parentNode || document);
+          var el = node;
+          if (el.hasAttribute("data-requires-js")) {
+            release(el.parentNode || document);
             continue;
           }
-          if (node.querySelector && node.querySelector("[data-requires-js]")) {
-            release(node);
+          if (el.querySelector("[data-requires-js]")) {
+            release(el);
           }
         }
       }

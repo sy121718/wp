@@ -6,7 +6,9 @@
   var views = {}, handled = /* @__PURE__ */ new WeakSet(), refreshing = /* @__PURE__ */ new Map();
   function registerView(name, renderer) {
     views[name] = renderer;
-    global.WPSiteData.register(name, renderer);
+    global.WPSiteData.register(name, function(root, data) {
+      renderer(root, data);
+    });
   }
   function text(root, selector, value) {
     var node = root.querySelector(selector);
@@ -27,7 +29,7 @@
   }
   function stock(root, item) {
     if (item.missing) return label(root, "off-shelf");
-    if (item.available === null || !Number.isSafeInteger(item.available)) return label(root, "unknown");
+    if (item.available === null || item.available === void 0 || !Number.isSafeInteger(item.available)) return label(root, "unknown");
     if (item.available <= 0) return label(root, "out");
     if (item.available <= 5 || item.available < item.quantity) return label(root, "low").replace("%d", String(item.available));
     return label(root, "in");
@@ -38,7 +40,8 @@
   function enableWrites(root) {
     if (!simulated() && !global.WPSiteSession?.csrfToken) throw new Error("访客会话尚未就绪，请刷新页面重试");
     root.querySelectorAll("[data-cart-submit]").forEach(function(button) {
-      if (!button.form.hasAttribute("aria-busy")) button.disabled = false;
+      var form = button.form;
+      if (form && !form.hasAttribute("aria-busy")) button.disabled = false;
     });
   }
   registerView("cartState", function(root) {
@@ -52,11 +55,12 @@
     root.textContent = String(data.itemCount);
   });
   registerView("cart", function(root, data) {
-    var host = root.querySelector("[data-cart-items]"), template = root.querySelector("template[data-cart-row]");
+    var host = root.querySelector("[data-cart-items]");
+    const template = root.querySelector("template[data-cart-row]");
     if (!host || !template || !Array.isArray(data.items)) return;
     var old = /* @__PURE__ */ new Map();
     host.querySelectorAll("[data-variant-id]").forEach(function(row) {
-      old.set(row.getAttribute("data-variant-id"), row);
+      old.set(row.getAttribute("data-variant-id") || "", row);
     });
     data.items.forEach(function(item) {
       var row = old.get(item.variantId);
@@ -77,15 +81,18 @@
       text(row, "[data-cart-line]", item.missing ? "—" : money(item.lineTotal, data.currency));
       text(row, "[data-cart-stock]", stock(root, item));
       var quantity = row.querySelector(".sky-cart-qty-input");
-      if (global.document.activeElement !== quantity && !quantity.hasAttribute("data-cart-dirty")) quantity.value = String(item.quantity);
-      quantity.max = String(item.maxQuantity);
-      quantity.disabled = !!item.missing;
-      row.querySelector("[data-cart-update]").hidden = !!item.missing;
+      if (quantity) {
+        if (global.document.activeElement !== quantity && !quantity.hasAttribute("data-cart-dirty")) quantity.value = String(item.quantity);
+        quantity.max = String(item.maxQuantity);
+        quantity.disabled = !!item.missing;
+      }
+      var update = row.querySelector("[data-cart-update]");
+      if (update) update.hidden = !!item.missing;
     });
     old.forEach(function(row) {
       row.remove();
     });
-    visible(root, "[data-cart-empty]", data.empty);
+    visible(root, "[data-cart-empty]", !!data.empty);
     visible(root, "[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]", !data.empty);
     text(root, "[data-cart-total]", money(data.total, data.currency));
     enableWrites(root);
@@ -106,41 +113,69 @@
   }
   global.document.addEventListener("input", function(event) {
     var input = event.target;
-    if (input.matches?.(".sky-cart-qty-input")) input.setAttribute("data-cart-dirty", "");
+    if (input instanceof Element && input.matches(".sky-cart-qty-input")) input.setAttribute("data-cart-dirty", "");
   });
   global.document.addEventListener("submit", function(event) {
     var form = event.target;
-    if (form.matches?.("form[data-cart-update]") && !form.hasAttribute("aria-busy")) form._cartSentQuantity = form.querySelector(".sky-cart-qty-input").value;
+    if (form instanceof HTMLFormElement && form.matches("form[data-cart-update]") && !form.hasAttribute("aria-busy")) {
+      var input = form.querySelector(".sky-cart-qty-input");
+      form._cartSentQuantity = input ? input.value : "";
+    }
   }, true);
   global.document.addEventListener("write:success", function(event) {
     var form = event.target;
-    if (simulated() || !form.matches?.("form[data-cart-operation]")) return;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (simulated() || !form.matches("form[data-cart-operation]")) return;
     var op = form.getAttribute("data-cart-operation"), result = form.querySelector("[data-cart-result]");
     var receipt = result?.firstElementChild;
-    if (result?.childElementCount !== 1 || !receipt.matches('[role="status"][data-cart-receipt]') || receipt.getAttribute("data-cart-receipt") !== op || handled.has(receipt)) return;
+    if (!result || result.childElementCount !== 1 || !receipt || !receipt.matches('[role="status"][data-cart-receipt]') || receipt.getAttribute("data-cart-receipt") !== op || handled.has(receipt)) return;
     handled.add(receipt);
     var quantity = form.querySelector(".sky-cart-qty-input");
     if (quantity && quantity.value === form._cartSentQuantity) quantity.removeAttribute("data-cart-dirty");
     if (op === "checkout") {
       var fields = form.querySelector('[data-component-part="checkout"]');
-      fields.disabled = true;
-      fields.hidden = true;
+      if (fields) {
+        fields.disabled = true;
+        fields.hidden = true;
+      }
       result.hidden = false;
       global.WPSiteActions?.run(form, "success");
     }
-    refreshCarts(form.closest("[data-site-cart]").getAttribute("data-project-id"));
+    var cart = form.closest("[data-site-cart]");
+    if (cart) refreshCarts(cart.getAttribute("data-project-id") || "");
   });
-  if (global.WPSiteData.registerPreview) {
+  if (typeof global.WPSiteData.registerPreview === "function") {
     let previewSnapshot = function(state) {
-      if (state === "empty") return { items: [], total: 0, itemCount: 0, lineCount: 0, currency: "CNY", empty: true };
-      return { items: [{ variantId: "preview-item", productName: "预览商品 · 亚麻手提包", variantLabel: "自然色 · 标准款", unitPrice: 4900, lineTotal: 9800, quantity: 2, available: state === "out-of-stock" ? 0 : null, maxQuantity: state === "out-of-stock" ? 0 : 99, missing: false }], total: 9800, itemCount: 2, lineCount: 1, currency: "CNY", empty: false };
+      if (state === "empty") return { items: [], total: 0, itemCount: 0, currency: "CNY", empty: true };
+      return {
+        items: [{
+          variantId: "preview-item",
+          productName: "预览商品 · 亚麻手提包",
+          variantLabel: "自然色 · 标准款",
+          unitPrice: 4900,
+          lineTotal: 9800,
+          quantity: 2,
+          available: state === "out-of-stock" ? 0 : null,
+          maxQuantity: state === "out-of-stock" ? 0 : 99,
+          missing: false
+        }],
+        total: 9800,
+        itemCount: 2,
+        currency: "CNY",
+        empty: false
+      };
     };
     var cartPreviewStates = ["default", "loading", "empty", "service-error", "validation-error", "submitting", "out-of-stock"];
     var checkoutPreviewStates = ["default", "success", "validation-error", "service-error", "variant-required", "submitting"];
     global.WPSiteData.registerPreview("cart", function(root, state) {
       views.cart(root, previewSnapshot(state));
-      var status = { loading: "正在加载购物车…", "service-error": "预览：购物车暂时无法读取，请重试。", "validation-error": "预览：请填写有效数量。", submitting: "正在更新购物车…" }[state];
-      if (status) text(root, "[data-site-status]", status);
+      var status = {
+        loading: "正在加载购物车…",
+        "service-error": "预览：购物车暂时无法读取，请重试。",
+        "validation-error": "预览：请填写有效数量。",
+        submitting: "正在更新购物车…"
+      };
+      if (status[state]) text(root, "[data-site-status]", status[state]);
       if (state === "loading") visible(root, "[data-cart-items], [data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]", false);
     }, cartPreviewStates);
     global.WPSiteData.registerPreview("cartCount", function(root, state) {
@@ -149,9 +184,14 @@
     global.WPSiteData.registerPreview("cartState", function(root, state) {
       enableWrites(root);
       visible(root, "[data-cart-submit]", true);
-      var message = { "validation-error": "预览：请检查必填信息。", "service-error": "预览：服务暂时不可用，填写内容已保留。", "variant-required": "预览：请选择商品规格。", submitting: "预览：正在提交…" }[state];
-      if (message) {
-        text(root, "[data-write-status]", message);
+      var message = {
+        "validation-error": "预览：请检查必填信息。",
+        "service-error": "预览：服务暂时不可用，填写内容已保留。",
+        "variant-required": "预览：请选择商品规格。",
+        submitting: "预览：正在提交…"
+      };
+      if (message[state]) {
+        text(root, "[data-write-status]", message[state]);
         visible(root, "[data-write-status]", true);
       }
       if (state === "success" && root.querySelector("[data-checkout-result]")) {

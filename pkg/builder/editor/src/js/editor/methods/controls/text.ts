@@ -1,8 +1,10 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
 import { commit, get, set } from './base.js';
+import type { ControlContext } from './base.js';
 import { unitInput } from './spacing.js';
 import { getHost, normalizeAssetURL } from '../../core.js';
+import type { Control } from '../../contracts.js';
 
 // 富文本编辑器（Trix 2.x，本地 vendor 资源 /static/vendor/trix/）：
 // 工具条与构建期白名单对齐（加粗/斜体/删除线/列表/引用/代码/链接），
@@ -16,10 +18,37 @@ import { getHost, normalizeAssetURL } from '../../core.js';
 // 协议白名单剥离成空 figure。上传端点由宿主提供（getHost().uploadURL）。
 var richTextFieldSeq = 0;
 
+/** Trix 的 pending 附件（只需我们用到的五个成员）。 */
+interface TrixAttachment {
+    file?: File;
+    setUploadProgress(percent: number): void;
+    setAttributes(attrs: { url: string; href: string }): void;
+    remove(): void;
+}
+
+/** trix-attachment-add：Trix 把 attachment 平铺到事件上，detail 里也留一份。 */
+interface TrixAttachmentEvent extends Event {
+    attachment?: TrixAttachment;
+    detail?: { attachment?: TrixAttachment };
+}
+
+/** 图片列表选择器的选项。 */
+interface IconPickerOptions {
+    names?: string[];
+    allowEmpty?: boolean;
+}
+
+/** 上传接口的最小响应形状。 */
+interface UploadPayload {
+    data?: { url?: unknown };
+    code?: number;
+    message?: string;
+}
+
 // syncRichValue 把 Trix 写入隐藏 input 的 HTML 同步回 AST 节点属性。
 // 工作台草稿以 AST JSON 提交（methods/api.js draft/save），不是表单提交，
 // 因此必须写回节点属性；值未变化时跳过，避免初始化污染 undo 栈。
-function syncRichValue(ctx, path, input) {
+function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElement): void {
     if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
     var html = input.value || '';
     var prev = get(ctx, path) == null ? '' : String(get(ctx, path));
@@ -38,12 +67,12 @@ function syncRichValue(ctx, path, input) {
 //   - attachment.setUploadProgress(0~100)：进度是百分数，不是 0~1
 //   - attachment.setAttributes({ url, href })：上传成功后回填，Trix 随即渲染 figure/img
 //   - attachment.remove()：失败时移除 pending 附件（留着会写进正文变成空 figure）
-function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
-    var hintTimer = null;
+function bindRichAttachmentUpload(editor: HTMLElement, wrap: HTMLElement, ctx: ControlContext, path: string, input: HTMLInputElement): void {
+    var hintTimer: ReturnType<typeof setTimeout> | null = null;
 
     // 可见提示：上传中/成功/失败都在字段下方显示一行文字，8 秒后自动清空。
-    function hint(text, isError) {
-        var box = wrap.querySelector('.wb-richtext-upload-hint');
+    function hint(text: string, isError: boolean) {
+        var box = wrap.querySelector<HTMLElement>('.wb-richtext-upload-hint');
         if (!box) {
             box = document.createElement('div');
             box.className = 'wb-richtext-upload-hint';
@@ -56,49 +85,53 @@ function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
         box.textContent = text;
         if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
         if (text) {
-            hintTimer = setTimeout(function () { box.textContent = ''; }, 8000);
+            const target = box;
+            hintTimer = setTimeout(function () { target.textContent = ''; }, 8000);
         }
     }
 
     editor.addEventListener('trix-attachment-add', function (event) {
-        var attachment = event.attachment || (event.detail && event.detail.attachment);
+        var trixEvent = event as TrixAttachmentEvent;
+        var attachment = trixEvent.attachment || (trixEvent.detail && trixEvent.detail.attachment);
         // 非文件附件（内容附件 / 粘贴的富 HTML）没有 file，保持 Trix 默认行为。
         if (!attachment || !attachment.file) return;
-
-        var file = attachment.file;
+        // 收窄后的值供下面的闭包共用（闭包会让可变量的收窄失效）。
+        const item = attachment;
+        const file = attachment.file;
         var form = new FormData();
         form.append('file', file);   // 字段名对齐 media 模块的 c.FormFile("file")
 
         var xhr = new XMLHttpRequest();
         // 附件上传端点由宿主装配；工具只接 URL 与回填结果。
-        xhr.open('POST', getHost().uploadURL, true);
+        xhr.open('POST', getHost().uploadURL as string, true);
         // CSRF 头由宿主提供；不设置 Content-Type——浏览器自动补 multipart boundary。
         var headers = getHost().csrfHeaders({});
         Object.keys(headers).forEach(function (key) { xhr.setRequestHeader(key, headers[key]); });
 
-        attachment.setUploadProgress(0);
+        item.setUploadProgress(0);
         xhr.upload.onprogress = function (e) {
             if (!e.lengthComputable || !e.total) return;
-            attachment.setUploadProgress(Math.round(e.loaded / e.total * 100));
+            item.setUploadProgress(Math.round(e.loaded / e.total * 100));
         };
 
-        function fail(message) {
+        function fail(message: string) {
             // 失败必须移除 pending 附件：留着会被写进正文并渲染成空 figure。
-            try { attachment.remove(); } catch (e) { /* 已不在文档中 */ }
+            try { item.remove(); } catch (e) { /* 已不在文档中 */ }
             hint((message || '上传失败') + '（已移除该附件）', true);
         }
 
         xhr.onload = function () {
-            var payload = null;
-            try { payload = JSON.parse(xhr.responseText); } catch (e) { payload = null; }
+            var payload: UploadPayload | null = null;
+            try { payload = JSON.parse(xhr.responseText) as UploadPayload; } catch (e) { payload = null; }
             var url = normalizeAssetURL(payload && payload.data && payload.data.url);
-            var failed = xhr.status < 200 || xhr.status >= 300 || (payload && payload.code >= 400) || !url;
+            var failed = xhr.status < 200 || xhr.status >= 300 ||
+                (payload && typeof payload.code === 'number' && payload.code >= 400) || !url;
             if (failed) {
                 fail((payload && payload.message) || ('上传失败（HTTP ' + xhr.status + '）'));
                 return;
             }
-            attachment.setUploadProgress(100);
-            attachment.setAttributes({ url: url, href: url });
+            item.setUploadProgress(100);
+            item.setAttributes({ url: url, href: url });
             hint('已上传：' + (file.name || '附件'), false);
             // attachment-add 只更新隐藏 input 的 value、不派发 trix-change，
             // 故这里主动回写 AST；延到下一帧，等 Trix 渲染完 figure 再读 value。
@@ -112,7 +145,7 @@ function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
     });
 }
 
-export function richTextField(ctx, label, path) {
+export function richTextField(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-richtext';
     var caption = document.createElement('label'); caption.textContent = label + '（富文本）'; wrap.appendChild(caption);
 
@@ -152,11 +185,11 @@ export function richTextField(ctx, label, path) {
 // (fontSize 校验支持 clamp() 流式字号，输入以字母开头时不追加单位)。
 // image 样式：固定高度三端（结构字段 schema 管不到）。
 // 图片高度、标题对齐/宽度、副标题排版均已由 schema 驱动（ct tag / rtext 控件）渲染。
-export function typographyPanel(ctx, typoPath) {
+export function typographyPanel(ctx: ControlContext, typoPath: string): void {
     var device = 'desktop';
     var devices = [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']];
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
-    var devBtns = [];
+    var devBtns: HTMLButtonElement[] = [];
     devices.forEach(function (d) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'wb-dev-btn'; b.textContent = d[1]; b.title = d[0]; b.dataset.dev = d[0];
@@ -186,7 +219,7 @@ export function typographyPanel(ctx, typoPath) {
         var alignSeg = document.createElement('div'); alignSeg.className = 'wb-seg';
         var aligns = [['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']];
         var cur = get(ctx, base() + '.textAlign') || '';
-        var btns = [];
+        var btns: HTMLButtonElement[] = [];
         aligns.forEach(function (a) {
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = a[1];
@@ -207,25 +240,27 @@ export function typographyPanel(ctx, typoPath) {
 
 // renderIcon 安全渲染图标：仅白名单（WPIcons.names）名走 innerHTML（SVG 来自常量），
 // 其余（自定义/未知名）退回 textContent，杜绝非白名单值注入。
-export function renderIcon(el, name, fallback) {
+export function renderIcon(el: HTMLElement | null, name: string | null | undefined, fallback: string): void {
     if (!el) { return; }
-    var wasConnected = el.isConnected;
+    const target = el;
+    var wasConnected = target.isConnected;
     function draw() {
-        if (wasConnected && !el.isConnected) { return; }
+        if (wasConnected && !target.isConnected) { return; }
         if (name && window.WPIcons && window.WPIcons.names && window.WPIcons.names.indexOf(name) >= 0) {
-            el.innerHTML = window.WPIcons.svg(name);
+            target.innerHTML = window.WPIcons.svg(name);
         } else {
-            el.textContent = (name || fallback || '');
+            target.textContent = (name || fallback || '');
         }
     }
-    if (window.WPIcons || !window.WBUI || !window.WBUI.ensureIcons) { draw(); return; }
-    window.WBUI.ensureIcons().then(draw, draw);
+    var ensure = window.WBUI && window.WBUI.ensureIcons;
+    if (window.WPIcons || !ensure) { draw(); return; }
+    ensure().then(draw, draw);
 }
 
 // iconFilterBar 图标选择器工具栏：搜索框 + 分类标签。
 // names 为可用图标名全集（可能是 opts.names 子集）；onchange 在筛选状态变化时回调。
 // 返回 { el, filtered() }：el 为工具栏 DOM，filtered() 返回按当前分类+关键词筛选后的图标名。
-export function iconFilterBar(names, onchange) {
+export function iconFilterBar(names: string[], onchange: () => void): { el: HTMLElement; filtered(): string[] } {
     var state = { category: '', style: '', keyword: '' };
     var bar = document.createElement('div');
     bar.className = 'wb-icon-toolbar';
@@ -237,14 +272,14 @@ export function iconFilterBar(names, onchange) {
     bar.appendChild(search);
     var styles = document.createElement('div');
     styles.className = 'wb-icon-styles';
-    function styleBtn(v, label) {
+    function styleBtn(v: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.style = v;
-            Array.prototype.forEach.call(styles.children, function (x) { x.classList.toggle('is-active', x === b); });
+            Array.prototype.forEach.call(styles.children, function (x: Element) { x.classList.toggle('is-active', x === b); });
             onchange();
         });
         styles.appendChild(b);
@@ -256,14 +291,14 @@ export function iconFilterBar(names, onchange) {
     bar.appendChild(styles);
     var cats = document.createElement('div');
     cats.className = 'wb-icon-cats';
-    function catBtn(c, label) {
+    function catBtn(c: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.category = c;
-            Array.prototype.forEach.call(cats.children, function (x) { x.classList.toggle('is-active', x === b); });
+            Array.prototype.forEach.call(cats.children, function (x: Element) { x.classList.toggle('is-active', x === b); });
             onchange();
         });
         cats.appendChild(b);
@@ -279,8 +314,9 @@ export function iconFilterBar(names, onchange) {
     }
     if (window.WPIcons) {
         fillCategories();
-    } else if (window.WBUI && window.WBUI.ensureIcons) {
-        window.WBUI.ensureIcons().then(fillCategories, function () { /* 失败保持「全部」分类 */ });
+    } else {
+        var ensure = window.WBUI && window.WBUI.ensureIcons;
+        if (ensure) { ensure().then(fillCategories, function () { /* 失败保持「全部」分类 */ }); }
     }
     bar.appendChild(cats);
     return {
@@ -290,7 +326,7 @@ export function iconFilterBar(names, onchange) {
             var out = window.WPIcons.filter(state.category, state.style, state.keyword);
             // opts.names 限定的子集取交集，保持调用方约束（如按钮只允许箭头图标）。
             if (names !== window.WPIcons.names) {
-                var set = {};
+                var set: Record<string, boolean> = {};
                 names.forEach(function (n) { set[n] = true; });
                 out = out.filter(function (n) { return set[n]; });
             }
@@ -301,11 +337,15 @@ export function iconFilterBar(names, onchange) {
 
 // iconPopupPicker 弹层图标选择：点击小图标按钮弹出 SVG 网格，选后回填。
 // onPick(value) 回调；当前值 current。
-export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
-    opts = opts || {};
-    var names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
-    if (!opts.names && !window.WPIcons && window.WBUI && window.WBUI.ensureIcons) {
-        window.WBUI.ensureIcons().then(function () {
+export function iconPopupPicker(
+    ctx: ControlContext, triggerLabel: string, current: string,
+    onPick: (value: string) => void, opts?: IconPickerOptions,
+): { btn: HTMLElement; pop: HTMLElement; refresh(v: string): void } {
+    const options = opts || {};
+    var names = options.names || (window.WPIcons ? window.WPIcons.names : []);
+    var ensure = window.WBUI && window.WBUI.ensureIcons;
+    if (!options.names && !window.WPIcons && ensure) {
+        ensure().then(function () {
             names = window.WPIcons ? window.WPIcons.names : names;
         }, function () { /* 失败保留空列表，下次打开重试 */ });
     }
@@ -327,8 +367,9 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     // 筛选条件变化时回到第一页（否则可能停在一个不存在的页码）。
     var toolbar = iconFilterBar(names, function () { page = 1; buildGrid(); });
     // 命名 closer：仅在浮层打开时挂载，关闭即解绑，避免每次构建累积 document 级监听器。
-    function onDocClick(ev) {
-        if (!pop.contains(ev.target) && !btn.contains(ev.target)) closePop();
+    function onDocClick(ev: MouseEvent) {
+        var target = ev.target as Node | null;
+        if (!pop.contains(target) && !btn.contains(target)) closePop();
     }
     function closePop() {
         pop.style.display = 'none';
@@ -350,7 +391,7 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
         var slice = all.slice(start, start + PAGE_SIZE);
 
         // 「无」（清空图标）只在第一页首位显示，避免每页都占一格。
-        if (opts.allowEmpty && page === 1) {
+        if (options.allowEmpty && page === 1) {
             var n0 = document.createElement('button'); n0.type='button'; n0.className='wb-icon-cell'+(cur===''?' is-active':'');
             n0.textContent='无'; n0.addEventListener('click', function(){ closePop(); onPick(''); });
             grid.appendChild(n0);
@@ -373,7 +414,7 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
         if (totalPages > 1) {
             var nav = document.createElement('span');
             nav.className = 'wb-icon-page-nav';
-            function pageBtn(label, target, disabled) {
+            function pageBtn(label: string, target: number, disabled: boolean) {
                 var b = document.createElement('button');
                 b.type = 'button'; b.className = 'wb-icon-page-btn';
                 b.textContent = label;
@@ -388,7 +429,7 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
             }
             pageBtn('‹', page - 1, page <= 1);
             // 页码窗口：当前页前后各 2 页 + 首尾。
-            var win = [];
+            var win: number[] = [];
             for (var i = 1; i <= totalPages; i++) {
                 if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) win.push(i);
             }
@@ -421,11 +462,11 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
         pop.style.display = 'block';
         btn.setAttribute('aria-expanded', 'true');
         document.addEventListener('click', onDocClick);
-        if (!names.length && window.WBUI && window.WBUI.ensureIcons) {
+        if (!names.length && ensure) {
             grid.textContent = '图标加载中…';
-            window.WBUI.ensureIcons().then(function () {
+            ensure().then(function () {
                 if (pop.style.display !== 'block') { return; }
-                names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+                names = options.names || (window.WPIcons ? window.WPIcons.names : []);
                 grid.textContent = '';
                 buildGrid();
             }, function () {
@@ -442,17 +483,17 @@ export function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
 
 // iconPicker 视觉化图标选择：SVG 网格点选（无文字按钮）。
 // opts.names 可用图标名列表（默认 WPIcons 全部）；opts.allowEmpty 首位加「无」。
-export function iconPicker(ctx, label, path, opts) {
-    opts = opts || {};
+export function iconPicker(ctx: ControlContext, label: string, path: string, opts?: IconPickerOptions): void {
+    const options = opts || {};
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var grid = document.createElement('div'); grid.className = 'wb-icon-grid';
-    var names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+    var names = options.names || (window.WPIcons ? window.WPIcons.names : []);
     var current = get(ctx, path) == null ? '' : String(get(ctx, path));
     var toolbar = iconFilterBar(names, paint);
     function paint() {
         grid.innerHTML = '';
-        if (opts.allowEmpty) {
+        if (options.allowEmpty) {
             var none = document.createElement('button');
             none.type = 'button'; none.className = 'wb-icon-cell' + (current === '' ? ' is-active' : '');
             none.textContent = '无';
@@ -476,19 +517,19 @@ export function iconPicker(ctx, label, path, opts) {
     paint();
     if (!names.length) {
         grid.textContent = '图标加载中…';
-        if (window.WBUI && window.WBUI.ensureIcons) {
-            window.WBUI.ensureIcons().then(function () {
+        var ensure = window.WBUI && window.WBUI.ensureIcons;
+        if (ensure) {
+            ensure().then(function () {
                 if (!wrap.isConnected) { return; }
-                names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+                names = options.names || (window.WPIcons ? window.WPIcons.names : []);
                 grid.textContent = '';
                 paint();
             }, function () {
                 if (!wrap.isConnected) { return; }
                 grid.textContent = '图标库加载失败，点击重试';
                 grid.addEventListener('click', function () {
-                    if (window.WBUI && window.WBUI.ensureIcons) {
-                        window.WBUI.ensureIcons().then(function () { paint(); }, function () {});
-                    }
+                    var retry = window.WBUI && window.WBUI.ensureIcons;
+                    if (retry) { retry().then(function () { paint(); }, function () {}); }
                 }, { once: true });
             });
         }
@@ -499,13 +540,13 @@ export function iconPicker(ctx, label, path, opts) {
 }
 
 // classesControl 多类名（后端 []string，前端逗号/空格分隔编辑）。
-export function classesControl(ctx, label, path, ctl) {
+export function classesControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var input = document.createElement('input'); input.type = 'text';
     input.placeholder = '多个类名用空格或逗号分隔，如 hero-box accent';
     var cur = get(ctx, path);
-    input.value = Array.isArray(cur) ? cur.join(' ') : (cur == null ? '' : String(cur));
+    input.value = Array.isArray(cur) ? (cur as unknown[]).join(' ') : (cur == null ? '' : String(cur));
     input.addEventListener('change', function () {
         var list = input.value.split(/[,\s]+/).filter(function (x) { return x !== ''; });
         commit(ctx, path, list);
@@ -513,4 +554,3 @@ export function classesControl(ctx, label, path, ctl) {
     wrap.appendChild(input);
     ctx.panel.appendChild(wrap);
 }
-

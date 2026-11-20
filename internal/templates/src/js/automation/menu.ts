@@ -21,7 +21,28 @@
  *   opts.onPick(type) 选中回调
  * @returns {function} close 关闭函数（幂等）
  */
-export function openPalette(opts) {
+/** palette 打开参数。 */
+export interface PaletteOptions {
+    types?: Array<{ value: string; label?: string; hint?: string; disabled?: boolean; disabledReason?: string }>;
+    x?: number;
+    y?: number;
+    anchor?: Element | null;
+    title?: string;
+    onPick?: (type: string) => void;
+}
+
+/** 边菜单打开参数。 */
+export interface EdgeMenuOptions {
+    x?: number;
+    y?: number;
+    insertTitle?: string;
+    deleteTitle?: string;
+    onInsert?: () => void;
+    onDelete?: () => void;
+    anchor?: Element | null;
+}
+
+export function openPalette(opts: PaletteOptions | null | undefined): () => void {
     var o = opts || {};
     closePalette();
 
@@ -36,7 +57,7 @@ export function openPalette(opts) {
         layer.appendChild(head);
     }
 
-    var buttons = [];
+    var buttons: HTMLButtonElement[] = [];
     (o.types || []).forEach(function (t) {
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -81,7 +102,7 @@ export function openPalette(opts) {
     }
 
     // 键盘：Esc 关、上下键在可选项间移动（浮层是 role=menu，要有基本的键盘可达性）。
-    function onKey(ev) {
+    function onKey(ev: KeyboardEvent): void {
         if (ev.key === 'Escape') {
             ev.preventDefault();
             close();
@@ -91,15 +112,15 @@ export function openPalette(opts) {
         ev.preventDefault();
         var enabled = buttons.filter(function (b) { return !b.disabled; });
         if (!enabled.length) { return; }
-        var idx = enabled.indexOf(document.activeElement);
+        var idx = enabled.indexOf(document.activeElement as HTMLButtonElement);
         var next = ev.key === 'ArrowDown'
             ? (idx + 1) % enabled.length
             : (idx <= 0 ? enabled.length - 1 : idx - 1);
         enabled[next].focus();
     }
 
-    function onDocDown(ev) {
-        if (layer.contains(ev.target)) { return; }
+    function onDocDown(ev: PointerEvent): void {
+        if (ev.target instanceof Node && layer.contains(ev.target)) { return; }
         close();
     }
 
@@ -113,7 +134,8 @@ export function openPalette(opts) {
         document.removeEventListener('keydown', onKey);
         document.removeEventListener('pointerdown', onDocDown, true);
         if (layer.parentNode) { layer.parentNode.removeChild(layer); }
-        if (o.anchor && o.anchor.focus) { try { o.anchor.focus(); } catch (e) { /* 焦点回不去不影响功能 */ } }
+        var anchor = o.anchor as HTMLElement | null | undefined;
+        if (anchor && anchor.focus) { try { anchor.focus(); } catch (e) { /* 焦点回不去不影响功能 */ } }
     }
 
     var first = buttons.filter(function (b) { return !b.disabled; })[0];
@@ -122,10 +144,10 @@ export function openPalette(opts) {
 }
 
 /** closePalette 关掉任何已打开的 palette（重复调用安全）。 */
-export function closePalette() {
+export function closePalette(): void {
     var existing = document.querySelectorAll('[data-auto-palette="1"]');
     for (var i = 0; i < existing.length; i++) {
-        if (existing[i].parentNode) { existing[i].parentNode.removeChild(existing[i]); }
+        if (existing[i].parentNode) { existing[i].parentNode!.removeChild(existing[i]); }
     }
 }
 
@@ -138,7 +160,7 @@ export function closePalette() {
  *
  * @param {object} opts {x, y, onInsert(), onDelete(), anchor}
  */
-export function openEdgeMenu(opts) {
+export function openEdgeMenu(opts: EdgeMenuOptions | null | undefined): () => void {
     var o = opts || {};
     closePalette();
 
@@ -150,7 +172,7 @@ export function openEdgeMenu(opts) {
     layer.style.left = Math.max(8, o.x || 8) + 'px';
     layer.style.top = Math.max(8, o.y || 8) + 'px';
 
-    function mk(text, title, cls, fn) {
+    function mk(text: string, title: string, cls: string, fn: () => void): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'auto-edge-btn ' + (cls || '');
@@ -168,11 +190,11 @@ export function openEdgeMenu(opts) {
     layer.appendChild(mk('×', o.deleteTitle || '×', 'auto-edge-delete', o.onDelete || function () {}));
     document.body.appendChild(layer);
 
-    function onDocDown(ev) {
-        if (layer.contains(ev.target)) { return; }
+    function onDocDown(ev: PointerEvent): void {
+        if (ev.target instanceof Node && layer.contains(ev.target)) { return; }
         close();
     }
-    function onKey(ev) {
+    function onKey(ev: KeyboardEvent): void {
         if (ev.key === 'Escape') { ev.preventDefault(); close(); }
     }
     document.addEventListener('pointerdown', onDocDown, true);

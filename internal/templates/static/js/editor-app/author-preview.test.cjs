@@ -5,8 +5,17 @@ const vm = require('node:vm');
 
 // 应用宿主接线下的动作目标/预览选择：工具只消费宿主提供的候选与端点行为。
 const editorRoot = __dirname + '/../../../../../pkg/builder/editor/assets/js/editor';
-const source = name => fs.readFileSync(editorRoot + '/' + name + '.js', 'utf8')
-    .replace(/^import[\s\S]*?;\n/gm, '').replace(/export (function|const) /g, '$1 ');
+
+// 产物由 esbuild 生成：导出是 `export { a, b };` 块，不再是 `export function/const`。
+// vm 里没有模块边界，剥掉 import 与全部导出语句即可；只换加载方式，断言一律不动。
+function stripModuleSyntax(src) {
+    return src
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
+}
+const source = name => stripModuleSyntax(
+    fs.readFileSync(editorRoot + '/' + name + '.js', 'utf8'));
 
 function env(responses = {}) {
     class Element {

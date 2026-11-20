@@ -1,16 +1,16 @@
     // ---------- 轮播：箭头 / 圆点 / 自动播放 / 循环 ----------
     function initSliders() {
-        var roots = document.querySelectorAll('[data-slider]');
+        var roots = document.querySelectorAll<HTMLElement>('[data-slider]');
         if (!roots.length) return;
         roots.forEach(function (root) {
             var track = root.querySelector('[data-track]');
             if (!track) return;
-            var slides = root.querySelectorAll('.sky-slide');
+            var slides = root.querySelectorAll<HTMLElement>('.sky-slide');
             if (!slides.length) return;
             var idx = 0;
             var total = slides.length;
             function slideWidth() { return slides[0] ? slides[0].offsetWidth : 0; }
-            function go(i) {
+            function go(i: number) {
                 idx = Math.max(0, Math.min(i, total - 1));
                 // 滚动容器是根节点（.sky-slider 有 overflow-x:auto），不是轨道：
                 // 轨道的 overflow 是 visible，对它调 scrollTo 不会产生任何位移。
@@ -22,9 +22,9 @@
             // 圆点。
             // 圆点由构建期生成 <a> 锚点（点击原生滚动到对应 slide）；
             // 此处仅做「当前张」高亮同步（滑动/自动播放时更新 is-active）。
-            var dots = [].slice.call(root.querySelectorAll('.sky-slider-dot'));
+            var dots: HTMLElement[] = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-slider-dot'));
             function updateDots() {
-                dots.forEach(function (d, i) { d.classList.toggle('is-active', i === idx); });
+                dots.forEach(function (d: HTMLElement, i: number) { d.classList.toggle('is-active', i === idx); });
             }
             // 箭头。
             var prevBtn = root.querySelector('[data-prev]');
@@ -34,8 +34,8 @@
             // 键盘等价入口：容器 tabindex=0（模板输出），左右方向键翻页、Home/End 跳首尾。
             // 与 cardstack 的方向键实现同源 —— 键盘用户不依赖鼠标也能切换轮播。
             // 焦点落在内部交互元素（链接 / 按钮 / 表单控件）上时不劫持方向键，页面照常滚动。
-            root.addEventListener('keydown', function (e) {
-                var t = e.target;
+            root.addEventListener('keydown', function(e: KeyboardEvent){
+                var t = e.target as Element | null;
                 if (t && t.closest && t.closest('a,button,input,textarea,select,[contenteditable]')) return;
                 if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
                 else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
@@ -43,7 +43,8 @@
                 else if (e.key === 'End') { go(total - 1); e.preventDefault(); }
             });
             // 滑动同步索引（含触摸/原生滚动）—— 监听的是滚动容器（根节点）。
-            var scrollTimer = null;
+            // 未开始时为 undefined，clearTimeout(undefined) 与 clearTimeout(null) 同样是空操作。
+            var scrollTimer: ReturnType<typeof setTimeout> | undefined;
             root.addEventListener('scroll', function () {
                 clearTimeout(scrollTimer);
                 scrollTimer = setTimeout(function () {
@@ -60,8 +61,8 @@
                 });
             }
             // 自动播放（悬停暂停）。
-            var autoplay = parseFloat(root.dataset.autoplay || 0);
-            var timer = null;
+            var autoplay = parseFloat(root.dataset.autoplay || '0');
+            var timer: ReturnType<typeof setInterval> | null = null;
             if (autoplay > 0) {
                 function play() { timer = setInterval(function () { go(idx + 1 >= total ? 0 : idx + 1); }, autoplay * 1000); }
                 function stop() { if (timer) { clearInterval(timer); timer = null; } }

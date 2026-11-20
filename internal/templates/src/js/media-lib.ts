@@ -6,88 +6,104 @@
 (function () {
     'use strict';
 
-    var MediaLib = {};
+    /** 附件类型 → 中文标签。 */
+    var TYPE_LABELS: Record<string, string> = {
+        image: '图片', video: '视频', document: '文档', other: '其他'
+    };
+
+    /** 图片 MIME 判定：判断 mime 是否以 image/ 开头（类型字段缺失时的兜底）。 */
+    var IMAGE_MIME_PREFIX = /^image\//;
+
+    /** 媒体库对象：声明本文件安装的全部成员。 */
+    var MediaLib = {} as MediaLibApi;
 
     // ---------- 工具 ----------
     // csrfToken()：CSRF token 统一获取——优先页面注入的 <meta name="csrf-token">
     // （/admin/media 由 withCSRF 注入渲染数据），兜底登录时写入 sessionStorage 的 csrf_token。
-    function csrfToken() {
+    function csrfToken(): string {
         var m = document.querySelector('meta[name="csrf-token"]');
-        if (m && m.getAttribute('content')) return m.getAttribute('content');
+        if (m && m.getAttribute('content')) return m.getAttribute('content') as string;
         try { return sessionStorage.getItem('csrf_token') || ''; } catch (e) { return ''; }
     }
 
     // apiHeaders(extra)：给写请求附 X-CSRF-Token 头，extra 既有头保留。
-    function apiHeaders(extra) {
+    function apiHeaders(extra?: Record<string, string>): Record<string, string> {
         var h = extra || {};
         var t = csrfToken();
         if (t) h['X-CSRF-Token'] = t;
         return h;
     }
 
-    function api(path, opts) {
-        opts = opts || {};
+    function api<T = unknown>(path: string, opts?: MediaApiOptions): Promise<T> {
+        var o = opts || {};
         var url = '/api/media/' + path;
-        var init = { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json' } };
+        var headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        var init: RequestInit = { method: o.method || 'GET', headers: headers };
         // 写操作（POST 等）必须带 CSRF token，否则 authorizedAPI 组的 CSRFMiddleware 返回 403。
         if (init.method && init.method.toUpperCase() !== 'GET') {
             var t = csrfToken();
-            if (t) init.headers['X-CSRF-Token'] = t;
+            if (t) headers['X-CSRF-Token'] = t;
         }
-        if (opts.body) init.body = JSON.stringify(opts.body);
-        return fetch(url, init).then(function (r) { return r.json(); }).then(function (j) {
-            if (j.code && j.code >= 400) { var err = new Error(j.message || '请求失败'); err.code = j.code; throw err; }
-            return j.data;
-        });
+        if (o.body) init.body = JSON.stringify(o.body);
+        return fetch(url, init)
+            .then(function (r): Promise<MediaApiEnvelope> { return r.json() as Promise<MediaApiEnvelope>; })
+            .then(function (j) {
+                if (j.code && j.code >= 400) {
+                    var err: MediaApiError = new Error(j.message || '请求失败');
+                    err.code = j.code;
+                    throw err;
+                }
+                return j.data as T;
+            });
     }
 
     // ---------- 分类树 ----------
     // renderTree(container, tree, opts)：递归渲染树节点。
     // opts.onSelect(id, name), opts.onAdd(parentId), opts.onEdit(node), opts.onDelete(node)
-    MediaLib.renderTree = function (container, tree, opts) {
-        opts = opts || {};
+    MediaLib.renderTree = function (container: HTMLElement | HTMLUListElement, tree: MediaCategoryNode[], opts?: MediaTreeRenderOptions) {
+        var o: MediaTreeRenderOptions = opts || {};
         container.innerHTML = '';
-        function build(nodes, ul) {
+        function build(nodes: MediaCategoryNode[], ul: HTMLElement): void {
             nodes.forEach(function (n) {
                 var li = document.createElement('li');
                 var row = document.createElement('div');
-                row.className = 'media-tree-node' + (opts.selectedId === n.id ? ' is-selected' : '');
-                row.dataset.id = n.id;
+                row.className = 'media-tree-node' + (o.selectedId === n.id ? ' is-selected' : '');
+                row.dataset.id = String(n.id);
                 // 展开/收起箭头（有子分类才显示）。
                 var hasKids = !!(n.children && n.children.length);
                 var caret = document.createElement('button');
                 caret.type = 'button';
-                caret.className = 'media-tree-caret' + (opts.collapsed && opts.collapsed[n.id] ? ' is-collapsed' : '');
+                caret.className = 'media-tree-caret' + (o.collapsed && o.collapsed[String(n.id)] ? ' is-collapsed' : '');
                 caret.title = hasKids ? '展开/收起' : '';
                 if (!hasKids) caret.style.visibility = 'hidden';
                 caret.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    if (opts.onToggle) opts.onToggle(n.id, caret);
+                    if (o.onToggle) o.onToggle(n.id, caret);
                 });
                 row.appendChild(caret);
                 var label = document.createElement('span');
                 label.className = 'media-tree-label';
-                label.textContent = n.category_name || n.name;
+                label.textContent = n.category_name || n.name || '';
                 label.addEventListener('click', function () {
-                    if (opts.onSelect) opts.onSelect(n.id, label.textContent);
+                    if (o.onSelect) o.onSelect(n.id, label.textContent);
                 });
                 row.appendChild(label);
-                if (opts.counts && opts.counts[n.id] !== undefined) {
+                if (o.counts && o.counts[String(n.id)] !== undefined) {
                     var cnt = document.createElement('span');
                     cnt.className = 'media-tree-count';
-                    cnt.textContent = opts.counts[n.id];
+                    cnt.textContent = String(o.counts[String(n.id)]);
                     row.appendChild(cnt);
                 }
                 // 管理操作（后台页才显示）：新建子分类 / 改名 / 删除。
-                if (opts.manage) {
+                if (o.manage) {
                     var act = document.createElement('span');
                     act.className = 'media-tree-actions';
                     var add = document.createElement('button'); add.type = 'button'; add.textContent = '＋'; add.title = '新建子分类';
-                    add.addEventListener('click', function (e) { e.stopPropagation(); if (opts.onAdd) opts.onAdd(n.id); });
+                    add.addEventListener('click', function (e) { e.stopPropagation(); if (o.onAdd) o.onAdd(n.id); });
                     var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎'; edit.title = '改名/移动';
-                    edit.addEventListener('click', function (e) { e.stopPropagation(); if (opts.onEdit) opts.onEdit(n); });
+                    edit.addEventListener('click', function (e) { e.stopPropagation(); if (o.onEdit) o.onEdit(n); });
                     var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = '删除分类';
-                    del.addEventListener('click', function (e) { e.stopPropagation(); if (opts.onDelete) opts.onDelete(n); });
+                    del.addEventListener('click', function (e) { e.stopPropagation(); if (o.onDelete) o.onDelete(n); });
                     act.appendChild(add); act.appendChild(edit); act.appendChild(del);
                     row.appendChild(act);
                 }
@@ -95,8 +111,8 @@
                 if (hasKids) {
                     var sub = document.createElement('ul');
                     sub.className = 'media-tree-children';
-                    if (opts.collapsed && opts.collapsed[n.id]) sub.classList.add('is-collapsed');
-                    build(n.children, sub);
+                    if (o.collapsed && o.collapsed[String(n.id)]) sub.classList.add('is-collapsed');
+                    build(n.children || [], sub);
                     li.appendChild(sub);
                 }
                 ul.appendChild(li);
@@ -106,9 +122,9 @@
     };
 
     // filterTree(nodes, keyword)：按名称过滤树（命中或后代命中保留整条链路）。
-    MediaLib.filterTree = function (nodes, keyword) {
+    MediaLib.filterTree = function (nodes: MediaCategoryNode[], keyword: string): MediaCategoryNode[] {
         if (!keyword) return nodes;
-        function hit(n) {
+        function hit(n: MediaCategoryNode): boolean {
             var self = (n.category_name || n.name || '').toLowerCase().indexOf(keyword) >= 0;
             if (n.children && n.children.length) {
                 var kids = n.children.filter(hit);
@@ -121,23 +137,23 @@
 
     // ---------- 附件 ----------
     // list(opts)：加载附件分页。opts: {page, limit, type, categoryId, search}
-    MediaLib.list = function (opts) {
-        var qs = [];
+    MediaLib.list = function (opts: MediaListOptions): Promise<MediaListResult> {
+        var qs: string[] = [];
         qs.push('page=' + (opts.page || 1));
         qs.push('limit=' + (opts.limit || 24));
         if (opts.type && opts.type !== 'all') qs.push('file_type=' + encodeURIComponent(opts.type));
         if (opts.categoryId && opts.categoryId > 0) qs.push('category_id=' + opts.categoryId);
         if (opts.search) qs.push('search=' + encodeURIComponent(opts.search));
-        return api('list?' + qs.join('&'));
+        return api<MediaListResult>('list?' + qs.join('&'));
     };
 
     // typeLabel(fileType)：类型中文标签。
-    MediaLib.typeLabel = function (t) {
-        return { image: '图片', video: '视频', document: '文档', other: '其他' }[t] || t || '其他';
+    MediaLib.typeLabel = function (t: string): string {
+        return TYPE_LABELS[t] || t || '其他';
     };
 
     // formatSize(bytes)：人类可读大小。
-    MediaLib.formatSize = function (bytes) {
+    MediaLib.formatSize = function (bytes: number | null | undefined): string {
         if (bytes == null) return '';
         if (bytes < 1024) return bytes + ' B';
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
@@ -145,16 +161,16 @@
     };
 
     // formatTime(s)：后端时间字符串 → 展示。
-    MediaLib.formatTime = function (s) { return (s || '').replace('T', ' ').substring(0, 16); };
+    MediaLib.formatTime = function (s: string | null | undefined): string { return (s || '').replace('T', ' ').substring(0, 16); };
 
     // isImage(mime/fileType)：判断是否图片类。
-    MediaLib.isImage = function (mime, type) {
+    MediaLib.isImage = function (mime: string | null | undefined, type: string | null | undefined): boolean {
         if (type === 'image') return true;
-        return /^image\//.test(mime || '');
+        return IMAGE_MIME_PREFIX.test(mime || '');
     };
 
     // thumbUrl(item)：缩略图 URL（非图片返回 null）。
-    MediaLib.thumbUrl = function (item) {
+    MediaLib.thumbUrl = function (item: MediaAttachment | null | undefined): string | null {
         if (!item || !item.url) return null;
         if (MediaLib.isImage(item.mime_type, item.file_type)) return item.url;
         return null;
@@ -168,16 +184,24 @@
     MediaLib.apiHeaders = apiHeaders;
 
     // parseExtra(item)：解析 ExtraInfo JSON（alt/title/description）。
-    MediaLib.parseExtra = function (item) {
-        var out = { alt: '', title: '', description: '' };
+    // extra_info 是上传方写入的不可信文本：按 unknown 收窄，只取字符串字段。
+    MediaLib.parseExtra = function (item: MediaAttachment): MediaExtraInfo {
+        var out: MediaExtraInfo = { alt: '', title: '', description: '' };
         try {
-            var extra = JSON.parse(item.extra_info || '{}');
-            out.alt = extra.alt || '';
-            out.title = extra.title || '';
-            out.description = extra.description || '';
+            var parsed: unknown = JSON.parse(item.extra_info || '{}');
+            var extra: Record<string, unknown> =
+                (parsed && typeof parsed === 'object') ? parsed as Record<string, unknown> : {};
+            out.alt = textField(extra.alt);
+            out.title = textField(extra.title);
+            out.description = textField(extra.description);
         } catch (e) { /* 忽略 */ }
         return out;
     };
+
+    /** 把 JSON 里的未知值按展示字段读取：沿用原 `v || ''` 语义，真值统一转字符串。 */
+    function textField(v: unknown): string {
+        return v ? String(v) : '';
+    }
 
     window.MediaLib = MediaLib;
 })();

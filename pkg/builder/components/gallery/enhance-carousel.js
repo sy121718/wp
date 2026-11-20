@@ -3,17 +3,17 @@ function initCarousels() {
   var roots = document.querySelectorAll("[data-carousel]");
   if (!roots.length) return;
   roots.forEach(function(root) {
-    var track = root.querySelector(".gallery-track");
+    const track = root.querySelector(".gallery-track");
     if (!track) return;
     var slides = root.querySelectorAll(".gallery-slide");
     if (!slides.length) return;
     var cfg = {};
     try {
-      cfg = JSON.parse(root.getAttribute("data-carousel")) || {};
+      cfg = JSON.parse(root.getAttribute("data-carousel") || "{}") || {};
     } catch (e) {
       cfg = {};
     }
-    var perView = Math.max(1, parseInt((cfg.slidesPerView || {}).desktop || 1, 10));
+    var perView = Math.max(1, parseInt(String(cfg.slidesPerView?.desktop || 1), 10));
     var idx = 0;
     function maxIdx() {
       return Math.max(0, slides.length - perView);
@@ -21,10 +21,10 @@ function initCarousels() {
     function width() {
       return slides[0] ? slides[0].offsetWidth * perView : 0;
     }
-    function go(i) {
+    const go = (i) => {
       idx = Math.max(0, Math.min(i, maxIdx()));
       track.scrollTo({ left: width() * idx, behavior: "smooth" });
-    }
+    };
     var prevBtn = root.querySelector(".gallery-prev");
     var nextBtn = root.querySelector(".gallery-next");
     if (prevBtn) prevBtn.addEventListener("click", function() {
@@ -33,7 +33,7 @@ function initCarousels() {
     if (nextBtn) nextBtn.addEventListener("click", function() {
       go(idx + 1);
     });
-    var st = null;
+    var st;
     track.addEventListener("scroll", function() {
       clearTimeout(st);
       st = setTimeout(function() {
@@ -65,7 +65,7 @@ function initCarousels() {
         }
       };
       var play = play2, stop = stop2;
-      var interval = parseInt(cfg.interval || 4e3, 10);
+      var interval = parseInt(String(cfg.interval || 4e3), 10);
       var timer = null;
       play2();
       if (cfg.pauseOnHover) {

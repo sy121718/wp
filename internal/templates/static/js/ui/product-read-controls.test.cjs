@@ -7,7 +7,15 @@ const vm = require('node:vm');
 const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 const APP_ONLY = new Set(['site-commerce']);
 const source = name => fs.readFileSync(path.join(APP_ONLY.has(name) ? __dirname : UI_SRC, name + '.js'), 'utf8');
-const node = (attrs = {}) => ({
+// 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄事件目标
+// （浏览器里恒存在），桩必须挂在同名构造链上，且每个沙箱都要注入这些构造函数，
+// 否则合法桩会被当成「不是元素」而整段跳过。
+class DomNode {}
+class DomElement extends DomNode {}
+class DomHTMLElement extends DomElement {}
+const asElement = obj => Object.setPrototypeOf(obj, DomHTMLElement.prototype);
+const domGlobals = {Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement};
+const node = (attrs = {}) => asElement({
     textContent: '', hidden: false, children: [], classes: [],
     getAttribute(name) { return attrs[name] ?? null; },
     setAttribute(name, value) { attrs[name] = String(value); },
@@ -26,7 +34,7 @@ function tagFixture(words = {}) {
     const panel={...queries(entries),...node({'data-page-info':'共 %s 条，第 %s-%s 条','data-count-text':'{count} 个商品','data-hit-text':'命中 {count} 个商品','data-failed':'读取失败',...words})};
     const trigger=node();const ui={},listeners={},pending=[];
     panel.isConnected=true;
-    vm.runInNewContext(source('product-tag-hits'),{window:{WBUI:ui},document:{querySelector:()=>panel,getElementById:()=>trigger,addEventListener(name,handler){listeners[name]=handler;}},AbortController,URLSearchParams,fetch(url,options){const work=deferred();pending.push({url,options,...work});return work.promise;}});
+    vm.runInNewContext(source('product-tag-hits'),{...domGlobals,window:{WBUI:ui},document:{querySelector:()=>panel,getElementById:()=>trigger,addEventListener(name,handler){listeners[name]=handler;}},AbortController,URLSearchParams,fetch(url,options){const work=deferred();pending.push({url,options,...work});return work.promise;}});
     return {panel,entries,made,trigger,listeners,pending,render:ui.productTagHits.render};
 }
 test('标签总数、页码和行来自同一JSON结果，前端只算分页区间',()=>{
@@ -64,7 +72,7 @@ function previewFixture(response) {
             return {head:{querySelector:()=>null,prepend(value){assert.equal(value,base);}},createElement:()=>base,documentElement:{outerHTML:html}};
         }
     }
-    vm.runInNewContext(source('product-preview'),{window:{WBUI:ui,location:{href:'https://shop.test/admin/products/edit'},open:()=>popup},document:{addEventListener(name,handler){listeners[name]=handler;},title:'商品'},fetch:async(url,options)=>{requests.push(options);return typeof response==='function'?response():response;},URL,AbortController,DOMParser,FormData:class {}});
+    vm.runInNewContext(source('product-preview'),{...domGlobals,window:{WBUI:ui,location:{href:'https://shop.test/admin/products/edit'},open:()=>popup},document:{addEventListener(name,handler){listeners[name]=handler;},title:'商品'},fetch:async(url,options)=>{requests.push(options);return typeof response==='function'?response():response;},URL,AbortController,DOMParser,FormData:class {}});
     return {api:ui.productPreview,requests,listeners,parsed,popup,frame};
 }
 test('预览失败保留JSON外部文案，禁止跟随重定向',async()=>{
@@ -174,9 +182,9 @@ test('标签快速切换忽略迟到响应，错误停留在当前列表面板',
 test('父分类候选只更新当前搜索，既有选择不被请求响应清空',async()=>{
     const listeners={},timers=[],pending=[],results=node();
     const own={value:'self'},select={value:'chosen'};
-    const picker={...node({'data-category-project':'p','data-category-empty':'无匹配','data-category-failed':'读取失败'}),isConnected:true,querySelector:selector=>selector==='[data-category-parent-results]'?results:select,closest:()=>({querySelector:()=>own})};
-    const input={value:'old',matches:()=>true,closest:()=>picker};
-    const context={document:{addEventListener(name,handler){listeners[name]=handler;},createElement:()=>node()},window:{},WeakMap,URLSearchParams,AbortController,setTimeout(fn){timers.push(fn);return timers.length;},clearTimeout(){},fetch(url,options){const work=deferred();pending.push({url,options,...work});return work.promise;}};
+    const picker=asElement({...node({'data-category-project':'p','data-category-empty':'无匹配','data-category-failed':'读取失败'}),isConnected:true,querySelector:selector=>selector==='[data-category-parent-results]'?results:select,closest:()=>({querySelector:()=>own})});
+    const input=asElement({value:'old',matches:()=>true,closest:()=>picker});
+    const context={...domGlobals,document:{addEventListener(name,handler){listeners[name]=handler;},createElement:()=>node()},window:{},WeakMap,URLSearchParams,AbortController,setTimeout(fn){timers.push(fn);return timers.length;},clearTimeout(){},fetch(url,options){const work=deferred();pending.push({url,options,...work});return work.promise;}};
     vm.runInNewContext(source('product-category-tree'),context);
     listeners.input({target:input});timers[0]();input.value='new';listeners.input({target:input});timers[1]();
     assert.equal(pending[0].options.signal.aborted,true);
@@ -221,9 +229,9 @@ test('标签读取的网络和JSON解析错误只显示模板失败文案',async
 });
 test('父分类读取只透出JSON业务提示，网络及解析错误统一失败文案',async()=>{
     const listeners={},timers=[],pending=[],results=node(),select={value:'chosen'};
-    const picker={...node({'data-category-project':'p','data-category-empty':'无匹配','data-category-failed':'读取失败'}),isConnected:true,querySelector:selector=>selector==='[data-category-parent-results]'?results:select,closest:()=>({querySelector:()=>null})};
-    const input={value:'x',matches:()=>true,closest:()=>picker};
-    vm.runInNewContext(source('product-category-tree'),{document:{addEventListener:(name,handler)=>listeners[name]=handler,createElement:()=>node()},window:{},WeakMap,URLSearchParams,AbortController,setTimeout(fn){timers.push(fn);return timers.length;},clearTimeout(){},fetch(){const work=deferred();pending.push(work);return work.promise;}});
+    const picker=asElement({...node({'data-category-project':'p','data-category-empty':'无匹配','data-category-failed':'读取失败'}),isConnected:true,querySelector:selector=>selector==='[data-category-parent-results]'?results:select,closest:()=>({querySelector:()=>null})});
+    const input=asElement({value:'x',matches:()=>true,closest:()=>picker});
+    vm.runInNewContext(source('product-category-tree'),{...domGlobals,document:{addEventListener:(name,handler)=>listeners[name]=handler,createElement:()=>node()},window:{},WeakMap,URLSearchParams,AbortController,setTimeout(fn){timers.push(fn);return timers.length;},clearTimeout(){},fetch(){const work=deferred();pending.push(work);return work.promise;}});
     for (const [index,expected] of ['读取失败','读取失败','没有权限'].entries()) {
         listeners.input({target:input});timers[index]();
         if(index===0) pending[index].reject(new TypeError('Failed to fetch secret endpoint'));
@@ -236,12 +244,12 @@ test('商品缩略、放大与新窗口均允许脚本但不给同源权限，po
     const edit=fs.readFileSync(__dirname+'/../../../admin/product/product_edit.html','utf8');
     assert.match(edit,/<iframe[^>]*sandbox="allow-scripts"[^>]*data-product-preview-frame/);
     const elements=[],messages=[],rootEvents={},frame=node({'srcdoc':'<h1>商品</h1>'}),host=node({'data-preview-failed':'无法打开预览'});
-    const root={...node({'data-preview-zoom':'详情预览'}),querySelector:()=>frame,closest:()=>host,addEventListener:(name,handler)=>rootEvents[name]=handler};
+    const root=asElement({...node({'data-preview-zoom':'详情预览'}),querySelector:()=>frame,closest:()=>host,addEventListener:(name,handler)=>rootEvents[name]=handler});
     let init;
     const ui={register(fn){init=fn;},$$:()=>[root],markOnce:()=>true,toast:(text,options)=>messages.push({text,options}),productPreview:{openWindow:()=>null,showDocument:popup=>!!popup}};
-    function create(tag){const element={...node(),tag,events:{},style:{setProperty(){}},clientWidth:900,addEventListener(name,handler){this.events[name]=handler;},focus(){},remove(){}};elements.push(element);return element;}
+    function create(tag){const element=asElement({...node(),tag,events:{},style:{setProperty(){}},clientWidth:900,addEventListener(name,handler){this.events[name]=handler;},focus(){},remove(){}});elements.push(element);return element;}
     const body=create('body');
-    vm.runInNewContext(source('preview-zoom'),{window:{WBUI:ui},document:{body,createElement:create,addEventListener(){},removeEventListener(){}}});
+    vm.runInNewContext(source('preview-zoom'),{...domGlobals,window:{WBUI:ui},document:{body,createElement:create,addEventListener(){},removeEventListener(){}}});
     init({});rootEvents.click();
     const zoomFrame=elements.find(element=>element.tag==='iframe');
     assert.equal(zoomFrame.getAttribute('sandbox'),'allow-scripts');

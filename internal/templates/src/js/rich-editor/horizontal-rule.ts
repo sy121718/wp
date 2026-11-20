@@ -16,19 +16,19 @@
     }
     SRE.ruleInstalled = true;
 
-    function attachmentFor() {
-        var Trix = window.Trix;
+    function attachmentFor(): RichTrixAttachment | null {
+        var Trix = window.Trix as RichTrixApi | undefined;
         if (!Trix) {
             return null;
         }
         return new Trix.Attachment({
-            contentType: SRE.MIME.RULE,
-            content: SRE.util.encodePayload({ type: 'rule' }),
+            contentType: SRE.MIME!.RULE,
+            content: SRE.util!.encodePayload({ type: 'rule' }),
             filename: '分隔线'
         });
     }
 
-    function insert(editorController) {
+    function insert(editorController: RichTrixEditorController | null | undefined): boolean {
         var att = attachmentFor();
         if (!att || !editorController) {
             return false;
@@ -38,15 +38,15 @@
     }
 
     // 装载方向：文档 HTML 里的 <hr> → 编辑器里的附件形态。
-    function hydrate(node) {
+    function hydrate(node: Element): HTMLElement {
         var Trix = window.Trix;
         var figure = document.createElement('figure');
         figure.setAttribute('data-trix-attachment', JSON.stringify({
-            contentType: SRE.MIME.RULE,
-            content: SRE.util.encodePayload({ type: 'rule' }),
+            contentType: SRE.MIME!.RULE,
+            content: SRE.util!.encodePayload({ type: 'rule' }),
             filename: '分隔线'
         }));
-        figure.setAttribute('data-trix-content-type', SRE.MIME.RULE);
+        figure.setAttribute('data-trix-content-type', SRE.MIME!.RULE);
         figure.className = 'attachment attachment--preview sre-attachment';
         figure.innerHTML = '<span class="sre-attachment__badge">分隔线</span>';
         void Trix;
@@ -55,7 +55,7 @@
     }
 
     // 提交方向：附件 → <hr>。
-    function toDocumentHTML(payload) {
+    function toDocumentHTML(payload: RichEditorPayload | null | undefined): string | null {
         if (!payload || payload.type !== 'rule') {
             return null;
         }
@@ -63,7 +63,7 @@
     }
 
     SRE.rule = {
-        mime: SRE.MIME.RULE,
+        mime: SRE.MIME!.RULE,
         hydrate: hydrate,
         toDocumentHTML: toDocumentHTML,
         insert: insert,

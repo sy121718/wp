@@ -22,8 +22,9 @@
   function cleanState(state) {
     var next = {};
     if (state && typeof state === "object") {
-      Object.keys(state).forEach(function(key) {
-        if (key !== "wbDrawer" && key !== "htmx") next[key] = state[key];
+      var src = state;
+      Object.keys(src).forEach(function(key) {
+        if (key !== "wbDrawer" && key !== "htmx") next[key] = src[key];
       });
     }
     return next;
@@ -102,7 +103,8 @@
     return Array.prototype.filter.call(drawer.querySelectorAll(
       "a[href], button, input:not([type=hidden]), select, textarea, [tabindex], [contenteditable=true]"
     ), function(el) {
-      return !el.disabled && el.tabIndex >= 0 && !el.closest("[hidden], [inert]") && el.getClientRects().length > 0;
+      var item = el;
+      return !item.disabled && item.tabIndex >= 0 && !item.closest("[hidden], [inert]") && item.getClientRects().length > 0;
     });
   }
   function requestHtmxScan(el) {
@@ -182,9 +184,10 @@
     drawer.setAttribute("aria-hidden", "false");
     if (wasHidden) {
       Array.prototype.forEach.call(drawer.parentElement.children, function(el) {
-        if (el !== drawer && el !== mask && !el.inert && !el.matches("script, style, link, template")) {
-          el.inert = true;
-          inertSiblings.push(el);
+        var sibling = el;
+        if (sibling !== drawer && sibling !== mask && !sibling.inert && !sibling.matches("script, style, link, template")) {
+          sibling.inert = true;
+          inertSiblings.push(sibling);
         }
       });
     }
@@ -278,9 +281,12 @@
   function restoreOnLoad() {
     if (!drawer.hidden) return;
     var entry = drawerState() || restoreEntry();
-    if (entry) setTimeout(function() {
-      if (drawer.hidden) restoreFrom(entry);
-    }, 0);
+    if (entry) {
+      var restored = entry;
+      setTimeout(function() {
+        if (drawer.hidden) restoreFrom(restored);
+      }, 0);
+    }
   }
   WBUI.register(function() {
     var el = document.querySelector("[data-drawer]");
@@ -299,7 +305,8 @@
       drawer.setAttribute("aria-labelledby", titleEl.id);
     }
     document.addEventListener("click", function(e) {
-      var opener = e.target.closest("[data-drawer-open]");
+      var target = e.target;
+      var opener = target.closest("[data-drawer-open]");
       if (!opener) return;
       if (pendingBack) {
         pendingOpen = { opener, opts: {} };
@@ -313,7 +320,8 @@
     if (global.addEventListener) global.addEventListener("popstate", onPopState);
     if (WBUI.ready) WBUI.ready(restoreOnLoad);
     document.addEventListener("click", function(e) {
-      if (e.target.closest("[data-drawer-close]") || e.target === mask) {
+      var target = e.target;
+      if (target.closest("[data-drawer-close]") || target === mask) {
         e.preventDefault();
         closeDrawer();
       }

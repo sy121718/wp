@@ -2,11 +2,11 @@
 import { meta, csrfHeaders, morphHTML, wbBusy } from "../../editor/core.js";
 const historyMethods = {
   // ---- 修订历史面板：草稿快照列表 + 一键恢复 ----
-  // ---- 修订历史 HTMX 路径（docs/09 §3）----
   // 列表由服务端渲染（fragments/history_list）；恢复动作服务端覆盖保存后整页刷新。
   loadHistoryHtmx() {
-    var body = document.getElementById("wb-history-body");
-    if (!body) return;
+    var bodyNode = document.getElementById("wb-history-body");
+    if (!bodyNode) return;
+    const body = bodyNode;
     var self = this;
     if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>';
     var form = new URLSearchParams();
@@ -28,9 +28,10 @@ const historyMethods = {
   bindHistoryHtmx(body) {
     var self = this;
     body.onclick = function(e) {
-      var btn = e.target && e.target.closest ? e.target.closest("[data-wb-restore]") : null;
+      var target = e.target;
+      var btn = target instanceof Element ? target.closest("[data-wb-restore]") : null;
       if (!btn) return;
-      var version = btn.getAttribute("data-wb-restore");
+      var version = String(btn.getAttribute("data-wb-restore"));
       if (!confirm("恢复到 v" + version + "？当前草稿将覆盖保存为新修订。")) return;
       var form = new URLSearchParams();
       form.append("pageId", meta.pageId || "");

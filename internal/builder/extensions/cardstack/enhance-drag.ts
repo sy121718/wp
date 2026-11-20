@@ -2,19 +2,21 @@
     // 只改写一个 CSS 变量（--sky-cardstack-rot），几何全部由构建期生成的静态 CSS 负责；
     // 没有增强脚本时该变量恒为 0deg，卡片静态成环，功能不缺失（路径 C 的降级要求）。
     function initCardStacks() {
-        var roots = document.querySelectorAll('[data-cardstack-drag]');
+        var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-drag]');
         if (!roots.length) return;
         roots.forEach(function (root) {
-            var track = root.querySelector('[data-cardstack-track]');
+            // const 保留判空窄化：下方 apply 等嵌套函数仍读同一个 track。
+            const track = root.querySelector<HTMLElement>('[data-cardstack-track]');
             if (!track) return;
             var rot = 0;
-            var drag = null;
+            var drag: { x: number; rot: number } | null = null;
             var moved = false;
             var KEY_STEP = 15;   // 方向键每步 15°
             var PER_PX = 0.5;    // 指针每像素 0.5°：转满一圈约 720px 行程
-            function apply() { track.style.setProperty('--sky-cardstack-rot', rot.toFixed(2) + 'deg'); }
-            function down(x) { drag = { x: x, rot: rot }; moved = false; root.classList.add('is-dragging'); }
-            function move(x) {
+            // 用箭头函数：函数声明会丢失外层对 track 的判空窄化。
+            const apply = () => { track.style.setProperty('--sky-cardstack-rot', rot.toFixed(2) + 'deg'); };
+            function down(x: number) { drag = { x: x, rot: rot }; moved = false; root.classList.add('is-dragging'); }
+            function move(x: number) {
                 if (!drag) return;
                 var dx = x - drag.x;
                 if (Math.abs(dx) > 5) moved = true;
@@ -23,19 +25,19 @@
             }
             function up() { drag = null; root.classList.remove('is-dragging'); }
 
-            root.addEventListener('pointerdown', function (e) {
+            root.addEventListener('pointerdown', function(e: PointerEvent){
                 if (e.button && e.button !== 0) return;   // 只响应主键
                 down(e.clientX);
                 if (root.setPointerCapture) root.setPointerCapture(e.pointerId);
                 // 不用 preventDefault：卡片是 label，点击放大必须照旧可用。
             });
-            root.addEventListener('pointermove', function (e) { move(e.clientX); });
+            root.addEventListener('pointermove', function(e: PointerEvent){ move(e.clientX); });
             root.addEventListener('pointerup', up);
             root.addEventListener('pointercancel', up);
             root.addEventListener('lostpointercapture', up);
 
             // 拖动结束若落在卡片上会触发一次 click → 误放大；位移超过阈值时吞掉这次点击。
-            root.addEventListener('click', function (e) {
+            root.addEventListener('click', function(e: MouseEvent){
                 if (!moved) return;
                 moved = false;
                 e.preventDefault();
@@ -43,7 +45,7 @@
             }, true);
 
             // 键盘等价入口：左右方向键步进旋转（容器 tabindex=0）。
-            root.addEventListener('keydown', function (e) {
+            root.addEventListener('keydown', function(e: KeyboardEvent){
                 if (e.key === 'ArrowLeft') { rot -= KEY_STEP; apply(); e.preventDefault(); }
                 else if (e.key === 'ArrowRight') { rot += KEY_STEP; apply(); e.preventDefault(); }
             });

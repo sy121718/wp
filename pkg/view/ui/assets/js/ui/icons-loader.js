@@ -6,7 +6,8 @@
   var state = 0;
   var pending = null;
   function iconsReady() {
-    return !!(global.WPIcons && global.WPIcons.picker);
+    var icons = global.WPIcons;
+    return !!(icons && typeof icons.picker === "function");
   }
   function ensureIcons() {
     if (iconsReady()) {

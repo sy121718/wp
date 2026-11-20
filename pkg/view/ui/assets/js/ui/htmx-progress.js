@@ -46,14 +46,15 @@
       return;
     }
     var finish;
+    var button = btn;
     if (WBUI.busy) {
-      finish = WBUI.busy(btn);
+      finish = WBUI.busy(button);
     } else {
-      btn.classList.add("is-busy");
-      btn.setAttribute("aria-busy", "true");
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
       finish = function() {
-        btn.classList.remove("is-busy");
-        btn.removeAttribute("aria-busy");
+        button.classList.remove("is-busy");
+        button.removeAttribute("aria-busy");
       };
     }
     pending.set(elt, finish);
@@ -96,7 +97,8 @@
     return clean(doc && doc.body ? doc.body.textContent : s);
   }
   function ctxOf(e) {
-    return e && e.detail && e.detail.ctx || {};
+    var detail = e.detail;
+    return detail && detail.ctx || {};
   }
   function report(e, kind) {
     var ctx = ctxOf(e);

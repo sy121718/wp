@@ -26,7 +26,8 @@ const inspectorMethods = {
   fetchInspectorPanel(node, panel, done) {
     var self = this;
     var seq = this._inspectorReq = (this._inspectorReq || 0) + 1;
-    Promise.resolve(getHost().fetchInspector(self, node)).then(function(html) {
+    var host = getHost();
+    Promise.resolve(host.fetchInspector(self, node)).then(function(html) {
       if (seq !== self._inspectorReq) return;
       morphHTML(panel, html);
       if (done) {
@@ -63,8 +64,8 @@ const inspectorMethods = {
         if (field.tagName === "SUMMARY") return;
         var input = field.matches("[data-wb-path]") ? field : field.querySelector("[data-wb-path]");
         var path = field.dataset.wbSlot || input && input.dataset.wbPath || "";
-        var destination = inspectorTabOf(section, path);
-        if (destination === inspectorTabOf(section)) return;
+        var destination = inspectorTabOf(section || "", path);
+        if (destination === inspectorTabOf(section || "")) return;
         var labels = { layout: "尺寸与布局", motion: "动效与交互", style: "基础样式", content: "内容" };
         var target = sectionFor(ctx, destination, labels[destination]);
         target.open = true;
@@ -72,7 +73,7 @@ const inspectorMethods = {
       });
     });
     panel.querySelectorAll("[data-wb-section]").forEach(function(group) {
-      if (inspectorTabOf(group.dataset.wbSection) !== tab || group.children.length < 2) group.remove();
+      if (inspectorTabOf(group.dataset.wbSection || "") !== tab || group.children.length < 2) group.remove();
     });
   },
   bindInspectorHtmx() {
@@ -119,7 +120,8 @@ const inspectorMethods = {
         value = picked.join(",");
       } else if (kind === "rangelist") {
         var ranges = [];
-        Array.prototype.slice.call(el.querySelectorAll(".wb-range-row")).forEach(function(row) {
+        var rangeRows = Array.prototype.slice.call(el.querySelectorAll(".wb-range-row"));
+        rangeRows.forEach(function(row) {
           var lo = row.querySelector('[data-wb-range="min"]');
           var hi = row.querySelector('[data-wb-range="max"]');
           var min = lo ? lo.value.trim() : "";
@@ -191,7 +193,8 @@ const inspectorMethods = {
       }
       btn.disabled = true;
       say("");
-      Promise.resolve(getHost().createNavigation(self, { title, path, kind })).then(function(item) {
+      var host = getHost();
+      Promise.resolve(host.createNavigation(self, { title, path, kind })).then(function(item) {
         btn.disabled = false;
         if (!item || !item.id) {
           say("新建失败，请稍后重试。");
@@ -213,7 +216,8 @@ const inspectorMethods = {
       });
     }
     panel.onclick = function(e) {
-      var pick = e.target && e.target.closest ? e.target.closest("[data-wb-media-pick]") : null;
+      var target = e.target;
+      var pick = target && target.closest ? target.closest("[data-wb-media-pick]") : null;
       if (pick) {
         var key = pick.getAttribute("data-wb-media-pick");
         var input = panel.querySelector('[data-wb-path="' + key + '"]');
@@ -228,7 +232,7 @@ const inspectorMethods = {
         });
         return;
       }
-      var create = e.target && e.target.closest ? e.target.closest("[data-wb-nav-create]") : null;
+      var create = target && target.closest ? target.closest("[data-wb-nav-create]") : null;
       if (create) {
         e.preventDefault();
         createNav(create);
@@ -291,18 +295,18 @@ const inspectorMethods = {
       renderInspectorExtras(ctx);
       renderHeadingLink(ctx);
       renderActionTargets(ctx, meta);
-      panel.querySelectorAll(".wb-field").forEach(function(field, index) {
+      ctx.panel.querySelectorAll(".wb-field").forEach(function(field, index) {
         var label = field.querySelector("label");
         var input = field.querySelector("input:not([type=hidden]), textarea, select");
         if (!label || !input || input.type === "checkbox") return;
         var path = input.dataset.wbPath || field.dataset.wbSlot || "";
-        if (label.textContent.trim() === path) label.textContent = controlLabel(path);
+        if ((label.textContent || "").trim() === path) label.textContent = controlLabel(path);
         input.id = "wb-field-" + node.id + "-" + index;
         label.htmlFor = input.id;
-        input.setAttribute("aria-label", label.textContent.trim());
+        input.setAttribute("aria-label", (label.textContent || "").trim());
       });
       renderFieldHints(ctx);
-      window.WBUI.select.restoreOpen(panel, openSelectKeys);
+      window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
       self.bindInspectorHtmx();
     });
   }

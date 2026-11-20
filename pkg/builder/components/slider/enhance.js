@@ -50,7 +50,7 @@ function initSliders() {
         e.preventDefault();
       }
     });
-    var scrollTimer = null;
+    var scrollTimer;
     root.addEventListener("scroll", function() {
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(function() {
@@ -68,7 +68,7 @@ function initSliders() {
         }
       });
     }
-    var autoplay = parseFloat(root.dataset.autoplay || 0);
+    var autoplay = parseFloat(root.dataset.autoplay || "0");
     var timer = null;
     if (autoplay > 0) {
       let play2 = function() {

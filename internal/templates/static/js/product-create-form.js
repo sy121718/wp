@@ -44,8 +44,11 @@
     syncPrice();
   }
   function scan(scope) {
-    if (scope.matches && scope.matches("form[data-product-create-form]")) enhance(scope);
-    scope.querySelectorAll("form[data-product-create-form]").forEach(enhance);
+    var maybeForm = scope;
+    if (maybeForm.matches && maybeForm.matches("form[data-product-create-form]")) enhance(scope);
+    scope.querySelectorAll("form[data-product-create-form]").forEach(function(form) {
+      enhance(form);
+    });
   }
   WBUI.register(scan);
   WBUI.ready(function() {

@@ -13,36 +13,36 @@
  * 页面既有的收集逻辑（按 input 事件取值）一行都不用改。
  * 留空即「未设置」，色块显示棋盘格 + 斜线，不再有「总得提交一个色值」的问题。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
     // colorizable 判断一个值能不能当颜色显示（hex / rgb() / hsl() 交给浏览器定夺；
     // var(--token) 这类合法但解析不出颜色的值返回空串 → 走「未设置」外观）。
-    function colorizable(v) {
-        v = String(v == null ? '' : v).trim();
-        if (!v) { return ''; }
-        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { return v; }
-        if (/^(rgb|hsl)a?\(/i.test(v)) {
+    function colorizable(v: unknown): string {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) { return ''; }
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) { return s; }
+        if (/^(rgb|hsl)a?\(/i.test(s)) {
             var probe = document.createElement('span');
             probe.style.color = '';
-            probe.style.color = v;
-            return probe.style.color ? v : '';
+            probe.style.color = s;
+            return probe.style.color ? s : '';
         }
         return '';
     }
 
     // toHex 给系统取色器一个起点：它只认 #rrggbb（rgba 丢 alpha，其它退回黑色起点）。
-    function toHex(v) {
-        v = String(v == null ? '' : v).trim();
-        if (/^#[0-9a-f]{6}$/i.test(v)) { return v.toLowerCase(); }
-        if (/^#([0-9a-f]{3})$/i.test(v)) { return ('#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]).toLowerCase(); }
-        var m = v.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    function toHex(v: unknown): string {
+        var s = String(v == null ? '' : v).trim();
+        if (/^#[0-9a-f]{6}$/i.test(s)) { return s.toLowerCase(); }
+        if (/^#([0-9a-f]{3})$/i.test(s)) { return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase(); }
+        var m = s.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
         if (m) {
-            var h = function (n) {
+            var h = function (n: string): string {
                 var x = Math.max(0, Math.min(255, parseInt(n, 10))).toString(16);
                 return x.length === 1 ? '0' + x : x;
             };
@@ -51,12 +51,12 @@
         return '#000000';
     }
 
-    function enhance(el) {
+    function enhance(el: HTMLInputElement) {
         if (!WBUI.markOnce(el, 'ColorField')) { return; }
 
         var wrap = document.createElement('span');
         wrap.className = 'wbc';
-        el.parentNode.insertBefore(wrap, el);
+        el.parentNode?.insertBefore(wrap, el);
         wrap.appendChild(el);
 
         var swatch = document.createElement('button');
@@ -111,6 +111,6 @@
     }
 
     WBUI.register(function (scope) {
-        WBUI.each(WBUI.$$('input[data-color-field]', scope), enhance);
+        WBUI.each(WBUI.$$<HTMLInputElement>('input[data-color-field]', scope), enhance);
     });
-})(window);
+})(window as WBUIGlobalHost);

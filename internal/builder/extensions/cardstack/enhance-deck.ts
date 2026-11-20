@@ -2,27 +2,27 @@
     // 只改写每张卡的两个 CSS 变量（--sky-deck-off / --sky-deck-abs），位移、倾斜、缩放、
     // 层级的关系全部留在构建期生成的静态 CSS 里；脚本端不碰任何几何数值。
     function initCardDecks() {
-        var roots = document.querySelectorAll('[data-cardstack-deck]');
+        var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-deck]');
         if (!roots.length) return;
         roots.forEach(function (root) {
-            var cards = [].slice.call(root.querySelectorAll('.sky-cardstack-card'));
+            var cards: HTMLElement[] = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-cardstack-card'));
             if (cards.length < 2) return;
             var total = cards.length;
-            var active = parseInt(root.getAttribute('data-cardstack-deck'), 10) || 0;
+            var active = parseInt(root.getAttribute('data-cardstack-deck') || '', 10) || 0;
             if (active < 0 || active >= total) active = Math.floor(total / 2);
             var loop = root.getAttribute('data-cardstack-loop') === '1';
             // 纵向切换：拖动看 Y 轴、方向键用上下键（其余逻辑与横向完全共用）。
             var axisY = root.getAttribute('data-cardstack-deck-axis') === 'y';
-            var drag = null;
+            var drag: { x: number; dx: number } | null = null;
             var moved = false;
             var SWIPE_PX = 70;   // 拖动超过这个距离才算一次切换
-            function axisOf(e) { return axisY ? e.clientY : e.clientX; }
+            function axisOf(e: PointerEvent) { return axisY ? e.clientY : e.clientX; }
 
             function apply() {
                 // 循环模式下偏移要取「最短方向」：否则最后一↔第一之间会绕半圈，
                 // 卡片横穿整排飞过去。half 取半圈，取模后落在 [−half, half) 内。
                 var half = total / 2;
-                cards.forEach(function (c, i) {
+                cards.forEach(function (c, i: number) {
                     var off = i - active;
                     if (loop && total > 1) {
                         off = ((off + half) % total + total) % total - half;
@@ -32,7 +32,7 @@
                     c.classList.toggle('is-active', off === 0);
                 });
             }
-            function go(i) {
+            function go(i: number) {
                 var next;
                 if (loop) {
                     next = ((i % total) + total) % total;   // 越界即绕回另一端
@@ -44,13 +44,13 @@
                 apply();
             }
 
-            root.addEventListener('pointerdown', function (e) {
+            root.addEventListener('pointerdown', function(e: PointerEvent){
                 if (e.button && e.button !== 0) return;
                 drag = { x: axisOf(e), dx: 0 };
                 moved = false;
                 if (root.setPointerCapture) root.setPointerCapture(e.pointerId);
             });
-            root.addEventListener('pointermove', function (e) {
+            root.addEventListener('pointermove', function(e: PointerEvent){
                 if (!drag) return;
                 drag.dx = axisOf(e) - drag.x;
                 if (Math.abs(drag.dx) > 8) {
@@ -75,7 +75,7 @@
             // 捕获阶段统一处理点击：拖动产生的补发点击吞掉；点侧卡切主位（阻止放大），
             // 点主卡放行（主卡点击才进入放大）。
             var clickNext = root.getAttribute('data-deck-click') === 'next';
-            root.addEventListener('click', function (e) {
+            root.addEventListener('click', function(e: MouseEvent){
                 if (moved) {
                     moved = false;
                     e.preventDefault();
@@ -89,8 +89,8 @@
                     go(active + 1);
                     return;
                 }
-                var el = e.target;
-                var card = el && el.closest ? el.closest('.sky-cardstack-card') : null;
+                var el = e.target as Element | null;
+                var card = el && el.closest ? el.closest<HTMLElement>('.sky-cardstack-card') : null;
                 var idx = card ? cards.indexOf(card) : -1;
                 if (idx >= 0 && idx !== active) {
                     e.preventDefault();
@@ -108,7 +108,7 @@
 
             var prevKey = axisY ? 'ArrowUp' : 'ArrowLeft';
             var nextKey = axisY ? 'ArrowDown' : 'ArrowRight';
-            root.addEventListener('keydown', function (e) {
+            root.addEventListener('keydown', function(e: KeyboardEvent){
                 if (e.key === prevKey) { go(active - 1); e.preventDefault(); }
                 else if (e.key === nextKey) { go(active + 1); e.preventDefault(); }
             });
@@ -124,7 +124,7 @@
             var WHEEL_COOLDOWN = 380;
             var acc = 0;
             var lockUntil = 0;
-            root.addEventListener('wheel', function (e) {
+            root.addEventListener('wheel', function(e: WheelEvent){
                 var d = e.deltaY !== 0 ? e.deltaY : e.deltaX;
                 if (!d) return;
                 var now = Date.now();

@@ -13,8 +13,8 @@ function mediaListControl(ctx, label, path, ctl) {
   var caption = document.createElement("label");
   caption.textContent = label;
   wrap.appendChild(caption);
-  var list = get(ctx, path);
-  if (!Array.isArray(list)) list = [];
+  var stored = get(ctx, path);
+  var list = Array.isArray(stored) ? stored : [];
   var box = document.createElement("div");
   box.className = "wb-medialist";
   list.forEach(function(url, idx) {
@@ -29,7 +29,8 @@ function mediaListControl(ctx, label, path, ctl) {
     del.className = "wb-btn wb-btn-ghost wb-btn-sm";
     del.textContent = "移除";
     del.addEventListener("click", function() {
-      var next = (Array.isArray(get(ctx, path)) ? get(ctx, path) : []).slice();
+      var current = get(ctx, path);
+      var next = (Array.isArray(current) ? current : []).slice();
       next.splice(idx, 1);
       commit(ctx, path, next);
       ctx.self.syncInspector();
@@ -44,7 +45,8 @@ function mediaListControl(ctx, label, path, ctl) {
   add.textContent = "+ 添加图片";
   add.addEventListener("click", function() {
     ctx.self.openMediaPicker(function(u) {
-      var next = (Array.isArray(get(ctx, path)) ? get(ctx, path) : []).slice();
+      var current = get(ctx, path);
+      var next = (Array.isArray(current) ? current : []).slice();
       next.push(u);
       commit(ctx, path, next);
       ctx.self.syncInspector();
@@ -154,7 +156,8 @@ function carouselFirstEagerControl(ctx) {
   box.type = "checkbox";
   box.checked = !get(ctx, "props.carousel.firstEagerOff");
   box.addEventListener("change", function() {
-    var c = get(ctx, "props.carousel") || {};
+    var existing = get(ctx, "props.carousel");
+    var c = existing && typeof existing === "object" ? existing : {};
     c.firstEagerOff = !box.checked;
     commit(ctx, "props.carousel", c);
   });

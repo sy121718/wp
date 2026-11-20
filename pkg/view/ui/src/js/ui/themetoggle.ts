@@ -8,23 +8,23 @@
  * 注意：<head> 里那段「CSS 加载前读 localStorage 设 data-theme」的防闪烁脚本**不迁**。
  * 它必须在样式表之前同步执行，放到基座（body 末尾脚本）会让页面先亮后暗闪一下。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
     var KEY = 'theme';
 
-    function current() {
+    function current(): string {
         return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     }
 
-    function apply(theme) {
+    function apply(theme: string) {
         document.documentElement.setAttribute('data-theme', theme);
         try { global.localStorage.setItem(KEY, theme); } catch (e) { /* 隐私模式下写不了，忽略 */ }
-        WBUI.each(document.querySelectorAll('[data-theme-toggle]'), function (btn) {
+        WBUI.each(document.querySelectorAll<HTMLElement>('[data-theme-toggle]'), function (btn) {
             btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
         });
     }
@@ -41,4 +41,4 @@
 
     // 供其他控件/业务复用（如需要跟随后台主题的组件）。
     WBUI.theme = { current: current, apply: apply };
-})(window);
+})(window as WBUIGlobalHost);

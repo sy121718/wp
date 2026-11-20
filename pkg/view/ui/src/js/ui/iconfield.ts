@@ -8,14 +8,14 @@
  * 加载入口统一走 WBUI.ensureIcons()（ui/icons-loader.js）：首次真实需求才请求，
  * 并发消费者共享同一个 Promise；失败后下一次扫描会重试。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function retryIcons() {
+    function retryIcons(): void {
         if (!WBUI.ensureIcons) { return; }
         WBUI.ensureIcons().then(function () {
             renderListIcons(document);
@@ -23,7 +23,7 @@
         }, function () { /* 保持错误态，等待下一次重试 */ });
     }
 
-    function markRetry(el) {
+    function markRetry(el: HTMLElement): void {
         if (!el || el.dataset.iconRetry === '1') { return; }
         el.dataset.iconRetry = '1';
         el.addEventListener('click', function () {
@@ -32,22 +32,24 @@
     }
 
     // 列表图标列：扫描 [data-icon-name]，图标库就绪后填充 SVG。
-    function renderListIcons(scope) {
-        var cells = (scope || document).querySelectorAll('[data-icon-name]');
+    function renderListIcons(scope?: ParentNode | null): void {
+        var cells = (scope || document).querySelectorAll<HTMLElement>('[data-icon-name]');
         if (!cells.length) { return; }
         if (!WBUI.ensureIcons) { return; }
-        WBUI.each(cells, function (el) {
+        WBUI.each(cells, function (el: HTMLElement) {
             if (el.dataset.iconDone !== '1') { el.setAttribute('aria-busy', 'true'); }
         });
         WBUI.ensureIcons().then(function () {
-            WBUI.each(cells, function (el) {
+            // 图标库由 icons.js 注册，label / picker 只有完整实现才有；本脚本按需使用。
+            var icons = global.WPIcons as WBControlIconsApi | undefined;
+            WBUI.each(cells, function (el: HTMLElement) {
                 if (!el.isConnected || el.dataset.iconDone === '1') { return; }
                 var name = el.getAttribute('data-icon-name');
                 el.removeAttribute('aria-busy');
                 el.classList.remove('is-icon-error', 'is-loading');
-                if (name && global.WPIcons && global.WPIcons.svg(name)) {
-                    el.innerHTML = global.WPIcons.svg(name);
-                    el.title = global.WPIcons.label(name);
+                if (name && icons && icons.svg(name)) {
+                    el.innerHTML = icons.svg(name);
+                    el.title = icons.label(name);
                     el.classList.add('has-icon');
                 } else if (name) {
                     el.classList.add('is-unknown');
@@ -58,7 +60,7 @@
                 el.dataset.iconDone = '1';
             });
         }, function () {
-            WBUI.each(cells, function (el) {
+            WBUI.each(cells, function (el: HTMLElement) {
                 if (!el.isConnected || el.dataset.iconDone === '1') { return; }
                 el.removeAttribute('aria-busy');
                 el.classList.add('is-icon-error');
@@ -69,11 +71,11 @@
     }
 
     // 表单图标字段：挂 WPIcons.picker。
-    function initIconFields(scope) {
-        var hosts = (scope || document).querySelectorAll('[data-icon-field]');
+    function initIconFields(scope?: ParentNode | null): void {
+        var hosts = (scope || document).querySelectorAll<HTMLElement>('[data-icon-field]');
         if (!hosts.length) { return; }
         if (!WBUI.ensureIcons) { return; }
-        WBUI.each(hosts, function (host) {
+        WBUI.each(hosts, function (host: HTMLElement) {
             if (host.dataset.iconReady === '1' || host.dataset.iconError === '1') { return; }
             if (!host.querySelector('.wb-icon-loading')) {
                 var loading = document.createElement('span');
@@ -83,25 +85,28 @@
             }
         });
         WBUI.ensureIcons().then(function () {
-            if (!global.WPIcons || !global.WPIcons.picker) { return; }
-            WBUI.each(hosts, function (host) {
+            var icons = global.WPIcons as WBControlIconsApi | undefined;
+            if (!icons || !icons.picker) { return; }
+            // 收窄后的引用固定下来，回调里不再被重新 widen。
+            var api: WBControlIconsApi = icons;
+            WBUI.each(hosts, function (host: HTMLElement) {
                 if (!host.isConnected || host.dataset.iconReady === '1') { return; }
                 var loading = host.querySelector('.wb-icon-loading');
                 if (loading) { loading.remove(); }
                 host.removeAttribute('aria-busy');
                 host.dataset.iconError = '';
                 var wrap = host.closest('.form-group') || host.parentElement;
-                var hidden = wrap ? wrap.querySelector('input[name="icon"]') : null;
-                var picker = global.WPIcons.picker({
+                var hidden = wrap ? wrap.querySelector<HTMLInputElement>('input[name="icon"]') : null;
+                var picker = api.picker({
                     value: hidden ? hidden.value : '',
                     placeholder: '选择图标（可不选）',
-                    onPick: function (name) { if (hidden) { hidden.value = name || ''; } }
+                    onPick: function (name: string) { if (hidden) { hidden.value = name || ''; } }
                 });
                 host.appendChild(picker.el);
                 host.dataset.iconReady = '1';
             });
         }, function () {
-            WBUI.each(hosts, function (host) {
+            WBUI.each(hosts, function (host: HTMLElement) {
                 if (!host.isConnected || host.dataset.iconReady === '1') { return; }
                 host.dataset.iconError = '1';
                 host.removeAttribute('aria-busy');
@@ -115,4 +120,4 @@
         renderListIcons(scope);
         initIconFields(scope);
     });
-})(window);
+})(window as WBUIGlobalHost);

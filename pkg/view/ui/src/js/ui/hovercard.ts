@@ -22,7 +22,7 @@
  *
  * 不做 init 扫描：全部走 document 级委托，htmx 换入的新行天然生效，不必登记 WBUI.scan。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
     var HOST = '[data-wb-hover]';
@@ -32,11 +32,18 @@
     var EDGE = 8;  // 距视口边缘的安全距离
     var CLOSE_DELAY = 120; // 鼠标从触发器移到面板途中的宽限时间
 
-    var layer = null;
-    var current = null;
+    // 当前打开的卡片：宿主触发器 + 克隆出的面板。
+    interface HoverState {
+        host: Element;
+        panel: HTMLElement;
+        trigger: Element;
+    }
+
+    var layer: HTMLElement | null = null;
+    var current: HoverState | null = null;
     var hideTimer = 0;
 
-    function ensureLayer() {
+    function ensureLayer(): HTMLElement {
         if (layer && layer.parentNode) { return layer; }
         layer = document.createElement('div');
         layer.className = 'wb-hover-layer';
@@ -45,7 +52,7 @@
         return layer;
     }
 
-    function place(trigger, panel) {
+    function place(trigger: Element, panel: HTMLElement) {
         var t = trigger.getBoundingClientRect();
         var p = panel.getBoundingClientRect();
         var left = t.left;
@@ -73,9 +80,9 @@
         if (layer) { layer.setAttribute('hidden', ''); }
     }
 
-    function open(host) {
+    function open(host: Element) {
         var trigger = host.querySelector(TRIGGER);
-        var tpl = host.querySelector(PANEL);
+        var tpl = host.querySelector<HTMLTemplateElement>(PANEL);
         if (!trigger || !tpl) { return; }
         close();
         var panel = document.createElement('div');
@@ -83,7 +90,8 @@
         panel.setAttribute('role', 'tooltip');
         panel.appendChild(tpl.content.cloneNode(true));
         ensureLayer().appendChild(panel);
-        layer.removeAttribute('hidden');
+        // ensureLayer 一定返回了 layer。
+        (layer as HTMLElement).removeAttribute('hidden');
         // 先插入再量尺寸：面板必须在文档里才量得到真实宽高（决定要不要翻转）。
         place(trigger, panel);
         current = { host: host, panel: panel, trigger: trigger };
@@ -97,16 +105,23 @@
 
     function cancelClose() { clearTimeout(hideTimer); }
 
-    function hostOf(node) {
-        return node && node.closest ? node.closest(HOST) : null;
+    // elementOf 事件目标收窄：只有 Element 才有 closest / contains。
+    function elementOf(target: EventTarget | null): Element | null {
+        return target instanceof Element ? target : null;
     }
 
-    function insidePanel(node) {
-        return !!(current && node && current.panel.contains(node));
+    function hostOf(node: Element | null): Element | null {
+        return node ? node.closest(HOST) : null;
+    }
+
+    // contains 接受任意 Node（文本节点也算）；这里保持原样，不做 Element 收窄。
+    function insidePanel(node: EventTarget | null): boolean {
+        return !!(current && node && current.panel.contains(node as Node));
     }
 
     document.addEventListener('mouseover', function (e) {
-        var host = hostOf(e.target);
+        var target = elementOf(e.target);
+        var host = hostOf(target);
         if (host) {
             cancelClose();
             if (!current || current.host !== host) { open(host); }
@@ -117,13 +132,15 @@
     });
 
     document.addEventListener('focusin', function (e) {
-        var host = hostOf(e.target);
+        var target = elementOf(e.target);
+        var host = hostOf(target);
         if (host) { open(host); return; }
         if (current && !insidePanel(e.target)) { close(); }
     });
 
     document.addEventListener('click', function (e) {
-        var host = hostOf(e.target);
+        var target = elementOf(e.target);
+        var host = hostOf(target);
         if (host) {
             if (host.getAttribute('data-wb-hover') === 'hint') { close(); return; }
             // 触屏没有 hover：点一下开、再点一下关。
@@ -146,5 +163,6 @@
     global.addEventListener('resize', close);
 
     // 供测试与将来的程序化调用；也方便在控制台里确认这份基座真的加载了。
-    global.WBHover = { open: open, close: close, get current() { return current; } };
-})(window);
+    // 共享声明的 current 写作 Element，实际暴露的是内部状态对象；只在赋值处收窄，运行期不变。
+    global.WBHover = { open: open, close: close, get current() { return current; } } as unknown as WBHoverApi;
+})(window as WBUIGlobalHost);

@@ -11,7 +11,7 @@
  * 形态：插进去的是**真 <img> 标签**（不是 figure 附件）。服务端的正文白名单认识 img，
  * 而 table / details / hr 那几类要走附件形态是它们自己的渲染需要，与图片无关。
  */
-(function () {
+(function (): void {
     'use strict';
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
@@ -26,13 +26,13 @@
             if (!editor) {
                 return;
             }
-            var WBUI = window.WBUI;
+            var WBUI = window.WBUI as WBUIRuntime | undefined;
             if (!WBUI || typeof WBUI.openMediaPicker !== 'function') {
                 // 控件基座没加载（partials/ui_scripts.html）时静默返回：
                 // 这里弹提示的收益低于"点了没反应"的可疑度，缺基座是装配问题、不是用户操作问题。
                 return;
             }
-            WBUI.openMediaPicker(function (url) {
+            WBUI.openMediaPicker!(function (url) {
                 if (!url) {
                     return; // 用户取消
                 }
@@ -44,7 +44,8 @@
     // Trix 把 <img> 当附件：没有 src、也没有文件的附件会渲染成一块空占位，保存下来就是坏 HTML。
     // 这里兜底移除它 —— 正常插入（带 src）不受影响，也不会误伤拖入文件的那条路径（file 非空）。
     document.addEventListener('trix-attachment-add', function (event) {
-        var att = event.attachment;
+        // Trix 把属性直接挂在事件对象上（createEvent 里 extend.call(event, attributes)），不是 detail。
+        var att = (event as Event & { attachment?: RichTrixAttachment }).attachment;
         if (!att || att.file) {
             return;
         }

@@ -1,12 +1,14 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function(global) {
   "use strict";
-  if (global.__wpSiteUserReady || !global.WPSiteData || !global.WBUI?.writeBase) return;
+  var siteData = global.WPSiteData;
+  var runtime = global.WBUI;
+  if (global.__wpSiteUserReady || !siteData || !runtime?.writeBase) return;
   var publicModes = ["login", "register", "forgot", "reset"];
   var privateModes = ["account", "profile", "preference", "password", "sessions"];
-  var pendingPrivate = /* @__PURE__ */ new Map(), sessionChange;
+  var pendingPrivate = /* @__PURE__ */ new Map(), sessionChange = null;
   function owner(node) {
-    return node?.closest?.("[data-user-form]");
+    return node?.closest?.("[data-user-form]") || null;
   }
   function writeText(root, selector, value) {
     var node = root.querySelector(selector);
@@ -20,7 +22,7 @@
   function enable(root) {
     var blocked = !root._userReady || root._userChecking || !root._userPreviewState && !global.WPSiteSession?.csrfToken || root._userPreviewState === "loading" || root._userPreviewState === "submitting";
     root.querySelectorAll("[data-user-fields]").forEach(function(fieldset) {
-      var mode = fieldset.closest("[data-user-section]")?.getAttribute("data-user-section");
+      var mode = fieldset.closest("[data-user-section]")?.getAttribute("data-user-section") || "";
       fieldset.disabled = !!blocked || privateModes.includes(mode) && (!root._userAuthenticated || ["profile", "preference"].includes(mode) && !root._userAccountReady);
     });
   }
@@ -37,7 +39,7 @@
     }
     node.setAttribute("data-site-read", "/api/site/user/" + endpoint);
     node.setAttribute("data-site-view", view);
-    var current = { work: global.WPSiteData.refresh(node) };
+    var current = { work: siteData.refresh(node) };
     pendingPrivate.set(endpoint, current);
     current.work.finally(function() {
       if (pendingPrivate.get(endpoint) === current) pendingPrivate.delete(endpoint);
@@ -47,7 +49,7 @@
     if (privateModes.indexOf(mode) >= 0 && !root._userAuthenticated) mode = "login";
     if (!root.querySelector('[data-user-section="' + mode + '"]')) return;
     root.setAttribute("data-user-active", mode);
-    var permitted = publicModes.indexOf(mode) >= 0 || root._userAuthenticated;
+    var permitted = publicModes.indexOf(mode) >= 0 || !!root._userAuthenticated;
     root.querySelectorAll("[data-user-section]").forEach(function(section) {
       section.hidden = !permitted || section.getAttribute("data-user-section") !== mode;
     });
@@ -66,7 +68,7 @@
   }
   function flowLabel(root, key) {
     var node = root.querySelector('[data-user-flow-label="' + key + '"]');
-    return node ? node.textContent : "";
+    return node ? node.textContent || "" : "";
   }
   function registerStep(root, verification, focus = true) {
     var entry = root.querySelector("[data-user-register-entry]");
@@ -126,16 +128,16 @@
       root._userAfterLogin = login && root === source;
       delete root._userPendingPart;
       if (root._userAuthenticated) forgetPrivate(root);
-      show(root, root.getAttribute("data-user-active") || root.getAttribute("data-user-form"), false);
+      show(root, root.getAttribute("data-user-active") || root.getAttribute("data-user-form") || "", false);
       enable(root);
     });
     var busy = global.document.querySelector('[data-site-read="/api/site/user/session"][aria-busy="true"]');
-    var previous = busy ? global.WPSiteData.refresh(source) : Promise.resolve();
+    var previous = busy ? siteData.refresh(source) : Promise.resolve();
     previous.then(function() {
       if (sessionChange !== change) return;
       sessionChange = null;
       roots.forEach(function(root) {
-        global.WPSiteData.refresh(root);
+        siteData.refresh(root);
       });
     });
   }
@@ -151,7 +153,7 @@
     delete root._userAfterLogin;
     root._userChecking = typeof data?.authenticated !== "boolean" || !root._userPreviewState && !global.WPSiteSession?.csrfToken;
     root._userReady = !root._userChecking;
-    var authenticated = root._userReady && data.authenticated;
+    var authenticated = !!root._userReady && !!data.authenticated;
     if (!authenticated && root._userAuthenticated) forgetPrivate(root);
     root._userAuthenticated = authenticated;
     var mode = root.getAttribute("data-user-active") || root.getAttribute("data-user-form") || "login";
@@ -187,13 +189,13 @@
     }
     if (!root._userPreviewState) notice(root, root._userNotice || "");
     var retry = root.querySelector("[data-user-retry]");
-    if (retry) retry.hidden = root._userReady;
+    if (retry) retry.hidden = !!root._userReady;
   }
   function renderAccount(node, data) {
     var root = owner(node);
     if (!root?._userAuthenticated || !node.hasAttribute("data-site-read") || pendingPrivate.get("account")?.obsolete || !data) return;
     root.querySelectorAll("[data-user-value]").forEach(function(target) {
-      var key = target.getAttribute("data-user-value"), value = data[key];
+      var key = target.getAttribute("data-user-value") || "", value = data[key];
       if (key === "displayName") value = data.displayName || data.nickname || data.username;
       if (key === "registeredAt" || key === "lastLoginTime") value = time(value);
       target.textContent = value == null ? "" : String(value);
@@ -205,9 +207,10 @@
     enable(root);
   }
   function renderDevices(node, devices) {
-    var root = owner(node), host = root && root.querySelector("[data-user-devices]");
+    const root = owner(node);
+    const host = root && root.querySelector("[data-user-devices]");
     if (!host || !root._userAuthenticated || !node.hasAttribute("data-site-read") || pendingPrivate.get("sessions")?.obsolete || !Array.isArray(devices)) return;
-    var list = host.querySelector("[data-user-device-list]"), template = host.querySelector("template[data-user-device]");
+    const list = host.querySelector("[data-user-device-list]"), template = host.querySelector("template[data-user-device]");
     if (!list || !template) return;
     list.replaceChildren();
     devices.forEach(function(device) {
@@ -224,15 +227,21 @@
     enable(root);
     if (devices.length) list.dispatchEvent(new CustomEvent("wb:rescan", { bubbles: true, detail: { el: list } }));
   }
-  global.WPSiteData.register("userSession", renderSession);
-  global.WPSiteData.register("userAccount", renderAccount);
-  global.WPSiteData.register("userDevices", renderDevices);
+  siteData.register("userSession", function(node, data) {
+    renderSession(node, data);
+  });
+  siteData.register("userAccount", function(node, data) {
+    renderAccount(node, data);
+  });
+  siteData.register("userDevices", function(node, data) {
+    renderDevices(node, data);
+  });
   function previewLabel(root, state) {
     var label = root.querySelector('[data-user-preview-label="' + state + '"]');
-    return label ? label.textContent : "";
+    return label ? label.textContent || "" : "";
   }
   function applyPreviewState(root) {
-    var state = root._userPreviewState, mode = root.getAttribute("data-user-active");
+    var state = root._userPreviewState || "", mode = root.getAttribute("data-user-active") || "";
     root.setAttribute("data-user-state", state);
     var section = root.querySelector('[data-user-section="' + mode + '"]');
     var globalStatus = root.querySelector("[data-site-status]");
@@ -285,7 +294,8 @@
     };
   }
   var previewStates = ["default", "loading", "empty", "unauthenticated", "validation-error", "service-error", "submitting", "success", "forbidden"];
-  global.WPSiteData.registerPreview("userSession", function(root, state) {
+  siteData.registerPreview("userSession", function(rawRoot, state) {
+    var root = rawRoot;
     root._userPreviewState = state;
     var mode = root.getAttribute("data-user-active") || root.getAttribute("data-user-form") || "account";
     if (!root._userReady && state === "success") {
@@ -295,37 +305,39 @@
     renderSession(root, { authenticated: state !== "unauthenticated" && state !== "forbidden" && (state === "success" || privateModes.indexOf(mode) >= 0) });
     applyPreviewState(root);
   }, previewStates);
-  global.WPSiteData.registerPreview("userAccount", function(node, state) {
+  siteData.registerPreview("userAccount", function(node, state) {
     renderAccount(node, previewAccount(state === "empty"));
   }, previewStates);
-  global.WPSiteData.registerPreview("userDevices", function(node, state) {
+  siteData.registerPreview("userDevices", function(node, state) {
     renderDevices(node, state === "empty" ? [] : [
       { id: "preview-current-device", current: true, userAgent: "Desktop · Preview", ip: "192.0.2.10", location: "", lastActiveAt: 17145216e5, createdAt: 17145216e5 },
       { id: "preview-other-device", current: false, userAgent: "Mobile · Preview", ip: "192.0.2.20", location: "", lastActiveAt: 17145216e5, createdAt: 17145216e5 }
     ]);
   }, previewStates);
   global.document.addEventListener("click", function(event) {
-    var retry = event.target.closest("[data-user-retry]");
+    var target = event.target;
+    var retry = target.closest("[data-user-retry]");
     if (retry) {
       var retryRoot = owner(retry);
-      if (retryRoot) global.WPSiteData.refresh(retryRoot);
+      if (retryRoot) siteData.refresh(retryRoot);
       return;
     }
-    var step = event.target.closest("[data-user-register-step]");
+    var step = target.closest("[data-user-register-step]");
     if (step) {
       var stepRoot = owner(step);
       if (stepRoot) registerStep(stepRoot, step.getAttribute("data-user-register-step") === "verify");
       return;
     }
-    var button = event.target.closest("[data-user-mode]"), root = owner(button);
+    var button = target.closest("[data-user-mode]"), root = owner(button);
     if (root) {
       delete root._userAfterLogin;
       delete root._userPendingPart;
       notice(root, "");
-      show(root, button.getAttribute("data-user-mode"), true);
+      show(root, button.getAttribute("data-user-mode") || "", true);
     }
   });
   global.document.addEventListener("site:data:error", function(event) {
+    var e = event;
     var root = owner(event.target);
     if (!root || sessionChange) return;
     if (event.target !== root) {
@@ -336,7 +348,7 @@
       delete root._userAfterLogin;
       delete root._userPendingPart;
     }
-    writeText(root, "[data-site-status]", event.detail?.message);
+    writeText(root, "[data-site-status]", e.detail?.message);
     root.querySelector("[data-site-status]")?.setAttribute("data-tone", "error");
     var retry = root.querySelector("[data-user-retry]");
     if (retry) retry.hidden = false;
@@ -352,12 +364,13 @@
     if (form.matches?.("form[data-user-flow]") && owner(form) && !form.hasAttribute("aria-busy")) form._userSentEdit = form._userEdit;
   }, true);
   global.document.addEventListener("site:action", function(event) {
-    var root = owner(event.target), detail = event.detail;
+    var e = event;
+    var root = owner(event.target), detail = e.detail;
     if (!root || !detail || root.getAttribute("data-component-instance") !== detail.instanceId || publicModes.concat(privateModes).indexOf(detail.part) < 0) return;
     if (privateModes.indexOf(detail.part) >= 0 && !root._userAuthenticated && !root._userPreviewState) {
       root._userPendingPart = detail.part;
       show(root, root.getAttribute("data-user-active") || "login", false);
-      global.WPSiteData.refresh(root);
+      siteData.refresh(root);
       return;
     }
     show(root, detail.part, false);
@@ -366,7 +379,9 @@
   });
   function carryEmail(form, target) {
     var email = target?.querySelector('[name="email"]');
-    if (email && !target.hasAttribute("data-user-dirty") && form._userEdit === form._userSentEdit) email.value = form.querySelector('[name="email"]').value;
+    if (email && !target.hasAttribute("data-user-dirty") && form._userEdit === form._userSentEdit) {
+      email.value = form.querySelector('[name="email"]').value;
+    }
   }
   global.document.addEventListener("write:success", function(event) {
     var form = event.target, root = owner(form);
@@ -381,13 +396,14 @@
       case "login":
         confirmSession(root, visible);
         break;
-      case "register":
+      case "register": {
         var queued = receipt.getAttribute("data-user-mail-queued");
         if (queued !== "true" && queued !== "false") return;
         carryEmail(form, root.querySelector("[data-user-register-resend]"));
         registerStep(root, true, visible);
         if (visible) notice(root, flowLabel(root, queued === "true" ? "activation-sent" : "activation-mail-failed"));
         break;
+      }
       case "activate":
         registerStep(root, false);
         if (visible) {
@@ -398,7 +414,7 @@
       case "resend":
         if (visible) notice(root, flowLabel(root, "activation-sent"));
         break;
-      case "forgot":
+      case "forgot": {
         var reset = root.querySelector('[data-user-section="reset"] form');
         carryEmail(form, reset);
         if (visible) {
@@ -407,26 +423,28 @@
           notice(root, flowLabel(root, "reset-sent"));
         }
         break;
+      }
       case "reset":
       case "logout":
       case "password":
         if (visible) {
           show(root, "login", false);
-          notice(root, receipt.textContent.trim());
+          notice(root, (receipt.textContent || "").trim());
         }
         confirmSession(root, false);
         break;
       case "profile":
       case "preference":
       case "revoke":
-      case "revoke-others":
-        var devices = ["revoke", "revoke-others"].includes(flow);
+      case "revoke-others": {
+        var devices = ["revoke", "revoke-others"].includes(flow || "");
         var prior = pendingPrivate.get(devices ? "sessions" : "account");
         if (prior) prior.obsolete = true;
         if (form._userEdit === form._userSentEdit) form.removeAttribute("data-user-dirty");
-        var active = root.getAttribute("data-user-active");
+        var active = root.getAttribute("data-user-active") || "";
         if (root._userAuthenticated && (devices ? active === "sessions" : ["account", "profile", "preference"].includes(active))) show(root, active, false);
         return;
+      }
       default:
         return;
     }

@@ -79,10 +79,11 @@
     });
   }
   function renderAttach(root) {
-    var box = attachOf(root);
-    if (!box) {
+    var found = attachOf(root);
+    if (!found) {
       return;
     }
+    var box = found;
     var list = imagesOf(root);
     box.textContent = "";
     if (!list.length) {
@@ -105,7 +106,7 @@
       del.type = "button";
       del.className = "ai-fab-chip-del";
       del.setAttribute("aria-label", root.getAttribute("data-image-remove-label") || "");
-      del.title = del.getAttribute("aria-label");
+      del.title = del.getAttribute("aria-label") || "";
       del.textContent = "✕";
       del.addEventListener("click", function() {
         var next = imagesOf(root).slice();
@@ -211,7 +212,9 @@
     global.fetch(url, { headers: { "Accept": "application/json" } }).then(function(resp) {
       return resp.ok ? resp.json() : null;
     }).then(function(body) {
-      var items = body && body.data && body.data.items;
+      var record = body && typeof body === "object" ? body : null;
+      var raw = record && record.data && Array.isArray(record.data.items) ? record.data.items : null;
+      var items = raw ? raw.map(historyItemOf).filter(notNull) : null;
       if (!items || !items.length) {
         return;
       }
@@ -291,6 +294,37 @@
       scroller.scrollTop = scroller.scrollHeight;
     }
   }
+  function strOf(value) {
+    return typeof value === "string" ? value : "";
+  }
+  function chunkOf(value) {
+    if (!value || typeof value !== "object") {
+      return null;
+    }
+    var record = value;
+    return {
+      kind: strOf(record["kind"]),
+      text: strOf(record["text"]),
+      answer: strOf(record["answer"]),
+      note: strOf(record["note"])
+    };
+  }
+  function notNull(value) {
+    return value !== null;
+  }
+  function historyItemOf(value) {
+    if (!value || typeof value !== "object") {
+      return null;
+    }
+    var record = value;
+    var labels = record["imageLabels"];
+    return {
+      role: strOf(record["role"]),
+      text: strOf(record["text"]),
+      reasoning: strOf(record["reasoning"]),
+      imageLabels: Array.isArray(labels) ? labels.map(strOf) : null
+    };
+  }
   function handleChunk(root, chunk, cur) {
     var answer = cur.answer;
     switch (chunk.kind) {
@@ -356,7 +390,10 @@
             continue;
           }
           try {
-            handleChunk(root, JSON.parse(payload), cur);
+            var chunk = chunkOf(JSON.parse(payload));
+            if (chunk) {
+              handleChunk(root, chunk, cur);
+            }
           } catch (e) {
           }
         }
@@ -366,10 +403,11 @@
     return pump();
   }
   function ask(root) {
-    var input = inputOf(root);
-    if (!input) {
+    var found = inputOf(root);
+    if (!found) {
       return;
     }
+    var input = found;
     var text = input.value.trim();
     if (!text) {
       return;
@@ -383,6 +421,7 @@
     if (!cur) {
       return;
     }
+    var turn = cur;
     if (root.hasAttribute("data-ai-fab-dock")) {
       root.classList.add("is-asking");
       try {
@@ -415,7 +454,7 @@
       input.focus();
     }
     function fail(msg) {
-      var answer = cur.answer;
+      var answer = turn.answer;
       if (answer) {
         var p = document.createElement("p");
         p.className = "ai-fab-error";
@@ -440,9 +479,9 @@
       if (!resp.ok || !resp.body) {
         throw new Error("bad status");
       }
-      return readStream(root, resp.body.getReader(), finish, cur);
+      return readStream(root, resp.body.getReader(), finish, turn);
     }).catch(function(err) {
-      if (err && err.name === "AbortError") {
+      if (err instanceof Error && err.name === "AbortError") {
         finish();
         return;
       }
@@ -450,7 +489,8 @@
       finish();
     });
   }
-  global.WBUI.register(function(scope) {
+  var WBUI = global.WBUI || (global.WBUI = {});
+  WBUI.register(function(scope) {
     var roots = (scope || global.document).querySelectorAll("[data-ai-fab]");
     Array.prototype.forEach.call(roots, function(root) {
       if (root.getAttribute("data-ai-fab-ready") === "1") {
@@ -533,13 +573,14 @@
       var pick = pickOf(root);
       var file = fileOf(root);
       if (pick && file) {
+        var fileInput = file;
         pick.addEventListener("click", function(e) {
           e.preventDefault();
-          file.click();
+          fileInput.click();
         });
-        file.addEventListener("change", function() {
-          addImageFiles(root, file.files);
-          file.value = "";
+        fileInput.addEventListener("change", function() {
+          addImageFiles(root, fileInput.files);
+          fileInput.value = "";
         });
       }
       var input = inputOf(root);

@@ -2,6 +2,12 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+// vm 沙箱没有浏览器全局。业务代码用 instanceof 收窄事件目标，浏览器里这些
+// 构造函数恒存在；桩必须提供同名构造函数并让表单桩继承它，否则脚本一进
+// 处理器就 ReferenceError —— 那是夹具失真，不是行为回归。
+class Element {}
+class HTMLFormElement extends Element {}
+function formNode(attrs={}) { return Object.setPrototypeOf(node(attrs), HTMLFormElement.prototype); }
 function node(attrs={}) {
  const values={...attrs},classes=new Set();
  return {value:'',textContent:'',hidden:false,disabled:false,classes,
@@ -18,7 +24,7 @@ function env() {
  const views={},previews={},events={},actions=[],refreshed=[],scans=[];
  const document={activeElement:null,addEventListener:(name,fn)=>{events[name]=fn;},querySelectorAll:()=>[],dispatchEvent:e=>scans.push(e)};
  const window={document,WPSiteSession:{csrfToken:'ready'},WPSiteActions:{run:(form,key)=>actions.push({form,key})},crypto:{randomUUID:()=> 'generated-request'},WPSiteData:{register:(name,fn)=>{views[name]=fn;},registerPreview:(name,fn)=>{previews[name]=fn;},refresh:r=>refreshed.push(r)}};
- vm.runInNewContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),{window,CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}}});
+ vm.runInNewContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),{window,Element,HTMLFormElement,CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}}});
  return {window,views,previews,events,actions,document,refreshed,scans};
 }
 function cartRoot() {
@@ -58,7 +64,7 @@ test('令牌就绪后才能提交，重新读取不轮换正在使用的请求�
  key.value='already-entered';e.views.cartState(root);assert.equal(key.value,'already-entered');
 });
 test('仅本表单的新鲜 Jet 回执可完成结算，同一工程的购物车和数量才刷新',async()=>{
- const e=env(),fields=node(),qty=node(),result={childElementCount:0,hidden:true},source=node({'data-project-id':'a'}),form=node({'data-cart-operation':'checkout'});
+ const e=env(),fields=node(),qty=node(),result={childElementCount:0,hidden:true},source=node({'data-project-id':'a'}),form=formNode({'data-cart-operation':'checkout'});
  form.closest=()=>source;form.matches=s=>s==='form[data-cart-operation]';form.querySelector=s=>({'[data-cart-result]':result,'[data-component-part="checkout"]':fields,'.sky-cart-qty-input':qty})[s];
  const readers=[['a','cart'],['a','cartCount'],['a','cartState'],['b','cart']].map(([project,view])=>node({'data-project-id':project,'data-site-view':view}));e.document.querySelectorAll=()=>readers;
  const success=()=>e.events['write:success']({target:form});success();assert.equal(fields.disabled,false);
@@ -67,7 +73,7 @@ test('仅本表单的新鲜 Jet 回执可完成结算，同一工程的购物车
  assert.equal(fields.disabled,true);assert.equal(fields.hidden,true);assert.equal(result.hidden,false);assert.deepEqual(e.refreshed,readers.slice(0,2));assert.deepEqual(e.actions,[{form,key:'success'}]);
 });
 test('数量回执只确认发起表单提交时的值，不冲掉等待期间新编辑的数量',()=>{
- const e=env(),input=node({'data-cart-dirty':''}),receipt=node({'data-cart-receipt':'quantity'}),source=node({'data-project-id':'p'}),form=node({'data-cart-operation':'quantity'});
+ const e=env(),input=node({'data-cart-dirty':''}),receipt=node({'data-cart-receipt':'quantity'}),source=node({'data-project-id':'p'}),form=formNode({'data-cart-operation':'quantity'});
  receipt.matches=()=>true;const result={childElementCount:1,firstElementChild:receipt};form.matches=()=>true;form.closest=()=>source;form.querySelector=s=>s==='[data-cart-result]'?result:input;
  input.value='3';e.events.submit({target:form});input.value='4';e.events['write:success']({target:form});assert.equal(input.hasAttribute('data-cart-dirty'),true);
  e.events.submit({target:form});result.firstElementChild={...receipt};e.events['write:success']({target:form});assert.equal(input.hasAttribute('data-cart-dirty'),false);
@@ -75,7 +81,7 @@ test('数量回执只确认发起表单提交时的值，不冲掉等待期间�
 test('模拟预览展示示例与错误，不生成请求键、发送读取或触发成功动作',()=>{
  const e=env(),c=cartRoot();e.window.WPSitePreview={active:true};e.window.WPSiteSession=null;e.previews.cart(c.root,'out-of-stock');
  assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'缺货');e.previews.cart(c.root,'empty');assert.equal(c.rows.length,0);
- const status=node(),result=node(),key=node(),root={querySelector:s=>({'[data-write-status]':status,'[data-checkout-result]':result,'[name="requestId"]':key})[s],querySelectorAll:s=>s==='[data-write-status]'?[status]:s==='[data-checkout-result]'?[result]:[]};
+ const status=node(),result=node(),key=node(),root=Object.setPrototypeOf({querySelector:s=>({'[data-write-status]':status,'[data-checkout-result]':result,'[name="requestId"]':key})[s],querySelectorAll:s=>s==='[data-write-status]'?[status]:s==='[data-checkout-result]'?[result]:[]},HTMLFormElement.prototype);
  e.previews.cartState(root,'validation-error');assert.match(status.textContent,/检查必填/);e.previews.cartState(root,'success');assert.match(result.textContent,/PREVIEW-ORDER/);
  e.events['write:success']({target:root});assert.equal(key.value,'');assert.equal(e.refreshed.length,0);assert.equal(e.actions.length,0);
 });

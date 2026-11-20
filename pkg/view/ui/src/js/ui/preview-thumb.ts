@@ -11,16 +11,16 @@
  * 视口宽度由模板给（data-preview-viewport），默认 1440 —— 与「桌面」验收视口一致
  * （AGENTS.md 的三条视口之一）。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
     var DEFAULT_VIEWPORT = 1440;
     var DEFAULT_HEIGHT = 900;
 
-    function scaleOf(root) {
-        var viewport = parseFloat(root.getAttribute('data-preview-viewport')) || DEFAULT_VIEWPORT;
+    function scaleOf(root: HTMLElement): number {
+        var viewport = parseFloat(root.getAttribute('data-preview-viewport') || '') || DEFAULT_VIEWPORT;
         var avail = root.clientWidth;
         if (!avail || viewport <= 0) {
             return 1; // 隐藏中（display:none 时 clientWidth 为 0）—— 先按 1 渲染，显示后再扫一次
@@ -28,14 +28,14 @@
         return Math.min(1, avail / viewport);
     }
 
-    function apply(root) {
+    function apply(root: HTMLElement) {
         var scale = scaleOf(root);
         root.style.setProperty('--preview-scale', String(scale));
         // 容器高度由 CSS 的 aspect-ratio 从「视口宽 / 视口高」直接得到：
         // 高度 = 容器宽 × 视口高 / 视口宽，与 scale 无关，所以 iframe 加载前后、
         // 甚至脚本尚未运行时，占位尺寸都一致（不需要 JS 先量一遍写死高度）。
-        var viewport = parseFloat(root.getAttribute('data-preview-viewport')) || DEFAULT_VIEWPORT;
-        var height = parseFloat(root.getAttribute('data-preview-height')) || DEFAULT_HEIGHT;
+        var viewport = parseFloat(root.getAttribute('data-preview-viewport') || '') || DEFAULT_VIEWPORT;
+        var height = parseFloat(root.getAttribute('data-preview-height') || '') || DEFAULT_HEIGHT;
         root.style.setProperty('--preview-aspect', viewport + ' / ' + height);
     }
 
@@ -56,4 +56,4 @@
             }
         });
     });
-})(window);
+})(window as WBUIGlobalHost);

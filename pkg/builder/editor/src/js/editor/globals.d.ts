@@ -10,24 +10,49 @@ interface WBUIGlobal {
     register(init: (root: ParentNode) => void): void;
     /** 文档就绪后执行；已就绪则立即执行。 */
     ready(fn: () => void): void;
-    /** 重扫子树里的控件。 */
-    scan(root?: ParentNode): void;
+    /** 重扫子树里的控件；返回本次初始化失败的控件错误（调用方可就地提示）。 */
+    scan(root?: ParentNode): unknown[];
     /** 忙碌态包装：返回恢复函数。 */
     busy(btn: HTMLElement, opts?: { text?: string; disabled?: boolean }): () => void;
     /** 确认框。 */
     confirm(message: string, onOk: () => void, opts?: Record<string, unknown>): void;
     /** 控件表。 */
     controls: Array<unknown>;
+    /** 确保图标库已加载（ui/icons-loader.js 提供）；已加载则立即兑现。 */
+    ensureIcons?: () => Promise<WPIconsGlobal | undefined>;
+    /** 下拉控件工厂（检查器字段用它，见 ui/select.js）。 */
+    select: {
+        create(
+            choices: Array<[string | number, string]>,
+            current: string,
+            opts?: { key?: string; label?: string; onChange?: (value: string) => void },
+        ): { root: HTMLElement };
+    };
     [key: string]: unknown;
 }
 
-/** 图标库（internal/templates/static/js/icons.js 注册，首次使用时加载）。 */
+/**
+ * 图标库（internal/templates/static/js/icons.js 注册，首次使用时加载）。
+ *
+ * 只声明编辑器真正消费的成员：多声明一个就多一处「工具以为图标库能做什么」
+ * 的猜测。索引签名保留是必要的 —— 图标库是外部资产，它的完整形状由
+ * internal/templates 维护，这里不该把它整个镜像一遍。
+ */
 interface WPIconsGlobal {
     /** 图标名清单。 */
     names: string[];
+    /** 分类键清单。 */
+    categories: string[];
     /** 取一个图标的 SVG 标记。 */
     svg(name: string, attrs?: Record<string, string>): string;
-    [key: string]: unknown;
+    /** 取一个图标的中文标签。 */
+    label(name: string): string;
+    /** 取图标所属分类键。 */
+    categoryOf(name: string): string;
+    /** 取分类的中文名。 */
+    categoryLabel(category: string): string;
+    /** 按分类 + 风格 + 关键词筛选图标名。 */
+    filter(category: string, style: string, keyword: string): string[];
 }
 
 /** idiomorph：DOM morphing 库（vendor）。 */

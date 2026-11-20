@@ -8,16 +8,43 @@
  * 不监听 htmx 事件、不读业务端点：扫描走 WBUI.register（index.js 的
  * MutationObserver 会把交换进来的新表单再次交给这里）。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
 
-    function setDisabled(box, disabled) {
+    // 可禁用控件：input / select / textarea / button / fieldset 天然带 disabled。
+    type Disableable = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement |
+        HTMLButtonElement | HTMLFieldSetElement;
+
+    // 条件字段的一份值快照；box 用于沿来源链继续向上求值。
+    interface ShowIfField {
+        value: string;
+        box: HTMLElement | null;
+    }
+
+    // 已初始化的表单：标记挂在元素上，避免重扫时叠出第二套监听。
+    interface ShowIfForm extends HTMLFormElement {
+        /** 是否已登记 input / change 监听。 */
+        __showifBound?: boolean;
+        /** 去重用的键（同一张表单只增强一次）。 */
+        __showifKey?: string;
+    }
+
+    function isDisableable(el: Element): el is Disableable {
+        return el instanceof HTMLInputElement || el instanceof HTMLSelectElement ||
+            el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement ||
+            el instanceof HTMLFieldSetElement;
+    }
+
+    function setDisabled(box: Element, disabled: boolean) {
         WBUI.each(WBUI.$$('input, select, textarea, button', box), function (input) {
+            if (!isDisableable(input)) { return; }
             if (disabled) {
-                if (!input.hasAttribute('data-showif-lock')) { input.setAttribute('data-showif-lock', input.disabled ? '1' : '0'); }
+                if (!input.hasAttribute('data-showif-lock')) {
+                    input.setAttribute('data-showif-lock', input.disabled ? '1' : '0');
+                }
                 input.disabled = true;
             } else if (input.hasAttribute('data-showif-lock')) {
                 input.disabled = input.getAttribute('data-showif-lock') === '1';
@@ -26,22 +53,40 @@
         });
     }
 
-    function evaluate(form) {
+    /** 读取表单控件的名字、当前值与禁用态；不是表单控件时返回 null。 */
+    function controlOf(el: Element): { name: string; type: string; value: string; checked: boolean; disabled: boolean } | null {
+        if (el instanceof HTMLInputElement) {
+            return { name: el.name, type: el.type, value: el.value, checked: el.checked, disabled: el.disabled };
+        }
+        if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) {
+            return { name: el.name, type: el.type, value: el.value || '', checked: false, disabled: el.disabled };
+        }
+        return null;
+    }
+
+    function evaluate(form: HTMLFormElement) {
         // 保留前一轮因条件收起的输入值；控件本来就不可用时，不能作为条件来源。
-        var fields = new Map();
-        WBUI.each(form.elements, function (el) {
-            if (!el.name || (el.disabled && el.getAttribute('data-showif-lock') !== '0')) { return; }
-            var field = fields.get(el.name);
+        var fields = new Map<string, ShowIfField>();
+        WBUI.each(Array.from(form.elements), function (el) {
+            var control = controlOf(el);
+            if (!control || !control.name) { return; }
+            // 禁用控件不能作为条件来源（锁标记是 showif 自己临时禁用的，仍要参与）。
+            // 判据对所有控件类型一致：曾经只对 input 判，select/textarea 会被误收。
+            if (control.disabled && el.getAttribute('data-showif-lock') !== '0') { return; }
+            var field = fields.get(control.name);
             if (!field) {
-                field = { value: '', box: el.closest('[data-show-if-field]') };
-                fields.set(el.name, field);
+                field = { value: '', box: el.closest<HTMLElement>('[data-show-if-field]') };
+                fields.set(control.name, field);
             }
-            if ((el.type !== 'radio' && el.type !== 'checkbox') || el.checked) { field.value = el.value; }
+            if ((control.type !== 'radio' && control.type !== 'checkbox') || control.checked) {
+                field.value = control.value;
+            }
         });
         // 每个条件沿自己的来源链求值，不读取刚更新的 hidden/disabled，和字段顺序无关。
-        function enabled(box) {
+        function enabled(start: Element): boolean {
+            var box: Element | null = start;
             for (var depth = 0; box; depth++) {
-                var source = fields.get(box.getAttribute('data-show-if-field'));
+                var source = fields.get(box.getAttribute('data-show-if-field') || '');
                 if (!source || depth >= fields.size || source.value !== (box.getAttribute('data-show-if-value') || '')) { return false; }
                 box = source.box;
             }
@@ -54,7 +99,7 @@
         });
     }
 
-    function enhance(form) {
+    function enhance(form: ShowIfForm) {
         if (form.__showifBound) { return evaluate(form); }
         form.__showifBound = true;
         form.addEventListener('input', function () { evaluate(form); });
@@ -63,11 +108,15 @@
     }
 
     WBUI.register(function (scope) {
-        var forms = {};
+        // 用 Map 按表单元素去重；键只用于兼容旧实现的稳定标识。
+        var forms = new Map<string, ShowIfForm>();
         WBUI.each(WBUI.$$('[data-show-if-field]', scope || document), function (box) {
-            var form = box.closest('form');
-            if (form) { forms[form.__showifKey || (form.__showifKey = 'f' + Math.random().toString(36).slice(2))] = form; }
+            var form = box.closest<ShowIfForm>('form');
+            if (form) {
+                if (!form.__showifKey) { form.__showifKey = 'f' + Math.random().toString(36).slice(2); }
+                forms.set(form.__showifKey, form);
+            }
         });
-        WBUI.each(Object.keys(forms), function (key) { enhance(forms[key]); });
+        forms.forEach(function (form) { enhance(form); });
     });
-})(window);
+})(window as WBUIGlobalHost);

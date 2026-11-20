@@ -118,7 +118,7 @@ func TestAspectRatioPlaceholders(t *testing.T) {
 }
 
 func TestPreviewZoomUsesNativeDialog(t *testing.T) {
-	js := readUIAsset(t, "js/ui/preview-zoom.js")
+	js := sourceTextOf(t, "js/ui/preview-zoom.js")
 	for _, want := range []string{
 		"document.createElement('dialog')",
 		"showModal()",
@@ -142,11 +142,7 @@ func TestPreviewZoomUsesNativeDialog(t *testing.T) {
 }
 
 func TestMediaThumbnailsUseNativeLazyLoading(t *testing.T) {
-	js, err := AssetFile("js/media-admin.js")
-	if err != nil {
-		t.Fatalf("读取 media-admin.js 失败: %v", err)
-	}
-	src := string(js)
+	src := sourceTextOf(t, "js/media-admin.js")
 	if !strings.Contains(src, "img.loading = 'lazy'") {
 		t.Error("media-admin.js 的动态缩略图没有设置原生懒加载")
 	}

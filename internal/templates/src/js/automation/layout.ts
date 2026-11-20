@@ -15,6 +15,21 @@
 // 环与不可达节点都会被兜住：环里的节点在 BFS 里已经访问过就跳过；不可达节点放进
 // 最后一层（它们在图校验里会被拒，但画布不该因为一份坏图就不渲染）。
 
+/** 坐标。 */
+export interface AutoPoint {
+    x: number;
+    y: number;
+}
+
+/** 布局用的节点（只读本文件关心的字段）。 */
+export interface AutoLayoutNode {
+    key: string;
+    out?: Record<string, string>;
+    next?: string;
+    yes?: string;
+    no?: string;
+}
+
 /** COL_W 一层横向宽度、ROW_H 同层纵向间距（与 CSS 里节点尺寸配套）。 */
 export var COL_W = 220;
 export var ROW_H = 120;
@@ -24,30 +39,34 @@ export var START_Y = 40;
 /**
  * layout 计算节点坐标。
  *
- * @param {Array}  nodes 节点数组（每项至少 {key, out}；v1 的 next/yes/no 也认）
- * @param {string} entry 入口 key
- * @param {object} existing 已有坐标 {key: {x,y}}；**这些键的位置不被覆盖**
- * @returns {object} {key: {x, y}}（含所有节点）
+ * @param nodes 节点数组（每项至少 {key, out}；v1 的 next/yes/no 也认）
+ * @param entry 入口 key
+ * @param existing 已有坐标 {key: {x,y}}；**这些键的位置不被覆盖**
+ * @returns {key: {x, y}}（含所有节点）
  */
-export function layout(nodes, entry, existing) {
-    var pos = {};
+export function layout(
+    nodes: AutoLayoutNode[] | null | undefined,
+    entry: string | null | undefined,
+    existing: Record<string, AutoPoint> | null | undefined
+): Record<string, AutoPoint> {
+    var pos: Record<string, AutoPoint> = {};
     var keep = existing || {};
     var list = nodes || [];
 
-    var byKey = {};
+    var byKey: Record<string, AutoLayoutNode> = {};
     for (var i = 0; i < list.length; i++) {
         byKey[list[i].key] = list[i];
     }
 
     // 1) BFS 分层：层号来自最短跳数。
-    var depth = {};
-    var queue = [];
+    var depth: Record<string, number> = {};
+    var queue: string[] = [];
     if (entry && byKey[entry]) {
         depth[entry] = 0;
         queue.push(entry);
     }
     while (queue.length) {
-        var cur = queue.shift();
+        var cur = queue.shift()!;
         var targets = edgesOf(byKey[cur]);
         for (var t = 0; t < targets.length; t++) {
             var to = targets[t];
@@ -73,7 +92,7 @@ export function layout(nodes, entry, existing) {
         if (depth[a] !== depth[b]) { return depth[a] - depth[b]; }
         return a < b ? -1 : (a > b ? 1 : 0);
     });
-    var rowInLayer = {};
+    var rowInLayer: Record<number, number> = {};
     for (var s = 0; s < keys.length; s++) {
         var key = keys[s];
         var layer = depth[key];
@@ -90,12 +109,12 @@ export function layout(nodes, entry, existing) {
 }
 
 /** edgesOf 一个节点的出边目标（v2 的 out 优先，v1 的扁平字段兜底）。 */
-function edgesOf(node) {
+function edgesOf(node: AutoLayoutNode | undefined): string[] {
     if (!node) { return []; }
-    var out = [];
+    var out: string[] = [];
     if (node.out && typeof node.out === 'object') {
         Object.keys(node.out).forEach(function (k) {
-            if (node.out[k]) { out.push(node.out[k]); }
+            if (node.out![k]) { out.push(node.out![k]); }
         });
     }
     if (!out.length) {

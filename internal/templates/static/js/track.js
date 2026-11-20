@@ -134,7 +134,7 @@
           platform: CLICK_IDS[i].platform,
           medium: CLICK_IDS[i].medium,
           campaign: CLICK_IDS[i].campaign,
-          value: q[CLICK_IDS[i].key]
+          value: q[CLICK_IDS[i].key] || ""
         };
         break;
       }
@@ -177,7 +177,7 @@
   function touch() {
     var sess = parseKV(readCookie(C_SESS));
     var hasSession = !!sess.e;
-    var pages = parseInt(sess.p, 10);
+    var pages = parseInt(sess.p || "", 10);
     if (isNaN(pages) || pages < 0) pages = 0;
     pages += 1;
     if (!sess.e) {
@@ -189,7 +189,7 @@
     sess.sc = screen.width + "x" + screen.height;
     writeCookie(C_SESS, buildKV({ e: sess.e, p: sess.p, st: sess.st, d: sess.d, sc: sess.sc }), 0);
     var vis = parseKV(readCookie(C_VIS));
-    var visits = parseInt(vis.n, 10);
+    var visits = parseInt(vis.n || "", 10);
     if (isNaN(visits) || visits < 0) visits = 0;
     if (!hasSession) visits += 1;
     if (!vis.f) vis.f = String(nowSec());

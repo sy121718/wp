@@ -10,6 +10,8 @@ var FALLBACK_OUTLETS = {
   end: []
 };
 var TERMINAL_TYPES = { end: true };
+var HISTORY_MERGE_MS = 300;
+var HISTORY_LIMIT = 100;
 function createState(opts) {
   var meta = opts || {};
   return {
@@ -55,8 +57,9 @@ function shallow(v) {
   if (!v || typeof v !== "object") {
     return dst;
   }
-  Object.keys(v).forEach(function(k) {
-    dst[k] = v[k];
+  var src = v;
+  Object.keys(src).forEach(function(k) {
+    dst[k] = src[k];
   });
   return dst;
 }
@@ -91,21 +94,28 @@ function snapshot(state) {
         key: n.key,
         type: n.type,
         params: shallow(n.params),
-        out: shallow(n.out),
+        out: shallowOut(n.out),
         x: n.x,
         y: n.y
       };
     })
   };
 }
+function shallowOut(v) {
+  var dst = {};
+  Object.keys(v).forEach(function(k) {
+    dst[k] = v[k];
+  });
+  return dst;
+}
 function pushHistory(state, kind) {
   var now = Date.now();
-  if (kind && kind === state.lastKind && now - state.lastStamp < 300) {
+  if (kind && kind === state.lastKind && now - state.lastStamp < HISTORY_MERGE_MS) {
     state.lastStamp = now;
     return;
   }
   state.past.push(snapshot(state));
-  if (state.past.length > 100) {
+  if (state.past.length > HISTORY_LIMIT) {
     state.past.shift();
   }
   state.future = [];
@@ -201,7 +211,7 @@ function connect(state, from, outlet, to) {
       return n;
     }
     changed = true;
-    var out = shallow(n.out);
+    var out = shallowOut(n.out);
     out[outlet] = to;
     return Object.assign({}, n, { out });
   });
@@ -217,7 +227,7 @@ function disconnect(state, from, outlet) {
       return n;
     }
     changed = true;
-    var out = shallow(n.out);
+    var out = shallowOut(n.out);
     delete out[outlet];
     return Object.assign({}, n, { out });
   });

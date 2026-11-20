@@ -64,11 +64,14 @@ function setup() {
     body.dispatchEvent = e => triggered.push(e.type);
     const selected = [];
     const self = { doc: { settings: {}, root: [] }, select: id => selected.push(id) };
-    const sandbox = vm.createContext({ document, window: {}, CustomEvent, console });
+    // Element 也要注入：来源用 `instanceof Element` 收窄事件目标，vm 里没有 DOM 全局。
+    const sandbox = vm.createContext({ document, window: {}, CustomEvent, Element, console });
     const source = fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8')
-        // 去掉 import：把依赖桩直接注入沙箱。
+        // 去掉 import：把依赖桩直接注入沙箱。产物导出是文末 `export { appPanelMethods };`
+        // 块，剥掉后剩 `const appPanelMethods` —— vm 顶层 const 不挂 context，改成 var。
         .replace(/^import[\s\S]*?;\n/m, '')
-        .replace('export const appPanelMethods', 'var appPanelMethods');
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
+        .replace(/^const\s+appPanelMethods\s*=/gm, 'var appPanelMethods =');
     sandbox.meta = {};
     sandbox.clone = v => v;
     sandbox.wbColorPicker = () => new Element('div');
@@ -81,7 +84,9 @@ test('打开检查面板只广播一次触发事件', () => {
     const e = setup();
     e.self.renderDiagnosticsPanel();
     assert.deepEqual(e.triggered, ['wb:diagnostics-panel']);
-    assert.equal(e.panelBody.__wbDiagBound, true);
+    // 绑定标记已改为模块内 WeakSet（不再挂在元素属性上）：以「监听只挂一次」的可观察结果为判据。
+    assert.equal((e.panelBody.events.click || []).length, 1);
+    assert.equal((e.run.events.click || []).length, 1);
 });
 
 test('点问题项复用既有节点选中，不重造选择器', () => {

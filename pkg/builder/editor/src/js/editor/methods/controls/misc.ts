@@ -1,7 +1,10 @@
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
 
 import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras } from '../../core.js';
+import type { EditorHost } from '../../core.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
+import type { ControlContext, AfterCommit } from './base.js';
+import type { Control } from '../../contracts.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
 import { unitInput, dimensionsField, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
@@ -10,8 +13,21 @@ import { richTextField, typographyPanel, classesControl } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
 import { tablePanel, formPanel } from './structured.js';
 
+/** schema 控件条目：在契约 Control 之上补上 ct tag 声明、但 SchemaJSON 未输出的字段。 */
+interface SchemaControl extends Control {
+    /** 字段来源前缀白名单（bindingfield 用），可缺省。 */
+    prefixes?: string[];
+}
+
+/** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
+interface CollectionSchema {
+    Source?: string;
+    Label?: string;
+    Fields?: string[];
+}
+
 // schema 控件 → 表单字段（key 即 props 顶层键，与后端 JSON 序列化一致）。
-export function schemaField(ctx, ctl) {
+export function schemaField(ctx: ControlContext, ctl: SchemaControl): void {
     // hidden 控件不渲染（如 image 的外部地址字段，由媒体控件内嵌输入承担）。
     if (ctl.hidden) return;
     // 条件字段：固定宽度仅在「宽度模式 = 固定宽度」时出现。
@@ -65,7 +81,7 @@ export function schemaField(ctx, ctl) {
     if (ctl.kind === 'bindingfield') { bindingFieldControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'select') {
         // 选项归一为 [value, label]：ct tag 已声明中文标签时优先。
-        var opts = (ctl.options || []).map(function (o) {
+        var opts: Array<[string, string]> = (ctl.options || []).map(function (o): [string, string] {
             var value = (o && typeof o === 'object') ? o.value : o;
             var text = (o && typeof o === 'object' && o.label) ? o.label : optionLabel(value);
             return [value, text || (value === '' ? '（无）' : value)];
@@ -79,7 +95,7 @@ export function schemaField(ctx, ctl) {
         if (ctl.default) choices.unshift(['', '（默认）']);
         // text.mode 切换后重建面板，切换富文本/纯文本编辑形态；
         // 集合源切换后同样重建 —— 字段下拉的选项依赖它。
-        var afterSel = null;
+        var afterSel: AfterCommit | null = null;
         if (ctx.node.type === 'core.text' && ctl.key === 'mode') afterSel = modeAfter;
         if (ctl.key === 'collectionSource') afterSel = function (c) { if (c.self.syncInspector) c.self.syncInspector(); };
         field(ctx, label, path, 'select', choices, afterSel);
@@ -125,15 +141,17 @@ export function schemaField(ctx, ctl) {
 }
 
 /** 集合元数据缓存（宿主提供，一次会话只拉一次）。 */
-var collectionSchemas = null;
+var collectionSchemas: CollectionSchema[] | null = null;
 
 /** loadCollections 拉取集合源与字段白名单，失败降级为空列表（不阻断编辑）。 */
-function loadCollections(cb) {
+function loadCollections(cb: (list: CollectionSchema[]) => void): void {
     if (collectionSchemas) { cb(collectionSchemas); return; }
-    var done = function (list) { collectionSchemas = list; cb(list || []); };
+    var done = function (list?: CollectionSchema[]) { collectionSchemas = list || null; cb(list || []); };
     try {
-        Promise.resolve(getHost().collections ? getHost().collections() : [])
-            .then(function (list) { done(list); })
+        // 宿主接口把扩展点声明为 unknown；收窄到对象类型后仍按方法调用（`this` 不变）。
+        var host = getHost() as EditorHost & { collections?: () => Promise<unknown[]> };
+        Promise.resolve(host.collections ? host.collections() : [])
+            .then(function (list) { done(list as CollectionSchema[]); })
             .catch(function () { done([]); });
     } catch (e) { done([]); }
 }
@@ -143,7 +161,7 @@ function loadCollections(cb) {
  * 「内容集合」过滤），并额外提供 slug（链接字段常用）。白名单只有一处来源，
  * 组件侧与工作台共用同一份 —— 手填字段名会绕过它，所以这里用下拉而非输入框。
  */
-function collectionFieldControl(ctx, label, path) {
+function collectionFieldControl(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
     ctx.panel.appendChild(wrap);
@@ -162,15 +180,17 @@ function collectionFieldControl(ctx, label, path) {
     wrap.appendChild(holder);
 
     loadCollections(function (list) {
-        var schema = null;
+        var schema: CollectionSchema | null = null;
         list.forEach(function (c) { if (c.Source === source) schema = c; });
-        var options = [['', '（不显示）'], ['slug', 'slug（链接用）']];
-        if (schema) {
-            (schema.Fields || []).forEach(function (f) { options.push([f, f]); });
+        var options: Array<[string, string]> = [['', '（不显示）'], ['slug', 'slug（链接用）']];
+        // 回调内的赋值不在 TS 的收窄范围内，这里显式断言一次（运行期语义不变）。
+        var matched = schema as CollectionSchema | null;
+        if (matched) {
+            (matched.Fields || []).forEach(function (f) { options.push([f, f]); });
         }
         holder.textContent = '';
         holder.className = '';
-        holder.appendChild(window.WBUI.select.create(options, get(ctx, path) || '', {
+        holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
             key: path, label: label,
             onChange: function (v) { commit(ctx, path, v); }
         }).root);
@@ -183,7 +203,7 @@ function collectionFieldControl(ctx, label, path) {
  *   <类型>.<字段> 页面内容（contenttemplate/presentation 路径）
  * 前缀写错会绕过白名单，所以这里不给输入框。
  */
-function bindingFieldControl(ctx, label, path, ctl) {
+function bindingFieldControl(ctx: ControlContext, label: string, path: string, ctl?: SchemaControl): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
     ctx.panel.appendChild(wrap);
@@ -196,10 +216,10 @@ function bindingFieldControl(ctx, label, path, ctl) {
     // 卡片 / 列表列 item.* 与 product.*。两类前缀混在一张下拉里时，
     // 作者得自己记住哪个槽位能用哪一类 —— 记错的后果要等保存或构建才暴露。
     var prefixes = (ctl && ctl.prefixes && ctl.prefixes.length) ? ctl.prefixes : null;
-    var accepts = function (prefix) { return !prefixes || prefixes.indexOf(prefix) >= 0; };
+    var accepts = function (prefix: string) { return !prefixes || prefixes.indexOf(prefix) >= 0; };
 
     loadCollections(function (list) {
-        var options = [['', '（不使用）']];
+        var options: Array<[string, string]> = [['', '（不使用）']];
         (list || []).forEach(function (c) {
             var type = String(c.Source || '').replace('content:', '');
             var fields = (c.Fields || []).slice();
@@ -219,7 +239,7 @@ function bindingFieldControl(ctx, label, path, ctl) {
         });
         holder.textContent = '';
         holder.className = '';
-        holder.appendChild(window.WBUI.select.create(options, get(ctx, path) || '', {
+        holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
             key: path, label: label,
             onChange: function (v) { commit(ctx, path, v); }
         }).root);
@@ -230,7 +250,7 @@ function bindingFieldControl(ctx, label, path, ctl) {
         manual.type = 'text';
         manual.className = 'wb-input';
         manual.placeholder = '或手动输入字段路径';
-        manual.value = get(ctx, path) || '';
+        manual.value = String(get(ctx, path) || '');
         manual.addEventListener('change', function () { commit(ctx, path, manual.value.trim()); });
         wrap.appendChild(manual);
     });
@@ -238,17 +258,17 @@ function bindingFieldControl(ctx, label, path, ctl) {
 
 // isPlainTextMode core.text 的「纯文本」模式：正文不用 Trix（保留多行输入）。
 // mode 切换后经 modeAfter 重建检查器，重新决定编辑形态。
-export function isPlainTextMode(ctx) {
+export function isPlainTextMode(ctx: ControlContext): boolean {
     return ctx.node.type === 'core.text' && (get(ctx, 'props.mode') || 'richtext') === 'plaintext';
 }
 
 // mode 切换(richtext/plaintext)后重建检查器以切换编辑形态。
-export function modeAfter(ctx) {
+export function modeAfter(ctx: ControlContext): void {
     ctx.self.syncInspector();
 }
 
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
-export function containerLayout(ctx) {
+export function containerLayout(ctx: ControlContext): void {
     field(ctx, '语义标签', 'props.tag', 'segment', [['div', '容器'], ['section', '区块'], ['article', '文章'], ['header', '页头'], ['footer', '页脚'], ['main', '主体']]);
     field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function () { ctx.self.syncInspector(); });
     if (get(ctx, 'props.layout.engine') === 'grid') {
@@ -256,32 +276,32 @@ export function containerLayout(ctx) {
         [['desktop', '桌面列数'], ['tablet', '平板列数'], ['mobile', '手机列数']].forEach(function (device) {
             field(ctx, device[1], 'props.layout.grid.columns.' + device[0], 'select', [[1, '1 列'], [2, '2 列'], [3, '3 列'], [4, '4 列'], [6, '6 列']], null, { number: true });
         });
-        unitInput(ctx, '列间距', 'props.layout.grid.columnGap');
-        unitInput(ctx, '行间距', 'props.layout.grid.rowGap');
+        unitInput(ctx, '列间距', 'props.layout.grid.columnGap', undefined);
+        unitInput(ctx, '行间距', 'props.layout.grid.rowGap', undefined);
     } else {
         heading(ctx, 'Flex 布局');
         field(ctx, '排列方向', 'props.layout.flex.direction', 'segment', [['column', '纵向'], ['row', '横向']]);
         field(ctx, '主轴分布', 'props.layout.flex.justify', 'segment', [['flex-start', '起始'], ['center', '居中'], ['flex-end', '末端'], ['space-between', '两端'], ['space-around', '环绕'], ['space-evenly', '均分']]);
         field(ctx, '交叉对齐', 'props.layout.flex.align', 'segment', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '起始'], ['flex-end', '末端']]);
         checkbox(ctx, '允许换行', 'props.layout.flex.wrap');
-        unitInput(ctx, '组件间距', 'props.layout.flex.gap');
+        unitInput(ctx, '组件间距', 'props.layout.flex.gap', undefined);
     }
 }
 // container 视觉面板。
 // 容器背景/边框/圆角/阴影/布局/动效均已统一到 schema 驱动的折叠区块，无需手写面板。
 
 // divider 嵌入元素面板（Inset 嵌套结构未走 ct 顶层声明）。
-export function dividerInset(ctx) {
+export function dividerInset(ctx: ControlContext): void {
     heading(ctx, '嵌入元素');
     field(ctx, '嵌入类型', 'props.inset.kind', 'select', [['none', '无'], ['text', '文本'], ['icon', '图标']]);
     field(ctx, '嵌入文本', 'props.inset.text', 'input');
     field(ctx, '图标样式', 'props.inset.iconName', 'select', [['star', '星形'], ['diamond', '菱形'], ['dot', '圆点']]);
     field(ctx, '嵌入位置', 'props.inset.position', 'segment', [['center', '居中'], ['left', '靠左'], ['right', '靠右']]);
-    unitInput(ctx, '两侧留白', 'props.inset.spacing');
+    unitInput(ctx, '两侧留白', 'props.inset.spacing', undefined);
 }
 
 // divider 嵌入文本样式。
-export function dividerInsetStyle(ctx) {
+export function dividerInsetStyle(ctx: ControlContext): void {
     heading(ctx, '嵌入文本样式');
     field(ctx, '字号', 'props.inset.fontSize', 'input');
     field(ctx, '字重', 'props.inset.fontWeight', 'select', [['', '（默认）'], ['400', '常规'], ['500', '中等'], ['600', '半粗'], ['700', '粗体']]);
@@ -289,7 +309,7 @@ export function dividerInsetStyle(ctx) {
 }
 
 // slider 轮播面板：每屏显示数（三端）+ 开关组。
-export function sliderPanel(ctx) {
+export function sliderPanel(ctx: ControlContext): void {
     heading(ctx, '每屏显示数');
     [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']].forEach(function (d) {
         var seg = document.createElement('div'); seg.className = 'wb-field wb-field-seg';
@@ -298,7 +318,7 @@ export function sliderPanel(ctx) {
         var cur = get(ctx, 'props.perView.' + d[0]) || 1;
         [1, 2, 3, 4].forEach(function (n) {
             var b = document.createElement('button'); b.type = 'button'; b.className = 'wb-seg-btn';
-            b.textContent = n;
+            b.textContent = String(n);
             if (cur === n) b.classList.add('is-active');
             b.addEventListener('click', function () {
                 commit(ctx, 'props.perView.' + d[0], n);
@@ -313,7 +333,7 @@ export function sliderPanel(ctx) {
 
 // interactionPanel 动效分组（效果基本库，全组件：AdvancedProps.Interaction）。
 // 入场 17 种 / 滚动触发 / 时长档位 / 延迟 / 悬浮 5 种 / 循环 4 种。
-export function interactionPanel(ctx) {
+export function interactionPanel(ctx: ControlContext): void {
     // 路径适配：原子组件用 advanced.interaction，容器用自己的 interaction（无 Advanced 层）。
     var IA = (ctx.node.type === 'core.container') ? 'props.interaction' : 'props.advanced.interaction';
     field(ctx, '入场动画', IA + '.entrance', 'select', [
@@ -346,24 +366,28 @@ export function interactionPanel(ctx) {
 // ---- 增强字段填充：服务端 slot → 既有控件函数（复用旧面板实现，零重写）----
 // 说明：这些函数曾被误删（与旧渲染主流程同段），缺失时 slot 不填充、
 // 手写面板不出现，且异常被 fetch 的 catch 吞成「面板加载失败」。
-export function inlineSlots(ctx, keyA, keyB) {
+export function inlineSlots(ctx: ControlContext, keyA: string, keyB: string): void {
     var a = ctx.panel.querySelector('[data-wb-slot="' + keyA + '"]');
     var b = ctx.panel.querySelector('[data-wb-slot="' + keyB + '"]');
     if (!a || !b || a.parentNode !== b.parentNode) return;
     var row = document.createElement('div');
     row.className = 'wb-inline-row';
-    a.parentNode.insertBefore(row, a);
+    var parent = a.parentNode as ParentNode;
+    parent.insertBefore(row, a);
     row.appendChild(a); row.appendChild(b);
 }
 
-export function fillInspectorSlots(ctx) {
+export function fillInspectorSlots(ctx: ControlContext): void {
     var slots = ctx.panel.querySelectorAll('[data-wb-slot]');
     if (!slots.length) return;
-    var list = componentSchemas[ctx.node.type] || [];
-    var byKey = {};
+    // contracts 把控件表描述成「分组 → 控件」，服务端实际输出的是扁平控件数组
+    // （core.SchemaJSON）；运行期按数组消费，这里按数组收窄。
+    var list = (componentSchemas[ctx.node.type] || []) as unknown as SchemaControl[];
+    var byKey: Record<string, SchemaControl> = {};
     list.forEach(function (c) { byKey[c.key] = c; });
-    Array.prototype.forEach.call(slots, function (slot) {
-        var key = slot.getAttribute('data-wb-slot');
+    Array.prototype.forEach.call(slots, function (slot: Element) {
+        // 取原始属性后转成字符串：与原实现的属性键强制转换语义一致（null → "null"）。
+        var key = String(slot.getAttribute('data-wb-slot'));
         var ctl = byKey[key];
         if (!ctl) return;
         var label = ctl.label || controlLabel(key);
@@ -414,8 +438,9 @@ export function fillInspectorSlots(ctx) {
 
 // ---- 组件手写面板（repeater 等）+ 操作按钮：服务端片段不含这部分 ----
 // 这些面板必须落在对应折叠分组内（服务端按 section 渲染 <details>）。
-export function sectionFor(ctx, key, title) {
-    var el = ctx.panel.querySelector('[data-wb-section="' + key + '"]');
+export function sectionFor(ctx: ControlContext, key: string, title: string): HTMLDetailsElement {
+    // 服务端按 section 渲染 <details data-wb-section>；这里按成员契约收窄（运行期不变）。
+    var el = ctx.panel.querySelector<HTMLDetailsElement>('[data-wb-section="' + key + '"]');
     if (el) return el;
     var d = document.createElement('details');
     d.className = 'wb-inspector-group';
@@ -428,13 +453,13 @@ export function sectionFor(ctx, key, title) {
     return d;
 }
 
-export function into(ctx, target, fn) {
+export function into(ctx: ControlContext, target: Element, fn: (ctx: ControlContext) => void): void {
     var prev = ctx.panel;
     ctx.panel = target;
     try { fn(ctx); } finally { ctx.panel = prev; }
 }
 
-export function renderInspectorExtras(ctx) {
+export function renderInspectorExtras(ctx: ControlContext): void {
     if (ctx.self.tab === 'style') {
         if (ctx.node.type === 'core.divider') into(ctx, sectionFor(ctx, 'style', '基础'), dividerInsetStyle);
         if (ctx.node.type === 'core.heading' || ctx.node.type === 'core.text') {
@@ -447,7 +472,7 @@ export function renderInspectorExtras(ctx) {
             var group = sectionFor(ctx, 'layout', '布局');
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
-            fields.forEach(function (field) { group.appendChild(field); });
+            fields.forEach(function (child) { group.appendChild(child); });
         }
     } else if (ctx.self.tab === 'content') {
         into(ctx, sectionFor(ctx, 'content', '内容'), function () {
@@ -463,7 +488,8 @@ export function renderInspectorExtras(ctx) {
             bindRepeaterPanel(ctx);
             if (ctx.node.type === 'core.marquee') marqueePanel(ctx);
             // 宿主扩展面板（业务组件专属字段）由应用注入，工具不内置业务组件分支。
-            if (getHostExtras().inspectorExtras) getHostExtras().inspectorExtras(ctx);
+            var extras = getHostExtras() as { inspectorExtras?: (ctx: ControlContext) => void };
+            if (extras.inspectorExtras) extras.inspectorExtras(ctx);
             if (ctx.node.type === 'core.gallery') {
                 heading(ctx, '图片列表');
                 galleryItemsPanel(ctx, 'props.items');
@@ -471,7 +497,9 @@ export function renderInspectorExtras(ctx) {
             }
         });
     }
-    ctx.panel.querySelectorAll('[data-wb-section]').forEach(function (section, index) { if (index === 0 || ctx.self.tab === 'motion') section.open = true; });
+    ctx.panel.querySelectorAll('[data-wb-section]').forEach(function (section, index) {
+        if (index === 0 || ctx.self.tab === 'motion') (section as HTMLDetailsElement).open = true;
+    });
     if (ctx.self.tab !== 'content') return;
     var nameWrap = document.createElement('div');
     nameWrap.className = 'wb-field';
@@ -485,7 +513,8 @@ export function renderInspectorExtras(ctx) {
     ctx.panel.prepend(nameWrap);
     var actions = document.createElement('div');
     actions.className = 'wb-inspector-actions';
-    [['创建副本', ctx.self.duplicate.bind(ctx.self)], ['复制样式', ctx.self.copyStyle.bind(ctx.self)], ['粘贴样式', ctx.self.pasteStyle.bind(ctx.self)], [ctx.node.hidden ? '显示元素' : '隐藏元素', function () { ctx.self.toggleHidden(ctx.node.id); ctx.self.syncInspector(); }], [ctx.node.locked ? '解锁元素' : '锁定元素', function () { ctx.self.toggleLocked(ctx.node.id); ctx.self.syncInspector(); }], ['删除元素', ctx.self.deleteSelected.bind(ctx.self)]].forEach(function (pair) {
+    var actionPairs: Array<[string, () => void]> = [['创建副本', ctx.self.duplicate.bind(ctx.self)], ['复制样式', ctx.self.copyStyle.bind(ctx.self)], ['粘贴样式', ctx.self.pasteStyle.bind(ctx.self)], [ctx.node.hidden ? '显示元素' : '隐藏元素', function () { ctx.self.toggleHidden(ctx.node.id); ctx.self.syncInspector(); }], [ctx.node.locked ? '解锁元素' : '锁定元素', function () { ctx.self.toggleLocked(ctx.node.id); ctx.self.syncInspector(); }], ['删除元素', ctx.self.deleteSelected.bind(ctx.self)]];
+    actionPairs.forEach(function (pair) {
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'wb-btn wb-btn-secondary wb-btn-sm';

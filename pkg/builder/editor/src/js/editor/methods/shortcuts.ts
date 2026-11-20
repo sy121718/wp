@@ -3,21 +3,39 @@
 import {
     meta, initialDoc, getCSRFToken, csrfHeaders, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
 } from '../core.js';
+import type { EditorInstance, EditorMethods } from '../instance.js';
 
-export const shortcutsMethods = {
+/** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
+interface PendingInsertTarget {
+    id: string;
+    placement: 'before' | 'after' | 'inside';
+}
+
+/** 方法体里的 this：pendingInsertTarget 按运行时对象形状收窄；
+ *  setPreviewMode 在接口里声明为收 string，实际调用点传的是布尔值（运行时按真值使用）。 */
+type ShortcutsThis = Omit<EditorInstance, 'pendingInsertTarget' | 'setPreviewMode'> & {
+    pendingInsertTarget: PendingInsertTarget | null;
+    setPreviewMode(mode: string | boolean): void;
+};
+
+export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmersive'> &
+    ThisType<ShortcutsThis> = {
             // ---------------- 快捷键体系（§5.2） ----------------
-            onKeydown(e) {
+            onKeydown(e: KeyboardEvent) {
                 var mod = e.ctrlKey || e.metaKey;
                 // 自定义下拉展开时 Escape 先收起下拉（与原生 select 一致），不触发组件快捷键。
                 if (e.key === 'Escape' && document.querySelector('.wbs.is-open')) {
-                    window.WBUI.select.closeAll();
+                    // 下拉控件按需加载：出现 .wbs.is-open 即说明 select 基座已就绪；
+                    // 编辑器侧只声明了 create，closeAll 由本处按运行时形状断言。
+                    (window.WBUI.select as unknown as { closeAll(): void }).closeAll();
                     e.preventDefault();
                     return;
                 }
                 // 焦点在输入控件内时不触发任何组件快捷键（否则输入框里按退格会误删组件）。
                 // 自定义下拉（.wbs）由 button 组成，不在这三类里，必须单独排除：
                 // 选中选项后焦点停在按钮上，此时按 Delete 会误删整个组件。
-                var ae = document.activeElement;
+                // activeElement 的静态类型是 Element；isContentEditable 定义在 HTMLElement 上。
+                var ae = document.activeElement as HTMLElement | null;
                 var inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
                     || ae.isContentEditable || (ae.closest && ae.closest('.wbs')));
                 if (inField) return;
@@ -48,7 +66,9 @@ export const shortcutsMethods = {
                 // 不再强制包裹「页面主体」容器：骨架由 settings 层稳定
                 //（structure/版心/主题），正文顶级 Section 平铺是一等形态，
                 // 容器按需添加；空文档/多根文档打开即干净（不再误标 dirty）。
-                window.__wb = this;
+                // 实例的 pendingInsertTarget 在运行时是对象（见 ShortcutsThis），
+                // 与接口的窄声明不同，这里是同一对象的再挂载，按接口形状断言。
+                window.__wb = this as unknown as EditorInstance;
                 this.registerPluginPalette();
                 this.initWorkspace();
                 this.setDevice(this.device);
@@ -63,7 +83,8 @@ export const shortcutsMethods = {
                 document.addEventListener('keydown', function (e) { self.onKeydown(e); });
                 // iframe 内点击经 postMessage 上报选中（editor=1 注入桥接脚本）。
                 window.addEventListener('message', function (ev) {
-                    var canvas = document.getElementById('wb-canvas');
+                    // 画布是 iframe：contentWindow 只在 HTMLIFrameElement 上。
+                    var canvas = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                     if (ev.origin !== window.location.origin || !canvas || ev.source !== canvas.contentWindow || !ev.data || self.immersive) return;
                     if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id); return; }
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
@@ -109,28 +130,29 @@ export const shortcutsMethods = {
                         self.handleCanvasCtx(ev.data.id, ev.data.op, ev.data.value);
                     }
                 });
-                var search = document.querySelector('#wb-navigator .wb-search');
+                var search = document.querySelector<HTMLInputElement>('#wb-navigator .wb-search');
                 if (search) search.addEventListener('input', function () {
-                    self.filter = search.value;
+                    // 回调里 TS 不保留外层收窄，断言不改变运行的取值路径。
+                    self.filter = search!.value;
                     self.renderTree();
                 });
                 // 页签名称与 DOM 同源，避免新增页签落回内容面板。
-                var tabButtons = document.querySelectorAll('.wb-tabs [data-tab]');
+                var tabButtons = document.querySelectorAll<HTMLElement>('.wb-tabs [data-tab]');
                 tabButtons.forEach(function (button) {
                     button.addEventListener('click', function () {
-                        self.tab = button.dataset.tab;
+                        self.tab = button.dataset.tab as string;
                         self.syncInspector();
                     });
                 });
                 var back = document.getElementById('wb-back-library');
                 if (back) back.addEventListener('click', function () { self.showLibrary(); });
-                var libSearch = document.getElementById('wb-library-search');
+                var libSearch = document.getElementById('wb-library-search') as HTMLInputElement | null;
                 if (libSearch) libSearch.addEventListener('input', function () {
-                    self.libraryFilter = libSearch.value;
+                    self.libraryFilter = libSearch!.value;
                     self.renderPalette();
                 });
                 // 组件库页签：组件 | 全局块 | SEO。
-                document.querySelectorAll('.wb-lib-tabs button').forEach(function (btn) {
+                document.querySelectorAll<HTMLElement>('.wb-lib-tabs button').forEach(function (btn) {
                     btn.addEventListener('click', function () {
                         document.querySelectorAll('.wb-lib-tabs button').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
                         var tab = btn.dataset.libtab;
@@ -143,7 +165,8 @@ export const shortcutsMethods = {
                     });
                 });
                 if (this.initMediaPicker) this.initMediaPicker();
-                var controls = {
+                // 按钮 id → 动作表：下面按 Object.keys 遍历，键按字符串消费。
+                var controls: Record<string, () => void> = {
                     'wb-device-desktop': function () { self.setDevice('desktop'); },
                     'wb-device-tablet': function () { self.setDevice('tablet'); },
                     'wb-device-mobile': function () { self.setDevice('mobile'); },

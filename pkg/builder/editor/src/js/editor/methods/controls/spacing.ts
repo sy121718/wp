@@ -1,9 +1,11 @@
 // editor/methods/controls/spacing.js — 间距/尺寸/响应式数值控件（从 methods/inspector.js 提取）。
 
 import { commit, get } from './base.js';
+import type { ControlContext } from './base.js';
+import type { Control } from '../../contracts.js';
 
 // 单位值输入：解析 "16px" -> 值+单位；紧凑一行。
-export function unitInput(ctx, label, path, units) {
+export function unitInput(ctx: ControlContext, label: string, path: string, units?: string[]): void {
     units = units || ['px', '%', 'em', 'rem', 'vw'];
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-unit';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
@@ -32,8 +34,8 @@ export function unitInput(ctx, label, path, units) {
 }
 
 // 三端响应式单位输入(同类型合并):一个控件 + 设备图标切换,绑 Responsive{desktop,tablet,mobile}。
-export function responsiveUnitField(ctx, label, objPath, units) {
-    units = units || ['px', '%', 'em', 'rem', 'vw'];
+export function responsiveUnitField(ctx: ControlContext, label: string, objPath: string, units?: string[]): void {
+    var unitList = units || ['px', '%', 'em', 'rem', 'vw'];
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-unit';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var row = document.createElement('div'); row.className = 'wb-unit-row';
@@ -42,33 +44,33 @@ export function responsiveUnitField(ctx, label, objPath, units) {
     // 保留原生下拉：单位选择器与 spacing 控件直接联动（值/单位分开回写），
     // 基座下拉会把它换成自绘触发器，联动就会打架 —— 显式声明「这个不要接管」。
     unitSel.setAttribute('data-wb-native', '');
-    units.forEach(function (u) {
+    unitList.forEach(function (u) {
         var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o);
     });
     var device = 'desktop';
     var devices = [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']];
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
-    function readVal(dev) {
+    function readVal(dev: string): string {
         var v = get(ctx, objPath + '.' + dev);
         return v == null ? '' : String(v).trim();
     }
-    function load(dev) {
+    function load(dev: string): void {
         device = dev;
         var raw = readVal(dev);
         var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
         input.value = m ? m[1] : (raw && !m ? raw : '');
-        unitSel.value = m ? m[2].toLowerCase() : units[0];
-        devBtns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.dev === device); b.classList.toggle('has-val', !!readVal(b.dataset.dev)); });
+        unitSel.value = m ? m[2].toLowerCase() : unitList[0];
+        devBtns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.dev === device); b.classList.toggle('has-val', !!readVal(b.dataset.dev as string)); });
     }
-    function push() {
+    function push(): void {
         var v = input.value.trim();
         var val = v === '' ? '' : (/^-?[0-9.]+$/.test(v) ? v + unitSel.value : v);
         commit(ctx, objPath + '.' + device, val);
-        devBtns.forEach(function (b) { b.classList.toggle('has-val', !!readVal(b.dataset.dev)); });
+        devBtns.forEach(function (b) { b.classList.toggle('has-val', !!readVal(b.dataset.dev as string)); });
     }
     input.addEventListener('change', push);
     unitSel.addEventListener('change', function () { if (input.value.trim() !== '') push(); });
-    var devBtns = [];
+    var devBtns: HTMLButtonElement[] = [];
     devices.forEach(function (d) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'wb-dev-btn'; b.textContent = d[1]; b.title = d[0]; b.dataset.dev = d[0];
@@ -86,13 +88,13 @@ export function responsiveUnitField(ctx, label, objPath, units) {
 // 四向维度输入(WP 式):上右下左 + 链接联动 + 三端切换。
 // 值形态为 CSS 简写字符串(单值/两值/四值),编译端 padding/margin 直接输出,
 // 后端零改动。继承语义:某端未设置则回退桌面值。
-export function dimensionsField(ctx, label, objPath, units) {
+export function dimensionsField(ctx: ControlContext, label: string, objPath: string, units?: string[]): void {
     units = units || ['px', '%', 'em', 'rem', 'vw'];
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-dims';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var device = 'desktop';
     var linked = true;
-    var inputs = [];  // [top, right, bottom, left]
+    var inputs: HTMLInputElement[] = [];  // [top, right, bottom, left]
     var unitSel = document.createElement('select'); unitSel.className = 'wb-unit-select';
     // 保留原生下拉：单位选择器与 spacing 控件直接联动（值/单位分开回写），
     // 基座下拉会把它换成自绘触发器，联动就会打架 —— 显式声明「这个不要接管」。
@@ -107,11 +109,11 @@ export function dimensionsField(ctx, label, objPath, units) {
         linkBtn.classList.toggle('is-linked', linked);
         linkBtn.textContent = linked ? '🔗' : '⛓️‍💥';
     });
-    function parseShorthand(raw) {
+    function parseShorthand(raw: string | null | undefined): string[] {
         var parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
         if (!parts.length) return ['', '', '', ''];
-        function strip(v) { var m = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i); return m ? m[1] : v; }
-        var unitSeen = null;
+        function strip(v: string): string { var m = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i); return m ? m[1] : v; }
+        var unitSeen: string | null = null;
         parts.forEach(function (v) { var m = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i); if (m) { unitSeen = m[2].toLowerCase(); } });
         if (unitSeen) unitSel.value = unitSeen;
         var t = strip(parts[0]);
@@ -120,13 +122,13 @@ export function dimensionsField(ctx, label, objPath, units) {
         var l = parts.length > 3 ? strip(parts[3]) : r2;
         return [t, r2, b, l];
     }
-    function readRaw(dev) {
+    function readRaw(dev: string): string {
         var v = get(ctx, objPath + '.' + dev);
         return v == null ? '' : String(v).trim();
     }
-    var devBtns = [];
+    var devBtns: HTMLButtonElement[] = [];
     var grid = document.createElement('div'); grid.className = 'wb-dims-grid';
-    function buildInputs() {
+    function buildInputs(): void {
         grid.innerHTML = '';
         inputs = [];
         var sides = ['上', '右', '下', '左'];
@@ -134,42 +136,42 @@ export function dimensionsField(ctx, label, objPath, units) {
             var inp = document.createElement('input');
             inp.type = 'text'; inp.className = 'wb-dims-input'; inp.placeholder = sides[i];
             inp.dataset.side = String(i);
-            inp.addEventListener('change', function (ev) { onInput(ev.target.dataset.side); });
+            inp.addEventListener('change', function (ev) { onInput((ev.target as HTMLInputElement).dataset.side as string); });
             inputs.push(inp); grid.appendChild(inp);
         }
         grid.appendChild(linkBtn);
         grid.appendChild(unitSel);
     }
-    function syncSides() {
+    function syncSides(): void {
         // 联动:任一输入变化同步其余(仅链接开时)。
         if (linked) {
             var v = inputs[0].value;
             for (var i = 1; i < 4; i++) inputs[i].value = v;
         }
     }
-    function onInput(sideIdx) {
+    function onInput(sideIdx: string): void {
         if (linked) syncSides();
         write();
     }
-    function write() {
+    function write(): void {
         var t = inputs[0].value.trim(), r2 = inputs[1].value.trim(), b = inputs[2].value.trim(), l = inputs[3].value.trim();
         var u = unitSel.value;
-        function fmt(v) { if (v === '') return ''; return isNaN(parseFloat(v)) ? v : v + u; }
+        function fmt(v: string): string { if (v === '') return ''; return isNaN(parseFloat(v)) ? v : v + u; }
         var ft = fmt(t), fr = fmt(r2), fb = fmt(b), fl = fmt(l);
-        var out;
+        var out: string | undefined;
         if (linked || (t === b && r2 === l)) out = ft || (fr || fb || fl);
         else if (t === b) out = ft + ' ' + fr;
         else out = [ft, fr, fb, fl].join(' ');
         if (out === undefined) out = '';
         commit(ctx, objPath + '.' + device, out.trim());
-        devBtns.forEach(function (btn) { btn.classList.toggle('has-val', !!readRaw(btn.dataset.dev)); });
+        devBtns.forEach(function (btn) { btn.classList.toggle('has-val', !!readRaw(btn.dataset.dev as string)); });
     }
-    function load(dev) {
+    function load(dev: string): void {
         device = dev;
         buildInputs();
         var four = parseShorthand(readRaw(dev));
         for (var i = 0; i < 4; i++) inputs[i].value = four[i];
-        devBtns.forEach(function (btn) { btn.classList.toggle('is-active', btn.dataset.dev === device); btn.classList.toggle('has-val', !!readRaw(btn.dataset.dev)); });
+        devBtns.forEach(function (btn) { btn.classList.toggle('is-active', btn.dataset.dev === device); btn.classList.toggle('has-val', !!readRaw(btn.dataset.dev as string)); });
     }
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
     [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']].forEach(function (d) {
@@ -189,7 +191,7 @@ export function dimensionsField(ctx, label, objPath, units) {
 }
 
 // dimensionControl 数值+单位。
-export function dimensionControl(ctx, label, path, ctl) {
+export function dimensionControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-unit';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var row = document.createElement('div'); row.className = 'wb-unit-row';
@@ -198,7 +200,7 @@ export function dimensionControl(ctx, label, path, ctl) {
     unitSel.setAttribute('data-wb-native', '');   // 同上：保留原生
     // 单位按字段语义收敛：字号不用 %，字间距/行高不用 vw/%，
     // 避免「选了 % 却算不出来」的无效组合。
-    var UNIT_SETS = {
+    var UNIT_SETS: Record<string, string[]> = {
         fontSize: ['px', 'rem', 'em', 'vw'],
         letterSpacing: ['px', 'em', 'rem'],
         lineHeight: ['', 'px', 'em', 'rem'],
@@ -206,14 +208,14 @@ export function dimensionControl(ctx, label, path, ctl) {
         radius: ['px', '%', 'em', 'rem']
     };
     var units = ctl.unit ? [ctl.unit] : (UNIT_SETS[ctl.key] || ['px', '%', 'em', 'rem']);
-    units.forEach(function(u){ var o=document.createElement('option'); o.value=u; o.textContent=u; unitSel.appendChild(o); });
+    units.forEach(function (u) { var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o); });
     var raw = get(ctx, path)==null ? '' : String(get(ctx, path)).trim();
     var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
     input.value = m ? m[1] : (raw && !m ? raw : '');
     if (m) unitSel.value = m[2].toLowerCase(); else unitSel.value = units[0];
     // 始终拼接单位：此前 px 被省略（提交纯数字「99」），
     // 编译端直接输出 font-size: 99 属于无效 CSS，表现为「改字号不生效」。
-    function push(){ var v=input.value.trim(); if(!v){ commit(ctx, path,''); return; } commit(ctx, path, v + (unitSel.value||'')); }
+    function push(): void { var v = input.value.trim(); if (!v) { commit(ctx, path, ''); return; } commit(ctx, path, v + (unitSel.value || '')); }
     input.addEventListener('change', push);
     unitSel.addEventListener('change', push);
     row.appendChild(input); row.appendChild(unitSel);
@@ -222,32 +224,32 @@ export function dimensionControl(ctx, label, path, ctl) {
 }
 
 // marginControl 四向边距：上右下左 + 联动 + 单位。
-export function marginControl(ctx, label, path, ctl) {
+export function marginControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var unit = ctl.unit || 'px';
-    var sides = [['top','上'],['right','右'],['bottom','下'],['left','左']];
+    var sides: Array<[string, string]> = [['top','上'],['right','右'],['bottom','下'],['left','左']];
     var raw = get(ctx, path) == null ? '' : String(get(ctx, path)).trim();
     // 支持简写：拆成四边或联动值。
     var linked = '';
     var m = raw.match(/^([0-9.]+)(px|em|rem|%|vw)?$/);
     if (m) linked = m[1] + (m[2] || unit);
     var row = document.createElement('div'); row.className = 'wb-margin-row';
-    var inputs = {};
+    var inputs: Record<string, HTMLInputElement> = {};
     var linkBtn = document.createElement('button'); linkBtn.type='button';
     linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
     linkBtn.textContent = '🔗';
     linkBtn.title = '四边联动';
-    sides.forEach(function(sd){
+    sides.forEach(function (sd) {
         var box = document.createElement('div'); box.className='wb-margin-side';
         var lb = document.createElement('span'); lb.textContent = sd[1];
         var inp = document.createElement('input'); inp.type='text'; inp.placeholder='—';
-        inp.value = linked ? '' : (function(){ var mm=raw.match(new RegExp(sd[0]+':([^;]+)')); return mm?mm[1]:''; })();
-        inp.addEventListener('change', function(){
-            var vals = sides.map(function(sd2){ return inputs[sd2[0]].value.trim(); });
-            var all = vals.every(function(v){ return v==='' || v===vals[0]; });
-            if (all && vals[0]!=='') { commit(ctx, path, vals[0]); }
-            else { commit(ctx, path, sides.map(function(sd2,i){ return inputs[sd2[0]].value.trim()? sd2[0]+':'+inputs[sd2[0]].value.trim() : (vals[0]?sd2[0]+':'+vals[0]:''); }).filter(Boolean).join(';')); }
+        inp.value = linked ? '' : (function () { var mm = raw.match(new RegExp(sd[0] + ':([^;]+)')); return mm ? mm[1] : ''; })();
+        inp.addEventListener('change', function () {
+            var vals = sides.map(function (sd2) { return inputs[sd2[0]].value.trim(); });
+            var all = vals.every(function (v) { return v === '' || v === vals[0]; });
+            if (all && vals[0] !== '') { commit(ctx, path, vals[0]); }
+            else { commit(ctx, path, sides.map(function (sd2, i) { return inputs[sd2[0]].value.trim() ? sd2[0] + ':' + inputs[sd2[0]].value.trim() : (vals[0] ? sd2[0] + ':' + vals[0] : ''); }).filter(Boolean).join(';')); }
         });
         box.appendChild(lb); box.appendChild(inp);
         inputs[sd[0]] = inp;
@@ -267,7 +269,7 @@ export function marginControl(ctx, label, path, ctl) {
 }
 
 // spacingControl 三端 × 四向间距（后端 ResponsiveSpacing：{desktop:{top,right,bottom,left}, tablet, mobile}）。
-export function spacingControl(ctx, label, path, ctl) {
+export function spacingControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
 
@@ -298,14 +300,14 @@ export function spacingControl(ctx, label, path, ctl) {
     var body = document.createElement('div');
     wrap.appendChild(body);
 
-    function readSide(side) {
+    function readSide(side: string): string {
         var v = get(ctx, path + '.' + device + '.' + side);
         return v == null ? '' : String(v);
     }
-    function writeSide(side, val) {
+    function writeSide(side: string, val: string): void {
         commit(ctx, path + '.' + device + '.' + side, val);
     }
-    function render() {
+    function render(): void {
         body.innerHTML = '';
         // WP 式：四向框与联动锁同一行（单位由输入值自带，如 10px / 2rem）。
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
@@ -345,7 +347,7 @@ export function spacingControl(ctx, label, path, ctl) {
 // boxSpacingControl 三端 CSS 简写 → 「一行四向 + 联动」编辑
 // （container 的 box.padding/margin）。数据仍是 CSS 简写字符串，
 // 编译端零改动；四向解析/回写在这里完成，默认联动、点锁解除。
-export function boxSpacingControl(ctx, label, path, ctl) {
+export function boxSpacingControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
 
@@ -376,7 +378,7 @@ export function boxSpacingControl(ctx, label, path, ctl) {
     wrap.appendChild(body);
 
     // parseShorthand：CSS 简写 → [上, 右, 下, 左]（1/2/3/4 值规则）。
-    function parseShorthand(v) {
+    function parseShorthand(v: unknown): string[] {
         var parts = String(v == null ? '' : v).trim().split(/\s+/).filter(Boolean);
         if (!parts.length) return ['', '', '', ''];
         if (parts.length === 1) return [parts[0], parts[0], parts[0], parts[0]];
@@ -385,7 +387,7 @@ export function boxSpacingControl(ctx, label, path, ctl) {
         return [parts[0], parts[1], parts[2], parts[3]];
     }
     // buildShorthand：四向 → 最短等价简写（全空回退空串）。
-    function buildShorthand(t, r, b, l) {
+    function buildShorthand(t: string, r: string, b: string, l: string): string {
         if (!t && !r && !b && !l) return '';
         if (t === b && r === l) {
             if (t === r) return t;
@@ -398,7 +400,7 @@ export function boxSpacingControl(ctx, label, path, ctl) {
         var raw = get(ctx, path + '.' + device);
         var sides = parseShorthand(raw == null ? '' : String(raw));
         var row = document.createElement('div'); row.className = 'wb-margin-row';
-        var inputs = [];
+        var inputs: HTMLInputElement[] = [];
         SIDES.forEach(function (sd, i) {
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = sd[1];
@@ -427,7 +429,7 @@ export function boxSpacingControl(ctx, label, path, ctl) {
 }
 
 // rtextControl 三端文本值（后端 Responsive{desktop,tablet,mobile}，如容器内距 "10px 20px"）。
-export function rtextControl(ctx, label, path, ctl) {
+export function rtextControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var device = 'desktop';

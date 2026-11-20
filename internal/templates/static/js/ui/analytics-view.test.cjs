@@ -18,7 +18,9 @@ const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui'
 
 const SRC = path.join(UI_SRC, 'analytics-view.js');
 // 测试在 static/js/ui/ 下，admin.js 在 static/js/ —— 只退一级。
-const ADMIN_SRC = path.join(__dirname, '..', 'admin.js');
+// 断言的是作者写法（广播事件与 aria-selected 的先后），所以读 TS 真源：
+// 产物由 esbuild 重新排版、引号统一成双引号，按产物断言会误报。
+const ADMIN_SRC = path.join(__dirname, '..', '..', '..', 'src', 'js', 'admin.ts');
 
 function makeNode(tag) {
     const el = {

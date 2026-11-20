@@ -75,7 +75,7 @@ function openPalette(opts) {
     enabled[next].focus();
   }
   function onDocDown(ev) {
-    if (layer.contains(ev.target)) {
+    if (ev.target instanceof Node && layer.contains(ev.target)) {
       return;
     }
     close();
@@ -93,9 +93,10 @@ function openPalette(opts) {
     if (layer.parentNode) {
       layer.parentNode.removeChild(layer);
     }
-    if (o.anchor && o.anchor.focus) {
+    var anchor = o.anchor;
+    if (anchor && anchor.focus) {
       try {
-        o.anchor.focus();
+        anchor.focus();
       } catch (e) {
       }
     }
@@ -145,7 +146,7 @@ function openEdgeMenu(opts) {
   }));
   document.body.appendChild(layer);
   function onDocDown(ev) {
-    if (layer.contains(ev.target)) {
+    if (ev.target instanceof Node && layer.contains(ev.target)) {
       return;
     }
     close();

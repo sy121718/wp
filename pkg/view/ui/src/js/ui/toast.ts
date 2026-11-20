@@ -22,18 +22,18 @@
  * （AGENTS.md 记过这个坑），靠事件收尾会让 toast 永远留在页面上。用固定时长兜底，
  * 动画只是锦上添花 —— 行为在任何环境都可断言。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
     var HOST_CLASS = 'wb-toasts';
     var MAX = 4;          // 同屏最多几条，超了先挤掉最早的
 
-    function host() {
-        var el = document.querySelector('.' + HOST_CLASS);
+    function host(): HTMLElement {
+        var el = document.querySelector<HTMLElement>('.' + HOST_CLASS);
         if (el) { return el; }
         el = document.createElement('div');
         el.className = HOST_CLASS;
@@ -43,16 +43,16 @@
         return el;
     }
 
-    function dismiss(el) {
-        if (!el || el.__wbToastLeaving) { return; }
-        el.__wbToastLeaving = true;
+    function dismiss(el: HTMLElement | null) {
+        if (!el || el.dataset['wbToastLeaving'] === '1') { return; }
+        el.dataset['wbToastLeaving'] = '1';
         el.classList.add('is-leaving');
         global.setTimeout(function () {
             if (el.parentNode) { el.parentNode.removeChild(el); }
         }, WBUI.transitionTime(el));
     }
 
-    function toast(message, opts) {
+    function toast(message: unknown, opts?: WBToastOptions): HTMLElement | null {
         opts = opts || {};
         var type = opts.type || 'info';
         var box = host();
@@ -77,7 +77,7 @@
             el.appendChild(x);
         }
 
-        var live = box.querySelectorAll('.wb-toast');
+        var live = box.querySelectorAll<HTMLElement>('.wb-toast');
         if (live.length >= MAX) { dismiss(live[0]); }
         box.appendChild(el);
 
@@ -88,8 +88,9 @@
         return el;
     }
 
-    WBUI.toast = toast;
-    WBUI.toast.dismiss = dismiss;
+    // toast 同时是「可调用 + dismiss」两用：装配完整签名后再挂到基座上。
+    var api: WBToastApi = Object.assign(toast, { dismiss: dismiss });
+    WBUI.toast = api;
 
     WBUI.register(function () { /* API 控件：无声明式用法，不需要按元素增强 */ });
-})(window);
+})(window as WBUIGlobalHost);

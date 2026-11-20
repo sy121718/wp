@@ -43,7 +43,11 @@ test('结构型插入按注入默认内容补齐子节点与数组，非结构�
     assert.equal(tabs.children.length, 1);
     assert.equal(tabs.props.tabs.length, 1);
     const container = m.buildInsertNode(m.paletteItems.find(i => i.type === 'core.container'), alloc());
-    assert.equal(container.children, undefined);
+    // 节点的 children 恒为数组（ComponentNode 契约：children 必填）——「非结构型
+    // 不造子节点」= 创建出来的节点没有任何子节点。TS 镜像与 Go 契约同形
+    // （pkg/builder/editor/src/js/editor/contracts.ts 的 ComponentNode.children），
+    // 空数组不是「造了子节点」。
+    assert.equal(container.children.length, 0);
 });
 
 test('对齐规则来自注入声明：新增/删除/移动保持数组与子节点一致', async () => {

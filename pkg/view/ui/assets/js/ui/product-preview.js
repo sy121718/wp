@@ -89,10 +89,11 @@
       if (popup && !showDocument(popup, html, frame.title)) status(host, host.getAttribute("data-preview-failed"));
     } catch (error) {
       if (popup && !popup.closed) popup.close();
-      if (error.name !== "AbortError" && requests.get(host) === controller) {
+      var err = error;
+      if (err.name !== "AbortError" && requests.get(host) === controller) {
         frame.hidden = true;
         frame.removeAttribute("srcdoc");
-        status(host, errorMessage(error, host));
+        status(host, errorMessage(err, host));
       }
     } finally {
       if (requests.get(host) === controller) host.removeAttribute("aria-busy");

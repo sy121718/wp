@@ -14,15 +14,19 @@
         return;
     }
 
-    function attachmentFor(payload) {
-        var Trix = window.Trix;
+    // 标题一侧的空白修剪（summary 文本可能带换行缩进）。
+    var TRIM_SPACE_RE = /^\s+|\s+$/g;
+
+    function attachmentFor(payload: RichEditorPayload | null | undefined): RichTrixAttachment | null {
+        // Trix 可能晚于本模块加载，按调用时读取（与原脚本一致）。
+        var Trix = window.Trix as RichTrixApi | undefined;
         if (!Trix) {
             return null;
         }
         var title = String((payload && payload.title) || '折叠块');
         return new Trix.Attachment({
-            contentType: SRE.MIME.ACCORDION,
-            content: SRE.util.encodePayload({
+            contentType: SRE.MIME!.ACCORDION,
+            content: SRE.util!.encodePayload({
                 type: 'accordion',
                 title: title,
                 body: String((payload && payload.body) || '')
@@ -31,15 +35,15 @@
         });
     }
 
-    function insert(editorController) {
-        SRE.dialog.open({
+    function insert(editorController: RichTrixEditorController | null | undefined): void {
+        SRE.dialog!.open({
             title: '插入折叠块',
             fields: [
                 { name: 'title', label: '标题（点击展开的那一行）', type: 'text', value: '', placeholder: '例如：常见问题一' },
                 { name: 'body', label: '内容（空行分段）', type: 'textarea', rows: 6, value: '' }
             ],
             onSubmit: function (values) {
-                var att = attachmentFor({ title: values.title || '折叠块', body: values.body || '' });
+                var att = attachmentFor({ title: String(values.title || '折叠块'), body: String(values.body || '') });
                 if (att && editorController) {
                     editorController.insertAttachment(att);
                 }
@@ -47,15 +51,15 @@
         });
     }
 
-    function edit(editorController, range, payload) {
-        SRE.dialog.open({
+    function edit(editorController: RichTrixEditorController | null | undefined, range: [number, number] | null | undefined, payload: RichEditorPayload | null | undefined): void {
+        SRE.dialog!.open({
             title: '编辑折叠块',
             fields: [
                 { name: 'title', label: '标题（点击展开的那一行）', type: 'text', value: (payload && payload.title) || '' },
                 { name: 'body', label: '内容（空行分段）', type: 'textarea', rows: 8, value: (payload && payload.body) || '' }
             ],
             onSubmit: function (values) {
-                var att = attachmentFor({ title: values.title || '折叠块', body: values.body || '' });
+                var att = attachmentFor({ title: String(values.title || '折叠块'), body: String(values.body || '') });
                 if (!att || !editorController) {
                     return;
                 }
@@ -68,39 +72,39 @@
     }
 
     // hydrate：文档 HTML 里的 <details> → 附件形态。
-    function hydrate(detailsEl) {
+    function hydrate(detailsEl: Element): HTMLElement {
         var summary = detailsEl.querySelector('summary');
-        var title = summary ? String(summary.textContent || '').replace(/^\s+|\s+$/g, '') : '折叠块';
-        var clone = detailsEl.cloneNode(true);
+        var title = summary ? String(summary.textContent || '').replace(TRIM_SPACE_RE, '') : '折叠块';
+        var clone = detailsEl.cloneNode(true) as Element;
         var cloneSummary = clone.querySelector('summary');
         if (cloneSummary) {
-            cloneSummary.parentNode.removeChild(cloneSummary);
+            cloneSummary.parentNode!.removeChild(cloneSummary);
         }
-        var body = SRE.util.toPlainText(clone.innerHTML);
+        var body = SRE.util!.toPlainText(clone.innerHTML);
         var figure = document.createElement('figure');
         figure.setAttribute('data-trix-attachment', JSON.stringify({
-            contentType: SRE.MIME.ACCORDION,
-            content: SRE.util.encodePayload({ type: 'accordion', title: title, body: body }),
+            contentType: SRE.MIME!.ACCORDION,
+            content: SRE.util!.encodePayload({ type: 'accordion', title: title, body: body }),
             filename: title
         }));
-        figure.setAttribute('data-trix-content-type', SRE.MIME.ACCORDION);
+        figure.setAttribute('data-trix-content-type', SRE.MIME!.ACCORDION);
         figure.className = 'attachment attachment--preview sre-attachment';
-        figure.innerHTML = '<span class="sre-attachment__badge">折叠块：' + SRE.util.escapeHTML(title) + '</span>';
+        figure.innerHTML = '<span class="sre-attachment__badge">折叠块：' + SRE.util!.escapeHTML(title) + '</span>';
         return figure;
     }
 
     // toDocumentHTML：附件 payload → <details><summary>…</summary>…</details>。
-    function toDocumentHTML(payload) {
+    function toDocumentHTML(payload: RichEditorPayload | null | undefined): string | null {
         if (!payload || payload.type !== 'accordion') {
             return null;
         }
-        var title = SRE.util.escapeHTML(payload.title || '折叠块');
-        var body = SRE.util.plainTextToHTML(payload.body || '');
+        var title = SRE.util!.escapeHTML(payload.title || '折叠块');
+        var body = SRE.util!.plainTextToHTML(payload.body || '');
         return '<details><summary>' + title + '</summary>' + body + '</details>';
     }
 
     SRE.accordion = {
-        mime: SRE.MIME.ACCORDION,
+        mime: SRE.MIME!.ACCORDION,
         insert: insert,
         edit: edit,
         hydrate: hydrate,

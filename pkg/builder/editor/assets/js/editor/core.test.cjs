@@ -51,14 +51,17 @@ function load(opts = {}) {
         setItem: (k, v) => store.set(k, String(v)),
     };
 
-    // core.js 是 ES module：vm 里跑需要两处改写（都不是"改被测代码"，只是换加载方式）。
-    //   1. `export function` → `function`（顶层声明挂到 context 上即可取回）；
-    //   2. re-export 语句整块删掉 —— 它把 palette.js 的符号转发出去，与这里被测的
-    //      纯函数无关，而 vm 不解析模块说明符。palette.js 自己的契约由
+    // core.js 是 ES module：vm 里跑需要换加载方式（不改被测代码）。
+    //   1. 剥掉 import / export 语句块 —— 产物由 esbuild 生成，形态是
+    //      `import {…} from "./catalog.js";` 与文末 `export { … };` 块（多行），
+    //      这里只做字符串加载，vm 不解析模块说明符；被转发出去的 palette.js 符号
+    //      与本题被测的纯函数无关，palette.js 自己的契约由
     //      internal/builder/defaults_contract_test.go 覆盖（那里的注释写了这条分工）。
+    //   2. 顶层声明原样保留（vm 里会挂到 context 上即可取回）。
     const plain = source
-        .replace(/^export\s*\{[^}]*\}\s*from\s*'[^']*';?/gm, '')
-        .replace(/^export /gm, '');
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/^export\s*\{[\s\S]*?\}\s*;?/gm, '')
+        .replace(/^export\s+(function|const|var|let|class)\s/gm, '$1 ');
     const sandbox = {
         document,
         sessionStorage,

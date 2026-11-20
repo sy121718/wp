@@ -3,24 +3,24 @@ function initCounters() {
   var els = document.querySelectorAll("[data-counter]");
   if (!els.length) return;
   els.forEach(function(el) {
-    var start = parseFloat(el.dataset.start || 0);
-    var end = parseFloat(el.dataset.end || 0);
-    var decimals = parseInt(el.dataset.decimals || 0, 10);
-    var duration = parseFloat(el.dataset.duration || 2) * 1e3;
-    var value = el.querySelector(".sky-counter-value");
+    var start = parseFloat(el.dataset.start || "0");
+    var end = parseFloat(el.dataset.end || "0");
+    var decimals = parseInt(el.dataset.decimals || "0", 10);
+    var duration = parseFloat(el.dataset.duration || "2") * 1e3;
+    const value = el.querySelector(".sky-counter-value");
     if (!value) return;
     var done = false;
-    function animate() {
+    const animate = () => {
       var t0 = null;
-      function step(ts) {
+      const step = (ts) => {
         if (!t0) t0 = ts;
         var p = Math.min((ts - t0) / duration, 1);
         var eased = 1 - Math.pow(1 - p, 3);
         value.textContent = (start + (end - start) * eased).toFixed(decimals);
         if (p < 1) requestAnimationFrame(step);
-      }
+      };
       requestAnimationFrame(step);
-    }
+    };
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function(entries) {
         entries.forEach(function(e) {

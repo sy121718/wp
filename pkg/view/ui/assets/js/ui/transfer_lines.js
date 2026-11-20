@@ -9,6 +9,9 @@
     '  <button type="button" class="btn btn-sm btn-ghost" data-line-remove aria-label="remove">×</button>',
     "</div>"
   ].join("");
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function lineEls(root) {
     var body = root.querySelector("[data-transfer-lines-body]");
     return body ? Array.prototype.slice.call(body.querySelectorAll("[data-transfer-line]")) : [];
@@ -33,16 +36,18 @@
       if (!sel) {
         return;
       }
-      var keep = sel.value;
-      sel.innerHTML = '<option value="">选择货品</option>';
-      root._options.forEach(function(o) {
+      var select = sel;
+      var keep = select.value;
+      select.innerHTML = '<option value="">选择货品</option>';
+      var cached = root._options;
+      cached.forEach(function(o) {
         var opt = document.createElement("option");
         opt.value = o.stockId;
         opt.textContent = (o.name ? o.name + " · " : "") + o.skuCode + "（可售 " + o.availableQuantity + "）";
         if (o.stockId === keep) {
           opt.selected = true;
         }
-        sel.appendChild(opt);
+        select.appendChild(opt);
       });
     });
   }
@@ -87,12 +92,14 @@
     body.appendChild(line);
     var sel = line.querySelector("[data-line-stock]");
     if (sel && root._options) {
-      sel.innerHTML = '<option value="">选择货品</option>';
-      root._options.forEach(function(o) {
+      var select = sel;
+      var cached = root._options;
+      select.innerHTML = '<option value="">选择货品</option>';
+      cached.forEach(function(o) {
         var opt = document.createElement("option");
         opt.value = o.stockId;
         opt.textContent = (o.name ? o.name + " · " : "") + o.skuCode + "（可售 " + o.availableQuantity + "）";
-        sel.appendChild(opt);
+        select.appendChild(opt);
       });
     }
     ensureIndex(root);
@@ -109,7 +116,8 @@
         });
       }
       root.addEventListener("click", function(e) {
-        var rm = e.target && e.target.closest ? e.target.closest("[data-line-remove]") : null;
+        var target = elementOf(e.target);
+        var rm = target && target.closest ? target.closest("[data-line-remove]") : null;
         if (!rm) {
           return;
         }
@@ -125,7 +133,8 @@
       var form = root.closest("form");
       var from = form ? form.querySelector("[data-transfer-from]") : null;
       if (from) {
-        from.addEventListener("change", function() {
+        var fromEl = from;
+        fromEl.addEventListener("change", function() {
           var body = root.querySelector("[data-transfer-lines-body]");
           if (body) {
             body.innerHTML = "";
@@ -135,7 +144,7 @@
             empty.hidden = true;
           }
           addLine(root);
-          loadOptions(root, from.value);
+          loadOptions(root, fromEl.value);
         });
       }
       ensureIndex(root);

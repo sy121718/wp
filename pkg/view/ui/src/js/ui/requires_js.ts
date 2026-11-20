@@ -16,11 +16,11 @@
  * —— 首屏那批按钮就会一直是 hidden，直到页面上又插入了新节点才被顺带放行。
  * 这里自己 ready + 自己观察新增节点，与控件扫描互不依赖。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    function release(root) {
-        var nodes = (root || document).querySelectorAll('[data-requires-js]');
+    function release(root: ParentNode) {
+        var nodes = root.querySelectorAll<HTMLElement>('[data-requires-js]');
         for (var i = 0; i < nodes.length; i++) {
             var el = nodes[i];
             var mode = el.getAttribute('data-requires-js');
@@ -46,12 +46,13 @@
                 for (var j = 0; j < added.length; j++) {
                     var node = added[j];
                     if (node.nodeType !== 1) { continue; }
-                    if (node.hasAttribute && node.hasAttribute('data-requires-js')) {
-                        release(node.parentNode || document);
+                    var el = node as Element;
+                    if (el.hasAttribute('data-requires-js')) {
+                        release(el.parentNode || document);
                         continue;
                     }
-                    if (node.querySelector && node.querySelector('[data-requires-js]')) {
-                        release(node);
+                    if (el.querySelector('[data-requires-js]')) {
+                        release(el);
                     }
                 }
             }
@@ -64,4 +65,4 @@
     } else {
         start();
     }
-})(window);
+})(window as WBUIGlobalHost);

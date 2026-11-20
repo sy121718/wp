@@ -9,18 +9,34 @@
 // 为什么不做「拖拽重排」：树的重排只影响同一父节点内的顺序，而按钮（上移 / 下移）
 // 在键盘与触屏上都可用。拖拽要一套命中判定与吸附逻辑，收益远小于成本。
 
-import { BLOCK_SPEC, BLOCK_ORDER, accepts } from './state.js';
+import { BLOCK_SPEC, BLOCK_ORDER, accepts, type TemplateNode, type TemplateTree } from './state.js';
+
+/** 结构树的回调集合。 */
+interface TreeRenderOptions {
+    /** 文档对象（测试可注入）。 */
+    document?: Document;
+    /** 当前选中的块 key。 */
+    selected?: string | null;
+    /** 选中一个块。 */
+    onSelect?(key: string): void;
+    /** 在某个块下加子块。 */
+    onAdd?(key: string): void;
+    /** 上移 / 下移（方向 -1 / +1）。 */
+    onMove?(key: string, direction: number): void;
+    /** 删除一个块。 */
+    onDelete?(key: string): void;
+}
 
 /** renderTree 生成结构树的 DOM 片段。 */
-export function renderTree(tree, opts) {
-    var o = opts || {};
+export function renderTree(tree: TemplateTree, opts?: TreeRenderOptions): DocumentFragment {
+    var o: TreeRenderOptions = opts || {};
     var doc = o.document || document;
     var frag = doc.createDocumentFragment();
     walkInto(frag, doc, tree.root, 0, o);
     return frag;
 }
 
-function walkInto(frag, doc, node, depth, opts) {
+function walkInto(frag: DocumentFragment, doc: Document, node: TemplateNode, depth: number, opts: TreeRenderOptions): void {
     if (node.type !== 'body') {
         frag.appendChild(rowOf(doc, node, depth, opts));
     }
@@ -29,7 +45,7 @@ function walkInto(frag, doc, node, depth, opts) {
     }
 }
 
-function rowOf(doc, node, depth, opts) {
+function rowOf(doc: Document, node: TemplateNode, depth: number, opts: TreeRenderOptions): HTMLElement {
     var spec = BLOCK_SPEC[node.type] || { label: node.type };
     var row = doc.createElement('div');
     row.className = 'tpl-tree-row';
@@ -73,11 +89,13 @@ function rowOf(doc, node, depth, opts) {
     }));
     row.appendChild(actions);
 
-    row.addEventListener('click', function (ev) {
-        if (ev.target.closest && ev.target.closest('.tpl-tree-actions')) { return; }
+    row.addEventListener('click', function (ev: MouseEvent) {
+        // 与原实现一致：点击事件目标按 Element 处理。
+        var target = ev.target as Element;
+        if (target.closest && target.closest('.tpl-tree-actions')) { return; }
         if (opts.onSelect) { opts.onSelect(node.key); }
     });
-    row.addEventListener('keydown', function (ev) {
+    row.addEventListener('keydown', function (ev: KeyboardEvent) {
         // Enter / Space 选中（树本身是 role=treeitem，键盘可达是硬要求）。
         if (ev.key === 'Enter' || ev.key === ' ') {
             ev.preventDefault();
@@ -87,14 +105,14 @@ function rowOf(doc, node, depth, opts) {
     return row;
 }
 
-function actionBtn(doc, text, label, fn) {
+function actionBtn(doc: Document, text: string, label: string, fn: () => void): HTMLButtonElement {
     var b = doc.createElement('button');
     b.type = 'button';
     b.className = 'tpl-tree-btn';
     b.textContent = text;
     b.setAttribute('aria-label', label);
     b.title = label;
-    b.addEventListener('click', function (ev) {
+    b.addEventListener('click', function (ev: MouseEvent) {
         ev.stopPropagation();
         fn();
     });
@@ -102,7 +120,7 @@ function actionBtn(doc, text, label, fn) {
 }
 
 /** addableTypes 某块可加的子类型（palette 与结构树共用这份顺序）。 */
-export function addableTypes(parentType) {
+export function addableTypes(parentType: string): string[] {
     var allowed = accepts(parentType);
-    return BLOCK_ORDER.filter(function (t) { return allowed.indexOf(t) >= 0; });
+    return BLOCK_ORDER.filter(function (t: string) { return allowed.indexOf(t) >= 0; });
 }

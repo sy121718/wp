@@ -16,16 +16,16 @@
     if (field.type === "textarea") {
       input = document.createElement("textarea");
       input.rows = field.rows || 6;
-      input.value = field.value == null ? "" : field.value;
+      input.value = field.value == null ? "" : String(field.value);
     } else {
       input = document.createElement("input");
       input.type = field.type === "number" ? "number" : "text";
       if (field.type === "number") {
-        input.min = field.min == null ? 1 : field.min;
-        input.max = field.max == null ? 12 : field.max;
-        input.step = 1;
+        input.min = String(field.min == null ? 1 : field.min);
+        input.max = String(field.max == null ? 12 : field.max);
+        input.step = "1";
       }
-      input.value = field.value == null ? "" : field.value;
+      input.value = field.value == null ? "" : String(field.value);
     }
     input.name = field.name;
     if (field.placeholder) {
@@ -79,7 +79,7 @@
               set: function(name, value) {
                 var input = body.querySelector('.sre-dialog-input[name="' + name + '"]');
                 if (input) {
-                  input.value = value;
+                  input.value = String(value);
                 }
               }
             });

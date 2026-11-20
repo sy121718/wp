@@ -5,7 +5,7 @@
   var DEFAULT_VIEWPORT = 1440;
   var DEFAULT_HEIGHT = 900;
   function scaleOf(root) {
-    var viewport = parseFloat(root.getAttribute("data-preview-viewport")) || DEFAULT_VIEWPORT;
+    var viewport = parseFloat(root.getAttribute("data-preview-viewport") || "") || DEFAULT_VIEWPORT;
     var avail = root.clientWidth;
     if (!avail || viewport <= 0) {
       return 1;
@@ -15,8 +15,8 @@
   function apply(root) {
     var scale = scaleOf(root);
     root.style.setProperty("--preview-scale", String(scale));
-    var viewport = parseFloat(root.getAttribute("data-preview-viewport")) || DEFAULT_VIEWPORT;
-    var height = parseFloat(root.getAttribute("data-preview-height")) || DEFAULT_HEIGHT;
+    var viewport = parseFloat(root.getAttribute("data-preview-viewport") || "") || DEFAULT_VIEWPORT;
+    var height = parseFloat(root.getAttribute("data-preview-height") || "") || DEFAULT_HEIGHT;
     root.style.setProperty("--preview-aspect", viewport + " / " + height);
   }
   WBUI.register(function(scope) {

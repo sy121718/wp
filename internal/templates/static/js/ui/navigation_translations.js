@@ -12,7 +12,7 @@
       var item = { context: "", hash: "", target: "" };
       row.querySelectorAll("input[name]").forEach(function(node) {
         var name = node.getAttribute("name");
-        if (Object.prototype.hasOwnProperty.call(item, name)) {
+        if (name === "context" || name === "hash" || name === "target") {
           item[name] = node.value;
         }
       });

@@ -33,15 +33,18 @@ function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
       hintTimer = null;
     }
     if (text) {
+      const target = box;
       hintTimer = setTimeout(function() {
-        box.textContent = "";
+        target.textContent = "";
       }, 8e3);
     }
   }
   editor.addEventListener("trix-attachment-add", function(event) {
-    var attachment = event.attachment || event.detail && event.detail.attachment;
+    var trixEvent = event;
+    var attachment = trixEvent.attachment || trixEvent.detail && trixEvent.detail.attachment;
     if (!attachment || !attachment.file) return;
-    var file = attachment.file;
+    const item = attachment;
+    const file = attachment.file;
     var form = new FormData();
     form.append("file", file);
     var xhr = new XMLHttpRequest();
@@ -50,14 +53,14 @@ function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
     Object.keys(headers).forEach(function(key) {
       xhr.setRequestHeader(key, headers[key]);
     });
-    attachment.setUploadProgress(0);
+    item.setUploadProgress(0);
     xhr.upload.onprogress = function(e) {
       if (!e.lengthComputable || !e.total) return;
-      attachment.setUploadProgress(Math.round(e.loaded / e.total * 100));
+      item.setUploadProgress(Math.round(e.loaded / e.total * 100));
     };
     function fail(message) {
       try {
-        attachment.remove();
+        item.remove();
       } catch (e) {
       }
       hint((message || "上传失败") + "（已移除该附件）", true);
@@ -70,13 +73,13 @@ function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
         payload = null;
       }
       var url = normalizeAssetURL(payload && payload.data && payload.data.url);
-      var failed = xhr.status < 200 || xhr.status >= 300 || payload && payload.code >= 400 || !url;
+      var failed = xhr.status < 200 || xhr.status >= 300 || payload && typeof payload.code === "number" && payload.code >= 400 || !url;
       if (failed) {
         fail(payload && payload.message || "上传失败（HTTP " + xhr.status + "）");
         return;
       }
-      attachment.setUploadProgress(100);
-      attachment.setAttributes({ url, href: url });
+      item.setUploadProgress(100);
+      item.setAttributes({ url, href: url });
       hint("已上传：" + (file.name || "附件"), false);
       setTimeout(function() {
         syncRichValue(ctx, path, input);
@@ -208,22 +211,24 @@ function renderIcon(el, name, fallback) {
   if (!el) {
     return;
   }
-  var wasConnected = el.isConnected;
+  const target = el;
+  var wasConnected = target.isConnected;
   function draw() {
-    if (wasConnected && !el.isConnected) {
+    if (wasConnected && !target.isConnected) {
       return;
     }
     if (name && window.WPIcons && window.WPIcons.names && window.WPIcons.names.indexOf(name) >= 0) {
-      el.innerHTML = window.WPIcons.svg(name);
+      target.innerHTML = window.WPIcons.svg(name);
     } else {
-      el.textContent = name || fallback || "";
+      target.textContent = name || fallback || "";
     }
   }
-  if (window.WPIcons || !window.WBUI || !window.WBUI.ensureIcons) {
+  var ensure = window.WBUI && window.WBUI.ensureIcons;
+  if (window.WPIcons || !ensure) {
     draw();
     return;
   }
-  window.WBUI.ensureIcons().then(draw, draw);
+  ensure().then(draw, draw);
 }
 function iconFilterBar(names, onchange) {
   var state = { category: "", style: "", keyword: "" };
@@ -288,9 +293,12 @@ function iconFilterBar(names, onchange) {
   }
   if (window.WPIcons) {
     fillCategories();
-  } else if (window.WBUI && window.WBUI.ensureIcons) {
-    window.WBUI.ensureIcons().then(fillCategories, function() {
-    });
+  } else {
+    var ensure = window.WBUI && window.WBUI.ensureIcons;
+    if (ensure) {
+      ensure().then(fillCategories, function() {
+      });
+    }
   }
   bar.appendChild(cats);
   return {
@@ -312,10 +320,11 @@ function iconFilterBar(names, onchange) {
   };
 }
 function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
-  opts = opts || {};
-  var names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
-  if (!opts.names && !window.WPIcons && window.WBUI && window.WBUI.ensureIcons) {
-    window.WBUI.ensureIcons().then(function() {
+  const options = opts || {};
+  var names = options.names || (window.WPIcons ? window.WPIcons.names : []);
+  var ensure = window.WBUI && window.WBUI.ensureIcons;
+  if (!options.names && !window.WPIcons && ensure) {
+    ensure().then(function() {
       names = window.WPIcons ? window.WPIcons.names : names;
     }, function() {
     });
@@ -339,7 +348,8 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     buildGrid();
   });
   function onDocClick(ev) {
-    if (!pop.contains(ev.target) && !btn.contains(ev.target)) closePop();
+    var target = ev.target;
+    if (!pop.contains(target) && !btn.contains(target)) closePop();
   }
   function closePop() {
     pop.style.display = "none";
@@ -358,7 +368,7 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     if (page < 1) page = 1;
     var start = (page - 1) * PAGE_SIZE;
     var slice = all.slice(start, start + PAGE_SIZE);
-    if (opts.allowEmpty && page === 1) {
+    if (options.allowEmpty && page === 1) {
       var n0 = document.createElement("button");
       n0.type = "button";
       n0.className = "wb-icon-cell" + (cur === "" ? " is-active" : "");
@@ -446,13 +456,13 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     pop.style.display = "block";
     btn.setAttribute("aria-expanded", "true");
     document.addEventListener("click", onDocClick);
-    if (!names.length && window.WBUI && window.WBUI.ensureIcons) {
+    if (!names.length && ensure) {
       grid.textContent = "图标加载中…";
-      window.WBUI.ensureIcons().then(function() {
+      ensure().then(function() {
         if (pop.style.display !== "block") {
           return;
         }
-        names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+        names = options.names || (window.WPIcons ? window.WPIcons.names : []);
         grid.textContent = "";
         buildGrid();
       }, function() {
@@ -470,7 +480,7 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
   } };
 }
 function iconPicker(ctx, label, path, opts) {
-  opts = opts || {};
+  const options = opts || {};
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var caption = document.createElement("label");
@@ -478,12 +488,12 @@ function iconPicker(ctx, label, path, opts) {
   wrap.appendChild(caption);
   var grid = document.createElement("div");
   grid.className = "wb-icon-grid";
-  var names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+  var names = options.names || (window.WPIcons ? window.WPIcons.names : []);
   var current = get(ctx, path) == null ? "" : String(get(ctx, path));
   var toolbar = iconFilterBar(names, paint);
   function paint() {
     grid.innerHTML = "";
-    if (opts.allowEmpty) {
+    if (options.allowEmpty) {
       var none = document.createElement("button");
       none.type = "button";
       none.className = "wb-icon-cell" + (current === "" ? " is-active" : "");
@@ -512,12 +522,13 @@ function iconPicker(ctx, label, path, opts) {
   paint();
   if (!names.length) {
     grid.textContent = "图标加载中…";
-    if (window.WBUI && window.WBUI.ensureIcons) {
-      window.WBUI.ensureIcons().then(function() {
+    var ensure = window.WBUI && window.WBUI.ensureIcons;
+    if (ensure) {
+      ensure().then(function() {
         if (!wrap.isConnected) {
           return;
         }
-        names = opts.names || (window.WPIcons ? window.WPIcons.names : []);
+        names = options.names || (window.WPIcons ? window.WPIcons.names : []);
         grid.textContent = "";
         paint();
       }, function() {
@@ -526,8 +537,9 @@ function iconPicker(ctx, label, path, opts) {
         }
         grid.textContent = "图标库加载失败，点击重试";
         grid.addEventListener("click", function() {
-          if (window.WBUI && window.WBUI.ensureIcons) {
-            window.WBUI.ensureIcons().then(function() {
+          var retry = window.WBUI && window.WBUI.ensureIcons;
+          if (retry) {
+            retry().then(function() {
               paint();
             }, function() {
             });

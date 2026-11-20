@@ -1,6 +1,13 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 (function() {
   "use strict";
+  var TYPE_LABELS = {
+    image: "图片",
+    video: "视频",
+    document: "文档",
+    other: "其他"
+  };
+  var IMAGE_MIME_PREFIX = /^image\//;
   var MediaLib = {};
   function csrfToken() {
     var m = document.querySelector('meta[name="csrf-token"]');
@@ -18,14 +25,15 @@
     return h;
   }
   function api(path, opts) {
-    opts = opts || {};
+    var o = opts || {};
     var url = "/api/media/" + path;
-    var init = { method: opts.method || "GET", headers: { "Content-Type": "application/json" } };
+    var headers = { "Content-Type": "application/json" };
+    var init = { method: o.method || "GET", headers };
     if (init.method && init.method.toUpperCase() !== "GET") {
       var t = csrfToken();
-      if (t) init.headers["X-CSRF-Token"] = t;
+      if (t) headers["X-CSRF-Token"] = t;
     }
-    if (opts.body) init.body = JSON.stringify(opts.body);
+    if (o.body) init.body = JSON.stringify(o.body);
     return fetch(url, init).then(function(r) {
       return r.json();
     }).then(function(j) {
@@ -38,39 +46,39 @@
     });
   }
   MediaLib.renderTree = function(container, tree, opts) {
-    opts = opts || {};
+    var o = opts || {};
     container.innerHTML = "";
     function build(nodes, ul) {
       nodes.forEach(function(n) {
         var li = document.createElement("li");
         var row = document.createElement("div");
-        row.className = "media-tree-node" + (opts.selectedId === n.id ? " is-selected" : "");
-        row.dataset.id = n.id;
+        row.className = "media-tree-node" + (o.selectedId === n.id ? " is-selected" : "");
+        row.dataset.id = String(n.id);
         var hasKids = !!(n.children && n.children.length);
         var caret = document.createElement("button");
         caret.type = "button";
-        caret.className = "media-tree-caret" + (opts.collapsed && opts.collapsed[n.id] ? " is-collapsed" : "");
+        caret.className = "media-tree-caret" + (o.collapsed && o.collapsed[String(n.id)] ? " is-collapsed" : "");
         caret.title = hasKids ? "展开/收起" : "";
         if (!hasKids) caret.style.visibility = "hidden";
         caret.addEventListener("click", function(e) {
           e.stopPropagation();
-          if (opts.onToggle) opts.onToggle(n.id, caret);
+          if (o.onToggle) o.onToggle(n.id, caret);
         });
         row.appendChild(caret);
         var label = document.createElement("span");
         label.className = "media-tree-label";
-        label.textContent = n.category_name || n.name;
+        label.textContent = n.category_name || n.name || "";
         label.addEventListener("click", function() {
-          if (opts.onSelect) opts.onSelect(n.id, label.textContent);
+          if (o.onSelect) o.onSelect(n.id, label.textContent);
         });
         row.appendChild(label);
-        if (opts.counts && opts.counts[n.id] !== void 0) {
+        if (o.counts && o.counts[String(n.id)] !== void 0) {
           var cnt = document.createElement("span");
           cnt.className = "media-tree-count";
-          cnt.textContent = opts.counts[n.id];
+          cnt.textContent = String(o.counts[String(n.id)]);
           row.appendChild(cnt);
         }
-        if (opts.manage) {
+        if (o.manage) {
           var act = document.createElement("span");
           act.className = "media-tree-actions";
           var add = document.createElement("button");
@@ -79,7 +87,7 @@
           add.title = "新建子分类";
           add.addEventListener("click", function(e) {
             e.stopPropagation();
-            if (opts.onAdd) opts.onAdd(n.id);
+            if (o.onAdd) o.onAdd(n.id);
           });
           var edit = document.createElement("button");
           edit.type = "button";
@@ -87,7 +95,7 @@
           edit.title = "改名/移动";
           edit.addEventListener("click", function(e) {
             e.stopPropagation();
-            if (opts.onEdit) opts.onEdit(n);
+            if (o.onEdit) o.onEdit(n);
           });
           var del = document.createElement("button");
           del.type = "button";
@@ -95,7 +103,7 @@
           del.title = "删除分类";
           del.addEventListener("click", function(e) {
             e.stopPropagation();
-            if (opts.onDelete) opts.onDelete(n);
+            if (o.onDelete) o.onDelete(n);
           });
           act.appendChild(add);
           act.appendChild(edit);
@@ -106,8 +114,8 @@
         if (hasKids) {
           var sub = document.createElement("ul");
           sub.className = "media-tree-children";
-          if (opts.collapsed && opts.collapsed[n.id]) sub.classList.add("is-collapsed");
-          build(n.children, sub);
+          if (o.collapsed && o.collapsed[String(n.id)]) sub.classList.add("is-collapsed");
+          build(n.children || [], sub);
           li.appendChild(sub);
         }
         ul.appendChild(li);
@@ -140,7 +148,7 @@
     return api("list?" + qs.join("&"));
   };
   MediaLib.typeLabel = function(t) {
-    return { image: "图片", video: "视频", document: "文档", other: "其他" }[t] || t || "其他";
+    return TYPE_LABELS[t] || t || "其他";
   };
   MediaLib.formatSize = function(bytes) {
     if (bytes == null) return "";
@@ -153,7 +161,7 @@
   };
   MediaLib.isImage = function(mime, type) {
     if (type === "image") return true;
-    return /^image\//.test(mime || "");
+    return IMAGE_MIME_PREFIX.test(mime || "");
   };
   MediaLib.thumbUrl = function(item) {
     if (!item || !item.url) return null;
@@ -166,13 +174,17 @@
   MediaLib.parseExtra = function(item) {
     var out = { alt: "", title: "", description: "" };
     try {
-      var extra = JSON.parse(item.extra_info || "{}");
-      out.alt = extra.alt || "";
-      out.title = extra.title || "";
-      out.description = extra.description || "";
+      var parsed = JSON.parse(item.extra_info || "{}");
+      var extra = parsed && typeof parsed === "object" ? parsed : {};
+      out.alt = textField(extra.alt);
+      out.title = textField(extra.title);
+      out.description = textField(extra.description);
     } catch (e) {
     }
     return out;
   };
+  function textField(v) {
+    return v ? String(v) : "";
+  }
   window.MediaLib = MediaLib;
 })();

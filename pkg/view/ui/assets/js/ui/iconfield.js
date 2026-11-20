@@ -39,6 +39,7 @@
       }
     });
     WBUI.ensureIcons().then(function() {
+      var icons = global.WPIcons;
       WBUI.each(cells, function(el) {
         if (!el.isConnected || el.dataset.iconDone === "1") {
           return;
@@ -46,9 +47,9 @@
         var name = el.getAttribute("data-icon-name");
         el.removeAttribute("aria-busy");
         el.classList.remove("is-icon-error", "is-loading");
-        if (name && global.WPIcons && global.WPIcons.svg(name)) {
-          el.innerHTML = global.WPIcons.svg(name);
-          el.title = global.WPIcons.label(name);
+        if (name && icons && icons.svg(name)) {
+          el.innerHTML = icons.svg(name);
+          el.title = icons.label(name);
           el.classList.add("has-icon");
         } else if (name) {
           el.classList.add("is-unknown");
@@ -90,9 +91,11 @@
       }
     });
     WBUI.ensureIcons().then(function() {
-      if (!global.WPIcons || !global.WPIcons.picker) {
+      var icons = global.WPIcons;
+      if (!icons || !icons.picker) {
         return;
       }
+      var api = icons;
       WBUI.each(hosts, function(host) {
         if (!host.isConnected || host.dataset.iconReady === "1") {
           return;
@@ -105,7 +108,7 @@
         host.dataset.iconError = "";
         var wrap = host.closest(".form-group") || host.parentElement;
         var hidden = wrap ? wrap.querySelector('input[name="icon"]') : null;
-        var picker = global.WPIcons.picker({
+        var picker = api.picker({
           value: hidden ? hidden.value : "",
           placeholder: "选择图标（可不选）",
           onPick: function(name) {

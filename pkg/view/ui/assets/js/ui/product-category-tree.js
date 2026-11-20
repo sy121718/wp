@@ -2,11 +2,14 @@
 (function() {
   "use strict";
   var searches = /* @__PURE__ */ new WeakMap();
+  function elementOf(target) {
+    return target instanceof Element ? target : null;
+  }
   function searchParents(input) {
     var picker = input.closest("[data-category-parent-picker]");
     var previous = searches.get(picker);
     if (previous) {
-      clearTimeout(previous.timer);
+      clearTimeout(previous.timer ?? void 0);
       if (previous.abort) previous.abort.abort();
     }
     var state = { timer: null, abort: null };
@@ -47,7 +50,8 @@
     }, 180);
   }
   function searchEvent(event) {
-    if (event.target.matches("[data-category-parent-search]")) searchParents(event.target);
+    var target = elementOf(event.target);
+    if (target && target.matches("[data-category-parent-search]")) searchParents(target);
   }
   document.addEventListener("input", searchEvent);
   document.addEventListener("search", searchEvent);
@@ -72,10 +76,11 @@
     });
   }
   document.addEventListener("click", function(event) {
-    var choice = event.target.closest("[data-category-parent-choice]");
+    var target = elementOf(event.target);
+    var choice = target && target.closest("[data-category-parent-choice]");
     if (!choice) return;
     var picker = choice.closest("[data-category-parent-picker]");
-    var select = picker && picker.querySelector("[data-category-parent-select]");
+    var select = picker.querySelector("[data-category-parent-select]");
     if (!select) return;
     var id = choice.getAttribute("data-category-parent-choice");
     var own = picker.closest("form").querySelector('[name="id"]');
@@ -91,14 +96,15 @@
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
   document.addEventListener("change", function(event) {
-    var box = event.target;
-    if (!box.matches("[data-check-item], [data-check-all]")) return;
+    var box = elementOf(event.target);
+    if (!box || !box.matches("[data-check-item], [data-check-all]")) return;
     var form = box.closest("[data-category-tree-form]");
     if (!form) return;
     event.stopPropagation();
-    if (box.matches("[data-check-all]")) {
+    var checkAll = box;
+    if (checkAll.matches("[data-check-all]")) {
       form.querySelectorAll("[data-check-item]").forEach(function(item) {
-        if (!item.disabled) item.checked = box.checked;
+        if (!item.disabled) item.checked = checkAll.checked;
       });
     }
     syncSelection(form);

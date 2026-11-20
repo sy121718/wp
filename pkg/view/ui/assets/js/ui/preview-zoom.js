@@ -133,13 +133,14 @@
       if (!frame) {
         return;
       }
-      if (!WBUI.markOnce(frame, "PreviewZoom")) {
+      var frameEl = frame;
+      if (!WBUI.markOnce(frameEl, "PreviewZoom")) {
         return;
       }
       var trigger = function() {
-        if (frame.hidden || !frame.getAttribute("src") && !frame.getAttribute("srcdoc")) return;
+        if (frameEl.hidden || !frameEl.getAttribute("src") && !frameEl.getAttribute("srcdoc")) return;
         var host = root.closest("[data-product-preview]");
-        open(frame.getAttribute("src"), root.getAttribute("data-preview-zoom") || "", frame.getAttribute("srcdoc"), host && host.getAttribute("data-preview-failed") || "", root);
+        open(frameEl.getAttribute("src"), root.getAttribute("data-preview-zoom") || "", frameEl.getAttribute("srcdoc"), host && host.getAttribute("data-preview-failed") || "", root);
       };
       root.addEventListener("click", trigger);
       root.addEventListener("keydown", function(e) {

@@ -33,7 +33,7 @@
     '</style></head><body>';
   var BASE_TAIL = "</body></html>";
 
-  function editorHTML(el) {
+  function editorHTML(el: RichTrixEditorElement): string {
     // Trix 就绪后 editor 可用，getDocument().toString() 是权威序列化；
     // 尚未就绪时回退隐藏 input 的 value（rich_editor.html 的装载流程会先填好）。
     if (el.editor && el.editor.getDocument) {
@@ -41,11 +41,11 @@
         return el.editor.getDocument().toString();
       } catch (e) { /* 落回 input */ }
     }
-    var input = document.getElementById(el.getAttribute("input"));
+    var input = document.getElementById(String(el.getAttribute("input"))) as HTMLInputElement | null;
     return input ? input.value : "";
   }
 
-  function render(frame, editors) {
+  function render(frame: HTMLIFrameElement, editors: RichTrixEditorElement[]): void {
     var html = "";
     for (var i = 0; i < editors.length; i++) {
       html += editorHTML(editors[i]);
@@ -53,13 +53,14 @@
     frame.srcdoc = BASE_HEAD + html + BASE_TAIL;
   }
 
-  function init() {
-    var frame = document.getElementById("article-live-preview");
-    if (!frame) return;
-    var editors = Array.prototype.slice.call(document.querySelectorAll("trix-editor"));
+  function init(): void {
+    const host = document.getElementById("article-live-preview") as HTMLIFrameElement | null;
+    if (!host) return;
+    const frame = host;
+    var editors = Array.prototype.slice.call(document.querySelectorAll('trix-editor')) as RichTrixEditorElement[];
     if (!editors.length) return;
 
-    var timer = null;
+    var timer: number | null = null;
     function schedule() {
       if (timer) return;
       timer = setTimeout(function () {

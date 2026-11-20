@@ -2,12 +2,37 @@
  * media-admin.js — 后台媒体库页面逻辑（左树右库）。
  * 依赖 media-lib.js（MediaLib）。
  */
+
+/** 媒体库页面状态。 */
+interface MediaAdminState {
+    page: number;
+    limit: number;
+    type: string;
+    categoryId: number;
+    categoryName: string;
+    search: string;
+    view: 'grid' | 'list';
+    tree: MediaCategoryNode[];
+    /** 分类折叠状态（id -> true）。 */
+    collapsed: Record<string, boolean>;
+    /** 详情侧栏附件。 */
+    selected: MediaAttachment | null;
+    /** 仅当前列表页的勾选集合（id -> true）。 */
+    checked: Record<string, boolean>;
+    items: MediaAttachment[];
+    requestId: number;
+    /** 分类 → 附件数（后续可按需扩展）。 */
+    counts: Record<string, number>;
+}
+
 (function () {
     'use strict';
-    var M = window.MediaLib;
-    if (!M) return;
+    // 运行时守卫保留原语义：库未加载就早退；收窄后的类型供下方直接使用。
+    var lib = window.MediaLib as MediaLibApi | undefined;
+    if (!lib) return;
+    const M: MediaLibApi = lib;
 
-    var state = {
+    var state: MediaAdminState = {
         page: 1,
         limit: 24,
         type: 'all',
@@ -24,6 +49,11 @@
         counts: {}        // 分类 → 附件数（后续可按需扩展）
     };
 
+    /** 按 id 取元素：调用点沿用「元素一定存在」的原假设，只补类型。 */
+    function byId<T extends HTMLElement>(id: string): T {
+        return document.getElementById(id) as T;
+    }
+
     // ---------- 系统对话框收敛 ----------
     // 页面上只剩 confirm()/alert() 还是「系统原生」的样子：样式不可控、会冻结整页、
     // 在嵌入 / 自动化环境里直接被吞掉（用户点删除看到的就是它）。统一走基座控件
@@ -32,38 +62,38 @@
     //   notify  —— 非模态轻提示（WBUI.toast）：操作做完了、复制成功这类顺带反馈；
     //   notifyError —— 模态（WBUI.alert）：失败必须被看到，不能几秒后自己溜走。
     // 两者都退回原生 alert 兜底，基座缺席时反馈不丢。
-    function notify(message, opts) {
+    function notify(message: string, opts?: WBToastOptions): void {
         if (window.WBUI && WBUI.toast) { WBUI.toast(message, opts); return; }
         window.alert(message);
     }
-    function notifyError(message) {
+    function notifyError(message: string): void {
         if (window.WBUI && WBUI.alert) { WBUI.alert(message, { title: '操作失败' }); return; }
         window.alert(message);
     }
     // busy 薄封装：基座缺席时退回最朴素的「禁用 + 恢复」，至少挡住重复提交。
-    function busy(btn, opts) {
+    function busy(btn: HTMLButtonElement, opts?: WBBusyOptions): () => void {
         if (window.WBUI && WBUI.busy) { return WBUI.busy(btn, opts); }
         btn.disabled = true;
         return function () { btn.disabled = false; };
     }
-    function ask(message, onOk, opts) {
+    function ask(message: string, onOk: () => void, opts?: WBConfirmOptions): void {
         if (window.WBUI && WBUI.confirm) { WBUI.confirm(message, onOk, opts); return; }
         if (window.confirm(message)) { onOk(); }
     }
 
     // ---------- 分类树 ----------
     function loadTree() {
-        M.api('category/tree').then(function (tree) {
+        M.api<MediaCategoryNode[]>('category/tree').then(function (tree) {
             state.tree = tree || [];
             renderTree();
             renderCatOptions();
-        }).catch(function (err) { console.error(err); });
+        }).catch(function (err: Error) { console.error(err); });
     }
 
     function renderTree() {
         var box = document.getElementById('ml-tree');
         if (!box) return;
-        var kw = (document.getElementById('ml-tree-search') || {}).value || '';
+        var kw = (document.getElementById('ml-tree-search') as HTMLInputElement | null)?.value || '';
         var tree = M.filterTree(state.tree, kw.trim().toLowerCase());
         // 「全部」根节点。
         var allRow = document.createElement('div');
@@ -85,25 +115,25 @@
             onToggle: function (id, caret) {
                 state.collapsed[id] = !state.collapsed[id];
                 caret.classList.toggle('is-collapsed', state.collapsed[id]);
-                var sub = caret.parentElement.nextElementSibling;
+                var sub = caret.parentElement!.nextElementSibling;
                 if (sub) sub.classList.toggle('is-collapsed', state.collapsed[id]);
             },
             onSelect: selectCategory,
             onAdd: function (parentId) { openCatModal(null, parentId); },
             onEdit: function (node) { openCatModal(node); },
             onDelete: function (node) {
-                ask('删除分类「' + (node.category_name || node.name) + '」？该分类下的附件将移入未分类。', function () {
+                ask('删除分类「' + ((node.category_name || node.name) as string) + '」？该分类下的附件将移入未分类。', function () {
                     M.api('category/delete', { method: 'POST', body: { id: node.id } }).then(function () {
                         if (state.categoryId === node.id) selectCategory(0, '全部');
                         loadTree();
-                    }).catch(function (err) { notifyError(err.message); });
+                    }).catch(function (err: Error) { notifyError(err.message); });
                 }, { title: '删除分类', ok: '删除', danger: true });
             }
         });
         box.appendChild(ul);
     }
 
-    function selectCategory(id, name) {
+    function selectCategory(id: number, name?: string) {
         state.categoryId = id;
         state.categoryName = name || '全部';
         state.page = 1;
@@ -136,24 +166,24 @@
             refreshSelection();
             var has = list.length > 0;
             if (grid) grid.hidden = !has || state.view !== 'grid';
-            if (tableBody) tableBody.closest('.media-table-wrap').hidden = !has || state.view !== 'list';
+            if (tableBody) tableBody.closest<HTMLElement>('.media-table-wrap')!.hidden = !has || state.view !== 'list';
             if (empty) empty.hidden = has;
-            document.querySelector('.media-grid-select').hidden = !has || state.view !== 'grid';
+            document.querySelector<HTMLElement>('.media-grid-select')!.hidden = !has || state.view !== 'grid';
             renderPager(total);
-        }).catch(function (err) {
+        }).catch(function (err: Error) {
             if (requestId !== state.requestId) return;
             state.items = [];
             clearSelection();
             if (grid) { grid.textContent = '加载失败：' + err.message; grid.hidden = state.view !== 'grid'; }
-            if (tableBody) tableBody.closest('.media-table-wrap').hidden = true;
+            if (tableBody) tableBody.closest<HTMLElement>('.media-table-wrap')!.hidden = true;
             if (empty) empty.hidden = true;
-            document.querySelector('.media-grid-select').hidden = true;
-            document.getElementById('ml-pager').hidden = true;
+            document.querySelector<HTMLElement>('.media-grid-select')!.hidden = true;
+            document.getElementById('ml-pager')!.hidden = true;
         });
     }
 
-    function renderGrid(list) {
-        var grid = document.getElementById('ml-grid');
+    function renderGrid(list: MediaAttachment[]) {
+        const grid = document.getElementById('ml-grid');
         if (!grid) return;
         grid.innerHTML = '';
         list.forEach(function (item) {
@@ -164,7 +194,7 @@
             check.className = 'media-card-check';
             check.dataset.mlCheckItem = String(item.id);
             check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
-            check.checked = !!state.checked[item.id];
+            check.checked = !!state.checked[String(item.id)];
             card.appendChild(check);
             var thumb = document.createElement('div');
             thumb.className = 'media-card-thumb';
@@ -179,7 +209,7 @@
                 img.src = imgUrl; img.alt = item.file_name || '';
                 thumb.appendChild(img);
             } else {
-                thumb.innerHTML = '<span class="media-card-type">' + M.typeLabel(item.file_type) + '</span>';
+                thumb.innerHTML = '<span class="media-card-type">' + M.typeLabel(item.file_type as string) + '</span>';
             }
             var name = document.createElement('div');
             name.className = 'media-card-name';
@@ -192,8 +222,8 @@
         });
     }
 
-    function renderTable(list) {
-        var body = document.getElementById('ml-table-body');
+    function renderTable(list: MediaAttachment[]) {
+        const body = document.getElementById('ml-table-body');
         if (!body) return;
         body.innerHTML = '';
         list.forEach(function (item) {
@@ -203,14 +233,14 @@
             check.type = 'checkbox';
             check.dataset.mlCheckItem = String(item.id);
             check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
-            check.checked = !!state.checked[item.id];
+            check.checked = !!state.checked[String(item.id)];
             tdCheck.appendChild(check);
             tr.appendChild(tdCheck);
             var tdFile = document.createElement('td');
             tdFile.textContent = item.file_name || '';
             var tdCat = document.createElement('td');
             tdCat.textContent = catName(item.category_id);
-            var tdType = document.createElement('td'); tdType.textContent = M.typeLabel(item.file_type);
+            var tdType = document.createElement('td'); tdType.textContent = M.typeLabel(item.file_type as string);
             var tdSize = document.createElement('td'); tdSize.textContent = M.formatSize(item.file_size);
             var tdTime = document.createElement('td'); tdTime.textContent = M.formatTime(item.create_time);
             var tdOps = document.createElement('td');
@@ -218,17 +248,17 @@
             btn.addEventListener('click', function () { openDetail(item); });
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
-            tr.classList.toggle('is-selected', !!state.checked[item.id]);
+            tr.classList.toggle('is-selected', !!state.checked[String(item.id)]);
             tr.appendChild(tdFile); tr.appendChild(tdCat); tr.appendChild(tdType); tr.appendChild(tdSize); tr.appendChild(tdTime); tr.appendChild(tdOps);
             body.appendChild(tr);
         });
     }
 
-    function catName(id) {
-        function find(nodes) {
+    function catName(id?: number): string {
+        function find(nodes: MediaCategoryNode[]): string | null {
             for (var i = 0; i < nodes.length; i++) {
-                if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name;
-                var hit = find(nodes[i].children || []);
+                if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name || null;
+                var hit: string | null = find(nodes[i].children || []);
                 if (hit) return hit;
             }
             return null;
@@ -236,14 +266,14 @@
         return find(state.tree) || '未分类';
     }
 
-    function renderPager(total) {
+    function renderPager(total: number) {
         var pager = document.getElementById('ml-pager');
         if (!pager) return;
         var pages = Math.max(1, Math.ceil(total / state.limit));
         pager.hidden = pages <= 1;
-        document.getElementById('ml-page-info').textContent = '第 ' + state.page + ' / ' + pages + ' 页 · 共 ' + total + ' 项';
-        document.getElementById('ml-prev').disabled = state.page <= 1;
-        document.getElementById('ml-next').disabled = state.page >= pages;
+        byId<HTMLElement>('ml-page-info').textContent = '第 ' + state.page + ' / ' + pages + ' 页 · 共 ' + total + ' 项';
+        byId<HTMLButtonElement>('ml-prev').disabled = state.page <= 1;
+        byId<HTMLButtonElement>('ml-next').disabled = state.page >= pages;
     }
 
     // ---------- 详情侧栏 ----------
@@ -252,15 +282,15 @@
     // 这批**动态生成**的控件 —— 模板门禁（admin_form_base_test.go）只扫模板，扫不到这里。
     // 新增字段一律经 mkBaseControl 创建，别再裸写 createElement；判据见
     // internal/templates/media_admin_js_base_test.go。
-    function mkBaseControl(tag, baseClass) {
+    function mkBaseControl(tag: string, baseClass: string): HTMLElement {
         var el = document.createElement(tag);
         el.className = baseClass;
         return el;
     }
-    function openDetail(item) {
+    function openDetail(item: MediaAttachment) {
         state.selected = item;
-        var panel = document.getElementById('ml-detail');
-        var body = document.getElementById('ml-detail-body');
+        const panel = document.getElementById('ml-detail');
+        const body = document.getElementById('ml-detail-body');
         if (!panel || !body) return;
         panel.hidden = false;
         var extra = M.parseExtra(item);
@@ -281,29 +311,29 @@
             { key: 'description', label: '说明', type: 'textarea', value: extra.description }
         ];
         var form = document.createElement('div');
-        var inputs = {};
+        var inputs: Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> = {};
         fields.forEach(function (f) {
             var wrap = document.createElement('div'); wrap.className = 'media-detail-field';
             var label = document.createElement('label'); label.textContent = f.label; wrap.appendChild(label);
-            var input;
+            var input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
             if (f.type === 'textarea') {
-                input = mkBaseControl('textarea', 'form-textarea'); input.rows = 3;
+                input = mkBaseControl('textarea', 'form-textarea') as HTMLTextAreaElement; input.rows = 3;
             } else if (f.type === 'category') {
-                input = mkBaseControl('select', 'form-select');
+                input = mkBaseControl('select', 'form-select') as HTMLSelectElement;
                 var optAll = document.createElement('option'); optAll.value = '0'; optAll.textContent = '未分类';
                 input.appendChild(optAll);
-                (function fill(nodes, depth) {
+                (function fill(nodes: MediaCategoryNode[], depth: number) {
                     nodes.forEach(function (n) {
                         var o = document.createElement('option');
-                        o.value = n.id;
-                        o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name);
+                        o.value = String(n.id);
+                        o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name || '');
                         input.appendChild(o);
                         fill(n.children || [], depth + 1);
                     });
                 })(state.tree, 0);
                 input.value = String(f.value || 0);
             } else {
-                input = mkBaseControl('input', 'form-input'); input.type = 'text';
+                input = mkBaseControl('input', 'form-input') as HTMLInputElement; input.type = 'text';
             }
             input.value = f.value == null ? '' : String(f.value);
             inputs[f.key] = input;
@@ -317,7 +347,7 @@
         // mime_type 来自上传方提交的 multipart Content-Type（上传方可完全控制），
         // 属于不可信输入：必须用 textContent 逐格填充，绝不拼进 innerHTML。
         var metaType = document.createElement('div');
-        metaType.textContent = '类型：' + M.typeLabel(item.file_type) + (item.mime_type ? '（' + item.mime_type + '）' : '');
+        metaType.textContent = '类型：' + M.typeLabel(item.file_type || '') + (item.mime_type ? '（' + item.mime_type + '）' : '');
         var metaSize = document.createElement('div');
         metaSize.textContent = '大小：' + M.formatSize(item.file_size);
         var metaTime = document.createElement('div');
@@ -329,26 +359,26 @@
         var variantRow = document.createElement('div');
         variantRow.className = 'media-variant-badges';
         meta.appendChild(variantRow);
-        function renderVariantBadges(variants) {
+        function renderVariantBadges(variants?: MediaVariant[]) {
             variantRow.innerHTML = '';
-            var labels = { thumb: '缩略图', medium: 'medium', webp: 'webp' };
-            var texts = { pending: '排队中', processing: '生成中', ready: '就绪', failed: '失败' };
+            var labels: Record<string, string> = { thumb: '缩略图', medium: 'medium', webp: 'webp' };
+            var texts: Record<string, string> = { pending: '排队中', processing: '生成中', ready: '就绪', failed: '失败' };
             (variants || []).forEach(function (v) {
                 var b = document.createElement('span');
                 b.className = 'media-variant-badge is-' + (v.status || 'pending');
                 b.title = (v.width && v.height ? v.width + '×' + v.height + ' ' : '') + M.formatSize(v.file_size);
-                b.textContent = (labels[v.variant_type] || v.variant_type) + '·' + (texts[v.status] || v.status);
+                b.textContent = (labels[v.variant_type || ''] || v.variant_type) + '·' + (texts[v.status || ''] || v.status);
                 variantRow.appendChild(b);
             });
         }
         // 拉详情拿变体状态（列表项不含 variants）。
-        M.api('detail?id=' + item.id).then(function (fresh) {
+        M.api<MediaAttachment>('detail?id=' + item.id).then(function (fresh) {
             item.variants = (fresh && fresh.variants) || [];
             renderVariantBadges(item.variants);
         }).catch(function () { /* 变体状态拉取失败不打断详情 */ });
         var urlRow = document.createElement('div');
         urlRow.className = 'media-detail-url';
-        var urlInput = mkBaseControl('input', 'form-input');
+        const urlInput = mkBaseControl('input', 'form-input') as HTMLInputElement;
         urlInput.type = 'text'; urlInput.readOnly = true; urlInput.value = item.url || '';
         var copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'btn btn-sm'; copyBtn.textContent = '复制';
         copyBtn.addEventListener('click', function () { urlInput.select(); document.execCommand('copy'); notify('已复制 URL'); });
@@ -372,7 +402,7 @@
                 state.selected = null;
                 panel.hidden = true;
                 loadList();
-            }).catch(function (err) { notifyError(err.message); });
+            }).catch(function (err: Error) { notifyError(err.message); });
         });
         var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn btn-danger'; delBtn.textContent = '删除';
         delBtn.addEventListener('click', function () {
@@ -380,9 +410,9 @@
                 M.api('delete', { method: 'POST', body: { id: item.id } }).then(function () {
                     state.selected = null;
                     panel.hidden = true;
-                    delete state.checked[item.id];
+                    delete state.checked[String(item.id)];
                     loadList();
-                }).catch(function (err) { notifyError(err.message); });
+                }).catch(function (err: Error) { notifyError(err.message); });
             }, { title: '删除附件', ok: '删除', danger: true });
         });
         actions.appendChild(saveBtn); actions.appendChild(delBtn);
@@ -404,13 +434,13 @@
             // 忙碌态交给基座：它记住「原来是否禁用」，且成功/失败都恢复 ——
             // 手写版在 catch 里漏一次，按钮就永久卡在禁用（这里原来靠 finally 兜）。
             var done = busy(regenBtn, { label: '生成中…' });
-            M.api('variants/generate', { method: 'POST', body: { id: item.id } })
+            M.api<MediaVariant[]>('variants/generate', { method: 'POST', body: { id: item.id } })
                 .then(function (variants) {
                     notify('变体生成完成');
                     renderVariantBadges(variants || []);
                     loadList();
                 })
-                .catch(function (err) { notifyError(err.message); })
+                .catch(function (err: Error) { notifyError(err.message); })
                 .finally(done);
         });
         varActions.appendChild(dlBtn); varActions.appendChild(regenBtn);
@@ -418,27 +448,28 @@
     }
 
     // ---------- 上传 ----------
-    async function uploadFiles(files, categoryID) {
+    async function uploadFiles(files: FileList | null | undefined, categoryID: number) {
         var list = document.getElementById('ml-upload-list');
         var saved = false;
         // 上传接口每次登记一个附件；多选时按文件分别确认，不能把第一条回执算作全部成功。
-        for (var file of Array.from(files || [])) {
+        for (var file of Array.from(files || []) as File[]) {
             var form = new FormData();
             form.append('file', file);
-            if (categoryID) form.append('category_id', categoryID);
+            if (categoryID) form.append('category_id', String(categoryID));
             var row = document.createElement('div');
             row.setAttribute('role', 'status');
             row.textContent = file.name + '：上传中…';
-            list.appendChild(row);
+            list!.appendChild(row);
             try {
                 var r = await fetch('/api/media/upload', { method: 'POST', headers: M.apiHeaders({}), body: form });
-                var receipt = await r.json();
+                var receipt: MediaApiEnvelope = await r.json();
                 if (!r.ok || receipt.code !== 200) throw new Error(receipt.message || '上传未成功');
-                if (!receipt.data || !receipt.data.id) throw new Error('未收到附件记录');
+                var data = receipt.data as MediaAttachment | undefined;
+                if (!data || !data.id) throw new Error('未收到附件记录');
                 row.textContent = file.name + '：上传完成';
                 saved = true;
             } catch (err) {
-                row.textContent = file.name + '：上传失败：' + err.message;
+                row.textContent = file.name + '：上传失败：' + (err as Error).message;
             }
         }
         if (saved) { loadTree(); loadList(); }
@@ -448,8 +479,8 @@
     // 都由它负责。这里只留「打开前先把选项渲染好」这类业务动作 —— 顺序不能反：
     // 先渲染选项再打开，打开时的扫描才能把新渲染的 select 一并增强。
     function openUpload() {
-        document.getElementById('ml-upload-list').replaceChildren();
-        renderCatOptions(document.getElementById('ml-upload-category'));
+        byId<HTMLElement>('ml-upload-list').replaceChildren();
+        renderCatOptions(byId<HTMLSelectElement>('ml-upload-category'));
         openModal('ml-upload-modal');
     }
     function closeUpload() {
@@ -457,12 +488,12 @@
     }
 
     // ---------- 分类弹窗 ----------
-    function openCatModal(node, defaultParent) {
+    function openCatModal(node: MediaCategoryNode | null, defaultParent?: number) {
         if (!document.getElementById('ml-cat-modal')) return;
-        document.getElementById('ml-cat-title').textContent = node ? '编辑分类' : '新建分类';
-        document.getElementById('ml-cat-id').value = node ? node.id : '';
-        renderCatOptions(document.getElementById('ml-cat-parent'), node ? node.parent_id : (defaultParent || 0), node ? node.id : 0);
-        document.getElementById('ml-cat-name').value = node ? (node.category_name || node.name) : '';
+        byId<HTMLElement>('ml-cat-title').textContent = node ? '编辑分类' : '新建分类';
+        byId<HTMLInputElement>('ml-cat-id').value = node ? String(node.id) : '';
+        renderCatOptions(byId<HTMLSelectElement>('ml-cat-parent'), node ? node.parent_id : (defaultParent || 0), node ? node.id : 0);
+        byId<HTMLInputElement>('ml-cat-name').value = node ? (node.category_name || node.name || '') : '';
         openModal('ml-cat-modal');
     }
     function closeCatModal() {
@@ -471,20 +502,20 @@
 
     // openModal/closeModal 薄封装：基座控件缺席时退回原生 <dialog> 语义 ——
     // 「少引一个脚本」不该变成「弹窗根本打不开」。
-    function openModal(id) {
-        var dlg = document.getElementById(id);
+    function openModal(id: string) {
+        var dlg = document.getElementById(id) as (HTMLElement & { showModal?(): void }) | null;
         if (!dlg) return;
         if (window.WBUI && WBUI.modal) { WBUI.modal.open(dlg); return; }
         if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
     }
-    function closeModal(id) {
-        var dlg = document.getElementById(id);
+    function closeModal(id: string) {
+        var dlg = document.getElementById(id) as (HTMLElement & { close?(): void }) | null;
         if (!dlg) return;
         if (window.WBUI && WBUI.modal) { WBUI.modal.close(dlg); return; }
         if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); }
     }
 
-    function renderCatOptions(select, selected, excludeId) {
+    function renderCatOptions(select?: HTMLSelectElement | null, selected?: number, excludeId?: number) {
         if (!select) return;
         var keep = select === document.getElementById('ml-upload-category');
         select.innerHTML = '';
@@ -492,12 +523,12 @@
         optRoot.value = keep ? '0' : '0';
         optRoot.textContent = keep ? '未分类' : '（顶级分类）';
         select.appendChild(optRoot);
-        (function fill(nodes, depth) {
+        (function fill(nodes: MediaCategoryNode[], depth: number) {
             nodes.forEach(function (n) {
                 if (excludeId && n.id === excludeId) return;
                 var o = document.createElement('option');
-                o.value = n.id;
-                o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name);
+                o.value = String(n.id);
+                o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name || '');
                 select.appendChild(o);
                 fill(n.children || [], depth + 1);
             });
@@ -506,9 +537,9 @@
     }
 
     function saveCategory() {
-        var id = Number(document.getElementById('ml-cat-id').value || 0);
-        var name = document.getElementById('ml-cat-name').value.trim();
-        var parentId = Number(document.getElementById('ml-cat-parent').value || 0);
+        var id = Number(byId<HTMLInputElement>('ml-cat-id').value || 0);
+        var name = byId<HTMLInputElement>('ml-cat-name').value.trim();
+        var parentId = Number(byId<HTMLSelectElement>('ml-cat-parent').value || 0);
         if (!name) { notify('请输入分类名称', { type: 'error' }); return; }
         var req = id
             ? M.api('category/update', { method: 'POST', body: { id: id, category_name: name, parent_id: parentId } })
@@ -516,16 +547,16 @@
         req.then(function () {
             closeCatModal();
             loadTree();
-        }).catch(function (err) { notifyError(err.message); });
+        }).catch(function (err: Error) { notifyError(err.message); });
     }
 
     // ---------- 事件绑定 ----------
     function bind() {
         // 顶栏：名称搜索（分类维度由左侧树承担，不再设类型下拉）。
-        var searchInput = document.getElementById('ml-search');
-        var searchTimer = null;
+        var searchInput = byId<HTMLInputElement>('ml-search');
+        var searchTimer: ReturnType<typeof setTimeout> | null = null;
         searchInput.addEventListener('input', function () {
-            clearTimeout(searchTimer);
+            clearTimeout(searchTimer ?? undefined);
             searchTimer = setTimeout(function () {
                 state.search = searchInput.value.trim();
                 state.page = 1;
@@ -534,32 +565,32 @@
             }, 300);
         });
         // 树搜索（过滤节点，不请求）。
-        document.getElementById('ml-tree-search').addEventListener('input', function () { renderTree(); });
+        byId<HTMLInputElement>('ml-tree-search').addEventListener('input', function () { renderTree(); });
         // 分页。
-        document.getElementById('ml-prev').addEventListener('click', function () { if (state.page > 1) { state.page--; clearSelection(); loadList(); } });
-        document.getElementById('ml-next').addEventListener('click', function () { state.page++; clearSelection(); loadList(); });
+        byId<HTMLButtonElement>('ml-prev').addEventListener('click', function () { if (state.page > 1) { state.page--; clearSelection(); loadList(); } });
+        byId<HTMLButtonElement>('ml-next').addEventListener('click', function () { state.page++; clearSelection(); loadList(); });
         // 视图切换。
-        document.getElementById('ml-view-grid').addEventListener('click', function () { state.view = 'grid'; refreshView(); });
-        document.getElementById('ml-view-list').addEventListener('click', function () { state.view = 'list'; refreshView(); });
-        var library = document.getElementById('media-lib');
+        byId<HTMLButtonElement>('ml-view-grid').addEventListener('click', function () { state.view = 'grid'; refreshView(); });
+        byId<HTMLButtonElement>('ml-view-list').addEventListener('click', function () { state.view = 'list'; refreshView(); });
+        var library = byId<HTMLElement>('media-lib');
         library.addEventListener('change', function (e) {
-            var check = e.target;
+            var check = e.target as HTMLInputElement;
             if (check.dataset.mlCheckItem) {
                 if (check.checked) state.checked[check.dataset.mlCheckItem] = true;
                 else delete state.checked[check.dataset.mlCheckItem];
             } else if (check.id === 'ml-check-all-grid' || check.id === 'ml-check-all-table') {
                 state.items.forEach(function (item) {
-                    if (check.checked) state.checked[item.id] = true;
-                    else delete state.checked[item.id];
+                    if (check.checked) state.checked[String(item.id)] = true;
+                    else delete state.checked[String(item.id)];
                 });
             } else return;
             refreshSelection();
         });
-        document.getElementById('ml-batch-download').addEventListener('click', function () {
+        byId<HTMLButtonElement>('ml-batch-download').addEventListener('click', function () {
             var ids = selectedIds();
             if (!ids.length) return;
             var unsupported = state.items.filter(function (item) {
-                return state.checked[item.id] && item.storage_type !== 'local';
+                return state.checked[String(item.id)] && item.storage_type !== 'local';
             });
             if (unsupported.length) {
                 notifyError('选中项包含非本地存储附件，资源包下载只支持本地存储');
@@ -567,12 +598,12 @@
             }
             window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
         });
-        document.getElementById('ml-batch-delete').addEventListener('click', deleteSelected);
+        byId<HTMLButtonElement>('ml-batch-delete').addEventListener('click', deleteSelected);
         // 上传。
-        document.getElementById('ml-upload-btn').addEventListener('click', openUpload);
+        byId<HTMLButtonElement>('ml-upload-btn').addEventListener('click', openUpload);
         // 关闭按钮 / 遮罩 / Esc 都归基座（data-modal-close + <dialog> 原生行为），这里不再逐个绑。
-        var fileInput = document.getElementById('ml-file-input');
-        var drop = document.getElementById('ml-drop');
+        var fileInput = byId<HTMLInputElement>('ml-file-input');
+        var drop = byId<HTMLElement>('ml-drop');
         drop.addEventListener('click', function () { fileInput.click(); });
         // drop 区此前是纯 div：键盘用户够不到「选择文件」，补 Enter/Space 与 role=button 对齐。
         drop.addEventListener('keydown', function (e) {
@@ -582,30 +613,30 @@
             }
         });
         fileInput.addEventListener('change', function () {
-            uploadFiles(fileInput.files, Number(document.getElementById('ml-upload-category').value || 0));
+            uploadFiles(fileInput.files, Number(byId<HTMLSelectElement>('ml-upload-category').value || 0));
             fileInput.value = '';
         });
-        document.getElementById('ml-drop').addEventListener('dragover', function (e) { e.preventDefault(); });
-        document.getElementById('ml-drop').addEventListener('drop', function (e) {
+        byId<HTMLElement>('ml-drop').addEventListener('dragover', function (e) { e.preventDefault(); });
+        byId<HTMLElement>('ml-drop').addEventListener('drop', function (e) {
             e.preventDefault();
-            uploadFiles(e.dataTransfer.files, Number(document.getElementById('ml-upload-category').value || 0));
+            uploadFiles(e.dataTransfer!.files, Number(byId<HTMLSelectElement>('ml-upload-category').value || 0));
         });
         // 分类管理。
-        document.getElementById('ml-category-add').addEventListener('click', function () { openCatModal(null, 0); });
-        document.getElementById('ml-cat-save').addEventListener('click', saveCategory);
+        byId<HTMLButtonElement>('ml-category-add').addEventListener('click', function () { openCatModal(null, 0); });
+        byId<HTMLButtonElement>('ml-cat-save').addEventListener('click', saveCategory);
         // 详情。
-        document.getElementById('ml-detail-close').addEventListener('click', function () {
-            document.getElementById('ml-detail').hidden = true;
+        byId<HTMLButtonElement>('ml-detail-close').addEventListener('click', function () {
+            byId<HTMLElement>('ml-detail').hidden = true;
             state.selected = null;
         });
     }
 
     function refreshView() {
-        document.getElementById('ml-view-grid').classList.toggle('is-active', state.view === 'grid');
-        document.getElementById('ml-view-list').classList.toggle('is-active', state.view === 'list');
-        document.getElementById('ml-view-grid').setAttribute('aria-pressed', String(state.view === 'grid'));
-        document.getElementById('ml-view-list').setAttribute('aria-pressed', String(state.view === 'list'));
-        document.querySelector('.media-grid-select').hidden = state.view !== 'grid' || !state.items.length;
+        byId<HTMLElement>('ml-view-grid').classList.toggle('is-active', state.view === 'grid');
+        byId<HTMLElement>('ml-view-list').classList.toggle('is-active', state.view === 'list');
+        byId<HTMLElement>('ml-view-grid').setAttribute('aria-pressed', String(state.view === 'grid'));
+        byId<HTMLElement>('ml-view-list').setAttribute('aria-pressed', String(state.view === 'list'));
+        document.querySelector<HTMLElement>('.media-grid-select')!.hidden = state.view !== 'grid' || !state.items.length;
         loadList();
     }
 
@@ -613,19 +644,19 @@
     function refreshSelection() {
         var ids = state.items.map(function (item) { return String(item.id); });
         var count = ids.filter(function (id) { return !!state.checked[id]; }).length;
-        document.querySelectorAll('#media-lib [data-ml-check-item]').forEach(function (check) {
-            check.checked = !!state.checked[check.dataset.mlCheckItem];
+        document.querySelectorAll<HTMLInputElement>('#media-lib [data-ml-check-item]').forEach(function (check) {
+            check.checked = !!state.checked[check.dataset.mlCheckItem || ''];
             var row = check.closest('tr, .media-card');
             if (row) row.classList.toggle('is-selected', check.checked);
         });
         ['ml-check-all-grid', 'ml-check-all-table'].forEach(function (id) {
-            var box = document.getElementById(id);
+            var box = byId<HTMLInputElement>(id);
             box.checked = ids.length > 0 && count === ids.length;
             box.indeterminate = count > 0 && count < ids.length;
             box.disabled = ids.length === 0;
         });
-        document.getElementById('ml-bulk-bar').hidden = count === 0;
-        document.getElementById('ml-bulk-count').textContent = '已选 ' + count + ' 项';
+        byId<HTMLElement>('ml-bulk-bar').hidden = count === 0;
+        byId<HTMLElement>('ml-bulk-count').textContent = '已选 ' + count + ' 项';
     }
 
     function clearSelection() {
@@ -633,13 +664,13 @@
         refreshSelection();
     }
 
-    function selectedIds() {
+    function selectedIds(): string[] {
         return state.items.map(function (item) { return String(item.id); })
             .filter(function (id) { return !!state.checked[id]; });
     }
 
-    function buttonBusy() {
-        return document.getElementById('ml-batch-delete').disabled;
+    function buttonBusy(): boolean {
+        return byId<HTMLButtonElement>('ml-batch-delete').disabled;
     }
 
     function deleteSelected() {
@@ -651,23 +682,23 @@
                 notifyError('列表或选择已变化，请重新选择后再删除');
                 return;
             }
-            var button = document.getElementById('ml-batch-delete');
+            var button = byId<HTMLButtonElement>('ml-batch-delete');
             var done = busy(button, { label: '删除中…' });
             var success = 0;
-            var failed = [];
-            var failedIds = [];
+            var failed: string[] = [];
+            var failedIds: string[] = [];
             // 沿用单条删除服务的引用保护与权限判断，失败项不阻断其余项。
-            ids.reduce(function (chain, id) {
+            ids.reduce(function (chain: Promise<void>, id) {
                 return chain.then(function () {
                     return M.api('delete', { method: 'POST', body: { id: Number(id) } })
                         .then(function () { success++; })
-                        .catch(function (err) { failedIds.push(id); failed.push(id + '：' + err.message); });
+                        .catch(function (err: Error) { failedIds.push(id); failed.push(id + '：' + err.message); });
                 });
             }, Promise.resolve()).then(function () {
                 clearSelection();
                 if (state.selected && ids.indexOf(String(state.selected.id)) !== -1 &&
                     failedIds.indexOf(String(state.selected.id)) === -1) {
-                    document.getElementById('ml-detail').hidden = true;
+                    byId<HTMLElement>('ml-detail').hidden = true;
                     state.selected = null;
                 }
                 loadList();
@@ -686,7 +717,7 @@
 
     function safeInit() {
         try { init(); }
-        catch (e) { window.__mediaInitError = String(e && e.stack || e); }
+        catch (e) { window.__mediaInitError = String((e as Error | null)?.stack || e); }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', safeInit);
     else safeInit();

@@ -18,7 +18,9 @@
       var script = document.createElement("script");
       script.src = BASE + name;
       script.async = false;
-      script.onload = resolve;
+      script.onload = function() {
+        resolve();
+      };
       script.onerror = function() {
         console.error("[rich-editor] 模块加载失败：" + name);
         resolve();
@@ -38,9 +40,10 @@
   loadAll().then(boot).catch(function(err) {
     console.error("[rich-editor] 启动失败", err);
   });
+  var CONVERTIBLE_BLOCK_TAG_RE = /<(table|details|hr)[\s/>]/i;
   function hydrateValue(raw) {
     var html = SRE.util.safeEditorHTML(raw);
-    if (!html || !SRE.util.hasRichMarkup(html) || !html.match(/<(table|details|hr)[\s/>]/i)) {
+    if (!html || !SRE.util.hasRichMarkup(html) || !html.match(CONVERTIBLE_BLOCK_TAG_RE)) {
       return html;
     }
     var doc = new DOMParser().parseFromString('<div id="sre-hydrate-root">' + html + "</div>", "text/html");
@@ -101,7 +104,7 @@
       } catch (err) {
         continue;
       }
-      var factory = ATTACHMENT_HANDLERS[attributes.contentType];
+      var factory = ATTACHMENT_HANDLERS[String(attributes.contentType)];
       if (!factory) {
         continue;
       }
@@ -163,7 +166,7 @@
       if (!figure) {
         return;
       }
-      var editorEl = figure.closest("trix-editor");
+      const editorEl = figure.closest("trix-editor");
       if (!editorEl || !editorEl.editor) {
         return;
       }
@@ -180,11 +183,12 @@
       }
       var payload = SRE.util.decodePayload(attributes.content);
       setTimeout(function() {
-        var range = editorEl.editor.getSelectedRange();
+        var editor = editorEl.editor;
+        var range = editor.getSelectedRange();
         if (isTable) {
-          SRE.table.edit(editorEl.editor, range, payload);
+          SRE.table.edit(editor, range, payload);
         } else {
-          SRE.accordion.edit(editorEl.editor, range, payload);
+          SRE.accordion.edit(editor, range, payload);
         }
       }, 0);
     });
@@ -210,11 +214,12 @@
     if (!node || node.nodeType !== 1) {
       return;
     }
-    if (node.matches && node.matches("trix-editor")) {
-      adopt(node);
+    var el = node;
+    if (el.matches && el.matches("trix-editor")) {
+      adopt(el);
     }
-    if (node.querySelectorAll) {
-      var found = node.querySelectorAll("trix-editor");
+    if (el.querySelectorAll) {
+      var found = el.querySelectorAll("trix-editor");
       for (var i = 0; i < found.length; i++) {
         adopt(found[i]);
       }

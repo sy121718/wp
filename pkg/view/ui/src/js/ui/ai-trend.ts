@@ -11,10 +11,10 @@
  * 没有任何数据和没有 JS 时这一块保持空白：下面的图例与起止日期仍然可读，
  * 不会出现「空白画布 + 一句都看不到」的死页。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var ui = global.WBUI = global.WBUI || {};
+    var ui = (global.WBUI = (global.WBUI as WBUIRuntime | undefined) || ({} as WBUIRuntime));
     if (ui.aiTrend) { return; }
 
     var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -25,14 +25,14 @@
     var PAD_X = 6;
     var PAD_Y = 12;
 
-    function num(v) {
+    function num(v: unknown): number {
         var n = Number(v);
         return isFinite(n) ? n : 0;
     }
 
     // valuesOf 读 data-values：空格分隔的逐日 token 数。
     // 空串是「这段窗口一次都没有」，返回空数组而不是 [0] —— 两者画出来不一样。
-    function valuesOf(raw) {
+    function valuesOf(raw: string | null): number[] {
         var s = String(raw == null ? '' : raw).trim();
         if (s === '') { return []; }
         return s.split(/\s+/).map(num);
@@ -40,11 +40,11 @@
 
     // pointsOf 把逐日值换成 SVG 坐标串：横轴按天等距，纵轴按峰值归一到画布高度。
     // 峰值 <= 0（整段窗口零用量）时所有点贴在基线上，线是平的 —— 这是真实情况，不是异常。
-    function pointsOf(values, peak) {
+    function pointsOf(values: number[], peak: unknown): Array<[number, number]> {
         var n = values.length;
         if (n === 0) { return []; }
         var top = num(peak);
-        var out = [];
+        var out: Array<[number, number]> = [];
         for (var i = 0; i < n; i++) {
             var x = n === 1 ? VIEW_W / 2 : PAD_X + Math.round(i * (VIEW_W - 2 * PAD_X) / (n - 1));
             var y = VIEW_H - PAD_Y;
@@ -56,10 +56,12 @@
         return out;
     }
 
-    function el(name) { return global.document.createElementNS(SVG_NS, name); }
+    function el(name: string): SVGElement {
+        return global.document.createElementNS(SVG_NS, name) as SVGElement;
+    }
 
     // render 按页面上已有的 data-trend-series 重画整张图。可重复调用（幂等）。
-    function render(svg) {
+    function render(svg: Element | null): boolean {
         if (!svg) { return false; }
         var legend = svg.closest ? svg.closest('.chart-trend') : null;
         var host = global.document.querySelector('[data-trend-legend]');
@@ -67,7 +69,7 @@
         if (legend) { /* closest 只是为了让桩也走到同一条路径 */ }
 
         var peak = num(svg.getAttribute('data-trend-peak'));
-        var rows = host.querySelectorAll('[data-trend-series]');
+        var rows = host.querySelectorAll<HTMLElement>('[data-trend-series]');
 
         // 重画先清空：重复调用不会叠线。
         while (svg.firstChild) { svg.removeChild(svg.firstChild); }
@@ -83,11 +85,11 @@
                 // 圆会被拉成椭圆（宽高比随容器变），方块只是变胖一点。
                 var rect = el('rect');
                 rect.setAttribute('class', 'chart-trend-point');
-                rect.setAttribute('x', pts[0][0]);
-                rect.setAttribute('y', pts[0][1]);
-                rect.setAttribute('width', 14);
-                rect.setAttribute('height', 14);
-                rect.setAttribute('rx', 3);
+                rect.setAttribute('x', String(pts[0][0]));
+                rect.setAttribute('y', String(pts[0][1]));
+                rect.setAttribute('width', '14');
+                rect.setAttribute('height', '14');
+                rect.setAttribute('rx', '3');
                 rect.setAttribute('transform', 'translate(-7,-7)');
                 rect.setAttribute('style', 'fill: ' + color);
                 svg.appendChild(rect);
@@ -103,15 +105,17 @@
         return true;
     }
 
-    function renderAll() {
-        var svgs = global.document.querySelectorAll('[data-trend-svg]');
+    function renderAll(): number {
+        var svgs = global.document.querySelectorAll<SVGElement>('[data-trend-svg]');
         for (var i = 0; i < svgs.length; i++) { render(svgs[i]); }
         return svgs.length;
     }
 
     ui.aiTrend = { render: render, renderAll: renderAll, valuesOf: valuesOf, pointsOf: pointsOf };
 
-    if (global.document && global.document.querySelectorAll) {
+    // 老环境可能没有 querySelectorAll；静态类型里它总在，用 Partial 探测保留这道判断。
+    var probe: Partial<Document> = global.document;
+    if (probe.querySelectorAll) {
         renderAll();
     }
-})(typeof window !== 'undefined' ? window : globalThis);
+})((typeof window !== 'undefined' ? window : globalThis) as WBUIGlobalHost);

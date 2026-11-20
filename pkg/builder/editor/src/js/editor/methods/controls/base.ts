@@ -2,44 +2,81 @@
 // 约定：所有函数首参为 ctx = { panel, node, self }；ctx.panel 可被临时改写（slot 填充 / 分组挂载）。
 
 import { wbColorPicker, optionLabel } from '../../core.js';
+import type { ComponentNode, ControlOption } from '../../contracts.js';
+import type { EditorInstance } from '../../instance.js';
 import { createMediaField } from './media-field.js';
 
-export function get(ctx, path) {
-    return path.split('.').reduce(function (value, key) { return value == null ? undefined : value[key]; }, ctx.node);
+/** 控件构建上下文：面板根、当前节点与编辑器实例。 */
+export interface ControlContext {
+    /** 字段挂载根；slot 填充时会被临时改写（只用到 Element 的成员）。 */
+    panel: Element;
+    /** 当前正在编辑的节点。 */
+    node: ComponentNode;
+    /** 编辑器实例：提交、刷新与画布补丁都经它。 */
+    self: EditorInstance;
 }
 
-export function set(ctx, path, value) {
-    var parts = path.split('.'); var target = ctx.node;
+/** 提交完成后的附加动作（例如联动后重新同步检查器）。 */
+export type AfterCommit = (ctx: ControlContext, value: unknown) => void;
+
+/** 数值字段的额外选项：范围滑块与「按数字提交」。 */
+export interface FieldExtra {
+    min?: number;
+    max?: number;
+    step?: number;
+    range?: boolean;
+    number?: boolean;
+}
+
+/** 分段 / 下拉选项：[值, 文本, 默认选中?]。 */
+export type SegmentChoice = [value: string | number, text: string, active?: boolean];
+
+/** 分段选项的实际入参：对象（{value,label}）或纯字符串。 */
+export type SegmentedOption = ControlOption | string;
+
+export function get(ctx: ControlContext, path: string): unknown {
+    return path.split('.').reduce<unknown>(function (value, key) {
+        if (value == null) { return undefined; }
+        return (value as Record<string, unknown>)[key];
+    }, ctx.node as unknown as Record<string, unknown>);
+}
+
+export function set(ctx: ControlContext, path: string, value: unknown): void {
+    var parts = path.split('.');
+    var target = ctx.node as unknown as Record<string, unknown>;
     for (var i = 0; i < parts.length - 1; i++) {
-        if (!target[parts[i]]) target[parts[i]] = {};
-        target = target[parts[i]];
+        if (!target[parts[i]]) { target[parts[i]] = {}; }
+        target = target[parts[i]] as Record<string, unknown>;
     }
     target[parts[parts.length - 1]] = value;
 }
 
-export function commit(ctx, path, value, after) {
-    if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
+export function commit(ctx: ControlContext, path: string, value: unknown, after?: AfterCommit | null): void {
+    if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) { return; }
     ctx.self.snapshot();
     set(ctx, path, value);
-    if (after) after(ctx, value);
+    if (after) { after(ctx, value); }
     // 字段联动：源字段写入后，把 WB_FIELD_LINKS 声明过的目标字段归一为新值
     // （如 button 的 action → value），与 inspector.js 的提交路径共用同一实现。
     var linked = ctx.self.applyLinkedFields ? ctx.self.applyLinkedFields(path) : false;
     ctx.self.renderTree(); ctx.self.renderUI();
     // 属性改动只 patch 当前节点（局部刷新，不重载 iframe）；
     // 无节点上下文（页面设置等）回退整页刷新。
-    var nid = (typeof ctx.node !== 'undefined' && ctx.node && ctx.node.id) ? ctx.node.id : '';
-    if (nid) ctx.self.patchCanvas(nid); else ctx.self.refreshCanvas();
+    var nid = ctx.node && ctx.node.id ? ctx.node.id : '';
+    if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
     // 联动改写了其它字段：重渲染面板，让输入框与提示与模型一致。
-    if (linked && ctx.self.syncInspector) ctx.self.syncInspector();
-    else if (ctx.self.refreshFieldHints) ctx.self.refreshFieldHints();
+    if (linked && ctx.self.syncInspector) { ctx.self.syncInspector(); }
+    else if (ctx.self.refreshFieldHints) { ctx.self.refreshFieldHints(); }
 }
 
-export function heading(ctx, text) {
+export function heading(ctx: ControlContext, text: string): void {
     var h = document.createElement('h3'); h.className = 'wb-inspector-section'; h.textContent = text; ctx.panel.appendChild(h);
 }
 
-export function field(ctx, label, path, kind, choices, after, extra) {
+export function field(
+    ctx: ControlContext, label: string, path: string, kind: string,
+    choices?: SegmentChoice[] | null, after?: AfterCommit | null, extra?: FieldExtra | null,
+): void {
     if (kind === 'input' && /\.(src|bgImage)$/.test(path)) {
         createMediaField(ctx, label, path, get(ctx, path), function (url) { commit(ctx, path, url, after); });
         return;
@@ -49,10 +86,10 @@ export function field(ctx, label, path, kind, choices, after, extra) {
         // 分段按钮组:choices = [[value, text]],当前值高亮。
         var seg = document.createElement('div'); seg.className = 'wb-seg';
         var current = get(ctx, path) == null ? '' : String(get(ctx, path));
-        var segBtns = [];
-        choices.forEach(function (ch) {
+        var segBtns: HTMLButtonElement[] = [];
+        (choices || []).forEach(function (ch) {
             var b = document.createElement('button');
-            b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = ch[0];
+            b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = String(ch[0]);
             if (ch[0] === current || (!current && ch[2])) b.classList.add('is-active');
             b.addEventListener('click', function () {
                 commit(ctx, path, ch[0], after);
@@ -68,7 +105,9 @@ export function field(ctx, label, path, kind, choices, after, extra) {
     if (kind === 'select') {
         // 自定义下拉：跨平台一致交互（原生 select 在 Linux 为按下即选）；
         // 点选即 commit，程序化赋值不触发（对齐原生 change 语义）。
-        wrap.appendChild(window.WBUI.select.create(choices, get(ctx, path) == null ? '' : String(get(ctx, path)), {
+        // 下拉只消费 [值, 文本] 两位；分段选项的第三位（默认选中）在这里没有意义。
+        var pairs = (choices || []).map(function (ch): [string | number, string] { return [ch[0], ch[1]]; });
+        wrap.appendChild(window.WBUI.select.create(pairs, get(ctx, path) == null ? '' : String(get(ctx, path)), {
             key: path, label: label,
             onChange: function (v) { commit(ctx, path, extra && extra.number ? Number(v) : v, after); }
         }).root);
@@ -80,7 +119,7 @@ export function field(ctx, label, path, kind, choices, after, extra) {
     if (kind === 'input' && colorKeyMatch) {
         // 拖动取色：150ms 防抖合并提交，避免连续整帧刷新与 undo 栈污染；
         // 松手 / 文本输入结束立即提交。
-        var cpTimer2 = null;
+        var cpTimer2: ReturnType<typeof setTimeout> | null = null;
         wrap.appendChild(wbColorPicker({
             value: get(ctx, path) == null ? '' : String(get(ctx, path)),
             onInput: function (v, final) {
@@ -92,14 +131,19 @@ export function field(ctx, label, path, kind, choices, after, extra) {
         ctx.panel.appendChild(wrap);
         return;
     }
-    var input = document.createElement(kind === 'textarea' ? 'textarea' : 'input');
-    if (kind === 'textarea') input.rows = 4;
-    if (kind === 'number') { input.type = 'number'; }
-    if (extra) { if (extra.min !== undefined) input.min = extra.min; if (extra.max !== undefined) input.max = extra.max; if (extra.step !== undefined) input.step = extra.step; }
+    var input = document.createElement(kind === 'textarea' ? 'textarea' : 'input') as HTMLInputElement | HTMLTextAreaElement;
+    if (kind === 'textarea') { (input as HTMLTextAreaElement).rows = 4; }
+    var numeric = input as HTMLInputElement;
+    if (kind === 'number') { numeric.type = 'number'; }
+    if (extra) {
+        if (extra.min !== undefined) numeric.min = String(extra.min);
+        if (extra.max !== undefined) numeric.max = String(extra.max);
+        if (extra.step !== undefined) numeric.step = String(extra.step);
+    }
     input.value = get(ctx, path) == null ? '' : String(get(ctx, path));
     input.addEventListener('change', function () {
-        var value = input.value;
-        if (kind === 'number') value = input.value === '' ? '' : Number(input.value);
+        var value: string | number = input.value;
+        if (kind === 'number') { value = input.value === '' ? '' : Number(input.value); }
         commit(ctx, path, value, after);
     });
     // 数值字段可选并联滑块（ct:"slider" 声明的字段）：拖动即时回填数字框，
@@ -108,19 +152,19 @@ export function field(ctx, label, path, kind, choices, after, extra) {
         var slider = document.createElement('input');
         slider.type = 'range';
         slider.className = 'wb-range';
-        slider.min = extra.min;
-        slider.max = extra.max;
-        slider.step = extra.step !== undefined ? extra.step : 1;
-        slider.value = input.value === '' ? extra.min : Number(input.value);
-        var rangeTimer = null;
-        var flushRange = function (delay) {
+        slider.min = String(extra.min);
+        slider.max = String(extra.max);
+        slider.step = extra.step !== undefined ? String(extra.step) : '1';
+        slider.value = input.value === '' ? String(extra.min) : String(Number(input.value));
+        var rangeTimer: ReturnType<typeof setTimeout> | null = null;
+        var flushRange = function (delay: number) {
             if (rangeTimer) { clearTimeout(rangeTimer); rangeTimer = null; }
             rangeTimer = setTimeout(function () { rangeTimer = null; commit(ctx, path, Number(slider.value), after); }, delay);
         };
         slider.addEventListener('input', function () { input.value = slider.value; flushRange(120); });
         slider.addEventListener('change', function () { flushRange(0); });
         input.addEventListener('input', function () {
-            if (input.value !== '' && Number(input.value) >= slider.min && Number(input.value) <= slider.max) {
+            if (input.value !== '' && Number(input.value) >= Number(slider.min) && Number(input.value) <= Number(slider.max)) {
                 slider.value = input.value;
             }
         });
@@ -136,7 +180,7 @@ export function field(ctx, label, path, kind, choices, after, extra) {
     ctx.panel.appendChild(wrap);
 }
 
-export function checkbox(ctx, label, path) {
+export function checkbox(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('label'); wrap.className = 'wb-check-field';
     var input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!get(ctx, path);
     input.addEventListener('change', function () { commit(ctx, path, input.checked); });
@@ -144,12 +188,15 @@ export function checkbox(ctx, label, path) {
 }
 
 // 分段按钮组(WP 式):短枚举平铺,点选即提交,当前值高亮。
-export function segmentedField(ctx, label, path, ctl, after) {
+export function segmentedField(
+    ctx: ControlContext, label: string, path: string,
+    ctl: { options?: SegmentedOption[]; default?: string }, after?: AfterCommit | null,
+): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-seg';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var seg = document.createElement('div'); seg.className = 'wb-seg';
     var current = get(ctx, path) == null ? '' : String(get(ctx, path));
-    var buttons = [];
+    var buttons: HTMLButtonElement[] = [];
     // 选项支持 {value,label} 对象（ct tag 声明中文标签）或纯字符串。
     (ctl.options || []).forEach(function (o) {
         var value = (o && typeof o === 'object') ? o.value : o;

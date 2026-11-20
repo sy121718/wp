@@ -19,38 +19,39 @@
  * 反方向的「勾父项自动勾全部子项」不实现：那等于一次「页面管理」顺手给出
  * 「删除页面 / 发布页面」—— 权限系统最不该有的默认行为。
  */
-(function (global) {
+(function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = global.WBUI || (global.WBUI = {});
+    var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
     WBUI.controls = WBUI.controls || [];
 
-    function init(scope) {
+    function init(scope: ParentNode) {
         WBUI.each(WBUI.$$('[data-perm-tree]', scope), function (tree) {
             if (!WBUI.markOnce(tree, 'PermTree')) { return; }
             var form = tree.closest('form');
             if (!form) { return; }
 
-            var rows = Array.prototype.slice.call(tree.querySelectorAll('[data-perm-row]'));
-            var boxes = Array.prototype.slice.call(tree.querySelectorAll('[data-perm-node]'));
+            var rows = Array.prototype.slice.call(tree.querySelectorAll<HTMLTableRowElement>('[data-perm-row]')) as HTMLTableRowElement[];
+            var boxes = Array.prototype.slice.call(tree.querySelectorAll<HTMLInputElement>('[data-perm-node]')) as HTMLInputElement[];
             if (!boxes.length) { return; }
 
-            var boxById = Object.create(null);
-            var rowById = Object.create(null);
-            var childBoxes = Object.create(null);
+            // 三张查找表都以 data-* 文本为键。
+            var boxById: Record<string, HTMLInputElement> = Object.create(null);
+            var rowById: Record<string, HTMLElement> = Object.create(null);
+            var childBoxes: Record<string, HTMLInputElement[]> = Object.create(null);
             boxes.forEach(function (box) {
-                var id = box.getAttribute('data-id');
-                var parent = box.getAttribute('data-parent');
+                var id = box.getAttribute('data-id') as string;
+                var parent = box.getAttribute('data-parent') as string;
                 boxById[id] = box;
                 (childBoxes[parent] = childBoxes[parent] || []).push(box);
             });
-            rows.forEach(function (row) { rowById[row.getAttribute('data-perm-row')] = row; });
+            rows.forEach(function (row) { rowById[row.getAttribute('data-perm-row') as string] = row; });
 
             /* disabled 的勾选框（管理员的「来自角色」继承项）不参与任何联动：
                它们**不提交**，勾了也不产生授权、取消了也不撤销任何东西 —— 让它们跟着联动
                只会制造「看起来取消了、其实没有」的假象。 */
-            function checkAncestors(box) {
+            function checkAncestors(box: HTMLInputElement) {
                 var parent = box.getAttribute('data-parent');
                 while (parent && parent !== '0' && boxById[parent]) {
                     if (!boxById[parent].disabled) { boxById[parent].checked = true; }
@@ -58,10 +59,10 @@
                 }
             }
 
-            function uncheckSubtree(box) {
+            function uncheckSubtree(box: HTMLInputElement) {
                 if (box.disabled) { return; }
                 box.checked = false;
-                (childBoxes[box.getAttribute('data-id')] || []).forEach(uncheckSubtree);
+                (childBoxes[box.getAttribute('data-id') as string] || []).forEach(uncheckSubtree);
             }
 
             /* 部分选中标记：父项自己在授权集合里（check 为真），但还有子项没勾。
@@ -72,9 +73,9 @@
                 rows.slice().sort(function (a, b) {
                     return Number(b.getAttribute('data-depth')) - Number(a.getAttribute('data-depth'));
                 }).forEach(function (row) {
-                    var box = row.querySelector('[data-perm-node]');
+                    var box = row.querySelector<HTMLInputElement>('[data-perm-node]');
                     if (!box || !box.checked) { return; }
-                    var kids = childBoxes[box.getAttribute('data-id')] || [];
+                    var kids = childBoxes[box.getAttribute('data-id') as string] || [];
                     if (!kids.length) { return; }
                     for (var i = 0; i < kids.length; i++) {
                         if (!kids[i].checked) { row.setAttribute('data-partial', '1'); return; }
@@ -83,9 +84,9 @@
                 refreshCount();
             }
 
-            var collapsed = Object.create(null);
-            var searchEl = form.querySelector('[data-perm-search]');
-            var countEl = form.querySelector('[data-selected-count]');
+            var collapsed: Record<string, boolean> = Object.create(null);
+            var searchEl = form.querySelector<HTMLInputElement>('[data-perm-search]');
+            var countEl = form.querySelector<HTMLElement>('[data-selected-count]');
 
             /* 勾选计数：与权限树同源，任何改变勾选的路径都必须过这里
                （父子联动的 change、全选 / 清空、初始渲染）。{n} 由 data-selected-template 提供，
@@ -106,21 +107,21 @@
                 rows.forEach(function (row) { row.hidden = false; });
                 var query = searchEl ? (searchEl.value || '').trim().toLowerCase() : '';
                 if (query) {
-                    var keep = Object.create(null);
+                    var keep: Record<string, boolean> = Object.create(null);
                     rows.forEach(function (row) {
-                        if (row.textContent.toLowerCase().indexOf(query) < 0) { return; }
-                        keep[row.getAttribute('data-perm-row')] = true;
+                        if ((row.textContent as string).toLowerCase().indexOf(query) < 0) { return; }
+                        keep[row.getAttribute('data-perm-row') as string] = true;
                         var parent = row.getAttribute('data-parent');
                         while (parent && parent !== '0' && rowById[parent]) {
                             keep[parent] = true;
                             parent = rowById[parent].getAttribute('data-parent');
                         }
                     });
-                    rows.forEach(function (row) { row.hidden = !keep[row.getAttribute('data-perm-row')]; });
+                    rows.forEach(function (row) { row.hidden = !keep[row.getAttribute('data-perm-row') as string]; });
                     return;
                 }
                 rows.forEach(function (row, i) {
-                    if (!collapsed[row.getAttribute('data-perm-row')]) { return; }
+                    if (!collapsed[row.getAttribute('data-perm-row') as string]) { return; }
                     var depth = Number(row.getAttribute('data-depth'));
                     for (var j = i + 1; j < rows.length; j++) {
                         if (Number(rows[j].getAttribute('data-depth')) <= depth) { break; }
@@ -136,29 +137,31 @@
                 });
             });
 
+            // elementOf 事件目标收窄：只有 Element 才有 closest。
             tree.addEventListener('click', function (e) {
-                var btn = e.target && e.target.closest ? e.target.closest('[data-perm-toggle]') : null;
+                var target = e.target instanceof Element ? e.target : null;
+                var btn = target && target.closest ? target.closest('[data-perm-toggle]') : null;
                 if (!btn) { return; }
                 var row = btn.closest('[data-perm-row]');
                 if (!row) { return; }
-                var id = row.getAttribute('data-perm-row');
+                var id = row.getAttribute('data-perm-row') as string;
                 collapsed[id] = !collapsed[id];
                 row.classList.toggle('is-collapsed', !!collapsed[id]);
                 btn.setAttribute('aria-expanded', collapsed[id] ? 'false' : 'true');
                 applyVisibility();
             });
 
-            function setAll(checked) {
+            function setAll(checked: boolean) {
                 boxes.forEach(function (box) { if (!box.disabled) { box.checked = checked; } });
                 refreshPartial();
             }
 
-            function collapseAll(on) {
+            function collapseAll(on: boolean) {
                 collapsed = Object.create(null);
                 rows.forEach(function (row) {
                     var btn = row.querySelector('[data-perm-toggle]');
                     if (!btn) { return; }
-                    var id = row.getAttribute('data-perm-row');
+                    var id = row.getAttribute('data-perm-row') as string;
                     collapsed[id] = on;
                     row.classList.toggle('is-collapsed', on);
                     btn.setAttribute('aria-expanded', on ? 'false' : 'true');
@@ -166,10 +169,10 @@
                 applyVisibility();
             }
 
-            [['[data-perm-all]', function () { setAll(true); }],
+            ([['[data-perm-all]', function () { setAll(true); }],
              ['[data-perm-none]', function () { setAll(false); }],
              ['[data-perm-expand]', function () { collapseAll(false); }],
-             ['[data-perm-collapse]', function () { collapseAll(true); }]].forEach(function (pair) {
+             ['[data-perm-collapse]', function () { collapseAll(true); }]] as Array<[string, () => void]>).forEach(function (pair) {
                 WBUI.each(WBUI.$$(pair[0], form), function (el) { el.addEventListener('click', pair[1]); });
             });
 
@@ -182,7 +185,7 @@
                为什么按「最小 depth」而不是写死 depth==0：层级编号由 Go 侧的 DFS 深度决定
                （实测为 1/2/3），写死一个数字会在层级口径变化时静默失效（折叠看起来「没生效」）。
                禁用 JS 时回到服务端渲染的全展开态，勾选状态仍完整（勾选态来自服务端，不依赖本脚本）。 */
-            var topDepth = null;
+            var topDepth: number | null = null;
             rows.forEach(function (row) {
                 var d = Number(row.getAttribute('data-depth'));
                 if (isNaN(d)) { return; }
@@ -192,7 +195,7 @@
                 if (topDepth === null || Number(row.getAttribute('data-depth')) !== topDepth) { return; }
                 var btn = row.querySelector('[data-perm-toggle]');
                 if (!btn) { return; }
-                var id = row.getAttribute('data-perm-row');
+                var id = row.getAttribute('data-perm-row') as string;
                 collapsed[id] = true;
                 row.classList.add('is-collapsed');
                 btn.setAttribute('aria-expanded', 'false');
@@ -204,4 +207,4 @@
     }
 
     WBUI.register(init);
-})(window);
+})(window as WBUIGlobalHost);
