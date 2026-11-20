@@ -4,8 +4,11 @@
 
 ## 构建与发布
 
-本仓**没有前端打包链路**：模板与静态资产由 `internal/templates/static_embed.go` 的 `go:embed` 打进二进制，
-发布只需 `go build -o app ./cmd`。`deploy.sh` 是部署辅助，同样不生成前端产物。
+模板与静态资产由 `internal/templates/static_embed.go` 的 `go:embed` 打进二进制。
+构建期资产只有一个纯 Go 步骤 `go run ./cmd/assetbuild`：把编辑器 ES 模块打成单文件，
+并生成 Trix / theme / ui 的 min 版本；产物提交进仓库（`go:embed` 需要编译期存在），
+源文件仍是唯一真源。它不进入服务进程，发布仍是 `go build -o app ./cmd`。
+改了编辑器或这些静态源后必须重新生成，`bash scripts/check-assets-fresh.sh` 会拦下过期产物。
 
 当前检查入口：
 
@@ -13,6 +16,8 @@
 go test ./...
 go build ./...
 go vet ./...
+go run ./cmd/assetbuild                 # 改了编辑器/CSS 源后重新生成
+bash scripts/check-assets-fresh.sh      # 校验产物是否过期（已进 check-all）
 bash scripts/check-workbench.sh
 bash scripts/check-permission-gaps.sh   # 需要本地数据库
 ```
@@ -39,6 +44,7 @@ CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台
 | `check-htmx-api.sh` | htmx 4 的静默失效面：v2 已删属性（`hx-disabled-elt` 等）、v2 驼峰事件名、v2 扩展 API，以及**反向核对**模板里每个 `hx-*` 是否真在 vendored bundle 里存在 | 无 |
 | `check-js-controls.sh` | 前端控件的 `*.test.cjs` 行为测试（逐文件串行，避免 vm 夹具互相干扰） | node |
 | `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域） | 无 |
+| `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本） | 无（首次需能取 Go 模块） |
 | `check-viewtest.sh` | 真实 Jet 渲染作用域、失败出口与后台公共上下文的集成回归；真实浏览器用例由 `GOWP_HTML_UI_BROWSER=1` 显式开启 | 无（浏览器用例需 node） |
 
 每个门禁怎么跑、失败意味着什么：

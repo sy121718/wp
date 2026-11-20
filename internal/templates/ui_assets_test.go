@@ -27,13 +27,13 @@ func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{`<body class="wb-body">`, `id="wb-main"`, `id="inspector-panel"`, `id="wb-canvas"`, `id="wb-save-draft"`, `id="wb-bootstrap"`, `/static/css/ui.css`} {
+		for _, want := range []string{`<body class="wb-body">`, `id="wb-main"`, `id="inspector-panel"`, `id="wb-canvas"`, `id="wb-save-draft"`, `id="wb-bootstrap"`, `/static/css/ui.min.css`} {
 			if !strings.Contains(html, want) {
 				t.Errorf("工作台整页缺少 %s", want)
 			}
 		}
 		entry := `/static/js/ui/index.js`
-		if strings.Count(html, entry) != 1 || strings.Index(html, entry) > strings.Index(html, `/static/js/editor-app/index.js`) {
+		if strings.Count(html, entry) != 1 || strings.Index(html, entry) > strings.Index(html, `/static/js/editor-app/bundle.min.js`) {
 			t.Fatal("工作台必须在自身入口前加载一次完整控件基座")
 		}
 	}

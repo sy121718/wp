@@ -63,7 +63,7 @@ func htmlBrowserEngine() *gin.Engine {
 		}
 		c.Data(http.StatusOK, "text/javascript; charset=utf-8", []byte(source))
 	})
-	engine.GET("/static/css/ui.css", func(c *gin.Context) {
+	engine.GET("/static/css/ui.min.css", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/css; charset=utf-8", []byte(templates.UICSS()))
 	})
 	engine.GET("/", view.HTMLPage, func(c *gin.Context) {

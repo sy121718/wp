@@ -51,7 +51,7 @@ func TestUI022AdminLoginResponsiveContract(t *testing.T) {
 	}
 	for _, want := range []string{"width: min(100%, 416px)", "padding: 16px", "box-sizing: border-box", "max-height: calc(100vh - 32px)", `role="alert"`, `aria-live="polite"`, "msgEl.focus()", "max-width: 42%",
 
-		"/static/css/ui.css", `class="form-input"`} {
+		"/static/css/ui.min.css", `class="form-input"`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("登录页契约缺少 %q", want)
 		}

@@ -18,7 +18,7 @@
  *   · Trix 会为每个编辑器自动创建一个内部 <trix-toolbar>（vendor 源码 trix.umd.js:13781），
  *     工具条内容由 rich-editor/toolbar.js 整体替换，这里不需要写工具条结构；
  *   · 片段只出结构，三个资源由**调用方页面自己引**：/static/vendor/trix/trix.css、
- *     /static/css/rich-editor.css、/static/vendor/trix/trix.umd.js。扩展入口 index.js 由本
+ *     /static/css/rich-editor.css、/static/vendor/trix/trix.umd.min.js。扩展入口 index.js 由本
  *     片段带出；vendor 脚本在文末时入口会先于 Trix 执行，靠 index.js 的补启动在 Trix 就绪后
  *     完成装配（调用方在文末再引一次 index.js 是允许的，也是推荐做法）。
  *

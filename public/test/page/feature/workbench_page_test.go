@@ -52,9 +52,9 @@ func TestWorkbenchPageShell(t *testing.T) {
 		`id="wb-meta"`, `{"pageId":"p-1","draftPath":"/about","version":3}`,
 		`id="wb-schemas"`, `"core.heading"`,
 
-		"/static/js/editor-app/index.js", "存草稿", "editor=1",
+		"/static/js/editor-app/bundle.min.js", "存草稿", "editor=1",
 
-		"/static/vendor/trix/trix.umd.js", "/static/vendor/trix/trix.css",
+		"/static/vendor/trix/trix.umd.min.js", "/static/vendor/trix/trix.css",
 	} {
 		if !strings.Contains(body, fragment) {
 			t.Fatalf("外壳缺少区块 %s", fragment)

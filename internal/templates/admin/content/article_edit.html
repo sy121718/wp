@@ -371,6 +371,6 @@
 {* 资源：Trix 本体 + 扩展入口。扩展入口在片段里已引过一次；这里再引一次是刻意的 ——
    片段里的那个 <script> 在本页靠前的位置执行，vendor 的 trix.umd.js 在文末才加载，
    入口幂等（见 rich-editor/index.js 顶部），第二次执行负责在 Trix 就绪后补启动。 *}
-<script src="/static/vendor/trix/trix.umd.js"></script>
+<script src="/static/vendor/trix/trix.umd.min.js"></script>
 <script src="/static/js/rich-editor/index.js"></script>
 {{end}}

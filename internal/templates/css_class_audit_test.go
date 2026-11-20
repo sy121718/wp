@@ -439,6 +439,8 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 			assetSrc[p] = string(b)
 		}
 		switch {
+		// 生成产物（*.min.css）与源文件内容等价，只扫源文件，避免同一类被重复记账。
+		case strings.HasSuffix(p, ".min.css"):
 		case strings.HasPrefix(p, "css/") && strings.HasSuffix(p, ".css"):
 			b, rerr := fs.ReadFile(assets, p)
 			if rerr != nil {

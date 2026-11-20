@@ -14,11 +14,11 @@
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
-    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/theme.min.css">
     {* Trix 富文本编辑器基础样式（本地 vendor）；放在 editor.css 之前，便于编辑器覆盖 *}
     {* 原始控件基座：按钮/卡片/表格/下拉等与后台共用一份（颜色走 --sky-* 优先、--c-* 回退，
    工作台引了 theme.css 所以视觉与后台一致）。放在 editor.css 之前，便于后者按需覆盖。 *}
-<link rel="stylesheet" href="/static/css/ui.css">
+<link rel="stylesheet" href="/static/css/ui.min.css">
 <link rel="stylesheet" href="/static/vendor/trix/trix.css?v={{.jsVer}}">
     <link rel="stylesheet" href="/static/css/editor.css?v={{.jsVer}}">
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
@@ -224,7 +224,7 @@
     <script type="application/json" id="wb-meta">{{ .meta | unsafe }}</script>
     <script type="application/json" id="wb-schemas">{{ .schemas | unsafe }}</script>
     {* Trix 富文本编辑器（text 组件 richtext 模式）：本地 vendor 资源，不再走 CDN *}
-    <script src="/static/vendor/trix/trix.umd.js?v={{.jsVer}}"></script>
+    <script src="/static/vendor/trix/trix.umd.min.js?v={{.jsVer}}"></script>
     <script src="/static/js/media-lib.js"></script>
     {* idiomorph（本地 vendor 0.8.0）：面板片段用 DOM morphing 替换，保留滚动位置/输入焦点/展开态
         （docs/06-C §四）。必须早于编辑器入口（editor-app/index.js）加载：工具 core.js 的 morphHTML 直接调全局 Idiomorph。 *}
@@ -234,6 +234,6 @@
        入口挂载后面板才触发，所以顺序只要求「注册早于触发」。 *}
     <script src="/static/js/editor-app/panel-requests.js?v={{.jsVer}}"></script>
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
-    <script type="module" src="/static/js/editor-app/index.js?v={{.jsVer}}"></script>
+    <script type="module" src="/static/js/editor-app/bundle.min.js?v={{.jsVer}}"></script>
 </body>
 </html>

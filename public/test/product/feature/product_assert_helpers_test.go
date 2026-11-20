@@ -96,8 +96,8 @@ func assertStaticAssetsServed(t *testing.T, server *httptest.Server) {
 		{"/static/js/ui/write-base.js", "text/javascript"},
 		{"/static/js/ui/index.js", "text/javascript"},
 		{"/static/js/product-create-form.js", "text/javascript"},
-		{"/static/css/ui.css", "text/css"},
-		{"/static/vendor/trix/trix.umd.js", "text/javascript"},
+		{"/static/css/ui.min.css", "text/css"},
+		{"/static/vendor/trix/trix.umd.min.js", "text/javascript"},
 	} {
 		res := get(tc.path)
 		if res.StatusCode != http.StatusOK || !strings.HasPrefix(res.Header.Get("Content-Type"), tc.contentType) {
