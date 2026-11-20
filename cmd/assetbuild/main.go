@@ -47,6 +47,12 @@ const (
 	uiCSSRel        = "pkg/view/ui/assets/css/ui.css"
 	uiCSSOut        = "pkg/view/ui/assets/css/ui.min.css"
 
+	// 图标库是**多文件源 → 单文件产物**：icons.ts 静态 import 两个生成的数据模块，
+	// 浏览器只能加载一个经典脚本（icons-loader.js 按 /static/js/icons.js 拉取），
+	// 所以这里必须打包，不能逐文件转译。
+	iconsEntryRel = "internal/templates/src/js/icons.ts"
+	iconsOutRel   = "internal/templates/static/js/icons.js"
+
 	markerJS  = "// 由 go run ./cmd/assetbuild 生成；请修改源文件后重新生成。\n"
 	markerCSS = "/* 由 go run ./cmd/assetbuild 生成；请修改源文件后重新生成。 */\n"
 
@@ -175,6 +181,12 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: editorBundleRel, data: append([]byte(markerJS), bundle...)})
 
+	iconsJS, err := buildInlineBundle(root, iconsEntryRel, "")
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, generated{rel: iconsOutRel, data: append([]byte(markerTS), iconsJS...)})
+
 	m := minify.New()
 	m.AddFunc("text/css", css.Minify)
 	m.AddFunc("application/javascript", js.Minify)
@@ -246,6 +258,13 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 			}
 			for _, skip := range tree.Exclude {
 				if strings.HasPrefix(filepath.ToSlash(rel), skip+"/") {
+					return nil
+				}
+			}
+			// 打包入口不走逐文件转译：它的产物由 buildInlineBundle 单独生成，
+			// 在这里再转一份会得到两个 icons.js。
+			for _, bundled := range tree.BundleFiles {
+				if filepath.ToSlash(rel) == bundled {
 					return nil
 				}
 			}
@@ -483,6 +502,36 @@ func buildEditorBundle(root string, overlay map[string][]byte) ([]byte, error) {
 	}
 	if len(res.OutputFiles) != 1 {
 		return nil, fmt.Errorf("编辑器打包应只有 1 个产物，实际 %d", len(res.OutputFiles))
+	}
+	return res.OutputFiles[0].Contents, nil
+}
+
+// buildInlineBundle 把一个 TS 入口及其静态 import 打成一个经典脚本。
+//
+// 用途：源是多文件 ESM（行为 + 生成的数据模块），而浏览器只能加载一个
+// 经典 <script>。Format 用 IIFE 而不是 ESM —— 这类脚本靠 window 挂全局，
+// 不是模块；entry 是仓库相对路径，out 仅用于 sourcefile 标注。
+func buildInlineBundle(root, entryRel, out string) ([]byte, error) {
+	res := api.Build(api.BuildOptions{
+		EntryPoints:       []string{filepath.Join(root, entryRel)},
+		AbsWorkingDir:     root,
+		Bundle:            true,
+		Format:            api.FormatIIFE,
+		Platform:          api.PlatformBrowser,
+		Target:            api.ES2022,
+		Charset:           api.CharsetUTF8,
+		LegalComments:     api.LegalCommentsNone,
+		Write:             false,
+		LogLevel:          api.LogLevelWarning,
+	})
+	if len(res.Errors) > 0 {
+		for _, e := range res.Errors {
+			fmt.Fprintf(os.Stderr, "esbuild: %s\n", e.Text)
+		}
+		return nil, fmt.Errorf("打包 %s 失败", entryRel)
+	}
+	if len(res.OutputFiles) != 1 {
+		return nil, fmt.Errorf("%s 打包应只有 1 个产物，实际 %d", entryRel, len(res.OutputFiles))
 	}
 	return res.OutputFiles[0].Contents, nil
 }

@@ -1861,9 +1861,64 @@ func init() {
 	}
 }
 
+// categoryOrder 是图标分类的展示顺序与中文名。
+//
+// 顺序即界面顺序：图标选择器的分类按钮按它排列，新增分类追加在末尾。
+// 中文名在这里而不是前端：分类是图标目录的一部分，与 Label 同属元数据。
+var categoryOrder = []struct{ Key, Label string }{
+	{"basic", "基础"},
+	{"arrows", "箭头"},
+	{"communication", "通讯"},
+	{"social", "社交"},
+	{"commerce", "商业"},
+	{"media", "媒体"},
+	{"editor", "编辑"},
+	{"files", "文件"},
+	{"weather", "自然天气"},
+	{"security", "安全"},
+	{"navigation", "导航"},
+	{"development", "开发"},
+	{"devices", "设备"},
+	{"gaming", "游戏运动"},
+	{"layout", "布局"},
+	{"food", "餐饮"},
+	{"time", "时间"},
+	{"health", "健康"},
+}
+
+// CategoryOrder 返回全部分类键（按展示顺序）。
+func CategoryOrder() []string {
+	out := make([]string, 0, len(categoryOrder))
+	for _, c := range categoryOrder {
+		out = append(out, c.Key)
+	}
+	return out
+}
+
+// CategoryLabels 返回分类键 → 中文名。
+func CategoryLabels() map[string]string {
+	out := make(map[string]string, len(categoryOrder))
+	for _, c := range categoryOrder {
+		out[c.Key] = c.Label
+	}
+	return out
+}
+
+// Catalog 返回全部图标的元数据（只读快照）。
+//
+// 供构建期生成前端数据模块使用：前端图标库的分类/标签/关键词必须与这里
+// 同一份，不能各存一份再靠测试对账。
+func Catalog() map[string]IconMeta {
+	out := make(map[string]IconMeta, len(iconCatalog))
+	for name, meta := range iconCatalog {
+		out[name] = meta
+	}
+	return out
+}
+
 func IconCategories() []string {
 	seen := map[string]bool{}
-	order := []string{"basic", "arrows", "communication", "social", "commerce", "media", "editor", "files", "weather", "security", "navigation", "development", "devices", "gaming", "layout", "food", "time", "health"}
+	order := CategoryOrder()
 	out := make([]string, 0, len(order))
 	for _, c := range order {
 		if seen[c] {

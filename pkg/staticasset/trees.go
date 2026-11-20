@@ -27,6 +27,13 @@ type Tree struct {
 	Out     string
 	Key     string
 	Exclude []string
+
+	// BundleFiles 是本树里**要打包而不是逐文件转译**的入口（相对 Src）。
+	//
+	// 逐文件转译的前提是「源文件与产物一一对应」，而打包入口是多对一：
+	// 它 import 的数据模块被内联进同一个产物，那些模块本身不应出现在 /static。
+	// 这类入口由 cmd/assetbuild 的 buildInlineBundle 单独处理。
+	BundleFiles []string
 }
 
 // Trees 是全部转译树。增删属主只改这里，assetbuild 与门禁自动跟随。
@@ -47,10 +54,13 @@ var Trees = []Tree{
 		Key: "js/editor-app",
 	},
 	{
-		Src:     "internal/templates/src/js",
-		Out:     "internal/templates/static/js",
-		Key:     "js",
-		Exclude: []string{"editor-app"},
+		Src: "internal/templates/src/js",
+		Out: "internal/templates/static/js",
+		Key: "js",
+		// editor-app 自成装载单元；icons/ 只装生成的数据模块，由 Bundle 内联进
+		// icons.js，不能作为独立文件出现在 /static 上。
+		Exclude:     []string{"editor-app", "icons"},
+		BundleFiles: []string{"icons.ts"},
 	},
 
 	// 以下三组是「源与产物同目录」：它们不进 /static，而是各自被 go:embed

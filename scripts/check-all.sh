@@ -46,6 +46,10 @@ PLAIN_SCRIPTS=(
   # 第一方浏览器代码的 TS 严格检查：类型在构建期被擦除，写错不会在运行时暴露，
   # 只能靠源码形态判。CI 需先 npm ci（见 .github/workflows/go-test.yml）。
   check-ts-typecheck.sh
+  # 图标数据（SVG / 分类 / 标签 / 关键词）唯一真源在 Go；
+  # 前端数据模块由 go run ./cmd/icon-catalog 生成，这里校验它没过期。
+  # 之前它是三份手写数据、靠人肉同步，已经漂过一次（Go 搜关键词、前端不搜）。
+  icon-catalog.sh
   # 构建期资产产物（编辑器 bundle、Trix/theme/ui 的 min 版本）必须与源文件一致。
   check-assets-fresh.sh
   check-viewtest.sh
