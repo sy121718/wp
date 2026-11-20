@@ -285,8 +285,7 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 			if len(res.Errors) > 0 {
 				return fmt.Errorf("转译 %s: %s", p, res.Errors[0].Text)
 			}
-			relOut := filepath.Join(tree.Out, strings.TrimSuffix(rel, ".ts")+".js")
-			relOut = filepath.ToSlash(relOut)
+			relOut := tree.ProductPath(rel)
 			data := append([]byte(markerTS), res.Code...)
 			out = append(out, generated{rel: relOut, data: data})
 			// 打包侧的临时目录按 /static 逻辑键布局，键去掉属主前缀。

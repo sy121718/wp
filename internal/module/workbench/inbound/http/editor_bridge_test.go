@@ -123,7 +123,7 @@ func TestEditorBridgeIsValidJavaScript(t *testing.T) {
 }
 
 func TestEditorBridgeSourceFileExists(t *testing.T) {
-	info, err := os.Stat(filepath.Join("scripts", "editor_bridge.js"))
+	info, err := os.Stat(filepath.Join("scripts", "assets", "editor_bridge.js"))
 	if err != nil {
 		t.Fatalf("桥接脚本源文件缺失: %v", err)
 	}

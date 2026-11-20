@@ -154,7 +154,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed enhance.js
+//go:embed assets/enhance.js
 var cartIconEnhanceJS string
 
 //go:embed cart_icon.jet

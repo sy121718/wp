@@ -11,7 +11,7 @@ import (
 
 const Type = "core.counter"
 
-//go:embed enhance.js
+//go:embed assets/enhance.js
 var enhanceJS string
 
 func init() {

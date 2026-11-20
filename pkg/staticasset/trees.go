@@ -14,6 +14,7 @@ package staticasset
 
 import (
 	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -34,6 +35,26 @@ type Tree struct {
 	// 它 import 的数据模块被内联进同一个产物，那些模块本身不应出现在 /static。
 	// 这类入口由 cmd/assetbuild 的 buildInlineBundle 单独处理。
 	BundleFiles []string
+
+	// ProductSubdir 非空时，产物落到每个源文件所在目录的同级子目录：
+	//
+	//	<Src>/<相对目录>/<ProductSubdir>/<文件名>.js
+	//
+	// 给「源与产物同目录、产物靠 go:embed 精确文件名读取」的内联脚本用：
+	// 源目录里不再出现同名 .js，文件树里一眼能分清哪些是源码。
+	ProductSubdir string
+}
+
+// ProductPath 把一个相对 Src 的 .ts 路径映射成仓库相对的 .js 产物路径。
+//
+// assetbuild 与等价门都从这里取产物位置，两个消费者不会再各算一份。
+func (t Tree) ProductPath(srcRel string) string {
+	jsRel := strings.TrimSuffix(filepath.ToSlash(srcRel), ".ts") + ".js"
+	if t.ProductSubdir == "" {
+		return path.Join(t.Out, jsRel)
+	}
+	dir, name := path.Split(jsRel)
+	return path.Join(t.Out, dir, t.ProductSubdir, name)
 }
 
 // Trees 是全部转译树。增删属主只改这里，assetbuild 与门禁自动跟随。
@@ -63,18 +84,17 @@ var Trees = []Tree{
 		BundleFiles: []string{"icons.ts"},
 	},
 
-	// 以下三组是「源与产物同目录」：它们不进 /static，而是各自被 go:embed
-	// 读成字符串、在构建期内联进发布产物。embed 指令写的是精确文件名
-	// （`//go:embed enhance.js`），因此同目录下的 .ts 不会被 embed 进去 ——
-	// 不走 `all:` 也就不需要把源搬出去。
+	// 以下三组不进 /static，而是各自被 go:embed 读成字符串、在构建期内联进
+	// 发布产物。产物放在每个源文件旁的 assets/ 子目录（ProductSubdir）：
+	// 源目录里不再出现同名 .js，文件树里源码与产物一眼可分。
 	//
 	// Key 只用于编辑器打包的覆盖层，这三组不参与打包，取值不会与 /static 撞键。
-	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components"},
-	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions"},
+	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components", ProductSubdir: "assets"},
+	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions", ProductSubdir: "assets"},
 	{
 		Src: "internal/module/workbench/inbound/http/scripts",
 		Out: "internal/module/workbench/inbound/http/scripts",
-		Key: "inline/workbench-scripts",
+		Key: "inline/workbench-scripts", ProductSubdir: "assets",
 	},
 }
 

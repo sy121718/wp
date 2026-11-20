@@ -12,6 +12,29 @@ import (
 
 const componentRoot = "components"
 
+// behaviorFiles 返回组件目录里的增强产物路径。
+//
+// 迁移后源码是 enhance*.ts，产物由 assetbuild 生成到 <组件目录>/assets/，
+// 不再与源同目录；行为资产统一从这里读，清单与注册对账才有对象。
+func behaviorFiles(root, dir string) ([]string, error) {
+	assetsDir := filepath.Join(root, dir, "assets")
+	entries, err := os.ReadDir(assetsDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out []string
+	for _, f := range entries {
+		name := f.Name()
+		if strings.HasPrefix(name, "enhance") && strings.HasSuffix(name, ".js") {
+			out = append(out, filepath.Join(assetsDir, name))
+		}
+	}
+	return out, nil
+}
+
 // componentRoots 是组件资产的两个真实属主：通用工具组件与业务扩展。
 var componentRoots = []string{
 	"components",
@@ -60,23 +83,25 @@ func TestComponentAssetsConsistent(t *testing.T) {
 		}
 		for _, f := range files {
 			name := f.Name()
-			path := filepath.Join(root, dir, name)
-			switch {
-			case strings.HasSuffix(name, ".jet"):
-
-				tpl := strings.TrimSuffix(name, ".jet")
-				if _, ok := core.OwnedTemplate(tpl); !ok {
-					t.Errorf("%s: 存在 %s 但未注册模板（页面会渲染失败）", dir, name)
-				}
-			case strings.HasPrefix(name, "enhance") && strings.HasSuffix(name, ".js"):
-
-				body, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatalf("%s: %v", path, err)
-				}
-				if !enhanceSourceRegistered(string(body)) {
-					t.Errorf("%s: 存在 %s 但没有注册对应的增强块（页面会静默失去交互）", dir, name)
-				}
+			if !strings.HasSuffix(name, ".jet") {
+				continue
+			}
+			tpl := strings.TrimSuffix(name, ".jet")
+			if _, ok := core.OwnedTemplate(tpl); !ok {
+				t.Errorf("%s: 存在 %s 但未注册模板（页面会渲染失败）", dir, name)
+			}
+		}
+		behaviors, err := behaviorFiles(root, dir)
+		if err != nil {
+			t.Fatalf("%s: %v", dir, err)
+		}
+		for _, path := range behaviors {
+			body, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			if !enhanceSourceRegistered(string(body)) {
+				t.Errorf("%s: 存在 %s 但没有注册对应的增强块（页面会静默失去交互）", dir, filepath.Base(path))
 			}
 		}
 	}
@@ -134,14 +159,16 @@ func TestComponentManifest(t *testing.T) {
 				case strings.HasSuffix(n, ".css"):
 					tags = append(tags, "样式")
 					withCss++
-				case strings.HasPrefix(n, "enhance") && strings.HasSuffix(n, ".js"):
-					tags = append(tags, "行为")
-					withEnhance++
-					body, _ := os.ReadFile(filepath.Join(root, dir, n))
-					for i, b := range ownedBlocks {
-						if strings.TrimSpace(b.Source) == strings.TrimSpace(string(body)) {
-							usedBlock[i] = true
-						}
+				}
+			}
+			behaviors, _ := behaviorFiles(root, dir)
+			for _, path := range behaviors {
+				tags = append(tags, "行为")
+				withEnhance++
+				body, _ := os.ReadFile(path)
+				for i, b := range ownedBlocks {
+					if strings.TrimSpace(b.Source) == strings.TrimSpace(string(body)) {
+						usedBlock[i] = true
 					}
 				}
 			}

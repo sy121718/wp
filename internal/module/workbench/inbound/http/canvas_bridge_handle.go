@@ -138,7 +138,7 @@ func canvasBridgeTr(c *gin.Context) func(key, fallback string) string {
 	}
 }
 
-//go:embed scripts/editor_bridge.js
+//go:embed scripts/assets/editor_bridge.js
 var editorBridgeJSSource string
 
 func editorBridgeScriptFor(tr func(key, fallback string) string) string {

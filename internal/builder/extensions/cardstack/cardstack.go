@@ -11,13 +11,13 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-//go:embed enhance-drag.js
+//go:embed assets/enhance-drag.js
 var enhanceDragJS string
 
-//go:embed enhance-deck.js
+//go:embed assets/enhance-deck.js
 var enhanceDeckJS string
 
-//go:embed enhance-slide.js
+//go:embed assets/enhance-slide.js
 var enhanceSlideJS string
 
 //go:embed cardstack.css

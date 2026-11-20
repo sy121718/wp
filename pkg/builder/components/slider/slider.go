@@ -9,7 +9,7 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-//go:embed enhance.js
+//go:embed assets/enhance.js
 var enhanceJS string
 
 const Type = "core.slider"

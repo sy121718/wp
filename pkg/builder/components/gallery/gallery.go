@@ -11,10 +11,10 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-//go:embed enhance-carousel.js
+//go:embed assets/enhance-carousel.js
 var enhanceCarouselJS string
 
-//go:embed enhance-lightbox.js
+//go:embed assets/enhance-lightbox.js
 var enhanceLightboxJS string
 
 const Type = "core.gallery"

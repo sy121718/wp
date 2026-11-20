@@ -148,7 +148,7 @@ func migratedPairs(root, only string) ([]pair, error) {
 			}
 			out = append(out, pair{
 				tsRel: tsRel,
-				jsRel: filepath.ToSlash(filepath.Join(tree.Out, strings.TrimSuffix(rel, ".ts")+".js")),
+				jsRel: tree.ProductPath(rel),
 			})
 			return nil
 		})

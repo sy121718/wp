@@ -17,7 +17,7 @@
 | [共享 UI](../pkg/view/ui/assets/js/ui/) | 表单写基座、控件、弹层、日期/颜色/选择器、htmx 桥、访客交互等第一方代码全部转 TS。共享包不引用应用宿主。不能只迁应用目录下的 `js/ui`。 |
 | [通用编辑器](../pkg/builder/editor/assets/js/editor/) | 状态、画布、结构树、检查器、控件、预览、快捷键等全部转 TS；编辑器可被独立宿主使用，不认识应用端点或业务 DTO。 |
 | [应用脚本](../internal/templates/static/js/) | `editor-app`、应用专用 `ui`、`rich-editor`、`automation`、`template`，以及后台、媒体、商品、跟踪等根级脚本全部转 TS。保留现有懒加载和脚本注册时序。 |
-| 不在上述三棵 JS 目录里的生产脚本 | 包括[组件增强脚本](../pkg/builder/components/gallery/)、应用组件增强、[工作台画布桥](../internal/module/workbench/inbound/http/scripts/editor_bridge.js)，以及 Jet/Go 字符串、事件属性中实际执行的第一方逻辑。沿模板引用、`go:embed` 和构建期内联入口查漏；编译回原消费方式，不给静态页面平白增加外链请求。 |
+| 不在上述三棵 JS 目录里的生产脚本 | 包括[组件增强脚本](../pkg/builder/components/gallery/)、应用组件增强、[工作台画布桥](../internal/module/workbench/inbound/http/scripts/editor_bridge.ts)，以及 Jet/Go 字符串、事件属性中实际执行的第一方逻辑。沿模板引用、`go:embed` 和构建期内联入口查漏；编译回原消费方式，不给静态页面平白增加外链请求。 |
 
 **边界：** Trix、htmx、Idiomorph 等原样引入的第三方库不重写，保留许可证；自己写的适配层要迁。[图标目录](../internal/templates/static/js/icons.js)里的 SVG、标签等是数据，不逐条重写；其中第一方查询、过滤、全局 API 等可执行代码由 TS 编写或从 TS 生成，保持 `WPIcons` 和首次使用才加载。Go 生成的数据、Jet 的 `application/json` 数据岛、`hx-*` 的普通声明、站点用户自行配置的脚本，不是本仓手写浏览器程序。测试夹具、Node/CI 工具无需改语言，但要跟随新真源或测试实际 JS 产物；发布目录、备份和用户上传物不参与迁移。
 
