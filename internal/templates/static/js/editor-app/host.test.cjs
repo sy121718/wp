@@ -103,10 +103,16 @@ function toolEditor(api) {
 }
 
 test('工具 saveDraft 组合应用宿主：区块保存按本次快照回跳，页面保存不回跳', async () => {
-    const block = loadHost({ pageId: 'b1', returnUrl: '/admin/blocks?page=2', target: { type: 'block', save: { path: '/b/save' } } });
+    // 区块保存走页面协议（HTML 回执），不是 JSON 端点。
+    const blockCalls = [];
+    const block = loadHost(
+        { pageId: 'b1', returnUrl: '/admin/blocks?page=2', target: { type: 'block', save: { path: '/b/save' } } },
+        { fetch: async (url, options) => { blockCalls.push({ url, options }); return { ok: true, status: 200, text: async () => '<p>已保存</p>' }; } }
+    );
     const blockEditor = toolEditor(loadToolApi(() => block.host));
     assert.equal(await blockEditor.saveDraft(), true);
-    assert.equal(block.requests.length, 1);
+    assert.equal(blockCalls.length, 1, '区块保存应发一次 HTML 端点请求');
+    assert.equal(block.requests.length, 0, '区块保存不得走 JSON 端点');
     assert.deepEqual(block.navigations, ['https://site.test/admin/blocks?page=2'], '区块保存成功后必须回跳');
     assert.equal(blockEditor.saveState, 'saved');
 
@@ -175,4 +181,42 @@ test('已发布目标按工程与语言过滤，单侧失败仍保留另一侧',
     const result = await host.loadActionTargets({}, 'zh-CN');
     assert.deepEqual(result.targets, [{ kind: 'page', id: 'ok', label: '/zh/ok' }]);
     assert.equal(result.failures, 1);
+});
+
+test('区块保存按页面协议读 HTML 回执，成功后跳回列表', async () => {
+    const meta = {
+        pageId: 'b1', returnUrl: '/admin/blocks',
+        target: {
+            type: 'block',
+            save: { path: '/admin/blocks/save-content' },
+            saveBody: { idKey: 'id', documentKey: 'document', versionKey: 'expectedVersion' }
+        }
+    };
+    const calls = [];
+    const fetchImpl = async (url, options) => {
+        calls.push({ url, options });
+        return { ok: true, status: 200, text: async () => '<p role="status">块「x」已保存</p>' };
+    };
+    const { host, requests, navigations } = loadHost(meta, { fetch: fetchImpl });
+    const wb = { draftVersion: 1, doc: { root: [] } };
+    const data = await host.save(wb, JSON.stringify(wb.doc));
+
+    assert.deepEqual(data, {}, '区块保存没有 JSON 数据可回填');
+    assert.equal(requests.length, 0, '区块保存不得走 JSON 端点');
+    assert.equal(calls[0].url, '/admin/blocks/save-content');
+    assert.equal(calls[0].options.headers['Content-Type'], 'application/json');
+    assert.equal(calls[0].options.headers['X-CSRF-Token'], 'csrf');
+    assert.deepEqual(JSON.parse(calls[0].options.body).document, wb.doc);
+
+    host.afterSave(wb, JSON.stringify(wb.doc));
+    assert.deepEqual(navigations, ['https://site.test/admin/blocks']);
+});
+
+test('区块保存失败按 HTTP 状态抛错，不当作成功', async () => {
+    const meta = { pageId: 'b1', target: { type: 'block', save: { path: '/admin/blocks/save-content' } } };
+    const { host } = loadHost(meta, {
+        fetch: async () => ({ ok: false, status: 400, text: async () => '<p role="alert">块名称不能为空</p>' })
+    });
+    const wb = { draftVersion: 1, doc: { root: [] } };
+    await assert.rejects(host.save(wb, JSON.stringify(wb.doc)), (error) => error.status === 400);
 });

@@ -52,6 +52,26 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         return body;
     }
 
+    // saveBlock 区块保存：该端点按**页面协议**返回 HTML 保存回执（不是 JSON），
+    // 用同一个 CSRF 头与 JSON 请求体发起，按状态码判定成功。JSON 版本号只存在于
+    // 页面 / 内容模板 / 实例三种宿主；区块没有可回填的版本，保存后由 afterSave 跳回列表。
+    function saveBlock(url: string, body: SaveBody): Promise<Record<string, unknown>> {
+        return fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(body)
+        }).then(function (response) {
+            return response.text().then(function () {
+                if (!response.ok) {
+                    var error = new Error('保存失败（HTTP ' + response.status + '）') as Error & { status?: number };
+                    error.status = response.status;
+                    throw error;
+                }
+                return {};
+            });
+        });
+    }
+
     function safeReturnURL(): string {
         var path = String(meta.returnUrl || '').trim();
         if (!path || path.length > 512 || path[0] !== '/' || path.indexOf('//') !== -1 || /[\\\x00-\x1f\x7f]/.test(path)) return '';
@@ -187,6 +207,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             var url: string = (target && target.save && target.save.path) || '';
             if (!url) throw new Error('编辑器未提供保存端点');
             var body = saveBody(wb, savedDocument);
+            if (target && target.type === 'block') { return saveBlock(url, body); }
             return request(url, body).catch(function (error: { status?: number; message?: string }): Promise<Record<string, unknown>> {
                 if (error.status === 409 && target && target.type === 'instance' &&
                     window.confirm(error.message || '这次改动会让本商品转为独立文档，继续？')) {

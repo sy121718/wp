@@ -28,6 +28,23 @@ function createEditorHost(deps) {
     });
     return body;
   }
+  function saveBlock(url, body) {
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: csrfHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body)
+    }).then(function(response) {
+      return response.text().then(function() {
+        if (!response.ok) {
+          var error = new Error("保存失败（HTTP " + response.status + "）");
+          error.status = response.status;
+          throw error;
+        }
+        return {};
+      });
+    });
+  }
   function safeReturnURL() {
     var path = String(meta.returnUrl || "").trim();
     if (!path || path.length > 512 || path[0] !== "/" || path.indexOf("//") !== -1 || /[\\\x00-\x1f\x7f]/.test(path)) return "";
@@ -191,6 +208,9 @@ function createEditorHost(deps) {
       var url = target && target.save && target.save.path || "";
       if (!url) throw new Error("编辑器未提供保存端点");
       var body = saveBody(wb, savedDocument);
+      if (target && target.type === "block") {
+        return saveBlock(url, body);
+      }
       return request(url, body).catch(function(error) {
         if (error.status === 409 && target && target.type === "instance" && window.confirm(error.message || "这次改动会让本商品转为独立文档，继续？")) {
           body["confirmDetach"] = true;
