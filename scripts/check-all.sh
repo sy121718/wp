@@ -71,6 +71,8 @@ PLAIN_SCRIPTS=(
   # inventory 3），因为没人跑它。纳管时已把 gin.H 清零。
   check-page-view-dto.sh
   check-component-colors.sh
+  # CSS 前缀成对：Safari 缺前缀时整条声明被静默丢弃，只能静态判据兜住。
+  check-css-prefix.py
   # 扫描器判据自己的测试：门禁误判是双向损失（多算 = 合法写法永久挂账，
   # 少算 = 真视图混过去），所以判据本休也得有判据。
   tests/test_page_view_scan.py

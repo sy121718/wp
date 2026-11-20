@@ -70,6 +70,7 @@
   overflow: hidden;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
@@ -87,6 +88,7 @@
   font-weight: 700;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
 }
@@ -169,6 +171,7 @@
   overflow: hidden;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
@@ -186,6 +189,7 @@
   font-weight: 700;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
 }
@@ -318,6 +322,7 @@
   overflow: hidden;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
@@ -335,6 +340,7 @@
   font-weight: 700;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
 }
@@ -472,6 +478,7 @@
   overflow: hidden;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
@@ -489,6 +496,7 @@
   font-weight: 700;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   /* 全屏卡片自己就是页面,圆角与投影会露出拼接感,去掉. */
@@ -568,6 +576,7 @@
   overflow: hidden;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
   @if solid
@@ -585,6 +594,7 @@
   font-weight: 700;
   transition: .5s;
   cursor: zoom-in;
+  -webkit-user-select: none;
   user-select: none;
   @endif
 }
@@ -706,6 +716,7 @@
   background: rgba(255,255,255,.16);
   border-radius: var(--sky-radius-pill, 9999px);
   cursor: zoom-out;
+  -webkit-user-select: none;
   user-select: none;
 }
 

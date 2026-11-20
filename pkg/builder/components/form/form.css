@@ -51,6 +51,7 @@
 /* 下拉框：清掉 UA 外观，否则暗色主题下 select 仍是白底黑字的原生控件
    （background/color 被 UA 的 appearance 盖掉）。箭头用背景渐变画，零 SVG。 */
 & select {
+  -webkit-appearance: none;
   appearance: none;
   padding-right: var(--sky-space-10, 36px);
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -63,6 +64,7 @@
 /* 复选项：appearance:none 自绘。只给 accent-color 时未勾选态仍是 UA 白方块，
    暗色主题下像一块补丁。勾用 clip-path 画，selected 时才 scale(1)。 */
 & input[type=checkbox] {
+  -webkit-appearance: none;
   appearance: none;
   width: 16px;
   height: 16px;

@@ -644,7 +644,7 @@ body.drawer-open { overflow: hidden; }
 .text-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
 .disclosure { min-width: 0; }
 .disclosure > summary.card-header {
-    cursor: pointer; list-style: none; user-select: none;
+    cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none;
     flex-wrap: wrap; gap: var(--ui-sp-sm); padding: var(--ui-sp-md) 0;
 }
 .disclosure > summary::-webkit-details-marker { display: none; }

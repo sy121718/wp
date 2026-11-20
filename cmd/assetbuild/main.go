@@ -167,7 +167,13 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: uiCSSOut, data: append([]byte(markerCSS), uiCSS...)})
 
-	precompressed, err := buildPrecompressed(root)
+	// 预压缩必须基于**本次生成的产物**，否则会拿磁盘上的旧 min.css 去压，
+	// 生成出来的 .gz 与写盘后的源永远差一个版本。
+	fresh := make(map[string][]byte, len(out))
+	for _, f := range out {
+		fresh[f.rel] = f.data
+	}
+	precompressed, err := buildPrecompressed(root, fresh)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +185,7 @@ func buildAll(root string) ([]generated, error) {
 // 与运行时 gzip 输出等价（load 后再按同一 Accept-Encoding 触发），区别只在压一次：
 // 小文件不生成，让运行时保持原逻辑。已存在的 .gz 若原生文件已删除，会被清掉，
 // 避免 /static 上残留无人认领的旧压缩版本。
-func buildPrecompressed(root string) ([]generated, error) {
+func buildPrecompressed(root string, fresh map[string][]byte) ([]generated, error) {
 	files, err := staticFiles(root)
 	if err != nil {
 		return nil, err
@@ -187,15 +193,16 @@ func buildPrecompressed(root string) ([]generated, error) {
 	out := make([]generated, 0, len(files))
 	seen := make(map[string]bool, len(files))
 	for _, f := range files {
-		if !publish.IsPrecompressible(f.logical, sizeOf(f.abs)) {
-			continue
+		// 本次刚生成的产物优先：磁盘上可能还是上一个版本。
+		data, fromMemory := fresh[f.repoRel]
+		if !fromMemory {
+			var rerr error
+			if data, rerr = os.ReadFile(f.abs); rerr != nil {
+				return nil, fmt.Errorf("读取 %s: %w", f.repoRel, rerr)
+			}
 		}
-		if sizeOf(f.abs) < precompressThreshold {
+		if !publish.IsPrecompressible(f.logical, len(data)) || len(data) < precompressThreshold {
 			continue
-		}
-		data, err := os.ReadFile(f.abs)
-		if err != nil {
-			return nil, fmt.Errorf("读取 %s: %w", f.repoRel, err)
 		}
 		gz, err := publish.GzipDeterministic(data)
 		if err != nil {

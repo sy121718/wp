@@ -509,7 +509,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     width: auto; max-width: 100%; min-height: 36px; padding: 6px 12px;
     border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px;
     background: var(--sky-c-surface, #fff); color: inherit;
-    font-size: 13px; cursor: pointer; user-select: none; word-break: break-word;
+    font-size: 13px; cursor: pointer; -webkit-user-select: none; user-select: none; word-break: break-word;
 }
 .var-value input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--sky-c-primary, #3d444f); }
 .var-value:active { transform: translateY(1px); }
@@ -1807,7 +1807,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* 文章编辑页的正文折叠（article_edit.html 的 .article-body-fold）。
    只补交互细节：summary 自带键盘与触屏语义，缺的是「看起来可点」与一个方向指示。
    默认展开（模板上是 <details open>）—— 折叠是给写长文时腾地方用的，不是默认收起。 */
-.article-body-fold > summary { cursor: pointer; user-select: none; display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; font-weight: 600; }
+.article-body-fold > summary { cursor: pointer; -webkit-user-select: none; user-select: none; display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; font-weight: 600; }
 .article-body-fold > summary::-webkit-details-marker { display: none; }
 .article-body-fold > summary::after { margin-left: auto; }
 .article-body-fold[open] > summary { margin-bottom: .75rem; }
@@ -1886,7 +1886,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 
 /* 多图字段的排序：拖拽把手 + 键盘等价的左右移动按钮。
    touch-action: none 加在把手上 —— 否则触屏拖拽会被页面滚动抢走（JS 里也 preventDefault，双保险）。 */
-.media-gallery-handle { cursor: grab; user-select: none; touch-action: none; align-self: flex-start; color: #57606a; font-size: 14px; line-height: 1; padding: 0 2px; }
+.media-gallery-handle { cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; align-self: flex-start; color: #57606a; font-size: 14px; line-height: 1; padding: 0 2px; }
 .media-gallery-cell.is-dragging { opacity: .6; outline: 2px dashed #1f883d; }
 .media-gallery-cell.is-dragging .media-gallery-handle { cursor: grabbing; }
 .media-gallery-cell-actions { display: flex; gap: 4px; align-items: center; }
@@ -1898,7 +1898,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    主字段（名称 / 描述 / 主图 / 图集 / 价格）保持展开 —— 那是天天改的东西；
    这三块是选配，默认收起后整页短一大截。 */
 .edit-fold { border-top: 1px solid var(--border, #d0d7de); padding-top: 12px; margin-top: 12px; }
-.edit-fold > summary { cursor: pointer; user-select: none; display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.edit-fold > summary { cursor: pointer; -webkit-user-select: none; user-select: none; display: flex; align-items: center; gap: .5rem; font-weight: 600; }
 .edit-fold > summary::-webkit-details-marker { display: none; }
 .edit-fold > summary::after { margin-left: auto; }
 .edit-fold[open] > summary { margin-bottom: .75rem; }

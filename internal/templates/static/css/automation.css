@@ -67,6 +67,7 @@
   cursor: grab;
   /* 触屏：不设 none 的话浏览器会把拖动当成页面滚动，拖不动节点。 */
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .auto-node:focus-visible { outline: 3px solid var(--ui-accent, #2f6fed); outline-offset: 2px; }

@@ -58,6 +58,7 @@
   font-size: var(--sky-fs-md, 14px);
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
   transition: background .15s, color .15s;
+  -webkit-user-select: none;
   user-select: none;
 }
 
