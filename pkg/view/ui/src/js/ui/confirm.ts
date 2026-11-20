@@ -82,6 +82,10 @@
         dlg = dialog;
 
         cancelBtn?.addEventListener('click', function () { close(false); });
+        // 确定按钮**不依赖** <dialog> 的 close 事件结算回调：部分环境关闭后不派发
+        // close（实测 Edge 154 连空白页的 dialog.close() 都不派发），只靠 close 会让
+        // 发布确认这类流程静默丢动作。点击即结算，close 事件退为兜底（pending 先清空，不会双发）。
+        okBtn?.addEventListener('click', function () { resolvePending(); });
         // Esc 自己处理，不依赖 <dialog> 的原生 Esc：原生 Esc 属于浏览器的 default action，
         // 合成键盘事件（自动化 / 部分嵌入环境）不产生它 —— 实测原生 <dialog> 在 CDP 下按
         // Esc 不关。依赖它就等于「能手动用、测不到、真出问题时没有兜底」。
@@ -93,11 +97,16 @@
         });
         dialog.addEventListener('close', function () {
             // Esc 关闭时 returnValue 为空串，等同于取消。
-            var confirmed = dialog.returnValue === 'ok';
-            var act = pending;
+            if (dialog.returnValue === 'ok') { resolvePending(); return; }
             pending = null;
-            if (confirmed && act) { act(); }
         });
+    }
+
+    // resolvePending 结算一次待确认动作；按钮点击与 close 事件共用，pending 先清空保证只执行一次。
+    function resolvePending() {
+        var act = pending;
+        pending = null;
+        if (act) { act(); }
     }
 
     // openDialog 统一入口：声明式（data-confirm）与代码调用（WBUI.confirm / WBUI.alert）

@@ -36,6 +36,9 @@
     cancelBtn?.addEventListener("click", function() {
       close(false);
     });
+    okBtn?.addEventListener("click", function() {
+      resolvePending();
+    });
     dialog.addEventListener("keydown", function(e) {
       if (e.key !== "Escape") {
         return;
@@ -45,13 +48,19 @@
       close(false);
     });
     dialog.addEventListener("close", function() {
-      var confirmed = dialog.returnValue === "ok";
-      var act = pending;
-      pending = null;
-      if (confirmed && act) {
-        act();
+      if (dialog.returnValue === "ok") {
+        resolvePending();
+        return;
       }
+      pending = null;
     });
+  }
+  function resolvePending() {
+    var act = pending;
+    pending = null;
+    if (act) {
+      act();
+    }
   }
   function openDialog(o) {
     build();
