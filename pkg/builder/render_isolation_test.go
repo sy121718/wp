@@ -20,24 +20,19 @@ import (
 
 func componentSetWithBrokenTemplate(t *testing.T, name, source string) *jet.Set {
 	t.Helper()
-	dir := "../../internal/templates/components"
-	entries, err := os.ReadDir(dir)
+	loader, err := jetpkg.NewComponentLoader(os.DirFS("../../internal/templates/components"))
 	if err != nil {
-		t.Fatalf("读取组件资产目录失败: %v", err)
+		t.Fatal(err)
 	}
-	files := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			files = append(files, entry.Name())
-		}
-	}
-	loader := jetpkg.NewFSLoader(os.DirFS(dir), files)
 	for _, owned := range core.OwnedTemplateNames() {
 		src, _ := core.OwnedTemplate(owned)
-		loader.WithInline(owned+".jet", []byte(src))
+		if owned == name {
+			src = source // 仅该组件改用待测的失败模板，不按重名覆盖。
+		}
+		if err := loader.AddInline(owned+".jet", []byte(src)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	// 覆盖必须放在最后：owned 模板的合并会覆盖同名 inline 源。
-	loader.WithInline(name+".jet", []byte(source))
 	return jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
 }
 

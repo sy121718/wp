@@ -4,7 +4,7 @@
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
 import { fillInspectorSlots, inlineSlots, renderInspectorExtras, sectionFor } from './controls/misc.js';
 import { inspectorTabOf } from '../experience.js';
-import { renderActionTargets } from '../actions.js';
+import { renderActionTargets, renderHeadingLink } from '../actions.js';
 import { get, set } from './controls/base.js';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
 
@@ -145,7 +145,7 @@ export const inspectorMethods = {
                     var linked = self.applyLinkedFields('props.' + path);
                     self.renderTree(); self.refreshCanvas(); self.renderUI();
                     // 联动改写了其它字段：值输入框与提示必须重渲染才能看到新值。
-                    if (linked) self.syncInspector(); else self.refreshFieldHints();
+                    if (linked || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
                 }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
                 panel.onchange = function (e) {
@@ -306,6 +306,7 @@ export const inspectorMethods = {
                     // 原生字段与复杂字段使用同一个公共下拉。
                     upgradeNativeSelects(ctx);
                     renderInspectorExtras(ctx);
+                    renderHeadingLink(ctx);
                     renderActionTargets(ctx, meta);
                     panel.querySelectorAll('.wb-field').forEach(function (field, index) {
                         var label = field.querySelector('label');

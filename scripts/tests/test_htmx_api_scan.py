@@ -17,8 +17,8 @@ class HtmxAPITest(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / relative, path)
-            # 门禁现在扫三个模板属主；夹具必须镜像真实布局，否则「扫描根缺失」护栏会判红。
-            for shared in ('pkg/view/ui/templates', 'pkg/builder'):
+            # 夹具镜像所有生产扫描根，否则「扫描根缺失」护栏会判红。
+            for shared in ('internal/builder/extensions', 'pkg/view/ui/templates', 'pkg/builder'):
                 (root / shared).mkdir(parents=True, exist_ok=True)
             fixture = root / 'internal/templates/fixture.html'
             fixture.parent.mkdir(parents=True, exist_ok=True)

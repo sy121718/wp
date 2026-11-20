@@ -264,21 +264,14 @@ func TestBuildViewRequiredCanOnlyTighten(t *testing.T) {
 	}
 }
 
-func TestBuildViewHiddenAndAction(t *testing.T) {
+func TestBuildViewCheckoutProjectAndLocale(t *testing.T) {
 	ctx := testContext()
 	view, err := BuildView(&Props{}, ctx)
 	if err != nil {
 		t.Fatalf("BuildView: %v", err)
 	}
-	if view.Action != ActionPath {
-		t.Fatalf("提交地址应为 %q，得到 %q", ActionPath, view.Action)
-	}
-	got := map[string]string{}
-	for _, h := range view.Hidden {
-		got[h.Name] = h.Value
-	}
-	if got["projectId"] != "p-42" || got["lang"] != "en-US" {
-		t.Fatalf("隐藏字段异常: %+v", view.Hidden)
+	if view.ProjectID != "p-42" || view.Locale != "en-US" || view.CartReadURL != "/api/site/cart?lang=en-US&projectId=p-42" {
+		t.Fatalf("结算工程、语言及同源购物车读取不一致: %+v", view)
 	}
 	if view.SubmitLabel != DefaultSubmitLabel {
 		t.Fatalf("缺省提交文字应为 %q，得到 %q", DefaultSubmitLabel, view.SubmitLabel)

@@ -27,7 +27,7 @@ const (
 	ErrBuildFailed   = "ErrBuildFailed"
 
 	ErrSiteFormRateLimited   = "presentation.err.siteFormRateLimited"
-	ErrSiteFormDeclMissing   = "presentation.err.siteFormDeclMissing"
+	ErrSiteFormStale         = "siteFormStale"
 	ErrSiteFormFieldRequired = "presentation.err.siteFormFieldRequired"
 	ErrSiteFormOptionInvalid = "presentation.err.siteFormOptionInvalid"
 	ErrSiteFormValueTooLong  = "presentation.err.siteFormValueTooLong"
@@ -81,12 +81,13 @@ const (
 
 func ActionTargetInUse() error { return facing.WithStatus(Err(ErrActionTargetInUse), 409) }
 
-// 站点表单提交（core.form 收件）的错误事实：429 限流、404 无声明、400 字段级拒绝。
+// 站点表单提交的错误事实：429 限流、409 表单已失效、400 字段校验失败。
 // 常量是 key，函数是带状态的事实构造（与 ActionTargetInUse 同形态）。
 func SiteFormRateLimited() error { return facing.WithStatus(Err(ErrSiteFormRateLimited), 429) }
 
-func SiteFormDeclMissing() error {
-	return facing.WithStatus(Err(ErrSiteFormDeclMissing), http.StatusNotFound)
+// SiteFormStale 提示访客重新载入当前页面取得有效契约。
+func SiteFormStale() error {
+	return facing.WithStatus(Err(ErrSiteFormStale), http.StatusConflict)
 }
 
 func SiteFormFieldRequired(name string) error {

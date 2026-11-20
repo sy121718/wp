@@ -88,9 +88,9 @@ func withInstanceDocument(inst *presentationmodel.InstanceEntity,
 	return tpl
 }
 
-func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPath, projectID, lang string,
+func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
-
+	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
 	references, err := s.freezeReferences(ctx, projectID, tpl.Document)
 	if err != nil {
 		return built, err
@@ -100,8 +100,15 @@ func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPa
 
 	diags := builder.NewDegradeCollector()
 
+	sourceHash := publish.SHA256(tpl.Document)
+	manifest := &publish.Manifest{
+		ManifestSchemaVersion: publish.ManifestSchemaVersion, PageDocumentSchemaVersion: 1,
+		SourceID: inst.ID, SourceType: publish.SourceTypePresentation,
+		CanonicalPath: urlPath, Lang: lang, SourceHash: sourceHash, BuildInputHash: sourceHash,
+		References: references.Clone().Unwrap(),
+	}
 	html, err := s.renderHTML(ctx, entityType, entityID, urlPath, projectID, lang, targetLangs, tpl, usage,
-		builder.CompileModePublish, diags)
+		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err
 	}
@@ -113,27 +120,15 @@ func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPa
 		slotDeps = pipeline.StructureSlotDependencies(ctx, references, projectID, pageDoc.Settings.Structure)
 		collectionSources = core.CollectionSourcesOf(pageDoc.Root)
 	}
-	sourceHash := publish.SHA256(tpl.Document)
 
 	deps := presentationDependencies(entityType, entityID, tpl.TemplateID, projectID, collectionSources, usage)
 	deps = append(deps, publish.I18NDependency(i18n.Revision()))
 	if usage != nil && usage.ContentTranslation {
 		deps = append(deps, publish.I18NContentDependency(i18n.ContentRevisionForProject(ctx, projectID)))
 	}
-	deps = append(deps, slotDeps...)
-	artifact, err := publish.NewArtifact(html, &publish.Manifest{
-		ManifestSchemaVersion:     1,
-		PageDocumentSchemaVersion: 1,
-		SourceID:                  entityID,
-		SourceType:                publish.SourceTypePresentation,
-		CanonicalPath:             urlPath,
-		SourceHash:                sourceHash,
-		References:                references.Clone().Unwrap(),
-		BuildInputHash:            sourceHash,
-		Lang:                      strings.TrimSpace(lang),
-		Dependencies:              deps,
-		Diagnostics:               diagnosticsOf(diags.Items()),
-	})
+	manifest.Dependencies = append(deps, slotDeps...)
+	manifest.Diagnostics = diagnosticsOf(diags.Items())
+	artifact, err := publish.NewArtifact(html, manifest)
 	if err != nil {
 		return built, err
 	}
@@ -146,7 +141,7 @@ func (s *Service) buildArtifact(ctx context.Context, entityType, entityID, urlPa
 
 func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
-	mode builder.CompileMode, diags *builder.DegradeCollector) (html []byte, err error) {
+	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
 	page, err := builder.ParsePage(tpl.Document)
 	if err != nil {
 		return nil, err
@@ -206,7 +201,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID, urlPath,
 		builder.WithContentResolver(resolver),
 		builder.WithBlockResolver(blockAdapter),
 
-		builder.WithCompileMode(mode),
+		builder.WithCompileMode(mode), builder.WithFormRecorder(forms),
 		s.publishedActionOptions(ctx, projectID, lang),
 	}
 	if diags != nil {

@@ -322,6 +322,8 @@
   min-width: 0;
 }
 
+& .sky-product-variant[hidden] { display: none; }
+
 & .sky-product-variant-options {
   color: var(--sky-c-text-mute, #6b7280);
   min-width: 0;

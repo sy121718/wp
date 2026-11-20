@@ -132,7 +132,8 @@ func TestBuildViewRendersOptionsAndStock(t *testing.T) {
 	for _, want := range []string{
 		"sky-selector-group",
 		"sky-selector-radio",
-		"<label class=\"sky-selector-value\" for=\"sky-sel-s1-color-red\">红</label>",
+		`<label><input type="radio" class="sky-selector-radio" name="color" value="red"><span class="sky-selector-value">红</span></label>`,
+		`data-variant-row="var-2"><span hidden data-variant-dimension="color" data-variant-value="blue">`,
 
 		"/api/site/product/variants?projectId=proj-1&amp;variantIds=var-1",
 		"data-site-poll=\"60\"",

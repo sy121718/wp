@@ -73,8 +73,8 @@ func cardstackViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*
 			return nil, ierr
 		}
 		view.CardNodes = make([][]*core.NodeView, 0, len(items))
-		for _, item := range items {
-			itemCtx := *ctx
+		for index, item := range items {
+			itemCtx := ctx.RepeatedCopy(node, index)
 			itemCtx.Content = core.ItemScope{Inner: ctx.Content, Item: item}
 			group := make([]*core.NodeView, 0, len(node.Children))
 			for _, child := range node.Children {
@@ -345,7 +345,7 @@ func navViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.N
 
 	classes, customID := core.AdvancedClasses(node, &p, ctx)
 	navPkg.CompileCSS(node.ID, &p, ctx.CSS)
-	view := navPkg.BuildView(node, &p)
+	view := navPkg.BuildView(&p)
 	core.ApplyI18n(&view, ctx)
 	return &core.NodeView{
 		Type:     navPkg.Type,
@@ -391,10 +391,8 @@ func resolveNavMenu(node *core.Node, p *navPkg.Props, ctx *core.RenderContext) e
 }
 
 func renderNavPanels(items []navPkg.Item, ctx *core.RenderContext) error {
+	// nav.jet 只输出顶级菜单项的面板，不预渲染没有展示出口的子项表单。
 	for i := range items {
-		if err := renderNavPanels(items[i].Children, ctx); err != nil {
-			return err
-		}
 		blockID := strings.TrimSpace(items[i].PanelBlockID)
 		if blockID == "" {
 			continue

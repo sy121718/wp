@@ -1479,10 +1479,6 @@ func (s *Service) EnqueueDueRuns(ctx context.Context, limit int) (queued int, er
 	return queued, nil
 }
 
-func (s *Service) TickDueRuns(ctx context.Context) (int, error) {
-	return s.EnqueueDueRuns(ctx, mailAutomationTickLimit)
-}
-
 // StartMailAutomationScheduler 启动自动化延时兜底扫描；返回的 stop 取消循环并等待在途一轮结束。
 //
 // ctx 是进程/装配级上下文：收尾时先 cancel、再 stop 等待，最后关数据库。
@@ -1503,7 +1499,7 @@ func startMailAutomationScheduler(ctx context.Context, svc *Service, interval ti
 		if svc == nil {
 			return
 		}
-		queued, err := svc.TickDueRuns(runCtx)
+		queued, err := svc.EnqueueDueRuns(runCtx, mailAutomationTickLimit)
 		if err != nil {
 			logger.Scene("mail").Error(err, "自动化延时兜底扫描失败（下一轮重试）")
 			return

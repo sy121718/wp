@@ -18,6 +18,11 @@ var forbiddenCrossModuleDTO = []struct {
 }{
 	{
 		from:  "cart",
+		deny:  "go_wp/internal/module/membership/dto",
+		audit: "结算运费经 membershipcontract.Reader 查询会员权益",
+	},
+	{
+		from:  "cart",
 		deny:  "go_wp/internal/module/order/dto",
 		audit: "CQ-003：结算建单 / 支付落账经 ordercontract 的形状重导出",
 	},

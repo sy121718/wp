@@ -1,6 +1,8 @@
 package templates
 
 import (
+	"fmt"
+
 	jetengine "github.com/CloudyKit/jet/v6"
 	ginrender "github.com/gin-gonic/gin/render"
 
@@ -22,19 +24,18 @@ type TemplateRenderError = jet.TemplateRenderError
 //
 // 开发模式走磁盘目录；release 使用生产 embed loader（缺依赖时明确报错，不静默空渲染）。
 func NewJetHTMLRender(viewDir string, isDev bool) ginrender.HTMLRender {
-	if !isDev {
-		loader, err := newAdminTemplateLoader()
-		if err == nil {
-			return jet.NewJetHTMLRenderWithSource(jet.Source{Dir: viewDir, ReleaseLoader: loader}, false)
-		}
+	var loader *jet.FSLoader
+	var err error
+	if isDev {
+		loader, err = newDevTemplateLoader(viewDir)
+	} else {
+		loader, err = newAdminTemplateLoader()
 	}
-	// 开发期同样经过复合 FS：公共 UI 在 pkg/view/ui，业务模板在磁盘目录，
-	// 逻辑键保持一致，不靠目录镜像。
-	loader, err := newDevTemplateLoader(viewDir)
 	if err != nil {
-		return jet.NewJetHTMLRenderWithSource(jet.Source{Dir: viewDir}, true)
+		// 装配错误不能退到另一套模板，否则同名业务文件会冒充公共控件。
+		panic(fmt.Errorf("装配应用模板失败: %w", err))
 	}
-	return jet.NewJetHTMLRenderWithSource(jet.Source{Dir: viewDir, ReleaseLoader: loader}, true)
+	return jet.NewJetHTMLRenderWithSource(jet.Source{ReleaseLoader: loader}, isDev)
 }
 
 var (

@@ -418,38 +418,37 @@
     }
 
     // ---------- 上传 ----------
-    function uploadFiles(files, categoryID) {
-        if (!files || !files.length) return;
-        var form = new FormData();
-        for (var i = 0; i < files.length; i++) form.append('file', files[i]);
-        if (categoryID && categoryID > 0) form.append('category_id', categoryID);
+    async function uploadFiles(files, categoryID) {
         var list = document.getElementById('ml-upload-list');
-        var row = document.createElement('div'); row.textContent = '上传中 ' + files.length + ' 个文件…';
-        if (list) list.appendChild(row);
-        // FormData 提交不设 Content-Type（浏览器自动带 boundary）；写请求必须带 CSRF token。
-        fetch('/api/media/upload', { method: 'POST', headers: M.apiHeaders({}), body: form })
-            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
-            .then(function (res) {
-                // 必须校验 HTTP 状态与业务 code：被拒（无 upload 权限 403 / 类型不符 400）
-                // 时后端同样返回 JSON，原实现一律显示「上传完成」，用户以为成功了。
-                if (!res.ok || (res.body && res.body.code !== 0)) {
-                    row.textContent = '上传失败：' + ((res.body && res.body.message) || '未知错误');
-                    return;
-                }
-                row.textContent = '上传完成';
-                setTimeout(function () {
-                    if (list) list.innerHTML = '';
-                    closeUpload();
-                    loadTree(); loadList();
-                }, 400);
-            })
-            .catch(function () { row.textContent = '上传失败'; });
+        var saved = false;
+        // 上传接口每次登记一个附件；多选时按文件分别确认，不能把第一条回执算作全部成功。
+        for (var file of Array.from(files || [])) {
+            var form = new FormData();
+            form.append('file', file);
+            if (categoryID) form.append('category_id', categoryID);
+            var row = document.createElement('div');
+            row.setAttribute('role', 'status');
+            row.textContent = file.name + '：上传中…';
+            list.appendChild(row);
+            try {
+                var r = await fetch('/api/media/upload', { method: 'POST', headers: M.apiHeaders({}), body: form });
+                var receipt = await r.json();
+                if (!r.ok || receipt.code !== 200) throw new Error(receipt.message || '上传未成功');
+                if (!receipt.data || !receipt.data.id) throw new Error('未收到附件记录');
+                row.textContent = file.name + '：上传完成';
+                saved = true;
+            } catch (err) {
+                row.textContent = file.name + '：上传失败：' + err.message;
+            }
+        }
+        if (saved) { loadTree(); loadList(); }
     }
 
     // 弹窗开合交给基座控件（js/ui/modal.js）：焦点陷阱、Esc、遮罩点击、关闭后焦点归还
     // 都由它负责。这里只留「打开前先把选项渲染好」这类业务动作 —— 顺序不能反：
     // 先渲染选项再打开，打开时的扫描才能把新渲染的 select 一并增强。
     function openUpload() {
+        document.getElementById('ml-upload-list').replaceChildren();
         renderCatOptions(document.getElementById('ml-upload-category'));
         openModal('ml-upload-modal');
     }

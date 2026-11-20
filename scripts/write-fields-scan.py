@@ -4,8 +4,10 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from functools import lru_cache
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -60,6 +62,45 @@ STATIC_FIELD_SOURCES = {
         ],
     },
 }
+
+
+SITE_FORM_ENDPOINT = 'POST /api/site/form/submit'
+SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
+SITE_FORM_TEST = 'TestPublishedFormFieldNames'
+USER_FORMS_TEMPLATE = 'internal/builder/extensions/userforms/user_forms_widget.jet'
+USER_UI_PREFIX = 'POST /api/site/user/ui/'
+# 这两张表单的最终字段必须取自真实发布物：结算按作者配置展开，退货要等就绪并克隆所选行。
+COMMERCE_FORMS = {
+    'internal/builder/extensions/checkoutform/checkoutform.jet': ('checkout', 'POST /api/site/cart/ui/checkout'),
+    'internal/builder/extensions/orderlist/orders_widget.jet': ('returns', 'POST /api/site/orders/ui/returns'),
+}
+
+
+@lru_cache(maxsize=None)
+def builder_test_events(pattern):
+    try:
+        run = subprocess.run(['go', 'test', '-mod=readonly', '-json', '-count=1', '-run', pattern, './pkg/builder'],
+                             capture_output=True, text=True, timeout=600)
+        events = [json.loads(line) for line in run.stdout.splitlines()]
+    except (OSError, ValueError, subprocess.TimeoutExpired) as err:
+        print(err, file=sys.stderr)
+        return []
+    if run.returncode:
+        print(''.join(e.get('Output', '') for e in events) + run.stderr, file=sys.stderr)
+        return []
+    return [e for e in events if e.get('Package') == 'go_wp/pkg/builder']
+
+
+@lru_cache(maxsize=1)
+def published_form_fields_verified():
+    """只认本次 Go 测试中实际通过的实例对账；包通过、跳过或零匹配都不是证据。"""
+    events = builder_test_events(f'^{SITE_FORM_TEST}$')
+    passed = {e.get('Test', '') for e in events if e.get('Action') == 'pass'}
+    instances = sorted(name for name in passed if name.startswith(SITE_FORM_TEST + '/'))
+    if SITE_FORM_TEST not in passed or not instances:
+        return False
+    print(f'{SITE_FORM_ENDPOINT}：真实渲染与发布字段对账通过，{len(instances)} 个表单实例。')
+    return True
 
 
 def provider_source_hash(rel):
@@ -156,16 +197,15 @@ def case_shape_digest(entry):
                      key=lambda pair: json.dumps(pair, ensure_ascii=False))
     return _canonical(payload)
 
-# 扫描根：应用模板 + 公共 UI 模板 + 工具模板资产，三处属主都要覆盖。
-# 只传一个根时保留旧行为，便于按模块定向执行。
+# 应用模板、应用自有物料、公共 UI 和工具物料的声明都必须可被定向对账。
 TEMPLATE_ROOTS = (
     'internal/templates',
+    'internal/builder/extensions',
     'pkg/view/ui/templates',
     'pkg/builder',
 )
 # 参数形态：<contracts> [--module <相对路径前缀>] [扫描根...]
-#   · --module 是**定向过滤**：三个正式扫描根不变，只把匹配该前缀的模板纳入对账；
-#   · 其余位置参数是扫描根；都不给时用三个正式根。
+# --module 只过滤待查模板，不裁掉解析绝对 import 所需的公共模板根。
 extra = sys.argv[2:]
 module_prefix = ''
 if '--module' in extra:
@@ -182,7 +222,9 @@ if missing:
 if not roots:
     sys.exit('字段门禁未检查：没有扫描根')
 
-root = roots[0]
+# 绝对导入按逻辑键跨挂载根定位；不能因正在扫描调用方而丢掉公共控件。
+logical_roots = {Path(r).resolve() for r in roots}
+logical_roots = {r.parent if r.name == 'admin' else r for r in logical_roots}
 prefix = module_prefix
 
 violations = 0
@@ -208,7 +250,9 @@ JET_TAG = re.compile(r'\{\{(.*?)\}\}', re.S)
 STATIC_IMPORT = re.compile(r'^\s*import\s+"([^"]+)"')
 STATIC_INCLUDE = re.compile(r'^\s*include\s+"([^"]+)"')
 YIELD_BLOCK = re.compile(r'^\s*yield\s+([A-Za-z_]\w*)\s*\(')
-BLOCK_START = re.compile(r'^\s*block\s+([A-Za-z_]\w*)\s*\(')
+BLOCK_START = re.compile(r'^\s*block\s+([A-Za-z_]\w*)\s*\(([^)]*)\)')
+SLOT_CALL = re.compile(r'^\s*yield\s+[A-Za-z_]\w*\s*\(.*\)\s+(?:.*\s+)?content\s*$', re.S)
+YIELD_CONTENT = re.compile(r'^\s*yield\s+content\b')
 NESTED_START = re.compile(r'^\s*(?:block|if|range|try)\b')
 
 
@@ -219,11 +263,24 @@ def template_source(path):
 
 def template_path(path, name):
     if name.startswith('/'):
-        base = Path(root).resolve()
-        if base.name == 'admin':
-            base = base.parent
-        return (base / name.lstrip('/')).resolve()
+        matches = [base / name[1:] for base in logical_roots if (base / name[1:]).is_file()]
+        if len(matches) != 1:
+            sys.exit(f'字段门禁未检查：模板逻辑键 {name} 应有唯一属主，找到 {len(matches)} 个')
+        return matches[0]
     return (path.parent / name).resolve()
+
+
+def closing_tag(tags, index):
+    """配对 block 或调用内容槽的 end，内部的条件、循环与槽有各自的边界。"""
+    depth = 1
+    for tag in tags[index + 1:]:
+        token = tag.group(1).strip()
+        if token == 'end':
+            depth -= 1
+            if not depth:
+                return tag
+        elif NESTED_START.match(token) or SLOT_CALL.match(token):
+            depth += 1
 
 
 def template_blocks(path, visited=()):
@@ -241,28 +298,23 @@ def template_blocks(path, visited=()):
         start = BLOCK_START.match(tag.group(1))
         if not start:
             continue
-        depth = 1
-        for end in tags[index + 1:]:
-            token = end.group(1).strip()
-            if token == 'end':
-                depth -= 1
-                if depth == 0:
-                    blocks[start.group(1)] = (path, source[tag.end():end.start()])
-                    break
-            elif NESTED_START.match(token):
-                depth += 1
+        end = closing_tag(tags, index)
+        if end:
+            blocks[start.group(1)] = (path, start.group(2), source[tag.end():end.start()])
     return blocks
 
 
-def expand_template(path, source=None, blocks=None, active=()):
+def expand_template(path, source=None, blocks=None, active=(), content=''):
     """沿真实 include/yield 调用展开控件，防止未调用的片段补齐必填项。"""
     if source is None:
         source = template_source(path)
     available = dict(blocks or {})
     available.update(template_blocks(path))
 
-    def expand_tag(tag):
+    def expand_tag(tag, slot):
         token = tag.group(1)
+        if YIELD_CONTENT.match(token):
+            return content
         included = STATIC_INCLUDE.match(token)
         if included:
             target = template_path(path, included.group(1))
@@ -271,39 +323,45 @@ def expand_template(path, source=None, blocks=None, active=()):
                 return expand_template(target, blocks=available, active=active + (identity,))
         yielded = YIELD_BLOCK.match(token)
         if yielded and yielded.group(1) in available:
-            owner, body = available[yielded.group(1)]
+            owner, params, body = available[yielded.group(1)]
             identity = ('yield', owner, yielded.group(1))
             if identity not in active:
-                body = substitute_block_args(body, owner, yielded.group(1), token)
-                return expand_template(owner, source=body, blocks=available, active=active + (identity,))
+                return expand_template(owner, source=substitute_block_args(body, params, token),
+                                       blocks=available, active=active + (identity,), content=slot)
         return tag.group(0)
 
-    return JET_TAG.sub(expand_tag, source)
+    tags = list(JET_TAG.finditer(source))
+    out, pos = [], 0
+    for index, tag in enumerate(tags):
+        if tag.start() < pos:
+            continue
+        out.append(source[pos:tag.start()])
+        pos, slot = tag.end(), ''
+        if SLOT_CALL.match(tag.group(1)):
+            end = closing_tag(tags, index)
+            if not end:
+                sys.exit(f'字段门禁未检查：{path} 的内容槽缺少 end')
+            slot = expand_template(path, source[pos:end.start()], available, active, content)
+            pos = end.end()
+        out.append(expand_tag(tag, slot))
+    return ''.join(out) + source[pos:]
 
 
-BLOCK_PARAMS = re.compile(r'\{\{\s*block\s+[A-Za-z_]\w*\s*\(([^)]*)\)')
-YIELD_ARGS = re.compile(r'([A-Za-z_]\w*)\s*=\s*("[^"]*"|\'[^\']*\')')
+SIMPLE_ARG = re.compile(r'\s*([A-Za-z_]\w*)\s*=\s*("[^"]*"|\'[^\']*\'|[A-Za-z_]\w*(?:\.\w+)*)\s*([,)])')
 
 
-def substitute_block_args(body, owner, block_name, yield_token):
-    """把 yield 的字面量具名实参代进 block 参数。
-
-    片段里的 `name="{{field}}"` 是参数化的字段名；只按字面实参替换，
-    非字面实参（变量、表达式）保持原样 —— 后者仍按动态字段名报未检查。
-    """
-    params_match = BLOCK_PARAMS.search(template_source(owner))
-    if not params_match:
-        return body
-    params = {p.strip() for p in params_match.group(1).split(',') if p.strip()}
-    call = BLOCK_START.sub('', yield_token)
-    call = call[call.find('(') + 1:]
-    values = {}
-    for name, literal in YIELD_ARGS.findall(call):
-        if name in params:
-            values[name] = literal[1:-1]
-    for name, literal in values.items():
-        body = re.sub(r'\{\{\s*%s\s*\}\}' % re.escape(name), literal, body)
-    return body
+def substitute_block_args(body, params, token):
+    """只传递完整的字面量与变量路径；碰到复杂表达式即停止，不把它猜成已核对的名字。"""
+    declared = {p.split('=')[0].strip() for p in params.split(',')}
+    values, pos = {}, token.index('(') + 1
+    while arg := SIMPLE_ARG.match(token, pos):
+        name, value, delimiter = arg.groups()
+        if name in declared:
+            values[name] = escape(value[1:-1]) if value[0] in ('"', "'") else '{{ ' + value + ' }}'
+        if delimiter == ')':
+            break
+        pos = arg.end()
+    return JET_TAG.sub(lambda tag: values.get(tag.group(1).strip(), tag.group(0)), body)
 
 
 WRITE_METHODS = ('post', 'put', 'patch', 'delete')
@@ -520,7 +578,10 @@ class FormParser(HTMLParser):
                         offered |= vals
                     if button.get('formenctype'):
                         attrs['enctype'] = button['formenctype']
-                    yield endpoint, attrs, offered, uncertain
+                    # 独立请求和改写参数的按钮不是整张表单的普通提交，不能借用表单的运行时证据。
+                    normal = not write_endpoint(button) and not any(k in button for k in (
+                        'formaction', 'formmethod', 'formenctype', 'hx-include', 'hx-vals', 'name'))
+                    yield endpoint, attrs, offered, uncertain, form if normal else None
         for control in self.controls:
             if self.owner(control) is None and not control['disabled'] and write_endpoint(control['attrs']):
                 attrs = control['attrs']
@@ -538,7 +599,7 @@ class FormParser(HTMLParser):
                 vals = hx_vals_fields(attrs.get('hx-vals'))
                 if vals:
                     offered |= vals
-                yield write_endpoint(attrs), attrs, offered, control['uncertain'] | included_uncertain
+                yield write_endpoint(attrs), attrs, offered, control['uncertain'] | included_uncertain, None
 
 
 INCLUDE_ID = re.compile(r'^\s*#([A-Za-z][A-Za-z0-9_-]*)\s*$')
@@ -558,6 +619,27 @@ def include_ids(value):
 def mask_jet(match):
     # 不让 Jet 内部的引号和 > 干扰 HTML 属性解析；相同表达式仍可匹配 form/id。
     return '__JET_' + hashlib.sha256(match.group(1).encode('utf-8')).hexdigest()[:16] + '__'
+
+
+def published_field_names(source):
+    """只认 .V.Fields 循环内的完整 f.Name；同名变量从别处绑定不能借用证据。"""
+    names = set()
+    depth = 0
+    for tag in JET_TAG.finditer(source):
+        expr = tag.group(1).strip()
+        if re.fullmatch(r'range\s+_,\s*f\s*:=\s*\.V\.Fields', expr):
+            depth += 1
+        elif re.search(r'(?:^|[\s,])f\s*(?:,|:?=(?!=))', expr):
+            return set()
+        elif depth and NESTED_START.match(expr):
+            depth += 1
+        elif depth and expr == 'end':
+            depth -= 1
+        elif expr == 'f.Name':
+            if not depth:
+                return set()
+            names.add(mask_jet(tag))
+    return names
 
 
 # 二元字面量分支（{{if C}}/a{{else}}/b{{end}}）静态可判定：两个端点都是确定的
@@ -586,11 +668,47 @@ def report(message):
     violations += 1
 
 
-def check_endpoint(rel, method, urls, attrs, offered):
-    """对账一张表单（或其二元分支的两个端点）；返回是否已对账。"""
-    global checked_forms
+def commerce_fields(rel, endpoint, spec, parser, form, source):
+    """动态或禁用字段只用当前属主、真实目标和本次 Chromium FormData；不修改通用控件判据。"""
+    kind, expected = COMMERCE_FORMS[rel]
+    path = expected.split(' ', 1)[1]
+    attrs = form['attrs']
+    if (expected != endpoint or attrs.get('hx-post') != path or attrs.get('action') != path
+            or attrs.get('method', '').lower() != 'post' or spec != contracts.get(expected.replace('/ui/', '/'))
+            or spec.get('protocol') != 'form' or spec.get('reason') or spec.get('variants')
+            or any(k in attrs for k in ('hx-include', 'hx-vals', 'data-write-builder'))):
+        report(f'{rel}：未检查 {endpoint}：普通表单、原生 action 或真实 handler/binder 与发布证据不符')
+        return None
+    test = 'TestPublishedCommerceWriteFields'
+    events = [e for e in builder_test_events(f'^{test}$/^{kind}$') if e.get('Test') == f'{test}/{kind}']
+    proofs = [e['Output'].split('GOWP_NATIVE_FIELDS ', 1)[1] for e in events if 'GOWP_NATIVE_FIELDS ' in e.get('Output', '')]
+    if not any(e.get('Action') == 'pass' for e in events) or len(proofs) != 1:
+        report(f'{rel}：未检查 {endpoint}：缺少 {test}/{kind} 的真实 FormData 证据（跳过、零匹配或失败）')
+        return None
+    proof = json.loads(proofs[0])
+    if (proof['endpoint'] != endpoint or proof['dto'] != spec.get('dto')
+            or proof['source'] != hashlib.sha256(Path(rel).read_bytes()).hexdigest()):
+        report(f'{rel}：未检查 {endpoint}：浏览器证据不是当前模板、提交地址或真实绑定 DTO')
+        return None
+    observed = set(proof['fields'])
+    allowed = {f['name'] for f in spec['fields']}
+    # items 是同一 binder 的整段 JSON 备选输入，不是原生退货明细；Go 测试确证按重复键逐行绑定。
+    native = allowed - ({'items'} if kind == 'returns' else set())
+    declared = {c['attrs']['name'] for c in parser.controls if c['attrs'].get('name') and parser.owner(c) is form}
+    expanded = {mask_jet(m) for m in JET_TAG.finditer(source) if m.group(1).strip() == 'f.Key'} if kind == 'checkout' else set()
+    if observed != native or declared - expanded - observed:
+        report(f'{rel}：{endpoint} 原生字段不符：契约缺 {sorted(observed-native)}，发布表单缺 {sorted(native-observed)}，'
+               f'未核实声明 {sorted(declared-expanded-observed)}')
+        return None
+    print(f'{endpoint}：当前发布物 3 种提交样本、{len(observed)} 个原生字段与真实 binder 已对账。')
+    return observed
+
+
+def check_endpoint(rel, method, urls, attrs, submitted, published_names):
+    """对账一张表单（或其二元分支的两个端点）；由调用方仅在通过后计数一次。"""
     passed = True
     for url in urls:
+        offered = submitted
         parsed = urlsplit(url)
         if '__JET_' in parsed.path or not parsed.path.startswith('/') or parsed.netloc or parsed.scheme:
             report(f'{rel}：未检查动态或非本站端点 {method} {url}；不使用宽泛前缀匹配')
@@ -605,6 +723,13 @@ def check_endpoint(rel, method, urls, attrs, offered):
         protocol = spec.get('protocol')
         if protocol not in ('form', 'multipart', 'json', 'query', 'nobody', 'raw') or spec.get('reason'):
             report(f'{rel}：未检查 {endpoint}：' + spec.get('reason', '契约缺少确定输入协议'))
+            passed = False
+            continue
+        site_form = endpoint == SITE_FORM_ENDPOINT
+        if site_form and (rel != SITE_FORM_TEMPLATE or protocol != 'form' or spec.get('variants')
+                          or spec.get('dto') != 'go_wp/internal/module/presentation/dto.SiteFormSubmitForm'
+                          or spec.get('handler') != 'go_wp/internal/module/presentation/inbound/http.(*SiteFormHandle).Submit-fm'):
+            report(f'{rel}：未检查 {endpoint} 的动态字段名：模板、处理器或绑定契约不属于发布字段证据')
             passed = False
             continue
         encoding = attrs.get('hx-encoding') or attrs.get('enctype') or ''
@@ -624,7 +749,6 @@ def check_endpoint(rel, method, urls, attrs, offered):
                        + ', '.join(sorted(business)[:5]))
                 passed = False
                 continue
-            checked_forms += 1
             continue
         if protocol == 'raw':
             # 原始字节协议（支付回调、采集 beacon）：由外部协议定义，不由模板提交。
@@ -649,7 +773,6 @@ def check_endpoint(rel, method, urls, attrs, offered):
                 if key not in allowed_query:
                     report(f'{rel}：查询串键 "{key}" 不在 {endpoint} 的 DTO 字段表里')
                     passed = False
-            checked_forms += 1
             continue
         if protocol != actual:
             report(f'{rel}：{endpoint} 输入协议不匹配：模板 {actual}，真实 binder {protocol}')
@@ -674,7 +797,8 @@ def check_endpoint(rel, method, urls, attrs, offered):
                 continue
             # 台账与声明都一致：该端点已真实核对；继续核对二元分支的另一端点。
             continue
-        offered.discard('csrf_token')
+        if not site_form:
+            offered = offered - {'csrf_token'}
         # 变体是同一端点的第二个输入形状（入口按请求字段分叉）。
         variant_shapes = spec.get('variants') or []
         shapes = [spec.get('fields', [])] + [v.get('fields', []) for v in variant_shapes]
@@ -687,8 +811,23 @@ def check_endpoint(rel, method, urls, attrs, offered):
             report(f'{rel}：字段 name="{field}" 不在 {endpoint} 的 DTO 字段表里；原生 binder 不折叠点号或数组下标')
             passed = False
 
-        if any('__JET_' in field for field in offered):
-            # 动态字段名只有在该端点登记了「Go 侧静态来源」时才可对账：
+        dynamic = offered - static_offered
+        if site_form:
+            # 绑定 DTO 的所有字段都是定位发布实例的头，即使 tag 没有 required 也不能缺。
+            missing = allowed - static_offered
+            if missing:
+                report(f'{rel}：{endpoint} 缺少必需绑定头：' + ', '.join(sorted(missing)))
+                passed = False
+            if not dynamic or dynamic - published_names:
+                report(f'{rel}：未检查 {endpoint} 的动态字段名：发布证据只覆盖完整的 {{{{ f.Name }}}}（来自 .V.Fields）')
+                passed = False
+            if passed and not published_form_fields_verified():
+                report(f'{rel}：未检查 {endpoint} 的动态字段名：缺少 {SITE_FORM_TEST} 的真实渲染与发布字段对账证据')
+                passed = False
+            continue
+
+        if dynamic:
+            # 其余动态字段名只有在该端点登记了「Go 侧静态来源」时才可对账：
             # 模板循环展开的名字来自编译期常量表，且 Go 侧有测试钉住表 ⊆ DTO。
             # 没有登记就如实报未检查 —— 不按模板名或端点白名单放过。
             static_src = STATIC_FIELD_SOURCES.get(endpoint)
@@ -715,7 +854,6 @@ def check_endpoint(rel, method, urls, attrs, offered):
                        ', '.join(stale[:5]) + ('…' if len(stale) > 5 else '') + '）')
                 passed = False
                 continue
-            checked_forms += 1
             continue
 
         if variant_shapes:
@@ -750,6 +888,43 @@ def shape_dto_name(spec, index):
     return ''
 
 
+def check_user_form_declarations(parser):
+    """账号字段组初始禁用。额外核对真实声明，不把它当成就绪后的 FormData。"""
+    expected = {key for key in contracts if key.startswith(USER_UI_PREFIX)}
+    if not expected:
+        report(f'{USER_FORMS_TEMPLATE}：账号 HTML 写端点契约为空')
+    seen = set()
+    for form in parser.forms:
+        attrs = form['attrs']
+        url = attrs.get('hx-post') or ''
+        endpoint = 'POST ' + url
+        if attrs.get('method', '').lower() != 'post' or attrs.get('action') != url or endpoint not in expected:
+            report(f'{USER_FORMS_TEMPLATE}：原生 method/action 与 hx-post 必须同指已登记的账号 HTML POST：'
+                   f'{attrs.get("method")} {attrs.get("action")}，hx-post={url}')
+            continue
+        if endpoint in seen:
+            report(f'{USER_FORMS_TEMPLATE}：重复声明 {endpoint}')
+        seen.add(endpoint)
+        spec = contracts[endpoint]
+        original = 'POST /api/site/user/' + endpoint[len(USER_UI_PREFIX):]
+        if contracts.get(original) != spec:
+            report(f'{USER_FORMS_TEMPLATE}：{endpoint} 与 {original} 的 handler 或输入契约不一致')
+        # 不能用当前可提交字段检验声明：这些可选字段在会话就绪前全为空，连拼错名字都不会报错。
+        declared = sorted(c['attrs']['name'] for c in parser.controls if c['attrs'].get('name')
+                          and parser.owner(c) is form and c['scope'] == form['scope'])
+        bound = sorted(f['name'] for f in spec['fields'])
+        if declared != bound:
+            report(f'{USER_FORMS_TEMPLATE}：{endpoint} 的声明字段 {declared} 与真实绑定字段 {bound} 不符')
+    if expected - seen:
+        report(f'{USER_FORMS_TEMPLATE}：缺少账号 HTMX 提交入口：' + ', '.join(sorted(expected - seen)))
+
+
+# 属主模板消失时，不能让同目录的其他片段把零个提交入口变成绿灯。
+def in_scope(template):
+    return (not prefix or prefix in template) and any(Path(r).resolve() in Path(template).resolve().parents for r in roots)
+
+
+saw_site_form = saw_user_forms = False
 for scan_root in roots:
     root = scan_root
     for dirpath, _, files in os.walk(root):
@@ -766,20 +941,43 @@ for scan_root in roots:
             checked_templates += 1
             text = expand_binary_endpoints(expand_template(Path(path).resolve()))
             parser = FormParser()
+            published_names = published_field_names(text) if rel == SITE_FORM_TEMPLATE else set()
             parser.feed(JET_TAG.sub(mask_jet, text))
-            for (method, url), attrs, offered, uncertain in parser.actions():
+            if rel == USER_FORMS_TEMPLATE:
+                saw_user_forms = True
+                check_user_form_declarations(parser)
+            commerce = COMMERCE_FORMS.get(rel)
+            commerce_hosts = set()
+            for (method, url), attrs, offered, uncertain, form in parser.actions():
+                if rel == SITE_FORM_TEMPLATE and method + ' ' + urlsplit(url).path == SITE_FORM_ENDPOINT:
+                    saw_site_form = True
                 if uncertain:
                     report(f'{rel}：未检查 {method} {url} 的参数选择/继承声明：' + ', '.join(sorted(uncertain)))
                     continue
                 urls = [url]
                 if attrs.get('data-alt-endpoint'):
                     urls.append(attrs['data-alt-endpoint'])
-                if check_endpoint(rel, method, urls, attrs, offered):
+                if commerce and form is not None and (method + ' ' + url) == commerce[1] and len(urls) == 1:
+                    commerce_hosts.add(id(form))
+                    fields = commerce_fields(rel, commerce[1], contracts.get(commerce[1], {}), parser, form, text)
+                    if fields is None:
+                        continue
+                    offered = fields
+                if check_endpoint(rel, method, urls, attrs, offered, published_names):
                     checked_forms += 1
+            if commerce and len(commerce_hosts) != 1:
+                report(f'{rel}：未检查 {commerce[1]}：未找到唯一对应的原生提交表单')
 
+for template, (_, endpoint) in COMMERCE_FORMS.items():
+    if in_scope(template) and not Path(template).is_file():
+        report(f'{template}：未检查 {endpoint}：属主模板不存在')
+if in_scope(SITE_FORM_TEMPLATE) and not saw_site_form:
+    report(f'{SITE_FORM_TEMPLATE}：未检查 {SITE_FORM_ENDPOINT}：模板没有对应提交入口')
+if in_scope(USER_FORMS_TEMPLATE) and not saw_user_forms:
+    report(f'{USER_FORMS_TEMPLATE}：未检查账号写端点：属主模板不存在')
 if checked_templates == 0:
     report(f'字段门禁未检查：范围 {prefix or ", ".join(roots)} 没有模板')
 if violations:
     print(f'字段门禁未通过：{violations} 项错误或未检查项；已对账 {checked_forms} 个提交入口。', file=sys.stderr)
     sys.exit(1)
-print(f'字段静态对账通过：{checked_forms} 个提交入口，契约 {len(contracts)} 条；不替代真实绑定与浏览器验证。')
+print(f'字段门禁通过：{checked_forms} 个提交入口，契约 {len(contracts)} 条；仅上方明确标出的入口运行了发布物对账。')

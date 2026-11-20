@@ -25,24 +25,6 @@ type TierResp struct {
 	UpdateTime   utils.JSONTime    `json:"updateTime"`
 }
 
-type MembershipResp struct {
-	UserID    uint64 `json:"userId"`
-	ProjectID string `json:"projectId"`
-
-	TierID   int64  `json:"tierId"`
-	TierName string `json:"tierName"`
-
-	Source string `json:"source"`
-
-	AssignedAt *utils.JSONTime `json:"assignedAt"`
-
-	IsDefaultTier bool `json:"isDefaultTier"`
-
-	FreeShipping bool `json:"freeShipping"`
-
-	DiscountPercent int64 `json:"discountPercent"`
-}
-
 type AssignmentResp struct {
 	ID        int64  `json:"id"`
 	ProjectID string `json:"projectId"`

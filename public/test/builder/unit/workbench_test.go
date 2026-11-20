@@ -43,13 +43,15 @@ func TestWorkbenchPosition(t *testing.T) {
 		})
 	}
 
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"right","drawerTriggerId":"trig-1"}}}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"open","type":"core.button","props":{"text":"打开","action":"anchor","value":"trig-1","advanced":{"customId":"trig-1"}}},{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"right","drawerTriggerId":"trig-1"}}}]}`
 	c, err := compile(t, mustParse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
-	if !strings.Contains(c.CSS, ".sky-c-d1:target") || !strings.Contains(c.CSS, "translateX(100%)") {
-		t.Errorf("drawer 零 JS 协议缺失:\n%s", c.CSS)
+	for _, want := range []string{`id="trig-1" href="#trig-1"`, `<dialog class="sky-container-dialog" id="sky-drawer-d1" data-modal`, `data-modal-trigger-id="trig-1"`, `data-modal-close`} {
+		if !strings.Contains(c.HTML, want) {
+			t.Errorf("原生抽屉与作者开关缺少接线 %s", want)
+		}
 	}
 }
 

@@ -1,0 +1,180 @@
+package feature
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
+
+	mailmodel "go_wp/internal/module/mail/model"
+	usermodel "go_wp/internal/module/user/model"
+	"go_wp/internal/routers"
+	"go_wp/pkg/database"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
+	"go_wp/public/test/support"
+)
+
+// TestPublishedAccountBrowser 验收访客实际访问的激活产物，不用测试页面或假接口代替业务链路。
+func TestPublishedAccountBrowser(t *testing.T) {
+	if os.Getenv("GOWP_ACCOUNT_BROWSER") != "1" {
+		t.Skip("设置 GOWP_ACCOUNT_BROWSER=1 运行本地发布账号验收")
+	}
+	script, err := filepath.Abs("testdata/published-account/browser.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 管理连接只克隆 wp_test 的测试模板；Redis 只监听本用例私有的 Unix 套接字。
+	t.Setenv("PGHOST", "127.0.0.1")
+	t.Setenv("PGDATABASE", "wp_test")
+	t.Setenv("WP_TEST_TPL_CLEANUP", "0")
+	t.Setenv("GOWP_REQUIRE_PG", "1")
+	t.Setenv("GOWP_REQUIRE_REDIS", "1")
+	t.Setenv("DOCKER_HOST", "unix://"+filepath.Join(t.TempDir(), "disabled.sock"))
+	startAccountTestRedis(t)
+	cfg := support.NewComponentTestConfig(t)
+	t.Setenv("GOWP_SERVER_MODE", gin.TestMode)
+	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	t.Chdir(t.TempDir())
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
+		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
+		RouteRegistrar: func(e *gin.Engine) {
+			// 保留真实装配的路由、守卫、服务与模板，不启动投递和巡检等后台循环。
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+			routers.StartAssembly(ctx, e, nil).Stop()
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := cleanup(); err != nil {
+			t.Error(err)
+		}
+	})
+	db, err := database.GetDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const projectID = "e89a76ee-b06b-47cb-a7bd-e3f9557c19ec"
+	support.SeedProjectRow(t, db, projectID, "发布账号回归站点")
+	if err := support.SeedTestAdmin(t, db, support.TestAdminUsername, support.TestAdminPassword); err != nil {
+		t.Fatal(err)
+	}
+	admin, err := support.LoginAdminSession(t, engine, support.TestAdminUsername, support.TestAdminPassword)
+	if err != nil {
+		t.Fatal("无法建立用于创建夹具页面的测试管理会话")
+	}
+	password, nickname := rand.Text(), "发布页测试会员"
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	member := usermodel.UserEntity{Username: "browsermember", Email: "member@example.invalid", Password: string(hash), Nickname: &nickname, Status: usermodel.UserStatusActive}
+	if err := db.Create(&member).Error; err != nil {
+		t.Fatal(err)
+	}
+	// 正常的邮件抑制策略给出可核验的「未入队」事实，也不需要任何外部投递。
+	const suppressed = "suppressed@example.invalid"
+	if err := db.Create(&mailmodel.MailSuppressionEntity{Email: suppressed, Reason: mailmodel.SuppressionReasonManual}).Error; err != nil {
+		t.Fatal(err)
+	}
+	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login"}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference"}}]`)
+	_, plainPath := publishAccountTestPage(t, engine, admin, projectID, "/plain", "archive", `[{"id":"title","type":"core.heading","props":{"text":"普通页面正文"}}]`)
+	server := httptest.NewServer(engine)
+	t.Cleanup(server.Close)
+	input, err := json.Marshal(map[string]string{
+		"origin": server.URL, "account": accountPath, "plain": plainPath, "preview": "/workbench/preview?id=" + pageID,
+		"adminCookie": admin.Cookie, "username": member.Username, "password": password, "nickname": nickname, "suppressed": suppressed,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "python3", script)
+	cmd.Stdin = bytes.NewReader(input)
+	out, err := cmd.CombinedOutput()
+	t.Logf("%s", out)
+	if err != nil {
+		t.Errorf("本机 Chromium 验收失败：%v", err)
+	}
+	var blocked int64
+	if err := db.Model(&mailmodel.MailLogEntity{}).Where("to_email = ? AND status = ?", suppressed, mailmodel.LogStatusSuppressed).Count(&blocked).Error; err != nil || blocked != 1 {
+		t.Fatalf("注册应有一次对应的邮件抑制记录，实际 %d：%v", blocked, err)
+	}
+	t.Log("PG 核对：注册邮件抑制记录 1 条")
+}
+
+func startAccountTestRedis(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	socket := filepath.Join(dir, "redis.sock")
+	cmd := exec.Command("redis-server", "--port", "0", "--unixsocket", socket, "--unixsocketperm", "700", "--dir", dir, "--save", "", "--appendonly", "no")
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("启动私有 Redis 失败：%v", err)
+	}
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); {
+		if conn, err := net.DialTimeout("unix", socket, 100*time.Millisecond); err == nil {
+			_ = conn.Close()
+			t.Setenv("TEST_REDIS_ADDR", socket)
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("私有 Redis 未监听测试套接字；不回退到共享服务")
+}
+
+func publishAccountTestPage(t *testing.T, engine *gin.Engine, admin *support.AdminSession, projectID, path, kind, nodes string) (string, string) {
+	t.Helper()
+	post := func(operation string, body any) *httptest.ResponseRecorder {
+		t.Helper()
+		r, err := support.SendRequest(engine, support.RequestOptions{Method: http.MethodPost, Path: "/api/page/" + operation,
+			Headers: map[string]string{"Cookie": admin.Cookie, "X-CSRF-Token": admin.CSRFToken}, Body: body})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Code != http.StatusOK {
+			response, err := support.ParseStandardResponse(r)
+			if err != nil {
+				t.Fatalf("%s %s：HTTP %d，未返回 JSON", operation, path, r.Code)
+			}
+			t.Fatalf("%s %s：HTTP %d，%s", operation, path, r.Code, response.Message)
+		}
+		return r
+	}
+	var page struct{ ID string }
+	created := post("create", map[string]any{"projectId": projectID, "kind": kind, "contentTargetType": "none", "draftPath": path,
+		"draftDocument": map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": json.RawMessage(nodes)}})
+	if err := support.DecodeResponseData(created, &page); err != nil || page.ID == "" {
+		t.Fatalf("创建 %s 未取得页面 ID：%v", path, err)
+	}
+	req := map[string]string{"id": page.ID, "lang": "zh-CN"}
+	var build struct{ StagedHash string }
+	var active struct{ ActiveHash string }
+	if err := support.DecodeResponseData(post("build", req), &build); err != nil {
+		t.Fatal(err)
+	}
+	if err := support.DecodeResponseData(post("publish", req), &active); err != nil || active.ActiveHash == "" || active.ActiveHash != build.StagedHash {
+		t.Fatalf("%s 实际激活的产物不是刚编译的草稿：%v", path, err)
+	}
+	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
+	art, err := store.GetArtifact(publish.ArtifactLocator(active.ActiveHash))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return page.ID, art.CanonicalPath
+}

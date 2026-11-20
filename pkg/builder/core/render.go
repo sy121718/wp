@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	src "go_wp/pkg/builder/source"
+	"go_wp/pkg/publish"
 )
 
 type RenderContext struct {
@@ -46,6 +47,9 @@ type RenderContext struct {
 
 	CurrentPath string
 
+	// Forms 只在严格发布编译时接入；派生渲染上下文共享本次实例身份。
+	Forms *publish.FormRecorder
+
 	RevealInherit string
 
 	RevealDefaultEntrance string
@@ -67,7 +71,35 @@ type RenderContext struct {
 	Features *FeatureSet
 
 	CanvasSlotFrames bool
+
+	// 非首份的重复渲染用独立 DOM 身份，作者锚点与编辑器样式类仍属于原节点。
+	copy *renderCopy
 }
+
+type renderCopy struct {
+	parent *renderCopy
+	roots  []*Node
+	path   string
+}
+
+// RepeatedCopy 派生集合行或跑马灯轨道上下文；下标零保留该节点的主实例。
+func (c RenderContext) RepeatedCopy(parent *Node, index int) RenderContext {
+	if index > 0 {
+		c.copy = &renderCopy{parent: c.copy, roots: parent.Children, path: c.DOMID("") + fmt.Sprintf(".%s.%d", parent.ID, index)}
+	}
+	return c
+}
+
+// DOMID 返回实例内部标识；点不属于合法的作者节点 ID，嵌套时路径也不会混淆。
+func (c *RenderContext) DOMID(id string) string {
+	if c.PrimaryCopy() {
+		return id
+	}
+	return id + c.copy.path
+}
+
+// PrimaryCopy 报告这次渲染是否负责输出作者可从页面外引用的锚点。
+func (c *RenderContext) PrimaryCopy() bool { return c == nil || c.copy == nil }
 
 type LocaleLink struct {
 	Lang string

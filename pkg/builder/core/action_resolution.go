@@ -14,6 +14,16 @@ func (ctx *RenderContext) ResolveAction(node *Node, key string) (ResolvedAction,
 		target := node.Actions[key]
 		if target.Kind == resolved.Kind {
 			switch target.Kind {
+			case ActionLocal:
+				resolved.InstanceID = ctx.DOMID(resolved.InstanceID)
+			case ActionInstance:
+				// 同一模板的兄弟动作指向本份，模板外的单例保留原目标。
+				for scope := ctx.copy; scope != nil; scope = scope.parent {
+					if containsActionNode(scope.roots, resolved.InstanceID) {
+						resolved.InstanceID += scope.path
+						break
+					}
+				}
 			case ActionPage:
 				ctx.UseActionTarget(target.Kind, target.PageID)
 			case ActionPresentation:
@@ -22,6 +32,15 @@ func (ctx *RenderContext) ResolveAction(node *Node, key string) (ResolvedAction,
 		}
 	}
 	return resolved, err
+}
+
+func containsActionNode(nodes []*Node, id string) bool {
+	for _, n := range nodes {
+		if n != nil && (n.ID == id || containsActionNode(n.Children, id)) {
+			return true
+		}
+	}
+	return false
 }
 
 type ActionTargetUsageRecorder interface {

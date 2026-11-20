@@ -1,9 +1,14 @@
 package templates
 
 import (
+	"io/fs"
+	"os"
+	"path"
+	"strings"
 	"testing"
 	"testing/fstest"
 
+	viewjet "go_wp/pkg/view/jet"
 	uipkg "go_wp/pkg/view/ui"
 )
 
@@ -44,6 +49,45 @@ func TestUIMountRejectsDuplicateLogicalKeys(t *testing.T) {
 	if err == nil {
 		t.Fatal("应用侧与 pkg 侧同名模板必须显式报错，不能静默选一份")
 	}
+}
+
+func TestComponentSetOnlyMountsPublicControls(t *testing.T) {
+	loader, err := viewjet.NewComponentLoader(fstest.MapFS{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 直接核对可见键，避免把后台模板的解析错误误当作未挂载。
+	err = fs.WalkDir(uipkg.TemplatesFS(), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		want := path.Dir(name) == "ui" && path.Ext(name) == ".jet"
+		if got := loader.Exists(name); got != want {
+			t.Errorf("组件集中的 %s 可见=%t，期望 %t", name, got, want)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSelectMountRejectsDuplicateOwners(t *testing.T) {
+	dup := fstest.MapFS{uipkg.SelectTemplate: {Data: []byte("同名应用模板")}}
+	if _, err := newComponentSet(dup); err == nil || !strings.Contains(err.Error(), uipkg.SelectTemplate) {
+		t.Fatalf("组件集未拒绝同名控件：%v", err)
+	}
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, dup); err != nil {
+		t.Fatal(err)
+	}
+	// 检查后台的实际装配入口，而不只检查底层复合 FS：不能吞掉冲突改读磁盘。
+	defer func() {
+		if err, ok := recover().(error); !ok || !strings.Contains(err.Error(), uipkg.SelectTemplate) {
+			t.Fatalf("后台渲染器未显式拒绝重名控件：%v", err)
+		}
+	}()
+	NewJetHTMLRender(dir, true)
 }
 
 // TestUIMountDoesNotShadowPrivateAppTemplates 保证业务模板仍由应用侧提供。

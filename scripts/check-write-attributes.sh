@@ -141,10 +141,9 @@ def main():
             bad += len(errors)
         print('BAD' + TAB + str(bad))
         return 1 if bad else 0
-    # 三个模板属主都要扫：应用模板、公共 UI 模板、工具模板资产。
-    # 只扫 internal/templates 会让 pkg 侧的写属性/控件绕过判据。
+    # 构建期应用物料和公共控件中的属性与内置模板使用同一判据。
     files = []
-    for root_name in ('internal/templates', 'pkg/view/ui/templates', 'pkg/builder'):
+    for root_name in ('internal/templates', 'internal/builder/extensions', 'pkg/view/ui/templates', 'pkg/builder'):
         base = ROOT / root_name
         if not base.is_dir():
             print(f'扫描根不存在：{root_name}', file=sys.stderr)
@@ -152,6 +151,9 @@ def main():
             continue
         files.extend(p for p in base.rglob('*')
                      if p.suffix in ('.html', '.jet') and (not MODE or MODE in str(p)))
+    if not files:
+        print(f'写请求属性未检查：范围 {MODE or "全部"} 没有模板', file=sys.stderr)
+        bad += 1
     files.sort()
     for path in files:
         try:

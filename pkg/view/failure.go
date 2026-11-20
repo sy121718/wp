@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"reflect"
 	"runtime"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 
@@ -35,10 +36,10 @@ var (
 
 // FailureMiddleware 必须装在可能提前拒绝的中间件之前。
 // Gin 匹配路由后才执行中间件，HandlerNames 包含尚未执行的完整处理链，
-// 因而可识别明确注册的标记，无需全局路由表、路径前缀或客户端协商。
+// 从端点向外找，最近的显式声明覆盖父组默认，不依赖路径或客户端协商。
 func FailureMiddleware(write FailureWriter) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		for _, name := range c.HandlerNames() {
+		for _, name := range slices.Backward(c.HandlerNames()) {
 			if name == htmlPageHandler || name == htmlFragmentHandler {
 				c.Set(ctxFailureWriter, write)
 				c.Set(ctxFragment, name == htmlFragmentHandler)

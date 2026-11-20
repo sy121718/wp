@@ -20,7 +20,7 @@
 }
 
 /* 卡内交互元素提到触发层之上,否则覆盖层会先吃掉点击. */
-& .sky-cardstack-card a, & .sky-cardstack-card button {
+& .sky-cardstack-card a, & .sky-cardstack-card button, & .sky-cardstack-card label[for]:not(.sky-cardstack-zoom-layer) {
   position: relative;
   z-index: 2;
 }

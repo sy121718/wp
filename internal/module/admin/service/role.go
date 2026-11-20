@@ -151,11 +151,6 @@ func (s *Service) RoleUpdate(ctx context.Context, req *admindto.RoleUpdateReq) e
 	return nil
 }
 
-// RoleDelete 删除角色，单条与批量走同一条全成全败路径。
-func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) error {
-	return s.RoleBulkDelete(ctx, req)
-}
-
 func (s *Service) GetRoleCodesByUserID(ctx context.Context, userID uint64) ([]string, error) {
 	codes, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(userID, 10))
 	if err != nil || len(codes) == 0 {
@@ -654,11 +649,6 @@ func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (
 		}
 	}
 	return &admindto.PermUpdateResp{ID: req.ID}, nil
-}
-
-// PermDelete 删除权限点，走与批量相同的同事务校验 + 删除路径。
-func (s *Service) PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (*admindto.PermDeleteResp, error) {
-	return s.PermBulkDelete(ctx, req)
 }
 
 func (s *Service) ListByCodes(ctx context.Context, codes []string) ([]admindto.PermBrief, error) {

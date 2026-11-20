@@ -336,7 +336,7 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 	}
 
 	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID, "", projectID, "", nil, tpl, nil,
-		builder.CompileModePreview, nil)
+		builder.CompileModePreview, nil, nil)
 	if err != nil {
 		return nil, presentationenums.ErrDetail(presentationenums.ErrBuildFailed, err.Error())
 	}

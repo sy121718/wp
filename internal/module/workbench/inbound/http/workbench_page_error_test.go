@@ -27,6 +27,8 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
+	"go_wp/pkg/view"
+	"go_wp/pkg/view/jet"
 )
 
 type workbenchPageStub struct {
@@ -51,19 +53,28 @@ func (s *workbenchPageStub) Detail(_ context.Context, _ *pagedto.DetailReq) (*pa
 	return s.page, nil
 }
 
-func newWorkbenchPageErrorRouter(t *testing.T, h *Handle) *gin.Engine {
+func newWorkbenchDocumentRouter(t *testing.T, path string, handler gin.HandlerFunc) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	jet.InstallRenderScope()
 	router.HTMLRender = templates.NewJetHTMLRender("../../../../templates", true)
-	router.GET("/workbench", h.Workbench)
+	router.Use(view.FailureMiddleware(view.RenderFailure))
+	router.GET(path, view.HTMLPage, handler)
 	return router
 }
 
-// assertWorkbenchJSONError 断言失败出口是 JSON，并返回 message 供调用方续断业务文案。
-//
-// 页面 GET 失败与所有非页面请求都走这一形状（AGENTS：没有失败页），所以这里把
-// Content-Type 一起钉住 —— 防止有人又退回「渲染整页错误壳」的旧形状。
+func assertWorkbenchPageError(t *testing.T, rec *httptest.ResponseRecorder, wantCode int, wantText string) string {
+	t.Helper()
+	body := rec.Body.String()
+	if rec.Code != wantCode || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") ||
+		!strings.Contains(body, "<!DOCTYPE html>") || !strings.Contains(body, "data-ui-error") || !strings.Contains(body, wantText) {
+		t.Fatalf("期望整页错误 %d %q，得到 %d %s", wantCode, wantText, rec.Code, body)
+	}
+	return body
+}
+
+// assertWorkbenchJSONError 断言数据出口的 JSON 信封，并返回 message 供调用方续断业务文案。
 func assertWorkbenchJSONError(t *testing.T, rec *httptest.ResponseRecorder, wantCode int, wantText string) string {
 	t.Helper()
 
@@ -90,18 +101,18 @@ func assertWorkbenchJSONError(t *testing.T, rec *httptest.ResponseRecorder, want
 	return body.Message
 }
 
-func TestWorkbenchPageErrorExitsAsJSONNotShell(t *testing.T) {
+func TestWorkbenchPageErrorRendersDocument(t *testing.T) {
 	// 词库注入值照生产 seed 抄：取词收口后 message 归词库，不注入就会落到裸 key。
 	i18n.InjectForTest(map[string]map[string]string{
 		workbenchenums.ErrMissingPageID: {"zh-CN": "缺少页面 id"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(&workbenchPageStub{}, nil, nil, nil, nil), &workbenchPageStub{}, nil, nil, nil, nil))
+	router := newWorkbenchDocumentRouter(t, "/workbench", workbenchModeDeps{pages: &workbenchPageStub{}}.newHandle().Workbench)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench?lang=zh-CN", nil))
 
-	msg := assertWorkbenchJSONError(t, rec, http.StatusBadRequest, "缺少页面 id")
+	msg := assertWorkbenchPageError(t, rec, http.StatusBadRequest, "缺少页面 id")
 	if strings.Contains(msg, workbenchenums.ErrMissingPageID) {
 		t.Errorf("message 漏出了 i18n key：%q", msg)
 	}
@@ -141,11 +152,11 @@ func TestWorkbenchPageErrorDistinguishesMissingParamPageGoneAndServerFault(t *te
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(tc.stub, nil, nil, nil, nil), tc.stub, nil, nil, nil, nil))
+			router := newWorkbenchDocumentRouter(t, "/workbench", workbenchModeDeps{pages: tc.stub}.newHandle().Workbench)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
 
-			msg := assertWorkbenchJSONError(t, rec, tc.wantStatus, tc.wantText)
+			msg := assertWorkbenchPageError(t, rec, tc.wantStatus, tc.wantText)
 			for _, other := range allTexts {
 				if other != tc.wantText && strings.Contains(msg, other) {
 					t.Errorf("三档文案必须互不混同：本页（%s）出现了别档文案 %q", tc.wantText, other)
@@ -173,47 +184,17 @@ func TestWorkbenchPageErrorTextFollowsRequestLanguage(t *testing.T) {
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			stub := &workbenchPageStub{projectErr: errors.New("stub: 取不到")}
-			router := newWorkbenchPageErrorRouter(t, New(workbenchservice.New(stub, nil, nil, nil, nil), stub, nil, nil, nil, nil))
+			router := newWorkbenchDocumentRouter(t, "/workbench", workbenchModeDeps{pages: stub}.newHandle().Workbench)
 			req := httptest.NewRequest(http.MethodGet, "/workbench?id=page-1", nil)
 			req.Header.Set("Accept-Language", tc.lang)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 
-			msg := assertWorkbenchJSONError(t, rec, http.StatusNotFound, tc.want)
+			msg := assertWorkbenchPageError(t, rec, http.StatusNotFound, tc.want)
 			if strings.Contains(msg, workbenchenums.ErrPageNotFound) {
 				t.Errorf("%s 的 message 漏出了 i18n key：%q", tc.lang, msg)
 			}
 		})
-	}
-}
-
-func TestWorkbenchPageExitsVsPreviewEndpointShapes(t *testing.T) {
-
-	code := stripLineCommentsForShape(readPackageGoSource(t))
-
-	page := goFuncBodyForShape(t, code, "func (h *Handle) Workbench(c *gin.Context) {")
-	for _, banned := range []string{"c.String(", "c.HTML(", "renderWorkbenchPageError("} {
-		if strings.Contains(page, banned) {
-			t.Errorf("工作台页面 handler 不得有 %q：页面 GET 失败与所有非页面请求一律走 JSON 出口", banned)
-		}
-	}
-	for _, want := range []string{
-		"pageview.FailStatus(c, http.StatusBadRequest, \"workbench\", facing.New(workbenchenums.ErrMissingPageID))",
-		"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrPageNotFound))",
-		"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrDraftEncodeFailed))",
-	} {
-		if !strings.Contains(page, want) {
-			t.Errorf("整页失败出口缺 %q", want)
-		}
-	}
-
-	// 预览成功出口是字节流 —— 整页改 JSON 不该把这两处 c.Data 顺手一起改掉。
-	// 这是 AGENTS 里唯一给非页面请求留的例外（构建器预览直接写 body），必须守住。
-	if n := strings.Count(code, "c.Data("); n < 2 {
-		t.Errorf("预览成功出口应为字节流（c.Data），实际只找到 %d 处", n)
-	}
-	if strings.Contains(code, "c.HTML(") {
-		t.Error("workbench 域不得再有 c.HTML：失败页已退役，页面失败也只回 JSON")
 	}
 }
 
@@ -334,7 +315,7 @@ func (d workbenchModeDeps) newHandle() *Handle {
 	return h
 }
 
-func TestWorkbenchModeErrorBranchesRenderJSON(t *testing.T) {
+func TestWorkbenchModeErrorBranchesRenderDocument(t *testing.T) {
 
 	// 这一族用例断的是「响应体里给用户看的文案」。取词收口后 enums 只声明 key，
 	// 成品句归词库，所以必须先把生产词库里的这些词条注入进来 —— 否则缺词会落到
@@ -423,11 +404,11 @@ func TestWorkbenchModeErrorBranchesRenderJSON(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			router := newWorkbenchPageErrorRouter(t, tc.deps.newHandle())
+			router := newWorkbenchDocumentRouter(t, "/workbench", tc.deps.newHandle().Workbench)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
 
-			msg := assertWorkbenchJSONError(t, rec, tc.wantStatus, tc.wantText)
+			msg := assertWorkbenchPageError(t, rec, tc.wantStatus, tc.wantText)
 
 			for _, leak := range []string{
 				rawErr.Error(), "这不是 JSON", "invalid character", "{type}",
@@ -579,12 +560,12 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		body := goFuncBodyForShape(t, code, m.sig)
 		for _, banned := range []string{"c.String(", "c.HTML(", "renderWorkbenchPageError"} {
 			if strings.Contains(body, banned) {
-				t.Errorf("%s 不得有 %q：整页失败也只回 JSON", m.sig, banned)
+				t.Errorf("%s 不得用 %q 另造整页失败出口", m.sig, banned)
 			}
 		}
 		for _, want := range m.want {
 			if !strings.Contains(body, want) {
-				t.Errorf("%s 缺少 JSON 失败出口 %q", m.sig, want)
+				t.Errorf("%s 缺少对应业务状态的失败出口 %q", m.sig, want)
 			}
 		}
 	}
@@ -595,7 +576,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		body := goFuncBodyForShape(t, code, sig)
 		for _, banned := range []string{"c.String(", "c.HTML("} {
 			if strings.Contains(body, banned) {
-				t.Errorf("%s 不得有 %q：失败只回 JSON", sig, banned)
+				t.Errorf("%s 不得用 %q 另造预览失败出口", sig, banned)
 			}
 		}
 	}

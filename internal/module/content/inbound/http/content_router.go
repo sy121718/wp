@@ -165,17 +165,18 @@ func registerContentPages(pages *gin.RouterGroup, contents contentcontract.Conte
 		builtin.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleLinkSuggestions)
 
-	pages.POST("/articles/import-preview",
-		builtin.CasbinMiddlewareForPath("/api/content/list"),
+	// 转换预览只读取保存的文章；使用已登记的 GET 读策略，创建页面仍单独检查写权限。
+	pages.POST("/articles/import-preview", pageview.HTMLFragment,
+		builtin.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleImportPreview)
 
 	pages.POST("/articles/import-page", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/create"), articlePages.ArticleImportCreate)
 
-	pages.POST("/articles/publish", builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish)
+	pages.POST("/articles/publish", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish)
 
-	pages.POST("/articles/rebuild", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild)
+	pages.POST("/articles/rebuild", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild)
 
-	pages.POST("/articles/url", builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL)
+	pages.POST("/articles/url", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL)
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。

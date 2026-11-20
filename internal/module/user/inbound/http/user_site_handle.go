@@ -212,7 +212,12 @@ func clearUserSession(c *gin.Context) error {
 	sess.Values = make(map[interface{}]interface{})
 	sess.Options.MaxAge = -1
 	sess.Options.Path = "/"
-	return sess.Save(c.Request, c.Writer)
+	if err := sess.Save(c.Request, c.Writer); err != nil {
+		return err
+	}
+	// 随会话销毁的令牌不能再交给页面，下次读取 /session 会签发访客新令牌。
+	c.Header("X-CSRF-Token", "")
+	return nil
 }
 
 type userCSRFStore struct{}
@@ -243,7 +248,7 @@ func (h *Handle) SiteSession(c *gin.Context) {
 }
 
 func (h *Handle) SiteAccount(c *gin.Context) {
-	data, err := h.svc.AccountOf(c.Request.Context(), siteUserID(c))
+	data, err := h.svc.GetAccount(c.Request.Context(), siteUserID(c))
 	if err != nil {
 		pageview.FailScene(c, "user", err)
 		return
@@ -260,8 +265,21 @@ func (h *Handle) SiteDevices(c *gin.Context) {
 	response.Success(c, data)
 }
 
+// siteWriteSuccess 只把注册邮件的入队事实交给片段；身份、账号和设备数据留在数据协议。
+func siteWriteSuccess(c *gin.Context, data any) {
+	if !pageview.IsFragment(c) {
+		response.Success(c, data)
+		return
+	}
+	var facts gin.H
+	if registered, ok := data.(*userdto.RegisterResp); ok {
+		facts = gin.H{"MailQueued": registered.MailQueued}
+	}
+	pageview.RenderBare(c, "fragments/site_user_receipt.html", facts)
+}
+
 func (h *Handle) SiteRegister(c *gin.Context) {
-	// 站点表单是标准 form 提交（user_forms_widget.jet）；显式表单入口只读 body。
+	// 两种响应都接受标准表单，只从 body 绑定。
 	req, err := binding.ParseForm[userdto.RegisterReq](c)
 	if err != nil {
 		pageview.FailParam(c, "user")
@@ -273,7 +291,7 @@ func (h *Handle) SiteRegister(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, data)
+	siteWriteSuccess(c, data)
 }
 
 func (h *Handle) SiteLogin(c *gin.Context) {
@@ -291,7 +309,7 @@ func (h *Handle) SiteLogin(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, h.svc.SiteSession(data.UserID))
+	siteWriteSuccess(c, h.svc.SiteSession(data.UserID))
 }
 
 func (h *Handle) SiteLogout(c *gin.Context) {
@@ -303,7 +321,7 @@ func (h *Handle) SiteLogout(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, h.svc.SiteSession(0))
+	siteWriteSuccess(c, h.svc.SiteSession(0))
 }
 
 func (h *Handle) SiteActivate(c *gin.Context) {
@@ -318,7 +336,7 @@ func (h *Handle) SiteActivate(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, data)
+	siteWriteSuccess(c, data)
 }
 
 func (h *Handle) SiteResendActivation(c *gin.Context) {
@@ -332,7 +350,7 @@ func (h *Handle) SiteResendActivation(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteForgot(c *gin.Context) {
@@ -346,7 +364,7 @@ func (h *Handle) SiteForgot(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteReset(c *gin.Context) {
@@ -359,7 +377,7 @@ func (h *Handle) SiteReset(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteUpdateProfile(c *gin.Context) {
@@ -373,7 +391,7 @@ func (h *Handle) SiteUpdateProfile(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteUpdatePreference(c *gin.Context) {
@@ -387,7 +405,7 @@ func (h *Handle) SiteUpdatePreference(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteChangePassword(c *gin.Context) {
@@ -401,7 +419,7 @@ func (h *Handle) SiteChangePassword(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, h.svc.SiteSession(0))
+	siteWriteSuccess(c, h.svc.SiteSession(0))
 }
 
 func (h *Handle) SiteRevokeDevice(c *gin.Context) {
@@ -414,7 +432,7 @@ func (h *Handle) SiteRevokeDevice(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }
 
 func (h *Handle) SiteRevokeOtherDevices(c *gin.Context) {
@@ -422,5 +440,5 @@ func (h *Handle) SiteRevokeOtherDevices(c *gin.Context) {
 		pageview.FailScene(c, "user", err)
 		return
 	}
-	response.Success(c, nil)
+	siteWriteSuccess(c, nil)
 }

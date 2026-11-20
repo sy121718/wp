@@ -2,8 +2,8 @@
    业务设置 / 主题 / 修订历史等宿主面板由应用在自己的布局里与这里并列组合；
    品牌、后台链接、发布按钮与页面/块/模板/实例模式差异也归应用布局。 *}
 <div class="wb-main" id="wb-main">
-    <aside class="wb-inspector is-open">
-        <div class="wb-sidebar-top"><span>{{ .["t"]("workbench.ui.library.heading", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-label="{{ .["t"]("workbench.ui.action.collapsePreview", "收起面板并预览") }}">‹ {{ .["t"]("workbench.ui.action.collapse", "收起") }}</button></div>
+    <aside class="wb-inspector" id="wb-inspector">
+        <div class="wb-sidebar-top"><span>{{ .["t"]("workbench.ui.library.heading", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ .["t"]("workbench.ui.action.collapse", "收起") }}</button></div>
         {{include "library_panel.html"}}
         {{include "edit_panel.html"}}
     </aside>
@@ -16,6 +16,7 @@
 
 <div id="wb-editor-labels" hidden
     data-destinations="{{ .["t"]("workbench.ui.editor.destinations", "跳转到") }}"
+    data-heading-link="{{ .["t"]("pageHeadingLink", "选择本页标题") }}"
     data-preview-first="{{ .["t"]("workbench.ui.editor.preview-first", "画布就绪后可选择目标") }}"
     data-action-list="{{ .["t"]("workbench.ui.editor.action-list", "查看全部") }}"
     data-action-authenticated="{{ .["t"]("workbench.ui.editor.action-authenticated", "登录后跳转") }}"

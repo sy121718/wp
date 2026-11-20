@@ -47,8 +47,8 @@ func TestHTMLFailureBeforeSecurityMiddleware(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := failureEngine()
-			engine.Use(tc.middleware)
-			engine.POST("/ui/:id", view.HTMLFragment, func(c *gin.Context) {
+			pages := engine.Group("/ui", view.HTMLPage, tc.middleware)
+			pages.POST("/:id", view.HTMLFragment, func(c *gin.Context) {
 				if tc.name == "panic" {
 					panic("SQLSTATE secret")
 				}

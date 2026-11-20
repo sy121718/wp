@@ -22,7 +22,7 @@ const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/w
     const browser = await puppeteer.launch({
         executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
         headless: true,
-        args: ['--no-sandbox', '--disable-gpu']
+        args: ['--no-sandbox', '--disable-gpu', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
     });
     const results = [];
     try {
@@ -31,6 +31,8 @@ const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/w
             for (const width of [1440, 768, 375]) {
                 const label = `${modeName}/${width}`;
                 const page = await browser.newPage();
+                await page.setRequestInterception(true);
+                page.on('request', req => req.url().startsWith(origin + '/') || req.url().startsWith('data:') ? req.continue() : req.abort());
                 page.setDefaultTimeout(8000);
                 const errors = [];
                 const writes = [];

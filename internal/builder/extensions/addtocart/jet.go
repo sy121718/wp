@@ -15,8 +15,6 @@ type View struct {
 	UnavailableText string
 	CartReadURL     string
 
-	Action string
-
 	ProjectID string
 
 	Lang string
@@ -73,11 +71,15 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (View, error) {
+	projectID, lang = strings.TrimSpace(projectID), strings.TrimSpace(lang)
+	q := url.Values{"projectId": {projectID}}
+	if lang != "" {
+		q.Set("lang", lang)
+	}
 	view := View{
-		Action:       CartAddPath,
-		ProjectID:    strings.TrimSpace(projectID),
-		Lang:         strings.TrimSpace(lang),
-		CartReadURL:  "/api/site/cart?" + url.Values{"projectId": {strings.TrimSpace(projectID)}}.Encode(),
+		ProjectID:    projectID,
+		Lang:         lang,
+		CartReadURL:  "/api/site/cart?" + q.Encode(),
 		Label:        effectiveLabel(p),
 		QtyAria:      textFallbackQtyAria,
 		ShowQuantity: p.ShowQuantity,
@@ -116,5 +118,5 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if len(v.Rows) == 0 {
 		return nil, nil
 	}
-	return []string{"data-site-read", "data-site-cart", "data-write", "data-requires-js", "data-component-instance"}, nil
+	return []string{"data-site-read", "data-site-cart", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance"}, nil
 }

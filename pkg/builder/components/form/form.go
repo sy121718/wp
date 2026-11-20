@@ -242,6 +242,10 @@ func validateExtra(p *Props, nodeID string) (err error) {
 		if !fieldNameRe.MatchString(f.Name) {
 			return fmt.Errorf("第 %d 个字段 name 非法: %q（需字母开头，仅字母/数字/下划线，长度 1~50）", i+1, f.Name)
 		}
+		// 发布定位字段与用户输入同走原生表单编码，不能共享提交键。
+		if f.Name == "project" || f.Name == "page_path" {
+			return fmt.Errorf("第 %d 个字段 name %q 已用于表单发布信息", i+1, f.Name)
+		}
 		if names[f.Name] {
 			return fmt.Errorf("第 %d 个字段 name 重复: %q", i+1, f.Name)
 		}

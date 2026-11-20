@@ -3,7 +3,8 @@ package scoring
 import (
 	"fmt"
 	"strings"
-	"unicode"
+
+	"go_wp/pkg/utils"
 )
 
 type Heading struct {
@@ -213,22 +214,5 @@ func keywordDensity(in *Input) float64 {
 func fmtPct(v float64) string { return fmt.Sprintf("%.1f%%", v) }
 
 func displayWidth(s string) int {
-	w := 0
-	for _, r := range s {
-		if r <= 0x007F {
-			w++
-			continue
-		}
-		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
-			w += 2
-			continue
-		}
-
-		if r > 0x00FF {
-			w += 2
-			continue
-		}
-		w++
-	}
-	return w
+	return utils.DisplayWidth(s)
 }

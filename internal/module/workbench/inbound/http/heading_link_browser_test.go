@@ -1,0 +1,185 @@
+package workbenchhttp
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	projecthttp "go_wp/internal/module/project/inbound/http"
+	"go_wp/internal/templates"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
+	"go_wp/pkg/view"
+)
+
+type headingLinkContent struct{}
+
+func (headingLinkContent) ResolveString(key string) (string, error) {
+	if key == "article.title" {
+		return "画布绑定课程说明", nil
+	}
+	return "", nil
+}
+
+// TestEditorHeadingLinkBrowser 使用真实编辑器、检查器、编译器及本地发布存储；草稿只存在这次测试的临时目录。
+func TestEditorHeadingLinkBrowser(t *testing.T) {
+	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
+		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用本机 Chromium")
+	}
+	const original = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"intro","type":"core.heading","props":{"text":"春日手作课堂"}},{"id":"jump","type":"core.button","props":{"text":"查看详情","action":"internal","value":"/"}},{"id":"content","type":"core.container","props":{"tag":"section"},"children":[{"id":"first","type":"core.heading","props":{"text":"报名说明","advanced":{"customId":"author-first"}}},{"id":"second","type":"core.heading","props":{"text":"报名说明"}},{"id":"heading-second","type":"core.text","props":{"text":"较早的作者节点","advanced":{"customId":"heading-second-2"}}},{"id":"bound","type":"core.heading","props":{"text":"不该显示的默认文案","binding":{"field":"article.title"}}},{"id":"private","type":"core.heading","hidden":true,"props":{"text":"隐藏标题"}},{"id":"locked","type":"core.heading","locked":true,"props":{"text":"不可写锚点"}}]}]}`
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, width := range []int{360, 412, 1366} {
+		t.Run(strconv.Itoa(width), func(t *testing.T) {
+			dir := t.TempDir()
+			draft := filepath.Join(dir, "draft.json")
+			if err := os.WriteFile(draft, []byte(original), 0600); err != nil {
+				t.Fatal(err)
+			}
+			var mu sync.Mutex
+			version := 1
+			var built publish.Locator
+			store := &publish.LocalStore{Root: dir}
+			active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
+			router := newInspectorRouter(t)
+			router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+			router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+			router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
+			router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
+			assets, err := templates.EmbeddedStaticFS()
+			if err != nil {
+				t.Fatal(err)
+			}
+			router.StaticFS("/static", assets)
+			ok := func(c *gin.Context, data any) { c.JSON(http.StatusOK, gin.H{"code": 200, "data": data}) }
+			compile := func(raw []byte, mode builder.CompileMode) (string, error) {
+				p, err := builder.ParsePage(raw)
+				if err != nil {
+					return "", err
+				}
+				cp, err := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithContentResolver(headingLinkContent{}))
+				if err != nil {
+					return "", err
+				}
+				return builder.RenderDocument(cp)
+			}
+			router.GET("/editor", func(c *gin.Context) {
+				mu.Lock()
+				defer mu.Unlock()
+				raw, err := os.ReadFile(draft)
+				if err != nil {
+					c.Status(500)
+					return
+				}
+				meta, _ := json.Marshal(gin.H{"pageId": "demopage", "version": version, "draftPath": "/course", "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save"}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+				data := map[string]any{"title": "手作课", "pageId": "demopage", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": "{}", "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }}
+				c.HTML(200, "workbench/layout.html", data)
+			})
+			preview := func(c *gin.Context) {
+				var raw []byte
+				var err error
+				if d := c.PostForm("draftDocument"); d != "" {
+					raw = []byte(d)
+				} else {
+					mu.Lock()
+					raw, err = os.ReadFile(draft)
+					mu.Unlock()
+				}
+				markup, err := compile(raw, builder.CompileModePreview)
+				if err != nil {
+					c.String(422, "%s", err)
+					return
+				}
+				if c.Request.Method == http.MethodPost || c.Query("editor") == "1" {
+					markup = injectEditorBridge(markup, func(_, f string) string { return f })
+				}
+				c.Data(200, "text/html; charset=utf-8", []byte(markup))
+			}
+			router.GET("/workbench/preview", preview)
+			router.POST("/workbench/preview", preview)
+			router.POST("/api/page/draft/save", func(c *gin.Context) {
+				type saveInput struct {
+					DraftDocument   json.RawMessage `json:"draftDocument"`
+					ExpectedVersion int             `json:"expectedVersion"`
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				req, e := binding.ParseJSON[saveInput](c)
+				if e != nil {
+					c.Status(400)
+					return
+				}
+				if req.ExpectedVersion != version {
+					c.Status(409)
+					return
+				}
+				if e := os.WriteFile(draft, req.DraftDocument, 0600); e != nil {
+					c.Status(500)
+					return
+				}
+				version++
+				ok(c, gin.H{"draftVersion": version})
+			})
+			router.POST("/api/page/build", func(c *gin.Context) {
+				mu.Lock()
+				defer mu.Unlock()
+				raw, e := os.ReadFile(draft)
+				if e == nil {
+					var h string
+					h, e = compile(raw, builder.CompileModePublish)
+					if e == nil {
+						var a *publish.Artifact
+						a, e = publish.NewArtifact([]byte(h), &publish.Manifest{SourceID: "demopage", SourceType: "page", Lang: "zh-CN", CanonicalPath: "/course"})
+						if e == nil {
+							built, e = store.PutArtifact(a)
+						}
+					}
+				}
+				if e != nil {
+					c.String(500, "%s", e)
+					return
+				}
+				ok(c, nil)
+			})
+			router.POST("/api/page/publish", func(c *gin.Context) {
+				mu.Lock()
+				defer mu.Unlock()
+				if e := active.Activate("/course", built); e != nil {
+					c.String(500, "%s", e)
+					return
+				}
+				ok(c, nil)
+			})
+			router.GET("/course", func(c *gin.Context) {
+				a, _, e := active.ActiveArtifact(store, "/course")
+				if e != nil || a == nil {
+					c.Status(404)
+					return
+				}
+				c.Data(200, "text/html; charset=utf-8", a.Entries["index.html"])
+			})
+			server := httptest.NewServer(router)
+			defer server.Close()
+			ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "python3", "../fixtures/heading_link_browser.py", server.URL, strconv.Itoa(width))
+			out, e := cmd.CombinedOutput()
+			if e != nil {
+				t.Fatalf("浏览器实操失败：%v\n%s", e, out)
+			}
+			t.Log(string(out))
+		})
+	}
+}

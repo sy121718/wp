@@ -2,6 +2,7 @@
 """真实 METHOD+PATH、原生字段名与确定输入协议的字段门禁回归。"""
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -17,7 +18,7 @@ def contract(*fields, protocol='form'):
 
 
 class WriteFieldsScanTest(unittest.TestCase):
-    def run_fixture(self, contracts, templates):
+    def run_fixture(self, contracts, templates, *, from_fixture=False, roots=('.',)):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)
             (root / 'contracts.json').write_text(json.dumps(contracts), encoding='utf-8')
@@ -25,7 +26,8 @@ class WriteFieldsScanTest(unittest.TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(source, encoding='utf-8')
-            return subprocess.run([sys.executable, str(SCANNER), str(root / 'contracts.json'), str(root)], text=True, capture_output=True)
+            return subprocess.run([sys.executable, str(SCANNER), str(root / 'contracts.json'), *(str(root / r) for r in roots)],
+                                  cwd=root if from_fixture else None, text=True, capture_output=True)
 
     def assert_ok(self, contracts, templates):
         result = self.run_fixture(contracts, templates)
@@ -216,6 +218,29 @@ class WriteFieldsScanTest(unittest.TestCase):
             'parts/checkbox.html': '<input name="ids">',
         })
 
+    def test_shared_control_checks_its_named_argument_across_template_roots(self):
+        page = '{{import "/ui/controls.jet"}}<form hx-post="/save">{{yield choice(name="target") content}}{{end}}</form>'
+        blocks = '{{block option(label)}}<option>{{label}}</option>{{end}}{{block choice(name)}}<select name="{{name}}">{{yield content}}</select>{{end}}'
+        sources = {'app/nav.html': page, 'shared/ui/controls.jet': blocks}
+        contracts = {'POST /save': contract('target')}
+        for arg, expected in [('"target"', ''), ('"targte"', 'name="targte"'), ('"target" + suffix', '动态字段名')]:
+            with self.subTest(arg=arg):
+                files = {**sources, 'app/nav.html': page.replace('"target"', arg)}
+                run = self.run_fixture(contracts, files, roots=('app', 'shared'))
+                if expected:
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn(expected, run.stdout + run.stderr)
+                else:
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        duplicate = self.run_fixture(contracts, {**sources, 'app/ui/controls.jet': blocks}, roots=('app', 'shared'))
+        self.assertNotEqual(duplicate.returncode, 0)
+        self.assertIn('唯一属主', duplicate.stdout + duplicate.stderr)
+
+    def test_only_a_rendered_content_slot_can_supply_a_field(self):
+        page = '{{import "ui.jet"}}<form hx-post="/save">{{yield box() content}}{{if visible}}<input name="target">{{end}}{{end}}</form>'
+        self.assert_ok({'POST /save': contract('target')}, {'page.html': page, 'ui.jet': '{{block box()}}{{yield content}}{{end}}'})
+        self.assert_bad({'POST /save': contract('target')}, {'page.html': page, 'ui.jet': '{{block box()}}<p>无字段</p>{{end}}'}, '必填字段 "target"')
+
     def test_include_typo_is_not_silently_ignored(self):
         self.assert_bad({'POST /preview': contract('amount')}, {
             'page.html': '<form hx-post="/preview">{{include "fields.html"}}</form>',
@@ -355,6 +380,156 @@ class WriteFieldsScanTest(unittest.TestCase):
             self.assert_bad({'POST /save': contract('rows')}, {
                 'page.html': '<form hx-post="/save"><div ' + legacy + '></div></form>',
             }, '必填字段 "rows"')
+
+    def test_account_fields_are_checked_even_before_session_enables_them(self):
+        repo = SCANNER.parents[1]
+        template = 'internal/builder/extensions/userforms/user_forms_widget.jet'
+        shared = 'pkg/view/ui/templates/ui/checkbox.jet'
+        source = (repo / template).read_text(encoding='utf-8')
+        contracts = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        pieces = {shared: (repo / shared).read_text(encoding='utf-8')}
+        cases = [
+            (source, ''),
+            (source.replace('name="account"', 'name="accuont"'), 'accuont'),
+            (source.replace('name="smsNotify"', 'name="smsNofity"'), 'smsNofity'),
+            (source.replace('action="/api/site/user/ui/forgot"', 'action="/api/site/user/forgot"'), '原生 method/action'),
+            (source.replace('hx-post="/api/site/user/ui/logout"', ''), '缺少账号 HTMX 提交入口'),
+            ('<p>没有表单</p>', '缺少账号 HTMX 提交入口'),
+        ]
+        for markup, error in cases:
+            with self.subTest(error=error):
+                run = self.run_fixture(contracts, {**pieces, template: markup}, from_fixture=True,
+                                       roots=('internal/builder/extensions/userforms', 'pkg/view/ui/templates'))
+                if error:
+                    self.assertNotEqual(run.returncode, 0)
+                else:
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertIn(error or '12 个提交入口', run.stdout + run.stderr)
+        key = 'POST /api/site/user/ui/login'
+        drift = {**contracts, key: {**contracts[key], 'handler': 'Other.Login'}}
+        run = self.run_fixture(drift, {**pieces, template: source}, from_fixture=True,
+                               roots=('internal/builder/extensions/userforms', 'pkg/view/ui/templates'))
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('handler 或输入契约不一致', run.stdout + run.stderr)
+
+    def test_site_form_requires_its_provider_headers_and_exact_dynamic_name(self):
+        endpoint = 'POST /api/site/form/submit'
+        template = 'pkg/builder/components/form/form.jet'
+        spec = json.loads((SCANNER.parents[1] / 'internal/templates/static/js/ui/write-contracts.json')
+                          .read_text(encoding='utf-8'))[endpoint]
+        source = ('<form hx-post="/api/site/form/submit"><input name="project"><input name="page_path">'
+                  '<input name="_form">{{range _, f := .V.Fields}}<input name="{{ f.Name }}">{{end}}</form>')
+        cases = [
+            (template, source.replace(f'<input name="{head}">', ''), spec, '缺少必需绑定头：' + head)
+            for head in ('project', 'page_path', '_form')
+        ] + [
+            (template, source.replace('</form>', '<input name="extra"></form>'), spec, 'name="extra" 不在'),
+            (template, source.replace('</form>', '<input name="csrf_token"></form>'), spec, 'name="csrf_token" 不在'),
+            (template, source.replace('</form>', '<input name="{{ f.Label }}"></form>'), spec, '只覆盖完整的'),
+            (template, source.replace('{{ f.Name }}', 'custom_{{ f.Name }}'), spec, '只覆盖完整的'),
+            (template, source.replace('.V.Fields', '.V.Options'), spec, '只覆盖完整的'),
+            (template, '{{block choice(name)}}<select name="{{name}}"></select>{{end}}'
+             + source.replace('{{end}}</form>', '{{yield choice(name=f.Label)}}{{end}}</form>'), spec, '只覆盖完整的'),
+            (template, source.replace('</form>', '<input name="{{ f.Name }}"></form>'), spec, '只覆盖完整的'),
+            (template, source.replace('<input name="{{ f.Name }}">', ''), spec, '只覆盖完整的'),
+            (template, '<p>联系表单</p>', spec, '没有对应提交入口'),
+            ('pkg/builder/components/form/part.jet', '<label>姓名</label>', spec, '没有对应提交入口'),
+            ('copy/form.jet', source, spec, '不属于发布字段证据'),
+            (template, source, {**spec, 'handler': 'Other.Submit'}, '不属于发布字段证据'),
+            (template, source, {**spec, 'dto': 'OtherForm'}, '不属于发布字段证据'),
+        ]
+        for path, body, contract_spec, message in cases:
+            with self.subTest(message=message, path=path, body=body):
+                result = self.run_fixture({endpoint: contract_spec}, {path: body}, from_fixture=True)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(message, result.stdout + result.stderr)
+
+    def test_site_form_gate_requires_executed_render_comparison(self):
+        repo = SCANNER.parents[1]
+
+        def gate(flag=''):
+            env = {**os.environ, 'GOFLAGS': (os.environ.get('GOFLAGS', '') + ' ' + flag).strip()}
+            return subprocess.run(['bash', 'scripts/check-write-fields.sh', 'components/form'], cwd=repo,
+                                  env=env, text=True, capture_output=True)
+
+        passed = gate()
+        self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+        # 包级成功但目标用例没跑，不能当成对账成功。
+        skipped = gate('-skip=^TestPublishedFormFieldNames$')
+        self.assertNotEqual(skipped.returncode, 0, skipped.stdout + skipped.stderr)
+        self.assertIn('真实渲染与发布字段对账证据', skipped.stdout + skipped.stderr)
+        # 静态扫描仍读原模板，仅让 Go 编译嵌入字段多一项的模板；必须由实际产物对账报错。
+        with tempfile.TemporaryDirectory() as temp:
+            src = repo / 'pkg/builder/components/form/form.jet'
+            changed = pathlib.Path(temp) / 'form.jet'
+            changed.write_text(src.read_text(encoding='utf-8').replace(
+                '</form>', '<input type="hidden" name="feedback_channel" value="web"></form>'), encoding='utf-8')
+            overlay = pathlib.Path(temp) / 'overlay.json'
+            overlay.write_text(json.dumps({'Replace': {str(src): str(changed)}}), encoding='utf-8')
+            drift = gate(f'-overlay={overlay}')
+            self.assertNotEqual(drift.returncode, 0, drift.stdout + drift.stderr)
+            self.assertIn('feedback_channel', drift.stdout + drift.stderr)
+            self.assertIn('真实渲染与发布字段对账证据', drift.stdout + drift.stderr)
+
+    def test_checkout_and_returns_require_current_published_field_evidence(self):
+        repo = SCANNER.parents[1]
+        cases = [
+            ('checkoutform/checkoutform.jet', 'checkout', 'name="{{ f.Key }}"', 'name="{{ f.Label }}"', '作者字段目录'),
+            ('orderlist/orders_widget.jet', 'returns', 'name="quantity"', 'form="neighbor" name="quantity"', '未按所选明细配对绑定'),
+        ]
+        for rel, case, before, after, why in cases:
+            src = repo / 'internal/builder/extensions' / rel
+            def gate(flag=''):
+                env = {**os.environ, 'GOFLAGS': (os.environ.get('GOFLAGS', '') + ' ' + flag).strip()}
+                return subprocess.run(['bash', 'scripts/check-write-fields.sh', rel], cwd=repo,
+                                      text=True, capture_output=True, env=env)
+            with self.subTest(case=case):
+                good = gate()
+                self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+                self.assertIn('3 种提交样本', good.stdout)
+                skipped = gate(f'-skip=^TestPublishedCommerceWriteFields$/^{case}$')
+                self.assertNotEqual(skipped.returncode, 0)
+                self.assertIn('缺少 TestPublishedCommerceWriteFields', skipped.stdout)
+                # 只改编译进去的源：原始 Jet 扫描仍无变化，必须由真实浏览器/原生绑定判红。
+                with tempfile.TemporaryDirectory() as tmp:
+                    changed = pathlib.Path(tmp) / src.name
+                    original = src.read_text(encoding='utf-8')
+                    self.assertIn(before, original)
+                    changed.write_text(original.replace(before, after), encoding='utf-8')
+                    overlay = pathlib.Path(tmp) / 'overlay.json'
+                    overlay.write_text(json.dumps({'Replace': {str(src): str(changed)}}), encoding='utf-8')
+                    drift = gate(f'-overlay={overlay}')
+                    self.assertNotEqual(drift.returncode, 0)
+                    self.assertIn(why, drift.stdout + drift.stderr)
+                    if case == 'checkout':
+                        # 字段相同但执行了别的版本，也不能用来证明本次扫描的模板。
+                        changed.write_text(original + '{* 另一版本 *}', encoding='utf-8')
+                        stale = gate(f'-overlay={overlay}')
+                        self.assertNotEqual(stale.returncode, 0)
+                        self.assertIn('浏览器证据不是当前模板', stale.stdout)
+
+    def test_cart_remove_form_cannot_borrow_quantity_from_the_neighbor(self):
+        repo = SCANNER.parents[1]
+        component = 'internal/builder/extensions/carticon/site_cart.jet'
+        form = (repo / component).read_text(encoding='utf-8')
+        corpus = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        remove = '<input type="hidden" name="quantity" value="0">'
+        self.assertIn(remove, form)
+        self.assert_ok(corpus, {'site_cart.jet': form})
+        self.assert_bad(corpus, {'site_cart.jet': form.replace(remove, '')}, '必填字段 "quantity"')
+
+    def test_checkout_contract_cannot_gain_an_unrendered_optional_field(self):
+        repo = SCANNER.parents[1]
+        corpus = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        for path in ('/api/site/cart/checkout', '/api/site/cart/ui/checkout'):
+            corpus['POST ' + path]['fields'].append({'name': 'notRendered'})
+        with tempfile.TemporaryDirectory() as tmp:
+            contracts = pathlib.Path(tmp) / 'contracts.json'
+            contracts.write_text(json.dumps(corpus), encoding='utf-8')
+            run = subprocess.run([sys.executable, str(SCANNER), str(contracts), '--module', 'extensions/checkoutform'],
+                                 cwd=repo, text=True, capture_output=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("发布表单缺 ['notRendered']", run.stdout + run.stderr)
 
     def test_static_field_source_registration_must_match_dto(self):
         # 登记了静态字段来源，但 DTO 已删字段：登记过期必须红。

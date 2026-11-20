@@ -10,14 +10,15 @@ import (
 
 var fieldWhitelist = map[string][]string{
 
-	"article": {"title", "body", "excerpt", "featuredImage", "seoTitle", "seoDescription", "focusKeyword"},
+	"article": {"title", "body", "excerpt", "featuredImage", "featuredImageAlt", "seoTitle", "seoDescription", "focusKeyword"},
 }
 
 var translatableFields = map[string]map[string]bool{
 	"article": {
-		"title":   true,
-		"body":    true,
-		"excerpt": true,
+		"title":            true,
+		"body":             true,
+		"excerpt":          true,
+		"featuredImageAlt": true,
 	},
 }
 

@@ -77,7 +77,7 @@ func uiCSSSectionResourcesWithoutStyle() map[string]string {
 		"write-base.js":    "统一写请求的行为基座，无样式，展示外观由宿主提供",
 		"htmx-bridge.js":   "控件扫描事件到 HTMX 的接线，只有行为，无独立样式",
 		"site-commerce.js": "消费购物车事实的行为脚本，外观由静态壳与组件样式提供",
-		"site-user.js":     "消费账号事实与 JSON 写响应的行为脚本，外观由静态账号表单提供",
+		"site-user.js":     "消费访客会话和账号表单 HTML 回执的行为脚本，外观由静态账号表单提供",
 		"site-catalog.js":  "列表与搜索JSON视图行为，外观由组件静态CSS提供",
 		"site-product.js":  "商品事实展示的行为脚本，无样式，外观归宿主组件",
 		"htmx.min.js":      "行为库：htmx 指令不带来任何基座外观（它的过渡类在 htmx 源码里）",

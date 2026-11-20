@@ -44,6 +44,10 @@
   border: 0;
 }
 
+& .sky-checkout-fields {
+  gap: 20px;
+}
+
 /* 分组标题。 */
 & .sky-checkout-legend {
   margin: 0 0 var(--sky-space-1, 2px);

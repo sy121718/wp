@@ -155,7 +155,7 @@ func TestContainerCSSScopePrefixOnce(t *testing.T) {
 		t.Errorf("作用域前缀被拼了两次:\n%s", out)
 	}
 	for _, want := range []string{
-		".sky-c-t:target {",
+		".sky-container-dialog[data-drawer-overlay]::backdrop {",
 		".sky-c-t::before {",
 		".sky-c-t > * {",
 		".sky-c-t .sky-shape svg {",

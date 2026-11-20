@@ -105,7 +105,7 @@ class AttributeTest(unittest.TestCase):
 
 
 class FullScriptTest(unittest.TestCase):
-    def run_on(self, body, mutate=None):
+    def run_on(self, body, mutate=None, scope=''):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             scripts = root / 'scripts'
@@ -121,11 +121,22 @@ class FullScriptTest(unittest.TestCase):
             fixture.write_text(body, encoding='utf-8')
             # 门禁现在同时扫公共 UI 与工具模板属主；夹具必须镜像真实布局，
             # 否则「扫描根缺失」这条护栏会把夹具判红（护栏本身是对的）。
-            for shared in ('pkg/view/ui/templates', 'pkg/builder'):
+            for shared in ('internal/builder/extensions', 'pkg/view/ui/templates', 'pkg/builder'):
                 (root / shared).mkdir(parents=True)
             if mutate:
                 mutate(root)
-            return subprocess.run(['bash', str(scripts / GATE.name)], text=True, capture_output=True)
+            return subprocess.run(['bash', str(scripts / GATE.name), scope], text=True, capture_output=True)
+
+    def test_app_component_scope_cannot_pass_empty_or_with_retired_attributes(self):
+        scope = 'internal/builder/extensions/userforms'
+        def add_component(root):
+            path = root / scope / 'widget.jet'
+            path.parent.mkdir()
+            path.write_text('<form data-write-url="/old">', encoding='utf-8')
+        for mutate, message in [(None, '没有模板'), (add_component, 'data-write-url')]:
+            result = self.run_on(FORM + '>', mutate, scope)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(message, result.stderr)
 
     def test_legal_fixture_and_inherited_button(self):
         result = self.run_on(FORM + '>\n<button type="submit">保存</button>\n'

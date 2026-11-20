@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,6 +17,8 @@ import (
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
+	"go_wp/internal/templates"
+	"go_wp/pkg/view"
 	"go_wp/public/test/support"
 )
 
@@ -35,6 +38,11 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	// 真实路由标记先于访客守卫生效，两种协议均按生产模板出口响应。
+	router.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), false)
+	router.Use(view.FailureMiddleware(view.RenderFailure), templates.FailedRenderMiddleware(func(c *gin.Context, err error) {
+		view.FailScene(c, "template", err)
+	}), func(c *gin.Context) { view.AttachScope(c); c.Next() })
 
 	mail := &fakeMail{}
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
@@ -60,7 +68,7 @@ func (e *userHTTPEnv) get(t *testing.T, path string, cookies []*http.Cookie) *ht
 }
 
 func (e *userHTTPEnv) postForm(
-	t *testing.T, path string, form map[string]string, cookies []*http.Cookie,
+	t *testing.T, path string, form map[string]string, cookies []*http.Cookie, csrfHeader ...string,
 ) *httptest.ResponseRecorder {
 	t.Helper()
 	values := url.Values{}
@@ -69,6 +77,9 @@ func (e *userHTTPEnv) postForm(
 	}
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if len(csrfHeader) > 0 {
+		req.Header.Set("X-CSRF-Token", csrfHeader[0])
+	}
 	for _, c := range cookies {
 		req.AddCookie(c)
 	}
@@ -162,13 +173,13 @@ func TestUserPendingAccountCannotLogin(t *testing.T) {
 	}
 }
 
-func loginAs(t *testing.T, env *userHTTPEnv, account, password string) []*http.Cookie {
+func loginAs(t *testing.T, env *userHTTPEnv, account, password string, userAgent ...string) []*http.Cookie {
 	t.Helper()
 	state := env.get(t, "/api/site/user/session", nil)
 	cookies := siteCookies(nil, state)
 	rec := siteForm(t, env, "/api/site/user/login",
 		map[string]string{"account": account, "password": password},
-		state.Header().Get("X-CSRF-Token"), cookies)
+		state.Header().Get("X-CSRF-Token"), cookies, userAgent...)
 	siteData(t, rec, http.StatusOK)
 	return siteCookies(cookies, rec)
 }

@@ -11,7 +11,7 @@ import (
 	"go_wp/internal/templates"
 )
 
-func realUISources(t *testing.T) map[string]string {
+func realUISources(t testing.TB) map[string]string {
 	t.Helper()
 	out := make(map[string]string, len(UIAssetFiles()))
 	for _, name := range UIAssetFiles() {

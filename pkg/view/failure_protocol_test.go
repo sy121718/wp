@@ -17,11 +17,12 @@ func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, tc := range []struct {
 		name     string
+		parent   gin.HandlerFunc
 		marker   gin.HandlerFunc
 		fragment bool
 	}{
-		{"page", HTMLPage, false},
-		{"fragment", HTMLFragment, true},
+		{"page", HTMLFragment, HTMLPage, false},
+		{"fragment", HTMLPage, HTMLFragment, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := gin.New()
@@ -37,7 +38,7 @@ func TestFailureProtocolAvailableBeforeRouteMiddleware(t *testing.T) {
 				FailStatus(c, http.StatusForbidden, "early", facing.New("sysErrNoPerm"))
 				c.Abort()
 			})
-			engine.POST("/arbitrary/:id", tc.marker, func(c *gin.Context) { t.Fatal("拒绝后不得执行处理器") })
+			engine.Group("/arbitrary", tc.parent).POST("/:id", tc.marker, func(c *gin.Context) { t.Fatal("拒绝后不得执行处理器") })
 			for _, accept := range []string{"application/json", "text/html"} {
 				req := httptest.NewRequest(http.MethodPost, "/arbitrary/123", nil)
 				req.Header.Set("Accept", accept)

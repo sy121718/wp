@@ -17,7 +17,6 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	productcontract "go_wp/internal/module/product/contract"
@@ -52,7 +51,7 @@ type Service struct {
 	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 
 	navigation  navigationcontract.NavigationService
-	actionPages pagecontract.PublishedPageLocator
+	actionPages presentationcontract.PublishedFormPages
 
 	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
 
@@ -129,7 +128,7 @@ func NewService(db *gorm.DB,
 type PresentationLinkDeps struct {
 	BuildQueue        presentationcontract.BuildQueueEnqueuer
 	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
-	Page              pagecontract.PublishedPageLocator
+	Page              presentationcontract.PublishedFormPages
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 	Collections       core.CollectionResolver
 	ContentStore      i18n.ContentStore

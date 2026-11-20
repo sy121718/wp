@@ -173,7 +173,7 @@ type Props struct {
 
 	PriceRanges string `json:"priceRanges,omitempty" ct:"rangelist,maxlen=200,sec=collection,label=预设价格档位"`
 
-	PriceSlider string `json:"priceSlider,omitempty" ct:"select,=开启,off=关闭,default=,sec=collection,label=价格滑块"`
+	PriceSlider string `json:"priceSlider,omitempty" ct:"select,=随价格配置,on=开启,off=关闭,default=,sec=collection,label=价格滑块"`
 
 	PriceBounds string `json:"priceBounds,omitempty" ct:"text,maxlen=32,sec=collection,label=滑块边界"`
 
@@ -360,9 +360,9 @@ func validateExtra(p *Props, _ string) (err error) {
 		}
 	}
 	switch p.PriceSlider {
-	case "", "off":
+	case "", "on", "off":
 	default:
-		return fmt.Errorf("无效的价格滑块开关 %q（空 = 开启 / off = 关闭）", p.PriceSlider)
+		return fmt.Errorf("无效的价格滑块开关 %q（空 = 随价格配置 / on = 开启 / off = 关闭）", p.PriceSlider)
 	}
 
 	for _, raw := range splitList(p.PriceRanges) {
@@ -538,8 +538,9 @@ func EffectivePageSize(p *Props) int {
 	return p.PageSize
 }
 
+// EffectivePage 返回组件的起始页码；禁用分页时始终取第一批商品。
 func EffectivePage(p *Props) int {
-	if p == nil || p.Page <= 1 {
+	if p == nil || p.PageSize <= 0 || p.Page <= 1 {
 		return 1
 	}
 	return p.Page

@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationtasks "go_wp/internal/module/presentation/inbound/tasks"
 	presentationservice "go_wp/internal/module/presentation/service"
@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/readyz"
@@ -68,7 +69,7 @@ type PresentationModuleConfig struct {
 
 	// Page 是 presentation 对 page 的前向读口；LinkPage 是 page 对 presentation 的回边。
 	// 两者都必须由组合根显式给出，缺一个都不构成完整的环。
-	Page     pagecontract.PublishedPageLocator
+	Page     presentationcontract.PublishedFormPages
 	LinkPage presentationcontract.PageLink
 
 	BuildQueue        presentationcontract.BuildQueueEnqueuer
@@ -142,6 +143,9 @@ func (m *PresentationModule) Setup(d PresentationSetupDeps) {
 		g.GET("/get-by-entity", handle.GetByEntity)
 		g.POST("/preview", handle.Preview)
 		g.POST("/update-url", handle.UpdateURL)
+	}
+	if d.AdminPages != nil {
+		d.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), NewHandle(m.Service).FormInbox)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。

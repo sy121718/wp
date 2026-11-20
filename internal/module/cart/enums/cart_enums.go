@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	MsgCartUpdated = "cart.msg.updated"
-	MsgCartCleared = "cart.msg.cleared"
+	MsgCartUpdated = "cartUpdated"
+	MsgCartCleared = "cartCleared"
 )
 
 const (
@@ -44,7 +44,7 @@ const (
 )
 
 const (
-	ErrPaymentFailed = "cart.err.paymentFailed"
+	ErrPaymentFailed = "cartPayFailed"
 
 	ErrCallbackSignature = "cart.err.callbackSignature"
 

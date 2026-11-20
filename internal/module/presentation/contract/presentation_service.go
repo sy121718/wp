@@ -7,7 +7,10 @@ import (
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
+	pagecontract "go_wp/internal/module/page/contract"
 	"go_wp/internal/module/presentation/dto"
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/publish"
 )
 
 type PresentationService interface {
@@ -47,9 +50,30 @@ type PresentationService interface {
 
 	ListArtifactHashes(ctx context.Context) (hashes []string, err error)
 
-	// SubmitSiteForm 站点表单提交（core.form 收件）：字段白名单来自发布文档里的
-	// 表单节点声明；防刷与入库见 service/site_form.go。
-	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq) error
+	// SubmitSiteForm 只收当前激活的表单，受保护页面使用本次访客请求的只读访问判定。
+	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error
+
+	FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*SiteFormInbox, error)
+}
+
+// SiteFormInbox 是已核对来源的表单清单及所选表单的收件，不含访客 IP 哈希。
+type SiteFormInbox struct {
+	PageID, ProjectID, ProjectName, Path, Locale, Instance string
+	Forms                                                  []string
+	Rows                                                   []SiteFormReceipt
+	Pagination                                             pagination.Page
+}
+
+// SiteFormReceipt 保存一次提交时的真实字段和值，不用当前草稿重新解释旧数据。
+type SiteFormReceipt struct {
+	CreatedAt time.Time
+	Fields    map[string]string
+}
+
+// PublishedFormPages 从真实页面记录定位工程及其当前已发布路径。
+type PublishedFormPages interface {
+	pagecontract.PublishedPageLocator
+	ProjectOfPage(ctx context.Context, pageID string) (string, error)
 }
 
 type ArchiveInstanceEnsurer interface {

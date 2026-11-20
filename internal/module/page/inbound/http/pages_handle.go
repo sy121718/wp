@@ -19,7 +19,6 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
 	bulkids "go_wp/pkg/bulkids"
@@ -202,20 +201,13 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageRes
 		return nil, err
 	}
 
-	filter, ferr := binding.ParseQuery[pagedto.PageListQueryReq](c)
-	if ferr != nil {
-		logger.Scene("page").With("err", ferr).Warn("页面列表筛选参数解析失败，按无筛选渲染")
-		filter = &pagedto.PageListQueryReq{}
+	// 还没有工程是正常的首次进入，不用空工程 ID 查询页面或发布状态。
+	// 全站待重建仍给出确定的空态：模板用 isset 判断该键，缺键会让区块整块消失而不是显示「没有待重建」。
+	if len(projects) == 0 {
+		return emptyPagesData(projects), nil
 	}
 
-	projectID, filteredProject := focusProjectID(projects, filter.Project)
-
-	themeID := ""
-	if projectID != "" {
-		if theme, err := h.projects.GetActiveTheme(ctx, projectID); err == nil && theme != nil {
-			themeID = theme.ID
-		}
-	}
+	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 
 	pages, err := h.pages.List(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, ThemeID: themeID,
@@ -254,6 +246,32 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageRes
 
 		StaleOverview: stale,
 	}, nil
+}
+
+// emptyPagesData 是首次进入、尚无工程时的确定空态（含全站待重建空态）。
+func emptyPagesData(projects []projectcontract.ProjectResp) *pagedto.PagesPageResp {
+	return &pagedto.PagesPageResp{
+		Title: pageenums.MsgPagesTitle, Menu: "pages",
+		Projects: projects, Pages: []pagedto.PageRowResp{},
+		StaleOverview: emptyStaleOverview(),
+	}
+}
+
+// pageListScope 解析筛选、选定工程并取该工程当前主题；筛选参数非法时按无筛选渲染。
+func (h *pagesAdminHandle) pageListScope(c *gin.Context, projects []projectcontract.ProjectResp) (*pagedto.PageListQueryReq, string, bool, string) {
+	filter, err := binding.ParseQuery[pagedto.PageListQueryReq](c)
+	if err != nil {
+		logger.Scene("page").With("err", err).Warn("页面列表筛选参数解析失败，按无筛选渲染")
+		filter = &pagedto.PageListQueryReq{}
+	}
+	projectID, filteredProject := focusProjectID(projects, filter.Project)
+	themeID := ""
+	if projectID != "" {
+		if theme, err := h.projects.GetActiveTheme(c.Request.Context(), projectID); err == nil && theme != nil {
+			themeID = theme.ID
+		}
+	}
+	return filter, projectID, filteredProject, themeID
 }
 
 func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []pagedto.PageRowResp {
@@ -353,18 +371,17 @@ func (h *pagesAdminHandle) CreateProject(c *gin.Context) {
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		pageListJump(c, false, pagesLocalNoticeProjectNameRequired)
+		pageview.FailMessage(c, pageErrScene, pagesLocalNoticeProjectNameRequired.Key, pagesLocalNoticeProjectNameRequired.Fallback)
 		return
 	}
-	if _, err := h.projects.Create(c.Request.Context(), &projectcontract.CreateReq{
+	project, err := h.projects.Create(c.Request.Context(), &projectcontract.CreateReq{
 		Name: name, Settings: json.RawMessage("{}"),
-	}); err != nil {
-		logger.Scene("page").With("name", name).Error(err, "创建站点工程失败")
-
-		pageListJump(c, false, pageErrMsgQuiet(c, err))
+	})
+	if err != nil {
+		pageview.FailScene(c, "project", err)
 		return
 	}
-	pageListJump(c, true, pageProjectCreatedMsg())
+	pageview.RenderFragment(c, "admin/page/project_created.html", &pagedto.ProjectCreatedResp{Project: *project})
 }
 
 func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
@@ -377,30 +394,30 @@ func (h *pagesAdminHandle) CreatePage(c *gin.Context) {
 	path := strings.TrimSpace(req.DraftPath)
 
 	if projectID == "" {
-		pageListJump(c, false, pageMsg{Key: pageenums.ErrProjectRequired, Fallback: pageenums.ErrProjectRequired})
+		pageview.FailScene(c, pageErrScene, pageenums.Err(pageenums.ErrProjectRequired))
 		return
 	}
 	if path == "" {
-		pageListJump(c, false, pagesLocalNoticePathRequired)
+		pageview.FailMessage(c, pageErrScene, pagesLocalNoticePathRequired.Key, pagesLocalNoticePathRequired.Fallback)
 		return
 	}
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
 
-	if _, err := h.pages.Create(c.Request.Context(), &pagecontract.CreateReq{
+	page, err := h.pages.Create(c.Request.Context(), &pagecontract.CreateReq{
 		ProjectID:         projectID,
 		Kind:              "home",
 		ContentTargetType: "none",
 		DraftPath:         path,
 		DraftDocument:     json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[]}`),
 		BlueprintID:       strings.TrimSpace(req.BlueprintID),
-	}); err != nil {
-		logger.Scene("page").With("projectId", projectID).With("path", path).Error(err, "创建页面失败")
-		pageListJump(c, false, pageErrMsgQuiet(c, err))
+	})
+	if err != nil {
+		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
-	pageListJump(c, true, pageCreatedMsg())
+	pageview.RenderFragment(c, "admin/page/page_created.html", &pagedto.PageCreatedResp{Page: page})
 }
 
 func (h *pagesAdminHandle) DeletePage(c *gin.Context) {
@@ -439,14 +456,6 @@ func (h *pagesAdminHandle) PagesBulkDelete(c *gin.Context) {
 		return
 	}
 	pageListJump(c, true, pageDeletedMsg())
-}
-
-func pageProjectCreatedMsg() pageMsg {
-	return pageMsg{Key: projectenums.MsgProjectCreated, Fallback: "站点工程创建成功"}
-}
-
-func pageCreatedMsg() pageMsg {
-	return pageMsg{Key: pageenums.MsgPageCreated, Fallback: "页面创建成功"}
 }
 
 func pageDeletedMsg() pageMsg {
@@ -800,12 +809,17 @@ func formatReceiptAge(d time.Duration) string {
 
 const staleOverviewLimit = 8
 
-func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOverviewResp {
-	empty := &pagedto.StaleOverviewResp{
+// emptyStaleOverview 是「确认没有待重建页面」的空态事实，不是读取失败。
+func emptyStaleOverview() *pagedto.StaleOverviewResp {
+	return &pagedto.StaleOverviewResp{
 		Available: true, Total: 0, Pages: []pagedto.StaleItemResp{},
 
 		Limit: staleOverviewLimit, Truncated: false,
 	}
+}
+
+func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOverviewResp {
+	empty := emptyStaleOverview()
 	unavailable := &pagedto.StaleOverviewResp{
 		Available: false, Total: 0, Pages: []pagedto.StaleItemResp{},
 		Limit: 0, Truncated: false,

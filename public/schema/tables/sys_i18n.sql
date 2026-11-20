@@ -280,7 +280,7 @@ INSERT INTO public.sys_i18n VALUES
 	(232, 'MsgPageDeleted', 'zh-CN', '页面删除成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/page/enums/page_enums.go'),
 	(233, 'MsgPageDetail', 'zh-CN', '页面查询成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/page/enums/page_enums.go'),
 	(234, 'MsgPagesTitle', 'zh-CN', '页面管理', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/dashboard/enums/dashboard_enums.go'),
-	(235, 'MsgProjectCreated', 'zh-CN', '站点工程创建成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/project/enums/project_enums.go'),
+	(235, 'projCreated', 'zh-CN', '站点工程创建成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/project/enums/project_enums.go'),
 	(236, 'MsgProjectUpdated', 'zh-CN', '站点工程更新成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/project/enums/project_enums.go'),
 	(237, 'MsgPublishSuccess', 'zh-CN', 'Blueprint 发布成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/blueprint/enums/blueprint_enums.go'),
 	(238, 'MsgPublished', 'zh-CN', '发布成功', 200, 1, '2026-11-15 20:36:55.175445+08', '2026-11-15 20:36:55.175445+08', 'ui', 'internal/module/page/enums/page_enums.go'),
@@ -800,10 +800,10 @@ INSERT INTO public.sys_i18n VALUES
 	(757, 'site.component.userForms.title.password', 'zh-CN', '修改密码', 200, 1, '2026-11-15 20:36:55.325623+08', '2026-11-15 20:36:55.325623+08', 'ui', 'internal/builder/components/userforms/{i18n.go,userforms.go}'),
 	(758, 'site.component.userForms.title.sessions', 'en-US', 'Signed-in devices', 200, 1, '2026-11-15 20:36:55.325623+08', '2026-11-15 20:36:55.325623+08', 'ui', 'internal/builder/components/userforms/{i18n.go,userforms.go}'),
 	(759, 'site.component.userForms.title.sessions', 'zh-CN', '登录设备', 200, 1, '2026-11-15 20:36:55.325623+08', '2026-11-15 20:36:55.325623+08', 'ui', 'internal/builder/components/userforms/{i18n.go,userforms.go}'),
-	(760, 'cart.msg.updated', 'zh-CN', '购物车已更新', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
-	(761, 'cart.msg.updated', 'en-US', 'Cart updated', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
-	(762, 'cart.msg.cleared', 'zh-CN', '购物车已清空', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
-	(763, 'cart.msg.cleared', 'en-US', 'Cart cleared', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(760, 'cartUpdated', 'zh-CN', '购物车已更新', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(761, 'cartUpdated', 'en-US', 'Cart updated', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(762, 'cartCleared', 'zh-CN', '购物车已清空', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(763, 'cartCleared', 'en-US', 'Cart cleared', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(764, 'cart.err.invalidParam', 'zh-CN', '参数不合法', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(765, 'cart.err.invalidParam', 'en-US', 'Invalid parameter', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(766, 'cart.err.projectRequired', 'zh-CN', '缺少站点工程', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
@@ -834,8 +834,8 @@ INSERT INTO public.sys_i18n VALUES
 	(791, 'cart.err.phoneRequired', 'en-US', 'Contact phone is required', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(792, 'cart.err.addressRequired', 'zh-CN', '请填写收货地址', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(793, 'cart.err.addressRequired', 'en-US', 'Shipping address is required', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
-	(794, 'cart.err.paymentFailed', 'zh-CN', '支付未成功，订单已创建，请稍后在订单中继续支付', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
-	(795, 'cart.err.paymentFailed', 'en-US', 'Payment did not go through; your order was created, please pay later from your orders', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(794, 'cartPayFailed', 'zh-CN', '支付未成功，订单已创建，请稍后在订单中继续支付', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
+	(795, 'cartPayFailed', 'en-US', 'Payment did not go through; your order was created, please pay later from your orders', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(796, 'cart.err.callbackSignature', 'zh-CN', '回调签名校验失败', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(797, 'cart.err.callbackSignature', 'en-US', 'Callback signature verification failed', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
 	(798, 'cart.err.callbackOrderMissing', 'zh-CN', '回调对应的订单不存在', 200, 1, '2026-11-15 20:36:55.328503+08', '2026-11-15 20:36:55.328503+08', 'cart', ''),
@@ -6359,8 +6359,8 @@ INSERT INTO public.sys_i18n VALUES
 	(6599, 'ErrWarehouseDisabled', 'en-US', 'A disabled warehouse cannot hold stock', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
 	(6600, 'ErrWarehouseProjectMismatch', 'zh-CN', '仓库不属于该工程', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
 	(6601, 'ErrWarehouseProjectMismatch', 'en-US', 'Warehouse does not belong to this project', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
-	(6602, 'ErrWarehouseDefaultMissing', 'zh-CN', '该工程没有默认仓可兜底，请先建一个仓库并设为默认仓', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
-	(6603, 'ErrWarehouseDefaultMissing', 'en-US', 'This project has no default warehouse to fall back to', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
+	(6602, 'errNoDefaultWh', 'zh-CN', '该工程没有默认仓可兜底，请先建一个仓库并设为默认仓', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
+	(6603, 'errNoDefaultWh', 'en-US', 'This project has no default warehouse to fall back to', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
 	(6604, 'ErrWarehouseTypeInvalid', 'zh-CN', '仓库类型不合法（仅支持自营 / 第三方 / 虚拟）', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
 	(6605, 'ErrWarehouseTypeInvalid', 'en-US', 'Invalid warehouse type (self / third-party / virtual)', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
 	(6606, 'ErrWarehouseConfigInvalid', 'zh-CN', '第三方仓对接配置不合法', 400, 1, '2026-11-15 20:36:55.58515+08', '2026-11-15 20:36:55.58515+08', 'inventory', 'internal/module/product/inventory/enums'),
@@ -7581,7 +7581,7 @@ INSERT INTO public.sys_i18n VALUES
 	(7810, 'MsgPageDeleted', 'en-US', 'Page deleted.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/page/enums/page_enums.go: MsgPageDeleted had a zh-CN entry but no en-US one'),
 	(7811, 'MsgPageDetail', 'en-US', 'Page loaded.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/page/enums/page_enums.go: MsgPageDetail had a zh-CN entry but no en-US one'),
 	(7812, 'MsgPagesTitle', 'en-US', 'Pages', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/page/enums/page_admin_enums.go: MsgPagesTitle had a zh-CN entry but no en-US one'),
-	(7813, 'MsgProjectCreated', 'en-US', 'Project created.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/project/enums/project_enums.go: MsgProjectCreated had a zh-CN entry but no en-US one'),
+	(7813, 'projCreated', 'en-US', 'Project created.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/project/enums/project_enums.go: 原 MsgProjectCreated 缺 en-US 后补齐'),
 	(7814, 'MsgProjectUpdated', 'en-US', 'Project updated.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/project/enums/project_enums.go: MsgProjectUpdated had a zh-CN entry but no en-US one'),
 	(7815, 'MsgPublishSuccess', 'en-US', 'Blueprint published.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/blueprint/enums/blueprint_enums.go: MsgPublishSuccess had a zh-CN entry but no en-US one'),
 	(7816, 'MsgPublished', 'en-US', 'Published.', 200, 1, '2026-11-15 20:36:55.731917+08', '2026-11-15 20:36:55.731917+08', 'ui', 'internal/module/page/enums/page_enums.go: MsgPublished had a zh-CN entry but no en-US one'),
@@ -13843,4 +13843,68 @@ INSERT INTO public.sys_i18n VALUES
 	(14161, 'workbench.ui.diagnostics.sevInvalid', 'zh-CN', '严重', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: invalid severity'),
 	(14162, 'workbench.ui.diagnostics.sevInvalid', 'en-US', 'Invalid', 200, 1, '2026-11-18 10:00:00.000000+08', '2026-11-18 10:00:00.000000+08', 'ui', 'diagnostics panel: invalid severity') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14162, true);
+INSERT INTO public.sys_i18n VALUES
+	(14163, 'siteFormStale', 'zh-CN', '此表单已失效，未保存提交。请重新加载页面后再提交。', 409, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'presentation', '站点表单发布版本已变更'),
+	(14164, 'siteFormStale', 'en-US', 'This form is no longer current. Nothing was saved. Reload the page and submit again.', 409, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'presentation', '站点表单发布版本已变更') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14165, 'formReceived', 'zh-CN', '已收到你的提交，我们会尽快处理。', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'ui', '站点表单提交成功回执'),
+	(14166, 'formReceived', 'en-US', 'We have received your submission and will process it as soon as possible.', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'ui', '站点表单提交成功回执') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14167, 'regMailQueued', 'zh-CN', '账号已创建。验证邮件已加入发送队列，请留意收件箱。', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'user', '站点注册邮件入队回执'),
+	(14168, 'regMailQueued', 'en-US', 'Your account was created. Your verification email is queued for delivery. Please check your inbox.', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'user', '站点注册邮件入队回执'),
+	(14169, 'regMailRetry', 'zh-CN', '账号已创建，但验证邮件暂未发送。请稍后重新申请验证码。', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'user', '站点注册邮件未入队回执'),
+	(14170, 'regMailRetry', 'en-US', 'Your account was created, but the verification email was not sent. Please request a new code later.', 200, 1, '2026-11-19 00:00:00+00', '2026-11-19 00:00:00+00', 'user', '站点注册邮件未入队回执') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14171, 'returnFiled', 'zh-CN', '退货申请已提交，等待审核。申请单号：{number}；申请退款金额：{amount}（订单币种）。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'order', '访客退货申请回执'),
+	(14172, 'returnFiled', 'en-US', 'Return request submitted for review. Request: {number}; requested refund: {amount} (in the order currency).', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'order', '访客退货申请回执') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14173, 'firstPage', 'zh-CN', '创建第一页', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'page', '新建工程后进入第一页表单'),
+	(14174, 'firstPage', 'en-US', 'Create first page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'page', '新建工程后进入第一页表单'),
+	(14175, 'editNewPage', 'zh-CN', '编辑刚建的页面', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'page', '新建页面后进入对应工作台'),
+	(14176, 'editNewPage', 'en-US', 'Edit the new page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'page', '新建页面后进入对应工作台') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14177, 'formInbox', 'zh-CN', '表单收件', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '运营表单收件入口'),
+	(14178, 'formInbox', 'en-US', 'Form submissions', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '运营表单收件入口'),
+	(14179, 'formInstance', 'zh-CN', '发布表单实例', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '发布表单实例筛选'),
+	(14180, 'formInstance', 'en-US', 'Published form instance', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '发布表单实例筛选'),
+	(14181, 'formReceivedAt', 'zh-CN', '收件时间', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '表单提交时间'),
+	(14182, 'formReceivedAt', 'en-US', 'Received at', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '表单提交时间'),
+	(14183, 'formAnswers', 'zh-CN', '提交内容', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '提交的字段及值'),
+	(14184, 'formAnswers', 'en-US', 'Submitted fields', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '提交的字段及值'),
+	(14185, 'formNoneOnPage', 'zh-CN', '此发布页面没有表单', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '发布页面无表单'),
+	(14186, 'formNoneOnPage', 'en-US', 'This published page has no forms', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '发布页面无表单'),
+	(14187, 'formInboxEmpty', 'zh-CN', '此表单尚未收到提交', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '表单空收件箱'),
+	(14188, 'formInboxEmpty', 'en-US', 'No submissions for this form yet', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '表单空收件箱') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14189, 'artCoverAlt', 'zh-CN', '封面替代文字', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章封面替代文字标签'),
+	(14190, 'artCoverAlt', 'en-US', 'Cover alternative text', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章封面替代文字标签'),
+	(14191, 'artCoverUse', 'zh-CN', '文章详情是否显示封面及替代文字，取决于详情模板的绑定。复制为独立页面会带上已保存的封面和替代文字。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '封面与替代文字去向提示'),
+	(14192, 'artCoverUse', 'en-US', 'Whether the article detail page shows the cover and its alternative text depends on the detail template binding. Copying to a standalone page carries the saved cover and alternative text.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '封面与替代文字去向提示'),
+	(14193, 'artOpenMedia', 'zh-CN', '打开媒体库上传图片（新标签页）', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章封面媒体库入口'),
+	(14194, 'artOpenMedia', 'en-US', 'Open the media library to upload an image (new tab)', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章封面媒体库入口'),
+	(14195, 'artSourceDetail', 'zh-CN', '原文章详情页', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章发布卡标题'),
+	(14196, 'artSourceDetail', 'en-US', 'Original article detail page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章发布卡标题'),
+	(14197, 'artShowSite', 'zh-CN', '查看该工程的发布状态', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '切换工程查看发布状态'),
+	(14198, 'artShowSite', 'en-US', 'View this project’s publishing status', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '切换工程查看发布状态'),
+	(14199, 'artNotLive', 'zh-CN', '原文章详情页尚未发布。独立页面有自己的草稿和公开地址。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情页未发布说明'),
+	(14200, 'artNotLive', 'en-US', 'The original article detail page is not published yet. A standalone page has its own draft and public URL.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情页未发布说明'),
+	(14201, 'artRetryDetail', 'zh-CN', '已有详情实例，但还没有可访问的产物。请重新发布。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情实例待重建'),
+	(14202, 'artRetryDetail', 'en-US', 'A detail instance exists but no accessible artifact yet. Publish again.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情实例待重建'),
+	(14203, 'artNoDetail', 'zh-CN', '这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '缺文章详情模板提示'),
+	(14204, 'artNoDetail', 'en-US', 'This project has no usable article detail template. You can explicitly copy it as a standalone page below; this does not publish the original article.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '缺文章详情模板提示'),
+	(14205, 'artMakeCopy', 'zh-CN', '复制为独立页面', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章转独立页面入口'),
+	(14206, 'artMakeCopy', 'en-US', 'Copy as standalone page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章转独立页面入口'),
+	(14207, 'artPickSite', 'zh-CN', '先到页面管理创建工程', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '无工程时引导创建'),
+	(14208, 'artPickSite', 'en-US', 'Create a project in Pages first', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '无工程时引导创建'),
+	(14209, 'artCopyMode', 'zh-CN', '将已保存的标题、封面（含替代文字）和正文复制为页面草稿。请在工作台单独发布；以后修改任一方都不会同步到另一方。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '复制为独立页面语义'),
+	(14210, 'artCopyMode', 'en-US', 'Copies the saved title, cover (including alternative text) and body into a page draft. Publish it separately in the workbench; later edits on either side do not sync to the other.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '复制为独立页面语义'),
+	(14211, 'pageHeadingLink', 'zh-CN', '选择本页标题', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '按本页可见标题选择跳转目标'),
+	(14212, 'pageHeadingLink', 'en-US', 'Choose a heading on this page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '按本页可见标题选择跳转目标') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14212, true);

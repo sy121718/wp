@@ -34,8 +34,14 @@ func BuildView(p *Props, _, _ string) View {
 	v.ApplyI18n(nil)
 	return v
 }
+
+// DeclareFeatures 登记账号表单实际输出的交互特征，供发布时按需装配资产。
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	attrs = []string{"data-component-instance", "data-component-part", "data-user-form", "data-site-read", "data-site-view", "data-write"}
+	attrs = []string{
+		"data-component-instance", "data-component-part", "data-user-form", "data-site-read", "data-site-view",
+		"data-user-flow", "data-user-result", "data-write", "data-write-session", "data-write-status",
+		"hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable",
+	}
 	if v.HasAuthenticatedAction {
 		attrs = append(attrs, "data-component-action")
 	}

@@ -17,6 +17,7 @@ func uiSrcForTest() map[string]string {
 		"site-actions.js": "/* site-actions */",
 		"site-data.js":    "/* site-data */",
 		"site-product.js": "/* site-product */",
+		"site-user.js":    "/* site-user */",
 		"requires_js.js":  "/* requires_js */",
 		"write-base.js":   "/* write-base */",
 		"htmx-bridge.js":  "/* htmx-bridge */",
@@ -115,7 +116,7 @@ func uiScriptForTest(t *testing.T, content string, sources map[string]string) st
 }
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
-	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "write-base.js", "htmx-bridge.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
+	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "write-base.js", "site-user.js", "site-commerce.js", "site-orders.js", "htmx-bridge.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
 	got := UIAssetFiles()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("资源清单 = %v", got)
@@ -275,6 +276,43 @@ func TestWriteAssetsRequireHTMLBaseAndHtmxInOrder(t *testing.T) {
 	}
 }
 
+func TestSiteUserScriptOnlyInAccountArtifact(t *testing.T) {
+	set, sources := frontendComponentSet(t), realUISources(t)
+	for _, tc := range []struct {
+		name, nodes string
+		account     bool
+	}{
+		{"账号组件", `[{"id":"auth","type":"core.userForms","props":{"mode":"login"}}]`, true},
+		{"普通访客表单", `[{"id":"contact","type":"core.form","props":{"fields":[{"name":"email","label":"邮箱","type":"email"}]}}]`, false},
+		{"普通正文", `[{"id":"headline","type":"core.heading","props":{"text":"data-user-form 是示例文字"}}]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			compiled, err := Compile(frontendPage(t, tc.nodes), WithComponentSet(set), WithCompileMode(CompileModePublish), WithUIStyle(templates.UICSS()), WithUISources(sources))
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := RenderDocument(compiled)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.account {
+				if strings.Contains(out, sources["site-user.js"]) {
+					t.Fatal("无账号组件的页面不应包含账号脚本")
+				}
+				return
+			}
+			previous := -1
+			for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "write-base.js", "site-user.js"} {
+				position := strings.Index(out, sources[file])
+				if position <= previous || strings.Count(out, sources[file]) != 1 {
+					t.Fatalf("账号产物依赖缺失、重复或顺序错误：%s", file)
+				}
+				previous = position
+			}
+		})
+	}
+}
+
 func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 	// 公共 UI 属主在 pkg/view/ui；应用侧不再保留副本。
 	entry, err := os.ReadFile("../../pkg/view/ui/templates/partials/ui_scripts.html")
@@ -294,8 +332,16 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 				t.Fatalf("构建出口不得登记依赖已退役 JSON UI 接口的脚本：%s (%s)", name, retired)
 			}
 		}
-		if strings.Count(string(entry), `/static/js/ui/`+name+`"`) != 1 {
-			t.Fatalf("双出口必须共享同一份源且运行时只加载一次：%s", name)
+		count := strings.Count(string(entry), `/static/js/ui/`+name+`"`)
+		switch name {
+		case "site-user.js", "site-commerce.js", "site-orders.js":
+			if count != 0 {
+				t.Fatalf("访客专用脚本不得放进无条件执行的控制面入口：%s", name)
+			}
+		default:
+			if count != 1 {
+				t.Fatalf("双出口必须共享同一份源且运行时只加载一次：%s", name)
+			}
 		}
 	}
 }

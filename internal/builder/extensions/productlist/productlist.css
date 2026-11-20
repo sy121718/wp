@@ -134,7 +134,7 @@
   color: var(--sky-c-text-mute, #6b7280);
 }
 
-& .sky-product-list-pager {
+& .sky-product-list-pager:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -466,14 +466,13 @@
   pointer-events: none;
 }
 
-/* 半选：子树里选了一部分 —— 原生 indeterminate 需要 JS，这里用行文字主色
-   + 框内横线（画在包层的 ::before 上）表达。 */
-& .sky-product-list-node-label[aria-checked="partial"] .sky-product-list-node-box {
+/* 半选同时标记在树节点和原生复选框上。 */
+& .sky-product-list-node-label[aria-checked="mixed"] .sky-product-list-node-box {
   border-color: var(--sky-c-primary, #2563eb);
 }
 
 /* 单选（data-multi=off）：不渲染勾选框，选中项用浅底 + 主色文字表达。 */
-& [data-multi="off"] .sky-product-list-node-label[aria-checked="all"] {
+& [data-multi="off"] .sky-product-list-node-label[aria-checked="true"] {
   background: var(--sky-c-primary-weak, rgba(37,99,235,0.08));
 }
 

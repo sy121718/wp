@@ -143,7 +143,8 @@ type FilterSection struct {
 type TreeItem struct {
 	Option ControlOption
 
-	ID string
+	ID      string
+	Subtree string
 
 	Depth int
 
@@ -190,7 +191,9 @@ func buildFilterTree(options []core.CollectionFilterChoice, selected map[string]
 	var walk func(opt core.CollectionFilterChoice, depth int, seen map[string]bool) (allSel, anySel bool)
 	walk = func(opt core.CollectionFilterChoice, depth int, seen map[string]bool) (allSel, anySel bool) {
 		idx := len(out)
-		out = append(out, TreeItem{Option: opts[opt.ID], ID: opt.ID, Depth: depth})
+		// 交互时用同一棵真实子树切换，不从构建时的筛选差集反推节点身份。
+		subtree := append([]string{opt.ID}, collectSubtree(opt.ID, childrenOf)...)
+		out = append(out, TreeItem{Option: opts[opt.ID], ID: opt.ID, Subtree: strings.Join(subtree, ","), Depth: depth})
 		kids, hasKids := children[opt.ID]
 
 		if depth >= maxFilterTreeDepth {
@@ -273,7 +276,7 @@ func buildFilterTree(options []core.CollectionFilterChoice, selected map[string]
 				drop = 0
 			}
 		} else {
-			drop = out[i].Depth + 1
+			drop = out[i].Depth
 		}
 		if drop > 0 {
 			out[i].CloseTags += strings.Repeat("</ul></details></li>", drop)
@@ -547,10 +550,7 @@ func priceSliderVisible(p *Props, ranges []string) bool {
 	if !PriceSliderEnabled(p) {
 		return false
 	}
-	if strings.TrimSpace(p.PriceSlider) == "on" {
-		return true
-	}
-	return len(ranges) > 0
+	return len(ranges) > 0 || (p != nil && (p.PriceSlider == "on" || p.PriceBounds != "" || p.FilterMinPrice != "" || p.FilterMaxPrice != ""))
 }
 
 func currentPriceFilter(p *Props) (min, max *float64) {

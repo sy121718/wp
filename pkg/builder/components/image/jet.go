@@ -34,7 +34,8 @@ type View struct {
 
 	IsLightbox bool
 
-	CloseIcon string
+	CloseIcon  string
+	CloseLabel string
 
 	IsLink bool
 
@@ -44,16 +45,11 @@ type View struct {
 
 	RelNofollow bool
 
-	LinkID string
-
-	ImgID string
-
-	NodeID string
-
 	Caption string
 }
 
-func BuildView(node *core.Node, p *Props, class, customID string, content core.ContentResolver, defaults core.ImageDefaults, probe func(string) []core.AssetVariant, siteLink func(string) string) (View, error) {
+// BuildView 解析图片内容与显示选项，页面锚点及灯箱身份由 Jet 输出。
+func BuildView(p *Props, class string, content core.ContentResolver, defaults core.ImageDefaults, probe func(string) []core.AssetVariant, siteLink func(string) string) (View, error) {
 
 	src := upload.StorageURL(p.Src)
 	if p.Binding != nil && p.Binding.Field != "" {
@@ -92,7 +88,6 @@ func BuildView(node *core.Node, p *Props, class, customID string, content core.C
 		Skeleton:  attrs.Skeleton,
 		FetchHigh: fp.High,
 		FetchLow:  fp.Low,
-		NodeID:    node.ID,
 		Caption:   p.Caption,
 	}
 
@@ -121,14 +116,10 @@ func BuildView(node *core.Node, p *Props, class, customID string, content core.C
 		v.Link = core.SiteLinkOrSame(siteLink, p.Link)
 		v.TargetBlank = p.LinkTarget == "blank"
 		v.RelNofollow = p.LinkRel == "nofollow"
-		v.LinkID = customID
-	default:
-
-		v.ImgID = customID
 	}
 
 	if v.IsLightbox {
-		if svg, ok := core.IconSVGClass("close", "sky-lightbox-close-icon"); ok {
+		if svg, ok := core.IconSVGClass("x", "sky-lightbox-close-icon"); ok {
 			v.CloseIcon = svg
 		}
 	}

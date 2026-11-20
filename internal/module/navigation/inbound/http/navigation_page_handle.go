@@ -88,9 +88,12 @@ func (h *navigationPageHandle) renderNavigationEdit(c *gin.Context, echo navigat
 
 	data := &navigationdto.NavigationEditFormResp{
 		NavEditEcho:        echo,
-		NavEditError:       response.MsgText(c, errMsg),
 		NavEditPanelAvail:  panelAvail,
 		NavEditPanelBlocks: blocks,
+	}
+	// 正常打开抽屉没有错误事实，不应触发缺词兜底。
+	if !errMsg.Empty() {
+		data.NavEditError = response.MsgText(c, errMsg)
 	}
 
 	token, err := builtin.GetCSRFToken(c)

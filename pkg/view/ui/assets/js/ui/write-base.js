@@ -114,7 +114,7 @@
         if (!state.write) return;
         var eventTarget = state.owner.isConnected ? state.owner : document;
         eventTarget.dispatchEvent(new CustomEvent('write:success', {
-            bubbles: true, detail: { requestBody: state.requestBody }
+            bubbles: true, detail: state.successDetail || {}
         }));
         var close = attr(state, 'data-write-close');
         if (close) {
@@ -179,11 +179,14 @@
                 ctx.request.body = JSON.stringify(payload);
                 ctx.request.headers['Content-Type'] = 'application/json';
             }
-            // 成功确认必须对应发出的值，不得在响应到达后重新读取仍可编辑的表单。
-            // 字符串快照不会随 DOM 或 URLSearchParams 后续变化；multipart 不复制文件。
-            var body = ctx.request.body;
-            state.requestBody = body instanceof URLSearchParams ? body.toString() :
-                typeof body === 'string' ? body : undefined;
+            // 后台成功确认按提交时的值比对，multipart 不复制文件；访客只通知成功，不留正文快照。
+            if (state.write && !state.visitor) {
+                var body = ctx.request.body;
+                state.successDetail = {
+                    requestBody: body instanceof URLSearchParams ? body.toString() :
+                        typeof body === 'string' ? body : undefined
+                };
+            }
             if (ctx.request.timeout == null && !htmx.config.defaultTimeout) ctx.request.timeout = 30000;
             state.started = true;
             active.set(state.owner, (active.get(state.owner) || 0) + 1);

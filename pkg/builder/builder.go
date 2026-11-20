@@ -16,6 +16,7 @@ import (
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/publish"
 )
 
 type Page struct {
@@ -96,6 +97,7 @@ type compileConfig struct {
 	navigation  core.NavigationResolver
 	projectID   string
 	currentPath string
+	forms       *publish.FormRecorder
 
 	usage core.UsageRecorder
 
@@ -205,6 +207,11 @@ func WithProjectID(projectID string) CompileOption {
 
 func WithAssetProbe(fn func(string) []core.AssetVariant) CompileOption {
 	return func(c *compileConfig) { c.assetProbe = fn }
+}
+
+// WithFormRecorder 将表单契约登记到本次发布产物，预览模式不使用它。
+func WithFormRecorder(forms *publish.FormRecorder) CompileOption {
+	return func(c *compileConfig) { c.forms = forms }
 }
 
 func WithCurrentPath(path string) CompileOption {
@@ -456,6 +463,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		AssetProbe:       newAssetProbeMemo(cfg.assetProbe),
 		Features:         features,
 		CanvasSlotFrames: cfg.canvasSlotFrames,
+	}
+	if cfg.mode == CompileModePublish {
+		ctx.Forms = cfg.forms
 	}
 	ctx.Block = snapshotBlockReads(ctx.Block)
 	ctx.SetUsageRecorder(cfg.usage)

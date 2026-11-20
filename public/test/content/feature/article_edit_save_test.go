@@ -14,6 +14,8 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
 
@@ -73,5 +75,53 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	old, err := svc.Get(req.Context(), &contentdto.GetReq{ID: id})
 	if err != nil || old.Data["title"] != "旧标题" {
 		t.Fatalf("失败后旧文章应保持不变: item=%+v err=%v", old, err)
+	}
+}
+
+func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	svc := contentservice.NewService(db, nil, nil)
+	id := uuid.NewString()
+	if err := db.Exec(`INSERT INTO contents (id, entity_type, slug, revision, data, create_time, update_time) VALUES (?, 'article', 'alt-post', 1, ?::jsonb, now(), now())`, id, `{"title":"原标题"}`).Error; err != nil {
+		t.Fatalf("插入文章失败: %v", err)
+	}
+	gin.SetMode(gin.TestMode)
+	e := gin.New()
+	e.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	// 与生产路由一致：统一失败/成功出口由装配方注册，路由声明 HTMLFragment。
+	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	h := contenthttp.NewArticlePageHandle(svc, nil, nil, nil, nil)
+	e.POST("/admin/articles/update", pageview.HTMLFragment, h.ArticleUpdate)
+	e.GET("/admin/articles/edit", h.ArticleEditPage)
+
+	posted := url.Values{
+		"id": {id}, "title": {"原标题"}, "body": {"<p>正文</p>"},
+		"featuredImage":    {"/storage/image/cover.webp"},
+		"featuredImageAlt": {"访客看到的图注"},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/admin/articles/update", strings.NewReader(posted.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("保存失败: %d %s", rec.Code, rec.Body.String())
+	}
+	saved, err := svc.Get(req.Context(), &contentdto.GetReq{ID: id})
+	if err != nil || saved.Data["featuredImageAlt"] != "访客看到的图注" {
+		t.Fatalf("封面替代文字应随文章保存: item=%+v err=%v", saved, err)
+	}
+
+	edit := httptest.NewRecorder()
+	e.ServeHTTP(edit, httptest.NewRequest(http.MethodGet, "/admin/articles/edit?id="+id, nil))
+	if edit.Code != http.StatusOK {
+		t.Fatalf("重开编辑页失败: %d", edit.Code)
+	}
+	if body := edit.Body.String(); !strings.Contains(body, `name="featuredImageAlt"`) || !strings.Contains(body, `value="访客看到的图注"`) {
+		t.Fatalf("重开编辑页应回填已保存的替代文字")
 	}
 }

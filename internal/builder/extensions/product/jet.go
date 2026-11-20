@@ -25,7 +25,8 @@ type Image struct {
 }
 
 type View struct {
-	HasInfo bool
+	ProjectID string
+	HasInfo   bool
 
 	TitleTag string
 
@@ -115,8 +116,12 @@ type OptionGroup struct {
 	Values []OptionValue
 }
 
+// VariantChoice 是已启用 SKU 对应的一对稳定维度键和值键，展示文案不参与匹配。
+type VariantChoice struct{ Group, Value string }
+
 type VariantOption struct {
-	ID string
+	ID      string
+	Choices []VariantChoice
 
 	SKUCode string
 
@@ -167,7 +172,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string, s
 		return View{}, fmt.Errorf("%w，无法解析商品字段（数据源 %s）", core.ErrContentResolverRequired, source)
 	}
 
-	view := View{TitleTag: effectiveTitleTag(p), Currency: effectiveCurrency(p), StockNote: textFallbackStockNote}
+	view := View{ProjectID: strings.TrimSpace(projectID), TitleTag: effectiveTitleTag(p), Currency: effectiveCurrency(p), StockNote: textFallbackStockNote}
 
 	categoryPrefix := localizePrefix(p.CategoryLinkPrefix, defaultCategoryLinkPrefix, siteLink)
 	brandPrefix := localizePrefix(p.BrandLinkPrefix, defaultBrandLinkPrefix, siteLink)
@@ -312,10 +317,11 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 	out := make([]VariantOption, 0, len(rows))
 	for _, r := range rows {
 
-		if !r.Enabled {
+		if !r.Enabled || strings.TrimSpace(r.ID) == "" || (len(groups) > 0 && len(r.Options) != len(groups)) {
 			continue
 		}
 		parts := make([]string, 0, len(groups))
+		choices := make([]VariantChoice, 0, len(groups))
 		complete := true
 		for _, g := range groups {
 			key, ok := r.Options[g.Key]
@@ -333,12 +339,14 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 				name = g.Key
 			}
 			parts = append(parts, name+" "+label)
+			choices = append(choices, VariantChoice{Group: g.Key, Value: key})
 		}
 		if !complete {
 			continue
 		}
 		row := VariantOption{
 			ID:      r.ID,
+			Choices: choices,
 			SKUCode: r.SKU, Labels: strings.Join(parts, " · "),
 			Price: currency + r.Price,
 		}
@@ -525,5 +533,5 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 			return []string{"data-site-read", "data-site-product"}, nil
 		}
 	}
-	return nil, nil
+	return []string{"data-site-product"}, nil
 }

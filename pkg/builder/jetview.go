@@ -12,6 +12,7 @@ import (
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/logger"
+	"go_wp/pkg/publish"
 
 	accordionPkg "go_wp/pkg/builder/components/accordion"
 	badgePkg "go_wp/pkg/builder/components/badge"
@@ -85,6 +86,10 @@ func NodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 			view, err = incompleteViewOf(node, topLevel, ctx), nil
 		}
 		if err == nil && view != nil {
+			view.NodeID = ctx.DOMID(node.ID)
+			if !ctx.PrimaryCopy() {
+				view.CustomID = ""
+			}
 			bindNodeRenderFailure(node, view, ctx)
 		}
 	}()
@@ -281,7 +286,16 @@ func containerViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*
 
 	containerPkg.CompileCSS(node.ID, &p, ctx.CSS)
 
-	view := containerPkg.BuildView(node, &p)
+	view := containerPkg.BuildView(&p)
+	if p.Position.Type == "drawer" {
+		view.IsDrawer = true
+		view.DrawerSide = p.Position.DrawerSide
+		view.DrawerOverlay = p.Position.DrawerOverlay
+		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+		if ctx.PrimaryCopy() {
+			view.DrawerTriggerID = p.Position.DrawerTriggerID
+		}
+	}
 	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{
@@ -298,6 +312,7 @@ func containerViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*
 		ShapeTop:    view.ShapeTop,
 		ShapeBottom: view.ShapeBottom,
 		BgSlides:    view.BgSlides,
+		V:           view,
 	}, nil
 }
 
@@ -326,11 +341,14 @@ func imageViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core
 
 	imagePkg.CompileCSS(node.ID, &p, ctx.CSS)
 
-	view, err := imagePkg.BuildView(node, &p, classStr, customID, ctx.Content, ctx.ImageDefaults, ctx.AssetProbe, ctx.ResolveSiteLink)
+	view, err := imagePkg.BuildView(&p, classStr, ctx.Content, ctx.ImageDefaults, ctx.AssetProbe, ctx.ResolveSiteLink)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 
+	if view.IsLightbox {
+		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+	}
 	if view.Skeleton {
 		view.Class = core.ImageSkeletonClass(classStr, true)
 		core.AddImageSkeletonCSS(ctx.CSS)
@@ -414,7 +432,32 @@ func ratingViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*cor
 
 func formViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	return core.AtomViewOf(node, topLevel, ctx, formPkg.Type, "form", formPkg.CompileCSS, func(p *formPkg.Props) formPkg.View {
-		return formPkg.BuildView(p, node.ID, ctx.CurrentPath, ctx.ProjectID)
+		v := formPkg.BuildView(p, ctx.DOMID(node.ID), ctx.CurrentPath, ctx.ProjectID)
+		if forms := ctx.Forms; forms != nil {
+			v.PagePath = forms.Path()
+			v.FormContract = func() string {
+				fields := make([]publish.FormField, 0, len(v.Fields))
+				for _, f := range v.Fields {
+					if f.Type == formPkg.FieldHeading {
+						continue
+					}
+					d := publish.FormField{Name: f.Name, Required: f.Required, MaxLength: f.MaxLength, ShowIfField: f.ShowIfField, ShowIfValue: f.ShowIfValue}
+					if f.Type == formPkg.FieldSelect || f.Type == formPkg.FieldRadio {
+						d.Options = make([]string, 0, len(f.Options))
+						for _, opt := range f.Options {
+							d.Options = append(d.Options, opt.Value)
+						}
+					}
+					fields = append(fields, d)
+				}
+				key, err := forms.Record(ctx.ProjectID, node.ID, node.Props, fields)
+				if err != nil {
+					panic(err) // 由节点模板的严格发布错误出口终止编译。
+				}
+				return key
+			}
+		}
+		return v
 	})
 }
 
@@ -458,7 +501,7 @@ func galleryViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*co
 	classes := []string{core.NodeClass(node.ID)}
 	classes = append(classes, extraClasses...)
 
-	view, err := galleryPkg.BuildView(node.ID, &p, ctx.Content, ctx.ResolveSiteLink)
+	view, err := galleryPkg.BuildView(ctx.DOMID(node.ID), &p, ctx.Content, ctx.ResolveSiteLink)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
@@ -508,7 +551,7 @@ func sliderViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*cor
 	}
 
 	sliderPkg.CompileCSS(node.ID, &p, ctx.CSS)
-	view := sliderPkg.BuildView(node, &p)
+	view := sliderPkg.BuildView(ctx.DOMID(node.ID), len(node.Children), &p)
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
@@ -567,7 +610,7 @@ func tabsViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	classes, customID := core.AdvancedClasses(node, &p, ctx)
 	tabsPkg.CompileCSS(node.ID, &p, ctx.CSS)
-	view := tabsPkg.BuildView(node, &p)
+	view := tabsPkg.BuildView(ctx.DOMID(node.ID), &p)
 
 	return &core.NodeView{
 		Type:     tabsPkg.Type,
@@ -624,18 +667,22 @@ func marqueeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*co
 		}
 	}
 
-	children := make([]*core.NodeView, 0, len(node.Children))
-	for _, child := range node.Children {
-		cv, err := NodeViewOf(child, false, ctx)
-		if err != nil {
-			return nil, err
+	view := marqueePkg.View{PauseOnHover: p.PauseOnHover}
+	for index := range 2 {
+		trackCtx := ctx.RepeatedCopy(node, index)
+		var track []*core.NodeView
+		for _, child := range node.Children {
+			cv, err := NodeViewOf(child, false, &trackCtx)
+			if err != nil {
+				return nil, err
+			}
+			track = append(track, cv)
 		}
-		children = append(children, cv)
+		view.Tracks = append(view.Tracks, track)
 	}
 
 	classes, customID := core.AdvancedClasses(node, &p, ctx)
 	marqueePkg.CompileCSS(node.ID, &p, ctx.CSS)
-	view := marqueePkg.BuildView(&p)
 
 	return &core.NodeView{
 		Type:     marqueePkg.Type,
@@ -645,7 +692,6 @@ func marqueeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*co
 		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
-		Children: children,
 		V:        view,
 	}, nil
 }

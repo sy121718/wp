@@ -197,38 +197,49 @@
 }
 @endif
 
-/* 抽屉：fixed + 移出视口，:target 滑入（触发协议 href="#sky-drawer-<id>"，零 JS）。 */
+/* 使用现有原生 dialog 基座承载焦点、Esc 和遮罩；容器保留作者布局，不克隆子节点。 */
 @if posDrawer
+@global .sky-container-dialog {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+}
+@global .sky-container-dialog::backdrop {
+  background: transparent;
+}
+@global .sky-container-dialog[data-drawer-overlay]::backdrop {
+  background: rgba(16,20,26,.4);
+}
+@global :where(.sky-container-dialog > :first-child) {
+  background-color: var(--sky-c-surface, #fff);
+}
 & {
-  position: fixed;
-  transition: transform 0.3s ease;
-  z-index: 900;
-  /* 抽屉宽度不写死（审计 UI-015 的多端硬规则）：窄视口下按视口收口，
-     否则 fixed 定位的抽屉会横向溢出（min() 让「设计宽度」成为上限而不是定值）。 */
+  position: absolute;
+  overflow: auto;
   @if drawerLeft
   left: 0;
   top: 0;
   bottom: 0;
   width: min(100%, 300px);
-  transform: translateX(-100%);
   @endif
   @if drawerRight
   right: 0;
   top: 0;
   bottom: 0;
   width: min(100%, 300px);
-  transform: translateX(100%);
   @endif
   @if drawerBottom
   left: 0;
   right: 0;
   bottom: 0;
-  transform: translateY(100%);
+  max-height: 100%;
   @endif
-}
-
-&:target {
-  transform: none;
 }
 @endif
 

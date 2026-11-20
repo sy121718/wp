@@ -93,6 +93,43 @@ func TestRequestRateLimitInstancesAreIndependent(t *testing.T) {
 	}
 }
 
+func TestOperationRateLimitSharesOnlySameClientMethodAndInstance(t *testing.T) {
+	engine := gin.New()
+	ok := func(c *gin.Context) {
+		if c.Request.URL.Path != c.FullPath() {
+			t.Fatalf("限流不得改变业务处理器获取的路径：%s", c.Request.URL.Path)
+		}
+		c.Status(http.StatusNoContent)
+	}
+	operation := OperationRateLimitMiddleware(2, time.Hour)
+	engine.POST("/save", operation, ok)
+	engine.POST("/ui/save", operation, ok)
+	engine.PUT("/save", operation, ok)
+	engine.POST("/publish", OperationRateLimitMiddleware(2, time.Hour), ok)
+	ordinary := RequestRateLimitMiddleware(2, time.Hour)
+	engine.POST("/first", ordinary, ok)
+	engine.POST("/second", ordinary, ok)
+
+	// 用成功请求的剩余配额核对分桶；同一客户端更换连接端口不算另一份配额。
+	for _, tc := range []struct{ method, path, peer, remaining string }{
+		{http.MethodPost, "/save", "192.0.2.1:1000", "1"},
+		{http.MethodPost, "/ui/save", "192.0.2.1:1001", "0"},
+		{http.MethodPut, "/save", "192.0.2.1:1000", "1"},
+		{http.MethodPost, "/save", "192.0.2.2:1000", "1"},
+		{http.MethodPost, "/publish", "192.0.2.1:1000", "1"},
+		{http.MethodPost, "/first", "192.0.2.1:1000", "1"},
+		{http.MethodPost, "/second", "192.0.2.1:1000", "1"},
+	} {
+		req := httptest.NewRequest(tc.method, tc.path, nil)
+		req.RemoteAddr = tc.peer
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		if got := rec.Header().Get("RateLimit-Remaining"); rec.Code != http.StatusNoContent || got != tc.remaining {
+			t.Fatalf("%s %s (%s): status=%d remaining=%q, want 204/%s", tc.method, tc.path, tc.peer, rec.Code, got, tc.remaining)
+		}
+	}
+}
+
 func TestRequestRateLimitSkipsInvalidParams(t *testing.T) {
 	engine := gin.New()
 	engine.GET("/api/demo", RequestRateLimitMiddleware(0, time.Minute), func(c *gin.Context) {

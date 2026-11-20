@@ -1,5 +1,10 @@
 package cartdto
 
+// CartChangedResp 是购物车变化的访客片段数据：Receipt 决定回执文案。
+type CartChangedResp struct {
+	Receipt string
+}
+
 type CartItem struct {
 	VariantID    string `json:"variantId"`
 	ProductID    string `json:"productId"`

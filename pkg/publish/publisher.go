@@ -78,6 +78,9 @@ type BuildInput struct {
 
 	DocJSON []byte
 
+	// Forms 由发布内核为本次严格编译建立，只登记实际输出的表单。
+	Forms *FormRecorder
+
 	Usage *CompileUsage
 
 	Diagnostics *DiagnosticSink
@@ -734,11 +737,6 @@ func (p *Publisher) compileArtifact(ctx context.Context, in BuildInput) (a *Arti
 	if p.compile == nil {
 		return nil, errors.New("发布内核未注入编译函数（装配缺陷）")
 	}
-	ctx = WithCompileUsage(ctx, in.Usage)
-	html, err := p.compile(ctx, in)
-	if err != nil {
-		return nil, fmt.Errorf("编译失败: %w", err)
-	}
 	m := &Manifest{
 		ManifestSchemaVersion:     ManifestSchemaVersion,
 		PageDocumentSchemaVersion: 1,
@@ -751,19 +749,24 @@ func (p *Publisher) compileArtifact(ctx context.Context, in BuildInput) (a *Arti
 		SourceHash:                SHA256(in.DocJSON),
 		BuildInputHash:            SHA256(in.DocJSON),
 	}
+	in.Forms = m.FormRecorder()
+	if in.Usage == nil {
+		in.Usage = NewCompileUsage()
+	}
+	ctx = WithCompileUsage(ctx, in.Usage)
+	html, err := p.compile(ctx, in)
+	if err != nil {
+		return nil, fmt.Errorf("编译失败: %w", err)
+	}
 
-	if in.Usage != nil {
-		m.SiteLangs = in.Usage.SiteLangs()
-
-		if plan := in.Usage.PublicationPlan(); plan != nil {
-			m.SiteDefaultLang = plan.DefaultLang
-			m.References = plan.References.Clone()
-		}
-
-		if candidates, misses := in.Usage.ContentTranslationMisses(); candidates > 0 || misses > 0 {
-			m.TranslationMisses = &ManifestTranslationMisses{
-				Policy: TranslationPolicyFallback, Candidates: candidates, Misses: misses,
-			}
+	m.SiteLangs = in.Usage.SiteLangs()
+	if plan := in.Usage.PublicationPlan(); plan != nil {
+		m.SiteDefaultLang = plan.DefaultLang
+		m.References = plan.References.Clone()
+	}
+	if candidates, misses := in.Usage.ContentTranslationMisses(); candidates > 0 || misses > 0 {
+		m.TranslationMisses = &ManifestTranslationMisses{
+			Policy: TranslationPolicyFallback, Candidates: candidates, Misses: misses,
 		}
 	}
 	if p.deps != nil {

@@ -55,7 +55,7 @@
   max-width: 100%;
 }
 
-/* 选中态与焦点环都靠兄弟选择器（radio 在 label 之前），零 JS。 */
+/* label 包裹原生 radio 与文字，重复实例不用复用全页 ID。 */
 & .sky-selector-radio:checked + .sky-selector-value {
   border-color: var(--sky-c-primary, #2563eb);
   color: var(--sky-c-primary, #2563eb);
@@ -83,6 +83,8 @@
   border-radius: var(--sky-radius-lg, 8px);
   min-width: 0;
 }
+
+& .sky-selector-variant[hidden] { display: none; }
 
 & .sky-selector-variant-price {
   font-weight: 700;

@@ -11,9 +11,10 @@ import (
 )
 
 type navTestData struct {
-	Classes string
-	NodeID  string
-	V       View
+	CustomID string
+	Classes  string
+	NodeID   string
+	V        View
 }
 
 func renderNavHTML(t *testing.T, v View) string {
@@ -37,7 +38,7 @@ func renderNavHTML(t *testing.T, v View) string {
 }
 
 func TestNavJetSubmenuToggleBindsToParent(t *testing.T) {
-	v := BuildView(&core.Node{ID: "n1"}, &Props{Items: []Item{
+	v := BuildView(&Props{Items: []Item{
 		{Label: "关于", URL: "/about", Children: []Item{
 			{Label: "团队", URL: "/team"},
 			{Label: "联系", URL: "/contact"},
@@ -62,7 +63,7 @@ func TestNavJetSubmenuToggleBindsToParent(t *testing.T) {
 }
 
 func TestNavJetSubmenuToggleOrder(t *testing.T) {
-	v := BuildView(&core.Node{ID: "n1"}, &Props{Items: []Item{
+	v := BuildView(&Props{Items: []Item{
 		{Label: "关于", URL: "/about", Children: []Item{{Label: "团队", URL: "/team"}}},
 	}})
 	html := renderNavHTML(t, v)
@@ -85,7 +86,7 @@ func TestNavJetSubmenuToggleOrder(t *testing.T) {
 }
 
 func TestNavJetSubmenuToggleOnlyOnParents(t *testing.T) {
-	v := BuildView(&core.Node{ID: "n1"}, &Props{Items: []Item{
+	v := BuildView(&Props{Items: []Item{
 		{Label: "首页", URL: "/"},
 		{Label: "关于", URL: "/about", Children: []Item{{Label: "团队", URL: "/team"}}},
 		{Label: "博客", URL: "/blog"},
@@ -104,7 +105,7 @@ func TestNavJetSubmenuToggleOnlyOnParents(t *testing.T) {
 }
 
 func TestNavJetSubmenuToggleIDsUnique(t *testing.T) {
-	v := BuildView(&core.Node{ID: "n1"}, &Props{Items: []Item{
+	v := BuildView(&Props{Items: []Item{
 		{Label: "产品", URL: "/p", Children: []Item{{Label: "甲", URL: "/p/a"}}},
 		{Label: "方案", URL: "/s", Children: []Item{{Label: "乙", URL: "/s/a"}}},
 		{Label: "支持", URL: "/h", Children: []Item{{Label: "丙", URL: "/h/a"}}},
@@ -123,7 +124,7 @@ func TestNavJetSubmenuToggleIDsUnique(t *testing.T) {
 }
 
 func TestNavJetMobileCollapseUntouched(t *testing.T) {
-	v := BuildView(&core.Node{ID: "n1"}, &Props{
+	v := BuildView(&Props{
 		MobileCollapse: true,
 		Items:          []Item{{Label: "首页", URL: "/"}},
 	})

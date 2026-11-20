@@ -6,9 +6,12 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"net/http"
@@ -151,6 +154,9 @@ func TestNavigationEditFragment(t *testing.T) {
 					t.Errorf("片段缺少 %q: %s", want, body)
 				}
 			}
+			if strings.Contains(body, `role="alert"`) || strings.Contains(body, response.InternalFallback) {
+				t.Error("正常导航编辑片段不应显示错误提示")
+			}
 			if strings.Count(body, "data-drawer-fragment") != 1 || strings.Contains(body, "<html") {
 				t.Fatalf("片段根结构异常: %s", body)
 			}
@@ -159,8 +165,8 @@ func TestNavigationEditFragment(t *testing.T) {
 	svc.getErr = errors.New("database private detail")
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/navigations/edit?id=row-1&project=project-1&kind=header", nil))
-	if rec.Code != 500 || strings.Contains(rec.Body.String(), "database private detail") {
-		t.Fatalf("内部错误泄露: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError || rec.Body.String() != response.InternalFallback {
+		t.Fatalf("读取失败应只显示归口文案: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -191,33 +197,50 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 
 func TestNavigationUpdateHTMXRetainsSubmittedValues(t *testing.T) {
 	item := &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "库中标题", Path: "/saved", Target: "self", UpdatedAt: "new-token"}
-	svc := &editNavigationStub{item: item, updateErr: errors.New("database private detail")}
+	svc := &editNavigationStub{item: item}
 	h := NewNavigationPageHandle(svc, nil, nil)
 	r := editRouter(t, h)
-	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}, "title": {"我写的标题"}, "path": {"/submitted"}, "target": {"blank"}, "expectedUpdatedAt": {"old-token"}}
+	const staleText = "该菜单项已被其他窗口修改，请刷新后重试"
+	i18n.InjectForTest(map[string]map[string]string{navigationenums.ErrStaleVersion: {"zh-CN": staleText}}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	values := url.Values{"projectId": {"project-1"}, "kind": {"header"}, "title": {"我写的标题"}, "path": {"/submitted"}, "target": {"blank"}, "expectedUpdatedAt": {"old-token"}}
 	request := func(hx bool) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 
 		req := httptest.NewRequest(http.MethodPost, "/admin/navigations/update?project=project-1&kind=header&menu=row-1", strings.NewReader(values.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Accept-Language", "zh-CN")
 		if hx {
 			req.Header.Set("HX-Request", "true")
 		}
 		r.ServeHTTP(rec, req)
 		return rec
 	}
-	rec := request(true)
-	if rec.Code != 200 {
-		t.Fatalf("失败响应: %d %v", rec.Code, rec.Header())
-	}
-	for _, want := range []string{`data-drawer-fragment`, `name="csrf_token" value="`, `value="我写的标题"`, `value="/submitted"`, `value="old-token"`, `value="blank"`, `role="alert"`} {
-		if !strings.Contains(rec.Body.String(), want) {
-			t.Errorf("失败回填缺少 %q: %s", want, rec.Body.String())
+	assertFailure := func(message string) {
+		t.Helper()
+		rec := request(true)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("失败响应: %d %v", rec.Code, rec.Header())
+		}
+		body := rec.Body.String()
+		for _, want := range []string{`data-drawer-fragment`, `name="csrf_token" value="`, `value="我写的标题"`, `value="/submitted"`, `value="old-token"`, `value="blank" selected`, `role="alert"`, message} {
+			if !strings.Contains(body, want) {
+				t.Errorf("失败回填缺少 %q: %s", want, body)
+			}
+		}
+		if strings.Contains(body, "database private detail") || strings.Contains(body, "库中标题") {
+			t.Fatalf("失败响应泄露内部错误或覆盖提交值: %s", body)
 		}
 	}
-	if strings.Contains(rec.Body.String(), "database private detail") || strings.Contains(rec.Body.String(), "库中标题") {
-		t.Fatalf("失败响应错误或覆盖提交值: %s", rec.Body.String())
+	assertFailure("参数错误")
+	if svc.lastUpdate != nil {
+		t.Fatal("缺少菜单项 ID 时不应调用更新服务")
 	}
+	values.Set("id", item.ID)
+	svc.updateErr = navigationenums.ErrDetail(navigationenums.ErrStaleVersion, "首页")
+	assertFailure(staleText + "：首页")
+	svc.updateErr = errors.New("database private detail")
+	assertFailure(navigationInternalFallback)
 	if svc.lastUpdate == nil || svc.lastUpdate.ExpectedUpdatedAt == nil || *svc.lastUpdate.ExpectedUpdatedAt != "old-token" {
 		t.Fatalf("乐观锁未传递: %+v", svc.lastUpdate)
 	}

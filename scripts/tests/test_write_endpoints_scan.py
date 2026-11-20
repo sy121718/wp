@@ -12,13 +12,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class EndpointTest(unittest.TestCase):
-    def scan(self, source, routes, exit_code=0):
+    def scan(self, source, routes, exit_code=0, directory='internal/templates/site'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'scripts').mkdir()
             shutil.copy2(ROOT / 'scripts/check-write-endpoints.sh', root / 'scripts/check-write-endpoints.sh')
-            templates = root / 'internal/templates/site'
-            templates.mkdir(parents=True)
+            for path in ('internal/templates', 'internal/builder/extensions'):
+                (root / path).mkdir(parents=True)
+            templates = root / directory
+            templates.mkdir(parents=True, exist_ok=True)
             (templates / 'page.html').write_text(source, encoding='utf-8')
             binary = root / 'bin'
             binary.mkdir()
@@ -56,6 +58,12 @@ class EndpointTest(unittest.TestCase):
         result = self.scan('<form hx-post="/api/missing">', ['POST /api/other'])
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('/api/missing', result.stderr)
+
+    def test_app_component_requires_registered_route(self):
+        result = self.scan('<form hx-post="/api/site/user/ui/login">', ['POST /api/site/user/login'],
+                           directory='internal/builder/extensions/userforms')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('POST /api/site/user/ui/login 没有注册', result.stderr)
 
     def test_failed_route_assembly_cannot_pass_with_partial_route_output(self):
         result = self.scan('<form hx-post="/admin/save">', ['POST /admin/save'], exit_code=1)

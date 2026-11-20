@@ -120,7 +120,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			Empty: len(cards) == 0, EmptyText: emptyText(p), HideEmpty: p.CollectionEmpty == "hide",
 			LinkText: linkText(p), Slide: slide, PageTotal: len(cards),
 			DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
-			ZoomGroup: zoomGroup(node.ID), ListSemantics: !deck, Labels: defaultCardstackLabels(),
+			ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck, Labels: defaultCardstackLabels(),
 			HasListPageLink: action.URL != "", ListPageLinkHref: action.URL, ListPageLinkText: listText, ListPageNewTab: action.NewTab,
 		}, nil
 	}
@@ -136,7 +136,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		Drag: drag, Deck: deck, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
 		Slide: slide, PageTotal: len(cards),
 		DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
-		ZoomGroup: zoomGroup(node.ID), ListSemantics: !deck, Labels: defaultCardstackLabels(),
+		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), ListSemantics: !deck, Labels: defaultCardstackLabels(),
 	}, nil
 }
 

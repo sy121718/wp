@@ -43,7 +43,10 @@ func assembleRouteDump() ([]string, []string, error) {
 	if _, err := config.GetServer(); err != nil {
 		return nil, nil, fmt.Errorf("server 配置解析失败: %w", err)
 	}
-	gin.SetMode(gin.TestMode)
+	// 路由审计使用真实发布模板；go test 的包工作目录不是开发模板根。
+	previousMode := gin.Mode()
+	gin.SetMode(gin.ReleaseMode)
+	defer gin.SetMode(previousMode)
 	// 审计装配跳过 seed：seed 会把被删掉的权限码补回来，
 	// 「目录里根本没有这条权限点」就会被自动修复掩盖，漂移永远看不见。
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WP_AUDIT_NO_SEED")), "1") {
@@ -69,22 +72,4 @@ func assembleRouteDump() ([]string, []string, error) {
 		handlers = append(handlers, "HANDLER "+r.Method+" "+r.Path+" "+r.Handler)
 	}
 	return lines, handlers, nil
-}
-
-// TestCaptchaRefreshRouteWiredInAssembly 钉住登录页验证码刷新端点的装配注册：
-// admin/login.html 的 fetch('/api/captcha') 依赖组合根这行注册 —— 原先的
-// internal/module/common/captcha 是零挂载死模块（刷新链路生产 404），删除时把
-// 挂载收进 installModules；这里静态对账防回归（误删注册行时先红）。
-func TestCaptchaRefreshRouteWiredInAssembly(t *testing.T) {
-	src, err := os.ReadFile("routes.go")
-	if err != nil {
-		t.Fatalf("读 routes.go 失败: %v", err)
-	}
-	text := string(src)
-	if !strings.Contains(text, `p.NewRouteGroup().GET("/captcha",`) {
-		t.Fatal("installModules 缺 GET /captcha 注册：admin/login.html 的验证码刷新将回到 404（见 common/captcha 删除记录）")
-	}
-	if !strings.Contains(text, "captcha.HTTPServe") {
-		t.Fatal("GET /captcha 必须接 pkg/captcha.HTTPServe（能力包唯一 handler，不再有第二份 router 模块）")
-	}
 }

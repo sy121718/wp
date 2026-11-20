@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go_wp/config"
-	"go_wp/internal/middleware/builtin"
 	"go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -18,6 +17,9 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+
+	"github.com/gin-gonic/gin"
 )
 
 // ResolveSecrets 解析购物车自己的两个密钥；没配置就回退到会话密钥并告警
@@ -85,13 +87,20 @@ func (m *CartModule) Setup(d CartSetupDeps) {
 	}
 	g := mw.NewRouteGroupIn(d.Registry, d.Router.Group("/api/site/cart",
 		userhttp.VisitorIdentityMiddleware(d.Users), userhttp.VisitorCSRFMiddleware()))
-	g.Use(builtin.RequestRateLimitMiddleware(90, time.Minute))
 	h := NewCartPublicHandle(m.Service)
-	g.GET("", h.View)
-	g.POST("/add", h.Add)
-	g.POST("/quantity", h.SetQuantity)
-	g.POST("/clear", h.Clear)
-	g.POST("/checkout", h.Checkout)
+	const requestsPerMinute = 90
+	g.GET("", mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
+	ui := g.Group("/ui", view.HTMLFragment)
+	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
+	post := func(path string, handler gin.HandlerFunc) {
+		limit := mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute)
+		g.POST(path, limit, handler)
+		ui.POST(path, limit, handler)
+	}
+	post("/add", h.Add)
+	post("/quantity", h.SetQuantity)
+	post("/clear", h.Clear)
+	post("/checkout", h.Checkout)
 
 	d.Router.POST("/payment/callback", NewCallbackHandle(m.Service).PaymentCallback)
 }

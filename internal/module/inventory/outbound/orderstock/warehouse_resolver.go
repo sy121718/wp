@@ -4,6 +4,7 @@ import (
 	"context"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	ordercontract "go_wp/internal/module/order/contract"
 )
 
@@ -37,5 +38,5 @@ func isNoWarehouse(err error) bool {
 }
 
 func isDefaultMissing(err error) bool {
-	return err != nil && err.Error() == "ErrWarehouseDefaultMissing"
+	return err != nil && err.Error() == inventoryenums.ErrWarehouseDefaultMissing
 }

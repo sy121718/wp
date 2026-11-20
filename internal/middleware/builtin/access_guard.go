@@ -160,7 +160,7 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		if guardAllows(c, guard, entry) {
+		if GuardAllows(c, guard, entry) {
 			c.Next()
 			return
 		}
@@ -168,7 +168,8 @@ func AccessGuardMiddleware(prefix string) gin.HandlerFunc {
 	}
 }
 
-func guardAllows(c *gin.Context, guard *publish.GuardMeta, entry string) bool {
+// GuardAllows 按激活入口核对本次访客的会员或密码凭据，不写会话、不查控制面。
+func GuardAllows(c *gin.Context, guard *publish.GuardMeta, entry string) bool {
 	switch guard.Type {
 	case builder.AccessMembers:
 		return accessVisitorLoggedIn(c)

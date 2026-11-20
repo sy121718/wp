@@ -1,0 +1,136 @@
+package feature
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"go_wp/internal/routers"
+	"go_wp/pkg/database"
+	"go_wp/public/test/support"
+)
+
+// TestAssembledRouteProtocols 通过真实组合根验收方法与响应，不另维护全站路由快照。
+func TestAssembledRouteProtocols(t *testing.T) {
+	// 此配置只指向从测试模板克隆的临时库；路由验收不启动后台任务。
+	cfg := support.NewComponentTestConfig(t)
+	t.Chdir(t.TempDir())
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
+		ConfigPath: cfg, GinMode: gin.ReleaseMode, InitComponents: true,
+		RouteRegistrar: func(e *gin.Engine) {
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+			routers.StartAssembly(ctx, e, nil).Stop()
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := cleanup(); err != nil {
+			t.Error(err)
+		}
+	})
+	db, err := database.GetDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := support.SeedTestAdmin(t, db, support.TestAdminUsername, support.TestAdminPassword); err != nil {
+		t.Fatal(err)
+	}
+	session, err := support.LoginAdminSession(t, engine, support.TestAdminUsername, support.TestAdminPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 创建一个带可辨识正文的真实草稿：预览成功必须交编译文档，不能交后台 Jet 页面或错误壳。
+	const projectID = "a21ec337-a1c1-4cc1-903c-3d092298a174"
+	support.SeedProjectRow(t, db, projectID, "预览协议测试")
+	created, err := support.SendRequest(engine, support.RequestOptions{
+		Method: http.MethodPost, Path: "/api/page/create",
+		Headers: map[string]string{"Cookie": session.Cookie, "X-CSRF-Token": session.CSRFToken},
+		RawBody: []byte(`{"projectId":"` + projectID + `","kind":"home","contentTargetType":"none","draftPath":"/route-protocol","draftDocument":{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"独立草稿正文"}}]}}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page struct{ ID string }
+	if err := support.DecodeResponseData(created, &page); err != nil || created.Code != http.StatusOK || page.ID == "" {
+		t.Fatalf("准备预览草稿失败：%d %s", created.Code, created.Body.String())
+	}
+
+	for _, tc := range []struct {
+		method, path, protocol string
+		loggedIn               bool
+		body                   string
+		status                 int
+		want                   string
+	}{
+		{"GET", "/api/captcha", "json", false, "", 200, `"captcha_id"`},
+		{"GET", "/admin/pages", "page", false, "", 401, ""},
+		{"POST", "/admin/menus/update", "fragment", false, "", 401, ""},
+		{"GET", "/admin", "page", false, "", 401, ""},
+		{"GET", "/workbench", "page", false, "", 401, ""},
+		{"POST", "/workbench/inspector", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/outline", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/diagnostics", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/history", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/settings", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/seo-score-panel", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/global", "fragment", false, "", 401, ""},
+		{"POST", "/workbench/history/restore", "json", false, "", 401, ""},
+		{"POST", "/workbench/instance/save", "json", false, "", 401, ""},
+		{"POST", "/workbench/navigation/create", "json", false, "", 401, ""},
+		{"POST", "/workbench/seo-score", "json", false, "", 401, ""},
+		{"GET", "/workbench/preview", "page", false, "", 401, ""},
+		{"POST", "/workbench/preview", "page", false, "", 401, ""},
+		{"GET", "/workbench/block/preview", "page", false, "", 401, ""},
+		{"POST", "/workbench/block/preview", "page", false, "", 401, ""},
+		{"GET", "/workbench/template/preview", "page", false, "", 401, ""},
+		{"POST", "/workbench/template/preview", "page", false, "", 401, ""},
+		{"GET", "/workbench/preview?id=" + page.ID, "document", true, "", 200, "独立草稿正文"},
+		{"GET", "/workbench", "page", true, "", 400, "缺少页面 id"},
+		{"POST", "/workbench/history", "fragment", true, "pageId=" + page.ID, 200, `data-wb-restore="1"`},
+		{"POST", "/admin/menus/update", "fragment", true, "title=draft", 400, "请求参数错误"},
+		{"POST", "/workbench/seo-score", "json", true, "", 400, "草稿文档为空"},
+		{"POST", "/workbench/seo-score", "json", true, "draftDocument=%7B%7D", 200, `"Grade"`},
+	} {
+		t.Run(tc.method+" "+tc.path+" "+http.StatusText(tc.status), func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("Accept", "application/json")
+			if tc.protocol == "json" {
+				req.Header.Set("Accept", "text/html")
+			}
+			req.Header.Set("HX-Request", "true")
+			if tc.loggedIn {
+				req.Header.Set("Cookie", session.Cookie)
+				req.Header.Set("X-CSRF-Token", session.CSRFToken)
+			}
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, req)
+			body, ct := rec.Body.String(), rec.Header().Get("Content-Type")
+			if rec.Code != tc.status || !strings.Contains(body, tc.want) {
+				t.Fatalf("期望 %d %q，得到 %d %s", tc.status, tc.want, rec.Code, body)
+			}
+			if tc.protocol == "json" {
+				envelope, err := support.ParseStandardResponse(rec)
+				if !strings.HasPrefix(ct, "application/json") || err != nil || envelope.Code != rec.Code || envelope.Message == "" {
+					t.Fatalf("数据响应不是对应状态的 JSON 信封：%s %s", ct, body)
+				}
+				return
+			}
+			full := tc.protocol != "fragment"
+			html := strings.ToLower(body)
+			if !strings.HasPrefix(ct, "text/html") || strings.Contains(html, "<!doctype html>") != full ||
+				strings.Contains(html, "</html>") != full || strings.Contains(body, `data-ui-error`) != (tc.status >= 400) ||
+				(tc.status >= 400 && strings.Contains(html, "<form")) {
+				t.Fatalf("响应不符合 %s 协议：%s %s", tc.protocol, ct, body)
+			}
+		})
+	}
+}

@@ -7,8 +7,8 @@ cd "$ROOT" || exit 1
 
 violations=0
 checked=0
-# 三个模板属主都扫：只扫应用模板会让公共 UI 与工具模板的写组合逃过判据。
-for root in internal/templates pkg/view/ui/templates pkg/builder; do
+# 应用自有物料可能包含真正提交的表单，不能只扫内置工具物料。
+for root in internal/templates internal/builder/extensions pkg/view/ui/templates pkg/builder; do
   if [[ ! -d "$root" ]]; then
     printf '写请求组合未检查：扫描根不存在 %s\n' "$root" >&2
     exit 1

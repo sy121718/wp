@@ -108,6 +108,14 @@ func newFilterPagesHandle(t *testing.T, projects []projectcontract.ProjectResp) 
 }
 
 func TestPagesListFilterPassesProjectToService(t *testing.T) {
+	t.Run("空站不调用需要工程的页面查询", func(t *testing.T) {
+		h, pages, _ := newFilterPagesHandle(t, nil)
+		rec := renderPagesList(t, h, "")
+		if pages.got != nil || strings.Contains(rec.Body.String(), "上一次操作未完成") {
+			t.Fatal("首次进入不能把没有工程误报成先前操作失败")
+		}
+	})
+
 	t.Run("指定第二个工程→service 收到它", func(t *testing.T) {
 		h, pages, themeFor := newFilterPagesHandle(t, twoProjects())
 		renderPagesList(t, h, "project=p2")

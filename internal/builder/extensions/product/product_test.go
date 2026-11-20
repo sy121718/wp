@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
 )
 
 const testProjectID = "proj-1"
@@ -177,11 +177,20 @@ func TestValidateAcceptsOptionSlots(t *testing.T) {
 	}
 }
 
+// 同文案的两个选项仍保有独立键；缺 ID 或含未声明维度的行不能被部分匹配为可加购 SKU。
+func TestParseVariantOptionsKeepsExactKeysNotLabels(t *testing.T) {
+	groups := ParseOptionGroups(`[{"key":"color","name":"色号","values":[{"key":"a","label":"蓝"},{"key":"b","label":"蓝"}]}]`)
+	rows := ParseVariantOptions(`[{"id":"sku-a","enabled":true,"options":{"color":"a"}},{"id":"sku-b","enabled":true,"options":{"color":"b"}},{"id":"sku-b-s","enabled":true,"options":{"color":"b","size":"s"}},{"enabled":true,"options":{"color":"a"}}]`, groups, "¥", "proj", "")
+	if len(rows) != 2 || len(rows[0].Choices) != 1 || len(rows[1].Choices) != 1 || rows[0].Labels != rows[1].Labels || rows[0].Choices[0] != (VariantChoice{"color", "a"}) || rows[1].Choices[0] != (VariantChoice{"color", "b"}) {
+		t.Fatalf("无法按完整维度键区分 SKU：%+v", rows)
+	}
+}
+
 func TestBuildViewOptionsOnlyForMultipleCombinations(t *testing.T) {
 	const options = `[{"key":"color","name":"颜色","values":[{"key":"red","label":"红色"},{"key":"blue","label":"蓝色"}]}]`
-	const oneCombo = `[{"sku":"a-1","price":"99","enabled":true,"options":{"color":"red"}}]`
-	const twoCombos = `[{"sku":"a-1","price":"99","comparePrice":"199","enabled":true,"options":{"color":"red"}},
-		{"sku":"a-2","price":"129","enabled":true,"options":{"color":"blue"}}]`
+	const oneCombo = `[{"id":"v1","sku":"a-1","price":"99","enabled":true,"options":{"color":"red"}}]`
+	const twoCombos = `[{"id":"v1","sku":"a-1","price":"99","comparePrice":"199","enabled":true,"options":{"color":"red"}},
+		{"id":"v2","sku":"a-2","price":"129","enabled":true,"options":{"color":"blue"}}]`
 
 	t.Run("单变体不输出", func(t *testing.T) {
 		p := optionProps(t)
@@ -227,8 +236,8 @@ func TestBuildViewOptionsOnlyForMultipleCombinations(t *testing.T) {
 		p := optionProps(t)
 		view, err := buildViewFor(&p, stubResolver{values: map[string]string{
 			"product.options": options,
-			"product.variants": `[{"sku":"a","price":"99","enabled":true,"options":{}},
-				{"sku":"b","price":"99","enabled":true,"options":{}}]`,
+			"product.variants": `[{"id":"v1","sku":"a","price":"99","enabled":true,"options":{}},
+				{"id":"v2","sku":"b","price":"99","enabled":true,"options":{}}]`,
 		}})
 		if err != nil {
 			t.Fatalf("BuildView 失败: %v", err)
@@ -242,8 +251,8 @@ func TestBuildViewOptionsOnlyForMultipleCombinations(t *testing.T) {
 		p := optionProps(t)
 		view, err := buildViewFor(&p, stubResolver{values: map[string]string{
 			"product.options": options,
-			"product.variants": `[{"sku":"a","price":"99","enabled":true,"options":{"color":"red"}},
-				{"sku":"b","price":"129","enabled":false,"options":{"color":"blue"}}]`,
+			"product.variants": `[{"id":"v1","sku":"a","price":"99","enabled":true,"options":{"color":"red"}},
+				{"id":"v2","sku":"b","price":"129","enabled":false,"options":{"color":"blue"}}]`,
 		}})
 		if err != nil {
 			t.Fatalf("BuildView 失败: %v", err)
@@ -412,7 +421,7 @@ func TestBuildViewWithoutProjectOmitsFragmentURLs(t *testing.T) {
 			t.Fatalf("缺工程时不应烘片段地址: %+v", vo)
 		}
 	}
-	if attrs, _ := view.DeclareFeatures(); len(attrs) != 0 {
-		t.Fatalf("没有片段位时不该登记 hx-* 属性，实际 %+v", attrs)
+	if attrs, _ := view.DeclareFeatures(); len(attrs) != 1 || attrs[0] != "data-site-product" {
+		t.Fatalf("没有工程时只应启用本地规格选择，不登记读取，实际 %+v", attrs)
 	}
 }

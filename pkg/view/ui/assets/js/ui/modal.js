@@ -68,6 +68,14 @@
     // enhance 一次性初始化：markOnce 防 htmx 重扫时叠出第二套监听。
     function enhance(dlg) {
         if (!WBUI.markOnce(dlg, 'Modal')) { return; }
+        // 静态定位容器由作者指定开关 ID；接入与 data-modal-open 相同的打开路径。
+        var triggerID = dlg.getAttribute('data-modal-trigger-id');
+        var trigger = triggerID && document.getElementById(triggerID);
+        if (trigger) {
+            trigger.setAttribute('data-modal-open', dlg.id);
+            trigger.setAttribute('aria-controls', dlg.id);
+            trigger.setAttribute('aria-haspopup', 'dialog');
+        }
         // 点遮罩关闭：内容包在 .wb-modal-inner 里，所以 target 恰好是 dialog 自身即为遮罩区
         //（弹窗本体不设 padding，见 ui.css）。
         dlg.addEventListener('click', function (e) {

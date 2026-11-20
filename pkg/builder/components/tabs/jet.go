@@ -26,12 +26,13 @@ type View struct {
 	Vertical bool
 }
 
-func BuildView(node *core.Node, p *Props) View {
+// BuildView 将单次渲染的 DOM 身份用于原生标签关联与单选分组。
+func BuildView(instanceID string, p *Props) View {
 	tabs := make([]TabView, 0, len(p.Tabs))
 	for i, t := range p.Tabs {
 		tabs = append(tabs, TabView{
-			ID:      "sky-tabs-" + node.ID + "-" + strconv.Itoa(i),
-			Name:    "sky-tabs-" + node.ID,
+			ID:      "sky-tabs-" + instanceID + "-" + strconv.Itoa(i),
+			Name:    "sky-tabs-" + instanceID,
 			Checked: i == 0,
 			Label:   t.Label,
 		})

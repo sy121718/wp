@@ -1,0 +1,4 @@
+{* 勾选时默认提交 1；传入空值则省略 value，让浏览器提交 on。 *}
+{{block nativeCheckbox(name, label, labelClass, checked=false, value="1", required=false)}}
+<label class="{{labelClass}}"><input type="checkbox" name="{{name}}"{{if required}} required{{end}}{{if value}} value="{{value}}"{{end}}{{if checked}} checked{{end}}> {{label}}</label>
+{{end}}

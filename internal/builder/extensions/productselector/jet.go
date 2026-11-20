@@ -9,6 +9,7 @@ import (
 )
 
 type View struct {
+	ProjectID  string
 	HasOptions bool
 
 	OptionGroups []product.OptionGroup
@@ -49,6 +50,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 	}
 
 	view := View{
+		ProjectID:      strings.TrimSpace(projectID),
 		OptionGroups:   groups,
 		VariantOptions: rows,
 		HasOptions:     len(groups) > 0 && len(rows) > 1,
@@ -65,13 +67,15 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-
+	if !v.HasOptions {
+		return nil, nil
+	}
 	for _, vo := range v.VariantOptions {
 		if (v.ShowStock && vo.StockFactsURL != "") || vo.PriceFactsURL != "" {
 			return []string{"data-site-read", "data-site-product"}, nil
 		}
 	}
-	return nil, nil
+	return []string{"data-site-product"}, nil
 }
 
 func (v *View) ApplyI18n(text func(string, string) string) {

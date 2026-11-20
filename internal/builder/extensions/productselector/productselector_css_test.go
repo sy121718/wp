@@ -27,6 +27,7 @@ func TestProductSelectorCSSRules(t *testing.T) {
 		".sky-c-t .sky-selector-radio:focus-visible + .sky-selector-value {",
 		".sky-c-t .sky-selector-variants {",
 		".sky-c-t .sky-selector-variant {",
+		".sky-c-t .sky-selector-variant[hidden] {\n  display: none;",
 		".sky-c-t .sky-selector-variant-price {",
 		".sky-c-t .sky-selector-variant-compare {",
 		".sky-c-t .sky-selector-live {",

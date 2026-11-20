@@ -11,9 +11,5 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 type View struct {
 	PauseOnHover bool
 
-	Copies []int
-}
-
-func BuildView(p *Props) View {
-	return View{PauseOnHover: p.PauseOnHover, Copies: []int{0, 1}}
+	Tracks [][]*core.NodeView
 }

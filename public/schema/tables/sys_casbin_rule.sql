@@ -395,4 +395,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(366, 'p', '1', '/api/customer/bulk-unlock', 'POST', 'user:customer_bulk_unlock', NULL, NULL),
 	(367, 'p', '1', '/api/ai/toolcall/list', 'GET', 'ai:toolcall_list', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 367, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(368, 'p', '1', '/admin/pages/form-inbox', 'GET', 'page:form_inbox', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 368, true);

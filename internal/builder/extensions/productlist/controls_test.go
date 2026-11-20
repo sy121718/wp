@@ -93,10 +93,8 @@ func TestFilterSectionsFromOptions(t *testing.T) {
 	}
 }
 
-func TestTemplateRendersInteractiveAttributes(t *testing.T) {
-	view := buildViewOf(t, itemsColl(itemOf("tee", "T 恤", "2026-01-01T00:00:00Z")), map[string]any{
-		"filters": "categories,brands,tags", "toolbar": "sort,pageSize,columns,onSale",
-	}, "categoryId=cat-1")
+func renderProductList(t *testing.T, view View) string {
+	t.Helper()
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
 		t.Fatalf("NewEmbeddedComponentSet: %v", err)
@@ -106,14 +104,17 @@ func TestTemplateRendersInteractiveAttributes(t *testing.T) {
 		t.Fatalf("GetTemplate(product_list): %v", err)
 	}
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, struct {
-		Classes  string
-		CustomID string
-		V        View
-	}{Classes: "sky-c-list1", V: view}); err != nil {
+	if err := tpl.Execute(&buf, nil, core.NodeView{Classes: "sky-c-list1", V: view}); err != nil {
 		t.Fatalf("渲染模板失败: %v", err)
 	}
-	html := buf.String()
+	return buf.String()
+}
+
+func TestTemplateRendersInteractiveAttributes(t *testing.T) {
+	view := buildViewOf(t, itemsColl(itemOf("tee", "T 恤", "2026-01-01T00:00:00Z")), map[string]any{
+		"filters": "categories,brands,tags", "toolbar": "sort,pageSize,columns,onSale", "pageSize": 4,
+	}, "categoryId=cat-1")
+	html := renderProductList(t, view)
 	for _, want := range []string{
 		"data-sky-product-list",
 		"/api/site/product/catalog?",
@@ -129,6 +130,30 @@ func TestTemplateRendersInteractiveAttributes(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Fatalf("产物缺少 %q", want)
 		}
+	}
+}
+
+func TestPriceOnlyAndUnconfiguredCatalogRenderWithoutTaxonomies(t *testing.T) {
+	view := buildViewOf(t, itemsColl(), map[string]any{"priceBounds": "20,90"}, "")
+	markup := renderProductList(t, view)
+	if strings.Count(markup, `type="range"`) != 2 || !strings.Contains(markup, `min="20" max="90"`) {
+		t.Fatal("仅配置价格时也必须实际渲染带真实边界的两个滑块")
+	}
+	only := &Props{CollectionSource: collectionSourceProduct, TitleField: "item.name", PriceSlider: "on"}
+	if err := validateExtra(only, ""); err != nil {
+		t.Fatal(err)
+	}
+	on, err := BuildView(&core.Node{ID: "only"}, only, ctxWithOptions(itemsColl()))
+	if err != nil || strings.Count(renderProductList(t, on), `type="range"`) != 2 {
+		t.Fatalf("作者只打开价格滑块时也应有两端输入：%v", err)
+	}
+	unconfigured, err := BuildView(&core.Node{ID: "unbound"}, &Props{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attrs, _ := unconfigured.DeclareFeatures()
+	if len(attrs) != 0 || strings.Contains(renderProductList(t, unconfigured), "data-site-read=") {
+		t.Fatal("未选择集合源的空目录不应向读取基座登记入口")
 	}
 }
 
@@ -163,7 +188,7 @@ func TestTagFilterToggles(t *testing.T) {
 
 func TestSortOptionsHaveDisabledPlaceholder(t *testing.T) {
 	view := buildViewOf(t, itemsColl(itemOf("tee", "T 恤", "2026-01-01T00:00:00Z")),
-		map[string]any{"toolbar": "sort,pageSize,columns"}, "")
+		map[string]any{"toolbar": "sort,pageSize,columns", "pageSize": 4}, "")
 
 	if len(view.SortOptions) != 7 {
 		t.Fatalf("排序应有 6 个可点 + 1 个禁用占位，实际 %d", len(view.SortOptions))

@@ -15,7 +15,12 @@ export const workspaceMethods = {
         document.querySelectorAll('[data-wb-view]').forEach(function (button) {
             button.addEventListener('click', function () { self.showPanel(button.dataset.wbView); });
         });
-        document.getElementById('wb-library-close').addEventListener('click', function () { self.setPreviewMode(true); });
+        document.getElementById('wb-library-close').addEventListener('click', function () {
+            if (window.matchMedia('(max-width: 760px)').matches) {
+                self.setMobilePanel(false);
+                document.querySelector('.wb-mobile-library').focus({preventScroll:true});
+            } else self.setPreviewMode(true);
+        });
         document.getElementById('wb-sidebar-restore').addEventListener('click', function () { self.setPreviewMode(false); });
         document.getElementById('wb-navigator-toggle').addEventListener('click', function () { self.toggleNavigator(!self.navigatorOpen); });
         document.getElementById('wb-navigator-close').addEventListener('click', function () { self.toggleNavigator(false); });
@@ -42,7 +47,14 @@ export const workspaceMethods = {
             head.onpointerup = head.onpointercancel = function () { head.onpointermove = null; };
         });
     },
+    setMobilePanel(open) {
+        if (!window.matchMedia('(max-width: 760px)').matches) return;
+        document.getElementById('wb-main').classList.toggle('is-panel-open', open);
+        document.querySelector('.wb-mobile-library').setAttribute('aria-expanded', String(open));
+        if (open) this.toggleNavigator(false);
+    },
     toggleNavigator(open) {
+        if (open) this.setMobilePanel(false);
         this.navigatorOpen = open;
         document.getElementById('wb-navigator').classList.toggle('is-hidden', !open);
         document.getElementById('wb-navigator-toggle').setAttribute('aria-pressed', String(open));

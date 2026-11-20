@@ -2,6 +2,45 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { env } = require('./write-base-test-env.cjs');
 
+function successDetail(e, ctx) {
+    ctx.text = '<p>saved</p>';
+    ctx.response = { headers: new Headers({ 'Content-Type': 'text/html' }), raw: { ok: true, redirected: false } };
+    const detail = { ctx };
+    e.hooks.htmx_before_response(e.form, detail);
+    assert.notEqual(e.hooks.htmx_after_request(e.form, detail), false);
+    assert.notEqual(e.hooks.htmx_before_swap(e.form, detail), false);
+    e.hooks.htmx_after_swap(e.form, detail);
+    e.finish(ctx);
+    assert.equal(e.events.length, 1);
+    const [event] = e.events;
+    assert.equal(event.type, 'write:success');
+    assert.equal(event.bubbles, true);
+    return event.detail;
+}
+
+test('访客写请求仍通知成功，但不为事件读取或附带请求正文', () => {
+    const session = { 'data-write-session': 'visitor' };
+    for (const onForm of [true, false]) {
+        const e = env(onForm ? session : {});
+        e.window.WPSiteSession = { csrfToken: 'visitor-token' };
+        const ctx = e.configure(onForm ? null : e.node(session));
+        const body = ctx.request.body;
+        // 只统计基座钩子的读取，不发送请求；可区分跳过快照与仅在派发时隐藏快照。
+        let reads = 0;
+        Object.defineProperty(ctx.request, 'body', { get() { reads++; return body; } });
+        e.hooks.htmx_before_request(e.form, { ctx });
+        const detail = successDetail(e, ctx);
+        assert.equal(reads, 0);
+        assert.equal(Object.hasOwn(detail ?? {}, 'requestBody'), false);
+    }
+});
+
+test('后台写请求的成功通知保留提交时的正文，不受后续编辑影响', () => {
+    const e = env(), ctx = e.start();
+    ctx.request.body.set('title', 'edited');
+    assert.equal(successDetail(e, ctx).requestBody, 'title=keep');
+});
+
 test('响应中的全部 HX 指令在导航与最终 trigger 前清除', () => {
     const e = env(), ctx = e.start();
     ctx.response = { headers: new Headers({ 'HX-Redirect': '/wrong', 'HX-Trigger': 'wrong' }), raw: { redirected: false } };

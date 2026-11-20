@@ -5,11 +5,9 @@ import (
 	"net/url"
 	"strings"
 
-	"go_wp/pkg/builder/core"
 	ordercontract "go_wp/internal/module/order/contract"
+	"go_wp/pkg/builder/core"
 )
-
-const ActionPath = "/api/site/cart/checkout"
 
 const DefaultSubmitLabel = "提交订单"
 
@@ -31,11 +29,6 @@ func groupTitleOf(group string) string {
 		return t
 	}
 	return group
-}
-
-type HiddenView struct {
-	Name  string
-	Value string
 }
 
 type OptionView struct {
@@ -74,10 +67,9 @@ type CouponView struct {
 	Placeholder string
 }
 
-type ResultLabels struct{ Paid, Pending, PaymentFailed, OrderNo, AccountMailed string }
-
 type View struct {
-	ResultLabels     ResultLabels
+	ProjectID        string
+	Locale           string
 	BackAction       core.ResolvedAction
 	SuccessAction    core.ResolvedAction
 	HasBackAction    bool
@@ -88,15 +80,11 @@ type View struct {
 
 	Notice string
 
-	Action string
-
 	SubmitLabel string
 
 	Groups []GroupView
 
 	Coupon CouponView
-
-	Hidden []HiddenView
 }
 
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
@@ -154,22 +142,21 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 	if submit == "" {
 		submit = DefaultSubmitLabel
 	}
-	hidden := []HiddenView{{Name: "projectId", Value: projectID}}
+	q := url.Values{"projectId": {projectID}}
 	if lang != "" {
-		hidden = append(hidden, HiddenView{Name: "lang", Value: lang})
+		q.Set("lang", lang)
 	}
 	return View{
-		BackLabel:    "返回购物车",
-		Action:       ActionPath,
-		ResultLabels: ResultLabels{Paid: "订单已付款", Pending: "订单已创建，等待付款", PaymentFailed: "支付暂未成功。订单已保留，请勿重复下单。", OrderNo: "订单号：", AccountMailed: "账号信息已发送至您的邮箱。"},
-		CartReadURL:  "/api/site/cart?" + url.Values{"projectId": {projectID}}.Encode(),
-		SubmitLabel:  submit,
-		Groups:       groups,
+		BackLabel:   "返回购物车",
+		ProjectID:   projectID,
+		Locale:      lang,
+		CartReadURL: "/api/site/cart?" + q.Encode(),
+		SubmitLabel: submit,
+		Groups:      groups,
 		Coupon: CouponView{
 			Label:       CouponFieldLabel,
 			Placeholder: CouponFieldPlaceholder,
 		},
-		Hidden: hidden,
 	}, nil
 }
 
@@ -240,7 +227,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Notice != "" {
 		return nil, nil
 	}
-	attrs = []string{"data-write", "data-site-read", "data-site-cart", "data-requires-js", "data-component-instance", "data-component-part"}
+	attrs = []string{"data-write", "data-site-read", "data-site-cart", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance", "data-component-part"}
 	if v.HasBackAction || v.HasSuccessAction {
 		attrs = append(attrs, "data-component-action")
 	}
@@ -252,11 +239,6 @@ func (v *View) ApplyI18n(t func(string, string) string) {
 		return
 	}
 	v.BackLabel = t("site.component.checkoutForm.back", v.BackLabel)
-	v.ResultLabels.Paid = t("site.fragment.checkout.title_paid", v.ResultLabels.Paid)
-	v.ResultLabels.Pending = t("site.fragment.checkout.title_pending", v.ResultLabels.Pending)
-	v.ResultLabels.PaymentFailed = t("site.component.checkoutForm.paymentFailed", v.ResultLabels.PaymentFailed)
-	v.ResultLabels.OrderNo = t("site.fragment.checkout.order_no", v.ResultLabels.OrderNo)
-	v.ResultLabels.AccountMailed = t("site.component.checkoutForm.accountMailed", v.ResultLabels.AccountMailed)
 	v.Coupon.Label = t("site.component.checkoutForm.coupon", v.Coupon.Label)
 	v.Coupon.Placeholder = t("site.component.checkoutForm.couponPlaceholder", v.Coupon.Placeholder)
 	if v.SubmitLabel == DefaultSubmitLabel {

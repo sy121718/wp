@@ -97,7 +97,7 @@ func (h *articlePageHandle) ArticlePreviewFrame(c *gin.Context) {
 		return
 	}
 	res, err := h.instances.PreviewInstance(c.Request.Context(), &presentationdto.PreviewInstanceReq{
-		EntityType: articleEntityType, EntityID: id,
+		EntityType: articleEntityType, EntityID: id, ProjectID: q.ProjectID,
 	})
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "文章详情页预览渲染失败")
@@ -171,7 +171,7 @@ func (h *articlePageHandle) ArticleImportPreview(c *gin.Context) {
 		})
 		return
 	}
-	res, err := richdoc.HTMLToNodes(articleStr(item.Data, "body"))
+	res, err := articleCopyNodes(item.Data)
 	if err != nil {
 		pageview.RenderBare(c, ArticleImportFragmentTemplate, &contentdto.ArticleImportFragmentView{
 			Preview: contentdto.ArticleImportPreviewView{}, Err: articleImportErrMsg(c, err),
@@ -213,7 +213,7 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
 	}
-	res, err := richdoc.HTMLToNodes(articleStr(item.Data, "body"))
+	res, err := articleCopyNodes(item.Data)
 	if err != nil {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
 		return
@@ -257,6 +257,31 @@ var errArticleIDMissing = &articleImportError{text: articleMissingIDText}
 type articleImportError struct{ text string }
 
 func (e *articleImportError) Error() string { return e.text }
+
+// articleCopyNodes 供转换预览和建页共用。复制已保存的文字和图片值，不留下指向原文章的动态绑定。
+func articleCopyNodes(data map[string]any) (*richdoc.Result, error) {
+	res, err := richdoc.HTMLToNodes(articleStr(data, "body"))
+	if err != nil || len(res.Nodes) == 0 {
+		return res, err
+	}
+	var intro []*core.Node
+	if title := articleStr(data, "title"); title != "" {
+		props, err := json.Marshal(map[string]string{"text": title, "tag": "h1"})
+		if err != nil {
+			return nil, err
+		}
+		intro = append(intro, &core.Node{ID: "copy-title", Type: "core.heading", Props: props})
+	}
+	if cover := articleStr(data, "featuredImage"); cover != "" {
+		props, err := json.Marshal(map[string]string{"src": cover, "alt": articleStr(data, "featuredImageAlt")})
+		if err != nil {
+			return nil, err
+		}
+		intro = append(intro, &core.Node{ID: "copy-cover", Type: "core.image", Props: props})
+	}
+	res.Nodes = append(intro, res.Nodes...)
+	return res, nil
+}
 
 func articleImportDocument(data map[string]any, nodes []*core.Node) (json.RawMessage, error) {
 	seo := map[string]any{"schemaType": "article"}

@@ -63,3 +63,4 @@
    —— 触屏上那类规则根本不该输出。两条都由 Go 侧的 CSSBuckets.AddHover / AddActive 生成。 */
 
 & .sky-cart-add-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+& .sky-cart-add-btn[hidden] { display: none; }

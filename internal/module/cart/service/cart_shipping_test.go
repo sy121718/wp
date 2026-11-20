@@ -7,20 +7,23 @@ import (
 	"strings"
 	"testing"
 
-	membershipdto "go_wp/internal/module/membership/dto"
+	membershipcontract "go_wp/internal/module/membership/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type stubShippingMembership struct {
-	res *membershipdto.MembershipResp
+	res *membershipcontract.Membership
 	err error
 
-	calls int
+	calls     int
+	projectID string
+	userID    uint64
 }
 
-func (s *stubShippingMembership) Resolve(_ context.Context, _ *membershipdto.ResolveReq) (*membershipdto.MembershipResp, error) {
+func (s *stubShippingMembership) Resolve(_ context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
 	s.calls++
+	s.projectID, s.userID = projectID, userID
 	return s.res, s.err
 }
 
@@ -56,7 +59,7 @@ func TestShippingTotalOfThreeTiers(t *testing.T) {
 	const base = int64(800)
 
 	nonMember := func() *stubShippingMembership {
-		return &stubShippingMembership{res: &membershipdto.MembershipResp{
+		return &stubShippingMembership{res: &membershipcontract.Membership{
 			UserID: uid, TierID: 1, TierName: "普通", FreeShipping: false,
 		}}
 	}
@@ -66,8 +69,8 @@ func TestShippingTotalOfThreeTiers(t *testing.T) {
 	if got := svc.shippingTotalOf(ctx, "p-1", &uid, 3000, shippingPolicyOf(base, 10000)); got != base {
 		t.Fatalf("① 未达门槛的非会员应收 %d，实际 %d", base, got)
 	}
-	if member.calls != 1 {
-		t.Fatalf("① 未达门槛时应解析一次会员身份，实际 %d 次", member.calls)
+	if member.calls != 1 || member.projectID != "p-1" || member.userID != uid {
+		t.Fatalf("未达门槛时应按结算工程和用户查询一次，实际工程 %q、用户 %d、查询 %d 次", member.projectID, member.userID, member.calls)
 	}
 
 	member = nonMember()
@@ -81,7 +84,7 @@ func TestShippingTotalOfThreeTiers(t *testing.T) {
 		t.Fatalf("② 已达门槛时不该再解析会员身份，实际 %d 次", member.calls)
 	}
 
-	freeMember := &stubShippingMembership{res: &membershipdto.MembershipResp{
+	freeMember := &stubShippingMembership{res: &membershipcontract.Membership{
 		UserID: uid, TierID: 2, TierName: "黄金", FreeShipping: true,
 	}}
 	svc = &Service{membership: freeMember}
@@ -107,7 +110,7 @@ func TestShippingTotalOfThreeTiers(t *testing.T) {
 
 func TestShippingTotalOfThresholdZeroNeverFrees(t *testing.T) {
 	uid := uint64(42)
-	reader := &stubShippingMembership{res: &membershipdto.MembershipResp{FreeShipping: false}}
+	reader := &stubShippingMembership{res: &membershipcontract.Membership{FreeShipping: false}}
 	svc := &Service{membership: reader}
 
 	if got := svc.shippingTotalOf(context.Background(), "p-1", &uid, 999999, shippingPolicyOf(800, 0)); got != 800 {
@@ -126,6 +129,15 @@ func TestShippingTotalOfDegradesToBaseOnError(t *testing.T) {
 	}
 }
 
+func TestShippingTotalOfNilMembershipIsBase(t *testing.T) {
+	uid := uint64(42)
+	const base = int64(800)
+	svc := &Service{membership: &stubShippingMembership{}}
+	if got := svc.shippingTotalOf(context.Background(), "p-1", &uid, 3000, shippingPolicyOf(base, 10000)); got != base {
+		t.Fatalf("会员端口未返回身份时应照收 %d，实际 %d", base, got)
+	}
+}
+
 func TestShippingTotalOfWithoutPortOrUserIsBase(t *testing.T) {
 	const base = int64(800)
 	ctx := context.Background()
@@ -136,7 +148,7 @@ func TestShippingTotalOfWithoutPortOrUserIsBase(t *testing.T) {
 	if got := (&Service{}).shippingTotalOf(ctx, "p-1", &uid, 3000, policy); got != base {
 		t.Fatalf("未注入会员端口应照收 %d，实际 %d", base, got)
 	}
-	svc := &Service{membership: &stubShippingMembership{res: &membershipdto.MembershipResp{FreeShipping: true}}}
+	svc := &Service{membership: &stubShippingMembership{res: &membershipcontract.Membership{FreeShipping: true}}}
 	if got := svc.shippingTotalOf(ctx, "p-1", nil, 3000, policy); got != base {
 		t.Fatalf("未登录应照收 %d，实际 %d", base, got)
 	}

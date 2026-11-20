@@ -2,10 +2,13 @@ package contenttemplate
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"testing"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	"go_wp/pkg/facing"
 )
 
 const entityTemplatesTestProjectID = "proj-1"
@@ -15,6 +18,7 @@ type ctScopeStub struct {
 	lastList      *contenttemplatedto.ListReq
 	lastScopedPj  string
 	lastScopedTyp string
+	resolveErr    error
 }
 
 func (s *ctScopeStub) List(_ context.Context, req *contenttemplatedto.ListReq) ([]*contenttemplatedto.TemplateResp, error) {
@@ -25,6 +29,9 @@ func (s *ctScopeStub) List(_ context.Context, req *contenttemplatedto.ListReq) (
 func (s *ctScopeStub) ResolveTemplateScoped(_ context.Context, projectID, entityType string) (*contenttemplatecontract.ResolvedTemplate, error) {
 	s.lastScopedPj = projectID
 	s.lastScopedTyp = entityType
+	if s.resolveErr != nil {
+		return nil, s.resolveErr
+	}
 	return &contenttemplatecontract.ResolvedTemplate{TemplateID: "t1"}, nil
 }
 
@@ -46,6 +53,20 @@ func TestEntityTemplatesCarriesProjectScope(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Name != "本工程详情模板" {
 		t.Fatalf("适配器应把对方的行翻译成渲染视图，实际 %+v", rows)
+	}
+}
+
+func TestDefaultEntityTemplateOnlyTreatsNotFoundAsAbsent(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusForbidden, http.StatusInternalServerError} {
+		failure := facing.WithStatus(errors.New("模板读口错误"), status)
+		id, err := New(&ctScopeStub{resolveErr: failure}).DefaultEntityTemplate(t.Context(), entityTemplatesTestProjectID, "product")
+		want := failure
+		if status == http.StatusNotFound {
+			want = nil
+		}
+		if id != "" || !errors.Is(err, want) {
+			t.Fatalf("状态 %d：默认模板 %q，错误 %v", status, id, err)
+		}
 	}
 }
 

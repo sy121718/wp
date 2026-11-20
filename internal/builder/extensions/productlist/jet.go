@@ -19,6 +19,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type CardView struct {
+	ID       string
 	TitleTag string
 
 	HasImage bool
@@ -116,6 +117,8 @@ type View struct {
 	PriceField        string
 	ComparePriceField string
 	TagsField         string
+	LinkField         string
+	LinkPrefix        string
 	CategorySingle    bool
 
 	PushQuery string
@@ -274,6 +277,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	view.CategorySingle = p.CategoryMulti == "off"
 	view.ImageField, view.ImageAltField, view.TitleField = p.ImageField, p.ImageAltField, p.TitleField
 	view.PriceField, view.ComparePriceField, view.TagsField = p.PriceField, p.ComparePriceField, p.TagsField
+	view.LinkField, view.LinkPrefix = p.LinkField, productcard.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
 	view.PushQuery = lc.pushQuery
 	if _, configured := node.Actions["list"]; configured {
 		action, err := ctx.ResolveAction(node, "list")
@@ -294,7 +298,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	if toolbarWanted(p, "sort") {
 		view.SortOptions = buildSortOptions(p, lc, &view)
 	}
-	if toolbarWanted(p, "pageSize") {
+	if view.HasPager && toolbarWanted(p, "pageSize") {
 		view.PageSizeOptions = buildPageSizeOptions(p, lc, &view)
 	}
 	if toolbarWanted(p, "columns") {
@@ -309,7 +313,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 }
 
 func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) CardView {
-	view := CardView{TitleTag: effectiveTitleTag(p)}
+	view := CardView{ID: itemField(item, "id"), TitleTag: effectiveTitleTag(p)}
 	var rawImageAlt, rawTitle string
 
 	var rawPrice, rawCompare string
@@ -470,5 +474,8 @@ func resolveProductsPage(ctx *core.RenderContext, source string, filter map[stri
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.DataURL == "" {
+		return nil, nil
+	}
 	return []string{"data-site-read", "data-site-view", "data-site-catalog"}, nil
 }

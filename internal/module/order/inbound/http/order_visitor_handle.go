@@ -88,6 +88,11 @@ func (h *PublicHandle) VisitorRequestReturn(c *gin.Context) {
 		pageview.FailScene(c, "order", err)
 		return
 	}
+	// 同一笔退货事务，界面只回申请单号与已记录的申请退款金额。
+	if pageview.IsFragment(c) {
+		pageview.RenderBare(c, "fragments/site_order_return_receipt.html", gin.H{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount})
+		return
+	}
 	response.Success(c, data)
 }
 func visitorOrderUserID(c *gin.Context) uint64 {

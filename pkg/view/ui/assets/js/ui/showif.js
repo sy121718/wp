@@ -27,18 +27,28 @@
     }
 
     function evaluate(form) {
-        // 字段名 → 当前值：以表单编码视角取值（checkbox 取 checked，radio/select 取选中项）。
-        var values = {};
+        // 保留前一轮因条件收起的输入值；控件本来就不可用时，不能作为条件来源。
+        var fields = new Map();
         WBUI.each(form.elements, function (el) {
-            if (!el.name) { return; }
-            if (el.type === 'checkbox') { values[el.name] = el.checked ? (el.value || 'on') : ''; return; }
-            if (el.type === 'radio' && !el.checked) { return; }
-            values[el.name] = el.value;
+            if (!el.name || (el.disabled && el.getAttribute('data-showif-lock') !== '0')) { return; }
+            var field = fields.get(el.name);
+            if (!field) {
+                field = { value: '', box: el.closest('[data-show-if-field]') };
+                fields.set(el.name, field);
+            }
+            if ((el.type !== 'radio' && el.type !== 'checkbox') || el.checked) { field.value = el.value; }
         });
+        // 每个条件沿自己的来源链求值，不读取刚更新的 hidden/disabled，和字段顺序无关。
+        function enabled(box) {
+            for (var depth = 0; box; depth++) {
+                var source = fields.get(box.getAttribute('data-show-if-field'));
+                if (!source || depth >= fields.size || source.value !== (box.getAttribute('data-show-if-value') || '')) { return false; }
+                box = source.box;
+            }
+            return true;
+        }
         WBUI.each(WBUI.$$('[data-show-if-field]', form), function (box) {
-            var field = box.getAttribute('data-show-if-field');
-            var want = box.getAttribute('data-show-if-value') || '';
-            var hit = (values[field] || '') === want;
+            var hit = enabled(box);
             box.hidden = !hit;
             setDisabled(box, !hit);
         });

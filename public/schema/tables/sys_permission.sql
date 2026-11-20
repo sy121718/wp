@@ -422,4 +422,7 @@ INSERT INTO public.sys_permission VALUES
 	(632, 'user:customer_bulk_unlock', '批量解除客户账号锁定', 'user', '/api/customer/bulk-unlock', 'POST', 1, NULL, 0, '2026-11-15 20:36:56.651068+08', 0, '2026-11-15 20:36:56.651068+08'),
 	(643, 'ai:toolcall_list', '工具调用审计查看', 'ai', '/api/ai/toolcall/list', 'GET', 1, '审计流水含参数/结果摘要，单独成点，不借 token_list', 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 643, true);
+INSERT INTO public.sys_permission VALUES
+	(644, 'page:form_inbox', '查看表单收件', 'page', '/admin/pages/form-inbox', 'GET', 1, '收件含访客填写的联系信息，独立于页面列表授权', 0, '2026-11-20 00:00:00+00', 0, '2026-11-20 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 644, true);

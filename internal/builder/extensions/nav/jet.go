@@ -29,7 +29,6 @@ type ItemView struct {
 
 type View struct {
 	Items          []ItemView
-	ToggleID       string
 	MobileCollapse bool
 	ToggleLabel    string
 
@@ -59,7 +58,8 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 	v.Label = text(TextKeyLabel, textFallbackLabel)
 }
 
-func BuildView(node *core.Node, p *Props) View {
+// BuildView 组织导航展示事实，开关身份由当前模板实例生成。
+func BuildView(p *Props) View {
 
 	label := p.ToggleLabel
 	if label == "" {
@@ -67,7 +67,6 @@ func BuildView(node *core.Node, p *Props) View {
 	}
 	view := View{
 		Items:          itemViews(p.Items),
-		ToggleID:       "sky-nav-toggle-" + node.ID,
 		MobileCollapse: p.MobileCollapse,
 		ToggleLabel:    label,
 

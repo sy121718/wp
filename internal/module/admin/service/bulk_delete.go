@@ -62,11 +62,11 @@ const (
 	statusBadInput = http.StatusBadRequest
 )
 
-// AdminBulkDelete 在单个事务里批量删除管理员。
+// AdminDelete 在单个事务里批量删除管理员（单条与批量同一条路径）。
 //
 // 拒绝语义沿用单条删除：不能删自己、不能删超管、不存在即打回。
 // 会话吊销在提交之后做，因为它跨库且不可回滚。
-func (s *Service) AdminBulkDelete(ctx context.Context, req *admindto.AdminDeleteReq) (*admindto.AdminDeleteResp, error) {
+func (s *Service) AdminDelete(ctx context.Context, req *admindto.AdminDeleteReq) (*admindto.AdminDeleteResp, error) {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return nil, err
@@ -165,10 +165,10 @@ func (s *Service) AdminBulkDelete(ctx context.Context, req *admindto.AdminDelete
 	return &admindto.AdminDeleteResp{DeletedCount: deleted}, nil
 }
 
-// RoleBulkDelete 在单个事务里批量删除角色。
+// RoleDelete 在单个事务里批量删除角色（单条与批量同一条路径）。
 //
 // 系统内置角色一律打回（沿用 ErrRoleIsSystem），不做「跳过系统角色删其余」。
-func (s *Service) RoleBulkDelete(ctx context.Context, req *admindto.RoleDeleteReq) error {
+func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) error {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return err
@@ -240,11 +240,11 @@ func (s *Service) RoleBulkDelete(ctx context.Context, req *admindto.RoleDeleteRe
 	return nil
 }
 
-// PermBulkDelete 在单个事务里批量删除权限点。
+// PermDelete 在单个事务里批量删除权限点（单条与批量同一条路径）。
 //
 // 原有两条保护：已被角色引用、已被菜单引用。两者都在本事务内判定，
 // 任一不满足即整体打回并列出明细。
-func (s *Service) PermBulkDelete(ctx context.Context, req *admindto.PermDeleteReq) (*admindto.PermDeleteResp, error) {
+func (s *Service) PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (*admindto.PermDeleteResp, error) {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return nil, err
@@ -329,11 +329,11 @@ func (s *Service) PermBulkDelete(ctx context.Context, req *admindto.PermDeleteRe
 	return &admindto.PermDeleteResp{DeletedCount: deleted}, nil
 }
 
-// MenuBulkDelete 在单个事务里批量软删菜单。
+// MenuDelete 在单个事务里批量软删菜单（单条与批量同一条路径）。
 //
 // 保护语义沿用单条删除：系统菜单打回、有子节点打回。
 // 子节点判定读本事务内的行锁结果，不扩成级联删除。
-func (s *Service) MenuBulkDelete(ctx context.Context, req *admindto.MenuDeleteReq) error {
+func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) error {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return err
@@ -395,10 +395,10 @@ func (s *Service) MenuBulkDelete(ctx context.Context, req *admindto.MenuDeleteRe
 	return nil
 }
 
-// DeptBulkDelete 在单个事务里批量删除部门。
+// DeptDelete 在单个事务里批量删除部门（单条与批量同一条路径）。
 //
 // 保护语义沿用单条删除：有子部门打回、有成员打回（停用成员也算，按 dept_id 数）。
-func (s *Service) DeptBulkDelete(ctx context.Context, req *admindto.DeptDeleteReq) error {
+func (s *Service) DeptDelete(ctx context.Context, req *admindto.DeptDeleteReq) error {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return err
@@ -465,8 +465,8 @@ func (s *Service) DeptBulkDelete(ctx context.Context, req *admindto.DeptDeleteRe
 	return nil
 }
 
-// RuleBulkDelete 在单个事务里批量删除数据规则与其生效指派。
-func (s *Service) RuleBulkDelete(ctx context.Context, req *admindto.RuleDeleteReq) error {
+// RuleDelete 在单个事务里批量删除数据规则与其生效指派（单条与批量同一条路径）。
+func (s *Service) RuleDelete(ctx context.Context, req *admindto.RuleDeleteReq) error {
 	ids := uniqueIDs(req.IDList())
 	if err := checkBulkDeleteLimit(ids); err != nil {
 		return err

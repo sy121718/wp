@@ -117,15 +117,16 @@ type ArticleListPageResp struct {
 
 // ArticleEditFormResp 是文章编辑表单的初值。
 type ArticleEditFormResp struct {
-	ID            string
-	Slug          string
-	Title         string
-	Body          string
-	Excerpt       string
-	FeaturedImage string
-	FocusKeyword  string
-	Revision      int64
-	UpdatedAt     string
+	ID               string
+	Slug             string
+	Title            string
+	Body             string
+	Excerpt          string
+	FeaturedImage    string
+	FeaturedImageAlt string
+	FocusKeyword     string
+	Revision         int64
+	UpdatedAt        string
 }
 
 // ArticleEditPageResp 是文章编辑页的渲染数据。
@@ -153,6 +154,9 @@ type ArticleEditPageResp struct {
 // ArticlePublishBlockResp 是文章详情页发布区块的渲染数据。
 type ArticlePublishBlockResp struct {
 	PublishConfigured bool
+	ProjectID         string
+	InstanceExists    bool
+	Publications      []ArticlePublicPath
 	PublishHint       any
 	Published         bool
 	URLPath           string
@@ -165,6 +169,12 @@ type ArticlePublishBlockResp struct {
 	Templates      []TemplateOptionResp
 	HasTemplates   bool
 	NoTemplateHint any
+}
+
+// ArticlePublicPath 表示已激活且可从访问面定位的一种语言产物。
+type ArticlePublicPath struct {
+	Lang string
+	Path string
 }
 
 // ArticleImportBlockResp 是正文导入画布区块的渲染数据。

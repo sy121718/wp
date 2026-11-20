@@ -41,27 +41,11 @@ func themeOverrideFields(overrides map[string]any) []projectdto.ThemeOverrideFie
 			out = append(out, projectdto.ThemeOverrideFieldResp{
 				Label: g.Title + " · " + f.Label,
 				Path:  "settings.themeOverride." + f.Path,
-				Value: themePathString(overrides, f.Path),
+				Value: propString(overrides, f.Path),
 			})
 		}
 	}
 	return out
-}
-
-func themePathString(obj map[string]any, path string) string {
-	var cur any = obj
-	for _, seg := range strings.Split(path, ".") {
-		m, ok := cur.(map[string]any)
-		if !ok {
-			return ""
-		}
-		cur, ok = m[seg]
-		if !ok {
-			return ""
-		}
-	}
-	s, _ := cur.(string)
-	return s
 }
 
 type scoreView = scoreview.View

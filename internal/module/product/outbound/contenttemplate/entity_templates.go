@@ -2,10 +2,12 @@ package contenttemplate
 
 import (
 	"context"
+	"net/http"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/facing"
 )
 
 type Options struct {
@@ -41,6 +43,10 @@ func (o *Options) DefaultEntityTemplate(ctx context.Context, projectID, entityTy
 		return "", nil
 	}
 	tpl, rerr := o.svc.ResolveTemplateScoped(ctx, projectID, entityType)
+	// 这里只读建品页的默认标记；新工程没有可用详情模板，不妨碍创建商品草稿。
+	if status, ok := facing.StatusOf(rerr); ok && status == http.StatusNotFound {
+		return "", nil
+	}
 	if rerr != nil {
 		return "", rerr
 	}

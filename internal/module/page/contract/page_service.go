@@ -203,8 +203,6 @@ type PageService interface {
 
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
 
-	ReattachProjectPagesToTheme(ctx context.Context, projectID, themeID string) error
-
 	ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error
 
 	ListRedirects(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error)

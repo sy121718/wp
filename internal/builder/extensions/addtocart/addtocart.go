@@ -11,8 +11,6 @@ import (
 
 const Type = "core.addToCart"
 
-const CartAddPath = "/api/site/cart/add"
-
 const (
 	defaultLabel = "加入购物车"
 

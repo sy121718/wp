@@ -41,7 +41,7 @@
         <div class="page-actions">
             <a class="btn" href="{{listURL}}">{{ t("admin.article.edit.backToList", "← 返回列表") }}</a>
             {{if .["Published"]}}
-            <a class="btn" href="{{.PublicURL}}" target="_blank" rel="noopener">{{ t("admin.article.edit.viewOnline", "查看线上") }}</a>
+            <a class="btn" href="#article-publication">{{ t("admin.article.edit.viewOnline", "查看线上") }}</a>
             {{end}}
             {{if .TemplateEditURL != ""}}
             <a class="btn" href="{{.TemplateEditURL}}">{{ t("admin.article.edit.editTemplate", "编辑详情页模板") }}</a>
@@ -76,8 +76,10 @@
                  · 无模板 / 能力未装配 → 页头不给动作，卡内给的是「为什么不能发」的说明。
                按下标判断的键（Published / PublishConfigured / HasTemplates）由 Go 侧**无条件预置**
                （article_publish.go 的 articlePublishUnavailable 保证键集齐全），不是可选键。 *}
-            {{if .["Published"]}}
-            <form method="post" action="/admin/articles/rebuild">
+            {{if .InstanceExists}}
+            <form method="post" action="/admin/articles/rebuild" data-write hx-post="/admin/articles/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                <div data-write-result></div><div data-write-status role="status" hidden></div>
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{form.ID}}">
                 <button type="submit" class="btn">{{ t("admin.article.edit.republish", "重新发布") }}</button>
@@ -169,16 +171,17 @@
 
                 <div class="field-label-row">
                     <label class="form-label" for="media-featuredImage-article">{{ t("admin.article.edit.coverLabel", "封面图") }}</label>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.coverHint", "封面用于列表卡片（组件的图片字段绑 ") }}<code>featuredImage</code>{{ t("admin.article.edit.coverHintTail", "）与详情页头图。") }}</span>
-                    </span>
                 </div>
                 {* 封面走统一的媒体字段片段：缩略图预览 + 媒体库选择 + 清除 + 外链粘贴。
                    裸文本框的形态让运营既看不到填的图，也只能手敲 URL（敲错发布后才发现）。 *}
-                {{yield mediaField(field="featuredImage", key="article", value=form.FeaturedImage,
-                    pickLabel=t("admin.common.media.pick", "媒体库"),
-                    clearLabel=t("admin.common.media.clear", "清除"))}}
+                <div data-media-with-alt>
+                    {{yield mediaField(field="featuredImage", key="article", value=form.FeaturedImage,
+                        pickLabel=t("admin.common.media.pick", "媒体库"),
+                        clearLabel=t("admin.common.media.clear", "清除"))}}
+                    <label class="form-label" for="article-cover-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
+                    <input class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
+                </div>
+                <p class="form-hint">{{t("artCoverUse", "文章详情是否显示封面及替代文字，取决于详情模板的绑定。复制为独立页面会带上已保存的封面和替代文字。")}} <a href="/admin/media" target="_blank" rel="noopener">{{t("artOpenMedia", "打开媒体库上传图片（新标签页）")}}</a></p>
             </section>
 
             <section class="card card-body">
@@ -211,12 +214,11 @@
         <aside class="article-edit-side">
             {* 发布卡移到右栏最上：它回答的是「这一页现在是什么状态」（线上路径 / 待重建 / 未发布），
                而状态该在动手之前看到 —— 原来它排在预览下方，要滚到右下角才知道自己这页还没上线。 *}
-            <section class="card card-body">
-                <h2>{{ t("admin.article.edit.publishHeading", "发布") }}</h2>
-                {{if .["Published"]}}
-                <p class="page-sub">
-                    {{ t("admin.article.edit.publicPathLabel", "线上路径：") }}<a href="{{.PublicURL}}" target="_blank" rel="noopener" class="text-mono">{{.URLPath}}</a>
-                </p>
+            <section class="card card-body" id="article-publication">
+                <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
+                {{if len(.Projects)>1}}<form method="get" action="/admin/articles/edit"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("admin.article.edit.projectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
+                {{if .Published}}
+                {{range _, pub := .Publications}}<p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
                 {{if .["Stale"]}}
                 <p class="badge badge-warning">{{ t("admin.article.edit.stale", "内容有更新，产物待重建") }}
                     <span class="help">
@@ -230,7 +232,9 @@
                 {* 「重新发布」表单已整块搬到页头（它只有 csrf + id 两个隐藏域，整体可搬）——
                    本卡保留状态说明与「改 URL」：改 URL 带 newPath / withRedirect 字段，搬不动。
                    staleHint 里的「在这里手动重新发布一次」仍指本页，只是按钮位置在页头。 *}
-                <form method="post" action="/admin/articles/url">
+                <form method="post" action="/admin/articles/url" data-write hx-post="/admin/articles/url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                    <div data-write-result></div><div data-write-status role="status" hidden></div>
+                    <input type="hidden" name="projectId" value="{{.ProjectID}}">
                     <input type="hidden" name="csrf_token" value="{{csrf}}">
                     <input type="hidden" name="id" value="{{form.ID}}">
                     <div class="field-label-row">
@@ -248,8 +252,10 @@
                     </label>
                     <button type="submit" class="btn">{{ t("admin.article.edit.changePathSubmit", "改 URL") }}</button>
                 </form>
-                {{else if .["PublishConfigured"]}}
-                {{if .["HasTemplates"]}}
+                {{else if .PublishConfigured}}
+                <p class="page-sub" data-article-unpublished>{{t("artNotLive", "原文章详情页尚未发布。独立页面有自己的草稿和公开地址。")}}</p>
+                {{if .InstanceExists}}<p>{{t("artRetryDetail", "已有详情实例，但还没有可访问的产物。请重新发布。")}}</p>
+                {{else if .HasTemplates}}
                 <div class="field-label-row">
                     <span class="form-label">{{ t("admin.article.edit.publishHeading", "发布") }}</span>
                     <span class="help">
@@ -260,15 +266,12 @@
                 {* 这张表单有了 id：页头的「发布」按钮用 form="article-publish-form" 指回这里。
                    卡内的提交按钮**保留** —— 它是表单自身的动作；375px 折成一栏后页头与这三个字段
                    相隔一两屏，只留页头按钮会变成「填完没处点」。两处指向同一张表单，不冲突。 *}
-                <form method="post" action="/admin/articles/publish" id="article-publish-form">
+                <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write hx-post="/admin/articles/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                    <div data-write-result></div><div data-write-status role="status" hidden></div>
                     <input type="hidden" name="csrf_token" value="{{csrf}}">
                     <input type="hidden" name="id" value="{{form.ID}}">
-                    <label class="form-label" for="article-publish-project">{{ t("admin.article.edit.projectLabel", "站点工程") }}</label>
-                    <select class="form-select" id="article-publish-project" name="projectId" required>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}">{{p.Name}}</option>
-                        {{end}}
-                    </select>
+                    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                    {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("admin.article.edit.projectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
                     <label class="form-label" for="article-publish-url">{{ t("admin.article.edit.urlPathLabel", "访问路径") }}</label>
                     <input class="form-input" id="article-publish-url" type="text" name="urlPath"
                            value="{{.DefaultURLPath}}" required>
@@ -280,8 +283,9 @@
                     </select>
                     <button type="submit" class="btn btn-primary">{{ t("admin.article.edit.publishSubmit", "发布") }}</button>
                 </form>
-                {{else}}
-                <p class="badge badge-warning" role="alert">{{ t(.NoTemplateHint.Key, .NoTemplateHint.Fallback) }}</p>
+                {{else if .ProjectID}}
+                <p class="form-hint">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。")}} <a href="#article-visual">{{t("artMakeCopy", "复制为独立页面")}}</a></p>
+                {{else if len(.Projects)==0}}<a class="btn" href="/admin/pages">{{t("artPickSite", "先到页面管理创建工程")}}</a>
                 {{end}}
                 {{else if !.EditUnavailable}}
                 <p class="badge badge-warning" role="alert">{{ t(.PublishHint.Key, .PublishHint.Fallback) }}</p>
@@ -306,12 +310,12 @@
                    窄视口塞桌面布局只会看到页面的一条，那不是「预览」而是「局部」。 *}
                 <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{ t("admin.article.edit.previewRealHeading", "详情页预览")}}" role="button" tabindex="0">
                     <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                            src="/admin/articles/preview-frame?id={{form.ID}}"
+                            src="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}"
                             title="{{ t("admin.article.edit.previewRealHeading", "详情页预览") }}"></iframe>
                 </div>
                 <div class="action-row">
-                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}" target="article-preview-frame">{{ t("admin.article.edit.previewRefresh", "刷新预览") }}</a>
-                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}" target="_blank" rel="noopener">{{ t("admin.article.edit.previewOpenFull", "新标签打开（1:1）") }}</a>
+                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="article-preview-frame">{{ t("admin.article.edit.previewRefresh", "刷新预览") }}</a>
+                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="_blank" rel="noopener">{{ t("admin.article.edit.previewOpenFull", "新标签打开（1:1）") }}</a>
                 </div>
                 {{end}}
             </section>
@@ -320,17 +324,24 @@
 
 
             <section class="card card-body" id="article-visual">
-                <h2>{{ t("admin.article.edit.visualHeading", "可视化编辑") }}
+                <h2>{{t("artMakeCopy", "复制为独立页面")}}
                     <span class="help">
                         <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
                         <span class="help-pop" role="tooltip">{{ t("admin.article.edit.importIntro", "把正文转换成") }}<strong>{{ t("admin.article.edit.importIntroStrong", "组件树") }}</strong>{{ t("admin.article.edit.importIntroTail", "，新建一个页面草稿并在工作台里打开它。这是一次") }}<strong>{{ t("admin.article.edit.importCopyStrong", "复制") }}</strong>{{ t("admin.article.edit.importCopyTail", "而不是绑定：之后改文章不会改页面，改页面也不会改文章 —— 两边各有各的真源，互不影响。") }}<br><br>{{ t("admin.article.edit.importPreviewLead", "预览读的是") }}<strong>{{ t("admin.article.edit.importPreviewStrong", "已保存") }}</strong>{{ t("admin.article.edit.importPreviewTail", "的正文（预览与创建必须基于同一份内容，否则「预览没问题的」和「创建出来的」会不一样）：改完正文先保存，再预览。") }}<br><br><strong>{{ t("admin.article.edit.importWhitelistLead", "只有存得进正文的元素才能被导入。") }}</strong>{{ t("admin.article.edit.importWhitelistMid", "正文保存时会过一遍富文本白名单（段落、标题 h1~h5、列表、引用、代码块、表格、折叠块、水平线、链接、图片），") }}<strong>{{ t("admin.article.edit.importWhitelistStrong", "白名单之外的元素") }}</strong>{{ t("admin.article.edit.importWhitelistTail", " —— 它们在保存那一刻就被剥掉了，导入自然也看不到。需要别的块级组件，请到画布里添加。") }}</span>
                     </span>
                 </h2>
+                <p class="page-sub">{{t("artCopyMode", "将已保存的标题、封面（含替代文字）和正文复制为页面草稿。请在工作台单独发布；以后修改任一方都不会同步到另一方。")}}</p>
                 {{if .["ImportAvailable"]}}
                 {{if !.ImportHasPublished}}
                 <p class="badge badge-warning" role="alert">{{ t("admin.article.edit.importEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去上面写点内容。") }}</p>
                 {{end}}
-                <form method="post" action="/admin/articles/import-page" id="article-import-form">
+                <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
+                    <input type="hidden" name="csrf_token" value="{{csrf}}">
+                    <input type="hidden" name="id" value="{{form.ID}}">
+                    <button type="submit" class="btn">{{ t("admin.article.edit.importPreview", "预览转换结果") }}</button>
+                    <div data-write-status role="status" hidden></div>
+                </form>
+                <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
                     <input type="hidden" name="csrf_token" value="{{csrf}}">
                     <input type="hidden" name="id" value="{{form.ID}}">
                     <label class="form-label" for="article-import-project">{{ t("admin.article.edit.importProjectLabel", "目标工程") }}</label>
@@ -343,11 +354,9 @@
                     <input class="form-input" id="article-import-path" type="text" name="draftPath"
                            value="{{.ImportDefaultPath}}" required>
                     <div class="action-row">
-                        <button type="button" class="btn"
-                                hx-post="/admin/articles/import-preview" hx-include="#article-import-form"
-                                hx-target="#article-import-result" hx-swap="innerHTML">{{ t("admin.article.edit.importPreview", "预览转换结果") }}</button>
                         <button type="submit" class="btn btn-primary">{{ t("admin.article.edit.visualCreate", "创建页面并进入可视化编辑") }}</button>
                     </div>
+                    <div data-write-result></div><div data-write-status role="status" hidden></div>
                 </form>
                 <div id="article-import-result">
                     <p class="text-mute text-sm">{{ t("admin.article.edit.importPreviewEmpty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。") }}</p>

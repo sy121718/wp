@@ -6,6 +6,16 @@ import (
 	"go_wp/pkg/utils"
 )
 
+// ProjectCreatedResp 是新建工程的 HTML 回执：只交工程实体事实，下一步链接由模板生成。
+type ProjectCreatedResp struct {
+	Project projectcontract.ProjectResp
+}
+
+// PageCreatedResp 是新建页面的 HTML 回执：只交页面实体事实，工作台链接由模板生成。
+type PageCreatedResp struct {
+	Page *PageResp
+}
+
 // PagesPageResp 是页面管理列表整页的渲染数据。
 type PagesPageResp struct {
 	Title    string `view:"title"`

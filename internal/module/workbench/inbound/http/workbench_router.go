@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
 )
 
 // Handle 持有工作台各业务域的依赖：页面、项目、预览与呈现实例端口共同服务编辑器页面。
@@ -75,29 +76,30 @@ func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 
 	registerWorkbenchShellPages(g, h)
 
-	g.GET("/workbench/preview", builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
+	// 预览在新标签或画布 iframe 中打开；成功直接写编译文档，失败也是独立文档。
+	g.GET("/workbench/preview", view.HTMLPage, builtin.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
 
-	g.POST("/workbench/preview", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
+	g.POST("/workbench/preview", view.HTMLPage, builtin.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
 
-	g.POST("/workbench/inspector", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.POST("/workbench/inspector", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.InspectorPanel)
 
-	g.POST("/workbench/outline", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.POST("/workbench/outline", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.OutlineTree)
 
 	// 只读诊断清单：读的是编辑器当前文档，守卫与保存同权；不写库、不建第二套文档格式。
-	g.POST("/workbench/diagnostics", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+	g.POST("/workbench/diagnostics", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.Diagnostics)
 
 	g.POST("/workbench/seo-score", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
 
-	g.GET("/workbench/block/preview", builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
+	g.GET("/workbench/block/preview", view.HTMLPage, builtin.CasbinMiddlewareForPathAs("/api/block/update", http.MethodPost), PreviewContext, h.BlockPreview)
 
-	g.POST("/workbench/block/preview", builtin.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
+	g.POST("/workbench/block/preview", view.HTMLPage, builtin.CasbinMiddlewareForPath("/api/block/update"), PreviewContext, h.BlockPreviewDraft)
 
-	g.GET("/workbench/template/preview", builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
+	g.GET("/workbench/template/preview", view.HTMLPage, builtin.CasbinMiddlewareForPathAs("/api/contenttemplate/update", http.MethodPost), PreviewContext, h.TemplatePreview)
 
-	g.POST("/workbench/template/preview", builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
+	g.POST("/workbench/template/preview", view.HTMLPage, builtin.CasbinMiddlewareForPath("/api/contenttemplate/update"), PreviewContext, h.TemplatePreviewDraft)
 
 	g.POST("/workbench/instance/save", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
 
@@ -115,7 +117,7 @@ func registerWorkbenchShellPages(g *gin.RouterGroup, h *Handle) {
 		{"/workbench", h.Workbench},
 	}
 	for _, page := range shell {
-		g.GET(page.path, builtin.CasbinMiddlewareForPath("/api/page/list"), page.handler)
+		g.GET(page.path, view.HTMLPage, builtin.CasbinMiddlewareForPath("/api/page/list"), page.handler)
 	}
 }
 

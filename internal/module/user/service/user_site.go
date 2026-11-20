@@ -16,7 +16,7 @@ func (s *Service) SiteSession(userID uint64) userdto.SiteSessionResp {
 }
 
 func (s *Service) SiteDevices(ctx context.Context, userID uint64, token string) ([]userdto.SiteDevice, error) {
-	items, err := s.SessionsOf(ctx, userID, token)
+	items, err := s.ListSessions(ctx, userID, token)
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (s *Service) SiteDevices(ctx context.Context, userID uint64, token string) 
 }
 
 func (s *Service) RevokeSiteDevice(ctx context.Context, userID uint64, token, id string) error {
-	items, err := s.SessionsOf(ctx, userID, token)
+	items, err := s.ListSessions(ctx, userID, token)
 	if err != nil {
 		return err
 	}

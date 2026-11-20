@@ -230,4 +230,7 @@ INSERT INTO public.sys_menu_permission VALUES
 	(196, 205, 'product:rating_delete', '2026-11-15 20:36:56.662101+08', '2026-11-15 20:36:56.662101+08'),
 	(197, 206, 'ai:toolcall_list', '2026-11-16 11:00:00.000000+08', '2026-11-16 11:00:00.000000+08') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 197, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(198, 207, 'page:form_inbox', '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 198, true);

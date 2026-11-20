@@ -1,6 +1,8 @@
 package membershiphttp
 
 import (
+	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -8,13 +10,49 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 )
+
+type resolveMembershipStub struct{ stubMembershipService }
+
+func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
+	at := membershipAssignTestTime()
+	return &membershipcontract.Membership{
+		ProjectID: projectID, UserID: userID, TierID: 3, TierName: "黄金会员",
+		Source: membershipenums.SourceManual, AssignedAt: &at, FreeShipping: true, DiscountPercent: 20,
+	}, nil
+}
+
+func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	setupMembershipRoutes(mw.NewRouteGroup(r.Group("/api")), nil, resolveMembershipStub{}, nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/resolve?projectId=p-1&userId=42", nil))
+	var body struct {
+		Code int            `json:"code"`
+		Data map[string]any `json:"data"`
+	}
+	if err := jsonx.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("会员查询未返回 JSON：%v", err)
+	}
+	want := map[string]any{
+		"projectId": "p-1", "userId": float64(42), "tierId": float64(3), "tierName": "黄金会员",
+		"source": "manual", "assignedAt": float64(membershipAssignTestTime().Time().UnixMilli()),
+		"isDefaultTier": false, "freeShipping": true, "discountPercent": float64(20),
+	}
+	if rec.Code != http.StatusOK || body.Code != rec.Code || !maps.Equal(body.Data, want) {
+		t.Fatalf("会员查询响应不符：HTTP %d，响应 %s", rec.Code, rec.Body.String())
+	}
+}
 
 var membershipFacingInjectedEntries = map[string]map[string]string{
 	membershipenums.ErrTierNameTaken:      {"zh-CN": "等级名已被占用", "en-US": "EN-NAME-TAKEN"},

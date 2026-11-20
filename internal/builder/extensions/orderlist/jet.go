@@ -20,7 +20,6 @@ type View struct {
 	DetailURL      string
 	ReturnableURL  string
 	ReturnsURL     string
-	ReturnAction   string
 	Notice         string
 	LabelAttrs     []LabelAttribute
 	Labels         map[string]string
@@ -30,7 +29,7 @@ type View struct {
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
 func BuildView(p *Props, projectID, lang string) View {
-	v := View{Title: effectiveTitle(p), ShowTitle: p.ShowTitle, ProjectID: strings.TrimSpace(projectID), ReturnAction: OrdersPath + "/returns"}
+	v := View{Title: effectiveTitle(p), ShowTitle: p.ShowTitle, ProjectID: strings.TrimSpace(projectID)}
 	v.ApplyI18n(nil)
 	if v.ProjectID == "" {
 		v.Notice = v.Labels["Unavailable"]
@@ -63,7 +62,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Notice != "" {
 		return nil, nil
 	}
-	attrs = []string{"data-site-orders", "data-site-read", "data-site-view", "data-component-instance", "data-component-part", "data-write", "data-requires-js"}
+	attrs = []string{"data-site-orders", "data-site-read", "data-site-view", "data-component-instance", "data-component-part", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable"}
 	if v.HasLoginAction {
 		attrs = append(attrs, "data-component-action")
 	}

@@ -12,13 +12,14 @@ import (
 // 放在 DTO 里而不是控制器里：同一条表单会被新建、更新与 SEO 评分三个端点复用，
 // 清洗与取值的口径只能有一份。
 type ArticleFormReq struct {
-	ID            string `form:"id"`
-	Slug          string `form:"slug"`
-	Title         string `form:"title"`
-	Body          string `form:"body"`
-	Excerpt       string `form:"excerpt"`
-	FeaturedImage string `form:"featuredImage"`
-	FocusKeyword  string `form:"focusKeyword"`
+	ID               string `form:"id"`
+	Slug             string `form:"slug"`
+	Title            string `form:"title"`
+	Body             string `form:"body"`
+	Excerpt          string `form:"excerpt"`
+	FeaturedImage    string `form:"featuredImage"`
+	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
+	FocusKeyword     string `form:"focusKeyword"`
 
 	// URL 只被 SEO 评分端点读取（评分看的是「文章挂在哪个路径」）。
 	URL string `form:"url"`
@@ -35,6 +36,7 @@ func (r *ArticleFormReq) Normalize() {
 	r.Body = richtext.SanitizeRichHTML(r.Body)
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
+	r.FeaturedImageAlt = strings.TrimSpace(r.FeaturedImageAlt)
 	r.FocusKeyword = strings.TrimSpace(r.FocusKeyword)
 	r.URL = strings.TrimSpace(r.URL)
 }
@@ -42,17 +44,24 @@ func (r *ArticleFormReq) Normalize() {
 // Data 把表单投影成内容实体的数据字段。
 func (r *ArticleFormReq) Data() map[string]any {
 	return map[string]any{
-		"title":          r.Title,
-		"body":           r.Body,
-		"excerpt":        r.Excerpt,
-		"featuredImage":  r.FeaturedImage,
-		"seoTitle":       r.Title,
-		"seoDescription": r.Excerpt,
-		"focusKeyword":   r.FocusKeyword,
+		"title":            r.Title,
+		"body":             r.Body,
+		"excerpt":          r.Excerpt,
+		"featuredImage":    r.FeaturedImage,
+		"featuredImageAlt": r.FeaturedImageAlt,
+		"seoTitle":         r.Title,
+		"seoDescription":   r.Excerpt,
+		"focusKeyword":     r.FocusKeyword,
 	}
 }
 
-// ArticleDeleteReq 是单条删除 / 重新发布表单：只带一个 id。
+// ArticleRebuildReq 在指定工程重新发布文章，不改变其他工程的副本。
+type ArticleRebuildReq struct {
+	ID        string `form:"id" binding:"required"`
+	ProjectID string `form:"projectId" binding:"required"`
+}
+
+// ArticleDeleteReq 是单条删除表单。
 type ArticleDeleteReq struct {
 	ID string `form:"id"`
 }
@@ -96,6 +105,7 @@ type ArticlePublishReq struct {
 // ArticleURLReq 是修改文章访问路径的表单。
 type ArticleURLReq struct {
 	ID           string `form:"id"`
+	ProjectID    string `form:"projectId" binding:"required"`
 	NewPath      string `form:"newPath"`
 	WithRedirect bool   `form:"withRedirect"`
 }

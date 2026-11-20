@@ -6,6 +6,7 @@ export const panelsMethods = {
     showPanel(view) {
         this.view = view;
         this.setPreviewMode(false);
+        this.setMobilePanel(true);
         var titles = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
         var heading = document.querySelector('.wb-sidebar-top > span');
         if (heading) heading.textContent = titles[view] || '组件库';
@@ -37,7 +38,8 @@ export const panelsMethods = {
             }
         }
         var search = document.getElementById('wb-library-search');
-        if (search) search.focus();
+        // 触屏只有主动点搜索才应接管焦点或唤起软键盘。
+        if (search && !window.matchMedia('(pointer: coarse)').matches) search.focus();
     },
     showEditPanel() {
         if (this.selectedSlot) { this.renderSlotPanel(); return; }

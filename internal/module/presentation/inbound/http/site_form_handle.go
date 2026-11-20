@@ -3,13 +3,16 @@ package presentationhttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/middleware/builtin"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
 )
 
@@ -17,8 +20,6 @@ import (
 const SiteFormSubmittedTemplate = "fragments/site_form_submitted.html"
 
 // SiteFormHandle 是站点表单提交的访客面处理器。
-// 中间件（访客身份 + CSRF + 频率限制）由路由注册处给出；本文件只做
-// 表单编码解析、字段装配与出口协议。
 type SiteFormHandle struct {
 	svc    presentationcontract.PresentationService
 	pepper string
@@ -28,9 +29,7 @@ func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper stri
 	return &SiteFormHandle{svc: svc, pepper: pepper}
 }
 
-// Submit 接收标准表单编码：字段名来自表单声明白名单，服务端二次校验。
-// 失败走 FailScene → 失败中间件按片段出口渲染 admin/errors/failure.html
-//（单根 data-ui-error 形态，write-base 的 errorOf 认领进表单失败区）。
+// Submit 绑定协议头和正文，字段声明由当前发布产物给出。
 func (h *SiteFormHandle) Submit(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	req, err := h.parseSubmit(c)
@@ -38,40 +37,66 @@ func (h *SiteFormHandle) Submit(c *gin.Context) {
 		pageview.FailParam(c, "presentation")
 		return
 	}
-	if err := h.svc.SubmitSiteForm(c.Request.Context(), req); err != nil {
+	if err := h.svc.SubmitSiteForm(c.Request.Context(), req, func(guard *publish.GuardMeta, entry string) bool {
+		return builtin.GuardAllows(c, guard, entry)
+	}); err != nil {
 		pageview.FailScene(c, "presentation", err)
 		return
 	}
 	pageview.RenderFragment(c, SiteFormSubmittedTemplate, nil)
 }
 
-// parseSubmit 绑定协议字段并装配提交请求：表单正文键集 = 全部提交键减去
-// 协议键（project / page_path）；字段白名单在 service 侧核对。
+// siteFormInboxPageResp 是表单收件后台页的渲染数据；
+// presentation/dto 反向引用 contract 会成环（contract 已依赖 dto），因此留在控制器侧。
+type siteFormInboxPageResp struct {
+	Menu  string
+	Inbox *presentationcontract.SiteFormInbox
+}
+
+// FormInbox 按后台独立读权限展示指定发布表单的收件，不缓存联系人资料。
+func (h *Handle) FormInbox(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseQuery[presentationdto.SiteFormInboxQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "presentation")
+		return
+	}
+	inbox, err := h.svc.FormInbox(c.Request.Context(), req)
+	if err != nil {
+		pageview.FailScene(c, "presentation", err)
+		return
+	}
+	pageview.RenderPage(c, "admin/page/form_inbox.html", &siteFormInboxPageResp{Menu: "pages", Inbox: inbox})
+}
+
+// parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
 func (h *SiteFormHandle) parseSubmit(c *gin.Context) (*presentationdto.SiteFormSubmitReq, error) {
-	var head presentationdto.SiteFormSubmitForm
-	if _, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c); err != nil {
+	head, err := binding.ParseForm[presentationdto.SiteFormSubmitForm](c)
+	if err != nil {
 		return nil, err
 	}
-	fields := map[string]string{}
-	for name, values := range c.Request.PostForm {
-		if name == "project" || name == "page_path" {
-			continue
-		}
-		if len(values) > 0 {
-			fields[name] = strings.TrimSpace(values[len(values)-1])
+	values := c.Request.PostForm
+	if c.Request.MultipartForm != nil {
+		values = c.Request.MultipartForm.Value
+	}
+	fields := make(map[string]string)
+	for name, v := range values {
+		switch name {
+		case "project", "page_path", "_form":
+			if len(v) != 1 {
+				return nil, errors.New("表单定位字段重复")
+			}
+		default:
+			if len(v) > 0 {
+				fields[name] = v[len(v)-1]
+			}
 		}
 	}
-	return &presentationdto.SiteFormSubmitReq{
-		ProjectID: strings.TrimSpace(head.Project),
-		PagePath:  strings.TrimSpace(head.Page),
-		Locale:    requestLocale(c),
-		IPHash:    h.hashIP(c.ClientIP()),
-		Fields:    fields,
-	}, nil
+	return &presentationdto.SiteFormSubmitReq{ProjectID: head.Project, PagePath: head.Page,
+		Contract: head.Contract, IPHash: h.hashIP(c.ClientIP()), Fields: fields}, nil
 }
 
 // hashIP 与 analytics/comments 同口径：pepper + sha256，取前 16 字节 hex。
-// 不存明文 IP，哈希只用于防刷窗口计数。
 func (h *SiteFormHandle) hashIP(ip string) string {
 	ip = strings.TrimSpace(ip)
 	if ip == "" {
@@ -79,19 +104,4 @@ func (h *SiteFormHandle) hashIP(ip string) string {
 	}
 	sum := sha256.Sum256([]byte(h.pepper + "\x00" + ip))
 	return hex.EncodeToString(sum[:16])
-}
-
-func requestLocale(c *gin.Context) string {
-	// 语言事实由请求作用域注入的取词层持有；这里只取 Accept-Language 首选
-	// 的主标签做记录（zh / en），不驱动文案 —— 文案出口已按请求语言取词。
-	accept := strings.TrimSpace(c.GetHeader("Accept-Language"))
-	if accept == "" {
-		return ""
-	}
-	first := strings.SplitN(accept, ",", 2)[0]
-	first = strings.TrimSpace(strings.SplitN(first, ";", 2)[0])
-	if len(first) > 16 {
-		first = first[:16]
-	}
-	return first
 }

@@ -853,6 +853,10 @@ func (m *Model) LockPresentationEntityAdvisoryTx(ctx context.Context, tx *gorm.D
 		return ErrInstanceNil
 	}
 
-	return tx.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtext(?))",
-		"presentation:"+key).Error
+	return lockPresentationKeyTx(ctx, tx, "presentation:"+key)
+}
+
+// 不同写入域使用独立前缀，锁随事务释放，不需要持久化锁表。
+func lockPresentationKeyTx(ctx context.Context, tx *gorm.DB, key string) error {
+	return tx.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtext(?))", key).Error
 }

@@ -117,7 +117,7 @@ func newDevTemplateLoader(viewDir string) (*jetpkg.FSLoader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return withOwnedTemplates(jetpkg.NewFSLoader(composite, files)), nil
+	return withOwnedTemplates(jetpkg.NewFSLoader(composite, files))
 }
 
 // testTemplateLoader 是包内测试用的开发期 loader：与生产同一复合 FS。

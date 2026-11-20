@@ -2,7 +2,9 @@
 (function (global) {
     'use strict';
     var views = Object.create(null), preparations = Object.create(null), previews = Object.create(null), pending = new Map(), ready = false;
-    var selector = '[data-site-read][data-site-view]';
+    var selector = '[data-site-read][data-site-view]', sessionURL = '/api/site/user/session';
+    // 原生访客表单只消费 request 接收的会话令牌，不把账号数据写进表单。
+    views.visitorSession = function () {};
 
     function endpoint(raw) {
         var url = new URL(raw, global.location.href);
@@ -17,16 +19,25 @@
     function request(url) {
         if (pending.has(url)) return pending.get(url);
         var session = global.WPSiteSession, token = session && session.csrfToken;
+        var initial = url === sessionURL && !token;
         var work = global.fetch(url, {credentials:'same-origin', headers:{Accept:'application/json'}, redirect:'error'})
             .then(function (res) {
                 var csrf = res.headers && res.headers.get('X-CSRF-Token');
-                // 读取也会回传旧令牌，不能覆盖另一请求已完成的会话轮换。
-                if (csrf && global.WPSiteSession === session && (!session || session.csrfToken === token)) {
-                    global.WPSiteSession = session || {};
-                    global.WPSiteSession.csrfToken = csrf;
+                function acceptToken() {
+                    // 读取也会回传旧令牌，不能覆盖另一请求已完成的会话轮换。
+                    if (csrf && global.WPSiteSession === session && (!session || session.csrfToken === token)) {
+                        global.WPSiteSession = session || {};
+                        global.WPSiteSession.csrfToken = csrf;
+                    }
                 }
+                if (!initial) acceptToken();
                 return res.json().catch(function () { throw readError('数据读取失败', res.status); }).then(function (body) {
                     if (!res.ok || !body || (body.code !== 0 && body.code !== 200)) throw readError(body && body.message || '数据读取失败', res.status);
+                    if (initial) {
+                        // 初始会话只在有效响应后就绪，失败响应即使带令牌也不能放行后续读取。
+                        acceptToken();
+                        if (!global.WPSiteSession?.csrfToken) throw readError('访客会话尚未就绪，请稍后重试');
+                    }
                     return body.data;
                 });
             });
@@ -54,7 +65,14 @@
                 }
                 var prepare = preparations[name];
                 if (prepare) prepare(el);
-                return request(endpoint(el.getAttribute('data-site-read')));
+                var url = endpoint(el.getAttribute('data-site-read'));
+                if (url !== sessionURL && !global.WPSiteSession?.csrfToken && global.document.querySelector?.('[data-write-session="visitor"]')) {
+                    // 首次写会话的 Cookie 必须先落定；只合并这一次读取，随后不同 URL 仍可并行。
+                    return request(sessionURL).then(function () {
+                        if (el.isConnected && el._siteGeneration === generation && !global.WPSitePreview?.active) return request(url);
+                    });
+                }
+                return request(url);
             })
             .then(function (data) {
                 if (!el.isConnected || el._siteGeneration !== generation) return;

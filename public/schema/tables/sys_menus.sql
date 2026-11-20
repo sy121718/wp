@@ -277,4 +277,7 @@ INSERT INTO public.sys_menus VALUES
 	(205, 'product:rating_delete', '删除商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 64, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_delete'),
 	(206, 'ai:toolcall_list', '工具调用审计', 97, 2, '/admin/ai/audit', '', '', 'list', 1, 0, 0, 1, 11, NULL, 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 206, true);
+INSERT INTO public.sys_menus VALUES
+	(207, 'page:form_inbox', '表单收件', 7, 3, '', '', '', '', 1, 0, 0, 1, 20, NULL, 0, '2026-11-20 00:00:00+00', 0, '2026-11-20 00:00:00+00', NULL, 'formInbox') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 207, true);

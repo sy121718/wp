@@ -961,10 +961,6 @@ func langSetDiff(frozen, current []string) (added, removed []string) {
 	return added, removed
 }
 
-func (s *Service) sitePathOf(ctx context.Context, lang string, page *pagemodel.PageEntity) (string, error) {
-	return s.sitePathOfWithPlan(ctx, lang, page, nil)
-}
-
 func (s *Service) sitePathOfWithPlan(ctx context.Context, lang string, page *pagemodel.PageEntity, plan *publish.PublicationPlan) (string, error) {
 	rule := s.langURLRuleOf(ctx, page.ProjectID)
 	if plan != nil && strings.TrimSpace(plan.DefaultLang) != "" {

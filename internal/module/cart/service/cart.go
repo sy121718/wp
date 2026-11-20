@@ -15,7 +15,6 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
-	membershipdto "go_wp/internal/module/membership/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -653,10 +652,7 @@ func (s *Service) shippingTotalOf(
 	if strings.TrimSpace(projectID) == "" {
 		return base
 	}
-	member, err := s.membership.Resolve(ctx, &membershipdto.ResolveReq{
-		ProjectID: projectID,
-		UserID:    *userID,
-	})
+	member, err := s.membership.Resolve(ctx, projectID, *userID)
 	if err != nil {
 		logger.Scene("cart").
 			With("projectId", projectID).With("userId", *userID).

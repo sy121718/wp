@@ -28,7 +28,7 @@ const (
 const ()
 
 const (
-	MsgProjectCreated = "MsgProjectCreated"
+	MsgProjectCreated = "projCreated"
 	MsgProjectUpdated = "MsgProjectUpdated"
 )
 

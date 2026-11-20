@@ -261,11 +261,12 @@ func (s *Service) projectExists(ctx context.Context, projectID string) error {
 	return nil
 }
 
-func (s *Service) Resolve(ctx context.Context, req *membershipdto.ResolveReq) (res *membershipdto.MembershipResp, err error) {
-	if err = requireProject(req.ProjectID); err != nil {
+// Resolve 在同一工程作用域内读取用户的生效等级及其权益。
+func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) (res *membershipcontract.Membership, err error) {
+	if err = requireProject(projectID); err != nil {
 		return nil, err
 	}
-	if err = requireUser(req.UserID); err != nil {
+	if err = requireUser(userID); err != nil {
 		return nil, err
 	}
 
@@ -277,8 +278,8 @@ func (s *Service) Resolve(ctx context.Context, req *membershipdto.ResolveReq) (r
 		defaulted  bool
 	)
 
-	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		resolved, src, at, usedDefault, rerr := s.resolveTierTx(ctx, tx, req.ProjectID, req.UserID)
+	err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		resolved, src, at, usedDefault, rerr := s.resolveTierTx(ctx, tx, projectID, userID)
 		if rerr != nil {
 			return rerr
 		}
@@ -293,9 +294,9 @@ func (s *Service) Resolve(ctx context.Context, req *membershipdto.ResolveReq) (r
 		return nil, err
 	}
 
-	res = &membershipdto.MembershipResp{
-		UserID:        req.UserID,
-		ProjectID:     req.ProjectID,
+	res = &membershipcontract.Membership{
+		UserID:        userID,
+		ProjectID:     projectID,
 		TierID:        tier.ID,
 		TierName:      tier.Name,
 		Source:        source,

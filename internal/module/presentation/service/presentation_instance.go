@@ -788,62 +788,90 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 	}
 
 	loc := publish.ArtifactLocator(art.ArtifactHash)
-	if verr := s.store.VerifyArtifact(loc, art.ArtifactHash); verr != nil {
-		logger.Scene("build").With("presentation_id", inst.ID).With("hash", art.ArtifactHash).
-			Warn("产物回滚目标文件不在位，拒绝回滚")
+	target, verr := s.store.GetArtifact(loc)
+	if verr != nil || !rollbackTargetMatches(target, projectID, inst.ID, art.Lang) {
+		return nil, presentationenums.Err(presentationenums.ErrRollbackTargetMiss)
+	}
+	// 入口和前驱身份取自同一份账本，不能用实例逻辑路径替代真实语言入口。
+	before, err := s.m.ListPublicationsForInstance(ctx, inst.ID)
+	if err != nil {
+		return nil, err
+	}
+	current := publicationForLang(before, art.Lang)
+	if current == nil || current.ArtifactID == nil || current.ActivePath != target.CanonicalPath {
 		return nil, presentationenums.Err(presentationenums.ErrRollbackTargetMiss)
 	}
 
-	now := time.Now().UTC()
-	artID := art.ID
-
-	fromLedger, ferr := s.ledgerIdentities(ctx, inst.ID)
-	if ferr != nil {
-		return nil, presentationenums.ErrDetail(presentationenums.ErrRollbackFailed, ferr.Error())
-	}
-	var lockedLedger []ledgerIdentity
+	var receiptID string
+	switched := false
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if serr := rls.ScopeTx(tx, inst.ProjectID); serr != nil {
-			return serr
-		}
-
-		if lerr := s.lockPresentationEntityOrAdvisory(ctx, tx, inst.ProjectID, inst.ID); lerr != nil {
-			return lerr
-		}
-		locked, lerr := s.m.LockInstanceForActivationTx(ctx, tx, inst.ProjectID, inst.ID)
+		locked, lerr := s.m.LockInstanceForActivationTx(ctx, tx, projectID, inst.ID)
 		if lerr != nil {
 			return lerr
 		}
-
-		lockedPaths := s.instanceActivePaths(ctx, locked)
-		if !containsPath(lockedPaths, inst.URLPath) {
-			return fmt.Errorf("%w: 回滚目标路径已不属于本实例", errOldPathFSTargetForeign)
-		}
-
-		lockedLedger, lerr = s.ledgerIdentitiesTx(ctx, tx, inst.ID)
+		rows, lerr := s.m.ListPublicationsTx(tx, inst.ID)
 		if lerr != nil {
 			return lerr
 		}
-		if cerr := compareRollbackLedger(fromLedger, lockedLedger); cerr != nil {
+		if cerr := compareRollbackLedger(ledgerIdentitiesOf(before), ledgerIdentitiesOf(rows)); cerr != nil {
 			return cerr
 		}
-		inst.ActiveArtifactID = &artID
-		inst.StagedArtifactID = &artID
-		inst.Stale = false
-		inst.PublishedAt = &now
-		inst.UpdatedAt = now
-		if uerr := s.m.UpdateInstancePointersTx(tx, inst.ProjectID, inst); uerr != nil {
-			return uerr
+		if p := publicationForLang(rows, art.Lang); p == nil || p.ActivePath != current.ActivePath || p.ArtifactHash != current.ArtifactHash {
+			return errPublishStateMoved
 		}
-
-		return s.withPath(inst.URLPath, func() error {
-			return s.publication.Activate(inst.URLPath, loc)
+		*inst = *locked
+		alreadyActive := current.ArtifactHash == art.ArtifactHash
+		if alreadyActive && *current.ArtifactID != art.ID {
+			return errPublishStateMoved
+		}
+		if !alreadyActive {
+			// 独立提交的回执才能越过业务事务失败存活；登记时已持实例行锁，且不占路径锁等连接。
+			receiptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			receiptID, lerr = s.beginPublishReceipt(receiptCtx, beginReceiptInput{inst: inst, path: current.ActivePath, lang: art.Lang,
+				action: pubcontract.ReceiptActionRollback, fromArtifactID: *current.ArtifactID, toArtifactID: art.ID,
+				capturedInputVersion: inst.InputVersion, fromReceiptID: receiptIDText(current.ReceiptID)})
+			cancel()
+			if lerr != nil {
+				return lerr
+			}
+			if receiptID == "" {
+				return errors.New("回滚回执未登记，不能切换访问面")
+			}
+		}
+		if err := s.withPath(current.ActivePath, func() error {
+			if current.ArtifactHash == "" || s.activeArtifactHash(current.ActivePath) != current.ArtifactHash {
+				return errOldPathFSTargetForeign
+			}
+			if alreadyActive {
+				return nil // 没有切换就不替换成功回执。
+			}
+			if err := s.reverifyOldPathOwnershipTx(ctx, tx, inst, current.ActivePath); err != nil {
+				return err
+			}
+			if err := s.publication.Activate(current.ActivePath, loc); err != nil {
+				return err
+			}
+			switched = true
+			return nil
+		}); err != nil || !switched {
+			return err
+		}
+		// 与普通发布相同，释放路径锁后才写路由，不交错持有路径锁和路由写锁。
+		return s.applyArtifactRollbackTx(ctx, tx, inst, *current.ArtifactID, inst.InputVersion, presentationmodel.PublicationRecord{
+			PresentationID: inst.ID, Lang: art.Lang, ActivePath: current.ActivePath, ArtifactID: art.ID,
+			ArtifactHash: art.ArtifactHash, ReceiptID: receiptID, PublishedAt: time.Now().UTC(),
 		})
 	})
 	if err != nil {
-		logger.Scene("build").With("presentation_id", inst.ID).With("path", inst.URLPath).
-			Error(err, "产物回滚激活失败")
+		if switched {
+			s.NotifyPendingReceipt()
+		} else {
+			s.abortPublishReceipt(ctx, receiptID, "回滚未切换激活入口")
+		}
 		return nil, presentationenums.ErrDetail(presentationenums.ErrRollbackFailed, err.Error())
+	}
+	if cerr := s.completePublishReceipt(ctx, receiptID); cerr != nil {
+		s.NotifyPendingReceipt()
 	}
 	return s.toResp(ctx, inst)
 }
@@ -858,20 +886,38 @@ type ledgerIdentity struct {
 	ArtifactID string
 }
 
-func (s *Service) ledgerIdentities(ctx context.Context, instanceID string) ([]ledgerIdentity, error) {
-	rows, err := s.m.ListPublicationsForInstance(ctx, instanceID)
-	if err != nil {
-		return nil, err
-	}
-	return ledgerIdentitiesOf(rows), nil
+func rollbackTargetMatches(target *publish.Artifact, projectID, instanceID, lang string) bool {
+	return target != nil && target.Manifest.Lang == lang && target.Manifest.SourceType == publish.SourceTypePresentation &&
+		target.Manifest.SourceID == instanceID && target.Manifest.References != nil && target.Manifest.References.ProjectID == projectID
 }
 
-func (s *Service) ledgerIdentitiesTx(ctx context.Context, tx *gorm.DB, instanceID string) ([]ledgerIdentity, error) {
-	rows, err := s.m.ListPublicationsTx(tx, instanceID)
-	if err != nil {
-		return nil, err
+func publicationForLang(rows []presentationmodel.PublicationEntity, lang string) *presentationmodel.PublicationEntity {
+	for i := range rows {
+		if rows[i].Lang == lang {
+			return &rows[i]
+		}
 	}
-	return ledgerIdentitiesOf(rows), nil
+	return nil
+}
+
+// 前台和恢复都在实例行锁内原子写账；只有被替换的版本原本就是主版本时才动主指针。
+func (s *Service) applyArtifactRollbackTx(ctx context.Context, tx *gorm.DB, inst *presentationmodel.InstanceEntity,
+	fromArtifactID string, capturedVersion int64, rec presentationmodel.PublicationRecord) error {
+	if err := s.registerRouteTx(ctx, tx, inst, rec.ActivePath, rec.ArtifactID); err != nil {
+		return err
+	}
+	if err := s.m.MarkPublishedLangTx(tx, rec); err != nil {
+		return err
+	}
+	if inst.ActiveArtifactID == nil || *inst.ActiveArtifactID != fromArtifactID {
+		return nil
+	}
+	inst.ActiveArtifactID, inst.StagedArtifactID = &rec.ArtifactID, &rec.ArtifactID
+	if inst.InputVersion == capturedVersion {
+		inst.Stale = false
+	}
+	inst.PublishedAt, inst.UpdatedAt = &rec.PublishedAt, rec.PublishedAt
+	return s.m.UpdateInstancePointersTx(tx, inst.ProjectID, inst)
 }
 
 func receiptIDText(v *string) string {
@@ -911,12 +957,9 @@ func compareRollbackLedger(from, own []ledgerIdentity) error {
 		if !ok {
 			return fmt.Errorf("%w: 回滚期间新增了语言账本 %s", errPublishStateMoved, row.Lang)
 		}
-		if row.ReceiptID != "" && f.ReceiptID != "" {
-			if row.ReceiptID != f.ReceiptID {
-				return fmt.Errorf("%w: 语言 %s 的账本已由另一次成功发布接管（from=%s own=%s）",
-					errPublishStateMoved, row.Lang, f.ReceiptID, row.ReceiptID)
-			}
-			continue
+		if row.ReceiptID != f.ReceiptID {
+			return fmt.Errorf("%w: 语言 %s 的账本已由另一次成功发布接管（from=%s own=%s）",
+				errPublishStateMoved, row.Lang, f.ReceiptID, row.ReceiptID)
 		}
 
 		if row.ArtifactID != f.ArtifactID {

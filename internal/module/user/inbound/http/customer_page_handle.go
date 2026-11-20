@@ -1349,7 +1349,7 @@ func (h *customerPageHandle) membershipView(ctx context.Context, c *gin.Context,
 	if userID == 0 || projectID == "" {
 		return userdto.CustomerMembershipViewResp{Notice: customerMembershipNoProjectLabel.msg()}
 	}
-	member, err := h.membership.Resolve(ctx, &membershipdto.ResolveReq{ProjectID: projectID, UserID: userID})
+	member, err := h.membership.Resolve(ctx, projectID, userID)
 	if err != nil || member == nil {
 
 		return userdto.CustomerMembershipViewResp{Notice: h.membershipFacingMsg(c, err)}

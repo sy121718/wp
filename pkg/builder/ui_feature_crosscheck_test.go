@@ -12,19 +12,6 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-var crosscheckUI = struct {
-	sources map[string]string
-	css     string
-}{sources: crosscheckUISources(), css: "/* ui css */"}
-
-func crosscheckUISources() map[string]string {
-	sources := uiSrcForTest()
-	for _, name := range []string{"drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js"} {
-		sources[name] = "/* " + name + " */ WBUI.register(function(){});"
-	}
-	return sources
-}
-
 func assertFeatureCrosscheck(t *testing.T, cp *CompiledPage) {
 	t.Helper()
 	if cp == nil {
@@ -61,11 +48,10 @@ func assertFeatureCrosscheck(t *testing.T, cp *CompiledPage) {
 		}
 	}
 
-	probe := *cp
-	probe.UISources = crosscheckUI.sources
-	probe.UIStyle = crosscheckUI.css
-	cssReg, jsReg, errReg := uiAssetsForScan(cp.featureScan(), probe.UIStyle, probe.UISources)
-	cssTok, jsTok, errTok := uiAssetsForScan(collectHTMLScan(cp.HTML), probe.UIStyle, probe.UISources)
+	// 两条特征路径使用同一份生产源码，避免测试资源清单漏掉应用侧组件。
+	css, sources := templates.UICSS(), realUISources(t)
+	cssReg, jsReg, errReg := uiAssetsForScan(reg, css, sources)
+	cssTok, jsTok, errTok := uiAssetsForScan(tok, css, sources)
 	if (errReg == nil) != (errTok == nil) {
 		t.Fatalf("两条路径的组装结果不一致：登记 err=%v，tokenize err=%v\n产物 HTML:\n%s", errReg, errTok, cp.HTML)
 	}
@@ -137,8 +123,7 @@ func crosscheckCompile(t testing.TB, set *jet.Set, nodes []*core.Node, opts ...C
 	all := append([]CompileOption{
 		WithComponentSet(set),
 		WithContentResolver(paletteContentResolver{}),
-		WithUISources(crosscheckUI.sources),
-		WithUIStyle(crosscheckUI.css),
+		WithUIStyle(templates.UICSS()),
 		WithEnhanceSource(crosscheckEnhanceSource(t)),
 	}, opts...)
 	cp, err := Compile(page, all...)
@@ -222,8 +207,8 @@ func BenchmarkFeatureSource(b *testing.B) {
 	features.UseClass(sortedFeatureKeys(scan.classes)...)
 	page := &CompiledPage{
 		HTML:      html,
-		UISources: crosscheckUI.sources,
-		UIStyle:   crosscheckUI.css,
+		UISources: realUISources(b),
+		UIStyle:   cp.UIStyle,
 		Features:  features,
 	}
 	b.SetBytes(int64(len(html)))

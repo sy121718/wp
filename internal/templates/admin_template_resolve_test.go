@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 )
 
@@ -26,7 +25,8 @@ func adminTemplateRefProblems(path string, src string) []string {
 	dir := filepath.Dir(filepath.FromSlash(path))
 	for _, m := range tplRefRe.FindAllStringSubmatch(stripJetComments(src), -1) {
 		rel := m[1]
-		if !strings.HasSuffix(rel, ".html") {
+		// 共享控件片段是 .jet，其余模板引用通常省略扩展名（按 .html 解析）。
+		if filepath.Ext(rel) == "" {
 			rel += ".html"
 		}
 		target := filepath.ToSlash(filepath.Join(dir, filepath.FromSlash(rel)))

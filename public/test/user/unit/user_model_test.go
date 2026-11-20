@@ -31,6 +31,40 @@ func mkUser(t *testing.T, m *usermodel.UserModel, username, email string) *userm
 	return e
 }
 
+func TestUserPreferenceUpsertPersistsUncheckedFlags(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	user := mkUser(t, usermodel.NewUserModel(db), "preferences", "preferences@example.invalid")
+	m := usermodel.NewUserPreferenceModel(db)
+	if pref, err := m.GetByUserID(t.Context(), user.ID); err != nil || pref != nil {
+		t.Fatalf("首次保存前不应有偏好行：%v, %v", pref, err)
+	}
+	for _, tc := range []struct {
+		name string
+		want [3]bool // 邮件、短信、公开在线状态，与回读顺序一致。
+	}{
+		{"首次保存取消默认勾选项", [3]bool{false, true, false}},
+		{"已有偏好全部勾选", [3]bool{true, true, true}},
+		{"已有偏好全部取消", [3]bool{false, false, false}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := m.Upsert(t.Context(), &usermodel.UserPreferenceEntity{
+				UserID: user.ID, PageSize: 20, ProfileVisibility: "public",
+				EmailNotify: tc.want[0], SmsNotify: tc.want[1], ShowOnline: tc.want[2],
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			pref, err := m.GetByUserID(t.Context(), user.ID)
+			if err != nil || pref == nil {
+				t.Fatalf("回读偏好行失败：%v, %v", pref, err)
+			}
+			if got := [3]bool{pref.EmailNotify, pref.SmsNotify, pref.ShowOnline}; got != tc.want {
+				t.Errorf("偏好回读 %v，不等于本次保存 %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestCountByExistenceExcludesSelf(t *testing.T) {
 	m := newModel(t)
 	if m == nil {

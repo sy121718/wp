@@ -1,0 +1,34 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
+{{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
+{{block body()}}
+{{box := .Inbox}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main"><h1>{{t("formInbox", "表单收件")}}</h1><p class="stat-note">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</p></div>
+        <a class="btn btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
+    </header>
+    {{if len(box.Forms) > 0}}
+    <form class="filter-fields" action="/admin/pages/form-inbox" method="get">
+        <input type="hidden" name="pageId" value="{{box.PageID}}"><input type="hidden" name="locale" value="{{box.Locale}}">
+        <div class="filter-field"><label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
+            <select id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
+        </div>
+        <button class="btn btn-sm" type="submit">{{t("admin.pages.filter_submit", "筛选")}}</button>
+    </form>
+    {{end}}
+    <section class="card list-card">
+        <div class="list-toolbar"><strong>{{t("formInbox", "表单收件")}} ({{box.Pagination.Total}})</strong></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("formInbox", "表单收件")}}">
+            <table class="data-table"><thead><tr><th>{{t("formReceivedAt", "收件时间")}}</th><th>{{t("formAnswers", "提交内容")}}</th></tr></thead><tbody>
+            {{range _, row := box.Rows}}
+                <tr><td>{{dateTime(row.CreatedAt)}}</td><td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td></tr>
+            {{else}}
+                <tr><td colspan="2" class="cell-wrap"><p class="empty-title">{{if len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></td></tr>
+            {{end}}
+            </tbody></table>
+        </div>
+        {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
+    </section>
+</div>
+{{end}}

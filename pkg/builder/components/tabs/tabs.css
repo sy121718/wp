@@ -1,7 +1,7 @@
 /* core.tabs 页签样式（radio hack 显隐 + 高亮）。零 JS 切换。
 
    每个页签的一组规则由 @each 展开（数量随标签数变化，值变量表达不了）。
-   列表项字段：radio（原生 input 的 id）、index（面板下标）、nth（标签序号，从 1 起）。 */
+   列表项字段：index（面板下标）、nth（标签序号，从 1 起）。 */
 
 & {
   display: flex;
@@ -25,18 +25,16 @@
    导致所有面板选择器整体错位一位、匹配不到任何元素（切换完全失效）。
    面板选择器**不带实例作用域前缀**：:has() 已经挂在容器上，再拼一次会要求嵌套两层容器。 */
 @each tab in tabs
-&:has({{tab.radio}}:checked) .sky-tab-panel[data-index="{{tab.index}}"] {
+&:has(> .sky-tabs-nav > input:nth-of-type({{tab.nth}}):checked) > .sky-tab-panel[data-index="{{tab.index}}"] {
   display: block;
 }
 @endfor
 
 /* 标签高亮。 */
-@each tab in tabs
-&:has({{tab.radio}}:checked) .sky-tabs-nav label:nth-of-type({{tab.nth}}) {
+& > .sky-tabs-nav > input:checked + label {
   color: var(--sky-c-surface, #fff);
   background: var(--sky-c-primary, #2563eb);
 }
-@endfor
 
 /* 基础样式。 */
 & .sky-tabs-nav {
@@ -49,12 +47,9 @@
 }
 
 @if activeColor
-/* 自定义激活色：radio 与标签同处导航容器，故用 :checked ~ 而不是 :has()。 */
-@each tab in tabs
-{{tab.radio}}:checked ~ & .sky-tabs-nav label:nth-of-type({{tab.nth}}) {
+& > .sky-tabs-nav > input:checked + label {
   background: {{activeColor}};
 }
-@endfor
 @endif
 
 & .sky-tabs-nav label {

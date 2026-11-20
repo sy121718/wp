@@ -2,7 +2,6 @@ package jet
 
 import (
 	"fmt"
-	"html"
 	"math"
 	"net/url"
 	"reflect"
@@ -59,7 +58,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("navIsOwner", NavIsOwner)
 	set.AddGlobal("navIsCurrent", NavIsCurrent)
 	set.AddGlobal("navFirstURL", NavFirstURL)
-	set.AddGlobal("formFieldHTML", formFieldHTML)
 }
 
 // paginationPropsGlobal 是模板 paginationProps(page, req_path) 的执行期入口。
@@ -267,188 +265,6 @@ func formChecked(echo url.Values, name string, fallback bool) bool {
 		}
 	}
 	return fallback
-}
-
-// formFieldHTML 渲染 core.form 的单个字段控件（label + input/select/textarea/radio 组）。
-// 返回 HTML 片段，模板侧用 `| unsafe` 输出（值已全部经 html.EscapeString 转义）。
-// 约束属性（required/min/max/minlength/maxlength/pattern）按 HTML5 原生属性输出，
-// 浏览器与 write-base（htmx 4 默认表单校验）共用同一份声明。
-//
-// 入参是组件包的字段视图（嵌入 ui.FormFieldView 以携带 ShowIf 等组件私有字段），
-// 这里按「含嵌入字段即渲染」提取，避免组件包结构变化时静默输出空串。
-func formFieldHTML(f any) string {
-	fv, ok := formFieldOf(f)
-	if !ok {
-		return ""
-	}
-	var b strings.Builder
-	// checkbox/radio 把标签包进 label；其余先 label 后控件。
-	switch fv.Type {
-	case "checkbox":
-		b.WriteString(`<label class="sky-form-check"><input type="checkbox" name="`)
-		b.WriteString(htmlAttr(fv.Name))
-		b.WriteString(`"`)
-		if fv.Required {
-			b.WriteString(` required`)
-		}
-		if fv.Value != "" {
-			b.WriteString(` value="`)
-			b.WriteString(htmlAttr(fv.Value))
-			b.WriteString(`"`)
-		}
-		b.WriteString(`> `)
-		b.WriteString(htmlText(fv.Label))
-		b.WriteString(`</label>`)
-		return b.String()
-	case "radio":
-		if len(fv.Options) == 0 {
-			return ""
-		}
-		b.WriteString(`<span class="sky-form-radios" role="radiogroup" aria-label="`)
-		b.WriteString(htmlAttr(fv.Label))
-		b.WriteString(`">`)
-		for _, opt := range fv.Options {
-			b.WriteString(`<label class="sky-form-check"><input type="radio" name="`)
-			b.WriteString(htmlAttr(fv.Name))
-			b.WriteString(`" value="`)
-			b.WriteString(htmlAttr(opt.Value))
-			b.WriteString(`"`)
-			if fv.Required {
-				b.WriteString(` required`)
-			}
-			b.WriteString(`> `)
-			b.WriteString(htmlText(opt.Label))
-			b.WriteString(`</label>`)
-		}
-		b.WriteString(`</span>`)
-		return b.String()
-	}
-	b.WriteString(`<label for="`)
-	b.WriteString(htmlAttr(fv.DOMID))
-	b.WriteString(`">`)
-	b.WriteString(htmlText(fv.Label))
-	b.WriteString(`</label>`)
-	switch fv.Type {
-	case "textarea":
-		b.WriteString(`<textarea id="`)
-		b.WriteString(htmlAttr(fv.DOMID))
-		b.WriteString(`" name="`)
-		b.WriteString(htmlAttr(fv.Name))
-		b.WriteString(`"`)
-		if fv.Placeholder != "" {
-			b.WriteString(` placeholder="`)
-			b.WriteString(htmlAttr(fv.Placeholder))
-			b.WriteString(`"`)
-		}
-		if fv.MinLength > 0 {
-			b.WriteString(` minlength="`)
-			b.WriteString(strconv.Itoa(fv.MinLength))
-			b.WriteString(`"`)
-		}
-		if fv.MaxLength > 0 {
-			b.WriteString(` maxlength="`)
-			b.WriteString(strconv.Itoa(fv.MaxLength))
-			b.WriteString(`"`)
-		}
-		if fv.Required {
-			b.WriteString(` required`)
-		}
-		b.WriteString(`></textarea>`)
-	case "select":
-		b.WriteString(`<select data-ui-select id="`)
-		b.WriteString(htmlAttr(fv.DOMID))
-		b.WriteString(`" name="`)
-		b.WriteString(htmlAttr(fv.Name))
-		b.WriteString(`"`)
-		if fv.Required {
-			b.WriteString(` required`)
-		}
-		b.WriteString(`>`)
-		for _, opt := range fv.Options {
-			b.WriteString(`<option value="`)
-			b.WriteString(htmlAttr(opt.Value))
-			b.WriteString(`">`)
-			b.WriteString(htmlText(opt.Label))
-			b.WriteString(`</option>`)
-		}
-		b.WriteString(`</select>`)
-	case "hidden":
-		b.WriteString(`<input type="hidden" name="`)
-		b.WriteString(htmlAttr(fv.Name))
-		b.WriteString(`" value="`)
-		b.WriteString(htmlAttr(fv.Value))
-		b.WriteString(`">`)
-	default:
-		// text/email/number/date/tel/url/range 走原生 input；类型已在组件校验白名单内。
-		b.WriteString(`<input id="`)
-		b.WriteString(htmlAttr(fv.DOMID))
-		b.WriteString(`" type="`)
-		b.WriteString(htmlAttr(fv.Type))
-		b.WriteString(`" name="`)
-		b.WriteString(htmlAttr(fv.Name))
-		b.WriteString(`"`)
-		if fv.Placeholder != "" {
-			b.WriteString(` placeholder="`)
-			b.WriteString(htmlAttr(fv.Placeholder))
-			b.WriteString(`"`)
-		}
-		if fv.Value != "" {
-			b.WriteString(` value="`)
-			b.WriteString(htmlAttr(fv.Value))
-			b.WriteString(`"`)
-		}
-		if fv.Min != "" {
-			b.WriteString(` min="`)
-			b.WriteString(htmlAttr(fv.Min))
-			b.WriteString(`"`)
-		}
-		if fv.Max != "" {
-			b.WriteString(` max="`)
-			b.WriteString(htmlAttr(fv.Max))
-			b.WriteString(`"`)
-		}
-		if fv.MinLength > 0 {
-			b.WriteString(` minlength="`)
-			b.WriteString(strconv.Itoa(fv.MinLength))
-			b.WriteString(`"`)
-		}
-		if fv.MaxLength > 0 {
-			b.WriteString(` maxlength="`)
-			b.WriteString(strconv.Itoa(fv.MaxLength))
-			b.WriteString(`"`)
-		}
-		if fv.Pattern != "" {
-			b.WriteString(` pattern="`)
-			b.WriteString(htmlAttr(fv.Pattern))
-			b.WriteString(`"`)
-		}
-		if fv.Required {
-			b.WriteString(` required`)
-		}
-		b.WriteString(`>`)
-	}
-	return b.String()
-}
-
-// htmlAttr/htmlText 是 formFieldHTML 的转义出口；html 包直接引用，不引入第二份实现。
-func htmlAttr(s string) string  { return html.EscapeString(s) }
-func htmlText(s string) string { return html.EscapeString(s) }
-
-// formFieldOf 从模板入参提取 ui.FormFieldView：直接命中或经反射读嵌入字段。
-func formFieldOf(f any) (ui.FormFieldView, bool) {
-	if fv, ok := f.(ui.FormFieldView); ok {
-		return fv, true
-	}
-	v := reflect.ValueOf(f)
-	if v.Kind() != reflect.Struct {
-		return ui.FormFieldView{}, false
-	}
-	if field := v.FieldByName("FormFieldView"); field.IsValid() && field.Kind() == reflect.Struct {
-		if fv, ok := field.Interface().(ui.FormFieldView); ok {
-			return fv, true
-		}
-	}
-	return ui.FormFieldView{}, false
 }
 
 // Stringify 把任意值转成模板输出的字符串（nil 为空串）。

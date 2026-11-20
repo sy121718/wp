@@ -31,7 +31,7 @@ func TestAddToCartCompilesBuyerChoiceForCurrentProduct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`data-component-instance="buy"`, `data-write-url="/api/site/cart/add"`, `data-write-handler="commerce.cart"`, `name="projectId" value="proj-9"`, `<select name="variantId" aria-label="请选择规格" required>`, `<option value="">请选择规格</option>`, `value="v-red"`, `value="v-blue"`, `name="quantity"`, `>马上买<`} {
+	for _, want := range []string{`data-component-instance="buy"`, `hx-post="/api/site/cart/ui/add"`, `hx-target="find [data-cart-result]"`, `data-write-session="visitor"`, `<div data-cart-result></div>`, `<div data-write-status role="status" hidden></div>`, `name="projectId" value="proj-9"`, `<select name="variantId" aria-label="请选择规格" required>`, `<option value="">请选择规格</option>`, `value="v-red"`, `value="v-blue"`, `name="quantity"`, `>马上买<`} {
 		if !strings.Contains(compiled.HTML, want) {
 			t.Errorf("缺少 %s: %s", want, compiled.HTML)
 		}
@@ -40,6 +40,45 @@ func TestAddToCartCompilesBuyerChoiceForCurrentProduct(t *testing.T) {
 		t.Fatalf("当前商品仅一个表单，停用规格不得进入: %s", compiled.HTML)
 	}
 }
+
+// 每种购物组件单独发布也须带齐读写依赖，不能借同页其他组件的声明才能工作。
+func TestCartWidgetsSelectTheirOwnCompiledAssets(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources := realUISources(t)
+	enhance := crosscheckEnhanceSource(t)
+	for _, tc := range []struct{ kind, props, marker string }{
+		{"core.addToCart", `{}`, `hx-post="/api/site/cart/ui/add"`},
+		{"core.cartIcon", `{"mode":"dropdown","showCount":true}`, `data-site-view="cartCount"`},
+		{"core.checkoutForm", `{}`, `hx-post="/api/site/cart/ui/checkout"`},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			page := &Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}}, Root: []*core.Node{{ID: "component", Type: tc.kind, Props: json.RawMessage(tc.props)}}}
+			cp, err := Compile(page, WithCompileMode(CompileModePublish), WithComponentSet(set), WithProjectID("project"), WithArchiveEntity("product", "product"), WithContentResolver(addToCartResolver{"product.options": "[]", "product.variants": `[{"id":"variant","enabled":true}]`}), WithCheckoutCountries(checkoutCountries()), WithEnhanceSource(enhance), WithUISources(sources), WithUIStyle(templates.UICSS()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(cp.HTML, tc.marker) {
+				t.Fatalf("组件模板未输出 %s", tc.marker)
+			}
+			doc, err := RenderDocument(cp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.kind == "core.cartIcon" && (!strings.Contains(cp.HTML, `data-cart-row`) || !strings.Contains(doc, "function initCartIconPanels()")) {
+				t.Fatal("角标必须同时携带真实购物车面板模板和开合增强")
+			}
+			for _, file := range []string{"htmx.min.js", "site-data.js", "write-base.js", "site-commerce.js"} {
+				if strings.Count(doc, strings.TrimSpace(sources[file])) != 1 {
+					t.Errorf("独立产物未恰好包含一份 %s", file)
+				}
+			}
+		})
+	}
+}
+
 func TestAddToCartRequiresProductArchiveEvenWithArbitraryContent(t *testing.T) {
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {

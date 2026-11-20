@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 
 BUNDLE="pkg/view/ui/assets/js/ui/htmx.min.js"
-TPL_DIRS=("internal/templates" "pkg/view/ui/templates" "pkg/builder")
+TPL_DIRS=("internal/templates" "internal/builder/extensions" "pkg/view/ui/templates" "pkg/builder")
 JS_DIRS=("pkg/view/ui/assets/js" "internal/templates/static/js")
 
 if [[ ! -f "$BUNDLE" ]]; then

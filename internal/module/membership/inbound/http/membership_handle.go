@@ -650,7 +650,7 @@ func (h *Handle) Resolve(c *gin.Context) {
 		pageview.FailParam(c, membershipErrScene)
 		return
 	}
-	res, err := h.svc.Resolve(c.Request.Context(), req)
+	res, err := h.svc.Resolve(c.Request.Context(), req.ProjectID, req.UserID)
 	if err != nil {
 		membershipFail(c, err)
 		return

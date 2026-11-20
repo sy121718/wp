@@ -67,22 +67,29 @@ func setupSiteUserRoutes(engine *gin.Engine, h *Handle) {
 	}
 	api := mw.NewRouteGroup(engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware()))
 	api.GET("/session", h.SiteSession)
-	limit := builtin.RequestRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow)
-	api.POST("/login", limit, h.SiteLogin)
-	api.POST("/register", limit, h.SiteRegister)
-	api.POST("/forgot", limit, h.SiteForgot)
-	api.POST("/activate", limit, h.SiteActivate)
-	api.POST("/resend", limit, h.SiteResendActivation)
-	api.POST("/reset", limit, h.SiteReset)
-	api.POST("/logout", h.SiteLogout)
+	ui := api.Group("/ui", pageview.HTMLFragment)
 	own := api.Group("", requireSiteUser())
+	ownUI := ui.Group("", requireSiteUser())
 	own.GET("/account", h.SiteAccount)
 	own.GET("/sessions", h.SiteDevices)
-	own.POST("/account/profile", h.SiteUpdateProfile)
-	own.POST("/account/preference", h.SiteUpdatePreference)
-	own.POST("/account/password", limit, h.SiteChangePassword)
-	own.POST("/sessions/revoke", h.SiteRevokeDevice)
-	own.POST("/sessions/revoke-others", h.SiteRevokeOtherDevices)
+
+	// 两种出口共用同一条业务处理链；只有界面组声明局部 HTML。
+	post := func(data *mw.RouteGroup, fragment *mw.RouteGroup, path string, handlers ...gin.HandlerFunc) {
+		data.POST(path, handlers...)
+		fragment.POST(path, handlers...)
+	}
+	post(api, ui, "/login", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteLogin)
+	post(api, ui, "/register", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteRegister)
+	post(api, ui, "/forgot", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteForgot)
+	post(api, ui, "/activate", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteActivate)
+	post(api, ui, "/resend", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteResendActivation)
+	post(api, ui, "/reset", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteReset)
+	post(api, ui, "/logout", h.SiteLogout)
+	post(own, ownUI, "/account/profile", h.SiteUpdateProfile)
+	post(own, ownUI, "/account/preference", h.SiteUpdatePreference)
+	post(own, ownUI, "/account/password", mw.OperationRateLimitMiddleware(userSensitiveRateLimit, userSensitiveRateWindow), h.SiteChangePassword)
+	post(own, ownUI, "/sessions/revoke", h.SiteRevokeDevice)
+	post(own, ownUI, "/sessions/revoke-others", h.SiteRevokeOtherDevices)
 }
 
 func requireSiteUser() gin.HandlerFunc {
@@ -268,9 +275,11 @@ func (m *UserModule) RegisterTools(reg *mcp.Registry) error {
 	return usermcp.RegisterCustomerTools(reg, m.Service)
 }
 
+// VisitorCSRFMiddleware 签发或校验访客令牌；会话与个人响应（含失败）均不可缓存。
 func VisitorCSRFMiddleware() gin.HandlerFunc {
 	check := builtin.CSRFMiddlewareWith(userCSRFStore{})
 	return func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
 		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
 		if err != nil {
 			pageview.FailStatus(c, http.StatusInternalServerError, "user", facing.New(userenums.ErrInternal))
@@ -279,7 +288,6 @@ func VisitorCSRFMiddleware() gin.HandlerFunc {
 		}
 		c.Set(usercontract.VisitorCSRFContextKey, token)
 		c.Header("X-CSRF-Token", token)
-		c.Header("Cache-Control", "no-store")
 		check(c)
 	}
 }

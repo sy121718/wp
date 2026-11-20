@@ -48,6 +48,10 @@ func (h *CartPublicHandle) Add(c *gin.Context) {
 		return
 	}
 	writeCartCookie(c, data.Cookie)
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "add"})
+		return
+	}
 	response.Success(c, data)
 }
 func (h *CartPublicHandle) SetQuantity(c *gin.Context) {
@@ -63,6 +67,10 @@ func (h *CartPublicHandle) SetQuantity(c *gin.Context) {
 		return
 	}
 	writeCartCookie(c, data.Cookie)
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "quantity"})
+		return
+	}
 	response.Success(c, data)
 }
 func (h *CartPublicHandle) Clear(c *gin.Context) {
@@ -78,6 +86,10 @@ func (h *CartPublicHandle) Clear(c *gin.Context) {
 		return
 	}
 	writeCartCookie(c, data.Cookie)
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, "fragments/site_cart_changed.html", &cartdto.CartChangedResp{Receipt: "clear"})
+		return
+	}
 	response.Success(c, data)
 }
 func (h *CartPublicHandle) Checkout(c *gin.Context) {
@@ -93,6 +105,10 @@ func (h *CartPublicHandle) Checkout(c *gin.Context) {
 		return
 	}
 	writeCartCookie(c, data.Cookie)
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, "fragments/site_cart_checkout.html", data)
+		return
+	}
 	response.Success(c, data)
 }
 

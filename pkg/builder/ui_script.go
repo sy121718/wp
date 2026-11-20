@@ -14,6 +14,8 @@ type uiBlock struct {
 	prefixes []string
 
 	noStyle bool
+	// 纯行为控件也可通过 WBUI.register 登记，不因没有样式而跳过扫描基座。
+	scanControl bool
 }
 
 var uiBaseClasses = []string{
@@ -45,10 +47,13 @@ var uiBlocks = []uiBlock{
 	{file: "site-catalog.js", attrs: []string{"data-site-catalog", "data-site-search"}, noStyle: true},
 	{file: "site-product.js", attrs: []string{"data-site-product"}, noStyle: true},
 	{file: "write-base.js", attrs: []string{"data-write"}, prefixes: []string{"hx-"}, noStyle: true},
+	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true},
+	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},
+	{file: "site-orders.js", attrs: []string{"data-site-orders"}, noStyle: true},
 	{file: "htmx-bridge.js", attrs: []string{"data-write", "data-drawer", "data-modal"}, prefixes: []string{"hx-"}, noStyle: true},
 	{file: "requires_js.js", attrs: []string{"data-requires-js"}, noStyle: true},
 	{file: "select.js", attrs: []string{"data-ui-select"}},
-	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true},
+	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true, scanControl: true},
 	{file: "modal.js", attrs: []string{"data-modal", "data-modal-open", "data-modal-close"}},
 	{file: "drawer.js", attrs: []string{"data-drawer-open", "data-drawer-close", "data-drawer", "data-drawer-mask"}},
 	{file: "confirm.js", attrs: []string{"data-confirm"}},
@@ -184,17 +189,20 @@ func (b uiBlock) hit(attrs htmlFeatures) bool {
 	return false
 }
 
-func usedUIFiles(attrs htmlFeatures) (files []string, needBase bool) {
+func usedUIFiles(attrs htmlFeatures) (files []string, needStyle bool) {
+	var needScan bool
 	for _, block := range uiBlocks {
 		if !block.hit(attrs) {
 			continue
 		}
 		files = append(files, block.file)
-		if !block.noStyle {
-			needBase = true
-		}
+		needStyle = needStyle || !block.noStyle
+		needScan = needScan || block.scanControl
 	}
-	return files, needBase
+	if needStyle || needScan {
+		files = append(append([]string{"_util.js"}, files...), "index.js")
+	}
+	return files, needStyle
 }
 
 func uiAssetsFor(attrs htmlFeatures, css string, sources map[string]string) (string, string, error) {
@@ -219,12 +227,6 @@ func uiAssetsForScan(scan htmlScan, css string, sources map[string]string) (stri
 	}
 	if sources == nil {
 		return joinCSS(baseCSS, fragCSS), "", nil
-	}
-	if len(files) > 0 {
-		if needStyleFromAttrs {
-
-			files = append(append([]string{"_util.js"}, files...), "index.js")
-		}
 	}
 	parts := make([]string, 0, len(files))
 	for _, file := range files {

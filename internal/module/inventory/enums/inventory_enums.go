@@ -35,7 +35,7 @@ const (
 	ErrWarehouseDisabled        = "ErrWarehouseDisabled"
 	ErrWarehouseProjectMismatch = "ErrWarehouseProjectMismatch"
 
-	ErrWarehouseDefaultMissing = "ErrWarehouseDefaultMissing"
+	ErrWarehouseDefaultMissing = "errNoDefaultWh"
 
 	ErrWarehouseTypeInvalid = "ErrWarehouseTypeInvalid"
 

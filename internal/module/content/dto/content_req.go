@@ -25,12 +25,14 @@ func (q *ArticleListQuery) Normalize() {
 
 // ArticleIDQuery 是文章页面按 id 读取单条内容的查询串参数。
 type ArticleIDQuery struct {
-	ID string `form:"id"`
+	ID        string `form:"id"`
+	ProjectID string `form:"projectId"`
 }
 
 // Normalize 去掉 id 的首尾空白。
 func (q *ArticleIDQuery) Normalize() {
 	q.ID = strings.TrimSpace(q.ID)
+	q.ProjectID = strings.TrimSpace(q.ProjectID)
 }
 
 // ArticleTranslationsQuery 是文章译文页的查询串参数。

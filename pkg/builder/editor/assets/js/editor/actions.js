@@ -1,9 +1,79 @@
-import { getHost } from './core.js';
+import { getHost, wbAnchorIDOf } from './core.js';
 
 // 动作目标只来自组件声明和本工程的已发布对象；作者不填写协议或API。
 export function editorLabel(key, fallback) {
     var labels = document.getElementById('wb-editor-labels');
     return labels && labels.getAttribute('data-' + key) || fallback;
+}
+
+// 只列当前文档的标题节点；绑定文本优先使用真实画布渲染的标题，不让作者选择 CSS 选择器。
+function headingTargets(self) {
+    var canvas = document.getElementById('wb-canvas')?.contentDocument;
+    var headings = [], used = new Set();
+    function walk(nodes, hidden, locked) {
+        (nodes || []).forEach(function (node) {
+            var p = node.props || {}, id = p.advanced?.customId;
+            used.add(node.id);
+            if (id) used.add(id);
+            var hide = hidden || node.hidden, lock = locked || node.locked;
+            if (node.type === 'core.heading' && !hide && (!lock || id)) {
+                var el = canvas?.getElementsByClassName('sky-c-' + node.id)[0];
+                var title = String((p.binding?.field && (el?.textContent || p.binding.fallback)) || p.text || '').trim();
+                if (title && (!el || el.getClientRects().length) && (!id || wbAnchorIDOf(id) === id)) {
+                    headings.push({node:node, title:title});
+                }
+            }
+            walk(node.children, hide, lock);
+        });
+    }
+    walk(self.doc.root, false, false);
+    return {headings:headings, used:used};
+}
+
+// 只在作者明确选择时生成锚点；同一份撤销快照同时包含按钮和目标标题。
+export function renderHeadingLink(ctx) {
+    if (ctx.self.tab !== 'content' || ctx.node.type !== 'core.button') return;
+    var valueField = ctx.panel.querySelector('[data-wb-path="value"]')?.closest('.wb-field');
+    if (!valueField) return;
+    var {headings} = headingTargets(ctx.self);
+    if (!headings.length) return;
+    var field = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
+    field.className = 'wb-field'; label.textContent = editorLabel('heading-link', '选择本页标题');
+    select.dataset.wbHeadingLink = ''; select.setAttribute('data-wb-native', '');
+    var placeholder = new Option(label.textContent, ''); placeholder.disabled = true; select.add(placeholder);
+    var current = ctx.node.props.action === 'anchor' && ctx.node.props.value;
+    var counts = new Map(), chosen = '';
+    headings.forEach(h => counts.set(h.title, (counts.get(h.title) || 0) + 1));
+    headings.forEach(function (h, i) {
+        // 同文案按页面顺序和作者元素名区分，真正的选项值仍是节点 ID。
+        var extra = counts.get(h.title) > 1 ? ' · ' + (i + 1) + (h.node.name ? ' · ' + h.node.name : '') : '';
+        select.add(new Option(h.title + extra, h.node.id));
+        if (current && h.node.props.advanced?.customId === current) chosen = h.node.id;
+    });
+    select.value = chosen;
+    field.append(label, select); valueField.before(field);
+    select.addEventListener('change', function () {
+        var self = ctx.self;
+        if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
+        var targets = headingTargets(self), target = targets.headings.find(h => h.node.id === select.value)?.node;
+        if (!target) return;
+        var anchor = target.props.advanced?.customId;
+        if (!anchor) {
+            var base = ('heading-' + target.id).slice(0, 64);
+            anchor = base;
+            for (var n = 2; targets.used.has(anchor) || document.getElementById('wb-canvas')?.contentDocument?.getElementById(anchor); n++) {
+                var suffix = '-' + n;
+                anchor = base.slice(0, 64 - suffix.length) + suffix;
+            }
+            if (wbAnchorIDOf(anchor) !== anchor) return;
+        }
+        if (ctx.node.props.action === 'anchor' && ctx.node.props.value === anchor && target.props.advanced?.customId === anchor) return;
+        self.snapshot();
+        if (!target.props.advanced?.customId) (target.props.advanced ||= {}).customId = anchor;
+        ctx.node.props.action = 'anchor'; ctx.node.props.value = anchor;
+        delete ctx.node.props.binding;
+        self.renderTree(); self.refreshCanvas(); self.renderUI(); self.syncInspector();
+    });
 }
 
 export function actionSpecs(node, declarations) {

@@ -10,8 +10,9 @@
 # form/multipart 按 form tag，JSON 按 json tag；不折叠点号/下标、不保留端点豁免。
 #
 # 判据：每个提交入口单独核对原生 name 与必填项，包含外部 form 归属与 template 边界。
-# 动态端点、未知 binder、额外参数选择与 JSON 对象提供器明确报未检查，不冒充已覆盖。
-# 退出码 0 = 本次字段静态对账通过；1 = 错误或未检查。可传模板相对路径前缀限定范围。
+# core.form 的动态 name 由生产 Jet 渲染作证；账号表单另查初始禁用字段组的声明，不能把零字段算通过。
+# 无证据的动态端点、未知 binder、额外参数选择与 JSON 对象提供器仍报未检查。
+# 退出码 0 = 本次字段对账通过；1 = 错误或未检查。可传模板相对路径前缀限定范围。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,8 +24,7 @@ if [[ ! -f "$CONTRACTS" ]]; then
   exit 1
 fi
 
-# 默认扫三个模板属主（应用 / 公共 UI / 工具）；传模块前缀时是**定向过滤**，
-# 扫描根不变，只把匹配该前缀的模板纳入对账。
+# 前缀只过滤提交入口；解析共享控件时仍保留应用和公共模板根。
 if [[ -n "${1:-}" ]]; then
   python3 scripts/write-fields-scan.py "$CONTRACTS" --module "$1"
 else

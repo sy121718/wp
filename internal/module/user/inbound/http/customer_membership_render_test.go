@@ -8,17 +8,16 @@ import (
 	"testing"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/pkg/i18n"
 )
 
 type stubCustomerMembership struct {
-	res *membershipdto.MembershipResp
+	res *membershipcontract.Membership
 	err error
 }
 
-func (s *stubCustomerMembership) Resolve(_ context.Context, _ *membershipdto.ResolveReq) (*membershipdto.MembershipResp, error) {
+func (s *stubCustomerMembership) Resolve(context.Context, string, uint64) (*membershipcontract.Membership, error) {
 	return s.res, s.err
 }
 
@@ -35,7 +34,7 @@ func detailBodyWithMembership(t *testing.T, reader membershipcontract.Reader) (i
 }
 
 func TestCustomerDetailShowsMembershipTier(t *testing.T) {
-	code, body := detailBodyWithMembership(t, &stubCustomerMembership{res: &membershipdto.MembershipResp{
+	code, body := detailBodyWithMembership(t, &stubCustomerMembership{res: &membershipcontract.Membership{
 		UserID: 42, ProjectID: "p1", TierID: 3, TierName: "黄金会员",
 		FreeShipping: true, DiscountPercent: 20,
 	}})
@@ -54,7 +53,7 @@ func TestCustomerDetailShowsMembershipTier(t *testing.T) {
 }
 
 func TestCustomerDetailShowsDefaultTierBadge(t *testing.T) {
-	_, body := detailBodyWithMembership(t, &stubCustomerMembership{res: &membershipdto.MembershipResp{
+	_, body := detailBodyWithMembership(t, &stubCustomerMembership{res: &membershipcontract.Membership{
 		UserID: 42, ProjectID: "p1", TierID: 1, TierName: "普通会员", IsDefaultTier: true,
 	}})
 
@@ -102,7 +101,7 @@ func TestCustomerDetailMembershipFailureShowsDeclaredText(t *testing.T) {
 
 func TestCustomerDetailMembershipWithoutProjectIsVisible(t *testing.T) {
 
-	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{}, fakeProjects{}, CustomerPagePorts{Membership: &stubCustomerMembership{res: &membershipdto.MembershipResp{TierName: "黄金会员"}}})
+	h := NewCustomerPageHandle(&fakeCustomerAdmin{detail: customerSample()}, fakeOrderSummaryReader{}, fakeProjects{}, CustomerPagePorts{Membership: &stubCustomerMembership{res: &membershipcontract.Membership{TierName: "黄金会员"}}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()

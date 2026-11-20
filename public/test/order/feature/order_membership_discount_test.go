@@ -6,7 +6,6 @@ import (
 
 	orderstock "go_wp/internal/module/inventory/outbound/orderstock"
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipdto "go_wp/internal/module/membership/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
 )
@@ -16,10 +15,10 @@ type stubOrderMembership struct {
 	asked   []uint64
 }
 
-func (s *stubOrderMembership) Resolve(_ context.Context, req *membershipdto.ResolveReq) (*membershipdto.MembershipResp, error) {
-	s.asked = append(s.asked, req.UserID)
-	return &membershipdto.MembershipResp{
-		UserID: req.UserID, ProjectID: req.ProjectID, TierID: 2, TierName: "黄金会员",
+func (s *stubOrderMembership) Resolve(_ context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
+	s.asked = append(s.asked, userID)
+	return &membershipcontract.Membership{
+		UserID: userID, ProjectID: projectID, TierID: 2, TierName: "黄金会员",
 		FreeShipping: true, DiscountPercent: s.percent,
 	}, nil
 }

@@ -62,8 +62,7 @@ func (s *LocalPublicationStore) Activate(path string, loc Locator) error {
 		return err
 	}
 
-	up := strings.Split(relActivePath(p), "/")
-	target := strings.Repeat("../", len(up)+1) + loc.Key
+	target := activeTargetPrefix(rel) + loc.Key
 
 	tmp := fmt.Sprintf("%s.activating-%d-%d-%s", link, os.Getpid(), activatingSeq.Add(1), locatorHash(loc))
 
@@ -135,7 +134,8 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 	if err != nil {
 		return nil, err
 	}
-	link := filepath.Join(s.ActiveRoot, relActivePath(p))
+	rel := relActivePath(p)
+	link := filepath.Join(s.ActiveRoot, rel)
 	fi, err := os.Lstat(link)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -151,16 +151,18 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 		return nil, err
 	}
 
+	// 只认 Activate 生成的相对目标，不能把根外的同名链接当成产物定位器。
+	key, ok := strings.CutPrefix(target, activeTargetPrefix(rel))
+	if !ok || !strings.HasPrefix(key, "artifacts/") || !filepath.IsLocal(key) || filepath.Clean(key) != key {
+		return nil, fmt.Errorf("路径 %s 不是本地发布激活目标", p)
+	}
+	if err := s.ensureAncestorsAreDirs(rel); err != nil {
+		return nil, err
+	}
 	resolved := filepath.Clean(filepath.Join(filepath.Dir(link), target))
 	if _, err = os.Stat(resolved); err != nil {
 		return nil, fmt.Errorf("路径 %s 的激活目标不可达: %w", p, err)
 	}
-
-	key := target
-	for strings.HasPrefix(key, "../") {
-		key = strings.TrimPrefix(key, "../")
-	}
-	key = strings.ReplaceAll(key, string(filepath.Separator), "/")
 	loc := &Locator{Provider: "local", Key: key}
 
 	if _, err = os.Stat(filepath.Join(resolved, "redirect.json")); err == nil {
@@ -178,6 +180,33 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 		return nil, gerr
 	}
 	return &PublicationState{Kind: PublicationPage, Locator: loc, Guard: g}, nil
+}
+
+// ActiveArtifact 只读取此访问根当前激活的本地页面，校验内容哈希；草稿、暂存、重定向均不是页面。
+func (s *LocalPublicationStore) ActiveArtifact(store *LocalStore, path string) (*Artifact, *GuardMeta, error) {
+	if filepath.Clean(s.ActiveRoot) != filepath.Join(store.Root, "public", "active") {
+		return nil, nil, fmt.Errorf("激活根与产物根不匹配")
+	}
+	st, err := s.Inspect(path)
+	if err != nil || st.Kind != PublicationPage || st.Locator == nil {
+		return nil, nil, err
+	}
+	hash := locatorHash(*st.Locator)
+	if len(hash) != 64 || strings.Trim(hash, "0123456789abcdef") != "" || *st.Locator != ArtifactLocator(hash) {
+		return nil, nil, fmt.Errorf("激活页面缺少合法的内容定位器")
+	}
+	art, err := store.GetArtifact(*st.Locator)
+	if err != nil {
+		return nil, nil, err
+	}
+	if access := art.Manifest.Access; access != nil && (st.Guard == nil || st.Guard.Type != access.Type) {
+		return nil, nil, fmt.Errorf("激活页面守卫与声明不一致")
+	}
+	return art, st.Guard, nil
+}
+
+func activeTargetPrefix(rel string) string {
+	return strings.Repeat("../", strings.Count(rel, "/")+2)
 }
 
 func (s *LocalPublicationStore) readRedirect(dir string) (*RedirectArtifact, error) {

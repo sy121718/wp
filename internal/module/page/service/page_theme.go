@@ -210,10 +210,6 @@ func (s *Service) AttachThemeToUnassigned(ctx context.Context, projectID, themeI
 	return s.model.AttachThemeToUnassigned(ctx, projectID, themeID)
 }
 
-func (s *Service) ReattachProjectPagesToTheme(ctx context.Context, projectID, themeID string) error {
-	return s.model.ReattachProjectPagesToTheme(ctx, projectID, themeID)
-}
-
 func (s *Service) ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error {
 	var themeBindings builder.StructureBindings
 	if len(structure) > 0 {

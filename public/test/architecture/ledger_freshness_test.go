@@ -50,8 +50,8 @@ func TestScanRootsExist(t *testing.T) {
 		"internal/routers",
 		"internal/templates",
 		"pkg",
-		// 写端点字段门禁的三个模板属主：应用模板、公共 UI、工具模板资产。
-		// 缺任一个都会让该属主下的表单静默逃过对账。
+		// 应用自有物料与公共 UI、工具模板都是真实的写表单来源。
+		"internal/builder/extensions",
 		"pkg/view/ui/templates",
 		"pkg/builder",
 	}
@@ -79,6 +79,7 @@ func TestScanRootsAreNotEmpty(t *testing.T) {
 		{root: "pkg", ext: ".go", min: 10},
 		{root: filepath.Join("internal", "module"), ext: ".go", min: 100},
 		{root: filepath.Join("internal", "templates"), ext: ".html", min: 50},
+		{root: filepath.Join("internal", "builder", "extensions"), ext: ".jet", min: 1},
 		{root: filepath.Join("pkg", "view", "ui", "templates"), ext: ".html", min: 5},
 		{root: filepath.Join("pkg", "builder"), ext: ".jet", min: 5},
 	}

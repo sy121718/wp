@@ -121,11 +121,6 @@ func (s *Service) RuleUpdate(ctx context.Context, req *admindto.RuleUpdateReq) e
 	return nil
 }
 
-// RuleDelete 删除数据规则，走与批量相同的同事务校验 + 删除路径。
-func (s *Service) RuleDelete(ctx context.Context, req *admindto.RuleDeleteReq) error {
-	return s.RuleBulkDelete(ctx, req)
-}
-
 func validateRuleConfig(domain string, cfg datarule.RuleConfig) (datarule.RuleConfig, error) {
 	declared, ok := datarule.GetDomain(domain)
 	if !ok {

@@ -95,30 +95,3 @@ func pageOf(v any) (pagination.Page, bool) {
 		return pagination.Page{}, false
 	}
 }
-
-// FormFieldView 是 core.form 字段控件的渲染入参（jet funcs 的 formFieldHTML 消费）。
-//
-// 放在 ui 而不是 components/form：jet 全局函数属于视图层装配，组件包不该被 view/jet
-// 反向依赖（view/jet 已经 import ui 取 BadgeProps，同一形态）。字段形状由组件包定义，
-// 这里只持有渲染必需的展示事实；DOMID 由组件渲染上下文拼好传入。
-type FormFieldView struct {
-	Type        string
-	Label       string
-	Name        string
-	DOMID       string
-	Required    bool
-	Placeholder string
-	Value       string
-	Options     []FormOptionView
-	Min         string
-	Max         string
-	MinLength   int
-	MaxLength   int
-	Pattern     string
-}
-
-// FormOptionView 是 select/radio 选项的渲染入参：提交值与显示文案分离。
-type FormOptionView struct {
-	Value string
-	Label string
-}

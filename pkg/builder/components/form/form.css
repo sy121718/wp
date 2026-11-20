@@ -24,6 +24,11 @@
   gap: var(--sky-space-3, 6px);
 }
 
+/* 条件未命中或只含隐藏输入时，字段不显示也不占用 flex 间距。 */
+& .sky-form-field[hidden], & .sky-form-field:has(> input[type=hidden]) {
+  display: none;
+}
+
 /* 标签样式。 */
 & .sky-form-field label {
   font-size: var(--sky-fs-md, 14px);

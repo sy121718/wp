@@ -139,13 +139,16 @@ func setupOrderPublicRoutes(reg *mw.Registry, router *gin.Engine, svc ordercontr
 		return
 	}
 	publicAPI := mw.NewRouteGroupIn(reg, router.Group("/api/site/orders", middleware...))
-	publicAPI.Use(builtin.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	h := &PublicHandle{svc: svc}
-	publicAPI.GET("", h.VisitorList)
-	publicAPI.GET("/detail", h.VisitorDetail)
-	publicAPI.GET("/returnable", h.VisitorReturnable)
-	publicAPI.GET("/returns", h.VisitorReturns)
-	publicAPI.POST("/returns", h.VisitorRequestReturn)
+	read := publicAPI.Group("", builtin.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
+	read.GET("", h.VisitorList)
+	read.GET("/detail", h.VisitorDetail)
+	read.GET("/returnable", h.VisitorReturnable)
+	// 原 /returns 的读取与提交共享路径额度；界面提交也在同一个桶内。
+	returns := publicAPI.Group("", mw.OperationRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
+	returns.GET("/returns", h.VisitorReturns)
+	returns.POST("/returns", h.VisitorRequestReturn)
+	returns.POST("/ui/returns", pageview.HTMLFragment, h.VisitorRequestReturn)
 }
 
 func RequireVisitorOrderUser() gin.HandlerFunc {

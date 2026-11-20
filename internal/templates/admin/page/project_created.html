@@ -1,0 +1,5 @@
+<section class="stack">
+    <p role="status">{{ t("projCreated", "站点工程创建成功") }}：<strong>{{ .Project.Name }}</strong></p>
+    {{if isset(.Buttons["page.create"])}}<a class="btn btn-primary" href="/admin/pages?project={{.Project.ID}}&amp;drawer=%23tpl-page-create">{{ t("firstPage", "创建第一页") }}</a>{{end}}
+    <a class="btn btn-ghost" href="/admin/pages?project={{.Project.ID}}">{{ t("admin.pages.list_heading", "页面列表") }}</a>
+</section>

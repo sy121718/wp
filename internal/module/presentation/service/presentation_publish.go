@@ -205,8 +205,7 @@ func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.Inst
 			return nil, work, perr
 		}
 
-		built, berr := s.buildArtifact(ctx, inst.EntityType, inst.EntityID, accessPath,
-			inst.ProjectID, lang, frozen.langs, frozen.tpl)
+		built, berr := s.buildArtifact(ctx, inst, accessPath, lang, frozen.langs, frozen.tpl)
 		if berr != nil {
 			return nil, work, berr
 		}
@@ -703,6 +702,7 @@ const (
 var presentationReceiptActions = []string{
 
 	presentationReceiptAction,
+	pubcontract.ReceiptActionRollback,
 
 	pubcontract.ReceiptActionDeactivate,
 
@@ -793,6 +793,8 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 				done, rerr = s.replayOldPathReceipt(ctx, item)
 			case pubcontract.ReceiptActionDeactivate:
 				done, rerr = s.recoverDeactivateReceipt(ctx, item)
+			case pubcontract.ReceiptActionRollback:
+				done, rerr = s.recoverArtifactRollback(ctx, item)
 			default:
 				done, rerr = s.recoverOneReceipt(ctx, item)
 			}
@@ -803,7 +805,10 @@ func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (
 				itemErrs = append(itemErrs, fmt.Errorf("回执 %s(%s): %w", item.ID, item.Action, rerr))
 				continue
 			}
-			touched[item.SourceID] = item.ProjectID
+			// 单语言回滚已经按前驱补账；不能把恢复的历史版本当成未完成的多语言构建。
+			if item.Action != pubcontract.ReceiptActionRollback {
+				touched[item.SourceID] = item.ProjectID
+			}
 			if done {
 				res.completed++
 			} else {
@@ -1087,6 +1092,80 @@ func (s *Service) batchConverged(ctx context.Context, inst *presentationmodel.In
 		return false
 	}
 	return !inst.Stale
+}
+
+// 回滚只能补已经发生的 FS 切换，不能重新激活历史产物或跨到实例的新工程。
+func (s *Service) recoverArtifactRollback(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {
+	var done bool
+	err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		inst, err := s.m.LockInstanceForActivationTx(ctx, tx, item.ProjectID, item.SourceID)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		rows, err := s.m.ListPublicationsTx(tx, inst.ID)
+		if err != nil {
+			return err
+		}
+		current := publicationForLang(rows, item.Lang)
+		if current == nil || current.ActivePath != item.Path || current.ArtifactID == nil {
+			return nil
+		}
+		owner := receiptIDText(current.ReceiptID)
+		if owner == item.ID && *current.ArtifactID == item.ToArtifactID {
+			done = true // 业务事务已提交，可能只有结案失败；不重复写路由或重置时间。
+			return nil
+		}
+		if owner != item.FromReceiptID || *current.ArtifactID != item.FromArtifactID {
+			return nil // 即使后来又发布了相同字节，也不能夺回它的回执。
+		}
+		// 领取返回的是快照；等待实例锁期间前台可能已撤销这张回执。
+		verdict, err := s.routes.ReceiptAttemptVerdictTx(ctx, tx, map[string]string{item.Lang: item.ID}, nil)
+		if err != nil || verdict != pubcontract.ReceiptAttemptInProgress {
+			return err
+		}
+		var hash string
+		if err := s.withPath(item.Path, func() error {
+			active, _, err := s.publication.ActiveArtifact(s.store, item.Path)
+			if err != nil {
+				return err
+			}
+			if !rollbackTargetMatches(active, item.ProjectID, inst.ID, item.Lang) || active.CanonicalPath != item.Path {
+				return nil
+			}
+			if err := s.reverifyOldPathOwnershipTx(ctx, tx, inst, item.Path); err != nil {
+				if errors.Is(err, errOldPathFSTargetForeign) {
+					return nil
+				}
+				return err
+			}
+			hash = active.Hash
+			return nil
+		}); err != nil || hash == "" {
+			return err
+		}
+		art, err := s.m.GetArtifactByHashTx(tx, inst.ID, hash)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil || art.ID != item.ToArtifactID {
+			return err
+		}
+		done = true
+		return s.applyArtifactRollbackTx(ctx, tx, inst, item.FromArtifactID, item.CapturedInputVersion, presentationmodel.PublicationRecord{
+			PresentationID: inst.ID, Lang: item.Lang, ActivePath: item.Path, ArtifactID: art.ID,
+			ArtifactHash: hash, ReceiptID: item.ID, PublishedAt: time.Now().UTC(),
+		})
+	})
+	if err != nil {
+		return false, err // 读盘或补账失败均保留 pending，下轮重试。
+	}
+	if done {
+		return true, s.completePublishReceipt(ctx, item.ID)
+	}
+	return false, s.routes.AbortPublishReceipt(ctx, item.ID)
 }
 
 func (s *Service) recoverOneReceipt(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {

@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipdto "go_wp/internal/module/membership/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -702,10 +701,7 @@ func (s *Service) resolveMembershipDiscount(ctx context.Context, projectID strin
 	if strings.TrimSpace(projectID) == "" {
 		return 0
 	}
-	member, err := s.membership.Resolve(ctx, &membershipdto.ResolveReq{
-		ProjectID: projectID,
-		UserID:    *userID,
-	})
+	member, err := s.membership.Resolve(ctx, projectID, *userID)
 	if err != nil {
 		logger.Scene("order").
 			With("projectId", projectID).With("userId", *userID).

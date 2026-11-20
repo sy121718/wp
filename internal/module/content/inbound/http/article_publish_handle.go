@@ -9,7 +9,9 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/internal/siteurl"
@@ -44,13 +46,6 @@ func articlePublishHintMsg(key string) articleMsg {
 	return articlePublishTextMsg(key)
 }
 
-func articlePublishTr(trs []func(key, fallback string) string) func(key, fallback string) string {
-	if len(trs) > 0 && trs[0] != nil {
-		return trs[0]
-	}
-	return func(_, fallback string) string { return fallback }
-}
-
 var articlePublishFallbacks = map[string]string{
 	presentationenums.ErrInvalidParam:         "发布参数不完整，请检查工程、路径与模板。",
 	presentationenums.ErrNotFound:             "这篇文章还没有详情页实例，先发布一次。",
@@ -83,36 +78,52 @@ func (h *articlePageHandle) ArticlePublish(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	id, projectID, urlPath, templateID := form.ID, form.ProjectID, form.URLPath, form.TemplateID
+	id, projectID, urlPath, templateID := form.ID, form.ProjectID, articleURLPath(form.URLPath), form.TemplateID
 
 	if h.instances == nil {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
-	if projectID == "" {
-		articleEditJump(c, false, id, articlePublishTextMsg(articleNoProjectText))
+	if text, missing := articlePublishMissing(projectID, urlPath); missing {
+		articleEditJump(c, false, id, articlePublishTextMsg(text))
 		return
 	}
-	if urlPath == "" {
-		articleEditJump(c, false, id, articlePublishTextMsg(articleNoURLPathText))
-		return
-	}
-	if !strings.HasPrefix(urlPath, "/") {
-
-		urlPath = "/" + urlPath
-	}
-	if _, err := h.instances.CreateInstance(c.Request.Context(), &presentationdto.CreateInstanceReq{
+	inst, err := h.instances.CreateInstance(c.Request.Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
 		URLPath: urlPath, ProjectID: projectID, TemplateID: templateID,
-	}); err != nil {
+	})
+	if err != nil {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
+		return
+	}
+	if len(articleActivePaths(c.Request.Context(), h.instances, inst)) == 0 {
+		pageview.FailScene(c, articleErrScene, presentationenums.Err(presentationenums.ErrBuildFailed))
 		return
 	}
 	articleEditJump(c, true, id, articlePublishTextMsg(articlePublishedText))
 }
 
+// articleURLPath 把发布路径归一为站点绝对路径；空串保持空串交由必填校验。
+func articleURLPath(p string) string {
+	if p != "" && !strings.HasPrefix(p, "/") {
+		return "/" + p
+	}
+	return p
+}
+
+// articlePublishMissing 按发布表单的必填顺序给第一条缺项文案；两者都不缺时 missing=false。
+func articlePublishMissing(projectID, urlPath string) (text string, missing bool) {
+	if projectID == "" {
+		return articleNoProjectText, true
+	}
+	if urlPath == "" {
+		return articleNoURLPathText, true
+	}
+	return "", false
+}
+
 func (h *articlePageHandle) ArticleRebuild(c *gin.Context) {
-	form, err := binding.ParseForm[contentdto.ArticleDeleteReq](c)
+	form, err := binding.ParseForm[contentdto.ArticleRebuildReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
@@ -122,7 +133,7 @@ func (h *articlePageHandle) ArticleRebuild(c *gin.Context) {
 		articleEditJump(c, false, id, articlePublishTextMsg(articlePublishUnavailableText))
 		return
 	}
-	if _, err := h.instances.Rebuild(c.Request.Context(), &presentationdto.RebuildReq{EntityID: id}); err != nil {
+	if _, err := h.instances.Rebuild(c.Request.Context(), &presentationdto.RebuildReq{EntityID: id, ProjectID: form.ProjectID}); err != nil {
 		articleEditJump(c, false, id, articlePublishErrMsg(c, err))
 		return
 	}
@@ -147,6 +158,7 @@ func (h *articlePageHandle) ArticleUpdateURL(c *gin.Context) {
 	if _, err := h.instances.UpdateURL(c.Request.Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
 		EntityID:     id,
+		ProjectID:    form.ProjectID,
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
 	}); err != nil {
@@ -156,7 +168,7 @@ func (h *articlePageHandle) ArticleUpdateURL(c *gin.Context) {
 	articleEditJump(c, true, id, articlePublishTextMsg(articleURLUpdatedText))
 }
 
-func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
+func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug, projectID string, projectOptions []contentdto.OptionResp) contentdto.ArticlePublishBlockResp {
 	if strings.TrimSpace(id) == "" {
 		return articlePublishUnavailable(articlePublishHintMsg(articleSaveFirstHint))
 	}
@@ -164,22 +176,26 @@ func articlePublishView(ctx context.Context, h *articlePageHandle, id, slug stri
 		return articlePublishUnavailable(articlePublishHintMsg(articlePublishDepsMissingText))
 	}
 
-	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true}
-	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: articleEntityType, EntityID: id,
-	})
-	if err == nil && inst != nil && strings.TrimSpace(inst.URLPath) != "" {
-		out.Published = true
-		out.URLPath = inst.URLPath
-		out.PublicURL = articlePublicURL(inst.URLPath)
-		out.Stale = inst.Stale
-		out.Status = inst.Status
+	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true, Projects: projectOptions}
+	for _, p := range projectOptions {
+		if p.ID == projectID {
+			out.ProjectID = p.ID
+			break
+		}
+	}
+	if out.ProjectID == "" {
 		return out
 	}
-
-	out.DefaultURLPath = articleDetailDefaultPath(ctx, h, projectOptions, slug, id)
-	out.Projects = projectOptions
-	templates := articleTemplateOptions(ctx, h)
+	inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID})
+	if err == nil && inst != nil {
+		out.InstanceExists = true
+		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status
+		out.Publications = articleActivePaths(ctx, h.instances, inst)
+		out.Published = len(out.Publications) != 0
+		return out
+	}
+	out.DefaultURLPath = articleDetailDefaultPath(ctx, h, out.ProjectID, slug, id)
+	templates := articleTemplateOptions(ctx, h, out.ProjectID)
 	out.Templates = templates
 	out.HasTemplates = len(templates) > 0
 	out.NoTemplateHint = articlePublishHintMsg(articleNoTemplateHint)
@@ -195,14 +211,27 @@ func articlePublishUnavailable(hint articleMsg) contentdto.ArticlePublishBlockRe
 	}
 }
 
-func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle,
-	projectOptions []contentdto.OptionResp, slug, id string) string {
-	if len(projectOptions) > 0 {
-		if pid := projectOptions[0].ID; pid != "" {
-			if p := siteurl.DetailPathForProject(ctx, h.projects, pid, siteurl.KindArticle, slug, id); p != "" {
-				return p
-			}
+// articleActivePaths 只认访问面仍在使用的具体语言产物，不以实例存在或建议路径代替发布成功。
+func articleActivePaths(ctx context.Context, port articlePublishPort, inst *presentationdto.InstanceResp) []contentdto.ArticlePublicPath {
+	locator, ok := port.(presentationcontract.PublishedInstanceLocator)
+	if !ok || inst == nil {
+		return nil
+	}
+	var paths []contentdto.ArticlePublicPath
+	for _, pub := range inst.Publications {
+		if pub.ArtifactID == nil || pub.ArtifactHash == "" || pub.ActivePath == "" {
+			continue
 		}
+		if path, err := locator.PublishedInstancePath(ctx, inst.ProjectID, inst.ID, pub.Lang); err == nil && path != "" {
+			paths = append(paths, contentdto.ArticlePublicPath{Lang: pub.Lang, Path: path})
+		}
+	}
+	return paths
+}
+
+func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle, projectID, slug, id string) string {
+	if p := siteurl.DetailPathForProject(ctx, h.projects, projectID, siteurl.KindArticle, slug, id); p != "" {
+		return p
 	}
 	if slug == "" {
 		return articleImportPathPrefix + "new"
@@ -210,17 +239,22 @@ func articleDetailDefaultPath(ctx context.Context, h *articlePageHandle,
 	return articleImportPathPrefix + slug
 }
 
-func articleTemplateOptions(ctx context.Context, h *articlePageHandle) []contentdto.TemplateOptionResp {
+func articleTemplateOptions(ctx context.Context, h *articlePageHandle, projectID string) []contentdto.TemplateOptionResp {
 	out := []contentdto.TemplateOptionResp{}
 	if h.templates == nil {
 		return out
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: articleEntityType})
+	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{ProjectID: projectID, EntityType: articleEntityType})
 	if err != nil {
 		return out
 	}
 	for _, t := range list {
-		out = append(out, contentdto.TemplateOptionResp{ID: t.ID, Name: t.Name, Version: t.DraftVersion})
+		if t.TemplateRole != contenttemplatecontract.TemplateRoleDetail {
+			continue
+		}
+		if active, err := h.templates.ResolveTemplateByIDScoped(ctx, projectID, t.ID); err == nil && active != nil {
+			out = append(out, contentdto.TemplateOptionResp{ID: t.ID, Name: t.Name, Version: active.Version})
+		}
 	}
 	return out
 }

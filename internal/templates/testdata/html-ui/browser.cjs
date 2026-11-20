@@ -151,6 +151,8 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                     await page.tap('#remote-body .wbs-trigger');
                     await page.mouse.wheel({ deltaY: 50 });
                     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+                    const mainStatus = await text('#main [data-write-status]');
+                    const previousSuccesses = await page.evaluate(() => window.successes);
                     await page.evaluate(() => {
                         const form = document.querySelector('#remote-body form');
                         form.setAttribute('hx-post', '/write/reject');
@@ -158,6 +160,8 @@ test('Gin + Jet + HTMX 的真实浏览器链路', async t => {
                     });
                     await page.waitForFunction(n => window.finals >= n, { timeout: 4000 }, ++finals);
                     assert.match(await text('#remote-body [data-write-status]'), /输入需要修正/);
+                    assert.equal(await text('#main [data-write-status]'), mainStatus);
+                    assert.equal(await page.evaluate(() => window.successes), previousSuccesses);
                     assert.equal(await page.$eval('#remote-body select', node => node.value), 'b');
                     assert.equal(await page.$eval('[data-drawer]', node => node.hidden), false);
                     await page.evaluate(() => {

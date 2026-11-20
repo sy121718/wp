@@ -1,140 +1,302 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-// 属主按真实位置显式定位：site-data 在 pkg 公共控件，site-user 是应用专用脚本。
-const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
-const APP_SRC = __dirname;
-function item(attrs={}){const values={...attrs};return{hidden:false,disabled:false,value:'',textContent:'',getAttribute:n=>values[n]??null,setAttribute:(n,v)=>{values[n]=String(v);},removeAttribute:n=>delete values[n],hasAttribute:n=>n in values,isConnected:true,dispatchEvent(){}};}
-function env(options={}){
- const views={},previews={},events={},handlers={},refreshes=[],roots=[],nav=[],registrations=[],document={documentElement:{lang:'en-US'},addEventListener:(n,f)=>events[n]=f,querySelectorAll:()=>roots};
- const window={document,location:{search:'',href:'https://shop.example/account',origin:'https://shop.example',assign:n=>nav.push(n)},WPSitePreview:Object.freeze({active:!!options.preview,state:options.state||'default'}),WPSiteData:{register:(n,f)=>views[n]=f,registerPreview:(n,f,states)=>previews[n]={render:f,states},refresh:n=>refreshes.push(n)},WBUI:{writeBase:{registerResultHandler:(n,f)=>{registrations.push(n);handlers[n]=f;}}}};
- const fetches=[];window.fetch=async(...args)=>{fetches.push(args);throw new Error('模拟预览不应发网络请求');};
- if(options.realData){document.readyState='loading';vm.runInNewContext(fs.readFileSync(path.join(UI_SRC,'site-data.js'),'utf8'),{window,URL,Map,Promise,Number,Object,Array,CustomEvent:class{}});}
- const source=fs.readFileSync(path.join(APP_SRC,'site-user.js'),'utf8');
- function runAgain(){vm.runInNewContext(source,{window,URL,URLSearchParams,Date,Intl,Number,Object,String,Array});}
- runAgain();
- function root(id,mode='login'){
-  const r=item({'data-user-form':mode,'data-component-instance':id,'data-site-read':'/api/site/user/session','data-site-view':'userSession'}),sections={},forms={},fieldsets=[],facts=[item({'data-user-value':'displayName'}),item({'data-user-value':'registeredAt'})],status=item(),guest=item(),retry=item(),title=item(),formStatuses={};
-  for(const name of ['login','register','forgot','reset','account','profile','preference','password','sessions']){
-   const sec=item({'data-user-section':name}),form=item({'data-write-url':'/api/site/user/'+(name==='profile'?'account/profile':name)}),fieldset=item();fieldset.closest=()=>sec;fieldsets.push(fieldset);
-   let fields=[item({name:'nickname'})];fields[0].name='nickname';fields[0].type='text';
-   if(name==='register')fields=[Object.assign(item({name:'email'}),{name:'email',type:'email'}),Object.assign(item({name:'password'}),{name:'password',type:'password'})];
-   if(name==='forgot')fields=[Object.assign(item({name:'email'}),{name:'email',type:'email'})];
-   if(name==='profile')fields.push(Object.assign(item({name:'locale','data-user-field':'profileLocale'}),{name:'locale',type:'hidden'}));
-   if(name==='login'||name==='password'||name==='reset')fields=[Object.assign(item({name:'password'}),{name:'password',type:'password'})];
-   if(name==='reset')fields.unshift(Object.assign(item({name:'key'}),{name:'key',type:'text'}),Object.assign(item({name:'email'}),{name:'email',type:'email'}));
-   form.fields=fields;form.closest=()=>r;form.querySelector=s=>fields.find(f=>s==='[name="'+f.name+'"]')||null;form.querySelectorAll=s=>s==='input[type="password"]'?fields.filter(f=>f.type==='password'):s.startsWith('[name=')?fields.filter(f=>s.includes('[name="'+f.name+'"]')):fields;form.reset=()=>fields.forEach(f=>f.value='');
-   fields.forEach(f=>{f.closest=s=>s==='form'?form:sec;f.focus=()=>{document.activeElement=f;};});
-   formStatuses[name]=item();sec.querySelector=s=>s==='[data-write-status]'?formStatuses[name]:s.startsWith('[name=')?form.querySelector(s):fields[0];sec.focus=()=>{document.activeElement=sec;};sections[name]=sec;forms[name]=form;
-  }
-  for(const [name,field] of [['activate','key'],['resend','email']]){
-   const form=item({'data-write-url':'/api/site/user/'+name});form.hidden=true;form.closest=()=>r;
-   form.fields=[Object.assign(item({name:field}),{name:field,type:'text'})];form.fields[0].focus=()=>{document.activeElement=form.fields[0];};
-   form.querySelector=()=>form.fields[0];form.querySelectorAll=s=>s==='input[type="password"]'?[]:form.fields;forms[name]=form;
-  }
-  const accountRead=item(),devicesRead=item();accountRead.closest=devicesRead.closest=()=>r;
-  r.closest=()=>r;
-  r.querySelector=s=>{if(s==='[data-user-register-entry]')return forms.register;if(s==='[data-user-register-verify]')return forms.activate;if(s==='[data-user-register-resend]')return forms.resend;if(s.startsWith('[data-user-flow-label='))return {textContent:'flow-'+s.split('\"')[1]};if(s==='[data-user-title]')return title;if(s==='[data-component-action="authenticated"]')return r.authAction||null;const titleMode=s.match(/^\[data-user-mode-title="([^"]+)"\]$/);if(titleMode)return {textContent:'title-'+titleMode[1]};const label=s.match(/^\[data-user-preview-label="([^"]+)"\]$/);if(label)return {textContent:'preview-'+label[1]};const m=s.match(/^\[data-user-section="([^"]+)"\]$/);if(m)return sections[m[1]];if(s==='[data-user-account-read]')return accountRead;if(s==='[data-user-devices-read]')return devicesRead;if(s==='[data-user-guest]')return guest;if(s==='[data-site-status]')return status;if(s==='[data-user-retry]')return retry;return null;};
-  r.querySelectorAll=s=>s==='[data-user-register-verify], [data-user-register-resend]'?[forms.activate,forms.resend]:s==='[data-user-register-step]'?[]:s.startsWith('[data-user-section="reset"]')?forms.reset.fields.filter(f=>f.name==='key'||f.name==='email'):s==='[data-user-fields]'?fieldsets:s==='[data-user-section]'?Object.values(sections):s==='[data-user-value]'?facts:s.includes('[data-user-section="profile"] form')?[forms.profile,forms.preference]:s==='input[type="password"]'?Object.values(forms).flatMap(f=>f.fields.filter(x=>x.type==='password')):[];
-  roots.push(r);return{r,sections,forms,fieldsets,facts,status,guest,retry,accountRead,devicesRead,title,formStatuses};
- }
- return{views,previews,window,fetches,events,handlers,refreshes,roots,nav,document,root,runAgain,registrations};
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const ui = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
+const source = (dir, name) => fs.readFileSync(path.join(dir, name + '.js'), 'utf8');
+const tick = () => new Promise(setImmediate);
+const modes = ['login','register','forgot','reset','account','profile','preference','password','sessions'];
+
+// 组件单测只提供模板的节点、标准选择器子集和冒泡；会话 GET、写生命周期和成功事件用生产脚本。
+function dom(document, tagName, attrs = {}, parent) {
+    const attrsMap = {...attrs};
+    const el = {tagName: tagName.toUpperCase(), children: [], textContent:'', value:'', checked:false, disabled:false, hidden:false,
+        get name() { return attrsMap.name; }, get type() { return attrsMap.type; }, get attributes() { return Object.keys(attrsMap).map(name => ({name})); },
+        get isConnected() { return !!this.parentNode?.isConnected; }, get firstElementChild() { return this.children[0]; },
+        getAttribute(k) { return attrsMap[k] ?? null; }, hasAttribute(k) { return k in attrsMap; },
+        setAttribute(k,v) { attrsMap[k] = String(v); }, removeAttribute(k) { delete attrsMap[k]; },
+        appendChild(n) { n.parentNode = this; this.children.push(n); return n; },
+        replaceChildren(...nodes) { for (const n of this.children) n.parentNode = null; this.children = []; nodes.forEach(n => this.appendChild(n)); },
+        matches(selector) {
+            if (selector.includes(':not(')) { const [base, not] = selector.slice(0,-1).split(':not('); return this.matches(base) && !this.matches(not); }
+            const tag = selector.match(/^\w+/)?.[0];
+            if (tag && tag.toUpperCase() !== this.tagName) return false;
+            for (const [, k, v] of selector.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) if (!this.hasAttribute(k) || (v !== undefined && v !== this.getAttribute(k))) return false;
+            return true;
+        },
+        closest(s) { for (let n = this; n?.matches; n = n.parentNode) if (n.matches(s)) return n; return null; },
+        querySelectorAll(s) {
+            const result = [], selectors = s.split(/,\s*/).map(p => p.split(/\s+/));
+            function visit(node) {
+                if (selectors.some(parts => {
+                    let n = node, i = parts.length - 1;
+                    if (!n.matches(parts[i--])) return false;
+                    while (i >= 0) {
+                        n = n.parentNode;
+                        if (parts[i] === '>') { i--; if (!n?.matches?.(parts[i])) return false; }
+                        else { n = n?.closest?.(parts[i]); if (!n) return false; }
+                        i--;
+                    }
+                    return true;
+                })) result.push(node);
+                node.children.forEach(visit);
+            }
+            this.children.forEach(visit); return result;
+        },
+        querySelector(s) { return this.querySelectorAll(s)[0] || null; },
+        focus() { document.activeElement = this; },
+        reset() { this.querySelectorAll('input,select,textarea').forEach(f => {if (f.type!=='hidden') f.value=''; f.checked=false;}); },
+        cloneNode(deep) { const copy = dom(document, tagName, attrsMap); if (deep) this.children.forEach(n => copy.appendChild(n.cloneNode(true))); return copy; },
+        dispatchEvent(e) { if (e.bubbles && this.isConnected) document.fire(this, e); return !e.defaultPrevented; },
+    };
+    if (parent) parent.appendChild(el);
+    return el;
 }
-test('未登录账号模式直接显示登录表单，私有字段保持禁用',()=>{
- const e=env(),a=e.root('A','profile');e.views.userSession(a.r,{authenticated:false});assert.equal(a.sections.profile.hidden,true);assert.equal(a.guest.hidden,true);assert.equal(a.sections.login.hidden,false);assert.equal(a.fieldsets[5].disabled,true);
- e.events.click({target:{closest:s=>s==='[data-user-mode]'?{closest:()=>a.r,getAttribute:()=> 'login'}:null}});assert.equal(a.sections.login.hidden,false);assert.equal(a.guest.hidden,true);
-});
-test('资料读取前不能提交，读取后回填事实，刷新不覆盖脏输入及资料独立语言',()=>{
- const e=env(),a=e.root('A','profile');e.views.userSession(a.r,{authenticated:true});assert.equal(a.fieldsets[5].disabled,true);
- e.views.userAccount(a.accountRead,{nickname:'原昵称',displayName:'<img onerror=x>',profileLocale:'en-US',locale:'zh-CN',registeredAt:0});assert.equal(a.fieldsets[5].disabled,false);assert.equal(a.forms.profile.fields[0].value,'原昵称');assert.equal(a.forms.profile.fields[1].value,'en-US');assert.equal(a.facts[0].textContent,'<img onerror=x>');
- a.forms.profile.fields[0].value='尚未提交';e.events.input({target:a.forms.profile.fields[0]});e.views.userAccount(a.accountRead,{nickname:'后台刷新',profileLocale:'fr-FR'});assert.equal(a.forms.profile.fields[0].value,'尚未提交');assert.equal(a.forms.profile.fields[1].value,'en-US');
-});
-test('读取失败保留输入和焦点，给可键盘操作的重试入口',()=>{
- const e=env(),a=e.root('A');const field=a.forms.login.fields[0];field.value='保留密码';e.document.activeElement=field;
- e.events['site:data:error']({target:a.accountRead,detail:{message:'连接失败'}});assert.equal(a.status.textContent,'连接失败');assert.equal(a.retry.hidden,false);assert.equal(field.value,'保留密码');assert.equal(e.document.activeElement,field);
-});
-test('登录成功切换限当前实例，危险Next不导航，凭据仅成功后清空',()=>{
- const e=env(),a=e.root('A'),b=e.root('B');a.r.setAttribute('data-user-next','//evil.example');a.forms.login.fields[0].value='secret';b.forms.login.fields[0].value='other-secret';
- assert.equal(e.handlers['user.forms']({form:a.forms.login,instanceId:'wrong'}),false);assert.equal(a.forms.login.fields[0].value,'secret');
- assert.equal(e.handlers['user.forms']({form:a.forms.login,instanceId:'A',data:{authenticated:true}}),true);assert.equal(a.r.getAttribute('data-user-active'),'account');assert.equal(b.r.getAttribute('data-user-active'),null);assert.equal(a.forms.login.fields[0].value,'');assert.equal(b.forms.login.fields[0].value,'other-secret');assert.deepEqual(e.nav,[]);
-});
-test('显式站内Next由前端导航，退出后清除私有事实',()=>{
- const e=env(),a=e.root('A');a.r.setAttribute('data-user-next','/members?tab=profile');e.handlers['user.forms']({form:a.forms.login,instanceId:'A',data:{authenticated:true}});assert.deepEqual(e.nav,['/members?tab=profile']);
- e.views.userSession(a.r,{authenticated:true});e.views.userAccount(a.accountRead,{nickname:'私有昵称',registeredAt:0});e.views.userSession(a.r,{authenticated:false});assert.equal(a.forms.profile.fields[0].value,'');assert.equal(a.facts[0].textContent,'');assert.equal(a.fieldsets[5].disabled,true);
+
+function env({preview=false, state='default', base=true} = {}) {
+    const events = new Map(), posts = [], gets = [], nav = [], queued = new Map();
+    const document = {readyState:'loading', isConnected:true, baseURI:'https://shop.test/', documentElement:{lang:'en-US'},
+        addEventListener(k,f) { if (!events.has(k)) events.set(k,[]); events.get(k).push(f); },
+        fire(target,e) { Object.defineProperty(e, 'target', {value:target}); (events.get(e.type)||[]).forEach(f => f(e)); },
+        createElement() { return {content:document.fragment}; },
+    };
+    const add = (tag, attrs, parent) => dom(document,tag,attrs,parent);
+    const body = add('body'); body.parentNode = document;
+    document.querySelectorAll = s => body.querySelectorAll(s);
+    document.querySelector = s => body.querySelector(s);
+    const window = {document, location:{...new URL(document.baseURI), href:document.baseURI, origin:new URL(document.baseURI).origin, search:'', assign:url=>nav.push(url)},
+        WPSitePreview:{active:preview, state},
+    };
+    const data = {session:{authenticated:false}, account:{nickname:'初值', displayName:'账号姓名', profileLocale:'en', registeredAt:0}, sessions:[]};
+    let token = 'fixture-initial', hooks;
+    const reply = (value, status=200, csrf=token) => ({ok:status===200, status, headers:new Headers(csrf ? {'X-CSRF-Token':csrf} : {}), json:async()=>({code:status===200?0:status,data:value,message:'未完成'})});
+    window.fetch = (url, options) => {
+        assert.equal(options.credentials,'same-origin'); assert.equal(options.method || 'GET','GET');
+        assert.ok(url.startsWith('/api/site/user/')); const kind=url.slice('/api/site/user/'.length); gets.push(kind);
+        if (preview) throw new Error('预览不得联网');
+        return queued.get(kind)?.shift() || Promise.resolve(reply(data[kind]));
+    };
+    const ctx = vm.createContext({window,document,location:window.location, htmx:{config:{},registerExtension:(_name,x)=>{hooks=x;}},CustomEvent,URL,URLSearchParams,Intl});
+    vm.runInContext(source(ui,'site-data'),ctx);
+    if (base) vm.runInContext(source(ui,'write-base'),ctx);
+    const load = () => vm.runInContext(source(__dirname,'site-user'),ctx);
+    load();
+    function widget(id, initial='login') {
+        const root = add('div',{'data-user-form':initial,'data-component-instance':id,'data-site-read':'/api/site/user/session','data-site-view':'userSession'},body);
+        const title=add('h2',{'data-user-title':''},root), status=add('p',{'data-site-status':''},root), retry=add('button',{'data-user-retry':''},root);
+        retry.hidden=true; add('div',{'data-user-guest':''},root);
+        for (const label of ['activation-sent','activation-mail-failed','activated','reset-sent']) add('span',{'data-user-flow-label':label},root).textContent=label;
+        for (const label of ['default','loading','empty','unauthenticated','validation-error','service-error','submitting','success','forbidden','action-unavailable']) add('span',{'data-user-preview-label':label},root).textContent=label;
+        const sections={}, forms={};
+        for (const mode of modes) {
+            add('span',{'data-user-mode-title':mode},root).textContent=mode;
+            const section=sections[mode]=add('section',{'data-user-section':mode},root); section.hidden = initial !== mode;
+        }
+        function form(section, flow, op, fields, extra={}) {
+            const f = add('form',{'hx-post':'/api/site/user/ui/'+op,'data-write':'','data-write-session':'visitor','data-user-flow':flow,...extra},section);
+            f.method='post'; f.fields=add('fieldset',{'data-user-fields':''},f); f.fields.disabled=true;
+            for (const [name,type,key] of fields) add('input',{name,type, ...(key?{'data-user-field':key}:{})},f.fields);
+            add('button',{type:'submit'},f.fields); f.result=add('div',{'data-user-result':''},f); f.status=add('div',{'data-write-status':''},f); forms[flow]=f; return f;
+        }
+        form(sections.login,'login','login',[['account','text'],['password','password']]);
+        form(sections.register,'register','register',[['email','email'],['password','password']],{'data-user-register-entry':''});
+        form(sections.register,'activate','activate',[['key','text']],{'data-user-register-verify':''}).hidden=true;
+        form(sections.register,'resend','resend',[['email','email']],{'data-user-register-resend':''}).hidden=true;
+        form(sections.forgot,'forgot','forgot',[['email','email']]); form(sections.reset,'reset','reset',[['email','email'],['key','text'],['password','password']]);
+        form(sections.account,'logout','logout',[]);
+        form(sections.profile,'profile','account/profile',[['nickname','text'],['locale','hidden','profileLocale']]);
+        form(sections.preference,'preference','account/preference',[['pageSize','number']]);
+        form(sections.password,'password','account/password',[['newPassword','password']]);
+        const devices=add('div',{'data-user-devices':''},sections.sessions), list=add('ul',{'data-user-device-list':''},devices);
+        add('p',{'data-user-empty':''},devices);
+        const template=add('template',{'data-user-device':''},devices), row=add('li'); template.content={firstElementChild:row};
+        for (const key of ['agent','meta','current']) add('span',{['data-device-'+key]:''},row);
+        form(row,'revoke','sessions/revoke',[['id','hidden']]); form(devices,'revoke-others','sessions/revoke-others',[]);
+        const fact=add('span',{'data-user-value':'displayName'},sections.account);
+        add('div',{'data-user-account-read':''},root); add('div',{'data-user-devices-read':''},root);
+        const click = (mode) => add('button',{'data-user-mode':mode},root).dispatchEvent(new CustomEvent('click',{bubbles:true}));
+        return {root,title,status,retry,sections,forms,fact,list,click};
+    }
+    function hold(kind) {
+        let complete; const response = new Promise(resolve => { complete=resolve; });
+        if (!queued.has(kind)) queued.set(kind,[]);
+        queued.get(kind).push(response); return complete;
+    }
+    function start(f) {
+        f.dispatchEvent(new CustomEvent('submit',{bubbles:true,cancelable:true}));
+        const c={target:f.querySelector('[data-user-result]'),request:{method:'POST',action:f.getAttribute('hx-post'),form:f,headers:{},body:new URLSearchParams()}};
+        hooks.htmx_config_request(f,{ctx:c}); hooks.htmx_before_request(f,{ctx:c}); posts.push(c.request.action); return c;
+    }
+    function finish(c, {status=200,type='text/html',receipt=true,role='status',mail,text='已完成',rotate=false}={}) {
+        const f=c.request.form, fragment=add('fragment');
+        const node=add('p',status===200?{role,...(receipt?{'data-user-receipt':''}:{}), ...(mail!==undefined?{'data-user-mail-queued':mail}:{})}:{role:'alert','data-ui-error':''},fragment);
+        node.textContent=text; document.fragment=fragment;
+        c.response={raw:{ok:status===200, redirected:false}, headers:new Headers({'Content-Type':type})}; c.text='<p>'+text+'</p>';
+        if(rotate){token='fixture-'+(posts.length+1);c.response.headers.set('X-CSRF-Token',token);}
+        hooks.htmx_before_response(f,{ctx:c});
+        if (hooks.htmx_after_request(f,{ctx:c})!==false && hooks.htmx_before_swap(f,{ctx:c})!==false) {
+            c.target.replaceChildren(node); hooks.htmx_after_swap(f,{ctx:c});
+        }
+        hooks.htmx_finally_request(f,{ctx:c}); return node;
+    }
+    const refresh = async a => { await window.WPSiteData.refresh(a.root); await tick(); };
+    return {window,document,data,gets,posts,nav,events,widget,load,hold,reply,refresh,start,finish,add,currentToken:()=>window.WPSiteSession?.csrfToken===token};
+}
+const field = (f,name) => f.querySelector('[name="'+name+'"]');
+function edit(f,key,value) { const input=field(f,key); input.value=value; input.dispatchEvent(new CustomEvent('input',{bubbles:true})); return input; }
+const active = a => a.root.getAttribute('data-user-active');
+
+test('访客先读会话；缺写基座、缺令牌、读取失败及匿名私有入口均不解禁私有字段',async()=>{
+    const noBase=env({base:false}), missing=noBase.widget('missing'); await noBase.refresh(missing);
+    assert.ok(missing.forms.login.fields.disabled); assert.deepEqual(noBase.gets,[]);
+    const e=env(), a=e.widget('A','profile'); a.click('login'); assert.ok(a.forms.login.fields.disabled);
+    e.hold('session')(e.reply({authenticated:true},200,'')); await e.refresh(a);
+    assert.ok(a.forms.login.fields.disabled); assert.ok(a.forms.profile.fields.disabled); assert.equal(a.retry.hidden,false);
+    e.hold('session')(e.reply(null,503)); await e.refresh(a); assert.equal(a.status.textContent,'未完成');
+    await e.refresh(a); a.click('sessions'); assert.equal(active(a),'login'); assert.equal(a.forms.login.fields.disabled,false);
+    assert.ok(a.forms.profile.fields.disabled); assert.deepEqual(e.gets,['session','session','session']); assert.deepEqual(e.posts,[]);
 });
 
-test('账号脚本重复初始化只注册一次具名处理，不重复提交监听',()=>{const e=env();const original=e.handlers['user.forms'];e.runAgain();assert.deepEqual(e.registrations,['user.forms']);assert.equal(e.handlers['user.forms'],original);});
-
-test('模拟状态使用同一套受控表单，提交中与加载禁写、错误成功有稳定反馈',()=>{
- for(const state of ['default','loading','empty','unauthenticated','validation-error','service-error','submitting','success','forbidden']){
-  const e=env(),a=e.root('A','account');
-  e.previews.userSession.render(a.r,state);
-  assert.equal(a.r.getAttribute('data-user-state'),state);
-  assert.equal(a.r._userAuthenticated,!['unauthenticated','forbidden'].includes(state));
-  assert.equal(a.fieldsets[0].disabled,['loading','submitting'].includes(state));
-  if(state==='unauthenticated'||state==='forbidden')assert.equal(a.sections.login.hidden,false);
-  if(['loading','empty','service-error','forbidden'].includes(state))assert.equal(a.status.textContent,'preview-'+state);
-  if(['validation-error','submitting','success'].includes(state))assert.equal(a.formStatuses.account.textContent,'preview-'+state);
- }
+test('资料读取前不可写，切换与轮询保留脏字段；写失败只更新本表单错误区',async()=>{
+    const e=env(), a=e.widget('A','profile'); e.data.session.authenticated=true;
+    const release=e.hold('account'); const session=e.refresh(a); await tick(); assert.ok(a.forms.profile.fields.disabled);
+    release(e.reply(e.data.account)); await session; await tick(); const f=a.forms.profile;
+    assert.equal(f.fields.disabled,false); assert.equal(field(f,'locale').value,'en'); assert.equal(a.fact.textContent,'账号姓名');
+    const input=edit(f,'nickname','待保存'); input.focus(); await e.refresh(a);
+    e.finish(e.start(f),{status:422,text:'校验失败'}); assert.equal(f.status.firstElementChild.textContent,'校验失败');
+    assert.equal(field(f,'nickname').value,'待保存'); assert.equal(e.document.activeElement,input); assert.ok(f.hasAttribute('data-user-dirty'));
+    a.click('preference'); a.click('profile'); await tick(); assert.equal(field(f,'nickname').value,'待保存'); assert.equal(e.posts.length,1);
+    const c=e.start(f); edit(f,'nickname','发出后又编辑'); e.finish(c); await tick();
+    assert.equal(field(f,'nickname').value,'发出后又编辑'); assert.ok(f.hasAttribute('data-user-dirty')); assert.equal(f.status.children.length,0);
+    const stale=e.hold('account'); a.click('profile'); await tick();
+    e.data.account.nickname='已保存'; e.finish(e.start(f)); stale(e.reply({nickname:'写入前'})); await tick(); assert.equal(field(f,'nickname').value,'已保存');
 });
 
-test('真实site-data与账号renderer组合模拟0请求，不读取真实重置密钥或私有会话',async()=>{
- const e=env({realData:true,preview:true,state:'default'}),a=e.root('A','profile');
- e.window.location.search='?key=real-private-reset-key&email=private%40example.invalid';
- await e.window.WPSiteData.refresh(a.r);await new Promise(setImmediate);await new Promise(setImmediate);
- assert.equal(e.fetches.length,0);assert.equal(a.r._userAccountReady,true);assert.equal(a.forms.profile.fields[0].value,'Alex');
- assert.equal(a.forms.reset.fields.find(f=>f.name==='key').value,'');
- assert.equal(a.forms.reset.fields.find(f=>f.name==='email').value,'');
- assert.equal(a.sections.profile.hidden,false);
+test('登录只认本表单的成功回执；可信会话确认前不读取私有内容或执行作者导航',async()=>{
+    const e=env(), a=e.widget('A'), b=e.widget('B'); await e.refresh(a); await e.refresh(b);
+    a.root.setAttribute('data-user-next','/members?tab=profile'); b.root.setAttribute('data-user-next','/other');
+    const draft='未提交的输入'; edit(a.forms.login,'password',draft); edit(b.forms.login,'password',draft);
+    for(const bad of [{status:401},{type:'application/json'},{receipt:false},{role:'alert'}]) {
+        e.finish(e.start(a.forms.login),bad); assert.equal(e.nav.length,0); assert.ok(field(a.forms.login,'password').value===draft);
+    }
+    const prior=e.start(a.forms.login), latest=e.start(a.forms.login); e.finish(prior); assert.ok(field(a.forms.login,'password').value===draft);
+    const waiting=e.hold('session'); e.finish(latest,{rotate:true}); await tick();
+    assert.equal(a.forms.login.result.firstElementChild.getAttribute('role'),'status'); assert.equal(a.forms.login.status.children.length,0);
+    assert.ok(field(a.forms.login,'password').value===''); assert.ok(field(b.forms.login,'password').value===draft);
+    assert.equal(active(a),'login'); assert.equal(active(b),'login'); assert.ok(a.sections.account.hidden); assert.deepEqual(e.nav,[]); assert.ok(!e.gets.includes('account'));
+    waiting(e.reply({authenticated:true})); await tick(); assert.deepEqual(e.nav,[e.window.location.origin+'/members?tab=profile']); assert.ok(e.currentToken());
+    await e.refresh(a); assert.equal(e.nav.length,1);
 });
 
-test('登录后唯一目标只执行一次，局部动作保持当前实例且作者自定标题不被覆盖',()=>{
- const e=env(),a=e.root('A'),b=e.root('B');a.r.authAction={};a.r.setAttribute('data-user-auto-title','false');a.title.textContent='欢迎回来';let calls=[];
- e.window.WPSiteActions={run:(source,key)=>{calls.push({source,key});e.events['site:action']({target:a.r,detail:{instanceId:'A',part:'account'}});return true;}};
- e.handlers['user.forms']({form:a.forms.login,instanceId:'A',data:{authenticated:true}});
- assert.equal(calls.length,1);assert.equal(calls[0].key,'authenticated');assert.equal(a.sections.account.hidden,false);assert.equal(a.sections.login.hidden,true);
- assert.equal(b.r.getAttribute('data-user-active'),null);assert.equal(a.title.textContent,'欢迎回来');assert.deepEqual(e.nav,[]);
- e.events['site:action']({target:b.r,detail:{instanceId:'A',part:'profile'}});assert.equal(b.r.getAttribute('data-user-active'),null);
+test('登录后的匿名/失败确认不能触发下一步，之后轮询也不能补跑；异站 next 不导航',async()=>{
+    for (const status of [200,503]) {
+        const e=env(), a=e.widget('A'); await e.refresh(a); a.root.setAttribute('data-user-next','/members');
+        e.hold('session')(e.reply({authenticated:false},status)); e.finish(e.start(a.forms.login)); await tick();
+        e.data.session.authenticated=true; await e.refresh(a); assert.deepEqual(e.nav,[]); assert.ok(!e.gets.includes('account'));
+    }
+    const e=env(), a=e.widget('A'); await e.refresh(a); a.root.setAttribute('data-user-next','//other.invalid');
+    e.data.session.authenticated=true; e.finish(e.start(a.forms.login)); await tick();
+    assert.deepEqual(e.nav,[]); assert.equal(active(a),'account'); assert.equal(e.gets.filter(k=>k==='account').length,1);
 });
 
-test('合法重置链接自动在同一账号区块打开重置表单，无需固定业务页面',()=>{
- const e=env(),a=e.root('A','account');e.window.location.search='?key=reset-key&email=person%40example.invalid';
- e.views.userSession(a.r,{authenticated:false});assert.equal(a.sections.reset.hidden,false);assert.equal(a.r.getAttribute('data-user-active'),'reset');
- assert.equal(a.forms.reset.fields.find(f=>f.name==='key').value,'reset-key');assert.equal(a.forms.reset.fields.find(f=>f.name==='email').value,'person@example.invalid');
+test('作者认证动作只在发起实例执行一次；跨组件私有目标按自己的会话确认并聚焦',async()=>{
+    const e=env(), a=e.widget('A'), b=e.widget('B'), c=e.widget('C'); for (const w of [a,b,c]) await e.refresh(w);
+    e.add('template',{'data-component-action':'authenticated'},a.root); a.root.setAttribute('data-user-auto-title','false'); a.title.textContent='欢迎';
+    let calls=0; e.window.WPSiteActions={run(root,key){assert.equal(root,a.root); assert.equal(key,'authenticated'); calls++;
+        b.sections.profile.hidden=false; b.root.dispatchEvent(new CustomEvent('site:action',{bubbles:true,detail:{instanceId:'B',part:'profile'}})); return true;}};
+    e.data.session.authenticated=true; e.finish(e.start(a.forms.login)); await tick(); await tick();
+    assert.equal(calls,1); assert.equal(active(b),'profile'); assert.equal(e.document.activeElement,b.sections.profile); assert.equal(active(c),'login');
+    assert.equal(a.title.textContent,'欢迎'); assert.deepEqual(e.nav,[]);
 });
 
-test('跨实例账号目标先验证访客会话，响应后只聚焦目标，不把动作当成登录凭据',()=>{
- const e=env(),a=e.root('A'),b=e.root('B'),c=e.root('C');
- e.views.userSession(a.r,{authenticated:false});e.views.userSession(b.r,{authenticated:false});e.views.userSession(c.r,{authenticated:false});
- a.r.authAction={};e.window.WPSiteActions={run:()=>{e.events['site:action']({target:b.r,detail:{instanceId:'B',part:'account'}});return true;}};
- e.handlers['user.forms']({form:a.forms.login,instanceId:'A',data:{authenticated:true}});
- assert.equal(b.r._userAuthenticated,false);assert.equal(b.sections.account.hidden,true);assert.equal(b.r._userPendingPart,'account');
- assert.equal(c.r._userPendingPart,undefined);
- e.views.userSession(b.r,{authenticated:true});
- assert.equal(b.sections.account.hidden,false);assert.equal(b.sections.login.hidden,true);assert.equal(e.document.activeElement,b.sections.account);
- assert.equal(c.sections.login.hidden,false);assert.equal(c.sections.account.hidden,true);
- e.events['site:action']({target:c.r,detail:{instanceId:'C',part:'account'}});e.views.userSession(c.r,{authenticated:false});
- assert.equal(c.sections.account.hidden,true);assert.equal(c.r._userPendingPart,undefined);
+test('退出即清除所有组件的旧主体；在途会话轮询和资料不能将其带回，后续会话令牌一致',async()=>{
+    const e=env(), a=e.widget('A','account'), b=e.widget('B','profile'); e.data.session.authenticated=true;
+    await e.refresh(a); await e.refresh(b); assert.notEqual(a.fact.textContent,''); edit(b.forms.profile,'nickname','旧草稿');
+    const old=e.reply({authenticated:true}), session=e.hold('session'), account=e.hold('account');
+    const poll=e.window.WPSiteData.refresh(a.root); b.click('profile'); await tick();
+    e.data.session.authenticated=false; e.finish(e.start(a.forms.logout),{rotate:true});
+    for(const w of [a,b]){assert.equal(active(w),'login'); assert.equal(w.fact.textContent,''); assert.ok(w.forms.profile.fields.disabled);}
+    assert.equal(field(b.forms.profile,'nickname').value,''); assert.equal(field(b.forms.profile,'locale').value,'');
+    session(old); await poll; await tick();
+    assert.ok(e.currentToken()); assert.equal(e.gets.at(-1),'session'); assert.equal(a.forms.login.fields.disabled,false);
+    // 旧资料尚未返回，新主体也能先完成会话确认；旧资料不能出现在新主体的视图。
+    e.data.session.authenticated=true; e.finish(e.start(a.forms.login),{rotate:true}); await tick();
+    assert.equal(active(a),'account'); assert.equal(a.fact.textContent,''); assert.equal(active(b),'login');
+    const fresh=e.hold('account'); account(e.reply({nickname:'旧资料',displayName:'旧主体'})); await tick();
+    assert.equal(a.fact.textContent,''); assert.equal(b.fact.textContent,''); assert.ok(a.forms.profile.fields.disabled);
+    fresh(e.reply({nickname:'新资料',displayName:'新主体'})); await tick(); assert.equal(a.fact.textContent,'新主体'); assert.equal(b.fact.textContent,'');
 });
 
-test('注册成功在当前区块输入验证码，可重发且邮件失败有明确提示',()=>{
- const e=env(),a=e.root('A','register'),b=e.root('B','register');e.views.userSession(a.r,{authenticated:false});
- a.forms.register.fields[0].value='person@example.invalid';
- e.handlers['user.forms']({form:a.forms.register,instanceId:'A',data:{mailQueued:false},text:'成功'});
- e.views.userSession(a.r,{authenticated:false});
- assert.equal(a.sections.register.hidden,false);assert.equal(a.forms.register.hidden,true);assert.equal(a.forms.activate.hidden,false);assert.equal(a.forms.resend.hidden,false);
- assert.equal(a.forms.resend.fields[0].value,'person@example.invalid');assert.equal(a.status.textContent,'flow-activation-mail-failed');
- assert.equal(b.forms.activate.hidden,true);assert.equal(b.forms.register.hidden,false);
- e.handlers['user.forms']({form:a.forms.resend,instanceId:'A',text:'成功'});e.views.userSession(a.r,{authenticated:false});assert.equal(a.status.textContent,'flow-activation-sent');
- a.forms.activate.fields[0].value='ABCD1234';e.handlers['user.forms']({form:a.forms.activate,instanceId:'A',text:'成功'});e.views.userSession(a.r,{authenticated:false});
- assert.equal(a.sections.login.hidden,false);assert.equal(a.status.textContent,'flow-activated');assert.equal(a.forms.activate.fields[0].value,'');assert.equal(a.forms.activate.hidden,true);
+test('注册用 Jet 入队事实分流、校验码和重发局限本实例，不覆盖其他表单密码',async()=>{
+    for(const mail of ['true','false']) {
+        const e=env(), a=e.widget('A','register'), b=e.widget('B','register'); await e.refresh(a); await e.refresh(b);
+        edit(a.forms.register,'email','sample@example.invalid'); edit(a.forms.register,'password','合成草稿'); edit(a.forms.login,'password','另一表单草稿');
+        for (const invalid of [undefined,'unknown']) {
+            e.finish(e.start(a.forms.register),{mail:invalid}); assert.equal(a.forms.register.hidden,false); assert.ok(field(a.forms.register,'password').value!=='');
+        }
+        e.finish(e.start(a.forms.register),{mail}); assert.equal(a.forms.register.hidden,true); assert.equal(a.forms.activate.hidden,false);
+        assert.equal(field(a.forms.resend,'email').value,'sample@example.invalid'); assert.equal(a.status.textContent,mail==='true'?'activation-sent':'activation-mail-failed');
+        assert.equal(a.forms.register.result.firstElementChild.getAttribute('data-user-mail-queued'),mail); assert.equal(a.forms.register.status.children.length,0); assert.ok(b.forms.activate.hidden);
+        e.finish(e.start(a.forms.resend)); assert.equal(a.status.textContent,'activation-sent');
+        edit(a.forms.activate,'key','样例验证码'); e.finish(e.start(a.forms.activate)); assert.equal(active(a),'login'); assert.equal(a.status.textContent,'activated');
+        assert.ok(field(a.forms.activate,'key').value===''); assert.ok(field(a.forms.login,'password').value!==''); assert.equal(e.gets.length,2);
+    }
 });
 
-test('找回成功携带邮箱打开验证码重置表单，错误保留输入，成功清秘密',()=>{
- const e=env(),a=e.root('A','forgot'),b=e.root('B','forgot');e.views.userSession(a.r,{authenticated:false});a.forms.forgot.fields[0].value='reset@example.invalid';
- e.handlers['user.forms']({form:a.forms.forgot,instanceId:'A',text:'成功'});e.views.userSession(a.r,{authenticated:false});
- const key=a.forms.reset.fields.find(f=>f.name==='key'),email=a.forms.reset.fields.find(f=>f.name==='email'),password=a.forms.reset.fields.find(f=>f.name==='password');
- assert.equal(a.sections.reset.hidden,false);assert.equal(email.value,'reset@example.invalid');assert.equal(a.status.textContent,'flow-reset-sent');assert.notEqual(key.type,'hidden');
- assert.equal(b.r.getAttribute('data-user-active'),null);key.value='BAD-CODE';password.value='keep-secret';e.document.activeElement=key;
- e.events['site:data:error']({target:a.r,detail:{message:'失败'}});assert.equal(key.value,'BAD-CODE');assert.equal(password.value,'keep-secret');assert.equal(e.document.activeElement,key);
- e.handlers['user.forms']({form:a.forms.reset,instanceId:'A',text:'密码已重置，请登录'});e.views.userSession(a.r,{authenticated:false});
- assert.equal(a.sections.login.hidden,false);assert.equal(a.status.textContent,'密码已重置，请登录');assert.equal(key.value,'');assert.equal(password.value,'');
+test('找回与重置延用同一组件；轮询保留代码与焦点，只有本表单的成功才清理输入',async()=>{
+    const e=env(), a=e.widget('A','forgot'); await e.refresh(a); edit(a.forms.forgot,'email','sample@example.invalid'); e.finish(e.start(a.forms.forgot));
+    const f=a.forms.reset; assert.equal(active(a),'reset'); assert.equal(field(f,'email').value,'sample@example.invalid'); assert.equal(a.status.textContent,'reset-sent');
+    edit(f,'key','样例验证码'); edit(f,'password','重置草稿'); field(f,'key').focus(); e.finish(e.start(f),{status:422}); await e.refresh(a);
+    assert.ok(field(f,'key').value!=='' && field(f,'password').value!==''); assert.equal(e.document.activeElement,field(f,'key'));
+    e.finish(e.start(f),{text:'请重新登录'}); await tick(); assert.equal(active(a),'login'); assert.equal(a.status.textContent,'请重新登录');
+    assert.ok(field(f,'key').value==='' && field(f,'password').value==='');
+});
+
+test('提交后切换表单不抢焦点或误导航，已经成功的登录仍要核实会话',async()=>{
+    const e=env(), a=e.widget('A','forgot'); await e.refresh(a);
+    const forgot=e.start(a.forms.forgot); a.click('login'); const input=edit(a.forms.login,'account','其他草稿'); input.focus();
+    e.finish(forgot); assert.equal(active(a),'login'); assert.equal(e.document.activeElement,input);
+    a.root.setAttribute('data-user-next','/members'); const login=e.start(a.forms.login); a.click('register');
+    edit(a.forms.register,'email','draft@example.invalid'); e.data.session.authenticated=true; e.finish(login); await tick();
+    assert.equal(active(a),'register'); assert.equal(field(a.forms.register,'email').value,'draft@example.invalid');
+    assert.deepEqual(e.nav,[]); assert.deepEqual(e.gets,['session','session']); assert.equal(e.posts.length,2);
+});
+
+test('设备撤销仅刷新所在账号设备列表，当前设备不可撤销；改密回到匿名会话',async()=>{
+    const e=env(), a=e.widget('A','sessions'); e.data.session.authenticated=true;
+    e.data.sessions=[{id:'here',current:true},{id:'other',current:false}]; await e.refresh(a);
+    assert.equal(a.list.children.length,2); assert.ok(a.list.children[0].querySelector('form').hidden);
+    const revoke=a.list.children[1].querySelector('form'); assert.equal(field(revoke,'id').value,'other');
+    e.data.sessions=e.data.sessions.slice(0,1); e.finish(e.start(revoke)); await tick(); assert.equal(a.list.children.length,1);
+    e.finish(e.start(a.forms['revoke-others'])); await tick(); assert.equal(e.gets.at(-1),'sessions');
+    a.click('password'); e.data.session.authenticated=false; e.finish(e.start(a.forms.password)); await tick();
+    assert.equal(active(a),'login'); assert.equal(a.list.children.length,0); assert.ok(a.forms.password.fields.disabled);
+});
+
+test('不消费其他表单、放在错误区或嵌错位置的回执，不读取成功事件的详情',async()=>{
+    const e=env(), a=e.widget('A'); await e.refresh(a); const f=a.forms.login;
+    const emit=target=>{const ev=new CustomEvent('write:success',{bubbles:true}); Object.defineProperty(ev,'detail',{get(){throw new Error('账号消费不应读取请求正文');}});target.dispatchEvent(ev);};
+    const mark=parent=>e.add('p',{'data-user-receipt':'',role:'status'},parent);
+    mark(f.status); mark(e.add('div',{},f.result)); mark(a.forms.register.result); emit(f); await tick(); assert.deepEqual(e.gets,['session']);
+    mark(f.result); const path=f.getAttribute('hx-post'); f.setAttribute('hx-post','/api/site/user/login'); emit(f); await tick(); assert.deepEqual(e.gets,['session']);
+    f.setAttribute('hx-post',path); const foreign=e.add('form',{'hx-post':path},a.root); emit(foreign); await tick(); assert.deepEqual(e.gets,['session']);
+    emit(f); await tick(); assert.deepEqual(e.gets,['session','session']); e.load(); assert.equal(e.events.get('write:success').length,1);
+});
+
+test('预览九态使用真实读写基座：账号和设备只用样例，写不会发出；成功和错误区域独立',async()=>{
+    for (const state of ['default','loading','empty','unauthenticated','validation-error','service-error','submitting','success','forbidden']) {
+        const e=env({preview:true,state}), a=e.widget('A','profile'); e.window.location.search='?key=sample&email=sample%40example.invalid'; await e.refresh(a);
+        assert.equal(a.root.getAttribute('data-user-state'),state); assert.equal(a.forms.login.fields.disabled,['loading','submitting'].includes(state));
+        if (['unauthenticated','forbidden'].includes(state)) assert.equal(active(a),'login');
+        if (state==='default') assert.equal(field(a.forms.profile,'nickname').value,'Alex');
+        if (state==='success'){assert.equal(a.forms.logout.result.textContent,'success'); assert.equal(a.forms.logout.status.textContent,'');}
+        if (state==='validation-error') assert.equal(a.forms.profile.status.textContent,state);
+        assert.ok(field(a.forms.reset,'key').value==='' && field(a.forms.reset,'email').value==='');
+        assert.throws(()=>e.start(a.forms.login)); a.click('sessions'); await tick(); assert.deepEqual(e.gets,[]); assert.deepEqual(e.posts,[]);
+    }
+});
+
+test('真实重置链接只在第一次会话就绪时回填，后续轮询不覆盖编辑值',async()=>{
+    const e=env(), a=e.widget('A','account'); e.window.location.search='?key=samplecode&email=sample%40example.invalid'; await e.refresh(a);
+    assert.equal(active(a),'reset'); assert.ok(field(a.forms.reset,'key').value==='samplecode'); edit(a.forms.reset,'key','已编辑'); await e.refresh(a);
+    assert.ok(field(a.forms.reset,'key').value==='已编辑');
 });

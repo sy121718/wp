@@ -112,8 +112,13 @@ func TestTranslatableFieldsExcludeAssets(t *testing.T) {
 			t.Errorf("%s 不应在可翻译字段里", f)
 		}
 	}
+	// 封面替代文字是读者可见的文本（无障碍朗读与图片说明），随语言翻译；
+	// 封面地址本身仍是资产，不翻译。
+	if !contentcontract.IsTranslatableField("article", "featuredImageAlt") {
+		t.Error("封面替代文字应随语言翻译")
+	}
 	got := contentcontract.TranslatableFields("article")
-	if len(got) != 3 {
-		t.Fatalf("article 应有 3 个可翻译字段（title / body / excerpt），实际 %v", got)
+	if len(got) != 4 {
+		t.Fatalf("article 应有 4 个可翻译字段（title / body / excerpt / featuredImageAlt），实际 %v", got)
 	}
 }

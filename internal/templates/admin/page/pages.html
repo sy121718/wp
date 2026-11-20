@@ -14,6 +14,7 @@
 {{canCreateProject := isset(.Buttons["project.create"])}}
 {{canCreatePage := isset(.Buttons["page.create"])}}
 {{canDelete := isset(.Buttons["page.delete"])}}
+{{canReadInbox := isset(.Buttons["formInbox"])}}
 {* 筛选栏的回显值：链索引取值（缺键安全），不参与 if 判断 —— 直接判断缺键会让整页中断。 *}
 {{selectedProject := .["SelectedProject"]}}
 {* 语言维度筛选的回显值（链索引取值，缺键给空串）。 *}
@@ -44,10 +45,7 @@
         </div>
     </header>
 
-    {* Err 是**列表取数失败**的提示条（写动作的结论走 shell.RenderJump 渲染提示页，
-       不再经 query 回带）。槽位收的是**事实**（key + 中文兜底 + %s 参数），取词由 tf 做；
-       两项都空 = 无提示。直接渲染模板的单测必须给这个键（缺键会让整页在这一行中断：
-       HTTP 仍 200，后半部分整块消失）。 *}
+    {* 这里仅显示本次列表读取的真实错误；创建失败留在发起表单中。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
     <p class="badge badge-warning" role="alert">{{ t("admin.pages.last_error", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
@@ -212,7 +210,13 @@
                         {{end}}
                         {{else}}
                         <p class="empty-title">{{ t("admin.pages.empty.title", "还没有页面") }}</p>
+                        {{if len(.Projects) == 0}}
+                        {{if !isset(.Err) || (.Err.Key == "" && .Err.Fallback == "")}}
+                        <p class="empty-desc">{{ t("admin.pages.no_project", "先创建一个站点工程，再新建页面。") }}</p>
+                        {{end}}
+                        {{else}}
                         <p class="empty-desc">{{ t("admin.pages.empty", "还没有页面，先用上方表单创建一个。") }}</p>
+                        {{end}}
                         {{end}}
                     </div>
                 </td></tr>
@@ -249,6 +253,9 @@
                         {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
                         {{if selectedLang != ""}}{{openPath = ""}}{{if isset(p.Publications)}}{{range _, pub := p.Publications}}{{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}{{end}}{{end}}{{end}}
                         <a class="btn btn-sm btn-ghost" href="{{if openPath != ""}}{{openPath}}{{else}}/workbench/preview?id={{p.ID}}{{end}}" target="_blank">{{t("admin.pages.action.open", "打开页面")}}</a>
+                        {{if openPath != "" && canReadInbox}}
+                        <a class="btn btn-sm btn-ghost" href="/admin/pages/form-inbox?pageId={{p.ID}}&amp;locale={{selectedLang}}">{{t("formInbox", "表单收件")}}</a>
+                        {{end}}
                         {* 多语言工作台入口（决策 F10：行内按钮，不做独立菜单） *}
                         <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{p.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
                         {{if canDelete}}
@@ -278,13 +285,14 @@
 
     {{if canCreateProject}}
     <template id="tpl-project-create">
-        <form method="post" action="/admin/projects/create?project={{selectedProject}}">
+        <form method="post" action="/admin/projects/create" data-write hx-post="/admin/projects/create" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div class="form-row">
                 <div class="form-group">
                     <input type="text" name="name" class="form-input" placeholder="{{ t("admin.pages.project_name_placeholder", "站点工程名称，如：官网") }}" required>
                 </div>
             </div>
+            <div data-write-status role="alert" hidden></div>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary">{{ t("admin.pages.create_project_submit", "创建工程") }}</button>
@@ -295,14 +303,14 @@
 
     {{if canCreatePage}}
     <template id="tpl-page-create">
-        <form method="post" action="/admin/pages/create?project={{selectedProject}}">
+        <form method="post" action="/admin/pages/create" data-write hx-post="/admin/pages/create" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">{{ t("admin.pages.col_project", "所属工程") }}</label>
                     <select name="projectId" class="form-select" required>
                         {{range _, p := .Projects}}
-                        <option value="{{p.ID}}">{{p.Name}}</option>
+                        <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
                         {{end}}
                     </select>
                 </div>
@@ -330,6 +338,7 @@
                 </div>
             </div>
             {{end}}
+            <div data-write-status role="alert" hidden></div>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
                 <button type="submit" class="btn btn-primary">{{ t("admin.pages.create_page_submit", "创建页面") }}</button>

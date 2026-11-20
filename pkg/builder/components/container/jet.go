@@ -22,10 +22,16 @@ type View struct {
 
 	BgSlides []string
 
-	FeatureAttrs []string
+	DrawerTriggerID string
+	CloseLabel      string
+	IsDrawer        bool
+	DrawerSide      string
+	DrawerOverlay   bool
+	FeatureAttrs    []string
 }
 
-func BuildView(node *core.Node, p *Props) View {
+// BuildView 提供布局事实与资产标记；抽屉的 DOM 契约由模板声明。
+func BuildView(p *Props) View {
 	var attrs strings.Builder
 
 	if p.StyleEx.GroupParent {
@@ -40,17 +46,6 @@ func BuildView(node *core.Node, p *Props) View {
 		attrs.WriteString(`"`)
 	}
 
-	if p.Position.Type == "drawer" {
-		attrs.WriteString(` id="sky-drawer-`)
-		attrs.WriteString(node.ID)
-		attrs.WriteString(`" data-drawer-side="`)
-		attrs.WriteString(p.Position.DrawerSide)
-		attrs.WriteString(`"`)
-		if p.Position.DrawerOverlay {
-			attrs.WriteString(` data-drawer-overlay="true"`)
-		}
-	}
-
 	v := View{Tag: p.Tag, Attrs: attrs.String(), BgSlides: p.Visual.BgSlides}
 
 	if p.StyleEx.GroupParent {
@@ -58,7 +53,7 @@ func BuildView(node *core.Node, p *Props) View {
 	}
 	v.FeatureAttrs = append(v.FeatureAttrs, featureAttrKeys(p.StyleEx.Attributes)...)
 	if p.Position.Type == "drawer" {
-		v.FeatureAttrs = append(v.FeatureAttrs, "data-drawer-side")
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-modal", "data-modal-close", "data-drawer-side")
 		if p.Position.DrawerOverlay {
 			v.FeatureAttrs = append(v.FeatureAttrs, "data-drawer-overlay")
 		}

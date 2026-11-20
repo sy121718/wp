@@ -1,0 +1,5 @@
+<p role="status" data-user-receipt{{if isset(.MailQueued)}} data-user-mail-queued="{{.MailQueued}}"{{end}}>
+{{if isset(.MailQueued)}}
+    {{if .MailQueued}}{{t("regMailQueued", "账号已创建。验证邮件已加入发送队列，请留意收件箱。")}}{{else}}{{t("regMailRetry", "账号已创建，但验证邮件暂未发送。请稍后重新申请验证码。")}}{{end}}
+{{else}}{{t("uiOpSuccess", "操作成功")}}{{end}}
+</p>

@@ -5,6 +5,7 @@
      · 短字段两列排布（.form-grid），长文本与次要能力进折叠区（.section-fold）；
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
+{{import "../../ui/textarea.jet"}}
 {{block body()}}
 
 <div class="stack">
@@ -78,7 +79,7 @@
             </div>
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc">{{ t("admin.settings.field.site_desc", "站点简介") }}</label></div>
-                <textarea class="form-textarea" id="set-site-desc" name="siteDesc" rows="2" placeholder="{{ t("admin.settings.ph.site_desc", "一句话描述站点") }}">{{.SiteDesc}}</textarea>
+                {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("admin.settings.ph.site_desc", "一句话描述站点"))}}
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-contact-email">{{ t("admin.settings.field.contact_email", "联系邮箱") }}</label></div>

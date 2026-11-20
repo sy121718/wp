@@ -14,6 +14,7 @@
    数量只能经变动契约改（有变动必有流水），所以「调整数量」走库存调整的表单口径，
    编辑抽屉里数量是只读的。 *}
 {{extends "../layout.html"}}
+{{import "../../ui/checkbox.jet"}}
 {{block pageTitle()}}{{ t("admin.inventory.stock_skus.title", "仓库商品 SKU") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory.stock_skus.title", "仓库商品 SKU") }}{{end}}
 {{block body()}}
@@ -235,10 +236,7 @@
                 <input type="text" class="form-input" name="imageUrl" autocomplete="off" maxlength="512">
             </div>
             {* 数量与跟踪开关成对：填了数量却不跟踪是自相矛盾，服务端会拒。 *}
-            <label class="var-value">
-                <input type="checkbox" name="trackQuantity" value="1" checked>
-                {{t("admin.inventory.stock.track", "按数量跟踪（不勾 = 无限库存）")}}
-            </label>
+            {{yield nativeCheckbox(name="trackQuantity", label=t("admin.inventory.stock.track", "按数量跟踪（不勾 = 无限库存）"), labelClass="var-value", checked=true)}}
             <div class="form-group">
                 <label class="form-label">{{t("admin.inventory.stock_skus.initialQty", "初始数量")}}</label>
                 <input type="number" class="form-input" name="quantity" value="0" inputmode="numeric" step="1" min="0">

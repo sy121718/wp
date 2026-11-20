@@ -8,7 +8,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"path/filepath"
 	"slices"
-
 )
 
 func manifestDir(lang string) string {
@@ -47,7 +46,8 @@ type Manifest struct {
 
 	SiteDefaultLang string `json:"siteDefaultLang,omitempty"`
 
-	References *ReferenceSnapshot `json:"references,omitempty"`
+	References *ReferenceSnapshot      `json:"references,omitempty"`
+	Forms      map[string]FormContract `json:"forms,omitempty"`
 
 	TranslationMisses *ManifestTranslationMisses `json:"translationMisses,omitempty"`
 	Dependencies      []Dependency               `json:"dependencies"`

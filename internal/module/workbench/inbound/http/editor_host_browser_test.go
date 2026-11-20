@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view"
 )
 
 // TestEditorHostBrowserFixture 启动一个仅由 embed 资产与宿主桩组成的编辑器页面，
@@ -133,12 +133,9 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 			for k, v := range m.data {
 				data[k] = v
 			}
-			recorder := httptest.NewRecorder()
-			if err := renderer.Instance("workbench/layout.html", data).Render(recorder); err != nil {
-				c.String(http.StatusInternalServerError, "render: %v", err)
-				return
-			}
-			c.Data(http.StatusOK, "text/html; charset=utf-8", recorder.Body.Bytes())
+			// 工作台模板用请求级 t，和真实编辑器一样由响应 writer 携带渲染作用域。
+			view.AttachScope(c)
+			c.HTML(http.StatusOK, "workbench/layout.html", data)
 		}
 	}
 	for _, m := range modes {

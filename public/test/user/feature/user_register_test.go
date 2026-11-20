@@ -2,12 +2,14 @@ package feature
 
 import (
 	"context"
+	"crypto/rand"
 	"strings"
 	"testing"
 
 	"gorm.io/gorm"
 
 	mailcontract "go_wp/internal/module/mail/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
 	usermodel "go_wp/internal/module/user/model"
 	userservice "go_wp/internal/module/user/service"
@@ -17,13 +19,21 @@ import (
 type fakeMail struct {
 	// 容器按 MailService 取用邮件能力，测试只走事务发送。
 	mailcontract.MailService
-	calls []*mailcontract.SendInput
-	fail  bool
+	calls      []*mailcontract.SendInput
+	fail       bool
+	suppressed bool
+	noResult   bool
 }
 
 func (f *fakeMail) SendTransactional(_ context.Context, in *mailcontract.SendInput) (*mailcontract.SendOutcome, error) {
+	if f.noResult {
+		return nil, nil
+	}
 	if f.fail {
 		return nil, errMailDown
+	}
+	if f.suppressed {
+		return &mailcontract.SendOutcome{Suppressed: true}, nil
 	}
 	f.calls = append(f.calls, in)
 	return &mailcontract.SendOutcome{Queued: true}, nil
@@ -189,6 +199,28 @@ func TestRegisterSucceedsEvenIfMailFails(t *testing.T) {
 	}
 	if res.MailQueued {
 		t.Fatal("邮件失败时 MailQueued 应为 false")
+	}
+}
+
+func TestRegisterWithoutMailConfirmationKeepsPendingAccount(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	for _, tc := range []struct {
+		name string
+		mail usercontract.MailSender
+	}{{"noport", nil}, {"noresult", &fakeMail{noResult: true}}} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := userservice.NewService(db, tc.mail, "测试站")
+			res, err := svc.Register(t.Context(), &userdto.RegisterReq{
+				Username: tc.name, Email: tc.name + "@example.invalid", Password: rand.Text(),
+			})
+			if err != nil || res == nil || res.MailQueued {
+				t.Fatalf("无投递确认时应当注册成功，但不能报告邮件已入队：%v", err)
+			}
+			row, err := usermodel.NewUserModel(db).GetByID(t.Context(), res.UserID)
+			if err != nil || row.Status != usermodel.UserStatusPending {
+				t.Fatalf("注册应保留待激活账号：%v", err)
+			}
+		})
 	}
 }
 

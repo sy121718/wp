@@ -14,8 +14,9 @@ function element(attrs) {
         get classList() { return {toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)}; }
     };
 }
-function env(fetch, preview, session) {
-    const document={readyState:'loading',addEventListener(){},querySelectorAll(){return [];}};
+function env(fetch, preview, session, visitorWrite = false) {
+    const document={readyState:'loading',addEventListener(){},querySelectorAll(){return [];},
+        querySelector(selector){return visitorWrite && selector === '[data-write-session="visitor"]' ? {} : null;}};
     const window={document,WPSitePreview:preview,WPSiteSession:session,location:{href:'https://shop.test/shop',origin:'https://shop.test'},fetch};
     const ctx=vm.createContext({window,URL,Map,Promise,CustomEvent:class {constructor(type, options){this.type=type;Object.assign(this,options);}}});
     for (const name of ['site-data','site-product']) vm.runInContext(fs.readFileSync(path.join(UI_SRC, name+'.js'),'utf8'),ctx);
@@ -34,6 +35,44 @@ test('同一实时数据请求同时服务价格和库存，事实不携带 HTML
     assert.equal(price.textContent,'价格更新为 ¥129.5');
     assert.equal(stock.textContent,'仅剩 3 件');
     assert.equal(price.attrs['aria-busy'],undefined);
+});
+
+test('访客写页面首次会话失败时保留输入，重试成功后才发出依赖读取', async()=>{
+    const sessionURL='/api/site/user/session', cartURL='/api/site/cart', calls=[], session={};
+    let mode='unavailable';
+    const api=env(async url=>{
+        calls.push(url);
+        const status=url===sessionURL && mode==='unavailable' ? 503 : 200;
+        const headers = new Headers();
+        if (url === sessionURL && mode !== 'missing') headers.set('X-CSRF-Token','test-token');
+        return {ok:status===200,status,headers,json:async()=>({code:status,data:{},message:'会话暂不可用'})};
+    },undefined,session,true);
+    const cart=element({'data-site-view':'visitorSession','data-site-read':cartURL}), hint={textContent:''};
+    cart.querySelector=selector=>selector==='[data-site-status]' ? hint : null;
+    for (const failure of ['unavailable','missing']) {
+        mode=failure;
+        await api.refresh(cart);
+        assert.equal(cart.attrs['data-site-error'],'true'); assert.equal(cart.textContent,'原内容');
+        assert.equal(cart.events.at(-1).type,'site:data:error'); assert.match(hint.textContent,/会话/);
+        assert.equal(session.csrfToken,undefined);
+    }
+    assert.deepEqual(calls,[sessionURL,sessionURL]);
+    mode='ready';
+    await api.refresh(cart); await api.refresh(cart);
+    assert.equal(cart.attrs['data-site-error'],undefined); assert.equal(cart.events.at(-1).type,'site:data');
+    assert.deepEqual(calls,[sessionURL,sessionURL,sessionURL,cartURL,cartURL]);
+});
+
+test('初始化结束后不为已移除的读区或已切入预览的页面启动网络读取', async()=>{
+    for(const previewed of [true,false]) {
+        let release; const calls=[], preview={active:false};
+        const api=env(url=>{calls.push(url);return new Promise(resolve=>{release=resolve;});},preview,undefined,true);
+        const el=element({'data-site-view':'visitorSession','data-site-read':'/api/site/orders'});
+        const pending=api.refresh(el); await Promise.resolve();
+        if(previewed) preview.active=true; else el.isConnected=false;
+        release({ok:true,headers:new Headers({'X-CSRF-Token':'test-token'}),json:async()=>({code:200,data:{}})});
+        await pending; assert.deepEqual(calls,['/api/site/user/session']); assert.deepEqual(el.events,[]);
+    }
 });
 
 test('价格一致、未知、下架和库存零值的展示各自正确', async()=>{
@@ -105,7 +144,7 @@ test('非成功状态和业务错误不清空原内容，恢复后移除错误�
 
 test('模拟预览零真实读取，跳过prepare并只消费组件声明的状态',async()=>{
     let fetches=0,preparations=0,realRenders=0;
-    const api=env(async()=>{fetches++;throw new Error('预览不得读取真实session');},{active:true,state:'forbidden'});
+    const api=env(async()=>{fetches++;throw new Error('预览不得读取真实session');},{active:true,state:'forbidden'},undefined,true);
     const states=[];
     api.register('privateAccount',()=>realRenders++,()=>preparations++);
     api.registerPreview('privateAccount',(root,state)=>{states.push(state);root.textContent='模拟 '+state;},['default','forbidden']);

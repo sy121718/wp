@@ -254,11 +254,6 @@ func adminUniqueViolationKey(err error) (error, bool) {
 	}
 }
 
-// AdminDelete 删除管理员，走与批量相同的同事务校验 + 删除路径。
-func (s *Service) AdminDelete(ctx context.Context, req *admindto.AdminDeleteReq) (*admindto.AdminDeleteResp, error) {
-	return s.AdminBulkDelete(ctx, req)
-}
-
 func (s *Service) AdminListByDeptID(ctx context.Context, req *admindto.AdminListByDeptIDReq) (res *admindto.AdminListByDeptIDResp, err error) {
 	total, entities, err := s.am.ListPageByDept(ctx, req.DeptID, req.GetPage(), req.GetLimit())
 	if err != nil {

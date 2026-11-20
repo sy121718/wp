@@ -79,10 +79,18 @@
         root.classList.toggle('is-filled', !!src);
     }
 
-    function applyValue(root, value) {
+    function applyValue(root, value, item) {
         var input = root.querySelector('[data-media-input]');
         if (!input) { return; }
         input.value = value;
+        // 仅为显式声明替代文字输入的宿主预填附件说明；之后的手工修改仍属于本表单。
+        var alt = root.closest('[data-media-with-alt]')?.querySelector('[data-media-alt]');
+        if (alt) {
+            var extra;
+            try { extra = JSON.parse(item?.extra_info || '{}'); } catch (_) { extra = null; }
+            alt.value = typeof extra?.alt === 'string' ? extra.alt : '';
+            alt.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         renderPreview(root);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -509,7 +517,7 @@
             var input = root.querySelector('[data-media-input]');
             if (pick) {
                 pick.addEventListener('click', function () {
-                    openModal(function (url) { applyValue(root, url); });
+                    openModal(function (url, item) { applyValue(root, url, item); });
                 });
             }
             if (clear) {

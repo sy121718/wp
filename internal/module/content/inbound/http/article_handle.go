@@ -166,7 +166,7 @@ func (h *articlePageHandle) ArticlesPage(c *gin.Context) {
 	if err != nil {
 		pageErr = firstNonEmptyMsg(pageErr, articleFacingErrMsg(c, err))
 	}
-	data := articleListPageData(list, articlesPublished(ctx, h.instances, list), pageErr)
+	data := articleListPageData(list, articlesPublished(ctx, h, list), pageErr)
 	data.Keyword = keyword
 	data.Limit = limit
 	data.ClearFilterURL = reqparams.FilterBaseURL("/admin/articles", map[string]string{"limit": strconv.Itoa(limit)})
@@ -223,7 +223,7 @@ func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
 			item = got
 		}
 	}
-	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c)))
+	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c), q.ProjectID))
 }
 
 func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
@@ -372,7 +372,7 @@ func articleListRow(it *contentdto.ContentResp, urlPath string) contentdto.Artic
 		UpdatedAt: it.UpdatedAt,
 		Published: published,
 		URLPath:   urlPath,
-		PublicURL: articlePublicURL(urlPath),
+		PublicURL: urlPath,
 		EditURL:   articleEditURL(it.ID),
 
 		StateKey:      stateKey,
@@ -388,22 +388,22 @@ func articleStateLabel(published bool) (key, fallback string) {
 }
 
 func articleEditPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
-	id string, pageErr articleMsg, lang string, trs ...func(key, fallback string) string) *contentdto.ArticleEditPageResp {
-	tr := articlePublishTr(trs)
+	id string, pageErr articleMsg, lang, projectID string) *contentdto.ArticleEditPageResp {
 	data := gin.H{}
 	if item != nil {
 		data = item.Data
 	}
 	form := contentdto.ArticleEditFormResp{
-		ID:            id,
-		Slug:          articleSlugOf(item),
-		Title:         articleStr(data, "title"),
-		Body:          articleStr(data, "body"),
-		Excerpt:       articleStr(data, "excerpt"),
-		FeaturedImage: articleStr(data, "featuredImage"),
-		FocusKeyword:  articleStr(data, "focusKeyword"),
-		Revision:      articleRevisionOf(item),
-		UpdatedAt:     articleUpdatedAtOf(item),
+		ID:               id,
+		Slug:             articleSlugOf(item),
+		Title:            articleStr(data, "title"),
+		Body:             articleStr(data, "body"),
+		Excerpt:          articleStr(data, "excerpt"),
+		FeaturedImage:    articleStr(data, "featuredImage"),
+		FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
+		FocusKeyword:     articleStr(data, "focusKeyword"),
+		Revision:         articleRevisionOf(item),
+		UpdatedAt:        articleUpdatedAtOf(item),
 	}
 	out := &contentdto.ArticleEditPageResp{
 		Title:           articleEditTitle,
@@ -414,21 +414,18 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		ListURL:         "/admin/articles",
 		TemplateEditURL: "",
 
-		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang, tr),
+		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang),
 	}
 
 	projectOptions := articleProjectOptions(ctx, h)
-	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectOptions)
+	if projectID == "" && len(projectOptions) == 1 {
+		projectID = projectOptions[0].ID
+	}
+	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectID, projectOptions)
 	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projectOptions)
-	if h != nil && h.templates != nil && id != "" {
-		if resolved, err := h.templates.ResolveTemplate(ctx, articleEntityType); err == nil {
-			projectID := ""
-			if len(projectOptions) > 0 {
-				if pid := projectOptions[0].ID; pid != "" {
-					projectID = pid
-				}
-			}
-			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, projectID)
+	if h.templates != nil && id != "" && out.ProjectID != "" {
+		if resolved, err := h.templates.ResolveTemplateScoped(ctx, out.ProjectID, articleEntityType); err == nil && resolved != nil {
+			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, out.ProjectID)
 		}
 	}
 	return out
@@ -623,28 +620,31 @@ func articlePreviewURL(slug string) string {
 	return articleBlogPathPrefix + slug
 }
 
-func articlePublicURL(path string) string {
-	p := strings.TrimSpace(path)
-	if p == "" {
-		return ""
-	}
-	return "/site/" + strings.TrimPrefix(p, "/")
-}
-
-func articlesPublished(ctx context.Context, port articlePublishPort, list []*contentdto.ContentResp) map[string]string {
+func articlesPublished(ctx context.Context, h *articlePageHandle, list []*contentdto.ContentResp) map[string]string {
 	out := map[string]string{}
-	if port == nil {
+	if h.linkLocator == nil || len(list) == 0 {
 		return out
 	}
-	for _, it := range list {
-		res, err := port.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-			EntityType: articleEntityType, EntityID: it.ID,
-		})
-		if err != nil || res == nil {
+	ids := make([]string, 0, len(list))
+	for _, item := range list {
+		ids = append(ids, item.ID)
+	}
+	for _, p := range articleProjectOptions(ctx, h) {
+		candidates, err := h.linkLocator.PublishedEntityPaths(ctx, p.ID, articleEntityType, "", ids)
+		if err != nil {
 			continue
 		}
-		if strings.TrimSpace(res.URLPath) != "" {
-			out[it.ID] = res.URLPath
+		for id := range candidates {
+			if out[id] != "" {
+				continue
+			}
+			inst, err := h.instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: p.ID, EntityType: articleEntityType, EntityID: id})
+			if err != nil {
+				continue
+			}
+			if paths := articleActivePaths(ctx, h.instances, inst); len(paths) > 0 {
+				out[id] = paths[0].Path
+			}
 		}
 	}
 	return out

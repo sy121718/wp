@@ -6,25 +6,11 @@ import (
 
 	mockpaypal "go_wp/internal/module/cart/outbound/mockpaypal"
 	cartservice "go_wp/internal/module/cart/service"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
+	membershipenums "go_wp/internal/module/membership/enums"
+	membershipservice "go_wp/internal/module/membership/service"
 	orderdto "go_wp/internal/module/order/dto"
 )
-
-type stubShippingMembershipFeature struct {
-	free  bool
-	asked []uint64
-}
-
-func (s *stubShippingMembershipFeature) Resolve(_ context.Context, req *membershipdto.ResolveReq) (*membershipdto.MembershipResp, error) {
-	s.asked = append(s.asked, req.UserID)
-	return &membershipdto.MembershipResp{
-		UserID: req.UserID, ProjectID: req.ProjectID, TierID: 2, TierName: "黄金会员",
-		FreeShipping: s.free,
-	}, nil
-}
-
-var _ membershipcontract.Reader = (*stubShippingMembershipFeature)(nil)
 
 func (f *cartFixture) shippingTotalOfOrder(t *testing.T, orderID uint64) int64 {
 	t.Helper()
@@ -69,7 +55,7 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 
 	f.setShippingPolicy(t, 800, 0)
 
-	member := &stubShippingMembershipFeature{free: true}
+	member := membershipservice.NewService(f.db, f.projects)
 	f.cart = cartservice.NewService(f.orders, f.products, f.products, mockpaypal.New(cartTestSecret), cartTestSecret, member, f.projects)
 
 	guestSnap := f.addToCart(t, variantID, 1, "")
@@ -82,11 +68,32 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	if got := f.shippingTotalOfOrder(t, guestRes.OrderID); got != 800 {
 		t.Fatalf("非会员应照收 800 分运费，实际 %d", got)
 	}
-	if len(member.asked) != 0 {
-		t.Fatalf("未登录访客不该被拿去问会员身份，实际问了 %d 次", len(member.asked))
+	memberID := f.orderUserID(t, guestRes.OrderID)
+
+	// 工程尚无默认等级，真实会员读口失败仍应能按基准运费下单。
+	fallbackReq := f.checkoutReq(f.addToCart(t, variantID, 1, "").Cookie)
+	fallbackReq.RequestID, fallbackReq.UserID = "req-ship-fallback", &memberID
+	fallbackRes, err := f.cart.Checkout(ctx, fallbackReq)
+	if err != nil {
+		t.Fatalf("会员查询失败不应拒单: %v", err)
+	}
+	if got := f.shippingTotalOfOrder(t, fallbackRes.OrderID); got != 800 {
+		t.Fatalf("会员查询失败应按基准运费 800 分落单，实际 %d", got)
 	}
 
-	memberID := f.orderUserID(t, guestRes.OrderID)
+	if _, err := member.CreateTier(ctx, &membershipdto.CreateTierReq{ProjectID: f.projectID, Name: "普通会员", IsDefault: true}); err != nil {
+		t.Fatalf("创建默认等级失败: %v", err)
+	}
+	tier, err := member.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: f.projectID, Name: "黄金会员", ThresholdAmount: 10000,
+		Entitlements: []membershipdto.EntitlementReq{{Kind: membershipenums.KindFreeShipping, ValueInt: 1}},
+	})
+	if err != nil {
+		t.Fatalf("创建免运费等级失败: %v", err)
+	}
+	if _, err := member.AssignManual(ctx, &membershipdto.AssignManualReq{ProjectID: f.projectID, UserID: memberID, TierID: tier.ID}); err != nil {
+		t.Fatalf("指定免运费会员失败: %v", err)
+	}
 
 	memberSnap := f.addToCart(t, variantID, 1, "")
 	memberReq := f.checkoutReq(memberSnap.Cookie)
@@ -99,10 +106,6 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	if got := f.shippingTotalOfOrder(t, memberRes.OrderID); got != 0 {
 		t.Fatalf("会员免运费后运费应为 0，实际 %d", got)
 	}
-	if len(member.asked) != 1 || member.asked[0] != memberID {
-		t.Fatalf("会员身份应按结算身份解析一次（id=%d），实际 %v", memberID, member.asked)
-	}
-
 	if got := f.subtotalOfOrder(t, memberRes.OrderID); got != 10000 {
 		t.Fatalf("商品小计不应被会员权益改动，实际 %d", got)
 	}

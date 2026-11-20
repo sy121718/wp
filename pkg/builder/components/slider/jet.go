@@ -1,7 +1,6 @@
 package slider
 
 import (
-	"html"
 	"strconv"
 	"strings"
 
@@ -78,9 +77,10 @@ func (v *View) fillDotLabels() {
 	}
 }
 
-func BuildView(node *core.Node, p *Props) View {
+// BuildView 使用当前轮播实例的 ID 关联圆点与幻灯片。
+func BuildView(instanceID string, slides int, p *Props) View {
 	v := View{
-		DataSlider: html.EscapeString(node.ID),
+		DataSlider: instanceID,
 		Loop:       p.Loop,
 		ShowArrows: p.ShowArrows,
 		ShowDots:   p.ShowDots,
@@ -91,10 +91,10 @@ func BuildView(node *core.Node, p *Props) View {
 	}
 
 	if p.ShowDots {
-		v.Dots = make([]DotItem, 0, len(node.Children))
-		for i := range node.Children {
+		v.Dots = make([]DotItem, 0, slides)
+		for i := range slides {
 			v.Dots = append(v.Dots, DotItem{
-				Anchor: "sky-slide-" + node.ID + "-" + strconv.Itoa(i),
+				Anchor: "sky-slide-" + instanceID + "-" + strconv.Itoa(i),
 			})
 		}
 	}

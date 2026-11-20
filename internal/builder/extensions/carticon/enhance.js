@@ -55,6 +55,13 @@ function initCartIconPanels() {
   document.addEventListener('click', function(event) {
     roots.forEach(function(root) { if (open(root) && !root.contains(event.target)) close(root, false); });
   });
+  // 页面内的结算动作不会导航；跟随已解析的目标收起发起面板，不抢回结算焦点。
+  document.addEventListener('site:action', function(event) {
+    if (!event.detail || event.detail.key !== 'checkout') return;
+    roots.forEach(function(root) {
+      if (root.getAttribute('data-component-instance') === event.detail.sourceInstanceId) close(root, false);
+    });
+  });
   document.addEventListener('keydown', function(event) {
     if (event.key !== 'Escape' && event.key !== 'Esc') return;
     roots.forEach(function(root) { if (open(root)) close(root, root.contains(document.activeElement)); });

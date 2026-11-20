@@ -117,7 +117,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	for i := range p.Tabs {
 		n := strconv.Itoa(i)
 		tabs = append(tabs, map[string]string{
-			"radio": "#sky-tabs-" + id + "-" + n,
 			"index": n,
 			"nth":   strconv.Itoa(i + 1),
 		})

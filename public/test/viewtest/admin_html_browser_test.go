@@ -81,7 +81,7 @@ func htmlBrowserEngine() *gin.Engine {
 	engine.GET("/denied", view.HTMLFragment, builtin.SessionAuthMiddleware(), func(c *gin.Context) {
 		c.Status(http.StatusNoContent)
 	})
-	write := engine.Group("/write", builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{}))
+	write := engine.Group("/write", view.HTMLPage, builtin.RequestBodyLimitMiddleware(1024, 4096), builtin.CSRFMiddlewareWith(browserCSRFStore{}))
 	for _, encoding := range []string{"form", "upload", "document"} {
 		write.POST("/"+encoding, view.HTMLFragment, func(c *gin.Context) {
 			var input browserInput

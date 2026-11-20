@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	json "go_wp/pkg/jsonx"
-
 	"github.com/gin-gonic/gin"
 
 	pagecontract "go_wp/internal/module/page/contract"
@@ -301,29 +299,13 @@ func TestWritePreviewCompileRejectedFacingText(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			const path = "/workbench/template/preview"
+			router := newWorkbenchDocumentRouter(t, path, func(c *gin.Context) {
+				writePreviewCompileRejected(c, []byte(tc.doc), tc.kind, tc.err)
+			})
 			rec := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(rec)
-			c.Request = httptest.NewRequest(http.MethodGet, "/workbench/template/preview", nil)
-
-			writePreviewCompileRejected(c, []byte(tc.doc), tc.kind, tc.err)
-
-			if rec.Code != http.StatusUnprocessableEntity {
-				t.Fatalf("状态码应保持 422，实际 %d", rec.Code)
-			}
-			var payload struct {
-				Code    int    `json:"code"`
-				Message string `json:"message"`
-			}
-			if uerr := json.Unmarshal(rec.Body.Bytes(), &payload); uerr != nil {
-				t.Fatalf("失败响应应为 JSON：%v，实际 %q", uerr, rec.Body.String())
-			}
-			if payload.Code != http.StatusUnprocessableEntity {
-				t.Fatalf("响应 code 应为 422，实际 %d", payload.Code)
-			}
-			body := payload.Message
-			if body != tc.wantBody {
-				t.Fatalf("message 不符：got %q / want %q", body, tc.wantBody)
-			}
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			body := assertWorkbenchPageError(t, rec, http.StatusUnprocessableEntity, "<p>"+tc.wantBody+"</p>")
 			for _, leak := range tc.notContains {
 				if strings.Contains(body, leak) {
 					t.Fatalf("响应体不得出现 %q（原文只进结构化日志 / 不得显示裸 key）：%s", leak, body)

@@ -4,10 +4,25 @@ import (
 	"context"
 
 	membershipdto "go_wp/internal/module/membership/dto"
+	"go_wp/pkg/utils"
 )
 
+// Membership 是用户在指定工程生效的会员等级、归属和权益。
+type Membership struct {
+	UserID          uint64          `json:"userId"`
+	ProjectID       string          `json:"projectId"`
+	TierID          int64           `json:"tierId"`
+	TierName        string          `json:"tierName"`
+	Source          string          `json:"source"`
+	AssignedAt      *utils.JSONTime `json:"assignedAt"`
+	IsDefaultTier   bool            `json:"isDefaultTier"`
+	FreeShipping    bool            `json:"freeShipping"`
+	DiscountPercent int64           `json:"discountPercent"`
+}
+
+// Reader 按工程和用户查询生效的会员身份。
 type Reader interface {
-	Resolve(ctx context.Context, req *membershipdto.ResolveReq) (res *membershipdto.MembershipResp, err error)
+	Resolve(ctx context.Context, projectID string, userID uint64) (*Membership, error)
 }
 
 type Assigner interface {

@@ -243,14 +243,6 @@ func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswor
 	return s.RevokeAllSessions(ctx, req.UserID)
 }
 
-func (s *Service) AccountOf(ctx context.Context, userID uint64) (res *userdto.AccountResp, err error) {
-	return s.GetAccount(ctx, userID)
-}
-
-func (s *Service) SessionsOf(ctx context.Context, userID uint64, currentToken string) (items []*userdto.SessionItem, err error) {
-	return s.ListSessions(ctx, userID, currentToken)
-}
-
 const passwordResetTemplate = "password_reset"
 
 func (s *Service) RequestPasswordReset(ctx context.Context, req *userdto.PasswordResetReqRequest) (err error) {
@@ -629,7 +621,8 @@ func (s *Service) Register(ctx context.Context, req *userdto.RegisterReq) (res *
 		UserID: e.ID, Username: username, Email: email, Status: e.Status,
 	}
 
-	res.MailQueued = s.sendVerifyMail(ctx, email, username, req.Nickname, plainKey, req.Locale)
+	// 注册已落库；邮件端口故障只影响回执的投递事实，不回滚注册。
+	res.MailQueued, _ = s.sendVerifyMail(ctx, email, username, req.Nickname, plainKey, req.Locale)
 	return res, nil
 }
 
@@ -685,17 +678,16 @@ func (s *Service) ResendActivation(ctx context.Context, req *userdto.ResendActiv
 	}); uerr != nil {
 		return uerr
 	}
-	if !s.sendVerifyMail(ctx, e.Email, e.Username, displayName(e), plainKey, req.Locale) {
-		return userenums.Err(userenums.ErrMailUnavailable)
-	}
-	return nil
+	// 重发只报告端口是否可用，不披露地址受抑制与否。
+	_, err = s.sendVerifyMail(ctx, e.Email, e.Username, displayName(e), plainKey, req.Locale)
+	return err
 }
 
-func (s *Service) sendVerifyMail(ctx context.Context, email, username, nickname, code, locale string) bool {
+func (s *Service) sendVerifyMail(ctx context.Context, email, username, nickname, code, locale string) (bool, error) {
 	if s.mail == nil {
-		return false
+		return false, userenums.Err(userenums.ErrMailUnavailable)
 	}
-	_, err := s.mail.SendTransactional(ctx, &mailcontract.SendInput{
+	outcome, err := s.mail.SendTransactional(ctx, &mailcontract.SendInput{
 		TemplateKey: registerVerifyTemplate,
 		Locale:      locale,
 		To:          email,
@@ -705,7 +697,10 @@ func (s *Service) sendVerifyMail(ctx context.Context, email, username, nickname,
 			"expire_minutes": int(activationTTL / time.Minute),
 		},
 	})
-	return err == nil
+	if err != nil || outcome == nil {
+		return false, userenums.Err(userenums.ErrMailUnavailable)
+	}
+	return outcome.Queued && !outcome.Suppressed, nil
 }
 
 func (s *Service) sendWelcomeMail(ctx context.Context, email, name, locale string) {

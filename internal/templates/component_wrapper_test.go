@@ -9,6 +9,7 @@ import (
 
 	"github.com/CloudyKit/jet/v6"
 
+	containerPkg "go_wp/pkg/builder/components/container"
 	headingPkg "go_wp/pkg/builder/components/heading"
 	"go_wp/pkg/builder/core"
 )
@@ -22,6 +23,7 @@ func wrapperNodeView(callback func(any) string) *core.NodeView {
 	return &core.NodeView{
 		Type: "core.container", Template: "container", NodeID: "root", Classes: "sky-c-root",
 		Tag: "section", Children: []*core.NodeView{child}, PlaceholderText: "占位",
+		V:               containerPkg.View{Tag: "section"},
 		OnRenderFailure: callback,
 	}
 }

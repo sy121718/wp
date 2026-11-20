@@ -428,15 +428,6 @@ func (m *Model) AttachThemeToUnassigned(ctx context.Context, projectID, themeID 
 	return err
 }
 
-func (m *Model) ReattachProjectPagesToTheme(ctx context.Context, projectID, themeID string) (err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Where("project_id = ? AND deleted_at IS NULL", projectID).
-			UpdateColumns(map[string]any{"theme_id": themeID, "update_time": time.Now().UTC()}).Error
-	})
-	return err
-}
-
 func (m *Model) GetByID(ctx context.Context, id, projectID string) (e *PageEntity, err error) {
 	e = &PageEntity{}
 	if strings.TrimSpace(projectID) == "" {

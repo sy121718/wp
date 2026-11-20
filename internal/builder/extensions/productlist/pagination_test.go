@@ -3,7 +3,9 @@ package productlist
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 
 	"go_wp/pkg/builder/core"
@@ -28,6 +30,43 @@ func (f *fakePager) ResolveCollectionPage(_ context.Context, _ string, q core.Co
 		})
 	}
 	return core.CollectionPage{Items: items, Total: f.Total}, nil
+}
+
+func TestProductListPagerFollowsAuthorSetting(t *testing.T) {
+	items := []map[string]any{{"name": "一"}, {"name": "二"}, {"name": "三"}, {"name": "四"}, {"name": "五"}}
+	for _, tc := range []struct {
+		name                  string
+		pageSize, page, total int
+		wantHost, wantNext    bool
+	}{
+		{"禁用分页即使留有页码也只取前四件", 0, 2, 5, false, false},
+		{"每页四件可接着翻页", 4, 1, 5, true, true},
+		{"仅一页仍保留分页宿主", 4, 1, 4, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := buildViewOf(t, itemsColl(items[:tc.total]...), map[string]any{
+				"collectionLimit": 4, "pageSize": tc.pageSize, "page": tc.page,
+				"titleField": "item.name", "toolbar": "pageSize",
+			}, "")
+			dataURL, err := url.Parse(v.DataURL)
+			if err != nil || dataURL.Query().Get("page") != "1" || dataURL.Query().Get("pageSize") != "4" {
+				t.Fatalf("首屏取数应为第 1 页四件，实际 %s", v.DataURL)
+			}
+			html := renderProductList(t, v)
+			_, results, _ := strings.Cut(html, `<div data-catalog-results>`)
+			if n := strings.Count(results, `<li class="sky-product-list-item">`); n != 4 || !strings.Contains(results, `>四</h3>`) || strings.Contains(results, `>五</h3>`) {
+				t.Fatalf("首屏未保留前四件商品：%s", results)
+			}
+			_, nav, hasNav := strings.Cut(results, `<nav `)
+			tag, _, _ := strings.Cut(nav, `>`)
+			if hasNav != tc.wantHost || hasNav && (!strings.Contains(tag, "data-catalog-pager") || strings.Contains(tag, " hidden") == tc.wantNext || strings.Contains(nav, `<nav `)) {
+				t.Fatalf("分页宿主应只在启用分页时存在，且仅一页时隐藏：%s", results)
+			}
+			if strings.Contains(nav, `rel="next"`) != tc.wantNext || strings.Contains(html, `>20 条</a>`) != tc.wantHost {
+				t.Fatalf("下一页或条数选项与作者设置不一致：%s", html)
+			}
+		})
+	}
 }
 
 func TestBuildViewPushesPaginationToSQL(t *testing.T) {

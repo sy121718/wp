@@ -21,12 +21,14 @@ function env(attrs = {}, options = {}) {
         };
     }
     const status = node(), form = node({ 'data-write': '', ...attrs });
+    status.replaceChildren = child => { status.textContent = child?.textContent ?? ''; };
     form.method = 'post';
     form.querySelector = selector => selector === '[data-write-status]' ? status : { value: 'csrf-token' };
     const events = [], toasts = [], nav = [], listeners = {};
     form.dispatchEvent = event => events.push(event);
     const document = {
         baseURI: 'https://example.test/',
+        createElement: tag => tag === 'template' ? { content: {} } : null,
         addEventListener: (name, fn) => { listeners[name] = fn; },
         querySelector: () => null,
     };
@@ -39,7 +41,7 @@ function env(attrs = {}, options = {}) {
     const context = vm.createContext({
         window, document, location: window.location, URL, URLSearchParams,
         htmx: { config: {}, registerExtension: (_name, value) => { hooks = value; } },
-        CustomEvent: class { constructor(type) { this.type = type; } },
+        CustomEvent: class { constructor(type, options) { this.type = type; Object.assign(this, options); } },
     });
     const source = fs.readFileSync(path.join(UI_SRC, 'write-base.js'), 'utf8');
     vm.runInContext(source, context);

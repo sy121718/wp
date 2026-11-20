@@ -78,7 +78,7 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 		adminPages.POST("/projects/create", builtin.CasbinMiddlewareForPath("/api/project/create"), pageview.HTMLFragment, adminHandle.CreateProject)
 
 		if workbenchPages != nil {
-			workbenchPages.POST("/workbench/history", builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
+			workbenchPages.POST("/workbench/history", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/page/draft/save"),
 				adminHandle.HistoryPanel)
 
 			workbenchPages.POST("/workbench/history/restore", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)

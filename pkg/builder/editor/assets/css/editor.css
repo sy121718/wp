@@ -113,7 +113,11 @@
     .wb-status { max-width: 96px; }
     .wb-document-name { max-width: 110px; }
 }
+.wb-canvas-tools .wb-mobile-library { display: none; }
 @media (max-width: 760px) {
+    /* 手机首进留出可点选的画布；收起面板不是进入只读预览。 */
+    .wb-main:not(.is-panel-open) .wb-inspector { display: none; }
+    .wb-canvas-tools .wb-mobile-library { display: inline-flex; }
     .wb-topbar { height: auto; min-height: 60px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
     .wb-topbar-left { flex: 1; }
     .wb-topbar-right { width: 100%; justify-content: flex-end; }

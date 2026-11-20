@@ -612,7 +612,7 @@ func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([
 	diags := builder.NewDegradeCollector()
 	html, err := s.compileDocument(ctx, page, projectID, currentPath, in.PageID, in.Lang, in.Usage, true,
 		builder.CompileModePublish, diags, in.Plan,
-		s.buildActionOptions(ctx, projectID, in.Lang, in.PageID, in.Path))
+		builder.WithFormRecorder(in.Forms), s.buildActionOptions(ctx, projectID, in.Lang, in.PageID, in.Path))
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {
 			logger.Scene("build").Error(err, "页面编译失败")
@@ -661,6 +661,13 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		}
 		resolver = frozen
 		structurePort = frozen
+		// URL 变更等没有预存引用计划的编译也必须归档实际使用的工程及冻结输入。
+		if plan == nil {
+			plan = &publish.PublicationPlan{}
+		}
+		frozenPlan := *plan
+		frozenPlan.References = frozen.Unwrap()
+		plan = &frozenPlan
 	}
 
 	opts := []builder.CompileOption{

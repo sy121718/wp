@@ -278,7 +278,6 @@ func (a *assembly) installModules() {
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
 	workbenchPages := a.router.Group("",
-		view.HTMLPage,
 		builtin.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 		adminctx.PermContextMiddleware(admins))
 	p := &platform.Platform{

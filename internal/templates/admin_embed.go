@@ -22,7 +22,7 @@ func newAdminTemplateLoader() (*jet.FSLoader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return withOwnedTemplates(jet.NewFSLoader(composite, files)), nil
+	return withOwnedTemplates(jet.NewFSLoader(composite, files))
 }
 
 func EmbeddedStaticFS() (http.FileSystem, error) {

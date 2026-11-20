@@ -198,7 +198,7 @@
 & fieldset { padding: 0; border: 0; min-width: 0; }
 & [data-write-status] { min-height: 24px; margin: 0; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
 & [data-write-status]:empty { visibility: hidden; }
-& [data-site-status]:empty { display: none; }
+& [data-user-result]:empty, & [data-site-status]:empty { display: none; }
 & [data-write-status][data-tone="error"], & [data-site-status][data-tone="error"] { color: var(--sky-c-danger, #dc2626); }
 & .sky-user-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 & .sky-user-nav .sky-user-link { align-self: stretch; padding: 14px; text-decoration: none; text-align: left; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-lg, 8px); }

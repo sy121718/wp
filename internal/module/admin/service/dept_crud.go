@@ -245,11 +245,6 @@ func (s *Service) DeptUpdate(ctx context.Context, req *admindto.DeptUpdateReq) e
 	return nil
 }
 
-// DeptDelete 删除部门，单条与批量走同一条全成全败路径。
-func (s *Service) DeptDelete(ctx context.Context, req *admindto.DeptDeleteReq) error {
-	return s.DeptBulkDelete(ctx, req)
-}
-
 func (s *Service) DeptUserList(ctx context.Context, req *admindto.DeptUserListReq) (resp *admindto.AdminListByDeptIDResp, err error) {
 	listReq := &admindto.AdminListByDeptIDReq{
 		DeptID: req.DeptID,

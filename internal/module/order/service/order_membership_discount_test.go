@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
-	membershipdto "go_wp/internal/module/membership/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 )
@@ -102,13 +101,13 @@ func TestOrderTotalNeverNegativeWithBothDiscounts(t *testing.T) {
 }
 
 type stubMembershipReader struct {
-	res *membershipdto.MembershipResp
+	res *membershipcontract.Membership
 	err error
 
 	calls int
 }
 
-func (s *stubMembershipReader) Resolve(_ context.Context, _ *membershipdto.ResolveReq) (*membershipdto.MembershipResp, error) {
+func (s *stubMembershipReader) Resolve(context.Context, string, uint64) (*membershipcontract.Membership, error) {
 	s.calls++
 	return s.res, s.err
 }
@@ -116,7 +115,7 @@ func (s *stubMembershipReader) Resolve(_ context.Context, _ *membershipdto.Resol
 var _ membershipcontract.Reader = (*stubMembershipReader)(nil)
 
 func TestResolveMembershipDiscountSkipsQueryWithoutUser(t *testing.T) {
-	reader := &stubMembershipReader{res: &membershipdto.MembershipResp{DiscountPercent: 50}}
+	reader := &stubMembershipReader{res: &membershipcontract.Membership{DiscountPercent: 50}}
 	svc := &Service{membership: reader}
 
 	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", nil, 10000, 0); got != 0 {
@@ -154,7 +153,7 @@ func TestResolveMembershipDiscountWithoutPortIsZero(t *testing.T) {
 
 func TestResolveMembershipDiscountAppliesBenefit(t *testing.T) {
 	uid := uint64(7)
-	svc := &Service{membership: &stubMembershipReader{res: &membershipdto.MembershipResp{
+	svc := &Service{membership: &stubMembershipReader{res: &membershipcontract.Membership{
 		UserID: uid, TierID: 3, TierName: "黄金", DiscountPercent: 20,
 	}}}
 	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &uid, 10000, 0); got != 2000 {

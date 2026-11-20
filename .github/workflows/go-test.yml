@@ -130,12 +130,17 @@ jobs:
         # 这一层跑，且必须排在 Migrate 之后（权限点由 seed 写入）。
         # 走统一入口的 db 模式：与本地 `check-all.sh --db-only` 同一条清单，避免本地与 CI 各跑一半。
         run: bash scripts/check-all.sh --db-only
-      - name: Route table snapshot
-        # 装配重构（审计 CQ-008）的安全网。SetupRoutes 是约 700 行的线性装配，人眼 review
-        # 看不出「少挂了一行中间件」或「某个 group 换了父节点」这类漂移 —— 它们不会编译失败，
-        # 只表现为「某个接口突然不用鉴权」或「某条路径 404」。有意的路由增删要显式更新快照
-        # （WP_DUMP_ROUTES=write），这样任何未预期的路由变化都会在 CI 里被挡下来。
-        run: WP_DUMP_ROUTES=1 go test ./internal/routers/ -run TestRouteSnapshotStable -count=1
+      - name: Assembled route protocols
+        # 用测试模板的临时克隆装配实际路由；必须有通过的请求子例，空跑、跳过都算失败。
+        run: |
+          set -euo pipefail
+          name=TestAssembledRouteProtocols
+          log="$RUNNER_TEMP/route-protocols.json"
+          go test -json ./public/test/feature -run "^${name}$" -count=1 | tee "$log"
+          jq -se --arg name "$name" '
+            any(.[]; .Action == "pass" and .Test == $name) and
+            any(.[]; .Action == "pass" and ((.Test // "") | startswith($name + "/"))) and
+            all(.[]; .Action != "skip")' "$log"
       - name: Full suite (real PostgreSQL + Redis)
         # -p 4：runner 核数少，保守取值。本地 16 核实测 -p 16 约 65s。
         # 顺带守「跳过 ≠ 通过」：GOWP_REQUIRE_PG/REDIS=1 之下，任何用例因环境不可用被跳过

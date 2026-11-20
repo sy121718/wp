@@ -378,11 +378,6 @@ func (s *Service) MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) e
 	return nil
 }
 
-// MenuDelete 删除菜单，单条与批量走同一条全成全败路径。
-func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) error {
-	return s.MenuBulkDelete(ctx, req)
-}
-
 func (s *Service) validatePermissionBinding(menuType int, codes []string, ctx context.Context) error {
 	unique := adminmodel.DedupePermissionCodes(codes)
 

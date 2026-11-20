@@ -61,7 +61,7 @@ func TestArticlesListTemplateRenders(t *testing.T) {
 
 	for _, want := range []string{
 		"第一篇", "hello-world", "第二篇", "second-post",
-		"已发布", "未发布", "/site/blog/hello-world", "/admin/articles/edit?id=a1",
+		"已发布", "未发布", "/blog/hello-world", "/admin/articles/edit?id=a1",
 
 		"/admin/articles/new", "删除",
 	} {
@@ -160,7 +160,8 @@ func TestArticleEditTemplateRendersSEOFields(t *testing.T) {
 			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述", "focusKeyword": "关键词",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN")
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
@@ -226,9 +227,10 @@ func TestArticleEditPublishStates(t *testing.T) {
 	}{
 		{
 			name: "已发布",
-			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: true,
-				URLPath: "/blog/hello-world", PublicURL: "/site/blog/hello-world", Stale: true},
-			want: []string{"/site/blog/hello-world", "内容有更新，产物待重建", "/admin/articles/rebuild",
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, InstanceExists: true, Published: true,
+				URLPath: "/blog/hello-world", Stale: true,
+				Publications: []contentdto.ArticlePublicPath{{Lang: "zh-CN", Path: "/blog/hello-world"}}},
+			want: []string{"/blog/hello-world", "内容有更新，产物待重建", "/admin/articles/rebuild",
 
 				`form="article-form"`, `action="/admin/articles/rebuild"`},
 
@@ -236,7 +238,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		},
 		{
 			name: "可发布（有模板）",
-			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: true,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, ProjectID: "p1", Published: false, HasTemplates: true,
 				DefaultURLPath: "/blog/hello-world",
 				Projects:       []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
 				Templates:      []contentdto.TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}}},
@@ -247,10 +249,11 @@ func TestArticleEditPublishStates(t *testing.T) {
 		},
 		{
 			name: "无模板",
-			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, Published: false, HasTemplates: false,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, ProjectID: "p1", Published: false, HasTemplates: false,
+				Projects: []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
 
 				NoTemplateHint: articlePublishHintMsg(articleNoTemplateHint)},
-			want: []string{"还没有「文章详情模板」"},
+			want: []string{"还没有可用的文章详情模板"},
 
 			notWant: []string{"/admin/articles/publish", `form="article-publish-form"`},
 		},
@@ -266,7 +269,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := &articlePageHandle{}
-			data := articleEditPageData(context.Background(), h, item, "a1", articleMsg{}, "zh-CN")
+			data := articleEditPageData(context.Background(), h, item, "a1", articleMsg{}, "zh-CN", "")
 
 			data.ArticlePublishBlockResp = tc.view
 			body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))

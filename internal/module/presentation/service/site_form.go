@@ -2,25 +2,20 @@ package presentationservice
 
 import (
 	"context"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
-	json "go_wp/pkg/jsonx"
-
-	"go_wp/pkg/builder/components/form"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	"go_wp/pkg/logger"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
 )
-
-// 站点表单提交（core.form 收件）：
-//
-//   - 键白名单来自**发布文档里的表单节点声明**（不是客户端说了算）：
-//     按 page_path 反查 presentation 实例 → 取文档 → 找 form 节点的 fields 声明，
-//     只收声明里存在的 name，值按类型与长度约束校验。
-//   - 提交防刷：同一 IP 哈希在窗口内超过上限拒绝（口径与 comments 限流一致）。
-//   - 入库走 RLS 工程作用域；payload 只存白名单键的原样值。
 
 const (
 	siteFormRateWindow  = time.Minute * 10
@@ -29,172 +24,103 @@ const (
 	siteFormMaxFields   = 40
 )
 
-func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq) (err error) {
-	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
-		return presentationenums.Err(presentationenums.ErrProjectRequired)
+// SubmitSiteForm 按实际激活的发布版本收件，与发布/回滚共用同一路径锁直到写入完成。
+func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error {
+	if req == nil || len(req.Fields) > siteFormMaxFields {
+		return facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	if len(req.Fields) == 0 {
-		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	path, err := publish.NormalizeURL(req.PagePath)
+	if err != nil || req.ProjectID == "" || len(req.Contract) != 64 {
+		return presentationenums.SiteFormStale()
 	}
-	if len(req.Fields) > siteFormMaxFields {
-		return presentationenums.Err(presentationenums.ErrInvalidParam)
-	}
-
-	// 防刷窗口：同一来源 IP 短时间内大量提交直接拒绝。
-	if n, cerr := s.m.CountFormSubmissionsSince(ctx, req.ProjectID, req.IPHash, time.Now().Add(-siteFormRateWindow)); cerr == nil && n >= siteFormRateMax {
-		logger.Scene("presentation.form").With("project_id", req.ProjectID).Warn("站点表单提交被限流拒绝")
-		return presentationenums.SiteFormRateLimited()
-	}
-
-	decl, err := s.siteFormDeclOf(ctx, req.ProjectID, req.PagePath)
-	if err != nil {
-		return err
-	}
-
-	payload, err := filterSiteFormFields(decl, req.Fields)
-	if err != nil {
-		return err
-	}
-
-	row := &presentationmodel.FormSubmissionEntity{
-		ProjectID:     strings.TrimSpace(req.ProjectID),
-		PagePath:      truncateRunes(strings.TrimSpace(req.PagePath), 500),
-		VisitorIPHash: strings.TrimSpace(req.IPHash),
-		Locale:        truncateRunes(strings.TrimSpace(req.Locale), 16),
-		Payload:       payload,
-	}
-	if err = s.m.InsertFormSubmission(ctx, row.ProjectID, row); err != nil {
-		logger.Scene("presentation.form").Error(err, "站点表单提交写入失败")
-		return err // 底层写库错误直接透传：失败出口按 500 归口，不吞细节。
-	}
-	return nil
-}
-
-// siteFormDeclOf 按页面路径反查发布实例，取文档内全部表单节点的字段声明合集。
-// 页面可能有多张表单：提交只带字段名，无法区分具体哪张，白名单取并集，
-// 重复字段名跨表单由构建器校验（form.go 的 name 去重）保证不冲突。
-func (s *Service) siteFormDeclOf(ctx context.Context, projectID, pagePath string) (decl map[string]form.FormField, err error) {
-	decl = map[string]form.FormField{}
-	if strings.TrimSpace(pagePath) == "" {
-		return decl, nil
-	}
-	inst, err := s.m.FindInstanceByPath(ctx, projectID, strings.TrimSpace(pagePath), "")
-	if err != nil {
-		// 查不到实例（路径错 / 未发布）：仍接受提交但白名单为空？不行 —— 那等于
-		// 放弃了「键白名单来自声明」的约束。找不到声明就拒绝。
-		return nil, presentationenums.SiteFormDeclMissing()
-	}
-	// 文档优先级：覆盖文档（工作台改过的页面文档）→ 当前快照（发布时的文档形态）。
-	doc := inst.OverrideDocument
-	if len(doc) == 0 && inst.CurrentSnapshotID != nil && *inst.CurrentSnapshotID != "" {
-		snap, serr := s.m.GetSnapshot(ctx, *inst.CurrentSnapshotID)
-		if serr == nil {
-			doc = snap.Document
+	return s.withPath(path, func() error {
+		art, guard, err := s.publication.ActiveArtifact(s.store, path)
+		if err != nil {
+			return err
 		}
-	}
-	if len(doc) == 0 {
-		return nil, presentationenums.SiteFormDeclMissing()
-	}
-	collectFormFields(doc, decl)
-	if len(decl) == 0 {
-		return nil, presentationenums.SiteFormDeclMissing()
-	}
-	return decl, nil
-}
-
-// collectFormFields 在文档 JSON 里递归找 core.form 节点并收其字段声明。
-// 文档结构是 {root:[{id,type,props:{fields:[...]},children:[...]}]}（可多根）。
-func collectFormFields(doc json.RawMessage, decl map[string]form.FormField) {
-	var probe struct {
-		Root []struct {
-			Type     string          `json:"type"`
-			Props    json.RawMessage `json:"props"`
-			Children json.RawMessage `json:"children"`
-		} `json:"root"`
-	}
-	if err := json.Unmarshal(doc, &probe); err != nil {
-		return
-	}
-	var walk func(nodes []struct {
-		Type     string          `json:"type"`
-		Props    json.RawMessage `json:"props"`
-		Children json.RawMessage `json:"children"`
+		if art == nil {
+			return presentationenums.SiteFormStale()
+		}
+		m := &art.Manifest
+		decl, ok := m.Forms[req.Contract]
+		if !ok || m.References == nil || m.References.ProjectID != req.ProjectID || m.CanonicalPath != req.PagePath ||
+			m.Lang == "" || m.SourceID == "" || (m.SourceType != publish.SourceTypePage && m.SourceType != publish.SourceTypePresentation) {
+			return presentationenums.SiteFormStale()
+		}
+		if guard != nil {
+			entry := strings.TrimPrefix(path, "/")
+			if entry == "" {
+				entry = "index"
+			}
+			if allows == nil || !allows(guard, entry) {
+				return enums.AuthError(enums.ErrPermissionDenied)
+			}
+		}
+		payload, err := filterSiteFormFields(decl.Fields, req.Fields)
+		if err != nil {
+			return err
+		}
+		// 发布事务可能持有连接等待路径锁；收件在锁内等连接或来源写锁必须限时放弃。
+		writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		now := time.Now().UTC()
+		written, err := s.m.InsertFormSubmission(writeCtx, &presentationmodel.FormSubmissionEntity{
+			FormSubmissionSource: formSubmissionSource(m), PagePath: m.CanonicalPath, FormNodeID: decl.Instance,
+			VisitorIPHash: req.IPHash, Payload: payload, CreateTime: now,
+		}, now.Add(-siteFormRateWindow), siteFormRateMax)
+		if err == nil && !written {
+			return presentationenums.SiteFormRateLimited()
+		}
+		return err
 	})
-	walk = func(nodes []struct {
-		Type     string          `json:"type"`
-		Props    json.RawMessage `json:"props"`
-		Children json.RawMessage `json:"children"`
-	}) {
-		for _, n := range nodes {
-			if n.Type == form.Type {
-				var p form.Props
-				if err := json.Unmarshal(n.Props, &p); err == nil {
-					for _, f := range p.Fields {
-						if _, dup := decl[f.Name]; !dup {
-							decl[f.Name] = f
-						}
-					}
-				}
-			}
-			if len(n.Children) > 0 && string(n.Children) != "null" {
-				var kids []struct {
-					Type     string          `json:"type"`
-					Props    json.RawMessage `json:"props"`
-					Children json.RawMessage `json:"children"`
-				}
-				if err := json.Unmarshal(n.Children, &kids); err == nil {
-					walk(kids)
-				}
-			}
-		}
-	}
-	walk(probe.Root)
 }
 
-// filterSiteFormFields 按声明过滤提交键并校验值：
-//   - 只收声明内的 name（未声明键丢弃，不报错 —— 表单声明改版后旧页面缓存仍可提交）；
-//   - required 缺值、select/radio 值不在选项内、text 族超长 → 拒绝；
-//   - heading 不是输入控件，不收。
-func filterSiteFormFields(decl map[string]form.FormField, fields map[string]string) (json.RawMessage, error) {
-	payload := make(map[string]string, len(fields))
-	for name, value := range fields {
-		f, ok := decl[name]
-		if !ok || f.Type == form.FieldHeading {
+// formSubmissionSource 读写共用已经核对过的发布事实，不采信客户端归属。
+func formSubmissionSource(m *publish.Manifest) presentationmodel.FormSubmissionSource {
+	return presentationmodel.FormSubmissionSource{ProjectID: m.References.ProjectID, SourceType: m.SourceType, SourceID: m.SourceID, Locale: m.Lang}
+}
+
+// filterSiteFormFields 仅遍历选中的表单；未声明和未启用的键永不入库。
+func filterSiteFormFields(decl []publish.FormField, fields map[string]string) (json.RawMessage, error) {
+	byName := make(map[string]publish.FormField, len(decl))
+	for _, f := range decl {
+		byName[f.Name] = f
+	}
+	payload := make(map[string]string)
+	for _, f := range decl {
+		if !siteFormFieldEnabled(f, byName, fields) {
 			continue
 		}
-		value = truncateRunes(strings.TrimSpace(value), siteFormValueMaxLen)
-		if f.Required && value == "" {
-			return nil, presentationenums.SiteFormFieldRequired(name)
+		v := strings.TrimSpace(fields[f.Name])
+		if v == "" {
+			if f.Required {
+				return nil, presentationenums.SiteFormFieldRequired(f.Name)
+			}
+			continue
 		}
-		if !f.Required && value == "" {
-			continue // 空可选值不入库，减少 payload 噪音。
+		if f.Options != nil && !slices.Contains(f.Options, v) {
+			return nil, presentationenums.SiteFormOptionInvalid(f.Name)
 		}
-		if (f.Type == form.FieldSelect || f.Type == form.FieldRadio) && !formOptionHas(f, value) {
-			return nil, presentationenums.SiteFormOptionInvalid(name)
+		n := utf8.RuneCountInString(v)
+		if n > siteFormValueMaxLen || (f.MaxLength > 0 && n > f.MaxLength) {
+			return nil, presentationenums.SiteFormValueTooLong(f.Name)
 		}
-		if f.MaxLength > 0 && len([]rune(value)) > maxInt(f.MaxLength, siteFormValueMaxLen) {
-			return nil, presentationenums.SiteFormValueTooLong(name)
-		}
-		payload[name] = value
+		payload[f.Name] = v
 	}
 	if len(payload) == 0 {
-		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+		return nil, facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	return json.Marshal(payload)
 }
 
-func formOptionHas(f form.FormField, value string) bool {
-	for _, opt := range f.Options {
-		if opt.Value == value {
-			return true
+// 条件链只沿本表单的声明求值；控制字段不可用时不接受其下游，未选中的复选框值为空。
+func siteFormFieldEnabled(f publish.FormField, decl map[string]publish.FormField, values map[string]string) bool {
+	for depth := 0; f.ShowIfField != ""; depth++ {
+		parent, ok := decl[f.ShowIfField]
+		if !ok || depth >= len(decl) || values[parent.Name] != f.ShowIfValue {
+			return false
 		}
+		f = parent
 	}
-	return false
-}
-
-func maxInt(a, b int) int {
-	if a > 0 && a < b {
-		return a
-	}
-	return b
+	return true
 }
