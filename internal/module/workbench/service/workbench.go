@@ -97,6 +97,17 @@ func StaticJSVersion() string {
 	return templates.StaticJSVersion()
 }
 
+// EditorEntryURL 返回工作台应加载的编辑器入口。
+//
+// 非 release 模式加载未打包的 ES 模块入口：浏览器里断点看到的是源文件与真实行号，
+// 不必为调试重新打包；release 模式加载单文件产物。两处入口在复合资产里始终存在。
+func EditorEntryURL(release bool) string {
+	if release {
+		return "/static/js/editor-app/bundle.min.js"
+	}
+	return "/static/js/editor-app/index.js"
+}
+
 func WorkbenchTitle(page *pagecontract.PageResp, tr Translate) string {
 	if page == nil || strings.TrimSpace(page.ID) == "" {
 		return tr(workbenchenums.TitleEditor)

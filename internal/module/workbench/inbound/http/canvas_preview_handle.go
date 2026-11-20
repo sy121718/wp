@@ -253,7 +253,8 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 		Schemas:    string(schemasJSON),
 		PreviewQS: "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
-		JSVer: workbenchservice.StaticJSVersion(),
+		JSVer:       workbenchservice.StaticJSVersion(),
+		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
 		PreviewURL: "/workbench/template/preview?" + "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
 

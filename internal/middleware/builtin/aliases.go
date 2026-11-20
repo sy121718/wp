@@ -22,4 +22,6 @@ var (
 	SecurityHeadersMiddleware   = mw.SecurityHeadersMiddleware
 	StaticCacheMiddleware       = mw.StaticCacheMiddleware
 	StaticGzipMiddleware        = mw.StaticGzipMiddleware
+	// PrecompressedStaticMiddleware 优先发构建期 .gz，未命中再交给运行时 gzip。
+	PrecompressedStaticMiddleware = mw.PrecompressedStaticMiddleware
 )

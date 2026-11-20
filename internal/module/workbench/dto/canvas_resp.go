@@ -17,6 +17,9 @@ type CanvasPageResp struct {
 
 	JSVer string `view:"jsVer"`
 
+	// EditorEntry 是编辑器入口 URL：release 用单文件产物，开发态用未打包源码（便于断点）。
+	EditorEntry string `view:"editorEntry"`
+
 	PreviewQS string `view:"previewQS"`
 
 	// PreviewURL 是画布 iframe 的初始地址：页面/块/结构模板/实例四种模式由应用决定，

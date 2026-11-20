@@ -99,16 +99,17 @@ func (h *Handle) Workbench(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:      workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
-		PageID:     page.ID,
-		IsBlock:    false,
-		DraftPath:  page.DraftPath,
-		Version:    page.DraftVersion,
-		Document:   utils.JsonSafe(string(documentJSON)),
-		Meta:       utils.JsonSafe(string(metaJSON)),
-		Schemas:    utils.JsonSafe(string(schemasJSON)),
-		JSVer:      workbenchservice.StaticJSVersion(),
-		PreviewURL: "/workbench/preview?id=" + page.ID + "&editor=1",
+		Title:       workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
+		PageID:      page.ID,
+		IsBlock:     false,
+		DraftPath:   page.DraftPath,
+		Version:     page.DraftVersion,
+		Document:    utils.JsonSafe(string(documentJSON)),
+		Meta:        utils.JsonSafe(string(metaJSON)),
+		Schemas:     utils.JsonSafe(string(schemasJSON)),
+		JSVer:       workbenchservice.StaticJSVersion(),
+		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
+		PreviewURL:  "/workbench/preview?id=" + page.ID + "&editor=1",
 	})
 }
 
@@ -171,15 +172,16 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 		return
 	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:      workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
-		PageID:     block.ID,
-		IsBlock:    true,
-		Version:    block.Version,
-		Document:   utils.JsonSafe(string(documentJSON)),
-		Meta:       utils.JsonSafe(string(metaJSON)),
-		Schemas:    utils.JsonSafe(string(schemasJSON)),
-		JSVer:      workbenchservice.StaticJSVersion(),
-		PreviewURL: "/workbench/block/preview?id=" + block.ID + "&editor=1",
+		Title:       workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
+		PageID:      block.ID,
+		IsBlock:     true,
+		Version:     block.Version,
+		Document:    utils.JsonSafe(string(documentJSON)),
+		Meta:        utils.JsonSafe(string(metaJSON)),
+		Schemas:     utils.JsonSafe(string(schemasJSON)),
+		JSVer:       workbenchservice.StaticJSVersion(),
+		EditorEntry: workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
+		PreviewURL:  "/workbench/block/preview?id=" + block.ID + "&editor=1",
 	})
 }
 
@@ -287,6 +289,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		Schemas:             utils.JsonSafe(string(schemasJSON)),
 		PreviewQS:           previewQS,
 		JSVer:               workbenchservice.StaticJSVersion(),
+		EditorEntry:         workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
 		PreviewURL:          "/workbench/template/preview?" + previewQS,
 	})
 }

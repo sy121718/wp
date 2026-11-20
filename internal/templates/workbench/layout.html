@@ -234,6 +234,8 @@
        入口挂载后面板才触发，所以顺序只要求「注册早于触发」。 *}
     <script src="/static/js/editor-app/panel-requests.js?v={{.jsVer}}"></script>
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
-    <script type="module" src="/static/js/editor-app/bundle.min.js?v={{.jsVer}}"></script>
+    {* 入口由服务端按运行模式给出：release = 单文件产物；开发态 = 未打包源码（断点可见原文件）。
+       缺键时回退产物，避免在旧数据/夹具里渲染成空 src。 *}
+    <script type="module" src="{{if isset(.editorEntry) && .editorEntry}}{{.editorEntry}}{{else}}/static/js/editor-app/bundle.min.js{{end}}?v={{.jsVer}}"></script>
 </body>
 </html>

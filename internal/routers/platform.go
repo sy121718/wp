@@ -52,7 +52,16 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	if err != nil {
 		panic("静态资源装配失败: " + err.Error())
 	}
-	router.Group("/static", builtin.StaticGzipMiddleware(), builtin.StaticCacheMiddleware()).StaticFS("/", staticFS)
+	// 构建期已生成 .gz：预压缩优先响应，未命中（小文件 / 非压缩类型 / Range）再走运行时 gzip。
+	staticAssets, err := templates.StaticAssets()
+	if err != nil {
+		panic("静态资产源装配失败: " + err.Error())
+	}
+	router.Group("/static",
+		builtin.PrecompressedStaticMiddleware(staticAssets),
+		builtin.StaticGzipMiddleware(),
+		builtin.StaticCacheMiddleware(),
+	).StaticFS("/", staticFS)
 
 	storage := router.Group("/storage",
 		func(c *gin.Context) {
