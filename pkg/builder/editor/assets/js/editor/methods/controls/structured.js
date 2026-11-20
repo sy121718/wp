@@ -169,6 +169,6 @@ export function formPanel(ctx) {
         ctx.self.syncInspector();
     });
     var hint = document.createElement('p'); hint.className = 'wb-hint';
-    hint.textContent = '提交字段名用于接收数据。发布前请填写提交地址，并测试接收服务。';
+    hint.textContent = '提交字段名用于接收数据；提交地址由发布管线自动生成，无需手填。';
     ctx.panel.appendChild(hint);
 }
