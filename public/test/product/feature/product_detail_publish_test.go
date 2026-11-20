@@ -343,10 +343,10 @@ func TestProductDetailRendersSpecSelectorForMultiVariant(t *testing.T) {
 	html := activeHTML(t, "/products/summer-shirt")
 
 	for _, want := range []string{
-		`<div class="sky-product-options">`,
+		`<form class="sky-product-options">`,
 		`<input type="radio" class="sky-product-option-radio sky-sr-only"`,
-		`<label class="sky-product-option-value"`,
-		`<div class="sky-product-variant">`,
+		`<span class="sky-product-option-value"`,
+		`<div class="sky-product-variant"`,
 		"颜色", "红色", "蓝色",
 		"¥99",
 	} {
@@ -379,7 +379,7 @@ func TestProductDetailHidesSpecSelectorForSingleVariant(t *testing.T) {
 	html := activeHTML(t, "/products/solo-shirt")
 
 	for _, unwanted := range []string{
-		`<div class="sky-product-options">`,
+		`<form class="sky-product-options">`,
 		`<input type="radio"`,
 	} {
 		if strings.Contains(html, unwanted) {
