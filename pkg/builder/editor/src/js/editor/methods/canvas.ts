@@ -183,8 +183,7 @@ export const canvasMethods = {
                             owner.interaction = owner.interaction || {};
                             // 切换：同值再点取消。
                             var interaction = owner.interaction as Record<string, unknown>;
-                            interaction.entrance =
-                                interaction.entrance === value ? '' : value;
+                            interaction.entrance = interaction.entrance === value ? '' : value;
                             this.saveState = 'dirty';
                             this.renderTree(); this.refreshCanvas(); this.renderUI();
                         }
@@ -197,8 +196,7 @@ export const canvasMethods = {
                             var owner2 = (n2.type === 'core.container' ? n2.props : (n2.props.advanced = n2.props.advanced || {})) as Record<string, unknown>;
                             owner2.interaction = owner2.interaction || {};
                             var interaction2 = owner2.interaction as Record<string, unknown>;
-                            interaction2.hoverEffect =
-                                interaction2.hoverEffect === value ? '' : value;
+                            interaction2.hoverEffect = interaction2.hoverEffect === value ? '' : value;
                             this.saveState = 'dirty';
                             this.renderTree(); this.refreshCanvas(); this.renderUI();
                         }
@@ -223,7 +221,6 @@ export const canvasMethods = {
                 var self = this;
                 var categories = document.getElementById('wb-library-categories');
                 if (categories) {
-                    var categoryBar = categories;
                     categories.replaceChildren();
                     libraryCategories.filter(function (category) {
                         return category.key !== 'plugins' || paletteItems.some(function (item) { return categoryOf(item.type) === 'plugins'; });
@@ -234,7 +231,7 @@ export const canvasMethods = {
                         button.className = self.libraryCategory === category.key ? 'is-active' : '';
                         button.setAttribute('aria-pressed', String(self.libraryCategory === category.key));
                         button.addEventListener('click', function () { self.libraryCategory = category.key; self.renderPaletteComponents(); });
-                        categoryBar.appendChild(button);
+                        categories!.appendChild(button);
                     });
                 }
                 var f = (this.libraryFilter || '').toLowerCase();
@@ -631,6 +628,7 @@ export const canvasMethods = {
             },
             // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
             submitCanvas(): void {
+                // 运行期不校验元素种类（同原实现），只是宿主端口要求 iframe 类型。
                 var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!frame) return;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
@@ -732,7 +730,7 @@ export const canvasMethods = {
                     if (targetID) {
                         var targetNode = self.findNode(targetID);
                         var isContainer = targetNode && targetNode.type === 'core.container';
-                        var bounds = (target as HTMLElement).getBoundingClientRect();
+                        var bounds = target!.getBoundingClientRect();
                         var offset = event.clientY - bounds.top;
                         var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
                         self.insertComponent(item, targetID, placement);
@@ -847,29 +845,27 @@ export const canvasMethods = {
                 var styleClipboard = this.styleClipboard;
                 // 节点或剪贴板缺失都按同一句提示退出（保留原实现的合并判断）。
                 if (!node || !styleClipboard) { this.setNotice('请先复制一个元素的样式'); return; }
-                var targetNode = node;
-                var styleClip = styleClipboard;
-                var paths: string[] = targetNode.type === 'core.container'
+                var paths: string[] = node.type === 'core.container'
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
-                if (styleClip.type === targetNode.type) {
+                if (styleClipboard.type === node.type) {
                     // 运行态里每个组件类型的控件表是数组（契约镜像写成按分组映射），按数组消费。
-                    ((componentSchemas[targetNode.type] || []) as unknown as Control[]).forEach(function (control: Control) {
+                    ((componentSchemas[node.type] || []) as unknown as Control[]).forEach(function (control: Control) {
                         if (control.section && control.section !== 'content' && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
                     });
                 } else {
                     paths = paths.filter(function (path) { return path === 'advanced' || path === 'typography'; });
                 }
                 this.snapshot();
-                var props = targetNode.props || (targetNode.props = {});
+                var props = node.props || (node.props = {});
                 paths.forEach(function (path) {
                     var parts = path.split('.');
                     var value = parts.reduce<unknown>(function (object, key) {
                         return object == null ? undefined : (object as Record<string, unknown>)[key];
-                    }, styleClip.props);
+                    }, styleClipboard!.props);
                     if (value === undefined) return;
-                    var copied = clone(value);
+                    value = clone(value);
                     if (path === 'advanced') {
-                        var advanced = copied as Record<string, unknown>;
+                        var advanced = value as Record<string, unknown>;
                         delete advanced.customId;
                         var ownAdvanced = props.advanced as { customId?: unknown } | undefined;
                         if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;

@@ -106,7 +106,6 @@ const canvasMethods = {
     var self = this;
     var categories = document.getElementById("wb-library-categories");
     if (categories) {
-      var categoryBar = categories;
       categories.replaceChildren();
       libraryCategories.filter(function(category) {
         return category.key !== "plugins" || paletteItems.some(function(item) {
@@ -122,7 +121,7 @@ const canvasMethods = {
           self.libraryCategory = category.key;
           self.renderPaletteComponents();
         });
-        categoryBar.appendChild(button);
+        categories.appendChild(button);
       });
     }
     var f = (this.libraryFilter || "").toLowerCase();
@@ -769,11 +768,9 @@ const canvasMethods = {
       this.setNotice("请先复制一个元素的样式");
       return;
     }
-    var targetNode = node;
-    var styleClip = styleClipboard;
-    var paths = targetNode.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
-    if (styleClip.type === targetNode.type) {
-      (componentSchemas[targetNode.type] || []).forEach(function(control) {
+    var paths = node.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
+    if (styleClipboard.type === node.type) {
+      (componentSchemas[node.type] || []).forEach(function(control) {
         if (control.section && control.section !== "content" && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
       });
     } else {
@@ -782,16 +779,16 @@ const canvasMethods = {
       });
     }
     this.snapshot();
-    var props = targetNode.props || (targetNode.props = {});
+    var props = node.props || (node.props = {});
     paths.forEach(function(path) {
       var parts = path.split(".");
       var value = parts.reduce(function(object, key) {
         return object == null ? void 0 : object[key];
-      }, styleClip.props);
+      }, styleClipboard.props);
       if (value === void 0) return;
-      var copied = clone(value);
+      value = clone(value);
       if (path === "advanced") {
-        var advanced = copied;
+        var advanced = value;
         delete advanced.customId;
         var ownAdvanced = props.advanced;
         if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;
