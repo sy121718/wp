@@ -8,6 +8,7 @@ CREATE TABLE public.pages (
     content_target_type text NOT NULL,
     content_target_id uuid,
     source_blueprint_version_id uuid,
+    source_article_id uuid,
     draft_path text NOT NULL,
     active_path text,
     draft_document jsonb NOT NULL,
@@ -47,6 +48,8 @@ CREATE INDEX idx_pages_structure_footer ON public.pages USING btree (((((draft_d
 
 CREATE INDEX idx_pages_structure_header ON public.pages USING btree (((((draft_document -> 'settings'::text) -> 'structure'::text) ->> 'headerBlockId'::text))) WHERE (deleted_at IS NULL);
 
+CREATE INDEX idx_pages_source_article ON public.pages USING btree (project_id, source_article_id) WHERE ((source_article_id IS NOT NULL) AND (deleted_at IS NULL));
+
 CREATE INDEX idx_pages_theme_alive ON public.pages USING btree (theme_id, update_time DESC) WHERE (deleted_at IS NULL);
 
 -- @phase fk
@@ -75,5 +78,9 @@ COMMENT ON INDEX public.idx_pages_blockref IS '块引用（core.globalref 的 bl
 COMMENT ON INDEX public.idx_pages_structure_footer IS 'settings.structure 页脚绑定（footerBlockId）表达式索引，仅存活页面';
 
 COMMENT ON INDEX public.idx_pages_structure_header IS 'settings.structure 页眉绑定（headerBlockId）表达式索引，仅存活页面';
+
+COMMENT ON COLUMN public.pages.source_article_id IS '只读出处：该页由哪篇文章复制而来（仅创建时写入，不参与绑定/版本/发布）；NULL = 非文章复制页';
+
+COMMENT ON INDEX public.idx_pages_source_article IS '按工程 + 来源文章列出副本，仅存活且有出处的页面（部分索引）';
 
 COMMENT ON INDEX public.idx_pages_theme_alive IS '按主题刷新/重挂与主题内页面列表，仅存活页面（部分索引 deleted_at IS NULL）';

@@ -283,4 +283,7 @@ func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T)
 	if pages.created == nil {
 		t.Fatal("未调用页面创建")
 	}
+	if pages.created.SourceArticleID == nil || *pages.created.SourceArticleID != "a1" {
+		t.Fatalf("导入创建必须带上只读出处（来源文章 id）: %+v", pages.created.SourceArticleID)
+	}
 }

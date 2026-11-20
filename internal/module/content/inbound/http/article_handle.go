@@ -423,6 +423,7 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 	}
 	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectID, projectOptions)
 	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projectOptions)
+	out.ArticleCopyListBlockResp = articleCopyListView(ctx, h, id, projectOptions)
 	if h.templates != nil && id != "" && out.ProjectID != "" {
 		if resolved, err := h.templates.ResolveTemplateScoped(ctx, out.ProjectID, articleEntityType); err == nil && resolved != nil {
 			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, out.ProjectID)

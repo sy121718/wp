@@ -6,21 +6,23 @@ import (
 )
 
 type PageResp struct {
-	ID                string          `json:"id"`
-	ProjectID         string          `json:"projectId"`
-	ThemeID           string          `json:"themeId,omitempty"`
-	Kind              string          `json:"kind"`
-	ContentTargetType string          `json:"contentTargetType"`
-	ContentTargetID   *string         `json:"contentTargetId,omitempty"`
-	DraftPath         string          `json:"draftPath"`
-	ActivePath        *string         `json:"activePath,omitempty"`
-	StagedArtifactID  *string         `json:"stagedArtifactId,omitempty"`
-	ActiveArtifactID  *string         `json:"activeArtifactId,omitempty"`
-	DraftDocument     json.RawMessage `json:"draftDocument"`
-	DraftVersion      int64           `json:"draftVersion"`
-	Stale             bool            `json:"stale"`
-	CreatedAt         utils.JSONTime  `json:"createdAt"`
-	UpdatedAt         utils.JSONTime  `json:"updatedAt"`
+	ID                string  `json:"id"`
+	ProjectID         string  `json:"projectId"`
+	ThemeID           string  `json:"themeId,omitempty"`
+	Kind              string  `json:"kind"`
+	ContentTargetType string  `json:"contentTargetType"`
+	ContentTargetID   *string `json:"contentTargetId,omitempty"`
+	// SourceArticleID 是只读出处（文章复制为独立页面时记录），创建后不再变化。
+	SourceArticleID  *string         `json:"sourceArticleId,omitempty"`
+	DraftPath        string          `json:"draftPath"`
+	ActivePath       *string         `json:"activePath,omitempty"`
+	StagedArtifactID *string         `json:"stagedArtifactId,omitempty"`
+	ActiveArtifactID *string         `json:"activeArtifactId,omitempty"`
+	DraftDocument    json.RawMessage `json:"draftDocument"`
+	DraftVersion     int64           `json:"draftVersion"`
+	Stale            bool            `json:"stale"`
+	CreatedAt        utils.JSONTime  `json:"createdAt"`
+	UpdatedAt        utils.JSONTime  `json:"updatedAt"`
 
 	Publications []PagePublicationResp `json:"publications,omitempty"`
 
@@ -51,6 +53,21 @@ type PageTitleResp struct {
 
 	ActivePath *string `json:"activePath,omitempty"`
 	SEOTitle   string  `json:"seoTitle"`
+}
+
+// ArticleCopyResp 是「由某篇文章创建的独立页面」的一条副本事实。
+//
+// 它只回答「这个副本是谁、草稿在哪、上线了没有、各语言激活路径是什么」：
+// 工作台链接、文案与展示状态由模板生成，不在后端拼界面句。
+type ArticleCopyResp struct {
+	PageID     string `json:"pageId"`
+	ProjectID  string `json:"projectId"`
+	DraftPath  string `json:"draftPath"`
+	ActivePath string `json:"activePath,omitempty"`
+	Published  bool   `json:"published"`
+
+	// Publications 是各语言已激活的公开路径（只含产物仍在使用中的语言）。
+	Publications []PagePublicationResp `json:"publications,omitempty"`
 }
 
 type RevisionResp struct {

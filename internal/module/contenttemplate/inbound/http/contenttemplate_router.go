@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
@@ -43,12 +44,18 @@ func setupContentTemplatePages(adminPages *gin.RouterGroup,
 		return
 	}
 	pageHandle := NewContentTemplatePageHandle(templates, projects, products, contents)
+	writeHandle := NewHandle(templates)
 
 	adminPages.GET("/content-templates",
 		mw.PageAuthz("/api/contenttemplate/list"),
 		pageHandle.ContentTemplatesPage)
 
 	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage)
+
+	// 文章详情模板的后台创建入口：页面写端点复用 API 创建权限点。
+	adminPages.POST("/content-templates/create-article",
+		builtin.CasbinMiddlewareForPath("/api/contenttemplate/create"),
+		writeHandle.CreateArticleTemplate)
 }
 
 // ContentTemplateConfig 是 contenttemplate 模块构造自身所需的依赖。

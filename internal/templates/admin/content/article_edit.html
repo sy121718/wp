@@ -284,7 +284,7 @@
                     <button type="submit" class="btn btn-primary">{{ t("admin.article.edit.publishSubmit", "发布") }}</button>
                 </form>
                 {{else if .ProjectID}}
-                <p class="form-hint">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。")}} <a href="#article-visual">{{t("artMakeCopy", "复制为独立页面")}}</a></p>
+                <p class="form-hint">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。")}} <a href="/admin/content-templates?project={{.ProjectID}}">{{t("artTplNew", "新建文章详情模板")}}</a> <a href="#article-visual">{{t("artMakeCopy", "复制为独立页面")}}</a></p>
                 {{else if len(.Projects)==0}}<a class="btn" href="/admin/pages">{{t("artPickSite", "先到页面管理创建工程")}}</a>
                 {{end}}
                 {{else if !.EditUnavailable}}
@@ -363,6 +363,36 @@
                 </div>
                 {{else if !.EditUnavailable}}
                 <p class="badge badge-warning" role="alert">{{ t(.ImportHint.Key, .ImportHint.Fallback) }}</p>
+                {{end}}
+                {* 「由本文创建的独立页面」：只读出处（source_article_id）列出的副本，
+                   每行给工作台入口、草稿路径与各语言已激活的公开地址；未发布明确说明。
+                   区块只在已保存、且页面能力已装配时出现 —— 新建中还谈不上有副本。 *}
+                {{if .["Visible"]}}
+                <p class="form-label" data-article-copies>{{t("artCopies", "由本文创建的独立页面")}}</p>
+                {{if .QueryFailed}}
+                <p class="badge badge-warning" role="alert">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</p>
+                {{else if len(.Rows) == 0}}
+                <p class="text-mute text-sm">{{t("artCopiesEmpty", "还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。")}}</p>
+                {{else}}
+                <ul class="article-copy-list">
+                    {{range _, row := .Rows}}
+                    <li class="article-copy-row" data-article-copy="{{row.PageID}}">
+                        <p>
+                            {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
+                            <a href="{{row.WorkbenchURL}}" data-article-copy-open>{{t("artVisualOpen", "打开可视化编辑器")}}</a>
+                        </p>
+                        <p class="page-sub">{{t("admin.pages.col.path", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
+                        {{if row.Published}}
+                        {{range _, pub := row.Publications}}
+                        <p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
+                        {{end}}
+                        {{else}}
+                        <p class="badge badge-warning">{{t("admin.article.state.unpublished", "未发布")}}</p>
+                        {{end}}
+                    </li>
+                    {{end}}
+                </ul>
+                {{end}}
                 {{end}}
             </section>
         </aside>

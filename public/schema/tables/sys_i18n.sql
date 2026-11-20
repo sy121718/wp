@@ -1564,8 +1564,8 @@ INSERT INTO public.sys_i18n VALUES
 	(1541, 'admin.content.templates.listHeading', 'en-US', 'Templates (', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
 	(1542, 'admin.content.templates.listHeadingClose', 'zh-CN', '）', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
 	(1543, 'admin.content.templates.listHeadingClose', 'en-US', ')', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
-	(1544, 'admin.content.templates.empty', 'zh-CN', '还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧需先跑迁移种子或 API 创建。', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
-	(1545, 'admin.content.templates.empty', 'en-US', 'No content templates yet. Product templates can be created on the "Detail page templates" page; article templates need a migration seed or the API.', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
+	(1544, 'admin.content.templates.empty', 'zh-CN', '还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧可用右上角「新建文章详情模板」创建。', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
+	(1545, 'admin.content.templates.empty', 'en-US', 'No content templates yet. Create product templates on the "Detail page templates" page, or use the top-right "Create article detail template" button on this page.', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
 	(1546, 'admin.content.templates.tableAria', 'zh-CN', '内容模板列表', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
 	(1549, 'admin.content.templates.colName', 'en-US', 'Name', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
 	(1550, 'admin.content.templates.colEntityType', 'zh-CN', '实体类型', 200, 1, '2026-11-15 20:36:55.353792+08', '2026-11-15 20:36:55.353792+08', 'admin', 'admin/content_templates.html'),
@@ -13907,4 +13907,18 @@ INSERT INTO public.sys_i18n VALUES
 	(14211, 'pageHeadingLink', 'zh-CN', '选择本页标题', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '按本页可见标题选择跳转目标'),
 	(14212, 'pageHeadingLink', 'en-US', 'Choose a heading on this page', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'ui', '按本页可见标题选择跳转目标') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14212, true);
+INSERT INTO public.sys_i18n VALUES
+	(14213, 'artCopies', 'zh-CN', '由本文创建的独立页面', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本区块标题'),
+	(14214, 'artCopies', 'en-US', 'Standalone pages created from this article', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本区块标题'),
+	(14215, 'artCopiesEmpty', 'zh-CN', '还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本空态'),
+	(14216, 'artCopiesEmpty', 'en-US', 'No standalone page has been created from this article yet. After one copy, its draft and public URLs will be listed here.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本空态'),
+	(14217, 'artCopiesFailed', 'zh-CN', '独立页面列表读取失败，请刷新重试。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本读取失败'),
+	(14218, 'artCopiesFailed', 'en-US', 'Failed to load standalone pages; refresh to retry.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章副本读取失败') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(14219, 'artTplNew', 'zh-CN', '新建文章详情模板', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情模板后台创建入口'),
+	(14220, 'artTplNew', 'en-US', 'Create article detail template', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情模板后台创建入口'),
+	(14221, 'artTplHint', 'zh-CN', '用默认文章结构创建一套详情模板；创建后可在列表里进入可视化编辑。', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情模板创建说明'),
+	(14222, 'artTplHint', 'en-US', 'Creates a detail template from the default article structure; after creation you can open it for visual editing from the list.', 200, 1, '2026-11-20 00:00:00+00', '2026-11-20 00:00:00+00', 'content', '文章详情模板创建说明') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14222, true);

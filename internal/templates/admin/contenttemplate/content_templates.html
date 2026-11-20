@@ -25,6 +25,11 @@
                 </span>
             </div>
         </div>
+        {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
+        <div class="page-actions">
+            <button type="button" class="btn btn-primary" data-drawer-open="#ct-article-create" data-drawer-title="{{t("artTplNew", "新建文章详情模板")}}">＋ {{t("artTplNew", "新建文章详情模板")}}</button>
+        </div>
+        {{end}}{{end}}{{end}}
     </header>
 
     {{if isset(.Err)}}{{if !.Err.Empty()}}
@@ -135,7 +140,7 @@
                         <p class="empty-desc">{{ t("admin.content.templates.loadFailed", "这一次没取到模板清单（不是「还没有模板」）—— 先看上方的提示，刷新后重试。") }}</p>
                         {{else}}
                         <p class="empty-title">{{ t("admin.content.templates.empty.title", "还没有内容模板") }}</p>
-                        <p class="empty-desc">{{ t("admin.content.templates.empty", "还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧需先跑迁移种子或 API 创建。") }}</p>
+                        <p class="empty-desc">{{ t("admin.content.templates.empty", "还没有任何内容模板。商品侧可在「详情页模板」页新建；文章侧可用右上角「新建文章详情模板」创建。") }}</p>
                         {{end}}
                     </div>
                 </td></tr>
@@ -211,5 +216,26 @@
         </form>
     </section>
     {{end}}
+    {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
+    {* 新建文章详情模板：用默认文章结构建一套 detail 模板，成功后刷新列表，
+       再从该行的「编辑入口 / 可视化编辑」进入工作台。 *}
+    <template id="ct-article-create">
+        <form data-write hx-post="/admin/content-templates/create-article" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload data-write-close="[data-drawer]" class="form-stack">
+            <div data-write-result></div>
+            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            <div class="form-group">
+                <label class="form-label req" for="ct-article-name">{{ t("tplNameLabel", "新模板名") }}</label>
+                <input type="text" class="form-input" id="ct-article-name" name="name" maxlength="100" required>
+            </div>
+            <p class="form-hint">{{ t("artTplHint", "用默认文章结构创建一套详情模板；创建后可在列表里进入可视化编辑。") }}</p>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("artTplNew", "新建文章详情模板") }}</button>
+            </div>
+        </form>
+    </template>
+    {{end}}{{end}}{{end}}
 </div>
 {{end}}

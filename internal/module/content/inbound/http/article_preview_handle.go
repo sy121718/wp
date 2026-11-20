@@ -1,7 +1,9 @@
 package contenthttp
 
 import (
+	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -200,12 +202,8 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		articleEditJump(c, false, id, articleImportTextMsg(articleImportDepsText))
 		return
 	}
-	if projectID == "" {
-		articleEditJump(c, false, id, articleImportTextMsg(articleImportNoProjectText))
-		return
-	}
-	if draftPath == "" {
-		articleEditJump(c, false, id, articleImportTextMsg(articleImportNoPathText))
+	if msg, ok := articleImportMissingFieldMsg(projectID, draftPath); ok {
+		articleEditJump(c, false, id, msg)
 		return
 	}
 	item, err := h.contents.Get(c.Request.Context(), &contentdto.GetReq{ID: id})
@@ -231,8 +229,10 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 		ProjectID:         projectID,
 		Kind:              articleImportKind,
 		ContentTargetType: articleImportTargetType,
-		DraftPath:         draftPath,
-		DraftDocument:     doc,
+		// 只读出处：只记「这页由哪篇文章复制而来」，不建立绑定，后续互不同步。
+		SourceArticleID: &id,
+		DraftPath:       draftPath,
+		DraftDocument:   doc,
 	})
 	if err != nil {
 		articleEditJump(c, false, id, articleImportErrMsg(c, err))
@@ -243,6 +243,18 @@ func (h *articlePageHandle) ArticleImportCreate(c *gin.Context) {
 	// 后端不发 302（界面导航只由发起模板的 data-write-nav 决定）。
 	c.Header("Cache-Control", "no-store")
 	pageview.RenderFragment(c, ArticleImportedTemplate, contentdto.ArticleImportedView{PageID: page.ID})
+}
+
+// articleImportMissingFieldMsg 把「缺哪个必填字段」摊平成一条消息事实：
+// 缺工程优先说明工程，其次才是路径。两项都齐时返回 false。
+func articleImportMissingFieldMsg(projectID, draftPath string) (articleMsg, bool) {
+	switch {
+	case strings.TrimSpace(projectID) == "":
+		return articleImportTextMsg(articleImportNoProjectText), true
+	case strings.TrimSpace(draftPath) == "":
+		return articleImportTextMsg(articleImportNoPathText), true
+	}
+	return articleMsg{}, false
 }
 
 func (h *articlePageHandle) articleByID(c *gin.Context, id string) (*contentdto.ContentResp, error) {
@@ -389,6 +401,54 @@ func articleImportBlockView(h *articlePageHandle, item *contentdto.ContentResp, 
 		ImportDefaultPath:   defaultPath,
 		ImportHasPublished:  articleStr(itemData(item), "body") != "",
 		ImportPreviewTarget: "#article-import-result",
+	}
+}
+
+// articleCopyListView 组装「由本文创建的独立页面」区块。
+//
+// 页面能力未装配、文章尚未保存时区块不显示（新建中还谈不上有副本）；
+// 查询失败时明确给出失败态，不能让「读不到」看起来像「一个都没有」。
+// 只读端口由 page 契约提供，内容侧不跨模块读页面表。
+func articleCopyListView(ctx context.Context, h *articlePageHandle, id string,
+	projectOptions []contentdto.OptionResp) contentdto.ArticleCopyListBlockResp {
+	if id == "" || h == nil || h.pages == nil {
+		return contentdto.ArticleCopyListBlockResp{}
+	}
+	out := contentdto.ArticleCopyListBlockResp{Visible: true}
+
+	nameOf := make(map[string]string, len(projectOptions))
+	for _, p := range projectOptions {
+		nameOf[p.ID] = p.Name
+	}
+	for _, project := range projectOptions {
+		rows, err := h.pages.ListArticleCopies(ctx, &pagecontract.ArticleCopyListReq{ProjectID: project.ID, ArticleID: id})
+		if err != nil {
+			out.QueryFailed = true
+			return out
+		}
+		for _, row := range rows {
+			out.Rows = append(out.Rows, articleCopyRowOf(row, nameOf[row.ProjectID]))
+		}
+	}
+	return out
+}
+
+func articleCopyRowOf(row pagecontract.ArticleCopyResp, projectName string) contentdto.ArticleCopyRowResp {
+	pubs := make([]contentdto.ArticleCopyPublicPath, 0, len(row.Publications))
+	for _, pub := range row.Publications {
+		if pub.ArtifactID == nil || *pub.ArtifactID == "" || strings.TrimSpace(pub.ActivePath) == "" {
+			continue
+		}
+		pubs = append(pubs, contentdto.ArticleCopyPublicPath{Lang: pub.Lang, Path: pub.ActivePath})
+	}
+	return contentdto.ArticleCopyRowResp{
+		PageID:       row.PageID,
+		ProjectID:    row.ProjectID,
+		ProjectName:  projectName,
+		DraftPath:    row.DraftPath,
+		WorkbenchURL: "/workbench?" + url.Values{"id": {row.PageID}}.Encode(),
+		Published:    row.Published,
+		Publications: pubs,
 	}
 }
 

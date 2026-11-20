@@ -383,3 +383,46 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 		}
 	}
 }
+
+// TestArticleEditRendersCopyListBlock 验证编辑页的「由本文创建的独立页面」区块：
+// 副本行给出工作台入口、草稿路径与已激活公开地址（多语言逐条）；未发布的副本明确标「未发布」。
+func TestArticleEditRendersCopyListBlock(t *testing.T) {
+	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
+		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
+		Visible: true,
+		Rows: []contentdto.ArticleCopyRowResp{
+			{
+				PageID: "p-copy-1", ProjectID: "p1", ProjectName: "官网", DraftPath: "/copy-one",
+				WorkbenchURL: "/workbench?id=p-copy-1", Published: true,
+				Publications: []contentdto.ArticleCopyPublicPath{
+					{Lang: "zh-CN", Path: "/copy-one"},
+					{Lang: "en-US", Path: "/en/copy-one"},
+				},
+			},
+			{
+				PageID: "p-copy-2", ProjectID: "p1", ProjectName: "官网", DraftPath: "/copy-two",
+				WorkbenchURL: "/workbench?id=p-copy-2", Published: false,
+			},
+		},
+	}
+	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+
+	for _, want := range []string{
+		"data-article-copy=\"p-copy-1\"", "data-article-copy=\"p-copy-2\"",
+		"/workbench?id=p-copy-1", "/copy-one", "/en/copy-one", "zh-CN", "en-US",
+		"未发布",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("副本区块缺少 %q", want)
+		}
+	}
+
+	// 新建中（未保存）不渲染该区块。
+	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "")
+	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
+	if strings.Contains(bodyNew, `data-article-copies`) {
+		t.Error("新建文章时不该渲染「独立页面副本」区块")
+	}
+}

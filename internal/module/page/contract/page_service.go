@@ -31,6 +31,10 @@ type (
 	BuildReq      = pagedto.BuildReq
 	PublishReq    = pagedto.PublishReq
 
+	// ArticleCopyListReq / ArticleCopyResp 是「按来源文章列出独立页面副本」的只读查询形状。
+	ArticleCopyListReq = pagedto.ArticleCopyListReq
+	ArticleCopyResp    = pagedto.ArticleCopyResp
+
 	PageBuildJobReq = pagedto.PageBuildJobReq
 	RollbackReq     = pagedto.RollbackReq
 	UpdateURLReq    = pagedto.UpdateURLReq
@@ -169,6 +173,9 @@ type PageService interface {
 
 	Delete(ctx context.Context, req *pagedto.DeleteReq) (err error)
 
+	// ListArticleCopies 按工程 + 来源文章列出复制出来的独立页面副本（只读出处）。
+	ListArticleCopies(ctx context.Context, req *pagedto.ArticleCopyListReq) (res []pagedto.ArticleCopyResp, err error)
+
 	// BulkDelete 在同一次事务里删除整批页面：任一目标缺失 / 非法 / 仍被引用都整批拒绝，
 	// 不返回部分成功。
 	BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (err error)
@@ -216,4 +223,11 @@ type PageService interface {
 
 type PageQueryReader interface {
 	ListPageTitles(ctx context.Context, projectID string) (res []pagedto.PageTitleResp, err error)
+}
+
+// ArticleCopyReader 是「文章复制出的独立页面」的只读查询端口：
+// 内容模块经它列出某篇文章在指定工程里创建了哪些副本，以及各自的草稿与公开路径。
+// 它不跨模块读内容表 —— 文章 id 由调用方传入，页面侧只回页面事实。
+type ArticleCopyReader interface {
+	ListArticleCopies(ctx context.Context, req *pagedto.ArticleCopyListReq) (res []pagedto.ArticleCopyResp, err error)
 }

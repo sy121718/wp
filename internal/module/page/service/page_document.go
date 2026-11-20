@@ -67,7 +67,8 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	page := &pagemodel.PageEntity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, Kind: req.Kind,
 		ContentTargetType: req.ContentTargetType, ContentTargetID: req.ContentTargetID,
-		DraftPath: path, DraftDocument: doc, DraftVersion: 1, Stale: true,
+		SourceArticleID: normalizeSourceArticleID(req.SourceArticleID),
+		DraftPath:       path, DraftDocument: doc, DraftVersion: 1, Stale: true,
 		CreatedAt: now, UpdatedAt: now,
 	}
 
@@ -366,7 +367,8 @@ func pageResp(page *pagemodel.PageEntity) *pagedto.PageResp {
 	}
 	return &pagedto.PageResp{
 		ID: page.ID, ProjectID: page.ProjectID, ThemeID: themeID, Kind: page.Kind, ContentTargetType: page.ContentTargetType,
-		ContentTargetID: page.ContentTargetID, DraftPath: page.DraftPath, ActivePath: page.ActivePath,
+		ContentTargetID: page.ContentTargetID, SourceArticleID: page.SourceArticleID,
+		DraftPath: page.DraftPath, ActivePath: page.ActivePath,
 		StagedArtifactID: page.StagedArtifactID, ActiveArtifactID: page.ActiveArtifactID,
 		DraftDocument: page.DraftDocument, DraftVersion: page.DraftVersion, Stale: page.Stale,
 		CreatedAt: utils.NewJSONTime(page.CreatedAt), UpdatedAt: utils.NewJSONTime(page.UpdatedAt),
@@ -376,6 +378,77 @@ func pageResp(page *pagemodel.PageEntity) *pagedto.PageResp {
 func hash(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+// normalizeSourceArticleID 只保留合法的文章 id：出处是「记录事实」而不是业务键，
+// 非法值不落库，避免空串噪声与后续查询的 uuid 解析失败。
+func normalizeSourceArticleID(raw *string) *string {
+	if raw == nil {
+		return nil
+	}
+	id := strings.TrimSpace(*raw)
+	if id == "" {
+		return nil
+	}
+	return &id
+}
+
+// ListArticleCopies 按「工程 + 来源文章」列出由文章复制出来的独立页面副本。
+//
+// 只读出处，不跨模块读内容表：文章 id 由调用方传入，工程作用域走 RLS；
+// 每个副本给出草稿路径与各语言已激活的公开路径（未发布 = 空）。
+func (s *Service) ListArticleCopies(ctx context.Context, req *pagedto.ArticleCopyListReq) (res []pagedto.ArticleCopyResp, err error) {
+	if req == nil || strings.TrimSpace(req.ArticleID) == "" {
+		return nil, ErrInvalidParam
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	if err = s.requireProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+	pages, err := s.model.ListBySourceArticle(ctx, projectID, strings.TrimSpace(req.ArticleID))
+	if err != nil {
+		return nil, err
+	}
+	if len(pages) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(pages))
+	for i := range pages {
+		ids = append(ids, pages[i].ID)
+	}
+	pubs, err := s.model.ListPublicationsByPages(ctx, ids, "")
+	if err != nil {
+		return nil, err
+	}
+	byPage := make(map[string][]pagedto.PagePublicationResp, len(pages))
+	for i := range pubs {
+		pub := pubs[i]
+		byPage[pub.PageID] = append(byPage[pub.PageID], pagedto.PagePublicationResp{
+			Lang: pub.Lang, ActivePath: pub.ActivePath, ArtifactID: pub.ArtifactID,
+			ArtifactHash: pub.ArtifactHash, PublishedAt: utils.NewJSONTimePtr(&pub.PublishedAt),
+		})
+	}
+	res = make([]pagedto.ArticleCopyResp, 0, len(pages))
+	for i := range pages {
+		row := pages[i]
+		copy := pagedto.ArticleCopyResp{
+			PageID: row.ID, ProjectID: row.ProjectID, DraftPath: row.DraftPath,
+			Publications: byPage[row.ID],
+		}
+		if row.ActivePath != nil {
+			copy.ActivePath = *row.ActivePath
+		}
+		// 已发布口径与列表页一致：只认仍在使用中的产物（artifact id 非空），
+		// 不把「有过 active_path 但产物已被回收」当成上线。
+		for _, pub := range copy.Publications {
+			if pub.ArtifactID != nil && *pub.ArtifactID != "" && strings.TrimSpace(pub.ActivePath) != "" {
+				copy.Published = true
+				break
+			}
+		}
+		res = append(res, copy)
+	}
+	return res, nil
 }
 
 func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto.PageResp, err error) {

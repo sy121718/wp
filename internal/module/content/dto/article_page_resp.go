@@ -149,6 +149,44 @@ type ArticleEditPageResp struct {
 
 	ArticlePublishBlockResp
 	ArticleImportBlockResp
+	ArticleCopyListBlockResp
+}
+
+// ArticleCopyListBlockResp 是「由本文创建的独立页面」区块的渲染数据。
+//
+// 每行只交业务事实（页面 id、草稿路径、是否已发布、各语言已激活公开路径），
+// 工作台链接、文案与未发布说明由模板生成；多语言逐条列出。
+type ArticleCopyListBlockResp struct {
+	// Visible 只在已保存、且页面能力已装配时为真；新建中不渲染该区块。
+	Visible bool
+
+	// QueryFailed 表示副本查询失败：区块给出可重试说明，而不是假装「一个都没有」。
+	QueryFailed bool
+
+	Rows []ArticleCopyRowResp
+}
+
+// ArticleCopyRowResp 是一条独立页面副本的展示事实。
+type ArticleCopyRowResp struct {
+	PageID    string
+	ProjectID string
+	// ProjectName 是所属工程名；多工程站点逐行显示，模板据此区分。
+	ProjectName string
+	DraftPath   string
+
+	// WorkbenchURL 是打开该副本的可视化编辑入口。
+	WorkbenchURL string
+
+	Published bool
+
+	// Publications 是各语言已激活的公开路径，多语言逐条列出。
+	Publications []ArticleCopyPublicPath
+}
+
+// ArticleCopyPublicPath 是一种语言已激活的公开地址。
+type ArticleCopyPublicPath struct {
+	Lang string
+	Path string
 }
 
 // ArticlePublishBlockResp 是文章详情页发布区块的渲染数据。

@@ -7,7 +7,10 @@ type CreateReq struct {
 	Kind              string  `json:"kind" form:"kind" binding:"required"`
 	ContentTargetType string  `json:"contentTargetType" form:"contentTargetType"`
 	ContentTargetID   *string `json:"contentTargetId" form:"contentTargetId"`
-	DraftPath         string  `json:"draftPath" form:"draftPath" binding:"required"`
+	// SourceArticleID 是只读出处：由内容模块在「文章复制为独立页面」时传入，
+	// 仅创建时落库，不参与绑定/版本/发布；页面后台创建表单不暴露它。
+	SourceArticleID *string `json:"sourceArticleId" form:"sourceArticleId"`
+	DraftPath       string  `json:"draftPath" form:"draftPath" binding:"required"`
 
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument"`
 
@@ -49,6 +52,12 @@ type RevisionReq struct {
 
 type DeleteReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
+}
+
+// ArticleCopyListReq 是「按来源文章列出独立页副本」的查询串。
+type ArticleCopyListReq struct {
+	ProjectID string `form:"projectId" json:"projectId" binding:"required"`
+	ArticleID string `form:"articleId" json:"articleId" binding:"required"`
 }
 
 // PageTranslationsQueryReq 是翻译工作台页面的查询串。

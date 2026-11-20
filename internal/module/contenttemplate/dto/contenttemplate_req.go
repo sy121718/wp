@@ -37,6 +37,13 @@ type ActivateReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 }
 
+// ArticleTemplateCreateReq 是内容模板页「新建文章详情模板」的表单：
+// 只收工程与名称，文档由服务端给出默认文章结构。
+type ArticleTemplateCreateReq struct {
+	ProjectID string `form:"project" binding:"required"`
+	Name      string `form:"name" binding:"required"`
+}
+
 type GetReq struct {
 	ID string `form:"id" binding:"required"`
 }

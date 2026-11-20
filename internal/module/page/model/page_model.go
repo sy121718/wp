@@ -32,6 +32,7 @@ type PageEntity struct {
 	Kind              string          `gorm:"column:kind;not null"`
 	ContentTargetType string          `gorm:"column:content_target_type;not null"`
 	ContentTargetID   *string         `gorm:"column:content_target_id"`
+	SourceArticleID   *string         `gorm:"column:source_article_id"`
 	DraftPath         string          `gorm:"column:draft_path;not null"`
 	ActivePath        *string         `gorm:"column:active_path"`
 	DraftDocument     json.RawMessage `gorm:"column:draft_document;type:jsonb;not null"`
