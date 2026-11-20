@@ -43,6 +43,9 @@ PLAIN_SCRIPTS=(
   check-dto-immutability.sh
   check-template-presentation.sh
   check-static-scans.sh
+  # 第一方浏览器代码的 TS 严格检查：类型在构建期被擦除，写错不会在运行时暴露，
+  # 只能靠源码形态判。CI 需先 npm ci（见 .github/workflows/go-test.yml）。
+  check-ts-typecheck.sh
   # 构建期资产产物（编辑器 bundle、Trix/theme/ui 的 min 版本）必须与源文件一致。
   check-assets-fresh.sh
   check-viewtest.sh
@@ -71,8 +74,7 @@ PLAIN_SCRIPTS=(
   # inventory 3），因为没人跑它。纳管时已把 gin.H 清零。
   check-page-view-dto.sh
   check-component-colors.sh
-  # CSS 前缀成对：Safari 缺前缀时整条声明被静默丢弃，只能静态判据兜住。
-  check-css-prefix.py
+  # CSS 前缀门禁已由 check-static-scans.sh（public/test/architecture）承接：同一判据用 Go 写能直接跑例子自测，不再维护第二份实现。
   # 扫描器判据自己的测试：门禁误判是双向损失（多算 = 合法写法永久挂账，
   # 少算 = 真视图混过去），所以判据本休也得有判据。
   tests/test_page_view_scan.py

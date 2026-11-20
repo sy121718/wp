@@ -19,6 +19,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      # TypeScript 检查工具的依赖必须**显式安装**，不走缓存命中就算：
+      # check-ts-typecheck.sh 在缺 tsc 时直接失败，不用 SKIP 冒充通过。
+      - name: Install frontend toolchain
+        run: npm ci
       - name: Build
         run: go build ./...
       - name: Static checks (no external services)

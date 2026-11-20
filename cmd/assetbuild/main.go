@@ -14,8 +14,10 @@ import (
 	"encoding/base64"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -55,6 +57,31 @@ type generated struct {
 	rel  string
 	data []byte
 }
+
+// tsTree 是一组「TS 源目录 → JS 产物目录」。
+//
+// 源在 embed 目录外（src/ 不进 go:embed、不进 /static），产物回到属主原来的
+// assets/js 位置：复合 FS、内联出口与所有既有引用都无需改逻辑键。
+// key 是打包临时目录里的目录键，与 runtime 的 /static/js 布局一致。
+type tsTree struct {
+	src string
+	out string
+	key string
+}
+
+var tsTrees = []tsTree{
+	{
+		src: "pkg/builder/editor/src/js/editor",
+		out: "pkg/builder/editor/assets/js/editor",
+		key: "js/editor",
+	},
+}
+
+// markerTS 标记「由 .ts 转译而来」的产物。
+//
+// 它与手写 JS 必须可区分：-check 靠它判定哪些产物是自有的、源删了该报陈旧。
+// 普通注释会被 esbuild 在打包时删掉，不会漏进 bundle。
+const markerTS = "// 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。\n"
 
 func main() {
 	check := flag.Bool("check", false, "只校验产物是否与源文件一致，不写文件")
@@ -99,6 +126,15 @@ func main() {
 			fmt.Fprintf(os.Stderr, "✗ 残留预压缩产物：%s（源文件已不可预压缩，运行 go run ./cmd/assetbuild 清理）\n", rel)
 			drift++
 		}
+		// .ts 源已删、转译产物还在：它已经无人认领，却仍会被 /static 与 bundle 读到。
+		orphan, oerr := staleTranspiledJS(root, keepSet(files))
+		if oerr != nil {
+			fail(oerr)
+		}
+		for _, rel := range orphan {
+			fmt.Fprintf(os.Stderr, "✗ 残留转译产物：%s（对应的 .ts 源已删除，运行 go run ./cmd/assetbuild 清理）\n", rel)
+			drift++
+		}
 		if drift > 0 {
 			os.Exit(1)
 		}
@@ -117,6 +153,17 @@ func main() {
 		fmt.Printf("%-72s 已清理（源文件不再可预压缩）\n", rel)
 	}
 
+	orphan, err := staleTranspiledJS(root, keepSet(files))
+	if err != nil {
+		fail(err)
+	}
+	for _, rel := range orphan {
+		if err := os.Remove(filepath.Join(root, rel)); err != nil && !os.IsNotExist(err) {
+			fail(err)
+		}
+		fmt.Printf("%-72s 已清理（对应的 .ts 源已删除）\n", rel)
+	}
+
 	for _, f := range files {
 		path := filepath.Join(root, f.rel)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -130,9 +177,17 @@ func main() {
 }
 
 func buildAll(root string) ([]generated, error) {
-	out := make([]generated, 0, 5)
+	out := make([]generated, 0, 16)
 
-	bundle, err := buildEditorBundle(root)
+	transpiled, overlay, err := buildTranspiledTS(root)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, transpiled...)
+
+	// 打包必须吃本次转译结果：磁盘上的 .js 还是上一版，直接用会让 bundle
+	// 落后一个版本 —— 与预压缩踩过的是同一个坑。
+	bundle, err := buildEditorBundle(root, overlay)
 	if err != nil {
 		return nil, err
 	}
@@ -178,6 +233,108 @@ func buildAll(root string) ([]generated, error) {
 		return nil, err
 	}
 	return append(out, precompressed...), nil
+}
+
+// buildTranspiledTS 把 tsTrees 里的每个 .ts 逐文件转译成同名 .js。
+//
+// 逐文件而不是打包：这些模块在浏览器里由相对路径互相 import，打包会破坏
+// 开发态逐模块调试（/static/js/editor/*.js 是要能单独打开断点的）。
+// 类型在转译时被擦除，不产生运行时开销；同一输入两次输出字节相同。
+//
+// 第二个返回值是「构建期覆盖层」：逻辑键 → 本次转译出的 JS 字节。
+// 同一次运行的后续步骤（打包）必须读它，不能回头读磁盘上的旧产物。
+func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
+	var out []generated
+	overlay := map[string][]byte{}
+	for _, tree := range tsTrees {
+		srcBase := filepath.Join(root, tree.src)
+		if _, err := os.Stat(srcBase); err != nil {
+			continue
+		}
+		err := filepath.WalkDir(srcBase, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(d.Name(), ".ts") || strings.HasSuffix(d.Name(), ".d.ts") {
+				return nil
+			}
+			rel, rerr := filepath.Rel(srcBase, p)
+			if rerr != nil {
+				return rerr
+			}
+			raw, rerr := os.ReadFile(p)
+			if rerr != nil {
+				return fmt.Errorf("读取 %s: %w", p, rerr)
+			}
+			res := api.Transform(string(raw), api.TransformOptions{
+				Loader:     api.LoaderTS,
+				Format:     api.FormatESModule,
+				Target:     api.ES2022,
+				Charset:    api.CharsetUTF8,
+				Sourcemap:  api.SourceMapNone,
+				Sourcefile: filepath.ToSlash(filepath.Join(tree.key, rel)),
+				// 浏览器直接加载这份产物：不允许注释/调试信息混进来。
+				LegalComments: api.LegalCommentsNone,
+			})
+			if len(res.Errors) > 0 {
+				return fmt.Errorf("转译 %s: %s", p, res.Errors[0].Text)
+			}
+			relOut := filepath.Join(tree.out, strings.TrimSuffix(rel, ".ts")+".js")
+			relOut = filepath.ToSlash(relOut)
+			data := append([]byte(markerTS), res.Code...)
+			out = append(out, generated{rel: relOut, data: data})
+			// 打包侧的临时目录按 /static 逻辑键布局，键去掉属主前缀。
+			overlay[path.Join(tree.key, strings.TrimSuffix(rel, ".ts")+".js")] = res.Code
+			return nil
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].rel < out[j].rel })
+	return out, overlay, nil
+}
+
+// staleTranspiledJS 返回本工具生成、但已无对应 .ts 源的产物。
+//
+// 判定靠首行 markerTS，不靠「.js 是否在 tsTrees 下」：同目录里还有手写 JS
+// （methods/* 尚未迁移），按目录删会连手写文件一起删掉。
+func staleTranspiledJS(root string, keep map[string]bool) (stale []string, err error) {
+	for _, tree := range tsTrees {
+		base := filepath.Join(root, tree.out)
+		if _, serr := os.Stat(base); serr != nil {
+			continue
+		}
+		werr := filepath.WalkDir(base, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".js") {
+				return err
+			}
+			rel, rerr := filepath.Rel(root, p)
+			if rerr != nil {
+				return rerr
+			}
+			rel = filepath.ToSlash(rel)
+			if keep[rel] {
+				return nil
+			}
+			head := make([]byte, len(markerTS))
+			f, oerr := os.Open(p)
+			if oerr != nil {
+				return oerr
+			}
+			defer f.Close()
+			n, _ := io.ReadFull(f, head)
+			if string(head[:n]) == markerTS {
+				stale = append(stale, rel)
+			}
+			return nil
+		})
+		if werr != nil {
+			return nil, fmt.Errorf("遍历转译产物 %s: %w", tree.out, werr)
+		}
+	}
+	sort.Strings(stale)
+	return stale, nil
 }
 
 // buildPrecompressed 为 /static 的可压缩资产生成确定性 .gz。
@@ -329,8 +486,8 @@ func extractInlineSourcemap(out []byte) (js, m []byte, ok bool) {
 
 // buildEditorBundle 把应用宿主与编辑器工具两个源树合并到临时目录后打包。
 // 运行时两条源由复合 FS 拼成 /static/js/{editor-app,editor}/，构建期用同一布局即可。
-func buildEditorBundle(root string) ([]byte, error) {
-	res := editorBuild(root, api.SourceMapNone)
+func buildEditorBundle(root string, overlay map[string][]byte) ([]byte, error) {
+	res := editorBuild(root, api.SourceMapNone, overlay)
 	if len(res.Errors) > 0 {
 		for _, e := range res.Errors {
 			fmt.Fprintf(os.Stderr, "esbuild: %s\n", e.Text)
@@ -349,7 +506,13 @@ func buildEditorBundle(root string) ([]byte, error) {
 // 而这里为了确定性一直用内存产出。map 里的 source 以临时目录为基准，只用于在
 // 浏览器里看到原始文件与行号，不承诺跨机器可复现。
 func buildEditorSourcemap(root string) (string, error) {
-	res := editorBuild(root, api.SourceMapInline)
+	// sourcemap 只用于本地调试，转译覆盖层在这里不重要：调用方已先跑过一次
+	// 完整生成，磁盘上的 .js 就是本次结果。
+	_, overlay, err := buildTranspiledTS(root)
+	if err != nil {
+		return "", err
+	}
+	res := editorBuild(root, api.SourceMapInline, overlay)
 	if len(res.Errors) > 0 {
 		for _, e := range res.Errors {
 			fmt.Fprintf(os.Stderr, "esbuild: %s\n", e.Text)
@@ -375,7 +538,10 @@ func buildEditorSourcemap(root string) (string, error) {
 }
 
 // editorBuild 把两棵源树合并到临时目录后打包；sourcemap 只在本地调试时开启。
-func editorBuild(root string, sourcemap api.SourceMap) api.BuildResult {
+//
+// overlay 是本次转译产出的 JS（逻辑键 → 字节），在复制之后覆盖临时目录里的同名
+// 文件：磁盘上那份是上一版的产物，直接打进去会让 bundle 落后一个版本。
+func editorBuild(root string, sourcemap api.SourceMap, overlay map[string][]byte) api.BuildResult {
 	tmp, err := os.MkdirTemp("", "assetbuild-editor-*")
 	if err != nil {
 		return api.BuildResult{Errors: []api.Message{{Text: err.Error()}}}
@@ -388,6 +554,15 @@ func editorBuild(root string, sourcemap api.SourceMap) api.BuildResult {
 	}
 	for _, t := range trees {
 		if err := copyTree(t.from, t.to); err != nil {
+			return api.BuildResult{Errors: []api.Message{{Text: err.Error()}}}
+		}
+	}
+	for key, data := range overlay {
+		target := filepath.Join(tmp, filepath.FromSlash(key))
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return api.BuildResult{Errors: []api.Message{{Text: err.Error()}}}
+		}
+		if err := os.WriteFile(target, data, 0o644); err != nil {
 			return api.BuildResult{Errors: []api.Message{{Text: err.Error()}}}
 		}
 	}

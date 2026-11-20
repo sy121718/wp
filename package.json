@@ -1,0 +1,11 @@
+{
+  "name": "go-wp",
+  "private": true,
+  "description": "第一方浏览器代码的 TypeScript 类型检查入口。仅开发与 CI 使用，服务进程不依赖。",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
