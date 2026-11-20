@@ -126,6 +126,18 @@ func migratedPairs(root, only string) ([]pair, error) {
 					return nil
 				}
 			}
+			// 打包入口是多对一：逐文件转译保留 import，而产物是内联后的单文件，
+			// 两者天然不同。这类入口的等价性由打包产物本身的行为测试守。
+			bundled := false
+			for _, name := range tree.BundleFiles {
+				if filepath.ToSlash(rel) == name {
+					bundled = true
+					break
+				}
+			}
+			if bundled {
+				return nil
+			}
 			tsRel, rerr := filepath.Rel(root, p)
 			if rerr != nil {
 				return rerr
