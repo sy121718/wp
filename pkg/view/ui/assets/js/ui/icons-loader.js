@@ -1,62 +1,54 @@
-/* ui/icons-loader.js — 图标库按需加载的唯一入口。
- *
- * /static/js/icons.js 是约 749KB 的图标数据表，只有图标消费者才需要。
- * 所有控件与编辑器模块统一调用 WBUI.ensureIcons()：
- *   · 首次真实需求才注入脚本；并发调用共享同一个 Promise；
- *   · 失败后清空 Promise，下一次需求会重试；
- *   · 成功后广播 wb:icons-ready，供无法 await 的旧调用点补渲染。
- */
-(function (global) {
-    'use strict';
-
-    var WBUI = global.WBUI || (global.WBUI = {});
-    global.WBUI = WBUI;
-
-    // 0=未开始 1=加载中 2=就绪 3=失败
-    var state = 0;
-    var pending = null;
-
-    function iconsReady() {
-        return !!(global.WPIcons && global.WPIcons.picker);
+// 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+(function(global) {
+  "use strict";
+  var WBUI = global.WBUI || (global.WBUI = {});
+  global.WBUI = WBUI;
+  var state = 0;
+  var pending = null;
+  function iconsReady() {
+    return !!(global.WPIcons && global.WPIcons.picker);
+  }
+  function ensureIcons() {
+    if (iconsReady()) {
+      state = 2;
+      return Promise.resolve(global.WPIcons);
     }
-
-    function ensureIcons() {
-        if (iconsReady()) {
-            state = 2;
-            return Promise.resolve(global.WPIcons);
+    if (pending) {
+      return pending;
+    }
+    state = 1;
+    pending = new Promise(function(resolve, reject) {
+      var script = document.createElement("script");
+      script.src = "/static/js/icons.js";
+      script.async = true;
+      script.onload = function() {
+        if (!iconsReady()) {
+          state = 3;
+          pending = null;
+          reject(new Error("图标库加载完成但缺少 WPIcons.picker"));
+          return;
         }
-        if (pending) { return pending; }
-        state = 1;
-        pending = new Promise(function (resolve, reject) {
-            var script = document.createElement('script');
-            script.src = '/static/js/icons.js';
-            script.async = true;
-            script.onload = function () {
-                if (!iconsReady()) {
-                    state = 3;
-                    pending = null;
-                    reject(new Error('图标库加载完成但缺少 WPIcons.picker'));
-                    return;
-                }
-                state = 2;
-                resolve(global.WPIcons);
-                try {
-                    document.dispatchEvent(new CustomEvent('wb:icons-ready'));
-                } catch (e) { /* 事件失败不影响已就绪的图标库 */ }
-            };
-            script.onerror = function () {
-                state = 3;
-                pending = null;
-                reject(new Error('图标库加载失败'));
-            };
-            document.head.appendChild(script);
-        });
-        return pending;
-    }
-
-    WBUI.ensureIcons = ensureIcons;
-    WBUI.iconsReady = iconsReady;
-    Object.defineProperty(WBUI, 'iconsState', {
-        get: function () { return state; }
+        state = 2;
+        resolve(global.WPIcons);
+        try {
+          document.dispatchEvent(new CustomEvent("wb:icons-ready"));
+        } catch (e) {
+        }
+      };
+      script.onerror = function() {
+        state = 3;
+        pending = null;
+        reject(new Error("图标库加载失败"));
+      };
+      document.head.appendChild(script);
     });
+    return pending;
+  }
+  WBUI.ensureIcons = ensureIcons;
+  WBUI.iconsReady = iconsReady;
+  Object.defineProperty(WBUI, "iconsState", {
+    get: function() {
+      return state;
+    }
+  });
 })(window);

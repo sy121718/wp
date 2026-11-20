@@ -68,8 +68,8 @@ func runCanvasAlignProbe(t *testing.T) (p canvasAlignProbe) {
 	if err != nil {
 		t.Skip("未找到 node，跳过画布对齐契约测试")
 	}
-	out, err := exec.Command(nodeBin, "--input-type=module", "--eval",
-		fmt.Sprintf(canvasAlignProbeScript, urls[0], urls[1], urls[2], urls[3])).CombinedOutput()
+	out, err := runNodeProbe(t, nodeBin, "--input-type=module", "--eval",
+		fmt.Sprintf(canvasAlignProbeScript, urls[0], urls[1], urls[2], urls[3]))
 	if err != nil {
 		t.Fatalf("node 求值画布路径失败: %v\n%s", err, out)
 	}

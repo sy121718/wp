@@ -65,8 +65,23 @@ func assembleEnhance(hit []bool, blocks []enhanceBlock, src string) string {
 	return sb.String()
 }
 
+// onReadyMarkers 是启动段的锚点写法。
+//
+// 两个都认是必需的：源码由 TypeScript 转译而来，转译器会把 `function () {`
+// 压成 `function() {`。只认一种写法时，这个裁剪会**静默失效** ——
+// head/tail 切不开，页面上就会注入全部增强函数，包括当前页面用不到的那些。
+var onReadyMarkers = []string{
+	"onReady(function () {", // 手写的经典写法
+	"onReady(function() {",  // esbuild 转译后的写法
+}
+
 func splitEnhance(src string) (head, tail string) {
-	idx := strings.Index(src, "onReady(function () {")
+	idx := -1
+	for _, marker := range onReadyMarkers {
+		if at := strings.Index(src, marker); at >= 0 && (idx < 0 || at < idx) {
+			idx = at
+		}
+	}
 	if idx < 0 {
 		return src, ""
 	}

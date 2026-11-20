@@ -9,8 +9,20 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "types": []
+    "types": [],
+    "rootDirs": [
+      "pkg/view/ui/src/js",
+      "pkg/builder/editor/src/js",
+      "internal/templates/src/js"
+    ]
   },
-  "include": ["pkg/builder/editor/src/js/**/*.ts"],
+  "include": [
+    "pkg/view/ui/src/js/**/*.ts",
+    "pkg/builder/editor/src/js/**/*.ts",
+    "internal/templates/src/js/**/*.ts",
+    "pkg/builder/components/**/*.ts",
+    "internal/builder/extensions/**/*.ts",
+    "internal/module/workbench/inbound/http/scripts/**/*.ts"
+  ],
   "exclude": ["**/node_modules/**"]
 }

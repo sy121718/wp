@@ -28,6 +28,7 @@ import (
 	"github.com/tdewolff/minify/v2/js"
 
 	"go_wp/pkg/publish"
+	"go_wp/pkg/staticasset"
 )
 
 // staticRoots 是 /static 复合资产的源树；预压缩覆盖的正是这一份。
@@ -56,25 +57,6 @@ const (
 type generated struct {
 	rel  string
 	data []byte
-}
-
-// tsTree 是一组「TS 源目录 → JS 产物目录」。
-//
-// 源在 embed 目录外（src/ 不进 go:embed、不进 /static），产物回到属主原来的
-// assets/js 位置：复合 FS、内联出口与所有既有引用都无需改逻辑键。
-// key 是打包临时目录里的目录键，与 runtime 的 /static/js 布局一致。
-type tsTree struct {
-	src string
-	out string
-	key string
-}
-
-var tsTrees = []tsTree{
-	{
-		src: "pkg/builder/editor/src/js/editor",
-		out: "pkg/builder/editor/assets/js/editor",
-		key: "js/editor",
-	},
 }
 
 // markerTS 标记「由 .ts 转译而来」的产物。
@@ -246,8 +228,8 @@ func buildAll(root string) ([]generated, error) {
 func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 	var out []generated
 	overlay := map[string][]byte{}
-	for _, tree := range tsTrees {
-		srcBase := filepath.Join(root, tree.src)
+	for _, tree := range staticasset.Trees {
+		srcBase := filepath.Join(root, tree.Src)
 		if _, err := os.Stat(srcBase); err != nil {
 			continue
 		}
@@ -262,6 +244,11 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 			if rerr != nil {
 				return rerr
 			}
+			for _, skip := range tree.Exclude {
+				if strings.HasPrefix(filepath.ToSlash(rel), skip+"/") {
+					return nil
+				}
+			}
 			raw, rerr := os.ReadFile(p)
 			if rerr != nil {
 				return fmt.Errorf("读取 %s: %w", p, rerr)
@@ -272,19 +259,19 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 				Target:     api.ES2022,
 				Charset:    api.CharsetUTF8,
 				Sourcemap:  api.SourceMapNone,
-				Sourcefile: filepath.ToSlash(filepath.Join(tree.key, rel)),
+				Sourcefile: filepath.ToSlash(filepath.Join(tree.Key, rel)),
 				// 浏览器直接加载这份产物：不允许注释/调试信息混进来。
 				LegalComments: api.LegalCommentsNone,
 			})
 			if len(res.Errors) > 0 {
 				return fmt.Errorf("转译 %s: %s", p, res.Errors[0].Text)
 			}
-			relOut := filepath.Join(tree.out, strings.TrimSuffix(rel, ".ts")+".js")
+			relOut := filepath.Join(tree.Out, strings.TrimSuffix(rel, ".ts")+".js")
 			relOut = filepath.ToSlash(relOut)
 			data := append([]byte(markerTS), res.Code...)
 			out = append(out, generated{rel: relOut, data: data})
 			// 打包侧的临时目录按 /static 逻辑键布局，键去掉属主前缀。
-			overlay[path.Join(tree.key, strings.TrimSuffix(rel, ".ts")+".js")] = res.Code
+			overlay[path.Join(tree.Key, strings.TrimSuffix(rel, ".ts")+".js")] = res.Code
 			return nil
 		})
 		if err != nil {
@@ -300,8 +287,8 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 // 判定靠首行 markerTS，不靠「.js 是否在 tsTrees 下」：同目录里还有手写 JS
 // （methods/* 尚未迁移），按目录删会连手写文件一起删掉。
 func staleTranspiledJS(root string, keep map[string]bool) (stale []string, err error) {
-	for _, tree := range tsTrees {
-		base := filepath.Join(root, tree.out)
+	for _, tree := range staticasset.Trees {
+		base := filepath.Join(root, tree.Out)
 		if _, serr := os.Stat(base); serr != nil {
 			continue
 		}
@@ -330,7 +317,7 @@ func staleTranspiledJS(root string, keep map[string]bool) (stale []string, err e
 			return nil
 		})
 		if werr != nil {
-			return nil, fmt.Errorf("遍历转译产物 %s: %w", tree.out, werr)
+			return nil, fmt.Errorf("遍历转译产物 %s: %w", tree.Out, werr)
 		}
 	}
 	sort.Strings(stale)

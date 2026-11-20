@@ -1,0 +1,100 @@
+// Package staticasset 描述 /static 复合资产里哪些文件由 TypeScript 转译而来。
+//
+// 这张表有两个消费者，必须是同一份：
+//
+//	cmd/assetbuild        按它把 .ts 转译回 .js 产物
+//	各包的门禁测试        按它把「逻辑键」映射回 .ts 源码
+//
+// 为什么测试要读源码：产物是 esbuild 重新排版过的（引号统一、语句换行），
+// 断言源码字符串的门禁在产物上会成片误报。任务书的判据是「检查作者代码的门禁
+// 读 TS，检查发布行为的门禁读 JS」—— 后者读 AssetFile（产物），前者读这里。
+//
+// 本包只装路径映射，不读文件、不依赖 embed，因此 pkg 与 internal 都能引用。
+package staticasset
+
+import (
+	"path"
+	"strings"
+)
+
+// Tree 是一组「TS 源目录 → JS 产物目录」。
+//
+// Src 与 Out 都是仓库相对路径；Key 是该树在 /static 下的逻辑前缀
+// （与打包临时目录的布局一致）。Exclude 是本树下不归它管的子目录，
+// 用相对 Src 的路径表示：源码里同源嵌套、产物却属于不同装载单元时用它分开。
+type Tree struct {
+	Src     string
+	Out     string
+	Key     string
+	Exclude []string
+}
+
+// Trees 是全部转译树。增删属主只改这里，assetbuild 与门禁自动跟随。
+var Trees = []Tree{
+	{
+		Src: "pkg/builder/editor/src/js/editor",
+		Out: "pkg/builder/editor/assets/js/editor",
+		Key: "js/editor",
+	},
+	{
+		Src: "pkg/view/ui/src/js/ui",
+		Out: "pkg/view/ui/assets/js/ui",
+		Key: "js/ui",
+	},
+	{
+		Src: "internal/templates/src/js/editor-app",
+		Out: "internal/templates/static/js/editor-app",
+		Key: "js/editor-app",
+	},
+	{
+		Src:     "internal/templates/src/js",
+		Out:     "internal/templates/static/js",
+		Key:     "js",
+		Exclude: []string{"editor-app"},
+	},
+
+	// 以下三组是「源与产物同目录」：它们不进 /static，而是各自被 go:embed
+	// 读成字符串、在构建期内联进发布产物。embed 指令写的是精确文件名
+	// （`//go:embed enhance.js`），因此同目录下的 .ts 不会被 embed 进去 ——
+	// 不走 `all:` 也就不需要把源搬出去。
+	//
+	// Key 只用于编辑器打包的覆盖层，这三组不参与打包，取值不会与 /static 撞键。
+	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components"},
+	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions"},
+	{
+		Src: "internal/module/workbench/inbound/http/scripts",
+		Out: "internal/module/workbench/inbound/http/scripts",
+		Key: "inline/workbench-scripts",
+	},
+}
+
+// SourceOf 把一个 /static 逻辑键（如 "js/admin.js"）映射回它的 TS 源仓库路径。
+//
+// 逻辑键不在任何转译树下（手写资产、vendor、生成的契约）时返回 ok=false ——
+// 调用方应当退回读产物本身。
+func SourceOf(logicalKey string) (repoRel string, ok bool) {
+	logicalKey = path.Clean(strings.TrimPrefix(logicalKey, "/"))
+	for _, tree := range Trees {
+		if !strings.HasPrefix(logicalKey, tree.Key+"/") {
+			continue
+		}
+		rel := strings.TrimPrefix(logicalKey, tree.Key+"/")
+		if excluded(tree, rel) {
+			return "", false
+		}
+		if !strings.HasSuffix(rel, ".js") {
+			return "", false
+		}
+		return path.Join(tree.Src, strings.TrimSuffix(rel, ".js")+".ts"), true
+	}
+	return "", false
+}
+
+func excluded(tree Tree, rel string) bool {
+	for _, skip := range tree.Exclude {
+		if strings.HasPrefix(rel, skip+"/") {
+			return true
+		}
+	}
+	return false
+}

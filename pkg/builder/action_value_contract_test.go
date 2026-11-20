@@ -85,7 +85,7 @@ func runActionValueProbe(t *testing.T, actions []string) actionValueProbe {
 	}
 	url := "file://" + filepath.ToSlash(abs)
 	script := fmt.Sprintf(actionValueProbeScript, url, string(actionsJSON))
-	out, err := exec.Command(nodeBin, "--input-type=module", "--eval", script).CombinedOutput()
+	out, err := runNodeProbe(t, nodeBin, "--input-type=module", "--eval", script)
 	if err != nil {
 		t.Fatalf("node 求值 wbActionValue 失败: %v\n%s", err, out)
 	}

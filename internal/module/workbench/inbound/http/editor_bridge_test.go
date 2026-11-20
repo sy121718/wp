@@ -11,6 +11,24 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+// editorBridgeAuthorSource 取桥接脚本的**作者代码**文本。
+//
+// 为什么读 .ts 而不是 embed 的产物：产物是 esbuild 重新排版的（单引号统一成
+// 双引号、语句换行），对作者写法的断言在产物上会成片误报。判据按任务书分两类：
+// 检查作者代码的门禁读 TS，检查发布行为的门禁读 JS/HTTP。
+//
+// 读不到 .ts 时退回产物：这样在只拿到构建产物的环境里，断言至少还会执行，
+// 不会静默通过。
+func editorBridgeAuthorSource(t *testing.T) string {
+	t.Helper()
+	tsPath := filepath.Join("scripts", "editor_bridge.ts")
+	data, err := os.ReadFile(tsPath)
+	if err != nil {
+		return editorBridgeJSSource
+	}
+	return string(data)
+}
+
 func TestEditorBridgeStripsNodeClassPrefixByLength(t *testing.T) {
 	prefix := strings.TrimSuffix(core.NodeClass("x"), "x")
 	if prefix != "sky-c-" {
@@ -19,14 +37,15 @@ func TestEditorBridgeStripsNodeClassPrefixByLength(t *testing.T) {
 	if got := len(prefix); got != 6 {
 		t.Fatalf("前缀长度 %d（预期 6）：写死数字的还原逻辑会重新踩坑", got)
 	}
-	if strings.Contains(editorBridgeJSSource, "cls.slice(5)") {
-		t.Fatal("editorBridgeJSSource 里仍有写死的 cls.slice(5)：'sky-c-' 是 6 个字符，会还原出带前导 '-' 的 id")
+	src := editorBridgeAuthorSource(t)
+	if strings.Contains(src, "cls.slice(5)") {
+		t.Fatal("桥接源码里仍有写死的 cls.slice(5)：'sky-c-' 是 6 个字符，会还原出带前导 '-' 的 id")
 	}
-	if !strings.Contains(editorBridgeJSSource, "cls.slice(WB_SKY_PREFIX.length)") {
-		t.Fatal("editorBridgeJSSource 未按 WB_SKY_PREFIX.length 截断节点类名")
+	if !strings.Contains(src, "cls.slice(WB_SKY_PREFIX.length)") {
+		t.Fatal("桥接源码未按 WB_SKY_PREFIX.length 截断节点类名")
 	}
-	if !strings.Contains(editorBridgeJSSource, "var WB_SKY_PREFIX = 'sky-c-'") {
-		t.Fatal("editorBridgeJSSource 未声明 WB_SKY_PREFIX（前缀真源）")
+	if !strings.Contains(src, "var WB_SKY_PREFIX = 'sky-c-'") {
+		t.Fatal("桥接源码未声明 WB_SKY_PREFIX（前缀真源）")
 	}
 }
 

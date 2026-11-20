@@ -1,0 +1,296 @@
+import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
+import type { EditorHost } from '../../../../../pkg/builder/editor/src/js/editor/core.js';
+
+/** 宿主依赖：应用在启动时显式传入，工具不猜。 */
+export interface EditorHostDeps {
+    meta?: EditorMeta;
+    request: (url: string, body: unknown) => Promise<Record<string, unknown>>;
+    csrfHeaders: (extra?: Record<string, string>) => Record<string, string>;
+    normalizeMedia?: (value: unknown) => string;
+    openBusinessPreset: (wb: EditorInstance, preset: BusinessPreset) => void;
+    csrfToken?: () => string;
+    currentDoc?: () => { settings?: { structure?: Record<string, string> } } | null;
+}
+
+/** 保存请求体的键值对：键名由后端的 saveBody 描述决定，值是任意 JSON。 */
+type SaveBody = Record<string, unknown>;
+
+// editor-app/host.js — 应用宿主适配器：端点、权限、业务面板与保存/发布宿主操作。
+// 纯工厂，无模块副作用：应用在启动时把依赖显式传入，Node 测试可直接求值。
+export function createEditorHost(deps: EditorHostDeps): EditorHost {
+    var meta: EditorMeta = deps.meta || { pageId: '', version: 0 };
+    var request = deps.request;
+    var csrfHeaders = deps.csrfHeaders;
+    var normalizeMedia = deps.normalizeMedia || function (v: unknown) { return String(v == null ? '' : v); };
+    var openBusinessPreset = deps.openBusinessPreset;
+
+    function requestPreviewURL(path: string, state: string | null | undefined): string {
+        var url = new URL(path, window.location.href);
+        if (state && state !== 'default') url.searchParams.set('previewState', state);
+        else url.searchParams.delete('previewState');
+        return url.pathname + url.search;
+    }
+
+    // saveBody 按后端声明的字段映射组装请求体。
+    //
+    // 键名**只**来自 meta.target.saveBody（真源是 Go 的 TargetSaveBody），
+    // 这里不猜任何字段：改映射就改那一份，两侧同步由契约类型约束。
+    function saveBody(wb: EditorInstance, savedDocument: string): SaveBody {
+        var spec = (meta.target && meta.target.saveBody) || ({} as EditorMeta['target'] extends infer T ? T extends { saveBody: infer S } ? S : never : never);
+        var body: SaveBody = {};
+        body[spec.idKey || 'id'] = meta.pageId;
+        body[spec.documentKey || 'draftDocument'] = JSON.parse(savedDocument);
+        if (spec.versionKey || !meta.target) body[spec.versionKey || 'expectedVersion'] = wb.draftVersion;
+        if (spec.pathKey && meta.draftPath !== undefined) body[spec.pathKey] = meta.draftPath;
+        if (!meta.target) body.draftPath = meta.draftPath;
+        Object.keys(spec.extras || {}).forEach(function (key: string) {
+            var from = (spec.extras as Record<string, string>)[key];
+            var value = (meta as unknown as Record<string, unknown>)[from];
+            if (value !== undefined) body[key] = value;
+        });
+        return body;
+    }
+
+    function safeReturnURL(): string {
+        var path = String(meta.returnUrl || '').trim();
+        if (!path || path.length > 512 || path[0] !== '/' || path.indexOf('//') !== -1 || /[\\\x00-\x1f\x7f]/.test(path)) return '';
+        var target = new URL(path, window.location.href);
+        return target.origin === window.location.origin ? target.href : '';
+    }
+
+    function previewRequestURL(path: string, state: string | null | undefined): string {
+        return requestPreviewURL(path, state);
+    }
+
+    var host = {
+        csrfHeaders: csrfHeaders,
+        normalizeAssetURL: normalizeMedia,
+        blocks: function () { return meta.blocks || []; },
+        presets: function () { return meta.presets || []; },
+        presetIdentity: function (preset: BusinessPreset) {
+            return preset.presetKey ? 'business:' + preset.presetKey + '@' + preset.presetVersion : preset.id;
+        },
+        openBusinessPreset: function (wb: EditorInstance, preset: BusinessPreset) { return openBusinessPreset(wb, preset); },
+        cloneBlock: function (block: BlockSummary) {
+            return request('/api/block/clone', { id: block.id }).then(function (data: Record<string, unknown>) {
+                var doc = data && (data.document as { root?: unknown[] } | undefined);
+                return doc && doc.root ? doc.root : [];
+            });
+        },
+        structureSlots: function (): Array<{ label: string; id: string; name: string }> {
+            var current = (deps.currentDoc ? deps.currentDoc() : null) || { settings: {} };
+            var struct: Record<string, string> = (current.settings && current.settings.structure) || {};
+            var themeStruct = (meta.themeSettings || {}) as Record<string, string>;
+            var slots: Array<{ label: string; key: string; kind: string }> = [
+                { label: '页眉', key: 'headerBlockId', kind: 'header' },
+                { label: '页脚', key: 'footerBlockId', kind: 'footer' }
+            ];
+            var out: Array<{ label: string; id: string; name: string }> = [];
+            slots.forEach(function (s: { label: string; key: string; kind: string }) {
+                var id = struct[s.key] || themeStruct[s.key] || '';
+                if (!id) return;
+                var blk = (meta.blocks || []).find(function (b: BlockSummary) { return b.id === id; });
+                var shown = String(id);
+                out.push({ label: s.label, id: shown, name: blk ? blk.name : shown.slice(0, 8) + '…' });
+            });
+            return out;
+        },
+        openBlockEditor: function (id: string) { window.open('/workbench?block=' + encodeURIComponent(id), '_blank'); },
+        slotFacts: function (_wb: EditorInstance, slot: { slot: string; ref: string; refKind?: string; degradable?: boolean }) {
+            var labels: Record<string, string> = { header: '页眉', footer: '页脚', announcement: '公告条' };
+            var label = labels[slot.slot] || slot.slot;
+            var refName = '';
+            (meta.blocks || []).forEach(function (b: BlockSummary) { if (b.id === slot.ref) refName = b.name; });
+            var isTemplate = slot.refKind === 'template';
+            return {
+                label: label, ref: slot.ref, refName: refName, degradable: !!slot.degradable,
+                editURL: (isTemplate ? '/workbench?template=' : '/workbench?block=') + encodeURIComponent(slot.ref) +
+                    '&returnUrl=' + encodeURIComponent(location.pathname + location.search),
+                editLabel: isTemplate ? '结构模板' : '全局块'
+            };
+        },
+        fetchInspector: function (wb: EditorInstance, node: { id: string }) {
+            var body = new URLSearchParams();
+            body.set('nodeId', node.id);
+            body.set('document', JSON.stringify(wb.doc));
+            body.set('tab', '');
+            if (meta.projectId) body.set('projectId', meta.projectId);
+            return fetch('/workbench/inspector', {
+                method: 'POST', credentials: 'same-origin',
+                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+                body: body.toString()
+            }).then(function (r: Response) { if (!r.ok) throw new Error('面板请求失败'); return r.text(); });
+        },
+        fetchOutline: function (wb: EditorInstance) {
+            var body = new URLSearchParams();
+            body.set('document', JSON.stringify(wb.doc));
+            body.set('selectedId', wb.selectedId || '');
+            body.set('filter', wb.filter || '');
+            return fetch('/workbench/outline', {
+                method: 'POST', credentials: 'same-origin',
+                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+                body: body.toString()
+            }).then(function (r: Response) { if (!r.ok) throw new Error('outline'); return r.text(); });
+        },
+        createNavigation: function (_wb: EditorInstance, item: { title: string; path: string; kind: string }) {
+            if (!meta.projectId) return Promise.reject(new Error('当前文档没有站点工程上下文，无法新建菜单项。'));
+            var body = new URLSearchParams();
+            body.set('projectId', meta.projectId);
+            body.set('title', item.title);
+            body.set('path', item.path);
+            body.set('kind', item.kind);
+            return fetch('/workbench/navigation/create', {
+                method: 'POST', credentials: 'same-origin',
+                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+                body: body.toString()
+            }).then(function (r: Response) { return r.json(); }).then(function (j: { code?: number; message?: string; data?: unknown }) {
+                if (!j || (j.code && j.code >= 400) || !j.data) throw new Error((j && j.message) || '新建失败，请稍后重试。');
+                return j.data;
+            });
+        },
+        uploadURL: '/api/media/upload',
+        collections: function (): Promise<unknown[]> {
+            return fetch('/api/content/collections', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                .then(function (r: Response) { return r.json(); })
+                .then(function (j: { data?: { collections?: unknown[] } }) { return (j && j.data && j.data.collections) || []; });
+        },
+        loadActionTargets: function (_wb: EditorInstance, lang: string) {
+            var query = new URLSearchParams({ projectId: meta.projectId || '', lang: lang, actionTargetsOnly: 'true' });
+            function read(path: string): Promise<Array<Record<string, unknown>>> {
+                return fetch(path + '?' + query.toString(), { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
+                    .then(function (response: Response) {
+                        return response.json().then(function (body: { code?: number; message?: string; data?: Array<Record<string, unknown>> }) {
+                            if (!response.ok || !body || (body.code !== 0 && body.code !== 200)) throw new Error((body && body.message) || '目标读取失败，请重试');
+                            return body.data || [];
+                        });
+                    });
+            }
+            return Promise.allSettled([read('/api/page/list'), read('/api/presentation/list')]).then(function (results) {
+                var failures = results.filter(function (r) { return r.status === 'rejected'; });
+                if (failures.length === results.length) throw (failures[0] as PromiseRejectedResult).reason;
+                var data = results.map(function (r) { return r.status === 'fulfilled' ? r.value : []; });
+                function published(rows: Array<Record<string, unknown>>, kind: string) {
+                    return (rows || []).flatMap(function (row: Record<string, unknown>) {
+                        if (!row || row.projectId !== meta.projectId) return [];
+                        var publication = ((row.publications || []) as Array<Record<string, unknown>>).find(function (pub: Record<string, unknown>) {
+                            return pub.lang === lang && pub.artifactId && pub.artifactHash && pub.activePath;
+                        });
+                        return publication ? [{ kind: kind, id: row.id, label: publication.activePath }] : [];
+                    });
+                }
+                return { targets: published(data[0], 'page').concat(published(data[1], 'presentation')), failures: failures.length };
+            });
+        },
+        save: function (wb: EditorInstance, savedDocument: string) {
+            var target = meta.target;
+            var url: string = (target && target.save && target.save.path) || '';
+            if (!url) throw new Error('编辑器未提供保存端点');
+            var body = saveBody(wb, savedDocument);
+            return request(url, body).catch(function (error: { status?: number; message?: string }): Promise<Record<string, unknown>> {
+                if (error.status === 409 && target && target.type === 'instance' &&
+                    window.confirm(error.message || '这次改动会让本商品转为独立文档，继续？')) {
+                    body['confirmDetach'] = true;
+                    return request(url, body);
+                }
+                throw error;
+            });
+        },
+        afterSave: function (wb: EditorInstance, savedDocument: string) {
+            if (!meta.target || meta.target.type !== 'block' || savedDocument !== JSON.stringify(wb.doc)) return;
+            var href = safeReturnURL();
+            if (href) window.location.assign(href);
+        },
+        onSaved: function (_wb: EditorInstance, data: Record<string, unknown>) {
+            if (data && data['renderMode'] && data['renderMode'] !== meta.renderMode) {
+                meta.renderMode = String(data['renderMode']);
+                var badge = document.getElementById('wb-instance-mode');
+                if (badge) badge.textContent = '独立文档（只影响这个商品）';
+            }
+        },
+        publish: function (wb: EditorInstance): Promise<boolean> {
+            var savedDocument = JSON.stringify(wb.doc);
+            wb.busy = true;
+            wb.notice = '';
+            wb.renderUI();
+            return wb.persistDraft(savedDocument).then(function (data) {
+                wb.afterSave(data, savedDocument);
+                return request('/api/page/build', { id: meta.pageId, expectedVersion: wb.draftVersion });
+            }).then(function () {
+                return request('/api/page/publish', { id: meta.pageId });
+            }).then(function () {
+                wb.setNotice(wb.saveState === 'dirty' ? '已发布保存时的版本；后续修改尚未保存。' : '页面已发布');
+                return true;
+            }).catch(function (error) {
+                wb.saveState = 'error';
+                wb.setNotice(error.message || '发布失败，请重试。');
+                return false;
+            }).finally(function () {
+                wb.busy = false;
+                wb.renderUI();
+            });
+        },
+        confirmPublish: function (wb: EditorInstance, run: () => void) {
+            if (meta.saveBase === 'block' || meta.saveBase === 'template') return wb.saveDraft();
+            window.WBUI.confirm('将保存当前草稿并构建发布，确认？', run, { title: '发布页面', ok: '保存并发布' });
+        },
+        submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement) {
+            var form = document.getElementById('wb-preview-form') as HTMLFormElement | null;
+            if (!form) {
+                form = document.createElement('form');
+                form.id = 'wb-preview-form';
+                form.method = 'POST';
+                form.target = frame.name || 'wb-canvas';
+                form.style.display = 'none';
+                ['id', 'expectedVersion', 'draftDocument', 'csrf_token', 'projectId', 'instance', 'entityType', 'entityId'].forEach(function (name: string) {
+                    var el = document.createElement('input'); el.name = name; form!.appendChild(el);
+                });
+                document.body.appendChild(form);
+            }
+            var f = form as HTMLFormElement;
+            var field = function (name: string): HTMLInputElement {
+                return f.elements.namedItem(name) as HTMLInputElement;
+            };
+            if (meta.saveBase === 'template' || meta.saveBase === 'instance') {
+                f.action = requestPreviewURL('/workbench/template/preview', wb.previewState);
+                field('id').value = meta.saveBase === 'instance' ? '' : meta.pageId;
+                field('instance').value = meta.saveBase === 'instance' ? meta.pageId : '';
+                field('entityType').value = meta.entityType || '';
+                field('entityId').value = meta.entityId || '';
+            } else {
+                f.action = requestPreviewURL(meta.saveBase === 'block' ? '/workbench/block/preview' : '/workbench/preview', wb.previewState);
+                field('id').value = meta.pageId;
+                field('expectedVersion').value = String(wb.draftVersion);
+            }
+            field('projectId').value = meta.projectId || '';
+            field('draftDocument').value = JSON.stringify(wb.doc);
+            field('csrf_token').value = deps.csrfToken ? deps.csrfToken() : '';
+            f.submit();
+        },
+        fetchPreview: function (wb: EditorInstance) {
+            var body = new URLSearchParams();
+            var url;
+            if (meta.saveBase === 'template' || meta.saveBase === 'instance') {
+                url = requestPreviewURL('/workbench/template/preview', wb.previewState);
+                body.set('id', meta.saveBase === 'instance' ? '' : meta.pageId);
+                if (meta.saveBase === 'instance') body.set('instance', meta.pageId);
+                body.set('entityType', meta.entityType || '');
+                body.set('entityId', meta.entityId || '');
+                body.set('projectId', meta.projectId || '');
+            } else {
+                url = requestPreviewURL(meta.saveBase === 'block' ? '/workbench/block/preview' : '/workbench/preview', wb.previewState);
+                body.set('id', meta.pageId);
+                body.set('expectedVersion', String(wb.draftVersion));
+                body.set('projectId', meta.projectId || '');
+            }
+            body.set('draftDocument', JSON.stringify(wb.doc));
+            body.set('csrf_token', deps.csrfToken ? deps.csrfToken() : '');
+            return fetch(url, {
+                method: 'POST', credentials: 'same-origin',
+                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+                body: body.toString()
+            }).then(function (res) { if (!res.ok) return Promise.reject(new Error('preview ' + res.status)); return res.text(); });
+        }
+    };
+    return host;
+}

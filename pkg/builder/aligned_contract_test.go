@@ -57,7 +57,7 @@ func runAlignedProbe(t *testing.T) alignedProbe {
 		t.Fatalf("解析生成契约路径失败: %v", err)
 	}
 	contractsURL := "file://" + filepath.ToSlash(contractsAbs)
-	out, err := exec.Command(nodeBin, "--input-type=module", "--eval", fmt.Sprintf(alignedProbeScript, contractsURL, url)).CombinedOutput()
+	out, err := runNodeProbe(t, nodeBin, "--input-type=module", "--eval", fmt.Sprintf(alignedProbeScript, contractsURL, url))
 	if err != nil {
 		t.Fatalf("node 求值 alignMutation 失败: %v\n%s", err, out)
 	}

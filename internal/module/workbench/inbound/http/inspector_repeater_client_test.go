@@ -67,9 +67,13 @@ func TestInspectorRepeaterClientContract(t *testing.T) {
 			probe, _ := filepath.Abs("../fixtures/repeater_probe.mjs")
 			cmd := exec.Command(nodeBin, probe)
 			cmd.Stdin = bytes.NewReader(payload)
-			out, err := cmd.CombinedOutput()
+			// 只取 stdout：node 会往 stderr 打 MODULE_TYPELESS_PACKAGE_JSON
+			// 之类的运行时警告，混进 stdout 会让探针 JSON 解析失败。
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			out, err := cmd.Output()
 			if err != nil {
-				t.Fatalf("真实片段到 JS 绑定失败: %v\n%s", err, out)
+				t.Fatalf("真实片段到 JS 绑定失败: %v\n%s", err, stderr.String())
 			}
 			var results []struct {
 				Name string     `json:"name"`

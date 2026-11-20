@@ -19,7 +19,7 @@ func TestStarterPresetsCompile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.Command(node, "--input-type=module", "--eval", "const m=await import(process.argv[1]);console.log(JSON.stringify(m.starterPresets));", path).CombinedOutput()
+	output, err := runNodeProbe(t, node, "--input-type=module", "--eval", "const m=await import(process.argv[1]);console.log(JSON.stringify(m.starterPresets));", path)
 	if err != nil {
 		t.Fatalf("读取区块失败: %v\n%s", err, output)
 	}
