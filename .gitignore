@@ -77,3 +77,6 @@ public/backup/
 
 # 本地调试产物：go run ./cmd/assetbuild -sourcemap 生成，不入库
 internal/templates/static/js/editor-app/bundle.min.js.map
+
+# 构建期工具的本地产物
+/site-backfill-gz

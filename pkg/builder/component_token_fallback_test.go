@@ -33,16 +33,32 @@ var componentTokenFallbacks = map[string][]string{
 	"--sky-space-10":  {"36px"},
 	"--sky-radius-sm": {"4px"}, "--sky-radius-md": {"6px"}, "--sky-radius-lg": {"8px"},
 	"--sky-radius-xl": {"12px"}, "--sky-radius-pill": {"999px", "9999px"},
-	"--sky-fs-xs": {"11px"}, "--sky-fs-sm": {"12px"}, "--sky-fs-base": {"13px"},
+
+	// 表面组：站点主题可覆盖（ThemeVarsCSS 输出），未配置时用这里的兜底。
+	// --sky-border-width 是「共享表面边框粗细」，组件按它画卡片/面板的边。
+	"--sky-border-width": {"1px"},
+	"--sky-shadow-sm":    {"0 1px 3px rgba(0,0,0,0.12)"},
+	"--sky-shadow-md":    {"0 4px 12px rgba(0,0,0,0.12)"},
+	"--sky-shadow-lg":    {"0 10px 28px rgba(0,0,0,0.16)"},
+	"--sky-shadow-xl":    {"0 20px 48px rgba(0,0,0,0.2)"},
+	"--sky-fs-xs":        {"11px"}, "--sky-fs-sm": {"12px"}, "--sky-fs-base": {"13px"},
 	"--sky-fs-md": {"14px"}, "--sky-fs-lg": {"16px"}, "--sky-fs-xl": {"20px"},
 	"--sky-fs-2xl": {"24px"},
 }
 
-var componentOrphanTokenRe = regexp.MustCompile(
-	`var\(--sky-(primary|secondary|accent|success|warning|danger|surface|text|heading|border|bg|muted)\b`)
+// 孤儿令牌判据只抓「本该是 --sky-c-* 却漏了 -c- 段」的旧名。
+// Go 的 regexp 不支持前瞻，因此先粗匹配变量全名，再按精确名判断：
+// --sky-border 命中，--sky-border-width 这类独立令牌不命中。
+var componentOrphanTokenRe = regexp.MustCompile(`var\(--sky-([a-z][a-z-]*)`)
+
+var orphanColorNames = map[string]bool{
+	"primary": true, "secondary": true, "accent": true, "success": true,
+	"warning": true, "danger": true, "surface": true, "text": true,
+	"heading": true, "border": true, "bg": true, "muted": true,
+}
 
 var componentTokenRefRe = regexp.MustCompile(
-	`var\(\s*(--sky-(?:c|space|radius|fs)-[a-z0-9-]+)\s*,\s*([^()]*(?:\([^()]*\)[^()]*)*)\)`)
+	`var\(\s*(--sky-(?:c|space|radius|fs|border-width|shadow)-[a-z0-9-]+)\s*,\s*([^()]*(?:\([^()]*\)[^()]*)*)\)`)
 
 var componentBareTokenRefRe = regexp.MustCompile(
 	`var\(\s*(--sky-(?:c|space|radius|fs)-[a-z0-9-]+)\s*\)`)
@@ -84,8 +100,11 @@ func TestComponentTokenFallbackConsistency(t *testing.T) {
 		}
 		src := string(raw)
 
-		for _, m := range componentOrphanTokenRe.FindAllString(src, -1) {
-			problems = append(problems, f+": 孤儿令牌 "+m+"…（--sky- 缺 -c- 段，ThemeVarsCSS 不会供值；应为 --sky-c-* 全名）")
+		for _, m := range componentOrphanTokenRe.FindAllStringSubmatch(src, -1) {
+			if !orphanColorNames[m[1]] {
+				continue
+			}
+			problems = append(problems, f+": 孤儿令牌 "+m[0]+"…（--sky- 缺 -c- 段，ThemeVarsCSS 不会供值；应为 --sky-c-* 全名）")
 		}
 
 		for _, m := range componentBareTokenRefRe.FindAllStringSubmatch(src, -1) {

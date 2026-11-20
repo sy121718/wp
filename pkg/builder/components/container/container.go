@@ -444,9 +444,11 @@ func cssVarsHead(p *Props) map[string]string {
 	}
 
 	if p.Visual.BorderWidth != "" || p.Visual.BorderStyle != "" || p.Visual.BorderColor != "" {
+		// 未显式指定宽度时跟随站点「边框宽」设置：这是容器的默认边，
+		// 属于共享表面语义（与 badge 那种随内容变色的边不同）。
 		bw := p.Visual.BorderWidth
 		if bw == "" {
-			bw = "1px"
+			bw = "var(--sky-border-width, 1px)"
 		}
 		bs := p.Visual.BorderStyle
 		if bs == "" {
@@ -502,9 +504,12 @@ func cssVarsHead(p *Props) map[string]string {
 		vars["shadowCustom"] = core.BoolVar(true)
 		vars["shadowCustomDecl"] = strings.Join([]string{x, y, blur, spread, color}, " ")
 	}
-	if v, ok := shadowLevels[p.Visual.Shadow]; p.Visual.Shadow != "" && ok {
+	if _, ok := shadowLevels[p.Visual.Shadow]; p.Visual.Shadow != "" && ok {
+		// 档位值走主题变量：站点设置里换了「默认阴影」档，引用同一档位的容器要一起变。
+		// 变量由 builder.ThemeVarsCSS 输出（--sky-shadow-<档>），这里的字面量只是兜底 ——
+		// 未配置主题时仍是原来那个值，观感不变。
 		vars["shadowLevel"] = core.BoolVar(true)
-		vars["shadowLevelDecl"] = v
+		vars["shadowLevelDecl"] = "var(--sky-shadow-" + p.Visual.Shadow + ", " + shadowLevels[p.Visual.Shadow] + ")"
 	}
 	return vars
 }

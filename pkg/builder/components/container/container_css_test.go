@@ -112,7 +112,7 @@ func TestContainerCSSBackgroundSourceExclusive(t *testing.T) {
 func TestContainerCSSBorderRadiusShadowFallbacks(t *testing.T) {
 	p := &Props{Tag: "div"}
 	p.Visual.BorderStyle = "dashed"
-	if out := containerCSSFor(p); !strings.Contains(out, "border: 1px dashed currentColor;") {
+	if out := containerCSSFor(p); !strings.Contains(out, "border: var(--sky-border-width, 1px) dashed currentColor;") {
 		t.Errorf("边框缺项未兜底:\n%s", out)
 	}
 

@@ -24,7 +24,7 @@
 	width: 100%;
 	min-height: 44px;
 	padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
-	border: 1px solid var(--sky-c-border-strong, #d1d5db);
+	border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
 	border-radius: var(--sky-radius-lg, 8px);
 	font: inherit;
 }

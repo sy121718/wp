@@ -27,14 +27,14 @@
 }
 
 & .sky-cart-add-choice { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 14px; }
-& .sky-cart-add-choice select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--sky-c-border-strong, #d1d5db); border-radius: 8px; background: var(--sky-c-surface, #fff); color: inherit; font: inherit; }
+& .sky-cart-add-choice select { width: 100%; min-height: 44px; padding: 10px 12px; border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db); border-radius: 8px; background: var(--sky-c-surface, #fff); color: inherit; font: inherit; }
 
 & .sky-cart-add-qty {
   /* 多端硬规则（审计 UI-015）：不写死绝对宽度，窄视口按容器收口。 */
   width: min(100%, 72px);
   min-height: 44px;
   padding: var(--sky-space-3, 6px) var(--sky-space-4, 8px);
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-lg, 8px);
   background: var(--sky-c-surface, #fff);
   color: inherit;

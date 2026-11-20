@@ -56,6 +56,6 @@
 @if bordered
 /* 边框：th/td 加 1px 边框（与上面那条同选择器，是两条独立规则）。 */
 & th, & td {
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
 }
 @endif

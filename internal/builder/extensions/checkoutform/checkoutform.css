@@ -29,7 +29,7 @@
   font-size: var(--sky-fs-md, 14px);
   color: var(--sky-c-text-muted, #6b7280);
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-lg, 8px);
 }
 
@@ -87,7 +87,7 @@
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
   font-size: 15px;
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-surface, #fff);
   color: var(--sky-c-text, #111827);
@@ -99,7 +99,7 @@
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font: inherit;
   font-size: 15px;
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-surface, #fff);
   color: var(--sky-c-text, #111827);
@@ -167,7 +167,7 @@
 }
 & [data-checkout-result] {
   padding: 28px;
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 16px;
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
 }

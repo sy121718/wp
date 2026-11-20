@@ -39,7 +39,7 @@ body {
 }
 
 .sky-c-fq1 details {
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 10px;
   background: var(--sky-c-surface, #fff);
 }

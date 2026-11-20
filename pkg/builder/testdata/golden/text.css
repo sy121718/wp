@@ -115,7 +115,7 @@ body {
 
 .sky-c-t2 th, .sky-c-t2 td {
   padding: .6em .75em;
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   text-align: start;
 }
 

@@ -222,7 +222,7 @@ func TestCompileCSS(t *testing.T) {
 		"flex-direction: column",
 		"gap: var(--sky-space-7, 16px)",
 		".sky-form-field",
-		"border: 1px solid var(--sky-c-border-strong, #d1d5db)",
+		"border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db)",
 		"border-radius: var(--sky-radius-md, 6px)",
 		".sky-form-submit",
 		"background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb))",

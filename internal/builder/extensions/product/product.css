@@ -271,7 +271,7 @@
   max-width: 100%;
   min-height: 36px;
   padding: var(--sky-space-3, 6px) 14px;
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-lg, 8px);
   font-size: var(--sky-fs-base, 13px);
   line-height: 1.4;

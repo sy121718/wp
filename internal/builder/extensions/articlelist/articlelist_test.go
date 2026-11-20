@@ -40,7 +40,7 @@ func TestArticleListCSSContract(t *testing.T) {
 		"grid-template-columns: 1fr",
 
 		"background: var(--sky-c-surface, #fff)",
-		"border: 1px solid var(--sky-c-border, #e5e7eb)",
+		"border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb)",
 		"color: var(--sky-c-text, #111827)",
 		"color: var(--sky-c-text-mute, #6b7280)",
 		"color: var(--sky-c-primary, #2563eb)",

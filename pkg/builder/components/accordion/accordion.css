@@ -18,7 +18,7 @@
   font-size: 15px;
   font-weight: 600;
   background: var(--sky-c-surface, #fff);
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 10px;
   /* 三个可选值追加在末尾：属性没设时变量为空，声明整条省略，顺序与迁移前一致。 */
   background: {{bgColor}};
@@ -59,7 +59,7 @@
 
 & .sky-accordion-body {
   padding: 14px 18px;
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-top: 0;
   border-radius: 0 0 10px 10px;
   margin-top: -8px;

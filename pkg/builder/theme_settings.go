@@ -226,13 +226,29 @@ func themeVars(t *ThemeSettings) []string {
 	add("btn-border-color", btn.BorderColor)
 	add("btn-shadow", btn.Shadow)
 
+	// 表面组：这三项必须落到组件真正引用的变量名上，否则后台改了前台不动。
+	//
+	// 组件样式里引用的是分档令牌 `--sky-radius-sm/md/lg/xl/pill`
+	// （见 pkg/builder/components/**/*.css），而设置只给一个「全局圆角」，
+	// 因此这里按比例派生五档：lg 就是设置的基准值，sm/md/xl 随它缩放。
+	// 派生后组件里现成的 `var(--sky-radius-lg, 8px)` 才真正生效；
+	// 设置留空时不输出，组件继续用各自的 fallback。
 	s := t.Surface
-	add("radius", s.Radius)
-	add("border-width", s.BorderWidth)
-	if s.BorderColor != "" {
-		add("c-border", s.BorderColor)
+	for _, tier := range radiusTiers(s.Radius) {
+		add(tier.name, tier.value)
 	}
-	add("shadow", s.Shadow)
+	add("border-width", s.BorderWidth)
+	// 边框色归 colors.border 独占：此前 surface.borderColor 也写 --sky-c-border，
+	// 后写覆盖先写，两个后台字段改哪个都只生效一个。语义上「边框色」只有一处。
+	//
+	// 默认阴影：设置里存的是档位名（sm/md/lg/xl），必须换算成真实 box-shadow 值，
+	// 否则 `--sky-shadow: md` 是非法 CSS，组件引用它等于没有阴影。
+	add("shadow", shadowValueOf(s.Shadow))
+	// 四个档位各自成变量：组件按档位引用 `var(--sky-shadow-<档>)`。
+	// 站点选了哪一档只决定「默认」，其余档位仍要可用（组件可以各自配不同档）。
+	for _, level := range []string{"sm", "md", "lg", "xl"} {
+		add("shadow-"+level, shadowLevelValues[level])
+	}
 
 	m := t.Motion
 	if m.TransitionDuration != "" {
@@ -240,6 +256,89 @@ func themeVars(t *ThemeSettings) []string {
 	}
 	add("easing", m.Easing)
 	return out
+}
+
+// themeVar 是一个「变量名 → 值」对，供分档派生使用。
+type themeVar struct {
+	name  string
+	value string
+}
+
+// radiusScale 是「全局圆角」相对 lg 档的缩放比：lg 为 1，其余按视觉等差。
+//
+// 取值来自组件现有 fallback（sm 4px / md 6px / lg 8px / xl 12px），
+// 即设置 8px 时派生结果与今天的实际观感完全一致 —— 打开设置不会让存量页面跳变。
+var radiusScale = []struct {
+	name  string
+	ratio float64
+}{
+	{name: "radius-sm", ratio: 0.5},
+	{name: "radius-md", ratio: 0.75},
+	{name: "radius-lg", ratio: 1},
+	{name: "radius-xl", ratio: 1.5},
+}
+
+// radiusTiers 把单个「全局圆角」派生为组件引用的五档令牌。
+//
+// 输入非法（不是 px 数值）时返回 nil：设置校验已先行拦截，这里只做防御，
+// 不把非法值写进产物。pill 不派生 —— 它固定是胶囊形，与基准圆角无关。
+func radiusTiers(base string) []themeVar {
+	base = strings.TrimSpace(base)
+	if base == "" {
+		return nil
+	}
+	px, ok := parsePx(base)
+	if !ok {
+		return nil
+	}
+	out := make([]themeVar, 0, len(radiusScale))
+	for _, tier := range radiusScale {
+		v := px * tier.ratio
+		out = append(out, themeVar{name: tier.name, value: formatPx(v)})
+	}
+	return out
+}
+
+// shadowLevelValues 是阴影档位 → 真实 box-shadow 值，必须与 container 的
+// shadowLevels 逐字一致：同一个「大」档在容器和别处必须是同一种阴影。
+var shadowLevelValues = map[string]string{
+	"sm": "0 1px 3px rgba(0,0,0,0.12)",
+	"md": "0 4px 12px rgba(0,0,0,0.12)",
+	"lg": "0 10px 28px rgba(0,0,0,0.16)",
+	"xl": "0 20px 48px rgba(0,0,0,0.2)",
+}
+
+// shadowValueOf 把档位名换算成可用的 box-shadow 值。
+//
+// 设置存的是 "md" 这类档位名；直接写进 `--sky-shadow: md` 是非法 CSS。
+// "none"/"无" 表示显式去掉阴影；其余未知值一律不输出，交给组件 fallback。
+func shadowValueOf(level string) string {
+	switch strings.TrimSpace(level) {
+	case "none", "无":
+		return "none"
+	}
+	return shadowLevelValues[strings.TrimSpace(level)]
+}
+
+// parsePx 解析 "10px" 这类简单长度值；只接受非负整数或一位小数。
+func parsePx(v string) (float64, bool) {
+	v = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "px"))
+	if v == "" {
+		return 0, false
+	}
+	var n float64
+	if _, err := fmt.Sscanf(v, "%g", &n); err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
+}
+
+// formatPx 输出整数 px，避免 5.50px 这类无意义的小数位。
+func formatPx(v float64) string {
+	if v == float64(int64(v)) {
+		return fmt.Sprintf("%dpx", int64(v))
+	}
+	return fmt.Sprintf("%.1fpx", v)
 }
 
 func ThemeVarsCSS(t *ThemeSettings) string {

@@ -48,7 +48,7 @@
   align-items: center;
   gap: var(--sky-space-3, 6px);
   padding: var(--sky-space-3, 6px) 14px;
-  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-pill, 999px);
   cursor: pointer;
   min-width: 0;
@@ -79,7 +79,7 @@
   align-items: baseline;
   gap: var(--sky-space-5, 10px);
   padding: var(--sky-space-4, 8px) var(--sky-space-5, 10px);
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-lg, 8px);
   min-width: 0;
 }

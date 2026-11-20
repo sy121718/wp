@@ -15,7 +15,7 @@ func TestFAQCSSRules(t *testing.T) {
 		".sky-c-t {\n  display: flex;",
 		"gap: var(--sky-space-4, 8px)",
 		".sky-c-t details {",
-		"border: 1px solid var(--sky-c-border, #e5e7eb)",
+		"border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb)",
 		".sky-c-t summary {",
 		"list-style: none",
 		"justify-content: space-between",

@@ -9,7 +9,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--sky-c-surface, #fff);
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-xl, 12px);
   height: 100%;
   min-width: 0;

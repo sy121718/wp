@@ -75,7 +75,7 @@ func TestCompileCSS(t *testing.T) {
 		{
 			name:  "边框",
 			props: &Props{Bordered: true},
-			wants: []string{"border: 1px solid var(--sky-c-border-strong, #d1d5db)"},
+			wants: []string{"border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db)"},
 		},
 	}
 	for _, tt := range tests {

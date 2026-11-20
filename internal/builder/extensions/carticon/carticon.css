@@ -73,7 +73,7 @@
   display: none;
   box-sizing: border-box;
   padding: var(--sky-space-7, 16px);
-  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-xl, 12px);
   background: var(--sky-c-surface, #fff);
   color: var(--sky-c-text, #111827);
