@@ -111,7 +111,7 @@ INSERT INTO public.sys_menus VALUES
 	(7, 'page:list', '页面管理', 5, 2, '/admin/pages', 'view.page', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(8, 'block:list', '区块管理', 5, 2, '/admin/blocks', 'view.block', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(9, 'media:list', '媒体管理', 5, 2, '/admin/media', 'view.media', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.150548+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(1, 'i18n:manage', '文案词条', 0, 2, '/admin/i18n', 'view.i18n', '', '', 1, 0, 0, 1, 10, NULL, 0, '2026-11-15 20:36:54.432004+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
+	(1, 'i18n:manage', '文案词条', 94, 2, '/admin/i18n', 'view.i18n', '', '', 1, 0, 0, 1, 7, NULL, 0, '2026-11-15 20:36:54.432004+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(36, 'product:list', '商品管理', 95, 2, '/admin/products', 'view.product', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.194827+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(37, 'product:attribute_list', '商品属性', 95, 2, '/admin/product-attributes', 'view.product.attributes', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.198605+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(42, 'product:category_list', '商品分类', 95, 2, '/admin/product-categories', 'view.product.categories', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.202308+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
