@@ -266,7 +266,7 @@ func (a *assembly) installModules() {
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsConfig{
 		DB: db, Projects: projects, Pepper: secret,
 	})
-	seoMod := seohttp.NewSeoModule(seohttp.SeoConfig{DB: db, CipherSecret: secret})
+	seoMod := seohttp.NewSeoModule(seohttp.SeoConfig{DB: db, CipherSecret: secret, Projects: projects})
 	aiMod := aihttp.NewAIModule(aihttp.AIConfig{
 		DB: db, Secret: secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(admins),

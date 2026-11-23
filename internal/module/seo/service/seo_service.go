@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
@@ -20,24 +21,31 @@ type Service struct {
 	m            *seomodel.Model
 	cipherSecret string
 
-	httpClient  *http.Client
-	authURL     string
-	tokenURL    string
-	gscSitesURL string
-	ga4AdminURL string
-	now         func() time.Time
+	projects projectcontract.ProjectService
+
+	httpClient   *http.Client
+	authURL      string
+	tokenURL     string
+	gscSitesURL  string
+	gscSearchURL string
+	ga4AdminURL  string
+	ga4ReportURL string
+	now          func() time.Time
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
-func NewService(db *gorm.DB, cipherSecret string) *Service {
+func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectService) *Service {
 	return &Service{
 		m:            seomodel.New(db),
+		projects:     projects,
 		cipherSecret: cipherSecret,
 		httpClient:   &http.Client{Timeout: 30 * time.Second},
 		authURL:      "https://accounts.google.com/o/oauth2/v2/auth",
 		tokenURL:     "https://oauth2.googleapis.com/token",
 		gscSitesURL:  "https://www.googleapis.com/webmasters/v3/sites",
+		gscSearchURL: "https://www.googleapis.com/webmasters/v3/sites",
 		ga4AdminURL:  "https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200",
+		ga4ReportURL: "https://analyticsdata.googleapis.com/v1beta/properties",
 		now:          time.Now,
 	}
 }

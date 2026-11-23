@@ -1,0 +1,27 @@
+<h2>{{t("trfTrend", "每日趋势")}}</h2>
+{{if .Points}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTrend", "每日趋势")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("trfDay", "日期")}}</th>
+            <th>{{t("trfClicks", "点击")}}</th>
+            <th>{{t("trfImpr", "曝光")}}</th>
+            <th>{{t("trfSessions", "会话")}}</th>
+            <th>{{t("trfUsers", "日均用户")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, p := .Points}}
+            <tr>
+                <td>{{p.Day}}</td>
+                <td>{{sprintf("%.0f", p.GSCClicks)}}</td>
+                <td>{{sprintf("%.0f", p.GSCImpressions)}}</td>
+                <td>{{sprintf("%.0f", p.GA4Sessions)}}</td>
+                <td>{{sprintf("%.0f", p.GA4Users)}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
+{{end}}

@@ -20,7 +20,14 @@ func (s *Service) Bindings(ctx context.Context, projectID string) ([]seodto.Traf
 	}
 	out := make([]seodto.TrafficBindingRow, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, seodto.TrafficBindingRow{Provider: row.Provider, Property: row.Property})
+		lastSync := ""
+		if row.LastSyncAt != nil {
+			lastSync = row.LastSyncAt.Format("2006-01-02 15:04")
+		}
+		out = append(out, seodto.TrafficBindingRow{
+			Provider: row.Provider, Property: row.Property,
+			Status: row.SyncStatus, LastSyncAt: lastSync, SyncError: row.SyncError,
+		})
 	}
 	return out, nil
 }

@@ -434,4 +434,7 @@ INSERT INTO public.sys_permission VALUES
 	(662, 'admin:my_password', '修改密码', 'admin', '/admin/my/password', 'GET', 1, '本人自助改密页；只改当前登录人的密码', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(663, 'admin:my_password_update', '保存新密码', 'admin', '/admin/my/password/update', 'POST', 1, '本人自助改密提交；校验旧密码后更新', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 663, true);
+INSERT INTO public.sys_permission VALUES
+	(664, 'traffic:sync', '同步流量数据', 'traffic', '/admin/traffic/sync', 'POST', 1, '手动触发 GSC/GA4 采集；凭据与工程绑定来自系统配置和站点设置', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 664, true);

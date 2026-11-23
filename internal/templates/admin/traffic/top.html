@@ -1,0 +1,27 @@
+<h2>{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else}}{{t("trfTopP", "热门页面")}}{{end}}</h2>
+{{if .Rows}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else}}{{t("trfTopP", "热门页面")}}{{end}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("trfKey", "查询/页面")}}</th>
+            <th>{{t("trfClicks", "点击")}}</th>
+            <th>{{t("trfImpr", "曝光")}}</th>
+            <th>{{t("trfCtr", "点击率")}}</th>
+            <th>{{t("trfPos", "平均排名")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, r := .Rows}}
+            <tr>
+                <td>{{r.Key}}</td>
+                <td>{{sprintf("%.0f", r.Clicks)}}</td>
+                <td>{{sprintf("%.0f", r.Impressions)}}</td>
+                <td>{{sprintf("%.1f%%", (r.CTR * 100))}}</td>
+                <td>{{sprintf("%.1f", r.Position)}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
+{{end}}

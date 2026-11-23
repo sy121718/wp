@@ -1,0 +1,421 @@
+package seoservice
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	seoenums "go_wp/internal/module/seo/enums"
+	seomodel "go_wp/internal/module/seo/model"
+	json "go_wp/pkg/jsonx"
+)
+
+const (
+	defaultSyncDays = 28
+	maxSyncDays     = 90
+)
+
+type gscAPIResponse struct {
+	Rows []struct {
+		Keys        []string `json:"keys"`
+		Clicks      *float64 `json:"clicks"`
+		Impressions *float64 `json:"impressions"`
+		CTR         *float64 `json:"ctr"`
+		Position    *float64 `json:"position"`
+	} `json:"rows"`
+}
+
+type ga4APIResponse struct {
+	Rows []struct {
+		DimensionValues []struct {
+			Value string `json:"value"`
+		} `json:"dimensionValues"`
+		MetricValues []struct {
+			Value string `json:"value"`
+		} `json:"metricValues"`
+	} `json:"rows"`
+}
+
+// SyncProject 同步一个工程的 GSC/GA4 绑定；返回第一个失败原因。
+func (s *Service) SyncProject(ctx context.Context, projectID string, days int) error {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
+	days = clampSyncDays(days)
+	conn, err := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
+	if err != nil {
+		return err
+	}
+	if conn == nil {
+		return seoenums.Err(seoenums.ErrNotConnected)
+	}
+	creds, err := s.loadGoogleCredentials(conn)
+	if err != nil {
+		return err
+	}
+	if creds.RefreshToken == "" {
+		return seoenums.Err(seoenums.ErrNotConnected)
+	}
+	token, err := s.googleAccessToken(ctx, conn, creds)
+	if err != nil {
+		return err
+	}
+	bindings, err := s.Bindings(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	props := map[string]string{}
+	for _, row := range bindings {
+		props[row.Provider] = strings.TrimSpace(row.Property)
+	}
+	start, end := s.googleReportRange(days)
+	var firstErr error
+	if props[seoenums.ProviderGSC] != "" {
+		if _, err := s.syncGSC(ctx, token, projectID, props[seoenums.ProviderGSC], start, end); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	if props[seoenums.ProviderGA4] != "" {
+		if err := s.syncGA4(ctx, token, projectID, props[seoenums.ProviderGA4], start, end); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
+}
+
+func (s *Service) syncGSC(ctx context.Context, token, projectID, property string, start, end time.Time) (bool, error) {
+	s.markSync(ctx, projectID, seoenums.ProviderGSC, "running", "")
+	daily, raw, err := s.gscFetch(ctx, token, property, "date", start, end, 1000)
+	if err != nil {
+		s.markSync(ctx, projectID, seoenums.ProviderGSC, "error", err.Error())
+		return false, fmt.Errorf("GSC 搜索表现读取失败: %w", err)
+	}
+	metrics, rows := gscDaily(daily)
+	if err := s.storeGSCCollection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+		return false, err
+	}
+	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
+		return false, err
+	}
+
+	partial := false
+	for _, detail := range []struct{ kind, dimension string }{
+		{"query", "query"}, {"page", "page"},
+	} {
+		resp, raw, err := s.gscFetch(ctx, token, property, detail.dimension, start, end, 100)
+		if err != nil {
+			partial = true
+			continue
+		}
+		rows := gscDetailRows(resp, detail.dimension)
+		if err := s.storeGSCCollection(ctx, projectID, detail.kind, []string{detail.dimension}, start, end, rows, raw); err != nil {
+			return false, err
+		}
+	}
+
+	status := "complete"
+	if partial {
+		status = "partial"
+	}
+	s.markSync(ctx, projectID, seoenums.ProviderGSC, status, "")
+	return partial, nil
+}
+
+func (s *Service) syncGA4(ctx context.Context, token, projectID, property string, start, end time.Time) error {
+	s.markSync(ctx, projectID, seoenums.ProviderGA4, "running", "")
+	property = strings.TrimPrefix(strings.TrimSpace(property), "properties/")
+	daily, raw, err := s.ga4Fetch(ctx, token, property, []string{"date"},
+		[]string{"sessions", "totalUsers", "screenPageViews"}, start, end, 1000)
+	if err != nil {
+		s.markSync(ctx, projectID, seoenums.ProviderGA4, "error", err.Error())
+		return fmt.Errorf("GA4 流量读取失败: %w", err)
+	}
+	metrics, rows := ga4Daily(daily, property)
+	if err := s.storeGA4Collection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+		return err
+	}
+	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
+		return err
+	}
+
+	landing, raw, err := s.ga4Fetch(ctx, token, property, []string{"landingPage"},
+		[]string{"sessions", "totalUsers"}, start, end, 100)
+	if err != nil {
+		s.markSync(ctx, projectID, seoenums.ProviderGA4, "partial", "")
+		return nil
+	}
+	rows = ga4LandingRows(landing, property)
+	if err := s.storeGA4Collection(ctx, projectID, "landing", []string{"landingPage"}, start, end, rows, raw); err != nil {
+		return err
+	}
+	s.markSync(ctx, projectID, seoenums.ProviderGA4, "complete", "")
+	return nil
+}
+
+func (s *Service) gscFetch(ctx context.Context, token, property, dimension string, start, end time.Time, limit int) (gscAPIResponse, []byte, error) {
+	body := map[string]any{
+		"startDate":  start.Format("2006-01-02"),
+		"endDate":    end.Format("2006-01-02"),
+		"dimensions": []string{dimension},
+		"rowLimit":   limit,
+		"type":       "web",
+		"dataState":  "final",
+	}
+	endpoint := strings.TrimRight(s.gscSearchURL, "/") + "/" + url.PathEscape(property) + "/searchAnalytics/query"
+	raw, err := s.postGoogleJSON(ctx, endpoint, token, body)
+	if err != nil {
+		return gscAPIResponse{}, nil, err
+	}
+	var resp gscAPIResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return gscAPIResponse{}, nil, err
+	}
+	return resp, raw, nil
+}
+
+func (s *Service) ga4Fetch(ctx context.Context, token, property string,
+	dimensions, metrics []string, start, end time.Time, limit int) (ga4APIResponse, []byte, error) {
+	dims := make([]map[string]string, 0, len(dimensions))
+	for _, name := range dimensions {
+		dims = append(dims, map[string]string{"name": name})
+	}
+	mets := make([]map[string]string, 0, len(metrics))
+	for _, name := range metrics {
+		mets = append(mets, map[string]string{"name": name})
+	}
+	body := map[string]any{
+		"dateRanges": []map[string]string{{
+			"startDate": start.Format("2006-01-02"),
+			"endDate":   end.Format("2006-01-02"),
+		}},
+		"dimensions": dims,
+		"metrics":    mets,
+		"limit":      limit,
+	}
+	endpoint := strings.TrimRight(s.ga4ReportURL, "/") + "/" + url.PathEscape(property) + ":runReport"
+	raw, err := s.postGoogleJSON(ctx, endpoint, token, body)
+	if err != nil {
+		return ga4APIResponse{}, nil, err
+	}
+	var resp ga4APIResponse
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return ga4APIResponse{}, nil, err
+	}
+	return resp, raw, nil
+}
+
+func (s *Service) postGoogleJSON(ctx context.Context, endpoint, token string, body any) ([]byte, error) {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(raw)))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	out, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 400 {
+		return nil, seoenums.Err(seoenums.ErrOAuthFail)
+	}
+	return out, nil
+}
+
+func (s *Service) storeGSCCollection(ctx context.Context, projectID, kind string, dims []string,
+	start, end time.Time, rows []seomodel.GSCRow, raw []byte) error {
+	dimsJSON, _ := json.Marshal(dims)
+	status := "complete"
+	if len(rows) == 0 {
+		status = "empty"
+	}
+	return s.m.ReplaceCollection(ctx, projectID, &seomodel.Collection{
+		ProjectID: projectID, Provider: seoenums.ProviderGSC, Kind: kind, Source: "google", Status: status,
+		RangeStart: start, RangeEnd: end,
+		Dimensions: seomodel.RawJSON(dimsJSON), Warnings: seomodel.RawJSON(`[]`),
+		ObservedAt: s.now(), RowCount: len(rows),
+	}, rows, nil, raw)
+}
+
+func (s *Service) storeGA4Collection(ctx context.Context, projectID, kind string, dims []string,
+	start, end time.Time, rows []seomodel.GA4Row, raw []byte) error {
+	dimsJSON, _ := json.Marshal(dims)
+	status := "complete"
+	if len(rows) == 0 {
+		status = "empty"
+	}
+	return s.m.ReplaceCollection(ctx, projectID, &seomodel.Collection{
+		ProjectID: projectID, Provider: seoenums.ProviderGA4, Kind: kind, Source: "google", Status: status,
+		RangeStart: start, RangeEnd: end,
+		Dimensions: seomodel.RawJSON(dimsJSON), Warnings: seomodel.RawJSON(`[]`),
+		ObservedAt: s.now(), RowCount: len(rows),
+	}, nil, rows, raw)
+}
+
+func gscDaily(resp gscAPIResponse) ([]seomodel.DailyMetric, []seomodel.GSCRow) {
+	metrics := make([]seomodel.DailyMetric, 0, len(resp.Rows)*4)
+	rows := make([]seomodel.GSCRow, 0, len(resp.Rows))
+	for i, row := range resp.Rows {
+		if len(row.Keys) == 0 {
+			continue
+		}
+		day, err := time.Parse("2006-01-02", row.Keys[0])
+		if err != nil {
+			continue
+		}
+		addMetric := func(key string, value *float64) {
+			if value != nil {
+				metrics = append(metrics, seomodel.DailyMetric{Provider: seoenums.ProviderGSC, Day: day, Metric: key, Value: *value})
+			}
+		}
+		addMetric("clicks", row.Clicks)
+		addMetric("impressions", row.Impressions)
+		addMetric("ctr", row.CTR)
+		addMetric("position", row.Position)
+		keys, _ := json.Marshal(row.Keys)
+		rows = append(rows, seomodel.GSCRow{
+			RowIndex: i, SearchType: "web", DataState: "final",
+			Clicks: row.Clicks, Impressions: row.Impressions, CTR: row.CTR, Position: row.Position,
+			Dimensions: seomodel.RawJSON(`["date"]`), Keys: seomodel.RawJSON(keys),
+		})
+	}
+	return metrics, rows
+}
+
+func gscDetailRows(resp gscAPIResponse, dimension string) []seomodel.GSCRow {
+	rows := make([]seomodel.GSCRow, 0, len(resp.Rows))
+	dims, _ := json.Marshal([]string{dimension})
+	for i, row := range resp.Rows {
+		if len(row.Keys) == 0 {
+			continue
+		}
+		value := row.Keys[0]
+		keys, _ := json.Marshal(row.Keys)
+		item := seomodel.GSCRow{
+			RowIndex: i, SearchType: "web", DataState: "final",
+			Clicks: row.Clicks, Impressions: row.Impressions, CTR: row.CTR, Position: row.Position,
+			Dimensions: seomodel.RawJSON(dims), Keys: seomodel.RawJSON(keys),
+		}
+		switch dimension {
+		case "query":
+			item.Query = &value
+		case "page":
+			item.Page = &value
+		case "country":
+			item.Country = &value
+		case "device":
+			item.Device = &value
+		}
+		rows = append(rows, item)
+	}
+	return rows
+}
+
+func ga4Daily(resp ga4APIResponse, property string) ([]seomodel.DailyMetric, []seomodel.GA4Row) {
+	metrics := make([]seomodel.DailyMetric, 0, len(resp.Rows)*3)
+	rows := make([]seomodel.GA4Row, 0, len(resp.Rows))
+	for i, row := range resp.Rows {
+		if len(row.DimensionValues) == 0 {
+			continue
+		}
+		day, err := time.Parse("2006-01-02", row.DimensionValues[0].Value)
+		if err != nil {
+			continue
+		}
+		values := make(map[string]any)
+		for j, name := range []string{"sessions", "totalUsers", "screenPageViews"} {
+			if j >= len(row.MetricValues) || strings.TrimSpace(row.MetricValues[j].Value) == "" {
+				continue
+			}
+			var value float64
+			if _, err := fmt.Sscan(row.MetricValues[j].Value, &value); err != nil {
+				continue
+			}
+			values[name] = value
+			metrics = append(metrics, seomodel.DailyMetric{Provider: seoenums.ProviderGA4, Day: day, Metric: name, Value: value})
+		}
+		dimensions, _ := json.Marshal(map[string]string{"date": row.DimensionValues[0].Value})
+		metricJSON, _ := json.Marshal(values)
+		rows = append(rows, seomodel.GA4Row{
+			RowIndex: i, PropertyID: property,
+			Dimensions: seomodel.RawJSON(dimensions), Metrics: seomodel.RawJSON(metricJSON),
+		})
+	}
+	return metrics, rows
+}
+
+func ga4LandingRows(resp ga4APIResponse, property string) []seomodel.GA4Row {
+	rows := make([]seomodel.GA4Row, 0, len(resp.Rows))
+	for i, row := range resp.Rows {
+		if len(row.DimensionValues) == 0 {
+			continue
+		}
+		values := make(map[string]any)
+		for j, name := range []string{"sessions", "totalUsers"} {
+			if j >= len(row.MetricValues) || strings.TrimSpace(row.MetricValues[j].Value) == "" {
+				continue
+			}
+			var value float64
+			if _, err := fmt.Sscan(row.MetricValues[j].Value, &value); err != nil {
+				continue
+			}
+			values[name] = value
+		}
+		dimensions, _ := json.Marshal(map[string]string{"landingPage": row.DimensionValues[0].Value})
+		metricJSON, _ := json.Marshal(values)
+		rows = append(rows, seomodel.GA4Row{
+			RowIndex: i, PropertyID: property,
+			Dimensions: seomodel.RawJSON(dimensions), Metrics: seomodel.RawJSON(metricJSON),
+		})
+	}
+	return rows
+}
+
+func (s *Service) markSync(ctx context.Context, projectID, provider, status, errMsg string) {
+	_ = s.m.UpdateBindingSync(ctx, projectID, provider, status, truncate(errMsg, 500), s.now())
+}
+
+func (s *Service) googleReportRange(days int) (time.Time, time.Time) {
+	days = clampSyncDays(days)
+	loc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		loc = time.UTC
+	}
+	end := s.now().In(loc).AddDate(0, 0, -1)
+	start := end.AddDate(0, 0, -(days - 1))
+	return dateOnly(start), dateOnly(end)
+}
+
+func clampSyncDays(days int) int {
+	if days <= 0 {
+		return defaultSyncDays
+	}
+	if days > maxSyncDays {
+		return maxSyncDays
+	}
+	return days
+}
+
+func dateOnly(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func truncate(value string, limit int) string {
+	if len(value) <= limit {
+		return value
+	}
+	return value[:limit]
+}

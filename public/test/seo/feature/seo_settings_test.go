@@ -16,7 +16,7 @@ import (
 // 凭据只落密文，空密钥拒绝保存，留空密钥字段保留旧值。
 func TestSeoProviderCredentialsSaveEncrypted(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	svc := seoservice.NewService(db, "test-cipher-secret")
+	svc := seoservice.NewService(db, "test-cipher-secret", nil)
 	ctx := context.Background()
 
 	if err := svc.SaveGoogleClient(ctx, &seodto.GoogleClientReq{
@@ -63,7 +63,7 @@ func TestSeoProviderCredentialsSaveEncrypted(t *testing.T) {
 		t.Fatalf("留空密钥应保留已存密文: %+v", settings)
 	}
 
-	noCipher := seoservice.NewService(db, "")
+	noCipher := seoservice.NewService(db, "", nil)
 	err = noCipher.SaveDataForSEO(ctx, &seodto.DataForSEOReq{Login: "login", Password: "password"})
 	if !errors.Is(err, seoenums.Err(seoenums.ErrNoCipher)) {
 		t.Fatalf("空加密密钥应返回 ErrNoCipher，实际 %v", err)

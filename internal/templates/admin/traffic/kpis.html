@@ -1,0 +1,30 @@
+{{m := .Metrics}}
+<div class="stack">
+    {{if m.HasGSC || m.HasGA4}}
+    <div class="form-grid">
+        {{if m.HasGSC}}
+        <div class="card card-body"><p class="form-hint">{{t("trfClicks", "点击")}}</p><p>{{sprintf("%.0f", m.GSCClicks)}}</p></div>
+        <div class="card card-body"><p class="form-hint">{{t("trfImpr", "曝光")}}</p><p>{{sprintf("%.0f", m.GSCImpressions)}}</p></div>
+        <div class="card card-body"><p class="form-hint">{{t("trfCtr", "点击率")}}</p><p>{{sprintf("%.1f%%", (m.GSCCTR * 100))}}</p></div>
+        <div class="card card-body"><p class="form-hint">{{t("trfPos", "平均排名")}}</p><p>{{sprintf("%.1f", m.GSCPosition)}}</p></div>
+        {{end}}
+        {{if m.HasGA4}}
+        <div class="card card-body"><p class="form-hint">{{t("trfSessions", "会话")}}</p><p>{{sprintf("%.0f", m.GA4Sessions)}}</p></div>
+        <div class="card card-body"><p class="form-hint">{{t("trfUsers", "日均用户")}}</p><p>{{sprintf("%.0f", m.GA4Users)}}</p></div>
+        <div class="card card-body"><p class="form-hint">{{t("trfViews", "浏览量")}}</p><p>{{sprintf("%.0f", m.GA4Views)}}</p></div>
+        {{end}}
+    </div>
+    {{else}}
+    <p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
+    {{end}}
+
+    {{if .Sync}}
+    <p class="form-hint">
+        {{range _, s := .Sync}}
+        {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}：
+        {{if s.Status == "complete"}}{{t("trfOk", "已完成")}}{{else if s.Status == "partial"}}{{t("trfPartial", "部分完成")}}{{else if s.Status == "running"}}{{t("trfRunning", "同步中")}}{{else if s.Status == "error"}}{{t("trfError", "失败")}}{{else}}{{t("trfIdle", "未同步")}}{{end}}
+        {{if s.LastSyncAt}} · {{t("trfLastSync", "最近同步")}} {{s.LastSyncAt}}{{end}}
+        {{end}}
+    </p>
+    {{end}}
+</div>

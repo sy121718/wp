@@ -30,3 +30,15 @@ type TrafficBindingsReq struct {
 	GSCProperty string `form:"gsc_property" binding:"max=300"`
 	GA4Property string `form:"ga4_property" binding:"max=100"`
 }
+
+// TrafficQuery 是流量总览与区块的查询串。
+type TrafficQuery struct {
+	Project string `form:"project"`
+	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
+}
+
+// TrafficSyncReq 是触发同步的表单。
+type TrafficSyncReq struct {
+	Project string `form:"project" binding:"required"`
+	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
+}

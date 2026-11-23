@@ -407,4 +407,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(386, 'p', '1', '/admin/my/password', 'GET', 'admin:my_password', NULL, NULL),
 	(387, 'p', '1', '/admin/my/password/update', 'POST', 'admin:my_password_update', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 387, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(388, 'p', '1', '/admin/traffic/sync', 'POST', 'traffic:sync', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 388, true);

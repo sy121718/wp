@@ -1,0 +1,62 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("trfTitle", "流量总览")}}{{end}}
+{{block topbarTitle()}}{{t("trfTitle", "流量总览")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+{{days := .Days}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("trfTitle", "流量总览")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/traffic">
+                <label class="sr-only" for="traffic-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="traffic-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <label class="sr-only" for="traffic-days">{{t("trfDays", "天数")}}</label>
+                <select class="form-select" id="traffic-days" name="days">
+                    <option value="7"{{if days == 7}} selected{{end}}>{{t("trfDays7", "近 7 天")}}</option>
+                    <option value="28"{{if days == 28}} selected{{end}}>{{t("trfDays28", "近 28 天")}}</option>
+                    <option value="90"{{if days == 90}} selected{{end}}>{{t("trfDays90", "近 90 天")}}</option>
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+            <form data-write hx-post="/admin/traffic/sync"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="project" value="{{sel}}">
+                <input type="hidden" name="days" value="{{days}}">
+                <div data-write-result hidden></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-primary">{{t("trfSync", "同步数据")}}</button>
+            </form>
+        </div>
+    </header>
+
+    <section class="card card-body" hx-get="/admin/traffic/kpis?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/trend?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/top-queries?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/top-pages?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+</div>
+{{end}}
