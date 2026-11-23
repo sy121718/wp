@@ -1,8 +1,8 @@
 {* admin/ai/providers.html — AI 模型配置：供应商与模型目录。
    会话与用量在独立页 /admin/ai/sessions；本页只管模型侧。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}
-{{block topbarTitle()}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}
+{{block pageTitle()}}{{t("aiProviderTitle", "模型供应商")}}{{end}}
+{{block topbarTitle()}}{{t("aiProviderTitle", "模型供应商")}}{{end}}
 {{block body()}}
 
 {{canManage := isset(.Buttons["ai.provider_save"])}}
@@ -10,7 +10,7 @@
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.ai.menu.title", "大模型管理")}}</h1>
+                <h1>{{t("aiProviderTitle", "模型供应商")}}</h1>
                             </div>
         </div>
     </header>

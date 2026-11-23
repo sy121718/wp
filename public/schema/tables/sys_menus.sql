@@ -147,8 +147,8 @@ INSERT INTO public.sys_menus VALUES
 	(123, 'mail:contact_list', '联系人', 122, 2, '/admin/mail/contacts', '', '', 'users', 1, 0, 0, 1, 1, '联系人名单：筛选 / 改状态 / 导入', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
 	(124, 'mail:template_list', '邮件模板', 122, 2, '/admin/mail/templates', '', '', 'mail', 1, 0, 0, 1, 3, '邮件模板：标识 / 语言 / 主题 / 变量', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
 	(121, 'ai:session_list', 'AI 会话', 97, 2, '/admin/ai/sessions', '', '', 'chat', 1, 0, 0, 1, 10, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', '2026-11-15 20:36:56.033054+08', NULL),
-	(120, 'ai:provider_list', '大模型管理', 94, 2, '/admin/ai/providers', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, 'admin.ai.menu.title'),
-	(128, 'ai:token_list', 'MCP 与外部访问', 94, 2, '/admin/ai/mcp', '', '', '', 1, 0, 0, 1, 10, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, NULL),
+	(120, NULL, '大模型', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, NULL),
+	(128, 'ai:token_list', 'MCP 与外部访问', 120, 2, '/admin/ai/mcp', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, NULL),
 	(130, 'user:customer_list', '客户列表', 129, 2, '/admin/customers', '', '', 'users', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, NULL),
 	(131, 'user:customer_list', '客户概览', 129, 2, '/admin/customers/overview', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, NULL),
 	(132, 'user:customer_list', 'RFM 分析', 129, 2, '/admin/customers/rfm', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.082292+08', 0, '2026-11-15 20:36:56.082292+08', NULL, NULL),
@@ -204,17 +204,17 @@ INSERT INTO public.sys_menus VALUES
 	(137, 'admin:edit', '编辑管理员', 99, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'admin.edit'),
 	(138, 'admin:menu_list', '管理员菜单查看', 99, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'admin.menu_list'),
 	(139, 'admin:role_list', '管理员角色查看', 99, 3, '', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'admin.role_list'),
-	(140, 'ai:chat', 'ai:chat', 120, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.chat'),
-	(141, 'ai:provider_delete', 'ai:provider_delete', 120, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_delete'),
-	(142, 'ai:provider_models_fetch', 'ai:provider_models_fetch', 120, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_fetch'),
-	(143, 'ai:provider_models_restore', 'ai:provider_models_restore', 120, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_restore'),
-	(144, 'ai:provider_models_save', 'ai:provider_models_save', 120, 3, '', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_save'),
-	(145, 'ai:provider_save', 'ai:provider_save', 120, 3, '', '', '', '', 1, 0, 0, 1, 16, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_save'),
-	(146, 'ai:provider_status', 'ai:provider_status', 120, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_status'),
-	(147, 'ai:session_append', 'ai:session_append', 120, 3, '', '', '', '', 1, 0, 0, 1, 18, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_append'),
-	(148, 'ai:session_archive', 'ai:session_archive', 120, 3, '', '', '', '', 1, 0, 0, 1, 19, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_archive'),
-	(149, 'ai:session_fold', 'ai:session_fold', 120, 3, '', '', '', '', 1, 0, 0, 1, 20, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_fold'),
-	(150, 'ai:session_rename', 'ai:session_rename', 120, 3, '', '', '', '', 1, 0, 0, 1, 21, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_rename'),
+	(140, 'ai:chat', 'ai:chat', 240, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.chat'),
+	(141, 'ai:provider_delete', 'ai:provider_delete', 240, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_delete'),
+	(142, 'ai:provider_models_fetch', 'ai:provider_models_fetch', 240, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_fetch'),
+	(143, 'ai:provider_models_restore', 'ai:provider_models_restore', 240, 3, '', '', '', '', 1, 0, 0, 1, 14, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_restore'),
+	(144, 'ai:provider_models_save', 'ai:provider_models_save', 240, 3, '', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_models_save'),
+	(145, 'ai:provider_save', 'ai:provider_save', 240, 3, '', '', '', '', 1, 0, 0, 1, 16, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_save'),
+	(146, 'ai:provider_status', 'ai:provider_status', 240, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.provider_status'),
+	(147, 'ai:session_append', 'ai:session_append', 240, 3, '', '', '', '', 1, 0, 0, 1, 18, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_append'),
+	(148, 'ai:session_archive', 'ai:session_archive', 240, 3, '', '', '', '', 1, 0, 0, 1, 19, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_archive'),
+	(149, 'ai:session_fold', 'ai:session_fold', 240, 3, '', '', '', '', 1, 0, 0, 1, 20, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_fold'),
+	(150, 'ai:session_rename', 'ai:session_rename', 240, 3, '', '', '', '', 1, 0, 0, 1, 21, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'ai.session_rename'),
 	(151, 'comment:review', 'comment:review', 118, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'comment.review'),
 	(152, 'content:create', '内容创建', 92, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'content.create'),
 	(153, 'contenttemplate:create', '模板创建', 105, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, 'contenttemplate.create'),
@@ -258,9 +258,9 @@ INSERT INTO public.sys_menus VALUES
 	(194, 'inventory:movement_list', '库存流水', 2, 2, '/admin/inventory/movements', 'view.inventory.movements', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:56.249797+08', 0, '2026-11-15 20:36:56.249797+08', NULL, 'admin.inventory.movements.title'),
 	(195, 'product:list', '发布记录', 95, 2, '/admin/products/publish-records', 'view.products.publish_records', '', '', 1, 0, 0, 1, 7, NULL, 0, '2026-11-15 20:36:56.283713+08', 0, '2026-11-15 20:36:56.283713+08', NULL, 'admin.products.publish.title'),
 	(196, 'product:publish_attempts', '发布历史', 195, 3, '', '', '', '', 1, 0, 0, 1, 80, NULL, 0, '2026-11-15 20:36:56.299034+08', 0, '2026-11-15 20:36:56.299034+08', NULL, 'product.publish_attempts'),
-	(197, 'ai:provider_models_append', 'ai:provider_models_append', 120, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_append'),
-	(198, 'ai:provider_models_candidates', 'ai:provider_models_candidates', 120, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_candidates'),
-	(199, 'ai:session_send', 'ai:session_send', 120, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.session_send'),
+	(197, 'ai:provider_models_append', 'ai:provider_models_append', 240, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_append'),
+	(198, 'ai:provider_models_candidates', 'ai:provider_models_candidates', 240, 3, '', '', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.provider_models_candidates'),
+	(199, 'ai:session_send', 'ai:session_send', 240, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.session_send'),
 	(200, 'ai:token_toggle', 'ai:token_toggle', 128, 3, '', '', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.356724+08', 0, '2026-11-15 20:36:56.356724+08', NULL, 'ai.token_toggle') ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_menus VALUES
 	(201, 'product:seo_score', '商品 SEO 评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 60, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.seo_score'),
@@ -268,7 +268,7 @@ INSERT INTO public.sys_menus VALUES
 	(203, 'product:category_seo_score', '分类 SEO 评分', 42, 3, '', '', '', '', 1, 0, 0, 1, 62, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.category_seo_score'),
 	(204, 'product:rating_add', '新增商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 63, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_add'),
 	(205, 'product:rating_delete', '删除商品评分', 36, 3, '', '', '', '', 1, 0, 0, 1, 64, NULL, 0, '2026-11-15 20:36:56.662101+08', 0, '2026-11-15 20:36:56.662101+08', NULL, 'product.rating_delete'),
-	(206, 'ai:toolcall_list', '工具调用审计', 97, 2, '/admin/ai/audit', '', '', 'list', 1, 0, 0, 1, 7, NULL, 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08', NULL, NULL) ON CONFLICT DO NOTHING;
+	(206, 'ai:toolcall_list', '工具调用审计', 120, 2, '/admin/ai/audit', '', '', 'list', 1, 0, 0, 1, 5, NULL, 0, '2026-11-16 11:00:00.000000+08', 0, '2026-11-16 11:00:00.000000+08', NULL, NULL) ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(207, 'page:form_inbox', '表单收件', 7, 3, '', '', '', '', 1, 0, 0, 1, 20, NULL, 0, '2026-11-20 00:00:00+00', 0, '2026-11-20 00:00:00+00', NULL, 'formInbox') ON CONFLICT DO NOTHING;
@@ -302,4 +302,9 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(239, NULL, '系统配置', 94, 1, '', '', '', 'sliders-horizontal', 1, 0, 0, 1, 8, '全局配置与外部服务连接（谷歌授权、DataForSEO 等）', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 239, true);
+INSERT INTO public.sys_menus VALUES
+	(240, 'ai:provider_list', '模型供应商', 120, 2, '/admin/ai/providers', '', '', 'sparkles', 1, 0, 0, 1, 1, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
+	(241, 'ai:session_list', 'AI 会话', 120, 2, '/admin/ai/sessions', '', '', 'chat', 1, 0, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
+	(242, 'ai:session_list', 'AI 用量', 120, 2, '/admin/ai/overview', '', '', 'chart-line', 1, 0, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 242, true);

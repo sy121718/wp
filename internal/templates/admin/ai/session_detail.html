@@ -1,7 +1,7 @@
 {* admin/ai/session_detail.html — AI 会话独立详情：只读事实 + 事件时间线。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("admin.ai.detail.title", "会话详情")}} #{{.Detail.ID}}{{end}}
-{{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
+{{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 {{f := .Filter}}
 {{listPath := .MineOnly ? "/admin/my/ai-sessions" : "/admin/ai/sessions"}}

@@ -113,10 +113,10 @@ func TestLegacyProvidersPathHonoursRequestLanguage(t *testing.T) {
 	}
 	// 用页里的取词结果比对：中文正文里应出现中文界面词，英文正文里不该残留同一句。
 	word := "恢复默认模型" // admin.ai.models.restore 的中文兜底
-	if !strings.Contains(zhBody, word) && !strings.Contains(zhBody, "大模型管理") {
+	if !strings.Contains(zhBody, word) && !strings.Contains(zhBody, "模型供应商") {
 		t.Error("中文请求的页面里应出现中文界面词")
 	}
-	if strings.Contains(enBody, "大模型管理") {
+	if strings.Contains(enBody, "模型供应商") {
 		t.Error("英文请求的页面里不应残留中文成品句")
 	}
 }

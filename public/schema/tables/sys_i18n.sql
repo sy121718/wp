@@ -14053,4 +14053,10 @@ INSERT INTO public.sys_i18n VALUES
 	(14433, 'mcpAccessSet', 'zh-CN', '接入设置', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/mcp.html'),
 	(14434, 'mcpAccessSet', 'en-US', 'Access settings', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/mcp.html') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14434, true);
+INSERT INTO public.sys_i18n VALUES
+	(14435, 'aiProviderTitle', 'zh-CN', '模型供应商', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/providers.html'),
+	(14436, 'aiProviderTitle', 'en-US', 'Model providers', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/providers.html'),
+	(14437, 'aiSessionTitle', 'zh-CN', 'AI 会话', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/sessions.html'),
+	(14438, 'aiSessionTitle', 'en-US', 'AI sessions', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/sessions.html') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14438, true);

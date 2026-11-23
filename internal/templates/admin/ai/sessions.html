@@ -8,7 +8,7 @@
    列表只读，写动作的结论由提示页渲染；控件为原生 form / select / button。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 
 {{canViewSessions := .CanViewSessions}}
