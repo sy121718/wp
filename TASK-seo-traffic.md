@@ -27,6 +27,13 @@
    工具走统一 MCP 注册表。
 6. **界面**：`流量` 一级分组承载数据与分析页；`管理 → 系统配置` 承载全局连接；
    `站点设置` 承载每工程的属性绑定。
+7. **知识库**：参考项目的 SEO 专用知识库升级为 go_wp 全项目可用的工程级知识库，
+   文档、版本、分块、向量、检索、引用与任务结论都能被 SEO、内容、商品、客服等模块
+   通过 contract 复用；不是 SEO 模块内部的私有表。管理页挂在 `内容 → 知识库`，
+   与媒体管理并列；存储用 PostgreSQL 的 pgvector、GIN/trgm、分区与批量写入
+   （参考项目的 BYTEA + Go 余弦只是下限，不作为 go_wp 的目标）。
+8. **Skills**：参考项目的原生 SEO Skills 升级为共享技能注册与原生工作流，
+   技能只绑定内置工具/MCP，不执行旧脚本；先服务 SEO，再复用到其他模块。
 
 ### 1.2 当前基线（已落地，不在本任务内重做）
 
@@ -40,10 +47,12 @@
 
 ### 1.3 本轮不做
 
-- 不移植 MyGo 桌面壳、兼容 CLI（59 命令/128 帮助入口）、Skills 市场、知识库/pgvector、
+- 不移植 MyGo 桌面壳、兼容 CLI（59 命令/128 帮助入口）、Skills 市场/第三方脚本执行、
   建站与部署、IndexNow/IndexMySite 等写入动作（后续单独立项）。
 - 不移植 Bing/Clicky/Simple Analytics/Ahrefs/Index My Site；第一版只做 Google +
   DataForSEO，provider 协议预留。
+- 不把知识库做成 SEO 私有表：它归共享模块，SEO 只是第一个消费者。
+- 不执行参考项目旧工作区的 Python/Node/shell 脚本；Skills 必须绑定原生 Go 工具。
 - 不复制 ARTEX 代码（AGPL）；参考项目自身上游为 Apache-2.0，复制算法/夹具时
   按参考项目 `THIRD_PARTY_NOTICES.md` 记录归属与修改。
 - 不做多租户 SaaS、计费门户、公开发行包。
@@ -59,7 +68,8 @@
 | `internal/reports`（28 报告/15 sections） | 先移植 6–8 个高价值报告，阈值与夹具跟随 | `internal/module/seo/service/report` |
 | `internal/research`（任务、计量、预算） | 移植任务持久化/续取/费用账本 | `internal/module/seo/service/research` |
 | `internal/agent` + T02 任务内核（jobs/nodes/events/approvals/budgets） | 参考结构重写为 SEO 任务内核 | `internal/module/seo/service/job` + `public/schema/seo_job_*.sql` |
-| `internal/skills`、`internal/knowledge`、`internal/agent` 的知识与 Skills 部分 | 本任务不移植 | 后续单独立项 |
+| `internal/knowledge`（documents/versions/chunks/spaces/retrieval/memories） | **升级为全项目共享模块**，按工程隔离 | `internal/module/knowledge` + `public/schema/kb_*.sql` |
+| `internal/skills`（loader/snapshot/bindings/native） | **升级为共享技能注册**，先绑定原生 SEO/内容工作流 | `internal/module/skill` + `public/schema/skill_*.sql` |
 | 桌面/CLI/MCP 兼容表面 | 不移植；SEO 能力以 go_wp 页面 + MCP 工具暴露 | `inbound/http`、`inbound/mcp` |
 | SQLite/本地 JSON/loopback 回调 | 不使用；PG + 服务端 Web 回调 | `public/schema`、`internal/module/seo` |
 
@@ -91,6 +101,94 @@
 数据范围统一用 go_wp 的 `project_id`（uuid）：所有 `seo_*` 表带
 `project_id` 外键与 `pkg/rls.InProjectScope` 作用域；不使用参考项目的
 workspace/site 双 ID。跨工程读取一律为零结果，不把零值解释成“全部工程”。
+
+### 3.1 共享模块（不是 SEO 私有）
+
+| 模块 | 职责 | 依赖方向 |
+|---|---|---|
+| `internal/module/knowledge` | 文档、版本、分块、向量空间、检索、引用、任务结论记忆；工程级知识库 | `seo/content/product/... → knowledge.contract`；`knowledge → ai.contract`（embedding）；knowledge 不 import 业务模块 |
+| `internal/module/skill` | 技能包/版本/启用范围/运行快照；只绑定内置 Go 工具与 MCP | `seo/content/... → skill.contract`；`skill → pkg/mcp`；skill 不 import 业务模块 |
+
+- 知识库默认按工程隔离；跨工程/全局共享需显式命名空间（见开放问题），
+  不允许相同 `doc_key` 在不同工程之间静默命中。
+- 技能定义可以是全局的，启用与运行绑定到工程；运行快照记录版本、参数 hash、
+  工具调用与证据，任务完成后可回溯。
+- 两个模块都由 go_wp 的组合根装配，SEO 只是第一个消费者，不能把表建在 seo 模块内。
+
+### 3.2 接口拆分原则（页面 ≠ 接口）
+
+**一条接口只回答一个问题；页面是多个独立接口的组合。** 禁止为了“一屏能显示”
+造一个把所有数据算完的 mega endpoint，也禁止把 Google、DataForSEO、绑定、同步
+塞进同一个保存接口。
+
+1. **页面壳**只做 GET HTML：选模板、带工程与权限事实；各区块由独立 HTMX
+   接口渲染片段，可并行、可单独重试、可单独分页。
+2. **读接口按维度/指标拆**：KPI、趋势、查询排行、页面排行、收录摘要、GA4 摘要
+   各自一条；范围、维度、分页都是显式参数，不在服务端隐式合并。
+3. **写接口按动作拆**：授权开始/回调/断开、保存凭据/测试连接、触发同步、
+   发起研究、报价、轮询、取消、审批，各是一条；不提供“一把梭”的集成保存。
+4. **长任务异步化**：报告运行、数据同步、付费研究、AI 任务都先落任务行，
+   接口只返回任务事实；进度、事件、结果、取消分别查询。
+5. **权限按接口声明**：同一页面里的敏感区块（同步、预算、凭据）不共用页面权限。
+6. **协议各归其位**：页面与局部用 Jet HTML；MCP/外部数据消费者用 JSON
+   `{code,message,data}`；不按 `HX-Request`/`Accept` 猜协议，不做 JSON→DOM 解释器。
+7. **缓存按区块**：KPI/趋势等重查询可按 `project + range + 维度` 缓存；
+   缓存命中不改变接口形状，也不把多个接口合并成一个。
+
+接口清单（建议，最终以路由注册为准）：
+
+| 领域 | 接口 | 作用 |
+|---|---|---|
+| Google 授权 | `POST /admin/system/google/connect` | 生成授权 URL + state/PKCE |
+| | `GET /admin/system/google/callback` | 校验 state，换 token，落连接 |
+| | `GET /admin/system/google/status` | 授权账号、scope、token 状态 |
+| | `GET /admin/system/google/properties` | GSC 属性 + GA4 属性列表 |
+| | `POST /admin/system/google/disconnect` | 撤销/删除连接 |
+| DataForSEO | `POST /admin/system/dataforseo/save` | 保存凭据（加密） |
+| | `POST /admin/system/dataforseo/test` | 非收费账号/连接测试 |
+| | `GET /admin/system/dataforseo/status` | 验证状态与用量入口 |
+| 工程绑定 | `GET/POST /admin/settings/traffic/binding` | 工程 GSC/GA4 属性绑定 |
+| 同步 | `POST /admin/traffic/sync` | 触发一次采集（按工程/数据源） |
+| | `GET /admin/traffic/sync/status` | 最近批次、配额、错误 |
+| 流量总览 | `GET /admin/traffic/kpis` | GSC/GA4 KPI 与环比 |
+| | `GET /admin/traffic/trend` | 日期趋势序列 |
+| | `GET /admin/traffic/top-queries` | 查询排行 |
+| | `GET /admin/traffic/top-pages` | 页面排行 |
+| | `GET /admin/traffic/index-summary` | 收录摘要 |
+| | `GET /admin/traffic/ga4-summary` | GA4 会话/用户/来源 |
+| 搜索表现 | `GET /admin/traffic/search/summary` | 搜索合计 |
+| | `GET /admin/traffic/search/rows` | 查询/页面/国家/设备明细 |
+| 索引收录 | `GET /admin/traffic/index/summary` | indexed/not_indexed/total |
+| | `GET /admin/traffic/index/reasons` | 未收录原因分布 |
+| | `GET /admin/traffic/index/urls` | 原因下钻 URL |
+| 报告 | `GET /admin/traffic/reports` | 报告目录 |
+| | `GET /admin/traffic/reports/{id}` | 报告参数 schema |
+| | `POST /admin/traffic/reports/{id}/run` | 发起运行（异步） |
+| | `GET /admin/traffic/report-runs/{runID}` | 状态/结果/证据 |
+| | `POST /admin/traffic/report-runs/{runID}/cancel` | 取消 |
+| 研究 | `POST /admin/traffic/research/quote` | 报价/预估 |
+| | `POST /admin/traffic/research/run` | 发起付费动作（预算预留） |
+| | `GET /admin/traffic/research/tasks/{id}` | 轮询/结果/费用 |
+| | `POST /admin/traffic/research/tasks/{id}/cancel` | 取消 |
+| 知识库 | `GET/POST /admin/knowledge/documents` | 列表/导入 |
+| | `GET/DELETE /admin/knowledge/documents/{id}` | 详情/删除 |
+| | `POST /admin/knowledge/documents/{id}/versions` | 新版本 |
+| | `GET /admin/knowledge/search` | 检索 + 引用 |
+| | `GET /admin/knowledge/spaces` | 向量空间与重建状态 |
+| 技能 | `GET /admin/skills` | 技能目录 |
+| | `POST /admin/skills/{id}/enable` | 工程启用/停用 |
+| | `POST /admin/skills/{id}/run` | 运行（异步） |
+| | `GET /admin/skill-runs/{runID}` | 运行状态/证据 |
+| 任务 | `GET /admin/traffic/tasks` | 任务列表 |
+| | `GET /admin/traffic/tasks/{id}` | 任务详情 |
+| | `GET /admin/traffic/tasks/{id}/events` | 事件游标 |
+| | `POST /admin/traffic/tasks/{id}/approve` | 审批 |
+| | `POST /admin/traffic/tasks/{id}/cancel` | 取消 |
+
+示例：`/admin/traffic` 总览页的页面 handler 只渲染壳与各区块的加载占位；
+KPI、趋势、查询排行、页面排行、收录摘要、GA4 摘要分别请求自己的接口，
+各自带模板、权限、缓存与错误区。某个区块失败只影响该区块，不拖垮整页；
+切换日期范围时只重取受影响的区块，不整页重算。
 
 ## 4. 数据模型（public/schema 一表一文件）
 
@@ -135,13 +233,84 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 - `seo_budgets`：project_id、currency、limit_amount、reserved_amount、spent_amount；
   付费动作先预留、后结算，超额拒绝。
 
-### 4.4 AI 任务内核（P6 再加）
+### 4.4 知识库（共享模块，`kb_*`）
+
+参考项目 `0003_knowledge.sql` 的形状，按 `project_id` 重写：
+
+- `kb_documents`：project_id、doc_key、doc_type、title、source_uri、license、
+  visibility（project/restricted/private 等）、owner_module、deleted_at、
+  create_time/update_time；软删除后检索立即不可见。
+- `kb_document_versions`：document_id、version_no、content、content_sha256、
+  source_uri、observed_at、is_current；修订生成新版本，不覆盖历史，
+  每文档最多一个 current。
+- `kb_chunks`：document_version_id、chunk_no、content、start_offset/end_offset、
+  生成列 tsv（`simple` 配置 + GIN）；中文子串用 `pg_trgm` GIN 兜底；
+  部署具备 `zhparser`/`pg_jieba` 时再评估更强的中文分词（当前本机未安装）。
+- `kb_embedding_spaces`：provider/model/revision/dimensions/distance/normalization、
+  status（active/inactive/building）；换模型建新空间，旧空间保留回滚。
+- `kb_chunk_embeddings`：space_id、chunk_id、dim、`embedding vector(N)`；
+  每个 space 固定维度，按维度建表/索引（首版可先固定默认模型维度 + HNSW，
+  其他维度精确检索或后续分表）；不同空间/维度绝不混算。
+- `kb_retrieval_runs` / `kb_retrieval_hits`：query、mode（keyword_only/hybrid）、
+  space_id、rank、document_version_id/chunk_id、score、source、引用位置。
+- `kb_conclusions` / `kb_memories`：任务终态沉淀与长期记忆；同工程去重，
+  embedding 异步补算，失败不丢结论。
+
+规则：知识库按工程隔离；`owner_module` 只标记来源，不限制其他模块检索；
+跨工程/全局共享必须显式建模，不能让相同 `doc_key` 静默串站；模型/密钥不出现在
+文档、向量、日志或普通业务 JSON 中。
+
+### 4.5 技能（共享模块，`skill_*`）
+
+参考项目 `skills/{loader,snapshot,bindings,native}` 的语义，表结构重写：
+
+- `skill_packages`：skill_key、name、source、license、manifest（jsonb）、status；
+  全局定义，不绑定工程。
+- `skill_versions`：package_id、version、content_sha256、manifest、created_at；
+  版本快照可回滚。
+- `skill_bindings`：project_id、skill_id、enabled、config（jsonb）、updated_at；
+  一个工程可选择启用哪些技能。
+- `skill_run_snapshots`：run_id、skill_version_id、params_hash、manifest、
+  result（jsonb）、evidence；运行必须可追溯。
+
+规则：技能只绑定内置 Go 工具与 MCP，不执行旧脚本、不下载任意可执行包；
+路径/符号链接越界、版本 hash 变化、越权工具调用直接失败；写动作仍走审批。
+
+### 4.6 AI 任务内核（P7 再加）
 
 参考项目 `0001_core.sql` 的 jobs/nodes/events/approvals/budgets/tool_calls，
 按 project_id 重写为 `seo_jobs`、`seo_job_nodes`、`seo_job_events`、
 `seo_approvals`、`seo_tool_calls`；事件序号单调、CAS 状态转换、租约与暂停/取消。
 模型走 `internal/module/ai` 的供应商；工具走 `pkg/mcp` 统一注册表；
 不复用参考项目的桌面执行壳。
+
+### 4.7 PostgreSQL 利用（本域硬要求）
+
+参考项目的向量存储是 BYTEA + Go 余弦（不依赖 pgvector）；go_wp 的 PG 已具备
+更强能力（本机 `vector 0.8.7` 可用、`pg_trgm 1.6` 已装），本域必须用满，
+不把参考项目的下限当目标：
+
+- **向量**：`pgvector` + HNSW（按 space 的固定维度建索引）；不同模型/维度
+  不混算；扩展缺失时显式降级为精确扫描或 keyword_only，不静默失败。
+- **全文与模糊**：`kb_chunks.tsv` 用生成列 + GIN，配合 `pg_trgm` GIN
+  做中文子串与 URL/查询模糊匹配；`zhparser`/`pg_jieba` 具备时再评估，
+  不作为首版硬依赖。检索先用 SQL 做工程过滤 + top-k，再在 Go 侧融合。
+- **JSONB**：维度/指标/元数据用 JSONB，按查询建 GIN（`jsonb_path_ops`）；
+  高频过滤字段仍落结构化列，不用 JSONB 代替关系模型。
+- **大表**：`seo_gsc_rows`/`seo_ga4_rows`/`seo_raw_artifacts` 按时间分区
+  （月）+ `BRIN(observed_at)`；保留期用 drop partition，不做大范围 DELETE；
+  真实数据量下先 EXPLAIN/基准，再决定分区键与索引。
+- **批量写入**：同步用批量 UPSERT（`ON CONFLICT` 幂等）与
+  `CreateInBatches`；只有基准证明需要时才评估 COPY，并按
+  `raw_sql_boundary_test.go` 登记边界，不绕过门禁。
+- **并发与一致性**：同步单飞用 `pg_advisory_lock`；任务租约用
+  `FOR UPDATE SKIP LOCKED` + CAS；预算用 `numeric` 与事务内预留/结算。
+- **聚合**：`seo_daily_metrics` 按 project/provider/date 增量 UPSERT，
+  供 KPI/趋势/环比；复杂排名/窗口函数下推 SQL；物化视图只在基准证明
+  必要时使用，刷新用 `CONCURRENTLY`。
+- **隔离**：所有表 `project_id` + 组合外键 + RLS；不在应用层做“先查全站再过滤”。
+- **类型**：指标 `numeric` 可空；时刻 `timestamptz`；报表日期 `date`；
+  金额/费用用 `numeric`，不用浮点累计。
 
 ## 5. 页面、路由与权限
 
@@ -156,7 +325,7 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 | SEO 体检 | `/admin/seo`（现有） | P3 | 产物体检，扩到规则证据 |
 | 关键词与机会 | `/admin/traffic/keywords` | P5 | DataForSEO 研究结果与报告 |
 | 报告 | `/admin/traffic/reports` | P4 | 报告目录、参数、证据、导出 |
-| 任务中心 | `/admin/traffic/tasks` | P6 | AI 任务、审批、费用、证据 |
+| 任务中心 | `/admin/traffic/tasks` | P7 | AI 任务、审批、费用、证据 |
 
 ### 5.2 系统配置
 
@@ -173,15 +342,34 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 GA4 property、启用的数据源、同步开关。一个工程第一版只绑定一个 GSC +
 一个 GA4 属性；多账号/多属性后续再扩。
 
-### 5.4 权限
+### 5.4 知识库与技能（全项目共享）
+
+**知识库挂 `内容`，与媒体库并列**（页面随 P6 上线）：
+
+- `内容 → 知识库`（排在媒体管理之后）：
+  - 文档库：列表、导入、详情、版本、删除；按文档类型/来源/可见范围筛选。
+  - 检索测试：查询、模式（keyword_only/hybrid）、引用到版本+分块+位置。
+  - 向量空间：provider/model/维度/状态、重建与回滚。
+- `管理 → 技能`（共享工作流，页面同 P6）：
+  - 技能目录：版本、来源、许可、依赖、启用范围。
+  - 运行记录：参数、工具调用、证据、结果、失败原因。
+- 知识库的消费入口不限于内容页：SEO 任务、内容写作/审核、商品文案、客服问答
+  都通过 `knowledge.contract` 检索；技能通过 `skill.contract` 被各模块任务引用。
+- 内容组的菜单数据在页面落地时再加，避免提前挂空链接；知识库的权限仍是
+  `kb:*`，不因挂在内容组就复用文章权限。
+
+### 5.5 权限
 
 新增权限码（示例，最终以 seed 为准）：
 `traffic:overview`、`traffic:search_view`、`traffic:analytics_view`、
 `traffic:index_view`、`traffic:keywords`、`traffic:reports`、
 `traffic:tasks`、`traffic:sync`、`traffic:budget`、
-`sysconfig:google_manage`、`sysconfig:dataforseo_manage`。
+`sysconfig:google_manage`、`sysconfig:dataforseo_manage`、
+`kb:read`、`kb:write`、`kb:retrieval`、`kb:embedding_manage`、
+`skill:read`、`skill:manage`、`skill:run`。
 现有 `seo:audit` 继续用。每个页面/写入口在 `sys_permission` +
 `sys_casbin_rule` 各补一行；漏了就是 403，由 `check-permission-gaps.sh` 拦。
+同一页面的敏感区块（同步、预算、凭据、向量重建）单独授权，不共用页面权限。
 
 ## 6. 分阶段计划
 
@@ -245,40 +433,66 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   `TestBudgetExceeded`；没有计费数据时显示 unknown，不写 0；
   未批准不打真实收费接口。
 
-### P6 — AI 任务工作流
+### P6 — 知识库与技能（全项目共享）
+
+- `internal/module/knowledge`：`kb_*` 表；文档导入/版本/分块；`pgvector` 建向量空间，
+  `pg_trgm` + 生成 tsv 做中文/模糊检索；无 embedding 时 keyword_only 仍可用；
+  引用到 document_version + chunk + 原文位置；软删除立即不可见。
+  P6 在 `base.sql` 增加 `CREATE EXTENSION IF NOT EXISTS vector`；部署缺少扩展时
+  显式降级/报依赖缺失，不静默改走 BYTEA。
+- `internal/module/skill`：`skill_*` 表；内置 SEO/内容原生工作流，技能只绑定
+  内置 Go 工具与 MCP；启用按工程，运行快照保留版本/参数/证据。
+- 页面：`内容 → 知识库`（与媒体管理并列，文档、检索、向量空间）、
+  `管理 → 技能`（目录、启用、运行记录）；为其他模块提供 contract。
+- 接口按 3.2 拆分：导入、版本、删除、检索、空间重建、技能启用、技能运行、
+  运行状态各自独立；不把“知识库页面”做成一个全量接口。
+- 验收：`TestCitationVersion`、`TestDeletedSourceInvisible`、
+  `TestChineseKeywordSearch`、`TestEmbeddingSpaceIsolation`、
+  `TestNoEmbeddingStillPersists`、`TestProjectIsolation`、
+  `TestVectorIndexUsed`（EXPLAIN 证明走 HNSW/trgm 索引）；
+  若支持外部技能包，再加 `TestSkillPathEscape`、`TestSkillHashChanged`；
+  不执行旧脚本，`TestNativeWorkflowWithoutLegacyRuntime`（适配版）。
+
+### P7 — AI 任务工作流
 
 - 移植参考项目任务内核：jobs/nodes/events、租约、CAS 状态、暂停/恢复/取消、
   approvals、budget reservations、tool_calls、证据。
 - 角色：Coordinator/Planner/Worker/Reviewer；writer 不能自己出 audit verdict；
-  模型走 `internal/module/ai`，SEO 能力注册为 MCP 工具。
+  模型走 `internal/module/ai`；SEO 能力、知识与技能通过 MCP/contract 暴露。
 - 页面：任务中心（目标、DAG、工具调用、证据、费用、等待原因、审批）。
 - 第一版只做只读分析与内容建议，不做远程写入；IndexNow/发布等写入单独批准。
 - 验收：`TestPauseStopsClaims`、`TestApprovalParamHash`、
   `TestUnknownOutcomeRequiresReconcile`、`TestWriterCannotAudit`、
-  `TestBudgetReservation`、`TestSkill...`（若启用 Skills 则另批）；
-  任务完成必须过验收，不从模型文本推断成功。
+  `TestBudgetReservation`；任务完成必须过验收，不从模型文本推断成功。
 
-### P7 — 收口与发布
+### P8 — 收口与发布
 
 - 权限、词条、菜单、schema 水位、文档、配额/保留/备份、审计与错误文案。
 - 全量门禁：架构测试、权限缺口、i18n、写属性、HTMX、资产新鲜度、
   `go vet`；本域受影响包测试 + 真实 PG 定向用例。
+- 接口审查：逐页核对 3.2 的拆分原则，确认没有 mega endpoint、没有共用
+  页面权限掩盖敏感动作、没有把长任务塞进同步请求。
 - 真实账号验收记录：GSC/GA4 登录、属性绑定、30 天同步、报告、
-  DataForSEO 只读动作、任务暂停恢复；缺依赖项标 `live_pending`。
+  DataForSEO 只读动作、知识库检索引用、技能运行、任务暂停恢复；
+  缺依赖项标 `live_pending`。
 
 ## 7. 测试与门禁（横向）
 
-- 单测：算法/阈值/日期窗口/分页/缺失值；`internal/module/seo/...`。
-- 真实 PG：`public/test/seo/feature`，覆盖工程隔离、幂等、预算、
-  任务租约、审批、采集 partial、报告 golden。
+- 单测：算法/阈值/日期窗口/分页/缺失值；`internal/module/seo/...`、
+  `internal/module/knowledge/...`、`internal/module/skill/...`。
+- 真实 PG：`public/test/seo/feature`、`public/test/knowledge/feature`，
+  覆盖工程隔离、幂等、预算、任务租约、审批、采集 partial、报告 golden、
+  知识引用版本、删除不可见、技能运行快照。
 - 提供方替身：`httptest` 覆盖 401/403/429/超时、属性错误、分页、
   GA4 固定 landing-pages、GSC 匿名查询缺失。
+- 接口契约：逐接口断言参数/权限/分页/缓存键；页面壳只输出模板与区块占位，
+  不内含全量数据；同一页面内敏感动作不共用页面权限；长任务只返回任务事实。
 - 门禁：`check-permission-gaps.sh`、`check-page-endpoint-authz.py`、
   `check-i18n-keys-seeded.sh`、`check-write-attributes.sh`、
   `check-htmx-api.sh`、`check-assets-fresh.sh`、`check-no-internal-error-leak.sh`、
   `check-service-db-boundary.sh`。
 - 安全：OAuth state/PKCE、refresh token 加密、DataForSEO Basic 头不入日志、
-  SSRF（抓取目标）、配额与预算、跨工程越界零结果。
+  SSRF（抓取目标）、配额与预算、跨工程越界零结果、知识库/技能不越权。
 
 ## 8. 开放问题（实施前确认）
 
@@ -290,11 +504,22 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
    多账号/多属性（会影响 `seo_project_bindings` 唯一键）。
 4. **预算**：默认币种、每工程限额、超额是拒绝还是等待审批。
 5. **报告优先级**：首批 8 个报告是否合适；主报告 sections 是否同期上。
-6. **AI 工作流范围**：第一版是否只读分析；Skills/知识库是否排除到后续立项。
-7. **数据保留与回填**：GSC/GA4 保留窗口（参考项目按 30/90 天与项目
-   `analytics_retention_days` 现有字段）；是否允许历史回填。
-8. **与现有访问统计的关系**：总览是否合并一方访问统计与 GA4；
-   两者口径差异如何在页面上标注。
+6. **AI 工作流范围**：第一版是否只读分析；审批粒度与写入白名单如何定。
+7. **知识库范围**：默认工程级；是否需要跨工程/全局共享（显式命名空间），
+   以及 `owner_module` 之外的可见性模型。知识库管理页已定为 `内容 → 知识库`。
+8. **Embedding**：用哪个 provider/model、维度；`pgvector` 扩展纳入 `base.sql`
+   是否允许（本机可用，部署环境需确认）；首版 HNSW 索引的维度与分表策略；
+   无 embedding 时 keyword_only 的验收基线。
+9. **中文检索**：首版用 `pg_trgm` + 生成 tsv 是否足够；是否需要在部署环境
+   安装 `zhparser`/`pg_jieba`，以及安装失败时的降级口径。
+10. **技能来源与 UI**：内置原生技能先做哪些；是否支持外部技能包。若支持，
+    包来源、许可、hash/签名、路径边界与禁用策略需单独定；技能页先挂 `管理`
+    还是独立分组。
+11. **数据保留与回填**：GSC/GA4 保留窗口（参考项目按 30/90 天与项目
+    `analytics_retention_days` 现有字段）；是否允许历史回填；大表分区键
+    （按采集月还是报表日期）需用真实数据量基准确认。
+12. **与现有访问统计的关系**：总览是否合并一方访问统计与 GA4；
+    两者口径差异如何在页面上标注。
 
 ## 9. 参考证据
 
@@ -304,8 +529,12 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   15 MCP 工具、提供方与 Skills。
 - `03-implementation-plan.md`：T01–T12 的任务依赖、接口与测试入口。
 - `docs/reference/report-*.json`：报告参数、阈值与 golden 夹具。
-- `migrations/0001_core.sql`、`0002_providers.sql`、`0004_research.sql`：
-  连接、原始数据、任务/预算/审批的参考形状。
+- `migrations/0001_core.sql`、`0002_providers.sql`、`0003_knowledge.sql`、
+  `0004_research.sql`：连接、原始数据、知识库、任务/预算/审批的参考形状。
+  其中知识库向量是 BYTEA + Go 余弦（不依赖 pgvector）；go_wp 用 pgvector +
+  pg_trgm + 分区，属于对参考实现的增强，不是等价复刻。
 - `internal/providers/google`、`dataforseo`、`internal/oauth`、
   `internal/dashboard`、`internal/reports`、`internal/research`：
   可移植的 Go 实现与测试形状（按 Apache-2.0 归属记录）。
+- `internal/knowledge`、`internal/skills`：知识库与原生技能的检索、版本、
+  绑定与运行快照形状；知识库在 go_wp 中升级为全项目共享模块。
