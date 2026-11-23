@@ -235,7 +235,7 @@ func (h *Handle) AdministratorsEditPage(c *gin.Context) {
 }
 
 // administratorWriteOK 渲染新建 / 编辑的成功结论片段；回列表的链接由发起表单的
-// data-write-nav 在选择器 [data-admin-next] 上认领。
+// data-write-nav 在选择器 [data-admin-next] 上认领（标记必须直接落在 a[href] 上）。
 func administratorWriteOK(c *gin.Context) {
 	view.RenderFragment(c, AdministratorWriteResultTemplate, nil)
 }

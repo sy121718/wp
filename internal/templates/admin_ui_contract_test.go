@@ -104,6 +104,54 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 	}
 }
 
+var writeNavSelectorRe = regexp.MustCompile(`data-write-nav="\[(data-[A-Za-z0-9-]+)\]"`)
+
+// TestWriteNavSelectorsMatchAnchors 扫描所有 [data-*] 导航选择器：
+// 写基座要求选择器直接命中 a[href]，标记落在包裹 div 上会在写成功后被判成无效回执。
+func TestWriteNavSelectorsMatchAnchors(t *testing.T) {
+	sources := map[string]string{}
+	selectors := map[string]string{}
+	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		html := string(src)
+		sources[path] = html
+		for _, m := range writeNavSelectorRe.FindAllStringSubmatch(html, -1) {
+			if _, ok := selectors[m[1]]; !ok {
+				selectors[m[1]] = path
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(selectors) == 0 {
+		t.Fatal("没有扫描到 [data-*] 形式的 data-write-nav 选择器 —— 判据成了空转")
+	}
+	for selector, declaring := range selectors {
+		anchorRe := regexp.MustCompile(`(?s)<a\b[^>]*\b` + regexp.QuoteMeta(selector) + `\b[^>]*\bhref=`)
+		found := false
+		for _, html := range sources {
+			if anchorRe.MatchString(html) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("%s 声明的 %s 没有直接落在 a[href] 上", declaring, selector)
+		}
+	}
+}
+
 // TestWriteResultNavMarkersAreOnAnchor 钉住成功导航约定：
 // write-base 要求 data-write-nav 的选择器直接命中的是 a[href]，
 // 标记留在包裹 div 上会让写成功却报「缺少下一步链接」。
