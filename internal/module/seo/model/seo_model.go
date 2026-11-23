@@ -7,11 +7,16 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 )
 
-const tableSeoConnections = "seo_provider_connections"
+const (
+	tableSeoConnections = "seo_provider_connections"
+	tableSeoBindings    = "seo_project_bindings"
+)
 
 // JSONMap 是 jsonb 列的读写形状。
 type JSONMap map[string]any
@@ -46,8 +51,8 @@ type Connection struct {
 	TokenExpiresAt       *time.Time `gorm:"column:token_expires_at"`
 	LastRefreshedAt      *time.Time `gorm:"column:last_refreshed_at"`
 	Version              int64      `gorm:"column:version"`
-	CreateTime           time.Time  `gorm:"column:create_time"`
-	UpdateTime           time.Time  `gorm:"column:update_time"`
+	CreateTime           time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime           time.Time  `gorm:"column:update_time;autoUpdateTime"`
 }
 
 // TableName 返回连接表名。
@@ -94,6 +99,58 @@ func (m *Model) UpsertConnection(ctx context.Context, c *Connection) error {
 		"update_time":           time.Now(),
 	}
 	return m.db.WithContext(ctx).Model(&Connection{}).Where("id = ?", existing.ID).Updates(updates).Error
+}
+
+// Binding 是工程级 GSC/GA4 属性绑定。
+type Binding struct {
+	ID         int64      `gorm:"column:id;primaryKey"`
+	ProjectID  string     `gorm:"column:project_id"`
+	Provider   string     `gorm:"column:provider"`
+	Property   string     `gorm:"column:property"`
+	Enabled    bool       `gorm:"column:enabled"`
+	SyncStatus string     `gorm:"column:sync_status"`
+	SyncError  string     `gorm:"column:sync_error"`
+	LastSyncAt *time.Time `gorm:"column:last_sync_at"`
+	Version    int64      `gorm:"column:version"`
+	CreateTime time.Time  `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime time.Time  `gorm:"column:update_time;autoUpdateTime"`
+}
+
+// TableName 返回工程绑定表名。
+func (Binding) TableName() string { return tableSeoBindings }
+
+// GetBindings 在工程作用域内读取绑定。
+func (m *Model) GetBindings(ctx context.Context, projectID string) ([]Binding, error) {
+	var rows []Binding
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Where("project_id = ?", projectID).
+			Order("provider ASC").Find(&rows).Error
+	})
+	return rows, err
+}
+
+// SaveBindings 在同一个工程作用域事务里幂等写入多项绑定。
+func (m *Model) SaveBindings(ctx context.Context, projectID string, values map[string]string) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		for provider, property := range values {
+			row := Binding{
+				ProjectID: projectID, Provider: provider, Property: property,
+				Enabled: true, SyncStatus: "idle", Version: 1,
+			}
+			if err := tx.WithContext(ctx).Clauses(clause.OnConflict{
+				Columns: []clause.Column{{Name: "project_id"}, {Name: "provider"}},
+				DoUpdates: clause.Assignments(map[string]any{
+					"property":    property,
+					"enabled":     true,
+					"update_time": time.Now(),
+					"version":     gorm.Expr("seo_project_bindings.version + 1"),
+				}),
+			}).Create(&row).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // ExtensionRow 是 pg_extension / pg_available_extensions 的探针结果。

@@ -11,7 +11,23 @@
     </header>
 
     <section class="card card-body">
-        <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>
+        <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{include "../partials/badge.html" badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>
+
+        {{if .Configured}}
+        <div class="action-row">
+            <a class="btn btn-primary" href="/admin/system/google/connect">{{t("seoConnect", "连接 Google")}}</a>
+            {{if .Connected}}
+            <form data-write hx-post="/admin/system/google/disconnect"
+                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <div data-write-result hidden></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <button type="submit" class="btn btn-danger">{{t("seoDisconnect", "断开连接")}}</button>
+            </form>
+            {{end}}
+        </div>
+        {{end}}
         <form id="seo-google-form" data-write hx-post="/admin/system/google/save"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"

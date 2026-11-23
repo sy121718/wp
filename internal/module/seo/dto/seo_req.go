@@ -11,3 +11,22 @@ type DataForSEOReq struct {
 	Login    string `form:"login" binding:"required,max=200"`
 	Password string `form:"password" binding:"omitempty,max=400"`
 }
+
+// OAuthCallbackReq 是 Google 回调查询串。
+type OAuthCallbackReq struct {
+	Code  string `form:"code"`
+	State string `form:"state"`
+	Error string `form:"error"`
+}
+
+// TrafficBindingsQuery 是工程属性绑定片段的查询串。
+type TrafficBindingsQuery struct {
+	Project string `form:"project"`
+}
+
+// TrafficBindingsReq 是工程 GSC/GA4 属性绑定表单。
+type TrafficBindingsReq struct {
+	Project     string `form:"project" binding:"required"`
+	GSCProperty string `form:"gsc_property" binding:"max=300"`
+	GA4Property string `form:"ga4_property" binding:"max=100"`
+}

@@ -2,7 +2,9 @@ package seoservice
 
 import (
 	"context"
+	"net/http"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -13,19 +15,31 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-// Service 是 SEO/流量外部连接的设置服务；P1 只做凭据保存与能力探测。
+// Service 是 SEO/流量外部连接的设置服务。
 type Service struct {
 	m            *seomodel.Model
 	cipherSecret string
+
+	httpClient  *http.Client
+	authURL     string
+	tokenURL    string
+	gscSitesURL string
+	ga4AdminURL string
+	now         func() time.Time
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
 func NewService(db *gorm.DB, cipherSecret string) *Service {
-	return &Service{m: seomodel.New(db), cipherSecret: cipherSecret}
-}
-
-type googleSecret struct {
-	ClientSecret string `json:"client_secret"`
+	return &Service{
+		m:            seomodel.New(db),
+		cipherSecret: cipherSecret,
+		httpClient:   &http.Client{Timeout: 30 * time.Second},
+		authURL:      "https://accounts.google.com/o/oauth2/v2/auth",
+		tokenURL:     "https://oauth2.googleapis.com/token",
+		gscSitesURL:  "https://www.googleapis.com/webmasters/v3/sites",
+		ga4AdminURL:  "https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200",
+		now:          time.Now,
+	}
 }
 
 type dataForSEOSecret struct {
@@ -42,10 +56,15 @@ func (s *Service) GoogleSettings(ctx context.Context) (*seodto.GoogleSettingsPag
 	if conn == nil {
 		return resp, nil
 	}
+	creds, err := s.loadGoogleCredentials(conn)
+	if err != nil {
+		return nil, err
+	}
 	resp.ClientID, _ = conn.PublicConfig["client_id"].(string)
-	resp.HasSecret = conn.CredentialCiphertext != ""
+	resp.HasSecret = creds.ClientSecret != ""
 	resp.Status = conn.Status
-	resp.Configured = resp.ClientID != "" && resp.HasSecret
+	resp.Connected = creds.RefreshToken != ""
+	resp.Configured = resp.ClientID != "" && creds.ClientSecret != ""
 	return resp, nil
 }
 
@@ -58,25 +77,34 @@ func (s *Service) SaveGoogleClient(ctx context.Context, req *seodto.GoogleClient
 	if err != nil {
 		return err
 	}
-	credential := ""
+	creds := googleCredentials{}
 	if existing != nil {
-		credential = existing.CredentialCiphertext
-	}
-	if plain := strings.TrimSpace(req.ClientSecret); plain != "" {
-		credential, err = s.encrypt(googleSecret{ClientSecret: plain})
+		creds, err = s.loadGoogleCredentials(existing)
 		if err != nil {
 			return err
 		}
 	}
+	if plain := strings.TrimSpace(req.ClientSecret); plain != "" {
+		creds.ClientSecret = plain
+	}
+	clientID := strings.TrimSpace(req.ClientID)
 	status := seoenums.StatusDisconnected
-	if strings.TrimSpace(req.ClientID) != "" && credential != "" {
+	if clientID != "" && creds.ClientSecret != "" {
 		status = seoenums.StatusConfigured
+	}
+	if clientID != "" && creds.ClientSecret != "" && creds.RefreshToken != "" {
+		status = seoenums.StatusConnected
+	}
+	cipherText, err := s.encryptGoogleCredentials(creds)
+	if err != nil {
+		return err
 	}
 	return s.m.UpsertConnection(ctx, &seomodel.Connection{
 		Provider:             seoenums.ProviderGoogle,
-		PublicConfig:         seomodel.JSONMap{"client_id": strings.TrimSpace(req.ClientID)},
-		CredentialCiphertext: credential,
+		PublicConfig:         seomodel.JSONMap{"client_id": clientID},
+		CredentialCiphertext: cipherText,
 		Status:               status,
+		TokenExpiresAt:       creds.expiryTime(),
 	})
 }
 

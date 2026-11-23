@@ -250,5 +250,12 @@
     </details>
     {{end}}
     {{end}}
+
+    {{if .Selected}}
+    <section class="card card-body" hx-get="/admin/system/traffic-bindings?project={{.Selected}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">{{ t("seoBindings", "流量绑定") }}</p>
+    </section>
+    {{end}}
 </div>
 {{end}}

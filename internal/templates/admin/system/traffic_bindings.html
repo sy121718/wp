@@ -1,0 +1,45 @@
+{{csrf := .["csrf_token"]}}
+<form id="seo-traffic-bindings" data-write hx-post="/admin/system/traffic-bindings/save"
+      hx-target="find [data-write-result]" hx-swap="innerHTML"
+      hx-sync="this:drop" data-write-reload class="form-stack">
+    <div data-write-result aria-live="polite"></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    <input type="hidden" name="project" value="{{.ProjectID}}">
+
+    <h2>{{t("seoBindings", "流量绑定")}}</h2>
+    {{gscProp := .GSCProperty}}
+    {{ga4Prop := .GA4Property}}
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label" for="seo-gsc-property">{{t("seoGscProp", "GSC 属性")}}</label>
+            {{if .GSCOptions}}
+            <select class="form-select" id="seo-gsc-property" name="gsc_property">
+                <option value=""></option>
+                {{range _, o := .GSCOptions}}
+                <option value="{{o.ID}}"{{if o.ID == gscProp}} selected{{end}}>{{o.Label}}</option>
+                {{end}}
+            </select>
+            {{else}}
+            <input class="form-input" id="seo-gsc-property" name="gsc_property" value="{{.GSCProperty}}" maxlength="300" autocomplete="off">
+            {{end}}
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="seo-ga4-property">{{t("seoGa4Prop", "GA4 属性")}}</label>
+            {{if .GA4Options}}
+            <select class="form-select" id="seo-ga4-property" name="ga4_property">
+                <option value=""></option>
+                {{range _, o := .GA4Options}}
+                <option value="{{o.ID}}"{{if o.ID == ga4Prop}} selected{{end}}>{{o.Label}}</option>
+                {{end}}
+            </select>
+            {{else}}
+            <input class="form-input" id="seo-ga4-property" name="ga4_property" value="{{.GA4Property}}" maxlength="100" autocomplete="off">
+            {{end}}
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{t("uiActSave", "保存")}}</button>
+    </div>
+</form>

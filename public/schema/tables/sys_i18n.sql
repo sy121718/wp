@@ -14101,4 +14101,26 @@ INSERT INTO public.sys_i18n VALUES
 	(14477, 'seoConnMissing', 'zh-CN', '连接不存在', 404, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(14478, 'seoConnMissing', 'en-US', 'Connection not found', 404, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14478, true);
+INSERT INTO public.sys_i18n VALUES
+	(14479, 'seoConnect', 'zh-CN', '连接 Google', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14480, 'seoConnect', 'en-US', 'Connect Google', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14481, 'seoDisconnect', 'zh-CN', '断开连接', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14482, 'seoDisconnect', 'en-US', 'Disconnect', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14483, 'seoConnected', 'zh-CN', '已连接', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14484, 'seoConnected', 'en-US', 'Connected', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/google.html'),
+	(14485, 'seoBindings', 'zh-CN', '流量绑定', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14486, 'seoBindings', 'en-US', 'Traffic bindings', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14487, 'seoGscProp', 'zh-CN', 'GSC 属性', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/traffic_bindings.html'),
+	(14488, 'seoGscProp', 'en-US', 'GSC property', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/traffic_bindings.html'),
+	(14489, 'seoGa4Prop', 'zh-CN', 'GA4 属性', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/traffic_bindings.html'),
+	(14490, 'seoGa4Prop', 'en-US', 'GA4 property', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/system/traffic_bindings.html'),
+	(14491, 'seoOAuthState', 'zh-CN', '授权状态无效或已过期', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14492, 'seoOAuthState', 'en-US', 'Authorization state is invalid or expired', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14493, 'seoOAuthFail', 'zh-CN', 'Google 授权请求失败', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14494, 'seoOAuthFail', 'en-US', 'Google authorization request failed', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14495, 'seoNotConn', 'zh-CN', '尚未连接 Google', 409, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14496, 'seoNotConn', 'en-US', 'Google is not connected', 409, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14497, 'seoProjectBad', 'zh-CN', '缺少有效工程', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(14498, 'seoProjectBad', 'en-US', 'A valid project is required', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14498, true);

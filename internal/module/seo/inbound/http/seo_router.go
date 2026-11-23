@@ -45,10 +45,19 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
 	pages.POST("/system/google/save", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave)
+	pages.GET("/system/google/connect", mw.PageAuthz("/api/sysconfig/get"), h.GoogleConnect)
+	pages.GET("/system/google/callback", mw.PageAuthz("/api/sysconfig/get"), h.GoogleCallback)
+	pages.POST("/system/google/disconnect", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleDisconnect)
 
 	pages.GET("/system/dataforseo", mw.PageAuthz("/api/sysconfig/get"), h.DataForSEOPage)
 	pages.POST("/system/dataforseo/save", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOSave)
 
 	pages.GET("/system/extensions", mw.PageAuthz("/api/sysconfig/get"), h.ExtensionsPage)
+
+	pages.GET("/system/traffic-bindings", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/sysconfig/get"), h.TrafficBindings)
+	pages.POST("/system/traffic-bindings/save", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.TrafficBindingsSave)
 }
