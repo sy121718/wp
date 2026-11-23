@@ -28,25 +28,18 @@
     <div class="page-head-main">
       <div class="page-title-row">
         <h1>{{ t("admin.mail.accounts.heading", "发信账号") }}</h1>
-        <span class="help">
-          <button type="button" class="help-btn" aria-label="{{ t("admin.mail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-          <span class="help-pop" role="tooltip">
-            {{ t("admin.mail.hint.secret.lead", "发信账号的密码") }}<strong>{{ t("admin.mail.hint.secret.strong_encrypted", "只以密文落库") }}</strong>{{ t("admin.mail.hint.secret.mid", "，页面永不回显；编辑时密码留空表示") }}<strong>{{ t("admin.mail.hint.secret.strong_keep", "不改") }}</strong>{{ t("admin.mail.hint.secret.mid2", "。「测试发送」会真的连一次 SMTP 并把服务器的真实反馈带回本页 —— 失败时能看到是") }}<strong>{{ t("admin.mail.hint.secret.strong_auth", "认证失败") }}</strong>{{ t("admin.mail.hint.secret.mid3", "还是") }}<strong>{{ t("admin.mail.hint.secret.strong_conn", "连不上") }}</strong>{{ t("admin.mail.hint.secret.tail", "，而不是一句笼统的错误。") }}<br>
-            {{ t("admin.mail.hint.purpose.lead", "用途（事务 / 营销）只是") }}<strong>{{ t("admin.mail.hint.purpose.strong", "分类标记") }}</strong>{{ t("admin.mail.hint.purpose.tail", "，不是使用限制：配好 SMTP 的账号两种邮件都能发。「默认」表示事务邮件在没有显式指定时用哪一个。") }}
-          </span>
-        </span>
-      </div>
+              </div>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="/admin/mail/templates">{{ t("admin.mail.templates.heading", "邮件模板") }}</a>
       <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.related.automation", "自动化流程") }}</a>
       {{if canSaveAccount}}
-      <button type="button" class="btn btn-primary" data-drawer-open="#tpl-mail-account" data-drawer-title="{{ t("admin.mail.account_form.heading", "新建 / 更新账号") }}">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</button>
+      <a class="btn btn-primary" href="/admin/mail/accounts/new">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</a>
       {{end}}
     </div>
   </header>
 
-  {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
+  {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{ t("admin.mail.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
@@ -79,10 +72,9 @@
       <tr><td colspan="8" class="cell-wrap">
     <div class="empty-state">
       <p class="empty-title">{{ t("admin.mail.accounts.empty.title", "还没有发信账号") }}</p>
-      <p class="empty-desc">{{ t("admin.mail.accounts.empty", "没有账号时，注册验证之类的邮件发不出去。") }}</p>
       {{if canSaveAccount}}
       <div class="empty-actions">
-        <button type="button" class="btn btn-primary" data-drawer-open="#tpl-mail-account" data-drawer-title="{{ t("admin.mail.account_form.heading", "新建 / 更新账号") }}">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</button>
+        <a class="btn btn-primary" href="/admin/mail/accounts/new">＋ {{ t("admin.mail.account_form.new", "新建发信账号") }}</a>
       </div>
       {{end}}
     </div>
@@ -91,7 +83,7 @@
       {{range _, a := .Accounts}}
       <tr>
         <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>
-        <td>{{if canSaveAccount}}<button type="button" class="row-title-link" data-drawer-open="#tpl-account-edit-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.edit_full", "编辑发信账号：")}}{{a.Name}}">{{a.Name}}</button>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{include "../partials/badge.html" badge("mute", t("admin.mail.accounts.default_badge", "默认"))}}{{end}}</td>
+        <td>{{if canSaveAccount}}<a class="row-title-link" href="/admin/mail/accounts/edit?id={{a.ID}}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{include "../partials/badge.html" badge("mute", t("admin.mail.accounts.default_badge", "默认"))}}{{end}}</td>
         <td>{{a.Purpose}}</td>
         <td>{{a.FromEmail}}</td>
         <td class="text-mute text-sm">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
@@ -102,7 +94,7 @@
         </td>
         <td class="col-actions">
           {{if canSaveAccount}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-edit-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.edit_full", "编辑发信账号：")}}{{a.Name}}">{{t("admin.mail.accounts.action.edit", "编辑")}}</button>
+          <a class="btn btn-sm btn-ghost" href="/admin/mail/accounts/edit?id={{a.ID}}">{{t("admin.mail.accounts.action.edit", "编辑")}}</a>
           {{end}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("admin.mail.accounts.action.test", "测试发送")}} · {{a.Name}}">{{t("admin.mail.accounts.action.test", "测试发送")}}</button>
           {{if not a.IsDefault}}
@@ -121,8 +113,7 @@
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
   </section>
 
-
-  {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
+  {* 行内表单与测试抽屉放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, a := .Accounts}}
   {{if not a.IsDefault}}
   <form id="account-default-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/default"
@@ -139,74 +130,6 @@
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
-  {{if canSaveAccount}}
-  <template id="tpl-account-edit-{{a.ID}}">
-    <form data-write hx-post="/admin/mail/account/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload data-write-close="[data-drawer]" class="form-stack">
-      <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
-      <input type="hidden" name="id" value="{{a.ID}}">
-      <div class="form-grid">
-        <div class="form-field">
-          <label class="form-label" for="acc-name-{{a.ID}}">{{t("admin.mail.account_form.name", "名称") }}</label>
-          <input class="form-input" id="acc-name-{{a.ID}}" type="text" name="name" value="{{a.Name}}" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-purpose-{{a.ID}}">{{t("admin.mail.account_form.purpose", "用途") }}</label>
-          <select class="form-select" id="acc-purpose-{{a.ID}}" name="purpose">
-            <option value="transactional"{{if a.Purpose == "transactional"}} selected{{end}}>{{t("admin.mail.account_form.purpose.transactional", "事务邮件")}}</option>
-            <option value="marketing"{{if a.Purpose == "marketing"}} selected{{end}}>{{t("admin.mail.account_form.purpose.marketing", "营销邮件")}}</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-fromname-{{a.ID}}">{{t("admin.mail.account_form.from_name", "发件人名称") }}</label>
-          <input class="form-input" id="acc-fromname-{{a.ID}}" type="text" name="from_name" value="{{a.FromName}}">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-fromemail-{{a.ID}}">{{t("admin.mail.account_form.from_email", "发件邮箱") }}</label>
-          <input class="form-input" id="acc-fromemail-{{a.ID}}" type="email" name="from_email" value="{{a.FromEmail}}" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-reply-{{a.ID}}">{{t("admin.mail.account_form.reply_to", "回复地址") }}</label>
-          <input class="form-input" id="acc-reply-{{a.ID}}" type="email" name="reply_to" value="{{a.ReplyTo}}">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-host-{{a.ID}}">{{t("admin.mail.account_form.host", "服务器") }}</label>
-          <input class="form-input" id="acc-host-{{a.ID}}" type="text" name="host" value="{{a.Host}}" placeholder="mail.example.com" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-port-{{a.ID}}">{{t("admin.mail.account_form.port", "端口") }}</label>
-          <input class="form-input" id="acc-port-{{a.ID}}" type="number" name="port" value="{{a.Port}}" inputmode="numeric">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-enc-{{a.ID}}">{{t("admin.mail.account_form.encryption", "加密") }}</label>
-          <select class="form-select" id="acc-enc-{{a.ID}}" name="encryption">
-            <option value="starttls"{{if a.Encryption == "starttls"}} selected{{end}}>STARTTLS (587)</option>
-            <option value="ssl"{{if a.Encryption == "ssl"}} selected{{end}}>SSL (465)</option>
-            <option value="none"{{if a.Encryption == "none"}} selected{{end}}>{{t("admin.mail.account_form.encryption.none", "不加密")}}</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-user-{{a.ID}}">{{t("admin.mail.account_form.username", "用户名") }}</label>
-          <input class="form-input" id="acc-user-{{a.ID}}" type="text" name="username" value="{{a.Username}}">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-pass-{{a.ID}}">{{t("admin.mail.account_form.password", "密码") }}</label>
-          <input class="form-input" id="acc-pass-{{a.ID}}" type="password" name="password" placeholder="{{t("admin.mail.account_form.ph.password", "更新时留空表示不改")}}">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-rate-{{a.ID}}">{{t("admin.mail.account_form.rate", "每小时上限") }}</label>
-          <input class="form-input" id="acc-rate-{{a.ID}}" type="number" name="rate_per_hour" value="{{a.RatePerHour}}" inputmode="numeric">
-        </div>
-      </div>
-      <p class="form-hint" data-write-status role="status" hidden></p>
-      <div class="action-row">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.mail.account_form.save", "保存账号")}}</button>
-      </div>
-    </form>
-  </template>
-  {{end}}
   <template id="tpl-account-test-{{a.ID}}">
     <form data-write hx-post="/admin/mail/account/test" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" class="form-stack">
@@ -221,76 +144,6 @@
       <div class="action-row">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.mail.accounts.action.test", "测试发送")}}</button>
-      </div>
-    </form>
-  </template>
-  {{end}}
-
-
-  {{if canSaveAccount}}
-  <template id="tpl-mail-account">
-    <form data-write hx-post="/admin/mail/account/save" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" data-write-reload data-write-close="[data-drawer]" class="form-stack">
-      <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
-      <input type="hidden" name="id" value="0">
-      <div class="form-grid">
-        <div class="form-field">
-          <label class="form-label" for="acc-new-name">{{t("admin.mail.account_form.name", "名称") }}</label>
-          <input class="form-input" id="acc-new-name" type="text" name="name" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-purpose">{{t("admin.mail.account_form.purpose", "用途") }}</label>
-          <select class="form-select" id="acc-new-purpose" name="purpose">
-            <option value="transactional">{{t("admin.mail.account_form.purpose.transactional", "事务邮件")}}</option>
-            <option value="marketing">{{t("admin.mail.account_form.purpose.marketing", "营销邮件")}}</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-fromname">{{t("admin.mail.account_form.from_name", "发件人名称") }}</label>
-          <input class="form-input" id="acc-new-fromname" type="text" name="from_name">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-fromemail">{{t("admin.mail.account_form.from_email", "发件邮箱") }}</label>
-          <input class="form-input" id="acc-new-fromemail" type="email" name="from_email" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-reply">{{t("admin.mail.account_form.reply_to", "回复地址") }}</label>
-          <input class="form-input" id="acc-new-reply" type="email" name="reply_to">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-host">{{t("admin.mail.account_form.host", "服务器") }}</label>
-          <input class="form-input" id="acc-new-host" type="text" name="host" placeholder="mail.example.com" required>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-port">{{t("admin.mail.account_form.port", "端口") }}</label>
-          <input class="form-input" id="acc-new-port" type="number" name="port" value="587" inputmode="numeric">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-enc">{{t("admin.mail.account_form.encryption", "加密") }}</label>
-          <select class="form-select" id="acc-new-enc" name="encryption">
-            <option value="starttls">STARTTLS (587)</option>
-            <option value="ssl">SSL (465)</option>
-            <option value="none">{{t("admin.mail.account_form.encryption.none", "不加密")}}</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-user">{{t("admin.mail.account_form.username", "用户名") }}</label>
-          <input class="form-input" id="acc-new-user" type="text" name="username">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-pass">{{t("admin.mail.account_form.password", "密码") }}</label>
-          <input class="form-input" id="acc-new-pass" type="password" name="password">
-        </div>
-        <div class="form-field">
-          <label class="form-label" for="acc-new-rate">{{t("admin.mail.account_form.rate", "每小时上限") }}</label>
-          <input class="form-input" id="acc-new-rate" type="number" name="rate_per_hour" value="0" inputmode="numeric">
-        </div>
-      </div>
-      <p class="form-hint" data-write-status role="status" hidden></p>
-      <div class="action-row">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.mail.account_form.save", "保存账号")}}</button>
       </div>
     </form>
   </template>

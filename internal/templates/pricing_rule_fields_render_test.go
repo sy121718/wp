@@ -27,11 +27,6 @@ func TestPricingRuleFieldsLabelContract(t *testing.T) {
 				"History": []map[string]any{},
 			}),
 		},
-		{
-
-			page: "products",
-			data: productCatalogData(map[string]any{"req_path": "/admin/products", "Rules": pricingFieldsRules(), "Roundings": pricingFieldsRoundings()}),
-		},
 	}
 
 	for _, tc := range pages {

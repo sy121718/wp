@@ -226,85 +226,6 @@
     // 后台与工作台共用同一条 [data-hx-progress]，写请求的 aria-busy 仍归 write-base。
 })();
 
-/* ==========================================================================
-   说明浮层（.help）：领域说明默认不占版面，「?」按钮 hover / 聚焦展开。
-   样式在 theme.css 的「后台页面骨架」段，纯 CSS 已能 hover / focus-within 展开 ——
-   这里只补三件 CSS 做不到的事：Esc 收起、点页面别处收起、贴右边缘时自动左翻。
-   ========================================================================== */
-(function () {
-    'use strict';
-
-    function popOf(host: HTMLElement): Element | null { return host.querySelector('.help-pop'); }
-    function btnOf(host: HTMLElement): Element | null { return host.querySelector('.help-btn'); }
-
-    function close(host: HTMLElement | null) {
-        if (!host) return;
-        host.removeAttribute('data-open');
-        var b = btnOf(host);
-        if (b) b.setAttribute('aria-expanded', 'false');
-    }
-    function closeAll(except: Element | null) {
-        var open = document.querySelectorAll<HTMLElement>('.help[data-open]');
-        for (var i = 0; i < open.length; i++) {
-            if (open[i] !== except) close(open[i]);
-        }
-    }
-    // 贴右边缘的说明往左展开：展开态才有真实盒尺寸，所以先展开再校正。
-    function align(host: HTMLElement) {
-        var pop = popOf(host);
-        if (!pop) return;
-        host.removeAttribute('data-align');
-        var r = pop.getBoundingClientRect();
-        if (r.right > window.innerWidth - 8) host.setAttribute('data-align', 'end');
-    }
-
-    document.addEventListener('click', function (e) {
-        var target = e.target as Element | null;
-        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
-        if (!host) { closeAll(null); return; }
-        if (!target!.closest('.help-btn')) { closeAll(host); return; }
-        var on = host.hasAttribute('data-open');
-        closeAll(host);
-        if (on) { close(host); return; }
-        host.setAttribute('data-open', '');
-        var b = btnOf(host);
-        if (b) b.setAttribute('aria-expanded', 'true');
-        align(host);
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' || e.key === 'Esc') closeAll(null);
-    });
-
-    // Tab 走开时同步收起 aria 状态（视觉收起已由 :focus-within 负责）。
-    document.addEventListener('focusin', function (e) {
-        var target = e.target as Element | null;
-        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
-        closeAll(host);
-    });
-
-    // 鼠标路径也校正一次对齐：CSS :hover 展开时没有 data-open，只有这一次机会量。
-    //
-    // **必须等一帧**：mouseover 与 :hover 生效的先后由浏览器决定，立刻量到的往往还是
-    // display:none 的盒（宽高 0、right 0），于是「不需要左翻」这个误判被 helpAligned
-    // 标记固化下来，此后每次 hover 都不再校正 —— 贴着右边缘的那一列浮层永远伸出视口。
-    // rAF 在样式计算之后执行，此时 :hover 已经生效，量到的是真实盒。
-    // 窗口尺寸变了旧结论就不成立，所以 resize 时清掉标记重来。
-    document.addEventListener('mouseover', function (e) {
-        var target = e.target as Element | null;
-        var host = target && target.closest ? target.closest<HTMLElement>('.help') : null;
-        if (!host || host.dataset.helpAligned) return;
-        host.dataset.helpAligned = '1';
-        // const 别名：rAF 回调里保持非空类型（运行时仍是同一个节点）。
-        const aligned = host;
-        requestAnimationFrame(function () { align(aligned); });
-    });
-    window.addEventListener('resize', function () {
-        var hosts = document.querySelectorAll<HTMLElement>('.help[data-help-aligned]');
-        for (var i = 0; i < hosts.length; i++) delete hosts[i].dataset.helpAligned;
-    });
-})();
-
 /* 描述类字段的字数提示（评审规则 admin-ui-logic §9）。
    控件上标 data-counter="<建议上限>"，配套输出元素 data-counter-out="<控件 id>"。
    上限只是**建议值**：超出转警告色，不拦截输入 —— SEO 标题 / 描述超长影响的是
@@ -664,6 +585,730 @@
             if (root.contains(document.activeElement)) return;
             setOpen(root, false);
         });
+    }
+})();
+
+/* 列表视图：后台所有列表页共用的一条显示层行为。
+ *
+ * 三个入口都在列表卡的标题行（partials/list_shell.html 或脚本就地补齐）：
+ *   · 视图切换：同一张表在「列表 / 卡片」间换形态，不改 DOM、不请求第二份数据；
+ *     桌面默认列表，手机默认卡片；用户显式切换过的偏好优先并持久化。
+ *   · 字段显示：隐藏次要列。只记在本地，表头与单元格按列序一起隐藏。
+ *   · 刷新：重载当前列表（保留筛选与页码）。
+ *
+ * 手机卡片态启用无限加载：滚到 80% 时取分页条的「下一页」，追加行与行内表单，
+ * 再把新节点交给控件/传输层重扫；翻完就停。切回列表或桌面时恢复原样。
+ *
+ * 不另做卡片模板/接口：列表页已经有服务端分页与行操作，视图切换与无限加载只属于
+ * 显示层，换形态不该产生第二份业务数据。
+ */
+(function initListView() {
+    'use strict';
+
+    interface ListViewState {
+        card: HTMLElement;
+        table: HTMLTableElement;
+        initialNext: string | null;
+        next: string | null;
+        loading: boolean;
+        active: boolean;
+        finished: boolean;
+        appendedRows: HTMLTableRowElement[];
+        formHost: HTMLElement | null;
+        loader: HTMLElement;
+    }
+
+    var root = document.documentElement;
+    var cardsClass = 'admin-list-view-cards';
+    var listClass = 'admin-list-view-list';
+    var storageKey = 'admin_list_view';
+    var columnsKey = 'admin_list_columns';
+    var mobileQuery = window.matchMedia('(max-width: 720px)');
+    var labels = {
+        list: document.body.getAttribute('data-list-view-list') || '列表',
+        cards: document.body.getAttribute('data-list-view-cards') || '卡片',
+        toggle: document.body.getAttribute('data-list-view-toggle-label') || '切换视图',
+        loading: document.body.getAttribute('data-list-view-loading') || '加载中'
+    };
+    var states: ListViewState[] = [];
+    var scrollBound = false;
+
+    function isCardMode(): boolean {
+        return root.classList.contains(cardsClass);
+    }
+
+    function storedMode(): string | null {
+        try {
+            var saved = localStorage.getItem(storageKey);
+            return saved === 'cards' || saved === 'list' ? saved : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function syncToggles() {
+        var text = isCardMode() ? labels.list : labels.cards;
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('[data-list-view-toggle]'), function (btn: HTMLElement) {
+            var label = btn.querySelector('.list-tool-label');
+            if (label) {
+                label.textContent = text;
+            } else {
+                btn.textContent = text;
+            }
+            btn.setAttribute('aria-label', labels.toggle);
+            btn.setAttribute('title', labels.toggle);
+        });
+    }
+
+    function setMode(next: 'cards' | 'list', persist: boolean) {
+        root.classList.toggle(cardsClass, next === 'cards');
+        root.classList.toggle(listClass, next === 'list');
+        if (persist) {
+            try { localStorage.setItem(storageKey, next); } catch (e) { /* 无痕模式：本次仍生效 */ }
+        }
+        syncToggles();
+        states.forEach(updateInfiniteState);
+        if (next === 'cards') { scheduleScrollCheck(); }
+    }
+
+    function tableRows(table: HTMLTableElement): HTMLTableRowElement[] {
+        var body = table.tBodies && table.tBodies[0];
+        if (!body) { return []; }
+        return Array.prototype.slice.call(body.rows) as HTMLTableRowElement[];
+    }
+
+    function dataRows(table: HTMLTableElement): HTMLTableRowElement[] {
+        return tableRows(table).filter(function (row) {
+            return !row.querySelector('td[colspan]');
+        });
+    }
+
+    function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
+        var head = table.tHead && table.tHead.rows[0];
+        if (!head) { return []; }
+        return Array.prototype.slice.call(head.cells) as HTMLTableCellElement[];
+    }
+
+    function markTitle(cells: HTMLTableCellElement[]) {
+        for (var i = 0; i < cells.length; i++) {
+            if (cells[i].hasAttribute('data-list-view-title')) { return; }
+        }
+        var candidates = cells.filter(function (cell) {
+            return !cell.classList.contains('col-check') && !cell.classList.contains('col-actions');
+        });
+        var title = candidates.filter(function (cell) {
+            return !!cell.querySelector('a.row-title-link, a, strong');
+        })[0];
+        if (!title) {
+            title = candidates.filter(function (cell) {
+                return (cell.textContent || '').trim() !== '';
+            })[0];
+        }
+        if (title) { title.setAttribute('data-list-view-title', ''); }
+    }
+
+    function decorateRows(table: HTMLTableElement) {
+        var headers = headerCells(table).map(function (cell) {
+            return (cell.textContent || '').trim();
+        });
+        dataRows(table).forEach(function (row) {
+            var cells = Array.prototype.slice.call(row.cells) as HTMLTableCellElement[];
+            cells.forEach(function (cell, index) {
+                if (!cell.hasAttribute('data-label')) {
+                    cell.setAttribute('data-label', headers[index] || '');
+                }
+            });
+            markTitle(cells);
+        });
+    }
+
+    /* ── 字段显示：按列序保存隐藏下标，表头与单元格一起隐藏 ───────────────── */
+    function tableKey(table: HTMLTableElement): string {
+        return location.pathname + '|' + (table.getAttribute('data-list-key') || 'default');
+    }
+
+    function storedColumns(table: HTMLTableElement): number[] {
+        try {
+            var saved = localStorage.getItem(columnsKey + ':' + tableKey(table));
+            if (!saved) { return []; }
+            var parsed = JSON.parse(saved);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveColumns(table: HTMLTableElement, hidden: number[]) {
+        try { localStorage.setItem(columnsKey + ':' + tableKey(table), JSON.stringify(hidden)); } catch (e) { /* 忽略 */ }
+    }
+
+    function applyHidden(table: HTMLTableElement, hidden: number[]) {
+        var heads = headerCells(table);
+        heads.forEach(function (cell, index) {
+            var off = hidden.indexOf(index) >= 0;
+            cell.hidden = off;
+            cell.classList.toggle('is-col-hidden', off);
+        });
+        tableRows(table).forEach(function (row) {
+            Array.prototype.forEach.call(row.cells, function (cell: HTMLTableCellElement, index: number) {
+                var off = hidden.indexOf(index) >= 0;
+                cell.hidden = off;
+                cell.classList.toggle('is-col-hidden', off);
+            });
+        });
+        Array.prototype.forEach.call(table.querySelectorAll<HTMLElement>('form.hidden-form, .list-view-appended-forms'), function () { /* 保持表单可用 */ });
+    }
+
+    function hideableColumns(table: HTMLTableElement): number[] {
+        var out: number[] = [];
+        headerCells(table).forEach(function (cell, index) {
+            if (cell.classList.contains('col-check') || cell.classList.contains('col-actions')) { return; }
+            if (!(cell.textContent || '').trim()) { return; }
+            out.push(index);
+        });
+        return out;
+    }
+
+    function columnPanel(table: HTMLTableElement, anchor: HTMLElement) {
+        var existing = document.querySelector<HTMLElement>('[data-list-columns-panel]');
+        if (existing) { existing.remove(); }
+        var heads = headerCells(table);
+        var hidden = storedColumns(table);
+        var panel = document.createElement('div');
+        panel.className = 'list-columns-pop';
+        panel.setAttribute('data-list-columns-panel', '');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', labels.toggle);
+        hideableColumns(table).forEach(function (index) {
+            var label = document.createElement('label');
+            label.className = 'list-columns-item';
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = hidden.indexOf(index) < 0;
+            box.addEventListener('change', function () {
+                var next = storedColumns(table).filter(function (i) { return i !== index; });
+                if (!box.checked) { next.push(index); }
+                next.sort(function (a, b) { return a - b; });
+                saveColumns(table, next);
+                applyHidden(table, next);
+            });
+            var text = document.createElement('span');
+            text.textContent = (heads[index] && heads[index].textContent || '').trim();
+            label.appendChild(box);
+            label.appendChild(text);
+            panel.appendChild(label);
+        });
+        var wrap = anchor.closest('.list-card-tools') || anchor;
+        wrap.appendChild(panel);
+        function close(e: Event) {
+            var target = e.target as Element | null;
+            if (panel.contains(target as Node) || anchor.contains(target as Node)) { return; }
+            panel.remove();
+            document.removeEventListener('click', close, true);
+            document.removeEventListener('keydown', onKey, true);
+        }
+        function onKey(e: KeyboardEvent) {
+            if (e.key === 'Escape') {
+                panel.remove();
+                document.removeEventListener('click', close, true);
+                document.removeEventListener('keydown', onKey, true);
+                anchor.focus();
+            }
+        }
+        // 捕获阶段：同一次点击不会再把它立刻关掉。
+        setTimeout(function () {
+            document.addEventListener('click', close, true);
+            document.addEventListener('keydown', onKey, true);
+        }, 0);
+    }
+
+    function nextHref(scope: ParentNode): string | null {
+        var pages = scope.querySelector('nav.pagination .pagination-pages');
+        var last = pages && pages.lastElementChild;
+        if (!last || last.tagName !== 'A') { return null; }
+        return (last as HTMLAnchorElement).getAttribute('href');
+    }
+
+    function createState(card: HTMLElement, table: HTMLTableElement): ListViewState {
+        var loader = document.createElement('div');
+        loader.className = 'list-view-loader';
+        loader.textContent = labels.loading;
+        loader.hidden = true;
+        card.appendChild(loader);
+        var initialNext = nextHref(card);
+        return {
+            card: card, table: table,
+            initialNext: initialNext, next: initialNext,
+            loading: false, active: false, finished: false,
+            appendedRows: [], formHost: null, loader: loader
+        };
+    }
+
+    function resetInfinite(st: ListViewState) {
+        st.appendedRows.forEach(function (row) { row.remove(); });
+        st.appendedRows = [];
+        if (st.formHost) { st.formHost.remove(); st.formHost = null; }
+        st.next = st.initialNext;
+        st.finished = false;
+        st.loading = false;
+        st.loader.hidden = true;
+        st.card.classList.remove('is-infinite');
+    }
+
+    function updateInfiniteState(st: ListViewState) {
+        var infinite = isCardMode() && mobileQuery.matches && !!st.initialNext;
+        st.active = infinite;
+        if (!infinite) {
+            resetInfinite(st);
+            return;
+        }
+        st.card.classList.add('is-infinite');
+        if (!st.finished) { st.next = st.next || st.initialNext; }
+        st.loader.hidden = !st.loading;
+        bindScroll();
+    }
+
+    function endInfinite(st: ListViewState) {
+        st.finished = true;
+        st.next = null;
+        st.loading = false;
+        st.loader.hidden = true;
+    }
+
+    function formHost(st: ListViewState): HTMLElement {
+        if (st.formHost) { return st.formHost; }
+        var host = document.createElement('div');
+        host.className = 'list-view-appended-forms';
+        host.hidden = true;
+        st.card.appendChild(host);
+        st.formHost = host;
+        return host;
+    }
+
+    function broadcastRescan(el: Element) {
+        document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: el } }));
+    }
+
+    function appendNextPage(st: ListViewState, doc: Document) {
+        var remoteTable = doc.querySelector('table.data-table') as HTMLTableElement | null;
+        if (!remoteTable) { endInfinite(st); return; }
+        var rows = dataRows(remoteTable);
+        if (!rows.length) { endInfinite(st); return; }
+
+        var body = st.table.tBodies && st.table.tBodies[0];
+        if (!body) { endInfinite(st); return; }
+
+        var referenced: string[] = [];
+        var appended: HTMLTableRowElement[] = [];
+        rows.forEach(function (row) {
+            var id = row.getAttribute('form');
+            if (id) { referenced.push(id); }
+            Array.prototype.forEach.call(row.querySelectorAll('[form]'), function (el: Element) {
+                var formID = el.getAttribute('form');
+                if (formID) { referenced.push(formID); }
+            });
+            var clone = document.importNode(row, true) as HTMLTableRowElement;
+            clone.setAttribute('data-infinite-row', '');
+            body.appendChild(clone);
+            appended.push(clone);
+            st.appendedRows.push(clone);
+        });
+
+        if (referenced.length) {
+            var host = formHost(st);
+            var unique: { [id: string]: boolean } = {};
+            referenced.forEach(function (id) {
+                if (unique[id] || document.getElementById(id)) { return; }
+                unique[id] = true;
+                var form = doc.getElementById(id);
+                if (form) { host.appendChild(document.importNode(form, true)); }
+            });
+            broadcastRescan(host);
+        }
+
+        decorateRows(st.table);
+        applyHidden(st.table, storedColumns(st.table));
+        appended.forEach(broadcastRescan);
+
+        st.next = nextHref(doc);
+        if (!st.next) { endInfinite(st); }
+    }
+
+    function loadNext(st: ListViewState) {
+        if (!st.active || st.loading || st.finished || !st.next) { return; }
+        if (!isCardMode() || !mobileQuery.matches) { return; }
+        var url = st.next;
+        st.loading = true;
+        st.loader.hidden = false;
+        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+            .then(function (res) {
+                if (!res.ok) { throw new Error('HTTP ' + res.status); }
+                return res.text();
+            })
+            .then(function (html) {
+                appendNextPage(st, new DOMParser().parseFromString(html, 'text/html'));
+            })
+            .catch(function () { /* 网络失败保留 next，下次滚动重试 */ })
+            .finally(function () {
+                st.loading = false;
+                st.loader.hidden = true;
+            });
+    }
+
+    function checkScroll() {
+        if (!isCardMode() || !mobileQuery.matches) { return; }
+        var height = document.documentElement.scrollHeight;
+        var progress = (window.scrollY + window.innerHeight) / Math.max(height, 1);
+        if (progress < 0.8) { return; }
+        states.forEach(function (st) {
+            if (st.active && !st.loading && !st.finished && st.next) { loadNext(st); }
+        });
+    }
+
+    function scheduleScrollCheck() {
+        checkScroll();
+    }
+
+    function bindScroll() {
+        if (scrollBound) { return; }
+        scrollBound = true;
+        window.addEventListener('scroll', scheduleScrollCheck, { passive: true });
+        window.addEventListener('resize', scheduleScrollCheck, { passive: true });
+    }
+
+    function hasTools(card: HTMLElement): boolean {
+        return !!card.querySelector('[data-list-view-toggle]');
+    }
+
+    function buildTools(): HTMLElement {
+        var tools = document.createElement('div');
+        tools.className = 'list-card-tools';
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'list-tool-btn';
+        toggle.setAttribute('data-list-view-toggle', '');
+        var label = document.createElement('span');
+        label.className = 'list-tool-label';
+        toggle.appendChild(label);
+        tools.appendChild(toggle);
+
+        var cols = document.createElement('button');
+        cols.type = 'button';
+        cols.className = 'list-tool-btn';
+        cols.setAttribute('data-list-columns-toggle', '');
+        cols.setAttribute('aria-label', '字段显示');
+        cols.setAttribute('title', '字段显示');
+        cols.textContent = '▤';
+        tools.appendChild(cols);
+
+        var refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.className = 'list-tool-btn';
+        refresh.setAttribute('data-list-refresh', '');
+        refresh.setAttribute('aria-label', '刷新');
+        refresh.setAttribute('title', '刷新');
+        refresh.textContent = '↻';
+        tools.appendChild(refresh);
+        return tools;
+    }
+
+    function initCard(card: HTMLElement) {
+        if (card.hasAttribute('data-list-view-ready')) { return; }
+        var table = card.querySelector('table.data-table') as HTMLTableElement | null;
+        if (!table) { return; }
+        card.setAttribute('data-list-view-ready', '1');
+        table.setAttribute('data-list-view-table', '');
+        decorateRows(table);
+        applyHidden(table, storedColumns(table));
+
+        if (!hasTools(card)) {
+            var actions = card.querySelector('.card-header > .list-card-actions, .card-header, .list-toolbar');
+            if (actions && actions.classList.contains('list-card-actions')) {
+                actions.appendChild(buildTools());
+            } else if (actions) {
+                var holder = document.createElement('div');
+                holder.className = 'list-card-actions';
+                holder.appendChild(buildTools());
+                actions.appendChild(holder);
+            } else {
+                var bar = document.createElement('div');
+                bar.className = 'list-card-head';
+                bar.appendChild(buildTools());
+                var anchor: Element = table.closest('.table-wrap') || table;
+                if (anchor.parentNode) { anchor.parentNode.insertBefore(bar, anchor); }
+            }
+        }
+
+        var st = createState(card, table);
+        states.push(st);
+        updateInfiniteState(st);
+    }
+
+    document.addEventListener('click', function (e) {
+        var target = e.target as Element | null;
+        if (!target) { return; }
+        var toggle = target.closest('[data-list-view-toggle]');
+        if (toggle) {
+            e.preventDefault();
+            setMode(isCardMode() ? 'list' : 'cards', true);
+            return;
+        }
+        var columns = target.closest('[data-list-columns-toggle]');
+        if (columns) {
+            e.preventDefault();
+            var card = columns.closest('.list-card');
+            var table = card && card.querySelector('table.data-table') as HTMLTableElement | null;
+            if (table) { columnPanel(table, columns as HTMLElement); }
+            return;
+        }
+        var refresh = target.closest('[data-list-refresh]');
+        if (refresh) {
+            e.preventDefault();
+            location.reload();
+        }
+    });
+
+    if (typeof mobileQuery.addEventListener === 'function') {
+        mobileQuery.addEventListener('change', function () {
+            if (storedMode() === null) { setMode(mobileQuery.matches ? 'cards' : 'list', false); }
+        });
+    }
+
+    /* ── 旧列表页归一 ─────────────────────────────────────────────────────
+       新页面用 partials/list_shell.html 直接拼骨架；存量页面在这里一次性归一：
+         · 页头动作移进列表卡标题行，页头整块移除（标题顶栏已有，说明性文案不再重复）；
+         · 列表卡里的筛选条移到卡前，单独一张筛选卡。
+       只归一「栈里只有一张列表卡」的页面 —— 多列表/仪表盘/详情页不动，
+       避免把页头动作塞进错误的那张卡。 */
+    function normalizeLegacyListPage(stack: HTMLElement) {
+        var head = stack.querySelector(':scope > .page-head') as HTMLElement | null;
+        if (!head) { return; }
+        var cards = Array.prototype.filter.call(stack.children, function (el: Element) {
+            return el.classList.contains('list-card') && !!el.querySelector('table.data-table');
+        }) as HTMLElement[];
+        if (!cards.length) { return; }
+        // 详情 / 编辑 / 设置页不套列表骨架：这些页面的第一张卡是摘要、表单或配置。
+        var path = location.pathname;
+        if (/(^|\/)(detail|edit|new|action|stock|adjust)(\/|$)/.test(path)) { return; }
+        if (path === '/admin' || path === '/admin/settings' || path === '/admin/themes' || path === '/admin/system' || path === '/admin/workbench') { return; }
+        var card = cards[0];
+        if (card.hasAttribute('data-list-view-normalized')) { return; }
+        card.setAttribute('data-list-view-normalized', '1');
+
+        var filter = card.querySelector(':scope > .filter-bar') as HTMLElement | null;
+        if (filter) {
+            var filterCard = document.createElement('section');
+            filterCard.className = 'card filter-card';
+            filterCard.appendChild(filter);
+            card.parentNode?.insertBefore(filterCard, card);
+        }
+
+        var existingTitle = card.querySelector(':scope > .card-title') as HTMLElement | null;
+        var header = card.querySelector(':scope > .card-header') as HTMLElement | null;
+        if (!header) {
+            header = document.createElement('header');
+            header.className = 'card-header list-card-head';
+            if (existingTitle) {
+                existingTitle.remove();
+                header.appendChild(existingTitle);
+            } else {
+                var pageTitle = head && head.querySelector('h1');
+                var title = document.createElement('h2');
+                title.className = 'card-title';
+                title.textContent = (pageTitle && pageTitle.textContent || '').trim();
+                header.appendChild(title);
+            }
+            card.insertBefore(header, card.firstElementChild);
+        }
+        header.classList.add('list-card-head');
+        var existing = header.querySelector('.list-card-actions');
+        var actions: HTMLElement = existing instanceof HTMLElement ? existing : document.createElement('div');
+        if (!existing) {
+            actions.className = 'list-card-actions';
+            Array.prototype.slice.call(header.children).forEach(function (child: Element) {
+                if (child.classList.contains('card-title')) { return; }
+                actions.appendChild(child);
+            });
+            header.appendChild(actions);
+        }
+        if (head) {
+            var pageActions = head.querySelector('.page-actions');
+            if (pageActions) {
+                while (pageActions.firstChild) { actions.insertBefore(pageActions.firstChild, actions.firstChild); }
+            }
+            removeDuplicateEmptyActions(card, actions);
+            head.remove();
+        }
+        if (!hasTools(card)) { actions.appendChild(buildTools()); }
+
+        // 列表提为主卡：统计小卡可以留在上方（用户允许的概览区），
+        // 图表/其它卡片移到列表之后 —— 列表是这一页的主任务。
+        var children = Array.prototype.slice.call(stack.children) as HTMLElement[];
+        var index = children.indexOf(card);
+        children.slice(0, index).forEach(function (el: HTMLElement) {
+            if (!el.classList.contains('card') || el.classList.contains('stat-card') || el.classList.contains('filter-card')) { return; }
+            // 带筛选条的卡是条件区，留在列表上方；图表/其它概览卡移到列表之后。
+            if (el.querySelector('.filter-bar')) { return; }
+            stack.insertBefore(el, card.nextElementSibling);
+        });
+        collapseSecondaryLists(stack, card);
+    }
+
+    /* 一页多列表：主列表保持展开，其余列表卡折叠成「更多列表」，默认收起。
+       折叠只移动 DOM 到 <details> 里，表单、分页和已绑定的控件都不重建；
+       需要独立路由的页面再逐页拆，这里先保证同一屏只露一个主任务。 */
+    function collapseSecondaryLists(stack: HTMLElement, primary: HTMLElement) {
+        var lists = Array.prototype.filter.call(stack.children, function (el: Element) {
+            return el.classList.contains('list-card') && !!el.querySelector('table.data-table');
+        }) as HTMLElement[];
+        lists.forEach(function (list: HTMLElement) {
+            if (list === primary || list.closest('details.secondary-list-fold')) { return; }
+            var titleEl = list.querySelector('.card-title');
+            var title = (titleEl && titleEl.textContent || '').trim() || '更多列表';
+            var fold = document.createElement('details');
+            fold.className = 'card section-fold secondary-list-fold';
+            var summary = document.createElement('summary');
+            var label = document.createElement('span');
+            label.className = 'fold-title';
+            label.textContent = title;
+            summary.appendChild(label);
+            var body = document.createElement('div');
+            body.className = 'fold-body';
+            list.parentNode?.insertBefore(fold, list);
+            fold.appendChild(summary);
+            fold.appendChild(body);
+            body.appendChild(list);
+        });
+    }
+
+    /* 空态里再放一次「新建」会和列表标题行的主按钮重复；同文案的空态动作直接去掉。 */
+    function removeDuplicateEmptyActions(card: HTMLElement, actions: HTMLElement) {
+        var texts: string[] = [];
+        Array.prototype.forEach.call(actions.querySelectorAll('a, button'), function (el: Element) {
+            var text = (el.textContent || '').replace(/^[＋+\s]+/, '').trim();
+            if (text) { texts.push(text); }
+        });
+        Array.prototype.forEach.call(card.querySelectorAll('.empty-actions'), function (box: Element) {
+            Array.prototype.forEach.call(box.querySelectorAll('a, button'), function (el: Element) {
+                var text = (el.textContent || '').replace(/^[＋+\s]+/, '').trim();
+                if (texts.indexOf(text) >= 0) { el.remove(); }
+            });
+            if (!box.querySelector('a, button')) { box.remove(); }
+        });
+    }
+
+    /* 任何列表卡里的筛选条都独立成筛选卡（多列表页也不影响）。 */
+    function liftFilterBar(card: HTMLElement) {
+        var filter = card.querySelector(':scope > .filter-bar') as HTMLElement | null;
+        if (!filter) { return; }
+        var filterCard = document.createElement('section');
+        filterCard.className = 'card filter-card';
+        filterCard.appendChild(filter);
+        card.parentNode?.insertBefore(filterCard, card);
+    }
+
+    function normalizeLegacyListPages() {
+        // 先拆筛选卡再做主卡归一：否则「时间范围」这类带筛选条的卡会被留在列表上方。
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), liftFilterBar);
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.stack'), function (stack: HTMLElement) {
+            normalizeLegacyListPage(stack);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.filter-card'), setupMobileFilter);
+    }
+
+    /* ── 手机筛选抽屉 ────────────────────────────────────────────────────
+       手机上筛选条不进首屏：收进右侧抽屉，由列表标题行的「筛选」按钮打开。
+       DOM 只移动、不克隆 —— 表单里的输入值、控件增强与提交地址全部原样保留；
+       桌面宽度下抽屉关闭、筛选条回到原位。 */
+    function setupMobileFilter(filterCard: HTMLElement) {
+        if (filterCard.hasAttribute('data-mobile-filter-ready')) { return; }
+        var card = filterCard.nextElementSibling as HTMLElement | null;
+        if (!card || !card.classList.contains('list-card')) { return; }
+        var actions = card.querySelector('.list-card-actions') as HTMLElement | null;
+        if (!actions) { return; }
+        filterCard.setAttribute('data-mobile-filter-ready', '1');
+        document.body.classList.add('mobile-filter-ready');
+
+        var submit = filterCard.querySelector('.filter-actions button, button[type="submit"]') as HTMLElement | null;
+        var label = (submit && submit.textContent || '').trim() || '筛选';
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-ghost list-filter-toggle';
+        btn.setAttribute('data-mobile-filter-toggle', '');
+        btn.setAttribute('aria-haspopup', 'dialog');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = label;
+        actions.insertBefore(btn, actions.firstChild);
+
+        var scrim = document.createElement('div');
+        scrim.className = 'mobile-filter-scrim';
+        scrim.hidden = true;
+        var drawer = document.createElement('aside');
+        drawer.className = 'mobile-filter-drawer';
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+        drawer.setAttribute('aria-label', label);
+        drawer.hidden = true;
+        var head = document.createElement('header');
+        head.className = 'mobile-filter-head';
+        var title = document.createElement('span');
+        title.textContent = label;
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn btn-sm btn-ghost';
+        close.setAttribute('data-mobile-filter-close', '');
+        close.textContent = '关闭';
+        head.appendChild(title);
+        head.appendChild(close);
+        var body = document.createElement('div');
+        body.className = 'mobile-filter-body';
+        drawer.appendChild(head);
+        drawer.appendChild(body);
+        document.body.appendChild(scrim);
+        document.body.appendChild(drawer);
+
+        var bar = filterCard.querySelector('.filter-bar') as HTMLElement | null;
+        function open() {
+            if (!bar || !mobileQuery.matches) { return; }
+            body.appendChild(bar);
+            scrim.hidden = false;
+            drawer.hidden = false;
+            document.body.classList.add('mobile-filter-open');
+            btn.setAttribute('aria-expanded', 'true');
+            var first = drawer.querySelector('input, select, textarea, button');
+            if (first instanceof HTMLElement) { first.focus(); }
+        }
+        function closeDrawer() {
+            if (!bar) { return; }
+            filterCard.appendChild(bar);
+            scrim.hidden = true;
+            drawer.hidden = true;
+            document.body.classList.remove('mobile-filter-open');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+        btn.addEventListener('click', open);
+        close.addEventListener('click', closeDrawer);
+        scrim.addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !drawer.hidden) { closeDrawer(); }
+        });
+        mobileQuery.addEventListener('change', function () {
+            if (!mobileQuery.matches) { closeDrawer(); }
+        });
+    }
+
+    function initAll() {
+        normalizeLegacyListPages();
+        Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), initCard);
+        syncToggles();
+        if (isCardMode()) { states.forEach(updateInfiniteState); }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
     }
 })();
 

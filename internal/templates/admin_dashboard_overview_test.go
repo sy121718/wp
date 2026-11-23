@@ -104,7 +104,6 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	data := adminShellData()
-	data["menu"] = "dashboard"
 	data["ProjectCount"] = 1
 	data["PageTotal"] = 42
 	data["PagePublished"] = 40
@@ -155,7 +154,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	for _, want := range []string{
 
 		"订单数", "销售额", "¥1,234.50",
-		"页面浏览", "456", "全站路径；其中文章页：", "88", "待发货",
+		"页面浏览", "456", "待发货",
 
 		"销售数据", "stat-grid-three", "stat-inline-row",
 
@@ -238,7 +237,6 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 
 func TestDashboardOverviewDegradesWhenPortsMissing(t *testing.T) {
 	data := adminShellData()
-	data["menu"] = "dashboard"
 	data["ProjectCount"] = 1
 	data["PageTotal"] = 0
 	data["PagePublished"] = 0

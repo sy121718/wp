@@ -17,7 +17,6 @@ import (
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
 	"go_wp/pkg/auth"
-	bulkids "go_wp/pkg/bulkids"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
@@ -254,72 +253,6 @@ func adminUniqueViolationKey(err error) (error, bool) {
 	}
 }
 
-func (s *Service) AdminListByDeptID(ctx context.Context, req *admindto.AdminListByDeptIDReq) (res *admindto.AdminListByDeptIDResp, err error) {
-	total, entities, err := s.am.ListPageByDept(ctx, req.DeptID, req.GetPage(), req.GetLimit())
-	if err != nil {
-		return nil, err
-	}
-
-	list := make([]admindto.DeptAdminItem, 0, len(entities))
-	for _, e := range entities {
-		list = append(list, admindto.DeptAdminItem{
-			ID:       e.ID,
-			Username: e.Username,
-			Name:     stringOrEmpty(e.Name),
-			Email:    stringOrEmpty(e.Email),
-			Status:   e.Status,
-		})
-	}
-	return &admindto.AdminListByDeptIDResp{Total: total, List: list}, nil
-}
-
-// AdminBatchSetDeptID 批量把成员调到某个部门。
-//
-// 与部门删除端协调：删除部门要数「还有没有成员」，改归属要挪成员。
-// 两边都锁 sys_admin 的行，且在同一个事务里完成，
-// 才不会出现「删除端数完 0 个成员 → 改归属插进来 → 部门被删掉留下悬挂 dept_id」。
-func (s *Service) AdminBatchSetDeptID(ctx context.Context, req *admindto.AdminBatchSetDeptIDReq) error {
-	if req == nil {
-		return adminenums.BadRequest()
-	}
-	ids := uniqueIDs(req.UserIDs)
-	// 空选择不是「改了 0 条」的成功：调用方把「没勾任何人」当成功会掩盖表单问题。
-	if len(ids) == 0 {
-		return adminenums.Err(adminenums.ErrAdminSelectionEmpty)
-	}
-	// 上限与其它批量一致：去重后计数，超限整批拒绝。
-	if len(ids) > bulkids.MaxIDs {
-		return adminenums.Err(adminenums.ErrAdminBatchTooMany)
-	}
-	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
-		locked, err := s.am.LockByIDsTx(ctx, tx, ids)
-		if err != nil {
-			return err
-		}
-		if len(locked) != len(ids) {
-			return adminenums.Err(adminenums.ErrAdminNotFound)
-		}
-		if req.DeptID != 0 {
-			// 必须是锁不是读：DeptBulkDelete 的「有成员就打回」也是先数 sys_admin 再删。
-			// 这里只读一次部门存在性，删除端就可能刚数完 0 个成员、没看到本事务待插入的行，
-			// 于是删掉部门、留下指向空部门的成员。锁住这个 dept 实体让两端在同一行上排队。
-			dept, err := s.dm.LockByIDTx(ctx, tx, req.DeptID)
-			if err != nil {
-				return err
-			}
-			if dept == nil {
-				return adminenums.Err(adminenums.ErrDeptNotFound)
-			}
-		}
-		_, err = s.am.UpdateDeptIDByIDsTx(ctx, tx, ids, req.DeptID)
-		return err
-	})
-}
-
-func (s *Service) AdminCountByDeptID(ctx context.Context, deptID uint64) (int64, error) {
-	return s.am.CountByDeptID(ctx, deptID)
-}
-
 func (s *Service) IsSuperAdmin(ctx context.Context, userID uint64) (bool, error) {
 	if userID == 0 {
 		return false, nil
@@ -480,7 +413,6 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		Phone:     phone,
 		Status:    entity.Status,
 		IsAdmin:   entity.IsAdmin,
-		DeptID:    entity.DeptID,
 	}, auth.SessionTTLFor(req.RememberMe)); err != nil {
 		return nil, fmt.Errorf("写入用户会话失败: %w", err)
 	}
@@ -552,7 +484,6 @@ func (s *Service) AdminProfile(ctx context.Context, userID uint64) (*admindto.Ad
 		Phone:    phone,
 		Status:   entity.Status,
 		IsAdmin:  entity.IsAdmin,
-		DeptID:   entity.DeptID,
 	}); err != nil {
 		return nil, fmt.Errorf("写入用户会话失败: %w", err)
 	}
@@ -612,7 +543,6 @@ func (s *Service) DevLogin(ctx context.Context, username string) (*admindto.Admi
 		Phone:     phone,
 		Status:    entity.Status,
 		IsAdmin:   entity.IsAdmin,
-		DeptID:    entity.DeptID,
 	}, auth.SessionTTLFor(false)); err != nil {
 		return nil, fmt.Errorf("写入用户会话失败: %w", err)
 	}

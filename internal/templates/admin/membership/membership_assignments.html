@@ -5,6 +5,7 @@
    手工指定与自动重算的关系在这页上必须说清（页面上的那一句说明就是它）：
    手工指定过的归属不会被日结按消费额覆盖，直到有人在这里解除锁定。 *}
 {{extends "../layout.html"}}
+{{block topbarTitle()}}{{ t("admin.membership.assign.title", "会员归属") }}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -18,14 +19,13 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.membership.assign.title", "会员归属") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.membership.assign.intro", "归属按「工程 + 访客账号」唯一。日结按累计消费额自动升级那些来源为「自动重算」的行；这里手工指定的行不会被自动重算覆盖，要交还自动重算请点该行的「解除锁定」。还没有归属行的访客按工程的默认等级计算 —— 那个值不在这张表里，它是解析时的内存兜底。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("admin.membership.link.tiers", "等级与权益") }}</a>
+            {{if isset(.Buttons["membership.assign_set"])}}
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("admin.membership.assign.setTitle", "手工指定等级") }}">＋ {{ t("admin.membership.assign.setTitle", "手工指定等级") }}</button>
+            {{end}}
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/membership/assignments">
                 <label class="sr-only" for="ma-project">{{ t("admin.common.field.project", "站点工程") }}</label>
@@ -44,50 +44,18 @@
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
     {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("admin.membership.assign.recalcUnavailable", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
-    {* ===== 手工指定 ===== *}
-    {{if isset(.Buttons["membership.assign_set"])}}
-    <section class="card">
-        <div class="card-header"><span class="card-title">{{ t("admin.membership.assign.setTitle", "手工指定等级") }}</span></div>
-        <form data-write hx-post="/api/membership/assign/set" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label req" for="ma-user">{{ t("admin.membership.assign.field.user", "访客账号 ID") }}</label>
-                    <input type="text" class="form-input" id="ma-user" name="userId" inputmode="numeric" required autocomplete="off" placeholder="{{ t("admin.membership.assign.field.userPh", "如 1024") }}">
-                    <p class="form-hint">{{ t("admin.membership.assign.field.userHint", "客户列表里的账号 ID。指定后该账号在这个工程不再参与自动升级，直到解除锁定。") }}</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label req" for="ma-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
-                    <select class="form-select" id="ma-tier" name="tierId" required>
-                        {{range _, tier := .TierOptions}}
-                        <option value="{{tier.Value}}">{{tier.Label}}</option>
-                        {{end}}
-                    </select>
-                </div>
-            </div>
-            <div class="action-row">
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.membership.assign.set", "指定等级") }}</button>
-            </div>
-        </form>
-    </section>
-    {{end}}
-
     {* ===== 筛选 ===== *}
     <section class="card">
         <form method="get" action="/admin/membership/assignments" class="filter-bar">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <label class="sr-only" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
+            <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
             <select class="form-select" id="ma-f-tier" name="tierId">
                 <option value="">{{ t("admin.common.filter.optionAll", "全部") }}</option>
                 {{range _, tier := .TierOptions}}
                 <option value="{{tier.Value}}" {{if tier.Selected}}selected{{end}}>{{tier.Label}}</option>
                 {{end}}
             </select>
-            <label class="sr-only" for="ma-f-source">{{ t("admin.membership.assign.col.source", "来源") }}</label>
+            <label class="text-mute text-sm filter-axis-label" for="ma-f-source">{{ t("admin.membership.assign.col.source", "来源") }}</label>
             <select class="form-select" id="ma-f-source" name="source">
                 {* 选项文案在模板里取词：handler 只给「有哪些取值 + 当前选中哪一个」。 *}
                 {{range _, s := .SourceOptions}}
@@ -118,7 +86,7 @@
             <tbody>
             {{if len(.Rows) == 0}}
             <tr><td colspan="5" class="cell-wrap">
-                {{include "../partials/empty_state.html" map("title", t("admin.membership.assign.emptyHeading", "还没有会员归属"), "desc", t("admin.membership.assign.empty", "自动升级在日结时写入归属；也可以在上面的表单里手工指定一个。没有归属的访客按工程的默认等级计算。"))}}
+                {{include "../partials/empty_state.html" map("title", t("admin.membership.assign.emptyHeading", "还没有会员归属"))}}
             </td></tr>
             {{end}}
             {{range _, r := .Rows}}
@@ -154,4 +122,32 @@
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 </div>
+
+{{if isset(.Buttons["membership.assign_set"])}}
+<template id="tpl-assign-set">
+    <form data-write hx-post="/api/membership/assign/set" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
+          data-write-close="[data-drawer]" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <div class="form-group">
+            <label class="form-label req" for="ma-user">{{ t("admin.membership.assign.field.user", "访客账号 ID") }}</label>
+            <input type="text" class="form-input" id="ma-user" name="userId" inputmode="numeric" required autocomplete="off" placeholder="{{ t("admin.membership.assign.field.userPh", "如 1024") }}">
+        </div>
+        <div class="form-group">
+            <label class="form-label req" for="ma-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
+            <select class="form-select" id="ma-tier" name="tierId" required>
+                {{range _, tier := .TierOptions}}
+                <option value="{{tier.Value}}">{{tier.Label}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="action-row">
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.membership.assign.set", "指定等级") }}</button>
+        </div>
+    </form>
+</template>
+{{end}}
 {{end}}

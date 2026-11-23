@@ -26,7 +26,6 @@ import (
 
 type orderProbeEntity struct {
 	OrderNo string  `gorm:"column:order_no" datarule:"label=订单号;ops=EQ,NEQ,LIKE"`
-	DeptID  uint64  `gorm:"column:dept_id" datarule:"label=所属部门;ops=EQ,NEQ,IN,NOT_IN"`
 	Price   float64 `gorm:"column:price" datarule:"label=金额;ops=EQ,NEQ,GT,GTE,LT,LTE"`
 }
 

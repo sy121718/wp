@@ -1,129 +1,66 @@
-{* admin/pages.html — 页面管理列表：站点工程/页面新建与工作台入口 *}
-{* 版式遵循后台页壳与列表页标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§7）：
-     · 两个「新建」卡删除：主行动（创建工程 / 创建页面）并进页头 .page-actions；
-     · 领域说明进页头 .help 悬浮，正文零说明文字；
-     · 列表是 .list-card 内的标准表格，操作列放末列 .col-actions。 *}
-{* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录 *}
-{* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
+{* admin/pages.html — 页面列表：只做筛选、批量、行操作与分页。
+   新建页面 / 新建工程 / 全站待重建都是独立页，列表页不再承载任何表单。 *}
+{* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{block pageTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
+{{block topbarTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
 {{block body()}}
 
-
 {{csrf := .["csrf_token"]}}
-{{canCreateProject := isset(.Buttons["project.create"])}}
 {{canCreatePage := isset(.Buttons["page.create"])}}
+{{canCreateProject := isset(.Buttons["project.create"])}}
 {{canDelete := isset(.Buttons["page.delete"])}}
 {{canReadInbox := isset(.Buttons["formInbox"])}}
-{* 筛选栏的回显值：链索引取值（缺键安全），不参与 if 判断 —— 直接判断缺键会让整页中断。 *}
 {{selectedProject := .["SelectedProject"]}}
-{* 语言维度筛选的回显值（链索引取值，缺键给空串）。 *}
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
+{{stale := .["StaleOverview"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.pages.list_heading", "页面列表") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.pages.help.intro", "页面是手工搭建的产物：在画布（工作台）里编辑草稿，构建后发布到访问面。列表里的「多语言」进入该页的译文工作台；「已暂存待发布」表示草稿已经构建过但还没激活到线上。") }}<br><br>{{ t("admin.pages.no_project", "先创建一个站点工程，再新建页面。") }}</span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", t("admin.pages.list_heading", "页面列表"))}}
         </div>
         <div class="page-actions">
             {{if canCreateProject}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-project-create" data-drawer-title="{{ t("admin.pages.create_project_heading", "新建站点工程") }}">＋ {{ t("admin.pages.create_project_submit", "创建工程") }}</button>
+            <a class="btn" href="/admin/projects/new">{{t("admin.pages.create_project_heading", "新建站点工程")}}</a>
             {{end}}
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-page-create" data-drawer-title="{{ t("admin.pages.create_page_heading", "新建页面") }}">＋ {{ t("admin.pages.create_page_submit", "创建页面") }}</button>
+            <a class="btn btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>
             {{end}}
-            {* 缺译报告入口（U2/W4）：说的是「语言可用、但页面内容没译」的组合 ——
-               与站点设置页的语言启用（词条门槛）是两件事，所以放在页面域而不是设置页。 *}
-            <a class="btn btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{ t("admin.pages.action.translation_misses", "缺译报告") }}</a>
+            <a class="btn btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{t("admin.pages.action.translation_misses", "缺译报告")}}</a>
             {{end}}
         </div>
     </header>
 
-    {* 这里仅显示本次列表读取的真实错误；创建失败留在发起表单中。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.pages.last_error", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <p class="badge badge-warning" role="alert">{{t("admin.pages.last_error", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
-    {* 发布回执收敛状态（只读观测）：待收敛回执是「访问面已切换、数据库还差一步」的窗口，
-       收敛例程每分钟兜底一次。列表页是运维的日常落点 —— 积压只写在日志与 /readyz 里等于
-       不可见（/readyz 不影响就绪判定，也就没人会因为它去看）。
-       ReceiptKnown 为 false 表示这份观测这次没读到（本页装载失败、走降级渲染）：
-       那时 ReceiptPending 等是零值，渲染成「收敛正常」是假的乐观结论，整条不显示。
-       可选键一律 isset 包裹：直接渲染本模板的单测不带这几个键，缺键会让整页在那一行中断。 *}
-    {{if isset(.ReceiptKnown) && .ReceiptKnown}}
-    {{if .ReceiptAlert}}
+    {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
+    {{if isset(.ReceiptKnown) && .ReceiptKnown}}{{if .ReceiptAlert}}
     <p class="badge badge-warning" role="status">
-        {{ t("admin.pages.receipts.pending", "待收敛发布回执") }}：{{if isset(.ReceiptPending)}}{{ .ReceiptPending }}{{end}}
-        {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{ t("admin.pages.receipts.oldest", "最老一条已等待") }} {{ .ReceiptOldest }}{{end}}{{end}}
-        {{if isset(.ReceiptLastConverge)}}{{receiptLast := dateTimeSecond(.ReceiptLastConverge)}}{{if receiptLast != ""}}· {{ t("admin.pages.receipts.last_converge", "最近一次收敛") }} {{receiptLast}}{{end}}{{end}}
-        · {{ t("admin.pages.receipts.action", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。") }}
+        {{t("admin.pages.receipts.pending", "待收敛发布回执")}}：{{if isset(.ReceiptPending)}}{{.ReceiptPending}}{{end}}
+        {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("admin.pages.receipts.oldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
+        {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("admin.pages.receipts.last_converge", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
+        · {{t("admin.pages.receipts.action", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
     </p>
-    {{else}}
-    <p class="badge badge-mute" role="status">{{ t("admin.pages.receipts.ok", "发布回执收敛正常：没有待收敛的回执。") }}</p>
-    {{end}}
-    {{end}}
+    {{end}}{{end}}
 
-    {* 全站待重建（只读观测）：取数走 page.Service.ListStalePages，ProjectID 传空 = **全部站点工程**。
-       口径与下方列表不同 —— 列表是单工程聚焦（handler 的 focusProjectID 读 ?project=），这里是全站；
-       与 /admin/blocks、/admin/articles 上的徽章也不重复：那两处是「刚改完这个块 / 文章，影响了哪些页」
-       的动作后反馈，这里是全站归口（三处取数口径一致，见 page_stale_overview.go）。
-       Available=false 是**读不到**，不是「0 个待重建」—— 渲染成空态会把一次读取失败伪装成
-       「一切正常」，运维再也不会去看。缺键（直接渲染本模板的单测不带它）时整块不渲染：
-       isset 包裹，且 Jet 的 isset 对「键不存在」与「值为 nil」都判假。 *}
-    {{if isset(.StaleOverview)}}
-    {{if .StaleOverview.Available}}
-    {{if .StaleOverview.Total}}
-    <details class="section-fold card">
-        <summary>
-            <span class="fold-title">{{t("admin.pages.impact.heading", "全站待重建")}}</span>
-            <span class="fold-note">{{ .StaleOverview.Total }}{{t("admin.pages.impact.count_tail", " 个页面有更新未发布")}}</span>
-        </summary>
-        <div class="fold-body">
-            <p class="stat-note">{{t("admin.pages.impact.scope_note", "口径：全部站点工程。下方页面列表只显示当前聚焦的工程，两处的数不是同一个。")}}</p>
-            <ul>
-                {{range _, p := .StaleOverview.Pages}}
-                <li><code>{{p.Path}}</code> <span class="stat-note">{{p.ProjectName}}</span>{{if !p.Published}} {{include "../partials/badge.html" badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}} <a href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
-                    {* 失败痕迹：与文章 / 块页的抽屉同一口径（同一批页面，三处显示必须一致）。 *}
-                    {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note">{{t("admin.pages.impact.rebuild_failed", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}</li>
-                {{end}}
-            </ul>
-            {{if .StaleOverview.Truncated}}
-            <p class="stat-note">{{t("admin.pages.impact.more_lead", "（清单只列了前 ")}}{{ .StaleOverview.Limit }}{{t("admin.pages.impact.more_tail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
-            {{end}}
-        </div>
-    </details>
-    {{else}}
-    <p class="stat-note">{{t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
-    {{end}}
-    {{else}}
-    <p class="badge badge-warning" role="status">{{t("admin.pages.impact.unavailable", "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。")}}</p>
-    {{end}}
-    {{end}}
+    {{if isset(stale)}}{{if stale.Available}}{{if stale.Total}}
+    <p class="page-sub">
+        <a class="badge badge-warning" href="/admin/pages/stale">{{t("admin.pages.impact.heading", "全站待重建")}}：{{stale.Total}}{{t("admin.pages.impact.count_tail", " 个页面有更新未发布")}}</a>
+    </p>
+    {{end}}{{end}}{{end}}
 
     <section class="card list-card">
-        {* 筛选栏（服务端筛选）：工程下拉 → GET ?project=<id>，handler 读 query 后进
-           page Service.ListReq.ProjectID —— 页面本来就按工程作用域取数，此前缺的只是
-           「有人从 query 读它、再回显回来」（审计 02-L §2 P1-12：这一页只能看第一个工程）。
-           工程只有一个时不渲染：一个恒选项的下拉是噪声，不是能力。
-           没有关键词输入框：page 的 List 只有 projectID / themeID 两个维度，没有关键词，
-           本批不越界改 service（硬塞一个输入框就是死控件）。 *}
-        {* 语言维度：页面的「有没有这门语言」是独立于工程的一条轴 —— 运营的问题是
-           「哪些页面还没出日语」，答案只在语言维度里。下拉候选来自站点启用语言，
-           选中值必须真的在清单里（handler 已校验，陈旧链接等于没筛）。
-           只有一门有效语言时整条不渲染（`LangOptions` 由 handler 给空）。 *}
         {{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
         {{if len(.Projects) > 1 || langFilter}}
         <div class="filter-bar">
             <form class="filter-fields" method="get" action="/admin/pages">
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
-                    <label for="project-filter">{{ t("admin.pages.filter_project", "站点工程") }}</label>
+                    <label for="project-filter">{{t("admin.pages.filter_project", "站点工程")}}</label>
                     <select class="form-select" id="project-filter" name="project">
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
@@ -131,24 +68,20 @@
                     </select>
                 </div>
                 {{else}}
-                {* 工程下拉不渲染时工程名仍要随表单提交：GET 表单只带控件里的值，
-                   少了这个隐藏域就会把用户筛的语言套到「默认第一个工程」上。 *}
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{end}}
                 {{if langFilter}}
                 <div class="filter-field">
-                    <label for="lang-filter">{{ t("admin.pages.filter_lang", "语言") }}</label>
+                    <label for="lang-filter">{{t("admin.pages.filter_lang", "语言")}}</label>
                     <select class="form-select" id="lang-filter" name="lang">
-                        <option value="">{{ t("admin.pages.filter_lang_all", "全部语言") }}</option>
+                        <option value="">{{t("admin.pages.filter_lang_all", "全部语言")}}</option>
                         {{range _, o := .LangOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{o.Label}}</option>
                         {{end}}
                     </select>
                 </div>
                 <div class="filter-field">
-                    <label for="lang-state-filter">{{ t("admin.pages.filter_lang_state", "产出状态") }}</label>
-                    {* 状态候选与行徽标同一份词条（handler 从 pageenums 给），
-                       下拉里出现一个徽标写不出来的状态就是错的。 *}
+                    <label for="lang-state-filter">{{t("admin.pages.filter_lang_state", "产出状态")}}</label>
                     <select class="form-select" id="lang-state-filter" name="state">
                         {{range _, o := .LangStateOptions}}
                         <option value="{{o.Value}}"{{if o.Active}} selected{{end}}>{{t(o.Key, o.Fallback)}}</option>
@@ -157,24 +90,16 @@
                 </div>
                 {{end}}
                 <div class="filter-actions">
-                    <button type="submit" class="btn btn-sm">{{ t("admin.pages.filter_submit", "筛选") }}</button>
-                    {* 重置只清筛选、不丢作用域：回到「这个工程的完整页面列表」，
-                       而不是把用户踢到第一个工程。 *}
-                    <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{selectedProject}}">{{ t("admin.pages.filter_reset", "重置") }}</a>
+                    <button type="submit" class="btn btn-sm">{{t("admin.pages.filter_submit", "筛选")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.filter_reset", "重置")}}</a>
                 </div>
             </form>
         </div>
         {{end}}
-        {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
-           空态整行落在 tbody 里（见下，colspan = 7：勾选 / 路径 / 类型 / 状态 /
-           草稿版本 / 更新时间 / 操作）。 *}
 
         <div class="list-toolbar">
-            <strong>{{ t("admin.pages.list_heading", "页面列表") }}</strong>
+            <strong>{{t("admin.pages.list_heading", "页面列表")}}</strong>
         </div>
-        {* 批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的（HTML 不允许 form 嵌套，
-           所以行内删除表单放表格外、按钮用 form="<id>" 关联）。form 只包 .table-wrap 而不是
-           整张 .list-card：.list-toolbar 必须保持 .list-card 的直接子元素（样式与脚本按此定位）。 *}
         <form method="post" action="/admin/pages/bulk-delete?project={{selectedProject}}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {{if canDelete}}
@@ -182,40 +107,32 @@
                 {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.pages.bulk_delete_confirm", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.pages.table_aria", "页面列表") }}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.pages.table_aria", "页面列表")}}">
             <table class="data-table">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.pages.col.path", "路径") }}</th><th>{{ t("admin.pages.col.kind", "类型") }}</th><th>{{ t("admin.pages.col.status", "状态") }}</th><th>{{ t("admin.pages.col.version", "草稿版本") }}</th><th>{{ t("admin.pages.col.updated_at", "更新时间") }}</th><th class="col-actions">{{ t("admin.pages.col.actions", "操作") }}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.pages.col.path", "路径")}}</th><th>{{t("admin.pages.col.kind", "类型")}}</th><th>{{t("admin.pages.col.status", "状态")}}</th><th>{{t("admin.pages.col.version", "草稿版本")}}</th><th>{{t("admin.pages.col.updated_at", "更新时间")}}</th><th class="col-actions">{{t("admin.pages.col.actions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Pages) == 0}}
-                {* 空态整行：colspan = 7 列 *}
                 <tr><td colspan="7" class="cell-wrap">
                     <div class="empty-state">
-                        {* 三档空态：筛了语言为空 ≠ 筛了工程为空 ≠ 全站还没有页面 ——
-                           三档的下一步动作不同（换语言 / 换工程 / 建第一个页面）。
-                           判据由 handler 给出（FilteredLang / FilteredProject），模板不拿 query 猜。
-                           语言档排最前：它是最具体的条件，「已发布 + 日语」筛空时让用户去建页面
-                           是错的方向 —— 他该先把日语排上产出。 *}
                         {{if isset(.FilteredLang) && .FilteredLang}}
-                        <p class="empty-title">{{ t("admin.pages.empty_lang_title", "这个语言下没有符合状态的页面") }}</p>
-                        <p class="empty-desc">{{ t("admin.pages.empty_lang_desc", "换一个「产出状态」看（新语言的页面通常还在「未发布」），或换一个语言；要让某页始终产出这门语言，去该页的「多语言」工作台调整语言产出范围。") }}</p>
+                        <p class="empty-title">{{t("admin.pages.empty_lang_title", "这个语言下没有符合状态的页面")}}</p>
                         {{else if isset(.FilteredProject) && .FilteredProject}}
-                        <p class="empty-title">{{ t("admin.pages.empty_project_title", "这个站点工程还没有页面") }}</p>
-                        <p class="empty-desc">{{ t("admin.pages.empty_project_desc", "用页头的「创建页面」在这个工程里建一个，或切换上方「站点工程」看别的工程。") }}</p>
-                        {{if canCreatePage}}
+                        <p class="empty-title">{{t("admin.pages.empty_project_title", "这个站点工程还没有页面")}}</p>
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-page-create" data-drawer-title="{{ t("admin.pages.create_page_heading", "新建页面") }}">＋ {{ t("admin.pages.create_page_submit", "创建页面") }}</button>
+                            {{if canCreatePage}}<a class="btn btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>{{end}}
+                            <a class="btn" href="/admin/pages">{{t("admin.pages.filter_reset", "重置")}}</a>
                         </div>
-                        {{end}}
                         {{else}}
-                        <p class="empty-title">{{ t("admin.pages.empty.title", "还没有页面") }}</p>
+                        <p class="empty-title">{{t("admin.pages.empty.title", "还没有页面")}}</p>
                         {{if len(.Projects) == 0}}
                         {{if !isset(.Err) || (.Err.Key == "" && .Err.Fallback == "")}}
-                        <p class="empty-desc">{{ t("admin.pages.no_project", "先创建一个站点工程，再新建页面。") }}</p>
+                        {{if canCreateProject}}
+                        <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("admin.pages.create_project_submit", "创建工程")}}</a></div>
+                        {{end}}
                         {{end}}
                         {{else}}
-                        <p class="empty-desc">{{ t("admin.pages.empty", "还没有页面，先用上方表单创建一个。") }}</p>
                         {{end}}
                         {{end}}
                     </div>
@@ -224,9 +141,9 @@
                 {{range _, p := .Pages}}
                 <tr>
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                        <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
                     </td>
-                    <td class="text-mono">{{p.DraftPath}}</td>
+                    <td class="text-mono"><a class="row-title-link" href="/admin/pages/detail?project={{p.ProjectID}}&amp;id={{p.ID}}">{{p.DraftPath}}</a></td>
                     <td>{{p.Kind}}</td>
                     <td>
                         {{if p.Active}}
@@ -234,9 +151,6 @@
                         {{if p.Stale}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
                         {{else if p.Staged}}{{include "../partials/badge.html" badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
                         {{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
-                        {* 语言维度徽标：按语言筛选时补一枚「这门语言在这页是什么状态」。
-                           筛选条件本身只说「我筛了什么」，徽标才说明「这行为什么出现在这里」
-                           —— 尤其状态是「未发布」时，用户要能立刻分辨它不是筛错了。 *}
                         {{if isset(p.LangScope) && p.LangScope != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
                         {{include "../partials/badge.html" badge(langBadge, selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb))}}
@@ -246,20 +160,15 @@
                     <td class="text-mute text-sm">{{dateTime(p.UpdatedAt)}}</td>
                     <td class="col-actions">
                         <a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
-                        {* 一个入口看内容：已发布的打开线上真页面，没上线的打开草稿渲染。
-                           「这页现在长什么样」是同一件事，不拆成「预览」「线上」两个并列按钮 ——
-                           两个按钮并排时，用户还得先猜哪个才对应自己想的那个；
-                           而「你看的是线上还是草稿」状态列已经说了，按钮不必再说一遍。 *}
                         {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
                         {{if selectedLang != ""}}{{openPath = ""}}{{if isset(p.Publications)}}{{range _, pub := p.Publications}}{{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}{{end}}{{end}}{{end}}
                         <a class="btn btn-sm btn-ghost" href="{{if openPath != ""}}{{openPath}}{{else}}/workbench/preview?id={{p.ID}}{{end}}" target="_blank">{{t("admin.pages.action.open", "打开页面")}}</a>
                         {{if openPath != "" && canReadInbox}}
                         <a class="btn btn-sm btn-ghost" href="/admin/pages/form-inbox?pageId={{p.ID}}&amp;locale={{selectedLang}}">{{t("formInbox", "表单收件")}}</a>
                         {{end}}
-                        {* 多语言工作台入口（决策 F10：行内按钮，不做独立菜单） *}
                         <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{p.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
                         {{if canDelete}}
-                        <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{ t("admin.common.action.delete", "删除") }}</button>
+                        <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("admin.common.action.delete", "删除")}}</button>
                         {{end}}
                     </td>
                 </tr>
@@ -271,8 +180,6 @@
         </form>
     </section>
 
-    {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
-       表单本身带 data-confirm / data-confirm-danger —— 提交前二次确认，路径会从线上下线。 *}
     {{range _, p := .Pages}}
     {{if canDelete}}
     <form id="page-del-{{p.ID}}" class="hidden-form" method="post" action="/admin/pages/delete?project={{selectedProject}}"
@@ -281,70 +188,6 @@
         <input type="hidden" name="id" value="{{p.ID}}">
     </form>
     {{end}}
-    {{end}}
-
-    {{if canCreateProject}}
-    <template id="tpl-project-create">
-        <form method="post" action="/admin/projects/create" data-write hx-post="/admin/projects/create" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <div class="form-row">
-                <div class="form-group">
-                    <input type="text" name="name" class="form-input" placeholder="{{ t("admin.pages.project_name_placeholder", "站点工程名称，如：官网") }}" required>
-                </div>
-            </div>
-            <div data-write-status role="alert" hidden></div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button type="submit" class="btn btn-primary">{{ t("admin.pages.create_project_submit", "创建工程") }}</button>
-            </div>
-        </form>
-    </template>
-    {{end}}
-
-    {{if canCreatePage}}
-    <template id="tpl-page-create">
-        <form method="post" action="/admin/pages/create" data-write hx-post="/admin/pages/create" hx-target="this" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">{{ t("admin.pages.col_project", "所属工程") }}</label>
-                    <select name="projectId" class="form-select" required>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label req">{{ t("admin.pages.path_placeholder", "页面路径") }}</label>
-                    <input type="text" name="draftPath" class="form-input" placeholder="{{ t("admin.pages.path_placeholder", "页面路径，如 /about") }}" required>
-                </div>
-            </div>
-            {* 从蓝图开始（审计 VIS-010）：蓝图是「用完即弃」的初始化输入 —— 创建时复制
-               完整 AST 并重生成节点 ID，之后页面与蓝图互不影响。没有蓝图时该下拉不渲染，
-               建页流程与以前完全一致。 *}
-            {* 用 isset 而不是 if .Blueprints：可选键在不带它的数据里（如直接渲染模板的单测）
-               求值成 nil，而 Jet 的 if 要求 bool —— 类型不符会让整个模板渲染中断，
-               表现是「页面状态码 200、后半部分内容整块消失」，很难从现象定位到模板。 *}
-            {{if isset(.Blueprints)}}
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label">{{ t("admin.pages.blueprint_title", "从蓝图初始化页面结构") }}</label>
-                    <select name="blueprintId" class="form-select">
-                        <option value="">{{ t("admin.pages.blank_page", "空白页面") }}</option>
-                        {{range _, b := .Blueprints}}
-                        <option value="{{b.ID}}">{{b.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-            </div>
-            {{end}}
-            <div data-write-status role="alert" hidden></div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button type="submit" class="btn btn-primary">{{ t("admin.pages.create_page_submit", "创建页面") }}</button>
-            </div>
-        </form>
-    </template>
     {{end}}
 </div>
 {{end}}

@@ -1,0 +1,71 @@
+{* admin/product/product_pricing_history.html — 调价留痕（只读台账）。
+   改价动作在 /admin/product-pricing；本页只展示每次应用的规则、范围、改动数量与逐变体明细。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("prHistTitle", "调价留痕") }}{{end}}
+{{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
+{{block body()}}
+{{selectedProject := .Scope.ProjectID}}
+{{history := .History}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("prHistTitle", "调价留痕"))}}
+            <p class="page-sub">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history)))}}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/product-pricing?project={{selectedProject}}">← {{ t("tplBackToList", "返回列表") }}</a>
+            {{if len(.Scope.Projects) > 1}}
+            <form class="page-context" method="get" action="/admin/product-pricing/history">
+                <label class="sr-only" for="history-project">{{ t("uiFieldProj", "站点工程") }}</label>
+                <select class="form-select" id="history-project" name="project" onchange="this.form.submit()">
+                    {{range _, p := .Scope.Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+            {{end}}
+        </div>
+    </header>
+
+    <section class="card list-card">
+        {{if len(history) == 0}}
+        {{include "../partials/empty_state.html" map("title", t("prHistoryEmpty", "还没有调价记录"))}}
+        {{else}}
+        {{range _, a := history}}
+        <details class="disclosure">
+            <summary class="card-header">
+                <strong>{{rt := a.RuleType}}{{rv := a.RuleValues}}{{if rt == "cost_multiple"}}{{if rv.HasValue}}{{t("prMultipleDesc", "成本 × {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}{{else if rt == "cost_markup"}}{{if rv.HasValue}}{{t("prMarkupDesc", "成本 + {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}{{else if rt == "target_margin"}}{{if rv.HasValue}}{{t("prMarginDesc", "目标毛利率 {value}", map("value", percent(rv.Value * 100, 0)))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}{{else if rt == "fixed_price"}}{{if rv.HasValue}}{{t("prFixedDesc", "统一售价 {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}{{else}}{{t("prRuleUnknown", "未知定价规则：")}}{{rt}}{{end}}</strong>
+                <span class="badge badge-mute">{{scope := a.Scope}}{{if scope == "sku"}}{{t("prScopeSku", "单个 SKU")}}{{else if scope == "product"}}{{t("prScopeProd", "单个商品的全部变体")}}{{else if scope == "filter"}}{{t("prScopeFlt", "筛选出的商品集")}}{{else}}{{t("prScopeUnknown", "未知作用范围")}}{{end}}</span>
+                <span class="badge badge-mute">{{rounding := a.Rounding}}{{if rounding == "none"}}{{t("prRoundNone", "不舍入（四舍五入到分）")}}{{else if rounding == "integer"}}{{t("prRoundInt", "向上取整到元")}}{{else if rounding == "end_9"}}{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}{{else if rounding == "end_99"}}{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}{{else}}{{t("prRoundUnknown", "未知尾数处理：")}}{{rounding}}{{end}}</span>
+                <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
+            </summary>
+            {{if len(a.FilterParts) > 0}}<p class="hint">{{t("prFilterLabel", "筛选条件：")}}
+                {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}{{if f.Key == "status"}}{{t("prFltStatus", "状态")}}{{else if f.Key == "keyword"}}{{t("prFltKw", "关键词")}}{{else if f.Key == "categoryId"}}{{t("prFltCatId", "分类")}}{{else if f.Key == "brandId"}}{{t("prFltBrandId", "品牌")}}{{else if f.Key == "tagId"}}{{t("prFltTagId", "标签")}}{{else}}{{f.Key}}{{end}}={{f.Value}}{{end}}
+            </p>{{end}}
+            {{if a.Note != ""}}<p class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>{{end}}
+            {{if len(a.Items) == 0}}
+            <p class="hint">{{ t("prHistNoItems", "这一批没有逐变体明细。") }}</p>
+            {{else}}
+            <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("prHistTableAria", "调价明细（可横向滚动查看）") }}">
+                <table class="data-table data-table-wide pricing-page-table">
+                    <thead><tr><th>{{ t("prProd", "商品") }}</th><th>SKU</th><th>{{ t("prOldPrice", "原价") }}</th><th>{{ t("prNewPrice", "新价") }}</th><th>{{ t("prDiff", "差值") }}</th></tr></thead>
+                    <tbody>
+                    {{range _, it := a.Items}}
+                    <tr>
+                        <td>{{it.ProductName}}</td>
+                        <td><code>{{it.SKUCode}}</code></td>
+                        <td>{{amount(it.OldPrice)}}</td>
+                        <td><strong>{{amount(it.NewPrice)}}</strong></td>
+                        <td>{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{end}}
+        </details>
+        {{end}}
+        {{end}}
+    </section>
+</div>
+{{end}}

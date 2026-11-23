@@ -1,264 +1,175 @@
-{* admin/page_redirects.html — 重定向管理（审计 SEO-025）。 *}
-{* 为什么单独成页：改 URL 可以勾「保留旧链接」，系统会落一份 redirect.json 并由 *}
-{* SiteRedirectMiddleware 生效，但此前没有任何地方能看见这些 301，也无法手动增删。 *}
-{* 本页把「当前有哪些重定向、指向哪、是否成链成环」摊开，并给出增删与一键合并。 *}
-{* 版式遵循后台页壳与列表页标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§3/§7）：
-     · 三段领域说明与两条告警口径整段进页头 .help 悬浮，正文零说明文字；
-     · 工程选择与概览统计同一行置于 .page-head 行内；
-     · 列表用 .data-table，末列 .col-actions；行内表单放表格外，按钮用 form="<id>" 关联。 *}
-{* 写法约束：注释一律用 Jet 注释（花括号加星号，见本文件其余注释的写法）—— HTML 与 JS
-   注释里的中文会被 i18n 门禁算成「未 key 文案」，注释里也不要再写 Jet 注释的字面形式，
-   否则门禁脚本的非贪婪匹配会在那里提前收尾，把后半句当正文统计。 *}
-{* range 内不读外层 map（Jet 只在块顶部存变量才可靠），故先把用到的键全部存成变量。
-   新建走页头/空态抽屉；删除的确认只由 ui/confirm.js 接管。 *}
-{* 页面不继承 layout.html：本页挂在 /api 路由组下（见 page_redirect_handle.go 的说明）， *}
-{* 拿不到侧栏导航所需的 NavGroups，故自带最小外壳与返回后台的链接。 *}
+{* admin/page/page_redirects.html — 重定向管理：继承后台布局，与其它页面共用页头与列表骨架。
+   页面入口 /admin/page-redirects；新建走独立页 /admin/page-redirects/new，删除由基座统一确认。 *}
+{{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-
+{{block pageTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
+{{block topbarTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
+{{block body()}}
 {* 写端点直接写字面量：它必须是可静态对账的本站路径。经由 Jet 变量中转时，
    扫描器只看到变量拼接、无法判定端点，字段门禁只能报未检查。 *}
 {{csrfToken := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{errKey := .ErrKey}}
-{{createSource := .["CreateSource"]}}
-{{createTarget := .["CreateTarget"]}}
-{{createFailed := .["CreateFailed"]}}
 {{projects := .Projects}}
 {{items := .Items}}
-{{lang := .["lang"]}}
-<!DOCTYPE html>
-<html lang="{{lang}}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{csrfToken}}">
-    <title>{{t("admin.redirect.title", "重定向管理")}} — go_wp {{t("shell.brand", "管理后台")}}</title>
-    <link rel="stylesheet" href="/static/css/theme.min.css">
-    <link rel="stylesheet" href="/static/css/ui.min.css">
-</head>
-<body class="sidebar-collapsed" data-redirect-page>
-<main class="admin-content">
-        <div class="stack site-slots-page">
-            <header class="page-head">
-                <div class="page-head-main">
-                    <div class="page-title-row">
-                        <h1>{{t("admin.redirect.title", "重定向管理")}}</h1>
-                        <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{t("admin.redirect.intro.lead", "这一页回答三个问题：")}}<strong>{{t("admin.redirect.intro.q1", "线上现在有哪些 301")}}</strong>{{t("admin.redirect.intro.conn1", "、")}}<strong>{{t("admin.redirect.intro.q2", "它们指向哪里")}}</strong>{{t("admin.redirect.intro.conn2", "、")}}<strong>{{t("admin.redirect.intro.q3", "有没有该清理的")}}</strong>{{t("admin.redirect.intro.tail", "。")}}<br><br>{{t("admin.redirect.intro2.lead", "条目有两个来源：改页面 URL 时勾了「保留旧链接」留下的重定向，以及下面手动新增的。")}}<strong>{{t("admin.redirect.intro2.strong", "删除一条重定向不会删除任何页面或产物")}}</strong>{{t("admin.redirect.intro2.tail", "，只让那个旧路径不再跳转（访客会看到 404）。")}}<br><br>{{t("admin.redirect.create.hint.lead", "源路径是访客访问的地址（营销短链或旧路径），目标路径必须是")}}<strong>{{t("admin.redirect.create.hint.strong", "站内已发布")}}</strong>{{t("admin.redirect.create.hint.tail", "的路径。源路径已被占用、目标不存在、或会与现有重定向成环时，系统会拒绝并说明原因。")}}</span>
-                        </span>
-                    </div>
-                </div>
-                <div class="page-actions">
-                    {{if len(projects) > 1}}
-                    <form class="page-context" method="get" action="/api/page/redirect">
-                        <label class="sr-only" for="project-select">{{t("admin.redirect.label.project", "站点")}}</label>
-                        <select class="form-select" id="project-select" name="project" onchange="this.form.submit()">
-                            {{range _, p := projects}}
-                            <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                            {{end}}
-                        </select>
-                    </form>
-                    {{end}}
-                    {{if selectedProject != ""}}
-                    <button type="button" class="btn btn-primary" data-drawer-open="#tpl-redirect-create" data-drawer-title="{{t("admin.redirect.create.submit", "新增重定向")}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</button>
-                    {{end}}
-                    <a class="btn btn-ghost" href="/admin/pages">{{t("admin.redirect.back", "返回后台")}}</a>
-                </div>
-            </header>
-
-            {{if errKey != "" && (!createFailed || selectedProject == "")}}
-            <p class="badge badge-danger" role="alert">{{ t(errKey, "操作未完成")}}</p>
-            {{end}}
-            {* 写动作的结论（成功 / 批量删除计数）走 shell.RenderJump 渲染提示页，
-               不再经 ?ok= / ?err= / ?done= 回显 —— 这里只剩「新建失败后原地回填输入」的 ErrKey。 *}
-            {{if len(projects) == 0}}
-            <p class="badge badge-warning">{{t("admin.redirect.no_project", "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。")}}</p>
-            {{end}}
-
-            {{if selectedProject != ""}}
-            <section class="card list-card">
-                <div class="list-toolbar">
-                    <strong>{{t("admin.redirect.list.title", "当前重定向")}}</strong>
-                    <span class="toolbar-spacer"></span>
-                    <span class="sr-only">{{t("admin.redirect.overview.title", "概览")}}</span>
-                    <span class="badge badge-mute">{{t("admin.redirect.stat.total", "重定向")}} {{.Total}}</span>
-                    <span class="badge badge-mute">{{t("admin.redirect.stat.effective", "已生效")}} {{.EffectiveCount}}</span>
-                    {{tone := "mute"}}{{if .MultiHopCount > 0}}{{tone = "warn"}}{{end}}
-                    <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.multihop", "多跳")}} {{.MultiHopCount}}</span>
-                    {{tone = "mute"}}{{if .LoopCount > 0}}{{tone = "danger"}}{{end}}
-                    <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.loop", "成环")}} {{.LoopCount}}</span>
-                </div>
-                {{if .MultiHopCount > 0}}
-                <p class="badge badge-warning">{{t("admin.redirect.chain.notice", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p>
-                {{end}}
-                {{if .LoopCount > 0}}
-                <p class="badge badge-danger">{{t("admin.redirect.loop.notice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p>
-                {{end}}
-
-                <form method="post" action="/admin/page-redirects/bulk-delete?project={{selectedProject}}"
-                      data-confirm="{{t("admin.redirect.bulk_delete_confirm", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}" data-confirm-danger>
-                    <input type="hidden" name="csrf_token" value="{{csrfToken}}">
-                    <input type="hidden" name="project" value="{{selectedProject}}">
-                    {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-                    {{if len(items) > 0}}
-                    {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
-                        {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), danger=true)}}
-                    {{yield bulkBarClose()}}
-                    {{end}}
-                <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.redirect.list.aria", "重定向列表")}}">
-                    <table class="data-table">
-                        <thead>
-                        <tr>
-                            <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th>
-                            <th>{{t("admin.redirect.col.source", "源路径")}}</th>
-                            <th>{{t("admin.redirect.col.target", "目标路径")}}</th>
-                            <th>{{t("admin.redirect.col.status", "状态")}}</th>
-                            <th>{{t("admin.redirect.col.owner", "归属")}}</th>
-                            <th>{{t("admin.redirect.col.updated", "更新时间")}}</th>
-                            <th class="col-actions">{{t("admin.redirect.col.actions", "操作")}}</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
-                           勾选 / 源路径 / 目标路径 / 状态 / 归属 / 更新时间 / 操作）。 *}
-                        {{if len(items) == 0}}
-                        <tr><td colspan="7" class="cell-wrap">
-                <div class="empty-state">
-                    <p class="empty-title">{{t("admin.redirect.empty.title", "还没有重定向")}}</p>
-                    <div class="empty-actions">
-                        <button type="button" class="btn btn-primary" data-drawer-open="#tpl-redirect-create" data-drawer-title="{{t("admin.redirect.create.submit", "新增重定向")}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</button>
-                        <a class="btn" href="/admin/pages">{{t("admin.redirect.empty.action", "去页面管理改 URL")}}</a>
-                    </div>
-                </div>
-                        </td></tr>
-                        {{else}}
-                        {{range i, it := items}}
-                        <tr>
-                            <td class="col-check">
-                                <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
-                            </td>
-                            <td><code>{{it.SourcePath}}</code></td>
-                            <td>
-                                {{if it.Effective}}
-                                <a href="/site{{it.TargetPath}}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
-                                {{if it.MultiHop}}
-                                <span class="badge badge-warning">{{t("admin.redirect.badge.multihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
-                                {{end}}
-                                {{else}}
-                                <span class="text-mute text-sm">{{t("admin.redirect.target.none", "访问面上没有重定向产物")}}</span>
-                                {{end}}
-                            </td>
-                            <td>
-                                {{if it.Loop}}
-                                {{include "../partials/badge.html" badge("danger", t("admin.redirect.badge.loop", "成环"))}}
-                                {{else if it.Effective}}
-                                <span class="badge badge-success">{{t("admin.redirect.badge.effective", "生效")}} {{it.StatusCode}}</span>
-                                {{else}}
-                                {{include "../partials/badge.html" badge("warning", t("admin.redirect.badge.inactive", "未生效"))}}
-                                {{end}}
-                            </td>
-                            <td>
-                                {{if it.OwnerKind == "page"}}
-                                {{t("admin.redirect.owner.page", "页面")}} <code>{{it.OwnerTitle}}</code>
-                                {{else if it.OwnerKind == "presentation"}}
-                                {{t("admin.redirect.owner.presentation", "自动发布实例")}}
-                                {{else}}
-                                {{t("admin.redirect.owner.unknown", "未知归属")}}
-                                {{end}}
-                            </td>
-                            <td class="text-mute text-sm">{{it.UpdatedAt}}</td>
-                            <td class="col-actions">
-                                {{if it.MultiHop}}
-                                <button type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost">{{t("admin.redirect.action.merge", "合并")}}</button>
-                                {{end}}
-                                <button type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger">{{t("admin.redirect.action.delete", "删除")}}</button>
-                            </td>
-                        </tr>
-                        {{end}}
-                        {{end}}
-                        </tbody>
-                    </table>
-                </div>
-                </form>
-            </section>
-
-            {* 行内表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
-            {{range i, it := items}}
-            <form id="redirect-del-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/delete?project={{selectedProject}}"
-                  data-confirm="{{t("admin.redirect.msg.delete_confirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}" data-confirm-danger>
-                <input type="hidden" name="csrf_token" value="{{csrfToken}}">
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                <input type="hidden" name="path" value="{{it.SourcePath}}">
-            </form>
-            {{if it.MultiHop}}
-            <form id="redirect-merge-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/merge?project={{selectedProject}}">
-                <input type="hidden" name="csrf_token" value="{{csrfToken}}">
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                <input type="hidden" name="path" value="{{it.SourcePath}}">
-            </form>
-            {{end}}
-            {{end}}
-            {{else}}
-            <section class="card list-card">
-                {* 未选到工程 —— 只有一种成因：这个后台还没有站点工程（有工程时 handler 会自动选中第一个）。
-                   原先是「只有 desc、没有 title」的两段式残形，且下一步动作要用户自己在别处找；
-                   title 与动作（去页面管理建工程）与上方那条 badge 提示指向同一件事。
-                   那条 desc「先在上面选一个站点工程。」已删：本页工程选择器只在 len(projects) > 1
-                   时渲染，「一个工程都没有」正是它唯一会触发的场景 —— 文案指向一个必然不存在的控件，
-                   说的也与 title / badge 同一件事。 *}
-                <div class="empty-state">
-                    <p class="empty-title">{{t("admin.redirect.pick_project.title", "还没有可管理的站点工程")}}</p>
-                    <div class="empty-actions">
-                        <a class="btn btn-primary" href="/admin/pages">{{t("admin.redirect.pick_project.action", "去页面管理建工程")}}</a>
-                    </div>
-                </div>
-            </section>
-            {{end}}
-            {{if selectedProject != ""}}
-            <template id="tpl-redirect-create">
-                <div data-redirect-create-form>
-                    {{if createFailed}}
-                    <p class="badge badge-danger" role="alert">{{t(errKey, "操作未完成")}}</p>
-                    {{end}}
-                    <form method="post" action="/api/page/redirect/create?project={{selectedProject}}">
-                        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
-                        <input type="hidden" name="project" value="{{selectedProject}}">
-                        <div class="form-row"><div class="form-group">
-                            <label class="form-label req" for="redirect-source">{{t("admin.redirect.create.source", "源路径")}}</label>
-                            <input class="form-input" id="redirect-source" name="sourcePath" placeholder="/promo/spring" value="{{createSource}}" required>
-                        </div></div>
-                        <div class="form-row"><div class="form-group">
-                            <label class="form-label req" for="redirect-target">{{t("admin.redirect.create.target", "目标路径")}}</label>
-                            <input class="form-input" id="redirect-target" name="targetPath" placeholder="/products" value="{{createTarget}}" required>
-                        </div></div>
-                        <div class="action-row">
-                            <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-                            <button type="submit" class="btn btn-primary">{{t("admin.redirect.create.submit", "新增重定向")}}</button>
-                        </div>
-                    </form>
-                </div>
-            </template>
-            {{end}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.redirect.title", "重定向管理"))}}
         </div>
-    </main>
-{* 本页独立外壳，抽屉容器与基座在这里各引一次；删除确认由基座统一处理。 *}
-<div class="drawer-mask" data-drawer-mask hidden></div>
-<aside class="drawer" data-drawer hidden aria-hidden="true">
-    <header class="drawer-head"><span class="drawer-title" data-drawer-title></span>
-        <button type="button" class="drawer-close" data-drawer-close title="{{t("shell.action.close", "关闭")}}">✕</button>
+        <div class="page-actions">
+            {{if len(projects) > 1}}
+            <form class="page-context" method="get" action="/admin/page-redirects">
+                <label class="sr-only" for="project-select">{{t("admin.redirect.label.project", "站点")}}</label>
+                <select class="form-select" id="project-select" name="project" onchange="this.form.submit()">
+                    {{range _, p := projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+            {{end}}
+            {{if selectedProject != ""}}
+            <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
+            {{end}}
+            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.redirect.back", "返回后台")}}</a>
+        </div>
     </header>
-    <div class="drawer-body" data-drawer-body></div>
-</aside>
-{{include "../../partials/ui_scripts.html"}}
-<script src="/static/js/admin.js"></script>
-{{if createFailed}}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var opener = document.querySelector('[data-drawer-open="#tpl-redirect-create"]');
-    if (opener) { opener.click(); }
-});
-</script>
+
+    {{if errKey != ""}}
+    <p class="badge badge-danger" role="alert">{{t(errKey, "操作未完成")}}</p>
+    {{end}}
+    {{if len(projects) == 0}}
+    <p class="badge badge-warning">{{t("admin.redirect.no_project", "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。")}}</p>
+    {{end}}
+
+    {{if selectedProject != ""}}
+    <section class="card list-card">
+        <div class="list-toolbar">
+            <strong>{{t("admin.redirect.list.title", "当前重定向")}}</strong>
+            <span class="toolbar-spacer"></span>
+            <span class="badge badge-mute">{{t("admin.redirect.stat.total", "重定向")}} {{.Total}}</span>
+            <span class="badge badge-mute">{{t("admin.redirect.stat.effective", "已生效")}} {{.EffectiveCount}}</span>
+            {{tone := "mute"}}{{if .MultiHopCount > 0}}{{tone = "warn"}}{{end}}
+            <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.multihop", "多跳")}} {{.MultiHopCount}}</span>
+            {{tone = "mute"}}{{if .LoopCount > 0}}{{tone = "danger"}}{{end}}
+            <span class="badge badge-{{tone}}">{{t("admin.redirect.stat.loop", "成环")}} {{.LoopCount}}</span>
+        </div>
+        {{if .MultiHopCount > 0}}
+        <p class="badge badge-warning">{{t("admin.redirect.chain.notice", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p>
+        {{end}}
+        {{if .LoopCount > 0}}
+        <p class="badge badge-danger">{{t("admin.redirect.loop.notice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p>
+        {{end}}
+
+        <form method="post" action="/admin/page-redirects/bulk-delete?project={{selectedProject}}"
+              data-confirm="{{t("admin.redirect.bulk_delete_confirm", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}" data-confirm-danger>
+            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            {{if len(items) > 0}}
+            {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
+                {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), danger=true)}}
+            {{yield bulkBarClose()}}
+            {{end}}
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.redirect.list.aria", "重定向列表")}}">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th>
+                    <th>{{t("admin.redirect.col.source", "源路径")}}</th>
+                    <th>{{t("admin.redirect.col.target", "目标路径")}}</th>
+                    <th>{{t("admin.redirect.col.status", "状态")}}</th>
+                    <th>{{t("admin.redirect.col.owner", "归属")}}</th>
+                    <th>{{t("admin.redirect.col.updated", "更新时间")}}</th>
+                    <th class="col-actions">{{t("admin.redirect.col.actions", "操作")}}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(items) == 0}}
+                <tr><td colspan="7" class="cell-wrap">
+                    <div class="empty-state">
+                        <p class="empty-title">{{t("admin.redirect.empty.title", "还没有重定向")}}</p>
+                        <div class="empty-actions">
+                            <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
+                            <a class="btn" href="/admin/pages">{{t("admin.redirect.empty.action", "去页面管理改 URL")}}</a>
+                        </div>
+                    </div>
+                </td></tr>
+                {{else}}
+                {{range i, it := items}}
+                <tr>
+                    <td class="col-check">
+                        <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
+                    </td>
+                    <td><code>{{it.SourcePath}}</code></td>
+                    <td>
+                        {{if it.Effective}}
+                        <a href="/site{{it.TargetPath}}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
+                        {{if it.MultiHop}}
+                        <span class="badge badge-warning">{{t("admin.redirect.badge.multihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
+                        {{end}}
+                        {{else}}
+                        <span class="text-mute text-sm">{{t("admin.redirect.target.none", "访问面上没有重定向产物")}}</span>
+                        {{end}}
+                    </td>
+                    <td>
+                        {{if it.Loop}}
+                        {{include "../partials/badge.html" badge("danger", t("admin.redirect.badge.loop", "成环"))}}
+                        {{else if it.Effective}}
+                        <span class="badge badge-success">{{t("admin.redirect.badge.effective", "生效")}} {{it.StatusCode}}</span>
+                        {{else}}
+                        {{include "../partials/badge.html" badge("warning", t("admin.redirect.badge.inactive", "未生效"))}}
+                        {{end}}
+                    </td>
+                    <td>
+                        {{if it.OwnerKind == "page"}}
+                        {{t("admin.redirect.owner.page", "页面")}} <code>{{it.OwnerTitle}}</code>
+                        {{else if it.OwnerKind == "presentation"}}
+                        {{t("admin.redirect.owner.presentation", "自动发布实例")}}
+                        {{else}}
+                        {{t("admin.redirect.owner.unknown", "未知归属")}}
+                        {{end}}
+                    </td>
+                    <td class="text-mute text-sm">{{it.UpdatedAt}}</td>
+                    <td class="col-actions">
+                        {{if it.MultiHop}}
+                        <button type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost">{{t("admin.redirect.action.merge", "合并")}}</button>
+                        {{end}}
+                        <button type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger">{{t("admin.redirect.action.delete", "删除")}}</button>
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        </form>
+    </section>
+
+    {* 行内表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
+    {{range i, it := items}}
+    <form id="redirect-del-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/delete?project={{selectedProject}}"
+          data-confirm="{{t("admin.redirect.msg.delete_confirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}" data-confirm-danger>
+        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        <input type="hidden" name="path" value="{{it.SourcePath}}">
+    </form>
+    {{if it.MultiHop}}
+    <form id="redirect-merge-{{i}}" class="hidden-form" method="post" action="/api/page/redirect/merge?project={{selectedProject}}">
+        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        <input type="hidden" name="path" value="{{it.SourcePath}}">
+    </form>
+    {{end}}
+    {{end}}
+    {{else}}
+    <section class="card list-card">
+        <div class="empty-state">
+            <p class="empty-title">{{t("admin.redirect.pick_project.title", "还没有可管理的站点工程")}}</p>
+            <div class="empty-actions">
+                <a class="btn btn-primary" href="/admin/pages">{{t("admin.redirect.pick_project.action", "去页面管理建工程")}}</a>
+            </div>
+        </div>
+    </section>
+    {{end}}
+</div>
 {{end}}
-</body>
-</html>

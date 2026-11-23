@@ -61,10 +61,3 @@ func (m *Model) ReplaceForTierTx(ctx context.Context, tx *gorm.DB, tierID int64,
 	}
 	return tx.WithContext(ctx).Model(&EntitlementEntity{}).Create(&rows).Error
 }
-
-func (m *Model) DeleteForTierTx(ctx context.Context, tx *gorm.DB, tierID int64) (int64, error) {
-	res := tx.WithContext(ctx).Model(&EntitlementEntity{}).
-		Where("tier_id = ?", tierID).
-		Delete(&EntitlementEntity{})
-	return res.RowsAffected, res.Error
-}

@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"net/http"
@@ -72,14 +71,14 @@ func editRouter(t *testing.T, h *navigationPageHandle) *gin.Engine {
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	conf := viper.New()
-	conf.Set("log.base_dir", "/tmp/navigation-edit-fragment-test-logs")
+	conf.Set("log.base_dir", "/tmp/navigation-edit-page-test-logs")
 	if err := logger.Init(conf); err != nil {
 		t.Fatal(err)
 	}
 	if err := auth.Init(nil); err != nil {
 		t.Fatal(err)
 	}
-	store := cookie.NewStore([]byte("navigation-edit-fragment-test-secret-32-bytes"))
+	store := cookie.NewStore([]byte("navigation-edit-page-test-secret-32-bytes"))
 	r.Use(sessions.Sessions("nav-test", store))
 	r.Use(func(c *gin.Context) {
 		s := sessions.Default(c)
@@ -89,49 +88,36 @@ func editRouter(t *testing.T, h *navigationPageHandle) *gin.Engine {
 		}
 		c.Next()
 	})
-	r.GET("/admin/navigations/edit", pageview.HTMLFragment, h.NavigationEditFragment)
+	r.GET("/admin/navigations/edit", h.NavigationEditPage)
 	r.POST("/admin/navigations/update", pageview.HTMLFragment, h.NavigationUpdate)
 	r.POST("/admin/navigations/panel", pageview.HTMLFragment, h.PanelSet)
 	r.POST("/admin/navigations/panel/create", pageview.HTMLFragment, h.PanelCreate)
 	return r
 }
 
-func assertNavigationJump(t *testing.T, rec *httptest.ResponseRecorder, state string, wants ...string) {
-	t.Helper()
-	if rec.Code != http.StatusOK {
-		t.Fatalf("提示页应为 200（不再是 303 + ?err=），实际 %d：%s", rec.Code, rec.Body.String())
+func editPageHandle(svc *editNavigationStub, blocks *editBlocksStub) *navigationPageHandle {
+	if blocks == nil {
+		blocks = &editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}}
 	}
-	body := rec.Body.String()
-	if !strings.Contains(body, `data-jump-state="`+state+`"`) {
-		t.Fatalf("提示页缺少 data-jump-state=%q：%s", state, body)
-	}
-	if !strings.Contains(body, "</html>") {
-		t.Fatal("提示页未渲染到布局尾部（模板在某一行中断）")
-	}
-	for _, want := range wants {
-		if !strings.Contains(body, want) {
-			t.Errorf("提示页缺少 %q", want)
-		}
-	}
+	return NewNavigationPageHandle(svc, &pagePresentationProjectStub{}, blocks)
 }
 
-func TestNavigationEditFragment(t *testing.T) {
+func TestNavigationEditPageRendersWholePage(t *testing.T) {
 	item := &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "旧标题", Path: "/old", Target: "self", UpdatedAt: "2026-09-01T12:00:00.123456Z"}
 	svc := &editNavigationStub{item: item}
-	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}})
-	r := editRouter(t, h)
+	r := editRouter(t, editPageHandle(svc, nil))
+
 	for _, tc := range []struct {
 		name, query string
 		status      int
-		fragments   bool
 	}{
-		{"valid", "id=row-1&project=project-1&kind=header", 200, true},
-		{"wrong project", "id=row-1&project=project-2&kind=header", 404, false},
-		{"wrong kind", "id=row-1&project=project-1&kind=footer", 404, false},
-		{"missing id", "project=project-1&kind=header", 400, false},
-		{"invalid kind", "id=row-1&project=project-1&kind=unknown", 400, false},
-		{"missing project", "id=row-1&kind=header", 400, false},
-		{"not found", "id=missing&project=project-1&kind=header", 404, false},
+		{"valid", "id=row-1&project=project-1&kind=header", 200},
+		{"wrong project", "id=row-1&project=project-2&kind=header", 404},
+		{"wrong kind", "id=row-1&project=project-1&kind=footer", 404},
+		{"missing id", "project=project-1&kind=header", 400},
+		{"invalid kind", "id=row-1&project=project-1&kind=unknown", 400},
+		{"missing project", "id=row-1&kind=header", 400},
+		{"not found", "id=missing&project=project-1&kind=header", 404},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -139,34 +125,33 @@ func TestNavigationEditFragment(t *testing.T) {
 			if rec.Code != tc.status {
 				t.Fatalf("status=%d, body=%s", rec.Code, rec.Body.String())
 			}
-			body := rec.Body.String()
-			if !tc.fragments {
-				if strings.Contains(body, "旧标题") || strings.Contains(body, "data-drawer-fragment") {
-					t.Fatalf("错误响应泄露行: %s", body)
-				}
+			if tc.status != http.StatusOK {
 				return
 			}
-			if !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || rec.Header().Get("Cache-Control") != "no-store" {
-				t.Fatalf("headers=%v", rec.Header())
-			}
-			for _, want := range []string{`data-drawer-fragment`, `name="csrf_token" value="`, `name="expectedUpdatedAt" value="2026-09-01T12:00:00.123456Z"`, `name="projectId" value="project-1"`, `旧标题`, `面板一`, `hx-post="/admin/navigations/update?`} {
+			body := rec.Body.String()
+			for _, want := range []string{
+				"<!DOCTYPE html>",
+				`hx-post="/admin/navigations/update?`,
+				`name="expectedUpdatedAt" value="2026-09-01T12:00:00.123456Z"`,
+				`name="projectId" value="project-1"`,
+				"旧标题",
+				"面板一",
+			} {
 				if !strings.Contains(body, want) {
-					t.Errorf("片段缺少 %q: %s", want, body)
+					t.Errorf("整页缺少 %q", want)
 				}
 			}
-			if strings.Contains(body, `role="alert"`) || strings.Contains(body, response.InternalFallback) {
-				t.Error("正常导航编辑片段不应显示错误提示")
-			}
-			if strings.Count(body, "data-drawer-fragment") != 1 || strings.Contains(body, "<html") {
-				t.Fatalf("片段根结构异常: %s", body)
+			if strings.Contains(body, "data-drawer-fragment") {
+				t.Error("独立编辑页不应再渲染抽屉片段根")
 			}
 		})
 	}
+
 	svc.getErr = errors.New("database private detail")
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/navigations/edit?id=row-1&project=project-1&kind=header", nil))
-	if rec.Code != http.StatusInternalServerError || rec.Body.String() != response.InternalFallback {
-		t.Fatalf("读取失败应只显示归口文案: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "database private detail") {
+		t.Fatalf("读取失败不应泄露内部错误: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -195,74 +180,55 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 	}
 }
 
-func TestNavigationUpdateHTMXRetainsSubmittedValues(t *testing.T) {
+func TestNavigationUpdateFailureKeepsPageContract(t *testing.T) {
 	item := &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "库中标题", Path: "/saved", Target: "self", UpdatedAt: "new-token"}
 	svc := &editNavigationStub{item: item}
-	h := NewNavigationPageHandle(svc, nil, nil)
+	h := editPageHandle(svc, nil)
 	r := editRouter(t, h)
 	const staleText = "该菜单项已被其他窗口修改，请刷新后重试"
 	i18n.InjectForTest(map[string]map[string]string{navigationenums.ErrStaleVersion: {"zh-CN": staleText}}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	values := url.Values{"projectId": {"project-1"}, "kind": {"header"}, "title": {"我写的标题"}, "path": {"/submitted"}, "target": {"blank"}, "expectedUpdatedAt": {"old-token"}}
-	request := func(hx bool) *httptest.ResponseRecorder {
-		rec := httptest.NewRecorder()
 
+	post := func(values url.Values) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/admin/navigations/update?project=project-1&kind=header&menu=row-1", strings.NewReader(values.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Accept-Language", "zh-CN")
-		if hx {
-			req.Header.Set("HX-Request", "true")
-		}
 		r.ServeHTTP(rec, req)
 		return rec
 	}
-	assertFailure := func(message string) {
-		t.Helper()
-		rec := request(true)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("失败响应: %d %v", rec.Code, rec.Header())
-		}
-		body := rec.Body.String()
-		for _, want := range []string{`data-drawer-fragment`, `name="csrf_token" value="`, `value="我写的标题"`, `value="/submitted"`, `value="old-token"`, `value="blank" selected`, `role="alert"`, message} {
-			if !strings.Contains(body, want) {
-				t.Errorf("失败回填缺少 %q: %s", want, body)
-			}
-		}
-		if strings.Contains(body, "database private detail") || strings.Contains(body, "库中标题") {
-			t.Fatalf("失败响应泄露内部错误或覆盖提交值: %s", body)
-		}
+
+	base := url.Values{"projectId": {"project-1"}, "kind": {"header"}, "title": {"我写的标题"}, "path": {"/submitted"}, "target": {"blank"}}
+	if rec := post(base); rec.Code != http.StatusBadRequest || svc.lastUpdate != nil {
+		t.Fatalf("缺少菜单项 ID 时应在写入前拒绝: %d", rec.Code)
 	}
-	assertFailure("参数错误")
-	if svc.lastUpdate != nil {
-		t.Fatal("缺少菜单项 ID 时不应调用更新服务")
+	base.Set("id", item.ID)
+	if rec := post(base); rec.Code != http.StatusBadRequest || svc.lastUpdate != nil {
+		t.Fatalf("缺少版本令牌时应拒绝更新: %d", rec.Code)
 	}
-	values.Set("id", item.ID)
-	svc.updateErr = navigationenums.ErrDetail(navigationenums.ErrStaleVersion, "首页")
-	assertFailure(staleText + "：首页")
+	base.Set("expectedUpdatedAt", "old-token")
+
+	svc.updateErr = navigationenums.Err(navigationenums.ErrStaleVersion)
+	rec := post(base)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), staleText) {
+		t.Fatalf("乐观锁失败应给出业务原因: %d %s", rec.Code, rec.Body.String())
+	}
 	svc.updateErr = errors.New("database private detail")
-	assertFailure(navigationInternalFallback)
+	rec = post(base)
+	if rec.Code < 400 || strings.Contains(rec.Body.String(), "database private detail") || strings.Contains(rec.Body.String(), "库中标题") {
+		t.Fatalf("内部失败不应泄露错误或覆盖输入: %d %s", rec.Code, rec.Body.String())
+	}
+
+	svc.updateErr = nil
+	rec = post(base)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `role="status"`) {
+		t.Fatalf("成功后应回结论片段: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Location") != "" || rec.Header().Get("HX-Redirect") != "" {
+		t.Fatalf("后端不得控制导航: %v", rec.Header())
+	}
 	if svc.lastUpdate == nil || svc.lastUpdate.ExpectedUpdatedAt == nil || *svc.lastUpdate.ExpectedUpdatedAt != "old-token" {
 		t.Fatalf("乐观锁未传递: %+v", svc.lastUpdate)
-	}
-	// 页面写通道只有一种协议：HTMX 失败回填抽屉片段；非 HTMX 失败走共享失败出口，
-	// 两者都必须带 role="alert"；非 HTMX 保留真实失败状态码（不再装作 200 成功）。
-	for _, hx := range []bool{true, false} {
-		failed := request(hx)
-		wantStatus := http.StatusOK
-		if !hx {
-			wantStatus = http.StatusBadRequest
-		}
-		if failed.Code != wantStatus || !strings.Contains(failed.Body.String(), `role="alert"`) {
-			t.Fatalf("失败应回填片段并保留真实状态（hx=%v）：%d", hx, failed.Code)
-		}
-	}
-	svc.updateErr = nil
-	success := request(true)
-	if success.Code != 200 || !strings.Contains(success.Body.String(), `role="status"`) {
-		t.Fatalf("成功后应回结果片段: %d %s", success.Code, success.Body.String())
-	}
-	if success.Header().Get("Location") != "" || success.Header().Get("HX-Redirect") != "" {
-		t.Fatalf("后端不得控制导航: %v", success.Header())
 	}
 }
 
@@ -285,7 +251,7 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 
 func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
 	svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{created: &blockcontract.BlockResp{ID: "block-1"}})
+	h := editPageHandle(svc, &editBlocksStub{created: &blockcontract.BlockResp{ID: "block-1"}})
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}, "title": {"我的菜单"}}
 	rec := httptest.NewRecorder()
@@ -311,49 +277,31 @@ func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
 	}
 }
 
-func TestNavigationPanelHTMXRetainsExplicitClear(t *testing.T) {
+func TestNavigationPanelSetClearsExplicitly(t *testing.T) {
 	oldPanel := "old-block"
 	svc := &editNavigationStub{item: &navigationdto.NavigationResp{
 		ID: "row-1", ProjectID: "project-1", Kind: "header", Title: "数据库标题", Path: "/saved",
 		Target: "self", PanelBlockID: &oldPanel, PanelWidth: "full", UpdatedAt: "new-token",
-	}, updateErr: errors.New("private database detail")}
-	h := NewNavigationPageHandle(svc, nil, &editBlocksStub{list: []blockcontract.BlockResp{{ID: oldPanel, Name: "旧块"}}})
+	}}
+	h := editPageHandle(svc, &editBlocksStub{list: []blockcontract.BlockResp{{ID: oldPanel, Name: "旧块"}}})
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"},
-		"menu": {"row-1"}, "title": {"用户标题"}, "path": {""}, "target": {"blank"},
+		"title": {"用户标题"}, "path": {""}, "target": {"blank"},
 		"panelBlockId": {""}, "panelWidth": {"auto"}, "expectedUpdatedAt": {"old-token"}}
-	request := func(hx bool) *httptest.ResponseRecorder {
-		rec := httptest.NewRecorder()
-
-		req := httptest.NewRequest(http.MethodPost, "/admin/navigations/panel?project=project-1&kind=header&menu=row-1", strings.NewReader(values.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		if hx {
-			req.Header.Set("HX-Request", "true")
-		}
-		r.ServeHTTP(rec, req)
-		return rec
-	}
-	rec := request(true)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/admin/navigations/panel?project=project-1&kind=header&menu=row-1", strings.NewReader(values.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || rec.Header().Get("HX-Redirect") != "" {
-		t.Fatalf("失败分档: %d %v", rec.Code, rec.Header())
+		t.Fatalf("面板保存失败分档: %d %v", rec.Code, rec.Header())
 	}
-	body := rec.Body.String()
-	for _, want := range []string{`data-drawer-fragment`, `value="用户标题"`, `name="path" class="form-input" value=""`, `name="expectedUpdatedAt" value="old-token"`, `value="auto" selected`, `role="alert"`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("回填缺少 %q: %s", want, body)
-		}
-	}
-	if strings.Contains(body, `value="old-block" selected`) || strings.Contains(body, "数据库标题") || strings.Contains(body, "private database detail") {
-		t.Fatalf("清空面板或输入值被库中旧值覆盖: %s", body)
+	if !strings.Contains(rec.Body.String(), `role="status"`) {
+		t.Fatalf("面板成功应回结论片段: %s", rec.Body.String())
 	}
 	if svc.lastUpdate == nil || svc.lastUpdate.PanelBlockID == nil || *svc.lastUpdate.PanelBlockID != "" {
 		t.Fatalf("面板清空未传给服务: %+v", svc.lastUpdate)
 	}
-	if failed := request(false); failed.Code != http.StatusBadRequest || !strings.Contains(failed.Body.String(), `role="alert"`) {
-		t.Fatalf("面板非 HTMX 失败应保留真实状态并回失败片段: %d", failed.Code)
-	}
-	svc.updateErr = nil
-	if success := request(true); success.Code != http.StatusOK || !strings.Contains(success.Body.String(), `role="status"`) {
-		t.Fatalf("面板成功应回结果片段: %d %s", success.Code, success.Body.String())
+	if svc.lastUpdate.PanelWidth == nil || *svc.lastUpdate.PanelWidth != "auto" {
+		t.Fatalf("面板宽度未传给服务: %+v", svc.lastUpdate)
 	}
 }

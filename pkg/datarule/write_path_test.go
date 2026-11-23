@@ -14,7 +14,6 @@ type writeProbeRecord struct {
 	ID       uint64
 	Status   int
 	Username string
-	DeptID   uint64
 }
 
 func (writeProbeRecord) TableName() string { return "protected_record_write" }
@@ -37,8 +36,7 @@ func newWriteProbeDB(t *testing.T, provider testRuleProvider) *gorm.DB {
 }
 
 func writeProbeCtx() context.Context {
-	return context.WithValue(context.Background(), UserContextKey{},
-		&UserContext{UserID: 9, DeptID: 7, DeptSubtreeIDs: []uint64{7, 8}})
+	return context.WithValue(context.Background(), UserContextKey{}, &UserContext{UserID: 9})
 }
 
 func whereFragment(sql string) string {
@@ -168,7 +166,7 @@ func TestUpdateOmitFieldsRemovedFromSetClause(t *testing.T) {
 	if strings.Contains(readSQL, "username") {
 		t.Fatalf("同一份 OmitFields 在 SELECT 语义下也应屏蔽该列：%s", readSQL)
 	}
-	if !strings.Contains(readSQL, `"dept_id"`) {
+	if !strings.Contains(readSQL, `"status"`) {
 		t.Fatalf("SELECT 应当逐列列出未被屏蔽的字段：%s", readSQL)
 	}
 }
@@ -177,57 +175,37 @@ func TestCreateValidatesDestValues(t *testing.T) {
 	db := newWriteProbeDB(t, testRuleProvider{rules: []RuleConfig{{
 		ConditionGroups: []ConditionGroup{{
 			Logic:      "AND",
-			Conditions: []Condition{{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF_AND_CHILDREN"}},
+			Conditions: []Condition{{Field: "username", Op: "EQ", Value: "admin"}},
 		}},
 	}}})
 	ctx := writeProbeCtx()
 
-	if err := db.WithContext(ctx).Create(&writeProbeRecord{DeptID: 7}).Error; err != nil {
-		t.Fatalf("本部门应当放行：%v", err)
+	if err := db.WithContext(ctx).Create(&writeProbeRecord{Username: "admin"}).Error; err != nil {
+		t.Fatalf("满足条件的新行应当放行：%v", err)
 	}
-	if err := db.WithContext(ctx).Create(&writeProbeRecord{DeptID: 8}).Error; err != nil {
-		t.Fatalf("子树内的子部门应当放行：%v", err)
-	}
-	if err := db.WithContext(ctx).Create(&writeProbeRecord{DeptID: 9}).Error; err == nil ||
+	if err := db.WithContext(ctx).Create(&writeProbeRecord{Username: "other"}).Error; err == nil ||
 		!strings.Contains(err.Error(), "数据权限拒绝") {
-		t.Fatalf("不在可见范围内应当被拒绝，实际：%v", err)
+		t.Fatalf("不满足条件的新行应当被拒绝，实际：%v", err)
 	}
 
-	batchErr := db.WithContext(ctx).Create(&[]*writeProbeRecord{{DeptID: 7}, {DeptID: 9}}).Error
+	batchErr := db.WithContext(ctx).Create(&[]*writeProbeRecord{{Username: "admin"}, {Username: "other"}}).Error
 	if batchErr == nil || !strings.Contains(batchErr.Error(), "第 2 条") {
 		t.Fatalf("批量创建应逐元素校验并指出越界的那一条，实际：%v", batchErr)
 	}
 
-	mapErr := db.WithContext(ctx).Model(&writeProbeRecord{}).Create(map[string]any{"username": "x"}).Error
-	if mapErr == nil || !strings.Contains(mapErr.Error(), "dept_id") {
+	mapErr := db.WithContext(ctx).Model(&writeProbeRecord{}).Create(map[string]any{"status": int(1)}).Error
+	if mapErr == nil || !strings.Contains(mapErr.Error(), "username") {
 		t.Fatalf("条件字段取不到时必须 fail-closed 拒绝，实际：%v", mapErr)
 	}
 
-	if err := db.Create(&writeProbeRecord{DeptID: 9}).Error; err != nil {
+	if err := db.Create(&writeProbeRecord{Username: "other"}).Error; err != nil {
 		t.Fatalf("无 UserContext 时 Create 不应被数据权限拦截：%v", err)
-	}
-}
-
-func TestCreateDeptScopeSelfUsesOwnDeptOnly(t *testing.T) {
-	db := newWriteProbeDB(t, testRuleProvider{rules: []RuleConfig{{
-		ConditionGroups: []ConditionGroup{{
-			Logic:      "AND",
-			Conditions: []Condition{{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"}},
-		}},
-	}}})
-	ctx := writeProbeCtx()
-
-	if err := db.WithContext(ctx).Create(&writeProbeRecord{DeptID: 7}).Error; err != nil {
-		t.Fatalf("本部门应当放行：%v", err)
-	}
-	if err := db.WithContext(ctx).Create(&writeProbeRecord{DeptID: 8}).Error; err == nil {
-		t.Fatal("SELF 只看本部门，子部门 8 应当被拒绝")
 	}
 }
 
 func TestCreateWithNoConditionGroupsPasses(t *testing.T) {
 	db := newWriteProbeDB(t, testRuleProvider{rules: []RuleConfig{{OmitFields: []string{"username"}}}})
-	if err := db.WithContext(writeProbeCtx()).Create(&writeProbeRecord{DeptID: 999}).Error; err != nil {
+	if err := db.WithContext(writeProbeCtx()).Create(&writeProbeRecord{Username: "any"}).Error; err != nil {
 		t.Fatalf("没有行级条件时 Create 不应被拦截：%v", err)
 	}
 }
@@ -247,11 +225,11 @@ func TestCreateRecordsRejectsUnsupportedShapes(t *testing.T) {
 		}
 	}
 
-	records, err := createRecords(&[]*writeProbeRecord{{DeptID: 7, Username: "a"}, {DeptID: 8}}, nil)
+	records, err := createRecords(&[]*writeProbeRecord{{Status: 7, Username: "a"}, {Status: 8}}, nil)
 	if err != nil || len(records) != 2 {
 		t.Fatalf("结构体切片应当支持：records=%v err=%v", records, err)
 	}
-	if records[0]["dept_id"] != uint64(7) || records[1]["status"] != int(0) {
+	if records[0]["status"] != int(7) || records[1]["username"] != "" {
 		t.Fatalf("字段快照不符：%+v", records)
 	}
 
@@ -267,8 +245,7 @@ func TestCreateRecordsRejectsUnsupportedShapes(t *testing.T) {
 }
 
 func TestEvalConditionMirrorsBuildCondition(t *testing.T) {
-	uc := &UserContext{DeptID: 7, DeptSubtreeIDs: []uint64{7, 8}}
-	record := recordValues{"status": int(1), "username": "admin", "dept_id": uint64(7)}
+	record := recordValues{"status": int(1), "username": "admin"}
 
 	conditions := []Condition{
 		{Field: "status", Op: "EQ", Value: "1"},
@@ -282,18 +259,14 @@ func TestEvalConditionMirrorsBuildCondition(t *testing.T) {
 		{Field: "status", Op: "IN", Value: "1,2"},
 		{Field: "status", Op: "NOT_IN", Value: "3,4"},
 		{Field: "status", Op: "BETWEEN", Value: "1,3"},
-		{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"},
-		{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF_AND_CHILDREN"},
 		{Field: "status;DROP TABLE sys_admin", Op: "EQ", Value: "1"},
 		{Field: "status", Op: "CONTAINS", Value: "1"},
 		{Field: "status", Op: "IN", Value: " , "},
 		{Field: "status", Op: "BETWEEN", Value: "1"},
-		{Field: "dept_id", Op: "EQ", Value: "dept.scope:ALL"},
-		{Field: "dept_id", Op: "EQ", Value: "dept.scope:CUSTOM:1,2"},
 	}
 	for _, condition := range conditions {
-		_, buildOK := buildCondition(condition, uc, "postgres")
-		_, enforceable, err := evalCondition(record, condition, uc)
+		_, buildOK := buildCondition(condition, "postgres")
+		_, enforceable, err := evalCondition(record, condition)
 		if err != nil {
 			t.Fatalf("条件 %+v 不应取值失败：%v", condition, err)
 		}
@@ -302,13 +275,12 @@ func TestEvalConditionMirrorsBuildCondition(t *testing.T) {
 		}
 	}
 
-	if _, enforceable, err := evalCondition(recordValues{}, Condition{Field: "status", Op: "EQ", Value: "1"}, uc); !enforceable || err == nil {
+	if _, enforceable, err := evalCondition(recordValues{}, Condition{Field: "status", Op: "EQ", Value: "1"}); !enforceable || err == nil {
 		t.Fatalf("字段取不到时必须 fail-closed（enforceable=true 且 err!=nil），实际 enforceable=%v err=%v", enforceable, err)
 	}
 }
 
 func TestEvalGroupLogic(t *testing.T) {
-	uc := &UserContext{DeptID: 7}
 	record := recordValues{"status": int(5), "username": "admin"}
 
 	cases := []struct {
@@ -329,7 +301,7 @@ func TestEvalGroupLogic(t *testing.T) {
 		{"空条件组不产生约束", ConditionGroup{Logic: "AND"}, true},
 	}
 	for _, c := range cases {
-		got, err := evalGroup(record, c.group, uc)
+		got, err := evalGroup(record, c.group)
 		if err != nil {
 			t.Fatalf("%s：不应报错：%v", c.name, err)
 		}
@@ -339,7 +311,7 @@ func TestEvalGroupLogic(t *testing.T) {
 	}
 
 	if _, err := evalGroup(recordValues{"status": int(1)}, ConditionGroup{Logic: "AND", Conditions: []Condition{
-		{Field: "dept_id", Op: "EQ", Value: "1"}}}, uc); err == nil {
+		{Field: "username", Op: "EQ", Value: "admin"}}}); err == nil {
 		t.Fatal("组内条件取值失败必须冒泡为错误（fail-closed）")
 	}
 }

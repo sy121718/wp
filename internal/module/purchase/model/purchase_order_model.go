@@ -54,6 +54,8 @@ type PurchaseOrderFilter struct {
 	Status    string
 	SourceID  string
 	Keyword   string
+	// IDs 非 nil 时只查这些采购单；空切片表示没有可见项。
+	IDs []string
 }
 
 type PurchaseOrderRow struct {
@@ -158,6 +160,12 @@ func applyPurchaseOrderFilter(q *gorm.DB, f PurchaseOrderFilter) *gorm.DB {
 		like := "%" + f.Keyword + "%"
 		q = q.Where("o.code ILIKE ? OR o.remark ILIKE ?", like, like)
 	}
+	if f.IDs != nil {
+		if len(f.IDs) == 0 {
+			return q.Where("1 = 0")
+		}
+		q = q.Where("o.id IN ?", f.IDs)
+	}
 	return q
 }
 
@@ -220,15 +228,6 @@ func (m *Model) ListPurchaseLinesByOrders(ctx context.Context, orderIDs []string
 			Order("order_id ASC, sort ASC, create_time ASC").Find(&list).Error
 	})
 	return list, err
-}
-
-func (m *Model) GetPurchaseLineTx(ctx context.Context, tx *gorm.DB, lineID, projectID string) (e *PurchaseLineEntity, err error) {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	e = &PurchaseLineEntity{}
-	err = tx.WithContext(ctx).Model(&PurchaseLineEntity{}).Where("id = ?", lineID).First(e).Error
-	return e, err
 }
 
 func (m *Model) ReplacePurchaseLinesTx(ctx context.Context, tx *gorm.DB, orderID, projectID string, lines []*PurchaseLineEntity) (err error) {

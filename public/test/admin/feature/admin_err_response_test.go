@@ -115,7 +115,7 @@ func newRoleErrEngine(t *testing.T, svcErr error) *gin.Engine {
 	injectAdminErrorLexicon(t)
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
 	engine := gin.New()
 	engine.POST("/api/admin/role/create", handle.RoleCreate)
 	return engine

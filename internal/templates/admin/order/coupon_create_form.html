@@ -33,11 +33,7 @@
                         <option value="fixed">{{t("admin.coupons.type.fixed", "固定金额（单位：分）")}}</option>
                     </select>
                     <span class="filter-field">
-                        <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{t("admin.coupons.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{t("admin.coupons.create.unit_hint.lead", "折扣值的")}}<strong>{{t("admin.coupons.create.unit_hint.strong", "单位随折扣类型而变")}}</strong>{{t("admin.coupons.create.unit_hint.mid", "，两种口径的语义完全不同：")}}<strong>{{t("admin.coupons.unit.percent", "按比例")}}</strong>{{t("admin.coupons.create.unit_hint.mid2", "填 1..100，表示")}}<strong>{{t("admin.coupons.create.unit_hint.strong_strength", "折扣力度")}}</strong>{{t("admin.coupons.create.unit_hint.mid3", " —— 20 表示「减 20%」（注意不是打 2 折）；")}}<strong>{{t("admin.coupons.unit.fixed", "固定金额")}}</strong>{{t("admin.coupons.create.unit_hint.mid4", "填")}}<strong>{{t("admin.coupons.unit.cent", "分")}}</strong>{{t("admin.coupons.create.unit_hint.mid5", " —— 2000 表示「减 20.00 元」。门槛同样是")}}<strong>{{t("admin.coupons.unit.cent", "分")}}</strong>{{t("admin.coupons.create.unit_hint.tail", "：9900 表示「满 99.00 元可用」。")}}</span>
-                        </span>
-                        <input type="number" class="form-input" name="discountValue" placeholder="{{t("admin.coupons.create.ph.discount_value", "折扣值（必填）")}}"
+                                                <input type="number" class="form-input" name="discountValue" placeholder="{{t("admin.coupons.create.ph.discount_value", "折扣值（必填）")}}"
                                inputmode="numeric" step="1" min="1" required>
                     </span>
                     <input type="number" class="form-input" name="minSubtotal" value="0" placeholder="{{t("admin.coupons.create.ph.min_subtotal", "使用门槛（分，0 = 无门槛）")}}"
@@ -59,11 +55,7 @@
                     <div class="form-group">
                         <div class="form-inline">
                             <label class="form-label" for="coupon-create-starts-at">{{t("admin.coupons.ph.starts_at", "开始时间（留空 = 不限）")}}</label>
-                            <span class="help">
-                                <button type="button" class="help-btn" aria-label="{{t("admin.coupons.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                                <span class="help-pop" role="tooltip">{{t("admin.coupons.create.time_hint.lead", "时间窗用")}}<strong>{{t("admin.coupons.create.time_hint.strong", "日期时间选择器")}}</strong>{{t("admin.coupons.create.time_hint.mid", "挑选起止时刻（按站点本地时间理解）：")}}{{t("admin.coupons.create.time_hint.mid2", "留空 = 该侧不限。")}}{{t("admin.coupons.create.time_hint.tail", "结束时间必须晚于开始时间，否则这张券永远不会生效 —— 服务端会直接拒绝。")}}</span>
-                            </span>
-                        </div>
+                                                    </div>
                         <input type="datetime-local" step="1" class="form-input" id="coupon-create-starts-at" name="startsAt">
                     </div>
                     <div class="form-group">

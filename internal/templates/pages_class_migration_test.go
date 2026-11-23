@@ -56,8 +56,8 @@ func TestMailAdminTemplatesUseSharedClasses(t *testing.T) {
 			t.Fatalf("读取 %s 失败: %v", page, err)
 		}
 		body := string(data)
-		if !strings.Contains(body, `<div class="stack">`) {
-			t.Errorf("%s 缺少公共类 <div class=\"stack\">（旧类被删除后此处会掉样式）", page)
+		if !strings.Contains(body, `class="stack"`) {
+			t.Errorf("%s 缺少公共类 stack（旧类被删除后此处会掉样式）", page)
 		}
 
 		if !strings.Contains(body, `class="card card-body"`) && !strings.Contains(body, `class="card list-card"`) {

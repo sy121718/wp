@@ -35,6 +35,18 @@ const (
 	// PagesListPageTemplate 是页面管理列表整页模板。
 	PagesListPageTemplate = "admin/page/pages"
 
+	// PageNewPageTemplate 是新建页面整页模板。
+	PageNewPageTemplate = "admin/page/page_new"
+
+	// PageDetailPageTemplate 是页面详情（只读）整页模板。
+	PageDetailPageTemplate = "admin/page/page_detail"
+
+	// ProjectsNewPageTemplate 是新建站点工程整页模板。
+	ProjectsNewPageTemplate = "admin/page/project_new"
+
+	// PagesStalePageTemplate 是全站待重建清单整页模板。
+	PagesStalePageTemplate = "admin/page/pages_stale"
+
 	// PageHistoryListTemplate 是工作台修订历史片段模板。
 	PageHistoryListTemplate = "fragments/history_list"
 )
@@ -186,12 +198,103 @@ func (h *pagesAdminHandle) PagesList(c *gin.Context) {
 	data, err := h.buildPagesData(c)
 	if err != nil {
 		data = &pagedto.PagesPageResp{
-			Title: pageenums.MsgPagesTitle, Menu: "pages",
-
-			Err: pageErrMsg(c, err),
+			Title: pageenums.MsgPagesTitle, Err: pageErrMsg(c, err),
 		}
 	}
 	pageview.RenderPage(c, PagesListPageTemplate, data)
+}
+
+// PageNewPage 渲染新建页面整页：一个表单，不放列表与说明长文。
+func (h *pagesAdminHandle) PageNewPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		pageview.FailScene(c, "project", err)
+		return
+	}
+	query, qerr := binding.ParseQuery[pagedto.PageListQueryReq](c)
+	if qerr != nil {
+		pageview.FailParam(c, "page")
+		return
+	}
+	selected := strings.TrimSpace(query.Project)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	pageview.RenderPage(c, PageNewPageTemplate, &pagedto.PageNewPageResp{
+		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
+		Blueprints: h.blueprintOptions(ctx),
+	})
+}
+
+// ProjectNewPage 渲染新建站点工程整页。
+func (h *pagesAdminHandle) ProjectNewPage(c *gin.Context) {
+	pageview.RenderPage(c, ProjectsNewPageTemplate, &pagedto.ProjectNewPageResp{
+		Title: pageenums.MsgPagesTitle})
+}
+
+// PageDetailPage 渲染页面只读详情：事实与关联只读列表，编辑走独立入口。
+func (h *pagesAdminHandle) PageDetailPage(c *gin.Context) {
+	req, err := binding.ParseQuery[pagedto.DetailReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
+	ctx := c.Request.Context()
+	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: req.ID})
+	if err != nil {
+		pageview.FailScene(c, pageErrScene, err)
+		return
+	}
+	view := &pagedto.PageDetailPageResp{
+		Title: pageenums.MsgPagesTitle, ID: page.ID, ProjectID: page.ProjectID, Kind: page.Kind,
+		DraftPath: page.DraftPath,
+		Active:    page.ActiveArtifactID != nil, Staged: page.StagedArtifactID != nil,
+		Stale: page.Stale, Version: page.DraftVersion, UpdatedAt: page.UpdatedAt,
+		Publications: page.Publications,
+	}
+	if page.ActivePath != nil {
+		view.ActivePath = *page.ActivePath
+	}
+	if projects, perr := h.projects.List(ctx); perr == nil {
+		for _, p := range projects {
+			if p.ID == page.ProjectID {
+				view.ProjectName = p.Name
+				break
+			}
+		}
+	}
+	states, lerr := h.pages.PageLangStates(ctx, page.ID)
+	if lerr != nil {
+		logger.Scene("page").With("pageId", page.ID).Error(lerr, "读取页面语言产出状态失败")
+	} else {
+		for _, st := range states {
+			row := pagedto.PageLangResp{
+				Lang: st.Lang, IsDefault: st.IsDefault, Excluded: st.Excluded, Published: st.Published,
+			}
+			row.StatusKey, row.StatusFallback = pageenums.LangStatusLabel(
+				pageenums.LangStatusOf(st.Excluded, st.Published))
+			if st.IsDefault {
+				row.NoteKey, row.NoteFallback = pageenums.LangNoteDefault, "站点默认语言，始终产出"
+			}
+			view.LangStates = append(view.LangStates, row)
+		}
+	}
+	pageview.RenderPage(c, PageDetailPageTemplate, view)
+}
+
+// PagesStalePage 渲染全站待重建清单整页：列表页只保留入口，清单本身在这里。
+func (h *pagesAdminHandle) PagesStalePage(c *gin.Context) {
+	overview := h.staleOverview(c.Request.Context())
+	view := &pagedto.PagesStalePageResp{
+		Title: pageenums.MsgPagesTitle, Available: overview.Available, Total: overview.Total,
+		Limit: overview.Limit, Truncated: overview.Truncated,
+	}
+	view.Rows = overview.Pages
+	if view.Rows == nil {
+		view.Rows = []pagedto.StaleItemResp{}
+	}
+	pageview.RenderPage(c, PagesStalePageTemplate, view)
 }
 
 func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageResp, error) {
@@ -224,8 +327,7 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageRes
 
 	stale := h.staleOverview(ctx)
 	return &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Menu: "pages",
-		Projects: projects, Pages: rows,
+		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: rows,
 
 		SelectedProject: projectID,
 		FilteredProject: filteredProject,
@@ -251,8 +353,7 @@ func (h *pagesAdminHandle) buildPagesData(c *gin.Context) (*pagedto.PagesPageRes
 // emptyPagesData 是首次进入、尚无工程时的确定空态（含全站待重建空态）。
 func emptyPagesData(projects []projectcontract.ProjectResp) *pagedto.PagesPageResp {
 	return &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Menu: "pages",
-		Projects: projects, Pages: []pagedto.PageRowResp{},
+		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: []pagedto.PageRowResp{},
 		StaleOverview: emptyStaleOverview(),
 	}
 }

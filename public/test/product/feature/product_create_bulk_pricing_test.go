@@ -253,7 +253,7 @@ func TestProductCreateSKUInputAndEcho(t *testing.T) {
 	}
 
 	page := getProductDetailPage(engine, f.projectID, productID)
-	for _, want := range []string{"OPS-9001", "在本工程内唯一"} {
+	for _, want := range []string{"OPS-9001"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("详情页基本信息区缺少 %q", want)
 		}

@@ -16,8 +16,10 @@ import (
 	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -266,6 +268,9 @@ type orderPageHandle struct {
 	projects projectcontract.ProjectService
 
 	dict sysconfigcontract.DictReader
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 // NewOrderPageHandle 构造订单列表页控制器。
@@ -280,10 +285,28 @@ var orderStatusValues = []string{
 
 // OrdersPage 渲染订单列表页。
 func (h *orderPageHandle) OrdersPage(c *gin.Context) {
+	h.ordersPage(c, false)
+}
+
+// MyOrdersPage 渲染分配给我的订单。
+func (h *orderPageHandle) MyOrdersPage(c *gin.Context) {
+	h.ordersPage(c, true)
+}
+
+func (h *orderPageHandle) ordersPage(c *gin.Context, mineOnly bool) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.OrderListPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	// 旧链接把 orderId 挂在列表上：引导到独立详情页，列表本身不再加载详情。
+	if orderID := orderQueryID(query.OrderID); orderID != 0 {
+		if projectID := strings.TrimSpace(query.Project); projectID != "" {
+			c.Redirect(http.StatusFound, orderDetailHref(projectID, orderFilterOf(query), orderID))
+			return
+		}
+		c.Redirect(http.StatusFound, "/admin/orders")
 		return
 	}
 
@@ -305,19 +328,29 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
 	filter := orderFilterOf(query)
-	data := h.ordersPageData(c, selected, filter, page, limit, loadErrText)
+	var ids []uint64
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myOrderIDs(c)
+		if idsErr != nil {
+			loadErrText = firstNonEmpty(loadErrText, orderFacingError(c, idsErr))
+			ids = []uint64{}
+		}
+	}
+	data := h.ordersPageData(c, selected, filter, page, limit, loadErrText, ids)
+	// 用回执里的生效区间重建链接：起止只给一端时不把另一端补成空参数，
+	// 分页 / 详情返回也不会丢失用户刚选的时间窗。
+	filter.From, filter.To = data.FilterFrom, data.FilterTo
 	orders := data.Orders
 
 	view := &orderdto.OrderListPageResp{
 		Title:           orderenums.OrdersHeading,
-		Menu:            "orders",
 		Projects:        projects,
 		SelectedProject: selected,
 
 		Orders: orders,
 		Counts: data.Counts,
 		Total:  data.Total,
-		Detail: data.Detail,
 
 		StatusTabs: orderStatusTabs(),
 
@@ -333,8 +366,15 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 		FilterCreatedVia:  filter.CreatedVia,
 		CreatedViaLabels:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
 
+		MineOnly: mineOnly,
+		BasePath: orderBasePath(mineOnly),
+
 		FilterKeyword:     filter.Keyword,
 		FilterPayment:     filter.PaymentMethod,
+		FilterFrom:        filter.From,
+		FilterTo:          filter.To,
+		FilterSales:       filter.Sales,
+		SalesCount:        data.Counts["paid"] + data.Counts["shipped"] + data.Counts["completed"],
 		FulfillmentCounts: data.FulfillmentCounts,
 
 		LoadErr: data.LoadErr,
@@ -351,10 +391,44 @@ func (h *orderPageHandle) OrdersPage(c *gin.Context) {
 		Base: backpath.WithParams("/admin/orders", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
-			"fulfillment": filter.Fulfillment,
+			"fulfillment": filter.Fulfillment, "from": filter.From, "to": filter.To,
+			"sales": boolQuery(filter.Sales),
 		}),
 	}
 	pageview.RenderPage(c, OrderListPageTemplate, view)
+}
+
+// myOrderIDs 返回分配给我或我的角色的订单 id；能力未装配时按空集合处理。
+func (h *orderPageHandle) myOrderIDs(c *gin.Context) ([]uint64, error) {
+	if h.assignments == nil {
+		return []uint64{}, nil
+	}
+	uid := builtin.CurrentUserID(c)
+	if uid == 0 {
+		return []uint64{}, nil
+	}
+	roles, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(uid, 10))
+	if err != nil {
+		return nil, err
+	}
+	keys, err := h.assignments.VisibleRecordIDs(c.Request.Context(), "order", uid, roles)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uint64, 0, len(keys))
+	for _, key := range keys {
+		if id, perr := strconv.ParseUint(key, 10, 64); perr == nil && id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+func orderBasePath(mineOnly bool) string {
+	if mineOnly {
+		return "/admin/my/orders"
+	}
+	return "/admin/orders"
 }
 
 func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter {
@@ -364,18 +438,23 @@ func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter 
 		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
 		CreatedVia:    strings.TrimSpace(query.CreatedVia),
 		Fulfillment:   strings.TrimSpace(query.Fulfillment),
-		OrderID:       orderQueryID(query.OrderID),
+		From:          strings.TrimSpace(query.From),
+		To:            strings.TrimSpace(query.To),
+		Sales:         strings.TrimSpace(query.Sales) == "1",
 	}
 }
 
 func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter orderdto.OrderPageFilter,
-	page, limit int, loadErrText string) *orderdto.OrderListPageResp {
+	page, limit int, loadErrText string, ids []uint64) *orderdto.OrderListPageResp {
 	ctx := c.Request.Context()
 
 	out := &orderdto.OrderListPageResp{
 		LoadErr:           loadErrText,
 		Counts:            countsFilled(nil, orderStatusValues),
 		FulfillmentCounts: countsFilled(nil, orderenums.FulfillmentStatuses),
+		FilterFrom:        filter.From,
+		FilterTo:          filter.To,
+		FilterSales:       filter.Sales,
 	}
 	if selected == "" {
 		return out
@@ -387,6 +466,10 @@ func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter
 		PaymentMethod:     filter.PaymentMethod,
 		CreatedVia:        filter.CreatedVia,
 		FulfillmentStatus: filter.Fulfillment,
+		From:              filter.From,
+		To:                filter.To,
+		SalesOnly:         filter.Sales,
+		IDs:               ids,
 		Offset:            pagination.PageOffset(page, limit),
 		Limit:             limit,
 	})
@@ -395,18 +478,11 @@ func (h *orderPageHandle) ordersPageData(c *gin.Context, selected string, filter
 		return out
 	}
 
+	// 用服务端收敛后的区间回填：模板与链接只展示生效值。
+	out.FilterFrom, out.FilterTo = list.From, list.To
 	out.Orders, out.Total = list.List, list.Total
 	out.Counts = countsFilled(list.Counts, orderStatusValues)
 	out.FulfillmentCounts = countsFilled(list.FulfillmentCounts, orderenums.FulfillmentStatuses)
-	if filter.OrderID == 0 {
-		return out
-	}
-	det, derr := h.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: selected, OrderID: filter.OrderID})
-	if derr != nil {
-		out.LoadErr = firstNonEmpty(out.LoadErr, orderFacingError(c, derr))
-		return out
-	}
-	out.Detail = det
 	return out
 }
 
@@ -421,9 +497,8 @@ func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, lim
 	set("keyword", filter.Keyword)
 	set("paymentMethod", filter.PaymentMethod)
 	set("createdVia", filter.CreatedVia)
-	if filter.OrderID > 0 {
-		set("orderId", strconv.FormatUint(filter.OrderID, 10))
-	}
+	set("from", filter.From)
+	set("to", filter.To)
 	if page > 0 {
 		set("page", strconv.Itoa(page))
 	}
@@ -431,6 +506,13 @@ func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, lim
 		set("limit", strconv.Itoa(limit))
 	}
 	return q.Encode()
+}
+
+func boolQuery(v bool) string {
+	if v {
+		return "1"
+	}
+	return ""
 }
 
 func countryLabelFunc(c *gin.Context, dict sysconfigcontract.DictReader) func(string) string {

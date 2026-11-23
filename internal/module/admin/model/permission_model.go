@@ -84,13 +84,6 @@ func (m *PermissionModel) GetByCode(ctx context.Context, code string) (*Permissi
 	return &entity, nil
 }
 
-func (m *PermissionModel) ListByModule(ctx context.Context, module string) ([]PermissionEntity, error) {
-	var list []PermissionEntity
-	err := m.DB(ctx).Where("module = ? AND status = ?", module, PermissionStatusEnabled).
-		Order("id ASC").Find(&list).Error
-	return list, err
-}
-
 func (m *PermissionModel) IsEnabledAll(ctx context.Context) ([]PermissionEntity, error) {
 	var list []PermissionEntity
 	err := m.DB(ctx).Where("status = ?", PermissionStatusEnabled).

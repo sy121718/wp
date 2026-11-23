@@ -30,6 +30,7 @@ type BlockResp struct {
 // BlockRow 是区块管理列表里的一行。
 type BlockRow struct {
 	ID        string
+	ProjectID string
 	Name      string
 	Kind      string
 	ReuseMode string
@@ -38,10 +39,30 @@ type BlockRow struct {
 	RefCount int64
 }
 
+// BlockNewPageData 是新建块整页的渲染数据。
+type BlockNewPageData struct {
+	Title    string `view:"title"`
+	Projects []projectcontract.ProjectResp
+
+	SelectedProject string
+}
+
+// BlockEditPageData 是编辑块整页的渲染数据。
+type BlockEditPageData struct {
+	Title string `view:"title"`
+
+	ID        string
+	ProjectID string
+	Name      string
+	Kind      string
+	Category  string
+	ReuseMode string
+	Version   int64
+}
+
 // BlocksPageData 是区块管理整页数据。
 type BlocksPageData struct {
 	Title    string
-	Menu     string
 	Projects []projectcontract.ProjectResp
 
 	SelectedProject string

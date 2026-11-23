@@ -1,0 +1,66 @@
+{* admin/block/block_new.html — 新建全局块整页：单一表单，成功后导航到该块的工作台编辑入口。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.blocks.create", "新建并编辑")}}{{end}}
+{{block topbarTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{backURL := "/admin/blocks?project=" + selectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.blocks.create", "新建并编辑"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/blocks?project={{selectedProject}}">{{t("admin.blocks.heading", "全局块")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form id="block-new-form" data-write hx-post="/api/block/create"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack"
+              data-write-nav="[data-block-created-link]">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <div data-write-result></div>
+            <div class="form-hint" data-write-status role="status" hidden></div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="block-new-name">{{t("admin.blocks.col.name", "名称")}}</label>
+                    <input type="text" class="form-input" id="block-new-name" name="name" placeholder="{{t("admin.blocks.name_placeholder", "块名称，如：站点页眉")}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="block-new-kind">{{t("admin.blocks.col_kind", "类型")}}</label>
+                    <select name="kind" class="form-select" id="block-new-kind">
+                        <option value="block">{{t("admin.blocks.kind.block", "区块")}}</option>
+                        <option value="header">{{t("admin.blocks.kind.header", "页眉")}}</option>
+                        <option value="footer">{{t("admin.blocks.kind.footer", "页脚")}}</option>
+                        <option value="announcement">{{t("admin.blocks.kind.announcement", "公告栏")}}</option>
+                        <option value="sidebar">{{t("admin.blocks.kind.sidebar", "侧边栏")}}</option>
+                        <option value="breadcrumb">{{t("admin.blocks.kind.breadcrumb", "面包屑")}}</option>
+                        <option value="drawer">{{t("admin.blocks.kind.drawer", "抽屉导航")}}</option>
+                        <option value="search">{{t("admin.blocks.kind.search", "搜索框")}}</option>
+                        <option value="cta">{{t("admin.blocks.kind.cta", "CTA 段")}}</option>
+                        <option value="trust">{{t("admin.blocks.kind.trust", "信任徽章")}}</option>
+                        <option value="brands">{{t("admin.blocks.kind.brands", "品牌墙")}}</option>
+                        <option value="contact">{{t("admin.blocks.kind.contact", "联系方式")}}</option>
+                        <option value="about">{{t("admin.blocks.kind.about", "关于我们")}}</option>
+                        <option value="banner">{{t("admin.blocks.kind.banner", "横幅")}}</option>
+                        <option value="grid">{{t("admin.blocks.kind.grid", "多栏布局")}}</option>
+                        <option value="snippet">{{t("admin.blocks.kind.snippet", "片段模板")}}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="block-new-reuse">{{t("admin.blocks.col_reuse", "复用方式")}}</label>
+                    <select name="reuseMode" class="form-select" id="block-new-reuse">
+                        <option value="global">{{t("admin.blocks.reuse.global", "全局引用（改一处，引用页一起更新）")}}</option>
+                        <option value="template">{{t("admin.blocks.reuse.template", "一次性复制（插入即独立，互不影响）")}}</option>
+                    </select>
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "block-new-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.blocks.create", "新建并编辑"), "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

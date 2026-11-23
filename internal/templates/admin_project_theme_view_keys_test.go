@@ -32,7 +32,6 @@ import (
 
 type themeManageViewData struct {
 	Title             string
-	Menu              string
 	Projects          []themeViewProject
 	SelectedProjectID string `view:"SelectedProject"`
 	Themes            []themeRowView
@@ -67,7 +66,6 @@ type facingMsgView struct {
 
 type themeSettingsViewData struct {
 	Title     string
-	Menu      string
 	ThemeID   string
 	ThemeName string
 	ProjectID string
@@ -186,8 +184,7 @@ func themeRenderData(t *testing.T, view any) map[string]any {
 
 func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 	view := &themeManageViewData{
-		Title: "主题管理", Menu: "themes",
-		Projects:          []themeViewProject{{ID: "p1", Name: "官网"}, {ID: "p2", Name: "商城"}},
+		Title: "主题管理", Projects: []themeViewProject{{ID: "p1", Name: "官网"}, {ID: "p2", Name: "商城"}},
 		SelectedProjectID: "p2",
 		Themes: []themeRowView{{
 			ID: "t-1", ProjectID: "p2", Name: "默认主题", IsActive: true,
@@ -224,8 +221,7 @@ func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 
 func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
 	view := &themeSettingsViewData{
-		Title: "主题设置", Menu: "themes",
-		ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1",
+		Title: "主题设置", ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1",
 		ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`,
 		// 夹具必须是**非空真实样例**：防漂移自检要递归收集键，空容器（空切片 /
 		// 零值 Msg）递归下去什么都拿不到，{{range .Groups}}{{.Fields}}{{end}} 与

@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -151,8 +150,8 @@ func TestAIToolCallAuditPagingKeepsTotalOnGapPage(t *testing.T) {
 func TestAIToolCallAuditRejectsUntrustedInput(t *testing.T) {
 	_, svc := toolCallAuditSeed(t)
 
-	if _, _, _, _, err := toolCallAuditPage(t, svc, 0, aidto.ToolCallQuery{}, 1, 20); !errors.Is(err, aiservice.ErrToolCallUserRequired) {
-		t.Fatalf("缺身份应为 ErrUserRequired，实际 %v", err)
+	if _, _, _, _, err := toolCallAuditPage(t, svc, 0, aidto.ToolCallQuery{}, 1, 20); err != nil {
+		t.Fatalf("userID=0 是共享审计的全站口径，不应报错：%v", err)
 	}
 	badQueries := []aidto.ToolCallQuery{
 		{Tool: "content write"},                // 空格不在允许字符集

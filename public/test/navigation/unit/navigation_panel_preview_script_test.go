@@ -27,14 +27,14 @@ func adminJsSource(t *testing.T) string {
 func TestPanelPreviewClickPinsInsteadOfToggling(t *testing.T) {
 	src := adminJsSource(t)
 
-	if strings.Contains(src, "var willOpen = !root.classList.contains('is-open')") {
+	if strings.Contains(src, `var willOpen = !root.classList.contains("is-open")`) {
 		t.Error("admin.js 的 click 分支退回「is-open 取反」的纯开关（F1 复发的形状）：hover 打开后点击会把它关掉")
 	}
 
 	for _, want := range []string{
 		"is-pinned",
-		"root.classList.contains('is-pinned')",
-		"if (root.classList.contains('is-pinned')) return;",
+		"root.classList.contains(\"is-pinned\")",
+		"if (root.classList.contains(\"is-pinned\")) return;",
 		"setPinned(root, true);",
 	} {
 		if !strings.Contains(src, want) {
@@ -50,7 +50,7 @@ func TestPanelPreviewClickPinsInsteadOfToggling(t *testing.T) {
 func TestPanelPreviewEscapePreemptsDrawer(t *testing.T) {
 	src := adminJsSource(t)
 
-	anchor := strings.Index(src, "document.querySelector('[data-panel-preview].is-open')")
+	anchor := strings.Index(src, `document.querySelector("[data-panel-preview].is-open")`)
 	if anchor < 0 {
 		t.Fatal("未找到浮层的 Esc 处理：查询「打开中的浮层」的锚点缺失")
 	}

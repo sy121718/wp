@@ -120,22 +120,6 @@ func (m *OrderShipmentModel) ListByOrder(ctx context.Context, orderID uint64) (l
 	return list, err
 }
 
-func (m *OrderShipmentModel) ListItemsByShipments(ctx context.Context, shipmentIDs []string) (list []*OrderShipmentItemEntity, err error) {
-	if len(shipmentIDs) == 0 {
-		return nil, nil
-	}
-	err = m.db.WithContext(ctx).Model(&OrderShipmentItemEntity{}).
-		Where("shipment_id IN ?", shipmentIDs).Order("id ASC").Find(&list).Error
-	return list, err
-}
-
-func (m *OrderShipmentModel) ListItemsByOrder(ctx context.Context, orderID uint64) (list []*OrderShipmentItemEntity, err error) {
-	err = m.db.WithContext(ctx).Model(&OrderShipmentItemEntity{}).
-		Joins("JOIN order_shipments AS s ON s.id = order_shipment_items.shipment_id").
-		Where("s.order_id = ?", orderID).Order("order_shipment_items.id ASC").Find(&list).Error
-	return list, err
-}
-
 func (m *OrderShipmentModel) SumShippedQuantityTx(ctx context.Context, tx *gorm.DB,
 	orderID uint64, itemIDs []uint64) (sum map[uint64]int, err error) {
 	sum = make(map[uint64]int, len(itemIDs))
@@ -182,13 +166,6 @@ func (m *OrderShipmentModel) CountShipmentsOnDayTx(ctx context.Context, tx *gorm
 		Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, dayStart, dayEnd).
 		Count(&n).Error
 	return n, err
-}
-
-func (m *OrderShipmentModel) ListShipmentItemsByOrderItem(ctx context.Context,
-	orderItemID uint64) (list []*OrderShipmentItemEntity, err error) {
-	err = m.db.WithContext(ctx).Model(&OrderShipmentItemEntity{}).
-		Where("order_item_id = ?", orderItemID).Order("id ASC").Find(&list).Error
-	return list, err
 }
 
 func (m *OrderShipmentModel) WarehouseByOrderItem(ctx context.Context, orderItemIDs []uint64) (out map[uint64]string, err error) {

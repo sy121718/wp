@@ -26,15 +26,6 @@ type AssignmentEntity struct {
 
 func (AssignmentEntity) TableName() string { return "membership_assignments" }
 
-func (m *Model) GetAssignment(ctx context.Context, projectID string, userID uint64) (e *AssignmentEntity, err error) {
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var ierr error
-		e, ierr = m.GetAssignmentTx(ctx, tx, projectID, userID)
-		return ierr
-	})
-	return e, err
-}
-
 func (m *Model) GetAssignmentTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64) (e *AssignmentEntity, err error) {
 	var row AssignmentEntity
 	if err = tx.WithContext(ctx).Model(&AssignmentEntity{}).

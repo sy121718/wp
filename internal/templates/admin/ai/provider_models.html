@@ -102,7 +102,7 @@
         <input type="hidden" name="providerId" value="{{p.ID}}">
         <input type="hidden" name="version" value="{{p.Version}}">
 
-        <p class="form-hint" data-models-empty{{if .Rows}} hidden{{end}}>{{t("admin.ai.models.empty", "还没有模型。可以「获取可用模型」拉取候选，或手工添加。")}}</p>
+        <p class="form-hint" data-models-empty{{if .Rows}} hidden{{end}}>{{t("admin.ai.models.empty", "还没有模型。")}}</p>
 
         <div data-models-rows>
         {{range i, row := .Rows}}

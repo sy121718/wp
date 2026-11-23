@@ -23,7 +23,7 @@ import (
 
 const (
 	DatarulesPageTemplate    = "admin/system/datarules"
-	DataruleEditPageTemplate = "admin/system/datarule_edit"
+	DataruleFormPageTemplate = "admin/system/datarule_form.html"
 )
 
 func (h *Handle) RuleList(c *gin.Context) {
@@ -169,7 +169,6 @@ func (h *Handle) DatarulesPage(c *gin.Context) {
 	page, limit := req.GetPage(), req.GetLimit()
 	domain := strings.TrimSpace(req.Domain)
 	data := &admindto.RuleListPageResp{
-		Menu:         "datarules",
 		Rows:         res.List,
 		Total:        res.Total,
 		Domains:      domains,
@@ -183,18 +182,37 @@ func (h *Handle) DatarulesPage(c *gin.Context) {
 	view.RenderPage(c, DatarulesPageTemplate, data)
 }
 
+// DatarulesNewPage 渲染数据规则新建页：只交基础字段与数据域候选。
+func (h *Handle) DatarulesNewPage(c *gin.Context) {
+	domains, err := h.rule.RuleSchemaList(c.Request.Context())
+	if err != nil {
+		view.FailScene(c, "admin.datarule", err)
+		return
+	}
+	detail := &admindto.RuleDetailResp{Status: 1}
+	if len(domains) > 0 {
+		detail.Domain = domains[0].Domain
+	}
+	view.RenderPage(c, DataruleFormPageTemplate, &admindto.DataruleEditPageResp{
+		Detail:  detail,
+		Domains: domains,
+	})
+}
+
 func (h *Handle) DatarulesCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RuleCreateReq](c)
+	req, ok := bindAdminForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
 	}
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
-	req.Config = admindto.RuleConfigDTO{}
-	if err := h.rule.RuleCreate(c.Request.Context(), req); err != nil {
+	if err := h.rule.RuleCreate(c.Request.Context(), &admindto.RuleCreateReq{
+		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
+		Status: req.Status, Remark: req.Remark,
+	}); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "datarules"})
 }
 
 func (h *Handle) DatarulesEditPage(c *gin.Context) {
@@ -232,8 +250,7 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 		return
 	}
 
-	view.RenderPage(c, DataruleEditPageTemplate, &admindto.DataruleEditPageResp{
-		Menu:    "datarules",
+	view.RenderPage(c, DataruleFormPageTemplate, &admindto.DataruleEditPageResp{
 		Detail:  detail,
 		Domains: domains,
 		Editor:  schema,
@@ -241,9 +258,20 @@ func (h *Handle) DatarulesEditPage(c *gin.Context) {
 }
 
 func (h *Handle) DatarulesUpdate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RuleUpdateReq](c)
+	form, ok := bindAdminForm[admindto.RuleFormReq](c)
 	if !ok {
 		return
+	}
+	if form.ID == 0 {
+		view.FailScene(c, "admin.datarule", adminenums.BadRequest())
+		return
+	}
+	req := &admindto.RuleUpdateReq{
+		ID: form.ID, RuleName: form.RuleName, Domain: form.Domain,
+		Status: form.Status, Remark: form.Remark,
+		ConfigEditor: form.ConfigEditor, OmitFields: form.OmitFields,
+		GroupLogic: form.GroupLogic, CondGroup: form.CondGroup,
+		CondField: form.CondField, CondOp: form.CondOp, CondValue: form.CondValue,
 	}
 	config, cerr := h.dataruleConfigFor(c, req)
 	if cerr != nil {
@@ -255,7 +283,7 @@ func (h *Handle) DatarulesUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.datarule", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "datarules"})
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：

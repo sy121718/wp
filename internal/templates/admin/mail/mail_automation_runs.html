@@ -22,13 +22,7 @@
     <div class="page-head-main">
       <div class="page-title-row">
         <h1>{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}</h1>
-        <span class="help">
-          <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-          <span class="help-pop" role="tooltip">
-            {{ t("admin.mail.automation.runs.hint.lead", "「卡住了」在这里看：") }}<strong>{{ t("admin.mail.automation.runs.hint.strong_waiting", "等待中") }}</strong>{{ t("admin.mail.automation.runs.hint.mid", "是正常的（在等延时节点到点），") }}<strong>{{ t("admin.mail.automation.runs.hint.strong_failed", "失败") }}</strong>{{ t("admin.mail.automation.runs.hint.tail", "要点进去看原因。若怀疑队列延时丢了，用下面的「补投到点实例」立刻补一轮 —— 重复补投是安全的（同一步不会做两次）。") }}
-          </span>
-        </span>
-      </div>
+              </div>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.automation.heading", "自动化流程") }}</a>
@@ -95,7 +89,6 @@
       <tr><td colspan="7" class="cell-wrap">
     <div class="empty-state">
       <p class="empty-title">{{ t("admin.mail.automation.runs.empty.title", "还没有实例") }}</p>
-      <p class="empty-desc">{{ t("admin.mail.automation.runs.empty", "流程启用后，满足触发条件的人会自动进入。") }}</p>
       {{if .FilterID != "" || .FilterRun != ""}}
       <div class="empty-actions">
         <a class="btn btn-ghost" href="/admin/mail/automation/runs">{{ t("admin.common.action.reset", "重置") }}</a>

@@ -247,11 +247,6 @@ func (m *UserModel) SoftDelete(ctx context.Context, id uint64, at time.Time) (er
 	return m.DB(ctx).Where("id = ?", id).Update("deleted_at", at).Error
 }
 
-func (m *UserModel) Restore(ctx context.Context, id uint64) (err error) {
-	return m.db.WithContext(ctx).Unscoped().Model(&UserEntity{}).
-		Where("id = ?", id).Update("deleted_at", nil).Error
-}
-
 func (m *UserModel) CountByExistence(ctx context.Context, username, email string, excludeID uint64) (count int64, err error) {
 
 	group := m.db.WithContext(ctx).Where("lower(username) = lower(?)", strings.TrimSpace(username))
@@ -296,10 +291,6 @@ func (m *UserModel) RecordLogin(ctx context.Context, id uint64, ip, location str
 			"last_login_time":     at,
 			"last_active_at":      at,
 		}).Error
-}
-
-func (m *UserModel) TouchActive(ctx context.Context, id uint64, at time.Time) (err error) {
-	return m.DB(ctx).Where("id = ?", id).Update("last_active_at", at).Error
 }
 
 type CustomerCounters struct {

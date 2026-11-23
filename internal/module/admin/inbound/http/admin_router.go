@@ -25,6 +25,9 @@ const (
 	loginRateWindow = time.Minute
 
 	adminErrScene = "admin"
+
+	// 系统实体表单共用一份成功结论；Next 决定回哪个列表。
+	systemFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 // Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。
@@ -33,7 +36,6 @@ type Handle struct {
 	role  admincontract.RoleService
 	perm  admincontract.PermService
 	menu  admincontract.MenuService
-	dept  admincontract.DeptService
 	rule  admincontract.RuleService
 }
 
@@ -43,7 +45,6 @@ func NewHandle(svc *adminservice.Service) *Handle {
 		role:  svc,
 		perm:  svc,
 		menu:  svc,
-		dept:  svc,
 		rule:  svc,
 	}
 }
@@ -53,10 +54,9 @@ func NewHandleWithDeps(
 	role admincontract.RoleService,
 	perm admincontract.PermService,
 	menu admincontract.MenuService,
-	dept admincontract.DeptService,
 	rule admincontract.RuleService,
 ) *Handle {
-	return &Handle{admin: admin, role: role, perm: perm, menu: menu, dept: dept, rule: rule}
+	return &Handle{admin: admin, role: role, perm: perm, menu: menu, rule: rule}
 }
 
 // SetupRoutes 是 admin 模块唯一的装配入口：API、后台页面、登录页与调试入口都从这里挂。
@@ -146,21 +146,6 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		menu.POST("/delete", h.MenuDelete)
 	}
 
-	dept := g.Group("/dept").Use(
-		builtin.SessionAuthMiddleware(),
-		builtin.CSRFMiddleware(),
-		builtin.CasbinMiddleware(),
-	)
-	{
-		dept.GET("/tree", h.DeptTree)
-		dept.GET("/detail", h.DeptDetail)
-		dept.POST("/create", h.DeptCreate)
-		dept.POST("/update", h.DeptUpdate)
-		dept.POST("/delete", h.DeptDelete)
-		dept.GET("/user/list", h.DeptUserList)
-		dept.POST("/user/save", h.DeptUserSave)
-	}
-
 	datarule := g.Group("/datarule").Use(
 		builtin.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -191,9 +176,20 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		return
 	}
 
+	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage)
+	adminPages.POST("/my/profile/update", builtin.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate)
+
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
 		h.AdministratorsPage)
+
+	adminPages.GET("/administrators/new",
+		mw.PageAuthzAs("/api/admin/create", "POST"),
+		h.AdministratorsNewPage)
+
+	adminPages.GET("/administrators/edit",
+		mw.PageAuthzAs("/api/admin/edit", "POST"),
+		h.AdministratorsEditPage)
 
 	adminPages.POST("/administrators/create", builtin.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate)
 
@@ -213,6 +209,14 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthz("/api/role/list"),
 		h.RolesPage)
 
+	adminPages.GET("/roles/new",
+		mw.PageAuthzAs("/api/role/create", "POST"),
+		h.RolesNewPage)
+
+	adminPages.GET("/roles/edit",
+		mw.PageAuthzAs("/api/role/update", "POST"),
+		h.RolesEditPage)
+
 	adminPages.POST("/roles/create", builtin.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate)
 
 	adminPages.POST("/roles/update", builtin.CasbinMiddlewareForPath("/api/role/update"), h.RolesUpdate)
@@ -228,8 +232,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthz("/api/menu/tree"),
 		h.MenusPage)
 
-	adminPages.GET("/menus/edit", view.HTMLFragment, builtin.CasbinMiddlewareForPathAs("/api/menu/update", "POST"),
-		h.MenusEditFragment)
+	adminPages.GET("/menus/new",
+		mw.PageAuthzAs("/api/menu/create", "POST"),
+		h.MenusNewPage)
+
+	adminPages.GET("/menus/edit",
+		mw.PageAuthzAs("/api/menu/update", "POST"),
+		h.MenusEditPage)
 
 	adminPages.POST("/menus/create", builtin.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate)
 
@@ -242,8 +251,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 	adminPages.GET("/permissions", mw.PageAuthz("/api/permission/list"),
 		h.PermissionsPage)
 
-	adminPages.GET("/permissions/edit", view.HTMLFragment, builtin.CasbinMiddlewareForPathAs("/api/permission/update", "POST"),
-		h.PermissionsEditFragment)
+	adminPages.GET("/permissions/new",
+		mw.PageAuthzAs("/api/permission/create", "POST"),
+		h.PermissionsNewPage)
+
+	adminPages.GET("/permissions/edit",
+		mw.PageAuthzAs("/api/permission/update", "POST"),
+		h.PermissionsEditPage)
 
 	adminPages.POST("/permissions/create", builtin.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate)
 
@@ -253,23 +267,16 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 
 	adminPages.POST("/permissions/bulk-delete", builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete)
 
-	adminPages.GET("/departments",
-		mw.PageAuthz("/api/dept/tree"),
-		h.DepartmentsPage)
-
-	adminPages.POST("/departments/create", builtin.CasbinMiddlewareForPath("/api/dept/create"), h.DepartmentsCreate)
-
-	adminPages.POST("/departments/update", builtin.CasbinMiddlewareForPath("/api/dept/update"), h.DepartmentsUpdate)
-
-	adminPages.POST("/departments/delete", builtin.CasbinMiddlewareForPath("/api/dept/delete"), h.DepartmentsDelete)
-
-	adminPages.POST("/departments/bulk-delete", builtin.CasbinMiddlewareForPath("/api/dept/delete"), h.DepartmentsBulkDelete)
-
 	adminPages.GET("/datarules",
 		mw.PageAuthz("/api/datarule/list"),
 		h.DatarulesPage)
 
-	adminPages.GET("/datarules/edit", mw.PageAuthz("/api/datarule/detail"),
+	adminPages.GET("/datarules/new",
+		mw.PageAuthzAs("/api/datarule/create", "POST"),
+		h.DatarulesNewPage)
+
+	adminPages.GET("/datarules/edit",
+		mw.PageAuthzAs("/api/datarule/update", "POST"),
 		h.DatarulesEditPage)
 
 	adminPages.POST("/datarules/create", builtin.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate)
@@ -291,17 +298,6 @@ func BootstrapDataRule(svc *adminservice.Service, db *gorm.DB) {
 		return
 	}
 	bootstrapDataRule(svc, db)
-}
-
-// WireDataRuleDeptResolver 把部门子树解析器交给数据权限中间件；服务构造后由启动层调用一次。
-//
-// 解析器读的是服务里的数据权限快照，快照刷新由 admin.data_rule_snapshot 任务推进，
-// 中间件拿到的是读函数而不是快照副本，刷新后自动生效。
-func WireDataRuleDeptResolver(svc *adminservice.Service) {
-	if svc == nil {
-		return
-	}
-	builtin.SetDataRuleDeptResolver(svc.DeptSubtreeIDsFromSnapshot)
 }
 
 // AdminConfig 是 admin 模块构造自身所需的依赖。
@@ -330,7 +326,6 @@ func NewAdminModule(c AdminConfig) *AdminModule {
 // Setup 挂载 admin 的 API、后台页面、数据权限和调试登录。
 func (m *AdminModule) Setup(p *platform.Platform, devMode bool) {
 	BootstrapDataRule(m.Service, m.db)
-	WireDataRuleDeptResolver(m.Service)
 	SetupRoutes(p, m.Service, devMode)
 }
 

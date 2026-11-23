@@ -48,12 +48,11 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := gin.New()
 
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil, nil, nil)
+	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil, nil)
 	engine.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
 	engine.POST("/admin/permissions/bulk-delete", h.PermissionsBulkDelete)
 	engine.POST("/admin/menus/bulk-delete", h.MenusBulkDelete)
-	engine.POST("/admin/departments/bulk-delete", h.DepartmentsBulkDelete)
 	engine.POST("/admin/datarules/bulk-delete", h.DatarulesBulkDelete)
 
 	rawErr := adminBulkProbeRawError(t)
@@ -70,7 +69,6 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 		"/admin/roles/bulk-delete",
 		"/admin/permissions/bulk-delete",
 		"/admin/menus/bulk-delete",
-		"/admin/departments/bulk-delete",
 		"/admin/datarules/bulk-delete",
 	}
 	form := adminBulkOverLimitForm()

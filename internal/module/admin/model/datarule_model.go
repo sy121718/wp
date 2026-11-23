@@ -23,16 +23,6 @@ const (
 	AssignmentTargetTypeRole = 1
 
 	AssignmentTargetTypeUser = 2
-
-	AssignmentTargetTypeDept = 3
-)
-
-const (
-	AssignmentTargetScopeNone = 0
-
-	AssignmentTargetScopeSelf = 1
-
-	AssignmentTargetScopeSelfAndChildren = 2
 )
 
 type SysRuleEntity struct {
@@ -67,13 +57,12 @@ func (e *SysRuleEntity) BeforeUpdate(tx *gorm.DB) error {
 }
 
 type SysRuleAssignmentEntity struct {
-	ID          uint64     `gorm:"column:id;primaryKey"`
-	RuleID      uint64     `gorm:"column:rule_id;index"`
-	TargetType  int        `gorm:"column:target_type;index"`
-	TargetID    uint64     `gorm:"column:target_id;index"`
-	TargetScope int        `gorm:"column:target_scope;default:0"`
-	CreateBy    uint64     `gorm:"column:create_by"`
-	CreateTime  *time.Time `gorm:"column:create_time"`
+	ID         uint64     `gorm:"column:id;primaryKey"`
+	RuleID     uint64     `gorm:"column:rule_id;index"`
+	TargetType int        `gorm:"column:target_type;index"`
+	TargetID   uint64     `gorm:"column:target_id;index"`
+	CreateBy   uint64     `gorm:"column:create_by"`
+	CreateTime *time.Time `gorm:"column:create_time"`
 }
 
 func (SysRuleAssignmentEntity) TableName() string {
@@ -192,13 +181,6 @@ func (m *SysRuleAssignmentModel) DeleteByRuleIDTx(ctx context.Context, tx *gorm.
 		Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error
 }
 
-func (m *SysRuleAssignmentModel) BatchCreate(ctx context.Context, entities []SysRuleAssignmentEntity) error {
-	if len(entities) == 0 {
-		return nil
-	}
-	return m.DB(ctx).Create(&entities).Error
-}
-
 // RuleListFilter 是数据规则列表的筛选条件。
 type RuleListFilter struct {
 	Domain string
@@ -239,39 +221,17 @@ func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter) (int64, [
 //
 // 分配侧列为空表示这条规则没有任何分配（LEFT JOIN 的补空行）。
 type RuleSnapshotRow struct {
-	ID          uint64  `gorm:"column:id"`
-	Domain      string  `gorm:"column:domain"`
-	Config      string  `gorm:"column:config"`
-	TargetType  *int    `gorm:"column:target_type"`
-	TargetID    *uint64 `gorm:"column:target_id"`
-	TargetScope *int    `gorm:"column:target_scope"`
-}
-
-// ListSnapshotRows 读出启用规则及其分配，行的顺序不保证。
-func (m *SysRuleModel) ListSnapshotRows(ctx context.Context) ([]RuleSnapshotRow, error) {
-	ruleTable := SysRuleEntity{}.TableName()
-	assignmentTable := SysRuleAssignmentEntity{}.TableName()
-
-	var rows []RuleSnapshotRow
-	err := m.DB(ctx).
-		Select(ruleTable+".id AS id, "+ruleTable+".domain AS domain, "+ruleTable+".config AS config, "+
-			"a.target_type AS target_type, a.target_id AS target_id, a.target_scope AS target_scope").
-		Joins("LEFT JOIN "+assignmentTable+" AS a ON a.rule_id = "+ruleTable+".id").
-		Where(ruleTable+".status = ?", RuleStatusEnabled).
-		Scan(&rows).Error
-	return rows, err
+	ID         uint64  `gorm:"column:id"`
+	Domain     string  `gorm:"column:domain"`
+	Config     string  `gorm:"column:config"`
+	TargetType *int    `gorm:"column:target_type"`
+	TargetID   *uint64 `gorm:"column:target_id"`
 }
 
 // RoleSnapshotRow 是快照需要的「启用角色」最小事实。
 type RoleSnapshotRow struct {
 	ID       uint64 `gorm:"column:id"`
 	RoleCode string `gorm:"column:role_code"`
-}
-
-// DeptSnapshotRow 是快照需要的「部门祖先链」最小事实。
-type DeptSnapshotRow struct {
-	ID        uint64 `gorm:"column:id"`
-	Ancestors string `gorm:"column:ancestors"`
 }
 
 // TransactionWithOptions 按调用方给的隔离级别开事务。
@@ -297,16 +257,6 @@ func (m *RoleModel) ListEnabledRolesTx(ctx context.Context, tx *gorm.DB) ([]Role
 	return rows, err
 }
 
-// ListAllAncestorsTx 读全部部门的祖先链（事务内）。
-func (m *DeptModel) ListAllAncestorsTx(ctx context.Context, tx *gorm.DB) ([]DeptSnapshotRow, error) {
-	var rows []DeptSnapshotRow
-	err := tx.WithContext(ctx).Model(&DeptEntity{}).
-		Select("id, ancestors").
-		Order("id ASC").
-		Scan(&rows).Error
-	return rows, err
-}
-
 // ListSnapshotRowsTx 读启用规则及分配（事务内）。
 func (m *SysRuleModel) ListSnapshotRowsTx(ctx context.Context, tx *gorm.DB) ([]RuleSnapshotRow, error) {
 	ruleTable := SysRuleEntity{}.TableName()
@@ -315,7 +265,7 @@ func (m *SysRuleModel) ListSnapshotRowsTx(ctx context.Context, tx *gorm.DB) ([]R
 	var rows []RuleSnapshotRow
 	err := tx.WithContext(ctx).Model(&SysRuleEntity{}).
 		Select(ruleTable+".id AS id, "+ruleTable+".domain AS domain, "+ruleTable+".config AS config, "+
-			"a.target_type AS target_type, a.target_id AS target_id, a.target_scope AS target_scope").
+			"a.target_type AS target_type, a.target_id AS target_id").
 		Joins("LEFT JOIN "+assignmentTable+" AS a ON a.rule_id = "+ruleTable+".id").
 		Where(ruleTable+".status = ?", RuleStatusEnabled).
 		Scan(&rows).Error

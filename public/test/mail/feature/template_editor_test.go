@@ -141,15 +141,21 @@ func TestTemplateEditorSaveReturnsCompiled(t *testing.T) {
 	}
 }
 
-func TestTemplatesListKeepsCodeMode(t *testing.T) {
+func TestTemplatesListLinksToVisualEditor(t *testing.T) {
 	body, err := os.ReadFile("../../../../internal/templates/admin/mail/mail_templates.html")
 	if err != nil {
 		t.Fatalf("读取模板列表页失败: %v", err)
 	}
-	src := string(body)
-	for _, want := range []string{`name="body_html"`, `name="body_text"`, "可视化"} {
-		if !strings.Contains(src, want) {
-			t.Fatalf("模板列表页缺 %q：代码模式不能被可视化替换掉", want)
+	if !strings.Contains(string(body), "/admin/mail/templates/editor") {
+		t.Fatal("模板列表没有指向可视化编辑器的入口")
+	}
+	editor, err := os.ReadFile("../../../../internal/templates/admin/mail/mail_template_editor.html")
+	if err != nil {
+		t.Fatalf("读取模板编辑器失败: %v", err)
+	}
+	for _, want := range []string{"tpl-editor", `id="tplKey"`, "模板编辑器"} {
+		if !strings.Contains(string(editor), want) {
+			t.Fatalf("模板编辑器缺 %q", want)
 		}
 	}
 }

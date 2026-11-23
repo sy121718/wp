@@ -1,6 +1,8 @@
 package contenttemplatehttp
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
@@ -10,6 +12,7 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -39,16 +42,30 @@ func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.
 func setupContentTemplatePages(adminPages *gin.RouterGroup,
 	templates contenttemplatecontract.ContentTemplateService,
 	projects projectcontract.ProjectService, products productcontract.ProductService,
-	contents contentcontract.ContentService) {
+	contents contentcontract.ContentService, assignables assignment.Directory, db *gorm.DB) {
 	if adminPages == nil {
 		return
 	}
 	pageHandle := NewContentTemplatePageHandle(templates, projects, products, contents)
+	pageHandle.assignments = assignment.NewStore(db)
+	pageHandle.assignables = assignables
 	writeHandle := NewHandle(templates)
 
 	adminPages.GET("/content-templates",
 		mw.PageAuthz("/api/contenttemplate/list"),
 		pageHandle.ContentTemplatesPage)
+
+	adminPages.GET("/my/content-templates",
+		mw.PageAuthz("/admin/my/content-templates"),
+		pageHandle.MyContentTemplatesPage)
+
+	adminPages.GET("/content-templates/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
+		pageHandle.ContentTemplateAssignForm)
+
+	adminPages.POST("/content-templates/assign",
+		builtin.CasbinMiddlewareForPath("/admin/content-templates/assign"),
+		pageview.HTMLFragment, pageHandle.ContentTemplateAssignSave)
 
 	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage)
 
@@ -87,13 +104,14 @@ func (m *ContentTemplateModule) Link(d contenttemplateservice.ContentTemplateLin
 type ContentTemplateSetupDeps struct {
 	*platform.Platform
 
-	Projects projectcontract.ProjectService
-	Products productcontract.ProductService
-	Contents contentcontract.ContentService
+	Projects    projectcontract.ProjectService
+	Products    productcontract.ProductService
+	Contents    contentcontract.ContentService
+	Assignables assignment.Directory
 }
 
 // Setup 挂载 contenttemplate 的 API 与后台页面。
 func (m *ContentTemplateModule) Setup(d ContentTemplateSetupDeps) {
 	setupContentTemplateRoutes(d.API, m.Service)
-	setupContentTemplatePages(d.AdminPages, m.Service, d.Projects, d.Products, d.Contents)
+	setupContentTemplatePages(d.AdminPages, m.Service, d.Projects, d.Products, d.Contents, d.Assignables, d.DB)
 }

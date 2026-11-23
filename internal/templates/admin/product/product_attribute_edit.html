@@ -1,0 +1,44 @@
+{* admin/product/product_attribute_edit.html — 编辑属性组（组字段与属性值各一张表单）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ .Attribute.Name }}{{end}}
+{{block topbarTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{a := .Attribute}}
+{{selectedProject := .Scope.ProjectID}}
+{{canUpdate := isset(.Buttons["product.attribute_update"])}}
+{{canValues := isset(.Buttons["product.attribute_set_values"])}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", a.Name)}}
+            <p class="page-sub">
+                {{if a.Key != ""}}<code>{{a.Key}}</code>{{end}}
+                {{if a.IsVariation}}{{include "../partials/badge.html" badge("info", t("attrIsVar", "参与变体"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("attrNoVar", "不参与变体"))}}{{end}}
+            </p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        {{include "product_attribute_group_form.html" map(
+            "Entity", a,
+            "Project", selectedProject,
+            "CSRF", csrf,
+            "CancelHref", .CancelHref,
+            "Allowed", canUpdate)}}
+    </section>
+
+    {{if canValues}}
+    <section class="card card-body">
+        <h2 class="card-title mb-lg">{{ t("attrValuesCol", "属性值") }}</h2>
+        {{include "product_attribute_values_form.html" map(
+            "Entity", a,
+            "Project", selectedProject,
+            "CSRF", csrf)}}
+    </section>
+    {{end}}
+</div>
+{{end}}

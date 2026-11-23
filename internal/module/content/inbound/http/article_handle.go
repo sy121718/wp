@@ -38,7 +38,11 @@ const (
 	ArticleNewPageTemplate = "admin/content/article_new.html"
 
 	ArticleEditPageTemplate = "admin/content/article_edit.html"
-	ArticleCreatedTemplate  = "admin/content/article_created.html"
+
+	// ArticleDetailPageTemplate 是文章详情（只读 + 发布 / 预览 / 复制）整页模板。
+	ArticleDetailPageTemplate = "admin/content/article_detail.html"
+
+	ArticleCreatedTemplate = "admin/content/article_created.html"
 
 	ArticleStaleDrawerTemplate = "admin/partials/stale_pages_drawer.html"
 )
@@ -226,6 +230,31 @@ func (h *articlePageHandle) ArticleEditPage(c *gin.Context) {
 	pageview.RenderPage(c, ArticleEditPageTemplate, articleEditPageData(ctx, h, item, id, pageErr, requestScoreLang(c), q.ProjectID))
 }
 
+// ArticleDetailPage 渲染文章只读详情：发布 / 改 URL / 详情预览 / 复制为独立页面都在这里。
+func (h *articlePageHandle) ArticleDetailPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
+	if err != nil {
+		q = &contentdto.ArticleIDQuery{}
+	}
+	q.Normalize()
+	id := q.ID
+	if id == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
+		return
+	}
+
+	pageErr := articleMsg{}
+	var item *contentdto.ContentResp
+	got, gerr := h.contents.Get(ctx, &contentdto.GetReq{ID: id})
+	if gerr != nil {
+		pageErr = articleFacingErrMsg(c, gerr)
+	} else {
+		item = got
+	}
+	pageview.RenderPage(c, ArticleDetailPageTemplate, articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID))
+}
+
 func (h *articlePageHandle) ArticleCreate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	form, err := binding.ParseForm[contentdto.ArticleFormReq](c)
@@ -333,7 +362,6 @@ func articleBulkDeleteResult(deleted, skipped int) articleMsg {
 func (h *articlePageHandle) ArticleNewPage(c *gin.Context) {
 	pageview.RenderPage(c, ArticleNewPageTemplate, &contentdto.ArticleNewPageResp{
 		Title: articleNewTitle,
-		Menu:  "articles",
 
 		Form: &contentdto.ArticleFormResp{},
 	})
@@ -346,7 +374,6 @@ func articleListPageData(list []*contentdto.ContentResp, published map[string]st
 	}
 	return &contentdto.ArticleListPageResp{
 		Title:          articlePageTitle,
-		Menu:           "articles",
 		Rows:           rows,
 		Total:          len(rows),
 		Empty:          len(rows) == 0,
@@ -405,9 +432,8 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		Revision:         articleRevisionOf(item),
 		UpdatedAt:        articleUpdatedAtOf(item),
 	}
-	out := &contentdto.ArticleEditPageResp{
+	return &contentdto.ArticleEditPageResp{
 		Title:           articleEditTitle,
-		Menu:            "articles",
 		IsNew:           item == nil && id == "",
 		Form:            form,
 		Err:             pageErr,
@@ -416,7 +442,31 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 
 		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang),
 	}
+}
 
+// articleDetailPageData 组装文章详情页：发布状态、预览、复制为独立页面都在这里。
+func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
+	id string, pageErr articleMsg, projectID string) *contentdto.ArticleDetailPageResp {
+	data := gin.H{}
+	if item != nil {
+		data = item.Data
+	}
+	out := &contentdto.ArticleDetailPageResp{
+		Title: articleEditTitle, Form: contentdto.ArticleEditFormResp{
+			ID:               id,
+			Slug:             articleSlugOf(item),
+			Title:            articleStr(data, "title"),
+			Body:             articleStr(data, "body"),
+			Excerpt:          articleStr(data, "excerpt"),
+			FeaturedImage:    articleStr(data, "featuredImage"),
+			FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
+			FocusKeyword:     articleStr(data, "focusKeyword"),
+			Revision:         articleRevisionOf(item),
+			UpdatedAt:        articleUpdatedAtOf(item),
+		},
+		Err:     pageErr,
+		ListURL: "/admin/articles",
+	}
 	projectOptions := articleProjectOptions(ctx, h)
 	if projectID == "" && len(projectOptions) == 1 {
 		projectID = projectOptions[0].ID

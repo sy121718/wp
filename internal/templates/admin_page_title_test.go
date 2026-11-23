@@ -45,7 +45,7 @@ type adminTitledPage struct {
 
 	// hasDetail 标记这一页的模板读 .Detail 的字段（不是 map 键，是结构体字段）。
 	// Jet 遇到 map 根上去点不存在的字段会直接运行期报错
-	// （datarule_edit.html:14 no field Detail），所以这类页必须给真实 DTO 形状。
+	// （datarule_form.html 的正文读 .Detail），所以这类页必须给真实 DTO 形状。
 	hasDetail bool
 }
 
@@ -56,9 +56,8 @@ var adminTitledPages = []adminTitledPage{
 	{template: "admin/system/roles.html", key: "MsgRolesTitle", zh: "角色管理", en: "Roles"},
 	{template: "admin/system/menus.html", key: "MsgMenusTitle", zh: "菜单管理", en: "Menus"},
 	{template: "admin/system/permissions.html", key: "permTitle", zh: "权限资源", en: "Permissions"},
-	{template: "admin/system/departments.html", key: "deptTitle", zh: "部门管理", en: "Departments"},
 	{template: "admin/system/datarules.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules"},
-	{template: "admin/system/datarule_edit.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules", hasDetail: true},
+	{template: "admin/system/datarule_form.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules", hasDetail: true},
 	{template: "admin/system/i18n.html", key: "admin.i18n.title", zh: "文案词条", en: "Text entries"},
 }
 
@@ -124,7 +123,7 @@ func adminTitleData(translate func(key, fallback string) string, lang string) ma
 // adminTitleDataWithDetail 给「模板读 .Detail 结构体字段」的页面补真实形状。
 //
 // 为什么不能只塞 map：Jet 在 map 根上下点 .Detail.ID 时 .Detail 取到 nil，
-// 再点 .ID 就是运行期错误（实测：datarule_edit.html:14 no field Detail）。
+// 再点 .ID 就是运行期错误（实测：datarule_form.html 的正文读 .Detail）。
 // 所以按 admindto 的真实结构体给，字段名与类型都与生产一致 ——
 // 这份夹具一旦和 DTO 漂移，模板会立刻报错，不会静静渲染出空值。
 func adminTitleDataWithDetail(translate func(key, fallback string) string, lang string) map[string]any {

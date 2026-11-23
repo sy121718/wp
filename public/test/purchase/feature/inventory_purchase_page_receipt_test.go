@@ -1,6 +1,8 @@
 package feature
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -9,18 +11,18 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 )
 
-func receiptDrawer(t *testing.T, body, orderID string) string {
+// receiptPage 取采购单的登记入库独立页（列表页不再挂收货抽屉）。
+func receiptPage(t *testing.T, engine interface {
+	ServeHTTP(w http.ResponseWriter, r *http.Request)
+}, projectID, orderID string) string {
 	t.Helper()
-	start := strings.Index(body, "id=\"tpl-receipt-"+orderID+"\"")
-	if start < 0 {
-		t.Fatalf("采购页没有渲染采购单 %s 的收货抽屉", orderID)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+		"/admin/inventory/purchases/receipt?project="+projectID+"&id="+orderID, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("登记入库页应 200，实际 %d", rec.Code)
 	}
-	rest := body[start:]
-	end := strings.Index(rest, "</template>")
-	if end < 0 {
-		t.Fatalf("收货抽屉模板未闭合")
-	}
-	return rest[:end]
+	return rec.Body.String()
 }
 
 func countIn(haystack, needle string) int {
@@ -43,11 +45,7 @@ func TestPurchaseReceiptDrawerPerLine(t *testing.T) {
 
 	mustReceiveLine(t, f, order.ID, order.Lines[1].ID, 4, "DRAWER-RECV-1")
 
-	rec := httptestGet(engine, "/admin/inventory/purchases?project="+f.projectID)
-	if rec.Code != 200 {
-		t.Fatalf("采购入库页应 200，实际 %d", rec.Code)
-	}
-	drawer := receiptDrawer(t, rec.Body.String(), order.ID)
+	drawer := receiptPage(t, engine, f.projectID, order.ID)
 
 	if got := countIn(drawer, "hx-post=\"/admin/inventory/purchases/receipt?"); got != 1 {
 		t.Fatalf("收货抽屉应只有 1 个提交表单，实际 %d 个", got)

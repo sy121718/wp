@@ -1,0 +1,26 @@
+{* admin/product/product_attribute_new.html — 新建属性组页（独立路由，列表页不放表单）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("attrNewSubmit", "新建属性组") }}{{end}}
+{{block topbarTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .Scope.ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("attrNewSubmit", "新建属性组"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        {{include "product_attribute_group_form.html" map(
+            "Project", selectedProject,
+            "CSRF", csrf,
+            "CancelHref", .CancelHref,
+            "Allowed", isset(.Buttons["product.attribute_create"]))}}
+    </section>
+</div>
+{{end}}

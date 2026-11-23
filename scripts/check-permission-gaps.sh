@@ -26,10 +26,11 @@ CONFIG_PATH="${GOWP_AUDIT_CONFIG:-config.yaml}"
 
 # 访客面：/api/site/* 由访客会话、限流与 CSRF 各自处理，不挂后台 Casbin。
 # 认证/自助端点：登录发生在前置阶段；登出与个人资料只认 SessionAuth + CSRF，
-# 不按权限码判定，也不应凭空造一条谁都需要的策略。它们不是访客面，但同样不走 Casbin。
+# 验证码在登录前获取、没有后台权限可挂，三者的结果都不按后台权限码判定，
+# 也不应凭空造一条谁都需要的策略。它们不是访客面，但同样不走 Casbin。
 # 新增这两类前缀必须改这里并写明理由。
 VISITOR_PREFIX='^/api/site/'
-AUTH_SELF_PREFIX='^/api/admin/(login|logout|profile)$'
+AUTH_SELF_PREFIX='^/api/(admin/(login|logout|profile)|captcha)$'
 
 # 对账函数自检：受保护路由减去策略与显式对象，必须只剩真正的缺口。
 gap_of() {

@@ -1,7 +1,6 @@
 package inventoryenums
 
 const (
-	InventoryTitle                 = "admin.inventory.title"
 	InventoryWarehousesTitle       = "admin.inventory.warehouses.title"
 	InventoryReasonsTitle          = "admin.inventory.reasons.title"
 	InventoryStockNotStocked       = "admin.inventory.stock.notStocked"

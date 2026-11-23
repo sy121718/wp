@@ -156,13 +156,6 @@ INSERT INTO public.sys_permission VALUES
 	(100, 'menu:update', '更新菜单', 'menu', '/api/menu/update', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08') ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_permission VALUES
 	(101, 'menu:delete', '删除菜单', 'menu', '/api/menu/delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(102, 'dept:list', '部门树', 'dept', '/api/dept/tree', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(103, 'dept:detail', '部门详情', 'dept', '/api/dept/detail', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(104, 'dept:create', '新建部门', 'dept', '/api/dept/create', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(105, 'dept:update', '更新部门', 'dept', '/api/dept/update', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(106, 'dept:delete', '删除部门', 'dept', '/api/dept/delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(107, 'dept:user_list', '部门用户查看', 'dept', '/api/dept/user/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
-	(108, 'dept:user_save', '部门用户分配', 'dept', '/api/dept/user/save', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
 	(109, 'datarule:list', '数据规则列表', 'datarule', '/api/datarule/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
 	(110, 'datarule:detail', '数据规则详情', 'datarule', '/api/datarule/detail', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
 	(111, 'datarule:create', '新建数据规则', 'datarule', '/api/datarule/create', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.170364+08', 0, '2026-11-15 20:36:55.170364+08'),
@@ -425,4 +418,16 @@ INSERT INTO public.sys_permission VALUES
 INSERT INTO public.sys_permission VALUES
 	(644, 'page:form_inbox', '查看表单收件', 'page', '/admin/pages/form-inbox', 'GET', 1, '收件含访客填写的联系信息，独立于页面列表授权', 0, '2026-11-20 00:00:00+00', 0, '2026-11-20 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 644, true);
+INSERT INTO public.sys_permission VALUES
+	(645, 'admin:my_profile', '查看我的资料', 'admin', '/admin/my/profile', 'GET', 1, '本人资料自助页，不与其他管理员数据混用', 0, '2026-11-20 00:00:00+00', 0, '2026-11-20 00:00:00+00'),
+	(647, 'ai:my_audit', '查看我的工具调用', 'ai', '/admin/my/ai-audit', 'GET', 1, '本人工具调用流水，不显示他人记录', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(648, 'ai:my_sessions', '查看我的 AI 会话', 'ai', '/admin/my/ai-sessions', 'GET', 1, '本人 AI 会话，服务端固定创建人', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(650, 'order:assign', '分配订单', 'order', '/admin/orders/assign', 'POST', 1, '把订单分配给管理员或角色，只影响「我的订单」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(652, 'product:assign', '分配商品', 'product', '/admin/products/assign', 'POST', 1, '把商品分配给管理员或角色，只影响「我的商品」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(654, 'order:coupon_assign', '分配优惠码', 'order', '/admin/coupons/assign', 'POST', 1, '把优惠码分配给管理员或角色，只影响「我的优惠码」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(656, 'inventory:purchase_assign', '分配采购单', 'inventory', '/admin/inventory/purchases/assign', 'POST', 1, '把采购单分配给管理员或角色，只影响「我的采购」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(658, 'contenttemplate:assign', '分配内容模板', 'contenttemplate', '/admin/content-templates/assign', 'POST', 1, '把内容模板分配给管理员或角色，只影响「我的内容模板」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(660, 'mail:campaign_assign', '分配邮件活动', 'mail', '/admin/mail-campaigns/assign', 'POST', 1, '把邮件活动分配给管理员或角色，只影响「我的邮件活动」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
+	(661, 'mail:my_campaigns', '我的邮件活动', 'mail', '/admin/my/mail-campaigns', 'GET', 1, '只看分配给我或我的角色的邮件活动', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 661, true);

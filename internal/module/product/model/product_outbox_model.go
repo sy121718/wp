@@ -91,21 +91,6 @@ func (m *Model) MarkOutboxProcessed(ctx context.Context, ids []int64) error {
 		Updates(map[string]any{"processed_time": now, "last_error": ""}).Error
 }
 
-func (m *Model) MarkOutboxFailed(ctx context.Context, id int64, msg string) error {
-	if id <= 0 {
-		return nil
-	}
-	return m.db.WithContext(ctx).Model(&OutboxEventEntity{}).
-		Where("id = ?", id).
-		Update("last_error", msg).Error
-}
-
-func (m *Model) CountPendingOutbox(ctx context.Context) (n int64, err error) {
-	err = m.db.WithContext(ctx).Model(&OutboxEventEntity{}).
-		Where("processed_time IS NULL").Count(&n).Error
-	return n, err
-}
-
 func (m *Model) ListOutboxEvents(ctx context.Context, entityType, entityID string) (rows []OutboxEventEntity, err error) {
 	q := m.db.WithContext(ctx).Model(&OutboxEventEntity{}).Order("id")
 	if entityType != "" {

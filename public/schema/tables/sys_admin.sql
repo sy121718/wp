@@ -11,7 +11,6 @@ CREATE SEQUENCE public.sys_admin_id_seq
 -- @phase ddl
 CREATE TABLE public.sys_admin (
     id bigint NOT NULL,
-    dept_id bigint DEFAULT 0 NOT NULL,
     username character varying(50) NOT NULL,
     password character varying(100) NOT NULL,
     name character varying(50),
@@ -58,8 +57,6 @@ CREATE INDEX idx_sys_admin_status ON public.sys_admin USING btree (status);
 -- @phase comment
 COMMENT ON TABLE public.sys_admin IS '管理员表';
 
-COMMENT ON COLUMN public.sys_admin.dept_id IS '所属部门ID';
-
 COMMENT ON COLUMN public.sys_admin.username IS '登录账号';
 
 COMMENT ON COLUMN public.sys_admin.password IS '加密密码';
@@ -84,6 +81,6 @@ COMMENT ON COLUMN public.sys_admin.update_time IS '审计 DB-018：由 timestamp
 
 -- @phase data
 INSERT INTO public.sys_admin VALUES
-	(1, 0, 'admin', '$2a$10$nVJqJvlNvbZqF26X/un.huZEhsw8.Dyv0GvH/9XfFu6DhOfQ3YDc2', '超级管理员', NULL, NULL, NULL, 1, 1, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '2026-11-15 20:36:55.155722+08', 0, '2026-11-15 20:36:55.155722+08', NULL) ON CONFLICT DO NOTHING;
+	(1, 'admin', '$2a$10$nVJqJvlNvbZqF26X/un.huZEhsw8.Dyv0GvH/9XfFu6DhOfQ3YDc2', '超级管理员', NULL, NULL, NULL, 1, 1, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '2026-11-15 20:36:55.155722+08', 0, '2026-11-15 20:36:55.155722+08', NULL) ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_admin_id_seq', 1, true);

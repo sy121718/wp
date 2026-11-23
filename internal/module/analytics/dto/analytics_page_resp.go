@@ -11,8 +11,6 @@ import (
 // t 取词）。失败也不在这里 —— 取数失败统一走 JSON 早退（真实状态码），页面不需要
 // 「失败态」字段，更不渲染失败页。
 type AnalyticsPageResp struct {
-	Menu string
-
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	FilterFrom      string
@@ -48,8 +46,6 @@ func (v *AnalyticsPageResp) Paging() pagination.Page {
 }
 
 type SEOPageResp struct {
-	Menu string
-
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Paths           []PathCount

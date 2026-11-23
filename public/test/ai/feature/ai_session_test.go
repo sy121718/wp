@@ -54,7 +54,7 @@ func TestAISessionAppendProjectsEveryVisibleEvent(t *testing.T) {
 		}
 	}
 
-	detail, err := svc.GetSession(ctx, sid)
+	detail, err := svc.GetSession(ctx, sid, 0)
 	if err != nil {
 		t.Fatalf("取会话失败：%v", err)
 	}
@@ -96,12 +96,12 @@ func TestAISessionFoldHidesRangeAndKeepsRawLog(t *testing.T) {
 	const keep = 12
 	sid := longSegment(t, svc, "fold-1", total)
 
-	before, err := svc.GetSession(ctx, sid)
+	before, err := svc.GetSession(ctx, sid, 0)
 	if err != nil {
 		t.Fatalf("折叠前取会话失败：%v", err)
 	}
 
-	plan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: sid, KeepRecent: keep})
+	plan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: sid, KeepRecent: keep}, 0)
 	if err != nil {
 		t.Fatalf("折叠预览失败：%v", err)
 	}
@@ -115,7 +115,7 @@ func TestAISessionFoldHidesRangeAndKeepsRawLog(t *testing.T) {
 	res, err := svc.Fold(ctx, aidto.FoldReq{
 		SessionID: sid, FromSeq: plan.FromSeq, ToSeq: plan.ToSeq,
 		Summary: "前十二条的摘要", SummaryTokens: 200, UserID: 1,
-	})
+	}, 0)
 	if err != nil {
 		t.Fatalf("折叠失败：%v", err)
 	}
@@ -123,7 +123,7 @@ func TestAISessionFoldHidesRangeAndKeepsRawLog(t *testing.T) {
 		t.Fatalf("三条折叠事件的序号应递增，实际 start=%d summary=%d end=%d", res.StartSeq, res.SummarySeq, res.EndSeq)
 	}
 
-	detail, err := svc.GetSession(ctx, sid)
+	detail, err := svc.GetSession(ctx, sid, 0)
 	if err != nil {
 		t.Fatalf("折叠后取会话失败：%v", err)
 	}
@@ -147,7 +147,7 @@ func TestAISessionFoldHidesRangeAndKeepsRawLog(t *testing.T) {
 		}
 	}
 
-	events, evTotal, err := svc.ListEvents(ctx, sid, 1, 200)
+	events, evTotal, err := svc.ListEvents(ctx, sid, 1, 200, 0)
 	if err != nil {
 		t.Fatalf("取事件日志失败：%v", err)
 	}
@@ -189,7 +189,7 @@ func TestAISessionFoldPlanRefusesShortHistory(t *testing.T) {
 	r := appendEvent(t, svc, aidto.AppendEventReq{
 		SessionKey: "fold-short", Kind: string(aienums.EventKindUser), Content: "只有一条", UserID: 1,
 	})
-	plan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: r.Session.ID})
+	plan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: r.Session.ID}, 0)
 	if err != nil {
 		t.Fatalf("折叠预览失败：%v", err)
 	}
@@ -247,7 +247,7 @@ func TestAISessionConcurrentAppendKeepsSeqUnique(t *testing.T) {
 			t.Fatalf("缺少序号 %d（已得 %v）", want, seen)
 		}
 	}
-	detail, err := svc.GetSession(ctx, sid)
+	detail, err := svc.GetSession(ctx, sid, 0)
 	if err != nil {
 		t.Fatalf("取会话失败：%v", err)
 	}

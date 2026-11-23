@@ -47,6 +47,16 @@ type RoleUpdateReq struct {
 	Remark    string `json:"remark" form:"remark" binding:"omitempty,max=200" validate:"omitempty,max=200"`
 }
 
+// RoleFormReq 是角色新建 / 编辑页的共用表单：ID 为 0 时新建；更新不使用 role_code。
+type RoleFormReq struct {
+	ID        uint64 `form:"id"`
+	RoleCode  string `form:"role_code" binding:"max=50" validate:"max=50"`
+	RoleName  string `form:"role_name" binding:"required,max=100" validate:"required,max=100"`
+	Status    int    `form:"status"`
+	SortOrder int    `form:"sort_order"`
+	Remark    string `form:"remark" binding:"omitempty,max=200" validate:"omitempty,max=200"`
+}
+
 type RoleDeleteReq struct {
 	ID  uint64   `json:"id" form:"id"`
 	IDs []uint64 `json:"ids" form:"ids"`

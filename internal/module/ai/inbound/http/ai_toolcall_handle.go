@@ -28,7 +28,7 @@ func (h *ToolCallAuditHandle) List(c *gin.Context) {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), userID(c), toolCallQueryOf(req), req.Page, req.Size)
+	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), 0, toolCallQueryOf(req), req.Page, req.Size)
 	if err != nil {
 		aiErrExit(c, err)
 		return

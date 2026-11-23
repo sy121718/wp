@@ -1,10 +1,11 @@
 {* admin/order_carriers.html — 承运商配置（迁移 624，S3）
 
-   承运商是「配一次长期不动」的主数据：卡片列表 + 新建/编辑抽屉。
+   承运商是「配一次长期不动」的主数据：列表 + 独立的新建 / 编辑页。
    停用（status = disabled）而不是删除 —— 历史发货单上的 carrier_id 还指着它，
    删掉会让「这单是哪家送的」变成一条悬空外键。
 
-   写动作是标准 HTMX 表单：/api/order/carrier/{create,update}；成功后整页刷新（data-write-reload）。
+   新建 / 编辑走页面写入口 /admin/order-carriers/{create,update}；列表内的停用 / 启用
+   仍直接用 /api/order/carrier/update，成功后整页刷新（data-write-reload）。
    跟踪页模板里只允许 {tracking_no} 一个占位符 —— 别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
@@ -20,16 +21,10 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("admin.order.carriers.title", "承运商")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.order.carriers.hint", "发货表单从这里选承运商。停用而不是删除：历史发货单仍显示当时的承运商名称快照。跟踪页模板只认 {tracking_no} 占位符。")}}</span>
-                </span>
-            </div>
-            <p class="page-sub">{{t("admin.order.carriers.sub", "运单号由承运商提供；跟踪页模板留空表示这家没有公开跟踪页（自营配送常见）。")}}</p>
+                            </div>
         </div>
         <div class="page-actions">
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-carrier-create"
-                    data-drawer-title="{{t("admin.order.carriers.create", "新建承运商")}}">＋ {{t("admin.order.carriers.create", "新建承运商")}}</button>
+            <a class="btn btn-primary" href="/admin/order-carriers/new?project={{selectedProject}}">＋ {{t("admin.order.carriers.create", "新建承运商")}}</a>
             {{if len(.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/order-carriers">
                 <label class="sr-only" for="carrier-project">{{t("admin.common.field.project", "站点工程")}}</label>
@@ -69,15 +64,13 @@
             <tbody>
             {{if len(carriers) == 0}}
             <tr><td colspan="6" class="cell-wrap">
-                {{include "../partials/empty_state.html" map(
-                    "title", t("admin.order.carriers.emptyHeading", "还没有承运商"),
-                    "desc", t("admin.order.carriers.emptyDesc", "发货时可以只填运单号不选承运商（自营配送 / 客户自提）；要按承运商统计与展示跟踪页时再建。"))}}
+                {{include "../partials/empty_state.html" map("title", t("admin.order.carriers.emptyHeading", "还没有承运商"))}}
             </td></tr>
             {{else}}
             {{range _, c := carriers}}
             <tr>
                 <td data-label="{{t("admin.order.carriers.col.name", "名称")}}">
-                    <button type="button" class="row-title-link" data-drawer-open="#tpl-carrier-edit-{{c.ID}}" data-drawer-title="{{t("admin.common.action.edit", "编辑")}}">{{c.Name}}</button>
+                    <a class="row-title-link" href="/admin/order-carriers/edit?project={{selectedProject}}&amp;id={{c.ID}}">{{c.Name}}</a>
                 </td>
                 <td data-label="{{t("admin.order.carriers.col.code", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{t("admin.order.carriers.col.status", "状态")}}">
@@ -87,7 +80,7 @@
                 <td data-label="{{t("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("admin.order.carriers.col.sort", "排序")}}">{{c.Sort}}</td>
                 <td class="col-actions" data-label="{{t("admin.common.col.actions", "操作")}}">
-                    <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-carrier-edit-{{c.ID}}" data-drawer-title="{{t("admin.common.action.edit", "编辑")}}">{{t("admin.common.action.edit", "编辑")}}</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/order-carriers/edit?project={{selectedProject}}&amp;id={{c.ID}}">{{t("admin.common.action.edit", "编辑")}}</a>
                     {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
                     <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
                         {{if c.Status == "disabled"}}{{t("admin.order.carriers.enable", "启用")}}{{else}}{{t("admin.order.carriers.disable", "停用")}}{{end}}
@@ -101,7 +94,7 @@
         </div>
     </section>
 
-    {* 写结果区：失败信息落在表单自己的错误区里，成功后整页刷新。 *}
+    {* 列表内停用 / 启用的结果区；实体表单在独立页，失败信息落在各自表单里。 *}
     <div id="carrier-write-result" role="status"></div>
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
@@ -115,76 +108,6 @@
         <input type="hidden" name="id" value="{{c.ID}}">
         <input type="hidden" name="status" value="{{if c.Status == "disabled"}}active{{else}}disabled{{end}}">
     </form>
-    {{end}}
-
-    {* ===== 新建承运商（抽屉） ===== *}
-    <template id="tpl-carrier-create">
-        <form data-write hx-post="/api/order/carrier/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <div data-write-result role="status" class="form-error"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.order.carriers.col.code", "代码")}}</label>
-                <input type="text" class="form-input" name="code" required maxlength="32" autocomplete="off"
-                       placeholder="{{t("admin.order.carriers.codePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.order.carriers.col.name", "名称")}}</label>
-                <input type="text" class="form-input" name="name" required maxlength="64" autocomplete="off"
-                       placeholder="{{t("admin.order.carriers.namePh", "如 顺丰速运")}}">
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{t("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}</label>
-                <input type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" autocomplete="off"
-                       placeholder="{{t("admin.order.carriers.trackingUrlPh", "如 https://example.com/track?no={tracking_no}")}}">
-                <p class="hint">{{t("admin.order.carriers.trackingUrlHint", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{t("admin.order.carriers.col.sort", "排序")}}</label>
-                <input type="number" class="form-input" name="sort" value="0" inputmode="numeric" step="1">
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.common.action.save", "保存")}}</button>
-            </div>
-        </form>
-    </template>
-
-    {* ===== 编辑承运商（每个一张抽屉模板：字段要回填） ===== *}
-    {{range _, c := carriers}}
-    <template id="tpl-carrier-edit-{{c.ID}}">
-        <form data-write hx-post="/api/order/carrier/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <div data-write-result role="status" class="form-error"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{c.ID}}">
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.order.carriers.col.code", "代码")}}</label>
-                <input type="text" class="form-input" name="code" value="{{c.Code}}" required maxlength="32" autocomplete="off">
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{t("admin.order.carriers.col.name", "名称")}}</label>
-                <input type="text" class="form-input" name="name" value="{{c.Name}}" required maxlength="64" autocomplete="off">
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{t("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}</label>
-                <input type="text" class="form-input" name="trackingUrlTemplate" value="{{c.TrackingURLTemplate}}" maxlength="256" autocomplete="off">
-                <p class="hint">{{t("admin.order.carriers.trackingUrlHint", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{t("admin.order.carriers.col.sort", "排序")}}</label>
-                <input type="number" class="form-input" name="sort" value="{{c.Sort}}" inputmode="numeric" step="1">
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("admin.common.action.cancel", "取消")}}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.common.action.save", "保存")}}</button>
-            </div>
-        </form>
-    </template>
     {{end}}
     {{end}}
 </div>

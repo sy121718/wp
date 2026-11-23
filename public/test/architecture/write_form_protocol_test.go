@@ -60,7 +60,7 @@ func TestWriteBaseEntryGuardsOnUrl(t *testing.T) {
 	if !strings.Contains(src, "data-write'") && !strings.Contains(src, "data-write\"") {
 		t.Fatal("write-base.js 不再按 data-write 认领标记判断写表单 —— 会误接管普通筛选/搜索表单")
 	}
-	if !strings.Contains(src, "document.addEventListener('submit'") {
+	if !strings.Contains(src, `document.addEventListener("submit"`) && !strings.Contains(src, "document.addEventListener('submit'") {
 		t.Fatal("write-base.js 缺少 submit 拦截入口：预览态与未认领表单将发出真实请求")
 	}
 }

@@ -307,7 +307,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
     background: #fff;
 }
 
-
 /* ===== 调拨单：凭证附件字段 + 建单明细行（admin/inventory/inventory_transfers.html）
 
    两个控件都是「一行一条事实」的紧凑布局：凭证是缩略图 + 文件名，
@@ -476,8 +475,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 /* 商品属性编辑：可见控件沿用表单基座，行布局在窄屏自动换列。 */
-.attr-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-.attr-switch input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--sky-c-primary, #3d444f); }
 .attr-values, [data-attribute-value-list] { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .attr-value-row {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 90px 96px 72px;
@@ -551,7 +548,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .theme-color-grid input[type=color] { width: 100%; height: 40px; padding: 2px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; background: var(--sky-c-surface, #fff); cursor: pointer; }
 .theme-actions { margin-top: 16px; }
 .theme-form h3 { margin: 16px 0 10px; font-size: 14px; }
-
 
 /* ==========================================================================
    右侧抽屉（data-drawer）：新建/编辑表单容器，admin.js 驱动。
@@ -995,56 +991,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 }
 .page-head .page-context .form-select, .page-head .page-context .wbs { width: min(100%, 240px); }
 
-/* ── 2. 领域说明：默认 0 高度，悬浮 / 聚焦展开 ──────────────────────────
-   说明文字承载的是「这个功能怎么设计的」（需求语言），日常操作不需要它占版面。
-   纯 CSS 可用的最简形态：<span class="help"><button class="help-btn">?</button><span class="help-pop">…</span></span>
-   键盘：Tab 聚焦按钮即展开；触屏：点按按钮（获得焦点）即展开；Esc / 外点关闭由 admin.js 增强。 */
-.help { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
-.help-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 16px; height: 16px; padding: 0; flex: none;
-    font-family: inherit; font-size: 11px; line-height: 1; font-weight: 600;
-    color: var(--sky-c-text-mute, #6b7280);
-    background: var(--sky-c-bg-soft, #f4f5f6);
-    border: 1px solid var(--sky-c-border-strong, #d1d5db); border-radius: 50%;
-    cursor: help;
-    transition: background var(--tr-fast), color var(--tr-fast), border-color var(--tr-fast);
-}
-.help-pop {
-    position: absolute; z-index: 50; top: calc(100% + 8px); left: 0;
-    display: none;
-    width: max-content; max-width: min(86vw, 440px);
-    padding: var(--ui-sp-md) var(--ui-sp-lg);
-    font-size: 13px; line-height: 1.75; font-weight: 400; text-align: left;
-    color: var(--sky-c-text-secondary, #4b5563);
-    background: var(--sky-c-surface, #fff);
-    border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: var(--ui-r-md);
-    box-shadow: var(--shadow-md);
-    white-space: normal;
-}
-.help-pop code {
-    padding: 1px 4px; font-size: 12px; border-radius: var(--r-xs);
-    background: var(--sky-c-bg-soft, #f4f5f6); color: var(--sky-c-text, #1a1d21);
-}
-.help-pop strong { color: var(--sky-c-text, #1a1d21); font-weight: 600; }
-.help:focus-within .help-pop, .help[data-open] .help-pop { display: block; }
-@media (hover: hover) {
-    .help:hover .help-pop { display: block; }
-}
-/* 靠右边缘的说明往左展开，避免越出视口（页面在 .help 上标 data-align="end"）。 */
-.help[data-align="end"] .help-pop { left: auto; right: 0; }
-@media (hover: hover) {
-    .help-btn:hover { color: var(--sky-c-text, #1a1d21); border-color: var(--sky-c-primary-soft, #5b6572); }
-}
-.help-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
-.help-btn:active { background: var(--sky-c-bg-active, #e4e4e4); }
-/* 触屏：hover 不成立，靠点按聚焦 —— 点按钮展开后，点页面别处任一控件即失焦收起。 */
-@media (hover: none) {
-    .help-btn { width: 22px; height: 22px; font-size: 12px; }
-}
-
-/* 说明文字的「收进行内」形态：标签旁边跟一个 ? ，正文不再另起一段。 */
+/* 标签行：标签与行内附属元素同一行，正文不另起一段。 */
 .field-label-row { display: flex; align-items: center; gap: var(--ui-sp-xs); min-width: 0; }
 .field-label-row > label { margin: 0; }
 
@@ -1060,6 +1007,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 @media (min-width: 1320px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .form-grid > .form-field { margin-bottom: 0; }
 .form-grid .form-field--wide { grid-column: 1 / -1; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-sp-xs); }
 
 /* hint 自身：贴在同一字段下方时留出与输入框的呼吸，不再 margin:0 紧贴。 */
 .form-field > .hint, .form-field > .form-hint { line-height: 1.6; }
@@ -1112,7 +1060,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     padding: var(--ui-sp-xxl, 32px) var(--ui-sp-lg, 16px); text-align: center;
 }
 .empty-state .empty-title { margin: 0; font-size: 14px; font-weight: 500; color: var(--sky-c-text-secondary, #4b5563); }
-.empty-state .empty-desc { margin: 0; max-width: 46ch; font-size: 13px; line-height: 1.6; color: var(--sky-c-text-mute, #6b7280); }
 .empty-state .empty-actions { display: flex; flex-wrap: wrap; gap: var(--ui-sp-sm); justify-content: center; margin-top: var(--ui-sp-xs); }
 /* 作者组件样式会覆盖 UA 的 hidden 默认值；仅在 SEO 结果区恢复隐藏语义。 */
 [data-seo-audit-scope] [hidden] { display: none; }
@@ -1236,6 +1183,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .card.stat-card { overflow: visible; }
 /* 标签 + ? 按钮同排：说明按钮跟着标题走，不单独占一格。 */
 .card.stat-card .stat-label { display: flex; align-items: center; gap: var(--ui-sp-xs); }
+
 /* 三格 KPI（仪表盘）：auto-fit 在中等宽度下会排成 2+1 —— 最后一张孤零零占一整行，
    看起来像「多出来的一张」而不是「第二行的第一张」。
    只作用于显式加了类的网格，其它页面的 .stat-grid 不受影响；
@@ -1256,7 +1204,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     line-height: 1.2; letter-spacing: -0.02em; color: var(--sky-c-text, #1a1d21);
 }
 .stat-note { margin-top: 2px; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
-
 
 /* ── 11.1 概览页的并排块与趋势图 ──────────────────────────────────────
    两个并排块在窄屏落成上下两屏（minmax 的下界给足，不靠媒体查询）；
@@ -1356,7 +1303,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     transition: opacity 0.28s ease, max-height 0.38s ease;
 }
 
-
 /* ── 11.2 时间筛选条（admin/partials/date_filter.html）─────────────────
    后台所有「按时间筛」的页面共用这一条：一个区间触发器（ui/daterange.js 接管）
    + 提交键 + 可选的区间回显。触发器显示「起 至 止」，点了展开双月日历与快捷列。
@@ -1452,6 +1398,221 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     color: var(--sky-c-text, #1a1d21);
 }
 
+/* ── 13.0 列表卡标题行：左列表名、右动作与工具 ───────────────────────
+   列表卡的职责只有一件：把这批数据摆出来。页面动作（新增 / 批量 / 导出）
+   与统一工具栏（切换视图 / 字段显示 / 刷新）都在同一行，不再散在页头或筛选栏里。 */
+.list-card-head { flex-wrap: wrap; gap: var(--ui-sp-sm) var(--ui-sp-md); }
+.list-card-head .card-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.list-card-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-sm);
+    margin-left: auto;
+}
+.list-card-tools {
+    position: relative;
+    display: flex; align-items: center; gap: 2px;
+    padding-left: var(--ui-sp-sm);
+    border-left: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.list-tool-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 8px;
+    font: inherit; font-size: 13px;
+    color: var(--sky-c-text-secondary, #4b5563);
+    background: transparent; border: 0; border-radius: var(--ui-r-md);
+    cursor: pointer;
+}
+.list-tool-btn svg { width: 16px; height: 16px; flex: none; }
+.list-tool-label { display: none; }
+@media (min-width: 960px) {
+    .list-tool-label { display: inline; }
+}
+.list-tool-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+@media (hover: hover) {
+    .list-tool-btn:hover { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+}
+.list-columns-pop {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 20;
+    display: flex; flex-direction: column; gap: 2px;
+    min-width: 180px; max-height: 60vh; overflow: auto;
+    padding: 8px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-lg);
+    box-shadow: var(--ui-shadow-md);
+}
+.list-columns-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: var(--ui-r-sm);
+    font-size: 13px; cursor: pointer;
+}
+.list-columns-item input { width: 15px; height: 15px; margin: 0; accent-color: var(--sky-c-primary, #3d444f); }
+@media (hover: hover) {
+    .list-columns-item:hover { background: var(--sky-c-bg-hover, #ececec); }
+}
+[data-list-view-table] .is-col-hidden { display: none !important; }
+
+/* 筛选卡与列表卡分开：筛选是条件，列表是结果，两块各占一张卡。 */
+.filter-card { padding: 0; }
+.filter-card .filter-bar { border: 0; }
+
+/* 一页多列表：主列表展开，次级列表卡收进折叠区，默认只看主任务。 */
+.secondary-list-fold > summary {
+    padding: var(--ui-sp-md) var(--ui-sp-lg);
+    border: 0;
+    cursor: pointer;
+}
+.secondary-list-fold > summary .fold-title { font-size: 14px; font-weight: 600; }
+.secondary-list-fold > .fold-body { padding: 0; }
+.secondary-list-fold .list-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.secondary-list-fold .list-card > .card-header { padding-left: var(--ui-sp-lg); padding-right: var(--ui-sp-lg); }
+
+/* 手机筛选抽屉：手机首屏不占筛选高度，点列表标题行的「筛选」再打开。
+   抽屉只装原筛选条（DOM 移动，不克隆），表单值与提交地址不变。 */
+button.list-filter-toggle { display: none; }
+.mobile-filter-scrim {
+    position: fixed; inset: 0; z-index: 70;
+    background: rgba(15, 23, 42, .45);
+}
+.mobile-filter-scrim[hidden] { display: none; }
+.mobile-filter-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 71;
+    display: flex; flex-direction: column;
+    width: min(92vw, 380px);
+    background: var(--sky-c-surface, #fff);
+    box-shadow: var(--ui-shadow-lg);
+}
+.mobile-filter-drawer[hidden] { display: none; }
+.mobile-filter-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-md) var(--ui-sp-lg);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    font-weight: 600;
+}
+.mobile-filter-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--ui-sp-lg); }
+.mobile-filter-body .filter-bar { display: block; padding: 0; border: 0; }
+.mobile-filter-body .filter-fields,
+.mobile-filter-body .filter-row { display: flex; flex-direction: column; gap: var(--ui-sp-md); }
+.mobile-filter-body .filter-field { flex: 1 1 auto; width: 100%; }
+.mobile-filter-body .filter-field .form-select,
+.mobile-filter-body .filter-field .form-input,
+.mobile-filter-body .filter-field .wbs,
+.mobile-filter-body .filter-field .form-input.filter-search { width: 100%; }
+body.mobile-filter-open { overflow: hidden; }
+
+@media (max-width: 720px) {
+    body.mobile-filter-ready .filter-card { display: none; }
+    button.list-filter-toggle { display: inline-flex; }
+}
+
+/* ── 13.1 列表 / 卡片视图 ─────────────────────────────────────────────
+   同一张列表表在卡片态只换显示形态，不改 DOM、不请求第二份数据：
+   thead 隐藏，tbody 变网格，tr 变卡片，td 用 data-label 回显列名。
+   卡片态由 html 上的 admin-list-view-cards 打开；手机首屏由 layout 的内联
+   脚本在绘制前定好默认值，避免先闪表格再跳卡片。 */
+
+html.admin-list-view-cards .list-card .table-wrap:has(> table[data-list-view-table]) {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] {
+    display: block; width: 100%; min-width: 0;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] thead { display: none; }
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 340px));
+    justify-content: start;
+    gap: var(--ui-sp-md);
+    padding: var(--ui-sp-md) var(--ui-sp-lg);
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0; padding: var(--ui-sp-md);
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-lg);
+    box-shadow: var(--ui-shadow-sm);
+}
+@media (hover: hover) {
+    html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:hover {
+        background: var(--sky-c-surface, #fff);
+        border-color: var(--sky-c-primary, #2563eb);
+    }
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td {
+    display: block;
+    width: auto; padding: 4px 0;
+    background: transparent;
+    border: 0;
+    white-space: normal;
+    text-align: start;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px; line-height: 1.5;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-label=""]::before { content: none; }
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td > .badge { justify-self: start; }
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-list-view-title] {
+    display: block;
+    padding: 0 24px var(--ui-sp-sm) 0;
+    font-size: 15px; font-weight: 600; line-height: 1.4;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td[data-list-view-title]::before { content: none; }
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-check {
+    position: absolute; top: var(--ui-sp-md); right: var(--ui-sp-md);
+    display: block; width: auto; padding: 0;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-check::before { content: none; }
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-actions {
+    position: static;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-sp-xs);
+    width: auto; margin-top: var(--ui-sp-sm); padding-top: var(--ui-sp-sm);
+    background: transparent;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    box-shadow: none;
+    text-align: start;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody td.col-actions::before { content: none; }
+/* 空态 / 分组行（colspan）整行占满，不套卡片外观。 */
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) {
+    display: block; grid-column: 1 / -1;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) td {
+    display: block; text-align: center;
+}
+html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(> td[colspan]) td::before { content: none; }
+.list-view-loader {
+    display: flex; justify-content: center;
+    padding: var(--ui-sp-lg);
+    font-size: 13px; color: var(--sky-c-text-mute, #6b7280);
+}
+.list-view-loader[hidden] { display: none; }
+.list-card.is-infinite > .pagination { display: none; }
+
+@media (max-width: 720px) {
+    html.admin-list-view-cards .list-card table[data-list-view-table] tbody {
+        grid-template-columns: 1fr;
+        padding: var(--ui-sp-sm);
+    }
+}
+
 /* ── 14. 表格里的父实体分组行 ──────────────────────────────────────────
    一张表按父实体分段时（如「变体」表按商品分组、明细表按单据分组），
    段首行是合并整行的标题行。选择器用 td[colspan] —— 分组行必须合并整行，
@@ -1490,7 +1651,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .section-fold.card > summary { padding: var(--ui-sp-lg) clamp(16px, 2vw, 24px); }
 .section-fold.card > .fold-body { padding: 0 clamp(16px, 2vw, 24px) var(--ui-sp-lg); }
 @media (hover: hover) { .section-fold > summary:hover { background: var(--sky-c-bg-hover, #ececec); } }
-
 
 /* ── 15. 菜单项悬浮面板预览（超级菜单）──────────────────────────────────
    编辑抽屉里的「预览面板」：iframe 指向块预览端点（/workbench/block/preview）。
@@ -1575,7 +1735,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    所以这里既不需要嵌套结构，也不需要层级连线定位。
    ========================================================================== */
 .perm-intro { margin: 6px 0 10px; font-size: 13px; line-height: 1.6; color: var(--sky-c-text-mute, #6b7280); }
-.perm-hint { margin: 8px 0 0; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
 /* 工具行：搜索框 + 四个批量动作 + 勾选计数。它随内容滚动（贴底的是下面那条动作条），
    所以搜索框允许换行到第二行，窄屏下工具按钮自动折行而不是把搜索框挤没。 */
 .perm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1684,33 +1843,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    文章编辑页（/admin/articles/edit）—— 保存动作条贴底
    ========================================================================== */
 
-/* 保存卡粘在视口底部：正文卡里的富文本编辑器已有高度上限（见 static/css/rich-editor.css），
-   但页面再长一截，用户仍可能在写完后滚几屏才够得到「保存」—— 这一条让保存全程可见，
-   滚到表单末尾自然回落原位。
-   为什么粘「保存卡」而不是粘它里面的 .action-row：sticky 元素被限制在**包含块**内，
-   .action-row 的包含块就是那张只有一个按钮高的卡片，它最多浮动几十像素，等于没粘；
-   卡片的包含块是整张表单（正文 + SEO + 保存三段），粘住才真的起作用。
-   前提：该卡片是 .card.card-body，基座给了 overflow: visible（ui.css）—— 改成 hidden 会让
-   sticky 立刻失效（滚动容器之外的裁剪会把它按住）。 */
-.article-edit-page .article-save-card {
-    position: sticky;
-    bottom: 0;
-    /* 浮层背景来自卡片自身（--sky-c-surface，不透明），不会透出下层正文；
-       z-index 让它在滚动中压过上方字段，但不越过抽屉 / 弹层（那些是更高的层）。 */
-    z-index: 5;
-}
-
-/* 第二个前提：内容区自己不能是滚动容器。
-   基座给 .admin-content 写了 overflow-y: auto，而它的高度随内容（clientH === scrollH，
-   实际从不滚动）—— 对 sticky 来说它却是「最近的滚动祖先」：保存条被粘在一个不滚动的盒子里，
-   观感上完全没粘住（实测滚到文档中部，按钮仍在视口下方约 300px；把这条 overflow 关掉后
-   立刻贴住视口底）。本页把溢出改为可见，让参考滚动容器回到文档；
-   :has 把范围限定在文章编辑页，其余后台页面照旧（它们确实靠内容区裁剪浮层）。 */
-.admin-content:has(> .article-edit-page) {
-    overflow-y: visible;
-}
-
-
 /* ==========================================================================
    主题设置页（长表单 · 52 字段）：保存条吸底
    --------------------------------------------------------------------------
@@ -1741,7 +1873,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .admin-content:has(> .theme-settings-page) {
     overflow-y: visible;
 }
-
 
 /* 菜单绑定权限点（控件锚点 static/js/ui/perm-picker.js）。
    与 .perm-tree 同一个抽屉里可能同屏出现（角色分权抽屉 vs 菜单编辑抽屉，目前不同页），
@@ -1804,14 +1935,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .perm-drawer .data-table td code { word-break: break-all; }
 .perm-drawer .data-table th:first-child, .perm-drawer .data-table td:first-child { width: 60%; }
 
-/* 文章编辑页的正文折叠（article_edit.html 的 .article-body-fold）。
-   只补交互细节：summary 自带键盘与触屏语义，缺的是「看起来可点」与一个方向指示。
-   默认展开（模板上是 <details open>）—— 折叠是给写长文时腾地方用的，不是默认收起。 */
-.article-body-fold > summary { cursor: pointer; -webkit-user-select: none; user-select: none; display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; font-weight: 600; }
-.article-body-fold > summary::-webkit-details-marker { display: none; }
-.article-body-fold > summary::after { margin-left: auto; }
-.article-body-fold[open] > summary { margin-bottom: .75rem; }
-
 /* 商品编辑页两栏（左表单 + 右详情页预览）。
    窄屏落成单列：右栏预览在手机上是「表单之后的一大块」，而不是被挤成一条缝。 */
 
@@ -1846,26 +1969,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     .preview-zoom, .preview-zoom::backdrop { transition: none; animation: none; }
 }
 
-/* 编辑页两栏（文章 / 商品同构）：左编辑 + 右详情页预览。
-   右列给 35% 而不是固定像素：预览是按真实桌面视口（1440）渲染再等比缩小，
-   栏越宽缩放比越大、字越清楚；固定 400px 时缩略只有 0.27，看不清任何东西。 */
-.article-edit-panes,
-.product-edit-panes { display: grid; grid-template-columns: minmax(0, 1fr) 35%; gap: 16px; align-items: start; }
-.article-edit-panes > .article-edit-side,
-.product-edit-aside { position: sticky; top: 16px; }
-
-/* 窄屏落单列：右栏预览在窄屏是「表单之后的一大块」，而不是被挤成一条缝。
-   1100px 是断点 —— 再窄时 35% 只剩不到 390px，预览回到「看不清」的状态。
-   单列也要写 minmax(0, 1fr)：1fr 的下限是 auto，会被列内最宽的那块内容
-   （富文本工具条 / 媒体网格）顶开 —— 实测窄屏下算出 1474px 的列宽，
-   整列伸出视口，右半边的输入框看不见、也没有横向滚动条可滚（单列网格的通病，不止这一处）。 */
-@media (max-width: 1100px) {
-    .article-edit-panes,
-    .product-edit-panes { grid-template-columns: minmax(0, 1fr); }
-    .article-edit-panes > .article-edit-side,
-    .product-edit-aside { position: static; }
-}
-
 /* 成对字段并排（同一表单里别处满行时，一对短文本各占半栏比「半截」清楚）。
    窄屏落单列 —— 半栏在手机上放不下一个可用的输入框。
    单列同样是 minmax(0, 1fr)：与上面两栏同一判据（1fr 的下限 auto 会被内容顶开）。 */
@@ -1894,15 +1997,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* 图集头部行：标题 + 右上角的主色「添加图片」。 */
 .media-gallery-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 
-/* 商品编辑页的次要区块折叠（属性引用 / 分类与品牌 / 标签）。
-   主字段（名称 / 描述 / 主图 / 图集 / 价格）保持展开 —— 那是天天改的东西；
-   这三块是选配，默认收起后整页短一大截。 */
-.edit-fold { border-top: 1px solid var(--border, #d0d7de); padding-top: 12px; margin-top: 12px; }
-.edit-fold > summary { cursor: pointer; -webkit-user-select: none; user-select: none; display: flex; align-items: center; gap: .5rem; font-weight: 600; }
-.edit-fold > summary::-webkit-details-marker { display: none; }
-.edit-fold > summary::after { margin-left: auto; }
-.edit-fold[open] > summary { margin-bottom: .75rem; }
-
 /* AI 供应商卡片（templates/admin/ai/provider_card.html + provider_models.html）。
    <details class="card ai-provider"> 的头部借 .card-header 的 16/24 内边距；
    卡体与「模型目录」是这张卡内部的两个分区，内边距由本段提供 ——
@@ -1926,7 +2020,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* AI 管理主页的两个标签（templates/admin/ai/sessions.html）：会话看板 + 模型配置。
    标签本体走基座 .tabs，这里只补面板与标签条之间的间距 ——
    .tab-panel 在基座里只有 min-width: 0，没有内边距。 */
-.ai-tabs > .tab-panel { padding-top: var(--ui-sp-lg); }
 /* 标签内的工具行（标题 + 主行动）。刻意不用 .card-header：这里没有卡片边框，
    借 .card-header 会白白多出 16/24 的内边距和一条悬空的分隔线。 */
 .ai-tab-toolbar {
@@ -1983,10 +2076,18 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     max-width: min(48vw, 260px);
 }
 .chart-trend-legend-value { color: var(--sky-c-text-muted, #6b7280); flex: none; }
+/* 图例项可点：跳到会话列表并带上这条序列的供应商 / 模型与时间窗。 */
+.chart-trend-legend-link {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+    color: inherit; text-decoration: none;
+}
+.chart-trend-legend-link:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+@media (hover: hover) {
+    .chart-trend-legend-link:hover .chart-trend-legend-label { text-decoration: underline; }
+}
 /* 图例末尾的口径说明（「新客 = 首单落在本自然月」这类）：与其它图例项同一行，
    但它是解释而不是一条线，所以用灰调、不占线名那套省略号宽度上限。 */
 .chart-trend-legend-note { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
-
 
 /* 行内悬浮明细卡（templates/static/js/ui/hovercard.js）。
    卡片挂在 body 下的 fixed 图层里，**不能**用 absolute：列表包在 .table-scroll
@@ -2404,14 +2505,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     font-weight: 700;
     white-space: nowrap;
 }
-.stack.dash-page .dash-ai-hint {
-    font-size: 12px;
-    color: var(--dash-muted);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 .stack.dash-page .dash-ai-more { margin-left: auto; font-size: 12px; }
 .stack.dash-page .dash-ai-dismiss { font-size: 12px; }
 /* 概览页三个页头操作的字号必须一致（13px 是其它页的默认值，这一页统一收 12px）。 */
@@ -2741,7 +2834,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .is-up { color: var(--sky-c-success); font-variant-numeric: tabular-nums; }
 .is-down { color: var(--sky-c-danger); font-variant-numeric: tabular-nums; }
 
-
 /* 卡片标题旁的次要说明（与 .card-title 同一行，弱化显示）。
    名字不叫 text-mute：那个类在本仓不存在，而「弱化文字」的语义属于卡片头部这一处。 */
 .card-sub {
@@ -2751,3 +2843,40 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     color: var(--sky-c-text-mute);
 }
 
+/* AI 访问令牌：权限点默认折叠并按模块网格排列，避免一屏铺满上百个勾选框。 */
+.scope-picker { margin: 2px 0 12px; }
+.scope-picker > summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
+.scope-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px 14px;
+    max-height: 260px;
+    overflow: auto;
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 8px;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+}
+.scope-option { display: flex; align-items: flex-start; gap: 6px; font-size: 0.75rem; line-height: 1.5; }
+.scope-option input { margin-top: 3px; }
+
+/* 列表行内的删除键默认只描边，悬停才填充红色：整屏红按钮会把正常的编辑操作淹掉。 */
+.data-table .col-actions .btn-danger {
+    background: transparent;
+    color: var(--sky-c-danger, #b34a4a);
+    border: 1px solid currentColor;
+}
+.data-table .col-actions .btn-danger:hover {
+    background: var(--sky-c-danger, #b34a4a);
+    color: #fff;
+    filter: none;
+}
+
+/* 筛选条里的轴标签（如“下单时间 / 注册时间”）不折行，避免被日期控件挤成两行。 */
+.filter-axis-label { white-space: nowrap; }
+
+/* AI 会话的六张指标卡在宽屏排成一行；窄屏仍按 auto-fit 自动落行。 */
+@media (min-width: 1200px) {
+    .stat-grid.stat-grid-six { grid-template-columns: repeat(6, 1fr); }
+}

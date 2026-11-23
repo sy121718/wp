@@ -16,8 +16,22 @@ type StartCampaignReq struct {
 	OperatorID uint64 `form:"-" json:"-"`
 }
 
+// MailCampaignAssignFormReq 是邮件活动分配表单：管理员与角色都可多选。
+type MailCampaignAssignFormReq struct {
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
+}
+
 type CampaignListReq struct {
 	Status   string
 	Page     int
 	PageSize int
+	// IDs 是页面可见范围过滤，只由服务端填充。
+	IDs []uint64
+}
+
+// MailCampaignAssignQueryReq 是邮件活动分配抽屉的查询参数。
+type MailCampaignAssignQueryReq struct {
+	RecordID string `form:"recordId"`
 }

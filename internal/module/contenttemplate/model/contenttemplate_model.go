@@ -101,28 +101,6 @@ type StructureRefRow struct {
 	DraftDocument json.RawMessage `gorm:"column:draft_document"`
 }
 
-func (m *Model) ListStructureBindingRows(ctx context.Context, projectID, templateID string) (rows []StructureRefRow, err error) {
-	if projectID == "" || templateID == "" {
-		return nil, nil
-	}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(tableNameContentTemplates).
-			Select("id, name, draft_document").
-			Where(`project_id = ? AND id <> ?
-				AND (draft_document->'settings'->'structure'->>'headerTemplateId' = ?
-				 OR draft_document->'settings'->'structure'->>'footerTemplateId' = ?
-				 OR (jsonb_typeof(draft_document->'settings'->'structure'->'slotTemplates') = 'object'
-				     AND EXISTS (SELECT 1 FROM jsonb_each_text(draft_document->'settings'->'structure'->'slotTemplates') AS kv(slot, tid)
-				                 WHERE kv.tid = ?)))`,
-				projectID, templateID, templateID, templateID, templateID).
-			Scan(&rows).Error
-	})
-	if err != nil {
-		return nil, err
-	}
-	return rows, nil
-}
-
 func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&TemplateEntity{})
 }
@@ -154,12 +132,18 @@ func (m *Model) Get(ctx context.Context, projectID, id string) (e *TemplateEntit
 	return &row, nil
 }
 
-func (m *Model) List(ctx context.Context, projectID, entityType string) (list []*TemplateEntity, err error) {
+func (m *Model) List(ctx context.Context, projectID, entityType string, ids []string) (list []*TemplateEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&TemplateEntity{}).Where("project_id = ?", projectID).
 			Order("is_default DESC, update_time DESC, id DESC")
 		if entityType != "" {
 			q = q.Where("entity_type = ?", entityType)
+		}
+		if ids != nil {
+			if len(ids) == 0 {
+				return nil
+			}
+			q = q.Where("id IN ?", ids)
 		}
 		return q.Find(&list).Error
 	})
@@ -215,20 +199,6 @@ func (m *Model) CreateWithVersion(ctx context.Context, e *TemplateEntity, v *Ver
 func (m *Model) SaveWithVersion(ctx context.Context, projectID string, v *VersionEntity, e *TemplateEntity) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return m.SaveWithVersionTx(ctx, tx, projectID, e.DraftVersion-1, v, e)
-	})
-}
-
-func (m *Model) DeleteWithHistory(ctx context.Context, projectID, id string) error {
-
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-
-		if err := tx.Table(tableNameContentTemplatePins).Where("template_id = ?", id).Delete(nil).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("template_id = ?", id).Delete(&VersionEntity{}).Error; err != nil {
-			return err
-		}
-		return tx.Where("id = ? AND project_id = ?", id, projectID).Delete(&TemplateEntity{}).Error
 	})
 }
 

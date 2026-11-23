@@ -36,7 +36,6 @@ func NewCommentPageHandle(svc commentcontract.CommentService,
 }
 
 type commentsPageData struct {
-	Menu            string
 	Projects        []projectdto.ProjectResp
 	SelectedProject string
 	Rows            []commentRow
@@ -75,7 +74,6 @@ func (h *commentPageHandle) CommentsPage(c *gin.Context) {
 	}
 	// 页面标题由模板 block 取词，后端不再预取。
 	data := &commentsPageData{
-		Menu:          "comment",
 		StatusOptions: commentStatusOptions(""),
 		FilterStatus:  strings.TrimSpace(req.Status),
 		FilterEntity:  strings.TrimSpace(req.EntityType),

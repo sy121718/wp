@@ -66,6 +66,11 @@ type AdminProfileResp struct {
 	Menus    []any  `json:"menus"`
 }
 
+// AdminProfilePageResp 是“我的资料”整页渲染的视图数据。
+type AdminProfilePageResp struct {
+	Profile *AdminProfileResp
+}
+
 type AdminEditResp struct {
 	ID uint64 `json:"id"`
 }
@@ -96,17 +101,4 @@ type AdminMenuListResp struct {
 
 type AdminMenuSaveResp struct {
 	UserID uint64 `json:"user_id"`
-}
-
-type AdminListByDeptIDResp struct {
-	Total int64           `json:"total"`
-	List  []DeptAdminItem `json:"list"`
-}
-
-type DeptAdminItem struct {
-	ID       uint64 `json:"id"`
-	Username string `json:"username"`
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Status   int    `json:"status"`
 }

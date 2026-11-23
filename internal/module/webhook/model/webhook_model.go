@@ -96,10 +96,6 @@ func (m *WebhookModel) GetDelivery(ctx context.Context, id uint64) (e *WebhookDe
 	return e, err
 }
 
-func (m *WebhookModel) UpdateDeliveryResult(ctx context.Context, id uint64, fields map[string]any) error {
-	return m.tx(ctx).Model(&WebhookDeliveryEntity{}).Where("id = ?", id).Updates(fields).Error
-}
-
 func (m *WebhookModel) ClaimDelivery(ctx context.Context, id uint64, lease time.Duration, at time.Time) (bool, error) {
 	at = at.Truncate(time.Microsecond)
 

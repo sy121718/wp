@@ -78,7 +78,7 @@ func waitBody(t *testing.T, bodies <-chan string) string {
 
 func listSessionEvents(t *testing.T, sess *aiservice.SessionService, id int64) []aidto.SessionEventItem {
 	t.Helper()
-	events, _, err := sess.ListEvents(context.Background(), id, 1, 100)
+	events, _, err := sess.ListEvents(context.Background(), id, 1, 100, 0)
 	if err != nil {
 		t.Fatalf("读事件失败：%v", err)
 	}

@@ -1,54 +1,65 @@
+{* 分类表单：新建页与编辑页共用。父级为空串由 product-category 对象提供器显式提交。 *}
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
 
-{{create := !isset(.Entity)}}
-{{entity := map("ID", "", "Name", "", "Slug", "", "ParentID", "", "Sort", 0, "Image", "", "Description", "")}}{{if !create}}{{entity = .Entity}}{{end}}
-<div data-category-form-host>
+{{cfCreate := !isset(.Entity)}}
+{{entity := map("ID", "", "Name", "", "Slug", "", "ParentID", "", "Sort", 0, "Image", "", "Description", "")}}{{if !cfCreate}}{{entity = .Entity}}{{end}}
+<form data-write id="category-form" hx-post="/api/product/category/{{if cfCreate}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-builder="product-category" class="form-stack">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    {{csrfValue := ""}}{{if isset(.CSRF)}}{{csrfValue = .CSRF}}{{end}}
+    <input type="hidden" name="csrf_token" value="{{csrfValue}}">
+    <input type="hidden" name="projectId" value="{{.Project}}">
+    {{if !cfCreate}}<input type="hidden" name="id" value="{{entity.ID}}">{{end}}
 
-
-    <form data-write hx-post="/api/product/category/{{if create}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-builder="product-category">
-        <div data-write-result></div>
-        <input type="hidden" name="projectId" value="{{.Project}}">
-        {{if !create}}<input type="hidden" name="id" value="{{entity.ID}}">{{end}}
-        <div class="form-inline">
-            <input aria-label="{{t("catNameLabel", "分类名称")}}" class="form-input" type="text" name="name" value="{{entity.Name}}" placeholder="{{t("catNameLabel", "分类名称")}}" required>
-            <input aria-label="{{t("catSlugLabel", "URL 段")}}" class="form-input" type="text" name="slug" value="{{entity.Slug}}" placeholder="{{t("catSlugLabel", "URL 段")}}" autocomplete="off">
-            {{parent := entity.ParentID}}
-            {{id := entity.ID}}
-            <div data-category-parent-picker data-category-project="{{.Project}}" data-category-empty="{{t("catParentEmpty", "没有匹配的分类")}}" data-category-failed="{{t("uiInternalErr", "系统内部错误，请稍后重试")}}">
-            <label for="category-parent-search-{{if create}}new{{else}}{{entity.ID}}{{end}}">{{t("catParentFind", "搜索父级分类")}}</label>
-
-            <input id="category-parent-search-{{if create}}new{{else}}{{entity.ID}}{{end}}" type="search" class="form-input" autocomplete="off"
-                   placeholder="{{t("catParentFindPh", "按名称搜索父级")}}"
-                   data-category-parent-search>
-            <select aria-label="{{t("catParent", "父级分类")}}" class="form-select" name="parentId" data-category-parent-select>
-                <option value="" {{if parent == ""}}selected{{end}}>{{t("catOptTopLevel", "（顶级分类）")}}</option>
-                {{parentPresent := parent == ""}}{{range _, o := .Categories}}{{if o.ID == parent}}{{parentPresent = true}}{{end}}{{if o.ID != id}}<option value="{{o.ID}}" {{if o.ID == parent}}selected{{end}}>{{repeat("　", o.Depth)}}{{o.Name}}</option>{{end}}{{end}}
-
-                {{if !parentPresent}}<option value="{{parent}}" selected>{{parent}}{{t("catParentScope", "（不属于本工程）")}}</option>{{end}}
-            </select>
-            <div data-category-parent-results role="status"></div>
-            </div>
-            <input aria-label="{{t("catSortPh", "排序")}}" class="form-input" type="number" name="sort" value="{{entity.Sort}}" inputmode="numeric" step="1">
-
-            {{imgValue := entity.Image}}
-            {{yield mediaField(field="image", key="cat", value=imgValue,
-                pickLabel=t("uiMediaPick", "媒体库"),
-                clearLabel=t("uiMediaClear", "清除"))}}
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="category-name">{{t("catNameLabel", "分类名称")}}</label>
+            <input class="form-input" id="category-name" type="text" name="name" value="{{entity.Name}}" placeholder="{{t("catNameLabel", "分类名称")}}" required>
         </div>
+        <div class="form-field">
+            <label class="form-label" for="category-slug">{{t("catSlugLabel", "URL 段")}}</label>
+            <input class="form-input" id="category-slug" type="text" name="slug" value="{{entity.Slug}}" placeholder="{{t("catSlugLabel", "URL 段")}}" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="category-sort">{{t("catSortPh", "排序")}}</label>
+            <input class="form-input" id="category-sort" type="number" name="sort" value="{{entity.Sort}}" inputmode="numeric" step="1">
+        </div>
+    </div>
 
-        <label class="form-label" for="rich-description-{{if create}}new{{else}}{{entity.ID}}{{end}}">{{t("catDesc", "分类描述")}}</label>
-        {{key := entity.ID}}{{if create}}{{key = "new"}}{{end}}
+    {{parent := entity.ParentID}}
+    {{id := entity.ID}}
+    <div class="form-field" data-category-parent-picker data-category-project="{{.Project}}" data-category-empty="{{t("catParentEmpty", "没有匹配的分类")}}" data-category-failed="{{t("uiInternalErr", "系统内部错误，请稍后重试")}}">
+        <label class="form-label" for="category-parent-search">{{t("catParentFind", "搜索父级分类")}}</label>
+        <input id="category-parent-search" type="search" class="form-input" autocomplete="off"
+               placeholder="{{t("catParentFindPh", "按名称搜索父级")}}" data-category-parent-search>
+        <select class="form-select" aria-label="{{t("catParent", "父级分类")}}" name="parentId" data-category-parent-select>
+            <option value="" {{if parent == ""}}selected{{end}}>{{t("catOptTopLevel", "（顶级分类）")}}</option>
+            {{parentPresent := parent == ""}}{{range _, o := .Categories}}{{if o.ID == parent}}{{parentPresent = true}}{{end}}{{if o.ID != id}}<option value="{{o.ID}}" {{if o.ID == parent}}selected{{end}}>{{repeat("　", o.Depth)}}{{o.Name}}</option>{{end}}{{end}}
+            {{if !parentPresent}}<option value="{{parent}}" selected>{{parent}}{{t("catParentScope", "（不属于本工程）")}}</option>{{end}}
+        </select>
+        <div data-category-parent-results role="status"></div>
+    </div>
+
+    <div class="form-field">
+        <label class="form-label" for="rich-description-cat">{{t("catDesc", "分类描述")}}</label>
+        {{key := entity.ID}}{{if cfCreate}}{{key = "new"}}{{end}}
         {{descValue := entity.Description}}
         {{yield richEditor(field="description", key=key, value=descValue)}}
+    </div>
 
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        <div class="action-row">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
-            <button type="submit" class="btn btn-primary" data-requires-js hidden>{{if create}}{{t("catNewSubmit", "新建分类")}}{{else}}{{t("catListSave", "保存分类")}}{{end}}</button>
-        </div>
-    </form>
-    {{if !create && isset(.["Buttons"]) && isset(.Buttons["product.category_seo_score"]) && .Buttons["product.category_seo_score"]}}
-    {{include "product_seo_form.html" map("Kind", "category", "ProjectID", .Project, "ID", entity.ID, "CSRF", .CSRF)}}
-    {{end}}
-</div>
+    <div class="form-field">
+        <label class="form-label">{{t("admin.product_categories.label.image", "分类图")}}</label>
+        {{imgValue := entity.Image}}
+        {{yield mediaField(field="image", key="cat", value=imgValue,
+            pickLabel=t("uiMediaPick", "媒体库"),
+            clearLabel=t("uiMediaClear", "清除"))}}
+    </div>
+
+    {{include "../partials/form_actions.html" map(
+        "form", "category-form",
+        "cancelHref", isset(.CancelHref) ? .CancelHref : "",
+        "cancelLabel", t("uiActCancel", "取消"),
+        "saveLabel", cfCreate ? t("catNewSubmit", "新建分类") : t("catListSave", "保存分类"),
+        "allowed", isset(.Allowed) ? .Allowed : false)}}
+</form>

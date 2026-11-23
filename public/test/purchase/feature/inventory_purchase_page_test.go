@@ -50,12 +50,17 @@ func newPurchasePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
 	})
 	handle := purchasehttp.NewPurchasePageHandle(f.purchase, f.stock, f.projects, f.catalog)
 	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
+	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
+	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
+	engine.GET("/admin/inventory/purchases/receipt", pageview.Slot(purchasehttp.PurchaseReceiptPageTemplate, pageview.RenderPage), handle.PurchaseReceiptPage)
+	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
 	engine.POST("/admin/inventory/purchases/create", pageview.HTMLFragment, handle.PurchaseCreate)
 	engine.POST("/admin/inventory/purchases/receipt", pageview.HTMLFragment, handle.PurchaseReceipt)
 	engine.POST("/admin/inventory/purchases/production", pageview.HTMLFragment, handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), pageHandle.InventoryPage)
+	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), pageHandle.InventoryMovementsPage)
 	return engine, f
 }
 
@@ -103,30 +108,30 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	}
 	body := rec.Body.String()
 
+	// 列表页只留筛选与浏览；新建 / 生产入库 / 登记入库各走独立路由。
 	for _, want := range []string{
-		"采购入库", "新建采购单",
-		"name=\"csrf_token\"",
-		"hx-post=\"/admin/inventory/purchases/create?",
-		"hx-post=\"/admin/inventory/purchases/production?",
-		"data-drawer-open=\"#tpl-purchase-create\"",
+		"采购入库", "新建采购单", "生产入库",
+		"href=\"/admin/inventory/purchases/new?",
+		"href=\"/admin/inventory/purchases/production?",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("采购入库页缺少 %s", want)
 		}
 	}
+	if strings.Contains(body, "data-drawer-open") {
+		t.Fatalf("列表页不该再挂抽屉")
+	}
 
 	invBody := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
-	for _, want := range []string{
-		"生产入库", "/admin/inventory/purchases",
-	} {
-		if !strings.Contains(invBody, want) {
-			t.Fatalf("库存页缺少「入库走单据」的边界提示 %s", want)
-		}
-	}
 	if strings.Contains(invBody, "hx-post=\"/admin/inventory/production\"") {
 		t.Fatalf("库存管理页不应再有内联的生产入库表单")
 	}
 
+	newPage := httptestGet(engine, "/admin/inventory/purchases/new?project="+f.projectID)
+	if newPage.Code != http.StatusOK {
+		t.Fatalf("采购单新建页应 200，实际 %d", newPage.Code)
+	}
+	body = newPage.Body.String()
 	if !strings.Contains(body, "name=\""+purchaseLineSkuField+"\"") {
 		t.Fatalf("新建采购单表单必须渲染出 handler 读取的 SKU 字段 %q", purchaseLineSkuField)
 	}
@@ -174,9 +179,9 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 		t.Fatalf("被拒绝的建单不应留下采购单：%v %+v", lerr, got)
 	}
 
-	rec = httptestGet(engine, "/admin/inventory/purchases?project="+f.projectID)
+	rec = httptestGet(engine, "/admin/inventory/purchases/receipt?project="+f.projectID+"&id="+order.ID)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hx-post=\"/admin/inventory/purchases/receipt?") {
-		t.Fatalf("有采购单后页面应渲染收货表单，实际 %d", rec.Code)
+		t.Fatalf("收货页应渲染收货表单，实际 %d", rec.Code)
 	}
 
 	receiptForm := url.Values{
@@ -216,7 +221,7 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 		t.Fatalf("生产入库应把手工成本价 3.5 写回 SKU，实际 %v", got)
 	}
 
-	rec = httptestGet(engine, "/admin/inventory?project="+f.projectID+"&sku="+url.QueryEscape(bare))
+	rec = httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&sku="+url.QueryEscape(bare))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("库存流水页应 200，实际 %d", rec.Code)
 	}
@@ -282,12 +287,18 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		}
 	}
 
-	fragRaw, ferr := os.ReadFile(purchaseAdminTemplatePath("purchase_create_form.html"))
-	if ferr != nil {
-		t.Fatalf("读采购新建片段模板失败: %v", ferr)
-	}
-	if got := strings.Count(string(tplRaw)+string(fragRaw), "name=\"csrf_token\""); got != 8 {
-		t.Fatalf("八个写表单各要带一处 csrf_token 隐藏域（建单 / 收货 / 生产入库 / 下单 / 标异常 / 解除异常 / 提前关单 / 取消），页面+片段里共有 %d 处", got)
+	// 写表单按页面分居：列表页零写表单；新建 1、收货 1、生产入库 1、详情动作 4。
+	for name, want := range map[string]int{
+		"purchases.html": 0, "purchase_new.html": 1, "purchase_receipt.html": 1,
+		"purchase_production.html": 1, "purchase_detail.html": 5,
+	} {
+		raw, rerr := os.ReadFile(purchaseAdminTemplatePath(name))
+		if rerr != nil {
+			t.Fatalf("读模板 %s 失败: %v", name, rerr)
+		}
+		if got := strings.Count(string(raw), "name=\"csrf_token\""); got != want {
+			t.Fatalf("%s 的 csrf_token 隐藏域数 = %d，期望 %d", name, got, want)
+		}
 	}
 	if got := strings.Count(string(tplRaw), "method=\"get\""); got != 2 {
 		t.Fatalf("工程切换 + 采购单筛选都用 GET，模板里有 %d 处", got)

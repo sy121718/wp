@@ -25,10 +25,14 @@ const (
 	ShipFormPageTemplate = "admin/order/order_ship_form.html"
 	// OrderCarriersPageTemplate 是承运商页模板。
 	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
+	// OrderCarrierFormPageTemplate 是承运商新建 / 编辑页模板。
+	OrderCarrierFormPageTemplate = "admin/order/order_carrier_form.html"
 
 	pendingShipPath   = "/admin/orders/pending-ship"
 	shipFormPath      = "/admin/orders/ship-form"
 	orderCarriersPath = "/admin/order-carriers"
+
+	carrierFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 // ------------------------------------------------------------ 发货数据接口
@@ -253,7 +257,6 @@ func (h *orderShipmentPageHandle) pendingShipView(c *gin.Context, query *orderdt
 		}
 	}
 	return &orderdto.PendingShipPageViewResp{
-		Menu:            "orders-pending-ship",
 		Projects:        projects,
 		SelectedProject: selected,
 		Rows:            rows,
@@ -295,7 +298,6 @@ func (h *orderShipmentPageHandle) carrierView(c *gin.Context, requested string) 
 		}
 	}
 	return &orderdto.CarrierListPageResp{
-		Menu:            "order-carriers",
 		Projects:        projects,
 		SelectedProject: selected,
 		Carriers:        list,
@@ -331,6 +333,110 @@ func (h *orderShipmentPageHandle) OrderCarriersPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, OrderCarriersPageTemplate, h.carrierView(c, query.ProjectID))
+}
+
+// OrderCarrierNewPage 渲染承运商新建页。
+func (h *orderShipmentPageHandle) OrderCarrierNewPage(c *gin.Context) {
+	h.renderCarrierFormPage(c, false)
+}
+
+// OrderCarrierEditPage 渲染承运商编辑页。
+func (h *orderShipmentPageHandle) OrderCarrierEditPage(c *gin.Context) {
+	h.renderCarrierFormPage(c, true)
+}
+
+// renderCarrierFormPage 交付新建 / 编辑页的工程上下文与承运商事实。
+func (h *orderShipmentPageHandle) renderCarrierFormPage(c *gin.Context, edit bool) {
+	query, err := binding.ParseQuery[orderdto.CarrierFormPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "order")
+		return
+	}
+	id := strings.TrimSpace(query.ID)
+	if edit && id == "" {
+		pageview.FailParam(c, "order")
+		return
+	}
+	projects, err := h.projects.List(c.Request.Context())
+	if err != nil {
+		pageview.FailScene(c, "order", err)
+		return
+	}
+	selected := strings.TrimSpace(query.Project)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	if selected == "" {
+		c.Redirect(http.StatusFound, orderCarriersPath)
+		return
+	}
+	data := &orderdto.CarrierFormPageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		CancelHref:      orderCarriersPath + "?project=" + selected,
+	}
+	if edit {
+		list, lerr := h.svc.ListCarriers(c.Request.Context(), &orderdto.ListCarrierReq{
+			ProjectID: selected, IncludeDisabled: true,
+		})
+		if lerr != nil {
+			pageview.FailScene(c, "order", lerr)
+			return
+		}
+		for _, item := range list {
+			if item != nil && item.ID == id {
+				data.Carrier = item
+				break
+			}
+		}
+		if data.Carrier == nil {
+			pageview.FailScene(c, "order", orderenums.Err(orderenums.ErrCarrierNotFound))
+			return
+		}
+	}
+	pageview.RenderPage(c, OrderCarrierFormPageTemplate, data)
+}
+
+// OrderCarrierCreatePage 是承运商新建页的写入口。
+func (h *orderShipmentPageHandle) OrderCarrierCreatePage(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	if _, err := h.svc.CreateCarrier(c.Request.Context(), &orderdto.CarrierCreateReq{
+		ProjectID: req.ProjectID, Code: req.Code, Name: req.Name,
+		TrackingURLTemplate: req.TrackingURLTemplate, Sort: req.Sort,
+	}); err != nil {
+		orderWriteFail(c, err)
+		return
+	}
+	pageview.RenderFragment(c, carrierFormWriteResultTemplate, &pageview.FormWriteResultView{
+		Next: "carriers", Project: req.ProjectID,
+	})
+}
+
+// OrderCarrierUpdatePage 是承运商编辑页的写入口。
+func (h *orderShipmentPageHandle) OrderCarrierUpdatePage(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseForm[orderdto.CarrierFormReq](c)
+	if err != nil {
+		orderWriteBadInput(c, orderenums.ErrInvalidParam)
+		return
+	}
+	code, name := req.Code, req.Name
+	tracking, sort := req.TrackingURLTemplate, req.Sort
+	if _, err := h.svc.UpdateCarrier(c.Request.Context(), &orderdto.CarrierUpdateReq{
+		ID: req.ID, ProjectID: req.ProjectID, Code: &code, Name: &name,
+		TrackingURLTemplate: &tracking, Sort: &sort,
+	}); err != nil {
+		orderWriteFail(c, err)
+		return
+	}
+	pageview.RenderFragment(c, carrierFormWriteResultTemplate, &pageview.FormWriteResultView{
+		Next: "carriers", Project: req.ProjectID,
+	})
 }
 
 // csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。

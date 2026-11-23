@@ -42,8 +42,8 @@ if grep -rn 'location\.reload' "$DIR" | grep -v ':[0-9]*: *//' | grep -v ':[0-9]
 fi
 
 # ── 结构：保存端点只出现一次（不许有第二份实现） ──
-save_hits=$(grep -rn "'/api/mail/automation/save'" "$DIR" | wc -l | tr -d ' ')
-layout_hits=$(grep -rn "'/api/mail/automation/layout'" "$DIR" | wc -l | tr -d ' ')
+save_hits=$(grep -rnE "['\"]/api/mail/automation/save['\"]" "$DIR" | wc -l | tr -d ' ')
+layout_hits=$(grep -rnE "['\"]/api/mail/automation/layout['\"]" "$DIR" | wc -l | tr -d ' ')
 if [[ "$save_hits" != "1" ]]; then
   echo "✗ /api/mail/automation/save 在画布模块里出现 $save_hits 次（期望 1）" >&2
   fail=1

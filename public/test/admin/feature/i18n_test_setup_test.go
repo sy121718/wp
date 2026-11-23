@@ -29,6 +29,8 @@ func setupI18nTestRoutes(pages *gin.RouterGroup, dict sysconfigcontract.DictRead
 		h.SetPageMarker(marker)
 	}
 	pages.GET("/i18n", pageview.HTMLPage, mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
-	pages.GET("/i18n/edit", pageview.HTMLFragment,
-		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditFragment)
+	pages.GET("/i18n/new", pageview.HTMLPage,
+		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
+	pages.GET("/i18n/edit", pageview.HTMLPage,
+		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
 }

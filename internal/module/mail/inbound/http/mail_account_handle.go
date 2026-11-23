@@ -16,6 +16,11 @@ import (
 // AccountsPageTemplate 是发信账号页模板。
 const AccountsPageTemplate = "admin/mail/mail.html"
 
+// MailAccountFormPageTemplate 是发信账号新建 / 编辑页模板。
+const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
+
+const mailFormWriteResultTemplate = "admin/partials/form_write_result.html"
+
 // MailPage 渲染发信账号页。
 func (h *mailPageHandle) MailPage(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -44,6 +49,50 @@ func mailPageErrData(c *gin.Context, err error) *maildto.AccountsPageResp {
 		Err:      mailErrMsg(c, err),
 		Accounts: []any{},
 	}
+}
+
+// MailAccountNewPage 渲染发信账号新建页。
+func (h *mailPageHandle) MailAccountNewPage(c *gin.Context) {
+	h.renderMailAccountForm(c, false)
+}
+
+// MailAccountEditPage 渲染发信账号编辑页。
+func (h *mailPageHandle) MailAccountEditPage(c *gin.Context) {
+	h.renderMailAccountForm(c, true)
+}
+
+// renderMailAccountForm 交付新建 / 编辑页的账号事实。
+func (h *mailPageHandle) renderMailAccountForm(c *gin.Context, edit bool) {
+	data := &maildto.MailAccountFormPageResp{CancelHref: "/admin/mail"}
+	if edit {
+		c.Header("Cache-Control", "no-store")
+		query, err := binding.ParseQuery[maildto.MailIDForm](c)
+		if err != nil {
+			pageview.FailParam(c, "mail")
+			return
+		}
+		id := mailIDOfText(query.ID)
+		if id == 0 {
+			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+			return
+		}
+		list, lerr := h.mail.ListAccounts(c.Request.Context(), "")
+		if lerr != nil {
+			pageview.FailScene(c, mailErrScene, lerr)
+			return
+		}
+		for _, item := range list {
+			if item != nil && item.ID == id {
+				data.Account = item
+				break
+			}
+		}
+		if data.Account == nil {
+			pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrAccountNotFound))
+			return
+		}
+	}
+	pageview.RenderPage(c, MailAccountFormPageTemplate, data)
 }
 
 // MailAccountSave 保存发信账号（HTML 片段出口）。
@@ -78,7 +127,7 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.Success(c)
+	pageview.RenderFragment(c, mailFormWriteResultTemplate, &pageview.FormWriteResultView{Next: "mailaccounts"})
 }
 
 // MailAccountDelete 删除发信账号（HTML 片段出口）。

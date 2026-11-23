@@ -1,0 +1,82 @@
+{* admin/inventory/inventory_transfer_detail.html — 调拨单详情：只读事实与状态动作入口。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ if .HasTransfer }}{{ .Transfer.TransferNo }}{{ end }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory.transfers.title", "调拨单") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+{{tr := .Transfer}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", tr.TransferNo)}}
+            <p class="page-sub">{{if tr.Status == "completed"}}{{t("admin.inventory.transfers.status.completed", "已完成")}}{{else if tr.Status == "in_transit"}}{{t("admin.inventory.transfers.status.in_transit", "在途")}}{{else if tr.Status == "pending"}}{{t("admin.inventory.transfers.status.pending", "待出货")}}{{else if tr.Status == "requested"}}{{t("admin.inventory.transfers.status.requested", "待审批")}}{{else if tr.Status == "rejected"}}{{t("admin.inventory.transfers.status.rejected", "已驳回")}}{{else}}{{t("admin.inventory.transfers.status.cancelled", "已取消")}}{{end}}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">← {{ t("pdBack", "返回列表") }}</a>
+            {{if tr.Status == "requested"}}
+            <a class="btn btn-primary" href="/admin/inventory/transfers/action/approve?project={{selectedProject}}&amp;id={{tr.ID}}">{{t("admin.inventory.transfers.approve", "同意")}}</a>
+            <a class="btn btn-danger" href="/admin/inventory/transfers/action/reject?project={{selectedProject}}&amp;id={{tr.ID}}">{{t("admin.inventory.transfers.reject", "驳回")}}</a>
+            {{end}}
+            {{if tr.Status == "pending"}}
+            <a class="btn btn-primary" href="/admin/inventory/transfers/action/ship?project={{selectedProject}}&amp;id={{tr.ID}}">{{t("admin.inventory.transfers.ship", "出货")}}</a>
+            {{end}}
+            {{if tr.Status == "in_transit"}}
+            <a class="btn btn-primary" href="/admin/inventory/transfers/action/receive?project={{selectedProject}}&amp;id={{tr.ID}}">{{t("admin.inventory.transfers.receive", "签收")}}</a>
+            {{end}}
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("admin.inventory.transfers.col.no", "单号") }}</h2>
+        <dl class="kv">
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.no", "单号")}}</dt><dd><code>{{tr.TransferNo}}</code></dd></div>
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.route", "仓库")}}</dt><dd><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code></dd></div>
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.items", "品类数")}}</dt><dd>{{tr.ItemCount}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.totalQty", "总数量")}}</dt><dd>{{tr.TotalQuantity}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.createdAt", "创建时间")}}</dt><dd>{{tr.CreateTime}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.inventory.transfers.col.rejected", "驳回原因")}}</dt><dd>{{if tr.RejectedReason != ""}}{{tr.RejectedReason}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("admin.inventory.transfers.remark", "备注")}}</dt><dd>{{if tr.Remark != ""}}{{tr.Remark}}{{else}}—{{end}}</dd></div>
+        </dl>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header">
+            <span class="card-title">{{ t("admin.inventory.transfers.lines", "调拨明细") }}</span>
+        </div>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table data-table-wide">
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>{{t("admin.inventory.transfers.col.totalQty", "总数量")}}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(tr.Items) == 0}}
+                <tr><td colspan="2" class="cell-wrap">
+                    {{include "../partials/empty_state.html" map("title", t("admin.inventory.transfers.linesEmpty", "这个仓里没有可调的货（可售为 0）"))}}
+                </td></tr>
+                {{else}}
+                {{range _, it := tr.Items}}
+                <tr>
+                    <td><code>{{it.SKUCode}}</code> {{it.ProductName}}{{if it.VariantLabel != ""}} <span class="move-meta">{{it.VariantLabel}}</span>{{end}}</td>
+                    <td>{{it.Quantity}}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{if len(.ShipAttachments) > 0 || len(.ReceiveAttachments) > 0}}
+    <section class="card card-body">
+        <h2 class="card-title">{{t("admin.inventory.transfers.attachments", "出货凭证")}}</h2>
+        <ul class="list-plain">
+            {{range _, a := .ShipAttachments}}<li><a href="{{a.URL}}" target="_blank" rel="noopener">{{a.FileName}}</a></li>{{end}}
+            {{range _, a := .ReceiveAttachments}}<li><a href="{{a.URL}}" target="_blank" rel="noopener">{{a.FileName}}</a></li>{{end}}
+        </ul>
+    </section>
+    {{end}}
+</div>
+{{end}}

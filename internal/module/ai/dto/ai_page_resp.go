@@ -12,6 +12,9 @@ type McpPageResp struct {
 	Tools        []any
 	ScopeOptions []any
 	McpEnabled   bool
+
+	// MineOnly 为真时只显示当前登录人的令牌，且不提供全站接入开关与工具清单。
+	MineOnly bool
 }
 
 // ToolRow 是 MCP 接入页工具清单里的一行。

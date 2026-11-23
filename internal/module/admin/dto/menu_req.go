@@ -82,6 +82,20 @@ type MenuUpdateFormReq struct {
 	PermissionCodes []string `form:"permission_codes" binding:"max=50,dive,max=100"`
 }
 
+// MenuFormReq 是菜单新建 / 编辑页的共用表单：ID 为 0 时新建。
+type MenuFormReq struct {
+	ID              uint64   `form:"id"`
+	Title           string   `form:"title" binding:"required,max=50"`
+	ParentID        uint64   `form:"parent_id"`
+	Type            int      `form:"type" binding:"required,oneof=1 2 3 4 5"`
+	Path            string   `form:"path" binding:"omitempty,max=100"`
+	Icon            string   `form:"icon" binding:"omitempty,max=50"`
+	Status          int      `form:"status" binding:"oneof=0 1"`
+	SortOrder       int      `form:"sort_order"`
+	Remark          string   `form:"remark" binding:"omitempty,max=200"`
+	PermissionCodes []string `form:"permission_codes" binding:"max=50,dive,max=100"`
+}
+
 type MenuDeleteReq struct {
 	ID  uint64   `json:"id" form:"id"`
 	IDs []uint64 `json:"ids" form:"ids"`

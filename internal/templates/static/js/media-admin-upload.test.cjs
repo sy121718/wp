@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 // 只加载真实 media-admin.js，不引 jsdom：上传回执是「HTTP 状态 + code + data.id」
 // 三件事的判定，用最小 DOM 桩就足以观察；真实浏览器行为由 media-admin-browser.test.cjs 覆盖。
-const SRC = fs.readFileSync(path.join(__dirname, 'media-admin.js'), 'utf8');
+const SRC = fs.readFileSync(path.join(__dirname, 'ui/media_upload.js'), 'utf8');
 
 function element() {
     const listeners = {};

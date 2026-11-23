@@ -2,8 +2,8 @@ package blockhttp
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"net/http"
 	"os/exec"
 	"path/filepath"
@@ -44,9 +44,13 @@ const meta = {
 };
 
 let captured = null;
+globalThis.window = { location: { href: 'http://localhost/' }, origin: 'http://localhost' };
+globalThis.fetch = async (url, init) => {
+    captured = { url, body: JSON.parse(init.body) };
+    return { ok: true, status: 200, text: async () => '' };
+};
 const host = createEditorHost({
     meta,
-    request: (url, body) => { captured = { url, body }; return Promise.resolve({ version: 8 }); },
     csrfHeaders: (h) => h,
     csrfToken: () => 'csrf'
 });

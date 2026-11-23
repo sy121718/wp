@@ -38,9 +38,11 @@ func newAttrPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 	engine.Use(func(c *gin.Context) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:attribute_create": true, "product:attribute_update": true, "product:attribute_delete": true,
+			"product:attribute_set_values": true,
 		})
 		c.Set(adminctx.ButtonsKey, map[string]bool{
 			"product.attribute_create": true, "product.attribute_update": true, "product.attribute_delete": true,
+			"product.attribute_set_values": true,
 		})
 
 	})
@@ -51,6 +53,7 @@ func newAttrPageEngine(t *testing.T) (*gin.Engine, *attrFixture) {
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-attributes", pageview.UseRenderer(pageview.RenderPage), handle.ProductAttributesPage)
+	engine.GET("/admin/product-attributes/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductAttributeEditPage)
 	engine.POST("/api/product/attribute/set-values", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).SetAttributeValues)
 	return engine, f
 }
@@ -80,8 +83,7 @@ func TestProductAttributesPageRendersGroupsAndValues(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"商品属性", "颜色", "color", "不参与变体", "红色",
-		"attr-values-" + group.ID, "保存属性值", "+ 添加值",
+		"商品属性", "颜色", "color", "不参与变体",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q", want)
@@ -91,6 +93,19 @@ func TestProductAttributesPageRendersGroupsAndValues(t *testing.T) {
 	for _, want := range []string{`class="data-table"`, `class="col-check"`, "data-check-all", `class="bulk-bar"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("属性组列表缺少标准表格骨架 %q", want)
+		}
+	}
+
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+		"/admin/product-attributes/edit?project="+f.projectID+"&id="+group.ID, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("属性编辑页应 200，实际 %d：%s", rec.Code, rec.Body.String())
+	}
+	editBody := rec.Body.String()
+	for _, want := range []string{"红色", "attr-values-" + group.ID, "保存属性值", "+ 添加值"} {
+		if !strings.Contains(editBody, want) {
+			t.Fatalf("属性编辑页缺少 %q", want)
 		}
 	}
 }

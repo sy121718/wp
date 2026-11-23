@@ -22,8 +22,9 @@ import (
 )
 
 const (
-	I18nPageTemplate         = "admin/system/i18n"
-	I18nEditFragmentTemplate = "admin/system/i18n_edit_form.html"
+	I18nPageTemplate            = "admin/system/i18n"
+	I18nFormPageTemplate        = "admin/system/i18n_form.html"
+	I18nFormWriteResultTemplate = "admin/partials/form_write_result.html"
 
 	i18nEntryPageSize = 50
 
@@ -92,11 +93,7 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 		Categories: categories,
 	}
 
-	if h.dict != nil {
-		if opts, derr := h.dict.ListDictOptions(c.Request.Context(), "language"); derr == nil {
-			data.LangOptions = opts
-		}
-	}
+	data.LangOptions = h.langOptions(c)
 
 	base := reqparams.FilterBaseURL("/admin/i18n", map[string]string{
 		"keyword":  filter.Keyword,
@@ -112,12 +109,32 @@ func (h *Handle) I18nEntriesPage(c *gin.Context) {
 	view.RenderPage(c, I18nPageTemplate, data)
 }
 
-// I18nEntryEditFragment 返回精确 key 与语言的 Jet 编辑表单。
-func (h *Handle) I18nEntryEditFragment(c *gin.Context) {
+// langOptions 读取语言字典；读不到时退回空清单（页面仍可用，新建时可手输 key 对应的语言由字典缺失可知）。
+func (h *Handle) langOptions(c *gin.Context) []sysconfigcontract.DictOption {
+	if h.dict == nil {
+		return nil
+	}
+	opts, err := h.dict.ListDictOptions(c.Request.Context(), "language")
+	if err != nil {
+		return nil
+	}
+	return opts
+}
+
+// I18nEntryNewPage 渲染词条新建页：单条 key+lang 的表单，不放列表。
+func (h *Handle) I18nEntryNewPage(c *gin.Context) {
+	view.RenderPage(c, I18nFormPageTemplate, &i18ndto.I18nFormPageView{
+		LangOptions: h.langOptions(c),
+		CancelHref:  "/admin/i18n",
+	})
+}
+
+// I18nEntryEditPage 渲染词条编辑页：key 与语言只读，内容可改。
+func (h *Handle) I18nEntryEditPage(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	req, err := binding.ParseQuery[i18ndto.I18nEditReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, i18nErrScene, err)
+		view.FailParam(c, i18nErrScene)
 		return
 	}
 	if strings.TrimSpace(req.Key) == "" || strings.TrimSpace(req.Lang) == "" {
@@ -133,7 +150,11 @@ func (h *Handle) I18nEntryEditFragment(c *gin.Context) {
 		}
 		return
 	}
-	view.RenderFragment(c, I18nEditFragmentTemplate, entry)
+	view.RenderPage(c, I18nFormPageTemplate, &i18ndto.I18nFormPageView{
+		Entry:       entry,
+		LangOptions: h.langOptions(c),
+		CancelHref:  "/admin/i18n",
+	})
 }
 
 // I18nEntryWrite 绑定页面表单，调用词库端口并交 Jet 输出操作结果。
@@ -178,7 +199,7 @@ func (h *Handle) i18nWriteUpsert(c *gin.Context, req i18ndto.I18nWriteReq) {
 		return
 	}
 	h.markI18nStale(c)
-	view.Success(c)
+	view.RenderFragment(c, I18nFormWriteResultTemplate, &view.FormWriteResultView{Next: "i18n"})
 }
 
 func (h *Handle) i18nWriteDelete(c *gin.Context, req i18ndto.I18nWriteReq) {

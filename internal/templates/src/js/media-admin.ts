@@ -91,6 +91,7 @@ interface MediaAdminState {
     }
 
     function renderTree() {
+        if (!document.getElementById('ml-tree')) return;
         var box = document.getElementById('ml-tree');
         if (!box) return;
         var kw = (document.getElementById('ml-tree-search') as HTMLInputElement | null)?.value || '';
@@ -216,7 +217,7 @@ interface MediaAdminState {
             name.textContent = item.file_name || '';
             card.appendChild(thumb); card.appendChild(name);
             card.addEventListener('click', function (e) {
-                if (e.target !== check) openDetail(item);
+                if (e.target !== check) goDetail(item);
             });
             grid.appendChild(card);
         });
@@ -244,8 +245,8 @@ interface MediaAdminState {
             var tdSize = document.createElement('td'); tdSize.textContent = M.formatSize(item.file_size);
             var tdTime = document.createElement('td'); tdTime.textContent = M.formatTime(item.create_time);
             var tdOps = document.createElement('td');
-            var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-sm'; btn.textContent = '详情';
-            btn.addEventListener('click', function () { openDetail(item); });
+            var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = '详情';
+            btn.href = '/admin/media/edit?id=' + encodeURIComponent(String(item.id));
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
             tr.classList.toggle('is-selected', !!state.checked[String(item.id)]);
@@ -287,204 +288,8 @@ interface MediaAdminState {
         el.className = baseClass;
         return el;
     }
-    function openDetail(item: MediaAttachment) {
-        state.selected = item;
-        const panel = document.getElementById('ml-detail');
-        const body = document.getElementById('ml-detail-body');
-        if (!panel || !body) return;
-        panel.hidden = false;
-        var extra = M.parseExtra(item);
-        var imgUrl = M.thumbUrl(item);
-        body.innerHTML = '';
-        if (imgUrl) {
-            var img = document.createElement('img');
-            img.className = 'media-detail-img';
-            img.src = imgUrl; img.alt = item.file_name || '';
-            body.appendChild(img);
-        }
-        // 字段表单。
-        var fields = [
-            { key: 'file_name', label: '文件名', type: 'text', value: item.file_name || '' },
-            { key: 'category_id', label: '分类', type: 'category', value: item.category_id || 0 },
-            { key: 'alt', label: '替代文本 (alt)', type: 'text', value: extra.alt },
-            { key: 'title', label: '标题', type: 'text', value: extra.title },
-            { key: 'description', label: '说明', type: 'textarea', value: extra.description }
-        ];
-        var form = document.createElement('div');
-        var inputs: Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> = {};
-        fields.forEach(function (f) {
-            var wrap = document.createElement('div'); wrap.className = 'media-detail-field';
-            var label = document.createElement('label'); label.textContent = f.label; wrap.appendChild(label);
-            var input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-            if (f.type === 'textarea') {
-                input = mkBaseControl('textarea', 'form-textarea') as HTMLTextAreaElement; input.rows = 3;
-            } else if (f.type === 'category') {
-                input = mkBaseControl('select', 'form-select') as HTMLSelectElement;
-                var optAll = document.createElement('option'); optAll.value = '0'; optAll.textContent = '未分类';
-                input.appendChild(optAll);
-                (function fill(nodes: MediaCategoryNode[], depth: number) {
-                    nodes.forEach(function (n) {
-                        var o = document.createElement('option');
-                        o.value = String(n.id);
-                        o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name || '');
-                        input.appendChild(o);
-                        fill(n.children || [], depth + 1);
-                    });
-                })(state.tree, 0);
-                input.value = String(f.value || 0);
-            } else {
-                input = mkBaseControl('input', 'form-input') as HTMLInputElement; input.type = 'text';
-            }
-            input.value = f.value == null ? '' : String(f.value);
-            inputs[f.key] = input;
-            wrap.appendChild(input);
-            form.appendChild(wrap);
-        });
-        body.appendChild(form);
-        // 元数据与操作。
-        var meta = document.createElement('div');
-        meta.className = 'media-detail-meta';
-        // mime_type 来自上传方提交的 multipart Content-Type（上传方可完全控制），
-        // 属于不可信输入：必须用 textContent 逐格填充，绝不拼进 innerHTML。
-        var metaType = document.createElement('div');
-        metaType.textContent = '类型：' + M.typeLabel(item.file_type || '') + (item.mime_type ? '（' + item.mime_type + '）' : '');
-        var metaSize = document.createElement('div');
-        metaSize.textContent = '大小：' + M.formatSize(item.file_size);
-        var metaTime = document.createElement('div');
-        metaTime.textContent = '上传时间：' + M.formatTime(item.create_time);
-        meta.appendChild(metaType);
-        meta.appendChild(metaSize);
-        meta.appendChild(metaTime);
-        // 变体状态徽标行（thumb/medium/webp），数据来自 detail 接口的 variants。
-        var variantRow = document.createElement('div');
-        variantRow.className = 'media-variant-badges';
-        meta.appendChild(variantRow);
-        function renderVariantBadges(variants?: MediaVariant[]) {
-            variantRow.innerHTML = '';
-            var labels: Record<string, string> = { thumb: '缩略图', medium: 'medium', webp: 'webp' };
-            var texts: Record<string, string> = { pending: '排队中', processing: '生成中', ready: '就绪', failed: '失败' };
-            (variants || []).forEach(function (v) {
-                var b = document.createElement('span');
-                b.className = 'media-variant-badge is-' + (v.status || 'pending');
-                b.title = (v.width && v.height ? v.width + '×' + v.height + ' ' : '') + M.formatSize(v.file_size);
-                b.textContent = (labels[v.variant_type || ''] || v.variant_type) + '·' + (texts[v.status || ''] || v.status);
-                variantRow.appendChild(b);
-            });
-        }
-        // 拉详情拿变体状态（列表项不含 variants）。
-        M.api<MediaAttachment>('detail?id=' + item.id).then(function (fresh) {
-            item.variants = (fresh && fresh.variants) || [];
-            renderVariantBadges(item.variants);
-        }).catch(function () { /* 变体状态拉取失败不打断详情 */ });
-        var urlRow = document.createElement('div');
-        urlRow.className = 'media-detail-url';
-        const urlInput = mkBaseControl('input', 'form-input') as HTMLInputElement;
-        urlInput.type = 'text'; urlInput.readOnly = true; urlInput.value = item.url || '';
-        var copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'btn btn-sm'; copyBtn.textContent = '复制';
-        copyBtn.addEventListener('click', function () { urlInput.select(); document.execCommand('copy'); notify('已复制 URL'); });
-        urlRow.appendChild(urlInput); urlRow.appendChild(copyBtn);
-        body.appendChild(meta); body.appendChild(urlRow);
-        // 保存 / 删除。
-        var actions = document.createElement('div');
-        actions.className = 'media-detail-actions';
-        var saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'btn btn-primary'; saveBtn.textContent = '保存';
-        saveBtn.addEventListener('click', function () {
-            var body2 = {
-                id: item.id,
-                file_name: inputs.file_name.value.trim(),
-                category_id: Number(inputs.category_id.value || 0),
-                alt: inputs.alt.value.trim(),
-                title: inputs.title.value.trim(),
-                description: inputs.description.value.trim()
-            };
-            M.api('update', { method: 'POST', body: body2 }).then(function () {
-                notify('已保存');
-                state.selected = null;
-                panel.hidden = true;
-                loadList();
-            }).catch(function (err: Error) { notifyError(err.message); });
-        });
-        var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn btn-danger'; delBtn.textContent = '删除';
-        delBtn.addEventListener('click', function () {
-            ask('确定删除「' + (item.file_name || '') + '」？', function () {
-                M.api('delete', { method: 'POST', body: { id: item.id } }).then(function () {
-                    state.selected = null;
-                    panel.hidden = true;
-                    delete state.checked[String(item.id)];
-                    loadList();
-                }).catch(function (err: Error) { notifyError(err.message); });
-            }, { title: '删除附件', ok: '删除', danger: true });
-        });
-        actions.appendChild(saveBtn); actions.appendChild(delBtn);
-        body.appendChild(actions);
-        // 变体与资源包操作（048 改造）。
-        var varActions = document.createElement('div');
-        varActions.className = 'media-detail-actions';
-        var dlBtn = document.createElement('button');
-        dlBtn.type = 'button'; dlBtn.className = 'btn btn-secondary';
-        dlBtn.textContent = '下载资源包';
-        dlBtn.title = '原图 + webp + 缩略图 + medium 打包 zip 下载';
-        dlBtn.addEventListener('click', function () {
-            window.open('/api/media/download?id=' + item.id, '_blank');
-        });
-        var regenBtn = document.createElement('button');
-        regenBtn.type = 'button'; regenBtn.className = 'btn';
-        regenBtn.textContent = '重新生成变体';
-        regenBtn.addEventListener('click', function () {
-            // 忙碌态交给基座：它记住「原来是否禁用」，且成功/失败都恢复 ——
-            // 手写版在 catch 里漏一次，按钮就永久卡在禁用（这里原来靠 finally 兜）。
-            var done = busy(regenBtn, { label: '生成中…' });
-            M.api<MediaVariant[]>('variants/generate', { method: 'POST', body: { id: item.id } })
-                .then(function (variants) {
-                    notify('变体生成完成');
-                    renderVariantBadges(variants || []);
-                    loadList();
-                })
-                .catch(function (err: Error) { notifyError(err.message); })
-                .finally(done);
-        });
-        varActions.appendChild(dlBtn); varActions.appendChild(regenBtn);
-        body.appendChild(varActions);
-    }
-
-    // ---------- 上传 ----------
-    async function uploadFiles(files: FileList | null | undefined, categoryID: number) {
-        var list = document.getElementById('ml-upload-list');
-        var saved = false;
-        // 上传接口每次登记一个附件；多选时按文件分别确认，不能把第一条回执算作全部成功。
-        for (var file of Array.from(files || []) as File[]) {
-            var form = new FormData();
-            form.append('file', file);
-            if (categoryID) form.append('category_id', String(categoryID));
-            var row = document.createElement('div');
-            row.setAttribute('role', 'status');
-            row.textContent = file.name + '：上传中…';
-            list!.appendChild(row);
-            try {
-                var r = await fetch('/api/media/upload', { method: 'POST', headers: M.apiHeaders({}), body: form });
-                var receipt: MediaApiEnvelope = await r.json();
-                if (!r.ok || receipt.code !== 200) throw new Error(receipt.message || '上传未成功');
-                var data = receipt.data as MediaAttachment | undefined;
-                if (!data || !data.id) throw new Error('未收到附件记录');
-                row.textContent = file.name + '：上传完成';
-                saved = true;
-            } catch (err) {
-                row.textContent = file.name + '：上传失败：' + (err as Error).message;
-            }
-        }
-        if (saved) { loadTree(); loadList(); }
-    }
-
-    // 弹窗开合交给基座控件（js/ui/modal.js）：焦点陷阱、Esc、遮罩点击、关闭后焦点归还
-    // 都由它负责。这里只留「打开前先把选项渲染好」这类业务动作 —— 顺序不能反：
-    // 先渲染选项再打开，打开时的扫描才能把新渲染的 select 一并增强。
-    function openUpload() {
-        byId<HTMLElement>('ml-upload-list').replaceChildren();
-        renderCatOptions(byId<HTMLSelectElement>('ml-upload-category'));
-        openModal('ml-upload-modal');
-    }
-    function closeUpload() {
-        closeModal('ml-upload-modal');
+    function goDetail(item: MediaAttachment) {
+        window.location.assign('/admin/media/edit?id=' + encodeURIComponent(String(item.id)));
     }
 
     // ---------- 分类弹窗 ----------
@@ -599,36 +404,9 @@ interface MediaAdminState {
             window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
         });
         byId<HTMLButtonElement>('ml-batch-delete').addEventListener('click', deleteSelected);
-        // 上传。
-        byId<HTMLButtonElement>('ml-upload-btn').addEventListener('click', openUpload);
-        // 关闭按钮 / 遮罩 / Esc 都归基座（data-modal-close + <dialog> 原生行为），这里不再逐个绑。
-        var fileInput = byId<HTMLInputElement>('ml-file-input');
-        var drop = byId<HTMLElement>('ml-drop');
-        drop.addEventListener('click', function () { fileInput.click(); });
-        // drop 区此前是纯 div：键盘用户够不到「选择文件」，补 Enter/Space 与 role=button 对齐。
-        drop.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                e.preventDefault();
-                fileInput.click();
-            }
-        });
-        fileInput.addEventListener('change', function () {
-            uploadFiles(fileInput.files, Number(byId<HTMLSelectElement>('ml-upload-category').value || 0));
-            fileInput.value = '';
-        });
-        byId<HTMLElement>('ml-drop').addEventListener('dragover', function (e) { e.preventDefault(); });
-        byId<HTMLElement>('ml-drop').addEventListener('drop', function (e) {
-            e.preventDefault();
-            uploadFiles(e.dataTransfer!.files, Number(byId<HTMLSelectElement>('ml-upload-category').value || 0));
-        });
         // 分类管理。
         byId<HTMLButtonElement>('ml-category-add').addEventListener('click', function () { openCatModal(null, 0); });
         byId<HTMLButtonElement>('ml-cat-save').addEventListener('click', saveCategory);
-        // 详情。
-        byId<HTMLButtonElement>('ml-detail-close').addEventListener('click', function () {
-            byId<HTMLElement>('ml-detail').hidden = true;
-            state.selected = null;
-        });
     }
 
     function refreshView() {
@@ -698,7 +476,6 @@ interface MediaAdminState {
                 clearSelection();
                 if (state.selected && ids.indexOf(String(state.selected.id)) !== -1 &&
                     failedIds.indexOf(String(state.selected.id)) === -1) {
-                    byId<HTMLElement>('ml-detail').hidden = true;
                     state.selected = null;
                 }
                 loadList();

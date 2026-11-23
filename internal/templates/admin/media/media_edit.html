@@ -1,0 +1,69 @@
+{* admin/media/media_edit.html — 单个附件编辑：只读事实 + 一个保存表单。
+   上传与浏览各自独立，编辑页不再塞入列表或其它附件表单。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{.FileName}}{{end}}
+{{block topbarTitle()}}{{t("admin.media.detail.title", "附件详情")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedCategory := .CategoryID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", .FileName)}}
+            <p class="page-sub">{{.FileType}}{{if .MimeType}} · {{.MimeType}}{{end}} · {{.CreateTime}}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/media">{{t("admin.media.heading", "媒体库")}}</a>
+            <a class="btn" href="{{.URL}}" target="_blank" rel="noopener">{{t("admin.pages.action.open", "打开页面")}}</a>
+        </div>
+    </header>
+
+    {{if .URL != ""}}
+    <section class="card card-body">
+        <img class="media-detail-img" src="{{.URL}}" alt="{{.Alt}}" style="max-width:min(100%,480px)">
+        <div class="media-detail-url">
+            <input class="form-input" type="text" readonly value="{{.URL}}">
+        </div>
+    </section>
+    {{end}}
+
+    <section class="card card-body">
+        <form id="media-edit-form" data-write hx-post="/admin/media/edit"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <div data-write-result></div>
+            <div class="form-hint" data-write-status role="status" hidden></div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="media-edit-name">{{t("admin.media.col.file", "文件")}}</label>
+                    <input class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="media-edit-category">{{t("admin.media.col.category", "分类")}}</label>
+                    <select class="form-select" id="media-edit-category" name="categoryId">
+                        <option value="0">{{t("admin.media.tree.all", "全部")}}</option>
+                        {{range _, c := .Categories}}
+                        <option value="{{c.ID}}"{{if c.ID == selectedCategory}} selected{{end}}>{{c.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="media-edit-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
+                    <input class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="media-edit-title">{{t("admin.article.list.colTitle", "标题")}}</label>
+                    <input class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="media-edit-desc">{{t("admin.page.langs.col.note", "说明")}}</label>
+                    <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "media-edit-form", "cancelHref", "/admin/media", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.media.action.save", "保存"), "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

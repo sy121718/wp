@@ -421,7 +421,7 @@ func (s *Service) Get(ctx context.Context, req *productdto.GetReq) (res *product
 
 func (s *Service) List(ctx context.Context, req *productdto.ListReq) (list []*productdto.ProductResp, err error) {
 	paging := pageArgs(req)
-	rows, err := s.m.List(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status, paging.Size, paging.Offset)
+	rows, err := s.m.List(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status, req.IDs, paging.Size, paging.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -459,7 +459,7 @@ func (s *Service) CountProducts(ctx context.Context, req *productdto.ListReq) (n
 	if req == nil {
 		return 0, productenums.Err(productenums.ErrInvalidParam)
 	}
-	return s.m.Count(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status)
+	return s.m.Count(ctx, req.ProjectID, strings.TrimSpace(req.Keyword), req.Status, req.IDs)
 }
 
 func (s *Service) Delete(ctx context.Context, req *productdto.DeleteReq) (err error) {

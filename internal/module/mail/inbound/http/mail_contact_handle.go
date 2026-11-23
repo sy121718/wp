@@ -22,10 +22,22 @@ import (
 const (
 	// ContactsPageTemplate 是联系人列表页模板。
 	ContactsPageTemplate = "admin/mail/mail_contacts.html"
+	// ContactNewPageTemplate 是联系人新建页模板。
+	ContactNewPageTemplate = "admin/mail/mail_contact_new.html"
+	// ContactEditPageTemplate 是联系人编辑页模板。
+	ContactEditPageTemplate = "admin/mail/mail_contact_edit.html"
+	// ContactImportPageTemplate 是联系人导入页模板。
+	ContactImportPageTemplate = "admin/mail/mail_contact_import.html"
+	// ContactWriteResultTemplate 是联系人保存 / 导入的成功结论片段。
+	ContactWriteResultTemplate = "admin/mail/mail_contact_write_result.html"
 
 	mailContactsPageSize = 50
 
-	mailContactsPath = "/admin/mail/contacts"
+	mailContactsPath      = "/admin/mail/contacts"
+	mailContactNewPath    = "/admin/mail/contacts/new"
+	mailContactEditPath   = "/admin/mail/contacts/edit"
+	mailContactImportPath = "/admin/mail/contacts/import"
+	mailContactCancelHref = "/admin/mail/contacts"
 )
 
 func mailContactsClampPage(page int, total int64) int {
@@ -101,6 +113,59 @@ func (h *mailPageHandle) MailContactsPage(c *gin.Context) {
 	pageview.RenderPage(c, ContactsPageTemplate, view)
 }
 
+// MailContactNewPage 渲染联系人新建页：单实体表单，不读列表。
+func (h *mailPageHandle) MailContactNewPage(c *gin.Context) {
+	pageview.RenderPage(c, ContactNewPageTemplate, &maildto.ContactFormPageResp{
+		TagOptions: h.contactTagOptions(c),
+		CancelHref: mailContactCancelHref,
+	})
+}
+
+// MailContactEditPage 渲染联系人编辑页：联系人事实由 service 读取。
+func (h *mailPageHandle) MailContactEditPage(c *gin.Context) {
+	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "mail")
+		return
+	}
+	id := mailIDOfText(query.ID)
+	if id == 0 {
+		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
+		return
+	}
+	contact, err := h.mail.GetContact(c.Request.Context(), id)
+	if err != nil {
+		pageview.FailScene(c, "mail.contactEdit", err)
+		return
+	}
+	pageview.RenderPage(c, ContactEditPageTemplate, &maildto.ContactFormPageResp{
+		Contact:    contact,
+		TagOptions: h.contactTagOptions(c),
+		CancelHref: mailContactCancelHref,
+	})
+}
+
+// MailContactImportPage 渲染联系人导入页：单任务表单。
+func (h *mailPageHandle) MailContactImportPage(c *gin.Context) {
+	pageview.RenderPage(c, ContactImportPageTemplate, &maildto.ContactFormPageResp{
+		CancelHref: mailContactCancelHref,
+	})
+}
+
+// contactTagOptions 读取标签候选；读失败按空候选处理（只做输入提示，不阻断表单）。
+func (h *mailPageHandle) contactTagOptions(c *gin.Context) []string {
+	tags, err := h.mail.ListContactTags(c.Request.Context())
+	if err != nil {
+		return nil
+	}
+	return tags
+}
+
+// contactWriteOK 渲染联系人保存 / 导入的成功结论片段；回列表的链接由发起表单认领。
+func contactWriteOK(c *gin.Context) {
+	pageview.RenderFragment(c, ContactWriteResultTemplate, nil)
+}
+
 func mailContactsPagination(total int64, page int, keyword, status, tags string) pagination.Page {
 	return pagination.Page{
 		Total: total, Page: page, Limit: mailContactsPageSize,
@@ -148,7 +213,7 @@ func (h *mailPageHandle) MailContactImport(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.Success(c)
+	contactWriteOK(c)
 }
 
 // MailContactStatus 改单条联系人状态（HTML 片段出口）。
@@ -276,7 +341,7 @@ func (h *Handle) ContactSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.Success(c)
+	contactWriteOK(c)
 }
 
 // ContactDelete 删除单条或批量联系人（HTML 片段出口）。

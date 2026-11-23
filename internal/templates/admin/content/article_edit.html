@@ -1,20 +1,12 @@
-{* admin/article_edit.html — 文章编辑页（INF-1）+ 编辑期 SEO 评测侧栏（SEO-10） *}
-{* 版式遵循后台页壳标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§8）：
-     · 标题与页级动作一起进 .page-head：返回列表 / 查看线上 / 编辑详情页模板，
-       加上保存 / 重新发布 / 发布（清单 02-L P1-8 —— 发布的三条件分支在页头与右栏各一份，
-       同步改的义务写在页头那一段的注释里）；
-     · 字段级说明全部收进行内 .help 悬浮（字段旁 ? ），正文零说明文字；
-     · 正文（body）用 Trix 富文本，与商品分类 / 品牌描述共用 partials/rich_editor.html ——
-       meta 不能带标签，正文才需要格式；编辑器接线只留一份；
-     · SEO 标题 / 描述已与「标题 / 摘要」合并（2026-09-30）：SEO 卡里只剩主关键词，
-       合并口径的说明挂在卡片标题的 .help 上。 *}
-{* Jet 方言：extends 相对本目录；{{include}} 共享当前数据上下文；map 取值用 ["key"]。 *}
+{* admin/content/article_edit.html — 文章编辑页：只放单实体表单。
+   发布 / URL / 详情预览 / 复制为独立页面已移到只读详情页（/admin/articles/detail），本页只留一个表单。 *}
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
+{{block pageTitle()}}{{.title}}{{end}}
+{{block topbarTitle()}}{{.title}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
-
 {{form := .Form}}
 {{listURL := .ListURL}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
@@ -22,385 +14,88 @@
 <div class="stack article-edit-page">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{.title}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">
-                        {{if .IsNew}}
-                        {{ t("admin.article.edit.newHint", "直接打开这个地址时没有带文章 id —— 这里是新建表单，填完保存即可。") }}<br><br>
-                        {{end}}
-                        {{ t("admin.article.edit.rebuildLead", "保存后，引用这篇文章的页面与已发布的详情页会被") }}<strong>{{ t("admin.article.edit.rebuildMark", "标记待重建") }}</strong>{{ t("admin.article.edit.rebuildTail", " —— 访问面的静态产物不会自己变，重新构建那些页面才会带上新内容。") }}
-                    </span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", .title)}}
             {{if !.IsNew}}
-            <p class="page-sub">{{ t("admin.article.edit.versionPrefix", "版本 v") }}{{form.Revision}}{{ t("admin.article.edit.versionMiddle", "，最近更新 ") }}{{form.UpdatedAt}}</p>
+            <p class="page-sub">{{t("admin.article.edit.versionPrefix", "版本 v")}}{{form.Revision}}{{t("admin.article.edit.versionMiddle", "，最近更新 ")}}{{form.UpdatedAt}}</p>
             {{end}}
         </div>
         <div class="page-actions">
-            <a class="btn" href="{{listURL}}">{{ t("admin.article.edit.backToList", "← 返回列表") }}</a>
-            {{if .["Published"]}}
-            <a class="btn" href="#article-publication">{{ t("admin.article.edit.viewOnline", "查看线上") }}</a>
+            <a class="btn" href="{{listURL}}">{{t("admin.article.edit.backToList", "← 返回列表")}}</a>
+            {{if !.IsNew}}
+            <a class="btn" href="{{queryURL("/admin/articles/detail", "id", form.ID)}}">{{t("pRowDetail", "详情")}}</a>
             {{end}}
-            {{if .TemplateEditURL != ""}}
-            <a class="btn" href="{{.TemplateEditURL}}">{{ t("admin.article.edit.editTemplate", "编辑详情页模板") }}</a>
-            {{end}}
-            {* SEO 评测（原右栏常驻卡 → 抽屉）：编辑页两栏该留给「正文 + 预览」，
-               而评测是按需看的（写完一段才想看分）。按钮上带当前分数，不点开也知道水平；
-               分数取自**已保存**的数据，看未保存改动按抽屉里的「重新评分」。 *}
-            {{if !.EditUnavailable}}
-            <button type="button" class="btn"
-                    data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/seo/drawer?id={{.Form.ID}}"
-                    data-drawer-title="{{ t("admin.article.edit.seoScoreHeading", "SEO 评测") }}">{{ t("admin.article.edit.seoScoreHeading", "SEO 评测") }}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
-            {{end}}
-
-            {* 可视化编辑入口：目标区块一直在右栏最下方，但没有任何入口指向它 ——
-               只写「编辑详情页模板」会让人以为「文章本身不能可视化编辑」。
-               锚点跳转即可（区块与锚点 id 都在同一页上，不需要 JS）。 *}
-            {{if .["ImportAvailable"]}}
-            <a class="btn" href="#article-visual">{{ t("admin.article.edit.visualHeading", "可视化编辑") }}</a>
-            {{end}}
-
-            {* ==== 页级动作（清单 02-L P1-8）：保存 / 发布从卡内提到页头 ====
-               保存按钮用 form="article-form" 关联左列表单 —— 表单归属与字段一个都没动，
-               按钮只是搬了位置（与 product_edit.html 页头的保存按钮同款做法，零 JS）。 *}
-            {{if !.EditUnavailable}}<button data-requires-js hidden type="submit" form="article-form" class="btn btn-primary">{{ t("admin.article.edit.save", "保存") }}</button>{{end}}
-            {* ⚠ 维护成本就在这一段：发布动作的三个条件分支在下方的右栏发布卡里**各有一份**，
-               两处必须同步改（分支判据见下）。之所以不复用片段：一个给的是「按钮」、另一个给的是
-               「表单 + 字段」，yield 参数传不进两种形状，拆片段只会让两份真源藏得更深。
-               三分支与右栏逐条对应：
-                 · 已发布          → 「重新发布」。该表单只有 csrf + id 两个隐藏域，**整 form 搬来**；
-                 · 未发布且已配置  → 「发布」。表单带 projectId / urlPath / templateId 三个字段，
-                   不能搬 —— 页头只放 form="article-publish-form" 关联按钮，字段留在卡内；
-                 · 无模板 / 能力未装配 → 页头不给动作，卡内给的是「为什么不能发」的说明。
-               按下标判断的键（Published / PublishConfigured / HasTemplates）由 Go 侧**无条件预置**
-               （article_publish.go 的 articlePublishUnavailable 保证键集齐全），不是可选键。 *}
-            {{if .InstanceExists}}
-            <form method="post" action="/admin/articles/rebuild" data-write hx-post="/admin/articles/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                <div data-write-result></div><div data-write-status role="status" hidden></div>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                <input type="hidden" name="id" value="{{form.ID}}">
-                <button type="submit" class="btn">{{ t("admin.article.edit.republish", "重新发布") }}</button>
-            </form>
-            {{else if .["PublishConfigured"]}}
-            {{if .["HasTemplates"]}}
-            <button type="submit" form="article-publish-form" class="btn btn-primary">{{ t("admin.article.edit.publishSubmit", "发布") }}</button>
-            {{end}}
-            {{end}}
+            {{if !.EditUnavailable}}<button data-requires-js hidden type="submit" form="article-form" class="btn btn-primary">{{t("admin.article.edit.save", "保存")}}</button>{{end}}
         </div>
     </header>
 
-    {* Err 只剩一处写侧：保存失败原地重渲时带回的保存错误（articleUpdateFailure）。
-       成功回执不再进模板（走 shell.RenderJump 的整页提示，见 content_err.go）。 *}
     {{if isset(.Err) && .Err.Key != ""}}
-    <p class="badge badge-warning" role="alert" id="article-edit-error">{{ t("admin.article.edit.lastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
+    <p class="badge badge-warning" role="alert" id="article-edit-error">{{t("admin.article.edit.lastError", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
     {{end}}
     {{if .EditUnavailable}}
-    <p class="badge badge-warning" role="alert">{{ t("admin.article.edit.unavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。") }}</p>
+    <p class="badge badge-warning" role="alert">{{t("admin.article.edit.unavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</p>
     {{end}}
 
-    {* 两栏：左编辑 / 右预览。右列占 35%（不是固定像素）—— 预览是**按真实桌面视口渲染
-       再等比缩小**的，栏越宽 → 缩放比越大 → 越看得清；固定 400px 时缩略只有 0.27，字小到没法用。
-       原来这里是一层 repeat(auto-fit, minmax(340px,1fr)) 的内联 grid：它按容器宽自动铺列，
-       于是「两栏」实际是「自动列数里的一格」—— 换成显式的 panes，列宽才是可控的那 35%。 *}
-    <div class="article-edit-panes">
-        {* 两种提交都是普通表单写，统一走共享写基座：结论进 data-write-result；
-           新建在片段里给出实体链接并声明下一步导航，更新只交共享成功提示（页面字段保持不变）。
-           失败进入同一宿主的错误区 —— 不再有「更新只回 JSON」的第二套协议。 *}
-        <form class="article-edit-main"
-              id="article-form"
-              hx-post="{{if .IsNew}}/admin/articles/create{{else}}/admin/articles/update{{end}}"
-              {{if .IsNew}}data-write hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" data-write-nav="[data-article-created-link]"{{else}}data-write hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"{{end}}
-              hx-disable="find button[type=submit]">
-            <div class="form-hint" data-write-status role="status" hidden></div>
-            <div data-write-result></div>
-            {{if .EditUnavailable}}<fieldset disabled style="border:0;padding:0;margin:0;min-width:0">{{end}}
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
+    <form class="article-edit-main" id="article-form"
+          hx-post="{{if .IsNew}}/admin/articles/create{{else}}/admin/articles/update{{end}}"
+          data-write hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+          {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}
+          hx-disable="find button[type=submit]">
+        <div class="form-hint" data-write-status role="status" hidden></div>
+        <div data-write-result></div>
+        {{if .EditUnavailable}}<fieldset disabled style="border:0;padding:0;margin:0;min-width:0">{{end}}
+        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
 
-            <section class="card card-body">
-                {* 正文区默认展开、可整块收起（原生 details，零 JS）——写长文时要腾出左栏看预览，
-                   而收起只需点一下标题。用 <details open> 而不是自己写切换：原生元素自带键盘
-                   （Enter/Space）与触屏语义，也不用为「展开状态」维护一份 JS 状态。 *}
-                <details class="article-body-fold" open>
-                    <summary class="fold-title">{{ t("admin.article.edit.bodyHeading", "正文") }}</summary>
-                <label class="form-label" for="article-title">{{ t("admin.article.edit.titleLabel", "标题") }}</label>
-                <input class="form-input" id="article-title" type="text" name="title"
-                       value="{{form.Title}}" placeholder="{{ t("admin.article.edit.titlePlaceholder", "文章标题") }}"{{if .["InvalidField"] == "title"}} aria-invalid="true" aria-describedby="article-edit-error"{{end}} required>
-
-                {{if .IsNew}}
-                <div class="field-label-row">
-                    <label class="form-label" for="article-slug">{{ t("admin.article.edit.slugLabel", "路径（slug）") }}</label>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.slugNewHint", "路径片段，创建后") }}<strong>{{ t("admin.article.edit.slugImmutable", "不可修改") }}</strong>{{ t("admin.article.edit.slugNewHintTail", "（它是文章的稳定身份）。") }}</span>
-                    </span>
+        <section class="card card-body">
+            <h2>{{t("admin.article.edit.bodyHeading", "正文")}}</h2>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="article-title">{{t("admin.article.edit.titleLabel", "标题")}}</label>
+                    <input class="form-input" id="article-title" type="text" name="title"
+                           value="{{form.Title}}" placeholder="{{t("admin.article.edit.titlePlaceholder", "文章标题")}}"{{if .["InvalidField"] == "title"}} aria-invalid="true" aria-describedby="article-edit-error"{{end}} required>
                 </div>
-                <input class="form-input" id="article-slug" type="text" name="slug"
-                       value="{{form.Slug}}" placeholder="hello-world" required>
-                {{else}}
-                <div class="field-label-row">
-                    <label class="form-label" for="article-slug">{{ t("admin.article.edit.slugLabel", "路径（slug）") }}</label>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.slugReadonlyHint", "路径创建后不可修改：已发出去的链接、集合里的条目都指着它。") }}</span>
-                    </span>
-                </div>
-                <input class="form-input" id="article-slug" type="text" value="{{form.Slug}}" readonly>
-                {{end}}
-
-                <label class="form-label" for="article-excerpt">{{ t("admin.article.edit.excerptLabel", "摘要") }}</label>
-                <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
-                          placeholder="{{ t("admin.article.edit.excerptPlaceholder", "列表卡片上显示的一句话") }}">{{form.Excerpt}}</textarea>
-
-                <div class="field-label-row">
-                    <label class="form-label" for="rich-body-article">{{ t("admin.article.edit.contentLabel", "内容") }}</label>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.bodyHint", "正文支持标题（h1~h5 原样保留，不降级）、段落、列表、引用、代码块、表格、折叠块、水平线、链接与图片；白名单之外的元素（script / style / iframe 等）与一切 on* 事件属性会在保存时被清洗掉。正文里写的标题会进入 SEO 的标题结构评测。") }}</span>
-                    </span>
-                </div>
-                {* 正文编辑器统一走 partials/rich_editor.html（Trix 本地 vendor + 本项目的 rich-editor
-                   扩展）：隐藏 input（name=body）、trix-editor 与扩展入口都由片段给出，本页不再自己
-                   接一套（工具条、表格 / 折叠块附件、CSS 因此三处同源）。落库前仍过
-                   richtext 白名单清洗。 *}
-                {{yield richEditor(field="body", key="article", value=form.Body)}}
-
-                <div class="field-label-row">
-                    <label class="form-label" for="media-featuredImage-article">{{ t("admin.article.edit.coverLabel", "封面图") }}</label>
-                </div>
-                {* 封面走统一的媒体字段片段：缩略图预览 + 媒体库选择 + 清除 + 外链粘贴。
-                   裸文本框的形态让运营既看不到填的图，也只能手敲 URL（敲错发布后才发现）。 *}
-                <div data-media-with-alt>
-                    {{yield mediaField(field="featuredImage", key="article", value=form.FeaturedImage,
-                        pickLabel=t("admin.common.media.pick", "媒体库"),
-                        clearLabel=t("admin.common.media.clear", "清除"))}}
-                    <label class="form-label" for="article-cover-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
-                    <input class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
-                </div>
-                <p class="form-hint">{{t("artCoverUse", "文章详情是否显示封面及替代文字，取决于详情模板的绑定。复制为独立页面会带上已保存的封面和替代文字。")}} <a href="/admin/media" target="_blank" rel="noopener">{{t("artOpenMedia", "打开媒体库上传图片（新标签页）")}}</a></p>
-            </section>
-
-            <section class="card card-body">
-                <h2>{{ t("admin.article.edit.seoHeading", "SEO 字段") }}
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.seoMergedHint", "搜索引擎结果页显示的标题就是上面的「标题」、描述就是「摘要」—— 不用再填一遍（这两栏已合并）。这里只剩主关键词这一项。") }}</span>
-                    </span>
-                </h2>
-                <div class="field-label-row">
-                    <label class="form-label" for="article-focus">{{ t("admin.article.edit.focusKeywordLabel", "主关键词") }}</label>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.focusKeywordHint", "评测里的") }}<strong>{{ t("admin.article.edit.focusKeywordHintStrong", "关键词密度、关键词位置、H1/H2 是否含关键词") }}</strong>{{ t("admin.article.edit.focusKeywordHintTail", "都以它为准。留空时这几项一律判「未设置主关键词」——它们是这套评测里权重最高的几项，所以别跳过这一栏。") }}</span>
-                    </span>
-                </div>
-                <input class="form-input" id="article-focus" type="text" name="focusKeyword"
-                       value="{{form.FocusKeyword}}" placeholder="{{ t("admin.article.edit.focusKeywordPlaceholder", "这篇文章主打的那一个词") }}">
-                </details>
-            </section>
-
-            {{if .EditUnavailable}}</fieldset>{{end}}
-            {* 原「保存卡」整块移除（清单 02-L P1-8）：它只有动作、没有字段，两份动作都已归位 ——
-               保存 → 页头；「重新评分」→ 右栏 SEO 评测卡头（动作与分数同栏相邻）。
-               注意连带影响：theme.css 的 `.article-edit-page .article-save-card`（sticky 贴底保存条）
-               与配对的 `.admin-content:has(> .article-edit-page){overflow-y:visible}` 从此没有命中对象，
-               本页不再有「滚到页面底部也能提交」的常驻出口 —— 这是本方案已知的取舍。 *}
-        </form>
-
-        <aside class="article-edit-side">
-            {* 发布卡移到右栏最上：它回答的是「这一页现在是什么状态」（线上路径 / 待重建 / 未发布），
-               而状态该在动手之前看到 —— 原来它排在预览下方，要滚到右下角才知道自己这页还没上线。 *}
-            <section class="card card-body" id="article-publication">
-                <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
-                {{if len(.Projects)>1}}<form method="get" action="/admin/articles/edit"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("admin.article.edit.projectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
-                {{if .Published}}
-                {{range _, pub := .Publications}}<p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
-                {{if .["Stale"]}}
-                <p class="badge badge-warning">{{ t("admin.article.edit.stale", "内容有更新，产物待重建") }}
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.staleHint", "文章改完保存后不会自动变更线上文件 —— 要么等依赖扇出触发的重建，要么在这里手动重新发布一次。") }}</span>
-                    </span>
-                </p>
-                {{else}}
-                <p class="badge badge-success">{{ t("admin.article.edit.upToDate", "已是最新") }}</p>
-                {{end}}
-                {* 「重新发布」表单已整块搬到页头（它只有 csrf + id 两个隐藏域，整体可搬）——
-                   本卡保留状态说明与「改 URL」：改 URL 带 newPath / withRedirect 字段，搬不动。
-                   staleHint 里的「在这里手动重新发布一次」仍指本页，只是按钮位置在页头。 *}
-                <form method="post" action="/admin/articles/url" data-write hx-post="/admin/articles/url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                    <div data-write-result></div><div data-write-status role="status" hidden></div>
-                    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="id" value="{{form.ID}}">
-                    <div class="field-label-row">
-                        <label class="form-label" for="article-url-path">{{ t("admin.article.edit.changePathLabel", "修改访问路径") }}</label>
-                        <span class="help">
-                            <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                            <span class="help-pop" role="tooltip">{{ t("admin.article.edit.changePathHint", "改 URL 不动文章内容：正文、SEO 字段、模板绑定都保持原样，只是把产物重建到新路径，并按上面的选择处置旧链接。") }}</span>
-                        </span>
-                    </div>
-                    <input class="form-input" id="article-url-path" type="text" name="newPath"
-                           value="{{.URLPath}}" required>
-                    <label class="checkbox">
-                        <input type="checkbox" name="withRedirect" value="1" checked>
-                        {{ t("admin.article.edit.keepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）") }}
-                    </label>
-                    <button type="submit" class="btn">{{ t("admin.article.edit.changePathSubmit", "改 URL") }}</button>
-                </form>
-                {{else if .PublishConfigured}}
-                <p class="page-sub" data-article-unpublished>{{t("artNotLive", "原文章详情页尚未发布。独立页面有自己的草稿和公开地址。")}}</p>
-                {{if .InstanceExists}}<p>{{t("artRetryDetail", "已有详情实例，但还没有可访问的产物。请重新发布。")}}</p>
-                {{else if .HasTemplates}}
-                <div class="field-label-row">
-                    <span class="form-label">{{ t("admin.article.edit.publishHeading", "发布") }}</span>
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.publishIntro", "这篇文章还没有线上详情页。选一套模板与站点工程，发布后即可访问。") }}</span>
-                    </span>
-                </div>
-                {* 这张表单有了 id：页头的「发布」按钮用 form="article-publish-form" 指回这里。
-                   卡内的提交按钮**保留** —— 它是表单自身的动作；375px 折成一栏后页头与这三个字段
-                   相隔一两屏，只留页头按钮会变成「填完没处点」。两处指向同一张表单，不冲突。 *}
-                <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write hx-post="/admin/articles/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                    <div data-write-result></div><div data-write-status role="status" hidden></div>
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="id" value="{{form.ID}}">
-                    <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                    {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("admin.article.edit.projectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
-                    <label class="form-label" for="article-publish-url">{{ t("admin.article.edit.urlPathLabel", "访问路径") }}</label>
-                    <input class="form-input" id="article-publish-url" type="text" name="urlPath"
-                           value="{{.DefaultURLPath}}" required>
-                    <label class="form-label" for="article-publish-template">{{ t("admin.article.edit.templateLabel", "详情模板") }}</label>
-                    <select class="form-select" id="article-publish-template" name="templateId">
-                        {{range _, tpl := .Templates}}
-                        <option value="{{tpl.ID}}">{{tpl.Name}}（v{{tpl.Version}}）</option>
-                        {{end}}
-                    </select>
-                    <button type="submit" class="btn btn-primary">{{ t("admin.article.edit.publishSubmit", "发布") }}</button>
-                </form>
-                {{else if .ProjectID}}
-                <p class="form-hint">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。你可以在下方明确选择复制为独立页面；这不会发布原文章。")}} <a href="/admin/content-templates?project={{.ProjectID}}">{{t("artTplNew", "新建文章详情模板")}}</a> <a href="#article-visual">{{t("artMakeCopy", "复制为独立页面")}}</a></p>
-                {{else if len(.Projects)==0}}<a class="btn" href="/admin/pages">{{t("artPickSite", "先到页面管理创建工程")}}</a>
-                {{end}}
-                {{else if !.EditUnavailable}}
-                <p class="badge badge-warning" role="alert">{{ t(.PublishHint.Key, .PublishHint.Fallback) }}</p>
-                {{end}}
-            </section>
-            <section class="card card-body">
-                {* 编辑页给的是**详情页真实形态**（详情页模板渲染的预览帧），不是正文回显 ——
-                   正文回显照不出模板的任何东西（以前那版只有白底排版，看不出发布后长什么样）。
-                   代价：只反映**已保存**的数据，改完正文要先保存再刷新。 *}
-                <h2 class="card-title">{{ t("admin.article.edit.previewRealHeading", "详情页预览") }}
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.previewRealHint", "这里用详情页模板渲染这篇文章，看到的就是访客看到的样子。它只反映**已保存**的内容：改完正文先点保存，再点下面的「刷新预览」。") }}</span>
-                    </span>
-                </h2>
-                {{if .IsNew}}
-                <p class="page-sub">{{ t("admin.article.preview.needSave", "保存这篇文章后，这里会显示它的详情页真实形态。") }}</p>
-                {{else}}
-                {* iframe 带 name，刷新用 <a target=…> 而不是按钮 + JS：浏览器原生就把这次导航
-                   放进 iframe（不刷新整页），既不引脚本也不用维护状态。 *}
-                {* 缩略看**完整形态**（iframe 按 1440 宽渲染再等比缩小，缩放比由 ui/preview-thumb.js 算）——
-                   窄视口塞桌面布局只会看到页面的一条，那不是「预览」而是「局部」。 *}
-                <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{ t("admin.article.edit.previewRealHeading", "详情页预览")}}" role="button" tabindex="0">
-                    <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                            src="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}"
-                            title="{{ t("admin.article.edit.previewRealHeading", "详情页预览") }}"></iframe>
-                </div>
-                <div class="action-row">
-                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="article-preview-frame">{{ t("admin.article.edit.previewRefresh", "刷新预览") }}</a>
-                    <a class="btn btn-ghost" href="/admin/articles/preview-frame?id={{form.ID}}&amp;projectId={{.ProjectID}}" target="_blank" rel="noopener">{{ t("admin.article.edit.previewOpenFull", "新标签打开（1:1）") }}</a>
-                </div>
-                {{end}}
-            </section>
-            {* SEO 评测卡已移入抽屉（页头按钮是入口）：这一栏只留「实时预览」与「发布」——
-               写文章时一直要看的是正文与预览，评测是按需看的。 *}
-
-
-            <section class="card card-body" id="article-visual">
-                <h2>{{t("artMakeCopy", "复制为独立页面")}}
-                    <span class="help">
-                        <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                        <span class="help-pop" role="tooltip">{{ t("admin.article.edit.importIntro", "把正文转换成") }}<strong>{{ t("admin.article.edit.importIntroStrong", "组件树") }}</strong>{{ t("admin.article.edit.importIntroTail", "，新建一个页面草稿并在工作台里打开它。这是一次") }}<strong>{{ t("admin.article.edit.importCopyStrong", "复制") }}</strong>{{ t("admin.article.edit.importCopyTail", "而不是绑定：之后改文章不会改页面，改页面也不会改文章 —— 两边各有各的真源，互不影响。") }}<br><br>{{ t("admin.article.edit.importPreviewLead", "预览读的是") }}<strong>{{ t("admin.article.edit.importPreviewStrong", "已保存") }}</strong>{{ t("admin.article.edit.importPreviewTail", "的正文（预览与创建必须基于同一份内容，否则「预览没问题的」和「创建出来的」会不一样）：改完正文先保存，再预览。") }}<br><br><strong>{{ t("admin.article.edit.importWhitelistLead", "只有存得进正文的元素才能被导入。") }}</strong>{{ t("admin.article.edit.importWhitelistMid", "正文保存时会过一遍富文本白名单（段落、标题 h1~h5、列表、引用、代码块、表格、折叠块、水平线、链接、图片），") }}<strong>{{ t("admin.article.edit.importWhitelistStrong", "白名单之外的元素") }}</strong>{{ t("admin.article.edit.importWhitelistTail", " —— 它们在保存那一刻就被剥掉了，导入自然也看不到。需要别的块级组件，请到画布里添加。") }}</span>
-                    </span>
-                </h2>
-                <p class="page-sub">{{t("artCopyMode", "将已保存的标题、封面（含替代文字）和正文复制为页面草稿。请在工作台单独发布；以后修改任一方都不会同步到另一方。")}}</p>
-                {{if .["ImportAvailable"]}}
-                {{if !.ImportHasPublished}}
-                <p class="badge badge-warning" role="alert">{{ t("admin.article.edit.importEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去上面写点内容。") }}</p>
-                {{end}}
-                <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="id" value="{{form.ID}}">
-                    <button type="submit" class="btn">{{ t("admin.article.edit.importPreview", "预览转换结果") }}</button>
-                    <div data-write-status role="status" hidden></div>
-                </form>
-                <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
-                    <input type="hidden" name="csrf_token" value="{{csrf}}">
-                    <input type="hidden" name="id" value="{{form.ID}}">
-                    <label class="form-label" for="article-import-project">{{ t("admin.article.edit.importProjectLabel", "目标工程") }}</label>
-                    <select class="form-select" id="article-import-project" name="projectId" required>
-                        {{range _, p := .ImportProjects}}
-                        <option value="{{p.ID}}">{{p.Name}}</option>
-                        {{end}}
-                    </select>
-                    <label class="form-label" for="article-import-path">{{ t("admin.article.edit.importPathLabel", "新页面路径") }}</label>
-                    <input class="form-input" id="article-import-path" type="text" name="draftPath"
-                           value="{{.ImportDefaultPath}}" required>
-                    <div class="action-row">
-                        <button type="submit" class="btn btn-primary">{{ t("admin.article.edit.visualCreate", "创建页面并进入可视化编辑") }}</button>
-                    </div>
-                    <div data-write-result></div><div data-write-status role="status" hidden></div>
-                </form>
-                <div id="article-import-result">
-                    <p class="text-mute text-sm">{{ t("admin.article.edit.importPreviewEmpty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。") }}</p>
-                </div>
-                {{else if !.EditUnavailable}}
-                <p class="badge badge-warning" role="alert">{{ t(.ImportHint.Key, .ImportHint.Fallback) }}</p>
-                {{end}}
-                {* 「由本文创建的独立页面」：只读出处（source_article_id）列出的副本，
-                   每行给工作台入口、草稿路径与各语言已激活的公开地址；未发布明确说明。
-                   区块只在已保存、且页面能力已装配时出现 —— 新建中还谈不上有副本。 *}
-                {{if .["Visible"]}}
-                <p class="form-label" data-article-copies>{{t("artCopies", "由本文创建的独立页面")}}</p>
-                {{if .QueryFailed}}
-                <p class="badge badge-warning" role="alert">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</p>
-                {{else if len(.Rows) == 0}}
-                <p class="text-mute text-sm">{{t("artCopiesEmpty", "还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。")}}</p>
-                {{else}}
-                <ul class="article-copy-list">
-                    {{range _, row := .Rows}}
-                    <li class="article-copy-row" data-article-copy="{{row.PageID}}">
-                        <p>
-                            {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
-                            <a href="{{row.WorkbenchURL}}" data-article-copy-open>{{t("artVisualOpen", "打开可视化编辑器")}}</a>
-                        </p>
-                        <p class="page-sub">{{t("admin.pages.col.path", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
-                        {{if row.Published}}
-                        {{range _, pub := row.Publications}}
-                        <p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
-                        {{end}}
-                        {{else}}
-                        <p class="badge badge-warning">{{t("admin.article.state.unpublished", "未发布")}}</p>
-                        {{end}}
-                    </li>
+                <div class="form-field">
+                    <label class="form-label" for="article-slug">{{t("admin.article.edit.slugLabel", "路径（slug）")}}</label>
+                    {{if .IsNew}}
+                    <input class="form-input" id="article-slug" type="text" name="slug" value="{{form.Slug}}" placeholder="hello-world" required>
+                    {{else}}
+                    <input class="form-input" id="article-slug" type="text" value="{{form.Slug}}" readonly>
                     {{end}}
-                </ul>
-                {{end}}
-                {{end}}
-            </section>
-        </aside>
-    </div>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="article-excerpt">{{t("admin.article.edit.excerptLabel", "摘要")}}</label>
+                    <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
+                              placeholder="{{t("admin.article.edit.excerptPlaceholder", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
+                </div>
+            </div>
+            <label class="form-label" for="rich-body-article">{{t("admin.article.edit.contentLabel", "内容")}}</label>
+            {{yield richEditor(field="body", key="article", value=form.Body)}}
+        </section>
+
+        <section class="card card-body">
+            <h2>{{t("admin.article.edit.coverLabel", "封面图")}}</h2>
+            <div data-media-with-alt>
+                {{yield mediaField(field="featuredImage", key="article", value=form.FeaturedImage,
+                    pickLabel=t("admin.common.media.pick", "媒体库"),
+                    clearLabel=t("admin.common.media.clear", "清除"))}}
+                <label class="form-label" for="article-cover-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
+                <input class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
+            </div>
+        </section>
+
+        <section class="card card-body">
+            <h2>{{t("admin.article.edit.seoHeading", "SEO 字段")}}</h2>
+            <div class="form-field">
+                <label class="form-label" for="article-focus">{{t("admin.article.edit.focusKeywordLabel", "主关键词")}}</label>
+                <input class="form-input" id="article-focus" type="text" name="focusKeyword"
+                       value="{{form.FocusKeyword}}" placeholder="{{t("admin.article.edit.focusKeywordPlaceholder", "这篇文章主打的那一个词")}}">
+            </div>
+        </section>
+
+        {{if .EditUnavailable}}</fieldset>{{end}}
+        {{include "../partials/form_actions.html" map("form", "article-form", "cancelHref", listURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.article.edit.save", "保存"), "allowed", true)}}
+    </form>
 </div>
-{* 资源：Trix 本体 + 扩展入口。扩展入口在片段里已引过一次；这里再引一次是刻意的 ——
-   片段里的那个 <script> 在本页靠前的位置执行，vendor 的 trix.umd.js 在文末才加载，
-   入口幂等（见 rich-editor/index.js 顶部），第二次执行负责在 Trix 就绪后补启动。 *}
 <script src="/static/vendor/trix/trix.umd.min.js"></script>
 <script src="/static/js/rich-editor/index.js"></script>
 {{end}}

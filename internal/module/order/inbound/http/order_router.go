@@ -20,6 +20,7 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
 	webhookcontract "go_wp/internal/module/webhook/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -210,6 +211,7 @@ type OrderSetupDeps struct {
 	Products    productcontract.ProductService
 	Warehouses  ordercontract.ReturnWarehouseSource
 	Dict        sysconfigcontract.DictReader
+	Assignables assignment.Directory
 	StockAlerts func(ctx context.Context, projectID string) (int, error)
 
 	PublicMiddleware []gin.HandlerFunc
@@ -219,7 +221,7 @@ type OrderSetupDeps struct {
 func (m *OrderModule) Setup(d OrderSetupDeps) {
 	setupOrderRoutes(d.API, m.Service)
 	setupOrderPages(d.AdminPages, m.Service, d.Projects, d.Products,
-		d.Warehouses, d.Dict, d.StockAlerts)
+		d.Warehouses, d.Dict, d.Assignables, d.DB, d.StockAlerts)
 	setupOrderPublicRoutes(d.Registry, d.Router, m.Service, d.PublicMiddleware...)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools, d.Idem)
@@ -230,15 +232,33 @@ func (m *OrderModule) Setup(d OrderSetupDeps) {
 func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	projects projectcontract.ProjectService, product productcontract.ProductService,
 	warehouses ordercontract.ReturnWarehouseSource, dict sysconfigcontract.DictReader,
+	assignables assignment.Directory, db *gorm.DB,
 	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
 	if pages == nil {
 		return
 	}
 
 	orderPages := NewOrderPageHandle(svc, projects, dict)
+	orderPages.assignments = assignment.NewStore(db)
+	orderPages.assignables = assignables
 	pages.GET("/orders",
 		mw.PageAuthz("/api/order/list"),
 		orderPages.OrdersPage)
+	pages.GET("/my/orders",
+		mw.PageAuthz("/admin/my/orders"),
+		orderPages.MyOrdersPage)
+	pages.GET("/orders/detail",
+		mw.PageAuthz("/api/order/list"),
+		orderPages.OrderDetailPage)
+	pages.GET("/orders/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/orders/assign", http.MethodPost),
+		orderPages.OrderAssignForm)
+	pages.POST("/orders/assign",
+		builtin.CasbinMiddlewareForPath("/admin/orders/assign"),
+		pageview.HTMLFragment, orderPages.OrderAssignSave)
+	pages.GET("/orders/action",
+		mw.PageAuthz("/api/order/list"),
+		orderPages.OrderActionPage)
 
 	shipmentCounter, _ := svc.(orderShipmentCounter)
 	salesPages := NewOrderSalesPageHandle(svc, projects, shipmentCounter, stockAlerts)
@@ -261,6 +281,12 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	pages.GET("/returns",
 		mw.PageAuthz("/api/order/return/list"),
 		returnPages.ReturnsPage)
+	pages.GET("/returns/detail",
+		mw.PageAuthz("/api/order/return/list"),
+		returnPages.ReturnDetailPage)
+	pages.GET("/returns/action",
+		mw.PageAuthz("/api/order/return/list"),
+		returnPages.ReturnActionPage)
 
 	shipPages := NewOrderShipmentPageHandle(svc, projects)
 	pages.GET("/orders/pending-ship", mw.PageAuthz("/api/order/shipment/pending"),
@@ -272,10 +298,36 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 	pages.GET("/order-carriers", mw.PageAuthz("/api/order/carrier/list"),
 		shipPages.OrderCarriersPage)
 
+	pages.GET("/order-carriers/new", mw.PageAuthzAs("/api/order/carrier/create", http.MethodPost),
+		shipPages.OrderCarrierNewPage)
+
+	pages.GET("/order-carriers/edit", mw.PageAuthzAs("/api/order/carrier/update", http.MethodPost),
+		shipPages.OrderCarrierEditPage)
+
+	pages.POST("/order-carriers/create", builtin.CasbinMiddlewareForPath("/api/order/carrier/create"),
+		pageview.HTMLFragment, shipPages.OrderCarrierCreatePage)
+
+	pages.POST("/order-carriers/update", builtin.CasbinMiddlewareForPath("/api/order/carrier/update"),
+		pageview.HTMLFragment, shipPages.OrderCarrierUpdatePage)
+
 	couponPages := NewCouponPageHandle(svc, projects)
+	couponPages.assignments = orderPages.assignments
+	couponPages.assignables = orderPages.assignables
+	pages.GET("/my/coupons",
+		mw.PageAuthz("/admin/my/coupons"),
+		couponPages.MyCouponsPage)
 	pages.GET("/coupons",
 		mw.PageAuthz("/api/order/coupon/list"),
 		couponPages.CouponsPage)
+	pages.GET("/coupons/detail",
+		mw.PageAuthz("/api/order/coupon/list"),
+		couponPages.CouponDetailPage)
+	pages.GET("/coupons/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/coupons/assign", http.MethodPost),
+		couponPages.CouponAssignForm)
+	pages.POST("/coupons/assign",
+		builtin.CasbinMiddlewareForPath("/admin/coupons/assign"),
+		pageview.HTMLFragment, couponPages.CouponAssignSave)
 
 	pages.GET("/coupons/edit-form",
 		builtin.CasbinMiddlewareForPathAs("/api/order/coupon/update", http.MethodPost),

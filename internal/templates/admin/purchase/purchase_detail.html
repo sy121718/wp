@@ -1,0 +1,135 @@
+{* 采购单详情：只读事实 + 按状态可用的动作，表单只在动作块内。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ .Order.Code }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{o := .Order}}
+<div class="stack purchase-page">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", o.Code)}}
+            {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("admin.inventory_purchases.status.draft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("admin.inventory_purchases.status.received", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("admin.inventory_purchases.status.exception", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("admin.inventory_purchases.status.finished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
+            <p class="page-sub">{{statusText}}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/inventory/purchases?project={{selectedProject}}">← {{ t("pdBack", "返回列表") }}</a>
+            {{if isset(.Buttons["inventory.purchase_assign"])}}
+            <button type="button" class="btn btn-ghost" data-drawer-open
+                    hx-get="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{t("admin.assign.title", "分配")}}">{{t("admin.assign.action", "分配")}}</button>
+            {{end}}
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("admin.inventory_purchases.col.doc", "单据") }}</h2>
+        <dl class="kv">
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.code", "采购单号") }}</dt><dd><code>{{o.Code}}</code></dd></div>
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.source", "货源") }}</dt><dd>{{o.SourceName}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.warehouse", "收货仓") }}</dt><dd>{{o.WarehouseName}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.progress", "收货进度") }}</dt><dd>{{ t("admin.inventory_purchases.col.received", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("admin.inventory_purchases.col.outstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressLabel}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}</dt><dd>{{o.OrderedAt}}</dd></div>
+            <div class="kv-item"><dt>{{ t("admin.inventory_purchases.col.operator", "操作人") }}</dt><dd>{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{ t("admin.inventory_purchases.ph.remark", "备注") }}</dt><dd>{{if o.Remark != ""}}{{o.Remark}}{{else}}—{{end}}</dd></div>
+        </dl>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header">
+            <span class="card-title">{{ t("admin.inventory_purchases.col.qty", "采购数量") }}</span>
+        </div>
+        <div class="table-wrap table-scroll" tabindex="0">
+            <table class="data-table data-table-wide">
+                <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>{{ t("admin.inventory_purchases.col.qty", "采购数量") }}</th>
+                    <th>{{ t("admin.inventory_purchases.col.received", "已入库") }}</th>
+                    <th>{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}</th>
+                    <th>{{ t("admin.inventory_purchases.col.unitPrice", "单价") }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(o.Lines) == 0}}
+                <tr><td colspan="5" class="cell-wrap">
+                    {{include "../partials/empty_state.html" map("title", t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。"))}}
+                </td></tr>
+                {{else}}
+                {{range _, l := o.Lines}}
+                <tr>
+                    <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
+                    <td data-label="{{ t("admin.inventory_purchases.col.qty", "采购数量") }}">{{l.Quantity}}</td>
+                    <td data-label="{{ t("admin.inventory_purchases.col.received", "已入库") }}">{{l.ReceivedQuantity}}</td>
+                    <td data-label="{{ t("admin.inventory_purchases.col.outstanding", "未入库") }}">{{include "../partials/badge.html" badge(l.OutstandingTone, l.OutstandingQuantity)}}</td>
+                    <td data-label="{{ t("admin.inventory_purchases.col.unitPrice", "单价") }}">{{l.UnitPrice}}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("admin.common.col.actions", "操作") }}</h2>
+        {{hasAction := .CanPlace || .CanReceipt || .CanFinish || .CanCancel || .CanException || .CanResume}}
+        {{if !hasAction}}
+        <p class="hint">{{ t("admin.inventory_purchases.detail.tail", "这张单据已进入终态，没有可执行的动作。") }}</p>
+        {{else}}
+        <div class="form-actions">
+            {{if .CanPlace}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/place?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-primary" hx-confirm="{{ t("admin.inventory_purchases.placeConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("admin.inventory_purchases.place", "下单") }}</button>
+            </form>
+            {{end}}
+            {{if .CanReceipt}}
+            <a class="btn btn-primary" href="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</a>
+            {{end}}
+            {{if .CanResume}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn" hx-confirm="{{ t("admin.inventory_purchases.resumeConfirm", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("admin.inventory_purchases.resume", "解除异常") }}</button>
+            </form>
+            {{end}}
+            {{if .CanException}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/exception?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("admin.inventory_purchases.exceptionConfirm", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("admin.inventory_purchases.exception", "标记异常") }}</button>
+            </form>
+            {{end}}
+            {{if .CanFinish}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/finish?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("admin.inventory_purchases.finishConfirm", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("admin.inventory_purchases.finish", "提前关单") }}</button>
+            </form>
+            {{end}}
+            {{if .CanCancel}}
+            <form data-write method="post" hx-post="/admin/inventory/purchases/cancel?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="id" value="{{o.ID}}">
+                <div data-write-result></div>
+                <button type="submit" class="btn btn-danger" hx-confirm="{{ t("admin.inventory_purchases.cancelConfirm", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("admin.inventory_purchases.cancel", "取消单据") }}</button>
+            </form>
+            {{end}}
+        </div>
+        {{end}}
+    </section>
+</div>
+{{end}}

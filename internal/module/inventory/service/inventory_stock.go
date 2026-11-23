@@ -579,16 +579,6 @@ func (s *Service) EnsureVariantStockTx(ctx context.Context, tx *gorm.DB, ref *pr
 	return e.ID, nil
 }
 
-func (s *Service) EnsureVariantStockWithExternal(ctx context.Context, ref *productcontract.WarehouseRef, productID, variantID, skuCode, externalSKU string, quantity *int) (stockID string, err error) {
-
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		var xerr error
-		stockID, xerr = s.EnsureVariantStockWithExternalTx(ctx, tx, ref, productID, variantID, skuCode, externalSKU, quantity)
-		return xerr
-	})
-	return stockID, err
-}
-
 func (s *Service) EnsureVariantStockWithExternalTx(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, productID, variantID, skuCode, externalSKU string, quantity *int) (stockID string, err error) {
 	if ref == nil || strings.TrimSpace(ref.ID) == "" {
 		return "", inventoryenums.Err(inventoryenums.ErrStockWarehouseNeeded)
@@ -789,17 +779,6 @@ func (s *Service) CheckExternalSKUProductScope(ctx context.Context, projectID, w
 		return err
 	}
 	return s.assertExternalSKUProductScope(ctx, projectID, warehouseID, code, productID)
-}
-
-func (s *Service) CheckStockSKUCodeFree(ctx context.Context, projectID, warehouseID, skuCode string) (err error) {
-	exists, err := s.m.StockSKUCodeExists(ctx, projectID, warehouseID, strings.TrimSpace(skuCode), "")
-	if err != nil {
-		return err
-	}
-	if exists {
-		return inventoryenums.Err(inventoryenums.ErrWarehouseSKUCodeTaken)
-	}
-	return nil
 }
 
 func (s *Service) lookupWarehouseSKU(ctx context.Context, projectID, warehouseID, skuCode string) (e *inventorymodel.StockEntity, err error) {

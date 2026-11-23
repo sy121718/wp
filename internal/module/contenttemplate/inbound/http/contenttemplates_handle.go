@@ -19,6 +19,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
@@ -112,6 +113,9 @@ type contentTemplatePageHandle struct {
 	projects  projectcontract.ProjectService
 	products  productcontract.ProductService
 	contents  contentcontract.ContentService
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 func newContentTemplatePageHandle(templates contenttemplatecontract.ContentTemplateService,
@@ -131,6 +135,15 @@ func NewContentTemplatePageHandle(templates contenttemplatecontract.ContentTempl
 }
 
 func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
+	h.contentTemplatesPage(c, false)
+}
+
+// MyContentTemplatesPage 渲染分配给我的内容模板。
+func (h *contentTemplatePageHandle) MyContentTemplatesPage(c *gin.Context) {
+	h.contentTemplatesPage(c, true)
+}
+
+func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnly bool) {
 	ctx := c.Request.Context()
 	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
@@ -149,12 +162,13 @@ func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
 	}
 	entityType := strings.TrimSpace(req.EntityType)
 	view := &contenttemplatedto.ContentTemplatesPageResp{
-		Title: "MsgContentTemplatesTitle", Menu: "content-templates",
-		Projects: projects, SelectedProject: selected,
+		Title: "MsgContentTemplatesTitle", Projects: projects, SelectedProject: selected,
 		EntityType: entityType,
 
-		Err:   facing.Msg{},
-		Ready: true,
+		Err:      facing.Msg{},
+		Ready:    true,
+		MineOnly: mineOnly,
+		BasePath: contentTemplateListPath(mineOnly),
 	}
 	if h.templates == nil {
 
@@ -167,7 +181,16 @@ func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
 	if impactErr != nil || impact == nil {
 		impact = &contenttemplatedto.ImpactResp{Available: false}
 	}
-	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: entityType, ProjectID: selected})
+	var ids []string
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myContentTemplateIDs(c)
+		if idsErr != nil {
+			view.Err = sampleErrMsg(c, facing.Msg{}, idsErr)
+			ids = []string{}
+		}
+	}
+	list, err := h.templates.List(ctx, &contenttemplatedto.ListReq{EntityType: entityType, ProjectID: selected, IDs: ids})
 	if err != nil {
 
 		pageview.FailScene(c, contentTemplateErrScene, err)

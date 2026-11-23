@@ -21,6 +21,9 @@ import (
 
 const (
 	AdministratorsPageTemplate       = "admin/system/administrators"
+	AdministratorNewPageTemplate     = "admin/system/administrator_new.html"
+	AdministratorEditPageTemplate    = "admin/system/administrator_edit.html"
+	AdministratorWriteResultTemplate = "admin/system/administrator_write_result.html"
 	AdministratorRolesDrawerTemplate = "admin/system/administrator_roles_drawer.html"
 	AdministratorMenusDrawerTemplate = "admin/system/administrator_menus_drawer.html"
 )
@@ -192,7 +195,6 @@ func (h *Handle) AdministratorsPage(c *gin.Context) {
 	email := strings.TrimSpace(req.Email)
 	page, limit := req.GetPage(), req.GetLimit()
 	data := &admindto.AdminListPageResp{
-		Menu:        "admins",
 		Rows:        res.List,
 		Total:       res.Total,
 		FilterName:  name,
@@ -207,6 +209,37 @@ func (h *Handle) AdministratorsPage(c *gin.Context) {
 	view.RenderPage(c, AdministratorsPageTemplate, data)
 }
 
+// AdministratorsNewPage 渲染管理员新建页：单实体表单，不读列表。
+func (h *Handle) AdministratorsNewPage(c *gin.Context) {
+	view.RenderPage(c, AdministratorNewPageTemplate, &admindto.AdministratorFormPageResp{
+		CancelHref: "/admin/administrators",
+	})
+}
+
+// AdministratorsEditPage 渲染管理员编辑页：账号事实由 service 读取。
+func (h *Handle) AdministratorsEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[admindto.AdminDetailReq](c)
+	if err != nil {
+		view.FailParam(c, "admin")
+		return
+	}
+	account, err := h.admin.AdminDetail(c.Request.Context(), req)
+	if err != nil {
+		view.FailScene(c, "admin", err)
+		return
+	}
+	view.RenderPage(c, AdministratorEditPageTemplate, &admindto.AdministratorFormPageResp{
+		Account:    account,
+		CancelHref: "/admin/administrators",
+	})
+}
+
+// administratorWriteOK 渲染新建 / 编辑的成功结论片段；回列表的链接由发起表单的
+// data-write-nav 在选择器 [data-admin-next] 上认领。
+func administratorWriteOK(c *gin.Context) {
+	view.RenderFragment(c, AdministratorWriteResultTemplate, nil)
+}
+
 func (h *Handle) AdministratorsCreate(c *gin.Context) {
 	req, ok := bindAdminForm[admindto.AdminCreateReq](c)
 	if !ok {
@@ -216,7 +249,7 @@ func (h *Handle) AdministratorsCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	administratorWriteOK(c)
 }
 
 func (h *Handle) AdministratorsUpdate(c *gin.Context) {
@@ -228,7 +261,7 @@ func (h *Handle) AdministratorsUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	administratorWriteOK(c)
 }
 
 func (h *Handle) AdministratorsDelete(c *gin.Context) {

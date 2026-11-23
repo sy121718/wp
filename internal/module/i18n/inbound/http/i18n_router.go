@@ -47,6 +47,10 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 		return
 	}
 	p.AdminPages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
-	p.AdminPages.GET("/i18n/edit", view.HTMLFragment,
-		builtin.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditFragment)
+	p.AdminPages.GET("/i18n/new",
+		mw.PageAuthzAs("/api/i18n/save", "POST"),
+		h.I18nEntryNewPage)
+	p.AdminPages.GET("/i18n/edit",
+		mw.PageAuthzAs("/api/i18n/save", "POST"),
+		h.I18nEntryEditPage)
 }

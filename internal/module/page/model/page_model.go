@@ -74,10 +74,6 @@ func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&PageEntity{})
 }
 
-func (m *Model) RevisionDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&RevisionEntity{})
-}
-
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	return m.db.WithContext(ctx).Transaction(fn)
 }

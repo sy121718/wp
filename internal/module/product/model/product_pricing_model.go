@@ -59,14 +59,6 @@ type PricingFilter struct {
 	TagID      string
 }
 
-func (m *Model) AdjustmentDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&PriceAdjustmentEntity{})
-}
-
-func (m *Model) AdjustmentItemDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&PriceAdjustmentItemEntity{})
-}
-
 func (m *Model) CreateAdjustmentWithItemsTx(tx *gorm.DB, e *PriceAdjustmentEntity, items []*PriceAdjustmentItemEntity) (err error) {
 
 	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {

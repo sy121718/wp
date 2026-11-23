@@ -8,7 +8,6 @@ import (
 // PurchasesPageResp 是采购单管理整页的渲染数据。
 type PurchasesPageResp struct {
 	Title           string `view:"title"`
-	Menu            string `view:"menu"`
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Sources         []SourceOptionViewResp
@@ -34,12 +33,89 @@ type PurchasesPageResp struct {
 	ProductionRequestID string `view:"ProductionRequestID"`
 
 	ListQuery string
+
+	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	MineOnly bool
+	BasePath string
+}
+
+// PurchaseCreatePageResp 是采购单新建页的渲染数据。
+type PurchaseCreatePageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Sources         []SourceOptionViewResp
+	Warehouses      []WarehouseOptionViewResp
+	VariantOptions  []VariantOptionViewResp
+	DraftLines      []DraftLineViewResp
+
+	ListQuery  string
+	CancelHref string
+}
+
+// PurchaseDetailPageResp 是采购单详情页的渲染数据：只读事实 + 按状态可用的动作。
+type PurchaseDetailPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Order    PurchaseOrderViewResp
+	HasOrder bool
+
+	CanPlace     bool
+	CanReceipt   bool
+	CanFinish    bool
+	CanCancel    bool
+	CanException bool
+	CanResume    bool
+
+	ListQuery string
+}
+
+// PurchaseReceiptPageResp 是采购单登记入库页的渲染数据。
+type PurchaseReceiptPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Order    PurchaseOrderViewResp
+	HasOrder bool
+
+	RequestID string
+	ListQuery string
+}
+
+// PurchaseProductionPageResp 是生产入库页的渲染数据。
+type PurchaseProductionPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	InternalSources []SourceOptionViewResp
+	Warehouses      []WarehouseOptionViewResp
+	VariantOptions  []VariantOptionViewResp
+
+	RequestID  string
+	ListQuery  string
+	CancelHref string
+}
+
+// SourceFormPageResp 是货源新建 / 编辑页的渲染数据。
+type SourceFormPageResp struct {
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	IsEdit bool
+	ID     string
+	Row    SourceRowResp
+	HasRow bool
+
+	TypeOptions    []OptionResp
+	RelatedOptions []OptionResp
+	StatusOptions  []OptionResp
+
+	ListQuery  string
+	CancelHref string
 }
 
 // SourcesPageResp 是采购来源管理整页的渲染数据。
 type SourcesPageResp struct {
 	Title           string `view:"title"`
-	Menu            string `view:"menu"`
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Sources         []SourceRowResp
@@ -63,6 +139,4 @@ type SourcesPageResp struct {
 	FilterStatusAll string
 
 	ListQuery string
-
-	SourceCreateForm *SourceFormResp
 }

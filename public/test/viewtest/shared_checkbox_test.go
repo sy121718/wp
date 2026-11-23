@@ -20,14 +20,14 @@ import (
 )
 
 func TestSharedCheckboxHosts(t *testing.T) {
-	t.Run("库存新建抽屉", func(t *testing.T) {
+	t.Run("库存新建页", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		c, engine := gin.CreateTestContext(rec)
 		engine.HTMLRender = templates.NewJetHTMLRender("", false)
 		c.Request = httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil)
 		c.Set(view.ButtonsKey, map[string]bool{"inventory.stock_create": true})
 		view.AttachScope(c)
-		view.RenderPage(c, inventoryhttp.InventoryStockSKUsPageTemplate, &inventorydto.StockSKUListPageResp{})
+		view.RenderPage(c, inventoryhttp.InventoryStockSKUNewPageTemplate, &inventorydto.StockSKUFormPageResp{})
 		if rec.Code != http.StatusOK || len(c.Errors) != 0 {
 			t.Fatalf("库存页面渲染失败：%d %v", rec.Code, c.Errors)
 		}
@@ -84,7 +84,7 @@ func assertCheckboxDOM(t *testing.T, markup, name, label, action string, stock b
 		caption := n.Parent
 		class := "sky-user-check"
 		if stock {
-			class = "var-value"
+			class = "checkbox"
 		}
 		if caption.DataAtom != atom.Label || present(caption, "for") || !has(caption, "class", class) || caption.LastChild.Type != html.TextNode || strings.TrimSpace(caption.LastChild.Data) != label {
 			t.Errorf("%s 的包裹标签或文案错误：%v", name, caption)
@@ -105,7 +105,7 @@ func assertCheckboxDOM(t *testing.T, markup, name, label, action string, stock b
 				drawer = has(parent, "id", "tpl-stock-sku-create")
 			}
 		}
-		if !owner || drawer != stock || protected == stock || present(n, "form") {
+		if !owner || drawer || protected == stock || present(n, "form") {
 			t.Errorf("%s 脱离了提交宿主或禁用边界：owner=%t drawer=%t protected=%t", name, owner, drawer, protected)
 		}
 	}

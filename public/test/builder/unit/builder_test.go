@@ -151,7 +151,7 @@ func TestContainerBoxVisualInteraction(t *testing.T) {
 		"background-image: linear-gradient(to right, #fff, #000)",
 		"border: 1px solid #ddd",
 		"border-radius: 8px",
-		"box-shadow: 0 4px 12px rgba(0,0,0,0.12)",
+		"box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12))",
 
 		"position: sticky",
 		"top: 8px",

@@ -53,7 +53,6 @@ func TestDetailTemplateWritesUseHTMLForms(t *testing.T) {
 	want := []string{
 		"/api/product/detail-template/apply",
 		"/api/product/detail-template/update-url",
-		"/api/product/detail-template/create",
 	}
 	for _, api := range want {
 		f, ok := forms[api]

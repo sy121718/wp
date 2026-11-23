@@ -222,7 +222,7 @@ func TestProductSQLBaselineCasesMatchProduction(t *testing.T) {
 	t.Run("关键词 pattern 与生产同源", func(t *testing.T) {
 		c := baselineCaseByLabel(t, cases, "关键词 count")
 		capturedSQL, capturedVars = "", nil
-		if _, err := m.Count(ctx, projectID, "商品 1", ""); err != nil {
+		if _, err := m.Count(ctx, projectID, "商品 1", "", nil); err != nil {
 			t.Fatalf("生产 Count 失败：%v", err)
 		}
 		if capturedSQL == "" {

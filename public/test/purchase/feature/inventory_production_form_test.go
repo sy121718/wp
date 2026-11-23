@@ -113,9 +113,9 @@ func tagAttr(tag, attr string) string {
 
 func renderProductionForm(t *testing.T, engine *gin.Engine, projectID string) (url.Values, string) {
 	t.Helper()
-	rec := httptestGet(engine, "/admin/inventory/purchases?project="+projectID)
+	rec := httptestGet(engine, "/admin/inventory/purchases/production?project="+projectID)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("采购入库页应 200，实际 %d", rec.Code)
+		t.Fatalf("生产入库页应 200，实际 %d", rec.Code)
 	}
 	block := renderedFormBlock(t, rec.Body.String(), productionFormAction)
 	values, names := parseRenderedForm(t, block)

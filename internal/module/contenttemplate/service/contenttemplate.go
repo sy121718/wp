@@ -258,7 +258,7 @@ func (s *Service) List(ctx context.Context, req *contenttemplatedto.ListReq) (li
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.List(ctx, projectID, req.EntityType)
+	rows, err := s.m.List(ctx, projectID, req.EntityType, req.IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -407,7 +407,7 @@ func (s *Service) Impact(ctx context.Context, req *contenttemplatedto.ImpactReq)
 }
 
 func (s *Service) templateIDsOf(ctx context.Context, projectID string) ([]string, error) {
-	rows, err := s.m.List(ctx, projectID, "")
+	rows, err := s.m.List(ctx, projectID, "", nil)
 	if err != nil {
 		return nil, err
 	}

@@ -11,7 +11,7 @@ import (
 var partialIncludeRe = regexp.MustCompile(`\{\{include "([^"]+\.html)"`)
 
 func hasFormLayout(src string) bool {
-	return strings.Contains(src, "form-inline") || strings.Contains(src, "form-stack") || strings.Contains(src, "form-row")
+	return strings.Contains(src, "form-inline") || strings.Contains(src, "form-stack") || strings.Contains(src, "form-row") || strings.Contains(src, "form-grid") || strings.Contains(src, "filter-fields")
 }
 
 func TestAdminPagesExposePublicUIClasses(t *testing.T) {

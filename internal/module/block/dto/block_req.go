@@ -106,6 +106,17 @@ type DeleteForm struct {
 	ID string `form:"id" binding:"required"`
 }
 
+// BlockEditForm 是编辑块整页的主表单：只改名字 / 类型 / 分类 / 复用方式，
+// 正文仍归工作台（复杂编辑器走明确 JSON 输入），版本戳用于并发冲突判定。
+type BlockEditForm struct {
+	ID              string `form:"id" binding:"required"`
+	Name            string `form:"name" binding:"required,max=100"`
+	Kind            string `form:"kind"`
+	Category        string `form:"category"`
+	ReuseMode       string `form:"reuseMode"`
+	ExpectedVersion string `form:"expectedVersion" binding:"required"`
+}
+
 type BulkDeleteForm struct {
 	IDs []string `form:"ids"`
 
@@ -117,4 +128,10 @@ type BulkDeleteForm struct {
 func (r *BulkDeleteForm) BindForm(values url.Values) error {
 	_, r.HasIDsField = values["ids"]
 	return nil
+}
+
+// BlockEditPageQueryReq 是块编辑整页的查询参数。
+type BlockEditPageQueryReq struct {
+	ProjectID string `form:"project"`
+	ID        string `form:"id"`
 }

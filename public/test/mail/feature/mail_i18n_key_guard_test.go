@@ -162,22 +162,10 @@ func TestMailI18nKeyGuardIsNotVacuous(t *testing.T) {
 }
 
 var mailI18nMigratedFallbacks = map[string]string{
-
-	"admin.mail.marketing.contacts.empty":  "可调整筛选条件，或点右上角「导入联系人」批量导入。",
-	"admin.mail.marketing.campaigns.empty": "新建活动后点「启动群发」开始发送。",
-	"admin.mail.campaign.links_empty":      "启动群发后，有收件人点击邮件链接才会显示排行。",
-	"admin.mail.campaign.recipients_empty": "启动群发后，收件人会分批进入投递队列。",
-	"admin.mail.automation.empty":          "先新建一条，比如「新订阅 → 等 1 天 → 发欢迎邮件 → 打上 welcomed 标签」。",
-	"admin.mail.automation.runs.empty":     "流程启用后，满足触发条件的人会自动进入。",
-
 	"admin.mail.marketing.contacts.empty.initial.title": "还没有联系人",
-
-	"admin.mail.marketing.contacts.empty.initial": "新建一位联系人手工加一条，或用「导入联系人」批量导入 CSV —— 名单建立起来才能按标签圈人群群发。",
-
-	"admin.mail.campaign.back":                  "返回群发活动",
-	"admin.mail.automation.bulk_delete_confirm": "删除选中的流程？进行中的实例会先停止。",
-
-	"admin.mail.campaign.empty.action": "回群发活动页启动",
+	"admin.mail.campaign.back":                          "返回群发活动",
+	"admin.mail.automation.bulk_delete_confirm":         "删除选中的流程？进行中的实例会先停止。",
+	"admin.mail.campaign.empty.action":                  "回群发活动页启动",
 }
 
 var mailI18nGuardFallbackRe = regexp.MustCompile(`"(admin\.mail\.[A-Za-z0-9_.]+)"\s*,\s*"([^"]*)"`)

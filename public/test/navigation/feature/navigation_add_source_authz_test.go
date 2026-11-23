@@ -258,7 +258,7 @@ func TestNavigationAddSourceLegacyPagePostIsGone(t *testing.T) {
 	env.NavSvc.Link(navigationservice.NavigationLinkDeps{Source: navSourceStub{}})
 	page, err := support.SendRequest(env.Engine, support.RequestOptions{
 		Method: http.MethodGet,
-		Path:   "/admin/navigations?project=" + env.ProjectID + "&kind=header",
+		Path:   "/admin/navigations/new?project=" + env.ProjectID + "&kind=header",
 		Headers: map[string]string{
 			"Cookie": env.Super.Cookie,
 			"Accept": "text/html,application/xhtml+xml",

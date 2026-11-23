@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	ProductPricingPageTemplate   = "admin/product/product_pricing.html"
-	pricingPreviewResultTemplate = "admin/product/pricing_preview_result.html"
+	ProductPricingPageTemplate        = "admin/product/product_pricing.html"
+	ProductPricingHistoryPageTemplate = "admin/product/product_pricing_history.html"
+	pricingPreviewResultTemplate      = "admin/product/pricing_preview_result.html"
 )
 
 // ListPricingRuleTypes 读取定价规则类型。
@@ -127,6 +128,25 @@ func (h *ProductPageHandle) ProductPricingPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
+	pageview.RenderPage(c, ProductPricingPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Rules", h.products.ListPricingRuleTypes(c.Request.Context())),
+		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request.Context())),
+	))
+}
+
+// ProductPricingHistoryPage 渲染只读的调价留痕页：改价表单在 /admin/product-pricing。
+func (h *ProductPageHandle) ProductPricingHistoryPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.ProductProjectReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
 	var history []*productdto.PriceAdjustmentResp
 	if scope.ProjectID != "" {
 		history, err = h.products.ListPriceAdjustments(c.Request.Context(), &productdto.ListPriceAdjustmentReq{ProjectID: scope.ProjectID, Limit: 10, IncludeItems: true})
@@ -135,10 +155,8 @@ func (h *ProductPageHandle) ProductPricingPage(c *gin.Context) {
 			return
 		}
 	}
-	pageview.RenderPage(c, ProductPricingPageTemplate, pageview.Objects(
+	pageview.RenderPage(c, ProductPricingHistoryPageTemplate, pageview.Objects(
 		pageview.Object("Scope", scope),
-		pageview.Object("Rules", h.products.ListPricingRuleTypes(c.Request.Context())),
-		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request.Context())),
 		pageview.Object("History", history),
 	))
 }

@@ -61,6 +61,14 @@ type AdminEditReq struct {
 	Remark   string `from:"remark" json:"remark" form:"remark"`
 }
 
+// AdminProfileUpdateReq 只覆盖本人可编辑字段，不含账号、角色与状态。
+type AdminProfileUpdateReq struct {
+	Name   string `json:"name" form:"name" binding:"omitempty,max=50" validate:"omitempty,max=50"`
+	Email  string `json:"email" form:"email" binding:"omitempty,email_strict,max=100" validate:"omitempty,email_strict,max=100"`
+	Phone  string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
+	Avatar string `json:"avatar" form:"avatar" binding:"omitempty,max=255" validate:"omitempty,max=255"`
+}
+
 type AdminDeleteReq struct {
 	ID         uint64   `json:"id" form:"id"`
 	Id         []uint64 `json:"ids" form:"ids"`
@@ -88,16 +96,6 @@ type LangSwitchReq struct {
 type DevLoginReq struct {
 	User string `form:"user"`
 	To   string `form:"to"`
-}
-
-type AdminListByDeptIDReq struct {
-	DeptID uint64 `form:"dept_id" json:"dept_id" binding:"required" validate:"required"`
-	AdminPageReq
-}
-
-type AdminBatchSetDeptIDReq struct {
-	DeptID  uint64   `json:"dept_id" form:"dept_id" binding:"required" validate:"required"`
-	UserIDs []uint64 `json:"user_ids" form:"user_ids"`
 }
 
 type AdminRoleListReq struct {

@@ -1,34 +1,25 @@
-
-
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{block pageTitle()}}{{ t("pTitle", "商品") }}{{end}}
-{{block topbarTitle()}}{{ t("pTitle", "商品") }}{{end}}
+{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
+{{base := "/admin/products"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{warehouseOptions := .WarehouseOptions}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
-{{fPage := .Result.Page}}
 {{canCreate := isset(.Buttons["product.create"])}}
 {{canDelete := isset(.Buttons["product.delete"])}}
 {{canUpdate := isset(.Buttons["product.update"])}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("pTitle", "商品") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("pHelp", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("pHintAttrs", "商品属性页定义属性组，同一个属性组可以被多个商品引用；商品分类与商品品牌页定义分类和品牌，商品可以挂多个分类（其中一个为主分类）并指定品牌；商品标签页定义标签，手工标签可手动挂载，自动标签按内置规则自动维护归属。") }}<br><br>{{ t("pHintVariants", "变体与评分属于单个商品，在商品的编辑页维护（点行的「编辑」进入）。评分是独立明细：平均值与条数由明细算出，改评分不改动商品字段；「没有评分」与「评分 0 分」是两回事。") }}<br><br>{{ t("pHintEdit", "多语言与商品基本字段在编辑页里改；「预览」按当前详情页模板渲染前台效果。") }}<br><br><a href="/admin/product-attributes?project={{selectedProject}}">{{ t("pAttrLink", "商品属性") }}</a> · <a href="/admin/product-categories?project={{selectedProject}}">{{ t("pCatLink", "商品分类") }}</a> · <a href="/admin/product-brands?project={{selectedProject}}">{{ t("pBrandLink", "商品品牌") }}</a> · <a href="/admin/product-tags?project={{selectedProject}}">{{ t("pTagLink", "商品标签") }}</a></span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", (isset(.MineOnly) && .MineOnly) ? t("myProductsTitle", "我的商品") : t("pTitle", "商品"))}}
         </div>
         <div class="page-actions">
             {{if len(.Scope.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/products">
+            <form class="page-context" method="get" action="{{base}}">
                 <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>
                 <select class="form-select" id="products-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Scope.Projects}}
@@ -38,7 +29,7 @@
             </form>
             {{end}}
             {{if canCreate}}
-<a class="btn btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+            <a class="btn btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
             {{end}}
         </div>
     </header>
@@ -47,7 +38,7 @@
         <h2 class="card-title">{{ t("pListTitle", "商品列表") }}</h2>
 
         <div class="filter-bar">
-            <form method="get" action="/admin/products" class="filter-fields">
+            <form method="get" action="{{base}}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="products-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
@@ -57,7 +48,6 @@
                 <div class="filter-field">
                     <label for="products-filter-status">{{ t("pStatus", "状态") }}</label>
                     <select class="form-select" id="products-filter-status" name="status">
-
                         <option value=""{{if fStatus == ""}} selected{{end}}>{{t("pStatusAll", "全部状态")}}</option>
                         <option value="draft"{{if fStatus == "draft"}} selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
                         <option value="published"{{if fStatus == "published"}} selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
@@ -66,32 +56,21 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("pFltSubmit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/products?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
                 </div>
             </form>
         </div>
 
         <form data-write hx-post="/api/product/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload
-              hx-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}"
-              data-msg-none-selected="{{t("pBulkNoneSel", "没有勾选任何商品，列表未改动。")}}"
-              data-msg-too-many="{{t("bulkIdsTooMany", "一次最多操作 %s 项，当前 %s 项，请分批进行")}}"
-              data-msg-failed="{{t("uiInternalErr", "系统内部错误，请稍后重试")}}"
-              data-msg-refresh="{{t("uiWriteReload", "刷新列表")}}">
+              hx-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <p class="form-hint badge" role="status" hidden></p>
-            <div class="form-hint" data-write-status role="status" hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <div data-write-result></div>
 
-            {{if canDelete || canUpdate}}{{if len(.Result.Items) > 0}}
+            {{if canDelete}}{{if len(.Result.Items) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
-                {{if canDelete}}
                 {{yield bulkBtn(label=t("uiBulkDel", "批量删除"))}}
-                {{end}}
-                {{if canUpdate}}
-
-                <button type="button" class="btn btn-sm" data-drawer-open="#tpl-product-pricing" data-drawer-title="{{ t("prApplyTitle", "按规则改价") }}">{{ t("prApplyTitle", "按规则改价") }}</button>
-                {{end}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">
@@ -116,22 +95,18 @@
                 </thead>
                 <tbody>
                 {{if len(.Result.Items) == 0}}
-
                 <tr><td colspan="12" class="cell-wrap">
                     <div class="empty-state">
                         {{if fKeyword != "" || fStatus != ""}}
-
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
-                        <p class="empty-desc">{{ t("pListEmptyFlt", "换个关键词或状态再试，也可以清掉筛选看全部商品。") }}</p>
                         <div class="empty-actions">
-                            <a class="btn" href="/admin/products?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
+                            <a class="btn" href="{{base}}?project={{selectedProject}}">{{ t("pFltReset", "重置") }}</a>
                         </div>
                         {{else}}
                         <p class="empty-title">{{ t("pListEmptyTitle", "还没有商品") }}</p>
-                        <p class="empty-desc">{{ t("pListEmpty", "新建一个商品，系统会自动生成它的第一个变体。") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+                            <a class="btn btn-primary" href="/admin/products/new?project={{selectedProject}}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
                         </div>
                         {{end}}
                         {{end}}
@@ -143,19 +118,19 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                     </td>
-
                     <td><a class="row-title-link" href="/admin/products/detail?project={{selectedProject}}&amp;product={{p.ID}}"><strong>{{p.Name}}</strong></a></td>
-
-                    <td>{{include "status_label.html" map("status", p.Status)}}</td>
+                    <td>
+                        {{statusTone := "mute"}}{{statusLabel := p.Status}}
+                        {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
+                        {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
+                        {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
+                        {{include "../partials/badge.html" badge(statusTone, statusLabel)}}
+                    </td>
                     <td>{{p.VariantCount}}</td>
                     <td>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
-
                     <td>
                         <details class="stock-cell">
                             {{if p.StockUnknown}}
-                            {* 库存读取失败（PRD-017）：三态与分仓明细在这次请求里都没有值，照旧按 none 渲染
-                               会显示成「未入库」—— 那是把它当成事实在说。所以这里只交代故障本身，且不展开分仓：
-                               那一屏列出的每个仓都是伪「未入库」。列表本身不因这个附属读取失败而整体失败。 *}
                             <summary aria-label="{{t("pStockUnknown", "库存读取失败")}}">
                                 {{include "../partials/badge.html" badge("warning", t("pStockUnknown", "库存读取失败"))}}
                             </summary>
@@ -185,9 +160,21 @@
                     <td>{{p.Rating.RatingCount}}</td>
 
                     <td class="col-actions">
+                        <a class="btn btn-sm" href="/admin/products/detail?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowView", "查看") }}</a>
+                        {{if canUpdate}}
                         <a class="btn btn-sm" href="/admin/products/edit?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowEdit", "编辑") }}</a>
-                        <button data-requires-js hidden type="submit" form="product-preview-{{p.ID}}" class="btn btn-sm">{{ t("pRowPrev", "预览") }}</button>
-                        <button data-requires-js hidden type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
+                        {{end}}
+                        <details>
+                            <summary>{{ t("pRowMore", "更多") }}</summary>
+                            <div class="action-row">
+                                <a class="btn btn-sm btn-ghost" href="/admin/products/template?project={{selectedProject}}&amp;product={{p.ID}}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+                                <a class="btn btn-sm btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}&amp;keyword={{p.Slug}}">{{ t("pPubTitle", "发布记录") }}</a>
+                                {{if canDelete}}
+                                <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
+                                        hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}">{{ t("uiActDel", "删除") }}</button>
+                                {{end}}
+                            </div>
+                        </details>
                     </td>
                 </tr>
                 {{end}}
@@ -199,46 +186,20 @@
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
     </section>
 
+    {{if canDelete}}
     {{range _, p := .Result.Items}}
-    <form id="product-preview-{{p.ID}}" class="hidden-form" method="post" action="/admin/products/template/preview" data-product-preview-form data-preview-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="productId" value="{{p.ID}}">
-    </form>
+    {* 行内删除表单放表格外（同一 form 内不能再嵌 form），按钮用 form="<id>" 关联。 *}
     <div data-write-host>
-        <div class="form-hint" data-write-status role="status" hidden></div>
-        <form data-write hx-post="/api/product/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="[form='product-del-{{p.ID}}']:not(:disabled)"
-              id="product-del-{{p.ID}}" class="hidden-form" data-write-reload
-              hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}">
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <form id="product-del-{{p.ID}}" data-write class="hidden-form" hx-post="/api/product/delete"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-disable="[form='product-del-{{p.ID}}']:not(:disabled)">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{p.ID}}">
             <div data-write-result></div>
         </form>
     </div>
     {{end}}
-
-    {{if canUpdate}}
-    <template id="tpl-product-pricing">
-
-        <form data-write hx-post="/api/product/bulk-pricing" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload data-write-builder="product-bulk-pricing" class="form-stack">
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <p class="hint">{{ t("pBulkScopeHint", "作用范围是列表里勾选的商品：每个商品的全部变体都按同一条规则改价。只想改一部分时，先回列表取消勾选那几个。") }}</p>
-            <p class="hint">{{ t("prApplyConfirm", "按当前规则应用调价？售价会立刻写库，并留下调价台账。") }}{{ t("pPriceHint", "想先看每个 SKU 的「原价 → 新价」，去定价工具页试算（不落库）。") }} <a href="/admin/product-pricing?project={{selectedProject}}">{{ t("pPricingLink", "定价工具") }}</a></p>
-            {{if isset(.Rules)}}{{include "pricing_rule_fields.html"}}{{end}}
-            <div class="form-inline">
-                <input type="text" class="form-input" name="note" placeholder="{{ t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）") }}" autocomplete="off">
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("prApplySubmit", "应用调价（落库）") }}</button>
-            </div>
-        </form>
-    </template>
     {{end}}
-
 </div>
 {{end}}

@@ -106,25 +106,12 @@ func marketingProbeData(over map[string]any) map[string]any {
 }
 
 func TestAdminEmptyStateHasActions(t *testing.T) {
-	t.Run("departments/有新建权限→新建部门按钮", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/system/departments", map[string]any{
-			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{"dept.create": true},
-		})
-		assertEmptyKeepsTableHead(t, "departments", out, "7", []string{"还没有部门"})
-		assertEmptyActions(t, "departments", out, 1, `data-drawer-open="#tpl-dept-create"`)
-	})
-
-	t.Run("departments/无新建权限→不给动作", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/system/departments", map[string]any{"Rows": []any{}, "Parents": []any{}})
-		assertEmptyActions(t, "departments(无权限)", out, 0, "")
-	})
-
 	t.Run("menus/有新建权限→新建菜单按钮", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{"menu.create": true},
 		})
-		assertEmptyKeepsTableHead(t, "menus", out, "9", []string{"还没有菜单"})
-		assertEmptyActions(t, "menus", out, 1, `data-drawer-open="#tpl-menu-create"`)
+		assertEmptyKeepsTableHead(t, "menus", out, "8", []string{"还没有菜单"})
+		assertEmptyActions(t, "menus", out, 1, `href="/admin/menus/new"`)
 	})
 
 	// 权限抽屉改为按需加载的片段（GET /admin/roles/permissions/drawer），

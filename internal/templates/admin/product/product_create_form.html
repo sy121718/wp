@@ -1,5 +1,4 @@
 
-
 {{cfProject := .Scope.ProjectID}}
 
 {{cfWarehouses := .["WarehouseOptions"]}}
@@ -40,7 +39,6 @@
             <label class="form-label" for="create-external-sku">{{ t("pExternalSku", "外部编码（可选）") }}</label>
             <input type="text" class="form-input" id="create-external-sku" name="externalSku" data-external-sku-input
                    placeholder="{{ t("pExternalSkuPh", "该仓的第三方编码，留空即用我们自己的 SKU") }}" autocomplete="off">
-            <p class="hint">{{ t("pSkuSrcWhHint", "新建时主体 SKU = 前缀仓短码_编码；同一仓库内一个外部编码只能属于同一个商品（同一商品的多个口味共用一个编码是允许的）。") }}</p>
             <label class="var-value">
                 <input type="checkbox" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
             </label>
@@ -70,7 +68,6 @@
                     <input type="checkbox" name="warehouseIds" value="{{w.ID}}" data-warehouse-check data-code="{{w.Code}}" data-label="{{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}" {{if w.IsDefault}}data-default="1"{{end}}> {{if w.IsDefault}}{{t("whOptionDefault", "{name}（{code}） · 默认仓", map("name", w.Name, "code", w.Code))}}{{else}}{{t("whOption", "{name}（{code}）", map("name", w.Name, "code", w.Code))}}{{end}}
                 </label>
                 {{end}}
-                <p class="hint">{{ t("pWhsHint", "按本表顺序第一个勾中的仓是认领仓（决定主体 SKU 的仓码前缀）；仓库里已有同编码的行会复用、不新建。") }}</p>
             </fieldset>
 
             <label class="var-value">

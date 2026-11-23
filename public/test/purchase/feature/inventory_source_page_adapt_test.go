@@ -36,15 +36,18 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	if strings.Contains(string(tplRaw), "<script") {
 		t.Fatalf("货源页模板不应引入自定义 JS（交互由原生表单完成）")
 	}
-	expectedForms := []string{
-		`hx-post="/admin/inventory/sources/create?`,
-		`hx-post="/admin/inventory/sources/update?`,
+	// 新建 / 编辑在独立页，列表只保留行内删除与批量删除。
+	for _, want := range []string{
+		`/admin/inventory/sources/new?`,
+		`/admin/inventory/sources/edit?`,
 		`hx-post="/admin/inventory/sources/delete?`,
-	}
-	for _, want := range expectedForms {
+	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("页面缺少原生表单写入口 %s", want)
+			t.Fatalf("页面缺少入口 %s", want)
 		}
+	}
+	if strings.Contains(body, "data-drawer-open") {
+		t.Fatalf("货源列表不该再挂抽屉")
 	}
 
 	for _, want := range []string{"<input", "<select", "<textarea", "<button"} {

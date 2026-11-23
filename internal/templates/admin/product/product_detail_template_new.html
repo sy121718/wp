@@ -1,0 +1,49 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("tplNamedNew", "新建命名模板") }}{{end}}
+{{block topbarTitle()}}{{ t("tplNamedNew", "新建命名模板") }}{{end}}
+{{block body()}}
+{{selectedProject := .Scope.ProjectID}}
+{{defaultID := .DefaultTemplateID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{ t("tplNamedNew", "新建命名模板") }}</h1>
+            </div>
+        </div>
+        <div class="page-actions">
+            {{if .Product.ID != ""}}
+            <a class="btn btn-ghost" href="/admin/products/template?project={{selectedProject}}&amp;product={{.Product.ID}}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
+            {{else}}
+            <a class="btn btn-ghost" href="/admin/content-templates?project={{selectedProject}}&amp;entityType=product">← {{ t("tplManageList", "管理模板") }}</a>
+            {{end}}
+        </div>
+    </header>
+
+    <form data-write id="detail-template-create-form" class="card card-body form-stack"
+          hx-post="/api/product/detail-template/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="productId" value="{{.Product.ID}}">
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="detail-template-name">{{ t("tplNameLabel", "新模板名") }}</label>
+                <input type="text" class="form-input" id="detail-template-name" name="name" placeholder="{{ t("tplNamePh", "新模板名（例如：夏季活动详情页）") }}" required>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="detail-template-copy">{{ t("tplCopyFrom", "复制自") }}</label>
+                <select class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
+                    {{range _, tpl := .Templates}}
+                    <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
+                    {{end}}
+                </select>
+            </div>
+        </div>
+
+        {{include "../partials/form_actions.html" map("form", "detail-template-create-form", "cancelHref", "/admin/content-templates?project=" + selectedProject + "&entityType=product", "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("tplNamedNew", "新建命名模板"), "allowed", true)}}
+    </form>
+</div>
+{{end}}

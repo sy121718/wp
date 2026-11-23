@@ -48,7 +48,6 @@ func (j *JSONMap) Scan(value any) error {
 
 type AdminEntity struct {
 	ID                uint64     `gorm:"column:id;primaryKey"`
-	DeptID            uint64     `gorm:"column:dept_id;default:0" datarule:"label=所属部门;ops=EQ,NEQ,IN,NOT_IN"`
 	Username          string     `gorm:"column:username;uniqueIndex" datarule:"label=用户名;ops=EQ,NEQ,LIKE,NOT_LIKE"`
 	Password          string     `gorm:"column:password"`
 	Name              *string    `gorm:"column:name"`
@@ -111,22 +110,6 @@ func (m *AdminModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
-// UpdateDeptIDByIDsTx 在调用方事务内把一批成员的部门改成 deptID。
-//
-// 归属调整要走 model：service 不碰 DB 句柄，也不在 service 里拼 SQL 形状。
-func (m *AdminModel) UpdateDeptIDByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64, deptID uint64) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	res := tx.WithContext(ctx).Model(&AdminEntity{}).
-		Where("id IN ?", ids).
-		Update("dept_id", deptID)
-	if res.Error != nil {
-		return 0, res.Error
-	}
-	return res.RowsAffected, nil
-}
-
 func (m *AdminModel) LockByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) ([]AdminEntity, error) {
 	if len(ids) == 0 {
 		return nil, nil
@@ -143,16 +126,6 @@ func (m *AdminModel) LockByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64)
 func (m *AdminModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) (deleted int64, err error) {
 	result := tx.WithContext(ctx).Model(&AdminEntity{}).Where("id IN ?", ids).Delete(&AdminEntity{})
 	return result.RowsAffected, result.Error
-}
-
-// CountByDeptIDTx 在调用方事务内数部门下的成员。
-//
-// 停用成员仍然属于该部门，所以按 dept_id 数、不按状态过滤。
-// 删除部门前的这项校验必须读本事务：非事务版看不到本事务里刚改过 dept_id 的行。
-func (m *AdminModel) CountByDeptIDTx(ctx context.Context, tx *gorm.DB, deptID uint64) (int64, error) {
-	var count int64
-	err := tx.WithContext(ctx).Model(&AdminEntity{}).Where("dept_id = ?", deptID).Count(&count).Error
-	return count, err
 }
 
 func (m *AdminModel) IncrementLoginFailure(ctx context.Context, id uint64, lockThreshold int, lockDuration time.Duration) error {
@@ -181,10 +154,6 @@ func (AdminEntity) TableName() string {
 	return tableNameSysAdmin
 }
 
-func (a *AdminEntity) CanLogin() bool {
-	return a.Status == AdminStatusActive && !a.IsLocked()
-}
-
 func (a *AdminEntity) IsLocked() bool {
 	if a.LockedUntilTime == nil {
 		return false
@@ -198,13 +167,6 @@ func (a *AdminEntity) IsActive() bool {
 
 func (a *AdminEntity) IsSuperAdmin() bool {
 	return a.IsAdmin == 1
-}
-
-func (a *AdminEntity) CanModifyField(field string) bool {
-	protectedFields := map[string]bool{
-		"IsAdmin": true,
-	}
-	return !protectedFields[field]
 }
 
 func (a *AdminEntity) BeforeCreate(tx *gorm.DB) error {
@@ -320,41 +282,6 @@ func (m *AdminModel) DetailByID(ctx context.Context, id uint64) (*AdminEntity, e
 // Create 新增管理员。
 func (m *AdminModel) Create(ctx context.Context, e *AdminEntity) error {
 	return m.DB(ctx).Create(e).Error
-}
-
-// UpdateByID 按主键更新管理员（只写实体上赋过值的列）。
-func (m *AdminModel) UpdateByID(ctx context.Context, id uint64, e *AdminEntity) error {
-	return m.DB(ctx).Where("id = ?", id).Updates(e).Error
-}
-
-// ListPageByDept 分页查某部门的成员，返回总数与本页行。
-func (m *AdminModel) ListPageByDept(ctx context.Context, deptID uint64, page, limit int) (int64, []AdminEntity, error) {
-	query := m.DB(ctx).Where("dept_id = ?", deptID)
-
-	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return 0, nil, err
-	}
-
-	if limit <= 0 {
-		limit = 1
-	}
-	if page <= 0 {
-		page = 1
-	}
-	var entities []AdminEntity
-	err := query.Select("id, username, name, email, status").
-		Offset((page - 1) * limit).Limit(limit).
-		Order("id ASC").
-		Find(&entities).Error
-	return total, entities, err
-}
-
-// CountByDeptID 数某部门的成员（含停用：停用成员仍属这个部门）。
-func (m *AdminModel) CountByDeptID(ctx context.Context, deptID uint64) (int64, error) {
-	var count int64
-	err := m.DB(ctx).Where("dept_id = ?", deptID).Count(&count).Error
-	return count, err
 }
 
 // FindByLoginName 按登录名或邮箱查账号。

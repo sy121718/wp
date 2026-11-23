@@ -369,6 +369,7 @@ func newTrackQuantityPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 	})
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
+	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.POST("/admin/inventory/stock/tracking", pageview.HTMLFragment, handle.InventoryStockTrackingUpdate)
 	return engine, f
 }
@@ -397,9 +398,9 @@ func TestInventoryPageRendersThreeQuantityStates(t *testing.T) {
 	if got := stockSKUOf(t, f, v.ID, sh.ID); got != sku {
 		t.Fatalf("前置：两个仓的库存行应共用同一个仓库侧裸码，实际 %q vs %q", got, sku)
 	}
-	rec := httptestGet(engine, "/admin/inventory?project="+url.QueryEscape(f.projectID)+"&sku="+url.QueryEscape(sku))
+	rec := httptestGet(engine, "/admin/inventory/stock?project="+url.QueryEscape(f.projectID)+"&sku="+url.QueryEscape(sku))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("库存页应 200，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("SKU 库存页应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
 
@@ -409,7 +410,7 @@ func TestInventoryPageRendersThreeQuantityStates(t *testing.T) {
 	if !strings.Contains(body, "未入库") {
 		t.Fatalf("没有库存行的仓应渲染成未入库（三态之一）")
 	}
-	if !strings.Contains(body, "<td>5</td>") {
+	if !strings.Contains(body, `data-label="数量">5</td>`) {
 		t.Fatalf("跟踪行的数量列应渲染数字 5")
 	}
 

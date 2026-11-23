@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -27,6 +26,12 @@ import (
 
 // InventoryListPageTemplate 是库存管理首页模板。
 const InventoryListPageTemplate = "admin/inventory/inventory.html"
+
+// InventoryAdjustPageTemplate 是库存调整（盘点 / 报损）独立页模板。
+const InventoryAdjustPageTemplate = "admin/inventory/inventory_adjust.html"
+
+// InventoryStockDetailPageTemplate 是某 SKU 各仓库存编辑页模板。
+const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail.html"
 
 const (
 	inventoryPagePath         = "/admin/inventory"
@@ -51,14 +56,84 @@ func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
 	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products}
 }
 
-// InventoryPage 渲染库存管理首页。
+// InventoryPage 渲染库存概览：仓库列表带库存汇总，点击进入该仓的 SKU 列表。
 func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
+	query, err := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	pageData, err := h.inventoryOverviewData(c, query.Project)
+	if err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	pageview.RenderPage(c, InventoryListPageTemplate, pageData)
+}
+
+func (h *inventoryPageHandle) inventoryOverviewData(c *gin.Context,
+	projectQuery string) (*inventorydto.InventoryOverviewPageResp, error) {
 	ctx := c.Request.Context()
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := strings.TrimSpace(projectQuery)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	warehouses, err := h.listWarehouses(c, selected)
+	if err != nil {
+		return nil, err
+	}
+
+	summaries := []*inventorydto.WarehouseStockSummaryResp{}
+	if selected != "" {
+		summaries, err = h.inventory.ListWarehouseStockSummaries(ctx,
+			&inventorydto.WarehouseStockSummaryReq{ProjectID: selected})
+		if err != nil {
+			return nil, err
+		}
+	}
+	byWarehouse := make(map[string]*inventorydto.WarehouseStockSummaryResp, len(summaries))
+	for _, s := range summaries {
+		if s != nil {
+			byWarehouse[s.WarehouseID] = s
+		}
+	}
+
+	rows := make([]inventorydto.InventoryOverviewRowResp, 0, len(warehouses))
+	for _, w := range warehouses {
+		row := inventorydto.InventoryOverviewRowResp{
+			ID: w.ID, Code: w.Code, Name: w.Name, Type: w.Type, Status: w.Status,
+			IsDefault: w.IsDefault, Sort: w.Sort, DeductPriority: w.DeductPriority,
+			ThirdParty: w.ThirdParty,
+		}
+		if s := byWarehouse[w.ID]; s != nil {
+			row.SKUCount = s.SKUCount
+			row.Quantity = s.Quantity
+			row.ReservedQuantity = s.ReservedQuantity
+			row.AvailableQuantity = s.AvailableQuantity
+			row.UnlimitedCount = s.UnlimitedCount
+		}
+		rows = append(rows, row)
+	}
+	return &inventorydto.InventoryOverviewPageResp{
+		Projects:        projectOptions(projects),
+		SelectedProject: selected,
+		Warehouses:      rows,
+		ListQuery:       binding.ListQuery(c, inventoryWarehouseBackKeys...),
+	}, nil
+}
+
+// InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
+func (h *inventoryPageHandle) InventoryStockDetailPage(c *gin.Context) {
 	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, inventoryErrScene)
 		return
 	}
+	ctx := c.Request.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		inventoryFail(c, err)
@@ -68,26 +143,18 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 	if selected == "" && len(projects) > 0 {
 		selected = projects[0].ID
 	}
-
+	sku := strings.TrimSpace(query.SKUCode)
+	if sku == "" {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
 		inventoryFail(c, err)
 		return
 	}
-	options, err := h.variantOptions(ctx, selected)
-	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-
-	sku := strings.TrimSpace(query.SKUCode)
-	variantID := strings.TrimSpace(query.VariantID)
-	if variantID != "" && sku == "" {
-		sku = skuOfVariant(options, variantID)
-	}
-
 	stockRows := []inventorydto.StockByWarehouseRowResp{}
-	if sku != "" {
+	if selected != "" {
 		rows, serr := h.inventory.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
 			ProjectID: selected, SKUCode: sku,
 		})
@@ -105,83 +172,76 @@ func (h *inventoryPageHandle) InventoryPage(c *gin.Context) {
 				stockRows = append(stockRows, inventorydto.StockByWarehouseRowResp{
 					WarehouseID: w.ID, Present: false,
 					WarehouseName: w.Name, WarehouseCode: w.Code,
-					SKUCode: sku,
+					IsDefault: w.IsDefault,
+					SKUCode:   sku,
 				})
 				continue
 			}
-
 			stockRows = append(stockRows, inventorydto.StockByWarehouseRowResp{
 				WarehouseID: w.ID, Present: true,
 				WarehouseName: r.WarehouseName, WarehouseCode: r.WarehouseCode,
+				IsDefault: w.IsDefault,
 				VariantID: r.VariantID, SKUCode: r.SKUCode,
 				ExternalSKU:   r.ExternalSKU,
 				TrackQuantity: r.TrackQuantity, Quantity: r.Quantity,
-
 				ReservedQuantity:  r.ReservedQuantity,
 				AvailableQuantity: r.AvailableQuantity,
 				UpdatedAt:         r.UpdatedAt,
 			})
 		}
 	}
+	data := &inventorydto.InventoryPageResp{
+		Projects:        projectOptions(projects),
+		SelectedProject: selected,
+		Warehouses:      warehouses,
+		SelectedSKU:     sku,
+		StockRows:       stockRows,
+		ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
+	}
+	pageview.RenderPage(c, InventoryStockDetailPageTemplate, data)
+}
 
+// InventoryAdjustPage 渲染库存调整（盘点 / 报损）独立页。
+func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
+	query, err := binding.ParseQuery[inventorydto.StockPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	ctx := c.Request.Context()
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	selected := strings.TrimSpace(query.Project)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	warehouses, err := h.listWarehouses(c, selected)
+	if err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	options, err := h.variantOptions(ctx, selected)
+	if err != nil {
+		inventoryFail(c, err)
+		return
+	}
 	reasons, err := h.listReasons(c, selected)
 	if err != nil {
 		inventoryFail(c, err)
 		return
 	}
-
-	filterWarehouse := strings.TrimSpace(query.WarehouseID)
-	filterDirection := strings.TrimSpace(query.Direction)
-	filterReason := strings.TrimSpace(query.ReasonCode)
-	filterTimeFrom := strings.TrimSpace(query.TimeFrom)
-	filterTimeTo := strings.TrimSpace(query.TimeTo)
-
-	page, limit := inventoryPageWindow(query.Page, query.Limit)
-	movements, total, page, err := h.listMovements(c, selected, sku, filterWarehouse, filterDirection,
-		filterReason, filterTimeFrom, filterTimeTo, page, limit)
-	if err != nil {
-		inventoryFail(c, err)
-		return
-	}
-
-	pageData := &inventorydto.InventoryPageResp{
-		Menu:            "inventory",
-		Projects:        projectOptions(projects),
-		SelectedProject: selected,
-		Warehouses:      warehouses,
-		VariantOptions:  options,
-		SelectedSKU:     sku,
-		SelectedVariant: variantID,
-		StockRows:       stockRows,
-		Reasons:         reasons,
-
+	pageview.RenderPage(c, InventoryAdjustPageTemplate, &inventorydto.InventoryAdjustPageResp{
+		Projects:         projectOptions(projects),
+		SelectedProject:  selected,
+		Warehouses:       warehouses,
+		VariantOptions:   options,
 		AdjustReasons:    adjustReasonOptions(reasons),
 		AdjustDirections: adjustDirectionOptions(),
-		Directions:       directionOptions(),
-		Movements:        movements,
-
-		FilterWarehouse: filterWarehouse,
-		FilterDirection: filterDirection,
-		FilterReason:    filterReason,
-		FilterTimeFrom:  filterTimeFrom,
-		FilterTimeTo:    filterTimeTo,
-
-		ListQuery: binding.ListQuery(c, inventoryStockBackKeys...),
-	}
-
-	pg := pagination.Page{Total: total, Page: page, Limit: limit}
-	pg.Base = reqparams.FilterBaseURL(inventoryPagePath, map[string]string{
-		"project":     selected,
-		"sku":         sku,
-		"variantId":   variantID,
-		"warehouseId": filterWarehouse,
-		"direction":   filterDirection,
-		"reasonCode":  filterReason,
-		"timeFrom":    filterTimeFrom,
-		"timeTo":      filterTimeTo,
+		ListQuery:        binding.ListQuery(c, inventoryStockBackKeys...),
 	})
-	pageData.Pagination = pg
-	pageview.RenderPage(c, InventoryListPageTemplate, pageData)
 }
 
 func (h *inventoryPageHandle) listMovements(c *gin.Context, projectID, sku, warehouseID,
@@ -333,33 +393,23 @@ func inventoryErrFallback(key string) string { return key }
 type inventoryPageMeta struct {
 	titleKey      string
 	titleFallback string
-	menu          string
 }
 
 var (
-	inventoryMetaHome = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryTitle, titleFallback: "库存管理",
-		menu: "inventory",
-	}
 	inventoryMetaWarehouses = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryWarehousesTitle, titleFallback: "仓库管理",
-		menu: "inventory-warehouses",
 	}
 	inventoryMetaTransfers = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryTransfersTitle, titleFallback: "调拨单",
-		menu: "inventory-transfers",
 	}
 	inventoryMetaReasons = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryReasonsTitle, titleFallback: "变动原因字典",
-		menu: "inventory-reasons",
 	}
 	inventoryMetaMovements = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryMovementsTitle, titleFallback: "库存流水",
-		menu: "inventory-movements",
 	}
 	inventoryMetaStockSKUs = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryStockSKUsTitle, titleFallback: "仓库商品 SKU",
-		menu: "inventory-skus",
 	}
 )
 
@@ -371,24 +421,21 @@ func (inventoryLoadFailedView) PageNoStore() bool { return true }
 func inventoryPageErrorData(c *gin.Context, meta inventoryPageMeta, err error) inventoryLoadFailedView {
 	return inventoryLoadFailedView{
 		"title": response.MsgText(c, facing.Msg{Key: meta.titleKey, Fallback: meta.titleFallback}),
-		"menu":  meta.menu,
 
 		"Projects":        []projectcontract.ProjectResp{},
 		"SelectedProject": "",
 
-		"SelectedVariant":     "",
-		"SelectedSKU":         "",
-		"Warehouses":          []inventorydto.WarehouseRowResp{},
-		"WarehouseTypes":      []gin.H{},
-		"WarehouseCreateForm": gin.H{},
-		"VariantOptions":      []gin.H{},
-		"StockRows":           []inventorydto.StockByWarehouseRowResp{},
-		"Reasons":             []inventorydto.ReasonRowResp{},
-		"AdjustReasons":       []inventorydto.ReasonRowResp{},
-		"AdjustDirections":    []inventorydto.OptionResp{},
-		"Directions":          []inventorydto.OptionResp{},
-		"Movements":           []inventorydto.MovementRowResp{},
-		"ReasonCreateForm":    gin.H{},
+		"SelectedVariant":  "",
+		"SelectedSKU":      "",
+		"Warehouses":       []inventorydto.WarehouseRowResp{},
+		"WarehouseTypes":   []gin.H{},
+		"VariantOptions":   []gin.H{},
+		"StockRows":        []inventorydto.StockByWarehouseRowResp{},
+		"Reasons":          []inventorydto.ReasonRowResp{},
+		"AdjustReasons":    []inventorydto.ReasonRowResp{},
+		"AdjustDirections": []inventorydto.OptionResp{},
+		"Directions":       []inventorydto.OptionResp{},
+		"Movements":        []inventorydto.MovementRowResp{},
 
 		"Rows":            []inventorydto.StockSKURowResp{},
 		"FilterKeyword":   "",

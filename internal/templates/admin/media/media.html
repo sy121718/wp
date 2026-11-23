@@ -1,11 +1,13 @@
 {* admin/media.html — 媒体库：左侧无限级分类树（可搜索/管理）+ 右侧 WP 式媒体库 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.media.heading", "媒体库")}}{{end}}
+{{block topbarTitle()}}{{t("admin.media.heading", "媒体库")}}{{end}}
 {{block body()}}
 <div class="stack">
     <header class="page-head">
-        <div class="page-head-main"><div class="page-title-row"><h1>{{ t("admin.media.heading", "媒体库") }}</h1></div></div>
-        <div class="page-actions"><button type="button" class="btn btn-primary" id="ml-upload-btn">{{ t("admin.media.action.upload", "上传文件") }}</button></div>
+        <div class="page-head-main">{{include "../partials/page_title.html" map("title", t("admin.media.heading", "媒体库"))}}</div>
+        <div class="page-actions"><a class="btn btn-primary" href="/admin/media/upload">{{ t("admin.media.action.upload", "上传文件") }}</a></div>
     </header>
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0">
     {* ===== 左侧：分类树 ===== *}
@@ -68,40 +70,9 @@
         </nav>
     </section>
 
-    {* ===== 详情侧栏（点击卡片打开） ===== *}
-    <aside class="media-detail" id="ml-detail" hidden>
-        <div class="media-detail-head">
-            <strong>{{ t("admin.media.detail.title", "附件详情") }}</strong>
-            {* 这里原来写的是工作台的 wb-icon-btn —— 媒体库页不加载 workbench.css，
-                于是它一直渲染成浏览器裸按钮（详情面板右上角那个方框）。改用基座图标按钮。 *}
-            <button type="button" class="btn btn-icon" id="ml-detail-close" aria-label="{{ t("admin.media.detail.close", "关闭详情") }}">×</button>
-        </div>
-        <div class="media-detail-body" id="ml-detail-body"></div>
-    </aside>
 </div>
 
 </div>
-{* 上传弹窗：结构归基座（js/ui/modal.js）—— 焦点陷阱/Esc/遮罩/焦点归还都由它管，
-   这里只声明「有哪些元素、各自什么角色」，业务逻辑留在 media-admin.js。
-   drop 区加了 role/tabindex：此前它是个纯 div，键盘用户根本够不到「选择文件」。 *}
-<dialog class="wb-modal" id="ml-upload-modal" data-modal data-modal-autofocus="#ml-drop">
-    <div class="wb-modal-inner">
-        <header class="wb-modal-head">
-            <strong>{{ t("admin.media.action.upload", "上传文件") }}</strong>
-            <button type="button" class="wb-modal-x" data-modal-close aria-label="{{ t("admin.media.action.close", "关闭") }}">×</button>
-        </header>
-        <div class="wb-modal-body">
-            <div class="wb-media-drop" id="ml-drop" role="button" tabindex="0">{{ t("admin.media.upload.drop_hint", "拖拽文件到此处，或点击选择") }}</div>
-            <input type="file" id="ml-file-input" multiple hidden>
-            <div class="media-upload-list" id="ml-upload-list"></div>
-            <div class="media-upload-actions">
-                <label>{{ t("admin.media.upload.category_label", "归类到分类：") }}</label>
-                <select id="ml-upload-category" class="form-select media-select"></select>
-            </div>
-        </div>
-    </div>
-</dialog>
-
 {* 分类弹窗（新建/改名） *}
 <dialog class="wb-modal media-cat-modal" id="ml-cat-modal" data-modal data-modal-autofocus="#ml-cat-name">
     <div class="wb-modal-inner">

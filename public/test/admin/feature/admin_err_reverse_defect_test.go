@@ -45,6 +45,12 @@ func (f *fakeAdminService) AdminLogout(context.Context, uint64) error { return f
 func (f *fakeAdminService) AdminProfile(context.Context, uint64) (*admindto.AdminProfileResp, error) {
 	return nil, f.err
 }
+func (f *fakeAdminService) AdminProfileForPage(context.Context, uint64) (*admindto.AdminProfileResp, error) {
+	return nil, f.err
+}
+func (f *fakeAdminService) UpdateAdminProfile(context.Context, uint64, *admindto.AdminProfileUpdateReq) error {
+	return f.err
+}
 func (f *fakeAdminService) AdminCreate(context.Context, *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error) {
 	return nil, f.err
 }
@@ -85,7 +91,7 @@ func newAdminErrEngine(t *testing.T, svcErr error) *gin.Engine {
 	if err := pkgvalidate.RegisterCustomRules(); err != nil {
 		t.Fatalf("注册自定义校验规则失败: %v", err)
 	}
-	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil, nil)
 	engine := gin.New()
 	engine.POST("/api/admin/create", handle.AdminCreate)
 	engine.GET("/api/admin/list", handle.AdminList)

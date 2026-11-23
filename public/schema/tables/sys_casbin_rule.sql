@@ -121,15 +121,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(92, 'p', '1', '/api/menu/detail', 'GET', 'menu:detail', NULL, NULL),
 	(93, 'p', '1', '/api/menu/create', 'POST', 'menu:create', NULL, NULL),
 	(94, 'p', '1', '/api/menu/update', 'POST', 'menu:update', NULL, NULL),
-	(95, 'p', '1', '/api/menu/delete', 'POST', 'menu:delete', NULL, NULL),
-	(96, 'p', '1', '/api/dept/tree', 'GET', 'dept:list', NULL, NULL),
-	(97, 'p', '1', '/api/dept/detail', 'GET', 'dept:detail', NULL, NULL),
-	(98, 'p', '1', '/api/dept/create', 'POST', 'dept:create', NULL, NULL),
-	(99, 'p', '1', '/api/dept/update', 'POST', 'dept:update', NULL, NULL),
-	(100, 'p', '1', '/api/dept/delete', 'POST', 'dept:delete', NULL, NULL) ON CONFLICT DO NOTHING;
+	(95, 'p', '1', '/api/menu/delete', 'POST', 'menu:delete', NULL, NULL) ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
-	(101, 'p', '1', '/api/dept/user/list', 'GET', 'dept:user_list', NULL, NULL),
-	(102, 'p', '1', '/api/dept/user/save', 'POST', 'dept:user_save', NULL, NULL),
 	(103, 'p', '1', '/api/datarule/list', 'GET', 'datarule:list', NULL, NULL),
 	(104, 'p', '1', '/api/datarule/detail', 'GET', 'datarule:detail', NULL, NULL),
 	(105, 'p', '1', '/api/datarule/create', 'POST', 'datarule:create', NULL, NULL),
@@ -398,4 +391,16 @@ INSERT INTO public.sys_casbin_rule VALUES
 INSERT INTO public.sys_casbin_rule VALUES
 	(368, 'p', '1', '/admin/pages/form-inbox', 'GET', 'page:form_inbox', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 368, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(369, 'p', '1', '/admin/my/profile', 'GET', 'admin:my_profile', NULL, NULL),
+	(371, 'p', '1', '/admin/my/ai-audit', 'GET', 'ai:my_audit', NULL, NULL),
+	(372, 'p', '1', '/admin/my/ai-sessions', 'GET', 'ai:my_sessions', NULL, NULL),
+	(374, 'p', '1', '/admin/orders/assign', 'POST', 'order:assign', NULL, NULL),
+	(376, 'p', '1', '/admin/products/assign', 'POST', 'product:assign', NULL, NULL),
+	(378, 'p', '1', '/admin/coupons/assign', 'POST', 'order:coupon_assign', NULL, NULL),
+	(380, 'p', '1', '/admin/inventory/purchases/assign', 'POST', 'inventory:purchase_assign', NULL, NULL),
+	(382, 'p', '1', '/admin/content-templates/assign', 'POST', 'contenttemplate:assign', NULL, NULL),
+	(384, 'p', '1', '/admin/mail-campaigns/assign', 'POST', 'mail:campaign_assign', NULL, NULL),
+	(385, 'p', '1', '/admin/my/mail-campaigns', 'GET', 'mail:my_campaigns', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 385, true);

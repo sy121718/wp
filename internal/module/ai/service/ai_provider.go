@@ -390,8 +390,8 @@ func (s *AccessTokenService) List(ctx context.Context, req *aidto.TokenListReq) 
 	return out, nil
 }
 
-func (s *AccessTokenService) Revoke(ctx context.Context, id int64) error {
-	_, err := s.RevokeWithFact(ctx, id)
+func (s *AccessTokenService) Revoke(ctx context.Context, id int64, ownerID int64) error {
+	_, err := s.RevokeWithFact(ctx, id, ownerID)
 	return err
 }
 
@@ -403,9 +403,18 @@ func (s *AccessTokenService) Revoke(ctx context.Context, id int64) error {
 // 为什么回读不翻列表：List(limit) 有上限，被撤销的那把可能排在 limit 之外，
 // 于是页面拿到空 item 却以为撤销成功。按 id 取一次就没有这个悬空。
 // 并发两次撤销时后一次 UPDATE 命中 0 行，仍然按「不存在」打回。
-func (s *AccessTokenService) RevokeWithFact(ctx context.Context, id int64) (aidto.TokenItem, error) {
+func (s *AccessTokenService) RevokeWithFact(ctx context.Context, id int64, ownerID int64) (aidto.TokenItem, error) {
 	if id <= 0 {
 		return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
+	}
+	if ownerID > 0 {
+		row, err := s.tokens.FindByID(ctx, id)
+		if err != nil {
+			return aidto.TokenItem{}, err
+		}
+		if row == nil || row.UserID != ownerID {
+			return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
+		}
 	}
 	n, err := s.tokens.Revoke(ctx, id)
 	if err != nil {

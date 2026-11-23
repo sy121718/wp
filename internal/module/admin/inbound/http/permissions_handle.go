@@ -2,7 +2,6 @@ package adminhttp
 
 import (
 	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -17,8 +16,8 @@ import (
 )
 
 const (
-	PermissionsPageTemplate      = "admin/system/permissions"
-	PermissionEditDrawerTemplate = "admin/system/permission_edit_drawer.html"
+	PermissionsPageTemplate    = "admin/system/permissions"
+	PermissionFormPageTemplate = "admin/system/permission_form.html"
 )
 
 func (h *Handle) PermList(c *gin.Context) {
@@ -126,7 +125,6 @@ func (h *Handle) PermissionsPage(c *gin.Context) {
 	code := strings.TrimSpace(req.Code)
 	module := strings.TrimSpace(req.Module)
 	data := &admindto.PermListPageResp{
-		Menu:         "permissions",
 		Rows:         res.List,
 		Total:        res.Total,
 		FilterCode:   code,
@@ -140,12 +138,16 @@ func (h *Handle) PermissionsPage(c *gin.Context) {
 	view.RenderPage(c, PermissionsPageTemplate, data)
 }
 
-// PermissionsEditFragment 返回由 Jet 渲染的权限编辑抽屉。
-func (h *Handle) PermissionsEditFragment(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+// PermissionsNewPage 渲染权限点新建页：单实体表单，不读列表。
+func (h *Handle) PermissionsNewPage(c *gin.Context) {
+	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{CancelHref: "/admin/permissions"})
+}
+
+// PermissionsEditPage 渲染权限点编辑页：权限事实由 service 读取。
+func (h *Handle) PermissionsEditPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.PermDetailReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
+		view.FailParam(c, adminErrScene)
 		return
 	}
 	row, err := h.perm.PermDetail(c.Request.Context(), req)
@@ -157,39 +159,65 @@ func (h *Handle) PermissionsEditFragment(c *gin.Context) {
 		view.FailScene(c, "admin.permEdit", adminenums.Err(adminenums.ErrPermissionNotFound))
 		return
 	}
-	view.RenderFragment(c, PermissionEditDrawerTemplate, row)
+	view.RenderPage(c, PermissionFormPageTemplate, &admindto.PermFormPageResp{
+		Perm:       row,
+		CancelHref: "/admin/permissions",
+	})
+}
+
+// permAPIMethod 只接受 GET / POST：表单可能提交小写或空值，归一后再交给 service。
+func permAPIMethod(raw string) string {
+	method := strings.ToUpper(strings.TrimSpace(raw))
+	if method != "GET" && method != "POST" {
+		return "POST"
+	}
+	return method
+}
+
+func permCreateReqOf(req *admindto.PermFormReq) *admindto.PermCreateReq {
+	return &admindto.PermCreateReq{
+		PermissionCode: req.PermissionCode, PermissionName: req.PermissionName,
+		Module: req.Module, APIPath: req.APIPath, APIMethod: permAPIMethod(req.APIMethod),
+		Status: req.Status, Remark: req.Remark,
+	}
+}
+
+func permUpdateReqOf(req *admindto.PermFormReq) *admindto.PermUpdateReq {
+	return &admindto.PermUpdateReq{
+		ID: req.ID, PermissionCode: req.PermissionCode, PermissionName: req.PermissionName,
+		Module: req.Module, APIPath: req.APIPath, APIMethod: permAPIMethod(req.APIMethod),
+		Status: req.Status, Remark: req.Remark,
+	}
 }
 
 func (h *Handle) PermissionsCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.PermCreateReq](c)
+	req, ok := bindAdminForm[admindto.PermFormReq](c)
 	if !ok {
 		return
 	}
-	// 方法只接受 GET / POST：表单可能提交小写或空值，归一后再交给 service。
-	req.APIMethod = strings.ToUpper(strings.TrimSpace(req.APIMethod))
-	if req.APIMethod != "GET" && req.APIMethod != "POST" {
-		req.APIMethod = "POST"
-	}
-	if _, err := h.perm.PermCreate(c.Request.Context(), req); err != nil {
+	if _, err := h.perm.PermCreate(c.Request.Context(), permCreateReqOf(req)); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "permissions"})
 }
 
 // PermissionsUpdate 原生绑定完整编辑表单，结果由 Jet 输出。
 func (h *Handle) PermissionsUpdate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[admindto.PermUpdateReq](c)
-	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
+	req, ok := bindAdminForm[admindto.PermFormReq](c)
+	if !ok {
 		return
 	}
-	if _, err := h.perm.PermUpdate(c.Request.Context(), req); err != nil {
+	if req.ID == 0 {
+		view.FailScene(c, "admin.write", adminenums.BadRequest())
+		return
+	}
+	if _, err := h.perm.PermUpdate(c.Request.Context(), permUpdateReqOf(req)); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "permissions"})
 }
 
 func (h *Handle) PermissionsDelete(c *gin.Context) {

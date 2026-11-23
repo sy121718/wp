@@ -6,6 +6,8 @@
      · 两段领域说明进页头 .help 悬浮，正文零说明文字；
      · 语言切换与「保存译文」同一行置于 .page-head（保存按钮用 form="<id>" 关联整表表单）。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
+{{block topbarTitle()}}{{t("admin.article.translations.heading", "文章翻译")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{groups := .Groups}}
@@ -20,13 +22,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.article.translations.heading", "文章翻译") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.article.translations.addressHint", "译文只按「原文 + 语境」寻址，所以同一句话在多篇文章里共用一份译文；改原文后旧译文自动失效（按内容哈希比对），构建期回退原文，不会出现错位的译文。") }}<br><br>{{ t("admin.article.translations.richHint", "正文是富文本：译文需与原文形态一致（原文含 HTML 标签时译文也要含）。标签白名单在构建期统一清洗，这里只挡住「整段丢了标签」这类明显错误。") }}</span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", t("admin.article.translations.heading", "文章翻译"))}}
         </div>
         <div class="page-actions">
             <span class="badge badge-mute">{{ t("admin.article.translations.summaryLead", "共 ") }}{{.Total}}{{ t("admin.article.translations.summaryArticles", " 篇文章 / ") }}{{.RowCount}}{{ t("admin.article.translations.summaryFields", " 个可翻译字段，已翻译 ") }}{{.Done}}{{ t("admin.article.translations.summaryTail", " 个。") }}</span>
@@ -77,11 +73,9 @@
         <div class="empty-state">
             {{if keyword != "" && .["HasData"]}}
             <p class="empty-title">{{t("admin.article.translations.noMatch.title", "没有匹配的文章")}}</p>
-            <p class="empty-desc">{{t("admin.article.translations.noMatch.desc", "换一个关键词，或清除筛选查看全部文章。")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles/translations?lang={{lang}}&amp;project={{ .["ProjectID"] }}">{{t("admin.article.translations.noMatch.action", "清除筛选")}}</a></div>
             {{else}}
             <p class="empty-title">{{t("admin.article.translations.empty.title", "没有可翻译的文章内容")}}</p>
-            <p class="empty-desc">{{t("admin.article.translations.empty.desc", "先在「文章」页写正文与标题，再回来填译文。")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/articles">{{t("admin.article.translations.empty.action", "去文章管理")}}</a></div>
             {{end}}
         </div>

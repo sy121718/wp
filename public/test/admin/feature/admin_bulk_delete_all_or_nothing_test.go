@@ -115,34 +115,6 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 		}
 	})
 
-	t.Run("部门：全成 / 混不存在整批回滚 / 有子部门打回", func(t *testing.T) {
-		deptOK := &adminmodel.DeptEntity{DeptName: "可删部门", DeptCode: "bk_dept_ok", Status: 1}
-		deptKeep := &adminmodel.DeptEntity{DeptName: "保留部门", DeptCode: "bk_dept_keep", Status: 1}
-		p.create(deptOK)
-		p.create(deptKeep)
-		child := &adminmodel.DeptEntity{DeptName: "子部门", DeptCode: "bk_dept_child", ParentID: deptKeep.ID, Status: 1}
-		p.create(child)
-
-		if err := p.svc.DeptDelete(p.ctx, &admindto.DeptDeleteReq{IDs: []uint64{deptOK.ID}}); err != nil {
-			t.Fatalf("全成路径删除失败: %v", err)
-		}
-		if left := p.count("sys_dept", "id = ?", deptOK.ID); left != 0 {
-			t.Fatalf("删除后仍有 %d 行", left)
-		}
-
-		err := p.svc.DeptDelete(p.ctx, &admindto.DeptDeleteReq{IDs: []uint64{child.ID, missing}})
-		requireBlockedOne(t, err, adminenums.ErrDeptNotFound, http.StatusNotFound)
-		if left := p.count("sys_dept", "id = ?", child.ID); left != 1 {
-			t.Fatalf("整批回滚后合法部门应仍在，实际 %d 行", left)
-		}
-
-		err = p.svc.DeptDelete(p.ctx, &admindto.DeptDeleteReq{IDs: []uint64{deptKeep.ID}})
-		requireBlockedOne(t, err, adminenums.ErrDeptHasChildren, http.StatusConflict)
-		if left := p.count("sys_dept", "id = ?", deptKeep.ID); left != 1 {
-			t.Fatalf("有子部门的部门应保留，实际 %d 行", left)
-		}
-	})
-
 	t.Run("菜单：全成 / 混不存在整批回滚 / 系统菜单打回", func(t *testing.T) {
 		menuOK := &adminmodel.MenuEntity{Title: "可删菜单", Type: 2, Status: 1}
 		menuKeep := &adminmodel.MenuEntity{Title: "保留菜单", Type: 2, Status: 1}
@@ -295,7 +267,7 @@ func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := support.NewMigratedPGTestDB(t)
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
+	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 
 	engine := gin.New()
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)

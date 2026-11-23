@@ -66,7 +66,6 @@ func (h *Handle) Dashboard(c *gin.Context) {
 	if h.projects == nil || h.pages == nil {
 		pageview.RenderPage(c, DashboardPageTemplate, &workbenchdto.DashboardPageResp{
 			Title: workbenchenums.MsgDashboardTitle,
-			Menu:  "dashboard",
 		})
 		return
 	}
@@ -84,7 +83,6 @@ func (h *Handle) Dashboard(c *gin.Context) {
 
 	pageview.RenderPage(c, DashboardPageTemplate, &workbenchdto.DashboardPageResp{
 		Title: workbenchenums.MsgDashboardTitle,
-		Menu:  "dashboard",
 
 		Overview: withPresets(c, h.collectOverview(ctx, projectIDs(projects), parseOverviewRange(c, time.Now().UTC()))),
 	})

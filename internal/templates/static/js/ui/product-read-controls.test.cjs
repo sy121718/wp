@@ -204,15 +204,11 @@ test('标签分页展示区间按实际行数，非零总数的空页也是0-0',
 });
 
 test('分类和品牌编辑表单的默认提交仍是保存，SEO为显式次要操作',()=>{
-    for (const [name, marker] of [['product_category_form','<form data-write hx-post='],['product_brands','<template id="tpl-brand-edit-']]) {
+    for (const [name, marker] of [['product_category_form','<form data-write'],['product_brand_edit','<form data-write']]) {
         const raw=fs.readFileSync(__dirname+'/../../../admin/product/'+name+'.html','utf8');
         const start=raw.indexOf(marker), form=raw.slice(start,raw.indexOf('</form>',start));
-        const submits=Array.from(form.matchAll(/<button\b[^>]*type="submit"[^>]*>/g)).map(match=>match[0]);
-        assert.equal(submits.length,1,name);
-        assert.doesNotMatch(submits[0],/data-write-handler|seo-score|hx-post="[^"]*seo-score"/);
-        assert.match(submits[0],/btn-primary/);
-        const seo=raw.indexOf('include "product_seo_form.html"',start);
-        assert.ok(seo > raw.indexOf('</form>',start),'SEO 必须处于保存表单外');
+        assert.match(form,/include "\.\.\/partials\/form_actions\.html"/,name);
+        assert.doesNotMatch(form,/data-write-handler|seo-score|hx-post="[^"]*seo-score"/);
         assert.doesNotMatch(raw,/data-write-handler="product\.seo"/);
     }
 });
@@ -241,8 +237,8 @@ test('父分类读取只透出JSON业务提示，网络及解析错误统一失�
     }
 });
 test('商品缩略、放大与新窗口均允许脚本但不给同源权限，popup拦截即时提示',()=>{
-    const edit=fs.readFileSync(__dirname+'/../../../admin/product/product_edit.html','utf8');
-    assert.match(edit,/<iframe[^>]*sandbox="allow-scripts"[^>]*data-product-preview-frame/);
+    const detail=fs.readFileSync(__dirname+'/../../../admin/content/article_detail.html','utf8');
+    assert.match(detail,/<iframe[^>]*id="article-preview-frame"[^>]*sandbox="allow-same-origin"/);
     const elements=[],messages=[],rootEvents={},frame=node({'srcdoc':'<h1>商品</h1>'}),host=node({'data-preview-failed':'无法打开预览'});
     const root=asElement({...node({'data-preview-zoom':'详情预览'}),querySelector:()=>frame,closest:()=>host,addEventListener:(name,handler)=>rootEvents[name]=handler});
     let init;

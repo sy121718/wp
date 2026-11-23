@@ -83,10 +83,10 @@ func TestSnapshotLazyLoadOnFirstUse(t *testing.T) {
 		t.Fatalf("懒加载应把库里的规则拉进快照并命中: %+v", rules)
 	}
 
-	if got := counter.Load(); got != 3 {
-		t.Fatalf("首次懒加载应当只跑 3 条加载查询，实际 %d 条", got)
+	if got := counter.Load(); got != 2 {
+		t.Fatalf("首次懒加载应当只跑 2 条加载查询，实际 %d 条", got)
 	}
-	t.Logf("首次命中请求的快照加载耗时 %v（3 条加载查询；此后每次读取 0 次）", elapsed)
+	t.Logf("首次命中请求的快照加载耗时 %v（2 条加载查询；此后每次读取 0 次）", elapsed)
 
 	counter.Store(0)
 	if _, err = e.svc.GetRules(ctx, dataruleSnapshotTestUser(), "ORDER"); err != nil {

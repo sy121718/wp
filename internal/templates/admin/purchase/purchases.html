@@ -1,57 +1,28 @@
-{* admin/purchase/purchases.html — 采购入库：采购单 → 逐行收货（issue #18）
-   本页只负责一件事：**采购单与对单收货**。
-   列表形态遵循项目既有标准（对齐 admin/menus.html）：**表格 + 右侧操作列**。
-   早前每张采购单是一个 <details> 展开块 —— 要先展开才看得到单头与收货入口，
-   一屏比对不了几张单的状态。现在单头进表格，「登记入库」在操作列打开抽屉，
-   行明细与收货表单在抽屉里（抽屉是项目既有的 data-drawer-open 机制）。
-   本页承载两个入库入口（2026-09 收口）：采购单 → 逐行收货，以及自家工厂**生产入库**
-   （无采购单、成本价手工填，见 docs/13 #18 验收 5）。
-   进货历史不在本页：它就是「按 SKU 看库存流水」，已并入库存管理页的流水筛选。
-   生产入库原先被误判成「库存页的职责」，两处模板互相指向对方而**谁都没有表单**
-   （路由 /admin/inventory/purchases/production 与权限点 inventory:purchase_production
-   一直在，页面却不可达），本批按提示文案的指引把表单补回本页。 *}
+{* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}{{end}}
 {{block body()}}
-
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
+{{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
 {{filterStatus := .FilterStatus}}
 {{filterSource := .FilterSource}}
 {{filterKeyword := .FilterKeyword}}
-{{receiptRequestID := .ReceiptRequestID}}
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.inventory_purchases.title", "采购入库") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.inventory_purchases.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip"><strong>{{ t("admin.inventory_purchases.intro.boldOrder", "采购单") }}</strong>{{ t("admin.inventory_purchases.intro.mid", "的来源是「货源管理」里的外部货源，单头记收货仓，行记 SKU × 采购数量 × 采购单价。行上的") }}<strong>{{ t("admin.inventory_purchases.intro.boldReceived", "已入库数量") }}</strong>{{ t("admin.inventory_purchases.intro.tail", "由收货原子递增，单据状态（未入库 / 部分入库 / 已入库）直接由「已入库数量 与 采购数量」推出 —— 没有人工改状态的入口。") }} {{ t("admin.inventory_purchases.receipt.lead", "登记入库会做三件事：经") }}<strong>{{ t("admin.inventory_purchases.receipt.boldContract", "库存变动契约") }}</strong>{{ t("admin.inventory_purchases.receipt.mid", "把对应 SKU 的库存加上去并写流水（原因 = 采购入库，来源引用 = 采购单号）、按采购单价") }}<strong>{{ t("admin.inventory_purchases.receipt.boldCost", "更新该 SKU 的成本价") }}</strong>{{ t("admin.inventory_purchases.receipt.mid2", "、把已入库数量与单据状态推进。同一张单据重复提交由") }}<strong>{{ t("admin.inventory_purchases.receipt.boldIdem", "幂等键") }}</strong>{{ t("admin.inventory_purchases.receipt.tail", "挡住：同一个键只会产生一张入库单，不会重复加库存。") }}</span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", (isset(.MineOnly) && .MineOnly) ? t("myPurchaseTitle", "我的采购") : t("admin.inventory_purchases.title", "采购入库"))}}
         </div>
         <div class="page-actions">
             {{if isset(.Buttons["inventory.purchase_create"])}}
-            {{if len(.Sources) > 0}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-purchase-create" data-drawer-title="{{ t("admin.inventory_purchases.create.title", "新建采购单") }}">＋ {{ t("admin.inventory_purchases.create.submit", "新建采购单") }}</button>
-            {{else}}
-            <button type="button" class="btn btn-primary" disabled data-drawer-title="{{ t("admin.inventory_purchases.create.title", "新建采购单") }}" title="{{ t("admin.inventory_purchases.noSources.lead", "这个工程还没有启用中的货源 —— 先去") }}{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}{{ t("admin.inventory_purchases.noSources.tail", "建一个（外部供应商或集团内关联公司），采购单的来源就是它。") }}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</button>
+            <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</a>
             {{end}}
-            {{end}}
-            {* 生产入库（自家工厂）：无采购单的入库入口。路由与权限点一直在（见 router 注释），
-               表单原先两处模板互相指向对方而谁都没渲染 —— 本批补回本页动作区。
-               未选内部货源时按钮禁用并说明去哪建：生产入库只认内部货源，
-               外部供应商走采购单（服务端同样拒绝，见 ErrProductionSourceNotInternal）。 *}
             {{if isset(.Buttons["inventory.purchase_production"])}}
-            {{if len(.InternalSources) > 0}}
-            <button type="button" class="btn" data-drawer-open="#tpl-production-inbound" data-drawer-title="{{ t("admin.inventory_purchases.production.title", "生产入库（自家工厂）") }}">＋ {{ t("admin.inventory_purchases.production.open", "生产入库") }}</button>
-            {{else}}
-            <button type="button" class="btn" disabled title="{{ t("admin.inventory_purchases.production.noInternal", "这个工程还没有启用中的内部货源（自家工厂 / 集团内关联公司）—— 先去货源管理把来源类型设成「内部」。生产入库只认内部货源：外部供应商走采购单。") }}">＋ {{ t("admin.inventory_purchases.production.open", "生产入库") }}</button>
-            {{end}}
+            <a class="btn" href="/admin/inventory/purchases/production?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.production.open", "生产入库") }}</a>
             {{end}}
             {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/inventory/purchases">
+            <form class="page-context" method="get" action="{{base}}">
                 <label class="sr-only" for="po-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
                 <select class="form-select" id="po-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
@@ -63,26 +34,19 @@
         </div>
     </header>
 
-    {* 错误回显：提示条只剩一处来源 —— 本页取数失败（工程列表 / 采购单列表）。
-       .Err 已经由 handler 经 inventoryErrText 翻好 —— 业务错误的 key 查词条、
-       查不到用中文兜底，非业务错误（表名 / SQL / 约束名那类）只给归口文案，原文进日志。
-       模板**不再**对 .Err 二次取词：那会把已译好的整句再当 key 查一遍，等于把
-       「页面上显示的到底是不是译文」这件事又交回给模板。
-       写动作的结论不在本页回显 —— 它由 shell.RenderJump 渲染成提示页（见 inventory_jump.go）。 *}
     {{if isset(.Err) && .Err != ""}}
     <p class="badge badge-warning" role="alert">{{ t("admin.inventory_purchases.lastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
     <section class="card list-card">
         <div class="filter-bar">
-            <form method="get" action="/admin/inventory/purchases" class="filter-fields">
+            <form method="get" action="{{base}}" class="filter-fields form-inline">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="po-status">{{ t("admin.inventory_purchases.col.status", "单据状态") }}</label>
                     <select class="form-select" id="po-status" name="status">
                         <option value="">{{ t("admin.inventory_purchases.filter.optionStatusAll", "（全部）") }}</option>
                         {{range _, s := .StatusOptions}}
-                        {* 固定状态映射：值来自后端枚举，标签与词条 key 由模板按请求语言取词。 *}
                         <option value="{{s.Value}}" {{if s.Value == filterStatus}}selected{{end}}>{{if s.Value == "draft"}}{{t("admin.inventory_purchases.status.draft", "草稿")}}{{else if s.Value == "ordered"}}{{t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if s.Value == "partial"}}{{t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if s.Value == "received"}}{{t("admin.inventory_purchases.status.received", "已到货")}}{{else if s.Value == "exception"}}{{t("admin.inventory_purchases.status.exception", "异常")}}{{else if s.Value == "finished"}}{{t("admin.inventory_purchases.status.finished", "已完结")}}{{else if s.Value == "cancelled"}}{{t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{s.Value}}{{end}}</option>
                         {{end}}
                     </select>
@@ -102,15 +66,11 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{ t("admin.inventory_purchases.filter.submit", "筛选") }}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/purchases?project={{selectedProject}}">{{ t("admin.inventory_purchases.filter.reset", "重置") }}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{ t("admin.inventory_purchases.filter.reset", "重置") }}</a>
                 </div>
             </form>
         </div>
 
-        {* 空数据也渲染 <table>/<thead>（审计 D1）：表头（采购单号 / 货源 / 类型 / 收货仓 /
-           单据状态 / 收货进度 / 下单时间 / 操作）是「这里能看什么」的说明。
-           三个分支都落在 tbody 的整行里（colspan = 8 个实际列，本表没有勾选列）。
-           两个空态分别给出口（审计 D10）：没有货源 → 去货源管理；没有采购单 → 新建采购单抽屉。 *}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide purchase-page-table">
             <thead>
@@ -129,15 +89,10 @@
             {{if len(.Sources) == 0}}
             <tr><td colspan="8" class="cell-wrap">
                 <div class="empty-state">
-                    {* 装载失败（判据由 handler 算好的 LoadFailed 给出）优先于两个空态：这一次连工程
-                       列表都没读出来，再说「这个工程还没有启用中的货源 —— 先去货源管理建一个」
-                       会把人引到一个改不了任何东西的地方（同 order 域订单页 / 退货页的做法）。 *}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
-                    <p class="empty-desc">{{ t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。") }}</p>
                     {{else}}
                     <p class="empty-title">{{ t("admin.inventory_purchases.noSources.heading", "还没有启用中的货源") }}</p>
-                    <p class="empty-desc">{{ t("admin.inventory_purchases.noSources.lead", "这个工程还没有启用中的货源 —— 先去") }}{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}{{ t("admin.inventory_purchases.noSources.tail", "建一个（外部供应商或集团内关联公司），采购单的来源就是它。") }}</p>
                     <div class="empty-actions"><a class="btn btn-primary" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_purchases.noSources.link", "货源管理") }}</a></div>
                     {{end}}
                 </div>
@@ -146,10 +101,9 @@
             <tr><td colspan="8" class="cell-wrap">
                 <div class="empty-state">
                     <p class="empty-title">{{ t("admin.inventory_purchases.list.emptyHeading", "没有符合条件的采购单") }}</p>
-                    <p class="empty-desc">{{ t("admin.inventory_purchases.list.empty", "没有符合条件的采购单。用右上角「新建采购单」建一张，收货仓缺省用默认仓。") }}</p>
                     {{if isset(.Buttons["inventory.purchase_create"])}}
                     <div class="empty-actions">
-                        <button type="button" class="btn btn-primary" data-drawer-open="#tpl-purchase-create" data-drawer-title="{{ t("admin.inventory_purchases.create.title", "新建采购单") }}">＋ {{ t("admin.inventory_purchases.create.submit", "新建采购单") }}</button>
+                        <a class="btn btn-primary" href="/admin/inventory/purchases/new?project={{selectedProject}}">＋ {{ t("admin.inventory_purchases.create.title", "新建采购单") }}</a>
                     </div>
                     {{end}}
                 </div>
@@ -162,18 +116,11 @@
                 <td data-label="{{ t("admin.inventory_sources.stats.col.type", "类型") }}">{{if o.SourceType == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
                 <td data-label="{{ t("admin.inventory_purchases.col.warehouse", "收货仓") }}">{{o.WarehouseName}}</td>
                 <td data-label="{{ t("admin.inventory_purchases.col.status", "单据状态") }}">
-                    {* 七态（迁移 670）。配色按「这张单现在该由谁动」分档：
-                       草稿 / 已下单 = 等人收货（mute，正常在路上）；
-                       部分到货 = 有人在收但没收完（warning，最需要注意的一档）；
-                       已到货 = 收齐了（success）；异常 = 要人处理（danger）；
-                       已完结 / 已取消 = 收尾了（mute，不再是待办）。 *}
                     {{tone := "mute"}}{{if o.Status == "received"}}{{tone = "success"}}{{else if o.Status == "partial"}}{{tone = "warning"}}{{else if o.Status == "exception"}}{{tone = "danger"}}{{end}}
                     {{statusText := ""}}{{if o.Status == "draft"}}{{statusText = t("admin.inventory_purchases.status.draft", "草稿")}}{{else if o.Status == "ordered"}}{{statusText = t("admin.inventory_purchases.status.ordered", "已下单")}}{{else if o.Status == "partial"}}{{statusText = t("admin.inventory_purchases.status.partial", "部分到货")}}{{else if o.Status == "received"}}{{statusText = t("admin.inventory_purchases.status.received", "已到货")}}{{else if o.Status == "exception"}}{{statusText = t("admin.inventory_purchases.status.exception", "异常")}}{{else if o.Status == "finished"}}{{statusText = t("admin.inventory_purchases.status.finished", "已完结")}}{{else if o.Status == "cancelled"}}{{statusText = t("admin.inventory_purchases.status.cancelled", "已取消")}}{{else}}{{statusText = o.Status}}{{end}}
                     {{include "../partials/badge.html" badge(tone, statusText)}}
                 </td>
                 <td data-label="{{ t("admin.inventory_purchases.col.progress", "收货进度") }}">
-                    {* 四个数（订购 / 已到 / 未到 / 进度%）全部由 service 算好，模板只显示 ——
-                       模板里的减法和百分号换算是没有测试的第二份业务实现，且看不到除零边界。 *}
                     {{receivedText := t("admin.inventory_purchases.col.received", "已入库") + " " + o.ReceivedQuantity + " / " + o.TotalQuantity}}
                     {{outstandingText := t("admin.inventory_purchases.col.outstanding", "未入库") + " " + o.OutstandingQuantity}}
                     {{include "../partials/badge.html" badge("mute", receivedText)}}
@@ -182,33 +129,9 @@
                 </td>
                 <td data-label="{{ t("admin.inventory_purchases.col.orderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
-                    {* 五个动作（迁移 670），每个只在**前置状态成立**时渲染：
-                       摆一个点了必失败的按钮只是噪声，而「灰按钮 + 悬停说为什么」在窄屏上
-                       等于没有（操作列本来就只有一行宽）。
-                       收货入口的可达性判据与服务层的 IsReceivableStatus 同口径 ——
-                       两边各写一份就会出现「按钮点了必失败」或「没有按钮但其实能收」。
-                       表单放表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
-                    {{if o.Status == "draft"}}
-                    <button type="submit" form="po-place-{{o.ID}}" class="btn btn-sm btn-primary"
-                            data-confirm="{{ t("admin.inventory_purchases.placeConfirm", "下单？下单后行就锁定，收货按这张单进行。")}}">{{ t("admin.inventory_purchases.place", "下单") }}</button>
-                    {{end}}
+                    <a class="btn btn-sm" href="/admin/inventory/purchases/detail?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.orders.action.view", "查看详情") }}</a>
                     {{if o.Status == "ordered" || o.Status == "partial"}}
-                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-receipt-{{o.ID}}" data-drawer-title="{{ t("admin.inventory_purchases.receipt.drawerTitle", "登记入库：") }}{{o.Code}}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</button>
-                    {{end}}
-                    {{if o.Status == "exception"}}
-                    <button type="submit" form="po-resume-{{o.ID}}" class="btn btn-sm"
-                            data-confirm="{{ t("admin.inventory_purchases.resumeConfirm", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。")}}">{{ t("admin.inventory_purchases.resume", "解除异常") }}</button>
-                    {{else if o.Status == "ordered" || o.Status == "partial" || o.Status == "received"}}
-                    <button type="submit" form="po-exception-{{o.ID}}" class="btn btn-sm btn-ghost"
-                            data-confirm="{{ t("admin.inventory_purchases.exceptionConfirm", "标记异常？标记后暂停收货，直到解除异常。")}}">{{ t("admin.inventory_purchases.exception", "标记异常") }}</button>
-                    {{end}}
-                    {{if o.Status == "received" || o.Status == "partial"}}
-                    <button type="submit" form="po-finish-{{o.ID}}" class="btn btn-sm btn-ghost"
-                            data-confirm="{{ t("admin.inventory_purchases.finishConfirm", "提前关单？剩下的不再等，单据进入已完成终态。")}}">{{ t("admin.inventory_purchases.finish", "提前关单") }}</button>
-                    {{end}}
-                    {{if o.Status == "draft" || o.Status == "ordered" || o.Status == "partial" || o.Status == "exception"}}
-                    <button type="submit" form="po-cancel-{{o.ID}}" class="btn btn-sm btn-danger"
-                            data-confirm="{{ t("admin.inventory_purchases.cancelConfirm", "取消这张采购单？已入库的货仍留在仓库里。")}}" data-confirm-danger>{{ t("admin.inventory_purchases.cancel", "取消单据") }}</button>
+                    <a class="btn btn-sm btn-primary" href="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}">{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}</a>
                     {{end}}
                 </td>
             </tr>
@@ -217,187 +140,7 @@
             </tbody>
         </table>
         </div>
-        {* 分页条（审计 D3）：这一页原先写死 100 张单据上限且没有分页条 —— 第 101 张静默消失，
-           页面上没有任何提示。片段读 handler 注入的 PaginationInfo / PaginationLinks
-           （基址带状态 / 货源 / 关键词筛选，翻页不丢条件）；
-           单页与装载失败时这两个键都不注入，片段自然不渲染。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
-
-    {* ===== 采购单动作的隐藏表单（表格外，按钮用 form="<id>" 关联） =====
-       五个动作五条路由，不合成一个「改状态」接口：各自的**前置状态不同**，
-       合成一条只会让调用方在前端判一次该传哪个值，而判错的表现是
-       「已收满的单被取消，货却已经进仓」这类不可逆的脏数据。
-       备注字段留空也能提交：运营不写原因时不该拦住一次明确的动作，
-       原因缺失只是少了一句解释，不是错误。 *}
-    {{range _, o := .Orders}}
-    {{if o.Status == "draft"}}
-    <form data-write id="po-place-{{o.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/place?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{o.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{end}}
-    {{if o.Status == "exception"}}
-    <form data-write id="po-resume-{{o.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/resume?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{o.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{else if o.Status == "ordered" || o.Status == "partial" || o.Status == "received"}}
-    <form data-write id="po-exception-{{o.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/exception?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{o.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{end}}
-    {{if o.Status == "received" || o.Status == "partial"}}
-    <form data-write id="po-finish-{{o.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/finish?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{o.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{end}}
-    {{if o.Status == "draft" || o.Status == "ordered" || o.Status == "partial" || o.Status == "exception"}}
-    <form data-write id="po-cancel-{{o.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/cancel?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{o.ID}}">
-        <div data-write-result></div>
-    </form>
-    {{end}}
-    {{end}}
-
-    {* ===== 按行收货（每个采购单一份抽屉模板，**整单一次提交**） =====
-       形态对齐 dy_erp 的收货对话框：每行显示「订购 / 已到 / 剩余」，本次到货
-       **默认填满剩余量**（最常见的操作是一车货全到，不该让人逐行敲一遍），
-       可以改小成部分到货。整单一次提交：逐行提交时失败在第 7 行，前 6 行已经落库，
-       用户看到的是「收了一半」而不是「这次没收」。
-       行数据全部由 service 算好（剩余量 = OutstandingQuantity），模板不做减法。 *}
-    {{range _, o := .Orders}}
-    <template id="tpl-receipt-{{o.ID}}">
-        <p class="hint">
-            {{ t("admin.inventory_purchases.detail.orderedLead", "下单时间 ") }}{{o.OrderedAt}}{{ t("admin.inventory_purchases.detail.operatorLead", " · 操作人 ") }}{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}
-            {{if o.Remark != ""}}{{ t("admin.inventory_purchases.detail.remarkLead", " · 备注 ") }}{{o.Remark}}{{end}}
-        </p>
-        {{if len(o.Lines) == 0}}
-        <p class="hint">{{ t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。") }}</p>
-        {{else}}
-        <form data-write method="post" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/receipt?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="orderId" value="{{o.ID}}">
-        <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {* 一张单一个幂等键：重复提交（连点 / 网络重试）命中同一张入库单，不会二次加库存。 *}
-            <input type="hidden" name="requestId" value="{{o.RequestID}}">
-            {{range _, l := o.Lines}}
-            <div class="receipt-row">
-                <div class="receipt-head">
-                    <code>{{l.SKUCode}}</code>
-                    {* 四个信号各自成块（徽章），不拼成一句话：订购 / 已到 / 剩余 / 单价
-                       是四个独立字段，拼起来既扫不动也没法单独对齐（评审：单元格是值不是句子）。 *}
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.qty", "采购数量") }} {{l.Quantity}}</span>
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.received", "已入库") }} {{l.ReceivedQuantity}}</span>
-                    <span class="badge badge-{{l.OutstandingTone}}">{{ t("admin.inventory_purchases.col.outstanding", "未入库") }} {{l.OutstandingQuantity}}</span>
-                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.unitPrice", "单价") }} {{l.UnitPrice}}</span>
-                </div>
-                {* lineId 每行都交（含已收满的行）：表单按行号定位行，数量才是行号
-                   的属性。已收满的行没有数量输入 → 那一行天然被跳过（数量 0 即不收）。 *}
-                <input type="hidden" name="lineId" value="{{l.ID}}">
-                {{if l.Open}}
-                <div class="form-inline">
-                    {* 默认值 = 剩余量：全到是常态，部分到货才需要人动手改小。
-                       max 卡在剩余量上（前端先拦一道），服务端仍会以 IncrPurchaseLineReceivedTx
-                       的「received + n <= quantity」原子条件兜底 —— 前端限制不是判据。 *}
-                    <input type="number" class="form-input" name="quantity" value="{{l.OutstandingQuantity}}" inputmode="numeric" step="1" min="0" max="{{l.OutstandingQuantity}}" aria-label="{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}">
-                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价（留空 = 采购价）") }}" inputmode="decimal" step="0.01" min="0.01">
-                </div>
-                {{else}}
-                <p class="hint">{{ t("admin.inventory_purchases.receipt.full", "已收满") }}</p>
-                {{end}}
-            </div>
-            {{end}}
-            <div class="form-actions">
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory_purchases.receipt.submitAll", "确认收货") }}</button>
-                <span class="form-hint">{{ t("admin.inventory_purchases.receipt.submitHint", "本次到货默认填满剩余量；留 0 的行本次不收。") }}</span>
-            </div>
-        </form>
-        {{end}}
-    </template>
-    {{end}}
-
-    {* ===== 新建采购单（抽屉模板） ===== *}
-    {{if isset(.Buttons["inventory.purchase_create"])}}
-    <template id="tpl-purchase-create">
-        {{include "purchase_create_form.html"}}
-    </template>
-    {{end}}
-
-    {* ===== 生产入库（自家工厂）：抽屉模板 ===== *}
-    {* 无采购单、成本价手工填（自家工厂没有采购单价可引用）。SKU 与「新建采购单」的采购行
-       用**同一个三段值选择器**：值 = 变体ID|商品ID|仓库侧裸码 —— 本页不引入自定义 JS，
-       原生下拉只能提交一个值，而这三个快照列必须同源（否则会出现「选了 A 的变体、
-       却写 B 的编码」）；handler 也按同一个字段名解析（parsePurchaseSkuRef）。
-       成本价必填且非负（服务端同样拒绝：ErrProductionCostInvalid），数量为正整数。 *}
-    {{if isset(.Buttons["inventory.purchase_production"])}}
-    <template id="tpl-production-inbound">
-        <form data-write method="post" class="form-stack" hx-target="find [data-write-result]" hx-post="/admin/inventory/purchases/production?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="requestId" value="{{.ProductionRequestID}}">
-        <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory_purchases.production.labelSource", "生产来源") }}</label>
-                <select class="form-select" name="sourceId" required aria-label="{{ t("admin.inventory_purchases.production.labelSource", "生产来源") }}">
-                    <option value="">{{ t("admin.inventory_purchases.production.optionSource", "（选择内部货源）") }}</option>
-                    {{range _, s := .InternalSources}}
-                    <option value="{{s.ID}}">{{s.Name}}（{{s.Code}}）· {{if s.Type == "internal"}}{{ t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("admin.inventory_sources.stats.external", "外部供应商") }}{{else}}{{s.Type}}{{end}}</option>
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory_purchases.production.labelSku", "SKU 编码") }}</label>
-                <select class="form-select" name="lineSku" required aria-label="{{ t("admin.inventory_purchases.production.labelSku", "SKU 编码") }}">
-                    <option value="">{{ t("admin.inventory_purchases.production.optionSku", "（选择 SKU）") }}</option>
-                    {{range _, o := .VariantOptions}}
-                    <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("admin.inventory_purchases.option.cost", "（成本") }}{{o.Cost}}{{ t("admin.inventory_purchases.option.costTail", "）") }}{{else}} {{ t("admin.inventory_purchases.option.costUnset", "（成本未填）") }}{{end}}</option>
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.inventory_purchases.create.optionWarehouse", "收货仓") }}</label>
-                <select class="form-select" name="warehouseId" aria-label="{{ t("admin.inventory_purchases.create.optionWarehouse", "收货仓") }}">
-                    <option value="">{{ t("admin.inventory_purchases.create.optionWarehouse", "（默认仓）") }}</option>
-                    {{range _, w := .Warehouses}}
-                    <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}} {{ t("admin.inventory_purchases.option.warehouseDefaultSuffix", "· 默认仓") }}{{end}}</option>
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory_purchases.production.labelQuantity", "本次入库数量") }}</label>
-                <input type="number" class="form-input" name="quantity" inputmode="numeric" step="1" min="1" required aria-label="{{ t("admin.inventory_purchases.production.labelQuantity", "本次入库数量") }}">
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory_purchases.production.labelCost", "单元成本价") }}</label>
-                <input type="number" class="form-input" name="unitCost" inputmode="decimal" step="0.01" min="0" required aria-label="{{ t("admin.inventory_purchases.production.labelCost", "单元成本价") }}">
-                <p class="hint">{{ t("admin.inventory_purchases.production.hintCost", "自家工厂没有采购单价可引用，成本价必须手工填：它写进该 SKU 在当前仓的当前成本，同时回写商品侧成本价。") }}</p>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.inventory_purchases.ph.remark", "备注") }}</label>
-                <input type="text" class="form-input" name="remark" autocomplete="off">
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory_purchases.production.submit", "登记生产入库") }}</button>
-            </div>
-        </form>
-    </template>
-    {{end}}
 </div>
 {{end}}

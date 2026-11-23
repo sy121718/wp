@@ -66,6 +66,7 @@ func (s productPageProjectsStub) List(context.Context) ([]projectdto.ProjectResp
 
 type productPageReaderStub struct {
 	productcontract.ProductService
+	productcontract.ProductPageReader
 	scope           *productcontract.CatalogScope
 	scopeErr        error
 	product         *productdto.ProductResp
@@ -161,6 +162,15 @@ func (s *productPageReaderStub) ListPricingRuleTypes(context.Context) []*product
 func (s *productPageReaderStub) ListPricingRoundingOptions(context.Context) []*productdto.PricingRoundingOptionResp {
 	return []*productdto.PricingRoundingOptionResp{}
 }
+func (s *productPageReaderStub) QueryDetailTemplates(context.Context, string) ([]productcontract.DetailTemplateCandidateView, error) {
+	return nil, nil
+}
+func (s *productPageReaderStub) QueryDefaultDetailTemplate(context.Context, string) (string, error) {
+	return "", nil
+}
+func (s *productPageReaderStub) ProductDetailPath(context.Context, string, *productdto.ProductResp) string {
+	return ""
+}
 func (s *productPageReaderStub) QueryDetailTemplatePanel(context.Context, string, string) (productcontract.DetailTemplatePanelFacts, error) {
 	return productcontract.DetailTemplatePanelFacts{}, nil
 }
@@ -212,6 +222,10 @@ func productPageRequest(t *testing.T, h *ProductPageHandle, target string) *http
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
 	engine.Use(func(c *gin.Context) {
 		text.AttachScope(c)
+		c.Set("button_set", map[string]bool{
+			"product.create": true, "product.update": true, "product.delete": true,
+			"product.bulk_delete": true, "product.seo_score": true,
+		})
 		c.Next()
 		for _, entry := range c.Errors {
 			if _, ok := templates.AsTemplateRenderError(entry.Err); ok {
@@ -340,7 +354,7 @@ func TestProductPageQueriesKeepJSONFailures(t *testing.T) {
 func TestProductPagesRenderOriginalObjects(t *testing.T) {
 	p := productRowForRender()
 	s := &productPageReaderStub{product: p, result: &productdto.ProductListResp{Items: []*productdto.ProductResp{p}, Total: 1, Page: 1, Size: 20}, attributes: p.Attributes}
-	h := &ProductPageHandle{products: s}
+	h := &ProductPageHandle{products: s, reader: s}
 	for _, target := range []string{"/admin/products?project=p1", "/admin/products/new?project=p1", "/admin/products/detail?project=p1&product=prod-1"} {
 		rec := productPageRequest(t, h, target)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "</html>") {

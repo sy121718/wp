@@ -51,15 +51,7 @@
     <button type="button" id="autoFit" class="btn btn-sm" title="{{ t("admin.mail.automation_canvas.fit", "自动布局并回到左上角") }}">{{ t("admin.mail.automation_canvas.fit_label", "自动布局") }}</button>
     <button type="button" id="autoSavePos" class="btn">{{ t("admin.mail.automation_canvas.save_pos", "保存位置") }}</button>
     <button type="button" id="autoSave" class="btn btn-primary">{{ t("admin.mail.automation_canvas.save", "保存结构") }}</button>
-    <span class="help">
-      <button type="button" class="help-btn" aria-label="{{ t("admin.mail.automation_canvas.help.label", "查看说明") }}" aria-expanded="false">?</button>
-      <span class="help-pop" role="tooltip">
-        {{ t("admin.mail.automation_canvas.hint.lead", "左栏点类型加节点；节点右侧的 ") }}<code>+</code>{{ t("admin.mail.automation_canvas.hint.tail", " 从那个出口连下一步；鼠标移到连线上可插入或断开。") }}<br>
-        {{ t("admin.mail.automation_canvas.kbd.lead", "键盘：") }}<code>Ctrl+Z</code>{{ t("admin.mail.automation_canvas.kbd.undo", " 撤销，") }}<code>Del</code>{{ t("admin.mail.automation_canvas.kbd.del", " 删节点，") }}<code>{{ t("admin.mail.automation_canvas.kbd.arrow", "方向键") }}</code>{{ t("admin.mail.automation_canvas.kbd.move", " 移动（Shift 一次 40px），") }}<code>Ctrl+S</code>{{ t("admin.mail.automation_canvas.kbd.save", " 保存。") }}<br>
-        {{ t("admin.mail.automation_canvas.save_hint.lead", "保存结构会走服务端的图校验") }}{{ t("admin.mail.automation_canvas.save_hint.tail", "（有环、指向不存在的节点、走不到的节点都会被拒绝）。流程启用中不能改结构，先暂停。") }}
-      </span>
-    </span>
-    <a href="/admin/mail/automation">← {{ t("admin.mail.automation_canvas.back", "返回列表") }}</a>
+        <a href="/admin/mail/automation">← {{ t("admin.mail.automation_canvas.back", "返回列表") }}</a>
   </div>
 
   {* 写动作的结论不在本页回显（走 shell.RenderJump 提示页，见 mail_jump.go）；
@@ -88,7 +80,6 @@
     </div>
 
     <aside class="auto-side" id="autoSide">
-      <p class="auto-hint" id="autoSideHint">{{ t("admin.mail.automation_canvas.side.hint", "点一个节点（或按 Tab 选中）在这里改它的参数与出边。") }}</p>
       <form id="autoNodeForm" class="auto-form" hidden>
         <p><label>{{ t("admin.mail.automation_canvas.field.key", "节点标识") }} <input type="text" id="fKey" class="form-input" readonly></label></p>
         <p><label>{{ t("admin.mail.automation_canvas.field.type", "类型") }} <input type="text" id="fType" class="form-input" readonly></label></p>
@@ -96,7 +87,6 @@
         <p class="auto-hint" id="fParamHint"></p>
         <div id="fOutlets"></div>
         <p><button type="button" id="autoDeleteNode" class="btn btn-sm btn-danger">{{ t("admin.mail.automation_canvas.delete_node", "删除这个节点") }}</button></p>
-        <p class="auto-hint">{{ t("admin.mail.automation_canvas.side.save_hint", "改完参数后按顶栏的「保存结构」提交整张图。") }}</p>
       </form>
     </aside>
   </div>

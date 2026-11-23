@@ -114,6 +114,17 @@ type CampaignsPageResp struct {
 	Err facing.Msg
 
 	Pagination pagination.Page
+
+	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	MineOnly bool
+	BasePath string
+}
+
+// MailCampaignFormPageResp 是邮件活动新建页的数据：账号与模板候选随页交付。
+type MailCampaignFormPageResp struct {
+	Accounts   []*AccountItem
+	Templates  []*TemplateItem
+	CancelHref string
 }
 
 // CampaignReportPageResp 是活动报表页的渲染数据。
@@ -142,6 +153,15 @@ type ContactsPageResp struct {
 	Err       facing.Msg
 
 	Pagination pagination.Page
+}
+
+// ContactFormPageResp 是联系人新建 / 编辑整页的渲染数据：编辑页带联系人事实与标签候选。
+type ContactFormPageResp struct {
+	Contact    *ContactItem
+	TagOptions []string
+
+	ListQuery  string
+	CancelHref string
 }
 
 // TemplatesPageResp 是邮件模板列表页的渲染数据。

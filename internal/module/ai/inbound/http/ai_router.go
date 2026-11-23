@@ -155,6 +155,16 @@ func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
 	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionsPage)
+	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), sessionPage.OverviewPage)
+
+	// 我的 AI 会话：服务端固定 CreateBy，不提供创建人/全部视图。
+	adminPages.GET("/my/ai-sessions", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionsPage)
+
+	// 我的工具调用：服务端固定当前登录人，不提供全站口径。
+	adminPages.GET("/my/ai-audit", view.HTMLPage, mw.PageAuthz("/admin/my/ai-audit"), auditPage.MyPage)
+
+	// 我的访问令牌：只列自己的令牌；撤销登记走 /api/ai/token/revoke，按本人/超管收口。
+	adminPages.GET("/my/ai-tokens", mw.PageAuthz("/admin/my/ai-tokens"), mcpPage.MyPage)
 
 	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
 	// HTMLPage 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。

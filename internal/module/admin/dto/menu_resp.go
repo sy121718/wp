@@ -42,6 +42,14 @@ type MenuEditView struct {
 	Parents     []MenuParentChoice
 }
 
+// MenuFormPageResp 是菜单新建 / 编辑页的数据：Menu 为 nil 表示新建。
+type MenuFormPageResp struct {
+	Menu        *MenuDetailResp
+	PermChoices []PermChoiceGroup
+	Parents     []MenuParentChoice
+	CancelHref  string
+}
+
 type MenuPageResp struct {
 	Total int64
 	Rows  []MenuPageRow

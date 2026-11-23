@@ -14,6 +14,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -48,6 +49,9 @@ func NewHandle(svc mailcontract.MailService) *Handle { return &Handle{svc: svc} 
 // mailPageHandle 是 mail 后台页面控制器集合：页面与 HTML 写端点共用同一批服务契约。
 type mailPageHandle struct {
 	mail mailcontract.MailService
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 // NewMailPageHandle 构造 mail 后台页面控制器。

@@ -21,7 +21,4 @@ func TestSiteSettingsLocaleHintHasNoRemovedYamlKey(t *testing.T) {
 	if strings.Contains(body, "i18n.site_lang_url_mode") || strings.Contains(body, "site_lang_prefix") {
 		t.Fatalf("设置页仍出现已删除的 config.yaml 键名：说明文案没跟上口径")
 	}
-	if !strings.Contains(body, "语言 URL 方案") {
-		t.Fatalf("设置页应说明「语言 URL 方案」在哪里配（工程级开关 + 全局默认兜底）")
-	}
 }

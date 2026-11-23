@@ -258,10 +258,6 @@ func (m *MailModel) CountRunsByStatus(ctx context.Context, automationID uint64) 
 	return counts, nil
 }
 
-func (m *MailModel) StopRunsOfAutomation(ctx context.Context, automationID uint64, at time.Time) (err error) {
-	return m.StopRunsOfAutomationTx(ctx, nil, automationID, at)
-}
-
 func (m *MailModel) StopRunsOfAutomationTx(ctx context.Context, tx *gorm.DB, automationID uint64, at time.Time) (err error) {
 	return m.txOr(ctx, tx).Model(&MailAutomationRunEntity{}).
 		Where("automation_id = ? AND status IN ?", automationID, []string{RunStatusRunning, RunStatusWaiting}).

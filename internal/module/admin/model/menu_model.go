@@ -405,12 +405,6 @@ var menuUpdateColumns = []string{
 	"update_time",
 }
 
-func (m *MenuModel) CountByParentID(ctx context.Context, parentID uint64) (int64, error) {
-	var count int64
-	err := m.DB(ctx).Where("parent_id = ? AND deleted_at IS NULL", parentID).Count(&count).Error
-	return count, err
-}
-
 // CountByParentIDTx 在调用方事务内数子节点。
 //
 // 与 CountByParentID 分开是因为删除端必须先锁父行、再在本事务里数子行：
@@ -511,12 +505,6 @@ func (m *MenuModel) CreateWithPermissionCodesTx(ctx context.Context, tx *gorm.DB
 		return err
 	}
 	return replaceMenuPermissionCodes(tx, e.ID, unique)
-}
-
-func (m *MenuModel) UpdateWithPermissionCodes(ctx context.Context, e *MenuEntity, codes []string) error {
-	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return m.UpdateWithPermissionCodesTx(ctx, tx, e, codes)
-	})
 }
 
 // UpdateWithPermissionCodesTx 在调用方事务内更新菜单并重写权限码绑定。

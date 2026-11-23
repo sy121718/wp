@@ -14,6 +14,7 @@ import (
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -265,9 +266,10 @@ func NewPurchaseModule(c PurchaseConfig) *PurchaseModule {
 type PurchaseSetupDeps struct {
 	*platform.Platform
 
-	Stock    purchasecontract.StockPort
-	Projects projectcontract.ProjectService
-	Catalog  purchasecontract.VariantCatalog
+	Stock       purchasecontract.StockPort
+	Projects    projectcontract.ProjectService
+	Catalog     purchasecontract.VariantCatalog
+	Assignables assignment.Directory
 }
 
 // setupPurchasePages 挂采购后台页面组：变体下拉目录由应用启动层构造后传入
@@ -275,15 +277,19 @@ type PurchaseSetupDeps struct {
 // 它只由 PurchaseModule.Setup 调用。
 func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseService,
 	stock purchasecontract.StockPort, project projectcontract.ProjectService,
-	catalog purchasecontract.VariantCatalog) {
+	catalog purchasecontract.VariantCatalog, assignables assignment.Directory, db *gorm.DB) {
 	if pages == nil || svc == nil {
 		return
 	}
 
 	sourcePages := NewSourcePageHandle(svc, project)
 	purchases := NewPurchasePageHandle(svc, stock, project, catalog)
+	purchases.assignments = assignment.NewStore(db)
+	purchases.assignables = assignables
 
 	pages.GET("/inventory/sources", mw.PageAuthz("/api/inventory/source/list"), sourcePages.SourcesPage)
+	pages.GET("/inventory/sources/new", mw.PageAuthzAs("/api/inventory/source/create", "POST"), sourcePages.SourceNewPage)
+	pages.GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), sourcePages.SourceEditPage)
 
 	pages.POST("/inventory/sources/create", builtin.CasbinMiddlewareForPath("/api/inventory/source/create"), pageview.HTMLFragment, sourcePages.SourceCreate)
 
@@ -293,7 +299,18 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 
 	pages.POST("/inventory/sources/bulk-delete", builtin.CasbinMiddlewareForPath("/api/inventory/source/delete"), pageview.HTMLFragment, sourcePages.SourcesBulkDelete)
 
+	pages.GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), purchases.MyPurchasesPage)
 	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), purchases.PurchasesPage)
+	pages.GET("/inventory/purchases/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/inventory/purchases/assign", http.MethodPost),
+		purchases.PurchaseAssignForm)
+	pages.POST("/inventory/purchases/assign",
+		builtin.CasbinMiddlewareForPath("/admin/inventory/purchases/assign"),
+		pageview.HTMLFragment, purchases.PurchaseAssignSave)
+	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), purchases.PurchaseNewPage)
+	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), purchases.PurchaseDetailPage)
+	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), purchases.PurchaseReceiptPage)
+	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), purchases.PurchaseProductionPage)
 
 	pages.POST("/inventory/purchases/create", builtin.CasbinMiddlewareForPath("/api/inventory/purchase/create"), pageview.HTMLFragment, purchases.PurchaseCreate)
 
@@ -317,5 +334,5 @@ func setupPurchasePages(pages *gin.RouterGroup, svc purchasecontract.PurchaseSer
 // Setup 挂载 purchase 的 API 与后台页面。
 func (m *PurchaseModule) Setup(d PurchaseSetupDeps) {
 	setupPurchaseRoutes(d.API, m.Service)
-	setupPurchasePages(d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog)
+	setupPurchasePages(d.AdminPages, m.Service, d.Stock, d.Projects, d.Catalog, d.Assignables, d.DB)
 }

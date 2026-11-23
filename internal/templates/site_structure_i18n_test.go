@@ -86,7 +86,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"AnnouncementBlocks": []map[string]any{{"ID": "b3", "NameKey": "", "NameFallback": "公告条"}},
 				"HeaderBlockID":      "b1", "FooterBlockID": "b2", "AnnouncementBlockID": "b3",
 			},
-			wants: []string{"主题设置：", "返回列表", "全局页眉 / 页脚块", "页眉块", "页脚块", "公告条块", "保存并应用到该主题页面", "说明"},
+			wants: []string{"主题设置：", "返回列表", "全局页眉 / 页脚块", "页眉块", "页脚块", "公告条块", "保存并应用到该主题页面"},
 		},
 		{
 			name: "admin/page/pages",
@@ -102,7 +102,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				}},
 			},
 
-			wants: []string{"新建站点工程", "创建工程", "新建页面", "创建页面", "页面列表", "已发布", "有更新未发布", "编辑", "打开页面", "多语言", `href="/site/about/"`},
+			wants: []string{"新建站点工程", "新建页面", "页面列表", "已发布", "有更新未发布", "编辑", "打开页面", "多语言", `href="/site/about/"`},
 		},
 		{
 			name: "admin/page/page_translations",
@@ -156,7 +156,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			},
 
 			wants: []string{
-				"全局块", "新建并编辑", "页眉", "页脚", "类型", "复用方式", "说明", "确定删除块「",
+				"全局块", "新建并编辑", "页眉", "页脚", "类型", "复用方式", "确定删除块「",
 				"站点页眉 页眉 引用 1 个页面引用",
 				"站点页脚 页脚 引用 未被页面引用",
 				"商品卡 区块 复制 —",
@@ -180,7 +180,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				}},
 			},
 
-			wants: []string{"导航菜单", "页眉导航", "添加菜单项", "当前窗口", "新标签页", "作为顶级项", "放到「", "从已有内容添加", "暂无公开路径", "加入菜单", "菜单结构", "菜单项", "打开方式", "编辑", "hx-get=\"/admin/navigations/edit", "确定删除「"},
+			wants: []string{"导航菜单", "页眉导航", "添加菜单项", "当前窗口", "菜单结构", "菜单项", "打开方式", "编辑", `href="/admin/navigations/edit`, "确定删除「"},
 		},
 		{
 			name: "admin/navigation/navigation_translations",
@@ -220,7 +220,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Buttons": map[string]any{"menu.create": true, "menu.update": true, "menu.delete": true},
 			},
 
-			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "创建菜单", "确认删除？", "hx-get=\"/admin/menus/edit?id=", "page:list"},
+			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "href=\"/admin/menus/edit?id=", "page:list"},
 		},
 	}
 
@@ -378,7 +378,7 @@ func TestBlockRowLabelsComeFromSeededKeys(t *testing.T) {
 
 	rowSrc := adminTemplateSource(t, "block_row.html")
 	rowKind := keySetOf(kindKeyRe, rowSrc)
-	dropKind := keySetOf(kindKeyRe, adminTemplateSource(t, "blocks.html"))
+	dropKind := keySetOf(kindKeyRe, adminTemplateSource(t, "block_new.html"))
 
 	if len(rowKind) < 10 || len(dropKind) < 10 {
 		t.Fatalf("kind key 解析结果过少（行内 %d / 下拉 %d），判据已退化成空转", len(rowKind), len(dropKind))

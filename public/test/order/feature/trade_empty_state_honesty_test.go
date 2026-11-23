@@ -69,7 +69,9 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	pages := orderhttp.NewOrderPageHandle(orders, projects, nil)
 	returns := orderhttp.NewReturnPageHandle(orders, projects, nil, nil)
 	engine.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), pages.OrdersPage)
+	engine.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), pages.OrderDetailPage)
 	engine.GET("/admin/returns", pageview.Slot(orderhttp.ReturnListPageTemplate, pageview.RenderPage), returns.ReturnsPage)
+	engine.GET("/admin/returns/detail", pageview.Slot(orderhttp.ReturnDetailPageTemplate, pageview.RenderPage), returns.ReturnDetailPage)
 
 	return &tradePageEnv{engine: engine, db: db, project: project.ID}
 }
@@ -216,15 +218,6 @@ func TestOrdersEmptyCopyMatchesRoutes(t *testing.T) {
 		t.Errorf("路由表里有建单页，但页头没有给出入口（双入口缺一）")
 	}
 
-	if desc := emptyDescText(body); strings.Contains(desc, "代客建单") {
-		t.Errorf("空态描述里仍在描述「代客建单」：%q", desc)
-	}
-	if !strings.Contains(body, "台前下单后就会出现在这里") {
-		t.Error("订单空态应说明「台前下单后就会出现在这里」")
-	}
-
-	assertI18nValueNotContains(t, env.db, "admin.orders.list.empty_tail", "zh-CN", "代客建单")
-	assertI18nValueNotContains(t, env.db, "admin.orders.list.empty_tail", "en-US", "on their behalf")
 }
 
 func TestReturnsMissingDetailSaysNotFound(t *testing.T) {
@@ -239,7 +232,7 @@ func TestReturnsMissingDetailSaysNotFound(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	env.engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/returns?project="+env.project+"&returnId=999999", nil))
+		"/admin/returns/detail?project="+env.project+"&returnId=999999", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("缺详情时应降级渲染（200 + 提示条），实际 %d —— "+
 			"returnId 指向不存在的单把整页打成 500 是生产缺陷（控制器/模板侧），不在本测试修", rec.Code)
@@ -298,41 +291,6 @@ func TestTradePagesI18nValuesAreActuallyUpdated(t *testing.T) {
 	}
 	if got := i18nValue(db, "admin.customers.empty", "en-US"); got != "" {
 		t.Errorf("孤儿词条 admin.customers.empty 仍在库里（en-US=%q）", got)
-	}
-}
-
-func TestReturnsStatusNoteMovedIntoHelp(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "templates", "admin", "order", "returns.html"))
-	if err != nil {
-		t.Fatalf("读取模板失败: %v", err)
-	}
-	html := string(src)
-
-	for _, key := range []string{
-		"admin.returns.note.requested", "admin.returns.note.approved", "admin.returns.note.received",
-		"admin.returns.note.completed", "admin.returns.note.rejected", "admin.returns.note.cancelled",
-	} {
-		if !strings.Contains(html, key) {
-			t.Errorf("模板缺少状态说明取词 %s —— 该状态的说明会整块消失", key)
-		}
-	}
-
-	if strings.Contains(html, "NoteKey") {
-		t.Error("模板仍在取 NoteKey —— 状态说明没有改成模板内联取词")
-	}
-	if strings.Contains(html, "detail.Note") {
-		t.Error("模板仍在正文里渲染 detail.Note —— 状态说明应整块收进 .help 悬浮")
-	}
-
-	i := strings.Index(html, "admin.returns.actions.heading")
-	if i < 0 {
-		t.Fatal("模板里找不到「操作」标题的取词 admin.returns.actions.heading")
-	}
-	rest := html[i:]
-	j := strings.Index(rest, `class="help-pop" role="tooltip"`)
-	k := strings.Index(rest, "admin.returns.note.requested")
-	if j < 0 || k < 0 || k < j {
-		t.Error("「操作」标题的 .help-pop 里没有按状态取词的说明（admin.returns.note.requested）—— 说明没有收进悬浮")
 	}
 }
 
@@ -396,7 +354,7 @@ func TestOrdersMissingDetailSaysNotFound(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	alert := orderPageAlert(env.get(t, "/admin/orders?project="+env.project+"&orderId=999999"))
+	alert := orderPageAlert(env.get(t, "/admin/orders/detail?project="+env.project+"&orderId=999999"))
 	if !strings.Contains(alert, "订单不存在") {
 		t.Errorf("orderId 指向不存在的单时应说明原因，实际 %q", alert)
 	}

@@ -30,12 +30,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("pPubTitle", "发布记录")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("invHelp", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("pPubLead", "这里看的是每个商品**当前**的发布状态：有没有建详情页实例、线上路径是什么、什么时候发的、产物是哪一版、要不要重建。")}} {{t("pPubHistHint", "行内「发布历史」列出这个商品的每一次发布尝试（含自动重建与失败），默认最近 10 次，可加载更多。")}} {{t("pPubStaleHint", "「待重建」表示商品的字段或模板变过、线上还是旧产物：点「重新发布」按当前模板再发一次。")}}</span>
-                </span>
-            </div>
-            <p class="page-sub">{{t("prPubProgram", "发布的具体动作在「翻译与发布」页；模板绑定在商品的编辑页。本页与它们读同一份发布真源。")}} <a href="/admin/product-translations?project={{selectedProject}}">{{t("prPubLink", "翻译与发布")}}</a></p>
+                            </div>
         </div>
         <div class="page-actions">
             {{if len(.Scope.Projects) > 1}}
@@ -97,9 +92,7 @@
             <tbody>
             {{if len(records) == 0}}
             <tr><td colspan="7" class="cell-wrap">
-                {{include "../partials/empty_state.html" map(
-                    "title", t("pPubEmptyHead", "没有符合条件的商品"),
-                    "desc", t("pPubEmptyDesc", "当前筛选下没有商品。换个状态或清空关键词再试；商品本身在商品列表页维护。"))}}
+                {{include "../partials/empty_state.html" map("title", t("pPubEmptyHead", "没有符合条件的商品"))}}
             </td></tr>
             {{else}}
             {{range _, r := records}}

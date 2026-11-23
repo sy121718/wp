@@ -1,0 +1,24 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
+{{block topbarTitle()}}{{ t("pSeoTitle", "SEO 检查") }}{{end}}
+{{block body()}}
+{{selectedProject := .Scope.ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{ t("pSeoTitle", "SEO 检查") }}：{{.Product.Name}}</h1>
+            </div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/products/detail?project={{selectedProject}}&amp;product={{.Product.ID}}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
+            <a class="btn btn-ghost" href="/admin/products/edit?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowEdit", "编辑") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</h2>
+        {{include "product_seo_form.html" map("Kind", "product", "ProjectID", selectedProject, "ID", .Product.ID, "CSRF", .["csrf_token"])}}
+    </section>
+</div>
+{{end}}

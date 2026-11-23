@@ -1,0 +1,111 @@
+{* admin/page/page_detail.html — 页面详情：只读事实与关联只读列表，编辑走工作台独立入口。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{.DraftPath}}{{end}}
+{{block topbarTitle()}}{{.DraftPath}}{{end}}
+{{block body()}}
+{{selectedProject := .ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", .DraftPath)}}
+            <p class="page-sub">{{t("admin.pages.col_project", "所属工程")}}：{{.ProjectName}}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
+            <a class="btn" href="/workbench?id={{.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a>
+            <a class="btn btn-ghost" href="{{if .ActivePath != ""}}{{.ActivePath}}{{else}}/workbench/preview?id={{.ID}}{{end}}" target="_blank" rel="noopener">{{t("admin.pages.action.open", "打开页面")}}</a>
+            <a class="btn btn-ghost" href="/admin/pages/translations?pageId={{.ID}}">{{t("admin.pages.action.translations", "多语言")}}</a>
+        </div>
+    </header>
+
+    {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
+    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    {{end}}{{end}}
+
+    <section class="card card-body">
+        <h2 class="card-title">{{t("pRowDetail", "详情")}}</h2>
+        <div class="form-grid">
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.col.path", "路径")}}</span>
+                <p class="text-mono">{{.DraftPath}}</p>
+            </div>
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.col.kind", "类型")}}</span>
+                <p>{{.Kind}}</p>
+            </div>
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.col.version", "草稿版本")}}</span>
+                <p>v{{.Version}}</p>
+            </div>
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.col.updated_at", "更新时间")}}</span>
+                <p>{{dateTime(.UpdatedAt)}}</p>
+            </div>
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.col.status", "状态")}}</span>
+                <p>
+                    {{if .Active}}
+                    {{include "../partials/badge.html" badge("success", t("admin.pages.status.published", "已发布"))}}
+                    {{if .Stale}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{end}}
+                    {{else if .Staged}}{{include "../partials/badge.html" badge("info", t("admin.pages.status.staged", "已暂存待发布"))}}
+                    {{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.status.draft", "草稿"))}}{{end}}
+                </p>
+            </div>
+            <div class="form-field">
+                <span class="form-label">{{t("admin.pages.action.live", "线上")}}</span>
+                <p>{{if .ActivePath != ""}}<a class="text-mono" href="{{.ActivePath}}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("admin.pages.impact.never_published", "未上线")}}{{end}}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="list-toolbar"><strong>{{t("admin.page.langs.title", "语言产出范围")}}</strong></div>
+        <div class="table-wrap table-scroll">
+            <table class="data-table">
+                <thead>
+                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.page.langs.col.status", "状态")}}</th><th>{{t("admin.page.langs.col.note", "说明")}}</th></tr>
+                </thead>
+                <tbody>
+                {{if len(.LangStates) == 0}}
+                <tr><td colspan="3" class="text-mute">{{t("admin.page.langs.empty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
+                {{else}}
+                {{range _, r := .LangStates}}
+                <tr>
+                    <td class="text-mono">{{r.Lang}}</td>
+                    <td>
+                        {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
+                        {{include "../partials/badge.html" badge(langTone, t(r.StatusKey, r.StatusFallback))}}
+                    </td>
+                    <td class="text-sm">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="list-toolbar"><strong>{{t("admin.pages.action.live", "线上")}}</strong></div>
+        <div class="table-wrap table-scroll">
+            <table class="data-table">
+                <thead>
+                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.pages.col.path", "路径")}}</th></tr>
+                </thead>
+                <tbody>
+                {{if len(.Publications) == 0}}
+                <tr><td colspan="2" class="text-mute">{{t("admin.pages.impact.never_published", "未上线")}}</td></tr>
+                {{else}}
+                {{range _, pub := .Publications}}
+                <tr>
+                    <td class="text-mono">{{pub.Lang}}</td>
+                    <td>{{if pub.ActivePath != ""}}<a class="text-mono" href="{{pub.ActivePath}}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{{end}}

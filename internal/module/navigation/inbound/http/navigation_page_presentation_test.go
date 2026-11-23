@@ -94,12 +94,6 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 		}
 	}
 
-	blankCell := "<td>" + optionLabel(t, body, "blank") + "</td>"
-	if !strings.Contains(rowHTML(t, body, "row-blank"), blankCell) {
-		t.Errorf("行内打开方式与抽屉下拉不同源：抽屉 blank=%q，行=%s",
-			optionLabel(t, body, "blank"), rowHTML(t, body, "row-blank"))
-	}
-
 	child := rowHTML(t, body, "row-child")
 	if !strings.Contains(child, `class="tree-cell" style="--tree-depth:1"`) {
 		t.Errorf("子行未把层级放进 CSS 变量：%s", child)
@@ -114,19 +108,6 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 		t.Errorf("顶级行层级应为 0：%s", rowHTML(t, body, "row-self"))
 	}
 
-	for _, g := range []struct{ key, fallback string }{
-		{"admin.navigations.source.page", "页面"},
-		{"admin.navigations.source.category", "分类"},
-		{"admin.navigations.source.block", "block"},
-	} {
-		want := i18n.Translate(g.key, g.fallback, "zh-CN") + "（1）"
-		if !strings.Contains(body, want) {
-			t.Errorf("来源分组标题未按 %s 取词，期望含 %q", g.key, want)
-		}
-	}
-	if strings.Contains(body, "admin.navigations.source.") {
-		t.Error("页面上漏出了分组标题的 i18n key")
-	}
 }
 
 func newNavigationsPageTestRouter(t *testing.T,

@@ -83,7 +83,6 @@ func TestSiteSettingsRendersLocaleGroup(t *testing.T) {
 		`name="langs" value="en-US"`,
 		`name="defaultIndex" value="0" checked`,
 		`name="enabledIndex" value="1" checked`,
-		"已激活的站点路由不会自动清理",
 		`hx-post="/admin/settings/locales/rows"`,
 	} {
 		if !strings.Contains(body, want) {

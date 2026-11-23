@@ -302,10 +302,6 @@ func (m *MailModel) ExistingContactIDsForUpdateTx(ctx context.Context, tx *gorm.
 
 const contactTagsChunkSize = 2000
 
-func (m *MailModel) TagsByContactIDs(ctx context.Context, ids []uint64) (tags map[uint64][]string, err error) {
-	return m.TagsByContactIDsTx(ctx, nil, ids)
-}
-
 func (m *MailModel) TagsByContactIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) (tags map[uint64][]string, err error) {
 	tags = make(map[uint64][]string, len(ids))
 	if len(ids) == 0 {
@@ -343,10 +339,6 @@ func (m *MailModel) TagsByContactIDsTx(ctx context.Context, tx *gorm.DB, ids []u
 		}
 	}
 	return tags, nil
-}
-
-func (m *MailModel) BatchInsertContacts(ctx context.Context, list []*MailContactEntity, batchSize int) (err error) {
-	return m.BatchInsertContactsTx(ctx, nil, list, batchSize)
 }
 
 func (m *MailModel) BatchInsertContactsTx(ctx context.Context, tx *gorm.DB, list []*MailContactEntity, batchSize int) (err error) {
@@ -403,23 +395,6 @@ RETURNING lower(c.email)`
 		return nil, err
 	}
 	return emails, nil
-}
-
-func (m *MailModel) UpdateContactsByEmails(ctx context.Context, emails []string, fields map[string]any, at time.Time) (err error) {
-	if len(emails) == 0 || len(fields) == 0 {
-		return nil
-	}
-	lowered := make([]string, 0, len(emails))
-	for _, e := range emails {
-		if v := strings.TrimSpace(e); v != "" {
-			lowered = append(lowered, strings.ToLower(v))
-		}
-	}
-	if len(lowered) == 0 {
-		return nil
-	}
-	fields["update_time"] = at
-	return m.tx(ctx).Model(&MailContactEntity{}).Where("lower(email) IN ?", lowered).Updates(fields).Error
 }
 
 func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*MailContactEntity, total int64, err error) {
@@ -517,10 +492,6 @@ func (m *MailModel) ContactsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint
 	return list, err
 }
 
-func (m *MailModel) DeleteContact(ctx context.Context, id uint64) (err error) {
-	return m.tx(ctx).Where("id = ?", id).Delete(&MailContactEntity{}).Error
-}
-
 func (m *MailModel) DeleteContactsByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) (deleted int64, err error) {
 	uniq := make([]uint64, 0, len(ids))
 	seen := make(map[uint64]struct{}, len(ids))
@@ -589,8 +560,14 @@ func (m *MailModel) DeleteCampaignsByIDsTx(ctx context.Context, tx *gorm.DB, ids
 	return res.RowsAffected, res.Error
 }
 
-func (m *MailModel) ListCampaigns(ctx context.Context, status string, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
+func (m *MailModel) ListCampaigns(ctx context.Context, status string, ids []uint64, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailCampaignEntity{})
+	if ids != nil {
+		if len(ids) == 0 {
+			return nil, 0, nil
+		}
+		q = q.Where("id IN ?", ids)
+	}
 	if s := strings.TrimSpace(status); s != "" {
 		q = q.Where("status = ?", s)
 	}
@@ -609,10 +586,6 @@ func (m *MailModel) UpdateCampaignFields(ctx context.Context, id uint64, fields 
 		return nil
 	}
 	return m.tx(ctx).Model(&MailCampaignEntity{}).Where("id = ?", id).Updates(fields).Error
-}
-
-func (m *MailModel) IncrCampaignCounts(ctx context.Context, id uint64, sent, failed int) (err error) {
-	return m.IncrCampaignCountsTx(ctx, nil, id, sent, failed)
 }
 
 func (m *MailModel) IncrCampaignCountsTx(ctx context.Context, tx *gorm.DB, id uint64, sent, failed int) (err error) {
@@ -668,16 +641,6 @@ func (m *MailModel) DeleteEventsBefore(ctx context.Context, cutoff time.Time, li
 	res := m.tx(ctx).Model(&MailCampaignEventEntity{}).
 		Where("id IN (?)", sub).Delete(&MailCampaignEventEntity{})
 	return res.RowsAffected, res.Error
-}
-
-func (m *MailModel) BatchCreateEvents(ctx context.Context, list []*MailCampaignEventEntity, batchSize int) (err error) {
-	if len(list) == 0 {
-		return nil
-	}
-	if batchSize <= 0 {
-		batchSize = 200
-	}
-	return m.tx(ctx).CreateInBatches(list, batchSize).Error
 }
 
 func (m *MailModel) CountEventsByType(ctx context.Context, campaignID uint64) (counts map[string]int64, err error) {

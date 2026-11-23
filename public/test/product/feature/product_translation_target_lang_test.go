@@ -63,7 +63,6 @@ func TestProductTranslationWorkbenchEmptyStateWhenOnlySourceLang(t *testing.T) {
 	for _, want := range []string{
 		"商品多语言",
 		"没有可翻译的目标语言",
-		"没有第二种语言可以作为翻译目标",
 		"zh-CN",
 		"去站点设置启用更多语言",
 		"/admin/settings?project=" + solo.ID,

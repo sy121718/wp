@@ -21,12 +21,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("admin.order.pendingShip.title", "待发货")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.order.pendingShip.hint", "下单只预占库存，发货才真正扣减并释放预占。一张订单可以分多次发（部分发货），全部发完才会离开这一屏。")}}</span>
-                </span>
-            </div>
-            <p class="page-sub">{{t("admin.order.pendingShip.sub", "发货是一张单据：承运商、运单号、发货明细与库存扣减在同一个事务里落库，事后能追到「这批货是哪张单发的」。")}}</p>
+                            </div>
         </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
@@ -82,9 +77,7 @@
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="10" class="cell-wrap">
-                {{include "../partials/empty_state.html" map(
-                    "title", t("admin.order.pendingShip.emptyHeading", "暂无待发货订单"),
-                    "desc", t("admin.order.pendingShip.emptyDesc", "已付款且还有未发数量的订单会出现在这里。"))}}
+                {{include "../partials/empty_state.html" map("title", t("admin.order.pendingShip.emptyHeading", "暂无待发货订单"))}}
             </td></tr>
             {{else}}
             {{range _, r := rows}}

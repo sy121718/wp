@@ -1,0 +1,60 @@
+{* admin/mail/mail_campaign_form.html — 邮件活动新建：单实体表单。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("admin.mail.marketing.new_campaign.heading", "新建活动") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.mail.marketing.new_campaign.heading", "新建活动"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="mail-campaign-form" hx-post="/admin/mail/campaign/save"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]">
+            <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="0">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="cp-name">{{t("admin.mail.marketing.campaign_form.name", "名称") }}</label>
+                    <input class="form-input" id="cp-name" type="text" name="name" required autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="cp-account">{{t("admin.mail.marketing.campaign_form.account", "发信账号") }}</label>
+                    <select class="form-select" id="cp-account" name="account_id" required>
+                        {{range _, a := .Accounts}}<option value="{{a.ID}}">{{a.Name}}（{{a.FromEmail}}）</option>{{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="cp-template">{{t("admin.mail.marketing.campaign_form.template", "邮件模板") }}</label>
+                    <select class="form-select" id="cp-template" name="template_id" required>
+                        {{range _, tp := .Templates}}<option value="{{tp.ID}}">{{tp.TemplateKey}} · {{tp.Name}}</option>{{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="cp-tags">{{t("admin.mail.marketing.campaign_form.target_tags", "目标标签（逗号分隔，留空 = 全部已订阅）") }}</label>
+                    <input class="form-input" id="cp-tags" type="text" name="target_tags" placeholder="vip" autocomplete="off">
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="cp-subject">{{t("admin.mail.marketing.campaign_form.subject", "邮件主题") }}</label>
+                    <input class="form-input" id="cp-subject" type="text" name="subject" required autocomplete="off">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "mail-campaign-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.mail.marketing.campaign_form.save", "保存活动"),
+                "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

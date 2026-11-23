@@ -122,12 +122,3 @@ type DraftLineViewResp struct {
 	Quantity  string
 	UnitPrice string
 }
-
-type SourceFormResp struct {
-	IsEdit          bool
-	Row             any
-	SelectedProject string
-	TypeOptions     []OptionResp
-	RelatedOptions  []OptionResp
-	StatusOptions   []OptionResp
-}

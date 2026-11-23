@@ -7,10 +7,11 @@
    与台账页（/admin/inventory/skus）的分工：台账看「仓库里现在有什么货」，
    本页看「这些货怎么变成现在这样的」。
 
-   只读：不提供任何写入口。入库 / 出库在单据页，盘点与报损在库存管理页的调整抽屉里。
+   只读：不提供任何写入口。入库 / 出库在单据页，盘点与报损在库存调整页。
    列的口径：货品列取流水里的**快照**（名称 / 图 / 编码 / 单价都是变动当时的），
    不是货行的当前值 —— 流水是审计，主档后来改名换图都不改写历史。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory.movements.title", "库存流水") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory.movements.title", "库存流水") }}{{end}}
 {{block body()}}
@@ -26,42 +27,13 @@
 {{filterTimeFrom := ""}}{{if isset(.FilterTimeFrom)}}{{filterTimeFrom = .FilterTimeFrom}}{{end}}
 {{filterTimeTo := ""}}{{if isset(.FilterTimeTo)}}{{filterTimeTo = .FilterTimeTo}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("admin.inventory.movements.title", "库存流水")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.inventory.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.inventory.movements.lead", "每一次库存真源变动都留痕：方向、数量、变动前后值、原因、来源引用与批次号。")}} {{t("admin.inventory.movements.snapshot", "货品名、图片与单价是变动当时的快照 —— 之后改主档不改写历史。")}} {{t("admin.inventory.movements.timeHint", "时间筛选按流水创建时间过滤；只填日期时，截止日按当天 23:59:59 收口。")}}</span>
-                </span>
-            </div>
-            <p class="page-sub">{{t("admin.inventory.movements.boundary", "本页只读。入库 / 出库请走单据（采购入库、发货、退货、调拨），盘点与报损在")}}<a href="/admin/inventory?project={{selectedProject}}">{{t("admin.inventory.movements.boundaryLink", "库存管理")}}</a>{{t("admin.inventory.movements.boundaryTail", "页的调整抽屉里。")}}</p>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/inventory/movements">
-                <label class="sr-only" for="mv-project">{{t("admin.inventory.field.project", "站点工程")}}</label>
-                <select class="form-select" id="mv-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
         <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
-        <p class="hint">{{t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。")}}</p>
     </section>
     {{else}}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{if len(rows) > 0}}{{t("admin.inventory.movements.listLead", "库存流水（本页 ")}}{{len(rows)}}{{t("admin.inventory.list.titleTail", "）")}}{{else}}{{t("admin.inventory.movements.title", "库存流水")}}{{end}}</span>
-        </div>
+    <section class="card filter-card">
         <div class="filter-bar">
             <form method="get" action="/admin/inventory/movements" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
@@ -111,6 +83,25 @@
                     "hint", "")}}
             </form>
         </div>
+    </section>
+
+    <section class="card list-card">
+        <header class="card-header list-card-head">
+            <h2 class="card-title">{{if len(rows) > 0}}{{t("admin.inventory.movements.listLead", "库存流水（本页 ")}}{{len(rows)}}{{t("admin.inventory.list.titleTail", "）")}}{{else}}{{t("admin.inventory.movements.title", "库存流水")}}{{end}}</h2>
+            <div class="list-card-actions">
+                {{if len(.Projects) > 1}}
+                <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
+                    <label class="sr-only" for="mv-project">{{t("admin.inventory.field.project", "站点工程")}}</label>
+                    <select class="form-select" id="mv-project" name="project" onchange="this.form.submit()">
+                        {{range _, p := .Projects}}
+                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </form>
+                {{end}}
+                {{yield listCardTools()}}
+            </div>
+        </header>
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
            （check-empty-state-table-head.sh 守）。空态落在 tbody 的整行里，colspan = 8 个实际列。 *}
@@ -131,9 +122,7 @@
             <tbody>
             {{if len(rows) == 0}}
             <tr><td colspan="8" class="cell-wrap">
-                {{include "../partials/empty_state.html" map(
-                    "title", t("admin.inventory.moves.emptyHeading", "没有符合条件的库存流水"),
-                    "desc", t("admin.inventory.movements.emptyDesc", "库存还没有变动过，或者当前筛选条件把记录都过滤掉了。入库请走采购入库，盘点 / 报损在库存管理页。"))}}
+                {{include "../partials/empty_state.html" map("title", t("admin.inventory.moves.emptyHeading", "没有符合条件的库存流水"))}}
             </td></tr>
             {{else}}
             {{range _, m := rows}}

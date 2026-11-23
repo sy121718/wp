@@ -25,6 +25,12 @@ type RoleDetailResp struct {
 	Remark    string `json:"remark"`
 }
 
+// RoleFormPageResp 是角色新建 / 编辑页的数据：Role 为 nil 表示新建。
+type RoleFormPageResp struct {
+	Role       *RoleDetailResp
+	CancelHref string
+}
+
 type RoleMenuListResp struct {
 	MenuIDs []uint64 `json:"menu_ids"`
 }

@@ -2,6 +2,7 @@ package pagehttp
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -69,6 +70,18 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 	if adminPages != nil {
 		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList)
 
+		adminPages.GET("/pages/new",
+			builtin.CasbinMiddlewareForPathAs("/api/page/create", http.MethodPost),
+			adminHandle.PageNewPage)
+
+		adminPages.GET("/pages/detail", mw.PageAuthz("/api/page/detail"), adminHandle.PageDetailPage)
+
+		adminPages.GET("/pages/stale", mw.PageAuthz("/api/page/list"), adminHandle.PagesStalePage)
+
+		adminPages.GET("/projects/new",
+			builtin.CasbinMiddlewareForPathAs("/api/project/create", http.MethodPost),
+			adminHandle.ProjectNewPage)
+
 		adminPages.POST("/pages/create", builtin.CasbinMiddlewareForPath("/api/page/create"), pageview.HTMLFragment, adminHandle.CreatePage)
 
 		adminPages.POST("/pages/delete", builtin.CasbinMiddlewareForPath("/api/page/delete"), pageview.HTMLFragment, adminHandle.DeletePage)
@@ -97,7 +110,16 @@ func setupPageRoutes(api *mw.RouteGroup, adminPages, workbenchPages *gin.RouterG
 
 		adminPages.POST("/page-translation-misses/cancel", builtin.CasbinMiddlewareForPath("/api/page/publish"), pageview.HTMLFragment, adminHandle.TranslationMissCancel)
 
-		g.GET("/redirect", handle.RedirectPage)
+		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage)
+
+		adminPages.GET("/page-redirects/new",
+			mw.PageAuthzAs("/api/page/redirect/create", "POST"),
+			handle.RedirectNewPage)
+
+		adminPages.POST("/page-redirects/create",
+			builtin.CasbinMiddlewareForPath("/api/page/redirect/create"),
+			pageview.HTMLFragment, handle.RedirectCreatePage)
+
 		g.POST("/redirect/create", pageview.HTMLFragment, handle.RedirectCreate)
 		g.POST("/redirect/delete", pageview.HTMLFragment, handle.RedirectDelete)
 		g.POST("/redirect/merge", pageview.HTMLFragment, handle.RedirectMerge)

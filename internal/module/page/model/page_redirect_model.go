@@ -67,19 +67,6 @@ func (m *Model) GetActiveRouteByPath(ctx context.Context, projectID, path string
 	return e, nil
 }
 
-func (m *Model) GetRedirectRoute(ctx context.Context, projectID, path string) (e *PageRouteEntity, err error) {
-	e = &PageRouteEntity{}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect).
-			First(e).Error
-	})
-	if err != nil {
-		return nil, err
-	}
-	return e, nil
-}
-
 func (m *Model) DeleteRedirectRoute(ctx context.Context, projectID, path string) (n int64, err error) {
 	var res *gorm.DB
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

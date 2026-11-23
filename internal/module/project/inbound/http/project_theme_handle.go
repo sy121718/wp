@@ -46,7 +46,6 @@ func NewThemeAdminHandle(projects projectcontract.ProjectService, pages pagecont
 func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
 	data := &projectdto.ThemeManagePageResp{
 		Title: themePageMsgTitle,
-		Menu:  "themes",
 	}
 	projects, err := h.projects.List(c.Request.Context())
 	if err != nil {

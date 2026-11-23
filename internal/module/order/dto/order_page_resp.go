@@ -20,7 +20,6 @@ type StatusLabelFact struct {
 // OrderListPageResp 是订单列表页的渲染数据。
 type OrderListPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -28,7 +27,6 @@ type OrderListPageResp struct {
 	Orders []*OrderResp
 	Counts map[string]int64
 	Total  int64
-	Detail *OrderDetailResp
 
 	StatusTabs []StatusTabResp
 	CountsAll  int64
@@ -40,6 +38,12 @@ type OrderListPageResp struct {
 	FilterStatus  string
 	FilterKeyword string
 	FilterPayment string
+	FilterFrom    string
+	FilterTo      string
+	// FilterSales 为真表示按已成交口径筛选；SalesCount 是这组状态的合计，
+	// 供「已成交」快捷筛选显示数量。
+	FilterSales bool
+	SalesCount  int64
 
 	FulfillmentTabs []StatusTabResp
 
@@ -53,6 +57,10 @@ type OrderListPageResp struct {
 
 	CreatedViaLabels map[string]StatusLabelFact
 
+	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	MineOnly bool
+	BasePath string
+
 	LoadErr string
 
 	ListQuery string
@@ -63,10 +71,57 @@ type OrderListPageResp struct {
 	Pagination pagination.Page
 }
 
+// OrderDetailPageResp 是订单详情页的渲染数据：只读事实 + 列表返回上下文。
+type OrderDetailPageResp struct {
+	Title string `view:"title"`
+
+	SelectedProject string
+	Order           *OrderDetailResp
+
+	OrderStatusLabel func(string) string
+	CreatedViaFacts  map[string]StatusLabelFact
+	FulfillmentFacts map[string]StatusLabelFact
+
+	CountryLabel func(string) string
+
+	// ListQuery 是返回列表时保留的筛选上下文（不含 orderId）。
+	ListQuery string
+	// ListHref 是「返回列表」的完整链接。
+	ListHref string
+
+	// ActionStatus / ActionCancel / ActionRefund 是「该状态可执行哪些动作」的显示事实，
+	// 服务端仍是唯一裁决者；它们只决定入口按钮渲染与否。
+	CanTransition bool
+	CanCancel     bool
+	CanRefund     bool
+	TransitionURL string
+	CancelURL     string
+	RefundURL     string
+	NoteURL       string
+
+	LoadErr string
+}
+
+// OrderActionPageResp 是订单动作表单页的渲染数据（流转 / 取消 / 退款 / 备注各一页）。
+type OrderActionPageResp struct {
+	Title string `view:"title"`
+
+	// Action 是动作标识：status / cancel / refund / note。
+	Action string
+
+	SelectedProject string
+	Order           *OrderResp
+
+	OrderStatusLabel func(string) string
+
+	ListHref string
+
+	LoadErr string
+}
+
 // OrderNewPageResp 是代客建单页的渲染数据。
 type OrderNewPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -154,23 +209,21 @@ type OrderNewFormResp struct {
 // CouponListPageResp 是优惠码列表页的渲染数据。
 type CouponListPageResp struct {
 	Title           string `view:"title"`
-	Menu            string `view:"menu"`
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 
 	Coupons []*CouponResp
 	Total   int64
 
-	Expanded        *CouponResp
-	Redemptions     []*CouponRedemptionResp
-	RedemptionTotal int64
-	RedemptionLimit int
-
 	StatusValues      []string
 	StateLabels       map[string]StatusLabelFact
 	FilterStatus      string
 	FilterStatusValid bool
 	FilterKeyword     string
+
+	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	MineOnly bool
+	BasePath string
 
 	LoadErr string
 
@@ -182,6 +235,27 @@ type CouponListPageResp struct {
 	Pagination pagination.Page
 }
 
+// CouponDetailPageResp 是优惠码详情（核销记录）独立页的渲染数据。
+type CouponDetailPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Coupon *CouponResp
+
+	Redemptions     []*CouponRedemptionResp
+	RedemptionTotal int64
+	RedemptionLimit int
+
+	StateLabels map[string]StatusLabelFact
+
+	ListQuery string
+	ListHref  string
+
+	LoadErr string
+}
+
 // CouponEditFormView 是优惠码编辑表单片段的渲染数据。
 type CouponEditFormView struct {
 	Coupon    *CouponResp
@@ -191,7 +265,6 @@ type CouponEditFormView struct {
 // PendingShipPageViewResp 是待发货页的渲染数据。
 type PendingShipPageViewResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -218,7 +291,6 @@ func (v PendingShipPageViewResp) Paging() pagination.Page {
 // CarrierListPageResp 是承运商页的渲染数据。
 type CarrierListPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -227,6 +299,14 @@ type CarrierListPageResp struct {
 
 	LoadFailed bool
 	LoadError  string
+}
+
+// CarrierFormPageResp 是承运商新建 / 编辑页的数据：Carrier 为 nil 表示新建。
+type CarrierFormPageResp struct {
+	Carrier         *CarrierResp
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	CancelHref      string
 }
 
 // ShipFormFragmentResp 是发货表单片段（抽屉内容）的视图形状。
@@ -244,7 +324,6 @@ type ReturnWarehouseResp struct {
 // ReturnListPageResp 是退货列表页的渲染数据。
 type ReturnListPageResp struct {
 	Title           string `view:"title"`
-	Menu            string `view:"menu"`
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 
@@ -253,7 +332,6 @@ type ReturnListPageResp struct {
 	Total   int64
 
 	CountsAll int64
-	Detail    *ReturnDetailResp
 
 	StatusTabs []StatusTabResp
 
@@ -268,8 +346,6 @@ type ReturnListPageResp struct {
 
 	ListQuery string
 
-	Warehouses []ReturnWarehouseResp
-
 	CountryLabel func(string) string
 
 	Page  int
@@ -278,10 +354,55 @@ type ReturnListPageResp struct {
 	Pagination pagination.Page
 }
 
+// ReturnDetailPageResp 是退货详情页的渲染数据：只读事实 + 状态决定的动作入口。
+type ReturnDetailPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Detail *ReturnDetailResp
+
+	ReturnStatusLabels map[string]StatusLabelFact
+	OrderStatusLabels  map[string]StatusLabelFact
+	CountryLabel       func(string) string
+
+	ListQuery string
+	ListHref  string
+
+	LoadErr string
+
+	CanApprove     bool
+	CanReject      bool
+	CanReceive     bool
+	CanRetryRefund bool
+	ApproveURL     string
+	RejectURL      string
+	ReceiveURL     string
+	RetryRefundURL string
+}
+
+// ReturnActionPageResp 是退货动作页的渲染数据（审核 / 拒绝 / 收货 / 补退款）。
+type ReturnActionPageResp struct {
+	Title string `view:"title"`
+
+	Action string
+
+	SelectedProject string
+
+	Detail     *ReturnDetailResp
+	Warehouses []ReturnWarehouseResp
+
+	ReturnStatusLabels map[string]StatusLabelFact
+
+	ListHref string
+
+	LoadErr string
+}
+
 // OrderSalesPageResp 是销售概览页的渲染数据。
 type OrderSalesPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string

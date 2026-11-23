@@ -2,12 +2,10 @@ package pagehttp
 
 import (
 	"context"
-	"errors"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -40,72 +38,42 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 	}, nil
 }
 
-func TestRedirectCreateFailedRequestKeepsInput(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	for _, tc := range []struct {
-		name      string
-		form      url.Values
-		createErr error
-		listErr   error
-		wantCalls int
-	}{
-		{"业务冲突", url.Values{"project": {"p1"}, "sourcePath": {`/old"<`}, "targetPath": {"/new"}}, pageservice.ErrRedirectOccupied, nil, 1},
-		{"缺少目标路径", url.Values{"project": {"p1"}, "sourcePath": {"/old"}}, nil, nil, 0},
-		{"失败后列表读取异常", url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}, pageservice.ErrRedirectOccupied, errors.New("list failed"), 1},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			stub := &redirectCreateStub{createErr: tc.createErr, listErr: tc.listErr}
-			router := gin.New()
-			router.HTMLRender = newPageErrTestRender(t)
-			router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-			router.POST("/api/page/redirect/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreate)
-			req := httptest.NewRequest(http.MethodPost, "/api/page/redirect/create", strings.NewReader(tc.form.Encode()))
-			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			rec := httptest.NewRecorder()
-			router.ServeHTTP(rec, req)
-			if rec.Code != http.StatusOK || rec.Header().Get("Location") != "" {
-				t.Fatalf("失败应就地显示完整页，状态=%d 跳转=%q 正文=%s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
-			}
-			out := rec.Body.String()
-			for _, want := range []string{"</html>", `role="alert"`, `value="/old`, `<template id="tpl-redirect-create">`, `opener.click();`} {
-				if !strings.Contains(out, want) {
-					t.Errorf("失败页缺少 %q", want)
-				}
-			}
-			if stub.listed != "p1" || stub.created != tc.wantCalls {
-				t.Errorf("调用次数/工程作用域不符：list=%q create=%d", stub.listed, stub.created)
-			}
-			if tc.createErr != nil && !strings.Contains(out, `value="/new"`) {
-				t.Error("创建业务错误后目标路径丢失")
-			}
-			if strings.Contains(out, `value="/old"<"`) {
-				t.Error("源路径回填没有 HTML 转义")
-			}
-		})
-	}
-}
-
-func TestRedirectCreateSuccessRendersJump(t *testing.T) {
+func TestRedirectCreatePageSuccessRendersNextLink(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	stub := &redirectCreateStub{}
 	router := newPageErrEngine(t)
-	router.POST("/api/page/redirect/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreate)
+	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)
 	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
-	req := httptest.NewRequest(http.MethodPost, "/api/page/redirect/create?project=p1", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("成功应渲染提示页（200），实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	if stub.created != 1 {
-		t.Fatalf("应调用一次 CreateRedirect，实际 %d", stub.created)
+	if rec.Code != http.StatusOK || stub.created != 1 {
+		t.Fatalf("新建页写入失败：status=%d created=%d body=%s", rec.Code, stub.created, rec.Body.String())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, `role="status"`) {
-		t.Fatalf(`成功应使用共享提示组件：%s`, body)
+	for _, want := range []string{`data-form-next`, `href="/admin/page-redirects?project=p1"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("成功响应缺少 %q：%s", want, body)
+		}
 	}
-	if strings.Contains(body, "jump-page") || strings.Contains(body, "meta http-equiv") {
-		t.Fatalf("不得再用整页跳转提示：%s", body)
+}
+
+func TestRedirectCreatePageFailureRendersError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &redirectCreateStub{createErr: pageservice.ErrRedirectOccupied}
+	router := newPageErrEngine(t)
+	router.POST("/admin/page-redirects/create", pageview.HTMLFragment, NewHandle(stub).RedirectCreatePage)
+	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
+	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if rec.Code < http.StatusBadRequest || !strings.Contains(body, `data-ui-error`) {
+		t.Fatalf("业务失败应渲染错误片段：status=%d body=%s", rec.Code, body)
+	}
+	if strings.Contains(body, "ErrRedirectOccupied") || strings.Contains(body, "admin.redirect.err") {
+		t.Fatalf("错误片段泄漏内部 key：%s", body)
 	}
 }

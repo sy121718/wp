@@ -6,19 +6,15 @@
     + 顶层 headerBlockId / footerBlockId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
+{{block topbarTitle()}}{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
-
 
 <div class="stack theme-settings-page">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.theme_settings.heading", "主题设置：") }}{{.ThemeName}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.theme_settings.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.theme_settings.notes", "所有设计令牌保存后合入该主题下全部页面的文档（settings.theme），构建产物注入 :root CSS 变量（--sky-c-* 色板、--sky-heading-* / --sky-body-* / --sky-link-* 排版、--sky-btn-* 按钮、--sky-radius / --sky-border-* / --sky-shadow 表面、--sky-tr-duration / --sky-easing 动效）——组件中 var(--sky-*) 全局生效；已发布页面需重新构建才会带新主题。页眉/页脚块在构建页面时编译期内联进产物（访问面保持纯静态），保存后该主题下页面将标记为待重建。没有候选块？先到「全局块」新建页眉/页脚块。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         <div class="page-actions">
             <a class="btn" href="/admin/themes?project={{.ProjectID}}">{{ t("admin.theme_settings.back", "返回列表") }}</a>

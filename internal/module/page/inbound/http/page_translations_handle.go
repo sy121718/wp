@@ -335,8 +335,7 @@ func (h *pagesAdminHandle) buildPageTranslationsData(ctx context.Context, pageID
 	}
 
 	data := &pagedto.PageTranslationsPageResp{
-		Title: pageenums.MsgPageTranslationsTitle, Menu: "pages",
-		PageID: page.ID, PagePath: page.DraftPath, ProjectID: page.ProjectID,
+		Title: pageenums.MsgPageTranslationsTitle, PageID: page.ID, PagePath: page.DraftPath, ProjectID: page.ProjectID,
 		Lang: lang, Filter: normalizeTranslationFilter(filter),
 		IsDefaultLang: lang == defaultLang,
 	}

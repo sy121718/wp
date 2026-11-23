@@ -80,19 +80,6 @@ func (m *Model) List(ctx context.Context, projectID, kind string) (list []*Navig
 	return list, err
 }
 
-func (m *Model) MaxSortOrder(ctx context.Context, projectID, kind string, parentID *string) (maxOrder int, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&NavigationEntity{}).Where("project_id = ? AND kind = ?", projectID, kind)
-		if parentID == nil || *parentID == "" {
-			q = q.Where("parent_id IS NULL")
-		} else {
-			q = q.Where("parent_id = ?", *parentID)
-		}
-		return q.Select("COALESCE(MAX(sort_order), 0)").Row().Scan(&maxOrder)
-	})
-	return maxOrder, err
-}
-
 func (m *Model) Save(ctx context.Context, projectID, id string, updates map[string]any) error {
 	if strings.TrimSpace(projectID) == "" {
 		return m.DB(ctx).Where("id = ?", id).Updates(updates).Error
@@ -101,28 +88,6 @@ func (m *Model) Save(ctx context.Context, projectID, id string, updates map[stri
 		return tx.Model(&NavigationEntity{}).
 			Where("id = ? AND project_id = ?", id, projectID).Updates(updates).Error
 	})
-}
-
-func (m *Model) SaveWithExpected(ctx context.Context, projectID, id string,
-	updates map[string]any, expected time.Time) (rows int64, err error) {
-	build := func(db *gorm.DB) *gorm.DB {
-		q := db.Model(&NavigationEntity{}).
-			Where("id = ? AND update_time = ?", id, expected)
-		if strings.TrimSpace(projectID) != "" {
-			q = q.Where("project_id = ?", projectID)
-		}
-		return q
-	}
-	if strings.TrimSpace(projectID) == "" {
-		res := build(m.db.WithContext(ctx)).Updates(updates)
-		return res.RowsAffected, res.Error
-	}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := build(tx).Updates(updates)
-		rows = res.RowsAffected
-		return res.Error
-	})
-	return rows, err
 }
 
 type SwapRow struct {
@@ -173,32 +138,4 @@ func (m *Model) Delete(ctx context.Context, projectID, id string) error {
 		return tx.Model(&NavigationEntity{}).
 			Where("id = ? AND project_id = ?", id, projectID).Delete(&NavigationEntity{}).Error
 	})
-}
-
-func (m *Model) DeleteMany(ctx context.Context, projectID string, ids []string) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	if strings.TrimSpace(projectID) == "" {
-		return m.DB(ctx).Where("id IN ?", ids).Delete(&NavigationEntity{}).Error
-	}
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&NavigationEntity{}).
-			Where("project_id = ? AND id IN ?", projectID, ids).Delete(&NavigationEntity{}).Error
-	})
-}
-
-func (m *Model) ExistsPath(ctx context.Context, projectID, kind, path, excludeID string) (bool, error) {
-	var count int64
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&NavigationEntity{}).Where("project_id = ? AND kind = ? AND path = ?", projectID, kind, path)
-		if excludeID != "" {
-			q = q.Where("id <> ?", excludeID)
-		}
-		return q.Count(&count).Error
-	})
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
 }

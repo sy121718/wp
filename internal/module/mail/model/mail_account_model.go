@@ -358,16 +358,6 @@ func (m *MailModel) DeleteNodeLogsBefore(ctx context.Context, cutoff time.Time, 
 	return res.RowsAffected, res.Error
 }
 
-func (m *MailModel) CreateLogsInBatches(ctx context.Context, list []*MailLogEntity, batchSize int) (err error) {
-	if len(list) == 0 {
-		return nil
-	}
-	if batchSize <= 0 {
-		batchSize = 200
-	}
-	return m.tx(ctx).CreateInBatches(list, batchSize).Error
-}
-
 func (m *MailModel) UpdateLogResult(ctx context.Context, id uint64, fields map[string]any) (err error) {
 	return m.UpdateLogResultTx(ctx, nil, id, fields)
 }
@@ -377,10 +367,6 @@ func (m *MailModel) UpdateLogResultTx(ctx context.Context, tx *gorm.DB, id uint6
 		return nil
 	}
 	return m.txOr(ctx, tx).Model(&MailLogEntity{}).Where("id = ?", id).Updates(fields).Error
-}
-
-func (m *MailModel) IncrLogRetry(ctx context.Context, id uint64) (err error) {
-	return m.IncrLogRetryTx(ctx, nil, id)
 }
 
 func (m *MailModel) IncrLogRetryTx(ctx context.Context, tx *gorm.DB, id uint64) (err error) {
@@ -460,25 +446,6 @@ func (m *MailModel) FindSuppressionByEmailTx(ctx context.Context, tx *gorm.DB, e
 	e = &MailSuppressionEntity{}
 	err = m.txOr(ctx, tx).Where("lower(email) = lower(?)", addr).First(e).Error
 	return e, err
-}
-
-func (m *MailModel) ListSuppressions(ctx context.Context, reason string, offset, limit int) (list []*MailSuppressionEntity, total int64, err error) {
-	q := m.tx(ctx).Model(&MailSuppressionEntity{})
-	if r := strings.TrimSpace(reason); r != "" {
-		q = q.Where("reason = ?", r)
-	}
-	if err = q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	if limit <= 0 {
-		limit = 20
-	}
-	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
-	return list, total, err
-}
-
-func (m *MailModel) DeleteSuppression(ctx context.Context, id uint64) (err error) {
-	return m.tx(ctx).Where("id = ?", id).Delete(&MailSuppressionEntity{}).Error
 }
 
 func (m *MailModel) GetLog(ctx context.Context, id uint64) (e *MailLogEntity, err error) {

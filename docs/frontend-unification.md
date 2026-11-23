@@ -107,7 +107,7 @@ htmx 与自建属性（文本计数）：
 ```
 pkg/view/ui/templates/admin/partials/    公共片段（badge / bulk_bar / csrf_field / date_filter /
                                           empty_state / nav-nodes / pagination / sidebar /
-                                          toolbar_create / write_success）
+                                          write_success）
 internal/templates/admin/partials/       应用片段（locale_rows / media_field / media_gallery /
                                           rich_editor / stale_pages_drawer）
 ```

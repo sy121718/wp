@@ -69,6 +69,8 @@ type CouponRedemptionEntity struct {
 func (CouponRedemptionEntity) TableName() string { return "coupon_redemptions" }
 
 type CouponFilter struct {
+	// IDs 非 nil 时只查这些优惠码；空切片表示没有可见项。
+	IDs       []uint64
 	ProjectID string
 	Keyword   string
 
@@ -226,6 +228,12 @@ func (m *CouponModel) List(ctx context.Context, f CouponFilter) (list []*CouponE
 
 func (m *CouponModel) listLocked(tx *gorm.DB, f CouponFilter, list *[]*CouponEntity, total *int64) error {
 	q := tx.Model(&CouponEntity{}).Where("project_id = ?", f.ProjectID)
+	if f.IDs != nil {
+		if len(f.IDs) == 0 {
+			return nil
+		}
+		q = q.Where("id IN ?", f.IDs)
+	}
 	if f.Status != nil {
 		q = q.Where("status = ?", *f.Status)
 	}

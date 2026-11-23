@@ -51,6 +51,8 @@ func pageDataFor(tokens []aidto.TokenRow, tools []aidto.ToolRow) gin.H {
 		"ScopeOptions": []aidto.ScopeOption{{Code: "order:list", Label: "订单查看（order:list）"}},
 
 		"McpEnabled": false,
+		"MineOnly":   false,
+		"RevokeURL":  "/api/ai/token/revoke",
 	}
 }
 

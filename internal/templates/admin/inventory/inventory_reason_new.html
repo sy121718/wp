@@ -1,0 +1,55 @@
+{* admin/inventory/inventory_reason_new.html — 变动原因新建页。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("admin.inventory.reasons.create", "新建自定义原因") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{cancelHref := queryURL("/admin/inventory/reasons", "project", selectedProject)}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.inventory.reasons.create", "新建自定义原因"))}}
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="reason-new-form" method="post" action="/admin/inventory/reason/create?{{ .ListQuery }}" class="form-stack"
+              hx-post="/admin/inventory/reason/create?{{ .ListQuery }}" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="rs-new-code">{{ t("admin.inventory.reasons.labelCode", "原因 code") }}</label>
+                    <input class="form-input" id="rs-new-code" type="text" name="code" placeholder="{{ t("admin.inventory.reasons.phCode", "如 vip_gift_out") }}" required autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="rs-new-name">{{ t("admin.inventory.reasons.labelName", "原因名称") }}</label>
+                    <input class="form-input" id="rs-new-name" type="text" name="name" placeholder="{{ t("admin.inventory.reasons.phName", "如 会员赠品出库") }}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="rs-new-direction">{{ t("admin.inventory.moves.col.direction", "方向") }}</label>
+                    <select class="form-select" id="rs-new-direction" name="direction" required>
+                        {{range _, d := .Directions}}
+                        <option value="{{d.Value}}">{{if d.Value == "in"}}{{ t("admin.inventory.direction.in", "入库")}}{{else if d.Value == "out"}}{{ t("admin.inventory.direction.out", "出库")}}{{else if d.Value == "adjust"}}{{ t("admin.inventory.direction.adjust", "调整")}}{{else}}{{d.Value}}{{end}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="rs-new-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
+                    <input class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "reason-new-form",
+                "cancelHref", cancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.inventory.reasons.create", "新建自定义原因"),
+                "allowed", isset(.Buttons["inventory.reason_create"]))}}
+        </form>
+    </section>
+</div>
+{{end}}

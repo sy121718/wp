@@ -38,9 +38,7 @@ type ToolCallLogReader interface {
 // 流水交出去。错误沿用 ai 域已声明的 key，页面与 JSON 出口因此拿到真实状态码。
 func (s *SessionService) ToolCallsOf(ctx context.Context, userID int64, q aidto.ToolCallQuery,
 	page, size int) ([]aidto.ToolCallRow, int64, int, int, error) {
-	if userID <= 0 {
-		return nil, 0, 0, 0, ErrToolCallUserRequired
-	}
+	// userID = 0 表示共享审计页的全站口径；「我的」页由 handler 传可信身份。
 	if s == nil || s.toolLog == nil {
 		return nil, 0, 0, 0, aienums.Err(aienums.ErrInternal)
 	}

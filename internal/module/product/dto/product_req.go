@@ -101,6 +101,16 @@ type ListReq struct {
 	Status    string `form:"status"`
 	Page      int    `form:"page"`
 	Size      int    `form:"size"`
+	// IDs 是页面可见范围过滤，只由服务端填充。
+	IDs []string `form:"-" json:"-"`
+}
+
+// ProductAssignFormReq 是商品分配表单：管理员与角色都可多选。
+type ProductAssignFormReq struct {
+	ProjectID string   `form:"projectId"`
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
 }
 
 type DeleteReq struct {

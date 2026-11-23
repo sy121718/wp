@@ -26,6 +26,14 @@ func (s *transferPageRenderStub) CountTransfers(context.Context, *inventorydto.L
 	return s.total, nil
 }
 
+func (s *transferPageRenderStub) GetTransfer(context.Context, *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error) {
+	return &inventorydto.TransferDetailResp{Transfer: &inventorydto.TransferResp{
+		TransferRowResp: inventorydto.TransferRowResp{
+			ID: "1", TransferNo: "TR-0001", Status: "requested", FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
+		},
+	}}, nil
+}
+
 func warehouseRowLister(_ *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error) {
 	if projectID == "" {
 		return []inventorydto.WarehouseRowResp{}, nil
@@ -64,7 +72,7 @@ func TestTransfersPageTemplateParses(t *testing.T) {
 	}
 }
 
-func TestTransfersPageApproveDrawerHasWarehouses(t *testing.T) {
+func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 	stub := &transferPageRenderStub{
 		total: 1,
 		rows: []*inventorydto.TransferRowResp{{
@@ -84,18 +92,31 @@ func TestTransfersPageApproveDrawerHasWarehouses(t *testing.T) {
 	if !strings.Contains(body, "TR-0001") {
 		t.Fatalf("调拨单号没有出现在页面上")
 	}
-	at := strings.Index(body, "tpl-transfer-approve-")
-	if at < 0 {
-		t.Fatalf("申请中的单应渲出「同意」抽屉（模板按 status == requested 渲）")
+	// 申请中的单：列表只给动作页入口，抽屉表单已移到独立路由。
+	if !strings.Contains(body, "/admin/inventory/transfers/action/approve?") {
+		t.Fatalf("申请中的单应给出「同意」动作页链接")
 	}
-	drawer := body[at:]
-	if end := strings.Index(drawer, "</template>"); end > 0 {
-		drawer = drawer[:end]
+	if strings.Contains(body, "tpl-transfer-approve-") {
+		t.Fatalf("列表页不该再挂「同意」抽屉")
 	}
+}
 
+func TestTransferActionPageRendersWarehouses(t *testing.T) {
+	stub := &transferPageRenderStub{total: 1}
+	router := newTransferPageRenderRouter(t, stub)
+	handle := NewInventoryTransferPageHandle(stub, &inventoryPageRenderProjects{}, warehouseRowLister)
+	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage)
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+		"/admin/inventory/transfers/action/approve?project=project-1&id=1", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("应 200，实际 %d：%s", rec.Code, clipBody(rec.Body.String()))
+	}
+	body := rec.Body.String()
 	for _, code := range []string{"SZ", "SH"} {
-		if !strings.Contains(drawer, code) {
-			t.Errorf("同意抽屉的目标仓下拉里没有 %q —— 模板取不到外层 Warehouses（Jet 的 $.Warehouses 不成立）", code)
+		if !strings.Contains(body, code) {
+			t.Errorf("同意动作页的目标仓下拉里没有 %q", code)
 		}
 	}
 }

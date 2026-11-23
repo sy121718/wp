@@ -57,7 +57,6 @@ func TestMasterDataChangePageByEntity(t *testing.T) {
 		"变更记录", "字段级变更", "按实体汇总",
 		"SKU 编码", "默认发货仓短码", "上下架状态",
 		"变更记录 T 恤",
-		"库存流水",
 		operatorForTest,
 	} {
 		if !strings.Contains(body, want) {

@@ -1,76 +1,53 @@
-
-
 {{extends "../layout.html"}}
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
-{{block pageTitle()}}{{if isset(.Product)}}{{if isset(.Product)}}{{.Product.Name}}{{else}}{{ t("pEditTitle", "编辑商品") }}{{end}}{{else}}{{ t("pEditTitle", "编辑商品") }}{{end}}{{end}}
+{{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("pEditTitle", "编辑商品") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
-
+{{p := .Product}}
+{{statusTone := "mute"}}{{statusLabel := p.Status}}
+{{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
+{{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
+{{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
 {{warehouseOptions := .WarehouseOptions}}
 {{canVariantCreate := isset(.Buttons["product.variant_create"])}}
 {{canVariantGenerate := isset(.Buttons["product.variant_generate"])}}
 {{canSEO := isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]}}
-{{editBlocked := false}}
-
+{{canRating := isset(.Buttons["product.rating_add"]) || isset(.Buttons["product.rating_delete"])}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
 <link rel="stylesheet" href="/static/css/rich-editor.css">
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("pEditTitle", "编辑商品") }}{{if isset(.Product)}}：{{.Product.Name}}{{end}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("pHelp", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("pEditHintFields", "这里改的是商品自身的字段。留空的数字字段（默认价格 / 重量）表示「不设置」，不会被写成 0；主体 SKU 留空表示不改（存量编码一律不重写）。") }}<br><br>{{ t("pEditTail", "变体、评分、属性引用、分类与品牌、手工标签都在详情页只读展示；要改就在本页改 —— 本页是商品域唯一的编辑界面。") }} <a href="/admin/products/detail?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pDetailLink", "查看详情页") }}</a><br><br>{{ t("pEditHintLang", "多语言在本页右上角进入：改的是这个商品各字段的译文，保存后前台按语言取用。") }}</span>
-                </span>
+                <h1>{{ t("pEditTitle", "编辑商品") }}：{{.Product.Name}}</h1>
+                {{include "../partials/badge.html" badge(statusTone, statusLabel)}}
             </div>
         </div>
-
         <div class="page-actions">
-
-            {{if isset(.Product) && canSEO}}
-            <button type="button" class="btn"
-                    data-drawer-open="#tpl-product-seo"
-                    data-drawer-title="{{ t("pSeoTitle", "SEO 检查") }}">{{ t("pRowSeoScore", "SEO 评分") }}</button>
-            {{end}}
-            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", .Scope.ProjectID)}}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if isset(.Product)}}
+            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", selectedProject)}}">← {{ t("pdBack", "返回列表") }}</a>
             <a class="btn" href="/admin/products/detail?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowDetail", "详情") }}</a>
             <a class="btn" href="/admin/products/translations?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowTrans", "多语言") }}</a>
-
-            {{if !editBlocked}}<button type="submit" form="product-edit-main" class="btn btn-primary" data-requires-js hidden disabled>{{ t("uiActSave", "保存") }}</button>{{end}}
+            <a class="btn" href="/admin/products/template?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
+            {{if canRating}}
+            <a class="btn" href="/admin/products/rating?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRating", "评分") }}</a>
             {{end}}
+            {{if canSEO}}
+            <a class="btn" href="/admin/products/seo?project={{selectedProject}}&amp;product={{.Product.ID}}">{{ t("pRowSeoScore", "SEO 评分") }}</a>
+            {{end}}
+            <a class="btn btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}&amp;keyword={{.Product.Slug}}">{{ t("pPubTitle", "发布记录") }}</a>
         </div>
     </header>
 
-    {{if !isset(.Product)}}
-
-    <section class="card card-body">
-        <div class="empty-state">
-            <p class="empty-title">{{ t("pdNoFoundTitle", "商品不存在") }}</p>
-            <p class="empty-desc">{{ t("pdNoFound", "这个商品读不出来：链接里的商品可能在另一个工程，或者它已经被删除。") }}</p>
-            <div class="empty-actions">
-                <a class="btn btn-primary" href="{{queryURL("/admin/products", "project", .Scope.ProjectID)}}">{{ t("pdBack", "返回列表") }}</a>
-            </div>
-        </div>
-    </section>
-    {{else}}
-    {{p := .Product}}
 {{imagesInput := ""}}{{range i, image := p.Images}}{{if i > 0}}{{imagesInput = imagesInput + "\n"}}{{end}}{{imagesInput = imagesInput + image}}{{end}}
 {{imageAltsInput := ""}}{{range i, alt := p.ImageAlts}}{{if i > 0}}{{imageAltsInput = imageAltsInput + "\n"}}{{end}}{{imageAltsInput = imageAltsInput + alt}}{{end}}
 
-    <p class="form-hint badge" role="status" hidden></p>
-
-    <div class="product-edit-panes">
-
-    {{if editBlocked}}<section class="card card-body form-stack"><fieldset disabled>{{else}}<form data-write id="product-edit-main" class="card card-body form-stack"
+    <form data-write id="product-edit-main" class="card card-body form-stack"
           hx-post="/api/product/update" hx-target="#product-edit-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="#product-edit-main button:not(:disabled), [form='product-edit-main']:not(:disabled)"
-          data-write-builder="product-edit">{{end}}
+          data-write-builder="product-edit">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{p.ID}}">
 
@@ -79,60 +56,68 @@
 
         <h2 class="card-title">{{ t("pdBasicTitle", "基本信息") }}</h2>
 
-        <label class="form-label" for="product-edit-name">{{ t("pNameCol", "商品") }}</label>
-        <input type="text" class="form-input" id="product-edit-name" name="name" value="{{p.Name}}" required>
-
-        <label class="form-label" for="product-edit-subtitle">{{ t("pSub", "副标题") }}</label>
-        <input type="text" class="form-input" id="product-edit-subtitle" name="subtitle" value="{{p.Subtitle}}" autocomplete="off">
-
-        <details class="edit-fold">
-            <summary>{{ t("pDesc", "商品描述") }}</summary>
-            {{yield richEditor(field="descriptionHtml", key="product", value="")}}
-        </details>
-
-        <label class="form-label" for="product-edit-slug">{{ t("pSlugCol", "URL 段") }}</label>
-        <input type="text" class="form-input" id="product-edit-slug" name="slug" value="{{p.Slug}}"
-               placeholder="{{ t("pEditSlug", "留空即不改（清空路径会让旧链接失效）") }}" autocomplete="off">
-
-        <label class="form-label" for="product-edit-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
-        <input type="text" class="form-input" id="product-edit-sku" name="sku" value="{{p.SKUCode}}"
-               placeholder="{{ t("pEditSku", "留空即不改") }}" autocomplete="off">
-        <p class="text-mute text-sm">{{ t("pdSkuScope", "在本工程内唯一（同工程的两个商品不能共用同一主体 SKU），变体 SKU 以它为主体拼接。") }}</p>
-
-        <div class="form-inline">
-            <label for="product-edit-status">{{ t("pStatus", "状态") }}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="product-edit-name">{{ t("pNameCol", "商品") }}</label>
+                <input type="text" class="form-input" id="product-edit-name" name="name" value="{{p.Name}}" required>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-subtitle">{{ t("pSub", "副标题") }}</label>
+                <input type="text" class="form-input" id="product-edit-subtitle" name="subtitle" value="{{p.Subtitle}}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-slug">{{ t("pSlugCol", "URL 段") }}</label>
+                <input type="text" class="form-input" id="product-edit-slug" name="slug" value="{{p.Slug}}"
+                       placeholder="{{ t("pEditSlug", "留空即不改（清空路径会让旧链接失效）") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
+                <input type="text" class="form-input" id="product-edit-sku" name="sku" value="{{p.SKUCode}}"
+                       placeholder="{{ t("pEditSku", "留空即不改") }}" autocomplete="off">
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-status">{{ t("pStatus", "状态") }}</label>
                 <select class="form-select" id="product-edit-status" name="status">
                     <option value="" {{if p.Status == ""}}selected{{end}}>{{t("pStatusAll", "全部状态")}}</option>
-<option value="draft" {{if p.Status == "draft"}}selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
-<option value="published" {{if p.Status == "published"}}selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
-<option value="archived" {{if p.Status == "archived"}}selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
+                    <option value="draft" {{if p.Status == "draft"}}selected{{end}}>{{t("pStatusDraft", "草稿")}}</option>
+                    <option value="published" {{if p.Status == "published"}}selected{{end}}>{{t("pStatusLive", "已上架")}}</option>
+                    <option value="archived" {{if p.Status == "archived"}}selected{{end}}>{{t("pStatusArchived", "已下架")}}</option>
                 </select>
-            </label>
-            <label for="product-edit-price">{{ t("pEditDefPrice", "默认价格") }}
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-price">{{ t("pEditDefPrice", "默认价格") }}</label>
                 <input type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
-            </label>
-            <label for="product-edit-unit">{{ t("pUnit", "单位") }}
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-unit">{{ t("pUnit", "单位") }}</label>
                 <input type="text" class="form-input" id="product-edit-unit" name="unit" value="{{p.Unit}}" autocomplete="off">
-            </label>
-            <label for="product-edit-weight">{{ t("pWeight", "重量") }}
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-weight">{{ t("pWeight", "重量") }}</label>
                 <input type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
-            </label>
+            </div>
+            <div class="form-field form-field--wide">
+                <label class="form-label">{{ t("pDesc", "商品描述") }}</label>
+                {{yield richEditor(field="descriptionHtml", key="product", value="")}}
+            </div>
         </div>
 
-        <label class="form-label">{{ t("pDefImage", "主图") }}</label>
-        {{yield mediaField(field="defaultImage", key="product", value=p.DefaultImage,
-            pickLabel=t("uiMediaPick", "媒体库"),
-            clearLabel=t("uiMediaClear", "清除"))}}
-
+        <h2 class="card-title">{{ t("pMediaTitle", "媒体") }}</h2>
+        <div class="form-field">
+            <label class="form-label">{{ t("pDefImage", "主图") }}</label>
+            {{yield mediaField(field="defaultImage", key="product", value=p.DefaultImage,
+                pickLabel=t("uiMediaPick", "媒体库"),
+                clearLabel=t("uiMediaClear", "清除"))}}
+        </div>
         {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
             heading=t("pImages", "图集"),
             addLabel=t("pMediaAdd", "添加图片"),
             altPlaceholder=t("pMediaAltPh", "这张图的 alt 文本"),
             emptyLabel=t("pMediaEmpty", "还没有图片 —— 点网格里的「＋」从媒体库里挑，上传也在媒体库里做。"))}}
 
-        <details class="edit-fold"><summary>{{ t("pAttrsTitle", "属性引用") }}</summary>
+        <h2 class="card-title">{{ t("pAttrsTitle", "属性引用") }}</h2>
         {{if isset(.Attributes)}}
         {{if len(.Attributes) > 0}}
         <fieldset class="var-group">
@@ -148,8 +133,7 @@
         {{end}}
         {{end}}
 
-        </details>
-        <details class="edit-fold"><summary>{{ t("pTaxTitle", "分类与品牌") }}</summary>
+        <h2 class="card-title">{{ t("pTaxTitle", "分类与品牌") }}</h2>
         {{if len(.Categories) > 0}}
         <fieldset class="var-group">
             <legend>{{ t("pTaxCats", "挂载分类（可多选，一个都不勾即解绑全部）") }}</legend>
@@ -162,24 +146,24 @@
         {{else}}
         <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="/admin/product-categories?project={{selectedProject}}">{{ t("pCatLink", "商品分类") }}</a></p>
         {{end}}
-        <div class="form-inline">
-            <label for="product-edit-primary">{{ t("pTaxMain", "主分类") }}
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="product-edit-primary">{{ t("pTaxMain", "主分类") }}</label>
                 <select class="form-select" id="product-edit-primary" name="primaryCategoryId">
-
                     <option value="" {{if p.PrimaryCategoryID == ""}}selected{{end}}>{{t("pOptNoMainCat", "（不指定主分类）")}}</option>
-{{range _, c := .Categories}}<option value="{{c.ID}}" {{if c.ID == p.PrimaryCategoryID}}selected{{end}}>{{repeat("　", c.Depth)}}{{c.Name}}</option>{{end}}
+                    {{range _, c := .Categories}}<option value="{{c.ID}}" {{if c.ID == p.PrimaryCategoryID}}selected{{end}}>{{repeat("　", c.Depth)}}{{c.Name}}</option>{{end}}
                 </select>
-            </label>
-            <label for="product-edit-brand">{{ t("pTaxBrand", "品牌") }}
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="product-edit-brand">{{ t("pTaxBrand", "品牌") }}</label>
                 <select class="form-select" id="product-edit-brand" name="brandId">
                     <option value="" {{if p.BrandID == ""}}selected{{end}}>{{t("pOptNoBrand", "（不指定品牌）")}}</option>
-{{range _, b := .Brands}}<option value="{{b.ID}}" {{if b.ID == p.BrandID}}selected{{end}}>{{b.Name}}</option>{{end}}
+                    {{range _, b := .Brands}}<option value="{{b.ID}}" {{if b.ID == p.BrandID}}selected{{end}}>{{b.Name}}</option>{{end}}
                 </select>
-            </label>
+            </div>
         </div>
 
-        </details>
-        <details class="edit-fold"><summary>{{ t("pTagsTitle", "标签") }}</summary>
+        <h2 class="card-title">{{ t("pTagsTitle", "标签") }}</h2>
         {{if len(.Tags) > 0}}
         <fieldset class="var-group">
             <legend>{{ t("pTagsManual", "手工标签（可多选，一个都不勾即解绑全部手工标签）") }}</legend>
@@ -200,44 +184,12 @@
             {{end}}{{end}}
         </fieldset>
         {{end}}
-        </details>
 
-        <div class="action-row">
-            <a class="btn btn-ghost" href="{{queryURL("/admin/products", "project", .Scope.ProjectID)}}">{{ t("uiActCancel", "取消") }}</a>
-        </div>
-    {{if editBlocked}}</fieldset></section>{{else}}</form>{{end}}
-    <aside class="product-edit-aside">
-        <section class="card card-body" data-product-preview data-preview-url="/admin/products/preview-frame?productId={{.Product.ID}}&amp;project={{.Scope.ProjectID}}" data-preview-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}">
-
-            <h2 class="card-title">{{ t("pPrevHead", "详情页预览") }}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("uiHelp", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("pPrevHint", "这里用详情页模板渲染这个商品，看到的就是访客看到的样子（图集、变体分组、关联分区都在）。它只反映**已保存**的内容：改完先点保存，再点「刷新预览」。") }}</span>
-                </span>
-            </h2>
-            {{if isset(.Product)}}
-            <p class="form-hint" data-product-preview-status role="status" hidden></p>
-            <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{ t("pPrevHead", "详情页预览")}}" role="button" tabindex="0">
-                <iframe id="product-preview-frame" name="product-preview-frame" sandbox="allow-scripts"
-                        data-product-preview-frame
-                        title="{{ t("pPrevHead", "详情页预览") }}"></iframe>
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-product-preview-refresh>{{ t("pPrevReload", "刷新预览") }}</button>
-                <button type="button" class="btn btn-ghost" data-product-preview-open>{{ t("pPrevOpenFull", "新标签打开（1:1）") }}</button>
-            </div>
-            {{else}}
-            <p class="page-sub">{{ t("pPrevNeedSave", "保存这个商品后，这里会显示它的详情页真实形态。") }}</p>
-            {{end}}
-        </section>
-    </aside>
-    </div>
-
-    {{if !editBlocked}}
+        {{include "../partials/form_actions.html" map("form", "product-edit-main", "cancelHref", queryURL("/admin/products", "project", selectedProject), "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+    </form>
 
     <section class="card list-card">
         <div class="list-toolbar">
-
             <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>
             <span class="toolbar-spacer"></span>
             {{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
@@ -247,7 +199,6 @@
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" data-drawer-title="{{ t("pVarNew", "新建变体") }}">＋ {{ t("pVarNew", "新建变体") }}</button>
             {{end}}
         </div>
-        <p class="text-mute text-sm">{{ t("pVarsListHint", "清单里的「生成 / 移除」都不写库：生成只是把组合显示在这里，「保存变体清单」才落库。") }}</p>
 
         <p class="form-hint badge" role="status" hidden></p>
 
@@ -276,12 +227,11 @@
                         <td>{{if v.Enabled}}{{include "../partials/badge.html" badge("success", t("pVarOn", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                         <td>
                             {{v.StockTotal}}
-
                             <button type="button" class="btn btn-sm btn-ghost" data-variant-stocks-toggle
                                     aria-expanded="false">{{ t("pStocksToggle", "仓库明细") }}</button>
                         </td>
                         <td class="col-actions">
-                            <a class="btn btn-sm" href="/admin/inventory?project={{selectedProject}}&amp;sku={{v.SKUCode}}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                            <a class="btn btn-sm" href="/admin/inventory/stock?project={{selectedProject}}&amp;sku={{v.SKUCode}}">{{ t("pVarStockLink", "各仓库存") }}</a>
                             <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
                         </td>
                     </tr>
@@ -355,72 +305,6 @@
         </template>
     </section>
 
-    {{include "product_rating_panel.html" map("Rating", p.Rating, "Buttons", .["Buttons"], "csrf_token", csrf)}}
-
-    {{if isset(.TplPanel)}}
-    {{if .TplPanel.Available}}
-
-    <details class="section-fold card">
-        <summary>
-            <span class="fold-title">{{ t("pRowDetailTpl", "详情页模板") }}</span>
-            {{if isset(.TplPanel.Bound.RenderMode)}}{{if .TplPanel.Bound.RenderMode == "document"}}{{include "../partials/badge.html" badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{end}}
-        </summary>
-        <div class="fold-body">
-        {{if isset(.TplPanel.Bound.InstanceID)}}
-        <p class="kv"><span>{{ t("pdTplNow", "当前模板") }}</span><span>{{.TplPanel.Bound.TemplateID}}</span></p>
-        {{if .TplPanel.Bound.Status == "published" || .TplPanel.Bound.Status == "active"}}
-        <div class="flex gap-sm">
-            <a class="btn btn-ghost" target="_blank" rel="noopener" href="/workbench/template/preview?template={{.TplPanel.Bound.TemplateID}}&entityType=product&entityId={{.Product.ID}}&projectId={{.Scope.ProjectID}}">{{ t("uiActPrev", "预览") }}</a>
-            {{if .TplPanel.Bound.RenderMode == "document"}}
-            <a class="btn btn-primary" href="/workbench?instance={{.TplPanel.Bound.InstanceID}}&projectId={{.Scope.ProjectID}}">{{ t("pdTplCustomize", "进入自定义（仅此商品）") }}</a>
-            {{else}}
-            <a class="btn btn-primary" target="_blank" rel="noopener" href="/workbench?template={{.TplPanel.Bound.TemplateID}}&entityType=product&entityId={{.Product.ID}}&projectId={{.Scope.ProjectID}}&editor=1">{{ t("pdTplEdit", "编辑模板") }}{{if .TplPanel.HasAffectedTemplateCount}}{{t("pAffectedCount", "（影响 {count} 个商品）", map("count", .TplPanel.AffectedTemplateCount))}}{{end}}</a>
-            {{end}}
-        </div>
-        {{if .TplPanel.Bound.RenderMode == "document"}}
-        <p class="hint">{{ t("pdTplDocHint", "这是该商品自己的文档：改动只影响这一个商品，模板更新不会同步过来。") }}</p>
-        {{if .TplPanel.Bound.SourceTemplateVersionID != "" && .TplPanel.CurrentTemplateVersionID != "" && .TplPanel.Bound.SourceTemplateVersionID != .TplPanel.CurrentTemplateVersionID}}<p class="hint">{{ t("pdTplPresetEdit", "模板已有新版本 —— 点「重新套用预设」即可跟进（会放弃本商品的独立改动）。") }}</p>{{end}}
-
-        <form data-write hx-post="/api/product/detail-template/reapply-preset" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
-            <div data-write-result></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{.Scope.ProjectID}}">
-            <input type="hidden" name="instanceId" value="{{.TplPanel.Bound.InstanceID}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn btn-ghost" data-requires-js hidden disabled>{{ t("pdReapplyPreset", "重新套用预设（回到跟随模板）") }}</button>
-        </form>
-        {{if len(.TplPanel.Snapshots) > 0}}
-        <form data-write hx-post="/api/product/detail-template/rollback-document" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
-            <div data-write-result></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{.Scope.ProjectID}}">
-            <input type="hidden" name="instanceId" value="{{.TplPanel.Bound.InstanceID}}">
-            <label class="form-label" for="rollback-snapshot">{{ t("pdTplUndo", "回滚到历史版本") }}</label>
-            <select class="form-select" id="rollback-snapshot" name="snapshotId">
-                {{range _, snap := .TplPanel.Snapshots}}
-                <option value="{{snap.ID}}">{{formatTime(snap.CreatedAt)}}</option>
-                {{end}}
-            </select>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn btn-ghost" data-requires-js hidden disabled>{{ t("pdTplUndoSubmit", "回滚文档并重发") }}</button>
-        </form>
-        <p class="hint">{{ t("pdTplUndoHint", "回滚取该历史版本的文档重新发布（实体数据取最新）。") }}</p>
-        {{end}}
-        {{else}}
-        <p class="hint">{{ t("pdPresetHint", "布局改动请到模板编辑器：改一次，跟随该模板的商品一起更新。想把某个商品单独改，保存结构改动时会提示你转为独立文档。") }}</p>
-        {{end}}
-        {{else}}
-        <p class="hint">{{ t("pdTplDraftHint", "模板已绑定但尚未发布：先在上方完成首次发布，再进入可视化自定义。") }}</p>
-        {{end}}
-        {{else}}
-        <p class="hint">{{ t("pdTplNoPubHint", "该商品还没有发布详情页：完成首次发布后可在此预览与进入可视化自定义。") }}</p>
-        {{end}}
-        </div>
-    </details>
-    </details>
-    {{end}}
-    {{end}}
-
     <template id="tpl-variant-create-{{p.ID}}">
         <form data-write hx-post="/api/product/variant/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" class="form-stack">
             <div data-write-result></div>
@@ -446,15 +330,13 @@
     </template>
 
     {{if len(p.Attributes) > 0}}
-
     <template id="tpl-variant-generate-{{p.ID}}">
         <div class="form-stack" data-variant-generate
-             data-product="{{p.ID}}" data-project="{{selectedProject}}" data-csrf="{{csrf}}"
+             data-product="{{p.ID}}" data-project="{{selectedProject}}" data-csrf="{{ .["csrf_token"] }}"
              data-preview-url="/api/product/variant/preview"
              data-msg-added="{{ t("pComboAdded", "已追加 %d 行到清单（还没保存）") }}"
              data-msg-none="{{ t("pComboNone", "没有需要追加的组合：清单与库里都已有") }}"
              data-msg-failed="{{ t("pComboFail", "生成失败：") }}">
-            <p class="text-mute text-sm">{{ t("pComboPrevHint", "生成只是把组合显示在清单里，点「保存变体清单」才写入数据库。") }}</p>
             {{if len(warehouseOptions) > 0}}
             <label class="form-label" for="generate-warehouse-{{p.ID}}">{{ t("pWh", "归属仓") }}</label>
             <select class="form-select" id="generate-warehouse-{{p.ID}}" data-generate-warehouse>
@@ -476,8 +358,8 @@
                 {{end}}
             </fieldset>
             {{end}}
-{{end}}
-<p class="text-mute text-sm" data-generate-status role="status"></p>
+            {{end}}
+            <p class="text-mute text-sm" data-generate-status role="status"></p>
             <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
                 <button type="button" class="btn btn-primary" data-generate-selected>{{ t("pComboGenSel", "生成勾选组合") }}</button>
@@ -486,15 +368,9 @@
         </div>
     </template>
     {{end}}
-
-
-    {{end}}
-    {{end}}
 </div>
-{{if isset(.Product) && canSEO}}<template id="tpl-product-seo">{{include "entity_seo_drawer.html"}}</template>{{end}}
-<script type="application/json" id="product-display-data">{{writeJson(.Product)}}</script>
+<script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>
-
 <script src="/static/js/rich-editor/index.js"></script>
 <script defer src="/static/js/ui/product-edit.js"></script>
 {{end}}

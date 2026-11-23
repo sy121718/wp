@@ -16,10 +16,25 @@
        未迁移的页面仍由数据键 title 提供，都没有时回落品牌名。 *}
     <title>{{block pageTitle()}}{{if isset(.title)}}{{.title}}{{else}}{{ t("shell.brand", "管理后台") }}{{end}}{{end}} — go_wp {{ t("shell.brand", "管理后台") }}</title>
     <script>
-        {* 防止主题闪烁：在 CSS 加载前就从 localStorage 读取主题 *}
+        {* 首绘前定用户偏好：主题（避免白底闪深色）与列表视图（桌面列表 / 手机卡片）。
+           必须是同步内联：外链在解析时执行但会多一次请求，放 body 末尾则先闪表格。
+           只此一处内联脚本；工具栏与视图行为在 admin.js。 *}
         (function() {
             var t = localStorage.getItem('theme') || 'light';
             document.documentElement.setAttribute('data-theme', t);
+
+            var mode = 'list';
+            try {
+                var saved = localStorage.getItem('admin_list_view');
+                if (saved === 'cards' || saved === 'list') {
+                    mode = saved;
+                } else if (window.matchMedia('(max-width: 720px)').matches) {
+                    mode = 'cards';
+                }
+            } catch (e) {
+                if (window.matchMedia('(max-width: 720px)').matches) mode = 'cards';
+            }
+            document.documentElement.classList.add(mode === 'cards' ? 'admin-list-view-cards' : 'admin-list-view-list');
         })();
     </script>
     <link rel="stylesheet" href="/static/css/theme.min.css">
@@ -40,7 +55,11 @@
    渲染数据未传 csrf_token 时输出空串（chain 索引写法对 map 缺 key 安全，不会渲染报错），
    此时请求不带 token、由 CSRF 中间件按未授权处理；各页面 handler 应在渲染数据中
    传入 gin.H{"csrf_token": builtin.GetCSRFToken(c)} 的 token 值。 *}
-<body class="{{if !.["SidebarOpen"]}}sidebar-collapsed{{end}}" hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'>
+<body class="{{if !.["SidebarOpen"]}}sidebar-collapsed{{end}}" hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'
+      data-list-view-list="{{ t("admin.common.view.list", "列表") }}"
+      data-list-view-cards="{{ t("admin.common.view.cards", "卡片") }}"
+      data-list-view-toggle-label="{{ t("admin.common.view.toggle", "切换视图") }}"
+      data-list-view-loading="{{ t("admin.common.view.loading", "加载中") }}">
     {* 全局 HTMX 进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由公共控件
        ui/htmx-progress.js 读取；属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
@@ -68,7 +87,7 @@
                     data-label-open="{{ t("shell.nav.open", "打开导航") }}"
                     data-label-close="{{ t("shell.nav.close", "关闭导航") }}"
                     aria-label="{{ t("shell.nav.open", "打开导航") }}">☰</button>
-            <div class="topbar-title">{{block topbarTitle()}}{{if isset(.title)}}{{.title}}{{else}}{{ t("shell.brand", "管理后台") }}{{end}}{{end}}</div>
+            <div class="topbar-title">{{block topbarTitle()}}{{if isset(.Title) && .Title != ""}}{{.Title}}{{else if isset(.title) && .title != ""}}{{.title}}{{else}}{{ t("shell.brand", "管理后台") }}{{end}}{{end}}</div>
             <div class="topbar-actions">
                 {* ===== 语言切换：GET /admin/lang（写语言 Cookie + 302 回当前页）。
                        纯表单提交，无额外 JS；redirect 为服务端注入的当前页 URI（含 query）——

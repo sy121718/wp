@@ -72,7 +72,6 @@ type ArticleFormResp struct {
 // ArticleNewPageResp 是文章新建页的渲染数据。
 type ArticleNewPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 	Form  *ArticleFormResp
 }
 
@@ -96,7 +95,6 @@ type ArticleListRowResp struct {
 // ArticleListPageResp 是文章列表页的渲染数据。
 type ArticleListPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 	Rows  []ArticleListRowResp
 	Total int
 	Empty bool
@@ -129,10 +127,28 @@ type ArticleEditFormResp struct {
 	UpdatedAt        string
 }
 
+// ArticleDetailPageResp 是文章详情（只读 + 发布 / 预览 / 复制）整页的渲染数据。
+type ArticleDetailPageResp struct {
+	Title string `view:"title"`
+
+	IsNew bool
+
+	Form ArticleEditFormResp
+	Err  any
+
+	EditUnavailable bool
+	ListURL         string
+
+	TemplateEditURL string
+
+	ArticlePublishBlockResp
+	ArticleImportBlockResp
+	ArticleCopyListBlockResp
+}
+
 // ArticleEditPageResp 是文章编辑页的渲染数据。
 type ArticleEditPageResp struct {
 	Title string `view:"title"`
-	Menu  string
 
 	IsNew bool
 

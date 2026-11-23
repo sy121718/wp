@@ -272,7 +272,7 @@ func (h *articleTranslationHandle) build(c *gin.Context, req *contentdto.Article
 		page = 1
 	}
 	data := &contentdto.ArticleTranslationsData{
-		Title: contentenums.TranslationsHeading, Menu: "article-translations", Lang: lang,
+		Title: contentenums.TranslationsHeading, Lang: lang,
 		Keyword: keyword, Page: page, Limit: limit, ProjectID: projectID,
 		Groups: []contentdto.ArticleTranslationGroup{},
 	}

@@ -100,7 +100,6 @@ func (h *orderSalesPageHandle) SalesOverviewPage(c *gin.Context) {
 
 	view := &orderdto.OrderSalesPageResp{
 		Title:           orderenums.OrderSalesTitle,
-		Menu:            "orders",
 		Projects:        projects,
 		SelectedProject: selected,
 

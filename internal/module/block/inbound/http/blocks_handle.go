@@ -3,6 +3,7 @@ package blockhttp
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -28,6 +29,12 @@ const (
 
 	// BlocksPageTemplate 是区块管理整页模板。
 	BlocksPageTemplate = "admin/block/blocks"
+
+	// BlocksNewPageTemplate 是新建块整页模板。
+	BlocksNewPageTemplate = "admin/block/block_new"
+
+	// BlocksEditPageTemplate 是编辑块整页模板。
+	BlocksEditPageTemplate = "admin/block/block_edit"
 
 	// StalePagesDrawerTemplate 是待重建页面抽屉片段模板。
 	StalePagesDrawerTemplate = "admin/partials/stale_pages_drawer.html"
@@ -90,9 +97,78 @@ func toOtherBlockRows(blocks []blockcontract.BlockResp) []blockdto.BlockRow {
 
 func toBlockRow(b blockcontract.BlockResp) blockdto.BlockRow {
 	return blockdto.BlockRow{
-		ID: b.ID, Name: b.Name, Kind: b.Kind,
+		ID: b.ID, ProjectID: b.ProjectID, Name: b.Name, Kind: b.Kind,
 		ReuseMode: b.ReuseMode, UpdatedAt: b.UpdatedAt,
 	}
+}
+
+// BlocksNewPage 渲染新建块整页：单一表单，不放列表。
+func (h *blockPageHandle) BlocksNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[blockdto.BlocksPageQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, blockErrScene)
+		return
+	}
+	projects, perr := h.projects.List(c.Request.Context())
+	if perr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
+		return
+	}
+	selected := strings.TrimSpace(req.ProjectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	pageview.RenderPage(c, BlocksNewPageTemplate, &blockdto.BlockNewPageData{
+		Title: blocksPageTitle, Projects: projects, SelectedProject: selected,
+	})
+}
+
+// BlocksEditPage 渲染编辑块整页：主表单只改名字 / 类型 / 复用方式，正文仍归工作台。
+func (h *blockPageHandle) BlocksEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[blockdto.BlockEditPageQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, blockErrScene)
+		return
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	blockID := strings.TrimSpace(req.ID)
+	if projectID == "" || blockID == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
+		return
+	}
+	block, derr := h.blocks.Detail(c.Request.Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
+	if derr != nil {
+		pageview.FailScene(c, blockErrScene, derr)
+		return
+	}
+	pageview.RenderPage(c, BlocksEditPageTemplate, &blockdto.BlockEditPageData{
+		Title: blocksPageTitle, ID: block.ID, ProjectID: block.ProjectID, Name: block.Name,
+		Kind: block.Kind, Category: block.Category, ReuseMode: block.ReuseMode,
+		Version: block.Version,
+	})
+}
+
+// BlockEditSave 是编辑块整页的标准表单写：只改主字段，正文仍由工作台保存。
+func (h *blockPageHandle) BlockEditSave(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[blockdto.BlockEditForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
+		return
+	}
+	version, perr := strconv.ParseUint(strings.TrimSpace(form.ExpectedVersion), 10, 64)
+	if perr != nil || version == 0 {
+		pageview.FailStatus(c, http.StatusBadRequest, blockErrScene, blockenums.Err(blockenums.ErrBlockParamRequired))
+		return
+	}
+	if _, uerr := h.blocks.Update(c.Request.Context(), &blockcontract.UpdateReq{
+		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
+		ReuseMode: form.ReuseMode, ExpectedVersion: version,
+	}); uerr != nil {
+		pageview.FailScene(c, blockErrScene, uerr)
+		return
+	}
+	pageview.Success(c)
 }
 
 func (h *blockPageHandle) BlocksList(c *gin.Context) {
@@ -108,7 +184,6 @@ func (h *blockPageHandle) BlocksList(c *gin.Context) {
 	}
 	data := &blockdto.BlocksPageData{
 		Title:    blocksPageTitle,
-		Menu:     "blocks",
 		Projects: projects,
 	}
 	if sel := strings.TrimSpace(req.ProjectID); sel != "" {

@@ -15,6 +15,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/module/admin/outbound/aipermdirectory"
+	"go_wp/internal/module/admin/outbound/assignables"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
@@ -341,11 +342,12 @@ func (a *assembly) installModules() {
 	masterdataMod.Setup(p)
 	membershipMod.Setup(p)
 	ordersMod.Setup(orderhttp.OrderSetupDeps{
-		Platform:   p,
-		Projects:   projects,
-		Products:   products,
-		Warehouses: orderstock.NewWarehouseSource(inventories),
-		Dict:       settings,
+		Platform:    p,
+		Projects:    projects,
+		Products:    products,
+		Warehouses:  orderstock.NewWarehouseSource(inventories),
+		Dict:        settings,
+		Assignables: assignables.New(adminMod.Service),
 		StockAlerts: func(ctx context.Context, projectID string) (int, error) {
 			res, err := inventories.StockAlert(ctx, projectID)
 			if err != nil {
@@ -383,24 +385,29 @@ func (a *assembly) installModules() {
 		Platform: p, Pages: pageSvc, Blocks: blocks, Dict: settings,
 	})
 	mediaMod.Setup(p)
+	mailMod.SetAssignables(assignables.New(adminMod.Service))
 	mailMod.Setup(p)
 	webhooksMod.Setup(p)
 	inventoriesMod.Setup(inventoryhttp.InventorySetupDeps{
 		Platform: p, Projects: projects, Products: products,
 	})
 	purchasesMod.Setup(purchasehttp.PurchaseSetupDeps{
-		Platform: p,
-		Stock:    purchasestock.New(inventories, inventories, inventories),
-		Projects: projects, Catalog: purchasestock.NewCatalog(products, inventories),
+		Platform:    p,
+		Stock:       purchasestock.New(inventories, inventories, inventories),
+		Projects:    projects,
+		Catalog:     purchasestock.NewCatalog(products, inventories),
+		Assignables: assignables.New(adminMod.Service),
 	})
 	productsMod.Setup(producthttp.ProductSetupDeps{
 		Platform: p,
 		Projects: projects, Templates: templates, Presentations: instances,
 		Pages: pageSvc, Content: contentMod.Service,
+		Assignables: assignables.New(adminMod.Service),
 	})
 	templatesMod.Setup(contenttemplatehttp.ContentTemplateSetupDeps{
 		Platform: p,
 		Projects: projects, Products: products, Contents: contentMod.Service,
+		Assignables: assignables.New(adminMod.Service),
 	})
 	blocksMod.Setup(p, pageSvc)
 	navigationMod.Setup(navigationhttp.NavigationSetupDeps{Platform: p, Blocks: blocks})

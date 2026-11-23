@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	workbenchdto "go_wp/internal/module/workbench/dto"
+	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -103,7 +103,6 @@ func TestEditorContractsMirrorGoShapes(t *testing.T) {
 		})
 	}
 }
-
 
 // mustRaw 把 JSON 文本包成 RawMessage；样本里用它填 props。
 func mustRaw(text string) json.RawMessage {

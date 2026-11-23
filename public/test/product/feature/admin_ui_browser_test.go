@@ -110,8 +110,8 @@ func TestTaxonomyPagesUsePublicUI(t *testing.T) {
 				t.Fatal("页面仍依赖旧类")
 			}
 
-			if !strings.Contains(body, `class="form-input"`) || !strings.Contains(body, `class="help-pop"`) {
-				t.Fatal("页面未接公共表单控件与页头悬浮说明")
+			if !strings.Contains(body, `class="form-input`) {
+				t.Fatal("页面未接公共表单控件")
 			}
 
 			for _, want := range []string{`class="data-table"`, `class="col-check"`, "data-check-all", `class="bulk-bar"`} {

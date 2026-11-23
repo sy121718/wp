@@ -31,6 +31,9 @@ type MailService interface {
 
 	CreateContact(ctx context.Context, req *maildto.SaveContactReq) (id uint64, err error)
 
+	// GetContact 读取单条联系人事实，供后台编辑页回填。
+	GetContact(ctx context.Context, id uint64) (*maildto.ContactItem, error)
+
 	UpdateContact(ctx context.Context, req *maildto.SaveContactReq) (err error)
 
 	DeleteContacts(ctx context.Context, req *maildto.DeleteContactsReq) (deleted int64, err error)

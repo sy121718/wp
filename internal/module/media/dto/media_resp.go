@@ -1,5 +1,11 @@
 package mediadto
 
+import (
+	"strings"
+
+	json "go_wp/pkg/jsonx"
+)
+
 type AttachmentRefResp struct {
 	Kind  string `json:"kind"`
 	ID    string `json:"id"`
@@ -60,6 +66,37 @@ type ListResp struct {
 	List  []AttachmentResp `json:"list"`
 
 	NextCursor string `json:"next_cursor,omitempty"`
+}
+
+// ExtraInfoFields 是附件 extra_info 里纳入编辑的字段；未知键与非法值原样忽略。
+type ExtraInfoFields struct {
+	Alt         string
+	Title       string
+	Description string
+}
+
+// ParseExtraInfo 读取 extra_info 的 alt / title / description：只取字符串值，解析失败按空处理。
+func ParseExtraInfo(raw string) ExtraInfoFields {
+	var out ExtraInfoFields
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return out
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		return out
+	}
+	out.Alt = extraString(parsed["alt"])
+	out.Title = extraString(parsed["title"])
+	out.Description = extraString(parsed["description"])
+	return out
+}
+
+func extraString(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
 }
 
 type CategoryTreeNode struct {

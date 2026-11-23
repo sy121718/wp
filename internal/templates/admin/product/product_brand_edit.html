@@ -1,0 +1,49 @@
+{* admin/product/product_brand_edit.html — 编辑品牌页：主表单 + SEO 评分（独立只读区域）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ .Brand.Name }}{{end}}
+{{block topbarTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{b := .Brand}}
+{{selectedProject := .Scope.ProjectID}}
+{{canSEO := isset(.Buttons["product.brand_seo_score"]) && .Buttons["product.brand_seo_score"]}}
+<link rel="stylesheet" href="/static/vendor/trix/trix.css">
+<link rel="stylesheet" href="/static/css/rich-editor.css">
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", b.Name)}}
+            {{if b.Slug != ""}}<p class="page-sub"><code>{{b.Slug}}</code></p>{{end}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="brand-form" hx-post="/api/product/brand/update" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{b.ID}}">
+            {{include "product_brand_form.html" map("Entity", b, "Create", false)}}
+            {{include "../partials/form_actions.html" map(
+                "form", "brand-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("uiActCancel", "取消"),
+                "saveLabel", t("brandListSave", "保存品牌"),
+                "allowed", isset(.Buttons["product.brand_update"]))}}
+        </form>
+    </section>
+
+    {{if canSEO}}
+    <section class="card card-body">
+        <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
+        {{include "product_seo_form.html" map("Kind", "brand", "ProjectID", selectedProject, "ID", b.ID, "CSRF", csrf)}}
+    </section>
+    {{end}}
+</div>
+<script src="/static/vendor/trix/trix.umd.min.js"></script>
+<script src="/static/js/rich-editor/index.js"></script>
+{{end}}

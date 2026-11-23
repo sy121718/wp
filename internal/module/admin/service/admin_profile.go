@@ -1,0 +1,114 @@
+package adminservice
+
+import (
+	"context"
+	"strings"
+
+	"gorm.io/gorm"
+
+	admindto "go_wp/internal/module/admin/dto"
+	adminenums "go_wp/internal/module/admin/enums"
+	adminmodel "go_wp/internal/module/admin/model"
+	"go_wp/pkg/auth"
+	"go_wp/pkg/logger"
+)
+
+// AdminProfileForPage 读取“我的资料”页的本人数据。
+// 不从会话缓存取：资料保存后要立即看到新值，缓存由 UpdateAdminProfile 负责刷新。
+func (s *Service) AdminProfileForPage(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error) {
+	if userID == 0 {
+		return nil, adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+	entity, err := s.am.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if entity == nil {
+		return nil, adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+	return &admindto.AdminProfileResp{
+		ID:       entity.ID,
+		Username: entity.Username,
+		Name:     stringOrEmpty(entity.Name),
+		Avatar:   stringOrEmpty(entity.Avatar),
+		Email:    stringOrEmpty(entity.Email),
+		Phone:    stringOrEmpty(entity.Phone),
+		Status:   entity.Status,
+		Remark:   stringOrEmpty(entity.Remark),
+		Menus:    []any{},
+	}, nil
+}
+
+// UpdateAdminProfile 只更新当前登录人的姓名、邮箱、手机与头像。
+// 账号、角色、状态与密码不开放给自助页；邮箱/手机非空时做同值排除后的唯一性预检。
+func (s *Service) UpdateAdminProfile(ctx context.Context, userID uint64, req *admindto.AdminProfileUpdateReq) error {
+	if userID == 0 || req == nil {
+		return adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+
+	name := strings.TrimSpace(req.Name)
+	email := strings.TrimSpace(req.Email)
+	phone := strings.TrimSpace(req.Phone)
+	avatar := strings.TrimSpace(req.Avatar)
+	entity := &adminmodel.AdminEntity{
+		Name:   &name,
+		Email:  &email,
+		Phone:  &phone,
+		Avatar: &avatar,
+	}
+
+	if err := s.am.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, err := s.am.LockByIDsTx(ctx, tx, []uint64{userID})
+		if err != nil {
+			return err
+		}
+		if len(locked) == 0 {
+			return adminenums.Err(adminenums.ErrAdminNotFound)
+		}
+
+		if email != "" {
+			exists, err := s.am.FieldExistsTxExcept(ctx, tx, "email", email, userID)
+			if err != nil {
+				return err
+			}
+			if exists {
+				return adminenums.Err(adminenums.ErrEmailExists)
+			}
+		}
+		if phone != "" {
+			exists, err := s.am.FieldExistsTxExcept(ctx, tx, "phone", phone, userID)
+			if err != nil {
+				return err
+			}
+			if exists {
+				return adminenums.Err(adminenums.ErrPhoneExists)
+			}
+		}
+		return s.am.UpdateByIDTx(ctx, tx, userID, entity)
+	}); err != nil {
+		return err
+	}
+
+	s.refreshProfileSession(ctx, userID, name, email, phone, avatar)
+	return nil
+}
+
+// refreshProfileSession 把新的资料写回登录会话缓存。
+// 会话刷新是提交后的附属动作：失败不回滚资料，也不把内部原因交给页面。
+func (s *Service) refreshProfileSession(ctx context.Context, userID uint64, name, email, phone, avatar string) {
+	session, err := auth.GetUserSession(ctx, userID)
+	if err != nil {
+		logger.Scene("admin").With("userId", userID).Warn("读取管理员会话失败，资料已保存但会话未刷新")
+		return
+	}
+	if session == nil {
+		return
+	}
+	session.Name = name
+	session.Email = email
+	session.Phone = phone
+	session.Avatar = avatar
+	if err := auth.RefreshUserSession(ctx, session); err != nil {
+		logger.Scene("admin").With("userId", userID).Error(err, "刷新管理员会话资料失败")
+	}
+}

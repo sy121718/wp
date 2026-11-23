@@ -211,8 +211,12 @@ func TestMailGuardPageTemplatesDeclareH1(t *testing.T) {
 			continue
 		}
 		checked++
-		if n := len(mailGuardH1Re.FindAllString(src, -1)); n != 1 {
-			t.Errorf("%s 应恰好有 1 个 <h1>，实际 %d 个", f, n)
+		n := len(mailGuardH1Re.FindAllString(src, -1))
+		if strings.Contains(src, `include "../partials/page_title.html"`) {
+			n++
+		}
+		if n != 1 {
+			t.Errorf("%s 应恰好有 1 个页面标题（<h1> 或 page_title partial），实际 %d 个", f, n)
 		}
 	}
 	if checked == 0 {

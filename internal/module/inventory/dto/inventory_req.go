@@ -61,6 +61,11 @@ type ListWarehouseReq struct {
 	ProjectID string `form:"projectId"`
 }
 
+// WarehouseStockSummaryReq 是库存概览的仓库汇总读口参数。
+type WarehouseStockSummaryReq struct {
+	ProjectID string `form:"projectId"`
+}
+
 type DeleteWarehouseReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 
@@ -382,4 +387,5 @@ type StockPageQuery struct {
 // ProjectPageQuery 是仅按工程筛选的页面查询。
 type ProjectPageQuery struct {
 	Project string `form:"project"`
+	ID      string `form:"id"`
 }

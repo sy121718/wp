@@ -5,10 +5,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"go_wp/internal/middleware/builtin"
+
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -89,7 +92,18 @@ func (h *TokenHandle) createWithRows(c *gin.Context, body *aidto.TokenCreateReq)
 }
 
 // Revoke 撤销一把令牌并回换过状态的行片段。
+//
+// 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
+// 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
 func (h *TokenHandle) Revoke(c *gin.Context) {
+	ownerID := int64(userID(c))
+	if session, err := auth.GetUserSession(c.Request.Context(), builtin.CurrentUserID(c)); err == nil && session != nil && session.IsAdmin == 1 {
+		ownerID = 0
+	}
+	h.revokeWithOwner(c, ownerID)
+}
+
+func (h *TokenHandle) revokeWithOwner(c *gin.Context, ownerID int64) {
 	if h.svc == nil {
 		aiErrExit(c, aienums.Err(aienums.ErrInternal))
 		return
@@ -100,7 +114,7 @@ func (h *TokenHandle) Revoke(c *gin.Context) {
 		aiWriteBadInput(c)
 		return
 	}
-	item, err := h.svc.RevokeWithFact(c.Request.Context(), body.ID)
+	item, err := h.svc.RevokeWithFact(c.Request.Context(), body.ID, ownerID)
 	if err != nil {
 		aiWriteFail(c, err)
 		return

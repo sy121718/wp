@@ -14,11 +14,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.customer.rfm.title", "RFM 分析") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.customer.rfm.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.customer.rfm.hint.score.lead", "R / F / M 三个分数都是") }}<strong>{{ t("admin.customer.rfm.hint.score.strong", "五分位（相对分）") }}</strong>{{ t("admin.customer.rfm.hint.score.tail", "：按这段时间里下单的这批人排队，前 20% 得 5 分、后 20% 得 1 分。同一个人换一个时间段，分数会变 —— 它们不是绝对等级，换个区间比分数没有意义。") }}<br><br><strong>{{ t("admin.customer.rfm.hint.def.strong", "三个字母的意思") }}</strong>{{ t("admin.customer.rfm.hint.def.tail", "：R = 最近一次下单距今多久（越近分越高）；F = 这段时间里下了几单；M = 这段时间的净消费额。前两个都只看计入消费的订单，游客单（没有账号）不计入。") }}<br><br><strong>{{ t("admin.customer.rfm.hint.seg.strong", "分段") }}</strong>{{ t("admin.customer.rfm.hint.seg.tail", "按三项总分划分：≥12 是高价值，≥8 是潜力，其余是一般。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
     </header>
 

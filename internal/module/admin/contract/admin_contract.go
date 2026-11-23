@@ -16,6 +16,8 @@ type AdminService interface {
 	DevLogin(ctx context.Context, username string) (*admindto.AdminLoginResp, error)
 	AdminLogout(ctx context.Context, userID uint64) error
 	AdminProfile(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
+	AdminProfileForPage(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
+	UpdateAdminProfile(ctx context.Context, userID uint64, req *admindto.AdminProfileUpdateReq) error
 	AdminCreate(ctx context.Context, req *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error)
 	AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (*admindto.AdminEditResp, error)
 	AdminDetail(ctx context.Context, req *admindto.AdminDetailReq) (*admindto.AdminDetailResp, error)
@@ -58,17 +60,6 @@ type MenuService interface {
 	MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) error
 	MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) error
 	MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) error
-}
-
-type DeptService interface {
-	DeptPage(ctx context.Context, page, limit int, keyword string) (*admindto.DeptPageResp, error)
-	DeptTree(ctx context.Context) ([]admindto.DeptTreeNode, error)
-	DeptDetail(ctx context.Context, req *admindto.DeptDetailReq) (*admindto.DeptTreeNode, error)
-	DeptCreate(ctx context.Context, req *admindto.DeptCreateReq) error
-	DeptUpdate(ctx context.Context, req *admindto.DeptUpdateReq) error
-	DeptDelete(ctx context.Context, req *admindto.DeptDeleteReq) error
-	DeptUserList(ctx context.Context, req *admindto.DeptUserListReq) (*admindto.AdminListByDeptIDResp, error)
-	DeptUserSave(ctx context.Context, req *admindto.DeptUserSaveReq) error
 }
 
 type AuthzContextService interface {

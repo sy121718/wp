@@ -280,7 +280,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"admin/ai/provider_card.html `badge-{{if eq p.Status 1}}ok{{else}}warn{{end}}`（按启用状态事实选档）；" +
 			"admin/ai/sessions.html `badge-{{if eq e.Kind \"user\"}}info{{else if eq e.Kind \"assistant\"}}ok{{else if eq e.Kind \"tool\"}}warn{{end}}`（按事件种类事实选档，" +
 			"原先 Go 侧的 mcpSwitchTone / providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
-			"admin/purchase/purchases.html:236 `badge-{{l.OutstandingTone}}`；" +
+			"admin/purchase/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
 			"admin/order/coupons.html:175 `badge-{{cp.StateTone}}`；" +
 			"admin/order/orders.html:70 `badge-{{tab.Tone}}`、:158 `badge-{{o.StatusTone}}`、:186 `badge-{{head.StatusTone}}`；" +
@@ -833,6 +833,8 @@ var cssUndefinedAllowed = map[string]string{
 }
 
 var cssUnusedAllowed = map[string]string{
+	"gap-sm":              "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
+	"mt-lg":               "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
 	"sky-image-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
 	"sky-social-fallback": "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
 	"sky-video-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",

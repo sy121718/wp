@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -44,7 +43,7 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *gin.Engine {
 	i18n.InjectForTest(lexicon, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil, nil)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
@@ -54,8 +53,6 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *gin.Engine {
 	engine.GET("/admin/administrators/roles/drawer", view.HTMLFragment, h.AdministratorRolesDrawer)
 	engine.GET("/admin/administrators/menus/drawer", view.HTMLFragment, h.AdministratorMenusDrawer)
 	engine.GET("/admin/roles/permissions/drawer", view.HTMLFragment, h.RolePermissionsDrawer)
-	engine.GET("/admin/menus/edit", view.HTMLFragment, h.MenusEditFragment)
-	engine.GET("/admin/permissions/edit", view.HTMLFragment, h.PermissionsEditFragment)
 	api := adminhttp.NewHandle(svc)
 	engine.POST("/api/role/menu/save", view.HTMLFragment, func(c *gin.Context) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
 	engine.POST("/api/admin/role/save", view.HTMLFragment, func(c *gin.Context) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
@@ -191,25 +188,6 @@ func TestAdminDrawerGetFailureIsHTML(t *testing.T) {
 
 func itoa(id uint64) string {
 	return strconv.FormatUint(id, 10)
-}
-
-func TestAdminDrawerEditGETReturnsHTMLFragment(t *testing.T) {
-	db := support.NewMigratedPGTestDB(t)
-	ctx := context.Background()
-	engine := newDrawerEngine(t, db)
-	menu := &adminmodel.MenuEntity{Title: "抽屉测试菜单", Type: 2, Status: 1}
-	perm := &adminmodel.PermissionEntity{PermissionCode: "drawer:probe", PermissionName: "抽屉探针", Module: "admin", APIPath: "/api/drawer/probe", APIMethod: "GET", Status: 1}
-	for _, entity := range []any{menu, perm} {
-		if err := db.WithContext(ctx).Create(entity).Error; err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, path := range []string{"/admin/menus/edit?id=" + itoa(menu.ID), "/admin/permissions/edit?id=" + itoa(perm.ID)} {
-		code, body := fetchDrawer(t, engine, path, "zh-CN")
-		if code != http.StatusOK || !strings.Contains(string(body), "<form data-drawer-fragment") || !strings.Contains(string(body), "</form>") || strings.Contains(string(body), "data-bind") {
-			t.Fatalf("编辑抽屉必须返回 Jet 表单: %d %s", code, body)
-		}
-	}
 }
 
 func TestAdminDrawerFailureFollowsWordLibrary(t *testing.T) {

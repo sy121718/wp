@@ -1,0 +1,65 @@
+{* admin/page/page_new.html — 新建页面整页：单一表单，不放列表与说明长文。
+   成功回执由 admin/page/page_created.html 就地渲染，下一步链接由 Jet 按实体事实生成。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.pages.create_page_heading", "新建页面")}}{{end}}
+{{block topbarTitle()}}{{t("admin.pages.create_page_heading", "新建页面")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{backURL := "/admin/pages?project=" + selectedProject}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.pages.create_page_heading", "新建页面"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
+        </div>
+    </header>
+
+    {{if len(.Projects) == 0}}
+    <section class="card list-card">
+        <div class="empty-state">
+            <p class="empty-title">{{t("admin.pages.no_project", "先创建一个站点工程，再新建页面。")}}</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="/admin/projects/new">{{t("admin.pages.create_project_submit", "创建工程")}}</a></div>
+        </div>
+    </section>
+    {{else}}
+    <section class="card card-body">
+        <form id="page-new-form" data-write hx-post="/admin/pages/create"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <div data-write-result></div>
+            <div class="form-hint" data-write-status role="status" hidden></div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="page-new-project">{{t("admin.pages.col_project", "所属工程")}}</label>
+                    <select class="form-select" id="page-new-project" name="projectId" required>
+                        {{range _, p := .Projects}}
+                        <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="page-new-path">{{t("admin.pages.path_placeholder", "页面路径，如 /about")}}</label>
+                    <input type="text" class="form-input" id="page-new-path" name="draftPath" placeholder="/about" required>
+                </div>
+                {{if len(.Blueprints) > 0}}
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="page-new-blueprint">{{t("admin.pages.blueprint_title", "从蓝图初始化页面结构")}}</label>
+                    <select class="form-select" id="page-new-blueprint" name="blueprintId">
+                        <option value="">{{t("admin.pages.blank_page", "空白页面")}}</option>
+                        {{range _, b := .Blueprints}}
+                        <option value="{{b.ID}}">{{b.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                {{end}}
+            </div>
+            {{include "../partials/form_actions.html" map("form", "page-new-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.pages.create_page_submit", "创建页面"), "allowed", true)}}
+        </form>
+    </section>
+    {{end}}
+</div>
+{{end}}

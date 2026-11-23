@@ -4,7 +4,7 @@
 {* 版式遵循 theme.css「后台页壳」段（admin 页面设计评审，见 AGENTS.md）：
      · 领域说明（与迁移 seed 的分工）收进页头 .help —— 原版两段 232 字直接铺在首屏；
      · 筛选并入列表卡 .filter-bar，列表进 .table-scroll（表头吸顶 + 高度封顶）；
-     · 「新建」从页尾卡片提到页头 .page-actions，抽屉模板留在页面末尾；
+     · 「新建」从页尾卡片提到页头 .page-actions，表单走独立页；
      · 补空状态与分页条 —— 原版只有一行「第 X / Y 页」文字，第 2 页没有入口（数据不可达）。 *}
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件用 || 而不是 or。 *}
 {{extends "../layout.html"}}
@@ -32,15 +32,11 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.i18n.title", "文案词条") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.i18n.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.i18n.intro", "后台外壳、组件固定文案都从这张表取词。此前它们只能靠迁移 seed 修改 —— 改一句错别字要写迁移文件、重跑迁移、重新部署，所以实际能改文案的人只有写代码的人。") }}<br><br><strong>{{ t("admin.i18n.roles.strong1", "与迁移的分工") }}</strong>{{ t("admin.i18n.roles.after1", "：迁移 seed 是") }}<strong>{{ t("admin.i18n.roles.strong2", "默认值来源") }}</strong>{{ t("admin.i18n.roles.after2", "（写入用 DO NOTHING，不覆盖你在这里的修改）；本页是") }}<strong>{{ t("admin.i18n.roles.strong3", "真相来源") }}</strong>{{ t("admin.i18n.roles.tail", "。删除一条词条不会让页面变成空白，构建期会回退到组件包内的中文兜底 —— 但英文站点会因此退回中文，删之前请确认。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         {{if canCreate}}
         <div class="page-actions">
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-i18n-create" data-drawer-title="{{ t("admin.common.action.create", "新建") }}">{{ t("admin.common.action.create", "新建") }}</button>
+            <a class="btn btn-primary" href="/admin/i18n/new">{{ t("admin.common.action.create", "新建") }}</a>
         </div>
         {{end}}
     </header>
@@ -100,7 +96,6 @@
                     <tr><td colspan="7" class="cell-wrap">
                         <div class="empty-state">
                             <p class="empty-title">{{ t("admin.i18n.list.empty_title", "没有匹配的词条") }}</p>
-                            <p class="empty-desc">{{ t("admin.i18n.list.empty_desc", "换一个关键词或放宽语言 / 分类筛选；确实一条都没有的话，用右上角「新建」补第一条。") }}</p>
                             {{if hasFilter}}
                             <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("admin.common.action.reset", "重置") }}</a></div>
                             {{end}}
@@ -112,15 +107,15 @@
                         <td class="col-check">
                             <input type="checkbox" name="ids" value="{{e.Key}}|{{e.Lang}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
                         </td>
-                        <td>{{if canManage}}<button type="button" class="row-title-link" data-drawer-open hx-get="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.i18n.action.edit", "编辑")}} {{e.Key}}"><code>{{e.Key}}</code></button>{{else}}<code>{{e.Key}}</code>{{end}}</td>
+                        <td>{{if canManage}}<a class="row-title-link" href="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}"><code>{{e.Key}}</code></a>{{else}}<code>{{e.Key}}</code>{{end}}</td>
                         <td>{{e.Lang}}</td>
-                        <td>{{e.Value}}</td>
+                        <td class="cell-wrap">{{e.Value}}</td>
                         <td>{{e.Category}}</td>
                         <td>{{e.UpdateTime}}</td>
                         <td class="col-actions">
-                            {* 编辑按精确 key+lang 按需获取，避免列表为每行渲染表单。 *}
+                            {* 编辑是独立页面：按精确 key+lang 进入，不在这里展开表单。 *}
                             {{if canManage}}
-                            <button type="button" class="btn btn-ghost" data-drawer-open hx-get="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.i18n.action.edit", "编辑")}} {{e.Key}}">{{t("admin.i18n.action.edit", "编辑")}}</button>
+                            <a class="btn btn-ghost" href="{{queryURL("/admin/i18n/edit", "key", e.Key, "lang", e.Lang)}}">{{t("admin.i18n.action.edit", "编辑")}}</a>
                             {{end}}
                             {{if canManage}}
                             <button data-requires-js hidden type="submit" form="i18n-del-{{i}}" class="btn btn-sm btn-danger">{{t("admin.i18n.action.delete", "删除")}}</button>
@@ -153,51 +148,5 @@
         {{end}}
     </section>
 
-    {* 新建抽屉：按钮在页头，模板本体留在文档末尾（<template> 不参与渲染）。 *}
-    {{if canManage}}
-<template id="tpl-i18n-create">
-        <form hx-post="/api/i18n/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write="create" data-write-close="[data-drawer]" data-write-reload>
-            <input type="hidden" name="action" value="create">
-            {* 结果区：失败时写在这儿（表单内容原样保留），成功则整页刷新回列表。 *}
-            <p class="form-hint" data-write-status role="alert" hidden></p>
-            <div data-write-result></div>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label">key</label>
-                    <input type="text" class="form-input" name="key" required placeholder="site.component.gallery.prev">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">{{ t("admin.i18n.label.lang", "语言") }}</label>
-                    {* 新建词条的语言：同样来自字典。这里**展示** ui_available 标记 ——
-                       它直接回答运营的下一步问题「我该给哪个语言补词条」；
-                       标记只是提示（选择本身不受限：没有译文的语言正是最该建词条的）。 *}
-                    <select name="lang" class="form-select">
-                        {{if isset(.LangOptions)}}{{range _, o := .LangOptions}}
-                        <option value="{{o.Code}}">{{o.Code}}{{if o.UIAvailable}} {{ t("admin.i18n.option.ui_available", "（界面已有译文）") }}{{end}}</option>
-                        {{end}}{{end}}
-                    </select>
-                </div>
-                <div class="form-field form-field--wide">
-                    <label class="form-label">{{ t("admin.i18n.label.value", "内容") }}</label>
-                    <textarea name="value" class="form-textarea" rows="3" required></textarea>
-                </div>
-                <div class="form-field">
-                    <label class="form-label">{{ t("admin.i18n.label.category", "分类") }}</label>
-                    <input type="text" class="form-input" name="category" placeholder="ui / shell / enums …">
-                </div>
-                <div class="form-field">
-                    <label class="form-label">{{ t("admin.i18n.label.remark", "备注") }}</label>
-                    <input type="text" class="form-input" name="remark" placeholder="{{ t("admin.i18n.ph.remark", "来源或修改原因") }}">
-                </div>
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.i18n.action.save", "保存") }}</button>
-            </div>
-        </form>
-    </template>
-    {{end}}
 </div>
 {{end}}

@@ -58,7 +58,6 @@
                 <label class="form-label">{{t("admin.ai.field.apiKey", "API 密钥")}}</label>
                 <input type="password" class="form-input" name="apiKey" autocomplete="new-password"
                        placeholder="{{if p.HasAPIKey}}{{t("admin.ai.ph.apiKeySet", "已配置 —— 输入新值可替换")}}{{else}}{{t("admin.ai.ph.apiKeyNew", "填写后加密存储，页面只回是否已配置")}}{{end}}">
-                <p class="form-hint">{{if p.HasAPIKey}}{{t("admin.ai.hint.apiKeySet", "已配置（密文存储）。留空表示不修改。")}}{{else}}{{t("admin.ai.hint.apiKeyNew", "密钥只保存密文，任何接口都不会回传明文。")}}{{end}}</p>
             </div>
             <details class="section-fold">
                 <summary>{{t("admin.ai.section.custom", "自定义设置")}}</summary>
@@ -74,7 +73,6 @@
                         </select>
                     </div>
                 </div>
-                <p class="form-hint">{{t("admin.ai.hint.baseUrl", "API 地址留空时使用该供应商的默认地址（")}}{{if isset(.DefaultBaseURL)}}{{if .DefaultBaseURL != ""}}<code>{{.DefaultBaseURL}}</code>{{else}}{{t("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{else}}{{t("admin.ai.hint.baseUrlNone", "该供应商没有内置默认地址")}}{{end}}{{t("admin.ai.hint.baseUrlTail", "）。")}}</p>
             </details>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">

@@ -1,0 +1,172 @@
+{* admin/order/return_action.html — 退货动作页：一页只做一个处置动作（审核 / 拒绝 / 收货 / 补退款）。 *}
+{{extends "../layout.html"}}
+{{block topbarTitle()}}{{t("admin.returns.heading", "退货入库")}}{{end}}
+{{block body()}}
+
+{{statusLabels := .ReturnStatusLabels}}
+{{action := .Action}}
+{{detailHref := .ListHref}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>
+                    {{if action == "approve"}}{{t("admin.returns.action.approve", "同意退货")}}
+                    {{else if action == "reject"}}{{t("admin.returns.action.reject", "拒绝申请")}}
+                    {{else if action == "receive"}}{{t("admin.returns.action.receive", "确认收货并退货")}}
+                    {{else}}{{t("admin.returns.action.retry_refund", "补退款")}}{{end}}
+                    {{if .Detail}} <code>{{.Detail.Return.ReturnNo}}</code>{{end}}
+                </h1>
+                {{if .Detail}}<span class="badge badge-{{.Detail.Return.StatusTone}}">{{label := statusLabels[.Detail.Return.Status]}}{{t(label.Key, label.Fallback)}}</span>{{end}}
+            </div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{detailHref}}">{{t("admin.returns.action.back_detail", "返回详情")}}</a>
+        </div>
+    </header>
+
+    {{if .LoadErr != ""}}
+    <p class="badge badge-warning" role="alert">{{t("admin.returns.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    {{end}}
+
+    {{if .Detail}}
+    {{r := .Detail.Return}}
+    <section class="card card-body">
+        {{if action == "approve"}}
+            {{if r.Status == "requested"}}
+                {{if isset(.Buttons["order.return_approve"])}}
+                <form data-write hx-post="/api/order/return/approve" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <input type="hidden" name="returnId" value="{{r.ID}}">
+                    <div data-write-result role="status"></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="return-approve-remark">{{t("admin.returns.ph.review_remark", "审核意见（可选，客户可见）")}}</label>
+                            <input class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="return-approve-warehouse">{{t("admin.returns.detail.warehouse", "原发货仓")}}</label>
+                            <select class="form-select" id="return-approve-warehouse" name="warehouseId">
+                                <option value="">{{t("admin.returns.warehouse.default", "入库仓库（默认仓）")}}</option>
+                                {{range _, w := .Warehouses}}
+                                <option value="{{w.ID}}">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("admin.returns.form.default_warehouse", " · 默认仓")}}{{end}}</option>
+                                {{end}}
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="return-approve-txn">{{t("admin.returns.detail.txn", "退款流水号")}}</label>
+                            <input class="form-input" id="return-approve-txn" type="text" name="transactionId" placeholder="{{t("admin.returns.ph.txn_optional", "退款流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
+                        </div>
+                        <div class="form-field">
+                            <label class="checkbox"><input type="checkbox" name="autoReceive" value="1"> {{t("admin.returns.auto_receive.short", "同意并立即完成入库 + 退款")}}</label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
+                        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.returns.action.approve", "同意退货")}}</button>
+                    </div>
+                </form>
+                {{else}}
+                <p class="hint">{{t("admin.orders.action.no_permission", "你没有执行该动作的权限。")}}</p>
+                {{end}}
+            {{else}}
+            <p class="hint">{{t("admin.returns.action.not_requested", "当前状态不能审核：只有待审核的退货单可以同意或拒绝。")}}</p>
+            {{end}}
+        {{else if action == "reject"}}
+            {{if r.Status == "requested"}}
+                {{if isset(.Buttons["order.return_reject"])}}
+                <form data-write hx-post="/api/order/return/reject" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <input type="hidden" name="returnId" value="{{r.ID}}">
+                    <div data-write-result role="status"></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div class="form-grid">
+                        <div class="form-field form-field--wide">
+                            <label class="form-label req" for="return-reject-remark">{{t("admin.returns.ph.reject_remark", "拒绝原因（必填，客户要知道为什么）")}}</label>
+                            <input class="form-input" id="return-reject-remark" type="text" name="remark" required autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
+                        <button data-requires-js hidden type="submit" class="btn btn-danger">{{t("admin.returns.action.reject", "拒绝申请")}}</button>
+                    </div>
+                </form>
+                {{else}}
+                <p class="hint">{{t("admin.orders.action.no_permission", "你没有执行该动作的权限。")}}</p>
+                {{end}}
+            {{else}}
+            <p class="hint">{{t("admin.returns.action.not_requested", "当前状态不能审核：只有待审核的退货单可以同意或拒绝。")}}</p>
+            {{end}}
+        {{else if action == "receive"}}
+            {{if r.Status == "approved"}}
+                {{if isset(.Buttons["order.return_receive"])}}
+                <form data-write hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <input type="hidden" name="returnId" value="{{r.ID}}">
+                    <div data-write-result role="status"></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="return-receive-warehouse">{{t("admin.returns.detail.warehouse", "原发货仓")}}</label>
+                            <select class="form-select" id="return-receive-warehouse" name="warehouseId">
+                                <option value="">{{t("admin.returns.warehouse.default", "入库仓库（默认仓）")}}</option>
+                                {{range _, w := .Warehouses}}
+                                <option value="{{w.ID}}">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("admin.returns.form.default_warehouse", " · 默认仓")}}{{end}}</option>
+                                {{end}}
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="return-receive-txn">{{t("admin.returns.detail.txn", "退款流水号")}}</label>
+                            <input class="form-input" id="return-receive-txn" type="text" name="transactionId" placeholder="{{t("admin.returns.ph.txn_optional", "退款流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
+                        </div>
+                        <div class="form-field form-field--wide">
+                            <label class="form-label" for="return-receive-remark">{{t("admin.orders.col.remark", "备注")}}</label>
+                            <input class="form-input" id="return-receive-remark" type="text" name="remark" placeholder="{{t("admin.returns.ph.remark_optional", "备注（可选，如「外箱破损已拍照」）")}}" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
+                        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.returns.action.receive", "确认收货并退货（先入库、后退款）")}}</button>
+                    </div>
+                </form>
+                {{else}}
+                <p class="hint">{{t("admin.orders.action.no_permission", "你没有执行该动作的权限。")}}</p>
+                {{end}}
+            {{else}}
+            <p class="hint">{{t("admin.returns.action.not_approved", "当前状态不能收货：只有已同意、等待收货的退货单可以确认收货。")}}</p>
+            {{end}}
+        {{else}}
+            {{if r.Status == "received"}}
+                {{if isset(.Buttons["order.return_receive"])}}
+                <form data-write hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    <input type="hidden" name="returnId" value="{{r.ID}}">
+                    <div data-write-result role="status"></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="form-label" for="return-retry-txn">{{t("admin.returns.detail.txn", "退款流水号")}}</label>
+                            <input class="form-input" id="return-retry-txn" type="text" name="transactionId" placeholder="{{t("admin.returns.ph.txn_optional", "退款流水号（可选，留空则沿用原流水号）")}}" autocomplete="off">
+                        </div>
+                        <div class="form-field">
+                            <label class="form-label" for="return-retry-remark">{{t("admin.orders.col.remark", "备注")}}</label>
+                            <input class="form-input" id="return-retry-remark" type="text" name="remark" placeholder="{{t("admin.returns.ph.remark_short", "备注（可选）")}}" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" href="{{detailHref}}">{{t("admin.common.action.cancel", "取消")}}</a>
+                        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admin.returns.action.retry_refund", "补退款")}}</button>
+                    </div>
+                </form>
+                {{else}}
+                <p class="hint">{{t("admin.orders.action.no_permission", "你没有执行该动作的权限。")}}</p>
+                {{end}}
+            {{else}}
+            <p class="hint">{{t("admin.returns.action.not_received", "当前状态不能补退款：只有已入库、退款未完成的退货单可以补退款。")}}</p>
+            {{end}}
+        {{end}}
+    </section>
+    {{end}}
+</div>
+{{end}}

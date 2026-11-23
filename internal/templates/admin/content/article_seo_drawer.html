@@ -31,11 +31,7 @@
         <button type="button" class="btn"
                 hx-post="/admin/articles/score" hx-include="#article-form"
                 hx-target="#article-seo-score" hx-swap="innerHTML">{{ t("admin.article.edit.rescore", "重新评分") }}</button>
-        <span class="help">
-            <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-            <span class="help-pop" role="tooltip">{{ t("admin.article.edit.rescoreHint", "「重新评分」只算分，不保存 —— 先看分数再决定要不要改，改完再保存。评分是提示性的，") }}<strong>{{ t("admin.article.edit.rescoreHintStrong", "不会拦住保存") }}</strong>{{ t("admin.article.edit.rescoreHintTail", "：草稿先存下来是常态。") }}</span>
-        </span>
-    </div>
+            </div>
     {{end}}
     <div id="article-seo-score">{{include "../../fragments/seo_score.html"}}</div>
 

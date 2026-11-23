@@ -37,7 +37,7 @@ func TestInventoryMovementsPagePagination(t *testing.T) {
 	changeIn(t, f, p, v, wh.ID, 3, "purchase_in")
 	sku := bareSKU(v.SKUCode, "SZ")
 
-	first := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&limit=2")
+	first := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&limit=2")
 	if first.Code != http.StatusOK {
 		t.Fatalf("流水页应 200，实际 %d", first.Code)
 	}
@@ -54,7 +54,7 @@ func TestInventoryMovementsPagePagination(t *testing.T) {
 	}
 	paginationLinkLine(t, body, 2)
 
-	second := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&limit=2&page=2")
+	second := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&limit=2&page=2")
 	if second.Code != http.StatusOK {
 		t.Fatalf("流水第 2 页应 200，实际 %d", second.Code)
 	}
@@ -66,7 +66,7 @@ func TestInventoryMovementsPagePagination(t *testing.T) {
 		t.Fatalf("末页的信息行应给出末页区间（共 3 条，第 3-3 条）")
 	}
 
-	single := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&limit=10")
+	single := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&limit=10")
 	if strings.Contains(single.Body.String(), paginationBar) {
 		t.Fatalf("单页不应渲染分页条")
 	}
@@ -85,7 +85,7 @@ func TestInventoryMovementsDefaultPageSize(t *testing.T) {
 	}
 	sku := bareSKU(v.SKUCode, "SZ")
 
-	first := httptestGet(engine, "/admin/inventory?project="+f.projectID)
+	first := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID)
 	if first.Code != http.StatusOK {
 		t.Fatalf("流水页应 200，实际 %d", first.Code)
 	}
@@ -97,7 +97,7 @@ func TestInventoryMovementsDefaultPageSize(t *testing.T) {
 		t.Fatalf("分页信息行应为「共 51 条，第 1-50 条」")
 	}
 
-	second := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&page=2")
+	second := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&page=2")
 	if got := strings.Count(second.Body.String(), "<code>"+sku+"</code>"); got != 1 {
 		t.Fatalf("第 2 页应渲染 1 行（共 51 条、每页 50），实际 %d 行", got)
 	}
@@ -118,7 +118,7 @@ func TestInventoryMovementsPaginationKeepsFilters(t *testing.T) {
 	changeIn(t, f, p, v, wh.ID, 2, "purchase_in")
 	sku := bareSKU(v.SKUCode, "SZ")
 
-	rec := httptestGet(engine, "/admin/inventory?project="+f.projectID+
+	rec := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+
 		"&limit=1&direction=in&sku="+sku+"&warehouseId="+wh.ID)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("流水页应 200，实际 %d", rec.Code)
@@ -160,7 +160,7 @@ func TestInventoryMovementCountMatchesListedRows(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			base := "/admin/inventory?project=" + f.projectID + "&limit=2" + c.query
+			base := "/admin/inventory/movements?project=" + f.projectID + "&limit=2" + c.query
 			got := 0
 
 			for page := 1; page <= 20; page++ {

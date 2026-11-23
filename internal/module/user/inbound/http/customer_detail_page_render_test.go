@@ -38,7 +38,7 @@ func TestCustomerDetailTemplateRenders(t *testing.T) {
 		"2026-09-01 10:30", "2026-09-20 08:05",
 
 		"orderId=900", "/admin/orders?",
-		"/api/customer/status", "累计消费只统计",
+		"/api/customer/status",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("详情页渲染结果缺少 %q", want)
@@ -64,8 +64,8 @@ func TestCustomerDetailTemplateNoProjects(t *testing.T) {
 	data := customerDetailPageData(customerTestDetailTitle, customerListPath, customerSample(), nil, "", nil, false, false, customerMsg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
-	if !strings.Contains(body, "还没有站点工程，因此没有订单可统计") {
-		t.Errorf("无工程时应给出说明")
+	if !strings.Contains(body, "还没有站点工程") {
+		t.Errorf("无工程时应给出空态标题")
 	}
 	if strings.Contains(body, "<select class=\"form-select\" name=\"project\"") {
 		t.Errorf("无工程时不应渲染工程下拉")

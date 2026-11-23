@@ -69,6 +69,7 @@
     });
   }
   function renderTree() {
+    if (!document.getElementById("ml-tree")) return;
     var box = document.getElementById("ml-tree");
     if (!box) return;
     var kw = document.getElementById("ml-tree-search")?.value || "";
@@ -203,7 +204,7 @@
       card.appendChild(thumb);
       card.appendChild(name);
       card.addEventListener("click", function(e) {
-        if (e.target !== check) openDetail(item);
+        if (e.target !== check) goDetail(item);
       });
       grid.appendChild(card);
     });
@@ -233,13 +234,10 @@
       var tdTime = document.createElement("td");
       tdTime.textContent = M.formatTime(item.create_time);
       var tdOps = document.createElement("td");
-      var btn = document.createElement("button");
-      btn.type = "button";
+      var btn = document.createElement("a");
       btn.className = "btn btn-sm";
       btn.textContent = "详情";
-      btn.addEventListener("click", function() {
-        openDetail(item);
-      });
+      btn.href = "/admin/media/edit?id=" + encodeURIComponent(String(item.id));
       tdOps.className = "col-actions";
       tdOps.appendChild(btn);
       tr.classList.toggle("is-selected", !!state.checked[String(item.id)]);
@@ -277,223 +275,8 @@
     el.className = baseClass;
     return el;
   }
-  function openDetail(item) {
-    state.selected = item;
-    const panel = document.getElementById("ml-detail");
-    const body = document.getElementById("ml-detail-body");
-    if (!panel || !body) return;
-    panel.hidden = false;
-    var extra = M.parseExtra(item);
-    var imgUrl = M.thumbUrl(item);
-    body.innerHTML = "";
-    if (imgUrl) {
-      var img = document.createElement("img");
-      img.className = "media-detail-img";
-      img.src = imgUrl;
-      img.alt = item.file_name || "";
-      body.appendChild(img);
-    }
-    var fields = [
-      { key: "file_name", label: "文件名", type: "text", value: item.file_name || "" },
-      { key: "category_id", label: "分类", type: "category", value: item.category_id || 0 },
-      { key: "alt", label: "替代文本 (alt)", type: "text", value: extra.alt },
-      { key: "title", label: "标题", type: "text", value: extra.title },
-      { key: "description", label: "说明", type: "textarea", value: extra.description }
-    ];
-    var form = document.createElement("div");
-    var inputs = {};
-    fields.forEach(function(f) {
-      var wrap = document.createElement("div");
-      wrap.className = "media-detail-field";
-      var label = document.createElement("label");
-      label.textContent = f.label;
-      wrap.appendChild(label);
-      var input;
-      if (f.type === "textarea") {
-        input = mkBaseControl("textarea", "form-textarea");
-        input.rows = 3;
-      } else if (f.type === "category") {
-        input = mkBaseControl("select", "form-select");
-        var optAll = document.createElement("option");
-        optAll.value = "0";
-        optAll.textContent = "未分类";
-        input.appendChild(optAll);
-        (function fill(nodes, depth) {
-          nodes.forEach(function(n) {
-            var o = document.createElement("option");
-            o.value = String(n.id);
-            o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name || "");
-            input.appendChild(o);
-            fill(n.children || [], depth + 1);
-          });
-        })(state.tree, 0);
-        input.value = String(f.value || 0);
-      } else {
-        input = mkBaseControl("input", "form-input");
-        input.type = "text";
-      }
-      input.value = f.value == null ? "" : String(f.value);
-      inputs[f.key] = input;
-      wrap.appendChild(input);
-      form.appendChild(wrap);
-    });
-    body.appendChild(form);
-    var meta = document.createElement("div");
-    meta.className = "media-detail-meta";
-    var metaType = document.createElement("div");
-    metaType.textContent = "类型：" + M.typeLabel(item.file_type || "") + (item.mime_type ? "（" + item.mime_type + "）" : "");
-    var metaSize = document.createElement("div");
-    metaSize.textContent = "大小：" + M.formatSize(item.file_size);
-    var metaTime = document.createElement("div");
-    metaTime.textContent = "上传时间：" + M.formatTime(item.create_time);
-    meta.appendChild(metaType);
-    meta.appendChild(metaSize);
-    meta.appendChild(metaTime);
-    var variantRow = document.createElement("div");
-    variantRow.className = "media-variant-badges";
-    meta.appendChild(variantRow);
-    function renderVariantBadges(variants) {
-      variantRow.innerHTML = "";
-      var labels = { thumb: "缩略图", medium: "medium", webp: "webp" };
-      var texts = { pending: "排队中", processing: "生成中", ready: "就绪", failed: "失败" };
-      (variants || []).forEach(function(v) {
-        var b = document.createElement("span");
-        b.className = "media-variant-badge is-" + (v.status || "pending");
-        b.title = (v.width && v.height ? v.width + "×" + v.height + " " : "") + M.formatSize(v.file_size);
-        b.textContent = (labels[v.variant_type || ""] || v.variant_type) + "·" + (texts[v.status || ""] || v.status);
-        variantRow.appendChild(b);
-      });
-    }
-    M.api("detail?id=" + item.id).then(function(fresh) {
-      item.variants = fresh && fresh.variants || [];
-      renderVariantBadges(item.variants);
-    }).catch(function() {
-    });
-    var urlRow = document.createElement("div");
-    urlRow.className = "media-detail-url";
-    const urlInput = mkBaseControl("input", "form-input");
-    urlInput.type = "text";
-    urlInput.readOnly = true;
-    urlInput.value = item.url || "";
-    var copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "btn btn-sm";
-    copyBtn.textContent = "复制";
-    copyBtn.addEventListener("click", function() {
-      urlInput.select();
-      document.execCommand("copy");
-      notify("已复制 URL");
-    });
-    urlRow.appendChild(urlInput);
-    urlRow.appendChild(copyBtn);
-    body.appendChild(meta);
-    body.appendChild(urlRow);
-    var actions = document.createElement("div");
-    actions.className = "media-detail-actions";
-    var saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.className = "btn btn-primary";
-    saveBtn.textContent = "保存";
-    saveBtn.addEventListener("click", function() {
-      var body2 = {
-        id: item.id,
-        file_name: inputs.file_name.value.trim(),
-        category_id: Number(inputs.category_id.value || 0),
-        alt: inputs.alt.value.trim(),
-        title: inputs.title.value.trim(),
-        description: inputs.description.value.trim()
-      };
-      M.api("update", { method: "POST", body: body2 }).then(function() {
-        notify("已保存");
-        state.selected = null;
-        panel.hidden = true;
-        loadList();
-      }).catch(function(err) {
-        notifyError(err.message);
-      });
-    });
-    var delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "btn btn-danger";
-    delBtn.textContent = "删除";
-    delBtn.addEventListener("click", function() {
-      ask("确定删除「" + (item.file_name || "") + "」？", function() {
-        M.api("delete", { method: "POST", body: { id: item.id } }).then(function() {
-          state.selected = null;
-          panel.hidden = true;
-          delete state.checked[String(item.id)];
-          loadList();
-        }).catch(function(err) {
-          notifyError(err.message);
-        });
-      }, { title: "删除附件", ok: "删除", danger: true });
-    });
-    actions.appendChild(saveBtn);
-    actions.appendChild(delBtn);
-    body.appendChild(actions);
-    var varActions = document.createElement("div");
-    varActions.className = "media-detail-actions";
-    var dlBtn = document.createElement("button");
-    dlBtn.type = "button";
-    dlBtn.className = "btn btn-secondary";
-    dlBtn.textContent = "下载资源包";
-    dlBtn.title = "原图 + webp + 缩略图 + medium 打包 zip 下载";
-    dlBtn.addEventListener("click", function() {
-      window.open("/api/media/download?id=" + item.id, "_blank");
-    });
-    var regenBtn = document.createElement("button");
-    regenBtn.type = "button";
-    regenBtn.className = "btn";
-    regenBtn.textContent = "重新生成变体";
-    regenBtn.addEventListener("click", function() {
-      var done = busy(regenBtn, { label: "生成中…" });
-      M.api("variants/generate", { method: "POST", body: { id: item.id } }).then(function(variants) {
-        notify("变体生成完成");
-        renderVariantBadges(variants || []);
-        loadList();
-      }).catch(function(err) {
-        notifyError(err.message);
-      }).finally(done);
-    });
-    varActions.appendChild(dlBtn);
-    varActions.appendChild(regenBtn);
-    body.appendChild(varActions);
-  }
-  async function uploadFiles(files, categoryID) {
-    var list = document.getElementById("ml-upload-list");
-    var saved = false;
-    for (var file of Array.from(files || [])) {
-      var form = new FormData();
-      form.append("file", file);
-      if (categoryID) form.append("category_id", String(categoryID));
-      var row = document.createElement("div");
-      row.setAttribute("role", "status");
-      row.textContent = file.name + "：上传中…";
-      list.appendChild(row);
-      try {
-        var r = await fetch("/api/media/upload", { method: "POST", headers: M.apiHeaders({}), body: form });
-        var receipt = await r.json();
-        if (!r.ok || receipt.code !== 200) throw new Error(receipt.message || "上传未成功");
-        var data = receipt.data;
-        if (!data || !data.id) throw new Error("未收到附件记录");
-        row.textContent = file.name + "：上传完成";
-        saved = true;
-      } catch (err) {
-        row.textContent = file.name + "：上传失败：" + err.message;
-      }
-    }
-    if (saved) {
-      loadTree();
-      loadList();
-    }
-  }
-  function openUpload() {
-    byId("ml-upload-list").replaceChildren();
-    renderCatOptions(byId("ml-upload-category"));
-    openModal("ml-upload-modal");
-  }
-  function closeUpload() {
-    closeModal("ml-upload-modal");
+  function goDetail(item) {
+    window.location.assign("/admin/media/edit?id=" + encodeURIComponent(String(item.id)));
   }
   function openCatModal(node, defaultParent) {
     if (!document.getElementById("ml-cat-modal")) return;
@@ -630,37 +413,10 @@
       window.open("/api/media/download/batch?ids=" + ids.join(","), "_blank");
     });
     byId("ml-batch-delete").addEventListener("click", deleteSelected);
-    byId("ml-upload-btn").addEventListener("click", openUpload);
-    var fileInput = byId("ml-file-input");
-    var drop = byId("ml-drop");
-    drop.addEventListener("click", function() {
-      fileInput.click();
-    });
-    drop.addEventListener("keydown", function(e) {
-      if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
-        e.preventDefault();
-        fileInput.click();
-      }
-    });
-    fileInput.addEventListener("change", function() {
-      uploadFiles(fileInput.files, Number(byId("ml-upload-category").value || 0));
-      fileInput.value = "";
-    });
-    byId("ml-drop").addEventListener("dragover", function(e) {
-      e.preventDefault();
-    });
-    byId("ml-drop").addEventListener("drop", function(e) {
-      e.preventDefault();
-      uploadFiles(e.dataTransfer.files, Number(byId("ml-upload-category").value || 0));
-    });
     byId("ml-category-add").addEventListener("click", function() {
       openCatModal(null, 0);
     });
     byId("ml-cat-save").addEventListener("click", saveCategory);
-    byId("ml-detail-close").addEventListener("click", function() {
-      byId("ml-detail").hidden = true;
-      state.selected = null;
-    });
   }
   function refreshView() {
     byId("ml-view-grid").classList.toggle("is-active", state.view === "grid");
@@ -731,7 +487,6 @@
       }, Promise.resolve()).then(function() {
         clearSelection();
         if (state.selected && ids.indexOf(String(state.selected.id)) !== -1 && failedIds.indexOf(String(state.selected.id)) === -1) {
-          byId("ml-detail").hidden = true;
           state.selected = null;
         }
         loadList();

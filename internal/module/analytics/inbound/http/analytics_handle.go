@@ -174,7 +174,6 @@ func (h *analyticsPageHandle) AnalyticsPage(c *gin.Context) {
 	// URI 推出 Base（project/from/to/view 原样保留），再用 pager() 出窗口。
 	// 控制器既不拼 URL，也不给 Base。
 	view := &analyticsdto.AnalyticsPageResp{
-		Menu:            "analytics",
 		Projects:        projects,
 		SelectedProject: selected,
 		FilterFrom:      from,

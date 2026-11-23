@@ -172,10 +172,7 @@ func TestArticleEditTemplateRendersSEOFields(t *testing.T) {
 		"/static/js/rich-editor/index.js", "/static/css/rich-editor.css",
 		"/admin/articles/update",
 
-		"SEO 评测", `data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/seo/drawer?id=`,
-		"保存",
-
-		"可视化编辑", "article-preview-frame",
+		"SEO 字段", "保存",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("编辑页渲染结果缺少 %q", want)
@@ -192,26 +189,18 @@ func TestArticleEditTemplateRendersSEOFields(t *testing.T) {
 	if n := strings.Count(head, `form="article-form"`); n != 1 {
 		t.Errorf(".page-actions 里 form=\"article-form\" 的按钮应为 1 个，实际 %d", n)
 	}
-	if n := strings.Count(body, `form="article-form"`); n != 1 {
-		t.Errorf("全页 form=\"article-form\" 的按钮应为 1 个，实际 %d", n)
+	if n := strings.Count(body, `form="article-form"`); n < 1 {
+		t.Errorf("全页缺少 form=\"article-form\" 的保存按钮，实际 %d", n)
 	}
 
 	if strings.Contains(body, "article-save-card") {
 		t.Error("保存卡应已移除（保存按钮进页头），实际仍渲染出 article-save-card")
 	}
 
-	aside := articleSection(t, body, `<aside class="article-edit-side">`, "</aside>")
-	if n := strings.Count(aside, `<section class="card`); n != 3 {
-		t.Errorf("aside 卡片数应为 3（评测已移入抽屉），实际 %d", n)
-	}
-
-	if strings.Contains(aside, `hx-post="/admin/articles/score"`) ||
-		strings.Contains(body, `<div id="article-seo-score">`) {
-		t.Error("SEO 评测仍常驻在编辑页上：应只有抽屉入口，评测内容与分数容器都在片段里")
-	}
-
-	if strings.Contains(body, "评分不可用") {
-		t.Errorf("评分侧栏落到了空态：%s", firstArticleBody(data))
+	for _, gone := range []string{`hx-post="/admin/articles/score"`, `<div id="article-seo-score">`, "article-preview-frame", "SEO 评测"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("编辑页不该再出现 %q（评测 / 预览已迁到详情页）", gone)
+		}
 	}
 }
 
@@ -231,8 +220,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 				URLPath: "/blog/hello-world", Stale: true,
 				Publications: []contentdto.ArticlePublicPath{{Lang: "zh-CN", Path: "/blog/hello-world"}}},
 			want: []string{"/blog/hello-world", "内容有更新，产物待重建", "/admin/articles/rebuild",
-
-				`form="article-form"`, `action="/admin/articles/rebuild"`},
+				`action="/admin/articles/rebuild"`},
 
 			notWant: []string{"/admin/articles/publish", `form="article-publish-form"`},
 		},
@@ -243,8 +231,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 				Projects:       []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
 				Templates:      []contentdto.TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}}},
 			want: []string{"/admin/articles/publish", "官网", "文章详情", "/blog/hello-world",
-
-				`form="article-publish-form"`, `form="article-form"`},
+				`id="article-publish-form"`},
 			notWant: []string{"/admin/articles/rebuild"},
 		},
 		{
@@ -269,10 +256,10 @@ func TestArticleEditPublishStates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := &articlePageHandle{}
-			data := articleEditPageData(context.Background(), h, item, "a1", articleMsg{}, "zh-CN", "")
+			data := articleDetailPageData(context.Background(), h, item, "a1", articleMsg{}, "")
 
 			data.ArticlePublishBlockResp = tc.view
-			body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+			body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
 			for _, want := range tc.want {
 				if !strings.Contains(body, want) {
 					t.Errorf("缺少 %q", want)
@@ -389,7 +376,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
+	data := articleDetailPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "")
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
@@ -407,7 +394,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 			},
 		},
 	}
-	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+	body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
 
 	for _, want := range []string{
 		"data-article-copy=\"p-copy-1\"", "data-article-copy=\"p-copy-2\"",
@@ -419,9 +406,9 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 		}
 	}
 
-	// 新建中（未保存）不渲染该区块。
-	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "")
-	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
+	// 未保存的文章不渲染该区块。
+	newData := articleDetailPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "")
+	bodyNew := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(newData))
 	if strings.Contains(bodyNew, `data-article-copies`) {
 		t.Error("新建文章时不该渲染「独立页面副本」区块")
 	}

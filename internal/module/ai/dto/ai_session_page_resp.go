@@ -28,6 +28,11 @@ type SessionListPageResp struct {
 
 	IsModels bool
 
+	// MineOnly 为真时页面按「我的会话」取词，且不提供创建人过滤。
+	MineOnly bool
+	// SessionsAction 是筛选表单与重置的规范路径。
+	SessionsAction string
+
 	CanViewModels   bool
 	CanViewSessions bool
 

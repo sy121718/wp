@@ -38,7 +38,7 @@ func (s *Service) StatusCounts(ctx context.Context, req *orderdto.OrderStatusCou
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	counts, err := s.orders.CountByStatus(ctx, req.ProjectID)
+	counts, err := s.orders.CountByStatus(ctx, req.ProjectID, nil)
 	if err != nil {
 		return nil, err
 	}

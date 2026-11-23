@@ -1,3 +1,0 @@
-{* 作用范围的名字：数据是 map（v = 取值，t = 取词函数）。 *}
-{{v := .["v"]}}
-{{if v == "sku"}}{{t("prScopeSku", "单个 SKU")}}{{else if v == "product"}}{{t("prScopeProd", "单个商品的全部变体")}}{{else if v == "filter"}}{{t("prScopeFlt", "筛选出的商品集")}}{{else}}{{t("prScopeUnknown", "未知作用范围")}}{{end}}

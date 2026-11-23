@@ -115,7 +115,7 @@ func TestAISessionSendPageRedirectsAndAppendsTwoEvents(t *testing.T) {
 		"csrf_token=test-token&sessionId="+strconv.FormatInt(head.ID, 10)+"&providerKey=sess-page&model=muse&input=你好")
 	assertAIOK(t, rec, "消息已发送，模型已回复")
 
-	events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100)
+	events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100, 0)
 	if err != nil {
 		t.Fatalf("读事件失败：%v", err)
 	}
@@ -282,7 +282,7 @@ func TestAISessionSendWritesFailedCallLog(t *testing.T) {
 	if row.UsageReported {
 		t.Fatalf("失败的调用不该有用量：%+v", row)
 	}
-	if events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100); err != nil || len(events) != 1 {
+	if events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100, 0); err != nil || len(events) != 1 {
 		t.Fatalf("失败时只该留 user 事件：n=%d err=%v", len(events), err)
 	}
 }
@@ -299,7 +299,7 @@ func TestAISessionSendPageRedirectsErrOnEmptyInput(t *testing.T) {
 	rec := serveSessionSend(t, ph, "/api/ai/session/send",
 		"csrf_token=test-token&sessionId="+strconv.FormatInt(head.ID, 10)+"&providerKey=sess-page&model=muse&input=")
 	assertAIFail(t, rec, http.StatusBadRequest, "请输入消息内容")
-	if events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100); err != nil || len(events) != 0 {
+	if events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100, 0); err != nil || len(events) != 0 {
 		t.Fatalf("空输入不该落事件：n=%d err=%v", len(events), err)
 	}
 }

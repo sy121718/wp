@@ -121,10 +121,6 @@ func (a *LangArray) Scan(src any) error {
 	return nil
 }
 
-func (m *Model) PublishAttemptDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&PublishAttemptEntity{})
-}
-
 func (m *Model) RecordPublishAttempt(ctx context.Context, e *PublishAttemptEntity) error {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Create(e).Error

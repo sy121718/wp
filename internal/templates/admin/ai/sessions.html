@@ -27,6 +27,7 @@
    前端：所有控件是原生 form / select / button（鼠标 / 滚轮 / 触摸板 / 触屏 / 键盘天然可用）；
    列表用 .data-table（窄屏横向可滚），表单用 .form-grid（桌面两列、窄屏一列）。 *}
 {{extends "../layout.html"}}
+{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -35,50 +36,26 @@
 {{canManage := isset(.Buttons["ai.provider_save"])}}
 {* 标签级权限：没权限的标签连按钮带面板一起不渲染 —— 一个点进去全是 403 的入口
    比没有入口更糟。两个都没有时页面走空态（见文末）。 *}
-{{canViewModels := .CanViewModels}}
 {{canViewSessions := .CanViewSessions}}
 {{f := .Filter}}
 {{u := .Usage}}
-{{isModels := .IsModels}}
-{* 标签状态用模板内变量而不是内联条件：`{{if c}}...{{end}}` 嵌在属性中间是既定写法，
-   而属性值里的比较表达式求值时机不好把握。 *}
-{{selSessions := "true"}}
-{{selModels := "false"}}
-{{idxSessions := "0"}}
-{{idxModels := "-1"}}
-{{if isModels}}
-{{selSessions = "false"}}
-{{selModels = "true"}}
-{{idxSessions = "-1"}}
-{{idxModels = "0"}}
-{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{t("admin.ai.menu.title", "大模型管理")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.ai.session.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.ai.lead", "两个标签：AI 模型配置供应商与模型目录；AI 会话是每个会话的用量记录 —— 谁在什么时候消耗了多少 token。")}}</span>
-                </span>
-            </div>
+                <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}</h1>
+                            </div>
         </div>
+        {{if !isset(.MineOnly) || !.MineOnly}}
+        <div class="page-actions">
+            <a class="btn btn-sm" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("admin.ai.overview.link", "用量概览")}}</a>
+        </div>
+        {{end}}
     </header>
-
-    <div class="tabs ai-tabs" data-tabs>
-        <div class="tab-list" role="tablist">
-            {* 模型在前：这个入口叫「大模型管理」，第一屏就该是模型配置（默认标签也在这里）。 *}
-            {{if canViewModels}}
-            <button type="button" role="tab" id="ai-tab-models" aria-controls="ai-panel-models" aria-selected="{{selModels}}" tabindex="{{idxModels}}">{{t("admin.ai.tab.models", "AI 模型")}}</button>
-            {{end}}
-            {{if canViewSessions}}
-            <button type="button" role="tab" id="ai-tab-sessions" aria-controls="ai-panel-sessions" aria-selected="{{selSessions}}" tabindex="{{idxSessions}}">{{t("admin.ai.tab.sessions", "AI 会话")}}</button>
-            {{end}}
-        </div>
 
         {* ============ 标签 2：AI 会话（用量看板 + 筛选 + 明细） ============ *}
         {{if canViewSessions}}
-        <div class="tab-panel" role="tabpanel" id="ai-panel-sessions" aria-labelledby="ai-tab-sessions"{{if isModels}} hidden{{end}}>
+        <div class="tab-panel" role="tabpanel" id="ai-panel-sessions">
         <div class="stack">
             {* 指标卡：只放列表里看不出来的聚合。口径都写在下方小字里 ——「累计 token」与列里的
                「上下文 token」是两回事，不写清楚会被当成同一个数。
@@ -86,87 +63,7 @@
                派生值，摆成指标卡只是把同一份信息重复三遍。
                但**验收数字不是派生值**（见下面三张卡）：它们的数据源在调用流水里，
                上面这几张卡无论怎么组合都算不出来。 *}
-            <div class="stat-grid">
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.sessions", "会话数")}}</div>
-                    <div class="stat-value">{{u.Sessions}}</div>
-                </div>
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.events", "事件数")}}</div>
-                    <div class="stat-value">{{u.Events}}</div>
-                </div>
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.tokens", "累计 token")}}</div>
-                    <div class="stat-value">{{tokens(u.Tokens)}}</div>
-                    <div class="stat-note">{{t("admin.ai.session.stat.tokens.note", "按事件正文估算，非当前上下文")}}</div>
-                </div>
-                {* 下面三张不是「派生值」，是 docs/16 §3.1 的验收数字 —— 它们的数据源在
-                   **调用流水**（上游上报的 input / cached）而不在事件表上，上面那三张算不出来。
-                   两张**总是渲染**（没有数据时显示「—」而不是消失）：卡片消失与「这个功能
-                   不存在」在页面上无法区分，而「这家供应商没报缓存字段」正是需要被看见的那种状态 ——
-                   它让命中率无从判断，而不是「命中率是 0」。 *}
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.hitRate", "前缀缓存命中率")}}</div>
-                    <div class="stat-value">{{if u.HitRateReady}}{{percent(u.HitRatePct, 1)}}{{else}}—{{end}}</div>
-                    <div class="stat-note">
-                        {{if u.HitRateReady}}
-                        {{t("admin.ai.session.stat.hitRate.note", "命中 / 上报缓存的调用输入；健康区间 95–97%")}}
-                        {{else}}
-                        {{t("admin.ai.session.stat.hitRate.noData", "供应商没有上报缓存字段，算不出命中率")}}
-                        {{end}}
-                    </div>
-                </div>
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.compactCost", "摘要占用上下文")}}</div>
-                    <div class="stat-value">{{if u.Tokens > 0}}{{percent(u.CompactCostPct, 1)}}{{else}}—{{end}}</div>
-                    <div class="stat-note">{{t("admin.ai.session.stat.compactCost.note", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")}}</div>
-                </div>
-                <div class="card stat-card">
-                    <div class="stat-label">{{t("admin.ai.session.stat.cachedCalls", "上报缓存的调用")}}</div>
-                    <div class="stat-value">{{u.CachedCalls}}</div>
-                    <div class="stat-note">{{t("admin.ai.session.stat.cachedCalls.note", "分母：命中率只在这些调用上成立，未上报的不计入")}}</div>
-                </div>
-            </div>
-
-            <section class="card card-body">
-                <h2 class="card-title">{{t("admin.ai.session.trend.title", "Token 用量趋势")}}</h2>
-                {{if len(.Trend.Series) == 0}}
-                <p class="form-hint">{{t("admin.ai.session.trend.empty", "这段时间还没有事件。")}}</p>
-                {{else}}
-                <div class="chart-trend">
-                    {* 折线而不是柱状：柱状图一天只有一根、一个高度，多序列只能堆叠或并排 ——
-                       堆叠看不出单条趋势，并排又把一天切成一簇细柱。
-
-                       几何（每个点落哪、线怎么连、配色取哪一档）由 static/js/ui/ai-trend.js
-                       按 data-values 自己算：服务端只给逐日 token 数组与峰值，不给坐标。
-                       换图宽、换点数、换配色都不必改后端。没有 JS 时这一块留空并显示下面的
-                       图例与起止日期，数字仍然可读。 *}
-                    <svg class="chart-trend-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
-                         data-trend-svg data-trend-peak="{{.Trend.Peak}}"
-                         aria-label="{{t("admin.ai.session.trend.title", "Token 用量趋势")}} {{.Trend.From}} – {{.Trend.To}}"></svg>
-                </div>
-                <ul class="chart-trend-legend" data-trend-legend>
-                    {{range i, s := .Trend.Series}}
-                    <li class="chart-trend-legend-item" data-trend-series="{{i}}"
-                        data-values="{{range j, v := s.Values}}{{if j}} {{end}}{{v}}{{end}}">
-                        <span class="chart-trend-swatch" style="background: var(--chart-c{{tone(i)}})"></span>
-                        <span class="chart-trend-legend-label">
-                            {{if s.OtherCount > 0}}{{t("admin.ai.session.trend.other", "其他")}}（{{s.OtherCount}}）
-                            {{else if s.ProviderKey == ""}}{{t("admin.ai.session.usage.unrecorded", "未记录")}}
-                            {{else}}{{s.ProviderKey}}{{if s.ModelID != ""}} / {{s.ModelID}}{{end}}{{end}}
-                        </span>
-                        <span class="chart-trend-legend-value">{{tokens(s.Total)}}</span>
-                    </li>
-                    {{end}}
-                </ul>
-                <p class="form-hint">
-                    {{.Trend.From}} – {{.Trend.To}}
-                    · {{t("admin.ai.session.trend.peak", "峰值")}}：{{tokens(.Trend.Peak)}}
-                </p>
-                {{end}}
-            </section>
-
-            <form method="get" action="/admin/ai/sessions" class="filter-bar">
+            <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-bar">
                 <input type="hidden" name="tab" value="sessions">
                 <div class="filter-fields">
                     <div class="filter-field">
@@ -196,7 +93,9 @@
                         </select>
                     </div>
                     {* 创建人只显示 id：AI 模块的契约面没有「按 id 批量取管理员名」的能力，
-                       为此跨模块查 admin 表会破坏表隔离（见 internal/module/CLAUDE.md）。 *}
+                       为此跨模块查 admin 表会破坏表隔离（见 internal/module/CLAUDE.md）。
+                       「我的会话」已由服务端固定创建人，不再给这个筛选。 *}
+                    {{if !isset(.MineOnly) || !.MineOnly}}
                     <div class="filter-field">
                         <select class="form-select" name="user" aria-label="{{t("admin.ai.session.filter.user", "创建人")}}">
                             <option value="">{{t("admin.ai.session.filter.allUser", "全部创建人")}}</option>
@@ -205,6 +104,7 @@
                             {{end}}
                         </select>
                     </div>
+                    {{end}}
                     {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
                        formAction 传空串：外层这个 form 已经把创建人等条件包在同一份查询里。
                        本页的 .filter-actions（筛选 + 重置）同步删掉 —— 组件的提交键与
@@ -216,7 +116,7 @@
                         "fromName", "from", "toName", "to",
                         "from", f.From, "to", f.To,
                         "presetName", "preset",
-                        "resetHref", "/admin/ai/sessions",
+                        "resetHref", isset(.SessionsAction) ? .SessionsAction : "/admin/ai/sessions",
                         "hint", "")}}
                 </div>
             </form>
@@ -396,35 +296,7 @@
         </div>
         {{end}}
 
-        {* ============ 标签 1：AI 模型（与配置页同一套供应商卡片） ============ *}
-        {{if canViewModels}}
-        <div class="tab-panel" role="tabpanel" id="ai-panel-models" aria-labelledby="ai-tab-models"{{if !isModels}} hidden{{end}}>
-        <div class="stack">
-            <div class="ai-tab-toolbar">
-                <h2 class="card-title">{{t("admin.ai.title", "模型")}}</h2>
-                {{if canManage}}
-                <button type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" data-drawer-title="{{t("admin.ai.create.title", "新建供应商")}}">＋ {{t("admin.ai.create.title", "新建供应商")}}</button>
-                {{end}}
-            </div>
-
-            {* 每张卡都是标准 HTMX 写表单：保存/启停换回整卡，删除由 hx-swap="delete"
-               就地摘掉 —— 不整页刷新，同页其它卡片里刚填的密钥与未保存的模型草稿不会被吃掉。 *}
-            <div class="stack" data-ai-provider-cards>
-                {{range _, card := .ProviderCards}}
-                {{include "provider_card.html" card}}
-                {{end}}
-            </div>
-            <section class="card list-card" data-ai-provider-empty{{if len(.ProviderCards) > 0}} hidden{{end}}>
-                <div class="empty-state">
-                    <p class="empty-title">{{t("admin.ai.empty", "还没有配置任何 AI 供应商。")}}</p>
-                </div>
-            </section>
-        </div>
-        </div>
-        {{end}}
-
-        {* 两个标签都没权限：直接访问 URL 时会走到这里，给一句说明比空白页清楚。 *}
-        {{if !canViewModels}}
+        {* 没有会话权限：直接访问 URL 时给一句说明比空白页清楚。 *}
         {{if !canViewSessions}}
         <section class="card list-card">
             <div class="empty-state">
@@ -432,14 +304,6 @@
             </div>
         </section>
         {{end}}
-        {{end}}
     </div>
 </div>
-
-{{if canManage}}
-{{include "provider_create.html" .}}
-{{end}}
-
-{* 候选弹窗由写回的 Jet 片段换进这个宿主（HTMX 提交「获取可用模型」）。 *}
-<div id="ai-picker-host"></div>
 {{end}}

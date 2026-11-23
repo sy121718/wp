@@ -752,21 +752,6 @@ func (s *Service) AutomationRunDetail(ctx context.Context, runID uint64) (res *m
 	return res, nil
 }
 
-func (s *Service) ListContactRuns(ctx context.Context, contactID uint64, limit int) (items []maildto.AutomationRunItem, err error) {
-	if contactID == 0 {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	rows, err := s.m.ListRunsOfContact(ctx, contactID, limit)
-	if err != nil {
-		return nil, err
-	}
-	items = make([]maildto.AutomationRunItem, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, runItemOf(row))
-	}
-	return items, nil
-}
-
 func explainRun(row mailmodel.RunRow, res *maildto.AutomationRunDetailResp) string {
 
 	at := mailenums.EncodeRunText(mailenums.RunKeyEntryNode, nil)

@@ -387,6 +387,7 @@ func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.List
 	filter = purchasemodel.PurchaseOrderFilter{
 		ProjectID: projectID, Status: status,
 		SourceID: strings.TrimSpace(req.SourceID), Keyword: strings.TrimSpace(req.Keyword),
+		IDs: req.IDs,
 	}
 	page, size = purchasePageArgs(req.Page, req.Size)
 	return filter, page, size, nil

@@ -20,6 +20,7 @@ import (
 
 const (
 	RolesPageTemplate             = "admin/system/roles"
+	RoleFormPageTemplate          = "admin/system/role_form.html"
 	RolePermissionsDrawerTemplate = "admin/system/role_permissions_drawer.html"
 )
 
@@ -173,7 +174,6 @@ func (h *Handle) RolesPage(c *gin.Context) {
 	page, limit := req.GetPage(), req.GetLimit()
 	keyword := strings.TrimSpace(req.Keyword)
 	data := &admindto.RoleListPageResp{
-		Menu:          "roles",
 		Rows:          res.List,
 		Total:         res.Total,
 		FilterKeyword: keyword,
@@ -186,28 +186,70 @@ func (h *Handle) RolesPage(c *gin.Context) {
 	view.RenderPage(c, RolesPageTemplate, data)
 }
 
+// RolesNewPage 渲染角色新建页：单实体表单，不读列表。
+func (h *Handle) RolesNewPage(c *gin.Context) {
+	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{CancelHref: "/admin/roles"})
+}
+
+// RolesEditPage 渲染角色编辑页：角色事实由 service 读取。
+func (h *Handle) RolesEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[admindto.RoleDetailReq](c)
+	if err != nil {
+		view.FailParam(c, adminErrScene)
+		return
+	}
+	role, err := h.role.RoleDetail(c.Request.Context(), req)
+	if err != nil {
+		view.FailScene(c, "admin.roleEdit", err)
+		return
+	}
+	if role == nil || role.ID != req.ID {
+		view.FailScene(c, "admin.roleEdit", adminenums.Err(adminenums.ErrRoleNotFound))
+		return
+	}
+	view.RenderPage(c, RoleFormPageTemplate, &admindto.RoleFormPageResp{
+		Role:       role,
+		CancelHref: "/admin/roles",
+	})
+}
+
 func (h *Handle) RolesCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleCreateReq](c)
+	req, ok := bindAdminForm[admindto.RoleFormReq](c)
 	if !ok {
 		return
 	}
-	if err := h.role.RoleCreate(c.Request.Context(), req); err != nil {
+	if strings.TrimSpace(req.RoleCode) == "" {
+		view.FailScene(c, "admin.write", adminenums.BadRequest())
+		return
+	}
+	status := req.Status
+	if err := h.role.RoleCreate(c.Request.Context(), &admindto.RoleCreateReq{
+		RoleCode: req.RoleCode, RoleName: req.RoleName, Status: &status,
+		SortOrder: req.SortOrder, Remark: req.Remark,
+	}); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "roles"})
 }
 
 func (h *Handle) RolesUpdate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.RoleUpdateReq](c)
+	req, ok := bindAdminForm[admindto.RoleFormReq](c)
 	if !ok {
 		return
 	}
-	if err := h.role.RoleUpdate(c.Request.Context(), req); err != nil {
+	if req.ID == 0 {
+		view.FailScene(c, "admin.write", adminenums.BadRequest())
+		return
+	}
+	if err := h.role.RoleUpdate(c.Request.Context(), &admindto.RoleUpdateReq{
+		ID: req.ID, RoleName: req.RoleName, Status: req.Status,
+		SortOrder: req.SortOrder, Remark: req.Remark,
+	}); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "roles"})
 }
 
 func (h *Handle) RolesDelete(c *gin.Context) {

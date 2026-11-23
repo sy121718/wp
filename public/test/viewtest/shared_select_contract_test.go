@@ -63,8 +63,9 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 			c.Request = httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil)
 			c.Request.Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
-			view.RenderBare(c, navhttp.NavigationEditFormTemplate, &navdto.NavigationEditFormResp{
-				CSRFToken: "navigation-token", NavEditEcho: navdto.NavigationEditEcho{
+			view.RenderPage(c, navhttp.NavigationEditPageTemplate, &navdto.NavigationEditPageResp{
+				Title: "导航菜单",
+				Echo: navdto.NavigationEditEcho{
 					ID: "68aa3641-64aa-4000-a000-000000000002", ProjectID: projectID, Kind: "header", Title: "Guide", Path: "/guide", Target: nav.Value, UpdatedAt: "2026-11-19T12:00:00Z",
 				},
 			})

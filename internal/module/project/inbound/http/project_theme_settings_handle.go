@@ -362,8 +362,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *gin.Context, themeID string) *th
 		return nil
 	}
 	data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-		Title: themeSettingsMsgTitle, Menu: "themes",
-		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
+		Title: themeSettingsMsgTitle, ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
 	}}
 
 	ts, perr := builder.ParseThemeSettings(theme.Settings)

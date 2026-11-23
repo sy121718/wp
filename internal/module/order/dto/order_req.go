@@ -76,11 +76,32 @@ type ListOrderReq struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 
-	CreatedVia        string  `form:"createdVia"`
-	FulfillmentStatus string  `form:"fulfillmentStatus"`
-	Offset            int     `form:"offset"`
-	Limit             int     `form:"limit"`
-	UserID            *uint64 `form:"-"`
+	CreatedVia        string `form:"createdVia"`
+	FulfillmentStatus string `form:"fulfillmentStatus"`
+	// From / To 是下单日区间（ISO 日期，含首尾）；空串表示不按时间筛。
+	From string `form:"from"`
+	To   string `form:"to"`
+	// SalesOnly 按已成交口径筛选（已付款 / 已发货 / 已完成）；显式 Status 优先。
+	SalesOnly bool    `form:"salesOnly"`
+	Offset    int     `form:"offset"`
+	Limit     int     `form:"limit"`
+	UserID    *uint64 `form:"-"`
+	// IDs 是页面的可见范围过滤，只由服务端填充；不从查询串或 JSON 注入。
+	IDs []uint64 `form:"-" json:"-"`
+}
+
+// OrderAssignFormReq 是订单分配表单：管理员与角色都可多选。
+type OrderAssignFormReq struct {
+	ProjectID string   `form:"projectId"`
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
+}
+
+// OrderAssignQuery 是分配抽屉的查询。
+type OrderAssignQuery struct {
+	ProjectID string `form:"projectId"`
+	OrderID   string `form:"orderId"`
 }
 
 type GetOrderReq struct {
@@ -180,6 +201,16 @@ type CouponListReq struct {
 	Status string `form:"status" json:"status"`
 	Offset int    `form:"offset" json:"offset"`
 	Limit  int    `form:"limit" json:"limit"`
+	// IDs 是页面可见范围过滤，只由服务端填充。
+	IDs []uint64 `form:"-" json:"-"`
+}
+
+// CouponAssignFormReq 是优惠码分配表单：管理员与角色都可多选。
+type CouponAssignFormReq struct {
+	ProjectID string   `form:"projectId"`
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
 }
 
 type CouponValidateReq struct {

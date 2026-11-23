@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) ListActionTargetReferences(ctx context.Context, projectID, targetKind, targetID string) ([]source.ActionTargetReference, error) {
-	rows, err := s.m.List(ctx, projectID, "")
+	rows, err := s.m.List(ctx, projectID, "", nil)
 	if err != nil {
 		return nil, err
 	}

@@ -65,8 +65,6 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 		// 体检入口已改 HTMX 写基座：旧 data-write="custom"/data-write-url 等执行器属性已退役。
 		`data-write`, `hx-post="/api/publication/seo-audit"`,
 		`hx-target="find [data-seo-audit-result]"`, "data-seo-audit-action",
-		"来源统计当前不可用",
-		"sitemap / feed 实时状态当前不可用", "外部搜索平台数据当前不可用",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q，响应：%s", want, body)

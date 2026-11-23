@@ -35,11 +35,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.customers.heading", "客户管理") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.customers.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.customers.hint.who.lead", "这里的「客户」是") }}<strong>{{ t("admin.customers.hint.who.strong", "站点访客账号") }}</strong>{{ t("admin.customers.hint.who.tail", "：在前台注册、下单或订阅的人。它与后台管理员账号是两套完全独立的东西（不同的表、不同的登录入口）—— 在这里停用任何账号，都不会影响任何后台账号。") }}<br><br><strong>{{ t("admin.customers.hint.disable.strong", "「停用」和「锁定」不是一回事") }}</strong>{{ t("admin.customers.hint.disable.mid", "：停用是管理动作，账号从此登不上去，需要你在这里重新启用；锁定是连续输错密码触发的") }}<strong>{{ t("admin.customers.hint.disable.strong_temp", "临时") }}</strong>{{ t("admin.customers.hint.disable.tail", "状态，到时间会自己解除。客户只是多输错了几次密码时，点「解除锁定」就够了，不必停用他。") }}<br><br>{{ t("admin.customers.hint.unverified.lead", "邮箱") }}<strong>{{ t("admin.customers.hint.unverified.strong", "未验证") }}</strong>{{ t("admin.customers.hint.unverified.tail", "的账号本来就登不上去（客户还没点验证邮件里的链接）—— 那属于正常流程，不是需要处理的问题。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
     </header>
 
@@ -72,37 +68,27 @@
                    计数为 0 的徽章照样可点：点进去看到空态是合理预期，禁用反而像坏了。 *}
                 {{yield customerFilterTab(tab=tab)}}
                 {{end}}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.customers.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.customers.filter.hint.lead", "计数回答的是「一共有多少账号、各是什么状态」，") }}<strong>{{ t("admin.customers.filter.hint.strong", "不受下面的筛选影响") }}</strong>{{ t("admin.customers.filter.hint.tail", "；列表则按筛选条件显示。") }}<br><br>{{ t("admin.customers.filter.hint.inclusive.lead", "注册时间的结束日期") }}<strong>{{ t("admin.customers.filter.hint.inclusive.strong", "包含当天") }}</strong>{{ t("admin.customers.filter.hint.inclusive.tail", "（填 9 月 30 日，当天注册的客户也在结果里）。") }}<br><br>{{ t("admin.customers.filter.hint.clickable", "上面的徽章本身就是筛选：点一下就按那个口径筛一遍，可以叠加（叠加时会有多个徽章同时高亮），点「全部」回到不按状态 / 邮箱 / 锁定筛。") }}<br><br>{{ t("admin.customers.footer.lead", "筛选条件在翻页时保留。停用 / 解除锁定按钮只对有权限的账号显示（权限点：停用启用") }} <code>user:customer_status</code>{{ t("admin.customers.footer.mid", "、解除锁定") }} <code>user:customer_unlock</code>{{ t("admin.customers.footer.tail", "）。") }}</span>
-                </span>
-            </div>
+                            </div>
             <form method="get" action="/admin/customers" class="filter-fields">
                 <div class="filter-field">
                     <label for="customers-filter-keyword">{{ t("admin.common.field.keyword", "关键词") }}</label>
                     <input type="text" class="form-input filter-search" id="customers-filter-keyword" name="keyword" value="{{fKeyword}}"
                            placeholder="{{ t("admin.customers.ph.keyword_short", "邮箱 / 用户名 / 昵称 / 展示名") }}" autocomplete="off">
                 </div>
-                {* 状态 / 邮箱 / 锁定三个维度由上方徽章筛选，这里不再放下拉（同一维度只给一种控件）。
-                   但取值要用隐藏域带过这个 GET 表单 —— GET 提交会替换整个查询串，
-                   不带就变成了「点一下筛选，徽章选的维度悄悄丢了」。 *}
+                {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
-                {* 消费分段：问的是「这个人下过什么单」，口径在订单模块 ——
-                   选中后服务端先把「谁在这段里」的 id 要回来，再筛客户行。
-                   「全部客户」这个空值必须是一个**显式选项**，与状态筛选的「全部」徽章同一条口径：
-                   没有这个选项时，用户无法把已经选好的分段取消掉（除非点重置，那会连关键词一起清）。
-                   时间窗口与下面的注册时间是**两个不同的窗口**（下单 vs 注册），所以另配一对日期框，
-                   不能合成一个 —— 「这周来的新客」与「这周注册的人」是两批人。 *}
                 <div class="filter-field">
                     <label for="customers-filter-segment">{{ t("admin.customers.field.segment", "消费分段") }}</label>
                     <select class="form-select" id="customers-filter-segment" name="segment">
                         <option value=""{{if fSegment == ""}} selected{{end}}>{{ t("admin.customers.segment.all", "全部客户") }}</option>
-                        <option value="new"{{if fSegment == "new"}} selected{{end}}>{{ t("admin.customers.segment.new", "新客（首次下单在这段时间）") }}</option>
-                        <option value="returning"{{if fSegment == "returning"}} selected{{end}}>{{ t("admin.customers.segment.returning", "回头客（首单在这段时间之前）") }}</option>
-                        <option value="repurchasing"{{if fSegment == "repurchasing"}} selected{{end}}>{{ t("admin.customers.segment.repurchasing", "复购（这段时间内 ≥2 单）") }}</option>
+                        <option value="new"{{if fSegment == "new"}} selected{{end}}>{{ t("admin.customers.segment.new", "新客") }}</option>
+                        <option value="returning"{{if fSegment == "returning"}} selected{{end}}>{{ t("admin.customers.segment.returning", "回头客") }}</option>
+                        <option value="repurchasing"{{if fSegment == "repurchasing"}} selected{{end}}>{{ t("admin.customers.segment.repurchasing", "复购客户") }}</option>
                     </select>
+                </div>
+                <div class="filter-field">
                     <label for="customers-filter-minOrders">{{ t("admin.customers.field.min_orders", "复购次数") }}</label>
                     <select class="form-select" id="customers-filter-minOrders" name="minOrders">
                         <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("admin.customers.minOrders.any", "不限次数") }}</option>
@@ -111,7 +97,8 @@
                         <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("admin.customers.minOrders.5", "下过 ≥5 单") }}</option>
                         <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("admin.customers.minOrders.10", "下过 ≥10 单") }}</option>
                     </select>
-                    <span class="text-mute text-sm">{{ t("admin.customers.minOrders.note", "下单次数只算所选时间段内的订单；不选时间就是本月。") }}</span>
+                </div>
+                <div class="filter-field">
                     <label for="customers-filter-rfm">{{ t("admin.customers.field.rfm", "RFM 分段") }}</label>
                     <select class="form-select" id="customers-filter-rfm" name="rfm">
                         <option value=""{{if fRfm == ""}} selected{{end}}>{{ t("admin.customers.rfm.all", "不限分段") }}</option>
@@ -119,7 +106,8 @@
                         <option value="potential"{{if fRfm == "potential"}} selected{{end}}>{{ t("admin.customers.rfm.potential", "潜力") }}</option>
                         <option value="low_value"{{if fRfm == "low_value"}} selected{{end}}>{{ t("admin.customers.rfm.low_value", "一般") }}</option>
                     </select>
-                    <span class="text-mute text-sm">{{ t("admin.customers.rfm.note", "分段按所选时间段内的 RFM 总分划分（≥12 高价值 / ≥8 潜力）；三项分数都是相对分，换个时间段会变。与上面的「消费分段」同时选时两个条件都要成立。") }}</span>
+                </div>
+                <div class="filter-field">
                     <label for="customers-filter-tier">{{ t("admin.customers.field.tier", "会员等级") }}</label>
                     <select class="form-select" id="customers-filter-tier" name="tier">
                         <option value=""{{if fTier == ""}} selected{{end}}>{{ t("admin.customers.tier.none", "不限等级") }}</option>
@@ -127,14 +115,9 @@
                         <option value="{{tier.ID}}"{{if fTier == tier.ID}} selected{{end}}>{{tier.Name}}</option>
                         {{end}}
                     </select>
-                    <span class="text-mute text-sm">{{ t("admin.customers.tier.note", "等级由会员模块按消费门槛自动评定（或后台手工指定）；与上面几个条件同时选时全部都要成立。") }}</span>
-                    <span class="text-mute text-sm">{{ t("admin.customers.segment.note", "不选时间就是本月；只统计已付款及以后的订单，游客单不计入。") }}</span>
                 </div>
-                {* 两组区间都走后台统一的时间筛选条（admin/partials/date_filter.html）：
-                   下单时间（segmentFrom/segmentTo）与注册时间（registeredFrom/registeredTo）。
-                   第二组传 showActions "0" —— 同一个表单只该有一个提交键，两个都能提交
-                   同一个表单时用户看不出该点哪个。 *}
                 <div class="filter-field">
+                    <span class="text-mute text-sm filter-axis-label">{{ t("admin.customers.field.order_window", "下单时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "seg",
@@ -146,6 +129,7 @@
                         "showActions", "0")}}
                 </div>
                 <div class="filter-field">
+                    <span class="text-mute text-sm filter-axis-label">{{ t("admin.customers.field.register_window", "注册时间") }}</span>
                     {{include "../partials/date_filter.html" map(
 
                         "idPrefix", "reg",
@@ -195,7 +179,7 @@
                 <thead>
                 <tr>
                     <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>
-                    <th>{{ t("admin.customers.col.customer", "客户") }}</th><th>{{ t("admin.customers.col.email", "邮箱") }}</th><th>{{ t("admin.customers.col.status", "状态") }}<span class="help"><button type="button" class="help-btn" aria-label="{{ t("admin.customers.help.label", "查看说明") }}" aria-expanded="false">?</button><span class="help-pop" role="tooltip">{{ t("admin.customers.status.help.pending", "待激活：客户还没完成邮箱验证，这类账号本来就登不上去 —— 验证完邮箱后状态会变成「正常」，那时再决定是否停用。") }}<br>{{ t("admin.customers.status.help.locked", "已锁定：因连续登录失败被临时锁定，到点会自动解除；确认是本人操作时点「解除锁定」，不必等。") }}<br>{{ t("admin.customers.status.help.failures", "失败次数未清零（状态仍是「正常」）：再失败几次就会进入锁定。") }}</span></span></th><th>{{ t("admin.customers.col.last_login", "最近登录") }}</th><th>{{ t("admin.customers.col.registered_at", "注册时间") }}</th><th class="col-actions">{{ t("admin.customers.col.actions", "操作") }}</th>
+                    <th>{{ t("admin.customers.col.customer", "客户") }}</th><th>{{ t("admin.customers.col.email", "邮箱") }}</th><th>{{ t("admin.customers.col.status", "状态") }}</th><th>{{ t("admin.customers.col.last_login", "最近登录") }}</th><th>{{ t("admin.customers.col.registered_at", "注册时间") }}</th><th class="col-actions">{{ t("admin.customers.col.actions", "操作") }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -206,10 +190,8 @@
         <div class="empty-state">
             {{if .FilterActive}}
             <p class="empty-title">{{ t("admin.customers.list.empty_filtered_heading", "该筛选条件下暂时没有账号") }}</p>
-            <p class="empty-desc">{{ t("admin.customers.list.empty_filtered_desc", "徽章上的数字是各口径的总数（不受筛选影响），点进来为空说明这个口径下确实没有账号。换个徽章，或点「重置」回到全部账号。") }}</p>
             {{else}}
             <p class="empty-title">{{ t("admin.customers.list.empty_heading", "还没有客户") }}</p>
-            <p class="empty-desc">{{ t("admin.customers.list.empty_desc", "客户是访客在站点上自己注册出来的，后台不能直接新建 —— 完成注册后会出现在这里。") }}</p>
             {{end}}
             {* 主行动只在真的带着筛选时才给：无筛选时「重置」指向本页自己（href == 当前 URL），
                点了 URL 与页面逐字不变 —— 那是死按钮，比没有按钮更让人怀疑页面坏了。

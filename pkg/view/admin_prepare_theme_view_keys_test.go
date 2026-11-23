@@ -18,7 +18,6 @@ import (
 
 type themeManageViewLike struct {
 	Title             string
-	Menu              string
 	SelectedProjectID string `view:"SelectedProject"`
 }
 
@@ -36,7 +35,7 @@ func TestViewMapRenamesTaggedFieldsForThemePages(t *testing.T) {
 	}{
 		{
 			name:     "主题管理页",
-			view:     &themeManageViewLike{Title: "主题管理", Menu: "themes", SelectedProjectID: "p2"},
+			view:     &themeManageViewLike{Title: "主题管理", SelectedProjectID: "p2"},
 			wantKeys: []string{"SelectedProject"},
 			goneKeys: []string{"SelectedProjectID"},
 		},

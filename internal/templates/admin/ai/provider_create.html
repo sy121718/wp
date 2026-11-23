@@ -30,7 +30,6 @@
 
         {* ===== tab1：内置预设提供商（provider_key / 协议 / 默认地址都由预设兜底） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-preset" aria-labelledby="ai-tab-preset">
-            <p class="form-hint">{{t("admin.ai.tab.presetHint", "从内置目录中选择 OpenAI、Anthropic、Kimi 等提供商，填入其 API 密钥即可使用。")}}</p>
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
@@ -44,7 +43,6 @@
                         <option value="{{o.Key}}">{{o.DisplayName}}（{{o.Key}}）</option>
                         {{end}}{{end}}
                     </select>
-                    <p class="form-hint">{{t("admin.ai.hint.preset", "标识决定「恢复默认模型」读哪份内置清单。默认地址与协议按该提供商的预设填入，可在下面改。")}}</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("admin.ai.field.apiKey", "API 密钥")}}</label>
@@ -80,7 +78,6 @@
 
         {* ===== tab2：自定义端点（没有任何预设可依据，字段全手填） ===== *}
         <div class="tab-panel" role="tabpanel" id="ai-panel-custom" aria-labelledby="ai-tab-custom" hidden>
-            <p class="form-hint">{{t("admin.ai.tab.customHint", "连接中转站、自部署服务或其他兼容 OpenAI / Anthropic 协议的接口，需填写 API 地址、协议和模型。")}}</p>
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
@@ -89,7 +86,6 @@
                 <div class="form-group">
                     <label class="form-label req">{{t("admin.ai.field.providerKey", "供应商标识")}}</label>
                     <input type="text" class="form-input" name="providerKey" placeholder="{{t("admin.ai.ph.providerKeyCustom", "如 acme-gateway")}}" required autocomplete="off">
-                    <p class="form-hint">{{t("admin.ai.hint.providerKeyCustom", "以小写字母开头的标识，在请求中唯一标识该提供商，并用于派生凭据名。保存后不可修改，也不参与「恢复默认模型」（自定义端点没有内置清单）。")}}</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label req">{{t("admin.ai.field.displayName", "显示名称")}}</label>

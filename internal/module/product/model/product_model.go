@@ -101,10 +101,6 @@ func (m *Model) VariantDB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&VariantEntity{})
 }
 
-func (m *Model) RatingDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&ProductRatingEntity{})
-}
-
 func (m *Model) CreateWithVariants(ctx context.Context, e *ProductEntity, variants []*VariantEntity) (err error) {
 
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
@@ -269,7 +265,7 @@ func (m *Model) SKUCodeExists(ctx context.Context, projectID, skuCode, excludeID
 	return exists, err
 }
 
-func (m *Model) List(ctx context.Context, projectID, keyword, status string, limit, offset int) (list []*ProductEntity, err error) {
+func (m *Model) List(ctx context.Context, projectID, keyword, status string, ids []string, limit, offset int) (list []*ProductEntity, err error) {
 
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ProductEntity{}).
@@ -278,19 +274,14 @@ func (m *Model) List(ctx context.Context, projectID, keyword, status string, lim
 		if status != "" {
 			q = q.Where("status = ?", status)
 		}
+		if ids != nil {
+			if len(ids) == 0 {
+				return nil
+			}
+			q = q.Where("id IN ?", ids)
+		}
 
 		return q.Order("sort ASC, create_time DESC, id ASC").Limit(limit).Offset(offset).Find(&list).Error
-	})
-	return list, err
-}
-
-func (m *Model) ListForVariantOptions(ctx context.Context, projectID string) (list []*ProductEntity, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-
-		return tx.WithContext(ctx).Model(&ProductEntity{}).
-			Select("id, name").
-			Order("sort ASC, create_time DESC, id ASC").
-			Find(&list).Error
 	})
 	return list, err
 }
@@ -453,29 +444,6 @@ func (m *Model) ListForCollection(ctx context.Context, f CollectionFilter, limit
 	return list, err
 }
 
-func (m *Model) ListForCollectionPageWithTotal(ctx context.Context, f CollectionFilter, limit, offset int) (list []*ProductEntity, total int64, err error) {
-	rows := make([]collectionPageRow, 0)
-	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := orderCollectionQuery(m.collectionQuery(tx, ctx, f), f.Order)
-		if limit > 0 {
-			q = q.Limit(limit).Offset(offset)
-		}
-
-		return q.Select(collectionSelectColumns + ", COUNT(*) OVER() AS total_count").Find(&rows).Error
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	list = make([]*ProductEntity, 0, len(rows))
-	for i := range rows {
-		list = append(list, &rows[i].ProductEntity)
-		if rows[i].TotalCount > total {
-			total = rows[i].TotalCount
-		}
-	}
-	return list, total, nil
-}
-
 type collectionPageRow struct {
 	ProductEntity
 	TotalCount int64 `gorm:"column:total_count"`
@@ -519,11 +487,17 @@ func literalKeywordPattern(keyword string) string {
 	return "%" + database.EscapeLikePattern(keyword) + "%"
 }
 
-func (m *Model) Count(ctx context.Context, projectID, keyword, status string) (n int64, err error) {
+func (m *Model) Count(ctx context.Context, projectID, keyword, status string, ids []string) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := productKeywordFilter(tx.WithContext(ctx).Model(&ProductEntity{}), keyword)
 		if status != "" {
 			q = q.Where("status = ?", status)
+		}
+		if ids != nil {
+			if len(ids) == 0 {
+				return nil
+			}
+			q = q.Where("id IN ?", ids)
 		}
 		return q.Count(&n).Error
 	})
@@ -724,15 +698,6 @@ func (m *Model) UpdateVariantCostTx(ctx context.Context, tx *gorm.DB, variantID 
 		return gorm.ErrRecordNotFound
 	}
 	return nil
-}
-
-func (m *Model) SaveVariants(ctx context.Context, updated, created []*VariantEntity) (err error) {
-	if len(updated) == 0 && len(created) == 0 {
-		return nil
-	}
-	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return m.SaveVariantsTx(tx, updated, created)
-	})
 }
 
 func (m *Model) SaveVariantsTx(tx *gorm.DB, updated, created []*VariantEntity) (err error) {

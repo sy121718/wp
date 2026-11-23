@@ -17,7 +17,7 @@ func (s *Service) ListVariantOptions(ctx context.Context, req *productdto.ListVa
 	if perr != nil {
 		return nil, perr
 	}
-	products, lerr := s.m.List(ctx, projectID, strings.TrimSpace(req.Keyword), "", maxPageSize, 0)
+	products, lerr := s.m.List(ctx, projectID, strings.TrimSpace(req.Keyword), "", nil, maxPageSize, 0)
 	if lerr != nil {
 		return nil, lerr
 	}

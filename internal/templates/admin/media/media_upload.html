@@ -1,0 +1,30 @@
+{* admin/media/media_upload.html — 媒体上传：上传是独立动作，不与浏览列表混在同一屏。
+   上传由媒体脚本处理 multipart，完成后回到列表。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.media.action.upload", "上传文件")}}{{end}}
+{{block topbarTitle()}}{{t("admin.media.heading", "媒体库")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.media.action.upload", "上传文件"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/media">{{t("admin.media.heading", "媒体库")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <div class="wb-media-drop" id="ml-drop" role="button" tabindex="0">{{t("admin.media.upload.drop_hint", "拖拽文件到此处，或点击选择")}}</div>
+        <input type="file" id="ml-file-input" multiple hidden>
+        <div class="media-upload-list" id="ml-upload-list"></div>
+        <div class="media-upload-actions">
+            <label for="ml-upload-category">{{t("admin.media.upload.category_label", "归类到分类：")}}</label>
+            <select id="ml-upload-category" class="form-select media-select"></select>
+        </div>
+    </section>
+</div>
+<link rel="stylesheet" href="/static/css/media-lib.css">
+<script src="/static/js/media-lib.js?v={{.jsVer}}"></script>
+<script src="/static/js/ui/media_upload.js?v={{.jsVer}}"></script>
+{{end}}

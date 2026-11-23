@@ -28,6 +28,12 @@ import (
 // MediaPageTemplate 是媒体库后台页的模板。
 const MediaPageTemplate = "admin/media/media"
 
+// MediaUploadPageTemplate 是上传页模板。
+const MediaUploadPageTemplate = "admin/media/media_upload"
+
+// MediaEditPageTemplate 是附件编辑页模板。
+const MediaEditPageTemplate = "admin/media/media_edit"
+
 // Handle 是媒体数据接口的控制器集合。
 type Handle struct {
 	svc mediacontract.MediaService
@@ -44,6 +50,75 @@ func MediaPage(c *gin.Context) {
 		Title: mediaenums.Heading,
 		JSVer: mediaLibJsVer(),
 	})
+}
+
+// MediaUploadPage 渲染上传页：上传是独立动作，不与浏览列表混在同一屏。
+func MediaUploadPage(c *gin.Context) {
+	pageview.RenderPage(c, MediaUploadPageTemplate, &mediadto.MediaPageResp{
+		Title: mediaenums.Heading,
+		JSVer: mediaLibJsVer(),
+	})
+}
+
+// MediaEditPage 渲染单个附件的编辑页：只读事实 + 一个保存表单。
+func (h *Handle) MediaEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[mediadto.MediaEditQuery](c)
+	if err != nil || req.ID == 0 {
+		pageview.FailParam(c, "media")
+		return
+	}
+	att, derr := h.svc.Detail(c.Request.Context(), &mediadto.DetailReq{ID: req.ID})
+	if derr != nil {
+		pageview.FailScene(c, "media", derr)
+		return
+	}
+	tree, terr := h.svc.CategoryTree(c.Request.Context())
+	if terr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, "media", terr)
+		return
+	}
+	extra := mediadto.ParseExtraInfo(att.ExtraInfo)
+	view := &mediadto.MediaEditPageResp{
+		Title: mediaenums.Heading, ID: att.ID, FileName: att.FileName, FileType: att.FileType,
+		MimeType: att.MimeType, FileSize: att.FileSize, URL: att.URL,
+		CreateTime: att.CreateTime,
+		Alt:        extra.Alt, Caption: extra.Title, Description: extra.Description,
+		Categories: mediaCategoryOptions(tree, 0),
+	}
+	if att.CategoryID != nil {
+		view.CategoryID = *att.CategoryID
+	}
+	pageview.RenderPage(c, MediaEditPageTemplate, view)
+}
+
+// mediaCategoryOptions 把分类树摊平成下拉项，层级作为事实交给模板。
+func mediaCategoryOptions(nodes []mediadto.CategoryTreeNode, depth int) []mediadto.MediaCategoryOption {
+	out := make([]mediadto.MediaCategoryOption, 0, len(nodes))
+	for _, n := range nodes {
+		out = append(out, mediadto.MediaCategoryOption{ID: n.ID, Name: n.CategoryName, Depth: depth})
+		out = append(out, mediaCategoryOptions(n.Children, depth+1)...)
+	}
+	return out
+}
+
+// MediaEditSave 是媒体编辑页的标准表单写：只改名称 / 分类 / 文案字段。
+func (h *Handle) MediaEditSave(c *gin.Context) {
+	form, err := binding.ParseForm[mediadto.MediaEditForm](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "media", mediaenums.Err(mediaenums.MsgBadRequest))
+		return
+	}
+	fileName := strings.TrimSpace(form.FileName)
+	categoryID := form.CategoryID
+	alt, title, description := form.Alt, form.Title, form.Description
+	if uerr := h.svc.UpdateAttachment(c.Request.Context(), &mediadto.AttachmentUpdateReq{
+		ID: form.ID, FileName: &fileName, CategoryID: &categoryID,
+		Alt: &alt, Title: &title, Description: &description,
+	}); uerr != nil {
+		pageview.FailScene(c, "media", uerr)
+		return
+	}
+	pageview.Success(c)
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。

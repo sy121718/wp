@@ -523,12 +523,22 @@ func TestSourceAdminPage(t *testing.T) {
 	for _, want := range []string{
 		"货源管理", "集团内采购中心", "外部供应商甲", "GROUP_CO", "EXT_A",
 		"内部（集团内 / 自家工厂）", "外部供应商", "关联方",
-		"关联方报表区分（类型 × 关联方）", "新建货源", "对接配置",
+		"关联方报表区分（类型 × 关联方）", "新建货源",
 		`name="csrf_token"`, "12.50",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("货源页缺少 %q", want)
 		}
+	}
+
+	newPage := httptestGet(engine, "/admin/inventory/sources/new?project="+f.projectID)
+	if newPage.Code != http.StatusOK || !strings.Contains(newPage.Body.String(), "对接配置") {
+		t.Fatalf("货源新建页应渲染对接配置字段：%d", newPage.Code)
+	}
+	editPage := httptestGet(engine, "/admin/inventory/sources/edit?project="+f.projectID+"&id="+internal.ID)
+	if editPage.Code != http.StatusOK || !strings.Contains(editPage.Body.String(), "对接配置") ||
+		!strings.Contains(editPage.Body.String(), "集团内采购中心") {
+		t.Fatalf("货源编辑页应带出当前货源与对接配置：%d", editPage.Code)
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/sources?project="+f.projectID+"&relatedParty=true")
@@ -687,9 +697,9 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	}
 
 	// 104 把库存权限从 10 收到 6 之后，采购域 727 等迁移又往同一模块追加了
-	// purchase_* / reason_* / transfer_* 等权限点；现行目录口径是 38。
-	if n != 38 {
-		t.Fatalf("inventory 模块应有 38 个权限点（104 收敛后的 6 个 + 采购/调拨/原因等后续迁移），实际 %d", n)
+	// purchase_* / reason_* / transfer_* 等权限点；现行目录口径是 39（新增采购分配 / 我的采购）。
+	if n != 39 {
+		t.Fatalf("inventory 模块应有 39 个权限点（104 收敛后的 6 个 + 采购/调拨/原因等后续迁移），实际 %d", n)
 	}
 	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '货源管理' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
@@ -741,6 +751,8 @@ func newSourcePageEngine(t *testing.T) (*gin.Engine, *purchaseFixture) {
 	})
 	handle := purchasehttp.NewSourcePageHandle(f.purchase, f.projects)
 	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)
+	engine.GET("/admin/inventory/sources/new", pageview.Slot(purchasehttp.SourceNewPageTemplate, pageview.RenderPage), handle.SourceNewPage)
+	engine.GET("/admin/inventory/sources/edit", pageview.Slot(purchasehttp.SourceEditPageTemplate, pageview.RenderPage), handle.SourceEditPage)
 	engine.POST("/admin/inventory/sources/create", pageview.HTMLFragment, handle.SourceCreate)
 	engine.POST("/admin/inventory/sources/update", pageview.HTMLFragment, handle.SourceUpdate)
 	engine.POST("/admin/inventory/sources/delete", pageview.HTMLFragment, handle.SourceDelete)

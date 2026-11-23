@@ -3,7 +3,6 @@ package workbenchdto
 // DashboardPageResp 是概览页的渲染数据。
 type DashboardPageResp struct {
 	Title string `view:"title"`
-	Menu  string
 
 	Overview any
 }

@@ -16,7 +16,6 @@ import (
 func TestBuildConditionBindsArguments(t *testing.T) {
 	t.Parallel()
 
-	user := &UserContext{DeptID: 12}
 	tests := []struct {
 		name      string
 		condition Condition
@@ -30,12 +29,11 @@ func TestBuildConditionBindsArguments(t *testing.T) {
 		{name: "区间", condition: Condition{Field: "id", Op: "BETWEEN", Value: "10,20"}, query: `"id" BETWEEN ? AND ?`, args: []any{"10", "20"}},
 		{name: "模糊匹配", condition: Condition{Field: "username", Op: "LIKE", Value: "%admin%"}, query: `"username" LIKE ?`, args: []any{"%admin%"}},
 		{name: "排除模糊匹配", condition: Condition{Field: "username", Op: "NOT_LIKE", Value: "%test%"}, query: `"username" NOT LIKE ?`, args: []any{"%test%"}},
-		{name: "当前部门", condition: Condition{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"}, query: `"dept_id" = ?`, args: []any{uint64(12)}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			actual, ok := buildCondition(tt.condition, user, "postgres")
+			actual, ok := buildCondition(tt.condition, "postgres")
 			if !ok {
 				t.Fatal("条件应当构建成功")
 			}
@@ -53,7 +51,6 @@ func TestBuildConditionQuotesFieldByDialect(t *testing.T) {
 	t.Parallel()
 
 	condition := Condition{Field: "status", Op: "EQ", Value: "1"}
-	user := &UserContext{}
 
 	for dialect, want := range map[string]string{
 		"postgres":  `"status" = ?`,
@@ -61,7 +58,7 @@ func TestBuildConditionQuotesFieldByDialect(t *testing.T) {
 		"sqlserver": `"status" = ?`,
 		"mysql":     "`status` = ?",
 	} {
-		actual, ok := buildCondition(condition, user, dialect)
+		actual, ok := buildCondition(condition, dialect)
 		if !ok {
 			t.Fatalf("方言 %s 条件应当构建成功", dialect)
 		}
@@ -71,75 +68,9 @@ func TestBuildConditionQuotesFieldByDialect(t *testing.T) {
 	}
 }
 
-func TestBuildConditionDeptScopeExactMatch(t *testing.T) {
-	t.Parallel()
-
-	user := &UserContext{DeptID: 1}
-	condition := Condition{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF_AND_CHILDREN"}
-
-	pg, ok := buildCondition(condition, user, "postgres")
-	if !ok {
-		t.Fatal("postgres 部门范围条件应当构建成功")
-	}
-	wantPG := `"dept_id" IN (SELECT "id" FROM sys_dept WHERE (',' || "ancestors" || ',') LIKE ('%,' || ? || ',%') OR "id" = ?)`
-	if pg.Query != wantPG {
-		t.Fatalf("postgres 整段匹配 SQL 不一致：got %q, want %q", pg.Query, wantPG)
-	}
-	if !reflect.DeepEqual(pg.Args, []any{"1", uint64(1)}) {
-		t.Fatalf("postgres 参数不一致：got %#v, want [\"1\" uint64(1)]", pg.Args)
-	}
-
-	my, ok := buildCondition(condition, user, "mysql")
-	if !ok {
-		t.Fatal("mysql 部门范围条件应当构建成功")
-	}
-	wantMy := "`dept_id` IN (SELECT `id` FROM sys_dept WHERE CONCAT(',', `ancestors`, ',') LIKE CONCAT('%,', ?, ',%') OR `id` = ?)"
-	if my.Query != wantMy {
-		t.Fatalf("mysql 整段匹配 SQL 不一致：got %q, want %q", my.Query, wantMy)
-	}
-	if !reflect.DeepEqual(my.Args, []any{"1", uint64(1)}) {
-		t.Fatalf("mysql 参数不一致：got %#v, want [\"1\" uint64(1)]", my.Args)
-	}
-}
-
-func TestDeptScopeAncestorsMatchSemantics(t *testing.T) {
-	t.Parallel()
-
-	db, err := openTestDBLive()
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用，跳过部门范围语义测试：%v", err)
-	}
-
-	tests := []struct {
-		ancestors string
-		deptID    string
-		want      bool
-		note      string
-	}{
-		{ancestors: "0,14", deptID: "1", want: false, note: "部门 1 不匹配部门 14"},
-		{ancestors: "0,41", deptID: "1", want: false, note: "部门 1 不匹配部门 41"},
-		{ancestors: "0,14,41", deptID: "1", want: false, note: "部门 1 不匹配 41 的子部门（旧实现误判）"},
-		{ancestors: "0,1", deptID: "1", want: true, note: "匹配部门 1 的直接子部门"},
-		{ancestors: "0,1,14", deptID: "1", want: true, note: "匹配部门 1 的孙子部门"},
-		{ancestors: "0,1,141", deptID: "1", want: true, note: "匹配祖先链中含部门 1 的更深层级"},
-		{ancestors: "0,1", deptID: "14", want: false, note: "部门 14 不匹配部门 1 的祖先链"},
-	}
-	for _, tt := range tests {
-		var matched bool
-		if err := db.Raw(`SELECT (',' || ? || ',') LIKE ('%,' || ? || ',%')`, tt.ancestors, tt.deptID).
-			Scan(&matched).Error; err != nil {
-			t.Fatalf("语义查询执行失败：%v", err)
-		}
-		if matched != tt.want {
-			t.Fatalf("%s：ancestors=%q deptID=%q 期望 %v 实际 %v", tt.note, tt.ancestors, tt.deptID, tt.want, matched)
-		}
-	}
-}
-
 func TestBuildConditionRejectsInvalidValues(t *testing.T) {
 	t.Parallel()
 
-	user := &UserContext{}
 	invalid := []Condition{
 		{Field: "status;DROP TABLE sys_admin", Op: "EQ", Value: "1"},
 		{Field: "status", Op: "UNKNOWN", Value: "1"},
@@ -147,7 +78,7 @@ func TestBuildConditionRejectsInvalidValues(t *testing.T) {
 		{Field: "id", Op: "BETWEEN", Value: "10"},
 	}
 	for _, condition := range invalid {
-		if _, ok := buildCondition(condition, user, "postgres"); ok {
+		if _, ok := buildCondition(condition, "postgres"); ok {
 			t.Fatalf("非法条件不应构建成功：%+v", condition)
 		}
 	}
@@ -162,7 +93,7 @@ func TestBuildConditionsPreservesArgumentOrder(t *testing.T) {
 			{Field: "status", Op: "EQ", Value: "1"},
 			{Field: "username", Op: "LIKE", Value: "%admin%"},
 		},
-	}, &UserContext{}, "postgres")
+	}, "postgres")
 	if !ok {
 		t.Fatal("条件组应当构建成功")
 	}
@@ -189,7 +120,7 @@ func TestMergeRulesIntersectsRowsAndUnionsOmitFields(t *testing.T) {
 			OmitFields: []string{"phone", "username"},
 			ConditionGroups: []ConditionGroup{{
 				Logic:      "AND",
-				Conditions: []Condition{{Field: "dept_id", Op: "EQ", Value: "10"}},
+				Conditions: []Condition{{Field: "username", Op: "EQ", Value: "admin"}},
 			}},
 		},
 	})
@@ -209,10 +140,6 @@ type testRuleProvider struct {
 
 func openTestDB() (*gorm.DB, error) {
 	return gorm.Open(postgres.Open(testDSN()), &gorm.Config{DryRun: true})
-}
-
-func openTestDBLive() (*gorm.DB, error) {
-	return gorm.Open(postgres.Open(testDSN()))
 }
 
 func testDSN() string {

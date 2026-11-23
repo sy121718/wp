@@ -15,11 +15,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.system.title", "系统设置") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.system.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip"><strong>{{ t("admin.system.help.title", "这一页管什么") }}</strong>{{ t("admin.system.help.global", "这里改的是**全局默认值**：站点没有自己的工程级设置时才会用到。") }}<br>{{ t("admin.system.help.trade", "货币由后台全局限定为单值，影响新订单与展示（含 SEO 结构化数据）；前台用户改的是地区，不是货币。改币种只改标签、不换算金额 —— 改它等于声明本站商品定价本来就是该币种。") }}<br>{{ t("admin.system.help.shortcode", "语言短码覆盖表（lang_url_codes）属于专家项，不在本页编辑，保存时原样保留。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
     </header>
 
@@ -46,7 +42,6 @@
                     <option value="{{o.Code}}"{{if o.Code == .I18N.Data["default_lang"]}} selected{{end}}>{{o.Label}}</option>
                     {{end}}
                 </select>
-                <p class="form-hint">{{ t("admin.system.hint.default_lang", "站点默认语言：进产物字节（<html lang>、hreflang 的 x-default）。改后需重建页面才反映到访问面。") }}</p>
             </div>
             <div class="form-field">
                 <label for="lang-url-mode">{{ t("admin.system.field.site_lang_url_mode", "语言 URL 方案") }}</label>
@@ -55,7 +50,6 @@
                     <option value="{{m}}"{{if m == .I18N.Data["site_lang_url_mode"]}} selected{{end}}>{{m}}</option>
                     {{end}}
                 </select>
-                <p class="form-hint">{{ t("admin.system.hint.site_lang_url_mode", "default_plain：默认语言不带前缀；all_prefix：所有语言都带前缀；off：不做语言 URL 分离。工程可在站点设置里覆盖。") }}</p>
             </div>
         </div>
 
@@ -78,7 +72,6 @@
                 </select>
             </div>
         </div>
-        <p class="form-hint">{{ t("admin.system.hint.trade", "默认国家与默认货币是全局默认 + 兜底（工程级覆盖走站点设置页）。货币由后台全局限定为单值：它影响新订单的币种标签与页面展示（含 SEO 结构化数据）；前台用户只能改自己的地区（国家 / 省），没有货币选择器。已下单的订单保留当时的币种快照。注意：改币种只改标签，不换算金额 —— 它等于声明本站商品定价本来就是该币种；若商品价格按人民币填，改成美元后显示的是同样的数字（如 ¥19.90 显示为 $19.90），不是换算后的价格。") }}</p>
 
         <div class="form-actions">
             <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("admin.system.submit", "保存") }}</button>

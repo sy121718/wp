@@ -26,9 +26,9 @@ func dataruleTestSnapshot() *dataruleSnapshot {
 				assignments: []dataruleAssignment{
 					{ruleID: 1, targetType: adminmodel.AssignmentTargetTypeUser, targetID: 100},
 					{ruleID: 2, targetType: adminmodel.AssignmentTargetTypeRole, targetID: 7},
-					{ruleID: 3, targetType: adminmodel.AssignmentTargetTypeDept, targetID: 10, targetScope: adminmodel.AssignmentTargetScopeSelf},
-					{ruleID: 4, targetType: adminmodel.AssignmentTargetTypeDept, targetID: 5, targetScope: adminmodel.AssignmentTargetScopeSelfAndChildren},
-					{ruleID: 5, targetType: adminmodel.AssignmentTargetTypeDept, targetID: 10, targetScope: adminmodel.AssignmentTargetScopeSelfAndChildren},
+					{ruleID: 3, targetType: adminmodel.AssignmentTargetTypeRole, targetID: 7},
+					{ruleID: 4, targetType: adminmodel.AssignmentTargetTypeRole, targetID: 7},
+					{ruleID: 5, targetType: adminmodel.AssignmentTargetTypeRole, targetID: 7},
 				},
 			},
 			"ADMIN": {
@@ -38,9 +38,7 @@ func dataruleTestSnapshot() *dataruleSnapshot {
 				},
 			},
 		},
-		roleIDs:       map[string]uint64{"editor": 7, "viewer": 8},
-		deptAncestors: map[uint64][]uint64{10: {5}, 20: {5, 10}},
-		deptSubtrees:  map[uint64][]uint64{5: {5, 10, 20}, 10: {10, 20}, 20: {20}},
+		roleIDs: map[string]uint64{"editor": 7, "viewer": 8},
 	}
 }
 
@@ -69,28 +67,18 @@ func TestMatchAssignmentRuleIDsEquivalentToLegacySQL(t *testing.T) {
 			want: []uint64{1},
 		},
 		{
-			name: "用户+角色+本部门+上级部门四条谓词同时命中", domain: "ORDER",
-			user: &datarule.UserContext{UserID: 100, DeptID: 10, Roles: []string{"editor"}},
+			name: "用户与角色同时命中", domain: "ORDER",
+			user: &datarule.UserContext{UserID: 100, Roles: []string{"editor"}},
 			want: []uint64{1, 2, 3, 4, 5},
 		},
 		{
-			name: "本部门 scope=SELF 与 SELF_AND_CHILDREN 都命中，上级部门仅 scope=SELF_AND_CHILDREN 命中", domain: "ORDER",
-			user: &datarule.UserContext{UserID: 1, DeptID: 10},
-			want: []uint64{3, 4, 5},
-		},
-		{
-			name: "子部门命中上级部门的 SELF_AND_CHILDREN，不命中其 scope=SELF", domain: "ORDER",
-			user: &datarule.UserContext{UserID: 1, DeptID: 20},
-			want: []uint64{4, 5},
+			name: "仅角色命中", domain: "ORDER",
+			user: &datarule.UserContext{UserID: 1, Roles: []string{"editor"}},
+			want: []uint64{2, 3, 4, 5},
 		},
 		{
 			name: "角色不在快照里（未启用或不存在）不命中", domain: "ORDER",
 			user: &datarule.UserContext{UserID: 1, Roles: []string{"viewer"}},
-			want: nil,
-		},
-		{
-			name: "部门不在快照里（无祖先链）只有本部门谓词参与", domain: "ORDER",
-			user: &datarule.UserContext{UserID: 1, DeptID: 999},
 			want: nil,
 		},
 		{
@@ -109,9 +97,7 @@ func TestMatchAssignmentRuleIDsEquivalentToLegacySQL(t *testing.T) {
 					roleIDs = append(roleIDs, id)
 				}
 			}
-			got := matchAssignmentRuleIDs(
-				domainRules.assignments, c.user.UserID, c.user.DeptID, roleIDs, snap.deptAncestors[c.user.DeptID],
-			)
+			got := matchAssignmentRuleIDs(domainRules.assignments, c.user.UserID, roleIDs)
 			if !sameIDSet(got, c.want) {
 				t.Fatalf("命中规则集合不符：got %v, want %v", got, c.want)
 			}
@@ -125,7 +111,7 @@ func TestGetRulesReadsSnapshotOnly(t *testing.T) {
 	svc := newDataRuleTestService(dataruleTestSnapshot())
 	ctx := context.Background()
 
-	rules, err := svc.GetRules(ctx, &datarule.UserContext{UserID: 100, DeptID: 10, Roles: []string{"editor"}}, "ORDER")
+	rules, err := svc.GetRules(ctx, &datarule.UserContext{UserID: 100, Roles: []string{"editor"}}, "ORDER")
 	if err != nil {
 		t.Fatalf("期望成功，实际报错: %v", err)
 	}
@@ -193,7 +179,7 @@ func TestConcurrentFirstUseLoadsOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			rules, err := svc.GetRules(context.Background(), &datarule.UserContext{UserID: 100, DeptID: 10, Roles: []string{"editor"}}, "ORDER")
+			rules, err := svc.GetRules(context.Background(), &datarule.UserContext{UserID: 100, Roles: []string{"editor"}}, "ORDER")
 			if err != nil {
 				errCh <- err
 				return
@@ -287,7 +273,7 @@ func TestSnapshotConcurrentReadAndReload(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	user := &datarule.UserContext{UserID: 100, DeptID: 10, Roles: []string{"editor"}}
+	user := &datarule.UserContext{UserID: 100, Roles: []string{"editor"}}
 
 	const (
 		readers   = 4

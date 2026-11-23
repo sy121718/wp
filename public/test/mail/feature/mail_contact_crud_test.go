@@ -719,10 +719,8 @@ func TestMailContactCrudPageRendersEntryPoints(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`data-drawer-open="#tpl-contact-save"`,
-		`id="tpl-contact-save"`,
-		`id="tpl-contact-save-`,
-		`hx-post="/api/mail/contact/save"`,
+		`href="/admin/mail/contacts/new"`,
+		`href="/admin/mail/contacts/import"`,
 		`hx-post="/api/mail/contact/delete"`,
 		`hx-post="/api/mail/contact/tag"`,
 		`data-write-status`,
@@ -762,18 +760,14 @@ func TestMailContactCrudPageEmptyStateOffersBothEntries(t *testing.T) {
 		t.Fatalf("空库页面状态码 %d，正文前 300 字：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "新建一位联系人手工加一条") {
-		t.Fatalf("空态文案未同时指向新建与导入；前 600 字：\n%s", firstN(body, 600))
+	if !strings.Contains(body, "还没有联系人") {
+		t.Fatalf("空态标题缺失；前 600 字：\n%s", firstN(body, 600))
 	}
-	if !strings.Contains(body, `href="/admin/mail/contacts/import-sheet"`) &&
-		!strings.Contains(body, `data-drawer-open="#tpl-contact-import"`) {
+	if !strings.Contains(body, `href="/admin/mail/contacts/import"`) {
 		t.Fatal("空态应给出导入入口")
 	}
-	if !strings.Contains(body, `data-drawer-open="#tpl-contact-save"`) {
+	if !strings.Contains(body, `href="/admin/mail/contacts/new"`) {
 		t.Fatal("空态应给出新建入口")
-	}
-	if !strings.Contains(body, `id="tpl-contact-save"`) {
-		t.Fatal("空态下新建抽屉本体也应渲染（否则入口点了没反应）")
 	}
 }
 

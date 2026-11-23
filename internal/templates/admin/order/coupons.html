@@ -22,6 +22,7 @@
 
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
+{{base := "/admin/coupons"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{coupons := .Coupons}}
 {{listQuery := .ListQuery}}
 {{unlimited := t("admin.coupons.list.footer.strong_unlimited", "不限")}}
@@ -32,15 +33,11 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{t("admin.coupons.heading", "优惠码管理")}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.coupons.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.coupons.hint.anatomy.lead", "一张券有")}}<strong>{{t("admin.coupons.hint.anatomy.strong_discount", "折扣口径")}}</strong>{{t("admin.coupons.hint.anatomy.mid", "（按比例 / 固定金额）、")}}<strong>{{t("admin.coupons.hint.anatomy.strong_min", "使用门槛")}}</strong>{{t("admin.coupons.hint.anatomy.mid2", "、")}}<strong>{{t("admin.coupons.hint.anatomy.strong_max_uses", "总次数上限")}}</strong>{{t("admin.coupons.hint.anatomy.mid3", "与")}}<strong>{{t("admin.coupons.hint.anatomy.strong_per_user", "每人限次")}}</strong>{{t("admin.coupons.hint.anatomy.mid4", "、")}}<strong>{{t("admin.coupons.hint.anatomy.strong_window", "生效时间窗")}}</strong>{{t("admin.coupons.hint.anatomy.mid5", "与启停状态。金额一律以")}}<strong>{{t("admin.coupons.unit.cent", "分")}}</strong>{{t("admin.coupons.hint.anatomy.mid6", "存储，折扣力度按")}}<strong>{{t("admin.coupons.hint.anatomy.strong_percent", "百分比 1..100")}}</strong>{{t("admin.coupons.hint.anatomy.tail", "存，页面上看到的金额与状态文本都是服务端算好的，页面不做换算。")}}<br><br><strong>{{t("admin.coupons.hint.redeem.strong_in_txn", "核销发生在建单事务内部")}}</strong>{{t("admin.coupons.hint.redeem.mid", "：用券与写单同生共死，所以后台")}}<strong>{{t("admin.coupons.hint.redeem.strong_no_button", "没有、也不应该有「核销」按钮")}}</strong>{{t("admin.coupons.hint.redeem.tail", " —— 一个「先核销、后建单」的入口一定会被用出「券没了但没下单」。这里只有核销结果，没有手工核销的入口。")}}<br><br>{{t("admin.coupons.create.hint.lead", "券码提交后统一转成")}}<strong>{{t("admin.coupons.create.hint.strong_upper", "大写")}}</strong>{{t("admin.coupons.create.hint.mid", "并")}}<strong>{{t("admin.coupons.create.hint.strong_immutable", "不可再改")}}</strong>{{t("admin.coupons.create.hint.mid2", "（改码等于换一张券，历史核销记录里的码会指向一个查不到的值）—— 需要新码就新建一张，把旧的")}}<strong>{{t("admin.coupons.status.disabled", "停用")}}</strong>{{t("admin.coupons.create.hint.tail", "。")}}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         <div class="page-actions">
             {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/coupons">
+            <form class="page-context" method="get" action="{{base}}">
                 <label class="sr-only" for="coupons-project">{{t("admin.common.field.project", "站点工程")}}</label>
                 <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
@@ -66,14 +63,10 @@
     <section class="card list-card">
         <div class="card-header">
             <span class="card-title">{{t("admin.coupons.list.heading", "优惠码")}}{{if .Total > 0}}{{t("admin.coupons.list.total_lead", "（共 ")}}{{.Total}}{{t("admin.coupons.list.total_tail", " 张）")}}{{end}}</span>
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{t("admin.coupons.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{t("admin.coupons.list.footer.lead", "「已用 / 上限」里的")}}<strong>{{t("admin.coupons.list.footer.strong_unlimited", "不限")}}</strong>{{t("admin.coupons.list.footer.mid", "表示这张券没有总次数限制（上限填 0）；删除只允许在没有核销记录时进行 —— ")}}<strong>{{t("admin.coupons.list.footer.strong_disable", "有核销记录的券请改用停用")}}</strong>{{t("admin.coupons.list.footer.mid2", "，删了记录就指向一张查不到的券，对账时分不清是数据坏了还是券被删了。点某一行的「修改」会在右侧抽屉里打开这张券的表单，点「核销记录」在下方展开")}}<strong>{{t("admin.coupons.redemptions.heading", "核销记录")}}</strong>{{t("admin.coupons.list.footer.tail", "（同一页靠 couponId 参数展开，不跳走）。")}}</span>
-            </span>
-        </div>
+                    </div>
         {{if selectedProject}}
         <div class="filter-bar">
-            <form method="get" action="/admin/coupons" class="filter-fields">
+            <form method="get" action="{{base}}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="coupons-filter-status">{{t("admin.coupons.col.status", "状态")}}</label>
@@ -97,7 +90,7 @@
                 </div>
                 <div class="filter-actions">
                     <button type="submit" class="btn btn-sm">{{t("admin.coupons.filter.submit", "筛选")}}</button>
-                    <a class="btn btn-sm btn-ghost" href="/admin/coupons?project={{selectedProject}}">{{t("admin.coupons.filter.reset", "重置")}}</a>
+                    <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.reset", "重置")}}</a>
                 </div>
             </form>
         </div>
@@ -155,11 +148,10 @@
             {{if len(coupons) == 0}}
             <tr><td colspan="11" class="cell-wrap">
         {{if .LoadErr != ""}}
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"), "desc", t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。"))}}
+        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
         {{else}}
         <div class="empty-state">
             <p class="empty-title">{{if !selectedProject}}{{t("admin.coupons.list.empty_no_project", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("admin.coupons.list.empty_no_match_lead", "没有匹配「")}}{{.FilterKeyword}}{{t("admin.coupons.list.empty_no_match_tail", "」的优惠码")}}{{else if .FilterStatus}}{{t("admin.coupons.list.empty_by_status", "这个状态下没有优惠码")}}{{else}}{{t("admin.coupons.list.empty_project", "这个工程还没有优惠码")}}{{end}}</p>
-            <p class="empty-desc">{{if !selectedProject}}{{t("admin.coupons.no_project.lead", "优惠码是挂在工程下的，先去")}}{{t("admin.coupons.no_project.link", "页面管理")}}{{t("admin.coupons.no_project.tail", "建一个工程。")}}{{else}}{{t("admin.coupons.list.empty_desc", "建一张券后它会出现在这里；已经建过券时，检查一下筛选条件是不是过窄了。")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
                 <a class="btn btn-primary" href="/admin/pages">{{t("admin.coupons.no_project.link", "页面管理")}}</a>
@@ -168,7 +160,7 @@
                 <button type="button" class="btn btn-primary" data-drawer-open="#tpl-coupon-create" data-drawer-title="{{t("admin.coupons.create.submit", "新建优惠码")}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</button>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
-                <a class="btn btn-ghost" href="/admin/coupons?project={{selectedProject}}">{{t("admin.coupons.filter.clear", "清掉筛选")}}</a>
+                <a class="btn btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.clear", "清掉筛选")}}</a>
                 {{end}}
                 {{end}}
             </div>
@@ -197,13 +189,7 @@
                     {{if canUpdate}}
                     <button type="button" class="btn btn-sm" data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/coupons/edit-form?{{listQuery}}&id={{cp.ID}}" data-drawer-title="{{t("admin.coupons.detail.heading", "修改优惠码")}} {{cp.Code}}">{{t("admin.coupons.action.edit", "修改")}}</button>
                     {{end}}
-                    {{if .Expanded}}{{if cp.ID == .Expanded.ID}}
-                    <a class="btn btn-sm" href="/admin/coupons?{{listQuery}}">{{t("admin.coupons.action.collapse", "收起")}}</a>
-                    {{else}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/coupons?{{listQuery}}&couponId={{cp.ID}}">{{t("admin.coupons.action.redemptions", "核销记录")}}</a>
-                    {{end}}{{else}}
-                    <a class="btn btn-sm btn-ghost" href="/admin/coupons?{{listQuery}}&couponId={{cp.ID}}">{{t("admin.coupons.action.redemptions", "核销记录")}}</a>
-                    {{end}}
+                    <a class="btn btn-sm btn-ghost" href="/admin/coupons/detail?{{listQuery}}&id={{cp.ID}}">{{t("admin.coupons.action.redemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
                        服务端是整体更新，漏送的字段会被写成零值（把门槛悄悄清零）。
                        表单在表格外用 form="<id>" 关联，避免行内嵌套 form。 *}
@@ -219,42 +205,6 @@
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
-
-    {{if .Expanded}}
-    {* 编辑已进右侧抽屉，这里只剩核销记录这类只读信息。 *}
-    <section class="card card-body">
-        <h2>{{t("admin.coupons.redemptions.heading", "核销记录")}} <code>{{.Expanded.Code}}</code>
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{t("admin.coupons.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip"><strong>{{t("admin.coupons.redemptions.strong_in_txn", "核销发生在建单事务内")}}</strong>{{t("admin.coupons.redemptions.mid", "：用券与写单同生共死，所以这里只有结果、")}}<strong>{{t("admin.coupons.redemptions.strong_no_manual", "没有手工核销入口")}}</strong>{{t("admin.coupons.redemptions.tail", "。记录是券的凭据 —— 有核销记录的券不允许删除。")}}</span>
-            </span>
-        </h2>
-        {{if len(.Redemptions) == 0}}
-        <p class="hint">{{t("admin.coupons.redemptions.empty", "这张券还没有被核销过。")}}</p>
-        {{else}}
-        <p class="hint">{{t("admin.coupons.redemptions.total_lead", "共 ")}}{{.RedemptionTotal}}{{t("admin.coupons.redemptions.total_mid", " 条，下面列出最近 ")}}{{.RedemptionLimit}}{{t("admin.coupons.redemptions.total_tail", " 条。")}}</p>
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide coupons-page-table">
-            <thead>
-            <tr><th>{{t("admin.coupons.redemptions.col.time", "核销时间")}}</th><th>{{t("admin.coupons.redemptions.col.order_no", "订单号")}}</th><th>{{t("admin.coupons.redemptions.col.user", "核销人 userId")}}</th><th>{{t("admin.coupons.redemptions.col.discount", "抵扣金额")}}</th></tr>
-            </thead>
-            <tbody>
-            {{range _, rd := .Redemptions}}
-            <tr>
-                <td data-label="{{t("admin.coupons.redemptions.col.time", "核销时间")}}">{{dateTime(rd.CreateTime)}}</td>
-                <td data-label="{{t("admin.coupons.redemptions.col.order_no", "订单号")}}"><code>{{rd.OrderNo}}</code></td>
-                {* 匿名下单（结算链路不要求先注册）没有 userId：显示「匿名访客」而不是空单元格，
-                   否则看起来像是「核销人丢了」。 *}
-                <td data-label="{{t("admin.coupons.redemptions.col.user", "核销人 userId")}}">{{if rd.UserID}}{{rd.UserID}}{{else}}{{t("admin.coupons.redemption.anonymous", "匿名访客")}}{{end}}</td>
-                <td data-label="{{t("admin.coupons.redemptions.col.discount", "抵扣金额")}}">{{fill(t("admin.coupons.discount.yuan", "{value} 元"), "value", money(rd.DiscountAmount, ""))}}</td>
-            </tr>
-            {{end}}
-            </tbody>
-        </table>
-        </div>
-        {{end}}
-    </section>
-    {{end}}
 
     {* 行内写操作表单必须放在表格外：HTML 不允许 form 嵌套，
        按钮用 form="<id>" 关联到这里的隐藏表单（.hidden-form 见 theme.css）。

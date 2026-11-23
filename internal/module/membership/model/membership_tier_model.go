@@ -60,15 +60,6 @@ func (m *Model) GetTierTx(ctx context.Context, tx *gorm.DB, projectID string, ti
 	return &row, nil
 }
 
-func (m *Model) GetDefaultTier(ctx context.Context, projectID string) (e *TierEntity, err error) {
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var ierr error
-		e, ierr = m.GetDefaultTierTx(ctx, tx, projectID)
-		return ierr
-	})
-	return e, err
-}
-
 func (m *Model) GetDefaultTierTx(ctx context.Context, tx *gorm.DB, projectID string) (e *TierEntity, err error) {
 	var row TierEntity
 	if err = tx.WithContext(ctx).Model(&TierEntity{}).

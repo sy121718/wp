@@ -12,10 +12,9 @@ import (
 )
 
 const (
-	sentinelContactsEmpty  = "SENTINEL_CONTACTS_EMPTY_DESC"
+	sentinelContactsEmpty  = "SENTINEL_CONTACTS_EMPTY_TITLE"
 	sentinelCampaignBack   = "SENTINEL_CAMPAIGN_BACK"
 	sentinelCampaignAction = "SENTINEL_CAMPAIGN_EMPTY_ACTION"
-	sentinelHelpLabel      = "SENTINEL_HELP_LABEL"
 )
 
 type mailI18nSentinelCase struct {
@@ -52,12 +51,11 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 
 	cases := []mailI18nSentinelCase{
 		{
-
-			name:     "联系人页筛选空态描述",
+			name:     "联系人页空态标题",
 			path:     "/admin/mail/contacts?keyword=definitely-no-such-contact",
-			key:      "admin.mail.marketing.contacts.empty",
+			key:      "admin.mail.marketing.contacts.empty.title",
 			sentinel: sentinelContactsEmpty,
-			fallback: "可调整筛选条件，或点右上角「导入联系人」批量导入。",
+			fallback: "没有匹配的联系人",
 		},
 		{
 			name:     "活动报表页返回按钮",
@@ -73,13 +71,6 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 			key:      "admin.mail.campaign.empty.action",
 			sentinel: sentinelCampaignAction,
 			fallback: "回群发活动页启动",
-		},
-		{
-			name:     "邮件模板页帮助按钮",
-			path:     "/admin/mail/templates",
-			key:      "admin.common.help.label",
-			sentinel: sentinelHelpLabel,
-			fallback: "查看说明",
 		},
 	}
 

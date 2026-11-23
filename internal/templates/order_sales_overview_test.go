@@ -43,7 +43,6 @@ func salesOverviewDTO() map[string]any {
 
 func salesOverviewTemplateData() map[string]any {
 	data := adminShellData()
-	data["menu"] = "orders"
 	data["title"] = "销售概览"
 	data["Overview"] = salesOverviewDTO()
 
@@ -105,18 +104,11 @@ func TestSalesOverviewRendersCards(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(out, `<span class="help-pop" role="tooltip">`) ||
-		!strings.Contains(out, "行实付 − 行成本 − 运费") {
-		t.Error("毛利的说明没有渲染进 .help-pop 浮层")
+	if strings.Contains(out, `class="help-pop"`) || strings.Contains(out, `class="help-btn"`) {
+		t.Error("页面不应再渲染说明浮层")
 	}
-	if strings.Contains(out, `title="销售额`) || strings.Contains(out, `title="含没有商品明细`) {
-		t.Error("口径说明仍在用原生 title 悬浮（会盖住相邻卡片）")
-	}
-	if !strings.Contains(out, `class="help-btn"`) {
-		t.Error("卡片标签旁缺少 ? 说明按钮（浮层就打不开了）")
-	}
-	if strings.Contains(out, `<p class="stat-note">`) {
-		t.Error("卡面上出现了说明段落（口径应藏在浮层里）")
+	if strings.Contains(out, "行实付 − 行成本 − 运费") {
+		t.Error("口径说明不应出现在页面上")
 	}
 }
 
@@ -135,6 +127,32 @@ func TestSalesOverviewCardsAreSingleRowWithoutGroupTitles(t *testing.T) {
 	}
 	if n := strings.Count(out, `class="card stat-card sales-card`); n != 4 {
 		t.Errorf("卡片应恰好 4 张，实际 %d 张", n)
+	}
+}
+
+func TestSalesOverviewCardsDrillDownToOrdersWithSameFilters(t *testing.T) {
+	out := renderSalesOverview(t, salesOverviewTemplateData())
+
+	if n := strings.Count(out, `class="card stat-card sales-card stat-card-link`); n != 4 {
+		t.Fatalf("四张销售卡都应可点击，实际 %d 张", n)
+	}
+	// 概览只算已成交时，跳转也要带同一组状态口径，否则卡片数字与列表行数对不上。
+	for _, want := range []string{
+		"project=p1", "from=2026-10-01", "to=2026-10-05", "sales=1",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("概览跳转缺少 %q", want)
+		}
+	}
+
+	data := salesOverviewTemplateData()
+	data["FilterStatus"] = "paid"
+	out = renderSalesOverview(t, data)
+	if !strings.Contains(out, "status=paid") {
+		t.Error("显式状态没有带到订单列表")
+	}
+	if strings.Contains(out, "sales=1") {
+		t.Error("显式状态时不应再加已成交口径")
 	}
 }
 

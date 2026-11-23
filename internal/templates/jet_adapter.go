@@ -2,6 +2,8 @@ package templates
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 
 	jetengine "github.com/CloudyKit/jet/v6"
 	ginrender "github.com/gin-gonic/gin/render"
@@ -27,7 +29,7 @@ func NewJetHTMLRender(viewDir string, isDev bool) ginrender.HTMLRender {
 	var loader *jet.FSLoader
 	var err error
 	if isDev {
-		loader, err = newDevTemplateLoader(viewDir)
+		loader, err = newDevTemplateLoader(resolveDevViewDir(viewDir))
 	} else {
 		loader, err = newAdminTemplateLoader()
 	}
@@ -36,6 +38,30 @@ func NewJetHTMLRender(viewDir string, isDev bool) ginrender.HTMLRender {
 		panic(fmt.Errorf("装配应用模板失败: %w", err))
 	}
 	return jet.NewJetHTMLRenderWithSource(jet.Source{ReleaseLoader: loader}, isDev)
+}
+
+// resolveDevViewDir 让测试进程从任意包目录启动时也能找到仓库内的模板源。
+// 仅当调用方给的路径不存在时按当前目录向上查找 internal/templates；生产根目录存在时行为不变。
+func resolveDevViewDir(viewDir string) string {
+	if _, err := os.Stat(viewDir); err == nil {
+		return viewDir
+	}
+	dir, err := os.Getwd()
+	if err != nil {
+		return viewDir
+	}
+	for i := 0; i < 8; i++ {
+		candidate := filepath.Join(dir, "internal", "templates")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return viewDir
 }
 
 var (

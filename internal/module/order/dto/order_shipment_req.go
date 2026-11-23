@@ -109,6 +109,16 @@ type CarrierUpdateReq struct {
 	Sort                *int    `form:"sort" json:"sort"`
 }
 
+// CarrierFormReq 是承运商新建 / 编辑页的共用表单：ID 为空时新建。
+type CarrierFormReq struct {
+	ID                  string `form:"id"`
+	ProjectID           string `form:"projectId"`
+	Code                string `form:"code" binding:"required"`
+	Name                string `form:"name" binding:"required"`
+	TrackingURLTemplate string `form:"trackingUrlTemplate"`
+	Sort                int    `form:"sort"`
+}
+
 type ListCarrierReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 

@@ -14,6 +14,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/backpath"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -32,6 +33,9 @@ const CouponEditFormTemplate = "admin/order/coupon_edit_form.html"
 type couponPageHandle struct {
 	orders   ordercontract.OrderService
 	projects projectcontract.ProjectService
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 // NewCouponPageHandle 构造优惠码页面控制器。
@@ -68,10 +72,30 @@ var couponStateLabelValues = []string{
 
 // CouponsPage 渲染优惠码列表页。
 func (h *couponPageHandle) CouponsPage(c *gin.Context) {
+	h.couponsPage(c, false)
+}
+
+// MyCouponsPage 渲染分配给我的优惠码。
+func (h *couponPageHandle) MyCouponsPage(c *gin.Context) {
+	h.couponsPage(c, true)
+}
+
+func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
 	ctx := c.Request.Context()
 	query, err := binding.ParseQuery[orderdto.CouponPageQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
+		return
+	}
+	// 旧链接把 couponId 挂在列表上：引导到独立核销详情页。
+	if couponID := orderQueryID(query.CouponID); couponID != 0 {
+		if projectID := strings.TrimSpace(query.Project); projectID != "" {
+			c.Redirect(http.StatusFound, couponDetailHref(projectID, orderdto.CouponPageFilter{
+				Status: strings.TrimSpace(query.Status), Keyword: strings.TrimSpace(query.Keyword),
+			}, couponID))
+			return
+		}
+		c.Redirect(http.StatusFound, "/admin/coupons")
 		return
 	}
 
@@ -93,13 +117,21 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
 	filter := orderdto.CouponPageFilter{
-		Status:   strings.TrimSpace(query.Status),
-		Keyword:  strings.TrimSpace(query.Keyword),
-		CouponID: orderQueryID(query.CouponID),
+		Status:  strings.TrimSpace(query.Status),
+		Keyword: strings.TrimSpace(query.Keyword),
 	}
 
 	filterStatusValue, filterStatusValid := couponFilterStatusValue(filter.Status)
 
+	var ids []uint64
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myCouponIDs(c)
+		if idsErr != nil {
+			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, idsErr))
+			ids = []uint64{}
+		}
+	}
 	var coupons []*orderdto.CouponResp
 	var total int64
 	if selected != "" {
@@ -107,6 +139,7 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 			ProjectID: selected,
 			Keyword:   filter.Keyword,
 			Status:    filter.Status,
+			IDs:       ids,
 			Offset:    pagination.PageOffset(page, limit),
 			Limit:     limit,
 		})
@@ -117,50 +150,22 @@ func (h *couponPageHandle) CouponsPage(c *gin.Context) {
 		}
 	}
 
-	var expanded *orderdto.CouponResp
-	var redemptions []*orderdto.CouponRedemptionResp
-	var redemptionTotal int64
-	if selected != "" && filter.CouponID > 0 {
-		cp, gerr := h.orders.GetCoupon(ctx, filter.CouponID)
-		switch {
-		case gerr != nil:
-			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, gerr))
-		case cp == nil || cp.ProjectID != selected:
-			loadErrText = firstNonEmpty(loadErrText, response.MsgText(c, couponForeignLabel))
-		default:
-			expanded = cp
-			rl, rerr := h.orders.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{
-				ProjectID: selected,
-				CouponID:  filter.CouponID,
-				Offset:    0,
-				Limit:     couponRedemptionPageSize,
-			})
-			if rerr != nil {
-				loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, rerr))
-			} else {
-				redemptions, redemptionTotal = rl.List, rl.Total
-			}
-		}
-	}
-
 	view := &orderdto.CouponListPageResp{
 		Title: orderenums.CouponsHeading,
-		Menu:  "coupons",
 
 		Projects:        projects,
 		SelectedProject: selected,
 		Coupons:         coupons,
 		Total:           total,
-		Expanded:        expanded,
-		Redemptions:     redemptions,
-		RedemptionTotal: redemptionTotal,
-		RedemptionLimit: couponRedemptionPageSize,
 
 		StatusValues:      couponStatusFilterValues,
 		StateLabels:       couponStateLabelFacts(),
 		FilterStatus:      filterStatusValue,
 		FilterStatusValid: filterStatusValid,
 		FilterKeyword:     filter.Keyword,
+
+		MineOnly: mineOnly,
+		BasePath: couponBasePath(mineOnly),
 
 		LoadErr: loadErrText,
 
@@ -237,9 +242,6 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 	set("project", projectID)
 	set("status", filter.Status)
 	set("keyword", filter.Keyword)
-	if filter.CouponID > 0 {
-		set("couponId", strconv.FormatUint(filter.CouponID, 10))
-	}
 	if page > 0 {
 		set("page", strconv.Itoa(page))
 	}
@@ -247,6 +249,74 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 		set("limit", strconv.Itoa(limit))
 	}
 	return q.Encode()
+}
+
+// CouponDetailPageTemplate 是优惠码核销记录独立页模板。
+const CouponDetailPageTemplate = "admin/order/coupon_detail.html"
+
+// CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
+func (h *couponPageHandle) CouponDetailPage(c *gin.Context) {
+	query, err := binding.ParseQuery[orderdto.CouponDetailPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "order")
+		return
+	}
+	projectID := strings.TrimSpace(query.Project)
+	couponID := orderQueryID(query.ID)
+	if projectID == "" || couponID == 0 {
+		c.Redirect(http.StatusFound, "/admin/coupons")
+		return
+	}
+	ctx := c.Request.Context()
+	filter := orderdto.CouponPageFilter{
+		Status:  strings.TrimSpace(query.Status),
+		Keyword: strings.TrimSpace(query.Keyword),
+	}
+	listQuery := couponListQuery(projectID, filter, 0, 0)
+
+	view := &orderdto.CouponDetailPageResp{
+		Title:           orderenums.CouponsHeading,
+		SelectedProject: projectID,
+		StateLabels:     couponStateLabelFacts(),
+		RedemptionLimit: couponRedemptionPageSize,
+		ListQuery:       listQuery,
+		ListHref:        couponListHref(listQuery),
+	}
+
+	cp, gerr := h.orders.GetCoupon(ctx, couponID)
+	switch {
+	case gerr != nil:
+		view.LoadErr = couponFacingError(c, gerr)
+	case cp == nil || cp.ProjectID != projectID:
+		view.LoadErr = response.MsgText(c, couponForeignLabel)
+	default:
+		view.Coupon = cp
+		rl, rerr := h.orders.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{
+			ProjectID: projectID,
+			CouponID:  couponID,
+			Offset:    0,
+			Limit:     couponRedemptionPageSize,
+		})
+		if rerr != nil {
+			view.LoadErr = couponFacingError(c, rerr)
+		} else {
+			view.Redemptions, view.RedemptionTotal = rl.List, rl.Total
+		}
+	}
+
+	pageview.RenderPage(c, CouponDetailPageTemplate, view)
+}
+
+func couponListHref(listQuery string) string {
+	if listQuery == "" {
+		return "/admin/coupons"
+	}
+	return "/admin/coupons?" + listQuery
+}
+
+func couponDetailHref(projectID string, filter orderdto.CouponPageFilter, couponID uint64) string {
+	href := "/admin/coupons/detail?" + couponListQuery(projectID, filter, 0, 0)
+	return href + "&id=" + strconv.FormatUint(couponID, 10)
 }
 
 func couponFilterStatusValue(raw string) (value string, ok bool) {

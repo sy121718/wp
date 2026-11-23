@@ -15,6 +15,7 @@ import (
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/reqparams"
@@ -30,8 +31,16 @@ const (
 
 	purchaseDraftLineCount = 3
 
-	// PurchasesPageTemplate 是采购单管理整页模板。
+	// PurchasesPageTemplate 是采购单列表整页模板。
 	PurchasesPageTemplate = "admin/purchase/purchases.html"
+	// PurchaseNewPageTemplate 是采购单新建整页模板。
+	PurchaseNewPageTemplate = "admin/purchase/purchase_new.html"
+	// PurchaseDetailPageTemplate 是采购单详情整页模板。
+	PurchaseDetailPageTemplate = "admin/purchase/purchase_detail.html"
+	// PurchaseReceiptPageTemplate 是采购单登记入库整页模板。
+	PurchaseReceiptPageTemplate = "admin/purchase/purchase_receipt.html"
+	// PurchaseProductionPageTemplate 是生产入库整页模板。
+	PurchaseProductionPageTemplate = "admin/purchase/purchase_production.html"
 )
 
 type purchasePageHandle struct {
@@ -40,6 +49,9 @@ type purchasePageHandle struct {
 	projects projectcontract.ProjectService
 
 	catalog purchasecontract.VariantCatalog
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 func NewPurchasePageHandle(purchase purchasecontract.PurchaseService, stock purchasecontract.StockPort,
@@ -55,100 +67,201 @@ func draftLines() []purchasedto.DraftLineViewResp {
 	return out
 }
 
-func (h *purchasePageHandle) purchasesPageView(c *gin.Context, d *purchasedto.PurchasesPageResp) any {
-	if d.Title == "" {
-		d.Title = purchaseenums.MsgInventoryPurchasesTitle
-		d.Menu = "inventory-purchases"
+// selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
+func (h *purchasePageHandle) selectProject(c *gin.Context, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
+	projects, err = h.projects.List(c.Request.Context())
+	if err != nil {
+		return nil, "", err
 	}
-	d.DraftLines = draftLines()
-	d.StatusOptions = purchaseStatusOptions()
-	d.ReceiptRequestID = uuid.NewString()
-	d.ProductionRequestID = uuid.NewString()
-	d.ListQuery = binding.ListQuery(c, purchaseOrderBackKeys...)
-	return d
+	selected = strings.TrimSpace(projectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	return projects, selected, nil
 }
 
 func (h *purchasePageHandle) PurchasesPage(c *gin.Context) {
+	h.purchasesPage(c, false)
+}
+
+// MyPurchasesPage 渲染分配给我的采购单。
+func (h *purchasePageHandle) MyPurchasesPage(c *gin.Context) {
+	h.purchasesPage(c, true)
+}
+
+func (h *purchasePageHandle) purchasesPage(c *gin.Context, mineOnly bool) {
 	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	pageview.RenderPage(c, PurchasesPageTemplate, h.purchasesPageView(c, h.purchasesPageFacts(c, q)))
-}
-
-func (h *purchasePageHandle) purchasesPageFacts(c *gin.Context, q *purchasedto.PurchaseListQueryReq) *purchasedto.PurchasesPageResp {
-	d, selected, ok := h.purchasePageBasics(c, q)
-	if !ok {
-		return d
-	}
-	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, purchasePageSize, purchaseMaxPageSize)
-	filter := purchaseOrderFilter{d: d, projectID: selected, page: page, limit: limit}
-	filter.status, filter.sourceID, filter.keyword = strings.TrimSpace(q.Status),
-		strings.TrimSpace(q.SourceID), strings.TrimSpace(q.Keyword)
-	h.fillPurchaseOptions(c, d, selected)
-	h.fillPurchaseOrders(c, &filter)
-	return d
-}
-
-func (h *purchasePageHandle) purchasePageBasics(c *gin.Context, q *purchasedto.PurchaseListQueryReq) (
-	d *purchasedto.PurchasesPageResp, selected string, ok bool) {
-	projects, loadErr := h.projects.List(c.Request.Context())
-	d = &purchasedto.PurchasesPageResp{
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	d := &purchasedto.PurchasesPageResp{
+		Title:           purchaseenums.MsgInventoryPurchasesTitle,
 		Projects:        projects,
+		SelectedProject: selected,
 		Sources:         []purchasedto.SourceOptionViewResp{},
-		InternalSources: []purchasedto.SourceOptionViewResp{},
-		Warehouses:      []purchasedto.WarehouseOptionViewResp{},
-		VariantOptions:  []purchasedto.VariantOptionViewResp{},
 		Orders:          []purchasedto.PurchaseOrderViewResp{},
 		FilterStatus:    strings.TrimSpace(q.Status),
 		FilterSource:    strings.TrimSpace(q.SourceID),
 		FilterKeyword:   strings.TrimSpace(q.Keyword),
+		StatusOptions:   purchaseStatusOptions(),
+		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 	}
-	if loadErr != nil {
-
+	if err != nil {
+		// 装载失败降级成整页提示：页面结构完整，空态走 LoadFailed 档。
 		d.Projects, d.LoadFailed = nil, true
-		d.Err = purchaseErrText(c, loadErr)
-		return d, "", false
+		d.Err = purchaseErrText(c, err)
+		pageview.RenderPage(c, PurchasesPageTemplate, d)
+		return
 	}
-	selected = strings.TrimSpace(q.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
+	d.Sources = h.sourceOptions(c.Request.Context(), selected, "")
+	if selected == "" {
+		pageview.RenderPage(c, PurchasesPageTemplate, d)
+		return
 	}
-	d.SelectedProject = selected
-	return d, selected, true
+	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, purchasePageSize, purchaseMaxPageSize)
+	var ids []string
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myPurchaseIDs(c)
+		if idsErr != nil {
+			if d.Err == "" {
+				d.Err = purchaseErrText(c, idsErr)
+			}
+			ids = []string{}
+		}
+	}
+	orders, total, curPage := h.purchaseOrderRows(c, selected, d.FilterStatus, d.FilterSource, d.FilterKeyword,
+		page, limit, ids, &d.Err)
+	d.Orders = orders
+	d.Pagination = pagination.Page{Total: total, Page: curPage, Limit: limit}
+	d.MineOnly = mineOnly
+	d.BasePath = purchaseListPath(mineOnly)
+	d.Pagination.Base = reqparams.FilterBaseURL(purchaseListPath(mineOnly), map[string]string{
+		"project":  selected,
+		"status":   d.FilterStatus,
+		"sourceId": d.FilterSource,
+		"keyword":  d.FilterKeyword,
+	})
+	pageview.RenderPage(c, PurchasesPageTemplate, d)
 }
 
-type purchaseOrderFilter struct {
-	d         *purchasedto.PurchasesPageResp
-	projectID string
-	status    string
-	sourceID  string
-	keyword   string
-	page      int
-	limit     int
+func (h *purchasePageHandle) PurchaseNewPage(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, "purchase")
+		return
+	}
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	d := &purchasedto.PurchaseCreatePageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		Sources:         h.sourceOptions(c.Request.Context(), selected, ""),
+		Warehouses:      h.warehouseOptions(c.Request.Context(), selected),
+		VariantOptions:  h.variantOptions(c.Request.Context(), selected),
+		DraftLines:      draftLines(),
+		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		CancelHref:      purchasesPath + "?project=" + selected,
+	}
+	pageview.RenderPage(c, PurchaseNewPageTemplate, d)
 }
 
-func (h *purchasePageHandle) fillPurchaseOptions(c *gin.Context, d *purchasedto.PurchasesPageResp, projectID string) {
-	ctx := c.Request.Context()
-	d.Sources = h.sourceOptions(ctx, projectID, "")
-
-	d.InternalSources = h.sourceOptions(ctx, projectID, purchaseenums.SourceTypeInternal)
-	d.Warehouses = h.warehouseOptions(ctx, projectID)
-	d.VariantOptions = h.variantOptions(ctx, projectID)
+func (h *purchasePageHandle) PurchaseDetailPage(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
+	if err != nil || strings.TrimSpace(q.ID) == "" {
+		pageview.FailParam(c, "purchase")
+		return
+	}
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	q.ProjectID = selected
+	order, err := h.purchase.GetPurchaseOrder(c.Request.Context(), q)
+	if err != nil {
+		purchaseFail(c, err)
+		return
+	}
+	view := purchaseOrderRowView(order)
+	d := &purchasedto.PurchaseDetailPageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		Order:           view,
+		HasOrder:        true,
+		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+	}
+	d.CanPlace = view.Status == purchaseenums.PurchaseStatusDraft
+	d.CanReceipt = purchaseenums.IsReceivableStatus(view.Status)
+	d.CanFinish = view.Status == purchaseenums.PurchaseStatusReceived ||
+		view.Status == purchaseenums.PurchaseStatusPartial
+	d.CanException = view.Status == purchaseenums.PurchaseStatusOrdered ||
+		view.Status == purchaseenums.PurchaseStatusPartial ||
+		view.Status == purchaseenums.PurchaseStatusReceived
+	d.CanResume = view.Status == purchaseenums.PurchaseStatusException
+	d.CanCancel = view.Status == purchaseenums.PurchaseStatusDraft ||
+		view.Status == purchaseenums.PurchaseStatusOrdered ||
+		view.Status == purchaseenums.PurchaseStatusPartial ||
+		view.Status == purchaseenums.PurchaseStatusException
+	pageview.RenderPage(c, PurchaseDetailPageTemplate, d)
 }
 
-func (h *purchasePageHandle) fillPurchaseOrders(c *gin.Context, f *purchaseOrderFilter) {
-	var total int64
-	f.d.Orders, total, f.page = h.purchaseOrderRows(c, f.projectID, f.status, f.sourceID, f.keyword,
-		f.page, f.limit, &f.d.Err)
+func (h *purchasePageHandle) PurchaseReceiptPage(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
+	if err != nil || strings.TrimSpace(q.ID) == "" {
+		pageview.FailParam(c, "purchase")
+		return
+	}
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	q.ProjectID = selected
+	order, err := h.purchase.GetPurchaseOrder(c.Request.Context(), q)
+	if err != nil {
+		purchaseFail(c, err)
+		return
+	}
+	if !purchaseenums.IsReceivableStatus(order.Status) {
+		purchaseFail(c, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable))
+		return
+	}
+	pageview.RenderPage(c, PurchaseReceiptPageTemplate, &purchasedto.PurchaseReceiptPageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		Order:           purchaseOrderRowView(order),
+		HasOrder:        true,
+		RequestID:       uuid.NewString(),
+		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+	})
+}
 
-	f.d.Pagination = pagination.Page{Total: total, Page: f.page, Limit: f.limit}
-	f.d.Pagination.Base = reqparams.FilterBaseURL(purchasesPath, map[string]string{
-		"project":  f.projectID,
-		"status":   f.status,
-		"sourceId": f.sourceID,
-		"keyword":  f.keyword,
+func (h *purchasePageHandle) PurchaseProductionPage(c *gin.Context) {
+	q, err := binding.ParseQuery[purchasedto.PurchaseListQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, "purchase")
+		return
+	}
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, PurchaseProductionPageTemplate, &purchasedto.PurchaseProductionPageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		InternalSources: h.sourceOptions(c.Request.Context(), selected, purchaseenums.SourceTypeInternal),
+		Warehouses:      h.warehouseOptions(c.Request.Context(), selected),
+		VariantOptions:  h.variantOptions(c.Request.Context(), selected),
+		RequestID:       uuid.NewString(),
+		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		CancelHref:      purchasesPath + "?project=" + selected,
 	})
 }
 
@@ -282,7 +395,7 @@ func (h *purchasePageHandle) PurchaseResume(c *gin.Context) {
 }
 
 func (h *purchasePageHandle) purchaseOrderRows(c *gin.Context, projectID, status, sourceID, keyword string,
-	page, limit int, pageErr *string) (out []purchasedto.PurchaseOrderViewResp, total int64, curPage int) {
+	page, limit int, ids []string, pageErr *string) (out []purchasedto.PurchaseOrderViewResp, total int64, curPage int) {
 	ctx := c.Request.Context()
 	out = []purchasedto.PurchaseOrderViewResp{}
 	if projectID == "" {
@@ -290,7 +403,7 @@ func (h *purchasePageHandle) purchaseOrderRows(c *gin.Context, projectID, status
 	}
 
 	filterReq := &purchasedto.ListPurchaseOrderReq{
-		ProjectID: projectID, Status: status, SourceID: sourceID, Keyword: keyword,
+		ProjectID: projectID, Status: status, SourceID: sourceID, Keyword: keyword, IDs: ids,
 	}
 
 	n, cerr := h.purchase.CountPurchaseOrders(ctx, filterReq)

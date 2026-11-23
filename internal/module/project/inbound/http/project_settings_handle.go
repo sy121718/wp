@@ -76,7 +76,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *gin.Context) {
 }
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected string) *projectdto.SiteSettingsPageResp {
-	data := &projectdto.SiteSettingsPageResp{Title: siteSettingsMsgTitle, Menu: "settings"}
+	data := &projectdto.SiteSettingsPageResp{Title: siteSettingsMsgTitle}
 	projects, err := h.projects.List(c.Request.Context())
 	if err != nil {
 

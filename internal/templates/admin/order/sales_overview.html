@@ -25,16 +25,24 @@
 {{listQuery := .ListQuery}}
 {{o := .Overview}}
 {{cur := o ? currencyPrefix(o.Currency) : "¥"}}
+{* 概览到明细的唯一入口：工程、时间窗、状态原样带过去。
+   概览默认只算已成交（已付款 / 已发货 / 已完成），所以状态为空时带 sales=1，
+   订单列表按同一组状态筛，卡片上的数字与点进去的行数才对得上。 *}
+{{ordersHref := queryURL("/admin/orders", "project", selectedProject, "from", .FilterFrom, "to", .FilterTo)}}
+{{if .FilterStatus == ""}}
+    {{ordersHref = queryURL(ordersHref, "sales", "1")}}
+{{else}}
+    {{ordersHref = queryURL(ordersHref, "status", .FilterStatus)}}
+{{end}}
 <div class="stack sales-page">
     <header class="page-head">
         <div class="page-head-main">
         <div class="page-title-row">
             <h1 class="page-title">{{t("admin.order.sales.title", "销售概览")}}</h1>
         </div>
-            <p class="page-desc">{{t("admin.order.sales.desc", "按区间看销量、客单与客户结构。")}}</p>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/orders?project={{selectedProject}}">{{t("admin.order.sales.toOrders", "订单列表")}}</a>
+            <a class="btn btn-ghost" href="{{ordersHref}}">{{t("admin.order.sales.toOrders", "订单列表")}}</a>
         </div>
     </header>
 
@@ -82,9 +90,6 @@
                     <input type="number" class="form-input" id="sales-monthly" name="monthly" min="1" max="24" value="{{.Monthly}}">
                 </div>
             </form>
-            {* 生效区间回显：上界晚于明天会被收敛、跨度 > 366 天会被拒，
-               而这两种情况下「筛选没生效」是读的人的第一反应 —— 把实际用的区间摊出来。 *}
-            <p class="filter-hint">{{.FilterFrom}} ~ {{.FilterTo}}{{if .FilterStatus}} · {{if .FilterStatus == ""}}{{else}}{{ .OrderStatusLabel(.FilterStatus) }}{{end}}{{end}}</p>
         </div>
     </section>
 
@@ -92,14 +97,13 @@
     {{if .LoadErr != ""}}
     <section class="card">
         <div class="card-body">
-            <p class="empty-desc">{{t("admin.order.sales.loadFailed", "数据没能读出来，稍后重试。")}}</p>
+            <p class="empty-title">{{.LoadErr}}</p>
         </div>
     </section>
     {{else if !o || (o.OrderCount == 0 && o.Monthly == 0)}}
     <section class="card">
         <div class="card-body">
-            <p class="empty-desc">{{t("admin.order.sales.empty", "这段时间没有计入消费的订单。")}}</p>
-            <p class="empty-hint">{{t("admin.order.sales.emptyHint", "换一个区间，或把状态筛成「全部」。")}}</p>
+            <p class="empty-title">{{t("admin.order.sales.empty", "这段时间没有计入消费的订单。")}}</p>
         </div>
     </section>
     {{else}}
@@ -108,54 +112,38 @@
        顺序是「从一共多少到单笔 / 单人多大」：先总量、后均值是报表的通行读法。
        口径说明走 .help-pop 浮层（标签旁的 ? 按钮），一律不用原生 title。 *}
     <section class="stat-grid sales-cards">
-        <div class="card stat-card sales-card accent-primary">
+        <a class="card stat-card sales-card stat-card-link accent-primary" href="{{ordersHref}}">
             <div class="stat-label">
                 {{t("admin.order.sales.label.orders", "订单数")}}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{fill(t("admin.order.sales.note.orders", "含没有商品明细的订单；共 %d 行明细"), "value", o.ItemRows)}}</span>
-                </span>
-            </div>
+                            </div>
             <div class="stat-value">{{o.OrderCount}}</div>
-        </div>
-        <div class="card stat-card sales-card accent-success">
+        </a>
+        <a class="card stat-card sales-card stat-card-link accent-success" href="{{ordersHref}}">
             <div class="stat-label">
                 {{t("admin.order.sales.label.sales", "销售额")}}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.sales", "商品行实付合计，不含退款分摊（净销售额是另一个口径）")}}</span>
-                </span>
-            </div>
+                            </div>
             <div class="stat-value">{{money(o.Sales, cur)}}</div>
-        </div>
+        </a>
         {* 第三、四卡（迁移 629，W4）：总订购件数 + 毛利。
            原先是 AOV / ACV —— 那两个数在「毛利」这件事上帮不上忙，
            而件数与毛利才是运营每天要看的两件事（AOV / ACV 仍在下面的明细块里）。 *}
-        <div class="card stat-card sales-card accent-info">
+        <a class="card stat-card sales-card stat-card-link accent-info" href="{{ordersHref}}">
             <div class="stat-label">
                 {{t("admin.order.sales.label.units", "总订购件数")}}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.units", "Σ 明细数量（一单多行各算一次）")}}</span>
-                </span>
-            </div>
+                            </div>
             <div class="stat-value">{{o.Units}}</div>
-        </div>
-        <div class="card stat-card sales-card accent-mute">
+        </a>
+        <a class="card stat-card sales-card stat-card-link accent-mute" href="{{ordersHref}}">
             <div class="stat-label">
                 {{t("admin.order.sales.label.grossProfit", "毛利")}}
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{t("admin.common.help.label", "查看说明")}}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{t("admin.order.sales.note.grossProfit", "毛利 = 行实付 − 行成本 − 运费；税不扣（代收）、优惠已含在行实付里不重复扣。")}}</span>
-                </span>
-            </div>
+                            </div>
             <div class="stat-value">{{money(o.GrossProfit, cur)}}</div>
             {* 「含 N 行成本未核算」是**必须显示**的：把未知成本记成 0 会让毛利虚高，
                而那个数字比不显示更糟 —— 运营会拿它做决策。 *}
             {{if o.CostIncomplete}}
             <div class="stat-note">{{t("admin.order.sales.costIncomplete", "含")}} {{o.CostIncompleteRows}} {{t("admin.order.sales.costIncompleteTail", "行成本未核算")}}</div>
             {{end}}
-        </div>
+        </a>
     </section>
 
     {* ===== 多币种折算（迁移 630，W5）=====

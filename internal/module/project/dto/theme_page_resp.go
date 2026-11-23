@@ -59,7 +59,6 @@ type BlockOptionResp struct {
 // ThemeSettingsPageResp 是主题设置页的渲染数据。
 type ThemeSettingsPageResp struct {
 	Title     string
-	Menu      string
 	ThemeID   string
 	ThemeName string
 	ProjectID string
@@ -115,7 +114,6 @@ type ThemeRowResp struct {
 // ThemeManagePageResp 是主题管理页的渲染数据。
 type ThemeManagePageResp struct {
 	Title             string
-	Menu              string
 	Projects          []ProjectResp
 	SelectedProjectID string `view:"SelectedProject"`
 	Themes            []ThemeRowResp

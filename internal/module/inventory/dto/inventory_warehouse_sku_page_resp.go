@@ -44,7 +44,9 @@ type StockSKURowResp struct {
 
 type StockSKUPageReq struct {
 	ProjectID   string `form:"project"`
+	ID          string `form:"id"`
 	WarehouseID string `form:"warehouseId"`
+	SKU         string `form:"sku"`
 	Keyword     string `form:"keyword"`
 
 	Status string `form:"status"`

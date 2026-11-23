@@ -8,7 +8,7 @@ import (
 type probeEntity struct {
 	ID       uint64 `gorm:"column:id;primaryKey"`
 	Username string `gorm:"column:username" datarule:"label=用户名;ops=EQ,NEQ,LIKE"`
-	DeptID   uint64 `gorm:"column:dept_id" datarule:"label=所属部门;ops=eq,NEQ"`
+	Status   uint64 `gorm:"column:status" datarule:"label=状态;ops=eq,NEQ"`
 	Remark   string `gorm:"column:remark"`
 }
 

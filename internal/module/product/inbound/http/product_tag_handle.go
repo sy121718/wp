@@ -93,7 +93,13 @@ func (h *ProductHandle) BulkDeleteTags(c *gin.Context) {
 	h.bulkDeleteResult(c, h.svc.BulkDeleteProductTags, form)
 }
 
-const ProductTagsPageTemplate = "admin/product/product_tags.html"
+const (
+	ProductTagsPageTemplate    = "admin/product/product_tags.html"
+	ProductTagNewPageTemplate  = "admin/product/product_tag_new.html"
+	ProductTagEditPageTemplate = "admin/product/product_tag_edit.html"
+
+	productTagsPath = "/admin/product-tags"
+)
 
 // ProductTagsPage 渲染商品标签页。
 func (h *ProductPageHandle) ProductTagsPage(c *gin.Context) {
@@ -115,4 +121,48 @@ func (h *ProductPageHandle) ProductTagsPage(c *gin.Context) {
 	}
 	rules := h.products.ListTagRuleTypes(c.Request.Context())
 	pageview.RenderPage(c, ProductTagsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("RuleTypes", rules)))
+}
+
+// ProductTagNewPage 渲染独立的标签新建页。
+func (h *ProductPageHandle) ProductTagNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductTagNewPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("RuleTypes", h.products.ListTagRuleTypes(c.Request.Context())),
+		pageview.Object("CancelHref", productTagsPath+"?project="+scope.ProjectID),
+	))
+}
+
+// ProductTagEditPage 渲染独立的标签编辑页：标签事实由 service 读取。
+func (h *ProductPageHandle) ProductTagEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	tag, err := h.products.GetTag(c.Request.Context(), &productdto.GetTagReq{ID: req.ID, ProjectID: scope.ProjectID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductTagEditPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Tag", tag),
+		pageview.Object("RuleTypes", h.products.ListTagRuleTypes(c.Request.Context())),
+		pageview.Object("CancelHref", productTagsPath+"?project="+scope.ProjectID),
+	))
 }

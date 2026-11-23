@@ -56,13 +56,6 @@ func NewService(db *gorm.DB, entityTypes []commentcontract.EntityType,
 	return s
 }
 
-// SetTimeSource 只服务测试：业务时钟在生产里恒为 time.Now。
-func (s *Service) SetTimeSource(now func() time.Time) {
-	if now != nil {
-		s.now = now
-	}
-}
-
 func (s *Service) IsRegisteredEntityType(entityType string) bool {
 	_, ok := s.byType[strings.TrimSpace(entityType)]
 	return ok

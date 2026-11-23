@@ -248,7 +248,6 @@ func (h *masterDataChangePageHandle) MasterDataChangesPage(c *gin.Context) {
 
 	// 页面标题与筛选选项由模板取词，后端不再预取。
 	view := &masterdatadto.MasterDataChangesPageResp{
-		Menu:            "masterdata-changes",
 		Projects:        projects,
 		SelectedProject: selected,
 		EntityTypes:     masterDataEntityTypeOptions(),

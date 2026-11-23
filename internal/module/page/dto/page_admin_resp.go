@@ -19,7 +19,6 @@ type PageCreatedResp struct {
 // PagesPageResp 是页面管理列表整页的渲染数据。
 type PagesPageResp struct {
 	Title    string `view:"title"`
-	Menu     string `view:"menu"`
 	Projects []projectcontract.ProjectResp
 	Pages    []PageRowResp
 
@@ -54,6 +53,56 @@ type PagesPageResp struct {
 type BlueprintOption struct {
 	ID   string
 	Name string
+}
+
+// PageNewPageResp 是新建页面整页的渲染数据。
+type PageNewPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+
+	Blueprints []BlueprintOption
+}
+
+// ProjectNewPageResp 是新建站点工程整页的渲染数据。
+type ProjectNewPageResp struct {
+	Title string `view:"title"`
+}
+
+// PageDetailPageResp 是页面详情（只读）整页的渲染事实；文案由模板取词。
+type PageDetailPageResp struct {
+	Title string `view:"title"`
+
+	ID          string
+	ProjectID   string
+	ProjectName string
+	Kind        string
+	DraftPath   string
+	ActivePath  string
+
+	Active bool
+	Staged bool
+	Stale  bool
+
+	Version   int64
+	UpdatedAt utils.JSONTime
+
+	Publications []PagePublicationResp
+	LangStates   []PageLangResp
+
+	Err facing.Msg
+}
+
+// PagesStalePageResp 是全站待重建清单整页的渲染事实。
+type PagesStalePageResp struct {
+	Title string `view:"title"`
+
+	Available bool
+	Rows      []StaleItemResp
+	Total     int
+	Limit     int
+	Truncated bool
 }
 
 // StaleItemResp 是全站待重建清单的一行事实；文案由模板取词。
@@ -165,10 +214,16 @@ type RedirectPageResp struct {
 	LoopCount     int
 }
 
+// RedirectNewPageResp 是重定向新建页的渲染数据。
+type RedirectNewPageResp struct {
+	Projects        []RedirectProjectOptionResp
+	SelectedProject string
+	CancelHref      string
+}
+
 // PageTranslationsPageResp 是翻译工作台整页的渲染数据。
 type PageTranslationsPageResp struct {
 	Title     string `view:"title"`
-	Menu      string `view:"menu"`
 	PageID    string
 	PagePath  string
 	ProjectID string

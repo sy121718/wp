@@ -74,14 +74,6 @@ const (
 )
 
 const (
-	ErrDeptNotFound    = "ErrDeptNotFound"
-	ErrDeptHasChildren = "ErrDeptHasChildren"
-	ErrDeptHasUsers    = "ErrDeptHasUsers"
-	ErrDeptCircle      = "ErrDeptCircle"
-	ErrDeptCodeExists  = "ErrDeptCodeExists"
-)
-
-const (
 	ErrRuleNotFound        = "ErrRuleNotFound"
 	ErrInvalidDomain       = "ErrInvalidDomain"
 	ErrInvalidAssignment   = "ErrInvalidAssignment"
@@ -97,14 +89,6 @@ const (
 )
 
 const (
-	// ErrAdminSelectionEmpty 是「批量操作一个人都没选」：空选择不是「改了 0 条」的成功。
-	ErrAdminSelectionEmpty = "admin.err.adminSelectionEmpty"
-
-	// ErrAdminBatchTooMany 是「批量操作人数超过上限」。
-	ErrAdminBatchTooMany = "admin.err.adminBatchTooMany"
-)
-
-const (
 	BulkDoneKey = "admin.bulk.done"
 
 	BulkPartialKey = "admin.bulk.partial"
@@ -115,7 +99,6 @@ const (
 	BulkNounRole       = "admin.bulk.noun.role"
 	BulkNounPermission = "admin.bulk.noun.permission"
 	BulkNounMenu       = "admin.bulk.noun.menu"
-	BulkNounDept       = "admin.bulk.noun.dept"
 	BulkNounDatarule   = "admin.bulk.noun.datarule"
 )
 
@@ -161,16 +144,12 @@ func StatusOf(key string) int {
 	switch key {
 	// 查无此对象：用户下一步是改选，先说这个。
 	case ErrAdminNotFound, ErrRoleNotFound, ErrPermissionNotFound,
-		ErrMenuNotFound, ErrDeptNotFound, ErrRuleNotFound:
+		ErrMenuNotFound, ErrRuleNotFound:
 		return http.StatusNotFound
 
-	// 请求本身没给出可操作的东西：改请求，不是改数据。
-	case ErrAdminSelectionEmpty, ErrAdminBatchTooMany:
-		return http.StatusBadRequest
-
 	// 存在但当前状态不允许删：用户下一步是先去解除引用/关系，再回来删。
-	case ErrRoleIsSystem, ErrMenuIsSystem, ErrMenuHasChildren, ErrDeptHasChildren,
-		ErrDeptHasUsers, ErrDeleteSelf, ErrDeleteSuperAdmin,
+	case ErrRoleIsSystem, ErrMenuIsSystem, ErrMenuHasChildren,
+		ErrDeleteSelf, ErrDeleteSuperAdmin,
 		ErrPermissionAssigned, ErrMenuReferenced:
 		return http.StatusConflict
 	}

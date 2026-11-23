@@ -14,11 +14,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.seo.title", "SEO 控制台") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.seo.subtitle", "查看当前站点的产物体检入口、热门路径与能力接入状态。") }}<br><br><strong>{{ t("admin.seo.pending.heading", "尚未接入的能力") }}</strong><br>{{ t("admin.seo.sources.unavailable", "来源统计当前不可用：analytics 已采集来源域，但只读聚合契约尚未提供来源排行。") }}<br>{{ t("admin.seo.site_files.unavailable", "sitemap / feed 实时状态当前不可用：publication 尚未提供只读状态契约。") }}<br>{{ t("admin.seo.external.unavailable", "外部搜索平台数据当前不可用：未配置 Search Console、Bing Webmaster Tools 等外部 API。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         {{if len(.Projects) > 1}}
         <div class="page-actions">
@@ -40,11 +36,7 @@
        锚点放在共同的 <section> 上，查找只在它内部进行。 *}
     <section class="card card-body" data-seo-audit-scope>
         <h2>{{ t("admin.seo.audit.title", "产物 SEO 体检") }}
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。") }}</span>
-            </span>
-        </h2>
+                    </h2>
         {{if isset(.Buttons["seo.audit"])}}
         {* 只读检查：HTMX 提交，结论区由 Jet 片段整块换掉。 *}
         <form data-write hx-post="/api/publication/seo-audit" hx-target="find [data-seo-audit-result]" hx-swap="innerHTML"
@@ -59,7 +51,7 @@
         <div class="stack" data-seo-audit-result role="region" aria-live="polite">
             {{placeholderTitle := t("admin.seo.audit.placeholder", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
             {{placeholderDesc := t("admin.seo.audit.intro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
-            {{include "../partials/empty_state.html" map("title", placeholderTitle, "desc", placeholderDesc)}}
+            {{include "../partials/empty_state.html" map("title", placeholderTitle)}}
         </div>
         {{else}}
         <p class="badge badge-warning">{{ t("admin.seo.audit.no_permission", "需要 SEO 体检权限才能运行检查。") }}</p>
@@ -70,11 +62,7 @@
     <section class="card list-card">
         <div class="card-header">
             <span class="card-title">{{ t("admin.seo.paths.title", "热门路径") }}</span>
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.seo.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("admin.seo.paths.eyebrow", "近 30 天") }}</span>
-            </span>
-        </div>
+                    </div>
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
            所以这里没有「读取失败」提示条，也没有 AnalyticsError 这个失败态字段。 *}
         {{if .HasPaths}}
@@ -95,7 +83,7 @@
         {{pathsEmptyTitle := t("admin.seo.paths.empty", "当前站点还没有可展示的访问数据。")}}
         {{pathsEmptyDesc := t("admin.seo.paths.empty_desc", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
         {{pathsEmptyLabel := t("admin.seo.paths.empty.action", "去访问统计")}}
-        {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "desc", pathsEmptyDesc, "actionHref", "/admin/analytics" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
+        {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/analytics" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
     </section>
 </div>

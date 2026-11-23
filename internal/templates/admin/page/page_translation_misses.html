@@ -1,33 +1,24 @@
-{* admin/page/page_translation_misses.html — 内容缺译报告（U2）。
-   数据（page/inbound/http/page_translations_handle.go 的缺译报告一节（translationMissPageData））：
-     t / tf / csrf_token / SelectedProject / Rows（[]translationMissRowView）/ Err（事实：key+兜底）
-   分工（页面上也写明，避免把 U1 与 U2 混成一个开关）：
-     · 站点级准入（U1）：语言在 sys_i18n 的启用词条数 > 0 才允许启用 —— 拦「语言整体没准备好」；
-     · 本页（U2）：语言可用，但**某些页面的内容**没译 —— 逐条处理（补译文，或把这一页从该语言撤下）。
-   缺失量只给条数、不给百分比：misses 是渲染期取词未命中次数，candidates 是去重后的字段数，
-   两者量纲不同（misses > candidates 正常），相除会得出 > 100% 的假比率。 *}
-
-
+{* admin/page/page_translation_misses.html — 内容缺译报告：继承后台布局，不保留手写外壳。
+   口径：语言可用、但页面内容还没译 —— 逐条处理（补译文，或把这一页从该语言撤下）。
+   缺失数只给条数、不给百分比：misses 是渲染期取词未命中次数，candidates 是去重后的字段数。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
+{{block topbarTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
+{{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{t("admin.page.translation_misses.title", "内容缺译报告")}}</title>
-    <link rel="stylesheet" href="/static/css/theme.min.css">
-    <link rel="stylesheet" href="/static/css/ui.min.css">
-</head>
-<body class="admin-shell">
-<main class="page-wrap">
-    <div class="page-head">
-        <h1>{{t("admin.page.translation_misses.title", "内容缺译报告")}}</h1>
-        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{projectID}}">{{t("admin.page.translation_misses.back", "返回页面列表")}}</a>
-    </div>
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.page.translation_misses.title", "内容缺译报告"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/pages?project={{projectID}}">{{t("admin.page.translation_misses.back", "返回页面列表")}}</a>
+        </div>
+    </header>
+
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
-    {* 工程选择器：照页面列表页的既有形态（GET 表单 + select）—— 多工程下按工程看报告。
-       只有一个工程时仍渲染（它同时是「这份报告属于哪个站点」的显式说明，且报告是按工程算的）。 *}
+
     {{if len(.Projects) > 0}}
     <div class="filter-bar">
         <form class="filter-fields" method="get" action="/admin/page-translation-misses">
@@ -45,45 +36,44 @@
         </form>
     </div>
     {{end}}
-    <p class="stat-note">{{t("admin.page.translation_misses.hint", "这里列出「语言可用、但页面内容还没译」的组合：界面词条齐了（站点级准入已放行），缺的是页面内容译文。缺失数是构建期取词未命中的次数，与候选字段数量纲不同，因此不给百分比。取消该语言会把这一页从这个语言撤下来（产物下线，切换器 / hreflang / sitemap 同步移除）；补齐内容译文后重新发布即可回来。")}}</p>
-    {* 空态表头常驻（门禁 check-empty-state-table-head.sh）：table 不进 if，空态整行进 tbody。 *}
-    <div class="table-wrap table-scroll">
-        <table class="data-table">
-            <thead>
-            <tr>
-                <th>{{t("admin.page.translation_misses.col.page", "页面")}}</th>
-                <th>{{t("admin.page.translation_misses.col.lang", "语言")}}</th>
-                <th>{{t("admin.page.translation_misses.col.misses", "缺失情况")}}</th>
-                <th class="col-actions">{{t("admin.page.translation_misses.col.actions", "操作")}}</th>
-            </tr>
-            </thead>
-            <tbody>
-            {{if len(.Rows) == 0}}
-            <tr>
-                <td colspan="4" class="text-mute">{{t("admin.page.translation_misses.empty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
-            </tr>
-            {{else}}
-            {{range _, r := .Rows}}
-            <tr>
-                <td class="text-mono">{{r.DraftPath}}</td>
-                <td>{{r.Lang}}</td>
-                <td><strong>{{r.Misses}}</strong> {{t("admin.page.translation_misses.unit.misses", "处取词未命中")}} <span class="text-mute">（{{t("admin.page.translation_misses.candidates", "候选字段")}} {{r.Candidates}}）</span></td>
-                <td class="col-actions">
-                    <form method="post" action="/admin/page-translation-misses/cancel?project={{projectID}}">
-                        <input type="hidden" name="csrf_token" value="{{csrfToken}}">
-                        {* 工程筛选只走 action 的 query 串（回跳按它重建）；这里再塞一个同名字段
-                           只会让写端点多收一个它不绑定的键。 *}
-                        <input type="hidden" name="pageId" value="{{r.PageID}}">
-                        <input type="hidden" name="lang" value="{{r.Lang}}">
-                        <button type="submit" class="btn btn-sm btn-danger">{{t("admin.page.translation_misses.action.cancel", "取消该语言")}}</button>
-                    </form>
-                </td>
-            </tr>
-            {{end}}
-            {{end}}
-            </tbody>
-        </table>
-    </div>
-</main>
-</body>
-</html>
+
+    <section class="card list-card">
+        <div class="list-toolbar"><strong>{{t("admin.page.translation_misses.title", "内容缺译报告")}}</strong></div>
+        <div class="table-wrap table-scroll">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>{{t("admin.page.translation_misses.col.page", "页面")}}</th>
+                    <th>{{t("admin.page.translation_misses.col.lang", "语言")}}</th>
+                    <th>{{t("admin.page.translation_misses.col.misses", "缺失情况")}}</th>
+                    <th class="col-actions">{{t("admin.page.translation_misses.col.actions", "操作")}}</th>
+                </tr>
+                </thead>
+                <tbody>
+                {{if len(.Rows) == 0}}
+                <tr>
+                    <td colspan="4" class="text-mute">{{t("admin.page.translation_misses.empty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
+                </tr>
+                {{else}}
+                {{range _, r := .Rows}}
+                <tr>
+                    <td class="text-mono">{{r.DraftPath}}</td>
+                    <td>{{r.Lang}}</td>
+                    <td><strong>{{r.Misses}}</strong> {{t("admin.page.translation_misses.unit.misses", "处取词未命中")}} <span class="text-mute">（{{t("admin.page.translation_misses.candidates", "候选字段")}} {{r.Candidates}}）</span></td>
+                    <td class="col-actions">
+                        <form method="post" action="/admin/page-translation-misses/cancel?project={{projectID}}">
+                            <input type="hidden" name="csrf_token" value="{{csrfToken}}">
+                            <input type="hidden" name="pageId" value="{{r.PageID}}">
+                            <input type="hidden" name="lang" value="{{r.Lang}}">
+                            <button type="submit" class="btn btn-sm btn-danger">{{t("admin.page.translation_misses.action.cancel", "取消该语言")}}</button>
+                        </form>
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{{end}}

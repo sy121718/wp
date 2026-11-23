@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -26,15 +27,19 @@ type orderPaginationService struct {
 	total                             int64
 	err                               error
 	project, status, keyword, payment string
+	from, to                          string
+	salesOnly                         bool
 	orderID                           uint64
 	offset, limit, calls              int
 }
 
 func (s *orderPaginationService) ListOrders(_ context.Context, req *orderdto.ListOrderReq) (*orderdto.OrderListResp, error) {
 	s.project, s.status, s.keyword, s.payment = req.ProjectID, req.Status, req.Keyword, req.PaymentMethod
+	s.from, s.to, s.salesOnly = req.From, req.To, req.SalesOnly
 	s.offset, s.limit = req.Offset, req.Limit
 	s.calls++
-	return &orderdto.OrderListResp{Total: s.total}, s.err
+	// 真实服务会回执收敛后的区间；桩原样回带，验证页面链接使用回执值。
+	return &orderdto.OrderListResp{Total: s.total, From: req.From, To: req.To}, s.err
 }
 
 func (s *orderPaginationService) ListCoupons(_ context.Context, req *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
@@ -166,6 +171,52 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 				t.Fatalf("LoadErr = %v", fields["LoadErr"])
 			}
 		})
+	}
+}
+
+// orderListPageRaw 渲染真实整页（不替换成分页片段），用于断言页面结构本身。
+func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, projects orderPaginationProjects) string {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	c, engine := gin.CreateTestContext(rec)
+	engine.HTMLRender = templates.NewJetHTMLRender("", false)
+	c.Request = httptest.NewRequest(http.MethodGet, "/admin/orders"+query, nil)
+	text.AttachScope(c)
+	NewOrderPageHandle(svc, projects, nil).OrdersPage(c)
+	c.Writer.WriteHeaderNow()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	return rec.Body.String()
+}
+
+func TestOrderListPageCarriesDateAndSalesScope(t *testing.T) {
+	svc := &orderPaginationService{total: 45}
+	body := orderListPageRaw(t, "?project=p-1&from=2026-10-01&to=2026-10-05&sales=1&status=&page=1&limit=20",
+		svc, orderPaginationProjects{})
+
+	if svc.from != "2026-10-01" || svc.to != "2026-10-05" || !svc.salesOnly {
+		t.Fatalf("筛选没有传到服务：from=%q to=%q salesOnly=%v", svc.from, svc.to, svc.salesOnly)
+	}
+	for _, want := range []string{
+		`name="from"`, `value="2026-10-01"`,
+		`name="to"`, `value="2026-10-05"`,
+		`name="sales" value="1"`,
+		"已成交", "sales=1",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("页面缺少 %q", want)
+		}
+	}
+	// 翻页必须沿用同一时间窗与已成交口径，否则第二页会回到全量订单。
+	next := regexp.MustCompile(`href="([^"]*page=2[^"]*)"`).FindStringSubmatch(body)
+	if next == nil {
+		t.Fatalf("找不到第二页链接：%s", body)
+	}
+	for _, want := range []string{"from=2026-10-01", "to=2026-10-05", "sales=1"} {
+		if !strings.Contains(next[1], want) {
+			t.Errorf("第二页链接缺少 %q：%s", want, next[1])
+		}
 	}
 }
 

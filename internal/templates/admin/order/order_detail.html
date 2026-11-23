@@ -1,0 +1,130 @@
+{* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
+   写动作（流转、取消、退款、备注）各自在独立的动作页，本页只给入口。 *}
+{{extends "../layout.html"}}
+{{import "../partials/badge.html"}}
+{{block pageTitle()}}{{t("admin.orders.detail.heading", "订单详情")}}{{end}}
+{{block topbarTitle()}}{{t("admin.orders.heading", "订单管理")}}{{end}}
+{{block body()}}
+
+{{statusLabel := .OrderStatusLabel}}
+{{listHref := .ListHref}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{t("admin.orders.detail.heading", "订单详情")}}{{if .Order}} <code>{{.Order.Head.OrderNo}}</code>{{end}}</h1>
+                {{if .Order}}<span class="badge badge-{{.Order.Head.StatusTone}}">{{statusLabel(.Order.Head.Status)}}</span>{{end}}
+            </div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{listHref}}">{{t("admin.orders.action.back", "返回列表")}}</a>
+            {{if .Order}}{{if isset(.Buttons["order.assign"])}}
+            <button type="button" class="btn btn-ghost" data-drawer-open
+                    hx-get="/admin/orders/assign-form?project={{.SelectedProject}}&amp;orderId={{.Order.Head.ID}}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-title="{{t("admin.orders.assign.title", "分配订单")}}">{{t("admin.orders.assign.action", "分配")}}</button>
+            {{end}}{{end}}
+            {{if .CanTransition}}{{if isset(.Buttons["order.status"])}}
+            <a class="btn" href="{{.TransitionURL}}">{{t("admin.orders.action.transition", "流转状态")}}</a>
+            {{end}}{{end}}
+            {{if .CanCancel}}{{if isset(.Buttons["order.cancel"])}}
+            <a class="btn btn-danger" href="{{.CancelURL}}">{{t("admin.orders.action.cancel", "取消订单")}}</a>
+            {{end}}{{end}}
+            {{if .CanRefund}}{{if isset(.Buttons["order.refund"])}}
+            <a class="btn" href="{{.RefundURL}}">{{t("admin.orders.action.refund", "退款")}}</a>
+            {{end}}{{end}}
+            {{if isset(.Buttons["order.note"])}}
+            <a class="btn btn-ghost" href="{{.NoteURL}}">{{t("admin.orders.note.heading", "后台备注")}}</a>
+            {{end}}
+        </div>
+    </header>
+
+    {{if .LoadErr != ""}}
+    <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
+    {{end}}
+
+    {{if .Order}}
+    {{head := .Order.Head}}
+    {{cur := currencyPrefix(head.Currency)}}
+    <section class="card card-body">
+        <dl class="kv">
+            <div class="kv-item"><dt>{{t("admin.orders.detail.customer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.amount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{t("admin.orders.detail.amount_total", " 合计 ")}}<span class="hint">{{t("admin.orders.detail.breakdown.subtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{t("admin.orders.detail.breakdown.discount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{t("admin.orders.detail.breakdown.shipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{t("admin.orders.detail.breakdown.tax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("admin.orders.detail.breakdown.close", "）")}}</span></dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.pay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{t("admin.orders.detail.pay_txn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.created_at", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.paid_at", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.completed_at", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.via", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{t("admin.orders.created_via.checkout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{t("admin.orders.created_via.admin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{t("admin.orders.created_via.api", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.customer_note", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
+            <div class="kv-item"><dt>{{t("admin.orders.detail.admin_note", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
+            {{if head.CancelReason}}
+            <div class="kv-item"><dt>{{t("admin.orders.detail.cancel_reason", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
+            {{end}}
+            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.shipping_address", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("admin.orders.detail.billing_address", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{t("admin.orders.detail.not_filled", "（未填写）")}}{{end}}</dd></div>
+        </dl>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>{{t("admin.orders.items.heading", "订单项")}}</h2>
+        </div>
+        {{if len(.Order.Items) == 0}}
+        <p class="hint">{{t("admin.orders.items.empty", "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。")}}</p>
+        {{else}}
+        <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table data-table-wide orders-page-table">
+            <thead>
+            <tr><th>{{t("admin.orders.col.product", "商品")}}</th><th>{{t("admin.orders.col.variant", "规格")}}</th><th>SKU</th><th>{{t("admin.orders.col.unit_price", "单价")}}</th><th>{{t("admin.orders.col.quantity", "数量")}}</th><th>{{t("admin.orders.col.line_subtotal", "行小计")}}</th><th>{{t("admin.orders.col.line_discount", "优惠")}}</th><th>{{t("admin.orders.col.line_tax", "税")}}</th><th>{{t("admin.orders.col.line_total", "行合计")}}</th></tr>
+            </thead>
+            <tbody>
+            {{range _, it := .Order.Items}}
+            <tr>
+                <td data-label="{{t("admin.orders.col.product", "商品")}}">{{it.ProductName}}</td>
+                <td data-label="{{t("admin.orders.col.variant", "规格")}}">{{it.VariantLabel}}</td>
+                <td data-label="SKU"><code>{{it.SKU}}</code></td>
+                <td data-label="{{t("admin.orders.col.unit_price", "单价")}}">{{money(it.UnitPrice, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.quantity", "数量")}}">{{it.Quantity}}</td>
+                <td data-label="{{t("admin.orders.col.line_subtotal", "行小计")}}">{{money(it.LineSubtotal, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_discount", "优惠")}}">{{money(it.LineDiscount, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_tax", "税")}}">{{money(it.LineTax, cur)}}</td>
+                <td data-label="{{t("admin.orders.col.line_total", "行合计")}}">{{money(it.LineTotal, cur)}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+        </div>
+        {{end}}
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>{{t("admin.orders.logs.heading", "状态流转链")}}</h2>
+        </div>
+        {{if len(.Order.Logs) == 0}}
+        <p class="hint">{{t("admin.orders.logs.empty", "这一单还没有任何流转记录。")}}</p>
+        {{else}}
+        <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table data-table-wide orders-page-table">
+            <thead>
+            <tr><th>{{t("admin.orders.col.time", "时间")}}</th><th>{{t("admin.orders.logs.col.from", "从")}}</th><th>{{t("admin.orders.logs.col.to", "到")}}</th><th>{{t("admin.orders.logs.col.operator_type", "操作人类型")}}</th><th>{{t("admin.orders.logs.col.operator", "操作人")}}</th><th>{{t("admin.orders.logs.col.remark", "备注")}}</th></tr>
+            </thead>
+            <tbody>
+            {{range _, lg := .Order.Logs}}
+            <tr>
+                <td data-label="{{t("admin.orders.col.time", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
+                <td data-label="{{t("admin.orders.logs.col.from", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
+                <td data-label="{{t("admin.orders.logs.col.to", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
+                <td data-label="{{t("admin.orders.logs.col.operator_type", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{t("admin.orders.operator_type.admin", "后台")}}{{else if lg.OperatorType == "system"}}{{t("admin.orders.operator_type.system", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{t("admin.orders.operator_type.customer", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
+                <td data-label="{{t("admin.orders.logs.col.operator", "操作人")}}">{{lg.OperatorName}}</td>
+                <td data-label="{{t("admin.orders.logs.col.remark", "备注")}}">{{lg.Remark}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+        </div>
+        {{end}}
+    </section>
+    {{end}}
+</div>
+{{end}}

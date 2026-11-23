@@ -59,10 +59,12 @@ func groupDData(extra map[string]any) map[string]any {
 			"product.brand_seo_score": true, "product.rating_add": true, "product.rating_delete": true,
 			"contenttemplate.create": true, "contenttemplate.update": true,
 			"product.create": true, "product.update": true,
+			"product.detail_template_create": true, "product.detail_template_publish": true,
+			"product.detail_template_apply": true, "product.detail_template_update_url": true,
 
 			"product.variant_create": true, "product.variant_generate": true,
 			"product.brand_create": true, "product.category_create": true,
-			"product.tag_create": true, "product.attribute_create": true,
+			"product.tag_create": true, "product.tag_recalc": true, "product.attribute_create": true,
 			"product.brand_update": true, "product.category_update": true,
 			"product.tag_update": true, "product.attribute_update": true,
 			"product.brand_delete": true, "product.category_delete": true,
@@ -71,6 +73,7 @@ func groupDData(extra map[string]any) map[string]any {
 			"inventory.warehouse_update": true, "inventory.source_update": true,
 			"inventory.warehouse_delete": true, "inventory.source_delete": true,
 			"inventory.purchase_create": true, "inventory.reason_create": true,
+			"inventory.stock_change": true, "inventory.purchase_receipt": true,
 			"order.coupon_create": true,
 		},
 
@@ -123,7 +126,7 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 	})
 
 	out := assertGroupDPage(t, "products", data,
-		"商品列表", "价格区间", "分类", "品牌", "标签", "编辑", "预览", "删除")
+		"商品列表", "价格区间", "分类", "品牌", "标签", "查看", "编辑", "更多")
 
 	for _, want := range []string{"products-filter-keyword", "products-filter-status", "重置"} {
 		if !strings.Contains(out, want) {
@@ -148,13 +151,13 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 		t.Fatalf("列表页缺少「编辑」链接")
 	}
 
-	for _, want := range []string{"编辑", "预览", "删除"} {
+	for _, want := range []string{"查看", "编辑", "更多"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("range 体内取词失效，缺少 %q", want)
 		}
 	}
 
-	for _, forbidden := range []string{"<th>URL 段</th>", "/p-one", "/admin/products/translations?project=pr1&amp;product=p1"} {
+	for _, forbidden := range []string{"<th>URL 段</th>", "/p-one"} {
 		if strings.Contains(out, forbidden) {
 			t.Fatalf("列表页不该再出现 %q（URL 段列已删除、多语言入口已移入编辑页）", forbidden)
 		}
@@ -194,7 +197,7 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 	out := assertGroupDPage(t, "product_edit", data,
 		"基本信息", "属性引用", "分类与品牌", "标签", "保存",
 
-		"变体", "保存变体清单", "生成组合", "添加评分", "SEO 评分")
+		"变体", "保存变体清单", "生成组合", "SEO 评分", "评分")
 
 	for _, want := range []string{
 		`hx-post="/api/product/update"`,
@@ -216,12 +219,8 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		`data-write-builder="product-variant-rows"`,
 		`data-preview-url="/api/product/variant/preview"`,
 		`hx-post="/api/product/variant/create"`,
-		`hx-post="/api/product/rating/add"`,
-		`hx-post="/api/product/rating/delete"`,
-
-		`data-drawer-open="#tpl-product-seo"`,
-		`hx-post="/api/product/seo-score"`,
-		`hx-target="find [data-write-result]"`,
+		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
+		`href="/admin/products/seo?project=pr1&amp;product=p1"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("商品编辑页缺少 %q", want)
@@ -236,18 +235,27 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 		"Projects":         groupDProjects(),
 		"WarehouseOptions": []map[string]any{{"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true}},
 		"ProductID":        "p1", "HasProduct": true, "Product": groupDProductRow(),
-		"BackURL": "/admin/products?project=pr1",
+		"BackURL":           "/admin/products?project=pr1",
+		"Templates":         []map[string]any{{"ID": "tpl1", "Name": "活动版式详情页", "DraftVersion": 1}},
+		"DefaultTemplateID": "tpl1",
+		"DetailPath":        "/products/p-one",
 		"TplPanel": map[string]any{
-			"Available": true, "InstanceID": "inst1", "TemplateID": "tpl1", "Status": "published",
-			"RenderMode": "template",
+			"Available": true,
+			"Bound":     map[string]any{"Exists": true, "InstanceID": "inst1", "TemplateID": "tpl1", "Status": "active", "URLPath": "/products/p-one", "RenderMode": "template"},
 		},
 	})
 	out := assertGroupDPage(t, "product_detail", data,
 		"基本信息", "属性引用", "标签", "变体", "评分", "各仓库存",
-		"自动标签（按规则重算维护，不能手工改动）")
+		"自动标签（按规则重算维护）", "活动版式详情页", "/products/p-one")
 
-	if !strings.Contains(out, `action="/admin/products/template/preview"`) || !strings.Contains(out, `data-product-preview-form`) {
-		t.Fatalf("详情页缺少「预览」表单（只读渲染的唯一 POST）")
+	for _, want := range []string{
+		`href="/admin/products/template?project=pr1&amp;product=p1"`,
+		`href="/admin/content-templates?project=pr1&amp;entityType=product"`,
+		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("详情页缺少独立入口 %q", want)
+		}
 	}
 
 	for _, forbidden := range []string{
@@ -288,63 +296,54 @@ func TestGroupDPricingPageRenders(t *testing.T) {
 		}},
 	})
 	assertGroupDPage(t, "product_pricing", data,
-		"内置定价规则", "应用调价（落库）", "试算预览（未落库）", "调价留痕", "备注：国庆前提价")
+		"定价工具", "应用调价（落库）", "试算预览（未落库）")
+	assertGroupDPage(t, "product_pricing_history", data,
+		"调价留痕", "备注：国庆前提价")
 }
 
 func TestGroupDAttributesPageRenders(t *testing.T) {
 	data := taxonomyAttributes(&productdto.AttributeResp{ID: "a1", Name: "颜色", Key: "color", IsVariation: true, Values: []productdto.AttributeValueResp{{ID: "av1", Key: "red", Label: "红", Enabled: true}}})
-	assertGroupDPage(t, "product_attributes", data, "参与变体", "属性组", "保存属性组", "保存属性值", "删除")
+	assertGroupDPage(t, "product_attributes", data, "商品属性", "参与变体", "新建属性组", "删除")
 }
 
 func TestGroupDBrandsPageRenders(t *testing.T) {
-	assertGroupDPage(t, "product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "shanye"}), "商品品牌", "品牌列表", "保存品牌", "SEO 评分", "删除")
+	assertGroupDPage(t, "product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "shanye"}), "商品品牌", "品牌列表", "删除")
 }
 
 func TestGroupDCategoriesPageRenders(t *testing.T) {
-	assertGroupDPage(t, "product_categories", taxonomyCategories(&productdto.CategoryResp{ID: "c1", ProjectID: "pr1", Name: "男装", Slug: "mens"}), "分类树", "（顶级分类）", "保存分类", "删除", "批量删除")
+	assertGroupDPage(t, "product_categories", taxonomyCategories(&productdto.CategoryResp{ID: "c1", ProjectID: "pr1", Name: "男装", Slug: "mens"}), "分类树", "删除", "批量删除")
 }
 
 func TestGroupDTagsPageRenders(t *testing.T) {
 	data := taxonomyTags(&productdto.TagResp{ID: "t1", Name: "新品", Slug: "new", Kind: "rule", RuleType: "new_arrival", RuleValues: productdto.RuleValuesResp{Days: 30, HasDays: true}, ProductCount: 1})
-	assertGroupDPage(t, "product_tags", data, "内置规则类型", "标签", "保存标签", "重算", "删除")
+	assertGroupDPage(t, "product_tags", data, "商品标签", "重算本工程全部自动标签", "重算", "删除")
 }
 
 func TestGroupDTranslationsPageRenders(t *testing.T) {
-	assertGroupDPage(t, "product_translations", translationPageData(), "商品多语言", "完成度", "查看整个工程", "字段", "保存全部", "写入 sys_translation")
+	assertGroupDPage(t, "product_translations", translationPageData(), "商品多语言", "完成度", "查看整个工程", "字段", "保存全部")
 }
 func TestGroupDDetailTemplatePageRenders(t *testing.T) {
-	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(true), "商品详情页模板", "当前使用", "切换模板并重新发布", "改 URL", "命名模板（", "新建命名模板")
-	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(false), "未发布", "使用模板", "发布详情页", "新建命名模板")
+	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(true), "商品详情页模板", "已上线", "切换模板并重新发布", "改 URL", "管理模板", "新建命名模板")
+	assertGroupDPage(t, "product_detail_template", detailTemplatePageData(false), "未建实例", "使用模板", "发布详情页", "新建命名模板")
 }
 
 func TestGroupDInventoryPageRenders(t *testing.T) {
 	data := groupDData(map[string]any{
-		"Err": "", "Ok": "", "SelectedProject": "pr1", "Projects": groupDProjects(),
-		"SelectedVariant": "v1", "SelectedSKU": "SKU1",
+		"SelectedProject": "pr1", "Projects": groupDProjects(),
 		"Warehouses": []map[string]any{{
-			"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true,
-			"StatusLabel": "启用中", "Sort": 0, "Status": "active",
-		}},
-		"VariantOptions": []map[string]any{{"VariantID": "v1", "Label": "商品一 / 红 / M"}},
-		"StockRows": []map[string]any{{
-			"WarehouseName": "苏州仓", "WarehouseCode": "SZ", "SKUCode": "SKU1",
-			"Quantity": 5, "UpdatedAt": "2026-01-01",
-		}},
-		"Directions": []map[string]any{{"Value": "in", "Label": "入库"}},
-		"Reasons": []map[string]any{{
-			"Code": "purchase_in", "DirectionLabel": "入库", "Name": "采购入库",
-			"IsBuiltin": true, "StatusLabel": "启用",
-		}},
-		"Movements": []map[string]any{{
-			"CreatedAt": "2026-01-01", "SKUCode": "SKU1", "WarehouseName": "苏州仓",
-			"WarehouseCode": "SZ", "DirectionLabel": "入库", "Direction": "in", "Quantity": 5,
-			"QuantityBefore": 0, "QuantityAfter": 5, "ReasonName": "采购入库",
-			"ReasonCode": "purchase_in", "SourceRef": "PO-1", "SourceType": "purchase", "OperatorID": "u1",
+			"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": true, "Type": "self", "Status": "active",
+			"Quantity": 12, "SKUCount": 3, "AvailableQuantity": 10, "UnlimitedCount": 1,
 		}},
 	})
 
-	assertGroupDPage(t, "inventory", data,
-		"库存管理", "登记库存变动", "生产入库", "提交变动", "库存流水（最近 ")
+	out := assertGroupDPage(t, "inventory", data,
+		"库存概览", "苏州仓", "总数量", "SKU 数", "可售", "不限量", "查看 SKU")
+	if !strings.Contains(out, `href="/admin/inventory/skus?project=pr1&amp;warehouseId=w1"`) {
+		t.Fatalf("库存概览卡应链到该仓的 SKU 列表：%s", out)
+	}
+	if strings.Contains(out, "库存流水（最近 ") {
+		t.Fatalf("库存概览不应再渲染流水列表：%s", out)
+	}
 }
 
 func TestGroupDWarehousesPageRenders(t *testing.T) {
@@ -357,11 +356,12 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 	})
 
 	out := assertGroupDPage(t, "inventory_warehouses", data,
-		"仓库管理", "苏州仓", "保存仓库", "设为默认仓", "删除", "批量删除")
+		"仓库管理", "苏州仓", "编辑", "设为默认仓", "删除", "批量删除")
 	for _, want := range []string{
 		`action="/admin/inventory/warehouses/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="wh-del-w1"`, `id="wh-del-w1"`,
+		`href="/admin/inventory/warehouses/edit?`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("仓库管理页缺少 %q", want)
@@ -379,7 +379,7 @@ func TestGroupDReasonsPageRenders(t *testing.T) {
 		}},
 	})
 	assertGroupDPage(t, "inventory_reasons", data,
-		"变动原因字典", "采购入库", "内置", "新建自定义原因")
+		"变动原因字典", "内置", "新建自定义原因")
 }
 
 func TestGroupDPurchasesPageRenders(t *testing.T) {
@@ -416,7 +416,7 @@ func TestGroupDPurchasesPageRenders(t *testing.T) {
 	})
 
 	assertGroupDPage(t, "purchase/purchases", data,
-		"采购入库", "新建采购单", "登记入库", "如 PO-20260101-001")
+		"采购入库", "新建采购单", "登记入库", "PO-1")
 }
 
 func TestGroupDSourcesPageRenders(t *testing.T) {
@@ -443,11 +443,12 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 	})
 
 	out := assertGroupDPage(t, "purchase/sources", data,
-		"货源管理", "货源总数", "新建货源", "筛选", "保存货源", "删除", "批量删除")
+		"货源管理", "货源总数", "新建货源", "筛选", "编辑", "删除", "批量删除")
 	for _, want := range []string{
 		`hx-post="/admin/inventory/sources/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="src-del-s1"`, `id="src-del-s1"`,
+		`href="/admin/inventory/sources/edit?`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("货源管理页缺少 %q", want)
@@ -479,10 +480,7 @@ func TestGroupDEnglishSwitch(t *testing.T) {
 		t.Fatalf("products 英文渲染失败: %v", err)
 	}
 	for _, want := range []string{
-		"EN[pTitle]", "EN[pListTitle]",
-		"EN[pHintAttrs]", "EN[pCatLink]",
-		"EN[pBrandLink]", "EN[pTagLink]",
-		"EN[pAttrLink]", "EN[pPricingLink]",
+		"EN[pTitle]", "EN[pListTitle]", "EN[uiBulkSelectRow]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("products 英文渲染缺少 %q", want)

@@ -12,68 +12,14 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 )
 
-func TestProductScorePanelsAreWiredIntoAdminTemplates(t *testing.T) {
-
-	product := productRowForRender()
-	products := renderAdminTemplate(t, "admin/product/product_edit.html", productPageLayoutData(gin.H{
-		"title": "编辑商品", "menu": "products", "Buttons": map[string]any{"product.seo_score": true},
-		"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"}, "Attributes": []*productdto.AttributeResp{}, "Categories": []*productdto.CategoryResp{}, "Brands": []*productdto.BrandResp{}, "Tags": []*productdto.TagResp{},
-		"WarehouseOptions": []gin.H{}, "Err": "",
-		"HasProduct": true, "ProductID": "p1", "BackURL": "/admin/products",
-		"Product":         product,
-		"Statuses":        []gin.H{{"Value": "draft", "LabelKey": "admin.products.status.draft", "LabelFallback": "草稿", "Selected": true}},
-		"AttributeChecks": []gin.H{},
-		"ImagesInput":     "", "ImageAltsInput": "", "WeightInput": "", "DefaultPriceInput": "",
-	}))
-
-	for _, want := range []string{
-		`data-drawer-open="#tpl-product-seo"`,
-		`hx-post="/api/product/seo-score"`,
-		`name="id" value="p1"`,
-		"SEO 评分",
-	} {
-		if !strings.Contains(products, want) {
-			t.Fatalf("商品编辑页应包含 %q，实际输出：%s", want, products)
-		}
-	}
-	if strings.Contains(products, `id="product-seo-score-p1"`) {
-		t.Error("评分容器不应依赖后端生成的实体 DOM id")
-	}
-
-	categories := renderAdminTemplate(t, "admin/product/product_categories.html", productPageLayoutData(gin.H{
-		"title": "商品分类", "menu": "product-categories",
-		"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"}, "Query": &productdto.CatalogTaxonomyReq{}, "Result": &productdto.CategorySearchResp{Page: 1, Size: 20, Items: []*productdto.CategoryResp{{ID: "c1", Name: "男装", Slug: "men"}}}, "Categories": []*productdto.CategoryResp{}, "req_path": "/admin/product-categories",
-
-		"Buttons": map[string]any{"product.category_update": true, "product.category_seo_score": true},
-		"Err":     "",
-	}))
-	for _, want := range []string{`hx-post="/api/product/category/seo-score"`, `hx-target="find [data-write-result]"`} {
-		if !strings.Contains(categories, want) {
-			t.Fatalf("分类页应包含 %q，实际输出：%s", want, categories)
-		}
-	}
-
-	brands := renderAdminTemplate(t, "admin/product/product_brands.html", productPageLayoutData(gin.H{
-		"title": "商品品牌", "menu": "product-brands",
-		"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"}, "Query": &productdto.CatalogTaxonomyReq{}, "Result": &productdto.TaxonomyListResp[*productdto.BrandResp]{Page: 1, Size: 20, Items: []*productdto.BrandResp{{ID: "b1", Name: "示例品牌", Slug: "demo"}}}, "req_path": "/admin/product-brands",
-
-		"Buttons": map[string]any{"product.brand_update": true, "product.brand_seo_score": true},
-		"Err":     "",
-	}))
-	for _, want := range []string{`hx-post="/api/product/brand/seo-score"`, `hx-target="find [data-write-result]"`} {
-		if !strings.Contains(brands, want) {
-			t.Fatalf("品牌页应包含 %q，实际输出：%s", want, brands)
-		}
-	}
-}
-
-// TestProductSEOIndependentPermissions 验证评分权限独立于编辑权限，缺失或显式拒绝均不能显示入口。
+// TestProductSEOIndependentPermissions 验证评分权限独立于编辑权限：
+// 商品入口在详情页，分类 / 品牌的评分区在各自编辑页。
 func TestProductSEOIndependentPermissions(t *testing.T) {
 	for _, kind := range []string{"product", "category", "brand"} {
-		permission, path, trigger := "product:seo_score", "/api/product/seo-score", "#tpl-product-seo"
+		permission, path := "product:seo_score", "/api/product/seo-score"
 		if kind != "product" {
 			permission = "product:" + kind + "_seo_score"
-			path, trigger = "/api/product/"+kind+"/seo-score", "#tpl-"+kind+"-edit-"+kind+"1"
+			path = "/api/product/" + kind + "/seo-score"
 		}
 		for _, tc := range []struct {
 			name         string
@@ -96,38 +42,34 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 				data := productPageLayoutData(gin.H{
 					"title": "SEO 权限", "menu": "products", "Err": "",
 					"Scope":   &productcontract.CatalogScope{ProjectID: "proj-1"},
-					"Buttons": buttons, "Query": &productdto.CatalogTaxonomyReq{},
-					"req_path": "/admin/products", "Categories": []*productdto.CategoryResp{},
+					"Buttons": buttons,
 				})
-				template := "admin/product/product_edit.html"
+				template := "admin/product/product_detail.html"
 				switch kind {
 				case "product":
-					data["Product"], data["HasProduct"], data["ProductID"] = productRowForRender(), true, "p1"
-					data["Attributes"], data["Brands"], data["Tags"] = []*productdto.AttributeResp{}, []*productdto.BrandResp{}, []*productdto.TagResp{}
-					data["WarehouseOptions"], data["AttributeChecks"] = []gin.H{}, []gin.H{}
-					data["BackURL"], data["Statuses"] = "/admin/products", []gin.H{}
-					for _, key := range []string{"ImagesInput", "ImageAltsInput", "WeightInput", "DefaultPriceInput"} {
-						data[key] = ""
-					}
+					data["Product"] = productRowForRender()
 				case "category":
-					template = "admin/product/product_categories.html"
-					data["Result"] = &productdto.CategorySearchResp{Page: 1, Size: 20, Items: []*productdto.CategoryResp{{ID: "category1", Name: "分类"}}}
+					template = "admin/product/product_category_edit.html"
+					data["Category"] = &productdto.CategoryResp{ID: "category1", Name: "分类"}
+					data["Categories"], data["CancelHref"] = []*productdto.CategoryResp{}, "/admin/product-categories"
 				case "brand":
-					template = "admin/product/product_brands.html"
-					data["Result"] = &productdto.TaxonomyListResp[*productdto.BrandResp]{Page: 1, Size: 20, Items: []*productdto.BrandResp{{ID: "brand1", Name: "品牌"}}}
+					template = "admin/product/product_brand_edit.html"
+					data["Brand"] = &productdto.BrandResp{ID: "brand1", Name: "品牌"}
+					data["CancelHref"] = "/admin/product-brands"
 				}
 				if tc.update {
 					data["Buttons"].(map[string]any)["product."+kind+"_update"] = true
 				}
 				out := renderAdminTemplate(t, template, data)
+				if kind == "product" {
+					// 商品评分表单在独立页，入口显示与否只认评分权限。
+					if got := strings.Contains(out, `href="/admin/products/seo`); got != tc.want {
+						t.Fatalf("评分入口授权不符：got=%v want=%v", got, tc.want)
+					}
+					return
+				}
 				if got := strings.Contains(out, `hx-post="`+path+`"`); got != tc.want {
 					t.Fatalf("评分表单授权不符：got=%v want=%v", got, tc.want)
-				}
-				if tc.want && !strings.Contains(out, `data-drawer-open="`+trigger+`"`) {
-					t.Fatal("有独立评分权限却没有可达的抽屉入口")
-				}
-				if !tc.update && kind != "product" && strings.Contains(out, `data-write-url="/api/product/`+kind+`/update"`) {
-					t.Fatal("评分权限不能授予编辑表单")
 				}
 			})
 		}
@@ -198,7 +140,7 @@ func TestTaxonomyFormsUseMediaField(t *testing.T) {
 	}{
 		{"分类图", "../../../../../internal/templates/admin/product/product_category_form.html", "image"},
 
-		{"品牌 logo", "../../../../../internal/templates/admin/product/product_brands.html", "logo"},
+		{"品牌 logo", "../../../../../internal/templates/admin/product/product_brand_form.html", "logo"},
 	}
 	for _, tc := range cases {
 		raw, err := os.ReadFile(tc.path)

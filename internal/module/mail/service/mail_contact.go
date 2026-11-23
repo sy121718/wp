@@ -193,6 +193,22 @@ func (s *Service) fireContactSubscribedIfChanged(ctx context.Context, contactID 
 	s.OnContactSubscribed(ctx, contactID)
 }
 
+// GetContact 读取单条联系人；不存在时给业务错误，不把 gorm 原文交给调用方。
+func (s *Service) GetContact(ctx context.Context, id uint64) (*maildto.ContactItem, error) {
+	if id == 0 {
+		return nil, mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	row, err := s.m.GetContact(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, mailenums.Err(mailenums.ErrContactNotFound)
+		}
+		return nil, err
+	}
+	item := contactItemOf(row)
+	return &item, nil
+}
+
 func isContactEmailConflict(err error) bool {
 	if err == nil {
 		return false

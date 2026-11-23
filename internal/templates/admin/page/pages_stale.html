@@ -1,0 +1,61 @@
+{* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.pages.impact.heading", "全站待重建")}}{{end}}
+{{block topbarTitle()}}{{t("admin.pages.impact.heading", "全站待重建")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.pages.impact.heading", "全站待重建"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
+        </div>
+    </header>
+
+    {{if !.Available}}
+    <p class="badge badge-warning" role="status">{{t("admin.pages.impact.unavailable", "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。")}}</p>
+    {{else if .Total == 0}}
+    <p class="stat-note">{{t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
+    {{end}}
+
+    <section class="card list-card">
+        <div class="list-toolbar"><strong>{{t("admin.pages.impact.heading", "全站待重建")}}（{{.Total}}）</strong></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.pages.impact.heading", "全站待重建")}}">
+            <table class="data-table">
+                <thead>
+                <tr><th>{{t("admin.pages.col.path", "路径")}}</th><th>{{t("admin.dashboard.col.project", "所属工程")}}</th><th>{{t("admin.pages.col.status", "状态")}}</th><th class="col-actions">{{t("admin.pages.col.actions", "操作")}}</th></tr>
+                </thead>
+                <tbody>
+                {{if len(.Rows) == 0}}
+                <tr><td colspan="4" class="cell-wrap">
+                    {{if .Available}}
+                    <div class="empty-state">
+                        <p class="empty-title">{{t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
+                    </div>
+                    {{else}}
+                    <p class="stat-note" role="status">{{t("admin.pages.impact.unavailable_short", "清单本次不可用，上方提示说明了原因。")}}</p>
+                    {{end}}
+                </td></tr>
+                {{else}}
+                {{range _, p := .Rows}}
+                <tr>
+                    <td><code>{{p.Path}}</code></td>
+                    <td class="text-mute">{{p.ProjectName}}</td>
+                    <td>
+                        {{if p.Published}}{{include "../partials/badge.html" badge("warning", t("admin.pages.status.stale", "有更新未发布"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.pages.impact.never_published", "未上线"))}}{{end}}
+                        {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("admin.pages.impact.rebuild_failed", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
+                    </td>
+                    <td class="col-actions"><a class="btn btn-sm" href="/workbench?id={{p.ID}}">{{t("admin.pages.action.edit", "编辑")}}</a></td>
+                </tr>
+                {{end}}
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{if .Truncated}}
+        <p class="stat-note">{{t("admin.pages.impact.more_lead", "（清单只列了前 ")}}{{.Limit}}{{t("admin.pages.impact.more_tail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
+        {{end}}
+    </section>
+</div>
+{{end}}

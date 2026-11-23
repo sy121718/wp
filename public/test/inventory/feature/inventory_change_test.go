@@ -582,26 +582,29 @@ func TestInventoryChangeHTTPAndAdminPage(t *testing.T) {
 	})
 	assertInventoryJump(t, rec, "err")
 
-	rec = httptestGet(engine, "/admin/inventory?project="+f.projectID+
+	rec = httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+
 		"&sku="+url.QueryEscape(bareSKU(v.SKUCode, wh.Code)))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("库存页应 200，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("库存流水页应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
 
 	for _, want := range []string{
-		"库存调整（盘点 / 报损）", "库存流水", "stocktake_adjust",
-		"提交变动", "PO-PAGE-1", "csrf_token", "生产入库",
+		"库存流水", "stocktake_adjust", "PO-PAGE-1",
 	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("库存页缺少 %q", want)
+			t.Fatalf("库存流水页缺少 %q", want)
 		}
+	}
+	adjustBody := httptestGet(engine, "/admin/inventory/adjust?project="+f.projectID).Body.String()
+	if !strings.Contains(adjustBody, "提交变动") {
+		t.Fatalf("库存调整页缺少提交按钮")
 	}
 	// 这里不断言「页面无裸 key」：测试模板库只跑结构迁移、不跑 seed（见
 	// public/test/support/pgtest.go 的 ensureTemplateDB），库存域的词条不在库里。
 	// 生产装配由 schema.Apply 装入系统词条，所以线上不会出现裸 key。
 	if strings.Contains(body, "action=\"/admin/inventory/production\"") {
-		t.Fatalf("库存管理页不应再有内联的生产入库表单")
+		t.Fatalf("库存流水页不应再有内联的生产入库表单")
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/reasons?project="+f.projectID)

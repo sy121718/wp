@@ -1,32 +1,39 @@
-{* admin/product_detail_template.html — 商品详情页模板选择与预览（issue #14） *}
-{* 版式（评审见 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§7）：
-     · 页头一行：标题 + ? 悬浮说明；右侧返回入口、工程选择与主行动（新建命名模板）同行；
-     · 正文零说明文字：intro / 当前模板口径 / 改 URL 口径整段进 .help；
-     · 命名模板列表是标准 data-table + 末列操作（可视化编辑）—— 操作用 ID 留在表单值和 URL，不展示原始 ID；
-     · 未就绪与空列表用 .empty-state。 *}
-{* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
+{* 商品发布设置：只读发布事实 + 首次发布 / 切换模板 / 改 URL。命名模板的列表与新建在内容模板页。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
-{{canCreateTemplate := isset(.Buttons["contenttemplate.create"])}}
+{{canCreateTemplate := isset(.Buttons["product.detail_template_create"])}}
+{{canPublish := isset(.Buttons["product.detail_template_publish"])}}
+{{canApply := isset(.Buttons["product.detail_template_apply"])}}
+{{canUpdateURL := isset(.Buttons["product.detail_template_update_url"])}}
+{{boundExists := false}}{{boundID := ""}}{{boundStatus := ""}}{{boundURL := ""}}{{boundMode := ""}}
+{{if isset(.Bound)}}
+    {{if isset(.Bound.Exists)}}{{if .Bound.Exists}}{{boundExists = true}}{{end}}{{end}}
+    {{if isset(.Bound.TemplateID)}}{{boundID = .Bound.TemplateID}}{{end}}
+    {{if isset(.Bound.Status)}}{{boundStatus = .Bound.Status}}{{end}}
+    {{if isset(.Bound.URLPath)}}{{boundURL = .Bound.URLPath}}{{end}}
+    {{if isset(.Bound.RenderMode)}}{{boundMode = .Bound.RenderMode}}{{end}}
+{{end}}
+{{defaultID := ""}}{{if isset(.DefaultTemplateID)}}{{defaultID = .DefaultTemplateID}}{{end}}
+{{detailPath := ""}}{{if isset(.DetailPath)}}{{detailPath = .DetailPath}}{{end}}
+{{boundName := ""}}{{defaultName := ""}}
+{{range _, tpl := .Templates}}
+    {{if tpl.ID == boundID}}{{boundName = tpl.Name}}{{end}}
+    {{if tpl.ID == defaultID}}{{defaultName = tpl.Name}}{{end}}
+{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
             <div class="page-title-row">
-                <h1>{{ t("tplTitle", "商品详情页模板") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("tplHelp", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("tplIntro", "同一商品类型下可建多套命名模板，每套各自版本化（版本号每次修改自增）。商品发布时可选一套；没有显式选择的实例按该类型的默认模板发布。") }}<br>{{ t("tplEditUrlHint", "改 URL 不动商品数据与模板绑定：只重建产物到新路径并处置旧链接。") }}<br>{{ t("tplPrevHint", "预览在浏览器新标签页里打开渲染结果 —— 看到的就是发布会产出的字节。") }}</span>
-                </span>
+                <h1>{{ t("tplTitle", "商品详情页模板") }}：{{.Product.Name}}</h1>
+                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}{{else}}{{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/products?project={{selectedProject}}">{{ t("tplBackArrow", "← 返回商品列表") }}</a>
-            {{if .Available}}
+            <a class="btn btn-ghost" href="/admin/products/detail?project={{selectedProject}}&amp;product={{.Product.ID}}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" value="{{.Product.ID}}">
@@ -38,59 +45,46 @@
                 </select>
             </form>
             {{end}}
-            {{if canCreateTemplate}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-detail-template-create" data-drawer-title="{{ t("tplNamedNew", "新建命名模板") }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</button>
-            {{end}}
-            {{end}}
         </div>
     </header>
 
-    {* 装配缺陷的可见提示：能力没接上时页面仍是 200，就地说明原因（文案属前端层）。 *}
     {{if not .Available}}
     <section class="card card-body">
         <p class="badge badge-warning">{{ t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）") }}</p>
     </section>
     {{end}}
 
-    {* 写动作的结论行：成功由 ui/write-base.js 存进 flash、整页刷新后在这里显示一次。
-       四个写动作都会改变「有没有实例 / 绑的是哪套模板 / 线上路径」，所以一律整页刷新。 *}
     <p class="form-hint badge" role="status" hidden></p>
 
     <section class="card card-body">
-        <h2>{{t("pdPageTitle", "{name} · 详情页", map("name", .Product.Name))}}</h2>
-        <p>
-            <strong>{{.Product.Name}}</strong>
-            <code>{{.DetailPath}}</code>
-            {{if .Bound.Exists}}
-            <span class="badge">{{.Bound.Status}}</span>
-            <span>{{ t("tplLive", "已发布") }}</span>
-            {{else}}
-            {{include "../partials/badge.html" badge("mute", t("tplNoLive", "未发布"))}}
+        <h2 class="card-title">{{ t("tplPublishTitle", "发布详情") }}</h2>
+        <dl class="kv">
+            <div class="kv-item"><dt>{{ t("pdPublishStatus", "发布状态") }}</dt><dd>
+                {{if boundExists}}{{if boundStatus == "active" || boundStatus == "published"}}{{include "../partials/badge.html" badge("success", t("pPubActive", "已上线"))}}{{else}}{{include "../partials/badge.html" badge("warning", t("pPubStatusDraft", "有实例未上线"))}}{{end}}{{else}}{{include "../partials/badge.html" badge("mute", t("pPubStatusNone", "未建实例"))}}{{end}}
+            </dd></div>
+            <div class="kv-item"><dt>{{ t("pdOnlineURL", "线上地址") }}</dt><dd>
+                {{if boundExists}}{{if boundURL}}<a href="{{boundURL}}" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>{{else}}<span class="text-mute">{{t("pPubPathUnknown", "线上路径未登记")}}</span>{{end}}{{else}}<code>{{detailPath}}</code>{{end}}
+            </dd></div>
+            <div class="kv-item"><dt>{{ t("pdTplNow", "当前模板") }}</dt><dd>
+                {{if boundName != ""}}{{boundName}}{{else if defaultName != ""}}{{t("pdCurTplDefault", "{name}（类型默认）", map("name", defaultName))}}{{else}}<span class="text-mute">—</span>{{end}}
+            </dd></div>
+            <div class="kv-item"><dt>{{ t("pdRenderMode", "渲染方式") }}</dt><dd>
+                {{if boundExists}}{{if boundMode == "document"}}{{include "../partials/badge.html" badge("info", t("pdDocumentMode", "独立文档"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}{{else}}<span class="text-mute">—</span>{{end}}
+            </dd></div>
+        </dl>
+        <div class="action-row">
+            <a class="btn btn-ghost" href="/admin/content-templates?project={{selectedProject}}&amp;entityType=product">{{ t("tplManageList", "管理模板") }}</a>
+            {{if canCreateTemplate}}
+            <a class="btn btn-ghost" href="/admin/products/templates/new?project={{selectedProject}}&amp;product={{.Product.ID}}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             {{end}}
-        </p>
-        {{boundID := .Bound.TemplateID}}{{if not .Bound.Exists}}{{boundID = .DefaultTemplateID}}{{end}}
-        {{defaultID := .DefaultTemplateID}}
-        {* 当前绑定与默认模板是**数据**：用徽章呈现，口径（怎么取默认）在页头 .help 里。 *}
-        <p>
-            <span class="badge badge-mute">{{if .Bound.Exists}}{{t("pdCurTplBound", "当前模板：随实例绑定")}}{{else}}{{t("pdCurTplDefault", "当前模板：未指定时按类型取默认")}}{{end}}</span>
-            {{range _, tpl := .Templates}}{{if tpl.ID == defaultID}}<span class="badge badge-mute">{{ t("tplNamedTypeDef", "类型默认") }}：{{tpl.Name}}</span>{{end}}{{end}}
-        </p>
+            <a class="btn btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}&amp;keyword={{.Product.Slug}}">{{ t("pPubTitle", "发布记录") }}</a>
+        </div>
+    </section>
 
-        <form method="post" action="/admin/products/template/preview" data-product-preview-form data-preview-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}" class="form-inline">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{.Product.ID}}">
-            <label>{{ t("tplPrevTpl", "预览模板") }}
-                <select class="form-select" name="templateId" aria-label="{{ t("tplPrevTpl", "预览模板") }}">
-                    {{range _, tpl := .Templates}}
-                    <option value="{{tpl.ID}}" {{if tpl.ID == boundID}}selected{{end}}>{{if tpl.ID == defaultID}}{{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{else}}{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{end}}</option>
-                    {{end}}
-                </select>
-            </label>
-            <button type="submit" class="btn">{{ t("tplPrevSubmit", "预览渲染效果") }}</button>
-        </form>
-
-        {{if .Bound.Exists}}
+    <section class="card card-body">
+        <h2 class="card-title">{{ t("tplActionsTitle", "发布动作") }}</h2>
+        {{if boundExists}}
+        {{if canApply}}
         <form data-write hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -105,106 +99,44 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplApplySubmit", "切换模板并重新发布") }}</button>
         </form>
+        {{end}}
 
+        {{if canUpdateURL}}
         <form data-write hx-post="/api/product/detail-template/update-url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <label>{{ t("tplEditUrl", "改 URL") }}
-                <input type="text" class="form-input" name="newPath" value="{{.Bound.URLPath}}" required>
+                <input type="text" class="form-input" name="newPath" value="{{boundURL}}" required>
             </label>
             <label class="checkbox"><input type="checkbox" name="withRedirect" value="1" checked> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn" data-requires-js hidden disabled>{{ t("tplUrlSubmit", "改 URL") }}</button>
         </form>
-        {{else}}
-        <form data-write hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="productId" value="{{.Product.ID}}">
-            <label>{{ t("tplUseTpl", "使用模板") }}
-                <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
-                    {{range _, tpl := .Templates}}
-                    <option value="{{tpl.ID}}" {{if tpl.ID == boundID}}selected{{end}}>{{if tpl.ID == defaultID}}{{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{else}}{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{end}}</option>
-                    {{end}}
-                </select>
-            </label>
-            <input type="text" class="form-input" name="urlPath" placeholder="{{t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", .DetailPath))}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplPubSubmit", "发布详情页") }}</button>
-        </form>
         {{end}}
-    </section>
-
-    <section class="card card-body">
-        <h2 class="card-title mb-lg">{{t("pdNamedTitle", "命名模板（{count} 套）", map("count", len(.Templates)))}}</h2>
-        {* 空数据也保留表头：模板名 / 当前版本 / 更新时间 / 状态 / 操作。
-           操作用 ID 只保留在表单值与链接中；空态 colspan 与五列对齐。 *}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tplNamesAria", "商品详情模板列表") }}">
-            <table class="data-table data-table-wide">
-                <thead><tr><th>{{ t("tplNameCol", "模板名") }}</th><th>{{ t("tplNamedVersion", "当前版本") }}</th><th>{{ t("tplNamedEditAt", "更新时间") }}</th><th>{{ t("tplNamedState", "状态") }}</th><th class="col-actions">{{ t("tplNamedActions", "操作") }}</th></tr></thead>
-                <tbody>
-                {{if len(.Templates) == 0}}
-                <tr><td colspan="5" class="cell-wrap">
-                    <div class="empty-state">
-                        <p class="empty-title">{{ t("tplNamesEmpty", "还没有模板") }}</p>
-                        <p class="empty-desc">{{ t("tplNamedEmpty", "这个商品类型还没有任何模板。") }}</p>
-                        {{if canCreateTemplate}}
-                        <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-detail-template-create" data-drawer-title="{{ t("tplNamedNew", "新建命名模板") }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</button>
-                        </div>
-                        {{end}}
-                    </div>
-                </td></tr>
-                {{else}}
-                {{range _, tpl := .Templates}}
-                <tr>
-                    <td><strong>{{tpl.Name}}</strong></td>
-                    <td>v{{tpl.DraftVersion}}</td>
-                    <td>{{if isset(tpl.UpdatedAt)}}{{formatTime(tpl.UpdatedAt)}}{{end}}</td>
-                    <td>
-                        {{if tpl.ID == boundID}}<span class="badge">{{ t("tplNamedBind", "当前使用") }}</span>{{end}}
-                        {{if tpl.ID == defaultID}}{{include "../partials/badge.html" badge("info", t("tplNamedTypeDef", "类型默认"))}}{{end}}
-                    </td>
-                    <td class="col-actions">
-                        <a class="btn btn-sm" href="/workbench?template={{tpl.ID}}&amp;entityType=product&amp;entityId={{.Product.ID}}&amp;projectId={{selectedProject}}">{{ t("tplVisualEdit", "可视化编辑") }}</a>
-                    </td>
-                </tr>
-                {{end}}
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    {* 新建命名模板：复制一套现有模板的文档作为起点（内容编辑仍属模板/工作台侧）。 *}
-    {{if canCreateTemplate}}
-    <template id="tpl-detail-template-create">
-        <form data-write hx-post="/api/product/detail-template/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload data-write-close="[data-drawer]" class="form-stack">
+        {{else}}
+        {{if canPublish}}
+        <form data-write hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{.Product.ID}}">
-            <div class="form-row">
-                <div class="form-group">
-                    <label class="form-label req" for="detail-template-name">{{ t("tplNameLabel", "新模板名") }}</label>
-                    <input type="text" class="form-input" id="detail-template-name" name="name" placeholder="{{ t("tplNamePh", "新模板名（例如：夏季活动详情页）") }}" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="detail-template-copy">{{ t("tplCopyFrom", "复制自") }}</label>
-                    <select class="form-select" id="detail-template-copy" name="copyFrom" aria-label="{{ t("tplCopyFrom", "复制自") }}">
+            <div class="form-inline">
+                <label>{{ t("tplUseTpl", "使用模板") }}
+                    <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
                         {{range _, tpl := .Templates}}
-                        <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
+                        <option value="{{tpl.ID}}" {{if tpl.ID == defaultID}}selected{{end}}>{{if tpl.ID == defaultID}}{{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{else}}{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}{{end}}</option>
                         {{end}}
                     </select>
-                </div>
+                </label>
+                <input type="text" class="form-input" name="urlPath" placeholder="{{t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", detailPath))}}">
             </div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActCancel", "取消") }}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplNamedNew", "新建命名模板") }}</button>
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("tplPubSubmit", "发布详情页") }}</button>
             </div>
         </form>
-    </template>
-    {{end}}
+        {{end}}
+        {{end}}
+    </section>
 </div>
 {{end}}

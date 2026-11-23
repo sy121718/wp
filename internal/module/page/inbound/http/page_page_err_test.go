@@ -205,7 +205,7 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	})
 	render := func(known, alert bool) string {
 		t.Helper()
-		current = &pagedto.PagesPageResp{Title: pageenums.MsgPagesTitle, Menu: "pages", ReceiptKnown: known, ReceiptAlert: alert}
+		current = &pagedto.PagesPageResp{Title: pageenums.MsgPagesTitle, ReceiptKnown: known, ReceiptAlert: alert}
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
 		if rec.Code != http.StatusOK {
@@ -223,8 +223,8 @@ func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	}
 
 	fine := render(true, false)
-	if !strings.Contains(fine, "发布回执收敛正常") {
-		t.Error("装载成功且无积压时应显示「发布回执收敛正常」（收口不能过头）")
+	if strings.Contains(fine, "发布回执收敛正常") || strings.Contains(fine, "待收敛发布回执") {
+		t.Error("装载成功且无积压时不应再占一行状态条")
 	}
 
 	pending := render(true, true)

@@ -1,0 +1,27 @@
+{* admin/product/product_tag_new.html — 新建标签页（独立路由）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("tagNewTitle", "新建标签") }}{{end}}
+{{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .Scope.ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("tagNewTitle", "新建标签"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        {{include "product_tag_form.html" map(
+            "Project", selectedProject,
+            "RuleTypes", .RuleTypes,
+            "CSRF", csrf,
+            "CancelHref", .CancelHref,
+            "Allowed", isset(.Buttons["product.tag_create"]))}}
+    </section>
+</div>
+{{end}}

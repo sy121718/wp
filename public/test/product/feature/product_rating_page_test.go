@@ -39,9 +39,20 @@ func newProductsPageEngine(t *testing.T) (*gin.Engine, *detailFixture) {
 
 	engine.GET("/admin/products/detail", pageview.UseRenderer(pageview.RenderPage), handle.ProductDetailPage)
 	engine.GET("/admin/products/edit", pageview.UseRenderer(pageview.RenderPage), handle.ProductEditPage)
+	engine.GET("/admin/products/rating", pageview.UseRenderer(pageview.RenderPage), handle.ProductRatingPage)
 	engine.POST("/api/product/rating/add", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), api.AddRating)
 	engine.POST("/api/product/rating/delete", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), api.DeleteRating)
 	return engine, f
+}
+
+func productPageGET(t *testing.T, engine *gin.Engine, path string, q url.Values) string {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?"+q.Encode(), nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s 状态码 %d：%s", path, rec.Code, rec.Body.String())
+	}
+	return rec.Body.String()
 }
 
 func productDetailBody(t *testing.T, engine *gin.Engine, projectID, productID string) string {
@@ -91,20 +102,20 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 		}
 	}
 
-	editBody := getProductEditPage(engine, f.projectID, rated)
+	ratingBody := productPageGET(t, engine, "/admin/products/rating", url.Values{"project": {f.projectID}, "product": {rated}})
 	for _, want := range []string{
 		`<span data-product-rating="4.5">4.5</span>`, "2 条", "添加评分",
 		`hx-post="/api/product/rating/add"`,
 		`hx-post="/api/product/rating/delete"`,
 	} {
-		if !strings.Contains(editBody, want) {
-			t.Fatalf("有评分的商品编辑页应包含 %q", want)
+		if !strings.Contains(ratingBody, want) {
+			t.Fatalf("评分页应包含 %q", want)
 		}
 	}
 	if strings.Contains(body, "添加评分") || strings.Contains(body, "api/product/rating/add") {
 		t.Fatalf("详情页是只读页，不该出现评分增删入口")
 	}
-	assertRatingFormsInsideHost(t, editBody)
+	assertRatingFormsInsideHost(t, ratingBody)
 
 	if !strings.Contains(body, `<td><span data-product-rating="4">4</span></td>`) || !strings.Contains(body, `<td><span data-product-rating="5">5</span></td>`) {
 		t.Fatalf("页面应列出每条评分的分值")

@@ -53,8 +53,6 @@ func NewService(db *gorm.DB) *Service {
 
 func (s *Service) Model() *buildmodel.Model { return s.m }
 
-func (s *Service) SetLeaseTTL(d time.Duration) { s.leaseTTL = d }
-
 func (s *Service) RegisterExecutor(sourceType string, fn buildcontract.Executor) {
 	if s == nil || strings.TrimSpace(sourceType) == "" || fn == nil {
 		return

@@ -24,7 +24,7 @@ func newAdminRolesPageEngine(t *testing.T) *gin.Engine {
 
 func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *gin.Engine {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		GinMode:        gin.TestMode,
@@ -35,6 +35,11 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *gin.Engine
 			// 作用域注入 —— 与生产 assembly 的接线一致。缺这一步模板会在执行期
 			// 拿不到 t，页面直接失败成空 body。
 			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			// 表单入口按按钮权限渲染：给足新建权限，静态路径断言才有落点。
+			e.Use(func(c *gin.Context) {
+				c.Set("button_set", map[string]bool{"role.create": true, "role.update": true})
+				c.Next()
+			})
 			e.GET("/admin/roles", pageview.Slot(adminhttp.RolesPageTemplate, pageview.RenderPage), handle.RolesPage)
 		},
 	})
@@ -92,12 +97,11 @@ func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	body := recorder.Body.String()
 
 	for _, want := range []string{
-
 		`action="/admin/roles/bulk-delete"`,
-		`action="/admin/roles/create"`,
+		`href="/admin/roles/new"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("写表单 action 应是静态路径 %q：%s", want, body)
+			t.Fatalf("写入口应是静态路径 %q：%s", want, body)
 		}
 	}
 }

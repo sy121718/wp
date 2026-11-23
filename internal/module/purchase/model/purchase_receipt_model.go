@@ -115,14 +115,6 @@ func (m *Model) UpdateReceiptItemCost(ctx context.Context, itemID string, update
 	})
 }
 
-func (m *Model) GetReceipt(ctx context.Context, id, projectID string) (e *ReceiptEntity, err error) {
-	e = &ReceiptEntity{}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ReceiptEntity{}).Where("id = ?", id).First(e).Error
-	})
-	return e, err
-}
-
 func (m *Model) FindReceiptByRequestID(ctx context.Context, projectID, requestID string) (e *ReceiptEntity, err error) {
 	e = &ReceiptEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
@@ -180,12 +172,4 @@ func (m *Model) ListHistoryRows(ctx context.Context, f HistoryFilter, limit, off
 		return q.Scan(&list).Error
 	})
 	return list, err
-}
-
-func (m *Model) CountHistoryRows(ctx context.Context, f HistoryFilter) (n int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := m.historyRows(tx.WithContext(ctx))
-		return applyHistoryFilter(q, f).Count(&n).Error
-	})
-	return n, err
 }

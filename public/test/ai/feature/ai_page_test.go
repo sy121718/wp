@@ -268,8 +268,7 @@ func TestAISessionsPageRendersUsageHovercard(t *testing.T) {
 
 func TestAIModelsTabRenders(t *testing.T) {
 	data := sessionPageData()
-	data["IsModels"] = true
-	body := renderAITemplate(t, "admin/ai/sessions", data)
+	body := renderAITemplate(t, "admin/ai/providers", data)
 
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatalf("整页没有渲染完（缺 </html>）：模板在某一行中断了")
@@ -292,11 +291,6 @@ func TestAIModelsTabRenders(t *testing.T) {
 		}
 	}
 
-	mi := strings.Index(body, "id=\"ai-tab-models\"")
-	si := strings.Index(body, "id=\"ai-tab-sessions\"")
-	if mi < 0 || si < 0 || mi > si {
-		t.Fatalf("标签顺序应为模型在前，实际 models=%d sessions=%d", mi, si)
-	}
 	if strings.Contains(body, `{{`) {
 		t.Fatal("渲染结果里残留未解析的模板标记")
 	}
@@ -314,7 +308,6 @@ func TestAIModelPickerFragmentRenders(t *testing.T) {
 
 	for _, want := range []string{
 		"选择要添加的模型",
-		"以下是模型提供商的可用模型",
 		"搜索模型",
 		"添加所选",
 		`name="modelIds" value="gpt-4o"`,
@@ -465,13 +458,6 @@ func TestAISessionsPageRenders(t *testing.T) {
 		`name="keyword"`,
 		"AI 会话",
 
-		`id="ai-tab-sessions"`,
-		`id="ai-tab-models"`,
-		`id="ai-panel-sessions"`,
-		`id="ai-panel-models"`,
-
-		`class="stat-grid"`,
-
 		`name="status"`,
 		`name="provider"`,
 		`name="model"`,
@@ -487,14 +473,11 @@ func TestAISessionsPageRenders(t *testing.T) {
 	}
 
 	if strings.Contains(body, `class="chart-trend"`) {
-		t.Fatal("趋势为空时不该渲染图表容器")
-	}
-	if !strings.Contains(body, "这段时间还没有事件") {
-		t.Fatal("趋势为空时应给一句说明")
+		t.Fatal("会话列表页不再渲染趋势图（趋势在独立概览页）")
 	}
 }
 
-func TestAISessionsPageRendersTrendAndUsage(t *testing.T) {
+func TestAIOverviewPageRendersTrendAndUsage(t *testing.T) {
 	data := sessionPageData()
 	data["Usage"] = aidto.SessionUsage{
 		Sessions: 3, Events: 9, Tokens: 120, Compacts: 1, AvgTokens: 40,
@@ -511,11 +494,13 @@ func TestAISessionsPageRendersTrendAndUsage(t *testing.T) {
 			{OtherCount: 3, Total: 5, Values: []int64{0, 1, 1}},
 		},
 	}
-	body := renderAITemplate(t, "admin/ai/sessions", data)
+	body := renderAITemplate(t, "admin/ai/overview", data)
 
 	// 趋势块只验「事实与骨架」：坐标由前端算，所以这里断言逐日数组与峰值都上了页面，
 	// 而不再断言 points= / stroke=（那些由 ai-trend.js 生成，见 ai-trend.test.cjs）。
 	for _, want := range []string{
+		`class="stat-grid stat-grid-six"`,
+		"会话数",
 		`class="chart-trend"`,
 		`class="chart-trend-svg"`,
 		`data-trend-svg`,
@@ -530,35 +515,10 @@ func TestAISessionsPageRendersTrendAndUsage(t *testing.T) {
 		"其他（3）",
 		"2026-10-01 – 2026-10-03",
 		"120",
-		"40",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("趋势/指标卡缺少 %q", want)
 		}
-	}
-}
-
-func TestAISessionsPageModelsTabSelected(t *testing.T) {
-	data := sessionPageData()
-	data["IsModels"] = true
-	data["Tab"] = "models"
-	body := renderAITemplate(t, "admin/ai/sessions", data)
-
-	if !strings.Contains(body, `id="ai-tab-models" aria-controls="ai-panel-models" aria-selected="true"`) {
-		t.Fatal("模型标签应为选中态")
-	}
-	if !strings.Contains(body, `id="ai-tab-sessions" aria-controls="ai-panel-sessions" aria-selected="false"`) {
-		t.Fatal("会话标签应为未选中态")
-	}
-	if strings.Contains(body, `id="ai-panel-models" aria-labelledby="ai-tab-models" hidden`) {
-		t.Fatal("模型面板不该被隐藏")
-	}
-	if !strings.Contains(body, `id="ai-panel-sessions" aria-labelledby="ai-tab-sessions" hidden`) {
-		t.Fatal("会话面板应被隐藏")
-	}
-
-	if !strings.Contains(body, `id="ai-panel-sessions"`) || !strings.Contains(body, `id="ai-panel-models"`) {
-		t.Fatal("两块面板都必须渲染出来")
 	}
 }
 

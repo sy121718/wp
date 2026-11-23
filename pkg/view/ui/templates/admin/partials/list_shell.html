@@ -1,0 +1,59 @@
+{* admin/partials/list_shell.html — 后台列表页的统一骨架。
+   一个列表页只由两块组成：筛选卡 + 列表卡。
+
+   列表卡的结构（与设计稿一致）：
+     · 左上：列表名
+     · 右上：页面动作（新增 / 批量…），其后是统一工具栏（视图切换 / 字段显示 / 刷新）
+     · 卡身：表格或卡片，批量条、空态、分页都在卡内
+
+   为什么是 import + yield：列表卡中间要放页面自己的动作按钮与整张表，
+   include 传不了「一段模板内容」。开/闭成对块沿用 bulk_bar.html 的同一手法，
+   避免 Jet 的 yield 内容槽给控制块配平测试多出 end。
+
+   用法：
+     {{ extends "../layout.html" }}
+     {{ import "../partials/list_shell.html" }}
+     ...
+     {{ yield listFilterOpen() }}
+         <form class="filter-fields">…</form>
+     {{ yield listFilterClose() }}
+
+     {{ yield listCardOpen(title=t("admin.warehouses.list", "仓库列表")) }}
+         <a class="btn btn-primary" href="…">＋ 新建</a>
+         {{ yield listCardTools() }}
+     {{ yield listCardHeadClose() }}
+         <div class="table-wrap">…</div>
+         {{ include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"]) }}
+     {{ yield listCardClose() }}
+
+   不做的事：不生成页面标题（顶栏已经有当前页名），不在卡里再写一遍说明文案。
+   工具栏按钮的行为在 static/js/admin.ts 的列表视图段：切换列表/卡片、字段显示、
+   刷新；未迁移到本骨架的老页面由同一段脚本就地补齐切换按钮。 *}
+
+{* listFilterOpen：筛选卡外壳。没有筛选的页面整块省略。 *}
+{{block listFilterOpen()}}<section class="card filter-card">
+    <div class="filter-bar">{{end}}
+
+{* listFilterClose：筛选卡闭标签。 *}
+{{block listFilterClose()}}</div>
+</section>{{end}}
+
+{* listCardOpen：列表卡外壳 + 标题行左半边。 *}
+{{block listCardOpen(title)}}<section class="card list-card">
+    <header class="card-header list-card-head">
+        <h2 class="card-title">{{title}}</h2>
+        <div class="list-card-actions">{{end}}
+
+{* listCardTools：统一工具栏（视图切换 / 字段显示 / 刷新）。由脚本接管行为。 *}
+{{block listCardTools()}}<div class="list-card-tools">
+        <button type="button" class="list-tool-btn" data-list-view-toggle aria-label="{{ t("admin.common.view.toggle", "切换视图") }}" title="{{ t("admin.common.view.toggle", "切换视图") }}">{{ icon("layout-grid") }}<span class="list-tool-label">{{ t("admin.common.view.cards", "卡片") }}</span></button>
+        <button type="button" class="list-tool-btn" data-list-columns-toggle aria-label="{{ t("admin.common.view.columns", "字段显示") }}" title="{{ t("admin.common.view.columns", "字段显示") }}">{{ icon("columns-3-cog") }}</button>
+        <button type="button" class="list-tool-btn" data-list-refresh aria-label="{{ t("admin.common.view.refresh", "刷新") }}" title="{{ t("admin.common.view.refresh", "刷新") }}">{{ icon("refresh-cw") }}</button>
+    </div>{{end}}
+
+{* listCardHeadClose：关闭动作区与标题行。 *}
+{{block listCardHeadClose()}}</div>
+    </header>{{end}}
+
+{* listCardClose：关闭列表卡。 *}
+{{block listCardClose()}}</section>{{end}}

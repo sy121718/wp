@@ -87,11 +87,6 @@ func (m *OrderItemModel) WarehouseByIDs(ctx context.Context, ids []uint64) (out 
 	return out, nil
 }
 
-func (m *OrderItemModel) CountByOrderID(ctx context.Context, orderID uint64) (count int64, err error) {
-	err = m.DB(ctx).Where("order_id = ?", orderID).Count(&count).Error
-	return count, err
-}
-
 func (m *OrderItemModel) SetWarehouseIDIfNullTx(ctx context.Context, tx *gorm.DB, id uint64, warehouseID string) error {
 	return tx.WithContext(ctx).Model(&OrderItemEntity{}).
 		Where("id = ? AND warehouse_id IS NULL", id).

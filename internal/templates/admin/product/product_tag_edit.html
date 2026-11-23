@@ -1,0 +1,30 @@
+{* admin/product/product_tag_edit.html — 编辑标签页。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ .Tag.Name }}{{end}}
+{{block topbarTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{tag := .Tag}}
+{{selectedProject := .Scope.ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", tag.Name)}}
+            {{if tag.Slug != ""}}<p class="page-sub"><code>{{tag.Slug}}</code></p>{{end}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        {{include "product_tag_form.html" map(
+            "Entity", tag,
+            "Project", selectedProject,
+            "RuleTypes", .RuleTypes,
+            "CSRF", csrf,
+            "CancelHref", .CancelHref,
+            "Allowed", isset(.Buttons["product.tag_update"]))}}
+    </section>
+</div>
+{{end}}

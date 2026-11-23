@@ -1,0 +1,37 @@
+{* 品牌字段片段：新建页与编辑页各自持有表单外壳。logo 走媒体字段，描述走富文本。
+   片段内不放 id：新建端点没有这个字段，编辑端点由外层表单自己带。 *}
+{{import "../partials/rich_editor.html"}}
+{{import "../partials/media_field.html"}}
+
+{{entity := .Entity}}
+{{isCreate := .Create}}
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="brand-name">{{ t("brandNameLabel", "品牌名称") }}</label>
+            <input class="form-input" id="brand-name" type="text" name="name" value="{{entity.Name}}" placeholder="{{ t("brandNameEg", "品牌名称（如 山野）") }}" required>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="brand-slug">{{ t("brandSlugLabel", "URL 段") }}</label>
+            <input class="form-input" id="brand-slug" type="text" name="slug" value="{{entity.Slug}}" placeholder="{{ t("brandSlugPh", "URL 段（留空自动生成）") }}" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="brand-sort">{{ t("brandSortPh", "排序") }}</label>
+            <input class="form-input" id="brand-sort" type="number" name="sort" value="{{entity.Sort}}" inputmode="numeric" step="1">
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label class="form-label">{{ t("admin.product_brands.label.logo", "品牌 logo") }}</label>
+        {{logoValue := entity.Logo}}
+        {{yield mediaField(field="logo", key="brand", value=logoValue,
+            pickLabel=t("uiMediaPick", "媒体库"),
+            clearLabel=t("uiMediaClear", "清除"))}}
+    </div>
+
+    <div class="form-field">
+        <label class="form-label" for="rich-description-brand">{{ t("brandDescLabel", "品牌描述") }}</label>
+        {{key := entity.ID}}{{if isCreate}}{{key = "new"}}{{end}}
+        {{descValue := entity.Description}}
+        {{yield richEditor(field="description", key=key, value=descValue)}}
+    </div>
+

@@ -10,16 +10,24 @@ import (
 // 会员页面的写入口统一为「HTMX + Jet 片段」：每个写表单声明一个本站端点、
 // 一个结果区与一个错误区，信号完整；不再有页面 POST 或 JSON 提交器。
 func TestMembershipTemplatesDeclareHTMXWriteAPIs(t *testing.T) {
-	tier := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Edit": &membershipdto.MembershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
+	tier := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(nil))
+	tierNew := renderMembershipPage(t, "admin/membership/membership_tier_form.html", tierEditFixture(map[string]any{
+		"CancelHref": "/admin/membership?project=p-1",
+	}))
+	tierEdit := renderMembershipPage(t, "admin/membership/membership_tier_edit.html", tierEditFixture(map[string]any{
+		"Tier": &membershipdto.MembershipTierEdit{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
 	}))
 	assign := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
+	if !strings.Contains(tier, `href="/admin/membership/tiers/new?project=p-1"`) {
+		t.Error("等级列表缺少新建页入口")
+	}
 	for _, tc := range []struct {
 		name, body string
 		apis       []string
 		count      int
 	}{
-		{"tiers", tier, []string{"/api/membership/tier/create", "/api/membership/tier/update", "/api/membership/tier/delete", "/api/membership/entitlement/save"}, 5},
+		{"tier-new", tierNew, []string{"/admin/membership/tiers/create"}, 1},
+		{"tier-edit", tierEdit, []string{"/api/membership/tier/update", "/api/membership/tier/delete", "/api/membership/entitlement/save"}, 4},
 		{"assignments", assign, []string{"/api/membership/assign/set", "/api/membership/assign/unlock"}, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,11 +57,11 @@ func TestMembershipTemplatesDeclareHTMXWriteAPIs(t *testing.T) {
 	}
 	// 表单字段是真实控件：门槛填「元」，权益用勾选与折扣数字，服务端负责映射。
 	for _, want := range []string{`name="thresholdYuan"`, `name="tierId" value="2"`, `name="freeShipping"`, `name="discountPercent"`} {
-		if !strings.Contains(tier, want) {
+		if !strings.Contains(tierEdit, want) {
 			t.Errorf("tier form contract missing %s", want)
 		}
 	}
-	if strings.Contains(tier, "data-write-builder") || strings.Contains(tier, "membership_write.js") {
+	if strings.Contains(tierEdit, "data-write-builder") || strings.Contains(tierEdit, "membership_write.js") {
 		t.Error("会员表单已改为真实控件，不应再依赖 JSON 提交器")
 	}
 }

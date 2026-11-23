@@ -101,19 +101,3 @@ func (m *Model) StockAlertCounts(ctx context.Context, projectID string) (row Sto
 	})
 	return row, err
 }
-
-func (m *Model) FindStockIDByVariantWarehouseTx(ctx context.Context, tx *gorm.DB, projectID, variantID, warehouseID string) (*string, error) {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	var ids []string
-	if err := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("variant_id = ? AND warehouse_id = ?", variantID, warehouseID).
-		Limit(1).Pluck("id", &ids).Error; err != nil {
-		return nil, err
-	}
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	return &ids[0], nil
-}

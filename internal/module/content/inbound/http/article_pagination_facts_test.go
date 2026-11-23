@@ -13,7 +13,7 @@ func TestArticleTranslationsMapperCarriesPaginationFacts(t *testing.T) {
 	pg := pagination.Page{Total: 45, Page: 2, Limit: 20}
 	pg.Base = "/admin/articles/translations?lang=zh-CN&project=p1&keyword=&limit=20"
 	d := &contentdto.ArticleTranslationsData{
-		Title: "译文工作台", Menu: "content", Lang: "zh-CN",
+		Title: "译文工作台", Lang: "zh-CN",
 		Page: 2, Limit: 20, Total: 45, HasData: true,
 		Pagination: pg,
 	}

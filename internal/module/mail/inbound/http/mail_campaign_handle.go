@@ -18,6 +18,8 @@ const (
 	CampaignsPageTemplate = "admin/mail/mail_campaigns.html"
 	// CampaignPageTemplate 是活动报表页模板。
 	CampaignPageTemplate = "admin/mail/mail_campaign.html"
+	// CampaignFormPageTemplate 是邮件活动新建页模板。
+	CampaignFormPageTemplate = "admin/mail/mail_campaign_form.html"
 
 	mailCampaignsPageSize = 50
 
@@ -43,6 +45,35 @@ func mailCampaignsClampPage(page int, total int64) int {
 
 // MailCampaignsPage 渲染群发活动列表页。
 func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
+	h.mailCampaignsPage(c, false)
+}
+
+// MailCampaignNewPage 渲染邮件活动新建页：账号与模板候选随页交付。
+func (h *mailPageHandle) MailCampaignNewPage(c *gin.Context) {
+	ctx := c.Request.Context()
+	accounts, err := h.mail.ListAccounts(ctx, "")
+	if err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	templates, err := h.mail.ListTemplates(ctx, "")
+	if err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, CampaignFormPageTemplate, &maildto.MailCampaignFormPageResp{
+		Accounts:   accounts,
+		Templates:  templates,
+		CancelHref: mailCampaignsPath,
+	})
+}
+
+// MyMailCampaignsPage 渲染分配给我的邮件活动。
+func (h *mailPageHandle) MyMailCampaignsPage(c *gin.Context) {
+	h.mailCampaignsPage(c, true)
+}
+
+func (h *mailPageHandle) mailCampaignsPage(c *gin.Context, mineOnly bool) {
 	ctx := c.Request.Context()
 	cq, err := binding.ParseQuery[maildto.PageQuery](c)
 	if err != nil {
@@ -51,14 +82,23 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	}
 	page := mailPageNumber(cq.Page)
 
-	campaigns, err := h.mail.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize})
+	var ids []uint64
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myMailCampaignIDs(c)
+		if idsErr != nil {
+			pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, idsErr))
+			return
+		}
+	}
+	campaigns, err := h.mail.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize, IDs: ids})
 	if err != nil {
 		pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
 		return
 	}
 	if fixed := mailCampaignsClampPage(page, campaigns.Total); fixed != page {
 		page = fixed
-		if campaigns, err = h.mail.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize}); err != nil {
+		if campaigns, err = h.mail.ListCampaigns(ctx, &maildto.CampaignListReq{Page: page, PageSize: mailCampaignsPageSize, IDs: ids}); err != nil {
 			pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
 			return
 		}
@@ -68,6 +108,8 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 	templates, _ := h.mail.ListTemplates(ctx, "")
 
 	view := &maildto.CampaignsPageResp{
+		MineOnly:      mineOnly,
+		BasePath:      mailCampaignListPath(mineOnly),
 		Campaigns:     toAnySlice(campaigns.Items),
 		CampaignTotal: campaigns.Total,
 		Accounts:      toAnySlice(accounts),
@@ -77,7 +119,7 @@ func (h *mailPageHandle) MailCampaignsPage(c *gin.Context) {
 		ListQuery: mailPageQuery(page),
 	}
 	view.Pagination = pagination.Page{
-		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize, Base: "/admin/mail/campaigns",
+		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize, Base: mailCampaignListPath(mineOnly),
 	}
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }
@@ -153,7 +195,7 @@ func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.Success(c)
+	pageview.RenderFragment(c, mailFormWriteResultTemplate, &pageview.FormWriteResultView{Next: "mailcampaigns"})
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。

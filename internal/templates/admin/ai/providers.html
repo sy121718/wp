@@ -1,0 +1,47 @@
+{* admin/ai/providers.html — AI 模型配置：供应商与模型目录。
+   会话与用量在独立页 /admin/ai/sessions；本页只管模型侧。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}
+{{block topbarTitle()}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}
+{{block body()}}
+
+{{canManage := isset(.Buttons["ai.provider_save"])}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{t("admin.ai.menu.title", "大模型管理")}}</h1>
+                            </div>
+        </div>
+    </header>
+
+    <div class="stack">
+        <div class="ai-tab-toolbar">
+            <h2 class="card-title">{{t("admin.ai.title", "模型")}}</h2>
+            {{if canManage}}
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" data-drawer-title="{{t("admin.ai.create.title", "新建供应商")}}">＋ {{t("admin.ai.create.title", "新建供应商")}}</button>
+            {{end}}
+        </div>
+
+        {* 每张卡都是标准 HTMX 写表单：保存/启停换回整卡，删除由 hx-swap="delete"
+           就地摘掉 —— 不整页刷新，同页其它卡片里刚填的密钥与未保存的模型草稿不会被吃掉。 *}
+        <div class="stack" data-ai-provider-cards>
+            {{range _, card := .ProviderCards}}
+            {{include "provider_card.html" card}}
+            {{end}}
+        </div>
+        <section class="card list-card" data-ai-provider-empty{{if len(.ProviderCards) > 0}} hidden{{end}}>
+            <div class="empty-state">
+                <p class="empty-title">{{t("admin.ai.empty", "还没有配置任何 AI 供应商。")}}</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+{{if canManage}}
+{{include "provider_create.html" .}}
+{{end}}
+
+{* 候选弹窗由写回的 Jet 片段换进这个宿主（HTMX 提交「获取可用模型」）。 *}
+<div id="ai-picker-host"></div>
+{{end}}

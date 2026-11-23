@@ -41,7 +41,6 @@ type TranslationLangOption struct {
 // ArticleTranslationsData 是文章译文页的渲染数据。
 type ArticleTranslationsData struct {
 	Title      string
-	Menu       string
 	Lang       string
 	Keyword    string
 	Page       int

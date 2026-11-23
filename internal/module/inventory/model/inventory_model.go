@@ -134,10 +134,6 @@ func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&WarehouseEntity{})
 }
 
-func (m *Model) StockDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&StockEntity{})
-}
-
 func (m *Model) CreateWarehouse(ctx context.Context, e *WarehouseEntity, asDefault bool) (err error) {
 
 	if !asDefault {
@@ -201,17 +197,6 @@ func (m *Model) ListWarehouses(ctx context.Context, projectID string) (list []*W
 func (m *Model) UpdateWarehouse(ctx context.Context, e *WarehouseEntity) (err error) {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.Model(&WarehouseEntity{}).Where("id = ?", e.ID).Save(e).Error
-	})
-}
-
-func (m *Model) SetDefaultWarehouse(ctx context.Context, projectID, id string) (err error) {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if err := tx.Model(&WarehouseEntity{}).
-			Where("project_id = ? AND is_default AND id <> ?", projectID, id).
-			Update("is_default", false).Error; err != nil {
-			return err
-		}
-		return tx.Model(&WarehouseEntity{}).Where("id = ?", id).Update("is_default", true).Error
 	})
 }
 
@@ -543,6 +528,34 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 			like, like, like, kw)
 	}
 	return q
+}
+
+type WarehouseStockSummaryRow struct {
+	WarehouseID string `gorm:"column:warehouse_id"`
+
+	SKUCount          int64 `gorm:"column:sku_count"`
+	Quantity          int64 `gorm:"column:quantity"`
+	ReservedQuantity  int64 `gorm:"column:reserved_quantity"`
+	AvailableQuantity int64 `gorm:"column:available_quantity"`
+	UnlimitedCount    int64 `gorm:"column:unlimited_count"`
+}
+
+// WarehouseStockSummaries 按仓汇总库存真源。未跟踪数量的货行没有有限库存，
+// 只计入不限量条数，不参与总数量与可售的加总。
+func (m *Model) WarehouseStockSummaries(ctx context.Context, projectID string) (list []*WarehouseStockSummaryRow, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&StockEntity{}).
+			Select("warehouse_id, "+
+				"COUNT(*) AS sku_count, "+
+				"COALESCE(SUM(CASE WHEN track_quantity THEN quantity ELSE 0 END), 0) AS quantity, "+
+				"COALESCE(SUM(CASE WHEN track_quantity THEN reserved_quantity ELSE 0 END), 0) AS reserved_quantity, "+
+				"COALESCE(SUM(CASE WHEN track_quantity THEN GREATEST(quantity - reserved_quantity, 0) ELSE 0 END), 0) AS available_quantity, "+
+				"COALESCE(SUM(CASE WHEN track_quantity THEN 0 ELSE 1 END), 0) AS unlimited_count").
+			Where("project_id = ?", projectID).
+			Group("warehouse_id").
+			Scan(&list).Error
+	})
+	return list, err
 }
 
 func (m *Model) CountWarehouseSKUs(ctx context.Context, f WarehouseSKUFilter) (total int64, err error) {

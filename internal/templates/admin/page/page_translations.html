@@ -1,25 +1,12 @@
-{* admin/page_translations.html — 翻译工作台（多语言 P5c，AGENTS.md §7.8 决策 F10/F11/F12）。
-   入口：页面列表行内「多语言」按钮（不做独立菜单）；本页不做独立 JS，交互全部为
-   服务端渲染 + 原生表单（语言切换 onchange 提交、保存整表 POST + PRG 回跳）。
-   可翻译行由 handler 用 builder.CollectContentCandidates 生成，与构建期同源。 *}
-{* 版式遵循后台页壳与列表页标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§7）：
-     · 口径说明（默认语言 / 保存语义）进页头 .help 悬浮，正文零说明文字；
-     · 语言选择、完成度、筛选入口与「保存全部」同一行置于 .page-head；
-     · 分组是**同一张编辑表按组件分段**（组件 / 字段 / 原文 / 译文 / 状态 / 来源），
-       组件名落在合并整行的分组行里。为什么不是 tabs / 每组一张表：各组表头完全相同，
-       且全部组共用页头一个「保存全部」—— 拆成多块会让这次保存切成互相看不见的几段，
-       面板全渲染时体积也不省（见 AGENTS.md P1-5 的方案评审）。 *}
-{* 文案一律走 t(key, 中文兜底) / t(key, 中文兜底, %s 参数)：range 内不能写赋值语句，
-   先把两个函数存进变量 tr / tf 再取词。Go 侧只交事实（key + 兜底 + 参数），
-   任何成品串都不该从这里进页面 —— 成品串会把整页文案锁死在一种语言。 *}
+{* admin/page/page_translations.html — 翻译工作台：语言产出范围、筛选、逐行译文与保存。
+   一张编辑表按组件分段；保存整表 POST，失败只写进表单声明的错误区。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
+{{block topbarTitle()}}{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}{{end}}
 {{block body()}}
 
-
 {{csrf := .["csrf_token"]}}
-{* 失败槽的两档事实（Go 侧零值数据 + 状态码 + no-store 时才非空）：
-   参数非法 = 400（地址里少了页面标识）；主数据没读到 = 404 / 500。
-   用 isset 包一层：直接渲染本模板的单测不带这两个键，点号取值会让整页在那行中断。 *}
+{{activeFilter := ""}}{{if isset(.Filter)}}{{activeFilter = .Filter}}{{end}}
 {{paramInvalid := isset(.ParamInvalid) && .ParamInvalid}}
 {{loadFailed := isset(.LoadFailed) && .LoadFailed}}
 {{paramError := .["ParamError"]}}
@@ -27,98 +14,65 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.page_translations.heading", "多语言 · ") }}{{.PagePath}}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{if .IsDefaultLang}}{{ t("admin.page_translations.default_lang_hint", "当前语言是站点默认语言：构建期不使用内容译文（产物即原文）。译文可先填好，切换语言后即可生效。") }}<br><br>{{end}}{{ t("admin.page_translations.save_hint", "保存写入 sys_translation（来源 manual）；清空输入框表示「本行不写入」，不会删除已有译文。") }}</span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", t("admin.page_translations.heading", "多语言 · ") + .PagePath)}}
         </div>
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/pages/translations">
-                <label class="sr-only" for="pt-lang">{{ t("admin.page_translations.lang_label", "语言") }}</label>
+                <label class="sr-only" for="pt-lang">{{t("admin.page_translations.lang_label", "语言")}}</label>
                 <input type="hidden" name="pageId" value="{{.PageID}}">
                 <select class="form-select" id="pt-lang" name="lang" onchange="this.form.submit()">
                     {{range _, l := .Langs}}
                     <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
                     {{end}}
                 </select>
-                <noscript><button type="submit" class="btn btn-sm">{{ t("admin.page_translations.switch_lang", "切换语言") }}</button></noscript>
+                <noscript><button type="submit" class="btn btn-sm">{{t("admin.page_translations.switch_lang", "切换语言")}}</button></noscript>
             </form>
-            <span class="badge badge-mute">{{ t("admin.page_translations.page_progress", "本页完成度 ") }}{{.PageDone}} / {{.PageTotal}}</span>
+            <span class="badge badge-mute">{{t("admin.page_translations.page_progress", "本页完成度 ")}}{{.PageDone}} / {{.PageTotal}}</span>
             {{if .SiteNote.Key != "" || .SiteNote.Fallback != ""}}
             {{include "../partials/badge.html" badge("mute", t(.SiteNote.Key, .SiteNote.Fallback, .SiteNote.Args))}}
             {{else}}
-            <span class="badge badge-mute">{{ t("admin.page_translations.site_progress_lead", "全站完成度 ") }}{{.Lang}}{{ t("admin.page_translations.site_progress_mid", "：") }}{{.SiteDone}} / {{.SiteTotal}}{{ t("admin.page_translations.site_progress_tail", " 条") }}</span>
+            <span class="badge badge-mute">{{t("admin.page_translations.site_progress_lead", "全站完成度 ")}}{{.Lang}}{{t("admin.page_translations.site_progress_mid", "：")}}{{.SiteDone}} / {{.SiteTotal}}{{t("admin.page_translations.site_progress_tail", " 条")}}</span>
             {{end}}
-            <button type="button" class="btn btn-secondary" disabled aria-disabled="true" title="{{ t("admin.page_translations.ai_title", "待接入") }}">{{ t("admin.page_translations.ai_button", "一键 AI 翻译") }}</button>
             {{if len(.Groups) > 0}}
-            <button type="submit" form="page-translations-form" class="btn btn-primary" data-requires-js hidden disabled>{{ t("admin.page_translations.save_all", "保存全部") }}</button>
+            <button type="submit" form="page-translations-form" class="btn btn-primary" data-requires-js hidden disabled>{{t("admin.page_translations.save_all", "保存全部")}}</button>
             {{end}}
+            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
         </div>
     </header>
 
-    {* 三档的顺序：参数非法 → 取数失败 → （读到了）内容。
-       参数非法是「这一页打不开，改地址」，取数失败是「没读到，稍后重试」，
-       空态是「读到了、只是没有可翻译的行」—— 混在一起运营会以为文本被删了
-       （AGENTS.md：失败优先于空态」）。 *}
     {{if paramInvalid}}
     <section class="card list-card" role="alert">
         <div class="empty-state">
             <p class="empty-title">{{t(paramError.Key, paramError.Fallback, paramError.Args)}}</p>
-            <p class="empty-desc">
-                <a class="btn btn-sm" href="/admin/pages">{{ t("admin.pages.list_heading", "页面列表") }}</a>
-            </p>
         </div>
     </section>
     {{else if loadFailed}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{t(loadError.Key, loadError.Fallback, loadError.Args)}}</p>
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"), "desc", t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。"))}}
+        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
     </section>
     {{else}}
 
-    {* 产出范围（迁移 491）：这一页**出不出**每种站点语言。
-       与下面的译文表是两个问题 —— 译文表答「这一门语言的文字是什么」，这里答
-       「这一门语言要不要产出」。法务页只做中文、首页做全语言，就是靠这里。
-       列在这里而不是页面列表操作列：那格按钮与「多语言」并列，运营要记哪个管哪件。 *}
     <section class="card list-card" aria-labelledby="page-langs-heading">
         <div class="list-toolbar">
-            <strong id="page-langs-heading">{{ t("admin.page.langs.title", "语言产出范围") }}</strong>
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("admin.page.langs.note", "排除某语言会同时下线该语言已发布的产物（访问面入口随之消失），它也不再出现在语言切换器、hreflang 与 sitemap 里；恢复只解除排除，重新上线请点「重新发布」。") }}</span>
-            </span>
-        </div>
-        {* 三个新键都用 isset 包一层：直接渲染本模板的单测用 map 造数据，
-           缺键时点号取值会中断整页（HTTP 仍 200，后面整块消失）。 *}
+            <strong id="page-langs-heading">{{t("admin.page.langs.title", "语言产出范围")}}</strong>
+                    </div>
         {{if isset(.LangStatesErr) && (.LangStatesErr.Key != "" || .LangStatesErr.Fallback != "")}}
         <p role="alert">{{include "../partials/badge.html" badge("warn", t(.LangStatesErr.Key, .LangStatesErr.Fallback, .LangStatesErr.Args))}}</p>
         {{end}}
-        {* 空态表头常驻（门禁 check-empty-state-table-head.sh）：table 不进 if，空态整行进 tbody。 *}
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
-                <tr>
-                    <th>{{ t("admin.page.langs.col.lang", "语言") }}</th>
-                    <th>{{ t("admin.page.langs.col.status", "状态") }}</th>
-                    <th>{{ t("admin.page.langs.col.note", "说明") }}</th>
-                    <th class="col-actions">{{ t("admin.page.langs.col.actions", "操作") }}</th>
-                </tr>
+                <tr><th>{{t("admin.page.langs.col.lang", "语言")}}</th><th>{{t("admin.page.langs.col.status", "状态")}}</th><th>{{t("admin.page.langs.col.note", "说明")}}</th><th class="col-actions">{{t("admin.page.langs.col.actions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if !isset(.LangStates) || len(.LangStates) == 0}}
-                <tr>
-                    <td colspan="4" class="text-mute">{{ t("admin.page.langs.empty", "这个页面还没有可展示的语言（站点语言清单为空）。") }}</td>
-                </tr>
+                <tr><td colspan="4" class="text-mute">{{t("admin.page.langs.empty", "这个页面还没有可展示的语言（站点语言清单为空）。")}}</td></tr>
                 {{else}}
                 {{range _, r := .LangStates}}
                 <tr>
                     <td class="text-mono">{{r.Lang}}</td>
                     <td>
-                        {* 档位取词表内的 ok/warn/mute（ui.css 的 .badge-<tone> 别名）：
-                           自造档在 ui.css 里没有别名，页面不报错、只是静默失色。 *}
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
                         {{include "../partials/badge.html" badge(langTone, t(r.StatusKey, r.StatusFallback))}}
                     </td>
@@ -158,32 +112,38 @@
         </div>
     </section>
 
-    {* 逐行错误区：只服务整页 GET 成功的初始渲染（保存失败现在回 JSON，不再就地替换这一块）。 *}
     <div id="page-translations-errors">{{include "../../fragments/translation_errors.html" .}}</div>
 
+    <div class="filter-bar">
+        <form class="filter-fields" method="get" action="/admin/pages/translations">
+            <input type="hidden" name="pageId" value="{{.PageID}}">
+            <input type="hidden" name="lang" value="{{.Lang}}">
+            <div class="filter-field">
+                <label for="pt-filter">{{t("admin.page_translations.filter_label", "筛选：")}}</label>
+                <select class="form-select" id="pt-filter" name="filter" onchange="this.form.submit()">
+                    <option value="all"{{if activeFilter == "all"}} selected{{end}}>{{t("admin.page_translations.filter.all", "全部")}}</option>
+                    <option value="missing"{{if activeFilter == "missing"}} selected{{end}}>{{t("admin.page_translations.filter.missing", "只看缺失")}}</option>
+                    <option value="manual"{{if activeFilter == "manual"}} selected{{end}}>{{t("admin.page_translations.filter.manual", "只看人工")}}</option>
+                    <option value="ai"{{if activeFilter == "ai"}} selected{{end}}>{{t("admin.page_translations.filter.ai", "只看 AI 翻译")}}</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <span class="text-mute text-sm">{{t("admin.page_translations.filter.count_prefix", "（当前显示 ")}}{{.RowCount}}{{t("admin.page_translations.filter.count_suffix", " 行）")}}</span>
+            </div>
+        </form>
+    </div>
+
     {{if len(.Groups) == 0}}
-    {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
-       本页的表是「一张表按组件分段」，表头在 {{else}} 分支里提不出来 ——
-       所以空态自己带一张**同列**的表头（组件 / 字段 / 原文 / 译文 / 状态 / 来源，六列），
-       空态整行落在 tbody 里（colspan = 6 列）。
-       （注释里不要写字面的双花括号 token：门禁脚本按 token 名做栈配对，会被它带偏。） *}
     <section class="card list-card">
         <div class="table-wrap table-scroll" tabindex="0" role="region">
             <table class="data-table data-table-wide tr-table">
                 <thead>
-                <tr><th>{{ t("admin.page_translations.col.component", "组件") }}</th><th>{{ t("admin.page_translations.col.field", "字段") }}</th><th>{{ t("admin.page_translations.col.source", "原文") }}</th><th>{{ t("admin.page_translations.col.target", "译文") }}</th><th>{{ t("admin.page_translations.col.status", "状态") }}</th><th>{{ t("admin.page_translations.col.origin", "来源") }}</th></tr>
+                <tr><th>{{t("admin.page_translations.col.component", "组件")}}</th><th>{{t("admin.page_translations.col.field", "字段")}}</th><th>{{t("admin.page_translations.col.source", "原文")}}</th><th>{{t("admin.page_translations.col.target", "译文")}}</th><th>{{t("admin.page_translations.col.status", "状态")}}</th><th>{{t("admin.page_translations.col.origin", "来源")}}</th></tr>
                 </thead>
                 <tbody>
                 <tr><td colspan="6" class="cell-wrap">
                     <div class="empty-state">
-                        <p class="empty-title">{{ t("admin.page_translations.empty.title", "没有可翻译的行") }}</p>
-                        <p class="empty-desc">
-                            {{if .PageTotal == 0}}
-                            {{ t("admin.page_translations.empty_no_text", "本页没有可翻译文本（只有组件白名单字段参与翻译；纯数字/纯符号与链接、色值等字段不翻译）。") }}
-                            {{else}}
-                            {{ t("admin.page_translations.empty_filtered", "当前筛选条件下没有行。") }}
-                            {{end}}
-                        </p>
+                        <p class="empty-title">{{t("admin.page_translations.empty.title", "没有可翻译的行")}}</p>
                     </div>
                 </td></tr>
                 </tbody>
@@ -191,7 +151,6 @@
         </div>
     </section>
     {{else}}
-    {* 保存走 HTMX：成功整页刷新（保住筛选与语言），失败只把逐行原因写进本表单的错误区。 *}
     <form id="page-translations-form" data-write hx-post="/api/page/translations/save"
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -202,32 +161,10 @@
         <input type="hidden" name="lang" value="{{.Lang}}">
 
         <section class="card list-card">
-            <div class="filter-bar">
-                <form class="filter-row" method="get" action="/admin/pages/translations">
-                    <input type="hidden" name="pageId" value="{{.PageID}}">
-                    <input type="hidden" name="lang" value="{{.Lang}}">
-                    <span class="text-mute text-sm">{{ t("admin.page_translations.filter_label", "筛选：") }}</span>
-                    <a class="btn btn-sm" href="/admin/pages/translations?pageId={{.PageID}}&amp;lang={{.Lang}}&amp;filter=all">{{ t("admin.page_translations.filter.all", "全部") }}</a>
-                    <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{.PageID}}&amp;lang={{.Lang}}&amp;filter=missing">{{ t("admin.page_translations.filter.missing", "只看缺失") }}</a>
-                    <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{.PageID}}&amp;lang={{.Lang}}&amp;filter=manual">{{ t("admin.page_translations.filter.manual", "只看人工") }}</a>
-                    <a class="btn btn-sm btn-ghost" href="/admin/pages/translations?pageId={{.PageID}}&amp;lang={{.Lang}}&amp;filter=ai">{{ t("admin.page_translations.filter.ai", "只看 AI 翻译") }}</a>
-                    <span class="text-mute text-sm">{{ t("admin.page_translations.filter.count_prefix", "（当前显示 ") }}{{.RowCount}}{{ t("admin.page_translations.filter.count_suffix", " 行）") }}</span>
-                </form>
-            </div>
-        </section>
-
-        {* 八段（多组件）共用的**一张**编辑表：表头完全相同，所以按组件分段而不是一组件一张表。
-            组件名落在合并整行的分组行里（样式由 theme.css §14 的
-            `.data-table tbody tr > td[colspan]` 承担，无需新增 CSS）。
-            保存端按四个数组的**下标**配对（page_translations_handle.go 的
-            contexts/sources/hashes/targets），所以每一行的 textarea(name=rowTarget)
-            必须与它自己的 3 个 hidden 同处一个 tr、且所有行的字段顺序一致 ——
-            分组行只做视觉分段，绝不包裹数据行（否则整批被拒）。 *}
-        <section class="card list-card">
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.page_translations.heading", "多语言 · ") }}{{.PagePath}}">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.page_translations.heading", "多语言 · ")}}{{.PagePath}}">
             <table class="data-table data-table-wide tr-table">
                 <thead>
-                <tr><th>{{ t("admin.page_translations.col.component", "组件") }}</th><th>{{ t("admin.page_translations.col.field", "字段") }}</th><th>{{ t("admin.page_translations.col.source", "原文") }}</th><th>{{ t("admin.page_translations.col.target", "译文") }}</th><th>{{ t("admin.page_translations.col.status", "状态") }}</th><th>{{ t("admin.page_translations.col.origin", "来源") }}</th></tr>
+                <tr><th>{{t("admin.page_translations.col.component", "组件")}}</th><th>{{t("admin.page_translations.col.field", "字段")}}</th><th>{{t("admin.page_translations.col.source", "原文")}}</th><th>{{t("admin.page_translations.col.target", "译文")}}</th><th>{{t("admin.page_translations.col.status", "状态")}}</th><th>{{t("admin.page_translations.col.origin", "来源")}}</th></tr>
                 </thead>
                 <tbody>
                 {{range _, g := .Groups}}
@@ -236,8 +173,6 @@
                 </tr>
                 {{range _, r := g.Rows}}
                 <tr>
-                    {* 首列留空：组件的归属已由上面的分组行表达；**列数必须与表头一致** ——
-                       数据行少一个 td 时浏览器把缺的列补在行尾，整表会左移一列（字段列显示成组件列）。 *}
                     <td class="tr-component"></td>
                     <td class="tr-field">{{r.Field}}{{if r.Rich}}<br>{{include "../partials/badge.html" badge("mute", t("admin.page_translations.rich", "富文本"))}}{{end}}{{if r.Origin == "header" || r.Origin == "footer" || r.Origin == "block"}}<br><span class="badge badge-info" title="{{t("admin.page_translations.origin_title", "全站共享文本：改动后所有使用该块的页面同步生效")}}">{{if r.Origin == "header"}}{{t("admin.page_translations.origin.header", "页眉块")}}{{else if r.Origin == "footer"}}{{t("admin.page_translations.origin.footer", "页脚块")}}{{else if r.Origin == "block"}}{{t("admin.page_translations.origin.block", "全局块")}}{{end}}</span>{{end}}</td>
                     <td class="tr-source">{{r.Source}}</td>

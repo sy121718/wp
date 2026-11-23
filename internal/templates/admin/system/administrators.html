@@ -1,38 +1,26 @@
-{* admin/administrators.html — 管理员列表：列表页标准骨架（评审规则 admin-ui-logic §7）。
-    · 页头一行：标题 + 右侧主行动（不再单独占一张卡）；说明文字全部清零；
-    · 列表卡 = 筛选栏（.filter-bar）+ 标准表格（.data-table）+ 吸顶滚动区；
-    · 行内表单放表格外，按钮用 form="<id>" 关联（HTML 不允许 form 嵌套）。 *}
+{* admin/system/administrators.html — 管理员列表：只做筛选与浏览。
+   新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
-   交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
-{* range 内取词要先取 t 函数（Jet 不在 range 内做 := 赋值，且 range 内 . 指向当前元素）。 *}
-
 {{csrf := .["csrf_token"]}}
-{* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
-   可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
-{* 首列勾选与批量删除：权限点复用单条删除的 /api/admin/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["admin.delete"])}}
+{{canCreate := isset(.Buttons["admin.create"])}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.admins.list.heading", "管理员列表（共") }} {{.Total}}{{ t("admin.admins.list.headingClose", "）") }}</h1>
-            </div>
+            {{include "../partials/page_title.html" map("title", sprintf("%s %s%s", t("admin.admins.list.heading", "管理员列表（共"), .Total, t("admin.admins.list.headingClose", "）")))}}
         </div>
         <div class="page-actions">
-            {{include "../partials/toolbar_create.html" map("allowed", isset(.Buttons["admin.create"]), "tpl", "#tpl-admin-create", "title", t("admin.admins.action.create", "新建管理员"), "label", t("admin.admins.action.create", "新建管理员"))}}
+            {{if canCreate}}
+            <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
+            {{end}}
         </div>
     </header>
 
-    {* 写动作的结论走 JSON 出口（code/message/data），导航由前端 data-write-nav 决定，后端不发跳转。
-       页面没有失败页：列表取数失败也回 JSON，所以这里不再有提示条。 *}
-
     <section class="card list-card">
-        {* 服务端筛选：GET 提交，条件进 SQL（与分页同源）。 *}
         <div class="filter-bar">
             <form class="filter-row" method="get" action="/admin/administrators">
                 <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admin.admins.ph.name", "姓名") }}" aria-label="{{ t("admin.admins.ph.name", "姓名") }}" class="form-input">
@@ -42,13 +30,8 @@
             </form>
         </div>
 
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
-           <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
-           所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
         <form method="post" action="/admin/administrators/bulk-delete">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
-        {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canDelete}}{{if len(.Rows) > 0}}
         {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
             {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.admins.confirm.delete", "确认删除？"), danger=true)}}
@@ -61,15 +44,12 @@
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 7 个业务列（ID / 用户名 / 姓名 / 邮箱 / 手机号 / 状态 / 操作）
-                   + 有删除权限时多出来的勾选框列。 *}
                 <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
                     <div class="empty-state">
                         <p class="empty-title">{{ t("admin.admins.empty.title", "还没有管理员") }}</p>
-                        <p class="empty-desc">{{ t("admin.admins.empty", "创建后可在「角色」里分配权限；停用或封禁某个账号，直接在列表里操作。") }}</p>
-                        {{if isset(.Buttons["admin.create"])}}
+                        {{if canCreate}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-admin-create" data-drawer-title="{{ t("admin.admins.action.create", "新建管理员") }}">＋ {{ t("admin.admins.action.create", "新建管理员") }}</button>
+                            <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
                         </div>
                         {{end}}
                     </div>
@@ -79,7 +59,7 @@
                 <tr data-filter-text="{{a.ID}} {{a.Username}} {{if a.Name}}{{a.Name}}{{end}} {{if a.Email}}{{a.Email}}{{end}} {{if a.Phone}}{{a.Phone}}{{end}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
                 <td class="text-mute">{{a.ID}}</td>
-                <td>{{if isset(.Buttons["admin.edit"])}}<button type="button" class="row-title-link" data-drawer-open="#tpl-admin-edit-{{a.ID}}" data-drawer-title="{{t("admin.admins.edit.title", "编辑管理员：")}}{{a.Username}}">{{a.Username}}</button>{{else}}{{a.Username}}{{end}}</td>
+                <td>{{if isset(.Buttons["admin.edit"])}}<a class="row-title-link" href="/admin/administrators/edit?id={{a.ID}}">{{a.Username}}</a>{{else}}{{a.Username}}{{end}}</td>
                 <td>{{if a.Name}}{{a.Name}}{{end}}</td>
                 <td>{{if a.Email}}{{a.Email}}{{end}}</td>
                 <td>{{if a.Phone}}{{a.Phone}}{{end}}</td>
@@ -90,11 +70,10 @@
                     {{else}}{{include "../partials/badge.html" badge("mute", t("admin.admins.status.unknown", "未知"))}}{{end}}
                 </td>
                 <td class="col-actions">
-                    {* 授权分配通过 HTMX 按需读取 Jet 片段：一次只装一个人的授权集合。 *}
                     {{if isset(.Buttons["admin.role_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.admins.role.title", "分配角色：")}}{{a.Username}}">{{t("admin.admins.role.action", "分配角色")}}</button>{{end}}
                     {{if isset(.Buttons["admin.menu_list"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.admins.menu.title", "菜单权限：")}}{{a.Username}}">{{t("admin.admins.menu.action", "菜单权限")}}</button>{{end}}
-                    {{if isset(.Buttons["admin.edit"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-admin-edit-{{a.ID}}" data-drawer-title="{{t("admin.admins.edit.title", "编辑管理员：")}}{{a.Username}}">{{t("admin.admins.action.edit", "编辑")}}</button>{{end}}
-                    {{if isset(.Buttons["admin.delete"])}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.admins.action.delete", "删除")}}</button>{{end}}
+                    {{if isset(.Buttons["admin.edit"])}}<a class="btn btn-sm btn-ghost" href="/admin/administrators/edit?id={{a.ID}}">{{t("admin.admins.action.edit", "编辑")}}</a>{{end}}
+                    {{if canDelete}}<button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admin.admins.action.delete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
                 {{end}}
@@ -106,10 +85,8 @@
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </section>
 
-    {* 行内删除表单必须放在表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器
-       提前闭合表格；按钮用 form="<id>" 关联到这里的隐藏表单。 *}
     {{range _, a := .Rows}}
-    {{if isset(.Buttons["admin.delete"])}}
+    {{if canDelete}}
     <form id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" class="hidden-form"
           data-confirm="{{t("admin.admins.confirm.delete", "确认删除？")}}" data-confirm-danger>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -118,67 +95,4 @@
     {{end}}
     {{end}}
 </div>
-
-{* ===== 新建管理员（抽屉表单模板） ===== *}
-<template id="tpl-admin-create">
-    <form method="post" action="/admin/administrators/create">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.admins.field.username", "用户名") }}</label>
-            <input type="text" name="username" class="form-input" required maxlength="50">
-        </div>
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.admins.field.email", "邮箱") }}</label>
-            <input type="email" name="email" class="form-input" required maxlength="100">
-        </div>
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.admins.field.password", "密码（≥6位）") }}</label>
-            <input type="password" name="password" class="form-input" required minlength="6" maxlength="100">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.admins.field.phone", "手机号") }}</label>
-            <input type="text" name="phone" class="form-input" maxlength="20">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.admins.field.remark", "备注") }}</label>
-            <input type="text" name="remark" class="form-input" maxlength="200">
-        </div>
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.admins.action.cancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary">{{ t("admin.admins.action.create_submit", "创建管理员") }}</button>
-        </div>
-    </form>
-</template>
-
-{* ===== 编辑管理员（每行一份抽屉表单模板，服务端回显） ===== *}
-{{range _, a := .Rows}}
-<template id="tpl-admin-edit-{{a.ID}}">
-    <form method="post" action="/admin/administrators/update">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="id" value="{{a.ID}}">
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.admins.field.username", "用户名") }}</label>
-            <input type="text" name="username" class="form-input" required maxlength="50" value="{{a.Username}}">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.admins.field.email", "邮箱") }}</label>
-            <input type="email" name="email" class="form-input" maxlength="100" value="{{if a.Email}}{{a.Email}}{{end}}">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.admins.field.phone", "手机号") }}</label>
-            <input type="text" name="phone" class="form-input" maxlength="20" value="{{if a.Phone}}{{a.Phone}}{{end}}">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.admins.field.remark", "备注") }}</label>
-            <input type="text" name="remark" class="form-input" maxlength="200">
-        </div>
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.admins.action.cancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary">{{ t("admin.admins.action.save", "保存修改") }}</button>
-        </div>
-    </form>
-</template>
-
-
-{{end}}
 {{end}}

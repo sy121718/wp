@@ -14,7 +14,7 @@ var adminJSRootAllowance = map[string]string{
 	"product-create-form.js": "商品新建表单的仓库候选过滤与主体 SKU 预览；只服务 products.html 与 products_new.html 两页",
 	"enhance.js":             "构建产物（访客静态页）的客户端增强，构建期内联，不属于后台控件层",
 	"track.js":               "访问归因采集，构建期无条件内联进产物，长期保留",
-	"icons.js":               "内置图标数据（与 Go core/icons.go 同源），性质是 vendor 数据表",
+	"icons.js":               "图标库构建产物（assetbuild 由 src/js/icons.ts 打包），由 icons-loader.js 按 /static/js/icons.js 拉取",
 }
 
 func TestAdminJSRootDirectoryDoesNotGrow(t *testing.T) {

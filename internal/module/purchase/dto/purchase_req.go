@@ -42,6 +42,14 @@ type UpdatePurchaseOrderReq struct {
 	Lines           []PurchaseLineReq `json:"lines" form:"lines"`
 }
 
+// PurchaseAssignFormReq 是采购单分配表单：管理员与角色都可多选。
+type PurchaseAssignFormReq struct {
+	ProjectID string   `form:"projectId"`
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
+}
+
 type GetPurchaseOrderReq struct {
 	ID        string `form:"id" binding:"required"`
 	ProjectID string `form:"projectId"`
@@ -54,6 +62,8 @@ type ListPurchaseOrderReq struct {
 	Keyword   string `form:"keyword"`
 	Page      int    `form:"page"`
 	Size      int    `form:"size"`
+	// IDs 是页面可见范围过滤，只由服务端填充。
+	IDs []string `form:"-" json:"-"`
 }
 
 type ReceiptLineReq struct {
@@ -112,4 +122,10 @@ type PurchaseListQueryReq struct {
 	Keyword   string `form:"keyword"`
 	Page      int    `form:"page"`
 	Limit     int    `form:"limit"`
+}
+
+// PurchaseAssignQueryReq 是采购单分配抽屉的查询参数。
+type PurchaseAssignQueryReq struct {
+	ProjectID string `form:"projectId"`
+	RecordID  string `form:"recordId"`
 }

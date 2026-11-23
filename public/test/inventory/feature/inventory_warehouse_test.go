@@ -505,18 +505,18 @@ func TestInventoryAdminPage(t *testing.T) {
 		t.Fatalf("在第二个仓生成库存记录失败: %v", err)
 	}
 
-	rec = httptestGet(engine, "/admin/inventory?project="+f.projectID+"&sku="+url.QueryEscape(v.SKUCode))
+	rec = httptestGet(engine, "/admin/inventory/stock?project="+f.projectID+"&sku="+url.QueryEscape(v.SKUCode))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("库存页应 200，实际 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("SKU 库存页应 200，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
 
 	for _, want := range []string{
 		"库存管理", "苏州仓", "上海仓", "SZ", "默认仓",
-		v.SKUCode, "某 SKU 的各仓库存", `class="table-wrap"`,
+		v.SKUCode, "某 SKU 的各仓库存", "table-wrap table-scroll",
 	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("库存页缺少 %q", want)
+			t.Fatalf("SKU 库存页缺少 %q", want)
 		}
 	}
 
@@ -538,9 +538,6 @@ func TestInventoryAdminPage(t *testing.T) {
 	rec = httptestGet(engine, "/admin/inventory?project="+f.projectID)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("无 SKU 查询时页面应 200，实际 %d", rec.Code)
-	}
-	if !strings.Contains(rec.Body.String(), "选一个 SKU 后") {
-		t.Fatalf("无 SKU 时应给出查询提示")
 	}
 
 	rec = postForm(engine, "/admin/inventory/warehouse/default", url.Values{
@@ -629,7 +626,6 @@ func TestProductPageWarehouseSelect(t *testing.T) {
 		`name="warehouseIds" value="` + sh.ID + `"`,
 		"苏州仓（SZ） · 默认仓",
 		"上海仓（SH）",
-		"按本表顺序第一个勾中的仓是认领仓",
 	} {
 		if !strings.Contains(form, want) {
 			t.Fatalf("商品新建表单缺少归属仓（多仓勾选）内容 %q", want)
@@ -729,11 +725,11 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 			t.Fatalf("权限点 %s 已随库存缓存下线（迁移 122 删除），不该再出现，实际 %d 条 —— 检查 104 的 seed 与幂等条件是否又把它加了回来", code, hit)
 		}
 	}
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '库存管理' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '库存概览' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
 	if n != 1 {
-		t.Fatalf("迁移 101 应 seed 「库存管理」后台菜单，实际 %d", n)
+		t.Fatalf("迁移 101 应 seed 「库存概览」后台菜单，实际 %d", n)
 	}
 }
 
@@ -767,9 +763,17 @@ func newInventoryPageEngine(t *testing.T) (*gin.Engine, *invFixture) {
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
+	engine.GET("/admin/inventory/movements", pageview.Slot(inventoryhttp.InventoryMovementsPageTemplate, pageview.RenderPage), handle.InventoryMovementsPage)
+	engine.GET("/admin/inventory/adjust", pageview.Slot(inventoryhttp.InventoryAdjustPageTemplate, pageview.RenderPage), handle.InventoryAdjustPage)
+	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
+	engine.GET("/admin/inventory/skus", pageview.Slot(inventoryhttp.InventoryStockSKUsPageTemplate, pageview.RenderPage), handle.InventoryStockSKUsPage)
 
 	engine.GET("/admin/inventory/warehouses", pageview.Slot(inventoryhttp.InventoryWarehousesPageTemplate, pageview.RenderPage), handle.InventoryWarehousesPage)
+	engine.GET("/admin/inventory/warehouses/new", pageview.Slot(inventoryhttp.InventoryWarehouseNewPageTemplate, pageview.RenderPage), handle.InventoryWarehouseNewPage)
+	engine.GET("/admin/inventory/warehouses/edit", pageview.Slot(inventoryhttp.InventoryWarehouseEditPageTemplate, pageview.RenderPage), handle.InventoryWarehouseEditPage)
 	engine.GET("/admin/inventory/reasons", pageview.Slot(inventoryhttp.InventoryReasonsPageTemplate, pageview.RenderPage), handle.InventoryReasonsPage)
+	engine.GET("/admin/inventory/reasons/new", pageview.Slot(inventoryhttp.InventoryReasonNewPageTemplate, pageview.RenderPage), handle.InventoryReasonNewPage)
+	engine.GET("/admin/inventory/reasons/edit", pageview.Slot(inventoryhttp.InventoryReasonEditPageTemplate, pageview.RenderPage), handle.InventoryReasonEditPage)
 	engine.POST("/admin/inventory/warehouse/create", pageview.HTMLFragment, handle.InventoryWarehouseCreate)
 	engine.POST("/admin/inventory/warehouse/update", pageview.HTMLFragment, handle.InventoryWarehouseUpdate)
 	engine.POST("/admin/inventory/warehouse/default", pageview.HTMLFragment, handle.InventoryWarehouseDefault)

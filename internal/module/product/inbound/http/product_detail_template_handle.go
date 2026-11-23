@@ -16,7 +16,12 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-const ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
+const (
+	ProductDetailTemplatePageTemplate = "admin/product/product_detail_template.html"
+
+	// ProductDetailTemplateNewPageTemplate 是命名模板的独立新建页：商品发布设置页不再内嵌新建抽屉。
+	ProductDetailTemplateNewPageTemplate = "admin/product/product_detail_template_new.html"
+)
 
 var (
 	_ productservice.ProductReadPort            = (productcontract.ProductService)(nil)
@@ -136,6 +141,41 @@ func (h *ProductPageHandle) ProductDetailTemplatePage(c *gin.Context) {
 		pageview.Object("Bound", bound), pageview.Object("DetailPath", path),
 		pageview.Object("Available", h.templates != nil && h.instances != nil),
 	))
+}
+
+// ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
+func (h *ProductPageHandle) ProductDetailTemplateNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.ProductDetailTemplateNewPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	product := &productdto.ProductResp{}
+	if req.ProductID != "" {
+		product, err = h.products.Get(c.Request.Context(), &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
+		if err != nil {
+			pageview.FailScene(c, productErrScene, err)
+			return
+		}
+	}
+	candidates, err := h.reader.QueryDetailTemplates(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	defaultID, err := h.reader.QueryDefaultDetailTemplate(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductDetailTemplateNewPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope), pageview.Object("Product", product),
+		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultID)))
 }
 
 func (h *ProductPageHandle) ProductDetailTemplatePreview(c *gin.Context) {

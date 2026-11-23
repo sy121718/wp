@@ -52,12 +52,11 @@ type RuleFieldDef struct {
 }
 
 type RuleAssignmentResp struct {
-	ID          uint64          `json:"id"`
-	RuleID      uint64          `json:"rule_id"`
-	TargetType  int             `json:"target_type"`
-	TargetID    uint64          `json:"target_id"`
-	TargetScope int             `json:"target_scope"`
-	CreateTime  *utils.JSONTime `json:"create_time"`
+	ID         uint64          `json:"id"`
+	RuleID     uint64          `json:"rule_id"`
+	TargetType int             `json:"target_type"`
+	TargetID   uint64          `json:"target_id"`
+	CreateTime *utils.JSONTime `json:"create_time"`
 }
 
 type RuleAssignmentListResp struct {

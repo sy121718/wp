@@ -1,15 +1,19 @@
 package mediahttp
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
+	mediacontract "go_wp/internal/module/media/contract"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	pageview "go_wp/pkg/view"
 )
 
 // MediaConfig 是 media 模块构造自身所需的依赖。
@@ -44,7 +48,7 @@ func (m *MediaModule) Setup(p *platform.Platform) {
 		return
 	}
 	setupMediaRoutes(p.API, m.Service)
-	setupMediaPages(p.AdminPages)
+	setupMediaPages(p.AdminPages, m.Service)
 }
 
 // setupMediaRoutes 只挂数据端点：媒体服务由模块入口构造后传入。
@@ -73,7 +77,7 @@ func setupMediaRoutes(g *mw.RouteGroup, svc *mediaservice.Service) {
 }
 
 // setupMediaPages 把媒体页挂到后台页面组上；它只由 Setup 调用。
-func setupMediaPages(adminPages *gin.RouterGroup) {
+func setupMediaPages(adminPages *gin.RouterGroup, svc mediacontract.MediaService) {
 	if adminPages == nil {
 		return
 	}
@@ -81,6 +85,18 @@ func setupMediaPages(adminPages *gin.RouterGroup) {
 		mw.PageAuthz("/api/media/list"),
 		MediaPage)
 
+	adminPages.GET("/media/upload",
+		builtin.CasbinMiddlewareForPathAs("/api/media/upload", http.MethodPost),
+		MediaUploadPage)
+
+	handle := NewHandle(svc)
+	adminPages.GET("/media/edit",
+		mw.PageAuthz("/api/media/list"),
+		handle.MediaEditPage)
+
+	adminPages.POST("/media/edit",
+		builtin.CasbinMiddlewareForPath("/api/media/update"),
+		pageview.HTMLFragment, handle.MediaEditSave)
 }
 
 // RegisterTaskHandlers 登记媒体变体队列处理器。

@@ -2,6 +2,13 @@ package admindto
 
 import "go_wp/pkg/pagination"
 
+// AdministratorFormPageResp 是管理员新建 / 编辑整页的渲染数据：编辑页带账号事实，新建页为空。
+type AdministratorFormPageResp struct {
+	Account *AdminDetailResp
+
+	CancelHref string
+}
+
 // AdministratorRolesDrawerView 是管理员角色分配抽屉的数据。
 type AdministratorRolesDrawerView struct {
 	Account *AdminDetailResp
@@ -41,7 +48,6 @@ type AdminMenuTreeRow struct {
 }
 
 type AdminListPageResp struct {
-	Menu        string `view:"menu"`
 	Rows        any
 	Total       int64
 	FilterName  string
@@ -51,7 +57,6 @@ type AdminListPageResp struct {
 }
 
 type RuleListPageResp struct {
-	Menu         string `view:"menu"`
 	Rows         any
 	Total        int64
 	Domains      any
@@ -60,18 +65,7 @@ type RuleListPageResp struct {
 	Pagination pagination.Page
 }
 
-type DepartmentListPageResp struct {
-	Menu          string `view:"menu"`
-	Rows          any
-	Parents       any
-	Total         int64
-	FilterKeyword string
-
-	Pagination pagination.Page
-}
-
 type MenuListPageResp struct {
-	Menu          string `view:"menu"`
 	Rows          any
 	Parents       any
 	Total         int64
@@ -85,7 +79,6 @@ type MenuListPageResp struct {
 }
 
 type RoleListPageResp struct {
-	Menu          string `view:"menu"`
 	Rows          any
 	Total         int64
 	FilterKeyword string
@@ -93,8 +86,8 @@ type RoleListPageResp struct {
 	Pagination pagination.Page
 }
 
+// DataruleEditPageResp 是数据规则新建 / 编辑页的数据。
 type DataruleEditPageResp struct {
-	Menu    string `view:"menu"`
 	Detail  *RuleDetailResp
 	Domains []RuleDomainItem
 	Editor  *RuleDomainDetail
@@ -109,8 +102,6 @@ type LoginPageResp struct {
 }
 
 type PermListPageResp struct {
-	Menu string
-
 	Rows  any
 	Total int64
 

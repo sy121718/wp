@@ -187,8 +187,6 @@ func TestPageTranslationsWorkbenchRenders(t *testing.T) {
 		"缺失",
 		"本页完成度 0 / 4",
 		"全站完成度 en-US：0 / ",
-		"disabled aria-disabled=\"true\" title=\"待接入\"",
-		"一键 AI 翻译",
 		"富文本译文需保留 HTML 标签",
 		"上限 200 字节",
 	} {

@@ -21,6 +21,12 @@ type AccountItem struct {
 	LastCheckError string `json:"lastCheckError"`
 }
 
+// MailAccountFormPageResp 是发信账号新建 / 编辑页的数据：Account 为 nil 表示新建。
+type MailAccountFormPageResp struct {
+	Account    *AccountItem
+	CancelHref string
+}
+
 type TestSendResp struct {
 	OK        bool   `json:"ok"`
 	To        string `json:"to"`

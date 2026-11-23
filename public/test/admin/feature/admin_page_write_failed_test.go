@@ -18,7 +18,7 @@ import (
 func newAdminPageWriteEngine(t *testing.T, svcErr error) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
 	engine.POST("/admin/roles/create", handle.RolesCreate)

@@ -9,11 +9,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.customer.cohort.title", "群组留存") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.customer.cohort.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.customer.cohort.hint.read.lead", "怎么读这张表：") }}<strong>{{ t("admin.customer.cohort.hint.read.strong", "每一行是一批人") }}</strong>{{ t("admin.customer.cohort.hint.read.tail", "——他们的第一单都落在同一个自然月。横向看这一行，就是这批人后来还回不回来：首月是 100%（他们的第一单就在那个月），往右每一格是该月又有购买的人占本批人的比例。") }}<br><br><strong>{{ t("admin.customer.cohort.hint.blank.strong", "空白的格子是「时间还没到」") }}</strong>{{ t("admin.customer.cohort.hint.blank.tail", "，不是 0%。最后几个月的空格会很多，那是正常的；显示成 0% 的话看起来会像客户断崖式流失，而真实原因只是还没到那个月。") }}<br><br><strong>{{ t("admin.customer.cohort.hint.denom.strong", "分母是本批人数") }}</strong>{{ t("admin.customer.cohort.hint.denom.tail", "，不是全部客户数 —— 所以不同行之间可以直接比。只统计计入消费的订单；游客单（没有账号）不计入。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
     </header>
 

@@ -114,10 +114,6 @@ type Model struct {
 
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
 
-func (m *Model) InstanceDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&InstanceEntity{})
-}
-
 func (m *Model) SnapshotDB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&SnapshotEntity{})
 }
@@ -201,21 +197,6 @@ func (m *Model) ListInstances(ctx context.Context, projectID, entityType string)
 		return q.Find(&list).Error
 	})
 	return list, err
-}
-
-func (m *Model) UpdateInstancePointers(ctx context.Context, e *InstanceEntity) error {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&InstanceEntity{}).
-			Where("id = ? AND project_id = ?", e.ID, e.ProjectID).Updates(map[string]any{
-			"current_snapshot_id": e.CurrentSnapshotID,
-			"staged_snapshot_id":  e.StagedSnapshotID,
-			"staged_artifact_id":  e.StagedArtifactID,
-			"active_artifact_id":  e.ActiveArtifactID,
-			"stale":               e.Stale,
-			"published_at":        e.PublishedAt,
-			"update_time":         e.UpdatedAt,
-		}).Error
-	})
 }
 
 const payloadStateAvailable = "available"
@@ -319,12 +300,6 @@ func (m *Model) MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID s
 	return m.markStaleForI18nIn(ctx, tx, projectID, at)
 }
 
-func (m *Model) DeleteInstance(ctx context.Context, projectID, id string) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return m.deleteInstanceRows(tx, projectID, id)
-	})
-}
-
 func (m *Model) DeleteInstanceTx(tx *gorm.DB, projectID, id string) error {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
@@ -353,10 +328,6 @@ func (m *Model) deleteInstanceRows(tx *gorm.DB, projectID, id string) error {
 	return tx.Where("id = ? AND project_id = ?", id, projectID).Delete(&InstanceEntity{}).Error
 }
 
-func (m *Model) CreateSnapshot(ctx context.Context, e *SnapshotEntity) error {
-	return m.SnapshotDB(ctx).Create(e).Error
-}
-
 func (m *Model) GetSnapshot(ctx context.Context, id string) (e *SnapshotEntity, err error) {
 	var row SnapshotEntity
 	if err = m.db.WithContext(ctx).Where("id = ?", id).First(&row).Error; err != nil {
@@ -364,19 +335,6 @@ func (m *Model) GetSnapshot(ctx context.Context, id string) (e *SnapshotEntity, 
 	}
 	return &row, nil
 }
-func (m *Model) NextArtifactVersion(ctx context.Context, instanceID string) (v int64, err error) {
-	var maxVersion *int64
-	if err = m.db.WithContext(ctx).Model(&ArtifactEntity{}).
-		Where("presentation_instance_id = ?", instanceID).
-		Select("MAX(version)").Scan(&maxVersion).Error; err != nil {
-		return 0, err
-	}
-	if maxVersion == nil {
-		return 1, nil
-	}
-	return *maxVersion + 1, nil
-}
-
 func (m *Model) ListArtifactHashes(ctx context.Context) (hashes []string, err error) {
 	hashes = []string{}
 	err = m.db.WithContext(ctx).Model(&ArtifactEntity{}).
@@ -384,10 +342,6 @@ func (m *Model) ListArtifactHashes(ctx context.Context) (hashes []string, err er
 		Distinct().
 		Pluck("artifact_hash", &hashes).Error
 	return hashes, err
-}
-
-func (m *Model) CreateArtifact(ctx context.Context, e *ArtifactEntity) error {
-	return m.ArtifactDB(ctx).Create(e).Error
 }
 
 func (m *Model) GetArtifactByHash(ctx context.Context, instanceID, hash string) (e *ArtifactEntity, err error) {
@@ -498,17 +452,6 @@ func (m *Model) UpdateInstancePointersTx(tx *gorm.DB, projectID string, e *Insta
 	}).Error
 }
 
-func (m *Model) UpdateInstanceTemplateTx(tx *gorm.DB, projectID, id, templateID string, at time.Time) error {
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(map[string]any{
-		"template_id":   templateID,
-		"input_version": gorm.Expr("input_version + 1"),
-		"update_time":   at,
-	}).Error
-}
-
 func (m *Model) RecordBatchTemplateTx(tx *gorm.DB, projectID, id, templateID string, at time.Time) error {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
@@ -527,46 +470,6 @@ func (m *Model) RecordBatchURLTx(tx *gorm.DB, projectID, id, urlPath string, at 
 		"url_path":    urlPath,
 		"update_time": at,
 	}).Error
-}
-
-func (m *Model) UpdateInstanceURLTx(tx *gorm.DB, projectID, id, urlPath string, at time.Time) error {
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(map[string]any{
-		"url_path":      urlPath,
-		"input_version": gorm.Expr("input_version + 1"),
-		"update_time":   at,
-	}).Error
-}
-
-func (m *Model) UpdateInstanceOverrideTx(tx *gorm.DB, projectID, id string, document json.RawMessage, at time.Time) error {
-	if len(document) == 0 {
-		return errors.New("override document is empty")
-	}
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(map[string]any{
-		"override_document": document,
-		"input_version":     gorm.Expr("input_version + 1"),
-		"update_time":       at,
-	}).Error
-}
-
-func (m *Model) ClearInstanceOverrideTx(tx *gorm.DB, projectID, id, templateID string, at time.Time) error {
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	updates := map[string]any{
-		"override_document": nil,
-		"input_version":     gorm.Expr("input_version + 1"),
-		"update_time":       at,
-	}
-	if templateID != "" {
-		updates["template_id"] = templateID
-	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(updates).Error
 }
 
 func (m *Model) PersistPublishInputURLTx(tx *gorm.DB, projectID, id, urlPath string, at time.Time) (int64, error) {

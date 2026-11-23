@@ -213,18 +213,6 @@ func (m *Model) UpdateStatus(ctx context.Context, projectID string, ids []int64,
 	return affected, err
 }
 
-func (m *Model) CountBySourceSince(ctx context.Context, projectID, authorIPHash string, since time.Time) (n int64, err error) {
-	if strings.TrimSpace(authorIPHash) == "" {
-		return 0, nil
-	}
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Entity{}).
-			Where("project_id = ? AND author_ip_hash = ? AND create_time >= ?", projectID, authorIPHash, since).
-			Count(&n).Error
-	})
-	return n, err
-}
-
 func escapeLike(s string) string {
 	s = strings.ReplaceAll(s, `\`, `\\`)
 	s = strings.ReplaceAll(s, "%", `\%`)

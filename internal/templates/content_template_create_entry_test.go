@@ -23,7 +23,6 @@ func TestContentTemplateArticleCreateEntry(t *testing.T) {
 		`data-drawer-open="#ct-article-create"`,
 		`isset(.Buttons["contenttemplate.create"])`,
 		`t("artTplNew"`,
-		`t("artTplHint"`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("内容模板页缺少文章详情模板创建入口标记 %q", want)

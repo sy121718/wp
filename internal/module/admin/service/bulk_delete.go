@@ -30,8 +30,7 @@ import (
 // 锁顺序：按 id 升序加锁（见 uniqueIDs 里的 sortIDs）。批量内多个行锁谁先谁后
 // 由 id 决定，与提交顺序无关，避免两个并发批量以相反顺序拿锁形成死锁。
 //
-// 保护语义保持原样，不引入级联：部门停用成员照旧算「有成员」，
-// 有子节点按既有拒绝 key 打回，不做同批拓扑删除。
+// 保护语义保持原样，不引入级联：有子节点按既有拒绝 key 打回，不做同批拓扑删除。
 
 // blockedItemsError 把「哪些行被拒绝、为什么」带给 JSON 出口。
 //
@@ -395,76 +394,6 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 	return nil
 }
 
-// DeptDelete 在单个事务里批量删除部门（单条与批量同一条路径）。
-//
-// 保护语义沿用单条删除：有子部门打回、有成员打回（停用成员也算，按 dept_id 数）。
-func (s *Service) DeptDelete(ctx context.Context, req *admindto.DeptDeleteReq) error {
-	ids := uniqueIDs(req.IDList())
-	if err := checkBulkDeleteLimit(ids); err != nil {
-		return err
-	}
-	if len(ids) == 0 {
-		return facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
-	}
-
-	var blocked []facing.BlockedItem
-
-	err := s.dm.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.dm.LockTreeTx(ctx, tx); err != nil {
-			return err
-		}
-		for _, id := range ids {
-			entity, err := s.dm.LockByIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if entity == nil {
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), ReasonKey: adminenums.ErrDeptNotFound, Fallback: adminenums.ErrDeptNotFound,
-				})
-				continue
-			}
-			childCount, err := s.dm.CountByParentIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if childCount > 0 {
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), Name: entity.DeptName,
-					ReasonKey: adminenums.ErrDeptHasChildren, Fallback: adminenums.ErrDeptHasChildren,
-				})
-				continue
-			}
-			userCount, err := s.am.CountByDeptIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if userCount > 0 {
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), Name: entity.DeptName,
-					ReasonKey: adminenums.ErrDeptHasUsers, Fallback: adminenums.ErrDeptHasUsers,
-				})
-			}
-		}
-		if len(blocked) > 0 {
-			key, status := blockSummary(blocked)
-			return newBlockedError(key, status, blocked)
-		}
-
-		for _, id := range ids {
-			if err := s.dm.DeleteTx(ctx, tx, id); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	s.reloadDataRuleSnapshotAfterWrite("部门批量删除")
-	return nil
-}
-
 // RuleDelete 在单个事务里批量删除数据规则与其生效指派（单条与批量同一条路径）。
 func (s *Service) RuleDelete(ctx context.Context, req *admindto.RuleDeleteReq) error {
 	ids := uniqueIDs(req.IDList())
@@ -609,12 +538,6 @@ func (e *InvalidIDsError) BlockedItems() []facing.BlockedItem {
 		})
 	}
 	return items
-}
-
-// NewInvalidIDsError 把原始非法值包成「声明 400 + 明细逐条点名」的业务错误。
-func NewInvalidIDsError(invalid []string) error {
-	base := facing.WithStatus(facing.New(adminenums.ErrBulkDeleteInvalidID), statusBadInput)
-	return errors.Join(base, &InvalidIDsError{invalid: invalid})
 }
 
 // blockSummary 从逐行明细里挑出「主错误」。

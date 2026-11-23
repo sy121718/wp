@@ -22,7 +22,7 @@
             </div>
         </div>
         <div class="page-actions">
-            {{include "../partials/toolbar_create.html" map("allowed", isset(.Buttons["menu.create"]), "tpl", "#tpl-menu-create", "title", t("admin.menus.create_drawer_title", "新建菜单"), "label", t("admin.menus.create", "新建菜单"))}}
+            {{if isset(.Buttons["menu.create"])}}<a class="btn btn-primary" href="/admin/menus/new">＋ {{t("admin.menus.create", "新建菜单")}}</a>{{end}}
         </div>
     </header>
 
@@ -65,21 +65,21 @@
                与批量选择模块（admin.js）认的「隐藏行不参与全选」是同一个约定。 *}
             <table class="data-table" data-tree-table>
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th class="col-icon">{{ t("admin.menus.col.icon", "图标") }}</th><th>{{ t("admin.menus.col.title", "标题") }}</th><th>{{ t("admin.menus.col.type", "类型") }}</th><th>{{ t("admin.menus.col.permissions", "权限点") }}</th><th>{{ t("admin.menus.col.path", "路径") }}</th><th>{{ t("admin.menus.col.status", "状态") }}</th><th>{{ t("admin.menus.col.sort", "排序") }}</th><th>{{ t("admin.menus.col.remark", "备注") }}</th><th class="col-actions">{{ t("admin.menus.col.actions", "操作") }}</th></tr>
+                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th>{{end}}<th class="col-icon">{{ t("admin.menus.col.icon", "图标") }}</th><th>{{ t("admin.menus.col.title", "标题") }}</th><th>{{ t("admin.menus.col.type", "类型") }}</th><th>{{ t("admin.menus.col.permissions", "权限点") }}</th><th>{{ t("admin.menus.col.path", "路径") }}</th><th>{{ t("admin.menus.col.status", "状态") }}</th><th>{{ t("admin.menus.col.sort", "排序") }}</th><th class="col-actions">{{ t("admin.menus.col.actions", "操作") }}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 9 个业务列（图标 / 标题 / 类型 / 权限点 / 路径 / 状态 / 排序 / 备注 / 操作）
-                   + 有删除权限时多出来的勾选框列。
+                {* 空态整行：colspan = 8 个业务列（图标 / 标题 / 类型 / 权限点 / 路径 / 状态 / 排序 / 操作）
+                   + 有删除权限时多出来的勾选框列。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
-                <tr><td colspan="{{if canDelete}}10{{else}}9{{end}}" class="cell-wrap">
+                <tr><td colspan="{{if canDelete}}9{{else}}8{{end}}" class="cell-wrap">
                     <div class="empty-state">
                         {{keyword := ""}}{{if isset(.FilterKeyword)}}{{keyword = .FilterKeyword}}{{end}}
                         {{if keyword}}<p class="empty-title">{{t("admin.menus.filter_empty", "没有匹配的菜单项。")}}</p>{{else}}<p class="empty-title">{{ t("admin.menus.empty", "还没有菜单，点右上「新建菜单」创建一个。") }}</p>{{end}}
                         {* 空态动作：与页头主行动同一件事，理由见 departments.html 的注释（窄屏下按钮会被滚出视口）。 *}
                         {{if isset(.Buttons["menu.create"])}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-menu-create" data-drawer-title="{{t("admin.menus.create_drawer_title", "新建菜单")}}">＋ {{t("admin.menus.create", "新建菜单")}}</button>
+                            <a class="btn btn-primary" href="/admin/menus/new">＋ {{t("admin.menus.create", "新建菜单")}}</a>
                         </div>
                         {{end}}
                     </div>
@@ -97,7 +97,7 @@
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{m.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
                 {* 图标由 admin.js 在图标库加载后填充 SVG（data-icon-name 为图标库键名） *}
                 <td class="col-icon"><span class="menu-icon" data-icon-name="{{if m.Icon}}{{m.Icon}}{{end}}"></span></td>
-                <td><div class="tree-cell" style="--tree-depth:{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("admin.roles.perm.toggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if isset(.Buttons["menu.update"])}}<button type="button" class="row-title-link" data-drawer-open hx-get="/admin/menus/edit?id={{m.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.menus.edit_drawer_prefix", "编辑菜单：")}}{{m.Title}}">{{m.Title}}</button>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{include "../partials/badge.html" badge("info", t("admin.menus.search.matched", "匹配"))}}{{else}} <span class="text-mute">{{t("admin.menus.search.ancestor", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
+                <td><div class="tree-cell" style="--tree-depth:{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("admin.roles.perm.toggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if isset(.Buttons["menu.update"])}}<a class="row-title-link" href="/admin/menus/edit?id={{m.ID}}">{{m.Title}}</a>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{include "../partials/badge.html" badge("info", t("admin.menus.search.matched", "匹配"))}}{{else}} <span class="text-mute">{{t("admin.menus.search.ancestor", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
                 <td>{{if m.Type == 1}}{{include "../partials/badge.html" badge("mute", t("admin.menus.type.dir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("admin.menus.type.menu", "菜单")}}</span>{{else if m.Type == 3}}{{include "../partials/badge.html" badge("mute", t("admin.menus.type.button", "按钮"))}}{{else if m.Type == 4}}<span class="badge badge-mute">iframe</span>{{else if m.Type == 5}}{{include "../partials/badge.html" badge("mute", t("admin.menus.type.link", "外链"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.menus.type.unknown", "未知"))}}{{end}}</td>
                 {* 权限点：一个菜单可以挂多个码（迁移 470），逐个渲染成 code 徽标；
                    没绑的显示破折号（目录 / iframe / 外链是常态，不是缺陷）。 *}
@@ -108,9 +108,8 @@
                 <td class="text-mute">{{if m.Path}}{{m.Path}}{{end}}</td>
                 <td>{{if m.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.menus.status.enabled", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.menus.status.disabled", "禁用"))}}{{end}}</td>
                 <td>{{m.SortOrder}}</td>
-                <td>{{if m.Remark}}{{m.Remark}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["menu.update"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/menus/edit?id={{m.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admin.menus.edit_drawer_prefix", "编辑菜单：")}}{{m.Title}}">{{t("admin.menus.action.edit", "编辑")}}</button>{{end}}
+                    {{if isset(.Buttons["menu.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/menus/edit?id={{m.ID}}">{{t("admin.menus.action.edit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["menu.delete"])}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("admin.menus.action.delete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
@@ -134,68 +133,4 @@
     {{end}}
     {{end}}
 </div>
-
-{* ===== 新建菜单（抽屉表单模板） ===== *}
-<template id="tpl-menu-create">
-    <form method="post" action="/admin/menus/create">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.menus.field.title", "菜单标题") }}</label>
-            <input type="text" name="title" class="form-input" required maxlength="50" placeholder="{{ t("admin.menus.field.title_placeholder", "如：菜单管理") }}">
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.menus.field.parent", "上级菜单") }}</label>
-            <select name="parent_id" class="form-select">
-                <option value="0">{{ t("admin.menus.parent_root", "（根菜单）") }}</option>
-                {{range _, p := .Parents}}
-                <option value="{{p.ID}}" data-type="{{p.Type}}">{{p.Indent}}{{p.Title}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.menus.field.type", "类型") }}</label>
-                <select name="type" class="form-select">
-                    <option value="1">{{ t("admin.menus.type.dir", "目录") }}</option>
-                    <option value="2" selected>{{ t("admin.menus.type.menu", "菜单") }}</option>
-                    <option value="3">{{ t("admin.menus.type.button", "按钮") }}</option>
-                    <option value="4">iframe</option>
-                    <option value="5">{{ t("admin.menus.type.link", "外链") }}</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.menus.field.status", "状态") }}</label>
-                <select name="status" class="form-select">
-                    <option value="1">{{ t("admin.menus.status.enabled", "启用") }}</option>
-                    <option value="0">{{ t("admin.menus.status.disabled", "禁用") }}</option>
-                </select>
-            </div>
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.menus.field.path", "路径") }}</label>
-            <input type="text" name="path" class="form-input" maxlength="100" placeholder="{{ t("admin.menus.field.path_placeholder", "如：/admin/menus") }}">
-        </div>
-        {{include "menu_perm_field.html"}}
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.menus.field.icon", "图标") }}</label>
-            <div data-icon-field></div>
-            <input type="hidden" name="icon" value="">
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.menus.field.sort", "排序") }}</label>
-                <input type="number" name="sort_order" class="form-input" value="0">
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.menus.field.remark", "备注") }}</label>
-                <input type="text" name="remark" class="form-input" maxlength="200">
-            </div>
-        </div>
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.menus.action.cancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary">{{ t("admin.menus.create_submit", "创建菜单") }}</button>
-        </div>
-    </form>
-</template>
-
 {{end}}

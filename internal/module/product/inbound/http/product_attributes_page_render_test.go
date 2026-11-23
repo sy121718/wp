@@ -4,6 +4,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -36,13 +37,13 @@ func attributesPageRequest(t *testing.T, h *ProductPageHandle, target string) *h
 	return rec
 }
 
-func TestProductAttributesPageSuccessRendersRowsAndDrawers(t *testing.T) {
+func TestProductAttributesPageSuccessRendersRows(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", ProjectID: "p1", Key: "color", Name: "颜色", IsVariation: true, Values: []productdto.AttributeValueResp{{ID: "v1", Label: "红色", Sort: 3, Enabled: true}}}}}
 	rec := attributesPageRequest(t, &ProductPageHandle{products: stub}, "/admin/product-attributes?project=p1&keyword=col&variation=1&page=2")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %d %s", rec.Code, rec.Body.String())
 	}
-	for _, want := range []string{"</html>", "颜色", "红色", "tpl-attr-edit-a1", "tpl-attr-values-a1", "tpl-attr-create", "data-attribute-add", "data-write-builder=\"product-attribute-values\""} {
+	for _, want := range []string{"</html>", "颜色", "/admin/product-attributes/edit", "/admin/product-attributes/new", "/api/product/attribute/delete"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("缺少%s", want)
 		}
@@ -60,18 +61,32 @@ func TestProductAttributesPageUnknownProjectIsBadRequest(t *testing.T) {
 		t.Fatal("无效工程之后仍查属性")
 	}
 }
-func TestProductAttributesPageUsesJSONWriteBase(t *testing.T) {
+func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", Name: "颜色"}}}
 	rec := attributesPageRequest(t, &ProductPageHandle{products: stub}, "/admin/product-attributes?project=p1")
 	if rec.Code != 200 {
 		t.Fatal(rec.Body.String())
 	}
-	for _, action := range []string{"create", "update", "delete", "bulk-delete", "set-values"} {
+	for _, action := range []string{"delete", "bulk-delete"} {
 		if !strings.Contains(rec.Body.String(), "/api/product/attribute/"+action) {
-			t.Errorf("缺少%s", action)
+			t.Errorf("列表页缺少%s", action)
 		}
 	}
 	if strings.Contains(rec.Body.String(), "/admin/product-attributes/value-rows") {
 		t.Fatal("行编辑仍回传服务端")
+	}
+	forms, err := os.ReadFile("../../../../templates/admin/product/product_attribute_group_form.html")
+	if err != nil {
+		t.Fatalf("读属性组表单失败: %v", err)
+	}
+	values, err := os.ReadFile("../../../../templates/admin/product/product_attribute_values_form.html")
+	if err != nil {
+		t.Fatalf("读属性值表单失败: %v", err)
+	}
+	if !strings.Contains(string(forms), `/api/product/attribute/{{if gfCreate}}create{{else}}update{{end}}`) {
+		t.Error("属性组表单缺少新建 / 更新端点")
+	}
+	if !strings.Contains(string(values), "/api/product/attribute/set-values") {
+		t.Error("属性值表单缺少 /api/product/attribute/set-values")
 	}
 }

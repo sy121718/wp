@@ -41,7 +41,8 @@
     <td class="text-mute text-sm">{{dateTime(b.UpdatedAt)}}</td>
     <td class="text-mute text-sm">{{ref}}</td>
     <td class="col-actions">
-        <a class="btn btn-sm" href="/workbench?block={{b.ID}}">{{t("admin.blocks.action.edit", "编辑")}}</a>
+        <a class="btn btn-sm" href="/admin/blocks/edit?project={{b.ProjectID}}&amp;id={{b.ID}}">{{t("admin.blocks.action.edit", "编辑")}}</a>
+        <a class="btn btn-sm btn-ghost" href="/workbench?block={{b.ID}}">{{t("admin.blocks.action.edit", "编辑")}}</a>
         {* 删除表单在表格外（HTML 不允许 form 嵌套），按钮用 form 属性挂过去。 *}
         <button type="submit" form="block-del-{{b.ID}}" class="btn btn-sm btn-danger">{{t("admin.blocks.action.delete", "删除")}}</button>
     </td>

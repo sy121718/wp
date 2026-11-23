@@ -468,9 +468,6 @@ body.drawer-open { overflow: hidden; }
        而「时长归零」段（本文件下方）在减弱动效下把 --ui-duration-* 置 0ms。 */
 }
 
-
-
-
 /* ===== 原始控件基座（js/ui/*.js）===== */
 /* ==========================================================================
    原始控件（与 js/ui/*.js 配套）—— 后台、工作台、前台产物共用一份
@@ -1133,8 +1130,6 @@ details[open] > summary::after { transform: rotate(0deg); }
    工具类
    ========================================================================== */
 .flex { display: flex; }
-.gap-sm { gap: var(--ui-sp-sm); }
-.mt-lg { margin-top: var(--ui-sp-lg); }
 .mb-lg { margin-bottom: var(--ui-sp-lg); }
 .text-mute { color: var(--sky-c-text-mute, #6b7280); }
 .text-sm { font-size: 13px; }
@@ -1412,7 +1407,6 @@ details[open] > summary::after { transform: rotate(0deg); }
 .media-gallery-addbox { appearance: none; -webkit-appearance: none; aspect-ratio: 1 / 1; font-size: 22px; color: var(--sky-c-text-mute, #6b7280); background: transparent; border-style: dashed; }
 @media (hover: hover) { .media-gallery-addbox:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); } }
 
-
 /* ===== HTMX 全局进度（js/ui/htmx-progress.js）=====
    后台与工作台外壳共用同一条 [data-hx-progress]：显隐由公共控件在 htmx 生命周期上
    控制（引用计数，并发只显示一条）。本段只在页面用了 .hx-progress 时才被产物注入 ——
@@ -1424,3 +1418,5 @@ details[open] > summary::after { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) {
     .hx-progress > span { width: 100%; animation: none; opacity: .5; }
 }
+.gap-sm { gap: var(--ui-sp-sm); }
+.mt-lg { margin-top: var(--ui-sp-lg); }

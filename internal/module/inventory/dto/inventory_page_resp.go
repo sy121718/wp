@@ -27,6 +27,7 @@ type StockByWarehouseRowResp struct {
 	WarehouseID   string
 	WarehouseName string
 	WarehouseCode string
+	IsDefault     bool
 
 	Present   bool
 	VariantID string
@@ -83,12 +84,6 @@ type ReasonRowResp struct {
 	Sort      int
 }
 
-// ReasonFormResp 是原因表单的渲染数据。
-type ReasonFormResp struct {
-	SelectedProject string
-	Directions      []any
-}
-
 // WarehouseTypeOptionResp 是仓库类型下拉项。
 type WarehouseTypeOptionResp struct {
 	Value string
@@ -110,32 +105,65 @@ type WarehouseRowResp struct {
 	ThirdParty *WarehouseThirdPartyResp
 }
 
-// WarehouseFormResp 是仓库表单的渲染数据。
-type WarehouseFormResp struct {
-	IsEdit          bool
-	Row             *WarehouseRowResp
-	SelectedProject string
-	WarehouseTypes  []WarehouseTypeOptionResp
-}
-
 // WarehousesPageResp 是仓库管理页的渲染数据。
 type WarehousesPageResp struct {
 	Title           string
-	Menu            string
 	Projects        []any
 	SelectedProject string
 
-	Warehouses          []WarehouseRowResp
-	WarehouseTypes      []WarehouseTypeOptionResp
-	WarehouseCreateForm *WarehouseFormResp
+	Warehouses     []WarehouseRowResp
+	WarehouseTypes []WarehouseTypeOptionResp
 
 	ListQuery string
 }
 
-// InventoryPageResp 是库存管理首页、流水页与原因页共用的渲染数据。
+// WarehouseStockSummaryResp 是仓库维度的库存汇总：只供库存概览合并到仓库行。
+type WarehouseStockSummaryResp struct {
+	WarehouseID string
+
+	SKUCount          int64
+	Quantity          int64
+	ReservedQuantity  int64
+	AvailableQuantity int64
+	UnlimitedCount    int64
+}
+
+// InventoryOverviewRowResp 是库存概览的一行：仓库事实 + 汇总数字。
+type InventoryOverviewRowResp struct {
+	ID        string
+	Code      string
+	Name      string
+	Type      string
+	Status    string
+	IsDefault bool
+	Sort      int
+
+	DeductPriority int
+
+	ThirdParty *WarehouseThirdPartyResp
+
+	SKUCount          int64
+	Quantity          int64
+	ReservedQuantity  int64
+	AvailableQuantity int64
+	UnlimitedCount    int64
+}
+
+// InventoryOverviewPageResp 是库存概览页的渲染数据：每张仓库卡点击进入该仓 SKU 列表。
+type InventoryOverviewPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+
+	Warehouses []InventoryOverviewRowResp
+
+	ListQuery string
+}
+
+// InventoryPageResp 是库存流水、SKU 明细与原因页共用的渲染数据。
 type InventoryPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []ProjectOptionResp
 	SelectedProject string
@@ -163,16 +191,12 @@ type InventoryPageResp struct {
 
 	Pagination pagination.Page
 
-	WarehouseTypes      []WarehouseTypeOptionResp
-	WarehouseCreateForm *WarehouseFormResp
-
-	ReasonCreateForm *ReasonFormResp
+	WarehouseTypes []WarehouseTypeOptionResp
 }
 
 // TransferListPageResp 是调拨单页的渲染数据。
 type TransferListPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []ProjectOptionResp
 	SelectedProject string
@@ -190,7 +214,6 @@ type TransferListPageResp struct {
 // StockSKUListPageResp 是仓库商品 SKU 页的渲染数据。
 type StockSKUListPageResp struct {
 	Title string `view:"title"`
-	Menu  string `view:"menu"`
 
 	Projects        []ProjectOptionResp
 	SelectedProject string
@@ -204,4 +227,111 @@ type StockSKUListPageResp struct {
 
 	ListQuery  string
 	Pagination pagination.Page
+}
+
+// InventoryAdjustPageResp 是库存调整（盘点 / 报损）独立页的渲染数据。
+type InventoryAdjustPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+	VariantOptions  []VariantOptionResp
+
+	AdjustReasons    []ReasonRowResp
+	AdjustDirections []OptionResp
+
+	ListQuery string
+}
+
+// WarehouseFormPageResp 是仓库新建 / 编辑页的渲染数据。
+type WarehouseFormPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+
+	IsEdit         bool
+	Row            WarehouseRowResp
+	HasRow         bool
+	WarehouseTypes []WarehouseTypeOptionResp
+
+	ListQuery string
+}
+
+// ReasonFormPageResp 是变动原因新建 / 编辑页的渲染数据。
+type ReasonFormPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+
+	IsEdit bool
+	Row    ReasonRowResp
+	HasRow bool
+
+	Directions []OptionResp
+
+	ListQuery string
+}
+
+// StockSKUFormPageResp 是仓库 SKU 新建 / 编辑页的渲染数据。
+type StockSKUFormPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+
+	IsEdit bool
+	Row    StockSKURowResp
+	HasRow bool
+
+	StatusOptions []OptionResp
+
+	ListQuery string
+}
+
+// TransferDetailPageResp 是调拨单详情页的渲染数据（只读事实 + 状态）。
+type TransferDetailPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+
+	Transfer    *TransferResp
+	HasTransfer bool
+
+	RequestAttachments []*TransferAttachmentResp
+	ShipAttachments    []*TransferAttachmentResp
+	ReceiveAttachments []*TransferAttachmentResp
+
+	ListQuery string
+}
+
+// TransferCreatePageResp 是调拨单创建页的渲染数据。
+type TransferCreatePageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+
+	ListQuery string
+}
+
+// TransferActionPageResp 是调拨单审批 / 驳回 / 出货 / 签收动作页的渲染数据。
+type TransferActionPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []ProjectOptionResp
+	SelectedProject string
+	Warehouses      []WarehouseRowResp
+
+	Action string
+
+	Transfer    *TransferResp
+	HasTransfer bool
+
+	ListQuery string
 }

@@ -1,6 +1,5 @@
-{* admin/datarules.html — 数据权限规则：列表页标准骨架（评审规则 admin-ui-logic §7）。
-   编辑抽屉不含 config JSON（列表 dto 无该字段），保存基础字段时后端沿用原配置；
-   需要改规则配置走抽屉底部「编辑规则配置」链接到独立页 /admin/datarules/edit?id=。 *}
+{* admin/datarules.html — 数据权限规则：列表页只保留读与行内删除。
+   新建走 /admin/datarules/new，编辑与规则配置都在 /admin/datarules/edit?id=。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
@@ -23,12 +22,9 @@
             </div>
         </div>
         <div class="page-actions">
-            {{include "../partials/toolbar_create.html" map("allowed", isset(.Buttons["datarule.create"]), "tpl", "#tpl-rule-create", "title", t("admin.datarules.action.create", "新建数据规则"), "label", t("admin.datarules.action.create_short", "新建规则"))}}
+            {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>{{end}}
         </div>
     </header>
-
-    {* 写动作的结论走 JSON 出口（code/message/data），导航由前端 data-write-nav 决定，后端不发跳转。
-       页面没有失败页：列表取数失败也回 JSON，所以这里不再有提示条。 *}
 
     <section class="card list-card">
         {* 服务端筛选：GET 提交，条件进 SQL（与分页同源）。 *}
@@ -64,10 +60,9 @@
                 <tr><td colspan="{{if canDelete}}7{{else}}6{{end}}" class="cell-wrap">
                     <div class="empty-state">
                         <p class="empty-title">{{ t("admin.datarules.empty.title", "还没有数据规则") }}</p>
-                        <p class="empty-desc">{{ t("admin.datarules.empty", "规则按数据域限制可见的行与字段；建好后在编辑页配置屏蔽字段与过滤条件。") }}</p>
                         {{if isset(.Buttons["datarule.create"])}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-rule-create" data-drawer-title="{{ t("admin.datarules.action.create", "新建数据规则") }}">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</button>
+                            <a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>
                         </div>
                         {{end}}
                     </div>
@@ -76,13 +71,13 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
                 {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}"></td>{{end}}
-                <td>{{if isset(.Buttons["datarule.update"])}}<button type="button" class="row-title-link" data-drawer-open="#tpl-rule-edit-{{r.ID}}" data-drawer-title="{{t("admin.datarules.edit.title", "编辑规则：")}}{{r.RuleName}}">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
+                <td>{{if isset(.Buttons["datarule.update"])}}<a class="row-title-link" href="/admin/datarules/edit?id={{r.ID}}">{{r.RuleName}}</a>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute">{{r.Domain}}</td>
                 <td>{{if r.Status == 1}}{{include "../partials/badge.html" badge("success", t("admin.datarules.status.enabled", "启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("admin.datarules.status.disabled", "禁用"))}}{{end}}</td>
                 <td>{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td class="col-actions">
-                    {{if isset(.Buttons["datarule.update"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-rule-edit-{{r.ID}}" data-drawer-title="{{t("admin.datarules.edit.title", "编辑规则：")}}{{r.RuleName}}">{{t("admin.datarules.action.edit", "编辑")}}</button>{{end}}
+                    {{if isset(.Buttons["datarule.update"])}}<a class="btn btn-sm btn-ghost" href="/admin/datarules/edit?id={{r.ID}}">{{t("admin.datarules.action.edit", "编辑")}}</a>{{end}}
                     {{if isset(.Buttons["datarule.delete"])}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("admin.datarules.action.delete", "删除")}}</button>{{end}}
                 </td>
                 </tr>
@@ -106,93 +101,4 @@
     {{end}}
     {{end}}
 </div>
-
-{* ===== 新建数据规则（抽屉表单模板） ===== *}
-<template id="tpl-rule-create">
-    <form method="post" action="/admin/datarules/create">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.datarules.field.name", "规则名称") }}</label>
-            <input type="text" name="rule_name" class="form-input" required maxlength="100">
-        </div>
-        <div class="form-group">
-            <div class="field-label-row">
-                <label class="form-label req">{{ t("admin.datarules.field.domain", "数据域") }}</label>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.datarules.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.datarules.create.config_hint", "创建后到编辑页配置屏蔽字段与过滤条件｜字段与操作符都来自该数据域的声明") }}</span>
-                </span>
-            </div>
-            <select name="domain" class="form-select">
-                {{range _, dm := .Domains}}
-                <option value="{{dm.Domain}}">{{dm.DomainLabel}}{{t("admin.datarules.paren_open", "（")}}{{dm.Domain}}{{t("admin.datarules.paren_close", "）")}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.datarules.field.status", "状态") }}</label>
-            <select name="status" class="form-select">
-                <option value="1">{{ t("admin.datarules.status.enabled", "启用") }}</option>
-                <option value="0">{{ t("admin.datarules.status.disabled", "禁用") }}</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.datarules.field.remark", "备注") }}</label>
-            <input type="text" name="remark" class="form-input" maxlength="200">
-        </div>
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.datarules.action.cancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary">{{ t("admin.datarules.action.create_submit", "创建规则") }}</button>
-        </div>
-    </form>
-</template>
-
-{* ===== 编辑数据规则（每行一份抽屉表单模板，服务端回显） =====
-   列表 dto（RuleItem）不含 config JSON，抽屉里不放 config 字段；
-   后端 DatarulesUpdate 在未提交 config 时沿用库中原配置，保存基础字段不会清空规则配置。 *}
-{{range _, r := .Rows}}
-<template id="tpl-rule-edit-{{r.ID}}">
-    <form method="post" action="/admin/datarules/update">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="id" value="{{r.ID}}">
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.datarules.field.name", "规则名称") }}</label>
-            <input type="text" name="rule_name" class="form-input" required maxlength="100" value="{{r.RuleName}}">
-        </div>
-        <div class="form-group">
-            <label class="form-label req">{{ t("admin.datarules.field.domain", "数据域") }}</label>
-            <select name="domain" class="form-select">
-                {{range _, dm := .Domains}}
-                <option value="{{dm.Domain}}"{{if dm.Domain == r.Domain}} selected{{end}}>{{dm.DomainLabel}}{{t("admin.datarules.paren_open", "（")}}{{dm.Domain}}{{t("admin.datarules.paren_close", "）")}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.datarules.field.status", "状态") }}</label>
-            <select name="status" class="form-select">
-                <option value="1"{{if r.Status == 1}} selected{{end}}>{{ t("admin.datarules.status.enabled", "启用") }}</option>
-                <option value="0"{{if r.Status == 0}} selected{{end}}>{{ t("admin.datarules.status.disabled", "禁用") }}</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label class="form-label">{{ t("admin.datarules.field.remark", "备注") }}</label>
-            <input type="text" name="remark" class="form-input" maxlength="200" value="{{if r.Remark}}{{r.Remark}}{{end}}">
-        </div>
-        <div class="form-group">
-            <div class="field-label-row">
-                <label class="form-label">{{ t("admin.datarules.field.rule_config", "规则配置") }}</label>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.datarules.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.datarules.hint.config", "配置 JSON 不在本抽屉编辑：保存基础字段不会改动原配置，需要调整配置请点下方「编辑规则配置」。") }}</span>
-                </span>
-            </div>
-        </div>
-        <div class="form-actions">
-            <a class="btn btn-ghost" href="/admin/datarules/edit?id={{r.ID}}">{{ t("admin.datarules.action.edit_config", "编辑规则配置") }}</a>
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.datarules.action.cancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary">{{ t("admin.datarules.action.save", "保存修改") }}</button>
-        </div>
-    </form>
-</template>
-{{end}}
 {{end}}

@@ -20,6 +20,7 @@ import (
 	productpublish "go_wp/internal/module/product/outbound/publishrecord"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/lifecycle"
@@ -167,13 +168,16 @@ func setupProductPages(pages *gin.RouterGroup, api *mw.RouteGroup,
 	contentTemplates contenttemplatecontract.ContentTemplateService,
 	presentations presentationcontract.PresentationService,
 	pageSvc pagecontract.PageService,
-	contentSvc contentcontract.ContentService) *ProductPageHandle {
+	contentSvc contentcontract.ContentService,
+	assignables assignment.Directory, db *gorm.DB) *ProductPageHandle {
 	if pages == nil {
 		return nil
 	}
 
 	productPages := NewProductPageHandle(products, reader, contentTemplates,
 		presentations, presentations, pageSvc, contentSvc)
+	productPages.assignments = assignment.NewStore(db)
+	productPages.assignables = assignables
 
 	registerProductReadAPI(api.Group("/product"), productPages)
 	registerProductListPages(pages, productPages)
@@ -199,7 +203,21 @@ func registerProductListPages(pages *gin.RouterGroup, productPages *ProductPageH
 
 	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), productPages.ProductDetailPage)
 
+	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), productPages.MyProductsPage)
+
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), productPages.ProductEditPage)
+
+	pages.GET("/products/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
+		productPages.ProductAssignForm)
+
+	pages.POST("/products/assign",
+		builtin.CasbinMiddlewareForPath("/admin/products/assign"),
+		pageview.HTMLFragment, productPages.ProductAssignSave)
+
+	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), productPages.ProductSEOPage)
+
+	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), productPages.ProductRatingPage)
 
 	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), productPages.ProductPublishRecordPage)
 
@@ -209,25 +227,52 @@ func registerProductListPages(pages *gin.RouterGroup, productPages *ProductPageH
 func registerProductTemplatePages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), productPages.ProductDetailTemplatePage)
 
+	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), productPages.ProductDetailTemplateNewPage)
+
 	pages.POST("/products/template/preview", builtin.CasbinMiddlewareForPath("/api/presentation/preview"), productPages.ProductDetailTemplatePreview)
 }
 
 func registerProductAttributePages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), productPages.ProductAttributesPage)
+
+	pages.GET("/product-attributes/new",
+		mw.PageAuthzAs("/api/product/attribute/create", http.MethodPost), productPages.ProductAttributeNewPage)
+
+	pages.GET("/product-attributes/edit",
+		mw.PageAuthzAs("/api/product/attribute/update", http.MethodPost), productPages.ProductAttributeEditPage)
 }
 
 func registerProductTaxonomyPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), productPages.ProductCategoriesPage)
 
+	pages.GET("/product-categories/new",
+		mw.PageAuthzAs("/api/product/category/create", http.MethodPost), productPages.ProductCategoryNewPage)
+
+	pages.GET("/product-categories/edit",
+		mw.PageAuthzAs("/api/product/category/update", http.MethodPost), productPages.ProductCategoryEditPage)
+
 	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), productPages.ProductBrandsPage)
+
+	pages.GET("/product-brands/new",
+		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), productPages.ProductBrandNewPage)
+
+	pages.GET("/product-brands/edit",
+		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), productPages.ProductBrandEditPage)
 }
 
 func registerProductTagPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/product-tags", mw.PageAuthz("/api/product/tag/list"), productPages.ProductTagsPage)
+
+	pages.GET("/product-tags/new",
+		mw.PageAuthzAs("/api/product/tag/create", http.MethodPost), productPages.ProductTagNewPage)
+
+	pages.GET("/product-tags/edit",
+		mw.PageAuthzAs("/api/product/tag/update", http.MethodPost), productPages.ProductTagEditPage)
 }
 
 func registerProductPricingPages(pages *gin.RouterGroup, productPages *ProductPageHandle) {
 	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), productPages.ProductPricingPage)
+	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), productPages.ProductPricingHistoryPage)
 }
 
 // setupProductTranslationRoutes 挂商品译文工作台的页面与保存入口。
@@ -416,6 +461,7 @@ type ProductSetupDeps struct {
 	Presentations presentationcontract.PresentationService
 	Pages         pagecontract.PageService
 	Content       contentcontract.ContentService
+	Assignables   assignment.Directory
 }
 
 // Setup 挂载 product 的 API、后台页面与翻译入口。
@@ -423,7 +469,7 @@ func (m *ProductModule) Setup(d ProductSetupDeps) {
 	setupProductRoutes(d.API, d.Router, d.Registry, m.Service, m.Service,
 		d.Templates, d.Presentations, d.Projects)
 	setupProductPages(d.AdminPages, d.API, m.Service, m.Service,
-		d.Templates, d.Presentations, d.Pages, d.Content)
+		d.Templates, d.Presentations, d.Pages, d.Content, d.Assignables, d.DB)
 	setupProductTranslationRoutes(d.API, d.AdminPages, m.Service)
 	if d.Tools != nil {
 		m.RegisterTools(d.Tools, d.Idem)

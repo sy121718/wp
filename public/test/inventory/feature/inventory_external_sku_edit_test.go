@@ -41,6 +41,7 @@ func newExternalSKUEditEngine(t *testing.T) (*gin.Engine, *invFixture) {
 	})
 	handle := inventoryhttp.NewInventoryPageHandle(f.inventory, f.projects, f.products)
 	engine.GET("/admin/inventory", pageview.Slot(inventoryhttp.InventoryListPageTemplate, pageview.RenderPage), handle.InventoryPage)
+	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)
 	engine.POST("/admin/inventory/external-sku", pageview.HTMLFragment, handle.InventoryExternalSKUUpdate)
 	return engine, f
 }
@@ -73,13 +74,13 @@ func postExternalSKU(engine *gin.Engine, projectID, warehouseID, variantID, skuC
 
 func externalSKUPageBody(t *testing.T, engine *gin.Engine, projectID, sku, extraQuery string) string {
 	t.Helper()
-	path := "/admin/inventory?project=" + url.QueryEscape(projectID) + "&sku=" + url.QueryEscape(sku)
+	path := "/admin/inventory/stock?project=" + url.QueryEscape(projectID) + "&sku=" + url.QueryEscape(sku)
 	if extraQuery != "" {
 		path += "&" + extraQuery
 	}
 	rec := httptestGet(engine, path)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("库存页应 200，实际 %d", rec.Code)
+		t.Fatalf("SKU 库存页应 200，实际 %d", rec.Code)
 	}
 	return rec.Body.String()
 }

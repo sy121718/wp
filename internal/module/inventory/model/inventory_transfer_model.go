@@ -137,16 +137,6 @@ func (m *Model) CreateTransferAttachmentsTx(ctx context.Context, tx *gorm.DB, pr
 	return tx.WithContext(ctx).Create(&rows).Error
 }
 
-func (m *Model) ListTransferAttachmentsTx(ctx context.Context, tx *gorm.DB, projectID, transferID string) (
-	list []*TransferAttachmentEntity, err error) {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	err = tx.WithContext(ctx).Model(&TransferAttachmentEntity{}).
-		Where("transfer_id = ?", transferID).Order("usage_type ASC, sort ASC, id ASC").Find(&list).Error
-	return list, err
-}
-
 func (m *Model) FindTransferByRequestID(ctx context.Context, projectID, requestID string) (e *TransferEntity, err error) {
 	if requestID == "" {
 		return nil, nil

@@ -50,14 +50,11 @@ type MembershipAssignRow struct {
 // MembershipTiersPageResp 是会员等级与权益整页的渲染数据。
 type MembershipTiersPageResp struct {
 	Title           string
-	Menu            string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Tiers           []MembershipTierRow
 
 	HasTiers bool
-
-	Edit *MembershipTierEdit
 
 	KindFreeShippingValue string
 	KindDiscountValue     string
@@ -69,10 +66,29 @@ type MembershipTiersPageResp struct {
 	LoadFailed bool
 }
 
+// MembershipTierEditPageResp 是会员等级编辑独立页的渲染数据。
+type MembershipTierEditPageResp struct {
+	Title                 string `view:"title"`
+	SelectedProject       string
+	Tier                  *MembershipTierEdit
+	KindFreeShippingValue string
+	KindDiscountValue     string
+	ListHref              string
+	LoadErr               string
+}
+
+// MembershipTierFormPageResp 是会员等级新建页的渲染数据。
+type MembershipTierFormPageResp struct {
+	Title                 string `view:"title"`
+	SelectedProject       string
+	KindFreeShippingValue string
+	KindDiscountValue     string
+	CancelHref            string
+}
+
 // MembershipAssignmentsPageResp 是会员归属整页的渲染数据。
 type MembershipAssignmentsPageResp struct {
 	Title           string
-	Menu            string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	TierOptions     []TierOption

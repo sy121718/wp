@@ -14,8 +14,15 @@ import (
 )
 
 const (
-	ProductCategoriesPageTemplate = "admin/product/product_categories.html"
-	ProductBrandsPageTemplate     = "admin/product/product_brands.html"
+	ProductCategoriesPageTemplate   = "admin/product/product_categories.html"
+	ProductCategoryNewPageTemplate  = "admin/product/product_category_new.html"
+	ProductCategoryEditPageTemplate = "admin/product/product_category_edit.html"
+	ProductBrandsPageTemplate       = "admin/product/product_brands.html"
+	ProductBrandNewPageTemplate     = "admin/product/product_brand_new.html"
+	ProductBrandEditPageTemplate    = "admin/product/product_brand_edit.html"
+
+	productCategoriesPath = "/admin/product-categories"
+	productBrandsPath     = "/admin/product-brands"
 )
 
 // ProductCategoriesPage 渲染商品分类页。
@@ -42,6 +49,60 @@ func (h *ProductPageHandle) ProductCategoriesPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, ProductCategoriesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result), pageview.Object("Categories", categories)))
+}
+
+// ProductCategoryNewPage 渲染独立的分类新建页。
+func (h *ProductPageHandle) ProductCategoryNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductCategoryNewPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Categories", categories),
+		pageview.Object("CancelHref", productCategoriesPath+"?project="+scope.ProjectID),
+	))
+}
+
+// ProductCategoryEditPage 渲染独立的分类编辑页：分类事实与父级候选都由 service 读取。
+func (h *ProductPageHandle) ProductCategoryEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	category, err := h.products.GetCategory(c.Request.Context(), &productdto.GetCategoryReq{ID: req.ID, ProjectID: scope.ProjectID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	categories, err := h.products.CategoryNodes(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductCategoryEditPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Category", category),
+		pageview.Object("Categories", categories),
+		pageview.Object("CancelHref", productCategoriesPath+"?project="+scope.ProjectID),
+	))
 }
 
 func (h *ProductHandle) ProductCategoryParents(c *gin.Context) {
@@ -78,6 +139,48 @@ func (h *ProductPageHandle) ProductBrandsPage(c *gin.Context) {
 	}
 
 	pageview.RenderPage(c, ProductBrandsPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
+}
+
+// ProductBrandNewPage 渲染独立的品牌新建页。
+func (h *ProductPageHandle) ProductBrandNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductBrandNewPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("CancelHref", productBrandsPath+"?project="+scope.ProjectID),
+	))
+}
+
+// ProductBrandEditPage 渲染独立的品牌编辑页：品牌事实由 service 读取。
+func (h *ProductPageHandle) ProductBrandEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	brand, err := h.products.GetBrand(c.Request.Context(), &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductBrandEditPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Brand", brand),
+		pageview.Object("CancelHref", productBrandsPath+"?project="+scope.ProjectID),
+	))
 }
 
 func (h *ProductHandle) CreateCategory(c *gin.Context) {

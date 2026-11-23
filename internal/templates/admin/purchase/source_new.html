@@ -1,0 +1,71 @@
+{* 货源新建页：单实体表单。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("admin.inventory_sources.create.title", "新建货源") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+<div class="stack source-page">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.inventory_sources.create.title", "新建货源"))}}
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="source-new-form" method="post" class="form-stack"
+              hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/create?{{ .ListQuery }}"
+              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="src-new-code">{{ t("admin.inventory_sources.label.code", "货源编码") }}</label>
+                    <input class="form-input" id="src-new-code" type="text" name="code" placeholder="{{ t("admin.inventory_sources.ph.code", "如 SZ_SUPPLIER") }}" required autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="src-new-name">{{ t("admin.inventory_sources.label.name", "货源名称") }}</label>
+                    <input class="form-input" id="src-new-name" type="text" name="name" placeholder="{{ t("admin.inventory_sources.ph.name", "如 苏州通达电子") }}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-type">{{ t("admin.inventory_sources.stats.col.type", "类型") }}</label>
+                    <select class="form-select" id="src-new-type" name="type">
+                        {{range _, typeOpt := .TypeOptions}}
+                        <option value="{{typeOpt.Value}}">{{if typeOpt.Value == "internal"}}{{t("admin.inventory_sources.type.internal", "内部（集团内 / 自家工厂）")}}{{else if typeOpt.Value == "external"}}{{t("admin.inventory_sources.stats.external", "外部供应商")}}{{else}}{{typeOpt.Value}}{{end}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-related">{{ t("admin.inventory_sources.stats.col.related", "关联方") }}</label>
+                    <select class="form-select" id="src-new-related" name="relatedParty">
+                        {{range _, r := .RelatedOptions}}
+                        <option value="{{r.Value}}">{{if r.Value == ""}}{{t("admin.inventory_sources.related.typeDefault", "按类型默认 / 不改")}}{{else if r.Value == "true"}}{{t("admin.inventory_sources.stats.related", "关联方")}}{{else if r.Value == "false"}}{{t("admin.inventory_sources.stats.unrelated", "非关联方")}}{{else}}{{r.Value}}{{end}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-price">{{ t("admin.inventory_sources.ph.settlePrice", "内部结算价（仅内部货源）") }}</label>
+                    <input class="form-input" id="src-new-price" type="number" name="settlePrice" inputmode="decimal" step="0.01" min="0">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="src-new-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
+                    <input class="form-input" id="src-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="src-new-config">{{ t("admin.inventory_sources.ph.config", "对接配置（JSON 对象）") }}</label>
+                    <textarea class="form-textarea" id="src-new-config" name="config" rows="3" placeholder="{{ t("admin.inventory_sources.ph.config", "对接配置（JSON 对象）") }}"></textarea>
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "source-new-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.inventory_sources.create.submit", "新建货源"),
+                "allowed", isset(.Buttons["inventory.source_create"]))}}
+        </form>
+    </section>
+</div>
+{{end}}

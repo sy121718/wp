@@ -3,6 +3,7 @@ package inventoryhttp
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -19,8 +20,24 @@ import (
 
 const inventoryTransfersPath = "/admin/inventory/transfers"
 
-// InventoryTransfersPageTemplate 是调拨单页模板。
+// InventoryTransfersPageTemplate 是调拨单列表页模板。
 const InventoryTransfersPageTemplate = "admin/inventory/inventory_transfers.html"
+
+// InventoryTransferDetailPageTemplate 是调拨单详情页模板。
+const InventoryTransferDetailPageTemplate = "admin/inventory/inventory_transfer_detail.html"
+
+// InventoryTransferNewPageTemplate 是调拨单创建页模板。
+const InventoryTransferNewPageTemplate = "admin/inventory/inventory_transfer_new.html"
+
+// InventoryTransferActionPageTemplate 是调拨单审批 / 驳回 / 出货 / 签收动作页模板。
+const InventoryTransferActionPageTemplate = "admin/inventory/inventory_transfer_action.html"
+
+const (
+	transferActionApprove = "approve"
+	transferActionReject  = "reject"
+	transferActionShip    = "ship"
+	transferActionReceive = "receive"
+)
 
 // InventoryTransfersPage 渲染调拨单页。
 func (h *inventoryTransferPageHandle) InventoryTransfersPage(c *gin.Context) {
@@ -79,7 +96,6 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 	}
 	return &inventorydto.TransferListPageResp{
 		Warehouses:      warehouses,
-		Menu:            "inventory-transfers",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Rows:            list,
@@ -91,18 +107,141 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 	}, nil
 }
 
+// InventoryTransferDetailPage 渲染调拨单详情页（只读事实 + 状态）。
+func (h *inventoryTransferPageHandle) InventoryTransferDetailPage(c *gin.Context) {
+	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
+	if err != nil || strings.TrimSpace(req.ID) == "" {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	projects, selected, ok := h.transferPageBasics(c, req.ProjectID)
+	if !ok {
+		return
+	}
+	req.ProjectID = selected
+	detail, derr := h.transfers.GetTransfer(c.Request.Context(), req)
+	if derr != nil {
+		inventoryFail(c, derr)
+		return
+	}
+	pageview.RenderPage(c, InventoryTransferDetailPageTemplate, &inventorydto.TransferDetailPageResp{
+		Projects:           projectOptions(projects),
+		SelectedProject:    selected,
+		Transfer:           detail.Transfer,
+		HasTransfer:        detail.Transfer != nil,
+		RequestAttachments: detail.RequestAttachments,
+		ShipAttachments:    detail.ShipAttachments,
+		ReceiveAttachments: detail.ReceiveAttachments,
+		ListQuery:          binding.ListQuery(c, inventoryTransferBackKeys...),
+	})
+}
+
+// InventoryTransferNewPage 渲染调拨单创建页。
+func (h *inventoryTransferPageHandle) InventoryTransferNewPage(c *gin.Context) {
+	query, err := binding.ParseQuery[inventorydto.ListTransferReq](c)
+	if err != nil {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	projects, selected, warehouses, ok := h.transferPageWarehouses(c, query.ProjectID)
+	if !ok {
+		return
+	}
+	pageview.RenderPage(c, InventoryTransferNewPageTemplate, &inventorydto.TransferCreatePageResp{
+		Projects:        projectOptions(projects),
+		SelectedProject: selected,
+		Warehouses:      warehouses,
+		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+	})
+}
+
+// InventoryTransferActionPage 渲染调拨单审批 / 驳回 / 出货 / 签收动作页。
+func (h *inventoryTransferPageHandle) InventoryTransferActionPage(c *gin.Context) {
+	action := strings.TrimSpace(c.Param("action"))
+	if !isTransferAction(action) {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
+	if err != nil || strings.TrimSpace(req.ID) == "" {
+		pageview.FailParam(c, inventoryErrScene)
+		return
+	}
+	projects, selected, warehouses, ok := h.transferPageWarehouses(c, req.ProjectID)
+	if !ok {
+		return
+	}
+	req.ProjectID = selected
+	detail, derr := h.transfers.GetTransfer(c.Request.Context(), req)
+	if derr != nil {
+		inventoryFail(c, derr)
+		return
+	}
+	pageview.RenderPage(c, InventoryTransferActionPageTemplate, &inventorydto.TransferActionPageResp{
+		Projects:        projectOptions(projects),
+		SelectedProject: selected,
+		Warehouses:      warehouses,
+		Action:          action,
+		Transfer:        detail.Transfer,
+		HasTransfer:     detail.Transfer != nil,
+		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+	})
+}
+
+func isTransferAction(action string) bool {
+	switch action {
+	case transferActionApprove, transferActionReject, transferActionShip, transferActionReceive:
+		return true
+	}
+	return false
+}
+
+// transferPageBasics 取工程上下文与当前工程。
+func (h *inventoryTransferPageHandle) transferPageBasics(c *gin.Context, projectID string) (
+	projects []projectcontract.ProjectResp, selected string, ok bool) {
+	projects, err := h.projects.List(c.Request.Context())
+	if err != nil {
+		inventoryFail(c, err)
+		return nil, "", false
+	}
+	selected = strings.TrimSpace(projectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	return projects, selected, true
+}
+
+// transferPageWarehouses 取工程上下文与该工程仓库。
+func (h *inventoryTransferPageHandle) transferPageWarehouses(c *gin.Context, projectID string) (
+	projects []projectcontract.ProjectResp, selected string, warehouses []inventorydto.WarehouseRowResp, ok bool) {
+	projects, selected, ok = h.transferPageBasics(c, projectID)
+	if !ok {
+		return nil, "", nil, false
+	}
+	if h.warehouses == nil {
+		return projects, selected, []inventorydto.WarehouseRowResp{}, true
+	}
+	warehouses, err := h.warehouses(c, selected)
+	if err != nil {
+		inventoryFail(c, err)
+		return nil, "", nil, false
+	}
+	return projects, selected, warehouses, true
+}
+
+// InventoryTransferDetail 是 JSON 详情接口：成功即返回详情事实。
 func (h *inventoryTransferPageHandle) InventoryTransferDetail(c *gin.Context) {
 	req, err := binding.ParseQuery[inventorydto.GetTransferReq](c)
 	if err != nil {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	_, err = h.transfers.GetTransfer(c.Request.Context(), req)
+	res, err := h.transfers.GetTransfer(c.Request.Context(), req)
 	if err != nil {
 		pageview.FailScene(c, inventoryErrScene, err)
 		return
 	}
-	inventoryWriteOK(c)
+	response.Success(c, res)
 }
 
 func (h *inventoryTransferPageHandle) CreateTransfer(c *gin.Context) {

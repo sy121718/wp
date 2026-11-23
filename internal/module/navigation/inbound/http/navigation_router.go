@@ -142,9 +142,13 @@ func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcon
 		mw.PageAuthz("/api/navigation/list"),
 		pageHandle.NavigationsPage)
 
+	adminPages.GET("/navigations/new",
+		builtin.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
+		pageHandle.NavigationNewPage)
+
 	adminPages.GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		pageHandle.NavigationEditFragment)
+		pageHandle.NavigationEditPage)
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。

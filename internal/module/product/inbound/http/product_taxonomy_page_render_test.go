@@ -98,6 +98,7 @@ func TestTaxonomyPagesLoadFailureRendersSamePage(t *testing.T) {
 }
 
 func TestTaxonomyPagesUnknownProjectIsBadRequest(t *testing.T) {
+	productPageErrWords(t)
 	for _, p := range taxonomyPages {
 		t.Run(p.name, func(t *testing.T) {
 			rec := productPageRequestFor(t, taxonomyHandle(failTaxonomyView(p, productenums.Err(productenums.ErrInvalidParam))), p.route, p.basePath+"?project=does-not-exist")

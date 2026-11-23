@@ -1,6 +1,8 @@
 package blockhttp
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
@@ -14,6 +16,7 @@ import (
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	pageview "go_wp/pkg/view"
 )
 
 // setupBlockRoutes 挂区块端点：服务由应用启动层构造（库表、工程与受控预设都在
@@ -46,6 +49,15 @@ func setupBlockPages(adminPages *gin.RouterGroup, blocks blockcontract.BlockServ
 	adminPages.GET("/blocks",
 		mw.PageAuthz("/api/block/list"),
 		h.BlocksList)
+
+	adminPages.GET("/blocks/new",
+		builtin.CasbinMiddlewareForPathAs("/api/block/create", http.MethodPost),
+		h.BlocksNewPage)
+
+	adminPages.GET("/blocks/edit", mw.PageAuthz("/api/block/list"), h.BlocksEditPage)
+
+	adminPages.POST("/blocks/edit", builtin.CasbinMiddlewareForPath("/api/block/update"),
+		pageview.HTMLFragment, h.BlockEditSave)
 
 	adminPages.GET("/blocks/stale/drawer",
 		builtin.CasbinMiddlewareForPath("/api/block/list"),

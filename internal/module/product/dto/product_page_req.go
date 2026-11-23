@@ -78,6 +78,19 @@ type ProductEditPageReq struct {
 	ProductID string `form:"product"`
 }
 
+// TaxonomyEntityPageReq 是主数据（属性 / 分类 / 品牌 / 标签）新建与编辑页的查询参数。
+type TaxonomyEntityPageReq struct {
+	ProjectID string `form:"project"`
+	ID        string `form:"id"`
+}
+
+// ProductDetailTemplateNewPageReq 是命名模板独立新建页的查询串：商品是可选上下文。
+type ProductDetailTemplateNewPageReq struct {
+	ProjectID string `form:"project"`
+
+	ProductID string `form:"product"`
+}
+
 type ProductDetailTemplatePageReq struct {
 	ProjectID string `form:"project"`
 
@@ -117,4 +130,10 @@ func (r *VariantPreviewFormReq) ServiceReq() *PreviewVariantReq {
 		}
 	}
 	return req
+}
+
+// ProductAssignQueryReq 是商品分配抽屉的查询参数。
+type ProductAssignQueryReq struct {
+	ProjectID string `form:"projectId"`
+	RecordID  string `form:"recordId"`
 }

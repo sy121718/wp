@@ -1,0 +1,5 @@
+{* 表单底部操作条：cancelHref 可选；allowed 为真才渲染保存按钮。标签由调用点取词。 *}
+<div class="form-actions">
+    {{if isset(.cancelHref)}}{{if .cancelHref}}<a class="btn btn-ghost" href="{{.cancelHref}}">{{.cancelLabel}}</a>{{end}}{{end}}
+    {{if isset(.allowed)}}{{if .allowed}}<button type="submit"{{if isset(.form)}}{{if .form}} form="{{.form}}"{{end}}{{end}} class="btn btn-primary" data-requires-js hidden disabled>{{.saveLabel}}</button>{{end}}{{end}}
+</div>

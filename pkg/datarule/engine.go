@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -123,5 +122,3 @@ func IsSupportedOp(op string) bool {
 func validOp(op string) bool {
 	return IsSupportedOp(op)
 }
-
-var deptScopeRe = regexp.MustCompile(`^dept\.scope:(SELF|SELF_AND_CHILDREN|CUSTOM|ALL)(?::(.+))?$`)

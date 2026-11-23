@@ -277,7 +277,9 @@ const DRIVERS = {
     },
 };
 
-function makeForm(scenario) {
+function makeForm(scenario, DOM = {}) {
+    const HTMLElementStub = DOM.HTMLElement;
+    const HTMLFormElementStub = DOM.HTMLFormElement;
     const fields = scenario.fields || {};
     const values = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, [String(v)]]));
     class FormDataStub {
@@ -297,7 +299,7 @@ function makeForm(scenario) {
         getAttribute(name) { return name === 'data-gallery-url' ? url : ''; },
         querySelector(name) { return name === '[data-gallery-alt]' ? { value: alt } : null; },
     }));
-    const makeRow = () => ({
+    const makeRow = () => Object.assign(Object.create(HTMLElementStub.prototype), {
         querySelectorAll() { return []; },
         querySelector() { return { value: '', checked: false }; },
         getAttribute() { return ''; },
@@ -315,7 +317,7 @@ function makeForm(scenario) {
     // 不这样映射读取路径，空 rows 场景永远无法证明 variantRows/stocksOf 读过行内容。
     const variantRows = scenario.variantRows || [];
     const variantRowEls = variantRows.map(spec => {
-        const stocksRow = {
+        const stocksRow = Object.assign(Object.create(HTMLElementStub.prototype), {
             hasAttribute(name) { return name === 'data-variant-stocks-row'; },
             querySelector(sel) {
                 if (sel !== '[data-stock-panel]') return null;
@@ -325,7 +327,7 @@ function makeForm(scenario) {
                     },
                     querySelectorAll(sel) {
                         if (sel !== '[data-stock-row]') return [];
-                        return (spec.stocks || []).map(stock => ({
+                        return (spec.stocks || []).map(stock => Object.assign(Object.create(HTMLElementStub.prototype), {
                             getAttribute(name) {
                                 return ({
                                     'data-stock-id': stock.stockId || '',
@@ -340,8 +342,8 @@ function makeForm(scenario) {
                     },
                 };
             },
-        };
-        return {
+        });
+        return Object.assign(Object.create(HTMLElementStub.prototype), {
             __variant: spec,
             getAttribute(name) {
                 if (name === 'data-variant-id') return spec.id || '';
@@ -352,7 +354,7 @@ function makeForm(scenario) {
                 return sel === '[data-variant-sku]' ? { value: spec.sku || '' } : null;
             },
             nextElementSibling: stocksRow,
-        };
+        });
     });
     if (variantRowEls.length) rowSets['[data-variant-row]'] = variantRowEls;
     const rowsFor = selector => rowSets[selector] ?? rowSet;
@@ -368,7 +370,7 @@ function makeForm(scenario) {
         ? { querySelectorAll(sel) { return sel === 'input[name="ids"]:checked' ? bulkIDs.map(id => ({ value: id })) : []; } }
         : null;
 
-    const form = {
+    const form = Object.assign(Object.create(HTMLFormElementStub.prototype), {
         elements: { namedItem: control },
         querySelectorAll(selector) { return rowsFor(selector); },
         querySelector(selector) {
@@ -378,7 +380,7 @@ function makeForm(scenario) {
         matches() { return false; },
         closest() { return null; },
         getAttribute() { return null; },
-    };
+    });
     form.__bulkScope = bulkScope;
     // document 级选择器：provider 里有些读取走整页作用域
     // （如变体清单 variantRowEls 用 document.querySelectorAll('[data-variant-row]')）。
@@ -393,8 +395,14 @@ function runCase(name, spec, scenario) {
     if (!fs.existsSync(abs)) return { error: '源文件不存在：' + spec.file };
 
     let builder = null;
-    const { form, FormDataStub, documentQueryAll } = makeForm(scenario);
+    class HTMLElementStub {}
+    class HTMLFormElementStub extends HTMLElementStub {}
+    const { form, FormDataStub, documentQueryAll } = makeForm(scenario, {
+        HTMLElement: HTMLElementStub, HTMLFormElement: HTMLFormElementStub,
+    });
     const sandbox = {
+        HTMLElement: HTMLElementStub,
+        HTMLFormElement: HTMLFormElementStub,
         window: {
             WBUI: {
                 writeBase: {

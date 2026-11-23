@@ -51,7 +51,6 @@ type TemplateListRowResp struct {
 
 type ContentTemplatesPageResp struct {
 	Title string
-	Menu  string
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -70,4 +69,8 @@ type ContentTemplatesPageResp struct {
 
 	// ImpactNote 是引用面「查不出 / 可能不完整」的提示事实，由模板取词。
 	ImpactNote facing.Msg
+
+	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	MineOnly bool
+	BasePath string
 }

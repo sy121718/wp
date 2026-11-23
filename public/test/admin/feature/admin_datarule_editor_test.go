@@ -45,7 +45,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, svc, svc)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, svc)
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *gin.Context) {
@@ -55,7 +55,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		}
 	})
 	engine.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
-	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleEditPageTemplate, pageview.RenderPage), h.DatarulesEditPage)
+	engine.GET("/admin/datarules/edit", pageview.Slot(adminhttp.DataruleFormPageTemplate, pageview.RenderPage), h.DatarulesEditPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/datarules/edit?id="+strconv.FormatUint(rule.ID, 10), nil))
 	if rec.Code != 200 {

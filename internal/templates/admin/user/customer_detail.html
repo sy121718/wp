@@ -13,11 +13,7 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("admin.customer_detail.heading", "客户详情") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.ip_hint", "「最近登录 IP」是客户上一次成功登录时的地址；「注册来源」是他注册时的地址。客服判断「是不是本人操作」时看这两个。") }}<br><br>{{ t("admin.customer_detail.back_hint", "返回列表时会保留你的筛选条件。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{.ListURL}}">← {{ t("admin.customer_detail.back", "返回客户列表") }}</a>
@@ -33,7 +29,7 @@
 
     {{if not .HasDetail}}
     <section class="card card-body">
-        {{include "../partials/empty_state.html" map("title", t("admin.customer_detail.no_detail.title", "客户信息读不出来"), "desc", t("admin.customer_detail.no_detail", "客户信息读不出来（多半是装配问题），页面只显示这个外壳。请联系开发确认用户模块的后台客户能力是否已注入。"))}}
+        {{include "../partials/empty_state.html" map("title", t("admin.customer_detail.no_detail.title", "客户信息读不出来"))}}
     </section>
     {{end}}
 
@@ -75,11 +71,7 @@
 
     <section class="card card-body">
         <h2>{{ t("admin.customer_detail.orders.heading", "订单摘要") }}
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.orders.spend_hint.lead", "累计消费只统计") }}<strong>{{ t("admin.customer_detail.orders.spend_hint.strong", "已付款 / 已发货 / 已完成") }}</strong>{{ t("admin.customer_detail.orders.spend_hint.mid", "的订单实付总额：待付款的单还没付钱，取消与退款的单的钱没有留下 —— 把三类都算进去会得到一个「比实际流水大」的数字。切换上面的工程可以看他在别的站点的情况。这里只给摘要：具体单据在") }}<a href="/admin/orders">{{ t("admin.customer_detail.orders.spend_hint.link", "订单管理") }}</a>{{ t("admin.customer_detail.orders.spend_hint.tail", "里，上面「最近一单」的订单号点进去就是那一单。") }}</span>
-            </span>
-        </h2>
+                    </h2>
         {* 工程上下文：多工程才渲染下拉；只有一个工程时它是唯一选项，下拉是纯占位 ——
            改成静态徽章，既省掉一个交互控件，又保留「这一屏统计的是哪个工程」这个信息。 *}
         {{if .HasProjects}}
@@ -102,7 +94,6 @@
         {{else if not .HasProjects}}
         <div class="empty-state">
             <p class="empty-title">{{ t("admin.customer_detail.orders.no_projects.title", "还没有站点工程") }}</p>
-            <p class="empty-desc">{{ t("admin.customer_detail.orders.no_projects.lead", "还没有站点工程，因此没有订单可统计。客户资料本身不受影响；在") }}{{ t("admin.customer_detail.orders.no_projects.link", "页面管理") }}{{ t("admin.customer_detail.orders.no_projects.tail", "里建好工程后，这一块会显示该客户在这个工程的消费情况。") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="/admin/pages">{{ t("admin.customer_detail.orders.no_projects.link", "页面管理") }}</a></div>
         </div>
         {{else if .HasSummary}}
@@ -129,11 +120,7 @@
        渲染键由 Go 侧恒设（缺键会让 Jet 中断整页 → 500 → htmx 不 swap）。 *}
     <section class="card card-body">
         <h2>{{ t("admin.customer_detail.membership.heading", "会员等级") }}
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("admin.customer_detail.membership.hint", "等级按「站点工程 + 客户账号」解析：同一个客户在不同工程可以是不同等级。这里只读 —— 指定等级与解除锁定在「会员归属」页。") }}</span>
-            </span>
-        </h2>
+                    </h2>
         {* 三档由服务端收敛：HasMembershipNotice = 有降级说明；否则看 HasMembership。
            两个键都由 Go 侧恒设（applyCustomerMembership），所以直接参与 if 判断是安全的；
            取词走 t(key, 兜底) —— 服务端只交事实，不再在 Go 里拼句子。 *}
@@ -162,11 +149,7 @@
 
     <section class="card card-body">
         <h2>{{ t("admin.customer_detail.actions.heading", "操作") }}
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("admin.customer_detail.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip"><strong>{{ t("admin.customer_detail.actions.disable_strong", "停用") }}</strong>{{ t("admin.customer_detail.actions.disable_mid", "是管理动作：账号从此登不上去（数据全部保留），需要在这里重新启用。") }}<strong>{{ t("admin.customer_detail.actions.unlock_strong", "解除锁定") }}</strong>{{ t("admin.customer_detail.actions.unlock_tail", "只针对连续输错密码被临时锁住的账号：那个状态到时间会自己解除，这里只是让客户不用等。") }}</span>
-            </span>
-        </h2>
+                    </h2>
         {{if .Actionable}}
         <form data-write hx-post="/api/customer/status" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" data-write-reload class="form-inline">

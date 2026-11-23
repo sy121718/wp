@@ -73,16 +73,24 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 
 	found := request(getURL)
 	if found.Code != http.StatusOK || found.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("抽屉片段：%d %v %s", found.Code, found.Header(), found.Body.String())
+		t.Fatalf("编辑页：%d %v %s", found.Code, found.Header(), found.Body.String())
 	}
-	body := assertI18nHTMLFragment(t, found)
-	for _, want := range []string{`<form data-drawer-fragment`, `name="key" value="drawer.exact.test" readonly`, `name="lang" value="en-US" readonly`, `>Old English</textarea>`, `name="category" value="old-cat"`, `name="remark" value="old-note"`, `name="action" value="update"`, `hx-post="/api/i18n/save"`, `</form>`} {
+	body := found.Body.String()
+	for _, want := range []string{`id="i18n-form"`, `name="key" value="drawer.exact.test" readonly`, `name="lang" value="en-US" readonly`, `>Old English</textarea>`, `name="category" value="old-cat"`, `name="remark" value="old-note"`, `name="action" value="update"`, `hx-post="/api/i18n/save"`, `</html>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("精确配对表单缺少 %q：%s", want, body)
 		}
 	}
 	if strings.Contains(body, "旧中文") {
 		t.Fatalf("不得串到其它语言：%s", body)
+	}
+
+	newPage := request("/admin/i18n/new")
+	if newPage.Code != http.StatusOK {
+		t.Fatalf("新建页：%d %s", newPage.Code, newPage.Body.String())
+	}
+	if newBody := newPage.Body.String(); !strings.Contains(newBody, `name="action" value="create"`) || !strings.Contains(newBody, `id="i18n-form"`) {
+		t.Fatalf("新建页缺少创建表单：%s", newBody)
 	}
 
 	for _, tc := range []struct {
@@ -95,7 +103,6 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := request(tc.path)
-			assertI18nHTMLFragment(t, got)
 			if got.Code != tc.status || got.Header().Get("Cache-Control") != "no-store" {
 				t.Fatalf("%d %v %s", got.Code, got.Header(), got.Body.String())
 			}
@@ -111,11 +118,11 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 		t.Fatalf("列表页：%d %s", list.Code, page)
 	}
 	for _, want := range []string{
-		`hx-get="/admin/i18n/edit?key=drawer.exact.test&amp;lang=en-US"`,
-		`hx-post="/api/i18n/save"`, `data-write="bulk"`, `name="action" value="bulkDelete"`, `data-write-reload`,
+		`href="/admin/i18n/edit?key=drawer.exact.test&amp;lang=en-US"`,
+		`href="/admin/i18n/new"`, `hx-post="/api/i18n/save"`, `data-write="bulk"`, `name="action" value="bulkDelete"`, `data-write-reload`,
 
 		"data-write-status", "data-write-result",
-		`name="action" value="delete"`, `name="action" value="create"`,
+		`name="action" value="delete"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("列表页缺少 %q：%s", want, page)

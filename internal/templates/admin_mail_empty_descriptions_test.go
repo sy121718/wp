@@ -7,25 +7,24 @@ import (
 	"testing"
 )
 
-func TestMailEmptyDescriptionsExplainNextStep(t *testing.T) {
+// TestMailEmptyStatesKeepTitles 空态只保留标题，不再渲染说明文字。
+func TestMailEmptyStatesKeepTitles(t *testing.T) {
 	cases := []struct {
 		name, tpl string
 		data      map[string]any
-		pairs     [][2]string
+		titles    []string
 	}{
 		{
 			name: "contacts", tpl: "admin/mail/mail_contacts",
 			data: marketingProbeData(map[string]any{"Keyword": "nobody"}),
-			pairs: [][2]string{
-				{"没有匹配的联系人", "可调整筛选条件，或点右上角「导入联系人」批量导入。"},
+			titles: []string{
+				"没有匹配的联系人",
 			},
 		},
 		{
 			name: "campaigns", tpl: "admin/mail/mail_campaigns",
-			data: marketingProbeData(nil),
-			pairs: [][2]string{
-				{"还没有活动", "新建活动后点「启动群发」开始发送。"},
-			},
+			data:   marketingProbeData(nil),
+			titles: []string{"还没有活动"},
 		},
 		{
 			name: "campaign", tpl: "admin/mail/mail_campaign",
@@ -33,9 +32,9 @@ func TestMailEmptyDescriptionsExplainNextStep(t *testing.T) {
 				"Campaign": map[string]any{"Name": "活动", "Status": "draft", "Subject": "主题"},
 				"Links":    []any{}, "Recipients": []any{}, "Total": 0,
 			}},
-			pairs: [][2]string{
-				{"还没有点击数据", "启动群发后，有收件人点击邮件链接才会显示排行。"},
-				{"还没有投递记录", "启动群发后，收件人会分批进入投递队列。"},
+			titles: []string{
+				"还没有点击数据",
+				"还没有投递记录",
 			},
 		},
 		{
@@ -43,35 +42,33 @@ func TestMailEmptyDescriptionsExplainNextStep(t *testing.T) {
 			data: map[string]any{
 				"Err": facing.Msg{}, "Ok": "", "AutoTotal": 0, "Automations": []any{},
 			},
-			pairs: [][2]string{
-				{"还没有流程", "先新建一条，比如「新订阅 → 等 1 天 → 发欢迎邮件 → 打上 welcomed 标签」。"},
-			},
+			titles: []string{"还没有流程"},
 		},
 		{
-
 			name: "automation_runs", tpl: "admin/mail/mail_automation_runs",
 			data: map[string]any{
 				"Err": facing.Msg{}, "Ok": "", "Done": "",
 				"Runs": []any{}, "RunTotal": 0, "FilterID": "", "FilterRun": "",
 				"CountRunning": 0, "CountWaiting": 0, "CountCompleted": 0, "CountFailed": 0, "CountStopped": 0,
 			},
-			pairs: [][2]string{
-				{"还没有实例", "流程启用后，满足触发条件的人会自动进入。"},
-			},
+			titles: []string{"还没有实例"},
 		},
 	}
-	block := regexp.MustCompile(`(?s)<p class="empty-title">(.*?)</p>\s*<p class="empty-desc">(.*?)</p>`)
+	block := regexp.MustCompile(`(?s)<p class="empty-title">(.*?)</p>`)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			out := renderAdminEmptyProbe(t, tc.tpl, tc.data)
 			matches := block.FindAllStringSubmatch(out, -1)
-			if len(matches) != len(tc.pairs) {
-				t.Fatalf("空态数量 = %d，期望 %d", len(matches), len(tc.pairs))
+			if len(matches) != len(tc.titles) {
+				t.Fatalf("空态数量 = %d，期望 %d", len(matches), len(tc.titles))
 			}
-			for i, pair := range tc.pairs {
-				if title, desc := strings.TrimSpace(matches[i][1]), strings.TrimSpace(matches[i][2]); title != pair[0] || desc != pair[1] {
-					t.Errorf("空态 %d: title=%q desc=%q，期望 %q / %q", i, title, desc, pair[0], pair[1])
+			for i, want := range tc.titles {
+				if got := strings.TrimSpace(matches[i][1]); got != want {
+					t.Errorf("空态 %d 标题 = %q，期望 %q", i, got, want)
 				}
+			}
+			if strings.Contains(out, `class="empty-desc"`) {
+				t.Error("空态不应再渲染说明文字")
 			}
 		})
 	}

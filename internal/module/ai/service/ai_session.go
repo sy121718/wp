@@ -152,12 +152,12 @@ func (s *SessionService) ListSessions(ctx context.Context, keyword string, statu
 	return out, total, nil
 }
 
-func (s *SessionService) GetSession(ctx context.Context, id int64) (*aidto.SessionDetail, error) {
+func (s *SessionService) GetSession(ctx context.Context, id int64, ownerID int64) (*aidto.SessionDetail, error) {
 	sess, err := s.model.FindSessionByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if sess == nil {
+	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
 	items, err := s.project(ctx, id)
@@ -175,7 +175,16 @@ func (s *SessionService) GetSession(ctx context.Context, id int64) (*aidto.Sessi
 	return detail, nil
 }
 
-func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSessionReq) (*aidto.Session, error) {
+func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSessionReq, ownerID int64) (*aidto.Session, error) {
+	if ownerID > 0 {
+		sess, err := s.model.FindSessionByID(ctx, req.ID)
+		if err != nil {
+			return nil, err
+		}
+		if sess == nil || sess.CreateBy != ownerID {
+			return nil, ErrSessionNotFound
+		}
+	}
 	fields := map[string]any{}
 	if t := strings.TrimSpace(req.Title); t != "" {
 		fields["title"] = t
@@ -207,7 +216,16 @@ func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSess
 	return s.getSessionDTO(ctx, req.ID)
 }
 
-func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, size int) ([]aidto.SessionEventItem, int64, error) {
+func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, size int, ownerID int64) ([]aidto.SessionEventItem, int64, error) {
+	if ownerID > 0 {
+		sess, err := s.model.FindSessionByID(ctx, sessionID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if sess == nil || sess.CreateBy != ownerID {
+			return nil, 0, ErrSessionNotFound
+		}
+	}
 	if page < 1 {
 		page = 1
 	}
@@ -1143,7 +1161,7 @@ const (
 
 const excerptLimit = 4000
 
-func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq) (*aidto.FoldPlanResult, error) {
+func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ownerID int64) (*aidto.FoldPlanResult, error) {
 	if req.SessionID <= 0 {
 		return nil, ErrSessionNotFound
 	}
@@ -1151,7 +1169,7 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq) (*
 	if err != nil {
 		return nil, err
 	}
-	if sess == nil {
+	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
 	items, err := s.project(ctx, req.SessionID)
@@ -1200,7 +1218,7 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq) (*
 	return out, nil
 }
 
-func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq) (*aidto.FoldResult, error) {
+func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq, ownerID int64) (*aidto.FoldResult, error) {
 	if req.SessionID <= 0 {
 		return nil, ErrSessionNotFound
 	}
@@ -1226,7 +1244,7 @@ func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq) (*aidto.Fo
 		if err != nil {
 			return err
 		}
-		if sess == nil {
+		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 			return ErrSessionNotFound
 		}
 		if sess.Status != int16(aienums.SessionActive) {
@@ -1790,34 +1808,6 @@ func normalizeSessionPage(page, size int) (int, int) {
 		size = 20
 	}
 	return page, size
-}
-
-func (s *SessionService) SessionTokenUsageOf(ctx context.Context, id int64) (out aidto.SessionTokenUsage, err error) {
-	detail, err := s.GetSession(ctx, id)
-	if err != nil {
-		return out, err
-	}
-	out.ContextTokens = detail.ContextTokens
-	out.Compacts = int64(detail.CompactCount)
-	out.Rows = []aidto.SessionTokenRow{}
-
-	rows, err := s.model.SessionKindUsageOf(ctx, id)
-	if err != nil {
-
-		return out, err
-	}
-	var total int64
-	for i := range rows {
-		total += rows[i].Tokens
-		out.Rows = append(out.Rows, aidto.SessionTokenRow{
-			Kind:   rows[i].Kind,
-			Events: rows[i].Events,
-			Tokens: rows[i].Tokens,
-		})
-	}
-	out.Total = total
-	out.HasBreakdown = len(out.Rows) > 0
-	return out, nil
 }
 
 func (s *SessionService) SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (out map[int64][]aidto.SessionModelUsage, err error) {

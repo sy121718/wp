@@ -13,8 +13,14 @@ import (
 	bulkids "go_wp/pkg/bulkids"
 )
 
-// InventoryReasonsPageTemplate 是变动原因字典页模板。
+// InventoryReasonsPageTemplate 是变动原因字典列表页模板。
 const InventoryReasonsPageTemplate = "admin/inventory/inventory_reasons.html"
+
+// InventoryReasonNewPageTemplate 是变动原因新建页模板。
+const InventoryReasonNewPageTemplate = "admin/inventory/inventory_reason_new.html"
+
+// InventoryReasonEditPageTemplate 是变动原因编辑页模板。
+const InventoryReasonEditPageTemplate = "admin/inventory/inventory_reason_edit.html"
 
 // InventoryReasonsPage 渲染变动原因字典页。
 func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
@@ -39,15 +45,73 @@ func (h *inventoryPageHandle) InventoryReasonsPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, InventoryReasonsPageTemplate, &inventorydto.InventoryPageResp{
-		Menu:            "inventory-reasons",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Reasons:         reasons,
 		Directions:      directionOptions(),
 
-		ReasonCreateForm: reasonFormData(c, selected),
-		ListQuery:        binding.ListQuery(c, inventoryReasonBackKeys...),
+		ListQuery: binding.ListQuery(c, inventoryReasonBackKeys...),
 	})
+}
+
+// reasonFormPage 取工程上下文，供原因新建 / 编辑页共用。
+func (h *inventoryPageHandle) reasonFormPage(c *gin.Context) (*inventorydto.ReasonFormPageResp, string, string) {
+	projects, err := h.projects.List(c.Request.Context())
+	if err != nil {
+		inventoryFail(c, err)
+		return nil, "", ""
+	}
+	query, qerr := binding.ParseQuery[inventorydto.ProjectPageQuery](c)
+	if qerr != nil {
+		pageview.FailParam(c, "inventory")
+		return nil, "", ""
+	}
+	selected := strings.TrimSpace(query.Project)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	return &inventorydto.ReasonFormPageResp{
+		Projects:        projectOptions(projects),
+		SelectedProject: selected,
+		Directions:      directionOptions(),
+		ListQuery:       binding.ListQuery(c, inventoryReasonBackKeys...),
+	}, selected, strings.TrimSpace(query.ID)
+}
+
+// InventoryReasonNewPage 渲染变动原因新建页。
+func (h *inventoryPageHandle) InventoryReasonNewPage(c *gin.Context) {
+	d, _, _ := h.reasonFormPage(c)
+	if d == nil {
+		return
+	}
+	pageview.RenderPage(c, InventoryReasonNewPageTemplate, d)
+}
+
+// InventoryReasonEditPage 渲染变动原因编辑页：原因行由列表事实里挑出。
+func (h *inventoryPageHandle) InventoryReasonEditPage(c *gin.Context) {
+	d, selected, id := h.reasonFormPage(c)
+	if d == nil {
+		return
+	}
+	if id == "" {
+		pageview.FailParam(c, "inventory")
+		return
+	}
+	rows, err := h.listReasons(c, selected)
+	if err != nil {
+		inventoryFail(c, err)
+		return
+	}
+	for _, r := range rows {
+		if r.ID == id {
+			d.IsEdit = true
+			d.HasRow = true
+			d.Row = r
+			pageview.RenderPage(c, InventoryReasonEditPageTemplate, d)
+			return
+		}
+	}
+	inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonNotFound))
 }
 
 func (h *inventoryPageHandle) InventoryReasonCreate(c *gin.Context) {
@@ -161,13 +225,6 @@ func adjustDirectionOptions() []inventorydto.OptionResp {
 	return []inventorydto.OptionResp{
 		{Value: inventoryenums.DirectionAdjust},
 		{Value: inventoryenums.DirectionOut},
-	}
-}
-
-func reasonFormData(c *gin.Context, projectID string) *inventorydto.ReasonFormResp {
-	return &inventorydto.ReasonFormResp{
-		SelectedProject: projectID,
-		Directions:      toAnySlice(directionOptions()),
 	}
 }
 

@@ -35,7 +35,16 @@ func NewMcpPageHandle(tokens *aiservice.AccessTokenService, registry *mcp.Regist
 
 // Page 装配整页数据并渲染真实模板；列表读不出来就整页失败。
 func (h *McpPageHandle) Page(c *gin.Context) {
-	data := h.pageData(c)
+	h.render(c, false)
+}
+
+// MyPage 渲染当前登录人的访问令牌：不暴露全站接入开关与工具清单。
+func (h *McpPageHandle) MyPage(c *gin.Context) {
+	h.render(c, true)
+}
+
+func (h *McpPageHandle) render(c *gin.Context, mineOnly bool) {
+	data := h.pageData(c, mineOnly)
 	if data == nil {
 		return
 	}
@@ -43,10 +52,10 @@ func (h *McpPageHandle) Page(c *gin.Context) {
 }
 
 // pageData 只服务整页渲染。令牌的生成与撤销回 JSON 事实，不借这块数据拼一次性明文。
-func (h *McpPageHandle) pageData(c *gin.Context) *aidto.McpPageResp {
+func (h *McpPageHandle) pageData(c *gin.Context, mineOnly bool) *aidto.McpPageResp {
 	ctx := c.Request.Context()
 
-	tokens, err := h.tokens.List(ctx, &aidto.TokenListReq{All: true, UserID: userID(c)})
+	tokens, err := h.tokens.List(ctx, &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
 		aiPageFail(c, err)
 		return nil
@@ -59,6 +68,7 @@ func (h *McpPageHandle) pageData(c *gin.Context) *aidto.McpPageResp {
 		Tools:        toAnyRows(h.tools()),
 		ScopeOptions: toAnyRows(h.scopeOptions(ctx)),
 		McpEnabled:   h.mcpEnabled(ctx),
+		MineOnly:     mineOnly,
 	}
 }
 

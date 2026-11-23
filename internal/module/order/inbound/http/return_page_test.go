@@ -106,6 +106,35 @@ func renderReturnsPage(t *testing.T, query string, svc *returnLabelsService) str
 	return body
 }
 
+func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService) string {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	c, engine := gin.CreateTestContext(rec)
+	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
+	engine.HTMLRender = cap
+	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns/detail"+query, nil)
+	text.AttachScope(c)
+	NewReturnPageHandle(svc, orderPaginationProjects{}, nil, nil).ReturnDetailPage(c)
+	c.Writer.WriteHeaderNow()
+	if cap.err != nil {
+		t.Fatalf("模板渲染失败: %v", cap.err)
+	}
+	if cap.name != "admin/order/return_detail.html" {
+		t.Fatalf("模板名 = %q", cap.name)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "{{") {
+		t.Fatalf("输出残留模板语法字面量（渲染中途截断）")
+	}
+	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
+		t.Fatalf("页面没有渲染完整（末尾不是 </html>），末尾 = %q", tailOf(body, 120))
+	}
+	return body
+}
+
 func tailOf(s string, n int) string {
 	trimmed := strings.TrimSpace(s)
 	if len(trimmed) <= n {
@@ -258,17 +287,16 @@ func TestReturnsPageRendersStatusLabelsFromFacts(t *testing.T) {
 		{"en-US", "Awaiting review", "Paid"},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
-			body := renderReturnsPage(t, "?project=p-1&returnId=7&lang="+tc.lang, svc())
-
-			if !strings.Contains(body, `badge-info">`+tc.wantRequested+`</span>`) {
+			detailBody := renderReturnDetailPage(t, "?project=p-1&returnId=7&lang="+tc.lang, svc())
+			if !strings.Contains(detailBody, `badge-info">`+tc.wantRequested+`</span>`) {
 				t.Fatalf("详情退货状态未按 %s 取词", tc.lang)
 			}
-
-			if !strings.Contains(body, `badge-ok">`+tc.wantOrderPaid+`</span>`) {
+			if !strings.Contains(detailBody, `badge-ok">`+tc.wantOrderPaid+`</span>`) {
 				t.Fatalf("摘要订单状态未按 %s 取词", tc.lang)
 			}
 
-			if !strings.Contains(body, `badge-mute">待收货</span>`) {
+			listBody := renderReturnsPage(t, "?project=p-1&lang="+tc.lang, svc())
+			if !strings.Contains(listBody, `badge-mute">待收货</span>`) {
 				t.Fatalf("列表行状态未取自退货事实表（缺词条应回落兜底文本）")
 			}
 		})
@@ -280,7 +308,7 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	t.Run("未知状态原样且被转义", func(t *testing.T) {
-		body := renderReturnsPage(t, "?project=p-1&returnId=7", &returnLabelsService{
+		body := renderReturnDetailPage(t, "?project=p-1&returnId=7", &returnLabelsService{
 			detail: returnStatusSampleDetail("<script>alert(1)</script>", "paid"),
 		})
 		if !strings.Contains(body, "&lt;script&gt;alert(1)&lt;/script&gt;") {

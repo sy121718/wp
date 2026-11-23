@@ -64,25 +64,39 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	if req == nil || req.ProjectID == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
+	from, to, err := normalizeOptionalRange(req.From, req.To)
+	if err != nil {
+		return nil, err
+	}
+	// 已成交口径只在没有显式状态时生效：概览默认看已付款 / 已发货 / 已完成，
+	// 列表要能跳到同一批订单；用户点具体状态时以具体状态为准。
+	var statuses []string
+	if req.SalesOnly && strings.TrimSpace(req.Status) == "" {
+		statuses = ordermodel.DefaultSalesStatuses
+	}
 	list, total, err := s.orders.List(ctx, ordermodel.OrderFilter{
 		ProjectID:         req.ProjectID,
 		Status:            req.Status,
+		Statuses:          statuses,
 		UserID:            req.UserID,
 		Keyword:           req.Keyword,
 		PaymentMethod:     req.PaymentMethod,
 		CreatedVia:        req.CreatedVia,
 		FulfillmentStatus: req.FulfillmentStatus,
+		CreatedFrom:       from,
+		CreatedTo:         to,
+		IDs:               req.IDs,
 		Offset:            req.Offset,
 		Limit:             req.Limit,
 	})
 	if err != nil {
 		return nil, err
 	}
-	counts, err := s.orders.CountByStatus(ctx, req.ProjectID)
+	counts, err := s.orders.CountByStatus(ctx, req.ProjectID, req.IDs)
 	if err != nil {
 		return nil, err
 	}
-	fulfillmentCounts, err := s.orders.CountByFulfillment(ctx, req.ProjectID)
+	fulfillmentCounts, err := s.orders.CountByFulfillment(ctx, req.ProjectID, req.IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -92,10 +106,45 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		Counts:            counts,
 		FulfillmentCounts: fulfillmentCounts,
 	}
+	if from != nil {
+		res.From = from.Format(utils.LayoutDay)
+	}
+	if to != nil {
+		res.To = to.AddDate(0, 0, -1).Format(utils.LayoutDay)
+	}
 	for _, e := range list {
 		res.List = append(res.List, toOrderResp(e))
 	}
 	return res, nil
+}
+
+// normalizeOptionalRange 把可空的下单日起止收敛成半开区间：
+// 空串表示该端不限；to 的次日零点是上界。两端都有时才校验先后。
+func normalizeOptionalRange(rawFrom, rawTo string) (from, to *time.Time, err error) {
+	rawFrom, rawTo = strings.TrimSpace(rawFrom), strings.TrimSpace(rawTo)
+	var dayFrom, dayTo time.Time
+	var okFrom, okTo bool
+	if rawFrom != "" {
+		if dayFrom, okFrom = parseDay(rawFrom); !okFrom {
+			return nil, nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+	}
+	if rawTo != "" {
+		if dayTo, okTo = parseDay(rawTo); !okTo {
+			return nil, nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+	}
+	if okFrom && okTo && !dayFrom.Before(dayTo.AddDate(0, 0, 1)) {
+		return nil, nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	if okFrom {
+		from = &dayFrom
+	}
+	if okTo {
+		end := dayTo.AddDate(0, 0, 1)
+		to = &end
+	}
+	return from, to, nil
 }
 
 func (s *Service) GetOrderByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderResp, err error) {

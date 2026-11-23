@@ -38,8 +38,6 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 
 		`data-rich-editor="body"`, "trix-editor", `name="body"`,
 		"/static/js/rich-editor/index.js",
-
-		"article-live-preview", "live-preview.js", "实时预览", "可视化编辑", "disabled",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("新建页渲染结果缺少 %q", want)
@@ -62,20 +60,22 @@ func TestArticlesListHasNoCreateDrawer(t *testing.T) {
 	}
 }
 
-func TestArticleEditRendersPreviewAndImport(t *testing.T) {
+func TestArticleEditLinksToDetailInsteadOfEmbeddingPreview(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
 	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
-	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
-
-		"article-preview-frame", "/admin/articles/preview-frame?id=", "刷新预览",
-		"可视化编辑",
+		"/admin/articles/detail", `hx-post="/admin/articles/update"`, `name="body"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("编辑页渲染结果缺少 %q", want)
+		}
+	}
+	for _, gone := range []string{"article-preview-frame", "/admin/articles/preview-frame"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("编辑页不应再内嵌预览 %q（已移到详情页）", gone)
 		}
 	}
 }

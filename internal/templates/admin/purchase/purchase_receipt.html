@@ -1,0 +1,69 @@
+{* 采购单登记入库页：整单一次提交，默认填满剩余量。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("admin.inventory_purchases.receipt.open", "登记入库") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory_purchases.title", "采购入库") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{o := .Order}}
+{{detailHref := "/admin/inventory/purchases/detail?project=" + selectedProject + "&id=" + o.ID}}
+<div class="stack purchase-page">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.inventory_purchases.receipt.open", "登记入库"))}}
+            <p class="page-sub">
+                {{ t("admin.inventory_purchases.detail.orderedLead", "下单时间 ") }}{{o.OrderedAt}}
+                {{ t("admin.inventory_purchases.detail.operatorLead", " · 操作人 ") }}{{if o.OperatorID != ""}}{{o.OperatorID}}{{else}}—{{end}}
+                {{ t("admin.inventory_purchases.detail.remarkLead", " · 备注 ") }}{{o.Remark}}
+            </p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{detailHref}}">← {{ t("admin.inventory_purchases.col.code", "采购单号") }} {{o.Code}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        {{if len(o.Lines) == 0}}
+        <p class="hint">{{ t("admin.inventory_purchases.receipt.noLines", "这张采购单没有采购行。") }}</p>
+        {{else}}
+        <form data-write method="post" hx-target="find [data-write-result]"
+              hx-post="/admin/inventory/purchases/receipt?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="orderId" value="{{o.ID}}">
+            <input type="hidden" name="requestId" value="{{.RequestID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            {{range _, l := o.Lines}}
+            <div class="receipt-row">
+                <div class="receipt-head">
+                    <code>{{l.SKUCode}}</code>
+                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.qty", "采购数量") }} {{l.Quantity}}</span>
+                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.received", "已入库") }} {{l.ReceivedQuantity}}</span>
+                    <span class="badge badge-{{l.OutstandingTone}}">{{ t("admin.inventory_purchases.col.outstanding", "未入库") }} {{l.OutstandingQuantity}}</span>
+                    <span class="badge badge-mute">{{ t("admin.inventory_purchases.col.unitPrice", "单价") }} {{l.UnitPrice}}</span>
+                </div>
+                <input type="hidden" name="lineId" value="{{l.ID}}">
+                {{if l.Open}}
+                <div class="form-inline">
+                    <input type="number" class="form-input" name="quantity" value="{{l.OutstandingQuantity}}" inputmode="numeric" step="1" min="0" max="{{l.OutstandingQuantity}}" aria-label="{{ t("admin.inventory_purchases.receipt.phQty", "本次数量") }}">
+                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ t("admin.inventory_purchases.receipt.phUnitPrice", "本次到货价（留空 = 采购价）") }}" inputmode="decimal" step="0.01" min="0.01">
+                </div>
+                {{else}}
+                <p class="hint">{{ t("admin.inventory_purchases.receipt.full", "已收满") }}</p>
+                {{end}}
+            </div>
+            {{end}}
+            {{include "../partials/form_actions.html" map(
+                "form", "",
+                "cancelHref", detailHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.inventory_purchases.receipt.submitAll", "确认收货"),
+                "allowed", isset(.Buttons["inventory.purchase_receipt"]))}}
+            <p class="hint">{{ t("admin.inventory_purchases.receipt.submitHint", "本次到货默认填满剩余量；留 0 的行本次不收。") }}</p>
+        </form>
+        {{end}}
+    </section>
+</div>
+{{end}}

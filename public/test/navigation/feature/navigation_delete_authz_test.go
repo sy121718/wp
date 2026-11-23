@@ -396,7 +396,6 @@ func TestNavigationLegacyPagePostsAreGone(t *testing.T) {
 	body := page.Body.String()
 
 	for _, want := range []string{
-		`hx-post="` + navCreateAPIPath + `"`,
 		`hx-post="` + navDeleteAPIPath + `"`,
 	} {
 		if !strings.Contains(body, want) {

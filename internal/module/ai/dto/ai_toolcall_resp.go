@@ -67,6 +67,11 @@ type ToolCallAuditView struct {
 	PermSet   any    `view:"PermSet"`
 	Buttons   any    `view:"Buttons"`
 
+	// MineOnly 为真时页面标题与导语按「我的」口径取词。
+	MineOnly bool
+	// BasePath 是本页的规范路径：筛选表单、重置与分页链接都回到它。
+	BasePath string
+
 	Filter ToolCallQuery
 	Rows   []ToolCallRow
 	Total  int64

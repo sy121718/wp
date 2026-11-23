@@ -17,7 +17,7 @@ func (p *DataRulePlugin) beforeUpdate(db *gorm.DB) {
 		return
 	}
 	applyOmitFields(db, scope.merged)
-	applyRowConditions(db, scope.merged, scope.user)
+	applyRowConditions(db, scope.merged)
 }
 
 func (p *DataRulePlugin) beforeDelete(db *gorm.DB) {
@@ -25,7 +25,7 @@ func (p *DataRulePlugin) beforeDelete(db *gorm.DB) {
 	if !ok {
 		return
 	}
-	applyRowConditions(db, scope.merged, scope.user)
+	applyRowConditions(db, scope.merged)
 }
 
 func (p *DataRulePlugin) afterUpdate(db *gorm.DB) {
@@ -73,7 +73,7 @@ func (p *DataRulePlugin) beforeCreate(db *gorm.DB) {
 
 	for i, record := range records {
 		for _, group := range scope.merged.ConditionGroups {
-			matched, evalErr := evalGroup(record, group, scope.user)
+			matched, evalErr := evalGroup(record, group)
 			if evalErr != nil {
 				db.AddError(fmt.Errorf("数据权限拒绝：无法校验第 %d 条将要创建的数据（%s）", i+1, evalErr.Error()))
 				return
@@ -187,7 +187,7 @@ func collectStructFields(rv reflect.Value, record recordValues) {
 	}
 }
 
-func evalGroup(record recordValues, group ConditionGroup, uc *UserContext) (bool, error) {
+func evalGroup(record recordValues, group ConditionGroup) (bool, error) {
 	logic := LogicAnd
 	if strings.EqualFold(group.Logic, LogicOr) {
 		logic = LogicOr
@@ -195,7 +195,7 @@ func evalGroup(record recordValues, group ConditionGroup, uc *UserContext) (bool
 
 	evaluated := false
 	for _, condition := range group.Conditions {
-		matched, enforceable, err := evalCondition(record, condition, uc)
+		matched, enforceable, err := evalCondition(record, condition)
 		if err != nil {
 			return false, err
 		}
@@ -217,27 +217,12 @@ func evalGroup(record recordValues, group ConditionGroup, uc *UserContext) (bool
 	return logic == LogicAnd, nil
 }
 
-func evalCondition(record recordValues, c Condition, uc *UserContext) (matched bool, enforceable bool, err error) {
+func evalCondition(record recordValues, c Condition) (matched bool, enforceable bool, err error) {
 	fieldName := escapeField(c.Field)
 	if fieldName == "" || !validOp(c.Op) {
 		return false, false, nil
 	}
-	if uc == nil {
-		uc = &UserContext{}
-	}
-
 	value := strings.TrimSpace(c.Value)
-	if m := deptScopeRe.FindStringSubmatch(value); len(m) >= 2 {
-		switch m[1] {
-		case "SELF":
-			return matchDeptID(record, fieldName, uc.DeptID)
-		case "SELF_AND_CHILDREN":
-			return matchDeptSubtree(record, fieldName, uc)
-		default:
-			return false, false, nil
-		}
-	}
-
 	got, scalarErr := recordScalar(record, fieldName)
 	if scalarErr != nil {
 		return false, true, scalarErr
@@ -327,37 +312,6 @@ func recordScalar(record recordValues, column string) (scalarValue, error) {
 		return scalarValue{}, fmt.Errorf("字段 %s 的值无法解析：%s", column, err.Error())
 	}
 	return got, nil
-}
-
-func matchDeptID(record recordValues, column string, deptID uint64) (bool, bool, error) {
-	got, err := recordScalar(record, column)
-	if err != nil {
-		return false, true, err
-	}
-	if got.kind != scalarNumber {
-		return false, true, fmt.Errorf("字段 %s 的值 %v 不是数值，无法与部门 id 比较", column, got.raw)
-	}
-	return got.num == float64(deptID), true, nil
-}
-
-func matchDeptSubtree(record recordValues, column string, uc *UserContext) (bool, bool, error) {
-	got, err := recordScalar(record, column)
-	if err != nil {
-		return false, true, err
-	}
-	if got.kind != scalarNumber {
-		return false, true, fmt.Errorf("字段 %s 的值 %v 不是数值，无法与部门范围比较", column, got.raw)
-	}
-	ids := uc.DeptSubtreeIDs
-	if len(ids) == 0 {
-		ids = []uint64{uc.DeptID}
-	}
-	for _, id := range ids {
-		if got.num == float64(id) {
-			return true, true, nil
-		}
-	}
-	return false, true, nil
 }
 
 type scalarKind int

@@ -144,10 +144,14 @@ type OrderFilter struct {
 
 	CreatedVia        string
 	FulfillmentStatus string
-	CreatedFrom       *time.Time
-	CreatedTo         *time.Time
-	Offset            int
-	Limit             int
+	// Statuses 非空时按多状态筛选（如已成交口径）；与单值 Status 互斥，优先。
+	Statuses    []string
+	CreatedFrom *time.Time
+	CreatedTo   *time.Time
+	// IDs 非 nil 时只查这些订单；空切片表示没有任何可见订单。
+	IDs    []uint64
+	Offset int
+	Limit  int
 }
 
 type OrderModel struct{ db *gorm.DB }
@@ -276,7 +280,15 @@ func (m *OrderModel) List(ctx context.Context, f OrderFilter) (list []*OrderEnti
 
 func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity, total *int64) error {
 	q := tx.Model(&OrderEntity{}).Where("project_id = ?", f.ProjectID)
-	if f.Status != "" {
+	if f.IDs != nil {
+		if len(f.IDs) == 0 {
+			return nil
+		}
+		q = q.Where("id IN ?", f.IDs)
+	}
+	if len(f.Statuses) > 0 {
+		q = q.Where("status IN ?", f.Statuses)
+	} else if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
 	if f.UserID != nil {
@@ -383,14 +395,20 @@ const pendingShipRemainingSQL = "(SELECT COALESCE(SUM(oi.quantity), 0) FROM orde
 	" > (SELECT COALESCE(SUM(si.quantity), 0) FROM order_shipment_items AS si" +
 	" JOIN order_shipments AS sh ON sh.id = si.shipment_id WHERE sh.order_id = orders.id)"
 
-func (m *OrderModel) CountByStatus(ctx context.Context, projectID string) (counts map[string]int64, err error) {
+func (m *OrderModel) CountByStatus(ctx context.Context, projectID string, ids []uint64) (counts map[string]int64, err error) {
 	var rows []struct {
 		Status string `gorm:"column:status"`
 		N      int64  `gorm:"column:n"`
 	}
 	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&OrderEntity{}).Select("status, COUNT(*) AS n").
-			Where("project_id = ?", projectID).Group("status").Scan(&rows).Error
+		q := tx.Model(&OrderEntity{}).Select("status, COUNT(*) AS n").Where("project_id = ?", projectID)
+		if ids != nil {
+			if len(ids) == 0 {
+				return nil
+			}
+			q = q.Where("id IN ?", ids)
+		}
+		return q.Group("status").Scan(&rows).Error
 	}); err != nil {
 		return nil, err
 	}
@@ -401,14 +419,20 @@ func (m *OrderModel) CountByStatus(ctx context.Context, projectID string) (count
 	return counts, nil
 }
 
-func (m *OrderModel) CountByFulfillment(ctx context.Context, projectID string) (counts map[string]int64, err error) {
+func (m *OrderModel) CountByFulfillment(ctx context.Context, projectID string, ids []uint64) (counts map[string]int64, err error) {
 	var rows []struct {
 		FulfillmentStatus string `gorm:"column:fulfillment_status"`
 		N                 int64  `gorm:"column:n"`
 	}
 	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&OrderEntity{}).Select("fulfillment_status, COUNT(*) AS n").
-			Where("project_id = ?", projectID).Group("fulfillment_status").Scan(&rows).Error
+		q := tx.Model(&OrderEntity{}).Select("fulfillment_status, COUNT(*) AS n").Where("project_id = ?", projectID)
+		if ids != nil {
+			if len(ids) == 0 {
+				return nil
+			}
+			q = q.Where("id IN ?", ids)
+		}
+		return q.Group("fulfillment_status").Scan(&rows).Error
 	}); err != nil {
 		return nil, err
 	}

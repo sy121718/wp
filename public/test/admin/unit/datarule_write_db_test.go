@@ -20,18 +20,20 @@ type writeCaseEnv struct {
 	invisible uint64
 }
 
-func deptOneRuleConfig() admindto.RuleConfigDTO {
+const probeInactiveStatus = 2
+
+func activeOneRuleConfig() admindto.RuleConfigDTO {
 	return admindto.RuleConfigDTO{
 		ConditionGroups: []admindto.RuleConditionGroupDTO{{
 			Logic:      "AND",
-			Conditions: []admindto.RuleConditionDTO{{Field: "dept_id", Op: "EQ", Value: "1"}},
+			Conditions: []admindto.RuleConditionDTO{{Field: "status", Op: "EQ", Value: "1"}},
 		}},
 	}
 }
 
 func setupWriteCase(t *testing.T) *writeCaseEnv {
 	t.Helper()
-	return setupWriteCaseWith(t, deptOneRuleConfig(), &datarule.UserContext{UserID: 100})
+	return setupWriteCaseWith(t, activeOneRuleConfig(), &datarule.UserContext{UserID: 100})
 }
 
 func setupWriteCaseWith(t *testing.T, config admindto.RuleConfigDTO, uc *datarule.UserContext) *writeCaseEnv {
@@ -44,8 +46,8 @@ func setupWriteCaseWith(t *testing.T, config admindto.RuleConfigDTO, uc *datarul
 		t.Fatalf("分配规则失败：%v", err)
 	}
 
-	visible := createWriteProbeAdmin(t, e, 1, uniq("vis"))
-	invisible := createWriteProbeAdmin(t, e, 2, uniq("inv"))
+	visible := createWriteProbeAdmin(t, e, adminmodel.AdminStatusActive, uniq("vis"))
+	invisible := createWriteProbeAdmin(t, e, probeInactiveStatus, uniq("inv"))
 
 	datarule.SetProvider(e.svc)
 	if err := datarule.RegisterPluginWithDB(e.db); err != nil {
@@ -60,15 +62,14 @@ func setupWriteCaseWith(t *testing.T, config admindto.RuleConfigDTO, uc *datarul
 	}
 }
 
-func createWriteProbeAdmin(t *testing.T, e *env, deptID uint64, username string) uint64 {
+func createWriteProbeAdmin(t *testing.T, e *env, status int, username string) uint64 {
 	t.Helper()
 	email := username + "@example.com"
 	row := &adminmodel.AdminEntity{
 		Username: username,
 		Password: "probe-password",
 		Email:    &email,
-		DeptID:   deptID,
-		Status:   adminmodel.AdminStatusActive,
+		Status:   status,
 	}
 	if err := e.db.Create(row).Error; err != nil {
 		t.Fatalf("准备管理员行失败：%v", err)
@@ -114,7 +115,7 @@ func TestDataRuleUpdateRejectsInvisibleRow(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "数据权限拒绝") {
 		t.Fatalf("不可见的行应当被写路径拒绝，实际：%v", err)
 	}
-	if got := adminStatus(t, c.env, c.invisible); got != adminmodel.AdminStatusActive {
+	if got := adminStatus(t, c.env, c.invisible); got != probeInactiveStatus {
 		t.Fatalf("被拒绝的更新不应改动数据，status=%d", got)
 	}
 
@@ -181,7 +182,7 @@ func TestDataRuleUpdateWithoutWhereTouchesOnlyVisibleRows(t *testing.T) {
 	if got := adminStatus(t, c.env, c.visible); got != 9 {
 		t.Fatalf("可见行应当被更新为 9，实际 %d", got)
 	}
-	if got := adminStatus(t, c.env, c.invisible); got != adminmodel.AdminStatusActive {
+	if got := adminStatus(t, c.env, c.invisible); got != probeInactiveStatus {
 		t.Fatalf("不可见行不应被这条语句改动，status=%d", got)
 	}
 
@@ -192,7 +193,7 @@ func TestDataRuleUpdateWithoutWhereTouchesOnlyVisibleRows(t *testing.T) {
 }
 
 func TestDataRuleUpdateOmitsProtectedColumn(t *testing.T) {
-	config := deptOneRuleConfig()
+	config := activeOneRuleConfig()
 	config.OmitFields = []string{"phone"}
 	c := setupWriteCaseWith(t, config, &datarule.UserContext{UserID: 100})
 
@@ -217,35 +218,29 @@ func TestDataRuleUpdateOmitsProtectedColumn(t *testing.T) {
 }
 
 func TestDataRuleCreateValidatesValues(t *testing.T) {
-	config := admindto.RuleConfigDTO{
-		ConditionGroups: []admindto.RuleConditionGroupDTO{{
-			Logic:      "AND",
-			Conditions: []admindto.RuleConditionDTO{{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"}},
-		}},
-	}
-	c := setupWriteCaseWith(t, config, &datarule.UserContext{UserID: 100, DeptID: 1})
+	config := activeOneRuleConfig()
+	c := setupWriteCaseWith(t, config, &datarule.UserContext{UserID: 100})
 
-	newAdmin := func(deptID uint64) *adminmodel.AdminEntity {
+	newAdmin := func(status int) *adminmodel.AdminEntity {
 		username := uniq("create")
 		email := username + "@example.com"
 		return &adminmodel.AdminEntity{
 			Username: username,
 			Password: "probe-password",
 			Email:    &email,
-			DeptID:   deptID,
-			Status:   adminmodel.AdminStatusActive,
+			Status:   status,
 		}
 	}
 
-	okRow := newAdmin(1)
+	okRow := newAdmin(adminmodel.AdminStatusActive)
 	if err := c.env.db.WithContext(c.userCtx).Create(okRow).Error; err != nil {
-		t.Fatalf("本部门的新行应当可以创建：%v", err)
+		t.Fatalf("满足条件的新行应当可以创建：%v", err)
 	}
 	if !adminExists(t, c.env, okRow.ID) {
 		t.Fatal("放行的行应当真的落库")
 	}
 
-	badRow := newAdmin(2)
+	badRow := newAdmin(probeInactiveStatus)
 	err := c.env.db.WithContext(c.userCtx).Create(badRow).Error
 	if err == nil || !strings.Contains(err.Error(), "数据权限拒绝") {
 		t.Fatalf("越界的新行应当被拒绝，实际：%v", err)
@@ -254,7 +249,7 @@ func TestDataRuleCreateValidatesValues(t *testing.T) {
 		t.Fatal("被拒绝的行不应落库")
 	}
 
-	first, second := newAdmin(1), newAdmin(2)
+	first, second := newAdmin(adminmodel.AdminStatusActive), newAdmin(probeInactiveStatus)
 	err = c.env.db.WithContext(c.userCtx).Create(&[]*adminmodel.AdminEntity{first, second}).Error
 	if err == nil || !strings.Contains(err.Error(), "第 2 条") {
 		t.Fatalf("批量创建应当逐元素校验并指出越界的那一条，实际：%v", err)
@@ -265,7 +260,7 @@ func TestDataRuleCreateValidatesValues(t *testing.T) {
 
 	mapErr := c.env.db.WithContext(c.userCtx).Model(&adminmodel.AdminEntity{}).
 		Create(map[string]any{"username": uniq("mapcreate")}).Error
-	if mapErr == nil || !strings.Contains(mapErr.Error(), "数据权限拒绝") || !strings.Contains(mapErr.Error(), "dept_id") {
+	if mapErr == nil || !strings.Contains(mapErr.Error(), "数据权限拒绝") || !strings.Contains(mapErr.Error(), "status") {
 		t.Fatalf("条件字段取不到时必须 fail-closed 拒绝，实际：%v", mapErr)
 	}
 }

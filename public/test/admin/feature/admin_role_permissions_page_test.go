@@ -31,8 +31,8 @@ func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *gin.Engi
 
 func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *gin.Engine {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
-	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
+	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		GinMode:        gin.TestMode,

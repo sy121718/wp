@@ -70,7 +70,6 @@ func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.
 		"timeTo":      query.TimeTo,
 	})
 	return &inventorydto.InventoryPageResp{
-		Menu:            "inventory-movements",
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,

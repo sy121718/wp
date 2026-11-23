@@ -22,13 +22,8 @@ import (
 // 内必须恰好有一个不在 form 内的 status。测试用文件级覆盖核对这些宿主文件，
 // 真实点击/失败行为由 write-base 浏览器用例覆盖。
 func TestWriteFormsHaveResolvableFailureZone(t *testing.T) {
-	hostCovered := map[string]string{
-		"admin/mail/mail_contacts.html":                    "联系人行内表单共用宿主失败区",
-		"admin/navigation/navigation_edit_form.html":       "导航编辑抽屉内三个写表单共用宿主失败区",
-		"admin/order/orders.html":                          "订单详情写表单共用宿主失败区",
-		"admin/product/product_attribute_group_form.html":  "属性组抽屉表单共用宿主失败区",
-		"admin/product/product_tag_form.html":              "标签抽屉表单共用宿主失败区",
-	}
+	// 当前没有输入表单需要宿主兜底：写表单都自带 data-write-status。
+	hostCovered := map[string]string{}
 	roots := []struct {
 		path   string
 		prefix string

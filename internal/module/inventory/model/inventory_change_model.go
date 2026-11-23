@@ -163,17 +163,6 @@ func (m *Model) LockStockBySKUTx(ctx context.Context, tx *gorm.DB, projectID, wa
 	return e, err
 }
 
-func (m *Model) LockStockByIDTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e *StockEntity, err error) {
-	e = &StockEntity{}
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	err = tx.WithContext(ctx).Model(&StockEntity{}).
-		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ?", id).First(e).Error
-	return e, err
-}
-
 func (m *Model) UpdateStockQuantityAndTrackingTx(ctx context.Context, tx *gorm.DB, id string, quantity int, track bool, at time.Time) (err error) {
 	return tx.WithContext(ctx).Model(&StockEntity{}).Where("id = ?", id).
 		Updates(map[string]any{"quantity": quantity, "track_quantity": track, "update_time": at}).Error
@@ -206,20 +195,6 @@ func movementRowsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 			"COALESCE(r.name, '') AS reason_name").
 		Joins("JOIN inventory_warehouses AS w ON w.id = mv.warehouse_id").
 		Joins("LEFT JOIN inventory_change_reasons AS r ON r.id = mv.reason_id")
-}
-
-func (m *Model) ExistsMovementBySource(ctx context.Context, projectID, sourceType, sourceRef string) (bool, error) {
-	if projectID == "" || sourceType == "" || sourceRef == "" {
-		return false, nil
-	}
-	var count int64
-
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Table("inventory_stock_movements").
-			Where("project_id = ? AND source_type = ? AND source_ref = ?", projectID, sourceType, sourceRef).
-			Limit(1).Count(&count).Error
-	})
-	return count > 0, err
 }
 
 func (m *Model) ListMovementRows(ctx context.Context, f MovementFilter, limit, offset int) (list []*MovementRow, err error) {

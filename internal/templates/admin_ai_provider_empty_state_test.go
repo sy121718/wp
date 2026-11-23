@@ -47,6 +47,15 @@ func TestListCardHiddenRuleBeatsFlexDisplay(t *testing.T) {
 
 // TestAIProviderEmptyStateHiddenTracksCardCount 走真实 SSR：有卡时空态必须带 hidden，
 // 零卡时不能带。两种状态都要走同一份模板与同一份夹具，差别只在 ProviderCards。
+func renderProviderPage(t *testing.T, data map[string]any) string {
+	t.Helper()
+	out, err := render(t, newAdminTitleSet(t), "admin/ai/providers", data)
+	if err != nil {
+		t.Fatalf("模型配置页渲染失败: %v", err)
+	}
+	return out
+}
+
 func TestAIProviderEmptyStateHiddenTracksCardCount(t *testing.T) {
 	const marker = `data-ai-provider-empty`
 
@@ -80,14 +89,14 @@ func TestAIProviderEmptyStateHiddenTracksCardCount(t *testing.T) {
 	}
 
 	t.Run("有卡片时空态不显示", func(t *testing.T) {
-		tag := emptyAttr(t, renderSessionPage(t, modelsPage([]any{providerCardFixture()})))
+		tag := emptyAttr(t, renderProviderPage(t, modelsPage([]any{providerCardFixture()})))
 		if !strings.Contains(tag, "hidden") {
 			t.Fatalf("有卡片时空态必须带 hidden，否则「还没有配置任何 AI 供应商」会显示在卡片旁边；实际标签：%s", tag)
 		}
 	})
 
 	t.Run("零卡片时空态显示", func(t *testing.T) {
-		tag := emptyAttr(t, renderSessionPage(t, modelsPage([]any{})))
+		tag := emptyAttr(t, renderProviderPage(t, modelsPage([]any{})))
 		if strings.Contains(tag, "hidden") {
 			t.Fatalf("零卡片时空态不该带 hidden，否则用户看到一片空白；实际标签：%s", tag)
 		}

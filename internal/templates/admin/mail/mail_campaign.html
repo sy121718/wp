@@ -15,28 +15,17 @@
     <div class="page-head-main">
       <div class="page-title-row">
         <h1>{{c.Name}}</h1>
-        <span class="help">
-          <button type="button" class="help-btn" aria-label="{{ t("admin.mail.campaign.help.label", "查看说明") }}" aria-expanded="false">?</button>
-          <span class="help-pop" role="tooltip">
-            <strong>{{ t("admin.mail.campaign.estimate.strong", "打开率只是估算") }}</strong>{{ t("admin.mail.campaign.estimate.tail", "：多数邮件客户端默认不加载图片（漏报），Apple Mail 的隐私保护还会代理预取所有图片（虚高）。要判断效果请看") }}<strong>{{ t("admin.mail.campaign.estimate.metrics", "点击率、退信率、退订率") }}</strong>{{ t("admin.mail.campaign.estimate.metrics_tail", "，这三个是准的。") }}<br>
-            {{ t("admin.mail.campaign.metric.target", "目标人数") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.target_note", "启动时按标签统计的快照") }} ·
-            {{ t("admin.mail.campaign.metric.sent", "已送达") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.sent_note", "SMTP 接受投递") }} ·
-            {{ t("admin.mail.campaign.metric.failed", "失败") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.failed_note", "含硬退信（已自动进抑制名单）") }}<br>
-            {{ t("admin.mail.campaign.metric.opened", "打开人数") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.opened_note", "去重人数 · 打开率") }}{{ t("admin.mail.campaign.metric.opened_note_tail", "%（估算）") }} ·
-            {{ t("admin.mail.campaign.metric.clicked", "点击人数") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.clicked_note", "去重人数 · 点击率") }} ·
-            {{ t("admin.mail.campaign.metric.open_events", "打开次数") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.open_events_note", "含重复（同一人多开几次算几次）") }} ·
-            {{ t("admin.mail.campaign.metric.click_events", "点击次数") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.click_events_note", "含重复") }}<br>
-            {{ t("admin.mail.campaign.metric.unsubscribed", "退订") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.unsubscribed_note", "已进抑制名单，不会再收到营销邮件") }} ·
-            {{ t("admin.mail.campaign.metric.complained", "投诉") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.complained_note", "已进抑制名单") }} ·
-            {{ t("admin.mail.campaign.metric.bounced", "退信") }}{{ t("admin.mail.campaign.help.colon", "：") }}{{ t("admin.mail.campaign.metric.bounced_note", "硬退信") }}<br>
-            {{ t("admin.mail.campaign.links_sort_note.lead", "链接排行按") }}<strong>{{ t("admin.mail.campaign.links_sort_note.strong", "点击人数") }}</strong>{{ t("admin.mail.campaign.links_sort_note.tail", "排序：一个人把同一链接点十次，不该让这个链接排到第一。") }}
-          </span>
-        </span>
-      </div>
+              </div>
       <p class="page-sub">{{ t("admin.mail.campaign.status_label", "状态：") }}{{c.Status}} · {{ t("admin.mail.campaign.subject_label", "主题：") }}{{c.Subject}}</p>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">← {{ t("admin.mail.campaign.back", "返回群发活动") }}</a>
+      {{if isset(.Buttons["mail.campaign_assign"])}}
+      <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
+              hx-get="/admin/mail-campaigns/assign-form?recordId={{c.ID}}"
+              hx-target="#admin-drawer-body" hx-swap="innerHTML"
+              data-drawer-title="{{t("admin.assign.title", "分配")}}">{{t("admin.assign.action", "分配")}}</button>
+      {{end}}
     </div>
   </header>
 
@@ -80,7 +69,6 @@
       <tr><td colspan="3" class="cell-wrap">
     <div class="empty-state">
       <p class="empty-title">{{ t("admin.mail.campaign.links_empty.title", "还没有点击数据") }}</p>
-      <p class="empty-desc">{{ t("admin.mail.campaign.links_empty", "启动群发后，有收件人点击邮件链接才会显示排行。") }}</p>
       {* 空态动作：链接排行与投递明细一起为空，九成是活动还没启动（启动在群发活动页）。
          所以下一步是回群发活动页看活动状态 / 启动群发，不是一个本页的「刷新」。
          文案由迁移 523 改写库值；键已存在时 fallback 不生效，此处与库值保持逐字一致。 *}
@@ -113,7 +101,6 @@
       <tr><td colspan="7" class="cell-wrap">
     <div class="empty-state">
       <p class="empty-title">{{ t("admin.mail.campaign.recipients_empty.title", "还没有投递记录") }}</p>
-      <p class="empty-desc">{{ t("admin.mail.campaign.recipients_empty", "启动群发后，收件人会分批进入投递队列。") }}</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
       <div class="empty-actions">
         <a class="btn" href="/admin/mail/campaigns">{{ t("admin.mail.campaign.empty.action", "回群发活动页启动") }}</a>

@@ -30,11 +30,8 @@ type FilterCondition struct {
 
 type UserContext struct {
 	UserID  uint64
-	DeptID  uint64
 	IsAdmin int
 	Roles   []string
-
-	DeptSubtreeIDs []uint64
 }
 
 type DomainConfig struct {

@@ -20,8 +20,12 @@ import (
 const (
 	// RedirectPageTemplate 是重定向管理整页模板。
 	RedirectPageTemplate = "admin/page/page_redirects.html"
+	// RedirectFormPageTemplate 是重定向新建页模板。
+	RedirectFormPageTemplate = "admin/page/page_redirect_form.html"
 
-	redirectPagePath = "/api/page/redirect"
+	redirectPagePath = "/admin/page-redirects"
+
+	redirectFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 func (h *Handle) RedirectPage(c *gin.Context) {
@@ -36,6 +40,48 @@ func (h *Handle) RedirectPage(c *gin.Context) {
 		return
 	}
 	pageview.RenderPage(c, RedirectPageTemplate, redirectPageData(c, res, ""))
+}
+
+// RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
+func (h *Handle) RedirectNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[pagedto.RedirectListReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
+	res, err := h.svc.ListRedirects(c.Request.Context(), req)
+	if err != nil {
+		pageview.FailScene(c, pageErrScene, err)
+		return
+	}
+	if res == nil || strings.TrimSpace(res.ProjectID) == "" {
+		c.Redirect(http.StatusFound, redirectPagePath)
+		return
+	}
+	projectID := strings.TrimSpace(res.ProjectID)
+	pageview.RenderPage(c, RedirectFormPageTemplate, &pagedto.RedirectNewPageResp{
+		Projects:        res.Projects,
+		SelectedProject: projectID,
+		CancelHref:      redirectPagePath + "?project=" + projectID,
+	})
+}
+
+// RedirectCreatePage 是重定向新建页的写入口：成功回列表并保留工程。
+func (h *Handle) RedirectCreatePage(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	req, err := binding.ParseForm[pagedto.RedirectCreateReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, pageErrScene, pageenums.Err(pageenums.ErrInvalidParam))
+		return
+	}
+	if _, err := h.svc.CreateRedirect(c.Request.Context(), req); err != nil {
+		msg := redirectErrMsg(redirectErrKey(err))
+		pageview.FailMessage(c, pageErrScene, msg.Key, msg.Fallback)
+		return
+	}
+	pageview.RenderFragment(c, redirectFormWriteResultTemplate, &pageview.FormWriteResultView{
+		Next: "redirects", Project: req.ProjectID,
+	})
 }
 
 func (h *Handle) RedirectCreate(c *gin.Context) {

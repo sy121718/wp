@@ -53,7 +53,6 @@ type NavigationPanelBlockOption struct {
 // NavigationsPageResp 是导航菜单整页的渲染数据。
 type NavigationsPageResp struct {
 	Title           string
-	Menu            string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Kind            string
@@ -66,6 +65,30 @@ type NavigationsPageResp struct {
 	MenuID string
 
 	LoadError string
+}
+
+// NavigationsNewPageResp 是新建菜单项整页的渲染数据。
+type NavigationsNewPageResp struct {
+	Title string `view:"title"`
+
+	Projects        []projectcontract.ProjectResp
+	SelectedProject string
+	Kind            string
+
+	ParentOptions []NavigationMenuRow
+	SourceGroups  []NavigationSourceGroup
+}
+
+// NavigationEditPageResp 是编辑菜单项整页的渲染数据。
+type NavigationEditPageResp struct {
+	Title string `view:"title"`
+
+	Projects []projectcontract.ProjectResp
+
+	Echo NavigationEditEcho
+
+	PanelAvail  bool
+	PanelBlocks []NavigationPanelBlockOption
 }
 
 // NavigationEditEcho 是导航编辑抽屉的回显事实。
@@ -122,7 +145,6 @@ type NavigationLoadError struct {
 // NavigationTranslationsPageResp 是导航译文工作台整页的渲染数据。
 type NavigationTranslationsPageResp struct {
 	Title        string
-	Menu         string
 	ProjectID    string
 	Keyword      string
 	NoProject    bool

@@ -1,0 +1,18 @@
+{* admin/partials/form_write_result.html — 实体表单的共用成功结论。
+
+   调用方用 Next 选去向，Project 可选（列表按工程筛选时带回）；URL 只写在这里。
+   发起表单统一声明 data-write-nav="[data-form-next]"。 *}
+<p role="status">{{t("uiOpSuccess", "操作成功")}}</p>
+<div hidden data-form-next>
+    {{if .Next == "roles"}}<a href="/admin/roles"></a>
+    {{else if .Next == "permissions"}}<a href="/admin/permissions"></a>
+    {{else if .Next == "menus"}}<a href="/admin/menus"></a>
+    {{else if .Next == "i18n"}}<a href="/admin/i18n"></a>
+    {{else if .Next == "datarules"}}<a href="/admin/datarules"></a>
+    {{else if .Next == "carriers"}}<a href="/admin/order-carriers{{if .Project}}?project={{.Project}}{{end}}"></a>
+    {{else if .Next == "redirects"}}<a href="/admin/page-redirects{{if .Project}}?project={{.Project}}{{end}}"></a>
+    {{else if .Next == "mailaccounts"}}<a href="/admin/mail"></a>
+    {{else if .Next == "mailcampaigns"}}<a href="/admin/mail/campaigns"></a>
+    {{else if .Next == "membership"}}<a href="/admin/membership{{if .Project}}?project={{.Project}}{{end}}"></a>
+    {{end}}
+</div>

@@ -1,6 +1,7 @@
-{* admin/product_pricing.html — 定价工具：四种规则 + 尾数处理，批量改价并留痕（issue #13） *}
+{* admin/product_pricing.html — 定价工具：四种规则 + 尾数处理，预览并应用调价（issue #13）。
+   调价留痕是独立页 /admin/product-pricing/history，本页只做一次改价。 *}
 {* 多端适配（硬规则）：表单行用 .form-inline（flex + wrap，宽度 min(100%,220px)），
-   窄屏折行不撑破卡片；预览与留痕表横向滚动，触屏可左右滑；
+   窄屏折行不撑破卡片；预览表横向滚动，触屏可左右滑；
    控件全是原生 input/select/button + label —— 鼠标点选、触屏点按、
    键盘（Tab 进组、回车提交）都可用。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
@@ -16,15 +17,12 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{ t("prTitle", "定价工具") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("prHelp", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("prIntro", "按规则批量生成售价：成本乘倍数 / 成本加价 / 目标毛利率 / 统一售价，含尾数处理；可对单个 SKU、单个商品的全部变体、或筛选出的商品集应用。算完的售价直接写库（不是运行时计算），应用前先预览，每次应用都留下台账。") }}</span>
-                </span>
-            </div>
+                            </div>
         </div>
         <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/product-pricing/history?project={{selectedProject}}">{{ t("prHistTitle", "调价留痕") }}</a>
             {{if len(.Scope.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/product-pricing">
+            <form class="page-context form-inline" method="get" action="/admin/product-pricing">
                 <label class="sr-only" for="pricing-project">{{ t("uiFieldProj", "站点工程") }}</label>
                 <select class="form-select" id="pricing-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Scope.Projects}}
@@ -43,11 +41,7 @@
     {* ===== 主区：改价表单 + 试算预览（预览是提交的直接结果，同卡紧邻） ===== *}
     <section class="card card-body">
         <h2>{{ t("prApplyTitle", "按规则改价") }}
-            <span class="help">
-                <button type="button" class="help-btn" aria-label="{{ t("prHelp", "查看说明") }}" aria-expanded="false">?</button>
-                <span class="help-pop" role="tooltip">{{ t("prAtomicHint", "规则参数只取当前规则类型用得上的那一格：成本乘倍数填 multiplier，成本加价与统一售价填 amount，目标毛利率填 margin（0.3 表示 30%）。筛选集范围必须指定工程（页面顶部切换），空筛选不会全表改价；单批命中商品数有上限，超过请收紧条件。任何变体缺少成本价或算价越界时，整批应用都会被拒绝；请先在预览中查看并修正这些条目。") }}</span>
-            </span>
-        </h2>
+                    </h2>
         <form data-write hx-post="/api/product/pricing/preview" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-pricing-form class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -111,7 +105,7 @@
                 <td data-money="costPrice"></td><td data-money="oldPrice"></td><td><strong data-money="newPrice"></strong></td><td data-money="diff"></td>
                 <td><span data-preview-status class="badge"></span> <span data-preview-reason class="hint"></span></td>
             </tr></template>
-            <template data-preview-empty><tr><td colspan="7" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("prPreviewEmpty", "没有可试算的变体"), "desc", t("prPrevEmpty", "这个范围下没有变体。"))}}</td></tr></template>
+            <template data-preview-empty><tr><td colspan="7" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("prPreviewEmpty", "没有可试算的变体"))}}</td></tr></template>
             <span hidden data-preview-status-label="changed">{{t("prLineChange", "改价")}}</span>
             <span hidden data-preview-status-label="unchanged">{{t("prLineSame", "价格不变")}}</span>
             <span hidden data-preview-status-label="skipped">{{t("prLineSkipped", "跳过")}}</span>
@@ -139,59 +133,9 @@
                 {{end}}
                 </tbody>
             </table></div>
-            <p class="hint">
-                {{ t("prRulesHint", "规则与参数只有服务端一份定义：未知类型、未知参数键、类型不符与取值越界一律拒绝，不接受自由表达式（没有 SQL / 脚本入口）。") }}
-            </p>
             <p class="hint">{{ t("prRoundHint", "尾数处理一律「向上取」：只抬不降，保证按规则算出的售价不会被凑尾数压低。") }}</p>
         </div>
     </details>
 
-    {* ===== 审计台账：每次应用逐批留痕（谁、什么规则、改了哪些变体） ===== *}
-    <details class="section-fold card">
-        <summary>
-            <span class="fold-title">{{ t("prHistTitle", "调价留痕") }}</span>
-            <span class="fold-note">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(.History)))}}</span>
-        </summary>
-        <div class="fold-body">
-            {{if len(.History) == 0}}
-            {{include "../partials/empty_state.html" map("title", t("prHistoryEmpty", "还没有调价记录"), "desc", t("prHistEmpty", "应用一次调价后，这里会逐批记录规则、范围、改动数量与逐变体「原价 → 新价」。"))}}
-            {{else}}
-            {{range _, a := .History}}
-            <details class="disclosure">
-                <summary class="card-header">
-                    <strong>{{include "pricing_rule_text.html" map("rt", a.RuleType, "rv", a.RuleValues)}}</strong>
-                    <span class="badge badge-mute">{{include "pricing_scope_text.html" map("v", a.Scope)}}</span>
-                    <span class="badge badge-mute">{{include "pricing_rounding_text.html" map("v", a.Rounding)}}</span>
-                    <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
-                </summary>
-                {{if len(a.FilterParts) > 0}}<p class="hint">{{t("prFilterLabel", "筛选条件：")}}
-                    {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}{{if f.Key == "status"}}{{t("prFltStatus", "状态")}}{{else if f.Key == "keyword"}}{{t("prFltKw", "关键词")}}{{else if f.Key == "categoryId"}}{{t("prFltCatId", "分类")}}{{else if f.Key == "brandId"}}{{t("prFltBrandId", "品牌")}}{{else if f.Key == "tagId"}}{{t("prFltTagId", "标签")}}{{else}}{{f.Key}}{{end}}={{f.Value}}{{end}}
-                </p>{{end}}
-                {{if a.Note != ""}}<p class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>{{end}}
-                {{if len(a.Items) == 0}}
-                <p class="hint">{{ t("prHistNoItems", "这一批没有逐变体明细。") }}</p>
-                {{else}}
-                <div class="pricing-table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("prHistTableAria", "调价明细（可横向滚动查看）") }}">
-                    <table class="data-table data-table-wide pricing-page-table">
-                        <thead><tr><th>{{ t("prProd", "商品") }}</th><th>SKU</th><th>{{ t("prOldPrice", "原价") }}</th><th>{{ t("prNewPrice", "新价") }}</th><th>{{ t("prDiff", "差值") }}</th></tr></thead>
-                        <tbody>
-                        {{range _, it := a.Items}}
-                        <tr>
-                            <td>{{it.ProductName}}</td>
-                            <td><code>{{it.SKUCode}}</code></td>
-                            <td>{{amount(it.OldPrice)}}</td>
-                            <td><strong>{{amount(it.NewPrice)}}</strong></td>
-                            <td>{{if it.Diff > 0}}+{{end}}{{amount(it.Diff)}}</td>
-                        </tr>
-                        {{end}}
-                        </tbody>
-                    </table>
-                </div>
-                {{end}}
-            </details>
-            {{end}}
-            {{end}}
-        </div>
-    </details>
 </div>
 {{end}}

@@ -13,7 +13,13 @@ import (
 	pageview "go_wp/pkg/view"
 )
 
-const ProductAttributesPageTemplate = "admin/product/product_attributes.html"
+const (
+	ProductAttributesPageTemplate    = "admin/product/product_attributes.html"
+	ProductAttributeNewPageTemplate  = "admin/product/product_attribute_new.html"
+	ProductAttributeEditPageTemplate = "admin/product/product_attribute_edit.html"
+
+	productAttributesPath = "/admin/product-attributes"
+)
 
 // ProductAttributesPage 渲染商品属性页。
 func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
@@ -35,6 +41,48 @@ func (h *ProductPageHandle) ProductAttributesPage(c *gin.Context) {
 	}
 
 	pageview.RenderPage(c, ProductAttributesPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Query", req), pageview.Object("Result", result)))
+}
+
+// ProductAttributeNewPage 渲染独立的属性组新建页。
+func (h *ProductPageHandle) ProductAttributeNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductAttributeNewPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("CancelHref", productAttributesPath+"?project="+scope.ProjectID),
+	))
+}
+
+// ProductAttributeEditPage 渲染独立的属性组编辑页：属性组事实由 service 读取。
+func (h *ProductPageHandle) ProductAttributeEditPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	attr, err := h.products.GetAttribute(c.Request.Context(), &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductAttributeEditPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope),
+		pageview.Object("Attribute", attr),
+		pageview.Object("CancelHref", productAttributesPath+"?project="+scope.ProjectID),
+	))
 }
 
 func (h *ProductHandle) CreateAttribute(c *gin.Context) {

@@ -43,7 +43,6 @@ func (h *seoPageHandle) SEOPage(c *gin.Context) {
 	}
 
 	view := &analyticsdto.SEOPageResp{
-		Menu:     "seo",
 		Projects: projects,
 		Paths:    []analyticsdto.PathCount{},
 	}

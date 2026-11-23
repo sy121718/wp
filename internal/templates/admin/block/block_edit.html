@@ -1,0 +1,66 @@
+{* admin/block/block_edit.html — 编辑全局块整页：主表单只改名字 / 类型 / 复用方式，正文归工作台。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{.Name}}{{end}}
+{{block topbarTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{backURL := "/admin/blocks?project=" + .ProjectID}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", .Name)}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{backURL}}">{{t("admin.blocks.heading", "全局块")}}</a>
+            <a class="btn" href="/workbench?block={{.ID}}">{{t("admin.blocks.action.edit", "编辑")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form id="block-edit-form" data-write hx-post="/admin/blocks/edit"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="expectedVersion" value="{{.Version}}">
+            <div data-write-result></div>
+            <div class="form-hint" data-write-status role="status" hidden></div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="block-edit-name">{{t("admin.blocks.col.name", "名称")}}</label>
+                    <input type="text" class="form-input" id="block-edit-name" name="name" value="{{.Name}}" maxlength="100" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="block-edit-kind">{{t("admin.blocks.col_kind", "类型")}}</label>
+                    <select name="kind" class="form-select" id="block-edit-kind">
+                        <option value="block"{{if .Kind == "block"}} selected{{end}}>{{t("admin.blocks.kind.block", "区块")}}</option>
+                        <option value="header"{{if .Kind == "header"}} selected{{end}}>{{t("admin.blocks.kind.header", "页眉")}}</option>
+                        <option value="footer"{{if .Kind == "footer"}} selected{{end}}>{{t("admin.blocks.kind.footer", "页脚")}}</option>
+                        <option value="announcement"{{if .Kind == "announcement"}} selected{{end}}>{{t("admin.blocks.kind.announcement", "公告栏")}}</option>
+                        <option value="sidebar"{{if .Kind == "sidebar"}} selected{{end}}>{{t("admin.blocks.kind.sidebar", "侧边栏")}}</option>
+                        <option value="breadcrumb"{{if .Kind == "breadcrumb"}} selected{{end}}>{{t("admin.blocks.kind.breadcrumb", "面包屑")}}</option>
+                        <option value="drawer"{{if .Kind == "drawer"}} selected{{end}}>{{t("admin.blocks.kind.drawer", "抽屉导航")}}</option>
+                        <option value="search"{{if .Kind == "search"}} selected{{end}}>{{t("admin.blocks.kind.search", "搜索框")}}</option>
+                        <option value="cta"{{if .Kind == "cta"}} selected{{end}}>{{t("admin.blocks.kind.cta", "CTA 段")}}</option>
+                        <option value="trust"{{if .Kind == "trust"}} selected{{end}}>{{t("admin.blocks.kind.trust", "信任徽章")}}</option>
+                        <option value="brands"{{if .Kind == "brands"}} selected{{end}}>{{t("admin.blocks.kind.brands", "品牌墙")}}</option>
+                        <option value="contact"{{if .Kind == "contact"}} selected{{end}}>{{t("admin.blocks.kind.contact", "联系方式")}}</option>
+                        <option value="about"{{if .Kind == "about"}} selected{{end}}>{{t("admin.blocks.kind.about", "关于我们")}}</option>
+                        <option value="banner"{{if .Kind == "banner"}} selected{{end}}>{{t("admin.blocks.kind.banner", "横幅")}}</option>
+                        <option value="grid"{{if .Kind == "grid"}} selected{{end}}>{{t("admin.blocks.kind.grid", "多栏布局")}}</option>
+                        <option value="snippet"{{if .Kind == "snippet"}} selected{{end}}>{{t("admin.blocks.kind.snippet", "片段模板")}}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="block-edit-reuse">{{t("admin.blocks.col_reuse", "复用方式")}}</label>
+                    <select name="reuseMode" class="form-select" id="block-edit-reuse">
+                        <option value="global"{{if .ReuseMode == "global"}} selected{{end}}>{{t("admin.blocks.reuse.global", "全局引用（改一处，引用页一起更新）")}}</option>
+                        <option value="template"{{if .ReuseMode == "template"}} selected{{end}}>{{t("admin.blocks.reuse.template", "一次性复制（插入即独立，互不影响）")}}</option>
+                    </select>
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "block-edit-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

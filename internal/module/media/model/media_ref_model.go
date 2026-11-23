@@ -43,19 +43,6 @@ func (m *AttachmentModel) ListRefs(ctx context.Context, id uint64) ([]Attachment
 	return parsed.Refs, nil
 }
 
-func (m *AttachmentModel) HasRef(ctx context.Context, id uint64, kind string, refID string) (bool, error) {
-	match, err := refMatchJSON(kind, refID)
-	if err != nil {
-		return false, err
-	}
-	var n int64
-
-	if err := m.attrDB(ctx).Where("id = ? AND extra_info @> ?::jsonb", id, match).Count(&n).Error; err != nil {
-		return false, err
-	}
-	return n > 0, nil
-}
-
 func (m *AttachmentModel) AddRef(ctx context.Context, id uint64, ref AttachmentRef) (bool, error) {
 	match, err := refMatchJSON(ref.Kind, ref.ID)
 	if err != nil {
@@ -97,21 +84,6 @@ func (m *AttachmentModel) RemoveRef(ctx context.Context, id uint64, kind string,
 		return false, res.Error
 	}
 	return res.RowsAffected > 0, nil
-}
-
-func (m *AttachmentModel) ReplaceRefs(ctx context.Context, id uint64, refs []AttachmentRef) error {
-	if refs == nil {
-		refs = []AttachmentRef{}
-	}
-	payload, err := json.Marshal(refs)
-	if err != nil {
-		return err
-	}
-
-	const setRefs = `jsonb_set(
-        CASE WHEN jsonb_typeof(extra_info) = 'object' THEN extra_info ELSE '{}'::jsonb END,
-        '{refs}', ?::jsonb, true)`
-	return m.attrDB(ctx).Where("id = ?", id).Update("extra_info", gorm.Expr(setRefs, string(payload))).Error
 }
 
 func (m *AttachmentModel) ListIDsByRef(ctx context.Context, kind string, refID string) ([]uint64, error) {

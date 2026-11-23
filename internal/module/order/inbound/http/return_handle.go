@@ -60,6 +60,15 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		pageview.FailParam(c, "order")
 		return
 	}
+	// 旧链接把 returnId 挂在列表上：引导到独立详情页，列表本身不再加载详情。
+	if returnID := orderQueryID(query.ReturnID); returnID != 0 {
+		if projectID := strings.TrimSpace(query.Project); projectID != "" {
+			c.Redirect(http.StatusFound, returnDetailHref(projectID, returnFilterOf(query), returnID))
+			return
+		}
+		c.Redirect(http.StatusFound, "/admin/returns")
+		return
+	}
 
 	projects, loadErr := h.projects.List(ctx)
 
@@ -79,10 +88,9 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
 	filter := orderdto.ReturnPageFilter{
-		Status:   strings.TrimSpace(query.Status),
-		Keyword:  strings.TrimSpace(query.Keyword),
-		OrderID:  orderQueryID(query.OrderID),
-		ReturnID: orderQueryID(query.ReturnID),
+		Status:  strings.TrimSpace(query.Status),
+		Keyword: strings.TrimSpace(query.Keyword),
+		OrderID: orderQueryID(query.OrderID),
 	}
 
 	var returns []*orderdto.ReturnResp
@@ -105,19 +113,8 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		}
 	}
 
-	var detail *orderdto.ReturnDetailResp
-	if selected != "" && filter.ReturnID > 0 {
-		det, derr := h.orders.GetReturn(ctx, filter.ReturnID)
-		if derr != nil {
-			loadErrText = firstNonEmpty(loadErrText, returnFacingError(c, derr))
-		} else {
-			detail = det
-		}
-	}
-
 	view := &orderdto.ReturnListPageResp{
 		Title:           orderenums.ReturnsHeading,
-		Menu:            "orders",
 		Projects:        projects,
 		SelectedProject: selected,
 
@@ -126,20 +123,17 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 		Total:   total,
 
 		CountsAll: countsAll(counts),
-		Detail:    detail,
 
 		StatusTabs:         returnStatusTabs(),
 		FilterStatus:       filter.Status,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, returns, detail),
-		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, detail),
+		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, returns, nil),
+		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, nil),
 		FilterKeyword:      filter.Keyword,
 		FilterOrderID:      filter.OrderID,
 
 		LoadErr: loadErrText,
 
 		ListQuery: returnListQuery(selected, filter, page, limit),
-
-		Warehouses: toReturnWarehouses(h.enabledWarehouses(ctx, selected)),
 
 		CountryLabel: countryLabelFunc(c, h.dict),
 		Page:         page,
@@ -155,6 +149,14 @@ func (h *returnPageHandle) ReturnsPage(c *gin.Context) {
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
 }
 
+func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {
+	return orderdto.ReturnPageFilter{
+		Status:  strings.TrimSpace(query.Status),
+		Keyword: strings.TrimSpace(query.Keyword),
+		OrderID: orderQueryID(query.OrderID),
+	}
+}
+
 func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, limit int) string {
 	q := url.Values{}
 	set := func(key, value string) {
@@ -164,6 +166,7 @@ func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, l
 	}
 	set("project", projectID)
 	set("keyword", filter.Keyword)
+	set("status", filter.Status)
 	if filter.OrderID > 0 {
 		set("orderId", strconv.FormatUint(filter.OrderID, 10))
 	}

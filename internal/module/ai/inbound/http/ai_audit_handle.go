@@ -25,14 +25,28 @@ func NewAuditPageHandle(svc *aiservice.SessionService) *AuditPageHandle {
 	return &AuditPageHandle{svc: svc}
 }
 
-// Page 只做绑定 → 取一页事实 → 选真实模板三件事。
+// Page 渲染全站工具调用审计页。
 func (h *AuditPageHandle) Page(c *gin.Context) {
+	h.render(c, 0, "/admin/ai/audit", false)
+}
+
+// MyPage 渲染当前登录人的工具调用流水。
+func (h *AuditPageHandle) MyPage(c *gin.Context) {
+	uid := userID(c)
+	if uid <= 0 {
+		auditPageFail(c, aienums.Err(aienums.ErrUserRequired))
+		return
+	}
+	h.render(c, uid, "/admin/my/ai-audit", true)
+}
+
+func (h *AuditPageHandle) render(c *gin.Context, ownerID int64, basePath string, mineOnly bool) {
 	req, err := binding.ParseQuery[aidto.ToolCallListReq](c)
 	if err != nil {
 		auditPageFail(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	view, err := h.auditViewOf(c, req)
+	view, err := h.auditViewOf(c, req, ownerID, basePath, mineOnly)
 	if err != nil {
 		auditPageFail(c, err)
 		return
@@ -41,15 +55,18 @@ func (h *AuditPageHandle) Page(c *gin.Context) {
 }
 
 // auditViewOf 把一次查询装配成模板契约：业务行 + 分页事实 + 请求事实。
-func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq) (*aidto.ToolCallAuditView, error) {
+func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq,
+	ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
 	filter := toolCallQueryOf(req)
-	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), userID(c), filter, req.Page, req.Size)
+	rows, total, page, size, err := h.svc.ToolCallsOf(c.Request.Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}
 	facts := pageview.PageFacts(c)
 	view := &aidto.ToolCallAuditView{
+		MineOnly:  mineOnly,
+		BasePath:  basePath,
 		CSRFToken: facts.CSRFToken,
 		PermSet:   facts.PermSet,
 		Buttons:   facts.Buttons,
@@ -68,7 +85,7 @@ func (h *AuditPageHandle) auditViewOf(c *gin.Context, req *aidto.ToolCallListReq
 		"from":    filter.From,
 		"to":      filter.To,
 	}
-	if !pageview.AttachPaginationView(view, "/admin/ai/audit", query, pagination.Page{Total: total, Page: page, Limit: size}) {
+	if !pageview.AttachPaginationView(view, basePath, query, pagination.Page{Total: total, Page: page, Limit: size}) {
 		// 视图缺 Pagination 字段属装配错误：按归口 500，不把字段名交给前端。
 		return nil, aienums.Err(aienums.ErrInternal)
 	}

@@ -18,14 +18,6 @@ func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&TierEntity{})
 }
 
-func (m *Model) EntitlementDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&EntitlementEntity{})
-}
-
-func (m *Model) AssignmentDB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&AssignmentEntity{})
-}
-
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	return m.db.WithContext(ctx).Transaction(fn)
 }

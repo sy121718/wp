@@ -21,14 +21,16 @@ var groupFTemplates = []string{
 	"admin/system/roles.html",
 
 	"admin/system/permissions.html",
-	"admin/system/permission_edit_drawer.html",
+	"admin/system/permission_form.html",
 
-	"admin/system/departments.html",
 	"admin/system/i18n.html",
+	"admin/system/i18n_form.html",
 	"admin/masterdata/masterdata_changes.html",
 	"admin/system/datarules.html",
-	"admin/system/datarule_edit.html",
+	"admin/system/datarule_form.html",
 
+	"admin/system/role_form.html",
+	"admin/system/menu_form.html",
 	"admin/system/datarule_config_editor.html",
 	"admin/analytics/analytics.html",
 }
@@ -217,12 +219,26 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"管理员列表（共", "编辑管理员：admin", "编辑管理员：editor01",
-		"启用", "封禁", "确认删除？", "创建管理员", "保存修改",
+		"管理员列表（共", "admin", "editor01",
+		"启用", "封禁", "确认删除？",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("管理员列表缺少 %q（range 可能在 tr 取词处中断）", want)
 		}
+	}
+	newPage, err := os.ReadFile("admin/system/administrator_new.html")
+	if err != nil {
+		t.Fatalf("读管理员新建页失败: %v", err)
+	}
+	editPage, err := os.ReadFile("admin/system/administrator_edit.html")
+	if err != nil {
+		t.Fatalf("读管理员编辑页失败: %v", err)
+	}
+	if !strings.Contains(string(newPage), "创建管理员") {
+		t.Error("管理员新建页缺少「创建管理员」")
+	}
+	if !strings.Contains(string(editPage), "保存修改") {
+		t.Error("管理员编辑页缺少「保存修改」")
 	}
 	if strings.Contains(out, "tr(") || strings.Contains(out, "{{") {
 		t.Error("输出里残留模板语法字面量")
@@ -251,7 +267,7 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	}
 	for _, want := range []string{
 		"文案词条", "site.component.gallery.prev", "编辑", "删除",
-		`hx-get="/admin/i18n/edit?`, "tpl-i18n-create", "来源或修改原因",
+		`href="/admin/i18n/edit?`, `href="/admin/i18n/new"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("词条页缺少 %q（range 可能在 tr 取词处中断）", want)

@@ -1,311 +1,114 @@
-{* admin/navigations.html — 前台导航菜单：结构树 + 排序 + 打开方式
-   （页面只读 GET；写动作由浏览器直调 JSON 接口，无 JS 时写按钮整体隐去） *}
-{* 版式遵循后台页壳与列表页标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§3/§7）：
-     · 领域说明两段进页头 .help 悬浮，正文零说明文字；
-     · 工程 / 导航位置两个上下文选择器与页头同行（单工程时不渲染工程下拉）；
-     · 菜单结构是 .data-table：末列 .col-actions 放编辑 / 删除，「排序」列放上移 / 下移；
-     · 行内表单（上移 / 下移 / 删除 / 编辑抽屉）全部放表格外，按钮用 form="<id>" 关联
-       （HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格）；上移 / 下移与删除走
-       JSON 声明（/api/navigation/update 的 action=move、/api/navigation/delete），
-       编辑抽屉与面板块仍是页面 POST。 *}
-{* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
+{* admin/navigation/navigations.html — 前台导航菜单列表：树结构、排序、打开方式。
+   新建 / 编辑各走独立页；列表页只做浏览、排序、批量与删除。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{block pageTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
+{{block topbarTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
 {{kind := .Kind}}
 {{canUpdate := isset(.Buttons["navigation.update"])}}
 {{canDelete := isset(.Buttons["navigation.delete"])}}
-{* 面板块保存后回跳时要点开的那一项（?menu=<id>）：只参与行比对，从不进 HTML。
-   用链索引取值：直接渲染模板的单测不带该键，点号取值会让整页在那行中断。 *}
-{{menuFocus := .["MenuID"]}}
-{* 取数失败时的归口文案：只在「页面装载失败」那条路径上有值（Go 侧零值数据 + 500 + no-store），
-   正常渲染一律为空串。 *}
 {{loadError := .["LoadError"]}}
 <div class="stack">
-    {* 先判装载失败，再判空工程：空工程是「读到了、列表为空」，装载失败是「没读到」——
-       混在一起会让运营以为工程被删了。两档的差别只有这句话与状态码（Go 侧）。 *}
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"), "desc", t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。"))}}
+        {{include "../partials/empty_state.html" map("title", t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来"))}}
     </section>
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
         <div class="empty-state">
-            <p class="empty-title">{{ t("admin.navigations.no_project.title", "还没有站点工程") }}</p>
-            <p class="empty-desc">{{ t("admin.navigations.no_project", "请先在「页面」里创建一个站点工程，再管理前台导航菜单。") }}</p>
+            <p class="empty-title">{{t("admin.navigations.no_project.title", "还没有站点工程")}}</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="/admin/pages">{{ t("admin.common.action.pages", "页面管理") }}</a>
+                <a class="btn btn-primary" href="/admin/pages">{{t("admin.common.action.pages", "页面管理")}}</a>
             </div>
         </div>
     </section>
     {{else}}
     <header class="page-head">
         <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.navigations.heading", "导航菜单") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.common.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.navigations.intro", "在工作台拖入「导航菜单」组件，把它的「导航位置」设为页眉或页脚；构建时这里的菜单项会编译进静态产物（访客请求不查库）。") }}<br><br>{{ t("admin.navigations.source_hint", "勾选后加入菜单：标题与链接取自来源实体（页面用 SEO 标题与访问路径，文章/产品/分类用标题与已发布路径），来源变更后重新构建即同步。") }}</span>
-                </span>
-            </div>
+            {{include "../partials/page_title.html" map("title", t("admin.navigations.heading", "导航菜单"))}}
         </div>
         <div class="page-actions">
-            {* 两个写入口都是页级主行动，进 .page-actions（§2.2 硬规则）。
-               此前它们是两张常驻卡：「添加菜单项」表单占 119px、「从已有内容添加」占 156px
-               却只显示「页面（13）」「文章（20）」两行折叠按钮 —— 用户不点开不知道它是什么，
-               点开又挤掉半屏，且把菜单结构表推到 0.55 屏（实测）。
-               现在统一为两个抽屉：与「编辑」抽屉同一套 data-drawer-* 机制，零新 JS。 *}
             {{if canUpdate}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-nav-create"
-                    data-drawer-title="{{ t("admin.navigations.add_heading", "添加菜单项") }}">＋ {{ t("admin.navigations.add_heading", "添加菜单项") }}</button>
-            {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
-            <button type="button" class="btn" data-drawer-open="#tpl-nav-add-source"
-                    data-drawer-title="{{ t("admin.navigations.source_heading", "从已有内容添加") }}">{{ t("admin.navigations.source_heading", "从已有内容添加") }}</button>
-            {{end}}{{end}}
+            <a class="btn btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("admin.navigations.add_heading", "添加菜单项")}}</a>
             {{end}}
             <form class="page-context" method="get" action="/admin/navigations">
                 {{if len(.Projects) > 1}}
-                <label class="sr-only" for="nav-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+                <label class="sr-only" for="nav-project">{{t("admin.common.field.project", "站点工程")}}</label>
                 <select class="form-select" id="nav-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
                 {{end}}
-                <label class="sr-only" for="nav-kind">{{ t("admin.navigations.col.position", "导航位置") }}</label>
+                <label class="sr-only" for="nav-kind">{{t("admin.navigations.col.position", "导航位置")}}</label>
                 <select class="form-select" id="nav-kind" name="kind" onchange="this.form.submit()">
-                    <option value="header" {{if kind == "header"}}selected{{end}}>{{ t("admin.navigations.kind.header", "页眉导航（桌面）") }}</option>
-                    <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{ t("admin.navigations.kind.headerMobile", "页眉导航（移动端）") }}</option>
-                    <option value="footer" {{if kind == "footer"}}selected{{end}}>{{ t("admin.navigations.kind.footer", "页脚导航（桌面）") }}</option>
-                    <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{ t("admin.navigations.kind.footerMobile", "页脚导航（移动端）") }}</option>
+                    <option value="header" {{if kind == "header"}}selected{{end}}>{{t("admin.navigations.kind.header", "页眉导航（桌面）")}}</option>
+                    <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("admin.navigations.kind.headerMobile", "页眉导航（移动端）")}}</option>
+                    <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("admin.navigations.kind.footer", "页脚导航（桌面）")}}</option>
+                    <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("admin.navigations.kind.footerMobile", "页脚导航（移动端）")}}</option>
                 </select>
             </form>
         </div>
     </header>
 
-    {* 操作结论不再经 query 回带（PRG）：写动作由 shell.RenderJump 渲染整页提示，
-       列表页没有 Err / Done 数据键 —— 任何人手拼 ?err= 也塞不进提示条。 *}
-
-    {* ===== 添加菜单项（抽屉）=====
-       原为常驻卡（占 119px 正文高度），改抽屉后菜单结构表回到首屏 0.26 屏。
-       字段与 action 一个字符未改，只换承载形态。 *}
-    {{if canUpdate}}
-    <template id="tpl-nav-create">
-        {* 新建走 JSON API（前端直调 /api/navigation/create）：成功整页刷新回列表，
-           失败在原地点出并保住已填内容。表单只声明**事实**（端点 / 写模式 / 文案从哪来），
-           行为全在基座里 —— 模板不写内联 JS。
-           没有 method/action 是刻意的：禁用 JS 时提交按钮是 hidden 的（下方 noscript 说明原因），
-           不会退化成「GET 当前页」这种看起来像成功的空动作。 *}
-        <form data-write hx-post="/api/navigation/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="kind" value="{{kind}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-field">
-                <label class="form-label req" for="nav-new-title">{{ t("admin.navigations.field.title", "菜单文字") }}</label>
-                <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{ t("admin.navigations.title_placeholder", "菜单文字，如：关于我们") }}" required>
-            </div>
-            <div class="form-field">
-                <label class="form-label req" for="nav-new-path">{{ t("admin.navigations.field.path", "链接") }}</label>
-                <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{ t("admin.navigations.path_placeholder", "链接，如 /about") }}" required>
-            </div>
-            <div class="form-row">
-                <div class="form-field">
-                    <label class="form-label" for="nav-new-target">{{ t("admin.navigations.field.target", "打开方式") }}</label>
-                    <select id="nav-new-target" name="target" class="form-select">
-                        <option value="self">{{ t("admin.navigations.target.self", "当前窗口") }}</option>
-                        <option value="blank">{{ t("admin.navigations.target.blank", "新标签页") }}</option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="nav-new-parent">{{ t("admin.navigations.field.parent", "层级") }}</label>
-                    <select id="nav-new-parent" name="parentId" class="form-select">
-                        <option value="">{{ t("admin.navigations.parent.none", "作为顶级项") }}</option>
-                        {{range _, r := .ParentOptions}}
-                        <option value="{{r.ID}}">{{t("admin.navigations.parent.prefix", "放到「")}}{{r.Title}}{{t("admin.navigations.parent.suffix", "」下")}}</option>
-                        {{end}}
-                    </select>
-                </div>
-            </div>
-            <div class="action-row">
-                {* 无 JS 时新建不可用：写动作由浏览器直调接口完成，没有端到端兜底表单。
-                   按钮是 hidden（有 JS 时由 json_write.js 的 [data-requires-js] 放出来），
-                   这里说清原因，避免用户把「按钮不见了」读成权限问题。
-                   已知文本缺口（task-91 登记，**不在本卡 scope**）：词条
-                   admin.navigations.write.noJs 只点名「新建与删除」，而排序（上移 / 下移）现在
-                   同样需要 JS。改词条要动 public/schema/tables/sys_i18n.sql（另开卡），本卡只登记不改。 *}
-                <noscript><p class="form-hint">{{ t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。") }}</p></noscript>
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary" >{{ t("admin.navigations.add", "添加") }}</button>
-            </div>
-        </form>
-    </template>
-    {{end}}
-
-    {* ===== 从已有内容添加（抽屉）=====
-       原为常驻卡：折起来只显示「页面（13）」「文章（20）」两行按钮（用户看不出用途），
-       展开是 13~20 个复选框 + 提交按钮，把半屏挤掉。改抽屉后它成为与「添加菜单项」
-       并列的第二个入口，形态统一。
-
-       分组默认**全部展开**：用户点「从已有内容添加」时意图已经明确（就是要挑内容），
-       再要求他先点一次分组标题等于多一步；抽屉自带滚动，展开不会撑破布局。
-       实测此前默认收起时，进抽屉后 openDetails=0，用户看不到任何可勾选项。 *}
-    {{if canUpdate}}
-    {{if isset(.SourceGroups)}}
-    {{if len(.SourceGroups) > 0}}
-    <template id="tpl-nav-add-source">
-        {{range _, g := .SourceGroups}}
-        {* 分组标题：取词在模板，key 与 enums 的 Source* / 适配器给 contract 的同一批
-           （admin.navigations.source.*）。已知类型各带中文兜底 —— 本仓约定是每个调用点
-           自带中文（缺词条时看不出、不露 key、不露空串），`check-i18n-keys-seeded` 守
-           「key 有没有词条」这条另一个方向。
-           未知类型（将来新增的来源）走 contract 透传的 key、兜底成类型名：新类型不改模板
-           也能拿到已翻好的译文，而兜底值仍是「看得出是什么」而不是空白。 *}
-        {{sourceLabel := g.Type}}
-        {{if g.Type == "page"}}{{sourceLabel = t("admin.navigations.source.page", "页面")}}
-        {{else if g.Type == "article"}}{{sourceLabel = t("admin.navigations.source.article", "文章")}}
-        {{else if g.Type == "product"}}{{sourceLabel = t("admin.navigations.source.product", "产品")}}
-        {{else if g.Type == "category"}}{{sourceLabel = t("admin.navigations.source.category", "分类")}}
-        {{else}}{{sourceLabel = t(g.Title, g.Type)}}{{end}}
-        <details class="nav-source-group" open>
-            <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
-            {* 每组一个表单：写动作是 JSON API（前端直调 /api/navigation/create 的 action=addSource
-               档），基座的批量档按**本表单**收集已勾选项（name=ids），action/projectId/kind/sourceType
-               由 data-write-extra 显式点名带出 —— 基座不会替模板凭空生成字段（尤其那个 hidden
-               action，它就是分支判别键）。成功后就地显示摘要（不删行、不刷新，方便接着加另一组），
-               失败逐条列出原因，勾选状态与已填内容都保留。
-               提交按钮沿用「本组没有可加入项」的置灰判据，且**刻意不加** data-requires-js：
-               基座放行该属性时会一并摘掉 disabled，等于把这条判据抹掉。抽屉内容在 <template>
-               里、无 JS 时根本打不开，所以这里不需要切片 A 那种 noscript 兜底。 *}
-            <form id="nav-add-source-{{g.Type}}" method="post" data-write
-                  hx-post="/api/navigation/sources" hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="kind" value="{{kind}}">
-                <input type="hidden" name="sourceType" value="{{g.Type}}">
-                <div data-write-result></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                {{range _, it := g.Items}}
-                {* 显示 Title（人类可读标题）为主、URL 为辅 —— 不是 Label。
-                   Label 对页面来说是 DraftPath、对内容是 slug，与 URL 高度重合
-                   （页面候选的 Label 与 URL 同为路径），一起渲染就会每条显示两遍。
-                   Title 才是「勾进菜单后会成为什么菜单项文字」的答案；
-                   URL 是它的落点。两者都空时才退回 Label 兜底。 *}
-                <label class="nav-source-item">
-                    <input type="checkbox" name="ids" value="{{it.ID}}" {{if it.URL == ""}}disabled{{end}}>
-                    <span class="nav-source-title">{{it.Title}}</span>
-                    {{if it.URL == ""}}<em>{{t("admin.navigations.no_public_path", "（暂无公开路径，先发布后再添加）")}}</em>{{else}}<code>{{it.URL}}</code>{{end}}
-                </label>
-                {{end}}
-                <div class="action-row">
-                    <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                    {* 本组一个可加入项都没有时置灰：逐项的 disabled 只挡住单个复选框，按钮仍可点，
-                       而 33 个候选一个也勾不动时提交，用户收到的是「请至少勾选一项要加入菜单的内容」
-                       —— 那句提示在这个场景里是误导（他一个都勾不了）。判据由页面数据给出
-                       （navSourceGroup.Usable = 本组至少一个候选有公开路径）。 *}
-                    <button  data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled
-                            title="{{t("admin.navigations.add_to_menu_disabled", "本组没有可加入的内容：都还没有公开路径，先发布后再添加。")}}"{{end}}>{{t("admin.navigations.add_to_menu", "加入菜单")}}</button>
-                </div>
-            </form>
-        </details>
-        {{end}}
-    </template>
-    {{end}}
-    {{end}}
-    {{end}}
-
     <section class="card list-card">
-        {* 筛选栏（客户端过滤：输入即过滤行，不发请求、不刷新页面）。
-           「位置」维度已经由页头 .page-context 的 kind 下拉做了（那是服务端筛选：读 query、
-           回显 selected、进 navigation Service.ListReq.Kind），本栏补的是它没有的**关键词** ——
-           navigation 的 List 只有 projectID + kind 两个维度，没有关键词。
-           为什么走客户端：菜单项规模小、整表已在 DOM 里，输入即过滤比一次往返更快；
-           且不越界改 service（样板 menus.html）。匹配字段见每行的 data-filter-text。
-           没有 .filter-actions：即时过滤没有「提交」这一步。 *}
         <div class="filter-bar">
             <div class="filter-fields">
                 <div class="filter-field">
-                    <label for="nav-filter-keyword">{{ t("admin.navigations.filter_keyword", "关键词") }}</label>
+                    <label for="nav-filter-keyword">{{t("admin.navigations.filter_keyword", "关键词")}}</label>
                     <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input
-                           placeholder="{{ t("admin.navigations.filter_placeholder", "菜单项 / 链接 / 打开方式") }}" autocomplete="off">
+                           placeholder="{{t("admin.navigations.filter_placeholder", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
                 </div>
             </div>
         </div>
         <div class="list-toolbar">
-            <strong>{{ t("admin.navigations.structure_heading", "菜单结构") }}</strong>
+            <strong>{{t("admin.navigations.structure_heading", "菜单结构")}}</strong>
         </div>
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
-           「是不是筛选条件太窄」。空态落在 tbody 的整行里（本表勾选列无条件渲染，colspan 固定 6）。
-           批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的（HTML 不允许 form 嵌套，
-           所以上移/下移/删除的行内表单放表格外、按钮用 form="<id>" 关联）。
-           form 只包 .table-wrap 而不是整张 .list-card：.list-toolbar 必须保持
-           .list-card 的直接子元素（样式与脚本按此定位）。 *}
-        {* 批量删除的**事实**在这里：端点 / 批模式 / 五条结论文案。
-           语义（去重 / 上限 200 / 逐条失败不中断 / 子项一并删除）全在服务端同一个
-           /api/navigation/delete 里，页面这层只负责「勾选 → 提交 → 把结果说出来」。
-           结论词条与页面提示页时代同一批（admin.navigations.bulkResult.*，命名占位符）。 *}
+        <noscript><p class="form-hint">{{t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
         <form data-write hx-post="/api/navigation/delete-bulk" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
             {{if canDelete}}{{if len(.Rows) > 0}}
             {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
                 {{yield bulkBtn(label=t("admin.common.bulk.delete", "批量删除"), confirm=t("admin.navigations.bulk_delete_confirm", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
             {{yield bulkBarClose()}}
             {{end}}{{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("admin.navigations.structure_heading", "菜单结构") }}">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.navigations.structure_heading", "菜单结构")}}">
             <table class="data-table data-table-wide">
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("admin.common.bulk.selectAll", "全选") }}"></th><th>{{ t("admin.navigations.col.item", "菜单项") }}</th><th>{{ t("admin.navigations.col.link", "链接") }}</th><th>{{ t("admin.navigations.col.target", "打开方式") }}</th><th>{{ t("admin.navigations.col.sort", "排序") }}</th><th class="col-actions">{{ t("admin.navigations.col.actions", "操作") }}</th></tr>
+                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("admin.common.bulk.selectAll", "全选")}}"></th><th>{{t("admin.navigations.col.item", "菜单项")}}</th><th>{{t("admin.navigations.col.link", "链接")}}</th><th>{{t("admin.navigations.col.target", "打开方式")}}</th><th>{{t("admin.navigations.col.sort", "排序")}}</th><th class="col-actions">{{t("admin.navigations.col.actions", "操作")}}</th></tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 6 列（勾选 / 菜单项 / 链接 / 打开方式 / 排序 / 操作）。
-                   勾选列在本表无条件渲染，所以没有「±1」的第二种形态。 *}
                 <tr><td colspan="6" class="cell-wrap">
                     <div class="empty-state">
-                        <p class="empty-desc">{{ t("admin.navigations.empty", "这个位置还没有菜单项：用上面的表单添加，或在页面里给导航组件绑定这个位置。") }}</p>
+                        <p class="empty-title">{{ t("admin.navigations.empty", "这个位置还没有菜单项。") }}</p>
                     </div>
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}
-                {* 行数据只带事实（标题 / 链接 / 层级 / 打开方式取值）：打开方式的文案在这里取词。
-                   key 与「添加菜单项」抽屉的 target 下拉**同一批**（admin.navigations.target.*）——
-                   不共用会让同一项在行里与下拉里显示成两个词（不报错、也没有别的测试会红）。 *}
                 {{targetLabel := t("admin.navigations.target.self", "当前窗口")}}
                 {{if r.Target == "blank"}}{{targetLabel = t("admin.navigations.target.blank", "新标签页")}}{{end}}
-                {* data-filter-text = 这行的可筛文本（客户端筛选按它匹配）。
-                   行标题在编辑抽屉里才能改，这里先把「菜单项 / 链接 / 打开方式」三列纳入匹配范围。 *}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
                     <td class="col-check">
-                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("admin.common.bulk.selectRow", "选择该行") }}">
+                        <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}">
                     </td>
-                    {* 层级缩进：模板只把 Depth 放进 CSS 变量，间距由 theme.css 的 .tree-cell 算 ——
-                       模板与 Go 都不产出 px（改间距 / 换皮只动那一条 CSS）。 *}
-                    <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}" data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}"{{if menuFocus == r.ID}} data-drawer-auto="1"{{end}}>{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</button>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
+                    <td><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td><code>{{r.Path}}</code></td>
                     <td>{{targetLabel}}</td>
                     <td>
-                        {* 排序也走 JSON（POST /api/navigation/update，action=move）：无 JS 时按钮整体隐去。
-                           放行标记挂在外层 span 而不是按钮上：基座放出 [data-requires-js] 时会**一并摘掉
-                           disabled**（json_write.js 的 WBUI.register），而这里的 disabled 是「首项不可上移 /
-                           末项不可下移」的边界语义 —— 挂在按钮上会在放行那一步被清掉，边界项随即变成
-                           可点却点了没反应的空动作。 *}
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("admin.navigations.title_up", "上移")}}" aria-label="{{t("admin.navigations.title_up", "上移")}}">↑</button></span>
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("admin.navigations.title_down", "下移")}}" aria-label="{{t("admin.navigations.title_down", "下移")}}">↓</button></span>
                     </td>
                     <td class="col-actions">
                         {{if canUpdate}}
-                        <button type="button" class="btn btn-sm" data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}" data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+                        <a class="btn btn-sm" href="/admin/navigations/edit?id={{r.ID}}&amp;project={{selectedProject}}&amp;kind={{kind}}">{{t("admin.common.action.edit", "编辑")}}</a>
                         {{end}}
-                        {* 行内删除同样**没有无 JS 兜底**（写动作由浏览器直调接口完成）：按钮 hidden，
-                            由基座的 [data-requires-js] 在有 JS 时放出来。留着可见会让用户点一下
-                            得到一个「什么都没发生」的空动作 —— 那比看不见按钮更难判断。 *}
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("admin.navigations.action.delete", "删除")}}</button>
                     </td>
                 </tr>
@@ -315,22 +118,10 @@
             </table>
         </div>
         </form>
-
-        {* 客户端筛选无结果提示：admin.js 的 applyFilter 按 [data-filter-empty] 控制显隐
-           （契约是「有关键词且 0 行可见」才显形），把「被筛掉了」与「这个位置本来就没有菜单项」
-           分开 —— 两档的下一步动作不一样（清空关键词 vs 去添加菜单项）。
-           放在表格之后而不是 .table-scroll 里：滚动容器内会被滚走，提示也就看不见了。 *}
-        <p class="empty-desc" data-filter-empty hidden>{{ t("admin.navigations.filter_empty", "没有匹配的菜单项。换一个关键词，或清空关键词看全部。") }}</p>
+        <p class="form-hint" data-filter-empty hidden>{{ t("admin.navigations.filter_empty", "没有匹配的菜单项。") }}</p>
     </section>
 
-    {* 行内表单与编辑抽屉放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{range _, r := .Rows}}
-    {* 上移 / 下移走 JSON 声明（create 档）：single 档只发 {id}，带不出 action / dir / projectId；
-       create 档发全部具名字段、成功整页刷新（顺序变了，刷新正是要的效果），失败把原因写进同 host
-       的结果区、表单原位保留 —— 正好是「错误保留输入与焦点」。具名字段集必须与服务端白名单逐字
-       一致（action / projectId / id / dir）：kind 是页面的筛选上下文（服务端从导航项自己读），
-       多发一个键只会让严格白名单把整条请求拒掉；csrf 走 <meta name="csrf-token"> 请求头，不在表内。
-       表单刻意不带 method / action：留着 action，一旦无 JS 被提交就会打成一条已退役的页面 POST。 *}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <form id="nav-up-{{r.ID}}" class="hidden-form" data-write
@@ -350,8 +141,6 @@
             <input type="hidden" name="dir" value="down">
         </form>
     </div>
-    {* 行内删除走 JSON 单档（只发 id）：确认框由 data-confirm 承担，成功整页刷新
-       （列表的派生列由服务端重算，就地删行会同源不上）。 *}
     <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
           hx-post="/api/navigation/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" data-write-reload

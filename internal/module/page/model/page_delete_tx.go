@@ -45,25 +45,3 @@ func (m *Model) LockPagesByIDsTx(ctx context.Context, tx *gorm.DB, projectID str
 		Find(&list).Error
 	return list, err
 }
-
-// PageExistsTx 在调用方事务内确认页面仍存活且属于该工程。
-//
-// 引用写入方（内容模板、自动发布实例等）在与删除方同一把工程内容写锁下调用本方法，
-// 才能挡住「删除先提交、写入方随后写入悬空引用」。它只读页面存在性，
-// 不带出文档，避免把页面内容拖进别人的写事务。
-func (m *Model) PageExistsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string) (bool, error) {
-	if tx == nil {
-		return false, errors.New("page: 页面存在性复核必须在调用方事务内")
-	}
-	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(pageID) == "" {
-		return false, ErrProjectRequired
-	}
-	var count int64
-	err := tx.WithContext(ctx).Model(&PageEntity{}).
-		Where("id = ? AND project_id = ? AND deleted_at IS NULL", pageID, projectID).
-		Count(&count).Error
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
-}

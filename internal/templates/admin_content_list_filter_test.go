@@ -238,7 +238,6 @@ func TestContentListFilterI18nKeysSeeded(t *testing.T) {
 		"admin.pages.filter_submit",
 		"admin.pages.filter_reset",
 		"admin.pages.empty_project_title",
-		"admin.pages.empty_project_desc",
 		"admin.blocks.filter_keyword",
 		"admin.blocks.filter_placeholder",
 		"admin.blocks.filter_empty",

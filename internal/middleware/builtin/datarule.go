@@ -3,7 +3,6 @@ package builtin
 import (
 	"context"
 	"strconv"
-	"sync/atomic"
 
 	"go_wp/pkg/auth"
 	"go_wp/pkg/casbin"
@@ -12,27 +11,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
-
-type DataRuleDeptResolver func(deptID uint64) []uint64
-
-var dataRuleSubtreeResolver atomic.Pointer[DataRuleDeptResolver]
-
-func SetDataRuleDeptResolver(subtrees DataRuleDeptResolver) {
-	if subtrees != nil {
-		dataRuleSubtreeResolver.Store(&subtrees)
-	}
-}
-
-func resolveDeptIDs(slot *atomic.Pointer[DataRuleDeptResolver], deptID uint64) []uint64 {
-	if deptID == 0 {
-		return nil
-	}
-	resolver := slot.Load()
-	if resolver == nil {
-		return nil
-	}
-	return (*resolver)(deptID)
-}
 
 func DataRuleContextMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -60,11 +38,9 @@ func DataRuleContextMiddleware() gin.HandlerFunc {
 		}
 
 		uc := &datarule.UserContext{
-			UserID:         userID,
-			DeptID:         session.DeptID,
-			IsAdmin:        session.IsAdmin,
-			Roles:          roleCodes,
-			DeptSubtreeIDs: resolveDeptIDs(&dataRuleSubtreeResolver, session.DeptID),
+			UserID:  userID,
+			IsAdmin: session.IsAdmin,
+			Roles:   roleCodes,
 		}
 
 		ctx := context.WithValue(c.Request.Context(), datarule.UserContextKey{}, uc)

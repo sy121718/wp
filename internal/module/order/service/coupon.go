@@ -159,6 +159,7 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 	f := ordermodel.CouponFilter{
 		ProjectID: req.ProjectID,
 		Keyword:   req.Keyword,
+		IDs:       req.IDs,
 		Offset:    req.Offset,
 		Limit:     req.Limit,
 	}

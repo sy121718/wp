@@ -17,7 +17,6 @@ var inlineScriptAllowance = map[string]struct {
 	"admin/login.html":  {2, "同上一条（登录页不 extends layout，自己带一份）；第二处是验证码图片的刷新逻辑，只操作本页一个 img 与一个按钮"},
 	"admin/project/theme_settings.html": {1, "把同页内嵌的 ThemeSettings JSON 按提交点分键回显到各表单字段：数据就在本页，" +
 		"拆成外链要先约定取数方式，反而多一层"},
-	"admin/page/page_redirects.html": {1, "6 行：给新增重定向行做编号占位（DOMContentLoaded 一次），无网络、无业务口径"},
 }
 
 var (

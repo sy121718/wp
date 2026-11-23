@@ -11,6 +11,7 @@ import (
 	mailmcp "go_wp/internal/module/mail/inbound/mcp"
 	mailtasks "go_wp/internal/module/mail/inbound/tasks"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/mcp"
 	mw "go_wp/pkg/middleware"
@@ -125,8 +126,16 @@ type MailConfig struct {
 type MailModule struct {
 	Service *mailservice.Service
 
-	secret string
-	tasks  []lifecycle.BackgroundTask
+	secret      string
+	tasks       []lifecycle.BackgroundTask
+	assignables assignment.Directory
+}
+
+// SetAssignables 注入分配候选读口；组合根在 Setup 前调用。
+func (m *MailModule) SetAssignables(dir assignment.Directory) {
+	if m != nil {
+		m.assignables = dir
+	}
 }
 
 // NewMailModule 构造 mail 服务。
@@ -146,7 +155,7 @@ func (m *MailModule) Setup(p *platform.Platform) {
 	}
 	setupMailRoutes(p.API, m.Service)
 	setupMailTrackingRoutes(p.Router, m.Service)
-	setupMailPages(p.AdminPages, m.Service)
+	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, p.DB)
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools); err != nil {
 			panic("mail 工具注册失败: " + err.Error())
@@ -167,14 +176,29 @@ func setupMailTrackingRoutes(router *gin.Engine, svc mailcontract.TrackingServic
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
 func setupMailPages(pages *gin.RouterGroup, svc mailcontract.MailService) {
+	setupMailPagesWithDeps(pages, svc, nil, nil)
+}
+
+func setupMailPagesWithDeps(pages *gin.RouterGroup, svc mailcontract.MailService,
+	assignables assignment.Directory, db *gorm.DB) {
 	if pages == nil || svc == nil {
 		return
 	}
 	mailPage := NewMailPageHandle(svc)
+	if db != nil {
+		mailPage.assignments = assignment.NewStore(db)
+	}
+	mailPage.assignables = assignables
 
 	pages.GET("/mail",
 		mw.PageAuthz("/api/mail/account/list"),
 		mailPage.MailPage)
+	pages.GET("/mail/accounts/new",
+		mw.PageAuthzAs("/api/mail/account/save", "POST"),
+		mailPage.MailAccountNewPage)
+	pages.GET("/mail/accounts/edit",
+		mw.PageAuthzAs("/api/mail/account/save", "POST"),
+		mailPage.MailAccountEditPage)
 	pages.POST("/mail/account/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave)
 	pages.POST("/mail/account/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountDelete)
 	pages.POST("/mail/account/default", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/account/default"), mailPage.MailAccountDefault)
@@ -196,6 +220,11 @@ func setupMailPages(pages *gin.RouterGroup, svc mailcontract.MailService) {
 	pages.GET("/mail/contacts",
 		mw.PageAuthz("/api/mail/contact/list"),
 		mailPage.MailContactsPage)
+
+	pages.GET("/mail/contacts/new", mw.PageAuthzAs("/api/mail/contact/save", "POST"), mailPage.MailContactNewPage)
+	pages.GET("/mail/contacts/edit", mw.PageAuthzAs("/api/mail/contact/save", "POST"), mailPage.MailContactEditPage)
+	pages.GET("/mail/contacts/import", mw.PageAuthzAs("/api/mail/contact/import", "POST"), mailPage.MailContactImportPage)
+
 	pages.POST("/mail/contact/import", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/import"), mailPage.MailContactImport)
 	pages.POST("/mail/contact/status", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactStatus)
 	pages.POST("/mail/contacts/bulk-status", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactsBulkStatus)
@@ -203,6 +232,18 @@ func setupMailPages(pages *gin.RouterGroup, svc mailcontract.MailService) {
 	pages.GET("/mail/campaigns",
 		mw.PageAuthz("/api/mail/campaign/list"),
 		mailPage.MailCampaignsPage)
+	pages.GET("/mail/campaigns/new",
+		mw.PageAuthzAs("/api/mail/campaign/save", "POST"),
+		mailPage.MailCampaignNewPage)
+	pages.GET("/my/mail-campaigns",
+		mw.PageAuthz("/admin/my/mail-campaigns"),
+		mailPage.MyMailCampaignsPage)
+	pages.GET("/mail-campaigns/assign-form",
+		builtin.CasbinMiddlewareForPathAs("/admin/mail-campaigns/assign", "POST"),
+		mailPage.MailCampaignAssignForm)
+	pages.POST("/mail-campaigns/assign",
+		builtin.CasbinMiddlewareForPath("/admin/mail-campaigns/assign"),
+		pageview.HTMLFragment, mailPage.MailCampaignAssignSave)
 	pages.POST("/mail/campaign/save", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/save"), mailPage.MailCampaignSave)
 	pages.POST("/mail/campaign/start", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignStart)
 	pages.POST("/mail/campaign/delete", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignDelete)

@@ -81,11 +81,11 @@ func (s *aiSessionsRenderStub) SessionFilterOptions(context.Context) (aidto.Sess
 	return aidto.SessionFilterOptions{Providers: []string{}, Models: []string{}, Creators: []int64{}}, nil
 }
 
-func (s *aiSessionsRenderStub) GetSession(context.Context, int64) (*aidto.SessionDetail, error) {
+func (s *aiSessionsRenderStub) GetSession(context.Context, int64, int64) (*aidto.SessionDetail, error) {
 	return nil, errors.New("aiSessionsRenderStub: 用例不加载详情")
 }
 
-func (s *aiSessionsRenderStub) ListEvents(context.Context, int64, int, int) ([]aidto.SessionEventItem, int64, error) {
+func (s *aiSessionsRenderStub) ListEvents(context.Context, int64, int, int, int64) ([]aidto.SessionEventItem, int64, error) {
 	return nil, 0, errors.New("aiSessionsRenderStub: 用例不加载事件")
 }
 
@@ -93,15 +93,15 @@ func (s *aiSessionsRenderStub) AppendEvent(context.Context, aidto.AppendEventReq
 	return nil, errors.New("aiSessionsRenderStub: 用例不写事件")
 }
 
-func (s *aiSessionsRenderStub) RenameSession(context.Context, aidto.RenameSessionReq) (*aidto.Session, error) {
+func (s *aiSessionsRenderStub) RenameSession(context.Context, aidto.RenameSessionReq, int64) (*aidto.Session, error) {
 	return nil, errors.New("aiSessionsRenderStub: 用例不改名")
 }
 
-func (s *aiSessionsRenderStub) Fold(context.Context, aidto.FoldReq) (*aidto.FoldResult, error) {
+func (s *aiSessionsRenderStub) Fold(context.Context, aidto.FoldReq, int64) (*aidto.FoldResult, error) {
 	return nil, errors.New("aiSessionsRenderStub: 用例不折叠")
 }
 
-func (s *aiSessionsRenderStub) FoldPlan(context.Context, aidto.FoldPlanReq) (*aidto.FoldPlanResult, error) {
+func (s *aiSessionsRenderStub) FoldPlan(context.Context, aidto.FoldPlanReq, int64) (*aidto.FoldPlanResult, error) {
 	return nil, errors.New("aiSessionsRenderStub: 用例不算折叠方案")
 }
 
@@ -197,6 +197,7 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 	handle := NewSessionPageHandle(svc, providers)
 
 	router.GET("/admin/ai/sessions", handle.SessionsPage)
+	router.GET("/admin/ai/providers", handle.ProvidersPage)
 	return router, httptest.NewRecorder()
 }
 
@@ -226,7 +227,7 @@ func requestAISessionsPageWithProviders(t *testing.T, svc sessionServicePort, pr
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	router, rec := newAISessionsPageTestRouterWithButtons(t, svc, providers, aiSessionsRenderDefaultButtons)
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/providers", nil))
 	return rec
 }
 
@@ -317,7 +318,7 @@ func TestAISessionsPageSuccessEmptyRendersList(t *testing.T) {
 	if cc := rec.Header().Get("Cache-Control"); strings.Contains(cc, "no-store") {
 		t.Errorf("成功页不该带 no-store，得到 %q", cc)
 	}
-	for _, want := range []string{`class="tabs ai-tabs"`, "还没有任何会话。"} {
+	for _, want := range []string{"还没有任何会话。"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("空态页应含 %q", want)
 		}
@@ -345,7 +346,7 @@ func TestAISessionsPageSuccessWithRowRendersRow(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("有数据应是 200，实际 %d：%s", rec.Code, body)
 	}
-	for _, want := range []string{"会话渲染样例", `class="tabs ai-tabs"`} {
+	for _, want := range []string{"会话渲染样例"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("列表页应含 %q", want)
 		}
@@ -417,7 +418,7 @@ func TestAISessionsPageProviderModelsButtonsGateTheirControls(t *testing.T) {
 		"ai.provider_models_save": true, "ai.provider_models_candidates": true,
 	}
 	router, rec := newAISessionsPageTestRouterWithButtons(t, &aiSessionsRenderStub{}, providers, buttons)
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/providers", nil))
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK {
 		t.Fatalf("应是 200，实际 %d：%s", rec.Code, body)

@@ -266,7 +266,7 @@ func TestNavigationAddSourceTemplateContract(t *testing.T) {
 	if strings.Contains(page, "func (h *navigationPageHandle) NavigationAddSource") {
 		t.Fatalf("NavigationAddSource 页面 handler 应已退役")
 	}
-	tpl := readFile("../../../../templates/admin/navigation/navigations.html")
+	tpl := readFile("../../../../templates/admin/navigation/navigation_new.html")
 	for _, want := range []string{
 		`hx-post="/api/navigation/sources"`,
 		`name="sourceType"`,

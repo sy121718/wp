@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/middleware/adminctx"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
@@ -122,7 +123,7 @@ func orderMustReadBody(t *testing.T, res *http.Response) string {
 }
 
 // orderChainEngine 装配真实页面与写端点：页面走生产渲染器，写端点声明 HTML 片段。
-func orderChainEngine(t *testing.T, listPage gin.HandlerFunc, routes func(e *gin.Engine, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
+func orderChainEngine(t *testing.T, listPage, detailPage, actionPage gin.HandlerFunc, routes func(e *gin.Engine, h *orderhttp.Handle), h *orderhttp.Handle) (*httptest.Server, func()) {
 	t.Helper()
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
@@ -133,7 +134,13 @@ func orderChainEngine(t *testing.T, listPage gin.HandlerFunc, routes func(e *gin
 			e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 			e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			e.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+			e.Use(func(c *gin.Context) {
+				c.Set(adminctx.ButtonsKey, map[string]bool{"order.status": true, "order.cancel": true, "order.refund": true, "order.note": true})
+				c.Next()
+			})
 			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), listPage)
+			e.GET("/admin/orders/detail", pageview.Slot(orderhttp.OrderDetailPageTemplate, pageview.RenderPage), detailPage)
+			e.GET("/admin/orders/action", pageview.Slot(orderhttp.OrderActionPageTemplate, pageview.RenderPage), actionPage)
 			routes(e, h)
 		},
 	})
@@ -168,13 +175,13 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 
 	h := orderhttp.NewHandle(f.orders)
 	listPage := orderhttp.NewOrderPageHandle(f.orders, projects, nil)
-	server, stop := orderChainEngine(t, listPage.OrdersPage, func(e *gin.Engine, h *orderhttp.Handle) {
+	server, stop := orderChainEngine(t, listPage.OrdersPage, listPage.OrderDetailPage, listPage.OrderActionPage, func(e *gin.Engine, h *orderhttp.Handle) {
 		e.POST("/api/order/status", pageview.HTMLFragment, h.ChangeStatus)
 		e.POST("/api/order/cancel", pageview.HTMLFragment, h.CancelOrder)
 	}, h)
 	defer stop()
 
-	res, err := http.Get(fmt.Sprintf("%s/admin/orders?project=%s&orderId=%d", server.URL, f.projectID, detail))
+	res, err := http.Get(fmt.Sprintf("%s/admin/orders?project=%s", server.URL, f.projectID))
 	if err != nil {
 		t.Fatalf("取列表页失败: %v", err)
 	}
@@ -210,8 +217,16 @@ func TestOrderWriteChainFromRenderedPage(t *testing.T) {
 		}
 	}
 
-	// ② 详情表单：orderId 是数字字面量，控制器按 uint64 绑定。
-	detailBlock := orderDetailStatusForm(t, html)
+	// ② 详情动作：详情页只读，流转表单在独立动作页。
+	actionRes, aerr := http.Get(fmt.Sprintf("%s/admin/orders/action?project=%s&orderId=%d&action=status", server.URL, f.projectID, detail))
+	if aerr != nil {
+		t.Fatalf("取动作页失败: %v", aerr)
+	}
+	htmlAction := orderMustReadBody(t, actionRes)
+	if actionRes.StatusCode != http.StatusOK {
+		t.Fatalf("动作页应 200，实际 %d", actionRes.StatusCode)
+	}
+	detailBlock := orderDetailStatusForm(t, htmlAction)
 	detailReq := orderFormHiddenFields(detailBlock)
 	detailValues := orderSelectOptionValues(t, detailBlock, "toStatus")
 	if detailValues[0] != targetStatus {

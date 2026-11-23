@@ -201,8 +201,8 @@ func TestPagesListEmptyStateDistinguishesFiltered(t *testing.T) {
 		if !strings.Contains(body, "这个站点工程还没有页面") {
 			t.Error("指定工程后没有页面，应给「这个站点工程还没有页面」这一档")
 		}
-		if !strings.Contains(body, "切换上方") {
-			t.Error("该档必须给出下一步动作（换工程 / 就地新建），只说「没有」等于把用户留在这里")
+		if !strings.Contains(body, "重置") {
+			t.Error("该档必须给出清掉工程筛选的下一步动作")
 		}
 
 		if !strings.Contains(body, "<thead") || !strings.Contains(body, `colspan="7"`) {
@@ -217,8 +217,8 @@ func TestPagesListEmptyStateDistinguishesFiltered(t *testing.T) {
 		h, _, _ := newFilterPagesHandle(t, twoProjects())
 		body := renderPagesList(t, h, "").Body.String()
 
-		if !strings.Contains(body, "还没有页面，先用上方表单创建一个") {
-			t.Error("未筛选时的空态文案被改掉了：这不是本批要动的东西（两档的第一档保持原样）")
+		if !strings.Contains(body, "还没有页面") {
+			t.Error("未筛选时的空态文案丢了")
 		}
 		if strings.Contains(body, "这个站点工程还没有页面") {
 			t.Error("没筛过的空态显示了「这个工程还没有页面」：用户会去换一个本来就没有问题的工程")

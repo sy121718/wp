@@ -93,7 +93,7 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListCampaigns(ctx, req.Status, (page-1)*size, size)
+	list, total, err := s.m.ListCampaigns(ctx, req.Status, req.IDs, (page-1)*size, size)
 	if err != nil {
 		return nil, err
 	}

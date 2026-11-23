@@ -1,62 +1,40 @@
-{* admin/inventory_reasons.html — 变动原因字典（从库存管理页拆出，2026-09 设计评审第三轮）
-   它是「库存变动的取值范围」的定义处（内置原因不可改、自定义原因偶尔新增），
-   属于配置而不是日常操作 —— 原先与库存流水挤在同一页靠折叠收纳，现独立成页。 *}
+{* admin/inventory/inventory_reasons.html — 变动原因字典列表；新建 / 编辑在独立路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
-{* 装载失败槽（AGENTS.md §整页 GET 的失败出口）：只在「这一页没读到」
-   那条路径上有值（Go 侧零值数据 + 500 + Cache-Control: no-store），正常渲染一律为空串。 *}
 {{loadError := .["LoadError"]}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.inventory.reasons.title", "变动原因字典") }}</h1>
-                <span class="help">
-                    <button type="button" class="help-btn" aria-label="{{ t("admin.inventory.help.label", "查看说明") }}" aria-expanded="false">?</button>
-                    <span class="help-pop" role="tooltip">{{ t("admin.inventory.reasons.hintLead", "内置原因（采购入库 / 销售出库 / 盘点调整……）全工程可见、不可修改；自定义原因在工程内建立，") }}<code>code</code>{{ t("admin.inventory.reasons.hintTail", "只允许小写字母、数字与下划线。原因方向必须与变动方向一致，停用后不再能被新变动引用（历史流水保留 code 快照）。") }}</span>
-                </span>
-            </div>
-        </div>
-        <div class="page-actions">
-            {{if isset(.Buttons["inventory.reason_create"])}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-reason-create" data-drawer-title="{{ t("admin.inventory.reasons.create", "新建自定义原因") }}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</button>
-            {{end}}
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/inventory/reasons">
-                <label class="sr-only" for="rs-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
-                <select class="form-select" id="rs-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
         <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
-        <p class="hint">{{ t("admin.common.list.loadFailedDesc", "页顶的提示说明了原因；稍后重试即可，也可以先切到别的菜单。") }}</p>
     </section>
     {{else}}
 
-    {* 写动作的结论不在本页回显：它由 shell.RenderJump 渲染成提示页（见 inventory_jump.go），
-       结论走响应体、不再经 ?err= / ?ok= / ?done= 回列表页。 *}
-
     <section class="card list-card">
-        {* 列表标题行用 .card-header + .card-title，不借 .filter-bar（审计 02-O §38 / §40）。
-           原先写的是 .fold-title —— 那个类只在 .section-fold > summary 里有效，放在列表卡里是
-           零样式（theme.css §13 的注释），「变动原因（N）」看上去和普通正文一样。 *}
-        <div class="card-header">
-            <span class="card-title">{{if len(.Reasons) > 0}}{{ t("admin.inventory.reasons.titleLead", "变动原因字典（") }}{{len(.Reasons)}}{{ t("admin.inventory.reasons.titleTail", "）") }}{{else}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}</span>
-        </div>
-        {* 空数据仍保留表头；空态横跨勾选、六个数据列和操作列。 *}
+        <header class="card-header list-card-head">
+            <h2 class="card-title">{{if len(.Reasons) > 0}}{{ t("admin.inventory.reasons.titleLead", "变动原因字典（") }}{{len(.Reasons)}}{{ t("admin.inventory.reasons.titleTail", "）") }}{{else}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}</h2>
+            <div class="list-card-actions">
+                {{if isset(.Buttons["inventory.reason_create"])}}
+                <a class="btn btn-sm btn-primary" href="/admin/inventory/reasons/new?project={{selectedProject}}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</a>
+                {{end}}
+                {{if len(.Projects) > 1}}
+                <form class="page-context form-inline" method="get" action="/admin/inventory/reasons">
+                    <label class="sr-only" for="rs-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+                    <select class="form-select" id="rs-project" name="project" onchange="this.form.submit()">
+                        {{range _, p := .Projects}}
+                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </form>
+                {{end}}
+                {{yield listCardTools()}}
+            </div>
+        </header>
         <form data-write method="post" action="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if isset(.Buttons["inventory.reason_update"])}}{{if len(.Reasons) > 0}}
@@ -72,10 +50,9 @@
             <tr><td colspan="8" class="cell-wrap">
                 <div class="empty-state">
                     <p class="empty-title">{{ t("admin.inventory.reasons.emptyHeading", "还没有变动原因") }}</p>
-                    <p class="empty-desc">{{ t("admin.inventory.reasons.empty", "这个工程还没有任何变动原因。") }}</p>
                     {{if isset(.Buttons["inventory.reason_create"])}}
                     <div class="empty-actions">
-                        <button type="button" class="btn btn-primary" data-drawer-open="#tpl-reason-create" data-drawer-title="{{ t("admin.inventory.reasons.create", "新建自定义原因") }}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</button>
+                        <a class="btn btn-primary" href="/admin/inventory/reasons/new?project={{selectedProject}}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</a>
                     </div>
                     {{end}}
                 </div>
@@ -92,7 +69,7 @@
                 <td>{{r.Sort}}</td>
                 <td class="col-actions" data-label="{{ t("admin.common.col.actions", "操作") }}">
                     {{if isset(.Buttons["inventory.reason_update"])}}
-                    <button type="button" class="btn btn-sm" data-drawer-open="#tpl-reason-edit-{{r.ID}}" data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+                    <a class="btn btn-sm" href="/admin/inventory/reasons/edit?project={{selectedProject}}&amp;id={{r.ID}}">{{ t("admin.common.action.edit", "编辑") }}</a>
                     {{if r.Status == "active"}}
                     <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">{{ t("admin.inventory.reasons.disable", "停用") }}</button>
                     {{else}}
@@ -107,63 +84,15 @@
         </table>
         </div>
         </form>
-    </section>
-
-    {{if isset(.Buttons["inventory.reason_update"])}}
-    {{range _, r := .Reasons}}
-    <form data-write id="reason-status-{{r.ID}}" method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="status" value="{{if r.Status == "active"}}disabled{{else}}active{{end}}">
-    </form>
-    <template id="tpl-reason-edit-{{r.ID}}">
-        <div data-inventory-reason-host>
-            <form data-write method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" class="form-stack" hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-                <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}"><input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="builtin" value="{{if r.IsBuiltin}}1{{else}}0{{end}}">
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                {{if !r.IsBuiltin}}<div class="form-group"><label class="form-label req">{{ t("admin.inventory.reasons.labelName", "原因名称") }}</label><input type="text" class="form-input" name="name" value="{{ t(r.Name, "") }}" required></div>{{end}}
-                <div class="form-group"><label class="form-label">{{ t("admin.inventory.ph.sort", "排序") }}</label><input type="number" class="form-input" name="sort" value="{{r.Sort}}" step="1"></div>
-                <div class="action-row"><button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button><button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.common.action.save", "保存") }}</button></div>
-            </form>
-        </div>
-    </template>
-    {{end}}
-    {{end}}
-
-    {{if isset(.Buttons["inventory.reason_create"])}}
-    <template id="tpl-reason-create">
-        <div data-inventory-reason-host>
-        <form data-write method="post" action="/admin/inventory/reason/create?{{ .ListQuery }}" class="form-stack" hx-post="/admin/inventory/reason/create?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory.reasons.labelCode", "原因 code") }}</label>
-                <input type="text" class="form-input" name="code" placeholder="{{ t("admin.inventory.reasons.phCode", "如 vip_gift_out") }}" required autocomplete="off">
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory.reasons.labelName", "原因名称") }}</label>
-                <input type="text" class="form-input" name="name" placeholder="{{ t("admin.inventory.reasons.phName", "如 会员赠品出库") }}" required>
-            </div>
-            <div class="form-group">
-                <label class="form-label req">{{ t("admin.inventory.moves.col.direction", "方向") }}</label>
-                <select class="form-select" name="direction" required>
-                    {{range _, d := .Directions}}
-                    <option value="{{d.Value}}">{{if d.Value == "in"}}{{ t("admin.inventory.direction.in", "入库")}}{{else if d.Value == "out"}}{{ t("admin.inventory.direction.out", "出库")}}{{else if d.Value == "adjust"}}{{ t("admin.inventory.direction.adjust", "调整")}}{{else}}{{d.Value}}{{end}}</option>
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">{{ t("admin.inventory.ph.sort", "排序") }}</label>
-                <input type="number" class="form-input" name="sort" value="0" inputmode="numeric" step="1">
-            </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("admin.common.action.cancel", "取消") }}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("admin.inventory.reasons.create", "新建自定义原因") }}</button>
-            </div>
+        {{if isset(.Buttons["inventory.reason_update"])}}
+        {{range _, r := .Reasons}}
+        <form data-write id="reason-status-{{r.ID}}" method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="status" value="{{if r.Status == "active"}}disabled{{else}}active{{end}}">
         </form>
-        </div>
-    </template>
-    {{end}}
+        {{end}}
+        {{end}}
+    </section>
 </div>
 {{end}}
 {{end}}

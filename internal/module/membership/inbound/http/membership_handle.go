@@ -145,7 +145,6 @@ func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 	}
 
 	rows := []membershipdto.MembershipTierRow{}
-	var edit *membershipdto.MembershipTierEdit
 	if !loadFailed && selected != "" {
 		list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
 		if lerr != nil {
@@ -156,24 +155,116 @@ func (h *membershipPageHandle) MembershipPage(c *gin.Context) {
 			for _, tier := range list {
 				rows = append(rows, membershipTierRowOf(tier))
 			}
-
-			edit = membershipTierEditOf(list, formInt64(query.Edit, 0))
 		}
 	}
 
 	pageview.RenderPage(c, MembershipTiersPageTemplate, &membershipdto.MembershipTiersPageResp{
 		Title:                 membershipenums.PageTiersTitle,
-		Menu:                  "membership",
 		Projects:              projects,
 		SelectedProject:       selected,
 		Tiers:                 rows,
 		HasTiers:              len(rows) > 0,
-		Edit:                  edit,
 		KindFreeShippingValue: membershipenums.KindFreeShipping,
 		KindDiscountValue:     membershipenums.KindDiscount,
 		ListQuery:             membershipListQuery(map[string]string{"project": selected}),
 		LoadErr:               loadErrText,
 		LoadFailed:            loadFailed,
+	})
+}
+
+// MembershipTierEditPageTemplate 是会员等级编辑独立页模板。
+const MembershipTierEditPageTemplate = "admin/membership/membership_tier_edit.html"
+
+// MembershipTierFormPageTemplate 是会员等级新建页模板。
+const MembershipTierFormPageTemplate = "admin/membership/membership_tier_form.html"
+
+const membershipFormWriteResultTemplate = "admin/partials/form_write_result.html"
+
+// MembershipTierNewPage 渲染会员等级新建页：工程上下文来自列表筛选。
+func (h *membershipPageHandle) MembershipTierNewPage(c *gin.Context) {
+	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, membershipErrScene)
+		return
+	}
+	projects, err := h.listProjects(c.Request.Context())
+	if err != nil {
+		pageview.FailScene(c, membershipErrScene, err)
+		return
+	}
+	selected := h.pickProject(query.Project, projects)
+	if selected == "" {
+		c.Redirect(http.StatusFound, "/admin/membership")
+		return
+	}
+	pageview.RenderPage(c, MembershipTierFormPageTemplate, &membershipdto.MembershipTierFormPageResp{
+		Title:                 membershipenums.PageTiersTitle,
+		SelectedProject:       selected,
+		KindFreeShippingValue: membershipenums.KindFreeShipping,
+		KindDiscountValue:     membershipenums.KindDiscount,
+		CancelHref:            "/admin/membership?project=" + selected,
+	})
+}
+
+// MembershipTierCreatePage 是会员等级新建页的写入口。
+func (h *membershipPageHandle) MembershipTierCreatePage(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	form, err := binding.ParseForm[membershipdto.TierFormReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, membershipErrScene, membershipenums.Err(membershipenums.ErrInvalidParam))
+		return
+	}
+	req, err := form.CreateReq()
+	if err != nil {
+		membershipFail(c, err)
+		return
+	}
+	if _, err := h.svc.CreateTier(c.Request.Context(), req); err != nil {
+		membershipFail(c, err)
+		return
+	}
+	pageview.RenderFragment(c, membershipFormWriteResultTemplate, &pageview.FormWriteResultView{
+		Next: "membership", Project: req.ProjectID,
+	})
+}
+
+// MembershipTierEditPage 渲染单个等级的编辑页。
+func (h *membershipPageHandle) MembershipTierEditPage(c *gin.Context) {
+	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, membershipErrScene)
+		return
+	}
+	ctx := c.Request.Context()
+	projects, loadErr := h.listProjects(ctx)
+	if loadErr != nil {
+		pageview.FailScene(c, membershipErrScene, loadErr)
+		return
+	}
+	selected := h.pickProject(query.Project, projects)
+	tierID := formInt64(query.Edit, 0)
+	if selected == "" || tierID <= 0 {
+		pageview.FailParam(c, membershipErrScene)
+		return
+	}
+	list, lerr := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
+	if lerr != nil {
+		pageview.FailScene(c, membershipErrScene, lerr)
+		return
+	}
+	tier := membershipTierEditOf(list, tierID)
+	if tier == nil {
+		pageview.FailStatus(c, http.StatusNotFound, membershipErrScene,
+			membershipenums.Err(membershipenums.ErrNotFound))
+		return
+	}
+	pageview.RenderPage(c, MembershipTierEditPageTemplate, &membershipdto.MembershipTierEditPageResp{
+		Title:                 membershipenums.PageTiersTitle,
+		SelectedProject:       selected,
+		Tier:                  tier,
+		KindFreeShippingValue: membershipenums.KindFreeShipping,
+		KindDiscountValue:     membershipenums.KindDiscount,
+		ListHref:              "/admin/membership?" + membershipListQuery(map[string]string{"project": selected}),
 	})
 }
 
@@ -258,7 +349,6 @@ func (h *membershipPageHandle) MembershipAssignmentsPage(c *gin.Context) {
 
 	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, &membershipdto.MembershipAssignmentsPageResp{
 		Title:           membershipenums.PageAssignmentsTitle,
-		Menu:            "membership-assignments",
 		Projects:        projects,
 		SelectedProject: selected,
 		TierOptions:     tierOptions,

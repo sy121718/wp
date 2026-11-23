@@ -119,6 +119,10 @@ type OrderListResp struct {
 	List  []*OrderResp `json:"list"`
 	Total int64        `json:"total"`
 
+	// From / To 是生效后的下单日区间（含首尾）；空串表示没有时间筛选。
+	From string `json:"from"`
+	To   string `json:"to"`
+
 	Counts            map[string]int64 `json:"counts"`
 	FulfillmentCounts map[string]int64 `json:"fulfillmentCounts"`
 }

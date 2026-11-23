@@ -85,6 +85,19 @@ func tiersPageFixture(over map[string]any) map[string]any {
 	return data
 }
 
+func tierEditFixture(over map[string]any) map[string]any {
+	data := map[string]any{
+		"title": "admin.membership.title", "menu": "membership",
+		"SelectedProject":       "p-1",
+		"KindFreeShippingValue": "free_shipping", "KindDiscountValue": "discount",
+		"ListHref": "/admin/membership?project=p-1",
+	}
+	for k, v := range over {
+		data[k] = v
+	}
+	return data
+}
+
 func TestMembershipTiersPageRenders(t *testing.T) {
 	body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(nil))
 	for _, want := range []string{
@@ -96,7 +109,7 @@ func TestMembershipTiersPageRenders(t *testing.T) {
 
 		"免运费", "5%",
 
-		"tpl-tier-create",
+		`href="/admin/membership/tiers/new?project=p-1"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("渲染结果缺少 %q", want)
@@ -120,8 +133,8 @@ func TestMembershipTiersPageConvertsCentsInTemplate(t *testing.T) {
 }
 
 func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Edit": &membershipdto.MembershipTierEdit{
+	body := renderMembershipPage(t, "admin/membership/membership_tier_edit.html", tierEditFixture(map[string]any{
+		"Tier": &membershipdto.MembershipTierEdit{
 			ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
 			Remark: "满千升级", FreeShipping: true, HasDiscount: true, DiscountPercent: 5,
 		},
@@ -142,8 +155,8 @@ func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
 }
 
 func TestMembershipTiersPageEditLeavesDiscountEmptyWithoutEntitlement(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
-		"Edit": &membershipdto.MembershipTierEdit{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
+	body := renderMembershipPage(t, "admin/membership/membership_tier_edit.html", tierEditFixture(map[string]any{
+		"Tier": &membershipdto.MembershipTierEdit{ID: 1, Name: "普通会员", ThresholdAmount: 0, IsDefault: true},
 	}))
 	if !strings.Contains(body, `name="discountPercent" value=""`) {
 		t.Errorf("没有折扣权益时应留空回填（不能是 0）")

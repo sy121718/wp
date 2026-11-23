@@ -126,8 +126,11 @@ func TestAnalyticsEmptyViewsDistinguishMissingTrafficFromPurgedDetail(t *testing
 				t.Fatal("保留期空态未闭合")
 			}
 			empty := panel[emptyStart : emptyStart+emptyEnd]
-			if got := strings.Count(empty, `<p class="empty-desc">该时间段的访问明细已过保留期并被清理`); got != 1 {
-				t.Errorf("明细清理说明应位于 .empty-desc 内一次，实际 %d", got)
+			if got := strings.Count(empty, "该时间段的访问明细已过保留期"); got != 1 {
+				t.Errorf("明细清理状态应出现在空态标题里一次，实际 %d", got)
+			}
+			if strings.Contains(empty, `class="empty-desc"`) {
+				t.Error("空态不应再渲染说明文字")
 			}
 			if strings.Contains(panel, `href="/admin/pages"`) {
 				t.Error("已清理明细不能引导重新发布页面")

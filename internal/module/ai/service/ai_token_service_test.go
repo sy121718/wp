@@ -202,7 +202,7 @@ func TestTokenVerifyFailsClosed(t *testing.T) {
 	}
 
 	created := createToken(t, svc, "待撤销", []string{"order:list"}, "")
-	if err := svc.Revoke(context.Background(), created.Item.ID); err != nil {
+	if err := svc.Revoke(context.Background(), created.Item.ID, 0); err != nil {
 		t.Fatalf("撤销失败：%v", err)
 	}
 	if _, err := svc.Verify(context.Background(), created.Token); err == nil ||
@@ -215,10 +215,10 @@ func TestTokenRevokeIsIdempotentByStatus(t *testing.T) {
 	svc, m := newTokenService(t)
 	created := createToken(t, svc, "撤销两次", []string{"order:list"}, "")
 
-	if err := svc.Revoke(context.Background(), created.Item.ID); err != nil {
+	if err := svc.Revoke(context.Background(), created.Item.ID, 0); err != nil {
 		t.Fatalf("首次撤销失败：%v", err)
 	}
-	err := svc.Revoke(context.Background(), created.Item.ID)
+	err := svc.Revoke(context.Background(), created.Item.ID, 0)
 	if err == nil || err.Error() != aienums.ErrTokenNotFound {
 		t.Fatalf("重复撤销应为 %q（它已经不是启用的了），实际 %v", aienums.ErrTokenNotFound, err)
 	}

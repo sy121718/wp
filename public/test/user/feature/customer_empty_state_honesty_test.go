@@ -21,9 +21,6 @@ func TestCustomersEmptyStateActionsFollowFilter(t *testing.T) {
 	if !strings.Contains(bare, "还没有客户") {
 		t.Error("无筛选时空态标题应是「还没有客户」（「没有符合条件的客户」在无筛选时自相矛盾）")
 	}
-	if !strings.Contains(bare, "后台不能直接新建") {
-		t.Error("无筛选时空态说明应回答「能不能在这儿建客户」：后台不能直接新建")
-	}
 
 	filtered := env.get(t, "/admin/customers?keyword=ZZPROBEXYZZ").Body.String()
 	if !strings.Contains(filtered, `class="empty-actions"`) {

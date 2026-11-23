@@ -3,6 +3,7 @@ package blockhttp
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -157,9 +158,8 @@ func TestBlocksStaleImpactTierStalePage(t *testing.T) {
 
 	for _, want := range []string{
 		"1", "个页面有更新未发布",
-		`class="badge badge-warning badge-btn"`,
-		`class="page-sub"`,
-		`data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/blocks/stale/drawer"`,
+		`class="badge badge-warning"`,
+		`href="/admin/pages/stale"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("有 stale 时缺少 %q", want)
@@ -190,8 +190,8 @@ func TestBlocksStaleImpactTierNone(t *testing.T) {
 	if strings.Contains(body, "个页面有更新未发布") {
 		t.Error("没有 stale 时页头不应显示待重建徽章")
 	}
-	if strings.Contains(body, `class="badge badge-warning badge-btn"`) {
-		t.Error("没有 stale 时不该给抽屉入口")
+	if strings.Contains(body, `class="badge badge-warning"`) {
+		t.Error("没有 stale 时不该给待重建入口")
 	}
 }
 
@@ -229,9 +229,6 @@ func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
 	body := renderBlocksPage(t, blocksBaseData(true))
 
 	for _, want := range []string{
-		`hx-post="/api/block/create"`,
-		`data-write-nav="[data-block-created-link]"`,
-
 		`hx-post="/api/block/delete"`,
 		`hx-post="/api/block/bulk-delete"`,
 
@@ -239,6 +236,15 @@ func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("缺少 %q：写入口没接上 HTMX + Jet 片段", want)
+		}
+	}
+	newPage, err := os.ReadFile("../../../../templates/admin/block/block_new.html")
+	if err != nil {
+		t.Fatalf("读新建页模板失败: %v", err)
+	}
+	for _, want := range []string{`hx-post="/api/block/create"`, `data-write-nav="[data-block-created-link]"`} {
+		if !strings.Contains(string(newPage), want) {
+			t.Errorf("新建页缺少 %q", want)
 		}
 	}
 
@@ -251,7 +257,7 @@ func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
 		}
 	}
 
-	if n := strings.Count(body, `data-write-status`); n < 3 {
-		t.Errorf("结果区数量 = %d，期望至少 3（新建 / 批量 / 行内删除各一）", n)
+	if n := strings.Count(body, `data-write-status`); n < 2 {
+		t.Errorf("结果区数量 = %d，期望至少 2（批量 / 行内删除各一）", n)
 	}
 }

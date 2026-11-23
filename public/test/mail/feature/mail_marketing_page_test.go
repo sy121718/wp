@@ -77,7 +77,7 @@ func TestMailContactsPageRenders(t *testing.T) {
 		"<h1>联系人</h1>", "sub@example.com", "pend@example.com",
 		`<span class="badge badge-success">已订阅</span>`,
 		`<span class="badge badge-mute">待确认</span>`,
-		`hx-post="/admin/mail/contact/import`,
+		`href="/admin/mail/contacts/import`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q；前 600 字：\n%s", want, firstN(body, 600))
@@ -127,12 +127,12 @@ func TestMailContactsPageRendersEmpty(t *testing.T) {
 		return
 	}
 	for _, tc := range []struct {
-		name, query, title, description string
-		clearFilters                    bool
+		name, query, title string
+		clearFilters       bool
 	}{
-		{"无筛选", "", "还没有联系人", "新建一位联系人手工加一条，或用「导入联系人」批量导入 CSV —— 名单建立起来才能按标签圈人群群发。", false},
-		{"关键词筛选", "?keyword=missing%40example.com", "没有匹配的联系人", "可调整筛选条件，或点右上角「导入联系人」批量导入。", true},
-		{"状态筛选", "?status=subscribed", "没有匹配的联系人", "可调整筛选条件，或点右上角「导入联系人」批量导入。", true},
+		{"无筛选", "", "还没有联系人", false},
+		{"关键词筛选", "?keyword=missing%40example.com", "没有匹配的联系人", true},
+		{"状态筛选", "?status=subscribed", "没有匹配的联系人", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
@@ -144,9 +144,7 @@ func TestMailContactsPageRendersEmpty(t *testing.T) {
 			for _, want := range []string{
 				"<thead><tr>", "<th>邮箱</th>", `<td colspan="8" class="cell-wrap">`,
 				`<p class="empty-title">` + tc.title + `</p>`,
-				`<p class="empty-desc">` + tc.description + `</p>`,
-
-				`hx-post="/admin/mail/contact/import`, "</table>", "</html>",
+				`href="/admin/mail/contacts/import`, "</table>", "</html>",
 			} {
 				if !strings.Contains(body, want) {
 					t.Fatalf("空状态页面缺少 %q；前 600 字：\n%s", want, firstN(body, 600))

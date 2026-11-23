@@ -48,10 +48,21 @@ type GetReq struct {
 	ID string `form:"id" binding:"required"`
 }
 
+// ContentTemplateAssignFormReq 是内容模板分配表单：管理员与角色都可多选。
+type ContentTemplateAssignFormReq struct {
+	ProjectID string   `form:"projectId"`
+	RecordID  string   `form:"recordId"`
+	AdminIDs  []uint64 `form:"adminIds"`
+	RoleCodes []string `form:"roleCodes"`
+}
+
 type ListReq struct {
 	EntityType string `form:"entityType"`
 
 	ProjectID string `form:"project" json:"projectId"`
+
+	// IDs 是页面可见范围过滤，只由服务端填充。
+	IDs []string `form:"-" json:"-"`
 }
 
 type ImpactReq struct {
@@ -71,4 +82,10 @@ type ContentTemplateEditPageQueryReq struct {
 	EntityType string `form:"entityType"`
 	ProjectID  string `form:"projectId"`
 	Project    string `form:"project"`
+}
+
+// ContentTemplateAssignQueryReq 是内容模板分配抽屉的查询参数。
+type ContentTemplateAssignQueryReq struct {
+	ProjectID string `form:"projectId"`
+	RecordID  string `form:"recordId"`
 }

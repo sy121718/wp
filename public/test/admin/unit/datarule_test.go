@@ -14,19 +14,19 @@ func TestRuleCreateAndDetailRoundTrip(t *testing.T) {
 	e := setupEnv(t)
 	ctx := context.Background()
 
-	ruleID := ruleCreate(t, e, "只看本部门", "ORDER", 1, admindto.RuleConfigDTO{
+	ruleID := ruleCreate(t, e, "只看本人", "ORDER", 1, admindto.RuleConfigDTO{
 		OmitFields: []string{"price"},
 		ConditionGroups: []admindto.RuleConditionGroupDTO{{
 			Logic: "AND",
 			Conditions: []admindto.RuleConditionDTO{
-				{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"},
+				{Field: "order_no", Op: "EQ", Value: "TEST-1"},
 			},
 		}},
 	})
 
 	detail, err := e.svc.RuleDetail(ctx, &admindto.RuleDetailReq{ID: ruleID})
 	wantErr(t, err, "")
-	if detail.RuleName != "只看本部门" || detail.Domain != "ORDER" {
+	if detail.RuleName != "只看本人" || detail.Domain != "ORDER" {
 		t.Fatalf("规则详情不符: %+v", detail)
 	}
 	if len(detail.Config.OmitFields) != 1 || detail.Config.OmitFields[0] != "price" {
@@ -140,7 +140,7 @@ func TestRuleAssignmentSaveInvalidTarget(t *testing.T) {
 
 	err = e.svc.RuleAssignmentSave(ctx, &admindto.RuleAssignmentSaveReq{
 		RuleID:      ruleID,
-		Assignments: []admindto.RuleAssignmentItem{{TargetType: adminmodel.AssignmentTargetTypeDept, TargetID: 1}},
+		Assignments: []admindto.RuleAssignmentItem{{TargetType: 3, TargetID: 1}},
 	})
 	wantErr(t, err, adminenums.ErrInvalidAssignment)
 }
@@ -228,46 +228,6 @@ func TestGetRulesByRole(t *testing.T) {
 	wantErr(t, err, "")
 	if len(rules) != 1 {
 		t.Fatalf("角色规则命中不符: %+v", rules)
-	}
-}
-
-func TestGetRulesByDeptScope(t *testing.T) {
-	e := setupEnv(t)
-	ctx := context.Background()
-
-	root := deptCreate(t, e, "总部", "DR_"+uniq(""))
-	child := deptCreate(t, e, "分部", "DC2_"+uniq(""), root)
-
-	ruleSelf := ruleCreate(t, e, "本部门规则", "ORDER", 1, admindto.RuleConfigDTO{})
-	if err := e.svc.RuleAssignmentSave(ctx, &admindto.RuleAssignmentSaveReq{
-		RuleID: ruleSelf,
-		Assignments: []admindto.RuleAssignmentItem{
-			{TargetType: adminmodel.AssignmentTargetTypeDept, TargetID: root, TargetScope: adminmodel.AssignmentTargetScopeSelf},
-		},
-	}); err != nil {
-		t.Fatalf("分配失败: %v", err)
-	}
-
-	ruleTree := ruleCreate(t, e, "树形规则", "ORDER", 1, admindto.RuleConfigDTO{})
-	if err := e.svc.RuleAssignmentSave(ctx, &admindto.RuleAssignmentSaveReq{
-		RuleID: ruleTree,
-		Assignments: []admindto.RuleAssignmentItem{
-			{TargetType: adminmodel.AssignmentTargetTypeDept, TargetID: root, TargetScope: adminmodel.AssignmentTargetScopeSelfAndChildren},
-		},
-	}); err != nil {
-		t.Fatalf("分配失败: %v", err)
-	}
-
-	rules, err := e.svc.GetRules(ctx, &datarule.UserContext{UserID: 1, Roles: []string{}, DeptID: root}, "ORDER")
-	wantErr(t, err, "")
-	if len(rules) != 2 {
-		t.Fatalf("总部应命中 2 条规则: %+v", rules)
-	}
-
-	rules, err = e.svc.GetRules(ctx, &datarule.UserContext{UserID: 1, Roles: []string{}, DeptID: child}, "ORDER")
-	wantErr(t, err, "")
-	if len(rules) != 1 {
-		t.Fatalf("分部应命中 1 条规则: %+v", rules)
 	}
 }
 
@@ -494,10 +454,10 @@ func TestRuleUpdateRejectsConfigOutsideDomain(t *testing.T) {
 func TestRuleCreateAcceptsDeclaredOperators(t *testing.T) {
 	e := setupEnv(t)
 
-	ruleCreate(t, e, "部门范围"+uniq(""), "ADMIN", adminmodel.RuleStatusEnabled, admindto.RuleConfigDTO{
+	ruleCreate(t, e, "声明操作符"+uniq(""), "ADMIN", adminmodel.RuleStatusEnabled, admindto.RuleConfigDTO{
 		OmitFields: []string{"phone"},
 		ConditionGroups: []admindto.RuleConditionGroupDTO{
-			{Logic: "AND", Conditions: []admindto.RuleConditionDTO{{Field: "dept_id", Op: "EQ", Value: "dept.scope:SELF"}}},
+			{Logic: "AND", Conditions: []admindto.RuleConditionDTO{{Field: "username", Op: "EQ", Value: "admin"}}},
 			{Logic: "OR", Conditions: []admindto.RuleConditionDTO{
 				{Field: "username", Op: "LIKE", Value: "admin"},
 				{Field: "status", Op: "IN", Value: "1,2"},

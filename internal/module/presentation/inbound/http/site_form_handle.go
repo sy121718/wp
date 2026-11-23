@@ -49,7 +49,6 @@ func (h *SiteFormHandle) Submit(c *gin.Context) {
 // siteFormInboxPageResp 是表单收件后台页的渲染数据；
 // presentation/dto 反向引用 contract 会成环（contract 已依赖 dto），因此留在控制器侧。
 type siteFormInboxPageResp struct {
-	Menu  string
 	Inbox *presentationcontract.SiteFormInbox
 }
 
@@ -66,7 +65,7 @@ func (h *Handle) FormInbox(c *gin.Context) {
 		pageview.FailScene(c, "presentation", err)
 		return
 	}
-	pageview.RenderPage(c, "admin/page/form_inbox.html", &siteFormInboxPageResp{Menu: "pages", Inbox: inbox})
+	pageview.RenderPage(c, "admin/page/form_inbox.html", &siteFormInboxPageResp{Inbox: inbox})
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。

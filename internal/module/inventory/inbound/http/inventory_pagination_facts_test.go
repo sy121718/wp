@@ -44,9 +44,9 @@ func TestInventoryMovementsPaginationFactsWiring(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/inventory?project=project-1&sku=SKU-1&page=2", nil))
+		"/admin/inventory/movements?project=project-1&sku=SKU-1&page=2", nil))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("库存管理页返回 %d：%s", rec.Code, rec.Body.String())
+		t.Fatalf("库存流水页返回 %d：%s", rec.Code, rec.Body.String())
 	}
 
 	body := rec.Body.String()

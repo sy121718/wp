@@ -107,33 +107,3 @@ type SessionTokenAggregate struct {
 
 	CachedTokens int64 `gorm:"column:cached_tokens"`
 }
-
-func (m *CallLogModel) AggregateTokensBySession(ctx context.Context, sessionIDs []int64) (map[int64]SessionTokenAggregate, error) {
-	out := make(map[int64]SessionTokenAggregate, len(sessionIDs))
-	if len(sessionIDs) == 0 {
-		return out, nil
-	}
-	var rows []struct {
-		SessionID int64 `gorm:"column:session_id"`
-		SessionTokenAggregate
-	}
-	err := m.db.WithContext(ctx).Model(&AICallLogEntity{}).
-		Select(`session_id,
-		        COUNT(*) AS calls,
-		        COUNT(*) FILTER (WHERE usage_reported) AS usage_reported_calls,
-		        COALESCE(SUM(input_tokens) FILTER (WHERE usage_reported), 0) AS input_tokens,
-		        COALESCE(SUM(output_tokens) FILTER (WHERE usage_reported), 0) AS output_tokens,
-		        COUNT(*) FILTER (WHERE cached_reported) AS cached_calls,
-		        COALESCE(SUM(input_tokens) FILTER (WHERE cached_reported), 0) AS cached_input_tokens,
-		        COALESCE(SUM(cached_tokens) FILTER (WHERE cached_reported), 0) AS cached_tokens`).
-		Where("session_id IN ?", sessionIDs).
-		Group("session_id").
-		Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		out[r.SessionID] = r.SessionTokenAggregate
-	}
-	return out, nil
-}

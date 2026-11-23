@@ -384,6 +384,16 @@ const (
 	PendingShipTitle   = "admin.order.pendingShip.title"
 	OrderCarriersTitle = "admin.order.carriers.title"
 
+	OrderActionTransitionTitle = "admin.orders.action.transition"
+	OrderActionCancelTitle     = "admin.orders.action.cancel"
+	OrderActionRefundTitle     = "admin.orders.action.refund"
+	OrderActionNoteTitle       = "admin.orders.note.heading"
+
+	ReturnActionApproveTitle     = "admin.returns.action.approve"
+	ReturnActionRejectTitle      = "admin.returns.action.reject"
+	ReturnActionReceiveTitle     = "admin.returns.action.receive"
+	ReturnActionRetryRefundTitle = "admin.returns.action.retry_refund"
+
 	CouponFormInvalidID      = "admin.coupons.form.invalid_id"
 	CouponFormForeignProject = "admin.coupons.form.foreign_project"
 

@@ -25,7 +25,6 @@
                 <input type="hidden" name="providerId" value="{{.Provider.ID}}">
                 <input type="hidden" name="version" value="{{.Provider.Version}}">
                 <div class="wb-modal-body">
-                    <p class="form-hint">{{t("admin.ai.picker.lead", "以下是模型提供商的可用模型，勾选要添加的模型。")}}</p>
 
                     {* 筛选用 admin.js 的 data-filter-input / data-filter-text：它的事件委托挂在 document 上，
                        模板克隆出来的行也能被筛。全选（data-check-all）**没有**放进来：那套在 admin.js

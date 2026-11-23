@@ -217,32 +217,54 @@ func TestInventoryAdjustEntryOnPage(t *testing.T) {
 	v := f.firstVariant(t, p.ID)
 	changeIn(t, f, p, v, wh.ID, 6, "purchase_in")
 
-	body := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
+	listBody := httptestGet(engine, "/admin/inventory?project="+f.projectID).Body.String()
 	for _, want := range []string{
-		"库存调整（盘点 / 报损）", "action=\"/admin/inventory/stock/change?",
-		"name=\"timeFrom\"", "name=\"timeTo\"", "盘点（填目标绝对量）", "报损（填本次减少量）",
+		"库存概览", "库存调整（盘点 / 报损）", "href=\"/admin/inventory/adjust?",
+		"苏州仓", `href="/admin/inventory/skus?project=` + f.projectID + "&amp;warehouseId=" + wh.ID,
 	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("库存页缺少 %q", want)
+		if !strings.Contains(listBody, want) {
+			t.Fatalf("库存概览缺少 %q", want)
 		}
 	}
-	if strings.Contains(body, "action=\"/admin/inventory/production\"") {
-		t.Fatalf("库存页不应再有内联的生产入库表单")
+	if strings.Contains(listBody, "action=\"/admin/inventory/stock/change?") {
+		t.Fatalf("概览页不该内联调整表单（已拆到独立页）")
+	}
+	if strings.Contains(listBody, "action=\"/admin/inventory/production\"") {
+		t.Fatalf("库存概览不应再有内联的生产入库表单")
+	}
+
+	movementsBody := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID).Body.String()
+	for _, want := range []string{"name=\"timeFrom\"", "name=\"timeTo\""} {
+		if !strings.Contains(movementsBody, want) {
+			t.Fatalf("库存流水页缺少 %q", want)
+		}
+	}
+
+	adjustBody := httptestGet(engine, "/admin/inventory/adjust?project="+f.projectID).Body.String()
+	for _, want := range []string{
+		"库存调整（盘点 / 报损）", "action=\"/admin/inventory/stock/change?",
+		"盘点（填目标绝对量）", "报损（填本次减少量）",
+	} {
+		if !strings.Contains(adjustBody, want) {
+			t.Fatalf("库存调整页缺少 %q", want)
+		}
 	}
 
 	future := time.Now().Add(24 * time.Hour).Format("2006-01-02 15:04:05")
-	empty := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&timeFrom="+url.QueryEscape(future))
+	empty := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&timeFrom="+url.QueryEscape(future))
 	if empty.Code != http.StatusOK || !strings.Contains(empty.Body.String(), "没有符合条件的库存流水") {
 		t.Fatalf("未来时间窗口应筛空，实际 %d", empty.Code)
 	}
 	from := time.Now().Add(-time.Hour).Format("2006-01-02 15:04:05")
-	hit := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&timeFrom="+url.QueryEscape(from))
-	if hit.Code != http.StatusOK || !strings.Contains(hit.Body.String(), v.SKUCode) {
+	hit := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&timeFrom="+url.QueryEscape(from))
+	// 流水行记的是仓库侧裸码（v.SKUCode 带仓码前缀），用它反查不到 —— 按原因与仓码断言。
+	if hit.Code != http.StatusOK || !strings.Contains(hit.Body.String(), "purchase_in") ||
+		!strings.Contains(hit.Body.String(), wh.Code) {
 		t.Fatalf("当前时间窗口应查到流水，实际 %d", hit.Code)
 	}
 
-	bad := httptestGet(engine, "/admin/inventory?project="+f.projectID+"&timeFrom=not-a-time")
-	if bad.Code == http.StatusOK && strings.Contains(bad.Body.String(), v.SKUCode) {
+	bad := httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&timeFrom=not-a-time")
+	if bad.Code == http.StatusOK && strings.Contains(bad.Body.String(), "purchase_in") {
 		t.Fatalf("非法时间不应被静默忽略并照常展示流水")
 	}
 	_ = ctx

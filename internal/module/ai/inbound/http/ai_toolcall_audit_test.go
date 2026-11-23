@@ -98,6 +98,7 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 
 	pageHandle := NewAuditPageHandle(svc)
 	router.GET("/admin/ai/audit", pageview.HTMLPage, pageHandle.Page)
+	router.GET("/admin/my/ai-audit", pageview.HTMLPage, pageHandle.MyPage)
 
 	apiHandle := NewToolCallAuditHandle(svc)
 	router.GET("/api/ai/toolcall/list", apiHandle.List)
@@ -150,9 +151,24 @@ func TestAIToolCallAuditPageRendersRowsAndEscapesSummaries(t *testing.T) {
 	if !strings.Contains(body, "&lt;script&gt;") {
 		t.Fatalf("摘要应以转义形式出现在参数列：%s", body)
 	}
-	// 身份只来自上下文，页面不接收也不展示查询串里的 user_id。
+	// 共享审计页是全站口径：user_id 不在查询里，服务层收到 0。
+	if stub.gotFilter.UserID != 0 {
+		t.Fatalf("共享审计页应按全站口径查询，实际 %d", stub.gotFilter.UserID)
+	}
+}
+
+func TestMyToolCallAuditPageUsesTrustedIdentity(t *testing.T) {
+	row := aiToolCallAuditRow(10, "content.write", "ok", false)
+	stub := &aiToolCallAuditStub{rows: []aimodel.AIToolCallLogEntity{row}, total: 1}
+	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/admin/my/ai-audit?user_id=999")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("我的审计页应为 200，实际 %d", rec.Code)
+	}
 	if stub.gotFilter.UserID != aiToolCallAuditUser {
-		t.Fatalf("筛选应带可信身份 %d，实际 %d", aiToolCallAuditUser, stub.gotFilter.UserID)
+		t.Fatalf("我的审计页应使用可信身份 %d，实际 %d", aiToolCallAuditUser, stub.gotFilter.UserID)
+	}
+	if !strings.Contains(rec.Body.String(), "我的工具调用") {
+		t.Fatalf("我的审计页标题未切换：%s", rec.Body.String())
 	}
 }
 
@@ -190,7 +206,7 @@ func TestAIToolCallAuditPageInvalidParamRendersHTMLError(t *testing.T) {
 
 func TestAIToolCallAuditPageMissingIdentityRendersUnauthorized(t *testing.T) {
 	stub := &aiToolCallAuditStub{}
-	rec := aiToolCallAuditGet(t, stub, 0, "/admin/ai/audit")
+	rec := aiToolCallAuditGet(t, stub, 0, "/admin/my/ai-audit")
 	body := rec.Body.String()
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("缺身份应为 401，实际 %d body=%s", rec.Code, body)
@@ -228,8 +244,8 @@ func TestAIToolCallAuditListUsesContextIdentityAndKeepsFilters(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("列表接口应为 200，实际 %d body=%s", rec.Code, rec.Body.String())
 	}
-	if stub.gotFilter.UserID != aiToolCallAuditUser {
-		t.Fatalf("伪造 user_id 必须无效：实际 %d", stub.gotFilter.UserID)
+	if stub.gotFilter.UserID != 0 {
+		t.Fatalf("共享列表接口按全站口径查询，查询串里的 user_id 不参与：实际 %d", stub.gotFilter.UserID)
 	}
 	if stub.gotFilter.Status != "ok" {
 		t.Fatalf("状态筛选未透传：%+v", stub.gotFilter)

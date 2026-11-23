@@ -13,7 +13,6 @@
         {{end}}
         {{end}}
         </div>
-        <p class="hint" data-datarule-empty hidden>{{t("admin.datarules.editor.no_domain", "该数据域没有已声明的可配置字段｜请先在实体上声明 datarule 标签")}} {{t("admin.datarules.editor.no_domain_hint", "选定数据域并为其声明字段后才能配置条件")}}</p>
     </div>
     <div class="form-group">
         <label class="form-label">{{t("admin.datarules.field.conditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</label>
@@ -34,7 +33,7 @@
                         <input type="hidden" name="condGroup" data-cond-group data-group-value="{{gi}}">
                         <select class="form-select" data-row-field name="condField" data-cond-field data-initial-field="{{r.Field}}"></select>
                         <select class="form-select" data-row-op name="condOp" data-cond-op data-initial-op="{{r.Op}}"></select>
-                        <input type="text" class="form-input" data-row-value name="condValue" data-cond-value value="{{r.Value}}" placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
+                        <input type="text" class="form-input" data-row-value name="condValue" data-cond-value value="{{r.Value}}" placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值")}}" autocomplete="off">
                         <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("admin.datarules.editor.del_row", "删除")}}</button>
                     </div>
                 {{end}}
@@ -45,7 +44,6 @@
         </div>
         <button type="button" class="btn btn-sm" data-rule-action="add-group">{{t("admin.datarules.editor.add_group", "+ 添加条件组")}}</button>
     </div>
-    <p class="hint">{{t("admin.datarules.editor.hint", "字段与操作符都来自该数据域的声明（实体上的 datarule 标签）｜没有值条件的行不会落库，空条件组会被忽略")}}</p>
     <p role="status" data-rule-status></p>
     <template data-rule-field-placeholder><option value="">{{t("admin.datarules.editor.field_placeholder", "请选择字段")}}</option></template>
     <template data-rule-op-placeholder><option value="">{{t("admin.datarules.editor.field_required", "请先选择字段")}}</option></template>
@@ -57,7 +55,7 @@
             <input type="hidden" name="condGroup" data-cond-group>
             <select class="form-select" data-row-field></select>
             <select class="form-select" data-row-op></select>
-            <input type="text" class="form-input" data-row-value placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值｜支持 dept.scope:SELF")}}" autocomplete="off">
+            <input type="text" class="form-input" data-row-value placeholder="{{t("admin.datarules.editor.value_placeholder", "条件值")}}" autocomplete="off">
             <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("admin.datarules.editor.del_row", "删除")}}</button>
         </div>
     </template>

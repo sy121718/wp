@@ -1,0 +1,58 @@
+{* admin/order/order_carrier_form.html — 承运商新建 / 编辑：单实体表单。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{if .Carrier}}{{t("admin.common.action.edit", "编辑")}} {{.Carrier.Name}}{{else}}{{t("admin.order.carriers.create", "新建承运商")}}{{end}}{{end}}
+{{block topbarTitle()}}{{t("admin.order.carriers.title", "承运商")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{c := .Carrier}}
+{{formTitle := t("admin.order.carriers.create", "新建承运商")}}
+{{if .Carrier}}{{formTitle = sprintf("%s %s", t("admin.common.action.edit", "编辑"), c.Name)}}{{end}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", formTitle)}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="carrier-form"
+              hx-post="{{if .Carrier}}/admin/order-carriers/update{{else}}/admin/order-carriers/create{{end}}"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]">
+            <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{.SelectedProject}}">
+            {{if .Carrier}}<input type="hidden" name="id" value="{{c.ID}}">{{end}}
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="carrier-code">{{t("admin.order.carriers.col.code", "代码")}}</label>
+                    <input id="carrier-code" type="text" class="form-input" name="code" required maxlength="32" value="{{if .Carrier}}{{c.Code}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.codePh", "如 SF / YTO（工程内唯一，大小写不敏感）")}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="carrier-name">{{t("admin.order.carriers.col.name", "名称")}}</label>
+                    <input id="carrier-name" type="text" class="form-input" name="name" required maxlength="64" value="{{if .Carrier}}{{c.Name}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.namePh", "如 顺丰速运")}}">
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="carrier-tracking">{{t("admin.order.carriers.col.trackingUrl", "跟踪页模板")}}</label>
+                    <input id="carrier-tracking" type="text" class="form-input" name="trackingUrlTemplate" maxlength="256" value="{{if .Carrier}}{{c.TrackingURLTemplate}}{{end}}" autocomplete="off" placeholder="{{t("admin.order.carriers.trackingUrlPh", "如 https://example.com/track?no={tracking_no}")}}">
+                    <p class="hint">{{t("admin.order.carriers.trackingUrlHint", "只能出现 {tracking_no} 一个占位符；留空表示这家没有公开跟踪页。")}}</p>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="carrier-sort">{{t("admin.order.carriers.col.sort", "排序")}}</label>
+                    <input id="carrier-sort" type="number" class="form-input" name="sort" value="{{if .Carrier}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "carrier-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.common.action.save", "保存"),
+                "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

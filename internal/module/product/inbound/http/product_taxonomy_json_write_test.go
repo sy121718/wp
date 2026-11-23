@@ -4,6 +4,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -43,7 +44,7 @@ func taxonomyAllButtons() gin.HandlerFunc {
 		c.Set(adminctx.ButtonsKey, map[string]bool{
 			"product.category_create": true, "product.category_update": true, "product.category_delete": true,
 			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,
-			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true,
+			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true, "product.tag_recalc": true,
 		})
 	}
 }
@@ -78,11 +79,17 @@ func TestCategoryPageUsesHTMXHTMLWrites(t *testing.T) {
 		`hx-post="/api/product/category/bulk-delete"`,
 		`data-write-reload`,
 		`hx-post="/api/product/category/delete"`,
-		`data-write-reload`,
-		`data-write-builder="product-category"`,
-		`data-write-close="[data-drawer]"`,
 		"data-write-status",
 		"data-write-host",
+	})
+	form, err := os.ReadFile("../../../../templates/admin/product/product_category_form.html")
+	if err != nil {
+		t.Fatalf("读分类表单失败: %v", err)
+	}
+	assertContainsAll(t, string(form), []string{
+		`data-write-builder="product-category"`,
+		`hx-post="/api/product/category/{{if cfCreate}}create{{else}}update{{end}}"`,
+		"data-write-status",
 	})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-categories/bulk-delete"`,
@@ -103,12 +110,19 @@ func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
 		`hx-post="/api/product/brand/bulk-delete"`,
 		`hx-post="/api/product/brand/delete"`,
 		`data-write-reload`,
-		`hx-post="/api/product/brand/update"`,
-		`hx-post="/api/product/brand/create"`,
-		`data-write-close="[data-drawer]"`,
 		"data-write-status",
 		"data-write-host",
 	})
+	newForm, err := os.ReadFile("../../../../templates/admin/product/product_brand_new.html")
+	if err != nil {
+		t.Fatalf("读品牌新建页失败: %v", err)
+	}
+	editForm, err := os.ReadFile("../../../../templates/admin/product/product_brand_edit.html")
+	if err != nil {
+		t.Fatalf("读品牌编辑页失败: %v", err)
+	}
+	assertContainsAll(t, string(newForm), []string{`hx-post="/api/product/brand/create"`, "data-write-status"})
+	assertContainsAll(t, string(editForm), []string{`hx-post="/api/product/brand/update"`, "data-write-status"})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-brands/bulk-delete"`,
 		`action="/admin/product-brands/delete"`,
@@ -132,10 +146,15 @@ func TestTagPageUsesHTMXHTMLWrites(t *testing.T) {
 		`hx-post="/api/product/tag/recalc"`,
 		`id="tag-recalc-all"`,
 		`id="tag-recalc-t2"`,
-		`data-write-builder="product-tag"`,
-		`data-write-builder="product-tag"`,
-		`data-write-builder="product-tag"`,
 		"data-write-status",
+	})
+	form, err := os.ReadFile("../../../../templates/admin/product/product_tag_form.html")
+	if err != nil {
+		t.Fatalf("读标签表单失败: %v", err)
+	}
+	assertContainsAll(t, string(form), []string{
+		`data-write-builder="product-tag"`,
+		`hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}"`,
 	})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-tags/bulk-delete"`,

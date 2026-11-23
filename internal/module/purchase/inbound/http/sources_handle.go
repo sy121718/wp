@@ -32,8 +32,12 @@ const (
 
 	sourcesPath = "/admin/inventory/sources"
 
-	// SourcesPageTemplate 是采购来源管理整页模板。
+	// SourcesPageTemplate 是采购来源列表整页模板。
 	SourcesPageTemplate = "admin/purchase/sources.html"
+	// SourceNewPageTemplate 是货源新建整页模板。
+	SourceNewPageTemplate = "admin/purchase/source_new.html"
+	// SourceEditPageTemplate 是货源编辑整页模板。
+	SourceEditPageTemplate = "admin/purchase/source_edit.html"
 )
 
 type sourcePageHandle struct {
@@ -47,16 +51,10 @@ func NewSourcePageHandle(purchase purchasecontract.PurchaseService,
 }
 
 func fillSourceOptions(d *purchasedto.SourcesPageResp, c *gin.Context) *purchasedto.SourcesPageResp {
-	d.Title, d.Menu = purchaseenums.MsgInventorySourcesTitle, "inventory-sources"
+	d.Title = purchaseenums.MsgInventorySourcesTitle
 	d.TypeOptions, d.StatusOptions = sourceTypeOptions(), sourceStatusOptions()
 	d.RelatedOptions, d.FilterStatusAll = sourceRelatedOptions(), sourceStatusFilterAll
 	d.ListQuery = binding.ListQuery(c, purchaseSourceBackKeys...)
-	return d
-}
-
-func (h *sourcePageHandle) sourcesPageView(c *gin.Context, d *purchasedto.SourcesPageResp) any {
-	fillSourceOptions(d, c)
-	d.SourceCreateForm = sourceFormData(c, d.SelectedProject, false, nil)
 	return d
 }
 
@@ -66,7 +64,73 @@ func (h *sourcePageHandle) SourcesPage(c *gin.Context) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
-	pageview.RenderPage(c, SourcesPageTemplate, h.sourcesPageView(c, h.sourcesPageFacts(c, q)))
+	d := h.sourcesPageFacts(c, q)
+	fillSourceOptions(d, c)
+	pageview.RenderPage(c, SourcesPageTemplate, d)
+}
+
+// sourceFormPage 取工程上下文与选项事实，供新建 / 编辑页共用。
+func (h *sourcePageHandle) sourceFormPage(c *gin.Context, edit bool) *purchasedto.SourceFormPageResp {
+	q, err := binding.ParseQuery[purchasedto.SourceListQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, "purchase")
+		return nil
+	}
+	projects, loadErr := h.projects.List(c.Request.Context())
+	if loadErr != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, loadErr)
+		return nil
+	}
+	selected := strings.TrimSpace(q.ProjectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	d := &purchasedto.SourceFormPageResp{
+		Projects:        projects,
+		SelectedProject: selected,
+		IsEdit:          edit,
+		ID:              strings.TrimSpace(q.ID),
+		TypeOptions:     sourceTypeOptions(),
+		RelatedOptions:  sourceRelatedOptions(),
+		StatusOptions:   sourceStatusOptions(),
+		ListQuery:       binding.ListQuery(c, purchaseSourceBackKeys...),
+		CancelHref:      sourcesPath + "?project=" + selected,
+	}
+	return d
+}
+
+// SourceNewPage 渲染货源新建页。
+func (h *sourcePageHandle) SourceNewPage(c *gin.Context) {
+	d := h.sourceFormPage(c, false)
+	if d == nil {
+		return
+	}
+	pageview.RenderPage(c, SourceNewPageTemplate, d)
+}
+
+// SourceEditPage 渲染货源编辑页：货源事实由 service 读取，只交业务字段。
+func (h *sourcePageHandle) SourceEditPage(c *gin.Context) {
+	d := h.sourceFormPage(c, true)
+	if d == nil {
+		return
+	}
+	id := d.ID
+	if id == "" {
+		pageview.FailParam(c, "purchase")
+		return
+	}
+	src, err := h.purchase.GetSource(c.Request.Context(), &purchasedto.GetSourceReq{
+		ID: id, ProjectID: d.SelectedProject,
+	})
+	if err != nil {
+		purchaseFail(c, err)
+		return
+	}
+	d.Row = sourceRow(src)
+	d.HasRow = true
+	d.SelectedProject = src.ProjectID
+	d.CancelHref = sourcesPath + "?project=" + d.SelectedProject
+	pageview.RenderPage(c, SourceEditPageTemplate, d)
 }
 
 func (h *sourcePageHandle) sourcesPageFacts(c *gin.Context, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {
@@ -323,12 +387,4 @@ func prettyJSON(raw json.RawMessage) string {
 		return string(raw)
 	}
 	return buf.String()
-}
-
-func sourceFormData(c *gin.Context, projectID string, edit bool, row any) *purchasedto.SourceFormResp {
-	return &purchasedto.SourceFormResp{
-		IsEdit: edit, Row: row, SelectedProject: projectID,
-		TypeOptions: sourceTypeOptions(), RelatedOptions: sourceRelatedOptions(),
-		StatusOptions: sourceStatusOptions(),
-	}
 }

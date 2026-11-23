@@ -134,6 +134,10 @@ func registerContentPages(pages *gin.RouterGroup, contents contentcontract.Conte
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticleEditPage)
 
+	pages.GET("/articles/detail",
+		mw.PageAuthz("/api/content/list"),
+		articlePages.ArticleDetailPage)
+
 	pages.POST("/articles/create", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate)
 
 	pages.POST("/articles/update", pageview.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate)

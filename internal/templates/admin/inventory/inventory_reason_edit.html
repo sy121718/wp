@@ -1,0 +1,52 @@
+{* admin/inventory/inventory_reason_edit.html — 变动原因编辑页。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t(.Row.Name, .Row.Code) }}{{end}}
+{{block topbarTitle()}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{cancelHref := queryURL("/admin/inventory/reasons", "project", selectedProject)}}
+{{r := .Row}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t(r.Name, r.Code))}}
+            <p class="page-sub"><code>{{r.Code}}</code></p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{cancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="reason-edit-form" method="post" action="/admin/inventory/reason/update?{{ .ListQuery }}" class="form-stack"
+              hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{r.ID}}">
+            <input type="hidden" name="builtin" value="{{if r.IsBuiltin}}1{{else}}0{{end}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                {{if !r.IsBuiltin}}
+                <div class="form-field">
+                    <label class="form-label req" for="rs-edit-name">{{ t("admin.inventory.reasons.labelName", "原因名称") }}</label>
+                    <input class="form-input" id="rs-edit-name" type="text" name="name" value="{{ t(r.Name, "") }}" required>
+                </div>
+                {{end}}
+                <div class="form-field">
+                    <label class="form-label" for="rs-edit-sort">{{ t("admin.inventory.ph.sort", "排序") }}</label>
+                    <input class="form-input" id="rs-edit-sort" type="number" name="sort" value="{{r.Sort}}" step="1">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "reason-edit-form",
+                "cancelHref", cancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.common.action.save", "保存"),
+                "allowed", isset(.Buttons["inventory.reason_update"]))}}
+        </form>
+    </section>
+</div>
+{{end}}

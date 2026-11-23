@@ -138,25 +138,6 @@ func (m *Model) MarkPublishedLang(ctx context.Context, rec PublicationRecord) (e
 	})
 }
 
-func (m *Model) MovePublicationPath(ctx context.Context, pageID, lang, activePath string, at time.Time) (err error) {
-	if pageID == "" || lang == "" || activePath == "" {
-		return errors.New("迁移激活路径缺少 page_id/lang/active_path")
-	}
-	return m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := tx.Model(&PublicationEntity{}).
-			Where("page_id = ? AND lang = ?", pageID, lang).
-			Updates(map[string]any{"active_path": activePath, "update_time": at}).Error; uerr != nil {
-			return uerr
-		}
-		return tx.Model(&PageEntity{}).Where("id = ? AND deleted_at IS NULL", pageID).
-			Updates(map[string]any{"active_path": activePath, "update_time": at}).Error
-	})
-}
-
-func (m *Model) DeletePublications(ctx context.Context, pageID string) (err error) {
-	return m.PublicationDB(ctx).Where("page_id = ?", pageID).Delete(&PublicationEntity{}).Error
-}
-
 const tableNamePageStagings = "page_stagings"
 
 type StagingEntity struct {
@@ -179,40 +160,8 @@ func (m *Model) GetStaging(ctx context.Context, pageID, lang string) (e *Staging
 	return e, nil
 }
 
-func (m *Model) MarkStagedLang(ctx context.Context, pageID, lang, artifactID, artifactHash string, draftVersion int64, at time.Time) (err error) {
-	if pageID == "" || lang == "" || artifactID == "" {
-		return errors.New("暂存记录缺少 page_id/lang/artifact_id")
-	}
-	return m.Transaction(ctx, func(tx *gorm.DB) error {
-		row := &StagingEntity{
-			PageID: pageID, Lang: lang, ArtifactID: artifactID,
-			ArtifactHash: artifactHash, DraftVersion: draftVersion, UpdatedAt: at,
-		}
-		if cerr := tx.Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
-			DoUpdates: clause.AssignmentColumns([]string{
-				"artifact_id", "artifact_hash", "draft_version", "update_time",
-			}),
-		}).Create(row).Error; cerr != nil {
-			return cerr
-		}
-
-		return tx.Model(&PageEntity{}).Where("id = ? AND deleted_at IS NULL", pageID).
-			Updates(map[string]any{"staged_artifact_id": artifactID, "update_time": at}).Error
-	})
-}
-
 func (m *Model) DeletePublicationsByLang(ctx context.Context, pageID, lang string) (err error) {
 	return m.PublicationDB(ctx).Where("page_id = ? AND lang = ?", pageID, lang).Delete(&PublicationEntity{}).Error
-}
-
-func (m *Model) DeleteStagingsByLang(ctx context.Context, pageID, lang string) (err error) {
-	return m.db.WithContext(ctx).Model(&StagingEntity{}).Where("page_id = ? AND lang = ?", pageID, lang).
-		Delete(&StagingEntity{}).Error
-}
-func (m *Model) DeleteStagings(ctx context.Context, pageID string) (err error) {
-	return m.db.WithContext(ctx).Model(&StagingEntity{}).Where("page_id = ?", pageID).
-		Delete(&StagingEntity{}).Error
 }
 
 func (m *Model) ListCurrentArtifactIDs(ctx context.Context) (ids []string, err error) {

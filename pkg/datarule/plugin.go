@@ -63,7 +63,6 @@ func (p *DataRulePlugin) Initialize(db *gorm.DB) error {
 
 type ruleScope struct {
 	merged RuleConfig
-	user   *UserContext
 }
 
 func (p *DataRulePlugin) resolveRuleScope(db *gorm.DB) (ruleScope, bool) {
@@ -97,7 +96,7 @@ func (p *DataRulePlugin) resolveRuleScope(db *gorm.DB) (ruleScope, bool) {
 	}
 
 	db.Statement.Settings.Store(appliedScopeKey, true)
-	return ruleScope{merged: mergeRules(rules), user: uc}, true
+	return ruleScope{merged: mergeRules(rules)}, true
 }
 
 func scopeApplied(db *gorm.DB) bool {
@@ -114,10 +113,10 @@ func applyOmitFields(db *gorm.DB, merged RuleConfig) {
 	}
 }
 
-func applyRowConditions(db *gorm.DB, merged RuleConfig, uc *UserContext) {
+func applyRowConditions(db *gorm.DB, merged RuleConfig) {
 	dialect := dialectOf(db)
 	for _, group := range merged.ConditionGroups {
-		condition, ok := buildConditions(group, uc, dialect)
+		condition, ok := buildConditions(group, dialect)
 		if !ok {
 			continue
 		}
@@ -134,7 +133,7 @@ func (p *DataRulePlugin) beforeQuery(db *gorm.DB) {
 	}
 
 	applyOmitFields(db, scope.merged)
-	applyRowConditions(db, scope.merged, scope.user)
+	applyRowConditions(db, scope.merged)
 }
 
 func dialectOf(db *gorm.DB) string {
@@ -185,11 +184,11 @@ func mergeRules(rules []RuleConfig) RuleConfig {
 	return merged
 }
 
-func buildConditions(group ConditionGroup, uc *UserContext, dialect string) (FilterCondition, bool) {
+func buildConditions(group ConditionGroup, dialect string) (FilterCondition, bool) {
 	queries := make([]string, 0, len(group.Conditions))
 	args := make([]any, 0, len(group.Conditions))
 	for _, item := range group.Conditions {
-		condition, ok := buildCondition(item, uc, dialect)
+		condition, ok := buildCondition(item, dialect)
 		if !ok {
 			continue
 		}
@@ -210,7 +209,7 @@ func buildConditions(group ConditionGroup, uc *UserContext, dialect string) (Fil
 	}, true
 }
 
-func buildCondition(c Condition, uc *UserContext, dialect string) (FilterCondition, bool) {
+func buildCondition(c Condition, dialect string) (FilterCondition, bool) {
 	fieldName := escapeField(c.Field)
 	if fieldName == "" || !validOp(c.Op) {
 		return FilterCondition{}, false
@@ -218,19 +217,6 @@ func buildCondition(c Condition, uc *UserContext, dialect string) (FilterConditi
 
 	field := quoteField(dialect, fieldName)
 	value := strings.TrimSpace(c.Value)
-
-	if m := deptScopeRe.FindStringSubmatch(value); len(m) >= 2 {
-		switch m[1] {
-		case "SELF":
-			return FilterCondition{Query: field + " = ?", Args: []any{uc.DeptID}}, true
-		case "SELF_AND_CHILDREN":
-			return deptScopeCondition(dialect, field, uc)
-		case "ALL":
-			return FilterCondition{}, false
-		default:
-			return FilterCondition{}, false
-		}
-	}
 
 	scalar := func(operator string) (FilterCondition, bool) {
 		return FilterCondition{Query: field + " " + operator + " ?", Args: []any{value}}, true
@@ -272,38 +258,6 @@ func buildCondition(c Condition, uc *UserContext, dialect string) (FilterConditi
 	default:
 		return FilterCondition{}, false
 	}
-}
-
-func deptScopeCondition(dialect, field string, uc *UserContext) (FilterCondition, bool) {
-
-	if len(uc.DeptSubtreeIDs) > 0 {
-		placeholders := make([]string, len(uc.DeptSubtreeIDs))
-		args := make([]any, len(uc.DeptSubtreeIDs))
-		for i, id := range uc.DeptSubtreeIDs {
-			placeholders[i] = "?"
-			args[i] = id
-		}
-		return FilterCondition{
-			Query: field + " IN (" + strings.Join(placeholders, ",") + ")",
-			Args:  args,
-		}, true
-	}
-
-	deptID := fmt.Sprintf("%d", uc.DeptID)
-	if dialect == "mysql" {
-		return FilterCondition{
-			Query: field + " IN (SELECT " + quoteField(dialect, "id") + " FROM sys_dept WHERE " +
-				"CONCAT(',', " + quoteField(dialect, "ancestors") + ", ',') LIKE CONCAT('%,', ?, ',%') OR " +
-				quoteField(dialect, "id") + " = ?)",
-			Args: []any{deptID, uc.DeptID},
-		}, true
-	}
-	return FilterCondition{
-		Query: field + " IN (SELECT " + quoteField(dialect, "id") + " FROM sys_dept WHERE " +
-			"(',' || " + quoteField(dialect, "ancestors") + " || ',') LIKE ('%,' || ? || ',%') OR " +
-			quoteField(dialect, "id") + " = ?)",
-		Args: []any{deptID, uc.DeptID},
-	}, true
 }
 
 func splitConditionValues(value string) []string {

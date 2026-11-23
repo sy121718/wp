@@ -59,6 +59,18 @@ type PermUpdateReq struct {
 	Remark         string `json:"remark" form:"remark" binding:"omitempty,max=200" validate:"omitempty,max=200"`
 }
 
+// PermFormReq 是权限点新建 / 编辑页的共用表单：ID 为 0 时新建。
+type PermFormReq struct {
+	ID             uint64 `form:"id"`
+	PermissionCode string `form:"permission_code" binding:"required,max=100" validate:"required,max=100"`
+	PermissionName string `form:"permission_name" binding:"required,max=100" validate:"required,max=100"`
+	Module         string `form:"module" binding:"required,max=50" validate:"required,max=50"`
+	APIPath        string `form:"api_path" binding:"required,max=200" validate:"required,max=200"`
+	APIMethod      string `form:"api_method" binding:"required,oneof=GET POST" validate:"required,oneof=GET POST"`
+	Status         int    `form:"status" binding:"oneof=0 1" validate:"oneof=0 1"`
+	Remark         string `form:"remark" binding:"omitempty,max=200" validate:"omitempty,max=200"`
+}
+
 type PermDeleteReq struct {
 	ID  uint64   `json:"id" form:"id"`
 	IDs []uint64 `json:"ids" form:"ids"`

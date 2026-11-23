@@ -90,18 +90,6 @@ func (m *SessionModel) CreateSessionTx(tx *gorm.DB, e *AISessionEntity) error {
 	return tx.Model(&AISessionEntity{}).Create(e).Error
 }
 
-func (m *SessionModel) FindSessionByKeyTx(tx *gorm.DB, key string) (*AISessionEntity, error) {
-	var e AISessionEntity
-	err := tx.Model(&AISessionEntity{}).Where("session_key = ?", key).Take(&e).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &e, nil
-}
-
 // LockSessionByKeyTx 按 session_key 取会话并加行锁。
 //
 // 追加事件走 key 分支时必须用它而不是 FindSessionByKeyTx：写入要基于 NextSeq 递增，
@@ -316,18 +304,6 @@ func (m *SessionModel) ListEventsDesc(ctx context.Context, sessionID int64, offs
 	}
 	err = q.Order("seq DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err
-}
-
-func (m *SessionModel) SumTokensFrom(ctx context.Context, sessionID, fromSeq int64) (int64, error) {
-	var row struct {
-		Total int64 `gorm:"column:total"`
-	}
-	err := m.events(ctx).Select("COALESCE(SUM(content_tokens), 0) AS total").
-		Where("session_id = ? AND seq >= ?", sessionID, fromSeq).Take(&row).Error
-	if err != nil {
-		return 0, err
-	}
-	return row.Total, nil
 }
 
 type SessionQuery struct {

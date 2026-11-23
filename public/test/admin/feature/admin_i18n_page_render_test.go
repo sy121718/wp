@@ -214,7 +214,7 @@ func TestAdminI18nEntriesPageMainListFailureRenders500(t *testing.T) {
 	if msg := i18nPageFailureMessage(t, rec); msg != "系统内部错误，请稍后重试" {
 		t.Fatalf("受控中文文案不符: %q", msg)
 	}
-	i18nPageRenderAssertAbsent(t, rec.Body.String(), want, "页面渲染哨兵", "data-table", "tpl-i18n-create")
+	i18nPageRenderAssertAbsent(t, rec.Body.String(), want, "页面渲染哨兵", "data-table", `href="/admin/i18n/new"`)
 	if !i18nPageRenderLogHasRawError(t, logDir, want) {
 		t.Fatalf("日志须保留完整驱动原文 %q", want)
 	}

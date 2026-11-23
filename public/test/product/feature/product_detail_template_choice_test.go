@@ -435,7 +435,13 @@ func newDetailTemplatePageEngine(t *testing.T) (*gin.Engine, *detailFixture) {
 
 	engine.Use(func(c *gin.Context) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"contenttemplate.create": true})
+		c.Set(adminctx.ButtonsKey, map[string]bool{
+			"contenttemplate.create":             true,
+			"product.detail_template_create":     true,
+			"product.detail_template_publish":    true,
+			"product.detail_template_apply":      true,
+			"product.detail_template_update_url": true,
+		})
 	})
 	handle := producthttp.NewProductPageHandle(f.products, f.products, f.templates, f.pres, nil, nil, nil)
 
@@ -471,31 +477,11 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 	for _, want := range []string{
 		"商品详情页模板", "夏季衬衫",
 		"活动版式详情页", "极简详情页", "商品详情页",
-		"v1", "新建命名模板", "预览渲染效果", "发布详情页",
-		"action=\"/admin/products/template/preview\"",
-		"name=\"csrf_token\"",
+		"v1", "新建命名模板", "发布详情页",
 	} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("详情模板页缺少 %q", want)
+			t.Fatalf("详情模板页缺少 %q；body=%s", want, headOfBody(body))
 		}
-	}
-
-	rec = postForm(engine, "/admin/products/template/preview", url.Values{
-		"projectId": {f.projectID}, "productId": {productID}, "templateId": {second.ID},
-	})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("页面预览应 200，实际 %d：%s", rec.Code, rec.Body.String())
-	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Fatalf("预览应返回 JSON，实际 Content-Type=%q", ct)
-	}
-	preview := asMap(t, jsonMap(t, rec.Body.Bytes())["data"], "预览data")
-	previewHTML, _ := preview["html"].(string)
-	if !strings.Contains(previewHTML, "极简版式") {
-		t.Fatalf("页面预览应渲染选中模板: %s", previewHTML)
-	}
-	if n := countRows(t, f.db, "presentation_instances", "entity_id = ?", productID); n != 0 {
-		t.Fatalf("页面预览不应创建实例，实际 %d 条", n)
 	}
 
 	rec = postForm(engine, "/api/product/detail-template/create", url.Values{
@@ -619,7 +605,7 @@ func TestProductDetailTemplatePageEmptyFactsStillRenderPage(t *testing.T) {
 		t.Fatal("空事实仍应是页面，不是 JSON 报文")
 	}
 
-	if !strings.Contains(body, "未发布") {
+	if !strings.Contains(body, "未建实例") {
 		t.Fatalf("没有实例时应提示未发布，body=%s", headOfBody(body))
 	}
 }

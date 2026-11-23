@@ -14,7 +14,6 @@ CREATE TABLE public.sys_rule_assignment (
     rule_id bigint NOT NULL,
     target_type smallint NOT NULL,
     target_id bigint NOT NULL,
-    target_scope smallint DEFAULT 0 NOT NULL,
     create_by bigint DEFAULT 0 NOT NULL,
     create_time timestamp with time zone
 );
@@ -37,8 +36,6 @@ CREATE INDEX idx_sys_rule_assignment_target_type ON public.sys_rule_assignment U
 -- @phase comment
 COMMENT ON TABLE public.sys_rule_assignment IS '数据规则分配表';
 
-COMMENT ON COLUMN public.sys_rule_assignment.target_type IS '目标类型：1角色 2用户 3部门';
-
-COMMENT ON COLUMN public.sys_rule_assignment.target_scope IS '作用范围：0仅本部门 1本部门及子部门';
+COMMENT ON COLUMN public.sys_rule_assignment.target_type IS '目标类型：1角色 2用户';
 
 COMMENT ON COLUMN public.sys_rule_assignment.create_time IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';

@@ -1027,7 +1027,6 @@ func customerListPageData(title string, list *userdto.CustomerListResp, filter u
 	}
 	return &userdto.CustomersListPageResp{
 		Title:    title,
-		Menu:     "customers",
 		Rows:     rows,
 		Total:    customerTotal(list),
 		Page:     page,
@@ -1063,7 +1062,6 @@ func customerDetailPageData(title, listURL string, detail *userdto.CustomerResp,
 	projectsFailed, summaryFailed bool, pageErr customerMsg) *userdto.CustomerDetailPageResp {
 	view := &userdto.CustomerDetailPageResp{
 		Title:           title,
-		Menu:            "customers",
 		ErrKey:          pageErr.Key,
 		ErrFallback:     pageErr.Fallback,
 		HasErr:          !pageErr.Empty(),

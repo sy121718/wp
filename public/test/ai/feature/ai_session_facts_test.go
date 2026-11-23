@@ -434,7 +434,7 @@ func TestAISessionUsageComesFromOneSnapshot(t *testing.T) {
 	var sumEvents int64
 	var sumTokens int64
 	for _, id := range ids {
-		detail, err := sess.GetSession(ctx, id)
+		detail, err := sess.GetSession(ctx, id, 0)
 		if err != nil {
 			t.Fatalf("读会话 %d 失败：%v", id, err)
 		}

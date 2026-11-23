@@ -189,7 +189,6 @@ func (h *orderCreatePageHandle) render(c *gin.Context, form orderdto.OrderNewFor
 
 	view := &orderdto.OrderNewPageResp{
 		Title: orderCreatePageTitle,
-		Menu:  "orders",
 
 		Projects:        projects,
 		SelectedProject: selected,

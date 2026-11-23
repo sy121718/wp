@@ -131,22 +131,21 @@ func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
 func TestProductP2DetailTemplateKeepsActionIDsWithoutDisplayingThem(t *testing.T) {
 	data := detailTemplatePageData(true)
 	data["Templates"] = data["Templates"].([]map[string]any)[:1]
-	root := productP2Render(t, "product_detail_template", data)
-	table, headers, cells := productP2Table(t, root)
-	if len(headers) != 5 || len(cells) != len(headers) {
-		t.Fatalf("模板列表应为 5 列，表头 %d，数据行 %d", len(headers), len(cells))
+	out := assertGroupDPage(t, "product_detail_template", data, "活动版式详情页", "类型默认")
+	root, err := html.Parse(strings.NewReader(out))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(productP2Text(table), "tpl1") || strings.Contains(productP2Text(root), "默认模板 id") {
+	text := productP2Text(root)
+	if strings.Contains(text, "tpl1") || strings.Contains(text, "默认模板 id") {
 		t.Fatal("内部模板 ID 不应出现在可见文字中")
 	}
-	if len(peAll(root, func(n *html.Node) bool { return peEl(n, "option") && peAttr(n, "value") == "tpl1" })) == 0 ||
-		len(peAll(root, func(n *html.Node) bool { return peEl(n, "a") && strings.Contains(peAttr(n, "href"), "template=tpl1") })) == 0 {
-		t.Fatal("下拉和可视化编辑链接须保留操作用 ID")
+	if len(peAll(root, func(n *html.Node) bool { return peEl(n, "option") && peAttr(n, "value") == "tpl1" })) == 0 {
+		t.Fatal("模板下拉须保留操作用 ID")
 	}
-	data["Templates"] = []map[string]any{}
-	root = productP2Render(t, "product_detail_template", data)
-	_, _, cells = productP2Table(t, root)
-	if got := peAttr(cells[0], "colspan"); got != "5" {
-		t.Fatalf("空态 colspan 应为 5，实际 %q", got)
+	if len(peAll(root, func(n *html.Node) bool {
+		return peEl(n, "a") && strings.Contains(peAttr(n, "href"), "/admin/products/templates/new")
+	})) == 0 {
+		t.Fatal("命名模板新建须指向独立页，而不是页面内抽屉")
 	}
 }

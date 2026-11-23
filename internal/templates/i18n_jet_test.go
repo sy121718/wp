@@ -376,14 +376,14 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"文案词条", "page-head", "help-pop",
+		"文案词条", "page-head",
 		"filter-bar", "table-scroll", "data-table",
 		"site.component.gallery.prev", "Previous",
 		`hx-post="/api/i18n/save"`, `data-write="bulk"`,
 		"data-write-reload", "data-write-status", "data-write-result", `name="action" value="bulkDelete"`,
-		`name="action" value="delete"`, `name="action" value="create"`,
-		`data-drawer-open="#tpl-i18n-create"`, "tpl-i18n-create",
-		`hx-get="/admin/i18n/edit?key=site.component.gallery.prev&amp;lang=en-US"`,
+		`name="action" value="delete"`,
+		`href="/admin/i18n/new"`,
+		`href="/admin/i18n/edit?key=site.component.gallery.prev&amp;lang=en-US"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("词条页缺少 %q（模板可能中途中断）", want)
@@ -406,7 +406,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("空列表渲染失败: %v", err)
 	}
-	for _, want := range []string{"empty-state", "tpl-i18n-create"} {
+	for _, want := range []string{"empty-state"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("空列表缺少 %q", want)
 		}

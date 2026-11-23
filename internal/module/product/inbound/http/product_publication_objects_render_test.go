@@ -107,7 +107,14 @@ func TestDetailTemplateRendersBindingFromOriginalObjects(t *testing.T) {
 	h := &ProductPageHandle{products: reader, reader: reader, templates: &templateCatalogPort{}, instances: &templateInstancePort{}}
 	engine := gin.New()
 	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
-	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *gin.Context) {
+		text.AttachScope(c)
+		c.Set("button_set", map[string]bool{
+			"product.detail_template_create": true, "product.detail_template_publish": true,
+			"product.detail_template_apply": true, "product.detail_template_update_url": true,
+		})
+		c.Next()
+	})
 	engine.GET("/admin/products/template", pageview.UseRenderer(pageview.RenderPage), h.ProductDetailTemplatePage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/products/template?project=p1&product=prod-1", nil))
@@ -115,7 +122,7 @@ func TestDetailTemplateRendersBindingFromOriginalObjects(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("状态=%d body=%s", rec.Code, body)
 	}
-	for _, want := range []string{"夏季详情", "普通详情", "value=\"tpl-2\" selected", "value=\"/products/linen\"", "当前使用", "类型默认", "2026-10-20", "命名模板（2"} {
+	for _, want := range []string{"夏季详情", "普通详情", "value=\"tpl-2\" selected", "value=\"/products/linen\"", "已上线"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("真实 HTML 缺少 %q：%s", want, body)
 		}

@@ -1,6 +1,8 @@
 package inventoryhttp
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
@@ -152,9 +154,21 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 	inventoryPages := NewInventoryPageHandle(svc, project, products)
 
 	pages.GET("/inventory", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryPage)
+	pages.GET("/inventory/adjust", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryAdjustPage)
+	pages.GET("/inventory/stock", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockDetailPage)
+
 	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage)
+	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage)
+	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage)
+
 	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage)
+	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage)
+	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage)
+
 	pages.GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage)
+	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage)
+	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage)
+
 	pages.GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage)
 
 	pages.POST("/inventory/warehouse/create", builtin.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), pageview.HTMLFragment, inventoryPages.InventoryWarehouseCreate)
@@ -176,6 +190,11 @@ func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.Inventory
 
 	transferPages := NewInventoryTransferPageHandle(svc, project, inventoryPages.listWarehouses)
 	pages.GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage)
+	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage)
+	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage)
+	pages.GET("/inventory/transfers/action/:action",
+		builtin.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet),
+		transferPages.InventoryTransferActionPage)
 }
 
 // RegisterTools 把 inventory 的 MCP 工具注册到应用工具表。

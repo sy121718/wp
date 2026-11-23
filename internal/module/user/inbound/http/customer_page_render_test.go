@@ -221,7 +221,7 @@ func TestCustomersListTemplateRenders(t *testing.T) {
 		"客户管理", "艾丽丝", "alice", "alice@example.com", "正常", "已验证",
 		"2026-09-01 10:30", "2026-09-20 08:05", "中国 北京",
 		"/admin/customers/detail?id=42", "/api/customer/status",
-		"邮箱已验证 1", "user:customer_status",
+		"邮箱已验证 1",
 
 		`hx-post="/api/customer/bulk-status"`, `hx-post="/api/customer/bulk-unlock"`,
 		"data-check-all", "data-check-item", "data-bulk-bar", `name="ids" value="42"`,
@@ -254,13 +254,12 @@ func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 		t.Errorf("待激活账号不应渲染停用按钮")
 	}
 
-	head := body[:strings.Index(body, "<tbody")]
-	if !strings.Contains(head, "客户还没完成邮箱验证") {
-		t.Errorf("状态列的解释应挂在表头 .help 里")
+	if strings.Contains(body, `class="help"`) || strings.Contains(body, `class="help-pop"`) {
+		t.Errorf("状态语义不应再挂在帮助浮层里")
 	}
 	tbody := body[strings.Index(body, "<tbody"):]
 	if strings.Contains(tbody, "colspan=") {
-		t.Errorf("有数据时 tbody 不应有跨列说明行（说明已移进状态列表头的 .help）")
+		t.Errorf("有数据时 tbody 不应有跨列说明行")
 	}
 }
 
@@ -276,7 +275,7 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
 		customerListPageData(customerTestPageTitle, list, userdto.CustomerFilter{Status: customerStatusAll}, 1, 20, customerMsg{}, false)))
 
-	for _, want := range []string{"/api/customer/unlock", "已锁定", "2026-09-20 09:00", "连续登录失败"} {
+	for _, want := range []string{"/api/customer/unlock", "已锁定", "2026-09-20 09:00"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("锁定账号渲染结果缺少 %q", want)
 		}

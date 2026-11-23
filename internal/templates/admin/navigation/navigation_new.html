@@ -1,0 +1,97 @@
+{* admin/navigation/navigation_new.html — 新建菜单项整页。
+   主表单只建单个菜单项；「从已有内容添加」是独立表单，两者都与列表分开。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.navigations.add_heading", "添加菜单项")}}{{end}}
+{{block topbarTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{kind := .Kind}}
+{{backURL := "/admin/navigations?project=" + selectedProject + "&kind=" + kind}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.navigations.add_heading", "添加菜单项"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{backURL}}">{{t("admin.navigations.heading", "导航菜单")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2>{{t("admin.navigations.add_heading", "添加菜单项")}}</h2>
+        <form id="nav-new-form" data-write hx-post="/api/navigation/create"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="kind" value="{{kind}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="nav-new-title">{{t("admin.navigations.field.title", "菜单文字")}}</label>
+                    <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("admin.navigations.title_placeholder", "菜单文字，如：关于我们")}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="nav-new-path">{{t("admin.navigations.field.path", "链接")}}</label>
+                    <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{t("admin.navigations.path_placeholder", "链接，如 /about")}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="nav-new-target">{{t("admin.navigations.field.target", "打开方式")}}</label>
+                    <select id="nav-new-target" name="target" class="form-select">
+                        <option value="self">{{t("admin.navigations.target.self", "当前窗口")}}</option>
+                        <option value="blank">{{t("admin.navigations.target.blank", "新标签页")}}</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="nav-new-parent">{{t("admin.navigations.field.parent", "层级")}}</label>
+                    <select id="nav-new-parent" name="parentId" class="form-select">
+                        <option value="">{{t("admin.navigations.parent.none", "作为顶级项")}}</option>
+                        {{range _, r := .ParentOptions}}
+                        <option value="{{r.ID}}">{{t("admin.navigations.parent.prefix", "放到「")}}{{r.Title}}{{t("admin.navigations.parent.suffix", "」下")}}</option>
+                        {{end}}
+                    </select>
+                </div>
+            </div>
+            <noscript><p class="form-hint">{{t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
+            {{include "../partials/form_actions.html" map("form", "nav-new-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.navigations.add", "添加"), "allowed", true)}}
+        </form>
+    </section>
+
+    {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
+    <section class="card card-body">
+        <h2>{{t("admin.navigations.source_heading", "从已有内容添加")}}</h2>
+        {{range _, g := .SourceGroups}}
+        {{sourceLabel := g.Type}}
+        {{if g.Type == "page"}}{{sourceLabel = t("admin.navigations.source.page", "页面")}}
+        {{else if g.Type == "article"}}{{sourceLabel = t("admin.navigations.source.article", "文章")}}
+        {{else if g.Type == "product"}}{{sourceLabel = t("admin.navigations.source.product", "产品")}}
+        {{else if g.Type == "category"}}{{sourceLabel = t("admin.navigations.source.category", "分类")}}
+        {{else}}{{sourceLabel = t(g.Title, g.Type)}}{{end}}
+        <details class="nav-source-group" open>
+            <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
+            <form id="nav-add-source-{{g.Type}}" method="post" data-write
+                  hx-post="/api/navigation/sources" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
+                <input type="hidden" name="kind" value="{{kind}}">
+                <input type="hidden" name="sourceType" value="{{g.Type}}">
+                <div data-write-result></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                {{range _, it := g.Items}}
+                <label class="nav-source-item">
+                    <input type="checkbox" name="ids" value="{{it.ID}}" {{if it.URL == ""}}disabled{{end}}>
+                    <span class="nav-source-title">{{it.Title}}</span>
+                    {{if it.URL == ""}}<em>{{t("admin.navigations.no_public_path", "（暂无公开路径，先发布后再添加）")}}</em>{{else}}<code>{{it.URL}}</code>{{end}}
+                </label>
+                {{end}}
+                <div class="action-row">
+                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled title="{{t("admin.navigations.add_to_menu_disabled", "本组没有可加入的内容：都还没有公开路径，先发布后再添加。")}}"{{end}}>{{t("admin.navigations.add_to_menu", "加入菜单")}}</button>
+                </div>
+            </form>
+        </details>
+        {{end}}
+    </section>
+    {{end}}{{end}}
+</div>
+{{end}}

@@ -6,7 +6,7 @@
 - **访客账号页刻意不引后台主题与控件基座**，要求无脚本可用。
 - **一份源两个出口**：静态资产运行时经 `/static` 提供、构建期部分内联进产物，不维持两套源。
 - **通用 UI 形态只有一份实现**：空态、徽标、批量条、日期筛选、抽屉、下拉一律走 partial 或 `static/js/ui/`，不在每页各写一次。
-- **公共 partial 实体属主在 `pkg/view/ui/templates`**：`admin/partials/{sidebar,nav-nodes,badge,bulk_bar,csrf_field,date_filter,empty_state,pagination,toolbar_create,write_success}.html` 与根 `partials/ui_scripts.html`。应用侧不保留副本；两条源按同一逻辑键挂进一个复合 FS（先 pkg 后应用），同名即装配期报错。业务专用片段（media_field、rich_editor、stale_pages_drawer、locale_rows、media_gallery、ai_fab）仍在本目录。
+- **公共 partial 实体属主在 `pkg/view/ui/templates`**：`admin/partials/{sidebar,nav-nodes,badge,bulk_bar,csrf_field,date_filter,empty_state,pagination,write_success}.html` 与根 `partials/ui_scripts.html`。应用侧不保留副本；两条源按同一逻辑键挂进一个复合 FS（先 pkg 后应用），同名即装配期报错。业务专用片段（media_field、rich_editor、stale_pages_drawer、locale_rows、media_gallery、ai_fab）仍在本目录。
 
 ## 取词
 - 页面与页面内部的 `include` 直接调用 `t(key, fallback)`、`tf`（字符串参数）与 `tn`（命名参数）；无需从业务 data 读取翻译函数。

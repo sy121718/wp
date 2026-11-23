@@ -47,7 +47,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	handle := navigationhttp.NewNavigationPageHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
 		builtin.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		handle.NavigationEditFragment)
+		handle.NavigationEditPage)
 
 	request := func() int {
 		rec := httptest.NewRecorder()

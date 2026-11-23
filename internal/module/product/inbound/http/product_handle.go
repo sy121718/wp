@@ -15,6 +15,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -25,6 +26,10 @@ const (
 	ProductNewPageTemplate    = "admin/product/products_new.html"
 	ProductEditPageTemplate   = "admin/product/product_edit.html"
 	ProductDetailPageTemplate = "admin/product/product_detail.html"
+
+	// 商品 SEO 与评分各自独立成页：编辑页只保留单实体主表单。
+	ProductSEOPageTemplate    = "admin/product/product_seo.html"
+	ProductRatingPageTemplate = "admin/product/product_rating.html"
 
 	productCreatedTemplate     = "admin/product/product_created.html"
 	productRatingPanelTemplate = "admin/product/product_rating_panel.html"
@@ -54,6 +59,9 @@ type ProductPageHandle struct {
 
 	seoPages    pagecontract.PageService
 	seoContents contentcontract.ContentService
+
+	assignments *assignment.Store
+	assignables assignment.Directory
 }
 
 // NewProductHandle 交出商品主体句柄：详情模板写入口所需的跨模块依赖由构造实参传入。
@@ -254,6 +262,15 @@ func (h *ProductHandle) DeleteRating(c *gin.Context) {
 
 // ProductsPage 渲染商品列表页。
 func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
+	h.productsPage(c, false)
+}
+
+// MyProductsPage 渲染分配给我的商品。
+func (h *ProductPageHandle) MyProductsPage(c *gin.Context) {
+	h.productsPage(c, true)
+}
+
+func (h *ProductPageHandle) productsPage(c *gin.Context, mineOnly bool) {
 	req, err := binding.ParseQuery[productdto.ProductListPageReq](c)
 	if err != nil {
 		pageview.FailParam(c, "product")
@@ -264,7 +281,16 @@ func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	result, err := h.products.QueryProducts(c.Request.Context(), &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status, Page: req.Page, Size: 20})
+	var ids []string
+	if mineOnly {
+		var idsErr error
+		ids, idsErr = h.myProductIDs(c)
+		if idsErr != nil {
+			pageview.FailScene(c, productErrScene, idsErr)
+			return
+		}
+	}
+	result, err := h.products.QueryProducts(c.Request.Context(), &productdto.ListReq{ProjectID: scope.ProjectID, Keyword: req.Keyword, Status: req.Status, Page: req.Page, Size: 20, IDs: ids})
 	if err != nil {
 		pageview.FailScene(c, productErrScene, err)
 		return
@@ -293,7 +319,8 @@ func (h *ProductPageHandle) ProductsPage(c *gin.Context) {
 		pageview.Object("Result", result), pageview.Object("Categories", categories), pageview.Object("Brands", brands),
 		pageview.Object("Tags", tags), pageview.Object("WarehouseOptions", warehouses),
 		pageview.Object("Rules", h.products.ListPricingRuleTypes(c.Request.Context())),
-		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request.Context()))))
+		pageview.Object("Roundings", h.products.ListPricingRoundingOptions(c.Request.Context())),
+		pageview.Object("MineOnly", mineOnly), pageview.Object("BasePath", productBasePath(mineOnly))))
 }
 
 // ProductNewPage 渲染新建商品页。
@@ -411,7 +438,62 @@ func (h *ProductPageHandle) ProductDetailPage(c *gin.Context) {
 		pageview.FailScene(c, productErrScene, err)
 		return
 	}
-	pageview.RenderPage(c, ProductDetailPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("TplPanel", panel)))
+	// 详情页展示模板名而不是内部 ID：候选清单同时供「当前模板 / 类型默认」两处解析。
+	candidates, err := h.reader.QueryDetailTemplates(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	defaultTemplateID, err := h.reader.QueryDefaultDetailTemplate(c.Request.Context(), scope.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	detailPath := h.reader.ProductDetailPath(c.Request.Context(), scope.ProjectID, product)
+	pageview.RenderPage(c, ProductDetailPageTemplate, pageview.Objects(
+		pageview.Object("Scope", scope), pageview.Object("Product", product), pageview.Object("TplPanel", panel),
+		pageview.Object("Templates", candidates), pageview.Object("DefaultTemplateID", defaultTemplateID),
+		pageview.Object("DetailPath", detailPath)))
+}
+
+// ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
+func (h *ProductPageHandle) ProductSEOPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductSEOPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product)))
+}
+
+// ProductRatingPage 渲染商品的独立评分维护页。
+func (h *ProductPageHandle) ProductRatingPage(c *gin.Context) {
+	req, err := binding.ParseQuery[productdto.ProductDetailPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "product")
+		return
+	}
+	scope, err := h.products.ResolveCatalogScope(c.Request.Context(), req.ProjectID)
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	product, err := h.products.Get(c.Request.Context(), &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	if err != nil {
+		pageview.FailScene(c, productErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, ProductRatingPageTemplate, pageview.Objects(pageview.Object("Scope", scope), pageview.Object("Product", product)))
 }
 
 // PreviewVariant 预览变体组合。变体预览由 product_variant_write.js 以 FormData 提交；

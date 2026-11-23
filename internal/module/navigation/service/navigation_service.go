@@ -355,12 +355,3 @@ func (s *Service) markNavigationStaleInTx(ctx context.Context, tx *gorm.DB, proj
 	}
 	return nil
 }
-
-func (s *Service) InvalidateMenuLabels(ctx context.Context, projectID string, kinds []string) {
-	for _, kind := range kinds {
-		if ctx.Err() != nil {
-			return
-		}
-		s.invalidateMenu(ctx, projectID, kind)
-	}
-}

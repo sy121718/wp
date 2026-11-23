@@ -62,7 +62,6 @@ type LabelOptionResp struct {
 
 type MasterDataChangesPageResp struct {
 	Title string
-	Menu  string
 
 	Projects        []projectdto.ProjectResp
 	SelectedProject string

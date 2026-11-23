@@ -42,6 +42,26 @@ func renderNavigationsPage(t *testing.T, page gin.HandlerFunc, projectID string,
 	return recorder.Body.String()
 }
 
+func renderNavigationNewPage(t *testing.T, page gin.HandlerFunc, projectID string, perms map[string]bool) string {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.HTMLRender = templates.NewJetHTMLRender("../../../../internal/templates", true)
+	router.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *gin.Context) {
+		c.Set(adminctx.PermSetKey, perms)
+		c.Set(adminctx.ButtonsKey, buttonsOf(perms))
+		page(c)
+	})
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/admin/navigations/new?project="+projectID+"&kind=header", nil)
+	router.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("新建页渲染失败，状态码 %d", recorder.Code)
+	}
+	return recorder.Body.String()
+}
+
 func TestNavigationsPageRenders(t *testing.T) {
 	db, _, navSvc, projectID := newNavigationEnv(t)
 	parentID := addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
@@ -50,7 +70,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
 	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
-	for _, want := range []string{"导航菜单", "首页", "新品", "/api/navigation/create"} {
+	for _, want := range []string{"导航菜单", "首页", "新品", "/admin/navigations/new"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)
 		}
@@ -75,7 +95,6 @@ func TestNavigationsPageRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		`hx-post="/api/navigation/create"`,
 		`hx-post="/api/navigation/delete"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -98,7 +117,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewNavigationPageHandle(navSvc, projects, nil)
-	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
+	body := renderNavigationNewPage(t, handle.NavigationNewPage, projectID, map[string]bool{string(navigationenums.NavigationUpdate): true})
 	for _, want := range []string{"从已有内容添加", "/about", "页面（1）"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)

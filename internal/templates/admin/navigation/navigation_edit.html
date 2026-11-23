@@ -1,0 +1,109 @@
+{* admin/navigation/navigation_edit.html — 编辑菜单项整页。
+   主字段与悬浮面板是两张独立表单；列表的上移 / 下移不在这里混排。 *}
+{{extends "../layout.html"}}
+{{import "../../ui/select.jet"}}
+{{block pageTitle()}}{{.Echo.Title}}{{end}}
+{{block topbarTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{f := .Echo}}
+{{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", f.Title)}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{backURL}}">{{t("admin.navigations.heading", "导航菜单")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2>{{t("admin.navigations.add_heading", "添加菜单项")}}</h2>
+        <form id="nav-edit-form" data-write hx-post="/admin/navigations/update?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+            <input type="hidden" name="kind" value="{{f.Kind}}">
+            <input type="hidden" name="id" value="{{f.ID}}">
+            <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
+            <input type="hidden" name="panelBlockId" value="{{f.PanelBlockID}}">
+            <input type="hidden" name="panelWidth" value="{{f.PanelWidth}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="nav-edit-title">{{t("admin.navigations.field.title", "菜单文字")}}</label>
+                    <input type="text" id="nav-edit-title" name="title" class="form-input" value="{{f.Title}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="nav-edit-path">{{t("admin.navigations.field.path", "链接")}}</label>
+                    <input type="text" id="nav-edit-path" name="path" class="form-input" value="{{f.Path}}" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="nav-edit-target">{{t("admin.navigations.field.target", "打开方式")}}</label>
+                    {{yield nativeSelect(name="target", id="nav-edit-target", current=f.Target, className="form-select") content}}
+                        {{yield selectOption(value="self", label=t("admin.navigations.target.self", "当前窗口"))}}
+                        {{yield selectOption(value="blank", label=t("admin.navigations.target.blank", "新标签页"))}}
+                    {{end}}
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "nav-edit-form", "cancelHref", backURL, "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.navigations.save", "保存"), "allowed", true)}}
+        </form>
+    </section>
+
+    {{if .PanelAvail}}
+    <section class="card card-body">
+        <h2>{{t("admin.navigations.panel.label", "悬浮面板（超级菜单）")}}</h2>
+        <form id="nav-edit-panel-form" data-write hx-post="/admin/navigations/panel?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}" class="form-stack"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+            <input type="hidden" name="kind" value="{{f.Kind}}">
+            <input type="hidden" name="id" value="{{f.ID}}">
+            <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
+            <input type="hidden" name="title" value="{{f.Title}}">
+            <input type="hidden" name="path" value="{{f.Path}}">
+            <input type="hidden" name="target" value="{{f.Target}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="nav-edit-panel-block">{{t("admin.navigations.panel.label", "悬浮面板（超级菜单）")}}</label>
+                    <select class="form-select" id="nav-edit-panel-block" name="panelBlockId">
+                        <option value="">{{t("admin.navigations.panel.none", "（无面板）")}}</option>
+                        {{range _, b := .PanelBlocks}}
+                        <option value="{{b.ID}}"{{if b.ID == f.PanelBlockID}} selected{{end}}>{{b.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="nav-edit-panel-width">{{t("admin.navigations.panel.width", "面板宽度")}}</label>
+                    <select class="form-select" id="nav-edit-panel-width" name="panelWidth">
+                        <option value="auto"{{if f.PanelWidth != "full"}} selected{{end}}>{{t("admin.navigations.panel.widthAuto", "宽度：跟随内容")}}</option>
+                        <option value="full"{{if f.PanelWidth == "full"}} selected{{end}}>{{t("admin.navigations.panel.widthFull", "宽度：通栏")}}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="action-row">
+                <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("admin.navigations.panel.save", "保存面板")}}</button>
+            </div>
+        </form>
+        <form id="nav-edit-panel-create" data-write hx-post="/admin/navigations/panel/create?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-nav-next]">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+            <input type="hidden" name="kind" value="{{f.Kind}}">
+            <input type="hidden" name="title" value="{{f.Title}}">
+            <input type="hidden" name="id" value="{{f.ID}}">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("admin.navigations.panel.create", "新建面板块并编辑")}}</button>
+        </form>
+        {{if f.PanelBlockID != ""}}
+        <a class="btn btn-sm" href="/workbench/block/preview?id={{f.PanelBlockID}}&amp;editor=1" target="_blank" rel="noopener">{{t("admin.navigations.panel.preview", "预览面板")}}</a>
+        {{end}}
+    </section>
+    {{end}}
+</div>
+{{end}}

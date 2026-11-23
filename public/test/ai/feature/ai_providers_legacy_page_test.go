@@ -84,12 +84,12 @@ func TestLegacyProvidersPathRendersModelsTabNotRedirect(t *testing.T) {
 		t.Error("正文不应出现裸 i18n key")
 	}
 
-	// 落在模型标签：模型区（含空态）应在，会话区的筛选条不该在。
-	if !strings.Contains(body, `id="ai-panel-models"`) || !strings.Contains(body, "还没有配置任何 AI 供应商。") {
-		t.Error("老地址应落在模型标签，页面上却没渲染出模型目录区")
+	// 模型配置已独立成页：供应商卡片宿主与候选弹窗宿主都应在。
+	if !strings.Contains(body, `data-ai-provider-cards`) || !strings.Contains(body, `id="ai-picker-host"`) {
+		t.Error("模型配置页没有渲染供应商目录区")
 	}
-	if strings.Contains(body, "/admin/ai/sessions?") && !strings.Contains(body, "tab=models") {
-		t.Error("老地址生效时应是模型标签，不该出现会话标签的筛选链接")
+	if !strings.Contains(body, "还没有配置任何 AI 供应商。") {
+		t.Error("模型配置页应有空态文案")
 	}
 }
 

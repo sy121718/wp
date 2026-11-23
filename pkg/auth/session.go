@@ -43,7 +43,6 @@ type UserSession struct {
 	Phone     string `json:"phone"`
 	Status    int    `json:"status"`
 	IsAdmin   int    `json:"is_admin"`
-	DeptID    uint64 `json:"dept_id"`
 }
 
 func sessionKey(userID uint64) string {

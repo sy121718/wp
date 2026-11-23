@@ -32,14 +32,13 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	// 生产在基础层挂请求取词作用域：失败页也要按请求语言取词。
 	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
-	// 与生产注册同形：同一条路由既服务后台普通表单，也服务工作台 HTMX。
+	// 与生产注册同形：路由声明片段出口，普通表单分支由 handler 自己重渲整页。
 	engine.POST("/admin/themes/settings/save",
-		pageview.HTMLFragment, pageview.HTMLPage,
+		pageview.HTMLFragment,
 		func(c *gin.Context) {
 			// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 			data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
-				Title: "MsgThemeSettingsTitle", Menu: "themes",
-				ThemeID: "t-1", ThemeName: "默认主题",
+				Title: "MsgThemeSettingsTitle", ThemeID: "t-1", ThemeName: "默认主题",
 				Groups: buildThemeGroups(map[string]any{
 					"colors": map[string]any{"primary": "not-a-color"},
 				}),

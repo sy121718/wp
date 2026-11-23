@@ -777,6 +777,7 @@ func newPricingPageEngine(t *testing.T) (*gin.Engine, *pricingFixture) {
 	engine.Use(templates.FailedRenderMiddleware(func(c *gin.Context, err error) { pageview.FailScene(c, "template", err) }))
 	handle := producthttp.NewProductPageHandle(f.svc, f.svc, nil, nil, nil, nil, nil)
 	engine.GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingPage)
+	engine.GET("/admin/product-pricing/history", pageview.UseRenderer(pageview.RenderPage), handle.ProductPricingHistoryPage)
 	engine.POST("/api/product/pricing/preview", pageview.HTMLFragment, pageview.UseRenderer(pageview.RenderPage), producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).PreviewPricing)
 
 	engine.POST("/api/product/pricing/apply", pageview.HTMLFragment, producthttp.NewProductHandle(f.svc, productservice.DetailTemplateDeps{}, nil).ApplyPricing)
@@ -849,7 +850,7 @@ func TestPricingAdminPages(t *testing.T) {
 	if got := pfPriceOf(t, f, pfGetProduct(t, f, p.ID).Variants[0].SKUCode); got != 66.99 {
 		t.Fatalf("应用后库里应为 66.99，实际 %v", got)
 	}
-	rec = httptestGet(engine, "/admin/product-pricing?project="+f.projectID)
+	rec = httptestGet(engine, "/admin/product-pricing/history?project="+f.projectID)
 	historyBody := rec.Body.String()
 	for _, want := range []string{"统一售价 66", "尾数 99", "后台改价", "66.99", "500"} {
 		if !strings.Contains(historyBody, want) {

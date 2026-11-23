@@ -97,6 +97,24 @@ type RuleUpdateReq struct {
 	CondValue    []string `json:"condValue" form:"condValue"`
 }
 
+// RuleFormReq 是数据规则新建 / 编辑页的共用表单：ID 为 0 时新建。
+// 配置编辑器字段只在编辑页提交；新建时控制器按业务规则忽略它们。
+type RuleFormReq struct {
+	ID       uint64 `form:"id"`
+	RuleName string `form:"rule_name" binding:"required,max=100" validate:"required,max=100"`
+	Domain   string `form:"domain" binding:"required,max=50" validate:"required,max=50"`
+	Status   int    `form:"status" binding:"oneof=0 1" validate:"oneof=0 1"`
+	Remark   string `form:"remark" binding:"omitempty,max=200" validate:"omitempty,max=200"`
+
+	ConfigEditor string   `form:"config_editor"`
+	OmitFields   []string `form:"omit_fields"`
+	GroupLogic   []string `form:"groupLogic"`
+	CondGroup    []string `form:"condGroup"`
+	CondField    []string `form:"condField"`
+	CondOp       []string `form:"condOp"`
+	CondValue    []string `form:"condValue"`
+}
+
 type RuleDeleteReq struct {
 	ID  uint64   `json:"id" form:"id"`
 	IDs []uint64 `json:"ids" form:"ids"`
@@ -127,7 +145,6 @@ type RuleAssignmentSaveReq struct {
 }
 
 type RuleAssignmentItem struct {
-	TargetType  int    `json:"target_type" binding:"required,oneof=1 2 3" validate:"required,oneof=1 2 3"`
-	TargetID    uint64 `json:"target_id" binding:"required" validate:"required"`
-	TargetScope int    `json:"target_scope" binding:"omitempty,oneof=1 2" validate:"omitempty,oneof=1 2"`
+	TargetType int    `json:"target_type" binding:"required,oneof=1 2" validate:"required,oneof=1 2"`
+	TargetID   uint64 `json:"target_id" binding:"required" validate:"required"`
 }

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -289,11 +288,7 @@ func (s *Service) GetRules(ctx context.Context, user *datarule.UserContext, doma
 		}
 	}
 
-	ancestorDeptIDs := snap.deptAncestors[user.DeptID]
-
-	matchedRuleIDs := matchAssignmentRuleIDs(
-		domainRules.assignments, user.UserID, user.DeptID, roleIDs, ancestorDeptIDs,
-	)
+	matchedRuleIDs := matchAssignmentRuleIDs(domainRules.assignments, user.UserID, roleIDs)
 	if len(matchedRuleIDs) == 0 {
 		return nil, nil
 	}
@@ -329,12 +324,11 @@ func (s *Service) RuleAssignmentList(ctx context.Context, req *admindto.RuleAssi
 	list := make([]admindto.RuleAssignmentResp, 0, len(entities))
 	for _, e := range entities {
 		list = append(list, admindto.RuleAssignmentResp{
-			ID:          e.ID,
-			RuleID:      e.RuleID,
-			TargetType:  e.TargetType,
-			TargetID:    e.TargetID,
-			TargetScope: e.TargetScope,
-			CreateTime:  utils.NewJSONTimePtr(e.CreateTime),
+			ID:         e.ID,
+			RuleID:     e.RuleID,
+			TargetType: e.TargetType,
+			TargetID:   e.TargetID,
+			CreateTime: utils.NewJSONTimePtr(e.CreateTime),
 		})
 	}
 
@@ -357,15 +351,8 @@ func (s *Service) RuleAssignmentSave(ctx context.Context, req *admindto.RuleAssi
 			return adminenums.Err(adminenums.ErrInvalidAssignment)
 		}
 
-		targetScope := adminmodel.AssignmentTargetScopeNone
 		switch a.TargetType {
 		case adminmodel.AssignmentTargetTypeRole, adminmodel.AssignmentTargetTypeUser:
-		case adminmodel.AssignmentTargetTypeDept:
-			if a.TargetScope != adminmodel.AssignmentTargetScopeSelf &&
-				a.TargetScope != adminmodel.AssignmentTargetScopeSelfAndChildren {
-				return adminenums.Err(adminenums.ErrInvalidAssignment)
-			}
-			targetScope = a.TargetScope
 		default:
 			return adminenums.Err(adminenums.ErrInvalidAssignment)
 		}
@@ -376,11 +363,10 @@ func (s *Service) RuleAssignmentSave(ctx context.Context, req *admindto.RuleAssi
 		}
 		seen[key] = struct{}{}
 		entities = append(entities, adminmodel.SysRuleAssignmentEntity{
-			RuleID:      req.RuleID,
-			TargetType:  a.TargetType,
-			TargetID:    a.TargetID,
-			TargetScope: targetScope,
-			CreateTime:  &now,
+			RuleID:     req.RuleID,
+			TargetType: a.TargetType,
+			TargetID:   a.TargetID,
+			CreateTime: &now,
 		})
 	}
 
@@ -404,10 +390,9 @@ type dataruleRule struct {
 }
 
 type dataruleAssignment struct {
-	ruleID      uint64
-	targetType  int
-	targetID    uint64
-	targetScope int
+	ruleID     uint64
+	targetType int
+	targetID   uint64
 }
 
 type dataruleDomain struct {
@@ -419,10 +404,6 @@ type dataruleSnapshot struct {
 	domains map[string]*dataruleDomain
 
 	roleIDs map[string]uint64
-
-	deptAncestors map[uint64][]uint64
-
-	deptSubtrees map[uint64][]uint64
 
 	loadedAt time.Time
 }
@@ -441,26 +422,14 @@ func (s *Service) currentDataRuleSnapshot() *dataruleSnapshot {
 	return s.ruleSnapshot.current.Load()
 }
 
-func (s *Service) DeptSubtreeIDsFromSnapshot(deptID uint64) []uint64 {
-	snap := s.currentDataRuleSnapshot()
-	if snap == nil || deptID == 0 {
-		return nil
-	}
-	return snap.deptSubtrees[deptID]
-}
-
-func matchAssignmentRuleIDs(
-	assignments []dataruleAssignment,
-	userID, deptID uint64,
-	roleIDs, ancestorDeptIDs []uint64,
-) []uint64 {
+func matchAssignmentRuleIDs(assignments []dataruleAssignment, userID uint64, roleIDs []uint64) []uint64 {
 	if len(assignments) == 0 {
 		return nil
 	}
 	seen := make(map[uint64]struct{}, len(assignments))
 	result := make([]uint64, 0, len(assignments))
 	for _, a := range assignments {
-		if !assignmentMatches(a, userID, deptID, roleIDs, ancestorDeptIDs) {
+		if !assignmentMatches(a, userID, roleIDs) {
 			continue
 		}
 		if _, ok := seen[a.ruleID]; ok {
@@ -472,25 +441,18 @@ func matchAssignmentRuleIDs(
 	return result
 }
 
-func assignmentMatches(a dataruleAssignment, userID, deptID uint64, roleIDs, ancestorDeptIDs []uint64) bool {
+func assignmentMatches(a dataruleAssignment, userID uint64, roleIDs []uint64) bool {
 	switch a.targetType {
 	case adminmodel.AssignmentTargetTypeUser:
 		return a.targetID == userID
 	case adminmodel.AssignmentTargetTypeRole:
-		return len(roleIDs) > 0 && containsDeptOrRoleID(roleIDs, a.targetID)
-	case adminmodel.AssignmentTargetTypeDept:
-		if deptID != 0 && a.targetID == deptID {
-			return true
-		}
-		return len(ancestorDeptIDs) > 0 &&
-			a.targetScope == adminmodel.AssignmentTargetScopeSelfAndChildren &&
-			containsDeptOrRoleID(ancestorDeptIDs, a.targetID)
+		return len(roleIDs) > 0 && containsID(roleIDs, a.targetID)
 	default:
 		return false
 	}
 }
 
-func containsDeptOrRoleID(ids []uint64, id uint64) bool {
+func containsID(ids []uint64, id uint64) bool {
 	for _, item := range ids {
 		if item == id {
 			return true
@@ -546,7 +508,6 @@ func (s *Service) buildAndStoreDataRuleSnapshot(ctx context.Context) (*dataruleS
 	logger.Scene("admin").
 		With("domains", len(snap.domains)).
 		With("roles", len(snap.roleIDs)).
-		With("depts", len(snap.deptSubtrees)).
 		With("cost_ms", time.Since(start).Milliseconds()).
 		Info("数据权限快照加载完成")
 	return snap, nil
@@ -618,21 +579,17 @@ func (s *Service) loadDataRuleSnapshotFromDB(ctx context.Context) (*dataruleSnap
 	var (
 		ruleRows []adminmodel.RuleSnapshotRow
 		roleRows []adminmodel.RoleSnapshotRow
-		deptRows []adminmodel.DeptSnapshotRow
 	)
 
 	// 一致性快照的隔离级别是 service 的决定，不是 model 的：
-	// 规则→分配→角色 id 与部门祖先链要被同一时点读到。READ COMMITTED 下每句都看最新提交，
-	// 会出现「规则指向的角色刚被删掉」这种半截视图；REPEATABLE READ 让三条查询共用同一个快照。
+	// 规则→分配→角色 id 要被同一时点读到。READ COMMITTED 下每句都看最新提交，
+	// 会出现「规则指向的角色刚被删掉」这种半截视图；REPEATABLE READ 让两条查询共用同一个快照。
 	err := s.drm.TransactionWithOptions(ctx, sql.TxOptions{Isolation: sql.LevelRepeatableRead}, func(tx *gorm.DB) error {
 		var err error
 		if ruleRows, err = s.drm.ListSnapshotRowsTx(ctx, tx); err != nil {
 			return err
 		}
-		if roleRows, err = s.rm.ListEnabledRolesTx(ctx, tx); err != nil {
-			return err
-		}
-		deptRows, err = s.dm.ListAllAncestorsTx(ctx, tx)
+		roleRows, err = s.rm.ListEnabledRolesTx(ctx, tx)
 		return err
 	})
 	if err != nil {
@@ -653,14 +610,13 @@ func (s *Service) loadDataRuleSnapshotFromDB(ctx context.Context) (*dataruleSnap
 			seenRules[row.Domain][row.ID] = struct{}{}
 			domain.rules = append(domain.rules, dataruleRule{id: row.ID, config: row.Config})
 		}
-		if row.TargetType == nil || row.TargetID == nil || row.TargetScope == nil {
+		if row.TargetType == nil || row.TargetID == nil {
 			continue
 		}
 		domain.assignments = append(domain.assignments, dataruleAssignment{
-			ruleID:      row.ID,
-			targetType:  *row.TargetType,
-			targetID:    *row.TargetID,
-			targetScope: *row.TargetScope,
+			ruleID:     row.ID,
+			targetType: *row.TargetType,
+			targetID:   *row.TargetID,
 		})
 	}
 
@@ -669,38 +625,9 @@ func (s *Service) loadDataRuleSnapshotFromDB(ctx context.Context) (*dataruleSnap
 		roleIDs[row.RoleCode] = row.ID
 	}
 
-	deptAncestors := make(map[uint64][]uint64, len(deptRows))
-	deptSubtrees := make(map[uint64][]uint64, len(deptRows))
-	for _, row := range deptRows {
-		ancestors := parseDeptAncestorIDs(row.Ancestors)
-		if len(ancestors) > 0 {
-			deptAncestors[row.ID] = ancestors
-		}
-
-		deptSubtrees[row.ID] = append(deptSubtrees[row.ID], row.ID)
-		for _, ancestorID := range ancestors {
-			deptSubtrees[ancestorID] = append(deptSubtrees[ancestorID], row.ID)
-		}
-	}
-
 	return &dataruleSnapshot{
-		domains:       domains,
-		roleIDs:       roleIDs,
-		deptAncestors: deptAncestors,
-		deptSubtrees:  deptSubtrees,
-		loadedAt:      time.Now(),
+		domains:  domains,
+		roleIDs:  roleIDs,
+		loadedAt: time.Now(),
 	}, nil
-}
-
-func parseDeptAncestorIDs(ancestors string) []uint64 {
-	parts := strings.Split(ancestors, ",")
-	ids := make([]uint64, 0, len(parts))
-	for _, item := range parts {
-		id, err := strconv.ParseUint(strings.TrimSpace(item), 10, 64)
-		if err != nil || id == 0 {
-			continue
-		}
-		ids = append(ids, id)
-	}
-	return ids
 }

@@ -1,0 +1,44 @@
+{* admin/page/page_redirect_form.html — 重定向新建：单实体表单，工程上下文随页带入。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.redirect.create.submit", "新增重定向")}}{{end}}
+{{block topbarTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            {{include "../partials/page_title.html" map("title", t("admin.redirect.create.submit", "新增重定向"))}}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <form data-write id="redirect-form" hx-post="/admin/page-redirects/create"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]">
+            <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{.SelectedProject}}">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="redirect-source">{{t("admin.redirect.create.source", "源路径")}}</label>
+                    <input id="redirect-source" name="sourcePath" class="form-input" placeholder="/promo/spring" required autocomplete="off">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="redirect-target">{{t("admin.redirect.create.target", "目标路径")}}</label>
+                    <input id="redirect-target" name="targetPath" class="form-input" placeholder="/products" required autocomplete="off">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map(
+                "form", "redirect-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("admin.common.action.cancel", "取消"),
+                "saveLabel", t("admin.redirect.create.submit", "新增重定向"),
+                "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

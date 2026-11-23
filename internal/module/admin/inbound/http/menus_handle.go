@@ -2,7 +2,6 @@ package adminhttp
 
 import (
 	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -17,8 +16,8 @@ import (
 )
 
 const (
-	MenusPageTemplate      = "admin/system/menus"
-	MenuEditDrawerTemplate = "admin/system/menu_edit_drawer.html"
+	MenusPageTemplate    = "admin/system/menus"
+	MenuFormPageTemplate = "admin/system/menu_form.html"
 )
 
 func (h *Handle) MenuTree(c *gin.Context) {
@@ -126,7 +125,6 @@ func (h *Handle) MenusPage(c *gin.Context) {
 		return
 	}
 	data := &admindto.MenuListPageResp{
-		Menu:          "menus",
 		Rows:          res.Rows,
 		Parents:       res.Parents,
 		Total:         res.Total,
@@ -144,12 +142,21 @@ func (h *Handle) MenusPage(c *gin.Context) {
 	view.RenderPage(c, MenusPageTemplate, data)
 }
 
-// MenusEditFragment 返回由 Jet 渲染的菜单编辑抽屉。
-func (h *Handle) MenusEditFragment(c *gin.Context) {
-	c.Header("Cache-Control", "no-store")
+// MenusNewPage 渲染菜单新建页：候选上级与权限点随页交付。
+func (h *Handle) MenusNewPage(c *gin.Context) {
+	data, err := menuFormData(c, h, nil)
+	if err != nil {
+		view.FailScene(c, "admin.menuEdit", err)
+		return
+	}
+	view.RenderPage(c, MenuFormPageTemplate, data)
+}
+
+// MenusEditPage 渲染菜单编辑页：菜单事实与候选由 service 读取。
+func (h *Handle) MenusEditPage(c *gin.Context) {
 	req, err := binding.ParseQuery[admindto.MenuDetailReq](c)
 	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
+		view.FailParam(c, adminErrScene)
 		return
 	}
 	row, err := h.menu.MenuDetail(c.Request.Context(), req)
@@ -161,49 +168,63 @@ func (h *Handle) MenusEditFragment(c *gin.Context) {
 		view.FailScene(c, "admin.menuEdit", adminenums.Err(adminenums.ErrMenuNotFound))
 		return
 	}
-	data, err := menuEditData(c, h, row)
+	data, err := menuFormData(c, h, row)
 	if err != nil {
 		view.FailScene(c, "admin.menuEdit", err)
 		return
 	}
-	view.RenderFragment(c, MenuEditDrawerTemplate, data)
+	view.RenderPage(c, MenuFormPageTemplate, data)
 }
 
-// menuEditData 交付字段与候选事实；任何候选读取失败均拒绝整个抽屉。
-func menuEditData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*admindto.MenuEditView, error) {
-	choices, err := h.buildPermChoices(c, row.PermissionCodes)
+// menuFormData 交付字段与候选事实；任何候选读取失败均拒绝整页。
+func menuFormData(c *gin.Context, h *Handle, row *admindto.MenuDetailResp) (*admindto.MenuFormPageResp, error) {
+	var codes []string
+	excludeID := uint64(0)
+	if row != nil {
+		codes = row.PermissionCodes
+		excludeID = row.ID
+	}
+	choices, err := h.buildPermChoices(c, codes)
 	if err != nil {
 		return nil, err
 	}
-	parents, err := h.menu.MenuParentOptions(c.Request.Context(), row.ID)
+	parents, err := h.menu.MenuParentOptions(c.Request.Context(), excludeID)
 	if err != nil {
 		return nil, err
 	}
-	return &admindto.MenuEditView{
-		MenuEdit:    row,
+	return &admindto.MenuFormPageResp{
+		Menu:        row,
 		PermChoices: choices,
 		Parents:     parents,
+		CancelHref:  "/admin/menus",
 	}, nil
 }
 
 func (h *Handle) MenusCreate(c *gin.Context) {
-	req, ok := bindAdminForm[admindto.MenuCreateReq](c)
+	req, ok := bindAdminForm[admindto.MenuFormReq](c)
 	if !ok {
 		return
 	}
-	if err := h.menu.MenuCreate(c.Request.Context(), req); err != nil {
+	if err := h.menu.MenuCreate(c.Request.Context(), &admindto.MenuCreateReq{
+		PermissionCodes: req.PermissionCodes, Title: req.Title,
+		ParentID: req.ParentID, Type: req.Type, Path: req.Path,
+		Icon: req.Icon, Status: req.Status, SortOrder: req.SortOrder, Remark: req.Remark,
+	}); err != nil {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	response.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "menus"})
 }
 
-// MenusUpdate 只绑定抽屉可编辑字段，未编辑字段保持原值。
+// MenusUpdate 只绑定页面可编辑字段，未编辑字段保持原值。
 func (h *Handle) MenusUpdate(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	req, err := binding.ParseForm[admindto.MenuUpdateFormReq](c)
-	if err != nil {
-		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
+	req, ok := bindAdminForm[admindto.MenuFormReq](c)
+	if !ok {
+		return
+	}
+	if req.ID == 0 {
+		view.FailScene(c, "admin.write", adminenums.BadRequest())
 		return
 	}
 	row, err := h.menu.MenuDetail(c.Request.Context(), &admindto.MenuDetailReq{ID: req.ID})
@@ -226,7 +247,7 @@ func (h *Handle) MenusUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.Success(c)
+	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "menus"})
 }
 
 func (h *Handle) MenusDelete(c *gin.Context) {

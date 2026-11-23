@@ -75,8 +75,37 @@ func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 	if strings.Contains(body, "action=\"/admin/product-pricing/preview\"") {
 		t.Fatal("不能恢复页面POST预览")
 	}
-	if service.requestedProject != "p1" || service.historyReq == nil || !service.historyReq.IncludeItems || service.historyReq.ProjectID != "p1" {
-		t.Fatalf("查询未使用工程范围与批量明细：%+v", service.historyReq)
+	if service.requestedProject != "p1" {
+		t.Fatalf("定价页未使用工程范围：%+v", service.requestedProject)
+	}
+	if service.historyReq != nil {
+		t.Fatal("定价页不再加载台账：调价留痕已是独立页")
+	}
+}
+
+func pricingHistoryRequest(t *testing.T, h *ProductPageHandle, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.HTMLRender = templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)
+	engine.Use(func(c *gin.Context) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/product-pricing/history", pageview.UseRenderer(pageview.RenderPage), h.ProductPricingHistoryPage)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	return rec
+}
+
+func TestProductPricingHistoryPageReadsScopedAdjustments(t *testing.T) {
+	service := &pricingCatalogStub{}
+	rec := pricingHistoryRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing/history?project=p1")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
+		t.Fatalf("台账页应完整渲染：%d %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "调价留痕") {
+		t.Error("台账页缺少标题")
+	}
+	if service.historyReq == nil || !service.historyReq.IncludeItems || service.historyReq.ProjectID != "p1" {
+		t.Fatalf("台账查询未使用工程范围与批量明细：%+v", service.historyReq)
 	}
 }
 
@@ -86,7 +115,6 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 		service *pricingCatalogStub
 	}{
 		{"工程失败", &pricingCatalogStub{scopeErr: errors.New("private project db error")}},
-		{"记录失败", &pricingCatalogStub{historyErr: errors.New("private history db error")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := pricingPageRequest(t, &ProductPageHandle{products: tc.service}, "/admin/product-pricing?project=p1")
@@ -98,6 +126,16 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 			}
 		})
 	}
+	t.Run("台账读取失败", func(t *testing.T) {
+		service := &pricingCatalogStub{historyErr: errors.New("private history db error")}
+		rec := pricingHistoryRequest(t, &ProductPageHandle{products: service}, "/admin/product-pricing/history?project=p1")
+		if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+			t.Fatalf("失败应为500 JSON：%d %s", rec.Code, rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), "private") {
+			t.Fatal("错误泄漏数据库原文")
+		}
+	})
 }
 
 func TestProductPricingEmptyScopeDoesNotReadOtherProjects(t *testing.T) {
