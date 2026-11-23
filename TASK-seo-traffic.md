@@ -30,8 +30,9 @@
 7. **知识库**：参考项目的 SEO 专用知识库升级为 go_wp 全项目可用的工程级知识库，
    文档、版本、分块、向量、检索、引用与任务结论都能被 SEO、内容、商品、客服等模块
    通过 contract 复用；不是 SEO 模块内部的私有表。管理页挂在 `内容 → 知识库`，
-   与媒体管理并列；存储用 PostgreSQL 的 pgvector、GIN/trgm、分区与批量写入
-   （参考项目的 BYTEA + Go 余弦只是下限，不作为 go_wp 的目标）。
+   与媒体管理并列；默认用 PostgreSQL 自带的 `pg_trgm` + 生成 tsv + GIN，
+   不依赖第三方分词二进制；向量检索（pgvector）只作为可选增强，探测不到就关闭，
+   不阻塞标准部署。
 8. **Skills**：参考项目的原生 SEO Skills 升级为共享技能注册与原生工作流，
    技能只绑定内置工具/MCP，不执行旧脚本；先服务 SEO，再复用到其他模块。
 
@@ -147,6 +148,8 @@ workspace/site 双 ID。跨工程读取一律为零结果，不把零值解释�
 | DataForSEO | `POST /admin/system/dataforseo/save` | 保存凭据（加密） |
 | | `POST /admin/system/dataforseo/test` | 非收费账号/连接测试 |
 | | `GET /admin/system/dataforseo/status` | 验证状态与用量入口 |
+| 数据库扩展 | `GET /admin/system/extensions/status` | pg_trgm/pgvector/分词扩展的可用与已装状态 |
+| | `POST /admin/system/extensions/check` | 重新探测并刷新能力缓存（只读，不装包） |
 | 工程绑定 | `GET/POST /admin/settings/traffic/binding` | 工程 GSC/GA4 属性绑定 |
 | 同步 | `POST /admin/traffic/sync` | 触发一次采集（按工程/数据源） |
 | | `GET /admin/traffic/sync/status` | 最近批次、配额、错误 |
@@ -244,13 +247,14 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
   source_uri、observed_at、is_current；修订生成新版本，不覆盖历史，
   每文档最多一个 current。
 - `kb_chunks`：document_version_id、chunk_no、content、start_offset/end_offset、
-  生成列 tsv（`simple` 配置 + GIN）；中文子串用 `pg_trgm` GIN 兜底；
-  部署具备 `zhparser`/`pg_jieba` 时再评估更强的中文分词（当前本机未安装）。
-- `kb_embedding_spaces`：provider/model/revision/dimensions/distance/normalization、
-  status（active/inactive/building）；换模型建新空间，旧空间保留回滚。
-- `kb_chunk_embeddings`：space_id、chunk_id、dim、`embedding vector(N)`；
-  每个 space 固定维度，按维度建表/索引（首版可先固定默认模型维度 + HNSW，
-  其他维度精确检索或后续分表）；不同空间/维度绝不混算。
+  生成列 tsv（`simple` 配置 + GIN）；中文子串用 `pg_trgm` GIN，标准部署
+  不依赖 `zhparser`/`pg_jieba` 这类需要编译和 C 库的第三方分词扩展。
+- `kb_embedding_spaces`（可选档）：provider/model/revision/dimensions/distance/
+  normalization、status（active/inactive/building）；换模型建新空间，旧空间保留回滚。
+- `kb_chunk_embeddings`（可选档）：space_id、chunk_id、dim、`embedding vector(N)`；
+  每个 space 固定维度，按维度建表/索引（首版可先固定默认模型维度 + HNSW）；
+  不同空间/维度绝不混算。未启用 pgvector 时不建这两张表对应的语义检索路径，
+  知识库按 keyword/trgm 正常工作。
 - `kb_retrieval_runs` / `kb_retrieval_hits`：query、mode（keyword_only/hybrid）、
   space_id、rank、document_version_id/chunk_id、score、source、引用位置。
 - `kb_conclusions` / `kb_memories`：任务终态沉淀与长期记忆；同工程去重，
@@ -284,17 +288,30 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 模型走 `internal/module/ai` 的供应商；工具走 `pkg/mcp` 统一注册表；
 不复用参考项目的桌面执行壳。
 
-### 4.7 PostgreSQL 利用（本域硬要求）
+### 4.7 PostgreSQL 利用与扩展策略
 
-参考项目的向量存储是 BYTEA + Go 余弦（不依赖 pgvector）；go_wp 的 PG 已具备
-更强能力（本机 `vector 0.8.7` 可用、`pg_trgm 1.6` 已装），本域必须用满，
-不把参考项目的下限当目标：
+原则：**标准部署不依赖需要编译/C 库的第三方扩展**；PG 发行版自带或易得的
+contrib 直接用；可选能力由初始化管理显式安装，应用只探测、不下载。
 
-- **向量**：`pgvector` + HNSW（按 space 的固定维度建索引）；不同模型/维度
-  不混算；扩展缺失时显式降级为精确扫描或 keyword_only，不静默失败。
-- **全文与模糊**：`kb_chunks.tsv` 用生成列 + GIN，配合 `pg_trgm` GIN
-  做中文子串与 URL/查询模糊匹配；`zhparser`/`pg_jieba` 具备时再评估，
-  不作为首版硬依赖。检索先用 SQL 做工程过滤 + top-k，再在 Go 侧融合。
+- **标准档（默认）**：`pg_trgm`（contrib）+ 生成 tsv（`simple`）+ GIN；
+  中文子串/模糊检索、URL/查询匹配；JSONB GIN、分区/BRIN、批量 UPSERT、
+  advisory lock、rollup、RLS 都只用核心或 contrib。
+- **可选档**：`pgvector` + HNSW（按 space 固定维度），包管理可得时启用；
+  探测不到就关闭语义检索，知识库按 keyword/trgm 正常工作。
+- **不采用**：`zhparser`/`pg_jieba`。它们需要 SCWS/cppjieba、按 PG 主版本编译，
+  托管库通常不允许；除非后续初始化管理确认发行版有现成包并显式启用，
+  否则不安装、不写进 `base.sql`、不作为任何页面的硬依赖。
+- **初始化管理**：新增 `scripts/init-db-extensions.sh`（root/运维执行，幂等，
+  `--check` 只检测）与 `系统配置 → 数据库扩展` 状态页。脚本负责检查 PG 版本/
+  可用扩展、按显式参数安装可选包、`CREATE EXTENSION`、验证并输出能力清单；
+  页面只读探测并显示状态与操作指令，**不在 Web 里执行 root 安装**。
+- **base.sql**：只写标准档内确定可用的扩展（`pg_trgm`）；可选扩展不写成硬依赖。
+- **应用启动**：探测 `pg_extension`/`pg_available_extensions` 并缓存能力；
+  缺向量/分词时走 keyword/trgm，不静默报错；能力状态可在状态页重测。
+- **镜像预装**：后期再考虑，不进入首版。
+
+其余 PG 能力（与扩展解耦）：
+
 - **JSONB**：维度/指标/元数据用 JSONB，按查询建 GIN（`jsonb_path_ops`）；
   高频过滤字段仍落结构化列，不用 JSONB 代替关系模型。
 - **大表**：`seo_gsc_rows`/`seo_ga4_rows`/`seo_raw_artifacts` 按时间分区
@@ -333,6 +350,10 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
   授权账号、scope、token 状态、属性列表。
 - `/admin/system/dataforseo`：API Login/Password、连接测试（非收费端点）、
   余额/验证状态、用量入口。
+- `/admin/system/extensions`：数据库扩展状态页。显示 `pg_trgm`、`pgvector`、
+  `zhparser`/`pg_jieba` 的可用/已装/版本与降级路径；只读探测 + “重新检测”，
+  不提供 Web 端 root 安装。缺失时显示初始化脚本命令：
+  `scripts/init-db-extensions.sh --check` / `--apply --with-vector`。
 - 密钥字段只显示“已配置”，写后不回显；加密存 `seo_provider_connections`，
   加密密钥走现有 cipher secret 配置，不写日志、不写 HTML、不进 DTO JSON。
 
@@ -349,7 +370,7 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 - `内容 → 知识库`（排在媒体管理之后）：
   - 文档库：列表、导入、详情、版本、删除；按文档类型/来源/可见范围筛选。
   - 检索测试：查询、模式（keyword_only/hybrid）、引用到版本+分块+位置。
-  - 向量空间：provider/model/维度/状态、重建与回滚。
+  - 向量空间（仅启用 pgvector 时显示）：provider/model/维度/状态、重建与回滚。
 - `管理 → 技能`（共享工作流，页面同 P6）：
   - 技能目录：版本、来源、许可、依赖、启用范围。
   - 运行记录：参数、工具调用、证据、结果、失败原因。
@@ -378,17 +399,21 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 - 产出：本任务书；确认参考项目路径、许可证边界、首批报告与 DataForSEO 动作。
 - 验收：范围、非目标、数据硬口径、页面/权限清单评审通过；没有代码改动。
 
-### P1 — 基础设施与设置页
+### P1 — 基础设施、初始化管理与设置页
 
 - 模块骨架 `internal/module/seo`；`seo_provider_connections`、
   `seo_project_bindings` 表与 model/service；`pkg/crypto` 加密。
+- **初始化管理**：`scripts/init-db-extensions.sh`（`--check` 只检测，
+  `--apply` 显式安装可选扩展，幂等）；启动能力探测与缓存；
+  `系统配置 → 数据库扩展` 状态页。标准档只要求 `pg_trgm`，不装编译型扩展。
 - `管理 → 系统配置 → Google 授权`：Web OAuth（PKCE + state）、回调、
   refresh token 加密、属性列表、断开；`DataForSEO`：凭据保存、非收费测试。
 - `站点设置` 的流量连接区：GSC/GA4 属性绑定。
 - 权限/词条/菜单 seed，schema 水位与重启。
 - 验收：无凭据时显式 `dependency_missing`；密钥不回显、不入日志；
   OAuth state/PKCE 错误被拒；DataForSEO 测试端点只做账号读取；
-  跨工程绑定互不可见；相关门禁与架构测试绿。
+  跨工程绑定互不可见；扩展缺失时标准档仍可启动并走 trgm；
+  初始化脚本重复执行幂等；相关门禁与架构测试绿。
 
 ### P2 — GSC/GA4 采集与流量总览
 
@@ -435,11 +460,11 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 
 ### P6 — 知识库与技能（全项目共享）
 
-- `internal/module/knowledge`：`kb_*` 表；文档导入/版本/分块；`pgvector` 建向量空间，
-  `pg_trgm` + 生成 tsv 做中文/模糊检索；无 embedding 时 keyword_only 仍可用；
-  引用到 document_version + chunk + 原文位置；软删除立即不可见。
-  P6 在 `base.sql` 增加 `CREATE EXTENSION IF NOT EXISTS vector`；部署缺少扩展时
-  显式降级/报依赖缺失，不静默改走 BYTEA。
+- `internal/module/knowledge`：`kb_*` 表；文档导入/版本/分块；标准档用
+  `pg_trgm` + 生成 tsv 做中文/模糊检索；启用 pgvector 时才建向量空间与 HNSW；
+  无 embedding 时 keyword_only 仍可用；引用到 document_version + chunk +
+  原文位置；软删除立即不可见。P6 不把 `CREATE EXTENSION vector` 写成硬依赖，
+  由 P1 的初始化管理/能力探测决定；缺扩展时显式降级，不静默改走 BYTEA。
 - `internal/module/skill`：`skill_*` 表；内置 SEO/内容原生工作流，技能只绑定
   内置 Go 工具与 MCP；启用按工程，运行快照保留版本/参数/证据。
 - 页面：`内容 → 知识库`（与媒体管理并列，文档、检索、向量空间）、
@@ -487,6 +512,9 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   GA4 固定 landing-pages、GSC 匿名查询缺失。
 - 接口契约：逐接口断言参数/权限/分页/缓存键；页面壳只输出模板与区块占位，
   不内含全量数据；同一页面内敏感动作不共用页面权限；长任务只返回任务事实。
+- 扩展能力：`TestExtensionCapabilityFallback`（无 pgvector/分词扩展时标准档
+  仍可用）、`TestChineseTrigramSearch`、`TestInitExtensionsCheckIdempotent`
+  （脚本 `--check` 幂等、缺包不误报）、`TestVectorIndexUsed`（仅启用 pgvector 档）。
 - 门禁：`check-permission-gaps.sh`、`check-page-endpoint-authz.py`、
   `check-i18n-keys-seeded.sh`、`check-write-attributes.sh`、
   `check-htmx-api.sh`、`check-assets-fresh.sh`、`check-no-internal-error-leak.sh`、
@@ -507,18 +535,19 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 6. **AI 工作流范围**：第一版是否只读分析；审批粒度与写入白名单如何定。
 7. **知识库范围**：默认工程级；是否需要跨工程/全局共享（显式命名空间），
    以及 `owner_module` 之外的可见性模型。知识库管理页已定为 `内容 → 知识库`。
-8. **Embedding**：用哪个 provider/model、维度；`pgvector` 扩展纳入 `base.sql`
-   是否允许（本机可用，部署环境需确认）；首版 HNSW 索引的维度与分表策略；
-   无 embedding 时 keyword_only 的验收基线。
-9. **中文检索**：首版用 `pg_trgm` + 生成 tsv 是否足够；是否需要在部署环境
-   安装 `zhparser`/`pg_jieba`，以及安装失败时的降级口径。
-10. **技能来源与 UI**：内置原生技能先做哪些；是否支持外部技能包。若支持，
+8. **Embedding（可选档）**：只有初始化管理启用 pgvector 时才需要选 provider/
+   model/维度；首版 HNSW 的维度与分表策略；未启用时知识库只跑 trgm/keyword。
+9. **中文检索（已定）**：标准档用 `pg_trgm` + 生成 tsv，不安装 zhparser/pg_jieba；
+   初始化脚本只在确认发行版有现成包且显式 `--apply` 时才尝试，失败即回退。
+10. **初始化脚本范围**：`scripts/init-db-extensions.sh` 支持哪些部署形态
+    （本机/自建 PG/托管 PG）；托管环境只允许 `--check`，不尝试 root 安装。
+11. **技能来源与 UI**：内置原生技能先做哪些；是否支持外部技能包。若支持，
     包来源、许可、hash/签名、路径边界与禁用策略需单独定；技能页先挂 `管理`
     还是独立分组。
-11. **数据保留与回填**：GSC/GA4 保留窗口（参考项目按 30/90 天与项目
+12. **数据保留与回填**：GSC/GA4 保留窗口（参考项目按 30/90 天与项目
     `analytics_retention_days` 现有字段）；是否允许历史回填；大表分区键
     （按采集月还是报表日期）需用真实数据量基准确认。
-12. **与现有访问统计的关系**：总览是否合并一方访问统计与 GA4；
+13. **与现有访问统计的关系**：总览是否合并一方访问统计与 GA4；
     两者口径差异如何在页面上标注。
 
 ## 9. 参考证据
@@ -531,8 +560,8 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 - `docs/reference/report-*.json`：报告参数、阈值与 golden 夹具。
 - `migrations/0001_core.sql`、`0002_providers.sql`、`0003_knowledge.sql`、
   `0004_research.sql`：连接、原始数据、知识库、任务/预算/审批的参考形状。
-  其中知识库向量是 BYTEA + Go 余弦（不依赖 pgvector）；go_wp 用 pgvector +
-  pg_trgm + 分区，属于对参考实现的增强，不是等价复刻。
+  其中知识库向量是 BYTEA + Go 余弦（不依赖 pgvector）；go_wp 标准档用
+  pg_trgm + 分区，pgvector 仅作可选增强，属于对参考实现的增强，不是等价复刻。
 - `internal/providers/google`、`dataforseo`、`internal/oauth`、
   `internal/dashboard`、`internal/reports`、`internal/research`：
   可移植的 Go 实现与测试形状（按 Apache-2.0 归属记录）。
