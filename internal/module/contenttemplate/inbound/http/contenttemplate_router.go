@@ -59,6 +59,10 @@ func setupContentTemplatePages(adminPages *gin.RouterGroup,
 		mw.PageAuthz("/admin/my/content-templates"),
 		pageHandle.MyContentTemplatesPage)
 
+	adminPages.GET("/content-templates/new",
+		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
+		pageHandle.ContentTemplateNewPage)
+
 	adminPages.GET("/content-templates/assign-form",
 		builtin.CasbinMiddlewareForPathAs("/admin/content-templates/assign", http.MethodPost),
 		pageHandle.ContentTemplateAssignForm)

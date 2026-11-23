@@ -1,0 +1,35 @@
+{* admin/contenttemplate/content_template_new.html — 新建文章详情模板（独立页）。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("artTplNew", "新建文章详情模板")}}{{end}}
+{{block topbarTitle()}}{{t("admin.content.templates.heading", "内容模板")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">{{include "../partials/page_title.html" map("title", t("artTplNew", "新建文章详情模板"))}}</div>
+        <div class="page-actions"><a class="btn btn-ghost" href="{{.CancelHref}}">← {{t("tplBackToList", "返回列表")}}</a></div>
+    </header>
+
+    <section class="card card-body">
+        <form id="ct-article-create-form" data-write
+              hx-post="/admin/content-templates/create-article" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-nav="[data-form-next]" class="form-stack">
+            <div data-write-result role="status"></div>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{.SelectedProject}}">
+            <div class="form-group">
+                <label class="form-label req" for="ct-article-name">{{t("tplNameLabel", "新模板名")}}</label>
+                <input type="text" class="form-input" id="ct-article-name" name="name" maxlength="100" required autocomplete="off">
+            </div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            {{include "../partials/form_actions.html" map(
+                "form", "ct-article-create-form",
+                "cancelHref", .CancelHref,
+                "cancelLabel", t("uiActCancel", "取消"),
+                "saveLabel", t("artTplNew", "新建文章详情模板"),
+                "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

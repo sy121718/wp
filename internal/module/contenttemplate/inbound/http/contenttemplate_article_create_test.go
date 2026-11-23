@@ -61,6 +61,9 @@ func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
 	if !strings.Contains(body, `role="status"`) {
 		t.Errorf("成功应走统一成功出口：%s", body)
 	}
+	if !strings.Contains(body, `href="/admin/content-templates?project=p1"`) {
+		t.Errorf("成功片段应带回列表入口：%s", body)
+	}
 	if stub.got == nil {
 		t.Fatal("未调用 service.Create")
 	}

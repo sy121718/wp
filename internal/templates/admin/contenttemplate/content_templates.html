@@ -58,7 +58,7 @@
 
     {{yield listCardOpen(title=listTitle)}}
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#ct-article-create" data-drawer-title="{{t("artTplNew", "新建文章详情模板")}}">＋ {{t("artTplNew", "新建文章详情模板")}}</button>
+        <a class="btn btn-sm btn-primary" href="/admin/content-templates/new?project={{selectedProject}}">＋ {{t("artTplNew", "新建文章详情模板")}}</a>
         {{end}}{{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -174,23 +174,5 @@
     {{yield listCardClose()}}
     {{end}}
 
-    {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-    <template id="ct-article-create">
-        <form data-write hx-post="/admin/content-templates/create-article" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload data-write-close="[data-drawer]" class="form-stack">
-            <div data-write-result></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{selectedProject}}">
-            <div class="form-group">
-                <label class="form-label req" for="ct-article-name">{{t("tplNameLabel", "新模板名")}}</label>
-                <input type="text" class="form-input" id="ct-article-name" name="name" maxlength="100" required>
-            </div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("artTplNew", "新建文章详情模板")}}</button>
-            </div>
-        </form>
-    </template>
-    {{end}}{{end}}{{end}}
 </div>
 {{end}}

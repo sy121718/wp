@@ -322,34 +322,48 @@ func couponEditFragmentData() map[string]any {
 	})
 }
 
-func TestCouponPageRendersDateTimeControlsWithMatchingLabels(t *testing.T) {
-	page := renderAdminPage(t, "coupons.html", couponPageData())
-	createIDs := controlIDs(page, couponDateTimeLocalRe)
-	if len(createIDs) != 2 {
-		t.Fatalf("列表页应只下发新建抽屉的两个时间控件，实际 %d", len(createIDs))
-	}
-	if !strings.Contains(page, `data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get=`) {
-		t.Fatal("编辑入口没有按需加载地址")
-	}
-	for _, id := range []string{"coupon-create-starts-at", "coupon-create-ends-at"} {
-		if !strings.Contains(page, `id="`+id+`"`) || !strings.Contains(page, `for="`+id+`"`) {
-			t.Errorf("新建抽屉时间控件 %s 的 label 未关联", id)
+func TestCouponFormPagesRenderDateTimeControlsWithMatchingLabels(t *testing.T) {
+	list := renderAdminPage(t, "coupons.html", couponPageData())
+	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/edit"} {
+		if !strings.Contains(list, want) {
+			t.Errorf("优惠码列表缺少独立页入口 %q", want)
 		}
 	}
 
-	edit := renderAdminPage(t, "coupon_edit_form.html", couponEditFragmentData())
+	createData := groupDData(map[string]any{
+		"HasCoupon": false, "SelectedProject": "pr1", "CancelHref": "/admin/coupons?project=pr1",
+	})
+	create := renderAdminPage(t, "coupon_form.html", createData)
+	if got := len(controlIDs(create, couponDateTimeLocalRe)); got != 2 {
+		t.Fatalf("新建页应下发两个时间控件，实际 %d", got)
+	}
+	for _, id := range []string{"coupon-create-starts-at", "coupon-create-ends-at"} {
+		if !strings.Contains(create, `id="`+id+`"`) || !strings.Contains(create, `for="`+id+`"`) {
+			t.Errorf("新建页时间控件 %s 的 label 未关联", id)
+		}
+	}
+
+	editData := couponEditFragmentData()
+	editData["HasCoupon"] = true
+	editData["SelectedProject"] = "pr1"
+	editData["CancelHref"] = "/admin/coupons?project=pr1"
+	edit := renderAdminPage(t, "coupon_form.html", editData)
 	for _, id := range []string{"coupon-7-starts-at", "coupon-7-ends-at"} {
 		if !strings.Contains(edit, `id="`+id+`"`) || !strings.Contains(edit, `for="`+id+`"`) {
-			t.Errorf("编辑片段时间控件 %s 的 label 未关联", id)
+			t.Errorf("编辑页时间控件 %s 的 label 未关联", id)
 		}
 	}
 }
 
 func TestCouponPageRendersLabelsForNumberAndRemarkFields(t *testing.T) {
-	out := renderAdminPage(t, "coupon_edit_form.html", couponEditFragmentData())
+	data := couponEditFragmentData()
+	data["HasCoupon"] = true
+	data["SelectedProject"] = "pr1"
+	data["CancelHref"] = "/admin/coupons?project=pr1"
+	out := renderAdminPage(t, "coupon_form.html", data)
 	for _, name := range []string{"maxUses", "perUserLimit", "remark"} {
 		if !strings.Contains(out, `for="coupon-7-`+dashName(name)+`"`) {
-			t.Errorf("字段 %s 的 label 没有 for 关联（按需片段渲染）", name)
+			t.Errorf("字段 %s 的 label 没有 for 关联（编辑页渲染）", name)
 		}
 	}
 	for _, want := range []string{"总次数上限（0 = 不限）", "每人限次（0 = 不限）"} {

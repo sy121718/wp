@@ -81,7 +81,7 @@
         </form>
         {{end}}
         {{if selectedProject}}{{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-coupon-create" data-drawer-title="{{t("admin.coupons.create.submit", "新建优惠码")}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</button>
+        <a class="btn btn-sm btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</a>
         {{end}}{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -147,7 +147,7 @@
                 <a class="btn btn-primary" href="/admin/pages">{{t("admin.coupons.no_project.link", "页面管理")}}</a>
                 {{else}}
                 {{if canCreate}}
-                <button type="button" class="btn btn-primary" data-drawer-open="#tpl-coupon-create" data-drawer-title="{{t("admin.coupons.create.submit", "新建优惠码")}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</button>
+                <a class="btn btn-primary" href="/admin/coupons/new?project={{selectedProject}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</a>
                 {{end}}
                 {{if .FilterKeyword != "" || .FilterStatus != ""}}
                 <a class="btn btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.clear", "清掉筛选")}}</a>
@@ -162,7 +162,7 @@
             <tr>
                 <td class="col-check" data-label="{{t("admin.common.bulk.column", "选择")}}"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{t("admin.common.bulk.selectRow", "选择该行")}}"></td>
                 <td data-label="{{t("admin.coupons.col.code", "券码")}}"><code>{{cp.Code}}</code></td>
-                <td data-label="{{t("admin.coupons.col.name", "名称")}}">{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/coupons/edit-form?{{listQuery}}&id={{cp.ID}}" data-drawer-title="{{t("admin.coupons.detail.heading", "修改优惠码")}} {{cp.Code}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</button>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
+                <td data-label="{{t("admin.coupons.col.name", "名称")}}">{{if canUpdate}}<a class="row-title-link" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</a>{{else}}{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}{{end}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
                 <td data-label="{{t("admin.coupons.col.discount", "折扣")}}">{{if cp.DiscountType == "percent"}}{{fill(t("admin.coupons.discount.percent", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("admin.coupons.discount.fixed", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
@@ -177,7 +177,7 @@
                 <td data-label="{{t("admin.coupons.col.remark", "备注")}}">{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
                 <td class="col-actions" data-label="{{t("admin.coupons.col.actions", "操作")}}">
                     {{if canUpdate}}
-                    <button type="button" class="btn btn-sm" data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/coupons/edit-form?{{listQuery}}&id={{cp.ID}}" data-drawer-title="{{t("admin.coupons.detail.heading", "修改优惠码")}} {{cp.Code}}">{{t("admin.coupons.action.edit", "修改")}}</button>
+                    <a class="btn btn-sm" href="/admin/coupons/edit?{{listQuery}}&id={{cp.ID}}">{{t("admin.coupons.action.edit", "修改")}}</a>
                     {{end}}
                     <a class="btn btn-sm btn-ghost" href="/admin/coupons/detail?{{listQuery}}&id={{cp.ID}}">{{t("admin.coupons.action.redemptions", "核销记录")}}</a>
                     {* 停用 / 启用走同一个更新接口：表单把券的全部可改字段回送一遍 ——
@@ -230,9 +230,5 @@
     {{end}}
     </div>
 
-    {{if canCreate}}
-    {* 新建表单本体在 coupon_create_form.html（注释与分档契约见该片段头）。 *}
-    <template id="tpl-coupon-create">{{include "coupon_create_form.html"}}</template>
-    {{end}}
 </div>
 {{end}}

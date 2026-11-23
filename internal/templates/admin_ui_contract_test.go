@@ -80,6 +80,45 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 	}
 }
 
+// TestEntityFormsLeftListPages 钉住最后两个实体 CRUD 抽屉的拆分结果：
+// 列表页只保留关系分配 / 工作流动作抽屉，新建与编辑走独立页。
+func TestEntityFormsLeftListPages(t *testing.T) {
+	coupons := adminTemplateSource(t, "coupons.html")
+	for _, gone := range []string{"tpl-coupon-create", "/admin/coupons/edit-form"} {
+		if strings.Contains(coupons, gone) {
+			t.Errorf("优惠码列表仍引用已拆掉的抽屉 %q", gone)
+		}
+	}
+	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/edit"} {
+		if !strings.Contains(coupons, want) {
+			t.Errorf("优惠码列表缺少独立页入口 %q", want)
+		}
+	}
+
+	templates := adminTemplateSource(t, "content_templates.html")
+	if strings.Contains(templates, "ct-article-create") {
+		t.Error("内容模板列表仍引用已拆掉的新建抽屉 ct-article-create")
+	}
+	if !strings.Contains(templates, "/admin/content-templates/new") {
+		t.Error("内容模板列表缺少新建独立页入口")
+	}
+}
+
+// TestWriteResultNavMarkersAreOnAnchor 钉住成功导航约定：
+// write-base 要求 data-write-nav 的选择器直接命中的是 a[href]，
+// 标记留在包裹 div 上会让写成功却报「缺少下一步链接」。
+func TestWriteResultNavMarkersAreOnAnchor(t *testing.T) {
+	for _, tc := range []struct{ name, marker string }{
+		{"form_write_result.html", "data-form-next"},
+		{"order_write_result.html", "data-order-next"},
+	} {
+		src := adminTemplateSource(t, tc.name)
+		if !strings.Contains(src, "<a "+tc.marker+" href=") {
+			t.Errorf("%s 的 %s 没有落在 a[href] 上", tc.name, tc.marker)
+		}
+	}
+}
+
 func TestMigratedAdminPagesDoNotUseLegacyClasses(t *testing.T) {
 	for _, name := range []string{"theme.html", "theme_settings.html", "pages.html", "blocks.html", "product_brands.html", "product_categories.html", "product_tags.html", "products.html", "product_attributes.html", "product_pricing.html", "product_detail_template.html", "product_translations.html", "inventory.html", "sources.html", "purchases.html"} {
 

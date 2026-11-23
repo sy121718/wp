@@ -33,6 +33,9 @@ const contentTemplatesNotReadyText = "内容模板能力未装配，无法删除
 // ContentTemplatesPageTemplate 是内容模板管理整页模板。
 const ContentTemplatesPageTemplate = "admin/contenttemplate/content_templates.html"
 
+// ContentTemplateNewPageTemplate 是新建文章详情模板的独立页模板。
+const ContentTemplateNewPageTemplate = "admin/contenttemplate/content_template_new.html"
+
 const (
 	contentTemplateErrScene = "content_template"
 
@@ -141,6 +144,24 @@ func (h *contentTemplatePageHandle) ContentTemplatesPage(c *gin.Context) {
 // MyContentTemplatesPage 渲染分配给我的内容模板。
 func (h *contentTemplatePageHandle) MyContentTemplatesPage(c *gin.Context) {
 	h.contentTemplatesPage(c, true)
+}
+
+// ContentTemplateNewPage 渲染新建文章详情模板的独立页。
+func (h *contentTemplatePageHandle) ContentTemplateNewPage(c *gin.Context) {
+	req, err := binding.ParseQuery[contenttemplatedto.ContentTemplatesPageQueryReq](c)
+	if err != nil {
+		pageview.FailParam(c, contentTemplateErrScene)
+		return
+	}
+	projectID := strings.TrimSpace(req.Project)
+	if projectID == "" {
+		c.Redirect(http.StatusFound, contentTemplatesListPath)
+		return
+	}
+	pageview.RenderPage(c, ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
+		SelectedProject: projectID,
+		CancelHref:      contentTemplatesListPath + "?project=" + url.QueryEscape(projectID),
+	})
 }
 
 func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnly bool) {

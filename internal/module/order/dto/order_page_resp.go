@@ -257,9 +257,12 @@ type CouponDetailPageResp struct {
 }
 
 // CouponEditFormView 是优惠码编辑表单片段的渲染数据。
-type CouponEditFormView struct {
-	Coupon    *CouponResp
-	ListQuery string
+// CouponFormPageResp 是优惠码新建 / 编辑独立页的渲染数据。
+type CouponFormPageResp struct {
+	Coupon          *CouponResp
+	HasCoupon       bool
+	SelectedProject string
+	CancelHref      string
 }
 
 // PendingShipPageViewResp 是待发货页的渲染数据。

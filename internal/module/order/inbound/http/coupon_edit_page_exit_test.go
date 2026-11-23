@@ -33,50 +33,50 @@ func couponExitContext(path string) (*gin.Context, *httptest.ResponseRecorder) {
 	return c, recorder
 }
 
-func TestCouponEditFormFailureIsInternalJSONFragment(t *testing.T) {
-	const path = "/admin/coupons/edit-form?id=7&project=p-1"
+func TestCouponEditPageFailureIsInternalJSON(t *testing.T) {
+	const path = "/admin/coupons/edit?id=7&project=p-1"
 
 	wantCtx, wantRecorder := couponExitContext(path)
 	response.ErrorWithMessage(wantCtx, http.StatusInternalServerError, response.InternalKey)
 
 	c, recorder := couponExitContext(path)
-	NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditForm(c)
+	NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditPage(c)
 
 	if recorder.Code != http.StatusInternalServerError {
-		t.Fatalf("片段取数失败应是 500，got %d", recorder.Code)
+		t.Fatalf("页面取数失败应是 500，got %d", recorder.Code)
 	}
 	if got, want := recorder.Header().Get("Cache-Control"), "no-store"; got != want {
-		t.Fatalf("片段出口的 Cache-Control 不许被迁家改动：got %q want %q", got, want)
+		t.Fatalf("页面出口的 Cache-Control 不许被迁家改动：got %q want %q", got, want)
 	}
 	if got, want := recorder.Body.String(), wantRecorder.Body.String(); got != want {
 		t.Fatalf("响应体必须与 pkg/response 的 500 出口逐字节相同：\ngot  %q\nwant %q", got, want)
 	}
 	if body := recorder.Body.String(); strings.Contains(body, "42P01") || strings.Contains(body, "sys_projects") {
-		t.Fatalf("原始错误泄漏进了片段响应体：%s", body)
+		t.Fatalf("原始错误泄漏进了页面响应体：%s", body)
 	}
 }
 
-// TestCouponEditFormBadParamsStaySeparate 钉参数非法档的出口形状。
+// TestCouponEditPageBadParamsStaySeparate 钉参数非法档的出口形状。
 //
 // 这一档原来是裸 c.Status(400) 空 body，页面 GET 失败时前端拿不到 message；
 // 现在统一交 JSON 体（P1-a），所以断言从「不写响应体」改成「code 与 message
 // 都对得上词库译文」。
-func TestCouponEditFormBadParamsStaySeparate(t *testing.T) {
+func TestCouponEditPageBadParamsStaySeparate(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		enums.ErrInvalidParams: {"zh-CN": "请求参数错误", "en-US": "Invalid request parameters"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	for _, path := range []string{
-		"/admin/coupons/edit-form?id=abc&project=p-1",
-		"/admin/coupons/edit-form?id=0&project=p-1",
-		"/admin/coupons/edit-form?id=7&project=",
-		"/admin/coupons/edit-form?id=7&project=p-1&extra=%20",
+		"/admin/coupons/edit?id=abc&project=p-1",
+		"/admin/coupons/edit?id=0&project=p-1",
+		"/admin/coupons/edit?id=7&project=",
+		"/admin/coupons/edit?id=7&project=p-1&extra=%20",
 	} {
 		c, recorder := couponExitContext(path)
-		NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditForm(c)
+		NewCouponPageHandle(nil, couponExitProjectsStub{}).CouponEditPage(c)
 
-		if path == "/admin/coupons/edit-form?id=7&project=p-1&extra=%20" {
+		if path == "/admin/coupons/edit?id=7&project=p-1&extra=%20" {
 
 			if recorder.Code != http.StatusInternalServerError {
 				t.Fatalf("多余查询键不应改变分档：got %d（path=%s）", recorder.Code, path)

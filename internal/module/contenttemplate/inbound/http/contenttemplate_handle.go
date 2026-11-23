@@ -92,6 +92,8 @@ func (h *Handle) Delete(c *gin.Context) {
 	pageview.Success(c)
 }
 
+const contentTemplateFormWriteResultTemplate = "admin/partials/form_write_result.html"
+
 // defaultArticleDetailDocument 与 public/schema/defaults.sql 的文章默认详情模板一致
 // （seed 159 等价物）：新建工程在下次 schema.Apply 之前没有默认模板，本入口用它作为起点。
 const defaultArticleDetailDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"art-section","type":"core.container","props":{"tag":"article","layout":{"engine":"flex","flex":{"direction":"column","gap":"1rem"}}},"children":[{"id":"art-title","type":"core.heading","props":{"binding":{"field":"article.title"},"tag":"h1"}},{"id":"art-featured","type":"core.image","props":{"binding":{"field":"article.featuredImage"},"aspectRatio":"16:9"}},{"id":"art-excerpt","type":"core.text","props":{"mode":"plaintext","binding":{"field":"article.excerpt"},"plainTag":"p"}},{"id":"art-body","type":"core.text","props":{"mode":"richtext","binding":{"field":"article.body"}}}]}]}`
@@ -111,17 +113,21 @@ func (h *Handle) CreateArticleTemplate(c *gin.Context) {
 			contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam))
 		return
 	}
+	projectID := strings.TrimSpace(req.ProjectID)
 	if _, err := h.svc.Create(c.Request.Context(), &contenttemplatedto.CreateReq{
 		EntityType:    "article",
 		Name:          name,
 		TemplateRole:  "detail",
-		ProjectID:     strings.TrimSpace(req.ProjectID),
+		ProjectID:     projectID,
 		DraftDocument: json.RawMessage(defaultArticleDetailDocument),
 	}); err != nil {
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
 	}
-	pageview.Success(c)
+	pageview.RenderFragment(c, contentTemplateFormWriteResultTemplate, &pageview.FormWriteResultView{
+		Next:    "contenttemplates",
+		Project: projectID,
+	})
 }
 
 func (h *Handle) Get(c *gin.Context) {

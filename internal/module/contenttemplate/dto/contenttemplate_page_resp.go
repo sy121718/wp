@@ -49,6 +49,12 @@ type TemplateListRowResp struct {
 	RefInstanceCount int
 }
 
+// ContentTemplateFormPageResp 是新建文章详情模板独立页的渲染数据。
+type ContentTemplateFormPageResp struct {
+	SelectedProject string
+	CancelHref      string
+}
+
 type ContentTemplatesPageResp struct {
 	Title string
 

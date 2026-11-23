@@ -329,9 +329,12 @@ func setupOrderPages(pages *gin.RouterGroup, svc ordercontract.OrderService,
 		builtin.CasbinMiddlewareForPath("/admin/coupons/assign"),
 		pageview.HTMLFragment, couponPages.CouponAssignSave)
 
-	pages.GET("/coupons/edit-form",
-		builtin.CasbinMiddlewareForPathAs("/api/order/coupon/update", http.MethodPost),
-		couponPages.CouponEditForm)
+	pages.GET("/coupons/new",
+		mw.PageAuthzAs("/api/order/coupon/create", http.MethodPost),
+		couponPages.CouponNewPage)
+	pages.GET("/coupons/edit",
+		mw.PageAuthzAs("/api/order/coupon/update", http.MethodPost),
+		couponPages.CouponEditPage)
 }
 
 // RegisterTools 把 order 的 MCP 工具注册到应用工具表。

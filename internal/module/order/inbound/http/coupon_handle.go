@@ -27,8 +27,8 @@ import (
 // CouponListPageTemplate 是优惠码列表页模板。
 const CouponListPageTemplate = "admin/order/coupons.html"
 
-// CouponEditFormTemplate 是优惠码编辑表单片段模板。
-const CouponEditFormTemplate = "admin/order/coupon_edit_form.html"
+// CouponFormPageTemplate 是优惠码新建 / 编辑独立页模板。
+const CouponFormPageTemplate = "admin/order/coupon_form.html"
 
 type couponPageHandle struct {
 	orders   ordercontract.OrderService
@@ -184,7 +184,31 @@ func (h *couponPageHandle) couponsPage(c *gin.Context, mineOnly bool) {
 }
 
 // CouponEditForm 渲染优惠码编辑表单片段。
-func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
+// CouponNewPage 渲染优惠码新建页。
+func (h *couponPageHandle) CouponNewPage(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+
+	query, err := binding.ParseQuery[orderdto.CouponFormPageQuery](c)
+	if err != nil {
+		pageview.FailParam(c, "order")
+		return
+	}
+	projectID := strings.TrimSpace(query.Project)
+	if projectID == "" {
+		c.Redirect(http.StatusFound, "/admin/coupons")
+		return
+	}
+	if !h.couponFormProjectOK(c, projectID) {
+		return
+	}
+	pageview.RenderPage(c, CouponFormPageTemplate, &orderdto.CouponFormPageResp{
+		SelectedProject: projectID,
+		CancelHref:      couponCancelHref(projectID, query.Status, query.Keyword),
+	})
+}
+
+// CouponEditPage 渲染优惠码编辑页。
+func (h *couponPageHandle) CouponEditPage(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
 	query, err := binding.ParseQuery[orderdto.CouponEditFormQuery](c)
@@ -200,16 +224,10 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 		pageview.FailParam(c, "order")
 		return
 	}
+	if !h.couponFormProjectOK(c, projectID) {
+		return
+	}
 	ctx := c.Request.Context()
-	exists, err := h.projects.Exists(ctx, projectID)
-	if err != nil {
-		response.InternalErrorForPage(c, "coupon-edit-form", err)
-		return
-	}
-	if !exists {
-		pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
-		return
-	}
 	cp, err := h.orders.GetCoupon(ctx, id)
 	if err != nil {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
@@ -218,7 +236,7 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 			pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
 			return
 		}
-		response.InternalErrorForPage(c, "coupon-edit-form", err)
+		response.InternalErrorForPage(c, "coupon-form", err)
 		return
 	}
 	if cp == nil || cp.ID != id || cp.ProjectID != projectID {
@@ -226,10 +244,29 @@ func (h *couponPageHandle) CouponEditForm(c *gin.Context) {
 		return
 	}
 
-	pageview.RenderFragment(c, CouponEditFormTemplate, orderdto.CouponEditFormView{
-		Coupon:    cp,
-		ListQuery: couponListQuery(projectID, orderdto.CouponPageFilter{Status: query.Status, Keyword: query.Keyword}, 0, 0),
+	pageview.RenderPage(c, CouponFormPageTemplate, &orderdto.CouponFormPageResp{
+		Coupon:          cp,
+		HasCoupon:       true,
+		SelectedProject: projectID,
+		CancelHref:      couponCancelHref(projectID, query.Status, query.Keyword),
 	})
+}
+
+func (h *couponPageHandle) couponFormProjectOK(c *gin.Context, projectID string) bool {
+	exists, err := h.projects.Exists(c.Request.Context(), projectID)
+	if err != nil {
+		response.InternalErrorForPage(c, "coupon-form", err)
+		return false
+	}
+	if !exists {
+		pageview.FailStatus(c, http.StatusNotFound, "order", facing.New(orderenums.ErrCouponNotFound))
+		return false
+	}
+	return true
+}
+
+func couponCancelHref(projectID, status, keyword string) string {
+	return "/admin/coupons?" + couponListQuery(projectID, orderdto.CouponPageFilter{Status: status, Keyword: keyword}, 0, 0)
 }
 
 func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, limit int) string {
