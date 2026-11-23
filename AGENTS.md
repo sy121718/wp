@@ -29,7 +29,7 @@ Model      internal/module/<mod>/model    本模块表访问
 ## 常用命令
 
 ```bash
-go run cmd/main.go
+go run ./cmd
 go build -o app ./cmd        # 生产构建用包路径，且在 git 工作区内执行
 go test ./...                # 全量（可 -race）
 go vet ./...
