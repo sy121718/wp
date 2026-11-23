@@ -5,11 +5,12 @@
     拆页前两件事挤在一页，排障的人要越过整张流程表才看得到实例。 *}
 {* 版式遵循后台页面骨架规范（AGENTS.md §2）与评审规则（admin-ui-logic §7）：
      · 正文零说明文字 —— 排障口径（等待中=正常、失败要点进去）进 .help 悬浮；
-     · 主行动（补投到点实例）与流程页入口同行置于 .page-head；
+     · 主行动（补投到点实例）与流程页入口同行置于列表卡头部；
      · 计数是列表的汇总值，放卡内 list-toolbar，不进列；
      · 本页不做批量操作（实例由流程驱动，人工批量改状态会破坏「同一步不会做两次」的语义），
        故无首列勾选、无批量栏、无 .col-check —— 空态 colspan = 7。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}{{end}}
 {{block body()}}
@@ -18,17 +19,6 @@
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
 <div class="stack">
-  <header class="page-head">
-    <div class="page-head-main">
-      <div class="page-title-row">
-        <h1>{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}</h1>
-              </div>
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.automation.heading", "自动化流程") }}</a>
-      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-primary">{{ t("admin.mail.automation.action.tick", "补投到点实例") }}</button>
-    </div>
-  </header>
 
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
      可选键一律 isset 包裹：直接比较会让整页中断。 *}
@@ -36,24 +26,8 @@
   <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.automation.runs.heading", "运行实例（排障）") }}</span>
-    </div>
-    <div class="list-toolbar">
-      {* 计数键同样经 isset 包裹：模板也用于单测渲染，那时这些键不存在。 *}
-      {{if isset(.CountRunning)}}
-      <span class="text-mute text-sm">
-        {{ t("admin.mail.automation.count.running", "运行中") }} {{.CountRunning}} ·
-        {{ t("admin.mail.automation.count.waiting", "等待中") }} {{.CountWaiting}} ·
-        {{ t("admin.mail.automation.count.completed", "已完成") }} {{.CountCompleted}} ·
-        {{ t("admin.mail.automation.count.failed", "失败") }} {{.CountFailed}} ·
-        {{ t("admin.mail.automation.count.stopped", "已停止") }} {{.CountStopped}}
-      </span>
-      {{end}}
-    </div>
-    <form class="filter-bar" method="get" action="/admin/mail/automation/runs">
-      <div class="filter-fields">
+  {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/mail/automation/runs">
         <div class="filter-field">
           <label for="au-filter-id">{{ t("admin.mail.automation.filter.by_id", "流程 id") }}</label>
           <input class="form-input" id="au-filter-id" type="text" name="automationId" value="{{.FilterID}}" size="6" inputmode="numeric">
@@ -73,8 +47,26 @@
           <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.automation.action.filter", "查询") }}</button>
           <a class="btn btn-sm btn-ghost" href="/admin/mail/automation/runs">{{ t("admin.common.action.reset", "重置") }}</a>
         </div>
-      </div>
     </form>
+  {{yield listFilterClose()}}
+
+  {{yield listCardOpen(title=t("admin.mail.automation.runs.heading", "运行实例（排障）"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/automation">{{ t("admin.mail.automation.heading", "自动化流程") }}</a>
+      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary">{{ t("admin.mail.automation.action.tick", "补投到点实例") }}</button>
+      {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
+    <div class="list-toolbar">
+      {* 计数键同样经 isset 包裹：模板也用于单测渲染，那时这些键不存在。 *}
+      {{if isset(.CountRunning)}}
+      <span class="text-mute text-sm">
+        {{ t("admin.mail.automation.count.running", "运行中") }} {{.CountRunning}} ·
+        {{ t("admin.mail.automation.count.waiting", "等待中") }} {{.CountWaiting}} ·
+        {{ t("admin.mail.automation.count.completed", "已完成") }} {{.CountCompleted}} ·
+        {{ t("admin.mail.automation.count.failed", "失败") }} {{.CountFailed}} ·
+        {{ t("admin.mail.automation.count.stopped", "已停止") }} {{.CountStopped}}
+      </span>
+      {{end}}
+    </div>
 
     {* 可选键一律 isset 包裹：直接渲染模板的单测 / 实例查询失败时该键不存在，
        直接 {{if .Runs}} 会让整页在此中断（HTTP 仍 200，后面的内容整块消失）。 *}
@@ -122,7 +114,7 @@
     {{end}}
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 
   {* 补投表单放列表外：HTML 不允许 form 嵌套，页头按钮用 form="<id>" 关联。
      重复补投是安全的（同一步不会做两次），故不做二次确认。 *}

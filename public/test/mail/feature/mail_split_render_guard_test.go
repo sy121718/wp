@@ -141,7 +141,7 @@ func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
 				t.Fatalf("%s 状态码 %d，正文前 400 字：%s", page.path, rec.Code, mailHead(body))
 			}
 
-			if !strings.Contains(body, "<h1>") {
+			if !strings.Contains(body, "<h1") {
 				t.Errorf("%s 页面没有 <h1>", page.path)
 			}
 			if !strings.Contains(body, page.heading) {
@@ -235,7 +235,7 @@ func TestMailSplitFailureBranchKeepsFullShellAndHidesInternalError(t *testing.T)
 			if !strings.Contains(body, mailSplitInternText) {
 				t.Errorf("%s 失败分支缺少归口文案 %q，正文前 400 字：%s", tc.path, mailSplitInternText, mailHead(body))
 			}
-			if !strings.Contains(body, "<h1>") {
+			if !strings.Contains(body, "<h1") {
 				t.Errorf("%s 失败分支没有 <h1>（错误页也要注入 title，否则 Jet 会断在半路）", tc.path)
 			}
 			if !strings.Contains(body, "</html>") {

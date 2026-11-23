@@ -211,12 +211,16 @@ func TestMailGuardPageTemplatesDeclareH1(t *testing.T) {
 			continue
 		}
 		checked++
+		if strings.Contains(src, `import "../partials/list_shell.html"`) {
+			// 页面标题由列表卡骨架渲染为 <h1 class="card-title">。
+			continue
+		}
 		n := len(mailGuardH1Re.FindAllString(src, -1))
 		if strings.Contains(src, `include "../partials/page_title.html"`) {
 			n++
 		}
 		if n != 1 {
-			t.Errorf("%s 应恰好有 1 个页面标题（<h1> 或 page_title partial），实际 %d 个", f, n)
+			t.Errorf("%s 应恰好有 1 个页面标题（<h1>、page_title partial 或 list_shell），实际 %d 个", f, n)
 		}
 	}
 	if checked == 0 {

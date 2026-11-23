@@ -2,6 +2,7 @@
    新建 / 编辑 / 导入各自独立路由；列表不放表单，只保留批量动作与行内删除。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{end}}
 {{block body()}}
@@ -14,32 +15,13 @@
 {{canTagContact := isset(.Buttons["mail.contact_tag"])}}
 {{tagOptions := .["TagOptions"]}}
 <div class="stack" data-write-host>
-  <header class="page-head">
-    <div class="page-head-main">
-      {{include "../partials/page_title.html" map("title", t("admin.mail.marketing.contacts.heading", "联系人"))}}
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
-      {{if canSaveContact}}
-      <a class="btn btn-primary" href="/admin/mail/contacts/new">＋ {{ t("admin.mail.marketing.contact_form.new", "新建联系人") }}</a>
-      {{end}}
-      {{if canImportContact}}
-      <a class="btn" href="/admin/mail/contacts/import">＋ {{ t("admin.mail.marketing.import.heading", "导入联系人") }}</a>
-      {{end}}
-    </div>
-  </header>
 
   {{if isset(.Err) && .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{ t("admin.mail.marketing.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.marketing.contacts.heading", "联系人") }}{{ t("admin.mail.marketing.contacts.total_lead", "（共 ") }}{{.ContactTotal}}{{ t("admin.mail.marketing.contacts.total_tail", " 人）") }}</span>
-    </div>
-
-    <form class="filter-bar" method="get" action="/admin/mail/contacts">
-      <div class="filter-fields">
+  {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/mail/contacts">
         <div class="filter-field">
           <label for="mk-keyword">{{ t("admin.mail.marketing.filter.keyword", "关键词") }}</label>
           <input class="form-input filter-search" id="mk-keyword" type="text" name="keyword" value="{{if isset(.Keyword)}}{{.Keyword}}{{end}}" placeholder="{{ t("admin.mail.marketing.ph.keyword", "邮箱或姓名") }}">
@@ -66,8 +48,19 @@
           <button type="submit" class="btn btn-sm btn-primary">{{ t("admin.mail.marketing.action.filter", "查询") }}</button>
           <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("admin.common.action.reset", "重置") }}</a>
         </div>
-      </div>
     </form>
+  {{yield listFilterClose()}}
+
+  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("admin.mail.marketing.contacts.heading", "联系人"), t("admin.mail.marketing.contacts.total_lead", "（共 "), .ContactTotal, t("admin.mail.marketing.contacts.total_tail", " 人）")))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
+      {{if canSaveContact}}
+      <a class="btn btn-sm btn-primary" href="/admin/mail/contacts/new">＋ {{ t("admin.mail.marketing.contact_form.new", "新建联系人") }}</a>
+      {{end}}
+      {{if canImportContact}}
+      <a class="btn btn-sm" href="/admin/mail/contacts/import">＋ {{ t("admin.mail.marketing.import.heading", "导入联系人") }}</a>
+      {{end}}
+      {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
 
     <form data-write hx-post="/admin/mail/contacts/bulk-status" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -158,7 +151,7 @@
       </div>
     </form>
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 
   {{range _, c := .Contacts}}
   {{if canDeleteContact}}

@@ -4,12 +4,13 @@
     活动的进度是**另一个时间尺度**的数据（发送要跑几十分钟），和名单混在一起看不出状态。 *}
 {* 版式遵循后台页面骨架（AGENTS.md §2）与评审规则（admin-ui-logic §7/§9）：
      · 正文零说明文字 —— 启动语义 / 投递失败分类按主题就近进 .help 悬浮；
-     · 主行动（新建活动）进 .page-head，不再单独占一张卡；
+     · 主行动（新建活动）进列表卡头部，不再单独占一张卡；
      · 列表是标准 .data-table + 首列勾选 + 末列 .col-actions；
      · 行内表单移到表格外用 form="<id>" 关联（HTML 不允许 form 嵌套）；
      · 每行的「报表」是它自己的子资源页（/admin/mail/campaign?id=N），不在列表里扩展明细。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
@@ -24,33 +25,19 @@
     批量删完不会被弹回第 1 页。可选键用 isset 兜底成空串（Jet 无 ??）。 *}
 {{listQuery := ""}}{{if isset(.ListQuery)}}{{listQuery = .ListQuery}}{{end}}
 <div class="stack">
-  <header class="page-head">
-    <div class="page-head-main">
-      <div class="page-title-row">
-        <h1>{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}{{end}}</h1>
-              </div>
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("admin.mail.marketing.contacts.heading", "联系人") }}</a>
-      {{if canSaveCampaign}}
-      <a class="btn btn-primary" href="/admin/mail/campaigns/new">＋ {{ t("admin.mail.marketing.new_campaign.heading", "新建活动") }}</a>
-      {{end}}
-    </div>
-  </header>
-
   {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{ t("admin.mail.marketing.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  <section class="card list-card">
-    <div class="card-header">
-      {* 卡标题不带总数：i18n 种子里没有 campaigns.total_* 词条，
-          借用联系人那条会写成「（共 N 人）」—— 活动不是人。
-          总数由分页条说明，缺词条记进报告，不在这里硬凑中文。 *}
-      <span class="card-title">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</span>
-    </div>
+  {{yield listCardOpen(title=t("admin.mail.marketing.campaigns.heading", "群发活动"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/contacts">{{ t("admin.mail.marketing.contacts.heading", "联系人") }}</a>
+      {{if canSaveCampaign}}
+      <a class="btn btn-sm btn-primary" href="/admin/mail/campaigns/new">＋ {{ t("admin.mail.marketing.new_campaign.heading", "新建活动") }}</a>
+      {{end}}
+      {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
     {* 活动表自己的批量 form：发送中的活动由服务端拒绝、只计入跳过
         （删掉发送中的活动，后台分批展开的收件人任务会在中途找不到活动，留下一批半截记录）。 *}
     <form data-write hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"
@@ -108,7 +95,7 @@
     </form>
     {* 分页条：活动列表此前硬编码 Page:1（永远只看得到前 50 个活动）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, cp := .Campaigns}}

@@ -4,11 +4,12 @@
     改一次 SMTP 密码要越过整张模板表，配一次模板又要往下滚过整张账号表。 *}
 {* 版式遵循后台页面骨架（AGENTS.md §2）与评审规则（admin-ui-logic §7）：
      · 正文零说明文字 —— 模板变量的报错语义进 .help 悬浮；
-     · 主行动（新建 / 覆盖模板）进 .page-head，不再单独占一张卡；
+     · 主行动（新建 / 覆盖模板）进列表卡头部，不再单独占一张卡；
      · 列表是标准 .data-table + 首列勾选 + 末列 .col-actions，行内表单移到表格外用 form="<id>" 关联；
      · 模板的唯一键是 key + locale（同一标识可有多语言版本），删除按 key + locale 走。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.mail.templates.heading", "邮件模板") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.mail.templates.heading", "邮件模板") }}{{end}}
 {{block body()}}
@@ -20,20 +21,6 @@
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
 {{canDeleteTemplate := isset(.Buttons["mail.template_delete"])}}
 <div class="stack">
-  <header class="page-head">
-    <div class="page-head-main">
-      <div class="page-title-row">
-        <h1>{{ t("admin.mail.templates.heading", "邮件模板") }}</h1>
-              </div>
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-sm btn-ghost" href="/admin/mail">{{ t("admin.mail.accounts.heading", "发信账号") }}</a>
-      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
-      {{if canSaveTemplate}}
-      <a class="btn btn-primary" href="/admin/mail/templates/editor">＋ {{ t("admin.mail.template_form.new", "新建模板") }}</a>
-      {{end}}
-    </div>
-  </header>
 
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
@@ -41,10 +28,14 @@
   <p class="badge badge-warning" role="alert">{{ t("admin.mail.err_prefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  <section class="card list-card">
-    <div class="card-header">
-      <span class="card-title">{{ t("admin.mail.templates.heading", "邮件模板") }}</span>
-    </div>
+  {{yield listCardOpen(title=t("admin.mail.templates.heading", "邮件模板"))}}
+      <a class="btn btn-sm btn-ghost" href="/admin/mail">{{ t("admin.mail.accounts.heading", "发信账号") }}</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/mail/campaigns">{{ t("admin.mail.marketing.campaigns.heading", "群发活动") }}</a>
+      {{if canSaveTemplate}}
+      <a class="btn btn-sm btn-primary" href="/admin/mail/templates/editor">＋ {{ t("admin.mail.template_form.new", "新建模板") }}</a>
+      {{end}}
+      {{yield listCardTools()}}
+  {{yield listCardHeadClose()}}
     {* 批量删除 form：勾选框提交模板行的主键 id，handler 再映射回 key + locale
        走同一条单条删除路径（模板的唯一键是 key+locale，不是主键）。 *}
     <form data-write hx-post="/admin/mail/templates/bulk-delete" hx-target="find [data-write-result]"
@@ -99,7 +90,7 @@
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  </section>
+  {{yield listCardClose()}}
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, tp := .Templates}}

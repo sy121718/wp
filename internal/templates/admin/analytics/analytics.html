@@ -9,6 +9,7 @@
    分页链接）必须自己带上 view —— 分页那处固定带 view=paths，理由见 analytics_page_handle.go。 *}
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件里 or 不支持（用 ||）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {* ── 空态：一份定义，5 个维度面板共用 ──────────────────────────────────────
    tabs 化之前是 5 张卡并列、6 处空态（无工程 1 + 5 张表）同屏并列；收进 tabs 之后
    同一时刻只有一个面板可见，用户在页面上**看到**的空态恒为 1 处（当前面板）+ 最多 1 处
@@ -63,30 +64,6 @@
 {{isUAClasses := viewMode == "ua"}}
 {{isLangs := viewMode == "langs"}}
 <div class="stack analytics-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.analytics.title", "访问统计") }}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            {* 工程选择会重载页面，所以要把当前视图一起带上，否则切工程会被弹回第一个标签
-               （标签点击是纯前端行为，不改 URL，页面自己不知道用户在看哪一维）。 *}
-            {* data-view-input 由 analytics-view.js 接管：切标签是纯前端动作，不改 URL，
-               若不把它同步进来，换工程会带着渲染时的旧 view 重载，用户被弹回原标签。 *}
-            <form class="page-context" method="get" action="/admin/analytics">
-                <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
-                <label class="sr-only" for="analytics-project">{{ t("admin.common.field.project", "站点工程") }}</label>
-                <select class="form-select" id="analytics-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
 
     {{if len(.Projects) == 0}}
     <section class="card card-body">
@@ -109,20 +86,22 @@
     {{rankEmptyAction = ""}}
     {{rankEmptyDesc = t("admin.analytics.breakdown.retention_hint", "该时间段的访问明细已过保留期并被清理，维度分布不可用；总数与路径榜来自按天汇总，仍然有效。")}}
     {{end}}
-    <section class="card list-card">
-        {* 时间范围是**筛选**、不是视图：它对 5 个维度都生效，所以留在 tabs 之外（原位）。
-           查询同样带 view，改完日期仍停在原来那一维。 *}
-        {* 版式（审计 02-O §11 任务 3，G3）：筛选栏用全站统一的 .filter-bar 承载
-           （.filter-fields 装条件、.filter-actions 装查询与快捷动作），不再把它包在
-           一张只有筛选语义的 .card-body 里；时间范围是一个**区间**，两个 date 保留在 DOM 里
-           参与提交，视觉上由 ui/daterange.js 接管（审计 02-O G5 / 02-K §3）。 *}
-        <div class="card-header">
-            <span class="card-title">{{ t("admin.analytics.range.title", "时间范围") }}</span>
-        </div>
-        <form class="filter-bar" method="get" action="/admin/analytics">
-            <input type="hidden" name="project" value="{{selectedProject}}">
+    {{yield listFilterOpen()}}
+        {* 时间范围与工程都对 5 个维度生效，放在筛选卡里；查询带 view，改完日期仍停在原来那一维。 *}
+        <form class="filter-fields" method="get" action="/admin/analytics">
             <input type="hidden" name="view" value="{{viewMode}}" data-view-input>
-            <div class="filter-fields">
+            {{if len(.Projects) > 1}}
+            <div class="filter-field">
+                <label for="analytics-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+                <select class="form-select" id="analytics-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </div>
+            {{else}}
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            {{end}}
                 {* 区间走后台统一的时间筛选条（admin/partials/date_filter.html）。
                    formAction 传空串：外层这个 form 已经把 project / view 包在同一份查询里。
                    提交键与重置键由组件渲染，「最近 30 天」也在组件的快捷下拉里，
@@ -138,6 +117,11 @@
                     "hint", "")}}
             </div>
         </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.analytics.view.label", "统计维度"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {* 徽章是**结果摘要**（含「实际统计窗口」这个非法日期的兜底可见性），不是筛选控件，
            所以留在筛选栏之外 —— 但它仍要跟着卡的内边距走，故保留 .card-body 的内边距元素。 *}
         <div class="card-body action-row">
@@ -148,10 +132,8 @@
             <span class="badge">{{ t("admin.analytics.badge.visitors", "独立访客") }} {{.Visitors}}</span>
             <span class="badge">{{ t("admin.analytics.badge.paths", "不同路径") }} {{.PathTotal}}</span>
         </div>
-    </section>
 
-    {* 5 张维度表：同一批筛选条件下的 5 种看法，一次只展示一种，其余面板 hidden（不是不渲染）。 *}
-    <section class="card list-card">
+        {* 5 张维度表：同一批筛选条件下的 5 种看法，一次只展示一种，其余面板 hidden（不是不渲染）。 *}
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" aria-label="{{ t("admin.analytics.view.label", "统计维度") }}">
                 <button type="button" class="tab" role="tab" id="an-tab-daily" aria-controls="an-panel-daily"
@@ -281,7 +263,7 @@
                 </div>
             </div>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 </div>
 {{end}}

@@ -206,8 +206,8 @@ func TestAnalyticsPaginationLinksCarryViewPaths(t *testing.T) {
 	}
 
 	body := analyticsPageBody(t, "/admin/analytics?view=langs", analyticsSummaryWithPages())
-	if got := strings.Count(body, `name="view" value="langs"`); got != 2 {
-		t.Errorf("工程选择与时间范围两个表单都应回带当前视图，实际 %d 处", got)
+	if got := strings.Count(body, `name="view" value="langs"`); got != 1 {
+		t.Errorf("工程与时间范围共用一张筛选表单，应恰好回带一次当前视图，实际 %d 处", got)
 	}
 
 	if !strings.Contains(body, "view=langs") {

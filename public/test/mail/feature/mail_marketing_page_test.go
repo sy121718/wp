@@ -74,7 +74,7 @@ func TestMailContactsPageRenders(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		"<h1>联系人</h1>", "sub@example.com", "pend@example.com",
+		`class="card-title">联系人`, "sub@example.com", "pend@example.com",
 		`<span class="badge badge-success">已订阅</span>`,
 		`<span class="badge badge-mute">待确认</span>`,
 		`href="/admin/mail/contacts/import`,
@@ -109,7 +109,7 @@ func TestMailCampaignsPageRenders(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		"<h1>群发活动</h1>", "九月活动", "全部已订阅", "启动群发",
+		`class="card-title">群发活动`, "九月活动", "全部已订阅", "启动群发",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q；前 600 字：\n%s", want, firstN(body, 600))

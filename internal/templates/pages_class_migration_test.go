@@ -60,7 +60,9 @@ func TestMailAdminTemplatesUseSharedClasses(t *testing.T) {
 			t.Errorf("%s 缺少公共类 stack（旧类被删除后此处会掉样式）", page)
 		}
 
-		if !strings.Contains(body, `class="card card-body"`) && !strings.Contains(body, `class="card list-card"`) {
+		// 接入 list_shell 的页面由骨架块渲染卡片壳。
+		if !strings.Contains(body, "list_shell.html") &&
+			!strings.Contains(body, `class="card card-body"`) && !strings.Contains(body, `class="card list-card"`) {
 			t.Errorf("%s 既没有 card card-body 也没有 card list-card（页面缺少卡片壳）", page)
 		}
 	}
