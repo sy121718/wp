@@ -1,10 +1,12 @@
 {* admin/ai/mcp.html — 「MCP 与外部访问」页。
 
-   结构：页头（说明气泡）→ 接入地址与开关 → 生成令牌 → 令牌区块 → 可用工具。
+   结构：页头动作（接入设置 / 生成令牌）→ 访问令牌列表。
+   接入地址、开关与可用工具收进「接入设置」抽屉；生成令牌表单收进「生成令牌」抽屉。
    令牌区块的标记只有一份，在 ai/mcp_tokens.html，本页 {{include}} 它。
 
    三个写动作（开关 / 生成 / 撤销）都走 /api/ai/token/*，回 Jet HTML 片段：
-   开关换回这一段的状态与按钮，生成回一次性明文并把新行插进列表，撤销把那行换成已撤销事实。
+   开关换回抽屉内的状态与按钮，生成回一次性明文并把新行 OOB 插进页面列表，
+   撤销把那行换成已撤销事实。
 
    上下文需要：Endpoint / McpEnabled / ScopeOptions（Code + Label）/
    Tools（toolRow），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
@@ -19,86 +21,53 @@
         <div class="page-head-main">
             <div class="page-title-row">
                 <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myAiTokens", "我的访问令牌")}}{{else}}{{t("admin.ai.mcp.title", "MCP 与外部访问")}}{{end}}</h1>
-                            </div>
+            </div>
+        </div>
+        <div class="page-actions">
+            {{if !isset(.MineOnly) || !.MineOnly}}
+            <button type="button" class="btn" data-drawer-open="#tpl-mcp-endpoint"
+                    data-drawer-title="{{t("mcpAccessSet", "接入设置")}}">{{t("mcpAccessSet", "接入设置")}}</button>
+            {{end}}
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-mcp-token-create"
+                    data-drawer-title="{{t("admin.ai.mcp.token.create.section", "生成新令牌")}}">＋ {{t("admin.ai.mcp.token.create.submit", "生成令牌")}}</button>
         </div>
     </header>
 
-    <section class="card">
-        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.endpoint.title", "接入地址")}}</h2></div>
-        <div class="card-body">
-            <p><code>{{.Endpoint}}</code></p>
-
-            {* 开关：默认关闭。它是本站数据对外的出口，必须由人显式打开 ——
-               关闭时端点对任何请求都回 404（不是 403：探测者不该知道这里有个可以打开的东西）。 *}
-            {* 开关有**两类**文案，渲染期各写一份：
-                 · 徽标（状态）：已开启 / 已关闭
-                 · 按钮（动作）：关闭接入 / 开启接入 —— 动作名不是状态名，混用会把按钮写成
-                   「已开启」，用户看不出点它会做什么。 *}
-            {{if !isset(.MineOnly) || !.MineOnly}}
-            <div class="action-row" id="mcp-switch">
-                <span class="badge badge-{{if .McpEnabled}}ok{{else}}mute{{end}}">{{if .McpEnabled}}{{t("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{t("admin.ai.mcp.switch.off", "已关闭")}}{{end}}</span>
-                <form class="inline-form" data-write
-                      hx-post="/api/ai/token/toggle" hx-target="#mcp-switch" hx-swap="outerHTML" hx-sync="this:drop">
-                    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-                    <input type="hidden" name="enabled" value="{{if .McpEnabled}}0{{else}}1{{end}}">
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-sm{{if .McpEnabled}} btn-danger{{else}} btn-primary{{end}}"{{if not .McpEnabled}} hx-confirm="{{t("admin.ai.mcp.switch.confirm", "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。")}}"{{end}}>
-                        {{if .McpEnabled}}{{t("admin.ai.mcp.switch.disable", "关闭接入")}}{{else}}{{t("admin.ai.mcp.switch.enable", "开启接入")}}{{end}}
-                    </button>
-                </form>
-            </div>
-            {{end}}
-        </div>
-    </section>
-
-    <section class="card">
-        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.token.create.section", "生成新令牌")}}</h2></div>
-        <div class="card-body">
-            {* 生成成功回的是「一次性明文 + 新的一行」Jet 片段：明文与行都由服务端渲染，
-               OOB 把新行插进本页的令牌列表。 *}
-            <form data-write hx-post="/api/ai/token/create"
-                  hx-target="#mcp-token-create-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                <div class="form-group">
-                    <label class="form-label req" for="mcp-token-name">{{t("admin.ai.mcp.token.create.name", "用途备注")}}</label>
-                    <input id="mcp-token-name" type="text" class="form-input" name="name" required maxlength="100" autocomplete="off" placeholder="{{t("admin.ai.mcp.token.create.name.ph", "例如：dsh 本地客户端")}}">
-                </div>
-                <div class="form-group">
-                    {{if .ScopeOptions}}
-                    <details class="scope-picker">
-                        <summary>{{t("admin.ai.mcp.token.create.scopes", "选择权限点")}}（{{len(.ScopeOptions)}}）</summary>
-                        <div class="scope-grid">
-                            {{range .ScopeOptions}}
-                            <label class="scope-option"><input type="checkbox" name="scopes" value="{{.Code}}"> <span>{{.Label}}</span></label>
-                            {{end}}
-                        </div>
-                    </details>
-                    {{else}}
-                    <p class="form-hint">{{t("admin.ai.mcp.token.create.noScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
-                    {{end}}
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="mcp-token-expires">{{t("admin.ai.mcp.token.create.expires", "过期日（可空，当天有效）")}}</label>
-                    <input id="mcp-token-expires" type="date" class="form-input" name="expiresAt">
-                </div>
-                <div class="action-row">
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("admin.ai.mcp.token.create.submit", "生成令牌")}}</button>
-                </div>
-                <div id="mcp-token-create-result"></div>
-                <p class="form-hint" data-write-status role="status" hidden></p>
-            </form>
-        </div>
-    </section>
-
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
     {{include "mcp_tokens.html"}}
+</div>
 
-    {{if !isset(.MineOnly) || !.MineOnly}}
-    <section class="card">
-        <div class="card-header"><h2 class="card-title">{{t("admin.ai.mcp.tool.section", "可用工具")}}</h2></div>
-        <div class="card-body">
+{{if !isset(.MineOnly) || !.MineOnly}}
+{* ===== 接入设置抽屉：地址、开关、可用工具 ===== *}
+<template id="tpl-mcp-endpoint">
+    <div class="stack">
+        <div class="form-group">
+            <span class="form-label">{{t("admin.ai.mcp.endpoint.title", "接入地址")}}</span>
+            <p><code>{{.Endpoint}}</code></p>
+        </div>
+
+        {* 开关：默认关闭。它是本站数据对外的出口，必须由人显式打开 ——
+           关闭时端点对任何请求都回 404（不是 403：探测者不该知道这里有个可以打开的东西）。
+           开关有**两类**文案，渲染期各写一份：
+             · 徽标（状态）：已开启 / 已关闭
+             · 按钮（动作）：关闭接入 / 开启接入 —— 动作名不是状态名，混用会把按钮写成
+               「已开启」，用户看不出点它会做什么。 *}
+        <div class="action-row" id="mcp-switch">
+            <span class="badge badge-{{if .McpEnabled}}ok{{else}}mute{{end}}">{{if .McpEnabled}}{{t("admin.ai.mcp.switch.on", "已开启")}}{{else}}{{t("admin.ai.mcp.switch.off", "已关闭")}}{{end}}</span>
+            <form class="inline-form" data-write
+                  hx-post="/api/ai/token/toggle" hx-target="#mcp-switch" hx-swap="outerHTML" hx-sync="this:drop">
+                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                <input type="hidden" name="enabled" value="{{if .McpEnabled}}0{{else}}1{{end}}">
+                <button type="submit" data-requires-js hidden disabled class="btn btn-sm{{if .McpEnabled}} btn-danger{{else}} btn-primary{{end}}"{{if not .McpEnabled}} hx-confirm="{{t("admin.ai.mcp.switch.confirm", "确认开启对外接入？开启后，持有令牌的外部客户端可以读取本站业务数据。")}}"{{end}}>
+                    {{if .McpEnabled}}{{t("admin.ai.mcp.switch.disable", "关闭接入")}}{{else}}{{t("admin.ai.mcp.switch.enable", "开启接入")}}{{end}}
+                </button>
+            </form>
+        </div>
+
+        <div class="form-group">
             {{if .Tools}}
             <details class="scope-picker">
-                <summary>{{t("admin.ai.mcp.tool.col.name", "工具")}}（{{len(.Tools)}}）</summary>
+                <summary>{{t("admin.ai.mcp.tool.section", "可用工具")}}（{{len(.Tools)}}）</summary>
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.ai.mcp.tool.section", "可用工具")}}">
                     <table class="data-table">
                         <thead><tr>
@@ -122,7 +91,45 @@
             <p class="form-hint">{{t("admin.ai.mcp.tool.empty", "没有注册任何工具。")}}</p>
             {{end}}
         </div>
-    </section>
-    {{end}}
-</div>
+    </div>
+</template>
+{{end}}
+
+{* ===== 生成令牌抽屉 =====
+   生成成功回的是「一次性明文 + 整块令牌列表」Jet 片段：明文留在抽屉里供复制，
+   列表由 OOB 换回页面。 *}
+<template id="tpl-mcp-token-create">
+    <form data-write hx-post="/api/ai/token/create"
+          hx-target="#mcp-token-create-result" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        <div class="form-group">
+            <label class="form-label req" for="mcp-token-name">{{t("admin.ai.mcp.token.create.name", "用途备注")}}</label>
+            <input id="mcp-token-name" type="text" class="form-input" name="name" required maxlength="100" autocomplete="off" placeholder="{{t("admin.ai.mcp.token.create.name.ph", "例如：dsh 本地客户端")}}">
+        </div>
+        <div class="form-group">
+            {{if .ScopeOptions}}
+            <details class="scope-picker">
+                <summary>{{t("admin.ai.mcp.token.create.scopes", "选择权限点")}}（{{len(.ScopeOptions)}}）</summary>
+                <div class="scope-grid">
+                    {{range .ScopeOptions}}
+                    <label class="scope-option"><input type="checkbox" name="scopes" value="{{.Code}}"> <span>{{.Label}}</span></label>
+                    {{end}}
+                </div>
+            </details>
+            {{else}}
+            <p class="form-hint">{{t("admin.ai.mcp.token.create.noScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
+            {{end}}
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="mcp-token-expires">{{t("admin.ai.mcp.token.create.expires", "过期日（可空，当天有效）")}}</label>
+            <input id="mcp-token-expires" type="date" class="form-input" name="expiresAt">
+        </div>
+        <div class="action-row">
+            <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("admin.ai.mcp.token.create.submit", "生成令牌")}}</button>
+        </div>
+        <div id="mcp-token-create-result"></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+    </form>
+</template>
 {{end}}
