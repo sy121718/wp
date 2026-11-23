@@ -7,14 +7,14 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-main">{{include "../partials/page_title.html" map("title", t("artTplNew", "新建文章详情模板"))}}</div>
-        <div class="page-actions"><a data-form-next class="btn btn-ghost" href="{{.CancelHref}}">← {{t("tplBackToList", "返回列表")}}</a></div>
+        <div class="page-actions"><a class="btn btn-ghost" href="{{.CancelHref}}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
     <section class="card card-body">
         <form id="ct-article-create-form" data-write
               hx-post="/admin/content-templates/create-article" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-nav="[data-form-next]" class="form-stack">
+              data-write-next="{{.CancelHref}}" class="form-stack">
             <div data-write-result role="status"></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="project" value="{{.SelectedProject}}">

@@ -22,7 +22,7 @@
         <h2>{{t("admin.navigations.add_heading", "添加菜单项")}}</h2>
         <form id="nav-new-form" data-write hx-post="/api/navigation/create"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="{{backURL}}" class="form-stack">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="kind" value="{{kind}}">
             <div data-write-result></div>

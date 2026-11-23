@@ -16,7 +16,7 @@
     <section class="card card-body">
         <form data-write id="reason-new-form" method="post" action="/admin/inventory/reason/create?{{ .ListQuery }}" class="form-stack"
               hx-post="/admin/inventory/reason/create?{{ .ListQuery }}" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-swap="innerHTML" data-write-next="{{cancelHref}}" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">

@@ -166,6 +166,46 @@ func TestWriteResultNavMarkersAreOnAnchor(t *testing.T) {
 	}
 }
 
+// TestNoStaticSingleLinkSuccessFragments 禁止「一句成功结论 + 一个静态返回链接」
+// 单独成模板：去向在提交前已知时由发起页面的返回链接承担；只有保存后才生成的
+// 实体事实（新实体 ID 等）才允许响应片段携带导航。
+func TestNoStaticSingleLinkSuccessFragments(t *testing.T) {
+	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		html := regexp.MustCompile(`(?s)\{\*.*?\*\}`).ReplaceAllString(string(src), "")
+		lines := 0
+		for _, line := range strings.Split(html, "\n") {
+			if strings.TrimSpace(line) != "" {
+				lines++
+			}
+		}
+		if lines > 12 || !strings.Contains(html, `role="status"`) {
+			return nil
+		}
+		links := regexp.MustCompile(`<a\b[^>]*\bhref="([^"]+)"`).FindAllStringSubmatch(html, -1)
+		if len(links) != 1 {
+			return nil
+		}
+		href := links[0][1]
+		if strings.HasPrefix(href, "/") && !strings.Contains(href, "{{") {
+			t.Errorf("%s 是「成功结论 + 静态链接」的单链接模板；去向应由发起页面提供", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMigratedAdminPagesDoNotUseLegacyClasses(t *testing.T) {
 	for _, name := range []string{"theme.html", "theme_settings.html", "pages.html", "blocks.html", "product_brands.html", "product_categories.html", "product_tags.html", "products.html", "product_attributes.html", "product_pricing.html", "product_detail_template.html", "product_translations.html", "inventory.html", "sources.html", "purchases.html"} {
 

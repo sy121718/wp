@@ -52,9 +52,14 @@ for attrs, parent in parser.actions:
     merged = {**(parent or {}), **attrs}
     for name in ('data-write-nav', 'data-write-close'):
         value = merged.get(name) or ''
-        # 当前导航读取成功 Jet 片段里的链接，关闭读取 DOM 节点；两者都不是 URL 插值器。
+        # 片段导航读取成功 Jet 片段里的链接，关闭读取 DOM 节点；两者都不是 URL 插值器。
         if value.startswith('/') or '://' in value or '{' in value:
             problems.append(f'{name} 必须声明节点选择器，不接收 URL 或 JSON id 插值')
+    next_value = (merged.get('data-write-next') or '').strip()
+    # 模板先被替换成 __JET_DYNAMIC__，整值由 Jet 生成的去向视为运行期校验。
+    if next_value and next_value != '__JET_DYNAMIC__':
+        if not next_value.startswith('/') or next_value.startswith('//') or '\\' in next_value:
+            problems.append('data-write-next 必须使用本站绝对路径，或由 Jet 表达式生成')
     encoding = merged.get('hx-encoding') or merged.get('enctype')
     if merged.get('data-write-builder') and encoding == 'multipart/form-data':
         problems.append('JSON 对象提供器不能与 multipart 编码同时声明；一个端点一种输入协议')

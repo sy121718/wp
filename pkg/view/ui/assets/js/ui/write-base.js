@@ -77,9 +77,15 @@
     return true;
   }
   function nextURL(state, fragment) {
+    var direct = attr(state, "data-write-next");
+    if (direct) {
+      var target = new URL(direct, document.baseURI);
+      if (target.origin !== location.origin) throw new Error("成功导航必须使用本站链接");
+      return target.href;
+    }
     var selector = attr(state, "data-write-nav");
     if (!selector) return "";
-    var link = fragment.querySelector(selector) || document.querySelector(selector);
+    var link = fragment.querySelector(selector);
     if (!link?.matches("a[href]")) throw new Error("成功响应缺少声明的下一步链接");
     var url = new URL(link.getAttribute("href"), document.baseURI);
     if (url.origin !== location.origin) throw new Error("成功导航必须使用本站链接");

@@ -12,14 +12,14 @@
           "title", t("admin.mail.marketing.import.heading", "导入联系人"))}}
     </div>
     <div class="page-actions">
-      <a data-contact-next class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+      <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
     </div>
   </header>
 
   <section class="card card-body">
     <form data-write id="contact-import-form" hx-post="/admin/mail/contact/import"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-          hx-disable="findAll button:not(:disabled)" data-write-nav="[data-contact-next]">
+          hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">

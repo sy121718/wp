@@ -12,7 +12,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a data-form-next class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
+            <a class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
         </div>
     </header>
 
@@ -20,7 +20,7 @@
         <form data-write id="datarule-form"
               hx-post="{{if .Detail.ID == 0}}/admin/datarules/create{{else}}/admin/datarules/update{{end}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]">
+              hx-disable="findAll button:not(:disabled)" data-write-next="/admin/datarules">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -59,7 +59,7 @@
             {{end}}
             <div class="action-row">
                 <button type="submit" class="btn btn-primary">{{if .Detail.ID == 0}}{{ t("admin.datarules.action.create_submit", "创建规则") }}{{else}}{{ t("admin.datarules.action.save_plain", "保存") }}{{end}}</button>
-                <a data-form-next class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
+                <a class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
             </div>
         </form>
     </section>

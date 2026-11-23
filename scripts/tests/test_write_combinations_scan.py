@@ -28,6 +28,18 @@ class CombinationTest(unittest.TestCase):
             result = self.scan('<form data-write hx-post="/save" data-write-nav="' + selector + '"></form>')
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
 
+    def test_direct_success_url_is_inline_and_same_site(self):
+        for value, expected in (
+            ('/admin/roles', 0),
+            ('{{.CancelHref}}', 0),
+            ('/admin/roles?tab=1', 0),
+            ('https://evil.example/x', 1),
+            ('//evil.example/x', 1),
+            ('roles', 1),
+        ):
+            result = self.scan('<form data-write hx-post="/save" data-write-next="' + value + '"></form>')
+            self.assertEqual(result.returncode, expected, value + '\n' + result.stdout + result.stderr)
+
     def test_each_action_is_checked_and_includes_are_scanned(self):
         result = self.scan('<form data-write-nav="[data-next]">{{include "rows.html"}}</form>',
                            '<button type="button" hx-post="/remove" data-write-nav="/edit/{id}">删除</button>')

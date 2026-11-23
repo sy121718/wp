@@ -13,14 +13,14 @@
             {{include "../partials/page_title.html" map("title", formTitle)}}
         </div>
         <div class="page-actions">
-            <a data-form-next class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="i18n-form" hx-post="/api/i18n/save"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]">
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}">
             <p class="form-hint" data-write-status role="alert" hidden></p>
             <div data-write-result></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">

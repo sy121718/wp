@@ -20,7 +20,7 @@
     <section class="card card-body">
         <form data-write id="source-edit-form" method="post" class="form-stack"
               hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/update?{{ .ListQuery }}"
-              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-swap="innerHTML" data-write-next="{{.CancelHref}}" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">

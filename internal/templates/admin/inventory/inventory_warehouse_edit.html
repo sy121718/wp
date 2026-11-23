@@ -21,7 +21,7 @@
     <section class="card card-body">
         <form data-write id="warehouse-edit-form" method="post" action="/admin/inventory/warehouse/update?{{ .ListQuery }}"
               hx-post="/admin/inventory/warehouse/update?{{ .ListQuery }}" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
+              hx-swap="innerHTML" data-write-next="{{cancelHref}}" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">

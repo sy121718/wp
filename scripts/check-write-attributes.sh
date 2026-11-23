@@ -19,7 +19,7 @@ BASE = ROOT / 'pkg/view/ui/assets/js/ui/write-base.js'
 FLAGS = {'data-write-reload', 'data-write-status', 'data-write-host'}
 # result 是 Jet 的 hx-target 钩子，不是基座执行属性。
 HOOKS = {'data-write-result'}
-VALUES = {'data-write-nav', 'data-write-close', 'data-write-builder', 'data-write-session'}
+VALUES = {'data-write-nav', 'data-write-next', 'data-write-close', 'data-write-builder', 'data-write-session'}
 REMOVED = {
     'data-write-' + name for name in (
         'url', 'api', 'mode', 'confirm', 'extra', 'outcome', 'number', 'float', 'bool',

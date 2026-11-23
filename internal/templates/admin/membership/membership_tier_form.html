@@ -11,14 +11,14 @@
             {{include "../partials/page_title.html" map("title", t("admin.membership.tier.create", "新建等级"))}}
         </div>
         <div class="page-actions">
-            <a data-form-next class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("admin.common.action.back", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("admin.common.action.back", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="membership-tier-form" hx-post="/admin/membership/tiers/create"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-nav="[data-form-next]"
+              hx-disable="findAll button:not(:disabled)" data-write-next="{{.CancelHref}}"
               data-membership-shipping-kind="{{.KindFreeShippingValue}}" data-membership-discount-kind="{{.KindDiscountValue}}"
               class="form-stack">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
