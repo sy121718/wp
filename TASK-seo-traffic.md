@@ -3,7 +3,7 @@
 > 状态：计划稿（2026-11-23），未开始实施。本文是这一域的唯一实施清单；
 > 架构判据仍以 [AGENTS.md](AGENTS.md) 为准，本文只写本任务的范围、分层、数据与验收。
 > 参考实现：[go_seo](../go_seo/)（MyGo SEO 工作台，下称“参考项目”）。
-> 参考项目的能力证据见其 `docs/01-product-spec.md`、`02-capability-matrix.md`、
+> 参考项目的能力证据见其文档目录下的 `01-product-spec.md`、`02-capability-matrix.md`、
 > `03-implementation-plan.md`、`reference/report-*.json`；其中 GSC/GA4 真实登录读取
 > 已于 2026-11-19 验证，DataForSEO 凭据已配置但未联网验证，付费接口与写入仍为
 > `live_pending`。本文不把参考项目的 planned/live_pending 状态说成已完成。
@@ -596,7 +596,7 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 
 ## 9. 参考证据
 
-- `/home/sky/project/go/go_seo/docs/01-product-spec.md`：范围、硬口径、
+- `/home/sky/project/go/go_seo/` 的 `01-product-spec.md`：范围、硬口径、
   PG 数据域、权限与写入审批。
 - `02-capability-matrix.md`：59 命令、28 报告、13 research 动作、
   15 MCP 工具、提供方与 Skills。
