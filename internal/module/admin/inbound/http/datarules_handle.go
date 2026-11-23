@@ -212,7 +212,7 @@ func (h *Handle) DatarulesCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "datarules"})
+	view.Success(c)
 }
 
 func (h *Handle) DatarulesEditPage(c *gin.Context) {
@@ -283,7 +283,7 @@ func (h *Handle) DatarulesUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.datarule", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "datarules"})
+	view.Success(c)
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：

@@ -31,8 +31,6 @@ const (
 	pendingShipPath   = "/admin/orders/pending-ship"
 	shipFormPath      = "/admin/orders/ship-form"
 	orderCarriersPath = "/admin/order-carriers"
-
-	carrierFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 // ------------------------------------------------------------ 发货数据接口
@@ -412,9 +410,7 @@ func (h *orderShipmentPageHandle) OrderCarrierCreatePage(c *gin.Context) {
 		orderWriteFail(c, err)
 		return
 	}
-	pageview.RenderFragment(c, carrierFormWriteResultTemplate, &pageview.FormWriteResultView{
-		Next: "carriers", Project: req.ProjectID,
-	})
+	pageview.Success(c)
 }
 
 // OrderCarrierUpdatePage 是承运商编辑页的写入口。
@@ -434,9 +430,7 @@ func (h *orderShipmentPageHandle) OrderCarrierUpdatePage(c *gin.Context) {
 		orderWriteFail(c, err)
 		return
 	}
-	pageview.RenderFragment(c, carrierFormWriteResultTemplate, &pageview.FormWriteResultView{
-		Next: "carriers", Project: req.ProjectID,
-	})
+	pageview.Success(c)
 }
 
 // csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。

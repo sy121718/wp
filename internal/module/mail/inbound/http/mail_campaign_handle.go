@@ -195,7 +195,7 @@ func (h *mailPageHandle) MailCampaignSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.RenderFragment(c, mailFormWriteResultTemplate, &pageview.FormWriteResultView{Next: "mailcampaigns"})
+	pageview.Success(c)
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。

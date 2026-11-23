@@ -157,7 +157,6 @@ func TestWriteNavSelectorsMatchAnchors(t *testing.T) {
 // 标记留在包裹 div 上会让写成功却报「缺少下一步链接」。
 func TestWriteResultNavMarkersAreOnAnchor(t *testing.T) {
 	for _, tc := range []struct{ name, marker string }{
-		{"form_write_result.html", "data-form-next"},
 		{"order_write_result.html", "data-order-next"},
 	} {
 		src := adminTemplateSource(t, tc.name)

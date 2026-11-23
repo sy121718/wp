@@ -151,7 +151,9 @@
     function nextURL(state: WriteState, fragment: DocumentFragment): string {
         var selector = attr(state, 'data-write-nav');
         if (!selector) return '';
-        var link = fragment.querySelector(selector) as Element | null;
+        // 去向在提交前已知时，发起页面可以把同一个标记放在返回链接上；
+        // 响应片段优先，只有片段没有携带下一步链接时才回落到页面。
+        var link = fragment.querySelector(selector) || document.querySelector(selector);
         if (!link?.matches('a[href]')) throw new Error('成功响应缺少声明的下一步链接');
         var url = new URL(link.getAttribute('href') as string, document.baseURI);
         if (url.origin !== location.origin) throw new Error('成功导航必须使用本站链接');

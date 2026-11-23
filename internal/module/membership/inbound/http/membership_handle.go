@@ -178,8 +178,6 @@ const MembershipTierEditPageTemplate = "admin/membership/membership_tier_edit.ht
 // MembershipTierFormPageTemplate 是会员等级新建页模板。
 const MembershipTierFormPageTemplate = "admin/membership/membership_tier_form.html"
 
-const membershipFormWriteResultTemplate = "admin/partials/form_write_result.html"
-
 // MembershipTierNewPage 渲染会员等级新建页：工程上下文来自列表筛选。
 func (h *membershipPageHandle) MembershipTierNewPage(c *gin.Context) {
 	query, err := binding.ParseQuery[membershipdto.TiersPageQuery](c)
@@ -223,9 +221,7 @@ func (h *membershipPageHandle) MembershipTierCreatePage(c *gin.Context) {
 		membershipFail(c, err)
 		return
 	}
-	pageview.RenderFragment(c, membershipFormWriteResultTemplate, &pageview.FormWriteResultView{
-		Next: "membership", Project: req.ProjectID,
-	})
+	pageview.Success(c)
 }
 
 // MembershipTierEditPage 渲染单个等级的编辑页。

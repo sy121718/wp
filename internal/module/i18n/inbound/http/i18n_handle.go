@@ -22,11 +22,9 @@ import (
 )
 
 const (
-	I18nPageTemplate            = "admin/system/i18n"
-	I18nFormPageTemplate        = "admin/system/i18n_form.html"
-	I18nFormWriteResultTemplate = "admin/partials/form_write_result.html"
-
-	i18nEntryPageSize = 50
+	I18nPageTemplate     = "admin/system/i18n"
+	I18nFormPageTemplate = "admin/system/i18n_form.html"
+	i18nEntryPageSize    = 50
 
 	i18nErrScene = "i18n"
 )
@@ -199,7 +197,7 @@ func (h *Handle) i18nWriteUpsert(c *gin.Context, req i18ndto.I18nWriteReq) {
 		return
 	}
 	h.markI18nStale(c)
-	view.RenderFragment(c, I18nFormWriteResultTemplate, &view.FormWriteResultView{Next: "i18n"})
+	view.Success(c)
 }
 
 func (h *Handle) i18nWriteDelete(c *gin.Context, req i18ndto.I18nWriteReq) {

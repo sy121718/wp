@@ -213,7 +213,7 @@ func (h *Handle) MenusCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "menus"})
+	view.Success(c)
 }
 
 // MenusUpdate 只绑定页面可编辑字段，未编辑字段保持原值。
@@ -247,7 +247,7 @@ func (h *Handle) MenusUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "menus"})
+	view.Success(c)
 }
 
 func (h *Handle) MenusDelete(c *gin.Context) {

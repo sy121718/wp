@@ -12,7 +12,7 @@
       {{include "../partials/page_title.html" map("title", sprintf("%s · %s", t("admin.mail.marketing.contact_form.edit_title", "编辑联系人"), c.Email))}}
     </div>
     <div class="page-actions">
-      <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+      <a data-contact-next class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
     </div>
   </header>
 

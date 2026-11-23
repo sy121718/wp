@@ -199,7 +199,7 @@ func (h *Handle) PermissionsCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "permissions"})
+	view.Success(c)
 }
 
 // PermissionsUpdate 原生绑定完整编辑表单，结果由 Jet 输出。
@@ -217,7 +217,7 @@ func (h *Handle) PermissionsUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "permissions"})
+	view.Success(c)
 }
 
 func (h *Handle) PermissionsDelete(c *gin.Context) {

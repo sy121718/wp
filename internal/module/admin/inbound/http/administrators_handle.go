@@ -23,7 +23,6 @@ const (
 	AdministratorsPageTemplate       = "admin/system/administrators"
 	AdministratorNewPageTemplate     = "admin/system/administrator_new.html"
 	AdministratorEditPageTemplate    = "admin/system/administrator_edit.html"
-	AdministratorWriteResultTemplate = "admin/system/administrator_write_result.html"
 	AdministratorRolesDrawerTemplate = "admin/system/administrator_roles_drawer.html"
 	AdministratorMenusDrawerTemplate = "admin/system/administrator_menus_drawer.html"
 )
@@ -234,12 +233,6 @@ func (h *Handle) AdministratorsEditPage(c *gin.Context) {
 	})
 }
 
-// administratorWriteOK 渲染新建 / 编辑的成功结论片段；回列表的链接由发起表单的
-// data-write-nav 在选择器 [data-admin-next] 上认领（标记必须直接落在 a[href] 上）。
-func administratorWriteOK(c *gin.Context) {
-	view.RenderFragment(c, AdministratorWriteResultTemplate, nil)
-}
-
 func (h *Handle) AdministratorsCreate(c *gin.Context) {
 	req, ok := bindAdminForm[admindto.AdminCreateReq](c)
 	if !ok {
@@ -249,7 +242,7 @@ func (h *Handle) AdministratorsCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	administratorWriteOK(c)
+	view.Success(c)
 }
 
 func (h *Handle) AdministratorsUpdate(c *gin.Context) {
@@ -261,7 +254,7 @@ func (h *Handle) AdministratorsUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	administratorWriteOK(c)
+	view.Success(c)
 }
 
 func (h *Handle) AdministratorsDelete(c *gin.Context) {

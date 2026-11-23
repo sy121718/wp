@@ -38,7 +38,7 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 	}, nil
 }
 
-func TestRedirectCreatePageSuccessRendersNextLink(t *testing.T) {
+func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	stub := &redirectCreateStub{}
 	router := newPageErrEngine(t)
@@ -52,10 +52,11 @@ func TestRedirectCreatePageSuccessRendersNextLink(t *testing.T) {
 		t.Fatalf("新建页写入失败：status=%d created=%d body=%s", rec.Code, stub.created, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`data-form-next`, `href="/admin/page-redirects?project=p1"`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("成功响应缺少 %q：%s", want, body)
-		}
+	if !strings.Contains(body, `role="status"`) {
+		t.Errorf("成功响应应走共享成功出口：%s", body)
+	}
+	if strings.Contains(body, `data-form-next`) {
+		t.Errorf("去向已由发起页面提供，成功片段不应再携带导航链接：%s", body)
 	}
 }
 

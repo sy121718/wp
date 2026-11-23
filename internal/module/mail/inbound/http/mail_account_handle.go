@@ -19,8 +19,6 @@ const AccountsPageTemplate = "admin/mail/mail.html"
 // MailAccountFormPageTemplate 是发信账号新建 / 编辑页模板。
 const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
 
-const mailFormWriteResultTemplate = "admin/partials/form_write_result.html"
-
 // MailPage 渲染发信账号页。
 func (h *mailPageHandle) MailPage(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -127,7 +125,7 @@ func (h *mailPageHandle) MailAccountSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	pageview.RenderFragment(c, mailFormWriteResultTemplate, &pageview.FormWriteResultView{Next: "mailaccounts"})
+	pageview.Success(c)
 }
 
 // MailAccountDelete 删除发信账号（HTML 片段出口）。

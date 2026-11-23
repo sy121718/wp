@@ -28,8 +28,6 @@ const (
 	ContactEditPageTemplate = "admin/mail/mail_contact_edit.html"
 	// ContactImportPageTemplate 是联系人导入页模板。
 	ContactImportPageTemplate = "admin/mail/mail_contact_import.html"
-	// ContactWriteResultTemplate 是联系人保存 / 导入的成功结论片段。
-	ContactWriteResultTemplate = "admin/mail/mail_contact_write_result.html"
 
 	mailContactsPageSize = 50
 
@@ -161,11 +159,6 @@ func (h *mailPageHandle) contactTagOptions(c *gin.Context) []string {
 	return tags
 }
 
-// contactWriteOK 渲染联系人保存 / 导入的成功结论片段；回列表的链接由发起表单认领。
-func contactWriteOK(c *gin.Context) {
-	pageview.RenderFragment(c, ContactWriteResultTemplate, nil)
-}
-
 func mailContactsPagination(total int64, page int, keyword, status, tags string) pagination.Page {
 	return pagination.Page{
 		Total: total, Page: page, Limit: mailContactsPageSize,
@@ -213,7 +206,7 @@ func (h *mailPageHandle) MailContactImport(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	contactWriteOK(c)
+	pageview.Success(c)
 }
 
 // MailContactStatus 改单条联系人状态（HTML 片段出口）。
@@ -341,7 +334,7 @@ func (h *Handle) ContactSave(c *gin.Context) {
 		pageview.FailScene(c, mailErrScene, err)
 		return
 	}
-	contactWriteOK(c)
+	pageview.Success(c)
 }
 
 // ContactDelete 删除单条或批量联系人（HTML 片段出口）。

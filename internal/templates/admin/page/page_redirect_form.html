@@ -10,7 +10,7 @@
             {{include "../partials/page_title.html" map("title", t("admin.redirect.create.submit", "新增重定向"))}}
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
+            <a data-form-next class="btn btn-ghost" href="{{.CancelHref}}">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 

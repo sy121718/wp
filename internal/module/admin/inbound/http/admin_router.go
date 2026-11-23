@@ -27,7 +27,6 @@ const (
 	adminErrScene = "admin"
 
 	// 系统实体表单共用一份成功结论；Next 决定回哪个列表。
-	systemFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 // Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。

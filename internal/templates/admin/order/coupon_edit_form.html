@@ -1,7 +1,7 @@
 {* admin/order/coupon_edit_form.html — 修改优惠码表单（/admin/coupons/edit 页面内）。
 
    写路径是标准 HTMX 表单（POST /api/order/coupon/update，单条 = 完整 CouponSaveReq）：
-   成功按成功片段里的链接回列表（data-write-nav 带回当前筛选上下文），
+   成功按发起页面的返回链接回列表（data-write-nav 带回当前筛选上下文），
    失败在表单内**原地**显示 Jet 错误片段、已填内容留着。
 
    数据只有一个来源：`.Coupon` 是 **dto 本身**（券码只读文本、各字段当前值、时间窗经

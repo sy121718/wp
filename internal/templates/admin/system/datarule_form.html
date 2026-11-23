@@ -12,7 +12,7 @@
             </div>
         </div>
         <div class="page-actions">
-            <a class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
+            <a data-form-next class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
         </div>
     </header>
 
@@ -59,7 +59,7 @@
             {{end}}
             <div class="action-row">
                 <button type="submit" class="btn btn-primary">{{if .Detail.ID == 0}}{{ t("admin.datarules.action.create_submit", "创建规则") }}{{else}}{{ t("admin.datarules.action.save_plain", "保存") }}{{end}}</button>
-                <a class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
+                <a data-form-next class="btn" href="/admin/datarules">{{ t("admin.datarules.action.back", "返回列表") }}</a>
             </div>
         </form>
     </section>

@@ -1,7 +1,7 @@
 {* admin/order/coupon_create_form.html — 新建优惠码表单（/admin/coupons/new 页面内）。
 
    写路径是标准 HTMX 表单（POST /api/order/coupon/create）：
-     · 成功：按成功片段里的链接回到列表并带回当前筛选上下文；
+     · 成功：按发起页面的返回链接回到列表并带回当前筛选上下文；
      · 失败：表单内**原地**显示 Jet 错误片段，已填内容原样留着。
    没有 action 是刻意的：禁用 JS 时提交按钮是 hidden（下方 noscript 说明原因），
    不会退化成「GET 当前页」这种看起来像成功的空动作。

@@ -474,7 +474,7 @@ func (h *Handle) CreateCoupon(c *gin.Context) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteResultNav(c, "ordCpCreated", couponBackURL(c, req.ProjectID))
+	orderWriteOK(c, "ordCpCreated")
 }
 
 // UpdateCoupon 更新优惠码或批量启停（HTML 片段出口）。
@@ -500,7 +500,7 @@ func (h *Handle) UpdateCoupon(c *gin.Context) {
 		orderWriteFail(c, err)
 		return
 	}
-	orderWriteResultNav(c, "ordCpUpdated", couponBackURL(c, req.ProjectID))
+	orderWriteOK(c, "ordCpUpdated")
 }
 
 // DeleteCoupon 删除优惠码或批量删除（HTML 片段出口）。
@@ -589,18 +589,6 @@ func couponTimeInputValue(raw string) string {
 		}
 	}
 	return s
-}
-
-// couponBackURL 是优惠码写成功后回到列表的地址：保留当前筛选上下文。
-// 查询参数经 binding.ParseQuery 读取（键名在 DTO 的 form tag 里），不手工读查询串。
-func couponBackURL(c *gin.Context, projectID string) string {
-	filter := orderdto.CouponPageFilter{}
-	if q, err := binding.ParseQuery[orderdto.CouponListReq](c); err == nil {
-		filter.Status, filter.Keyword = q.Status, q.Keyword
-	} else {
-		pageview.FailParam(c, "order")
-	}
-	return "/admin/coupons?" + couponListQuery(projectID, filter, 0, 0)
 }
 
 // couponDeleteBulk 是勾选多张优惠码的批量删除：表单原样交给 service 一次调用，

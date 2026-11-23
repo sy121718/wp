@@ -24,8 +24,6 @@ const (
 	RedirectFormPageTemplate = "admin/page/page_redirect_form.html"
 
 	redirectPagePath = "/admin/page-redirects"
-
-	redirectFormWriteResultTemplate = "admin/partials/form_write_result.html"
 )
 
 func (h *Handle) RedirectPage(c *gin.Context) {
@@ -79,9 +77,7 @@ func (h *Handle) RedirectCreatePage(c *gin.Context) {
 		pageview.FailMessage(c, pageErrScene, msg.Key, msg.Fallback)
 		return
 	}
-	pageview.RenderFragment(c, redirectFormWriteResultTemplate, &pageview.FormWriteResultView{
-		Next: "redirects", Project: req.ProjectID,
-	})
+	pageview.Success(c)
 }
 
 func (h *Handle) RedirectCreate(c *gin.Context) {

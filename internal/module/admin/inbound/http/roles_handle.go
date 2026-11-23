@@ -230,7 +230,7 @@ func (h *Handle) RolesCreate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "roles"})
+	view.Success(c)
 }
 
 func (h *Handle) RolesUpdate(c *gin.Context) {
@@ -249,7 +249,7 @@ func (h *Handle) RolesUpdate(c *gin.Context) {
 		view.FailScene(c, "admin.write", err)
 		return
 	}
-	view.RenderFragment(c, systemFormWriteResultTemplate, &view.FormWriteResultView{Next: "roles"})
+	view.Success(c)
 }
 
 func (h *Handle) RolesDelete(c *gin.Context) {
