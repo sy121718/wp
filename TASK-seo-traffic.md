@@ -30,9 +30,9 @@
 7. **知识库**：参考项目的 SEO 专用知识库升级为 go_wp 全项目可用的工程级知识库，
    文档、版本、分块、向量、检索、引用与任务结论都能被 SEO、内容、商品、客服等模块
    通过 contract 复用；不是 SEO 模块内部的私有表。管理页挂在 `内容 → 知识库`，
-   与媒体管理并列；默认用 PostgreSQL 自带的 `pg_trgm` + 生成 tsv + GIN，
-   不依赖第三方分词二进制；向量检索（pgvector）只作为可选增强，探测不到就关闭，
-   不阻塞标准部署。
+   与媒体管理并列；标准档用 PostgreSQL 自带的 `pg_trgm` + 生成 tsv + GIN。
+   初始化管理可安装并验证 pgvector/zhparser/pg_jieba，有效果就启用；
+   安装失败或基准不达标时自动回退标准档，不阻塞部署。
 8. **Skills**：参考项目的原生 SEO Skills 升级为共享技能注册与原生工作流，
    技能只绑定内置工具/MCP，不执行旧脚本；先服务 SEO，再复用到其他模块。
 
@@ -247,8 +247,9 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
   source_uri、observed_at、is_current；修订生成新版本，不覆盖历史，
   每文档最多一个 current。
 - `kb_chunks`：document_version_id、chunk_no、content、start_offset/end_offset、
-  生成列 tsv（`simple` 配置 + GIN）；中文子串用 `pg_trgm` GIN，标准部署
-  不依赖 `zhparser`/`pg_jieba` 这类需要编译和 C 库的第三方分词扩展。
+  生成列 tsv（`simple` 配置 + GIN）；标准档中文子串用 `pg_trgm` GIN。
+  初始化安装并通过效果验证后，可增加 zhparser/pg_jieba 的文本检索配置
+  （列仍保留 simple/trgm 兜底，不把分词扩展设成唯一检索路径）。
 - `kb_embedding_spaces`（可选档）：provider/model/revision/dimensions/distance/
   normalization、status（active/inactive/building）；换模型建新空间，旧空间保留回滚。
 - `kb_chunk_embeddings`（可选档）：space_id、chunk_id、dim、`embedding vector(N)`；
@@ -290,24 +291,32 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 
 ### 4.7 PostgreSQL 利用与扩展策略
 
-原则：**标准部署不依赖需要编译/C 库的第三方扩展**；PG 发行版自带或易得的
-contrib 直接用；可选能力由初始化管理显式安装，应用只探测、不下载。
+原则：**能装、有效果就装，统一交给系统初始化**；应用只探测能力，不在运行时
+下载或编译。标准档保证零额外依赖也能跑，增强档由初始化脚本安装并验证。
 
-- **标准档（默认）**：`pg_trgm`（contrib）+ 生成 tsv（`simple`）+ GIN；
+- **标准档（默认兜底）**：`pg_trgm`（contrib）+ 生成 tsv（`simple`）+ GIN；
   中文子串/模糊检索、URL/查询匹配；JSONB GIN、分区/BRIN、批量 UPSERT、
   advisory lock、rollup、RLS 都只用核心或 contrib。
-- **可选档**：`pgvector` + HNSW（按 space 固定维度），包管理可得时启用；
-  探测不到就关闭语义检索，知识库按 keyword/trgm 正常工作。
-- **不采用**：`zhparser`/`pg_jieba`。它们需要 SCWS/cppjieba、按 PG 主版本编译，
-  托管库通常不允许；除非后续初始化管理确认发行版有现成包并显式启用，
-  否则不安装、不写进 `base.sql`、不作为任何页面的硬依赖。
-- **初始化管理**：新增 `scripts/init-db-extensions.sh`（root/运维执行，幂等，
-  `--check` 只检测）与 `系统配置 → 数据库扩展` 状态页。脚本负责检查 PG 版本/
-  可用扩展、按显式参数安装可选包、`CREATE EXTENSION`、验证并输出能力清单；
+- **增强档（初始化安装）**：
+  - `pgvector` + HNSW（按 space 固定维度）；
+  - `zhparser`（依赖 SCWS）与 `pg_jieba`（依赖 cppjieba）中文分词；
+  - 由初始化脚本按部署形态选择包安装或源码编译，成功后 `CREATE EXTENSION`
+    并创建文本检索配置；失败不阻塞标准档。
+- **效果门槛**：中文分词/向量不是装上就默认启用。用固定中文查询集对比
+  trgm 与 zhparser/pg_jieba 的召回/排序，用向量对比关键词检索的命中质量；
+  有明确提升才把对应能力设为默认，否则保留安装但不启用。基准与结论写入文档。
+- **初始化管理**：`scripts/init-db-extensions.sh`（root/运维执行，幂等，
+  `--check` 只检测，`--apply --with-pgvector --with-zhparser --with-pg-jieba`
+  显式安装）与 `系统配置 → 数据库扩展` 状态页。脚本负责检查 PG 主版本/
+  发行版包/编译依赖、安装、`CREATE EXTENSION`、验证、输出能力清单；
   页面只读探测并显示状态与操作指令，**不在 Web 里执行 root 安装**。
-- **base.sql**：只写标准档内确定可用的扩展（`pg_trgm`）；可选扩展不写成硬依赖。
+- **base.sql**：只写标准档确定可用的扩展（`pg_trgm`）；增强档扩展由初始化
+  脚本创建，不写成硬依赖，避免标准部署因缺包迁移失败。
 - **应用启动**：探测 `pg_extension`/`pg_available_extensions` 并缓存能力；
-  缺向量/分词时走 keyword/trgm，不静默报错；能力状态可在状态页重测。
+  缺向量/分词时按 trgm/keyword 工作，不静默报错；能力状态可在状态页重测。
+- **部署初始化顺序**：安装 PG/Redis → `scripts/init-db-extensions.sh --check`
+  （需要时 `--apply` + 对应 `--with-*`）→ `go run ./cmd -migrate-only` →
+  启动服务；应用只在启动时探测，不承担安装。
 - **镜像预装**：后期再考虑，不进入首版。
 
 其余 PG 能力（与扩展解耦）：
@@ -351,9 +360,10 @@ contrib 直接用；可选能力由初始化管理显式安装，应用只探测
 - `/admin/system/dataforseo`：API Login/Password、连接测试（非收费端点）、
   余额/验证状态、用量入口。
 - `/admin/system/extensions`：数据库扩展状态页。显示 `pg_trgm`、`pgvector`、
-  `zhparser`/`pg_jieba` 的可用/已装/版本与降级路径；只读探测 + “重新检测”，
-  不提供 Web 端 root 安装。缺失时显示初始化脚本命令：
-  `scripts/init-db-extensions.sh --check` / `--apply --with-vector`。
+  `zhparser`/`pg_jieba` 的可用/已装/版本、效果基准与当前启用的检索档；
+  只读探测 + “重新检测”，不提供 Web 端 root 安装。缺失时显示初始化脚本命令：
+  `scripts/init-db-extensions.sh --check` /
+  `--apply --with-pgvector --with-zhparser --with-pg-jieba`。
 - 密钥字段只显示“已配置”，写后不回显；加密存 `seo_provider_connections`，
   加密密钥走现有 cipher secret 配置，不写日志、不写 HTML、不进 DTO JSON。
 
@@ -405,7 +415,8 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   `seo_project_bindings` 表与 model/service；`pkg/crypto` 加密。
 - **初始化管理**：`scripts/init-db-extensions.sh`（`--check` 只检测，
   `--apply` 显式安装可选扩展，幂等）；启动能力探测与缓存；
-  `系统配置 → 数据库扩展` 状态页。标准档只要求 `pg_trgm`，不装编译型扩展。
+  `系统配置 → 数据库扩展` 状态页。标准档只要求 `pg_trgm`；增强档可显式安装
+  pgvector/zhparser/pg_jieba，并跑中文检索与向量效果基准后再决定是否启用。
 - `管理 → 系统配置 → Google 授权`：Web OAuth（PKCE + state）、回调、
   refresh token 加密、属性列表、断开；`DataForSEO`：凭据保存、非收费测试。
 - `站点设置` 的流量连接区：GSC/GA4 属性绑定。
@@ -461,9 +472,10 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 ### P6 — 知识库与技能（全项目共享）
 
 - `internal/module/knowledge`：`kb_*` 表；文档导入/版本/分块；标准档用
-  `pg_trgm` + 生成 tsv 做中文/模糊检索；启用 pgvector 时才建向量空间与 HNSW；
+  `pg_trgm` + 生成 tsv 做中文/模糊检索；初始化已安装且效果基准通过时，
+  检索切到 zhparser/pg_jieba 文本配置；启用 pgvector 时才建向量空间与 HNSW；
   无 embedding 时 keyword_only 仍可用；引用到 document_version + chunk +
-  原文位置；软删除立即不可见。P6 不把 `CREATE EXTENSION vector` 写成硬依赖，
+  原文位置；软删除立即不可见。P6 不把 `CREATE EXTENSION` 写成硬依赖，
   由 P1 的初始化管理/能力探测决定；缺扩展时显式降级，不静默改走 BYTEA。
 - `internal/module/skill`：`skill_*` 表；内置 SEO/内容原生工作流，技能只绑定
   内置 Go 工具与 MCP；启用按工程，运行快照保留版本/参数/证据。
@@ -514,7 +526,9 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   不内含全量数据；同一页面内敏感动作不共用页面权限；长任务只返回任务事实。
 - 扩展能力：`TestExtensionCapabilityFallback`（无 pgvector/分词扩展时标准档
   仍可用）、`TestChineseTrigramSearch`、`TestInitExtensionsCheckIdempotent`
-  （脚本 `--check` 幂等、缺包不误报）、`TestVectorIndexUsed`（仅启用 pgvector 档）。
+  （脚本 `--check` 幂等、缺包不误报）、`TestChineseFtsBenchmark`
+  （固定查询集对比 trgm 与已装分词扩展，未达标不启用）、
+  `TestVectorIndexUsed`（仅启用 pgvector 档）。
 - 门禁：`check-permission-gaps.sh`、`check-page-endpoint-authz.py`、
   `check-i18n-keys-seeded.sh`、`check-write-attributes.sh`、
   `check-htmx-api.sh`、`check-assets-fresh.sh`、`check-no-internal-error-leak.sh`、
@@ -537,10 +551,12 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
    以及 `owner_module` 之外的可见性模型。知识库管理页已定为 `内容 → 知识库`。
 8. **Embedding（可选档）**：只有初始化管理启用 pgvector 时才需要选 provider/
    model/维度；首版 HNSW 的维度与分表策略；未启用时知识库只跑 trgm/keyword。
-9. **中文检索（已定）**：标准档用 `pg_trgm` + 生成 tsv，不安装 zhparser/pg_jieba；
-   初始化脚本只在确认发行版有现成包且显式 `--apply` 时才尝试，失败即回退。
+9. **中文检索与效果门槛**：初始化脚本可安装 zhparser/pg_jieba；需要定一套
+   固定中文查询集、召回/排序指标与“明显提升”的阈值，达标才设为默认，
+   否则保留安装但不启用；托管 PG 只允许 `--check`。
 10. **初始化脚本范围**：`scripts/init-db-extensions.sh` 支持哪些部署形态
-    （本机/自建 PG/托管 PG）；托管环境只允许 `--check`，不尝试 root 安装。
+    （本机/自建 PG/托管 PG）；源码编译的依赖（SCWS/cppjieba）是否随脚本预检，
+   以及失败时如何回退与告警。
 11. **技能来源与 UI**：内置原生技能先做哪些；是否支持外部技能包。若支持，
     包来源、许可、hash/签名、路径边界与禁用策略需单独定；技能页先挂 `管理`
     还是独立分组。
