@@ -3,24 +3,15 @@
    商品模板的创建入口只保留链接与权限说明，不跨模块调用商品接口。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("admin.content.templates.heading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("admin.content.templates.heading", "内容模板") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{csrf := .["csrf_token"]}}
+{{listTitle := sprintf("%s%s%s", t("admin.content.templates.listHeading", "模板列表（"), .TemplateCount, t("admin.content.templates.listHeadingClose", "）"))}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", (isset(.MineOnly) && .MineOnly) ? t("myTplsTitle", "我的内容模板") : t("admin.content.templates.heading", "内容模板"))}}
-        </div>
-        {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
-        <div class="page-actions">
-            <button type="button" class="btn btn-primary" data-drawer-open="#ct-article-create" data-drawer-title="{{t("artTplNew", "新建文章详情模板")}}">＋ {{t("artTplNew", "新建文章详情模板")}}</button>
-        </div>
-        {{end}}{{end}}{{end}}
-    </header>
-
     {{if isset(.Err)}}{{if !.Err.Empty()}}
     <p class="badge badge-warning" role="alert">{{t("admin.content.templates.errorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
     {{end}}{{end}}
@@ -35,42 +26,42 @@
     {{if selectedProject}}
     <p class="stat-note">{{t("admin.content.templates.footerLead", "商品详情模板的新建 / 发布仍在")}} <a href="/admin/products?project={{selectedProject}}">{{t("admin.content.templates.footerProductsLink", "商品列表 → 详情页模板")}}</a>{{t("admin.content.templates.footerMiddle", "；文章发布在")}} <a href="/admin/articles?project={{selectedProject}}">{{t("admin.content.templates.footerArticlesLink", "文章编辑页")}}</a>{{t("admin.content.templates.footerTail", "。")}}</p>
     {{end}}
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form method="get" action="{{base}}" class="filter-fields">
-                <input type="hidden" name="project" value="{{selectedProject}}">
-                {{if len(.Projects) > 1}}
-                <div class="filter-field">
-                    <label for="ct-project">{{t("admin.content.templates.projectLabel", "工程")}}</label>
-                    <select class="form-select" id="ct-project" name="project" onchange="this.form.submit()">
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
+    {{yield listFilterOpen()}}
+    <form method="get" action="{{base}}" class="filter-fields">
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        {{if len(.Projects) > 1}}
+        <div class="filter-field">
+            <label for="ct-project">{{t("admin.content.templates.projectLabel", "工程")}}</label>
+            <select class="form-select" id="ct-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                 {{end}}
-                <div class="filter-field">
-                    <label for="ct-entity-type">{{t("admin.content.templates.entityTypeLabel", "实体类型")}}</label>
-                    <select class="form-select" id="ct-entity-type" name="entityType" onchange="this.form.submit()">
-                        <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("admin.content.templates.entityAll", "全部") }}</option>
-                        <optgroup label="{{ t("admin.content.templates.entityGroupStructure", "结构模板") }}">
-                            <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
-                            <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
-                        </optgroup>
-                        <optgroup label="{{ t("admin.content.templates.entityGroupContent", "内容实体") }}">
-                            <option value="product" {{if .EntityType == "product"}}selected{{end}}>product</option>
-                            <option value="article" {{if .EntityType == "article"}}selected{{end}}>article</option>
-                        </optgroup>
-                    </select>
-                </div>
-            </form>
-        </div>
-
-        {{if .TemplateCount > 0}}
-        <div class="list-toolbar">
-            <strong>{{t("admin.content.templates.listHeading", "模板列表（")}}{{.TemplateCount}}{{t("admin.content.templates.listHeadingClose", "）")}}</strong>
+            </select>
         </div>
         {{end}}
+        <div class="filter-field">
+            <label for="ct-entity-type">{{t("admin.content.templates.entityTypeLabel", "实体类型")}}</label>
+            <select class="form-select" id="ct-entity-type" name="entityType" onchange="this.form.submit()">
+                <option value="" {{if .EntityType == ""}}selected{{end}}>{{ t("admin.content.templates.entityAll", "全部") }}</option>
+                <optgroup label="{{ t("admin.content.templates.entityGroupStructure", "结构模板") }}">
+                    <option value="header" {{if .EntityType == "header"}}selected{{end}}>{{ t("admin.content.templates.entityHeader", "页眉（结构模板）") }}</option>
+                    <option value="footer" {{if .EntityType == "footer"}}selected{{end}}>{{ t("admin.content.templates.entityFooter", "页脚（结构模板）") }}</option>
+                </optgroup>
+                <optgroup label="{{ t("admin.content.templates.entityGroupContent", "内容实体") }}">
+                    <option value="product" {{if .EntityType == "product"}}selected{{end}}>product</option>
+                    <option value="article" {{if .EntityType == "article"}}selected{{end}}>article</option>
+                </optgroup>
+            </select>
+        </div>
+    </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=listTitle)}}
+        {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#ct-article-create" data-drawer-title="{{t("artTplNew", "新建文章详情模板")}}">＋ {{t("artTplNew", "新建文章详情模板")}}</button>
+        {{end}}{{end}}{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <form id="ct-bulk-form" data-write hx-post="/api/contenttemplate/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
@@ -180,7 +171,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 
     {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}

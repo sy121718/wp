@@ -10,6 +10,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -19,26 +20,6 @@
 {{returnLabels := .ReturnStatusLabels}}
 {{orderLabels := .OrderStatusLabels}}
 <div class="stack returns-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("admin.returns.heading", "退货入库")}}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/returns">
-                <label class="sr-only" for="returns-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="returns-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if .LoadErr != ""}}
     <p class="badge badge-warning" role="alert">{{t("admin.returns.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
@@ -50,10 +31,8 @@
     <p class="badge badge-warning" role="status"><strong>{{fill(t("admin.returns.filter.pending_hint", "当前有 {pending} 单待审核、{refund} 单已入库待退款 —— 这两个状态是有人在等着处理的。"), "pending", pendingCount, "refund", refundCount)}}</strong></p>
     {{end}}
 
-    {* ===== 详情（returnId 展开时）：审核是这个页面的主职能，放在列表之前 ===== *}
-    {* ===== 主区：状态计数 + 条件筛选（工具行）+ 列表，同一张卡 ===== *}
-    <section class="card list-card">
-        <div class="filter-bar">
+    {* ===== 状态计数 + 条件筛选（工具行） ===== *}
+    {{yield listFilterOpen()}}
             {* 状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current；
                计数为 0 的徽章照样可点（点进去看到空态是合理预期），不禁用。 *}
@@ -81,7 +60,21 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/returns?project={{selectedProject}}">{{t("admin.returns.filter.reset", "重置")}}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.returns.heading", "退货入库"))}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/returns">
+            <label class="sr-only" for="returns-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="returns-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {{if .FilterOrderID > 0}}
         <p class="hint">
@@ -175,6 +168,6 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

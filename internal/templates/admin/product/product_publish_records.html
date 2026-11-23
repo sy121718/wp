@@ -14,6 +14,7 @@
 
    只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block topbarTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block body()}}
@@ -25,33 +26,9 @@
 {{canHistory := isset(.Buttons["product.publish_attempts"])}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
+{{listTitle := t("pPubTitle", "发布记录")}}{{if siteName}}{{listTitle = listTitle + " · " + siteName}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("pPubTitle", "发布记录")}}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/products/publish-records">
-                <label class="sr-only" for="pub-project">{{t("invFieldProj", "站点工程")}}</label>
-                <select class="form-select" id="pub-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{t("pPubTitle", "发布记录")}}{{if siteName}} · {{siteName}}{{end}}</span>
-            <span class="card-sub">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
-        </div>
-        <div class="filter-bar">
+    {{yield listFilterOpen()}}
             <form method="get" action="/admin/products/publish-records" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -73,7 +50,22 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/products/publish-records?project={{selectedProject}}">{{t("pFltReset", "重置")}}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=listTitle)}}
+        {{include "../partials/badge.html" badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
+        {{if len(.Scope.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/products/publish-records">
+            <label class="sr-only" for="pub-project">{{t("invFieldProj", "站点工程")}}</label>
+            <select class="form-select" id="pub-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Scope.Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染表头：表头是「这里能看什么」的说明（check-empty-state-table-head.sh 守）。 *}
         <div class="table-wrap table-scroll" tabindex="0">
@@ -169,7 +161,7 @@
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
         {{include "../partials/pagination.html" catalogPaginationProps(.Records.Total, .Records.Page, .Records.Limit, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
 </div>
 {{end}}

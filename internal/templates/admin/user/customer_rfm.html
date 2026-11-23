@@ -5,21 +5,15 @@
 {* 这一点必须写在页面上，否则分数一定会被读成绝对等级。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{import "customer_badges.html"}}
 {{block body()}}
 {{rows := .Rows}}
 
 <div class="stack customers-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.customer.rfm.title", "RFM 分析") }}</h1>
-                            </div>
-        </div>
-    </header>
-
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
+    {{yield listFilterOpen()}}
     {{include "../partials/date_filter.html" map(
 
         "idPrefix", "rf",
@@ -31,7 +25,6 @@
         "hint", .Range.From + " ~ " + .Range.To)}}
 
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
-    <div class="filter-bar">
         <div class="filter-row">
             {{range _, tab := .SegmentTabs}}
             {* 分段档位与徽章拼法在 customer_badges.html 的 customerRfmSegmentTab（与列表页的
@@ -41,9 +34,11 @@
             {{end}}
             <span class="text-mute text-sm">{{ t("admin.customer.rfm.scope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
         </div>
-    </div>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
+    {{yield listCardOpen(title=t("admin.customer.rfm.title", "RFM 分析"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
@@ -91,6 +86,6 @@
             </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

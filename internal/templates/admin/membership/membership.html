@@ -8,45 +8,37 @@
    展示口径全在模板里：门槛 money(分, "")、折扣 percent(值, 0)、枚举文案 t() ——
    handler 只给业务事实（门槛的分、折扣的原始数字、原始枚举值），不产出任何展示串。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
+{{listTitle := t("admin.membership.title", "会员等级与权益")}}{{if .HasTiers}}{{listTitle = sprintf("%s（%s）", listTitle, len(.Tiers))}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.membership.title", "会员等级与权益") }}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.membership.link.assignments", "会员归属") }}</a>
-            {{if isset(.Buttons["membership.tier_create"])}}
-            <a class="btn btn-primary" href="/admin/membership/tiers/new?project={{selectedProject}}">＋ {{ t("admin.membership.tier.create", "新建等级") }}</a>
-            {{end}}
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/membership">
-                <label class="sr-only" for="ms-project">{{ t("admin.common.field.project", "站点工程") }}</label>
-                <select class="form-select" id="ms-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
     <noscript><p class="form-hint">{{t("admin.membership.write.noJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
     {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("admin.membership.loadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
 
     {* ===== 列表 ===== *}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{if .HasTiers}}{{ t("admin.membership.tier.listLead", "等级（") }}{{len(.Tiers)}}{{ t("admin.membership.tier.listTail", "）") }}{{else}}{{ t("admin.membership.title", "会员等级与权益") }}{{end}}</span>
-        </div>
+    {{yield listCardOpen(title=listTitle)}}
+        <a class="btn btn-sm btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.membership.link.assignments", "会员归属") }}</a>
+        {{if isset(.Buttons["membership.tier_create"])}}
+        <a class="btn btn-sm btn-primary" href="/admin/membership/tiers/new?project={{selectedProject}}">＋ {{ t("admin.membership.tier.create", "新建等级") }}</a>
+        {{end}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/membership">
+            <label class="sr-only" for="ms-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <select class="form-select" id="ms-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
@@ -82,7 +74,7 @@
             </tbody>
         </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 </div>
 
 {{end}}

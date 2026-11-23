@@ -5,48 +5,31 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{block pageTitle()}}{{ t("admin.masterdata.title", "变更记录") }}{{end}}
+{{block topbarTitle()}}{{ t("admin.masterdata.title", "变更记录") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.masterdata.title", "变更记录") }}</h1>
-                            </div>
-            {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
-            <p class="page-sub">
-                {{if .Current.EntityTypeKey}}{{ t(.Current.EntityTypeKey, .Current.EntityTypeFallback) }}{{else}}{{.Current.EntityTypeFallback}}{{end}}{{ t("admin.masterdata.current.paren_open", "（") }}{{.Current.EntityType}}{{ t("admin.masterdata.current.paren_close", "）") }}·
-                {{ t("admin.masterdata.current.entity_id_label", "实体 id ") }}<code>{{.Current.EntityID}}</code> ·
-                {{ t("admin.masterdata.current.snapshot", "名称快照 ") }}<strong>{{.Current.EntityLabel}}</strong> ·
-                {{ t("admin.masterdata.current.total_pre", "共 ") }}{{.Current.Total}}{{ t("admin.masterdata.current.total_post", " 条变更记录") }}
-            </p>
-            {{end}}{{end}}{{end}}{{end}}
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/masterdata/changes">
-                <label class="sr-only" for="md-project">{{ t("admin.common.field.project", "站点工程") }}</label>
-                <select class="form-select" id="md-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
+    {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
+    <p class="stat-note">
+        {{if .Current.EntityTypeKey}}{{ t(.Current.EntityTypeKey, .Current.EntityTypeFallback) }}{{else}}{{.Current.EntityTypeFallback}}{{end}}{{ t("admin.masterdata.current.paren_open", "（") }}{{.Current.EntityType}}{{ t("admin.masterdata.current.paren_close", "）") }}·
+        {{ t("admin.masterdata.current.entity_id_label", "实体 id ") }}<code>{{.Current.EntityID}}</code> ·
+        {{ t("admin.masterdata.current.snapshot", "名称快照 ") }}<strong>{{.Current.EntityLabel}}</strong> ·
+        {{ t("admin.masterdata.current.total_pre", "共 ") }}{{.Current.Total}}{{ t("admin.masterdata.current.total_post", " 条变更记录") }}
+    </p>
+    {{end}}{{end}}{{end}}{{end}}
 
     {{if isset(.Err)}}{{if .Err != ""}}
     {* 前缀按来源分：装载失败时是「整页数据没取到」，说成「部分」会让人以为还有一部分可看。 *}
     <p class="badge badge-warning" role="alert">{{if isset(.LoadFailed) && .LoadFailed}}{{ t("admin.masterdata.loadFailed.lead", "页面数据未取到：") }}{{else}}{{ t("admin.masterdata.partial_error", "部分数据未取到：") }}{{end}}{{.Err}}</p>
     {{end}}{{end}}
 
-    <section class="card list-card">
-        <form class="filter-bar" method="get" action="/admin/masterdata/changes">
+    {{yield listFilterOpen()}}
+        <form class="filter-fields" method="get" action="/admin/masterdata/changes">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <div class="filter-fields">
                 <div class="filter-field">
                     <label for="md-entity-type">{{ t("admin.masterdata.col.entity", "实体") }}</label>
                     <select class="form-select" id="md-entity-type" name="entityType">
@@ -94,8 +77,22 @@
                     "presetName", "preset",
                     "resetHref", "/admin/masterdata/changes?project=" + selectedProject,
                     "hint", "")}}
-            </div>
         </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.masterdata.title", "变更记录"))}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/masterdata/changes">
+            <label class="sr-only" for="md-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <select class="form-select" id="md-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" aria-label="{{ t("admin.masterdata.view.label", "视图") }}">
@@ -210,6 +207,6 @@
                 {{end}}
             </div>
         </div>
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

@@ -1,6 +1,7 @@
 {* admin/purchase/sources.html — 货源列表：筛选、批量删除与统计；新建与编辑在独立路由。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.inventory_sources.title", "货源管理") }}{{end}}
 {{block body()}}
@@ -13,33 +14,11 @@
 {{filterStatus := .FilterStatus}}
 {{filterKeyword := .FilterKeyword}}
 <div class="stack source-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.inventory_sources.title", "货源管理"))}}
-        </div>
-        <div class="page-actions">
-            {{if isset(.Buttons["inventory.source_create"])}}
-            <a class="btn btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("admin.inventory_sources.create.title", "新建货源") }}</a>
-            {{end}}
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/inventory/sources">
-                <label class="sr-only" for="src-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
-                <select class="form-select" id="src-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if isset(.Err) && .Err != ""}}
     <p class="badge badge-warning" role="alert">{{ t("admin.inventory_sources.lastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
-    <section class="card list-card">
-        <div class="filter-bar">
+    {{yield listFilterOpen()}}
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -78,7 +57,24 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/sources?project={{selectedProject}}">{{ t("admin.inventory_sources.filter.reset", "重置") }}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.inventory_sources.title", "货源管理"))}}
+        {{if isset(.Buttons["inventory.source_create"])}}
+        <a class="btn btn-sm btn-primary" href="/admin/inventory/sources/new?project={{selectedProject}}">＋ {{ t("admin.inventory_sources.create.title", "新建货源") }}</a>
+        {{end}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/inventory/sources">
+            <label class="sr-only" for="src-project">{{ t("admin.inventory.field.project", "站点工程") }}</label>
+            <select class="form-select" id="src-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         <form data-write method="post" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/bulk-delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -171,7 +167,7 @@
         {{end}}
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {{if .HasSummary}}
     <details class="section-fold card">

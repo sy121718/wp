@@ -9,6 +9,7 @@
    跟踪页模板里只允许 {tracking_no} 一个占位符 —— 别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.order.carriers.title", "承运商") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.order.carriers.title", "承运商") }}{{end}}
 {{block body()}}
@@ -16,38 +17,28 @@
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
 {{loadError := .LoadError}}
+{{listTitle := t("admin.order.carriers.title", "承运商")}}{{if len(carriers) > 0}}{{listTitle = sprintf("%s%s）", t("admin.order.carriers.listLead", "承运商（"), len(carriers))}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("admin.order.carriers.title", "承运商")}}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-primary" href="/admin/order-carriers/new?project={{selectedProject}}">＋ {{t("admin.order.carriers.create", "新建承运商")}}</a>
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/order-carriers">
-                <label class="sr-only" for="carrier-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="carrier-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
         <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{if len(carriers) > 0}}{{t("admin.order.carriers.listLead", "承运商（")}}{{len(carriers)}}）{{else}}{{t("admin.order.carriers.title", "承运商")}}{{end}}</span>
-        </div>
+    {{yield listCardOpen(title=listTitle)}}
+        <a class="btn btn-sm btn-primary" href="/admin/order-carriers/new?project={{selectedProject}}">＋ {{t("admin.order.carriers.create", "新建承运商")}}</a>
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/order-carriers">
+            <label class="sr-only" for="carrier-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="carrier-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
@@ -92,7 +83,7 @@
             </tbody>
         </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     {* 列表内停用 / 启用的结果区；实体表单在独立页，失败信息落在各自表单里。 *}
     <div id="carrier-write-result" role="status"></div>

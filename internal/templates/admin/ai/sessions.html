@@ -26,6 +26,7 @@
    前端：所有控件是原生 form / select / button（鼠标 / 滚轮 / 触摸板 / 触屏 / 键盘天然可用）；
    列表用 .data-table（窄屏横向可滚），表单用 .form-grid（桌面两列、窄屏一列）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
 {{block body()}}
 
@@ -40,19 +41,8 @@
 {{u := .Usage}}
 {{detailPath := "/admin/ai/sessions/detail"}}
 {{if isset(.MineOnly) && .MineOnly}}{{detailPath = "/admin/my/ai-sessions/detail"}}{{end}}
+{{listTitle := t("admin.ai.menu.title", "大模型管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiSessions", "我的 AI 会话")}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}</h1>
-                            </div>
-        </div>
-        {{if !isset(.MineOnly) || !.MineOnly}}
-        <div class="page-actions">
-            <a class="btn btn-sm" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("admin.ai.overview.link", "用量概览")}}</a>
-        </div>
-        {{end}}
-    </header>
 
         {* ============ 标签 2：AI 会话（用量看板 + 筛选 + 明细） ============ *}
         {{if canViewSessions}}
@@ -64,9 +54,9 @@
                派生值，摆成指标卡只是把同一份信息重复三遍。
                但**验收数字不是派生值**（见下面三张卡）：它们的数据源在调用流水里，
                上面这几张卡无论怎么组合都算不出来。 *}
-            <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-bar">
+            {{yield listFilterOpen()}}
+            <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-fields">
                 <input type="hidden" name="tab" value="sessions">
-                <div class="filter-fields">
                     <div class="filter-field">
                         <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}" aria-label="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}">
                     </div>
@@ -119,14 +109,16 @@
                         "presetName", "preset",
                         "resetHref", isset(.SessionsAction) ? .SessionsAction : "/admin/ai/sessions",
                         "hint", "")}}
-                </div>
             </form>
+            {{yield listFilterClose()}}
 
-            <section class="card list-card">
-                <div class="card-header">
-                    <h2 class="card-title">{{t("admin.ai.session.list.title", "会话列表")}}</h2>
-                    <span class="badge">{{t("admin.ai.session.list.total", "共")}} {{.Total}}</span>
-                </div>
+            {{yield listCardOpen(title=t("admin.ai.session.list.title", "会话列表"))}}
+                <span class="badge">{{t("admin.ai.session.list.total", "共")}} {{.Total}}</span>
+                {{if !isset(.MineOnly) || !.MineOnly}}
+                <a class="btn btn-sm btn-ghost" href="{{queryURL("/admin/ai/overview", "from", f.From, "to", f.To)}}">{{t("admin.ai.overview.link", "用量概览")}}</a>
+                {{end}}
+                {{yield listCardTools()}}
+            {{yield listCardHeadClose()}}
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.ai.session.list.title", "会话列表")}}">
                 <table class="data-table">
                     <thead>
@@ -237,7 +229,7 @@
                     </tbody>
                 </table>
                 </div>
-            </section>
+            {{yield listCardClose()}}
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}

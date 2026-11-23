@@ -8,6 +8,7 @@
 {* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{import "customer_badges.html"}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
@@ -29,16 +30,7 @@
 {{tiers := .TierOptions}}
 {{fPage := .Page}}
 {{fLimit := .Limit}}
-<div class="stack customers-page">
-    {* 页头：标题 + 三段领域说明（谁 / 停用与锁定的区别 / 未验证邮箱）。 *}
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.customers.heading", "客户管理") }}</h1>
-                            </div>
-        </div>
-    </header>
-
+<div class="stack customers-page" data-write-host>
     {* 提示条只剩一个来源：本页自己的取数 / 筛选失败。写动作的结论走 shell.RenderJump
        渲染整页提示，不再经 ?err= / ?ok= / ?done= 回带 —— 前缀「上一次操作未完成：」随之退役
        （它描述的正是那条已被删除的通道），文案本身已是完整句子。 *}
@@ -51,10 +43,8 @@
     </p>
     {{end}}
 
-    {* ===== 主区：状态计数 + 组合筛选（工具行）+ 列表，同一张卡 ===== *}
-    <section class="card list-card" data-write-host>
- <p data-write-status role="status" aria-live="polite"></p>
-        <div class="filter-bar">
+    {* ===== 状态计数 + 组合筛选（工具行） ===== *}
+    {{yield listFilterOpen()}}
             <div class="filter-row">
                 {* 计数徽章**就是**筛选控件：一个徽章一个链接（URL 由服务端生成，模板不拼查询串），
                    点一下 = 按那个口径筛一遍，条件之间可以叠加（叠加时两个徽章同时高亮）。
@@ -141,7 +131,12 @@
                         "hint", "")}}
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.customers.heading", "客户管理"))}}
+ <p data-write-status role="status" aria-live="polite"></p>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 7：勾选 / 客户 / 邮箱 / 状态 / 最近登录 / 注册时间 / 操作）。 *}
@@ -281,6 +276,6 @@
         {{end}}
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

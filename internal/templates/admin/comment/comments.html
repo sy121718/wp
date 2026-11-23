@@ -15,65 +15,64 @@
 {{extends "../layout.html"}}
 
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.comment.menu", "评论审核") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
+{{listTitle := t("admin.comment.menu", "评论审核")}}{{if .Total > 0}}{{listTitle = sprintf("%s（%s）", listTitle, .Total)}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.comment.menu", "评论审核") }}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/comments">
-                <label class="sr-only" for="cm-project">{{ t("admin.common.field.project", "站点工程") }}</label>
-                <select class="form-select" id="cm-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.load_failed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
     {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("admin.comment.no_project", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    <section class="card">
-        <form method="get" action="/admin/comments" class="filter-bar">
-            <input type="hidden" name="project" value="{{selectedProject}}">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/comments" class="filter-fields">
+        <input type="hidden" name="project" value="{{selectedProject}}">
+        <div class="filter-field">
             <label class="sr-only" for="cm-f-status">{{ t("admin.comment.filter.status", "状态") }}</label>
             <select class="form-select" id="cm-f-status" name="status">
                 {{range _, o := .StatusOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
                 {{end}}
             </select>
+        </div>
+        <div class="filter-field">
             <label class="sr-only" for="cm-f-entity">{{ t("admin.comment.filter.entity_type", "实体类型") }}</label>
             <select class="form-select" id="cm-f-entity" name="entityType">
                 {{range _, o := .EntityOptions}}
                 <option value="{{o.Value}}" {{if o.Selected}}selected{{end}}>{{if o.LabelKey}}{{t(o.LabelKey, o.LabelFallb)}}{{else}}{{o.LabelFallb}}{{end}}</option>
                 {{end}}
             </select>
+        </div>
+        <div class="filter-field">
             <label class="sr-only" for="cm-f-keyword">{{ t("admin.comment.filter.keyword", "关键词") }}</label>
             <input type="text" class="form-input" id="cm-f-keyword" name="keyword" value="{{.FilterKeyword}}"
                    placeholder="{{ t("admin.comment.filter.keyword", "关键词") }}">
+        </div>
+        <div class="filter-actions">
             <button type="submit" class="btn">{{ t("admin.comment.filter.search", "筛选") }}</button>
             <a class="btn btn-ghost" href="/admin/comments?project={{selectedProject}}">{{ t("admin.comment.filter.reset", "重置") }}</a>
-        </form>
-    </section>
+        </div>
+    </form>
+    {{yield listFilterClose()}}
 
     {* ===== 列表 ===== *}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{ t("admin.comment.menu", "评论审核") }}{{if .Total > 0}}（{{.Total}}）{{end}}</span>
-        </div>
+    {{yield listCardOpen(title=listTitle)}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/comments">
+            <label class="sr-only" for="cm-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <select class="form-select" id="cm-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <form data-write hx-post="/api/comment/review" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -131,6 +130,6 @@
         </form>
         {* 分页条：单页 / 装载失败时 handler 不注入那两个键，片段自然不渲染。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

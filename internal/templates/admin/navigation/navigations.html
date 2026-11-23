@@ -2,6 +2,7 @@
    新建 / 编辑各走独立页；列表页只做浏览、排序、批量与删除。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
 {{block topbarTitle()}}{{t("admin.navigations.heading", "导航菜单")}}{{end}}
 {{block body()}}
@@ -27,47 +28,39 @@
         </div>
     </section>
     {{else}}
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.navigations.heading", "导航菜单"))}}
+    {{yield listFilterOpen()}}
+    <div class="filter-fields">
+        <div class="filter-field">
+            <label for="nav-filter-keyword">{{t("admin.navigations.filter_keyword", "关键词")}}</label>
+            <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input
+                   placeholder="{{t("admin.navigations.filter_placeholder", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
         </div>
-        <div class="page-actions">
-            {{if canUpdate}}
-            <a class="btn btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("admin.navigations.add_heading", "添加菜单项")}}</a>
-            {{end}}
-            <form class="page-context" method="get" action="/admin/navigations">
-                {{if len(.Projects) > 1}}
-                <label class="sr-only" for="nav-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="nav-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-                {{end}}
-                <label class="sr-only" for="nav-kind">{{t("admin.navigations.col.position", "导航位置")}}</label>
-                <select class="form-select" id="nav-kind" name="kind" onchange="this.form.submit()">
-                    <option value="header" {{if kind == "header"}}selected{{end}}>{{t("admin.navigations.kind.header", "页眉导航（桌面）")}}</option>
-                    <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("admin.navigations.kind.headerMobile", "页眉导航（移动端）")}}</option>
-                    <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("admin.navigations.kind.footer", "页脚导航（桌面）")}}</option>
-                    <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("admin.navigations.kind.footerMobile", "页脚导航（移动端）")}}</option>
-                </select>
-            </form>
-        </div>
-    </header>
+    </div>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        <div class="filter-bar">
-            <div class="filter-fields">
-                <div class="filter-field">
-                    <label for="nav-filter-keyword">{{t("admin.navigations.filter_keyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input
-                           placeholder="{{t("admin.navigations.filter_placeholder", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
-                </div>
-            </div>
-        </div>
-        <div class="list-toolbar">
-            <strong>{{t("admin.navigations.structure_heading", "菜单结构")}}</strong>
-        </div>
+    {{yield listCardOpen(title=t("admin.navigations.structure_heading", "菜单结构"))}}
+        {{if canUpdate}}
+        <a class="btn btn-sm btn-primary" href="/admin/navigations/new?project={{selectedProject}}&amp;kind={{kind}}">＋ {{t("admin.navigations.add_heading", "添加菜单项")}}</a>
+        {{end}}
+        <form class="page-context" method="get" action="/admin/navigations">
+            {{if len(.Projects) > 1}}
+            <label class="sr-only" for="nav-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="nav-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+            {{end}}
+            <label class="sr-only" for="nav-kind">{{t("admin.navigations.col.position", "导航位置")}}</label>
+            <select class="form-select" id="nav-kind" name="kind" onchange="this.form.submit()">
+                <option value="header" {{if kind == "header"}}selected{{end}}>{{t("admin.navigations.kind.header", "页眉导航（桌面）")}}</option>
+                <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("admin.navigations.kind.headerMobile", "页眉导航（移动端）")}}</option>
+                <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("admin.navigations.kind.footer", "页脚导航（桌面）")}}</option>
+                <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("admin.navigations.kind.footerMobile", "页脚导航（移动端）")}}</option>
+            </select>
+        </form>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <noscript><p class="form-hint">{{t("admin.navigations.write.noJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
         <form data-write hx-post="/api/navigation/delete-bulk" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -119,7 +112,7 @@
         </div>
         </form>
         <p class="form-hint" data-filter-empty hidden>{{ t("admin.navigations.filter_empty", "没有匹配的菜单项。") }}</p>
-    </section>
+    {{yield listCardClose()}}
 
     {{range _, r := .Rows}}
     <div data-write-host>

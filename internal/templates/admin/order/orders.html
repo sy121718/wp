@@ -16,6 +16,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -23,41 +24,14 @@
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
 {{statusLabel := .OrderStatusLabel}}
+{{listTitle := t("admin.orders.heading", "订单管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myOrdersTitle", "我的订单")}}{{end}}
 <div class="stack orders-page">
-    {* 页头：标题 + 工程上下文；领域语义（快照 / 合法边）收进 ? 悬浮。 *}
-    <header class="page-head">
-        <div class="page-head-main">
-        <div class="page-title-row">
-            <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myOrdersTitle", "我的订单")}}{{else}}{{t("admin.orders.heading", "订单管理")}}{{end}}</h1>
-                </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="{{base}}">
-                <label class="sr-only" for="orders-project">{{t("admin.orders.field.project", "站点工程")}}</label>
-                <select class="form-select" id="orders-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if isset(.Buttons["order.create"])}}
-            <a class="btn btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
-            {{end}}
-            {* 销售概览入口放在「代客建单」之后：读数据是看、建单是改，主行动贴右。
-               带着当前工程过去 —— 否则概览页会落回第一个工程，而运营刚才看的是另一个站点。 *}
-            <a class="btn btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("admin.order.sales.title", "销售概览")}}</a>
-        </div>
-    </header>
-
     {{if .LoadErr != ""}}
     <p class="badge badge-warning" role="alert">{{t("admin.orders.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
-    {* ===== 主区：筛选工具行 + 列表，同一张卡 ===== *}
-    <section class="card list-card">
-        <div class="filter-bar">
+    {* ===== 筛选工具行 ===== *}
+    {{yield listFilterOpen()}}
             {* 快捷筛选：点状态即筛（再点「全部」清掉）。计数不受下面的条件筛选影响。
                状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current。 *}
@@ -134,7 +108,26 @@
                     <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=listTitle)}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="{{base}}">
+            <label class="sr-only" for="orders-project">{{t("admin.orders.field.project", "站点工程")}}</label>
+            <select class="form-select" id="orders-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{if isset(.Buttons["order.create"])}}
+        <a class="btn btn-sm btn-primary" href="/admin/orders/new?project={{selectedProject}}">＋ {{t("admin.orders.action.create", "代客建单")}}</a>
+        {{end}}
+        {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
+        <a class="btn btn-sm btn-ghost" href="/admin/orders/overview?project={{selectedProject}}">{{t("admin.order.sales.title", "销售概览")}}</a>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
            空态落在 tbody 的整行里（colspan = 8 列）。 *}
@@ -239,7 +232,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
 </div>
 {{end}}

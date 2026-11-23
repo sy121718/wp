@@ -2,6 +2,7 @@
    新建走 /admin/blocks/new，编辑走 /admin/blocks/edit；待重建影响面统一在页面域的全站清单里看。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{import "block_row.html"}}
 {{block pageTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
 {{block topbarTitle()}}{{t("admin.blocks.heading", "全局块")}}{{end}}
@@ -21,32 +22,6 @@
         </div>
     </section>
     {{else}}
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.blocks.heading", "全局块"))}}
-            {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-            <p class="page-sub">
-                <a class="badge badge-warning" href="/admin/pages/stale">{{.StaleImpact.Total}}{{t("admin.blocks.impact.badgeTail", " 个页面有更新未发布")}}</a>
-            </p>
-            {{end}}{{end}}{{end}}
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/blocks">
-                <label class="sr-only" for="blocks-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="blocks-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if canCreate}}
-            <a class="btn btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("admin.blocks.create", "新建并编辑")}}</a>
-            {{end}}
-        </div>
-    </header>
-
     {{if isset(.StaleImpact)}}
     {{if .StaleImpact.Available}}
     {{if .StaleImpact.Total}}
@@ -58,18 +33,38 @@
     {{end}}
     {{end}}
 
+    {{yield listFilterOpen()}}
+    <div class="filter-fields">
+        <div class="filter-field">
+            <label for="block-filter-keyword">{{t("admin.blocks.filter_keyword", "关键词")}}</label>
+            <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input
+                   placeholder="{{t("admin.blocks.filter_placeholder", "名称 / 类型 / 复用方式")}}" autocomplete="off">
+        </div>
+    </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.blocks.heading", "全局块"))}}
+        {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
+        <a class="badge badge-warning" href="/admin/pages/stale">{{.StaleImpact.Total}}{{t("admin.blocks.impact.badgeTail", " 个页面有更新未发布")}}</a>
+        {{end}}{{end}}{{end}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/blocks">
+            <label class="sr-only" for="blocks-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="blocks-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{if canCreate}}
+        <a class="btn btn-sm btn-primary" href="/admin/blocks/new?project={{selectedProject}}">＋ {{t("admin.blocks.create", "新建并编辑")}}</a>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+
     <form data-write hx-post="/api/block/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-    <section class="card list-card">
-        <div class="filter-bar">
-            <div class="filter-fields">
-                <div class="filter-field">
-                    <label for="block-filter-keyword">{{t("admin.blocks.filter_keyword", "关键词")}}</label>
-                    <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input
-                           placeholder="{{t("admin.blocks.filter_placeholder", "名称 / 类型 / 复用方式")}}" autocomplete="off">
-                </div>
-            </div>
-        </div>
         {{if canDelete}}
         {{yield bulkBarOpen(count=t("admin.common.bulk.selected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
@@ -108,8 +103,8 @@
             </table>
         </div>
         <p class="form-hint" data-filter-empty hidden>{{ t("admin.blocks.filter_empty", "没有匹配的块。") }}</p>
-    </section>
     </form>
+    {{yield listCardClose()}}
 
     <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>

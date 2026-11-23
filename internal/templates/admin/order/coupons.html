@@ -18,6 +18,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -28,44 +29,16 @@
 {{unlimited := t("admin.coupons.list.footer.strong_unlimited", "不限")}}
 {{canCreate := isset(.Buttons["order.coupon_create"])}}
 {{canUpdate := isset(.Buttons["order.coupon_update"])}}
+{{listTitle := t("admin.coupons.list.heading", "优惠码")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s%d%s", listTitle, t("admin.coupons.list.total_lead", "（共 "), .Total, t("admin.coupons.list.total_tail", " 张）"))}}{{end}}
 <div class="stack coupons-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("admin.coupons.heading", "优惠码管理")}}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="{{base}}">
-                <label class="sr-only" for="coupons-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if selectedProject}}{{if canCreate}}
-            {* 本按钮与空态里那个同名按钮刻意同屏并存：页头是页级动作的唯一归属地，
-               空态那一个服务「列表为空时视线本就在列表区」。两者打开同一个抽屉，不存在第二份实现。 *}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-coupon-create" data-drawer-title="{{t("admin.coupons.create.submit", "新建优惠码")}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</button>
-            {{end}}{{end}}
-        </div>
-    </header>
-
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
     {{if .LoadErr != ""}}
     <p class="badge badge-warning" role="alert">{{t("admin.coupons.err_prefix", "上一次操作未完成：")}}{{.LoadErr}}</p>
     {{end}}
 
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{t("admin.coupons.list.heading", "优惠码")}}{{if .Total > 0}}{{t("admin.coupons.list.total_lead", "（共 ")}}{{.Total}}{{t("admin.coupons.list.total_tail", " 张）")}}{{end}}</span>
-                    </div>
-        {{if selectedProject}}
-        <div class="filter-bar">
+    {{if selectedProject}}
+    {{yield listFilterOpen()}}
             <form method="get" action="{{base}}" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -93,8 +66,25 @@
                     <a class="btn btn-sm btn-ghost" href="{{base}}?project={{selectedProject}}">{{t("admin.coupons.filter.reset", "重置")}}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+    {{end}}
+
+    {{yield listCardOpen(title=listTitle)}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="{{base}}">
+            <label class="sr-only" for="coupons-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="coupons-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
         {{end}}
+        {{if selectedProject}}{{if canCreate}}
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-coupon-create" data-drawer-title="{{t("admin.coupons.create.submit", "新建优惠码")}}">＋ {{t("admin.coupons.create.submit", "新建优惠码")}}</button>
+        {{end}}{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 11：勾选 / 券码 / 名称 / 折扣 / 门槛 / 已用上限 /
@@ -204,7 +194,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内写操作表单必须放在表格外：HTML 不允许 form 嵌套，
        按钮用 form="<id>" 关联到这里的隐藏表单（.hidden-form 见 theme.css）。

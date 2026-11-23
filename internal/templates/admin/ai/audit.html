@@ -3,25 +3,16 @@
    参数/结果两列是摘要（非原文）：长文本在写入时已被截断；truncated 表示
    「交给模型的结果被剪枝」，与摘要是否截断无关，所以两件事分开标注。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block body()}}
 
 {{f := .Filter}}
+{{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{if isset(.MineOnly) && .MineOnly}}{{t("myAiAudit", "我的工具调用")}}{{else}}{{t("auditTitle", "工具调用审计")}}{{end}}</h1>
-                {{include "../partials/badge.html" badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
-                            </div>
-            <p class="text-mute text-sm">{{if isset(.MineOnly) && .MineOnly}}{{t("myAuditLead", "只读流水：这里是当前账号调用过的工具，按时间倒序。")}}{{else}}{{t("auditLeadAll", "只读流水：全站账号的工具调用，按时间倒序。")}}{{end}}</p>
-        </div>
-    </header>
-
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form class="filter-row" method="get" action="{{if isset(.BasePath)}}{{.BasePath}}{{else}}/admin/ai/audit{{end}}">
+    {{yield listFilterOpen()}}
+            <form class="filter-fields" method="get" action="{{if isset(.BasePath)}}{{.BasePath}}{{else}}/admin/ai/audit{{end}}">
                 <div class="filter-field">
                     <input type="text" class="form-input filter-search" name="tool" value="{{f.Tool}}"
                            maxlength="64" placeholder="{{t("auditFilterPh", "工具名")}}"
@@ -52,9 +43,14 @@
                     "resetHref", isset(.BasePath) ? .BasePath : "/admin/ai/audit",
                     "hint", "")}}
             </form>
-        </div>
+    {{yield listFilterClose()}}
 
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if isset(.MineOnly) && .MineOnly}}{{t("myAiAudit", "我的工具调用")}}{{else}}{{t("auditTitle", "工具调用审计")}}{{end}}">
+    {{yield listCardOpen(title=listTitle)}}
+        {{include "../partials/badge.html" badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{listTitle}}">
             <table class="data-table">
                 <thead>
                 <tr>
@@ -100,6 +96,6 @@
             </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

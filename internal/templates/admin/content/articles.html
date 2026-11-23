@@ -8,6 +8,7 @@
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
@@ -17,31 +18,6 @@
 {{clearFilterURL := "/admin/articles"}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{canCreate := isset(.Buttons["content.create"])}}
 <div class="stack articles-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.article.list.heading", "文章") }}</h1>
-                            </div>
-            {* 待重建影响面（02-L P1-10）：有 stale 时页头只留一行**可点的徽章**，清单在抽屉里
-               （/admin/articles/stale/drawer）。口径是**全部站点工程** —— 它说的是「全站现在
-               有哪些页面的产物落后于内容」，不是「当前文章影响到了哪些页面」，所以徽章上的数字
-               与你在看的列表没有直接关系；点开抽屉看是哪几页、各自什么状态。
-               三档判定全部先过 isset：缺键直接参与 {{if}} 会让整页在那一行中断。 *}
-            {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-            <p class="page-sub">
-                <button type="button" class="badge badge-warning badge-btn"
-                        data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/stale/drawer"
-                        data-drawer-title="{{ t("admin.article.list.staleHeading", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("admin.blocks.impact.badgeTail", " 个页面有更新未发布") }}</button>
-            </p>
-            {{end}}{{end}}{{end}}
-        </div>
-        <div class="page-actions">
-            {{if canCreate}}
-            <a class="btn btn-primary" href="/admin/articles/new">＋ {{ t("admin.article.list.createSubmit", "创建并开始编辑") }}</a>
-            {{end}}
-        </div>
-    </header>
-
     {* 可选键一律 isset 包裹：直接渲染模板的单测不带 Err，缺失键会让整页
        在这一行中断（HTTP 仍 200、之后的 HTML 整块消失）。删掉 isset 只是让渲染路径
        变窄 —— 线上由 articleListPageData 总给这个键，所以它坏起来不会有任何征兆。
@@ -70,29 +46,36 @@
     {{end}}
     {{end}}
 
-    <section class="card list-card">
-        {* 关键词由服务端先筛选再分页；清除只移除关键词，保留每页条数。 *}
-        <form class="filter-bar" method="get" action="/admin/articles">
-            <input type="hidden" name="limit" value="{{limit}}">
-            <div class="filter-fields">
-                <div class="filter-field">
-                    <label for="article-filter-keyword">{{ t("admin.article.list.filterLabel", "关键词") }}</label>
-                    <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
-                           placeholder="{{ t("admin.article.list.filterPlaceholder", "文章标题 / 路径") }}" autocomplete="off">
-                </div>
-            </div>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">{{t("admin.common.filter.submit", "筛选")}}</button>
-                <a class="btn" href="{{clearFilterURL}}">{{t("admin.common.action.reset", "重置")}}</a>
-            </div>
-        </form>
+    {* 关键词由服务端先筛选再分页；清除只移除关键词，保留每页条数。 *}
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/articles">
+        <input type="hidden" name="limit" value="{{limit}}">
+        <div class="filter-field">
+            <label for="article-filter-keyword">{{ t("admin.article.list.filterLabel", "关键词") }}</label>
+            <input type="search" class="form-input filter-search" id="article-filter-keyword" name="keyword" value="{{keyword}}"
+                   placeholder="{{ t("admin.article.list.filterPlaceholder", "文章标题 / 路径") }}" autocomplete="off">
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">{{t("admin.common.filter.submit", "筛选")}}</button>
+            <a class="btn" href="{{clearFilterURL}}">{{t("admin.common.action.reset", "重置")}}</a>
+        </div>
+    </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=sprintf("%s%s%s", t("admin.article.list.allHeading", "全部文章（"), .Total, t("admin.article.list.allHeadingClose", "）")))}}
+        {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
+        {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
+        <button type="button" class="badge badge-warning badge-btn"
+                data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/stale/drawer"
+                data-drawer-title="{{ t("admin.article.list.staleHeading", "待重建影响面") }}">{{ .StaleImpact.Total }}{{ t("admin.blocks.impact.badgeTail", " 个页面有更新未发布") }}</button>
+        {{end}}{{end}}{{end}}
+        {{if canCreate}}
+        <a class="btn btn-sm btn-primary" href="/admin/articles/new">＋ {{ t("admin.article.list.createSubmit", "创建并开始编辑") }}</a>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}
-        {{if !.Empty}}
-        <div class="list-toolbar">
-            <strong>{{ t("admin.article.list.allHeading", "全部文章（") }}{{.Total}}{{ t("admin.article.list.allHeadingClose", "）") }}</strong>
-        </div>
-        {{end}}
         {* 勾选框与批量动作同属一个 form（<form> 包 <table> 是合法的）：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域。批量条默认 hidden，选中后才显形。
            action 上带本次筛选（FilterQuery 是 Go 预编码的 query 串，不含问号）：问号留在模板里，
@@ -181,7 +164,7 @@
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}

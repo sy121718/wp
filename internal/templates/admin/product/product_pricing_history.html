@@ -1,33 +1,29 @@
 {* admin/product/product_pricing_history.html — 调价留痕（只读台账）。
    改价动作在 /admin/product-pricing；本页只展示每次应用的规则、范围、改动数量与逐变体明细。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("prHistTitle", "调价留痕") }}{{end}}
 {{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
 {{history := .History}}
+{{listTitle := t("prHistTitle", "调价留痕")}}{{if len(history) > 0}}{{listTitle = sprintf("%s（%s）", listTitle, len(history))}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("prHistTitle", "调价留痕"))}}
-            <p class="page-sub">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history)))}}</p>
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/product-pricing?project={{selectedProject}}">← {{ t("tplBackToList", "返回列表") }}</a>
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/product-pricing/history">
-                <label class="sr-only" for="history-project">{{ t("uiFieldProj", "站点工程") }}</label>
-                <select class="form-select" id="history-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
-    <section class="card list-card">
+    {{yield listCardOpen(title=listTitle)}}
+        {{include "../partials/badge.html" badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
+        <a class="btn btn-sm btn-ghost" href="/admin/product-pricing?project={{selectedProject}}">← {{ t("tplBackToList", "返回列表") }}</a>
+        {{if len(.Scope.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/product-pricing/history">
+            <label class="sr-only" for="history-project">{{ t("uiFieldProj", "站点工程") }}</label>
+            <select class="form-select" id="history-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Scope.Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {{if len(history) == 0}}
         {{include "../partials/empty_state.html" map("title", t("prHistoryEmpty", "还没有调价记录"))}}
         {{else}}
@@ -66,6 +62,6 @@
         </details>
         {{end}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

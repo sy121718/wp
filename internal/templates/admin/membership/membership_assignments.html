@@ -5,6 +5,7 @@
    手工指定与自动重算的关系在这页上必须说清（页面上的那一句说明就是它）：
    手工指定过的归属不会被日结按消费额覆盖，直到有人在这里解除锁定。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block topbarTitle()}}{{ t("admin.membership.assign.title", "会员归属") }}{{end}}
 {{block body()}}
 
@@ -14,30 +15,8 @@
 {* 来源的**原始取值**：行上的显示名与「这一行能不能解除锁定」都按它判
    （与筛选栏同一份 tr key —— 同一个来源在列表列与下拉里显示成两个词是这类页面的常见不一致）。 *}
 {{sourceManual := .SourceManual}}
+{{listTitle := t("admin.membership.assign.title", "会员归属")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s）", t("admin.membership.assign.totalLead", "归属（"), .Total)}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.membership.assign.title", "会员归属") }}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("admin.membership.link.tiers", "等级与权益") }}</a>
-            {{if isset(.Buttons["membership.assign_set"])}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("admin.membership.assign.setTitle", "手工指定等级") }}">＋ {{ t("admin.membership.assign.setTitle", "手工指定等级") }}</button>
-            {{end}}
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/membership/assignments">
-                <label class="sr-only" for="ma-project">{{ t("admin.common.field.project", "站点工程") }}</label>
-                <select class="form-select" id="ma-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
     <noscript><p class="form-hint">{{t("admin.membership.write.noJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
     {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("admin.membership.loadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
@@ -45,35 +24,56 @@
     {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("admin.membership.assign.recalcUnavailable", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    <section class="card">
-        <form method="get" action="/admin/membership/assignments" class="filter-bar">
+    {{yield listFilterOpen()}}
+        <form method="get" action="/admin/membership/assignments" class="filter-fields">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
-            <select class="form-select" id="ma-f-tier" name="tierId">
-                <option value="">{{ t("admin.common.filter.optionAll", "全部") }}</option>
-                {{range _, tier := .TierOptions}}
-                <option value="{{tier.Value}}" {{if tier.Selected}}selected{{end}}>{{tier.Label}}</option>
-                {{end}}
-            </select>
-            <label class="text-mute text-sm filter-axis-label" for="ma-f-source">{{ t("admin.membership.assign.col.source", "来源") }}</label>
-            <select class="form-select" id="ma-f-source" name="source">
-                {* 选项文案在模板里取词：handler 只给「有哪些取值 + 当前选中哪一个」。 *}
-                {{range _, s := .SourceOptions}}
-                <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else if s.Value != ""}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{else}}{{ t("admin.common.filter.optionAll", "全部") }}{{end}}</option>
-                {{end}}
-            </select>
-            <label class="sr-only" for="ma-f-user">{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}</label>
-            <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}">
-            <button type="submit" class="btn">{{ t("admin.common.filter.submit", "筛选") }}</button>
-            <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.common.filter.reset", "重置") }}</a>
+            <div class="filter-field">
+                <label class="text-mute text-sm filter-axis-label" for="ma-f-tier">{{ t("admin.membership.assign.field.tier", "等级") }}</label>
+                <select class="form-select" id="ma-f-tier" name="tierId">
+                    <option value="">{{ t("admin.common.filter.optionAll", "全部") }}</option>
+                    {{range _, tier := .TierOptions}}
+                    <option value="{{tier.Value}}" {{if tier.Selected}}selected{{end}}>{{tier.Label}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="text-mute text-sm filter-axis-label" for="ma-f-source">{{ t("admin.membership.assign.col.source", "来源") }}</label>
+                <select class="form-select" id="ma-f-source" name="source">
+                    {* 选项文案在模板里取词：handler 只给「有哪些取值 + 当前选中哪一个」。 *}
+                    {{range _, s := .SourceOptions}}
+                    <option value="{{s.Value}}" {{if s.Selected}}selected{{end}}>{{if s.Value == sourceManual}}{{ t("admin.membership.assign.source.manual", "手工指定") }}{{else if s.Value != ""}}{{ t("admin.membership.assign.source.auto", "自动重算") }}{{else}}{{ t("admin.common.filter.optionAll", "全部") }}{{end}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="sr-only" for="ma-f-user">{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}</label>
+                <input type="text" class="form-input" id="ma-f-user" name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}" inputmode="numeric" placeholder="{{ t("admin.membership.assign.filter.user", "按访客 ID 查") }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn">{{ t("admin.common.filter.submit", "筛选") }}</button>
+                <a class="btn btn-ghost" href="/admin/membership/assignments?project={{selectedProject}}">{{ t("admin.common.filter.reset", "重置") }}</a>
+            </div>
         </form>
-    </section>
+    {{yield listFilterClose()}}
 
     {* ===== 列表 ===== *}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{if .Total > 0}}{{ t("admin.membership.assign.totalLead", "归属（") }}{{.Total}}{{ t("admin.membership.assign.totalTail", "）") }}{{else}}{{ t("admin.membership.assign.title", "会员归属") }}{{end}}</span>
-        </div>
+    {{yield listCardOpen(title=listTitle)}}
+        <a class="btn btn-sm btn-ghost" href="/admin/membership?project={{selectedProject}}">{{ t("admin.membership.link.tiers", "等级与权益") }}</a>
+        {{if isset(.Buttons["membership.assign_set"])}}
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("admin.membership.assign.setTitle", "手工指定等级") }}">＋ {{ t("admin.membership.assign.setTitle", "手工指定等级") }}</button>
+        {{end}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/membership/assignments">
+            <label class="sr-only" for="ma-project">{{ t("admin.common.field.project", "站点工程") }}</label>
+            <select class="form-select" id="ma-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>
@@ -120,7 +120,7 @@
         {* 分页条：handler 只交事实（.Pagination = pagination.Page）—— 单页 / 装载失败时
            HasPagination() 为假，片段自然不渲染；信息行与链接由 partial 用模板函数现算。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 
 {{if isset(.Buttons["membership.assign_set"])}}

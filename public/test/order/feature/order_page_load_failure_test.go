@@ -121,7 +121,7 @@ func TestOrderPageLoadFailureDegradesToFullPage(t *testing.T) {
 				t.Fatalf("%s 装载失败未渲染完整页面（缺 </html>）—— 页壳被整块吃掉", tc.path)
 			}
 
-			for _, marker := range []string{`class="page-head"`, `class="card list-card"`, "<thead>"} {
+			for _, marker := range []string{`list-card-head`, `class="card list-card"`, "<thead>"} {
 				if !strings.Contains(body, marker) {
 					t.Errorf("%s 装载失败后页面骨架必须还在（缺 %s）", tc.path, marker)
 				}

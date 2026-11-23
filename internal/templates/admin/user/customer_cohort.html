@@ -2,20 +2,14 @@
 {* 行 = 群（首单所在自然月），列 = 相对月序号（0 = 首单当月），格 = 该月有购买的人占本群的比例。 *}
 {* 口径与每一格的取值全在订单模块，本页只编排与展示。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block body()}}
 {{rows := .Rows}}
 <div class="stack customers-page">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.customer.cohort.title", "群组留存") }}</h1>
-                            </div>
-        </div>
-    </header>
-
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / RFM 同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。回显行走组件的 hint —— 本页原本没有回显，
        而群组表是按自然月分列的，看不出实际用了哪个窗口。 *}
+    {{yield listFilterOpen()}}
     {{include "../partials/date_filter.html" map(
 
         "idPrefix", "ch",
@@ -25,8 +19,11 @@
         "presetName", "range",
         "resetHref", "/admin/customers/cohort",
         "hint", .Range.From + " ~ " + .Range.To)}}
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
+    {{yield listCardOpen(title=t("admin.customer.cohort.title", "群组留存"))}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-scroll">
             <table class="data-table cohort-table">
                 <thead>
@@ -64,7 +61,7 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 
     {{if .CohortReady}}
     <p class="text-mute text-sm">{{ t("admin.customer.cohort.scope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("admin.customer.cohort.totals", "群数") }} {{.Cohorts}} · {{ t("admin.customer.cohort.totalCustomers", "新客户合计") }} {{.Customers}}</p>

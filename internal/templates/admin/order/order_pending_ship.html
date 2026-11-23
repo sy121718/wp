@@ -9,6 +9,7 @@
        而不是让人点了才在提交时失败（对齐 dy_erp 仓库发货台的守卫）；
      · 关键词只匹配订单号 / 客户名（仓库手里拿的是拣货单），翻页保留筛选。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("admin.order.pendingShip.title", "待发货") }}{{end}}
 {{block topbarTitle()}}{{ t("admin.order.pendingShip.title", "待发货") }}{{end}}
 {{block body()}}
@@ -16,47 +17,44 @@
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
 {{loadError := .LoadError}}
+{{listTitle := t("admin.order.pendingShip.title", "待发货")}}{{if .Total > 0}}{{listTitle = sprintf("%s%s）", t("admin.order.pendingShip.listLead", "待发货订单（"), .Total)}}{{end}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{t("admin.order.pendingShip.title", "待发货")}}</h1>
-                            </div>
-        </div>
-        <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/orders/pending-ship">
-                <label class="sr-only" for="ps-project">{{t("admin.common.field.project", "站点工程")}}</label>
-                <select class="form-select" id="ps-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-        </div>
-    </header>
-
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
         <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <section class="card list-card">
-        <div class="card-header">
-            <span class="card-title">{{if .Total > 0}}{{t("admin.order.pendingShip.listLead", "待发货订单（")}}{{.Total}}）{{else}}{{t("admin.order.pendingShip.title", "待发货")}}{{end}}</span>
-        </div>
-        {* 筛选条：关键词只打订单号与客户名。project 跟着走 —— 否则筛选一提交就跳到别的工程。 *}
+    {* 筛选条：关键词只打订单号与客户名。project 跟着走 —— 否则筛选一提交就跳到别的工程。 *}
+    {{yield listFilterOpen()}}
         <form method="get" action="/admin/orders/pending-ship" class="filter-fields" role="search">
             <input type="hidden" name="project" value="{{selectedProject}}">
-            <label class="sr-only" for="ps-keyword">{{t("admin.order.pendingShip.filter.keyword", "订单号 / 客户名")}}</label>
-            <input class="form-input" type="search" id="ps-keyword" name="keyword"
-                   value="{{.FilterKeyword}}" placeholder="{{t("admin.order.pendingShip.filter.keywordPh", "订单号 / 客户名")}}"
-                   autocomplete="off">
-            <button type="submit" class="btn btn-sm btn-primary">{{t("admin.orders.filter.submit", "筛选")}}</button>
-            {{if .FilterKeyword != ""}}<a class="btn btn-sm" href="/admin/orders/pending-ship?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>{{end}}
+            <div class="filter-field">
+                <label class="sr-only" for="ps-keyword">{{t("admin.order.pendingShip.filter.keyword", "订单号 / 客户名")}}</label>
+                <input class="form-input" type="search" id="ps-keyword" name="keyword"
+                       value="{{.FilterKeyword}}" placeholder="{{t("admin.order.pendingShip.filter.keywordPh", "订单号 / 客户名")}}"
+                       autocomplete="off">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-sm btn-primary">{{t("admin.orders.filter.submit", "筛选")}}</button>
+                {{if .FilterKeyword != ""}}<a class="btn btn-sm" href="/admin/orders/pending-ship?project={{selectedProject}}">{{t("admin.orders.filter.reset", "重置")}}</a>{{end}}
+            </div>
         </form>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=listTitle)}}
+        {{if len(.Projects) > 1}}
+        <form class="page-context" method="get" action="/admin/orders/pending-ship">
+            <label class="sr-only" for="ps-project">{{t("admin.common.field.project", "站点工程")}}</label>
+            <select class="form-select" id="ps-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
@@ -113,7 +111,7 @@
         </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 </div>
 {{end}}
