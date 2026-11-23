@@ -32,14 +32,13 @@
     {{yield listFilterClose()}}
     {{yield listCardOpen(title=t("admin.media.heading", "媒体库"))}}
         <a class="btn btn-sm btn-primary" href="/admin/media/upload">{{ t("admin.media.action.upload", "上传文件") }}</a>
-    {{yield listCardHeadClose()}}
-        <div class="list-toolbar media-list-toolbar">
-            <strong>{{ t("admin.media.list.title", "文件列表") }}</strong>
-            <div class="media-view-toggle">
-                <button type="button" class="is-active" id="ml-view-grid" title="{{ t("admin.media.view.grid", "网格视图") }}" aria-label="{{ t("admin.media.view.grid", "网格视图") }}" aria-pressed="true">▦</button>
-                <button type="button" id="ml-view-list" title="{{ t("admin.media.view.list", "列表视图") }}" aria-label="{{ t("admin.media.view.list", "列表视图") }}" aria-pressed="false">☰</button>
-            </div>
+        {* 媒体库的网格 / 列表切换就是本页唯一的视图开关：标记 data-list-custom-view，
+           admin.js 不再补一份通用「卡片」切换，只补字段显示与刷新。 *}
+        <div class="media-view-toggle" data-list-custom-view>
+            <button type="button" class="is-active" id="ml-view-grid" title="{{ t("admin.media.view.grid", "网格视图") }}" aria-label="{{ t("admin.media.view.grid", "网格视图") }}" aria-pressed="true">▦</button>
+            <button type="button" id="ml-view-list" title="{{ t("admin.media.view.list", "列表视图") }}" aria-label="{{ t("admin.media.view.list", "列表视图") }}" aria-pressed="false">☰</button>
         </div>
+    {{yield listCardHeadClose()}}
         <div class="bulk-bar" id="ml-bulk-bar" hidden>
             <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("admin.media.bulk.selected", "已选 0 项") }}</span>
             <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("admin.media.bulk.download_scope", "下载选中附件的资源包") }}">{{ t("admin.media.action.batch_download", "批量下载") }}</button>

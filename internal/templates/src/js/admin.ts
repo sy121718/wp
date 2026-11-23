@@ -980,17 +980,21 @@
         return !!card.querySelector('[data-list-view-toggle]');
     }
 
-    function buildTools(): HTMLElement {
+    function buildTools(card: HTMLElement): HTMLElement {
         var tools = document.createElement('div');
         tools.className = 'list-card-tools';
-        var toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'list-tool-btn';
-        toggle.setAttribute('data-list-view-toggle', '');
-        var label = document.createElement('span');
-        label.className = 'list-tool-label';
-        toggle.appendChild(label);
-        tools.appendChild(toggle);
+        // 页面自带视图开关时（data-list-custom-view），只补字段显示与刷新，
+        // 不再生成第二份「卡片 / 列表」切换。
+        if (!card.querySelector('[data-list-custom-view]')) {
+            var toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'list-tool-btn';
+            toggle.setAttribute('data-list-view-toggle', '');
+            var label = document.createElement('span');
+            label.className = 'list-tool-label';
+            toggle.appendChild(label);
+            tools.appendChild(toggle);
+        }
 
         var cols = document.createElement('button');
         cols.type = 'button';
@@ -1022,18 +1026,24 @@
         applyHidden(table, storedColumns(table));
 
         if (!hasTools(card)) {
-            var actions = card.querySelector('.card-header > .list-card-actions, .card-header, .list-toolbar');
+            // 选择器列表不按书写顺序优先：`.card-header` 会先匹配到 header 本身，
+            // 已有动作区的卡片因此会多出一个动作区。先精确找动作区，再退回 header / 工具栏。
+            var actions = card.querySelector<HTMLElement>(':scope > .card-header > .list-card-actions');
+            if (!actions) {
+                actions = card.querySelector<HTMLElement>(':scope > .card-header') ||
+                          card.querySelector<HTMLElement>(':scope > .list-toolbar');
+            }
             if (actions && actions.classList.contains('list-card-actions')) {
-                actions.appendChild(buildTools());
+                actions.appendChild(buildTools(card));
             } else if (actions) {
                 var holder = document.createElement('div');
                 holder.className = 'list-card-actions';
-                holder.appendChild(buildTools());
+                holder.appendChild(buildTools(card));
                 actions.appendChild(holder);
             } else {
                 var bar = document.createElement('div');
                 bar.className = 'list-card-head';
-                bar.appendChild(buildTools());
+                bar.appendChild(buildTools(card));
                 var anchor: Element = table.closest('.table-wrap') || table;
                 if (anchor.parentNode) { anchor.parentNode.insertBefore(bar, anchor); }
             }
@@ -1139,7 +1149,7 @@
             removeDuplicateEmptyActions(card, actions);
             head.remove();
         }
-        if (!hasTools(card)) { actions.appendChild(buildTools()); }
+        if (!hasTools(card)) { actions.appendChild(buildTools(card)); }
 
         // 列表提为主卡：统计小卡可以留在上方（用户允许的概览区），
         // 图表/其它卡片移到列表之后 —— 列表是这一页的主任务。

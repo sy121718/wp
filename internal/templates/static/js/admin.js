@@ -817,17 +817,19 @@
   function hasTools(card) {
     return !!card.querySelector("[data-list-view-toggle]");
   }
-  function buildTools() {
+  function buildTools(card) {
     var tools = document.createElement("div");
     tools.className = "list-card-tools";
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "list-tool-btn";
-    toggle.setAttribute("data-list-view-toggle", "");
-    var label = document.createElement("span");
-    label.className = "list-tool-label";
-    toggle.appendChild(label);
-    tools.appendChild(toggle);
+    if (!card.querySelector("[data-list-custom-view]")) {
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "list-tool-btn";
+      toggle.setAttribute("data-list-view-toggle", "");
+      var label = document.createElement("span");
+      label.className = "list-tool-label";
+      toggle.appendChild(label);
+      tools.appendChild(toggle);
+    }
     var cols = document.createElement("button");
     cols.type = "button";
     cols.className = "list-tool-btn";
@@ -859,18 +861,21 @@
     decorateRows(table);
     applyHidden(table, storedColumns(table));
     if (!hasTools(card)) {
-      var actions = card.querySelector(".card-header > .list-card-actions, .card-header, .list-toolbar");
+      var actions = card.querySelector(":scope > .card-header > .list-card-actions");
+      if (!actions) {
+        actions = card.querySelector(":scope > .card-header") || card.querySelector(":scope > .list-toolbar");
+      }
       if (actions && actions.classList.contains("list-card-actions")) {
-        actions.appendChild(buildTools());
+        actions.appendChild(buildTools(card));
       } else if (actions) {
         var holder = document.createElement("div");
         holder.className = "list-card-actions";
-        holder.appendChild(buildTools());
+        holder.appendChild(buildTools(card));
         actions.appendChild(holder);
       } else {
         var bar = document.createElement("div");
         bar.className = "list-card-head";
-        bar.appendChild(buildTools());
+        bar.appendChild(buildTools(card));
         var anchor = table.closest(".table-wrap") || table;
         if (anchor.parentNode) {
           anchor.parentNode.insertBefore(bar, anchor);
@@ -986,7 +991,7 @@
       head.remove();
     }
     if (!hasTools(card)) {
-      actions.appendChild(buildTools());
+      actions.appendChild(buildTools(card));
     }
     var children = Array.prototype.slice.call(stack.children);
     var index = children.indexOf(card);

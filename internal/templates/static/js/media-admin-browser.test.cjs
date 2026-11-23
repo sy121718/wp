@@ -50,7 +50,6 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
 <link rel="stylesheet" href="/static/css/media-lib.css">
 </head><body>
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0">
-  <button type="button" class="btn btn-primary" id="ml-upload-btn">上传文件</button>
   <aside class="media-tree-panel">
     <div class="media-tree-head"><strong>分类</strong>
       <button type="button" id="ml-category-add">＋ 新建</button></div>
@@ -62,12 +61,16 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
   <section class="media-main card list-card">
     <div class="filter-bar"><div class="filter-field"><label for="ml-search">文件名</label>
       <input type="search" class="form-input media-search" id="ml-search"></div></div>
-    <div class="list-toolbar media-list-toolbar"><strong>文件列表</strong>
-      <div class="media-view-toggle">
-        <button type="button" class="is-active" id="ml-view-grid" aria-pressed="true">▦</button>
-        <button type="button" id="ml-view-list" aria-pressed="false">☰</button>
+    <header class="card-header list-card-head">
+      <h1 class="card-title">媒体库</h1>
+      <div class="list-card-actions">
+        <button type="button" class="btn btn-primary" id="ml-upload-btn">上传文件</button>
+        <div class="media-view-toggle" data-list-custom-view>
+          <button type="button" class="is-active" id="ml-view-grid" aria-pressed="true">▦</button>
+          <button type="button" id="ml-view-list" aria-pressed="false">☰</button>
+        </div>
       </div>
-    </div>
+    </header>
     <div class="bulk-bar" id="ml-bulk-bar" hidden>
       <span class="bulk-count" id="ml-bulk-count" role="status">已选 0 项</span>
       <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download">批量下载</button>

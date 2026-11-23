@@ -52,7 +52,6 @@
 
 /* --- 右侧主区 --- */
 .media-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 0; }
-.media-list-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .media-grid-select { padding: 0 16px; font-size: 13px; }
 .media-grid-select label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
 .media-grid, .media-table-wrap { margin: 0 16px; }
