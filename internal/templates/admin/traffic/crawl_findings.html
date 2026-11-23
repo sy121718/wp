@@ -1,0 +1,24 @@
+{{if .HasFindings}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfCrawlFind", "规则命中")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("trfSev", "严重度")}}</th>
+            <th>{{t("trfCrawlRule", "规则")}}</th>
+            <th>URL</th>
+            <th>{{t("trfCrawlDetail", "证据")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, f := .Findings}}
+            <tr>
+                <td>{{if f.Severity == "high"}}{{include "../partials/badge.html" badge("danger", t("trfSevHigh", "高"))}}{{else if f.Severity == "medium"}}{{include "../partials/badge.html" badge("warning", t("trfSevMedium", "中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
+                <td>{{t(f.RuleID, "规则命中")}}</td>
+                <td><code>{{f.URL}}</code></td>
+                <td>{{f.Detail}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+{{include "../partials/empty_state.html" map("title", t("trfCrawlNoFind", "暂无规则命中"))}}
+{{end}}

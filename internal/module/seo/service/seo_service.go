@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -14,6 +15,7 @@ import (
 	seomodel "go_wp/internal/module/seo/model"
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/ssrf"
 )
 
 // Service 是 SEO/流量外部连接的设置服务。
@@ -31,6 +33,12 @@ type Service struct {
 	ga4AdminURL  string
 	ga4ReportURL string
 	now          func() time.Time
+
+	targetGuard    func(context.Context, string) error
+	crawlUserAgent string
+	crawlDelay     time.Duration
+	crawlMu        sync.Mutex
+	crawlCancels   map[int64]context.CancelFunc
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
@@ -47,6 +55,13 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 		ga4AdminURL:  "https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200",
 		ga4ReportURL: "https://analyticsdata.googleapis.com/v1beta/properties",
 		now:          time.Now,
+
+		targetGuard: func(ctx context.Context, target string) error {
+			return ssrf.Check(ctx, target)
+		},
+		crawlUserAgent: "GoWP-Crawl/0.1",
+		crawlDelay:     300 * time.Millisecond,
+		crawlCancels:   make(map[int64]context.CancelFunc),
 	}
 }
 
@@ -60,6 +75,11 @@ type ServiceOptions struct {
 	GA4AdminURL  string
 	GA4ReportURL string
 	Now          func() time.Time
+
+	// TargetGuard 覆盖抓取目标的 SSRF 校验；测试可放行本地 httptest。
+	TargetGuard    func(context.Context, string) error
+	CrawlUserAgent string
+	CrawlDelay     time.Duration
 }
 
 // NewServiceWithOptions 在默认构造上覆盖端点/客户端/时钟。
@@ -88,6 +108,15 @@ func NewServiceWithOptions(db *gorm.DB, cipherSecret string, projects projectcon
 	}
 	if opts.Now != nil {
 		s.now = opts.Now
+	}
+	if opts.TargetGuard != nil {
+		s.targetGuard = opts.TargetGuard
+	}
+	if opts.CrawlUserAgent != "" {
+		s.crawlUserAgent = opts.CrawlUserAgent
+	}
+	if opts.CrawlDelay >= 0 {
+		s.crawlDelay = opts.CrawlDelay
 	}
 	return s
 }

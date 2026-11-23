@@ -1,0 +1,42 @@
+{{csrf := .["csrf_token"]}}
+<h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
+<form id="sitemap-sync-form" data-write hx-post="/admin/traffic/index/sitemap/sync"
+      hx-target="find [data-write-result]" hx-swap="innerHTML"
+      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+      data-write-reload class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    <input type="hidden" name="project" value="{{.ProjectID}}">
+    <div data-write-result aria-live="polite"></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="form-field">
+        <label class="form-label req" for="sitemap-source">{{t("trfSitemapURL", "Sitemap 地址")}}</label>
+        <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required>
+    </div>
+    {{include "../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", true)}}
+</form>
+{{if .HasSync}}
+<p class="form-hint">
+    {{if .Status == "complete"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}{{else if .Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}{{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+    · {{.ObservedAt}}
+    · {{.URLCount}}
+    {{if .Error}} · {{.Error}}{{end}}
+</p>
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfIdxSitemap", "Sitemap")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>URL</th>
+            <th>{{t("trfSitemapDate", "最后修改")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, r := .URLs}}
+            <tr><td><code>{{r.URL}}</code></td><td>{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
+            {{else}}
+            <tr><td colspan="2">{{include "../partials/empty_state.html" map("title", t("trfSitemapEmpty", "Sitemap 为空"))}}</td></tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{if .URLCount > .Shown}}<p class="form-hint">{{.Shown}} / {{.URLCount}}</p>{{end}}
+{{else}}
+{{include "../partials/empty_state.html" map("title", t("trfSitemapNone", "尚未同步 Sitemap"))}}
+{{end}}

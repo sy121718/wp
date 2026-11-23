@@ -42,3 +42,53 @@ type TrafficSyncReq struct {
 	Project string `form:"project" binding:"required"`
 	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
 }
+
+// IndexSnapshotReq 是 Page Indexing 快照导入表单。
+// reasons 与 urls 是 JSON 文本：页面只交结构化事实，不在这里拼界面文案。
+type IndexSnapshotReq struct {
+	Project    string `form:"project" binding:"required"`
+	ReportDate string `form:"report_date" binding:"required,max=10"`
+	Indexed    *int   `form:"indexed" binding:"required,gte=0"`
+	NotIndexed *int   `form:"not_indexed" binding:"required,gte=0"`
+	Source     string `form:"source" binding:"omitempty,max=100"`
+	Reasons    string `form:"reasons" binding:"required"`
+	URLs       string `form:"urls" binding:"omitempty"`
+}
+
+// IndexingQuery 是索引收录页与抓取批次的查询串。
+type IndexingQuery struct {
+	Project string `form:"project"`
+	Run     int64  `form:"run" binding:"omitempty,gte=0"`
+}
+
+// IndexReasonsQuery 是未收录原因区块的查询串。
+type IndexReasonsQuery struct {
+	Project string `form:"project"`
+}
+
+// IndexURLsQuery 是原因下钻 URL 的查询串。
+type IndexURLsQuery struct {
+	Project string `form:"project"`
+	Reason  string `form:"reason" binding:"omitempty,max=200"`
+	Page    int    `form:"page" binding:"omitempty,gte=1"`
+}
+
+// SitemapSyncReq 是 Sitemap 同步表单。
+type SitemapSyncReq struct {
+	Project string `form:"project" binding:"required"`
+	URL     string `form:"url" binding:"required,max=2000"`
+}
+
+// CrawlStartReq 是发起受限抓取的表单。
+type CrawlStartReq struct {
+	Project  string `form:"project" binding:"required"`
+	URL      string `form:"url" binding:"required,max=2000"`
+	MaxPages int    `form:"max_pages" binding:"omitempty,gte=1,lte=20"`
+	MaxDepth int    `form:"max_depth" binding:"omitempty,gte=0,lte=3"`
+}
+
+// CrawlCancelReq 是取消抓取批次的表单。
+type CrawlCancelReq struct {
+	Project string `form:"project" binding:"required"`
+	RunID   int64  `form:"run_id" binding:"required,gte=1"`
+}

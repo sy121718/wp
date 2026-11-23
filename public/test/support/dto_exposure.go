@@ -25,10 +25,13 @@ var defaultCredentialPatterns = []string{
 
 var defaultDTOExposureAllow = map[string]string{
 
-	"AccountItem.HasPassword":            "布尔开关：只回答「有没有设过密码」，不回显任何凭据值",
-	"GuestAccountResp.PasswordMailed":    "布尔开关：只回答「初始密码有没有寄出去」，字段里没有密码本身",
-	"SettingsViewResp.AccessPasswordSet": "布尔开关：只回答「站点是否设置了访问密码」，字段里没有密码本体",
-	"EndpointItem.HasSecret":             "布尔开关：只回答「这个外部集成端点配没配签名密钥」。webhook 的 HMAC 密钥以密文落库、明文只在保存那一刻出现，**没有任何读回接口**（连密文都不出），响应用 HasSecret 而不是回显密钥物 —— 这正是 SEC-009 想要的形状，不是漏网",
+	"AccountItem.HasPassword":              "布尔开关：只回答「有没有设过密码」，不回显任何凭据值",
+	"MyPasswordPageResp.PasswordChanged":   "布尔标记：只回答「本次改密是否已生效」，字段里没有密码或哈希",
+	"GoogleSettingsPageResp.HasSecret":     "布尔开关：只回答「Google OAuth 客户端密钥配没配」；密钥 AES-GCM 加密落库，页面不回显任何凭据值",
+	"DataForSEOSettingsPageResp.HasSecret": "布尔开关：只回答「DataForSEO 密码配没配」；密码加密落库，页面不回显任何凭据值",
+	"GuestAccountResp.PasswordMailed":      "布尔开关：只回答「初始密码有没有寄出去」，字段里没有密码本身",
+	"SettingsViewResp.AccessPasswordSet":   "布尔开关：只回答「站点是否设置了访问密码」，字段里没有密码本体",
+	"EndpointItem.HasSecret":               "布尔开关：只回答「这个外部集成端点配没配签名密钥」。webhook 的 HMAC 密钥以密文落库、明文只在保存那一刻出现，**没有任何读回接口**（连密文都不出），响应用 HasSecret 而不是回显密钥物 —— 这正是 SEC-009 想要的形状，不是漏网",
 
 	"WarehouseThirdPartyResp.HasCredential":    "布尔开关：只回答「这个仓配没配过对接凭据」（存了密文或引用名），字段里没有凭据本体",
 	"WarehouseThirdPartyResp.CredentialMasked": "恒为常量掩码占位（inventoryenums.CredentialMask，****），供表单回显「已配置」；服务端不按用户输入回显任何内容",

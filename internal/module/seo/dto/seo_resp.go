@@ -1,5 +1,7 @@
 package seodto
 
+import "go_wp/pkg/pagination"
+
 // GoogleSettingsPageResp 是「Google 授权」页的视图事实；密钥只回是否已配置。
 type GoogleSettingsPageResp struct {
 	ClientID   string
@@ -137,4 +139,108 @@ type TrafficBindingsFacts struct {
 	GSCOptions      []PropertyOption
 	GA4Options      []PropertyOption
 	GoogleConnected bool
+}
+
+// IndexingPageResp 是索引收录页壳的数据。
+type IndexingPageResp struct {
+	Projects []ProjectOption
+	Selected string
+	Run      int64
+}
+
+// IndexSummaryResp 是最近一份收录快照的摘要；没有快照时 HasSnapshot=false，
+// 所有计数保持零值但不代表“0 条收录”。
+type IndexSummaryResp struct {
+	HasSnapshot bool
+	ReportDate  string
+	ObservedAt  string
+	Source      string
+	Indexed     int
+	NotIndexed  int
+	Total       int
+	URLCount    int64
+}
+
+// IndexReasonRow 是未收录原因的一行。
+type IndexReasonRow struct {
+	Reason string
+	Count  int
+	Share  float64
+}
+
+// IndexReasonsResp 是原因分布区块的数据。
+type IndexReasonsResp struct {
+	ProjectID   string
+	HasSnapshot bool
+	Rows        []IndexReasonRow
+	Total       int
+}
+
+// IndexURLRow 是原因下钻的一条 URL 证据。
+type IndexURLRow struct {
+	URL         string
+	State       string
+	Reason      string
+	LastCrawled string
+}
+
+// IndexURLsResp 是 URL 下钻区块的数据。
+type IndexURLsResp struct {
+	HasSnapshot bool
+	SnapshotID  int64
+	Reason      string
+	Rows        []IndexURLRow
+	Total       int64
+	Pagination  pagination.Page
+}
+
+// SitemapURLRow 是 Sitemap URL 列表的一行。
+type SitemapURLRow struct {
+	URL     string
+	Lastmod string
+}
+
+// SitemapPanelResp 是 Sitemap 区块数据；空 Sitemap 仍保留同步批次。
+type SitemapPanelResp struct {
+	ProjectID  string
+	HasSync    bool
+	Source     string
+	Status     string
+	Error      string
+	ObservedAt string
+	URLCount   int
+	Shown      int
+	URLs       []SitemapURLRow
+}
+
+// CrawlRunRow 是一次抓取批次的展示事实。
+type CrawlRunRow struct {
+	ID            int64
+	Status        string
+	StartURL      string
+	PagesFetched  int
+	FindingsCount int
+	StartedAt     string
+	FinishedAt    string
+	Error         string
+}
+
+// CrawlFindingRow 是一条规则命中证据。
+type CrawlFindingRow struct {
+	RuleID   string
+	Category string
+	Severity string
+	URL      string
+	Detail   string
+}
+
+// CrawlPanelResp 是抓取批次与规则证据区块的数据。
+type CrawlPanelResp struct {
+	ProjectID   string
+	Runs        []CrawlRunRow
+	HasRun      bool
+	SelectedRun CrawlRunRow
+	Findings    []CrawlFindingRow
+	HasFindings bool
+	Running     bool
 }

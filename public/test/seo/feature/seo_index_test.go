@@ -1,0 +1,195 @@
+package feature
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"gorm.io/gorm"
+
+	seodto "go_wp/internal/module/seo/dto"
+	seomodel "go_wp/internal/module/seo/model"
+	seoservice "go_wp/internal/module/seo/service"
+	"go_wp/public/test/support"
+)
+
+func seedSEOProject(t *testing.T, db *gorm.DB, id, name string) {
+	t.Helper()
+	if err := db.Table("projects").Create(&struct {
+		ID        string           `gorm:"column:id;primaryKey"`
+		Name      string           `gorm:"column:name"`
+		Settings  seomodel.RawJSON `gorm:"column:settings;type:jsonb"`
+		CreatedAt time.Time        `gorm:"column:create_time;autoCreateTime"`
+		UpdatedAt time.Time        `gorm:"column:update_time;autoUpdateTime"`
+	}{ID: id, Name: name, Settings: seomodel.RawJSON(`{}`)}).Error; err != nil {
+		t.Fatalf("造工程失败: %v", err)
+	}
+}
+
+// TestIndexSnapshotConservationAndIsolation 钉住：快照缺失就是缺失；
+// 守恒关系拒绝写入；另一个工程看不到这份快照。
+func TestIndexSnapshotConservationAndIsolation(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	projectA := "11111111-1111-1111-1111-111111111111"
+	projectB := "22222222-2222-2222-2222-222222222222"
+	seedSEOProject(t, db, projectA, "站点 A")
+	seedSEOProject(t, db, projectB, "站点 B")
+	svc := seoservice.NewService(db, "test-secret", nil)
+
+	summary, err := svc.IndexSummary(ctx, projectA)
+	if err != nil {
+		t.Fatalf("读取缺失快照失败: %v", err)
+	}
+	if summary.HasSnapshot {
+		t.Fatal("没有导入快照时不能伪装成 0 条收录")
+	}
+
+	indexed, notIndexed := 10, 5
+	req := &seodto.IndexSnapshotReq{
+		Project: projectA, ReportDate: "2026-11-22",
+		Indexed: &indexed, NotIndexed: &notIndexed, Source: "manual",
+		Reasons: `[{"reason":"Crawled - currently not indexed","count":3},{"reason":"Duplicate","count":2}]`,
+		URLs:    `[{"url":"https://example.com/a","state":"not_indexed","reason":"Duplicate","last_crawled":"2026-11-01"}]`,
+	}
+	if err := svc.ImportIndexSnapshot(ctx, req); err != nil {
+		t.Fatalf("导入快照失败: %v", err)
+	}
+	summary, err = svc.IndexSummary(ctx, projectA)
+	if err != nil || !summary.HasSnapshot {
+		t.Fatalf("导入后应读到快照: %+v %v", summary, err)
+	}
+	if summary.Indexed+summary.NotIndexed != summary.Total || summary.Total != 15 {
+		t.Fatalf("收录数量不守恒: %+v", summary)
+	}
+	urls, err := svc.IndexURLs(ctx, projectA, "Duplicate", 1)
+	if err != nil || len(urls.Rows) != 1 || urls.Rows[0].URL != "https://example.com/a" {
+		t.Fatalf("URL 证据未落库: %+v %v", urls, err)
+	}
+
+	bad := *req
+	bad.ReportDate = "2026-11-21"
+	bad.Reasons = `[{"reason":"x","count":4}]`
+	if err := svc.ImportIndexSnapshot(ctx, &bad); err == nil {
+		t.Fatal("原因分布与未收录数不一致时必须拒绝")
+	}
+	other, err := svc.IndexSummary(ctx, projectB)
+	if err != nil || other.HasSnapshot {
+		t.Fatalf("跨工程不应看到快照: %+v %v", other, err)
+	}
+}
+
+// TestCrawlAndSitemapPersistEvidence 用本机 HTTP 服务走完整抓取与 Sitemap 落库。
+func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	projectID := "33333333-3333-3333-3333-333333333333"
+	seedSEOProject(t, db, projectID, "抓取测试站")
+	var serverURL string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("User-agent: *\nAllow: /\n"))
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<html lang="en"><head><title>Test site</title><meta name="description" content="desc"><meta name="viewport" content="width=device-width"><link rel="canonical" href="/"></head><body><h1>Home</h1><a href="/missing">missing</a></body></html>`))
+	})
+	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	})
+	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><urlset><url><loc>%s/</loc><lastmod>2026-11-20</lastmod></url></urlset>`, serverURL)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	serverURL = server.URL
+
+	svc := seoservice.NewServiceWithOptions(db, "test-secret", nil, seoservice.ServiceOptions{
+		HTTPClient:     server.Client(),
+		TargetGuard:    func(context.Context, string) error { return nil },
+		CrawlDelay:     0,
+		CrawlUserAgent: "GoWP-Test/1.0",
+	})
+	runID, err := svc.StartCrawl(ctx, projectID, serverURL+"/", 2, 1)
+	if err != nil {
+		t.Fatalf("发起抓取失败: %v", err)
+	}
+	var panel *seodto.CrawlPanelResp
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		panel, err = svc.CrawlPanel(ctx, projectID, runID)
+		if err != nil {
+			t.Fatalf("读取抓取结果失败: %v", err)
+		}
+		if !panel.Running {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if panel == nil || panel.Running || !panel.HasRun {
+		t.Fatalf("抓取未在超时内完成: %+v", panel)
+	}
+	if panel.SelectedRun.PagesFetched != 2 || panel.SelectedRun.Status != "partial" {
+		t.Fatalf("抓取批次事实不符: %+v", panel.SelectedRun)
+	}
+	if !panel.HasFindings {
+		t.Fatalf("404 页面应留下规则证据: %+v", panel)
+	}
+
+	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap.xml"); err != nil {
+		t.Fatalf("同步 Sitemap 失败: %v", err)
+	}
+	sitemap, err := svc.SitemapPanel(ctx, projectID)
+	if err != nil || !sitemap.HasSync || sitemap.URLCount != 1 || sitemap.Status != "complete" {
+		t.Fatalf("Sitemap 未落库: %+v %v", sitemap, err)
+	}
+	if len(sitemap.URLs) != 1 || sitemap.URLs[0].URL != serverURL+"/" {
+		t.Fatalf("Sitemap URL 不符: %+v", sitemap.URLs)
+	}
+	summary, err := svc.IndexSummary(ctx, projectID)
+	if err != nil || summary.HasSnapshot {
+		t.Fatalf("Sitemap 不能回填收录快照: %+v %v", summary, err)
+	}
+
+	slowRun, err := svc.StartCrawl(ctx, projectID, serverURL+"/slow", 1, 0)
+	if err != nil {
+		t.Fatalf("发起慢抓取失败: %v", err)
+	}
+	deadline = time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		panel, err = svc.CrawlPanel(ctx, projectID, slowRun)
+		if err != nil {
+			t.Fatalf("读取慢抓取失败: %v", err)
+		}
+		if panel.SelectedRun.Status == "running" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if err := svc.CancelCrawl(ctx, projectID, slowRun); err != nil {
+		t.Fatalf("取消抓取失败: %v", err)
+	}
+	deadline = time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		panel, err = svc.CrawlPanel(ctx, projectID, slowRun)
+		if err != nil {
+			t.Fatalf("读取取消结果失败: %v", err)
+		}
+		if !panel.Running {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if panel.SelectedRun.Status != "cancelled" {
+		t.Fatalf("取消后状态 = %q，want cancelled", panel.SelectedRun.Status)
+	}
+	time.Sleep(50 * time.Millisecond)
+}

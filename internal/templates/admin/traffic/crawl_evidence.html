@@ -1,0 +1,16 @@
+<div id="crawl-evidence" class="stack"{{if .Running}}
+     hx-get="/admin/traffic/index/crawl/evidence?project={{.ProjectID}}"
+     hx-trigger="every 3s" hx-target="this" hx-swap="outerHTML"{{end}}>
+    <h2>{{t("trfEvidence", "抓取证据")}}</h2>
+    {{if .HasRun}}
+    <p class="form-hint">
+        {{if .SelectedRun.Status == "completed"}}{{t("trfDone", "已完成")}}{{else if .SelectedRun.Status == "partial"}}{{t("trfPartial", "部分完成")}}{{else if .SelectedRun.Status == "running"}}{{t("trfRunning", "运行中")}}{{else}}{{t("trfFailed", "失败")}}{{end}}
+        · {{.SelectedRun.StartedAt}}
+        · {{t("trfCrawlPages", "页面")}} {{.SelectedRun.PagesFetched}}
+        · {{t("trfCrawlFind", "规则命中")}} {{.SelectedRun.FindingsCount}}
+    </p>
+    {{include "crawl_findings.html" .}}
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"), "actionHref", "/admin/traffic/indexing?project=" + .ProjectID, "actionLabel", t("trfIdxTitle", "索引与收录"))}}
+    {{end}}
+</div>

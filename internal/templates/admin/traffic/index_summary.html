@@ -1,0 +1,25 @@
+<h2>{{t("trfIdxSummary", "收录摘要")}}</h2>
+{{if .HasSnapshot}}
+<div class="stat-grid">
+    <div class="card stat-card">
+        <div class="stat-label">{{t("trfIdxIndexed", "已收录")}}</div>
+        <div class="stat-value">{{.Indexed}}</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-label">{{t("trfIdxExcluded", "未收录")}}</div>
+        <div class="stat-value">{{.NotIndexed}}</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-label">{{t("trfIdxTotal", "总数")}}</div>
+        <div class="stat-value">{{.Total}}</div>
+    </div>
+</div>
+<p class="form-hint">
+    {{t("trfIdxRptDate", "报表日期")}} {{.ReportDate}}
+    · {{t("trfIdxSource", "来源")}} {{.Source}}
+    · {{.ObservedAt}}
+    · URL {{.URLCount}}
+</p>
+{{else}}
+{{include "../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
+{{end}}

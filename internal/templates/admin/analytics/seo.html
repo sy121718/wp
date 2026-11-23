@@ -86,5 +86,12 @@
         {{include "../partials/empty_state.html" map("title", pathsEmptyTitle, "actionHref", "/admin/analytics" + (selectedProject != "" ? "?project=" + selectedProject : ""), "actionLabel", pathsEmptyLabel)}}
         {{end}}
     </section>
+
+    {{if selectedProject}}
+    <section class="card card-body" hx-get="/admin/traffic/index/crawl/evidence?project={{selectedProject}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+    {{end}}
 </div>
 {{end}}

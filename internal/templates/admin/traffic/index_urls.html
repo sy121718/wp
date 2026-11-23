@@ -1,0 +1,28 @@
+{{if .HasSnapshot}}
+<h2>{{t("trfIdxURLs", "URL 证据")}}{{if .Reason}} · {{.Reason}}{{end}}</h2>
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfIdxURLs", "URL 证据")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>URL</th>
+            <th>{{t("trfIdxState", "状态")}}</th>
+            <th>{{t("trfIdxReason", "原因")}}</th>
+            <th>{{t("trfIdxLastCrawl", "最近抓取")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, r := .Rows}}
+            <tr>
+                <td><code>{{r.URL}}</code></td>
+                <td>{{if r.State == "indexed"}}{{t("trfIdxIndexed", "已收录")}}{{else}}{{t("trfIdxExcluded", "未收录")}}{{end}}</td>
+                <td>{{r.Reason}}</td>
+                <td>{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
+            </tr>
+            {{else}}
+            <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("trfIdxNoURLs", "没有导入 URL 证据"))}}</td></tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{if .Total}}<p class="form-hint">{{len(.Rows)}} / {{.Total}}</p>{{end}}
+{{else}}
+{{include "../partials/empty_state.html" map("title", t("trfIdxNoSnap", "暂无收录快照"))}}
+{{end}}

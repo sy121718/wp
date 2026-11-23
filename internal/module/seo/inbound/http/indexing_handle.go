@@ -1,0 +1,181 @@
+package seohttp
+
+import (
+	"github.com/gin-gonic/gin"
+
+	seodto "go_wp/internal/module/seo/dto"
+	seoservice "go_wp/internal/module/seo/service"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/view"
+)
+
+// IndexingHandle 是索引收录、Sitemap 与抓取证据的页面与区块。
+type IndexingHandle struct {
+	svc *seoservice.Service
+}
+
+// NewIndexingHandle 构造索引收录页句柄。
+func NewIndexingHandle(svc *seoservice.Service) *IndexingHandle {
+	return &IndexingHandle{svc: svc}
+}
+
+// Page 渲染索引收录页壳；各区块独立加载。
+func (h *IndexingHandle) Page(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexingQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.IndexingPage(c.Request.Context(), query.Project, query.Run)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderPage(c, "admin/traffic/indexing.html", data)
+}
+
+// Summary 渲染收录摘要区块。
+func (h *IndexingHandle) Summary(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexingQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.IndexSummary(c.Request.Context(), query.Project)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/index_summary.html", data)
+}
+
+// Reasons 渲染未收录原因区块。
+func (h *IndexingHandle) Reasons(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexReasonsQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.IndexReasons(c.Request.Context(), query.Project)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/index_reasons.html", data)
+}
+
+// URLs 渲染原因下钻的 URL 证据。
+func (h *IndexingHandle) URLs(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexURLsQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.IndexURLs(c.Request.Context(), query.Project, query.Reason, query.Page)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/index_urls.html", data)
+}
+
+// ImportSnapshot 导入一份 Page Indexing 快照。
+func (h *IndexingHandle) ImportSnapshot(c *gin.Context) {
+	req, err := binding.ParseForm[seodto.IndexSnapshotReq](c)
+	if err != nil {
+		view.FailParam(c, "seo.write")
+		return
+	}
+	if err := h.svc.ImportIndexSnapshot(c.Request.Context(), req); err != nil {
+		view.FailScene(c, "seo.write", err)
+		return
+	}
+	view.Success(c)
+}
+
+// Sitemap 渲染 Sitemap 区块。
+func (h *IndexingHandle) Sitemap(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexingQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.SitemapPanel(c.Request.Context(), query.Project)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/sitemap.html", data)
+}
+
+// SitemapSync 抓取并覆盖 Sitemap URL。
+func (h *IndexingHandle) SitemapSync(c *gin.Context) {
+	req, err := binding.ParseForm[seodto.SitemapSyncReq](c)
+	if err != nil {
+		view.FailParam(c, "seo.write")
+		return
+	}
+	if err := h.svc.SyncSitemap(c.Request.Context(), req.Project, req.URL); err != nil {
+		view.FailScene(c, "seo.write", err)
+		return
+	}
+	view.Success(c)
+}
+
+// CrawlPanel 渲染抓取批次与规则证据。
+func (h *IndexingHandle) CrawlPanel(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexingQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.CrawlPanel(c.Request.Context(), query.Project, query.Run)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/crawl.html", data)
+}
+
+// CrawlEvidence 渲染共享给 SEO 控制台的最近抓取证据。
+func (h *IndexingHandle) CrawlEvidence(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.IndexingQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.CrawlPanel(c.Request.Context(), query.Project, 0)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/crawl_evidence.html", data)
+}
+
+// StartCrawl 发起一次受限抓取。
+func (h *IndexingHandle) StartCrawl(c *gin.Context) {
+	req, err := binding.ParseForm[seodto.CrawlStartReq](c)
+	if err != nil {
+		view.FailParam(c, "seo.write")
+		return
+	}
+	if _, err := h.svc.StartCrawl(c.Request.Context(), req.Project, req.URL, req.MaxPages, req.MaxDepth); err != nil {
+		view.FailScene(c, "seo.write", err)
+		return
+	}
+	view.Success(c)
+}
+
+// CancelCrawl 取消排队或运行中的抓取。
+func (h *IndexingHandle) CancelCrawl(c *gin.Context) {
+	req, err := binding.ParseForm[seodto.CrawlCancelReq](c)
+	if err != nil {
+		view.FailParam(c, "seo.write")
+		return
+	}
+	if err := h.svc.CancelCrawl(c.Request.Context(), req.Project, req.RunID); err != nil {
+		view.FailScene(c, "seo.write", err)
+		return
+	}
+	view.Success(c)
+}

@@ -437,4 +437,10 @@ INSERT INTO public.sys_permission VALUES
 INSERT INTO public.sys_permission VALUES
 	(664, 'traffic:sync', '同步流量数据', 'traffic', '/admin/traffic/sync', 'POST', 1, '手动触发 GSC/GA4 采集；凭据与工程绑定来自系统配置和站点设置', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 664, true);
+INSERT INTO public.sys_permission VALUES
+	(665, 'traffic:index_import', '导入收录快照', 'traffic', '/admin/traffic/index/snapshots', 'POST', 1, '导入 Page Indexing 快照与 URL 证据；守恒关系由服务校验', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(666, 'traffic:sitemap_sync', '同步 Sitemap', 'traffic', '/admin/traffic/index/sitemap/sync', 'POST', 1, '抓取 Sitemap 或 Sitemap 索引并覆盖 URL 列表', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(667, 'traffic:crawl', '发起站点抓取', 'traffic', '/admin/traffic/index/crawl', 'POST', 1, '发起受限抓取；目标经 SSRF 校验并遵守 robots', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(668, 'traffic:crawl_cancel', '取消站点抓取', 'traffic', '/admin/traffic/index/crawl/cancel', 'POST', 1, '取消排队或运行中的抓取批次', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 668, true);

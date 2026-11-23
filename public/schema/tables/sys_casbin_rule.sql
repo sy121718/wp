@@ -410,4 +410,10 @@ INSERT INTO public.sys_casbin_rule VALUES
 INSERT INTO public.sys_casbin_rule VALUES
 	(388, 'p', '1', '/admin/traffic/sync', 'POST', 'traffic:sync', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 388, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(389, 'p', '1', '/admin/traffic/index/snapshots', 'POST', 'traffic:index_import', NULL, NULL),
+	(390, 'p', '1', '/admin/traffic/index/sitemap/sync', 'POST', 'traffic:sitemap_sync', NULL, NULL),
+	(391, 'p', '1', '/admin/traffic/index/crawl', 'POST', 'traffic:crawl', NULL, NULL),
+	(392, 'p', '1', '/admin/traffic/index/crawl/cancel', 'POST', 'traffic:crawl_cancel', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 392, true);

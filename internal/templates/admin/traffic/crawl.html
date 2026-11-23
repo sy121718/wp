@@ -1,0 +1,73 @@
+{{csrf := .["csrf_token"]}}
+{{pid := .ProjectID}}
+<section class="card card-body" id="crawl-panel"{{if .Running}}
+         hx-get="/admin/traffic/index/crawl?project={{.ProjectID}}{{if .HasRun}}&run={{.SelectedRun.ID}}{{end}}"
+         hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
+    <h2>{{t("trfCrawlRuns", "抓取批次")}}</h2>
+    {{if .Runs}}
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfCrawlRuns", "抓取批次")}}">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{t("trfCrawlStarted", "开始")}}</th>
+                <th>{{t("trfCrawlStatus", "状态")}}</th>
+                <th>URL</th>
+                <th>{{t("trfCrawlPages", "页面")}}</th>
+                <th>{{t("trfCrawlFind", "规则命中")}}</th>
+                <th></th>
+            </tr></thead>
+            <tbody>
+                {{range _, r := .Runs}}
+                <tr>
+                    <td>{{r.StartedAt}}</td>
+                    <td>
+                        {{if r.Status == "queued"}}{{include "../partials/badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
+                        {{else if r.Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
+                        {{else if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+                        {{else if r.Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
+                        {{else if r.Status == "cancelled"}}{{include "../partials/badge.html" badge("mute", t("trfCanceled", "已取消"))}}
+                        {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+                    </td>
+                    <td><code>{{r.StartURL}}</code></td>
+                    <td>{{r.PagesFetched}}</td>
+                    <td>{{r.FindingsCount}}</td>
+                    <td class="action-row">
+                        <a class="btn btn-ghost" href="/admin/traffic/indexing?project={{pid}}&run={{r.ID}}"
+                           hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
+                           hx-target="#crawl-panel" hx-swap="outerHTML">{{t("trfCrawlView", "查看")}}</a>
+                        {{if r.Status == "queued" || r.Status == "running"}}
+                        <form data-write hx-post="/admin/traffic/index/crawl/cancel"
+                              hx-target="find [data-write-result]" hx-swap="innerHTML"
+                              hx-sync="this:drop" data-write-reload>
+                            <input type="hidden" name="csrf_token" value="{{csrf}}">
+                            <input type="hidden" name="project" value="{{pid}}">
+                            <input type="hidden" name="run_id" value="{{r.ID}}">
+                            <div data-write-result hidden></div>
+                            <button type="submit" class="btn btn-ghost">{{t("trfCrawlCancel", "取消")}}</button>
+                        </form>
+                        {{end}}
+                    </td>
+                </tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfCrawlNone", "还没有抓取批次"))}}
+    {{end}}
+
+    {{if .HasRun}}
+    <div class="stack">
+        <p class="form-hint">
+            {{t("trfCrawlPage", "选中批次")}} #{{.SelectedRun.ID}}
+            · {{.SelectedRun.StartedAt}}
+            {{if .SelectedRun.FinishedAt}} → {{.SelectedRun.FinishedAt}}{{end}}
+            · {{t("trfCrawlPages", "页面")}} {{.SelectedRun.PagesFetched}}
+            · {{t("trfCrawlFind", "规则命中")}} {{.SelectedRun.FindingsCount}}
+            {{if .SelectedRun.Error}} · {{.SelectedRun.Error}}{{end}}
+        </p>
+        {{include "crawl_findings.html" .}}
+    </div>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfCrawlNoRun", "还没有抓取结果"))}}
+    {{end}}
+</section>

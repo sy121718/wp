@@ -1,0 +1,118 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
+{{block topbarTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("trfIdxTitle", "索引与收录")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/traffic/indexing">
+                <label class="sr-only" for="index-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="index-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card card-body" hx-get="/admin/traffic/index/summary?project={{sel}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/index/reasons?project={{sel}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/index/sitemap?project={{sel}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+
+    <section class="card card-body">
+        <h2>{{t("trfIdxImport", "导入收录快照")}}</h2>
+        <form id="index-snapshot-form" data-write hx-post="/admin/traffic/index/snapshots"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="index-report-date">{{t("trfIdxRptDate", "报表日期")}}</label>
+                    <input class="form-input" type="date" id="index-report-date" name="report_date" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="index-source">{{t("trfIdxSource", "来源")}}</label>
+                    <input class="form-input" id="index-source" name="source" value="manual" maxlength="100">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="index-indexed">{{t("trfIdxIndexed", "已收录")}}</label>
+                    <input class="form-input" type="number" id="index-indexed" name="indexed" min="0" step="1" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="index-not-indexed">{{t("trfIdxExcluded", "未收录")}}</label>
+                    <input class="form-input" type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required>
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="index-reasons">{{t("trfIdxReasons", "未收录原因")}}</label>
+                <textarea class="form-textarea" id="index-reasons" name="reasons" rows="5" required placeholder='[{"reason":"Crawled - currently not indexed","count":12}]'></textarea>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="index-urls">{{t("trfIdxUrlsJson", "URL 证据")}}</label>
+                <textarea class="form-textarea" id="index-urls-input" name="urls" rows="4" placeholder='[{"url":"https://example.com/a","state":"not_indexed","reason":"Crawled - currently not indexed","last_crawled":"2026-11-01"}]'></textarea>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "index-snapshot-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+        </form>
+    </section>
+
+    <section class="card card-body">
+        <h2>{{t("trfCrawl", "抓取体检")}}</h2>
+        <form id="crawl-start-form" data-write hx-post="/admin/traffic/index/crawl"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="crawl-url">{{t("trfCrawlURL", "起始 URL")}}</label>
+                    <input class="form-input" type="url" id="crawl-url" name="url" maxlength="2000" required placeholder="https://example.com/">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="crawl-pages">{{t("trfCrawlMax", "最多页面")}}</label>
+                    <input class="form-input" type="number" id="crawl-pages" name="max_pages" min="1" max="20" step="1" value="20">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="crawl-depth">{{t("trfCrawlDepth", "链接深度")}}</label>
+                    <input class="form-input" type="number" id="crawl-depth" name="max_depth" min="0" max="3" step="1" value="1">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "crawl-start-form", "saveLabel", t("trfCrawlStart", "开始抓取"), "allowed", true)}}
+        </form>
+    </section>
+
+    <section class="card card-body" id="crawl-panel"
+             hx-get="/admin/traffic/index/crawl?project={{sel}}{{if .Run}}&run={{.Run}}{{end}}"
+             hx-trigger="load" hx-target="this" hx-swap="outerHTML">
+        <p class="form-hint">…</p>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

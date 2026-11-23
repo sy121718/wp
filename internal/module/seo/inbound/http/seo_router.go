@@ -78,6 +78,8 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	pages.POST("/traffic/sync", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync)
 
+	setupTrafficIndexRoutes(pages, svc)
+
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
 	pages.POST("/system/google/save", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave)
@@ -96,4 +98,25 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 		builtin.CasbinMiddlewareForPath("/api/sysconfig/get"), h.TrafficBindings)
 	pages.POST("/system/traffic-bindings/save", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.TrafficBindingsSave)
+}
+
+// setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
+func setupTrafficIndexRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+	indexing := NewIndexingHandle(svc)
+	readAuth := builtin.CasbinMiddlewareForPath("/api/analytics/summary")
+	pages.GET("/traffic/indexing", mw.PageAuthz("/api/analytics/summary"), indexing.Page)
+	pages.GET("/traffic/index/summary", view.HTMLFragment, readAuth, indexing.Summary)
+	pages.GET("/traffic/index/reasons", view.HTMLFragment, readAuth, indexing.Reasons)
+	pages.GET("/traffic/index/urls", view.HTMLFragment, readAuth, indexing.URLs)
+	pages.GET("/traffic/index/sitemap", view.HTMLFragment, readAuth, indexing.Sitemap)
+	pages.GET("/traffic/index/crawl", view.HTMLFragment, readAuth, indexing.CrawlPanel)
+	pages.GET("/traffic/index/crawl/evidence", view.HTMLFragment, readAuth, indexing.CrawlEvidence)
+	pages.POST("/traffic/index/snapshots", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/index/snapshots"), indexing.ImportSnapshot)
+	pages.POST("/traffic/index/sitemap/sync", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/index/sitemap/sync"), indexing.SitemapSync)
+	pages.POST("/traffic/index/crawl", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/index/crawl"), indexing.StartCrawl)
+	pages.POST("/traffic/index/crawl/cancel", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/index/crawl/cancel"), indexing.CancelCrawl)
 }
