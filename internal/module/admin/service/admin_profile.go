@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
 	admindto "go_wp/internal/module/admin/dto"
@@ -91,6 +92,39 @@ func (s *Service) UpdateAdminProfile(ctx context.Context, userID uint64, req *ad
 
 	s.refreshProfileSession(ctx, userID, name, email, phone, avatar)
 	return nil
+}
+
+// UpdateAdminPassword 校验旧密码后更新当前登录人的密码。
+// 只接受本人操作：userID 来自会话，不接受客户端指定的目标账号。
+func (s *Service) UpdateAdminPassword(ctx context.Context, userID uint64, req *admindto.AdminPasswordUpdateReq) error {
+	if userID == 0 || req == nil {
+		return adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+	if req.NewPassword != req.ConfirmPassword {
+		return adminenums.Err(adminenums.ErrPasswordMismatch)
+	}
+
+	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, err := s.am.LockByIDsTx(ctx, tx, []uint64{userID})
+		if err != nil {
+			return err
+		}
+		if len(locked) == 0 {
+			return adminenums.Err(adminenums.ErrAdminNotFound)
+		}
+		// 旧密码先校验，随后才判新旧相同：不把「新密码是否等于旧密码」变成探测手段。
+		if bcrypt.CompareHashAndPassword([]byte(locked[0].Password), []byte(req.OldPassword)) != nil {
+			return adminenums.Err(adminenums.ErrOldPasswordWrong)
+		}
+		if req.NewPassword == req.OldPassword {
+			return adminenums.Err(adminenums.ErrPasswordSame)
+		}
+		hashed, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		return s.am.UpdatePasswordTx(ctx, tx, userID, string(hashed))
+	})
 }
 
 // refreshProfileSession 把新的资料写回登录会话缓存。

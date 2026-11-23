@@ -178,6 +178,12 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage)
 	adminPages.POST("/my/profile/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate)
 
+	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage)
+	adminPages.POST("/my/password/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate)
+
+	// 登出只认会话与 CSRF，不挂后台权限：任何已登录管理员都能退出。
+	adminPages.POST("/logout", view.HTMLFragment, h.AdminLogoutFragment)
+
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
 		h.AdministratorsPage)

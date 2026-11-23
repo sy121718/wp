@@ -23,9 +23,23 @@ const (
 	ButtonsKey = "button_set"
 	NavTreeKey = "nav_tree"
 
+	// 会话身份事实：会话中间件写入，页面渲染只读，用于顶栏用户菜单。
+	UserNameKey        = "username"
+	UserDisplayNameKey = "user_name"
+	UserEmailKey       = "user_email"
+	UserAvatarKey      = "user_avatar"
+
 	SidebarCookieOpen   = "sidebar_open"
 	SidebarCookiePinned = "sidebar_pinned"
 )
+
+// CurrentUser 是顶栏展示所需的当前登录人事实；缺失字段按空串渲染。
+type CurrentUser struct {
+	Username string
+	Name     string
+	Email    string
+	Avatar   string
+}
 
 // AdminNavNode 是导航原始事实：只带渲染所需字段，不做激活 / 展开 / 首链接派生。
 type AdminNavNode struct {
@@ -129,7 +143,27 @@ func PreparePage(c *gin.Context, data gin.H) gin.H {
 
 	data["SidebarOpen"] = sidebarOpen(c)
 	data["SidebarPinned"] = sidebarPinned(c)
+	data["CurrentUser"] = currentUser(c)
 	return data
+}
+
+// currentUser 只搬会话中间件已经写入的身份事实，不查库、不取词。
+func currentUser(c *gin.Context) CurrentUser {
+	return CurrentUser{
+		Username: contextString(c, UserNameKey),
+		Name:     contextString(c, UserDisplayNameKey),
+		Email:    contextString(c, UserEmailKey),
+		Avatar:   contextString(c, UserAvatarKey),
+	}
+}
+
+func contextString(c *gin.Context, key string) string {
+	v, ok := c.Get(key)
+	if !ok {
+		return ""
+	}
+	s, _ := v.(string)
+	return s
 }
 
 // PrepareBare 只注入取词作用域（不带权限、菜单与侧栏事实），供独立片段使用。

@@ -62,7 +62,10 @@ func SessionAuthMiddleware() gin.HandlerFunc {
 		}
 
 		c.Set("user_id", int64(idx.UserID))
-		c.Set("username", session.Username)
+		c.Set(view.UserNameKey, session.Username)
+		c.Set(view.UserDisplayNameKey, session.Name)
+		c.Set(view.UserEmailKey, session.Email)
+		c.Set(view.UserAvatarKey, session.Avatar)
 		c.Next()
 
 		if c.GetBool(auth.ContextSessionRevokedKey) {

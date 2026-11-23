@@ -18,6 +18,7 @@ type AdminService interface {
 	AdminProfile(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
 	AdminProfileForPage(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
 	UpdateAdminProfile(ctx context.Context, userID uint64, req *admindto.AdminProfileUpdateReq) error
+	UpdateAdminPassword(ctx context.Context, userID uint64, req *admindto.AdminPasswordUpdateReq) error
 	AdminCreate(ctx context.Context, req *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error)
 	AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (*admindto.AdminEditResp, error)
 	AdminDetail(ctx context.Context, req *admindto.AdminDetailReq) (*admindto.AdminDetailResp, error)

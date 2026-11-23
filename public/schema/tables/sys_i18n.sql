@@ -14027,4 +14027,26 @@ INSERT INTO public.sys_i18n VALUES
 	(14411, 'admin.orders.filter.sales', 'zh-CN', '已成交', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'order', 'internal/templates/admin/order/orders.html'),
 	(14412, 'admin.orders.filter.sales', 'en-US', 'Completed sales', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'order', 'internal/templates/admin/order/orders.html') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14412, true);
+INSERT INTO public.sys_i18n VALUES
+	(14413, 'myCenter', 'en-US', 'Personal center', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/layout.html'),
+	(14414, 'myCenter', 'zh-CN', '个人中心', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/layout.html'),
+	(14415, 'myPassword', 'en-US', 'Change password', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14416, 'myPassword', 'zh-CN', '修改密码', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14417, 'myPwdOld', 'en-US', 'Current password', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14418, 'myPwdOld', 'zh-CN', '旧密码', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14419, 'myPwdNew', 'en-US', 'New password', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14420, 'myPwdNew', 'zh-CN', '新密码', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14421, 'myPwdConfirm', 'en-US', 'Confirm new password', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14422, 'myPwdConfirm', 'zh-CN', '确认新密码', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/my/password.html'),
+	(14423, 'pwdUpdated', 'en-US', 'Password updated', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'msg', 'internal/module/admin/enums/admin_enums.go'),
+	(14424, 'pwdUpdated', 'zh-CN', '密码已修改', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'msg', 'internal/module/admin/enums/admin_enums.go'),
+	(14425, 'pwdOldWrong', 'en-US', 'Current password is incorrect', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14426, 'pwdOldWrong', 'zh-CN', '旧密码不正确', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14427, 'pwdMismatch', 'en-US', 'The new passwords do not match', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14428, 'pwdMismatch', 'zh-CN', '两次输入的新密码不一致', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14429, 'pwdSame', 'en-US', 'New password must differ from the current one', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14430, 'pwdSame', 'zh-CN', '新密码不能与旧密码相同', 400, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/admin/enums/admin_enums.go'),
+	(14431, 'logoutBtn', 'en-US', 'Sign out', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/layout.html'),
+	(14432, 'logoutBtn', 'zh-CN', '退出登录', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/layout.html') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14432, true);

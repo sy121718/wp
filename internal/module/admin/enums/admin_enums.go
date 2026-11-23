@@ -34,6 +34,14 @@ const (
 	MsgWrongUserType    = "ErrAdminInvalidUserIDType"
 )
 
+// 自助改密：key 同时是词条 key，按仓内短 key 约定命名。
+const (
+	ErrOldPasswordWrong = "pwdOldWrong"
+	ErrPasswordMismatch = "pwdMismatch"
+	ErrPasswordSame     = "pwdSame"
+	MsgPasswordUpdated  = "pwdUpdated"
+)
+
 const (
 	ErrRoleNotFound    = "ErrRoleNotFound"
 	ErrRoleCodeExists  = "ErrRoleCodeExists"

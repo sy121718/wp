@@ -71,6 +71,11 @@ type AdminProfilePageResp struct {
 	Profile *AdminProfileResp
 }
 
+// MyPasswordPageResp 是“修改密码”整页渲染的视图数据。
+type MyPasswordPageResp struct {
+	PasswordChanged bool
+}
+
 type AdminEditResp struct {
 	ID uint64 `json:"id"`
 }

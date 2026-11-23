@@ -56,19 +56,37 @@ func (h *Handle) AdminLogin(c *gin.Context) {
 }
 
 func (h *Handle) AdminLogout(c *gin.Context) {
+	if !h.performAdminLogout(c) {
+		return
+	}
+	response.SuccessWithMessage(c, adminenums.MsgLogoutSuccess, nil)
+}
+
+// AdminLogoutFragment 是后台顶栏用户菜单的登出入口：与 JSON 出口同一套清理，
+// 成功交 HTML 成功片段，由发起表单声明回到登录页。
+func (h *Handle) AdminLogoutFragment(c *gin.Context) {
+	if !h.performAdminLogout(c) {
+		return
+	}
+	view.Success(c)
+}
+
+// performAdminLogout 清理服务端会话、句柄索引与 Cookie。
+// 失败时已写出响应，调用方直接返回。
+func (h *Handle) performAdminLogout(c *gin.Context) bool {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		view.FailStatus(c, 401, "admin", facing.New(adminenums.MsgUnauthorized))
-		return
+		view.FailStatus(c, http.StatusUnauthorized, "admin", facing.New(adminenums.MsgUnauthorized))
+		return false
 	}
 	uid, ok := userID.(int64)
 	if !ok {
-		view.FailStatus(c, 500, "admin", facing.New(adminenums.MsgWrongUserType))
-		return
+		view.FailStatus(c, http.StatusInternalServerError, "admin", facing.New(adminenums.MsgWrongUserType))
+		return false
 	}
 	if err := h.admin.AdminLogout(c.Request.Context(), uint64(uid)); err != nil {
 		view.FailScene(c, adminErrScene, err)
-		return
+		return false
 	}
 
 	if cs, err := auth.GetCookieSession(c); err == nil && cs != nil {
@@ -79,11 +97,11 @@ func (h *Handle) AdminLogout(c *gin.Context) {
 
 	if err := auth.ClearSession(c); err != nil {
 		view.FailScene(c, adminErrScene, err)
-		return
+		return false
 	}
 
 	c.Set(auth.ContextSessionRevokedKey, true)
-	response.SuccessWithMessage(c, adminenums.MsgLogoutSuccess, nil)
+	return true
 }
 
 func (h *Handle) AdminProfile(c *gin.Context) {

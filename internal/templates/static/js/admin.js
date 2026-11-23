@@ -122,6 +122,32 @@
     }
     applyPin();
   })();
+  (function initUserMenu() {
+    var root = document.querySelector("[data-user-menu]");
+    if (!root) return;
+    const rootEl = root;
+    var rawToggle = root.querySelector("[data-user-menu-toggle]");
+    var rawPop = root.querySelector("[data-user-menu-pop]");
+    if (!rawToggle || !rawPop) return;
+    const toggle = rawToggle;
+    const pop = rawPop;
+    function setOpen(open) {
+      pop.hidden = !open;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    toggle.addEventListener("click", function(e) {
+      e.stopPropagation();
+      setOpen(pop.hidden === true);
+    });
+    document.addEventListener("click", function(e) {
+      if (!rootEl.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener("keydown", function(e) {
+      if (e.key !== "Escape" || pop.hidden) return;
+      setOpen(false);
+      toggle.focus();
+    });
+  })();
   (function initNavDrawer() {
     var rawToggle = document.getElementById("navToggle");
     if (!rawToggle) return;

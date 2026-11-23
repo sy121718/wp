@@ -176,6 +176,37 @@
         }
         applyPin();
     })();
+    /* ===== 顶栏用户菜单：点击开关，外部点击 / Esc 关闭 =====
+       静态标记在 admin/layout.html；这里只维护 hidden 与 aria-expanded。 */
+    (function initUserMenu() {
+        var root = document.querySelector<HTMLElement>('[data-user-menu]');
+        if (!root) return;
+        const rootEl = root;
+        var rawToggle = root.querySelector<HTMLElement>('[data-user-menu-toggle]');
+        var rawPop = root.querySelector<HTMLElement>('[data-user-menu-pop]');
+        if (!rawToggle || !rawPop) return;
+        const toggle = rawToggle;
+        const pop = rawPop;
+
+        function setOpen(open: boolean) {
+            pop.hidden = !open;
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        toggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            setOpen(pop.hidden === true);
+        });
+        document.addEventListener('click', function (e) {
+            if (!rootEl.contains(e.target as Node)) setOpen(false);
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || pop.hidden) return;
+            setOpen(false);
+            toggle.focus();
+        });
+    })();
+
     /* ===== 窄屏导航抽屉（审计 UI-001）=====
        <1024px 时 rail 与 subnav 在 theme.css 的断点段里变成覆盖式抽屉，开合只认 body.nav-open。
        本段只维护状态（开 / 关 / 无障碍属性），不动布局：汉堡切换、遮罩点击关闭、Esc 关闭、

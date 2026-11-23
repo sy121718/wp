@@ -403,4 +403,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(384, 'p', '1', '/admin/mail-campaigns/assign', 'POST', 'mail:campaign_assign', NULL, NULL),
 	(385, 'p', '1', '/admin/my/mail-campaigns', 'GET', 'mail:my_campaigns', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 385, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(386, 'p', '1', '/admin/my/password', 'GET', 'admin:my_password', NULL, NULL),
+	(387, 'p', '1', '/admin/my/password/update', 'POST', 'admin:my_password_update', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 387, true);

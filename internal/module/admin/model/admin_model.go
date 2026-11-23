@@ -356,3 +356,8 @@ func (m *AdminModel) FieldExistsTxExcept(ctx context.Context, tx *gorm.DB, field
 func (m *AdminModel) UpdateByIDTx(ctx context.Context, tx *gorm.DB, id uint64, e *AdminEntity) error {
 	return tx.WithContext(ctx).Model(&AdminEntity{}).Where("id = ?", id).Updates(e).Error
 }
+
+// UpdatePasswordTx 只写密码列，避免整实体更新把无关字段（含空指针）覆盖掉。
+func (m *AdminModel) UpdatePasswordTx(ctx context.Context, tx *gorm.DB, id uint64, hashed string) error {
+	return tx.WithContext(ctx).Model(&AdminEntity{}).Where("id = ?", id).Update("password", hashed).Error
+}

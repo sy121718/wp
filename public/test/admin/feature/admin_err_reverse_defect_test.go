@@ -51,6 +51,9 @@ func (f *fakeAdminService) AdminProfileForPage(context.Context, uint64) (*admind
 func (f *fakeAdminService) UpdateAdminProfile(context.Context, uint64, *admindto.AdminProfileUpdateReq) error {
 	return f.err
 }
+func (f *fakeAdminService) UpdateAdminPassword(context.Context, uint64, *admindto.AdminPasswordUpdateReq) error {
+	return f.err
+}
 func (f *fakeAdminService) AdminCreate(context.Context, *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error) {
 	return nil, f.err
 }

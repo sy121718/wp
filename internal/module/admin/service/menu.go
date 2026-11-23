@@ -780,14 +780,33 @@ func buildAuthorizedTree(all []adminmodel.MenuEntity, codes []string) []admindto
 		}
 	}
 
+	// isHidden 连同隐藏项的后代一起排除：父级隐藏后子项不能变成孤立根节点。
+	// is_hidden 是菜单自身的展示事实（sys_menus），导航树是它唯一的消费者。
+	isHidden := func(m adminmodel.MenuEntity) bool {
+		for {
+			if m.IsHidden == 1 {
+				return true
+			}
+			if m.ParentID == 0 {
+				return false
+			}
+			parent, ok := byID[m.ParentID]
+			if !ok {
+				return false
+			}
+			m = parent
+		}
+	}
+
 	filtered := make([]adminmodel.MenuEntity, 0, len(visibleIDs))
 	for _, m := range all {
 		if m.Type != adminmodel.MenuTypeDirectory && m.Type != adminmodel.MenuTypeMenu {
 			continue
 		}
-		if _, ok := visibleIDs[m.ID]; ok {
-			filtered = append(filtered, m)
+		if _, ok := visibleIDs[m.ID]; !ok || isHidden(m) {
+			continue
 		}
+		filtered = append(filtered, m)
 	}
 
 	return buildMenuTree(filtered)

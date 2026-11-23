@@ -69,6 +69,19 @@ type AdminProfileUpdateReq struct {
 	Avatar string `json:"avatar" form:"avatar" binding:"omitempty,max=255" validate:"omitempty,max=255"`
 }
 
+// MyPasswordPageReq 是改密页查询串输入；changed=1 表示刚提交成功。
+type MyPasswordPageReq struct {
+	Changed string `form:"changed"`
+}
+
+// AdminPasswordUpdateReq 是本人自助改密表单输入；只改当前登录人的密码。
+// 旧密码长度不设下限（历史密码可能更短），新密码与管理员创建口径一致（≥6）。
+type AdminPasswordUpdateReq struct {
+	OldPassword     string `json:"old_password" form:"old_password" binding:"required,max=100" validate:"required,max=100"`
+	NewPassword     string `json:"new_password" form:"new_password" binding:"required,min=6,max=100" validate:"required,min=6,max=100"`
+	ConfirmPassword string `json:"confirm_password" form:"confirm_password" binding:"required,max=100" validate:"required,max=100"`
+}
+
 type AdminDeleteReq struct {
 	ID         uint64   `json:"id" form:"id"`
 	Id         []uint64 `json:"ids" form:"ids"`

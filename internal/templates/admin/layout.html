@@ -113,6 +113,35 @@
                 <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle
                         aria-label="{{ t("shell.action.toggle_theme", "切换主题") }}"
                         title="{{ t("shell.action.toggle_theme", "切换主题") }}">◐</button>
+                {* ===== 用户菜单：身份来自会话事实（.CurrentUser），个人入口固定三项 =====
+                   个人资料 / 改密是页面链接；登出走 HTML 写出口，成功去向由本模板声明。
+                   折叠交互在 admin.js 的 initUserMenu。 *}
+                {{cu := .["CurrentUser"]}}
+                {{if isset(.CurrentUser)}}
+                <div class="user-menu" data-user-menu>
+                    <button type="button" class="user-menu-trigger" data-user-menu-toggle
+                            aria-haspopup="true" aria-expanded="false" aria-label="{{ t("myNav", "我的") }}">
+                        <span class="user-menu-avatar">
+                            {{if cu.Avatar}}<img src="{{cu.Avatar}}" alt="">{{else}}{{ icon("circle-user") }}{{end}}
+                        </span>
+                        <span class="user-menu-name">{{if cu.Email}}{{cu.Email}}{{else if cu.Name}}{{cu.Name}}{{else if cu.Username}}{{cu.Username}}{{else}}{{ t("myNav", "我的") }}{{end}}</span>
+                        <span class="user-menu-caret" aria-hidden="true"></span>
+                    </button>
+                    <div class="user-menu-pop" data-user-menu-pop hidden>
+                        <a class="user-menu-item" href="/admin/my/profile">{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
+                        <a class="user-menu-item" href="/admin/my/password">{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
+                        <form class="user-menu-form" data-write hx-post="/admin/logout"
+                              hx-target="find [data-write-result]" hx-swap="innerHTML"
+                              data-write-next="/admin/login" hx-sync="this:drop"
+                              hx-disable="findAll button:not(:disabled)">
+                            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                            <div data-write-result hidden></div>
+                            <p class="form-hint" data-write-status role="status" hidden></p>
+                            <button type="submit" class="user-menu-item">{{ icon("log-out") }}{{ t("logoutBtn", "退出登录") }}</button>
+                        </form>
+                    </div>
+                </div>
+                {{end}}
             </div>
         </header>
 

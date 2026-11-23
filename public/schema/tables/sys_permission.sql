@@ -430,4 +430,8 @@ INSERT INTO public.sys_permission VALUES
 	(660, 'mail:campaign_assign', '分配邮件活动', 'mail', '/admin/mail-campaigns/assign', 'POST', 1, '把邮件活动分配给管理员或角色，只影响「我的邮件活动」视图', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00'),
 	(661, 'mail:my_campaigns', '我的邮件活动', 'mail', '/admin/my/mail-campaigns', 'GET', 1, '只看分配给我或我的角色的邮件活动', 0, '2026-11-21 00:00:00+00', 0, '2026-11-21 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 661, true);
+INSERT INTO public.sys_permission VALUES
+	(662, 'admin:my_password', '修改密码', 'admin', '/admin/my/password', 'GET', 1, '本人自助改密页；只改当前登录人的密码', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(663, 'admin:my_password_update', '保存新密码', 'admin', '/admin/my/password/update', 'POST', 1, '本人自助改密提交；校验旧密码后更新', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 663, true);
