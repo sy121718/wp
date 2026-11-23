@@ -1,9 +1,9 @@
 {* admin/inventory/inventory_movements.html — 库存流水（B4：从 /admin/inventory 拆出的独立页）
 
    页面定位：**货在时间轴上发生了什么** —— 跨 SKU、跨仓的只读审计视图。
-   与 /admin/inventory 的分工：那一屏是「按 SKU 横看各仓的当前数量」+ 盘点调整入口，
-   入口是筛一个 SKU；本页入口是筛时间与维度，看的是「谁在什么时候动了哪条货」。
-
+   与 /admin/inventory 的分工：那一屏按仓汇总当前库存，入口是选仓库；
+   本页入口是筛时间与维度，看的是「谁在什么时候动了哪条货」。
+   与 /admin/inventory/stock 的分工：那一页看单个 SKU 在各仓的数量与维护入口；
    与台账页（/admin/inventory/skus）的分工：台账看「仓库里现在有什么货」，
    本页看「这些货怎么变成现在这样的」。
 

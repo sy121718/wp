@@ -221,6 +221,7 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		`hx-post="/api/product/variant/create"`,
 		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
 		`href="/admin/products/seo?project=pr1&amp;product=p1"`,
+		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("商品编辑页缺少 %q", want)
@@ -252,6 +253,7 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 		`href="/admin/products/template?project=pr1&amp;product=p1"`,
 		`href="/admin/content-templates?project=pr1&amp;entityType=product"`,
 		`href="/admin/products/rating?project=pr1&amp;product=p1"`,
+		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("详情页缺少独立入口 %q", want)
