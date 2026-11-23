@@ -1,0 +1,38 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("seoDfs", "DataForSEO")}}{{end}}
+{{block topbarTitle()}}{{t("seoDfs", "DataForSEO")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("seoDfs", "DataForSEO")}}</h1></div>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>
+        <form id="seo-dfs-form" data-write hx-post="/admin/system/dataforseo/save"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="seo-dfs-login">{{t("seoApiLogin", "API 登录名")}}</label>
+                    <input class="form-input" id="seo-dfs-login" name="login" value="{{.Login}}" maxlength="200" autocomplete="off" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="seo-dfs-password">{{t("seoApiPassword", "API 密码")}}</label>
+                    <input type="password" class="form-input" id="seo-dfs-password" name="password" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}}>
+                </div>
+            </div>
+
+            {{include "../partials/form_actions.html" map("form", "seo-dfs-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

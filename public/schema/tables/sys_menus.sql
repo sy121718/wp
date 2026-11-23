@@ -307,4 +307,9 @@ INSERT INTO public.sys_menus VALUES
 	(241, 'ai:session_list', 'AI 会话', 120, 2, '/admin/ai/sessions', '', '', 'chat', 1, 0, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
 	(242, 'ai:session_list', 'AI 用量', 120, 2, '/admin/ai/overview', '', '', 'chart-line', 1, 0, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 242, true);
+INSERT INTO public.sys_menus VALUES
+	(243, 'sysconfig:get', 'Google 授权', 239, 2, '/admin/system/google', '', '', 'key-round', 1, 0, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
+	(244, 'sysconfig:get', 'DataForSEO', 239, 2, '/admin/system/dataforseo', '', '', 'plug-zap', 1, 0, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
+	(245, 'sysconfig:get', '数据库扩展', 239, 2, '/admin/system/extensions', '', '', 'database', 1, 0, 0, 1, 4, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 245, true);

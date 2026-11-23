@@ -1,0 +1,38 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
+{{block topbarTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("seoGoogle", "Google 授权")}}</h1></div>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>
+        <form id="seo-google-form" data-write hx-post="/admin/system/google/save"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="seo-google-client-id">{{t("seoClientID", "客户端 ID")}}</label>
+                    <input class="form-input" id="seo-google-client-id" name="client_id" value="{{.ClientID}}" maxlength="200" autocomplete="off" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="seo-google-client-secret">{{t("seoClientSecret", "客户端密钥")}}</label>
+                    <input type="password" class="form-input" id="seo-google-client-secret" name="client_secret" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}}>
+                </div>
+            </div>
+
+            {{include "../partials/form_actions.html" map("form", "seo-google-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+        </form>
+    </section>
+</div>
+{{end}}

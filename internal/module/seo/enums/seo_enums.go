@@ -1,0 +1,55 @@
+package seoenums
+
+import (
+	"net/http"
+
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+)
+
+// 外部服务与连接状态；provider 同时用于连接表与工程绑定。
+const (
+	ProviderGoogle     = "google"
+	ProviderDataForSEO = "dataforseo"
+	ProviderGSC        = "gsc"
+	ProviderGA4        = "ga4"
+)
+
+const (
+	StatusDisconnected = "disconnected"
+	StatusConfigured   = "configured"
+	StatusConnected    = "connected"
+	StatusError        = "error"
+)
+
+// 业务错误 key：声明只在这里给，文案由词库/模板取词。
+const (
+	ErrNoCipher          = "seoNoCipher"
+	ErrProviderInvalid   = "seoProviderBad"
+	ErrConnectionMissing = "seoConnMissing"
+)
+
+// Err 把 key 转成带状态码的业务错误事实。
+func Err(key string) error {
+	err := facing.New(key)
+	if status := StatusOf(key); status != 0 {
+		return facing.WithStatus(err, status)
+	}
+	return err
+}
+
+// StatusOf 给出错误 key 的状态码；0 表示按默认业务失败处理。
+func StatusOf(key string) int {
+	switch key {
+	case ErrNoCipher:
+		return http.StatusInternalServerError
+	case ErrProviderInvalid:
+		return http.StatusBadRequest
+	case ErrConnectionMissing:
+		return http.StatusNotFound
+	}
+	return 0
+}
+
+// MsgSaved 是连接保存成功的消息事实。
+const MsgSaved = enums.MsgOperationSuccess

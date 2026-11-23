@@ -1,0 +1,54 @@
+package seohttp
+
+import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
+	"go_wp/internal/middleware/builtin"
+	seoservice "go_wp/internal/module/seo/service"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+)
+
+// SeoConfig 是 seo 模块构造自身所需的依赖。
+type SeoConfig struct {
+	DB           *gorm.DB
+	CipherSecret string
+}
+
+// SeoModule 是 seo 模块的装配结果。
+type SeoModule struct {
+	Service *seoservice.Service
+}
+
+// NewSeoModule 构造 SEO/流量服务。
+func NewSeoModule(c SeoConfig) *SeoModule {
+	return &SeoModule{Service: seoservice.NewService(c.DB, c.CipherSecret)}
+}
+
+// Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
+func (m *SeoModule) Setup(p *platform.Platform) {
+	if p == nil || m == nil || m.Service == nil {
+		return
+	}
+	setupSeoRoutes(p.AdminPages, m.Service)
+}
+
+// setupSeoRoutes 只由 Setup 调用；页面鉴权复用系统配置的读/写策略对象。
+func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+	if pages == nil {
+		return
+	}
+	h := NewSettingsHandle(svc)
+
+	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
+	pages.POST("/system/google/save", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave)
+
+	pages.GET("/system/dataforseo", mw.PageAuthz("/api/sysconfig/get"), h.DataForSEOPage)
+	pages.POST("/system/dataforseo/save", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.DataForSEOSave)
+
+	pages.GET("/system/extensions", mw.PageAuthz("/api/sysconfig/get"), h.ExtensionsPage)
+}

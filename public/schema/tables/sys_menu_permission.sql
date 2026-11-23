@@ -252,4 +252,9 @@ INSERT INTO public.sys_menu_permission VALUES
 	(231, 241, 'ai:session_list', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00'),
 	(232, 242, 'ai:session_list', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 232, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(233, 243, 'sysconfig:get', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00'),
+	(234, 244, 'sysconfig:get', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00'),
+	(235, 245, 'sysconfig:get', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 235, true);

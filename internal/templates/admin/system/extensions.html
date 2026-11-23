@@ -1,0 +1,39 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("seoDbExt", "数据库扩展")}}{{end}}
+{{block topbarTitle()}}{{t("seoDbExt", "数据库扩展")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("seoDbExt", "数据库扩展")}}</h1></div>
+        </div>
+    </header>
+
+    <section class="card list-card">
+        <div class="card-body">
+            <p class="form-hint">{{t("seoExtProfile", "检索档位")}}：{{if .Enhanced}}{{t("seoExtEnhanced", "增强档")}}{{else}}{{t("seoExtStandard", "标准档")}}{{end}}</p>
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("seoDbExt", "数据库扩展")}}">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>{{t("seoExtName", "扩展")}}</th>
+                            <th>{{t("seoExtInstalled", "已安装")}}</th>
+                            <th>{{t("seoExtAvailable", "可安装")}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Rows}}
+                        <tr>
+                            <td><code>{{.Name}}</code></td>
+                            <td>{{if .Installed}}{{.Installed}}{{else}}—{{end}}</td>
+                            <td>{{if .Available}}{{.Available}}{{else}}—{{end}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            <p class="form-hint">{{t("seoExtCmd", "初始化命令")}}：<code>{{.InstallCmd}}</code></p>
+        </div>
+    </section>
+</div>
+{{end}}

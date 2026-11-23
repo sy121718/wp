@@ -52,6 +52,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	seohttp "go_wp/internal/module/seo/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
@@ -265,6 +266,7 @@ func (a *assembly) installModules() {
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsConfig{
 		DB: db, Projects: projects, Pepper: secret,
 	})
+	seoMod := seohttp.NewSeoModule(seohttp.SeoConfig{DB: db, CipherSecret: secret})
 	aiMod := aihttp.NewAIModule(aihttp.AIConfig{
 		DB: db, Secret: secret, Tools: a.toolReg, Settings: settings,
 		PermDirectory: aipermdirectory.New(admins),
@@ -368,6 +370,7 @@ func (a *assembly) installModules() {
 	})
 	commentsMod.Setup(p, projects)
 	analyticsMod.Setup(p, projects)
+	seoMod.Setup(p)
 	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
 		Platform: p, Orders: orders, Analytics: analyticsMod.Service,
 		PageKinds: pageSvc, Currencies: settings,
