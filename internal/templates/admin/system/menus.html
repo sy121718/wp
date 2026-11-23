@@ -66,7 +66,7 @@
                     <div class="empty-state">
                         {{keyword := ""}}{{if isset(.FilterKeyword)}}{{keyword = .FilterKeyword}}{{end}}
                         {{if keyword}}<p class="empty-title">{{t("admin.menus.filter_empty", "没有匹配的菜单项。")}}</p>{{else}}<p class="empty-title">{{ t("admin.menus.empty", "还没有菜单，点右上「新建菜单」创建一个。") }}</p>{{end}}
-                        {* 空态动作：与页头主行动同一件事，理由见 departments.html 的注释（窄屏下按钮会被滚出视口）。 *}
+                        {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
                         {{if isset(.Buttons["menu.create"])}}
                         <div class="empty-actions">
                             <a class="btn btn-primary" href="/admin/menus/new">＋ {{t("admin.menus.create", "新建菜单")}}</a>

@@ -1,62 +1,25 @@
-{* admin/ai/sessions.html — 后台「AI 会话」页（AI 管理主页）：用量看板（指标卡 + Token 趋势）
-    + 多维筛选 + 会话列表；详情走独立页 /admin/ai/sessions/detail。
+{* admin/ai/sessions.html — 后台「AI 会话」列表：筛选 + 会话表。
+   模型供应商在 /admin/ai/providers，用量概览在 /admin/ai/overview；
+   会话详情（短实体 + 事件流）走独立只读页，列表标题链接到该页并带回当前筛选。
 
-   为什么两个标签在同一个页面：需求方要的是「AI 模型与 AI 会话放一个页面」（m00289）。
-   两块内容由服务端一次渲染完（不跳转、不做 htmx 二次请求）：切标签不该重新走一遍请求；
-   模型标签直接用配置页那套供应商卡片（provider_card.html + cardData），不存在第二份形状。
+   数据：Rows / Total / Pagination / Filter / FilterOptions / CanViewSessions；
+   MineOnly 版本供 /admin/my/ai-sessions 复用，创建人筛选由服务端固定。
 
-   数据见 ai/inbound/http/ai_page.go:1235 的 SessionPageHandle.SessionsPage
-   （该 handler 早先从 ai_session_page.go 并入 ai_page.go，这里跟着更正）：
-     Rows / Total / Page / PageSize / Pagination（列表与分页事实；按钮与链接由模板算）
-     Filter（aidto.SessionQuery，筛选项回填）、FilterOptions（三个下拉的候选）
-     Usage（指标卡）、Trend（aidto.SessionTrend：From / To / Peak / Series，折线图；
-     几何与配色由 static/js/ui/ai-trend.js 按 Series[].Values 现算，模板只交事实）
-     ProviderCards / Presets / BuiltinKeys / ProtocolOptions（模型标签）
-   （折叠建议 FoldPlan 不在这里：页面没有消费者，前端需要时单独调 fold/plan 接口）
-
-   图表自绘（内联 SVG 折线，坐标由 service 算成 points 字符串）：项目没有图表基座，
-   为一个趋势图引第三方库不划算。按 (供应商, 模型) 分多序列 —— 柱状图一天只有一根、
-   一个高度，多序列只能堆叠或并排，两种都看不出单条趋势。
-
-   形态决策：列表只读；会话详情（短实体 + 事件流）走独立只读页，
-   列表行的标题链接到该页，返回时带回当前筛选。
-
-   写动作的结论由提示页渲染，不在本页回显。
-
-   前端：所有控件是原生 form / select / button（鼠标 / 滚轮 / 触摸板 / 触屏 / 键盘天然可用）；
-   列表用 .data-table（窄屏横向可滚），表单用 .form-grid（桌面两列、窄屏一列）。 *}
+   列表只读，写动作的结论由提示页渲染；控件为原生 form / select / button。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_shell.html"}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
-{* 发消息是对话，走 ai:chat 权限点（页面路由借 /api/ai/chat 的 casbin obj）。 *}
-{{canSend := isset(.Buttons["ai.chat"])}}
-{{canManage := isset(.Buttons["ai.provider_save"])}}
-{* 标签级权限：没权限的标签连按钮带面板一起不渲染 —— 一个点进去全是 403 的入口
-   比没有入口更糟。两个都没有时页面走空态（见文末）。 *}
 {{canViewSessions := .CanViewSessions}}
 {{f := .Filter}}
-{{u := .Usage}}
 {{detailPath := "/admin/ai/sessions/detail"}}
 {{if isset(.MineOnly) && .MineOnly}}{{detailPath = "/admin/my/ai-sessions/detail"}}{{end}}
-{{listTitle := t("admin.ai.menu.title", "大模型管理")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiSessions", "我的 AI 会话")}}{{end}}
 <div class="stack">
-
-        {* ============ 标签 2：AI 会话（用量看板 + 筛选 + 明细） ============ *}
         {{if canViewSessions}}
-        <div class="tab-panel" role="tabpanel" id="ai-panel-sessions">
         <div class="stack">
-            {* 指标卡：只放列表里看不出来的聚合。口径都写在下方小字里 ——「累计 token」与列里的
-               「上下文 token」是两回事，不写清楚会被当成同一个数。
-               刻意不做「压缩次数」「平均每会话」：前者是列表里已有的列，后者是能一眼除出来的
-               派生值，摆成指标卡只是把同一份信息重复三遍。
-               但**验收数字不是派生值**（见下面三张卡）：它们的数据源在调用流水里，
-               上面这几张卡无论怎么组合都算不出来。 *}
             {{yield listFilterOpen()}}
             <form method="get" action="{{if isset(.SessionsAction)}}{{.SessionsAction}}{{else}}/admin/ai/sessions{{end}}" class="filter-fields">
-                <input type="hidden" name="tab" value="sessions">
                     <div class="filter-field">
                         <input class="form-input filter-search" type="search" name="keyword" value="{{f.Keyword}}" placeholder="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}" aria-label="{{t("admin.ai.session.search.ph", "搜索标题或会话标识")}}">
                     </div>
@@ -234,9 +197,6 @@
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}
             {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-        </div>
-
-
         </div>
         {{end}}
 
