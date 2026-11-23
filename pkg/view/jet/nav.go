@@ -127,6 +127,24 @@ func NavOpen(item NavItem, currentPath string) bool {
 	return navMatchKey(item.Path) == owner && len(item.Children) > 0
 }
 
+// NavHasSubnav 判断当前路径所属的一级分组是否有子菜单。
+//
+// 侧栏二级栏只在这个条件下渲染：仪表盘这类一级直接链接页没有二级内容，
+// 渲染出来的空面板（只剩固定按钮）既无内容又可被固定，属于错误形态。
+// 当前路径不在任何菜单分支里时同样返回 false。
+func NavHasSubnav(roots []NavItem, currentPath string) bool {
+	owner := NavOwner(roots, currentPath)
+	if owner == "" {
+		return false
+	}
+	for _, r := range roots {
+		if navBranchContains(r, owner) {
+			return len(r.Children) > 0
+		}
+	}
+	return false
+}
+
 // NavFirstURL 返回该分支里第一个可导航路径（目录按钮点击时用）。
 func NavFirstURL(item NavItem) string {
 	for _, child := range item.Children {
