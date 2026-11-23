@@ -9,6 +9,15 @@ import (
 	"go_wp/pkg/uispec"
 )
 
+func renderSessionDetail(t *testing.T, data map[string]any) string {
+	t.Helper()
+	out, err := render(t, newAdminTitleSet(t), "admin/ai/session_detail.html", data)
+	if err != nil {
+		t.Fatalf("会话详情页渲染失败: %v", err)
+	}
+	return out
+}
+
 func renderSessionPage(t *testing.T, data map[string]any) string {
 	t.Helper()
 	out, err := render(t, newAdminTitleSet(t), "admin/ai/sessions", data)
@@ -31,6 +40,7 @@ func sessionPageBase() map[string]any {
 	data["IsModels"] = false
 	data["CanViewModels"] = false
 	data["CanViewSessions"] = true
+	data["MineOnly"] = false
 
 	data["Buttons"] = map[string]bool{}
 	data["Filter"] = aidto.SessionQuery{}
@@ -42,7 +52,7 @@ func sessionPageBase() map[string]any {
 
 func detailSection(t *testing.T, body string) string {
 	t.Helper()
-	start := strings.Index(body, `id="ai-session-detail"`)
+	start := strings.Index(body, `class="event-list"`)
 	if start < 0 {
 		t.Fatalf("页面里没有详情区")
 	}
@@ -81,9 +91,9 @@ func TestSessionDetailRendersBlocks(t *testing.T) {
 		sessionEventRow(3, "tool", "warn", "已接受", "ui_render", "result", []uispec.View{}),
 	}
 
-	body := renderSessionPage(t, data)
+	body := renderSessionDetail(t, data)
 
-	for _, want := range []string{`id="ai-session-detail"`, "#7", "sess-tools", "见下表", "ui_render"} {
+	for _, want := range []string{`class="event-list"`, "#7", "sess-tools", "见下表", "ui_render"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("详情区应含 %q", want)
 		}
@@ -115,7 +125,7 @@ func TestSessionDetailOmitsBlocksWhenNoRender(t *testing.T) {
 		sessionEventRow(2, "tool", "warn", "取到 2 行", "orders_top_products", "result", []uispec.View{}),
 	}
 
-	section := detailSection(t, renderSessionPage(t, data))
+	section := detailSection(t, renderSessionDetail(t, data))
 
 	if got := countTag(section, "th"); got != 0 {
 		t.Errorf("没有 render 结构时不该有表格，实际 %d 个表头", got)
@@ -125,9 +135,9 @@ func TestSessionDetailOmitsBlocksWhenNoRender(t *testing.T) {
 	}
 }
 
-func TestSessionDetailHiddenWithoutID(t *testing.T) {
+func TestSessionListNoLongerEmbedsDetail(t *testing.T) {
 	body := renderSessionPage(t, sessionPageBase())
-	if strings.Contains(body, `id="ai-session-detail"`) {
-		t.Error("不带 ?id= 时不该出现详情区")
+	if strings.Contains(body, `id="ai-session-detail"`) || strings.Contains(body, "事件时间线") {
+		t.Error("会话列表不应再内嵌详情区")
 	}
 }

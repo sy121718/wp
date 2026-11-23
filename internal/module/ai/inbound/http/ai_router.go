@@ -155,10 +155,14 @@ func setupAIPages(adminPages *gin.RouterGroup, svc aicontract.AIService,
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
 	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionsPage)
+
+	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/list"), sessionPage.SessionDetailPage)
 	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), sessionPage.OverviewPage)
 
 	// 我的 AI 会话：服务端固定 CreateBy，不提供创建人/全部视图。
 	adminPages.GET("/my/ai-sessions", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionsPage)
+
+	adminPages.GET("/my/ai-sessions/detail", mw.PageAuthz("/admin/my/ai-sessions"), sessionPage.MySessionDetailPage)
 
 	// 我的工具调用：服务端固定当前登录人，不提供全站口径。
 	adminPages.GET("/my/ai-audit", view.HTMLPage, mw.PageAuthz("/admin/my/ai-audit"), auditPage.MyPage)

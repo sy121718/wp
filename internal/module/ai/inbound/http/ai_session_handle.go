@@ -31,6 +31,9 @@ const ProvidersPageTemplate = "admin/ai/providers"
 // OverviewPageTemplate 是 AI 用量概览页模板：统计卡 + Token 趋势，点击跳会话列表并带筛选。
 const OverviewPageTemplate = "admin/ai/overview"
 
+// SessionDetailPageTemplate 是 AI 会话独立详情页模板。
+const SessionDetailPageTemplate = "admin/ai/session_detail.html"
+
 const (
 	sessionPageSize = 20
 
@@ -139,6 +142,46 @@ func (h *SessionPageHandle) MySessionsPage(c *gin.Context) {
 	h.renderSessionsPage(c, "", userID(c), "/admin/my/ai-sessions", true)
 }
 
+// SessionDetailPage 渲染全站会话详情。
+func (h *SessionPageHandle) SessionDetailPage(c *gin.Context) {
+	h.renderSessionDetailPage(c, 0, false)
+}
+
+// MySessionDetailPage 渲染当前登录人的会话详情：服务端强制 CreateBy。
+func (h *SessionPageHandle) MySessionDetailPage(c *gin.Context) {
+	h.renderSessionDetailPage(c, userID(c), true)
+}
+
+// renderSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
+func (h *SessionPageHandle) renderSessionDetailPage(c *gin.Context, ownerID int64, mineOnly bool) {
+	req, err := binding.ParseQuery[aidto.SessionListReq](c)
+	if err != nil {
+		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
+		return
+	}
+	id, idErr := sessionDetailIDOf(req.ID)
+	if idErr != nil || id == nil {
+		aiPageFail(c, aienums.Err(aienums.ErrInvalidParam))
+		return
+	}
+	ctx := c.Request.Context()
+	_, filter := sessionPageQueryOf(req)
+	if mineOnly {
+		filter.CreateBy = ownerID
+	}
+	detailView := &aidto.SessionListPageResp{}
+	if err := h.attachSessionDetail(c, ctx, detailView, id, ownerID); err != nil {
+		aiPageFail(c, err)
+		return
+	}
+	pageview.RenderPage(c, SessionDetailPageTemplate, &aidto.SessionDetailPageResp{
+		Detail:   detailView.Detail,
+		Events:   detailView.Events,
+		Filter:   filter,
+		MineOnly: mineOnly,
+	})
+}
+
 // renderSessionsPage 是整页装配入口：绑定查询 → 取业务事实 → 渲染真实模板。
 func (h *SessionPageHandle) renderSessionsPage(c *gin.Context, forcedTab string,
 	ownerID int64, basePath string, mineOnly bool) {
@@ -192,12 +235,7 @@ func (h *SessionPageHandle) sessionsPageView(c *gin.Context, req *aidto.SessionL
 		CanViewModels:   canModels,
 		CanViewSessions: canSessions,
 	}
-	detailID, detailErr := sessionDetailIDOf(req.ID)
-	if detailErr != nil {
-		aiPageFail(c, detailErr)
-		return nil
-	}
-	if err := h.attachSessionsBlocks(c, ctx, view, rows, total, page, filter, detailID, ownerID); err != nil {
+	if err := h.attachSessionsBlocks(c, ctx, view, rows, total, page, filter); err != nil {
 		aiPageFail(c, err)
 		return nil
 	}
@@ -279,7 +317,7 @@ func sessionCan(c *gin.Context, code string) bool {
 // attachSessionsBlocks 逐块补齐列表页事实；任一步失败都交回调用方统一出口。
 func (h *SessionPageHandle) attachSessionsBlocks(c *gin.Context, ctx context.Context,
 	v *aidto.SessionListPageResp, rows []aidto.Session, total int64, page int,
-	filter aidto.SessionQuery, detailID *int64, ownerID int64) error {
+	filter aidto.SessionQuery) error {
 	v.Rows = h.sessionRows(ctx, rows)
 	v.Total = total
 
@@ -287,9 +325,6 @@ func (h *SessionPageHandle) attachSessionsBlocks(c *gin.Context, ctx context.Con
 	facts := pageview.PageFacts(c)
 	v.CSRFToken, v.PermSet, v.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
 
-	if err := h.attachSessionDetail(c, ctx, v, detailID, ownerID); err != nil {
-		return err
-	}
 	if err := h.attachSessionUsage(c, ctx, v, filter); err != nil {
 		return err
 	}

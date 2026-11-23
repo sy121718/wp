@@ -1,0 +1,69 @@
+{* admin/ai/session_detail.html — AI 会话独立详情：只读事实 + 事件时间线。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("admin.ai.detail.title", "会话详情")}} #{{.Detail.ID}}{{end}}
+{{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("admin.ai.menu.title", "大模型管理")}}{{end}}{{end}}
+{{block body()}}
+{{f := .Filter}}
+{{listPath := .MineOnly ? "/admin/my/ai-sessions" : "/admin/ai/sessions"}}
+{{backHref := queryURL(listPath, "from", f.From, "to", f.To, "keyword", f.Keyword, "provider", f.ProviderKey, "model", f.ModelID)}}
+{{if f.Status >= 0}}{{backHref = queryURL(backHref, "status", f.Status)}}{{end}}
+{{if f.CreateBy > 0 && !.MineOnly}}{{backHref = queryURL(backHref, "user", f.CreateBy)}}{{end}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row">
+                <h1>{{t("admin.ai.detail.title", "会话详情")}} #{{.Detail.ID}}</h1>
+            </div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="{{backHref}}">← {{t("pdBack", "返回列表")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <div class="stack">
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-label">{{t("admin.ai.detail.provider", "供应商 / 模型")}}</div>
+                    <div class="stat-value stat-value-sm">{{.Detail.ProviderKey}}{{if .Detail.ModelID != ""}} / {{.Detail.ModelID}}{{end}}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">{{t("admin.ai.detail.events", "事件条数")}}</div>
+                    <div class="stat-value">{{.Detail.EventCount}}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">{{t("admin.ai.detail.visible", "当前上下文")}}</div>
+                    <div class="stat-value">{{.Detail.VisibleTokens}}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">{{t("admin.ai.detail.compacts", "已折叠")}}</div>
+                    <div class="stat-value">{{.Detail.CompactCount}}</div>
+                </div>
+            </div>
+
+            <h2 class="card-title">{{t("admin.ai.detail.timeline", "事件时间线")}}</h2>
+            {{if len(.Events) == 0}}
+            <p class="form-hint">{{t("admin.ai.detail.noEvents", "这个会话还没有任何事件。")}}</p>
+            {{end}}
+            <div class="event-list">
+                {{range _, e := .Events}}
+                <article class="event-item">
+                    <header class="event-head">
+                        <span class="badge{{if e.Kind == "user"}} badge-info{{else if e.Kind == "assistant"}} badge-ok{{else if e.Kind == "tool"}} badge-warn{{end}}">{{e.Kind}}</span>
+                        <span class="form-hint">#{{e.Seq}}</span>
+                        {{if e.Tool != ""}}<span class="form-hint">{{e.Tool}}{{if e.Phase != ""}} · {{e.Phase}}{{end}}</span>{{end}}
+                        <span class="event-time">{{dateTime(e.At)}}</span>
+                    </header>
+                    <div class="event-body">{{e.Content}}</div>
+                    {{if e.HasViews}}
+                    <div class="event-views">
+                        {{include "ui_blocks.html" e.ViewsCtx}}
+                    </div>
+                    {{end}}
+                </article>
+                {{end}}
+            </div>
+        </div>
+    </section>
+</div>
+{{end}}

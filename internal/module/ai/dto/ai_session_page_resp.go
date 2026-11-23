@@ -59,6 +59,14 @@ type SessionListPageResp struct {
 	Events   []SessionEventRowResp
 }
 
+// SessionDetailPageResp 是会话独立详情页的数据：只读事实与返回列表的筛选上下文。
+type SessionDetailPageResp struct {
+	Detail   *SessionDetail
+	Events   []SessionEventRowResp
+	Filter   SessionQuery
+	MineOnly bool
+}
+
 type SessionRowResp struct {
 	Session Session
 
