@@ -1,0 +1,66 @@
+package pubservice
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	pubmodel "go_wp/internal/module/publication/model"
+	"go_wp/pkg/seo"
+)
+
+type stubPageKinds struct {
+	kinds map[string]string
+	err   error
+}
+
+func (s stubPageKinds) KindsOfPaths(context.Context, string, []string) (map[string]string, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	return s.kinds, nil
+}
+
+func testStrPtr(value string) *string { return &value }
+
+func TestGroupSitemapEntriesSplitsPagesArticlesProducts(t *testing.T) {
+	base := "https://e.com"
+	routes := []pubmodel.RouteEntity{
+		{Path: "/", PageID: testStrPtr("page-home")},
+		{Path: "/about", PageID: testStrPtr("page-about")},
+		{Path: "/blog/a", PageID: testStrPtr("page-article")},
+		{Path: "/p/1", PresentationID: testStrPtr("product-1")},
+	}
+	entries := sitemapEntries(base, routePaths(routes), nil, "", "off")
+	svc := &Service{pageKinds: stubPageKinds{kinds: map[string]string{
+		"/": "home", "/about": "page", "/blog/a": "article",
+	}}}
+	groups, err := svc.groupSitemapEntries(context.Background(), "p-1", base, routes, entries)
+	if err != nil {
+		t.Fatalf("groupSitemapEntries: %v", err)
+	}
+	if len(groups) != 3 {
+		t.Fatalf("应分为 3 组，实际 %d: %+v", len(groups), groups)
+	}
+	if groups[0].Name != sitemapGroupPages || len(groups[0].Entries) != 2 {
+		t.Errorf("pages 组不符: %+v", groups[0])
+	}
+	if groups[1].Name != sitemapGroupArticles || len(groups[1].Entries) != 1 ||
+		groups[1].Entries[0].Loc != "https://e.com/blog/a" {
+		t.Errorf("articles 组不符: %+v", groups[1])
+	}
+	if groups[2].Name != sitemapGroupProducts || len(groups[2].Entries) != 1 ||
+		groups[2].Entries[0].Loc != "https://e.com/p/1" {
+		t.Errorf("products 组不符: %+v", groups[2])
+	}
+}
+
+func TestGroupSitemapEntriesPropagatesKindLookupError(t *testing.T) {
+	base := "https://e.com"
+	routes := []pubmodel.RouteEntity{{Path: "/", PageID: testStrPtr("page-home")}}
+	entries := []seo.SitemapEntry{seo.EntryForPath(base, "/")}
+	svc := &Service{pageKinds: stubPageKinds{err: errors.New("page lookup failed")}}
+	if _, err := svc.groupSitemapEntries(context.Background(), "p-1", base, routes, entries); err == nil {
+		t.Fatal("页面类型查询失败时必须交给调用方回退默认 sitemap")
+	}
+}

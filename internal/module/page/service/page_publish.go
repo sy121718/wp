@@ -399,12 +399,16 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	if lerr != nil {
 		logger.Scene("publication").With("pageId", page.ID).
 			Error(lerr, "站点语言清单不可读，跳过 sitemap/robots 刷新（保留上一版站点文件）")
-	} else if rerr := s.routes.RefreshSiteFiles(ctx, page.ProjectID, siteBaseURL(), publish.ActiveRoot(),
-		siteLangs, s.defaultLocaleOf(ctx, page.ProjectID),
+	} else {
+		siteSettings := s.siteSettingsOf(ctx, page.ProjectID)
+		if rerr := s.routes.RefreshSiteFiles(ctx, page.ProjectID, siteBaseURL(), publish.ActiveRoot(),
+			siteLangs, s.defaultLocaleOf(ctx, page.ProjectID),
 
-		string(pipeline.SiteLangURLModeOf(ctx, s.project, page.ProjectID)),
-		s.notFoundHTMLOf(ctx, page.ProjectID)); rerr != nil {
-		logger.Scene("publication").With("pageId", page.ID).Error(rerr, "sitemap/robots 刷新失败")
+			string(pipeline.SiteLangURLModeOf(ctx, s.project, page.ProjectID)),
+			siteSettings.SitemapMode,
+			siteSettings.NotFoundHTML); rerr != nil {
+			logger.Scene("publication").With("pageId", page.ID).Error(rerr, "sitemap/robots 刷新失败")
+		}
 	}
 	if oldPath != path {
 		s.invalidateActionTarget(ctx, page.ID)
@@ -418,6 +422,17 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		PageID: page.ID, Status: publish.StatePublished, ActiveHash: hash,
 		DraftPath: page.DraftPath, PublishedAt: now.Format(time.RFC3339),
 	}, nil
+}
+
+func (s *Service) siteSettingsOf(ctx context.Context, projectID string) projectcontract.SiteSettings {
+	if s.project == nil || strings.TrimSpace(projectID) == "" {
+		return projectcontract.SiteSettings{}
+	}
+	project, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
+	if err != nil || project == nil {
+		return projectcontract.SiteSettings{}
+	}
+	return projectcontract.ParseSiteSettings(project.Settings)
 }
 
 func (s *Service) refreshPeerLocaleLinks(ctx context.Context, page *pagemodel.PageEntity, plan publish.PublicationPlan, lang string) {
@@ -513,17 +528,6 @@ func (s *Service) refreshPeerLocaleLink(ctx context.Context, page *pagemodel.Pag
 		return false
 	}
 	return true
-}
-
-func (s *Service) notFoundHTMLOf(ctx context.Context, projectID string) string {
-	if s.project == nil || strings.TrimSpace(projectID) == "" {
-		return ""
-	}
-	project, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
-	if err != nil || project == nil {
-		return ""
-	}
-	return projectcontract.ParseSiteSettings(project.Settings).NotFoundHTML
 }
 
 func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *pagedto.PublishResp, err error) {

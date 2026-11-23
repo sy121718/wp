@@ -17,6 +17,7 @@ type SiteSettingsForm struct {
 	SearchConsoleVerification string `form:"searchConsoleVerification"`
 	IndexNowKey               string `form:"indexNowKey"`
 	NotFoundHTML              string `form:"notFoundHtml"`
+	SitemapMode               string `form:"sitemapMode"`
 
 	HeadScripts string `form:"headScripts"`
 	BodyScripts string `form:"bodyScripts"`

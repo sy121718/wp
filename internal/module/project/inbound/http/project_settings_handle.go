@@ -119,6 +119,11 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *gin.Context, data *proj
 	data.BodyScripts = fields.BodyScripts
 	data.IndexNowKey = fields.IndexNowKey
 	data.NotFoundHTML = fields.NotFoundHTML
+	if strings.TrimSpace(fields.SitemapMode) == "split" {
+		data.SitemapMode = "split"
+	} else {
+		data.SitemapMode = "default"
+	}
 
 	data.ShippingBaseFeeYuan = projectdto.FormatCentsAsYuan(fields.ShippingBaseFee)
 	data.ShippingFreeThresholdYuan = projectdto.FormatCentsAsYuan(fields.ShippingFreeThreshold)
@@ -283,6 +288,7 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *gin.Context) {
 		HeadScripts:  headScripts,
 		BodyScripts:  bodyScripts,
 		NotFoundHTML: notFoundHTML,
+		SitemapMode:  sitemapModeOfForm(form.SitemapMode),
 		URLPatterns:  patterns,
 
 		ShippingBaseFee:       baseCents,
@@ -328,6 +334,13 @@ func (h *siteSettingsAdminHandle) markPagesStaleForSiteSettingsChange(ctx contex
 }
 
 const maxNotFoundHTMLLen = 32 * 1024
+
+func sitemapModeOfForm(raw string) string {
+	if strings.TrimSpace(raw) == "split" {
+		return "split"
+	}
+	return ""
+}
 
 func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings) (json.RawMessage, error) {
 	obj := map[string]json.RawMessage{}
@@ -405,6 +418,9 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 		return nil, err
 	}
 	if err := setString("notFoundHtml", fields.NotFoundHTML); err != nil {
+		return nil, err
+	}
+	if err := setString("sitemapMode", fields.SitemapMode); err != nil {
 		return nil, err
 	}
 	return json.Marshal(obj)

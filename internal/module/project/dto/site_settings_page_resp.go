@@ -45,6 +45,8 @@ type SiteSettingsPageResp struct {
 
 	NotFoundHTML string
 
+	SitemapMode string
+
 	ShippingBaseFeeYuan       string
 	ShippingFreeThresholdYuan string
 

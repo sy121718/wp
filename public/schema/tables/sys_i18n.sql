@@ -14361,4 +14361,12 @@ INSERT INTO public.sys_i18n VALUES
 	(14727, 'seoSitemapFail', 'zh-CN', 'Sitemap 读取失败', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(14728, 'seoSitemapFail', 'en-US', 'Sitemap could not be fetched', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14728, true);
+INSERT INTO public.sys_i18n VALUES
+	(14729, 'admin.settings.field.sitemap_mode', 'zh-CN', 'Sitemap 方案', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14730, 'admin.settings.field.sitemap_mode', 'en-US', 'Sitemap layout', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14731, 'admin.settings.sitemap.default', 'zh-CN', '默认：单个 sitemap.xml，超过 1 万条自动分片', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14732, 'admin.settings.sitemap.default', 'en-US', 'Default: one sitemap.xml, auto-split over 10,000 URLs', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14733, 'admin.settings.sitemap.split', 'zh-CN', '按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html'),
+	(14734, 'admin.settings.sitemap.split', 'en-US', 'Split by type: pages / articles / products, with sitemap.xml as index', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/project/settings.html') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14734, true);

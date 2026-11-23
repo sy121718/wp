@@ -281,7 +281,7 @@ func activeHTMLFile(dir, path string) (string, bool) {
 	return "", false
 }
 
-func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode, notFoundHTML string) (err error) {
+func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode, sitemapMode, notFoundHTML string) (err error) {
 	if projectID == "" || dir == "" {
 		return nil
 	}
@@ -290,11 +290,25 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		logger.Scene("publication").With("dir", dir).Error(nerr, "自定义 404 页刷新失败")
 		return nerr
 	}
-	paths, err := s.model.ListActivePaths(ctx, projectID)
+	routes, err := s.model.ListActiveRoutes(ctx, projectID)
 	if err != nil {
 		return err
 	}
-	if err = seo.WriteSiteFiles(dir, baseURL, sitemapEntries(baseURL, paths, langs, defaultLang, siteLangMode)); err != nil {
+	paths := routePaths(routes)
+	entries := sitemapEntries(baseURL, paths, langs, defaultLang, siteLangMode)
+	if sitemapMode == sitemapModeSplit {
+		groups, gerr := s.groupSitemapEntries(ctx, projectID, baseURL, routes, entries)
+		if gerr != nil {
+			logger.Scene("publication").With("project", projectID).
+				Error(gerr, "sitemap 分组失败，回退默认 sitemap")
+			err = seo.WriteSiteFiles(dir, baseURL, entries)
+		} else {
+			err = seo.WriteSiteFilesGrouped(dir, baseURL, groups)
+		}
+	} else {
+		err = seo.WriteSiteFiles(dir, baseURL, entries)
+	}
+	if err != nil {
 		return err
 	}
 

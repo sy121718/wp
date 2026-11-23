@@ -235,6 +235,7 @@ func (a *assembly) installModules() {
 		CheckoutCountries: countries.Countries,
 	})
 	pageSvc = pageMod.Service
+	publications.SetPagePathKinds(pageSvc)
 
 	i18nMod := i18nhttp.NewModule(i18nhttp.Deps{Pages: pageSvc, Dict: settings})
 

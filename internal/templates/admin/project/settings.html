@@ -96,6 +96,13 @@
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
             <div class="form-field form-field--wide">
+                <div class="field-label-row"><label for="set-sitemap-mode">{{ t("admin.settings.field.sitemap_mode", "Sitemap 方案") }}</label></div>
+                <select class="form-input" id="set-sitemap-mode" name="sitemapMode">
+                    <option value="default"{{if isset(.SitemapMode)}}{{if .SitemapMode == "default"}} selected{{end}}{{else}} selected{{end}}>{{ t("admin.settings.sitemap.default", "默认：单个 sitemap.xml，超过 1 万条自动分片") }}</option>
+                    <option value="split"{{if isset(.SitemapMode)}}{{if .SitemapMode == "split"}} selected{{end}}{{end}}>{{ t("admin.settings.sitemap.split", "按内容拆分：页面 / 文章 / 商品，sitemap.xml 作为索引") }}</option>
+                </select>
+            </div>
+            <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-gsc">{{ t("admin.settings.field.gsc_token", "Google Search Console 验证 token") }}</label>
                                     </div>
                 <input type="text" class="form-input" id="set-gsc" name="searchConsoleVerification" value="{{.SearchConsoleVerification}}" maxlength="128" pattern="[A-Za-z0-9_-]{8,128}" placeholder="{{ t("admin.settings.ph.gsc_token", "Search Console 给的 content 值（约 43 位）") }}">

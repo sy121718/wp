@@ -23,6 +23,8 @@ type SiteSettings struct {
 
 	NotFoundHTML string `json:"notFoundHtml,omitempty"`
 
+	SitemapMode string `json:"sitemapMode,omitempty"`
+
 	URLPatterns map[string]string `json:"urlPatterns,omitempty"`
 
 	LangURLMode string `json:"langURLMode,omitempty"`

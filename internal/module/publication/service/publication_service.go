@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
+	pagecontract "go_wp/internal/module/page/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubdto "go_wp/internal/module/publication/dto"
 	pubenums "go_wp/internal/module/publication/enums"
@@ -16,7 +17,8 @@ import (
 var _ pubcontract.PublicationService = (*Service)(nil)
 
 type Service struct {
-	model *pubmodel.Model
+	model     *pubmodel.Model
+	pageKinds pagecontract.PagePathKindLookup
 }
 
 // NewService 接数据库句柄，在本模块内组合 Model。
@@ -26,6 +28,13 @@ func NewService(db *gorm.DB) *Service {
 
 func (s *Service) Model() *pubmodel.Model {
 	return s.model
+}
+
+// SetPagePathKinds 注入页面类型查询，供分组 sitemap 区分文章与普通页面。
+func (s *Service) SetPagePathKinds(lookup pagecontract.PagePathKindLookup) {
+	if s != nil {
+		s.pageKinds = lookup
+	}
 }
 
 func normalizePath(raw string) (string, error) {

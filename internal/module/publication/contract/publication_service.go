@@ -79,7 +79,7 @@ type PublicationService interface {
 
 	ReservePath(ctx context.Context, req *pubdto.ReserveReq) (err error)
 
-	RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode, notFoundHTML string) (err error)
+	RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode, sitemapMode, notFoundHTML string) (err error)
 
 	DeleteRoutesByPage(ctx context.Context, req *pubdto.DeleteRoutesReq) (err error)
 

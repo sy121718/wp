@@ -122,50 +122,138 @@ func BuildRobots(baseURL, sitemapPath string) string {
 }
 
 func WriteSiteFiles(dir, baseURL string, entries []SitemapEntry) error {
+	return writeSiteFiles(dir, baseURL, []SitemapGroup{{Entries: entries}}, false)
+}
+
+// SitemapGroup 是一组同类的 URL；Name 用于分文件（pages / articles / products）。
+type SitemapGroup struct {
+	Name    string
+	Entries []SitemapEntry
+}
+
+// WriteSiteFilesGrouped 按组写出 sitemap-<name>.xml，并用 sitemap.xml 做索引。
+// 组内仍按 SitemapShardLimit 自动分片；没有内容的组不产生空文件。
+func WriteSiteFilesGrouped(dir, baseURL string, groups []SitemapGroup) error {
+	return writeSiteFiles(dir, baseURL, groups, true)
+}
+
+func writeSiteFiles(dir, baseURL string, groups []SitemapGroup, grouped bool) error {
 	if dir == "" {
 		return nil
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	shards := ShardEntries(entries)
 	written := map[string]bool{}
-	if len(shards) > 1 {
-		locs := make([]string, 0, len(shards))
+	if grouped {
+		if err := writeGroupedSitemaps(dir, baseURL, groups, written); err != nil {
+			return err
+		}
+	} else {
+		entries := []SitemapEntry(nil)
+		if len(groups) > 0 {
+			entries = groups[0].Entries
+		}
+		if err := writeDefaultSitemap(dir, baseURL, entries, written); err != nil {
+			return err
+		}
+	}
+	if err := pruneSitemapFiles(dir, written); err != nil {
+		return err
+	}
+	rb := BuildRobots(baseURL, "/"+SitemapFileName)
+	return writeFileAtomic(filepath.Join(dir, "robots.txt"), []byte(rb))
+}
+
+func writeDefaultSitemap(dir, baseURL string, entries []SitemapEntry, written map[string]bool) error {
+	shards := ShardEntries(entries)
+	if len(shards) <= 1 {
+		sm, err := BuildSitemap(entries)
+		if err != nil {
+			return err
+		}
+		return writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(sm))
+	}
+	locs := make([]string, 0, len(shards))
+	for i, shard := range shards {
+		content, err := BuildSitemap(shard)
+		if err != nil {
+			return err
+		}
+		name := SitemapShardName(i + 1)
+		if err := writeFileAtomic(filepath.Join(dir, name), []byte(content)); err != nil {
+			return err
+		}
+		written[name] = true
+		locs = append(locs, JoinURL(baseURL, "/"+name))
+	}
+	index, err := BuildSitemapIndex(locs)
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(index))
+}
+
+func writeGroupedSitemaps(dir, baseURL string, groups []SitemapGroup, written map[string]bool) error {
+	seen := map[string]bool{}
+	locs := make([]string, 0, len(groups))
+	for _, group := range groups {
+		name := sanitizeSitemapGroupName(group.Name)
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		shards := ShardEntries(group.Entries)
+		if len(shards) == 0 {
+			continue
+		}
 		for i, shard := range shards {
 			content, err := BuildSitemap(shard)
 			if err != nil {
 				return err
 			}
-			name := SitemapShardName(i + 1)
-			if err := writeFileAtomic(filepath.Join(dir, name), []byte(content)); err != nil {
+			fileName := sitemapGroupFileName(name, i+1, len(shards))
+			if err := writeFileAtomic(filepath.Join(dir, fileName), []byte(content)); err != nil {
 				return err
 			}
-			written[name] = true
-			locs = append(locs, JoinURL(baseURL, "/"+name))
-		}
-		index, err := BuildSitemapIndex(locs)
-		if err != nil {
-			return err
-		}
-		if err := writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(index)); err != nil {
-			return err
-		}
-	} else {
-		sm, err := BuildSitemap(entries)
-		if err != nil {
-			return err
-		}
-		if err := writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(sm)); err != nil {
-			return err
+			written[fileName] = true
+			locs = append(locs, JoinURL(baseURL, "/"+fileName))
 		}
 	}
-
-	if err := pruneSitemapShards(dir, written); err != nil {
+	if len(locs) == 0 {
+		sm, err := BuildSitemap(nil)
+		if err != nil {
+			return err
+		}
+		return writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(sm))
+	}
+	index, err := BuildSitemapIndex(locs)
+	if err != nil {
 		return err
 	}
-	rb := BuildRobots(baseURL, "/"+SitemapFileName)
-	return writeFileAtomic(filepath.Join(dir, "robots.txt"), []byte(rb))
+	return writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(index))
+}
+
+func sitemapGroupFileName(name string, part, parts int) string {
+	if parts <= 1 {
+		return "sitemap-" + name + ".xml"
+	}
+	return "sitemap-" + name + "-" + strconv.Itoa(part) + ".xml"
+}
+
+func sanitizeSitemapGroupName(raw string) string {
+	raw = strings.ToLower(strings.TrimSpace(raw))
+	var b strings.Builder
+	for _, r := range raw {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+			b.WriteRune(r)
+		}
+	}
+	name := strings.Trim(b.String(), "-")
+	if name == "" || (name[0] < 'a' || name[0] > 'z') || len(name) > 24 {
+		return ""
+	}
+	return name
 }
 
 func normalizeEntries(entries []SitemapEntry) []SitemapEntry {
@@ -213,14 +301,14 @@ func BuildSitemapIndex(locs []string) (string, error) {
 	return xml.Header + string(body) + "\n", nil
 }
 
-func pruneSitemapShards(dir string, keep map[string]bool) error {
+func pruneSitemapFiles(dir string, keep map[string]bool) error {
 	names, err := filepath.Glob(filepath.Join(dir, "sitemap-*.xml"))
 	if err != nil {
 		return err
 	}
 	for _, path := range names {
 		name := filepath.Base(path)
-		if keep[name] || !isSitemapShardName(name) {
+		if keep[name] {
 			continue
 		}
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
