@@ -2,6 +2,7 @@
     · 页头一行：标题 + 右侧主行动；筛选与列表同卡；行内表单放表格外。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("permTitle", "权限资源") }}{{end}}
@@ -15,27 +16,19 @@
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/permission/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["permission.delete"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.permissions.list.heading", "权限资源列表（共") }} {{.Total}}{{ t("admin.permissions.list.headingClose", "）") }}</h1>
-            </div>
-        </div>
-        <div class="page-actions">
-            {{if isset(.Buttons["permission.create"])}}<a class="btn btn-primary" href="/admin/permissions/new">＋ {{ t("admin.permissions.action.create", "新建权限点") }}</a>{{end}}
-        </div>
-    </header>
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/permissions">
+        <input type="text" name="code" value="{{.["FilterCode"]}}" placeholder="{{ t("admin.permissions.ph.code", "权限编码") }}" aria-label="{{ t("admin.permissions.ph.code", "权限编码") }}" class="form-input">
+        <input type="text" name="module" value="{{.["FilterModule"]}}" placeholder="{{ t("admin.permissions.ph.module", "所属模块") }}" aria-label="{{ t("admin.permissions.ph.module", "所属模块") }}" class="form-input">
+        <button type="submit" class="btn">{{ t("admin.permissions.action.filter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/permissions">{{ t("admin.permissions.action.reset", "重置") }}</a>
+    </form>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        {* 服务端筛选：GET 提交，条件进 SQL（与分页同源，翻页保留筛选）。 *}
-        <div class="filter-bar">
-            <form class="filter-row" method="get" action="/admin/permissions">
-                <input type="text" name="code" value="{{.["FilterCode"]}}" placeholder="{{ t("admin.permissions.ph.code", "权限编码") }}" aria-label="{{ t("admin.permissions.ph.code", "权限编码") }}" class="form-input">
-                <input type="text" name="module" value="{{.["FilterModule"]}}" placeholder="{{ t("admin.permissions.ph.module", "所属模块") }}" aria-label="{{ t("admin.permissions.ph.module", "所属模块") }}" class="form-input">
-                <button type="submit" class="btn">{{ t("admin.permissions.action.filter", "筛选") }}</button>
-                <a class="btn btn-ghost" href="/admin/permissions">{{ t("admin.permissions.action.reset", "重置") }}</a>
-            </form>
-        </div>
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.permissions.list.heading", "权限资源列表（共"), .Total, t("admin.permissions.list.headingClose", "）")))}}
+        {{if isset(.Buttons["permission.create"])}}<a class="btn btn-sm btn-primary" href="/admin/permissions/new">＋ {{ t("admin.permissions.action.create", "新建权限点") }}</a>{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
@@ -90,7 +83,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, p := .Rows}}

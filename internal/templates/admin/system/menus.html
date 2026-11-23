@@ -3,6 +3,7 @@
 {* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("MsgMenusTitle", "菜单管理") }}{{end}}
@@ -15,38 +16,27 @@
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/menu/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["menu.delete"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.menus.heading", "菜单管理") }}{{ t("admin.menus.count_prefix", "（共 ") }}{{if isset(.Total)}}{{.Total}}{{else}}{{len(.Rows)}}{{end}}{{ t("admin.menus.count_suffix", "）") }}</h1>
-            </div>
-        </div>
-        <div class="page-actions">
-            {{if isset(.Buttons["menu.create"])}}<a class="btn btn-primary" href="/admin/menus/new">＋ {{t("admin.menus.create", "新建菜单")}}</a>{{end}}
-        </div>
-    </header>
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/menus">
+        <input type="text" name="keyword" value="{{if isset(.FilterKeyword)}}{{.FilterKeyword}}{{end}}" placeholder="{{ t("admin.menus.filter_placeholder", "筛选：标题 / 路径 / 备注 / 权限点…") }}" aria-label="{{ t("admin.menus.filter_placeholder", "筛选：标题 / 路径 / 备注 / 权限点…") }}" class="form-input filter-search">
+        <button type="submit" class="btn">{{t("admin.admins.action.filter", "筛选")}}</button>
+        <a class="btn btn-ghost" href="/admin/menus">{{t("admin.common.action.reset", "重置")}}</a>
+        {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
+           有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
+           type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}
+        {{if len(.Rows) > 0}}
+        <span class="filter-actions">
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("admin.menus.tree.expandAll", "展开全部")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("admin.menus.tree.collapseAll", "折叠全部")}}</button>
+        </span>
+        {{end}}
+    </form>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        {* 筛选进入 SQL，分页链接保留关键词；重置回全量第一页。
-           关键词四个面（标题 / 路径 / 备注 / 权限码）由后端判定 —— 页面上不做第二套前端匹配：
-           权限码匹配需要 join 权限表，前端拿不到那份数据，两套规则的差异会表现为
-           「页面上搜不到、但库里明明有」。 *}
-        <div class="filter-bar">
-            <form class="filter-row" method="get" action="/admin/menus">
-                <input type="text" name="keyword" value="{{if isset(.FilterKeyword)}}{{.FilterKeyword}}{{end}}" placeholder="{{ t("admin.menus.filter_placeholder", "筛选：标题 / 路径 / 备注 / 权限点…") }}" aria-label="{{ t("admin.menus.filter_placeholder", "筛选：标题 / 路径 / 备注 / 权限点…") }}" class="form-input filter-search">
-                <button type="submit" class="btn">{{t("admin.admins.action.filter", "筛选")}}</button>
-                <a class="btn btn-ghost" href="/admin/menus">{{t("admin.common.action.reset", "重置")}}</a>
-                {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
-                   有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
-                   type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}
-                {{if len(.Rows) > 0}}
-                <span class="filter-actions">
-                    <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("admin.menus.tree.expandAll", "展开全部")}}</button>
-                    <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("admin.menus.tree.collapseAll", "折叠全部")}}</button>
-                </span>
-                {{end}}
-            </form>
-        </div>
+    {{yield listCardOpen(title=sprintf("%s%s%s%s", t("admin.menus.heading", "菜单管理"), t("admin.menus.count_prefix", "（共 "), (isset(.Total) ? .Total : len(.Rows)), t("admin.menus.count_suffix", "）")))}}
+        {{if isset(.Buttons["menu.create"])}}<a class="btn btn-sm btn-primary" href="/admin/menus/new">＋ {{t("admin.menus.create", "新建菜单")}}</a>{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1）。
@@ -120,7 +110,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}

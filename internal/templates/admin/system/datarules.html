@@ -2,6 +2,7 @@
    新建走 /admin/datarules/new，编辑与规则配置都在 /admin/datarules/edit?id=。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("dataruleTitle", "数据权限") }}{{end}}
@@ -15,26 +16,18 @@
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/datarule/delete（页面侧不新增权限点）。 *}
 {{canDelete := isset(.Buttons["datarule.delete"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.datarules.list.heading", "数据权限规则（共") }} {{.Total}}{{ t("admin.datarules.list.headingClose", "）") }}</h1>
-            </div>
-        </div>
-        <div class="page-actions">
-            {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>{{end}}
-        </div>
-    </header>
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/datarules">
+        <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("admin.datarules.ph.domain", "数据域") }}" aria-label="{{ t("admin.datarules.ph.domain", "数据域") }}" class="form-input filter-search">
+        <button type="submit" class="btn">{{ t("admin.datarules.action.filter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/datarules">{{ t("admin.datarules.action.reset", "重置") }}</a>
+    </form>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        {* 服务端筛选：GET 提交，条件进 SQL（与分页同源）。 *}
-        <div class="filter-bar">
-            <form class="filter-row" method="get" action="/admin/datarules">
-                <input type="text" name="domain" value="{{.["FilterDomain"]}}" placeholder="{{ t("admin.datarules.ph.domain", "数据域") }}" aria-label="{{ t("admin.datarules.ph.domain", "数据域") }}" class="form-input filter-search">
-                <button type="submit" class="btn">{{ t("admin.datarules.action.filter", "筛选") }}</button>
-                <a class="btn btn-ghost" href="/admin/datarules">{{ t("admin.datarules.action.reset", "重置") }}</a>
-            </form>
-        </div>
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.datarules.list.heading", "数据权限规则（共"), .Total, t("admin.datarules.list.headingClose", "）")))}}
+        {{if isset(.Buttons["datarule.create"])}}<a class="btn btn-sm btn-primary" href="/admin/datarules/new">＋ {{ t("admin.datarules.action.create_short", "新建规则") }}</a>{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
@@ -88,7 +81,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}

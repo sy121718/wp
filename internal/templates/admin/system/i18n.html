@@ -9,6 +9,7 @@
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件用 || 而不是 or。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把词条 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("admin.i18n.title", "文案词条") }}{{end}}
@@ -27,24 +28,8 @@
 {{if catFilter != ""}}{{hasFilter = true}}{{end}}
 {{canCreate := canManage}}
 <div class="stack">
-    {* 页头：标题 + 领域说明；新建入口在这里，不再自占一张卡。 *}
-    <header class="page-head">
-        <div class="page-head-main">
-            <div class="page-title-row">
-                <h1>{{ t("admin.i18n.title", "文案词条") }}</h1>
-                            </div>
-        </div>
-        {{if canCreate}}
-        <div class="page-actions">
-            <a class="btn btn-primary" href="/admin/i18n/new">{{ t("admin.common.action.create", "新建") }}</a>
-        </div>
-        {{end}}
-    </header>
-
-    {* 主区：筛选工具行 + 列表，同一张卡。 *}
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form method="get" action="/admin/i18n" class="filter-row">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/i18n" class="filter-fields">
                 <input type="text" class="form-input filter-search" name="keyword" value="{{.Keyword}}" placeholder="{{ t("admin.i18n.ph.keyword", "key 或内容关键词") }}" autocomplete="off" aria-label="{{ t("admin.i18n.ph.keyword", "key 或内容关键词") }}">
                 <select name="lang" class="form-select" aria-label="{{ t("admin.i18n.label.lang", "语言") }}">
                     <option value="">{{ t("admin.i18n.option.all_langs", "全部语言") }}</option>
@@ -64,7 +49,12 @@
                 <button type="submit" class="btn">{{ t("admin.i18n.action.filter", "筛选") }}</button>
                 {{if hasFilter}}<a class="btn btn-ghost" href="/admin/i18n">{{ t("admin.common.action.reset", "重置") }}</a>{{end}}
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("admin.i18n.title", "文案词条"))}}
+        {{if canCreate}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("admin.common.action.create", "新建") }}</a>{{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（本表勾选列无条件渲染，colspan 固定 7）。
@@ -146,7 +136,7 @@
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 
 </div>
 {{end}}

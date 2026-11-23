@@ -2,6 +2,7 @@
    新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
@@ -9,26 +10,21 @@
 {{canDelete := isset(.Buttons["admin.delete"])}}
 {{canCreate := isset(.Buttons["admin.create"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", sprintf("%s %s%s", t("admin.admins.list.heading", "管理员列表（共"), .Total, t("admin.admins.list.headingClose", "）")))}}
-        </div>
-        <div class="page-actions">
-            {{if canCreate}}
-            <a class="btn btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
-            {{end}}
-        </div>
-    </header>
+    {{yield listFilterOpen()}}
+    <form class="filter-fields" method="get" action="/admin/administrators">
+        <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admin.admins.ph.name", "姓名") }}" aria-label="{{ t("admin.admins.ph.name", "姓名") }}" class="form-input">
+        <input type="text" name="email" value="{{.["FilterEmail"]}}" placeholder="{{ t("admin.admins.ph.email", "邮箱") }}" aria-label="{{ t("admin.admins.ph.email", "邮箱") }}" class="form-input">
+        <button type="submit" class="btn">{{ t("admin.admins.action.filter", "筛选") }}</button>
+        <a class="btn btn-ghost" href="/admin/administrators">{{ t("admin.admins.action.reset", "重置") }}</a>
+    </form>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form class="filter-row" method="get" action="/admin/administrators">
-                <input type="text" name="name" value="{{.["FilterName"]}}" placeholder="{{ t("admin.admins.ph.name", "姓名") }}" aria-label="{{ t("admin.admins.ph.name", "姓名") }}" class="form-input">
-                <input type="text" name="email" value="{{.["FilterEmail"]}}" placeholder="{{ t("admin.admins.ph.email", "邮箱") }}" aria-label="{{ t("admin.admins.ph.email", "邮箱") }}" class="form-input">
-                <button type="submit" class="btn">{{ t("admin.admins.action.filter", "筛选") }}</button>
-                <a class="btn btn-ghost" href="/admin/administrators">{{ t("admin.admins.action.reset", "重置") }}</a>
-            </form>
-        </div>
+    {{yield listCardOpen(title=sprintf("%s %s%s", t("admin.admins.list.heading", "管理员列表（共"), .Total, t("admin.admins.list.headingClose", "）")))}}
+        {{if canCreate}}
+        <a class="btn btn-sm btn-primary" href="/admin/administrators/new">＋ {{ t("admin.admins.action.create", "新建管理员") }}</a>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         <form method="post" action="/admin/administrators/bulk-delete">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -83,7 +79,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {{range _, a := .Rows}}
     {{if canDelete}}

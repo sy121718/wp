@@ -376,8 +376,8 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"文案词条", "page-head",
-		"filter-bar", "table-scroll", "data-table",
+		"文案词条", "list-card-head", "filter-card",
+		"table-scroll", "data-table",
 		"site.component.gallery.prev", "Previous",
 		`hx-post="/api/i18n/save"`, `data-write="bulk"`,
 		"data-write-reload", "data-write-status", "data-write-result", `name="action" value="bulkDelete"`,
