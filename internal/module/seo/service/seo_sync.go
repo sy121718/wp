@@ -12,6 +12,7 @@ import (
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 )
 
 const (
@@ -47,6 +48,17 @@ func (s *Service) SyncProject(ctx context.Context, projectID string, days int) e
 		return seoenums.Err(seoenums.ErrProjectBad)
 	}
 	days = clampSyncDays(days)
+	bindings, err := s.Bindings(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	props := map[string]string{}
+	for _, row := range bindings {
+		props[row.Provider] = strings.TrimSpace(row.Property)
+	}
+	if props[seoenums.ProviderGSC] == "" && props[seoenums.ProviderGA4] == "" {
+		return nil
+	}
 	conn, err := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
 	if err != nil {
 		return err
@@ -65,14 +77,6 @@ func (s *Service) SyncProject(ctx context.Context, projectID string, days int) e
 	if err != nil {
 		return err
 	}
-	bindings, err := s.Bindings(ctx, projectID)
-	if err != nil {
-		return err
-	}
-	props := map[string]string{}
-	for _, row := range bindings {
-		props[row.Provider] = strings.TrimSpace(row.Property)
-	}
 	start, end := s.googleReportRange(days)
 	var firstErr error
 	if props[seoenums.ProviderGSC] != "" {
@@ -86,6 +90,20 @@ func (s *Service) SyncProject(ctx context.Context, projectID string, days int) e
 		}
 	}
 	return firstErr
+}
+
+// SyncAll 遍历工程列表，逐个同步已绑定工程；单个失败不阻塞其它工程。
+func (s *Service) SyncAll(ctx context.Context, days int) {
+	projects, err := s.ProjectOptions(ctx)
+	if err != nil {
+		logger.Scene("seo").Error(err, "读取工程列表失败，跳过本轮流量同步")
+		return
+	}
+	for _, project := range projects {
+		if err := s.SyncProject(ctx, project.ID, days); err != nil {
+			logger.Scene("seo").With("project", project.ID).Error(err, "流量同步失败")
+		}
+	}
 }
 
 func (s *Service) syncGSC(ctx context.Context, token, projectID, property string, start, end time.Time) (bool, error) {
@@ -105,7 +123,7 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 
 	partial := false
 	for _, detail := range []struct{ kind, dimension string }{
-		{"query", "query"}, {"page", "page"},
+		{"query", "query"}, {"page", "page"}, {"country", "country"}, {"device", "device"},
 	} {
 		resp, raw, err := s.gscFetch(ctx, token, property, detail.dimension, start, end, 100)
 		if err != nil {

@@ -111,10 +111,22 @@ type TrafficTopRow struct {
 	Position    float64
 }
 
-// TrafficTopResp 是查询/页面排行区块数据。
+// TrafficTopResp 是查询/页面/国家/设备排行区块数据。
 type TrafficTopResp struct {
 	Kind string
 	Rows []TrafficTopRow
+}
+
+// TrafficLandingRow 是落地页排行的一行。
+type TrafficLandingRow struct {
+	Key      string
+	Sessions float64
+	Users    float64
+}
+
+// TrafficLandingResp 是落地页排行区块数据。
+type TrafficLandingResp struct {
+	Rows []TrafficLandingRow
 }
 
 // TrafficBindingsFacts 是站点设置里「流量绑定」片段的数据事实。

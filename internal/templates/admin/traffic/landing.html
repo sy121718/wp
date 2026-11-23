@@ -1,0 +1,23 @@
+<h2>{{t("trfTopL", "热门落地页")}}</h2>
+{{if .Rows}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("trfTopL", "热门落地页")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("trfKey", "查询/页面")}}</th>
+            <th>{{t("trfSessions", "会话")}}</th>
+            <th>{{t("trfUsers", "日均用户")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, r := .Rows}}
+            <tr>
+                <td>{{r.Key}}</td>
+                <td>{{sprintf("%.0f", r.Sessions)}}</td>
+                <td>{{sprintf("%.0f", r.Users)}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<p class="form-hint">{{t("trfEmpty", "暂无数据")}}</p>
+{{end}}

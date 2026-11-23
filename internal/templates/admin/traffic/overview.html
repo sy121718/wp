@@ -58,5 +58,10 @@
              hx-trigger="load" hx-target="this" hx-swap="innerHTML">
         <p class="form-hint">…</p>
     </section>
+
+    <section class="card card-body" hx-get="/admin/traffic/landing?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
 </div>
 {{end}}

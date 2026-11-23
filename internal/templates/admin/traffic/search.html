@@ -1,0 +1,48 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("trfSearch", "搜索表现")}}{{end}}
+{{block topbarTitle()}}{{t("trfSearch", "搜索表现")}}{{end}}
+{{block body()}}
+{{sel := .Selected}}
+{{days := .Days}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("trfSearch", "搜索表现")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/traffic/search">
+                <label class="sr-only" for="search-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="search-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <label class="sr-only" for="search-days">{{t("trfDays", "天数")}}</label>
+                <select class="form-select" id="search-days" name="days">
+                    <option value="7"{{if days == 7}} selected{{end}}>{{t("trfDays7", "近 7 天")}}</option>
+                    <option value="28"{{if days == 28}} selected{{end}}>{{t("trfDays28", "近 28 天")}}</option>
+                    <option value="90"{{if days == 90}} selected{{end}}>{{t("trfDays90", "近 90 天")}}</option>
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    <section class="card card-body" hx-get="/admin/traffic/search/queries?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+    <section class="card card-body" hx-get="/admin/traffic/search/pages?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+    <section class="card card-body" hx-get="/admin/traffic/search/countries?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+    <section class="card card-body" hx-get="/admin/traffic/search/devices?project={{sel}}&days={{days}}"
+             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+        <p class="form-hint">…</p>
+    </section>
+</div>
+{{end}}

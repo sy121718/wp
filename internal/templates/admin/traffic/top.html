@@ -1,6 +1,6 @@
-<h2>{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else}}{{t("trfTopP", "热门页面")}}{{end}}</h2>
+<h2>{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}</h2>
 {{if .Rows}}
-<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else}}{{t("trfTopP", "热门页面")}}{{end}}">
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{if .Kind == "query"}}{{t("trfTopQ", "热门查询")}}{{else if .Kind == "page"}}{{t("trfTopP", "热门页面")}}{{else if .Kind == "country"}}{{t("trfTopC", "热门国家")}}{{else}}{{t("trfTopD", "热门设备")}}{{end}}">
     <table class="data-table">
         <thead><tr>
             <th>{{t("trfKey", "查询/页面")}}</th>

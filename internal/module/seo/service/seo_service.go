@@ -50,6 +50,48 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 	}
 }
 
+// ServiceOptions 覆盖提供方端点与 HTTP 客户端，供测试或自建代理使用。
+type ServiceOptions struct {
+	HTTPClient   *http.Client
+	AuthURL      string
+	TokenURL     string
+	GSCSitesURL  string
+	GSCSearchURL string
+	GA4AdminURL  string
+	GA4ReportURL string
+	Now          func() time.Time
+}
+
+// NewServiceWithOptions 在默认构造上覆盖端点/客户端/时钟。
+func NewServiceWithOptions(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectService, opts ServiceOptions) *Service {
+	s := NewService(db, cipherSecret, projects)
+	if opts.HTTPClient != nil {
+		s.httpClient = opts.HTTPClient
+	}
+	if opts.AuthURL != "" {
+		s.authURL = opts.AuthURL
+	}
+	if opts.TokenURL != "" {
+		s.tokenURL = opts.TokenURL
+	}
+	if opts.GSCSitesURL != "" {
+		s.gscSitesURL = opts.GSCSitesURL
+	}
+	if opts.GSCSearchURL != "" {
+		s.gscSearchURL = opts.GSCSearchURL
+	}
+	if opts.GA4AdminURL != "" {
+		s.ga4AdminURL = opts.GA4AdminURL
+	}
+	if opts.GA4ReportURL != "" {
+		s.ga4ReportURL = opts.GA4ReportURL
+	}
+	if opts.Now != nil {
+		s.now = opts.Now
+	}
+	return s
+}
+
 type dataForSEOSecret struct {
 	Password string `json:"api_password"`
 }

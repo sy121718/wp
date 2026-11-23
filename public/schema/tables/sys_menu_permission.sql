@@ -260,4 +260,7 @@ INSERT INTO public.sys_menu_permission VALUES
 INSERT INTO public.sys_menu_permission VALUES
 	(236, 246, 'analytics:view', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 236, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(237, 247, 'analytics:view', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 237, true);

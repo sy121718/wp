@@ -14179,4 +14179,14 @@ INSERT INTO public.sys_i18n VALUES
 	(14551, 'trfKey', 'zh-CN', '查询/页面', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html'),
 	(14552, 'trfKey', 'en-US', 'Query / page', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14552, true);
+INSERT INTO public.sys_i18n VALUES
+	(14553, 'trfSearch', 'zh-CN', '搜索表现', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/search.html'),
+	(14554, 'trfSearch', 'en-US', 'Search performance', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/search.html'),
+	(14555, 'trfTopC', 'zh-CN', '热门国家', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html'),
+	(14556, 'trfTopC', 'en-US', 'Top countries', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html'),
+	(14557, 'trfTopD', 'zh-CN', '热门设备', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html'),
+	(14558, 'trfTopD', 'en-US', 'Top devices', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/top.html'),
+	(14559, 'trfTopL', 'zh-CN', '热门落地页', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/landing.html'),
+	(14560, 'trfTopL', 'en-US', 'Top landing pages', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/landing.html') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 14560, true);

@@ -6,7 +6,9 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
+	seotasks "go_wp/internal/module/seo/inbound/tasks"
 	seoservice "go_wp/internal/module/seo/service"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
@@ -37,6 +39,14 @@ func (m *SeoModule) Setup(p *platform.Platform) {
 	setupSeoRoutes(p.AdminPages, m.Service)
 }
 
+// Tasks 交出流量同步的后台循环。
+func (m *SeoModule) Tasks() []lifecycle.BackgroundTask {
+	if m == nil {
+		return nil
+	}
+	return seotasks.Tasks(m.Service)
+}
+
 // setupSeoRoutes 只由 Setup 调用；页面鉴权复用系统配置的读/写策略对象。
 func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	if pages == nil {
@@ -54,6 +64,17 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopQueries)
 	pages.GET("/traffic/top-pages", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopPages)
+	pages.GET("/traffic/landing", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.Landing)
+	pages.GET("/traffic/search", mw.PageAuthz("/api/analytics/summary"), traffic.SearchPage)
+	pages.GET("/traffic/search/queries", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopQueries)
+	pages.GET("/traffic/search/pages", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopPages)
+	pages.GET("/traffic/search/countries", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopCountries)
+	pages.GET("/traffic/search/devices", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopDevices)
 	pages.POST("/traffic/sync", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync)
 

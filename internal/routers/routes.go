@@ -440,6 +440,7 @@ func (a *assembly) installModules() {
 	webhooksMod.RegisterTaskHandlers(db)
 	mailMod.RegisterTaskHandlers(db)
 	a.tasks = append(a.tasks, analyticsMod.Tasks()...)
+	a.tasks = append(a.tasks, seoMod.Tasks()...)
 	a.tasks = append(a.tasks, membershipMod.Tasks()...)
 	a.tasks = append(a.tasks, adminMod.Tasks()...)
 	a.tasks = append(a.tasks, buildsMod.Tasks()...)

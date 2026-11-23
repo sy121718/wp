@@ -8,6 +8,7 @@ import (
 
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
+	json "go_wp/pkg/jsonx"
 )
 
 // ProjectOptions 返回工程下拉项。
@@ -128,7 +129,9 @@ func (s *Service) TrafficTop(ctx context.Context, projectID, kind string, limit 
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	kind = strings.TrimSpace(kind)
-	if kind != "query" && kind != "page" {
+	switch kind {
+	case "query", "page", "country", "device":
+	default:
 		return nil, seoenums.Err(seoenums.ErrProviderInvalid)
 	}
 	if limit <= 0 || limit > 100 {
@@ -148,11 +151,15 @@ func (s *Service) TrafficTop(ctx context.Context, projectID, kind string, limit 
 	out := make([]seodto.TrafficTopRow, 0, len(rows))
 	for _, row := range rows {
 		key := ""
-		if row.Query != nil {
-			key = *row.Query
-		}
-		if row.Page != nil {
-			key = *row.Page
+		switch kind {
+		case "query":
+			key = valueOfString(row.Query)
+		case "page":
+			key = valueOfString(row.Page)
+		case "country":
+			key = valueOfString(row.Country)
+		case "device":
+			key = valueOfString(row.Device)
 		}
 		if key == "" {
 			continue
@@ -191,9 +198,58 @@ func (s *Service) dailySeries(ctx context.Context, projectID string, days int) (
 	return series, start, end, nil
 }
 
+func valueOfString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
 func valueOf(value *float64) float64 {
 	if value == nil {
 		return 0
 	}
 	return *value
+}
+
+// TrafficLanding 返回最新 GA4 落地页批次的前 N 行。
+func (s *Service) TrafficLanding(ctx context.Context, projectID string, limit int) ([]seodto.TrafficLandingRow, error) {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil, seoenums.Err(seoenums.ErrProjectBad)
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 10
+	}
+	collection, err := s.m.LatestCollection(ctx, projectID, seoenums.ProviderGA4, "landing")
+	if err != nil {
+		return nil, err
+	}
+	if collection == nil {
+		return nil, nil
+	}
+	rows, err := s.m.GA4Rows(ctx, projectID, collection.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]seodto.TrafficLandingRow, 0, len(rows))
+	for _, row := range rows {
+		key := ""
+		var dims map[string]string
+		if err := json.Unmarshal(row.Dimensions, &dims); err == nil {
+			key = dims["landingPage"]
+		}
+		if key == "" {
+			continue
+		}
+		var metrics map[string]float64
+		_ = json.Unmarshal(row.Metrics, &metrics)
+		out = append(out, seodto.TrafficLandingRow{
+			Key: key, Sessions: metrics["sessions"], Users: metrics["totalUsers"],
+		})
+	}
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
 }

@@ -64,6 +64,21 @@ func (h *TrafficHandle) Trend(c *gin.Context) {
 	view.RenderFragment(c, "admin/traffic/trend.html", &seodto.TrafficTrendResp{Points: points})
 }
 
+// SearchPage 渲染搜索表现页壳。
+func (h *TrafficHandle) SearchPage(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	data, err := h.svc.TrafficPage(c.Request.Context(), query.Project, query.Days)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderPage(c, "admin/traffic/search.html", data)
+}
+
 // TopQueries 渲染查询排行区块。
 func (h *TrafficHandle) TopQueries(c *gin.Context) {
 	h.renderTop(c, "query")
@@ -72,6 +87,31 @@ func (h *TrafficHandle) TopQueries(c *gin.Context) {
 // TopPages 渲染页面排行区块。
 func (h *TrafficHandle) TopPages(c *gin.Context) {
 	h.renderTop(c, "page")
+}
+
+// TopCountries 渲染国家排行区块。
+func (h *TrafficHandle) TopCountries(c *gin.Context) {
+	h.renderTop(c, "country")
+}
+
+// TopDevices 渲染设备排行区块。
+func (h *TrafficHandle) TopDevices(c *gin.Context) {
+	h.renderTop(c, "device")
+}
+
+// Landing 渲染 GA4 落地页排行区块。
+func (h *TrafficHandle) Landing(c *gin.Context) {
+	query, err := binding.ParseQuery[seodto.TrafficQuery](c)
+	if err != nil {
+		view.FailParam(c, "seo")
+		return
+	}
+	rows, err := h.svc.TrafficLanding(c.Request.Context(), query.Project, 10)
+	if err != nil {
+		view.FailScene(c, "seo", err)
+		return
+	}
+	view.RenderFragment(c, "admin/traffic/landing.html", &seodto.TrafficLandingResp{Rows: rows})
 }
 
 func (h *TrafficHandle) renderTop(c *gin.Context, kind string) {

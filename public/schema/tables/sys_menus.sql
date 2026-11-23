@@ -120,8 +120,8 @@ INSERT INTO public.sys_menus VALUES
 	(70, 'masterdata:change_list', '变更记录', 95, 2, '/admin/masterdata/changes', 'view.masterdata.changes', '', '', 1, 0, 0, 1, 12, NULL, 0, '2026-11-15 20:36:55.238929+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(89, 'order:list', '订单管理', 96, 2, '/admin/orders', 'view.order', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(90, 'order:coupon_list', '优惠码', 96, 2, '/admin/coupons', 'view.order.coupon', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.270502+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(91, 'analytics:view', '访问统计', 238, 2, '/admin/analytics', 'view.analytics', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.281225+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(93, 'page:redirect_view', '重定向管理', 238, 2, '/admin/page-redirects', 'view.page.redirects', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.520069+08', 0, '2026-11-21 00:00:00+00', NULL, NULL),
+	(91, 'analytics:view', '访问统计', 238, 2, '/admin/analytics', 'view.analytics', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.281225+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
+	(93, 'page:redirect_view', '重定向管理', 238, 2, '/admin/page-redirects', 'view.page.redirects', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.520069+08', 0, '2026-11-21 00:00:00+00', NULL, NULL),
 	(71, 'mail:account_list', '邮箱管理', 122, 2, '/admin/mail', 'view.mail', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.2406+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(99, 'admin:list', '管理员', 94, 2, '/admin/administrators', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(100, 'role:list', '角色管理', 94, 2, '/admin/roles', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
@@ -133,7 +133,7 @@ INSERT INTO public.sys_menus VALUES
 	(108, 'order:return_list', '退货入库', 96, 2, '/admin/returns', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(109, 'project:theme_list', '主题管理', 97, 2, '/admin/themes', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(110, 'project:detail', '站点设置', 97, 2, '/admin/settings', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
-	(111, 'seo:audit', 'SEO 控制台', 238, 2, '/admin/seo', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
+	(111, 'seo:audit', 'SEO 控制台', 238, 2, '/admin/seo', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(55, 'product:pricing_rules', '定价工具', 95, 2, '/admin/product-pricing', 'view.product.pricing', '', '', 0, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.212196+08', 0, '2026-11-15 20:36:55.599084+08', NULL, NULL),
 	(112, 'mail:campaign_list', '群发活动', 122, 2, '/admin/mail/campaigns', '', '', 'send', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
 	(58, 'inventory:warehouse_list', '库存概览', 2, 2, '/admin/inventory', 'view.inventory', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.218377+08', 0, '2026-11-15 20:36:56.217957+08', NULL, NULL),
@@ -315,4 +315,7 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(246, 'analytics:view', '总览', 238, 2, '/admin/traffic', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 246, true);
+INSERT INTO public.sys_menus VALUES
+	(247, 'analytics:view', '搜索表现', 238, 2, '/admin/traffic/search', '', '', 'search', 1, 0, 0, 1, 1, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 247, true);
