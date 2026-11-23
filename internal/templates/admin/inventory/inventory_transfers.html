@@ -9,6 +9,7 @@
 {{rows := .Rows}}
 {{filterStatus := .FilterStatus}}
 {{loadError := .["LoadError"]}}
+{{listTitle := t("admin.inventory.transfers.title", "调拨单")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("admin.inventory.transfers.listLead", "调拨单（"), len(rows), t("admin.inventory.list.titleTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -16,8 +17,7 @@
         <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <section class="card filter-card">
-        <div class="filter-bar">
+    {{yield listFilterOpen()}}
             <form method="get" action="/admin/inventory/transfers" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -38,13 +38,9 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/transfers?project={{selectedProject}}">{{t("admin.common.action.reset", "重置")}}</a>
                 </div>
             </form>
-        </div>
-    </section>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        <header class="card-header list-card-head">
-            <h2 class="card-title">{{if len(rows) > 0}}{{t("admin.inventory.transfers.listLead", "调拨单（")}}{{len(rows)}}{{t("admin.inventory.list.titleTail", "）")}}{{else}}{{t("admin.inventory.transfers.title", "调拨单")}}{{end}}</h2>
-            <div class="list-card-actions">
+    {{yield listCardOpen(title=listTitle)}}
                 <a class="btn btn-sm btn-primary" href="/admin/inventory/transfers/new?project={{selectedProject}}">＋ {{ t("admin.inventory.transfers.create", "发起调拨申请") }}</a>
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/transfers">
@@ -57,8 +53,7 @@
                 </form>
                 {{end}}
                 {{yield listCardTools()}}
-            </div>
-        </header>
+    {{yield listCardHeadClose()}}
 
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
@@ -119,7 +114,7 @@
         </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 </div>
 {{end}}

@@ -9,6 +9,7 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
+{{listTitle := sprintf("%s%s%s", t("admin.inventory.list.titleLead", "仓库列表（"), len(.Warehouses), t("admin.inventory.list.titleTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -17,10 +18,7 @@
     </section>
     {{else}}
 
-    <section class="card list-card">
-        <header class="card-header list-card-head">
-            <h2 class="card-title">{{ t("admin.inventory.list.titleLead", "仓库列表（") }}{{len(.Warehouses)}}{{ t("admin.inventory.list.titleTail", "）") }}</h2>
-            <div class="list-card-actions">
+    {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.warehouse_create"])}}
                 <a class="btn btn-sm btn-primary" href="/admin/inventory/warehouses/new?project={{selectedProject}}">＋ {{ t("admin.inventory.create.submit", "新建仓库") }}</a>
                 {{end}}
@@ -35,8 +33,7 @@
                 </form>
                 {{end}}
                 {{yield listCardTools()}}
-            </div>
-        </header>
+    {{yield listCardHeadClose()}}
         <form data-write method="post" action="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -118,7 +115,7 @@
         </form>
         {{end}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}
 {{end}}

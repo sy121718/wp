@@ -26,6 +26,7 @@
 {{filterReason := ""}}{{if isset(.FilterReason)}}{{filterReason = .FilterReason}}{{end}}
 {{filterTimeFrom := ""}}{{if isset(.FilterTimeFrom)}}{{filterTimeFrom = .FilterTimeFrom}}{{end}}
 {{filterTimeTo := ""}}{{if isset(.FilterTimeTo)}}{{filterTimeTo = .FilterTimeTo}}{{end}}
+{{listTitle := t("admin.inventory.movements.title", "库存流水")}}{{if len(rows) > 0}}{{listTitle = sprintf("%s%s%s", t("admin.inventory.movements.listLead", "库存流水（本页 "), len(rows), t("admin.inventory.list.titleTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -33,8 +34,7 @@
         <p class="page-sub">{{t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    <section class="card filter-card">
-        <div class="filter-bar">
+    {{yield listFilterOpen()}}
             <form method="get" action="/admin/inventory/movements" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -82,13 +82,9 @@
                     "resetHref", "/admin/inventory/movements?project=" + selectedProject,
                     "hint", "")}}
             </form>
-        </div>
-    </section>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        <header class="card-header list-card-head">
-            <h2 class="card-title">{{if len(rows) > 0}}{{t("admin.inventory.movements.listLead", "库存流水（本页 ")}}{{len(rows)}}{{t("admin.inventory.list.titleTail", "）")}}{{else}}{{t("admin.inventory.movements.title", "库存流水")}}{{end}}</h2>
-            <div class="list-card-actions">
+    {{yield listCardOpen(title=listTitle)}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
                     <label class="sr-only" for="mv-project">{{t("admin.inventory.field.project", "站点工程")}}</label>
@@ -100,8 +96,7 @@
                 </form>
                 {{end}}
                 {{yield listCardTools()}}
-            </div>
-        </header>
+    {{yield listCardHeadClose()}}
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
            （check-empty-state-table-head.sh 守）。空态落在 tbody 的整行里，colspan = 8 个实际列。 *}
@@ -163,7 +158,7 @@
         {* 分页条：基址带当前全部筛选维度（工程 / SKU / 仓 / 方向 / 原因 / 时间区间），
            翻页不丢条件 —— 丢了条件会让人以为「记录变多了」，实际是筛选被清掉。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 </div>
 {{end}}

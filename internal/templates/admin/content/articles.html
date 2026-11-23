@@ -1,9 +1,7 @@
 {* admin/articles.html — 文章管理列表（INF-1）：CMS 内容实体的后台入口 *}
-{* 版式遵循后台页壳与列表页标准骨架（评审规则 ~/.dsh/skills/admin-ui-logic §2.1/§2.2/§7）：
-     · 领域说明整段进页头 .help 悬浮，正文零说明文字；
-     · 主行动（新建文章）进页头 .page-actions，不再自占一张卡；
-     · 列表是 .list-card 内的标准表格，操作列放末列 .col-actions；
-     · 行内删除表单放表格外，按钮用 form="<id>" 关联（HTML 不允许 form 嵌套）。 *}
+{* 版式：筛选独立成筛选卡；列表卡头部放标题与主行动；
+    正文零说明文字，操作列放末列 .col-actions；
+    行内删除表单放表格外，按钮用 form="<id>" 关联（HTML 不允许 form 嵌套）。 *}
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；map 取值用 ["key"]； *}
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
@@ -30,7 +28,7 @@
     <p class="badge badge-warning" role="alert">{{ t("admin.article.list.lastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
     {{end}}
 
-    {* 有 stale 时**什么都不渲染**：清单在抽屉里，页头徽章就是入口 ——
+    {* 有 stale 时**什么都不渲染**：清单在抽屉里，列表卡头部徽章就是入口 ——
        再放一行占位会把刚让出来的首屏又占回去。这里只保留另外两档结论：
        「没有待重建」与「读不到」是两件事，都不能靠抽屉的空态表达。 *}
     {{if isset(.StaleImpact)}}

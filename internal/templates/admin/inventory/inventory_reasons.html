@@ -7,6 +7,7 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
+{{listTitle := t("admin.inventory.reasons.title", "变动原因字典")}}{{if len(.Reasons) > 0}}{{listTitle = sprintf("%s%s%s", t("admin.inventory.reasons.titleLead", "变动原因字典（"), len(.Reasons), t("admin.inventory.reasons.titleTail", "）"))}}{{end}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -15,10 +16,7 @@
     </section>
     {{else}}
 
-    <section class="card list-card">
-        <header class="card-header list-card-head">
-            <h2 class="card-title">{{if len(.Reasons) > 0}}{{ t("admin.inventory.reasons.titleLead", "变动原因字典（") }}{{len(.Reasons)}}{{ t("admin.inventory.reasons.titleTail", "）") }}{{else}}{{ t("admin.inventory.reasons.title", "变动原因字典") }}{{end}}</h2>
-            <div class="list-card-actions">
+    {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.reason_create"])}}
                 <a class="btn btn-sm btn-primary" href="/admin/inventory/reasons/new?project={{selectedProject}}">＋ {{ t("admin.inventory.reasons.create", "新建自定义原因") }}</a>
                 {{end}}
@@ -33,8 +31,7 @@
                 </form>
                 {{end}}
                 {{yield listCardTools()}}
-            </div>
-        </header>
+    {{yield listCardHeadClose()}}
         <form data-write method="post" action="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if isset(.Buttons["inventory.reason_update"])}}{{if len(.Reasons) > 0}}
@@ -92,7 +89,7 @@
         </form>
         {{end}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}
 {{end}}

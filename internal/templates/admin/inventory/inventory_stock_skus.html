@@ -11,6 +11,7 @@
 {{filterWarehouse := .FilterWarehouse}}
 {{filterKeyword := .FilterKeyword}}
 {{filterStatus := .FilterStatus}}
+{{listTitle := sprintf("%s%s%s", t("admin.inventory.stock_skus.listLead", "仓库 SKU（"), len(rows), t("admin.inventory.list.titleTail", "）"))}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -18,8 +19,7 @@
         <p class="page-sub">{{ t("admin.common.list.loadFailedTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
-    <section class="card filter-card">
-        <div class="filter-bar">
+    {{yield listFilterOpen()}}
             <form method="get" action="/admin/inventory/skus" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -50,13 +50,9 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/skus?project={{selectedProject}}">{{ t("admin.common.filter.reset", "重置") }}</a>
                 </div>
             </form>
-        </div>
-    </section>
+    {{yield listFilterClose()}}
 
-    <section class="card list-card">
-        <header class="card-header list-card-head">
-            <h2 class="card-title">{{ t("admin.inventory.stock_skus.listLead", "仓库 SKU（") }}{{len(rows)}}{{ t("admin.inventory.list.titleTail", "）") }}</h2>
-            <div class="list-card-actions">
+    {{yield listCardOpen(title=listTitle)}}
                 {{if isset(.Buttons["inventory.stock_create"])}}
                 <a class="btn btn-sm btn-primary" href="/admin/inventory/skus/new?project={{selectedProject}}">＋ {{ t("admin.inventory.stock_skus.create", "新建仓库 SKU") }}</a>
                 {{end}}
@@ -71,8 +67,7 @@
                 </form>
                 {{end}}
                 {{yield listCardTools()}}
-            </div>
-        </header>
+    {{yield listCardHeadClose()}}
 
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
@@ -160,7 +155,7 @@
         </form>
         {{end}}
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}
 {{end}}
