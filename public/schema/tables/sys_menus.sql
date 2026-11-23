@@ -141,7 +141,7 @@ INSERT INTO public.sys_menus VALUES
 	(66, 'inventory:purchase_list', '采购入库', 2, 2, '/admin/inventory/purchases', 'view.inventory.purchases', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.231493+08', 0, '2026-11-15 20:36:56.217957+08', NULL, NULL),
 	(115, NULL, '仪表盘', 0, 2, '/admin', '', '', 'layout-dashboard', 1, 0, 1, 1, 0, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, NULL),
 	(118, 'comment:list', '评论审核', 5, 2, '/admin/comments', 'view.comments', '', '', 1, 0, 0, 1, 30, NULL, 0, '2026-11-15 20:36:55.90286+08', 0, '2026-11-15 20:36:55.90286+08', NULL, 'admin.comment.menu'),
-	(119, 'sysconfig:get', '系统设置', 94, 2, '/admin/system', '', '', 'settings', 1, 0, 0, 1, 8, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-11-15 20:36:55.980196+08', NULL, NULL),
+	(119, 'sysconfig:get', '系统设置', 239, 2, '/admin/system', '', '', 'settings', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-11-15 20:36:55.980196+08', NULL, NULL),
 	(122, NULL, '营销', 0, 1, '', '', '', 'megaphone', 1, 0, 0, 1, 5, '营销模块一级目录：联系人 / 群发活动 / 邮件模板 / 自动化任务', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
 	(114, 'mail:automation_list', '自动化任务', 122, 2, '/admin/mail/automation', '', '', 'workflow', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
 	(123, 'mail:contact_list', '联系人', 122, 2, '/admin/mail/contacts', '', '', 'users', 1, 0, 0, 1, 1, '联系人名单：筛选 / 改状态 / 导入', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, NULL),
@@ -299,4 +299,7 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(238, NULL, '流量', 0, 1, '', '', '', 'chart-line', 1, 0, 0, 1, 7, '流量与搜索：GSC/GA4、访问统计、SEO 体检与重定向', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 238, true);
+INSERT INTO public.sys_menus VALUES
+	(239, NULL, '系统配置', 94, 1, '', '', '', 'sliders-horizontal', 1, 0, 0, 1, 8, '全局配置与外部服务连接（谷歌授权、DataForSEO 等）', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 239, true);
