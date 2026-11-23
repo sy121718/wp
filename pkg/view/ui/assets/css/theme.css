@@ -1455,21 +1455,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }
 
-/* 一页多列表：主列表展开，次级列表卡收进折叠区，默认只看主任务。 */
-.secondary-list-fold > summary {
-    padding: var(--ui-sp-md) var(--ui-sp-lg);
-    border: 0;
-    cursor: pointer;
-}
-.secondary-list-fold > summary .fold-title { font-size: 14px; font-weight: 600; }
-.secondary-list-fold > .fold-body { padding: 0; }
-.secondary-list-fold .list-card {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
-.secondary-list-fold .list-card > .card-header { padding-left: var(--ui-sp-lg); padding-right: var(--ui-sp-lg); }
-
 /* 手机筛选抽屉：手机首屏不占筛选高度，点列表标题行的「筛选」再打开。
    抽屉只装原筛选条（DOM 移动，不克隆），表单值与提交地址不变。 */
 button.list-filter-toggle { display: none; }

@@ -176,7 +176,7 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 	}
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage)
-	adminPages.POST("/my/profile/update", builtin.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate)
+	adminPages.POST("/my/profile/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate)
 
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
@@ -190,13 +190,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthzAs("/api/admin/edit", "POST"),
 		h.AdministratorsEditPage)
 
-	adminPages.POST("/administrators/create", builtin.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate)
+	adminPages.POST("/administrators/create", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate)
 
-	adminPages.POST("/administrators/update", builtin.CasbinMiddlewareForPath("/api/admin/edit"), h.AdministratorsUpdate)
+	adminPages.POST("/administrators/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/admin/edit"), h.AdministratorsUpdate)
 
-	adminPages.POST("/administrators/delete", builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsDelete)
+	adminPages.POST("/administrators/delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsDelete)
 
-	adminPages.POST("/administrators/bulk-delete", builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete)
+	adminPages.POST("/administrators/bulk-delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete)
 
 	adminPages.GET("/administrators/roles/drawer", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/admin/role/list"),
 		h.AdministratorRolesDrawer)
@@ -216,13 +216,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthzAs("/api/role/update", "POST"),
 		h.RolesEditPage)
 
-	adminPages.POST("/roles/create", builtin.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate)
+	adminPages.POST("/roles/create", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/role/create"), h.RolesCreate)
 
-	adminPages.POST("/roles/update", builtin.CasbinMiddlewareForPath("/api/role/update"), h.RolesUpdate)
+	adminPages.POST("/roles/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/role/update"), h.RolesUpdate)
 
-	adminPages.POST("/roles/delete", builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesDelete)
+	adminPages.POST("/roles/delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesDelete)
 
-	adminPages.POST("/roles/bulk-delete", builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete)
+	adminPages.POST("/roles/bulk-delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete)
 
 	adminPages.GET("/roles/permissions/drawer", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer)
@@ -239,13 +239,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthzAs("/api/menu/update", "POST"),
 		h.MenusEditPage)
 
-	adminPages.POST("/menus/create", builtin.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate)
+	adminPages.POST("/menus/create", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate)
 
 	adminPages.POST("/menus/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/menu/update"), h.MenusUpdate)
 
-	adminPages.POST("/menus/delete", builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusDelete)
+	adminPages.POST("/menus/delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusDelete)
 
-	adminPages.POST("/menus/bulk-delete", builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusBulkDelete)
+	adminPages.POST("/menus/bulk-delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusBulkDelete)
 
 	adminPages.GET("/permissions", mw.PageAuthz("/api/permission/list"),
 		h.PermissionsPage)
@@ -258,13 +258,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthzAs("/api/permission/update", "POST"),
 		h.PermissionsEditPage)
 
-	adminPages.POST("/permissions/create", builtin.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate)
+	adminPages.POST("/permissions/create", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate)
 
 	adminPages.POST("/permissions/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/permission/update"), h.PermissionsUpdate)
 
-	adminPages.POST("/permissions/delete", builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsDelete)
+	adminPages.POST("/permissions/delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsDelete)
 
-	adminPages.POST("/permissions/bulk-delete", builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete)
+	adminPages.POST("/permissions/bulk-delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete)
 
 	adminPages.GET("/datarules",
 		mw.PageAuthz("/api/datarule/list"),
@@ -278,13 +278,13 @@ func setupAdminPages(adminPages *gin.RouterGroup, h *Handle) {
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
 		h.DatarulesEditPage)
 
-	adminPages.POST("/datarules/create", builtin.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate)
+	adminPages.POST("/datarules/create", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/datarule/create"), h.DatarulesCreate)
 
-	adminPages.POST("/datarules/update", builtin.CasbinMiddlewareForPath("/api/datarule/update"), h.DatarulesUpdate)
+	adminPages.POST("/datarules/update", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/datarule/update"), h.DatarulesUpdate)
 
-	adminPages.POST("/datarules/delete", builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesDelete)
+	adminPages.POST("/datarules/delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesDelete)
 
-	adminPages.POST("/datarules/bulk-delete", builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesBulkDelete)
+	adminPages.POST("/datarules/bulk-delete", view.HTMLFragment, builtin.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesBulkDelete)
 
 	// 语言切换只改语言 cookie 并回到原页：它不读业务数据，但仍是后台入口，
 	// 鉴权对象取后台管理员的列表操作（浏览器只需已登录后台）。
