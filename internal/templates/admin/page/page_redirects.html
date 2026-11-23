@@ -2,6 +2,7 @@
    页面入口 /admin/page-redirects；新建走独立页 /admin/page-redirects/new，删除由基座统一确认。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
 {{block topbarTitle()}}{{t("admin.redirect.title", "重定向管理")}}{{end}}
 {{block body()}}
@@ -13,27 +14,6 @@
 {{projects := .Projects}}
 {{items := .Items}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.redirect.title", "重定向管理"))}}
-        </div>
-        <div class="page-actions">
-            {{if len(projects) > 1}}
-            <form class="page-context" method="get" action="/admin/page-redirects">
-                <label class="sr-only" for="project-select">{{t("admin.redirect.label.project", "站点")}}</label>
-                <select class="form-select" id="project-select" name="project" onchange="this.form.submit()">
-                    {{range _, p := projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if selectedProject != ""}}
-            <a class="btn btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
-            {{end}}
-            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.redirect.back", "返回后台")}}</a>
-        </div>
-    </header>
 
     {{if errKey != ""}}
     <p class="badge badge-danger" role="alert">{{t(errKey, "操作未完成")}}</p>
@@ -43,10 +23,22 @@
     {{end}}
 
     {{if selectedProject != ""}}
-    <section class="card list-card">
-        <div class="list-toolbar">
-            <strong>{{t("admin.redirect.list.title", "当前重定向")}}</strong>
-            <span class="toolbar-spacer"></span>
+    {{yield listCardOpen(title=t("admin.redirect.list.title", "当前重定向"))}}
+        {{if len(projects) > 1}}
+        <form class="page-context" method="get" action="/admin/page-redirects">
+            <label class="sr-only" for="project-select">{{t("admin.redirect.label.project", "站点")}}</label>
+            <select class="form-select" id="project-select" name="project" onchange="this.form.submit()">
+                {{range _, p := projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        <a class="btn btn-sm btn-primary" href="/admin/page-redirects/new?project={{selectedProject}}">＋ {{t("admin.redirect.create.submit", "新增重定向")}}</a>
+        <a class="btn btn-sm btn-ghost" href="/admin/pages">{{t("admin.redirect.back", "返回后台")}}</a>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
+        <div class="card-body action-row">
             <span class="badge badge-mute">{{t("admin.redirect.stat.total", "重定向")}} {{.Total}}</span>
             <span class="badge badge-mute">{{t("admin.redirect.stat.effective", "已生效")}} {{.EffectiveCount}}</span>
             {{tone := "mute"}}{{if .MultiHopCount > 0}}{{tone = "warn"}}{{end}}
@@ -169,7 +161,7 @@
                 <a class="btn btn-primary" href="/admin/pages">{{t("admin.redirect.pick_project.action", "去页面管理建工程")}}</a>
             </div>
         </div>
-    </section>
+    {{yield listCardClose()}}
     {{end}}
 </div>
 {{end}}

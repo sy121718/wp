@@ -3,6 +3,7 @@
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
 {{block topbarTitle()}}{{t("admin.pages.list_heading", "页面列表")}}{{end}}
 {{block body()}}
@@ -14,24 +15,9 @@
 {{canReadInbox := isset(.Buttons["formInbox"])}}
 {{selectedProject := .["SelectedProject"]}}
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
+{{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
 {{stale := .["StaleOverview"]}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.pages.list_heading", "页面列表"))}}
-        </div>
-        <div class="page-actions">
-            {{if canCreateProject}}
-            <a class="btn" href="/admin/projects/new">{{t("admin.pages.create_project_heading", "新建站点工程")}}</a>
-            {{end}}
-            {{if len(.Projects) > 0}}
-            {{if canCreatePage}}
-            <a class="btn btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>
-            {{end}}
-            <a class="btn btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{t("admin.pages.action.translation_misses", "缺译报告")}}</a>
-            {{end}}
-        </div>
-    </header>
 
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
     <p class="badge badge-warning" role="alert">{{t("admin.pages.last_error", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
@@ -53,10 +39,8 @@
     </p>
     {{end}}{{end}}{{end}}
 
-    <section class="card list-card">
-        {{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
         {{if len(.Projects) > 1 || langFilter}}
-        <div class="filter-bar">
+        {{yield listFilterOpen()}}
             <form class="filter-fields" method="get" action="/admin/pages">
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
@@ -94,12 +78,21 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{selectedProject}}">{{t("admin.pages.filter_reset", "重置")}}</a>
                 </div>
             </form>
-        </div>
+        {{yield listFilterClose()}}
         {{end}}
 
-        <div class="list-toolbar">
-            <strong>{{t("admin.pages.list_heading", "页面列表")}}</strong>
-        </div>
+        {{yield listCardOpen(title=t("admin.pages.list_heading", "页面列表"))}}
+            {{if canCreateProject}}
+            <a class="btn btn-sm" href="/admin/projects/new">{{t("admin.pages.create_project_heading", "新建站点工程")}}</a>
+            {{end}}
+            {{if len(.Projects) > 0}}
+            {{if canCreatePage}}
+            <a class="btn btn-sm btn-primary" href="/admin/pages/new?project={{selectedProject}}">＋ {{t("admin.pages.create_page_heading", "新建页面")}}</a>
+            {{end}}
+            <a class="btn btn-sm btn-ghost" href="/admin/page-translation-misses?project={{selectedProject}}">{{t("admin.pages.action.translation_misses", "缺译报告")}}</a>
+            {{end}}
+            {{yield listCardTools()}}
+        {{yield listCardHeadClose()}}
         <form method="post" action="/admin/pages/bulk-delete?project={{selectedProject}}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             {{if canDelete}}
@@ -178,7 +171,7 @@
             </table>
         </div>
         </form>
-    </section>
+    {{yield listCardClose()}}
 
     {{range _, p := .Pages}}
     {{if canDelete}}

@@ -2,25 +2,17 @@
    口径：语言可用、但页面内容还没译 —— 逐条处理（补译文，或把这一页从该语言撤下）。
    缺失数只给条数、不给百分比：misses 是渲染期取词未命中次数，candidates 是去重后的字段数。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
 {{block topbarTitle()}}{{t("admin.page.translation_misses.title", "内容缺译报告")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.page.translation_misses.title", "内容缺译报告"))}}
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages?project={{projectID}}">{{t("admin.page.translation_misses.back", "返回页面列表")}}</a>
-        </div>
-    </header>
-
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
 
     {{if len(.Projects) > 0}}
-    <div class="filter-bar">
+    {{yield listFilterOpen()}}
         <form class="filter-fields" method="get" action="/admin/page-translation-misses">
             <div class="filter-field">
                 <label for="miss-project">{{t("admin.page.translation_misses.filter_project", "站点工程")}}</label>
@@ -34,11 +26,13 @@
                 <button type="submit" class="btn btn-sm btn-primary">{{t("admin.page.translation_misses.filter_submit", "查询")}}</button>
             </div>
         </form>
-    </div>
+    {{yield listFilterClose()}}
     {{end}}
 
-    <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("admin.page.translation_misses.title", "内容缺译报告")}}</strong></div>
+    {{yield listCardOpen(title=t("admin.page.translation_misses.title", "内容缺译报告"))}}
+        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{projectID}}">{{t("admin.page.translation_misses.back", "返回页面列表")}}</a>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll">
             <table class="data-table">
                 <thead>
@@ -74,6 +68,6 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

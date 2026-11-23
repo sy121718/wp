@@ -53,7 +53,8 @@ func TestMigratedAdminPagesDoNotUseLegacyClasses(t *testing.T) {
 				t.Errorf("%s 仍依赖旧兼容类 %q", path, legacy)
 			}
 		}
-		if !strings.Contains(html, "card") {
+		// 接入 list_shell 的页面由骨架块渲染 .card；源文件本身不含字面量。
+		if !strings.Contains(html, "list_shell.html") && !strings.Contains(html, "card") {
 			t.Errorf("%s 未使用公共类 %q", path, "card")
 		}
 

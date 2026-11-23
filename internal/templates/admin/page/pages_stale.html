@@ -1,17 +1,10 @@
 {* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("admin.pages.impact.heading", "全站待重建")}}{{end}}
 {{block topbarTitle()}}{{t("admin.pages.impact.heading", "全站待重建")}}{{end}}
 {{block body()}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("admin.pages.impact.heading", "全站待重建"))}}
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
-        </div>
-    </header>
 
     {{if !.Available}}
     <p class="badge badge-warning" role="status">{{t("admin.pages.impact.unavailable", "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。")}}</p>
@@ -19,8 +12,10 @@
     <p class="stat-note">{{t("admin.pages.impact.none", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
     {{end}}
 
-    <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("admin.pages.impact.heading", "全站待重建")}}（{{.Total}}）</strong></div>
+    {{yield listCardOpen(title=sprintf("%s（%s）", t("admin.pages.impact.heading", "全站待重建"), .Total))}}
+        <a class="btn btn-sm btn-ghost" href="/admin/pages">{{t("admin.pages.list_heading", "页面列表")}}</a>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("admin.pages.impact.heading", "全站待重建")}}">
             <table class="data-table">
                 <thead>
@@ -56,6 +51,6 @@
         {{if .Truncated}}
         <p class="stat-note">{{t("admin.pages.impact.more_lead", "（清单只列了前 ")}}{{.Limit}}{{t("admin.pages.impact.more_tail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
         {{end}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

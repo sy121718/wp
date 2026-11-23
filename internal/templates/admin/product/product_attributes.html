@@ -1,6 +1,7 @@
 {* admin/product/product_attributes.html — 属性组列表；新建 / 编辑在独立路由，列表不放表单。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
 {{block topbarTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
 {{block body()}}
@@ -12,30 +13,8 @@
 {{canUpdate := isset(.Buttons["product.attribute_update"])}}
 {{canDelete := isset(.Buttons["product.attribute_delete"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("attrTitle", "商品属性"))}}
-        </div>
-        <div class="page-actions">
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context form-inline" method="get" action="/admin/product-attributes">
-                <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
-                <select class="form-select" id="attributes-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if canCreate}}
-            <a class="btn btn-primary" href="/admin/product-attributes/new?project={{selectedProject}}">＋ {{ t("attrNewSubmit", "新建属性组") }}</a>
-            {{end}}
-        </div>
-    </header>
-
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form method="get" action="/admin/product-attributes" class="filter-fields">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/product-attributes" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="attributes-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
@@ -55,7 +34,24 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/product-attributes?project={{selectedProject}}">{{ t("uiFltReset", "重置") }}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("attrTitle", "商品属性"))}}
+        {{if len(.Scope.Projects) > 1}}
+        <form class="page-context form-inline" method="get" action="/admin/product-attributes">
+            <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
+            <select class="form-select" id="attributes-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Scope.Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{if canCreate}}
+        <a class="btn btn-sm btn-primary" href="/admin/product-attributes/new?project={{selectedProject}}">＋ {{ t("attrNewSubmit", "新建属性组") }}</a>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         <form data-write hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -141,7 +137,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
 
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     {{range _, a := .Result.Items}}
     {{if canDelete}}

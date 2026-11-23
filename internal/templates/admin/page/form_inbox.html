@@ -1,14 +1,12 @@
 {{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
 {{box := .Inbox}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main"><h1>{{t("formInbox", "表单收件")}}</h1><p class="stat-note">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</p></div>
-        <a class="btn btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
-    </header>
     {{if len(box.Forms) > 0}}
+    {{yield listFilterOpen()}}
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get">
         <input type="hidden" name="pageId" value="{{box.PageID}}"><input type="hidden" name="locale" value="{{box.Locale}}">
         <div class="filter-field"><label for="inbox-form">{{t("formInstance", "发布表单实例")}}</label>
@@ -16,9 +14,13 @@
         </div>
         <button class="btn btn-sm" type="submit">{{t("admin.pages.filter_submit", "筛选")}}</button>
     </form>
+    {{yield listFilterClose()}}
     {{end}}
-    <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("formInbox", "表单收件")}} ({{box.Pagination.Total}})</strong></div>
+    {{yield listCardOpen(title=sprintf("%s（%s）", t("formInbox", "表单收件"), box.Pagination.Total))}}
+        <span class="text-mute text-sm">{{box.ProjectName}} · <code>{{box.Path}}</code> · {{box.Locale}}</span>
+        <a class="btn btn-sm btn-ghost" href="/admin/pages?project={{box.ProjectID}}">{{t("admin.pages.list_heading", "页面列表")}}</a>
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("formInbox", "表单收件")}}">
             <table class="data-table"><thead><tr><th>{{t("formReceivedAt", "收件时间")}}</th><th>{{t("formAnswers", "提交内容")}}</th></tr></thead><tbody>
             {{range _, row := box.Rows}}
@@ -29,6 +31,6 @@
             </tbody></table>
         </div>
         {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 </div>
 {{end}}

@@ -1,6 +1,7 @@
 {* admin/product/product_categories.html — 分类树列表；新建 / 编辑在独立路由，列表不放表单。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
+{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block topbarTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block body()}}
@@ -11,30 +12,8 @@
 {{canUpdate := isset(.Buttons["product.category_update"])}}
 {{canDelete := isset(.Buttons["product.category_delete"])}}
 <div class="stack">
-    <header class="page-head">
-        <div class="page-head-main">
-            {{include "../partials/page_title.html" map("title", t("catTitle", "商品分类"))}}
-        </div>
-        <div class="page-actions">
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context form-inline" method="get" action="/admin/product-categories">
-                <label class="sr-only" for="categories-project">{{ t("uiFieldProj", "站点工程") }}</label>
-                <select class="form-select" id="categories-project" name="project" onchange="this.form.submit()">
-                    {{range _, p := .Scope.Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
-                </select>
-            </form>
-            {{end}}
-            {{if canCreate}}
-            <a class="btn btn-primary" href="/admin/product-categories/new?project={{selectedProject}}">＋ {{ t("catNewTitle", "新建分类") }}</a>
-            {{end}}
-        </div>
-    </header>
-
-    <section class="card list-card">
-        <div class="filter-bar">
-            <form method="get" action="/admin/product-categories" class="filter-fields">
+    {{yield listFilterOpen()}}
+    <form method="get" action="/admin/product-categories" class="filter-fields">
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
                     <label for="categories-filter-keyword">{{ t("uiFieldKw", "关键词") }}</label>
@@ -46,7 +25,24 @@
                     <a class="btn btn-sm btn-ghost" href="/admin/product-categories?project={{selectedProject}}">{{ t("uiFltReset", "重置") }}</a>
                 </div>
             </form>
-        </div>
+    {{yield listFilterClose()}}
+
+    {{yield listCardOpen(title=t("catTitle", "商品分类"))}}
+        {{if len(.Scope.Projects) > 1}}
+        <form class="page-context form-inline" method="get" action="/admin/product-categories">
+            <label class="sr-only" for="categories-project">{{ t("uiFieldProj", "站点工程") }}</label>
+            <select class="form-select" id="categories-project" name="project" onchange="this.form.submit()">
+                {{range _, p := .Scope.Projects}}
+                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+        </form>
+        {{end}}
+        {{if canCreate}}
+        <a class="btn btn-sm btn-primary" href="/admin/product-categories/new?project={{selectedProject}}">＋ {{ t("catNewTitle", "新建分类") }}</a>
+        {{end}}
+        {{yield listCardTools()}}
+    {{yield listCardHeadClose()}}
 
         {{if .Query.Keyword != ""}}<p role="status">{{t("catMatchInfo", "匹配 {count} 条；上级路径仅供定位", map("count", .Result.MatchTotal))}}</p>{{end}}
 
@@ -125,7 +121,7 @@
         </form>
 
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-    </section>
+    {{yield listCardClose()}}
 
     <div data-write-host>
     {{range _, row := .Result.Items}}
