@@ -277,9 +277,9 @@ func TestShellSidebarPartialsRender(t *testing.T) {
 		t.Fatalf("侧栏渲染失败: %v", err)
 	}
 	for _, want := range []string{
-		"固定后导航不再自动收起", "已固定", "导航后保持展开",
+		"固定后点击空白处不收起", "已固定", "点击空白处不收起",
 		"展开 / 收起子菜单",
-		"data-label-pinned=\"已固定\"", "data-hint-unpinned=\"点击菜单后收起\"",
+		"data-label-pinned=\"已固定\"", "data-hint-unpinned=\"点击空白处收起\"",
 	} {
 		if !strings.Contains(zh, want) {
 			t.Fatalf("侧栏中文渲染缺少 %q", want)
@@ -287,11 +287,11 @@ func TestShellSidebarPartialsRender(t *testing.T) {
 	}
 
 	en := map[string]string{
-		"shell.sidebar.pin_title":     "Keep the sidebar open after navigating",
+		"shell.sidebar.pin_title":     "Keep the sidebar open when clicking outside",
 		"shell.sidebar.pinned":        "Pinned",
 		"shell.sidebar.pin":           "Pin sidebar",
-		"shell.sidebar.pinned_hint":   "Stays open after navigating",
-		"shell.sidebar.unpinned_hint": "Collapses after clicking a menu",
+		"shell.sidebar.pinned_hint":   "Stays open when clicking outside",
+		"shell.sidebar.unpinned_hint": "Collapses when clicking outside",
 		"shell.nav.toggle_children":   "Expand / collapse submenu",
 	}
 	enData := map[string]any{}
@@ -308,7 +308,7 @@ func TestShellSidebarPartialsRender(t *testing.T) {
 	if err != nil {
 		t.Fatalf("侧栏英文渲染失败: %v", err)
 	}
-	for _, want := range []string{"Pinned", "Stays open after navigating", "Expand / collapse submenu"} {
+	for _, want := range []string{"Pinned", "Stays open when clicking outside", "Expand / collapse submenu"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("侧栏英文渲染缺少 %q", want)
 		}

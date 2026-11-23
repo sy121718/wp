@@ -103,22 +103,21 @@ func TestPrepareFailsClosedOnInvalidContextValues(t *testing.T) {
 	}
 }
 
-func TestPrepareReadsSidebarCookiesByWireName(t *testing.T) {
+// TestPrepareReadsSidebarPinCookieByWireName 只保留固定态读 cookie：
+// 侧栏初始收起态已移除，落到有二级栏的页面必须默认展开，不再按 cookie 首绘收起。
+func TestPrepareReadsSidebarPinCookieByWireName(t *testing.T) {
 
 	pinnedCTX := newPrepareContext(t, "/admin/products", "sidebar_pinned", "1")
 	if data := view.PreparePage(pinnedCTX, nil); data["SidebarPinned"] != true {
 		t.Fatalf("cookie sidebar_pinned=1 应让 SidebarPinned 为真，实际 %v", data["SidebarPinned"])
 	}
 
-	closedCTX := newPrepareContext(t, "/admin/products", "sidebar_open", "0")
-	if data := view.PreparePage(closedCTX, nil); data["SidebarOpen"] != false {
-		t.Fatalf("cookie sidebar_open=0 应让 SidebarOpen 为假，实际 %v", data["SidebarOpen"])
-	}
-
 	defCTX := newPrepareContext(t, "/admin/products", "", "")
-	defCTX.Set(adminctx.NavTreeKey, contractNavTree())
-	if data := view.PreparePage(defCTX, nil); data["SidebarOpen"] != true {
-		t.Fatalf("无 cookie 且当前页归属目录分组时 SidebarOpen 应为真（首次访问体验），实际 %v", data["SidebarOpen"])
+	if data := view.PreparePage(defCTX, nil); data["SidebarPinned"] != false {
+		t.Fatalf("无 cookie 时 SidebarPinned 应为假，实际 %v", data["SidebarPinned"])
+	}
+	if _, exists := view.PreparePage(defCTX, nil)["SidebarOpen"]; exists {
+		t.Fatal("SidebarOpen 已退役：初始收起态不再由服务端决定")
 	}
 }
 

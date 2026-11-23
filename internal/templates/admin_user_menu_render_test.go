@@ -36,6 +36,20 @@ func TestAdminUserMenuRendersThreeAccountEntries(t *testing.T) {
 	}
 }
 
+// TestAdminLayoutNeverStartsSubnavCollapsed 钉住侧栏初始态：
+// 即使数据里带着已退役的 SidebarOpen=false，落到有二级栏的页面也必须默认展开。
+func TestAdminLayoutNeverStartsSubnavCollapsed(t *testing.T) {
+	data := adminShellData()
+	data["SidebarOpen"] = false
+	out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+	if err != nil {
+		t.Fatalf("渲染后台外壳失败: %v", err)
+	}
+	if strings.Contains(out, "sidebar-collapsed") {
+		t.Fatal("侧栏不应按 cookie 首绘收起：有二级栏的页面必须默认展开")
+	}
+}
+
 // TestMyPasswordPageRendersForm 钉住改密页的表单字段、写端点与成功提示。
 func TestMyPasswordPageRendersForm(t *testing.T) {
 	data := adminShellData()

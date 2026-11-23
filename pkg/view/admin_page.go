@@ -29,7 +29,6 @@ const (
 	UserEmailKey       = "user_email"
 	UserAvatarKey      = "user_avatar"
 
-	SidebarCookieOpen   = "sidebar_open"
 	SidebarCookiePinned = "sidebar_pinned"
 )
 
@@ -141,7 +140,6 @@ func PreparePage(c *gin.Context, data gin.H) gin.H {
 		data["NavCurrentPath"] = ""
 	}
 
-	data["SidebarOpen"] = sidebarOpen(c)
 	data["SidebarPinned"] = sidebarPinned(c)
 	data["CurrentUser"] = currentUser(c)
 	return data
@@ -258,17 +256,6 @@ func AdminNavNodeFrom(id uint64, title, titleKey, path, icon string, hidden bool
 		ID: id, Title: title, TitleKey: titleKey, Path: path, Icon: icon,
 		Hidden: hidden, Children: children,
 	}
-}
-
-func sidebarOpen(c *gin.Context) bool {
-	if c.Request == nil {
-		return true
-	}
-	v, err := c.Cookie(SidebarCookieOpen)
-	if err != nil || v == "" {
-		return true
-	}
-	return v != "0"
 }
 
 func sidebarPinned(c *gin.Context) bool {

@@ -39,7 +39,6 @@
     function setCollapsed(v) {
       if (mobileNav.matches) return;
       document.body.classList.toggle("sidebar-collapsed", v);
-      setCookie("sidebar_open", v ? "0" : "1");
     }
     function labelOf(btn, key, fallback) {
       return btn && btn.dataset && btn.dataset[key] || fallback;
@@ -52,7 +51,7 @@
         var txt = document.getElementById("pinText");
         if (txt) txt.textContent = labelOf(btn, pinned ? "labelPinned" : "labelPin", pinned ? "已固定" : "固定侧栏");
         var hint = document.getElementById("pinHint");
-        if (hint) hint.textContent = labelOf(btn, pinned ? "hintPinned" : "hintUnpinned", pinned ? "导航后保持展开" : "点击菜单后收起");
+        if (hint) hint.textContent = labelOf(btn, pinned ? "hintPinned" : "hintUnpinned", pinned ? "点击空白处不收起" : "点击空白处收起");
       }
       setCookie("sidebar_pinned", pinned ? "1" : "0");
     }

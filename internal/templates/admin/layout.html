@@ -55,7 +55,9 @@
    渲染数据未传 csrf_token 时输出空串（chain 索引写法对 map 缺 key 安全，不会渲染报错），
    此时请求不带 token、由 CSRF 中间件按未授权处理；各页面 handler 应在渲染数据中
    传入 gin.H{"csrf_token": builtin.GetCSRFToken(c)} 的 token 值。 *}
-<body class="{{if !.["SidebarOpen"]}}sidebar-collapsed{{end}}" hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'
+{* 侧栏初始态固定展开：有二级栏的页面直接可见，不再按 cookie 首绘收起。
+   收起只发生在用户点击内容区 / Esc（未固定时），由 admin.js 在当前页维护。 *}
+<body hx-headers='{"X-CSRF-Token":"{{ .["csrf_token"] }}"}'
       data-list-view-list="{{ t("admin.common.view.list", "列表") }}"
       data-list-view-cards="{{ t("admin.common.view.cards", "卡片") }}"
       data-list-view-toggle-label="{{ t("admin.common.view.toggle", "切换视图") }}"

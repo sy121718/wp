@@ -49,7 +49,7 @@
         filter();
     }
 
-    /* ===== 侧边栏：一级图标切换 / 三角展开 / 导航后收起 / 内容区点击收起 / Esc 收起 / 固定 ===== */
+    /* ===== 侧边栏：一级图标切换 / 三角展开 / 菜单点击收起 / 内容区点击收起 / Esc 收起 / 固定 ===== */
     (function initSidebar() {
         var rail = document.querySelector('.rail');
         // subnav 仅在当前页有二级内容时渲染；仪表盘这类直接链接页没有它，
@@ -60,7 +60,7 @@
         const railEl = rail;
 
         // 窄屏（<1024px）导航是覆盖式抽屉（theme.css 的断点段 + 下方的 initNavDrawer）：
-        // 桌面那套「收起后写 cookie」的自动收放在窄屏不适用 —— 让它写 cookie 会污染桌面首屏态。
+        // 抽屉开合只认 body.nav-open，桌面收起态只在当前页生效，不写 cookie、也不参与窄屏。
         var mobileNav = window.matchMedia('(max-width: 1023px)');
 
         var pinned = document.body.classList.contains('sidebar-pinned') ||
@@ -71,11 +71,10 @@
         }
         function setCollapsed(v: boolean) {
             // 窄屏：rail / subnav 是覆盖式抽屉（theme.css 断点段），开合只认 body.nav-open。
-            // 桌面那套「收起态」在窄屏既不适用、写进 cookie 还会污染桌面首屏（手机上逛一圈，
-            // 回到桌面打开后台会看到二级栏默认收起）—— 窄屏一律不落状态。
+            // 桌面收起态只在当前页生效、不落 cookie：页面落到有二级栏的分组时必须默认展开，
+            // 否则用户点一级菜单后看不到二级菜单，还得再点一次。跨页持久化只保留固定的 pin。
             if (mobileNav.matches) return;
             document.body.classList.toggle('sidebar-collapsed', v);
-            setCookie('sidebar_open', v ? '0' : '1');
         }
         // 文案由服务端按请求语言渲染进 data-label-*/data-hint-*（sys_i18n shell.sidebar.*）；
         // 属性缺失时回退中文原文，保证不出现空白（多语言 P1 第二步）。
@@ -90,7 +89,7 @@
                 var txt = document.getElementById('pinText');
                 if (txt) txt.textContent = labelOf(btn, pinned ? 'labelPinned' : 'labelPin', pinned ? '已固定' : '固定侧栏');
                 var hint = document.getElementById('pinHint');
-                if (hint) hint.textContent = labelOf(btn, pinned ? 'hintPinned' : 'hintUnpinned', pinned ? '导航后保持展开' : '点击菜单后收起');
+                if (hint) hint.textContent = labelOf(btn, pinned ? 'hintPinned' : 'hintUnpinned', pinned ? '点击空白处不收起' : '点击空白处收起');
             }
             setCookie('sidebar_pinned', pinned ? '1' : '0');
         }
@@ -132,7 +131,7 @@
             toggle.closest<HTMLElement>('.tree-node')!.classList.toggle('is-open');
         });
 
-        // 点菜单项：未固定时先收起再让浏览器导航（cookie 已写，新页面首屏即收起态）
+        // 点菜单项：未固定时先收起再让浏览器导航（收起只作用于当前页，新页面默认展开）
         if (subnav) subnav.addEventListener('click', function (e) {
             var link = (e.target as Element).closest('a.tree-link, a.subnav-overview');
             if (!link) return;
@@ -239,7 +238,7 @@
         toggle.addEventListener('click', function () { setOpen(!isOpen()); });
         if (scrim) scrim.addEventListener('click', function () { setOpen(false); });
         // 捕获阶段并停止冒泡：否则一次 Esc 会同时触发侧栏那条「Esc 收侧栏」，
-        // 表现为一次按键关掉两层（抽屉没了、桌面展开态也被写进 cookie）。
+        // 表现为一次按键关掉两层（抽屉没了、桌面侧栏也被收起）。
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Escape' || !isOpen()) return;
             e.stopPropagation();

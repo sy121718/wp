@@ -33,7 +33,7 @@ func membershipRenderData(lang string) gin.H {
 			"membership.tier_delete": true, "membership.assign_set": true,
 			"membership.assign_unlock": true,
 		},
-		"NavGroups": []any{}, "SidebarOpen": false, "SidebarPinned": false, "HasSubnav": false,
+		"NavGroups": []any{}, "SidebarPinned": false, "HasSubnav": false,
 	}
 }
 
