@@ -23,7 +23,8 @@
 4. **研究**：DataForSEO 的关键词、SERP、竞品、内容机会等付费动作；任务可恢复、
    费用可追溯、预算可拦截。
 5. **任务**：参考项目 Coordinator/Planner/Worker/Reviewer、审批、证据、预算、
-   事件游标的 AI 工作流，落成 go_wp 的 SEO 任务中心；模型走 go_wp 现有 AI 供应商，
+   事件游标的 AI 工作流，落成 go_wp 的 AI 任务中心（管理 → 大模型 → 任务）；
+   模型走 go_wp 现有 AI 供应商，
    工具走统一 MCP 注册表。
 6. **界面**：`流量` 一级分组承载数据与分析页；`管理 → 系统配置` 承载全局连接；
    `站点设置` 承载每工程的属性绑定。
@@ -35,6 +36,8 @@
    安装失败或基准不达标时自动回退标准档，不阻塞部署。
 8. **Skills**：参考项目的原生 SEO Skills 升级为共享技能注册与原生工作流，
    技能只绑定内置工具/MCP，不执行旧脚本；先服务 SEO，再复用到其他模块。
+9. **AI 能力目录**：模型供应商、AI 会话、AI 用量、MCP 与外部访问、工具调用审计、
+   Skills、审核、任务统一挂在 `管理 → 大模型` 的三级菜单下，不散落到站点/流量。 
 
 ### 1.2 当前基线（已落地，不在本任务内重做）
 
@@ -178,15 +181,17 @@ workspace/site 双 ID。跨工程读取一律为零结果，不把零值解释�
 | | `POST /admin/knowledge/documents/{id}/versions` | 新版本 |
 | | `GET /admin/knowledge/search` | 检索 + 引用 |
 | | `GET /admin/knowledge/spaces` | 向量空间与重建状态 |
-| 技能 | `GET /admin/skills` | 技能目录 |
-| | `POST /admin/skills/{id}/enable` | 工程启用/停用 |
-| | `POST /admin/skills/{id}/run` | 运行（异步） |
-| | `GET /admin/skill-runs/{runID}` | 运行状态/证据 |
-| 任务 | `GET /admin/traffic/tasks` | 任务列表 |
-| | `GET /admin/traffic/tasks/{id}` | 任务详情 |
-| | `GET /admin/traffic/tasks/{id}/events` | 事件游标 |
-| | `POST /admin/traffic/tasks/{id}/approve` | 审批 |
-| | `POST /admin/traffic/tasks/{id}/cancel` | 取消 |
+| 技能 | `GET /admin/ai/skills` | 技能目录 |
+| | `POST /admin/ai/skills/{id}/enable` | 工程启用/停用 |
+| | `POST /admin/ai/skills/{id}/run` | 运行（异步） |
+| | `GET /admin/ai/skill-runs/{runID}` | 运行状态/证据 |
+| 任务 | `GET /admin/ai/tasks` | 任务列表 |
+| | `GET /admin/ai/tasks/{id}` | 任务详情 |
+| | `GET /admin/ai/tasks/{id}/events` | 事件游标 |
+| | `POST /admin/ai/tasks/{id}/approve` | 审批 |
+| | `POST /admin/ai/tasks/{id}/cancel` | 取消 |
+| 审核 | `GET /admin/ai/review` | 待复核结论 |
+| | `POST /admin/ai/review/{id}/verdict` | 通过/打回（绑定证据与版本） |
 
 示例：`/admin/traffic` 总览页的页面 handler 只渲染壳与各区块的加载占位；
 KPI、趋势、查询排行、页面排行、收录摘要、GA4 摘要分别请求自己的接口，
@@ -351,7 +356,6 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 | SEO 体检 | `/admin/seo`（现有） | P3 | 产物体检，扩到规则证据 |
 | 关键词与机会 | `/admin/traffic/keywords` | P5 | DataForSEO 研究结果与报告 |
 | 报告 | `/admin/traffic/reports` | P4 | 报告目录、参数、证据、导出 |
-| 任务中心 | `/admin/traffic/tasks` | P7 | AI 任务、审批、费用、证据 |
 
 ### 5.2 系统配置
 
@@ -373,7 +377,29 @@ GA4 缺失键不写 0；Sitemap/Inspection 不能回填 Page Indexing 的“已�
 GA4 property、启用的数据源、同步开关。一个工程第一版只绑定一个 GSC +
 一个 GA4 属性；多账号/多属性后续再扩。
 
-### 5.4 知识库与技能（全项目共享）
+### 5.4 AI 能力（管理 → 大模型，三级菜单）
+
+`大模型` 是二级目录，下面是三级页面；AI 相关能力不再挂在站点或流量：
+
+```text
+管理
+└─ 大模型
+   ├─ 模型供应商        /admin/ai/providers   （已落地）
+   ├─ AI 会话           /admin/ai/sessions    （已落地）
+   ├─ AI 用量           /admin/ai/overview    （已落地）
+   ├─ MCP 与外部访问    /admin/ai/mcp         （已落地）
+   ├─ 工具调用审计      /admin/ai/audit       （已落地）
+   ├─ Skills            /admin/ai/skills      （P6）
+   ├─ 审核              /admin/ai/review      （P7）
+   └─ 任务              /admin/ai/tasks       （P7）
+```
+
+- 现有五项已从站点/管理二级迁入；Skills/审核/任务随对应阶段上线，不提前挂空链接。
+- 模型供应商、会话、用量仍用现有页面与权限；MCP 与工具审计的权限不变。
+- AI 任务只在这里展示，SEO 数据与报告仍在 `流量`；不要把任务中心塞回流量。
+- 审核页承载 AI 输出/工具调用的复核结论；与「工具调用审计」的流水明细分开。
+
+### 5.5 知识库与技能（全项目共享）
 
 **知识库挂 `内容`，与媒体库并列**（页面随 P6 上线）：
 
@@ -381,7 +407,7 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   - 文档库：列表、导入、详情、版本、删除；按文档类型/来源/可见范围筛选。
   - 检索测试：查询、模式（keyword_only/hybrid）、引用到版本+分块+位置。
   - 向量空间（仅启用 pgvector 时显示）：provider/model/维度/状态、重建与回滚。
-- `管理 → 技能`（共享工作流，页面同 P6）：
+- `管理 → 大模型 → Skills`（共享工作流，页面随 P6）：
   - 技能目录：版本、来源、许可、依赖、启用范围。
   - 运行记录：参数、工具调用、证据、结果、失败原因。
 - 知识库的消费入口不限于内容页：SEO 任务、内容写作/审核、商品文案、客服问答
@@ -389,15 +415,16 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 - 内容组的菜单数据在页面落地时再加，避免提前挂空链接；知识库的权限仍是
   `kb:*`，不因挂在内容组就复用文章权限。
 
-### 5.5 权限
+### 5.6 权限
 
 新增权限码（示例，最终以 seed 为准）：
 `traffic:overview`、`traffic:search_view`、`traffic:analytics_view`、
 `traffic:index_view`、`traffic:keywords`、`traffic:reports`、
-`traffic:tasks`、`traffic:sync`、`traffic:budget`、
+`traffic:sync`、`traffic:budget`、
 `sysconfig:google_manage`、`sysconfig:dataforseo_manage`、
 `kb:read`、`kb:write`、`kb:retrieval`、`kb:embedding_manage`、
-`skill:read`、`skill:manage`、`skill:run`。
+`ai:skill_read`、`ai:skill_manage`、`ai:skill_run`、
+`ai:task_view`、`ai:task_manage`、`ai:review`。
 现有 `seo:audit` 继续用。每个页面/写入口在 `sys_permission` +
 `sys_casbin_rule` 各补一行；漏了就是 403，由 `check-permission-gaps.sh` 拦。
 同一页面的敏感区块（同步、预算、凭据、向量重建）单独授权，不共用页面权限。
@@ -480,7 +507,7 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 - `internal/module/skill`：`skill_*` 表；内置 SEO/内容原生工作流，技能只绑定
   内置 Go 工具与 MCP；启用按工程，运行快照保留版本/参数/证据。
 - 页面：`内容 → 知识库`（与媒体管理并列，文档、检索、向量空间）、
-  `管理 → 技能`（目录、启用、运行记录）；为其他模块提供 contract。
+  `管理 → 大模型 → Skills`（目录、启用、运行记录）；为其他模块提供 contract。
 - 接口按 3.2 拆分：导入、版本、删除、检索、空间重建、技能启用、技能运行、
   运行状态各自独立；不把“知识库页面”做成一个全量接口。
 - 验收：`TestCitationVersion`、`TestDeletedSourceInvisible`、
@@ -496,7 +523,8 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   approvals、budget reservations、tool_calls、证据。
 - 角色：Coordinator/Planner/Worker/Reviewer；writer 不能自己出 audit verdict；
   模型走 `internal/module/ai`；SEO 能力、知识与技能通过 MCP/contract 暴露。
-- 页面：任务中心（目标、DAG、工具调用、证据、费用、等待原因、审批）。
+- 页面：`管理 → 大模型 → 任务`（目标、DAG、工具调用、证据、费用、等待原因、
+  审批）与 `管理 → 大模型 → 审核`（复核结论）；不塞回流量。
 - 第一版只做只读分析与内容建议，不做远程写入；IndexNow/发布等写入单独批准。
 - 验收：`TestPauseStopsClaims`、`TestApprovalParamHash`、
   `TestUnknownOutcomeRequiresReconcile`、`TestWriterCannotAudit`、
@@ -557,9 +585,9 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
 10. **初始化脚本范围**：`scripts/init-db-extensions.sh` 支持哪些部署形态
     （本机/自建 PG/托管 PG）；源码编译的依赖（SCWS/cppjieba）是否随脚本预检，
    以及失败时如何回退与告警。
-11. **技能来源与 UI**：内置原生技能先做哪些；是否支持外部技能包。若支持，
-    包来源、许可、hash/签名、路径边界与禁用策略需单独定；技能页先挂 `管理`
-    还是独立分组。
+11. **技能来源**：内置原生技能先做哪些；是否支持外部技能包。若支持，
+    包来源、许可、hash/签名、路径边界与禁用策略需单独定；技能页已定为
+    `管理 → 大模型 → Skills`。
 12. **数据保留与回填**：GSC/GA4 保留窗口（参考项目按 30/90 天与项目
     `analytics_retention_days` 现有字段）；是否允许历史回填；大表分区键
     （按采集月还是报表日期）需用真实数据量基准确认。
