@@ -1343,13 +1343,14 @@ details[open] > summary::after { transform: rotate(0deg); }
     background: var(--sky-c-surface, #f4f5f6);
     border: 1px solid var(--sky-c-border-strong, #c9ced6);
     border-radius: 8px; cursor: pointer;
+    transition: box-shadow var(--ui-tr-fast);
 }
 .media-pick-cell img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
 /* 文件名：单行、超出省略；完整名称由 title 提供（hover 可见）。
    不换行是刻意的 —— 换行会让同一行的格子高度不一致，网格看起来就散了。 */
 .media-pick-name { display: block; width: 100%; padding: 4px 6px; font-size: 11px; line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sky-c-text-mute, #6b7280); background: #fff; border-top: 1px solid var(--sky-c-border, #e5e7eb); }
 @media (hover: hover) {
-    .media-pick-cell:hover { border-color: var(--sky-c-primary, #3d444f); }
+    .media-pick-cell:hover { box-shadow: var(--ui-shadow-hover); }
 }
 .media-pick-cell:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
 .media-pick-empty {
