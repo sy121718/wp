@@ -42,6 +42,8 @@ type Service struct {
 
 	reportMu      sync.Mutex
 	reportCancels map[int64]context.CancelFunc
+
+	dataForSEOBaseURL string
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
@@ -66,6 +68,8 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 		crawlDelay:     300 * time.Millisecond,
 		crawlCancels:   make(map[int64]context.CancelFunc),
 		reportCancels:  make(map[int64]context.CancelFunc),
+
+		dataForSEOBaseURL: "https://api.dataforseo.com/",
 	}
 }
 
@@ -84,6 +88,9 @@ type ServiceOptions struct {
 	TargetGuard    func(context.Context, string) error
 	CrawlUserAgent string
 	CrawlDelay     time.Duration
+
+	// DataForSEOBaseURL 覆盖研究接口根地址，测试可指向本地替身。
+	DataForSEOBaseURL string
 }
 
 // NewServiceWithOptions 在默认构造上覆盖端点/客户端/时钟。
@@ -121,6 +128,9 @@ func NewServiceWithOptions(db *gorm.DB, cipherSecret string, projects projectcon
 	}
 	if opts.CrawlDelay >= 0 {
 		s.crawlDelay = opts.CrawlDelay
+	}
+	if strings.TrimSpace(opts.DataForSEOBaseURL) != "" {
+		s.dataForSEOBaseURL = opts.DataForSEOBaseURL
 	}
 	return s
 }

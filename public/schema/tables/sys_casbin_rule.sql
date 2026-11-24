@@ -427,4 +427,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(398, 'p', '1', '/admin/ai/review', 'GET', 'ai:review', NULL, NULL),
 	(399, 'p', '1', '/admin/ai/review/verdict', 'POST', 'ai:review_verdict', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 399, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(400, 'p', '1', '/admin/traffic/keywords', 'GET', 'traffic:keywords', NULL, NULL),
+	(401, 'p', '1', '/admin/traffic/keywords/run', 'POST', 'traffic:keywords_run', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 401, true);

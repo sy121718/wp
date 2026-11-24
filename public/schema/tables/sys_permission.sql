@@ -454,4 +454,8 @@ INSERT INTO public.sys_permission VALUES
 	(674, 'ai:review', '查看任务审核', 'ai', '/admin/ai/review', 'GET', 1, '查看待审核任务', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(675, 'ai:review_verdict', '审批任务', 'ai', '/admin/ai/review/verdict', 'POST', 1, '通过或打回待审核任务，写入审批流水', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 675, true);
+INSERT INTO public.sys_permission VALUES
+	(676, 'traffic:keywords', '查看关键词与机会', 'traffic', '/admin/traffic/keywords', 'GET', 1, '查看 DataForSEO 研究页与历史结果', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(677, 'traffic:keywords_run', '拉取关键词研究', 'traffic', '/admin/traffic/keywords/run', 'POST', 1, '直接调用 DataForSEO 只读接口并落库结果；费用按提供方返回记录', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 677, true);

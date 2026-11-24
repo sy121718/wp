@@ -1,0 +1,53 @@
+<div class="stack">
+    <h2>{{t(.TitleKey, .TitleFallback)}}</h2>
+    <p class="form-hint">
+        {{if .Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+        {{else if .Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
+        {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+        · {{t("kwCost", "费用")}}：{{if .CostKnown}}{{.Cost}} {{.Currency}}{{else}}{{t("kwCostUnknown", "未知")}}{{end}}
+        · {{t("kwDuration", "耗时")}}：{{.DurationMS}} ms
+    </p>
+
+    {{if len(.Output.Summary) > 0}}
+    <div class="stat-grid">
+        {{range _, m := .Output.Summary}}
+        <div class="card stat-card">
+            <div class="stat-label">{{t(m.LabelKey, m.LabelFallback)}}</div>
+            <div class="stat-value">{{m.Value}}</div>
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+
+    {{range _, tb := .Output.Tables}}
+    <h3>{{t(tb.TitleKey, tb.TitleFallback)}}</h3>
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t(tb.TitleKey, tb.TitleFallback)}}">
+        <table class="data-table">
+            <thead><tr>
+                {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
+            </tr></thead>
+            <tbody>
+                {{range _, row := tb.Rows}}
+                <tr>{{range _, c := row.Cells}}<td>{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
+                {{else}}
+                <tr><td colspan="{{len(tb.Columns)}}">{{include "../partials/empty_state.html" map("title", t("kwNoResults", "没有结果"))}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+
+    {{if len(.Output.Caveats) > 0}}
+    <div class="stack">
+        <h3>{{t("rptCaveats", "口径与限制")}}</h3>
+        {{range _, c := .Output.Caveats}}
+        <p class="form-hint">{{t(c.Key, c.Fallback)}}</p>
+        {{end}}
+    </div>
+    {{end}}
+
+    <p class="form-hint">
+        {{t("rptProvenance", "数据来源")}} {{.Output.Provenance.Source}}
+        {{if .Output.Provenance.RowCount}} · {{t("rptRows", "行数")}} {{.Output.Provenance.RowCount}}{{end}}
+    </p>
+</div>

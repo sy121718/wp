@@ -81,6 +81,7 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	setupTrafficIndexRoutes(pages, svc)
 	setupTrafficReportRoutes(pages, svc)
 	setupReportTaskRoutes(pages, svc)
+	setupTrafficResearchRoutes(pages, svc)
 
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
 	pages.POST("/system/google/save", view.HTMLFragment,
@@ -146,4 +147,12 @@ func setupReportTaskRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	pages.GET("/ai/review", mw.PageAuthz("/admin/ai/review"), tasks.ReviewPage)
 	pages.POST("/ai/review/verdict", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/ai/review/verdict"), tasks.Verdict)
+}
+
+// setupTrafficResearchRoutes 挂载关键词研究的只读拉取入口。
+func setupTrafficResearchRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+	research := NewResearchHandle(svc)
+	pages.GET("/traffic/keywords", mw.PageAuthz("/admin/traffic/keywords"), research.Page)
+	pages.POST("/traffic/keywords/run", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/keywords/run"), research.Run)
 }

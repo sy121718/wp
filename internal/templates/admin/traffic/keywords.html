@@ -1,0 +1,135 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
+{{block topbarTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("kwTitle", "关键词与机会")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/traffic/keywords">
+                <label class="sr-only" for="kw-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="kw-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card card-body">
+        <h2>{{t("kwPull", "直接拉取")}}</h2>
+        <form id="kw-run-form" data-write hx-post="/admin/traffic/keywords/run"
+              hx-target="find [data-research-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="kw-action">{{t("kwAction", "动作")}}</label>
+                    <select class="form-input" id="kw-action" name="action">
+                        {{range _, a := .Actions}}
+                        <option value="{{a.ID}}">{{t(a.TitleKey, a.TitleFallback)}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kw-country">{{t("kwCountry", "国家/地区")}}</label>
+                    <input class="form-input" id="kw-country" name="country" value="{{.Country}}" maxlength="100">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kw-language">{{t("kwLanguage", "语言")}}</label>
+                    <input class="form-input" id="kw-language" name="language" value="{{.Language}}" maxlength="20">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kw-device">{{t("kwDevice", "设备")}}</label>
+                    <select class="form-input" id="kw-device" name="device">
+                        <option value="desktop">desktop</option>
+                        <option value="mobile">mobile</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kw-limit">{{t("kwLimit", "返回条数")}}</label>
+                    <input class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>
+                    <input class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com">
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-label" for="kw-keywords">{{t("kwKeywords", "关键词")}}</label>
+                <textarea class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" placeholder="{{t("kwKeywordsPh", "每行一个关键词，SERP 最多 5 个")}}"></textarea>
+            </div>
+            <div class="action-row">
+                <button type="submit" class="btn btn-primary">{{t("kwRun", "拉取")}}</button>
+            </div>
+            <div class="stack" data-research-result aria-live="polite">
+                {{include "../partials/empty_state.html" map("title", t("kwNoResult", "还没有拉取结果"))}}
+            </div>
+        </form>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("kwCatalog", "研究动作")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwCatalog", "研究动作")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("kwColAction", "动作")}}</th>
+                    <th>{{t("rptColDesc", "说明")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, a := .Actions}}
+                    <tr>
+                        <td>{{t(a.TitleKey, a.TitleFallback)}}</td>
+                        <td>{{t(a.DescKey, a.DescFallback)}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("kwRecent", "最近拉取")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwRecent", "最近拉取")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>#</th>
+                    <th>{{t("kwColAction", "动作")}}</th>
+                    <th>{{t("kwStatus", "状态")}}</th>
+                    <th>{{t("kwCost", "费用")}}</th>
+                    <th>{{t("kwColStarted", "开始")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, r := .Runs}}
+                    <tr>
+                        <td>{{r.ID}}</td>
+                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
+                        <td>
+                            {{if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+                            {{else if r.Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
+                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+                        </td>
+                        <td>{{if r.CostKnown}}{{r.Cost}} {{r.Currency}}{{else}}—{{end}}</td>
+                        <td>{{r.StartedAt}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("kwNoRuns", "还没有拉取记录"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

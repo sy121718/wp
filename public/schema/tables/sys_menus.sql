@@ -320,7 +320,7 @@ INSERT INTO public.sys_menus VALUES
 
 UPDATE public.sys_menus SET sort_order = 3, update_time = '2026-11-23 00:00:00+00' WHERE id = 91 AND sort_order <> 3;
 UPDATE public.sys_menus SET sort_order = 4, update_time = '2026-11-23 00:00:00+00' WHERE id = 111 AND sort_order <> 4;
-UPDATE public.sys_menus SET sort_order = 6, update_time = '2026-11-23 00:00:00+00' WHERE id = 93 AND sort_order <> 6;
+UPDATE public.sys_menus SET sort_order = 7, update_time = '2026-11-23 00:00:00+00' WHERE id = 93 AND sort_order <> 7;
 
 INSERT INTO public.sys_menus VALUES
 	(248, 'analytics:view', '索引与收录', 238, 2, '/admin/traffic/indexing', '', '', 'file-search', 1, 0, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
@@ -332,4 +332,7 @@ INSERT INTO public.sys_menus VALUES
 	(250, 'ai:task_view', '任务', 120, 2, '/admin/ai/tasks', '', '', 'list-checks', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
 	(251, 'ai:review', '审核', 120, 2, '/admin/ai/review', '', '', 'clipboard-check', 1, 0, 0, 1, 7, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 251, true);
+INSERT INTO public.sys_menus VALUES
+	(252, 'traffic:keywords', '关键词与机会', 238, 2, '/admin/traffic/keywords', '', '', 'search', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 252, true);
