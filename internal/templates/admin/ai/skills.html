@@ -1,0 +1,127 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("skTitle", "Skills")}}{{end}}
+{{block topbarTitle()}}{{t("skTitle", "Skills")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("skTitle", "Skills")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/ai/skills">
+                <label class="sr-only" for="skill-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="skill-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("skCatalog", "技能目录")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skCatalog", "技能目录")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("skColName", "技能")}}</th>
+                    <th>{{t("skColDesc", "说明")}}</th>
+                    <th>{{t("skColVersion", "版本")}}</th>
+                    <th>{{t("skColStatus", "启用")}}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                    {{range _, s := .Skills}}
+                    <tr>
+                        <td>{{s.Name}}</td>
+                        <td>{{s.Description}}</td>
+                        <td>{{s.Version}}</td>
+                        <td>{{if s.Enabled}}{{include "../partials/badge.html" badge("success", t("skEnabled", "已启用"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        <td>
+                            <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="skill" value="{{s.Key}}">
+                                <input type="hidden" name="enabled" value="{{if s.Enabled}}false{{else}}true{{end}}">
+                                <div data-write-result hidden></div>
+                                <button type="submit" class="btn btn-ghost">{{if s.Enabled}}{{t("skDisable", "停用")}}{{else}}{{t("skEnable", "启用")}}{{end}}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("skNoSkills", "还没有技能"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card card-body">
+        <h2>{{t("skRun", "运行技能")}}</h2>
+        <form data-write hx-post="/admin/ai/skills/run" hx-target="find [data-skill-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="skill-run-key">{{t("skColName", "技能")}}</label>
+                    <select class="form-input" id="skill-run-key" name="skill">
+                        {{range _, s := .Skills}}
+                        <option value="{{s.Key}}"{{if !s.Enabled}} disabled{{end}}>{{s.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="skill-run-params">{{t("skParams", "参数")}}</label>
+                    <textarea class="form-textarea" id="skill-run-params" name="params" rows="4" placeholder="{{t("skParamsPh", "参数 JSON")}}"></textarea>
+                </div>
+            </div>
+            <div class="action-row">
+                <button type="submit" class="btn btn-primary">{{t("skRunAction", "运行")}}</button>
+            </div>
+            <div class="stack" data-skill-result aria-live="polite">
+                {{include "../partials/empty_state.html" map("title", t("skNoResult", "还没有运行结果"))}}
+            </div>
+        </form>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("skRecent", "最近运行")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("skColName", "技能")}}</th>
+                    <th>{{t("skColStatus", "状态")}}</th>
+                    <th>{{t("skColStarted", "开始")}}</th>
+                    <th>{{t("skColError", "错误")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, run := .Runs}}
+                    <tr>
+                        <td>{{run.SkillKey}}</td>
+                        <td>
+                            {{if run.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+                            {{else if run.Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
+                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+                        </td>
+                        <td>{{run.StartedAt}}</td>
+                        <td>{{run.Error}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("skNoRuns", "还没有运行记录"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

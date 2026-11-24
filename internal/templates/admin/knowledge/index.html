@@ -1,0 +1,120 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
+{{block topbarTitle()}}{{t("kbTitle", "知识库")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("kbTitle", "知识库")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/knowledge">
+                <label class="sr-only" for="kb-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="kb-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card card-body">
+        <h2>{{t("kbImport", "导入文档")}}</h2>
+        <form id="kb-import-form" data-write hx-post="/admin/knowledge/documents/save"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="kb-doc-key">{{t("kbDocKey", "文档键")}}</label>
+                    <input class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="kb-title">{{t("kbDocTitle", "标题")}}</label>
+                    <input class="form-input" id="kb-title" name="title" maxlength="200" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kb-doc-type">{{t("kbDocType", "类型")}}</label>
+                    <input class="form-input" id="kb-doc-type" name="doc_type" maxlength="50" value="doc">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kb-source">{{t("kbSource", "来源 URI")}}</label>
+                    <input class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="kb-content">{{t("kbContent", "正文")}}</label>
+                <textarea class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "kb-import-form", "saveLabel", t("kbSave", "导入"), "allowed", true)}}
+        </form>
+    </section>
+
+    <section class="card card-body">
+        <h2>{{t("kbSearch", "检索测试")}}</h2>
+        <form hx-get="/admin/knowledge/search" hx-target="#knowledge-search" hx-swap="innerHTML" class="form-inline">
+            <input type="hidden" name="project" value="{{sel}}">
+            <input class="form-input" name="q" maxlength="500" placeholder="{{t("kbSearchPh", "输入关键词或短语")}}" required>
+            <button type="submit" class="btn">{{t("kbSearchAction", "检索")}}</button>
+        </form>
+        <div id="knowledge-search" class="stack" aria-live="polite">
+            {{include "../partials/empty_state.html" map("title", t("kbNoSearch", "还没有检索结果"))}}
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("kbDocuments", "文档库")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("kbDocTitle", "标题")}}</th>
+                    <th>{{t("kbDocKey", "文档键")}}</th>
+                    <th>{{t("kbDocType", "类型")}}</th>
+                    <th>{{t("kbVersion", "版本")}}</th>
+                    <th>{{t("kbChunks", "分块")}}</th>
+                    <th>{{t("kbUpdated", "更新")}}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                    {{range _, d := .Documents}}
+                    <tr>
+                        <td>{{d.Title}}</td>
+                        <td><code>{{d.DocKey}}</code></td>
+                        <td>{{d.DocType}}</td>
+                        <td>{{d.VersionNo}}</td>
+                        <td>{{d.ChunkCount}}</td>
+                        <td>{{d.UpdatedAt}}</td>
+                        <td>
+                            <form data-write hx-post="/admin/knowledge/documents/delete"
+                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                                  hx-sync="this:drop" hx-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
+                                  data-write-reload>
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="document_id" value="{{d.ID}}">
+                                <div data-write-result hidden></div>
+                                <button type="submit" class="btn btn-ghost">{{t("kbDelete", "删除")}}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="7">{{include "../partials/empty_state.html" map("title", t("kbNoDocs", "还没有文档"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

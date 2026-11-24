@@ -431,4 +431,14 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(400, 'p', '1', '/admin/traffic/keywords', 'GET', 'traffic:keywords', NULL, NULL),
 	(401, 'p', '1', '/admin/traffic/keywords/run', 'POST', 'traffic:keywords_run', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 401, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(402, 'p', '1', '/admin/knowledge', 'GET', 'kb:read', NULL, NULL),
+	(403, 'p', '1', '/admin/knowledge/documents/save', 'POST', 'kb:write', NULL, NULL),
+	(404, 'p', '1', '/admin/knowledge/documents/delete', 'POST', 'kb:delete', NULL, NULL) ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_casbin_rule VALUES
+	(405, 'p', '1', '/admin/ai/skills', 'GET', 'ai:skill_read', NULL, NULL),
+	(406, 'p', '1', '/admin/ai/skills/toggle', 'POST', 'ai:skill_manage', NULL, NULL),
+	(407, 'p', '1', '/admin/ai/skills/run', 'POST', 'ai:skill_run', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 407, true);

@@ -1,0 +1,43 @@
+package knowledgehttp
+
+import (
+	"gorm.io/gorm"
+
+	"go_wp/internal/middleware/builtin"
+	knowledgeservice "go_wp/internal/module/knowledge/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+)
+
+// KnowledgeConfig 是知识库模块的依赖。
+type KnowledgeConfig struct {
+	DB       *gorm.DB
+	Projects projectcontract.ProjectService
+}
+
+// KnowledgeModule 是知识库装配结果。
+type KnowledgeModule struct {
+	Service *knowledgeservice.Service
+}
+
+// NewKnowledgeModule 构造知识库服务。
+func NewKnowledgeModule(c KnowledgeConfig) *KnowledgeModule {
+	return &KnowledgeModule{Service: knowledgeservice.New(c.DB, c.Projects)}
+}
+
+// Setup 挂载知识库页面与检索/导入入口。
+func (m *KnowledgeModule) Setup(p *platform.Platform) {
+	if p == nil || m == nil || m.Service == nil {
+		return
+	}
+	h := NewKnowledgeHandle(m.Service)
+	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page)
+	p.AdminPages.GET("/knowledge/search", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/knowledge"), h.Search)
+	p.AdminPages.POST("/knowledge/documents/save", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import)
+	p.AdminPages.POST("/knowledge/documents/delete", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete)
+}

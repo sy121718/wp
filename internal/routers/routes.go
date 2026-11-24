@@ -36,6 +36,7 @@ import (
 	"go_wp/internal/module/inventory/outbound/orderstock"
 	"go_wp/internal/module/inventory/outbound/purchasestock"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -53,6 +54,7 @@ import (
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
+	skillhttp "go_wp/internal/module/skill/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	"go_wp/internal/module/sysconfig/outbound/checkoutcountries"
 	userhttp "go_wp/internal/module/user/inbound/http"
@@ -114,6 +116,11 @@ func (a *assembly) installModules() {
 
 	projectsMod := projecthttp.NewProjectModule(projecthttp.ProjectConfig{DB: db})
 	projects := projectsMod.Service
+
+	knowledgeMod := knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeConfig{DB: db, Projects: projects})
+	knowledge := knowledgeMod.Service
+
+	skillMod := skillhttp.NewSkillModule(skillhttp.SkillConfig{DB: db, Knowledge: knowledge, Projects: projects})
 
 	artifactsMod := artifacthttp.NewArtifactModule(artifacthttp.ArtifactConfig{DB: db})
 	artifacts := artifactsMod.Service
@@ -372,6 +379,8 @@ func (a *assembly) installModules() {
 	commentsMod.Setup(p, projects)
 	analyticsMod.Setup(p, projects)
 	seoMod.Setup(p)
+	knowledgeMod.Setup(p)
+	skillMod.Setup(p)
 	workbenchMod.Setup(workbenchhttp.WorkbenchSetupDeps{
 		Platform: p, Orders: orders, Analytics: analyticsMod.Service,
 		PageKinds: pageSvc, Currencies: settings,

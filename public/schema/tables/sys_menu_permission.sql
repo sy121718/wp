@@ -276,4 +276,10 @@ INSERT INTO public.sys_menu_permission VALUES
 INSERT INTO public.sys_menu_permission VALUES
 	(242, 252, 'traffic:keywords', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 242, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(243, 253, 'kb:read', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menu_permission VALUES
+	(244, 254, 'ai:skill_read', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 244, true);

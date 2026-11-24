@@ -1,0 +1,27 @@
+<h3>{{t("kbSearchResult", "检索结果")}}{{if .Query}} · {{.Query}}{{end}}</h3>
+{{if .Hits}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbSearchResult", "检索结果")}}">
+    <table class="data-table">
+        <thead><tr>
+            <th>{{t("kbDocTitle", "标题")}}</th>
+            <th>{{t("kbVersion", "版本")}}</th>
+            <th>{{t("kbChunk", "分块")}}</th>
+            <th>{{t("kbOffsets", "原文位置")}}</th>
+            <th>{{t("kbSnippet", "命中片段")}}</th>
+        </tr></thead>
+        <tbody>
+            {{range _, h := .Hits}}
+            <tr>
+                <td>{{h.Title}}<br><code>{{h.DocKey}}</code></td>
+                <td>{{h.VersionNo}}</td>
+                <td>{{h.ChunkNo}}</td>
+                <td>{{h.StartOffset}}–{{h.EndOffset}}</td>
+                <td>{{h.Snippet}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+{{include "../partials/empty_state.html" map("title", t("kbNoHits", "没有命中"))}}
+{{end}}

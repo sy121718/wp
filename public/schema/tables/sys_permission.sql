@@ -458,4 +458,14 @@ INSERT INTO public.sys_permission VALUES
 	(676, 'traffic:keywords', '查看关键词与机会', 'traffic', '/admin/traffic/keywords', 'GET', 1, '查看 DataForSEO 研究页与历史结果', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(677, 'traffic:keywords_run', '拉取关键词研究', 'traffic', '/admin/traffic/keywords/run', 'POST', 1, '直接调用 DataForSEO 只读接口并落库结果；费用按提供方返回记录', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 677, true);
+INSERT INTO public.sys_permission VALUES
+	(678, 'kb:read', '查看知识库', 'knowledge', '/admin/knowledge', 'GET', 1, '查看文档、版本与检索结果', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(679, 'kb:write', '导入知识文档', 'knowledge', '/admin/knowledge/documents/save', 'POST', 1, '导入或追加文档版本并生成分块', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(680, 'kb:delete', '删除知识文档', 'knowledge', '/admin/knowledge/documents/delete', 'POST', 1, '软删除文档；检索立即不可见', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_permission VALUES
+	(681, 'ai:skill_read', '查看 Skills', 'ai', '/admin/ai/skills', 'GET', 1, '查看技能目录与运行记录', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(682, 'ai:skill_manage', '启停 Skills', 'ai', '/admin/ai/skills/toggle', 'POST', 1, '按工程启用或停用技能', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(683, 'ai:skill_run', '运行 Skills', 'ai', '/admin/ai/skills/run', 'POST', 1, '运行内置原生技能并写运行快照', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 683, true);

@@ -335,4 +335,13 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(252, 'traffic:keywords', '关键词与机会', 238, 2, '/admin/traffic/keywords', '', '', 'search', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 252, true);
+INSERT INTO public.sys_menus VALUES
+	(253, 'kb:read', '知识库', 5, 2, '/admin/knowledge', '', '', 'library', 1, 0, 0, 1, 7, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+UPDATE public.sys_menus SET sort_order = 7, update_time = '2026-11-23 00:00:00+00' WHERE id = 251 AND sort_order <> 7;
+UPDATE public.sys_menus SET sort_order = 8, update_time = '2026-11-23 00:00:00+00' WHERE id = 250 AND sort_order <> 8;
+
+INSERT INTO public.sys_menus VALUES
+	(254, 'ai:skill_read', 'Skills', 120, 2, '/admin/ai/skills', '', '', 'library', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 254, true);

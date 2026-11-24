@@ -1,0 +1,245 @@
+package skillservice
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	knowledgecontract "go_wp/internal/module/knowledge/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	skilldto "go_wp/internal/module/skill/dto"
+	skillenums "go_wp/internal/module/skill/enums"
+	skillmodel "go_wp/internal/module/skill/model"
+	json "go_wp/pkg/jsonx"
+	"gorm.io/gorm"
+)
+
+const (
+	skillKnowledgeSearch = "knowledge_search"
+	skillVersion         = "1.0.0"
+	runListLimit         = 20
+)
+
+// Service 是共享技能目录与运行快照。
+type Service struct {
+	m         *skillmodel.Model
+	knowledge knowledgecontract.SearchService
+	projects  projectcontract.ProjectService
+}
+
+// New 构造技能服务。
+func New(db *gorm.DB, knowledge knowledgecontract.SearchService, projects projectcontract.ProjectService) *Service {
+	return &Service{m: skillmodel.New(db), knowledge: knowledge, projects: projects}
+}
+
+var knowledgeSearchManifest = map[string]any{
+	"description": "在工程知识库中检索可引用片段。",
+	"params": map[string]any{
+		"query": "检索关键词或短语",
+		"limit": "返回条数，1–50",
+	},
+	"tools": []string{"knowledge.search"},
+}
+
+// EnsureBuiltins 幂等登记内置原生技能。
+func (s *Service) EnsureBuiltins(ctx context.Context) error {
+	raw, err := json.Marshal(knowledgeSearchManifest)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(raw)
+	return s.m.EnsureBuiltin(ctx, skillKnowledgeSearch, "知识检索", skillVersion, hex.EncodeToString(sum[:]), raw)
+}
+
+// Page 返回 Skills 页数据。
+func (s *Service) Page(ctx context.Context, projectID string) (*skilldto.SkillPageResp, error) {
+	projects, err := s.projectOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := strings.TrimSpace(projectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	resp := &skilldto.SkillPageResp{Projects: projects, Selected: selected, Skills: []skilldto.SkillRow{}, Runs: []skilldto.SkillRunRow{}}
+	if selected == "" {
+		return resp, nil
+	}
+	packages, err := s.m.ListPackages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	bindings, err := s.m.BindingMap(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	for _, pkg := range packages {
+		resp.Skills = append(resp.Skills, skilldto.SkillRow{
+			Key: pkg.SkillKey, Name: pkg.Name, Description: manifestDescription(pkg.Manifest),
+			Version: pkg.Version, Enabled: bindings[pkg.SkillKey].Enabled,
+		})
+	}
+	runs, err := s.m.ListRuns(ctx, selected, runListLimit)
+	if err != nil {
+		return nil, err
+	}
+	for _, run := range runs {
+		resp.Runs = append(resp.Runs, skilldto.SkillRunRow{
+			ID: run.ID, SkillKey: run.SkillKey, Status: run.Status,
+			StartedAt: run.StartedAt.Format("2006-01-02 15:04"), Error: run.Error,
+		})
+	}
+	return resp, nil
+}
+
+// Toggle 启停工程技能。
+func (s *Service) Toggle(ctx context.Context, req *skilldto.SkillToggleReq) error {
+	if req == nil {
+		return skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	projectID := strings.TrimSpace(req.Project)
+	skillKey := strings.TrimSpace(req.Skill)
+	enabled := strings.TrimSpace(req.Enabled) == "true"
+	if projectID == "" || skillKey == "" {
+		return skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	exists, err := s.m.PackageExists(ctx, skillKey)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return skillenums.Err(skillenums.ErrSkillMissing)
+	}
+	return s.m.SetBinding(ctx, projectID, skillKey, enabled)
+}
+
+// Run 执行内置技能并写运行快照。
+func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID uint64) (*skilldto.SkillRunResp, error) {
+	if req == nil {
+		return nil, skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	projectID := strings.TrimSpace(req.Project)
+	skillKey := strings.TrimSpace(req.Skill)
+	if projectID == "" || skillKey == "" {
+		return nil, skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	enabled, err := s.m.Enabled(ctx, projectID, skillKey)
+	if err != nil {
+		return nil, err
+	}
+	if !enabled {
+		return nil, skillenums.Err(skillenums.ErrSkillDisabled)
+	}
+	packages, err := s.m.ListPackages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	version := ""
+	for _, pkg := range packages {
+		if pkg.SkillKey == skillKey {
+			version = pkg.Version
+			break
+		}
+	}
+	if version == "" {
+		return nil, skillenums.Err(skillenums.ErrSkillMissing)
+	}
+	params := map[string]any{}
+	if strings.TrimSpace(req.Params) != "" {
+		if err := json.Unmarshal([]byte(req.Params), &params); err != nil {
+			return nil, skillenums.Err(skillenums.ErrSkillParams)
+		}
+	}
+	rawParams, err := json.Marshal(params)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(rawParams)
+	run := &skillmodel.Run{
+		ID: uuid.NewString(), SkillKey: skillKey, SkillVersion: version,
+		ParamsHash: hex.EncodeToString(sum[:]), Params: skillmodel.RawJSON(rawParams),
+		Status: "running", StartedAt: time.Now().UTC(),
+	}
+	if err := s.m.CreateRun(ctx, projectID, run); err != nil {
+		return nil, err
+	}
+	hits, runErr := s.runNative(ctx, projectID, skillKey, params)
+	finished := time.Now().UTC()
+	run.FinishedAt = &finished
+	if runErr != nil {
+		run.Status = "failed"
+		run.Error = "skill_failed"
+		_ = s.m.FinishRun(ctx, projectID, run)
+		return nil, runErr
+	}
+	result, _ := json.Marshal(map[string]any{"hits": hits})
+	evidence, _ := json.Marshal(map[string]any{"skill": skillKey, "version": version, "actor": actorID})
+	run.Status = "completed"
+	run.Result = skillmodel.RawJSON(result)
+	run.Evidence = skillmodel.RawJSON(evidence)
+	if err := s.m.FinishRun(ctx, projectID, run); err != nil {
+		return nil, err
+	}
+	return &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Status: run.Status, Hits: hits}, nil
+}
+
+func (s *Service) runNative(ctx context.Context, projectID, skillKey string, params map[string]any) ([]skilldto.SkillHitRow, error) {
+	if skillKey != skillKnowledgeSearch {
+		return nil, skillenums.Err(skillenums.ErrSkillMissing)
+	}
+	if s.knowledge == nil {
+		return nil, skillenums.Err(skillenums.ErrSkillDependency)
+	}
+	query, _ := params["query"].(string)
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil, skillenums.Err(skillenums.ErrSkillParams)
+	}
+	limit := 10
+	if raw, ok := params["limit"].(float64); ok && raw > 0 {
+		limit = int(raw)
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	hits, err := s.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]skilldto.SkillHitRow, 0, len(hits))
+	for _, hit := range hits {
+		out = append(out, skilldto.SkillHitRow{
+			Title: hit.Title, DocKey: hit.DocKey, VersionNo: hit.VersionNo,
+			ChunkNo: hit.ChunkNo, StartOffset: hit.StartOffset, EndOffset: hit.EndOffset,
+			Snippet: hit.Snippet,
+		})
+	}
+	return out, nil
+}
+
+func (s *Service) projectOptions(ctx context.Context) ([]skilldto.ProjectOption, error) {
+	if s.projects == nil {
+		return nil, nil
+	}
+	list, err := s.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]skilldto.ProjectOption, 0, len(list))
+	for _, project := range list {
+		out = append(out, skilldto.ProjectOption{ID: project.ID, Name: project.Name})
+	}
+	return out, nil
+}
+
+func manifestDescription(raw []byte) string {
+	var manifest struct {
+		Description string `json:"description"`
+	}
+	_ = json.Unmarshal(raw, &manifest)
+	return manifest.Description
+}
