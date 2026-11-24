@@ -153,35 +153,36 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	}
 }
 
-func TestArticleEditTemplateRendersSEOFields(t *testing.T) {
+func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 4, UpdatedAt: "2026-09-13 10:00",
 		Data: map[string]any{
 			"title": "第一篇", "body": "<p>正文</p>", "excerpt": "摘要一",
-			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述", "focusKeyword": "关键词",
+			"seoTitle": "SEO 标题", "seoDescription": "SEO 描述",
 			"featuredImage": "/storage/image/cover.webp",
 		}}
 	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
 	data.ImportAvailable = true
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
+	assertArticleFieldOrder(t, body)
 
 	for _, want := range []string{
-		"第一篇", "hello-world", "摘要一", "关键词",
+		"第一篇", "hello-world", "摘要一",
 		"/storage/image/cover.webp",
 
 		"trix-editor", `rich-body-article`, `data-rich-editor="body"`, `name="body"`,
 		"/static/js/rich-editor/index.js", "/static/css/rich-editor.css",
 		"/admin/articles/update",
 
-		"SEO 字段", "保存",
+		"SEO 评测", "保存",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("编辑页渲染结果缺少 %q", want)
 		}
 	}
 
-	for _, gone := range []string{`name="seoTitle"`, `name="seoDescription"`, "SEO 标题", "SEO 描述"} {
+	for _, gone := range []string{`name="seoTitle"`, `name="seoDescription"`, `name="focusKeyword"`, "SEO 标题", "SEO 描述", "主关键词"} {
 		if strings.Contains(body, gone) {
-			t.Errorf("SEO 字段已合并，编辑页不该再出现 %q", gone)
+			t.Errorf("SEO 已改为自动检测，编辑页不该再出现手工字段 %q", gone)
 		}
 	}
 
@@ -197,9 +198,9 @@ func TestArticleEditTemplateRendersSEOFields(t *testing.T) {
 		t.Error("保存卡应已移除（保存按钮进页头），实际仍渲染出 article-save-card")
 	}
 
-	for _, gone := range []string{`hx-post="/admin/articles/score"`, `<div id="article-seo-score">`, "article-preview-frame", "SEO 评测"} {
+	for _, gone := range []string{`hx-post="/admin/articles/score"`, `<div id="article-seo-score">`, "article-preview-frame"} {
 		if strings.Contains(body, gone) {
-			t.Errorf("编辑页不该再出现 %q（评测 / 预览已迁到详情页）", gone)
+			t.Errorf("编辑页不该内嵌评测片段或预览 %q（按需抽屉）", gone)
 		}
 	}
 }

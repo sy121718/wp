@@ -24,6 +24,11 @@
             {{if !.IsNew}}
             <a class="btn" href="{{queryURL("/admin/articles/detail", "id", form.ID)}}">{{t("pRowDetail", "详情")}}</a>
             {{end}}
+            {{if !.IsNew && !.EditUnavailable}}
+            <button type="button" class="btn"
+                    data-drawer-open hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-get="/admin/articles/seo/drawer?id={{form.ID}}"
+                    data-drawer-title="{{t("admin.article.edit.seoScoreHeading", "SEO 评测")}}">{{t("admin.article.edit.seoScoreHeading", "SEO 评测")}}{{if .Score.OK}} <span class="badge">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
+            {{end}}
             {{if !.EditUnavailable}}<button data-requires-js hidden type="submit" form="article-form" class="btn btn-primary">{{t("admin.article.edit.save", "保存")}}</button>{{end}}
         </div>
     </header>
@@ -47,7 +52,6 @@
         {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
 
         <section class="card card-body">
-            <h2>{{t("admin.article.edit.bodyHeading", "正文")}}</h2>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="article-title">{{t("admin.article.edit.titleLabel", "标题")}}</label>
@@ -68,8 +72,6 @@
                               placeholder="{{t("admin.article.edit.excerptPlaceholder", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
                 </div>
             </div>
-            <label class="form-label" for="rich-body-article">{{t("admin.article.edit.contentLabel", "内容")}}</label>
-            {{yield richEditor(field="body", key="article", value=form.Body)}}
         </section>
 
         <section class="card card-body">
@@ -84,12 +86,9 @@
         </section>
 
         <section class="card card-body">
-            <h2>{{t("admin.article.edit.seoHeading", "SEO 字段")}}</h2>
-            <div class="form-field">
-                <label class="form-label" for="article-focus">{{t("admin.article.edit.focusKeywordLabel", "主关键词")}}</label>
-                <input class="form-input" id="article-focus" type="text" name="focusKeyword"
-                       value="{{form.FocusKeyword}}" placeholder="{{t("admin.article.edit.focusKeywordPlaceholder", "这篇文章主打的那一个词")}}">
-            </div>
+            <h2>{{t("admin.article.edit.contentLabel", "内容")}}</h2>
+            <label class="sr-only" for="rich-body-article">{{t("admin.article.edit.contentLabel", "内容")}}</label>
+            {{yield richEditor(field="body", key="article", value=form.Body)}}
         </section>
 
         {{if .EditUnavailable}}</fieldset>{{end}}

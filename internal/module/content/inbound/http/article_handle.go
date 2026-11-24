@@ -428,7 +428,6 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		Excerpt:          articleStr(data, "excerpt"),
 		FeaturedImage:    articleStr(data, "featuredImage"),
 		FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
-		FocusKeyword:     articleStr(data, "focusKeyword"),
 		Revision:         articleRevisionOf(item),
 		UpdatedAt:        articleUpdatedAtOf(item),
 	}
@@ -460,7 +459,6 @@ func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *cont
 			Excerpt:          articleStr(data, "excerpt"),
 			FeaturedImage:    articleStr(data, "featuredImage"),
 			FeaturedImageAlt: articleStr(data, "featuredImageAlt"),
-			FocusKeyword:     articleStr(data, "focusKeyword"),
 			Revision:         articleRevisionOf(item),
 			UpdatedAt:        articleUpdatedAtOf(item),
 		},

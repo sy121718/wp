@@ -61,12 +61,15 @@ type RebuildFailureView struct {
 
 // ArticleFormResp 是文章新建页的表单初值。
 type ArticleFormResp struct {
-	ID        string
-	Slug      string
-	Title     string
-	Body      string
-	Revision  int64
-	UpdatedAt string
+	ID               string
+	Slug             string
+	Title            string
+	Body             string
+	Excerpt          string
+	FeaturedImage    string
+	FeaturedImageAlt string
+	Revision         int64
+	UpdatedAt        string
 }
 
 // ArticleNewPageResp 是文章新建页的渲染数据。
@@ -122,7 +125,6 @@ type ArticleEditFormResp struct {
 	Excerpt          string
 	FeaturedImage    string
 	FeaturedImageAlt string
-	FocusKeyword     string
 	Revision         int64
 	UpdatedAt        string
 }

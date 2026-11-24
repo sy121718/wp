@@ -2,6 +2,7 @@
    表单 POST /admin/articles/create；成功后片段给出编辑页链接，由发起表单导航过去。 *}
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
+{{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{t("admin.article.new.heading", "新建文章")}}{{end}}
 {{block topbarTitle()}}{{t("admin.article.new.heading", "新建文章")}}{{end}}
 {{block body()}}
@@ -27,8 +28,8 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>
+
         <section class="card card-body">
-            <h2>{{t("admin.article.new.formHeading", "正文")}}</h2>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="article-title">{{t("admin.article.edit.titleLabel", "标题")}}</label>
@@ -40,13 +41,32 @@
                     <input class="form-input" id="article-slug" type="text" name="slug"
                            value="{{form.Slug}}" placeholder="hello-world" required>
                 </div>
+                <div class="form-field form-field--wide">
+                    <label class="form-label" for="article-excerpt">{{t("admin.article.edit.excerptLabel", "摘要")}}</label>
+                    <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"
+                              placeholder="{{t("admin.article.edit.excerptPlaceholder", "列表卡片上显示的一句话")}}">{{form.Excerpt}}</textarea>
+                </div>
             </div>
-
-            <label class="form-label" for="rich-body-article-new">{{t("admin.article.edit.contentLabel", "内容")}}</label>
-            {{yield richEditor(field="body", key="article-new", value=form.Body)}}
-
-            {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.article.new.submit", "保存并继续编辑"), "allowed", true)}}
         </section>
+
+        <section class="card card-body">
+            <h2>{{t("admin.article.edit.coverLabel", "封面图")}}</h2>
+            <div data-media-with-alt>
+                {{yield mediaField(field="featuredImage", key="article-new", value=form.FeaturedImage,
+                    pickLabel=t("admin.common.media.pick", "媒体库"),
+                    clearLabel=t("admin.common.media.clear", "清除"))}}
+                <label class="form-label" for="article-cover-alt">{{t("artCoverAlt", "封面替代文字")}}</label>
+                <input class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
+            </div>
+        </section>
+
+        <section class="card card-body">
+            <h2>{{t("admin.article.edit.contentLabel", "内容")}}</h2>
+            <label class="sr-only" for="rich-body-article-new">{{t("admin.article.edit.contentLabel", "内容")}}</label>
+            {{yield richEditor(field="body", key="article-new", value=form.Body)}}
+        </section>
+
+        {{include "../partials/form_actions.html" map("form", "article-new-form", "cancelHref", "/admin/articles", "cancelLabel", t("admin.common.action.cancel", "取消"), "saveLabel", t("admin.article.new.submit", "保存并继续编辑"), "allowed", true)}}
     </form>
 </div>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>

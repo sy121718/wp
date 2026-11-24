@@ -118,13 +118,31 @@ func TestScoreArticleEmptyData(t *testing.T) {
 	}
 }
 
-func TestScoreArticleKeywordLift(t *testing.T) {
+func TestScoreArticleAutoKeywordLift(t *testing.T) {
 	body := "<h2>长尾词布局</h2><p>" + strings.Repeat("长尾词布局是内容运营的基本功 ", 60) + "</p>"
-	without := map[string]any{"title": "长尾词布局", "body": body, "excerpt": "摘要"}
-	with := map[string]any{"title": "长尾词布局", "body": body, "excerpt": "摘要", "focusKeyword": "长尾词布局"}
-	a, b := ScoreArticle(without, "/blog/x", "zh-CN"), ScoreArticle(with, "/blog/x", "zh-CN")
+	matched := map[string]any{"title": "长尾词布局", "body": body, "excerpt": "摘要"}
+	unmatched := map[string]any{"title": "无关标题", "body": body, "excerpt": "摘要"}
+	a, b := ScoreArticle(unmatched, "/blog/x", "zh-CN"), ScoreArticle(matched, "/blog/x", "zh-CN")
 	if b.Total <= a.Total {
-		t.Errorf("设置主关键词后分数应上升：无关键词 %d，有关键词 %d", a.Total, b.Total)
+		t.Errorf("标题命中正文关键词时分数应上升：未命中 %d，命中 %d", a.Total, b.Total)
+	}
+}
+
+func TestAutoFocusKeyword(t *testing.T) {
+	cases := []struct {
+		title string
+		body  string
+		want  string
+	}{
+		{"退款政策 - 品牌", "<p>退款政策说明</p>", "退款政策"},
+		{"退款政策：七天期限", "<p>退款政策</p><p>七天期限</p>", "退款政策"},
+		{"纯标题", "", "纯标题"},
+		{"", "<p>正文</p>", ""},
+	}
+	for _, tc := range cases {
+		if got := AutoFocusKeyword(tc.title, tc.body); got != tc.want {
+			t.Errorf("AutoFocusKeyword(%q) = %q，期望 %q", tc.title, got, tc.want)
+		}
 	}
 }
 

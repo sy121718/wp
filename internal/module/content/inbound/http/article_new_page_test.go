@@ -23,6 +23,7 @@ func articleNewPageData() gin.H {
 		"menu":  "articles",
 		"Form": gin.H{
 			"ID": "", "Slug": "", "Title": "", "Body": "",
+			"Excerpt": "", "FeaturedImage": "", "FeaturedImageAlt": "",
 			"Revision": int64(0), "UpdatedAt": "",
 		},
 	}
@@ -31,10 +32,13 @@ func articleNewPageData() gin.H {
 func TestArticleNewTemplateRenders(t *testing.T) {
 	body := renderAdminTemplate(t, "admin/content/article_new.html", articleLayoutData(articleNewPageData()))
 
+	assertArticleFieldOrder(t, body)
+
 	for _, want := range []string{
 		"新建文章",
 
 		`hx-post="/admin/articles/create"`, `name="title"`, `name="slug"`,
+		`name="excerpt"`, `name="featuredImage"`, `name="featuredImageAlt"`,
 
 		`data-rich-editor="body"`, "trix-editor", `name="body"`,
 		"/static/js/rich-editor/index.js",
@@ -137,5 +141,21 @@ func TestArticleNewPageCasbinForPathAsValidatesAction(t *testing.T) {
 			}()
 			builtin.CasbinMiddlewareForPathAs("/api/content/create", act)
 		}()
+	}
+}
+
+func assertArticleFieldOrder(t *testing.T, body string) {
+	t.Helper()
+	order := []string{`id="article-title"`, `id="article-slug"`, `id="article-excerpt"`, "封面图", `data-rich-editor="body"`}
+	last := -1
+	for _, marker := range order {
+		at := strings.Index(body, marker)
+		if at < 0 {
+			t.Fatalf("文章表单缺少顺序标记 %q", marker)
+		}
+		if at <= last {
+			t.Fatalf("文章表单顺序错误：%q 不在上一字段之后", marker)
+		}
+		last = at
 	}
 }

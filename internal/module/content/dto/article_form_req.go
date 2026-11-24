@@ -4,9 +4,10 @@ import (
 	"strings"
 
 	"go_wp/pkg/richtext"
+	"go_wp/pkg/seo"
 )
 
-// ArticleFormReq 是文章新建 / 更新的表单（标题、正文、摘要与 SEO 字段）。
+// ArticleFormReq 是文章新建 / 更新的表单；主关键词由标题与正文自动推导。
 //
 // 字段名与模板控件逐字一致；正文在绑定后过富文本白名单，其余字段去首尾空白。
 // 放在 DTO 里而不是控制器里：同一条表单会被新建、更新与 SEO 评分三个端点复用，
@@ -19,7 +20,6 @@ type ArticleFormReq struct {
 	Excerpt          string `form:"excerpt"`
 	FeaturedImage    string `form:"featuredImage"`
 	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
-	FocusKeyword     string `form:"focusKeyword"`
 
 	// URL 只被 SEO 评分端点读取（评分看的是「文章挂在哪个路径」）。
 	URL string `form:"url"`
@@ -37,7 +37,6 @@ func (r *ArticleFormReq) Normalize() {
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
 	r.FeaturedImageAlt = strings.TrimSpace(r.FeaturedImageAlt)
-	r.FocusKeyword = strings.TrimSpace(r.FocusKeyword)
 	r.URL = strings.TrimSpace(r.URL)
 }
 
@@ -51,7 +50,7 @@ func (r *ArticleFormReq) Data() map[string]any {
 		"featuredImageAlt": r.FeaturedImageAlt,
 		"seoTitle":         r.Title,
 		"seoDescription":   r.Excerpt,
-		"focusKeyword":     r.FocusKeyword,
+		"focusKeyword":     seo.AutoFocusKeyword(r.Title, r.Body),
 	}
 }
 
@@ -90,7 +89,6 @@ type ArticleLinkReq struct {
 func (r *ArticleLinkReq) Normalize() {
 	r.ID = strings.TrimSpace(r.ID)
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
-	r.FocusKeyword = strings.TrimSpace(r.FocusKeyword)
 	r.Linked = strings.TrimSpace(r.Linked)
 }
 

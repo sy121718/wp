@@ -22,13 +22,14 @@ func ScoreArticle(data map[string]any, articleURL, lang string) *scoring.Result 
 	if strings.TrimSpace(lang) == "" {
 		lang = "zh-CN"
 	}
+	title := articleField(data, "title")
 	in := &scoring.Input{
 		URL:             articleURL,
 		Locale:          lang,
 		IsHTTPS:         true,
-		Title:           articleField(data, "title"),
+		Title:           title,
 		MetaDescription: articleField(data, "excerpt"),
-		FocusKeyword:    articleField(data, "focusKeyword"),
+		FocusKeyword:    AutoFocusKeyword(title, body),
 	}
 	in.BodyText = articlePlainText(body)
 	in.WordCount = wordCount(in.BodyText, lang)
@@ -41,6 +42,39 @@ func ScoreArticle(data map[string]any, articleURL, lang string) *scoring.Result 
 	in.HasCanonical = true
 	in.HasSchema = EvaluateSchemaPresence(in.Title, in.MetaDescription, "article")
 	return scoring.Score(in, nil)
+}
+
+var articleTitleSplit = regexp.MustCompile(`\s*[|｜·:：,，、/]\s*|\s+[-–—]\s+`)
+
+// AutoFocusKeyword 从标题与正文自动推导主关键词，替代手工 SEO 字段。
+// 标题按常见分隔符拆段，优先选择正文中出现次数最多的片段；并列取靠前的一段。
+func AutoFocusKeyword(title, bodyHTML string) string {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return ""
+	}
+	parts := articleTitleSplit.Split(title, -1)
+	candidates := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if len([]rune(part)) >= 2 {
+			candidates = append(candidates, part)
+		}
+	}
+	if len(candidates) == 0 {
+		candidates = []string{title}
+	}
+	body := strings.ToLower(articlePlainText(bodyHTML))
+	best := candidates[0]
+	bestHits := -1
+	for _, candidate := range candidates {
+		hits := strings.Count(body, strings.ToLower(candidate))
+		if hits > bestHits {
+			best = candidate
+			bestHits = hits
+		}
+	}
+	return best
 }
 
 func articleField(data map[string]any, key string) string {
