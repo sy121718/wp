@@ -112,3 +112,44 @@ func TestChineseKeywordSearchAndProjectIsolation(t *testing.T) {
 func knowledgeSearchReq(projectID, query string, limit int) knowledgecontract.SearchReq {
 	return knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: limit}
 }
+
+// TestImportDetectsDocType 验证导入不要求用户选择类型，而是按来源扩展名与正文自动识别。
+func TestImportDetectsDocType(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	projectID := "13131313-1313-1313-1313-131313131313"
+	seedProject(t, db, projectID, "类型识别站")
+	svc := knowledgeservice.New(db, nil)
+	ctx := context.Background()
+	cases := []struct {
+		key     string
+		source  string
+		content string
+		want    string
+	}{
+		{"uri-md", "https://example.com/guide.md", "纯文本内容", "markdown"},
+		{"json", "", `{"title":"退款政策","days":7}`, "json"},
+		{"html", "", "<p>退款期限为七天</p>", "html"},
+		{"md", "", "# 退款政策\n\n签收后七天。", "markdown"},
+		{"plain", "", "退款期限为签收后七天。", "text"},
+	}
+	for _, tc := range cases {
+		if err := svc.Import(ctx, &knowledgedto.KnowledgeImportReq{
+			Project: projectID, DocKey: tc.key, Title: tc.key, SourceURI: tc.source, Content: tc.content,
+		}); err != nil {
+			t.Fatalf("导入 %s 失败: %v", tc.key, err)
+		}
+	}
+	page, err := svc.Page(ctx, projectID)
+	if err != nil {
+		t.Fatalf("读取文档列表失败: %v", err)
+	}
+	types := map[string]string{}
+	for _, doc := range page.Documents {
+		types[doc.DocKey] = doc.DocType
+	}
+	for _, tc := range cases {
+		if types[tc.key] != tc.want {
+			t.Errorf("%s 类型 = %q，期望 %q", tc.key, types[tc.key], tc.want)
+		}
+	}
+}

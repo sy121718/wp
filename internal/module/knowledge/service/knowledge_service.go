@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"math"
+	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -19,6 +21,7 @@ import (
 	knowledgeenums "go_wp/internal/module/knowledge/enums"
 	knowledgemodel "go_wp/internal/module/knowledge/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	json "go_wp/pkg/jsonx"
 )
 
 const (
@@ -30,7 +33,12 @@ const (
 	searchMax     = 100
 )
 
-var docKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$`)
+var (
+	docKeyPattern    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$`)
+	htmlDocPattern   = regexp.MustCompile(`(?i)<(p|div|h[1-6]|ul|ol|li|table|article|section|br|span)\b`)
+	mdHeadingPattern = regexp.MustCompile(`(?m)^#{1,6}\s+`)
+	mdFencePattern   = regexp.MustCompile("(?m)^```")
+)
 
 // EmbeddingAI 是知识库所需的 AI embedding 端口。
 type EmbeddingAI interface {
@@ -198,11 +206,11 @@ func (s *Service) Import(ctx context.Context, req *knowledgedto.KnowledgeImportR
 			return nil
 		}
 	}
+	sourceURI := strings.TrimSpace(req.SourceURI)
 	docType := strings.TrimSpace(req.DocType)
 	if docType == "" {
-		docType = "doc"
+		docType = detectDocType(sourceURI, content)
 	}
-	sourceURI := strings.TrimSpace(req.SourceURI)
 	doc := &knowledgemodel.Document{
 		ID: uuid.NewString(), ProjectID: projectID, DocKey: docKey, DocType: docType,
 		Title: title, SourceURI: sourceURI, Visibility: "project", OwnerModule: "knowledge",
@@ -485,6 +493,41 @@ func vectorLiteral(vector []float64) string {
 	}
 	builder.WriteByte(']')
 	return builder.String()
+}
+
+// detectDocType 在导入时自动识别文档类型；来源扩展名优先，再看正文形态。
+func detectDocType(sourceURI, content string) string {
+	if sourceURI != "" {
+		if parsed, err := url.Parse(sourceURI); err == nil {
+			switch strings.ToLower(path.Ext(parsed.Path)) {
+			case ".md", ".markdown":
+				return "markdown"
+			case ".html", ".htm":
+				return "html"
+			case ".json":
+				return "json"
+			case ".csv":
+				return "csv"
+			case ".txt":
+				return "text"
+			case ".pdf":
+				return "pdf"
+			case ".docx":
+				return "docx"
+			}
+		}
+	}
+	trimmed := strings.TrimSpace(content)
+	if (strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[")) && json.Valid([]byte(trimmed)) {
+		return "json"
+	}
+	if htmlDocPattern.MatchString(trimmed) {
+		return "html"
+	}
+	if mdHeadingPattern.MatchString(trimmed) || mdFencePattern.MatchString(trimmed) {
+		return "markdown"
+	}
+	return "text"
 }
 
 func buildChunks(projectID, content string) []knowledgemodel.Chunk {
