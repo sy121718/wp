@@ -445,4 +445,10 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(408, 'p', '1', '/admin/knowledge/spaces/save', 'POST', 'kb:embedding_manage', NULL, NULL),
 	(409, 'p', '1', '/admin/knowledge/spaces/build', 'POST', 'kb:embedding_build', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 409, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(410, 'p', '1', '/admin/ai/tasks/create', 'POST', 'ai:job_create', NULL, NULL),
+	(411, 'p', '1', '/admin/ai/tasks/control', 'POST', 'ai:job_control', NULL, NULL),
+	(412, 'p', '1', '/admin/ai/tasks/budget', 'POST', 'ai:job_budget', NULL, NULL),
+	(413, 'p', '1', '/admin/ai/review/approval', 'POST', 'ai:review_approval', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 413, true);

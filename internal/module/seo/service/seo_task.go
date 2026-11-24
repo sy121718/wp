@@ -13,58 +13,6 @@ import (
 
 const taskListLimit = 200
 
-// TasksPage 返回任务列表与待审核数量。
-func (s *Service) TasksPage(ctx context.Context, projectID string) (*seodto.TasksPageResp, error) {
-	projects, err := s.ProjectOptions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
-	resp := &seodto.TasksPageResp{Projects: projects, Selected: selected, Tasks: []seodto.TaskRow{}}
-	if selected == "" {
-		return resp, nil
-	}
-	rows, err := s.m.ListTasks(ctx, selected, nil, taskListLimit)
-	if err != nil {
-		return nil, err
-	}
-	for i := range rows {
-		row := taskRowOf(&rows[i])
-		if row.Status == "pending_approval" {
-			resp.Pending++
-		}
-		resp.Tasks = append(resp.Tasks, row)
-	}
-	return resp, nil
-}
-
-// ReviewPage 返回当前工程的待审批任务。
-func (s *Service) ReviewPage(ctx context.Context, projectID string) (*seodto.ReviewPageResp, error) {
-	projects, err := s.ProjectOptions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
-	resp := &seodto.ReviewPageResp{Projects: projects, Selected: selected, Tasks: []seodto.TaskRow{}}
-	if selected == "" {
-		return resp, nil
-	}
-	rows, err := s.m.ListTasks(ctx, selected, []string{"pending_approval"}, taskListLimit)
-	if err != nil {
-		return nil, err
-	}
-	for i := range rows {
-		resp.Tasks = append(resp.Tasks, taskRowOf(&rows[i]))
-	}
-	return resp, nil
-}
-
 // CreateTasksFromReport 把报告 findings 转成待审批任务；重复调用幂等。
 func (s *Service) CreateTasksFromReport(ctx context.Context, req *seodto.ReportTaskCreateReq, actorID uint64) (int64, error) {
 	if req == nil {

@@ -472,4 +472,10 @@ INSERT INTO public.sys_permission VALUES
 	(684, 'kb:embedding_manage', '管理知识向量空间', 'knowledge', '/admin/knowledge/spaces/save', 'POST', 1, '创建/更新向量空间；换模型会清空旧向量', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(685, 'kb:embedding_build', '构建知识向量', 'knowledge', '/admin/knowledge/spaces/build', 'POST', 1, '调用 embedding 供应商并重建 HNSW 向量', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 685, true);
+INSERT INTO public.sys_permission VALUES
+	(686, 'ai:job_create', '创建 AI 任务', 'ai', '/admin/ai/tasks/create', 'POST', 1, '创建只读分析任务与角色链', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00'),
+	(687, 'ai:job_control', '控制 AI 任务', 'ai', '/admin/ai/tasks/control', 'POST', 1, '开始、暂停、恢复或取消任务；暂停后停止领取新节点', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00'),
+	(688, 'ai:job_budget', '管理任务预算', 'ai', '/admin/ai/tasks/budget', 'POST', 1, '设置工程币种预算上限；预留和结算由服务端原子执行', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00'),
+	(689, 'ai:review_approval', '审批写动作', 'ai', '/admin/ai/review/approval', 'POST', 1, '通过或拒绝写动作审批；绑定操作、对象与参数哈希', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 689, true);

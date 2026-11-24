@@ -1,0 +1,178 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("aiJobView", "任务详情")}}{{end}}
+{{block topbarTitle()}}{{t("aiJobView", "任务详情")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{job := .Job}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("aiJobView", "任务详情")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" href="/admin/ai/tasks?project={{job.ProjectID}}">{{t("aiJobBack", "返回任务")}}</a>
+        </div>
+    </header>
+
+    <section class="card card-body">
+        <h2>{{job.Goal}}</h2>
+        <p class="form-hint">
+            {{if job.State == "ready"}}{{include "../partials/badge.html" badge("info", t("aiJobReady", "待开始"))}}
+            {{else if job.State == "running"}}{{include "../partials/badge.html" badge("info", t("aiJobRunning", "运行中"))}}
+            {{else if job.State == "paused"}}{{include "../partials/badge.html" badge("warning", t("aiJobPaused", "已暂停"))}}
+            {{else if job.State == "succeeded"}}{{include "../partials/badge.html" badge("success", t("aiJobSucceeded", "已完成"))}}
+            {{else if job.State == "failed"}}{{include "../partials/badge.html" badge("danger", t("aiJobFailed", "失败"))}}
+            {{else}}{{include "../partials/badge.html" badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
+            · {{t("aiJobProgress", "进度")}} {{job.Succeeded}}/{{job.Total}}
+            · {{t("aiJobCost", "费用")}} {{job.CostAmount}} {{job.Currency}}
+            {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}
+        </p>
+        <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
+              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{job.ProjectID}}">
+            <input type="hidden" name="job_id" value="{{job.ID}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary">{{t("aiJobStart", "开始")}}</button>{{end}}
+            {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost">{{t("aiJobPause", "暂停")}}</button>{{end}}
+            {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary">{{t("aiJobResume", "恢复")}}</button>{{end}}
+            {{if job.CanCancel}}<button type="submit" name="action" value="cancel" class="btn btn-ghost">{{t("aiJobCancel", "取消")}}</button>{{end}}
+        </form>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiJobNodes", "角色节点")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobNodes", "角色节点")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiJobNodeKey", "节点")}}</th>
+                    <th>{{t("aiJobNodeRole", "角色")}}</th>
+                    <th>{{t("aiTaskStatus", "状态")}}</th>
+                    <th>{{t("aiNodeTries", "尝试")}}</th>
+                    <th>{{t("aiJobNodeResult", "结果")}}</th>
+                    <th>{{t("aiNodeProof", "证据")}}</th>
+                    <th>{{t("aiJobNodeError", "失败原因")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, node := .Nodes}}
+                    <tr>
+                        <td><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
+                        <td>{{node.Role}}</td>
+                        <td>{{if node.State == "pending"}}{{include "../partials/badge.html" badge("mute", t("aiNodeWait", "待领取"))}}
+                        {{else if node.State == "running"}}{{include "../partials/badge.html" badge("info", t("aiJobRunning", "运行中"))}}
+                        {{else if node.State == "succeeded"}}{{include "../partials/badge.html" badge("success", t("aiJobSucceeded", "已完成"))}}
+                        {{else if node.State == "failed"}}{{include "../partials/badge.html" badge("danger", t("aiJobFailed", "失败"))}}
+                        {{else}}{{include "../partials/badge.html" badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}</td>
+                        <td>{{node.Attempts}}</td>
+                        <td><code>{{node.Result}}</code></td>
+                        <td><code>{{node.Evidence}}</code></td>
+                        <td>{{if node.Error}}{{node.Error}}{{else}}—{{end}}</td>
+                        <td>{{node.StartedAt}}{{if node.FinishedAt}}<div class="form-hint">{{node.FinishedAt}}</div>{{end}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="8">{{include "../partials/empty_state.html" map("title", t("aiJobNoNodes", "没有节点"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiJobToolCalls", "工具调用")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobToolCalls", "工具调用")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiToolOp", "操作")}}</th>
+                    <th>{{t("aiReviewTarget", "对象")}}</th>
+                    <th>{{t("aiTaskStatus", "状态")}}</th>
+                    <th>{{t("aiNodeTries", "尝试")}}</th>
+                    <th>{{t("aiToolRead", "读回")}}</th>
+                    <th>{{t("aiJobNodeError", "失败原因")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, call := .ToolCalls}}
+                    <tr>
+                        <td><code>{{call.Operation}}</code></td>
+                        <td>{{call.Target}}</td>
+                        <td>{{call.Status}}</td>
+                        <td>{{call.Attempt}}</td>
+                        <td><code>{{call.Readback}}</code></td>
+                        <td>{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
+                        <td>{{call.CreatedAt}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="7">{{include "../partials/empty_state.html" map("title", t("aiToolNone", "没有工具调用"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiJobEvents", "事件")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobEvents", "事件")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiJobEventSeq", "序号")}}</th>
+                    <th>{{t("aiJobEventKind", "事件")}}</th>
+                    <th>{{t("aiEventData", "数据")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, event := .Events}}
+                    <tr><td>{{event.Seq}}</td><td><code>{{event.Kind}}</code></td><td><code>{{event.Payload}}</code></td><td>{{event.CreatedAt}}</td></tr>
+                    {{else}}
+                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiJobNoEvents", "没有事件"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiJobApprovals", "审批")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobApprovals", "审批")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiOperation", "操作")}}</th>
+                    <th>{{t("aiReviewTarget", "对象")}}</th>
+                    <th>{{t("aiTaskStatus", "状态")}}</th>
+                    <th>{{t("aiReviewExpires", "有效期")}}</th>
+                    <th>{{t("aiReviewNote", "审批说明")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, approval := .Approvals}}
+                    <tr><td><code>{{approval.Operation}}</code></td><td>{{approval.Target}}</td><td>{{approval.Status}}</td><td>{{approval.ExpiresAt}}</td><td>{{if approval.Note}}{{approval.Note}}{{else}}—{{end}}</td></tr>
+                    {{else}}
+                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiApprovalNone", "没有审批"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiJobVerdicts", "复核结论")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobVerdicts", "复核结论")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiReviewVerdict", "结论")}}</th>
+                    <th>{{t("aiReviewActors", "writer / reviewer")}}</th>
+                    <th>{{t("aiReviewNote", "审批说明")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, verdict := .Verdicts}}
+                    <tr><td>{{verdict.Decision}}</td><td>{{verdict.Writer}} / {{verdict.Reviewer}}</td><td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td><td>{{verdict.CreatedAt}}</td></tr>
+                    {{else}}
+                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{{end}}

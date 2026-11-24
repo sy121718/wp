@@ -140,11 +140,20 @@ func setupTrafficReportRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 func setupReportTaskRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	tasks := NewTaskHandle(svc)
 	pages.GET("/ai/tasks", mw.PageAuthz("/admin/ai/tasks"), tasks.Page)
+	pages.GET("/ai/tasks/detail", mw.PageAuthz("/admin/ai/tasks"), tasks.JobDetail)
+	pages.POST("/ai/tasks/create", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/create"), tasks.CreateJob)
+	pages.POST("/ai/tasks/control", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/control"), tasks.ControlJob)
+	pages.POST("/ai/tasks/budget", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/budget"), tasks.SaveBudget)
 	pages.POST("/ai/tasks/from-report", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/from-report"), tasks.CreateFromReport)
 	pages.POST("/ai/tasks/done", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/done"), tasks.Done)
 	pages.GET("/ai/review", mw.PageAuthz("/admin/ai/review"), tasks.ReviewPage)
+	pages.POST("/ai/review/approval", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/review/approval"), tasks.DecideApproval)
 	pages.POST("/ai/review/verdict", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/ai/review/verdict"), tasks.Verdict)
 }

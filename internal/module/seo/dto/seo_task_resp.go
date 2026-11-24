@@ -23,13 +23,17 @@ type TaskRow struct {
 type TasksPageResp struct {
 	Projects []ProjectOption
 	Selected string
+	Jobs     []JobRow
+	Budgets  []BudgetView
 	Tasks    []TaskRow
 	Pending  int
 }
 
 // ReviewPageResp 是待审批队列的数据。
 type ReviewPageResp struct {
-	Projects []ProjectOption
-	Selected string
-	Tasks    []TaskRow
+	Projects  []ProjectOption
+	Selected  string
+	Approvals []ApprovalRow
+	Verdicts  []VerdictRow
+	Tasks     []TaskRow
 }

@@ -11,6 +11,7 @@ import (
 
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	skillcontract "go_wp/internal/module/skill/contract"
 	skilldto "go_wp/internal/module/skill/dto"
 	skillenums "go_wp/internal/module/skill/enums"
 	skillmodel "go_wp/internal/module/skill/model"
@@ -185,6 +186,24 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 		return nil, err
 	}
 	return &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Status: run.Status, Hits: hits}, nil
+}
+
+// RunForJob 为任务内核执行技能并返回稳定结果快照。
+func (s *Service) RunForJob(ctx context.Context, req skillcontract.RunRequest) (*skillcontract.RunResult, error) {
+	resp, err := s.Run(ctx, &skilldto.SkillRunReq{
+		Project: req.ProjectID, Skill: req.SkillKey, Params: req.Params,
+	}, req.ActorID)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(map[string]any{
+		"runId": resp.RunID, "skill": resp.Skill,
+		"status": resp.Status, "hits": resp.Hits,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &skillcontract.RunResult{RunID: resp.RunID, Status: resp.Status, Result: raw}, nil
 }
 
 func (s *Service) runNative(ctx context.Context, projectID, skillKey string, params map[string]any) ([]skilldto.SkillHitRow, error) {

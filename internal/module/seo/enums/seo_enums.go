@@ -45,6 +45,21 @@ const (
 	ErrTaskEmpty         = "seoTaskEmpty"
 	ErrResearchInvalid   = "seoResearchBad"
 	ErrResearchFail      = "seoResearchErr"
+	ErrJobInvalid        = "seoJobBad"
+	ErrJobMissing        = "seoJobMissing"
+	ErrJobState          = "seoJobState"
+	ErrJobNoClaim        = "seoJobNoClaim"
+	ErrBudgetMissing     = "seoBudgetMissing"
+	ErrBudgetAmount      = "seoBudgetAmount"
+	ErrBudgetExceeded    = "seoBudgetExceeded"
+	ErrReservationGone   = "seoResvGone"
+	ErrApprovalRequired  = "seoApprovalRequired"
+	ErrApprovalMismatch  = "seoApprovalMismatch"
+	ErrApprovalExpired   = "seoApprovalExpired"
+	ErrUnknownOutcome    = "seoUnknownOutcome"
+	ErrWriterCannotAudit = "seoWriterAudit"
+	ErrReviewerRole      = "seoReviewerRole"
+	ErrJobDependency     = "seoJobDependency"
 )
 
 // Err 把 key 转成带状态码的业务错误事实。
@@ -63,13 +78,18 @@ func StatusOf(key string) int {
 		return http.StatusInternalServerError
 	case ErrProviderInvalid, ErrOAuthState, ErrProjectBad, ErrIndexInvalid,
 		ErrCrawlInvalid, ErrTargetBlocked, ErrReportInvalid, ErrTaskInvalid, ErrTaskEmpty,
-		ErrResearchInvalid:
+		ErrResearchInvalid, ErrJobInvalid, ErrBudgetAmount:
 		return http.StatusBadRequest
-	case ErrConnectionMissing, ErrCrawlMissing, ErrReportMissing, ErrTaskMissing:
+	case ErrConnectionMissing, ErrCrawlMissing, ErrReportMissing, ErrTaskMissing,
+		ErrJobMissing, ErrBudgetMissing, ErrReservationGone:
 		return http.StatusNotFound
-	case ErrNotConnected, ErrCrawlRunning, ErrTaskState:
+	case ErrNotConnected, ErrCrawlRunning, ErrTaskState, ErrJobState, ErrJobNoClaim,
+		ErrBudgetExceeded, ErrApprovalMismatch, ErrApprovalExpired, ErrUnknownOutcome,
+		ErrWriterCannotAudit:
 		return http.StatusConflict
-	case ErrOAuthFail, ErrSitemapFetch, ErrResearchFail:
+	case ErrApprovalRequired, ErrReviewerRole:
+		return http.StatusForbidden
+	case ErrOAuthFail, ErrSitemapFetch, ErrResearchFail, ErrJobDependency:
 		return http.StatusBadGateway
 	}
 	return 0

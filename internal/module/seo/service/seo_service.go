@@ -13,6 +13,7 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
+	skillcontract "go_wp/internal/module/skill/contract"
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/ssrf"
@@ -44,6 +45,10 @@ type Service struct {
 	reportCancels map[int64]context.CancelFunc
 
 	dataForSEOBaseURL string
+
+	skills  skillcontract.RunService
+	jobMu   sync.Mutex
+	jobRuns map[string]*jobRun
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
@@ -70,6 +75,14 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 		reportCancels:  make(map[int64]context.CancelFunc),
 
 		dataForSEOBaseURL: "https://api.dataforseo.com/",
+		jobRuns:           make(map[string]*jobRun),
+	}
+}
+
+// SetSkillRunner 注入只读技能执行端口；缺失时任务 worker 节点显式失败。
+func (s *Service) SetSkillRunner(skills skillcontract.RunService) {
+	if s != nil {
+		s.skills = skills
 	}
 }
 

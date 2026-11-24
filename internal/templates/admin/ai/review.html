@@ -24,7 +24,78 @@
 
     {{if sel}}
     <section class="card list-card">
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReviewTitle", "审核")}}">
+        <div class="card-header"><span class="card-title">{{t("aiApprovals", "写动作审批")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiApprovals", "写动作审批")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiOperation", "操作")}}</th>
+                    <th>{{t("aiReviewTarget", "对象")}}</th>
+                    <th>{{t("aiReviewExpires", "有效期")}}</th>
+                    <th>{{t("aiTaskAction", "处理")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, approval := .Approvals}}
+                    <tr>
+                        <td><code>{{approval.Operation}}</code></td>
+                        <td>{{approval.Target}}</td>
+                        <td>{{approval.ExpiresAt}}</td>
+                        <td>
+                            {{if approval.CanDecide}}
+                            <form data-write hx-post="/admin/ai/review/approval" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="approval_id" value="{{approval.ID}}">
+                                <input class="form-input" name="note" maxlength="1000" placeholder="{{t("aiReviewNote", "审批说明（拒绝必填）")}}">
+                                <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
+                                <div class="action-row">
+                                    <button type="submit" name="decision" value="approved" class="btn btn-primary">{{t("aiReviewApprove", "通过")}}</button>
+                                    <button type="submit" name="decision" value="rejected" class="btn btn-ghost">{{t("aiReviewReject", "打回")}}</button>
+                                </div>
+                            </form>
+                            {{else}}—{{end}}
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiApprovalsNone", "没有待审批写动作"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiVerdicts", "复核结论")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiVerdicts", "复核结论")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiReviewJob", "任务")}}</th>
+                    <th>{{t("aiReviewVerdict", "结论")}}</th>
+                    <th>{{t("aiReviewActors", "writer / reviewer")}}</th>
+                    <th>{{t("aiReviewNote", "审批说明")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, verdict := .Verdicts}}
+                    <tr>
+                        <td><a href="/admin/ai/tasks/detail?project={{sel}}&job_id={{verdict.JobID}}"><code>{{verdict.JobID}}</code></a></td>
+                        <td>{{if verdict.Decision == "pass"}}{{include "../partials/badge.html" badge("success", t("aiVerdictPass", "通过"))}}{{else if verdict.Decision == "revise"}}{{include "../partials/badge.html" badge("warning", t("aiVerdictRevise", "返工"))}}{{else}}{{include "../partials/badge.html" badge("danger", t("aiVerdictReject", "拒绝"))}}{{end}}</td>
+                        <td>{{verdict.Writer}} / {{verdict.Reviewer}}</td>
+                        <td>{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
+                        <td>{{verdict.CreatedAt}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("aiVerdictsNone", "还没有复核结论"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("aiReportTasks", "报告任务")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
                     <th>{{t("aiTasksColTitle", "任务")}}</th>
