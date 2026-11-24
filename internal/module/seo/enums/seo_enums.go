@@ -60,6 +60,7 @@ const (
 	ErrWriterCannotAudit = "seoWriterAudit"
 	ErrReviewerRole      = "seoReviewerRole"
 	ErrJobDependency     = "seoJobDependency"
+	ErrJobQuota          = "seoJobQuota"
 )
 
 // Err 把 key 转成带状态码的业务错误事实。
@@ -85,7 +86,7 @@ func StatusOf(key string) int {
 		return http.StatusNotFound
 	case ErrNotConnected, ErrCrawlRunning, ErrTaskState, ErrJobState, ErrJobNoClaim,
 		ErrBudgetExceeded, ErrApprovalMismatch, ErrApprovalExpired, ErrUnknownOutcome,
-		ErrWriterCannotAudit:
+		ErrWriterCannotAudit, ErrJobQuota:
 		return http.StatusConflict
 	case ErrApprovalRequired, ErrReviewerRole:
 		return http.StatusForbidden

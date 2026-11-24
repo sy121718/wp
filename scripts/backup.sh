@@ -68,10 +68,12 @@ PGPASSWORD="${DB_PASSWORD:-${GOWP_DB_PASSWORD:-}}" pg_dump \
   || fail "pg_dump 失败，详见 $OUT/db/pg_dump.log"
 
 # 结构与数据的**行数快照**：恢复后用它逐表对账（「恢复成功」不等于「数据回来了」）。
+# 必须用真实 count：pg_stat_user_tables.n_live_tup 是估算值，统计信息过期时会把
+# 空表记成有数据，恢复演练会误报「备份有数据、恢复后为空」。
 say "记录每表行数快照 ..."
 PGPASSWORD="${DB_PASSWORD:-${GOWP_DB_PASSWORD:-}}" psql \
   -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tA -F $'\t' \
-  -c "SELECT schemaname||'.'||relname, n_live_tup FROM pg_stat_user_tables ORDER BY 1" \
+  -c "SELECT schemaname||'.'||relname, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', schemaname, relname), false, true, '')))[1]::text::bigint AS n FROM pg_stat_user_tables ORDER BY 1" \
   > "$OUT/db/row_counts.tsv" || fail "行数快照失败"
 
 # ── 2. 站点产物与激活状态 ────────────────────────────────────────────────────

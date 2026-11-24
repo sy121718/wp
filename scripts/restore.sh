@@ -140,8 +140,9 @@ ok "恢复完成"
 
 # ── 对账（这一步才是「恢复成功」的判据）────────────────────────────────────
 say "逐表对账行数（备份时 vs 现在）..."
+# 用真实 count 对账；n_live_tup 是估算值，统计信息过期会把空表误报成有数据。
 psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$TARGET_DB" -tA -F $'\t' \
-  -c "ANALYZE; SELECT schemaname||'.'||relname, n_live_tup FROM pg_stat_user_tables ORDER BY 1" \
+  -c "SELECT schemaname||'.'||relname, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', schemaname, relname), false, true, '')))[1]::text::bigint AS n FROM pg_stat_user_tables ORDER BY 1" \
   > /tmp/restore_row_counts.tsv 2>/dev/null || fail "对账快照失败"
 
 # 只比较**备份时已有**的表：恢复后可能因新迁移多出表，那是正常的。

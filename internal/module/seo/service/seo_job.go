@@ -31,6 +31,7 @@ const (
 	jobRunnerName    = "seo-job-runner"
 	jobDefaultSkill  = "knowledge_search"
 	jobSystemWriter  = uint64(0)
+	jobActiveLimit   = 20
 )
 
 var (
@@ -220,6 +221,13 @@ func (s *Service) CreateJob(ctx context.Context, req *seodto.JobCreateReq, actor
 	}
 	if projectID == "" || goal == "" {
 		return "", seoenums.Err(seoenums.ErrJobInvalid)
+	}
+	active, err := s.m.CountActiveJobs(ctx, projectID)
+	if err != nil {
+		return "", err
+	}
+	if active >= jobActiveLimit {
+		return "", seoenums.Err(seoenums.ErrJobQuota)
 	}
 	workerInput, _ := json.Marshal(map[string]any{"query": goal, "limit": 10})
 	job := &seomodel.Job{

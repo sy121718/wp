@@ -56,6 +56,19 @@ func TestVectorSpaceHNSWSearch(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("导入文档失败: %v", err)
 	}
+	if err := svc.Import(ctx, &knowledgedto.KnowledgeImportReq{
+		Project: projectID, DocKey: "bulk", Title: "批量条款",
+		Content: strings.Repeat("退款期限与订单号。", 30000),
+	}); err != nil {
+		t.Fatalf("导入批量文档失败: %v", err)
+	}
+	fallback, err := svc.SearchPage(ctx, projectID, "退款期限", "hybrid")
+	if err != nil {
+		t.Fatalf("无向量空间检索失败: %v", err)
+	}
+	if fallback.Mode != "keyword_fallback" || len(fallback.Hits) == 0 {
+		t.Fatalf("无向量空间应回退关键词并保留命中: %+v", fallback)
+	}
 	if err := svc.SaveSpace(ctx, &knowledgedto.EmbeddingSpaceSaveReq{
 		Project: projectID, SpaceKey: "default", Name: "默认空间", ProviderID: 1, Model: "fake-embed",
 	}); err != nil {
@@ -78,5 +91,36 @@ func TestVectorSpaceHNSWSearch(t *testing.T) {
 	}
 	if result.Mode != "hybrid" || len(result.Hits) == 0 {
 		t.Fatalf("混合检索结果不符: %+v", result)
+	}
+
+	tx := db.Begin()
+	if tx.Error != nil {
+		t.Fatalf("开启事务失败: %v", tx.Error)
+	}
+	defer tx.Rollback()
+	if err := tx.Exec("SET LOCAL enable_seqscan = off").Error; err != nil {
+		t.Fatalf("关闭顺序扫描失败: %v", err)
+	}
+	if err := tx.Exec("ANALYZE kb_chunk_embeddings").Error; err != nil {
+		t.Fatalf("更新向量统计失败: %v", err)
+	}
+	// 小数据集下带工程/空间过滤的查询可能选 btree+sort；这里验证 HNSW 访问路径本身。
+	queryVector := "[" + strings.Repeat("0,", 1535) + "1]"
+	rows, err := tx.Raw(`EXPLAIN SELECT id FROM kb_chunk_embeddings
+		ORDER BY embedding <=> ?::vector LIMIT 5`, queryVector).Rows()
+	if err != nil {
+		t.Fatalf("EXPLAIN 失败: %v", err)
+	}
+	plan := ""
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatalf("读取计划失败: %v", err)
+		}
+		plan += line + "\n"
+	}
+	_ = rows.Close()
+	if !strings.Contains(plan, "idx_kb_chunk_embeddings_hnsw") {
+		t.Fatalf("向量检索未走 HNSW 索引:\n%s", plan)
 	}
 }

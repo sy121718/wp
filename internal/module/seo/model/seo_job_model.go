@@ -142,6 +142,17 @@ func (m *Model) JobByID(ctx context.Context, projectID, jobID string) (*Job, err
 	return &row, nil
 }
 
+// CountActiveJobs 统计本工程未结束任务，用于创建配额。
+func (m *Model) CountActiveJobs(ctx context.Context, projectID string) (int64, error) {
+	var count int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Job{}).
+			Where("project_id = ? AND state IN ?", projectID, []string{"ready", "running", "paused"}).
+			Count(&count).Error
+	})
+	return count, err
+}
+
 // ListJobs 读取本工程最近的任务。
 func (m *Model) ListJobs(ctx context.Context, projectID string, limit int) ([]Job, error) {
 	var rows []Job

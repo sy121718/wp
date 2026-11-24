@@ -15087,6 +15087,8 @@ INSERT INTO public.sys_i18n VALUES
 	(15427, 'seoReviewerRole', 'zh-CN', '需要独立的 reviewer 角色', 403, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(15428, 'seoReviewerRole', 'en-US', 'An independent reviewer role is required', 403, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(15429, 'seoJobDependency', 'zh-CN', '任务依赖未就绪', 502, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
-	(15430, 'seoJobDependency', 'en-US', 'Job dependency is not ready', 502, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go') ON CONFLICT DO NOTHING;
+	(15430, 'seoJobDependency', 'en-US', 'Job dependency is not ready', 502, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(15431, 'seoJobQuota', 'zh-CN', '未结束的 AI 任务已达上限', 409, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
+	(15432, 'seoJobQuota', 'en-US', 'The active AI job quota has been reached', 409, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15430, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15432, true);

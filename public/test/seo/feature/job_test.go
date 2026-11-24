@@ -101,6 +101,24 @@ func TestJobWorkflowCompletesWithSkill(t *testing.T) {
 	t.Fatal("任务未在超时内完成")
 }
 
+// TestActiveJobQuota 验证未结束任务达到上限后拒绝继续创建。
+func TestActiveJobQuota(t *testing.T) {
+	svc, _, projectID, _ := newJobFixture(t)
+	ctx := context.Background()
+	for i := 0; i < 19; i++ {
+		if _, err := svc.CreateJob(ctx, &seodto.JobCreateReq{
+			Project: projectID, Goal: "配额测试",
+		}, 7); err != nil {
+			t.Fatalf("第 %d 个任务创建失败: %v", i+2, err)
+		}
+	}
+	if _, err := svc.CreateJob(ctx, &seodto.JobCreateReq{
+		Project: projectID, Goal: "超出配额",
+	}, 7); !errors.Is(err, seoenums.Err(seoenums.ErrJobQuota)) {
+		t.Fatalf("达到上限后应拒绝创建，实际 %v", err)
+	}
+}
+
 // TestApprovalParamHash 验证审批绑定操作、对象、参数哈希与有效期。
 func TestApprovalParamHash(t *testing.T) {
 	svc, db, projectID, _ := newJobFixture(t)

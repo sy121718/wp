@@ -160,6 +160,7 @@ GOWP_ADMIN_UI_BROWSER=1 GOWP_ADMIN_UI_BROWSER_DURATION=10m \
 - `AGENTS.md`：**唯一规则源** —— 架构（MVC + Service）、层判据、响应协议、取词规则、架构不变量、迁移与 seed 纪律。
 - `CONTRIBUTING.md`：本地起步、门禁、测试与提交约定（面向首次接触本仓库的开发者）。
 - `internal/module/CLAUDE.md`、`internal/templates/CLAUDE.md`、`pkg/CLAUDE.md`、`public/test/CLAUDE.md`：目录级规则。
+- [`docs/seo-traffic.md`](docs/seo-traffic.md)：流量采集、SEO 报告、知识库、技能与 AI 任务工作流的运行口径与验收记录。
 ## 许可与贡献
 
 本仓库以 MIT 许可证发布，全文见 [LICENSE](LICENSE)。
