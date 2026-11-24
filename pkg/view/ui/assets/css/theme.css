@@ -1576,11 +1576,12 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr {
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-lg);
     box-shadow: var(--ui-shadow-sm);
+    transition: box-shadow var(--ui-tr-fast), border-color var(--ui-tr-fast);
 }
 @media (hover: hover) {
     html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:hover {
         background: var(--sky-c-surface, #fff);
-        border-color: var(--sky-c-primary, #2563eb);
+        box-shadow: var(--ui-shadow-hover);
     }
 }
 html.admin-list-view-cards .list-card table[data-list-view-table] tbody td {

@@ -525,6 +525,7 @@ body.drawer-open { overflow: hidden; }
     --ui-fs-2xl: 22px;
     --ui-shadow-sm: var(--shadow-sm, 0 1px 2px rgba(16, 20, 26, .06));
     --ui-shadow-md: var(--shadow-md, 0 4px 12px rgba(16, 20, 26, .10));
+    --ui-shadow-hover: 0 10px 24px rgba(16, 20, 26, .14);
 
     /* ---- 下拉 / 折叠的指示图标 ----------------------------------------
        三处「三角」原先各画各的：原生 select 用浏览器默认箭头（每个平台一个样子）、
@@ -855,6 +856,15 @@ button.row-title-link {
     font-size: 13px;
     transition: border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
 }
+@media (hover: hover) {
+    .form-input:hover,
+    .form-select:hover,
+    .form-textarea:hover,
+    .wbs-trigger:hover,
+    .wbd-trigger:hover {
+        box-shadow: var(--ui-shadow-md);
+    }
+}
 /* 去掉鼠标聚焦时的原生轮廓，但**只在支持 :focus-visible 时**：
    不支持该选择器的前台基线（Safari 15.0）整块被丢弃，原生焦点环仍是兜底 ——
    否则那条 outline: none 会让键盘用户在所有表单控件上完全失去焦点指示。 */
@@ -886,7 +896,13 @@ button.row-title-link {
 .form-select:focus,
 .form-textarea:focus {
     border-color: var(--sky-c-primary, #3d444f);
-    box-shadow: 0 0 0 3px var(--sky-c-primary-bg, #eceef1);
+    box-shadow: var(--ui-shadow-md), 0 0 0 3px var(--sky-c-primary-bg, #eceef1);
+}
+/* 原生输入框的焦点由边框 + 阴影光晕表达；不再叠一条实线 outline。 */
+.form-input:focus-visible,
+.form-select:focus-visible,
+.form-textarea:focus-visible {
+    outline: none;
 }
 /* 禁用态：五个触发面共用同一份反馈（两个自绘触发器此前各写了一遍一样的 opacity / cursor）。 */
 .form-input:disabled,
