@@ -431,7 +431,7 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 		Revision:         articleRevisionOf(item),
 		UpdatedAt:        articleUpdatedAtOf(item),
 	}
-	return &contentdto.ArticleEditPageResp{
+	out := &contentdto.ArticleEditPageResp{
 		Title:           articleEditTitle,
 		IsNew:           item == nil && id == "",
 		Form:            form,
@@ -441,9 +441,13 @@ func articleEditPageData(ctx context.Context, h *articlePageHandle, item *conten
 
 		Score: articleScoreViewOf(data, articlePreviewURL(articleSlugOf(item)), lang),
 	}
+	projects := articleProjectOptions(ctx, h)
+	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projects)
+	out.ArticleCopyListBlockResp = articleCopyListView(ctx, h, id, projects)
+	return out
 }
 
-// articleDetailPageData 组装文章详情页：发布状态、预览、复制为独立页面都在这里。
+// articleDetailPageData 组装文章详情页：只读事实、发布状态与预览。
 func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *contentdto.ContentResp,
 	id string, pageErr articleMsg, projectID string) *contentdto.ArticleDetailPageResp {
 	data := gin.H{}
@@ -470,8 +474,6 @@ func articleDetailPageData(ctx context.Context, h *articlePageHandle, item *cont
 		projectID = projectOptions[0].ID
 	}
 	out.ArticlePublishBlockResp = articlePublishView(ctx, h, id, articleSlugOf(item), projectID, projectOptions)
-	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projectOptions)
-	out.ArticleCopyListBlockResp = articleCopyListView(ctx, h, id, projectOptions)
 	if h.templates != nil && id != "" && out.ProjectID != "" {
 		if resolved, err := h.templates.ResolveTemplateScoped(ctx, out.ProjectID, articleEntityType); err == nil && resolved != nil {
 			out.TemplateEditURL = articleTemplateEditURL(resolved.TemplateID, articleEntityType, id, out.ProjectID)

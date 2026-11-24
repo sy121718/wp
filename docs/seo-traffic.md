@@ -2,7 +2,7 @@
 
 > 本文记录 go_wp 的流量采集、SEO 报告、知识库、技能与 AI 任务工作流的运行口径与验收结果。
 > 架构判据仍以 [AGENTS.md](../AGENTS.md) 为准；数据定义以 `public/schema/tables/` 为准。
-> 最后更新：2026-11-24，对应 schema `schema-81605868`。
+> 最后更新：2026-11-24，对应 schema `schema-b1394ba5`。
 
 ## 1. 范围
 

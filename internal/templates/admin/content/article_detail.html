@@ -1,5 +1,5 @@
-{* admin/content/article_detail.html — 文章详情：只读事实 + 发布 / 改 URL / 详情预览 / 复制为独立页面。
-   编辑本人走 /admin/articles/edit，详情页不再承载正文编辑表单。 *}
+{* admin/content/article_detail.html — 文章详情：只读事实 + 发布状态 + 详情预览。
+   编辑与转可视化走 /admin/articles/edit，详情页不再承载正文编辑或转换表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block topbarTitle()}}{{.Form.Title}}{{end}}
@@ -131,67 +131,5 @@
         </div>
     </section>
 
-    <section class="card card-body" id="article-visual">
-        <h2>{{t("artMakeCopy", "复制为独立页面")}}</h2>
-        {{if .["ImportAvailable"]}}
-        {{if !.ImportHasPublished}}
-        <p class="badge badge-warning" role="alert">{{t("admin.article.edit.importEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</p>
-        {{end}}
-        <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="id" value="{{form.ID}}">
-            <button type="submit" class="btn">{{t("admin.article.edit.importPreview", "预览转换结果")}}</button>
-            <div data-write-status role="status" hidden></div>
-        </form>
-        <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="id" value="{{form.ID}}">
-            <label class="form-label" for="article-import-project">{{t("admin.article.edit.importProjectLabel", "目标工程")}}</label>
-            <select class="form-select" id="article-import-project" name="projectId" required>
-                {{range _, p := .ImportProjects}}
-                <option value="{{p.ID}}">{{p.Name}}</option>
-                {{end}}
-            </select>
-            <label class="form-label" for="article-import-path">{{t("admin.article.edit.importPathLabel", "新页面路径")}}</label>
-            <input class="form-input" id="article-import-path" type="text" name="draftPath" value="{{.ImportDefaultPath}}" required>
-            <div class="action-row">
-                <button type="submit" class="btn btn-primary">{{t("admin.article.edit.visualCreate", "创建页面并进入可视化编辑")}}</button>
-            </div>
-            <div data-write-result></div><div data-write-status role="status" hidden></div>
-        </form>
-        <div id="article-import-result">
-            <p class="text-mute text-sm">{{t("admin.article.edit.importPreviewEmpty", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
-        </div>
-        {{else if !.EditUnavailable}}
-        <p class="badge badge-warning" role="alert">{{t(.ImportHint.Key, .ImportHint.Fallback)}}</p>
-        {{end}}
-        {{if .["Visible"]}}
-        <p class="form-label" data-article-copies>{{t("artCopies", "由本文创建的独立页面")}}</p>
-        {{if .QueryFailed}}
-        <p class="badge badge-warning" role="alert">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</p>
-        {{else if len(.Rows) == 0}}
-        <p class="text-mute text-sm">{{t("artCopiesEmpty", "还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。")}}</p>
-        {{else}}
-        <ul class="article-copy-list">
-            {{range _, row := .Rows}}
-            <li class="article-copy-row" data-article-copy="{{row.PageID}}">
-                <p>
-                    {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
-                    <a href="{{row.WorkbenchURL}}" data-article-copy-open>{{t("artVisualOpen", "打开可视化编辑器")}}</a>
-                </p>
-                <p class="page-sub">{{t("admin.pages.col.path", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
-                {{if row.Published}}
-                {{range _, pub := row.Publications}}
-                <p class="page-sub">{{t("admin.article.edit.publicPathLabel", "线上路径：")}} {{pub.Lang}} <a href="{{pub.Path}}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
-                {{end}}
-                {{else}}
-                <p class="badge badge-warning">{{t("admin.article.state.unpublished", "未发布")}}</p>
-                {{end}}
-            </li>
-            {{end}}
-        </ul>
-        {{end}}
-        {{end}}
-    </section>
 </div>
 {{end}}

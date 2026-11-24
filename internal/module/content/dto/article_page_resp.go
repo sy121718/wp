@@ -129,7 +129,7 @@ type ArticleEditFormResp struct {
 	UpdatedAt        string
 }
 
-// ArticleDetailPageResp 是文章详情（只读 + 发布 / 预览 / 复制）整页的渲染数据。
+// ArticleDetailPageResp 是文章详情（只读 + 发布状态 / 预览）整页的渲染数据。
 type ArticleDetailPageResp struct {
 	Title string `view:"title"`
 
@@ -144,8 +144,6 @@ type ArticleDetailPageResp struct {
 	TemplateEditURL string
 
 	ArticlePublishBlockResp
-	ArticleImportBlockResp
-	ArticleCopyListBlockResp
 }
 
 // ArticleEditPageResp 是文章编辑页的渲染数据。

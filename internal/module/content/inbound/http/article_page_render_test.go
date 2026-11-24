@@ -377,7 +377,7 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "hello-world", Revision: 1,
 		Data: map[string]any{"title": "第一篇", "body": "<p>正文</p>"}}
-	data := articleDetailPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "")
+	data := articleEditPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "zh-CN", "")
 	data.ArticleCopyListBlockResp = contentdto.ArticleCopyListBlockResp{
 		Visible: true,
 		Rows: []contentdto.ArticleCopyRowResp{
@@ -395,9 +395,10 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 			},
 		},
 	}
-	body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
+	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
+		`data-drawer-open="#tpl-article-visual"`, `id="tpl-article-visual"`,
 		"data-article-copy=\"p-copy-1\"", "data-article-copy=\"p-copy-2\"",
 		"/workbench?id=p-copy-1", "/copy-one", "/en/copy-one", "zh-CN", "en-US",
 		"未发布",
@@ -408,9 +409,18 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	}
 
 	// 未保存的文章不渲染该区块。
-	newData := articleDetailPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "")
-	bodyNew := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(newData))
-	if strings.Contains(bodyNew, `data-article-copies`) {
-		t.Error("新建文章时不该渲染「独立页面副本」区块")
+	newData := articleEditPageData(context.Background(), &articlePageHandle{}, nil, "", articleMsg{}, "zh-CN", "")
+	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
+	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
+		t.Error("新建文章时不该渲染「转为可视化」入口")
+	}
+
+	// 详情页只保留查看与预览，不再承载转换表单。
+	detail := articleDetailPageData(context.Background(), &articlePageHandle{}, item, "a1", articleMsg{}, "")
+	bodyDetail := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(detail))
+	for _, gone := range []string{"article-visual", `tpl-article-visual`, `data-article-copies`} {
+		if strings.Contains(bodyDetail, gone) {
+			t.Errorf("详情页不应出现转换区块 %q", gone)
+		}
 	}
 }
