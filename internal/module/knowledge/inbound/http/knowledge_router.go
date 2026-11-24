@@ -27,6 +27,13 @@ func NewKnowledgeModule(c KnowledgeConfig) *KnowledgeModule {
 	return &KnowledgeModule{Service: knowledgeservice.New(c.DB, c.Projects)}
 }
 
+// SetAI 注入 embedding 端口。
+func (m *KnowledgeModule) SetAI(ai knowledgeservice.EmbeddingAI) {
+	if m != nil && m.Service != nil {
+		m.Service.SetAI(ai)
+	}
+}
+
 // Setup 挂载知识库页面与检索/导入入口。
 func (m *KnowledgeModule) Setup(p *platform.Platform) {
 	if p == nil || m == nil || m.Service == nil {
@@ -40,4 +47,8 @@ func (m *KnowledgeModule) Setup(p *platform.Platform) {
 		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import)
 	p.AdminPages.POST("/knowledge/documents/delete", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete)
+	p.AdminPages.POST("/knowledge/spaces/save", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace)
+	p.AdminPages.POST("/knowledge/spaces/build", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace)
 }

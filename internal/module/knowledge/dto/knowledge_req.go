@@ -25,4 +25,20 @@ type KnowledgeDeleteReq struct {
 type KnowledgeSearchQuery struct {
 	Project string `form:"project"`
 	Q       string `form:"q" binding:"max=500"`
+	Mode    string `form:"mode" binding:"omitempty,oneof=keyword hybrid"`
+}
+
+// EmbeddingSpaceSaveReq 是创建/更新向量空间的请求。
+type EmbeddingSpaceSaveReq struct {
+	Project    string `form:"project" binding:"required"`
+	SpaceKey   string `form:"space_key" binding:"required,max=80"`
+	Name       string `form:"name" binding:"required,max=200"`
+	ProviderID int64  `form:"provider_id" binding:"required,gte=1"`
+	Model      string `form:"model" binding:"required,max=200"`
+}
+
+// EmbeddingSpaceBuildReq 是构建空间向量的请求。
+type EmbeddingSpaceBuildReq struct {
+	Project string `form:"project" binding:"required"`
+	SpaceID string `form:"space_id" binding:"required"`
 }

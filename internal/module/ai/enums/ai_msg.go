@@ -41,6 +41,7 @@ const (
 	ErrModelIDRequired               = "ai.err.modelIdRequired"
 	ErrModelIDDuplicated             = "ai.err.modelIdDuplicated"
 	ErrModelsFetchFailed             = "ai.err.modelsFetchFailed"
+	ErrEmbeddingFailed               = "ai.err.embeddingFailed"
 
 	ErrURLMalformed         = "ai.err.urlMalformed"
 	ErrURLSchemeUnsupported = "ai.err.urlSchemeUnsupported"

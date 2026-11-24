@@ -14889,4 +14889,38 @@ INSERT INTO public.sys_i18n VALUES
 	(15235, 'kwArtifacts', 'zh-CN', '原始记录', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/research_result.html'),
 	(15236, 'kwArtifacts', 'en-US', 'Raw records', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/research_result.html') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15236, true);
+INSERT INTO public.sys_i18n VALUES
+	(15237, 'kbDependency', 'zh-CN', '知识库向量依赖未启用', 503, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/knowledge/enums/knowledge_enums.go'),
+	(15238, 'kbDependency', 'en-US', 'Knowledge vector dependency is not enabled', 503, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/knowledge/enums/knowledge_enums.go'),
+	(15239, 'kbVector', 'zh-CN', '向量空间', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15240, 'kbVector', 'en-US', 'Vector spaces', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15241, 'kbSpaceKey', 'zh-CN', '空间键', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15242, 'kbSpaceKey', 'en-US', 'Space key', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15243, 'kbSpaceName', 'zh-CN', '名称', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15244, 'kbSpaceName', 'en-US', 'Name', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15245, 'kbProvider', 'zh-CN', '供应商', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15246, 'kbProvider', 'en-US', 'Provider', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15247, 'kbModel', 'zh-CN', 'Embedding 模型', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15248, 'kbModel', 'en-US', 'Embedding model', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15249, 'kbEmbeddings', 'zh-CN', '向量数', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15250, 'kbEmbeddings', 'en-US', 'Vectors', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15251, 'kbSpaceStatus', 'zh-CN', '状态', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15252, 'kbSpaceStatus', 'en-US', 'Status', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15253, 'kbBuild', 'zh-CN', '构建向量', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15254, 'kbBuild', 'en-US', 'Build vectors', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15255, 'kbNoSpaces', 'zh-CN', '还没有向量空间', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15256, 'kbNoSpaces', 'en-US', 'No vector spaces yet', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15257, 'kbNoVector', 'zh-CN', 'pgvector 未启用', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15258, 'kbNoVector', 'en-US', 'pgvector is not enabled', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15259, 'kbModeKeyword', 'zh-CN', '关键词', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15260, 'kbModeKeyword', 'en-US', 'Keyword', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15261, 'kbModeHybrid', 'zh-CN', '混合检索', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15262, 'kbModeHybrid', 'en-US', 'Hybrid search', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15263, 'kbModeFallback', 'zh-CN', '关键词回退', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html'),
+	(15264, 'kbModeFallback', 'en-US', 'Keyword fallback', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/knowledge/index.html') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_i18n VALUES
+	(15265, 'ai.err.embeddingFailed', 'zh-CN', 'Embedding 请求失败', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/ai/enums/ai_msg.go'),
+	(15266, 'ai.err.embeddingFailed', 'en-US', 'Embedding request failed', 502, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'error', 'internal/module/ai/enums/ai_msg.go') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15266, true);

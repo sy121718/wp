@@ -39,6 +39,8 @@ func StatusOf(key string) int {
 
 	case ErrCipherUnavailable, ErrToolRunFailed, ErrInternal:
 		return http.StatusInternalServerError
+	case ErrEmbeddingFailed:
+		return http.StatusBadGateway
 
 	case ErrInvalidParam,
 		ErrProviderKeyRequired, ErrProviderKeyExists, ErrDisplayNameRequired,

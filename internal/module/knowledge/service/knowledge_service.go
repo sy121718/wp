@@ -4,13 +4,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"math"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	knowledgedto "go_wp/internal/module/knowledge/dto"
 	knowledgeenums "go_wp/internal/module/knowledge/enums"
@@ -29,15 +32,29 @@ const (
 
 var docKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$`)
 
+// EmbeddingAI 是知识库所需的 AI embedding 端口。
+type EmbeddingAI interface {
+	Embed(ctx context.Context, req *aicontract.EmbeddingReq) (*aicontract.EmbeddingResult, error)
+	ListProviders(ctx context.Context) ([]aicontract.Provider, error)
+}
+
 // Service 是工程级知识库。
 type Service struct {
 	m        *knowledgemodel.Model
 	projects projectcontract.ProjectService
+	ai       EmbeddingAI
 }
 
 // New 构造知识库服务。
 func New(db *gorm.DB, projects projectcontract.ProjectService) *Service {
 	return &Service{m: knowledgemodel.New(db), projects: projects}
+}
+
+// SetAI 注入 embedding 端口；缺失时知识库仍走 keyword/trgm。
+func (s *Service) SetAI(ai EmbeddingAI) {
+	if s != nil {
+		s.ai = ai
+	}
 }
 
 // Page 返回知识库页的工程选择与文档列表。
@@ -50,7 +67,10 @@ func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.Kno
 	if selected == "" && len(projects) > 0 {
 		selected = projects[0].ID
 	}
-	resp := &knowledgedto.KnowledgePageResp{Projects: projects, Selected: selected, Documents: []knowledgedto.DocumentRow{}}
+	resp := &knowledgedto.KnowledgePageResp{
+		Projects: projects, Selected: selected, Documents: []knowledgedto.DocumentRow{},
+		Spaces: []knowledgedto.EmbeddingSpaceRow{}, Providers: []knowledgedto.EmbeddingProviderOption{},
+	}
 	if selected == "" {
 		return resp, nil
 	}
@@ -64,6 +84,34 @@ func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.Kno
 			VersionNo: row.VersionNo, ChunkCount: row.ChunkCount, SourceURI: row.SourceURI,
 			UpdatedAt: row.UpdateTime.Format("2006-01-02 15:04"),
 		})
+	}
+	vectorAvailable, _ := s.m.VectorAvailable(ctx)
+	resp.VectorAvailable = vectorAvailable
+	spaces, err := s.m.ListSpaces(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	for _, space := range spaces {
+		resp.Spaces = append(resp.Spaces, knowledgedto.EmbeddingSpaceRow{
+			ID: space.ID, SpaceKey: space.SpaceKey, Name: space.Name, ProviderKey: space.ProviderKey,
+			Model: space.Model, Dimensions: space.Dimensions, Status: space.Status,
+			LastError: space.LastError, Embeddings: space.Embeddings,
+			CanBuild: vectorAvailable && s.ai != nil,
+		})
+	}
+	if s.ai != nil {
+		providers, perr := s.ai.ListProviders(ctx)
+		if perr == nil {
+			for _, provider := range providers {
+				models := make([]string, 0, len(provider.Models))
+				for _, model := range provider.Models {
+					models = append(models, model.ID)
+				}
+				resp.Providers = append(resp.Providers, knowledgedto.EmbeddingProviderOption{
+					ID: provider.ID, Name: provider.DisplayName, Models: models,
+				})
+			}
+		}
 	}
 	return resp, nil
 }
@@ -181,14 +229,28 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	return hits, nil
 }
 
-// SearchPage 返回页面检索结果。
-func (s *Service) SearchPage(ctx context.Context, projectID, query string) (*knowledgedto.KnowledgeSearchResp, error) {
-	hits, err := s.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 20})
+// SearchPage 返回页面检索结果；mode=hybrid 时失败会回退 keyword。
+func (s *Service) SearchPage(ctx context.Context, projectID, query, mode string) (*knowledgedto.KnowledgeSearchResp, error) {
+	query = strings.TrimSpace(query)
+	keywordHits, err := s.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 20})
 	if err != nil {
 		return nil, err
 	}
-	out := &knowledgedto.KnowledgeSearchResp{Query: strings.TrimSpace(query), Hits: make([]knowledgedto.SearchHitRow, 0, len(hits))}
-	for _, hit := range hits {
+	if strings.TrimSpace(mode) == "hybrid" && s.ai != nil {
+		if vectorHits, verr := s.hybridHits(ctx, projectID, query); verr == nil && len(vectorHits) > 0 {
+			keywordHits = mergeKnowledgeHits(vectorHits, keywordHits, 20)
+			mode = "hybrid"
+		} else {
+			mode = "keyword_fallback"
+		}
+	} else {
+		mode = "keyword"
+	}
+	out := &knowledgedto.KnowledgeSearchResp{
+		Query: query, Mode: mode,
+		Hits: make([]knowledgedto.SearchHitRow, 0, len(keywordHits)),
+	}
+	for _, hit := range keywordHits {
 		out.Hits = append(out.Hits, knowledgedto.SearchHitRow{
 			DocumentID: hit.DocumentID, Title: hit.Title, DocKey: hit.DocKey,
 			VersionNo: hit.VersionNo, ChunkNo: hit.ChunkNo, StartOffset: hit.StartOffset,
@@ -196,6 +258,199 @@ func (s *Service) SearchPage(ctx context.Context, projectID, query string) (*kno
 		})
 	}
 	return out, nil
+}
+
+// SaveSpace 创建或更新向量空间；换模型时清空旧向量。
+func (s *Service) SaveSpace(ctx context.Context, req *knowledgedto.EmbeddingSpaceSaveReq) error {
+	if req == nil || strings.TrimSpace(req.Project) == "" || strings.TrimSpace(req.SpaceKey) == "" ||
+		strings.TrimSpace(req.Name) == "" || req.ProviderID <= 0 || strings.TrimSpace(req.Model) == "" {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if s.ai == nil {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	available, err := s.m.VectorAvailable(ctx)
+	if err != nil {
+		return err
+	}
+	if !available {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	providers, err := s.ai.ListProviders(ctx)
+	if err != nil {
+		return err
+	}
+	providerKey := ""
+	for _, provider := range providers {
+		if provider.ID == req.ProviderID {
+			providerKey = provider.ProviderKey
+			break
+		}
+	}
+	if providerKey == "" {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	projectID := strings.TrimSpace(req.Project)
+	spaceKey := strings.TrimSpace(req.SpaceKey)
+	existing, err := s.m.SpaceByKey(ctx, projectID, spaceKey)
+	if err != nil {
+		return err
+	}
+	space := &knowledgemodel.EmbeddingSpace{
+		ID: uuid.NewString(), ProjectID: projectID, SpaceKey: spaceKey, Name: strings.TrimSpace(req.Name),
+		ProviderID: req.ProviderID, ProviderKey: providerKey, Model: strings.TrimSpace(req.Model),
+		Dimensions: 1536, Distance: "cosine", Normalization: "l2", Status: "inactive",
+	}
+	resetEmbeddings := false
+	if existing != nil {
+		space.ID = existing.ID
+		if existing.ProviderID == req.ProviderID && existing.Model == space.Model {
+			space.Status = existing.Status
+		} else {
+			resetEmbeddings = true
+		}
+	}
+	return s.m.SaveSpace(ctx, projectID, space, resetEmbeddings)
+}
+
+// BuildSpace 为当前分块生成 embedding 并写入 HNSW 索引表。
+func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) error {
+	projectID = strings.TrimSpace(projectID)
+	spaceID = strings.TrimSpace(spaceID)
+	if projectID == "" || spaceID == "" {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if s.ai == nil {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	available, err := s.m.VectorAvailable(ctx)
+	if err != nil || !available {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	space, err := s.m.SpaceByID(ctx, projectID, spaceID)
+	if err != nil {
+		return err
+	}
+	if space == nil {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
+	}
+	chunks, err := s.m.ListCurrentChunks(ctx, projectID, 5000)
+	if err != nil {
+		return err
+	}
+	if len(chunks) == 0 {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "building", "")
+	const batchSize = 32
+	rows := make([]knowledgemodel.ChunkEmbedding, 0, len(chunks))
+	for start := 0; start < len(chunks); start += batchSize {
+		end := start + batchSize
+		if end > len(chunks) {
+			end = len(chunks)
+		}
+		inputs := make([]string, 0, end-start)
+		for _, chunk := range chunks[start:end] {
+			inputs = append(inputs, chunk.Content)
+		}
+		embedded, eerr := s.ai.Embed(ctx, &aicontract.EmbeddingReq{
+			ProviderID: space.ProviderID, Model: space.Model, Input: inputs,
+		})
+		if eerr != nil || embedded == nil || len(embedded.Vectors) != len(inputs) {
+			_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "embedding_failed")
+			if eerr != nil {
+				return eerr
+			}
+			return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+		}
+		for i, vector := range embedded.Vectors {
+			if len(vector) != 1536 {
+				_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "dimension_mismatch")
+				return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+			}
+			rows = append(rows, knowledgemodel.ChunkEmbedding{
+				ChunkID: chunks[start+i].ID, DocumentVersionID: chunks[start+i].DocumentVersionID,
+				Vector: vectorLiteral(normalizeVector(vector)),
+			})
+		}
+	}
+	if err := s.m.ReplaceEmbeddings(ctx, projectID, spaceID, rows); err != nil {
+		_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "write_failed")
+		return err
+	}
+	return s.m.MarkSpaceStatus(ctx, projectID, spaceID, "active", "")
+}
+
+func (s *Service) hybridHits(ctx context.Context, projectID, query string) ([]knowledgecontract.Hit, error) {
+	space, err := s.m.ActiveSpace(ctx, projectID)
+	if err != nil || space == nil {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	embedded, err := s.ai.Embed(ctx, &aicontract.EmbeddingReq{
+		ProviderID: space.ProviderID, Model: space.Model, Input: []string{query},
+	})
+	if err != nil || embedded == nil || len(embedded.Vectors) != 1 || len(embedded.Vectors[0]) != 1536 {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	rows, err := s.m.VectorSearch(ctx, projectID, space.ID, vectorLiteral(normalizeVector(embedded.Vectors[0])), 20)
+	if err != nil {
+		return nil, err
+	}
+	hits := make([]knowledgecontract.Hit, 0, len(rows))
+	for _, row := range rows {
+		hits = append(hits, knowledgecontract.Hit{
+			DocumentID: row.DocumentID, DocKey: row.DocKey, Title: row.Title,
+			DocumentVersionID: row.DocumentVersionID, VersionNo: row.VersionNo,
+			ChunkID: row.ChunkID, ChunkNo: row.ChunkNo, StartOffset: row.StartOffset,
+			EndOffset: row.EndOffset, Snippet: snippetOf(row.Content, query),
+		})
+	}
+	return hits, nil
+}
+
+func mergeKnowledgeHits(primary, secondary []knowledgecontract.Hit, limit int) []knowledgecontract.Hit {
+	seen := map[string]bool{}
+	out := make([]knowledgecontract.Hit, 0, limit)
+	for _, hit := range append(primary, secondary...) {
+		if seen[hit.ChunkID] {
+			continue
+		}
+		seen[hit.ChunkID] = true
+		out = append(out, hit)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
+func normalizeVector(vector []float64) []float64 {
+	var sum float64
+	for _, value := range vector {
+		sum += value * value
+	}
+	if sum == 0 {
+		return vector
+	}
+	norm := math.Sqrt(sum)
+	out := make([]float64, len(vector))
+	for i, value := range vector {
+		out[i] = value / norm
+	}
+	return out
+}
+
+func vectorLiteral(vector []float64) string {
+	var builder strings.Builder
+	builder.WriteByte('[')
+	for i, value := range vector {
+		if i > 0 {
+			builder.WriteByte(',')
+		}
+		builder.WriteString(strconv.FormatFloat(value, 'f', 8, 64))
+	}
+	builder.WriteByte(']')
+	return builder.String()
 }
 
 func buildChunks(projectID, content string) []knowledgemodel.Chunk {

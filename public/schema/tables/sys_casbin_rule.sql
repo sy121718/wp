@@ -441,4 +441,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(406, 'p', '1', '/admin/ai/skills/toggle', 'POST', 'ai:skill_manage', NULL, NULL),
 	(407, 'p', '1', '/admin/ai/skills/run', 'POST', 'ai:skill_run', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 407, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(408, 'p', '1', '/admin/knowledge/spaces/save', 'POST', 'kb:embedding_manage', NULL, NULL),
+	(409, 'p', '1', '/admin/knowledge/spaces/build', 'POST', 'kb:embedding_build', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 409, true);

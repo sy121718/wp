@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -251,4 +253,247 @@ func escapeLike(value string) string {
 	value = strings.ReplaceAll(value, "%", `\%`)
 	value = strings.ReplaceAll(value, "_", `\_`)
 	return value
+}
+
+// EmbeddingSpace 是工程向量空间。
+type EmbeddingSpace struct {
+	ID            string    `gorm:"column:id;primaryKey"`
+	ProjectID     string    `gorm:"column:project_id"`
+	SpaceKey      string    `gorm:"column:space_key"`
+	Name          string    `gorm:"column:name"`
+	ProviderID    int64     `gorm:"column:provider_id"`
+	ProviderKey   string    `gorm:"column:provider_key"`
+	Model         string    `gorm:"column:model"`
+	Dimensions    int       `gorm:"column:dimensions"`
+	Distance      string    `gorm:"column:distance"`
+	Normalization string    `gorm:"column:normalization"`
+	Status        string    `gorm:"column:status"`
+	LastError     string    `gorm:"column:last_error"`
+	CreateTime    time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime    time.Time `gorm:"column:update_time;autoUpdateTime"`
+}
+
+func (EmbeddingSpace) TableName() string { return "kb_embedding_spaces" }
+
+// CurrentChunk 是可向量化的 current 分块。
+type CurrentChunk struct {
+	ID                string `gorm:"column:id"`
+	DocumentID        string `gorm:"column:document_id"`
+	DocumentVersionID string `gorm:"column:document_version_id"`
+	ChunkNo           int    `gorm:"column:chunk_no"`
+	Content           string `gorm:"column:content"`
+	Title             string `gorm:"column:title"`
+}
+
+// ChunkEmbedding 是待写入的向量行。
+type ChunkEmbedding struct {
+	Vector            string
+	ChunkID           string
+	DocumentVersionID string
+}
+
+// KnowledgeSpaceRow 是空间列表聚合行。
+type KnowledgeSpaceRow struct {
+	ID          string    `gorm:"column:id"`
+	SpaceKey    string    `gorm:"column:space_key"`
+	Name        string    `gorm:"column:name"`
+	ProviderKey string    `gorm:"column:provider_key"`
+	Model       string    `gorm:"column:model"`
+	Dimensions  int       `gorm:"column:dimensions"`
+	Status      string    `gorm:"column:status"`
+	LastError   string    `gorm:"column:last_error"`
+	Embeddings  int       `gorm:"column:embeddings"`
+	CreateTime  time.Time `gorm:"column:create_time"`
+}
+
+// ListSpaces 读取工程向量空间与向量数。
+func (m *Model) ListSpaces(ctx context.Context, projectID string) ([]KnowledgeSpaceRow, error) {
+	var spaces []EmbeddingSpace
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ?", projectID).Order("create_time ASC, id ASC").Find(&spaces).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]KnowledgeSpaceRow, 0, len(spaces))
+	vectorAvailable, err := m.VectorAvailable(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, space := range spaces {
+		var count int64
+		if vectorAvailable {
+			if count, err = m.CountEmbeddings(ctx, projectID, space.ID); err != nil {
+				return nil, err
+			}
+		}
+		rows = append(rows, KnowledgeSpaceRow{
+			ID: space.ID, SpaceKey: space.SpaceKey, Name: space.Name,
+			ProviderKey: space.ProviderKey, Model: space.Model, Dimensions: space.Dimensions,
+			Status: space.Status, LastError: space.LastError, Embeddings: int(count),
+			CreateTime: space.CreateTime,
+		})
+	}
+	return rows, nil
+}
+
+// SaveSpace 创建或更新一个工程向量空间；换模型时在同一事务清空旧向量。
+func (m *Model) SaveSpace(ctx context.Context, projectID string, space *EmbeddingSpace, resetEmbeddings bool) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		space.ProjectID = projectID
+		if space.ID == "" {
+			space.ID = uuid.NewString()
+		}
+		if space.Dimensions == 0 {
+			space.Dimensions = 1536
+		}
+		if space.Distance == "" {
+			space.Distance = "cosine"
+		}
+		if space.Normalization == "" {
+			space.Normalization = "l2"
+		}
+		if space.Status == "" {
+			space.Status = "active"
+		}
+		if resetEmbeddings {
+			if err := tx.Table("kb_chunk_embeddings").
+				Where("project_id = ? AND space_id = ?", projectID, space.ID).Delete(nil).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "project_id"}, {Name: "space_key"}},
+			DoUpdates: clause.Assignments(map[string]any{
+				"name": space.Name, "provider_id": space.ProviderID, "provider_key": space.ProviderKey,
+				"model": space.Model, "dimensions": space.Dimensions, "status": space.Status,
+				"last_error": "", "update_time": time.Now(),
+			}),
+		}).Create(space).Error
+	})
+}
+
+// SpaceByID 读取工程向量空间。
+func (m *Model) SpaceByID(ctx context.Context, projectID, spaceID string) (*EmbeddingSpace, error) {
+	var row EmbeddingSpace
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND id = ?", projectID, spaceID).First(&row).Error
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// SpaceByKey 按工程与空间键读取。
+func (m *Model) SpaceByKey(ctx context.Context, projectID, spaceKey string) (*EmbeddingSpace, error) {
+	var row EmbeddingSpace
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND space_key = ?", projectID, spaceKey).First(&row).Error
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// ActiveSpace 读取最近创建的 active 向量空间。
+func (m *Model) ActiveSpace(ctx context.Context, projectID string) (*EmbeddingSpace, error) {
+	var row EmbeddingSpace
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND status = ?", projectID, "active").
+			Order("create_time DESC, id DESC").First(&row).Error
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// MarkSpaceStatus 更新空间状态与错误。
+func (m *Model) MarkSpaceStatus(ctx context.Context, projectID, spaceID, status, errText string) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&EmbeddingSpace{}).Where("project_id = ? AND id = ?", projectID, spaceID).
+			Updates(map[string]any{"status": status, "last_error": errText, "update_time": time.Now()}).Error
+	})
+}
+
+// ListCurrentChunks 读取可用于向量化的 current 分块。
+func (m *Model) ListCurrentChunks(ctx context.Context, projectID string, limit int) ([]CurrentChunk, error) {
+	var rows []CurrentChunk
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table("kb_chunks AS c").
+			Select("c.id, c.document_id, c.document_version_id, c.chunk_no, c.content, d.title").
+			Joins("JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current").
+			Joins("JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL").
+			Where("c.project_id = ?", projectID).
+			Order("c.document_id ASC, c.chunk_no ASC").Limit(limit).Scan(&rows).Error
+	})
+	return rows, err
+}
+
+// CountEmbeddings 统计空间向量数。
+func (m *Model) CountEmbeddings(ctx context.Context, projectID, spaceID string) (int64, error) {
+	var count int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Table("kb_chunk_embeddings").Where("project_id = ? AND space_id = ?", projectID, spaceID).
+			Count(&count).Error
+	})
+	return count, err
+}
+
+// ReplaceEmbeddings 覆盖空间向量；pgvector 的 text→vector 转换必须用显式 cast。
+func (m *Model) ReplaceEmbeddings(ctx context.Context, projectID, spaceID string, rows []ChunkEmbedding) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		if err := tx.Table("kb_chunk_embeddings").
+			Where("project_id = ? AND space_id = ?", projectID, spaceID).Delete(nil).Error; err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if err := tx.Exec(`INSERT INTO kb_chunk_embeddings
+				(id, project_id, space_id, chunk_id, document_version_id, dimensions, embedding)
+				VALUES (?, ?, ?, ?, ?, 1536, ?::vector)`,
+				uuid.NewString(), projectID, spaceID, row.ChunkID, row.DocumentVersionID, row.Vector).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// VectorSearch 在 active 空间按 cosine 距离检索 current 分块。
+func (m *Model) VectorSearch(ctx context.Context, projectID, spaceID, vector string, limit int) ([]SearchHit, error) {
+	var rows []SearchHit
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Raw(`SELECT d.id AS document_id, d.doc_key, d.title,
+				v.id AS document_version_id, v.version_no,
+				c.id AS chunk_id, c.chunk_no, c.content,
+				c.start_offset, c.end_offset
+			FROM kb_chunk_embeddings e
+			JOIN kb_chunks c ON c.project_id = e.project_id AND c.id = e.chunk_id
+			JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current
+			JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL
+			WHERE e.project_id = ? AND e.space_id = ?
+			ORDER BY e.embedding <=> ?::vector
+			LIMIT ?`, projectID, spaceID, vector, limit).Scan(&rows).Error
+	})
+	return rows, err
+}
+
+// VectorAvailable 探测 pgvector 是否已启用。
+func (m *Model) VectorAvailable(ctx context.Context) (bool, error) {
+	var count int64
+	if err := m.db.WithContext(ctx).Table("pg_extension").Where("extname = ?", "vector").Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

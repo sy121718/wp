@@ -79,6 +79,8 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/mail/service/mail_automation.go#RunAutomation":                       "误报：两处 UpdateRunFields 落在不同节点类型的分支里（delay 节点写完 waiting 即挂起返回 / email 节点发信失败写 error 后重试），同一次调用只落一支。发信与入队是跨系统边界（不可回滚），本函数按「一步一提交 + node_logs 幂等判重（NodeLogExists）+ 游标先推进」设计，包成一个大事务反而让行锁横跨 SMTP 往返",
 	"internal/module/presentation/service/presentation_instance.go#EnsureArchiveInstance": "可接受：**幂等可重跑** —— CreateInstance 对「同实体同角色」自身幂等（presentation_instance.go:51 已有实例即返回），第二处 UpdateURL 只在 slug 变化时把归档页迁到新路径；失败后重跑会走幂等分支再修正。且 CreateInstance 内部含编译 + 发布 + 文件系统激活（跨系统），包进一个 DB 事务不现实",
 
+	"internal/module/knowledge/service/knowledge_service.go#BuildSpace": "可接受：分批调用外部 embedding 接口（每批一次 HTTP 往返），状态与向量按批逐步落库；整段包进事务会让行锁横跨全部上游调用。MarkSpaceStatus 是进度/终态标记，ReplaceEmbeddings 先删后插且按整空间覆盖，失败时空间落到 inactive 并留 last_error，重跑即可收敛（幂等可重跑）",
+
 	"internal/module/product/service/product_translations_page.go#SaveProductTranslations": "可接受（跨模块的派生状态刷新，不是跨行不变量）：两处写在**不同存储边界**上 —— ① 译文落 sys_translation（pkg/i18n 的 ContentWriter，默认库连接），② 页面待重建标记走 page 契约的 MarkStaleForI18n。后者是**自足入口**（自己枚举工程、逐工程在各自的 rls.InProjectScope 事务里提交，见 page/service/page_lang.go），根本没法与外层共用一个事务；它标的是派生状态（pages.stale 一个布尔位），幂等、可重放，写顺序也已按「先落译文、后标重建」摆好 —— 失败只留结构化日志（含 project），不会让译文变成半截（译文要么整批写进去、要么整批被逐行校验挡在门外）。同形的先例就在隔壁：page 模块的翻译工作台（inbound/http/page_translations_handle.go）保存后同样是「译文写入 + MarkStaleForI18n」，只是它还在控制器里、扫描器看不见。真要收口该做的是把这类「保存后扇出重建」统一下沉成 outbox（同 product_invalidation.go 的形态），那是独立一批，不夹在取数下沉里做",
 }
 

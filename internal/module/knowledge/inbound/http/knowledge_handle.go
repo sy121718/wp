@@ -69,10 +69,38 @@ func (h *KnowledgeHandle) Search(c *gin.Context) {
 		view.FailParam(c, "knowledge")
 		return
 	}
-	data, err := h.svc.SearchPage(c.Request.Context(), query.Project, query.Q)
+	data, err := h.svc.SearchPage(c.Request.Context(), query.Project, query.Q, query.Mode)
 	if err != nil {
 		view.FailScene(c, "knowledge", err)
 		return
 	}
 	view.RenderFragment(c, "admin/knowledge/search.html", data)
+}
+
+// SaveSpace 创建/更新向量空间。
+func (h *KnowledgeHandle) SaveSpace(c *gin.Context) {
+	req, err := binding.ParseForm[knowledgedto.EmbeddingSpaceSaveReq](c)
+	if err != nil {
+		view.FailParam(c, "knowledge.write")
+		return
+	}
+	if err := h.svc.SaveSpace(c.Request.Context(), req); err != nil {
+		view.FailScene(c, "knowledge.write", err)
+		return
+	}
+	view.Success(c)
+}
+
+// BuildSpace 构建空间向量。
+func (h *KnowledgeHandle) BuildSpace(c *gin.Context) {
+	req, err := binding.ParseForm[knowledgedto.EmbeddingSpaceBuildReq](c)
+	if err != nil {
+		view.FailParam(c, "knowledge.write")
+		return
+	}
+	if err := h.svc.BuildSpace(c.Request.Context(), req.Project, req.SpaceID); err != nil {
+		view.FailScene(c, "knowledge.write", err)
+		return
+	}
+	view.Success(c)
 }

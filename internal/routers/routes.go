@@ -342,6 +342,7 @@ func (a *assembly) installModules() {
 	}
 
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
+	knowledgeMod.SetAI(aiMod.Service)
 	aiMod.Setup(p)
 	adminMod.Setup(p, debug)
 	sysconfigMod.Setup(p)

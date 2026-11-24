@@ -6,6 +6,12 @@ import (
 	"go_wp/internal/module/ai/dto"
 )
 
+type (
+	Provider        = aidto.Provider
+	EmbeddingReq    = aidto.EmbeddingReq
+	EmbeddingResult = aidto.EmbeddingResult
+)
+
 type AIService interface {
 	ListProviders(ctx context.Context) ([]aidto.Provider, error)
 
@@ -30,4 +36,7 @@ type AIService interface {
 	AppendModels(ctx context.Context, providerID, version, updateBy int64, selected []string) (*aidto.Provider, int, error)
 
 	Chat(ctx context.Context, req *aidto.ChatReq) (*aidto.ChatResult, error)
+
+	// Embed 调用 OpenAI 兼容的 /embeddings 端点，供知识库等共享能力使用。
+	Embed(ctx context.Context, req *aidto.EmbeddingReq) (*aidto.EmbeddingResult, error)
 }

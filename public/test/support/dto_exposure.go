@@ -65,6 +65,9 @@ var defaultDTOExposureAllow = map[string]string{
 
 	"ChatResult.CachedTokens": "计量字段：上游上报的缓存命中 token 数（整型），不是凭据",
 
+	"EmbeddingResult.InputTokens": "计量字段：embedding 上游上报的输入 token 数（整型），不是凭据",
+	"EmbeddingResult.TotalTokens": "计量字段：embedding 上游上报的总 token 数（整型），不是凭据",
+
 	"SessionUsage.Tokens":             "计量字段：这批会话的事件正文 token 累计（整型），不是凭据",
 	"SessionUsage.AvgTokens":          "计量字段：单会话平均 token（Tokens/Sessions 的整除结果，整型），不是凭据",
 	"SessionUsage.TokensText":         "展示文本：把 Tokens 缩成「12.3M」这类短串，与整数同源、不含凭据",

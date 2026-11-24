@@ -468,4 +468,8 @@ INSERT INTO public.sys_permission VALUES
 	(682, 'ai:skill_manage', '启停 Skills', 'ai', '/admin/ai/skills/toggle', 'POST', 1, '按工程启用或停用技能', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(683, 'ai:skill_run', '运行 Skills', 'ai', '/admin/ai/skills/run', 'POST', 1, '运行内置原生技能并写运行快照', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 683, true);
+INSERT INTO public.sys_permission VALUES
+	(684, 'kb:embedding_manage', '管理知识向量空间', 'knowledge', '/admin/knowledge/spaces/save', 'POST', 1, '创建/更新向量空间；换模型会清空旧向量', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(685, 'kb:embedding_build', '构建知识向量', 'knowledge', '/admin/knowledge/spaces/build', 'POST', 1, '调用 embedding 供应商并重建 HNSW 向量', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 685, true);

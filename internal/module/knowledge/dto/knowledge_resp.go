@@ -20,9 +20,33 @@ type DocumentRow struct {
 
 // KnowledgePageResp 是知识库页数据。
 type KnowledgePageResp struct {
-	Projects  []ProjectOption
-	Selected  string
-	Documents []DocumentRow
+	Projects        []ProjectOption
+	Selected        string
+	Documents       []DocumentRow
+	Spaces          []EmbeddingSpaceRow
+	Providers       []EmbeddingProviderOption
+	VectorAvailable bool
+}
+
+// EmbeddingProviderOption 是可选择的 embedding 供应商。
+type EmbeddingProviderOption struct {
+	ID     int64
+	Name   string
+	Models []string
+}
+
+// EmbeddingSpaceRow 是向量空间列表的一行。
+type EmbeddingSpaceRow struct {
+	ID          string
+	SpaceKey    string
+	Name        string
+	ProviderKey string
+	Model       string
+	Dimensions  int
+	Status      string
+	LastError   string
+	Embeddings  int
+	CanBuild    bool
 }
 
 // SearchHitRow 是一条可引用检索结果。
@@ -40,5 +64,6 @@ type SearchHitRow struct {
 // KnowledgeSearchResp 是检索片段。
 type KnowledgeSearchResp struct {
 	Query string
+	Mode  string
 	Hits  []SearchHitRow
 }

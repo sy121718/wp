@@ -69,6 +69,12 @@ var rawSQLAllowedList = []rawSQLEntry{
 			"③ 只更新**已存在**的行、不新增（改用 INSERT … ON CONFLICT 会把未命中的邮箱插进联系人表，语义就变了）",
 	},
 	{
+		File: "internal/module/knowledge/model/knowledge_model.go",
+		Max:  2,
+		Reason: "pgvector 的向量字面量必须显式 ?::vector 转型（GORM 的 Create/Updates 无法绑定 vector 类型），" +
+			"余弦距离排序 e.embedding <=> ?::vector 也没有 GORM 链式表达；insert 与 search 各一处，其余仍是 GORM 链",
+	},
+	{
 		File: "internal/module/build/model/build_model.go",
 		Max:  1,
 		Reason: "ReclaimStale 的回收语句：CTE 里的候选 SELECT 带 FOR UPDATE SKIP LOCKED（锁的是候选行），" +
