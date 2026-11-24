@@ -486,7 +486,7 @@ GA4 property、启用的数据源、同步开关。一个工程第一版只绑�
   `TestMissingIndexSnapshot`；未移植报告保持未完成，不填“通过”。
 
 ### P5 — 关键词研究与 DataForSEO
-
+	
 - 动作先接：`keyword_metrics`、`ranked_keywords`、`serp`、`competitors`、
   `keyword_ideas`（最终以账号额度与真实端点确认为准）。
 - `Quote → 预留 → 执行 → 轮询 → 结算`；provider task ID 立即落库；
