@@ -2,6 +2,8 @@ package seoservice
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +20,22 @@ import (
 )
 
 const researchRunListLimit = 20
+
+type researchCallLog struct {
+	projectID string
+	taskID    int64
+	action    string
+	next      int
+}
+
+func (l *researchCallLog) index() int {
+	if l == nil {
+		return 0
+	}
+	index := l.next
+	l.next++
+	return index
+}
 
 type researchParams struct {
 	Action   string   `json:"action"`
@@ -94,8 +112,9 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	if err := s.m.CreateResearchTask(ctx, strings.TrimSpace(req.Project), task); err != nil {
 		return nil, err
 	}
+	fileLog := &researchCallLog{projectID: strings.TrimSpace(req.Project), taskID: task.ID, action: params.Action}
 	start := s.now()
-	rows, cost, costKnown, providerTaskID, partial, missed, runErr := s.runDataForSEO(ctx, login, password, params)
+	rows, cost, costKnown, providerTaskID, partial, missed, runErr := s.runDataForSEO(ctx, login, password, params, fileLog)
 	finished := s.now()
 	task.FinishedAt = &finished
 	task.DurationMS = int(finished.Sub(start).Milliseconds())
@@ -133,7 +152,7 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		RunID: task.ID, Action: params.Action, TitleKey: card.TitleKey,
 		TitleFallback: card.TitleFallback, Status: task.Status, Cost: costText,
 		CostKnown: costKnown, Currency: task.Currency, DurationMS: task.DurationMS,
-		Output: output,
+		Artifacts: fileLog.next, Output: output,
 	}, nil
 }
 
@@ -249,22 +268,22 @@ func (s *Service) dataForSEOCredentials(ctx context.Context) (string, string, er
 	return login, secret.Password, nil
 }
 
-func (s *Service) runDataForSEO(ctx context.Context, login, password string, params researchParams) (
+func (s *Service) runDataForSEO(ctx context.Context, login, password string, params researchParams, fileLog *researchCallLog) (
 	rows []map[string]any, cost float64, costKnown bool, providerTaskID string, partial bool, missed []string, err error) {
 	switch params.Action {
 	case researchActionKeywordMetrics:
 		return s.dfsSingle(ctx, login, password, "v3/dataforseo_labs/google/keyword_overview/live",
-			dfsMarketBody(params, map[string]any{"keywords": params.Keywords}), researchActionKeywordMetrics, "")
+			dfsMarketBody(params, map[string]any{"keywords": params.Keywords}), researchActionKeywordMetrics, "", fileLog)
 	case researchActionRankedKeywords:
 		return s.dfsSingle(ctx, login, password, "v3/dataforseo_labs/google/ranked_keywords/live",
 			dfsMarketBody(params, map[string]any{
 				"target": params.Target, "limit": params.Limit,
 				"order_by": []string{"ranked_serp_element.serp_item.etv,desc"},
-			}), researchActionRankedKeywords, "")
+			}), researchActionRankedKeywords, "", fileLog)
 	case researchActionCompetitors:
 		return s.dfsSingle(ctx, login, password, "v3/dataforseo_labs/google/competitors_domain/live",
 			dfsMarketBody(params, map[string]any{"target": params.Target, "limit": params.Limit}),
-			researchActionCompetitors, "")
+			researchActionCompetitors, "", fileLog)
 	case researchActionSerp:
 		return s.dfsForKeywords(ctx, login, password, params, "v3/serp/google/organic/live/advanced",
 			func(seed string) map[string]any {
@@ -272,7 +291,7 @@ func (s *Service) runDataForSEO(ctx context.Context, login, password string, par
 					"keyword": seed, "depth": params.Limit, "device": params.Device,
 					"location_name": params.Country, "language_code": params.Language,
 				}
-			}, researchActionSerp)
+			}, researchActionSerp, fileLog)
 	case researchActionKeywordIdeas:
 		return s.dfsForKeywords(ctx, login, password, params, "v3/dataforseo_labs/google/keyword_suggestions/live",
 			func(seed string) map[string]any {
@@ -280,15 +299,15 @@ func (s *Service) runDataForSEO(ctx context.Context, login, password string, par
 					"keyword": seed, "include_seed_keyword": true, "limit": params.Limit,
 					"order_by": []string{"keyword_info.search_volume,desc"},
 				})
-			}, researchActionKeywordIdeas)
+			}, researchActionKeywordIdeas, fileLog)
 	default:
 		return nil, 0, false, "", false, nil, seoenums.Err(seoenums.ErrResearchInvalid)
 	}
 }
 
 func (s *Service) dfsSingle(ctx context.Context, login, password, path string, body map[string]any,
-	action, seed string) ([]map[string]any, float64, bool, string, bool, []string, error) {
-	resp, err := s.dfsPost(ctx, login, password, path, []map[string]any{body})
+	action, seed string, fileLog *researchCallLog) ([]map[string]any, float64, bool, string, bool, []string, error) {
+	resp, err := s.dfsPost(ctx, login, password, path, []map[string]any{body}, fileLog, seed)
 	if err != nil {
 		return nil, 0, false, "", false, nil, err
 	}
@@ -297,7 +316,7 @@ func (s *Service) dfsSingle(ctx context.Context, login, password, path string, b
 }
 
 func (s *Service) dfsForKeywords(ctx context.Context, login, password string, params researchParams,
-	path string, bodyOf func(string) map[string]any, action string) (
+	path string, bodyOf func(string) map[string]any, action string, fileLog *researchCallLog) (
 	[]map[string]any, float64, bool, string, bool, []string, error) {
 	var rows []map[string]any
 	var cost float64
@@ -307,7 +326,7 @@ func (s *Service) dfsForKeywords(ctx context.Context, login, password string, pa
 	partial := false
 	missed := make([]string, 0)
 	for _, seed := range params.Keywords {
-		resp, err := s.dfsPost(ctx, login, password, path, []map[string]any{bodyOf(seed)})
+		resp, err := s.dfsPost(ctx, login, password, path, []map[string]any{bodyOf(seed)}, fileLog, seed)
 		if err != nil {
 			missed = append(missed, seed)
 			continue
@@ -341,7 +360,8 @@ func (s *Service) dfsForKeywords(ctx context.Context, login, password string, pa
 	return rows, cost, costKnown, providerTaskID, partial, missed, nil
 }
 
-func (s *Service) dfsPost(ctx context.Context, login, password, path string, body []map[string]any) (*dfsResponse, error) {
+func (s *Service) dfsPost(ctx context.Context, login, password, path string, body []map[string]any,
+	fileLog *researchCallLog, label string) (*dfsResponse, error) {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
@@ -353,20 +373,63 @@ func (s *Service) dfsPost(ctx context.Context, login, password, path string, bod
 	}
 	req.SetBasicAuth(login, password)
 	req.Header.Set("Content-Type", "application/json")
+	artifact := &seomodel.ResearchArtifact{
+		ProjectID: fileLog.projectID, TaskID: fileLog.taskID, CallIndex: fileLog.index(),
+		Action: fileLog.action, Endpoint: path, Label: label, RequestBody: seomodel.RawJSON(raw),
+		Currency: "USD", ObservedAt: s.now(),
+	}
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
+		artifact.Error = "transport_error"
+		if recordErr := s.recordResearchArtifact(ctx, artifact); recordErr != nil {
+			return nil, recordErr
+		}
 		return nil, seoenums.Err(seoenums.ErrResearchFail)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, seoenums.Err(seoenums.ErrResearchFail)
-	}
-	payload, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return nil, seoenums.Err(seoenums.ErrResearchFail)
+	artifact.HTTPStatus = resp.StatusCode
+	payload, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	artifact.ResponseRaw = string(payload)
+	if len(payload) > 0 {
+		sum := sha256.Sum256(payload)
+		artifact.ResponseSHA256 = hex.EncodeToString(sum[:])
 	}
 	var parsed dfsResponse
-	if err := json.Unmarshal(payload, &parsed); err != nil {
+	parseErr := json.Unmarshal(payload, &parsed)
+	if readErr != nil {
+		artifact.Error = "read_error"
+		if recordErr := s.recordResearchArtifact(ctx, artifact); recordErr != nil {
+			return nil, recordErr
+		}
+		return nil, seoenums.Err(seoenums.ErrResearchFail)
+	}
+	if parseErr != nil {
+		artifact.Error = "invalid_json"
+		if recordErr := s.recordResearchArtifact(ctx, artifact); recordErr != nil {
+			return nil, recordErr
+		}
+		return nil, seoenums.Err(seoenums.ErrResearchFail)
+	}
+	artifact.ResponseBody = seomodel.RawJSON(payload)
+	for i := range parsed.Tasks {
+		task := &parsed.Tasks[i]
+		if artifact.ProviderTaskID == "" && task.ID != "" {
+			artifact.ProviderTaskID = task.ID
+		}
+		if task.Cost > 0 {
+			current := task.Cost
+			if artifact.Cost == nil {
+				artifact.Cost = &current
+			} else {
+				sumCost := *artifact.Cost + current
+				artifact.Cost = &sumCost
+			}
+		}
+	}
+	if recordErr := s.recordResearchArtifact(ctx, artifact); recordErr != nil {
+		return nil, recordErr
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, seoenums.Err(seoenums.ErrResearchFail)
 	}
 	if parsed.TasksError > 0 || len(parsed.Tasks) == 0 {
@@ -376,6 +439,17 @@ func (s *Service) dfsPost(ctx context.Context, login, password, path string, bod
 		return nil, seoenums.Err(seoenums.ErrResearchFail)
 	}
 	return &parsed, nil
+}
+
+func (s *Service) recordResearchArtifact(ctx context.Context, artifact *seomodel.ResearchArtifact) error {
+	if artifact == nil || artifact.TaskID == 0 {
+		return nil
+	}
+	if err := s.m.RecordResearchArtifact(ctx, artifact.ProjectID, artifact); err != nil {
+		logger.Scene("seo.research").With("task", artifact.TaskID).Error(err, "原始研究记录落库失败")
+		return seoenums.Err(seoenums.ErrResearchFail)
+	}
+	return nil
 }
 
 func parseDFSResponse(resp *dfsResponse, action, seed string) (

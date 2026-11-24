@@ -86,6 +86,14 @@ func TestResearchActions(t *testing.T) {
 			if len(result.Output.Tables) != 1 || len(result.Output.Tables[0].Rows) != tc.wantRows {
 				t.Fatalf("结果行数不符: %+v", result.Output.Tables)
 			}
+			var artifacts int64
+			if err := db.Table("seo_research_artifacts").Where("task_id = ?", result.RunID).Count(&artifacts).Error; err != nil || artifacts != 1 {
+				t.Fatalf("原始记录数 = %d err=%v，want 1", artifacts, err)
+			}
+			var raw string
+			if err := db.Table("seo_research_artifacts").Select("response_raw").Where("task_id = ?", result.RunID).Scan(&raw).Error; err != nil || raw == "" {
+				t.Fatalf("原始响应为空: %v", err)
+			}
 		})
 	}
 	runs, err := svc.KeywordsPage(context.Background(), projectID)
@@ -122,5 +130,47 @@ func TestResearchCostUnknown(t *testing.T) {
 	}
 	if cost != nil {
 		t.Fatalf("费用未知时数据库应为 NULL，实际 %v", *cost)
+	}
+}
+
+// TestResearchRawArtifactPerCall 钉住多关键词动作每次 HTTP 调用都保留一条原始记录。
+func TestResearchRawArtifactPerCall(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	projectID := "abababab-1111-1111-1111-111111111111"
+	seedSEOProject(t, db, projectID, "原始记录站")
+	server := researchFakeServer(t, 0.01)
+	defer server.Close()
+	svc := seoservice.NewServiceWithOptions(db, "test-secret", nil, seoservice.ServiceOptions{
+		HTTPClient: server.Client(), DataForSEOBaseURL: server.URL + "/",
+	})
+	if err := svc.SaveDataForSEO(context.Background(), &seodto.DataForSEOReq{Login: "login", Password: "password"}); err != nil {
+		t.Fatalf("保存凭据失败: %v", err)
+	}
+	result, err := svc.RunResearch(context.Background(), &seodto.ResearchRunReq{
+		Project: projectID, Action: "serp", Keywords: "vape\nvape pen", Limit: 10,
+	})
+	if err != nil {
+		t.Fatalf("SERP 拉取失败: %v", err)
+	}
+	if result.Artifacts != 2 {
+		t.Fatalf("本次应产生 2 次原始调用，实际 %d", result.Artifacts)
+	}
+	var count int64
+	if err := db.Table("seo_research_artifacts").Where("task_id = ?", result.RunID).Count(&count).Error; err != nil || count != 2 {
+		t.Fatalf("原始记录 = %d err=%v，want 2", count, err)
+	}
+	var rows []struct {
+		RequestBody string `gorm:"column:request_body"`
+		ResponseRaw string `gorm:"column:response_raw"`
+		HTTPStatus  int    `gorm:"column:http_status"`
+	}
+	if err := db.Table("seo_research_artifacts").Select("request_body::text AS request_body, response_raw, http_status").
+		Where("task_id = ?", result.RunID).Order("call_index ASC").Scan(&rows).Error; err != nil {
+		t.Fatalf("读取原始记录失败: %v", err)
+	}
+	for i, row := range rows {
+		if row.RequestBody == "" || row.ResponseRaw == "" || row.HTTPStatus != 200 {
+			t.Fatalf("第 %d 条原始记录不完整: %+v", i, row)
+		}
 	}
 }

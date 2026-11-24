@@ -6,6 +6,7 @@
         {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
         · {{t("kwCost", "费用")}}：{{if .CostKnown}}{{.Cost}} {{.Currency}}{{else}}{{t("kwCostUnknown", "未知")}}{{end}}
         · {{t("kwDuration", "耗时")}}：{{.DurationMS}} ms
+        · {{t("kwArtifacts", "原始记录")}}：{{.Artifacts}}
     </p>
 
     {{if len(.Output.Summary) > 0}}

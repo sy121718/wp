@@ -83,3 +83,50 @@ func (m *Model) ResearchTaskByID(ctx context.Context, projectID string, taskID i
 	}
 	return &row, nil
 }
+
+// ResearchArtifact 是一次提供方 HTTP 调用的原始证据。
+type ResearchArtifact struct {
+	ID             int64     `gorm:"column:id;primaryKey"`
+	ProjectID      string    `gorm:"column:project_id"`
+	TaskID         int64     `gorm:"column:task_id"`
+	CallIndex      int       `gorm:"column:call_index"`
+	Action         string    `gorm:"column:action"`
+	Endpoint       string    `gorm:"column:endpoint"`
+	Label          string    `gorm:"column:label"`
+	RequestBody    RawJSON   `gorm:"column:request_body;type:jsonb"`
+	ResponseBody   RawJSON   `gorm:"column:response_body;type:jsonb"`
+	ResponseRaw    string    `gorm:"column:response_raw"`
+	ResponseSHA256 string    `gorm:"column:response_sha256"`
+	HTTPStatus     int       `gorm:"column:http_status"`
+	ProviderTaskID string    `gorm:"column:provider_task_id"`
+	Cost           *float64  `gorm:"column:cost"`
+	Currency       string    `gorm:"column:currency"`
+	Error          string    `gorm:"column:error"`
+	ObservedAt     time.Time `gorm:"column:observed_at"`
+	CreateTime     time.Time `gorm:"column:create_time;autoCreateTime"`
+}
+
+func (ResearchArtifact) TableName() string { return "seo_research_artifacts" }
+
+// RecordResearchArtifact 立即落库一次提供方调用的原始记录。
+func (m *Model) RecordResearchArtifact(ctx context.Context, projectID string, artifact *ResearchArtifact) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		artifact.ProjectID = projectID
+		if len(artifact.RequestBody) == 0 {
+			artifact.RequestBody = RawJSON(`{}`)
+		}
+		if artifact.Currency == "" {
+			artifact.Currency = "USD"
+		}
+		return tx.Create(artifact).Error
+	})
+}
+
+// CountResearchArtifacts 统计一次研究保留的原始调用数。
+func (m *Model) CountResearchArtifacts(ctx context.Context, projectID string, taskID int64) (int64, error) {
+	var count int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&ResearchArtifact{}).Where("project_id = ? AND task_id = ?", projectID, taskID).Count(&count).Error
+	})
+	return count, err
+}

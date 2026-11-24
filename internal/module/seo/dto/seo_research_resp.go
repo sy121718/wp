@@ -48,5 +48,6 @@ type ResearchResultResp struct {
 	CostKnown     bool
 	Currency      string
 	DurationMS    int
+	Artifacts     int
 	Output        ReportOutput
 }

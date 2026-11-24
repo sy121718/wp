@@ -14885,4 +14885,8 @@ INSERT INTO public.sys_i18n VALUES
 	(15233, 'skParamsPh', 'zh-CN', '参数 JSON', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/skills.html'),
 	(15234, 'skParamsPh', 'en-US', 'Parameters JSON', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/ai/skills.html') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15234, true);
+INSERT INTO public.sys_i18n VALUES
+	(15235, 'kwArtifacts', 'zh-CN', '原始记录', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/research_result.html'),
+	(15236, 'kwArtifacts', 'en-US', 'Raw records', 200, 1, '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00', 'admin', 'internal/templates/admin/traffic/research_result.html') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15236, true);
