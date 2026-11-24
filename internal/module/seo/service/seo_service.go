@@ -39,6 +39,9 @@ type Service struct {
 	crawlDelay     time.Duration
 	crawlMu        sync.Mutex
 	crawlCancels   map[int64]context.CancelFunc
+
+	reportMu      sync.Mutex
+	reportCancels map[int64]context.CancelFunc
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
@@ -62,6 +65,7 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 		crawlUserAgent: "GoWP-Crawl/0.1",
 		crawlDelay:     300 * time.Millisecond,
 		crawlCancels:   make(map[int64]context.CancelFunc),
+		reportCancels:  make(map[int64]context.CancelFunc),
 	}
 }
 

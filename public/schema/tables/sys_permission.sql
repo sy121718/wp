@@ -443,4 +443,8 @@ INSERT INTO public.sys_permission VALUES
 	(667, 'traffic:crawl', '发起站点抓取', 'traffic', '/admin/traffic/index/crawl', 'POST', 1, '发起受限抓取；目标经 SSRF 校验并遵守 robots', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(668, 'traffic:crawl_cancel', '取消站点抓取', 'traffic', '/admin/traffic/index/crawl/cancel', 'POST', 1, '取消排队或运行中的抓取批次', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 668, true);
+INSERT INTO public.sys_permission VALUES
+	(669, 'traffic:report_run', '运行 SEO 报告', 'traffic', '/admin/traffic/reports/run', 'POST', 1, '运行报告目录中的单个报告；报告按工程与采集批次隔离', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(670, 'traffic:report_cancel', '取消 SEO 报告', 'traffic', '/admin/traffic/report-runs/cancel', 'POST', 1, '取消排队或运行中的报告批次', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 670, true);

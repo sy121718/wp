@@ -79,6 +79,7 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 		builtin.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync)
 
 	setupTrafficIndexRoutes(pages, svc)
+	setupTrafficReportRoutes(pages, svc)
 
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
 	pages.POST("/system/google/save", view.HTMLFragment,
@@ -119,4 +120,16 @@ func setupTrafficIndexRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 		builtin.CasbinMiddlewareForPath("/admin/traffic/index/crawl"), indexing.StartCrawl)
 	pages.POST("/traffic/index/crawl/cancel", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/traffic/index/crawl/cancel"), indexing.CancelCrawl)
+}
+
+// setupTrafficReportRoutes 挂载报告目录、运行与结果入口。
+func setupTrafficReportRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+	reports := NewReportHandle(svc)
+	readAuth := builtin.CasbinMiddlewareForPath("/api/analytics/summary")
+	pages.GET("/traffic/reports", mw.PageAuthz("/api/analytics/summary"), reports.Page)
+	pages.POST("/traffic/reports/run", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/reports/run"), reports.Run)
+	pages.GET("/traffic/report-runs", view.HTMLFragment, readAuth, reports.Detail)
+	pages.POST("/traffic/report-runs/cancel", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/traffic/report-runs/cancel"), reports.Cancel)
 }

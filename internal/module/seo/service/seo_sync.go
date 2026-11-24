@@ -122,6 +122,13 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 	}
 
 	partial := false
+	pairResp, pairRaw, pairErr := s.gscFetchDimensions(ctx, token, property, []string{"query", "page"}, start, end, 1000)
+	if pairErr != nil {
+		partial = true
+	} else if err := s.storeGSCCollection(ctx, projectID, "query_page", []string{"query", "page"},
+		start, end, gscPairRows(pairResp), pairRaw); err != nil {
+		return false, err
+	}
 	for _, detail := range []struct{ kind, dimension string }{
 		{"query", "query"}, {"page", "page"}, {"country", "country"}, {"device", "device"},
 	} {
@@ -176,10 +183,15 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 }
 
 func (s *Service) gscFetch(ctx context.Context, token, property, dimension string, start, end time.Time, limit int) (gscAPIResponse, []byte, error) {
+	return s.gscFetchDimensions(ctx, token, property, []string{dimension}, start, end, limit)
+}
+
+func (s *Service) gscFetchDimensions(ctx context.Context, token, property string,
+	dimensions []string, start, end time.Time, limit int) (gscAPIResponse, []byte, error) {
 	body := map[string]any{
 		"startDate":  start.Format("2006-01-02"),
 		"endDate":    end.Format("2006-01-02"),
-		"dimensions": []string{dimension},
+		"dimensions": dimensions,
 		"rowLimit":   limit,
 		"type":       "web",
 		"dataState":  "final",
@@ -194,6 +206,25 @@ func (s *Service) gscFetch(ctx context.Context, token, property, dimension strin
 		return gscAPIResponse{}, nil, err
 	}
 	return resp, raw, nil
+}
+
+func gscPairRows(resp gscAPIResponse) []seomodel.GSCRow {
+	rows := make([]seomodel.GSCRow, 0, len(resp.Rows))
+	for i, item := range resp.Rows {
+		if len(item.Keys) < 2 {
+			continue
+		}
+		query, page := item.Keys[0], item.Keys[1]
+		rows = append(rows, seomodel.GSCRow{
+			RowIndex: i, SearchType: "web", DataState: "final",
+			Query: &query, Page: &page,
+			Clicks: item.Clicks, Impressions: item.Impressions,
+			CTR: item.CTR, Position: item.Position,
+			Dimensions: seomodel.RawJSON(`["query","page"]`),
+			Keys:       seomodel.RawJSON(mustJSON(item.Keys)),
+		})
+	}
+	return rows
 }
 
 func (s *Service) ga4Fetch(ctx context.Context, token, property string,

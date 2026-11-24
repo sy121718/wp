@@ -1,0 +1,141 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
+{{block topbarTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("rptReports", "报告与机会")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/traffic/reports">
+                <label class="sr-only" for="report-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="report-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card card-body">
+        <h2>{{t("rptRun", "运行报告")}}</h2>
+        <form id="report-run-form" data-write hx-post="/admin/traffic/reports/run"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="report-id">{{t("rptReport", "报告")}}</label>
+                    <select class="form-input" id="report-id" name="report">
+                        {{range _, r := .Reports}}
+                        <option value="{{r.ID}}">{{t(r.TitleKey, r.TitleFallback)}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="report-limit">{{t("rptLimit", "返回条数")}}</label>
+                    <input class="form-input" type="number" id="report-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="report-min-impr">{{t("rptMinImpr", "最小曝光")}}</label>
+                    <input class="form-input" type="number" id="report-min-impr" name="min_impressions" min="0" step="1" value="{{.MinImpr}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="report-url">{{t("rptURL", "URL（单页体检）")}}</label>
+                    <input class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/">
+                </div>
+            </div>
+            {{include "../partials/form_actions.html" map("form", "report-run-form", "saveLabel", t("rptRunAction", "运行"), "allowed", true)}}
+        </form>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("rptCatalog", "报告目录")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptCatalog", "报告目录")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("rptColName", "名称")}}</th>
+                    <th>{{t("rptColDesc", "说明")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, r := .Reports}}
+                    <tr>
+                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
+                        <td>{{t(r.DescKey, r.DescFallback)}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card list-card">
+        <div class="card-header"><span class="card-title">{{t("rptRecent", "最近运行")}}</span></div>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptRecent", "最近运行")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>#</th>
+                    <th>{{t("rptReport", "报告")}}</th>
+                    <th>{{t("trfCrawlStatus", "状态")}}</th>
+                    <th>{{t("trfCrawlStarted", "开始")}}</th>
+                    <th>{{t("rptColFinished", "完成")}}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                    {{range _, r := .Runs}}
+                    <tr>
+                        <td>{{r.ID}}</td>
+                        <td>{{t(r.TitleKey, r.TitleFallback)}}</td>
+                        <td>
+                            {{if r.Status == "queued"}}{{include "../partials/badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
+                            {{else if r.Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
+                            {{else if r.Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+                            {{else if r.Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
+                            {{else if r.Status == "cancelled"}}{{include "../partials/badge.html" badge("mute", t("trfCanceled", "已取消"))}}
+                            {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+                        </td>
+                        <td>{{r.StartedAt}}</td>
+                        <td>{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
+                        <td class="action-row">
+                            <a class="btn btn-ghost" href="/admin/traffic/reports?project={{sel}}"
+                               hx-get="/admin/traffic/report-runs?project={{sel}}&run={{r.ID}}"
+                               hx-target="#report-run" hx-swap="innerHTML">{{t("trfCrawlView", "查看")}}</a>
+                            {{if r.Running}}
+                            <form data-write hx-post="/admin/traffic/report-runs/cancel"
+                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
+                                  hx-sync="this:drop" data-write-reload>
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="run_id" value="{{r.ID}}">
+                                <div data-write-result hidden></div>
+                                <button type="submit" class="btn btn-ghost">{{t("trfCrawlCancel", "取消")}}</button>
+                            </form>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="6">{{include "../partials/empty_state.html" map("title", t("rptNoRuns", "还没有报告运行"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div id="report-run" class="stack" aria-live="polite">
+        {{include "../partials/empty_state.html" map("title", t("rptNoReport", "还没有选择报告"))}}
+    </div>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

@@ -1,0 +1,69 @@
+<div id="report-run-panel" class="stack"{{if .Running}}
+     hx-get="/admin/traffic/report-runs?project={{.ProjectID}}&run={{.ID}}"
+     hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
+    <h2>{{t(.TitleKey, .TitleFallback)}}</h2>
+    <p class="form-hint">
+        {{if .Status == "queued"}}{{include "../partials/badge.html" badge("mute", t("trfCrawlQueued", "排队"))}}
+        {{else if .Status == "running"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}
+        {{else if .Status == "completed"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}
+        {{else if .Status == "partial"}}{{include "../partials/badge.html" badge("warning", t("trfPartial", "部分完成"))}}
+        {{else if .Status == "cancelled"}}{{include "../partials/badge.html" badge("mute", t("trfCanceled", "已取消"))}}
+        {{else}}{{include "../partials/badge.html" badge("danger", t("trfFailed", "失败"))}}{{end}}
+        · #{{.ID}} · {{.StartedAt}}
+        {{if .FinishedAt}} → {{.FinishedAt}}{{end}}
+    </p>
+
+    {{if .HasResult}}
+    {{if len(.Output.Summary) > 0}}
+    <div class="stat-grid">
+        {{range _, m := .Output.Summary}}
+        <div class="card stat-card">
+            <div class="stat-label">{{t(m.LabelKey, m.LabelFallback)}}</div>
+            <div class="stat-value">{{m.Value}}</div>
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+
+    {{range _, tb := .Output.Tables}}
+    <h3>{{t(tb.TitleKey, tb.TitleFallback)}}</h3>
+    <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t(tb.TitleKey, tb.TitleFallback)}}">
+        <table class="data-table">
+            <thead><tr>
+                {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
+            </tr></thead>
+            <tbody>
+                {{range _, row := tb.Rows}}
+                <tr>{{range _, c := row.Cells}}<td>{{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}</td>{{end}}</tr>
+                {{else}}
+                <tr><td colspan="{{len(tb.Columns)}}">{{include "../partials/empty_state.html" map("title", t("rptNoRows", "没有符合条件的结果"))}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+
+    {{if len(.Output.Caveats) > 0}}
+    <div class="stack">
+        <h3>{{t("rptCaveats", "口径与限制")}}</h3>
+        {{range _, c := .Output.Caveats}}
+        <p class="form-hint">{{t(c.Key, c.Fallback)}}</p>
+        {{end}}
+    </div>
+    {{end}}
+
+    <p class="form-hint">
+        {{t("rptProvenance", "数据来源")}} {{.Output.Provenance.Source}}
+        {{if .Output.Provenance.RangeStart}} · {{.Output.Provenance.RangeStart}} – {{.Output.Provenance.RangeEnd}}{{end}}
+        {{if .Output.Provenance.RowCount}} · {{t("rptRows", "行数")}} {{.Output.Provenance.RowCount}}{{end}}
+        {{if .Output.Provenance.SnapshotID}} · {{t("rptSnapshot", "快照")}} #{{.Output.Provenance.SnapshotID}}{{end}}
+        {{if .Output.Provenance.SitemapRows}} · Sitemap {{.Output.Provenance.SitemapRows}}{{end}}
+        {{if .Output.Provenance.ObservedAt}} · {{t("rptObserved", "采集时间")}} {{.Output.Provenance.ObservedAt}}{{end}}
+    </p>
+    {{else if .Running}}
+    <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
+    {{else}}
+    {{if .Error}}<p class="badge badge-danger" role="alert">{{t("rptRunFailed", "报告运行失败")}}</p>{{end}}
+    {{include "../partials/empty_state.html" map("title", t("rptNoResult", "报告没有结果"))}}
+    {{end}}
+</div>

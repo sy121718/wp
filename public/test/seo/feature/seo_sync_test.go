@@ -36,6 +36,10 @@ func TestSyncProjectStoresGSCAndGA4(t *testing.T) {
 			}
 			_ = json.Unmarshal(body, &req)
 			key := "2026-11-20"
+			if len(req.Dimensions) > 1 {
+				_, _ = w.Write([]byte(`{"rows":[{"keys":["vape","https://example.com/a"],"clicks":5,"impressions":100,"ctr":0.05,"position":4}]}`))
+				return
+			}
 			if len(req.Dimensions) > 0 {
 				switch req.Dimensions[0] {
 				case "query":
@@ -132,6 +136,17 @@ func TestSyncProjectStoresGSCAndGA4(t *testing.T) {
 		if count == 0 {
 			t.Fatalf("%s 日指标未落库", provider)
 		}
+	}
+
+	var pairCount int64
+	if err := db.Table("seo_gsc_rows").
+		Joins("JOIN seo_collections c ON c.project_id = seo_gsc_rows.project_id AND c.id = seo_gsc_rows.collection_id").
+		Where("seo_gsc_rows.project_id = ? AND c.kind = ? AND seo_gsc_rows.query IS NOT NULL AND seo_gsc_rows.page IS NOT NULL",
+			projectID, "query_page").Count(&pairCount).Error; err != nil {
+		t.Fatalf("统计 query+page 行失败: %v", err)
+	}
+	if pairCount == 0 {
+		t.Fatal("query+page 批次未落库")
 	}
 
 	top, err := svc.TrafficTop(ctx, projectID, "query", 10)
