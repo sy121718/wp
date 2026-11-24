@@ -12,12 +12,11 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge">
                 <label class="sr-only" for="kb-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="kb-project" name="project">
+                <select class="form-select" id="kb-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
             {{if sel}}
             <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" data-drawer-title="{{t("kbImport", "导入文档")}}">{{t("kbImport", "导入文档")}}</button>

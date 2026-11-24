@@ -11,12 +11,11 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/retrieval">
                 <label class="sr-only" for="kb-retrieval-project">{{t("trfProject", "工程")}}</label>
-                <select class="form-select" id="kb-retrieval-project" name="project">
+                <select class="form-select" id="kb-retrieval-project" name="project" onchange="this.form.submit()">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
     </header>
