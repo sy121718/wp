@@ -327,3 +327,11 @@ dialog.sre-dialog::backdrop {
         min-height: min(45vh, 240px);
     }
 }
+
+/* 文章正文：编辑器按「一个视窗」的高度展开，短内容也不留一条窄缝。
+   其他使用富文本的字段（商品分类/品牌描述）保持上面的紧凑上限。 */
+.article-edit-page trix-editor.rich-editor,
+.article-new-page trix-editor.rich-editor {
+    height: min(80vh, 900px);
+    max-height: none;
+}
