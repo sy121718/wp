@@ -19,140 +19,14 @@
                 </select>
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
+            {{if sel}}
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" data-drawer-title="{{t("kbImport", "导入文档")}}">{{t("kbImport", "导入文档")}}</button>
+            {{end}}
         </div>
     </header>
 
     {{if sel}}
-    <section class="card card-body">
-        <h2>{{t("kbImport", "导入文档")}}</h2>
-        <form id="kb-import-form" data-write hx-post="/admin/knowledge/documents/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{sel}}">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="kb-doc-key">{{t("kbDocKey", "文档键")}}</label>
-                    <input class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-title">{{t("kbDocTitle", "标题")}}</label>
-                    <input class="form-input" id="kb-title" name="title" maxlength="200" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="kb-doc-type">{{t("kbDocType", "类型")}}</label>
-                    <input class="form-input" id="kb-doc-type" name="doc_type" maxlength="50" value="doc">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="kb-source">{{t("kbSource", "来源 URI")}}</label>
-                    <input class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
-                </div>
-            </div>
-            <div class="form-field">
-                <label class="form-label req" for="kb-content">{{t("kbContent", "正文")}}</label>
-                <textarea class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
-            </div>
-            {{include "../partials/form_actions.html" map("form", "kb-import-form", "saveLabel", t("kbSave", "导入"), "allowed", true)}}
-        </form>
-    </section>
-
-    <section class="card card-body">
-        <h2>{{t("kbSearch", "检索测试")}}</h2>
-        <form hx-get="/admin/knowledge/search" hx-target="#knowledge-search" hx-swap="innerHTML" class="form-inline">
-            <input type="hidden" name="project" value="{{sel}}">
-            <input class="form-input" name="q" maxlength="500" placeholder="{{t("kbSearchPh", "输入关键词或短语")}}" required>
-            <select class="form-select" name="mode">
-                <option value="keyword">{{t("kbModeKeyword", "关键词")}}</option>
-                <option value="hybrid"{{if .VectorAvailable}} selected{{end}}>{{t("kbModeHybrid", "混合检索")}}</option>
-            </select>
-            <button type="submit" class="btn">{{t("kbSearchAction", "检索")}}</button>
-        </form>
-        <div id="knowledge-search" class="stack" aria-live="polite">
-            {{include "../partials/empty_state.html" map("title", t("kbNoSearch", "还没有检索结果"))}}
-        </div>
-    </section>
-
-    <section class="card card-body">
-        <h2>{{t("kbVector", "向量空间")}}</h2>
-        {{if .VectorAvailable}}
-        {{if .Providers}}
-        <form id="kb-space-form" data-write hx-post="/admin/knowledge/spaces/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{sel}}">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="kb-space-key">{{t("kbSpaceKey", "空间键")}}</label>
-                    <input class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-space-name">{{t("kbSpaceName", "名称")}}</label>
-                    <input class="form-input" id="kb-space-name" name="name" maxlength="200" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-provider">{{t("kbProvider", "供应商")}}</label>
-                    <select class="form-input" id="kb-provider" name="provider_id">
-                        {{range _, p := .Providers}}
-                        <option value="{{p.ID}}">{{p.Name}}</option>
-                        {{end}}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="kb-model">{{t("kbModel", "Embedding 模型")}}</label>
-                    <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
-                </div>
-            </div>
-            {{include "../partials/form_actions.html" map("form", "kb-space-form", "saveLabel", t("kbSave", "保存"), "allowed", true)}}
-        </form>
-        {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbVector", "向量空间")}}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{t("kbSpaceName", "名称")}}</th>
-                    <th>{{t("kbModel", "Embedding 模型")}}</th>
-                    <th>{{t("kbEmbeddings", "向量数")}}</th>
-                    <th>{{t("kbSpaceStatus", "状态")}}</th>
-                    <th></th>
-                </tr></thead>
-                <tbody>
-                    {{range _, sp := .Spaces}}
-                    <tr>
-                        <td>{{sp.Name}}<br><code>{{sp.SpaceKey}}</code></td>
-                        <td>{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
-                        <td>{{sp.Embeddings}}</td>
-                        <td>{{if sp.Status == "active"}}{{include "../partials/badge.html" badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{include "../partials/badge.html" badge("info", t("trfRunning", "运行中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
-                        <td>
-                            {{if sp.CanBuild}}
-                            <form data-write hx-post="/admin/knowledge/spaces/build"
-                                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" data-write-reload>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
-                                <input type="hidden" name="project" value="{{sel}}">
-                                <input type="hidden" name="space_id" value="{{sp.ID}}">
-                                <div data-write-result hidden></div>
-                                <button type="submit" class="btn btn-ghost">{{t("kbBuild", "构建向量")}}</button>
-                            </form>
-                            {{end}}
-                        </td>
-                    </tr>
-                    {{else}}
-                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("kbNoSpaces", "还没有向量空间"))}}</td></tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{else}}
-        {{include "../partials/empty_state.html" map("title", t("kbNoVector", "pgvector 未启用"))}}
-        {{end}}
-    </section>
-
+    {{include "nav.html" map("active", "docs", "project", sel)}}
     <section class="card list-card">
         <div class="card-header"><span class="card-title">{{t("kbDocuments", "文档库")}}</span></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
@@ -195,6 +69,44 @@
             </table>
         </div>
     </section>
+
+    <template id="tpl-kb-import">
+        <form data-write hx-post="/admin/knowledge/documents/save"
+              hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-close="[data-drawer]" data-write-reload class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{sel}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label" for="kb-doc-key">{{t("kbDocKey", "文档键")}}</label>
+                    <input class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label req" for="kb-title">{{t("kbDocTitle", "标题")}}</label>
+                    <input class="form-input" id="kb-title" name="title" maxlength="200" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kb-doc-type">{{t("kbDocType", "类型")}}</label>
+                    <input class="form-input" id="kb-doc-type" name="doc_type" maxlength="50" value="doc">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="kb-source">{{t("kbSource", "来源 URI")}}</label>
+                    <input class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
+                </div>
+            </div>
+            <div class="form-field">
+                <label class="form-label req" for="kb-content">{{t("kbContent", "正文")}}</label>
+                <textarea class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
+            </div>
+            <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
+                <button type="submit" class="btn btn-primary">{{t("kbImport", "导入文档")}}</button>
+            </div>
+        </form>
+    </template>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

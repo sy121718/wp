@@ -34,6 +34,36 @@ func (h *KnowledgeHandle) Page(c *gin.Context) {
 	view.RenderPage(c, "admin/knowledge/index.html", data)
 }
 
+// RetrievalPage 渲染检索测试页。
+func (h *KnowledgeHandle) RetrievalPage(c *gin.Context) {
+	query, err := binding.ParseQuery[knowledgedto.KnowledgePageQuery](c)
+	if err != nil {
+		view.FailParam(c, "knowledge")
+		return
+	}
+	data, err := h.svc.RetrievalPage(c.Request.Context(), query.Project)
+	if err != nil {
+		view.FailScene(c, "knowledge", err)
+		return
+	}
+	view.RenderPage(c, "admin/knowledge/retrieval.html", data)
+}
+
+// VectorsPage 渲染向量空间页。
+func (h *KnowledgeHandle) VectorsPage(c *gin.Context) {
+	query, err := binding.ParseQuery[knowledgedto.KnowledgePageQuery](c)
+	if err != nil {
+		view.FailParam(c, "knowledge")
+		return
+	}
+	data, err := h.svc.VectorsPage(c.Request.Context(), query.Project)
+	if err != nil {
+		view.FailScene(c, "knowledge", err)
+		return
+	}
+	view.RenderPage(c, "admin/knowledge/vectors.html", data)
+}
+
 // Import 导入或追加文档版本。
 func (h *KnowledgeHandle) Import(c *gin.Context) {
 	req, err := binding.ParseForm[knowledgedto.KnowledgeImportReq](c)

@@ -1,0 +1,45 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("kbSearch", "检索测试")}}{{end}}
+{{block topbarTitle()}}{{t("kbSearch", "检索测试")}}{{end}}
+{{block body()}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("kbSearch", "检索测试")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/knowledge/retrieval">
+                <label class="sr-only" for="kb-retrieval-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="kb-retrieval-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    {{include "nav.html" map("active", "retrieval", "project", sel)}}
+    <section class="card card-body">
+        <h2>{{t("kbSearch", "检索测试")}}</h2>
+        <form hx-get="/admin/knowledge/search" hx-target="#knowledge-search" hx-swap="innerHTML" class="form-inline">
+            <input type="hidden" name="project" value="{{sel}}">
+            <input class="form-input" name="q" maxlength="500" placeholder="{{t("kbSearchPh", "输入关键词或短语")}}" required>
+            <select class="form-select" name="mode">
+                <option value="keyword">{{t("kbModeKeyword", "关键词")}}</option>
+                <option value="hybrid"{{if .VectorAvailable}} selected{{end}}>{{t("kbModeHybrid", "混合检索")}}</option>
+            </select>
+            <button type="submit" class="btn">{{t("kbSearchAction", "检索")}}</button>
+        </form>
+        <div id="knowledge-search" class="stack" aria-live="polite">
+            {{include "../partials/empty_state.html" map("title", t("kbNoSearch", "还没有检索结果"))}}
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

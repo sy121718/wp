@@ -62,7 +62,9 @@ coordinator → planner → worker → reviewer
 | 索引与收录 | `/admin/traffic/indexing` | `analytics:view` |
 | 报告与机会 | `/admin/traffic/reports` | `analytics:view` |
 | 关键词与机会 | `/admin/traffic/keywords` | `traffic:keywords` |
-| 知识库 | `/admin/knowledge` | `kb:read` |
+| 知识库 · 文档库 | `/admin/knowledge` | `kb:read` |
+| 知识库 · 检索测试 | `/admin/knowledge/retrieval` | `kb:read` |
+| 知识库 · 向量空间 | `/admin/knowledge/vectors` | `kb:read` |
 | Skills | `/admin/ai/skills` | `ai:skill_read` |
 | 任务 | `/admin/ai/tasks` | `ai:task_view` |
 | 任务详情 | `/admin/ai/tasks/detail?project=&job_id=` | `ai:task_view` |
@@ -93,6 +95,7 @@ coordinator → planner → worker → reviewer
 
 - 总览页的 KPI、趋势、查询、页面、国家、设备各自一个 GET 片段，单区块失败不拖垮整页。
 - 报告、抓取、研究、任务都先落任务行或批次行，再异步执行；请求只返回任务事实。
+- 知识库按职责拆成文档库、检索测试、向量空间三个页面；导入走文档库页的抽屉。
 - 知识库的导入、删除、检索、空间保存、空间构建分别成端点。
 - 任务创建、控制、预算、审批分别成端点，没有“一把梭”的任务 mega endpoint。
 - 页面 GET 均只渲染模板与工程壳；敏感动作由独立 POST 端点与独立权限拦截。

@@ -74,14 +74,14 @@ func TestVectorSpaceHNSWSearch(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("创建空间失败: %v", err)
 	}
-	page, err := svc.Page(ctx, projectID)
+	page, err := svc.VectorsPage(ctx, projectID)
 	if err != nil || len(page.Spaces) != 1 {
 		t.Fatalf("空间列表不符: %+v %v", page, err)
 	}
 	if err := svc.BuildSpace(ctx, projectID, page.Spaces[0].ID); err != nil {
 		t.Fatalf("构建向量失败: %v", err)
 	}
-	page, err = svc.Page(ctx, projectID)
+	page, err = svc.VectorsPage(ctx, projectID)
 	if err != nil || page.Spaces[0].Embeddings == 0 || page.Spaces[0].Status != "active" {
 		t.Fatalf("向量未落库: %+v %v", page.Spaces, err)
 	}

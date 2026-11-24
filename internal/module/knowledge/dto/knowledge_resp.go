@@ -18,11 +18,24 @@ type DocumentRow struct {
 	UpdatedAt  string
 }
 
-// KnowledgePageResp 是知识库页数据。
+// KnowledgePageResp 是知识文档库页数据。
 type KnowledgePageResp struct {
+	Projects  []ProjectOption
+	Selected  string
+	Documents []DocumentRow
+}
+
+// KnowledgeRetrievalPageResp 是检索测试页数据。
+type KnowledgeRetrievalPageResp struct {
 	Projects        []ProjectOption
 	Selected        string
-	Documents       []DocumentRow
+	VectorAvailable bool
+}
+
+// KnowledgeVectorsPageResp 是向量空间页数据。
+type KnowledgeVectorsPageResp struct {
+	Projects        []ProjectOption
+	Selected        string
 	Spaces          []EmbeddingSpaceRow
 	Providers       []EmbeddingProviderOption
 	VectorAvailable bool

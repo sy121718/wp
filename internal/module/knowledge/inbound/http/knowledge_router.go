@@ -41,6 +41,8 @@ func (m *KnowledgeModule) Setup(p *platform.Platform) {
 	}
 	h := NewKnowledgeHandle(m.Service)
 	p.AdminPages.GET("/knowledge", mw.PageAuthz("/admin/knowledge"), h.Page)
+	p.AdminPages.GET("/knowledge/retrieval", mw.PageAuthz("/admin/knowledge"), h.RetrievalPage)
+	p.AdminPages.GET("/knowledge/vectors", mw.PageAuthz("/admin/knowledge"), h.VectorsPage)
 	p.AdminPages.GET("/knowledge/search", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/knowledge"), h.Search)
 	p.AdminPages.POST("/knowledge/documents/save", view.HTMLFragment,

@@ -57,19 +57,15 @@ func (s *Service) SetAI(ai EmbeddingAI) {
 	}
 }
 
-// Page 返回知识库页的工程选择与文档列表。
+// Page 返回知识文档库页的工程选择与文档列表。
 func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.KnowledgePageResp, error) {
 	projects, err := s.projectOptions(ctx)
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := selectedProject(projects, projectID)
 	resp := &knowledgedto.KnowledgePageResp{
 		Projects: projects, Selected: selected, Documents: []knowledgedto.DocumentRow{},
-		Spaces: []knowledgedto.EmbeddingSpaceRow{}, Providers: []knowledgedto.EmbeddingProviderOption{},
 	}
 	if selected == "" {
 		return resp, nil
@@ -84,6 +80,36 @@ func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.Kno
 			VersionNo: row.VersionNo, ChunkCount: row.ChunkCount, SourceURI: row.SourceURI,
 			UpdatedAt: row.UpdateTime.Format("2006-01-02 15:04"),
 		})
+	}
+	return resp, nil
+}
+
+// RetrievalPage 返回检索测试页的工程选择与检索能力。
+func (s *Service) RetrievalPage(ctx context.Context, projectID string) (*knowledgedto.KnowledgeRetrievalPageResp, error) {
+	projects, err := s.projectOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := selectedProject(projects, projectID)
+	vectorAvailable, _ := s.m.VectorAvailable(ctx)
+	return &knowledgedto.KnowledgeRetrievalPageResp{
+		Projects: projects, Selected: selected, VectorAvailable: vectorAvailable,
+	}, nil
+}
+
+// VectorsPage 返回向量空间页的工程、空间与供应商。
+func (s *Service) VectorsPage(ctx context.Context, projectID string) (*knowledgedto.KnowledgeVectorsPageResp, error) {
+	projects, err := s.projectOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	selected := selectedProject(projects, projectID)
+	resp := &knowledgedto.KnowledgeVectorsPageResp{
+		Projects: projects, Selected: selected,
+		Spaces: []knowledgedto.EmbeddingSpaceRow{}, Providers: []knowledgedto.EmbeddingProviderOption{},
+	}
+	if selected == "" {
+		return resp, nil
 	}
 	vectorAvailable, _ := s.m.VectorAvailable(ctx)
 	resp.VectorAvailable = vectorAvailable
@@ -114,6 +140,14 @@ func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.Kno
 		}
 	}
 	return resp, nil
+}
+
+func selectedProject(projects []knowledgedto.ProjectOption, projectID string) string {
+	selected := strings.TrimSpace(projectID)
+	if selected == "" && len(projects) > 0 {
+		selected = projects[0].ID
+	}
+	return selected
 }
 
 func (s *Service) projectOptions(ctx context.Context) ([]knowledgedto.ProjectOption, error) {
