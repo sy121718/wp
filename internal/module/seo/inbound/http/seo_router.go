@@ -80,6 +80,7 @@ func setupSeoRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 
 	setupTrafficIndexRoutes(pages, svc)
 	setupTrafficReportRoutes(pages, svc)
+	setupReportTaskRoutes(pages, svc)
 
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage)
 	pages.POST("/system/google/save", view.HTMLFragment,
@@ -132,4 +133,17 @@ func setupTrafficReportRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
 	pages.GET("/traffic/report-runs", view.HTMLFragment, readAuth, reports.Detail)
 	pages.POST("/traffic/report-runs/cancel", view.HTMLFragment,
 		builtin.CasbinMiddlewareForPath("/admin/traffic/report-runs/cancel"), reports.Cancel)
+}
+
+// setupReportTaskRoutes 挂载报告任务与审批入口。
+func setupReportTaskRoutes(pages *gin.RouterGroup, svc *seoservice.Service) {
+	tasks := NewTaskHandle(svc)
+	pages.GET("/ai/tasks", mw.PageAuthz("/admin/ai/tasks"), tasks.Page)
+	pages.POST("/ai/tasks/from-report", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/from-report"), tasks.CreateFromReport)
+	pages.POST("/ai/tasks/done", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/tasks/done"), tasks.Done)
+	pages.GET("/ai/review", mw.PageAuthz("/admin/ai/review"), tasks.ReviewPage)
+	pages.POST("/ai/review/verdict", view.HTMLFragment,
+		builtin.CasbinMiddlewareForPath("/admin/ai/review/verdict"), tasks.Verdict)
 }

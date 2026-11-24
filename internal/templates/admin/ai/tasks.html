@@ -1,0 +1,83 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
+{{block topbarTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("aiTasksTitle", "任务")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/ai/tasks">
+                <label class="sr-only" for="task-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="task-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <p class="form-hint">
+        {{t("aiTasksPending", "待审核")}} {{.Pending}}
+        · <a href="/admin/ai/review?project={{sel}}">{{t("aiReviewTitle", "审核")}}</a>
+    </p>
+    <section class="card list-card">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiTasksTitle", "任务")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiTasksColTitle", "任务")}}</th>
+                    <th>{{t("aiTaskReport", "报告")}}</th>
+                    <th>{{t("aiTaskSeverity", "严重度")}}</th>
+                    <th>{{t("aiTaskStatus", "状态")}}</th>
+                    <th>{{t("aiTaskNote", "审批说明")}}</th>
+                    <th>{{t("aiTasksColURL", "URL")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                    {{range _, task := .Tasks}}
+                    <tr>
+                        <td>{{task.Title}}</td>
+                        <td>{{task.ReportID}}</td>
+                        <td>{{if task.Severity == "high"}}{{include "../partials/badge.html" badge("danger", t("trfSevHigh", "高"))}}{{else if task.Severity == "medium"}}{{include "../partials/badge.html" badge("warning", t("trfSevMedium", "中"))}}{{else}}{{include "../partials/badge.html" badge("mute", t("trfSevLow", "低"))}}{{end}}</td>
+                        <td>
+                            {{if task.Status == "pending_approval"}}{{include "../partials/badge.html" badge("warning", t("aiTaskPending", "待审核"))}}
+                            {{else if task.Status == "approved"}}{{include "../partials/badge.html" badge("success", t("aiTaskApproved", "已通过"))}}
+                            {{else if task.Status == "rejected"}}{{include "../partials/badge.html" badge("danger", t("aiTaskRejected", "已打回"))}}
+                            {{else if task.Status == "done"}}{{include "../partials/badge.html" badge("mute", t("aiTaskDone", "已完成"))}}
+                            {{else}}{{include "../partials/badge.html" badge("mute", t("aiTaskCancelled", "已取消"))}}{{end}}
+                        </td>
+                        <td>{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
+                        <td>{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
+                        <td>{{task.CreatedAt}}</td>
+                        <td class="action-row">
+                            {{if task.CanComplete}}
+                            <form data-write hx-post="/admin/ai/tasks/done" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="task_id" value="{{task.ID}}">
+                                <div data-write-result hidden></div>
+                                <button type="submit" class="btn btn-ghost">{{t("aiTaskMarkDone", "标记完成")}}</button>
+                            </form>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="8">{{include "../partials/empty_state.html" map("title", t("aiTasksEmpty", "还没有任务"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

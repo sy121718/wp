@@ -125,5 +125,7 @@ type ReportRunDetailResp struct {
 	Error         string
 	Running       bool
 	HasResult     bool
+	FindingCount  int
+	TaskCount     int64
 	Output        ReportOutput
 }

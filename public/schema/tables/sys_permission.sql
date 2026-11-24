@@ -447,4 +447,11 @@ INSERT INTO public.sys_permission VALUES
 	(669, 'traffic:report_run', '运行 SEO 报告', 'traffic', '/admin/traffic/reports/run', 'POST', 1, '运行报告目录中的单个报告；报告按工程与采集批次隔离', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
 	(670, 'traffic:report_cancel', '取消 SEO 报告', 'traffic', '/admin/traffic/report-runs/cancel', 'POST', 1, '取消排队或运行中的报告批次', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 670, true);
+INSERT INTO public.sys_permission VALUES
+	(671, 'ai:task_view', '查看报告任务', 'ai', '/admin/ai/tasks', 'GET', 1, '查看任务与审批状态；只读', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(672, 'ai:task_manage', '创建报告任务', 'ai', '/admin/ai/tasks/from-report', 'POST', 1, '把报告 findings 转为待审批任务；幂等', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(673, 'ai:task_done', '完成任务', 'ai', '/admin/ai/tasks/done', 'POST', 1, '把已通过任务标记完成', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(674, 'ai:review', '查看任务审核', 'ai', '/admin/ai/review', 'GET', 1, '查看待审核任务', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00'),
+	(675, 'ai:review_verdict', '审批任务', 'ai', '/admin/ai/review/verdict', 'POST', 1, '通过或打回待审核任务，写入审批流水', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 675, true);

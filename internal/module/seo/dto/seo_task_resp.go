@@ -1,0 +1,35 @@
+package seodto
+
+// TaskRow 是任务列表与审核队列的一行。
+type TaskRow struct {
+	ID           int64
+	Title        string
+	Status       string
+	Severity     string
+	FindingCode  string
+	ReportID     string
+	SourceRunID  int64
+	Query        string
+	URL          string
+	Evidence     string
+	ApprovalNote string
+	CreatedAt    string
+	ApprovedAt   string
+	CanApprove   bool
+	CanComplete  bool
+}
+
+// TasksPageResp 是任务列表页的数据。
+type TasksPageResp struct {
+	Projects []ProjectOption
+	Selected string
+	Tasks    []TaskRow
+	Pending  int
+}
+
+// ReviewPageResp 是待审批队列的数据。
+type ReviewPageResp struct {
+	Projects []ProjectOption
+	Selected string
+	Tasks    []TaskRow
+}

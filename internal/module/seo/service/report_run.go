@@ -246,6 +246,13 @@ func (s *Service) ReportRunDetail(ctx context.Context, projectID string, runID i
 			logger.Scene("seo.report").With("run", run.ID).Error(err, "报告结果无法解析")
 		}
 	}
+	if len(run.Findings) > 0 {
+		var findings []seodto.ReportFinding
+		if err := json.Unmarshal(run.Findings, &findings); err == nil {
+			resp.FindingCount = len(findings)
+		}
+	}
+	resp.TaskCount = s.reportTaskCount(ctx, projectID, run.ID)
 	return resp, nil
 }
 

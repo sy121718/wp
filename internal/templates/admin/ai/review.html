@@ -1,0 +1,72 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
+{{block topbarTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{sel := .Selected}}
+<div class="stack">
+    <header class="page-head">
+        <div class="page-head-main">
+            <div class="page-title-row"><h1>{{t("aiReviewTitle", "审核")}}</h1></div>
+        </div>
+        <div class="page-actions">
+            <form class="page-context" method="get" action="/admin/ai/review">
+                <label class="sr-only" for="review-project">{{t("trfProject", "工程")}}</label>
+                <select class="form-select" id="review-project" name="project">
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+                <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
+            </form>
+        </div>
+    </header>
+
+    {{if sel}}
+    <section class="card list-card">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReviewTitle", "审核")}}">
+            <table class="data-table">
+                <thead><tr>
+                    <th>{{t("aiTasksColTitle", "任务")}}</th>
+                    <th>{{t("aiTaskEvidence", "证据")}}</th>
+                    <th>{{t("aiTaskCreatedAt", "创建")}}</th>
+                    <th>{{t("aiTaskAction", "处理")}}</th>
+                </tr></thead>
+                <tbody>
+                    {{range _, task := .Tasks}}
+                    <tr>
+                        <td>
+                            {{task.Title}}
+                            {{if task.Query}}<div class="form-hint">{{task.Query}}</div>{{end}}
+                            {{if task.URL}}<div class="form-hint"><code>{{task.URL}}</code></div>{{end}}
+                        </td>
+                        <td>{{task.Evidence}}</td>
+                        <td>{{task.CreatedAt}}</td>
+                        <td>
+                            <form data-write hx-post="/admin/ai/review/verdict" hx-target="find [data-write-result]"
+                                  hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
+                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                <input type="hidden" name="project" value="{{sel}}">
+                                <input type="hidden" name="task_id" value="{{task.ID}}">
+                                <input class="form-input" name="note" maxlength="1000" placeholder="{{t("aiReviewNote", "审批说明（打回必填）")}}">
+                                <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
+                                <div class="action-row">
+                                    <button type="submit" name="decision" value="approved" class="btn btn-primary">{{t("aiReviewApprove", "通过")}}</button>
+                                    <button type="submit" name="decision" value="rejected" class="btn btn-ghost">{{t("aiReviewReject", "打回")}}</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiReviewEmpty", "没有待审核任务"))}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{else}}
+    {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
+    {{end}}
+</div>
+{{end}}

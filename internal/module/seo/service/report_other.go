@@ -283,7 +283,18 @@ func (s *Service) reportIndexCoverage(ctx context.Context, projectID string, lim
 	}
 	output.Caveats = mergeCaveats(output.Caveats,
 		caveat("rptCoverage", "Sitemap 里有 URL 不代表已收录，搜索曝光里没有行也不代表未收录。"))
-	return output, nil, nil
+	findings := make([]seodto.ReportFinding, 0, len(sitemapSamples)+len(searchSamples))
+	for _, sample := range sitemapSamples {
+		findings = append(findings, seodto.ReportFinding{
+			Code: "index_sitemap_only", Severity: "low", URL: sample, Evidence: "sitemap_only",
+		})
+	}
+	for _, sample := range searchSamples {
+		findings = append(findings, seodto.ReportFinding{
+			Code: "index_search_only", Severity: "low", URL: sample, Evidence: "search_only",
+		})
+	}
+	return output, findings, nil
 }
 
 func reportURLKey(raw string) string {

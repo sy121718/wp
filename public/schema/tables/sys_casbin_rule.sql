@@ -420,4 +420,11 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(393, 'p', '1', '/admin/traffic/reports/run', 'POST', 'traffic:report_run', NULL, NULL),
 	(394, 'p', '1', '/admin/traffic/report-runs/cancel', 'POST', 'traffic:report_cancel', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 394, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(395, 'p', '1', '/admin/ai/tasks', 'GET', 'ai:task_view', NULL, NULL),
+	(396, 'p', '1', '/admin/ai/tasks/from-report', 'POST', 'ai:task_manage', NULL, NULL),
+	(397, 'p', '1', '/admin/ai/tasks/done', 'POST', 'ai:task_done', NULL, NULL),
+	(398, 'p', '1', '/admin/ai/review', 'GET', 'ai:review', NULL, NULL),
+	(399, 'p', '1', '/admin/ai/review/verdict', 'POST', 'ai:review_verdict', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 399, true);

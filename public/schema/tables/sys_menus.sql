@@ -328,4 +328,8 @@ INSERT INTO public.sys_menus VALUES
 INSERT INTO public.sys_menus VALUES
 	(249, 'analytics:view', '报告与机会', 238, 2, '/admin/traffic/reports', '', '', 'clipboard-list', 1, 0, 0, 1, 5, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 249, true);
+INSERT INTO public.sys_menus VALUES
+	(250, 'ai:task_view', '任务', 120, 2, '/admin/ai/tasks', '', '', 'list-checks', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL),
+	(251, 'ai:review', '审核', 120, 2, '/admin/ai/review', '', '', 'clipboard-check', 1, 0, 0, 1, 7, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 251, true);

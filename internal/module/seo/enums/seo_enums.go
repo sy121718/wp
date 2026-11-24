@@ -39,6 +39,10 @@ const (
 	ErrSitemapFetch      = "seoSitemapFail"
 	ErrReportInvalid     = "seoReportBad"
 	ErrReportMissing     = "seoReportMiss"
+	ErrTaskInvalid       = "seoTaskBad"
+	ErrTaskMissing       = "seoTaskMissing"
+	ErrTaskState         = "seoTaskState"
+	ErrTaskEmpty         = "seoTaskEmpty"
 )
 
 // Err 把 key 转成带状态码的业务错误事实。
@@ -56,11 +60,11 @@ func StatusOf(key string) int {
 	case ErrNoCipher:
 		return http.StatusInternalServerError
 	case ErrProviderInvalid, ErrOAuthState, ErrProjectBad, ErrIndexInvalid,
-		ErrCrawlInvalid, ErrTargetBlocked, ErrReportInvalid:
+		ErrCrawlInvalid, ErrTargetBlocked, ErrReportInvalid, ErrTaskInvalid, ErrTaskEmpty:
 		return http.StatusBadRequest
-	case ErrConnectionMissing, ErrCrawlMissing, ErrReportMissing:
+	case ErrConnectionMissing, ErrCrawlMissing, ErrReportMissing, ErrTaskMissing:
 		return http.StatusNotFound
-	case ErrNotConnected, ErrCrawlRunning:
+	case ErrNotConnected, ErrCrawlRunning, ErrTaskState:
 		return http.StatusConflict
 	case ErrOAuthFail, ErrSitemapFetch:
 		return http.StatusBadGateway

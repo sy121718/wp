@@ -1,3 +1,4 @@
+{{csrf := .["csrf_token"]}}
 <div id="report-run-panel" class="stack"{{if .Running}}
      hx-get="/admin/traffic/report-runs?project={{.ProjectID}}&run={{.ID}}"
      hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
@@ -12,6 +13,22 @@
         · #{{.ID}} · {{.StartedAt}}
         {{if .FinishedAt}} → {{.FinishedAt}}{{end}}
     </p>
+
+    {{if .FindingCount > 0}}
+    <div class="action-row">
+        <form data-write hx-post="/admin/ai/tasks/from-report"
+              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="project" value="{{.ProjectID}}">
+            <input type="hidden" name="run_id" value="{{.ID}}">
+            <div data-write-result aria-live="polite"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <button type="submit" class="btn">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
+        </form>
+        {{if .TaskCount}}<span class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>{{end}}
+        <a class="btn btn-ghost" href="/admin/ai/tasks?project={{.ProjectID}}">{{t("aiTasksOpen", "任务中心")}}</a>
+    </div>
+    {{end}}
 
     {{if .HasResult}}
     {{if len(.Output.Summary) > 0}}
@@ -63,7 +80,7 @@
     {{else if .Running}}
     <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
     {{else}}
-    {{if .Error}}<p class="badge badge-danger" role="alert">{{t("rptRunFailed", "报告运行失败")}}</p>{{end}}
+    {{if .Error}}<p role="alert">{{include "../partials/badge.html" badge("danger", t("rptRunFailed", "报告运行失败"))}}</p>{{end}}
     {{include "../partials/empty_state.html" map("title", t("rptNoResult", "报告没有结果"))}}
     {{end}}
 </div>
