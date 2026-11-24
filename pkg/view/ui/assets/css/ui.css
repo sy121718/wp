@@ -1373,6 +1373,9 @@ details[open] > summary::after { transform: rotate(0deg); }
 .media-pick-body.is-no-tree:has(> [data-pick-detail][hidden]) { grid-template-columns: minmax(0, 1fr); }
 .media-pick-body.is-no-tree:not(:has(> [data-pick-detail][hidden])) { grid-template-columns: minmax(0, 1fr) 260px; }
 .media-pick-tree { display: flex; flex-direction: column; gap: 6px; padding: var(--ui-sp-sm); border-right: 1px solid var(--sky-c-border, #e5e7eb); overflow-y: auto; }
+/* 无分类时 hideTreePanel() 给 aside 加 hidden；但上一条 display:flex 会压过 UA 的
+   [hidden]{display:none}，面板会留下一个空白搜索框占着左栏 —— 必须显式退出布局。 */
+.media-pick-tree[hidden] { display: none; }
 .media-pick-tree-search { width: 100%; }
 .media-pick-tree-box { display: flex; flex-direction: column; gap: 2px; }
 .media-pick-tree-node { appearance: none; -webkit-appearance: none; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font-size: 13px; cursor: pointer; color: inherit; }
