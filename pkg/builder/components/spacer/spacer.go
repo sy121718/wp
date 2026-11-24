@@ -16,7 +16,7 @@ type Height struct {
 }
 
 type Props struct {
-	Height   Height             `json:"height,omitempty" ct:"rtext,sec=layout,label=高度"`
+	Height   Height             `json:"height,omitempty" ct:"rsize,min=0,max=600,step=1,sec=layout,label=高度"`
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 

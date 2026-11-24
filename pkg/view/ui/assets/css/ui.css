@@ -1230,8 +1230,8 @@ details[open] > summary::after { transform: rotate(0deg); }
    现在后台确实有了用法（admin/masterdata_changes.html 的「逐条记录 / 按实体汇总」），
    基座随之在此补齐 —— 这是当初约定的补齐时机，不是新增死样式。
 
-   与 workbench 的边界：工作台另有一套（workbench.css 的 .wb-tabs / .wb-subtab），
-   那是检查器里的等分分段控件，用 is-active 类名、宽度等分；这里的 .tabs 是后台通用的
+   与 workbench 的边界：工作台另有一套（editor.css 的 .wb-tabs），
+   那是检查器里的等分页签，用 is-active 类名、宽度等分；这里的 .tabs 是后台通用的
    内容区页签（role=tablist/tab/tabpanel + aria-selected），两类互不复用、互不引用。
 
    选择器用 [role="tab"] 而不是只认类名：role 是 tabs 模式的必需属性，模板不会漏写。

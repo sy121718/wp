@@ -461,6 +461,11 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "rtext"
 		f.Slot = "rtext"
 		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
+	case "rsize":
+		// 三端尺寸：客户端按当前设备重读值，服务端只给 desktop 值占位。
+		f.UI = "rsize"
+		f.Slot = "rsize"
+		f.Value = value
 	case "classes":
 		f.UI = "classes"
 		f.Value = value
@@ -588,6 +593,8 @@ func inspectorFieldVisible(key string, props map[string]any) bool {
 		return pt != "" && pt != "static"
 	case strings.HasPrefix(key, "position.drawer"):
 		return propString(props, "position.type") == "drawer"
+	case key == "styleEx.shapeDividerPosition", key == "styleEx.shapeColor":
+		return propString(props, "styleEx.shapeDivider") != ""
 	}
 	return true
 }

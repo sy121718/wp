@@ -51,6 +51,11 @@ export const stateMethods: EditorMethods<
         });
         var label = document.getElementById('wb-device-label');
         if (label) label.textContent = { desktop: '响应式', tablet: '平板 · 768 px', mobile: '手机 · 375 px' }[d] || '响应式';
+        // 顶栏切换设备时检查器就地重渲染，响应式控件按新端重读值。
+        // 初始化阶段还没有选中节点，必须不触发（否则空面板也会去拉片段）。
+        if (this.selectedId && document.getElementById('inspector-panel') && this.syncInspector) {
+            this.syncInspector();
+        }
     },
     renderUI() {
         var status = document.getElementById('wb-status');

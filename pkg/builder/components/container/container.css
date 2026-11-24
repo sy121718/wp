@@ -65,35 +65,40 @@
   /* 布局与排版（两引擎互斥；flex 参数缺失时只留 display）。 */
   @if flexEngine
   display: flex;
-  flex-direction: {{flexDirection}};
-  justify-content: {{flexJustify}};
-  align-items: {{flexAlign}};
-  flex-wrap: {{flexWrap}};
-  gap: {{flexGap}};
+  flex-direction: {{flexDirectionDesktop}};
+  justify-content: {{flexJustifyDesktop}};
+  align-items: {{flexAlignDesktop}};
+  @if wrapDesktop
+  flex-wrap: wrap;
+  @endif
+  @if nowrapDesktop
+  flex-wrap: nowrap;
+  @endif
+  gap: {{flexGapDesktop}};
   @endif
   @if gridEngine
   display: grid;
   grid-template-columns: repeat({{gridColsDesktop}}, 1fr);
-  column-gap: {{gridColumnGap}};
-  row-gap: {{gridRowGap}};
+  column-gap: {{gridColumnGapDesktop}};
+  row-gap: {{gridRowGapDesktop}};
   @endif
 
   /* 盒模型（三端独立，桌面端在此、另两端在下方媒体查询里）。 */
   padding: {{padDesktop}};
   margin: {{marginDesktop}};
-  min-height: {{minHeight}};
-  max-height: {{maxHeight}};
+  min-height: {{minHeightDesktop}};
+  max-height: {{maxHeightDesktop}};
   overflow: {{overflow}};
 
   /* 显式定宽（不居中，不带外边距）：flex 行里的定宽列用它，
      Center 的 margin-inline:auto 会吸走主轴剩余空间。 */
-  @if hasWidth
-  width: {{width}};
+  @if hasWidthDesktop
+  width: {{widthDesktop}};
   box-sizing: border-box;
   @endif
 
   /* 版心约束（横向）。max-width 本身不会超过可用宽度，窄屏无需另配断点。 */
-  max-width: {{maxWidth}};
+  max-width: {{maxWidthDesktop}};
 
   /* 居中：只在配了 max-width 且显式打开时输出（全宽背景 + 内层版心的写法不该被居中）。 */
   @if center
@@ -150,21 +155,57 @@
   @endif
 }
 
-/* 平板端：栅格降级列数 + 盒模型覆盖。 */
+/* 平板端：栅格降级列数 + 布局/盒模型覆盖（空值不产出声明）。 */
 @media (max-width: 1024px) {
   & {
     grid-template-columns: repeat({{gridColsTablet}}, 1fr);
+    column-gap: {{gridColumnGapTablet}};
+    row-gap: {{gridRowGapTablet}};
+    flex-direction: {{flexDirectionTablet}};
+    justify-content: {{flexJustifyTablet}};
+    align-items: {{flexAlignTablet}};
+    @if wrapTablet
+    flex-wrap: wrap;
+    @endif
+    @if nowrapTablet
+    flex-wrap: nowrap;
+    @endif
+    gap: {{flexGapTablet}};
     padding: {{padTablet}};
     margin: {{marginTablet}};
+    min-height: {{minHeightTablet}};
+    max-height: {{maxHeightTablet}};
+    max-width: {{maxWidthTablet}};
+    @if hasWidthTablet
+    width: {{widthTablet}};
+    @endif
   }
 }
 
-/* 手机端：栅格降级列数 + 盒模型覆盖。 */
+/* 手机端：栅格降级列数 + 布局/盒模型覆盖（空值不产出声明）。 */
 @media (max-width: 767px) {
   & {
     grid-template-columns: repeat({{gridColsMobile}}, 1fr);
+    column-gap: {{gridColumnGapMobile}};
+    row-gap: {{gridRowGapMobile}};
+    flex-direction: {{flexDirectionMobile}};
+    justify-content: {{flexJustifyMobile}};
+    align-items: {{flexAlignMobile}};
+    @if wrapMobile
+    flex-wrap: wrap;
+    @endif
+    @if nowrapMobile
+    flex-wrap: nowrap;
+    @endif
+    gap: {{flexGapMobile}};
     padding: {{padMobile}};
     margin: {{marginMobile}};
+    min-height: {{minHeightMobile}};
+    max-height: {{maxHeightMobile}};
+    max-width: {{maxWidthMobile}};
+    @if hasWidthMobile
+    width: {{widthMobile}};
+    @endif
   }
 }
 
@@ -194,6 +235,13 @@
 & {
   position: sticky;
   top: 0;
+}
+@endif
+
+/* 层级：只在显式设置时输出（0 视为未设置），与定位方式解耦。 */
+@if zIndex
+& {
+  z-index: {{zIndex}};
 }
 @endif
 

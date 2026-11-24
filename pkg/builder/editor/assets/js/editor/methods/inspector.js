@@ -1,6 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from "../core.js";
-import { fillInspectorSlots, inlineSlots, renderInspectorExtras, sectionFor } from "./controls/misc.js";
+import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from "./controls/misc.js";
 import { inspectorTabOf } from "../experience.js";
 import { renderActionTargets, renderHeadingLink } from "../actions.js";
 import { get, set } from "./controls/base.js";
@@ -139,7 +139,7 @@ const inspectorMethods = {
       self.renderTree();
       self.refreshCanvas();
       self.renderUI();
-      if (linked || boundNode.type === "core.button" && (path === "value" || path === "action")) self.syncInspector();
+      if (linked || path === "styleEx.shapeDivider" || boundNode.type === "core.button" && (path === "value" || path === "action")) self.syncInspector();
       else self.refreshFieldHints();
     }
     panel.onchange = function(e) {
@@ -290,14 +290,17 @@ const inspectorMethods = {
     self.fetchInspectorPanel(node, panel, function() {
       self.arrangeInspector(ctx);
       fillInspectorSlots(ctx);
-      inlineSlots(ctx, "box.minHeight", "box.maxHeight");
       upgradeNativeSelects(ctx);
       renderInspectorExtras(ctx);
       renderHeadingLink(ctx);
       renderActionTargets(ctx, meta);
+      pruneInspectorSections(panel);
+      flattenSoleSection(panel);
       ctx.panel.querySelectorAll(".wb-field").forEach(function(field, index) {
         var label = field.querySelector("label");
-        var input = field.querySelector("input:not([type=hidden]), textarea, select");
+        var input = field.querySelector(
+          "input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select)"
+        );
         if (!label || !input || input.type === "checkbox") return;
         var path = input.dataset.wbPath || field.dataset.wbSlot || "";
         if ((label.textContent || "").trim() === path) label.textContent = controlLabel(path);

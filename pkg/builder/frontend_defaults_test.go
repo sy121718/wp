@@ -212,7 +212,9 @@ func TestDefaultsPartialNestedObject(t *testing.T) {
 	}
 	layout, _ := props["layout"].(map[string]any)
 	flex, _ := layout["flex"].(map[string]any)
-	if layout["engine"] != "flex" || flex["gap"] != "24px" || flex["direction"] != "column" {
+	// 默认值形状是三端对象；显式提供的 gap 原样保留（默认值只补缺失键）。
+	direction, _ := flex["direction"].(map[string]any)
+	if layout["engine"] != "flex" || flex["gap"] != "24px" || direction["desktop"] != "column" {
 		t.Fatalf("嵌套默认值合并错误: layout=%v flex=%v", layout, flex)
 	}
 	box, _ := props["box"].(map[string]any)
@@ -315,7 +317,8 @@ func TestDefaultsIsolation(t *testing.T) {
 	var freshProps map[string]any
 	_ = json.Unmarshal(fresh.Root[0].Props, &freshProps)
 	freshFlex := freshProps["layout"].(map[string]any)["flex"].(map[string]any)
-	if freshFlex["gap"] != "16px" {
+	freshGap, _ := freshFlex["gap"].(map[string]any)
+	if freshGap["desktop"] != "16px" {
 		t.Fatalf("默认值源被副本修改污染: %v", freshFlex)
 	}
 	meta, _ := core.PaletteOf("core.container")

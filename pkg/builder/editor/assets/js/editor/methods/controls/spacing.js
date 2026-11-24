@@ -1,5 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { commit, get } from "./base.js";
+import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from "./responsive.js";
 function unitInput(ctx, label, path, units) {
   units = units || ["px", "%", "em", "rem", "vw"];
   var wrap = document.createElement("div");
@@ -260,52 +261,16 @@ function dimensionsField(ctx, label, objPath, units) {
   load(device);
 }
 function dimensionControl(ctx, label, path, ctl) {
-  var wrap = document.createElement("div");
-  wrap.className = "wb-field wb-field-unit";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
-  var row = document.createElement("div");
-  row.className = "wb-unit-row";
-  var input = document.createElement("input");
-  input.type = "text";
-  input.className = "wb-unit-value";
-  var unitSel = document.createElement("select");
-  unitSel.className = "wb-unit-select";
-  unitSel.setAttribute("data-wb-native", "");
-  var UNIT_SETS = {
-    fontSize: ["px", "rem", "em", "vw"],
-    letterSpacing: ["px", "em", "rem"],
-    lineHeight: ["", "px", "em", "rem"],
-    borderRadius: ["px", "%", "em", "rem"],
-    radius: ["px", "%", "em", "rem"]
-  };
-  var units = ctl.unit ? [ctl.unit] : UNIT_SETS[ctl.key] || ["px", "%", "em", "rem"];
-  units.forEach(function(u) {
-    var o = document.createElement("option");
-    o.value = u;
-    o.textContent = u;
-    unitSel.appendChild(o);
-  });
-  var raw = get(ctx, path) == null ? "" : String(get(ctx, path)).trim();
-  var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
-  input.value = m ? m[1] : raw && !m ? raw : "";
-  if (m) unitSel.value = m[2].toLowerCase();
-  else unitSel.value = units[0];
-  function push() {
-    var v = input.value.trim();
-    if (!v) {
-      commit(ctx, path, "");
-      return;
+  buildSizeField(ctx, label, ctl, {
+    device: "desktop",
+    read: function() {
+      var v = get(ctx, path);
+      return v == null ? "" : String(v).trim();
+    },
+    write: function(_d, value) {
+      commit(ctx, path, value);
     }
-    commit(ctx, path, v + (unitSel.value || ""));
-  }
-  input.addEventListener("change", push);
-  unitSel.addEventListener("change", push);
-  row.appendChild(input);
-  row.appendChild(unitSel);
-  wrap.appendChild(row);
-  ctx.panel.appendChild(wrap);
+  });
 }
 function marginControl(ctx, label, path, ctl) {
   var wrap = document.createElement("div");
@@ -378,31 +343,25 @@ function marginControl(ctx, label, path, ctl) {
 function spacingControl(ctx, label, path, ctl) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
-  var DEVICES = [["desktop", "桌面"], ["tablet", "平板"], ["mobile", "手机"]];
+  var device = currentDevice(ctx);
+  var hasValue = function(d) {
+    return ["top", "right", "bottom", "left"].some(function(side) {
+      var v = get(ctx, path + "." + d + "." + side);
+      return v != null && String(v) !== "";
+    });
+  };
+  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    hasValue,
+    onReset: function() {
+      ["top", "right", "bottom", "left"].forEach(function(side) {
+        commit(ctx, path + "." + device + "." + side, "");
+      });
+      if (ctx.self.syncInspector) ctx.self.syncInspector();
+    }
+  })));
   var SIDES = [["top", "上"], ["right", "右"], ["bottom", "下"], ["left", "左"]];
-  var device = "desktop";
   var unit = ctl.unit || "px";
   var linked = true;
-  var devBar = document.createElement("div");
-  devBar.className = "wb-subtabs wb-device-tabs";
-  DEVICES.forEach(function(d) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "wb-subtab" + (device === d[0] ? " is-active" : "");
-    b.textContent = d[1];
-    b.addEventListener("click", function() {
-      device = d[0];
-      Array.prototype.forEach.call(devBar.children, function(x, i) {
-        x.classList.toggle("is-active", DEVICES[i][0] === device);
-      });
-      render();
-    });
-    devBar.appendChild(b);
-  });
-  wrap.appendChild(devBar);
   var body = document.createElement("div");
   wrap.appendChild(body);
   function readSide(side) {
@@ -461,31 +420,21 @@ function spacingControl(ctx, label, path, ctl) {
 function boxSpacingControl(ctx, label, path, ctl) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
-  var DEVICES = [["desktop", "桌面"], ["tablet", "平板"], ["mobile", "手机"]];
   var SIDES = [["top", "上"], ["right", "右"], ["bottom", "下"], ["left", "左"]];
-  var device = "desktop";
+  var device = currentDevice(ctx);
   var linked = true;
   var unit = ctl.unit || "px";
-  var devBar = document.createElement("div");
-  devBar.className = "wb-subtabs wb-device-tabs";
-  DEVICES.forEach(function(d) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "wb-subtab" + (device === d[0] ? " is-active" : "");
-    b.textContent = d[1];
-    b.addEventListener("click", function() {
-      device = d[0];
-      Array.prototype.forEach.call(devBar.children, function(x, i) {
-        x.classList.toggle("is-active", DEVICES[i][0] === device);
-      });
-      render();
-    });
-    devBar.appendChild(b);
-  });
-  wrap.appendChild(devBar);
+  var hasValue = function(d) {
+    var v = get(ctx, path + "." + d);
+    return v != null && String(v).trim() !== "";
+  };
+  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    hasValue,
+    onReset: function() {
+      commit(ctx, path + "." + device, "");
+      if (ctx.self.syncInspector) ctx.self.syncInspector();
+    }
+  })));
   var body = document.createElement("div");
   wrap.appendChild(body);
   function parseShorthand(v) {
@@ -555,43 +504,24 @@ function boxSpacingControl(ctx, label, path, ctl) {
 function rtextControl(ctx, label, path, ctl) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
-  var device = "desktop";
-  var holder = document.createElement("div");
-  wrap.appendChild(holder);
-  function render() {
-    holder.innerHTML = "";
-    var DEVICES = [["desktop", "桌面"], ["tablet", "平板"], ["mobile", "手机"]];
-    var devBar = document.createElement("div");
-    devBar.className = "wb-subtabs wb-device-tabs";
-    DEVICES.forEach(function(d) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "wb-subtab" + (device === d[0] ? " is-active" : "");
-      b.textContent = d[1];
-      b.addEventListener("click", function() {
-        device = d[0];
-        Array.prototype.forEach.call(devBar.children, function(x, i) {
-          x.classList.toggle("is-active", DEVICES[i][0] === device);
-        });
-        render();
-      });
-      devBar.appendChild(b);
-    });
-    holder.appendChild(devBar);
-    var input = document.createElement("input");
-    input.type = "text";
-    input.placeholder = "CSS 值，如 10px 20px / auto";
-    var cur = get(ctx, path + "." + device);
-    input.value = cur == null ? "" : String(cur);
-    input.addEventListener("change", function() {
-      commit(ctx, path + "." + device, input.value.trim());
-    });
-    holder.appendChild(input);
-  }
-  render();
+  var device = currentDevice(ctx);
+  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    hasValue: function(d) {
+      return readResponsive(ctx, path, d) !== "";
+    },
+    onReset: function() {
+      writeResponsive(ctx, path, device, "");
+      if (ctx.self.syncInspector) ctx.self.syncInspector();
+    }
+  })));
+  var input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "CSS 值，如 10px 20px / auto";
+  input.value = readResponsive(ctx, path, device);
+  input.addEventListener("change", function() {
+    writeResponsive(ctx, path, device, input.value.trim());
+  });
+  wrap.appendChild(input);
   ctx.panel.appendChild(wrap);
 }
 export {

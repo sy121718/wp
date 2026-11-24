@@ -49,8 +49,11 @@
 .wb-element-id { display: block; color: var(--sky-c-text-mute); font-size: var(--ui-fs-2xs); margin-top: 5px; }
 .wb-edit-head { padding: 1px 0 4px; }
 .wb-tabs { display: flex; flex: none; gap: 4px; border-bottom: 1px solid var(--sky-c-border); }
-.wb-tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--sky-c-text-mute); padding: 10px 0; cursor: pointer; font-size: var(--ui-fs-xs); }
+.wb-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--sky-c-text-mute); padding: 8px 0; cursor: pointer; font-size: var(--ui-fs-xs); }
 .wb-tabs button.is-active { border-bottom-color: var(--sky-c-text); color: var(--sky-c-text); font-weight: 600; }
+.wb-tab-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.wb-tab-icon svg { width: 16px; height: 16px; }
+.wb-tab-label { line-height: 1.2; }
 .wb-inspector-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; scrollbar-width: thin; padding: 1px; }
 .wb-palette-item { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 88px; padding: 14px 7px; border: 1px solid var(--sky-c-border); border-radius: 7px; background: var(--sky-c-surface); color: var(--sky-c-text); text-align: center; cursor: pointer; }
 .wb-palette-item strong { display: block; font-size: var(--ui-fs-xs); font-weight: 500; margin-top: 9px; }
@@ -707,24 +710,6 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
     border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-bg-hover, #f3f4f6);
 }
 
-/* 样式折叠区块（基础/布局/背景/边框/变换/动效）：折叠即「未使用」 */
-/* 间距控件的三端切换 */
-.wb-device-tabs { margin-bottom: 6px; }
-.wb-device-tabs .wb-subtab { padding: 3px 8px; font-size: 11px; }
-
-/* 组内「标准 / 悬停」状态切换 */
-/* ---------- 检查器样式子标签（基础 / 边框 / 悬停 / 动效） ---------- */
-.wb-subtabs { display: flex; gap: 4px; margin: 2px 0 10px; }
-.wb-subtab {
-    flex: 1 1 auto; padding: 5px 6px; font-size: 12px; cursor: pointer;
-    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 7px;
-    background: transparent; color: var(--sky-c-text-muted, #6b7280);
-}
-@media (hover: hover) {
-.wb-subtab:hover:not(:disabled) { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); }
-}
-.wb-subtab.is-active { background: var(--sky-c-primary, #3d444f); border-color: var(--sky-c-primary, #3d444f); color: #fff; }
-.wb-subtab:disabled { opacity: .45; cursor: default; }
 
 /* ---------- 颜色控件（wbColorPicker）：内联取色器，支持透明度 / transparent ---------- */
 .wb-color-row { position: relative; }
@@ -824,9 +809,6 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* 紧凑字段：标签与控件同行（服务端渲染的单行字段） */
 .wb-field-compact { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; }
 .wb-field-compact > label { margin-bottom: 0; }
-/* 两个增强槽并排一行（如最小/最大高度） */
-.wb-inline-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.wb-inline-row > .wb-field-slot { min-width: 0; }
 /* 四向间距行：四列 + 联动锁固定宽度，避免窄面板下换行 */
 .wb-margin-row { grid-template-columns: repeat(4, minmax(0, 1fr)) 30px; }
 
@@ -874,6 +856,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     transform: rotate(45deg);
     border-color: var(--sky-c-primary, #3d444f);
 }
+/* 基座 ui.css 给所有 summary 画了右侧 ::after 箭头；检查器左侧已有 ::before，
+   两枚箭头并存。这里关掉基座那枚，只保留左侧。 */
+.wb-inspector-group > summary.wb-inspector-section::after { content: none; -webkit-mask: none; mask: none; }
 .wb-inspector-group > *:last-child { margin-bottom: 0; }
 
 /* ---- 2. 字段：相邻 8px；紧凑字段与颜色控件同行，媒体保持完整地址宽度 ---- */
@@ -885,10 +870,14 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field-color { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; }
 .wb-field-color > label { margin-bottom: 0; }
 .wb-field-media { display: block; min-width: 0; }
-.wb-inline-row { gap: 8px; }
 .wb-inspector-group > .wb-field-slot { margin-bottom: 8px; min-width: 0; }
 .wb-inspector-group > .wb-field-slot:last-child { margin-bottom: 0; }
 .wb-inspector-group > .wb-field-slot > *:last-child { margin-bottom: 0; }
+
+/* 单分组：取消折叠交互，标题保留（去掉两枚箭头，光标不再是可点）。 */
+.wb-inspector-group.is-static > summary.wb-inspector-section { cursor: default; pointer-events: none; }
+.wb-inspector-group.is-static > summary.wb-inspector-section::before,
+.wb-inspector-group.is-static > summary.wb-inspector-section::after { content: none; -webkit-mask: none; mask: none; }
 
 /* 复选框行：单行 28px，标签与控件同行 */
 .wb-field-check { display: flex; align-items: center; min-height: 28px; }
@@ -910,11 +899,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field-compact input, .wb-field-compact select { min-height: 28px; }
 .wb-field-compact input[type="number"] { text-align: right; }
 
-/* ---- 5. 按钮 / 分段 / 子标签：28px 紧凑、32px 默认、圆角 6px ---- */
-.wb-subtabs { gap: 4px; margin: 0 0 8px; }
-.wb-subtab { min-height: 28px; padding: 4px 8px; border-radius: 6px; color: var(--sky-c-text-mute, #6b7280); }
-.wb-device-tabs .wb-subtab{ padding: 4px 8px; }
-.wb-device-tabs { margin-bottom: 8px; }
+/* ---- 5. 按钮 / 分段：28px 紧凑、32px 默认、圆角 6px ---- */
 .wb-seg { gap: 4px; }
 .wb-seg-btn { min-height: 28px; padding: 4px 8px; border-radius: 6px; }
 .wb-dev-btn { min-height: 28px; padding: 4px 8px; border-radius: 6px; }
@@ -982,7 +967,6 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* ---- 10. 深色主题：浅主色上的选中态文字改用底色，保证对比度 ---- */
 [data-theme="dark"] .wb-btn-primary,
 [data-theme="dark"] .wb-seg-btn.is-active,
-[data-theme="dark"] .wb-subtab.is-active,
 [data-theme="dark"] .wb-cp-fmt.is-active { color: var(--sky-c-bg, #101318); }
 [data-theme="dark"] .wb-media-field { background-color: var(--sky-c-bg-soft, #171b21); }
 [data-theme="dark"] .wb-media-cell img { background: var(--sky-c-bg-hover, #1f242b); }
@@ -995,6 +979,41 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     accent-color: var(--sky-c-primary, #3d444f); cursor: pointer;
 }
 .wb-range-row input[type="number"] { flex: 0 0 76px; width: min(100%, 76px); }
+
+/* ---- 设备切换器（Elementor 式）：静止只显示当前端，hover / 聚焦展开三端 ----
+   放在字段标签行右侧；按钮至少 22px 高，键盘可聚焦（:focus-within 展开）。 */
+.wb-device-switcher { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; }
+.wb-device-btn { display: inline-flex; align-items: center; justify-content: center; width: 0; height: 22px; padding: 0; border: 0; background: transparent; color: var(--sky-c-text-mute); opacity: 0; overflow: hidden; cursor: pointer; transition: width .15s ease, opacity .15s ease; }
+.wb-device-switcher .wb-device-btn.is-active { width: 22px; opacity: .75; }
+.wb-device-switcher:hover .wb-device-btn,
+.wb-device-switcher:focus-within .wb-device-btn { width: 22px; opacity: 1; }
+.wb-device-btn.has-val { color: var(--sky-c-primary, #3d444f); }
+.wb-device-btn svg { width: 15px; height: 15px; }
+.wb-device-reset { width: auto; opacity: 1; font-size: 11px; color: var(--sky-c-text-mute); padding: 0 4px; border: 0; background: transparent; cursor: pointer; }
+.wb-device-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+@media (prefers-reduced-motion: reduce) {
+    .wb-device-btn { transition: none; }
+}
+
+/* 字段标签行：label 在左、设备切换器（与单位下拉）在右，同一行对齐。 */
+.wb-field .wb-field-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+/* 与基座 .wb-field label:not(…) 同特异性（0,3,1）并后置，才能压掉它的 margin。 */
+.wb-field .wb-field-head > label:not(.wb-check-field) { display: block; margin: 0; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+/* 单位下拉固定在最右侧；设备切换器紧跟标签（Elementor 式）。 */
+.wb-field .wb-field-head > .wb-unit-select { flex: 0 0 auto; width: auto; min-width: 52px; min-height: 24px; margin-left: auto; }
+.wb-field .wb-field-head > .wb-device-switcher { margin-left: 6px; }
+
+/* 尺寸控件：滑块 + 文本输入一行；文本框只收数值/单位/自由值。
+   基座给所有 .wb-field input 的 width/padding/min-height 特异性高于裸类，
+   这里用同等特异性并后置覆盖，否则滑块会被撑成 32px 高的输入框。 */
+.wb-size-row { display: flex; align-items: center; gap: 8px; }
+.wb-field .wb-size-row input.wb-range {
+    flex: 1 1 auto; min-width: 0; width: auto; min-height: 0; margin: 0; padding: 0;
+    border: 0; background: transparent; height: 4px;
+    accent-color: var(--sky-c-primary, #3d444f); cursor: pointer;
+}
+.wb-field .wb-size-row input[type="text"].wb-size-value,
+.wb-field .wb-size-row input[type="number"].wb-size-value { flex: 0 0 76px; width: min(100%, 76px); text-align: right; }
 
 /* 多选实体（标签 id 列表等，审计 EDT-007）：勾选面板替代「手写一串 id」——
    id 既难记也难核对，勾选状态直接来自当前值，打开就知道选了什么。

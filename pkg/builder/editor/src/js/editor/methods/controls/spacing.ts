@@ -3,6 +3,7 @@
 import { commit, get } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
+import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from './responsive.js';
 
 // 单位值输入：解析 "16px" -> 值+单位；紧凑一行。
 export function unitInput(ctx: ControlContext, label: string, path: string, units?: string[]): void {
@@ -190,37 +191,13 @@ export function dimensionsField(ctx: ControlContext, label: string, objPath: str
     load(device);
 }
 
-// dimensionControl 数值+单位。
+// dimensionControl 数值+单位：滑块 + 数字 + 单位（与 rsize 共用同一内部实现）。
 export function dimensionControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
-    var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-unit';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-    var row = document.createElement('div'); row.className = 'wb-unit-row';
-    var input = document.createElement('input'); input.type='text'; input.className='wb-unit-value';
-    var unitSel = document.createElement('select'); unitSel.className='wb-unit-select';
-    unitSel.setAttribute('data-wb-native', '');   // 同上：保留原生
-    // 单位按字段语义收敛：字号不用 %，字间距/行高不用 vw/%，
-    // 避免「选了 % 却算不出来」的无效组合。
-    var UNIT_SETS: Record<string, string[]> = {
-        fontSize: ['px', 'rem', 'em', 'vw'],
-        letterSpacing: ['px', 'em', 'rem'],
-        lineHeight: ['', 'px', 'em', 'rem'],
-        borderRadius: ['px', '%', 'em', 'rem'],
-        radius: ['px', '%', 'em', 'rem']
-    };
-    var units = ctl.unit ? [ctl.unit] : (UNIT_SETS[ctl.key] || ['px', '%', 'em', 'rem']);
-    units.forEach(function (u) { var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o); });
-    var raw = get(ctx, path)==null ? '' : String(get(ctx, path)).trim();
-    var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
-    input.value = m ? m[1] : (raw && !m ? raw : '');
-    if (m) unitSel.value = m[2].toLowerCase(); else unitSel.value = units[0];
-    // 始终拼接单位：此前 px 被省略（提交纯数字「99」），
-    // 编译端直接输出 font-size: 99 属于无效 CSS，表现为「改字号不生效」。
-    function push(): void { var v = input.value.trim(); if (!v) { commit(ctx, path, ''); return; } commit(ctx, path, v + (unitSel.value || '')); }
-    input.addEventListener('change', push);
-    unitSel.addEventListener('change', push);
-    row.appendChild(input); row.appendChild(unitSel);
-    wrap.appendChild(row);
-    ctx.panel.appendChild(wrap);
+    buildSizeField(ctx, label, ctl, {
+        device: 'desktop',
+        read: function () { var v = get(ctx, path); return v == null ? '' : String(v).trim(); },
+        write: function (_d, value) { commit(ctx, path, value); },
+    });
 }
 
 // marginControl 四向边距：上右下左 + 联动 + 单位。
@@ -271,31 +248,24 @@ export function marginControl(ctx: ControlContext, label: string, path: string, 
 // spacingControl 三端 × 四向间距（后端 ResponsiveSpacing：{desktop:{top,right,bottom,left}, tablet, mobile}）。
 export function spacingControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
+    var device = currentDevice(ctx);
+    var hasValue = function (d: string): boolean {
+        return ['top', 'right', 'bottom', 'left'].some(function (side) {
+            var v = get(ctx, path + '.' + d + '.' + side);
+            return v != null && String(v) !== '';
+        });
+    };
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: hasValue,
+        onReset: function () {
+            ['top', 'right', 'bottom', 'left'].forEach(function (side) { commit(ctx, path + '.' + device + '.' + side, ''); });
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        },
+    })));
 
-    var DEVICES = [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']];
     var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
-    var device = 'desktop';
     var unit = ctl.unit || 'px';
     var linked = true;   // 默认联动（WP 式），点 🔗 解除
-
-    var devBar = document.createElement('div'); devBar.className = 'wb-subtabs wb-device-tabs';
-    DEVICES.forEach(function (d) {
-        var b = document.createElement('button'); b.type = 'button';
-        b.className = 'wb-subtab' + (device === d[0] ? ' is-active' : '');
-        b.textContent = d[1];
-        b.addEventListener('click', function () {
-            device = d[0];
-            // 同步三端按钮高亮：此前只重绘下方四向框，按钮高亮不变，
-            // 看起来像「切不动」（新端本来没值 → 四个框都空，视觉无变化）。
-            Array.prototype.forEach.call(devBar.children, function (x, i) {
-                x.classList.toggle('is-active', DEVICES[i][0] === device);
-            });
-            render();
-        });
-        devBar.appendChild(b);
-    });
-    wrap.appendChild(devBar);
 
     var body = document.createElement('div');
     wrap.appendChild(body);
@@ -349,31 +319,19 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
 // 编译端零改动；四向解析/回写在这里完成，默认联动、点锁解除。
 export function boxSpacingControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-
-    var DEVICES = [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']];
     var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
-    var device = 'desktop';
+    var device = currentDevice(ctx);
     var linked = true;   // 默认联动（WP 式），点 🔗 解除
     var unit = ctl.unit || 'px';
 
-    var devBar = document.createElement('div'); devBar.className = 'wb-subtabs wb-device-tabs';
-    DEVICES.forEach(function (d) {
-        var b = document.createElement('button'); b.type = 'button';
-        b.className = 'wb-subtab' + (device === d[0] ? ' is-active' : '');
-        b.textContent = d[1];
-        b.addEventListener('click', function () {
-            device = d[0];
-            // 同步三端按钮高亮：此前只重绘下方四向框，按钮高亮不变，
-            // 看起来像「切不动」（新端本来没值 → 四个框都空，视觉无变化）。
-            Array.prototype.forEach.call(devBar.children, function (x, i) {
-                x.classList.toggle('is-active', DEVICES[i][0] === device);
-            });
-            render();
-        });
-        devBar.appendChild(b);
-    });
-    wrap.appendChild(devBar);
+    var hasValue = function (d: string): boolean {
+        var v = get(ctx, path + '.' + d);
+        return v != null && String(v).trim() !== '';
+    };
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: hasValue,
+        onReset: function () { commit(ctx, path + '.' + device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
     var body = document.createElement('div');
     wrap.appendChild(body);
 
@@ -431,38 +389,16 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
 // rtextControl 三端文本值（后端 Responsive{desktop,tablet,mobile}，如容器内距 "10px 20px"）。
 export function rtextControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-    var device = 'desktop';
-    var holder = document.createElement('div');
-    wrap.appendChild(holder);
-    function render() {
-        holder.innerHTML = '';
-        // DEVICES 必须是本函数内的局部常量：此前误用全局名，点击会抛
-        // ReferenceError，表现为三端按钮点了没反应（高亮与值都不变）。
-        var DEVICES = [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']];
-        var devBar = document.createElement('div'); devBar.className = 'wb-subtabs wb-device-tabs';
-        DEVICES.forEach(function (d) {
-            var b = document.createElement('button'); b.type = 'button';
-            b.className = 'wb-subtab' + (device === d[0] ? ' is-active' : '');
-            b.textContent = d[1];
-            b.addEventListener('click', function () {
-                device = d[0];
-                Array.prototype.forEach.call(devBar.children, function (x, i) {
-                    x.classList.toggle('is-active', DEVICES[i][0] === device);
-                });
-                render();
-            });
-            devBar.appendChild(b);
-        });
-        holder.appendChild(devBar);
-        var input = document.createElement('input'); input.type = 'text';
-        input.placeholder = 'CSS 值，如 10px 20px / auto';
-        var cur = get(ctx, path + '.' + device);
-        input.value = cur == null ? '' : String(cur);
-        input.addEventListener('change', function () { commit(ctx, path + '.' + device, input.value.trim()); });
-        holder.appendChild(input);
-    }
-    render();
+    var device = currentDevice(ctx);
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d: string) { return readResponsive(ctx, path, d as typeof device) !== ''; },
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+    var input = document.createElement('input'); input.type = 'text';
+    input.placeholder = 'CSS 值，如 10px 20px / auto';
+    input.value = readResponsive(ctx, path, device);
+    input.addEventListener('change', function () { writeResponsive(ctx, path, device, input.value.trim()); });
+    wrap.appendChild(input);
     ctx.panel.appendChild(wrap);
 }
 

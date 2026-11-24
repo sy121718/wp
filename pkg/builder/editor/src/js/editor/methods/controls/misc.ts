@@ -7,7 +7,8 @@ import type { ControlContext, AfterCommit } from './base.js';
 import type { Control } from '../../contracts.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
-import { unitInput, dimensionsField, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
+import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
+import { responsiveSizeControl, responsiveNumberField, responsiveSegmentField } from './responsive.js';
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from './media.js';
 import { richTextField, typographyPanel, classesControl } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
@@ -52,6 +53,9 @@ export function schemaField(ctx: ControlContext, ctl: SchemaControl): void {
         return;
     }
     if (/(^|\.)radius(TR|BR|BL)$/.test(ctl.key) || /(^|\.)radius\.(topRight|bottomRight|bottomLeft)$/.test(ctl.key)) return;
+    // 形状分隔线的位置/颜色只在选了分隔线时出现（与后端 inspectorFieldVisible 同一判据）。
+    if ((ctl.key === 'styleEx.shapeDividerPosition' || ctl.key === 'styleEx.shapeColor') &&
+        !(get(ctx, 'props.styleEx.shapeDivider') as string)) return;
     // 按钮/容器自带外观字段（含主题变量回退），跳过通用层的重复外观项。
     if ((ctx.node.type === 'core.button' || ctx.node.type === 'core.container') &&
         /^advanced\.(border\.|radius\.|shadow$)/.test(ctl.key)) return;
@@ -74,6 +78,7 @@ export function schemaField(ctx: ControlContext, ctl: SchemaControl): void {
     if (ctl.kind === 'boxspacing') { boxSpacingControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'classes') { classesControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'rtext') { rtextControl(ctx, label, path, ctl); return; }
+    if (ctl.kind === 'rsize') { responsiveSizeControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'mediaList') { mediaListControl(ctx, label, path, ctl); return; }
     // 集合字段下拉（内置组件的集合绑定）：选项来自后端字段白名单。
     if (ctl.kind === 'collectionfield') { collectionFieldControl(ctx, label, path); return; }
@@ -267,24 +272,43 @@ export function modeAfter(ctx: ControlContext): void {
     ctx.self.syncInspector();
 }
 
+// ensureLayoutDefaults 切换排版引擎时补齐该引擎必需的参数字段。
+// 只写 engine 会让构建校验失败（grid 缺 grid、flex 缺 flex），表现为预览 422。
+function ensureLayoutDefaults(ctx: ControlContext, engine: string): void {
+    if (engine === 'grid') {
+        var grid = get(ctx, 'props.layout.grid') as Record<string, unknown> | null;
+        if (!grid || typeof grid !== 'object') { grid = {}; set(ctx, 'props.layout.grid', grid); }
+        var cols = grid.columns as Record<string, unknown> | null;
+        if (!cols || !cols.desktop) set(ctx, 'props.layout.grid.columns', { desktop: 2 });
+        if (!grid.columnGap) set(ctx, 'props.layout.grid.columnGap', { desktop: '20px' });
+        if (!grid.rowGap) set(ctx, 'props.layout.grid.rowGap', { desktop: '20px' });
+        return;
+    }
+    var flex = get(ctx, 'props.layout.flex') as Record<string, unknown> | null;
+    if (!flex || typeof flex !== 'object') { flex = {}; set(ctx, 'props.layout.flex', flex); }
+    if (!flex.direction) set(ctx, 'props.layout.flex.direction', { desktop: 'column' });
+    if (!flex.gap) set(ctx, 'props.layout.flex.gap', { desktop: '16px' });
+}
+
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
     field(ctx, '语义标签', 'props.tag', 'segment', [['div', '容器'], ['section', '区块'], ['article', '文章'], ['header', '页头'], ['footer', '页脚'], ['main', '主体']]);
-    field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function () { ctx.self.syncInspector(); });
+    field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
+        ensureLayoutDefaults(c, String(value || ''));
+        c.self.syncInspector();
+    });
     if (get(ctx, 'props.layout.engine') === 'grid') {
         heading(ctx, '网格布局');
-        [['desktop', '桌面列数'], ['tablet', '平板列数'], ['mobile', '手机列数']].forEach(function (device) {
-            field(ctx, device[1], 'props.layout.grid.columns.' + device[0], 'select', [[1, '1 列'], [2, '2 列'], [3, '3 列'], [4, '4 列'], [6, '6 列']], null, { number: true });
-        });
-        unitInput(ctx, '列间距', 'props.layout.grid.columnGap', undefined);
-        unitInput(ctx, '行间距', 'props.layout.grid.rowGap', undefined);
+        responsiveNumberField(ctx, '列数', 'props.layout.grid.columns', { min: 1, max: 12, step: 1 });
+        responsiveSizeControl(ctx, '列间距', 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
+        responsiveSizeControl(ctx, '行间距', 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
     } else {
         heading(ctx, 'Flex 布局');
-        field(ctx, '排列方向', 'props.layout.flex.direction', 'segment', [['column', '纵向'], ['row', '横向']]);
-        field(ctx, '主轴分布', 'props.layout.flex.justify', 'segment', [['flex-start', '起始'], ['center', '居中'], ['flex-end', '末端'], ['space-between', '两端'], ['space-around', '环绕'], ['space-evenly', '均分']]);
-        field(ctx, '交叉对齐', 'props.layout.flex.align', 'segment', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '起始'], ['flex-end', '末端']]);
-        checkbox(ctx, '允许换行', 'props.layout.flex.wrap');
-        unitInput(ctx, '组件间距', 'props.layout.flex.gap', undefined);
+        responsiveSegmentField(ctx, '排列方向', 'props.layout.flex.direction', [['column', '纵向'], ['row', '横向']]);
+        responsiveSegmentField(ctx, '主轴分布', 'props.layout.flex.justify', [['flex-start', '起始'], ['center', '居中'], ['flex-end', '末端'], ['space-between', '两端'], ['space-around', '环绕'], ['space-evenly', '均分']]);
+        responsiveSegmentField(ctx, '交叉对齐', 'props.layout.flex.align', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '起始'], ['flex-end', '末端']]);
+        responsiveSegmentField(ctx, '换行', 'props.layout.flex.wrap', [['wrap', '换行'], ['nowrap', '不换行']]);
+        responsiveSizeControl(ctx, '组件间距', 'props.layout.flex.gap', { key: 'gap', kind: 'rsize' });
     }
 }
 // container 视觉面板。
@@ -366,17 +390,6 @@ export function interactionPanel(ctx: ControlContext): void {
 // ---- 增强字段填充：服务端 slot → 既有控件函数（复用旧面板实现，零重写）----
 // 说明：这些函数曾被误删（与旧渲染主流程同段），缺失时 slot 不填充、
 // 手写面板不出现，且异常被 fetch 的 catch 吞成「面板加载失败」。
-export function inlineSlots(ctx: ControlContext, keyA: string, keyB: string): void {
-    var a = ctx.panel.querySelector('[data-wb-slot="' + keyA + '"]');
-    var b = ctx.panel.querySelector('[data-wb-slot="' + keyB + '"]');
-    if (!a || !b || a.parentNode !== b.parentNode) return;
-    var row = document.createElement('div');
-    row.className = 'wb-inline-row';
-    var parent = a.parentNode as ParentNode;
-    parent.insertBefore(row, a);
-    row.appendChild(a); row.appendChild(b);
-}
-
 export function fillInspectorSlots(ctx: ControlContext): void {
     var slots = ctx.panel.querySelectorAll('[data-wb-slot]');
     if (!slots.length) return;
@@ -409,6 +422,8 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 boxSpacingControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'rtext') {
                 rtextControl(ctx, label, path, ctl);
+            } else if (ctl.kind === 'rsize') {
+                responsiveSizeControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'richtext') {
                 // 富文本字段：服务端只输出 data-wb-slot 占位（slot 名 = 字段 key），
                 // 这里用既有 Trix 控件就地填充；core.text 的 plaintext 模式回退多行输入。
@@ -457,6 +472,40 @@ export function into(ctx: ControlContext, target: Element, fn: (ctx: ControlCont
     var prev = ctx.panel;
     ctx.panel = target;
     try { fn(ctx); } finally { ctx.panel = prev; }
+}
+
+/**
+ * pruneInspectorSections 剪掉空分组：除 summary 外没有子元素的分组直接移除。
+ * 内容页签会无条件建一个「内容」分组，无对应控件时它就是个空壳。
+ */
+export function pruneInspectorSections(panel: Element): void {
+    panel.querySelectorAll('[data-wb-section]').forEach(function (section) {
+        var hasContent = false;
+        Array.prototype.forEach.call(section.children, function (child: Element) {
+            if (child.tagName !== 'SUMMARY') hasContent = true;
+        });
+        if (!hasContent) section.remove();
+    });
+}
+
+/**
+ * flattenSoleSection 只有一个分组时取消折叠：加 is-static、强制展开、summary 不可聚焦。
+ * 标题保留 —— 作者仍需要知道这组是什么，只是没有第二个分组可折叠对比。
+ */
+export function flattenSoleSection(panel: Element): void {
+    var sections = panel.querySelectorAll<HTMLDetailsElement>('[data-wb-section]');
+    // morph 会保留旧节点：先复位上一轮加的静态标记，再按本轮分组数重新判断。
+    sections.forEach(function (section) {
+        section.classList.remove('is-static');
+        var head = section.querySelector('summary');
+        if (head) head.removeAttribute('tabindex');
+    });
+    if (sections.length !== 1) return;
+    var sole = sections[0];
+    sole.classList.add('is-static');
+    sole.open = true;
+    var summary = sole.querySelector('summary');
+    if (summary) summary.tabIndex = -1;
 }
 
 export function renderInspectorExtras(ctx: ControlContext): void {

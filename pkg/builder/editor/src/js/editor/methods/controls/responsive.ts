@@ -1,0 +1,387 @@
+// editor/methods/controls/responsive.js — 三端值读写与紧凑设备切换器（Elementor 式）。
+//
+// 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
+// 读时归一，写时把字符串就地迁移成对象，保证旧文档不必先迁移也能编辑。
+
+import { get, commit } from './base.js';
+import type { ControlContext } from './base.js';
+import type { Control } from '../../contracts.js';
+import type { Device } from '../../instance.js';
+
+/** 当前编辑设备（顶栏设备与检查器共用同一个状态）。 */
+export function currentDevice(ctx: ControlContext): Device {
+    return ctx.self.device || 'desktop';
+}
+
+/** 读某一端的值：字符串视为桌面值，对象按端取。 */
+export function readResponsive(ctx: ControlContext, path: string, device: Device): string {
+    var cur = get(ctx, path);
+    if (typeof cur === 'string') return device === 'desktop' ? cur.trim() : '';
+    if (cur && typeof cur === 'object') {
+        var v = (cur as Record<string, unknown>)[device];
+        return v == null ? '' : String(v).trim();
+    }
+    return '';
+}
+
+/** 写某一端：先把旧字符串迁移成三端对象，再写目标端。 */
+export function writeResponsive(ctx: ControlContext, path: string, device: Device, value: string): void {
+    var cur = get(ctx, path);
+    var obj: Record<string, unknown> = {};
+    if (typeof cur === 'string') {
+        if (cur !== '') obj.desktop = cur;
+    } else if (cur && typeof cur === 'object') {
+        (['desktop', 'tablet', 'mobile'] as Device[]).forEach(function (d) {
+            var v = (cur as Record<string, unknown>)[d];
+            if (v != null && v !== '') obj[d] = v;
+        });
+    }
+    // 空值删键而不是留空串：继承语义只看「有没有这一端」，空串会在文档里留垃圾。
+    if (value === '') delete obj[device];
+    else obj[device] = value;
+    commit(ctx, path, obj);
+}
+
+/** 三端数值（网格列数等）：写数字而不是字符串；value 为 null 表示清除该端。 */
+export function writeResponsiveNumber(ctx: ControlContext, path: string, device: Device, value: number | null): void {
+    var cur = get(ctx, path);
+    var obj: Record<string, unknown> = {};
+    if (cur && typeof cur === 'object') {
+        (['desktop', 'tablet', 'mobile'] as Device[]).forEach(function (d) {
+            var v = (cur as Record<string, unknown>)[d];
+            if (v != null && v !== '') obj[d] = v;
+        });
+    }
+    // 数值字段不能写空串（后端反序列化是 int）；清除即删键。
+    if (value == null) delete obj[device];
+    else obj[device] = value;
+    commit(ctx, path, obj);
+}
+
+/** 设备图标名（与现有 Lucide 图标目录一致）。 */
+var DEVICE_ICON: Record<Device, string> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone' };
+var DEVICE_TEXT: Record<Device, string> = { desktop: '桌', tablet: '平', mobile: '手' };
+var DEVICE_LABEL: Record<Device, string> = { desktop: '桌面', tablet: '平板', mobile: '手机' };
+
+/** 画一枚设备图标；图标库未就绪时回退到单字，避免按钮空白。 */
+function deviceIcon(d: Device): HTMLElement {
+    var span = document.createElement('span');
+    span.className = 'wb-device-icon';
+    if (window.WPIcons && typeof window.WPIcons.svg === 'function') {
+        try { span.innerHTML = window.WPIcons.svg(DEVICE_ICON[d]); } catch (e) { /* 回退文字 */ }
+    }
+    if (!span.firstChild) span.textContent = DEVICE_TEXT[d];
+    return span;
+}
+
+/**
+ * deviceSwitcher 紧凑设备切换器：静止只显示当前端，hover / 聚焦时展开三端。
+ * 点击切换的是全局设备（顶栏同源）；带值时按钮加深，非桌面端可「继承」回桌面值。
+ */
+export function deviceSwitcher(
+    ctx: ControlContext,
+    opts?: { hasValue?: (d: Device) => boolean; onReset?: () => void },
+): HTMLElement {
+    var options = opts || {};
+    var current = currentDevice(ctx);
+    var box = document.createElement('div');
+    box.className = 'wb-device-switcher';
+    (['desktop', 'tablet', 'mobile'] as Device[]).forEach(function (d) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wb-device-btn' + (d === current ? ' is-active' : '');
+        btn.dataset.device = d;
+        btn.setAttribute('aria-label', DEVICE_LABEL[d]);
+        btn.title = DEVICE_LABEL[d];
+        btn.setAttribute('aria-pressed', d === current ? 'true' : 'false');
+        if (options.hasValue && options.hasValue(d)) btn.classList.add('has-val');
+        btn.appendChild(deviceIcon(d));
+        btn.addEventListener('click', function () { ctx.self.setDevice(d); });
+        box.appendChild(btn);
+    });
+    if (options.onReset && current !== 'desktop' && options.hasValue && options.hasValue(current)) {
+        var reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'wb-device-reset';
+        reset.textContent = '继承';
+        reset.setAttribute('aria-label', '继承桌面值');
+        reset.addEventListener('click', function () { options.onReset!(); });
+        box.appendChild(reset);
+    }
+    return box;
+}
+
+/** 字段标签行：label 与设备切换器同一行（切换器靠右）。 */
+export function fieldHead(ctx: ControlContext, label: string, switcher?: HTMLElement | null): HTMLElement {
+    var head = document.createElement('div');
+    head.className = 'wb-field-head';
+    var caption = document.createElement('label');
+    caption.textContent = label;
+    head.appendChild(caption);
+    if (switcher) head.appendChild(switcher);
+    return head;
+}
+
+/** 解析 "16px" / "-0.5em" / "auto"：数字与单位分开，无单位时 unit=''。 */
+export interface SizeParse {
+    num: string;
+    unit: string;
+    numeric: boolean;
+}
+
+export function parseSize(raw: string): SizeParse {
+    var m = String(raw || '').trim().match(/^(-?[0-9.]+)\s*([a-z%]+)?$/i);
+    if (!m) return { num: String(raw || '').trim(), unit: '', numeric: false };
+    return { num: m[1], unit: (m[2] || '').toLowerCase(), numeric: true };
+}
+
+/** 单位候选：固定列表 + 当前值单位（不在列表时追加，避免单位被悄悄改掉）。 */
+export function unitChoices(currentUnit: string): string[] {
+    var list = ['px', '%', 'em', 'rem', 'vw', 'vh'];
+    if (currentUnit && list.indexOf(currentUnit) < 0) list.push(currentUnit);
+    return list;
+}
+
+/** 滑块范围：显式 ctl 优先（min 允许为 0，如宽度），其次按字段语义与单位给默认。 */
+export function sizeRange(key: string, unit: string, ctl: Control): { min: number; max: number; step: number } {
+    if (ctl.max && ctl.max > 0 && ctl.max > (ctl.min || 0)) {
+        return { min: ctl.min || 0, max: ctl.max, step: ctl.step && ctl.step > 0 ? ctl.step : 1 };
+    }
+    var k = String(key || '').toLowerCase();
+    if (k.indexOf('letterspacing') >= 0) return { min: -10, max: 50, step: 1 };
+    if (k.indexOf('lineheight') >= 0) return { min: 0, max: 5, step: 0.1 };
+    if (k.indexOf('fontsize') >= 0) return { min: 0, max: 120, step: 1 };
+    if (k.indexOf('radius') >= 0) return { min: 0, max: 100, step: 1 };
+    if (k.indexOf('shadow') >= 0 || /(^|\.)(top|right|bottom|left)$/.test(k)) return { min: -200, max: 200, step: 1 };
+    if (unit === '%') return { min: 0, max: 100, step: 1 };
+    if (unit === 'em' || unit === 'rem') return { min: 0, max: 50, step: 1 };
+    if (unit === 'vw' || unit === 'vh') return { min: 0, max: 100, step: 1 };
+    if (!unit) return { min: 0, max: 10, step: 0.1 };
+    return { min: 0, max: 1200, step: 1 };
+}
+
+/** 尺寸字段的读写端口：普通字段只有桌面端，响应式字段按当前设备读写。 */
+interface SizeIO {
+    device: Device;
+    read: (d: Device) => string;
+    write: (d: Device, value: string) => void;
+}
+
+/**
+ * buildSizeField 尺寸控件的唯一实现：标签行（单位下拉在右）+ 滑块 + 文本输入。
+ * dimensionControl 与 responsiveSizeControl 共用它，避免两份解析/提交逻辑分叉。
+ */
+export function buildSizeField(ctx: ControlContext, label: string, ctl: Control, io: SizeIO, switcher?: HTMLElement | null): void {
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field';
+
+    var parsed = parseSize(io.read(io.device));
+    var units = unitChoices(parsed.unit);
+    // 无单位的纯数字（如行高 1.5）保留「无单位」项，否则单位下拉会把值改写成 1.5px。
+    if (parsed.numeric && parsed.num !== '' && parsed.unit === '') units.unshift('');
+    var unitSel = document.createElement('select');
+    unitSel.className = 'wb-unit-select';
+    // 保留原生下拉：单位与数值联动回写，基座自绘下拉会打断联动。
+    unitSel.setAttribute('data-wb-native', '');
+    unitSel.setAttribute('aria-label', '单位');
+    units.forEach(function (u) {
+        var o = document.createElement('option');
+        o.value = u;
+        o.textContent = u || '无单位';
+        unitSel.appendChild(o);
+    });
+    unitSel.value = parsed.unit && units.indexOf(parsed.unit) >= 0 ? parsed.unit : (parsed.numeric && parsed.num !== '' ? units[0] : 'px');
+
+    var head = fieldHead(ctx, label, switcher);
+    head.appendChild(unitSel);
+    wrap.appendChild(head);
+
+    // 用下拉里实际生效的单位：值为空时 parsed.unit 是 ''，会误取「无单位」的 0~10 档，
+    // 而界面明明显示 px；间距/宽度这类空值字段因此拖不动。
+    var range = sizeRange(ctl.key, unitSel.value, ctl);
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'wb-range';
+    slider.min = String(range.min);
+    slider.max = String(range.max);
+    slider.step = String(range.step);
+    slider.setAttribute('aria-label', label);
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'wb-size-value';
+    // 非数字值（auto / calc() / var()）原样进文本框，滑块仍可用数字替换。
+    input.value = parsed.num;
+    input.setAttribute('aria-label', label);
+
+    function clampSlider(n: number): number {
+        return Math.min(range.max, Math.max(range.min, n));
+    }
+    if (parsed.numeric && parsed.num !== '' && isFinite(Number(parsed.num))) {
+        slider.value = String(clampSlider(Number(parsed.num)));
+    } else {
+        slider.value = String(range.min);
+    }
+
+    function write(v: string): void { io.write(io.device, v); }
+
+    var timer: ReturnType<typeof setTimeout> | null = null;
+    function commitDebounced(v: string): void {
+        if (timer) { clearTimeout(timer); timer = null; }
+        timer = setTimeout(function () { timer = null; write(v); }, 120);
+    }
+
+    // 滑块：回填文本，120ms 防抖提交；松手立即提交。
+    slider.addEventListener('input', function () {
+        input.value = slider.value;
+        commitDebounced(slider.value + unitSel.value);
+    });
+    slider.addEventListener('change', function () {
+        if (timer) { clearTimeout(timer); timer = null; }
+        write(slider.value + unitSel.value);
+    });
+
+    // 文本：空值清空；纯数字补单位；其余（auto / calc() / var()）原样写，绝不拼单位。
+    input.addEventListener('change', function () {
+        var v = input.value.trim();
+        if (v === '') { write(''); return; }
+        if (/^-?[0-9.]+$/.test(v)) {
+            write(v + unitSel.value);
+            var n = Number(v);
+            if (isFinite(n)) slider.value = String(clampSlider(n));
+            return;
+        }
+        write(v);
+    });
+
+    unitSel.addEventListener('change', function () {
+        var v = input.value.trim();
+        if (v !== '' && /^-?[0-9.]+$/.test(v)) write(v + unitSel.value);
+    });
+
+    var row = document.createElement('div');
+    row.className = 'wb-size-row';
+    row.appendChild(slider);
+    row.appendChild(input);
+    wrap.appendChild(row);
+    ctx.panel.appendChild(wrap);
+}
+
+/** 三端尺寸：标签行带设备切换器，读写走各端。 */
+export function responsiveSizeControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
+    var device = currentDevice(ctx);
+    var hasValue = function (d: Device): boolean { return readResponsive(ctx, path, d) !== ''; };
+    var switcher = deviceSwitcher(ctx, {
+        hasValue: hasValue,
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    });
+    buildSizeField(ctx, label, ctl, {
+        device: device,
+        read: function (d) { return readResponsive(ctx, path, d); },
+        write: function (d, value) { writeResponsive(ctx, path, d, value); },
+    }, switcher);
+}
+
+/** 三端数值控件（网格列数等）：滑块 + 数字输入，写数字。 */
+export function responsiveNumberField(
+    ctx: ControlContext, label: string, path: string,
+    opts: { min?: number; max?: number; step?: number },
+): void {
+    var min = opts.min == null ? 1 : opts.min;
+    var max = opts.max == null ? 12 : opts.max;
+    var step = opts.step == null ? 1 : opts.step;
+    var device = currentDevice(ctx);
+    var raw = readResponsive(ctx, path, device);
+    var cur = raw === '' ? '' : Number(raw);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field';
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
+        // 整数三端不能写空串：清除即删掉该端键。
+        onReset: function () { writeResponsiveNumber(ctx, path, device, null); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'wb-range';
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.step = String(step);
+    slider.setAttribute('aria-label', label);
+    slider.value = String(cur === '' || !isFinite(cur as number) ? min : Math.min(max, Math.max(min, cur as number)));
+
+    var input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'wb-size-value';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = cur === '' || !isFinite(cur as number) ? '' : String(cur);
+    input.setAttribute('aria-label', label);
+
+    var timer: ReturnType<typeof setTimeout> | null = null;
+    function write(v: number): void { writeResponsiveNumber(ctx, path, device, v); }
+    function flush(v: number, delay: number): void {
+        if (timer) { clearTimeout(timer); timer = null; }
+        timer = setTimeout(function () { timer = null; write(v); }, delay);
+    }
+    slider.addEventListener('input', function () {
+        var n = Number(slider.value);
+        input.value = slider.value;
+        flush(n, 120);
+    });
+    slider.addEventListener('change', function () {
+        if (timer) { clearTimeout(timer); timer = null; }
+        write(Number(slider.value));
+    });
+    input.addEventListener('change', function () {
+        if (input.value === '') { writeResponsiveNumber(ctx, path, device, null); return; }
+        var n = Number(input.value);
+        if (!isFinite(n)) return;
+        var clamped = Math.min(max, Math.max(min, n));
+        slider.value = String(clamped);
+        write(clamped);
+    });
+
+    var row = document.createElement('div');
+    row.className = 'wb-size-row';
+    row.appendChild(slider);
+    row.appendChild(input);
+    wrap.appendChild(row);
+    ctx.panel.appendChild(wrap);
+}
+
+/** 三端分段控件：非桌面端额外提供「继承」（空值）。 */
+export function responsiveSegmentField(ctx: ControlContext, label: string, path: string, choices: Array<[string, string]>): void {
+    var device = currentDevice(ctx);
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field wb-field-seg';
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+
+    var seg = document.createElement('div');
+    seg.className = 'wb-seg';
+    var current = readResponsive(ctx, path, device);
+    var list = choices.slice();
+    if (device !== 'desktop' && !list.some(function (c) { return c[0] === ''; })) list.unshift(['', '继承']);
+    var buttons: HTMLButtonElement[] = [];
+    list.forEach(function (ch) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wb-seg-btn';
+        b.textContent = ch[1];
+        b.title = ch[0];
+        if (ch[0] === current) b.classList.add('is-active');
+        b.addEventListener('click', function () {
+            writeResponsive(ctx, path, device, ch[0]);
+            buttons.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+        });
+        buttons.push(b);
+        seg.appendChild(b);
+    });
+    wrap.appendChild(seg);
+    ctx.panel.appendChild(wrap);
+}

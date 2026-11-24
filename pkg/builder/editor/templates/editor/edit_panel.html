@@ -6,10 +6,10 @@
         <button type="button" class="wb-icon-btn" id="wb-back-library" aria-label="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}" title="{{ .["t"]("workbench.ui.edit.openLibrary", "打开组件库") }}"><span data-wb-icon="x" aria-hidden="true"></span></button>
     </div>
     <div class="wb-tabs" role="tablist" aria-label="{{ .["t"]("workbench.ui.edit.ariaLabel", "组件编辑") }}">
-        <button type="button" role="tab" aria-selected="true" data-tab="content" class="is-active">{{ .["t"]("workbench.ui.edit.tabContent", "内容") }}</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="layout">{{ .["t"]("workbench.ui.edit.tabLayout", "布局") }}</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="style">{{ .["t"]("workbench.ui.edit.tabStyle", "样式") }}</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="motion">{{ .["t"]("workbench.ui.edit.tabMotion", "动效") }}</button>
+        <button type="button" role="tab" aria-selected="true" data-tab="content" class="is-active"><span class="wb-tab-icon" data-wb-icon="file-text" aria-hidden="true"></span><span class="wb-tab-label">{{ .["t"]("workbench.ui.edit.tabContent", "内容") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="layout"><span class="wb-tab-icon" data-wb-icon="layout-template" aria-hidden="true"></span><span class="wb-tab-label">{{ .["t"]("workbench.ui.edit.tabLayout", "布局") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="style"><span class="wb-tab-icon" data-wb-icon="palette" aria-hidden="true"></span><span class="wb-tab-label">{{ .["t"]("workbench.ui.edit.tabStyle", "样式") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="motion"><span class="wb-tab-icon" data-wb-icon="sparkles" aria-hidden="true"></span><span class="wb-tab-label">{{ .["t"]("workbench.ui.edit.tabMotion", "动效") }}</span></button>
     </div>
     <div class="wb-inspector-body" id="inspector-panel">
         <p class="wb-empty">{{ .["t"]("workbench.ui.edit.empty", "在画布或大纲树中选择节点") }}</p>

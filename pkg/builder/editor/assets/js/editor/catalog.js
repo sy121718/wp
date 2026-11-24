@@ -109,7 +109,7 @@ const DEFAULT_CONTENT = {
     children: [{
       type: "core.container",
       name: "页签面板",
-      props: { tag: "div", layout: { engine: "flex", flex: { direction: "column", gap: "8px" } }, box: { padding: { desktop: "12px" } } },
+      props: { tag: "div", layout: { engine: "flex", flex: { direction: { desktop: "column" }, gap: { desktop: "8px" } } }, box: { padding: { desktop: "12px" } } },
       children: [{ type: "core.text", name: "面板文本", props: { mode: "plaintext", plainTag: "p", text: "页签面板内容，点击编辑。" } }]
     }]
   },
@@ -117,7 +117,7 @@ const DEFAULT_CONTENT = {
     children: [{
       type: "core.container",
       name: "折叠项内容",
-      props: { tag: "div", layout: { engine: "flex", flex: { direction: "column", gap: "8px" } } },
+      props: { tag: "div", layout: { engine: "flex", flex: { direction: { desktop: "column" }, gap: { desktop: "8px" } } } },
       children: [{ type: "core.text", name: "折叠项文本", props: { mode: "plaintext", plainTag: "p", text: "折叠项内容，点击编辑。" } }]
     }]
   },
@@ -125,7 +125,7 @@ const DEFAULT_CONTENT = {
     children: [{
       type: "core.container",
       name: "Slide",
-      props: { tag: "div", layout: { engine: "flex", flex: { direction: "column", gap: "12px" } }, box: { padding: { desktop: "24px" } } },
+      props: { tag: "div", layout: { engine: "flex", flex: { direction: { desktop: "column" }, gap: { desktop: "12px" } } }, box: { padding: { desktop: "24px" } } },
       children: [{ type: "core.text", name: "Slide 文本", props: { mode: "plaintext", plainTag: "p", text: "第一屏内容，点击编辑。" } }]
     }]
   },

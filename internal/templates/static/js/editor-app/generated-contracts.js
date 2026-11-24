@@ -213,8 +213,12 @@ export const paletteSpec = {
                 "layout": {
                     "engine": "flex",
                     "flex": {
-                        "direction": "column",
-                        "gap": "16px"
+                        "direction": {
+                            "desktop": "column"
+                        },
+                        "gap": {
+                            "desktop": "16px"
+                        }
                     }
                 },
                 "tag": "section"

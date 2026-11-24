@@ -68,6 +68,43 @@ type Responsive struct {
 	Mobile  string `json:"mobile,omitempty"`
 }
 
+// UnmarshalJSON 兼容旧文档的三种形状：字符串、对象、以及 wrap 曾经使用的布尔值。
+// 新文档一律写三端对象；旧数据不被就地改写，只在反序列化时归一。
+func (r *Responsive) UnmarshalJSON(data []byte) error {
+	raw := strings.TrimSpace(string(data))
+	if raw == "" || raw == "null" {
+		return nil
+	}
+	switch raw[0] {
+	case '{':
+		type plain Responsive
+		var p plain
+		if err := json.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		*r = Responsive(p)
+		return nil
+	case '"':
+		var s string
+		if err := json.Unmarshal(data, &s); err != nil {
+			return err
+		}
+		r.Desktop = s
+		return nil
+	case 't', 'f':
+		// 布尔只出现在 wrap 的旧数据：true 即换行，false 即不换行（空值）。
+		var b bool
+		if err := json.Unmarshal(data, &b); err != nil {
+			return err
+		}
+		if b {
+			r.Desktop = "wrap"
+		}
+		return nil
+	}
+	return nil
+}
+
 type ResponsiveInt struct {
 	Desktop int `json:"desktop,omitempty"`
 	Tablet  int `json:"tablet,omitempty"`
@@ -85,7 +122,7 @@ type Props struct {
 
 	Position PositionProps `json:"position,omitempty" ct:"group"`
 
-	StyleEx StyleExProps `json:"styleEx,omitempty"`
+	StyleEx StyleExProps `json:"styleEx,omitempty" ct:"group"`
 }
 
 type PositionProps struct {
@@ -101,16 +138,20 @@ type PositionProps struct {
 	DrawerOverlay bool `json:"drawerOverlay,omitempty" ct:"bool,sec=layout,label=抽屉遮罩"`
 
 	DrawerTriggerID string `json:"drawerTriggerId,omitempty" ct:"safe,maxlen=64,sec=layout,label=抽屉触发 ID"`
+
+	ZIndex int `json:"zIndex,omitempty" ct:"int,min=-100,max=100,sec=layout,label=层级(z-index)"`
 }
 
 type StyleExProps struct {
-	BackgroundHover string `json:"backgroundHover,omitempty"`
+	BackgroundHover string `json:"backgroundHover,omitempty" ct:"color,maxlen=200,sec=background,label=悬停背景色"`
 
-	Overlay string `json:"overlay,omitempty"`
+	Overlay string `json:"overlay,omitempty" ct:"color,maxlen=200,sec=background,label=背景覆盖层"`
 
-	ShapeDivider string `json:"shapeDivider,omitempty"`
+	ShapeDivider string `json:"shapeDivider,omitempty" ct:"select,=无,wave=波浪,slope=斜面,curve=弧线,sec=background,label=形状分隔线"`
 
-	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty"`
+	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty" ct:"select,top=顶部,bottom=底部,sec=background,label=分隔线位置"`
+
+	ShapeColor string `json:"shapeColor,omitempty" ct:"color,maxlen=200,sec=background,label=分隔线颜色"`
 
 	SafeAreaBottom bool `json:"safeAreaBottom,omitempty" ct:"bool,sec=background,label=底部安全区垫高"`
 
@@ -122,7 +163,7 @@ type StyleExProps struct {
 
 	ContentVisibility bool `json:"contentVisibility,omitempty" ct:"bool,sec=background,label=视口外跳过渲染"`
 
-	Order int `json:"order,omitempty"`
+	Order int `json:"order,omitempty" ct:"int,min=-1,max=99,sec=layout,label=排序值"`
 
 	GroupParent bool `json:"groupParent,omitempty"`
 
@@ -141,23 +182,23 @@ type LayoutProps struct {
 }
 
 type FlexProps struct {
-	Direction string `json:"direction,omitempty"`
+	Direction Responsive `json:"direction,omitempty"`
 
-	Justify string `json:"justify,omitempty"`
+	Justify Responsive `json:"justify,omitempty"`
 
-	Align string `json:"align,omitempty"`
+	Align Responsive `json:"align,omitempty"`
 
-	Wrap bool `json:"wrap,omitempty"`
+	Wrap Responsive `json:"wrap,omitempty"`
 
-	Gap string `json:"gap,omitempty"`
+	Gap Responsive `json:"gap,omitempty"`
 }
 
 type GridProps struct {
 	Columns ResponsiveInt `json:"columns,omitempty"`
 
-	ColumnGap string `json:"columnGap,omitempty"`
+	ColumnGap Responsive `json:"columnGap,omitempty"`
 
-	RowGap string `json:"rowGap,omitempty"`
+	RowGap Responsive `json:"rowGap,omitempty"`
 }
 
 type BoxProps struct {
@@ -165,13 +206,13 @@ type BoxProps struct {
 
 	Margin Responsive `json:"margin,omitempty" ct:"boxspacing,sec=layout,label=外距"`
 
-	MinHeight string `json:"minHeight,omitempty" ct:"dimension,maxlen=20,sec=layout,label=最小高度"`
+	MinHeight Responsive `json:"minHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=最小高度"`
 
-	MaxHeight string `json:"maxHeight,omitempty" ct:"dimension,maxlen=20,sec=layout,label=最大高度"`
+	MaxHeight Responsive `json:"maxHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=最大高度"`
 
-	MaxWidth string `json:"maxWidth,omitempty" ct:"dimension,maxlen=30,sec=layout,label=最大宽度"`
+	MaxWidth Responsive `json:"maxWidth,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=最大宽度"`
 
-	Width string `json:"width,omitempty" ct:"dimension,maxlen=30,sec=layout,label=宽度"`
+	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
 
 	Center bool `json:"center,omitempty" ct:"bool,sec=layout,label=水平居中"`
 
@@ -240,8 +281,8 @@ func (Container) Palette() core.PaletteMeta {
 			"layout": map[string]any{
 				"engine": "flex",
 				"flex": map[string]any{
-					"direction": "column",
-					"gap":       "16px",
+					"direction": map[string]any{"desktop": "column"},
+					"gap":       map[string]any{"desktop": "16px"},
 				},
 			},
 			"box": map[string]any{
@@ -338,18 +379,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 func cssVarsHead(p *Props) map[string]string {
 	vars := map[string]string{
 
-		"flexEngine":      core.BoolVar(p.Layout.Engine == EngineFlex),
-		"gridEngine":      core.BoolVar(p.Layout.Engine == EngineGrid),
-		"flexDirection":   "",
-		"flexJustify":     "",
-		"flexAlign":       "",
-		"flexWrap":        "",
-		"flexGap":         "",
-		"gridColsDesktop": "",
-		"gridColsTablet":  "",
-		"gridColsMobile":  "",
-		"gridColumnGap":   "",
-		"gridRowGap":      "",
+		"flexEngine": core.BoolVar(p.Layout.Engine == EngineFlex),
+		"gridEngine": core.BoolVar(p.Layout.Engine == EngineGrid),
+
+		"flexDirectionDesktop": "", "flexDirectionTablet": "", "flexDirectionMobile": "",
+		"flexJustifyDesktop": "", "flexJustifyTablet": "", "flexJustifyMobile": "",
+		"flexAlignDesktop": "", "flexAlignTablet": "", "flexAlignMobile": "",
+		"flexGapDesktop": "", "flexGapTablet": "", "flexGapMobile": "",
+		"wrapDesktop": "", "nowrapDesktop": "",
+		"wrapTablet": "", "nowrapTablet": "",
+		"wrapMobile": "", "nowrapMobile": "",
+
+		"gridColsDesktop":      "",
+		"gridColsTablet":       "",
+		"gridColsMobile":       "",
+		"gridColumnGapDesktop": "", "gridColumnGapTablet": "", "gridColumnGapMobile": "",
+		"gridRowGapDesktop": "", "gridRowGapTablet": "", "gridRowGapMobile": "",
 
 		"padDesktop":    p.Box.Padding.Desktop,
 		"padTablet":     p.Box.Padding.Tablet,
@@ -357,13 +402,24 @@ func cssVarsHead(p *Props) map[string]string {
 		"marginDesktop": p.Box.Margin.Desktop,
 		"marginTablet":  p.Box.Margin.Tablet,
 		"marginMobile":  p.Box.Margin.Mobile,
-		"minHeight":     p.Box.MinHeight,
-		"maxHeight":     p.Box.MaxHeight,
-		"maxWidth":      p.Box.MaxWidth,
-		"hasWidth":      core.BoolVar(p.Box.Width != ""),
-		"width":         p.Box.Width,
-		"center":        core.BoolVar(p.Box.Center && p.Box.MaxWidth != ""),
-		"overflow":      p.Box.Overflow,
+
+		"minHeightDesktop": p.Box.MinHeight.Desktop,
+		"minHeightTablet":  p.Box.MinHeight.Tablet,
+		"minHeightMobile":  p.Box.MinHeight.Mobile,
+		"maxHeightDesktop": p.Box.MaxHeight.Desktop,
+		"maxHeightTablet":  p.Box.MaxHeight.Tablet,
+		"maxHeightMobile":  p.Box.MaxHeight.Mobile,
+		"maxWidthDesktop":  p.Box.MaxWidth.Desktop,
+		"maxWidthTablet":   p.Box.MaxWidth.Tablet,
+		"maxWidthMobile":   p.Box.MaxWidth.Mobile,
+		"hasWidthDesktop":  core.BoolVar(p.Box.Width.Desktop != ""),
+		"hasWidthTablet":   core.BoolVar(p.Box.Width.Tablet != ""),
+		"hasWidthMobile":   core.BoolVar(p.Box.Width.Mobile != ""),
+		"widthDesktop":     p.Box.Width.Desktop,
+		"widthTablet":      p.Box.Width.Tablet,
+		"widthMobile":      p.Box.Width.Mobile,
+		"center":           core.BoolVar(p.Box.Center && p.Box.MaxWidth.Desktop != ""),
+		"overflow":         p.Box.Overflow,
 
 		"bgColor":          p.Visual.BgColor,
 		"hasGradient":      "",
@@ -397,21 +453,19 @@ func cssVarsHead(p *Props) map[string]string {
 	}
 
 	if f := p.Layout.Flex; f != nil {
-		vars["flexDirection"] = f.Direction
-		vars["flexJustify"] = justifyMap[f.Justify]
-		vars["flexAlign"] = alignMap[f.Align]
-		if f.Wrap {
-			vars["flexWrap"] = "wrap"
-		}
-		vars["flexGap"] = f.Gap
+		setResp(vars, "flexDirection", f.Direction)
+		setRespMapped(vars, "flexJustify", f.Justify, justifyMap)
+		setRespMapped(vars, "flexAlign", f.Align, alignMap)
+		setRespWrap(vars, f.Wrap)
+		setResp(vars, "flexGap", f.Gap)
 	}
 
 	if g := p.Layout.Grid; g != nil {
 		vars["gridColsDesktop"] = repeatCount(g.Columns.Desktop)
 		vars["gridColsTablet"] = repeatCount(g.Columns.Tablet)
 		vars["gridColsMobile"] = repeatCount(g.Columns.Mobile)
-		vars["gridColumnGap"] = g.ColumnGap
-		vars["gridRowGap"] = g.RowGap
+		setResp(vars, "gridColumnGap", g.ColumnGap)
+		setResp(vars, "gridRowGap", g.RowGap)
 	}
 
 	hasGradient := p.Visual.BgGradient != ""
@@ -542,6 +596,10 @@ func cssVarsTail(p *Props) map[string]string {
 	if p.StyleEx.ShapeDividerPosition == "top" {
 		shapePos = "top"
 	}
+	zIndex := ""
+	if p.Position.ZIndex != 0 {
+		zIndex = strconv.Itoa(p.Position.ZIndex)
+	}
 	return map[string]string{
 		"posRelative":          core.BoolVar(p.Position.Type == "relative"),
 		"posAbsolute":          core.BoolVar(p.Position.Type == "absolute"),
@@ -552,6 +610,7 @@ func cssVarsTail(p *Props) map[string]string {
 		"posRight":             p.Position.Right,
 		"posBottom":            p.Position.Bottom,
 		"posLeft":              p.Position.Left,
+		"zIndex":               zIndex,
 		"drawerLeft":           core.BoolVar(p.Position.DrawerSide == "left"),
 		"drawerRight":          core.BoolVar(p.Position.DrawerSide == "right"),
 		"drawerBottom":         core.BoolVar(p.Position.DrawerSide == "bottom"),
@@ -570,11 +629,65 @@ func cssVarsTail(p *Props) map[string]string {
 	}
 }
 
+// validateResponsive 逐端跑一次校验；空值视为「未设置」跳过。
+func validateResponsive(r Responsive, check func(string) error) error {
+	for _, item := range []struct{ bp, v string }{
+		{"desktop", r.Desktop}, {"tablet", r.Tablet}, {"mobile", r.Mobile},
+	} {
+		if item.v == "" {
+			continue
+		}
+		if err := check(item.v); err != nil {
+			return fmt.Errorf("%s 端: %w", item.bp, err)
+		}
+	}
+	return nil
+}
+
+// validateResponsiveCSS 校验三端都是安全 CSS 值。
+func validateResponsiveCSS(r Responsive, name string) error {
+	return validateResponsive(r, func(v string) error {
+		if !IsSafeCSSValue(v) {
+			return fmt.Errorf("无效的%s: %q", name, v)
+		}
+		return nil
+	})
+}
+
 func repeatCount(n int) string {
 	if n <= 0 {
 		return ""
 	}
 	return strconv.Itoa(n)
+}
+
+// setResp 把三端值写进对应变量（<name>Desktop / Tablet / Mobile）。
+func setResp(vars map[string]string, name string, r Responsive) {
+	vars[name+"Desktop"] = r.Desktop
+	vars[name+"Tablet"] = r.Tablet
+	vars[name+"Mobile"] = r.Mobile
+}
+
+// setRespMapped 与 setResp 相同，但值先过一张枚举映射表（未知值归空）。
+func setRespMapped(vars map[string]string, name string, r Responsive, m map[string]string) {
+	vars[name+"Desktop"] = m[r.Desktop]
+	vars[name+"Tablet"] = m[r.Tablet]
+	vars[name+"Mobile"] = m[r.Mobile]
+}
+
+// setRespWrap 把三端换行值拆成两个布尔变量：模板据此分别输出 wrap / nowrap，
+// 空值两端都不输出（继承外层）。
+func setRespWrap(vars map[string]string, r Responsive) {
+	for _, d := range []struct{ key, val string }{
+		{"Desktop", r.Desktop}, {"Tablet", r.Tablet}, {"Mobile", r.Mobile},
+	} {
+		switch d.val {
+		case "wrap":
+			vars["wrap"+d.key] = core.BoolVar(true)
+		case "nowrap":
+			vars["nowrap"+d.key] = core.BoolVar(true)
+		}
+	}
 }
 
 func slideInterval(raw string) int {
@@ -615,6 +728,9 @@ func bgSizeValue(p *Props) string {
 }
 
 func shapeColor(p *Props) string {
+	if p.StyleEx.ShapeColor != "" {
+		return p.StyleEx.ShapeColor
+	}
 	if p.Visual.BgColor != "" {
 		return p.Visual.BgColor
 	}
@@ -632,21 +748,40 @@ func validateProps(p *Props) (err error) {
 			return errors.New("flex 引擎必须提供 flex 参数")
 		}
 		f := p.Layout.Flex
-		if f.Direction != "" && !allowedFlexDirection[f.Direction] {
-			return fmt.Errorf("无效的主轴方向: %q", f.Direction)
-		}
-		if f.Justify != "" {
-			if _, ok := justifyMap[f.Justify]; !ok {
-				return fmt.Errorf("无效的主轴对齐: %q", f.Justify)
+		if err = validateResponsive(f.Direction, func(v string) error {
+			if !allowedFlexDirection[v] {
+				return fmt.Errorf("无效的主轴方向: %q", v)
 			}
+			return nil
+		}); err != nil {
+			return err
 		}
-		if f.Align != "" {
-			if _, ok := alignMap[f.Align]; !ok {
-				return fmt.Errorf("无效的交叉轴对齐: %q", f.Align)
+		if err = validateResponsive(f.Justify, func(v string) error {
+			if _, ok := justifyMap[v]; !ok {
+				return fmt.Errorf("无效的主轴对齐: %q", v)
 			}
+			return nil
+		}); err != nil {
+			return err
 		}
-		if f.Gap != "" && !IsSafeCSSValue(f.Gap) {
-			return fmt.Errorf("无效的子元素间距: %q", f.Gap)
+		if err = validateResponsive(f.Align, func(v string) error {
+			if _, ok := alignMap[v]; !ok {
+				return fmt.Errorf("无效的交叉轴对齐: %q", v)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if err = validateResponsive(f.Wrap, func(v string) error {
+			if v != "wrap" && v != "nowrap" {
+				return fmt.Errorf("无效的换行方式: %q（仅 wrap/nowrap）", v)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if err = validateResponsiveCSS(f.Gap, "子元素间距"); err != nil {
+			return err
 		}
 	case EngineGrid:
 		if p.Layout.Grid == nil {
@@ -661,11 +796,11 @@ func validateProps(p *Props) (err error) {
 				return fmt.Errorf("%s 端栅格列数必须在 1~12 之间: %d", bp, n)
 			}
 		}
-		if g.ColumnGap != "" && !IsSafeCSSValue(g.ColumnGap) {
-			return fmt.Errorf("无效的列间距: %q", g.ColumnGap)
+		if err = validateResponsiveCSS(g.ColumnGap, "列间距"); err != nil {
+			return err
 		}
-		if g.RowGap != "" && !IsSafeCSSValue(g.RowGap) {
-			return fmt.Errorf("无效的行间距: %q", g.RowGap)
+		if err = validateResponsiveCSS(g.RowGap, "行间距"); err != nil {
+			return err
 		}
 	default:
 		return fmt.Errorf("无效的排版引擎: %q", p.Layout.Engine)
@@ -678,11 +813,22 @@ func validateProps(p *Props) (err error) {
 		"desktop 外边距": p.Box.Margin.Desktop,
 		"tablet 外边距":  p.Box.Margin.Tablet,
 		"mobile 外边距":  p.Box.Margin.Mobile,
-		"最小高度":        p.Box.MinHeight,
-		"最大高度":        p.Box.MaxHeight,
 	} {
 		if v != "" && !IsSafeCSSValue(v) {
 			return fmt.Errorf("无效的%s: %q", name, v)
+		}
+	}
+	for _, item := range []struct {
+		name string
+		r    Responsive
+	}{
+		{"最小高度", p.Box.MinHeight},
+		{"最大高度", p.Box.MaxHeight},
+		{"最大宽度", p.Box.MaxWidth},
+		{"宽度", p.Box.Width},
+	} {
+		if err = validateResponsiveCSS(item.r, item.name); err != nil {
+			return err
 		}
 	}
 	if p.Box.Overflow != "" && !allowedOverflow[p.Box.Overflow] {
@@ -774,6 +920,12 @@ func validateProps(p *Props) (err error) {
 	}
 	if p.StyleEx.ShapeDividerPosition != "" && p.StyleEx.ShapeDividerPosition != "top" && p.StyleEx.ShapeDividerPosition != "bottom" {
 		return fmt.Errorf("形状分隔线位置仅支持 top/bottom: %q", p.StyleEx.ShapeDividerPosition)
+	}
+	if p.StyleEx.ShapeColor != "" && !IsSafeCSSValue(p.StyleEx.ShapeColor) {
+		return fmt.Errorf("无效的分隔线颜色: %q", p.StyleEx.ShapeColor)
+	}
+	if p.Position.ZIndex < -100 || p.Position.ZIndex > 100 {
+		return fmt.Errorf("层级值必须在 -100~100 之间: %d", p.Position.ZIndex)
 	}
 	if p.StyleEx.Order < -1 || p.StyleEx.Order > 99 {
 		if v := p.StyleEx.Reveal; v != "" && v != "on" && v != "off" {

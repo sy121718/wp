@@ -2,7 +2,7 @@
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
-import { fillInspectorSlots, inlineSlots, renderInspectorExtras, sectionFor } from './controls/misc.js';
+import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from './controls/misc.js';
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
 import type { InspectorContext } from '../actions.js';
@@ -210,7 +210,8 @@ export const inspectorMethods = {
                     var linked = self.applyLinkedFields('props.' + path);
                     self.renderTree(); self.refreshCanvas(); self.renderUI();
                     // 联动改写了其它字段：值输入框与提示必须重渲染才能看到新值。
-                    if (linked || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
+                    // 形状分隔线决定「位置/颜色」两个字段是否出现，切换后必须重建面板。
+                    if (linked || path === 'styleEx.shapeDivider' || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
                 }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
                 panel.onchange = function (e) {
@@ -368,17 +369,22 @@ export const inspectorMethods = {
                 self.fetchInspectorPanel(node, panel, function () {
                     self.arrangeInspector(ctx);
                     fillInspectorSlots(ctx);
-                    // 最小/最大高度并到一行（WP 式紧凑布局）。
-                    inlineSlots(ctx, 'box.minHeight', 'box.maxHeight');
                     // 原生字段与复杂字段使用同一个公共下拉。
                     upgradeNativeSelects(ctx);
                     renderInspectorExtras(ctx);
                     renderHeadingLink(ctx as unknown as InspectorContext);
                     renderActionTargets(ctx as unknown as InspectorContext, meta);
+                    // 剪掉空分组后再判「只剩一个分组」：顺序不能反，否则会先静默化再删掉。
+                    pruneInspectorSections(panel!);
+                    flattenSoleSection(panel!);
                     // 闭包里沿用 ctx.panel：与闭包外收窄过的 panel 是同一个元素。
                     ctx.panel.querySelectorAll<HTMLElement>('.wb-field').forEach(function (field, index) {
                         var label = field.querySelector('label');
-                        var input = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input:not([type=hidden]), textarea, select');
+                        // 单位下拉与滑块是尺寸控件的辅助件：标签应指向可输入的数值框，
+                        // 否则 aria-label 会把「宽度」盖到「单位」上。
+                        var input = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+                            'input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select)',
+                        );
                         if (!label || !input || input.type === 'checkbox') return;
                         var path = input.dataset.wbPath || field.dataset.wbSlot || '';
                         if ((label.textContent || '').trim() === path) label.textContent = controlLabel(path);

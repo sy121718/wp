@@ -63,7 +63,7 @@ type Props struct {
 
 	Align Align `json:"align,omitempty" ct:"rtext,sec=layout,label=对齐"`
 
-	Width Responsive `json:"width,omitempty" ct:"rtext,sec=layout,label=宽度"`
+	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
 
 	HighlightColor   string `json:"highlightColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮背景色"`
 	HighlightPadding string `json:"highlightPadding,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮内边距"`

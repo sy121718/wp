@@ -36,6 +36,7 @@ const (
 	ControlCorners   ControlKind = "corners"
 	ControlClasses   ControlKind = "classes"
 	ControlRText     ControlKind = "rtext"
+	ControlRSize     ControlKind = "rsize"
 	ControlNumber    ControlKind = "number"
 	ControlCSSDecls  ControlKind = "cssdecls"
 

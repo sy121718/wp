@@ -23,7 +23,6 @@ a[href]:focus-visible,
 [tabindex]:focus-visible,
 [contenteditable]:focus-visible,
 .wb-node:focus-visible,
-.wb-subtab:focus-visible,
 .wb-palette-item:focus-visible,
 .wb-color-swatch:focus-visible,
 .wb-node-action:focus-visible,
@@ -55,13 +54,6 @@ a[href]:focus-visible,
     outline-offset: 2px;
 }
 
-/* 1.3 折叠区块头部与子标签是 button，浏览器默认焦点环在深色底上不可读，
-   这里统一成主色环；不改变 is-open / is-active 的底色反馈。 */
-.wb-subtab:focus-visible {
-    outline: 2px solid var(--sky-c-primary, #3d444f);
-    outline-offset: 2px;
-}
-
 /* 1.4 兜底：不支持 :focus-visible 的旧引擎回退到 :focus（仅键盘可达元素受影响）。 */
 @supports not selector(:focus-visible) {
     button:focus,
@@ -71,7 +63,6 @@ a[href]:focus-visible,
     a[href]:focus,
     [tabindex]:focus,
     .wb-node:focus,
-    .wb-subtab:focus,
     .wb-palette-item:focus,
     .wb-color-swatch:focus,
     .wb-node-action:focus,
@@ -136,7 +127,6 @@ a[href]:focus-visible,
        确保 :focus / :hover / .is-selected / .is-active 的样式差异仍然生效。 */
     .wb-node,
     .wb-node.is-selected,
-    .wb-subtab,
     .wb-palette-item,
     .wb-color-swatch,
     .wb-node-action,

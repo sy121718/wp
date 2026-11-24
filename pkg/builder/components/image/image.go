@@ -76,7 +76,7 @@ type Props struct {
 	Width          string `json:"width,omitempty" ct:"safe,maxlen=30,sec=style,label=宽度"`
 	MaxWidth       string `json:"maxWidth,omitempty" ct:"safe,maxlen=30,sec=style,label=最大宽度"`
 
-	Height Responsive `json:"height,omitempty" ct:"rtext,sec=layout,label=高度"`
+	Height Responsive `json:"height,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=高度"`
 
 	BorderRadius string `json:"borderRadius,omitempty" ct:"safe,maxlen=30,sec=style,label=圆角"`
 

@@ -1,6 +1,7 @@
 package container
 
 import (
+	json "go_wp/pkg/jsonx"
 	"strings"
 	"testing"
 
@@ -215,7 +216,7 @@ func TestContainerCSSInteractionSitsBetweenMainAndPosition(t *testing.T) {
 func TestContainerCSSGridBreakpoints(t *testing.T) {
 	p := &Props{Tag: "div"}
 	p.Layout.Engine = EngineGrid
-	p.Layout.Grid = &GridProps{Columns: ResponsiveInt{Desktop: 3, Mobile: 1}, ColumnGap: "20px"}
+	p.Layout.Grid = &GridProps{Columns: ResponsiveInt{Desktop: 3, Mobile: 1}, ColumnGap: Responsive{Desktop: "20px"}}
 	out := containerCSSFor(p)
 	if !strings.Contains(out, "grid-template-columns: repeat(3, 1fr);") {
 		t.Errorf("桌面列数缺失:\n%s", out)
@@ -248,5 +249,77 @@ func TestContainerCSSContainerQueryContext(t *testing.T) {
 	out := containerCSSFor(p)
 	if !strings.Contains(out, "container-type: inline-size;\n  container-name: sky-theme;") {
 		t.Errorf("容器查询上下文缺 type 或 name:\n%s", out)
+	}
+}
+
+func TestContainerCSSResponsiveBreakpoints(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Layout.Engine = EngineFlex
+	p.Layout.Flex = &FlexProps{
+		Direction: Responsive{Desktop: "row", Mobile: "column"},
+		Wrap:      Responsive{Desktop: "wrap", Mobile: "nowrap"},
+		Gap:       Responsive{Desktop: "16px", Mobile: "8px"},
+	}
+	p.Box.MaxWidth = Responsive{Desktop: "1200px", Tablet: "960px"}
+	p.Box.Width = Responsive{Mobile: "100%"}
+	p.Box.MinHeight = Responsive{Desktop: "200px"}
+	out := containerCSSFor(p)
+
+	for _, want := range []string{
+		"flex-direction: row;",
+		"flex-wrap: wrap;",
+		"gap: 16px;",
+		"max-width: 1200px;",
+		"min-height: 200px;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("桌面声明缺失 %q:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(out, "@media (max-width: 1024px)") || !strings.Contains(out, "max-width: 960px;") {
+		t.Errorf("平板 max-width 未进媒体查询:\n%s", out)
+	}
+	mobile := out[strings.Index(out, "@media (max-width: 767px)"):]
+	for _, want := range []string{"flex-direction: column;", "flex-wrap: nowrap;", "gap: 8px;", "width: 100%;"} {
+		if !strings.Contains(mobile, want) {
+			t.Errorf("手机端声明缺失 %q:\n%s", want, mobile)
+		}
+	}
+	// 未设置的端不产出声明（空值不得写成空规则）。
+	if strings.Contains(out, "flex-wrap: ;") || strings.Contains(out, "max-width: ;") {
+		t.Errorf("空值不该产出空声明:\n%s", out)
+	}
+}
+
+func TestContainerCSSZIndexAndShapeColor(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Position.ZIndex = 5
+	p.StyleEx.ShapeDivider = "wave"
+	p.StyleEx.ShapeColor = "#abcdef"
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "z-index: 5;") {
+		t.Errorf("z-index 未输出:\n%s", out)
+	}
+	if !strings.Contains(out, "color: #abcdef;") {
+		t.Errorf("分隔线颜色应优先于背景色:\n%s", out)
+	}
+
+	p2 := &Props{Tag: "div"}
+	if out := containerCSSFor(p2); strings.Contains(out, "z-index") {
+		t.Errorf("未设置层级时不该产出 z-index:\n%s", out)
+	}
+}
+
+func TestContainerResponsiveLegacyShapes(t *testing.T) {
+	// 旧文档用字符串 / 布尔表达 flex 参数，反序列化时归一到 desktop。
+	var p Props
+	if err := json.Unmarshal([]byte(`{"tag":"div","layout":{"engine":"flex","flex":{"direction":"row","wrap":true,"gap":"12px"}}}`), &p); err != nil {
+		t.Fatalf("旧形状反序列化失败: %v", err)
+	}
+	if p.Layout.Flex.Direction.Desktop != "row" || p.Layout.Flex.Gap.Desktop != "12px" || p.Layout.Flex.Wrap.Desktop != "wrap" {
+		t.Errorf("旧形状未归一到 desktop: %+v", p.Layout.Flex)
+	}
+	if err := validateProps(&p); err != nil {
+		t.Errorf("归一后应通过校验: %v", err)
 	}
 }

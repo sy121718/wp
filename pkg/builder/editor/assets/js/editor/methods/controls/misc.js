@@ -1,9 +1,10 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras } from "../../core.js";
-import { get, commit, heading, field, checkbox, segmentedField } from "./base.js";
+import { get, set, commit, heading, field, checkbox, segmentedField } from "./base.js";
 import { colorControl } from "./color.js";
 import { cornersControl } from "./corners.js";
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from "./spacing.js";
+import { responsiveSizeControl, responsiveNumberField, responsiveSegmentField } from "./responsive.js";
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from "./media.js";
 import { richTextField, typographyPanel, classesControl } from "./text.js";
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from "./repeater.js";
@@ -37,6 +38,7 @@ function schemaField(ctx, ctl) {
     return;
   }
   if (/(^|\.)radius(TR|BR|BL)$/.test(ctl.key) || /(^|\.)radius\.(topRight|bottomRight|bottomLeft)$/.test(ctl.key)) return;
+  if ((ctl.key === "styleEx.shapeDividerPosition" || ctl.key === "styleEx.shapeColor") && !get(ctx, "props.styleEx.shapeDivider")) return;
   if ((ctx.node.type === "core.button" || ctx.node.type === "core.container") && /^advanced\.(border\.|radius\.|shadow$)/.test(ctl.key)) return;
   var label = ctl.label || controlLabel(ctl.key);
   var path = "props." + ctl.key;
@@ -78,6 +80,10 @@ function schemaField(ctx, ctl) {
   }
   if (ctl.kind === "rtext") {
     rtextControl(ctx, label, path, ctl);
+    return;
+  }
+  if (ctl.kind === "rsize") {
+    responsiveSizeControl(ctx, label, path, ctl);
     return;
   }
   if (ctl.kind === "mediaList") {
@@ -280,25 +286,45 @@ function isPlainTextMode(ctx) {
 function modeAfter(ctx) {
   ctx.self.syncInspector();
 }
+function ensureLayoutDefaults(ctx, engine) {
+  if (engine === "grid") {
+    var grid = get(ctx, "props.layout.grid");
+    if (!grid || typeof grid !== "object") {
+      grid = {};
+      set(ctx, "props.layout.grid", grid);
+    }
+    var cols = grid.columns;
+    if (!cols || !cols.desktop) set(ctx, "props.layout.grid.columns", { desktop: 2 });
+    if (!grid.columnGap) set(ctx, "props.layout.grid.columnGap", { desktop: "20px" });
+    if (!grid.rowGap) set(ctx, "props.layout.grid.rowGap", { desktop: "20px" });
+    return;
+  }
+  var flex = get(ctx, "props.layout.flex");
+  if (!flex || typeof flex !== "object") {
+    flex = {};
+    set(ctx, "props.layout.flex", flex);
+  }
+  if (!flex.direction) set(ctx, "props.layout.flex.direction", { desktop: "column" });
+  if (!flex.gap) set(ctx, "props.layout.flex.gap", { desktop: "16px" });
+}
 function containerLayout(ctx) {
   field(ctx, "语义标签", "props.tag", "segment", [["div", "容器"], ["section", "区块"], ["article", "文章"], ["header", "页头"], ["footer", "页脚"], ["main", "主体"]]);
-  field(ctx, "排版方式", "props.layout.engine", "segment", [["flex", "Flex"], ["grid", "Grid"]], function() {
-    ctx.self.syncInspector();
+  field(ctx, "排版方式", "props.layout.engine", "segment", [["flex", "Flex"], ["grid", "Grid"]], function(c, value) {
+    ensureLayoutDefaults(c, String(value || ""));
+    c.self.syncInspector();
   });
   if (get(ctx, "props.layout.engine") === "grid") {
     heading(ctx, "网格布局");
-    [["desktop", "桌面列数"], ["tablet", "平板列数"], ["mobile", "手机列数"]].forEach(function(device) {
-      field(ctx, device[1], "props.layout.grid.columns." + device[0], "select", [[1, "1 列"], [2, "2 列"], [3, "3 列"], [4, "4 列"], [6, "6 列"]], null, { number: true });
-    });
-    unitInput(ctx, "列间距", "props.layout.grid.columnGap", void 0);
-    unitInput(ctx, "行间距", "props.layout.grid.rowGap", void 0);
+    responsiveNumberField(ctx, "列数", "props.layout.grid.columns", { min: 1, max: 12, step: 1 });
+    responsiveSizeControl(ctx, "列间距", "props.layout.grid.columnGap", { key: "columnGap", kind: "rsize" });
+    responsiveSizeControl(ctx, "行间距", "props.layout.grid.rowGap", { key: "rowGap", kind: "rsize" });
   } else {
     heading(ctx, "Flex 布局");
-    field(ctx, "排列方向", "props.layout.flex.direction", "segment", [["column", "纵向"], ["row", "横向"]]);
-    field(ctx, "主轴分布", "props.layout.flex.justify", "segment", [["flex-start", "起始"], ["center", "居中"], ["flex-end", "末端"], ["space-between", "两端"], ["space-around", "环绕"], ["space-evenly", "均分"]]);
-    field(ctx, "交叉对齐", "props.layout.flex.align", "segment", [["stretch", "拉伸"], ["center", "居中"], ["flex-start", "起始"], ["flex-end", "末端"]]);
-    checkbox(ctx, "允许换行", "props.layout.flex.wrap");
-    unitInput(ctx, "组件间距", "props.layout.flex.gap", void 0);
+    responsiveSegmentField(ctx, "排列方向", "props.layout.flex.direction", [["column", "纵向"], ["row", "横向"]]);
+    responsiveSegmentField(ctx, "主轴分布", "props.layout.flex.justify", [["flex-start", "起始"], ["center", "居中"], ["flex-end", "末端"], ["space-between", "两端"], ["space-around", "环绕"], ["space-evenly", "均分"]]);
+    responsiveSegmentField(ctx, "交叉对齐", "props.layout.flex.align", [["stretch", "拉伸"], ["center", "居中"], ["flex-start", "起始"], ["flex-end", "末端"]]);
+    responsiveSegmentField(ctx, "换行", "props.layout.flex.wrap", [["wrap", "换行"], ["nowrap", "不换行"]]);
+    responsiveSizeControl(ctx, "组件间距", "props.layout.flex.gap", { key: "gap", kind: "rsize" });
   }
 }
 function dividerInset(ctx) {
@@ -391,17 +417,6 @@ function interactionPanel(ctx) {
     ["spin", "旋转"]
   ]);
 }
-function inlineSlots(ctx, keyA, keyB) {
-  var a = ctx.panel.querySelector('[data-wb-slot="' + keyA + '"]');
-  var b = ctx.panel.querySelector('[data-wb-slot="' + keyB + '"]');
-  if (!a || !b || a.parentNode !== b.parentNode) return;
-  var row = document.createElement("div");
-  row.className = "wb-inline-row";
-  var parent = a.parentNode;
-  parent.insertBefore(row, a);
-  row.appendChild(a);
-  row.appendChild(b);
-}
 function fillInspectorSlots(ctx) {
   var slots = ctx.panel.querySelectorAll("[data-wb-slot]");
   if (!slots.length) return;
@@ -443,6 +458,8 @@ function fillInspectorSlots(ctx) {
         boxSpacingControl(ctx, label, path, ctl);
       } else if (ctl.kind === "rtext") {
         rtextControl(ctx, label, path, ctl);
+      } else if (ctl.kind === "rsize") {
+        responsiveSizeControl(ctx, label, path, ctl);
       } else if (ctl.kind === "richtext") {
         if (isPlainTextMode(ctx)) {
           field(ctx, label, path, "textarea");
@@ -490,6 +507,29 @@ function into(ctx, target, fn) {
   } finally {
     ctx.panel = prev;
   }
+}
+function pruneInspectorSections(panel) {
+  panel.querySelectorAll("[data-wb-section]").forEach(function(section) {
+    var hasContent = false;
+    Array.prototype.forEach.call(section.children, function(child) {
+      if (child.tagName !== "SUMMARY") hasContent = true;
+    });
+    if (!hasContent) section.remove();
+  });
+}
+function flattenSoleSection(panel) {
+  var sections = panel.querySelectorAll("[data-wb-section]");
+  sections.forEach(function(section) {
+    section.classList.remove("is-static");
+    var head = section.querySelector("summary");
+    if (head) head.removeAttribute("tabindex");
+  });
+  if (sections.length !== 1) return;
+  var sole = sections[0];
+  sole.classList.add("is-static");
+  sole.open = true;
+  var summary = sole.querySelector("summary");
+  if (summary) summary.tabIndex = -1;
 }
 function renderInspectorExtras(ctx) {
   if (ctx.self.tab === "style") {
@@ -575,11 +615,12 @@ export {
   dividerInset,
   dividerInsetStyle,
   fillInspectorSlots,
-  inlineSlots,
+  flattenSoleSection,
   interactionPanel,
   into,
   isPlainTextMode,
   modeAfter,
+  pruneInspectorSections,
   renderInspectorExtras,
   schemaField,
   sectionFor,
