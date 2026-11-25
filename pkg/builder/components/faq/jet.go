@@ -36,3 +36,7 @@ func BuildView(p *Props) View {
 	}
 	return view
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "faq", CompileCSS, BuildView)
+}

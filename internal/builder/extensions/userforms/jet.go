@@ -1,6 +1,11 @@
 package userforms
 
-import "go_wp/pkg/builder/core"
+import (
+	"fmt"
+	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+	"strings"
+)
 
 type ModeTitle struct {
 	Mode  string
@@ -58,4 +63,32 @@ func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {
 	}
 	v.AuthenticatedAction, v.HasAuthenticatedAction = action, true
 	return nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
+	if err := view.ResolveActions(node, ctx); err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+	return &core.NodeView{
+		Type:     Type,
+		Template: "user_forms_widget",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
 }

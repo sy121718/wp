@@ -66,7 +66,7 @@ function env({preview=false, state='default', base=true} = {}) {
     const window = {document, location:{...new URL(document.baseURI), href:document.baseURI, origin:new URL(document.baseURI).origin, search:'', assign:url=>nav.push(url)},
         WPSitePreview:{active:preview, state},
     };
-    const data = {session:{authenticated:false}, account:{nickname:'初值', displayName:'账号姓名', profileLocale:'en', registeredAt:0}, sessions:[]};
+    const data = {session:{authenticated:false}, account:{username:'visitor',nickname:'初值', displayName:'账号姓名', profileLocale:'en', registeredAt:0}, sessions:[]};
     let token = 'fixture-initial', hooks;
     const reply = (value, status=200, csrf=token) => ({ok:status===200, status, headers:new Headers(csrf ? {'X-CSRF-Token':csrf} : {}), json:async()=>({code:status===200?0:status,data:value,message:'未完成'})});
     window.fetch = (url, options) => {
@@ -168,7 +168,7 @@ test('资料读取前不可写，切换与轮询保留脏字段；写失败只�
     const c=e.start(f); edit(f,'nickname','发出后又编辑'); e.finish(c); await tick();
     assert.equal(field(f,'nickname').value,'发出后又编辑'); assert.ok(f.hasAttribute('data-user-dirty')); assert.equal(f.status.children.length,0);
     const stale=e.hold('account'); a.click('profile'); await tick();
-    e.data.account.nickname='已保存'; e.finish(e.start(f)); stale(e.reply({nickname:'写入前'})); await tick(); assert.equal(field(f,'nickname').value,'已保存');
+    e.data.account.nickname='已保存'; e.finish(e.start(f)); stale(e.reply({username:'visitor',nickname:'写入前'})); await tick(); assert.equal(field(f,'nickname').value,'已保存');
 });
 
 test('登录只认本表单的成功回执；可信会话确认前不读取私有内容或执行作者导航',async()=>{
@@ -221,9 +221,9 @@ test('退出即清除所有组件的旧主体；在途会话轮询和资料不�
     // 旧资料尚未返回，新主体也能先完成会话确认；旧资料不能出现在新主体的视图。
     e.data.session.authenticated=true; e.finish(e.start(a.forms.login),{rotate:true}); await tick();
     assert.equal(active(a),'account'); assert.equal(a.fact.textContent,''); assert.equal(active(b),'login');
-    const fresh=e.hold('account'); account(e.reply({nickname:'旧资料',displayName:'旧主体'})); await tick();
+    const fresh=e.hold('account'); account(e.reply({username:'visitor',nickname:'旧资料',displayName:'旧主体'})); await tick();
     assert.equal(a.fact.textContent,''); assert.equal(b.fact.textContent,''); assert.ok(a.forms.profile.fields.disabled);
-    fresh(e.reply({nickname:'新资料',displayName:'新主体'})); await tick(); assert.equal(a.fact.textContent,'新主体'); assert.equal(b.fact.textContent,'');
+    fresh(e.reply({username:'visitor',nickname:'新资料',displayName:'新主体'})); await tick(); assert.equal(a.fact.textContent,'新主体'); assert.equal(b.fact.textContent,'');
 });
 
 test('注册用 Jet 入队事实分流、校验码和重发局限本实例，不覆盖其他表单密码',async()=>{

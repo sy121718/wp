@@ -1,80 +1,11 @@
 /* 订单服务提供事实；此脚本只回填静态外壳和管理本实例的阅读/申请步骤。 */
 
-/** 订单列表项。 */
-interface SiteOrderItem {
-    id: number | string;
-    orderNo?: string;
-    status?: string;
-    currency?: string;
-    createTime?: number;
-    total?: number;
-    productName?: string;
-    variantLabel?: string;
-    sku?: string;
-    quantity?: number;
-    lineTotal?: number;
-    [key: string]: unknown;
-}
-
-/** 订单头（只声明本脚本读取/透传的字段，其余按原样搬运）。 */
-interface SiteOrderHead {
-    id: number | string;
-    orderNo?: string;
-    status?: string;
-    currency?: string;
-    createTime?: number;
-    shipName?: string;
-    shipPhone?: string;
-    shipCountry?: string;
-    shipProvince?: string;
-    shipCity?: string;
-    shipDistrict?: string;
-    shipAddress?: string;
-    shipZip?: string;
-    paymentMethodTitle?: string;
-    paymentMethod?: string;
-    remark?: string;
-    [key: string]: unknown;
-}
-
-/** 订单明细。 */
-interface SiteOrderDetail {
-    head: SiteOrderHead;
-    items?: SiteOrderItem[];
-    logs?: Array<{ toStatus?: string; createTime?: number }>;
-}
-
-/** 列表视图拿到的数据。 */
-interface SiteOrderList {
-    list?: SiteOrderItem[];
-    total?: number;
-}
-
-/** 可退项。 */
-interface SiteOrderReturnableItem {
-    orderItemId: number | string;
-    returnable: number;
-}
-
-/** 可退事实。 */
-interface SiteOrderReturnable {
-    canRequest?: boolean;
-    items?: SiteOrderReturnableItem[];
-}
-
-/** 退货申请记录。 */
-interface SiteOrderReturnRecord {
-    returnNo?: string;
-    reason?: string;
-    status?: string;
-    refundAmount?: number;
-    [key: string]: unknown;
-}
-
-/** 退货记录视图。 */
-interface SiteOrderReturns {
-    list?: SiteOrderReturnRecord[];
-}
+type SiteOrderDetail = import('./browser-contracts.generated.js').VisitorOrderDetailResp;
+type SiteOrderList = import('./browser-contracts.generated.js').VisitorOrderListResp;
+type SiteOrderReturnable = import('./browser-contracts.generated.js').ReturnableResp;
+type SiteOrderReturnableItem = import('./browser-contracts.generated.js').ReturnableItem;
+type SiteOrderReturns = import('./browser-contracts.generated.js').VisitorReturnListResp;
+type SiteOrderSession = import('./browser-contracts.generated.js').SiteSessionResp;
 
 /** 订单外壳元素：承载本脚本在本实例上的阅读/申请状态。 */
 interface SiteOrdersRoot extends HTMLElement {
@@ -109,7 +40,7 @@ interface SiteOrderReadHost extends HTMLElement {
     function label(root: Element, key: string): string { return root.getAttribute('data-label-' + key.toLowerCase()) || ''; }
     function text(root: Element, selector: string, value: unknown): void { var el = root.querySelector(selector); if (el) el.textContent = value == null ? '' : String(value); }
     function money(value: unknown, currency?: string | null): string { var cents = Number(value); return (currency || '') + ' ' + (Number.isFinite(cents) ? (cents / 100).toFixed(2) : '—'); }
-    function time(value: unknown): string { var date = new Date(Number(value)); return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''; }
+    function time(value: number | null): string { if (value == null) return ''; var date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''; }
     function status(root: Element, value: string | null | undefined, isReturn?: boolean): string { var key = isReturn && (value === 'completed' || value === 'cancelled') ? 'return' + value : value; return label(root, key || '') || value || ''; }
     function formOf(root: Element): HTMLFormElement | null { return root.querySelector<HTMLFormElement>('form[data-order-return]'); }
     function canApply(root: SiteOrdersRoot): boolean | undefined { return !!root._ordersReady && !!root._ordersDetail && !!root._ordersReturnable?.canRequest; }
@@ -156,10 +87,11 @@ interface SiteOrderReadHost extends HTMLElement {
         list.replaceChildren();
         var items = data && data.list || [];
         items.forEach(function (item) {
+            if (!item) return;
             var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
             text(row, '[data-order-number]', item.orderNo); text(row, '[data-order-time]', time(item.createTime));
             text(row, '[data-order-status]', status(root, item.status)); text(row, '[data-order-total]', money(item.total, item.currency));
-            row.querySelector('[data-order-open]')!.setAttribute('data-order-id', String(item.id)); list.appendChild(row);
+            row.querySelector('[data-order-open]')!.setAttribute('data-order-id', item.id); list.appendChild(row);
         });
         var url = new URL(root.getAttribute('data-site-read') || '', document.baseURI || global.location.href), offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 10);
         root.querySelector<HTMLElement>('[data-orders-empty]')!.hidden = items.length !== 0;
@@ -173,18 +105,18 @@ interface SiteOrderReadHost extends HTMLElement {
     }
     function renderDetail(host: Element, data: SiteOrderDetail | null | undefined): void {
         const root = owner(host); if (!root || !data || !data.head) return;
-        if (!root._ordersReady || String(data.head.id) !== root._ordersSelected) return;
+        if (!root._ordersReady || data.head.id !== root._ordersSelected) return;
         root._ordersDetail = data; var head = data.head;
         if(root._ordersReturnable)root.querySelector<HTMLButtonElement>('[data-orders-apply]')!.disabled=!root._ordersReturnable.canRequest;
         text(host, '[data-detail-number]', head.orderNo); text(host, '[data-detail-time]', time(head.createTime)); text(host, '[data-detail-status]', status(root, head.status));
-        var fieldMap: Record<string, string> = {discount:'discountTotal',shipping:'shippingTotal',tax:'taxTotal'};
-        ['subtotal','discount','shipping','tax','total'].forEach(function (name) { var field = fieldMap[name] || name; text(host, '[data-detail-' + name + ']', money(head[field], head.currency)); });
+        var fields = {subtotal:'subtotal',discount:'discountTotal',shipping:'shippingTotal',tax:'taxTotal',total:'total'} as const;
+        Object.entries(fields).forEach(function ([name, field]) { text(host, '[data-detail-' + name + ']', money(head[field], head.currency)); });
         text(host, '[data-detail-address]', [head.shipName,head.shipPhone,[head.shipCountry,head.shipProvince,head.shipCity,head.shipDistrict,head.shipAddress,head.shipZip].filter(Boolean).join(' ')].filter(Boolean).join('\n'));
         text(host, '[data-detail-payment]', head.paymentMethodTitle || head.paymentMethod || '—'); text(host, '[data-detail-remark]', head.remark || '—');
         var list = host.querySelector('[data-detail-items]')!, template = host.querySelector<HTMLTemplateElement>('template[data-order-item-row]')!; list.replaceChildren();
-        (data.items || []).forEach(function (item) { var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-item-name]',item.productName); text(row,'[data-item-variant]',item.variantLabel || item.sku); text(row,'[data-item-quantity]','× ' + item.quantity); text(row,'[data-item-total]',money(item.lineTotal,head.currency)); list.appendChild(row); });
+        (data.items || []).forEach(function (item) { if (!item) return; var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-item-name]',item.productName); text(row,'[data-item-variant]',item.variantLabel || item.sku); text(row,'[data-item-quantity]','× ' + item.quantity); text(row,'[data-item-total]',money(item.lineTotal,head.currency)); list.appendChild(row); });
         var history = host.querySelector('[data-detail-history]')!, logTemplate = host.querySelector<HTMLTemplateElement>('template[data-order-log-row]')!; history.replaceChildren();
-        (data.logs || []).forEach(function (log) { var row = logTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-log-status]',status(root,log.toStatus)); text(row,'[data-log-time]',time(log.createTime)); history.appendChild(row); });
+        (data.logs || []).forEach(function (log) { if (!log) return; var row = logTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-log-status]',status(root,log.toStatus)); text(row,'[data-log-time]',time(log.createTime)); history.appendChild(row); });
         text(host,'[data-site-status]','');
         if(root._ordersReturns)renderReturns(root.querySelector('[data-order-read="returns"]')!,root._ordersReturns);
     }
@@ -201,8 +133,8 @@ interface SiteOrderReadHost extends HTMLElement {
         const root = owner(host); if (!root?._ordersReady || !root._ordersSelected) return;
         root._ordersReturns = data;
         var list = host.querySelector('[data-orders-returns]')!, template = host.querySelector<HTMLTemplateElement>('template[data-order-return-row]')!; list.replaceChildren();
-        var currency = root._ordersDetail && root._ordersDetail.head.currency;
-        (data && data.list || []).forEach(function (item) { var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-return-number]',item.returnNo); text(row,'[data-return-reason]',item.reason); text(row,'[data-return-status]',status(root,item.status,true)); text(row,'[data-return-amount]',money(item.refundAmount,currency)); list.appendChild(row); });
+        var currency = root._ordersDetail?.head?.currency;
+        (data && data.list || []).forEach(function (item) { if (!item) return; var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement; text(row,'[data-return-number]',item.returnNo); text(row,'[data-return-reason]',item.reason); text(row,'[data-return-status]',status(root,item.status,true)); text(row,'[data-return-amount]',money(item.refundAmount,currency)); list.appendChild(row); });
         text(host,'[data-site-status]','');
     }
     function resetOrder(root: SiteOrdersRoot): void {
@@ -230,8 +162,8 @@ interface SiteOrderReadHost extends HTMLElement {
         show(root,'detail',true); ['detail','returnable','returns'].forEach(function (name) { read(root,name,id); });
     }
     function prepareReturn(root: SiteOrdersRoot): boolean {
-        var data = root._ordersDetail, available = root._ordersReturnable; if (!canApply(root) || !data) return false;
-        var form = formOf(root)!, orderID = String(data.head.id);
+        var data = root._ordersDetail, available = root._ordersReturnable; if (!canApply(root) || !data?.head) return false;
+        var form = formOf(root)!, orderID = data.head.id;
         if (form.querySelector<HTMLInputElement>('[name="orderId"]')!.value === orderID && !root._ordersCompleted) { show(root,'return',true); return true; }
         form.querySelector<HTMLInputElement>('[name="orderId"]')!.value = orderID;
         form.querySelector<HTMLInputElement>('[name="requestId"]')!.value = global.WPSitePreview?.active ? '' : global.crypto.randomUUID();
@@ -239,16 +171,17 @@ interface SiteOrderReadHost extends HTMLElement {
         form.querySelector<HTMLInputElement>('[name="reason"]')!.value = '';
         var error = form.querySelector<HTMLElement>('[data-write-status]'); if (error) { error.textContent = ''; error.hidden = true; }
         var list = form.querySelector('[data-orders-return-lines]')!, template = form.querySelector<HTMLTemplateElement>('template[data-order-return-item]')!; list.replaceChildren();
-        var byID = new Map<string, SiteOrderReturnableItem>(); (available && available.items || []).forEach(function(item){byID.set(String(item.orderItemId),item);});
+        var byID = new Map<string, SiteOrderReturnableItem>(); (available && available.items || []).forEach(function(item){if (item) byID.set(item.orderItemId,item);});
         (data.items || []).forEach(function (item) {
-            var fact = byID.get(String(item.id)); if (!fact || fact.returnable <= 0) return;
+            if (!item) return;
+            var fact = byID.get(item.id); if (!fact || fact.returnable <= 0) return;
             var row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
             text(row,'[data-return-item-name]',item.productName); text(row,'[data-return-item-variant]',item.variantLabel || item.sku); text(row,'[data-return-item-max]',fact.returnable);
-            row.querySelector<HTMLInputElement>('[name="orderItemId"]')!.value = String(item.id); row.querySelector<HTMLInputElement>('[name="quantity"]')!.max = String(fact.returnable); list.appendChild(row);
+            row.querySelector<HTMLInputElement>('[name="orderItemId"]')!.value = item.id; row.querySelector<HTMLInputElement>('[name="quantity"]')!.max = String(fact.returnable); list.appendChild(row);
         });
         show(root,'return',true); return true;
     }
-    function confirmSession(root: SiteOrdersRoot, data: { authenticated?: boolean } | null | undefined): void {
+    function confirmSession(root: SiteOrdersRoot, data: SiteOrderSession | null | undefined): void {
         var token = global.WPSiteSession?.csrfToken;
         var authenticated = !!token && data?.authenticated === true;
         if (root._ordersAuthenticated === authenticated && root._ordersToken === token) return;
@@ -268,11 +201,22 @@ interface SiteOrderReadHost extends HTMLElement {
             }
         });
     }
-    siteData!.register('ordersSession', function (host, data) { confirmSession(owner(host)!, data as { authenticated?: boolean }); });
-    siteData!.register('ordersList', function (root, data) { renderList(root as SiteOrdersRoot, data as SiteOrderList); });
-    siteData!.register('orderDetail', function (root, data) { renderDetail(root, data as SiteOrderDetail); });
-    siteData!.register('orderReturnable', function (root, data) { renderReturnable(root, data as SiteOrderReturnable); });
-    siteData!.register('orderReturns', function (root, data) { renderReturns(root, data as SiteOrderReturns); });
+    siteData!.register('ordersSession', function (host, data) {
+        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean') return;
+        confirmSession(owner(host)!, {authenticated: data.authenticated});
+    });
+    siteData!.register('ordersList', function (root, data) {
+        if (data && typeof data === 'object' && 'list' in data && Array.isArray(data.list)) renderList(root as SiteOrdersRoot, data as SiteOrderList);
+    });
+    siteData!.register('orderDetail', function (root, data) {
+        if (data && typeof data === 'object' && 'head' in data) renderDetail(root, data as SiteOrderDetail);
+    });
+    siteData!.register('orderReturnable', function (root, data) {
+        renderReturnable(root, data && typeof data === 'object' && 'canRequest' in data ? data as SiteOrderReturnable : null);
+    });
+    siteData!.register('orderReturns', function (root, data) {
+        renderReturns(root, data && typeof data === 'object' && 'list' in data ? data as SiteOrderReturns : null);
+    });
     document.addEventListener('write:success', function (event) {
         const form = event.target as Element, root = owner(form);
         if (!root?._ordersReady || form !== formOf(root) || !form.querySelector('[data-order-return-receipt]')) return;
@@ -327,21 +271,24 @@ interface SiteOrderReadHost extends HTMLElement {
         show(root, detail.part, true); if (detail.part === 'list') refresh(root);
     });
     document.addEventListener('site:data',function(event){
-        var e = event as CustomEvent<{ data?: { authenticated?: boolean } }>;
+        var e = event as CustomEvent<{ data?: SiteOrderSession }>;
         if (!(event.target as Element).hasAttribute('data-user-form') || typeof e.detail?.data?.authenticated !== 'boolean' || (event.target as Element).getAttribute('data-site-read') !== '/api/site/user/session') return;
         document.querySelectorAll<SiteOrdersRoot>('[data-site-orders]').forEach(function (root) { confirmSession(root, e.detail.data); });
     });
     // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
     if (typeof siteData!.registerPreview === 'function') {
-        var sample: SiteOrderDetail = {head:{id:1001,orderNo:'PREVIEW-20261029',status:'paid',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址'},items:[{id:101,productName:'示例商品',variantLabel:'默认规格',quantity:2,lineTotal:5800}],logs:[{toStatus:'paid',createTime:1793232000000}]};
+        var head: NonNullable<SiteOrderDetail['head']> = {id:'1001',orderNo:'PREVIEW-20261029',status:'paid',fulfillmentStatus:'',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,
+            createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址',shipPhone:'',shipProvince:'',shipCity:'',shipDistrict:'',shipZip:'',shipCountry:'',paymentMethod:'',paymentMethodTitle:'',paidAt:null,completedAt:null,remark:'',cancelReason:''};
+        var sample: SiteOrderDetail = {head,items:[{id:'101',productName:'示例商品',variantLabel:'默认规格',sku:'',unitPrice:2900,quantity:2,lineTotal:5800}],logs:[{fromStatus:'',toStatus:'paid',createTime:1793232000000}]};
+        var returnable: SiteOrderReturnable = {canRequest:true,items:[{orderItemId:'101',returnable:2,quantity:2}],returnableTotal:2};
         function previewList(rawRoot: Element,state: string){
             var root = rawRoot as SiteOrdersRoot;
             root.setAttribute('data-site-read', root.getAttribute('data-orders-list-url') || '');
             if(state==='unauthenticated'){root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden=false;root.querySelectorAll<HTMLElement>('[data-orders-panel]').forEach(function(panel){panel.hidden=true;});clearStatus(root);return;}
             if(state==='service-error'||state==='forbidden'||state==='not-found'||state==='loading'){text(root,'[data-site-status]',label(root,state==='loading'?'Loading':state==='forbidden'?'Forbidden':state==='not-found'?'NotFound':'Unavailable'));return;}
-            renderList(root,{list:state==='empty'?[]:[sample.head as SiteOrderItem],total:state==='empty'?0:1});
+            renderList(root,{list:state==='empty'?[]:[head],total:state==='empty'?0:1});
             if(state==='validation-error'||state==='submitting'||state==='success'){
-                root._ordersSelected='1001';renderDetail(root.querySelector('[data-order-read="detail"]')!,sample);renderReturnable(root.querySelector('[data-order-read="returnable"]')!,{canRequest:true,items:[{orderItemId:101,returnable:2}]});prepareReturn(root);
+                root._ordersSelected='1001';renderDetail(root.querySelector('[data-order-read="detail"]')!,sample);renderReturnable(root.querySelector('[data-order-read="returnable"]')!,returnable);prepareReturn(root);
                 if (state === 'success') { root._ordersCompleted = true; text(root, '[data-orders-receipt]', label(root, 'ReturnSuccess') + ' · PREVIEW-RMA-001'); show(root, 'result', false); }
                 else{var form=formOf(root)!;text(form,'[data-write-status]',label(root,state==='submitting'?'Loading':'ReturnPlaceholder'));form.querySelector<HTMLElement>('[data-write-status]')!.hidden=false;}
             }
@@ -350,7 +297,7 @@ interface SiteOrderReadHost extends HTMLElement {
         siteData!.registerPreview('ordersSession',function(host,state){previewList(owner(host)!,state);},previewStates);
         siteData!.registerPreview('ordersList',previewList,previewStates);
         siteData!.registerPreview('orderDetail',function(host){renderDetail(host,sample);},['default']);
-        siteData!.registerPreview('orderReturnable',function(host){renderReturnable(host,{canRequest:true,items:[{orderItemId:101,returnable:2}]});},['default']);
-        siteData!.registerPreview('orderReturns',function(host){renderReturns(host,{list:[]});},['default']);
+        siteData!.registerPreview('orderReturnable',function(host){renderReturnable(host,returnable);},['default']);
+        siteData!.registerPreview('orderReturns',function(host){renderReturns(host,{list:[],total:0});},['default']);
     }
 })(window as WBUITemplatesHost);

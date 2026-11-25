@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/builder/core"
 )
 
@@ -214,11 +215,12 @@ func TestStructureSlotsCanvasFramesOnlyForEditor(t *testing.T) {
 		t.Fatalf("标记层应是开/关两版产物的唯一差异\n--- 去标记后 ---\n%s\n--- 关闭标记 ---\n%s", got, plain)
 	}
 
-	tmpl := build(StructureTemplateRef("tp-1"), true)
+	ref := layoutslot.StructureTemplateRef("tp-1")
+	tmpl := build(ref, true)
 	if !strings.Contains(tmpl, `data-sky-slot-ref-kind="template"`) {
 		t.Fatalf("结构模板绑定的 refKind 应为 template，实际:\n%s", tmpl)
 	}
-	if !strings.Contains(tmpl, `data-sky-slot-ref="`+structureTemplateRefPrefix+`tp-1"`) {
+	if !strings.Contains(tmpl, `data-sky-slot-ref="`+ref+`"`) {
 		t.Fatalf("结构模板绑定的 ref 应为虚拟引用 ID，实际:\n%s", tmpl)
 	}
 }

@@ -55,7 +55,7 @@ function recordOf(value) {
   }
   registerPayloadBuilder("workbench-settings", function(form) {
     var pwd = form instanceof HTMLFormElement ? new FormData(form).get("wb-access-password") : "";
-    return { document: docOf(), accessPassword: pwd || "" };
+    return { document: docOf(), accessPassword: typeof pwd === "string" ? pwd : "" };
   });
   registerPayloadBuilder("workbench-seo", function() {
     return { document: docOf(), url: metaOf().draftPath || "" };

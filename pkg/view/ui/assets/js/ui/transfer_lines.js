@@ -64,7 +64,7 @@
     fetch(url + sep + "warehouseId=" + encodeURIComponent(warehouseId), { credentials: "same-origin" }).then(function(r) {
       return r.json();
     }).then(function(j) {
-      var data = j && j.data || [];
+      var data = Array.isArray(j?.data) ? j.data : [];
       fillOptions(root, data);
       if (!data.length) {
         var empty = root.querySelector("[data-transfer-lines-empty]");

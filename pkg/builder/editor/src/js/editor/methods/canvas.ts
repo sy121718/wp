@@ -10,18 +10,7 @@ import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf
 import type { PaletteItem } from '../catalog.js';
 import type { LibraryCategory } from '../experience.js';
 import type { EditorInstance, DropPlacement } from '../instance.js';
-import type { BlockSummary, BusinessPreset, ComponentNode, Control } from '../contracts.js';
-
-/** 预设（起始模板 / 业务预设）：画布侧只读这些字段。 */
-interface CanvasPreset {
-    id?: string;
-    label?: string;
-    category?: string;
-    presetKey?: string;
-    presetVersion?: number;
-    thumbnail?: string;
-    document?: ComponentNode[];
-}
+import type { BlockSummary, BusinessPreset, ComponentNode, EditorPreset } from '../contracts.js';
 
 /** 可插入条目：组件库条目与全局引用条目共用。 */
 interface CanvasInsertItem {
@@ -58,13 +47,6 @@ interface CanvasStyleClipboard {
     props: Record<string, unknown>;
 }
 
-/** 站点结构绑定：slotRoleOf 读取的文档设置字段。 */
-interface StructureBinding {
-    slots?: Record<string, string>;
-    headerBlockId?: string;
-    footerBlockId?: string;
-}
-
 /** 画布 iframe 文档：一次性拖放绑定的标记挂在文档对象上。 */
 type CanvasFrameDocument = Document & { __wbDropBound?: boolean };
 
@@ -77,12 +59,6 @@ interface CanvasHost {
     cloneBlock(block: BlockSummary): unknown;
 }
 
-/** 节点动作的运行态形状：动作表里可能带 instance 定位。 */
-interface InstanceAction {
-    kind: string;
-    nodeId?: string;
-}
-
 /**
  * 本模块对实例方法的宽实现：实例接口里的签名更窄（剪贴板形状、位置返回值等），
  * 这里按运行态声明，构造成员后再与实例接口对上。必须列全本模块的每个方法。
@@ -90,9 +66,9 @@ interface InstanceAction {
 interface CanvasOverrides {
     textFieldOf(type: string): string | null;
     handleCanvasCtx(id: string, op: string, value: string): void;
-    presetList(): CanvasPreset[];
-    presetIdentity(preset: CanvasPreset): string;
-    openBusinessPreset(preset: CanvasPreset): void;
+    presetList(): EditorPreset[];
+    presetIdentity(preset: EditorPreset): string;
+    openBusinessPreset(preset: BusinessPreset): void;
     cloneBlock(block: BlockSummary): Promise<unknown>;
     renderPalette(): void;
     renderPaletteComponents(): void;
@@ -103,7 +79,7 @@ interface CanvasOverrides {
     resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined;
     makeIdAllocator(): (base: string) => string;
     insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void;
-    insertPreset(preset: CanvasPreset): void;
+    insertPreset(preset: EditorPreset): void;
     refreshCanvas(): void;
     flushCanvas(): void;
     submitCanvas(): void;
@@ -139,12 +115,6 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
     styleClipboard: CanvasStyleClipboard | null;
     _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
 };
-
-/**
- * 预设身份：运行期由应用脚本提供同名全局函数；这里只做类型声明，
- * `declare` 不产生运行时代码，调用点取值路径与改造前一致。
- */
-declare const presetIdentity: (preset: CanvasPreset) => string;
 
 /** 宿主端的松散字段按本模块端口收窄（运行期即同一对象）。 */
 function canvasHost(): CanvasHost {
@@ -203,10 +173,12 @@ export const canvasMethods = {
                         break;
                 }
             },
-            // presetList/presetIdentity/insertPreset 走宿主：预设内容属于应用（业务预设、起始模板）。
-            presetList(): CanvasPreset[] { return (starterPresets as CanvasPreset[]).concat(canvasHost().presets ? (canvasHost().presets!() || []) : []); },
-            presetIdentity(preset: CanvasPreset): string { return presetIdentity(preset); },
-            openBusinessPreset(preset: CanvasPreset): void { canvasHost().openBusinessPreset(this as unknown as EditorInstance, preset as BusinessPreset); },
+            // 起始模板直接插入 AST，业务预设由宿主按来源创建或引用。
+            presetList(): EditorPreset[] { return [...starterPresets, ...(canvasHost().presets?.() || [])]; },
+            presetIdentity(preset: EditorPreset): string {
+                return 'presetKey' in preset ? 'business:' + preset.presetKey + '@' + preset.presetVersion : (preset.id || '');
+            },
+            openBusinessPreset(preset: BusinessPreset): void { canvasHost().openBusinessPreset(this as unknown as EditorInstance, preset); },
             cloneBlock(block: BlockSummary): Promise<unknown> { return Promise.resolve(canvasHost().cloneBlock(block)); },
             renderPalette(): void {
                 this.renderPaletteComponents();
@@ -323,18 +295,20 @@ export const canvasMethods = {
                     return host;
                 }
                 // 区块预设项：整段 AST 片段（对比 makeItem 的单组件 type+props）。
-                function makePresetItem(p: CanvasPreset): HTMLElement {
+                function makePresetItem(p: EditorPreset): HTMLElement {
                     var button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'wb-palette-item wb-preset-item';
                     // 业务预设需要宿主创建/选择后插入；普通预设直接拖放。
-                    button.draggable = !p.presetKey;
+                    const business = 'presetKey' in p;
+                    button.draggable = !business;
+                    var label = p.label || (!business && p.id) || '';
                     // 有缩略图显示图，无则仅文字（label 恒显示）。
-                    if (p.thumbnail) {
+                    if (!business && p.thumbnail) {
                         var img = document.createElement('img');
                         img.className = 'wb-preset-thumb';
                         img.src = p.thumbnail;
-                        img.alt = p.label || (p.id as string);
+                        img.alt = label;
                         // 内联尺寸约束（不改 CSS 文件）：缩略图固定高度封面，文字紧随其后。
                         img.style.cssText = 'width:100%;height:52px;object-fit:cover;border-radius:4px;margin-bottom:6px;display:block;background:#f1f5f9;';
                         // 缩略图路径失效（如包内相对路径无静态服务）→ 移除退化为纯文字。
@@ -342,18 +316,17 @@ export const canvasMethods = {
                         button.appendChild(img);
                     }
                     var strong = document.createElement('strong');
-                    strong.textContent = p.label || (p.id as string);
+                    strong.textContent = label;
                     button.appendChild(strong);
                     var span = document.createElement('span');
-                    span.textContent = p.presetKey ? '业务预设 · 创建后可复用' : (p.category || '区块预设');
+                    span.textContent = business ? '业务预设 · 创建后可复用' : (p.category || '区块预设');
                     button.appendChild(span);
                     button.addEventListener('click', function () {
                         self.insertPreset(p);
                         self.showEdit();
                     });
-                    if (!p.presetKey) button.addEventListener('dragstart', function (event: DragEvent) {
-                        // 展示预设拖拽：复用 globalref 的 id 传值机制（document 已在
-                        // meta.presets 内存中，无需把整段 AST 序列化进 DataTransfer）。
+                    if (!business) button.addEventListener('dragstart', function (event: DragEvent) {
+                        // 拖放只传本地预设 id，不把整段 AST 序列化进 DataTransfer。
                         event.dataTransfer!.effectAllowed = 'copy';
                         event.dataTransfer!.setData('application/x-wb-preset', self.presetIdentity(p));
                     });
@@ -473,7 +446,7 @@ export const canvasMethods = {
             // 没挂在站点结构上，那时把它插进页面是合法的。
             slotRoleOf(blockID: string): string {
                 if (!blockID) return '';
-                var st = ((this.doc && this.doc.settings && this.doc.settings.structure) || {}) as StructureBinding;
+                var st = this.doc.settings.structure || {};
                 var slots = st.slots || {};
                 if (st.headerBlockId === blockID || slots.header === blockID) return 'header';
                 if (st.footerBlockId === blockID || slots.footer === blockID) return 'footer';
@@ -581,11 +554,11 @@ export const canvasMethods = {
             // 与 insertComponent 互补：insertComponent 插入单个 paletteItem，本方法插入整段。
             insertPreset(preset) {
                 if (!preset) return;
-                if (preset.presetKey) { this.openBusinessPreset(preset); return; }
+                if ('presetKey' in preset) { this.openBusinessPreset(preset); return; }
                 var nodes = preset.document;
                 if (!Array.isArray(nodes) || !nodes.length) return;
                 this.snapshot();
-                // 深拷贝预设 AST，避免污染 meta.presets 源数据（后续插入可重复用）。
+                // 深拷贝预设 AST，避免污染可重复插入的本地模板。
                 nodes = clone(nodes);
                 var self = this;
                 // 递归重写 ID：与 pasteInto 同源，但保留 document 里的 props/结构。
@@ -777,8 +750,8 @@ export const canvasMethods = {
                     list.forEach(function (node: ComponentNode) {
                         if (node.type === 'core.button' && node.props && node.props.action === 'anchor' && anchors[node.props.value as string]) node.props.value = anchors[node.props.value as string];
                         Object.keys(node.actions || {}).forEach(function (key: string) {
-                            var target = node.actions![key] as InstanceAction;
-                            if (target.kind === 'instance' && instanceIds[target.nodeId!]) target.nodeId = instanceIds[target.nodeId!];
+                            var target = node.actions![key];
+                            if (target.kind === 'instance' && target.nodeId && instanceIds[target.nodeId]) target.nodeId = instanceIds[target.nodeId];
                         });
                         link(node.children || []);
                     });
@@ -787,7 +760,7 @@ export const canvasMethods = {
             deepCopyStripMeta(node: ComponentNode): ComponentNode {
                 var copy = clone(node);
                 copy.locked = false; copy.hidden = false;
-                (function strip(list: ComponentNode[]) { (list || []).forEach(function (c: ComponentNode) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
+                (function strip(list: ComponentNode[] | null | undefined) { (list || []).forEach(function (c: ComponentNode) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
                 return copy;
             },
             copyNode(): void {
@@ -848,8 +821,7 @@ export const canvasMethods = {
                 var paths: string[] = node.type === 'core.container'
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
                 if (styleClipboard.type === node.type) {
-                    // 运行态里每个组件类型的控件表是数组（契约镜像写成按分组映射），按数组消费。
-                    ((componentSchemas[node.type] || []) as unknown as Control[]).forEach(function (control: Control) {
+                    (componentSchemas[node.type] || []).forEach(function (control) {
                         if (control.section && control.section !== 'content' && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
                     });
                 } else {

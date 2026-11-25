@@ -351,7 +351,7 @@ func defaultDur(d string) string {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("gallery", galleryTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{

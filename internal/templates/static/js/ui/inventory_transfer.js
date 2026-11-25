@@ -19,10 +19,10 @@
       lines.push({ stockId, quantity: Number.isFinite(quantity) ? quantity : 0 });
     });
     return {
-      projectId: fields.get("projectId") || "",
-      fromWarehouseId: fields.get("fromWarehouseId") || "",
-      toWarehouseId: fields.get("toWarehouseId") || "",
-      remark: fields.get("remark") || "",
+      projectId: String(fields.get("projectId") || ""),
+      fromWarehouseId: String(fields.get("fromWarehouseId") || ""),
+      toWarehouseId: String(fields.get("toWarehouseId") || ""),
+      remark: String(fields.get("remark") || ""),
       lines
     };
   });

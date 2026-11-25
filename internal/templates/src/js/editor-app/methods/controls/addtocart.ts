@@ -20,9 +20,9 @@ export function clearRetiredCartWiring(node: ComponentNode): void {
 
 /** 文案回退：优先 props.label，其次 props.buttonText，最后默认「加入购物车」。 */
 function labelOf(node: ComponentNode): unknown {
-    const label = node.props['label'];
+    const label = node.props?.['label'];
     if (label) return label;
-    const buttonText = node.props['buttonText'];
+    const buttonText = node.props?.['buttonText'];
     if (buttonText) return buttonText;
     return '加入购物车';
 }

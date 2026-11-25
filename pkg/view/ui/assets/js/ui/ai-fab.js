@@ -212,8 +212,7 @@
     global.fetch(url, { headers: { "Accept": "application/json" } }).then(function(resp) {
       return resp.ok ? resp.json() : null;
     }).then(function(body) {
-      var record = body && typeof body === "object" ? body : null;
-      var raw = record && record.data && Array.isArray(record.data.items) ? record.data.items : null;
+      var raw = Array.isArray(body?.data?.items) ? body.data.items : null;
       var items = raw ? raw.map(historyItemOf).filter(notNull) : null;
       if (!items || !items.length) {
         return;
@@ -322,7 +321,7 @@
       role: strOf(record["role"]),
       text: strOf(record["text"]),
       reasoning: strOf(record["reasoning"]),
-      imageLabels: Array.isArray(labels) ? labels.map(strOf) : null
+      imageLabels: Array.isArray(labels) ? labels.map(strOf) : void 0
     };
   }
   function handleChunk(root, chunk, cur) {

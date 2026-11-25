@@ -35,6 +35,7 @@
         if (searches.get(picker) !== state || !picker.isConnected) return;
         var own = picker.closest("form").querySelector('[name="id"]');
         categories.forEach(function(category) {
+          if (!category) return;
           if (own && own.value === category.id) return;
           var choice = document.createElement("button");
           choice.type = "button";

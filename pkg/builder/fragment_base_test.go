@@ -7,7 +7,7 @@ import (
 
 func fragmentCSSFor(t *testing.T, html string) string {
 	t.Helper()
-	css, _, err := uiAssetsForScan(collectHTMLScan(html), "/* ui css */", nil)
+	css, _, err := uiAssetsForScan(collectHTMLScan(html), "/* ui css */", nil, false)
 	if err != nil {
 		t.Fatalf("组装控件资源失败: %v", err)
 	}

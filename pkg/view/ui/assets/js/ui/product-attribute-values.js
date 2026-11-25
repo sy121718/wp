@@ -30,11 +30,11 @@
         var name = node.getAttribute("data-attribute-field");
         if (name === "enabled") item.enabled = !!node.checked;
         else if (name === "sort") item.sort = Number(node.value || 0);
-        else item[name] = node.value;
+        else if (name === "id" || name === "key" || name === "label") item[name] = node.value;
       });
       values.push(item);
     });
-    return { projectId: fields.get("projectId"), id: fields.get("id"), values };
+    return { projectId: String(fields.get("projectId") || ""), id: String(fields.get("id") || ""), values };
   });
   ui.writeBase.registerPayloadBuilder("product-attribute-group", function(form) {
     var fields = new FormData(form);
@@ -45,18 +45,18 @@
         var name = node.getAttribute("data-attribute-field");
         if (name === "enabled") item.enabled = !!node.checked;
         else if (name === "sort") item.sort = Number(node.value || 0);
-        else item[name] = node.value;
+        else if (name === "id" || name === "key" || name === "label") item[name] = node.value;
       });
       values.push(item);
     });
     var payload = {
-      projectId: fields.get("projectId") || "",
-      key: fields.get("key") || "",
-      name: fields.get("name") || "",
+      projectId: String(fields.get("projectId") || ""),
+      key: String(fields.get("key") || ""),
+      name: String(fields.get("name") || ""),
       sort: Number(fields.get("sort") || 0),
       isVariation: fields.get("isVariation") === "1"
     };
-    if (fields.get("id")) payload.id = fields.get("id");
+    if (fields.get("id")) payload.id = String(fields.get("id"));
     if (values.length > 0) payload.values = values;
     return payload;
   });

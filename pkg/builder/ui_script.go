@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+
+	"go_wp/pkg/builder/core"
 )
 
 type uiBlock struct {
@@ -13,7 +15,8 @@ type uiBlock struct {
 
 	prefixes []string
 
-	noStyle bool
+	noStyle     bool
+	previewOnly bool
 	// 纯行为控件也可通过 WBUI.register 登记，不因没有样式而跳过扫描基座。
 	scanControl bool
 }
@@ -41,7 +44,7 @@ var uiBaseClasses = []string{
 
 var uiBlocks = []uiBlock{
 	{file: "htmx.min.js", attrs: []string{"data-write"}, prefixes: []string{"hx-"}, noStyle: true},
-	{file: "site-preview.js", attrs: []string{"data-site-read", "data-write", "data-component-instance"}, prefixes: []string{"hx-"}, noStyle: true},
+	{file: "site-preview.js", attrs: []string{"data-site-read", "data-write", "data-component-instance"}, prefixes: []string{"hx-"}, noStyle: true, previewOnly: true},
 	{file: "site-actions.js", attrs: []string{"data-component-action"}, noStyle: true},
 	{file: "site-data.js", attrs: []string{"data-site-read"}, noStyle: true},
 	{file: "site-catalog.js", attrs: []string{"data-site-catalog", "data-site-search"}, noStyle: true},
@@ -154,8 +157,8 @@ func relevantAttr(single htmlFeatures) bool {
 			return true
 		}
 	}
-	for _, block := range allEnhanceBlocks() {
-		for _, feat := range block.feats {
+	for _, block := range core.OwnedEnhanceBlocks() {
+		for _, feat := range block.Feats {
 			if _, ok := single[feat]; ok {
 				return true
 			}
@@ -189,10 +192,10 @@ func (b uiBlock) hit(attrs htmlFeatures) bool {
 	return false
 }
 
-func usedUIFiles(attrs htmlFeatures) (files []string, needStyle bool) {
+func usedUIFiles(attrs htmlFeatures, previewReadOnly bool) (files []string, needStyle bool) {
 	var needScan bool
 	for _, block := range uiBlocks {
-		if !block.hit(attrs) {
+		if (block.previewOnly && !previewReadOnly) || !block.hit(attrs) {
 			continue
 		}
 		files = append(files, block.file)
@@ -205,12 +208,8 @@ func usedUIFiles(attrs htmlFeatures) (files []string, needStyle bool) {
 	return files, needStyle
 }
 
-func uiAssetsFor(attrs htmlFeatures, css string, sources map[string]string) (string, string, error) {
-	return uiAssetsForScan(htmlScan{attrs: attrs}, css, sources)
-}
-
-func uiAssetsForScan(scan htmlScan, css string, sources map[string]string) (string, string, error) {
-	files, needStyleFromAttrs := usedUIFiles(scan.attrs)
+func uiAssetsForScan(scan htmlScan, css string, sources map[string]string, previewReadOnly bool) (string, string, error) {
+	files, needStyleFromAttrs := usedUIFiles(scan.attrs, previewReadOnly)
 	needStyle := needStyleFromAttrs || hasUIBaseClass(scan.classes)
 
 	fragCSS := fragmentBaseCSSFor(scan.frags)

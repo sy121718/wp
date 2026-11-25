@@ -18,9 +18,35 @@ const (
 	SlotFooter       = "footer"
 )
 
+const structureTemplateRefPrefix = "__structure_template__"
+
+// StructureTemplateRef 把结构模板 ID 编码为槽位引用，与普通全局块 ID 区分。
+func StructureTemplateRef(templateID string) string {
+	return structureTemplateRefPrefix + templateID
+}
+
+// IsStructureTemplateRef 报告槽位引用是否指向结构模板。
+func IsStructureTemplateRef(ref string) bool {
+	return strings.HasPrefix(ref, structureTemplateRefPrefix)
+}
+
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("layoutslot", layoutslotTemplate)
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := decode(node)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	kind := "block"
+	if IsStructureTemplateRef(p.BlockID) {
+		kind = "template"
+	}
+	return globalref.BuildReferenceView(node, topLevel, ctx, "layoutslot", p.BlockID, &core.SlotFrame{
+		Slot: p.Slot, Ref: p.BlockID, RefKind: kind, NodeID: node.ID,
+	})
 }
 
 type Component struct{}

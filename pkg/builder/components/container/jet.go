@@ -128,3 +128,65 @@ func featureAttrKeys(kvs []AttributeKV) []string {
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	return v.FeatureAttrs, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeNodeProps[Props](node)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx.ApplyScrollReveal(&p.Interaction)
+
+	switch p.StyleEx.Reveal {
+	case "on":
+		old := ctx.RevealInherit
+		ctx.RevealInherit = "on"
+		defer func() { ctx.RevealInherit = old }()
+	case "off":
+		old := ctx.RevealInherit
+		ctx.RevealInherit = "off"
+		defer func() { ctx.RevealInherit = old }()
+	}
+
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	cls := strings.Join(classes, " ")
+	if topLevel {
+		cls += " " + core.SectionClass
+	}
+
+	children, err := ctx.BuildChildren(node.Children)
+	if err != nil {
+		return nil, err
+	}
+
+	CompileCSS(node.ID, &p, ctx.CSS)
+
+	view := BuildView(&p)
+	if p.Position.Type == "drawer" {
+		view.IsDrawer = true
+		view.DrawerSide = p.Position.DrawerSide
+		view.DrawerOverlay = p.Position.DrawerOverlay
+		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+		if ctx.PrimaryCopy() {
+			view.DrawerTriggerID = p.Position.DrawerTriggerID
+		}
+	}
+	core.DeclareViewFeatures(&view, ctx)
+
+	return &core.NodeView{
+		Type:        Type,
+		Template:    "container",
+		NodeID:      node.ID,
+		Classes:     cls,
+		CustomID:    customID,
+		TopLevel:    topLevel,
+		Props:       p,
+		Children:    children,
+		Tag:         view.Tag,
+		Attrs:       view.Attrs,
+		ShapeTop:    view.ShapeTop,
+		ShapeBottom: view.ShapeBottom,
+		BgLayers:    view.BgLayers,
+		V:           view,
+	}, nil
+}

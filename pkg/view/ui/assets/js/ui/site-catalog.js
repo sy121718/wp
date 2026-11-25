@@ -335,13 +335,13 @@
     if (!payload || !Array.isArray(payload.articles) || !Array.isArray(payload.products)) throw new Error("无效的搜索数据");
     var list = global.document.createElement("ul");
     list.className = "sky-search-list";
-    (payload.articles || []).concat(payload.products || []).forEach(function(hit) {
+    [...payload.articles, ...payload.products].forEach(function(hit) {
       var href = safeURL(hit.url, false);
       if (!href) return;
       var row = template.content.firstElementChild.cloneNode(true), title = row.querySelector(".sky-search-title"), excerpt = row.querySelector(".sky-search-excerpt");
       if (!global.WPSitePreview?.active) title.href = href;
-      title.textContent = String(hit.title || hit.name || "");
-      var raw = String(hit.excerpt || hit.subtitle || "").trim(), chars = Array.from(raw);
+      title.textContent = "title" in hit ? hit.title : hit.name;
+      var raw = ("excerpt" in hit ? hit.excerpt : hit.subtitle).trim(), chars = Array.from(raw);
       excerpt.textContent = chars.slice(0, 120).join("") + (chars.length > 120 ? "…" : "");
       excerpt.hidden = !raw;
       list.appendChild(row);
@@ -378,8 +378,8 @@
     var q = current(root), min = Number(q.get("minPrice") || 0), max = q.get("maxPrice");
     var leaves = Array.from(root.querySelectorAll("[data-catalog-category]"), (node) => node.getAttribute("data-catalog-category")).filter((ids) => !ids.includes(","));
     var items = [
-      { id: "preview-book", name: "模拟商品：笔记本", subtitle: "模拟文具", slug: "preview-book", url: "#", price: 1900, maxPrice: 1900, tags: ["模拟样品"], category: leaves[0], onSale: true },
-      { id: "preview-lamp", name: "模拟商品：台灯", subtitle: "模拟照明", slug: "preview-lamp", url: "#", price: 12900, maxPrice: 12900, tags: ["模拟样品"], category: leaves[1] }
+      { id: "preview-book", name: "模拟商品：笔记本", subtitle: "模拟文具", slug: "preview-book", url: "#", images: [], imageAlt: "", unit: "", comparePrice: null, price: 1900, maxPrice: 1900, tags: ["模拟样品"], category: leaves[0], onSale: true },
+      { id: "preview-lamp", name: "模拟商品：台灯", subtitle: "模拟照明", slug: "preview-lamp", url: "#", images: [], imageAlt: "", unit: "", comparePrice: null, price: 12900, maxPrice: 12900, tags: ["模拟样品"], category: leaves[1] }
     ];
     items = state === "empty" ? [] : items.filter((item) => {
       if (item.price / 100 < min || max && item.price / 100 > Number(max) || q.get("onSale") === "true" && !item.onSale) return false;
@@ -398,7 +398,7 @@
     prepareSearch(root);
     if (previewBlocked(root, state, "[data-search-results]")) return;
     var query = root.querySelector('[name="q"]').value.trim();
-    var sample = [{ title: "模拟搜索：笔记本", excerpt: "模拟文具示例", url: "#" }, { title: "模拟搜索：台灯", excerpt: "模拟照明示例", url: "#" }];
+    var sample = [{ id: "preview-book", title: "模拟搜索：笔记本", excerpt: "模拟文具示例", url: "#" }, { id: "preview-lamp", title: "模拟搜索：台灯", excerpt: "模拟照明示例", url: "#" }];
     var hits = state === "empty" || !query ? [] : sample.filter((hit) => (hit.title + hit.excerpt).includes(query));
     search(root, { articles: hits, products: [] });
     var status = root.querySelector("[data-site-status]");

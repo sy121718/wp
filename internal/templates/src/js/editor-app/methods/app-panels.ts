@@ -249,7 +249,7 @@ export const appPanelMethods = {
                     (list || []).forEach(function (n) {
                         if (found) return;
                         if (n.type === want) { found = n; return; }
-                        walk(n.children);
+                        walk(n.children || []);
                     });
                 };
                 walk(nodes);
@@ -322,7 +322,7 @@ export const appPanelMethods = {
                 if (!(form instanceof HTMLFormElement) || typeof requestBody !== 'string') return;
                 var submitted = new URLSearchParams(requestBody);
                 var current = new FormData(form);
-                var t = clone(meta.themeSettings || {});
+                var t = clone(recordOf(meta.themeSettings) || {});
                 var self = this;
                 var pending = false;
                 form.querySelectorAll('[data-wb-theme-path]').forEach(function (el) {

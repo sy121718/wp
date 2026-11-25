@@ -32,13 +32,8 @@
     }
 
     // 提交给 SaveModelsReq.models 的一行。
-    interface ModelEntryDraft {
-        id: string;
-        displayName: string;
-        contextWindow: number;
-        maxOutputTokens: number;
-        inputTypes: string[];
-    }
+    type ModelEntryDraft = import('./application-json.generated.js').ModelEntry;
+    type SaveModelsReq = import('./application-json.generated.js').SaveModelsReq;
 
     function byId(id: string): HTMLElement | null { return document.getElementById(id); }
     function str(v: unknown): string { return v === undefined || v === null ? '' : String(v); }
@@ -209,7 +204,7 @@
             providerId: numOf(form, '[name="providerId"]'),
             version: numOf(form, '[name="version"]'),
             models: collectModels(form)
-        };
+        } satisfies SaveModelsReq;
     });
 
     // ui 就是 global.WBUI（上面已断言非空），写回同一对象。

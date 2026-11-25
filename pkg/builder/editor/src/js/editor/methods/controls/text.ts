@@ -39,11 +39,7 @@ interface IconPickerOptions {
 }
 
 /** 上传接口的最小响应形状。 */
-interface UploadPayload {
-    data?: { url?: unknown };
-    code?: number;
-    message?: string;
-}
+type UploadPayload = WPHTTP<Pick<import('../../../ui/browser-contracts.generated.js').AttachmentResp, 'url'>>;
 
 // syncRichValue 把 Trix 写入隐藏 input 的 HTML 同步回 AST 节点属性。
 // 工作台草稿以 AST JSON 提交（methods/api.js draft/save），不是表单提交，

@@ -3,12 +3,14 @@
    这里把它们收成明确的 lines 数组后按 JSON 提交。 */
 (function (global: WBUITemplatesHost) {
     'use strict';
+    type TransferLine = import('./application-json.generated.js').TransferLineReq;
+    type TransferReq = import('./application-json.generated.js').CreateTransferReq;
     var ui = global.WBUI as WBUIRuntime | undefined;
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 
     ui.writeBase.registerPayloadBuilder('inventory-transfer', function (form: HTMLFormElement) {
         var fields = new FormData(form);
-        var lines: Array<{ stockId: string; quantity: number }> = [];
+        var lines: TransferLine[] = [];
         form.querySelectorAll<HTMLElement>('.transfer-line').forEach(function (row) {
             var stock = row.querySelector<HTMLInputElement>('[data-line-stock]');
             var qty = row.querySelector<HTMLInputElement>('[data-line-qty]');
@@ -18,11 +20,11 @@
             lines.push({stockId: stockId, quantity: Number.isFinite(quantity) ? quantity : 0});
         });
         return {
-            projectId: fields.get('projectId') || '',
-            fromWarehouseId: fields.get('fromWarehouseId') || '',
-            toWarehouseId: fields.get('toWarehouseId') || '',
-            remark: fields.get('remark') || '',
+            projectId: String(fields.get('projectId') || ''),
+            fromWarehouseId: String(fields.get('fromWarehouseId') || ''),
+            toWarehouseId: String(fields.get('toWarehouseId') || ''),
+            remark: String(fields.get('remark') || ''),
             lines: lines
-        };
+        } satisfies Pick<TransferReq, 'projectId' | 'fromWarehouseId' | 'toWarehouseId' | 'remark' | 'lines'>;
     });
 })(window as WBUITemplatesHost);

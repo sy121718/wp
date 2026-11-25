@@ -1,7 +1,4 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-function presetIdentity(preset) {
-  return preset.presetKey ? "business:" + preset.presetKey + "@" + preset.presetVersion : preset.id || "";
-}
 function insertReference(self, block, target) {
   if (target && self.findNode(target.id)) self.insertComponent(self.globalRefItem(block), target.id, target.placement);
   else self.insertComponent(self.globalRefItem(block));
@@ -125,7 +122,7 @@ function openBusinessPreset(self, preset, meta) {
     }
     const block = {
       id,
-      projectId: meta.projectId,
+      projectId: fields.projectId,
       name: name.value.trim(),
       kind: preset.kind || "block",
       category: preset.category || "general",
@@ -167,6 +164,5 @@ function openBusinessPreset(self, preset, meta) {
   document.dispatchEvent(new CustomEvent("wb:rescan", { detail: { el: form } }));
 }
 export {
-  openBusinessPreset,
-  presetIdentity
+  openBusinessPreset
 };

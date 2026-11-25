@@ -1,21 +1,9 @@
 // 组合区块只生成基础节点，插入后没有额外组件边界，结构最多四层。
 
-/** 预设 AST 节点：与页面文档同形，id 在写入时由宿主重新分配。 */
-interface PresetNode {
-    id: string;
-    type: string;
-    name: string;
-    props: Record<string, unknown>;
-    children?: PresetNode[];
-}
+import type { ComponentNode, LocalPreset } from './contracts.js';
 
-/** 预设声明：id/label 稳定，document 为整段 AST。 */
-interface StarterPreset {
-    id: string;
-    label: string;
-    category: string;
-    document: PresetNode[];
-}
+/** 本地起始节点有明确 props，插入时重新分配 id。 */
+type PresetNode = ComponentNode & { props: Record<string, unknown>; children?: PresetNode[] };
 
 var serial = 0;
 function node(type: string, name: string, props: Record<string, unknown>, children?: PresetNode[]): PresetNode {
@@ -59,7 +47,7 @@ var features = container('内容网格', { layout: { engine: 'grid', grid: { col
     return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, visual: { bgColor: item[3], radius: '20px' }, interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
 }));
 var footer = container('页尾', { tag: 'footer', box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px 40px', mobile: '24px 20px' } }, layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, wrap: { desktop: 'wrap' }, gap: { desktop: '16px' } } } }, [text('页尾品牌', 'form & field', '14px', '#343434'), text('页尾说明', 'Built with curiosity. Open by design.', '12px')]);
-export const starterPresets: StarterPreset[] = [
+export const starterPresets: LocalPreset[] = [
     { id: 'studio-page', label: '自由画布 · 完整示例', category: '浅层结构 · 黑白留白与轻动效', document: [nav, hero, intro, features, footer] },
     { id: 'studio-hero', label: '双列品牌首屏', category: '标题 + 段落 + 按钮 + 容器', document: [hero, intro] },
     { id: 'studio-grid', label: '三列内容卡片', category: 'Grid 响应式 · 手机自动单列', document: [intro, features] }

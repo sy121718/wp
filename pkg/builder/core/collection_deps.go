@@ -38,8 +38,8 @@ func CollectionSourcesOf(roots []*Node) []string {
 		if n == nil {
 			return
 		}
-		if c, ok := registry[n.Type]; ok {
-			if p, ok := c.(CollectionProvider); ok {
+		if entry, ok := registry[n.Type]; ok {
+			if p, ok := entry.component.(CollectionProvider); ok {
 				if src := CollectionSourceOf(n, p); src != "" && !seen[src] {
 					seen[src] = true
 					out = append(out, src)

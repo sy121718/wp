@@ -4,24 +4,9 @@ import { meta, csrfHeaders } from '../../editor/core.js';
 import { normalizeMediaURL } from '../../editor/media-url.js';
 import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.js';
 
-/** 媒体资源：接口返回的附件行。id 可能是数字或字符串，其余字段按需读取。 */
-export interface MediaAsset {
-    id?: string | number;
-    url?: string;
-    file_name?: string;
-    mime_type?: string;
-    file_type?: string;
-    [key: string]: unknown;
-}
-
-/** 媒体分类树节点：分类 id、展示名与子分类。 */
-export interface MediaTreeNode {
-    id?: number;
-    name?: string;
-    category_name?: string;
-    children?: MediaTreeNode[];
-    [key: string]: unknown;
-}
+export type MediaAsset = import('../../ui/browser-contracts.generated.js').AttachmentResp;
+export type MediaTreeNode = import('../../ui/browser-contracts.generated.js').CategoryTreeNode;
+type MediaList = import('../../ui/browser-contracts.generated.js').MediaListResp;
 
 /** 媒体库公共渲染（window.MediaLib，由 media-lib.js 注册）。 */
 interface MediaLibApi {
@@ -73,41 +58,6 @@ interface MediaEditor extends EditorInstance {
 }
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
-function recordOf(value: unknown): Record<string, unknown> | null {
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
-}
-
-/** 从接口返回里取出附件数组；非数组或非对象元素按空处理。 */
-function assetList(value: unknown): MediaAsset[] {
-    if (!Array.isArray(value)) return [];
-    const out: MediaAsset[] = [];
-    for (const row of value) {
-        const record = recordOf(row);
-        if (record) out.push(record);
-    }
-    return out;
-}
-
-/** 从接口返回里取出分类树；非数组或非对象元素按空处理。 */
-function treeOf(value: unknown): MediaTreeNode[] {
-    if (!Array.isArray(value)) return [];
-    const out: MediaTreeNode[] = [];
-    for (const row of value) {
-        const record = recordOf(row);
-        if (record) out.push(record);
-    }
-    return out;
-}
-
-/** 上传回执里的附件：data.file 优先，其次是 data 自身，都没有时给空对象。 */
-function uploadedAsset(body: Record<string, unknown> | null): MediaAsset {
-    if (!body) return {};
-    const data = recordOf(body['data']);
-    if (!data) return {};
-    const file = recordOf(data['file']);
-    return file || data;
-}
-
 /** 文本取出的工具：只接受字符串，其余按空串（协议字段都是字符串）。 */
 function textOf(value: unknown): string {
     return typeof value === 'string' ? value : '';
@@ -178,9 +128,8 @@ export const mediaMethods = {
         var self = this;
         fetch('/api/media/category/tree')
             .then(function (r) { return r.json(); })
-            .then(function (raw: unknown) {
-                var body = recordOf(raw);
-                self._mediaTree = treeOf(body && body['data']);
+            .then(function (body: WPHTTP<MediaTreeNode[]> | null) {
+                self._mediaTree = Array.isArray(body?.data) ? body.data : [];
                 self.renderMediaTree();
             })
             .catch(function () { /* 树加载失败不阻塞网格 */ });
@@ -243,12 +192,10 @@ export const mediaMethods = {
         if (self._mediaSearch) qs += '&search=' + encodeURIComponent(self._mediaSearch);
         fetch('/api/media/list?' + qs)
             .then(function (r) { return r.json(); })
-            .then(function (raw: unknown) {
+            .then(function (body: WPHTTP<MediaList> | null) {
                 if (seq !== self._mediaReq) return;
-                var body = recordOf(raw);
-                var data = body && recordOf(body['data']);
                 grid.innerHTML = '';
-                var list = assetList(data && data['list']);
+                var list = Array.isArray(body?.data?.list) ? body.data.list : [];
                 self._mediaCache = list;
                 if (!list.length) {
                     grid.innerHTML = '<p class="wb-empty">媒体库为空，点右上「上传图片」</p>';
@@ -289,14 +236,12 @@ export const mediaMethods = {
         form.append('file', file);
         fetch('/api/media/upload', { method: 'POST', headers: csrfHeaders({}), body: form })
             .then(function (r) { return r.json(); })
-            .then(function (raw: unknown) {
-                var body = recordOf(raw);
-                var code = body && typeof body['code'] === 'number' ? body['code'] : 0;
-                if (code && code >= 400) { alert((body && textOf(body['message'])) || '上传失败'); return; }
-                var item = uploadedAsset(body);
-                var imageURL = normalizeMediaURL(item.url, meta.mediaBaseUrl || '');
+            .then(function (body: WPHTTP<MediaAsset> | null) {
+                if (body && body.code >= 400) { alert(body.message || '上传失败'); return; }
+                var item = body?.data;
+                var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
+                if (!item || !imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }
                 item.url = imageURL;
-                if (!imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }
                 // 对齐 WP：上传完成即回填当前字段并关闭弹窗（不再要求用户再点一次）。
                 if (self._mediaPickTarget) {
                     var pick = self._mediaPickTarget;

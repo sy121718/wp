@@ -597,7 +597,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 
 func RenderDocument(c *CompiledPage) (string, error) {
 	scan := c.featureScan()
-	uiCSS, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources)
+	uiCSS, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
 	if err != nil {
 		return "", fmt.Errorf("组装文档控件资源失败: %w", err)
 	}

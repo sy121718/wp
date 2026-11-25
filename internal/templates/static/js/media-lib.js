@@ -67,7 +67,7 @@
         row.appendChild(caret);
         var label = document.createElement("span");
         label.className = "media-tree-label";
-        label.textContent = n.category_name || n.name || "";
+        label.textContent = n.category_name;
         label.addEventListener("click", function() {
           if (o.onSelect) o.onSelect(n.id, label.textContent);
         });
@@ -126,7 +126,7 @@
   MediaLib.filterTree = function(nodes, keyword) {
     if (!keyword) return nodes;
     function hit(n) {
-      var self = (n.category_name || n.name || "").toLowerCase().indexOf(keyword) >= 0;
+      var self = n.category_name.toLowerCase().indexOf(keyword) >= 0;
       if (n.children && n.children.length) {
         var kids = n.children.filter(hit);
         if (kids.length) {

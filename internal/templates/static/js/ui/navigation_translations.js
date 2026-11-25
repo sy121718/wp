@@ -20,8 +20,8 @@
     });
     return {
       action: "translations",
-      lang: fields.get("lang") || "",
-      project: fields.get("project") || "",
+      lang: String(fields.get("lang") || ""),
+      project: String(fields.get("project") || ""),
       rows
     };
   });

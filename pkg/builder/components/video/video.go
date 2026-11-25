@@ -14,7 +14,7 @@ import (
 const Type = "core.video"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("video", videoTemplate)
 }
 

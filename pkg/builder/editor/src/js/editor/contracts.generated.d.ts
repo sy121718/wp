@@ -1,0 +1,304 @@
+// 由 go run ./cmd/workbench-contracts 生成；请修改实际 Go JSON 契约。
+
+export interface CanvasMeta {
+    mediaBaseUrl: string;
+    businessPresets: Array<BusinessPreset> | null;
+    componentActions: Record<string, Array<EditorActionSpec> | null> | null;
+    target: EditTarget;
+    pageId: string;
+    projectId: string;
+    draftPath: string;
+    blocks: Array<BlockSummary> | null;
+    version?: number;
+    saveBase?: string;
+    themeId?: string;
+    themeSettings?: unknown;
+    blockName?: string;
+    kind?: string;
+    returnUrl?: string;
+    templateName?: string;
+    entityType?: string;
+    entityId?: string;
+    noEntity?: boolean;
+    instanceMode?: boolean;
+    renderMode?: string;
+}
+
+export interface PageJSON {
+    settings: PageSettings;
+    root: Array<NodeJSON | null> | null;
+}
+
+export interface NodeJSON {
+    id: string;
+    type: string;
+    props: unknown;
+    children: Array<NodeJSON | null> | null;
+    actions?: Record<string, ActionTarget>;
+    name?: string;
+    hidden: boolean;
+    locked: boolean;
+}
+
+export interface ControlSchema {
+    key: string;
+    kind: string;
+    label?: string;
+    section?: string;
+    default?: string;
+    min: number;
+    max: number;
+    step: number;
+    maxLen: number;
+    unit?: string;
+    options?: Array<ControlOption>;
+    hidden: boolean;
+}
+
+export interface PaletteSpec {
+    items: Record<string, PaletteMeta> | null;
+}
+
+export interface AlignedRepeaterSpec {
+    type: string;
+    alignKey: string;
+    field: string;
+    noun: string;
+    label: string;
+    addText: string;
+    extra?: Array<RepeaterExtra>;
+}
+
+export interface BusinessPreset {
+    presetKey: string;
+    presetVersion: number;
+    label: string;
+    description?: string;
+    category?: string;
+    kind?: string;
+}
+
+export interface EditorActionSpec {
+    key: string;
+    allowedKinds: Array<string> | null;
+}
+
+export interface EditTarget {
+    type: string;
+    save: TargetEndpoint;
+    saveBody: TargetSaveBody;
+    caps: TargetCapabilities;
+}
+
+export interface BlockSummary {
+    id: string;
+    projectId: string;
+    name: string;
+    kind: string;
+    category: string;
+    reuseMode: string;
+    presetKey: string | null;
+    presetVersion: number | null;
+}
+
+export interface PageSettings {
+    layout: PageLayout;
+    base: BaseStyle;
+    theme?: ThemeSettings;
+    themeOverride?: ThemeSettings;
+    seo: SEO;
+    bodyClasses?: Array<string>;
+    access?: AccessGuardSettings;
+    structure?: StructureBindings;
+}
+
+export interface ActionTarget {
+    kind: string;
+    pageId?: string;
+    instanceId?: string;
+    nodeId?: string;
+    partKey?: string;
+    url?: string;
+    newTab?: boolean;
+}
+
+export interface ControlOption {
+    value: string;
+    label?: string;
+}
+
+export interface PaletteMeta {
+    type: string;
+    displayName: string;
+    hint: string;
+    category: string;
+    defaultProps?: Record<string, unknown>;
+    requiredEntityTypes?: Array<string>;
+}
+
+export interface RepeaterExtra {
+    key: string;
+    label: string;
+}
+
+export interface TargetEndpoint {
+    path: string;
+}
+
+export interface TargetSaveBody {
+    idKey: string;
+    documentKey: string;
+    versionKey?: string;
+    pathKey?: string;
+    extras?: Record<string, string>;
+}
+
+export interface TargetCapabilities {
+    publish: boolean;
+    build: boolean;
+    rollback: boolean;
+    history: boolean;
+    url: boolean;
+}
+
+export interface PageLayout {
+    mode: string;
+    maxWidth?: string;
+    mainLandmark: boolean;
+    safePadding?: {
+        desktop?: string;
+        tablet?: string;
+        mobile?: string;
+    };
+}
+
+export interface BaseStyle {
+    backgroundColor?: string;
+    backgroundImage?: string;
+    backgroundFixed: boolean;
+}
+
+export interface ThemeSettings {
+    colors?: ThemeColors;
+    typography?: ThemeTypography;
+    button?: ThemeButton;
+    surface?: ThemeSurface;
+    motion: ThemeMotion;
+    images: ThemeImages;
+    themeId?: string;
+}
+
+export interface SEO {
+    title?: string;
+    description?: string;
+    focusKeyword?: string;
+    secondaryKeywords?: Array<string>;
+    canonical?: string;
+    ogImage?: string;
+    intent?: string;
+    schemaType?: string;
+    productOffer?: ProductOfferLD;
+    robotsIndex?: string;
+    robotsFollow?: string;
+}
+
+export interface AccessGuardSettings {
+    type?: string;
+    passwordHash?: string;
+}
+
+export interface StructureBindings {
+    headerBlockId?: string;
+    footerBlockId?: string;
+    slots?: Record<string, string>;
+    headerTemplateId?: string;
+    footerTemplateId?: string;
+    slotTemplates?: Record<string, string>;
+}
+
+export interface ThemeColors {
+    primary?: string;
+    secondary?: string;
+    accent?: string;
+    success?: string;
+    warning?: string;
+    danger?: string;
+    text?: string;
+    heading?: string;
+    background?: string;
+    surface?: string;
+    border?: string;
+}
+
+export interface ThemeTypography {
+    heading?: ThemeHeadingStyle;
+    body?: ThemeBodyStyle;
+    link?: ThemeLinkStyle;
+}
+
+export interface ThemeButton {
+    background?: string;
+    color?: string;
+    radius?: string;
+    fontWeight?: string;
+    paddingY?: string;
+    paddingX?: string;
+    hoverBackground?: string;
+    hoverColor?: string;
+    borderWidth?: string;
+    borderStyle?: string;
+    borderColor?: string;
+    shadow?: string;
+}
+
+export interface ThemeSurface {
+    radius?: string;
+    borderWidth?: string;
+    borderColor?: string;
+    shadow?: string;
+    density?: string;
+}
+
+export interface ThemeMotion {
+    transitionDuration?: string;
+    easing?: string;
+    defaultEntrance?: string;
+    reducedMotion: boolean;
+    viewTransitions: boolean;
+    scrollRevealDefault: boolean;
+}
+
+export interface ThemeImages {
+    lazyLoad?: string;
+    skeleton: boolean;
+}
+
+export interface ProductOfferLD {
+    sku?: string;
+    price?: string;
+    priceCurrency?: string;
+    availability?: string;
+    ratingValue: number;
+    ratingCount: number;
+}
+
+export interface ThemeHeadingStyle {
+    color?: string;
+    fontWeight?: string;
+    fontSize?: string;
+    spacing?: string;
+    fontFamily?: string;
+}
+
+export interface ThemeBodyStyle {
+    color?: string;
+    fontSize?: string;
+    lineHeight?: string;
+    fontFamily?: string;
+}
+
+export interface ThemeLinkStyle {
+    color?: string;
+    hoverColor?: string;
+    underline?: string;
+}

@@ -7,22 +7,13 @@
 // 本文件保留自动化不了的通用部分：排序、默认子树实例化、内容数组 ↔ children 对齐。
 // 默认子树只放通用结构型组件；应用扩展通过 extendDefaultContent 追加。
 
-import type { ComponentNode, DraftNode } from './contracts.js';
+import type { ComponentNode, DraftNode, EditorMeta } from './contracts.js';
+import type { AlignedRepeaterSpec, PaletteSpec } from './contracts.generated.js';
 
-/** 应用注入的单个组件目录条目（生成契约的一部分）。 */
-export interface PaletteSpecItem {
-    displayName: string;
-    hint?: string;
-    category?: string;
-    requiredEntityTypes?: string[];
-    defaultProps?: Record<string, unknown>;
-    [key: string]: unknown;
-}
-
-/** 应用注入的完整目录契约。 */
+/** 组件目录启用后表本身非空，按未声明类型查找仍可能没有条目。 */
 export interface CatalogContracts {
-    items: Record<string, PaletteSpecItem>;
-    alignedRepeaters: Record<string, unknown>;
+    items: NonNullable<PaletteSpec['items']>;
+    alignedRepeaters: Partial<Record<string, AlignedRepeaterSpec>>;
 }
 
 /** 组件库条目：目录数据经 recompute 归一后的形状。 */
@@ -119,13 +110,7 @@ export function defaultPropsOf(type: string): Record<string, unknown> {
 }
 
 /** 判断某个条目在当前编辑目标里是否可插入所需的上下文事实。 */
-export interface PaletteContext {
-    target?: { type?: string } | null;
-    saveBase?: string;
-    noEntity?: boolean;
-    entityId?: string;
-    entityType?: string;
-}
+export type PaletteContext = Pick<EditorMeta, 'target' | 'saveBase' | 'noEntity' | 'entityId' | 'entityType'>;
 
 /** 默认插入的上下文限制来自组件声明；不推断列表或显式选品的业务语义。 */
 export function paletteUnavailableReason(item: PaletteItem | null | undefined, context: PaletteContext | null | undefined): string {
@@ -238,13 +223,13 @@ export function buildInsertNode(item: PaletteItem | null | undefined, allocId: I
 }
 
 /** alignedRepeatersOf 返回应用注入的结构型对齐声明（只读消费）。 */
-export function alignedRepeatersOf(): Record<string, unknown> {
+export function alignedRepeatersOf(): CatalogContracts['alignedRepeaters'] {
     return contracts.alignedRepeaters;
 }
 
 /** alignKeyOf 结构型组件的内容数组 prop 键（非结构型返回 ''）。 */
 export function alignKeyOf(type: string): string {
-    var conf = contracts.alignedRepeaters[type] as { alignKey?: string } | undefined;
+    var conf = contracts.alignedRepeaters[type];
     return conf ? (conf.alignKey || '') : '';
 }
 
@@ -265,7 +250,7 @@ export function buildDefaultAlignEntry(type: string, index: number): Record<stri
     var at = Math.abs(Number(index) || 0);
     var entry = deepClone(fill[at % fill.length]);
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
-    var conf = contracts.alignedRepeaters[type] as { field?: string; noun?: string } | undefined;
+    var conf = contracts.alignedRepeaters[type];
     if (conf && conf.field) (entry as Record<string, unknown>)[conf.field] = (conf.noun || '') + (at + 1);
     return entry as Record<string, unknown>;
 }

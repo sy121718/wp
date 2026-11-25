@@ -15,7 +15,7 @@ function catalogOf(value) {
   return out;
 }
 function propString(ctx, key) {
-  const value = ctx.node.props[key];
+  const value = ctx.node.props?.[key];
   return typeof value === "string" ? value : "";
 }
 function metaLang() {
@@ -149,7 +149,7 @@ function productBindingPanel(ctx) {
       Array.from(product.options).forEach(function(item) {
         if (item.value === id) item.textContent = options.name;
       });
-      status.textContent = options.variants.length ? "" : "此商品没有可用规格，请选择其他商品。";
+      status.textContent = options.variants?.length ? "" : "此商品没有可用规格，请选择其他商品。";
     } catch (err) {
       if (active() && seq === optionSeq && configured === id) status.textContent = err.message + "，原选择已保留。";
     }

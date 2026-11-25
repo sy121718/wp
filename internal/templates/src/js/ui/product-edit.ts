@@ -1,55 +1,19 @@
 /* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
 
-/** 表单字段值：本文件的控件都是文本控件，保留 FormData 原始形状交给服务端。 */
-type FormFact = FormDataEntryValue | null;
+type ProductUpdateReq = import('./application-json.generated.js').ProductUpdateReq;
+type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds'>
+    & Partial<Pick<ProductUpdateReq, 'sku' | 'slug' | 'clearDefaultPrice' | 'defaultPrice' | 'clearWeight' | 'weight'>>
+    & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']> };
+type CreateTagReq = import('./application-json.generated.js').CreateTagReq;
+type UpdateTagReq = import('./application-json.generated.js').UpdateTagReq;
+type CreateCategoryReq = import('./application-json.generated.js').CreateCategoryReq;
+type UpdateCategoryReq = import('./application-json.generated.js').UpdateCategoryReq;
+type BulkPricingReq = import('./application-json.generated.js').BulkPricingJSONReq;
 
-/** 商品主体编辑的请求对象（服务端按商品写 DTO 绑定）。 */
-interface ProductEditPayload {
-    id: FormFact;
-    projectId: FormFact;
-    name: FormFact;
-    subtitle: FormFact;
-    status: FormFact;
-    unit: FormFact;
-    defaultImage: FormFact;
-    brandId: FormFact;
-    primaryCategoryId: FormFact;
-    description: { html: FormFact };
-    attributeIds: FormDataEntryValue[];
-    categoryIds: FormDataEntryValue[];
-    tagIds: FormDataEntryValue[];
-    images: FormFact[];
-    imageAlts: FormFact[];
-    sku?: FormFact;
-    slug?: FormFact;
-    clearDefaultPrice?: boolean;
-    defaultPrice?: number;
-    clearWeight?: boolean;
-    weight?: number;
-}
-
-/** 标签规则的请求对象。 */
-interface ProductTagPayload {
-    projectId: FormFact;
-    name: FormFact;
-    slug: FormFact;
-    kind: FormFact;
-    ruleType: FormFact;
-    sort: number;
-    id?: FormFact;
-    ruleParams?: Record<string, string>;
-}
-
-/** 分类的请求对象（父级可为空，故显式提交）。 */
-interface ProductCategoryPayload {
-    projectId: FormFact;
-    name: FormFact;
-    slug: FormFact;
-    parentId: FormFact;
-    sort: number;
-    image: FormFact;
-    description: FormFact;
-    id?: FormFact;
+// 这些 FormData 键只来自文本控件；空值按各请求原先的清空语义处理。
+function productFormText(fields: FormData, key: string): string | null {
+    var value = fields.get(key);
+    return typeof value === 'string' ? value : null;
 }
 
 (function (global: WBUITemplatesHost) {
@@ -60,26 +24,26 @@ interface ProductCategoryPayload {
     ui.writeBase.registerPayloadBuilder('product-edit', function (form: HTMLFormElement) {
         var fields = new FormData(form);
         var payload: ProductEditPayload = {
-            id: fields.get('id'),
-            projectId: fields.get('projectId'),
-            name: fields.get('name'),
-            subtitle: fields.get('subtitle'),
-            status: fields.get('status'),
-            unit: fields.get('unit'),
-            defaultImage: fields.get('defaultImage'),
-            brandId: fields.get('brandId'),
-            primaryCategoryId: fields.get('primaryCategoryId'),
-            description: { html: fields.get('descriptionHtml') || '' },
-            attributeIds: fields.getAll('attributeIds'),
-            categoryIds: fields.getAll('categoryIds'),
-            tagIds: fields.getAll('tagIds'),
+            id: productFormText(fields, 'id') || '',
+            projectId: productFormText(fields, 'projectId') || '',
+            name: productFormText(fields, 'name'),
+            subtitle: productFormText(fields, 'subtitle'),
+            status: productFormText(fields, 'status'),
+            unit: productFormText(fields, 'unit'),
+            defaultImage: productFormText(fields, 'defaultImage'),
+            brandId: productFormText(fields, 'brandId'),
+            primaryCategoryId: productFormText(fields, 'primaryCategoryId'),
+            description: { html: productFormText(fields, 'descriptionHtml') || '' },
+            attributeIds: fields.getAll('attributeIds').filter(function (v): v is string { return typeof v === 'string'; }),
+            categoryIds: fields.getAll('categoryIds').filter(function (v): v is string { return typeof v === 'string'; }),
+            tagIds: fields.getAll('tagIds').filter(function (v): v is string { return typeof v === 'string'; }),
             images: [],
             imageAlts: []
         };
         // 空 SKU 与路径沿用“不修改”；其余空文本和空集合明确提交清空。
-        var sku = fields.get('sku');
+        var sku = productFormText(fields, 'sku');
         if (typeof sku === 'string' && sku.trim()) payload.sku = sku;
-        var slug = fields.get('slug');
+        var slug = productFormText(fields, 'slug');
         if (typeof slug === 'string' && slug.trim()) payload.slug = slug;
 
         // 数值字段在表单里就是单个原生 input（同名多控件服务端也只绑首值）。
@@ -95,7 +59,7 @@ interface ProductCategoryPayload {
         }
 
         form.querySelectorAll<HTMLElement>('[data-media-gallery] [data-gallery-url]').forEach(function (cell) {
-            payload.images.push(cell.getAttribute('data-gallery-url'));
+            payload.images.push(cell.getAttribute('data-gallery-url') || '');
             payload.imageAlts.push(cell.querySelector<HTMLInputElement>('[data-gallery-alt]')!.value);
         });
         return payload;
@@ -109,15 +73,17 @@ interface ProductCategoryPayload {
     if (!ui || !ui.writeBase) return;
     ui.writeBase.registerPayloadBuilder('product-tag', function (form: HTMLFormElement) {
         var fields = new FormData(form);
-        var payload: ProductTagPayload = {
-            projectId: fields.get('projectId') || '',
-            name: fields.get('name') || '',
-            slug: fields.get('slug') || '',
-            kind: fields.get('kind') || 'manual',
-            ruleType: fields.get('ruleType') || '',
-            sort: Number(fields.get('sort') || 0)
+        var payload: CreateTagReq & Partial<Pick<UpdateTagReq, 'id'>> = {
+            projectId: productFormText(fields, 'projectId') || '',
+            name: productFormText(fields, 'name') || '',
+            slug: productFormText(fields, 'slug') || '',
+            kind: productFormText(fields, 'kind') || 'manual',
+            ruleType: productFormText(fields, 'ruleType') || '',
+            sort: Number(productFormText(fields, 'sort') || 0),
+            ruleParams: {}
         };
-        if (fields.get('id')) payload.id = fields.get('id');
+        var id = productFormText(fields, 'id');
+        if (id) payload.id = id;
         var params: Record<string, string> = {};
         ['days', 'minPrice', 'maxPrice'].forEach(function (name) {
             var value = fields.get(name);
@@ -134,15 +100,15 @@ interface ProductCategoryPayload {
         var checked = scope ? scope.querySelectorAll<HTMLInputElement>('input[name="ids"]:checked') : [];
         checked.forEach(function (node) { ids.push(node.value); });
         return {
-            projectId: fields.get('projectId') || '',
+            projectId: productFormText(fields, 'projectId') || '',
             ids: ids,
-            note: fields.get('note') || '',
-            ruleType: fields.get('ruleType') || '',
-            multiplier: fields.get('multiplier') || '',
-            amount: fields.get('amount') || '',
-            margin: fields.get('margin') || '',
-            rounding: fields.get('rounding') || ''
-        };
+            note: productFormText(fields, 'note') || '',
+            ruleType: productFormText(fields, 'ruleType') || '',
+            multiplier: productFormText(fields, 'multiplier') || '',
+            amount: productFormText(fields, 'amount') || '',
+            margin: productFormText(fields, 'margin') || '',
+            rounding: productFormText(fields, 'rounding') || ''
+        } satisfies BulkPricingReq;
     });
 })(window as WBUITemplatesHost);
 
@@ -153,17 +119,18 @@ interface ProductCategoryPayload {
     if (!ui || !ui.writeBase) return;
     ui.writeBase.registerPayloadBuilder('product-category', function (form: HTMLFormElement) {
         var fields = new FormData(form);
-        var payload: ProductCategoryPayload = {
-            projectId: fields.get('projectId') || '',
-            name: fields.get('name') || '',
-            slug: fields.get('slug') || '',
-            parentId: fields.get('parentId') || '',
-            sort: Number(fields.get('sort') || 0),
-            image: fields.get('image') || '',
-            description: fields.get('description') || ''
+        var payload: Omit<CreateCategoryReq, 'seoTitle' | 'seoDescription'> & Partial<Pick<UpdateCategoryReq, 'id'>> = {
+            projectId: productFormText(fields, 'projectId') || '',
+            name: productFormText(fields, 'name') || '',
+            slug: productFormText(fields, 'slug') || '',
+            parentId: productFormText(fields, 'parentId') || '',
+            sort: Number(productFormText(fields, 'sort') || 0),
+            image: productFormText(fields, 'image') || '',
+            description: productFormText(fields, 'description') || ''
         };
         // 新建抽屉没有 id；空 id 不属于 create DTO 的字段表。
-        if (fields.get('id')) payload.id = fields.get('id');
+        var id = productFormText(fields, 'id');
+        if (id) payload.id = id;
         return payload;
     });
 })(window as WBUITemplatesHost);

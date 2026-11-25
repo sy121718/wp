@@ -11,7 +11,7 @@ import (
 const Type = "core.languages"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("languages", languagesTemplate)
 }
 

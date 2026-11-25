@@ -20,7 +20,7 @@
 // 已不存在的节点 key。所以 structureEditable=false 时保存要被拒绝并说清「先暂停流程」。
 
 import { readJSON, parseParam, PARAM_HINT_FALLBACK } from './graph.js';
-import type { AutoRawNode, AutoNode, AutoNodeType, AutoState, AutoFromOutlet } from './state.js';
+import type { AutoNode, AutoNodeType, AutoState, AutoFromOutlet } from './state.js';
 import {
     createState, nodeByKey, outletsOf, isTerminal, addNode, removeNode, moveNode,
     connect, disconnect, insertOnEdge, setParams, undo, redo, canUndo, canRedo,
@@ -33,37 +33,12 @@ import {
 } from './render.js';
 import { openPalette, closePalette, openEdgeMenu } from './menu.js';
 
-/** 服务端注入的画布 meta（本文件读取的字段）。 */
-interface AutoMeta {
-    entry?: string;
-    nodes?: AutoRawNode[];
-    nodeTypes?: AutoNodeType[];
-    structureEditable?: boolean;
-    name?: string;
-    triggerType?: string;
-    triggerParams?: Record<string, unknown>;
-    automationId?: number;
-    description?: string;
-    version?: number;
-    status?: string;
-    isNew?: boolean;
-}
-
-/** 保存回执（只读取吸收的字段）。 */
-interface AutoSaveReceipt {
-    id?: number;
-    version?: number;
-    status?: string;
-    name?: string;
-    triggerType?: string;
-}
-
-/** 保存接口的 JSON 回执。 */
-interface AutoSaveBody {
-    code?: number;
-    message?: string;
-    data?: AutoSaveReceipt;
-}
+type AutoMeta = import('../ui/application-json.generated.js').AutomationCanvasMeta;
+type AutoNodes = import('../ui/application-json.generated.js').AutomationNodeItem;
+type SaveAutomationReq = import('../ui/application-json.generated.js').SaveAutomationReq;
+type SaveAutomationLayoutReq = import('../ui/application-json.generated.js').SaveAutomationLayoutReq;
+type AutoSaveReceipt = import('../ui/browser-contracts.generated.js').AutomationItem;
+type AutoSaveBody = WPHTTP<AutoSaveReceipt>;
 
 /** 拖拽中的节点。 */
 interface AutoDrag {
@@ -82,8 +57,8 @@ interface AutoEdgeRef {
     outlet: string;
 }
 
-var rawNodes = readJSON<AutoRawNode[]>('autoNodes', []);
-var meta = readJSON<AutoMeta>('autoMeta', {});
+var rawNodes = readJSON<AutoNodes[] | null>('autoNodes', []) || [];
+var meta = readJSON<Partial<AutoMeta>>('autoMeta', {});
 
 /** targetOf 事件目标收窄：只有 Element 才有 closest。 */
 function targetOf(ev: Event): Element | null {
@@ -145,7 +120,7 @@ var saveBarBtn = document.getElementById('autoSave') as HTMLButtonElement | null
 var state = createState({
     entry: meta.entry,
     nodes: rawNodes,
-    nodeTypes: meta.nodeTypes || []
+    nodeTypes: (meta.nodeTypes || []).map(function (node) { return {...node, outlets: node.outlets || []}; })
 });
 var savedDef = snapshot(state);
 var selected: string | null = null;
@@ -661,9 +636,9 @@ function saveStructure(): void {
             // 上会让 triggerParamsMatch 恒为 false —— 该流程此后永不触发）。
             triggerParams: triggerType === (meta.triggerType || 'manual') ? (meta.triggerParams || {}) : {},
             definition: toDefinition(state)
-        })
+        } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'definition'>)
     }).then(function (r) {
-        return r.json().catch(function () { return {}; }) as Promise<AutoSaveBody>;
+        return r.json().catch(function () { return null; }) as Promise<AutoSaveBody | null>;
     }).then(function (body) {
         if (body && body.code === 200) {
             adoptSaved(body.data || {});
@@ -678,7 +653,7 @@ function saveStructure(): void {
 }
 
 /** adoptSaved 吸收保存回执（不刷新页面）：新建时把 id 写回地址栏，此后就是「更新」。 */
-function adoptSaved(item: AutoSaveReceipt): void {
+function adoptSaved(item: Partial<AutoSaveReceipt>): void {
     if (item.id) {
         meta.automationId = item.id;
         if (typeof window.history !== 'undefined' && window.history.replaceState) {
@@ -707,15 +682,15 @@ if (savePosBtn) {
         if (!id) { setStatus('流程还没保存过，先按「保存结构」建出流程。'); return; }
         savePosBtn!.disabled = true;
         setStatus('保存中…');
-        var positions: Record<string, { x: number; y: number }> = {};
+        var positions: NonNullable<SaveAutomationLayoutReq['positions']> = {};
         state.nodes.forEach(function (n) { positions[n.key] = { x: n.x, y: n.y }; });
         fetch('/api/mail/automation/layout', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
             credentials: 'same-origin',
-            body: JSON.stringify({ id: id, positions: positions })
+            body: JSON.stringify({ id: id, positions: positions } satisfies SaveAutomationLayoutReq)
         }).then(function (r) {
-            return r.json().catch(function () { return {}; }) as Promise<AutoSaveBody>;
+            return r.json().catch(function () { return null; }) as Promise<AutoSaveBody | null>;
         }).then(function (body) {
             savePosBtn!.disabled = false;
             if (body && body.code === 200) {

@@ -10,23 +10,9 @@
     }
 
     // 数据域 schema 的字段事实（字段门禁与业务校验仍归 service）。
-    interface SchemaField {
-        field: string;
-        label: string;
-        operators?: string[];
-    }
-
-    // schema 详情接口的数据体。
-    interface RuleSchema {
-        fields?: SchemaField[];
-    }
-
-    // schema 详情接口的统一响应。
-    interface SchemaResponse {
-        code?: number;
-        message?: string;
-        data?: RuleSchema | null;
-    }
+    type SchemaField = import('./browser-contracts.generated.js').RuleFieldDef;
+    type RuleSchema = import('./browser-contracts.generated.js').RuleDomainDetail;
+    type SchemaResponse = WPHTTP<RuleSchema | null>;
 
     // clone 克隆命中的模板内容（模板缺失时与原实现一致，会在取 content 处抛错）。
     function clone(root: ParentNode, selector: string): DocumentFragment {

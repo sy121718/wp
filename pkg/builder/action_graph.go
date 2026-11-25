@@ -132,8 +132,8 @@ func (g *actionGraph) collect(nodes []*core.Node, resolver core.BlockResolver, s
 					return fmt.Errorf("节点 %s: 全局块循环引用%s", node.ID, id)
 				}
 			}
-			if len(stack) >= maxBlockExpandDepth {
-				return fmt.Errorf("节点 %s: 全局块嵌套超过%d层", node.ID, maxBlockExpandDepth)
+			if len(stack) >= core.MaxBlockExpandDepth {
+				return fmt.Errorf("节点 %s: 全局块嵌套超过%d层", node.ID, core.MaxBlockExpandDepth)
 			}
 			_, expanded, err := globalref.BuildView(node, resolver)
 			if err != nil {

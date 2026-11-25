@@ -7,18 +7,19 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
+// SaveTemplateReq 是模板编辑器保存正文时的请求。
 type SaveTemplateReq struct {
-	TemplateKey string
-	Locale      string
-	Name        string
-	Subject     string
-	BodyHTML    string
-	BodyText    string
+	TemplateKey string `json:"templateKey"`
+	Locale      string `json:"locale"`
+	Name        string `json:"name"`
+	Subject     string `json:"subject"`
+	BodyHTML    string `json:"bodyHtml"`
+	BodyText    string `json:"bodyText"`
 
-	BodyJSON json.RawMessage
+	BodyJSON json.RawMessage `json:"bodyJson"`
 
-	Variables  []string
-	OperatorID uint64
+	Variables  []string `json:"variables"`
+	OperatorID uint64   `json:"operatorId"`
 }
 
 func (r *SaveTemplateReq) BindForm(v url.Values) error {

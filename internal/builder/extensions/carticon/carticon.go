@@ -161,7 +161,7 @@ var cartIconEnhanceJS string
 var cartIconTemplate string
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("cart_icon", cartIconTemplate)
 	core.RegisterTemplate("site_cart", siteCartTemplate)
 

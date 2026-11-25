@@ -281,7 +281,7 @@ func returnFacingText(raw string) string {
 func toReturnWarehouses(in []ordercontract.ReturnWarehouse) []orderdto.ReturnWarehouseResp {
 	out := make([]orderdto.ReturnWarehouseResp, 0, len(in))
 	for _, w := range in {
-		out = append(out, orderdto.ReturnWarehouseResp{ID: w.ID, Name: w.Name})
+		out = append(out, orderdto.ReturnWarehouseResp{ID: w.ID, Name: w.Name, Code: w.Code, IsDefault: w.IsDefault})
 	}
 	return out
 }

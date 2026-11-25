@@ -30,7 +30,7 @@ import {
   NODE_H
 } from "./render.js";
 import { openPalette, openEdgeMenu } from "./menu.js";
-var rawNodes = readJSON("autoNodes", []);
+var rawNodes = readJSON("autoNodes", []) || [];
 var meta = readJSON("autoMeta", {});
 function targetOf(ev) {
   return ev.target instanceof Element ? ev.target : null;
@@ -86,7 +86,9 @@ var saveBarBtn = document.getElementById("autoSave");
 var state = createState({
   entry: meta.entry,
   nodes: rawNodes,
-  nodeTypes: meta.nodeTypes || []
+  nodeTypes: (meta.nodeTypes || []).map(function(node) {
+    return { ...node, outlets: node.outlets || [] };
+  })
 });
 var savedDef = snapshot(state);
 var selected = null;
@@ -676,7 +678,7 @@ function saveStructure() {
     })
   }).then(function(r) {
     return r.json().catch(function() {
-      return {};
+      return null;
     });
   }).then(function(body) {
     if (body && body.code === 200) {
@@ -741,7 +743,7 @@ if (savePosBtn) {
       body: JSON.stringify({ id, positions })
     }).then(function(r) {
       return r.json().catch(function() {
-        return {};
+        return null;
       });
     }).then(function(body) {
       savePosBtn.disabled = false;

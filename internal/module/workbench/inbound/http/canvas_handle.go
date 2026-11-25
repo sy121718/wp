@@ -63,22 +63,12 @@ func (h *Handle) Workbench(c *gin.Context) {
 		return
 	}
 
-	metaJSON, err := json.Marshal(gin.H{
-
-		"mediaBaseUrl":     upload.BaseURL(),
-		"businessPresets":  presets.BusinessPresets(),
-		"componentActions": builder.ComponentActions(),
-		"target":           workbenchTargetOf(EditTargetPage),
-		"pageId":           page.ID,
-		"projectId":        page.ProjectID,
-		"draftPath":        page.DraftPath,
-		"version":          page.DraftVersion,
-
-		"blocks": h.svc.BlockSummaries(c.Request.Context(), page.ProjectID),
-
-		"themeId":       workbenchservice.ThemeIDOf(page),
-		"themeSettings": h.svc.ThemeSettingsOf(c.Request.Context(), page),
-	})
+	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
+	meta.DraftPath = page.DraftPath
+	meta.Version = new(page.DraftVersion)
+	meta.ThemeID = new(workbenchservice.ThemeIDOf(page))
+	meta.ThemeSettings = new(h.svc.ThemeSettingsOf(c.Request.Context(), page))
+	metaJSON, err := json.Marshal(meta)
 	if err != nil {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "工作台编辑器元数据序列化失败")
@@ -131,25 +121,12 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrBlockEncodeFailed))
 		return
 	}
-	meta := gin.H{
-
-		"mediaBaseUrl":     upload.BaseURL(),
-		"businessPresets":  presets.BusinessPresets(),
-		"componentActions": builder.ComponentActions(),
-		"target":           workbenchTargetOf(EditTargetBlock),
-		"pageId":           block.ID,
-		"projectId":        block.ProjectID,
-		"saveBase":         "block",
-		"blockName":        block.Name,
-		"kind":             block.Kind,
-		"blocks":           h.svc.BlockSummaries(c.Request.Context(), block.ProjectID),
-		"draftPath":        "",
-		"version":          block.Version,
-	}
-
-	if back := safepath.LocalReturnPath(returnURL); back != "" {
-		meta["returnUrl"] = back
-	}
+	meta := h.canvasMeta(c, EditTargetBlock, block.ID, block.ProjectID)
+	meta.SaveBase = EditTargetBlock
+	meta.BlockName = new(block.Name)
+	meta.Kind = new(block.Kind)
+	meta.Version = new(block.Version)
+	meta.ReturnURL = safepath.LocalReturnPath(returnURL)
 	metaJSON, err := json.Marshal(meta)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("blockId", blockID).
@@ -239,23 +216,14 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrTemplateEncodeFailed))
 		return
 	}
-	metaJSON, err := json.Marshal(gin.H{
-
-		"mediaBaseUrl":     upload.BaseURL(),
-		"businessPresets":  presets.BusinessPresets(),
-		"componentActions": builder.ComponentActions(),
-		"target":           workbenchTargetOf(EditTargetTemplate),
-		"pageId":           tpl.ID,
-		"saveBase":         "template",
-		"templateName":     tpl.Name,
-		"entityType":       entityType,
-		"entityId":         entityID,
-		"noEntity":         noEntity,
-		"blocks":           h.svc.BlockSummaries(c.Request.Context(), projectID),
-		"projectId":        projectID,
-		"draftPath":        "",
-		"version":          tpl.DraftVersion,
-	})
+	meta := h.canvasMeta(c, EditTargetTemplate, tpl.ID, projectID)
+	meta.SaveBase = EditTargetTemplate
+	meta.TemplateName = new(tpl.Name)
+	meta.EntityType = new(entityType)
+	meta.EntityID = new(entityID)
+	meta.NoEntity = new(noEntity)
+	meta.Version = new(tpl.DraftVersion)
+	metaJSON, err := json.Marshal(meta)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
 			Error(err, "工作台编辑器元数据序列化失败")
@@ -292,6 +260,15 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		EditorEntry:         workbenchservice.EditorEntryURL(gin.Mode() == gin.ReleaseMode),
 		PreviewURL:          "/workbench/template/preview?" + previewQS,
 	})
+}
+
+// canvasMeta 装配各宿主都提供的元数据，宿主专属字段由各入口设置。
+func (h *Handle) canvasMeta(c *gin.Context, kind, id, projectID string) workbenchdto.CanvasMeta {
+	return workbenchdto.CanvasMeta{
+		MediaBaseURL: upload.BaseURL(), BusinessPresets: presets.BusinessPresets(),
+		ComponentActions: builder.ComponentActions(), Target: workbenchTargetOf(kind),
+		PageID: id, ProjectID: projectID, Blocks: h.svc.BlockSummaries(c.Request.Context(), projectID),
+	}
 }
 
 const (

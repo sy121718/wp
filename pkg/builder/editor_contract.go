@@ -27,12 +27,17 @@ func EditorContractsJS() ([]byte, error) {
 		"export const alignedRepeaters = " + string(data) + ";\n\n" + string(palette)), nil
 }
 
+// PaletteSpec 是生成的组件目录模块实际导出的目录对象。
+type PaletteSpec struct {
+	Items map[string]core.PaletteMeta `json:"items"`
+}
+
 func PaletteSpecJS() ([]byte, error) {
 	items, err := ComponentPalette()
 	if err != nil {
 		return nil, err
 	}
-	data, err := json.MarshalIndent(map[string]any{"items": items}, "", "    ")
+	data, err := json.MarshalIndent(PaletteSpec{Items: items}, "", "    ")
 	if err != nil {
 		return nil, fmt.Errorf("生成组件库元数据: %w", err)
 	}

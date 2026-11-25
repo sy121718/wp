@@ -19,13 +19,6 @@ interface SocialItem { platform?: string; url?: string }
 /** nav 组件的条目（可嵌套一层子项）。 */
 interface NavItem { label?: string; url?: string; target?: string; children?: NavItem[] }
 
-/** 应用注入的结构型对齐声明（本模块只消费 field / alignKey / extra）。 */
-interface RepeatSpec {
-    field: string;
-    alignKey: string;
-    extra?: Array<{ key: string }>;
-}
-
 // 从最新节点复制后再修改，快照才能保留修改前的值，也不会覆盖富文本刚提交的答案。
 function updateItems<T extends object>(ctx: ControlContext, change: (items: T[]) => void): void {
     var items = clone((get(ctx, 'props.items') || []) as T[]);
@@ -177,7 +170,7 @@ export function applyAligned(ctx: ControlContext, next: AlignMutation | null | u
 // 服务端负责全部结构，客户端只绑定行为。预期骨架缺失或契约错位必须报错。
 // morph 会保留根节点，使用覆盖式委托，重复增强不会累积旧闭包。
 export function bindRepeaterPanel(ctx: ControlContext): boolean {
-    var spec = alignedRepeatersOf()[ctx.node.type] as RepeatSpec | undefined;
+    var spec = alignedRepeatersOf()[ctx.node.type];
     if (!spec) return false;
     // 收窄后的值供下面的闭包共用（闭包会让可变量的收窄失效）。
     const repeatSpec = spec;

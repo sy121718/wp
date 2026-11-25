@@ -11,9 +11,12 @@ import type {
     BlockSummary,
     ComponentNode,
 } from './contracts.js';
+import type { CanvasMeta } from './contracts.generated.js';
 import type { EditorInstance } from './instance.js';
 
-const wbMetaEl = typeof document !== 'undefined' ? document.getElementById('wb-meta') : null;
+function islandText(id: string): string | null | undefined {
+    return typeof document === 'undefined' ? null : document.getElementById(id)?.textContent;
+}
 
 /** parseJSON 把数据岛解析成指定形状；解析失败给兜底值，不抛错（页面必须能打开）。 */
 function parseJSON<T>(text: string | null | undefined, fallback: T): T {
@@ -30,21 +33,18 @@ function parseJSON<T>(text: string | null | undefined, fallback: T): T {
  * 解析失败时退化为空对象：编辑器按「没有 target」处理，保存时由宿主明确报错，
  * 而不是在加载阶段白屏。
  */
-export const meta: EditorMeta = parseJSON<EditorMeta>(
-    wbMetaEl && wbMetaEl.textContent,
-    { pageId: '', version: 0 },
-);
+export const meta: EditorMeta = parseJSON<CanvasMeta | null>(islandText('wb-meta'), null) ?? { pageId: '', version: 0 };
+
+type BootstrapDocument = { [K in keyof EditorDocument]?: EditorDocument[K] | null };
 
 /** 初始文档：服务端注入的 bootstrap 数据岛。缺键时补成可编辑的空文档。 */
-export let initialDoc: EditorDocument = normalizeDoc(parseJSON<Partial<EditorDocument>>(
-    typeof document !== 'undefined' ? document.getElementById('wb-bootstrap')?.textContent : null,
-    {},
-));
+export let initialDoc: EditorDocument = normalizeDoc(parseJSON<BootstrapDocument>(islandText('wb-bootstrap'), {}));
 
-/** normalizeDoc 把不完整的文档补成编辑器可用的形状（root 数组 + settings 对象）。 */
-function normalizeDoc(raw: Partial<EditorDocument> | null | undefined): EditorDocument {
+/** 只补齐顶层，不重写原始节点或草稿的额外字段。 */
+function normalizeDoc(raw: BootstrapDocument | null | undefined): EditorDocument {
     return {
-        root: Array.isArray(raw?.root) ? raw!.root! : [],
+        ...raw,
+        root: Array.isArray(raw?.root) ? raw.root : [],
         settings: raw?.settings || {},
     };
 }
@@ -585,19 +585,19 @@ export function wbColorPicker(options?: ColorPickerOptions) {
      * 与「主题设置」保持一致，避免「改了主题色，组件面板还是默认蓝」。
      */
 export function themePrimary() {
-        try {
-            var ts = meta && meta.themeSettings;
-            var c = ts && ts.colors && ts.colors.primary;
-            if (c && /^#[0-9a-fA-F]{3,8}$/.test(String(c).trim())) return String(c).trim();
-        } catch (e) { /* 兜底 */ }
+        var settings = recordOf(meta.themeSettings);
+        var colors = recordOf(settings?.colors);
+        var primary = colors?.primary;
+        if (typeof primary === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(primary.trim())) return primary.trim();
         return '#3d444f';   // 项目默认主色（theme.css --c-primary）
     }
 
-    /** 组件 Inspector 面板 schema（docs/02-C3 声明式 Controls，后端 ComponentSchemas 注入）。 */
-export let componentSchemas: ComponentSchemas = {};
-    if (typeof document !== 'undefined') {
-        try { componentSchemas = JSON.parse((document.getElementById('wb-schemas')?.textContent) || '{}') as ComponentSchemas; } catch (e) { componentSchemas = {}; }
-    }
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+/** 数据岛按组件类型提供扁平控件数组。 */
+export let componentSchemas = parseJSON<ComponentSchemas>(islandText('wb-schemas'), {});
 
     /** schema key → 面板中文标签（缺省回退 key 本身）。 */
 export const CONTROL_LABELS = {
@@ -706,13 +706,9 @@ export function configureHostExtras(next: Record<string, unknown> | null | undef
 export function getHostExtras(): Record<string, unknown> { return hostExtras; }
 
 /** configureHostMeta 用应用注入的 bootstrap 覆盖 meta / 初始文档 / schema（同对象引用，模块内只读消费者同步生效）。 */
-export function configureHostMeta(nextMeta: Partial<EditorMeta> | null | undefined, nextDoc: EditorDocument | null | undefined, nextSchemas: ComponentSchemas | null | undefined) {
+export function configureHostMeta(nextMeta: Partial<EditorMeta> | null | undefined, nextDoc: BootstrapDocument | null | undefined, nextSchemas: ComponentSchemas | null | undefined) {
     if (nextMeta) Object.assign(meta, nextMeta);
-    if (nextDoc) {
-        if (!Array.isArray(nextDoc.root)) nextDoc.root = [];
-        if (!nextDoc.settings) nextDoc.settings = {};
-        initialDoc = nextDoc;
-    }
+    if (nextDoc) initialDoc = normalizeDoc(nextDoc);
     if (nextSchemas) componentSchemas = nextSchemas;
 }
 

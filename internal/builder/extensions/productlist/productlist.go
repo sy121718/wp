@@ -673,7 +673,7 @@ func columnsDecl(layout, cols string) string {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_list", productlistTemplate)
 }
 

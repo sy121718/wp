@@ -46,8 +46,8 @@
         }
         if (o.body) init.body = JSON.stringify(o.body);
         return fetch(url, init)
-            .then(function (r): Promise<MediaApiEnvelope> { return r.json() as Promise<MediaApiEnvelope>; })
-            .then(function (j) {
+            .then(function (r) { return r.json(); })
+            .then(function (j: WPHTTP<T>) {
                 if (j.code && j.code >= 400) {
                     var err: MediaApiError = new Error(j.message || '请求失败');
                     err.code = j.code;
@@ -83,7 +83,7 @@
                 row.appendChild(caret);
                 var label = document.createElement('span');
                 label.className = 'media-tree-label';
-                label.textContent = n.category_name || n.name || '';
+                label.textContent = n.category_name;
                 label.addEventListener('click', function () {
                     if (o.onSelect) o.onSelect(n.id, label.textContent);
                 });
@@ -125,7 +125,7 @@
     MediaLib.filterTree = function (nodes: MediaCategoryNode[], keyword: string): MediaCategoryNode[] {
         if (!keyword) return nodes;
         function hit(n: MediaCategoryNode): boolean {
-            var self = (n.category_name || n.name || '').toLowerCase().indexOf(keyword) >= 0;
+            var self = (n.category_name).toLowerCase().indexOf(keyword) >= 0;
             if (n.children && n.children.length) {
                 var kids = n.children.filter(hit);
                 if (kids.length) { n = Object.assign({}, n, { children: kids }); return true; }

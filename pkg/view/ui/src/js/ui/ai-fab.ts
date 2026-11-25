@@ -30,20 +30,9 @@
     }
 
     // 一轮流式答复里服务端下发的增量：kind 决定写到哪里。
-    interface FabChunk {
-        kind: string;
-        text: string;
-        answer: string;
-        note: string;
-    }
-
-    // 历史接口返回的一条记录。
-    interface FabHistoryItem {
-        role: string;
-        text: string;
-        reasoning: string;
-        imageLabels: string[] | null;
-    }
+    type FabChunk = Required<import('./application-json.generated.js').FabStreamChunk>;
+    type FabHistoryItem = import('./browser-contracts.generated.js').DialogueTurn;
+    type FabHistory = import('./browser-contracts.generated.js').FabHistoryResp;
 
     // 宿主元素：闭包外的状态挂在节点上，避免两个悬浮球互相串数据。
     interface FabHost extends HTMLElement {
@@ -286,11 +275,8 @@
         var url = root.getAttribute('data-ai-fab-history-url') || '/admin/ai/fab/history';
         global.fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(function (resp) { return resp.ok ? resp.json() : null; })
-            .then(function (body: unknown) {
-                var record = body && typeof body === 'object'
-                    ? body as { data?: { items?: unknown[] } }
-                    : null;
-                var raw = record && record.data && Array.isArray(record.data.items) ? record.data.items : null;
+            .then(function (body: WPHTTP<FabHistory> | null) {
+                var raw = Array.isArray(body?.data?.items) ? body.data.items : null;
                 var items = raw ? raw.map(historyItemOf).filter(notNull) : null;
                 if (!items || !items.length) { return; }
                 // 概览页的宿主：有历史回答时**只亮出「继续上次对话」入口，不自动展开**。
@@ -407,7 +393,7 @@
             role: strOf(record['role']),
             text: strOf(record['text']),
             reasoning: strOf(record['reasoning']),
-            imageLabels: Array.isArray(labels) ? labels.map(strOf) : null,
+            imageLabels: Array.isArray(labels) ? labels.map(strOf) : undefined,
         };
     }
 

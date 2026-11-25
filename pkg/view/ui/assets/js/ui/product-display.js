@@ -89,8 +89,8 @@
     if (!source || !WBUI.markOnce(source, "ProductDisplay")) return;
     var raw = JSON.parse(String(source.textContent));
     var product = raw && typeof raw === "object" ? raw : {};
-    api.attributes = attributesOf(product["attributes"]);
-    var description = product["description"];
+    api.attributes = attributesOf(product.attributes);
+    var description = product.description;
     var input = global.document.getElementById("rich-descriptionHtml-product");
     if (input instanceof HTMLInputElement) {
       var html = typeof description === "string" ? description : description && typeof description === "object" && typeof description.html === "string" ? description.html : "";
@@ -101,7 +101,7 @@
         if (trix) trix.loadHTML(html);
       }
     }
-    var variants = new Map(variantsOf(product["variants"]).map(function(variant) {
+    var variants = new Map(variantsOf(product.variants).map(function(variant) {
       return [variant.id, variant];
     }));
     global.document.querySelectorAll("[data-product-spec]").forEach(function(node) {

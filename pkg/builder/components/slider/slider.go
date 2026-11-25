@@ -15,7 +15,7 @@ var enhanceJS string
 const Type = "core.slider"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("slider", sliderTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initSliders"},

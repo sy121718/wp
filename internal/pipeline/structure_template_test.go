@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/builder/core"
 )
 
@@ -101,7 +102,7 @@ func TestStructureSlotsPreviewDegradesUnavailableTemplateWithAttribution(t *test
 	if err != nil {
 		t.Fatalf("预览模式不该失败: %v", err)
 	}
-	if len(res.Slots) != 1 || !builder.IsStructureTemplateRef(res.Slots[0].BlockID) {
+	if len(res.Slots) != 1 || !layoutslot.IsStructureTemplateRef(res.Slots[0].BlockID) {
 		t.Fatalf("无块可回退时应保留模板虚拟引用的槽位占位，实际: %+v", res.Slots)
 	}
 	_, rerr := res.Resolver.ResolveBlockRoot(res.Slots[0].BlockID)
@@ -128,7 +129,7 @@ func TestStructureSlotsPublishUsesAvailableTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("模板可用时不该失败: %v", err)
 	}
-	if len(res.Slots) != 1 || res.Slots[0].BlockID != builder.StructureTemplateRef("tpl-1") {
+	if len(res.Slots) != 1 || res.Slots[0].BlockID != layoutslot.StructureTemplateRef("tpl-1") {
 		t.Fatalf("模板可用时应走模板虚拟引用，实际: %+v", res.Slots)
 	}
 	roots, rerr := res.Resolver.ResolveBlockRoot(res.Slots[0].BlockID)

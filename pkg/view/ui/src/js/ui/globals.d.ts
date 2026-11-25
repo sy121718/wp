@@ -119,22 +119,14 @@ interface WBWriteBaseApi {
     registerPayloadBuilder(name: string, build: (form: HTMLFormElement) => unknown): void;
 }
 
-/** 媒体库条目。 */
-interface WBMediaItem {
+/** 媒体选择器也接受只保存了 URL 的旧编辑值；服务端字段从真实附件类型派生。 */
+type WBMediaItem = Partial<Pick<import('./browser-contracts.generated.js').AttachmentResp, 'file_name' | 'file_size' | 'mime_type' | 'extra_info'>> & {
     url: string;
-    id?: string;
+    id?: string | import('./browser-contracts.generated.js').AttachmentResp['id'];
     name?: string;
     type?: string;
     size?: number;
-    /** 服务端字段名（列表接口原样返回）。 */
-    file_name?: string;
-    /** 文件体积（字节）。 */
-    file_size?: number;
-    /** MIME 类型。 */
-    mime_type?: string;
-    /** 附加信息的 JSON 字符串（附件说明等）。 */
-    extra_info?: string;
-}
+};
 
 /** 媒体选择（单选）回调。 */
 interface WBMediaPickHandler {

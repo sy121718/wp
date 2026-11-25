@@ -35,33 +35,34 @@ function cartRoot() {
  root.querySelector=s=>parts.get(s)||null;root.querySelectorAll=s=>parts.has(s)?[parts.get(s)]:[];
  return {root,rows,parts};
 }
-function item(extra={}){return {variantId:'v1',productName:'茶 <春>',variantLabel:'红色',unitPrice:1234,lineTotal:2468,quantity:2,available:null,maxQuantity:99,missing:false,...extra};}
+function item(extra={}){return {variantId:'v1',productId:'p1',sku:'SKU',productName:'茶 <春>',variantLabel:'红色',unitPrice:1234,lineTotal:2468,quantity:2,available:null,maxQuantity:99,missing:false,...extra};}
+function snapshot(items=[], total=0) {return {items,total,currency:'CNY',lineCount:items.length,itemCount:items.reduce((n,row)=>row.missing?n:n+row.quantity,0),empty:items.length===0};}
 test('快照只展示服务端金额库存；每行两份独立表单仅在新行插入时认领',()=>{
  const e=env(),c=cartRoot();
- e.views.cart(c.root,{items:[item()],total:987,currency:'CNY',empty:false});
+ e.views.cart(c.root,snapshot([item()],987));
  assert.equal(c.parts.get('[data-cart-total]').textContent,'CNY 9.87');
  assert.equal(c.rows[0].parts.get('[data-cart-line]').textContent,'CNY 24.68');
  assert.equal(c.rows[0].parts.get('[data-cart-name]').textContent,'茶 <春>');
  assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'结算时确认');
  assert.deepEqual(c.rows[0].ids.map(i=>i.value),['v1','v1']);
- e.views.cart(c.root,{items:[item({available:0,maxQuantity:0})],total:987,currency:'CNY',empty:false});
+ e.views.cart(c.root,snapshot([item({available:0,maxQuantity:0})],987));
  assert.equal(c.rows.length,1);assert.equal(c.rows[0].parts.get('[data-cart-stock]').textContent,'缺货');
  assert.equal(c.rows[0].parts.get('.sky-cart-qty-input').max,'0');assert.equal(e.scans.length,1);assert.equal(e.scans[0].detail.el,c.rows[0]);
 });
 test('刷新保留正在编辑的数量，下架商品还能移除，空车移除对应行',()=>{
- const e=env(),c=cartRoot();e.views.cart(c.root,{items:[item()],total:2468,currency:'CNY',empty:false});
+ const e=env(),c=cartRoot();e.views.cart(c.root,snapshot([item()],2468));
  const input=c.rows[0].parts.get('.sky-cart-qty-input');input.value='7';e.document.activeElement=input;
- e.views.cart(c.root,{items:[item({available:1})],total:2468,currency:'CNY',empty:false});assert.equal(input.value,'7');
- e.document.activeElement=null;e.views.cart(c.root,{items:[item({missing:true})],total:0,currency:'CNY',empty:false});
+ e.views.cart(c.root,snapshot([item({available:1})],2468));assert.equal(input.value,'7');
+ e.document.activeElement=null;e.views.cart(c.root,snapshot([item({missing:true})],0));
  assert.equal(input.disabled,true);assert.equal(c.rows[0].parts.get('[data-cart-update]').hidden,true);
- e.views.cart(c.root,{items:[],total:0,currency:'CNY',empty:true});assert.equal(c.rows.length,0);assert.equal(c.parts.get('[data-cart-empty]').hidden,false);
+ e.views.cart(c.root,snapshot([],0));assert.equal(c.rows.length,0);assert.equal(c.parts.get('[data-cart-empty]').hidden,false);
 });
 test('令牌就绪后才能提交，重新读取不轮换正在使用的请求键',()=>{
  const e=env(),key=node(),button=node();button.form=node();button.disabled=button.hidden=true;
  const root={querySelector:s=>s==='[name="requestId"]'?key:null,querySelectorAll:()=>[button]};
- e.window.WPSiteSession=null;assert.throws(()=>e.views.cartState(root),/访客会话/);assert.equal(button.disabled,true);
- e.window.WPSiteSession={csrfToken:'ready'};e.views.cartState(root);assert.equal(key.value,'generated-request');assert.equal(button.disabled,false);
- key.value='already-entered';e.views.cartState(root);assert.equal(key.value,'already-entered');
+ e.window.WPSiteSession=null;assert.throws(()=>e.views.cartState(root,snapshot()),/访客会话/);assert.equal(button.disabled,true);
+ e.window.WPSiteSession={csrfToken:'ready'};e.views.cartState(root,snapshot());assert.equal(key.value,'generated-request');assert.equal(button.disabled,false);
+ key.value='already-entered';e.views.cartState(root,snapshot());assert.equal(key.value,'already-entered');
 });
 test('仅本表单的新鲜 Jet 回执可完成结算，同一工程的购物车和数量才刷新',async()=>{
  const e=env(),fields=node(),qty=node(),result={childElementCount:0,hidden:true},source=node({'data-project-id':'a'}),form=formNode({'data-cart-operation':'checkout'});

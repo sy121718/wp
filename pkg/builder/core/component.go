@@ -31,11 +31,24 @@ type Component interface {
 	Validate(node *Node, ids map[string]bool) error
 }
 
-var registry = map[string]Component{}
+type componentRegistration struct {
+	component Component
+	buildView NodeViewFunc
+}
 
-func Register(c Component) {
+var registry = map[string]componentRegistration{}
+
+// Register 在装载期一次登记组件契约和它的视图构建函数。
+func Register(c Component, buildView NodeViewFunc) {
 	if c == nil {
 		panic("core.Register: 组件为 nil")
+	}
+	typeName := c.Type()
+	if typeName == "" || buildView == nil {
+		panic(fmt.Sprintf("core.Register: 组件 %q 的类型与视图构建函数均不能为空", typeName))
+	}
+	if _, ok := registry[typeName]; ok {
+		panic(fmt.Sprintf("core.Register: 组件类型 %q 重复登记", typeName))
 	}
 	if rp, ok := c.(AlignedRepeaterProvider); ok {
 		var props any
@@ -68,18 +81,24 @@ func Register(c Component) {
 			panic(fmt.Sprintf("组件 %s 可翻译字段白名单非法: %v", c.Type(), err))
 		}
 	}
-	registry[c.Type()] = c
+	registry[typeName] = componentRegistration{component: c, buildView: buildView}
 
-	resetTranslatableFields(c.Type())
-	resetTranslatableMetaByType(c.Type())
+	resetTranslatableFields(typeName)
+	resetTranslatableMetaByType(typeName)
 }
 
 func Lookup(typeName string) (c Component, err error) {
-	c, ok := registry[typeName]
+	entry, ok := registry[typeName]
 	if !ok {
 		return nil, fmt.Errorf("不支持的组件类型: %s", typeName)
 	}
-	return c, nil
+	return entry.component, nil
+}
+
+// LookupViewBuilder 返回与组件契约一同登记的视图构建函数。
+func LookupViewBuilder(typeName string) (NodeViewFunc, bool) {
+	entry, ok := registry[typeName]
+	return entry.buildView, ok
 }
 
 func Types() (types []string) {

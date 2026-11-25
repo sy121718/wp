@@ -54,3 +54,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return []string{"data-counter", "data-start", "data-end", "data-decimals", "data-duration"}, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "counter", CompileCSS, BuildView)
+}

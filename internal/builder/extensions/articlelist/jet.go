@@ -2,6 +2,7 @@ package articlelist
 
 import (
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -144,4 +145,29 @@ func effectiveEmptyText(p *Props) string {
 		}
 	}
 	return defaultEmptyText
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	view, err := BuildView(node, &p, ctx)
+	if err != nil {
+		return nil, err
+	}
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	return &core.NodeView{
+		Type:     Type,
+		Template: "article_list",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
 }

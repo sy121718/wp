@@ -7,8 +7,8 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	"go_wp/pkg/builder/core"
 	"go_wp/internal/builder/productbinding"
+	"go_wp/pkg/builder/core"
 )
 
 const Type = "core.productSelector"
@@ -143,7 +143,7 @@ func compileCSS(id string, _ *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_selector", productselectorTemplate)
 }
 

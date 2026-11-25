@@ -13,7 +13,7 @@ import (
 const Type = "core.nav"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("nav", navTemplate)
 }
 

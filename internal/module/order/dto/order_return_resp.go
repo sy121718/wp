@@ -59,7 +59,7 @@ type ReturnDetailResp struct {
 }
 
 type ReturnableItem struct {
-	OrderItemID uint64 `json:"orderItemId"`
+	OrderItemID uint64 `json:"orderItemId,string"`
 
 	Returnable int `json:"returnable"`
 

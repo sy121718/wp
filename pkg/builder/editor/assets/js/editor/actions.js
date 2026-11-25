@@ -82,7 +82,7 @@ function renderHeadingLink(ctx) {
 }
 function actionSpecs(node, declarations) {
   return ((declarations || {})[node.type] || []).filter(function(spec) {
-    return spec.allowedKinds && spec.allowedKinds.some(function(kind) {
+    return !!spec.allowedKinds && spec.allowedKinds.some(function(kind) {
       return kind === "page" || kind === "presentation";
     });
   });

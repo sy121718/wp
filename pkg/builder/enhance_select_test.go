@@ -1,9 +1,12 @@
 package builder
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func enhanceSrcForTest(t *testing.T) string {
@@ -68,27 +71,68 @@ func TestEnhanceScriptMulti(t *testing.T) {
 }
 
 func TestEnhanceOwnedBlockFromComponent(t *testing.T) {
-	src := loadEnhanceSrc(t)
+	src := enhanceSrcForTest(t)
 	out := enhanceScriptFor(collectHTMLFeatures(`<div data-counter></div>`), src)
 	if !strings.Contains(out, "function initCounters") {
 		t.Errorf("命中 data-counter 应内联组件自带的 initCounters")
 	}
-	if !strings.Contains(out, "initCounters()") {
-		t.Errorf("命中 data-counter 应调用 initCounters")
-	}
-
 	if strings.Contains(out, "function initSliders") {
 		t.Errorf("未命中 data-slider 不该内联 initSliders")
 	}
 }
 
-func loadEnhanceSrc(t *testing.T) string {
-	t.Helper()
-	b, err := os.ReadFile("../../internal/templates/static/js/enhance.js")
+func TestEnhanceStartupRunsOnlySelectedFeatures(t *testing.T) {
+	node, err := exec.LookPath("node")
 	if err != nil {
-		t.Fatal(err)
+		if os.Getenv("GOWP_REQUIRE_NODE") == "1" {
+			t.Fatal("缺少 Node，无法执行增强产物")
+		}
+		t.Skip("缺少 Node，未执行增强产物")
 	}
-	return string(b)
+	// 执行真实转译产物：首个增强故意失败，其余仍启动，未出现的轮播不启动。
+	script := enhanceScriptFor(collectHTMLFeatures(`<div data-counter></div><div data-countdown></div>`), enhanceSrcForTest(t))
+	const probe = `
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const script = fs.readFileSync(0, 'utf8');
+const want = ['[data-countdown]', '[data-counter]'];
+for (const readyState of ['loading', 'complete']) {
+    const calls = [];
+    let onReady;
+    const scope = vm.createContext({document: {
+        readyState,
+        addEventListener(name, fn, options) {
+            assert.equal(name, 'DOMContentLoaded');
+            assert.equal(options.once, true);
+            assert.equal(onReady, undefined);
+            onReady = fn;
+        },
+        querySelectorAll(selector) {
+            calls.push(selector);
+            if (calls.length === 1) throw new Error('测试增强失败');
+            return [];
+        }
+    }});
+    vm.runInContext(script, scope);
+    if (readyState === 'loading') {
+        assert.deepEqual(calls, []);
+        onReady();
+    } else {
+        assert.equal(onReady, undefined);
+    }
+    assert.deepEqual(calls.sort(), want);
+    assert.equal(scope.initCounters, undefined);
+    assert.equal(scope.runSiteEnhancements, undefined);
+}
+`
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, node, "-e", probe)
+	cmd.Stdin = strings.NewReader(script)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("执行增强脚本失败：%v\n%s", err, out)
+	}
 }
 
 func TestRenderDocumentSkipsEmptyAndExampleEnhancements(t *testing.T) {

@@ -31,8 +31,13 @@ test('媒体地址归一与全局块事实只经宿主，不内置业务表或�
 
 test('configureHostMeta 用应用 bootstrap 覆盖 meta 与 schema 读取面', async () => {
     const m = await core();
-    m.configureHostMeta({ pageId: 'p1', version: 3 }, { root: [], settings: {} }, { 'core.text': [] });
+    const root = [{ id: 'n1', type: 'core.text', props: { extension: { active: false } }, children: null }];
+    const draft = { root, settings: { extension: 0 }, custom: { value: null } };
+    m.configureHostMeta({ pageId: 'p1', version: 3 }, draft, { 'core.text': [{ key: 'mode', kind: 'select' }] });
     assert.equal(m.meta.pageId, 'p1');
-    assert.deepEqual(m.initialDoc.root, []);
-    assert.deepEqual(m.componentSchemas['core.text'], []);
+    assert.deepEqual(m.initialDoc, draft);
+    assert.deepEqual(m.componentSchemas['core.text'].map(c => c.key), ['mode']);
+
+    m.configureHostMeta(null, { root: null, settings: null, custom: true }, null);
+    assert.deepEqual(m.initialDoc, { root: [], settings: {}, custom: true });
 });

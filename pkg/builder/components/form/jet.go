@@ -1,6 +1,9 @@
 package form
 
-import "go_wp/pkg/builder/core"
+import (
+	"go_wp/pkg/builder/core"
+	"go_wp/pkg/publish"
+)
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	compileCSS(id, p, b)
@@ -86,4 +89,35 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		attrs = append(attrs, "data-show-if-field")
 	}
 	return attrs, nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "form", CompileCSS, func(p *Props) View {
+		v := BuildView(p, ctx.DOMID(node.ID), ctx.CurrentPath, ctx.ProjectID)
+		if forms := ctx.Forms; forms != nil {
+			v.PagePath = forms.Path()
+			v.FormContract = func() string {
+				fields := make([]publish.FormField, 0, len(v.Fields))
+				for _, f := range v.Fields {
+					if f.Type == FieldHeading {
+						continue
+					}
+					d := publish.FormField{Name: f.Name, Required: f.Required, MaxLength: f.MaxLength, ShowIfField: f.ShowIfField, ShowIfValue: f.ShowIfValue}
+					if f.Type == FieldSelect || f.Type == FieldRadio {
+						d.Options = make([]string, 0, len(f.Options))
+						for _, opt := range f.Options {
+							d.Options = append(d.Options, opt.Value)
+						}
+					}
+					fields = append(fields, d)
+				}
+				key, err := forms.Record(ctx.ProjectID, node.ID, node.Props, fields)
+				if err != nil {
+					panic(err) // 由节点模板的严格发布错误出口终止编译。
+				}
+				return key
+			}
+		}
+		return v
+	})
 }

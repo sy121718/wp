@@ -92,3 +92,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return attrs, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "countdown", CompileCSS, BuildView)
+}

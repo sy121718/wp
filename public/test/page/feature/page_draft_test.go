@@ -18,7 +18,6 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 
-	"go_wp/internal/pipeline"
 	"go_wp/public/test/support"
 
 	"gorm.io/gorm"
@@ -28,9 +27,6 @@ const pageDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
 func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	t.Helper()
-	// 业务组件（core.cartIcon 等）的视图构建必须在编译前登记：
-	// 生产装配在 buildFoundation 里做同一件事（internal/routers/assembly.go）。
-	pipeline.RegisterBusinessViews()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
 	projects := projectservice.NewService(db)

@@ -208,3 +208,9 @@ func jsonLDScript(items []ItemView) string {
 	}
 	return "<script type=\"application/ld+json\">" + string(b) + "</script>"
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "breadcrumb", CompileCSS, func(p *Props) View {
+		return BuildView(p, ctx)
+	})
+}

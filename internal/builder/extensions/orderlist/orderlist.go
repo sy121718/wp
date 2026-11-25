@@ -99,6 +99,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var orderListTemplate string
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("orders_widget", orderListTemplate)
 }

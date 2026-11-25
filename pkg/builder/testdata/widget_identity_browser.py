@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         label.tap() if width == 375 else label.click()
         assert visible_panels() == [['甲行'], ['甲行']]
         if width == 1440:
-            bridge = Path(__file__).resolve().parents[3] / 'internal/module/workbench/inbound/http/scripts/editor_bridge.js'
+            bridge = Path(__file__).resolve().parents[3] / 'internal/module/workbench/inbound/http/scripts/assets/editor_bridge.js'
             page.add_script_tag(path=bridge)
             assert page.locator('.sky-c-tabs').evaluate_all('ns => ns.map(n => n.dataset.skyId)') == ['tabs', 'tabs']
 

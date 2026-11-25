@@ -61,3 +61,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	}
 	return View{IsPlain: false, SanitizedContent: rich}, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "text", CompileCSS, BuildView)
+}

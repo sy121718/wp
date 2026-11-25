@@ -11,7 +11,7 @@ import (
 const Type = "core.infobox"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("infobox", infoboxTemplate)
 }
 

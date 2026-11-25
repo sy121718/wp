@@ -1,43 +1,8 @@
 /* 列表和搜索只消费JSON；作者模板、交互状态与展示格式留在前端。 */
 
-// 目录项：接口按JSON原样给，缺字段就是缺字段（不拿别的字段冒充）。
-interface CatalogItem {
-    id?: string;
-    name?: string;
-    subtitle?: string;
-    slug?: string;
-    url?: string;
-    unit?: string;
-    imageAlt?: string;
-    tags?: unknown;
-    images?: unknown;
-    price?: number;
-    maxPrice?: number;
-    [key: string]: unknown;
-}
-
-// 目录接口返回：条目、总数与分页。
-interface CatalogData {
-    items: CatalogItem[];
-    total: number;
-    page: number;
-    pageSize: number;
-}
-
-// 搜索命中的文章/商品共有的展示字段。
-interface SearchHit {
-    url?: string;
-    title?: string;
-    name?: string;
-    excerpt?: string;
-    subtitle?: string;
-}
-
-// 搜索接口返回：文章与商品两组命中。
-interface SearchData {
-    articles: SearchHit[];
-    products: SearchHit[];
-}
+type CatalogItem = import('./browser-contracts.generated.js').PublicCatalogItemResp;
+type CatalogData = import('./browser-contracts.generated.js').PublicCatalogResp;
+type SearchData = import('./browser-contracts.generated.js').PublicSearchData;
 
 // 一次链接动作：作者默认值与链接自带的查询串。
 interface CatalogAction {
@@ -66,18 +31,7 @@ interface CatalogRangeInput extends HTMLInputElement {
 }
 
 // 模拟预览的示例条目。
-interface PreviewItem {
-    id: string;
-    name: string;
-    subtitle: string;
-    slug: string;
-    url: string;
-    price: number;
-    maxPrice?: number;
-    tags: string[];
-    category?: string;
-    onSale?: boolean;
-}
+type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boolean};
 
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -255,7 +209,7 @@ interface PreviewItem {
         }
         payload.items.forEach(function(item) {
             var row=template!.content.firstElementChild!.cloneNode(true) as HTMLElement, currency=root.getAttribute('data-catalog-currency');
-            var published=root._catalogPublished!.get(item.id as string);
+            var published=root._catalogPublished!.get(item.id);
             // 有意不扩大公开 API：仅从同 ID 已发布卡片复用公开投影之外的展示值。
             function prior(binding: string | null, selector: string) {return binding && published && !publicField(item,binding) ? published.querySelector(selector) : null;}
             var binding=root.getAttribute('data-catalog-link-field');
@@ -308,11 +262,11 @@ interface PreviewItem {
         var payload=data as SearchData | null | undefined;
         if(!payload || !Array.isArray(payload.articles) || !Array.isArray(payload.products)) throw new Error('无效的搜索数据');
         var list=global.document.createElement('ul');list.className='sky-search-list';
-        (payload.articles||[]).concat(payload.products||[]).forEach(function(hit){
+        [...payload.articles, ...payload.products].forEach(function(hit){
             var href=safeURL(hit.url,false);if(!href) return;
             var row=template!.content.firstElementChild!.cloneNode(true) as HTMLElement,title=row.querySelector<HTMLAnchorElement>('.sky-search-title')!,excerpt=row.querySelector<HTMLElement>('.sky-search-excerpt')!;
-            if(!global.WPSitePreview?.active) title.href=href;title.textContent=String(hit.title||hit.name||'');
-            var raw=String(hit.excerpt||hit.subtitle||'').trim(), chars=Array.from(raw);excerpt.textContent=chars.slice(0,120).join('')+(chars.length>120?'…':'');excerpt.hidden=!raw;
+            if(!global.WPSitePreview?.active) title.href=href;title.textContent='title' in hit ? hit.title : hit.name;
+            var raw=('excerpt' in hit ? hit.excerpt : hit.subtitle).trim(), chars=Array.from(raw);excerpt.textContent=chars.slice(0,120).join('')+(chars.length>120?'…':'');excerpt.hidden=!raw;
             list.appendChild(row);
         });
         host.replaceChildren(list);
@@ -339,8 +293,8 @@ interface PreviewItem {
         prepareCatalog(root);if(previewBlocked(root,state,'[data-catalog-results]')) return;
         var q=current(root), min=Number(q.get('minPrice')||0), max=q.get('maxPrice');
         var leaves=Array.from(root.querySelectorAll('[data-catalog-category]'),node=>node.getAttribute('data-catalog-category') as string).filter(ids=>!ids.includes(','));
-        var items: PreviewItem[]=[{id:'preview-book',name:'模拟商品：笔记本',subtitle:'模拟文具',slug:'preview-book',url:'#',price:1900,maxPrice:1900,tags:['模拟样品'],category:leaves[0],onSale:true},
-            {id:'preview-lamp',name:'模拟商品：台灯',subtitle:'模拟照明',slug:'preview-lamp',url:'#',price:12900,maxPrice:12900,tags:['模拟样品'],category:leaves[1]}];
+        var items: PreviewItem[]=[{id:'preview-book',name:'模拟商品：笔记本',subtitle:'模拟文具',slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:['模拟样品'],category:leaves[0],onSale:true},
+            {id:'preview-lamp',name:'模拟商品：台灯',subtitle:'模拟照明',slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:['模拟样品'],category:leaves[1]}];
         items=state==='empty'?[]:items.filter(item=>{
             if(item.price/100<min || (max && item.price/100>Number(max)) || (q.get('onSale')==='true' && !item.onSale)) return false;
             if(q.get('q') && !item.name.includes(q.get('q') as string)) return false;
@@ -358,7 +312,7 @@ interface PreviewItem {
         var root=rootEl as CatalogRoot;
         prepareSearch(root);if(previewBlocked(root,state,'[data-search-results]')) return;
         var query=root.querySelector<HTMLInputElement>('[name="q"]')!.value.trim();
-        var sample=[{title:'模拟搜索：笔记本',excerpt:'模拟文具示例',url:'#'},{title:'模拟搜索：台灯',excerpt:'模拟照明示例',url:'#'}];
+        var sample: NonNullable<SearchData['articles']>=[{id:'preview-book',title:'模拟搜索：笔记本',excerpt:'模拟文具示例',url:'#'},{id:'preview-lamp',title:'模拟搜索：台灯',excerpt:'模拟照明示例',url:'#'}];
         var hits=state==='empty'||!query ? [] : sample.filter(hit=>(hit.title+hit.excerpt).includes(query));
         search(root,{articles:hits,products:[]});
         var status=root.querySelector('[data-site-status]')!;previewStatus(root,state,'模拟预览：'+(status.textContent || '示例搜索结果'));

@@ -126,3 +126,38 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return attrs, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeNodeProps[Props](node)
+	if err != nil {
+		return nil, err
+	}
+
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	cls := strings.Join(classes, " ")
+	if topLevel {
+		cls += " " + core.SectionClass
+	}
+
+	children, err := ctx.BuildChildren(node.Children)
+	if err != nil {
+		return nil, err
+	}
+
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(ctx.DOMID(node.ID), len(node.Children), &p)
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "slider",
+		NodeID:   node.ID,
+		Classes:  cls,
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		Children: children,
+		V:        view,
+	}, nil
+}

@@ -204,7 +204,7 @@ func (h *SessionPageHandle) FabHistory(c *gin.Context) {
 	if turns == nil {
 		turns = []aidto.DialogueTurn{}
 	}
-	response.Success(c, gin.H{"items": turns})
+	response.Success(c, aidto.FabHistoryResp{Items: turns})
 }
 
 func writeFabStreamError(c *gin.Context, text string) {

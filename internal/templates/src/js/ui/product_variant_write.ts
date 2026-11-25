@@ -17,28 +17,9 @@
  * 脚本里不写死文案。清单全页唯一（一页只编辑一个商品），查询都用 document 作用域。
  */
 
-/** 变体行的一条仓库明细（服务端按 stockId 对账）。 */
-interface VariantStockRow {
-    stockId: string;
-    warehouseId: string;
-    skuCode: string;
-    quantity: number;
-}
-
-/** 提交给服务端的变体行。 */
-interface VariantWriteRow {
-    variantId: string;
-    skuCode: string;
-    optionValues: Record<string, unknown>;
-    stocks?: VariantStockRow[];
-}
-
-/** 预览接口回带的一行（与清单行同形）。 */
-interface VariantPreviewRow {
-    variantId?: string;
-    skuCode?: string;
-    optionValues?: Record<string, unknown>;
-}
+type VariantStockRow = Pick<import('./application-json.generated.js').VariantStockRowResp, 'stockId' | 'warehouseId' | 'skuCode' | 'quantity'>;
+type VariantWriteRow = Omit<import('./application-json.generated.js').VariantListResp, 'stocks'> & { stocks?: VariantStockRow[] };
+type VariantPreviewRow = import('./browser-contracts.generated.js').VariantPreviewResp;
 
 /** 明细行上由服务端按语言渲染的提示文案。 */
 interface VariantStockI18n {
@@ -50,11 +31,7 @@ interface VariantStockI18n {
 }
 
 /** 预览接口的 JSON 回执（只读取本表消费的字段）。 */
-interface VariantPreviewBody {
-    code?: number;
-    message?: string;
-    data?: { rows?: VariantPreviewRow[] };
-}
+type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.js').PreviewVariantResp>;
 
 (function (global: WBUITemplatesHost) {
     'use strict';
@@ -267,19 +244,22 @@ interface VariantPreviewBody {
         return rows;
     }
 
-    function appendVariantRows(rows: VariantPreviewRow[]): void {
+    function appendVariantRows(rows: Array<VariantPreviewRow | null>): void {
         // const 声明让判空收窄在回调里继续成立（var 不会跨闭包保留收窄）。
         const body = variantListBody();
         const tpl = global.document.querySelector<HTMLTemplateElement>('[data-variant-row-tpl]');
         if (!body || !tpl) { return; }
         rows.forEach(function (row) {
+            if (!row) return;
             var frag = tpl.content.cloneNode(true) as DocumentFragment;
             var tr = frag.querySelector('tr');
             if (!tr) { return; }
-            tr.setAttribute('data-option-values', JSON.stringify(row.optionValues || {}));
+            var options = row.optionValues;
+            var values = options && typeof options === 'object' ? Object.fromEntries(Object.entries(options).filter((pair): pair is [string, string] => typeof pair[1] === 'string')) : {};
+            tr.setAttribute('data-option-values', JSON.stringify(values));
             var spec = tr.querySelector('[data-cell-spec]');
             var display = global.WBProductDisplay;
-            if (spec && display) { spec.textContent = display.formatSpec(row.optionValues, display.attributes); }
+            if (spec && display) { spec.textContent = display.formatSpec(values, display.attributes); }
             var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
             if (sku) { sku.value = row.skuCode || ''; }
             body.appendChild(frag);

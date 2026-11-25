@@ -123,7 +123,7 @@ interface MediaAdminState {
             onAdd: function (parentId) { openCatModal(null, parentId); },
             onEdit: function (node) { openCatModal(node); },
             onDelete: function (node) {
-                ask('删除分类「' + ((node.category_name || node.name) as string) + '」？该分类下的附件将移入未分类。', function () {
+                ask('删除分类「' + ((node.category_name) as string) + '」？该分类下的附件将移入未分类。', function () {
                     M.api('category/delete', { method: 'POST', body: { id: node.id } }).then(function () {
                         if (state.categoryId === node.id) selectCategory(0, '全部');
                         loadTree();
@@ -240,7 +240,7 @@ interface MediaAdminState {
             var tdFile = document.createElement('td');
             tdFile.textContent = item.file_name || '';
             var tdCat = document.createElement('td');
-            tdCat.textContent = catName(item.category_id);
+            tdCat.textContent = catName(item.category_id ?? undefined);
             var tdType = document.createElement('td'); tdType.textContent = M.typeLabel(item.file_type as string);
             var tdSize = document.createElement('td'); tdSize.textContent = M.formatSize(item.file_size);
             var tdTime = document.createElement('td'); tdTime.textContent = M.formatTime(item.create_time);
@@ -258,7 +258,7 @@ interface MediaAdminState {
     function catName(id?: number): string {
         function find(nodes: MediaCategoryNode[]): string | null {
             for (var i = 0; i < nodes.length; i++) {
-                if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name || null;
+                if (nodes[i].id === id) return nodes[i].category_name || null;
                 var hit: string | null = find(nodes[i].children || []);
                 if (hit) return hit;
             }
@@ -298,7 +298,7 @@ interface MediaAdminState {
         byId<HTMLElement>('ml-cat-title').textContent = node ? '编辑分类' : '新建分类';
         byId<HTMLInputElement>('ml-cat-id').value = node ? String(node.id) : '';
         renderCatOptions(byId<HTMLSelectElement>('ml-cat-parent'), node ? node.parent_id : (defaultParent || 0), node ? node.id : 0);
-        byId<HTMLInputElement>('ml-cat-name').value = node ? (node.category_name || node.name || '') : '';
+        byId<HTMLInputElement>('ml-cat-name').value = node ? (node.category_name || '') : '';
         openModal('ml-cat-modal');
     }
     function closeCatModal() {
@@ -333,7 +333,7 @@ interface MediaAdminState {
                 if (excludeId && n.id === excludeId) return;
                 var o = document.createElement('option');
                 o.value = String(n.id);
-                o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name || n.name || '');
+                o.textContent = (depth ? '　'.repeat(depth) : '') + (n.category_name);
                 select.appendChild(o);
                 fill(n.children || [], depth + 1);
             });

@@ -14,16 +14,16 @@ function createEditorHost(deps) {
     return url.pathname + url.search;
   }
   function saveBody(wb, savedDocument) {
-    var spec = meta.target && meta.target.saveBody || {};
+    var spec = meta.target?.saveBody || {};
     var body = {};
     body[spec.idKey || "id"] = meta.pageId;
     body[spec.documentKey || "draftDocument"] = JSON.parse(savedDocument);
     if (spec.versionKey || !meta.target) body[spec.versionKey || "expectedVersion"] = wb.draftVersion;
     if (spec.pathKey && meta.draftPath !== void 0) body[spec.pathKey] = meta.draftPath;
     if (!meta.target) body.draftPath = meta.draftPath;
-    Object.keys(spec.extras || {}).forEach(function(key) {
-      var from = spec.extras[key];
-      var value = meta[from];
+    var fields = meta;
+    Object.entries(spec.extras || {}).forEach(function([key, from]) {
+      var value = fields[from];
       if (value !== void 0) body[key] = value;
     });
     return body;
@@ -61,27 +61,24 @@ function createEditorHost(deps) {
       return meta.blocks || [];
     },
     presets: function() {
-      return meta.presets || [];
-    },
-    presetIdentity: function(preset) {
-      return preset.presetKey ? "business:" + preset.presetKey + "@" + preset.presetVersion : preset.id;
+      return meta.businessPresets || [];
     },
     openBusinessPreset: function(wb, preset) {
       return openBusinessPreset(wb, preset);
     },
     cloneBlock: function(block) {
       return request("/api/block/clone", { id: block.id }).then(function(data) {
-        var doc = data && data.document;
-        return doc && doc.root ? doc.root : [];
+        var doc = data?.document;
+        return doc && typeof doc === "object" && "root" in doc && Array.isArray(doc.root) ? doc.root : [];
       });
     },
     structureSlots: function() {
-      var current = (deps.currentDoc ? deps.currentDoc() : null) || { settings: {} };
-      var struct = current.settings && current.settings.structure || {};
-      var themeStruct = meta.themeSettings || {};
+      var struct = deps.currentDoc?.()?.settings.structure || {};
+      var theme = meta.themeSettings;
+      var themeStruct = theme && typeof theme === "object" ? theme : {};
       var slots = [
-        { label: "页眉", key: "headerBlockId", kind: "header" },
-        { label: "页脚", key: "footerBlockId", kind: "footer" }
+        { label: "页眉", key: "headerBlockId" },
+        { label: "页脚", key: "footerBlockId" }
       ];
       var out = [];
       slots.forEach(function(s) {

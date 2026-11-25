@@ -9,7 +9,8 @@ const nodesMethods = {
   walk(list, fn, parent) {
     for (var i = 0; i < list.length; i++) {
       if (fn(list[i], parent ?? null, list, i) === false) return false;
-      if (list[i].children && !this.walk(list[i].children, fn, list[i])) return false;
+      var children = list[i].children;
+      if (children && !this.walk(children, fn, list[i])) return false;
     }
     return true;
   },

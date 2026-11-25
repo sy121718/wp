@@ -5,12 +5,23 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"reflect"
 
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
+)
+
+const (
+	wireDeclarationsPath    = "pkg/builder/editor/src/js/editor/contracts.generated.d.ts"
+	catalogDeclarationsPath = "internal/templates/src/js/editor-app/generated-contracts.d.ts"
+	catalogJSPath           = "internal/templates/static/js/editor-app/generated-contracts.js"
+	browserDeclarationsPath = "internal/templates/src/js/ui/browser-contracts.generated.d.ts"
+	appJSONDeclarationsPath = "internal/templates/src/js/ui/application-json.generated.d.ts"
 )
 
 func main() {
-	check := flag.Bool("check", false, "仅检查生成文件是否与组件声明一致")
+	check := flag.Bool("check", false, "仅检查浏览器声明和编辑器组件目录是否与 Go 契约一致")
 	flag.Parse()
 	if err := run(*check); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -19,20 +30,59 @@ func main() {
 }
 
 func run(check bool) error {
-	const path = "internal/templates/static/js/editor-app/generated-contracts.js"
-	data, err := builder.EditorContractsJS()
+	js, err := builder.EditorContractsJS()
 	if err != nil {
 		return err
 	}
-	if check {
-		current, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		if !bytes.Equal(current, data) {
-			return fmt.Errorf("编辑器契约已过期，请在仓库根目录执行 go run ./cmd/workbench-contracts")
-		}
-		return nil
+	ts, err := jsonDeclarations(wireJSONX,
+		typeSource{typ: reflect.TypeFor[workbenchdto.CanvasMeta]()},
+		typeSource{typ: reflect.TypeFor[builder.Page](), name: "PageJSON"},
+		typeSource{typ: reflect.TypeFor[core.Node](), name: "NodeJSON"},
+		typeSource{typ: reflect.TypeFor[core.ControlSchema]()},
+		typeSource{typ: reflect.TypeFor[builder.PaletteSpec]()},
+		typeSource{typ: reflect.TypeFor[core.AlignedRepeaterSpec]()},
+	)
+	if err != nil {
+		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	browser, err := browserJSONDeclarations()
+	if err != nil {
+		return err
+	}
+	application, err := applicationJSONDeclarations()
+	if err != nil {
+		return err
+	}
+	// 应用目录模块只声明生成 JS 的导出，结构从公共线上声明导入。
+	catalog := []byte(`// 由 go run ./cmd/workbench-contracts 生成，请勿手改。
+import type { PaletteSpec, AlignedRepeaterSpec } from '../../../../../pkg/builder/editor/src/js/editor/contracts.generated.js';
+
+export declare const paletteSpec: PaletteSpec;
+export declare const alignedRepeaters: Record<string, AlignedRepeaterSpec>;
+`)
+	for _, file := range []struct {
+		path string
+		data []byte
+	}{
+		{catalogJSPath, js},
+		{wireDeclarationsPath, ts},
+		{catalogDeclarationsPath, catalog},
+		{browserDeclarationsPath, browser},
+		{appJSONDeclarationsPath, application},
+	} {
+		if !check {
+			if err := os.WriteFile(file.path, file.data, 0644); err != nil {
+				return err
+			}
+			continue
+		}
+		current, err := os.ReadFile(file.path)
+		if err != nil {
+			return fmt.Errorf("读取编辑器契约 %s 失败，请运行 go run ./cmd/workbench-contracts：%w", file.path, err)
+		}
+		if !bytes.Equal(current, file.data) {
+			return fmt.Errorf("编辑器契约 %s 已过期，请运行 go run ./cmd/workbench-contracts", file.path)
+		}
+	}
+	return nil
 }

@@ -3,7 +3,7 @@ package orderdto
 import "go_wp/pkg/utils"
 
 type VisitorOrderResp struct {
-	ID                 uint64          `json:"id"`
+	ID                 uint64          `json:"id,string"`
 	OrderNo            string          `json:"orderNo"`
 	Status             string          `json:"status"`
 	FulfillmentStatus  string          `json:"fulfillmentStatus"`
@@ -31,7 +31,7 @@ type VisitorOrderResp struct {
 }
 
 type VisitorOrderItemResp struct {
-	ID           uint64 `json:"id"`
+	ID           uint64 `json:"id,string"`
 	ProductName  string `json:"productName"`
 	VariantLabel string `json:"variantLabel"`
 	SKU          string `json:"sku"`
@@ -58,8 +58,8 @@ type VisitorOrderListResp struct {
 }
 
 type VisitorReturnResp struct {
-	ID           uint64                   `json:"id"`
-	OrderID      uint64                   `json:"orderId"`
+	ID           uint64                   `json:"id,string"`
+	OrderID      uint64                   `json:"orderId,string"`
 	OrderNo      string                   `json:"orderNo"`
 	ReturnNo     string                   `json:"returnNo"`
 	Status       string                   `json:"status"`
@@ -73,7 +73,7 @@ type VisitorReturnResp struct {
 }
 
 type VisitorReturnItemResp struct {
-	OrderItemID      uint64 `json:"orderItemId"`
+	OrderItemID      uint64 `json:"orderItemId,string"`
 	ProductName      string `json:"productName"`
 	VariantLabel     string `json:"variantLabel"`
 	SKU              string `json:"sku"`

@@ -52,9 +52,18 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		_ = json.Unmarshal(raw, &body)
 		version, _ := body["expectedVersion"].(float64)
 		key := fmt.Sprintf("%d|%v|%v", generation, version, body["draftDocument"])
+		block := c.Request.URL.Path == "/admin/blocks/save-content"
 		if version < 2 && !conflicted[key] {
 			conflicted[key] = true
+			if block {
+				c.Data(http.StatusConflict, "text/html; charset=utf-8", []byte(`<p data-ui-error>版本冲突：请先核对修订历史</p>`))
+				return
+			}
 			c.JSON(http.StatusConflict, gin.H{"code": 409, "message": "版本冲突：请先核对修订历史"})
+			return
+		}
+		if block {
+			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">已保存</p>`))
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"code": 200, "data": gin.H{"draftVersion": 2}})
@@ -127,7 +136,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 			data := map[string]any{
 				"title": "浏览器夹具", "csrf_token": "csrf-test", "jsVer": "test", "lang": "zh-CN",
 				"pageId": "p1", "previewURL": m.preview,
-				"document": doc, "meta": m.meta, "schemas": `{}`,
+				"document": doc, "meta": m.meta, "schemas": `[]`,
 				"t": func(key, fallback string) string { return fallback },
 			}
 			for k, v := range m.data {

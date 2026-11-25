@@ -331,7 +331,7 @@ func bgCSSSignature(p *Props, device string) string {
 }
 
 type Props struct {
-	Tag string `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
+	Tag    string      `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
 	Layout LayoutProps `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`
@@ -648,7 +648,7 @@ func cssVarsHead(p *Props) map[string]string {
 		// 任一端设了版心就允许居中：只在桌面配版心、手机上按需覆盖的场景同样成立。
 		"center": core.BoolVar(p.Box.Center && (p.Box.MaxWidth.Desktop != "" ||
 			p.Box.MaxWidth.Tablet != "" || p.Box.MaxWidth.Mobile != "")),
-		"overflow":         p.Box.Overflow,
+		"overflow": p.Box.Overflow,
 
 		"bgColor": p.Visual.BgColor,
 		"bgFlow":  "",
@@ -667,27 +667,27 @@ func cssVarsHead(p *Props) map[string]string {
 		"fadeHoldDesktop": "", "fadeHoldTablet": "", "fadeHoldMobile": "",
 		"fadeEndDesktop": "", "fadeEndTablet": "", "fadeEndMobile": "",
 		"clearBgImageDesktop": "", "clearBgImageTablet": "", "clearBgImageMobile": "",
-		"bgPosition":   "",
-		"bgAttachment": "",
-		"bgRepeat":     "",
-		"bgSize":       "",
-		"hasBgLayers":            "",
-		"hasAnySlides":           "",
-		"desktopDisplay":         "",
-		"desktopTabletDisplay":   "",
-		"desktopMobileDisplay":   "",
-		"tabletDisplay":          "",
-		"mobileDisplay":          "",
-		"hasBorder":        "",
-		"borderDecl":       "",
-		"hasCorners":       "",
-		"radiusCorners":    "",
-		"hasRadius":        "",
-		"radius":           p.Visual.Radius,
-		"shadowCustom":     "",
-		"shadowCustomDecl": "",
-		"shadowLevel":      "",
-		"shadowLevelDecl":  "",
+		"bgPosition":           "",
+		"bgAttachment":         "",
+		"bgRepeat":             "",
+		"bgSize":               "",
+		"hasBgLayers":          "",
+		"hasAnySlides":         "",
+		"desktopDisplay":       "",
+		"desktopTabletDisplay": "",
+		"desktopMobileDisplay": "",
+		"tabletDisplay":        "",
+		"mobileDisplay":        "",
+		"hasBorder":            "",
+		"borderDecl":           "",
+		"hasCorners":           "",
+		"radiusCorners":        "",
+		"hasRadius":            "",
+		"radius":               p.Visual.Radius,
+		"shadowCustom":         "",
+		"shadowCustomDecl":     "",
+		"shadowLevel":          "",
+		"shadowLevelDecl":      "",
 	}
 
 	if f := p.Layout.Flex; f != nil {
@@ -1278,7 +1278,7 @@ func validateProps(p *Props) (err error) {
 }
 
 func init() {
-	core.Register(Container{})
+	core.Register(Container{}, nodeViewOf)
 	core.RegisterTemplate("container", containerTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initBgLayers"},

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/components/globalref"
+	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 )
@@ -58,7 +59,7 @@ func CollectContentCandidatesForDocument(p *Page, resolve BlockRootFunc) []Conte
 
 	templateBindings := p.Settings.Structure.TemplateBindings()
 	for _, slot := range SortedSlots(templateBindings) {
-		extra = append(extra, StructureTemplateRef(templateBindings[slot]))
+		extra = append(extra, layoutslot.StructureTemplateRef(templateBindings[slot]))
 	}
 	return AppendSEOCandidates(p, CollectContentCandidatesDeep(p, extra, resolve))
 }

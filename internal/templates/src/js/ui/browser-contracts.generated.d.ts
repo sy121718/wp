@@ -1,0 +1,696 @@
+// 由 go run ./cmd/workbench-contracts 生成；请修改实际 Go JSON 契约。
+
+export interface JSONResponse {
+    code: number;
+    message: string;
+    data?: unknown;
+}
+
+export interface CartSnapshot {
+    items: Array<CartItem | null> | null;
+    lineCount: number;
+    itemCount: number;
+    total: number;
+    currency: string;
+    empty: boolean;
+}
+
+export interface VisitorOrderListResp {
+    list: Array<VisitorOrderResp | null> | null;
+    total: number;
+}
+
+export interface VisitorOrderDetailResp {
+    head: VisitorOrderResp | null;
+    items: Array<VisitorOrderItemResp | null> | null;
+    logs: Array<VisitorOrderLogResp | null> | null;
+}
+
+export interface ReturnableResp {
+    canRequest: boolean;
+    items: Array<ReturnableItem | null> | null;
+    returnableTotal: number;
+}
+
+export interface VisitorReturnListResp {
+    list: Array<VisitorReturnResp | null> | null;
+    total: number;
+}
+
+export interface SiteSessionResp {
+    authenticated: boolean;
+}
+
+export interface AccountResp {
+    userId: number;
+    username: string;
+    email: string;
+    emailVerified: boolean;
+    nickname: string;
+    displayName: string;
+    avatar: string;
+    status: number;
+    registeredAt: number | null;
+    lastLoginTime: number | null;
+    lastLoginIp: string;
+    lastLoginLocation: string;
+    profileLocale: string;
+    profileTimezone: string;
+    firstName: string;
+    lastName: string;
+    gender: number;
+    birthday: string;
+    bio: string;
+    website: string;
+    country: string;
+    province: string;
+    city: string;
+    address: string;
+    postcode: string;
+    phone: string;
+    company: string;
+    theme: string;
+    locale: string;
+    timezone: string;
+    pageSize: number;
+    emailNotify: boolean;
+    smsNotify: boolean;
+    profileVisibility: string;
+    showOnline: boolean;
+}
+
+export interface SiteDevice {
+    id: string;
+    userAgent: string;
+    ip: string;
+    location: string;
+    lastActiveAt: number | null;
+    createdAt: number | null;
+    current: boolean;
+}
+
+export interface PublicVariantResp {
+    id: string;
+    known: boolean;
+    enabled: boolean;
+    price: number | null;
+    available: number | null;
+}
+
+export interface PublicCatalogResp {
+    items: Array<PublicCatalogItemResp> | null;
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PublicProductOptionsResp {
+    id: string;
+    name: string;
+    options: Array<PublicProductOptionResp> | null;
+    variants: Array<PublicProductVariantOptionResp> | null;
+}
+
+export interface PublicSearchData {
+    articles: Array<PublicArticleHit> | null;
+    products: Array<PublicProductHit> | null;
+}
+
+export interface MediaListResp {
+    total: number;
+    page: number;
+    limit: number;
+    list: Array<AttachmentResp> | null;
+    next_cursor?: string;
+}
+
+export interface CategoryTreeNode {
+    id: number;
+    category_name: string;
+    category_code: string;
+    parent_id: number;
+    sort_order: number;
+    children?: Array<CategoryTreeNode>;
+}
+
+export interface MediaVariantResp {
+    variant_type: string;
+    status: string;
+    file_path?: string;
+    url?: string;
+    file_size: number;
+    width: number;
+    height: number;
+    mime_type?: string;
+}
+
+export interface ProductResp {
+    rating: RatingResp | null;
+    id: string;
+    projectId: string;
+    name: string;
+    subtitle: string;
+    description: unknown;
+    slug: string;
+    skuCode: string;
+    status: string;
+    publishedAt: number | null;
+    sort: number;
+    unit: string;
+    weight: number | null;
+    seoTitle: string;
+    seoDescription: string;
+    images: Array<string> | null;
+    imageAlts: Array<string> | null;
+    attributeIds: Array<string> | null;
+    categoryIds: Array<string> | null;
+    primaryCategoryId: string;
+    tagIds: Array<string> | null;
+    relatedIds: Array<string> | null;
+    brandId: string;
+    defaultPrice: number | null;
+    defaultImage: string;
+    metadata: unknown;
+    priceMin: number;
+    priceMax: number;
+    variantCount: number;
+    variants?: Array<VariantResp | null>;
+    attributes?: Array<AttributeResp | null>;
+    categories?: Array<CategoryResp | null>;
+    brand?: BrandResp;
+    tags?: Array<TagResp | null>;
+    createdAt: number | null;
+    updatedAt: number | null;
+    stockState: string;
+    stockTotal: number;
+    stockUnknown?: boolean;
+    stockWarehouses?: Array<ProductWarehouseStockResp | null>;
+}
+
+export interface CategoryResp {
+    id: string;
+    projectId: string;
+    parentId: string;
+    name: string;
+    slug: string;
+    description: string;
+    image: string;
+    seoTitle: string;
+    seoDescription: string;
+    sort: number;
+    depth: number;
+    hasChildren?: boolean;
+    matched?: boolean;
+    children?: Array<CategoryResp | null>;
+    createdAt: number | null;
+    updatedAt: number | null;
+}
+
+export interface TagProductsListResp {
+    tagId: string;
+    tagName: string;
+    total: number;
+    page: number;
+    pageSize: number;
+    items: Array<TagProductResp | null> | null;
+}
+
+export interface PreviewVariantResp {
+    productId: string;
+    total: number;
+    skipped: number;
+    rows: Array<VariantPreviewResp | null> | null;
+}
+
+export interface RuleDomainDetail {
+    domain: string;
+    domain_label: string;
+    table_name: string;
+    fields: Array<RuleFieldDef> | null;
+}
+
+export interface TransferStockOptionResp {
+    stockId: string;
+    name: string;
+    skuCode: string;
+    variantId: string;
+    quantity: number;
+    reservedQuantity: number;
+    availableQuantity: number;
+}
+
+export interface NavigationCreateResp {
+    id: string;
+    title: string;
+    path: string;
+    kind: string;
+    label: string;
+}
+
+export interface CollectionSchemasResp {
+    collections: Array<CollectionSchema> | null;
+}
+
+export interface PageResp {
+    id: string;
+    projectId: string;
+    themeId?: string;
+    kind: string;
+    contentTargetType: string;
+    contentTargetId?: string;
+    sourceArticleId?: string;
+    draftPath: string;
+    activePath?: string;
+    stagedArtifactId?: string;
+    activeArtifactId?: string;
+    draftDocument: unknown;
+    draftVersion: number;
+    stale: boolean;
+    createdAt: number | null;
+    updatedAt: number | null;
+    publications?: Array<PagePublicationResp>;
+    langStatus?: string;
+}
+
+export interface InstanceResp {
+    publications?: Array<InstancePublicationResp>;
+    id: string;
+    projectId: string;
+    entityType: string;
+    entityId: string;
+    instanceRole?: string;
+    urlPath: string;
+    templateId: string;
+    renderMode?: string;
+    sourceTemplateVersionId?: string;
+    status: string;
+    stale: boolean;
+    artifactId?: string;
+    artifactHash?: string;
+    snapshotId?: string;
+    document?: unknown;
+    updatedAt: string;
+}
+
+export interface PreviewInstanceResp {
+    html: string;
+    entityType: string;
+    entityId: string;
+    templateId: string;
+    templateName: string;
+    templateVersionId: string;
+    templateVersion: number;
+}
+
+export interface CloneResp {
+    document: unknown;
+}
+
+export interface AutomationItem {
+    id: number;
+    name: string;
+    description: string;
+    triggerType: string;
+    triggerParams?: Record<string, unknown>;
+    definition: unknown;
+    entry: string;
+    nodes: Array<AutomationNodeItem> | null;
+    triggerFrequency: string;
+    exitOnReply: boolean;
+    status: string;
+    version: number;
+    createTime: string;
+}
+
+export interface TemplateItem {
+    id: number;
+    templateKey: string;
+    locale: string;
+    name: string;
+    subject: string;
+    bodyHtml: string;
+    bodyText: string;
+    bodyJson?: unknown;
+    bodyCompiledHtml?: string;
+    bodyCompiledText?: string;
+    variables: Array<string> | null;
+    status: number;
+    updateTime: string;
+}
+
+export interface FabHistoryResp {
+    items: Array<DialogueTurn> | null;
+}
+
+export interface CartItem {
+    variantId: string;
+    productId: string;
+    productName: string;
+    variantLabel: string;
+    sku: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+    available: number | null;
+    missing: boolean;
+    maxQuantity: number;
+}
+
+export interface VisitorOrderResp {
+    id: string;
+    orderNo: string;
+    status: string;
+    fulfillmentStatus: string;
+    currency: string;
+    subtotal: number;
+    discountTotal: number;
+    shippingTotal: number;
+    taxTotal: number;
+    total: number;
+    shipName: string;
+    shipPhone: string;
+    shipProvince: string;
+    shipCity: string;
+    shipDistrict: string;
+    shipAddress: string;
+    shipZip: string;
+    shipCountry: string;
+    paymentMethod: string;
+    paymentMethodTitle: string;
+    paidAt: number | null;
+    completedAt: number | null;
+    remark: string;
+    cancelReason: string;
+    createTime: number | null;
+}
+
+export interface VisitorOrderItemResp {
+    id: string;
+    productName: string;
+    variantLabel: string;
+    sku: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+}
+
+export interface VisitorOrderLogResp {
+    fromStatus: string;
+    toStatus: string;
+    createTime: number | null;
+}
+
+export interface ReturnableItem {
+    orderItemId: string;
+    returnable: number;
+    quantity: number;
+}
+
+export interface VisitorReturnResp {
+    id: string;
+    orderId: string;
+    orderNo: string;
+    returnNo: string;
+    status: string;
+    reason: string;
+    refundAmount: number;
+    items: Array<VisitorReturnItemResp | null> | null;
+    reviewedAt: number | null;
+    receivedAt: number | null;
+    refundedAt: number | null;
+    createTime: number | null;
+}
+
+export interface PublicCatalogItemResp {
+    id: string;
+    name: string;
+    subtitle: string;
+    url: string;
+    images: Array<string> | null;
+    imageAlt: string;
+    price: number | null;
+    comparePrice: number | null;
+    maxPrice: number | null;
+    tags: Array<string> | null;
+    slug: string;
+    unit: string;
+}
+
+export interface PublicProductOptionResp {
+    key: string;
+    name: string;
+    values: Array<PublicProductOptionValueResp> | null;
+}
+
+export interface PublicProductVariantOptionResp {
+    id: string;
+    sku: string;
+    options: Record<string, string> | null;
+    price: number;
+    comparePrice: number | null;
+}
+
+export interface PublicArticleHit {
+    id: string;
+    title: string;
+    excerpt: string;
+    url: string;
+}
+
+export interface PublicProductHit {
+    id: string;
+    name: string;
+    subtitle: string;
+    url: string;
+}
+
+export interface AttachmentResp {
+    id: number;
+    category_id: number | null;
+    file_name: string;
+    file_size: number;
+    file_type: string;
+    mime_type: string;
+    storage_type: string;
+    url: string;
+    md5: string;
+    extra_info: string;
+    create_time: string;
+    generation: number;
+    duplicate?: boolean;
+    variants?: Array<MediaVariantResp>;
+}
+
+export interface RatingResp {
+    projectId: string;
+    productId: string;
+    items: Array<RatingItemResp> | null;
+    rating: number;
+    ratingCount: number;
+    hasRating: boolean;
+}
+
+export interface VariantResp {
+    stocks: Array<VariantStockGroupResp> | null;
+    stocksKnown: boolean;
+    id: string;
+    productId: string;
+    skuCode: string;
+    barcode: string;
+    price: number;
+    comparePrice: number | null;
+    costPrice: number | null;
+    image: string;
+    optionValues: unknown;
+    enabled: boolean;
+    sort: number;
+    stockTotal: number;
+    createdAt: number | null;
+    updatedAt: number | null;
+}
+
+export interface AttributeResp {
+    id: string;
+    projectId: string;
+    key: string;
+    name: string;
+    isVariation: boolean;
+    sort: number;
+    values: Array<AttributeValueResp> | null;
+    valueCount: number;
+    variationValueCount: number;
+    createdAt: number | null;
+    updatedAt: number | null;
+}
+
+export interface BrandResp {
+    id: string;
+    projectId: string;
+    name: string;
+    slug: string;
+    logo: string;
+    description: string;
+    seoTitle: string;
+    seoDescription: string;
+    sort: number;
+    createdAt: number | null;
+    updatedAt: number | null;
+    matched?: boolean;
+}
+
+export interface TagResp {
+    id: string;
+    projectId: string;
+    name: string;
+    slug: string;
+    kind: string;
+    ruleType: string;
+    ruleParams: unknown;
+    ruleValues: RuleValuesResp;
+    recalcAt: number | null;
+    productCount: number;
+    sort: number;
+    products?: Array<TagProductResp | null>;
+    createdAt: number | null;
+    updatedAt: number | null;
+}
+
+export interface ProductWarehouseStockResp {
+    warehouseId: string;
+    warehouseCode: string;
+    warehouseName: string;
+    skuCode: string;
+    state: string;
+    trackQuantity: boolean;
+    quantity: number;
+    costPrice: number | null;
+}
+
+export interface TagProductResp {
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+}
+
+export interface VariantPreviewResp {
+    optionValues: unknown;
+    optionKey: string;
+    skuCode: string;
+}
+
+export interface RuleFieldDef {
+    field: string;
+    label: string;
+    operators: Array<string> | null;
+}
+
+export interface CollectionSchema {
+    Source: string;
+    Label: string;
+    LabelKey: string;
+    Fields: Array<string> | null;
+    Filters: Array<CollectionFilter> | null;
+    OrderBy: Array<string> | null;
+}
+
+export interface PagePublicationResp {
+    lang: string;
+    activePath: string;
+    artifactId?: string;
+    artifactHash?: string;
+    publishedAt?: number | null;
+}
+
+export interface InstancePublicationResp {
+    lang: string;
+    activePath: string;
+    artifactId?: string;
+    artifactHash: string;
+}
+
+export interface AutomationNodeItem {
+    key: string;
+    type: string;
+    params?: Record<string, unknown>;
+    next?: string;
+    yes?: string;
+    no?: string;
+    x?: number;
+    y?: number;
+}
+
+export interface DialogueTurn {
+    role: string;
+    text: string;
+    reasoning?: string;
+    imageLabels?: Array<string>;
+}
+
+export interface VisitorReturnItemResp {
+    orderItemId: string;
+    productName: string;
+    variantLabel: string;
+    sku: string;
+    quantity: number;
+    receivedQuantity: number;
+    unitPrice: number;
+    refundAmount: number;
+}
+
+export interface PublicProductOptionValueResp {
+    key: string;
+    name: string;
+}
+
+export interface RatingItemResp {
+    id: string;
+    productId: string;
+    score: number;
+    source: string;
+    createdAt: number | null;
+}
+
+export interface VariantStockGroupResp {
+    WarehouseID: string;
+    WarehouseCode: string;
+    WarehouseName: string;
+    Rows: Array<VariantStockRowResp> | null;
+}
+
+export interface AttributeValueResp {
+    id: string;
+    key: string;
+    label: string;
+    sort: number;
+    enabled: boolean;
+}
+
+export interface RuleValuesResp {
+    Days: number;
+    HasDays: boolean;
+    Value: number;
+    HasValue: boolean;
+    MinPrice: number;
+    HasMinPrice: boolean;
+    MaxPrice: number;
+    HasMaxPrice: boolean;
+}
+
+export interface CollectionFilter {
+    key: string;
+    enum?: Array<string>;
+    prefix?: boolean;
+}
+
+export interface VariantStockRowResp {
+    warehouseId: string;
+    stockId: string;
+    skuCode: string;
+    quantity: number;
+    trackQuantity: boolean;
+    warehouseCode: string;
+    warehouseName: string;
+    name: string;
+    imageUrl: string;
+}

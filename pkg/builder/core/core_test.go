@@ -194,9 +194,12 @@ type fakeComponent struct{ t string }
 func (f fakeComponent) Type() string                              { return f.t }
 func (f fakeComponent) Validate(_ *Node, _ map[string]bool) error { return nil }
 
-func TestRegisterLookup(t *testing.T) {
+func fakeNodeView(node *Node, topLevel bool, _ *RenderContext) (*NodeView, error) {
+	return &NodeView{Type: node.Type, NodeID: node.ID, TopLevel: topLevel}, nil
+}
 
-	Register(fakeComponent{t: "core.test_fake"})
+func TestRegisterLookup(t *testing.T) {
+	Register(fakeComponent{t: "core.test_fake"}, fakeNodeView)
 	defer func() {
 		delete(registry, "core.test_fake")
 	}()
@@ -206,6 +209,14 @@ func TestRegisterLookup(t *testing.T) {
 	}
 	if _, err := Lookup("core.not_exist"); err == nil {
 		t.Fatalf("未知类型应报错")
+	}
+	buildView, ok := LookupViewBuilder("core.test_fake")
+	if !ok || buildView == nil {
+		t.Fatal("登记应同时提供视图构建函数")
+	}
+	view, err := buildView(&Node{ID: "probe", Type: "core.test_fake"}, true, nil)
+	if err != nil || view == nil || view.NodeID != "probe" || view.Type != "core.test_fake" || !view.TopLevel {
+		t.Fatalf("调用登记的视图得到 %+v，错误 %v", view, err)
 	}
 	types := Types()
 	for i := 1; i < len(types); i++ {

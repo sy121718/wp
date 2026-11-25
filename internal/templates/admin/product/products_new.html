@@ -1,5 +1,5 @@
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if isset(.Product)}}{{if isset(.Product)}}{{.Product.Name}}{{else}}{{ t("pNewSubmit", "新建商品") }}{{end}}{{else}}{{ t("pNewSubmit", "新建商品") }}{{end}}{{end}}
+{{block pageTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
 {{block topbarTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
 {{block body()}}
 

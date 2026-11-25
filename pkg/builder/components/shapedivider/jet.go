@@ -66,3 +66,7 @@ func backOpacity(layer int) string {
 	}
 	return "0.55"
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "shapedivider", CompileCSS, BuildView)
+}

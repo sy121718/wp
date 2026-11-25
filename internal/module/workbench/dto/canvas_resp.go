@@ -1,5 +1,50 @@
 package workbenchdto
 
+import (
+	"go_wp/internal/builder/extensions/presets"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+)
+
+// CanvasMeta 是工作台四种宿主通过 wb-meta 数据岛交给编辑器的事实。
+// 指针字段区分「宿主未提供」与「已提供空值、零值或 false」。
+type CanvasMeta struct {
+	MediaBaseURL     string                                `json:"mediaBaseUrl"`
+	BusinessPresets  []presets.BusinessPreset              `json:"businessPresets"`
+	ComponentActions map[string][]builder.EditorActionSpec `json:"componentActions"`
+	Target           EditTarget                            `json:"target"`
+	PageID           string                                `json:"pageId"`
+	ProjectID        string                                `json:"projectId"`
+	DraftPath        string                                `json:"draftPath"`
+	Blocks           []BlockSummary                        `json:"blocks"`
+
+	Version       *int64           `json:"version,omitzero"`
+	SaveBase      string           `json:"saveBase,omitempty"`
+	ThemeID       *string          `json:"themeId,omitzero"`
+	ThemeSettings *json.RawMessage `json:"themeSettings,omitzero"`
+	BlockName     *string          `json:"blockName,omitzero"`
+	Kind          *string          `json:"kind,omitzero"`
+	ReturnURL     string           `json:"returnUrl,omitempty"`
+	TemplateName  *string          `json:"templateName,omitzero"`
+	EntityType    *string          `json:"entityType,omitzero"`
+	EntityID      *string          `json:"entityId,omitzero"`
+	NoEntity      *bool            `json:"noEntity,omitzero"`
+	InstanceMode  bool             `json:"instanceMode,omitzero"`
+	RenderMode    string           `json:"renderMode,omitempty"`
+}
+
+// BlockSummary 是工作台的全局块选择项；无预设时两个预设字段仍编码为 null。
+type BlockSummary struct {
+	ID            string  `json:"id"`
+	ProjectID     string  `json:"projectId"`
+	Name          string  `json:"name"`
+	Kind          string  `json:"kind"`
+	Category      string  `json:"category"`
+	ReuseMode     string  `json:"reuseMode"`
+	PresetKey     *string `json:"presetKey"`
+	PresetVersion *int    `json:"presetVersion"`
+}
+
 // CanvasPageResp 是画布布局模板的渲染数据：页面、块、模板与实例四种模式共用。
 type CanvasPageResp struct {
 	Title      string `view:"title"`

@@ -222,16 +222,19 @@
       return;
     }
     rows.forEach(function(row) {
+      if (!row) return;
       var frag = tpl.content.cloneNode(true);
       var tr = frag.querySelector("tr");
       if (!tr) {
         return;
       }
-      tr.setAttribute("data-option-values", JSON.stringify(row.optionValues || {}));
+      var options = row.optionValues;
+      var values = options && typeof options === "object" ? Object.fromEntries(Object.entries(options).filter((pair) => typeof pair[1] === "string")) : {};
+      tr.setAttribute("data-option-values", JSON.stringify(values));
       var spec = tr.querySelector("[data-cell-spec]");
       var display = global.WBProductDisplay;
       if (spec && display) {
-        spec.textContent = display.formatSpec(row.optionValues, display.attributes);
+        spec.textContent = display.formatSpec(values, display.attributes);
       }
       var sku = tr.querySelector("[data-variant-sku]");
       if (sku) {

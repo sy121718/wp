@@ -24,9 +24,7 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext) (classes []str
 	classes = []string{NodeClass(node.ID)}
 	if adv := AdvancedOf(p); adv != nil {
 
-		if revealActive(ctx) {
-			applyScrollReveal(&adv.Interaction, ctx.RevealDefaultEntrance)
-		}
+		ctx.ApplyScrollReveal(&adv.Interaction)
 		extra, id := CompileAdvanced(node.ID, adv, ctx.CSS)
 		classes = append(classes, extra...)
 		customID = id
@@ -106,51 +104,26 @@ func AtomViewOf[P any, V any](
 	}, nil
 }
 
-func LeafViewOf[P any, V any](
-	node *Node,
-	topLevel bool,
-	ctx *RenderContext,
-	typeName, template string,
-	compileCSS func(id string, p *P, b *CSSBuckets),
-	buildView func(p *P) V,
-) (*NodeView, error) {
+// DecodeNodeProps 解码渲染用的节点属性，并归一富文本媒体引用。
+func DecodeNodeProps[P any](node *Node) (P, error) {
 	p, err := DecodeProps[P](node.Props)
 	if err != nil {
-		return nil, err
+		return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
-
-	classes, customID := AdvancedClasses(node, &p, ctx)
-	compileCSS(node.ID, &p, ctx.CSS)
-	view := buildView(&p)
-
-	if aware, ok := any(&view).(ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {
-		AddImageSkeletonCSS(ctx.CSS)
+	if err := NormalizeRichMediaProps(&p); err != nil {
+		return p, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-
-	ApplyI18n(&view, ctx)
-	DeclareViewFeatures(&view, ctx)
-	return &NodeView{
-		Type:     typeName,
-		Template: template,
-		NodeID:   node.ID,
-		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
-		TopLevel: topLevel,
-		Props:    p,
-		V:        view,
-	}, nil
+	return p, nil
 }
 
-// revealActive 判断是否应用滚动入场默认值。
-func revealActive(ctx *RenderContext) bool {
-	return ctx != nil && ctx.RevealInherit == "on" && ctx.RevealDefaultEntrance != ""
-}
-
-// applyScrollReveal 在未显式设置入场时套用默认入场。
-func applyScrollReveal(inter *InteractionProps, defaultEntrance string) {
+// ApplyScrollReveal 在未显式设置入场时套用当前渲染上下文的默认值。
+func (c *RenderContext) ApplyScrollReveal(inter *InteractionProps) {
+	if c == nil || c.RevealInherit != "on" || c.RevealDefaultEntrance == "" {
+		return
+	}
 	if inter.Entrance != "" || inter.ScrollStory != "" || inter.ScrollReveal != "" {
 		return
 	}
-	inter.Entrance = defaultEntrance
+	inter.Entrance = c.RevealDefaultEntrance
 	inter.ScrollReveal = "reveal"
 }

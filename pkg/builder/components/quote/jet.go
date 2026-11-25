@@ -36,3 +36,9 @@ func BuildView(p *Props, siteLink func(string) string) View {
 		HasSource: p.Source != "",
 	}
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "quote", CompileCSS, func(p *Props) View {
+		return BuildView(p, ctx.ResolveSiteLink)
+	})
+}

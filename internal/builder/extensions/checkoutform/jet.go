@@ -251,3 +251,31 @@ func (v *View) ApplyI18n(t func(string, string) string) {
 		v.Groups[i].Title = t("site.component.checkoutForm.group."+v.Groups[i].Key, v.Groups[i].Title)
 	}
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view, err := BuildView(&p, ctx)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	if err := view.ResolveActions(node, ctx); err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(view, ctx)
+	return &core.NodeView{
+		Type:     Type,
+		Template: "checkoutform",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}

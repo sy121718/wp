@@ -228,7 +228,7 @@ func (*Component) RequiredActions() []string { return nil }
 func (c *Component) CollectionProp() string { return "collectionSource" }
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("cardstack", cardstackTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{

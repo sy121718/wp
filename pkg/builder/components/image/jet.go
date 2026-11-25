@@ -145,3 +145,45 @@ func resolveImageAlt(p *Props, content core.ContentResolver) string {
 	}
 	return strings.TrimSpace(p.AltBinding.Fallback)
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeNodeProps[Props](node)
+	if err != nil {
+		return nil, err
+	}
+
+	var extraClasses []string
+	var customID string
+	if adv := core.AdvancedOf(&p); adv != nil {
+		extraClasses, customID = core.CompileAdvanced(node.ID, adv, ctx.CSS)
+	}
+	classes := []string{core.NodeClass(node.ID)}
+	classes = append(classes, extraClasses...)
+	classStr := strings.Join(classes, " ")
+
+	CompileCSS(node.ID, &p, ctx.CSS)
+
+	view, err := BuildView(&p, classStr, ctx.Content, ctx.ImageDefaults, ctx.AssetProbe, ctx.ResolveSiteLink)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+
+	if view.IsLightbox {
+		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
+	}
+	if view.Skeleton {
+		view.Class = core.ImageSkeletonClass(classStr, true)
+		core.AddImageSkeletonCSS(ctx.CSS)
+	}
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "image",
+		NodeID:   node.ID,
+		Classes:  classStr,
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}

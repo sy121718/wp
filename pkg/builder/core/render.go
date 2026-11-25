@@ -18,6 +18,8 @@ type RenderContext struct {
 
 	AllowIncomplete bool
 
+	buildNodeView NodeViewFunc
+
 	renderPanel func(blockID string) (string, error)
 
 	refFailure func(RefFailure) error
@@ -133,6 +135,9 @@ type BlockResolver interface {
 	ResolveBlockRoot(blockID string) ([]*Node, error)
 }
 
+// MaxBlockExpandDepth 是动作解析与渲染共用的块引用深度上限。
+const MaxBlockExpandDepth = 32
+
 const (
 	RefReasonResolverMissing = "ref_resolver_missing"
 
@@ -213,6 +218,27 @@ type UsageRecorder interface {
 	UseNavigation(navigationID string)
 
 	UseBlock(blockID string)
+}
+
+// SetChildViewBuilder 将子节点接回本次编译的节点入口；派生上下文随值继承它。
+func (c *RenderContext) SetChildViewBuilder(buildView NodeViewFunc) {
+	c.buildNodeView = buildView
+}
+
+// BuildChildren 按顺序构建子节点，并保留当前上下文中的作用域与 DOM 身份。
+func (c *RenderContext) BuildChildren(nodes []*Node) ([]*NodeView, error) {
+	if c == nil || c.buildNodeView == nil {
+		return nil, errors.New("子节点视图入口未装配")
+	}
+	children := make([]*NodeView, 0, len(nodes))
+	for _, node := range nodes {
+		view, err := c.buildNodeView(node, false, c)
+		if err != nil {
+			return nil, err
+		}
+		children = append(children, view)
+	}
+	return children, nil
 }
 
 func (c *RenderContext) SetPanelRenderer(fn func(blockID string) (string, error)) {

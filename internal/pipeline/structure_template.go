@@ -1,13 +1,14 @@
 package pipeline
 
 import (
-	"go_wp/pkg/publish"
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/publish"
 	"strings"
 
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/logger"
 )
@@ -131,7 +132,7 @@ func planStructureSlots(ctx context.Context, in StructureSlotInput) ([]structure
 					Warn("结构模板不可用且无块可回退，预览输出带归因的槽位占位")
 				out = append(out, structureSlotPlan{
 					Slot: slot, TemplateID: templateID,
-					BlockID:      builder.StructureTemplateRef(templateID),
+					BlockID:      layoutslot.StructureTemplateRef(templateID),
 					FailedReason: core.RefReasonTemplateUnavailable,
 				})
 				continue
@@ -146,7 +147,7 @@ func planStructureSlots(ctx context.Context, in StructureSlotInput) ([]structure
 			default:
 				out = append(out, structureSlotPlan{
 					Slot: slot, TemplateID: templateID,
-					BlockID: builder.StructureTemplateRef(templateID), Nodes: nodes,
+					BlockID: layoutslot.StructureTemplateRef(templateID), Nodes: nodes,
 				})
 				continue
 			}

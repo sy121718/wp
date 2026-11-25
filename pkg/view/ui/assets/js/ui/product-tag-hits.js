@@ -12,16 +12,18 @@
     text(panel, "[data-tag-total]", panel.getAttribute("data-hit-text").replace(/\{count\}/g, String(data.total)));
     var rows = panel.querySelector("[data-tag-rows]");
     rows.replaceChildren();
-    data.items.forEach(function(product) {
+    var items = data.items || [];
+    items.forEach(function(product) {
+      if (!product) return;
       var row = panel.querySelector("[data-tag-row]").content.cloneNode(true);
       text(row, "[data-tag-product-name]", product.name);
       text(row, "[data-tag-product-slug]", product.slug || "—");
       text(row, "[data-tag-product-status]", product.status);
       rows.appendChild(row);
     });
-    if (!data.items.length) rows.appendChild(panel.querySelector("[data-tag-empty]").content.cloneNode(true));
-    var from = data.items.length > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
-    var to = data.items.length ? from + data.items.length - 1 : 0;
+    if (!items.length) rows.appendChild(panel.querySelector("[data-tag-empty]").content.cloneNode(true));
+    var from = items.length > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
+    var to = items.length ? from + items.length - 1 : 0;
     var values = [data.total, from, to];
     text(panel, "[data-tag-page-info]", panel.getAttribute("data-page-info").replace(/%s/g, function() {
       return String(values.shift());

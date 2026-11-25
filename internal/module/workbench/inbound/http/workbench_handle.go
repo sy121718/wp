@@ -48,9 +48,9 @@ func (h *Handle) InspectorNavigationCreate(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
 		return
 	}
-	response.Success(c, gin.H{
-		"id": created.ID, "title": created.Title, "path": created.Path,
-		"kind": created.Kind, "label": workbenchservice.NavigationKindLabel(created.Kind, workbenchTrFunc(c)) + " · " + created.Title,
+	response.Success(c, workbenchdto.NavigationCreateResp{
+		ID: created.ID, Title: created.Title, Path: created.Path, Kind: created.Kind,
+		Label: workbenchservice.NavigationKindLabel(created.Kind, workbenchTrFunc(c)) + " · " + created.Title,
 	})
 }
 

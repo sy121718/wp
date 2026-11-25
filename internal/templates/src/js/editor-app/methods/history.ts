@@ -14,10 +14,7 @@ interface HistoryEditor extends EditorInstance {
 }
 
 /** 恢复接口的 JSON 回执：只读 code / message。 */
-interface RestoreResp {
-    code?: number;
-    message?: string;
-}
+type RestoreResp = WPHTTP;
 
 export const historyMethods = {
     // ---- 修订历史面板：草稿快照列表 + 一键恢复 ----

@@ -46,14 +46,15 @@ function environment() {
  vm.runInNewContext(fs.readFileSync(__dirname+'/site-orders.js','utf8'),{window,URL,Map,Number,String,Date});
  return {views,previews,events,refreshed,widgets,window};
 }
-function detail(id=42) {return {head:{id,orderNo:'ORDER-'+id,status:'paid',currency:'CNY',total:9999,subtotal:8800,discountTotal:100,shippingTotal:20,taxTotal:40,createTime:1793232000000},items:[{id:11,productName:'<img src=x onerror=bad()>',variantLabel:'黑色',quantity:2,lineTotal:8800}],logs:[]};}
+const orderId='9007199254740993', itemId='9007199254740995';
+function detail(id=orderId) {return {head:{id,orderNo:'ORDER-'+id,status:'paid',currency:'CNY',total:9999,subtotal:8800,discountTotal:100,shippingTotal:20,taxTotal:40,createTime:1793232000000},items:[{id:itemId,productName:'<img src=x onerror=bad()>',variantLabel:'黑色',quantity:2,lineTotal:8800}],logs:[]};}
 function click(e,w,attrs){const trigger=node(attrs);trigger.closest=()=>w.root;e.events.click({target:{closest:()=>trigger}});}
-function prepare(e,w){e.views.ordersList(w.root,{list:[detail().head],total:1});w.root._ordersSelected='42';e.views.orderDetail(w.hosts.detail,detail());e.views.orderReturnable(w.hosts.returnable,{canRequest:true,items:[{orderItemId:11,returnable:2}]});click(e,w,{'data-orders-apply':''});}
+function prepare(e,w){e.views.ordersList(w.root,{list:[detail().head],total:1});w.root._ordersSelected=orderId;e.views.orderDetail(w.hosts.detail,detail());e.views.orderReturnable(w.hosts.returnable,{canRequest:true,items:[{orderItemId:itemId,returnable:2}]});click(e,w,{'data-orders-apply':''});}
 test('列表与详情只展示服务金额，商品名作为纯文本插入',()=>{
  const e=environment(),w=widget('orders-a');e.widgets.push(w);
  e.views.ordersList(w.root,{list:[detail().head],total:1});
  assert.equal(w.q.get('[data-orders-list]').children[0].querySelector('[data-order-total]').textContent,'CNY 99.99');
- w.root._ordersSelected='42';e.views.orderDetail(w.hosts.detail,detail());
+ w.root._ordersSelected=orderId;e.views.orderDetail(w.hosts.detail,detail());
  assert.equal(w.hosts.detail.querySelector('[data-detail-total]').textContent,'CNY 99.99');
  assert.equal(w.q.get('[data-detail-items]').children[0].querySelector('[data-item-name]').textContent,'<img src=x onerror=bad()>');
  assert.equal(w.q.get('[data-detail-items]').children[0].querySelector('[data-item-total]').textContent,'CNY 88.00');
@@ -62,6 +63,8 @@ test('申请在本实例打开，返回重进及错误均保留数量、原因�
  const e=environment(),a=widget('a'),b=widget('b');e.widgets.push(a,b);prepare(e,a);
  assert.equal(a.panels.return.hidden,false);assert.equal(b.panels.list.hidden,true);assert.equal(b.panels.return.hidden,true);
  assert.equal(a.form.querySelector('[data-orders-fields]').disabled,false);
+ assert.equal(a.form.querySelector('[name="orderId"]').value,orderId);
+ assert.equal(a.form.querySelector('[data-orders-return-lines]').children[0].querySelector('[name="orderItemId"]').value,itemId);
  const reason=a.form.querySelector('[name="reason"]');reason.value='我的原因';
  const line=a.form.querySelector('[data-orders-return-lines]').children[0],qty=line.querySelector('[name="quantity"]');qty.value='';
  e.events['site:data:error']({target:a.hosts.returnable,detail:{status:503}});

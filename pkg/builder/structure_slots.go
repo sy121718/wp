@@ -19,16 +19,6 @@ type StructureSlot struct {
 	BlockID string
 }
 
-const structureTemplateRefPrefix = "__structure_template__"
-
-func StructureTemplateRef(templateID string) string {
-	return structureTemplateRefPrefix + templateID
-}
-
-func IsStructureTemplateRef(ref string) bool {
-	return strings.HasPrefix(ref, structureTemplateRefPrefix)
-}
-
 type SlotFrame struct {
 	Slot string
 
@@ -37,13 +27,6 @@ type SlotFrame struct {
 	RefKind string
 
 	NodeID string
-}
-
-func SlotRefKind(ref string) string {
-	if IsStructureTemplateRef(ref) {
-		return "template"
-	}
-	return "block"
 }
 
 func WithStructureSlots(slots ...StructureSlot) CompileOption {

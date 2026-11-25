@@ -9,6 +9,10 @@ import (
 	"go_wp/internal/templates"
 )
 
+func uiAssetsFor(attrs htmlFeatures, css string, sources map[string]string) (string, string, error) {
+	return uiAssetsForScan(htmlScan{attrs: attrs}, css, sources, false)
+}
+
 func uiSrcForTest() map[string]string {
 	return map[string]string{
 		"_util.js":        "/* util */ window.WBUI=window.WBUI||{};",
@@ -68,7 +72,7 @@ func TestUIScriptInjectsModalOnTrigger(t *testing.T) {
 }
 
 func TestUIStyleFromClassOnly(t *testing.T) {
-	css, script, err := uiAssetsForScan(collectHTMLScan(`<button class="btn btn-primary">提交</button>`), "/* css */", uiSrcForTest())
+	css, script, err := uiAssetsForScan(collectHTMLScan(`<button class="btn btn-primary">提交</button>`), "/* css */", uiSrcForTest(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +85,7 @@ func TestUIStyleFromClassOnly(t *testing.T) {
 }
 
 func TestUIStyleClassWithoutSources(t *testing.T) {
-	css, script, err := uiAssetsForScan(collectHTMLScan(`<input class="form-input" />`), "/* css */", nil)
+	css, script, err := uiAssetsForScan(collectHTMLScan(`<input class="form-input" />`), "/* css */", nil, false)
 	if err != nil || css != "/* css */" || script != "" {
 		t.Fatalf("css=%q script=%q err=%v", css, script, err)
 	}
@@ -302,7 +306,7 @@ func TestSiteUserScriptOnlyInAccountArtifact(t *testing.T) {
 				return
 			}
 			previous := -1
-			for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "write-base.js", "site-user.js"} {
+			for _, file := range []string{"htmx.min.js", "site-data.js", "write-base.js", "site-user.js"} {
 				position := strings.Index(out, sources[file])
 				if position <= previous || strings.Count(out, sources[file]) != 1 {
 					t.Fatalf("账号产物依赖缺失、重复或顺序错误：%s", file)
@@ -334,9 +338,9 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 		}
 		count := strings.Count(string(entry), `/static/js/ui/`+name+`"`)
 		switch name {
-		case "site-user.js", "site-commerce.js", "site-orders.js":
+		case "site-user.js", "site-commerce.js", "site-orders.js", "site-preview.js":
 			if count != 0 {
-				t.Fatalf("访客专用脚本不得放进无条件执行的控制面入口：%s", name)
+				t.Fatalf("访客或模拟预览专用脚本不得放进无条件执行的控制面入口：%s", name)
 			}
 		default:
 			if count != 1 {
@@ -347,7 +351,8 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 }
 
 func TestActionAndPreviewDependencyOrder(t *testing.T) {
-	_, script, err := uiAssetsFor(collectHTMLFeatures(`<div data-site-read="/api/site/user/account" data-component-instance="one"><button data-component-action="go" data-write></button></div>`), "", uiSrcForTest())
+	scan := collectHTMLScan(`<div data-site-read="/api/site/user/account" data-component-instance="one"><button data-component-action="go" data-write></button></div>`)
+	_, script, err := uiAssetsForScan(scan, "", uiSrcForTest(), true)
 	if err != nil {
 		t.Fatal(err)
 	}

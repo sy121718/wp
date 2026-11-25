@@ -1,7 +1,10 @@
 package accordion
 
 import (
+	"fmt"
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+	"strings"
 )
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -43,4 +46,34 @@ func BuildView(p *Props) View {
 		view.ChevronIcon = svg
 	}
 	return view
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+
+	children, err := ctx.BuildChildren(node.Children)
+	if err != nil {
+		return nil, err
+	}
+
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(&p)
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "accordion",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		Children: children,
+		V:        view,
+	}, nil
 }

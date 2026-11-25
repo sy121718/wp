@@ -12,7 +12,6 @@
 {{csrf := .["csrf_token"]}}
 
 {{rows := .Rows}}
-{{listQuery := .["ListQuery"]}}
 {* 写动作表单的 action：上下文（筛选 / 翻页）随 query 一起提交，服务端经 shell.BackPath 读回。 *}
 {{fKeyword := .FilterKeyword}}
 {{fStatus := .FilterStatus}}

@@ -3,6 +3,9 @@ package builder
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +15,8 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view/jet/jettest"
+	"go_wp/pkg/view/ui"
 )
 
 type contractContent struct{}
@@ -267,9 +272,6 @@ type templateFieldFixture struct {
 	reject   []string
 	counts   []templateFieldCount
 	mutate   func(*core.RenderContext)
-
-	// allowIncomplete 只给自动补齐的空 props 冒烟夹具使用；显式夹具落入未完成状态直接失败。
-	allowIncomplete bool
 }
 
 func fixtureDoc(f templateFieldFixture) string {
@@ -443,26 +445,17 @@ var templateFieldFixtures = []templateFieldFixture{
 }
 
 func TestComponentTemplateFieldContract(t *testing.T) {
-	set, err := templates.NewComponentSet("../../internal/templates/components")
+	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
-		t.Fatalf("NewComponentSet: %v", err)
+		t.Fatalf("NewEmbeddedComponentSet: %v", err)
 	}
-	fixtures := make([]templateFieldFixture, 0, len(core.Types()))
-	covered := map[string]bool{}
-	for _, f := range templateFieldFixtures {
-		fixtures = append(fixtures, f)
-		covered[f.typ] = true
+	checker := jettest.New(set)
+	owned := map[string]bool{}
+	for _, name := range core.OwnedTemplateNames() {
+		owned[name] = true
 	}
-	for _, typeName := range core.Types() {
-		if !covered[typeName] {
-			fixtures = append(fixtures, templateFieldFixture{
-				name: typeName, typ: typeName, props: `{}`, allowIncomplete: true,
-			})
-		}
-	}
-
-	notConstructed := map[string]bool{}
-	for _, fixture := range fixtures {
+	constructed := map[string]bool{}
+	for _, fixture := range templateFieldFixtures {
 		fixture := fixture
 		t.Run(fixture.name, func(t *testing.T) {
 			page := frontendPage(t, "["+fixtureDoc(fixture)+"]")
@@ -475,16 +468,20 @@ func TestComponentTemplateFieldContract(t *testing.T) {
 			if verr != nil {
 				t.Fatalf("构建视图失败: %v", verr)
 			}
-			if view.Template == "incomplete" {
-				// 显式夹具必须真正进入组件模板；空 props 冒烟夹具允许落在未完成占位，
-				// 但记录日志，避免“跳过即覆盖”的假象。
-				if !fixture.allowIncomplete {
-					t.Fatalf("显式夹具 %s 落入未完成占位，分支未被执行", fixture.name)
-				}
-				notConstructed[fixture.typ] = true
-				t.Logf("空 props 冒烟夹具 %s 落入未完成占位，未执行组件模板（不计为分支覆盖）", fixture.typ)
-				return
+			if view == nil || !owned[view.Template] {
+				t.Fatalf("夹具未进入属主模板（占位不计覆盖）：%+v", view)
 			}
+			var related []string
+			switch view.Template {
+			case "form":
+				related = []string{"ui/checkbox.jet", "ui/select.jet", "ui/textarea.jet"}
+			case "user_forms_widget":
+				related = []string{"ui/checkbox.jet"}
+			}
+			if err := checker.Check(view.Template, jettest.GoValue(view, "V", "Props"), related...); err != nil {
+				t.Fatal(err)
+			}
+
 			html, xerr := executeComponentTemplate(t, set, view)
 			if xerr != nil {
 				t.Fatalf("直接执行组件模板失败（字段契约错误）: %v", xerr)
@@ -504,11 +501,30 @@ func TestComponentTemplateFieldContract(t *testing.T) {
 					t.Fatalf("片段 %q 出现 %d 次，期望 %d 次\n%s", c.sub, got, c.n, html)
 				}
 			}
+			constructed[fixture.typ] = true
 		})
 	}
-	if len(notConstructed) > 0 {
-		t.Logf("空 props 冒烟夹具落入未完成占位（不计为分支覆盖）: %v", notConstructed)
+	for _, name := range core.Types() {
+		if !constructed[name] {
+			t.Errorf("注册组件 %s 没有实际视图的静态检查及执行夹具", name)
+		}
 	}
+	for _, name := range core.OwnedTemplateNames() {
+		if !checker.Parsed["/"+name+".jet"] {
+			t.Errorf("属主模板 %s 未被生产组件入口或静态 include 覆盖", name)
+		}
+	}
+	controls, err := fs.Glob(ui.TemplatesFS(), "ui/*.jet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range append(controls, "_nodewrap", "_node_render_failure", "incomplete", "_placeholder") {
+		if err := checker.Check(name, jettest.GoValue(&core.NodeView{})); err != nil {
+			t.Error(err)
+		}
+	}
+	t.Logf("组件真实上下文 %d/%d，属主模板 %d，解析入口 %d，含已确认成员的模板 %d，含动态边界的模板 %v",
+		len(constructed), len(core.Types()), len(owned), len(checker.Parsed), len(checker.Checked), slices.Sorted(maps.Keys(checker.Dynamic)))
 }
 
 func executeComponentTemplate(t *testing.T, set *jet.Set, view *core.NodeView) (string, error) {

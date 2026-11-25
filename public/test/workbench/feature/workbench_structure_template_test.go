@@ -178,6 +178,13 @@ func TestContentEntityTemplateStillRequiresSampleEntity(t *testing.T) {
 		t.Errorf("400 应说明缺的是 entityId：%s", rec.Body.String())
 	}
 
+	rec = env.get(t, "/workbench?template="+articleID+"&entityType=article&projectId="+env.projectID+"&entityId=a1")
+	html := assertLayoutRenderedFully(t, "实体模板", rec)
+	meta := canvasIsland[map[string]any](t, html, "wb-meta")
+	if meta["noEntity"] != false || meta["entityId"] != "a1" || meta["entityType"] != "article" {
+		t.Fatalf("实体模板的数据岛必须保留 false 和样例实体：%v", meta)
+	}
+
 	if rec := env.get(t, "/workbench/template/preview?template="+articleID+
 		"&entityType=article&projectId="+env.projectID); rec.Code != http.StatusBadRequest {
 		t.Fatalf("内容实体模板预览缺 entityId 应 400，实际 %d", rec.Code)

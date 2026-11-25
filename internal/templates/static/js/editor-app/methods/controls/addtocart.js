@@ -14,9 +14,9 @@ function clearRetiredCartWiring(node) {
   delete node.actions;
 }
 function labelOf(node) {
-  const label = node.props["label"];
+  const label = node.props?.["label"];
   if (label) return label;
-  const buttonText = node.props["buttonText"];
+  const buttonText = node.props?.["buttonText"];
   if (buttonText) return buttonText;
   return "加入购物车";
 }

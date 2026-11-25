@@ -41,7 +41,7 @@ func TestUIBaseClassDocumentedControlsInjectStyle(t *testing.T) {
 	for _, cls := range documentedControlClasses {
 		t.Run(cls, func(t *testing.T) {
 			html := "<div class=\"" + cls + "\">内容</div>"
-			css, script, err := uiAssetsForScan(collectHTMLScan(html), "/* css */", nil)
+			css, script, err := uiAssetsForScan(collectHTMLScan(html), "/* css */", nil, false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -71,7 +71,7 @@ func TestUIBaseClassUtilityClassesDoNotInject(t *testing.T) {
 			t.Errorf("工具类 %q 不该进基座清单（会让每个用到它的产物整份注入 ui.css）", cls)
 		}
 		html := "<div class=\"" + cls + "\">内容</div>"
-		css, script, err := uiAssetsForScan(collectHTMLScan(html), "/* css */", uiSrcForTest())
+		css, script, err := uiAssetsForScan(collectHTMLScan(html), "/* css */", uiSrcForTest(), false)
 		if err != nil {
 			t.Fatal(err)
 		}

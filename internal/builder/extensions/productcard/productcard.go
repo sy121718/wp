@@ -206,7 +206,7 @@ func compileCSS(id string, _ *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_card", productcardTemplate)
 }
 

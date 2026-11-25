@@ -1,7 +1,9 @@
 package globalref
 
 import (
+	"fmt"
 	"html"
+	"strings"
 
 	json "go_wp/pkg/jsonx"
 
@@ -20,6 +22,64 @@ type View struct {
 	RefID string
 
 	Slot string
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	blockID, err := BlockIDOf(node)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	ctx.UseBlock(blockID)
+	return BuildReferenceView(node, topLevel, ctx, "globalref", blockID, nil)
+}
+
+// BuildReferenceView 共用引用块的展开、降级和节点包装；结构槽位另给画布标记。
+func BuildReferenceView(node *core.Node, topLevel bool, ctx *core.RenderContext, template, blockID string, slot *core.SlotFrame) (*core.NodeView, error) {
+	for _, id := range ctx.BlockStack {
+		if id == blockID {
+			return nil, fmt.Errorf("节点 %s: 全局块循环引用（%s → %s）", node.ID, strings.Join(ctx.BlockStack, " → "), blockID)
+		}
+	}
+	if len(ctx.BlockStack) >= core.MaxBlockExpandDepth {
+		return nil, fmt.Errorf("节点 %s: 全局块嵌套超过 %d 层上限", node.ID, core.MaxBlockExpandDepth)
+	}
+
+	view, roots, err := BuildView(node, ctx.Block)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	frame := &core.NodeView{
+		Type: node.Type, Template: template, NodeID: node.ID,
+		Classes: core.NodeClass(node.ID), TopLevel: topLevel,
+	}
+	if view.IsPlaceholder {
+		if slot != nil {
+			view.Slot = slot.Slot
+		}
+		if err := ctx.RefFailed(core.RefFailure{
+			NodeID: node.ID, NodeType: node.Type, BlockID: blockID, Slot: view.Slot, Reason: view.Reason,
+		}); err != nil {
+			return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+		}
+		frame.V = view
+		return frame, nil
+	}
+
+	// BuildView 已克隆解析器返回的树，默认值只补到副本上。
+	if err := core.ApplyNodeDefaultsDeep(roots); err != nil {
+		return nil, err
+	}
+	ctx.BlockStack = append(ctx.BlockStack, blockID)
+	defer func() { ctx.BlockStack = ctx.BlockStack[:len(ctx.BlockStack)-1] }()
+	frame.Children, err = ctx.BuildChildren(roots)
+	if err != nil {
+		return nil, err
+	}
+	frame.V = view
+	if ctx.CanvasSlotFrames {
+		frame.SlotFrame = slot
+	}
+	return frame, nil
 }
 
 // 覆盖形状边界常量在 globalref.go（校验与渲染共用一份）。

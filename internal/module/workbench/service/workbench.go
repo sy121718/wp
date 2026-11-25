@@ -15,6 +15,7 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -54,14 +55,18 @@ func (s *Service) ThemeSettingsOf(ctx context.Context, page *pagecontract.PageRe
 	return theme.Settings
 }
 
-func (s *Service) BlockSummaries(ctx context.Context, projectID string) []map[string]any {
+// BlockSummaries 返回画布可引用的块事实，不带文档和其他明细。
+func (s *Service) BlockSummaries(ctx context.Context, projectID string) []workbenchdto.BlockSummary {
 	blocks, err := s.blocks.List(ctx, &blockcontract.ListReq{ProjectID: projectID})
 	if err != nil {
-		return []map[string]any{}
+		return []workbenchdto.BlockSummary{}
 	}
-	out := make([]map[string]any, 0, len(blocks))
+	out := make([]workbenchdto.BlockSummary, 0, len(blocks))
 	for _, b := range blocks {
-		out = append(out, map[string]any{"id": b.ID, "projectId": b.ProjectID, "name": b.Name, "kind": b.Kind, "category": b.Category, "reuseMode": b.ReuseMode, "presetKey": b.PresetKey, "presetVersion": b.PresetVersion})
+		out = append(out, workbenchdto.BlockSummary{
+			ID: b.ID, ProjectID: b.ProjectID, Name: b.Name, Kind: b.Kind, Category: b.Category,
+			ReuseMode: b.ReuseMode, PresetKey: b.PresetKey, PresetVersion: b.PresetVersion,
+		})
 	}
 	return out
 }

@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { configureHost, configureHostExtras, configureCatalog, configureHostMeta } from "../editor/core.js";
+import { configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from "../editor/core.js";
 import { configureExperience } from "../editor/experience.js";
 import { mount } from "../editor/index.js";
 import { normalizeMediaURL } from "../editor/media-url.js";
@@ -11,19 +11,6 @@ import { historyMethods } from "./methods/history.js";
 import { appPanelMethods } from "./methods/app-panels.js";
 import { productBindingPanel } from "./methods/controls/product.js";
 import { addToCartPanel } from "./methods/controls/addtocart.js";
-function parseJSON(id, fallback) {
-  var el = document.getElementById(id);
-  if (!el || !el.textContent) return fallback;
-  try {
-    return JSON.parse(el.textContent);
-  } catch (e) {
-    return fallback;
-  }
-}
-var meta = parseJSON("wb-meta", {});
-var doc = parseJSON("wb-bootstrap", { settings: {}, root: [] });
-var schemas = parseJSON("wb-schemas", {});
-configureHostMeta(meta, doc, schemas);
 configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters });
 configureExperience({
   siteTypes: ["nav", "languages", "breadcrumb", "form", "social_buttons", "articleList", "searchResults", "globalref"],
@@ -65,12 +52,12 @@ function request(url, body) {
   });
 }
 function normalizeMedia(value) {
-  var url = normalizeMediaURL(value, String(meta["mediaBaseUrl"] || ""));
+  var url = normalizeMediaURL(value, String(meta.mediaBaseUrl || ""));
   if (url) return url;
   var cache = mediaMethods._mediaCache || [];
   if (/^\d+$/.test(String(value))) {
     for (var i = 0; i < cache.length; i++) {
-      if (String(cache[i].id) === String(value)) return normalizeMediaURL(cache[i].url, String(meta["mediaBaseUrl"] || ""));
+      if (String(cache[i].id) === String(value)) return normalizeMediaURL(cache[i].url, String(meta.mediaBaseUrl || ""));
     }
     return "";
   }
@@ -83,10 +70,10 @@ configureHost(createEditorHost({
   csrfToken,
   normalizeMedia,
   currentDoc: function() {
-    return window.__wb && window.__wb.doc || doc;
+    return window.__wb && window.__wb.doc || initialDoc;
   },
   openBusinessPreset: function(wb, preset) {
-    return openBusinessPreset(wb, preset, Object.assign({ businessPresets: meta["businessPresets"] }, meta));
+    return openBusinessPreset(wb, preset, meta);
   }
 }));
 configureHostExtras({

@@ -106,7 +106,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	if err := json.Unmarshal(read.Body.Bytes(), &snapshot); err != nil {
 		t.Fatal(err)
 	}
-	if !snapshot.Data.Empty || snapshot.Data.Total != 0 || len(snapshot.Data.Items) != 0 {
+	if !snapshot.Data.Empty || snapshot.Data.Total != 0 || snapshot.Data.Items == nil || len(snapshot.Data.Items) != 0 {
 		t.Fatalf("空车事实错误:%+v", snapshot.Data)
 	}
 	// 购物车写入口声明为表单协议（builder 组件是标准 form）；attacker 字段必须被忽略。

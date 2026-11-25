@@ -3,10 +3,10 @@
 // 工具（/static/js/editor/）只持通用机制；本文件提供端点、权限、业务面板与
 // 保存/发布/冲突确认、媒体库、业务预设、商品选品。完整组件目录（palette /
 // alignedRepeaters）由应用侧 generated-contracts.js 的唯一生成物注入。
-import type { BusinessPreset, ComponentSchemas, EditorDocument } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
 import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.js';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
-import { configureHost, configureHostExtras, configureCatalog, configureHostMeta } from '../editor/core.js';
+import { configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
 import { configureExperience } from '../editor/experience.js';
 import { mount } from '../editor/index.js';
 import { normalizeMediaURL } from '../editor/media-url.js';
@@ -19,17 +19,6 @@ import { appPanelMethods } from './methods/app-panels.js';
 import { productBindingPanel } from './methods/controls/product.js';
 import { addToCartPanel } from './methods/controls/addtocart.js';
 
-function parseJSON<T>(id: string, fallback: T): T {
-    var el = document.getElementById(id);
-    if (!el || !el.textContent) return fallback;
-    try { return JSON.parse(el.textContent) as T; } catch (e) { return fallback; }
-}
-
-var meta = parseJSON<Record<string, unknown>>('wb-meta', {});
-var doc = parseJSON<EditorDocument>('wb-bootstrap', { settings: {}, root: [] });
-var schemas = parseJSON<ComponentSchemas>('wb-schemas', {});
-
-configureHostMeta(meta, doc, schemas);
 configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters: alignedRepeaters });
 configureExperience({
     siteTypes: ['nav', 'languages', 'breadcrumb', 'form', 'social_buttons', 'articleList', 'searchResults', 'globalref'],
@@ -53,7 +42,7 @@ function request(url: string, body: unknown): Promise<Record<string, unknown>> {
         headers: csrfHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body)
     }).then(function (response: Response): Promise<Record<string, unknown>> {
-        return response.json().catch(function (): never { throw new Error('服务返回了无法识别的结果，请重试。'); }).then(function (result: { code?: number; message?: string; data?: Record<string, unknown> }) {
+        return response.json().catch(function (): never { throw new Error('服务返回了无法识别的结果，请重试。'); }).then(function (result: WPHTTP<Record<string, unknown>> | null) {
             if (!response.ok || !result || (result.code ?? 0) >= 400) {
                 var error = new Error((result && result.message) || '操作失败，请重试。') as Error & { status?: number; data?: unknown };
                 error.status = response.status;
@@ -65,12 +54,12 @@ function request(url: string, body: unknown): Promise<Record<string, unknown>> {
     });
 }
 function normalizeMedia(value: unknown): string {
-    var url = normalizeMediaURL(value as string | null | undefined, String(meta['mediaBaseUrl'] || ''));
+    var url = normalizeMediaURL(value as string | null | undefined, String(meta.mediaBaseUrl || ''));
     if (url) return url;
     var cache: Array<{ id: unknown; url: string }> = ((mediaMethods as unknown) as { _mediaCache?: Array<{ id: unknown; url: string }> })._mediaCache || [];
     if (/^\d+$/.test(String(value))) {
         for (var i = 0; i < cache.length; i++) {
-            if (String(cache[i].id) === String(value)) return normalizeMediaURL(cache[i].url, String(meta['mediaBaseUrl'] || ''));
+            if (String(cache[i].id) === String(value)) return normalizeMediaURL(cache[i].url, String(meta.mediaBaseUrl || ''));
         }
         return '';
     }
@@ -78,11 +67,11 @@ function normalizeMedia(value: unknown): string {
 }
 
 configureHost(createEditorHost({
-    meta: meta as never, request: request, csrfHeaders: csrfHeaders, csrfToken: csrfToken,
+    meta: meta, request: request, csrfHeaders: csrfHeaders, csrfToken: csrfToken,
     normalizeMedia: normalizeMedia,
-    currentDoc: function () { return (window.__wb && window.__wb.doc) || doc; },
+    currentDoc: function () { return (window.__wb && window.__wb.doc) || initialDoc; },
     openBusinessPreset: function (wb: EditorInstance, preset: BusinessPreset) {
-        return openBusinessPreset(wb, preset, Object.assign({ businessPresets: meta['businessPresets'] }, meta) as never);
+        return openBusinessPreset(wb, preset, meta);
     }
 }));
 configureHostExtras({

@@ -29,14 +29,8 @@ import { renderTree, addableTypes } from './tree.js';
 import { renderAttrs } from './attrs.js';
 
 /** 页面注入的编辑器数据（tplEditorMeta 的 JSON 形状）。 */
-interface TplEditorMeta {
-    /** 服务端返回的正文块树。 */
-    tree?: TemplateTree;
-    /** 服务端预编译的正文 HTML。 */
-    compiledHtml?: string;
-    /** 服务端预编译的正文纯文本。 */
-    compiledText?: string;
-}
+type TplEditorMeta = import('../ui/application-json.generated.js').TemplateEditorMeta;
+type SaveTemplateReq = import('../ui/application-json.generated.js').SaveTemplateReq;
 
 /* ---------- 读注入数据 ---------- */
 
@@ -46,7 +40,7 @@ function readJSON<T>(id: string, fallback: T): T {
     try { return JSON.parse(el.textContent || '') as T; } catch (e) { return fallback; }
 }
 
-var meta = readJSON<TplEditorMeta>('tplEditorMeta', {});
+var meta = readJSON<Partial<TplEditorMeta>>('tplEditorMeta', {});
 var tree = normalizeTree(meta.tree);
 var history: TemplateTree[] = [];
 var future: TemplateTree[] = [];
@@ -272,14 +266,7 @@ function csrf() {
 }
 
 /** 保存接口的响应体（只读取本文件消费的字段）。 */
-interface SaveResponse {
-    code?: number;
-    message?: string;
-    data?: {
-        bodyCompiledHtml?: string;
-        bodyCompiledText?: string;
-    };
-}
+type SaveResponse = WPHTTP<import('../ui/browser-contracts.generated.js').TemplateItem>;
 
 function saveTemplate() {
     var keyEl = document.getElementById('tplKey') as HTMLInputElement | null;
@@ -305,9 +292,9 @@ function saveTemplate() {
             variables: varsEl ? String(varsEl.value || '').split(',').map(function (s: string) { return s.trim(); }).filter(Boolean) : [],
             // 可视化正文：块树。后端编译并回带产物（前端不拼 HTML）。
             bodyJson: toJSON(tree)
-        })
+        } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson'>)
     }).then(function (r) {
-        return r.json().catch(function () { return {} as SaveResponse; }) as Promise<SaveResponse>;
+        return r.json().catch(function () { return null; }) as Promise<SaveResponse | null>;
     }).then(function (body) {
         if (body && body.code === 200 && body.data) {
             dirty = false;
@@ -366,6 +353,6 @@ render();
 // 首屏预览直接吃服务端的编译产物（打开编辑器就能看见现在长什么样）。
 paintPreview(meta.compiledHtml || '');
 paintText(meta.compiledText || '');
-if (!meta.tree || !meta.tree.root || !meta.tree.root.children || !meta.tree.root.children.length) {
+if (!tree.root.children.length) {
     setStatus('从左栏的 + 开始添加第一个块。保存后预览会更新。');
 }

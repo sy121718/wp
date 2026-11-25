@@ -34,7 +34,6 @@ func TestSharedCheckboxHosts(t *testing.T) {
 		assertCheckboxDOM(t, rec.Body.String(), "trackQuantity", "按数量跟踪（不勾 = 无限库存）", "/admin/inventory/stock/create", true)
 	})
 	t.Run("静态账号组件", func(t *testing.T) {
-		pipeline.RegisterBusinessViews()
 		set, err := templates.NewEmbeddedComponentSet()
 		if err != nil {
 			t.Fatal(err)

@@ -18,6 +18,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 )
 
@@ -27,6 +28,28 @@ type returnLabelsService struct {
 	detail    *orderdto.ReturnDetailResp
 	listErr   error
 	detailErr error
+}
+
+type returnWarehouseFixture []ordercontract.ReturnWarehouse
+
+func (w returnWarehouseFixture) ListReturnWarehouses(context.Context, string) ([]ordercontract.ReturnWarehouse, error) {
+	return w, nil
+}
+
+func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
+	rec := httptest.NewRecorder()
+	c, engine := gin.CreateTestContext(rec)
+	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
+	engine.HTMLRender = cap
+	c.Request = httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil)
+	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
+	text.AttachScope(c)
+	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
+	warehouses := returnWarehouseFixture{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}
+	NewReturnPageHandle(svc, orderPaginationProjects{}, warehouses, nil).ReturnActionPage(c)
+	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
+		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
+	}
 }
 
 func (s *returnLabelsService) ListReturns(_ context.Context, _ *orderdto.ReturnListReq) (*orderdto.ReturnListResp, error) {

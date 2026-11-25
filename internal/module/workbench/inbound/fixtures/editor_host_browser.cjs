@@ -167,7 +167,9 @@ const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/w
                         throw new Error(label + ' 首次保存未进入错误态 ' + JSON.stringify(dbg));
                     }
                     const conflictText = await page.$eval('#wb-status', el => el.textContent);
-                    if (!/版本冲突/.test(conflictText)) throw new Error(`${label} 冲突后错误文案未保留: ${conflictText}`);
+                    // 区块保存消费 HTML，只以状态码提示；其他宿主保留 JSON message。
+                    const expectedConflict = mode.returns ? /保存失败（HTTP 409）/ : /版本冲突/;
+                    if (!expectedConflict.test(conflictText)) throw new Error(`${label} 冲突后错误文案未保留: ${conflictText}`);
                     const retained = await page.evaluate(() => window.__wb.doc.root[0].props.text);
                     if (!['新的正文', '键盘输入', '触摸输入'].includes(retained)) throw new Error(`${label} 冲突后输入丢失`);
                     if (mode.returns) {

@@ -53,7 +53,7 @@ func (selfTestActions) RequiredActions() []string { return []string{"open"} }
 func registerSelfTest(t *testing.T, comps ...Component) {
 	t.Helper()
 	for _, comp := range comps {
-		Register(comp)
+		Register(comp, fakeNodeView)
 		t.Cleanup(func() { delete(registry, comp.Type()) })
 	}
 }

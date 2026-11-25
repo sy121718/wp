@@ -1,6 +1,9 @@
-import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { BlockSummary, BusinessPreset, EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { TargetSaveBody } from '../../../../../pkg/builder/editor/src/js/editor/contracts.generated.js';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
 import type { EditorHost } from '../../../../../pkg/builder/editor/src/js/editor/core.js';
+import type { CloneReq, BuildReq, PublishReq } from '../ui/application-json.generated.js';
+import type { CloneResp, CollectionSchemasResp, InstanceResp, NavigationCreateResp, PageResp } from '../ui/browser-contracts.generated.js';
 
 /** 宿主依赖：应用在启动时显式传入，工具不猜。 */
 export interface EditorHostDeps {
@@ -10,7 +13,7 @@ export interface EditorHostDeps {
     normalizeMedia?: (value: unknown) => string;
     openBusinessPreset: (wb: EditorInstance, preset: BusinessPreset) => void;
     csrfToken?: () => string;
-    currentDoc?: () => { settings?: { structure?: Record<string, string> } } | null;
+    currentDoc?: () => EditorDocument | null;
 }
 
 /** 保存请求体的键值对：键名由后端的 saveBody 描述决定，值是任意 JSON。 */
@@ -37,16 +40,16 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     // 键名**只**来自 meta.target.saveBody（真源是 Go 的 TargetSaveBody），
     // 这里不猜任何字段：改映射就改那一份，两侧同步由契约类型约束。
     function saveBody(wb: EditorInstance, savedDocument: string): SaveBody {
-        var spec = (meta.target && meta.target.saveBody) || ({} as EditorMeta['target'] extends infer T ? T extends { saveBody: infer S } ? S : never : never);
+        var spec: Partial<TargetSaveBody> = meta.target?.saveBody || {};
         var body: SaveBody = {};
         body[spec.idKey || 'id'] = meta.pageId;
         body[spec.documentKey || 'draftDocument'] = JSON.parse(savedDocument);
         if (spec.versionKey || !meta.target) body[spec.versionKey || 'expectedVersion'] = wb.draftVersion;
         if (spec.pathKey && meta.draftPath !== undefined) body[spec.pathKey] = meta.draftPath;
         if (!meta.target) body.draftPath = meta.draftPath;
-        Object.keys(spec.extras || {}).forEach(function (key: string) {
-            var from = (spec.extras as Record<string, string>)[key];
-            var value = (meta as unknown as Record<string, unknown>)[from];
+        var fields: Record<string, unknown> = meta;
+        Object.entries(spec.extras || {}).forEach(function ([key, from]) {
+            var value = fields[from];
             if (value !== undefined) body[key] = value;
         });
         return body;
@@ -87,27 +90,24 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         csrfHeaders: csrfHeaders,
         normalizeAssetURL: normalizeMedia,
         blocks: function () { return meta.blocks || []; },
-        presets: function () { return meta.presets || []; },
-        presetIdentity: function (preset: BusinessPreset) {
-            return preset.presetKey ? 'business:' + preset.presetKey + '@' + preset.presetVersion : preset.id;
-        },
+        presets: function () { return meta.businessPresets || []; },
         openBusinessPreset: function (wb: EditorInstance, preset: BusinessPreset) { return openBusinessPreset(wb, preset); },
         cloneBlock: function (block: BlockSummary) {
-            return request('/api/block/clone', { id: block.id }).then(function (data: Record<string, unknown>) {
-                var doc = data && (data.document as { root?: unknown[] } | undefined);
-                return doc && doc.root ? doc.root : [];
+            return request('/api/block/clone', { id: block.id } satisfies CloneReq).then(function (data: Record<string, unknown>) {
+                var doc: CloneResp['document'] = data?.document;
+                return doc && typeof doc === 'object' && 'root' in doc && Array.isArray(doc.root) ? doc.root : [];
             });
         },
         structureSlots: function (): Array<{ label: string; id: string; name: string }> {
-            var current = (deps.currentDoc ? deps.currentDoc() : null) || { settings: {} };
-            var struct: Record<string, string> = (current.settings && current.settings.structure) || {};
-            var themeStruct = (meta.themeSettings || {}) as Record<string, string>;
-            var slots: Array<{ label: string; key: string; kind: string }> = [
-                { label: '页眉', key: 'headerBlockId', kind: 'header' },
-                { label: '页脚', key: 'footerBlockId', kind: 'footer' }
-            ];
+            var struct = deps.currentDoc?.()?.settings.structure || {};
+            var theme = meta.themeSettings;
+            var themeStruct = theme && typeof theme === 'object' ? theme as Record<string, unknown> : {};
+            var slots = [
+                { label: '页眉', key: 'headerBlockId' },
+                { label: '页脚', key: 'footerBlockId' }
+            ] as const;
             var out: Array<{ label: string; id: string; name: string }> = [];
-            slots.forEach(function (s: { label: string; key: string; kind: string }) {
+            slots.forEach(function (s) {
                 var id = struct[s.key] || themeStruct[s.key] || '';
                 if (!id) return;
                 var blk = (meta.blocks || []).find(function (b: BlockSummary) { return b.id === id; });
@@ -164,7 +164,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                 method: 'POST', credentials: 'same-origin',
                 headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
                 body: body.toString()
-            }).then(function (r: Response) { return r.json(); }).then(function (j: { code?: number; message?: string; data?: unknown }) {
+            }).then(function (r: Response) { return r.json(); }).then(function (j: WPHTTP<NavigationCreateResp> | null) {
                 if (!j || (j.code && j.code >= 400) || !j.data) throw new Error((j && j.message) || '新建失败，请稍后重试。');
                 return j.data;
             });
@@ -173,14 +173,15 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         collections: function (): Promise<unknown[]> {
             return fetch('/api/content/collections', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
                 .then(function (r: Response) { return r.json(); })
-                .then(function (j: { data?: { collections?: unknown[] } }) { return (j && j.data && j.data.collections) || []; });
+                .then(function (j: WPHTTP<CollectionSchemasResp> | null) { return (j && j.data && j.data.collections) || []; });
         },
         loadActionTargets: function (_wb: EditorInstance, lang: string) {
             var query = new URLSearchParams({ projectId: meta.projectId || '', lang: lang, actionTargetsOnly: 'true' });
-            function read(path: string): Promise<Array<Record<string, unknown>>> {
+            type Target = PageResp | InstanceResp;
+            function read(path: string): Promise<Target[]> {
                 return fetch(path + '?' + query.toString(), { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
                     .then(function (response: Response) {
-                        return response.json().then(function (body: { code?: number; message?: string; data?: Array<Record<string, unknown>> }) {
+                        return response.json().then(function (body: WPHTTP<Target[]> | null) {
                             if (!response.ok || !body || (body.code !== 0 && body.code !== 200)) throw new Error((body && body.message) || '目标读取失败，请重试');
                             return body.data || [];
                         });
@@ -190,10 +191,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                 var failures = results.filter(function (r) { return r.status === 'rejected'; });
                 if (failures.length === results.length) throw (failures[0] as PromiseRejectedResult).reason;
                 var data = results.map(function (r) { return r.status === 'fulfilled' ? r.value : []; });
-                function published(rows: Array<Record<string, unknown>>, kind: string) {
-                    return (rows || []).flatMap(function (row: Record<string, unknown>) {
+                function published(rows: Target[], kind: string) {
+                    return (rows || []).flatMap(function (row) {
                         if (!row || row.projectId !== meta.projectId) return [];
-                        var publication = ((row.publications || []) as Array<Record<string, unknown>>).find(function (pub: Record<string, unknown>) {
+                        var publication = (row.publications || []).find(function (pub) {
                             return pub.lang === lang && pub.artifactId && pub.artifactHash && pub.activePath;
                         });
                         return publication ? [{ kind: kind, id: row.id, label: publication.activePath }] : [];
@@ -236,9 +237,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             wb.renderUI();
             return wb.persistDraft(savedDocument).then(function (data) {
                 wb.afterSave(data, savedDocument);
-                return request('/api/page/build', { id: meta.pageId, expectedVersion: wb.draftVersion });
+                return request('/api/page/build', { id: meta.pageId, expectedVersion: wb.draftVersion } satisfies Pick<BuildReq, 'id'> & Partial<Pick<BuildReq, 'expectedVersion'>>);
             }).then(function () {
-                return request('/api/page/publish', { id: meta.pageId });
+                return request('/api/page/publish', { id: meta.pageId } satisfies Pick<PublishReq, 'id'>);
             }).then(function () {
                 wb.setNotice(wb.saveState === 'dirty' ? '已发布保存时的版本；后续修改尚未保存。' : '页面已发布');
                 return true;

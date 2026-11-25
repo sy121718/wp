@@ -50,8 +50,8 @@ func assertFeatureCrosscheck(t *testing.T, cp *CompiledPage) {
 
 	// 两条特征路径使用同一份生产源码，避免测试资源清单漏掉应用侧组件。
 	css, sources := templates.UICSS(), realUISources(t)
-	cssReg, jsReg, errReg := uiAssetsForScan(reg, css, sources)
-	cssTok, jsTok, errTok := uiAssetsForScan(tok, css, sources)
+	cssReg, jsReg, errReg := uiAssetsForScan(reg, css, sources, cp.PreviewReadOnly)
+	cssTok, jsTok, errTok := uiAssetsForScan(tok, css, sources, cp.PreviewReadOnly)
 	if (errReg == nil) != (errTok == nil) {
 		t.Fatalf("两条路径的组装结果不一致：登记 err=%v，tokenize err=%v\n产物 HTML:\n%s", errReg, errTok, cp.HTML)
 	}
@@ -216,7 +216,7 @@ func BenchmarkFeatureSource(b *testing.B) {
 	b.Run("tokenize-html", func(b *testing.B) {
 		b.ReportAllocs()
 		for i := 0; i < b.N; i++ {
-			if _, _, err := uiAssetsForScan(collectHTMLScan(page.HTML), page.UIStyle, page.UISources); err != nil {
+			if _, _, err := uiAssetsForScan(collectHTMLScan(page.HTML), page.UIStyle, page.UISources, page.PreviewReadOnly); err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -224,7 +224,7 @@ func BenchmarkFeatureSource(b *testing.B) {
 	b.Run("registered", func(b *testing.B) {
 		b.ReportAllocs()
 		for i := 0; i < b.N; i++ {
-			if _, _, err := uiAssetsForScan(page.featureScan(), page.UIStyle, page.UISources); err != nil {
+			if _, _, err := uiAssetsForScan(page.featureScan(), page.UIStyle, page.UISources, page.PreviewReadOnly); err != nil {
 				b.Fatal(err)
 			}
 		}

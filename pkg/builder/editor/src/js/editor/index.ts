@@ -22,7 +22,6 @@ import { workspaceMethods } from './methods/workspace.js';
 import { panelsMethods } from './methods/panels.js';
 import { shortcutsMethods } from './methods/shortcuts.js';
 import { previewMethods } from './preview.js';
-import type { BusinessPreset } from './contracts.js';
 import type { EditorInstance } from './instance.js';
 
 /**
@@ -109,16 +108,6 @@ export function workbench(extraMethods?: Record<string, unknown>): EditorInstanc
         treeMethods, inspectorMethods, apiMethods,
         workspaceMethods, panelsMethods, shortcutsMethods, previewMethods, extraMethods || {},
     ) as EditorInstance;
-}
-
-/**
- * 预设身份：业务预设带版本（同一预设改版后是另一个身份），起始模板用它自己的 id。
- *
- * 这里是唯一实现 —— 方法模块通过 `getHost()` 或直接引用本函数取值，
- * 不再各写一份，也不会出现「方法体内裸名自调用」那种无限递归。
- */
-export function presetIdentity(preset: BusinessPreset): string {
-    return preset.presetKey ? 'business:' + preset.presetKey + '@' + preset.presetVersion : (preset.id || '');
 }
 
 // mount 装配并启动编辑器；extraMethods 是应用宿主提供的方法（媒体库、业务面板等）。

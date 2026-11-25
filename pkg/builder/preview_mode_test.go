@@ -2,11 +2,41 @@ package builder
 
 import (
 	"context"
-	"go_wp/internal/templates"
-	"go_wp/pkg/builder/source"
 	"strings"
 	"testing"
+
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
+	"go_wp/pkg/builder/source"
 )
+
+func TestSimulatedVisitorAssetsOnlyInReadOnlyPreview(t *testing.T) {
+	set, sources := crosscheckSet(t), realUISources(t)
+	t.Run("动态预览具有完整模拟依赖", func(t *testing.T) {
+		account := probeNode("account", "core.userForms", `{"mode":"login"}`)
+		page := crosscheckCompile(t, set, []*core.Node{account}, WithCompileMode(CompileModePreview), WithUISources(sources))
+		doc := renderOrFatal(t, page)
+		previous := -1
+		for _, file := range []string{"htmx.min.js", "site-preview.js", "site-data.js", "write-base.js", "site-user.js"} {
+			src := sources[file]
+			position := strings.Index(doc, src)
+			if src == "" || position <= previous || strings.Count(doc, src) != 1 {
+				t.Fatalf("只读预览的 %s 必须按序且唯一加载", file)
+			}
+			previous = position
+		}
+	})
+	t.Run("纯展示预览不加载模拟基座", func(t *testing.T) {
+		heading := probeNode("title", "core.heading", `{"text":"标题"}`)
+		page := crosscheckCompile(t, set, []*core.Node{heading}, WithCompileMode(CompileModePreview), WithUISources(sources))
+		doc := renderOrFatal(t, page)
+		for _, file := range []string{"site-preview.js", "htmx.min.js"} {
+			if strings.Contains(doc, sources[file]) {
+				t.Fatalf("纯展示预览不应带入 %s", file)
+			}
+		}
+	})
+}
 
 func TestPreviewReadOnlyFactDoesNotEnterPublishedDocument(t *testing.T) {
 	page := incompletePreviewPage()

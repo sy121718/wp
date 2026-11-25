@@ -85,11 +85,14 @@
       if (code && code.focus) code.focus();
     }
   }
+  function hasAccountKey(data, key) {
+    return Object.hasOwn(data, key);
+  }
   function fillForm(form, data) {
     if (form.hasAttribute("data-user-dirty")) return;
     form.querySelectorAll("input[name],select[name],textarea[name]").forEach(function(input) {
       var key = input.getAttribute("data-user-field") || input.name;
-      if (!Object.prototype.hasOwnProperty.call(data, key)) return;
+      if (!hasAccountKey(data, key)) return;
       if (input.type === "checkbox") input.checked = data[key] === true;
       else input.value = data[key] == null ? "" : String(data[key]);
     });
@@ -195,7 +198,8 @@
     var root = owner(node);
     if (!root?._userAuthenticated || !node.hasAttribute("data-site-read") || pendingPrivate.get("account")?.obsolete || !data) return;
     root.querySelectorAll("[data-user-value]").forEach(function(target) {
-      var key = target.getAttribute("data-user-value") || "", value = data[key];
+      var key = target.getAttribute("data-user-value") || "";
+      var value = hasAccountKey(data, key) ? data[key] : void 0;
       if (key === "displayName") value = data.displayName || data.nickname || data.username;
       if (key === "registeredAt" || key === "lastLoginTime") value = time(value);
       target.textContent = value == null ? "" : String(value);
@@ -228,13 +232,15 @@
     if (devices.length) list.dispatchEvent(new CustomEvent("wb:rescan", { bubbles: true, detail: { el: list } }));
   }
   siteData.register("userSession", function(node, data) {
-    renderSession(node, data);
+    if (!data || typeof data !== "object" || !("authenticated" in data) || typeof data.authenticated !== "boolean") return;
+    renderSession(node, { authenticated: data.authenticated });
   });
   siteData.register("userAccount", function(node, data) {
+    if (!data || typeof data !== "object" || !("username" in data) || typeof data.username !== "string") return;
     renderAccount(node, data);
   });
   siteData.register("userDevices", function(node, data) {
-    renderDevices(node, data);
+    if (Array.isArray(data)) renderDevices(node, data);
   });
   function previewLabel(root, state) {
     var label = root.querySelector('[data-user-preview-label="' + state + '"]');
@@ -262,6 +268,12 @@
   }
   function previewAccount(empty) {
     return {
+      userId: 0,
+      status: 1,
+      avatar: "",
+      emailVerified: false,
+      lastLoginIp: "",
+      lastLoginLocation: "",
       username: empty ? "" : "preview-user",
       nickname: empty ? "" : "Alex",
       displayName: empty ? "" : "Alex",

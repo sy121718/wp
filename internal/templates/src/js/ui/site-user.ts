@@ -7,31 +7,9 @@ interface UserPrivateRead {
     obsolete?: boolean;
 }
 
-/** 会话事实（只读取本脚本消费的字段）。 */
-interface UserSessionFact {
-    authenticated?: boolean;
-}
-
-/** 账号资料事实。 */
-interface UserAccountFact {
-    displayName?: string;
-    nickname?: string;
-    username?: string;
-    registeredAt?: number;
-    lastLoginTime?: number;
-    [key: string]: unknown;
-}
-
-/** 设备行。 */
-interface UserDeviceFact {
-    id: string;
-    current?: boolean;
-    userAgent?: string;
-    ip?: string;
-    location?: string;
-    lastActiveAt?: number;
-    createdAt?: number;
-}
+type UserSessionFact = import('./browser-contracts.generated.js').SiteSessionResp;
+type UserAccountFact = import('./browser-contracts.generated.js').AccountResp;
+type UserDeviceFact = import('./browser-contracts.generated.js').SiteDevice;
 
 /** 账号表单外壳：承载本实例的会话与编辑代际。 */
 interface SiteUserRoot extends HTMLElement {
@@ -137,11 +115,14 @@ interface SiteDataErrorDetail {
             if (code && code.focus) code.focus();
         }
     }
+    function hasAccountKey(data: UserAccountFact, key: string): key is keyof UserAccountFact {
+        return Object.hasOwn(data, key);
+    }
     function fillForm(form: HTMLFormElement, data: UserAccountFact): void {
         if (form.hasAttribute('data-user-dirty')) return;
         form.querySelectorAll<HTMLInputElement>('input[name],select[name],textarea[name]').forEach(function (input) {
             var key = input.getAttribute('data-user-field') || input.name;
-            if (!Object.prototype.hasOwnProperty.call(data, key)) return;
+            if (!hasAccountKey(data, key)) return;
             if (input.type === 'checkbox') input.checked = data[key] === true;
             else input.value = data[key] == null ? '' : String(data[key]);
         });
@@ -238,7 +219,8 @@ interface SiteDataErrorDetail {
         var root = owner(node);
         if (!root?._userAuthenticated || !node.hasAttribute('data-site-read') || pendingPrivate.get('account')?.obsolete || !data) return;
         root.querySelectorAll('[data-user-value]').forEach(function (target) {
-            var key = target.getAttribute('data-user-value') || '', value = data[key];
+            var key = target.getAttribute('data-user-value') || '';
+            var value: unknown = hasAccountKey(data, key) ? data[key] : undefined;
             if (key === 'displayName') value = data.displayName || data.nickname || data.username;
             if (key === 'registeredAt' || key === 'lastLoginTime') value = time(value);
             target.textContent = value == null ? '' : String(value);
@@ -268,9 +250,17 @@ interface SiteDataErrorDetail {
         // 行内撤销表单从 template 克隆；只把新插入的设备列表交给 HTMX 认领。
         if (devices.length) list.dispatchEvent(new CustomEvent('wb:rescan', {bubbles:true, detail:{el:list}}));
     }
-    siteData!.register('userSession', function (node, data) { renderSession(node as SiteUserRoot, data as UserSessionFact); });
-    siteData!.register('userAccount', function (node, data) { renderAccount(node, data as UserAccountFact); });
-    siteData!.register('userDevices', function (node, data) { renderDevices(node, data as UserDeviceFact[]); });
+    siteData!.register('userSession', function (node, data) {
+        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean') return;
+        renderSession(node as SiteUserRoot, {authenticated: data.authenticated});
+    });
+    siteData!.register('userAccount', function (node, data) {
+        if (!data || typeof data !== 'object' || !('username' in data) || typeof data.username !== 'string') return;
+        renderAccount(node, data as UserAccountFact);
+    });
+    siteData!.register('userDevices', function (node, data) {
+        if (Array.isArray(data)) renderDevices(node, data);
+    });
 
     function previewLabel(root: Element, state: string): string {
         var label = root.querySelector('[data-user-preview-label="' + state + '"]');
@@ -297,7 +287,7 @@ interface SiteDataErrorDetail {
         enable(root);
     }
     function previewAccount(empty: boolean): UserAccountFact {
-        return {username:empty?'':'preview-user',nickname:empty?'':'Alex',displayName:empty?'':'Alex',email:empty?'':'preview@example.invalid',registeredAt:1714521600000,lastLoginTime:1714521600000,
+        return {userId:0,status:1,avatar:'',emailVerified:false,lastLoginIp:'',lastLoginLocation:'',username:empty?'':'preview-user',nickname:empty?'':'Alex',displayName:empty?'':'Alex',email:empty?'':'preview@example.invalid',registeredAt:1714521600000,lastLoginTime:1714521600000,
             firstName:'',lastName:'',birthday:'',phone:'',website:'',company:'',country:'',province:'',city:'',postcode:'',gender:0,address:'',bio:'',profileLocale:'',profileTimezone:'',
             theme:'system',locale:'',pageSize:20,timezone:'Asia/Shanghai',profileVisibility:'private',emailNotify:true,smsNotify:false,showOnline:false};
     }

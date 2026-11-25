@@ -6,14 +6,11 @@
  * 面板输入是整份编辑器文档与主题对象 —— 复杂编辑器只提供结构化对象，
  * 不把 JSON stringify 进普通表单字段（internal/templates/CLAUDE.md「写操作」）。
  */
-import type { EditorDocument } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { SettingsPanelReq, SeoScorePanelReq, DiagnosticsReq, GlobalPanelReq } from '../ui/application-json.generated.js';
 
 /** metaOf 消费的元数据子集：只读面板真正使用的三个键。 */
-interface PanelMetaView {
-    draftPath?: string;
-    themeId?: string;
-    themeSettings?: Record<string, unknown>;
-}
+type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'themeId' | 'themeSettings'>;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -79,22 +76,22 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         // 密码是宿主表单里的隐藏域（设置动作在提交前写入），普通加载表单没有它 ——
         // 取到空串即「本跳不改密码」。按 FormData 读，与其它对象提供器同一口径。
         var pwd = form instanceof HTMLFormElement ? new FormData(form).get('wb-access-password') : '';
-        return { document: docOf(), accessPassword: pwd || '' };
+        return { document: docOf(), accessPassword: typeof pwd === 'string' ? pwd : '' } satisfies SettingsPanelReq;
     });
 
     registerPayloadBuilder('workbench-seo', function () {
-        return { document: docOf(), url: metaOf().draftPath || '' };
+        return { document: docOf(), url: metaOf().draftPath || '' } satisfies SeoScorePanelReq;
     });
 
     // 检查面板只读：提交编辑器当前文档，不携带页面 id / 版本，也不写库。
     // 文档形状与保存、预览完全一致，端点侧直接走 builder.ParsePage。
     registerPayloadBuilder('workbench-diagnostics', function () {
-        return { document: docOf() };
+        return { document: docOf() } satisfies DiagnosticsReq;
     });
 
     registerPayloadBuilder('workbench-global', function () {
         var meta = metaOf();
-        return { themeId: meta.themeId || '', settings: meta.themeSettings || {} };
+        return { themeId: meta.themeId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
     });
 
     // 页眉/页脚/公告槽隐藏域随片段下发（服务端事实）；这些字段不参与对象组装，

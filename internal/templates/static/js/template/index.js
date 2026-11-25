@@ -293,7 +293,7 @@ function saveTemplate() {
     })
   }).then(function(r) {
     return r.json().catch(function() {
-      return {};
+      return null;
     });
   }).then(function(body) {
     if (body && body.code === 200 && body.data) {
@@ -357,6 +357,6 @@ window.addEventListener("beforeunload", function(ev) {
 render();
 paintPreview(meta.compiledHtml || "");
 paintText(meta.compiledText || "");
-if (!meta.tree || !meta.tree.root || !meta.tree.root.children || !meta.tree.root.children.length) {
+if (!tree.root.children.length) {
   setStatus("从左栏的 + 开始添加第一个块。保存后预览会更新。");
 }

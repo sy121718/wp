@@ -100,6 +100,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var addToCartTemplate string
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("add_to_cart", addToCartTemplate)
 }

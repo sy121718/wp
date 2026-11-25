@@ -368,39 +368,40 @@ func IsSafeURL(s string) bool {
 
 var sectionOrder = map[string]int{"content": 0, "style": 1, "border": 2, "hover": 3, "motion": 4, "advanced": 5}
 
+// ControlSchema 是 SchemaJSON 实际发给浏览器的控件条目，不包含内部校验字段。
+type ControlSchema struct {
+	Key     string          `json:"key"`
+	Kind    string          `json:"kind"`
+	Label   string          `json:"label,omitempty"`
+	Section string          `json:"section,omitempty"`
+	Default string          `json:"default,omitempty"`
+	Min     int             `json:"min,omitempty"`
+	Max     int             `json:"max,omitempty"`
+	Step    int             `json:"step,omitempty"`
+	MaxLen  int             `json:"maxLen,omitempty"`
+	Unit    string          `json:"unit,omitempty"`
+	Options []ControlOption `json:"options,omitempty"`
+	Hidden  bool            `json:"hidden,omitempty"`
+}
+
 func SchemaJSON(props any) (data []byte, err error) {
 	controls, err := ParseControls(props)
 	if err != nil {
 		return nil, err
 	}
-	type schemaItem struct {
-		Key     string          `json:"key"`
-		Kind    string          `json:"kind"`
-		Label   string          `json:"label,omitempty"`
-		Section string          `json:"section,omitempty"`
-		Default string          `json:"default,omitempty"`
-		Min     int             `json:"min,omitempty"`
-		Max     int             `json:"max,omitempty"`
-		Step    int             `json:"step,omitempty"`
-		MaxLen  int             `json:"maxLen,omitempty"`
-		Unit    string          `json:"unit,omitempty"`
-		Options []ControlOption `json:"options,omitempty"`
-		Hidden  bool            `json:"hidden,omitempty"`
-	}
-
-	buckets := map[string][]schemaItem{}
+	buckets := map[string][]ControlSchema{}
 	for _, c := range controls {
 		sec := c.Section
 		if sec == "" {
 			sec = "content"
 		}
-		item := schemaItem{
+		item := ControlSchema{
 			Key: c.Key, Kind: string(c.Kind), Label: c.Label, Section: sec, Default: c.Default,
 			Min: c.Min, Max: c.Max, Step: c.Step, MaxLen: c.MaxLen, Unit: c.Unit, Options: c.Options, Hidden: c.Hidden,
 		}
 		buckets[sec] = append(buckets[sec], item)
 	}
-	var items []schemaItem
+	var items []ControlSchema
 	secs := make([]string, 0, len(buckets))
 	for sec := range buckets {
 		secs = append(secs, sec)

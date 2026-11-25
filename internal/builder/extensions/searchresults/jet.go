@@ -1,6 +1,8 @@
 package searchresults
 
 import (
+	"fmt"
+	json "go_wp/pkg/jsonx"
 	"net/url"
 	"strconv"
 	"strings"
@@ -45,4 +47,29 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		return nil, nil
 	}
 	return []string{"data-site-read", "data-site-view", "data-site-search"}, nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
+
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+	return &core.NodeView{
+		Type:     Type,
+		Template: "search_widget",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
 }

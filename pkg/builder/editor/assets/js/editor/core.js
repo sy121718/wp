@@ -1,5 +1,7 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-const wbMetaEl = typeof document !== "undefined" ? document.getElementById("wb-meta") : null;
+function islandText(id) {
+  return typeof document === "undefined" ? null : document.getElementById(id)?.textContent;
+}
 function parseJSON(text, fallback) {
   if (!text) return fallback;
   try {
@@ -8,16 +10,11 @@ function parseJSON(text, fallback) {
     return fallback;
   }
 }
-const meta = parseJSON(
-  wbMetaEl && wbMetaEl.textContent,
-  { pageId: "", version: 0 }
-);
-let initialDoc = normalizeDoc(parseJSON(
-  typeof document !== "undefined" ? document.getElementById("wb-bootstrap")?.textContent : null,
-  {}
-));
+const meta = parseJSON(islandText("wb-meta"), null) ?? { pageId: "", version: 0 };
+let initialDoc = normalizeDoc(parseJSON(islandText("wb-bootstrap"), {}));
 function normalizeDoc(raw) {
   return {
+    ...raw,
     root: Array.isArray(raw?.root) ? raw.root : [],
     settings: raw?.settings || {}
   };
@@ -593,22 +590,16 @@ function wbColorPicker(options) {
   return root;
 }
 function themePrimary() {
-  try {
-    var ts = meta && meta.themeSettings;
-    var c = ts && ts.colors && ts.colors.primary;
-    if (c && /^#[0-9a-fA-F]{3,8}$/.test(String(c).trim())) return String(c).trim();
-  } catch (e) {
-  }
+  var settings = recordOf(meta.themeSettings);
+  var colors = recordOf(settings?.colors);
+  var primary = colors?.primary;
+  if (typeof primary === "string" && /^#[0-9a-fA-F]{3,8}$/.test(primary.trim())) return primary.trim();
   return "#3d444f";
 }
-let componentSchemas = {};
-if (typeof document !== "undefined") {
-  try {
-    componentSchemas = JSON.parse(document.getElementById("wb-schemas")?.textContent || "{}");
-  } catch (e) {
-    componentSchemas = {};
-  }
+function recordOf(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
 }
+let componentSchemas = parseJSON(islandText("wb-schemas"), {});
 const CONTROL_LABELS = {
   container: "容器",
   heading: "标题",
@@ -797,11 +788,7 @@ function getHostExtras() {
 }
 function configureHostMeta(nextMeta, nextDoc, nextSchemas) {
   if (nextMeta) Object.assign(meta, nextMeta);
-  if (nextDoc) {
-    if (!Array.isArray(nextDoc.root)) nextDoc.root = [];
-    if (!nextDoc.settings) nextDoc.settings = {};
-    initialDoc = nextDoc;
-  }
+  if (nextDoc) initialDoc = normalizeDoc(nextDoc);
   if (nextSchemas) componentSchemas = nextSchemas;
 }
 function normalizeAssetURL(value) {

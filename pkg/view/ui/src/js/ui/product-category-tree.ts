@@ -2,6 +2,8 @@
 (function () {
     'use strict';
 
+    type Category = import('./browser-contracts.generated.js').CategoryResp;
+
     // 一次搜索的在途状态：定时器与中止控制器。
     interface SearchState {
         timer: number | null;
@@ -31,7 +33,7 @@
             fetch('/api/product/category/parents?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
                 .then(function (response) {
                     if (!(response.headers.get('content-type') || '').includes('application/json')) throw new Error(picker.getAttribute('data-category-failed') as string);
-                    return response.json().then(function (payload: { code?: number; message?: unknown; data?: unknown }) {
+                    return response.json().then(function (payload: WPHTTP<Array<Category | null>> | null) {
                         if (!payload || typeof payload !== 'object' || typeof payload.code !== 'number') throw new Error();
                         if (!response.ok || payload.code >= 400) {
                             var error = new Error(typeof payload.message === 'string' ? payload.message : '') as Error & { productReadMessage?: boolean };
@@ -41,10 +43,11 @@
                         if (!Array.isArray(payload.data)) throw new Error();
                         return payload.data;
                     });
-                }).then(function (categories: unknown) {
+                }).then(function (categories) {
                     if (searches.get(picker) !== state || !picker.isConnected) return;
                     var own = (picker.closest('form') as Element).querySelector<HTMLInputElement>('[name="id"]');
-                    (categories as Array<{ id: string; depth?: number; name: string }>).forEach(function (category) {
+                    categories.forEach(function (category) {
+                        if (!category) return;
                         // 自身不可被选作父级；循环与工程边界仍由后端校验。
                         if (own && own.value === category.id) return;
                         var choice = document.createElement('button');

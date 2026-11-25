@@ -9,6 +9,11 @@ type FabViewsCtx struct {
 	Views []any
 }
 
+// FabHistoryResp 是悬浮提问历史的 JSON 数据。
+type FabHistoryResp struct {
+	Items []DialogueTurn `json:"items"`
+}
+
 // FabStreamChunk 是悬浮提问 SSE 出口的一段事实。
 type FabStreamChunk struct {
 	Kind string `json:"kind"`

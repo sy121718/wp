@@ -383,3 +383,69 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return attrs, nil
 }
+
+type cardstackView struct {
+	View
+
+	CardNodes [][]*core.NodeView
+
+	HasCardNodes bool
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+
+	base, err := BuildView(node, &p, ctx)
+	if err != nil {
+		return nil, err
+	}
+	view := cardstackView{View: base}
+
+	var children []*core.NodeView
+	isCollection := IsCollection(&p)
+	if !isCollection {
+		children, err = ctx.BuildChildren(node.Children)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if isCollection && len(node.Children) > 0 {
+		items, ierr := CollectionItems(node, &p, ctx)
+		if ierr != nil {
+			return nil, ierr
+		}
+		view.CardNodes = make([][]*core.NodeView, 0, len(items))
+		for index, item := range items {
+			itemCtx := ctx.RepeatedCopy(node, index)
+			itemCtx.Content = core.ItemScope{Inner: ctx.Content, Item: item}
+			group, err := itemCtx.BuildChildren(node.Children)
+			if err != nil {
+				return nil, err
+			}
+			view.CardNodes = append(view.CardNodes, group)
+		}
+		view.HasCardNodes = len(view.CardNodes) > 0
+	}
+
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node, &p, len(base.Cards), ctx.CSS)
+
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "cardstack",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		Children: children,
+		V:        view,
+	}, nil
+}

@@ -28,6 +28,18 @@ type NavigationResp struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
+// NavigationFragmentView 是独立 Jet 导航片段的渲染上下文。
+type NavigationFragmentView struct {
+	Roots []NavigationFragmentNode
+}
+
+// NavigationFragmentNode 只向独立导航片段提供展示用事实。
+type NavigationFragmentNode struct {
+	Title    string
+	Path     string
+	Children []NavigationFragmentNode
+}
+
 type NavigationNode struct {
 	ID         string  `json:"id"`
 	Title      string  `json:"title"`

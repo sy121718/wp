@@ -1,6 +1,8 @@
 package nav
 
 import (
+	"fmt"
+	json "go_wp/pkg/jsonx"
 	"html/template"
 	"strings"
 
@@ -139,4 +141,86 @@ func itemViews(items []Item) []ItemView {
 		})
 	}
 	return out
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	if err := resolveNavMenu(node, &p, ctx); err != nil {
+		return nil, err
+	}
+
+	MarkCurrent(p.Items, ctx.CurrentPath)
+
+	if err := renderNavPanels(p.Items, ctx); err != nil {
+		return nil, err
+	}
+
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(&p)
+	core.ApplyI18n(&view, ctx)
+	return &core.NodeView{
+		Type:     Type,
+		Template: "nav",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}
+
+func resolveNavMenu(node *core.Node, p *Props, ctx *core.RenderContext) error {
+	navID := strings.TrimSpace(p.Navigation)
+	kind := strings.TrimSpace(p.Menu)
+	if navID == "" && kind == "" {
+		return nil
+	}
+	if ctx.Navigation == nil || strings.TrimSpace(ctx.ProjectID) == "" {
+		return fmt.Errorf("节点 %s: 已绑定导航（位置 %q / 菜单项 %q），但构建期缺少导航解析器或工程 ID（装配未注入）",
+			node.ID, kind, navID)
+	}
+
+	if navID != "" {
+		items, err := ctx.Navigation.ResolveNavigation(ctx.ProjectID, navID)
+		if err != nil {
+			return fmt.Errorf("节点 %s: 菜单项 %q 解析失败: %w", node.ID, navID, err)
+		}
+
+		ctx.UseNavigation(navID)
+		p.Items = ItemsOf(items)
+		return ValidateItems(p.Items, node.ID)
+	}
+	items, err := ctx.Navigation.ResolveMenu(ctx.ProjectID, kind)
+	if err != nil {
+		return fmt.Errorf("节点 %s: 导航位置 %q 解析失败: %w", node.ID, kind, err)
+	}
+
+	ctx.UseMenu(kind)
+	p.Items = ItemsOf(items)
+	return ValidateItems(p.Items, node.ID)
+}
+
+func renderNavPanels(items []Item, ctx *core.RenderContext) error {
+	// nav.jet 只输出顶级菜单项的面板，不预渲染没有展示出口的子项表单。
+	for i := range items {
+		blockID := strings.TrimSpace(items[i].PanelBlockID)
+		if blockID == "" {
+			continue
+		}
+
+		ctx.UseBlock(blockID)
+		html, err := ctx.RenderPanel(blockID)
+		if err != nil {
+			return fmt.Errorf("菜单项 %q 的悬浮面板渲染失败: %w", items[i].Label, err)
+		}
+		items[i].PanelHTML = template.HTML(html)
+	}
+	return nil
 }

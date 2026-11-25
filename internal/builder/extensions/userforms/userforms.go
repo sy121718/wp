@@ -123,6 +123,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var userFormsTemplate string
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("user_forms_widget", userFormsTemplate)
 }

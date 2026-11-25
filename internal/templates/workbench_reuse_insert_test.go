@@ -23,15 +23,8 @@ func readTemplateFile(t *testing.T, path string) string {
 	return string(b)
 }
 
-func TestWorkbenchBindingFieldHonoursPrefixes(t *testing.T) {
+func TestWorkbenchBindingFieldRetainsManualInput(t *testing.T) {
 	misc := readTemplateFile(t, "static/js/editor/methods/controls/misc.js")
-	if !strings.Contains(misc, "ctl.prefixes") {
-		t.Fatalf("字段绑定控件应读取组件声明的 prefixes")
-	}
-	if !strings.Contains(misc, "bindingFieldControl(ctx, label, path, ctl)") {
-		t.Fatalf("控件分发应把 ctl 传给 bindingFieldControl（否则拿不到 prefixes）")
-	}
-
 	if !strings.Contains(misc, "或手动输入字段路径") {
 		t.Fatalf("字段绑定控件应保留下拉之外的手动输入兜底")
 	}

@@ -183,10 +183,10 @@ var Widget = core.Atom[Props]{
 		DefaultProps: map[string]any{
 			"fields": []any{
 				map[string]any{
-					"type":     "text",
-					"label":    "姓名",
-					"name":     "name",
-					"required": true,
+					"type":      "text",
+					"label":     "姓名",
+					"name":      "name",
+					"required":  true,
 					"maxLength": 50,
 				},
 				map[string]any{
@@ -355,6 +355,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("form", formTemplate)
 }

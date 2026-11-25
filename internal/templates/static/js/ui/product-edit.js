@@ -1,4 +1,8 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+function productFormText(fields, key) {
+  var value = fields.get(key);
+  return typeof value === "string" ? value : null;
+}
 (function(global) {
   "use strict";
   var ui = global.WBUI;
@@ -6,25 +10,31 @@
   ui.writeBase.registerPayloadBuilder("product-edit", function(form) {
     var fields = new FormData(form);
     var payload = {
-      id: fields.get("id"),
-      projectId: fields.get("projectId"),
-      name: fields.get("name"),
-      subtitle: fields.get("subtitle"),
-      status: fields.get("status"),
-      unit: fields.get("unit"),
-      defaultImage: fields.get("defaultImage"),
-      brandId: fields.get("brandId"),
-      primaryCategoryId: fields.get("primaryCategoryId"),
-      description: { html: fields.get("descriptionHtml") || "" },
-      attributeIds: fields.getAll("attributeIds"),
-      categoryIds: fields.getAll("categoryIds"),
-      tagIds: fields.getAll("tagIds"),
+      id: productFormText(fields, "id") || "",
+      projectId: productFormText(fields, "projectId") || "",
+      name: productFormText(fields, "name"),
+      subtitle: productFormText(fields, "subtitle"),
+      status: productFormText(fields, "status"),
+      unit: productFormText(fields, "unit"),
+      defaultImage: productFormText(fields, "defaultImage"),
+      brandId: productFormText(fields, "brandId"),
+      primaryCategoryId: productFormText(fields, "primaryCategoryId"),
+      description: { html: productFormText(fields, "descriptionHtml") || "" },
+      attributeIds: fields.getAll("attributeIds").filter(function(v) {
+        return typeof v === "string";
+      }),
+      categoryIds: fields.getAll("categoryIds").filter(function(v) {
+        return typeof v === "string";
+      }),
+      tagIds: fields.getAll("tagIds").filter(function(v) {
+        return typeof v === "string";
+      }),
       images: [],
       imageAlts: []
     };
-    var sku = fields.get("sku");
+    var sku = productFormText(fields, "sku");
     if (typeof sku === "string" && sku.trim()) payload.sku = sku;
-    var slug = fields.get("slug");
+    var slug = productFormText(fields, "slug");
     if (typeof slug === "string" && slug.trim()) payload.slug = slug;
     var price = form.elements.namedItem("defaultPrice");
     var weight = form.elements.namedItem("weight");
@@ -36,7 +46,7 @@
       throw new Error(price.validationMessage || weight.validationMessage);
     }
     form.querySelectorAll("[data-media-gallery] [data-gallery-url]").forEach(function(cell) {
-      payload.images.push(cell.getAttribute("data-gallery-url"));
+      payload.images.push(cell.getAttribute("data-gallery-url") || "");
       payload.imageAlts.push(cell.querySelector("[data-gallery-alt]").value);
     });
     return payload;
@@ -49,14 +59,16 @@
   ui.writeBase.registerPayloadBuilder("product-tag", function(form) {
     var fields = new FormData(form);
     var payload = {
-      projectId: fields.get("projectId") || "",
-      name: fields.get("name") || "",
-      slug: fields.get("slug") || "",
-      kind: fields.get("kind") || "manual",
-      ruleType: fields.get("ruleType") || "",
-      sort: Number(fields.get("sort") || 0)
+      projectId: productFormText(fields, "projectId") || "",
+      name: productFormText(fields, "name") || "",
+      slug: productFormText(fields, "slug") || "",
+      kind: productFormText(fields, "kind") || "manual",
+      ruleType: productFormText(fields, "ruleType") || "",
+      sort: Number(productFormText(fields, "sort") || 0),
+      ruleParams: {}
     };
-    if (fields.get("id")) payload.id = fields.get("id");
+    var id = productFormText(fields, "id");
+    if (id) payload.id = id;
     var params = {};
     ["days", "minPrice", "maxPrice"].forEach(function(name) {
       var value = fields.get(name);
@@ -74,14 +86,14 @@
       ids.push(node.value);
     });
     return {
-      projectId: fields.get("projectId") || "",
+      projectId: productFormText(fields, "projectId") || "",
       ids,
-      note: fields.get("note") || "",
-      ruleType: fields.get("ruleType") || "",
-      multiplier: fields.get("multiplier") || "",
-      amount: fields.get("amount") || "",
-      margin: fields.get("margin") || "",
-      rounding: fields.get("rounding") || ""
+      note: productFormText(fields, "note") || "",
+      ruleType: productFormText(fields, "ruleType") || "",
+      multiplier: productFormText(fields, "multiplier") || "",
+      amount: productFormText(fields, "amount") || "",
+      margin: productFormText(fields, "margin") || "",
+      rounding: productFormText(fields, "rounding") || ""
     };
   });
 })(window);
@@ -92,15 +104,16 @@
   ui.writeBase.registerPayloadBuilder("product-category", function(form) {
     var fields = new FormData(form);
     var payload = {
-      projectId: fields.get("projectId") || "",
-      name: fields.get("name") || "",
-      slug: fields.get("slug") || "",
-      parentId: fields.get("parentId") || "",
-      sort: Number(fields.get("sort") || 0),
-      image: fields.get("image") || "",
-      description: fields.get("description") || ""
+      projectId: productFormText(fields, "projectId") || "",
+      name: productFormText(fields, "name") || "",
+      slug: productFormText(fields, "slug") || "",
+      parentId: productFormText(fields, "parentId") || "",
+      sort: Number(productFormText(fields, "sort") || 0),
+      image: productFormText(fields, "image") || "",
+      description: productFormText(fields, "description") || ""
     };
-    if (fields.get("id")) payload.id = fields.get("id");
+    var id = productFormText(fields, "id");
+    if (id) payload.id = id;
     return payload;
   });
 })(window);

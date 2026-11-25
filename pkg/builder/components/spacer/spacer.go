@@ -45,7 +45,7 @@ var Widget = core.Atom[Props]{
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("spacer", spacerTemplate)
 }
 

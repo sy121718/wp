@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"go_wp/pkg/builder/core"
 	ordercontract "go_wp/internal/module/order/contract"
+	"go_wp/pkg/builder/core"
 )
 
 const Type = "core.checkoutForm"
@@ -151,6 +151,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var checkoutformTemplate string
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("checkoutform", checkoutformTemplate)
 }

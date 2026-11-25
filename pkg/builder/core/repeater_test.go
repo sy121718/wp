@@ -61,5 +61,5 @@ func TestRegisterRejectsInvalidRepeater(t *testing.T) {
 			t.Fatal("非法组件不得写入注册表")
 		}
 	}()
-	Register(&invalidRepeaterComponent{})
+	Register(&invalidRepeaterComponent{}, fakeNodeView)
 }

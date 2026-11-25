@@ -187,3 +187,9 @@ func hasScheme(s string) bool {
 	}
 	return true
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product_card", CompileCSS, func(p *Props, content core.ContentResolver) (View, error) {
+		return BuildView(p, content, ctx.ResolveSiteLink)
+	})
+}

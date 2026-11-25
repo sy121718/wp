@@ -4,7 +4,7 @@ import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras } f
 import type { EditorHost } from '../../core.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.js';
-import type { Control } from '../../contracts.js';
+import type { ControlSchema } from '../../contracts.generated.js';
 import type { Device } from '../../instance.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
@@ -21,12 +21,6 @@ import { richTextField, typographyPanel, classesControl } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
 import { tablePanel, formPanel } from './structured.js';
 
-/** schema 控件条目：在契约 Control 之上补上 ct tag 声明、但 SchemaJSON 未输出的字段。 */
-interface SchemaControl extends Control {
-    /** 字段来源前缀白名单（bindingfield 用），可缺省。 */
-    prefixes?: string[];
-}
-
 /** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
 interface CollectionSchema {
     Source?: string;
@@ -35,7 +29,7 @@ interface CollectionSchema {
 }
 
 // schema 控件 → 表单字段（key 即 props 顶层键，与后端 JSON 序列化一致）。
-export function schemaField(ctx: ControlContext, ctl: SchemaControl): void {
+export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     // hidden 控件不渲染（如 image 的外部地址字段，由媒体控件内嵌输入承担）。
     if (ctl.hidden) return;
     // 条件字段：固定宽度仅在「宽度模式 = 固定宽度」时出现。
@@ -90,7 +84,7 @@ export function schemaField(ctx: ControlContext, ctl: SchemaControl): void {
     // 集合字段下拉（内置组件的集合绑定）：选项来自后端字段白名单。
     if (ctl.kind === 'collectionfield') { collectionFieldControl(ctx, label, path); return; }
     // 内容字段绑定（heading/text/image 的 binding.field）：item.* 取当前卡片项，<type>.* 取页面内容。
-    if (ctl.kind === 'bindingfield') { bindingFieldControl(ctx, label, path, ctl); return; }
+    if (ctl.kind === 'bindingfield') { bindingFieldControl(ctx, label, path); return; }
     if (ctl.kind === 'select') {
         // 选项归一为 [value, label]：ct tag 已声明中文标签时优先。
         var opts: Array<[string, string]> = (ctl.options || []).map(function (o): [string, string] {
@@ -215,7 +209,7 @@ function collectionFieldControl(ctx: ControlContext, label: string, path: string
  *   <类型>.<字段> 页面内容（contenttemplate/presentation 路径）
  * 前缀写错会绕过白名单，所以这里不给输入框。
  */
-function bindingFieldControl(ctx: ControlContext, label: string, path: string, ctl?: SchemaControl): void {
+function bindingFieldControl(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
     ctx.panel.appendChild(wrap);
@@ -224,30 +218,18 @@ function bindingFieldControl(ctx: ControlContext, label: string, path: string, c
     holder.textContent = '字段载入中…';
     wrap.appendChild(holder);
 
-    // prefixes 来自组件 ct tag（审计 EDT-006）：详情页组件只列 product.*，
-    // 卡片 / 列表列 item.* 与 product.*。两类前缀混在一张下拉里时，
-    // 作者得自己记住哪个槽位能用哪一类 —— 记错的后果要等保存或构建才暴露。
-    var prefixes = (ctl && ctl.prefixes && ctl.prefixes.length) ? ctl.prefixes : null;
-    var accepts = function (prefix: string) { return !prefixes || prefixes.indexOf(prefix) >= 0; };
-
     loadCollections(function (list) {
         var options: Array<[string, string]> = [['', '（不使用）']];
         (list || []).forEach(function (c) {
             var type = String(c.Source || '').replace('content:', '');
             var fields = (c.Fields || []).slice();
             if (fields.indexOf('slug') < 0) fields.push('slug');
-            if (accepts('item')) {
-                fields.forEach(function (f) {
-                    options.push(['item.' + f, '当前卡片项 · ' + f]);
-                });
-            }
-            // 按**本次渲染到的类型**判定，而不是按前缀名硬编码：
-            // 数据源类型是注册出来的（product / article / category…），写死一份迟早漂移。
-            if (accepts(type)) {
-                fields.forEach(function (f) {
-                    options.push([type + '.' + f, (c.Label || type) + ' · ' + f]);
-                });
-            }
+            fields.forEach(function (f) {
+                options.push(['item.' + f, '当前卡片项 · ' + f]);
+            });
+            fields.forEach(function (f) {
+                options.push([type + '.' + f, (c.Label || type) + ' · ' + f]);
+            });
         });
         holder.textContent = '';
         holder.className = '';
@@ -504,10 +486,8 @@ export function interactionPanel(ctx: ControlContext): void {
 export function fillInspectorSlots(ctx: ControlContext): void {
     var slots = ctx.panel.querySelectorAll('[data-wb-slot]');
     if (!slots.length) return;
-    // contracts 把控件表描述成「分组 → 控件」，服务端实际输出的是扁平控件数组
-    // （core.SchemaJSON）；运行期按数组消费，这里按数组收窄。
-    var list = (componentSchemas[ctx.node.type] || []) as unknown as SchemaControl[];
-    var byKey: Record<string, SchemaControl> = {};
+    var list = componentSchemas[ctx.node.type] || [];
+    var byKey: Record<string, ControlSchema> = {};
     list.forEach(function (c) { byKey[c.key] = c; });
     Array.prototype.forEach.call(slots, function (slot: Element) {
         // 取原始属性后转成字符串：与原实现的属性键强制转换语义一致（null → "null"）。

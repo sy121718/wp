@@ -612,13 +612,11 @@ func (s *Service) Render(ctx context.Context, projectID, kind string) (htmlStr s
 	if err != nil {
 		return "", err
 	}
-	rootViews := make([]navNodeView, 0, len(nodes))
+	rootViews := make([]navigationdto.NavigationFragmentNode, 0, len(nodes))
 	for _, n := range nodes {
 		rootViews = append(rootViews, toNavNodeView(n))
 	}
-	return templates.RenderFragment("navigation", struct {
-		Roots []navNodeView
-	}{Roots: rootViews})
+	return templates.RenderFragment("navigation", navigationdto.NavigationFragmentView{Roots: rootViews})
 }
 
 func buildTree(rows []*navigationmodel.NavigationEntity) []*navigationdto.NavigationNode {
@@ -653,14 +651,8 @@ func buildNode(n *navigationmodel.NavigationEntity, children map[string][]*navig
 	return node
 }
 
-type navNodeView struct {
-	Title    string
-	Path     string
-	Children []navNodeView
-}
-
-func toNavNodeView(n *navigationdto.NavigationNode) navNodeView {
-	v := navNodeView{Title: n.Title, Path: n.Path}
+func toNavNodeView(n *navigationdto.NavigationNode) navigationdto.NavigationFragmentNode {
+	v := navigationdto.NavigationFragmentNode{Title: n.Title, Path: n.Path}
 	for _, c := range n.Children {
 		v.Children = append(v.Children, toNavNodeView(c))
 	}

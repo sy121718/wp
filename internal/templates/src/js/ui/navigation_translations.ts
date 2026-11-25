@@ -6,7 +6,8 @@
     if (!ui || !ui.writeBase || typeof ui.writeBase.registerPayloadBuilder !== 'function') { return; }
 
     /** 一条译文行的固定字段（只允许这三列）。 */
-    type NavTranslationRow = { context: string; hash: string; target: string };
+    type NavTranslationRow = import('./application-json.generated.js').TranslationWriteRow;
+    type NavigationTranslationsReq = import('./application-json.generated.js').NavigationTranslationsReq;
 
     ui.writeBase.registerPayloadBuilder('navigation-translations', function (form: HTMLFormElement) {
         var fields = new FormData(form);
@@ -22,9 +23,9 @@
         });
         return {
             action: 'translations',
-            lang: fields.get('lang') || '',
-            project: fields.get('project') || '',
+            lang: String(fields.get('lang') || ''),
+            project: String(fields.get('project') || ''),
             rows: rows
-        };
+        } satisfies NavigationTranslationsReq;
     });
 })(window as WBUITemplatesHost);

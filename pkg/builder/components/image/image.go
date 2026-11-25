@@ -270,7 +270,7 @@ func (h Hover) DurationOr(d string) string {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("image", imageTemplate)
 }
 

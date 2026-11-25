@@ -1,6 +1,7 @@
 package orderlist
 
 import (
+	"fmt"
 	"go_wp/pkg/builder/core"
 	"net/url"
 	"strconv"
@@ -67,4 +68,20 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		attrs = append(attrs, "data-component-action")
 	}
 	return attrs, nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+	}
+	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	CompileCSS(node.ID, &p, ctx.CSS)
+	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
+	if err := view.ResolveActions(node, ctx); err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+	return &core.NodeView{Type: Type, Template: "orders_widget", NodeID: node.ID, Classes: strings.Join(classes, " "), CustomID: customID, TopLevel: topLevel, Props: p, V: view}, nil
 }

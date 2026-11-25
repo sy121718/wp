@@ -320,8 +320,10 @@ type ShipFormFragmentResp struct {
 
 // ReturnWarehouseResp 是退货页可选仓库的渲染数据。
 type ReturnWarehouseResp struct {
-	ID   string
-	Name string
+	ID        string
+	Name      string
+	Code      string
+	IsDefault bool
 }
 
 // ReturnListPageResp 是退货列表页的渲染数据。

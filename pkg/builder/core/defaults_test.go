@@ -85,7 +85,7 @@ func TestMergeDefaultsRejectsIllegalPayload(t *testing.T) {
 }
 
 func TestNodeDefaults(t *testing.T) {
-	Register(defaultsFakeComponent{})
+	Register(defaultsFakeComponent{}, fakeNodeView)
 	defer delete(registry, "core.test_defaults")
 
 	node := &Node{ID: "n1", Type: "core.test_defaults", Props: json.RawMessage(`{"text":"自定义"}`)}
@@ -115,7 +115,7 @@ func TestNodeDefaults(t *testing.T) {
 }
 
 func TestNodeDefaultsRejectsNonObject(t *testing.T) {
-	Register(defaultsFakeComponent{})
+	Register(defaultsFakeComponent{}, fakeNodeView)
 	defer delete(registry, "core.test_defaults")
 
 	node := &Node{ID: "n1", Type: "core.test_defaults", Props: json.RawMessage(`[]`)}

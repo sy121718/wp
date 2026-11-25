@@ -4,9 +4,13 @@
   if (global.__wpSiteCommerceReady) return;
   global.__wpSiteCommerceReady = true;
   var views = {}, handled = /* @__PURE__ */ new WeakSet(), refreshing = /* @__PURE__ */ new Map();
+  function isSnapshot(data) {
+    return !!data && typeof data === "object" && "items" in data && Array.isArray(data.items) && "itemCount" in data && typeof data.itemCount === "number" && "total" in data && typeof data.total === "number" && "empty" in data && typeof data.empty === "boolean" && "currency" in data && typeof data.currency === "string";
+  }
   function registerView(name, renderer) {
     views[name] = renderer;
     global.WPSiteData.register(name, function(root, data) {
+      if (!isSnapshot(data)) throw new Error("无效的购物车数据");
       renderer(root, data);
     });
   }
@@ -63,6 +67,7 @@
       old.set(row.getAttribute("data-variant-id") || "", row);
     });
     data.items.forEach(function(item) {
+      if (!item) return;
       var row = old.get(item.variantId);
       if (!row) {
         row = template.content.firstElementChild.cloneNode(true);
@@ -146,10 +151,12 @@
   });
   if (typeof global.WPSiteData.registerPreview === "function") {
     let previewSnapshot = function(state) {
-      if (state === "empty") return { items: [], total: 0, itemCount: 0, currency: "CNY", empty: true };
+      if (state === "empty") return { items: [], lineCount: 0, total: 0, itemCount: 0, currency: "CNY", empty: true };
       return {
         items: [{
           variantId: "preview-item",
+          productId: "preview-product",
+          sku: "",
           productName: "预览商品 · 亚麻手提包",
           variantLabel: "自然色 · 标准款",
           unitPrice: 4900,
@@ -159,6 +166,7 @@
           maxQuantity: state === "out-of-stock" ? 0 : 99,
           missing: false
         }],
+        lineCount: 1,
         total: 9800,
         itemCount: 2,
         currency: "CNY",

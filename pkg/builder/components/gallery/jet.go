@@ -299,3 +299,45 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return attrs, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeNodeProps[Props](node)
+	if err != nil {
+		return nil, err
+	}
+
+	var extraClasses []string
+	var customID string
+	if adv := core.AdvancedOf(&p); adv != nil {
+		extraClasses, customID = core.CompileAdvanced(node.ID, adv, ctx.CSS)
+	}
+	classes := []string{core.NodeClass(node.ID)}
+	classes = append(classes, extraClasses...)
+
+	view, err := BuildView(ctx.DOMID(node.ID), &p, ctx.Content, ctx.ResolveSiteLink)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+
+	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
+
+	if view.Visible {
+		CompileCSS(node.ID, &p, ctx.CSS)
+
+		if aware, ok := any(&view).(core.ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {
+			core.AddImageSkeletonCSS(ctx.CSS)
+		}
+	}
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "gallery",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		CustomID: customID,
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}

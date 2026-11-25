@@ -3,13 +3,7 @@
     'use strict';
 
     // 变体事实：服务端交的 known/enabled/price/available 只用于展示。
-    interface VariantFact {
-        id?: string;
-        known?: boolean;
-        enabled?: boolean;
-        price?: number | null;
-        available?: number;
-    }
+    type VariantFact = import('./browser-contracts.generated.js').PublicVariantResp;
 
     var pickers = '[data-variant-picker]', hosts = pickers + ', [data-add-to-cart][data-site-cart]';
     function all(root: Element, selector: string): HTMLElement[] { return Array.from(root.querySelectorAll<HTMLElement>(selector)); }
@@ -147,8 +141,8 @@
     /** 把外部 JSON 收窄成变体事实列表。 */
     function factsOf(data: unknown): VariantFact[] {
         if (!Array.isArray(data)) { return []; }
-        return data.filter(function (item): item is VariantFact {
-            return !!item && typeof item === 'object' && typeof (item as VariantFact).id === 'string';
+        return data.filter(function (item: unknown): item is VariantFact {
+            return !!item && typeof item === 'object' && 'id' in item && typeof item.id === 'string';
         });
     }
 
@@ -209,7 +203,8 @@
             el.textContent = state === 'loading' ? '预览：正在读取规格…' : '预览：规格信息暂时不可用。';
             return;
         }
-        render(el, [{ id: el.getAttribute('data-variant-id'), known: true, enabled: true, price: 12950, available: state === 'out-of-stock' ? 0 : 3 }]);
+        const sample: VariantFact = { id: el.getAttribute('data-variant-id') || '', known: true, enabled: true, price: 12950, available: state === 'out-of-stock' ? 0 : 3 };
+        render(el, [sample]);
     }
     var states = ['default', 'loading', 'service-error', 'out-of-stock'];
     data.registerPreview('variantPrice', function (el, state) { preview(price, el, state); }, states);

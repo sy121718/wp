@@ -73,11 +73,11 @@ func repeaterJSONField(t reflect.Type, key string) reflect.Type {
 }
 
 func AlignedRepeaterFor(typeName string) *AlignedRepeaterSpec {
-	c, ok := registry[typeName]
+	entry, ok := registry[typeName]
 	if !ok {
 		return nil
 	}
-	p, ok := c.(AlignedRepeaterProvider)
+	p, ok := entry.component.(AlignedRepeaterProvider)
 	if !ok {
 		return nil
 	}

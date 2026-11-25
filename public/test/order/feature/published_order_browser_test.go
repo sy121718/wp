@@ -24,7 +24,6 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	pubservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
-	"go_wp/internal/pipeline"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/jsonx"
@@ -52,11 +51,19 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	_, variant := f.addProduct(t, "订单浏览器商品", 23.45, 10)
 	const email = "order-browser@example.invalid"
 	_, spare := f.addProduct(t, "保留商品", 10, 3)
+	// 只移动临时克隆库的序列，模拟不能由 JS Number 精确表达的标识符。
+	const unsafeID = 9007199254740993
+	if err := f.db.Exec(`SELECT setval('public.orders_id_seq', ?, false), setval('public.order_items_id_seq', ?, false)`, unsafeID, unsafeID).Error; err != nil {
+		t.Fatal(err)
+	}
 	orderID, userID, itemIDs := f.paidOrderWithLines(t, email, []orderLine{{variant, 3}, {spare, 1}})
 	itemID := itemIDs[variant]
 	const otherEmail = "neighbor@example.invalid"
 	otherID, _, _ := f.paidOrder(t, otherEmail, variant, 1)
-	in := map[string]string{"order": fmt.Sprint(orderID), "otherOrder": fmt.Sprint(otherID)}
+	if orderID != unsafeID || itemID <= 1<<53 {
+		t.Fatalf("未建出大整数 ID 夹具：订单 %d，明细 %d", orderID, itemID)
+	}
+	in := map[string]string{"order": fmt.Sprint(orderID), "item": fmt.Sprint(itemID), "otherOrder": fmt.Sprint(otherID)}
 	for _, mail := range f.mail.calls {
 		if mail.TemplateKey != "guest_account" {
 			continue
@@ -81,7 +88,6 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	}
 	(&orderhttp.OrderModule{Service: f.orders}).Setup(orderhttp.OrderSetupDeps{Platform: p, PublicMiddleware: []gin.HandlerFunc{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
 
-	pipeline.RegisterBusinessViews()
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))
 	orderDoc, err := (presets.BusinessPresetRegistry{}).ResolvePreset(t.Context(), "commerce.orders", 1)

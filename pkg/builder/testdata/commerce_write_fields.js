@@ -2,7 +2,7 @@
 (() => {
     const detail = {head: {id: '42', orderNo: 'W-42', status: 'paid'}, items: [{id: '71'}, {id: '83'}]};
     const reads = {
-        '/api/site/user/session': {authenticated: true}, '/api/site/cart': {},
+        '/api/site/user/session': {authenticated: true}, '/api/site/cart': {items: [], lineCount: 0, itemCount: 0, total: 0, currency: 'CNY', empty: true},
         '/api/site/orders': {list: [detail.head], total: 1}, '/api/site/orders/detail': detail,
         '/api/site/orders/returnable': {canRequest: true, items: detail.items.map(i => ({orderItemId: i.id, returnable: 5}))},
         '/api/site/orders/returns': {list: []},

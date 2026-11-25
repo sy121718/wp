@@ -73,7 +73,8 @@ with sync_playwright() as pw:
     created = response.value
     assert created.ok and created.headers['content-type'].startswith('text/html')
     payload = parse_qs(created.request.post_data)
-    assert payload['quantity'] == ['2'] and len(payload['orderItemId']) == 1 and payload['requestId'] == [request_id]
+    assert payload['quantity'] == ['2'] and payload['requestId'] == [request_id]
+    assert payload['orderId'] == [cfg['order']] and payload['orderItemId'] == [cfg['item']], payload
     receipt = form.locator('[data-order-return-receipt]')
     expect(receipt).to_be_visible()
     expect(receipt).to_contain_text('退货申请已提交，等待审核。')

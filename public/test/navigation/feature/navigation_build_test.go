@@ -33,7 +33,6 @@ func newNavigationEnv(t *testing.T) (*gorm.DB, pagecontract.PageService, *naviga
 
 func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, *navigationservice.Service, string, navWritePortFixture) {
 	t.Helper()
-	registerNavigationBusinessViews(t)
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
 	projects := projectservice.NewService(db)

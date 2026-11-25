@@ -135,16 +135,23 @@ test('缺项目或写基座明确反馈，不打开无法提交的对话框', ()
     e.meta.projectId='project-A';delete e.window.WBUI;assert.equal(e.open(),undefined);assert.match(e.state.notices[1],/写入基座未就绪/);
 });
 
-test('真实调色板保留基础组件拖放，业务预设点击命名且元数据缺席不报错', () => {
+test('组件库读取真实宿主的业务预设，起始模板仍可拖放', async () => {
     const e=setup(),root=e.document.createElement('div');root.id='wb-palette';e.document.body.append(root);
-    Object.assign(e.sandbox,{meta:e.meta,paletteUnavailableReason:()=>'',starterPresets:[],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
+    const {createEditorHost} = await import('./host.js');
+    const host = createEditorHost({meta:e.meta, openBusinessPreset:(wb,preset)=>e.sandbox.openBusinessPreset(wb,preset,e.meta)});
+    const starter = {id:'starter',label:'起始模板',document:[]};
+    Object.assign(e.sandbox,{meta:e.meta,getHost:()=>host,paletteUnavailableReason:()=>'',starterPresets:[starter],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
     const source=fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8').replace(/^import[\s\S]*?;\n/gm,'').replace(/export\s*\{[\s\S]*?\}\s*;?/g,'').replace(/^const\s+canvasMethods\s*=/gm,'var canvasMethods =');
     vm.runInContext(source,e.sandbox);
-    const self={...e.self,libraryCategory:'all',libraryFilter:'',paletteOpen:{},presetList:()=>(e.meta.businessPresets||[]),presetIdentity:p=>p.presetKey?'business:'+p.presetKey+'@'+p.presetVersion:p.id,openBusinessPreset:p=>e.sandbox.openBusinessPreset(e.self,p,e.meta),insertPreset:p=>e.sandbox.openBusinessPreset(e.self,p,e.meta)};
-    e.sandbox.canvasMethods.renderPaletteComponents.call(self);
+    const self={...e.self,...e.sandbox.canvasMethods,libraryCategory:'all',libraryFilter:'',paletteOpen:{}};
+    self.renderPaletteComponents();
     const basic=e.all(root).find(node=>node.dataset.type==='core.text');assert.equal(basic.draggable,true);assert.equal(typeof basic.events.dragstart[0],'function');
-    e.meta.businessPresets=[e.preset];e.sandbox.canvasMethods.renderPaletteComponents.call(self);
-    const business=e.all(root).find(node=>node.className==='wb-palette-item wb-preset-item');
+    const local=e.all(root).find(node=>node.children.some(child=>child.textContent===starter.label));
+    const transfer={setData(key,value){this[key]=value;}};
+    local.events.dragstart[0]({dataTransfer:transfer});
+    assert.equal(transfer['application/x-wb-preset'],starter.id);
+    e.meta.businessPresets=[e.preset];self.renderPaletteComponents();
+    const business=e.all(root).find(node=>node.children.some(child=>child.textContent===e.preset.label));
     assert.equal(business.draggable,false);assert.equal(business.events.dragstart,undefined);business.fire('click');
     assert.ok(e.document.getElementById('wb-business-preset-dialog'));assert.equal(e.state.inserts.length,0);
 });

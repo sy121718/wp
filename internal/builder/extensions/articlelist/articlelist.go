@@ -193,6 +193,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var articlelistTemplate string
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("article_list", articlelistTemplate)
 }

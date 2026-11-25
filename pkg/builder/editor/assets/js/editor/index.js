@@ -91,9 +91,6 @@ function workbench(extraMethods) {
     extraMethods || {}
   );
 }
-function presetIdentity(preset) {
-  return preset.presetKey ? "business:" + preset.presetKey + "@" + preset.presetVersion : preset.id || "";
-}
 function mount(extraMethods) {
   if (window.__wb) return window.__wb;
   var wb = workbench(extraMethods);
@@ -110,6 +107,5 @@ function mount(extraMethods) {
 }
 export {
   mount,
-  presetIdentity,
   workbench
 };

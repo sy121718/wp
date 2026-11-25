@@ -2,6 +2,8 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
+    type JSONResponse = import('./browser-contracts.generated.js').JSONResponse;
+
     // 视图注册表：视图名 → 渲染函数 / 预处理 / 预览渲染。
     type ViewRender = (root: Element, data: unknown) => void;
     type ViewPrepare = (input: unknown) => unknown;
@@ -54,7 +56,7 @@
                     }
                 }
                 if (!initial) acceptToken();
-                return res.json().catch(function () { throw readError('数据读取失败', res.status); }).then(function (body: { code?: number; message?: string; data?: unknown }) {
+                return res.json().catch(function () { throw readError('数据读取失败', res.status); }).then(function (body: JSONResponse | null) {
                     if (!res.ok || !body || (body.code !== 0 && body.code !== 200)) throw readError(body && body.message || '数据读取失败', res.status);
                     if (initial) {
                         // 初始会话只在有效响应后就绪，失败响应即使带令牌也不能放行后续读取。

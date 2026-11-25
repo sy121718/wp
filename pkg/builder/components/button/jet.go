@@ -2,6 +2,7 @@ package button
 
 import (
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"strings"
 
@@ -141,4 +142,49 @@ func buildAttrs(p *Props, content core.ContentResolver, siteLink func(string) st
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	return v.FeatureAttrs, nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+
+	var extraClasses []string
+	var customID string
+	if adv := core.AdvancedOf(&p); adv != nil {
+		extraClasses, customID = core.CompileAdvanced(node.ID, adv, ctx.CSS)
+	}
+	classes := []string{core.NodeClass(node.ID)}
+	classes = append(classes, extraClasses...)
+
+	CompileCSS(node.ID, &p, ctx.CSS)
+
+	view, err := BuildView(&p, ctx.Content, ctx.ResolveSiteLink)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+
+	if aware, ok := any(&view).(core.ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {
+		core.AddImageSkeletonCSS(ctx.CSS)
+	}
+	core.DeclareViewFeatures(&view, ctx)
+
+	return &core.NodeView{
+		Type:       Type,
+		Template:   "button",
+		NodeID:     node.ID,
+		Classes:    strings.Join(classes, " "),
+		CustomID:   customID,
+		TopLevel:   topLevel,
+		Props:      p,
+		V:          view,
+		Tag:        view.Tag,
+		Attrs:      view.Attrs,
+		Text:       view.Text,
+		IconPrefix: view.IconPrefix,
+		IconSuffix: view.IconSuffix,
+	}, nil
 }

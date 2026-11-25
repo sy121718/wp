@@ -47,7 +47,6 @@ func TestPublishedCartBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
-	pipeline.RegisterBusinessViews()
 	for _, tc := range []struct {
 		name string
 		pay  cartcontract.PaymentGateway

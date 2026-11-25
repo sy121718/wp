@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/spf13/viper"
-	"go_wp/internal/builder/extensions/views"
+	_ "go_wp/internal/builder/extensions"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -30,8 +30,6 @@ func TestMain(m *testing.M) {
 		_ = os.RemoveAll(dir)
 		os.Exit(1)
 	}
-	// 业务组件的视图构建由扩展登记，测试与生产同一路径。
-	views.RegisterAll()
 	code := m.Run()
 	_ = upload.Close()
 	_ = os.RemoveAll(dir)

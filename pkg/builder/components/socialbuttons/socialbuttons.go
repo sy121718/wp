@@ -12,7 +12,7 @@ import (
 const Type = "core.social_buttons"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("socialbuttons", socialbuttonsTemplate)
 }
 

@@ -1,5 +1,6 @@
 import { getHost, wbAnchorIDOf } from './core.js';
-import type { ComponentNode } from './contracts.js';
+import type { ComponentNode, EditorMeta } from './contracts.js';
+import type { EditorActionSpec } from './contracts.generated.js';
 import type { EditorInstance } from './instance.js';
 
 /** 标题节点：绑定文本优先取真实画布渲染结果，取不到才回退 props.text。 */
@@ -22,14 +23,9 @@ export interface InspectorContext {
     panel: Element;
 }
 
-/** 组件声明的动作目标规格（跳转目标种类的白名单）。 */
-interface ActionSpec {
-    key: string;
-    allowedKinds: string[];
-}
-
 /** 动作目标声明表：组件类型 → 该组件允许配置的跳转。 */
-export type ActionDeclarations = Record<string, ActionSpec[]>;
+type ActionDeclarations = EditorMeta['componentActions'];
+type ActionSpec = EditorActionSpec & { allowedKinds: NonNullable<EditorActionSpec['allowedKinds']> };
 
 // 动作目标只来自组件声明和本工程的已发布对象；作者不填写协议或API。
 export function editorLabel(key: string, fallback: string): string {
@@ -41,7 +37,7 @@ export function editorLabel(key: string, fallback: string): string {
 function headingTargets(self: EditorInstance): { headings: HeadingTarget[]; used: Set<string> } {
     var canvas = (document.getElementById('wb-canvas') as HTMLIFrameElement | null)?.contentDocument;
     var headings: HeadingTarget[] = [], used = new Set<string>();
-    function walk(nodes: ComponentNode[] | undefined, hidden: boolean, locked: boolean) {
+    function walk(nodes: ComponentNode[] | null | undefined, hidden: boolean, locked: boolean) {
         (nodes || []).forEach(function (node) {
             var p = (node.props || {}) as Record<string, any>, id = p.advanced?.customId;
             used.add(node.id);
@@ -109,9 +105,9 @@ export function renderHeadingLink(ctx: InspectorContext): void {
     });
 }
 
-export function actionSpecs(node: ComponentNode, declarations: ActionDeclarations | null | undefined): ActionSpec[] {
-    return ((declarations || {})[node.type] || []).filter(function (spec: ActionSpec) {
-        return spec.allowedKinds && spec.allowedKinds.some(function (kind: string) { return kind === 'page' || kind === 'presentation'; });
+export function actionSpecs(node: ComponentNode, declarations: ActionDeclarations): ActionSpec[] {
+    return ((declarations || {})[node.type] || []).filter(function (spec): spec is ActionSpec {
+        return !!spec.allowedKinds && spec.allowedKinds.some(function (kind: string) { return kind === 'page' || kind === 'presentation'; });
     });
 }
 
@@ -140,9 +136,9 @@ export function applyActionTarget(
     self.renderTree(); self.refreshCanvas(); self.renderUI();
 }
 
-export function renderActionTargets(ctx: InspectorContext, meta: { componentActions?: unknown; projectId?: string }): void {
+export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta, 'componentActions' | 'projectId'>): void {
     if (ctx.self.tab !== 'content') return;
-    var specs = actionSpecs(ctx.node, meta.componentActions as ActionDeclarations | undefined);
+    var specs = actionSpecs(ctx.node, meta.componentActions);
     if (!specs.length || !meta.projectId) return;
     var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
     var lang = frame && frame.contentDocument && frame.contentDocument.documentElement.lang;

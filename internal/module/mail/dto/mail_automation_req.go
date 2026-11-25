@@ -2,20 +2,21 @@ package maildto
 
 import json "go_wp/pkg/jsonx"
 
+// SaveAutomationReq 是画布保存所用的 JSON 请求。
 type SaveAutomationReq struct {
-	ID          uint64
-	Name        string
-	Description string
-	TriggerType string
+	ID          uint64 `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	TriggerType string `json:"triggerType"`
 
-	TriggerParams map[string]any
+	TriggerParams map[string]any `json:"triggerParams"`
 
-	TriggerFrequency string
+	TriggerFrequency string `json:"triggerFrequency"`
 
-	ExitOnReply *bool
+	ExitOnReply *bool `json:"exitOnReply"`
 
-	Definition json.RawMessage
-	OperatorID uint64
+	Definition json.RawMessage `json:"definition"`
+	OperatorID uint64          `json:"operatorId"`
 }
 
 type AutomationListReq struct {

@@ -13,12 +13,8 @@
     optionValues?: SpecValues;
   }
 
-  // 页面内嵌的商品显示数据（#product-display-data）。
-  interface DisplayProduct {
-    attributes?: WBProductAttribute[];
-    description?: string | { html?: string };
-    variants?: DisplayVariant[];
-  }
+  // 商品数据岛走生产 ProductResp；开放正文和属性值仍按实际内容归一。
+  type DisplayProduct = import('./browser-contracts.generated.js').ProductResp;
 
   // 规格文案：先按属性顺序输出已声明的维度，剩余键按字典序补在后面。
   function formatSpec(values: SpecValues | null | undefined, attributes: WBProductAttribute[] | null | undefined): string {
@@ -93,9 +89,9 @@
     if (!source || !WBUI.markOnce(source, "ProductDisplay")) return;
     // 保持原语义：textContent 为 null 时按 JSON 字面量 null 解析，得到 null。
     var raw: unknown = JSON.parse(String(source.textContent));
-    var product: Record<string, unknown> = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-    api.attributes = attributesOf(product['attributes']);
-    var description = product['description'];
+    var product: Partial<DisplayProduct> = raw && typeof raw === "object" ? raw as Partial<DisplayProduct> : {};
+    api.attributes = attributesOf(product.attributes);
+    var description = product.description;
     var input = global.document.getElementById("rich-descriptionHtml-product");
     if (input instanceof HTMLInputElement) {
       var html = typeof description === "string" ? description
@@ -109,7 +105,7 @@
         if (trix) trix.loadHTML(html);
       }
     }
-    var variants = new Map(variantsOf(product['variants']).map(function (variant): [string, DisplayVariant] {
+    var variants = new Map(variantsOf(product.variants).map(function (variant): [string, DisplayVariant] {
       return [variant.id, variant];
     }));
     global.document.querySelectorAll<HTMLElement>("[data-product-spec]").forEach(function (node) {

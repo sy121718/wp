@@ -94,3 +94,9 @@ func (v *View) ApplyImageLoading(d core.ImageDefaults) bool {
 	v.FetchHigh, v.FetchLow = fp.High, fp.Low
 	return attrs.Skeleton
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "infobox", CompileCSS, func(p *Props) View {
+		return BuildView(p, ctx.ResolveSiteLink)
+	})
+}

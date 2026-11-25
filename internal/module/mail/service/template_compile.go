@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/internal/templates"
 )
 
@@ -92,9 +93,7 @@ func CompileTemplate(tree TemplateTree) (html, text string, err error) {
 	if err := writeNode(&body, tree.Root, 0); err != nil {
 		return "", "", err
 	}
-	html, rerr := templates.RenderFragment("mail_template_document", map[string]any{
-		"Body": body.String(),
-	})
+	html, rerr := templates.RenderFragment("mail_template_document", maildto.TemplateDocumentView{Body: body.String()})
 	if rerr != nil {
 		return "", "", &TemplateCompileError{Reason: "渲染文档骨架失败: " + rerr.Error()}
 	}
@@ -172,12 +171,8 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 
 			classAttr = "tpl-col"
 		}
-		html, rerr := templates.RenderFragment("mail_template_block", map[string]any{
-			"IsRaw":     false,
-			"Raw":       "",
-			"ClassAttr": classAttr,
-			"Style":     containerStyle(n),
-			"Inner":     inner,
+		html, rerr := templates.RenderFragment("mail_template_block", maildto.TemplateBlockView{
+			ClassAttr: classAttr, Style: containerStyle(n), Inner: inner,
 		})
 		if rerr != nil {
 			return &TemplateCompileError{NodeKey: n.Key, Reason: "渲染模板失败: " + rerr.Error()}
@@ -189,15 +184,7 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 
 func renderInner(n TemplateNode, depth int) (string, error) {
 
-	data := map[string]any{
-		"IsContainer": false, "Inner": "",
-		"IsText": false, "Text": "",
-		"IsButton": false, "Href": "", "Label": "",
-		"IsImage": false, "Src": "", "Alt": "", "Width": "100%",
-		"IsDivider": false,
-		"IsSpacer":  false, "Height": "24",
-		"IsSocial": false,
-	}
+	data := maildto.TemplateNodeInnerView{Width: "100%", Height: "24"}
 	switch n.Type {
 	case tplWrapper, tplSection, tplColumn, tplGroup:
 		var child strings.Builder
@@ -206,33 +193,33 @@ func renderInner(n TemplateNode, depth int) (string, error) {
 				return "", err
 			}
 		}
-		data["IsContainer"] = true
-		data["Inner"] = child.String()
+		data.IsContainer = true
+		data.Inner = child.String()
 	case tplText:
-		data["IsText"] = true
-		data["Text"] = n.Text
+		data.IsText = true
+		data.Text = n.Text
 	case tplButton:
 		href := n.Attrs["href"]
 		if href == "" {
 			href = "#"
 		}
-		data["IsButton"] = true
-		data["Href"] = href
-		data["Label"] = n.Text
+		data.IsButton = true
+		data.Href = href
+		data.Label = n.Text
 	case tplImage:
 
-		data["IsImage"] = true
-		data["Src"] = n.Attrs["src"]
-		data["Alt"] = n.Attrs["alt"]
-		data["Width"] = defaultStr(n.Attrs["width"], "100%")
+		data.IsImage = true
+		data.Src = n.Attrs["src"]
+		data.Alt = n.Attrs["alt"]
+		data.Width = defaultStr(n.Attrs["width"], "100%")
 	case tplDivider:
-		data["IsDivider"] = true
+		data.IsDivider = true
 	case tplSpacer:
-		data["IsSpacer"] = true
-		data["Height"] = defaultStr(n.Attrs["height"], "24")
+		data.IsSpacer = true
+		data.Height = defaultStr(n.Attrs["height"], "24")
 	case tplSocial:
-		data["IsSocial"] = true
-		data["Text"] = n.Text
+		data.IsSocial = true
+		data.Text = n.Text
 	default:
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "未知块类型: " + n.Type}
 	}

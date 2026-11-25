@@ -26,12 +26,7 @@
     ].join('');
 
     // 源仓可选的货品行（接口原样返回的字段）。
-    interface StockOption {
-        stockId: string;
-        name?: string;
-        skuCode: string;
-        availableQuantity: number;
-    }
+    type StockOption = import('./browser-contracts.generated.js').TransferStockOptionResp;
 
     // 控件根：候选缓存在根节点上，删行重绘时直接复用。
     type TransferRoot = Element & { _options?: StockOption[] };
@@ -91,8 +86,8 @@
         var sep = url.indexOf('?') >= 0 ? '&' : '?';
         fetch(url + sep + 'warehouseId=' + encodeURIComponent(warehouseId), { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
-            .then(function (j) {
-                var data: StockOption[] = (j && j.data) || [];
+            .then(function (j: WPHTTP<StockOption[]> | null) {
+                var data = Array.isArray(j?.data) ? j.data : [];
                 fillOptions(root, data);
                 if (!data.length) {
                     var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');

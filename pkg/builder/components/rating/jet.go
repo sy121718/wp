@@ -77,3 +77,7 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 		v.Label = tpl
 	}
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "rating", CompileCSS, BuildView)
+}

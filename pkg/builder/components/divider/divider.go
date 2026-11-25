@@ -196,7 +196,7 @@ func lineColor(p *Props) string {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("divider", dividerTemplate)
 }
 

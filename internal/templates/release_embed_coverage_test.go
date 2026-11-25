@@ -2,18 +2,13 @@ package templates
 
 import (
 	jetpkg "go_wp/pkg/view/jet"
+	"go_wp/pkg/view/jet/jettest"
 	uipkg "go_wp/pkg/view/ui"
 	"io/fs"
 	"os"
-	"path"
-	"regexp"
-	"sort"
 	"strings"
 	"testing"
 )
-
-// templateTemplateRef 匹配 Jet 的 include / extends / import 静态引用。
-var templateTemplateRef = regexp.MustCompile(`\{\{\s*(?:include|extends|import)\s+"([^"]+)"`)
 
 // releaseTemplateRoots 是 release loader 必须覆盖的模板逻辑根。
 // 应用侧磁盘目录与 pkg/view/ui 的公共 UI 目录共同组成发布模板集。
@@ -40,27 +35,59 @@ func TestReleaseLoaderCoversAllPageTemplates(t *testing.T) {
 	}
 }
 
-// TestReleaseLoaderResolvesTemplateReferences 逐条打开 include/extends/import 引用的逻辑键。
+// TestReleaseLoaderResolvesTemplateReferences 通过 Jet 解析所有第一方模板及字面量 include。
 func TestReleaseLoaderResolvesTemplateReferences(t *testing.T) {
 	loader, err := newAdminTemplateLoader()
 	if err != nil {
-		t.Fatalf("构建 release loader 失败：%v", err)
+		t.Fatal(err)
 	}
-
-	var missing []string
-	for _, rel := range pageTemplateFiles(t) {
-		raw := layeredTemplateSource(t, rel)
-		for _, m := range templateTemplateRef.FindAllStringSubmatch(stripJetComments(raw), -1) {
-			target := resolveLogicalKey(rel, m[1])
-			if !templateKeyExists(loader, target) {
-				missing = append(missing, rel+" -> "+target)
+	shell := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
+	// 邮件和导航的 Jet 片段走独立加载器，扩展名补全和相对路径都不同。
+	set, err := fragmentTemplateSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fragments := jettest.New(set)
+	standalone, err := fs.Glob(fragmentsFS, "fragments/*.jet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	standaloneKeys := map[string]bool{}
+	for _, file := range standalone {
+		standaloneKeys[file] = true
+		name := strings.TrimPrefix(file, "fragments/")
+		if err := fragments.Check(name, jettest.Context{}); err != nil {
+			t.Errorf("%s：%v", file, err)
+		}
+	}
+	files := embeddedTemplateKeys(t)
+	for _, name := range files {
+		if !standaloneKeys[name] {
+			if err := shell.Check(name, jettest.Context{}); err != nil {
+				t.Errorf("%s：%v", name, err)
 			}
 		}
 	}
-	sort.Strings(missing)
-	if len(missing) > 0 {
-		t.Fatalf("release loader 无法解析以下模板引用：\n%s", strings.Join(missing, "\n"))
+	t.Logf("第一方模板解析 %d 个：复合 Set %d，独立片段 Set %d", len(files), len(files)-len(standalone), len(standalone))
+}
+
+func embeddedTemplateKeys(t *testing.T) []string {
+	t.Helper()
+	composite, err := newUICompositeFS(appTemplatesFS)
+	if err != nil {
+		t.Fatal(err)
 	}
+	files, err := composite.listAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	for _, name := range files {
+		if strings.HasSuffix(name, ".html") || strings.HasSuffix(name, ".jet") {
+			keys = append(keys, name)
+		}
+	}
+	return keys
 }
 
 // templateLayers 返回应用磁盘模板与 pkg/view/ui 公共模板两层源。
@@ -118,26 +145,4 @@ func layeredTemplateSource(t *testing.T, name string) string {
 	}
 	t.Fatalf("两层源都读不到模板 %s", name)
 	return ""
-}
-
-// templateKeyExists 按 Jet 的扩展名补全规则判断逻辑键是否存在。
-func templateKeyExists(loader *jetpkg.FSLoader, key string) bool {
-	if loader.Exists(key) {
-		return true
-	}
-	for _, ext := range []string{".jet", ".html"} {
-		if loader.Exists(key + ext) {
-			return true
-		}
-	}
-	return false
-}
-
-// resolveLogicalKey 把相对引用折算成模板逻辑键。
-func resolveLogicalKey(fromFile, ref string) string {
-	if strings.HasPrefix(ref, "/") {
-		return strings.TrimPrefix(path.Clean(ref), "/")
-	}
-	base := path.Dir(fromFile)
-	return strings.TrimPrefix(path.Clean(path.Join(base, ref)), "/")
 }

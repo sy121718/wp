@@ -23,7 +23,8 @@
     return (currency || "") + " " + (Number.isFinite(cents) ? (cents / 100).toFixed(2) : "—");
   }
   function time(value) {
-    var date = new Date(Number(value));
+    if (value == null) return "";
+    var date = new Date(value);
     return Number.isFinite(date.getTime()) ? date.toLocaleString() : "";
   }
   function status(root, value, isReturn) {
@@ -85,12 +86,13 @@
     list.replaceChildren();
     var items = data && data.list || [];
     items.forEach(function(item) {
+      if (!item) return;
       var row = template.content.firstElementChild.cloneNode(true);
       text(row, "[data-order-number]", item.orderNo);
       text(row, "[data-order-time]", time(item.createTime));
       text(row, "[data-order-status]", status(root, item.status));
       text(row, "[data-order-total]", money(item.total, item.currency));
-      row.querySelector("[data-order-open]").setAttribute("data-order-id", String(item.id));
+      row.querySelector("[data-order-open]").setAttribute("data-order-id", item.id);
       list.appendChild(row);
     });
     var url = new URL(root.getAttribute("data-site-read") || "", document.baseURI || global.location.href), offset = Number(url.searchParams.get("offset") || 0), limit = Number(url.searchParams.get("limit") || 10);
@@ -107,34 +109,35 @@
   function renderDetail(host, data) {
     const root = owner(host);
     if (!root || !data || !data.head) return;
-    if (!root._ordersReady || String(data.head.id) !== root._ordersSelected) return;
+    if (!root._ordersReady || data.head.id !== root._ordersSelected) return;
     root._ordersDetail = data;
-    var head = data.head;
+    var head2 = data.head;
     if (root._ordersReturnable) root.querySelector("[data-orders-apply]").disabled = !root._ordersReturnable.canRequest;
-    text(host, "[data-detail-number]", head.orderNo);
-    text(host, "[data-detail-time]", time(head.createTime));
-    text(host, "[data-detail-status]", status(root, head.status));
-    var fieldMap = { discount: "discountTotal", shipping: "shippingTotal", tax: "taxTotal" };
-    ["subtotal", "discount", "shipping", "tax", "total"].forEach(function(name) {
-      var field = fieldMap[name] || name;
-      text(host, "[data-detail-" + name + "]", money(head[field], head.currency));
+    text(host, "[data-detail-number]", head2.orderNo);
+    text(host, "[data-detail-time]", time(head2.createTime));
+    text(host, "[data-detail-status]", status(root, head2.status));
+    var fields = { subtotal: "subtotal", discount: "discountTotal", shipping: "shippingTotal", tax: "taxTotal", total: "total" };
+    Object.entries(fields).forEach(function([name, field]) {
+      text(host, "[data-detail-" + name + "]", money(head2[field], head2.currency));
     });
-    text(host, "[data-detail-address]", [head.shipName, head.shipPhone, [head.shipCountry, head.shipProvince, head.shipCity, head.shipDistrict, head.shipAddress, head.shipZip].filter(Boolean).join(" ")].filter(Boolean).join("\n"));
-    text(host, "[data-detail-payment]", head.paymentMethodTitle || head.paymentMethod || "—");
-    text(host, "[data-detail-remark]", head.remark || "—");
+    text(host, "[data-detail-address]", [head2.shipName, head2.shipPhone, [head2.shipCountry, head2.shipProvince, head2.shipCity, head2.shipDistrict, head2.shipAddress, head2.shipZip].filter(Boolean).join(" ")].filter(Boolean).join("\n"));
+    text(host, "[data-detail-payment]", head2.paymentMethodTitle || head2.paymentMethod || "—");
+    text(host, "[data-detail-remark]", head2.remark || "—");
     var list = host.querySelector("[data-detail-items]"), template = host.querySelector("template[data-order-item-row]");
     list.replaceChildren();
     (data.items || []).forEach(function(item) {
+      if (!item) return;
       var row = template.content.firstElementChild.cloneNode(true);
       text(row, "[data-item-name]", item.productName);
       text(row, "[data-item-variant]", item.variantLabel || item.sku);
       text(row, "[data-item-quantity]", "× " + item.quantity);
-      text(row, "[data-item-total]", money(item.lineTotal, head.currency));
+      text(row, "[data-item-total]", money(item.lineTotal, head2.currency));
       list.appendChild(row);
     });
     var history = host.querySelector("[data-detail-history]"), logTemplate = host.querySelector("template[data-order-log-row]");
     history.replaceChildren();
     (data.logs || []).forEach(function(log) {
+      if (!log) return;
       var row = logTemplate.content.firstElementChild.cloneNode(true);
       text(row, "[data-log-status]", status(root, log.toStatus));
       text(row, "[data-log-time]", time(log.createTime));
@@ -159,8 +162,9 @@
     root._ordersReturns = data;
     var list = host.querySelector("[data-orders-returns]"), template = host.querySelector("template[data-order-return-row]");
     list.replaceChildren();
-    var currency = root._ordersDetail && root._ordersDetail.head.currency;
+    var currency = root._ordersDetail?.head?.currency;
     (data && data.list || []).forEach(function(item) {
+      if (!item) return;
       var row = template.content.firstElementChild.cloneNode(true);
       text(row, "[data-return-number]", item.returnNo);
       text(row, "[data-return-reason]", item.reason);
@@ -207,8 +211,8 @@
   }
   function prepareReturn(root) {
     var data = root._ordersDetail, available = root._ordersReturnable;
-    if (!canApply(root) || !data) return false;
-    var form = formOf(root), orderID = String(data.head.id);
+    if (!canApply(root) || !data?.head) return false;
+    var form = formOf(root), orderID = data.head.id;
     if (form.querySelector('[name="orderId"]').value === orderID && !root._ordersCompleted) {
       show(root, "return", true);
       return true;
@@ -226,16 +230,17 @@
     list.replaceChildren();
     var byID = /* @__PURE__ */ new Map();
     (available && available.items || []).forEach(function(item) {
-      byID.set(String(item.orderItemId), item);
+      if (item) byID.set(item.orderItemId, item);
     });
     (data.items || []).forEach(function(item) {
-      var fact = byID.get(String(item.id));
+      if (!item) return;
+      var fact = byID.get(item.id);
       if (!fact || fact.returnable <= 0) return;
       var row = template.content.firstElementChild.cloneNode(true);
       text(row, "[data-return-item-name]", item.productName);
       text(row, "[data-return-item-variant]", item.variantLabel || item.sku);
       text(row, "[data-return-item-max]", fact.returnable);
-      row.querySelector('[name="orderItemId"]').value = String(item.id);
+      row.querySelector('[name="orderItemId"]').value = item.id;
       row.querySelector('[name="quantity"]').max = String(fact.returnable);
       list.appendChild(row);
     });
@@ -264,19 +269,20 @@
     });
   }
   siteData.register("ordersSession", function(host, data) {
-    confirmSession(owner(host), data);
+    if (!data || typeof data !== "object" || !("authenticated" in data) || typeof data.authenticated !== "boolean") return;
+    confirmSession(owner(host), { authenticated: data.authenticated });
   });
   siteData.register("ordersList", function(root, data) {
-    renderList(root, data);
+    if (data && typeof data === "object" && "list" in data && Array.isArray(data.list)) renderList(root, data);
   });
   siteData.register("orderDetail", function(root, data) {
-    renderDetail(root, data);
+    if (data && typeof data === "object" && "head" in data) renderDetail(root, data);
   });
   siteData.register("orderReturnable", function(root, data) {
-    renderReturnable(root, data);
+    renderReturnable(root, data && typeof data === "object" && "canRequest" in data ? data : null);
   });
   siteData.register("orderReturns", function(root, data) {
-    renderReturns(root, data);
+    renderReturns(root, data && typeof data === "object" && "list" in data ? data : null);
   });
   document.addEventListener("write:success", function(event) {
     const form = event.target, root = owner(form);
@@ -388,11 +394,11 @@
         text(root, "[data-site-status]", label(root, state === "loading" ? "Loading" : state === "forbidden" ? "Forbidden" : state === "not-found" ? "NotFound" : "Unavailable"));
         return;
       }
-      renderList(root, { list: state === "empty" ? [] : [sample.head], total: state === "empty" ? 0 : 1 });
+      renderList(root, { list: state === "empty" ? [] : [head], total: state === "empty" ? 0 : 1 });
       if (state === "validation-error" || state === "submitting" || state === "success") {
         root._ordersSelected = "1001";
         renderDetail(root.querySelector('[data-order-read="detail"]'), sample);
-        renderReturnable(root.querySelector('[data-order-read="returnable"]'), { canRequest: true, items: [{ orderItemId: 101, returnable: 2 }] });
+        renderReturnable(root.querySelector('[data-order-read="returnable"]'), returnable);
         prepareReturn(root);
         if (state === "success") {
           root._ordersCompleted = true;
@@ -405,7 +411,35 @@
         }
       }
     };
-    var sample = { head: { id: 1001, orderNo: "PREVIEW-20261029", status: "paid", currency: "CNY", subtotal: 5800, total: 5800, discountTotal: 0, shippingTotal: 0, taxTotal: 0, createTime: 1793232e6, shipName: "示例收件人", shipAddress: "预览地址" }, items: [{ id: 101, productName: "示例商品", variantLabel: "默认规格", quantity: 2, lineTotal: 5800 }], logs: [{ toStatus: "paid", createTime: 1793232e6 }] };
+    var head = {
+      id: "1001",
+      orderNo: "PREVIEW-20261029",
+      status: "paid",
+      fulfillmentStatus: "",
+      currency: "CNY",
+      subtotal: 5800,
+      total: 5800,
+      discountTotal: 0,
+      shippingTotal: 0,
+      taxTotal: 0,
+      createTime: 1793232e6,
+      shipName: "示例收件人",
+      shipAddress: "预览地址",
+      shipPhone: "",
+      shipProvince: "",
+      shipCity: "",
+      shipDistrict: "",
+      shipZip: "",
+      shipCountry: "",
+      paymentMethod: "",
+      paymentMethodTitle: "",
+      paidAt: null,
+      completedAt: null,
+      remark: "",
+      cancelReason: ""
+    };
+    var sample = { head, items: [{ id: "101", productName: "示例商品", variantLabel: "默认规格", sku: "", unitPrice: 2900, quantity: 2, lineTotal: 5800 }], logs: [{ fromStatus: "", toStatus: "paid", createTime: 1793232e6 }] };
+    var returnable = { canRequest: true, items: [{ orderItemId: "101", returnable: 2, quantity: 2 }], returnableTotal: 2 };
     var previewStates = ["default", "unauthenticated", "service-error", "forbidden", "not-found", "loading", "empty", "validation-error", "submitting", "success"];
     siteData.registerPreview("ordersSession", function(host, state) {
       previewList(owner(host), state);
@@ -415,10 +449,10 @@
       renderDetail(host, sample);
     }, ["default"]);
     siteData.registerPreview("orderReturnable", function(host) {
-      renderReturnable(host, { canRequest: true, items: [{ orderItemId: 101, returnable: 2 }] });
+      renderReturnable(host, returnable);
     }, ["default"]);
     siteData.registerPreview("orderReturns", function(host) {
-      renderReturns(host, { list: [] });
+      renderReturns(host, { list: [], total: 0 });
     }, ["default"]);
   }
 })(window);

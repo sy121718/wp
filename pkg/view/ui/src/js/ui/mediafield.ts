@@ -44,11 +44,8 @@
     type MediaPickFn = (first: string | string[], second?: WBMediaItem | WBMediaItem[] | null) => void;
 
     // 分类树节点（只读用到的字段）。
-    interface MediaCategoryNode {
-        id?: number;
-        name?: string;
-        category_name?: string;
-    }
+    type MediaCategoryNode = import('./browser-contracts.generated.js').CategoryTreeNode;
+    type MediaListResult = import('./browser-contracts.generated.js').MediaListResp;
 
     // 弹窗共享状态（字段在 openModal 里按需填写）。
     interface MediaPickerState {
@@ -273,10 +270,9 @@
         if (state.categoryId) { qs += '&category_id=' + state.categoryId; }
         fetch('/api/media/list?' + qs, { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
-            .then(function (j) {
-                var data: { list?: WBMediaItem[]; total?: number } = (j && j.data) || {};
-                var list: WBMediaItem[] = data.list || [];
-                state.total = data.total || 0;
+            .then(function (j: WPHTTP<MediaListResult> | null) {
+                var list = Array.isArray(j?.data?.list) ? j.data.list : [];
+                state.total = j?.data?.total || 0;
                 grid.innerHTML = '';
                 if (!list.length) {
                     grid.innerHTML = '<p class="media-pick-empty">没有匹配的图片</p>';
@@ -354,10 +350,8 @@
                 if (!r.ok) { throw new Error('tree ' + r.status); }
                 return r.json();
             })
-            .then(function (j) {
-                // 列表页的 api() 直接返回 data，这里自己打 fetch 所以取 .data；
-                // 兼容两种形状（有的端点 data 就是数组本身）。
-                var nodes: MediaCategoryNode[] = (j && j.data) ? j.data : (j || []);
+            .then(function (j: WPHTTP<MediaCategoryNode[]> | null) {
+                var nodes = Array.isArray(j?.data) ? j.data : [];
                 tree = nodes;
                 if (!nodes.length) {
                     hideTreePanel();
@@ -409,7 +403,7 @@
         boxEl.appendChild(all);
 
         (tree || []).forEach(function (node) {
-            var name = node.category_name || node.name || '';
+            var name = node.category_name;
             if (kw && name.toLowerCase().indexOf(kw) < 0) { return; }
             var btn = document.createElement('button');
             btn.type = 'button';

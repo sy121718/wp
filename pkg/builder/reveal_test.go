@@ -9,27 +9,28 @@ import (
 )
 
 func TestApplyScrollReveal(t *testing.T) {
+	ctx := &core.RenderContext{RevealInherit: "on", RevealDefaultEntrance: "fade-in-up"}
 
 	empty := &core.InteractionProps{}
-	applyScrollReveal(empty, "fade-in-up")
+	ctx.ApplyScrollReveal(empty)
 	if empty.Entrance != "fade-in-up" || empty.ScrollReveal != "reveal" {
 		t.Errorf("空配置应注入: %+v", empty)
 	}
 
 	explicit := &core.InteractionProps{Entrance: "bounce-in"}
-	applyScrollReveal(explicit, "fade-in-up")
+	ctx.ApplyScrollReveal(explicit)
 	if explicit.Entrance != "bounce-in" || explicit.ScrollReveal != "" {
 		t.Errorf("显式 entrance 不应被覆盖: %+v", explicit)
 	}
 
 	story := &core.InteractionProps{ScrollStory: "zoom"}
-	applyScrollReveal(story, "fade-in-up")
+	ctx.ApplyScrollReveal(story)
 	if story.Entrance != "" {
 		t.Errorf("scrollStory 存在时不应注入: %+v", story)
 	}
 
 	other := &core.InteractionProps{HoverEffect: "lift"}
-	applyScrollReveal(other, "fade-in-up")
+	ctx.ApplyScrollReveal(other)
 	if other.HoverEffect != "lift" || other.Entrance != "fade-in-up" {
 		t.Errorf("应保留既有字段并注入: %+v", other)
 	}

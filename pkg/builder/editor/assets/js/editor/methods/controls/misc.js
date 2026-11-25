@@ -108,7 +108,7 @@ function schemaField(ctx, ctl) {
     return;
   }
   if (ctl.kind === "bindingfield") {
-    bindingFieldControl(ctx, label, path, ctl);
+    bindingFieldControl(ctx, label, path);
     return;
   }
   if (ctl.kind === "select") {
@@ -241,7 +241,7 @@ function collectionFieldControl(ctx, label, path) {
     }).root);
   });
 }
-function bindingFieldControl(ctx, label, path, ctl) {
+function bindingFieldControl(ctx, label, path) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var cap = document.createElement("label");
@@ -252,26 +252,18 @@ function bindingFieldControl(ctx, label, path, ctl) {
   holder.className = "wb-hint";
   holder.textContent = "字段载入中…";
   wrap.appendChild(holder);
-  var prefixes = ctl && ctl.prefixes && ctl.prefixes.length ? ctl.prefixes : null;
-  var accepts = function(prefix) {
-    return !prefixes || prefixes.indexOf(prefix) >= 0;
-  };
   loadCollections(function(list) {
     var options = [["", "（不使用）"]];
     (list || []).forEach(function(c) {
       var type = String(c.Source || "").replace("content:", "");
       var fields = (c.Fields || []).slice();
       if (fields.indexOf("slug") < 0) fields.push("slug");
-      if (accepts("item")) {
-        fields.forEach(function(f) {
-          options.push(["item." + f, "当前卡片项 · " + f]);
-        });
-      }
-      if (accepts(type)) {
-        fields.forEach(function(f) {
-          options.push([type + "." + f, (c.Label || type) + " · " + f]);
-        });
-      }
+      fields.forEach(function(f) {
+        options.push(["item." + f, "当前卡片项 · " + f]);
+      });
+      fields.forEach(function(f) {
+        options.push([type + "." + f, (c.Label || type) + " · " + f]);
+      });
     });
     holder.textContent = "";
     holder.className = "";

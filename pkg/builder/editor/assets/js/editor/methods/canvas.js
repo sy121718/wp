@@ -80,12 +80,12 @@ const canvasMethods = {
         break;
     }
   },
-  // presetList/presetIdentity/insertPreset 走宿主：预设内容属于应用（业务预设、起始模板）。
+  // 起始模板直接插入 AST，业务预设由宿主按来源创建或引用。
   presetList() {
-    return starterPresets.concat(canvasHost().presets ? canvasHost().presets() || [] : []);
+    return [...starterPresets, ...canvasHost().presets?.() || []];
   },
   presetIdentity(preset) {
-    return presetIdentity(preset);
+    return "presetKey" in preset ? "business:" + preset.presetKey + "@" + preset.presetVersion : preset.id || "";
   },
   openBusinessPreset(preset) {
     canvasHost().openBusinessPreset(this, preset);
@@ -229,12 +229,14 @@ const canvasMethods = {
       var button = document.createElement("button");
       button.type = "button";
       button.className = "wb-palette-item wb-preset-item";
-      button.draggable = !p.presetKey;
-      if (p.thumbnail) {
+      const business = "presetKey" in p;
+      button.draggable = !business;
+      var label = p.label || !business && p.id || "";
+      if (!business && p.thumbnail) {
         var img = document.createElement("img");
         img.className = "wb-preset-thumb";
         img.src = p.thumbnail;
-        img.alt = p.label || p.id;
+        img.alt = label;
         img.style.cssText = "width:100%;height:52px;object-fit:cover;border-radius:4px;margin-bottom:6px;display:block;background:#f1f5f9;";
         img.addEventListener("error", function() {
           img.remove();
@@ -242,16 +244,16 @@ const canvasMethods = {
         button.appendChild(img);
       }
       var strong = document.createElement("strong");
-      strong.textContent = p.label || p.id;
+      strong.textContent = label;
       button.appendChild(strong);
       var span = document.createElement("span");
-      span.textContent = p.presetKey ? "业务预设 · 创建后可复用" : p.category || "区块预设";
+      span.textContent = business ? "业务预设 · 创建后可复用" : p.category || "区块预设";
       button.appendChild(span);
       button.addEventListener("click", function() {
         self.insertPreset(p);
         self.showEdit();
       });
-      if (!p.presetKey) button.addEventListener("dragstart", function(event) {
+      if (!business) button.addEventListener("dragstart", function(event) {
         event.dataTransfer.effectAllowed = "copy";
         event.dataTransfer.setData("application/x-wb-preset", self.presetIdentity(p));
       });
@@ -385,7 +387,7 @@ const canvasMethods = {
   // 没挂在站点结构上，那时把它插进页面是合法的。
   slotRoleOf(blockID) {
     if (!blockID) return "";
-    var st = this.doc && this.doc.settings && this.doc.settings.structure || {};
+    var st = this.doc.settings.structure || {};
     var slots = st.slots || {};
     if (st.headerBlockId === blockID || slots.header === blockID) return "header";
     if (st.footerBlockId === blockID || slots.footer === blockID) return "footer";
@@ -490,7 +492,7 @@ const canvasMethods = {
   // 与 insertComponent 互补：insertComponent 插入单个 paletteItem，本方法插入整段。
   insertPreset(preset) {
     if (!preset) return;
-    if (preset.presetKey) {
+    if ("presetKey" in preset) {
       this.openBusinessPreset(preset);
       return;
     }
@@ -678,7 +680,7 @@ const canvasMethods = {
         if (node.type === "core.button" && node.props && node.props.action === "anchor" && anchors[node.props.value]) node.props.value = anchors[node.props.value];
         Object.keys(node.actions || {}).forEach(function(key) {
           var target = node.actions[key];
-          if (target.kind === "instance" && instanceIds[target.nodeId]) target.nodeId = instanceIds[target.nodeId];
+          if (target.kind === "instance" && target.nodeId && instanceIds[target.nodeId]) target.nodeId = instanceIds[target.nodeId];
         });
         link(node.children || []);
       });

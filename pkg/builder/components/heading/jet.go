@@ -76,3 +76,7 @@ func splitTextSegments(text, mode string) []string {
 	}
 	return segs
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "heading", CompileCSS, BuildView)
+}

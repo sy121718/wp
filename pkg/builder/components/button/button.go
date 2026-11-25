@@ -536,7 +536,7 @@ func isSafeURL(s string) bool {
 }
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("button", buttonTemplate)
 }
 

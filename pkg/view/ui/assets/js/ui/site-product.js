@@ -184,7 +184,7 @@
       return [];
     }
     return data2.filter(function(item) {
-      return !!item && typeof item === "object" && typeof item.id === "string";
+      return !!item && typeof item === "object" && "id" in item && typeof item.id === "string";
     });
   }
   function fact(el, data2) {
@@ -259,7 +259,8 @@
       el.textContent = state === "loading" ? "预览：正在读取规格…" : "预览：规格信息暂时不可用。";
       return;
     }
-    render(el, [{ id: el.getAttribute("data-variant-id"), known: true, enabled: true, price: 12950, available: state === "out-of-stock" ? 0 : 3 }]);
+    const sample = { id: el.getAttribute("data-variant-id") || "", known: true, enabled: true, price: 12950, available: state === "out-of-stock" ? 0 : 3 };
+    render(el, [sample]);
   }
   var states = ["default", "loading", "service-error", "out-of-stock"];
   data.registerPreview("variantPrice", function(el, state) {

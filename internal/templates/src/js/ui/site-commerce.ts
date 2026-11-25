@@ -1,26 +1,7 @@
 /* 购物车只读视图消费服务端快照；写操作由 HTMX 提交，成功必须有本表单刚交换的 Jet 回执。 */
 
-/** 购物车快照里的一行。 */
-interface CartItem {
-    variantId: string;
-    productName?: string;
-    variantLabel?: string;
-    unitPrice?: number;
-    lineTotal?: number;
-    quantity: number;
-    available?: number | null;
-    maxQuantity?: number;
-    missing?: boolean;
-}
-
-/** 购物车快照。 */
-interface CartSnapshot {
-    items: CartItem[];
-    total?: number;
-    itemCount?: number;
-    currency?: string;
-    empty?: boolean;
-}
+type CartItem = import('./browser-contracts.generated.js').CartItem;
+type CartSnapshot = import('./browser-contracts.generated.js').CartSnapshot;
 
 /** 数量输入框的额外标记：用户本次改过、以及上次提交时的值。 */
 interface CartQuantityInput extends HTMLInputElement {
@@ -42,10 +23,16 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     if (global.__wpSiteCommerceReady) return;
     global.__wpSiteCommerceReady = true;
     var views: Record<string, CartViewRenderer> = {}, handled = new WeakSet<Element>(), refreshing = new Map<string, Promise<unknown>>();
+    function isSnapshot(data: unknown): data is CartSnapshot {
+        return !!data && typeof data === 'object' && 'items' in data && Array.isArray(data.items) &&
+            'itemCount' in data && typeof data.itemCount === 'number' && 'total' in data && typeof data.total === 'number' &&
+            'empty' in data && typeof data.empty === 'boolean' && 'currency' in data && typeof data.currency === 'string';
+    }
     function registerView(name: string, renderer: CartViewRenderer): void {
         views[name] = renderer;
         global.WPSiteData!.register(name, function (root: Element, data: unknown) {
-            renderer(root, data as CartSnapshot);
+            if (!isSnapshot(data)) throw new Error('无效的购物车数据');
+            renderer(root, data);
         });
     }
     function text(root: Element, selector: string, value: unknown): void {
@@ -92,6 +79,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         var old = new Map<string, Element>();
         host.querySelectorAll('[data-variant-id]').forEach(function (row) { old.set(row.getAttribute('data-variant-id') || '', row); });
         data.items.forEach(function (item) {
+            if (!item) return;
             var row = old.get(item.variantId);
             if (!row) {
                 row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -173,14 +161,14 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
     if (typeof global.WPSiteData!.registerPreview === 'function') {
         function previewSnapshot(state: string): CartSnapshot {
-            if (state === 'empty') return { items: [], total: 0, itemCount: 0, currency: 'CNY', empty: true };
+            if (state === 'empty') return { items: [], lineCount: 0, total: 0, itemCount: 0, currency: 'CNY', empty: true };
             return {
                 items: [{
-                    variantId: 'preview-item', productName: '预览商品 · 亚麻手提包', variantLabel: '自然色 · 标准款',
+                    variantId: 'preview-item', productId: 'preview-product', sku: '', productName: '预览商品 · 亚麻手提包', variantLabel: '自然色 · 标准款',
                     unitPrice: 4900, lineTotal: 9800, quantity: 2, available: state === 'out-of-stock' ? 0 : null,
                     maxQuantity: state === 'out-of-stock' ? 0 : 99, missing: false
                 }],
-                total: 9800, itemCount: 2, currency: 'CNY', empty: false
+                lineCount: 1, total: 9800, itemCount: 2, currency: 'CNY', empty: false
             };
         }
         var cartPreviewStates = ['default', 'loading', 'empty', 'service-error', 'validation-error', 'submitting', 'out-of-stock'];

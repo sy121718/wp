@@ -1,4 +1,4 @@
-import type { BlockSummary, BusinessPreset, EditorMeta, ComponentNode } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
+import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
 import type { EditorInstance, DropPlacement } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
 
 /** 待插入位置：来自编辑器画布的拖放落点。 */
@@ -15,11 +15,6 @@ interface CreateBlockFields {
     kind: string;
     category: string;
     reuseMode: string;
-}
-
-// 业务预设只提交受控来源；AST 权威在服务端注册表，页面只消费 Jet 生成的实体链接并插全局引用。
-export function presetIdentity(preset: BusinessPreset): string {
-    return preset.presetKey ? 'business:' + preset.presetKey + '@' + preset.presetVersion : (preset.id || '');
 }
 
 function insertReference(self: EditorInstance, block: BlockSummary, target: PendingInsertTarget | null) {
@@ -131,7 +126,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
             return;
         }
         const block: BlockSummary = {
-            id, projectId: meta.projectId, name: name.value.trim(), kind: preset.kind || 'block',
+            id, projectId: fields.projectId, name: name.value.trim(), kind: preset.kind || 'block',
             category: preset.category || 'general', reuseMode: 'global',
             presetKey: preset.presetKey, presetVersion: preset.presetVersion,
         };

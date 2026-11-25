@@ -2,22 +2,8 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    // 商品行：接口按列表接口原样返回。
-    interface TagItem {
-        name?: string;
-        slug?: string;
-        status?: string;
-    }
-
     // 接口返回的分页数据（计数与行数据同一口径）。
-    interface TagData {
-        tagName?: string;
-        tagId?: string;
-        total: number;
-        page: number;
-        pageSize: number;
-        items: TagItem[];
-    }
+    type TagData = import('./browser-contracts.generated.js').TagProductsListResp;
 
     // 当前请求状态：分页参数、请求代数与中止器。
     interface TagState {
@@ -42,16 +28,18 @@
         text(panel, '[data-tag-total]', (panel.getAttribute('data-hit-text') as string).replace(/\{count\}/g, String(data.total)));
         var rows = panel.querySelector('[data-tag-rows]') as HTMLElement;
         rows.replaceChildren();
-        data.items.forEach(function (product: TagItem) {
+        var items = data.items || [];
+        items.forEach(function (product) {
+            if (!product) return;
             var row = panel.querySelector<HTMLTemplateElement>('[data-tag-row]')!.content.cloneNode(true) as DocumentFragment;
             text(row, '[data-tag-product-name]', product.name);
             text(row, '[data-tag-product-slug]', product.slug || '—');
             text(row, '[data-tag-product-status]', product.status);
             rows.appendChild(row);
         });
-        if (!data.items.length) rows.appendChild(panel.querySelector<HTMLTemplateElement>('[data-tag-empty]')!.content.cloneNode(true));
-        var from = data.items.length > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
-        var to = data.items.length ? from + data.items.length - 1 : 0;
+        if (!items.length) rows.appendChild(panel.querySelector<HTMLTemplateElement>('[data-tag-empty]')!.content.cloneNode(true));
+        var from = items.length > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
+        var to = items.length ? from + items.length - 1 : 0;
         var values = [data.total, from, to];
         text(panel, '[data-tag-page-info]', (panel.getAttribute('data-page-info') as string).replace(/%s/g, function () { return String(values.shift()); }));
         (panel.querySelector('[data-tag-page="-1"]') as HTMLButtonElement).disabled = data.page <= 1;
@@ -77,7 +65,7 @@
         fetch('/api/product/tag/products?' + query.toString(), {credentials: 'same-origin', redirect: 'error', signal: state.abort.signal, headers: {'Accept': 'application/json'}})
             .then(function (response) {
                 if (!(response.headers.get('content-type') || '').includes('application/json')) throw new Error(panel.getAttribute('data-failed') as string);
-                return response.json().then(function (payload) {
+                return response.json().then(function (payload: WPHTTP<TagData> | null) {
                     if (!payload || typeof payload !== 'object' || typeof payload.code !== 'number') throw new Error();
                     if (!response.ok || payload.code >= 400) {
                         var error = new Error(typeof payload.message === 'string' ? payload.message : '') as TagError;

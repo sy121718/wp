@@ -28,3 +28,7 @@ func BuildView(p *Props) View {
 		HasLabel: p.Label != "",
 	}
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "progress", CompileCSS, BuildView)
+}

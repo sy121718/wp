@@ -12,7 +12,7 @@ import type {
     BlockSummary,
     BusinessPreset,
     ComponentSchemas,
-    Control,
+    EditorPreset,
     EditorDocument,
     EditorMeta,
     ComponentNode,
@@ -59,7 +59,7 @@ export type PreviewState = string;
 export interface EditorInstance {
     // ---------------- 状态 ----------------
     pageId: string;
-    draftVersion: number;
+    draftVersion: EditorMeta['version'];
     doc: EditorDocument;
 
     device: Device;
@@ -127,8 +127,8 @@ export interface EditorInstance {
     // ---------------- 画布（methods/canvas） ----------------
     textFieldOf(type: string): string | null;
     handleCanvasCtx(id: string, op: string, value: string): void;
-    presetList(): BusinessPreset[];
-    presetIdentity(preset: BusinessPreset): string;
+    presetList(): EditorPreset[];
+    presetIdentity(preset: EditorPreset): string;
     openBusinessPreset(preset: BusinessPreset): void;
     cloneBlock(block: BlockSummary): Promise<unknown>;
     renderPalette(): void;
@@ -140,7 +140,7 @@ export interface EditorInstance {
     resolveDropItem(type: string, dataTransfer: DataTransfer | null): unknown;
     makeIdAllocator(): (base: string) => string;
     insertComponent(item: unknown, targetID?: string | null, placement?: DropPlacement): void;
-    insertPreset(preset: BusinessPreset): void;
+    insertPreset(preset: EditorPreset): void;
     refreshCanvas(): void;
     flushCanvas(): void;
     submitCanvas(): void;

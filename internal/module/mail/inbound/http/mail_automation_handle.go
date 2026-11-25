@@ -262,7 +262,8 @@ func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.Auto
 	if merr != nil {
 		nodesJSON = []byte("[]")
 	}
-	metaJSON, _ := json.Marshal(h.automationCanvasMeta(c, item))
+	meta := h.automationCanvasMeta(c, item)
+	metaJSON, _ := json.Marshal(meta)
 	return &maildto.AutomationCanvasPageResp{
 		A:            item,
 		NodesJSON:    utils.JsonSafe(string(nodesJSON)),
@@ -270,7 +271,7 @@ func (h *mailPageHandle) automationCanvasView(c *gin.Context, item *maildto.Auto
 		JSVer:        automationJsVer(),
 		KeyframesCSS: core.KeyframeCSS([]string{"sky-fade-in-up"}),
 		Triggers:     triggerOptions(item.TriggerType),
-		NodeTypes:    mapListOf(paletteFromMeta(h.automationCanvasMeta(c, item)["nodeTypes"])),
+		NodeTypes:    mapListOf(paletteFromMeta(meta.NodeTypes)),
 		IsNew:        item.ID == 0,
 
 		FrequencyEveryTime: item.TriggerFrequency != mailmodel.TriggerFrequencyOnce,
@@ -307,53 +308,36 @@ func newAutomationDraft() *maildto.AutomationItem {
 	}
 }
 
-func (h *mailPageHandle) automationCanvasMeta(c *gin.Context, item *maildto.AutomationItem) map[string]any {
+func (h *mailPageHandle) automationCanvasMeta(c *gin.Context, item *maildto.AutomationItem) maildto.AutomationCanvasMeta {
 	tr := mailTranslate(c)
-
 	emailDisabled, emailReason := h.emailNodeDisabled(c)
-	nodeTypes := make([]gin.H, 0, len(mailenums.AutomationNodeTypes))
+	nodeTypes := make([]maildto.AutomationNodeType, 0, len(mailenums.AutomationNodeTypes))
 	for _, o := range mailenums.AutomationNodeTypes {
-		entry := gin.H{
-			"value":   o.Value,
-			"label":   mailLabel(tr, o.Label),
-			"hint":    mailLabel(tr, o.Hint),
-			"outlets": mailenums.AutomationNodeTypeOutlets(o.Value),
+		entry := maildto.AutomationNodeType{
+			Value: o.Value, Label: mailLabel(tr, o.Label), Hint: mailLabel(tr, o.Hint),
+			Outlets: mailenums.AutomationNodeTypeOutlets(o.Value),
 		}
 		if o.Value == "email" && emailDisabled {
-			entry["disabled"] = true
-			entry["disabledReason"] = emailReason
+			entry.Disabled, entry.DisabledReason = true, &emailReason
 		}
 		nodeTypes = append(nodeTypes, entry)
 	}
-	return map[string]any{
-		"automationId":     item.ID,
-		"name":             item.Name,
-		"description":      item.Description,
-		"triggerType":      item.TriggerType,
-		"triggerParams":    item.TriggerParams,
-		"triggerFrequency": item.TriggerFrequency,
-		"exitOnReply":      item.ExitOnReply,
-		"entry":            item.Entry,
-		"status":           item.Status,
-		"version":          item.Version,
-		"isNew":            item.ID == 0,
-
-		"structureEditable": item.Status != mailmodel.AutomationStatusActive,
-		"nodeTypes":         nodeTypes,
+	return maildto.AutomationCanvasMeta{
+		AutomationID: item.ID, Name: item.Name, Description: item.Description,
+		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
+		ExitOnReply: item.ExitOnReply, Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
+		StructureEditable: item.Status != mailmodel.AutomationStatusActive, NodeTypes: nodeTypes,
 	}
 }
 
-func paletteFromMeta(raw any) []gin.H {
-	list, _ := raw.([]gin.H)
+func paletteFromMeta(list []maildto.AutomationNodeType) []gin.H {
 	out := make([]gin.H, 0, len(list))
 	for _, t := range list {
-		out = append(out, gin.H{
-			"Value":          t["value"],
-			"Hint":           t["hint"],
-			"Label":          t["label"],
-			"Disabled":       t["disabled"] == true,
-			"DisabledReason": t["disabledReason"],
-		})
+		entry := gin.H{"Value": t.Value, "Hint": t.Hint, "Label": t.Label, "Disabled": t.Disabled, "DisabledReason": nil}
+		if t.DisabledReason != nil {
+			entry["DisabledReason"] = *t.DisabledReason
+		}
+		out = append(out, entry)
 	}
 	return out
 }

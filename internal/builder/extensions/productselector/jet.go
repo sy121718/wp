@@ -2,6 +2,7 @@ package productselector
 
 import (
 	"fmt"
+	"go_wp/internal/builder/productbinding"
 	"strings"
 
 	product "go_wp/internal/builder/extensions/product"
@@ -81,4 +82,15 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 func (v *View) ApplyI18n(text func(string, string) string) {
 	v.LiveLabels = product.TranslateLiveLabels(text)
 	v.StockFallback = v.LiveLabels.Unknown
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product_selector", CompileCSS,
+		func(p *Props, content core.ContentResolver) (View, error) {
+			content, err := productbinding.Resolve(ctx, p.ProductSource, p.ProductID)
+			if err != nil {
+				return View{}, err
+			}
+			return BuildView(p, content, ctx.ProjectID, ctx.Lang)
+		})
 }

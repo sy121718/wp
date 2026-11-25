@@ -26,11 +26,7 @@
         return '<!doctype html>\n' + parsed.documentElement.outerHTML;
     }
     // 预览接口的 JSON 形状（只读取错误文案与内嵌文档）。
-    interface PreviewJson {
-        code?: unknown;
-        message?: unknown;
-        data?: { html?: unknown } | null;
-    }
+    type PreviewJson = WPHTTP<import('./browser-contracts.generated.js').PreviewInstanceResp | null>;
 
     // 预览错误：本文件给失败补一个「文案已就绪」标记。
     interface PreviewError extends Error {

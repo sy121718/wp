@@ -10,10 +10,8 @@ interface CatalogProduct {
 }
 
 /** 商品规格接口的回执：商品名与规格行数（只用到这两项）。 */
-interface ProductOptions {
-    name: string;
-    variants: unknown[];
-}
+type ProductOptions = import('../../../ui/browser-contracts.generated.js').PublicProductOptionsResp;
+type PublicCatalog = import('../../../ui/browser-contracts.generated.js').PublicCatalogResp;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -34,7 +32,7 @@ function catalogOf(value: unknown): CatalogProduct[] {
 
 /** 读节点 props 上的字符串值；非字符串按空串（props 是 RawMessage 收窄后的记录）。 */
 function propString(ctx: InspectorContext, key: string): string {
-    const value = ctx.node.props[key];
+    const value = ctx.node.props?.[key];
     return typeof value === 'string' ? value : '';
 }
 
@@ -107,7 +105,7 @@ export function productBindingPanel(ctx: InspectorContext) {
         product.value = configured;
     }
     // 选品读取只取协议里的 data 对象；非 200 用 message（缺省给固定句）。
-    async function read(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
+    async function read<T>(path: string, params: Record<string, string>): Promise<Partial<T>> {
         var query = new URLSearchParams(Object.assign({
             projectId: meta.projectId || '',
             lang: metaLang()
@@ -116,12 +114,12 @@ export function productBindingPanel(ctx: InspectorContext) {
         var raw: unknown = await response.json();
         var body = recordOf(raw);
         if (!response.ok || !body || body['code'] !== 200) throw new Error((body && typeof body['message'] === 'string' && body['message']) || '读取失败，请重试');
-        return recordOf(body['data']) || {};
+        return (recordOf(body['data']) || {}) as Partial<T>;
     }
     async function searchProducts() {
         var seq = ++searchSeq; status.textContent = '正在搜索商品…';
         try {
-            var data = await read('/api/site/product/catalog', { q: search.value.trim(), page: '1', pageSize: '20' });
+            var data = await read<PublicCatalog>('/api/site/product/catalog', { q: search.value.trim(), page: '1', pageSize: '20' });
             if (!active() || seq !== searchSeq) return;
             var items = catalogOf(data['items']); replaceProducts(items);
             status.textContent = items.length ? '选择商品后可继续配置规格。' : '没有找到已发布商品，请换个关键词。';
@@ -134,15 +132,15 @@ export function productBindingPanel(ctx: InspectorContext) {
         if (!id) return;
         status.textContent = '正在读取商品规格…';
         try {
-            var data = await read('/api/site/product/options', { productId: id });
+            var data = await read<ProductOptions>('/api/site/product/options', { productId: id });
             if (!active() || seq !== optionSeq || configured !== id) return;
-            var options: ProductOptions = {
+            var options: Pick<ProductOptions, 'name' | 'variants'> = {
                 name: typeof data['name'] === 'string' ? data['name'] : '',
                 variants: Array.isArray(data['variants']) ? data['variants'] : [],
             };
             selectedName = options.name;
             Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = options.name; });
-            status.textContent = options.variants.length ? '' : '此商品没有可用规格，请选择其他商品。';
+            status.textContent = options.variants?.length ? '' : '此商品没有可用规格，请选择其他商品。';
         } catch (err) {
             if (active() && seq === optionSeq && configured === id) status.textContent = (err as Error).message + '，原选择已保留。';
         }

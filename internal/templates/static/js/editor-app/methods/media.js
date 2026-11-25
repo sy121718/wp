@@ -1,34 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { meta, csrfHeaders } from "../../editor/core.js";
 import { normalizeMediaURL } from "../../editor/media-url.js";
-function recordOf(value) {
-  return typeof value === "object" && value !== null ? value : null;
-}
-function assetList(value) {
-  if (!Array.isArray(value)) return [];
-  const out = [];
-  for (const row of value) {
-    const record = recordOf(row);
-    if (record) out.push(record);
-  }
-  return out;
-}
-function treeOf(value) {
-  if (!Array.isArray(value)) return [];
-  const out = [];
-  for (const row of value) {
-    const record = recordOf(row);
-    if (record) out.push(record);
-  }
-  return out;
-}
-function uploadedAsset(body) {
-  if (!body) return {};
-  const data = recordOf(body["data"]);
-  if (!data) return {};
-  const file = recordOf(data["file"]);
-  return file || data;
-}
 function textOf(value) {
   return typeof value === "string" ? value : "";
 }
@@ -104,9 +76,8 @@ const mediaMethods = {
     var self = this;
     fetch("/api/media/category/tree").then(function(r) {
       return r.json();
-    }).then(function(raw) {
-      var body = recordOf(raw);
-      self._mediaTree = treeOf(body && body["data"]);
+    }).then(function(body) {
+      self._mediaTree = Array.isArray(body?.data) ? body.data : [];
       self.renderMediaTree();
     }).catch(function() {
     });
@@ -167,12 +138,10 @@ const mediaMethods = {
     if (self._mediaSearch) qs += "&search=" + encodeURIComponent(self._mediaSearch);
     fetch("/api/media/list?" + qs).then(function(r) {
       return r.json();
-    }).then(function(raw) {
+    }).then(function(body) {
       if (seq !== self._mediaReq) return;
-      var body = recordOf(raw);
-      var data = body && recordOf(body["data"]);
       grid.innerHTML = "";
-      var list = assetList(data && data["list"]);
+      var list = Array.isArray(body?.data?.list) ? body.data.list : [];
       self._mediaCache = list;
       if (!list.length) {
         grid.innerHTML = '<p class="wb-empty">媒体库为空，点右上「上传图片」</p>';
@@ -220,20 +189,18 @@ const mediaMethods = {
     form.append("file", file);
     fetch("/api/media/upload", { method: "POST", headers: csrfHeaders({}), body: form }).then(function(r) {
       return r.json();
-    }).then(function(raw) {
-      var body = recordOf(raw);
-      var code = body && typeof body["code"] === "number" ? body["code"] : 0;
-      if (code && code >= 400) {
-        alert(body && textOf(body["message"]) || "上传失败");
+    }).then(function(body) {
+      if (body && body.code >= 400) {
+        alert(body.message || "上传失败");
         return;
       }
-      var item = uploadedAsset(body);
-      var imageURL = normalizeMediaURL(item.url, meta.mediaBaseUrl || "");
-      item.url = imageURL;
-      if (!imageURL) {
+      var item = body?.data;
+      var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || "");
+      if (!item || !imageURL) {
         alert("上传响应缺少有效的完整媒体地址");
         return;
       }
+      item.url = imageURL;
       if (self._mediaPickTarget) {
         var pick = self._mediaPickTarget;
         self._mediaPickTarget = null;

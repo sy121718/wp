@@ -6,7 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/internal/builder/extensions/presets"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -16,12 +15,10 @@ import (
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/upload"
 	pageview "go_wp/pkg/view"
 )
 
@@ -212,16 +209,13 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 	if renderMode == presentationdto.RenderModeDocument {
 		renderModeLabel = workbenchShortText(c, workbenchenums.ModeDocument)
 	}
-	metaJSON, merr := json.Marshal(gin.H{
-		"mediaBaseUrl":     upload.BaseURL(),
-		"businessPresets":  presets.BusinessPresets(),
-		"componentActions": builder.ComponentActions(),
-		"blocks":           h.svc.BlockSummaries(c.Request.Context(), inst.ProjectID),
-		"target":           workbenchTargetOf(EditTargetInstance), "pageId": inst.ID,
-		"saveBase": "instance", "entityType": inst.EntityType, "entityId": inst.EntityID,
-		"projectId": inst.ProjectID, "draftPath": "", "instanceMode": true,
-		"renderMode": renderMode,
-	})
+	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
+	meta.SaveBase = EditTargetInstance
+	meta.EntityType = new(inst.EntityType)
+	meta.EntityID = new(inst.EntityID)
+	meta.InstanceMode = true
+	meta.RenderMode = renderMode
+	metaJSON, merr := json.Marshal(meta)
 	if merr != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).
 			Error(merr, "工作台编辑器元数据序列化失败")

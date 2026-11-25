@@ -17,6 +17,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 	checkout := probeNode("checkout", "core.checkoutForm", `{}`)
 	orders := probeNode("orders", "core.orderList", `{}`)
 	text := probeNode("text", "core.heading", `{"text":"data-site-cart /api/site/cart data-site-orders /api/site/orders data-user-form"}`)
+	countdown := probeNode("countdown", "core.countdown", `{"targetDate":"2030-01-01T00:00:00Z"}`)
 
 	const accountJS, cartJS, ordersJS = "site-user.js", "site-commerce.js", "site-orders.js"
 	for _, tc := range []struct {
@@ -31,12 +32,16 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 		{"订单", []*core.Node{orders}, []string{ordersJS}},
 		{"混合", []*core.Node{orders, checkout, cart, add, account}, []string{accountJS, cartJS, ordersJS}},
 		{"纯展示", []*core.Node{text}, nil},
+		{"仅本地增强", []*core.Node{countdown}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			page := crosscheckCompile(t, set, tc.nodes, WithCompileMode(CompileModePublish), WithUISources(sources),
 				WithProjectID("project-1"), WithCheckoutCountries(checkoutCountries()),
 				WithArchiveEntity("product", "current-product"), WithContentResolver(variantFixtureResolver{}))
 			doc := renderOrFatal(t, page)
+			if tc.nodes[0] == countdown && !strings.Contains(doc, "function initCountdowns") {
+				t.Fatal("本地倒计时仍须携带自己的增强")
+			}
 			attrs := collectHTMLFeatures(page.HTML)
 			for marker, file := range map[string]string{"data-user-form": accountJS, "data-site-cart": cartJS, "data-site-orders": ordersJS} {
 				if _, present := attrs[marker]; present != slices.Contains(tc.widgets, file) {
@@ -46,7 +51,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 
 			var want []string
 			if len(tc.widgets) != 0 {
-				want = slices.Concat([]string{"htmx.min.js", "site-preview.js", "site-data.js", "write-base.js"}, tc.widgets, []string{"htmx-bridge.js"})
+				want = slices.Concat([]string{"htmx.min.js", "site-data.js", "write-base.js"}, tc.widgets, []string{"htmx-bridge.js"})
 				if _, ok := attrs["data-requires-js"]; ok {
 					want = append(want, "requires_js.js")
 				}

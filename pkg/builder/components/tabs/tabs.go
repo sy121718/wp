@@ -12,7 +12,7 @@ import (
 const Type = "core.tabs"
 
 func init() {
-	core.Register(&Component{})
+	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("tabs", tabsTemplate)
 }
 

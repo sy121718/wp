@@ -146,8 +146,8 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	if err := json.Unmarshal(detailRec.Body.Bytes(), &detail); err != nil || detail.Data.Head.ID != list.Data.List[0].ID || detail.Data.Head.Total != list.Data.List[0].Total || detail.Data.Items[0].LineTotal != detail.Data.Head.Total {
 		t.Fatalf("列表、详情与商品成交金额应相等: %+v err=%v", detail.Data, err)
 	}
-	if !strings.Contains(detailRec.Body.String(), `"createTime":1`) || detail.Data.Head.Total != 7035 {
-		t.Fatal("金额须为整数分，时间须为原始毫秒")
+	if !strings.Contains(detailRec.Body.String(), `"createTime":1`) || !strings.Contains(detailRec.Body.String(), `"completedAt":null`) || detail.Data.Head.Total != 7035 {
+		t.Fatal("金额须为整数分，时间须为原始毫秒或显式 null")
 	}
 	var notFound string
 	for _, name := range []string{"detail", "returnable", "returns"} {

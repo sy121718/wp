@@ -254,57 +254,19 @@ interface Window {
  */
 declare var WBUI: WBUIRuntime;
 
+/** HTTP 成功数据的类型由各端点提供；错误和开放端点保留 unknown。 */
+type WPHTTP<T = unknown> = Omit<import('./ui/browser-contracts.generated.js').JSONResponse, 'data'> & { data?: T };
+
 /* ===== 媒体库（media-lib.js 注册的 window.MediaLib 完整形状） ===== */
 
-/** 媒体分类树节点（后端 category/tree 返回行）。id 为数字，其余字段按需读取。 */
-interface MediaCategoryNode {
-    id: number;
-    name?: string;
-    category_name?: string;
-    parent_id?: number;
-    children?: MediaCategoryNode[];
-    [key: string]: unknown;
-}
-
-/** 附件变体状态行。 */
-interface MediaVariant {
-    variant_type?: string;
-    status?: string;
-    width?: number;
-    height?: number;
-    file_size?: number;
-    [key: string]: unknown;
-}
-
-/** 媒体附件行（list / detail 接口的 data 项）。 */
-interface MediaAttachment {
-    id: number;
-    file_name?: string;
-    mime_type?: string;
-    file_type?: string;
-    file_size?: number;
-    create_time?: string;
-    category_id?: number;
-    parent_id?: number;
-    url?: string;
-    extra_info?: string;
-    storage_type?: string;
-    variants?: MediaVariant[];
-    [key: string]: unknown;
-}
+type MediaCategoryNode = import('./ui/browser-contracts.generated.js').CategoryTreeNode;
+type MediaAttachment = import('./ui/browser-contracts.generated.js').AttachmentResp;
 
 /** ExtraInfo JSON 解析结果。 */
 interface MediaExtraInfo {
     alt: string;
     title: string;
     description: string;
-}
-
-/** 媒体接口统一响应回执（只读本树关心的字段）。 */
-interface MediaApiEnvelope {
-    code?: number;
-    message?: string;
-    data?: unknown;
 }
 
 /** 带业务码的请求错误。 */
@@ -339,10 +301,7 @@ interface MediaListOptions {
 }
 
 /** 列表加载结果。 */
-interface MediaListResult {
-    list?: MediaAttachment[];
-    total?: number;
-}
+type MediaListResult = import('./ui/browser-contracts.generated.js').MediaListResp;
 
 /** 统一请求参数。 */
 interface MediaApiOptions {
@@ -377,25 +336,6 @@ interface MediaLibApi {
     /** 解析 ExtraInfo JSON。 */
     parseExtra(item: MediaAttachment): MediaExtraInfo;
 }
-
-/* ===== 构建产物客户端增强（enhance.js 运行时由组件脚本注入的全局函数） ===== */
-
-/** 计数器增强（pkg/builder/components/counter/enhance）。 */
-declare function initCounters(): void;
-/** 轮播增强（pkg/builder/components/slider/enhance）。 */
-declare function initSliders(): void;
-/** 图集轮播增强（pkg/builder/components/gallery/enhance-carousel）。 */
-declare function initCarousels(): void;
-/** 倒计时增强（pkg/builder/components/countdown/enhance）。 */
-declare function initCountdowns(): void;
-/** 灯箱增强（pkg/builder/components/gallery/enhance-lightbox）。 */
-declare function initLightboxes(): void;
-/** 卡片堆叠增强（internal/builder/extensions/cardstack/enhance-drag）。 */
-declare function initCardStacks(): void;
-/** 卡片牌组增强（internal/builder/extensions/cardstack/enhance-deck）。 */
-declare function initCardDecks(): void;
-/** 滑动堆叠增强（internal/builder/extensions/cardstack/enhance-slide）。 */
-declare function initSlideStacks(): void;
 
 /* ===== 流量归因采集（track.js） ===== */
 

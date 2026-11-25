@@ -105,7 +105,7 @@
         openCatModal(node);
       },
       onDelete: function(node) {
-        ask("删除分类「" + (node.category_name || node.name) + "」？该分类下的附件将移入未分类。", function() {
+        ask("删除分类「" + node.category_name + "」？该分类下的附件将移入未分类。", function() {
           M.api("category/delete", { method: "POST", body: { id: node.id } }).then(function() {
             if (state.categoryId === node.id) selectCategory(0, "全部");
             loadTree();
@@ -226,7 +226,7 @@
       var tdFile = document.createElement("td");
       tdFile.textContent = item.file_name || "";
       var tdCat = document.createElement("td");
-      tdCat.textContent = catName(item.category_id);
+      tdCat.textContent = catName(item.category_id ?? void 0);
       var tdType = document.createElement("td");
       tdType.textContent = M.typeLabel(item.file_type);
       var tdSize = document.createElement("td");
@@ -253,7 +253,7 @@
   function catName(id) {
     function find(nodes) {
       for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i].id === id) return nodes[i].category_name || nodes[i].name || null;
+        if (nodes[i].id === id) return nodes[i].category_name || null;
         var hit = find(nodes[i].children || []);
         if (hit) return hit;
       }
@@ -283,7 +283,7 @@
     byId("ml-cat-title").textContent = node ? "编辑分类" : "新建分类";
     byId("ml-cat-id").value = node ? String(node.id) : "";
     renderCatOptions(byId("ml-cat-parent"), node ? node.parent_id : defaultParent || 0, node ? node.id : 0);
-    byId("ml-cat-name").value = node ? node.category_name || node.name || "" : "";
+    byId("ml-cat-name").value = node ? node.category_name || "" : "";
     openModal("ml-cat-modal");
   }
   function closeCatModal() {
@@ -328,7 +328,7 @@
         if (excludeId && n.id === excludeId) return;
         var o = document.createElement("option");
         o.value = String(n.id);
-        o.textContent = (depth ? "　".repeat(depth) : "") + (n.category_name || n.name || "");
+        o.textContent = (depth ? "　".repeat(depth) : "") + n.category_name;
         select.appendChild(o);
         fill(n.children || [], depth + 1);
       });

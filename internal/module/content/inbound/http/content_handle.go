@@ -93,7 +93,7 @@ func (h *Handle) Collections(c *gin.Context) {
 			return
 		}
 		response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
-			gin.H{"collections": collectionSchemasForJSON(c, items)})
+			contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)})
 		return
 	}
 	provider, ok := h.svc.(core.CollectionSchemaProvider)
@@ -107,7 +107,7 @@ func (h *Handle) Collections(c *gin.Context) {
 		return
 	}
 	response.SuccessWithMessage(c, contentenums.MsgCollectionsSuccess,
-		gin.H{"collections": collectionSchemasForJSON(c, items)})
+		contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)})
 }
 
 // collectionSchemasForJSON 交编辑器 JSON 消费方的集合目录。

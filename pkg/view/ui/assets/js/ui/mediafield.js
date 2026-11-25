@@ -232,9 +232,8 @@
     fetch("/api/media/list?" + qs, { credentials: "same-origin" }).then(function(r) {
       return r.json();
     }).then(function(j) {
-      var data = j && j.data || {};
-      var list = data.list || [];
-      state.total = data.total || 0;
+      var list = Array.isArray(j?.data?.list) ? j.data.list : [];
+      state.total = j?.data?.total || 0;
       grid.innerHTML = "";
       if (!list.length) {
         grid.innerHTML = '<p class="media-pick-empty">没有匹配的图片</p>';
@@ -301,7 +300,7 @@
       }
       return r.json();
     }).then(function(j) {
-      var nodes = j && j.data ? j.data : j || [];
+      var nodes = Array.isArray(j?.data) ? j.data : [];
       tree = nodes;
       if (!nodes.length) {
         hideTreePanel();
@@ -352,7 +351,7 @@
     });
     boxEl.appendChild(all);
     (tree || []).forEach(function(node) {
-      var name = node.category_name || node.name || "";
+      var name = node.category_name;
       if (kw && name.toLowerCase().indexOf(kw) < 0) {
         return;
       }

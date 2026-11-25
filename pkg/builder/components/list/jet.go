@@ -56,3 +56,9 @@ func BuildView(p *Props, siteLink func(string) string) View {
 	}
 	return View{Style: string(style), Items: items}
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.AtomViewOf(node, topLevel, ctx, Type, "list", CompileCSS, func(p *Props) View {
+		return BuildView(p, ctx.ResolveSiteLink)
+	})
+}

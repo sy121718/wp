@@ -535,3 +535,10 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	return []string{"data-site-product"}, nil
 }
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product", CompileCSS,
+		func(p *Props, content core.ContentResolver) (View, error) {
+			return BuildView(p, content, ctx.ProjectID, ctx.Lang, ctx.ResolveSiteLink)
+		})
+}

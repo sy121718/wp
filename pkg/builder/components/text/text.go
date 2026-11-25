@@ -167,7 +167,7 @@ func isRichText(p *Props) bool {
 const defaultParagraphSpacing = "1em"
 
 func init() {
-	core.Register(Widget)
+	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("text", textTemplate)
 }
 
