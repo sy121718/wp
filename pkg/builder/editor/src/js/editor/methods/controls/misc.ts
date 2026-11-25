@@ -619,6 +619,33 @@ export function flattenSoleSection(panel: Element): void {
     if (summary) summary.tabIndex = -1;
 }
 
+/**
+ * containerSizeGroup 把容器的宽高约束从「布局」里分出来，单独成「尺寸」分组：
+ * 布局只负责子元素怎么排，元素自身多大归尺寸。分组由客户端创建，标题直接用工具文案。
+ */
+function containerSizeGroup(ctx: ControlContext): void {
+    var layoutGroup = sectionFor(ctx, 'layout', '布局');
+    // morph 偶尔会保留上一轮的分组：先移除，避免越渲染越多。
+    var old = ctx.panel.querySelector('[data-wb-section="size"]');
+    if (old) old.remove();
+    var group = document.createElement('details');
+    group.className = 'wb-inspector-group';
+    group.dataset.wbSection = 'size';
+    group.open = true;
+    var summary = document.createElement('summary');
+    summary.className = 'wb-inspector-section';
+    summary.textContent = '尺寸';
+    group.appendChild(summary);
+    if (layoutGroup.parentNode) layoutGroup.parentNode.insertBefore(group, layoutGroup.nextSibling);
+    ['box.minHeight', 'box.maxHeight', 'box.maxWidth', 'box.width'].forEach(function (key) {
+        var slot = ctx.panel.querySelector('[data-wb-slot="' + key + '"]');
+        if (slot) group.appendChild(slot);
+    });
+    var center = ctx.panel.querySelector('[data-wb-path="box.center"]');
+    var centerField = center ? center.closest('.wb-field') : null;
+    if (centerField) group.appendChild(centerField);
+}
+
 export function renderInspectorExtras(ctx: ControlContext): void {
     if (ctx.self.tab === 'style') {
         if (ctx.node.type === 'core.container') containerBackgroundPanel(ctx);
@@ -634,6 +661,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
             fields.forEach(function (child) { group.appendChild(child); });
+            containerSizeGroup(ctx);
         }
     } else if (ctx.self.tab === 'content') {
         into(ctx, sectionFor(ctx, 'content', '内容'), function () {

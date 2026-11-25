@@ -1041,6 +1041,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 }
 .wb-field .wb-size-row input[type="text"].wb-size-value,
 .wb-field .wb-size-row input[type="number"].wb-size-value { flex: 0 0 76px; width: min(100%, 76px); text-align: right; }
+/* 空值 = 自动：滑块弱化，输入框提示「自动」，避免看起来像已经设了 0。 */
+.wb-field.is-auto .wb-size-row input.wb-range { opacity: .45; }
+.wb-field.is-auto .wb-size-value::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
 
 /* 多选实体（标签 id 列表等，审计 EDT-007）：勾选面板替代「手写一串 id」——
    id 既难记也难核对，勾选状态直接来自当前值，打开就知道选了什么。

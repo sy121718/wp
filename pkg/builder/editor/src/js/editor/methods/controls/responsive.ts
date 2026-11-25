@@ -177,6 +177,9 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     wrap.className = 'wb-field';
 
     var parsed = parseSize(io.read(io.device));
+    var filled = parsed.num !== '';
+    // 尺寸留空 = 自动；其它数值字段留空 = 默认。空态不能显示成「0」。
+    var emptyLabel = ctl.kind === 'rsize' ? '自动' : '默认';
     var units = unitChoices(parsed.unit);
     // 无单位的纯数字（如行高 1.5）保留「无单位」项，否则单位下拉会把值改写成 1.5px。
     if (parsed.numeric && parsed.num !== '' && parsed.unit === '') units.unshift('');
@@ -214,15 +217,28 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     // 非数字值（auto / calc() / var()）原样进文本框，滑块仍可用数字替换。
     input.value = parsed.num;
     input.setAttribute('aria-label', label);
+    input.title = '留空 = ' + emptyLabel;
+    slider.title = input.title;
 
     function clampSlider(n: number): number {
         return Math.min(range.max, Math.max(range.min, n));
     }
-    if (parsed.numeric && parsed.num !== '' && isFinite(Number(parsed.num))) {
-        slider.value = String(clampSlider(Number(parsed.num)));
-    } else {
-        slider.value = String(range.min);
+    // 空值时滑块从安全位置开始（约 30% 档位），而不是 0：
+    // 之前空值滑块停在最左，一碰就写入 0px，容器直接被压没。
+    function safePos(): number {
+        var raw = input.value.trim();
+        var n = Number(raw);
+        if (raw !== '' && isFinite(n)) return clampSlider(n);
+        var mid = range.min < 0 ? 0 : range.min + (range.max - range.min) * 0.3;
+        return clampSlider(Number((Math.round(mid / range.step) * range.step).toFixed(2)));
     }
+    function setFilled(v: boolean): void {
+        filled = v;
+        wrap.classList.toggle('is-auto', !v);
+        input.placeholder = v ? '' : emptyLabel;
+    }
+    slider.value = String(safePos());
+    setFilled(filled);
 
     function write(v: string): void { io.write(io.device, v); }
 
@@ -235,29 +251,41 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     // 滑块：回填文本，120ms 防抖提交；松手立即提交。
     slider.addEventListener('input', function () {
         input.value = slider.value;
+        setFilled(true);
         commitDebounced(slider.value + unitSel.value);
     });
     slider.addEventListener('change', function () {
         if (timer) { clearTimeout(timer); timer = null; }
+        input.value = slider.value;
+        setFilled(true);
         write(slider.value + unitSel.value);
     });
 
-    // 文本：空值清空；纯数字补单位；其余（auto / calc() / var()）原样写，绝不拼单位。
+    // 文本：空值清空并回到自动；纯数字补单位；其余（auto / calc() / var()）原样写，绝不拼单位。
     input.addEventListener('change', function () {
         var v = input.value.trim();
-        if (v === '') { write(''); return; }
+        if (v === '') {
+            write('');
+            setFilled(false);
+            slider.value = String(safePos());
+            return;
+        }
         if (/^-?[0-9.]+$/.test(v)) {
             write(v + unitSel.value);
-            var n = Number(v);
-            if (isFinite(n)) slider.value = String(clampSlider(n));
+            slider.value = String(safePos());
+            setFilled(true);
             return;
         }
         write(v);
+        setFilled(true);
     });
 
     unitSel.addEventListener('change', function () {
         var v = input.value.trim();
-        if (v !== '' && /^-?[0-9.]+$/.test(v)) write(v + unitSel.value);
+        if (v !== '' && /^-?[0-9.]+$/.test(v)) {
+            write(v + unitSel.value);
+            setFilled(true);
+        }
     });
 
     var row = document.createElement('div');

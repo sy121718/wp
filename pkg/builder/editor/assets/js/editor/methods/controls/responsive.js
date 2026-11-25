@@ -128,6 +128,8 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var parsed = parseSize(io.read(io.device));
+  var filled = parsed.num !== "";
+  var emptyLabel = ctl.kind === "rsize" ? "自动" : "默认";
   var units = unitChoices(parsed.unit);
   if (parsed.numeric && parsed.num !== "" && parsed.unit === "") units.unshift("");
   var unitSel = document.createElement("select");
@@ -157,14 +159,25 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   input.className = "wb-size-value";
   input.value = parsed.num;
   input.setAttribute("aria-label", label);
+  input.title = "留空 = " + emptyLabel;
+  slider.title = input.title;
   function clampSlider(n) {
     return Math.min(range.max, Math.max(range.min, n));
   }
-  if (parsed.numeric && parsed.num !== "" && isFinite(Number(parsed.num))) {
-    slider.value = String(clampSlider(Number(parsed.num)));
-  } else {
-    slider.value = String(range.min);
+  function safePos() {
+    var raw = input.value.trim();
+    var n = Number(raw);
+    if (raw !== "" && isFinite(n)) return clampSlider(n);
+    var mid = range.min < 0 ? 0 : range.min + (range.max - range.min) * 0.3;
+    return clampSlider(Number((Math.round(mid / range.step) * range.step).toFixed(2)));
   }
+  function setFilled(v) {
+    filled = v;
+    wrap.classList.toggle("is-auto", !v);
+    input.placeholder = v ? "" : emptyLabel;
+  }
+  slider.value = String(safePos());
+  setFilled(filled);
   function write(v) {
     io.write(io.device, v);
   }
@@ -181,6 +194,7 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   }
   slider.addEventListener("input", function() {
     input.value = slider.value;
+    setFilled(true);
     commitDebounced(slider.value + unitSel.value);
   });
   slider.addEventListener("change", function() {
@@ -188,25 +202,33 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
       clearTimeout(timer);
       timer = null;
     }
+    input.value = slider.value;
+    setFilled(true);
     write(slider.value + unitSel.value);
   });
   input.addEventListener("change", function() {
     var v = input.value.trim();
     if (v === "") {
       write("");
+      setFilled(false);
+      slider.value = String(safePos());
       return;
     }
     if (/^-?[0-9.]+$/.test(v)) {
       write(v + unitSel.value);
-      var n = Number(v);
-      if (isFinite(n)) slider.value = String(clampSlider(n));
+      slider.value = String(safePos());
+      setFilled(true);
       return;
     }
     write(v);
+    setFilled(true);
   });
   unitSel.addEventListener("change", function() {
     var v = input.value.trim();
-    if (v !== "" && /^-?[0-9.]+$/.test(v)) write(v + unitSel.value);
+    if (v !== "" && /^-?[0-9.]+$/.test(v)) {
+      write(v + unitSel.value);
+      setFilled(true);
+    }
   });
   var row = document.createElement("div");
   row.className = "wb-size-row";
