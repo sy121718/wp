@@ -440,3 +440,65 @@ func TestContainerTagControlMatchesAllowedTags(t *testing.T) {
 		t.Errorf("选项数量 %d 与白名单 %d 不一致", len(got), len(allowedContainerTags))
 	}
 }
+
+// 检查器尺寸只留「宽度（版心）+ 最小高度」：面板不再出现最大高度/固定宽度/水平居中，
+// 但字段本身保留，JSON 里已有的文档照常编译出 CSS。
+func TestContainerSizeControlsExposeOnlyWidthAndMinHeight(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("解析控件失败: %v", err)
+	}
+	visible := map[string]bool{}
+	hidden := map[string]bool{}
+	for _, c := range controls {
+		if !strings.HasPrefix(c.Key, "box.") {
+			continue
+		}
+		if c.Hidden {
+			hidden[c.Key] = true
+		} else {
+			visible[c.Key] = true
+		}
+	}
+	for _, key := range []string{"box.maxWidth", "box.minHeight"} {
+		if !visible[key] {
+			t.Errorf("尺寸应保留 %q，实际面板可见项: %v", key, visible)
+		}
+	}
+	for _, key := range []string{"box.maxHeight", "box.width", "box.center"} {
+		if !hidden[key] {
+			t.Errorf("%q 应从检查器隐藏，实际仍可见", key)
+		}
+	}
+	sizeKeys := 0
+	for _, key := range []string{"box.maxWidth", "box.minHeight", "box.maxHeight", "box.width", "box.center"} {
+		if visible[key] {
+			sizeKeys++
+		}
+	}
+	if sizeKeys != 2 {
+		t.Errorf("容器的尺寸项应恰好 2 个（宽度/最小高度），实际 %d 个：%v", sizeKeys, visible)
+	}
+
+	// 隐藏只是面板事实：宽度标签直接叫「宽度」，写入的仍是 max-width（版心）。
+	p := &Props{Tag: "div"}
+	p.Box.MaxWidth = Responsive{Mobile: "100%"}
+	p.Box.Center = true
+	out := containerCSSFor(p)
+	for _, want := range []string{"max-width: 100%;", "margin-inline: auto;"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("版心声明缺失 %q:\n%s", want, out)
+		}
+	}
+}
+
+// 只在一端设版心时，「水平居中」同样要生效：判断不能只看桌面值。
+func TestContainerCenterAppliesWhenOnlyMobileMaxWidth(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Box.MaxWidth = Responsive{Mobile: "640px"}
+	p.Box.Center = true
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "margin-inline: auto;") {
+		t.Errorf("手机端设了版心也应输出居中:\n%s", out)
+	}
+}

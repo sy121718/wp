@@ -895,6 +895,12 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
 }
 .wb-group-count { font-size: 11px; font-weight: 400; color: var(--sky-c-text-faint, #9ca3af); }
+/* 组内小标题（如布局里的「尺寸」）：比分组标题轻一档，只起分隔作用。 */
+.wb-inspector-caption {
+    margin: 14px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .3px;
+    color: var(--sky-c-text-faint, #9ca3af);
+}
+.wb-inspector-caption:first-child { margin-top: 0; }
 /* ---- 4. 控件高度 32px / 紧凑 28px，圆角 6px ---- */
 .wb-field input:not([type="checkbox"]):not([type="radio"]), .wb-field select, .wb-field textarea {
     padding: 4px 8px; font-size: 13px; border-radius: 6px;

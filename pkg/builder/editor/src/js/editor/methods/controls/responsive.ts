@@ -297,17 +297,26 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 }
 
 /** 三端尺寸：标签行带设备切换器，读写走各端。 */
-export function responsiveSizeControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
+export function responsiveSizeControl(
+    ctx: ControlContext, label: string, path: string, ctl: Control, beforeWrite?: (device: Device, value: string) => void,
+): void {
     var device = currentDevice(ctx);
     var hasValue = function (d: Device): boolean { return readResponsive(ctx, path, d) !== ''; };
     var switcher = deviceSwitcher(ctx, {
         hasValue: hasValue,
-        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+        onReset: function () {
+            writeResponsive(ctx, path, device, '');
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        },
     });
     buildSizeField(ctx, label, ctl, {
         device: device,
         read: function (d) { return readResponsive(ctx, path, d); },
-        write: function (d, value) { writeResponsive(ctx, path, d, value); },
+        write: function (d, value) {
+            // 回调在写值前跑：与尺寸值同一次 commit 落盘与重渲染（容器版心顺带开居中）。
+            if (beforeWrite) beforeWrite(d, value);
+            writeResponsive(ctx, path, d, value);
+        },
     }, switcher);
 }
 

@@ -237,7 +237,7 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   wrap.appendChild(row);
   ctx.panel.appendChild(wrap);
 }
-function responsiveSizeControl(ctx, label, path, ctl) {
+function responsiveSizeControl(ctx, label, path, ctl, beforeWrite) {
   var device = currentDevice(ctx);
   var hasValue = function(d) {
     return readResponsive(ctx, path, d) !== "";
@@ -255,6 +255,7 @@ function responsiveSizeControl(ctx, label, path, ctl) {
       return readResponsive(ctx, path, d);
     },
     write: function(d, value) {
+      if (beforeWrite) beforeWrite(d, value);
       writeResponsive(ctx, path, d, value);
     }
   }, switcher);

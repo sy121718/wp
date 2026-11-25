@@ -427,13 +427,15 @@ type BoxProps struct {
 
 	MinHeight Responsive `json:"minHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=最小高度"`
 
-	MaxHeight Responsive `json:"maxHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=最大高度"`
+	// 检查器只露出「宽度（版心）+ 最小高度」两项：最大高度、固定宽度、水平居中
+	// 打 hidden，字段与 CSS 保留，JSON 里已有的文档照常生效。
+	MaxHeight Responsive `json:"maxHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,hidden,sec=layout,label=最大高度"`
 
-	MaxWidth Responsive `json:"maxWidth,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=最大宽度"`
+	MaxWidth Responsive `json:"maxWidth,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
 
-	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
+	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,hidden,sec=layout,label=固定宽度"`
 
-	Center bool `json:"center,omitempty" ct:"bool,sec=layout,label=水平居中"`
+	Center bool `json:"center,omitempty" ct:"bool,hidden,sec=layout,label=水平居中"`
 
 	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,scroll=滚动,auto=自动,sec=layout,label=溢出处理"`
 }
@@ -643,7 +645,9 @@ func cssVarsHead(p *Props) map[string]string {
 		"widthDesktop":     p.Box.Width.Desktop,
 		"widthTablet":      p.Box.Width.Tablet,
 		"widthMobile":      p.Box.Width.Mobile,
-		"center":           core.BoolVar(p.Box.Center && p.Box.MaxWidth.Desktop != ""),
+		// 任一端设了版心就允许居中：只在桌面配版心、手机上按需覆盖的场景同样成立。
+		"center": core.BoolVar(p.Box.Center && (p.Box.MaxWidth.Desktop != "" ||
+			p.Box.MaxWidth.Tablet != "" || p.Box.MaxWidth.Mobile != "")),
 		"overflow":         p.Box.Overflow,
 
 		"bgColor": p.Visual.BgColor,

@@ -534,7 +534,13 @@ export function fillInspectorSlots(ctx: ControlContext): void {
             } else if (ctl.kind === 'rtext') {
                 rtextControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'rsize') {
-                responsiveSizeControl(ctx, label, path, ctl);
+                // 容器版心：宽度写值即视为「居中版心」，顺带打开水平居中（该字段已隐藏）。
+                // 不写成二次 commit：一次改动只进一次撤销栈，滑块连拖也不会堆快照。
+                responsiveSizeControl(ctx, label, path, ctl, function (d, value) {
+                    if (path === 'props.box.maxWidth' && value !== '' && !get(ctx, 'props.box.center')) {
+                        set(ctx, 'props.box.center', true);
+                    }
+                });
             } else if (ctl.kind === 'richtext') {
                 // 富文本字段：服务端只输出 data-wb-slot 占位（slot 名 = 字段 key），
                 // 这里用既有 Trix 控件就地填充；core.text 的 plaintext 模式回退多行输入。
@@ -620,30 +626,30 @@ export function flattenSoleSection(panel: Element): void {
 }
 
 /**
- * containerSizeGroup 把容器的宽高约束从「布局」里分出来，单独成「尺寸」分组：
- * 布局只负责子元素怎么排，元素自身多大归尺寸。分组由客户端创建，标题直接用工具文案。
+ * containerSizeFields 容器的两项尺寸（宽度=版心、最小高度）不单独成组：
+ * 跟在布局方向之后，用一行小标题「尺寸」分隔，其余服务端字段继续排在其下。
+ * 最大高度/固定宽度/水平居中已在 schema 侧隐藏，这里不再搬运。
  */
-function containerSizeGroup(ctx: ControlContext): void {
-    var layoutGroup = sectionFor(ctx, 'layout', '布局');
-    // morph 偶尔会保留上一轮的分组：先移除，避免越渲染越多。
-    var old = ctx.panel.querySelector('[data-wb-section="size"]');
-    if (old) old.remove();
-    var group = document.createElement('details');
-    group.className = 'wb-inspector-group';
-    group.dataset.wbSection = 'size';
-    group.open = true;
-    var summary = document.createElement('summary');
-    summary.className = 'wb-inspector-section';
-    summary.textContent = '尺寸';
-    group.appendChild(summary);
-    if (layoutGroup.parentNode) layoutGroup.parentNode.insertBefore(group, layoutGroup.nextSibling);
-    ['box.minHeight', 'box.maxHeight', 'box.maxWidth', 'box.width'].forEach(function (key) {
-        var slot = ctx.panel.querySelector('[data-wb-slot="' + key + '"]');
-        if (slot) group.appendChild(slot);
+function containerSizeFields(ctx: ControlContext, serverFields: Element[]): void {
+    var group = sectionFor(ctx, 'layout', '布局');
+    // morph 会整体替换服务端片段：先清掉上一轮加的标题，避免重复。
+    var oldCap = group.querySelector('[data-wb-size-caption]');
+    if (oldCap) oldCap.remove();
+    var width = group.querySelector('[data-wb-slot="box.maxWidth"]');
+    var minH = group.querySelector('[data-wb-slot="box.minHeight"]');
+    if (!width && !minH) return;
+    var cap = document.createElement('div');
+    cap.className = 'wb-inspector-caption';
+    cap.dataset.wbSizeCaption = '';
+    cap.textContent = '尺寸';
+    // 插在布局控件之后、其余服务端字段（内外距/溢出/定位）之前。
+    var anchor: Element | null = null;
+    serverFields.forEach(function (field) {
+        if (!anchor && group.contains(field) && field !== width && field !== minH) anchor = field;
     });
-    var center = ctx.panel.querySelector('[data-wb-path="box.center"]');
-    var centerField = center ? center.closest('.wb-field') : null;
-    if (centerField) group.appendChild(centerField);
+    group.insertBefore(cap, anchor);
+    if (width) group.insertBefore(width, anchor);
+    if (minH) group.insertBefore(minH, anchor);
 }
 
 export function renderInspectorExtras(ctx: ControlContext): void {
@@ -661,7 +667,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
             fields.forEach(function (child) { group.appendChild(child); });
-            containerSizeGroup(ctx);
+            containerSizeFields(ctx, fields);
         }
     } else if (ctx.self.tab === 'content') {
         into(ctx, sectionFor(ctx, 'content', '内容'), function () {

@@ -574,7 +574,11 @@ function fillInspectorSlots(ctx) {
       } else if (ctl.kind === "rtext") {
         rtextControl(ctx, label, path, ctl);
       } else if (ctl.kind === "rsize") {
-        responsiveSizeControl(ctx, label, path, ctl);
+        responsiveSizeControl(ctx, label, path, ctl, function(d, value) {
+          if (path === "props.box.maxWidth" && value !== "" && !get(ctx, "props.box.center")) {
+            set(ctx, "props.box.center", true);
+          }
+        });
       } else if (ctl.kind === "richtext") {
         if (isPlainTextMode(ctx)) {
           field(ctx, label, path, "textarea");
@@ -646,26 +650,24 @@ function flattenSoleSection(panel) {
   var summary = sole.querySelector("summary");
   if (summary) summary.tabIndex = -1;
 }
-function containerSizeGroup(ctx) {
-  var layoutGroup = sectionFor(ctx, "layout", "布局");
-  var old = ctx.panel.querySelector('[data-wb-section="size"]');
-  if (old) old.remove();
-  var group = document.createElement("details");
-  group.className = "wb-inspector-group";
-  group.dataset.wbSection = "size";
-  group.open = true;
-  var summary = document.createElement("summary");
-  summary.className = "wb-inspector-section";
-  summary.textContent = "尺寸";
-  group.appendChild(summary);
-  if (layoutGroup.parentNode) layoutGroup.parentNode.insertBefore(group, layoutGroup.nextSibling);
-  ["box.minHeight", "box.maxHeight", "box.maxWidth", "box.width"].forEach(function(key) {
-    var slot = ctx.panel.querySelector('[data-wb-slot="' + key + '"]');
-    if (slot) group.appendChild(slot);
+function containerSizeFields(ctx, serverFields) {
+  var group = sectionFor(ctx, "layout", "布局");
+  var oldCap = group.querySelector("[data-wb-size-caption]");
+  if (oldCap) oldCap.remove();
+  var width = group.querySelector('[data-wb-slot="box.maxWidth"]');
+  var minH = group.querySelector('[data-wb-slot="box.minHeight"]');
+  if (!width && !minH) return;
+  var cap = document.createElement("div");
+  cap.className = "wb-inspector-caption";
+  cap.dataset.wbSizeCaption = "";
+  cap.textContent = "尺寸";
+  var anchor = null;
+  serverFields.forEach(function(field2) {
+    if (!anchor && group.contains(field2) && field2 !== width && field2 !== minH) anchor = field2;
   });
-  var center = ctx.panel.querySelector('[data-wb-path="box.center"]');
-  var centerField = center ? center.closest(".wb-field") : null;
-  if (centerField) group.appendChild(centerField);
+  group.insertBefore(cap, anchor);
+  if (width) group.insertBefore(width, anchor);
+  if (minH) group.insertBefore(minH, anchor);
 }
 function renderInspectorExtras(ctx) {
   if (ctx.self.tab === "style") {
@@ -688,7 +690,7 @@ function renderInspectorExtras(ctx) {
       fields.forEach(function(child) {
         group.appendChild(child);
       });
-      containerSizeGroup(ctx);
+      containerSizeFields(ctx, fields);
     }
   } else if (ctx.self.tab === "content") {
     into(ctx, sectionFor(ctx, "content", "内容"), function() {
