@@ -8,12 +8,14 @@ import type { Control } from '../../contracts.js';
 import type { Device } from '../../instance.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
+import { responsiveGradientField } from './gradient.js';
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
 import {
     responsiveSizeControl, responsiveNumberField, responsiveSegmentField,
     responsiveSelectField, responsiveMediaField, responsiveMediaListField,
-    readResponsive, readResponsiveList, currentDevice,
+    readResponsive, readResponsiveList, writeResponsive, currentDevice,
 } from './responsive.js';
+import { DEFAULT_GRADIENT } from './gradient.js';
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from './media.js';
 import { richTextField, typographyPanel, classesControl } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
@@ -372,10 +374,16 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
             ? [['', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']]
             : [['', '继承'], ['none', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']];
         responsiveSegmentField(ctx, '背景类型', 'props.visual.bgType', choices, function () {
+            // 桌面选「渐变」但还没设值时给一套默认渐变，画布不至于仍是空白；
+            // 平板/手机留空表示继承桌面，不在这里覆盖成默认色。
+            if (device === 'desktop' && effectiveBgType(ctx, device) === 'gradient' &&
+                readResponsive(ctx, 'props.visual.bgGradient', 'desktop') === '') {
+                writeResponsive(ctx, 'props.visual.bgGradient', 'desktop', DEFAULT_GRADIENT);
+            }
             if (ctx.self.syncInspector) ctx.self.syncInspector();
         });
         if (type === 'gradient') {
-            rtextControl(ctx, '背景渐变', 'props.visual.bgGradient', { key: 'bgGradient', kind: 'rtext' });
+            responsiveGradientField(ctx, '背景渐变', 'props.visual.bgGradient');
         } else if (type === 'pattern') {
             responsiveSelectField(ctx, '图案背景', 'props.visual.pattern', PATTERN_CHOICES);
         } else if (type === 'image') {

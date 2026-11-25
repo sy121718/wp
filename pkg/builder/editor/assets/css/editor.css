@@ -1009,6 +1009,27 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field .wb-field-head > .wb-unit-select { flex: 0 0 auto; width: auto; min-width: 52px; min-height: 24px; margin-left: auto; }
 .wb-field .wb-field-head > .wb-device-switcher { margin-left: 6px; }
 
+/* 渐变背景：预览条 + 类型/角度/色标，全部直接拖动或取色。 */
+.wb-gradient-preview {
+    height: 32px; margin-bottom: 8px; border-radius: 8px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg, #fff);
+}
+.wb-gradient-type { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.wb-gradient-type .wb-seg { flex: 1 1 auto; }
+.wb-gradient-num { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; min-width: 0; }
+.wb-gradient-num-label { flex: 0 0 auto; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-field .wb-gradient-num input[type="range"] {
+    flex: 1 1 auto; min-width: 0; height: 4px; min-height: 0; padding: 0; margin: 0;
+    border: 0; background: transparent; accent-color: var(--sky-c-primary, #3d444f);
+}
+.wb-field .wb-gradient-num input[type="number"] {
+    flex: 0 0 62px; width: 62px; min-width: 0; min-height: 28px; text-align: right; padding: 4px 6px;
+}
+.wb-range-suffix { flex: 0 0 auto; font-size: 11px; color: var(--sky-c-text-faint, #9ca3af); }
+.wb-gradient-stop { padding: 8px 0 2px; border-top: 1px dashed var(--sky-c-border, #e5e7eb); }
+.wb-gradient-stop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+
 /* 尺寸控件：滑块 + 文本输入一行；文本框只收数值/单位/自由值。
    基座给所有 .wb-field input 的 width/padding/min-height 特异性高于裸类，
    这里用同等特异性并后置覆盖，否则滑块会被撑成 32px 高的输入框。 */
