@@ -638,6 +638,12 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-color-swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .wb-color-swatch::-webkit-color-swatch { border: 0; border-radius: 5px; }
 .wb-color-text { flex: 1; min-width: 0; }
+/* 空值/非颜色值：虚线色块 + 浅色「选择颜色」，不再是实心色 + 长占位符。 */
+.wb-color-row.is-empty .wb-color-swatch,
+.wb-color-row.is-token .wb-color-swatch { border-style: dashed; }
+.wb-color-row.is-inherited .wb-color-swatch { border-style: dashed; opacity: .9; }
+.wb-color-row.is-empty .wb-color-text::placeholder,
+.wb-color-row.is-token .wb-color-text::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
 
 /* 分组标题：与字段拉开层次 */
 .wb-inspector-section {

@@ -335,6 +335,8 @@ export const WB_CP_CHECKER = 'repeating-conic-gradient(#d0d5dd 0% 25%, #fff 0% 5
 export interface ColorPickerOptions {
     value?: unknown;
     placeholder?: string;
+    /** 空值时用来展示「继承来的颜色」：色块显示它，但输入框仍为空。 */
+    preview?: string;
     onInput?: (value: string, final: boolean) => void;
 }
 
@@ -342,7 +344,9 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var opts: ColorPickerOptions = options || {};
         var root = document.createElement('div'); root.className = 'wb-color-row';
         var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-color-text';
-        input.placeholder = opts.placeholder || '#rrggbb / transparent / var(--token)';
+        // 空值提示「选择颜色」而不是一长串格式，避免看起来像必须手填的表单。
+        input.placeholder = opts.placeholder || '选择颜色';
+        input.title = '支持 #rrggbb、rgb()、transparent、var(--token)';
         input.value = opts.value == null ? '' : String(opts.value);
         var swatch = document.createElement('button'); swatch.type = 'button'; swatch.className = 'wb-color-swatch';
         swatch.title = '选择颜色 / 调整透明度';
@@ -395,10 +399,12 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var presets = document.createElement('div'); presets.className = 'wb-cp-presets';
         panel.appendChild(sv); panel.appendChild(hue); panel.appendChild(alpha); panel.appendChild(row);
         panel.appendChild(toolsRow); panel.appendChild(favRow); panel.appendChild(presets);
-        root.appendChild(input); root.appendChild(swatch); root.appendChild(panel);
+        // 色块在前：第一眼就是一个取色控件，而不是「需要手填的输入框」。
+        root.appendChild(swatch); root.appendChild(input); root.appendChild(panel);
 
         var h = 214, s = 0.83, v = 0.93, a = 1;
-        var init = wbParseColor(opts.value);
+        // 空值时从继承色开始调色，打开取色器就能接着改，而不是从默认蓝开始。
+        var init = wbParseColor(opts.value) || (opts.preview ? wbParseColor(opts.preview) : null);
         if (init) { h = init.h; s = init.s; v = init.v; a = init.a; }
 
         var fmt = 'hexa';   // 输出格式：hex / hexa / rgba / hsla
@@ -431,16 +437,32 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             alphaDot.style.left = (a * 100) + '%';
             alpha.style.backgroundImage = 'linear-gradient(to right, rgba(' + c.join(',') + ',0), ' + solid + '), ' +
                 WB_CP_CHECKER;
-            // 预览/色块必须用 background-image 叠加棋盘格：CSS 里这两个元素的
-            // background-image 是棋盘格（透明底衬），只设 backgroundColor 会被盖住，
-            // 表现为「有颜色值但预览全透明」。
-            preview.style.backgroundImage = 'linear-gradient(' + soft + ',' + soft + '), ' + WB_CP_CHECKER;
-            swatch.style.backgroundImage = 'linear-gradient(' + soft + ',' + soft + '), ' + WB_CP_CHECKER;
+            // 色块必须反映输入值：空值/非颜色 token 不能显示内部默认色，
+            // 否则空字段也挂着一块实色，看起来像已经设置了。
+            var rawVal = input.value.trim();
+            var parsedVal = rawVal ? wbParseColor(rawVal) : null;
+            var inheritedVal = !rawVal && opts.preview ? wbParseColor(opts.preview) : null;
+            root.classList.toggle('is-empty', !rawVal);
+            root.classList.toggle('is-token', !!rawVal && !parsedVal);
+            root.classList.toggle('is-inherited', !rawVal && !!opts.preview);
+            // 预览/色块用 background-image 叠加棋盘格：只设 backgroundColor 会被
+            // CSS 里的棋盘格底衬盖住，表现为「有颜色值但预览全透明」。
+            if (!rawVal || !parsedVal) {
+                var show = inheritedVal
+                    ? 'linear-gradient(' + String(opts.preview) + ',' + String(opts.preview) + '), ' + WB_CP_CHECKER
+                    : WB_CP_CHECKER;
+                swatch.style.backgroundImage = show;
+                preview.style.backgroundImage = show;
+            } else {
+                preview.style.backgroundImage = 'linear-gradient(' + soft + ',' + soft + '), ' + WB_CP_CHECKER;
+                swatch.style.backgroundImage = 'linear-gradient(' + soft + ',' + soft + '), ' + WB_CP_CHECKER;
+            }
             hex.value = value();
         }
         function emit(final?: boolean) {
             var v2 = value();
-            if (input.value !== v2) input.value = v2;
+            // 输入框先落到新值再同步色块；否则从空值开始拖动时色块仍显示空态。
+            if (input.value !== v2) { input.value = v2; sync(); }
             if (opts.onInput) opts.onInput(v2, !!final);
         }
         function applyRaw(raw: string) {

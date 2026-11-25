@@ -81,7 +81,7 @@ export function colorControl(ctx: ControlContext, label: string, path: string, c
         }
     };
     // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
-    if (inherited) { options.placeholder = '继承 ' + inherited; }
+    if (inherited) { options.placeholder = '继承 ' + inherited; options.preview = inherited; }
     var picker = wbColorPicker(options);
     wrap.appendChild(picker);
     if (inherited) {

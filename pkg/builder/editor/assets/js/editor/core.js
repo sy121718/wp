@@ -263,7 +263,8 @@ function wbColorPicker(options) {
   var input = document.createElement("input");
   input.type = "text";
   input.className = "wb-color-text";
-  input.placeholder = opts.placeholder || "#rrggbb / transparent / var(--token)";
+  input.placeholder = opts.placeholder || "选择颜色";
+  input.title = "支持 #rrggbb、rgb()、transparent、var(--token)";
   input.value = opts.value == null ? "" : String(opts.value);
   var swatch = document.createElement("button");
   swatch.type = "button";
@@ -356,11 +357,11 @@ function wbColorPicker(options) {
   panel.appendChild(toolsRow);
   panel.appendChild(favRow);
   panel.appendChild(presets);
-  root.appendChild(input);
   root.appendChild(swatch);
+  root.appendChild(input);
   root.appendChild(panel);
   var h = 214, s = 0.83, v = 0.93, a = 1;
-  var init = wbParseColor(opts.value);
+  var init = wbParseColor(opts.value) || (opts.preview ? wbParseColor(opts.preview) : null);
   if (init) {
     h = init.h;
     s = init.s;
@@ -400,13 +401,28 @@ function wbColorPicker(options) {
     hueDot.style.left = h / 360 * 100 + "%";
     alphaDot.style.left = a * 100 + "%";
     alpha.style.backgroundImage = "linear-gradient(to right, rgba(" + c.join(",") + ",0), " + solid + "), " + WB_CP_CHECKER;
-    preview.style.backgroundImage = "linear-gradient(" + soft + "," + soft + "), " + WB_CP_CHECKER;
-    swatch.style.backgroundImage = "linear-gradient(" + soft + "," + soft + "), " + WB_CP_CHECKER;
+    var rawVal = input.value.trim();
+    var parsedVal = rawVal ? wbParseColor(rawVal) : null;
+    var inheritedVal = !rawVal && opts.preview ? wbParseColor(opts.preview) : null;
+    root.classList.toggle("is-empty", !rawVal);
+    root.classList.toggle("is-token", !!rawVal && !parsedVal);
+    root.classList.toggle("is-inherited", !rawVal && !!opts.preview);
+    if (!rawVal || !parsedVal) {
+      var show = inheritedVal ? "linear-gradient(" + String(opts.preview) + "," + String(opts.preview) + "), " + WB_CP_CHECKER : WB_CP_CHECKER;
+      swatch.style.backgroundImage = show;
+      preview.style.backgroundImage = show;
+    } else {
+      preview.style.backgroundImage = "linear-gradient(" + soft + "," + soft + "), " + WB_CP_CHECKER;
+      swatch.style.backgroundImage = "linear-gradient(" + soft + "," + soft + "), " + WB_CP_CHECKER;
+    }
     hex.value = value();
   }
   function emit(final) {
     var v2 = value();
-    if (input.value !== v2) input.value = v2;
+    if (input.value !== v2) {
+      input.value = v2;
+      sync();
+    }
     if (opts.onInput) opts.onInput(v2, !!final);
   }
   function applyRaw(raw) {

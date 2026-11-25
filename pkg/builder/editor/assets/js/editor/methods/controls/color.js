@@ -71,6 +71,7 @@ function colorControl(ctx, label, path, ctl) {
   };
   if (inherited) {
     options.placeholder = "继承 " + inherited;
+    options.preview = inherited;
   }
   var picker = wbColorPicker(options);
   wrap.appendChild(picker);
