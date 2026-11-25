@@ -43,7 +43,12 @@ func TestBackgroundPattern(t *testing.T) {
 		t.Errorf("图案色未生效")
 	}
 
-	if _, err := compileDoc(t, `{"pattern":"dots","bgGradient":"linear-gradient(#000,#fff)"}`); err == nil {
-		t.Errorf("图案与渐变应互斥")
+	// 新旧共存由「背景类型」决定输出：没有显式类型时按旧优先级（渐变 > 图片 > 图案）。
+	css, err = compileDoc(t, `{"pattern":"dots","bgGradient":"linear-gradient(#000,#fff)"}`)
+	if err != nil {
+		t.Fatalf("图案与渐变并存不应报错（类型决定输出）: %v", err)
+	}
+	if !strings.Contains(css, "linear-gradient(#000,#fff)") {
+		t.Errorf("无显式类型时应按旧优先级输出渐变:\n%s", css)
 	}
 }

@@ -4,7 +4,17 @@ import { get, set, commit, heading, field, checkbox, segmentedField } from "./ba
 import { colorControl } from "./color.js";
 import { cornersControl } from "./corners.js";
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from "./spacing.js";
-import { responsiveSizeControl, responsiveNumberField, responsiveSegmentField } from "./responsive.js";
+import {
+  responsiveSizeControl,
+  responsiveNumberField,
+  responsiveSegmentField,
+  responsiveSelectField,
+  responsiveMediaField,
+  responsiveMediaListField,
+  readResponsive,
+  readResponsiveList,
+  currentDevice
+} from "./responsive.js";
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from "./media.js";
 import { richTextField, typographyPanel, classesControl } from "./text.js";
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from "./repeater.js";
@@ -307,6 +317,106 @@ function ensureLayoutDefaults(ctx, engine) {
   if (!flex.direction) set(ctx, "props.layout.flex.direction", { desktop: "column" });
   if (!flex.gap) set(ctx, "props.layout.flex.gap", { desktop: "16px" });
 }
+var PATTERN_CHOICES = [
+  ["", "无"],
+  ["dots", "点阵"],
+  ["grid", "网格"],
+  ["overlay", "细网格"],
+  ["diagonal-stripes", "斜纹"],
+  ["diagonal-lines", "细斜线"],
+  ["vertical-stripes", "竖纹"],
+  ["horizontal-stripes", "横纹"],
+  ["zigzag", "锯齿"],
+  ["checkerboard", "棋盘"],
+  ["triangles", "三角"],
+  ["diamond", "菱形"],
+  ["crosses", "十字"],
+  ["plus", "加号"],
+  ["squares", "方块"],
+  ["circles", "大圆点"],
+  ["polka", "交错波点"],
+  ["ripple", "同心波纹"],
+  ["bricks", "砖块"],
+  ["rain", "雨丝"],
+  ["honeycomb", "蜂窝"]
+];
+function bgTypeRaw(ctx, device) {
+  return readResponsive(ctx, "props.visual.bgType", device);
+}
+function effectiveBgType(ctx, device) {
+  var own = bgTypeRaw(ctx, device);
+  if (own !== "") return own;
+  var desktop = bgTypeRaw(ctx, "desktop");
+  if (device !== "desktop" && desktop !== "") return desktop;
+  var nonEmpty = ["desktop", "tablet", "mobile"].map(function(d) {
+    return bgTypeRaw(ctx, d);
+  }).filter(function(v) {
+    return v !== "";
+  });
+  if (nonEmpty.length === 1) return nonEmpty[0];
+  if (readResponsiveList(ctx, "props.visual.bgSlides", device).length) return "slides";
+  if (readResponsive(ctx, "props.visual.bgGradient", device)) return "gradient";
+  if (readResponsive(ctx, "props.visual.bgImage", device)) return "image";
+  if (readResponsive(ctx, "props.visual.pattern", device)) return "pattern";
+  if (readResponsive(ctx, "props.visual.bgVideo", device)) return "video";
+  return "";
+}
+var BG_SCHEMA_FIELDS = {
+  gradient: ["visual.bgGradientAnimated"],
+  pattern: ["visual.patternColor"],
+  image: ["visual.bgPosition", "visual.bgPositionXY", "visual.bgAttachment", "visual.bgRepeat", "visual.bgSize", "visual.bgSizeValue"],
+  slides: ["visual.bgSlideInterval"],
+  video: [],
+  none: []
+};
+var ALL_BG_SCHEMA_FIELDS = Object.keys(BG_SCHEMA_FIELDS).reduce(function(out, key) {
+  return out.concat(BG_SCHEMA_FIELDS[key]);
+}, []);
+function schemaFieldEl(panel, key) {
+  var slot = panel.querySelector('[data-wb-slot="' + key + '"]');
+  if (slot) return slot;
+  var input = panel.querySelector('[data-wb-path="' + key + '"]');
+  return input ? input.closest(".wb-field") : null;
+}
+function filterBackgroundSchemaFields(panel, type) {
+  var show = {};
+  (BG_SCHEMA_FIELDS[type] || []).forEach(function(key) {
+    show[key] = true;
+  });
+  ALL_BG_SCHEMA_FIELDS.forEach(function(key) {
+    var el = schemaFieldEl(panel, key);
+    if (el) el.hidden = !show[key];
+  });
+}
+function containerBackgroundPanel(ctx) {
+  var group = sectionFor(ctx, "background", "背景");
+  var panel = ctx.panel;
+  var device = currentDevice(ctx);
+  var type = effectiveBgType(ctx, device);
+  var holder = document.createElement("div");
+  into(ctx, holder, function() {
+    var choices = device === "desktop" ? [["", "无"], ["gradient", "渐变"], ["pattern", "图案"], ["image", "图片"], ["slides", "轮播"], ["video", "视频"]] : [["", "继承"], ["none", "无"], ["gradient", "渐变"], ["pattern", "图案"], ["image", "图片"], ["slides", "轮播"], ["video", "视频"]];
+    responsiveSegmentField(ctx, "背景类型", "props.visual.bgType", choices, function() {
+      if (ctx.self.syncInspector) ctx.self.syncInspector();
+    });
+    if (type === "gradient") {
+      rtextControl(ctx, "背景渐变", "props.visual.bgGradient", { key: "bgGradient", kind: "rtext" });
+    } else if (type === "pattern") {
+      responsiveSelectField(ctx, "图案背景", "props.visual.pattern", PATTERN_CHOICES);
+    } else if (type === "image") {
+      responsiveMediaField(ctx, "背景图片", "props.visual.bgImage");
+    } else if (type === "slides") {
+      responsiveMediaListField(ctx, "背景轮播图", "props.visual.bgSlides");
+    } else if (type === "video") {
+      rtextControl(ctx, "视频地址", "props.visual.bgVideo", { key: "bgVideo", kind: "rtext" }, "mp4/webm 直链");
+      responsiveMediaField(ctx, "视频封面", "props.visual.bgVideoPoster");
+    }
+  });
+  var summary = group.querySelector(":scope > summary");
+  var anchor = summary ? summary.nextSibling : group.firstChild;
+  while (holder.firstChild) group.insertBefore(holder.firstChild, anchor);
+  filterBackgroundSchemaFields(panel, type);
+}
 function containerLayout(ctx) {
   field(ctx, "语义标签", "props.tag", "segment", [["div", "容器"], ["section", "区块"], ["article", "文章"], ["header", "页头"], ["footer", "页脚"], ["main", "主体"]]);
   field(ctx, "排版方式", "props.layout.engine", "segment", [["flex", "Flex"], ["grid", "Grid"]], function(c, value) {
@@ -533,6 +643,7 @@ function flattenSoleSection(panel) {
 }
 function renderInspectorExtras(ctx) {
   if (ctx.self.tab === "style") {
+    if (ctx.node.type === "core.container") containerBackgroundPanel(ctx);
     if (ctx.node.type === "core.divider") into(ctx, sectionFor(ctx, "style", "基础"), dividerInsetStyle);
     if (ctx.node.type === "core.heading" || ctx.node.type === "core.text") {
       into(ctx, sectionFor(ctx, "style", "基础"), function() {
@@ -611,6 +722,7 @@ function renderInspectorExtras(ctx) {
   ctx.panel.appendChild(actions);
 }
 export {
+  containerBackgroundPanel,
   containerLayout,
   dividerInset,
   dividerInsetStyle,

@@ -2,6 +2,7 @@ package container
 
 import (
 	"html"
+	"strconv"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -20,7 +21,8 @@ type View struct {
 
 	ShapeBottom string
 
-	BgSlides []string
+	BgLayers    []core.BgLayer
+	NeedsBgInit bool
 
 	DrawerTriggerID string
 	CloseLabel      string
@@ -46,10 +48,53 @@ func BuildView(p *Props) View {
 		attrs.WriteString(`"`)
 	}
 
-	v := View{Tag: p.Tag, Attrs: attrs.String(), BgSlides: p.Visual.BgSlides}
+	v := View{Tag: p.Tag}
+	cssImage := bgUsesCSSImage(p)
+	interval := strconv.Itoa(slideInterval(p.Visual.BgSlideInterval))
+	for _, d := range bgDevices {
+		// 平板/手机与桌面签名相同的素材由桌面图层承担，不重复渲染。
+		if d.Key != "desktop" && !bgDeviceHasLayer(p, d.Key) {
+			continue
+		}
+		switch bgTypeEffective(p, d.Key) {
+		case "image":
+			if cssImage {
+				continue
+			}
+			v.BgLayers = append(v.BgLayers, core.BgLayer{
+				Device: d.Key, Kind: "image", Image: respPick(p.Visual.BgImage, d.Key),
+			})
+		case "slides":
+			slides := respSlidesPick(p.Visual.BgSlides, d.Key)
+			if len(slides) == 0 {
+				continue
+			}
+			v.BgLayers = append(v.BgLayers, core.BgLayer{
+				Device: d.Key, Kind: "slides", Slides: slides, Interval: interval,
+			})
+			v.NeedsBgInit = true
+		case "video":
+			video := respPick(p.Visual.BgVideo, d.Key)
+			if video == "" {
+				continue
+			}
+			v.BgLayers = append(v.BgLayers, core.BgLayer{
+				Device: d.Key, Kind: "video", Video: video,
+				Poster: respPick(p.Visual.BgVideoPoster, d.Key),
+			})
+			v.NeedsBgInit = true
+		}
+	}
+	if v.NeedsBgInit {
+		attrs.WriteString(` data-bg-layers`)
+	}
+	v.Attrs = attrs.String()
 
 	if p.StyleEx.GroupParent {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-sky-group")
+	}
+	if v.NeedsBgInit {
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-bg-layers")
 	}
 	v.FeatureAttrs = append(v.FeatureAttrs, featureAttrKeys(p.StyleEx.Attributes)...)
 	if p.Position.Type == "drawer" {

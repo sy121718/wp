@@ -44,6 +44,7 @@ func TestSetupAttachesRecoverySecurityAndRateLimit(t *testing.T) {
 		"script-src 'self'",
 		"style-src 'self' 'unsafe-inline'",
 		"img-src 'self' data: blob:",
+		"media-src 'self' blob: https:",
 		"font-src 'self' data:",
 	} {
 		if !strings.Contains(contentSecurityPolicy, directive) {

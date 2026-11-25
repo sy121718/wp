@@ -111,6 +111,225 @@ type ResponsiveInt struct {
 	Mobile  int `json:"mobile,omitempty"`
 }
 
+// ResponsiveSlides 三端轮播图集。旧文档是裸数组（只有桌面一套），
+// 反序列化时归一到 Desktop；某端为空则按 respSlidesPick 继承。
+type ResponsiveSlides struct {
+	Desktop []string `json:"desktop,omitempty"`
+	Tablet  []string `json:"tablet,omitempty"`
+	Mobile  []string `json:"mobile,omitempty"`
+}
+
+func (r *ResponsiveSlides) UnmarshalJSON(data []byte) error {
+	raw := strings.TrimSpace(string(data))
+	if raw == "" || raw == "null" {
+		return nil
+	}
+	if raw[0] == '[' {
+		var list []string
+		if err := json.Unmarshal(data, &list); err != nil {
+			return err
+		}
+		r.Desktop = list
+		return nil
+	}
+	type plain ResponsiveSlides
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*r = ResponsiveSlides(p)
+	return nil
+}
+
+// bgTypes 是背景类型的合法集合。
+var bgTypes = map[string]bool{
+	"": true, "none": true, "gradient": true, "pattern": true, "image": true, "slides": true, "video": true,
+}
+
+// patternOptions 与编辑器里的图案选项保持一致（删掉带标签的展示名）。
+var patternOptions = map[string]bool{
+	"": true, "dots": true, "grid": true, "overlay": true,
+	"diagonal-stripes": true, "diagonal-lines": true,
+	"vertical-stripes": true, "horizontal-stripes": true,
+	"zigzag": true, "checkerboard": true, "triangles": true, "diamond": true,
+	"crosses": true, "plus": true, "squares": true, "circles": true,
+	"polka": true, "ripple": true, "bricks": true, "rain": true, "honeycomb": true,
+}
+
+// respPick 取某一端的有效值：本端 → 桌面 → 三端里恰好只有一个非空时取它。
+func respPick(r Responsive, device string) string {
+	var own string
+	switch device {
+	case "tablet":
+		own = r.Tablet
+	case "mobile":
+		own = r.Mobile
+	default:
+		own = r.Desktop
+	}
+	if own != "" {
+		return own
+	}
+	if r.Desktop != "" {
+		return r.Desktop
+	}
+	nonEmpty, only := 0, ""
+	for _, v := range []string{r.Desktop, r.Tablet, r.Mobile} {
+		if v != "" {
+			nonEmpty++
+			only = v
+		}
+	}
+	if nonEmpty == 1 {
+		return only
+	}
+	return ""
+}
+
+// respSlidesPick 与 respPick 相同，但作用于图集（按长度判断非空）。
+func respSlidesPick(r ResponsiveSlides, device string) []string {
+	var own []string
+	switch device {
+	case "tablet":
+		own = r.Tablet
+	case "mobile":
+		own = r.Mobile
+	default:
+		own = r.Desktop
+	}
+	if len(own) > 0 {
+		return own
+	}
+	if len(r.Desktop) > 0 {
+		return r.Desktop
+	}
+	nonEmpty, only := 0, []string(nil)
+	for _, v := range [][]string{r.Desktop, r.Tablet, r.Mobile} {
+		if len(v) > 0 {
+			nonEmpty++
+			only = v
+		}
+	}
+	if nonEmpty == 1 {
+		return only
+	}
+	return nil
+}
+
+// bgTypeOf 返回某端实际生效的背景类型：显式类型优先；否则按旧优先级推断。
+func bgTypeOf(p *Props, device string) string {
+	if t := respPick(p.Visual.BgType, device); t != "" {
+		return t
+	}
+	if len(respSlidesPick(p.Visual.BgSlides, device)) > 0 {
+		return "slides"
+	}
+	if respPick(p.Visual.BgGradient, device) != "" {
+		return "gradient"
+	}
+	if respPick(p.Visual.BgImage, device) != "" {
+		return "image"
+	}
+	if respPick(p.Visual.Pattern, device) != "" {
+		return "pattern"
+	}
+	return ""
+}
+
+// bgTypeEffective 在类型之外再核对该类型所需的资源；缺资源视为无。
+func bgTypeEffective(p *Props, device string) string {
+	switch t := bgTypeOf(p, device); t {
+	case "image":
+		if respPick(p.Visual.BgImage, device) == "" {
+			return ""
+		}
+		return t
+	case "slides":
+		if len(respSlidesPick(p.Visual.BgSlides, device)) == 0 {
+			return ""
+		}
+		return t
+	case "video":
+		if respPick(p.Visual.BgVideo, device) == "" {
+			return ""
+		}
+		return t
+	case "gradient":
+		if respPick(p.Visual.BgGradient, device) == "" {
+			return ""
+		}
+		return t
+	case "pattern":
+		if respPick(p.Visual.Pattern, device) == "" {
+			return ""
+		}
+		return t
+	}
+	return ""
+}
+
+// bgDevices 固定三端顺序，避免各处手写 desktop/tablet/mobile。
+var bgDevices = []struct {
+	Key    string
+	Suffix string
+}{
+	{"desktop", "Desktop"},
+	{"tablet", "Tablet"},
+	{"mobile", "Mobile"},
+}
+
+// bgUsesCSSImage 判断图片类型是否必须走 CSS 背景（平铺/固定附着/自定义尺寸）。
+func bgUsesCSSImage(p *Props) bool {
+	return p.Visual.BgRepeat != "" && p.Visual.BgRepeat != "default" ||
+		p.Visual.BgAttachment == "fixed" ||
+		p.Visual.BgSize == "custom"
+}
+
+// bgLayerSignature 返回某端背景图层的签名（图片/轮播/视频）；渐变/图案/无返回空。
+// 三端签名相同说明是继承同一套素材，只需渲染一层。
+func bgLayerSignature(p *Props, device string) string {
+	switch bgTypeEffective(p, device) {
+	case "image":
+		if bgUsesCSSImage(p) {
+			return ""
+		}
+		return "image|" + respPick(p.Visual.BgImage, device)
+	case "slides":
+		return "slides|" + strings.Join(respSlidesPick(p.Visual.BgSlides, device), "\x00")
+	case "video":
+		return "video|" + respPick(p.Visual.BgVideo, device) + "|" + respPick(p.Visual.BgVideoPoster, device)
+	}
+	return ""
+}
+
+// bgDeviceHasLayer 判断某端是否需要独立图层：有内容且与桌面签名不同（桌面本身有就渲染）。
+func bgDeviceHasLayer(p *Props, device string) bool {
+	sig := bgLayerSignature(p, device)
+	if sig == "" {
+		return false
+	}
+	if device == "desktop" {
+		return true
+	}
+	return sig != bgLayerSignature(p, "desktop")
+}
+
+// bgCSSSignature 是「不需要图层」的背景（渐变/图案/CSS 图片）的签名。
+// 平板/手机与桌面签名相同就不必重复输出声明，基础规则已经覆盖。
+func bgCSSSignature(p *Props, device string) string {
+	switch bgTypeEffective(p, device) {
+	case "gradient":
+		return "gradient|" + respPick(p.Visual.BgGradient, device)
+	case "pattern":
+		return "pattern|" + respPick(p.Visual.Pattern, device) + "|" + p.Visual.PatternColor
+	case "image":
+		if bgUsesCSSImage(p) {
+			return "cssimage|" + respPick(p.Visual.BgImage, device)
+		}
+	}
+	return ""
+}
+
 type Props struct {
 	Tag    string      `json:"tag"`
 	Layout LayoutProps `json:"layout"`
@@ -220,17 +439,23 @@ type BoxProps struct {
 }
 
 type VisualProps struct {
-	BgColor    string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=background,label=背景色"`
-	BgGradient string `json:"bgGradient,omitempty" ct:"safe,maxlen=200,sec=background,label=背景渐变"`
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=background,label=背景色"`
 
-	Pattern string `json:"pattern,omitempty" ct:"select,=无,dots=点阵,grid=网格,overlay=细网格,diagonal-stripes=斜纹,diagonal-lines=细斜线,vertical-stripes=竖纹,horizontal-stripes=横纹,zigzag=锯齿,checkerboard=棋盘,triangles=三角,diamond=菱形,crosses=十字,plus=加号,squares=方块,circles=大圆点,polka=交错波点,ripple=同心波纹,bricks=砖块,rain=雨丝,honeycomb=蜂窝,sec=background,label=图案背景"`
+	// 背景类型按设备配置：""/gradient/pattern/image/slides/video。
+	// 素材字段（渐变/图案/图片/轮播/视频）同样三端，未设的一端继承桌面。
+	// 这些字段由编辑器的背景面板手写渲染，不登记 ct，避免 schema 重复出控件。
+	BgType     Responsive       `json:"bgType,omitempty"`
+	BgGradient Responsive       `json:"bgGradient,omitempty"`
+	Pattern    Responsive       `json:"pattern,omitempty"`
+	BgImage    Responsive       `json:"bgImage,omitempty"`
+	BgSlides   ResponsiveSlides `json:"bgSlides,omitempty"`
+	BgVideo    Responsive       `json:"bgVideo,omitempty"`
+
+	BgVideoPoster Responsive `json:"bgVideoPoster,omitempty"`
 
 	PatternColor string `json:"patternColor,omitempty" ct:"color,maxlen=200,sec=background,label=图案颜色"`
 
-	BgGradientAnimated bool   `json:"bgGradientAnimated,omitempty" ct:"bool,sec=background,label=渐变流动"`
-	BgImage            string `json:"bgImage,omitempty" ct:"media,sec=background,label=背景图片"`
-
-	BgSlides []string `json:"bgSlides,omitempty" ct:"mediaList,sec=background,label=背景轮播图"`
+	BgGradientAnimated bool `json:"bgGradientAnimated,omitempty" ct:"bool,sec=background,label=渐变流动"`
 
 	BgSlideInterval string `json:"bgSlideInterval,omitempty" ct:"number,min=1,max=60,sec=background,label=轮播间隔(s)"`
 
@@ -421,25 +646,34 @@ func cssVarsHead(p *Props) map[string]string {
 		"center":           core.BoolVar(p.Box.Center && p.Box.MaxWidth.Desktop != ""),
 		"overflow":         p.Box.Overflow,
 
-		"bgColor":          p.Visual.BgColor,
-		"hasGradient":      "",
-		"bgGradient":       p.Visual.BgGradient,
-		"gradientAnimated": "",
-		"bgFlow":           "",
-		"hasImage":         "",
-		"bgImage":          p.Visual.BgImage,
-		"bgPosition":       "",
-		"bgAttachment":     "",
-		"bgRepeat":         "",
-		"bgSize":           "",
-		"hasPattern":       "",
-		"patternDecls":     "",
-		"hasSlides":        "",
-		"slideCount":       "",
-		"slideTotal":       "",
+		"bgColor": p.Visual.BgColor,
+		"bgFlow":  "",
 
-		"fadeHold":         "",
-		"fadeEnd":          "",
+		// 三端背景类型与素材（后缀 Desktop/Tablet/Mobile）。
+		"hasGradientDesktop": "", "hasGradientTablet": "", "hasGradientMobile": "",
+		"bgGradientDesktop": "", "bgGradientTablet": "", "bgGradientMobile": "",
+		"gradientAnimatedDesktop": "", "gradientAnimatedTablet": "", "gradientAnimatedMobile": "",
+		"hasPatternDesktop": "", "hasPatternTablet": "", "hasPatternMobile": "",
+		"patternDeclsDesktop": "", "patternDeclsTablet": "", "patternDeclsMobile": "",
+		"hasCssImageDesktop": "", "hasCssImageTablet": "", "hasCssImageMobile": "",
+		"cssImageDesktop": "", "cssImageTablet": "", "cssImageMobile": "",
+		"hasSlidesDesktop": "", "hasSlidesTablet": "", "hasSlidesMobile": "",
+		"slideCountDesktop": "", "slideCountTablet": "", "slideCountMobile": "",
+		"slideTotalDesktop": "", "slideTotalTablet": "", "slideTotalMobile": "",
+		"fadeHoldDesktop": "", "fadeHoldTablet": "", "fadeHoldMobile": "",
+		"fadeEndDesktop": "", "fadeEndTablet": "", "fadeEndMobile": "",
+		"clearBgImageDesktop": "", "clearBgImageTablet": "", "clearBgImageMobile": "",
+		"bgPosition":   "",
+		"bgAttachment": "",
+		"bgRepeat":     "",
+		"bgSize":       "",
+		"hasBgLayers":            "",
+		"hasAnySlides":           "",
+		"desktopDisplay":         "",
+		"desktopTabletDisplay":   "",
+		"desktopMobileDisplay":   "",
+		"tabletDisplay":          "",
+		"mobileDisplay":          "",
 		"hasBorder":        "",
 		"borderDecl":       "",
 		"hasCorners":       "",
@@ -468,34 +702,91 @@ func cssVarsHead(p *Props) map[string]string {
 		setResp(vars, "gridRowGap", g.RowGap)
 	}
 
-	hasGradient := p.Visual.BgGradient != ""
-	hasImage := !hasGradient && p.Visual.BgImage != ""
-	hasPattern := !hasGradient && p.Visual.BgImage == "" && p.Visual.Pattern != ""
-	vars["hasGradient"] = core.BoolVar(hasGradient)
-	vars["gradientAnimated"] = core.BoolVar(p.Visual.BgGradientAnimated)
-	if hasGradient && p.Visual.BgGradientAnimated {
-
-		vars["bgFlow"] = strings.Join(core.BackgroundFlowDecls(), "; ")
-	}
-	vars["hasImage"] = core.BoolVar(hasImage)
 	vars["bgPosition"] = bgPositionValue(p)
 	vars["bgAttachment"] = bgKeywordValue(p.Visual.BgAttachment)
 	vars["bgRepeat"] = bgKeywordValue(p.Visual.BgRepeat)
 	vars["bgSize"] = bgSizeValue(p)
-	vars["hasPattern"] = core.BoolVar(hasPattern)
-	if hasPattern {
-		vars["patternDecls"] = strings.Join(core.BackgroundPatternDecls(p.Visual.Pattern, p.Visual.PatternColor), "; ")
+	cssImage := bgUsesCSSImage(p)
+	hasBgLayers := false
+	hasAnySlides := false
+	anyAnimated := false
+	desktopCSS := bgCSSSignature(p, "desktop")
+	for _, d := range bgDevices {
+		typ := bgTypeEffective(p, d.Key)
+		// 与桌面同签名的 CSS 背景由基础规则承担，不再重复输出。
+		emitCSS := d.Key == "desktop" || bgCSSSignature(p, d.Key) != desktopCSS
+		switch typ {
+		case "gradient":
+			if emitCSS {
+				vars["hasGradient"+d.Suffix] = core.BoolVar(true)
+				vars["bgGradient"+d.Suffix] = respPick(p.Visual.BgGradient, d.Key)
+				if p.Visual.BgGradientAnimated {
+					vars["gradientAnimated"+d.Suffix] = core.BoolVar(true)
+					anyAnimated = true
+				}
+			}
+		case "pattern":
+			if emitCSS {
+				vars["hasPattern"+d.Suffix] = core.BoolVar(true)
+				vars["patternDecls"+d.Suffix] = strings.Join(
+					core.BackgroundPatternDecls(respPick(p.Visual.Pattern, d.Key), p.Visual.PatternColor), "; ")
+			}
+		case "image":
+			if cssImage {
+				if emitCSS {
+					vars["hasCssImage"+d.Suffix] = core.BoolVar(true)
+					vars["cssImage"+d.Suffix] = respPick(p.Visual.BgImage, d.Key)
+				}
+			} else if bgDeviceHasLayer(p, d.Key) {
+				hasBgLayers = true
+			}
+		case "slides":
+			slides := respSlidesPick(p.Visual.BgSlides, d.Key)
+			n := len(slides)
+			if n == 0 || !bgDeviceHasLayer(p, d.Key) {
+				break
+			}
+			interval := slideInterval(p.Visual.BgSlideInterval)
+			seg := 100 / n
+			vars["hasSlides"+d.Suffix] = core.BoolVar(true)
+			vars["slideCount"+d.Suffix] = strconv.Itoa(n)
+			vars["slideTotal"+d.Suffix] = fmt.Sprintf("%ds", n*interval)
+			vars["fadeHold"+d.Suffix] = strconv.Itoa(seg - 4)
+			vars["fadeEnd"+d.Suffix] = strconv.Itoa(seg)
+			hasBgLayers = true
+			hasAnySlides = true
+		case "video":
+			if bgDeviceHasLayer(p, d.Key) {
+				hasBgLayers = true
+			}
+		}
+		// 桌面输出 CSS 背景、而当前端没有自己的 CSS 背景时，显式清掉继承。
+		if d.Key != "desktop" && desktopCSS != "" && bgCSSSignature(p, d.Key) == "" {
+			vars["clearBgImage"+d.Suffix] = core.BoolVar(true)
+		}
 	}
+	if anyAnimated {
+		vars["bgFlow"] = strings.Join(core.BackgroundFlowDecls(), "; ")
+	}
+	vars["hasBgLayers"] = core.BoolVar(hasBgLayers)
+	vars["hasAnySlides"] = core.BoolVar(hasAnySlides)
 
-	if n := len(p.Visual.BgSlides); n > 0 {
-		interval := slideInterval(p.Visual.BgSlideInterval)
-		seg := 100 / n
-		vars["hasSlides"] = core.BoolVar(true)
-		vars["slideCount"] = strconv.Itoa(n)
-		vars["slideTotal"] = fmt.Sprintf("%ds", n*interval)
-		vars["fadeHold"] = strconv.Itoa(seg - 4)
-		vars["fadeEnd"] = strconv.Itoa(seg)
+	// 图层显隐按「该断点实际该显示哪一层」直接算，避免继承规则在 CSS 里绕圈。
+	// 桌面层在平板/手机继续显示，当且仅当该端的有效签名与桌面相同。
+	desktopSig := bgLayerSignature(p, "desktop")
+	tabletSig := bgLayerSignature(p, "tablet")
+	mobileSig := bgLayerSignature(p, "mobile")
+	display := func(b bool) string {
+		if b {
+			return "block"
+		}
+		return "none"
 	}
+	vars["desktopDisplay"] = display(desktopSig != "")
+	vars["desktopTabletDisplay"] = display(tabletSig != "" && tabletSig == desktopSig)
+	vars["desktopMobileDisplay"] = display(mobileSig != "" && mobileSig == desktopSig)
+	vars["tabletDisplay"] = display(tabletSig != "" && tabletSig != desktopSig)
+	vars["mobileDisplay"] = display(mobileSig != "" && mobileSig != desktopSig)
 
 	if p.Visual.BorderWidth != "" || p.Visual.BorderStyle != "" || p.Visual.BorderColor != "" {
 		// 未显式指定宽度时跟随站点「边框宽」设置：这是容器的默认边，
@@ -569,17 +860,33 @@ func cssVarsHead(p *Props) map[string]string {
 }
 
 func cssLists(p *Props) map[string][]map[string]string {
-	items := make([]map[string]string, 0, len(p.Visual.BgSlides))
-	if n := len(p.Visual.BgSlides); n > 0 {
-		interval := slideInterval(p.Visual.BgSlideInterval)
-		for i := range p.Visual.BgSlides {
+	interval := slideInterval(p.Visual.BgSlideInterval)
+	build := func(slides []string) []map[string]string {
+		items := make([]map[string]string, 0, len(slides))
+		for i := range slides {
 			items = append(items, map[string]string{
 				"index": strconv.Itoa(i + 1),
 				"delay": strconv.Itoa(i * interval),
 			})
 		}
+		return items
 	}
-	return map[string][]map[string]string{"slides": items}
+	// 只有需要独立图层的端才生成列表；继承桌面的端复用桌面图层与关键帧。
+	desktop, tablet, mobile := []string(nil), []string(nil), []string(nil)
+	if bgDeviceHasLayer(p, "desktop") && bgTypeEffective(p, "desktop") == "slides" {
+		desktop = respSlidesPick(p.Visual.BgSlides, "desktop")
+	}
+	if bgDeviceHasLayer(p, "tablet") && bgTypeEffective(p, "tablet") == "slides" {
+		tablet = respSlidesPick(p.Visual.BgSlides, "tablet")
+	}
+	if bgDeviceHasLayer(p, "mobile") && bgTypeEffective(p, "mobile") == "slides" {
+		mobile = respSlidesPick(p.Visual.BgSlides, "mobile")
+	}
+	return map[string][]map[string]string{
+		"slidesDesktop": build(desktop),
+		"slidesTablet":  build(tablet),
+		"slidesMobile":  build(mobile),
+	}
 }
 
 func cssVarsTail(p *Props) map[string]string {
@@ -837,8 +1144,7 @@ func validateProps(p *Props) (err error) {
 
 	for _, item := range []struct{ name, v string }{
 		{"背景颜色", p.Visual.BgColor},
-		{"背景渐变", p.Visual.BgGradient},
-		{"背景图", p.Visual.BgImage},
+		{"图案颜色", p.Visual.PatternColor},
 		{"背景自定义定位", p.Visual.BgPositionXY},
 		{"阴影 X", p.Visual.ShadowX},
 		{"阴影 Y", p.Visual.ShadowY},
@@ -855,6 +1161,33 @@ func validateProps(p *Props) (err error) {
 		}
 	}
 
+	// 背景按设备逐端校验：类型、素材、视频与轮播图。
+	for _, d := range bgDevices {
+		if typ := respPick(p.Visual.BgType, d.Key); !bgTypes[typ] {
+			return fmt.Errorf("%s 端无效的背景类型: %q", d.Key, typ)
+		}
+		if g := respPick(p.Visual.BgGradient, d.Key); g != "" && !IsSafeCSSValue(g) {
+			return fmt.Errorf("无效的%s端背景渐变: %q", d.Key, g)
+		}
+		if img := respPick(p.Visual.BgImage, d.Key); img != "" && !IsSafeCSSValue(img) {
+			return fmt.Errorf("无效的%s端背景图: %q", d.Key, img)
+		}
+		if pat := respPick(p.Visual.Pattern, d.Key); pat != "" && !patternOptions[pat] {
+			return fmt.Errorf("无效的%s端图案背景: %q", d.Key, pat)
+		}
+		if v := respPick(p.Visual.BgVideo, d.Key); v != "" && !core.IsSafeURL(v) {
+			return fmt.Errorf("无效的%s端背景视频地址: %q", d.Key, v)
+		}
+		if v := respPick(p.Visual.BgVideoPoster, d.Key); v != "" && !core.IsSafeURL(v) {
+			return fmt.Errorf("无效的%s端视频封面地址: %q", d.Key, v)
+		}
+		for _, u := range respSlidesPick(p.Visual.BgSlides, d.Key) {
+			if u != "" && !core.IsSafeURL(u) {
+				return fmt.Errorf("无效的%s端轮播图地址: %q", d.Key, u)
+			}
+		}
+	}
+
 	if p.Visual.BorderStyle != "" && !allowedBorderStyle[p.Visual.BorderStyle] {
 		return fmt.Errorf("无效的边框线型: %q", p.Visual.BorderStyle)
 	}
@@ -862,10 +1195,6 @@ func validateProps(p *Props) (err error) {
 		if _, ok := shadowLevels[p.Visual.Shadow]; !ok {
 			return fmt.Errorf("无效的阴影级别: %q", p.Visual.Shadow)
 		}
-	}
-
-	if p.Visual.Pattern != "" && (p.Visual.BgGradient != "" || p.Visual.BgImage != "") {
-		return fmt.Errorf("图案背景与渐变/背景图互斥，请只选一种")
 	}
 	if err := core.ValidateInteraction(p.Interaction); err != nil {
 		return err
@@ -947,7 +1276,15 @@ func validateProps(p *Props) (err error) {
 func init() {
 	core.Register(Container{})
 	core.RegisterTemplate("container", containerTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initBgLayers"},
+		Feats:  []string{"data-bg-layers"},
+		Source: enhanceBgJS,
+	})
 }
 
 //go:embed container.jet
 var containerTemplate string
+
+//go:embed assets/enhance-bg.js
+var enhanceBgJS string

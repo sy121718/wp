@@ -7,6 +7,7 @@ import { get, commit } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
 import type { Device } from '../../instance.js';
+import { normalizeAssetURL } from '../../core.js';
 
 /** 当前编辑设备（顶栏设备与检查器共用同一个状态）。 */
 export function currentDevice(ctx: ControlContext): Device {
@@ -353,7 +354,9 @@ export function responsiveNumberField(
 }
 
 /** 三端分段控件：非桌面端额外提供「继承」（空值）。 */
-export function responsiveSegmentField(ctx: ControlContext, label: string, path: string, choices: Array<[string, string]>): void {
+export function responsiveSegmentField(
+    ctx: ControlContext, label: string, path: string, choices: Array<[string, string]>, after?: () => void,
+): void {
     var device = currentDevice(ctx);
     var wrap = document.createElement('div');
     wrap.className = 'wb-field wb-field-seg';
@@ -378,10 +381,162 @@ export function responsiveSegmentField(ctx: ControlContext, label: string, path:
         b.addEventListener('click', function () {
             writeResponsive(ctx, path, device, ch[0]);
             buttons.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+            if (after) after();
         });
         buttons.push(b);
         seg.appendChild(b);
     });
     wrap.appendChild(seg);
+    ctx.panel.appendChild(wrap);
+}
+
+/** 三端下拉：按当前设备读写对象形状。 */
+export function responsiveSelectField(
+    ctx: ControlContext, label: string, path: string, options: Array<[string, string]>,
+): void {
+    var device = currentDevice(ctx);
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field';
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+    wrap.appendChild(window.WBUI.select.create(options, readResponsive(ctx, path, device), {
+        key: path, label: label,
+        onChange: function (v) { writeResponsive(ctx, path, device, v); },
+    }).root);
+    ctx.panel.appendChild(wrap);
+}
+
+/** 三端媒体：按当前设备读写单张图片。 */
+export function responsiveMediaField(ctx: ControlContext, label: string, path: string): void {
+    var device = currentDevice(ctx);
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field wb-field-media';
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+
+    var current = readResponsive(ctx, path, device);
+    var header = document.createElement('div');
+    header.className = 'wb-media-header';
+    var box = document.createElement('button');
+    box.type = 'button'; box.className = 'wb-media-field';
+    box.setAttribute('aria-label', '从媒体库选择：' + label);
+    var img = document.createElement('img'); img.alt = '';
+    box.appendChild(img);
+    var info = document.createElement('div'); info.className = 'wb-media-info';
+    var name = document.createElement('span'); name.className = 'wb-media-name';
+    var row = document.createElement('div'); row.className = 'wb-media-row';
+    var pick = document.createElement('button');
+    pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm'; pick.textContent = '媒体库';
+    var clear = document.createElement('button');
+    clear.type = 'button'; clear.className = 'wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent = '清除';
+    row.appendChild(pick); row.appendChild(clear);
+    info.appendChild(name); info.appendChild(row);
+    header.appendChild(box); header.appendChild(info);
+    wrap.appendChild(header);
+    var ext = document.createElement('input');
+    ext.type = 'url'; ext.placeholder = '完整媒体地址（https://…）';
+    ext.setAttribute('aria-label', label + '完整地址');
+    ext.value = current;
+    wrap.appendChild(ext);
+
+    function preview(url: string): void {
+        var src = normalizeAssetURL(url) || url;
+        if (src) {
+            img.src = src; img.classList.remove('is-empty'); box.classList.add('has-image');
+        } else {
+            img.removeAttribute('src'); img.classList.add('is-empty'); box.classList.remove('has-image');
+        }
+        var filename = '';
+        try { filename = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
+        name.textContent = filename || '尚未选择媒体'; name.title = url || '';
+        clear.disabled = !url;
+    }
+    function apply(url: string): void {
+        writeResponsive(ctx, path, device, url);
+        ext.value = url; preview(url);
+    }
+    function choose(): void {
+        ctx.self.openMediaPicker!(function (url) { apply(url); });
+    }
+    box.addEventListener('click', choose);
+    pick.addEventListener('click', choose);
+    clear.addEventListener('click', function () { apply(''); });
+    ext.addEventListener('change', function () { apply(ext.value.trim()); });
+    preview(current);
+    ctx.panel.appendChild(wrap);
+}
+
+/** 读当前设备的图集列表（兼容旧的裸数组：视为桌面）。 */
+export function readResponsiveList(ctx: ControlContext, path: string, device: Device): string[] {
+    var cur = get(ctx, path);
+    if (Array.isArray(cur)) return device === 'desktop' ? (cur as string[]) : [];
+    if (cur && typeof cur === 'object') {
+        var v = (cur as Record<string, unknown>)[device];
+        return Array.isArray(v) ? (v as string[]) : [];
+    }
+    return [];
+}
+
+/** 写当前设备的图集列表：空列表删键；旧裸数组迁移成对象。 */
+export function writeResponsiveList(ctx: ControlContext, path: string, device: Device, list: string[]): void {
+    var cur = get(ctx, path);
+    var obj: Record<string, unknown> = {};
+    if (Array.isArray(cur)) {
+        if ((cur as string[]).length) obj.desktop = cur;
+    } else if (cur && typeof cur === 'object') {
+        (['desktop', 'tablet', 'mobile'] as Device[]).forEach(function (d) {
+            var v = (cur as Record<string, unknown>)[d];
+            if (Array.isArray(v) && (v as string[]).length) obj[d] = v;
+        });
+    }
+    if (list.length) obj[device] = list;
+    else delete obj[device];
+    commit(ctx, path, obj);
+}
+
+/** 三端图集：当前设备的图片列表，添加/移除只改当前设备。 */
+export function responsiveMediaListField(ctx: ControlContext, label: string, path: string): void {
+    var device = currentDevice(ctx);
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field';
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d) { return readResponsiveList(ctx, path, d).length > 0; },
+        onReset: function () { writeResponsiveList(ctx, path, device, []); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+
+    var list = readResponsiveList(ctx, path, device);
+    var box = document.createElement('div');
+    box.className = 'wb-medialist';
+    list.forEach(function (url, idx) {
+        var row = document.createElement('div'); row.className = 'wb-medialist-row';
+        var thumb = document.createElement('img');
+        thumb.className = 'wb-medialist-thumb'; thumb.alt = '';
+        thumb.src = normalizeAssetURL(url) || url;
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = '移除';
+        del.addEventListener('click', function () {
+            var next = readResponsiveList(ctx, path, device).slice();
+            next.splice(idx, 1);
+            writeResponsiveList(ctx, path, device, next);
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        });
+        row.appendChild(thumb); row.appendChild(del); box.appendChild(row);
+    });
+    var add = document.createElement('button');
+    add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = '+ 添加图片';
+    add.addEventListener('click', function () {
+        ctx.self.openMediaPicker!(function (url) {
+            var next = readResponsiveList(ctx, path, device).slice();
+            next.push(url);
+            writeResponsiveList(ctx, path, device, next);
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        });
+    });
+    box.appendChild(add);
+    wrap.appendChild(box);
     ctx.panel.appendChild(wrap);
 }

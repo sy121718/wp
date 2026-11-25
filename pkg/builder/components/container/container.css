@@ -8,53 +8,121 @@
    处切开：前半段应用完、交互管线落桶之后，再应用后半段，产物字节与迁移前一致。
    两段各自做变量双向校验（提供的变量必须被本段消费）。 */
 
-/* ===== 背景轮播：按张数生成的关键帧 ===== */
+/* ===== 背景图层：每端一层，媒体查询只显示当前端 ===== */
 
-/* 帧名与帧内百分比都由张数算出；slides 为空时 @each 不展开，
-   不会留下一条谁都不引用的关键帧。 */
-@each slide in slides
-@keyframes sky-bg-fade-{{slideCount}} {
-  0% { opacity: 0 }
-  4% { opacity: 1 }
-  {{fadeHold}}% { opacity: 1 }
-  {{fadeEnd}}% { opacity: 0 }
-  100% { opacity: 0 }
-}
-@endfor
-
-/* ===== 背景轮播：骨架规则 ===== */
-
-@if hasSlides
-/* 背景层：铺满并压在内容之下。 */
-& .sky-bg-slides {
+@if hasBgLayers
+/* 图层铺满并压在内容之下；内容层抬到背景之上。 */
+& .sky-bg-layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  display: none;
 }
 
-/* 内容层抬到背景之上（背景层是唯一直接子元素例外）。 */
-& > :not(.sky-bg-slides) {
+& > :not(.sky-bg-layer) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
-/* 每张幻灯片交叉淡入：总时长 = 张数 x 间隔。 */
-& .sky-bg-slide {
+& .sky-bg-layer img, & .sky-bg-layer video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* 图层钩子：图片/轮播/视频层本身不额外定位，只用于裁剪与封面拉伸。 */
+& .sky-bg-media, & .sky-bg-video, & .sky-bg-slides { overflow: hidden; }
+/* 视频与封面必须重叠：封面在下、视频在上，播放后自然盖住封面。 */
+& .sky-bg-video img, & .sky-bg-video video { position: absolute; inset: 0; }
+& .sky-bg-video-poster { object-fit: cover; }
+
+/* 每个断点直接声明该显示哪一层：继承桌面的端继续显示桌面层，显式无/不同则隐藏。 */
+& .sky-bg-layer-desktop { display: {{desktopDisplay}}; }
+@media (max-width: 1024px) {
+  & .sky-bg-layer-desktop { display: {{desktopTabletDisplay}}; }
+  & .sky-bg-layer-tablet { display: {{tabletDisplay}}; }
+}
+@media (max-width: 767px) {
+  & .sky-bg-layer-desktop { display: {{desktopMobileDisplay}}; }
+  & .sky-bg-layer-tablet { display: none; }
+  & .sky-bg-layer-mobile { display: {{mobileDisplay}}; }
+}
+@endif
+
+/* 每张幻灯片交叉淡入：总时长 = 张数 x 间隔；图集按端独立。 */
+@if hasAnySlides
+& .sky-bg-layer .sky-bg-slide {
   position: absolute;
   inset: 0;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   opacity: 0;
-  animation: sky-bg-fade-{{slideCount}} {{slideTotal}} ease-in-out infinite;
 }
 @endif
 
+@if hasSlidesDesktop
+& .sky-bg-layer-desktop .sky-bg-slide {
+  animation: sky-bg-fade-d-{{slideCountDesktop}} {{slideTotalDesktop}} ease-in-out infinite;
+}
+@endif
+@if hasSlidesTablet
+& .sky-bg-layer-tablet .sky-bg-slide {
+  animation: sky-bg-fade-t-{{slideCountTablet}} {{slideTotalTablet}} ease-in-out infinite;
+}
+@endif
+@if hasSlidesMobile
+& .sky-bg-layer-mobile .sky-bg-slide {
+  animation: sky-bg-fade-m-{{slideCountMobile}} {{slideTotalMobile}} ease-in-out infinite;
+}
+@endif
+
+/* 帧名与帧内百分比都由张数算出；列表为空时 @each 不展开。 */
+@each slide in slidesDesktop
+@keyframes sky-bg-fade-d-{{slideCountDesktop}} {
+  0% { opacity: 0 }
+  4% { opacity: 1 }
+  {{fadeHoldDesktop}}% { opacity: 1 }
+  {{fadeEndDesktop}}% { opacity: 0 }
+  100% { opacity: 0 }
+}
+@endfor
+@each slide in slidesTablet
+@keyframes sky-bg-fade-t-{{slideCountTablet}} {
+  0% { opacity: 0 }
+  4% { opacity: 1 }
+  {{fadeHoldTablet}}% { opacity: 1 }
+  {{fadeEndTablet}}% { opacity: 0 }
+  100% { opacity: 0 }
+}
+@endfor
+@each slide in slidesMobile
+@keyframes sky-bg-fade-m-{{slideCountMobile}} {
+  0% { opacity: 0 }
+  4% { opacity: 1 }
+  {{fadeHoldMobile}}% { opacity: 1 }
+  {{fadeEndMobile}}% { opacity: 0 }
+  100% { opacity: 0 }
+}
+@endfor
+
 /* 逐张错开的延迟（条数随张数变化，值变量表达不了）。 */
-@each slide in slides
-& .sky-bg-slide:nth-child({{slide.index}}) {
+@each slide in slidesDesktop
+& .sky-bg-layer-desktop .sky-bg-slide:nth-child({{slide.index}}) {
+  animation-delay: {{slide.delay}}s;
+}
+@endfor
+@each slide in slidesTablet
+& .sky-bg-layer-tablet .sky-bg-slide:nth-child({{slide.index}}) {
+  animation-delay: {{slide.delay}}s;
+}
+@endfor
+@each slide in slidesMobile
+& .sky-bg-layer-mobile .sky-bg-slide:nth-child({{slide.index}}) {
   animation-delay: {{slide.delay}}s;
 }
 @endfor
@@ -109,28 +177,31 @@
   box-sizing: border-box;
   @endif
 
-  /* 视觉装饰：渐变 > 背景图 > 图案（互斥，同写 background-image）。 */
+  /* 视觉装饰：按当前端的背景类型输出；图类型走图层时清掉 background-image。 */
   background-color: {{bgColor}};
-  @if hasGradient
-  background-image: {{bgGradient}};
-  @if gradientAnimated
+  @if hasGradientDesktop
+  background-image: {{bgGradientDesktop}};
+  @if gradientAnimatedDesktop
   {{bgFlow}};
   /* 渐变流动用到内建关键帧 sky-bg-flow（词汇表白名单留在 Go）。 */
   @need-keyframes sky-bg-flow;
   @endif
   @endif
-  @if hasImage
-  background-image: url({{bgImage}});
+  @if hasCssImageDesktop
+  background-image: url({{cssImageDesktop}});
   background-position: {{bgPosition}};
   background-attachment: {{bgAttachment}};
   background-repeat: {{bgRepeat}};
   background-size: {{bgSize}};
   @endif
-  @if hasPattern
-  {{patternDecls}};
+  @if hasPatternDesktop
+  {{patternDeclsDesktop}};
   @endif
-  /* 背景轮播要求自身成为定位上下文并裁剪溢出的背景层。 */
-  @if hasSlides
+  @if clearBgImageDesktop
+  background-image: none;
+  @endif
+  /* 背景图层要求自身成为定位上下文并裁剪溢出的背景层。 */
+  @if hasBgLayers
   position: relative;
   overflow: hidden;
   @endif
@@ -179,6 +250,26 @@
     @if hasWidthTablet
     width: {{widthTablet}};
     @endif
+    @if hasGradientTablet
+    background-image: {{bgGradientTablet}};
+    @if gradientAnimatedTablet
+    {{bgFlow}};
+    @need-keyframes sky-bg-flow;
+    @endif
+    @endif
+    @if hasCssImageTablet
+    background-image: url({{cssImageTablet}});
+    background-position: {{bgPosition}};
+    background-attachment: {{bgAttachment}};
+    background-repeat: {{bgRepeat}};
+    background-size: {{bgSize}};
+    @endif
+    @if hasPatternTablet
+    {{patternDeclsTablet}};
+    @endif
+    @if clearBgImageTablet
+    background-image: none;
+    @endif
   }
 }
 
@@ -205,6 +296,26 @@
     max-width: {{maxWidthMobile}};
     @if hasWidthMobile
     width: {{widthMobile}};
+    @endif
+    @if hasGradientMobile
+    background-image: {{bgGradientMobile}};
+    @if gradientAnimatedMobile
+    {{bgFlow}};
+    @need-keyframes sky-bg-flow;
+    @endif
+    @endif
+    @if hasCssImageMobile
+    background-image: url({{cssImageMobile}});
+    background-position: {{bgPosition}};
+    background-attachment: {{bgAttachment}};
+    background-repeat: {{bgRepeat}};
+    background-size: {{bgSize}};
+    @endif
+    @if hasPatternMobile
+    {{patternDeclsMobile}};
+    @endif
+    @if clearBgImageMobile
+    background-image: none;
     @endif
   }
 }
@@ -354,12 +465,13 @@
   inset: 0;
   pointer-events: none;
   background: {{overlay}};
-  z-index: 0;
+  z-index: 1;
 }
 
-& > * {
+/* 内容层在覆盖层与背景图层之上；背景图层保持自己的 z-index 0。 */
+& > :not(.sky-bg-layer) {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 @endif
 

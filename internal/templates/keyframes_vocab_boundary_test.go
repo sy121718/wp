@@ -15,9 +15,11 @@ var (
 )
 
 var templateKeyframeNames = map[string]string{
-	"{{card.kf}}":                "sky-cs-<id>-<n>（cardstack.go keyframesName）",
-	"sky-marquee-{{id}}":         "sky-marquee-<id>（marquee 每实例一份）",
-	"sky-bg-fade-{{slideCount}}": "sky-bg-fade-<n>（container 每张数一份）",
+	"{{card.kf}}":                         "sky-cs-<id>-<n>（cardstack.go keyframesName）",
+	"sky-marquee-{{id}}":                  "sky-marquee-<id>（marquee 每实例一份）",
+	"sky-bg-fade-d-{{slideCountDesktop}}": "sky-bg-fade-d-<n>（container 桌面图集）",
+	"sky-bg-fade-t-{{slideCountTablet}}":  "sky-bg-fade-t-<n>（container 平板图集）",
+	"sky-bg-fade-m-{{slideCountMobile}}":  "sky-bg-fade-m-<n>（container 手机图集）",
 }
 
 var runtimeKeyframePrefixes = []string{"sky-cs-", "sky-marquee-", "sky-bg-fade-"}

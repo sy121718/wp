@@ -19,6 +19,7 @@ var securityHeaders = secure.New(secure.Options{
 		"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
 		"style-src 'self' 'unsafe-inline'; " +
 		"img-src 'self' data: blob: https:; " +
+		"media-src 'self' blob: https:; " +
 		"font-src 'self' data:; " +
 		"object-src 'none'; " +
 		"frame-ancestors 'self'; " +

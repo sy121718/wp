@@ -22,15 +22,15 @@ func TestContainerCSSEmptyPropsProduceNothing(t *testing.T) {
 
 func TestContainerCSSSlidesKeyframesFollowCount(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Visual.BgSlides = []string{"a.png", "b.png", "c.png"}
+	p.Visual.BgSlides = ResponsiveSlides{Desktop: []string{"a.png", "b.png", "c.png"}}
 	out := containerCSSFor(p)
 
 	for _, want := range []string{
-		"@keyframes sky-bg-fade-3 {",
+		"@keyframes sky-bg-fade-d-3 {",
 		"  29% { opacity: 1 }",
 		"  33% { opacity: 0 }",
-		"animation: sky-bg-fade-3 18s ease-in-out infinite;",
-		".sky-c-t .sky-bg-slide:nth-child(3) {\n  animation-delay: 12s;\n}",
+		"animation: sky-bg-fade-d-3 18s ease-in-out infinite;",
+		".sky-c-t .sky-bg-layer-desktop .sky-bg-slide:nth-child(3) {\n  animation-delay: 12s;\n}",
 
 		".sky-c-t {\n  position: relative;\n  overflow: hidden;\n}",
 	} {
@@ -52,9 +52,9 @@ func TestContainerCSSSlideIntervalFallback(t *testing.T) {
 		{"10s", "20s"}, {"10", "20s"},
 	} {
 		p := &Props{Tag: "div"}
-		p.Visual.BgSlides = []string{"a.png", "b.png"}
+		p.Visual.BgSlides = ResponsiveSlides{Desktop: []string{"a.png", "b.png"}}
 		p.Visual.BgSlideInterval = tc.raw
-		want := "animation: sky-bg-fade-2 " + tc.want + " ease-in-out infinite;"
+		want := "animation: sky-bg-fade-d-2 " + tc.want + " ease-in-out infinite;"
 		if out := containerCSSFor(p); !strings.Contains(out, want) {
 			t.Errorf("间隔 %q 应产出 %q:\n%s", tc.raw, want, out)
 		}
@@ -63,7 +63,7 @@ func TestContainerCSSSlideIntervalFallback(t *testing.T) {
 
 func TestContainerCSSGradientFlowNeedsKeyframe(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Visual.BgGradient = "linear-gradient(90deg, #111, #999)"
+	p.Visual.BgGradient = Responsive{Desktop: "linear-gradient(90deg, #111, #999)"}
 	p.Visual.BgGradientAnimated = true
 	out := containerCSSFor(p)
 	if !strings.Contains(out, "background-size: 200% 200%;") ||
@@ -82,9 +82,9 @@ func TestContainerCSSGradientFlowNeedsKeyframe(t *testing.T) {
 
 func TestContainerCSSBackgroundSourceExclusive(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Visual.Pattern = "dots"
-	p.Visual.BgImage = "https://cdn.example.com/a.png"
-	p.Visual.BgGradient = "linear-gradient(90deg, #111, #999)"
+	p.Visual.Pattern = Responsive{Desktop: "dots"}
+	p.Visual.BgImage = Responsive{Desktop: "https://cdn.example.com/a.png"}
+	p.Visual.BgGradient = Responsive{Desktop: "linear-gradient(90deg, #111, #999)"}
 	out := containerCSSFor(p)
 	if n := strings.Count(out, "background-image:"); n != 1 {
 		t.Errorf("background-image 只能有一条，got %d:\n%s", n, out)
@@ -97,7 +97,7 @@ func TestContainerCSSBackgroundSourceExclusive(t *testing.T) {
 	}
 
 	p = &Props{Tag: "div"}
-	p.Visual.BgImage = "https://cdn.example.com/a.png"
+	p.Visual.BgImage = Responsive{Desktop: "https://cdn.example.com/a.png"}
 	p.Visual.BgPosition = "custom"
 	p.Visual.BgSize = "custom"
 	out = containerCSSFor(p)
@@ -158,7 +158,7 @@ func TestContainerCSSScopePrefixOnce(t *testing.T) {
 	for _, want := range []string{
 		".sky-container-dialog[data-drawer-overlay]::backdrop {",
 		".sky-c-t::before {",
-		".sky-c-t > * {",
+		".sky-c-t > :not(.sky-bg-layer) {",
 		".sky-c-t .sky-shape svg {",
 	} {
 		if !strings.Contains(out, want) {
@@ -321,5 +321,91 @@ func TestContainerResponsiveLegacyShapes(t *testing.T) {
 	}
 	if err := validateProps(&p); err != nil {
 		t.Errorf("归一后应通过校验: %v", err)
+	}
+}
+
+func TestContainerResponsiveSlidesLegacyAndInherit(t *testing.T) {
+	var p Props
+	if err := json.Unmarshal([]byte(`{"tag":"div","visual":{"bgSlides":["a.png","b.png"]}}`), &p); err != nil {
+		t.Fatalf("旧数组反序列化失败: %v", err)
+	}
+	if len(p.Visual.BgSlides.Desktop) != 2 || len(p.Visual.BgSlides.Tablet) != 0 {
+		t.Fatalf("旧数组应归一到 desktop: %+v", p.Visual.BgSlides)
+	}
+	if got := respSlidesPick(p.Visual.BgSlides, "mobile"); len(got) != 2 {
+		t.Errorf("手机端应继承桌面图集，got %v", got)
+	}
+}
+
+func TestContainerBgTypeInheritance(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Visual.BgType = Responsive{Desktop: "image", Tablet: "slides"}
+	p.Visual.BgImage = Responsive{Desktop: "a.png"}
+	p.Visual.BgSlides = ResponsiveSlides{Desktop: []string{"s1.png"}}
+	if got := bgTypeEffective(p, "desktop"); got != "image" {
+		t.Errorf("桌面类型应为 image，got %q", got)
+	}
+	if got := bgTypeEffective(p, "tablet"); got != "slides" {
+		t.Errorf("平板类型应为 slides，got %q", got)
+	}
+	if got := bgTypeEffective(p, "mobile"); got != "image" {
+		t.Errorf("手机应继承桌面 image，got %q", got)
+	}
+
+	// 只有一端显式设置了类型与素材时，三端都用它。
+	p2 := &Props{Tag: "div"}
+	p2.Visual.BgType = Responsive{Tablet: "video"}
+	p2.Visual.BgVideo = Responsive{Tablet: "https://cdn.example.com/v.mp4"}
+	for _, d := range []string{"desktop", "tablet", "mobile"} {
+		if got := bgTypeEffective(p2, d); got != "video" {
+			t.Errorf("%s 端应使用唯一一套 video，got %q", d, got)
+		}
+	}
+}
+
+func TestContainerBgLayersPerDevice(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Visual.BgType = Responsive{Desktop: "image", Tablet: "slides", Mobile: "none"}
+	p.Visual.BgImage = Responsive{Desktop: "a.png"}
+	p.Visual.BgSlides = ResponsiveSlides{Desktop: []string{"s1.png", "s2.png"}}
+	v := BuildView(p)
+	kinds := map[string]string{}
+	for _, layer := range v.BgLayers {
+		kinds[layer.Device] = layer.Kind
+	}
+	if kinds["desktop"] != "image" || kinds["tablet"] != "slides" || kinds["mobile"] != "" {
+		t.Errorf("图层分配错误: %+v", kinds)
+	}
+	if !v.NeedsBgInit || !strings.Contains(v.Attrs, "data-bg-layers") {
+		t.Errorf("轮播图层应触发增强脚本: attrs=%q", v.Attrs)
+	}
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "@keyframes sky-bg-fade-t-2 {") {
+		t.Errorf("平板轮播应生成自己的关键帧:\n%s", out)
+	}
+	if strings.Contains(out, "sky-bg-fade-d-") {
+		t.Errorf("桌面是图片，不该生成桌面轮播关键帧:\n%s", out)
+	}
+}
+
+func TestContainerBgVideoLayer(t *testing.T) {
+	p := &Props{Tag: "div"}
+	p.Visual.BgType = Responsive{Desktop: "video"}
+	p.Visual.BgVideo = Responsive{Desktop: "https://cdn.example.com/v.mp4"}
+	p.Visual.BgVideoPoster = Responsive{Desktop: "https://cdn.example.com/p.jpg"}
+	v := BuildView(p)
+	if len(v.BgLayers) != 1 || v.BgLayers[0].Kind != "video" || v.BgLayers[0].Video == "" || v.BgLayers[0].Poster == "" {
+		t.Fatalf("视频图层缺失: %+v", v.BgLayers)
+	}
+	if !v.NeedsBgInit {
+		t.Errorf("视频图层应触发增强脚本")
+	}
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "display: block;") {
+		t.Errorf("视频图层显示规则缺失:\n%s", out)
+	}
+	// 手机没设类型，继承桌面视频：桌面层在手机端继续显示。
+	if !strings.Contains(out, "display: block;") || !strings.Contains(out, "display: none;") {
+		t.Errorf("图层显隐规则缺失:\n%s", out)
 	}
 }

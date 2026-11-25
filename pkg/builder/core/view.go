@@ -5,6 +5,22 @@ import "sync"
 // NodeView 是组件渲染后的中立视图，供模板组合使用。
 //
 // 它只承载展示事实，不引用工具私有类型；通用组件与业务扩展都返回它。
+// BgLayer 是容器的一层背景（图片/轮播/视频）。放 core 是为了让模板能直接
+// 读 NodeView 的扁平字段，不依赖具体组件的 View 类型。
+type BgLayer struct {
+	Device string
+	Kind   string
+
+	Image string
+
+	Slides []string
+
+	Video  string
+	Poster string
+
+	Interval string
+}
+
 type NodeView struct {
 	Type     string
 	Template string
@@ -24,7 +40,7 @@ type NodeView struct {
 	IconSuffix  string
 	ShapeTop    string
 	ShapeBottom string
-	BgSlides    []string
+	BgLayers    []BgLayer
 
 	SlotFrame *SlotFrame
 

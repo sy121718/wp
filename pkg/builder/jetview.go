@@ -59,8 +59,7 @@ func nodeViewFromCore(v *core.NodeView) *core.NodeView {
 		CustomID: v.CustomID, TopLevel: v.TopLevel, Props: v.Props, V: v.V,
 		Tag: v.Tag, Attrs: v.Attrs, Text: v.Text, IconPrefix: v.IconPrefix,
 		IconSuffix: v.IconSuffix, ShapeTop: v.ShapeTop, ShapeBottom: v.ShapeBottom,
-		BgSlides:        v.BgSlides,
-		PlaceholderText: v.PlaceholderText,
+		BgLayers: v.BgLayers, PlaceholderText: v.PlaceholderText,
 	}
 	for _, child := range v.Children {
 		out.Children = append(out.Children, nodeViewFromCore(child))
@@ -311,7 +310,7 @@ func containerViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*
 		Attrs:       view.Attrs,
 		ShapeTop:    view.ShapeTop,
 		ShapeBottom: view.ShapeBottom,
-		BgSlides:    view.BgSlides,
+		BgLayers:    view.BgLayers,
 		V:           view,
 	}, nil
 }

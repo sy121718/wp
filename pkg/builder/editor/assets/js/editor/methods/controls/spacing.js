@@ -501,7 +501,7 @@ function boxSpacingControl(ctx, label, path, ctl) {
   render();
   ctx.panel.appendChild(wrap);
 }
-function rtextControl(ctx, label, path, ctl) {
+function rtextControl(ctx, label, path, ctl, placeholder) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var device = currentDevice(ctx);
@@ -516,7 +516,7 @@ function rtextControl(ctx, label, path, ctl) {
   })));
   var input = document.createElement("input");
   input.type = "text";
-  input.placeholder = "CSS 值，如 10px 20px / auto";
+  input.placeholder = placeholder || "CSS 值，如 10px 20px / auto";
   input.value = readResponsive(ctx, path, device);
   input.addEventListener("change", function() {
     writeResponsive(ctx, path, device, input.value.trim());

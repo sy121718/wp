@@ -387,7 +387,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
 }
 
 // rtextControl 三端文本值（后端 Responsive{desktop,tablet,mobile}，如容器内距 "10px 20px"）。
-export function rtextControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
+export function rtextControl(ctx: ControlContext, label: string, path: string, ctl: Control, placeholder?: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var device = currentDevice(ctx);
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
@@ -395,7 +395,7 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
         onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
     })));
     var input = document.createElement('input'); input.type = 'text';
-    input.placeholder = 'CSS 值，如 10px 20px / auto';
+    input.placeholder = placeholder || 'CSS 值，如 10px 20px / auto';
     input.value = readResponsive(ctx, path, device);
     input.addEventListener('change', function () { writeResponsive(ctx, path, device, input.value.trim()); });
     wrap.appendChild(input);

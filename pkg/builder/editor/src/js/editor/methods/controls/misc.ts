@@ -5,10 +5,15 @@ import type { EditorHost } from '../../core.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.js';
 import type { Control } from '../../contracts.js';
+import type { Device } from '../../instance.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
-import { responsiveSizeControl, responsiveNumberField, responsiveSegmentField } from './responsive.js';
+import {
+    responsiveSizeControl, responsiveNumberField, responsiveSegmentField,
+    responsiveSelectField, responsiveMediaField, responsiveMediaListField,
+    readResponsive, readResponsiveList, currentDevice,
+} from './responsive.js';
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from './media.js';
 import { richTextField, typographyPanel, classesControl } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
@@ -290,6 +295,105 @@ function ensureLayoutDefaults(ctx: ControlContext, engine: string): void {
     if (!flex.gap) set(ctx, 'props.layout.flex.gap', { desktop: '16px' });
 }
 
+// 图案选项与 Go 侧 patternOptions 保持一致。
+var PATTERN_CHOICES: Array<[string, string]> = [
+    ['', '无'], ['dots', '点阵'], ['grid', '网格'], ['overlay', '细网格'],
+    ['diagonal-stripes', '斜纹'], ['diagonal-lines', '细斜线'],
+    ['vertical-stripes', '竖纹'], ['horizontal-stripes', '横纹'],
+    ['zigzag', '锯齿'], ['checkerboard', '棋盘'], ['triangles', '三角'],
+    ['diamond', '菱形'], ['crosses', '十字'], ['plus', '加号'],
+    ['squares', '方块'], ['circles', '大圆点'], ['polka', '交错波点'],
+    ['ripple', '同心波纹'], ['bricks', '砖块'], ['rain', '雨丝'], ['honeycomb', '蜂窝'],
+];
+
+/** 某端显式写的背景类型（空 = 继承/未设）。 */
+function bgTypeRaw(ctx: ControlContext, device: Device): string {
+    return readResponsive(ctx, 'props.visual.bgType', device);
+}
+
+/** 某端实际生效的背景类型：本端 → 桌面 → 仅一端有值 → 旧优先级推断。 */
+function effectiveBgType(ctx: ControlContext, device: Device): string {
+    var own = bgTypeRaw(ctx, device);
+    if (own !== '') return own;
+    var desktop = bgTypeRaw(ctx, 'desktop');
+    if (device !== 'desktop' && desktop !== '') return desktop;
+    var nonEmpty = (['desktop', 'tablet', 'mobile'] as Device[]).map(function (d) { return bgTypeRaw(ctx, d); })
+        .filter(function (v) { return v !== ''; });
+    if (nonEmpty.length === 1) return nonEmpty[0];
+    if (readResponsiveList(ctx, 'props.visual.bgSlides', device).length) return 'slides';
+    if (readResponsive(ctx, 'props.visual.bgGradient', device)) return 'gradient';
+    if (readResponsive(ctx, 'props.visual.bgImage', device)) return 'image';
+    if (readResponsive(ctx, 'props.visual.pattern', device)) return 'pattern';
+    if (readResponsive(ctx, 'props.visual.bgVideo', device)) return 'video';
+    return '';
+}
+
+// 背景类型决定哪些 schema 字段可见（素材字段已由手写面板承担）。
+var BG_SCHEMA_FIELDS: Record<string, string[]> = {
+    gradient: ['visual.bgGradientAnimated'],
+    pattern: ['visual.patternColor'],
+    image: ['visual.bgPosition', 'visual.bgPositionXY', 'visual.bgAttachment', 'visual.bgRepeat', 'visual.bgSize', 'visual.bgSizeValue'],
+    slides: ['visual.bgSlideInterval'],
+    video: [],
+    none: [],
+};
+var ALL_BG_SCHEMA_FIELDS = Object.keys(BG_SCHEMA_FIELDS).reduce(function (out: string[], key) {
+    return out.concat(BG_SCHEMA_FIELDS[key]);
+}, []);
+
+function schemaFieldEl(panel: Element, key: string): HTMLElement | null {
+    var slot = panel.querySelector<HTMLElement>('[data-wb-slot="' + key + '"]');
+    if (slot) return slot;
+    var input = panel.querySelector<HTMLElement>('[data-wb-path="' + key + '"]');
+    return input ? input.closest<HTMLElement>('.wb-field') : null;
+}
+
+function filterBackgroundSchemaFields(panel: Element, type: string): void {
+    var show: Record<string, boolean> = {};
+    (BG_SCHEMA_FIELDS[type] || []).forEach(function (key) { show[key] = true; });
+    ALL_BG_SCHEMA_FIELDS.forEach(function (key) {
+        var el = schemaFieldEl(panel, key);
+        if (el) el.hidden = !show[key];
+    });
+}
+
+/**
+ * containerBackgroundPanel 容器背景面板：类型按设备选择，只显示当前类型的素材控件；
+ * 类型相关的 schema 字段（图案颜色/图片定位等）按类型显隐。
+ */
+export function containerBackgroundPanel(ctx: ControlContext): void {
+    var group = sectionFor(ctx, 'background', '背景');
+    var panel = ctx.panel;
+    var device = currentDevice(ctx);
+    var type = effectiveBgType(ctx, device);
+    var holder = document.createElement('div');
+    into(ctx, holder, function () {
+        var choices: Array<[string, string]> = device === 'desktop'
+            ? [['', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']]
+            : [['', '继承'], ['none', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']];
+        responsiveSegmentField(ctx, '背景类型', 'props.visual.bgType', choices, function () {
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        });
+        if (type === 'gradient') {
+            rtextControl(ctx, '背景渐变', 'props.visual.bgGradient', { key: 'bgGradient', kind: 'rtext' });
+        } else if (type === 'pattern') {
+            responsiveSelectField(ctx, '图案背景', 'props.visual.pattern', PATTERN_CHOICES);
+        } else if (type === 'image') {
+            responsiveMediaField(ctx, '背景图片', 'props.visual.bgImage');
+        } else if (type === 'slides') {
+            responsiveMediaListField(ctx, '背景轮播图', 'props.visual.bgSlides');
+        } else if (type === 'video') {
+            rtextControl(ctx, '视频地址', 'props.visual.bgVideo', { key: 'bgVideo', kind: 'rtext' }, 'mp4/webm 直链');
+            responsiveMediaField(ctx, '视频封面', 'props.visual.bgVideoPoster');
+        }
+    });
+    // 插到背景分组顶部（summary 之后），现有字段保持在下。
+    var summary = group.querySelector(':scope > summary');
+    var anchor: Node | null = summary ? summary.nextSibling : group.firstChild;
+    while (holder.firstChild) group.insertBefore(holder.firstChild, anchor);
+    filterBackgroundSchemaFields(panel, type);
+}
+
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
     field(ctx, '语义标签', 'props.tag', 'segment', [['div', '容器'], ['section', '区块'], ['article', '文章'], ['header', '页头'], ['footer', '页脚'], ['main', '主体']]);
@@ -510,6 +614,7 @@ export function flattenSoleSection(panel: Element): void {
 
 export function renderInspectorExtras(ctx: ControlContext): void {
     if (ctx.self.tab === 'style') {
+        if (ctx.node.type === 'core.container') containerBackgroundPanel(ctx);
         if (ctx.node.type === 'core.divider') into(ctx, sectionFor(ctx, 'style', '基础'), dividerInsetStyle);
         if (ctx.node.type === 'core.heading' || ctx.node.type === 'core.text') {
             into(ctx, sectionFor(ctx, 'style', '基础'), function () { typographyPanel(ctx, 'props.typography'); });
