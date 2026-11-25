@@ -404,7 +404,6 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
 
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
-    field(ctx, '语义标签', 'props.tag', 'segment', [['div', '容器'], ['section', '区块'], ['article', '文章'], ['header', '页头'], ['footer', '页脚'], ['main', '主体']]);
     field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
         ensureLayoutDefaults(c, String(value || ''));
         c.self.syncInspector();

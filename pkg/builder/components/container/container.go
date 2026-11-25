@@ -331,7 +331,7 @@ func bgCSSSignature(p *Props, device string) string {
 }
 
 type Props struct {
-	Tag    string      `json:"tag"`
+	Tag string `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
 	Layout LayoutProps `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`

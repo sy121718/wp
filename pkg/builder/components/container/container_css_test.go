@@ -409,3 +409,34 @@ func TestContainerBgVideoLayer(t *testing.T) {
 		t.Errorf("图层显隐规则缺失:\n%s", out)
 	}
 }
+
+func TestContainerTagControlMatchesAllowedTags(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatalf("解析控件失败: %v", err)
+	}
+	var options []string
+	for _, c := range controls {
+		if c.Key != "tag" {
+			continue
+		}
+		for _, o := range c.Options {
+			options = append(options, o.Value)
+		}
+	}
+	if len(options) == 0 {
+		t.Fatal("语义标签下拉未登记选项")
+	}
+	got := map[string]bool{}
+	for _, v := range options {
+		got[v] = true
+	}
+	for tag := range allowedContainerTags {
+		if !got[tag] {
+			t.Errorf("语义标签下拉缺少 %q", tag)
+		}
+	}
+	if len(got) != len(allowedContainerTags) {
+		t.Errorf("选项数量 %d 与白名单 %d 不一致", len(got), len(allowedContainerTags))
+	}
+}

@@ -424,7 +424,6 @@ function containerBackgroundPanel(ctx) {
   filterBackgroundSchemaFields(panel, type);
 }
 function containerLayout(ctx) {
-  field(ctx, "语义标签", "props.tag", "segment", [["div", "容器"], ["section", "区块"], ["article", "文章"], ["header", "页头"], ["footer", "页脚"], ["main", "主体"]]);
   field(ctx, "排版方式", "props.layout.engine", "segment", [["flex", "Flex"], ["grid", "Grid"]], function(c, value) {
     ensureLayoutDefaults(c, String(value || ""));
     c.self.syncInspector();
