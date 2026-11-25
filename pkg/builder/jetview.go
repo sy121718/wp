@@ -44,6 +44,11 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 				view.CustomID = ""
 			}
 			bindNodeRenderFailure(node, view, ctx)
+			// 隐藏节点的 HTML 仍要输出：编辑器靠 data-sky-id 与节点类定位它，
+			// 前台是否可见由样式决定。规则加在组件声明之后，同层同权重时后者生效。
+			if node.Hidden && ctx.CSS != nil {
+				ctx.CSS.Add(core.BreakpointDesktop, "."+core.NodeClass(node.ID), []string{"display: none"})
+			}
 		}
 	}()
 

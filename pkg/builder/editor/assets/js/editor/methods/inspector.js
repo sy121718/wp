@@ -96,6 +96,7 @@ const inspectorMethods = {
     function commit(el, numericInput) {
       if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel.contains(el)) return;
       if (composing.has(el)) return;
+      if (el.disabled) return;
       var path = el.getAttribute("data-wb-path");
       if (!path) return;
       var kind = el.getAttribute("data-wb-kind") || "text";
@@ -311,6 +312,15 @@ const inspectorMethods = {
       renderFieldHints(ctx);
       window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
       self.bindInspectorHtmx();
+      if (node.locked) {
+        ctx.panel.querySelectorAll("input, select, textarea").forEach(function(el) {
+          if (el.matches(".wb-inspector-actions input, .wb-inspector-actions select")) return;
+          el.disabled = true;
+        });
+        ctx.panel.querySelectorAll(".wb-inspector-actions button").forEach(function(btn) {
+          if ((btn.textContent || "").trim() !== "解锁元素") btn.disabled = true;
+        });
+      }
     });
   }
 };

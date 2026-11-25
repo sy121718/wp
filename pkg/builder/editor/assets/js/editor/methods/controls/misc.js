@@ -725,18 +725,29 @@ function renderInspectorExtras(ctx) {
   ctx.panel.prepend(nameWrap);
   var actions = document.createElement("div");
   actions.className = "wb-inspector-actions";
-  var actionPairs = [["创建副本", ctx.self.duplicate.bind(ctx.self)], ["复制样式", ctx.self.copyStyle.bind(ctx.self)], ["粘贴样式", ctx.self.pasteStyle.bind(ctx.self)], [ctx.node.hidden ? "显示元素" : "隐藏元素", function() {
-    ctx.self.toggleHidden(ctx.node.id);
-    ctx.self.syncInspector();
-  }], [ctx.node.locked ? "解锁元素" : "锁定元素", function() {
-    ctx.self.toggleLocked(ctx.node.id);
-    ctx.self.syncInspector();
-  }], ["删除元素", ctx.self.deleteSelected.bind(ctx.self)]];
+  var locked = !!ctx.node.locked;
+  var actionPairs = [
+    ["创建副本", ctx.self.duplicate.bind(ctx.self)],
+    ["复制样式", ctx.self.copyStyle.bind(ctx.self)],
+    ["粘贴样式", ctx.self.pasteStyle.bind(ctx.self)],
+    // 隐藏也在编辑期生效，锁定后允许切换（与解锁同属「标记」而非「内容」）。
+    [ctx.node.hidden ? "显示元素" : "隐藏元素", function() {
+      ctx.self.toggleHidden(ctx.node.id);
+      ctx.self.syncInspector();
+    }],
+    [locked ? "解锁元素" : "锁定元素", function() {
+      ctx.self.toggleLocked(ctx.node.id);
+      ctx.self.syncInspector();
+    }],
+    ["删除元素", ctx.self.deleteSelected.bind(ctx.self), locked]
+  ];
   actionPairs.forEach(function(pair) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "wb-btn wb-btn-secondary wb-btn-sm";
     button.textContent = pair[0];
+    button.disabled = !!pair[2];
+    if (pair[2]) button.title = "先解锁元素";
     button.addEventListener("click", pair[1]);
     actions.appendChild(button);
   });

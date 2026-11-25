@@ -24,6 +24,9 @@ function commit(ctx, path, value, after) {
   if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) {
     return;
   }
+  if (ctx.node.locked && path !== "name" && path !== "locked" && path !== "hidden") {
+    return;
+  }
   ctx.self.snapshot();
   set(ctx, path, value);
   if (after) {

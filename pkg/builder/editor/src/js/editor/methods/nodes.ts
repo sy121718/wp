@@ -170,6 +170,9 @@ export const nodesMethods = {
                 var source = this.findLocation(sourceID);
                 var targetLocation = this.findLocation(targetID);
                 if (!source || !targetLocation || this.containsNode(source.node, targetID)) return;
+                // 锁定的节点不接受拖放：画布侧已按 data-wb-locked 拦过一次，
+                // 大纲树与任何程序化调用仍要在这里守住同一条规则。
+                if (source.node.locked) return;
                 var insideTarget = placement === 'inside' && this.isInsideTarget(targetLocation.node);
                 // 嵌套深度守卫：拖入容器 / 结构型组件前校验，超限拒绝（防止无限嵌套）。
                 if (insideTarget && this.maxDepth(targetLocation.node) + this.maxDepth(source.node) > MAX_NEST_DEPTH) {
@@ -267,7 +270,7 @@ export const nodesMethods = {
             // 同层上移/下移（dir: -1 上移, 1 下移）。
             moveNodeOrder(id: string, dir: number): void {
                 var loc = this.findLocation(id);
-                if (!loc) return;
+                if (!loc || loc.node.locked) return;
                 var target = loc.index + dir;
                 if (target < 0 || target >= loc.siblings.length) return;
                 this.snapshot();
@@ -282,9 +285,12 @@ export const nodesMethods = {
             },
 
             // ---------------- 选择与联动 ----------------
+            // 锁定的节点仍可选中：否则「锁定元素」按钮把节点锁死后再也进不了面板，
+            // 连解锁都点不到，成了单向死路。只读由各写入入口拦截：
+            // 画布点选/拖动由编辑器桥接按 data-wb-locked 拦，节点操作条按 locked 置灰。
             select(id: string): void {
                 var node = this.findNode(id);
-                if (!node || node.locked) return;
+                if (!node) return;
                 this.selectedSlot = null; // 选中普通节点即退出槽位态（两者互斥）
                 this.selectedId = id;
                 this.highlightInCanvas(id);

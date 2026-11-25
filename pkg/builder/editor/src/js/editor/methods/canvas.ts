@@ -818,6 +818,7 @@ export const canvasMethods = {
                 var styleClipboard = this.styleClipboard;
                 // 节点或剪贴板缺失都按同一句提示退出（保留原实现的合并判断）。
                 if (!node || !styleClipboard) { this.setNotice('请先复制一个元素的样式'); return; }
+                if (node.locked) { this.setNotice('元素已锁定，先解锁再套用样式'); return; }
                 var paths: string[] = node.type === 'core.container'
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
                 if (styleClipboard.type === node.type) {
@@ -858,6 +859,10 @@ export const canvasMethods = {
             },
             deleteSelected(): void {
                 if (!this.selectedId) return;
+                // 锁定节点不接受删除：快捷键与右键菜单都走这里，锁定后仍可选中看值，
+                // 但这一轮编辑里不会被误删（解锁后再删）。
+                var target = this.findNode(this.selectedId);
+                if (target && target.locked) { this.setNotice('元素已锁定，先解锁再删除'); return; }
                 this.snapshot();
                 this.removeById(this.selectedId);
                 this.selectedId = '';

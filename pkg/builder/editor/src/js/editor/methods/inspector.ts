@@ -162,6 +162,8 @@ export const inspectorMethods = {
                 function commit(el: FieldElement, numericInput?: boolean): void {
                     if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(el)) return;
                     if (composing.has(el)) return;
+                    // 锁定节点只读：字段已 disabled，这里再兜一层（程序化派发的 change 也要拦住）。
+                    if ((el as HTMLInputElement).disabled) return;
                     var path = el.getAttribute('data-wb-path');
                     if (!path) return;
                     var kind = el.getAttribute('data-wb-kind') || 'text';
@@ -396,6 +398,17 @@ export const inspectorMethods = {
                     renderFieldHints(ctx);
                     window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
                     self.bindInspectorHtmx();
+                    // 锁定节点的面板只读：字段照常展示（看的见值），但不接受修改，
+                    // 解锁入口（操作条里的「解锁元素」）仍然可点。
+                    if (node!.locked) {
+                        ctx.panel.querySelectorAll<HTMLElement>('input, select, textarea').forEach(function (el) {
+                            if (el.matches('.wb-inspector-actions input, .wb-inspector-actions select')) return;
+                            (el as HTMLInputElement).disabled = true;
+                        });
+                        ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {
+                            if ((btn.textContent || '').trim() !== '解锁元素') (btn as HTMLButtonElement).disabled = true;
+                        });
+                    }
                 });
             },
 

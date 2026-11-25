@@ -53,6 +53,9 @@ export function set(ctx: ControlContext, path: string, value: unknown): void {
 
 export function commit(ctx: ControlContext, path: string, value: unknown, after?: AfterCommit | null): void {
     if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) { return; }
+    // 锁定节点只读：字段在面板里已禁用，闭包控件（取色器/滑块等）也要能挡住程序化写入。
+    // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
+    if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
     ctx.self.snapshot();
     set(ctx, path, value);
     if (after) { after(ctx, value); }

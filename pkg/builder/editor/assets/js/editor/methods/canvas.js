@@ -770,6 +770,10 @@ const canvasMethods = {
       this.setNotice("请先复制一个元素的样式");
       return;
     }
+    if (node.locked) {
+      this.setNotice("元素已锁定，先解锁再套用样式");
+      return;
+    }
     var paths = node.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
     if (styleClipboard.type === node.type) {
       (componentSchemas[node.type] || []).forEach(function(control) {
@@ -817,6 +821,11 @@ const canvasMethods = {
   },
   deleteSelected() {
     if (!this.selectedId) return;
+    var target = this.findNode(this.selectedId);
+    if (target && target.locked) {
+      this.setNotice("元素已锁定，先解锁再删除");
+      return;
+    }
     this.snapshot();
     this.removeById(this.selectedId);
     this.selectedId = "";
