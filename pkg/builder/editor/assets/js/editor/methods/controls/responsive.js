@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { get, commit } from "./base.js";
+import { get, commit, segmentFriendly } from "./base.js";
 import { normalizeAssetURL } from "../../core.js";
 function currentDevice(ctx) {
   return ctx.self.device || "desktop";
@@ -341,6 +341,15 @@ function responsiveNumberField(ctx, label, path, opts) {
 }
 function responsiveSegmentField(ctx, label, path, choices, after) {
   var device = currentDevice(ctx);
+  var list = choices.slice();
+  var inherit = device !== "desktop" && !list.some(function(c) {
+    return c[0] === "";
+  });
+  if (inherit) list.unshift(["", "继承"]);
+  if (!segmentFriendly(list)) {
+    responsiveSelectField(ctx, label, path, list);
+    return;
+  }
   var wrap = document.createElement("div");
   wrap.className = "wb-field wb-field-seg";
   wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
@@ -355,10 +364,6 @@ function responsiveSegmentField(ctx, label, path, choices, after) {
   var seg = document.createElement("div");
   seg.className = "wb-seg";
   var current = readResponsive(ctx, path, device);
-  var list = choices.slice();
-  if (device !== "desktop" && !list.some(function(c) {
-    return c[0] === "";
-  })) list.unshift(["", "继承"]);
   var buttons = [];
   list.forEach(function(ch) {
     var b = document.createElement("button");

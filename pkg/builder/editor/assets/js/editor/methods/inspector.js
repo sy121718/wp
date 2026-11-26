@@ -218,6 +218,21 @@ const inspectorMethods = {
     }
     panel.onclick = function(e) {
       var target = e.target;
+      var segBtn = target && target.closest ? target.closest("[data-wb-seg-value]") : null;
+      if (segBtn) {
+        var segGroup = segBtn.closest(".wb-field-seg");
+        var carrier = segGroup ? segGroup.querySelector("select[data-wb-path]") : null;
+        if (carrier && !carrier.disabled) {
+          carrier.value = segBtn.getAttribute("data-wb-seg-value") || "";
+          segGroup.querySelectorAll("[data-wb-seg-value]").forEach(function(b) {
+            var on = b === segBtn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-checked", on ? "true" : "false");
+          });
+          commit(carrier);
+        }
+        return;
+      }
       var pick = target && target.closest ? target.closest("[data-wb-media-pick]") : null;
       if (pick) {
         var key = pick.getAttribute("data-wb-media-pick");
@@ -300,7 +315,7 @@ const inspectorMethods = {
       ctx.panel.querySelectorAll(".wb-field").forEach(function(field, index) {
         var label = field.querySelector("label");
         var input = field.querySelector(
-          "input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select)"
+          "input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select):not([hidden])"
         );
         if (!label || !input || input.type === "checkbox") return;
         var path = input.dataset.wbPath || field.dataset.wbSlot || "";
@@ -316,6 +331,9 @@ const inspectorMethods = {
         ctx.panel.querySelectorAll("input, select, textarea").forEach(function(el) {
           if (el.matches(".wb-inspector-actions input, .wb-inspector-actions select")) return;
           el.disabled = true;
+        });
+        ctx.panel.querySelectorAll(".wb-field-seg .wb-seg-btn").forEach(function(btn) {
+          btn.disabled = true;
         });
         ctx.panel.querySelectorAll(".wb-inspector-actions button").forEach(function(btn) {
           if ((btn.textContent || "").trim() !== "解锁元素") btn.disabled = true;

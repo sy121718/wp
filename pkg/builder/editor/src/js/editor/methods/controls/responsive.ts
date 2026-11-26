@@ -3,7 +3,7 @@
 // 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
 // 读时归一，写时把字符串就地迁移成对象，保证旧文档不必先迁移也能编辑。
 
-import { get, commit } from './base.js';
+import { get, commit, segmentFriendly } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
 import type { Device } from '../../instance.js';
@@ -390,11 +390,21 @@ export function responsiveNumberField(
     ctx.panel.appendChild(wrap);
 }
 
-/** 三端分段控件：非桌面端额外提供「继承」（空值）。 */
+/**
+ * 三端分段控件：非桌面端额外提供「继承」（空值）。
+ *
+ * 放不下一行时自动退回下拉 —— 与 schema 字段同一套预算（segmentFriendly），
+ * 否则「主轴分布」这类 6 项、按钮总宽 247px 的字段会挤成两行，
+ * 比下拉更难扫读。
+ */
 export function responsiveSegmentField(
     ctx: ControlContext, label: string, path: string, choices: Array<[string, string]>, after?: () => void,
 ): void {
     var device = currentDevice(ctx);
+    var list = choices.slice();
+    var inherit = device !== 'desktop' && !list.some(function (c) { return c[0] === ''; });
+    if (inherit) list.unshift(['', '继承']);
+    if (!segmentFriendly(list)) { responsiveSelectField(ctx, label, path, list); return; }
     var wrap = document.createElement('div');
     wrap.className = 'wb-field wb-field-seg';
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
@@ -405,8 +415,6 @@ export function responsiveSegmentField(
     var seg = document.createElement('div');
     seg.className = 'wb-seg';
     var current = readResponsive(ctx, path, device);
-    var list = choices.slice();
-    if (device !== 'desktop' && !list.some(function (c) { return c[0] === ''; })) list.unshift(['', '继承']);
     var buttons: HTMLButtonElement[] = [];
     list.forEach(function (ch) {
         var b = document.createElement('button');

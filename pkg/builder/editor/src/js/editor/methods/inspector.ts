@@ -287,6 +287,26 @@ export const inspectorMethods = {
                 }
                 panel.onclick = function (e) {
                     var target = e.target as Element | null;
+                    // 分段单选（短枚举平铺）：按钮自己不是 data-wb-path 元素，
+                    // 点中后把值写回同组的隐藏 <select> 再走同一条提交路径 ——
+                    // 不另开一条写入，撤销/联动/提示的语义与下拉完全一致。
+                    var segBtn = target && target.closest ? target.closest<HTMLElement>('[data-wb-seg-value]') : null;
+                    if (segBtn) {
+                        var segGroup = segBtn.closest<HTMLElement>('.wb-field-seg');
+                        var carrier = segGroup ? segGroup.querySelector<HTMLSelectElement>('select[data-wb-path]') : null;
+                        // 锁定节点：值载体已 disabled，连按钮高亮都不要动，
+                        // 否则界面上看起来「改成功了」而模型没变。
+                        if (carrier && !carrier.disabled) {
+                            carrier.value = segBtn.getAttribute('data-wb-seg-value') || '';
+                            segGroup!.querySelectorAll<HTMLElement>('[data-wb-seg-value]').forEach(function (b) {
+                                var on = b === segBtn;
+                                b.classList.toggle('is-active', on);
+                                b.setAttribute('aria-checked', on ? 'true' : 'false');
+                            });
+                            commit(carrier as unknown as FieldElement);
+                        }
+                        return;
+                    }
                     var pick = target && target.closest ? target.closest<HTMLElement>('[data-wb-media-pick]') : null;
                     if (pick) {
                         var key = pick.getAttribute('data-wb-media-pick') as string;
@@ -385,7 +405,7 @@ export const inspectorMethods = {
                         // 单位下拉与滑块是尺寸控件的辅助件：标签应指向可输入的数值框，
                         // 否则 aria-label 会把「宽度」盖到「单位」上。
                         var input = field.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
-                            'input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select)',
+                            'input:not([type=hidden]):not(.wb-unit-select):not(.wb-range), textarea, select:not(.wb-unit-select):not([hidden])',
                         );
                         if (!label || !input || input.type === 'checkbox') return;
                         var path = input.dataset.wbPath || field.dataset.wbSlot || '';
@@ -404,6 +424,11 @@ export const inspectorMethods = {
                         ctx.panel.querySelectorAll<HTMLElement>('input, select, textarea').forEach(function (el) {
                             if (el.matches('.wb-inspector-actions input, .wb-inspector-actions select')) return;
                             (el as HTMLInputElement).disabled = true;
+                        });
+                        // 分段单选的按钮不是表单控件，disabled 盖不到它们：
+                        // 这里一并置灰，否则锁定后点按钮仍会高亮，看起来像改成功了。
+                        ctx.panel.querySelectorAll<HTMLButtonElement>('.wb-field-seg .wb-seg-btn').forEach(function (btn) {
+                            btn.disabled = true;
                         });
                         ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {
                             if ((btn.textContent || '').trim() !== '解锁元素') (btn as HTMLButtonElement).disabled = true;

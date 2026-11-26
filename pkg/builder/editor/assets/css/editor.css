@@ -252,6 +252,12 @@
 .wb-seg-btn.is-active {
     background: var(--sky-c-primary, #3d444f); color: #fff; border-color: var(--sky-c-primary, #3d444f);
 }
+/* 锁定节点：分段按钮随只读字段一起置灰，不再响应 hover。 */
+.wb-seg-btn:disabled { opacity: .7; cursor: not-allowed; }
+@media (hover: hover) {
+.wb-seg-btn:disabled:hover { border-color: var(--sky-c-border, #e5e7eb); color: inherit; }
+.wb-seg-btn.is-active:disabled:hover { border-color: var(--sky-c-primary, #3d444f); color: #fff; }
+}
 
 
 /* ===== 排版组 ===== */

@@ -94,6 +94,40 @@ export function heading(ctx: ControlContext, text: string): void {
     var h = document.createElement('h3'); h.className = 'wb-inspector-section'; h.textContent = text; ctx.panel.appendChild(h);
 }
 
+/** 分段单选一行最多几项（含「（默认）」，与服务端 segmentChipsMax 一致）。 */
+var SEGMENT_CHIPS_MAX = 5;
+/** 分段单选一行按钮的总宽度预算（与服务端 segmentWidthMax 一致）。 */
+var SEGMENT_WIDTH_MAX = 40;
+
+/**
+ * segmentChipWidth 估算按钮显示宽度：全角字符算 2、半角算 1，再加固定开销 3。
+ * 与后端 segmentChipWidth 同一算式 —— 两处规则一致才不会出现「同一种字段两种形态」。
+ */
+function segmentChipWidth(text: string): number {
+    var width = 3;
+    Array.from(text).forEach(function (ch) { width += ch.charCodeAt(0) > 0x7F ? 2 : 1; });
+    return width;
+}
+
+/**
+ * segmentFriendly 判断一组选项能否平铺成分段单选：项数与总宽度都在一行预算内，
+ * 且标签互不相同（同名选项平铺后看不出来区别）。
+ */
+export function segmentFriendly(choices: SegmentChoice[]): boolean {
+    if (choices.length < 2) return false;
+    var hasEmpty = choices.some(function (ch) { return ch[0] === ''; });
+    if (choices.length + (hasEmpty ? 0 : 1) > SEGMENT_CHIPS_MAX) return false;
+    var seen: Record<string, boolean> = {};
+    var width = hasEmpty ? 0 : segmentChipWidth('（默认）');
+    for (var i = 0; i < choices.length; i++) {
+        var text = String(choices[i][1] || '').trim();
+        if (!text || seen[text]) return false;
+        seen[text] = true;
+        width += segmentChipWidth(text);
+    }
+    return width <= SEGMENT_WIDTH_MAX;
+}
+
 export function field(
     ctx: ControlContext, label: string, path: string, kind: string,
     choices?: SegmentChoice[] | null, after?: AfterCommit | null, extra?: FieldExtra | null,
@@ -102,13 +136,24 @@ export function field(
         createMediaField(ctx, label, path, get(ctx, path), function (url) { commit(ctx, path, url, after); });
         return;
     }
+    // 短枚举下拉直接平铺：能看到全部选项就不用先点开。
+    // 显式 kind='segment' 的调用方给的是完整取值域（布局引擎只有 Flex/Grid，清空它没有意义），
+    // 不补「默认」；自动平铺的下拉没有空值项时才补，否则选定一个值就回不到默认态。
+    var segAuto = false;
+    if (kind === 'select' && choices && segmentFriendly(choices)) {
+        kind = 'segment';
+        segAuto = true;
+    }
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     if (kind === 'segment') {
         // 分段按钮组:choices = [[value, text]],当前值高亮。
         var seg = document.createElement('div'); seg.className = 'wb-seg';
         var current = get(ctx, path) == null ? '' : String(get(ctx, path));
         var segBtns: HTMLButtonElement[] = [];
-        (choices || []).forEach(function (ch) {
+        var chips: SegmentChoice[] = (choices || []).slice();
+        // 自动平铺时补「（默认）」：没有空值项就回不到默认态（显式 segment 调用方自带完整取值域）。
+        if (segAuto && !chips.some(function (ch) { return ch[0] === ''; })) chips.unshift(['', '（默认）']);
+        chips.forEach(function (ch) {
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = String(ch[0]);
             if (ch[0] === current || (!current && ch[2])) b.classList.add('is-active');

@@ -220,6 +220,10 @@ type InspectorField struct {
 	// Extra 表示该字段还带有宿主专属控件（如导航新建），模板只输出占位，
 	// 由应用宿主脚本填充，不在工具模板里写业务操作。
 	Extra bool
+
+	// SegmentDefault 表示分段单选要补一个空值「（默认）」项：
+	// 当前值为空，而选项里没有空值项 —— 不补这一项，作者就再也回不到默认态。
+	SegmentDefault bool
 }
 
 // InspectorSection 是一个折叠分组。
@@ -433,6 +437,12 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		for _, o := range ctl.Options {
 			f.Options = append(f.Options, InspectorOption{Value: o.Value, Label: o.Label, Selected: o.Value == value})
 		}
+		// 短枚举平铺成一行单选按钮：下拉要多点一次才看得到全部选项，
+		// 而几个短标签平铺后正好一行。长标签 / 同名选项仍保留下拉。
+		if ok, needDefault := segmentPlan(f.Options); ok {
+			f.UI = "segment"
+			f.SegmentDefault = needDefault
+		}
 	case "text", "textarea":
 		f.UI = "textarea"
 		f.Value = value
@@ -597,6 +607,82 @@ func inspectorFieldVisible(key string, props map[string]any) bool {
 		return propString(props, "styleEx.shapeDivider") != ""
 	}
 	return true
+}
+
+const (
+	// segmentChipsMax 是一行按钮总数上限（含「（默认）」）。
+	segmentChipsMax = 5
+	// segmentWidthMax 是一行按钮的总宽度预算，单位为半角字符宽（≈6.4px）。
+	//
+	// 实测校准：检查器内容区 251px，「边框样式」五个按钮（（默认）+ 四个双字）
+	// 实测 250px 正好一行 —— 折合约 39 单位，取 40 留一点余量。
+	// 不按字符数算：汉字占两倍宽，按字符算会把「（默认）」这类全角标签算轻一半。
+	segmentWidthMax = 40
+)
+
+// segmentChipWidth 估算一个按钮的显示宽度：全角字符算 2、半角算 1，
+// 再加固定开销 —— 左右内边距 16px + 边框 2px + 间距 4px ≈ 3.4 单位。
+//
+// 不做真实字体测量：检查器宽度随面板缩放变化，用固定预算保证
+// 「同一份 schema 在各种缩放下都不会挤成两行」比贴合某一次测量更重要。
+func segmentChipWidth(label string) int {
+	width := 3
+	for _, r := range label {
+		if r > 0x7F {
+			width += 2
+		} else {
+			width++
+		}
+	}
+	return width
+}
+
+// noEmptyOption 判断选项表里是否没有空值项（空值项即「回到默认」）。
+func noEmptyOption(options []InspectorOption) bool {
+	for _, o := range options {
+		if o.Value == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// segmentPlan 判断一组选项能否平铺成分段单选。
+//
+// 判据是「点开下拉是否比直接看到更费事」：
+//   - 按钮数不超过 5、总宽度不超过一行预算：再挤就要换行，不如一个下拉整齐；
+//   - 每项标签不超宽：长标签（如「铺满视口(整页分页)」）平铺会撑破一行；
+//   - 标签互不相同：同名选项平铺后无法分辨，只能靠 tooltip。
+//
+// 返回的 needDefault 表示要不要补一个「（默认）」按钮：选项里没有空值项时必须补，
+// 否则选定任一值之后就再也回不到默认态（下拉里那个空项也是同样的问题）。
+// 判定只影响呈现，提交路径仍是同一个 data-wb-path 与同一个值语义。
+func segmentPlan(options []InspectorOption) (ok bool, needDefault bool) {
+	if len(options) < 2 {
+		return false, false
+	}
+	needDefault = noEmptyOption(options)
+	chips := len(options)
+	if needDefault {
+		chips++
+	}
+	if chips > segmentChipsMax {
+		return false, false
+	}
+	width := 0
+	if needDefault {
+		width += segmentChipWidth("（默认）")
+	}
+	seen := make(map[string]bool, len(options))
+	for _, o := range options {
+		label := strings.TrimSpace(o.Label)
+		if label == "" || seen[label] {
+			return false, false
+		}
+		seen[label] = true
+		width += segmentChipWidth(label)
+	}
+	return width <= segmentWidthMax, needDefault
 }
 
 func propString(props map[string]any, path string) string {

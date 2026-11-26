@@ -13,6 +13,21 @@
     <div class="wb-field-slot" data-wb-slot="{{f.Key}}" data-wb-enhance="{{f.Slot}}"></div>
     {{else if f.UI == "bool"}}
     <div class="wb-field wb-field-check"><label><input type="checkbox" data-wb-path="{{f.Key}}" data-wb-kind="bool"{{if f.Bool}} checked{{end}}> {{f.Label}}</label></div>
+    {{else if f.UI == "segment"}}
+    {* 短枚举平铺成一行单选：2–4 项、标签短且互不相同（判定在 inspector.go 的 segmentPlan）。
+       仍用 <select> 承载值：提交委托读的是 data-wb-path 元素的值，换成按钮要另开一条
+       提交路径；这里让原生控件只做「值载体」，视觉隐藏，按钮负责交互。 *}
+    <div class="wb-field wb-field-seg">
+        <label>{{f.Label}}</label>
+        <select data-wb-path="{{f.Key}}" data-wb-kind="select" data-wb-native hidden tabindex="-1" aria-hidden="true">
+            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</option>{{end}}
+            {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
+        </select>
+        <div class="wb-seg" role="radiogroup" aria-label="{{f.Label}}">
+            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ .["t"]("workbench.ui.inspector.defaultOption", "（默认）") }}</button>{{end}}
+            {{range _, o := f.Options}}<button type="button" class="wb-seg-btn{{if o.Selected}} is-active{{end}}" role="radio" aria-checked="{{if o.Selected}}true{{else}}false{{end}}" data-wb-seg-value="{{o.Value}}">{{o.Label}}</button>{{end}}
+        </div>
+    </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select" aria-label="{{f.Label}}">

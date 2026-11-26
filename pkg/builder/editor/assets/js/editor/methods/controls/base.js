@@ -72,12 +72,42 @@ function heading(ctx, text) {
   h.textContent = text;
   ctx.panel.appendChild(h);
 }
+var SEGMENT_CHIPS_MAX = 5;
+var SEGMENT_WIDTH_MAX = 40;
+function segmentChipWidth(text) {
+  var width = 3;
+  Array.from(text).forEach(function(ch) {
+    width += ch.charCodeAt(0) > 127 ? 2 : 1;
+  });
+  return width;
+}
+function segmentFriendly(choices) {
+  if (choices.length < 2) return false;
+  var hasEmpty = choices.some(function(ch) {
+    return ch[0] === "";
+  });
+  if (choices.length + (hasEmpty ? 0 : 1) > SEGMENT_CHIPS_MAX) return false;
+  var seen = {};
+  var width = hasEmpty ? 0 : segmentChipWidth("（默认）");
+  for (var i = 0; i < choices.length; i++) {
+    var text = String(choices[i][1] || "").trim();
+    if (!text || seen[text]) return false;
+    seen[text] = true;
+    width += segmentChipWidth(text);
+  }
+  return width <= SEGMENT_WIDTH_MAX;
+}
 function field(ctx, label, path, kind, choices, after, extra) {
   if (kind === "input" && /\.(src|bgImage)$/.test(path)) {
     createMediaField(ctx, label, path, get(ctx, path), function(url) {
       commit(ctx, path, url, after);
     });
     return;
+  }
+  var segAuto = false;
+  if (kind === "select" && choices && segmentFriendly(choices)) {
+    kind = "segment";
+    segAuto = true;
   }
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
@@ -86,7 +116,11 @@ function field(ctx, label, path, kind, choices, after, extra) {
     seg.className = "wb-seg";
     var current = get(ctx, path) == null ? "" : String(get(ctx, path));
     var segBtns = [];
-    (choices || []).forEach(function(ch) {
+    var chips = (choices || []).slice();
+    if (segAuto && !chips.some(function(ch) {
+      return ch[0] === "";
+    })) chips.unshift(["", "（默认）"]);
+    chips.forEach(function(ch) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "wb-seg-btn";
@@ -262,6 +296,7 @@ export {
   get,
   heading,
   iconInto,
+  segmentFriendly,
   segmentedField,
   set
 };
