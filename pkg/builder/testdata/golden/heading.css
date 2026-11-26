@@ -35,7 +35,7 @@ body {
 .sky-heading-wrap {
   display: grid;
   grid-template-columns: auto auto auto;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto;
   align-items: center;
   gap: 0.4em 0.5em;
 }
@@ -47,34 +47,36 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: .7;
+  line-height: 1.2;
 }
 
 .sky-c-h1 {
-  grid-area: 1 / 1 / 4 / 4;
+  grid-area: 1 / 1 / 3 / 4;
+  margin: 0;
 }
 
 .sky-c-h1.sky-h-top-left {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h1.sky-h-top-center {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h1.sky-h-top-right {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h1.sky-h-bottom-left {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h1.sky-h-bottom-center {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h1.sky-h-bottom-right {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h1.sky-h-middle-left {
@@ -87,6 +89,18 @@ body {
 
 .sky-c-h1.sky-h-middle-center {
   grid-area: 3 / 1 / 4 / 4;
+}
+
+.sky-heading-wrap:has(.sky-heading-sub-pos-middle-left) {
+  grid-template-rows: auto auto auto;
+}
+
+.sky-heading-wrap:has(.sky-heading-sub-pos-middle-center) {
+  grid-template-rows: auto auto auto;
+}
+
+.sky-heading-wrap:has(.sky-heading-sub-pos-middle-right) {
+  grid-template-rows: auto auto auto;
 }
 
 .sky-heading-sub-pos-top-left {
@@ -114,15 +128,15 @@ body {
 }
 
 .sky-heading-sub-pos-bottom-left {
-  grid-area: 3 / 1;
+  grid-area: 2 / 1;
 }
 
 .sky-heading-sub-pos-bottom-center {
-  grid-area: 3 / 2;
+  grid-area: 2 / 2;
 }
 
 .sky-heading-sub-pos-bottom-right {
-  grid-area: 3 / 3;
+  grid-area: 2 / 3;
 }
 
 .sky-c-h1 .sky-heading-highlight {
@@ -136,31 +150,32 @@ body {
 }
 
 .sky-c-h2 {
-  grid-area: 1 / 1 / 4 / 4;
+  grid-area: 1 / 1 / 3 / 4;
+  margin: 0;
 }
 
 .sky-c-h2.sky-h-top-left {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h2.sky-h-top-center {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h2.sky-h-top-right {
-  grid-area: 2 / 1 / 4 / 4;
+  grid-area: 2 / 1 / 3 / 4;
 }
 
 .sky-c-h2.sky-h-bottom-left {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h2.sky-h-bottom-center {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h2.sky-h-bottom-right {
-  grid-area: 1 / 1 / 3 / 4;
+  grid-area: 1 / 1 / 2 / 4;
 }
 
 .sky-c-h2.sky-h-middle-left {
