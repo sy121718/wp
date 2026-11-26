@@ -113,3 +113,19 @@ func TestHeadingCSSTextWrapAlways(t *testing.T) {
 		t.Errorf("缺少 text-wrap: balance:\n%s", b.String())
 	}
 }
+
+// 副标题与主标题的间距必须走网格行间距，不能写成副标题的 margin。
+//
+// 副标题是 grid item，外边距推不开相邻网格项 —— 之前写 margin-bottom 时
+// 「副标题与主标题间距」这个字段在九宫格模式下完全没有效果。
+func TestHeadingCSSSubtitleSpacingUsesRowGap(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{Text: "标题", Subtitle: "副题", SubtitleSpacing: "18px"}, &b)
+	out := b.String()
+	if !strings.Contains(out, "row-gap: 18px") {
+		t.Errorf("间距应落在容器 row-gap 上:\n%s", out)
+	}
+	if strings.Contains(out, "margin-bottom: 18px") {
+		t.Errorf("间距不能写成副标题的 margin-bottom（grid item 上无效）:\n%s", out)
+	}
+}

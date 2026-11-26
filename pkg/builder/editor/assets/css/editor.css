@@ -894,14 +894,14 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* 复选框行：单行 28px，标签与控件同行 */
 .wb-field-check { display: flex; align-items: center; min-height: 28px; }
 
-/* 九宫格位置：3×3 点选格，点哪格就把副标题放哪个方位。 */
+/* 九宫格位置：3×3 点选格，点哪格就把副标题放哪个方位。
+ * 撑满字段宽度（不再固定 96px）：窄格子留白太多，看起来像没做完。 */
 .wb-gridpos {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 22px);
-    gap: 2px;
-    width: 96px;
-    padding: 3px;
+    grid-template-rows: repeat(3, 26px);
+    gap: 3px;
+    padding: 4px;
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: 6px;
 }

@@ -16,6 +16,13 @@
   grid-template-rows: auto auto auto;
   align-items: center;
   gap: 0.4em 0.5em;
+
+  /* 副标题与主标题的间距：走网格的行间距。
+   * 不能用副标题的 margin —— 它已经是 grid item，外边距推不开相邻网格项，
+   * 之前写 margin-bottom 时「副标题间距」这个字段在九宫格模式下完全没有效果。 */
+  @if sub_spacing
+  row-gap: {{sub_spacing}};
+  @endif
 }
 
 @global .sky-heading-sub {
@@ -33,9 +40,6 @@
   @endif
   @if sub_font_weight
   font-weight: {{sub_font_weight}};
-  @endif
-  @if sub_spacing
-  margin-bottom: {{sub_spacing}};
   @endif
 }
 

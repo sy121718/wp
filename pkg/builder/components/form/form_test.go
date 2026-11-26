@@ -239,10 +239,9 @@ func TestCompileCSS(t *testing.T) {
 }
 
 type renderCtx struct {
-	Classes  string
-	CustomID string
-	NodeID   string
-	V        View
+	Classes string
+	NodeID  string
+	V       View
 }
 
 func TestFormTemplateRender(t *testing.T) {
@@ -288,13 +287,13 @@ func TestFormTemplateRender(t *testing.T) {
 		t.Fatalf("GetTemplate(form): %v", err)
 	}
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, renderCtx{Classes: "sky-c-f1", CustomID: "contact-form", NodeID: "f1", V: view}); err != nil {
+	if err := tpl.Execute(&buf, nil, renderCtx{Classes: "sky-c-f1", NodeID: "f1", V: view}); err != nil {
 		t.Fatalf("渲染 form 模板失败: %v", err)
 	}
 	got := buf.String()
 
 	wants := []string{
-		`<form class="sky-c-f1" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML" id="contact-form">`,
+		`<form class="sky-c-f1" method="post" action="/api/site/form/submit" data-write="custom" data-write-session="visitor" data-site-read="/api/site/user/session" data-site-view="visitorSession" hx-post="/api/site/form/submit" hx-target="closest form" hx-swap="outerHTML">`,
 		`<input type="hidden" name="page_path" value="/contact">`,
 		`<input type="hidden" name="project" value="pj-1">`,
 		`<div class="sky-form-field sky-form-heading" role="heading">联系信息</div>`,

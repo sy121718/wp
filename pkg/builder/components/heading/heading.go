@@ -59,7 +59,8 @@ type Props struct {
 
 	SubtitleFontWeight string `json:"subtitleFontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,default=600,sec=style,label=副标题字重"`
 
-	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题间距"`
+	// SubtitleSpacing 副标题与主标题的间距：九宫格模式下即网格行间距。
+	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题与主标题间距"`
 
 	// SubtitlePos 副标题相对主标题的位置：3×3 九宫格，值形如 "top-left" / "bottom-center"。
 	// 空值等同 "top-left"（历史默认：副标题在主标题上方、左对齐）。
