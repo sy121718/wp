@@ -483,9 +483,11 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		}
 		// 短枚举平铺成一行单选按钮：下拉要多点一次才看得到全部选项，
 		// 而几个短标签平铺后正好一行。长标签 / 同名选项仍保留下拉。
+		// 有 default= 声明 = 封闭取值域（如「富文本/纯文本」）：作者只能二选一，
+		// 清空没有意义，不再补「（默认）」按钮 —— 那个按钮点下去与选默认项等价。
 		if ok, needDefault := segmentPlan(f.Options); ok {
 			f.UI = "segment"
-			f.SegmentDefault = needDefault
+			f.SegmentDefault = needDefault && ctl.Default == ""
 		}
 	case "text", "textarea":
 		f.UI = "textarea"
@@ -699,6 +701,10 @@ func inspectorFieldVisible(key string, props map[string]any) bool {
 		return propString(props, "position.type") == "drawer"
 	case key == "styleEx.shapeDividerPosition", key == "styleEx.shapeColor":
 		return propString(props, "styleEx.shapeDivider") != ""
+	case key == "plainTag":
+		// 只有纯文本需要选「独占一段 / 接在文字中间」：富文本由编辑器自己产出段落，
+		// 这个字段对它没有意义。key 全仓唯一（只有 text 组件声明），按名判断安全。
+		return propString(props, "mode") == "plaintext"
 	}
 	return true
 }

@@ -230,6 +230,10 @@ const inspectorMethods = {
             b.setAttribute("aria-checked", on ? "true" : "false");
           });
           commit(carrier);
+          if (carrier.getAttribute("data-wb-path") === "mode") {
+            self.invalidateInspector();
+            self.syncInspector();
+          }
         }
         return;
       }

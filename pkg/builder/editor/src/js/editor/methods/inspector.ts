@@ -304,6 +304,12 @@ export const inspectorMethods = {
                                 b.setAttribute('aria-checked', on ? 'true' : 'false');
                             });
                             commit(carrier as unknown as FieldElement);
+                            // 内容模式切换要重建面板：富文本用 Trix、纯文本用多行输入，
+                            // 编辑区形态必须跟着换。不清空的话 idiomorph 会保留旧的 Trix。
+                            if (carrier.getAttribute('data-wb-path') === 'mode') {
+                                self.invalidateInspector();
+                                self.syncInspector();
+                            }
                         }
                         return;
                     }

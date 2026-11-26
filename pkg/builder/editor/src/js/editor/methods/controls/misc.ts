@@ -259,7 +259,12 @@ export function isPlainTextMode(ctx: ControlContext): boolean {
 }
 
 // mode 切换(richtext/plaintext)后重建检查器以切换编辑形态。
+//
+// 必须先 invalidateInspector：syncInspector 只在「选中的节点换了」时才清空面板，
+// 而切换 mode 时节点还是同一个对象 —— 不清空的话 idiomorph 会把旧的 Trix
+// 编辑器原样保留下来，正文区看起来「两个模式完全一样」。
 export function modeAfter(ctx: ControlContext): void {
+    if (ctx.self.invalidateInspector) ctx.self.invalidateInspector();
     ctx.self.syncInspector();
 }
 

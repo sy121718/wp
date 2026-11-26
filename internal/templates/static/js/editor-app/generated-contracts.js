@@ -685,7 +685,7 @@ export const paletteSpec = {
             "hint": "正文段落",
             "category": "basic",
             "defaultProps": {
-                "mode": "plaintext",
+                "mode": "richtext",
                 "plainTag": "p",
                 "text": "在这里输入正文内容。"
             }

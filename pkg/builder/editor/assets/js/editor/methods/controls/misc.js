@@ -289,6 +289,7 @@ function isPlainTextMode(ctx) {
   return ctx.node.type === "core.text" && (get(ctx, "props.mode") || "richtext") === "plaintext";
 }
 function modeAfter(ctx) {
+  if (ctx.self.invalidateInspector) ctx.self.invalidateInspector();
   ctx.self.syncInspector();
 }
 function ensureLayoutDefaults(ctx, engine) {

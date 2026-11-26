@@ -28,9 +28,14 @@ type Binding struct {
 }
 
 type Props struct {
+	// Mode 内容模式：richtext = 富文本（Trix 所见即所得），plaintext = 纯文本（多行输入）。
+	// 两者对作者是同一件事的两种编辑形态，所以默认给富文本（排版能力强），
+	// 纯文本只在需要「行内文字」时才有意义（见下面的 PlainTag）。
 	Mode string `json:"mode,omitempty" ct:"select,richtext=富文本,plaintext=纯文本,default=richtext,sec=content,label=内容模式"`
 
-	PlainTag string `json:"plainTag,omitempty" ct:"select,p=段落,span=行内,default=p,sec=content,label=包裹标签"`
+	// PlainTag 只对纯文本有意义：段落 = 独占一行（<p>），行内 = 与前后文字接排（<span>）。
+	// 富文本由编辑器自己产出段落，这一项不参与。
+	PlainTag string `json:"plainTag,omitempty" ct:"select,p=独占一段,span=接在前后的文字中间,default=p,sec=content,label=文字排布"`
 
 	Text string `json:"text,omitempty" ct:"richtext,maxlen=30000,sec=content"`
 
@@ -57,7 +62,9 @@ var Widget = core.Atom[Props]{
 		Hint:            "正文段落",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"mode":     "plaintext",
+			// 默认富文本：作者多数时候要的是能加粗、能分段的正文；
+			// 纯文本只在做行内文字时才选。
+			"mode":     "richtext",
 			"plainTag": "p",
 			"text":     "在这里输入正文内容。",
 		},
