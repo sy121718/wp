@@ -16,6 +16,7 @@ var clientSupportedKinds = map[string]bool{
 	"bool": true, "select": true, "classes": true, "cssdecls": true,
 
 	"color": true, "spacing": true, "margin": true, "rtext": true, "rsize": true,
+	"ralign": true,
 	"dimension": true, "media": true, "mediaList": true, "boxspacing": true,
 
 	"collectionfield": true, "bindingfield": true,

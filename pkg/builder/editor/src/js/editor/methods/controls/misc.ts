@@ -9,7 +9,7 @@ import type { Device } from '../../instance.js';
 import { colorControl } from './color.js';
 import { cornersControl } from './corners.js';
 import { responsiveGradientField } from './gradient.js';
-import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from './spacing.js';
+import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from './spacing.js';
 import {
     responsiveSizeControl, responsiveNumberField, responsiveSegmentField,
     responsiveSelectField, responsiveMediaField, responsiveMediaListField,
@@ -79,6 +79,7 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     if (ctl.kind === 'boxspacing') { boxSpacingControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'classes') { classesControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'rtext') { rtextControl(ctx, label, path, ctl); return; }
+    if (ctl.kind === 'ralign') { ralignControl(ctx, label, path); return; }
     if (ctl.kind === 'rsize') { responsiveSizeControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'mediaList') { mediaListControl(ctx, label, path, ctl); return; }
     // 集合字段下拉（内置组件的集合绑定）：选项来自后端字段白名单。
@@ -513,6 +514,8 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 boxSpacingControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'rtext') {
                 rtextControl(ctx, label, path, ctl);
+            } else if (ctl.kind === 'ralign') {
+                ralignControl(ctx, label, path);
             } else if (ctl.kind === 'rsize') {
                 // 容器版心：宽度写值即视为「居中版心」，顺带打开水平居中（该字段已隐藏）。
                 // 不写成二次 commit：一次改动只进一次撤销栈，滑块连拖也不会堆快照。

@@ -262,6 +262,10 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     });
 
     // 文本：空值清空并回到自动；纯数字补单位；其余（auto / calc() / var()）原样写，绝不拼单位。
+    //
+    // 带单位的输入（如手打「16px」）要归一：单位只由右侧下拉决定，
+    // 手输的单位会被丢弃并同步下拉 —— 否则同一个值会出现「框里写 2rem、下拉显示 px」
+    // 这种自相矛盾的状态，下次拖滑块就按下拉的单位写回去了。
     input.addEventListener('change', function () {
         var v = input.value.trim();
         if (v === '') {
@@ -269,6 +273,13 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
             setFilled(false);
             slider.value = String(safePos());
             return;
+        }
+        var typed = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+        if (typed) {
+            var unit = typed[2].toLowerCase();
+            if (units.indexOf(unit) >= 0) unitSel.value = unit;
+            v = typed[1];
+            input.value = v;
         }
         if (/^-?[0-9.]+$/.test(v)) {
             write(v + unitSel.value);

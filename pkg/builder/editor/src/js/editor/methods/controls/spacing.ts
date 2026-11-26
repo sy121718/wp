@@ -259,17 +259,30 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
             return v != null && String(v) !== '';
         });
     };
-    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
+    var linked = true;   // 默认联动（WP 式），点联动按钮解除
+
+    // 单位下拉：四边共用。单位只由它决定 —— 输入框里手打的单位会同步到它、
+    // 框里只留数字，否则「框里 2rem、下拉 px」这种状态下次改动就按下拉写回去。
+    var units = ctl.unit ? [ctl.unit] : ['px', '%', 'em', 'rem', 'vw', 'vh'];
+    var unitSel = document.createElement('select');
+    unitSel.className = 'wb-unit-select';
+    unitSel.setAttribute('data-wb-native', '');
+    unitSel.setAttribute('aria-label', '单位');
+    units.forEach(function (u) {
+        var o = document.createElement('option'); o.value = u; o.textContent = u;
+        unitSel.appendChild(o);
+    });
+
+    var head = fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: hasValue,
         onReset: function () {
             ['top', 'right', 'bottom', 'left'].forEach(function (side) { commit(ctx, path + '.' + device + '.' + side, ''); });
             if (ctx.self.syncInspector) ctx.self.syncInspector();
         },
-    })));
-
-    var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
-    var unit = ctl.unit || 'px';
-    var linked = true;   // 默认联动（WP 式），点联动按钮解除
+    }));
+    head.appendChild(unitSel);
+    wrap.appendChild(head);
 
     var body = document.createElement('div');
     wrap.appendChild(body);
@@ -283,7 +296,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
     }
     function render(): void {
         body.innerHTML = '';
-        // WP 式：四向框与联动锁同一行（单位由输入值自带，如 10px / 2rem）。
+        // WP 式：四向框与联动锁同一行；单位由输入框右侧的下拉统一决定。
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
         linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
@@ -297,11 +310,20 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
             var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
             var raw = readSide(sd[0]);
             var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+            // 只取数值：单位归下拉，值里残留的单位不会再显示在框里。
             inp.value = m ? m[1] : raw;
-            if (m && m[2]) unit = m[2];
+            if (m && m[2] && units.indexOf(m[2]) >= 0) unitSel.value = m[2];
             inp.addEventListener('change', function () {
                 var val = inp.value.trim();
-                var full = val === '' ? '' : (/[a-z%]/i.test(val) ? val : val + unit);
+                // 框里只留数字：手打的单位交给下拉，并让下拉跟着变 —— 直接丢弃会
+                // 把「2rem」写成「2px」，静默缩小 16 倍。
+                var typed = val.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+                if (typed) {
+                    val = typed[1];
+                    inp.value = val;
+                    if (units.indexOf(typed[2].toLowerCase()) >= 0) unitSel.value = typed[2].toLowerCase();
+                }
+                var full = val === '' ? '' : val + unitSel.value;
                 if (linked) {
                     SIDES.forEach(function (s2) { writeSide(s2[0], full); });
                 } else {
@@ -314,6 +336,17 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         row.appendChild(linkBtn);
         body.appendChild(row);
     }
+    unitSel.addEventListener('change', function () {
+        var changed = false;
+        SIDES.forEach(function (sd) {
+            var raw = readSide(sd[0]).trim();
+            var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+            if (!m) return;
+            writeSide(sd[0], m[1] + unitSel.value);
+            changed = true;
+        });
+        if (changed && ctx.self.syncInspector) ctx.self.syncInspector();
+    });
     render();
     ctx.panel.appendChild(wrap);
 }
@@ -326,16 +359,29 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
     var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
     var device = currentDevice(ctx);
     var linked = true;   // 默认联动（WP 式），点联动按钮解除
-    var unit = ctl.unit || 'px';
+
+    // 单位下拉：与四向输入同源，输入框里只放数值。手打单位会被丢弃并同步下拉，
+    // 否则「框里 2rem、下拉 px」这种状态下次拖滑块就按下拉写回去了。
+    var units = ctl.unit ? [ctl.unit] : ['px', '%', 'em', 'rem', 'vw', 'vh'];
+    var unitSel = document.createElement('select');
+    unitSel.className = 'wb-unit-select';
+    unitSel.setAttribute('data-wb-native', '');
+    unitSel.setAttribute('aria-label', '单位');
+    units.forEach(function (u) {
+        var o = document.createElement('option'); o.value = u; o.textContent = u;
+        unitSel.appendChild(o);
+    });
 
     var hasValue = function (d: string): boolean {
         var v = get(ctx, path + '.' + d);
         return v != null && String(v).trim() !== '';
     };
-    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    var head = fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: hasValue,
         onReset: function () { commit(ctx, path + '.' + device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
-    })));
+    }));
+    head.appendChild(unitSel);
+    wrap.appendChild(head);
     var body = document.createElement('div');
     wrap.appendChild(body);
 
@@ -367,11 +413,22 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = sd[1];
             var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
-            inp.value = sides[i] || '';
+            // 只显示数值：单位归下拉，值里带单位时把它同步给下拉并只保留数字。
+            var m = String(sides[i] || '').match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+            inp.value = m ? m[1] : (sides[i] || '');
+            if (m && m[2] && units.indexOf(m[2]) >= 0) unitSel.value = m[2];
             inp.addEventListener('change', function () {
                 var val = inp.value.trim();
+                var typed = val.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+                if (typed) { val = typed[1]; inp.value = val; }
+                var full = val === '' ? '' : val + unitSel.value;
                 if (linked) { inputs.forEach(function (x) { x.value = val; }); }
-                var vals = inputs.map(function (x) { return x.value.trim(); });
+                var vals = inputs.map(function (x) {
+                    var t = x.value.trim().match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+                    if (t) x.value = t[1];
+                    var n = x.value.trim();
+                    return n === '' ? '' : n + unitSel.value;
+                });
                 commit(ctx, path + '.' + device, buildShorthand(vals[0], vals[1], vals[2], vals[3]));
             });
             box.appendChild(lb); box.appendChild(inp);
@@ -386,6 +443,17 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
         row.appendChild(linkBtn);
         body.appendChild(row);
     }
+    // 换单位：把该端已有的数值按新单位重写，避免「值是 6、单位是 %」的歧义。
+    unitSel.addEventListener('change', function () {
+        var raw = String(get(ctx, path + '.' + device) == null ? '' : get(ctx, path + '.' + device)).trim();
+        if (!raw) return;
+        var sides = parseShorthand(raw).map(function (v) {
+            var m = v.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+            return m ? m[1] + unitSel.value : v;
+        });
+        commit(ctx, path + '.' + device, buildShorthand(sides[0], sides[1], sides[2], sides[3]));
+        if (ctx.self.syncInspector) ctx.self.syncInspector();
+    });
     render();
     ctx.panel.appendChild(wrap);
 }
@@ -403,6 +471,55 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
     input.value = readResponsive(ctx, path, device);
     input.addEventListener('change', function () { writeResponsive(ctx, path, device, input.value.trim()); });
     wrap.appendChild(input);
+    ctx.panel.appendChild(wrap);
+}
+
+/**
+ * ralignControl 三端对齐：取值域是 left / center / right（空 = 继承）。
+ *
+ * 这一项曾是自由文本框，提示还写着「CSS 值，如 10px 20px」—— 而编译端只认
+ * 这三个词，填别的会被静默丢弃，用户以为改了其实没变。这里换成三选一：
+ * 桌面端不提供「继承」，平板 / 手机端提供，与其它三端字段一致。
+ */
+export function ralignControl(ctx: ControlContext, label: string, path: string): void {
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field wb-field-seg';
+    var device = currentDevice(ctx);
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+        hasValue: function (d: string) { return readResponsive(ctx, path, d as typeof device) !== ''; },
+        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+    })));
+
+    var seg = document.createElement('div');
+    seg.className = 'wb-seg';
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', label);
+    var current = readResponsive(ctx, path, device);
+    var choices: Array<[string, string]> = [];
+    // 桌面端没有可继承的对象；平板 / 手机留空表示沿用桌面。
+    if (device !== 'desktop') choices.push(['', '继承']);
+    choices.push(['left', '左'], ['center', '居中'], ['right', '右']);
+    var buttons: HTMLButtonElement[] = [];
+    choices.forEach(function (ch) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'wb-seg-btn';
+        b.textContent = ch[1]; b.title = ch[0] || '继承桌面';
+        b.setAttribute('role', 'radio');
+        var on = ch[0] === current;
+        if (on) b.classList.add('is-active');
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.addEventListener('click', function () {
+            writeResponsive(ctx, path, device, ch[0]);
+            buttons.forEach(function (x) {
+                var active = x === b;
+                x.classList.toggle('is-active', active);
+                x.setAttribute('aria-checked', active ? 'true' : 'false');
+            });
+        });
+        buttons.push(b);
+        seg.appendChild(b);
+    });
+    wrap.appendChild(seg);
     ctx.panel.appendChild(wrap);
 }
 

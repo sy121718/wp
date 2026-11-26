@@ -214,6 +214,13 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
       slider.value = String(safePos());
       return;
     }
+    var typed = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+    if (typed) {
+      var unit = typed[2].toLowerCase();
+      if (units.indexOf(unit) >= 0) unitSel.value = unit;
+      v = typed[1];
+      input.value = v;
+    }
     if (/^-?[0-9.]+$/.test(v)) {
       write(v + unitSel.value);
       slider.value = String(safePos());

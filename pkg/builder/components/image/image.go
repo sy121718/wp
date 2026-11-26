@@ -72,7 +72,7 @@ type Props struct {
 	ObjectFit        string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸,default=cover,sec=style,label=填充方式"`
 
 	ObjectPosition string `json:"objectPosition,omitempty" ct:"safe,maxlen=40,sec=style,label=对象定位"`
-	Align          Align  `json:"align,omitempty" ct:"rtext,sec=layout,label=对齐"`
+	Align          Align  `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 	Width          string `json:"width,omitempty" ct:"safe,maxlen=30,sec=style,label=宽度"`
 	MaxWidth       string `json:"maxWidth,omitempty" ct:"safe,maxlen=30,sec=style,label=最大宽度"`
 

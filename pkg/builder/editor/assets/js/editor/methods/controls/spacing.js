@@ -354,7 +354,20 @@ function spacingControl(ctx, label, path, ctl) {
       return v != null && String(v) !== "";
     });
   };
-  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+  var SIDES = [["top", "上"], ["right", "右"], ["bottom", "下"], ["left", "左"]];
+  var linked = true;
+  var units = ctl.unit ? [ctl.unit] : ["px", "%", "em", "rem", "vw", "vh"];
+  var unitSel = document.createElement("select");
+  unitSel.className = "wb-unit-select";
+  unitSel.setAttribute("data-wb-native", "");
+  unitSel.setAttribute("aria-label", "单位");
+  units.forEach(function(u) {
+    var o = document.createElement("option");
+    o.value = u;
+    o.textContent = u;
+    unitSel.appendChild(o);
+  });
+  var head = fieldHead(ctx, label, deviceSwitcher(ctx, {
     hasValue,
     onReset: function() {
       ["top", "right", "bottom", "left"].forEach(function(side) {
@@ -362,10 +375,9 @@ function spacingControl(ctx, label, path, ctl) {
       });
       if (ctx.self.syncInspector) ctx.self.syncInspector();
     }
-  })));
-  var SIDES = [["top", "上"], ["right", "右"], ["bottom", "下"], ["left", "左"]];
-  var unit = ctl.unit || "px";
-  var linked = true;
+  }));
+  head.appendChild(unitSel);
+  wrap.appendChild(head);
   var body = document.createElement("div");
   wrap.appendChild(body);
   function readSide(side) {
@@ -399,10 +411,16 @@ function spacingControl(ctx, label, path, ctl) {
       var raw = readSide(sd[0]);
       var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
       inp.value = m ? m[1] : raw;
-      if (m && m[2]) unit = m[2];
+      if (m && m[2] && units.indexOf(m[2]) >= 0) unitSel.value = m[2];
       inp.addEventListener("change", function() {
         var val = inp.value.trim();
-        var full = val === "" ? "" : /[a-z%]/i.test(val) ? val : val + unit;
+        var typed = val.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+        if (typed) {
+          val = typed[1];
+          inp.value = val;
+          if (units.indexOf(typed[2].toLowerCase()) >= 0) unitSel.value = typed[2].toLowerCase();
+        }
+        var full = val === "" ? "" : val + unitSel.value;
         if (linked) {
           SIDES.forEach(function(s2) {
             writeSide(s2[0], full);
@@ -418,6 +436,17 @@ function spacingControl(ctx, label, path, ctl) {
     row.appendChild(linkBtn);
     body.appendChild(row);
   }
+  unitSel.addEventListener("change", function() {
+    var changed = false;
+    SIDES.forEach(function(sd) {
+      var raw = readSide(sd[0]).trim();
+      var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+      if (!m) return;
+      writeSide(sd[0], m[1] + unitSel.value);
+      changed = true;
+    });
+    if (changed && ctx.self.syncInspector) ctx.self.syncInspector();
+  });
   render();
   ctx.panel.appendChild(wrap);
 }
@@ -427,18 +456,30 @@ function boxSpacingControl(ctx, label, path, ctl) {
   var SIDES = [["top", "上"], ["right", "右"], ["bottom", "下"], ["left", "左"]];
   var device = currentDevice(ctx);
   var linked = true;
-  var unit = ctl.unit || "px";
+  var units = ctl.unit ? [ctl.unit] : ["px", "%", "em", "rem", "vw", "vh"];
+  var unitSel = document.createElement("select");
+  unitSel.className = "wb-unit-select";
+  unitSel.setAttribute("data-wb-native", "");
+  unitSel.setAttribute("aria-label", "单位");
+  units.forEach(function(u) {
+    var o = document.createElement("option");
+    o.value = u;
+    o.textContent = u;
+    unitSel.appendChild(o);
+  });
   var hasValue = function(d) {
     var v = get(ctx, path + "." + d);
     return v != null && String(v).trim() !== "";
   };
-  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+  var head = fieldHead(ctx, label, deviceSwitcher(ctx, {
     hasValue,
     onReset: function() {
       commit(ctx, path + "." + device, "");
       if (ctx.self.syncInspector) ctx.self.syncInspector();
     }
-  })));
+  }));
+  head.appendChild(unitSel);
+  wrap.appendChild(head);
   var body = document.createElement("div");
   wrap.appendChild(body);
   function parseShorthand(v) {
@@ -472,16 +513,27 @@ function boxSpacingControl(ctx, label, path, ctl) {
       var inp = document.createElement("input");
       inp.type = "text";
       inp.placeholder = "—";
-      inp.value = sides[i] || "";
+      var m = String(sides[i] || "").match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+      inp.value = m ? m[1] : sides[i] || "";
+      if (m && m[2] && units.indexOf(m[2]) >= 0) unitSel.value = m[2];
       inp.addEventListener("change", function() {
         var val = inp.value.trim();
+        var typed = val.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+        if (typed) {
+          val = typed[1];
+          inp.value = val;
+        }
+        var full = val === "" ? "" : val + unitSel.value;
         if (linked) {
           inputs.forEach(function(x) {
             x.value = val;
           });
         }
         var vals = inputs.map(function(x) {
-          return x.value.trim();
+          var t = x.value.trim().match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+          if (t) x.value = t[1];
+          var n = x.value.trim();
+          return n === "" ? "" : n + unitSel.value;
         });
         commit(ctx, path + "." + device, buildShorthand(vals[0], vals[1], vals[2], vals[3]));
       });
@@ -502,6 +554,16 @@ function boxSpacingControl(ctx, label, path, ctl) {
     row.appendChild(linkBtn);
     body.appendChild(row);
   }
+  unitSel.addEventListener("change", function() {
+    var raw = String(get(ctx, path + "." + device) == null ? "" : get(ctx, path + "." + device)).trim();
+    if (!raw) return;
+    var sides = parseShorthand(raw).map(function(v) {
+      var m = v.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
+      return m ? m[1] + unitSel.value : v;
+    });
+    commit(ctx, path + "." + device, buildShorthand(sides[0], sides[1], sides[2], sides[3]));
+    if (ctx.self.syncInspector) ctx.self.syncInspector();
+  });
   render();
   ctx.panel.appendChild(wrap);
 }
@@ -528,11 +590,58 @@ function rtextControl(ctx, label, path, ctl, placeholder) {
   wrap.appendChild(input);
   ctx.panel.appendChild(wrap);
 }
+function ralignControl(ctx, label, path) {
+  var wrap = document.createElement("div");
+  wrap.className = "wb-field wb-field-seg";
+  var device = currentDevice(ctx);
+  wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+    hasValue: function(d) {
+      return readResponsive(ctx, path, d) !== "";
+    },
+    onReset: function() {
+      writeResponsive(ctx, path, device, "");
+      if (ctx.self.syncInspector) ctx.self.syncInspector();
+    }
+  })));
+  var seg = document.createElement("div");
+  seg.className = "wb-seg";
+  seg.setAttribute("role", "radiogroup");
+  seg.setAttribute("aria-label", label);
+  var current = readResponsive(ctx, path, device);
+  var choices = [];
+  if (device !== "desktop") choices.push(["", "继承"]);
+  choices.push(["left", "左"], ["center", "居中"], ["right", "右"]);
+  var buttons = [];
+  choices.forEach(function(ch) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "wb-seg-btn";
+    b.textContent = ch[1];
+    b.title = ch[0] || "继承桌面";
+    b.setAttribute("role", "radio");
+    var on = ch[0] === current;
+    if (on) b.classList.add("is-active");
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.addEventListener("click", function() {
+      writeResponsive(ctx, path, device, ch[0]);
+      buttons.forEach(function(x) {
+        var active = x === b;
+        x.classList.toggle("is-active", active);
+        x.setAttribute("aria-checked", active ? "true" : "false");
+      });
+    });
+    buttons.push(b);
+    seg.appendChild(b);
+  });
+  wrap.appendChild(seg);
+  ctx.panel.appendChild(wrap);
+}
 export {
   boxSpacingControl,
   dimensionControl,
   dimensionsField,
   marginControl,
+  ralignControl,
   responsiveUnitField,
   rtextControl,
   spacingControl,

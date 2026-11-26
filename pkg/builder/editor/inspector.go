@@ -471,6 +471,11 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "rtext"
 		f.Slot = "rtext"
 		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
+	case "ralign":
+		// 三端对齐（left/center/right）：取值域封闭，客户端渲染成三选一。
+		f.UI = "ralign"
+		f.Slot = "ralign"
+		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
 	case "rsize":
 		// 三端尺寸：客户端按当前设备重读值，服务端只给 desktop 值占位。
 		f.UI = "rsize"

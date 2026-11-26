@@ -61,7 +61,7 @@ type Props struct {
 
 	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题间距"`
 
-	Align Align `json:"align,omitempty" ct:"rtext,sec=layout,label=对齐"`
+	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 
 	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
 

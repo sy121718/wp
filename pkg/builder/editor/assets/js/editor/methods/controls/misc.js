@@ -4,7 +4,7 @@ import { get, set, commit, heading, field, checkbox, segmentedField } from "./ba
 import { colorControl } from "./color.js";
 import { cornersControl } from "./corners.js";
 import { responsiveGradientField } from "./gradient.js";
-import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl } from "./spacing.js";
+import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from "./spacing.js";
 import {
   responsiveSizeControl,
   responsiveNumberField,
@@ -93,6 +93,10 @@ function schemaField(ctx, ctl) {
   }
   if (ctl.kind === "rtext") {
     rtextControl(ctx, label, path, ctl);
+    return;
+  }
+  if (ctl.kind === "ralign") {
+    ralignControl(ctx, label, path);
     return;
   }
   if (ctl.kind === "rsize") {
@@ -565,6 +569,8 @@ function fillInspectorSlots(ctx) {
         boxSpacingControl(ctx, label, path, ctl);
       } else if (ctl.kind === "rtext") {
         rtextControl(ctx, label, path, ctl);
+      } else if (ctl.kind === "ralign") {
+        ralignControl(ctx, label, path);
       } else if (ctl.kind === "rsize") {
         responsiveSizeControl(ctx, label, path, ctl, function(d, value) {
           if (path === "props.box.maxWidth" && value !== "" && !get(ctx, "props.box.center")) {

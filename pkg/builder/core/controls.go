@@ -37,6 +37,10 @@ const (
 	ControlClasses   ControlKind = "classes"
 	ControlRText     ControlKind = "rtext"
 	ControlRSize     ControlKind = "rsize"
+	// ControlRAlign 三端对齐：取值固定为 left/center/right，空表示继承。
+	// 与 rtext 分开是因为它的取值域是封闭的 —— 检查器要给出三选一，
+	// 而不是一个能填任意 CSS 的文本框（填别的值编译期会被静默丢弃）。
+	ControlRAlign ControlKind = "ralign"
 	ControlNumber    ControlKind = "number"
 	ControlCSSDecls  ControlKind = "cssdecls"
 
