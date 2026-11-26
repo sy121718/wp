@@ -294,14 +294,18 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 		}
 	}
 
+	// 边框的三项（粗细 / 线型 / 颜色）在检查器里是三个独立字段，作者只会改其中一项。
+	// 缺项不再报错 —— 编译期补默认值（1px / solid），只校验已填的值本身合法。
+	// 之前这里是「三项必须同时提供」，于是「只填了颜色」这种中间态直接 422，
+	// 作者看到的是「调整颜色直接报错」。
 	if a.Border.IsSet() {
-		if a.Border.Width == "" || a.Border.Style == "" || a.Border.Color == "" {
-			return fmt.Errorf("节点 %s: 边框需同时提供粗细、线型与颜色", nodeID)
+		if a.Border.Width != "" && !IsSafeCSSValue(a.Border.Width) {
+			return fmt.Errorf("节点 %s: 无效的边框宽度: %q", nodeID, a.Border.Width)
 		}
-		if !IsSafeCSSValue(a.Border.Width) || !IsSafeCSSValue(a.Border.Color) {
-			return fmt.Errorf("节点 %s: 无效的边框值", nodeID)
+		if a.Border.Color != "" && !IsSafeCSSValue(a.Border.Color) {
+			return fmt.Errorf("节点 %s: 无效的边框颜色: %q", nodeID, a.Border.Color)
 		}
-		if !allowedBorderStyle[a.Border.Style] {
+		if a.Border.Style != "" && !allowedBorderStyle[a.Border.Style] {
 			return fmt.Errorf("节点 %s: 无效的边框线型: %q", nodeID, a.Border.Style)
 		}
 	}
@@ -424,7 +428,19 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) (extraClass
 	}
 
 	if a.Border.IsSet() {
-		desktop = append(desktop, "border: "+a.Border.Width+" "+a.Border.Style+" "+a.Border.Color)
+		// 缺项补默认：只填颜色时得到 1px solid <color>，与作者的意图一致
+		// （他要的是「这个颜色的边框」，不是「三项都填全才生效」）。
+		width, style, color := a.Border.Width, a.Border.Style, a.Border.Color
+		if width == "" {
+			width = "1px"
+		}
+		if style == "" {
+			style = "solid"
+		}
+		if color == "" {
+			color = "currentColor"
+		}
+		desktop = append(desktop, "border: "+width+" "+style+" "+color)
 	}
 	if v := a.Radius.CSS(); v != "" {
 		desktop = append(desktop, "border-radius: "+v)
