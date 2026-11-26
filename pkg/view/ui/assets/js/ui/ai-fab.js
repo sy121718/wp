@@ -242,17 +242,33 @@
     }).catch(function() {
     });
   }
+  function chipImageIcon() {
+    var icon = document.createElement("span");
+    icon.className = "ai-fab-chip-icon";
+    icon.setAttribute("aria-hidden", "true");
+    function paint() {
+      if (global.WPIcons && global.WPIcons.names.indexOf("image") >= 0) {
+        icon.innerHTML = global.WPIcons.svg("image");
+      } else {
+        icon.textContent = "图";
+      }
+    }
+    if (global.WPIcons) {
+      paint();
+    } else if (global.WBUI && global.WBUI.ensureIcons) {
+      global.WBUI.ensureIcons().then(paint, paint);
+    } else {
+      paint();
+    }
+    return icon;
+  }
   function imageRow(labels) {
     var row = document.createElement("div");
     row.className = "ai-turn-images";
     labels.forEach(function(label) {
       var chip = document.createElement("span");
       chip.className = "ai-fab-chip ai-fab-chip-plain";
-      var icon = document.createElement("span");
-      icon.className = "ai-fab-chip-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = "🖼";
-      chip.appendChild(icon);
+      chip.appendChild(chipImageIcon());
       var name = document.createElement("span");
       name.className = "ai-fab-chip-name";
       name.textContent = label;

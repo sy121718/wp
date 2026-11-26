@@ -1,6 +1,6 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
-import { commit, get, set } from './base.js';
+import { commit, get, iconInto, set } from './base.js';
 import type { ControlContext } from './base.js';
 import { unitInput } from './spacing.js';
 import { getHost, normalizeAssetURL } from '../../core.js';
@@ -183,12 +183,14 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
 // 图片高度、标题对齐/宽度、副标题排版均已由 schema 驱动（ct tag / rtext 控件）渲染。
 export function typographyPanel(ctx: ControlContext, typoPath: string): void {
     var device = 'desktop';
-    var devices = [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']];
+    // [设备键, 图标名, 加载间隙的回退字]
+    var devices: Array<[string, string, string]> = [['desktop', 'monitor', '桌'], ['tablet', 'tablet', '平'], ['mobile', 'smartphone', '手']];
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
     var devBtns: HTMLButtonElement[] = [];
     devices.forEach(function (d) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-dev-btn'; b.textContent = d[1]; b.title = d[0]; b.dataset.dev = d[0];
+        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[0]; b.dataset.dev = d[0];
+        var ico = document.createElement('span'); iconInto(ico, d[1], d[2]); b.appendChild(ico);
         b.addEventListener('click', function () {
             device = d[0];
             devBtns.forEach(function (x) { x.classList.toggle('is-active', x.dataset.dev === device); });

@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { commit, get, set } from "./base.js";
+import { commit, get, iconInto, set } from "./base.js";
 import { unitInput } from "./spacing.js";
 import { getHost, normalizeAssetURL } from "../../core.js";
 var richTextFieldSeq = 0;
@@ -131,7 +131,7 @@ function richTextField(ctx, label, path) {
 }
 function typographyPanel(ctx, typoPath) {
   var device = "desktop";
-  var devices = [["desktop", "🖥"], ["tablet", "▭"], ["mobile", "📱"]];
+  var devices = [["desktop", "monitor", "桌"], ["tablet", "tablet", "平"], ["mobile", "smartphone", "手"]];
   var devRow = document.createElement("div");
   devRow.className = "wb-device-row";
   var devBtns = [];
@@ -139,9 +139,11 @@ function typographyPanel(ctx, typoPath) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "wb-dev-btn";
-    b.textContent = d[1];
     b.title = d[0];
     b.dataset.dev = d[0];
+    var ico = document.createElement("span");
+    iconInto(ico, d[1], d[2]);
+    b.appendChild(ico);
     b.addEventListener("click", function() {
       device = d[0];
       devBtns.forEach(function(x) {

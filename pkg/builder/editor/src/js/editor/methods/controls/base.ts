@@ -72,6 +72,24 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     else if (ctx.self.refreshFieldHints) { ctx.self.refreshFieldHints(); }
 }
 
+/**
+ * iconInto 把图标库的图标画进元素：图标库按需加载，加载间隙先用回退文字占位。
+ * 图标名必须是图标库白名单里的名字；SVG 内容由图标库常量提供。
+ */
+export function iconInto(el: HTMLElement, name: string, fallback: string): void {
+    function draw(): void {
+        if (window.WPIcons && window.WPIcons.names.indexOf(name) >= 0) {
+            el.innerHTML = window.WPIcons.svg(name);
+            return;
+        }
+        el.textContent = fallback;
+    }
+    if (window.WPIcons) { draw(); return; }
+    var ensure = window.WBUI && window.WBUI.ensureIcons;
+    if (ensure) { ensure().then(draw, draw); return; }
+    draw();
+}
+
 export function heading(ctx: ControlContext, text: string): void {
     var h = document.createElement('h3'); h.className = 'wb-inspector-section'; h.textContent = text; ctx.panel.appendChild(h);
 }

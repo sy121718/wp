@@ -47,6 +47,25 @@ function commit(ctx, path, value, after) {
     ctx.self.refreshFieldHints();
   }
 }
+function iconInto(el, name, fallback) {
+  function draw() {
+    if (window.WPIcons && window.WPIcons.names.indexOf(name) >= 0) {
+      el.innerHTML = window.WPIcons.svg(name);
+      return;
+    }
+    el.textContent = fallback;
+  }
+  if (window.WPIcons) {
+    draw();
+    return;
+  }
+  var ensure = window.WBUI && window.WBUI.ensureIcons;
+  if (ensure) {
+    ensure().then(draw, draw);
+    return;
+  }
+  draw();
+}
 function heading(ctx, text) {
   var h = document.createElement("h3");
   h.className = "wb-inspector-section";
@@ -242,6 +261,7 @@ export {
   field,
   get,
   heading,
+  iconInto,
   segmentedField,
   set
 };

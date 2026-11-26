@@ -1,6 +1,6 @@
 // editor/methods/controls/spacing.js — 间距/尺寸/响应式数值控件（从 methods/inspector.js 提取）。
 
-import { commit, get } from './base.js';
+import { commit, get, iconInto } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
 import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from './responsive.js';
@@ -49,7 +49,8 @@ export function responsiveUnitField(ctx: ControlContext, label: string, objPath:
         var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o);
     });
     var device = 'desktop';
-    var devices = [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']];
+    // [设备键, 图标名, 加载间隙的回退字]
+    var devices: Array<[string, string, string]> = [['desktop', 'monitor', '桌'], ['tablet', 'tablet', '平'], ['mobile', 'smartphone', '手']];
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
     function readVal(dev: string): string {
         var v = get(ctx, objPath + '.' + dev);
@@ -74,7 +75,8 @@ export function responsiveUnitField(ctx: ControlContext, label: string, objPath:
     var devBtns: HTMLButtonElement[] = [];
     devices.forEach(function (d) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-dev-btn'; b.textContent = d[1]; b.title = d[0]; b.dataset.dev = d[0];
+        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[0]; b.dataset.dev = d[0];
+        var ico = document.createElement('span'); iconInto(ico, d[1], d[2]); b.appendChild(ico);
         b.addEventListener('click', function () { load(d[0]); });
         devBtns.push(b); devRow.appendChild(b);
     });
@@ -104,11 +106,12 @@ export function dimensionsField(ctx: ControlContext, label: string, objPath: str
         var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o);
     });
     var linkBtn = document.createElement('button');
-    linkBtn.type = 'button'; linkBtn.className = 'wb-dims-link is-linked'; linkBtn.textContent = '🔗'; linkBtn.title = '四边联动';
+    linkBtn.type = 'button'; linkBtn.className = 'wb-dims-link is-linked'; linkBtn.title = '四边联动';
+    iconInto(linkBtn, 'link', '链');
     linkBtn.addEventListener('click', function () {
         linked = !linked;
         linkBtn.classList.toggle('is-linked', linked);
-        linkBtn.textContent = linked ? '🔗' : '⛓️‍💥';
+        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
     });
     function parseShorthand(raw: string | null | undefined): string[] {
         var parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
@@ -175,9 +178,10 @@ export function dimensionsField(ctx: ControlContext, label: string, objPath: str
         devBtns.forEach(function (btn) { btn.classList.toggle('is-active', btn.dataset.dev === device); btn.classList.toggle('has-val', !!readRaw(btn.dataset.dev as string)); });
     }
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
-    [['desktop', '🖥'], ['tablet', '▭'], ['mobile', '📱']].forEach(function (d) {
+    ([['desktop', 'monitor', '桌'], ['tablet', 'tablet', '平'], ['mobile', 'smartphone', '手']] as Array<[string, string, string]>).forEach(function (d) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-dev-btn'; b.textContent = d[1]; b.title = d[0]; b.dataset.dev = d[0];
+        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[0]; b.dataset.dev = d[0];
+        var ico = document.createElement('span'); iconInto(ico, d[1], d[2]); b.appendChild(ico);
         b.addEventListener('click', function () { load(d[0]); });
         devBtns.push(b); devRow.appendChild(b);
     });
@@ -215,7 +219,7 @@ export function marginControl(ctx: ControlContext, label: string, path: string, 
     var inputs: Record<string, HTMLInputElement> = {};
     var linkBtn = document.createElement('button'); linkBtn.type='button';
     linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
-    linkBtn.textContent = '🔗';
+    iconInto(linkBtn, 'link', '链');
     linkBtn.title = '四边联动';
     sides.forEach(function (sd) {
         var box = document.createElement('div'); box.className='wb-margin-side';
@@ -265,7 +269,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
 
     var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
     var unit = ctl.unit || 'px';
-    var linked = true;   // 默认联动（WP 式），点 🔗 解除
+    var linked = true;   // 默认联动（WP 式），点联动按钮解除
 
     var body = document.createElement('div');
     wrap.appendChild(body);
@@ -282,7 +286,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         // WP 式：四向框与联动锁同一行（单位由输入值自带，如 10px / 2rem）。
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
         linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
-        linkBtn.textContent = '🔗';
+        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
         linkBtn.title = linked ? '已联动：四向一起改' : '未联动：四向独立';
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });
 
@@ -321,7 +325,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
     var SIDES = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']];
     var device = currentDevice(ctx);
-    var linked = true;   // 默认联动（WP 式），点 🔗 解除
+    var linked = true;   // 默认联动（WP 式），点联动按钮解除
     var unit = ctl.unit || 'px';
 
     var hasValue = function (d: string): boolean {
@@ -376,7 +380,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
         });
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
         linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
-        linkBtn.textContent = '🔗';
+        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
         linkBtn.title = linked ? '已联动：四向一起改' : '未联动：四向独立';
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });
         row.appendChild(linkBtn);

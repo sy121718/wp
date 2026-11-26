@@ -2409,7 +2409,8 @@ html.admin-list-view-cards .list-card table[data-list-view-table] tbody tr:has(>
 }
 /* 只有标识、没有缩略图的那种 chip（历史轮次里的图片标识）。 */
 .ai-fab-chip-plain { padding: 2px var(--sp-sm); }
-.ai-fab-chip-icon { flex: 0 0 auto; }
+.ai-fab-chip-icon { flex: 0 0 auto; display: inline-flex; align-items: center; color: var(--sky-c-text-mute); }
+.ai-fab-chip-icon svg { width: 14px; height: 14px; display: block; }
 /* 选图按钮留在操作行最左：发送/停止靠右是既有约定，附件属于输入侧。 */
 .ai-fab-pick {
     margin-right: auto;

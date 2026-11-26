@@ -930,6 +930,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-margin-side { gap: 4px; }
 .wb-margin-side > input { min-height: 32px; padding: 4px 8px; border-radius: 6px; }
 .wb-margin-link { min-height: 32px; padding: 4px 8px; border-radius: 6px; background: var(--sky-c-bg, #fff); color: var(--sky-c-text, #1f2937); }
+/* 联动 / 设备按钮里的 SVG 图标：与文字同高、居中，避免撑高行高。 */
+.wb-dims-link, .wb-margin-link, .wb-dev-btn { display: inline-flex; align-items: center; justify-content: center; }
+.wb-dims-link svg, .wb-margin-link svg, .wb-dev-btn svg { width: 15px; height: 15px; display: block; }
 .wb-margin-linked-row { margin-top: 8px; }
 .wb-margin-linked { min-height: 32px; padding: 4px 8px; border-radius: 6px; }
 

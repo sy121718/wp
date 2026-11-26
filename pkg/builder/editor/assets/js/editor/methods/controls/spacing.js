@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { commit, get } from "./base.js";
+import { commit, get, iconInto } from "./base.js";
 import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from "./responsive.js";
 function unitInput(ctx, label, path, units) {
   units = units || ["px", "%", "em", "rem", "vw"];
@@ -66,7 +66,7 @@ function responsiveUnitField(ctx, label, objPath, units) {
     unitSel.appendChild(o);
   });
   var device = "desktop";
-  var devices = [["desktop", "🖥"], ["tablet", "▭"], ["mobile", "📱"]];
+  var devices = [["desktop", "monitor", "桌"], ["tablet", "tablet", "平"], ["mobile", "smartphone", "手"]];
   var devRow = document.createElement("div");
   devRow.className = "wb-device-row";
   function readVal(dev) {
@@ -101,9 +101,11 @@ function responsiveUnitField(ctx, label, objPath, units) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "wb-dev-btn";
-    b.textContent = d[1];
     b.title = d[0];
     b.dataset.dev = d[0];
+    var ico = document.createElement("span");
+    iconInto(ico, d[1], d[2]);
+    b.appendChild(ico);
     b.addEventListener("click", function() {
       load(d[0]);
     });
@@ -142,12 +144,12 @@ function dimensionsField(ctx, label, objPath, units) {
   var linkBtn = document.createElement("button");
   linkBtn.type = "button";
   linkBtn.className = "wb-dims-link is-linked";
-  linkBtn.textContent = "🔗";
   linkBtn.title = "四边联动";
+  iconInto(linkBtn, "link", "链");
   linkBtn.addEventListener("click", function() {
     linked = !linked;
     linkBtn.classList.toggle("is-linked", linked);
-    linkBtn.textContent = linked ? "🔗" : "⛓️‍💥";
+    iconInto(linkBtn, linked ? "link" : "unlink", linked ? "链" : "断");
   });
   function parseShorthand(raw) {
     var parts = String(raw || "").trim().split(/\s+/).filter(Boolean);
@@ -236,13 +238,15 @@ function dimensionsField(ctx, label, objPath, units) {
   }
   var devRow = document.createElement("div");
   devRow.className = "wb-device-row";
-  [["desktop", "🖥"], ["tablet", "▭"], ["mobile", "📱"]].forEach(function(d) {
+  [["desktop", "monitor", "桌"], ["tablet", "tablet", "平"], ["mobile", "smartphone", "手"]].forEach(function(d) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "wb-dev-btn";
-    b.textContent = d[1];
     b.title = d[0];
     b.dataset.dev = d[0];
+    var ico = document.createElement("span");
+    iconInto(ico, d[1], d[2]);
+    b.appendChild(ico);
     b.addEventListener("click", function() {
       load(d[0]);
     });
@@ -290,7 +294,7 @@ function marginControl(ctx, label, path, ctl) {
   var linkBtn = document.createElement("button");
   linkBtn.type = "button";
   linkBtn.className = "wb-margin-link" + (linked ? " is-on" : "");
-  linkBtn.textContent = "🔗";
+  iconInto(linkBtn, "link", "链");
   linkBtn.title = "四边联动";
   sides.forEach(function(sd) {
     var box = document.createElement("div");
@@ -376,7 +380,7 @@ function spacingControl(ctx, label, path, ctl) {
     var linkBtn = document.createElement("button");
     linkBtn.type = "button";
     linkBtn.className = "wb-margin-link" + (linked ? " is-on" : "");
-    linkBtn.textContent = "🔗";
+    iconInto(linkBtn, linked ? "link" : "unlink", linked ? "链" : "断");
     linkBtn.title = linked ? "已联动：四向一起改" : "未联动：四向独立";
     linkBtn.addEventListener("click", function() {
       linked = !linked;
@@ -489,7 +493,7 @@ function boxSpacingControl(ctx, label, path, ctl) {
     var linkBtn = document.createElement("button");
     linkBtn.type = "button";
     linkBtn.className = "wb-margin-link" + (linked ? " is-on" : "");
-    linkBtn.textContent = "🔗";
+    iconInto(linkBtn, linked ? "link" : "unlink", linked ? "链" : "断");
     linkBtn.title = linked ? "已联动：四向一起改" : "未联动：四向独立";
     linkBtn.addEventListener("click", function() {
       linked = !linked;

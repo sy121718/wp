@@ -5,6 +5,20 @@ function eventElement(target) {
 (function() {
   var editorState = { nodes: [], preview: false };
   var WB_SKY_PREFIX = "sky-c-";
+  var ICON_SVG = {
+    pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+    clipboard: '<path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+    "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    "arrow-down": '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    pointer: '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
+    trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+  };
+  function iconSvg(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_SVG[name] || "") + "</svg>";
+  }
   document.querySelectorAll("[class]").forEach(function(el) {
     el.classList.forEach(function(cls) {
       if (cls.indexOf(WB_SKY_PREFIX) !== 0) return;
@@ -268,10 +282,18 @@ function eventElement(target) {
     parent.postMessage({ type: "wb-select", id }, location.origin);
     ctxMenu = document.createElement("div");
     ctxMenu.className = "wb-ctx-menu";
-    function item(label, action) {
+    function item(icon, label, action) {
       var b = document.createElement("button");
       b.type = "button";
-      b.textContent = label;
+      var ico = document.createElement("span");
+      ico.className = "wb-ctx-ico";
+      if (icon) {
+        ico.innerHTML = iconSvg(icon);
+      }
+      b.appendChild(ico);
+      var text = document.createElement("span");
+      text.textContent = label;
+      b.appendChild(text);
       b.addEventListener("click", function(e) {
         e.stopPropagation();
         closeCtxMenu();
@@ -287,44 +309,45 @@ function eventElement(target) {
     function send(msg) {
       parent.postMessage(msg, location.origin);
     }
-    item("✏️ {{bridge.editText}}", function() {
+    item("pencil", "{{bridge.editText}}", function() {
       var el = document.querySelector('[data-sky-id="' + id + '"]');
       if (el) {
         var d = new MouseEvent("dblclick", { bubbles: true });
         el.dispatchEvent(d);
       }
     });
-    item("⧉ {{bridge.copy}}", function() {
+    item("copy", "{{bridge.copy}}", function() {
       send({ type: "wb-ctx", id, op: "copy" });
     });
-    item("✂ {{bridge.cut}}", function() {
+    item("scissors", "{{bridge.cut}}", function() {
       send({ type: "wb-ctx", id, op: "cut" });
     });
-    item("📋 {{bridge.pasteInside}}", function() {
+    item("clipboard", "{{bridge.pasteInside}}", function() {
       send({ type: "wb-ctx", id, op: "paste-inside" });
     });
     separator();
-    item("↑ {{bridge.moveUp}}", function() {
+    item("arrow-up", "{{bridge.moveUp}}", function() {
       send({ type: "wb-ctx", id, op: "move-up" });
     });
-    item("↓ {{bridge.moveDown}}", function() {
+    item("arrow-down", "{{bridge.moveDown}}", function() {
       send({ type: "wb-ctx", id, op: "move-down" });
     });
     separator();
     var anim = document.createElement("div");
     anim.className = "wb-ctx-group";
-    anim.textContent = "✨ {{bridge.entranceGroup}}";
+    anim.innerHTML = iconSvg("sparkles");
+    anim.appendChild(document.createTextNode("{{bridge.entranceGroup}}"));
     ctxMenu.appendChild(anim);
     ["fade-in-up", "zoom-in", "slide-in-up", "blur-in"].forEach(function(eff) {
-      item("　" + eff, function() {
+      item("", "　" + eff, function() {
         send({ type: "wb-ctx", id, op: "entrance", value: eff });
       });
     });
-    item("🌀 {{bridge.hoverLift}}", function() {
+    item("pointer", "{{bridge.hoverLift}}", function() {
       send({ type: "wb-ctx", id, op: "hover", value: "lift" });
     });
     separator();
-    item("🗑 {{bridge.delete}}", function() {
+    item("trash", "{{bridge.delete}}", function() {
       send({ type: "wb-ctx", id, op: "delete" });
     });
     document.body.appendChild(ctxMenu);
@@ -363,20 +386,20 @@ function eventElement(target) {
     }
   });
   [
-    ["✏️", "{{bridge.editText}}", function() {
+    ["pencil", "{{bridge.editText}}", function() {
       var el = document.querySelector('[data-sky-id="' + quickBar.getAttribute("data-target-id") + '"]');
       if (el) el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     }],
-    ["⧉", "创建副本", function() {
+    ["copy", "创建副本", function() {
       send2({ type: "wb-ctx", id: quickBar.getAttribute("data-target-id"), op: "duplicate" });
     }],
-    ["🗑", "{{bridge.delete}}", function() {
+    ["trash", "{{bridge.delete}}", function() {
       send2({ type: "wb-ctx", id: quickBar.getAttribute("data-target-id"), op: "delete" });
     }]
   ].forEach(function(t) {
     var b = document.createElement("button");
     b.type = "button";
-    b.textContent = t[0];
+    b.innerHTML = iconSvg(t[0]);
     b.title = t[1];
     b.setAttribute("aria-label", t[1]);
     b.addEventListener("click", function(e) {
@@ -395,15 +418,19 @@ function eventElement(target) {
     ".wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:#fff;",
     "  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);",
     "  padding:4px;font-size:13px;color:#1a1d21;}",
-    ".wb-ctx-menu button{display:block;width:100%;text-align:left;padding:6px 10px;",
+    ".wb-ctx-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px;",
     "  border:none;background:none;cursor:pointer;border-radius:6px;font-size:13px;color:inherit;}",
     ".wb-ctx-menu button:hover{background:#eceef1;}",
+    ".wb-ctx-ico{display:inline-flex;flex:none;width:15px;height:15px;color:#6b7280;}",
+    ".wb-ctx-ico svg{width:15px;height:15px;display:block;}",
     ".wb-ctx-sep{height:1px;background:#e5e7eb;margin:4px 0;}",
-    ".wb-ctx-group{padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}",
+    ".wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}",
+    ".wb-ctx-group svg{width:13px;height:13px;flex:none;}",
     ".wb-quick-bar{position:absolute;z-index:99998;display:none;gap:2px;",
     "  background:#1a1d21;border-radius:6px;padding:3px;box-shadow:0 4px 12px rgba(0,0,0,.25);}",
-    ".wb-quick-bar button{border:none;background:none;cursor:pointer;font-size:13px;",
-    "  padding:4px 8px;border-radius:4px;color:#fff;}",
+    ".wb-quick-bar button{display:inline-flex;align-items:center;justify-content:center;",
+    "  border:none;background:none;cursor:pointer;padding:5px 7px;border-radius:4px;color:#fff;}",
+    ".wb-quick-bar button svg{width:15px;height:15px;display:block;}",
     ".wb-quick-bar button:hover{background:rgba(255,255,255,.15);}"
   ].join("");
   document.head.appendChild(directStyle);

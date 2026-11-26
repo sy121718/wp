@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { commit, get } from "./base.js";
+import { commit, get, iconInto } from "./base.js";
 function cornersControl(ctx, label, ctl, prefix, CORNERS) {
   var unit = ctl.unit || "px";
   var linked = false;
@@ -21,9 +21,7 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS) {
   });
   var linkBtn = document.createElement("button");
   linkBtn.type = "button";
-  linkBtn.className = "wb-margin-link" + (linked ? " is-on" : "");
-  linkBtn.textContent = "🔗";
-  linkBtn.title = linked ? "已联动：四角一起改" : "未联动：四角独立";
+  linkBtn.className = "wb-margin-link";
   linkBtn.addEventListener("click", function() {
     linked = !linked;
     render();
@@ -67,6 +65,9 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS) {
     });
     body.appendChild(row);
     unitSel.value = unit;
+    linkBtn.className = "wb-margin-link" + (linked ? " is-on" : "");
+    linkBtn.title = linked ? "已联动：四角一起改" : "未联动：四角独立";
+    iconInto(linkBtn, linked ? "link" : "unlink", linked ? "链" : "断");
   }
   render();
   ctx.panel.appendChild(wrap);

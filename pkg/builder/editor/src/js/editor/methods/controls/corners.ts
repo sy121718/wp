@@ -1,6 +1,6 @@
 // editor/methods/controls/corners.js — 四角圆角控件（从 methods/inspector.js 提取）。
 
-import { commit, get } from './base.js';
+import { commit, get, iconInto } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
 
@@ -20,9 +20,7 @@ export function cornersControl(
         var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o);
     });
     var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-    linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
-    linkBtn.textContent = '🔗';
-    linkBtn.title = linked ? '已联动：四角一起改' : '未联动：四角独立';
+    linkBtn.className = 'wb-margin-link';
     linkBtn.addEventListener('click', function () { linked = !linked; render(); });
     unitRow.appendChild(unitSel); unitRow.appendChild(linkBtn);
     wrap.appendChild(unitRow);
@@ -56,6 +54,10 @@ export function cornersControl(
         });
         body.appendChild(row);
         unitSel.value = unit;
+        // 联动按钮跟随状态：图标与高亮一起切换，避免只有图标没有状态。
+        linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.title = linked ? '已联动：四角一起改' : '未联动：四角独立';
+        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
     }
     render();
     ctx.panel.appendChild(wrap);
