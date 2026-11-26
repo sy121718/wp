@@ -894,6 +894,31 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* 复选框行：单行 28px，标签与控件同行 */
 .wb-field-check { display: flex; align-items: center; min-height: 28px; }
 
+/* 九宫格位置：3×3 点选格，点哪格就把副标题放哪个方位。 */
+.wb-gridpos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 22px);
+    gap: 2px;
+    width: 96px;
+    padding: 3px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 6px;
+}
+.wb-gridpos-cell {
+    padding: 0; border: 0; border-radius: 3px; cursor: pointer;
+    background: var(--sky-c-bg-soft, #f3f4f6);
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.wb-gridpos-cell > span { width: 6px; height: 6px; border-radius: 50%; background: var(--sky-c-border-strong, #d1d5db); }
+@media (hover: hover) {
+.wb-gridpos-cell:hover { background: var(--sky-c-primary-bg, #eceef1); }
+.wb-gridpos-cell:hover > span { background: var(--sky-c-primary, #3d444f); }
+}
+.wb-gridpos-cell.is-active { background: var(--sky-c-primary, #3d444f); }
+.wb-gridpos-cell.is-active > span { background: #fff; }
+.wb-gridpos-cell:disabled { opacity: .6; cursor: not-allowed; }
+
 /* 按设备隐藏：一行三个开关，按下即隐藏该端。 */
 .wb-hideon-row { display: flex; gap: 4px; }
 .wb-hideon-btn {

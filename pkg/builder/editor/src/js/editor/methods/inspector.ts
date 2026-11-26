@@ -307,6 +307,22 @@ export const inspectorMethods = {
                         }
                         return;
                     }
+                    // 九宫格位置：点格把值写回隐藏 input，再走同一条提交路径。
+                    var gridCell = target && target.closest ? target.closest<HTMLElement>('[data-wb-grid-value]') : null;
+                    if (gridCell) {
+                        var gridField = gridCell.closest<HTMLElement>('.wb-field-gridpos');
+                        var gridInput = gridField ? gridField.querySelector<HTMLInputElement>('input[data-wb-path]') : null;
+                        if (gridInput && !gridInput.disabled) {
+                            gridInput.value = gridCell.getAttribute('data-wb-grid-value') || '';
+                            gridField!.querySelectorAll<HTMLElement>('[data-wb-grid-value]').forEach(function (c) {
+                                var on = c === gridCell;
+                                c.classList.toggle('is-active', on);
+                                c.setAttribute('aria-checked', on ? 'true' : 'false');
+                            });
+                            commit(gridInput as unknown as FieldElement);
+                        }
+                        return;
+                    }
                     // 按设备隐藏：三个按钮各自是独立的布尔开关，点一次翻转一个。
                     var hideBtn = target && target.closest ? target.closest<HTMLElement>('[data-wb-hideon-path]') : null;
                     if (hideBtn) {

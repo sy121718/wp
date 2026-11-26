@@ -7,15 +7,53 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-func TestHeadingCSSSubtitleReverseSelector(t *testing.T) {
+// 副标题必须有可命中的样式规则。
+//
+// 历史上副标题是主标题的前置兄弟，后代选择器匹配不到它，于是颜色/字号/字重
+// 全部静默失效；当时的解法是 :has() 反向限定。现在副标题与主标题一起放进
+// sky-heading-wrap 容器，普通类选择器就能命中 —— 这里钉住「规则确实产出了」，
+// 不钉具体写法（写死选择器会让结构演进时测试比实现还难改）。
+func TestHeadingCSSSubtitleRulesEmitted(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{Text: "标题", Subtitle: "副题", SubtitleColor: "#ff0000", SubtitleFontSize: "14px"}, &b)
+	out := b.String()
+	for _, want := range []string{
+		".sky-heading-wrap {",
+		".sky-heading-sub {",
+		"grid-template-columns",
+		"color: #ff0000",
+		"font-size: 14px",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("副标题样式缺少 %q:\n%s", want, out)
+		}
+	}
+}
+
+// 九宫格位置：九个位置类各自产出对应的 grid-area 规则。
+func TestHeadingCSSSubtitlePositions(t *testing.T) {
+	positions := []string{
+		"top-left", "top-center", "top-right",
+		"middle-left", "middle-center", "middle-right",
+		"bottom-left", "bottom-center", "bottom-right",
+	}
 	var b core.CSSBuckets
 	compileCSS("t", &Props{Text: "标题", Subtitle: "副题"}, &b)
 	out := b.String()
-	if !strings.Contains(out, ".sky-heading-sub:has(+ .sky-c-t) {") {
-		t.Errorf("副标题规则缺少反向限定选择器:\n%s", out)
+	for _, pos := range positions {
+		if !strings.Contains(out, ".sky-heading-sub-pos-"+pos+" {") {
+			t.Errorf("缺少位置类 %q 的副标题规则:\n%s", pos, out)
+		}
 	}
-	if strings.Contains(out, ".sky-c-t .sky-heading-sub") {
-		t.Errorf("副标题用了匹配不到元素的后代选择器:\n%s", out)
+}
+
+// 未知位置值不拼类名（避免脏数据产出 .sky-heading-sub-pos-foo 这种死规则）。
+func TestHeadingSubtitlePosRejectsUnknown(t *testing.T) {
+	if got := subtitlePosOf("diagonal"); got != "" {
+		t.Errorf("未知位置应返回空串，实际 %q", got)
+	}
+	if got := subtitlePosOf("  top-center  "); got != "top-center" {
+		t.Errorf("前后空白应被裁剪，实际 %q", got)
 	}
 }
 

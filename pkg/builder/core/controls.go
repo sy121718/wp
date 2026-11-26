@@ -41,6 +41,9 @@ const (
 	// 与 rtext 分开是因为它的取值域是封闭的 —— 检查器要给出三选一，
 	// 而不是一个能填任意 CSS 的文本框（填别的值编译期会被静默丢弃）。
 	ControlRAlign ControlKind = "ralign"
+	// ControlGridPos 九宫格位置：值是「行-列」（top-left / middle-center / bottom-right）。
+	// 与 select 分开是因为它要渲染成 3×3 点选格，而不是九项下拉。
+	ControlGridPos ControlKind = "gridpos"
 	ControlNumber    ControlKind = "number"
 	ControlCSSDecls  ControlKind = "cssdecls"
 

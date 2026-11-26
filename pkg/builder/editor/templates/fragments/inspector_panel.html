@@ -39,6 +39,18 @@
         <div data-wb-host-extra="{{f.Key}}"></div>
         {{end}}
     </div>
+    {{else if f.UI == "gridpos"}}
+    {* 九宫格位置：点哪格就把值写成该格的 data-wb-grid-value。值载体仍是带
+       data-wb-path 的隐藏 input，与分段单选同一思路 —— 提交/撤销走同一条路径。 *}
+    <div class="wb-field wb-field-gridpos">
+        <label>{{f.Label}}</label>
+        <input type="hidden" data-wb-path="{{f.Key}}" data-wb-kind="text" value="{{f.Value}}">
+        <div class="wb-gridpos" role="radiogroup" aria-label="{{f.Label}}">
+            {{range _, cell := f.GridCells}}
+            <button type="button" class="wb-gridpos-cell{{if cell.Selected}} is-active{{end}}" role="radio" aria-checked="{{if cell.Selected}}true{{else}}false{{end}}" title="{{cell.Label}}" data-wb-grid-value="{{cell.Value}}"><span aria-hidden="true"></span></button>
+            {{end}}
+        </div>
+    </div>
     {{else if f.UI == "hideon"}}
     {* 三端隐藏合成一行：三个按钮各自独立开合，点击写回 hideOn.<设备>。
        仍是同一份 props 路径，提交走 bindInspectorHtmx 的 data-wb-path 委托。 *}

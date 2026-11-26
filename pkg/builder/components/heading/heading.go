@@ -61,6 +61,10 @@ type Props struct {
 
 	SubtitleSpacing string `json:"subtitleSpacing,omitempty" ct:"dimension,maxlen=30,sec=style,label=副标题间距"`
 
+	// SubtitlePos 副标题相对主标题的位置：3×3 九宫格，值形如 "top-left" / "bottom-center"。
+	// 空值等同 "top-left"（历史默认：副标题在主标题上方、左对齐）。
+	SubtitlePos string `json:"subtitlePos,omitempty" ct:"gridpos,sec=content,label=副标题位置"`
+
 	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 
 	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
@@ -236,9 +240,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		clamp = strconv.Itoa(p.LineClamp)
 	}
 
+	// 说明：这里曾导出 "scope" 供 CSS 用 :has(+ {{scope}}) 反向选中副标题。
+	// 副标题改成容器内元素后不再需要，变量表里删掉了它 ——
+	// 样式模板会对「导出了但没用到」的变量报错。
 	vars := map[string]string{
-
-		"scope":           sel,
 		"typo_desktop":    typoDecls(p, core.BreakpointDesktop),
 		"typo_tablet":     typoDecls(p, core.BreakpointTablet),
 		"typo_mobile":     typoDecls(p, core.BreakpointMobile),

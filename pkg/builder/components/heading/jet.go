@@ -16,6 +16,15 @@ type View struct {
 
 	Subtitle string
 
+	// RootClasses 是包住「副标题 + 标题」的 grid 容器类名（无副标题时容器不输出）。
+	RootClasses string
+
+	// PosClass 加在主标题上，决定它在九宫格里让到哪（sky-h-top-left 等）。
+	PosClass string
+
+	// SubPosClass 加在副标题上，决定它占哪一格（sky-heading-sub-pos-top-left 等）。
+	SubPosClass string
+
 	Text string
 
 	Highlight bool
@@ -46,11 +55,39 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	}
 
 	view := View{Tag: tag, Subtitle: p.Subtitle, Text: text, Highlight: p.HighlightColor != ""}
+	if p.Subtitle != "" {
+		// 容器只承担 grid 布局；位置类同时加在**主标题**（sky-h-*，决定它让到哪）
+		// 和**副标题**（sky-heading-sub-*，决定它占哪格）身上。
+		// 未配置位置时走 CSS 默认（副标题在上方、主标题占下方两行）。
+		view.RootClasses = "sky-heading-wrap"
+		pos := subtitlePosOf(p.SubtitlePos)
+		if pos != "" {
+			view.PosClass = "sky-h-" + pos
+			view.SubPosClass = "sky-heading-sub-pos-" + pos
+		}
+	}
 
 	if textAnimOn(p) {
 		view.Segments = splitTextSegments(text, p.TextAnim)
 	}
 	return view, nil
+}
+
+// subtitlePositions 是副标题可用的九种位置。值是九宫格的「行-列」。
+var subtitlePositions = map[string]bool{
+	"top-left": true, "top-center": true, "top-right": true,
+	"middle-left": true, "middle-center": true, "middle-right": true,
+	"bottom-left": true, "bottom-center": true, "bottom-right": true,
+}
+
+// subtitlePosOf 归一位置值：不认识的值返回空串（走 CSS 默认），
+// 避免脏数据把类名拼成半截（如 "sky-heading-sub-foo"）。
+func subtitlePosOf(raw string) string {
+	v := strings.TrimSpace(raw)
+	if subtitlePositions[v] {
+		return v
+	}
+	return ""
 }
 
 const maxTextSegments = 120

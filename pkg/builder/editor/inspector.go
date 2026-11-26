@@ -192,6 +192,33 @@ type InspectorRangeRow struct {
 	Max string
 }
 
+// InspectorGridCell 是九宫格的一个单元格。
+type InspectorGridCell struct {
+	Value    string
+	Label    string
+	Selected bool
+}
+
+// gridPosCells 生成九宫格的九个单元格（行优先：上中下 × 左中右）。
+// 空值等同左上 —— 与 heading 的 CSS 默认一致，所以空值时高亮左上那一格。
+func gridPosCells(current string) []InspectorGridCell {
+	rows := []struct{ key, label string }{
+		{"top", "上"}, {"middle", "中"}, {"bottom", "下"},
+	}
+	cols := []struct{ key, label string }{
+		{"left", "左"}, {"center", "中"}, {"right", "右"},
+	}
+	cells := make([]InspectorGridCell, 0, 9)
+	for _, r := range rows {
+		for _, c := range cols {
+			value := r.key + "-" + c.key
+			selected := current == value || (current == "" && value == "top-left")
+			cells = append(cells, InspectorGridCell{Value: value, Label: r.label + c.label, Selected: selected})
+		}
+	}
+	return cells
+}
+
 // InspectorField 是渲染后的一个字段。
 type InspectorField struct {
 	Key   string
@@ -220,6 +247,9 @@ type InspectorField struct {
 	// Extra 表示该字段还带有宿主专属控件（如导航新建），模板只输出占位，
 	// 由应用宿主脚本填充，不在工具模板里写业务操作。
 	Extra bool
+
+	// GridCells 是九宫格字段的九个单元格（行优先）。
+	GridCells []InspectorGridCell
 
 	// SegmentDefault 表示分段单选要补一个空值「（默认）」项：
 	// 当前值为空，而选项里没有空值项 —— 不补这一项，作者就再也回不到默认态。
@@ -489,6 +519,11 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "ralign"
 		f.Slot = "ralign"
 		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
+	case "gridpos":
+		// 九宫格位置：九个单元格由服务端生成，模板只负责画格子。
+		f.UI = "gridpos"
+		f.Value = value
+		f.GridCells = gridPosCells(value)
 	case "rsize":
 		// 三端尺寸：客户端按当前设备重读值，服务端只给 desktop 值占位。
 		f.UI = "rsize"

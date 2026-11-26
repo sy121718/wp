@@ -233,6 +233,21 @@ const inspectorMethods = {
         }
         return;
       }
+      var gridCell = target && target.closest ? target.closest("[data-wb-grid-value]") : null;
+      if (gridCell) {
+        var gridField = gridCell.closest(".wb-field-gridpos");
+        var gridInput = gridField ? gridField.querySelector("input[data-wb-path]") : null;
+        if (gridInput && !gridInput.disabled) {
+          gridInput.value = gridCell.getAttribute("data-wb-grid-value") || "";
+          gridField.querySelectorAll("[data-wb-grid-value]").forEach(function(c) {
+            var on = c === gridCell;
+            c.classList.toggle("is-active", on);
+            c.setAttribute("aria-checked", on ? "true" : "false");
+          });
+          commit(gridInput);
+        }
+        return;
+      }
       var hideBtn = target && target.closest ? target.closest("[data-wb-hideon-path]") : null;
       if (hideBtn) {
         var hidePath = hideBtn.getAttribute("data-wb-hideon-path");
