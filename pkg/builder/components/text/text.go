@@ -45,6 +45,9 @@ type Props struct {
 
 	ParagraphSpacing string `json:"paragraphSpacing,omitempty" ct:"dimension,maxlen=30,sec=style"`
 
+	// Align 整块文字的对齐：三端各自可设，空 = 继承上一端。
+	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style"`
 
 	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style"`
@@ -54,6 +57,13 @@ type Props struct {
 	Excerpt int `json:"excerpt,omitempty" ct:"slider,min=0,max=400,step=5,sec=style"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
+}
+
+// Align 三端对齐值（left / center / right，空 = 继承）。
+type Align struct {
+	Desktop string `json:"desktop,omitempty"`
+	Tablet  string `json:"tablet,omitempty"`
+	Mobile  string `json:"mobile,omitempty"`
 }
 
 var Widget = core.Atom[Props]{
@@ -100,6 +110,11 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
 		return err
 	}
+	for bp, a := range map[string]string{"desktop": p.Align.Desktop, "tablet": p.Align.Tablet, "mobile": p.Align.Mobile} {
+		if a != "" && a != "left" && a != "center" && a != "right" {
+			return fmt.Errorf("无效的 %s 端对齐: %q", bp, a)
+		}
+	}
 	if strings.TrimSpace(p.Text) == "" && (p.Binding == nil || p.Binding.Field == "") {
 		return fmt.Errorf("%w: 必须提供内容或 CMS 绑定", core.ErrIncompleteNode)
 	}
@@ -127,10 +142,20 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if p.LineClamp > 0 {
 		clamp = fmt.Sprintf("%d", p.LineClamp)
 	}
+	alignOf := func(a string) string {
+		switch a {
+		case "left", "center", "right":
+			return a
+		}
+		return ""
+	}
 	vars := map[string]string{
 		"typo_desktop": typoDecls(p, core.BreakpointDesktop),
 		"typo_tablet":  typoDecls(p, core.BreakpointTablet),
 		"typo_mobile":  typoDecls(p, core.BreakpointMobile),
+		"align_desktop": alignOf(p.Align.Desktop),
+		"align_tablet":  alignOf(p.Align.Tablet),
+		"align_mobile":  alignOf(p.Align.Mobile),
 		"color":        p.Color,
 		"link_color":   p.LinkColor,
 		"para_spacing": effectiveParagraphSpacing(p),

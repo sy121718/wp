@@ -141,6 +141,61 @@ function bindRichAttachmentUpload(editor: HTMLElement, wrap: HTMLElement, ctx: C
     });
 }
 
+/**
+ * ensureTrixAlign 给 Trix 注册三个对齐块属性并往工具栏插按钮。
+ *
+ * Trix 原生没有对齐功能，但块属性机制支持任意 `htmlAttributes`：
+ * 注册 textAlignLeft/Center/Right 三个终端属性，各自声明 style 样式，
+ * 工具栏用 data-trix-attribute 触发（与粗体/斜体同一套机制）。
+ *
+ * 只注册一次：Trix.config 是全局单例，重复注册会覆盖但不必要。
+ */
+var trixAlignReady = false;
+function ensureTrixAlign(): void {
+    if (trixAlignReady || !window.Trix) return;
+    trixAlignReady = true;
+    var trix = window.Trix as unknown as {
+        config: {
+            blockAttributes: Record<string, unknown>;
+            toolbar: { getDefaultHTML: () => string };
+        };
+    };
+    if (!trix.config || !trix.config.blockAttributes) return;
+
+    // 对齐走「直接改块元素 style」而不是 Trix 的块属性。
+    //
+    // 为什么不用 blockAttributes：Trix 的块属性只认 tagName 与 htmlAttributes（一个
+    // 「允许哪些既有属性透传」的数组，值来自块自身的属性集），既不能带 inline style，
+    // 三个又只能用同一个 tagName —— 注册了也激活不了。对齐是纯粹的呈现属性，
+    // 直接写在块元素的 style 上最直接，且富文本清洗已放行 text-align 这一个值。
+    //
+    // 工具栏按钮用 data-wb-align（不是 data-trix-attribute，避免被 Trix 接管）。
+
+    // 工具栏补一组对齐按钮（放在块工具之后）。
+    var original = trix.config.toolbar.getDefaultHTML;
+    trix.config.toolbar.getDefaultHTML = function (): string {
+        var html = original();
+        var group = '<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools">' +
+            '<button type="button" class="trix-button" data-wb-align="left" title="左对齐">左</button>' +
+            '<button type="button" class="trix-button" data-wb-align="center" title="居中">中</button>' +
+            '<button type="button" class="trix-button" data-wb-align="right" title="右对齐">右</button>' +
+            '</span>';
+        // 插在 block-tools 组之后；找不到就退回追加到末尾。
+        var marker = '</span>\n\n      <span class="trix-button-group trix-button-group--file-tools"';
+        if (html.indexOf(marker) >= 0) {
+            return html.replace(marker, '</span>\n\n      ' + group + '\n\n      <span class="trix-button-group trix-button-group--file-tools"');
+        }
+        return html.replace('</div>', group + '</div>');
+    };
+
+    // 已经渲染出来的工具栏要重建（它们在 config 改之前就已经生成了）。
+    document.querySelectorAll<HTMLElement>('trix-toolbar').forEach(function (bar) {
+        if (!bar.querySelector('[data-trix-button-group="align-tools"]')) {
+            bar.innerHTML = trix.config.toolbar.getDefaultHTML();
+        }
+    });
+}
+
 export function richTextField(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-richtext';
     var caption = document.createElement('label'); caption.textContent = label + '（富文本）'; wrap.appendChild(caption);
@@ -163,6 +218,9 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
         return;
     }
 
+    // 对齐扩展要在创建编辑器之前注册：工具栏 HTML 在元素挂载时就生成了。
+    ensureTrixAlign();
+
     var editor = document.createElement('trix-editor');
     editor.setAttribute('input', inputId);
     editor.setAttribute('placeholder', '输入正文…');
@@ -175,6 +233,89 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
     // 图片/文件附件上传：粘贴、拖入、工具条插图都产生 pending attachment，
     // 由这里接管上传并回填 URL。
     bindRichAttachmentUpload(editor, wrap, ctx, path, input);
+
+    // 段落对齐按钮：直接给光标所在的块元素写 style。
+    // 捕获阶段监听：Trix 内部的 mousedown 会 preventDefault 掉按钮，等到冒泡就晚了。
+    var toolbar = wrap.querySelector('trix-toolbar');
+    if (toolbar) {
+        toolbar.addEventListener('mousedown', function (ev: Event) {
+            var target = ev.target as Element | null;
+            var btn = target && target.closest ? target.closest<HTMLElement>('[data-wb-align]') : null;
+            if (!btn) return;
+            ev.preventDefault();
+            var side = btn.getAttribute('data-wb-align') || '';
+            var changed = applyBlockAlign(editor, side);
+            markAlignButtons(toolbar!, side);
+            // 对齐写在块元素的 style 上，Trix 的序列化结果里没有它 ——
+            // 必须把 style 补回 input.value，否则保存后对齐丢失。
+            if (changed) {
+                input.value = serializeEditorHTML(editor);
+                syncRichValue(ctx, path, input);
+            }
+        }, true);
+    }
+}
+
+/**
+ * serializeEditorHTML 把编辑器 DOM 序列化成提交用的 HTML，并保留块级对齐 style。
+ *
+ * Trix 自己写的 input.value 不含「事后直接写上的 style」，所以这里以它的输出
+ * 为基准，把每个块的 text-align 补回去。只动 text-align 一个属性，
+ * 与富文本清洗白名单对齐（那边也只放行这一个值）。
+ */
+function serializeEditorHTML(editor: HTMLElement): string {
+    var clone = editor.cloneNode(true) as HTMLElement;
+    var live = editor.children;
+    var copies = clone.children;
+    for (var i = 0; i < live.length && i < copies.length; i++) {
+        var from = live[i] as HTMLElement;
+        var to = copies[i] as HTMLElement;
+        var align = from.style ? from.style.textAlign : '';
+        if (align === 'left' || align === 'center' || align === 'right') {
+            to.setAttribute('style', 'text-align: ' + align);
+        }
+    }
+    // 去掉 Trix 的内部块注释（<!--block-->）：它只是编辑器里的定位标记，
+    // 存进正文既无意义又会让清洗后的产物带一段注释。
+    return clone.innerHTML.replace(/<!--[\s\S]*?-->/g, '');
+}
+
+/**
+ * applyBlockAlign 把对齐写到光标所在的块元素。
+ *
+ * 取当前块的方式：从 Trix 内部编辑器的选区拿到 anchorNode，
+ * 再向上找到 trix-editor 的直接子元素（Trix 的块就是这一层 div）。
+ * 清空对齐（side 为空）时移除 style。
+ */
+function applyBlockAlign(editor: HTMLElement, side: string): boolean {
+    var sel = window.getSelection();
+    var node: Node | null = sel && sel.anchorNode ? sel.anchorNode : null;
+    if (!node) {
+        // 没有选区时退化为「最后一个块」—— 作者刚点进编辑器还没放光标也能用。
+        node = editor.lastElementChild;
+    }
+    if (!node) return false;
+    var block: HTMLElement | null = null;
+    var cur: Node | null = node;
+    while (cur && cur !== editor) {
+        if (cur.parentNode === editor && cur.nodeType === 1) { block = cur as HTMLElement; break; }
+        cur = cur.parentNode;
+    }
+    if (!block) return false;
+    if (side === 'left' || side === 'center' || side === 'right') {
+        block.style.textAlign = side;
+    } else {
+        block.style.removeProperty('text-align');
+        if (block.getAttribute('style') === '') block.removeAttribute('style');
+    }
+    return true;
+}
+
+/** markAlignButtons 同步工具栏的激活态（三个按钮互斥）。 */
+function markAlignButtons(toolbar: Element, side: string): void {
+    toolbar.querySelectorAll<HTMLElement>('[data-wb-align]').forEach(function (b) {
+        b.classList.toggle('trix-active', b.getAttribute('data-wb-align') === side);
+    });
 }
 
 // 排版组：组级设备切换，字号/行高/对齐绑 TextStyle 三端

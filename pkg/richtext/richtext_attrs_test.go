@@ -245,3 +245,22 @@ func assertNoScriptNode(t *testing.T, fragment string) {
 	}
 	walk(doc)
 }
+
+// 富文本段落对齐：只放行「恰好一条 text-align」的 style。
+func TestRichTextAlignStyle(t *testing.T) {
+	cases := []struct{ name, in, want string }{
+		{"居中保留", `<p style="text-align: center">x</p>`, `<p style="text-align: center">x</p>`},
+		{"右对齐保留（分号）", `<p style="text-align:right;">x</p>`, `<p style="text-align: right">x</p>`},
+		{"div 归一成 p 后仍保留对齐", `<div style="text-align: center">x</div>`, `<p style="text-align: center">x</p>`},
+		{"夹带其它声明整条丢弃", `<p style="text-align: center; color: red">x</p>`, `<p>x</p>`},
+		{"非白名单取值丢弃", `<p style="text-align: justify">x</p>`, `<p>x</p>`},
+		{"非对齐 style 丢弃", `<p style="color: red">x</p>`, `<p>x</p>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := SanitizeRichHTML(tc.in); got != tc.want {
+				t.Errorf("SanitizeRichHTML(%q) = %q，预期 %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}

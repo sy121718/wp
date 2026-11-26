@@ -841,6 +841,9 @@ var cssUndefinedAllowed = map[string]string{
 	"wb-field-repeater": "纯结构钩子：编辑器检查器模板（pkg/builder/editor/templates/fragments/inspector_panel.html）用它标记「整块结构由工具渲染」的字段容器，外观来自内部 .wb-repeater 等子元素，本身不需要样式，**勿删**",
 	"wb-field-gridpos":  "纯结构钩子：检查器「九宫格位置」字段容器，外观与交互在内部 .wb-gridpos / .wb-gridpos-cell（editor.css），容器本身不需要样式；JS 也靠它定位字段（inspector.ts 的 closest('.wb-field-gridpos')），**勿删**",
 	"wb-field-hideon":   "纯结构钩子：检查器「按设备隐藏」字段容器，外观在内部 .wb-hideon-row / .wb-hideon-btn（editor.css），容器本身不需要样式；JS 靠它定位只读态要置灰的按钮，**勿删**",
+	"trix-button-group--align-tools": "纯结构钩子：富文本工具栏的「左/中/右」对齐分组（controls/text.ts 的 ensureTrixAlign 注入），外观继承 .trix-button-group（rich-editor.css 的胶囊样式），分组自身不需要额外样式，**勿删**",
+	"trix-button-group--file-tools":  "Trix 原生类（vendor trix.js 的默认工具栏）：controls/text.ts 只是用它作为插入点定位（把对齐分组插到它前面），外观由 vendor 的 .trix-button-group 提供，本身不需要本仓样式",
+	"wb-field-cond":                  "纯结构钩子：检查器「条件显示」包裹层（inspector_panel.html 的 data-wb-showif），显隐由 hidden 属性控制，本身不需要样式，**勿删**",
 	"wb-confirm-ok":     "功能钩子（**不能只看类名有没有样式**）：static/js/ui/confirm.js:45 用 `dlg.querySelector('.wb-confirm-ok')` 查询它来接管确认按钮的提交；同元素另有 btn / btn-primary 基座类给外观，但真正让确认框能用的是这个查询 —— 属「无样式但有人在查」的类，**勿删**",
 }
 
@@ -850,5 +853,4 @@ var cssUnusedAllowed = map[string]string{
 	"sky-image-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
 	"sky-social-fallback": "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
 	"sky-video-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",
-	"trix-active":         "运行时触发：Trix（vendor static/vendor/trix/trix.umd.js）在工具栏按钮激活时自行加该类；rich-editor.css:165/173 的 `trix-toolbar .trix-button.trix-active` 与 vendor 行为配对，本仓静态零命中是正常的，**不是死样式，勿删**",
 }

@@ -9,10 +9,11 @@
  * 一整组顶层规则，所以拆成两个文件而不是塞在一个 @if 里。
  */
 
-/* 正文基底：排版组（桌面）+ 文字颜色。 */
+/* 正文基底：排版组（桌面）+ 文字颜色 + 对齐。 */
 & {
   {{typo_desktop}};
   color: {{color}};
+  text-align: {{align_desktop}};
 }
 
 /* 链接颜色必须落在 & a 上，不能与 color 同规则：两条 color 声明写进同一个选择器时
@@ -25,12 +26,14 @@
 @media (max-width: 1024px) {
   & {
     {{typo_tablet}};
+    text-align: {{align_tablet}};
   }
 }
 
 @media (max-width: 767px) {
   & {
     {{typo_mobile}};
+    text-align: {{align_mobile}};
   }
 }
 

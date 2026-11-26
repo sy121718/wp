@@ -20,6 +20,9 @@
    工作台引了 theme.css 所以视觉与后台一致）。放在 editor.css 之前，便于后者按需覆盖。 *}
 <link rel="stylesheet" href="/static/css/ui.min.css">
 <link rel="stylesheet" href="/static/vendor/trix/trix.css?v={{.jsVer}}">
+    {* 富文本的工具条外观与后台文章编辑同一份：分组胶囊、按组换行。
+       缺它时检查器里的 Trix 只吃 vendor 默认样式，窄面板下工具条会被挤爆并出现横向滚动条。 *}
+    <link rel="stylesheet" href="/static/css/rich-editor.css?v={{.jsVer}}">
     <link rel="stylesheet" href="/static/css/editor.css?v={{.jsVer}}">
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
     <link rel="stylesheet" href="/static/css/editor-a11y.css?v=20260908a">

@@ -244,8 +244,17 @@ func renderAllowedAttrs(tok xhtml.Token) string {
 			}
 		case "br", "blockquote", "p", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "hr",
 			"strong", "b", "em", "i", "u", "s", "del", "code", "figure", "figcaption",
-			"table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "details", "summary":
-
+			"table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "details", "summary",
+			"div":
+			// 块级元素允许一个受控的 style：只有 text-align 的三选一。
+			// 富文本编辑器里的「段落对齐」需要它才能在发布产物里生效；
+			// 其它 style（color / position / background…）一律丢弃 ——
+			// 这里是白名单而非放开 style，注入面没有变大。
+			if attr.Key == "style" {
+				if align, ok := parseRichTextAlign(attr.Val); ok {
+					sb.WriteString(` style="text-align: ` + align + `"`)
+				}
+			}
 		}
 	}
 	return sb.String()
@@ -467,4 +476,19 @@ func escapeRichAttr(s string) string {
 	s = strings.ReplaceAll(s, "<", "&lt;")
 	s = strings.ReplaceAll(s, ">", "&gt;")
 	return s
+}
+
+// richTextAlignRe 匹配「只有 text-align」的样式串（允许分号与空白）。
+// 不接受任何附加声明：`text-align:center; color:red` 整条丢弃。
+var richTextAlignRe = regexp.MustCompile(`(?i)^\s*text-align\s*:\s*(left|center|right)\s*;?\s*$`)
+
+// parseRichTextAlign 从 style 值里取出对齐方式。
+// 白名单式的：只有「恰好一条 text-align」才算数，其余全部拒绝 ——
+// 这样富文本里的段落对齐能保留，而任意 CSS 注入面没有扩大。
+func parseRichTextAlign(v string) (string, bool) {
+	m := richTextAlignRe.FindStringSubmatch(v)
+	if m == nil {
+		return "", false
+	}
+	return strings.ToLower(m[1]), true
 }
