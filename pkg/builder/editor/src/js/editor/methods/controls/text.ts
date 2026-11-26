@@ -537,18 +537,3 @@ export function iconPicker(ctx: ControlContext, label: string, path: string, opt
     ctx.panel.appendChild(wrap);
 }
 
-// classesControl 多类名（后端 []string，前端逗号/空格分隔编辑）。
-export function classesControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
-    var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
-    var input = document.createElement('input'); input.type = 'text';
-    input.placeholder = '多个类名用空格或逗号分隔，如 hero-box accent';
-    var cur = get(ctx, path);
-    input.value = Array.isArray(cur) ? (cur as unknown[]).join(' ') : (cur == null ? '' : String(cur));
-    input.addEventListener('change', function () {
-        var list = input.value.split(/[,\s]+/).filter(function (x) { return x !== ''; });
-        commit(ctx, path, list);
-    });
-    wrap.appendChild(input);
-    ctx.panel.appendChild(wrap);
-}

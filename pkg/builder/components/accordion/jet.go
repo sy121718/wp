@@ -61,7 +61,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	CompileCSS(node.ID, &p, ctx.CSS)
 	view := BuildView(&p)
 
@@ -70,7 +70,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "accordion",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		Children: children,

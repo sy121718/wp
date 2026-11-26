@@ -158,14 +158,13 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	CompileCSS(node.ID, &p, ctx.CSS)
 	return &core.NodeView{
 		Type:     Type,
 		Template: "article_list",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,

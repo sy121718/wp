@@ -19,7 +19,7 @@ import {
 } from "./responsive.js";
 import { DEFAULT_GRADIENT } from "./gradient.js";
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from "./media.js";
-import { richTextField, typographyPanel, classesControl } from "./text.js";
+import { richTextField, typographyPanel } from "./text.js";
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from "./repeater.js";
 import { tablePanel, formPanel } from "./structured.js";
 function schemaField(ctx, ctl) {
@@ -87,10 +87,6 @@ function schemaField(ctx, ctl) {
     boxSpacingControl(ctx, label, path, ctl);
     return;
   }
-  if (ctl.kind === "classes") {
-    classesControl(ctx, label, path, ctl);
-    return;
-  }
   if (ctl.kind === "rtext") {
     rtextControl(ctx, label, path, ctl);
     return;
@@ -141,7 +137,7 @@ function schemaField(ctx, ctl) {
     cw.appendChild(cl);
     var ta = document.createElement("textarea");
     ta.rows = 3;
-    ta.placeholder = "只写样式/布局/动画属性，分号分隔，如 font-size:16px; padding:12px 16px; display:none";
+    ta.placeholder = "只写属性，不写选择器，如 padding:20px; color:red";
     ta.value = get(ctx, path) == null ? "" : String(get(ctx, path));
     ta.addEventListener("change", function() {
       commit(ctx, path, ta.value.trim());
@@ -583,8 +579,6 @@ function fillInspectorSlots(ctx) {
         } else {
           richTextField(ctx, label, path);
         }
-      } else if (ctl.kind === "classes") {
-        classesControl(ctx, label, path, ctl);
       } else if (ctl.kind === "media") {
         mediaControl(ctx, label, path, ctl);
       } else if (ctl.kind === "mediaList") {

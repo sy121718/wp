@@ -36,7 +36,9 @@ const InspectorSectionHover = "workbench.inspector.section.hover"
 
 const InspectorSectionResponsive = "workbench.inspector.section.responsive"
 
-const InspectorSectionAdvanced = "workbench.inspector.section.advanced"
+// 原来的 InspectorSectionAdvanced（高级）已删除：渐变文字并入基础样式，
+// CSS 类 / CSS ID 两个字段整体移除，分组位置改由「自定义 CSS」占用。
+// 那一组的标题暂不走词库（词库种子参与 schema 摘要校验，加词要走 schema-adopt）。
 
 const InspectorCorners = "workbench.inspector.corners"
 

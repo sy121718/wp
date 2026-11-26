@@ -1,5 +1,5 @@
-{{ if .V.Notice }}<div class="{{ .Classes }} sky-checkout sky-checkout-unavailable"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} role="status"><p class="sky-checkout-notice">{{ .V.Notice }}</p></div>{{ else }}
-<div class="{{ .Classes }} sky-checkout"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} data-component-instance="{{ .NodeID }}" data-site-cart data-site-read="{{ .V.CartReadURL }}" data-site-view="cartState" data-project-id="{{ .V.ProjectID }}">
+{{ if .V.Notice }}<div class="{{ .Classes }} sky-checkout sky-checkout-unavailable" role="status"><p class="sky-checkout-notice">{{ .V.Notice }}</p></div>{{ else }}
+<div class="{{ .Classes }} sky-checkout" data-component-instance="{{ .NodeID }}" data-site-cart data-site-read="{{ .V.CartReadURL }}" data-site-view="cartState" data-project-id="{{ .V.ProjectID }}">
 <div data-site-status role="status"></div>
 <form class="sky-checkout-form" method="post" action="/api/site/cart/ui/checkout" data-cart-operation="checkout" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/checkout" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
 <fieldset class="sky-checkout-group sky-checkout-fields" data-component-part="checkout" tabindex="-1">

@@ -20,16 +20,15 @@ func DeclareViewFeatures(view any, ctx *RenderContext) {
 	ctx.UseClass(classes...)
 }
 
-func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext) (classes []string, customID string) {
-	classes = []string{NodeClass(node.ID)}
+// AdvancedClasses 返回节点的类名列表，并把高级属性编进 CSS。
+// 只有节点自身的标识类（sky-c-<id>）—— 自定义类名已随「CSS 类」字段一并删除。
+func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext) []string {
+	classes := []string{NodeClass(node.ID)}
 	if adv := AdvancedOf(p); adv != nil {
-
 		ctx.ApplyScrollReveal(&adv.Interaction)
-		extra, id := CompileAdvanced(node.ID, adv, ctx.CSS)
-		classes = append(classes, extra...)
-		customID = id
+		CompileAdvanced(node.ID, adv, ctx.CSS)
 	}
-	return classes, customID
+	return classes
 }
 
 func ApplyI18n(view any, ctx *RenderContext) {
@@ -50,7 +49,7 @@ func ContentAtomViewOf[P any, V any](
 	if err != nil {
 		return nil, err
 	}
-	classes, customID := AdvancedClasses(node, &p, ctx)
+	classes := AdvancedClasses(node, &p, ctx)
 	compileCSS(node.ID, &p, ctx.CSS)
 	view, err := buildView(&p, ctx.Content)
 	if err != nil {
@@ -63,7 +62,6 @@ func ContentAtomViewOf[P any, V any](
 		Template: template,
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,
@@ -82,7 +80,7 @@ func AtomViewOf[P any, V any](
 	if err != nil {
 		return nil, err
 	}
-	classes, customID := AdvancedClasses(node, &p, ctx)
+	classes := AdvancedClasses(node, &p, ctx)
 	compileCSS(node.ID, &p, ctx.CSS)
 	view := buildView(&p)
 
@@ -97,7 +95,6 @@ func AtomViewOf[P any, V any](
 		Template: template,
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,

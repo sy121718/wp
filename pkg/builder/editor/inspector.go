@@ -266,7 +266,8 @@ type InspectorSection struct {
 }
 
 // SectionKeys 是检查器分组的固定顺序。
-var SectionKeys = []string{"content", "style", "layout", "background", "border", "transform", "motion", "hover", "responsive", "advanced"}
+// custom 永远在最后：自定义 CSS 是兜底手段，作者先看常规选项，不够用才往下翻。
+var SectionKeys = []string{"content", "style", "layout", "background", "border", "transform", "motion", "hover", "responsive", "custom"}
 
 // Labels 是检查器渲染所需的宿主文案。文案按请求语言由应用解析，
 // 工具不读模块词库、不拼成品句。

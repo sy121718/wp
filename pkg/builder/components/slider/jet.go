@@ -133,7 +133,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass
@@ -154,7 +154,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "slider",
 		NodeID:   node.ID,
 		Classes:  cls,
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		Children: children,

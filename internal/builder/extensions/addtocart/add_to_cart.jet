@@ -1,9 +1,9 @@
 {{ if .V.UnavailableText }}
-<div class="{{ .Classes }}"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} data-component-instance="{{ .NodeID }}" data-add-to-cart>
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart>
 <button class="sky-cart-add-btn" type="button" disabled>{{ .V.Label }}</button><p role="status">{{ .V.UnavailableText }}</p>
 </div>
 {{ else }}
-<div class="{{ .Classes }}"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-site-read="{{ .V.CartReadURL }}" data-site-view="cartState" data-project-id="{{ .V.ProjectID }}">
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-site-read="{{ .V.CartReadURL }}" data-site-view="cartState" data-project-id="{{ .V.ProjectID }}">
 <form class="sky-cart-add-row" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/add" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}">
 {{ if .V.ChooseVariant }}<label class="sky-cart-add-choice"><span>{{ .V.VariantAria }}</span><select name="variantId" aria-label="{{ .V.VariantAria }}" required><option value="">{{ .V.VariantAria }}</option>{{ range _, row := .V.Rows }}<option value="{{ row.VariantID }}">{{ row.Label }}</option>{{ end }}</select></label>{{ else }}{{ range _, row := .V.Rows }}<input type="hidden" name="variantId" value="{{ row.VariantID }}">{{ end }}{{ end }}

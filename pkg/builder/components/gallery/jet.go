@@ -306,13 +306,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	var extraClasses []string
-	var customID string
 	if adv := core.AdvancedOf(&p); adv != nil {
-		extraClasses, customID = core.CompileAdvanced(node.ID, adv, ctx.CSS)
+		core.CompileAdvanced(node.ID, adv, ctx.CSS)
 	}
 	classes := []string{core.NodeClass(node.ID)}
-	classes = append(classes, extraClasses...)
 
 	view, err := BuildView(ctx.DOMID(node.ID), &p, ctx.Content, ctx.ResolveSiteLink)
 	if err != nil {
@@ -335,7 +332,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "gallery",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,

@@ -110,8 +110,8 @@ func TestRepeatedWidgetDOMIdentity(t *testing.T) {
 					}
 				}
 			}
-			if !ids["first-anchor"] || !ids["tabs-anchor"] || instances != copies || len(groups) != copies || name != "collection" && inertTracks != copies/2 {
-				t.Fatalf("作者锚点/原节点类/单选组/装饰轨道不匹配：实例=%d 组=%v 轨道=%d", instances, groups, inertTracks)
+			if instances != copies || len(groups) != copies || name != "collection" && inertTracks != copies/2 {
+				t.Fatalf("原节点类/单选组/装饰轨道不匹配：实例=%d 组=%v 轨道=%d", instances, groups, inertTracks)
 			}
 			for group, count := range groups {
 				if group == "" || count != 2 {
@@ -177,58 +177,5 @@ func TestPublishedWidgetIdentityBrowser(t *testing.T) {
 	cmd := exec.CommandContext(ctx, "python3", "testdata/widget_identity_browser.py", dir)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("离线浏览器验收失败：%v\n%s", err, out)
-	}
-}
-
-func TestComponentAuthorAnchorOnElement(t *testing.T) {
-	set := frontendComponentSet(t)
-	cases := map[string]string{"accordion": "div", "counter-prefix": "div", "infobox": "div", "infobox-media-link": "div", "list": "ul", "marquee": "div", "nav": "nav", "slider": "div", "social-buttons": "div", "tabs": "div", "video-local": "div", "image-lightbox": "a", "divider-icon": "div"}
-	for _, f := range templateFieldFixtures {
-		tag, ok := cases[f.name]
-		if !ok {
-			continue
-		}
-		delete(cases, f.name)
-		t.Run(f.name, func(t *testing.T) {
-			page := frontendPage(t, "["+fixtureDoc(f)+"]")
-			node := page.Root[0]
-			var props map[string]any
-			if err := json.Unmarshal(node.Props, &props); err != nil {
-				t.Fatal(err)
-			}
-			props["advanced"] = map[string]string{"customId": "author-point"}
-			raw, err := json.Marshal(props)
-			if err != nil {
-				t.Fatal(err)
-			}
-			node.Props = raw
-			v, err := NodeViewOf(node, true, fieldContractContext())
-			if err != nil {
-				t.Fatal(err)
-			}
-			s, err := executeComponentTemplate(t, set, v)
-			if err != nil {
-				t.Fatal(err)
-			}
-			tree, err := html.Parse(strings.NewReader(s))
-			if err != nil {
-				t.Fatal(err)
-			}
-			count := 0
-			for n := range tree.Descendants() {
-				if formFieldAttrs(n)["id"] == "author-point" {
-					count++
-					if n.Data != tag {
-						t.Errorf("锚点落在 %s，而非 %s", n.Data, tag)
-					}
-				}
-			}
-			if count != 1 {
-				t.Fatalf("作者锚点出现 %d 次", count)
-			}
-		})
-	}
-	if len(cases) != 0 {
-		t.Fatalf("遗漏夹具：%v", cases)
 	}
 }

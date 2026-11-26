@@ -24,7 +24,6 @@ type NodeView struct {
 	Template string
 	NodeID   string
 	Classes  string
-	CustomID string
 	TopLevel bool
 	Props    any
 	Children []*NodeView

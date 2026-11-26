@@ -1,5 +1,5 @@
 {{ import "/ui/checkbox.jet" }}
-<div class="{{ .Classes }}"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} data-user-form="{{ .V.Mode }}" data-component-instance="{{ .NodeID }}" data-user-next="{{ .V.Next }}" data-user-auto-title="{{ .V.AutoTitle }}" data-site-read="/api/site/user/session" data-site-view="userSession" data-site-poll="60">
+<div class="{{ .Classes }}" data-user-form="{{ .V.Mode }}" data-component-instance="{{ .NodeID }}" data-user-next="{{ .V.Next }}" data-user-auto-title="{{ .V.AutoTitle }}" data-site-read="/api/site/user/session" data-site-view="userSession" data-site-poll="60">
 {{ if .V.ShowTitle }}<h2 class="sky-user-title" data-user-title>{{ .V.Title }}</h2>{{ end }}
 {{ if .V.Description }}<p class="sky-user-description">{{ .V.Description }}</p>{{ end }}
 <div hidden data-user-preview-labels>{{ range _,item := .V.PreviewLabels }}<span data-user-preview-label="{{ item.State }}">{{ item.Text }}</span>{{ end }}</div>

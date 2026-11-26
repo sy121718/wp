@@ -462,6 +462,16 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历静态资产失败: %v", assetErr)
 	}
 
+	// 编辑器工具区域的样式属主在 pkg/builder/editor/assets/css，
+	// 不在这份复合静态资产 FS 里 —— 编辑器检查器模板用到的类（如 wb-field-gridpos）
+	// 由它定义。不扫这一处，编辑器新增控件类就会被误报成「用了但没定义」。
+	editorCSS := walkFiles(t, "../../pkg/builder/editor/assets/css", func(p string) bool {
+		return strings.HasSuffix(p, ".css") && !strings.HasSuffix(p, ".min.css")
+	})
+	for _, p := range editorCSS {
+		addDefined(rel(t, p), readFile(t, p), true)
+	}
+
 	tplFiles := walkFiles(t, ".", func(p string) bool {
 		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
 	})
@@ -829,6 +839,8 @@ func contains(list []string, want string) bool {
 
 var cssUndefinedAllowed = map[string]string{
 	"wb-field-repeater": "纯结构钩子：编辑器检查器模板（pkg/builder/editor/templates/fragments/inspector_panel.html）用它标记「整块结构由工具渲染」的字段容器，外观来自内部 .wb-repeater 等子元素，本身不需要样式，**勿删**",
+	"wb-field-gridpos":  "纯结构钩子：检查器「九宫格位置」字段容器，外观与交互在内部 .wb-gridpos / .wb-gridpos-cell（editor.css），容器本身不需要样式；JS 也靠它定位字段（inspector.ts 的 closest('.wb-field-gridpos')），**勿删**",
+	"wb-field-hideon":   "纯结构钩子：检查器「按设备隐藏」字段容器，外观在内部 .wb-hideon-row / .wb-hideon-btn（editor.css），容器本身不需要样式；JS 靠它定位只读态要置灰的按钮，**勿删**",
 	"wb-confirm-ok":     "功能钩子（**不能只看类名有没有样式**）：static/js/ui/confirm.js:45 用 `dlg.querySelector('.wb-confirm-ok')` 查询它来接管确认按钮的提交；同元素另有 btn / btn-primary 基座类给外观，但真正让确认框能用的是这个查询 —— 属「无样式但有人在查」的类，**勿删**",
 }
 

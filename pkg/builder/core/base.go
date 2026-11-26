@@ -17,10 +17,6 @@ var (
 
 	cssLegacyExecRe = regexp.MustCompile(`(?i)(?:expression\s*\(|-moz-binding|\bbehavior\s*:)`)
 
-	CustomClassRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
-
-	CustomIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
-
 	LengthValueRe = regexp.MustCompile(`^-?[A-Za-z0-9.%]+$`)
 )
 
@@ -191,7 +187,7 @@ type AdvancedProps struct {
 
 	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,sec=border,label=表面质感"`
 
-	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=advanced,label=渐变文字"`
+	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=style,label=渐变文字"`
 
 	Opacity int `json:"opacity,omitempty" ct:"int,min=0,max=100,sec=layout,label=不透明度(%)"`
 
@@ -207,9 +203,9 @@ type AdvancedProps struct {
 
 	MobileCSS string `json:"mobileCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=手机端样式覆盖"`
 
-	CustomClasses []string `json:"customClasses,omitempty" ct:"classes,sec=advanced,label=CSS 类"`
-
-	CustomID string `json:"customId,omitempty" ct:"safe,maxlen=64,sec=advanced,label=CSS ID"`
+	// CustomCSS 作者自定义样式：只写声明（如 padding:20px; color:red），
+	// 作用域由编译端限定到当前节点，作者不需要也不应该写选择器。
+	CustomCSS string `json:"customCss,omitempty" ct:"cssdecls,maxlen=2000,sec=custom,label=自定义 CSS"`
 }
 
 type BorderProps struct {
@@ -351,27 +347,18 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 		return fmt.Errorf("节点 %s: 色相偏移必须在 [-%d, %d] 度之间: %d", nodeID, hueRotateLimit, hueRotateLimit, a.HueRotate)
 	}
 
-	for _, cls := range a.CustomClasses {
-		if !CustomClassRe.MatchString(cls) {
-			return fmt.Errorf("节点 %s: 无效的自定义 class: %q", nodeID, cls)
-		}
-		if strings.HasPrefix(cls, "sky-") {
-			return fmt.Errorf("节点 %s: 自定义 class 禁止使用 sky- 保留前缀: %q", nodeID, cls)
-		}
-	}
-	if a.CustomID != "" {
-		if !CustomIDRe.MatchString(a.CustomID) {
-			return fmt.Errorf("节点 %s: 无效的自定义 ID: %q", nodeID, a.CustomID)
-		}
-		if ids[a.CustomID] {
-			return fmt.Errorf("节点 %s: 自定义 ID 重复: %q", nodeID, a.CustomID)
-		}
-		ids[a.CustomID] = true
+	// 自定义 CSS：只允许声明，不允许选择器 —— 作用域由编译端限定到本节点，
+	// 作者写不了全局规则，也就改不坏别的组件或整页。
+	if a.CustomCSS != "" && !IsSafeCSSDecls(a.CustomCSS) {
+		return fmt.Errorf("节点 %s: 自定义 CSS 非法: %q", nodeID, a.CustomCSS)
 	}
 	return nil
 }
 
-func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) (extraClasses []string, customID string) {
+// CompileAdvanced 把高级属性编成 CSS。
+// 不再返回额外类名 / 自定义 ID —— 那两个字段（CSS 类 / CSS ID）已删除，
+// 它们是给外部样式表做接入钩子的，而本系统没有那个外部入口。
+func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	sel := "." + NodeClass(nodeID)
 
 	var desktop, tablet, mobile []string
@@ -485,6 +472,12 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) (extraClass
 	tablet = append(tablet, parseResponsiveDecls(a.TabletCSS)...)
 	mobile = append(mobile, parseResponsiveDecls(a.MobileCSS)...)
 
+	// 自定义 CSS 放桌面桶的最后：同权重时作者显式写的声明覆盖上面的预设，
+	// 这正是「我要微调这个组件」的预期。作用域就是本节点的 sel，写不出全局规则。
+	if a.CustomCSS != "" {
+		desktop = append(desktop, parseResponsiveDecls(a.CustomCSS)...)
+	}
+
 	b.Add(BreakpointDesktop, sel, desktop)
 	b.Add(BreakpointTablet, sel, tablet)
 	b.Add(BreakpointMobile, sel, mobile)
@@ -500,8 +493,6 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) (extraClass
 	}
 
 	CompileInteraction(sel, a.Interaction, b)
-
-	return a.CustomClasses, a.CustomID
 }
 
 func spacingDecls(prop string, s Spacing) (decls []string) {

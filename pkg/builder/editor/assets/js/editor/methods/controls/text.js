@@ -554,28 +554,7 @@ function iconPicker(ctx, label, path, opts) {
   wrap.appendChild(grid);
   ctx.panel.appendChild(wrap);
 }
-function classesControl(ctx, label, path, ctl) {
-  var wrap = document.createElement("div");
-  wrap.className = "wb-field";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
-  var input = document.createElement("input");
-  input.type = "text";
-  input.placeholder = "多个类名用空格或逗号分隔，如 hero-box accent";
-  var cur = get(ctx, path);
-  input.value = Array.isArray(cur) ? cur.join(" ") : cur == null ? "" : String(cur);
-  input.addEventListener("change", function() {
-    var list = input.value.split(/[,\s]+/).filter(function(x) {
-      return x !== "";
-    });
-    commit(ctx, path, list);
-  });
-  wrap.appendChild(input);
-  ctx.panel.appendChild(wrap);
-}
 export {
-  classesControl,
   iconFilterBar,
   iconPicker,
   iconPopupPicker,

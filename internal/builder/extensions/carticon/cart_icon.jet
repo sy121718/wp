@@ -1,4 +1,4 @@
-<div class="{{ .Classes }}"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }} data-cart-icon="{{ .V.Mode }}" data-component-instance="{{ .NodeID }}">
+<div class="{{ .Classes }}" data-cart-icon="{{ .V.Mode }}" data-component-instance="{{ .NodeID }}">
 {{ if .V.Notice }}<p class="sky-cart-icon-notice">{{ .V.Notice }}</p>{{ else }}
 {{ if .V.Inline }}<h2 class="sky-cart-inline-title">{{ .V.Label }}</h2>{{ include "site_cart" .V }}
 {{ else if .V.UseDetails }}

@@ -257,7 +257,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	CompileCSS(node.ID, &p, ctx.CSS)
 	view, err := BuildView(&p, ctx)
 	if err != nil {
@@ -273,7 +273,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "checkoutform",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,

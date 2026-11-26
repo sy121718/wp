@@ -161,7 +161,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	CompileCSS(node.ID, &p, ctx.CSS)
 	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
 	if err := view.ResolveActions(node, ctx); err != nil {
@@ -174,7 +174,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "cart_icon",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,

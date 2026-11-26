@@ -32,14 +32,97 @@ body {
   white-space: nowrap;
 }
 
-.sky-heading-sub:has(+ .sky-c-h1) {
+.sky-heading-wrap {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  gap: 0.4em 0.5em;
+}
+
+.sky-heading-sub {
   display: block;
   font-size: 0.62em;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-bottom: 0.4em;
   opacity: .7;
+}
+
+.sky-c-h1 {
+  grid-area: 1 / 1 / 4 / 4;
+}
+
+.sky-c-h1.sky-h-top-left {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h1.sky-h-top-center {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h1.sky-h-top-right {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h1.sky-h-bottom-left {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h1.sky-h-bottom-center {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h1.sky-h-bottom-right {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h1.sky-h-middle-left {
+  grid-area: 1 / 2 / 4 / 4;
+}
+
+.sky-c-h1.sky-h-middle-right {
+  grid-area: 1 / 1 / 4 / 3;
+}
+
+.sky-c-h1.sky-h-middle-center {
+  grid-area: 3 / 1 / 4 / 4;
+}
+
+.sky-heading-sub-pos-top-left {
+  grid-area: 1 / 1;
+}
+
+.sky-heading-sub-pos-top-center {
+  grid-area: 1 / 2;
+}
+
+.sky-heading-sub-pos-top-right {
+  grid-area: 1 / 3;
+}
+
+.sky-heading-sub-pos-middle-left {
+  grid-area: 2 / 1;
+}
+
+.sky-heading-sub-pos-middle-center {
+  grid-area: 2 / 1 / 3 / 4;
+}
+
+.sky-heading-sub-pos-middle-right {
+  grid-area: 2 / 3;
+}
+
+.sky-heading-sub-pos-bottom-left {
+  grid-area: 3 / 1;
+}
+
+.sky-heading-sub-pos-bottom-center {
+  grid-area: 3 / 2;
+}
+
+.sky-heading-sub-pos-bottom-right {
+  grid-area: 3 / 3;
 }
 
 .sky-c-h1 .sky-heading-highlight {
@@ -52,14 +135,44 @@ body {
   text-wrap: balance;
 }
 
-.sky-heading-sub:has(+ .sky-c-h2) {
-  display: block;
-  font-size: 0.62em;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 0.4em;
-  opacity: .7;
+.sky-c-h2 {
+  grid-area: 1 / 1 / 4 / 4;
+}
+
+.sky-c-h2.sky-h-top-left {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h2.sky-h-top-center {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h2.sky-h-top-right {
+  grid-area: 2 / 1 / 4 / 4;
+}
+
+.sky-c-h2.sky-h-bottom-left {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h2.sky-h-bottom-center {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h2.sky-h-bottom-right {
+  grid-area: 1 / 1 / 3 / 4;
+}
+
+.sky-c-h2.sky-h-middle-left {
+  grid-area: 1 / 2 / 4 / 4;
+}
+
+.sky-c-h2.sky-h-middle-right {
+  grid-area: 1 / 1 / 4 / 3;
+}
+
+.sky-c-h2.sky-h-middle-center {
+  grid-area: 3 / 1 / 4 / 4;
 }
 
 .sky-c-h2 {

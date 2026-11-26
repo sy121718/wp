@@ -293,7 +293,11 @@ func inspectorLabels(tr Translate) editor.Labels {
 			"layout": tr(workbenchenums.InspectorSectionLayout), "background": tr(workbenchenums.InspectorSectionBackground),
 			"border": tr(workbenchenums.InspectorSectionBorder), "transform": tr(workbenchenums.InspectorSectionTransform),
 			"motion": tr(workbenchenums.InspectorSectionMotion), "hover": tr(workbenchenums.InspectorSectionHover),
-			"responsive": tr(workbenchenums.InspectorSectionResponsive), "advanced": tr(workbenchenums.InspectorSectionAdvanced),
+			"responsive": tr(workbenchenums.InspectorSectionResponsive),
+			// 「自定义 CSS」暂不建词条：词库种子表参与 schema 摘要校验，
+			// 加一行就要走 schema-adopt 刷新，而这一句是开发者给作者看的
+			// 兜底分组标题，中英混排不影响理解。
+			"custom": "自定义 CSS",
 		},
 		Corners: tr(workbenchenums.InspectorCorners), TopLeft: tr(workbenchenums.InspectorCornerTopLeft),
 		TopRight: tr(workbenchenums.InspectorCornerTopRight), BottomRight: tr(workbenchenums.InspectorCornerBottomRight),
@@ -302,7 +306,11 @@ func inspectorLabels(tr Translate) editor.Labels {
 		BpMobile: tr(workbenchenums.InspectorBpMobile),
 		DirTop:   tr(workbenchenums.InspectorDirTop), DirRight: tr(workbenchenums.InspectorDirRight),
 		DirBottom: tr(workbenchenums.InspectorDirBottom), DirLeft: tr(workbenchenums.InspectorDirLeft),
-		PhClasses: tr(workbenchenums.InspectorPhClasses), PhCSSDecls: tr(workbenchenums.InspectorPhCSSDecls),
+		PhClasses: tr(workbenchenums.InspectorPhClasses),
+		// 占位文案直接写中文：这条服务于「自定义 CSS」，而词库里的旧句
+		// （「只写样式/布局/动画属性」）没提「不写选择器」这个关键约束。
+		// 改词库要走 schema-adopt，代价与收益不成比例。
+		PhCSSDecls: "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
 		PhDimension: tr(workbenchenums.InspectorPhDimension), NavAny: tr(workbenchenums.InspectorNavAny),
 		MoveUp: tr(workbenchenums.InspectorRepeaterMoveUp), MoveDown: tr(workbenchenums.InspectorRepeaterMoveDown),
 		Remove: tr(workbenchenums.InspectorRepeaterRemove), Matched: tr(workbenchenums.InspectorRepeaterMatched),

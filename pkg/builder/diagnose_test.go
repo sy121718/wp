@@ -102,18 +102,6 @@ func TestDiagnosePage(t *testing.T) {
 		assertIssue(t, issues, "root[0].children[1].children[0]", "dup", SeverityInvalid)
 	})
 
-	t.Run("自定义ID冲突", func(t *testing.T) {
-		page := diagnosePage(
-			diagnoseHeading("a", json.RawMessage(`{"text":"甲","advanced":{"customId":"hero"}}`)),
-			diagnoseHeading("b", json.RawMessage(`{"text":"乙","advanced":{"customId":"hero"}}`)),
-		)
-		issues := DiagnosePage(page)
-		if len(issues) != 1 {
-			t.Fatalf("自定义 ID 冲突应只记一次，实际: %+v", issues)
-		}
-		assertIssue(t, issues, "root[1]", "b", SeverityInvalid)
-	})
-
 	t.Run("父子同时非法分别定位", func(t *testing.T) {
 		page := diagnosePage(&core.Node{
 			ID: "body", Type: "core.container",

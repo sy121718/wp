@@ -140,7 +140,6 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.InspectorSectionMotion:     "动效",
 	workbenchenums.InspectorSectionHover:      "悬停",
 	workbenchenums.InspectorSectionResponsive: "响应式",
-	workbenchenums.InspectorSectionAdvanced:   "高级",
 
 	workbenchenums.InspectorCorners:           "圆角",
 	workbenchenums.InspectorCornerTopLeft:     "左上",
@@ -155,7 +154,8 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.InspectorDirBottom:         "下",
 	workbenchenums.InspectorDirLeft:           "左",
 	workbenchenums.InspectorPhClasses:         "逗号或空格分隔，禁 sky- 前缀",
-	workbenchenums.InspectorPhCSSDecls:        "只写样式/布局/动画属性，分号分隔，如 font-size:16px; padding:12px",
+	// 这条占位同时用于三端样式覆盖与「自定义 CSS」：两处都只接受声明。
+	workbenchenums.InspectorPhCSSDecls: "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
 	workbenchenums.InspectorPhDimension:       "如 16px / 1.5rem",
 
 	workbenchenums.InspectorNavAny:              "（不限）",

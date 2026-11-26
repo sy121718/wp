@@ -1,5 +1,5 @@
 {* 完整订单与售后区块：静态外壳只声明入口，运行时由模块JSON填入本人事实。 *}
-<div class="{{ .Classes }} sky-orders"{{ if .CustomID }} id="{{ .CustomID }}"{{ end }}{{ if not .V.Notice }} data-component-instance="{{ .NodeID }}" data-site-orders data-orders-list-url="{{ .V.ReadURL }}" data-site-view="ordersList" data-orders-detail-url="{{ .V.DetailURL }}" data-orders-returnable-url="{{ .V.ReturnableURL }}" data-orders-returns-url="{{ .V.ReturnsURL }}"{{ range _, label := .V.LabelAttrs }} data-label-{{ label.Key }}="{{ label.Value }}"{{ end }}{{ end }}>
+<div class="{{ .Classes }} sky-orders"{{ if not .V.Notice }} data-component-instance="{{ .NodeID }}" data-site-orders data-orders-list-url="{{ .V.ReadURL }}" data-site-view="ordersList" data-orders-detail-url="{{ .V.DetailURL }}" data-orders-returnable-url="{{ .V.ReturnableURL }}" data-orders-returns-url="{{ .V.ReturnsURL }}"{{ range _, label := .V.LabelAttrs }} data-label-{{ label.Key }}="{{ label.Value }}"{{ end }}{{ end }}>
 {{ if .V.ShowTitle }}<h2 class="sky-orders-title">{{ .V.Title }}</h2>{{ end }}
 {{ if .V.Notice }}<p role="status">{{ .V.Notice }}</p>{{ else }}
 <span data-orders-session data-site-read="/api/site/user/session" data-site-view="ordersSession" hidden></span>

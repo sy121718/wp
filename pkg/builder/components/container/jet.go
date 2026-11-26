@@ -148,7 +148,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		defer func() { ctx.RevealInherit = old }()
 	}
 
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass
@@ -178,7 +178,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template:    "container",
 		NodeID:      node.ID,
 		Classes:     cls,
-		CustomID:    customID,
 		TopLevel:    topLevel,
 		Props:       p,
 		Children:    children,

@@ -431,7 +431,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.HasCardNodes = len(view.CardNodes) > 0
 	}
 
-	classes, customID := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx)
 	CompileCSS(node, &p, len(base.Cards), ctx.CSS)
 
 	core.ApplyI18n(&view, ctx)
@@ -442,7 +442,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		Template: "cardstack",
 		NodeID:   node.ID,
 		Classes:  strings.Join(classes, " "),
-		CustomID: customID,
 		TopLevel: topLevel,
 		Props:    p,
 		Children: children,

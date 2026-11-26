@@ -90,7 +90,6 @@ func TestIncompletePreviewStillRejectsInvalidNodes(t *testing.T) {
 		{"空文本的非法高级属性", func(p *Page) {
 			p.Root[0].Children[0].Props = json.RawMessage(`{"advanced":{"widthMode":"fixed","widthValue":"bad; color:red"}}`)
 		}},
-		{"空文本自定义ID与后续节点冲突", func(p *Page) { p.Root[0].Children[0].Props = json.RawMessage(`{"advanced":{"customId":"kept-text"}}`) }},
 		{"空轮播的非法属性", func(p *Page) { p.Root[0].Children[2].Props = json.RawMessage(`{"perView":{"desktop":99}}`) }},
 		{"空轮播的非法高级属性", func(p *Page) { p.Root[0].Children[2].Props = json.RawMessage(`{"advanced":{"widthMode":"bad"}}`) }},
 		{"容器非法布局", func(p *Page) { p.Root[0].Props = json.RawMessage(`{"tag":"section","layout":{"engine":"bad"}}`) }},
