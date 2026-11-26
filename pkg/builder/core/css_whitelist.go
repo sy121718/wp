@@ -55,6 +55,8 @@ func init() {
 		"font-variant-numeric", "line-height", "letter-spacing", "word-spacing",
 		"text-align", "text-decoration", "text-transform", "text-indent",
 		"text-overflow", "text-shadow", "text-underline-offset", "text-wrap", "white-space", "word-break", "direction",
+		// paint-order 与 -webkit-text-stroke 配对：描边画在填充之下，字形不被描边吃掉。
+		"paint-order",
 		"list-style", "caption-side", "content", "counter-increment", "counter-reset",
 
 		// 动效、变换与交互

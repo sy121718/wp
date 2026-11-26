@@ -47,9 +47,16 @@ type Props struct {
 
 	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=6,step=1,sec=style"`
 
-	TextShadow string `json:"textShadow,omitempty" ct:"select,subtle=轻阴影,strong=重阴影,sec=style,label=文字阴影"`
+	// TextShadow* 文字阴影：偏移与模糊都是「数值 + 单位」，颜色独立。
+	// 旧版是 subtle/strong 两档写死的预设，作者调不出想要的效果；
+	// 用 dimension 而非 int 是为了让单位可选（px / em / rem 在响应式字号下差别很大）。
+	TextShadowX     string `json:"textShadowX,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影水平偏移"`
+	TextShadowY     string `json:"textShadowY,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影垂直偏移"`
+	TextShadowBlur  string `json:"textShadowBlur,omitempty" ct:"dimension,maxlen=20,sec=style,label=阴影模糊"`
+	TextShadowColor string `json:"textShadowColor,omitempty" ct:"color,maxlen=200,sec=style,label=阴影颜色"`
 
-	TextStroke string `json:"textStroke,omitempty" ct:"select,thin=细描边,bold=粗描边,sec=style,label=文字描边"`
+	// TextStrokeWidth 文字描边粗细；空 = 无描边。颜色跟随文字色。
+	TextStrokeWidth string `json:"textStrokeWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=文字描边粗细"`
 
 	Subtitle string `json:"subtitle,omitempty" ct:"text,maxlen=200,sec=content,label=副标题"`
 
@@ -113,11 +120,6 @@ var Widget = core.Atom[Props]{
 
 var (
 	weightTokenMap    = map[string]int{"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
-	textShadowPresets = map[string]string{
-		"subtle": "0 1px 2px rgba(0,0,0,0.45)",
-		"strong": "0 2px 6px rgba(0,0,0,0.6)",
-	}
-
 	decorationMap = map[string]bool{"none": true, "underline": true, "line-through": true}
 
 	fieldPathRe = regexpCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
@@ -204,17 +206,21 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 			decoration += " " + p.Decor.DecorationColor
 		}
 	}
+	// 文字阴影：三项全空时不产出声明（作者没开阴影）。
+	// 偏移可缺省为 0，模糊缺省为 0 —— CSS 里 0 不需要单位，直接给 "0"。
 	textShadow := ""
-	if v, ok := textShadowPresets[p.TextShadow]; p.TextShadow != "" && ok {
-		textShadow = v
+	if p.TextShadowX != "" || p.TextShadowY != "" || p.TextShadowBlur != "" {
+		color := p.TextShadowColor
+		if color == "" {
+			color = "rgba(0,0,0,.45)"
+		}
+		textShadow = orZero(p.TextShadowX) + " " + orZero(p.TextShadowY) + " " + orZero(p.TextShadowBlur) + " " + color
 	}
 
+	// 文字描边：粗细为空即无描边，颜色跟随文字色。
 	stroke := ""
-	switch p.TextStroke {
-	case "thin":
-		stroke = strings.Join(core.TextStrokeDecls("1px", "currentColor"), "; ")
-	case "bold":
-		stroke = strings.Join(core.TextStrokeDecls("2px", "currentColor"), "; ")
+	if p.TextStrokeWidth != "" {
+		stroke = strings.Join(core.TextStrokeDecls(p.TextStrokeWidth, "currentColor"), "; ")
 	}
 
 	alignOf := func(a string) string {
@@ -290,3 +296,12 @@ func init() {
 
 //go:embed heading.jet
 var headingTemplate string
+
+// orZero 空值补成 "0"：阴影的偏移/模糊在 CSS 里可以省略，但 shadow 的
+// 三个长度按顺序解析，缺一个就会把颜色当成模糊值 —— 必须占位。
+func orZero(v string) string {
+	if strings.TrimSpace(v) == "" {
+		return "0"
+	}
+	return v
+}
