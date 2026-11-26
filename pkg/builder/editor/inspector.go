@@ -317,6 +317,7 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 	buckets := map[string][]InspectorField{}
 	used := map[string]int{}
 	cornersDone := false
+	hideOnDone := false
 	for _, ctl := range items {
 		if ctl.Hidden || !inspectorFieldVisible(ctl.Key, props) {
 			continue
@@ -334,6 +335,18 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 			continue
 		}
 		if isCornerTailKey(ctl.Key) {
+			continue
+		}
+		// 三端隐藏是同一件事的三个取值，竖排三行复选框既占地方又看不出是一组。
+		if isHideOnKey(ctl.Key) {
+			if hideOnDone {
+				continue
+			}
+			hideOnDone = true
+			buckets[sec] = append(buckets[sec], hideOnField(items, props))
+			continue
+		}
+		if isHideOnTailKey(ctl.Key) {
 			continue
 		}
 		f := inspectorFieldOf(ctx, ctl, props, in)
@@ -592,6 +605,46 @@ func isCornerKey(key string) bool {
 func isCornerTailKey(key string) bool {
 	return strings.HasSuffix(key, "radiusTR") || strings.HasSuffix(key, "radiusBR") || strings.HasSuffix(key, "radiusBL") ||
 		strings.HasSuffix(key, "radius.topRight") || strings.HasSuffix(key, "radius.bottomRight") || strings.HasSuffix(key, "radius.bottomLeft")
+}
+
+// isHideOnKey 判断是否是「按设备隐藏」三个开关的第一个（桌面）。
+func isHideOnKey(key string) bool {
+	return strings.HasSuffix(key, ".desktop") && strings.Contains(key, "hideOn")
+}
+
+// isHideOnTailKey 判断是否是「按设备隐藏」的其余两个 —— 它们随第一个合并渲染。
+func isHideOnTailKey(key string) bool {
+	if !strings.Contains(key, "hideOn") {
+		return false
+	}
+	return strings.HasSuffix(key, ".tablet") || strings.HasSuffix(key, ".mobile")
+}
+
+// hideOnField 把三个设备的隐藏开关合成一行：三个按钮各自独立开合，
+// 而不是三行带标签的复选框 —— 它们是同一件事的三个取值。
+//
+// 不设 Slot：模板里 `f.Slot != ""` 的分支排在 `f.UI` 之前，
+// 设了会输出一个无人填充的空占位（slot 是「客户端就地填充」的通道，
+// 这个字段由模板直接渲染，不需要它）。
+func hideOnField(items []InspectorSchemaItem, props map[string]any) InspectorField {
+	f := InspectorField{Key: "hideOn", Label: "按设备隐藏", UI: "hideon"}
+	labels := map[string]string{"desktop": "桌面", "tablet": "平板", "mobile": "手机"}
+	for _, ctl := range items {
+		if !strings.Contains(ctl.Key, "hideOn") {
+			continue
+		}
+		device := ctl.Key[strings.LastIndex(ctl.Key, ".")+1:]
+		label := labels[device]
+		if label == "" {
+			continue
+		}
+		value := "false"
+		if propString(props, ctl.Key) == "true" {
+			value = "true"
+		}
+		f.Inputs = append(f.Inputs, InspectorSubInput{Path: ctl.Key, Label: label, Value: value})
+	}
+	return f
 }
 
 func inspectorFieldVisible(key string, props map[string]any) bool {

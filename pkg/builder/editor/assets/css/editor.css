@@ -894,6 +894,23 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* 复选框行：单行 28px，标签与控件同行 */
 .wb-field-check { display: flex; align-items: center; min-height: 28px; }
 
+/* 按设备隐藏：一行三个开关，按下即隐藏该端。 */
+.wb-hideon-row { display: flex; gap: 4px; }
+.wb-hideon-btn {
+    flex: 1 1 0; min-width: 0; min-height: 28px; padding: 4px 6px;
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px;
+    background: var(--sky-c-surface, #fff); color: inherit; font-size: 12px; cursor: pointer;
+}
+@media (hover: hover) {
+.wb-hideon-btn:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); }
+}
+/* 开启态用「划掉」的视觉：这几个开关的语义是隐藏，选中等于关闭该端显示。 */
+.wb-hideon-btn.is-on {
+    background: var(--sky-c-primary, #3d444f); border-color: var(--sky-c-primary, #3d444f); color: #fff;
+    text-decoration: line-through;
+}
+.wb-hideon-btn:disabled { opacity: .7; cursor: not-allowed; }
+
 /* ---- 3. 字号：分组标题 14px / 字段标签 12px / 控件值 13px / 辅助 11px ---- */
 .wb-inspector-section {
     margin: 0 0 8px; padding-bottom: 8px;

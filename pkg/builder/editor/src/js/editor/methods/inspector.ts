@@ -307,6 +307,26 @@ export const inspectorMethods = {
                         }
                         return;
                     }
+                    // 按设备隐藏：三个按钮各自是独立的布尔开关，点一次翻转一个。
+                    var hideBtn = target && target.closest ? target.closest<HTMLElement>('[data-wb-hideon-path]') : null;
+                    if (hideBtn) {
+                        var hidePath = hideBtn.getAttribute('data-wb-hideon-path') as string;
+                        var hideNode = self.findNode(self.selectedId) as unknown as Record<string, any> | null;
+                        if (!hideNode) { return; }
+                        var current = false;
+                        var cursor: any = hideNode;
+                        var segs = ('props.' + hidePath).split('.');
+                        for (var i = 0; i < segs.length && cursor != null; i++) { cursor = cursor[segs[i]]; }
+                        if (typeof cursor === 'boolean') { current = cursor; }
+                        if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(hideBtn)) { return; }
+                        if (boundNode.locked) { return; }
+                        setPath(hidePath, !current);
+                        self.snapshot();
+                        self.renderTree(); self.refreshCanvas(); self.renderUI();
+                        hideBtn.classList.toggle('is-on', !current);
+                        hideBtn.setAttribute('aria-checked', !current ? 'true' : 'false');
+                        return;
+                    }
                     var pick = target && target.closest ? target.closest<HTMLElement>('[data-wb-media-pick]') : null;
                     if (pick) {
                         var key = pick.getAttribute('data-wb-media-pick') as string;
@@ -427,7 +447,7 @@ export const inspectorMethods = {
                         });
                         // 分段单选的按钮不是表单控件，disabled 盖不到它们：
                         // 这里一并置灰，否则锁定后点按钮仍会高亮，看起来像改成功了。
-                        ctx.panel.querySelectorAll<HTMLButtonElement>('.wb-field-seg .wb-seg-btn').forEach(function (btn) {
+                        ctx.panel.querySelectorAll<HTMLButtonElement>('.wb-field-seg .wb-seg-btn, .wb-field-hideon .wb-hideon-btn').forEach(function (btn) {
                             btn.disabled = true;
                         });
                         ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {

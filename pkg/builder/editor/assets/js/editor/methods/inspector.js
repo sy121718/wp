@@ -233,6 +233,37 @@ const inspectorMethods = {
         }
         return;
       }
+      var hideBtn = target && target.closest ? target.closest("[data-wb-hideon-path]") : null;
+      if (hideBtn) {
+        var hidePath = hideBtn.getAttribute("data-wb-hideon-path");
+        var hideNode = self.findNode(self.selectedId);
+        if (!hideNode) {
+          return;
+        }
+        var current = false;
+        var cursor = hideNode;
+        var segs = ("props." + hidePath).split(".");
+        for (var i = 0; i < segs.length && cursor != null; i++) {
+          cursor = cursor[segs[i]];
+        }
+        if (typeof cursor === "boolean") {
+          current = cursor;
+        }
+        if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel.contains(hideBtn)) {
+          return;
+        }
+        if (boundNode.locked) {
+          return;
+        }
+        setPath(hidePath, !current);
+        self.snapshot();
+        self.renderTree();
+        self.refreshCanvas();
+        self.renderUI();
+        hideBtn.classList.toggle("is-on", !current);
+        hideBtn.setAttribute("aria-checked", !current ? "true" : "false");
+        return;
+      }
       var pick = target && target.closest ? target.closest("[data-wb-media-pick]") : null;
       if (pick) {
         var key = pick.getAttribute("data-wb-media-pick");
@@ -332,7 +363,7 @@ const inspectorMethods = {
           if (el.matches(".wb-inspector-actions input, .wb-inspector-actions select")) return;
           el.disabled = true;
         });
-        ctx.panel.querySelectorAll(".wb-field-seg .wb-seg-btn").forEach(function(btn) {
+        ctx.panel.querySelectorAll(".wb-field-seg .wb-seg-btn, .wb-field-hideon .wb-hideon-btn").forEach(function(btn) {
           btn.disabled = true;
         });
         ctx.panel.querySelectorAll(".wb-inspector-actions button").forEach(function(btn) {
