@@ -2,8 +2,9 @@
 
 - [x] 阶段 1：image / imagecarousel / slider / gallery（含 infoboxcarousel 共享链）
 - [x] 阶段 1 检查点：隔离浏览器、保存重开、发布产物、定向测试与独审；提交 616f43a94
-- [ ] 阶段 2：articlepicker / articlelist / table / countdown / article category
-- [ ] 阶段 2 检查点：内容编辑、保存重开、发布链接
+- [x] 阶段 2 四域：articlepicker / articlelist 呈现 / table / countdown；提交 f0414fa45
+- [x] 阶段 2 已验收检查点：内容编辑、三端可读性、撤销重做、保存重开、静态发布
+- [ ] 阶段 2 剩余：article category 专项；文章非默认发布 URL / 超量手选契约待确认
 - [ ] 阶段 3：workflow / tabs / accordion / globalref / layoutSlot / 基础结构组件
 - [ ] 阶段 3 检查点：结构、原生控件、跨浏览器证据
 - [ ] 阶段 4：radius / 剩余基础组件 / 公共收口

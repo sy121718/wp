@@ -25,10 +25,11 @@
 
 ### 阶段 2：内容与文章
 
-- [ ] articlepicker：已选标题回填代次、搜索乱序和重开。
-- [ ] articlelist：ShowExcerpt、分类长度、四种呈现和发布链接契约。
-- [ ] table：画布编辑、表头位置、边框/渐变、窄屏滚动和发布隔离。
-- [ ] countdown：datetime、UTC、到期、重复初始化和无 JS 降级。
+- [x] articlepicker：已选标题回填代次、搜索乱序、连续增删排序和重开。
+- [x] articlelist：ShowExcerpt、分类字符长度、四种呈现与三端静态发布。
+- [ ] articlelist：非默认发布 URL 与超过 5000 条手选的跨模块契约，待确认。
+- [x] table：画布编辑、首次撤销、表头位置、边框/渐变、列内容可读性、窄屏滚动和发布隔离。
+- [x] countdown：UTC 秒/毫秒输入、到期、正常父级窄屏换行和无 JS 降级；重复初始化仅为未证实可达的候选。
 - [ ] article category：保存、清空、长分类、集合过滤和重建。
 
 ### 阶段 3：流程与结构
@@ -56,7 +57,7 @@
 
 ## 当前批次
 
-阶段 1 已通过验收并提交为 616f43a94。当前推进 articlepicker、articlelist、table、countdown 四个独立范围；分类先核实共享边界。每域先以真实操作复现，再最小修复并验收；共享资产由主代理串行生成。
+阶段 1 已提交为 616f43a94；阶段 2 四域已通过三端编辑、保存重开和静态发布验收并提交为 f0414fa45，文章发布链接与超量手选契约仍待确认。当前先分别只读核实 workflow、tabs、accordion、globalref 的运行时交互与验收缺口，再由各组件唯一属主按证据实施；共享资产仍由主代理串行生成。
 
 层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
 
