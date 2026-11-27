@@ -1,0 +1,111 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const http = require('node:http');
+const { execFileSync } = require('node:child_process');
+const test = require('node:test');
+const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || require.resolve('puppeteer-core', { paths: [process.cwd(), path.join(os.homedir(), '.dsh/profiles/desktop')] }));
+const root = path.resolve(__dirname, '../../../..');
+const output = process.env.GOWP_IMAGE_BROWSER_OUTPUT || path.join(os.tmpdir(), 'gowp-image-browser');
+
+// 页面来自生产 Compile 链，脚本为编译产物中的实际增强脚本。
+test('真实 image 编译产物三端 Chromium 回归', async (t) => {
+  fs.mkdirSync(output, { recursive: true });
+  execFileSync('go', ['test', './public/test/builder/unit', '-run', '^TestImageBrowserFixture$', '-count=1'], {
+    cwd: root, env: { ...process.env, GOWP_IMAGE_FIXTURE_DIR: output }, stdio: 'inherit',
+  });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#19395a"/><circle cx="300" cy="200" r="130" fill="#f9b054"/><text x="200" y="210" font-size="40">IMAGE</text></svg>';
+  const server = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(fs.readFileSync(path.join(output, req.url.startsWith('/none') ? 'none.html' : 'link.html')));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(() => browser.close());
+  for (const width of [1440, 768, 375]) {
+    await t.test('viewport ' + width, async () => {
+      const page = await browser.newPage();
+      const errors = [];
+      const requested = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.setViewport({ width, height: 1000 });
+      await page.setRequestInterception(true);
+      page.on('request', req => {
+        if (req.url().startsWith('https://fixture.test/')) { requested.push(req.url()); req.respond({ status: 200, contentType: 'image/svg+xml', body: svg }); }
+        else req.continue();
+      });
+      await page.goto(origin + '/link?mode=fixture', { waitUntil: 'networkidle0' });
+      assert.deepEqual(await page.evaluate(() => ['fill', 'contain', 'cover'].map(id => getComputedStyle(document.querySelector('.sky-c-' + id + ' > a > img, .sky-c-' + id + ' > img')).objectFit)), ['fill', 'contain', 'cover']);
+      await page.screenshot({ path: path.join(output, 'image-' + width + '-closed.png'), fullPage: true });
+      const expectedSource = width > 1024 ? 'desktop.svg' : width > 767 ? 'tablet.svg' : 'mobile.svg';
+      await page.$eval('.sky-c-second', e => e.scrollIntoView());
+      await page.waitForFunction(expected => document.querySelector('.sky-c-second > a img').currentSrc.endsWith(expected), {}, expectedSource);
+      assert.equal(await page.$eval('.sky-c-second > a img', e => e.loading), 'lazy');
+      assert.ok(requested.includes('https://fixture.test/' + expectedSource));
+      await page.evaluate(() => { document.body.style.overflow = 'scroll'; window.imageDocumentMarker = 'same-document'; });
+      const opener = '.sky-c-fill [data-sky-lightbox-open]';
+      const close = '#sky-lb-fill [data-sky-lightbox-close]';
+      await page.click(opener);
+      assert.equal(await page.evaluate(() => location.hash), '#sky-lb-fill');
+      assert.equal(await page.$eval('#sky-lb-fill', e => getComputedStyle(e).display), 'flex');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-close')), true);
+      await page.screenshot({ path: path.join(output, 'image-' + width + '-open.png'), fullPage: true });
+      await page.keyboard.press('Tab');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-image')), true);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-close')), true);
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-image')), true);
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await page.evaluate(() => ({ hash: location.hash, focus: document.activeElement.hasAttribute('data-sky-lightbox-open'), display: getComputedStyle(document.querySelector('#sky-lb-fill')).display, query: location.search, overflow: document.body.style.overflow })), { hash: '', focus: true, display: 'none', query: '?mode=fixture', overflow: 'scroll' });
+      assert.equal(await page.evaluate(() => window.imageDocumentMarker), 'same-document');
+      await page.click(opener); await page.click(close);
+      assert.equal(await page.evaluate(() => location.hash), '');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-open')), true);
+      await page.evaluate(() => history.replaceState({ marker: 'retain-state' }, '', '?mode=fixture#section'));
+      await page.evaluate(() => { window.imageDocumentMarker = 'same-document'; });
+      await page.click(opener);
+      assert.deepEqual(await page.evaluate(() => history.state), { marker: 'retain-state' });
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => location.hash), '#section');
+      assert.deepEqual(await page.evaluate(() => history.state), { marker: 'retain-state' });
+      await page.click(opener);
+      await page.goBack();
+      await page.waitForFunction(() => location.hash === '#section');
+      assert.equal(await page.evaluate(() => document.body.style.overflow), 'scroll');
+      assert.deepEqual(await page.evaluate(() => history.state), { marker: 'retain-state' });
+      assert.equal(await page.evaluate(() => window.imageDocumentMarker), 'same-document');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-open')), true);
+      await page.goForward();
+      await page.waitForFunction(() => location.hash === '#sky-lb-fill');
+      assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
+      assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-close')), true);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => location.hash), '#section');
+      await page.click('.sky-c-action a');
+      assert.equal(new URL(page.url()).pathname, '/linked');
+      await page.goto(origin + '/none', { waitUntil: 'networkidle0' });
+      assert.equal(await page.$('.sky-c-action a'), null);
+      const before = page.url();
+      await page.click('.sky-c-action img');
+      assert.equal(page.url(), before);
+      await page.goto(origin + '/none?direct=1#sky-lb-fill', { waitUntil: 'networkidle0' });
+      assert.equal(await page.$eval('#sky-lb-fill', e => getComputedStyle(e).display), 'flex');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => location.hash), '');
+      assert.equal(await page.$eval('#sky-lb-fill', e => getComputedStyle(e).display), 'none');
+      await page.click('.sky-c-fill [data-sky-lightbox-open]');
+      await page.evaluate(() => { location.hash = '#sky-lb-second'; });
+      await page.waitForFunction(() => document.activeElement.closest('#sky-lb-second'));
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement === document.querySelector('.sky-c-second [data-sky-lightbox-open]'));
+      assert.equal(await page.evaluate(() => location.hash), '');
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ width, computedFit: ['fill','contain','cover'], responsiveSource: expectedSource, requested: [...new Set(requested)], loading: 'lazy', fragment: 'cleared', keyboard: 'Tab/ShiftTab/Escape passed', focus: 'restored', linkToNone: 'no navigation', errors }));
+      await page.close();
+    });
+  }
+});

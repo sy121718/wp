@@ -61,25 +61,39 @@ function galleryBlankItem(url) {
 }
 function galleryItemsPanel(ctx, itemsPath) {
   if (!Array.isArray(get(ctx, itemsPath))) set(ctx, itemsPath, []);
-  var items = get(ctx, itemsPath);
+  var items = structuredClone(get(ctx, itemsPath));
   var selected = -1;
   var dragFrom = -1;
+  function active() {
+    return root.isConnected && ctx.self.selectedId === ctx.node.id;
+  }
   function save() {
-    commit(ctx, itemsPath, items);
+    if (!active()) {
+      return;
+    }
+    commit(ctx, itemsPath, structuredClone(items));
   }
   function reload() {
     ctx.self.syncInspector();
   }
   function pick(onPick) {
+    var documentAtOpen = ctx.self.doc;
+    var nodeAtOpen = ctx.self.findNode(ctx.node.id);
+    function accept(urls) {
+      if (!active() || ctx.self.doc !== documentAtOpen || ctx.self.findNode(ctx.node.id) !== nodeAtOpen) {
+        return;
+      }
+      onPick(urls, []);
+    }
     if (typeof ctx.self.openMediaPickerMulti === "function") {
       ctx.self.openMediaPickerMulti(function(urls) {
-        onPick(Array.isArray(urls) ? urls : [], []);
+        accept(Array.isArray(urls) ? urls : []);
       });
       return true;
     }
     if (typeof ctx.self.openMediaPicker === "function") {
       ctx.self.openMediaPicker(function(url) {
-        onPick(url ? [url] : [], []);
+        accept(url ? [url] : []);
       });
       return true;
     }

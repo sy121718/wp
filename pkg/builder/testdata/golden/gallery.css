@@ -43,18 +43,26 @@ body {
 }
 
 .sky-c-ga1 .gi {
+  max-width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   border-radius: 8px;
 }
 
 .sky-c-ga1 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 16px;
   row-gap: 16px;
 }
 
+.sky-c-ga1 > * {
+  min-width: 0;
+}
+
 .sky-c-ga2 .gi {
+  max-width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   border-radius: 8px;
 }
@@ -131,7 +139,7 @@ body {
 @media (max-width: 1024px) {
 .sky-c-ga1 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .sky-c-ga2 .gallery-slide {
   flex: 0 0 100.000%;
@@ -141,7 +149,7 @@ body {
 @media (max-width: 767px) {
 .sky-c-ga1 {
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
+  grid-template-columns: repeat(1, minmax(0, 1fr));
 }
 .sky-c-ga2 .gallery-slide {
   flex: 0 0 100.000%;

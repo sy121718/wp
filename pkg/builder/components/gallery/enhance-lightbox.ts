@@ -1,35 +1,94 @@
     // ---------- 图集灯箱：点击 [data-lightbox] 打开浮层大图 ----------
-    // 服务端产物里的 data-lightbox 此前没有任何消费方：点击等于普通链接跳走，
-    // 用户离开页面去看原图。这里接管为无依赖浮层；脚本未加载时仍是原有的
-    // 「点击直开原图」降级行为（href 不变）。
     function initLightboxes() {
         var links = document.querySelectorAll<HTMLAnchorElement>("[data-lightbox]");
         if (!links.length) return;
+
         var overlay: HTMLDivElement | null = null;
-        function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
+        var opener: HTMLAnchorElement | null = null;
+        var previousOverflow = "";
+
         function close() {
-            if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            if (!overlay) return;
+            var current = overlay;
             overlay = null;
             document.removeEventListener("keydown", onKey);
+            document.body.style.overflow = previousOverflow;
+            if (current.parentNode) current.parentNode.removeChild(current);
+            if (opener) {
+                opener.focus();
+                opener = null;
+            }
         }
-        links.forEach(function (a: HTMLAnchorElement) {
-            a.addEventListener("click", function (e: MouseEvent) {
+
+        function onKey(e: KeyboardEvent) {
+            if (!overlay) return;
+            if (e.key === "Escape") {
+                e.preventDefault();
+                close();
+                return;
+            }
+            if (e.key !== "Tab") return;
+            var focusable = overlay.querySelectorAll<HTMLElement>("[data-lightbox-close], [data-lightbox-image]");
+            if (!focusable.length) return;
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+
+        function open(a: HTMLAnchorElement, href: string) {
+            if (overlay) close();
+            opener = a;
+            previousOverflow = document.body.style.overflow;
+            overlay = document.createElement("div");
+            overlay.setAttribute("role", "dialog");
+            overlay.setAttribute("aria-modal", "true");
+            overlay.setAttribute("aria-label", "图片预览");
+            overlay.setAttribute("data-lightbox-dialog", "");
+            overlay.tabIndex = -1;
+            overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.86);cursor:zoom-out;padding:24px;";
+
+            var closeButton = document.createElement("button");
+            closeButton.type = "button";
+            closeButton.setAttribute("aria-label", "关闭图片预览");
+            closeButton.setAttribute("data-lightbox-close", "");
+            closeButton.textContent = "×";
+            closeButton.style.cssText = "position:absolute;top:12px;right:16px;z-index:1;color:#fff;background:transparent;border:0;font-size:32px;line-height:1;cursor:pointer;";
+            closeButton.addEventListener("click", function(e) {
+                e.stopPropagation();
+                close();
+            });
+
+            var big = document.createElement("img");
+            big.src = href;
+            var inner = a.querySelector<HTMLImageElement>("img");
+            big.alt = inner ? (inner.alt || "") : "";
+            big.setAttribute("data-lightbox-image", "");
+            big.tabIndex = 0;
+            big.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;";
+
+            overlay.appendChild(closeButton);
+            overlay.appendChild(big);
+            overlay.addEventListener("click", function(e) {
+                if (e.target === overlay) close();
+            });
+            document.body.appendChild(overlay);
+            document.body.style.overflow = "hidden";
+            document.addEventListener("keydown", onKey);
+            closeButton.focus();
+        }
+
+        links.forEach(function(a: HTMLAnchorElement) {
+            a.addEventListener("click", function(e: MouseEvent) {
                 var href = a.getAttribute("href");
                 if (!href) return;
                 e.preventDefault();
-                if (overlay) close();
-                overlay = document.createElement("div");
-                overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.86);cursor:zoom-out;padding:24px;";
-                var big = document.createElement("img");
-                big.src = href;
-                var inner = a.querySelector<HTMLImageElement>("img");
-                big.alt = inner ? (inner.alt || "") : "";
-                big.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;";
-                overlay.appendChild(big);
-                overlay.addEventListener("click", close);
-                document.body.appendChild(overlay);
-                document.addEventListener("keydown", onKey);
+                open(a, href);
             });
         });
     }
-

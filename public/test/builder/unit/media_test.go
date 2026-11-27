@@ -29,12 +29,18 @@ func TestImageCompilePipeline(t *testing.T) {
 
 func TestImageValidateProps(t *testing.T) {
 	cases := []struct{ name, json, want string }{
-		{"非法地址", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":"javascript:alert(1)"}}]}`, "必须提供完整 HTTP(S) 地址"},
+		{"非法地址", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":{"desktop":"javascript:alert(1)"}}}]}`, "节点 i1: 图片地址为空"},
 		{"图片带子节点", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":"/storage/x.jpg"},"children":[{"id":"c1","type":"core.image","props":{"src":"/storage/y.jpg"}}]}]}`, "叶子节点"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := compile(t, mustParse(t, tc.json))
+			if tc.name == "非法地址" {
+				if err == nil || err.Error() != tc.want {
+					t.Fatalf("非法地址必须被精确拒绝为 %q，实际: %v", tc.want, err)
+				}
+				return
+			}
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("期望错误含 %q，实际: %v", tc.want, err)
 			}

@@ -55,6 +55,7 @@ func TestImageCSSObjectFit(t *testing.T) {
 		{"未设置按默认铺满裁剪", "", "object-fit: cover"},
 		{"cover 显式输出", "cover", "object-fit: cover"},
 		{"contain 完整包含", "contain", "object-fit: contain"},
+		{"fill 拉伸显式输出", "fill", "object-fit: fill"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := cssOf(t, &Props{ObjectFit: tc.fit})
@@ -62,10 +63,6 @@ func TestImageCSSObjectFit(t *testing.T) {
 				t.Errorf("产物缺少 %q\n%s", tc.want, out)
 			}
 		})
-	}
-	// fill 与浏览器默认值一致，省略声明（少一条噪音，语义不变）。
-	if out := cssOf(t, &Props{ObjectFit: "fill"}); strings.Contains(rootCSS(out), "object-fit") {
-		t.Errorf("fill 不该产出 object-fit:\n%s", out)
 	}
 }
 

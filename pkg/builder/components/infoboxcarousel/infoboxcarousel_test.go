@@ -286,7 +286,7 @@ func sorted(in []string) []string {
 }
 
 // TestPerViewAndGap 守每屏张数与间距进了 CSS 而不是输出成脚本不认识的 data-*：
-// flex-basis 精确到百分比，间距落到轨道的负外边距与每屏的左右内边距。
+// flex-basis 精确到百分比，间距由每屏左右内边距承担，滚动视口不外扩。
 func TestPerViewAndGap(t *testing.T) {
 	three := compileDoc(t, `{"items":[{"title":"A"}],"perView":3,"gap":24}`).CSS
 	got := sorted(slideFlexDecls(three))
@@ -298,8 +298,8 @@ func TestPerViewAndGap(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("每屏 3 张的三端 flex 声明不对:\n got=%v\nwant=%v", got, want)
 	}
-	if gaps := componentDecls(three, "margin"); !slices.Contains(gaps, "margin: 0 calc(-24px / 2);") {
-		t.Errorf("间距应进轨道负外边距，实际 %v", gaps)
+	if gaps := componentDecls(three, "margin"); !slices.Contains(gaps, "margin: 0;") {
+		t.Errorf("滚动视口应保留零外边距，实际 %v", gaps)
 	}
 	if paddings := componentDecls(three, "padding"); !slices.Contains(paddings, "padding: 0 calc(24px / 2);") {
 		t.Errorf("间距应进每屏左右内边距，实际 %v", paddings)
@@ -322,7 +322,7 @@ func TestPerViewAndGap(t *testing.T) {
 		t.Fatalf("perView 缺省应为 3:\n got=%v\nwant=%v", def, want)
 	}
 	// DefaultProps 的卡片间距是 24px：不填 gap 时用的是默认值，不是 0。
-	if gaps := componentDecls(compileDoc(t, `{"items":[{"title":"A"}]}`).CSS, "margin"); !slices.Contains(gaps, "margin: 0 calc(-24px / 2);") {
+	if gaps := componentDecls(compileDoc(t, `{"items":[{"title":"A"}]}`).CSS, "margin"); !slices.Contains(gaps, "margin: 0;") {
 		t.Errorf("gap 缺省应取 DefaultProps 的 24px，实际 %v", gaps)
 	}
 }

@@ -6,7 +6,7 @@
    两层滚动域，箭头与圆点必须留在滚动容器之外：
 
      .sky-slider            相对定位、overflow 可见（箭头 outside 档要露到容器外）
-       .sky-slider-viewport 唯一的滚动容器（scroll-snap / 负边距都在这里）
+       .sky-slider-viewport 唯一的滚动容器（scroll-snap，保持在根节点盒内）
          .sky-slider-track  横向 flex
        .sky-slider-arrow    绝对定位，基准是根节点 → 不随内容滚动
        .sky-slider-dots     同上
@@ -37,8 +37,8 @@
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   scroll-behavior: smooth;
-  /* 负外边距抵消 slide 的左右内边距，让首尾 slide 与容器边缘对齐。 */
-  margin: 0 calc(-{{gap}} / 2);
+  /* 卡间距由 slide 内边距承担；滚动视口保持在组件盒内。 */
+  margin: 0;
 }
 
 /* 轨道：必须自身是 flex 容器，下面 .sky-slide 的 flex-basis 才有意义。

@@ -94,12 +94,7 @@ export function visibleOverflow(
   height: number,
   scrollY = 0,
 ): number[] {
-  let result = rectOverflow(
-    root.getBoundingClientRect(),
-    width,
-    height,
-    scrollY,
-  );
+  let result = rectOverflow(visibleRect(root), width, height, scrollY);
   const merge = (rect: VisibleRect | null) => {
     const overflow = rectOverflow(rect, width, height, scrollY);
     result = result.map((n, i) => Math.max(n, overflow[i]));

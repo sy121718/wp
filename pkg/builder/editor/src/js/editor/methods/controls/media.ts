@@ -75,21 +75,35 @@ function galleryBlankItem(url: string): GalleryItem {
 
 export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void {
     if (!Array.isArray(get(ctx, itemsPath))) set(ctx, itemsPath, []);
-    var items = get(ctx, itemsPath) as GalleryItem[];
+    // 面板持有独立草稿，避免提交前原地修改文档使 journal 差异变为空。
+    var items = structuredClone(get(ctx, itemsPath) as GalleryItem[]);
     var selected = -1;
     var dragFrom = -1;
 
-    function save(): void { commit(ctx, itemsPath, items); }
+    function active(): boolean {
+        return root.isConnected && ctx.self.selectedId === ctx.node.id;
+    }
+    function save(): void {
+        if (!active()) { return; }
+        commit(ctx, itemsPath, structuredClone(items));
+    }
     function reload(): void { ctx.self.syncInspector(); }
 
     // 多选追加：宿主有多选走多选；只有单选时退化为「开一次选一张」，不报错、不改预期。
     function pick(onPick: GalleryPick): boolean {
+        var documentAtOpen = ctx.self.doc;
+        var nodeAtOpen = ctx.self.findNode(ctx.node.id);
+        function accept(urls: string[]): void {
+            // 媒体库迟到结果只属于打开时的文档、节点与检查器。
+            if (!active() || ctx.self.doc !== documentAtOpen || ctx.self.findNode(ctx.node.id) !== nodeAtOpen) { return; }
+            onPick(urls, []);
+        }
         if (typeof ctx.self.openMediaPickerMulti === 'function') {
-            ctx.self.openMediaPickerMulti(function (urls) { onPick(Array.isArray(urls) ? urls : [], []); });
+            ctx.self.openMediaPickerMulti(function (urls) { accept(Array.isArray(urls) ? urls : []); });
             return true;
         }
         if (typeof ctx.self.openMediaPicker === 'function') {
-            ctx.self.openMediaPicker(function (url) { onPick(url ? [url] : [], []); });
+            ctx.self.openMediaPicker(function (url) { accept(url ? [url] : []); });
             return true;
         }
         return false;

@@ -32,12 +32,13 @@ func TestGalleryGrid(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"grid-template-columns: repeat(3, 1fr)",
+		"grid-template-columns: repeat(3, minmax(0, 1fr))",
 		"@media (max-width: 1024px)",
-		"repeat(2, 1fr)",
+		"repeat(2, minmax(0, 1fr))",
 		"@media (max-width: 767px)",
-		"repeat(1, 1fr)",
+		"repeat(1, minmax(0, 1fr))",
 		"column-gap: 12px", "row-gap: 8px",
+		"max-width: 100%", "height: auto", "min-width: 0",
 		"aspect-ratio: 1 / 1", "border-radius: 8px",
 	} {
 		if !strings.Contains(c.CSS, want) {

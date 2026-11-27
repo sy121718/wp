@@ -16,7 +16,7 @@ func TestSliderCSSPerView(t *testing.T) {
 		"flex: 0 0 50.0000%;",
 		"flex: 0 0 100.0000%;",
 		"padding: 0 calc(24px / 2);",
-		"margin: 0 calc(-24px / 2);",
+		"margin: 0;",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)

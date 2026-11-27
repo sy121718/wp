@@ -63,14 +63,61 @@ func TestImageLightbox(t *testing.T) {
 		t.Fatalf("编译失败: %v", err)
 	}
 	for _, want := range []string{
-		`<a href="#sky-lb-sv1">`,
+		`<a href="#sky-lb-sv1" data-sky-lightbox-open>`,
 		`id="sky-lb-sv1" class="sky-lightbox"`,
 		".sky-lightbox:target",
 		"display: flex",
+		`href="#"`,
+		`aria-label="关闭"`,
+		`data-sky-lightbox-close`,
 	} {
 		if !strings.Contains(c.HTML, want) && !strings.Contains(c.CSS, want) {
 			t.Errorf("灯箱输出缺少 %q", want)
 		}
+	}
+}
+
+func TestImageObjectFitFillIsEmitted(t *testing.T) {
+	c, err := compile(t, svgImageDoc(t, `{"src":"/storage/fill.jpg","objectFit":"fill"}`))
+	if err != nil {
+		t.Fatalf("编译失败: %v", err)
+	}
+	if !strings.Contains(c.CSS, "object-fit: fill") {
+		t.Fatalf("objectFit=fill 未输出 fill: %s", c.CSS)
+	}
+}
+
+func TestImageClickActionNoneDoesNotEmitLink(t *testing.T) {
+	c, err := compile(t, svgImageDoc(t, `{"src":"/storage/plain.jpg","clickAction":"none","link":"/should-not-link"}`))
+	if err != nil {
+		t.Fatalf("编译失败: %v", err)
+	}
+	if strings.Contains(c.HTML, "href=") || strings.Contains(c.HTML, "<a ") {
+		t.Fatalf("clickAction=none 不应生成链接: %s", c.HTML)
+	}
+}
+
+func TestImagePictureTagsAreBalanced(t *testing.T) {
+	for _, action := range []string{"none", "link", "lightbox"} {
+		t.Run(action, func(t *testing.T) {
+			c, err := compile(t, svgImageDoc(t, `{"src":{"desktop":"/storage/d.jpg","tablet":"/storage/t.jpg","mobile":"/storage/m.jpg"},"clickAction":"`+action+`","link":"/target","caption":"图注"}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 1
+			if action == "lightbox" {
+				want = 2
+			}
+			if strings.Count(c.HTML, "<picture ") != want || strings.Count(c.HTML, "</picture>") != want {
+				t.Fatalf("picture 标签应成对出现 %d 次: %s", want, c.HTML)
+			}
+			if action != "none" && !strings.Contains(c.HTML, "</picture></a>") {
+				t.Fatalf("picture 应在链接内闭合: %s", c.HTML)
+			}
+			if action == "lightbox" && !strings.Contains(c.HTML, `alt=""></picture></div>`) {
+				t.Fatalf("灯箱 picture 应在容器内闭合: %s", c.HTML)
+			}
+		})
 	}
 }
 

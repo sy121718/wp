@@ -26,8 +26,7 @@
   --sky-slider-dot-active: {{dotActiveColor}};
 
   position: relative;
-  /* 负外边距抵消每屏的左右内边距，让首尾与容器边缘对齐。 */
-  margin: 0 calc(-{{gap}} / 2);
+  margin: 0;
 }
 
 /* 三端每屏张数：0 表示「该端沿用上一档」，整段不产出。 */

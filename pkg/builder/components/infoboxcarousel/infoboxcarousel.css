@@ -36,8 +36,8 @@
   scroll-behavior: smooth;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  /* 负外边距抵消每屏的左右内边距，让首尾卡片与容器边缘对齐。 */
-  margin: 0 calc(-{{gap}} / 2);
+  /* 卡间距由每屏内边距承担；滚动视口保持在组件盒内。 */
+  margin: 0;
 }
 
 /* 轨道必须自身是 flex 容器，.sky-slide 的 flex-basis 才有基准；

@@ -61,6 +61,13 @@ type View struct {
 	Caption string
 }
 
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.IsLightbox {
+		attrs = append(attrs, "data-sky-lightbox-open", "data-sky-lightbox-close")
+	}
+	return attrs, nil
+}
+
 // BuildView 解析图片内容与显示选项，页面锚点及灯箱身份由 Jet 输出。
 func BuildView(p *Props, class string, content core.ContentResolver, defaults core.ImageDefaults, probe func(string) []core.AssetVariant, siteLink func(string) string) (View, error) {
 
@@ -134,7 +141,7 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	switch {
 	case p.ClickAction == "lightbox":
 		v.IsLightbox = true
-	case p.Link != "" || p.ClickAction == "link":
+	case p.ClickAction == "link" && p.Link != "":
 		v.IsLink = true
 
 		v.Link = core.SiteLinkOrSame(siteLink, p.Link)
@@ -219,6 +226,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 
+	core.DeclareViewFeatures(&view, ctx)
 	if view.IsLightbox {
 		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
 	}

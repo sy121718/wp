@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	htmlparser "golang.org/x/net/html"
+
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 )
@@ -56,8 +58,26 @@ func TestImagePictureThreeEnds(t *testing.T) {
 	if strings.Contains(html, `srcset="`+testMediaBaseURL+`/d.jpg"`) {
 		t.Errorf("img 不应重复桌面 srcset: %s", html)
 	}
-	if !strings.Contains(html, `class="sky-c-sv1"`) {
-		t.Errorf("图片类名丢失: %s", html)
+	z := htmlparser.NewTokenizer(strings.NewReader(html))
+	if z.Next() != htmlparser.StartTagToken {
+		t.Fatalf("缺少图片根节点: %s", html)
+	}
+	root := z.Token()
+	classes := map[string]bool{}
+	for _, attr := range root.Attr {
+		if attr.Key == "class" {
+			for _, token := range strings.Fields(attr.Val) {
+				classes[token] = true
+			}
+		}
+	}
+	for _, want := range []string{"sky-c-sv1", "sky-image"} {
+		if !classes[want] {
+			t.Errorf("图片根节点缺少类名 token %q: %s", want, html)
+		}
+	}
+	if strings.Count(html, "</picture>") != 1 || !strings.Contains(html, `alt="三端图"></picture>`) {
+		t.Errorf("三端 picture 应包含 source/img 并正确闭合: %s", html)
 	}
 }
 
@@ -137,7 +157,7 @@ func TestImagePerDeviceSrcsetProbe(t *testing.T) {
 			t.Errorf("缺少 %q\n实际: %s", want, html)
 		}
 	}
-	if strings.Contains(html, `/m.jpg 800w`) || strings.Contains(html, `/t-600.jpg 600w"`+ " >") {
+	if strings.Contains(html, `/m.jpg 800w`) || strings.Contains(html, `/t-600.jpg 600w"`+" >") {
 		t.Errorf("变体串台: %s", html)
 	}
 	// 手机端没有变体：source 仍指向裸 URL，不加 descriptors。

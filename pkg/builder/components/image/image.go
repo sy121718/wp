@@ -205,6 +205,9 @@ var fieldPathRe = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
 //go:embed image.css
 var imageCSS string
 
+//go:embed assets/enhance.js
+var enhanceJS string
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
@@ -226,7 +229,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	var objectFit string
 	switch p.ObjectFit {
 	case "fill":
-		objectFit = ""
+		objectFit = "fill"
 	case "contain":
 		objectFit = "contain"
 	default:
@@ -312,6 +315,11 @@ func (h Hover) DurationOr(d string) string {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("image", imageTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initImageLightboxes"},
+		Feats:  []string{"data-sky-lightbox-open"},
+		Source: enhanceJS,
+	})
 }
 
 //go:embed image.jet

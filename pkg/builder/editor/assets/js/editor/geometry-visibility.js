@@ -57,12 +57,7 @@ function rectOverflow(rect, width, height, scrollY = 0) {
   ] : [0, 0, 0, 0];
 }
 function visibleOverflow(root, width, height, scrollY = 0) {
-  let result = rectOverflow(
-    root.getBoundingClientRect(),
-    width,
-    height,
-    scrollY
-  );
+  let result = rectOverflow(visibleRect(root), width, height, scrollY);
   const merge = (rect) => {
     const overflow = rectOverflow(rect, width, height, scrollY);
     result = result.map((n, i) => Math.max(n, overflow[i]));

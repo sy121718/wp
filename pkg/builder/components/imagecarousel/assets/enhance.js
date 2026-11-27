@@ -21,6 +21,7 @@ function initImageCarousel(root) {
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var animated = effect === "iris" || effect === "blinds";
   var idx = 0;
+  var savedTabIndex = /* @__PURE__ */ new WeakMap();
   function perView() {
     var n = parseInt(getComputedStyle(root).getPropertyValue("--sky-ifc-pv"), 10);
     if (!n || n < 1) n = 1;
@@ -33,8 +34,12 @@ function initImageCarousel(root) {
     var m = maxIdx();
     return m <= 0 ? 1 : Math.ceil(m / step) + 1;
   }
+  function pageStart(page) {
+    return Math.min(Math.max(0, page) * step, maxIdx());
+  }
   function pageIndex() {
-    return Math.round(idx / step);
+    var pages = pageCount();
+    return Math.min(pages - 1, idx >= maxIdx() ? pages - 1 : Math.floor(idx / step));
   }
   function ensureDots(pages) {
     if (!dotsBox) return;
@@ -48,7 +53,7 @@ function initImageCarousel(root) {
       var idxPage = dots.length;
       var a = document.createElement("a");
       a.className = "sky-ifc-dot";
-      a.setAttribute("href", "#" + slides[Math.min(idxPage * step, total - 1)].id);
+      a.setAttribute("href", "#" + slides[Math.min(pageStart(idxPage), total - 1)].id);
       a.setAttribute("data-goto", String(idxPage));
       a.setAttribute("aria-label", label.replace(/[0-9]+/, String(idxPage + 1)));
       bindDot(a, idxPage);
@@ -60,6 +65,20 @@ function initImageCarousel(root) {
     d.addEventListener("click", function(e) {
       e.preventDefault();
       go(i, true);
+    });
+  }
+  function setSlideTabOrder(slide, hidden) {
+    var controls = [slide].concat([].slice.call(slide.querySelectorAll("a,button,input,textarea,select,[contenteditable],[tabindex]")));
+    controls.forEach(function(el) {
+      if (hidden) {
+        if (!savedTabIndex.has(el)) savedTabIndex.set(el, el.getAttribute("tabindex"));
+        el.setAttribute("tabindex", "-1");
+      } else if (savedTabIndex.has(el)) {
+        var prior = savedTabIndex.get(el);
+        if (prior === null || prior === void 0) el.removeAttribute("tabindex");
+        else el.setAttribute("tabindex", prior);
+        savedTabIndex.delete(el);
+      }
     });
   }
   function render() {
@@ -77,6 +96,7 @@ function initImageCarousel(root) {
       }
       s.classList.toggle("is-active", inView);
       s.setAttribute("aria-hidden", inView ? "false" : "true");
+      setSlideTabOrder(s, !inView);
     });
     var pages = pageCount();
     var current = pageIndex();
@@ -92,10 +112,10 @@ function initImageCarousel(root) {
     var w = slides[0].offsetWidth;
     if (w <= 0) return;
     var behavior = smooth && !reduce && document.hasFocus() ? "smooth" : "instant";
-    viewport.scrollTo({ left: idx * step * w, behavior });
+    viewport.scrollTo({ left: idx * w, behavior });
   }
   function go(page, smooth) {
-    idx = Math.min(Math.max(0, page) * step, maxIdx());
+    idx = pageStart(page);
     render();
     place(smooth);
   }
@@ -147,9 +167,9 @@ function initImageCarousel(root) {
     scrollTimer = setTimeout(function() {
       var w = slides[0].offsetWidth;
       if (w <= 0) return;
-      var page = Math.round(viewport.scrollLeft / (step * w));
-      if (page !== pageIndex()) {
-        idx = Math.min(Math.max(0, page) * step, maxIdx());
+      var position = Math.min(Math.max(0, Math.round(viewport.scrollLeft / w)), maxIdx());
+      if (position !== idx) {
+        idx = position;
         render();
       }
     }, 80);
@@ -165,8 +185,10 @@ function initImageCarousel(root) {
   });
   var autoplay = parseFloat(root.dataset.autoplay || "0");
   var timer = null;
+  var hovered = false;
+  var focused = root.contains(document.activeElement);
   function play() {
-    if (!(autoplay > 0) || timer) return;
+    if (!(autoplay > 0) || timer || hovered || focused || reduce) return;
     timer = setInterval(next, autoplay * 1e3);
   }
   function stop() {
@@ -177,10 +199,24 @@ function initImageCarousel(root) {
   }
   if (autoplay > 0) {
     play();
-    root.addEventListener("mouseenter", stop);
-    root.addEventListener("mouseleave", play);
-    root.addEventListener("focusin", stop);
-    root.addEventListener("focusout", play);
+    root.addEventListener("mouseenter", function() {
+      hovered = true;
+      stop();
+    });
+    root.addEventListener("mouseleave", function() {
+      hovered = false;
+      play();
+    });
+    root.addEventListener("focusin", function() {
+      focused = true;
+      stop();
+    });
+    root.addEventListener("focusout", function(e) {
+      var nextTarget = e.relatedTarget;
+      if (nextTarget && root.contains(nextTarget)) return;
+      focused = false;
+      play();
+    });
   }
   render();
   place(false);

@@ -6,6 +6,8 @@
 
 /* 统一子图样式：比例 / 裁剪 / 圆角 / 边框都按属性可选。 */
 & .gi {
+  max-width: 100%;
+  height: auto;
   aspect-ratio: {{ratio}};
   object-fit: {{objectFit}};
   border-radius: {{radius}};
@@ -16,9 +18,14 @@
 /* Grid 模式：三端列数与间距。 */
 & {
   display: grid;
-  grid-template-columns: repeat({{colsDesktop}}, 1fr);
+  grid-template-columns: repeat({{colsDesktop}}, minmax(0, 1fr));
   column-gap: {{columnGap}};
   row-gap: {{rowGap}};
+}
+
+/* 图片固有宽度不撑开网格轨道，figure 与链接同样允许收缩。 */
+& > * {
+  min-width: 0;
 }
 
 /* 容器级自适应：组件放进窄容器（侧栏 / 窄区块）时降为单列，
@@ -33,7 +40,7 @@
 @media (max-width: 1024px) {
   & {
     display: grid;
-    grid-template-columns: repeat({{colsTablet}}, 1fr);
+    grid-template-columns: repeat({{colsTablet}}, minmax(0, 1fr));
   }
 }
 @endif
@@ -42,7 +49,7 @@
 @media (max-width: 767px) {
   & {
     display: grid;
-    grid-template-columns: repeat({{colsMobile}}, 1fr);
+    grid-template-columns: repeat({{colsMobile}}, minmax(0, 1fr));
   }
 }
 @endif

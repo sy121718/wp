@@ -27,6 +27,7 @@
         var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         var animated = effect === 'iris' || effect === 'blinds';
         var idx = 0;
+        var savedTabIndex = new WeakMap<HTMLElement, string | null>();
 
         // 每屏张数由 CSS 变量给：响应式断点在同一处覆盖，脚本与样式不会算出两个数。
         function perView() {
@@ -38,7 +39,11 @@
         // 页数：起点最多能走到 total-perView，每步推 step 张。
         // perView=3/step=1 → total-2 页；perView=3/step=3 → ceil(total/3) 页。
         function pageCount() { var m = maxIdx(); return m <= 0 ? 1 : Math.ceil(m / step) + 1; }
-        function pageIndex() { return Math.round(idx / step); }
+        function pageStart(page: number) { return Math.min(Math.max(0, page) * step, maxIdx()); }
+        function pageIndex() {
+            var pages = pageCount();
+            return Math.min(pages - 1, idx >= maxIdx() ? pages - 1 : Math.floor(idx / step));
+        }
 
         // 圆点按桌面档预生成，断点切换后页数会变：少了克隆补齐（沿用已有文案的数字），
         // 多了就地隐藏。洞点只是辅助入口，补齐后点上去等价于跳页。
@@ -54,7 +59,7 @@
                 var idxPage = dots.length;
                 var a = document.createElement('a');
                 a.className = 'sky-ifc-dot';
-                a.setAttribute('href', '#' + slides[Math.min(idxPage * step, total - 1)].id);
+                a.setAttribute('href', '#' + slides[Math.min(pageStart(idxPage), total - 1)].id);
                 a.setAttribute('data-goto', String(idxPage));
                 a.setAttribute('aria-label', label.replace(/[0-9]+/, String(idxPage + 1)));
                 bindDot(a, idxPage);
@@ -65,6 +70,21 @@
 
         function bindDot(d: HTMLElement, i: number) {
             d.addEventListener('click', function (e: Event) { e.preventDefault(); go(i, true); });
+        }
+
+        function setSlideTabOrder(slide: HTMLElement, hidden: boolean) {
+            var controls = [slide].concat([].slice.call(slide.querySelectorAll<HTMLElement>('a,button,input,textarea,select,[contenteditable],[tabindex]')) as HTMLElement[]);
+            controls.forEach(function (el: HTMLElement) {
+                if (hidden) {
+                    if (!savedTabIndex.has(el)) savedTabIndex.set(el, el.getAttribute('tabindex'));
+                    el.setAttribute('tabindex', '-1');
+                } else if (savedTabIndex.has(el)) {
+                    var prior = savedTabIndex.get(el);
+                    if (prior === null || prior === undefined) el.removeAttribute('tabindex');
+                    else el.setAttribute('tabindex', prior);
+                    savedTabIndex.delete(el);
+                }
+            });
         }
 
         function render() {
@@ -84,6 +104,7 @@
                 }
                 s.classList.toggle('is-active', inView);
                 s.setAttribute('aria-hidden', inView ? 'false' : 'true');
+                setSlideTabOrder(s, !inView);
             });
 
             var pages = pageCount();
@@ -103,11 +124,11 @@
             // 编辑器画布是未聚焦的 iframe：Chrome 不会推进平滑滚动，点了箭头视觉不动。
             // 失焦走 'instant'：'auto' 会回头看 CSS 的 scroll-behavior:smooth，等于没改。
             var behavior = (smooth && !reduce && document.hasFocus() ? 'smooth' : 'instant') as ScrollBehavior;
-            viewport.scrollTo({ left: idx * step * w, behavior: behavior });
+            viewport.scrollTo({ left: idx * w, behavior: behavior });
         }
 
         function go(page: number, smooth: boolean) {
-            idx = Math.min(Math.max(0, page) * step, maxIdx());
+            idx = pageStart(page);
             render();
             place(smooth);
         }
@@ -148,9 +169,9 @@
             scrollTimer = setTimeout(function () {
                 var w = slides[0].offsetWidth;
                 if (w <= 0) return;
-                var page = Math.round(viewport.scrollLeft / (step * w));
-                if (page !== pageIndex()) {
-                    idx = Math.min(Math.max(0, page) * step, maxIdx());
+                var position = Math.min(Math.max(0, Math.round(viewport.scrollLeft / w)), maxIdx());
+                if (position !== idx) {
+                    idx = position;
                     render();
                 }
             }, 80);
@@ -170,14 +191,21 @@
         // 自动播放（悬停或聚焦时暂停）。
         var autoplay = parseFloat(root.dataset.autoplay || '0');
         var timer: ReturnType<typeof setInterval> | null = null;
-        function play() { if (!(autoplay > 0) || timer) return; timer = setInterval(next, autoplay * 1000); }
+        var hovered = false;
+        var focused = root.contains(document.activeElement);
+        function play() { if (!(autoplay > 0) || timer || hovered || focused || reduce) return; timer = setInterval(next, autoplay * 1000); }
         function stop() { if (timer) { clearInterval(timer); timer = null; } }
         if (autoplay > 0) {
             play();
-            root.addEventListener('mouseenter', stop);
-            root.addEventListener('mouseleave', play);
-            root.addEventListener('focusin', stop);
-            root.addEventListener('focusout', play);
+            root.addEventListener('mouseenter', function () { hovered = true; stop(); });
+            root.addEventListener('mouseleave', function () { hovered = false; play(); });
+            root.addEventListener('focusin', function () { focused = true; stop(); });
+            root.addEventListener('focusout', function (e: FocusEvent) {
+                var nextTarget = e.relatedTarget as Node | null;
+                if (nextTarget && root.contains(nextTarget)) return;
+                focused = false;
+                play();
+            });
         }
 
         render();

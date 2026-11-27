@@ -1,42 +1,63 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 function initSliders() {
   var roots = document.querySelectorAll("[data-slider]");
-  if (!roots.length) return;
   roots.forEach(function(root) {
-    var track = root.querySelector("[data-track]");
-    if (!track) return;
-    var slides = root.querySelectorAll(".sky-slide");
-    if (!slides.length) return;
-    var viewport = root.querySelector("[data-viewport]") || root;
+    function own(selector) {
+      return Array.from(root.querySelectorAll(selector)).filter(function(el) {
+        return el.closest("[data-slider]") === root;
+      });
+    }
+    var track = own("[data-track]")[0];
+    var slides = own(".sky-slide");
+    if (!track || !slides.length) return;
+    var viewport = own("[data-viewport]")[0] || root;
     var idx = 0;
     var total = slides.length;
+    var loop = !!root.dataset.loop;
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     function slideWidth() {
-      return slides[0] ? slides[0].offsetWidth : 0;
+      return slides[0] ? slides[0].getBoundingClientRect().width : 0;
+    }
+    function lastIndex() {
+      var w = slideWidth();
+      var perView = w > 0 ? Math.max(1, Math.round(viewport.clientWidth / w)) : 1;
+      return Math.max(0, total - perView);
+    }
+    function clamp(i) {
+      return Math.max(0, Math.min(i, lastIndex()));
     }
     function go(i) {
-      idx = Math.max(0, Math.min(i, total - 1));
-      viewport.scrollTo({ left: slideWidth() * idx, behavior: "smooth" });
+      idx = clamp(i);
+      viewport.scrollTo({ left: slideWidth() * idx, behavior: reducedMotion.matches ? "instant" : "smooth" });
       updateDots();
     }
     function next() {
-      go(idx + 1);
+      go(loop && idx >= lastIndex() ? 0 : idx + 1);
     }
     function prev() {
-      go(idx - 1);
+      go(loop && idx <= 0 ? lastIndex() : idx - 1);
     }
-    var dots = [].slice.call(root.querySelectorAll(".sky-slider-dot"));
+    var dots = own(".sky-slider-dot");
+    dots.forEach(function(dot, i) {
+      dot.addEventListener("click", function(e) {
+        e.preventDefault();
+        go(i);
+      });
+    });
     function updateDots() {
       dots.forEach(function(d, i) {
+        d.hidden = i > lastIndex();
+        d.style.display = d.hidden ? "none" : "";
         d.classList.toggle("is-active", i === idx);
       });
     }
-    var prevBtn = root.querySelector("[data-prev]");
-    var nextBtn = root.querySelector("[data-next]");
+    var prevBtn = own("[data-prev]")[0];
+    var nextBtn = own("[data-next]")[0];
     if (prevBtn) prevBtn.addEventListener("click", prev);
     if (nextBtn) nextBtn.addEventListener("click", next);
     root.addEventListener("keydown", function(e) {
       var t = e.target;
-      if (t && t.closest && t.closest("a,button,input,textarea,select,[contenteditable]")) return;
+      if (t && (t.closest("[data-slider]") !== root || t.closest("a,button,input,textarea,select,[contenteditable]"))) return;
       if (e.key === "ArrowLeft") {
         prev();
         e.preventDefault();
@@ -47,7 +68,7 @@ function initSliders() {
         go(0);
         e.preventDefault();
       } else if (e.key === "End") {
-        go(total - 1);
+        go(lastIndex());
         e.preventDefault();
       }
     });
@@ -57,38 +78,57 @@ function initSliders() {
       scrollTimer = setTimeout(function() {
         var w = slideWidth();
         if (w > 0) {
-          idx = Math.round(viewport.scrollLeft / w);
+          idx = clamp(Math.round(viewport.scrollLeft / w));
           updateDots();
         }
       }, 80);
     });
-    if (root.dataset.loop) {
-      viewport.addEventListener("scroll", function() {
-        if (viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 2) {
-          viewport.scrollTo({ left: 0, behavior: "smooth" });
-        }
-      });
-    }
     var autoplay = parseFloat(root.dataset.autoplay || "0");
     var timer = null;
-    if (autoplay > 0) {
-      let play2 = function() {
-        timer = setInterval(function() {
-          go(idx + 1 >= total ? 0 : idx + 1);
-        }, autoplay * 1e3);
-      }, stop2 = function() {
-        if (timer) {
-          clearInterval(timer);
-          timer = null;
-        }
-      };
-      var play = play2, stop = stop2;
-      play2();
-      root.addEventListener("mouseenter", stop2);
-      root.addEventListener("mouseleave", function() {
-        if (!timer) play2();
-      });
+    var hovered = false;
+    var focused = root.contains(document.activeElement);
+    function stop() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
     }
+    function play() {
+      if (autoplay > 0 && timer === null && !hovered && !focused && !reducedMotion.matches) {
+        timer = setInterval(next, autoplay * 1e3);
+      }
+    }
+    root.addEventListener("mouseenter", function() {
+      hovered = true;
+      stop();
+    });
+    root.addEventListener("mouseleave", function() {
+      hovered = false;
+      play();
+    });
+    root.addEventListener("focusin", function() {
+      focused = true;
+      stop();
+    });
+    root.addEventListener("focusout", function(e) {
+      focused = e.relatedTarget instanceof Node && root.contains(e.relatedTarget);
+      if (!focused) play();
+    });
+    reducedMotion.addEventListener("change", function() {
+      stop();
+      play();
+    });
+    var previousLast = lastIndex();
+    var resizeObserver = new ResizeObserver(function() {
+      var end = idx >= previousLast;
+      previousLast = lastIndex();
+      idx = clamp(end ? previousLast : idx);
+      viewport.scrollTo({ left: slideWidth() * idx, behavior: "instant" });
+      updateDots();
+    });
+    resizeObserver.observe(viewport);
+    resizeObserver.observe(slides[0]);
+    play();
     updateDots();
   });
 }
