@@ -146,10 +146,7 @@ func TestTableCSSStripeHoverColor(t *testing.T) {
 	mustNotContain(t, out, "rgba(0,0,0,0.04)", "rgba(0,0,0,0.05)")
 }
 
-// TestTableCSSLegacyByteCompat 用改造前的实现产物做字节级兼容判据。
-//
-// testdata/legacy_css.txt 由 HEAD 版本的 table.css + 改造前的三个变量
-// （striped / rowHover / bordered）重放旧编译路径生成 —— 旧文档只可能有这三个开关。
+// TestTableCSSLegacyByteCompat 单独守住布局声明，按历史快照核对未改动的视觉规则。
 func TestTableCSSLegacyByteCompat(t *testing.T) {
 	want, err := os.ReadFile("testdata/legacy_css.txt")
 	if err != nil {
@@ -167,6 +164,17 @@ func TestTableCSSLegacyByteCompat(t *testing.T) {
 	var got strings.Builder
 	for _, c := range combos {
 		_, out := tableCSSFor(c.props)
+		// 新增滚动外壳单独守完整声明，其余历史视觉规则继续逐字节比较。
+		layout := ".sky-c-t {\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  overflow-x: auto;\n}\n\n.sky-c-t:focus-visible {\n  outline: 2px solid var(--sky-c-primary, #3b82f6);\n  outline-offset: 2px;\n}\n\n.sky-c-t > table {\n  width: max-content;\n  min-width: 100%;\n  border-collapse: collapse;\n}"
+		if !strings.HasPrefix(out, layout) {
+			t.Fatalf("滚动布局声明不符: %s", out)
+		}
+		out = strings.Replace(out, layout, ".sky-c-t {\n  width: 100%;\n  border-collapse: collapse;\n}", 1)
+		readable := "  max-width: 32ch;\n  overflow-wrap: break-word;\n  word-break: keep-all;\n"
+		if !strings.Contains(out, ".sky-c-t th, .sky-c-t td {\n"+readable) {
+			t.Fatalf("列内容可读性声明不符: %s", out)
+		}
+		out = strings.Replace(out, readable, "", 1)
 		fmt.Fprintf(&got, "===== %s =====\n%s\n", c.name, out)
 	}
 	base, cur := string(want), got.String()

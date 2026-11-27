@@ -44,6 +44,19 @@ body {
 
 .sky-c-tb1 {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.sky-c-tb1:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #3b82f6);
+  outline-offset: 2px;
+}
+
+.sky-c-tb1 > table {
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
 }
 
@@ -55,6 +68,9 @@ body {
 }
 
 .sky-c-tb1 th, .sky-c-tb1 td {
+  max-width: 32ch;
+  overflow-wrap: break-word;
+  word-break: keep-all;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   text-align: left;
 }

@@ -14,6 +14,11 @@ func TestCountdownCSSRules(t *testing.T) {
 	for _, want := range []string{
 		".sky-c-t {",
 		"font-variant-numeric: tabular-nums",
+		"max-width: 100%",
+		"min-width: 0",
+		"flex-wrap: wrap",
+		".sky-c-t .cd-group {",
+		"flex: 0 0 auto",
 		".sky-c-t .cd-item {",
 		"flex-direction: column",
 		".sky-c-t .cd-num {",

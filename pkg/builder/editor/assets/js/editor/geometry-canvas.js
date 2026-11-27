@@ -917,8 +917,8 @@ function installGeometry(self, frame) {
     "pointerdown",
     (e) => {
       const target = e.target;
-      if (!target?.closest || target.closest(
-        "button,a,input,select,textarea,.sky-tabs > .sky-tabs-nav > label,.sky-accordion > .sky-accordion-item > summary,[contenteditable=true],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]"
+      if (!target?.closest || "isContentEditable" in target && target.isContentEditable === true || target.closest(
+        "button,a,input,select,textarea,.sky-tabs > .sky-tabs-nav > label,.sky-accordion > .sky-accordion-item > summary,[data-wb-field],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]"
       ))
         return;
       const el = target.closest("[data-sky-id]");

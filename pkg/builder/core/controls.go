@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -479,7 +480,7 @@ func validateControlValue(c Control, fv reflect.Value, nodeID string) (err error
 		if s == "" {
 			return nil
 		}
-		if c.MaxLen > 0 && len(s) > c.MaxLen {
+		if c.MaxLen > 0 && utf8.RuneCountInString(s) > c.MaxLen {
 			return msg("超长（上限 %d 字符）", c.MaxLen)
 		}
 		switch c.Kind {

@@ -55,7 +55,11 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     var ids: string[] = splitIDs(get(ctx, path) == null ? '' : String(get(ctx, path)));
     var titles: Record<string, ArticleOption> = {};
     var hits: ArticleOption[] = [];
-    var seq = 0;             // 只认最后一次请求：慢响应不能盖掉新输入
+    var seq = 0;             // 候选搜索只认最后一次输入，标题回填独立完成
+    var mountedDocument = ctx.self.doc;
+    function active(): boolean {
+        return wrap.isConnected && ctx.self.doc === mountedDocument && ctx.self.findNode(ctx.node.id) === ctx.node;
+    }
     var timer: number | null = null;
     var status = '';         // 候选区状态文案（搜索中 / 命中数 / 空）
 
@@ -186,6 +190,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     }
 
     function write(next: string[]): void {
+        if (!active()) return;
         ids = next;
         commit(ctx, path, ids.join(','));
         paintPicked();
@@ -195,9 +200,8 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     function bootstrap(): void {
         var wanted = ids.filter(function (id) { return !titles[id]; });
         if (wanted.length) {
-            var mine = ++seq;
             searchArticles({ q: '', limit: wanted.length, ids: wanted }).then(function (rows) {
-                if (mine !== seq) return;
+                if (!active()) return;
                 rows.forEach(function (row) { titles[row.id] = row; });
                 paintPicked();
             }, function () { /* 回填失败只影响标题，不影响已选值 */ });
@@ -210,7 +214,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
         status = '';
         paintStatus(true);
         searchArticles({ q: keyword, limit: SEARCH_LIMIT }).then(function (rows) {
-            if (mine !== seq) return;
+            if (mine !== seq || !active()) return;
             rows.forEach(function (row) { titles[row.id] = row; });
             hits = rows;
             status = rows.length ? '命中 ' + rows.length + ' 篇' : '没有匹配的文章';
@@ -218,7 +222,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
             paintHits();
             paintPicked();
         }, function (err: unknown) {
-            if (mine !== seq) return;
+            if (mine !== seq || !active()) return;
             hits = [];
             status = err instanceof Error ? err.message : '搜索失败，请重试';
             paintStatus(false);
@@ -227,6 +231,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     }
 
     input.addEventListener('input', function () {
+        ++seq; // 输入立即作废旧响应，不等防抖计时结束
         if (timer !== null) window.clearTimeout(timer);
         var keyword = input.value.trim();
         timer = window.setTimeout(function () { timer = null; runSearch(keyword); }, SEARCH_DEBOUNCE_MS);

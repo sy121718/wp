@@ -30,9 +30,12 @@ const canvasMethods = {
   // 会被组件校验拒绝，画布不能先放行再让整页编译失败。
   applyCanvasField(id, field, value) {
     var node = this.findNode(id);
-    var result = applyFieldWrite(node, field, value);
-    if (!result.ok) return false;
+    if (!node) return false;
+    var candidate = clone(node);
+    var result = applyFieldWrite(candidate, field, value);
+    if (!result.ok || JSON.stringify(candidate.props) === JSON.stringify(node.props)) return false;
     this.snapshot();
+    node.props = candidate.props;
     this.saveState = "dirty";
     this.backupDoc();
     this.invalidateInspector();

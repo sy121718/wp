@@ -32,7 +32,7 @@ func BuildView(p *Props) View {
 		v.ShowDaysData = "1"
 	}
 	if t, ok := parseTargetDate(p.TargetDate); ok {
-		v.TargetData = t.UTC().Format(time.RFC3339)
+		v.TargetData = t.UTC().Format(time.RFC3339Nano)
 	}
 
 	units := []UnitView{

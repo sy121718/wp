@@ -197,7 +197,9 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	prefix := strings.TrimSuffix(ctx.ResolveSiteLink(effectiveLinkPrefix(p)), "/")
 	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
 	for _, item := range items {
-		v.Cards = append(v.Cards, buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label))
+		card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+		card.HasExcerpt = card.HasExcerpt && (p == nil || p.ShowExcerpt != "off")
+		v.Cards = append(v.Cards, card)
 	}
 
 	if display == DisplayCarousel {

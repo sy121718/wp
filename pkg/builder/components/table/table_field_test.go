@@ -64,7 +64,7 @@ func TestTableTemplateMarksEditableFields(t *testing.T) {
 		Rows:    [][]string{{"A", "B"}, {"C", "D"}},
 	})
 
-	want := "<table class=\"sky-c-t1\">" +
+	want := "<div class=\"sky-c-t1\" role=\"region\" tabindex=\"0\" aria-label=\"数据表格\"><table>" +
 		"<caption data-wb-field=\"caption\">数据表格</caption>" +
 		"<thead><tr>" +
 		"<th scope=\"col\" data-wb-field=\"header:0\">列一</th>" +
@@ -72,7 +72,7 @@ func TestTableTemplateMarksEditableFields(t *testing.T) {
 		"</tr></thead><tbody>" +
 		"<tr><td data-wb-field=\"cell:0:0\">A</td><td data-wb-field=\"cell:0:1\">B</td></tr>" +
 		"<tr><td data-wb-field=\"cell:1:0\">C</td><td data-wb-field=\"cell:1:1\">D</td></tr>" +
-		"</tbody></table>"
+		"</tbody></table></div>"
 	// 模板文件末尾带一个换行（产物里是尾随空白的唯一来源），比较前去掉。
 	if got := strings.TrimRight(html, "\n"); got != want {
 		t.Fatalf("表格产物与字段标记契约不一致：\n得到: %s\n预期: %s", got, want)

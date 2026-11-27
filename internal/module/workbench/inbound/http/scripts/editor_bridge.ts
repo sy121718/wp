@@ -442,7 +442,7 @@ function eventElement(target: EventTarget | null): Element | null {
   }
 
   // 「编辑文本」入口（右键菜单 / 快捷条）：优先落在节点内部的字段标记上。
-  // 表格节点本身是 <table>（不在文本叶节点白名单里），直接对它派发双击只会静默无反应；
+  // 表格节点外层是滚动容器（不在文本叶节点白名单里），直接对它派发双击只会静默无反应；
   // 有 data-wb-field 子元素时改的是那段文字（标题优先，其次第一个单元格）。
   function enterTextEdit(id: string): void {
     var el = document.querySelector('[data-sky-id="' + id + '"]');

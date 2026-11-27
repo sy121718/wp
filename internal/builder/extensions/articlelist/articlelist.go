@@ -102,7 +102,7 @@ type Props struct {
 	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源"`
 	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,sec=collection,label=取几条"`
 	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序"`
-	Category         string `json:"category,omitempty" ct:"text,maxlen=60,sec=collection,label=分类"`
+	Category         string `json:"category,omitempty" ct:"text,maxlen=100,sec=collection,label=分类"`
 	PickedIDs        string `json:"pickedIds,omitempty" ct:"articlepicker,sec=collection,label=指定文章"`
 	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除"`
 	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`

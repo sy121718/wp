@@ -6,9 +6,33 @@
 /* 容器：横向排列的数字组；tabular-nums 让数字等宽，倒计时不抖动。 */
 & {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--sky-space-4, 8px);
   font-variant-numeric: tabular-nums;
+}
+
+/* 脚本尚未初始化时显示绝对目标，避免把未来时间伪装成已到期。 */
+&:not([data-cd-ready]) .cd-group {
+  display: none;
+}
+
+&[data-cd-ready] .cd-fallback {
+  display: none;
+}
+
+& .cd-fallback {
+  overflow-wrap: anywhere;
+}
+
+/* 数字与后置分隔符一起换行，避免行首出现孤立冒号。 */
+& .cd-group {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: var(--sky-space-4, 8px);
 }
 
 /* 单个数字组（数字 + 单位标签纵向排列）。 */

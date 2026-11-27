@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { inputToStore } from "./controls/datetime.js";
 import { geometryField, commitGeometryEdit } from "../geometry-inspector.js";
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from "../core.js";
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from "./controls/misc.js";
@@ -130,6 +131,9 @@ const inspectorMethods = {
           }
         }
         if (get({ node: self.findNode(boundNode.id) }, "props." + path) === value) return;
+      } else if (kind === "datetime") {
+        if (el.validity && el.validity.badInput) return;
+        value = inputToStore(el.value);
       } else if (kind === "mediaList") {
         value = el.value.split("\n").map(function(s) {
           return s.trim();

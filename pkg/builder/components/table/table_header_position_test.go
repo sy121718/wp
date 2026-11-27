@@ -38,22 +38,22 @@ func TestTableHeaderPositionModes(t *testing.T) {
 		{
 			name:  "top 默认（空值等价 top）",
 			props: headerTableProps(""),
-			want:  `<table class="sky-c-t1"><thead><tr><th scope="col" data-wb-field="header:0">姓名</th><th scope="col" data-wb-field="header:1">分数</th></tr></thead><tbody><tr><td data-wb-field="cell:0:0">阿青</td><td data-wb-field="cell:0:1">90</td></tr><tr><td data-wb-field="cell:1:0">阿赤</td><td data-wb-field="cell:1:1">80</td></tr></tbody></table>`,
+			want:  `<div class="sky-c-t1" role="region" tabindex="0" aria-label="表格"><table><thead><tr><th scope="col" data-wb-field="header:0">姓名</th><th scope="col" data-wb-field="header:1">分数</th></tr></thead><tbody><tr><td data-wb-field="cell:0:0">阿青</td><td data-wb-field="cell:0:1">90</td></tr><tr><td data-wb-field="cell:1:0">阿赤</td><td data-wb-field="cell:1:1">80</td></tr></tbody></table></div>`,
 		},
 		{
 			name:  "left 首列成行标题、不输出 thead",
 			props: headerTableProps(headerLeft),
-			want:  `<table class="sky-c-t1"><tbody><tr><th scope="row" data-wb-field="cell:0:0">阿青</th><td data-wb-field="cell:0:1">90</td></tr><tr><th scope="row" data-wb-field="cell:1:0">阿赤</th><td data-wb-field="cell:1:1">80</td></tr></tbody></table>`,
+			want:  `<div class="sky-c-t1" role="region" tabindex="0" aria-label="表格"><table><tbody><tr><th scope="row" data-wb-field="cell:0:0">阿青</th><td data-wb-field="cell:0:1">90</td></tr><tr><th scope="row" data-wb-field="cell:1:0">阿赤</th><td data-wb-field="cell:1:1">80</td></tr></tbody></table></div>`,
 		},
 		{
 			name:  "both 列头 + 行标题",
 			props: headerTableProps(headerBoth),
-			want:  `<table class="sky-c-t1"><thead><tr><th scope="col" data-wb-field="header:0">姓名</th><th scope="col" data-wb-field="header:1">分数</th></tr></thead><tbody><tr><th scope="row" data-wb-field="cell:0:0">阿青</th><td data-wb-field="cell:0:1">90</td></tr><tr><th scope="row" data-wb-field="cell:1:0">阿赤</th><td data-wb-field="cell:1:1">80</td></tr></tbody></table>`,
+			want:  `<div class="sky-c-t1" role="region" tabindex="0" aria-label="表格"><table><thead><tr><th scope="col" data-wb-field="header:0">姓名</th><th scope="col" data-wb-field="header:1">分数</th></tr></thead><tbody><tr><th scope="row" data-wb-field="cell:0:0">阿青</th><td data-wb-field="cell:0:1">90</td></tr><tr><th scope="row" data-wb-field="cell:1:0">阿赤</th><td data-wb-field="cell:1:1">80</td></tr></tbody></table></div>`,
 		},
 		{
 			name:  "none 无任何表头",
 			props: headerTableProps(headerNone),
-			want:  `<table class="sky-c-t1"><tbody><tr><td data-wb-field="cell:0:0">阿青</td><td data-wb-field="cell:0:1">90</td></tr><tr><td data-wb-field="cell:1:0">阿赤</td><td data-wb-field="cell:1:1">80</td></tr></tbody></table>`,
+			want:  `<div class="sky-c-t1" role="region" tabindex="0" aria-label="表格"><table><tbody><tr><td data-wb-field="cell:0:0">阿青</td><td data-wb-field="cell:0:1">90</td></tr><tr><td data-wb-field="cell:1:0">阿赤</td><td data-wb-field="cell:1:1">80</td></tr></tbody></table></div>`,
 		},
 	}
 	for _, c := range cases {
@@ -158,6 +158,21 @@ func TestTableHeaderPositionRejectsUnknown(t *testing.T) {
 	for _, ok := range []string{"", headerTop, headerLeft, headerBoth, headerNone} {
 		if err := validateExtra(&Props{Headers: []string{"a"}, Rows: [][]string{{"1"}}, HeaderPosition: ok}, "n1"); err != nil {
 			t.Errorf("合法取值 %q 被判非法: %v", ok, err)
+		}
+	}
+}
+
+func TestTableScrollRegionName(t *testing.T) {
+	for _, caption := range []string{"", "交付清单"} {
+		p := headerTableProps(headerTop)
+		p.Caption = caption
+		html := renderWithEditable(t, p, false)
+		name := caption
+		if name == "" {
+			name = "表格"
+		}
+		if !strings.Contains(html, `role="region" tabindex="0" aria-label="`+name+`"><table>`) {
+			t.Fatalf("滚动区缺少键盘入口或名称: %s", html)
 		}
 	}
 }

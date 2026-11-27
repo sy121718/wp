@@ -29,6 +29,7 @@ function initCountdowns() {
       }
     }
     tick();
+    el.setAttribute("data-cd-ready", "1");
     setInterval(tick, 1e3);
   });
 }

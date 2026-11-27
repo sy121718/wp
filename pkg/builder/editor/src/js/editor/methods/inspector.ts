@@ -1,3 +1,4 @@
+import { inputToStore } from './controls/datetime.js';
 import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // editor/methods/inspector.js — 检查器面板与事件接线（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
@@ -203,6 +204,10 @@ export const inspectorMethods = {
                         }
                         // input 已同步的值不再因 change / focusout 重复入历史。
                         if (get({ node: self.findNode(boundNode.id)! } as ControlContext, 'props.' + path) === value) return;
+                    }
+                    else if (kind === 'datetime') {
+                        if (el.validity && el.validity.badInput) return;
+                        value = inputToStore(el.value);
                     }
                     else if (kind === 'mediaList') { value = (el.value as string).split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
                     else if (kind === 'multientityref') {

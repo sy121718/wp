@@ -10,34 +10,42 @@ import type { ControlContext } from './base.js';
 import type { ControlSchema } from '../../contracts.generated.js';
 
 /** 存储值 → 选择器值：认 "YYYY-MM-DD HH:MM(:SS)" 与 ISO 的 "T" 分隔，认不出返回空串。 */
-var STORE_PATTERN = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/;
+var STORE_PATTERN = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?$/;
 
 /** 选择器值 → 存储值：秒统一补 00，日期与时间之间用空格（后端 countdown 的既有口径）。 */
-var PICKER_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+var PICKER_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?$/;
 
 export function storeToInput(value: unknown): string {
-    var m = STORE_PATTERN.exec(String(value == null ? '' : value).trim());
+    var raw = String(value == null ? '' : value).trim();
+    if (/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(raw)) {
+        var instant = new Date(raw);
+        if (!Number.isFinite(instant.getTime())) return '';
+        raw = instant.toISOString().replace(/Z$/, '').replace(/\.000$/, '');
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) raw += 'T00:00:00';
+    var m = STORE_PATTERN.exec(raw);
     if (!m) { return ''; }
-    return m[1] + 'T' + m[2] + ':' + m[3];
+    return m[1] + 'T' + m[2] + ':' + m[3] + ':' + (m[4] || '00') + (m[5] || '');
 }
 
 export function inputToStore(value: string): string {
     var m = PICKER_PATTERN.exec(String(value || '').trim());
     if (!m) { return ''; }
-    return m[1] + ' ' + m[2] + ':' + m[3] + ':' + (m[4] || '00');
+    return m[1] + ' ' + m[2] + ':' + m[3] + ':' + (m[4] || '00') + (m[5] || '');
 }
 
 export function datetimeControl(ctx: ControlContext, label: string, path: string, ctl: ControlSchema): void {
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
     var caption = document.createElement('label');
-    caption.textContent = label;
+    caption.textContent = label + ' (UTC)';
     wrap.appendChild(caption);
 
     var input = document.createElement('input');
     input.type = 'datetime-local';
-    // 分钟精度：倒计时不吃秒，选择器也就不该逼人填秒。
-    input.step = '60';
+    // 保留作者已有秒值与毫秒；无时区字段按 UTC 展示。
+    input.step = '0.001';
+    input.setAttribute('aria-label', label + ' (UTC)');
     if (ctl.placeholder) { input.placeholder = ctl.placeholder; }
     input.value = storeToInput(get(ctx, path));
 

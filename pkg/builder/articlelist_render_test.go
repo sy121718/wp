@@ -98,45 +98,52 @@ func TestArticleListPagedPublishCarriesEnhanceScript(t *testing.T) {
 // 轮播复用 core.imagecarousel 的 DOM 契约：发布产物里的属性必须与登记的特征一一对上，
 // 这样 imagecarousel 的脚本（含 initImageCarousels）不用改一行就能接管。
 func TestArticleListCarouselPublishDeclaresCarouselContract(t *testing.T) {
-	page, err := ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article","collectionLimit":3,"display":"carousel","perViewDesktop":3,"showArrows":true,"showDots":true,"loop":true,"autoplay":4}}]}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	set, err := templates.NewComponentSet("../../internal/templates/components")
-	if err != nil {
-		t.Fatal(err)
-	}
-	enhance, err := templates.StaticJS("enhance.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	compiled, err := Compile(page, WithComponentSet(set), WithCollectionResolver(articleListRenderSource{}), WithCompileMode(CompileModePublish), WithEnhanceSource(enhance))
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertFeatureCrosscheck(t, compiled)
-
-	for _, want := range []string{
-		"sky-article-list--carousel", "sky-ifc", "sky-ifc-viewport", "sky-ifc-track",
-		"data-imgcarousel-track", `data-effect="fade"`, `data-step="1"`, `data-total="2"`,
-		`data-autoplay="4"`, "data-loop", `tabindex="0"`, "data-prev=", "data-next=", "data-goto=",
+	for _, tc := range []struct{ name, props, effect string }{
+		{"default-multicard", `"perViewDesktop":3`, "slide"},
+		{"explicit-fade", `"perViewDesktop":1,"effect":"fade"`, "fade"},
 	} {
-		if !strings.Contains(compiled.HTML, want) {
-			t.Fatalf("轮播产物缺 %s:\n%s", want, compiled.HTML)
-		}
-	}
-	if got := strings.Count(compiled.HTML, `class="sky-ifc-slide"`); got != 2 {
-		t.Fatalf("每篇文章一屏，应为 2 屏，实际 %d:\n%s", got, compiled.HTML)
-	}
-	if strings.Contains(compiled.HTML, "data-sky-al-pager=") {
-		t.Fatalf("轮播不该同时带分页契约:\n%s", compiled.HTML)
-	}
+		t.Run(tc.name, func(t *testing.T) {
+			page, err := ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article","collectionLimit":3,"display":"carousel",` + tc.props + `,"showArrows":true,"showDots":true,"loop":true,"autoplay":4}}]}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			set, err := templates.NewComponentSet("../../internal/templates/components")
+			if err != nil {
+				t.Fatal(err)
+			}
+			enhance, err := templates.StaticJS("enhance.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			compiled, err := Compile(page, WithComponentSet(set), WithCollectionResolver(articleListRenderSource{}), WithCompileMode(CompileModePublish), WithEnhanceSource(enhance))
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertFeatureCrosscheck(t, compiled)
 
-	doc, err := RenderDocument(compiled)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(doc, "runSiteEnhancements([initImageCarousels])") || !strings.Contains(doc, "function initImageCarousels(") {
-		t.Fatalf("轮播产物必须注入 imagecarousel 的既有增强脚本")
+			for _, want := range []string{
+				"sky-article-list--carousel", "sky-ifc", "sky-ifc-viewport", "sky-ifc-track",
+				"data-imgcarousel-track", `data-effect="` + tc.effect + `"`, `data-step="1"`, `data-total="2"`,
+				`data-autoplay="4"`, "data-loop", `tabindex="0"`, "data-prev=", "data-next=", "data-goto=",
+			} {
+				if !strings.Contains(compiled.HTML, want) {
+					t.Fatalf("轮播产物缺 %s:\n%s", want, compiled.HTML)
+				}
+			}
+			if got := strings.Count(compiled.HTML, `class="sky-ifc-slide"`); got != 2 {
+				t.Fatalf("每篇文章一屏，应为 2 屏，实际 %d:\n%s", got, compiled.HTML)
+			}
+			if strings.Contains(compiled.HTML, "data-sky-al-pager=") {
+				t.Fatalf("轮播不该同时带分页契约:\n%s", compiled.HTML)
+			}
+
+			doc, err := RenderDocument(compiled)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(doc, "runSiteEnhancements([initImageCarousels])") || !strings.Contains(doc, "function initImageCarousels(") {
+				t.Fatalf("轮播产物必须注入 imagecarousel 的既有增强脚本")
+			}
+		})
 	}
 }

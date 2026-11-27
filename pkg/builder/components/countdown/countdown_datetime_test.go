@@ -82,7 +82,13 @@ func TestTargetDateUsesDateTimeControl(t *testing.T) {
 	t.Fatal("未找到 targetDate 控件")
 }
 
-// 存储格式不变：解析只做归一，不改写文档里的字符串。
+// 发布目标保留作者录入的瞬时时刻与小数精度。
+func TestBuildViewPreservesFractionalInstant(t *testing.T) {
+	if got := BuildView(&Props{TargetDate: "2030-01-03T11:04:05.123+08:00"}).TargetData; got != "2030-01-03T03:04:05.123Z" {
+		t.Fatalf("发布目标丢失精度: %s", got)
+	}
+}
+
 func TestStorageFormatUnchanged(t *testing.T) {
 	const stored = "2030-01-01 00:00:00"
 	p := &Props{TargetDate: stored, ShowDays: true}

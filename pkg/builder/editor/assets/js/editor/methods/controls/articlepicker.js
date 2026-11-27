@@ -34,6 +34,10 @@ function articlePickerControl(ctx, label, path) {
   var titles = {};
   var hits = [];
   var seq = 0;
+  var mountedDocument = ctx.self.doc;
+  function active() {
+    return wrap.isConnected && ctx.self.doc === mountedDocument && ctx.self.findNode(ctx.node.id) === ctx.node;
+  }
   var timer = null;
   var status = "";
   var wrap = document.createElement("div");
@@ -178,6 +182,7 @@ function articlePickerControl(ctx, label, path) {
     return next;
   }
   function write(next) {
+    if (!active()) return;
     ids = next;
     commit(ctx, path, ids.join(","));
     paintPicked();
@@ -187,9 +192,8 @@ function articlePickerControl(ctx, label, path) {
       return !titles[id];
     });
     if (wanted.length) {
-      var mine = ++seq;
       searchArticles({ q: "", limit: wanted.length, ids: wanted }).then(function(rows) {
-        if (mine !== seq) return;
+        if (!active()) return;
         rows.forEach(function(row) {
           titles[row.id] = row;
         });
@@ -204,7 +208,7 @@ function articlePickerControl(ctx, label, path) {
     status = "";
     paintStatus(true);
     searchArticles({ q: keyword, limit: SEARCH_LIMIT }).then(function(rows) {
-      if (mine !== seq) return;
+      if (mine !== seq || !active()) return;
       rows.forEach(function(row) {
         titles[row.id] = row;
       });
@@ -214,7 +218,7 @@ function articlePickerControl(ctx, label, path) {
       paintHits();
       paintPicked();
     }, function(err) {
-      if (mine !== seq) return;
+      if (mine !== seq || !active()) return;
       hits = [];
       status = err instanceof Error ? err.message : "搜索失败，请重试";
       paintStatus(false);
@@ -222,6 +226,7 @@ function articlePickerControl(ctx, label, path) {
     });
   }
   input.addEventListener("input", function() {
+    ++seq;
     if (timer !== null) window.clearTimeout(timer);
     var keyword = input.value.trim();
     timer = window.setTimeout(function() {

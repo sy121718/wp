@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"go_wp/pkg/builder/core"
 )
@@ -515,6 +516,9 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 			f.UI = "segment"
 			f.SegmentDefault = needDefault && ctl.Default == ""
 		}
+	case "datetime":
+		f.UI = "datetime"
+		f.Value = inspectorDateTimeValue(value)
 	case "text", "textarea":
 		f.UI = "textarea"
 		f.Value = value
@@ -612,6 +616,16 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.Value = value
 	}
 	return f
+}
+
+// inspectorDateTimeValue 仅做原生输入显示转换；无时区值与编译器一样按 UTC 解释。
+func inspectorDateTimeValue(value string) string {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02 15:04:05", "2006-01-02 15:04", "2006-01-02"} {
+		if parsed, err := time.Parse(layout, strings.TrimSpace(value)); err == nil {
+			return parsed.UTC().Format("2006-01-02T15:04:05.999")
+		}
+	}
+	return ""
 }
 
 func entityRefOptions(ctx context.Context, in InspectorInput, refKind, selected string) []InspectorOption {

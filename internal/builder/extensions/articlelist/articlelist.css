@@ -129,6 +129,11 @@
 & .sky-article-list-card { flex-direction: row; align-items: stretch; }
 & .sky-article-list-media { flex: 0 0 min(100%, 220px); }
 & .sky-article-list-media img { aspect-ratio: 4 / 3; height: 100%; }
+@media (max-width: 767px) {
+  & .sky-article-list-card { flex-direction: column; }
+  & .sky-article-list-media { flex: none; width: 100%; }
+  & .sky-article-list-media img { aspect-ratio: 16 / 9; height: auto; }
+}
 @endif
 
 /* 摘要行数截断（0 = 不截断，整段声明不输出）。 */
@@ -207,14 +212,13 @@
  * 与源文件的两处差异（都是本组件的结构决定的，不是风格差异）：
  *   1. 没有 sizer：叠层效果（非平移）让轨道回到普通流、第一屏改相对定位撑高，
  *      不复制「隐藏的第一张图」占位；文章卡片本身有高度，不需要等比占位。
- *   2. slide 档的滚动容器是 .sky-ifc-viewport（脚本对根节点做 scrollTo 是无效的，
- *      见 imagecarousel 的既有行为）；因此轮播默认效果用淡入，平移档靠手势滚动。
+ *   2. slide 档由增强器滚动 .sky-ifc-viewport；多卡默认平移，单卡可选叠层效果。
  */
 
 &.sky-article-list--carousel {
   position: relative;
-  /* 负外边距抵消每屏的左右内边距，让首尾与容器边缘对齐。 */
-  margin: 0 calc(-{{gap}} / 2);
+  /* 根盒留在画布内，卡片间距由每屏内边距保留。 */
+  margin: 0;
 
   --sky-ifc-pv: {{pvDesktop}};
   --sky-slider-arrow-size: {{arrowSize}};
