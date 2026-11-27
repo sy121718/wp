@@ -57,9 +57,17 @@
 
 ## 当前批次
 
-阶段 1 已提交为 616f43a94；阶段 2 四域已通过三端编辑、保存重开和静态发布验收并提交为 f0414fa45，文章发布链接与超量手选契约仍待确认。当前先分别只读核实 workflow、tabs、accordion、globalref 的运行时交互与验收缺口，再由各组件唯一属主按证据实施；共享资产仍由主代理串行生成。
+阶段 1 已提交为 616f43a94；阶段 2 四域已通过三端编辑、保存重开和静态发布验收并提交为 f0414fa45，文章发布链接与超量手选契约仍待确认。第三批已获批准，预计 90–120 分钟。workflow、tabs、accordion、globalref/layoutSlot 四域由原属主集中实施；共享资产由主代理串行生成。先补真实红测，再最小修复，再三端编辑/保存/发布验收和独审，最后精确提交。
 
 层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
+
+## 第三批层归属与验收
+
+- workflow：运行时归前端增强器；write-base 仅扩展成功事件的原始 owner 与请求 ctx，保留既有 detail/派发策略及 accepted、非迟到判据。请求级关联取代全局单槽；双表单乱序、同表单多规则、once、失败/取消/非法响应不得误执行。面板先按现状验收，新增缺陷先报告。
+- tabs：仅组件 CSS 归属收紧，限定当前实例 nav、label、radio 和 panel；保留零 JS 原生 radio。真实嵌套 AST 编译，横竖父子组合、颜色/对齐隔离、键盘/焦点、三端操作与保存发布。
+- accordion：仅组件 CSS 归属收紧，限定直系 item/head/body/chevron/hover/borderless；保留原生 details。父开子关箭头、父子独立样式、混合 borderless、OneOpen、键盘/触摸与保存发布。
+- globalref/layoutSlot：宿主解码结构模板引用导航；桥接点击/右键携带降级事实，错误槽位保留引用类型。正常/空/失效块及模板三端面板、真实模板导航、双实例覆盖隔离。空 override/reset 语义不改。
+- 每域只改独占文件及专属测试；共享 bundle、generated assets 与 golden 由主代理统一生成或核对。禁止覆盖并行工作，不触 8080 dirty 页，不重做已完成几何。
 
 ## 暂缓决策
 
