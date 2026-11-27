@@ -38,7 +38,7 @@ var hero = container('创作首屏', { layout: { engine: 'grid', grid: { columns
 ]);
 var intro = container('内容引导', { box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '48px 48px 24px', mobile: '28px 20px' } } }, [text('章节标记', '01 / MADE OF SIMPLE THINGS', '11px'), heading('章节标题', '简单的元素，无限的可能。', '32px'), text('章节描述', '没有复杂的层级。每一处细节，都在你的掌控之中。')]);
 // 预设固定带子节点：这里 children 必有，用非空断言把「静态构造」的事实交给编译器。
-(intro.children![1].props.advanced as { customId?: string }).customId = 'studio-create';
+intro.children![1].props.anchorId = 'studio-create';
 var features = container('内容网格', { layout: { engine: 'grid', grid: { columns: { desktop: 3, tablet: 3, mobile: 1 }, columnGap: { desktop: '16px' }, rowGap: { desktop: '16px' } } }, box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '16px 48px 72px', tablet: '16px 32px 48px', mobile: '12px 20px 40px' } } }, [
     ['01', '从基础出发', '标题、段落、图片与按钮。熟悉的元素，就能表达不一样的想法。', '#f5f5f5'],
     ['02', '让细节发生', '调整留白与节奏，给元素一点动效，让页面在呼吸间鲜活起来。', '#f5f5f5'],

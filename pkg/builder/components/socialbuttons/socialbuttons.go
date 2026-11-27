@@ -71,7 +71,7 @@ type Props struct {
 
 	CustomColor string `json:"customColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
 
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=尺寸"`
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮尺寸"`
 
 	Shape string `json:"shape,omitempty" ct:"select,circle=圆形,rounded=圆角,square=方形,default=circle,sec=style,label=形状"`
 

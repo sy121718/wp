@@ -1,3 +1,4 @@
+import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
@@ -289,10 +290,12 @@ export const nodesMethods = {
             // 连解锁都点不到，成了单向死路。只读由各写入入口拦截：
             // 画布点选/拖动由编辑器桥接按 data-wb-locked 拦，节点操作条按 locked 置灰。
             select(id: string): void {
+ cancelGeometry(this);
                 var node = this.findNode(id);
                 if (!node) return;
                 this.selectedSlot = null; // 选中普通节点即退出槽位态（两者互斥）
                 this.selectedId = id;
+ refreshGeometry(this);
                 this.highlightInCanvas(id);
                 this.syncInspector();
                 this.markTreeSelection();

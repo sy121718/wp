@@ -95,9 +95,10 @@ export interface EditorInstance {
     _canvasTimer: ReturnType<typeof setTimeout> | undefined;
     _backupTimer: ReturnType<typeof setTimeout> | undefined;
     _patchSeq: number;
+    _geometryPendingPatch?: number;
     _treeRequest: number;
     _inspectorReq: number;
-    _inspectorNode: string;
+    _inspectorNode: ComponentNode | null;
     _previewStates: PreviewState[];
     _pluginPaletteRegistered: boolean;
     _initError?: string;
@@ -126,6 +127,7 @@ export interface EditorInstance {
 
     // ---------------- 画布（methods/canvas） ----------------
     textFieldOf(type: string): string | null;
+    applyCanvasField(id: string, field: string, value: string): boolean;
     handleCanvasCtx(id: string, op: string, value: string): void;
     presetList(): EditorPreset[];
     presetIdentity(preset: EditorPreset): string;
@@ -148,6 +150,7 @@ export interface EditorInstance {
     patchCanvas(nodeId: string): void;
     bindCanvasDrop(): void;
     highlightInCanvas(id: string): void;
+    replayCanvasMotion(): void;
     newId(base: string): string;
     prepareInsertedNodes(nodes: ComponentNode[]): ComponentNode[];
     deepCopyStripMeta(node: ComponentNode): ComponentNode;
@@ -234,8 +237,16 @@ export interface EditorInstance {
     initMediaPicker?(...args: unknown[]): void;
     loadMediaList?(...args: unknown[]): void;
     loadHistory?(...args: unknown[]): void;
-    /** 媒体库选择器（宿主应用注入）：选中后回传资源地址。 */
-    openMediaPicker?(onPick: (url: string) => void): void;
+    /**
+     * 媒体库选择器（宿主应用注入）：回传资源地址，以及可选的媒体 id 与原始附件对象
+     * （附件插入要拿 file_name 当链接文字）。媒体单一入口：任何媒体都从这里选。
+     */
+    openMediaPicker?(onPick: (url: string, id?: string, item?: unknown) => void): void;
+    /**
+     * 媒体库选择器（多选，宿主应用注入）：一次挑多张，回传地址与被选附件对象。
+     * 「一组图」的字段（图集）用它；宿主没注入时调用方退化成反复单选，不报错。
+     */
+    openMediaPickerMulti?(onPick: (urls: string[], items?: unknown[]) => void): void;
 }
 
 /**

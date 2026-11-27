@@ -1,3 +1,4 @@
+import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
 import type { EditorInstance } from '../instance.js';
 import type { ComponentNode } from '../contracts.js';
@@ -91,7 +92,9 @@ export const workspaceMethods = {
         document.getElementById('wb-navigator-toggle')!.setAttribute('aria-pressed', String(open));
     },
     setPreviewMode(preview: boolean) {
+ cancelGeometry(this);
         this.immersive = preview;
+ refreshGeometry(this);
         document.getElementById('wb-main')!.classList.toggle('is-immersive', preview);
         document.getElementById('wb-sidebar-restore')!.hidden = !preview;
         this.syncCanvasState();

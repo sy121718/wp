@@ -140,11 +140,58 @@ var (
 	allowedActiveEffect = map[string]bool{"": true, "press": true, "sink": true, "pop": true, "glow": true}
 )
 
-func timingOverride(spring string, withLoop bool) string {
-	if withLoop {
-		return "animation-timing-function: " + spring + ", ease-in-out"
+// animEntry 是 animation 列表里的一项。
+//
+// animation / animation-timing-function / animation-timeline / animation-range 都是列表属性：
+// 给的值少于 animation-name 条数时，浏览器把最后一个值重复应用到所有动画（CSS Animations
+// Level 2）。所以给入场动画绑 view() 时必须同时为循环动画写 auto —— 否则循环动画也被钉在
+// 滚动进度上，infinite 失效，元素静止时停在第 0 帧，作者看到的就是「动效没生效」。
+type animEntry struct {
+	shorthand string // animation 列表项，如 "sky-fade-in-up 0.6s ease backwards"
+	easing    string // 简写里已写的 easing，作为 animation-timing-function 列表的默认值
+	override  string // 覆盖简写 easing 时给的值（弹簧曲线 / 贝塞尔）
+	timeline  string // "" = auto（不输出该项），非空 = 滚动时间线
+	rangeVal  string // "" = normal
+}
+
+// animLists 按列表逐项对齐输出 animation 的四个属性。
+// 某一项没设置时补该属性的默认值占位，绝不让浏览器去重复最后一个值。
+func animLists(entries []animEntry) []string {
+	if len(entries) == 0 {
+		return nil
 	}
-	return "animation-timing-function: " + spring
+	shorthands := make([]string, 0, len(entries))
+	timings := make([]string, 0, len(entries))
+	timelines := make([]string, 0, len(entries))
+	ranges := make([]string, 0, len(entries))
+	anyOverride, anyTimeline, anyRange := false, false, false
+	for _, e := range entries {
+		shorthands = append(shorthands, e.shorthand)
+		timings = append(timings, firstNonEmpty(e.override, e.easing))
+		anyOverride = anyOverride || e.override != ""
+		timelines = append(timelines, firstNonEmpty(e.timeline, "auto"))
+		anyTimeline = anyTimeline || e.timeline != ""
+		ranges = append(ranges, firstNonEmpty(e.rangeVal, "normal"))
+		anyRange = anyRange || e.rangeVal != ""
+	}
+	out := []string{"animation: " + strings.Join(shorthands, ", ")}
+	if anyOverride {
+		out = append(out, "animation-timing-function: "+strings.Join(timings, ", "))
+	}
+	if anyTimeline {
+		out = append(out, "animation-timeline: "+strings.Join(timelines, ", "))
+	}
+	if anyRange {
+		out = append(out, "animation-range: "+strings.Join(ranges, ", "))
+	}
+	return out
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 func entranceDurationCSS(d string) string {
@@ -287,66 +334,64 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		hover = "lift"
 	}
 	var decls []string
+	// 三条动效（入场 / 循环 / 滚动叙事）各占一类动画项，按这里 append 的顺序生成四个
+	// 列表属性；timeline / range 逐项给出，不靠字符串拼接的位置猜。
+	var anims []animEntry
 
 	if p.Entrance != "" {
-		dur := entranceDurationCSS(p.EntranceDuration)
 		kf := EffectKeyframeName(KindEntrance, p.Entrance)
-		anim := fmt.Sprintf("animation: %s %s ease backwards", kf, dur)
+		dur := entranceDurationCSS(p.EntranceDuration)
+		entry := animEntry{easing: "ease"}
 		if p.EntranceDelay > 0 {
-			anim = fmt.Sprintf("animation: %s %s ease %.1fs backwards", kf, dur, p.EntranceDelay)
+			entry.shorthand = fmt.Sprintf("%s %s ease %.1fs backwards", kf, dur, p.EntranceDelay)
+		} else {
+			entry.shorthand = fmt.Sprintf("%s %s ease backwards", kf, dur)
 		}
-		decls = append(decls, anim)
-
-		withLoop := p.LoopEffect != ""
 		switch p.EntranceEasing {
 		case "classic":
 		case "soft":
-			decls = append(decls, timingOverride(SpringSoftCurve, withLoop))
+			entry.override = SpringSoftCurve
 		case "bouncy":
-			decls = append(decls, timingOverride(SpringBouncyCurve, withLoop))
-
+			entry.override = SpringBouncyCurve
 		case "circ-out":
-			decls = append(decls, timingOverride(EaseOutCirc, withLoop))
+			entry.override = EaseOutCirc
 		case "circ-in-out":
-			decls = append(decls, timingOverride(EaseInOutCirc, withLoop))
+			entry.override = EaseInOutCirc
 		case "back-out":
-			decls = append(decls, timingOverride(EaseOutBack, withLoop))
+			entry.override = EaseOutBack
 		case "quint-in-out":
-			decls = append(decls, timingOverride(EaseInOutQuint, withLoop))
+			entry.override = EaseInOutQuint
 		default:
-			decls = append(decls, timingOverride(SpringStandardCurve, withLoop))
+			entry.override = SpringStandardCurve
 		}
-		b.NeedKeyframes(kf)
-
+		// 滚动显现只驱动入场动画。循环动画在下面单独占一项，那个位置的时间线必须是 auto。
 		if p.ScrollReveal == "reveal" {
-			decls = append(decls,
-				"animation-timeline: view()",
-				"animation-range: entry 0% entry 60%")
+			entry.timeline = "view()"
+			entry.rangeVal = "entry 0% entry 60%"
 		}
+		anims = append(anims, entry)
+		b.NeedKeyframes(kf)
 	}
 
 	if p.LoopEffect != "" {
-		loop := fmt.Sprintf("animation: %s 2.4s ease-in-out infinite", EffectKeyframeName(KindLoop, p.LoopEffect))
-		if p.Entrance != "" {
-
-			for i, d := range decls {
-				if len(d) > 10 && d[:10] == "animation:" {
-					decls[i] = d + ", " + loop[len("animation: "):]
-				}
-			}
-		} else {
-			decls = append(decls, loop)
-		}
+		anims = append(anims, animEntry{
+			shorthand: EffectKeyframeName(KindLoop, p.LoopEffect) + " 2.4s ease-in-out infinite",
+			easing:    "ease-in-out",
+		})
 		b.NeedKeyframes(EffectKeyframeName(KindLoop, p.LoopEffect))
 	}
 
 	if p.ScrollStory != "" {
-		decls = append(decls,
-			"animation: "+EffectKeyframeName(KindStory, p.ScrollStory)+" linear both",
-			"animation-timeline: view()",
-			"animation-range: entry 0% exit 100%")
+		anims = append(anims, animEntry{
+			shorthand: EffectKeyframeName(KindStory, p.ScrollStory) + " linear both",
+			easing:    "linear",
+			timeline:  "view()",
+			rangeVal:  "entry 0% exit 100%",
+		})
 		b.NeedKeyframes(EffectKeyframeName(KindStory, p.ScrollStory))
 	}
+
+	decls = append(decls, animLists(anims)...)
 
 	if p.Sticky {
 		top := p.StickyTop

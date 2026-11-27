@@ -27,6 +27,8 @@ type Binding struct {
 }
 
 type Props struct {
+	AnchorID string `json:"anchorId,omitempty"`
+
 	Text string `json:"text,omitempty" ct:"text,maxlen=500,sec=content"`
 
 	Binding *Binding `json:"binding,omitempty"`
@@ -75,8 +77,6 @@ type Props struct {
 
 	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
 
-	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
-
 	HighlightColor   string `json:"highlightColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮背景色"`
 	HighlightPadding string `json:"highlightPadding,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮内边距"`
 	HighlightRadius  string `json:"highlightRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮圆角"`
@@ -100,7 +100,7 @@ type Responsive struct {
 	Mobile  string `json:"mobile,omitempty"`
 }
 
-var Widget = core.Atom[Props]{
+var atomWidget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "标题",
 		Hint:            "文字标题",
@@ -118,9 +118,35 @@ var Widget = core.Atom[Props]{
 	},
 }
 
+type component struct{ core.Atom[Props] }
+
+var Widget = component{atomWidget}
+var anchorIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
+
+func (c component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.Atom.Validate(node, ids); err != nil {
+		return err
+	}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return err
+	}
+	if p.AnchorID == "" {
+		return nil
+	}
+	if !anchorIDRe.MatchString(p.AnchorID) {
+		return fmt.Errorf("节点 %s: 标题锚点格式无效: %q", node.ID, p.AnchorID)
+	}
+	if ids[p.AnchorID] {
+		return fmt.Errorf("节点 %s: 标题锚点重复: %q", node.ID, p.AnchorID)
+	}
+	ids[p.AnchorID] = true
+	return nil
+}
+
 var (
-	weightTokenMap    = map[string]int{"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
-	decorationMap = map[string]bool{"none": true, "underline": true, "line-through": true}
+	weightTokenMap = map[string]int{"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
+	decorationMap  = map[string]bool{"none": true, "underline": true, "line-through": true}
 
 	fieldPathRe = regexpCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
 )
@@ -153,11 +179,6 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	if _, err = resolveWeight(p.Weight); err != nil {
 		return err
-	}
-	for bp, w := range map[string]string{"desktop": p.Width.Desktop, "tablet": p.Width.Tablet, "mobile": p.Width.Mobile} {
-		if w != "" && !core.IsSafeCSSValue(w) {
-			return fmt.Errorf("无效的 %s 端宽度: %q", bp, w)
-		}
 	}
 	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
 		return err
@@ -230,12 +251,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		}
 		return ""
 	}
-	widthOf := func(w string) string {
-		if w != "" && core.IsSafeCSSValue(w) {
-			return w
-		}
-		return ""
-	}
 
 	anim := textAnimOn(p)
 	delay := p.TextAnimDelay
@@ -264,9 +279,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"align_desktop":   alignOf(p.Align.Desktop),
 		"align_tablet":    alignOf(p.Align.Tablet),
 		"align_mobile":    alignOf(p.Align.Mobile),
-		"width_desktop":   widthOf(p.Width.Desktop),
-		"width_tablet":    widthOf(p.Width.Tablet),
-		"width_mobile":    widthOf(p.Width.Mobile),
 		"hl_color":        p.HighlightColor,
 		"hl_padding":      p.HighlightPadding,
 		"hl_radius":       p.HighlightRadius,

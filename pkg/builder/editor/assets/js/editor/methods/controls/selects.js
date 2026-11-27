@@ -1,5 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { wbFieldHints } from "../../core.js";
+import { refreshConditionalFields } from "./condition.js";
 function upgradeNativeSelects(ctx) {
   var panel = ctx.panel;
   if (!panel) return;
@@ -19,6 +20,7 @@ function refreshFieldHints(ctx) {
   Array.prototype.forEach.call(panel.querySelectorAll(".wb-field-hint"), function(el) {
     if (el.parentNode) el.parentNode.removeChild(el);
   });
+  refreshConditionalFields(ctx);
   renderFieldHints(ctx);
 }
 function renderFieldHints(ctx) {

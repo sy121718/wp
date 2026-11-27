@@ -77,18 +77,18 @@ test('区块保存后仅在文档未变且回跳安全时导航，请求期间�
 
 // 组合链路：工具的 saveDraft 真正调用应用宿主 save/afterSave。
 // 两侧各自的单测都过，不代表钩子参数对得上——这里按真实调用顺序走一遍。
-function loadToolApi(getHost) {
+function loadToolApi(getHost, flushGeometryEdits = async () => true) {
     const fs = require('node:fs');
     const path = require('node:path');
     const vm = require('node:vm');
     const file = path.join(__dirname, '../../../../../pkg/builder/editor/assets/js/editor/methods/api.js');
     const src = fs.readFileSync(file, 'utf8')
-        .replace(/^import[\s\S]*?;\n/m, '')
+        .replace(/^import[\s\S]*?;\n/gm, '')
         // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
         // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
         .replace(/^const\s+apiMethods\s*=/gm, 'var apiMethods =');
-    const ctx = vm.createContext({ getHost, console, JSON, fetch() { throw new Error('工具不得直接 fetch 应用端点'); } });
+    const ctx = vm.createContext({ getHost, flushGeometryEdits, cancelGeometry() {}, console, JSON, fetch() { throw new Error('工具不得直接 fetch 应用端点'); } });
     vm.runInContext(src, ctx, { filename: 'api.js' });
     return ctx.apiMethods;
 }
@@ -219,4 +219,49 @@ test('区块保存失败按 HTTP 状态抛错，不当作成功', async () => {
     });
     const wb = { draftVersion: 1, doc: { root: [] } };
     await assert.rejects(host.save(wb, JSON.stringify(wb.doc)), (error) => error.status === 400);
+});
+
+test('工具与区块宿主组合等待几何验收，保存期间新输入不回跳', async () => {
+    let validate;
+    const validation = new Promise(r => { validate = r; });
+    let started;
+    const requestStarted = new Promise(r => { started = r; });
+    let finish;
+    const response = new Promise(r => { finish = r; });
+    const calls = [];
+    const block = loadHost(
+        { pageId: 'b1', returnUrl: '/admin/blocks', target: { type: 'block', save: { path: '/b/save' }, saveBody: { documentKey: 'document' } } },
+        { fetch: async (url, options) => { calls.push({ url, options }); started(); await response; return { ok: true, status: 200, text: async () => '<p>已保存</p>' }; } }
+    );
+    const wb = toolEditor(loadToolApi(() => block.host, () => validation));
+    const saving = wb.saveDraft();
+    await Promise.resolve();
+    assert.equal(calls.length, 0, '几何验收完成前不发送保存请求');
+    wb.doc.root[0].props.text = '验收等待期间输入';
+    validate(true);
+    await requestStarted;
+    assert.equal(JSON.parse(calls[0].options.body).document.root[0].props.text, '验收等待期间输入');
+    wb.doc.root[0].props.text = '保存请求期间输入';
+    finish();
+    assert.equal(await saving, true);
+    assert.deepEqual(block.navigations, [], '迟到保存成功不得带走新输入');
+    assert.equal(wb.saveState, 'dirty');
+    assert.equal(wb.doc.root[0].props.text, '保存请求期间输入');
+    assert.equal(wb.backupCleared, undefined);
+    assert.equal(wb.backupPending, true);
+});
+
+test('工具几何验收未通过时区块宿主不保存也不导航', async () => {
+    const calls = [];
+    const block = loadHost(
+        { pageId: 'b1', returnUrl: '/admin/blocks', target: { type: 'block', save: { path: '/b/save' }, saveBody: { documentKey: 'document' } } },
+        { fetch: async (...args) => { calls.push(args); throw new Error('验收失败不应请求'); } }
+    );
+    const wb = toolEditor(loadToolApi(() => block.host, async () => false));
+    const before = JSON.stringify(wb.doc);
+    assert.equal(await wb.saveDraft(), false);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(block.navigations, []);
+    assert.equal(JSON.stringify(wb.doc), before);
+    assert.equal(wb.busy, false);
 });

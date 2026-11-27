@@ -7,24 +7,27 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-func TestImageCSSBase(t *testing.T) {
+// cssOf 编译一份组件的 CSS 产物。
+func cssOf(t *testing.T, p *Props) string {
+	t.Helper()
 	var b core.CSSBuckets
-	compileCSS("t", &Props{
-		AspectRatio:    "16:9",
+	compileCSS("t", p, &b)
+	core.CompileAdvanced("t", &p.Advanced, &b)
+	return b.String()
+}
+
+func TestImageCSSBase(t *testing.T) {
+	out := cssOf(t, &Props{
 		ObjectFit:      "contain",
 		ObjectPosition: "top center",
-		Width:          "80%",
-		MaxWidth:       "600px",
 		BorderRadius:   "12px",
-		Height:         Responsive{Desktop: "300px", Mobile: "200px"},
+		Advanced:       core.AdvancedProps{Width: core.ResponsiveString{Desktop: "80%"}, MaxWidth: core.ResponsiveString{Desktop: "600px"}, Height: core.ResponsiveString{Desktop: "300px", Mobile: "200px"}},
 		Align:          Align{Desktop: "center", Tablet: "right"},
 		Filters:        Filters{Brightness: 120},
-	}, &b)
-	out := b.String()
+	})
 	for _, want := range []string{
 		"object-fit: contain",
 		"object-position: top center",
-		"aspect-ratio: 16 / 9",
 		"width: 80%",
 		"max-width: 600px",
 		"height: 300px",
@@ -41,11 +44,77 @@ func TestImageCSSBase(t *testing.T) {
 	}
 }
 
-func TestImageCSSObjectFitCoverOmitted(t *testing.T) {
-	var b core.CSSBuckets
-	compileCSS("t", &Props{ObjectFit: "cover"}, &b)
-	if strings.Contains(b.String(), "object-fit") {
-		t.Errorf("cover 不该产出 object-fit:\n%s", b.String())
+// 填充方式必须真的写进 CSS：浏览器默认是 fill（拉伸），
+// 「铺满裁剪」不输出声明就等于失效成拉伸。
+func TestImageCSSObjectFit(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fit  string
+		want string
+	}{
+		{"未设置按默认铺满裁剪", "", "object-fit: cover"},
+		{"cover 显式输出", "cover", "object-fit: cover"},
+		{"contain 完整包含", "contain", "object-fit: contain"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := cssOf(t, &Props{ObjectFit: tc.fit})
+			if !strings.Contains(out, tc.want) {
+				t.Errorf("产物缺少 %q\n%s", tc.want, out)
+			}
+		})
+	}
+	// fill 与浏览器默认值一致，省略声明（少一条噪音，语义不变）。
+	if out := cssOf(t, &Props{ObjectFit: "fill"}); strings.Contains(rootCSS(out), "object-fit") {
+		t.Errorf("fill 不该产出 object-fit:\n%s", out)
+	}
+}
+
+// 自定义宽高比必须归一化成合法的 CSS aspect-ratio：历史数据有 "10 10"、"16:9"、"16/9"。
+func TestImageCSSAspectRatio(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		ratio string
+		value string
+		want  string
+	}{
+		{"预设比例", "16:9", "", "aspect-ratio: 16 / 9"},
+		{"旧写法空格分隔", "custom", "10 10", "aspect-ratio: 10 / 10"},
+		{"冒号分隔", "custom", "16:9", "aspect-ratio: 16 / 9"},
+		{"斜杠分隔", "custom", "16/9", "aspect-ratio: 16 / 9"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := cssOf(t, &Props{Advanced: core.AdvancedProps{AspectRatio: core.ResponsiveString{Desktop: tc.want[len("aspect-ratio: "):]}}})
+			if !strings.Contains(out, tc.want) {
+				t.Errorf("产物缺少 %q\n%s", tc.want, out)
+			}
+		})
+	}
+
+	// 读不懂的自定义值不产出声明，也不炸编译（老文档不能因此打不开）。
+	if out := cssOf(t, &Props{Advanced: core.AdvancedProps{AspectRatio: core.ResponsiveString{Desktop: "很大的图"}}}); strings.Contains(rootCSS(out), "aspect-ratio") {
+		t.Errorf("非法自定义比例不该产出 aspect-ratio:\n%s", out)
+	}
+}
+
+// 显式高度优先：宽高都定了，比例不该再参与尺寸计算。
+func TestImageCSSHeightBeatsAspectRatio(t *testing.T) {
+	out := cssOf(t, &Props{Advanced: core.AdvancedProps{AspectRatio: core.ResponsiveString{Desktop: "16 / 9"}, Height: core.ResponsiveString{Desktop: "320px"}}})
+	if strings.Contains(rootCSS(out), "aspect-ratio") {
+		t.Errorf("设了固定高度仍输出了 aspect-ratio:\n%s", out)
+	}
+	if !strings.Contains(out, "height: 320px") {
+		t.Errorf("产物缺少固定高度:\n%s", out)
+	}
+}
+
+// 手填的自由文本值经过白名单，非法值既不进产物也不炸编译。
+func TestImageCSSUnsafeValueDropped(t *testing.T) {
+	out := cssOf(t, &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "100%; color: red"}}, BorderRadius: "12px; opacity: 0"})
+	if strings.Contains(out, "color: red") {
+		t.Errorf("非法 width 进了产物:\n%s", out)
+	}
+	if strings.Contains(out, "opacity: 0") {
+		t.Errorf("非法圆角进了产物:\n%s", out)
 	}
 }
 
@@ -94,4 +163,16 @@ func TestImageCSSLightboxIsGlobal(t *testing.T) {
 	if n := strings.Count(b.String(), ".sky-lightbox {\n  display: none;"); n != 1 {
 		t.Errorf("灯箱浮层应只产出一份，实际 %d 份", n)
 	}
+}
+
+func rootCSS(out string) string {
+	start := strings.Index(out, ".sky-c-t {")
+	if start < 0 {
+		return ""
+	}
+	end := strings.Index(out[start:], "}")
+	if end < 0 {
+		return ""
+	}
+	return out[start : start+end]
 }

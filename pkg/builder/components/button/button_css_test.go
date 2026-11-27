@@ -169,12 +169,45 @@ func TestButtonCSSIconShift(t *testing.T) {
 		t.Errorf("图标位移规则缺失:\n%s", shift)
 	}
 
-	stacked := buttonCSSFor(&Props{Icon: &Icon{Source: "builtin", Name: "check", Position: "top"}})
+	stacked := buttonCSSFor(&Props{Text: "按钮", Icon: &Icon{Source: "builtin", Name: "check", Position: "top"}})
 	if !strings.Contains(stacked, "flex-direction: column;") {
-		t.Errorf("图标在上时按钮应改纵向排列:\n%s", stacked)
+		t.Errorf("有文案且图标在上时按钮应改纵向排列:\n%s", stacked)
 	}
-	if strings.Contains(buttonCSSFor(&Props{Icon: &Icon{Source: "builtin", Name: "check", Position: "prefix"}}), "flex-direction: column;") {
+	prefix := &Props{Text: "按钮", Icon: &Icon{Source: "builtin", Name: "check", Position: "prefix"}}
+	if strings.Contains(buttonCSSFor(prefix), "flex-direction: column;") {
 		t.Errorf("图标在前时不该改纵向排列")
+	}
+}
+
+func TestButtonCSSIconOnly(t *testing.T) {
+	// 纯图标按钮：四边等距，不纵排，也不走幽灵按钮的「无文案收紧」。
+	iconOnly := &Props{Icon: &Icon{Source: "builtin", Name: "check", Position: "top"}}
+	css := buttonCSSFor(iconOnly)
+	if !strings.Contains(css, "padding: 10px;") {
+		t.Errorf("纯图标按钮应四边等距内边距:\n%s", css)
+	}
+	if strings.Contains(css, "flex-direction: column;") {
+		t.Errorf("纯图标按钮不该纵排（没有可对齐的文字）:\n%s", css)
+	}
+
+	iconOnlyGhost := &Props{Variant: "ghost", Icon: &Icon{Source: "builtin", Name: "check"}}
+	ghostCss := buttonCSSFor(iconOnlyGhost)
+	if strings.Contains(ghostCss, "padding: var(--sky-space-3, 6px) 0;") {
+		t.Errorf("带图标的幽灵按钮不该套用无文案收紧:\n%s", ghostCss)
+	}
+	if !strings.Contains(ghostCss, "padding: 10px;") {
+		t.Errorf("带图标的幽灵按钮应四边等距:\n%s", ghostCss)
+	}
+
+	// 媒体图片同理：来源是 media 时按 URL 判断是否真的配了图标。
+	mediaOnly := &Props{Icon: &Icon{Source: "media", URL: "https://example.test/i.png"}}
+	if !strings.Contains(buttonCSSFor(mediaOnly), "padding: 10px;") {
+		t.Errorf("纯媒体图标按钮应四边等距:\n%s", buttonCSSFor(mediaOnly))
+	}
+	// 来源是 media 但没填地址：不算有图标，沿用文字按钮的内边距。
+	mediaEmpty := &Props{Icon: &Icon{Source: "media"}}
+	if strings.Contains(buttonCSSFor(mediaEmpty), "padding: 10px;") {
+		t.Errorf("媒体来源未填地址时不该按纯图标按钮处理:\n%s", buttonCSSFor(mediaEmpty))
 	}
 }
 

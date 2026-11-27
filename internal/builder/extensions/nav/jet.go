@@ -160,8 +160,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node.ID, &p, ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.ApplyI18n(&view, ctx)
 	return &core.NodeView{

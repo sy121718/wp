@@ -1,0 +1,151 @@
+package workbenchhttp
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os/exec"
+	"regexp"
+	"strings"
+	"testing"
+
+	"golang.org/x/net/html"
+
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+)
+
+// canvasEnhanceDriver 在画布文档里点一次图片轮播的右箭头，并观察自动播放是否被静默。
+const canvasEnhanceDriver = `window.__msgs = [];
+window.addEventListener("message", function (e) { if (e.data && e.data.type === "wb-select") window.__msgs.push(e.data.id); });
+window.addEventListener("load", function () {
+try {
+  var root = document.querySelector("[data-imgcarousel]");
+  var out = { marker: !!window.__WB_CANVAS__, autoplay: root.getAttribute("data-autoplay"), start: root.dataset.page };
+  root.querySelector("[data-next]").click();
+  setTimeout(function () {
+    out.afterClick = root.dataset.page;
+    setTimeout(function () {
+      out.afterWait = root.dataset.page;
+      out.sel = window.__msgs;
+      document.getElementById("out").textContent = JSON.stringify(out);
+    }, 2600);
+  }, 900);
+} catch (err) {
+  document.getElementById("out").textContent = "ERR:" + (err && err.message ? err.message : String(err));
+}
+});`
+
+// canvasEnhanceHarness 编译一份带站点增强脚本的画布产物，并按真实顺序注入桥接与驱动。
+//
+// 与 fieldBrowserHarness 的差别只有一处：多传 builder.WithEnhanceSource(enhance.js)。
+// 没有它，产物里根本没有 initImageCarousels —— 那样测的就不是「画布内箭头能不能用」。
+func canvasEnhanceHarness(t *testing.T, doc, driver string) string {
+	t.Helper()
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	enhance, err := templates.StaticJS("enhance.js")
+	if err != nil {
+		t.Fatalf("读取 enhance.js 失败: %v", err)
+	}
+	page, err := builder.ParsePage([]byte(doc))
+	if err != nil {
+		t.Fatalf("解析草稿失败: %v", err)
+	}
+	compiled, err := builder.Compile(page, builder.WithComponentSet(set), builder.WithEnhanceSource(enhance))
+	if err != nil {
+		t.Fatalf("编译草稿失败: %v", err)
+	}
+	rendered, err := builder.RenderDocument(compiled)
+	if err != nil {
+		t.Fatalf("渲染草稿失败: %v", err)
+	}
+	bridge := editorBridgeScriptTag(editorBridgeScriptFor(func(_, fallback string) string { return fallback }))
+	inject := "<pre id=\"out\"></pre>" + bridge + "<script>" + driver + "</script>"
+	idx := strings.LastIndex(rendered, "</body>")
+	if idx < 0 {
+		t.Fatalf("渲染产物没有 </body>：%s", rendered)
+	}
+	return rendered[:idx] + inject + rendered[idx:]
+}
+
+// TestCanvasEnhanceCarouselArrowInBrowser 守「画布里的轮播箭头真的能翻页」。
+//
+// 覆盖两个真实缺陷：
+//  1. 桥接的 document click 监听在 capture 阶段就 preventDefault + stopPropagation，
+//     组件自己的 click 永远收不到 —— 箭头点了没反应。修法是对交互控件放行（CANVAS_INTERACTIVE）。
+//  2. 自动播放会在作者编辑时自己翻页。画布内剥掉 data-autoplay，发布态原样保留。
+//
+// 用 core.imagecarousel 而不是 core.slider：两者的箭头都走 data-next、增强脚本都由
+// 同一套 runSiteEnhancements 初始化，而图片轮播的翻页状态落在 data-page 上，
+// 不依赖平滑滚动的渲染帧 —— 无头环境里判据更硬。
+func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
+	chrome, err := exec.LookPath("google-chrome")
+	if err != nil {
+		if chromium, err2 := exec.LookPath("chromium"); err2 == nil {
+			chrome = chromium
+		} else {
+			t.Skip("没有 Chromium：跳过画布增强脚本的浏览器验证")
+		}
+	}
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"https://placehold.co/1600x900/png?text=1","alt":"一","title":"第一张"},{"url":"https://placehold.co/1600x900/png?text=2","alt":"二","title":"第二张"},{"url":"https://placehold.co/1600x900/png?text=3","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
+	harness := canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
+	for _, want := range []string{`data-autoplay="1"`, "function initImageCarousels", "[data-next]", "data-sky-id"} {
+		if !strings.Contains(harness, want) {
+			t.Fatalf("画布产物缺少 %s", want)
+		}
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(harness))
+	}))
+	defer server.Close()
+
+	out, err := exec.Command(chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
+		"--virtual-time-budget=8000", "--dump-dom", server.URL).Output()
+	if err != nil {
+		t.Fatalf("Chromium 执行失败: %v", err)
+	}
+	m := regexp.MustCompile(`<pre[^>]*id="out"[^>]*>([\s\S]*?)</pre>`).FindStringSubmatch(string(out))
+	if m == nil {
+		t.Fatalf("页面没有输出容器：\n%s", string(out))
+	}
+	payload := html.UnescapeString(strings.TrimSpace(m[1]))
+	if strings.HasPrefix(payload, "ERR:") {
+		t.Fatalf("驱动脚本报错: %s", payload)
+	}
+
+	var got struct {
+		Marker     bool     `json:"marker"`
+		Autoplay   *string  `json:"autoplay"`
+		Start      string   `json:"start"`
+		AfterClick string   `json:"afterClick"`
+		AfterWait  string   `json:"afterWait"`
+		Sel        []string `json:"sel"`
+	}
+	if err := json.Unmarshal([]byte(payload), &got); err != nil {
+		t.Fatalf("解析浏览器输出失败: %v\n%s", err, payload)
+	}
+
+	if !got.Marker {
+		t.Errorf("画布没有 window.__WB_CANVAS__ 标记：增强脚本无法区分编辑态与发布态")
+	}
+	if got.Autoplay != nil {
+		t.Errorf("画布内 data-autoplay 仍在（%q）：自动播放会打断编辑", *got.Autoplay)
+	}
+	if got.Start != "0" {
+		t.Errorf("初始页=%q，预期 0", got.Start)
+	}
+	if got.AfterClick != "1" {
+		t.Errorf("点右箭头后页=%q，预期 1（箭头没有翻页：capture 阶段被桥接吃掉了）", got.AfterClick)
+	}
+	if got.AfterWait != got.AfterClick {
+		t.Errorf("等待期间页 %q → %q：画布内不该自动播放", got.AfterClick, got.AfterWait)
+	}
+	if len(got.Sel) != 1 || got.Sel[0] != "imgcT" {
+		t.Errorf("点箭头应上报选中 imgcT，实际 %v", got.Sel)
+	}
+}

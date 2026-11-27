@@ -1,0 +1,135 @@
+package core
+
+import (
+	"fmt"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// ResponsiveString 只保存端级覆盖；空端依次继承桌面、平板。
+type ResponsiveString struct {
+	Desktop string `json:"desktop,omitempty"`
+	Tablet  string `json:"tablet,omitempty"`
+	Mobile  string `json:"mobile,omitempty"`
+}
+
+func (r ResponsiveString) Values() []string { return []string{r.Desktop, r.Tablet, r.Mobile} }
+func (r ResponsiveString) Effective(index int) string {
+	values := r.Values()
+	if index > 2 {
+		index = 2
+	}
+	for i := index; i >= 0; i-- {
+		if values[i] != "" {
+			return values[i]
+		}
+	}
+	return ""
+}
+
+var geometryLengthRe = regexp.MustCompile(`^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|%|em|rem|vw|vh|vmin|vmax|ch|ex)?$`)
+
+func validGeometryLength(v string, negative bool, keywords string) bool {
+	if v == "" {
+		return true
+	}
+	if strings.Contains("|"+keywords+"|", "|"+v+"|") {
+		return true
+	}
+	if len(v) > 20 {
+		return false
+	}
+	m := geometryLengthRe.FindStringSubmatch(v)
+	if m == nil {
+		return false
+	}
+	n, err := strconv.ParseFloat(m[1], 64)
+	return err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) && (negative || n >= 0) && (m[2] != "" || n == 0)
+}
+func validateGeometry(a *AdvancedProps) error {
+	for _, field := range []struct {
+		name    string
+		value   ResponsiveString
+		allowed map[string]bool
+	}{{"定位", a.Position, allowedPosition}, {"水平方向", a.OffsetXDir, allowedOffsetXDir}, {"垂直方向", a.OffsetYDir, allowedOffsetYDir}} {
+		for _, v := range field.value.Values() {
+			if v != "" && !field.allowed[v] {
+				return fmt.Errorf("无效的%s: %q", field.name, v)
+			}
+		}
+	}
+	for _, field := range []struct {
+		name     string
+		value    ResponsiveString
+		negative bool
+		keywords string
+	}{{"水平偏移", a.OffsetX, true, "auto"}, {"垂直偏移", a.OffsetY, true, "auto"}, {"宽度", a.Width, false, "auto|min-content|max-content|fit-content"}, {"高度", a.Height, false, "auto|min-content|max-content|fit-content"}, {"最小宽度", a.MinWidth, false, "auto|min-content|max-content|fit-content"}, {"最小高度", a.MinHeight, false, "auto|min-content|max-content|fit-content"}, {"最大宽度", a.MaxWidth, false, "none|min-content|max-content|fit-content"}, {"最大高度", a.MaxHeight, false, "none|min-content|max-content|fit-content"}} {
+		for _, v := range field.value.Values() {
+			if !validGeometryLength(v, field.negative, field.keywords) {
+				return fmt.Errorf("无效的%s: %q", field.name, v)
+			}
+		}
+	}
+	for _, v := range a.AspectRatio.Values() {
+		if v != "" && v != "auto" {
+			if _, _, ok := ParseRatio(v); !ok {
+				return fmt.Errorf("无效的宽高比: %q", v)
+			}
+		}
+	}
+	return nil
+}
+func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
+	for i := range 3 {
+		var decl []string
+		position := a.Position.Effective(i)
+		if v := a.Position.Values()[i]; v != "" && allowedPosition[v] {
+			decl = append(decl, "position: "+v)
+			if v == "static" {
+				decl = append(decl, "left: auto", "right: auto", "top: auto", "bottom: auto")
+			}
+		}
+		if position != "" && position != "static" && allowedPosition[position] {
+			for _, axis := range []struct {
+				offset, dir  ResponsiveString
+				first, other string
+			}{{a.OffsetX, a.OffsetXDir, "left", "right"}, {a.OffsetY, a.OffsetYDir, "top", "bottom"}} {
+				if axis.offset.Values()[i] == "" && axis.dir.Values()[i] == "" && a.Position.Values()[i] == "" {
+					continue
+				}
+				v := axis.offset.Effective(i)
+				if v == "" || !validGeometryLength(v, true, "auto") {
+					continue
+				}
+				side, other := axis.first, axis.other
+				if axis.dir.Effective(i) == other {
+					side, other = other, side
+				}
+				decl = append(decl, side+": "+v, other+": auto")
+			}
+		}
+		for _, field := range []struct {
+			prop     string
+			value    ResponsiveString
+			keywords string
+		}{{"width", a.Width, "auto|min-content|max-content|fit-content"}, {"height", a.Height, "auto|min-content|max-content|fit-content"}, {"min-width", a.MinWidth, "auto|min-content|max-content|fit-content"}, {"min-height", a.MinHeight, "auto|min-content|max-content|fit-content"}, {"max-width", a.MaxWidth, "none|min-content|max-content|fit-content"}, {"max-height", a.MaxHeight, "none|min-content|max-content|fit-content"}} {
+			if v := field.value.Values()[i]; v != "" && validGeometryLength(v, false, field.keywords) {
+				decl = append(decl, field.prop+": "+v)
+			}
+		}
+		if v := a.AspectRatio.Values()[i]; v != "" {
+			if v == "auto" {
+				decl = append(decl, "aspect-ratio: auto")
+			} else if w, h, ok := ParseRatio(v); ok {
+				decl = append(decl, fmt.Sprintf("aspect-ratio: %d / %d", w, h))
+			}
+		}
+		if len(decl) > 0 {
+			decl = append(decl, "box-sizing: border-box")
+			out[i] = decl
+		}
+	}
+	return out
+}

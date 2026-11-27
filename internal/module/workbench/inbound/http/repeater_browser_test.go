@@ -1,10 +1,12 @@
 package workbenchhttp
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -27,11 +29,12 @@ func mustStaticFS(t *testing.T) http.FileSystem {
 
 func TestRepeaterBrowserFixture(t *testing.T) {
 	if os.Getenv("GOWP_REPEATER_BROWSER") != "1" {
-		t.Skip("浏览器夹具按需启用，见文件头命令")
+		t.Skip("启用方式：GOWP_REPEATER_BROWSER=1 go test ./internal/module/workbench/inbound/http -run ^TestRepeaterBrowserFixture$ -count=1 -v")
 	}
 	router := newInspectorRouter(t)
 	router.Use(builtin.StaticCacheMiddleware())
-	router.Static("/static", "../../../../internal/templates/static")
+	router.Static("/static", "../../../../templates/static")
+	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	router.StaticFS("/qa-static", mustStaticFS(t))
 	fixture, err := os.ReadFile("../fixtures/repeater_browser.html")
@@ -68,11 +71,10 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 			c.String(http.StatusBadRequest, "%v", err)
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"html": compiled.HTML})
+		c.JSON(http.StatusOK, gin.H{"html": "<!doctype html><html><head><style>body{margin:0}" + compiled.CSS + "</style></head><body>" + compiled.HTML + "</body></html>"})
 	})
-	// 这是手工验证夹具，不是一次跑完的验收用例：起站点、常驻到 duration。
-	// 不设 duration 时默认 15 分钟，短时冒烟用 GOWP_REPEATER_BROWSER_DURATION=30s。
-	duration := 15 * time.Minute
+	// 浏览器驱动完成交互断言后退出；duration 只限制验收总时长。
+	duration := 2 * time.Minute
 	if value := os.Getenv("GOWP_REPEATER_BROWSER_DURATION"); value != "" {
 		parsed, err := time.ParseDuration(value)
 		if err != nil || parsed <= 0 {
@@ -85,9 +87,21 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := &http.Server{Handler: router, ReadHeaderTimeout: 3 * time.Second}
-	defer server.Close()
+	var serveDone chan error
+	defer func() {
+		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			t.Errorf("关闭浏览器夹具服务: %v", err)
+		}
+		if serveDone != nil {
+			if err := <-serveDone; err != nil && err != http.ErrServerClosed {
+				t.Errorf("浏览器夹具 Serve: %v", err)
+			}
+		}
+	}()
 
-	// 常驻前先自检一次：页面、注入的 UI 脚本与夹具模块必须都能取到，
+	// 启动前先自检一次：页面、注入的 UI 脚本与夹具模块必须都能取到，
 	// 否则浏览器打开的是一个坏站点，事后排查容易误判成前端组件问题。
 	page := httptest.NewRecorder()
 	router.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -103,7 +117,21 @@ func TestRepeaterBrowserFixture(t *testing.T) {
 		t.Fatalf("夹具模块自检失败：GET /fixture.mjs = %d", module.Code)
 	}
 
-	go server.Serve(listener)
-	t.Logf("浏览器验证地址：http://%s（%s 后自动退出）", listener.Addr(), duration)
-	<-time.After(duration)
+	ctx, cancel := context.WithTimeout(context.Background(), duration)
+	defer cancel()
+	serveDone = make(chan error, 1)
+	go func() {
+		err := server.Serve(listener)
+		serveDone <- err
+		if err != nil && err != http.ErrServerClosed {
+			cancel()
+		}
+	}()
+	cmd := exec.CommandContext(ctx, "node", "../fixtures/repeater_browser_driver.cjs")
+	cmd.Env = append(os.Environ(), "GOWP_REPEATER_URL=http://"+listener.Addr().String())
+	output, err := cmd.CombinedOutput()
+	t.Log(string(output))
+	if err != nil {
+		t.Fatalf("repeater 浏览器验收失败: %v", err)
+	}
 }

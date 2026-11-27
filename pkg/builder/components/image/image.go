@@ -2,6 +2,7 @@ package image
 
 import (
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -24,6 +25,57 @@ type Responsive struct {
 	Desktop string `json:"desktop,omitempty"`
 	Tablet  string `json:"tablet,omitempty"`
 	Mobile  string `json:"mobile,omitempty"`
+}
+
+// Sources 三端图片地址：桌面是默认与回退，平板/手机各一张可选的替代图。
+// 旧文档把 src 写成单个字符串（只有桌面一张图），反序列化时归一到 Desktop，
+// 存量文档零迁移；新文档一律写三端对象。
+// 三端都不登记 ct：编辑器用响应式选图字段（props.src.<device>）手写渲染，
+// 通用 media 控件只认扁平字符串路径，登记了只会多出一个重复入口。
+type Sources struct {
+	Desktop string `json:"desktop,omitempty"`
+	Tablet  string `json:"tablet,omitempty"`
+	Mobile  string `json:"mobile,omitempty"`
+}
+
+func (s *Sources) UnmarshalJSON(data []byte) error {
+	raw := strings.TrimSpace(string(data))
+	if raw == "" || raw == "null" {
+		return nil
+	}
+	if raw[0] == '"' {
+		var v string
+		if err := json.Unmarshal(data, &v); err != nil {
+			return err
+		}
+		s.Desktop = v
+		return nil
+	}
+	type plain Sources
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*s = Sources(p)
+	return nil
+}
+
+// Configured 报告是否设置了任意一端。
+func (s Sources) Configured() bool {
+	return strings.TrimSpace(s.Desktop) != "" ||
+		strings.TrimSpace(s.Tablet) != "" ||
+		strings.TrimSpace(s.Mobile) != ""
+}
+
+// Base 返回兜底图：桌面优先，其次平板、手机。
+// 作者只设了窄屏图时，宽屏也不至于空白。
+func (s Sources) Base() string {
+	for _, v := range []string{s.Desktop, s.Tablet, s.Mobile} {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 type Align struct {
@@ -59,24 +111,21 @@ type AltBinding struct {
 }
 
 type Props struct {
-	Src string `json:"src,omitempty" ct:"media,sec=content,label=图片地址"`
+	// 图片地址：三端各一张（桌面为默认与回退）。控件由编辑器面板手写渲染 ——
+	// 媒体选择器要吃「三端对象」形状，通用 media 控件只认扁平字符串路径。
+	Src Sources `json:"src,omitempty"`
 
 	Alt string `json:"alt,omitempty" ct:"string,maxlen=500,sec=content,label=替代文字"`
 
 	Title string `json:"title,omitempty" ct:"string,maxlen=500,sec=content,label=标题"`
 
-	Caption string `json:"caption,omitempty" ct:"text,maxlen=500,sec=content,label=图注"`
-
-	AspectRatio      string `json:"aspectRatio,omitempty" ct:"select,original=原图,1:1=1:1,4:3=4:3,16:9=16:9,21:9=21:9,3:4=3:4,custom=自定义,sec=style,label=宽高比"`
-	AspectRatioValue string `json:"aspectRatioValue,omitempty" ct:"safe,maxlen=20,sec=style,label=自定义宽高比"`
-	ObjectFit        string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸,default=cover,sec=style,label=填充方式"`
+	Caption   string `json:"caption,omitempty" ct:"text,maxlen=500,sec=content,label=图注"`
+	ObjectFit string `json:"objectFit,omitempty" ct:"select,cover=铺满裁剪,contain=完整包含,fill=拉伸,default=cover,sec=style,label=填充方式"`
 
 	ObjectPosition string `json:"objectPosition,omitempty" ct:"safe,maxlen=40,sec=style,label=对象定位"`
 	Align          Align  `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
-	Width          string `json:"width,omitempty" ct:"safe,maxlen=30,sec=style,label=宽度"`
-	MaxWidth       string `json:"maxWidth,omitempty" ct:"safe,maxlen=30,sec=style,label=最大宽度"`
-
-	Height Responsive `json:"height,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=高度"`
+	// 自定义大小：宽度与最大宽度带单位（% / px / rem），高度走三端尺寸。
+	// 三者与宽高比同在一组 —— 作者调「图片多大」时只在这一个地方看。
 
 	BorderRadius string `json:"borderRadius,omitempty" ct:"safe,maxlen=30,sec=style,label=圆角"`
 
@@ -86,9 +135,11 @@ type Props struct {
 	Loading       string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
 	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
 	ClickAction   string `json:"clickAction,omitempty" ct:"select,none=无,link=打开链接,lightbox=灯箱放大,default=none,sec=content,label=点击动作"`
-	Link          string `json:"link,omitempty" ct:"url,sec=content,label=链接地址"`
-	LinkTarget    string `json:"linkTarget,omitempty" ct:"select,blank=新窗口,self=当前窗口,default=self,sec=content,label=打开方式"`
-	LinkRel       string `json:"linkRel,omitempty" ct:"select,nofollow=加 nofollow,none=默认,default=none,sec=content,label=链接关系"`
+	// 链接三件套只在「点击动作 = 打开链接」时出现：其余动作下填了也不生效，
+	// 摆在「内容」里只会让作者以为图片有链接。
+	Link       string `json:"link,omitempty" ct:"url,sec=content,label=链接地址,showif=clickAction:link"`
+	LinkTarget string `json:"linkTarget,omitempty" ct:"select,blank=新窗口,self=当前窗口,default=self,sec=content,label=打开方式,showif=clickAction:link"`
+	LinkRel    string `json:"linkRel,omitempty" ct:"select,nofollow=加 nofollow,none=默认,default=none,sec=content,label=链接关系,showif=clickAction:link"`
 
 	Binding *Binding `json:"binding,omitempty" sec:"content"`
 
@@ -103,10 +154,10 @@ var Widget = core.Atom[Props]{
 		Hint:            "外部图片",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"src":       "https://placehold.co/1200x800/png",
+			"src":       map[string]any{"desktop": "https://placehold.co/1200x800/png"},
 			"alt":       "图片占位符",
 			"objectFit": "cover",
-			"width":     "100%",
+			"advanced":  map[string]any{"width": map[string]any{"desktop": "100%"}},
 		},
 		TypeName:    Type,
 		ContentKeys: []string{"src", "alt"},
@@ -118,9 +169,6 @@ var Widget = core.Atom[Props]{
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
-	if p.AspectRatio == "custom" && p.AspectRatioValue == "" {
-		return fmt.Errorf("自定义比例必须提供 w / h 值")
-	}
 	for bp, a := range map[string]string{"desktop": p.Align.Desktop, "tablet": p.Align.Tablet, "mobile": p.Align.Mobile} {
 		if a != "" && a != "left" && a != "center" && a != "right" {
 			return fmt.Errorf("无效的 %s 端对齐: %q", bp, a)
@@ -143,15 +191,10 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Hover.Duration != "" && !core.IsSafeCSSValue(p.Hover.Duration) {
 		return fmt.Errorf("无效的过渡时长: %q", p.Hover.Duration)
 	}
-	for bp, h := range map[string]string{"desktop": p.Height.Desktop, "tablet": p.Height.Tablet, "mobile": p.Height.Mobile} {
-		if h != "" && !core.IsSafeCSSValue(h) {
-			return fmt.Errorf("无效的 %s 端固定高度: %q", bp, h)
-		}
-	}
 	if p.Binding != nil && p.Binding.Field != "" && !fieldPathRe.MatchString(p.Binding.Field) {
 		return fmt.Errorf("无效的绑定字段路径: %q", p.Binding.Field)
 	}
-	if strings.TrimSpace(p.Src) == "" && (p.Binding == nil || p.Binding.Field == "") {
+	if !p.Src.Configured() && (p.Binding == nil || p.Binding.Field == "") {
 		return fmt.Errorf("%w: 必须提供图片地址或 CMS 绑定", core.ErrIncompleteNode)
 	}
 	return nil
@@ -165,13 +208,6 @@ var imageCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	heightOf := func(h string) string {
-		if h != "" && core.IsSafeCSSValue(h) {
-			return h
-		}
-		return ""
-	}
-
 	alignOf := func(a string) string {
 		switch a {
 		case "left":
@@ -184,17 +220,18 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		return ""
 	}
 
-	objectFit := ""
-	if p.ObjectFit != "" && p.ObjectFit != "cover" {
-		objectFit = p.ObjectFit
+	// 填充方式：cover 必须显式写出来。浏览器的 CSS 默认值是 fill（拉伸），
+	// 早先「cover 就不输出」的写法让「铺满裁剪」实际渲染成拉伸 —— 真正生效的是默认值。
+	// 只有 fill 与默认值一致，可以省略；空值按组件默认（cover）处理。
+	var objectFit string
+	switch p.ObjectFit {
+	case "fill":
+		objectFit = ""
+	case "contain":
+		objectFit = "contain"
+	default:
+		objectFit = "cover"
 	}
-	aspectRatio := ""
-	if ar, ok := presetRatios[p.AspectRatio]; ok && ar != "" {
-		aspectRatio = ar
-	} else if p.AspectRatio == "custom" {
-		aspectRatio = p.AspectRatioValue
-	}
-
 	hoverOn := p.Hover.Scale != "" || p.Hover.RestoreColor
 	var transition, hoverScale, hoverFilter string
 	if p.Hover.Scale != "" {
@@ -209,19 +246,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		hoverFilter = "none"
 	}
 
+	// 自由文本的 CSS 值一律过白名单：组件样式整块 panic 会拖垮整篇文档的构建，
+	// 一个手填的 width 不值得这个代价。
+	safeVal := func(v string) string {
+		if v != "" && core.IsSafeCSSValue(v) {
+			return v
+		}
+		return ""
+	}
+
 	vars := map[string]string{
 		"object_fit":      objectFit,
-		"object_position": p.ObjectPosition,
-		"aspect_ratio":    aspectRatio,
-		"width":           p.Width,
-		"max_width":       p.MaxWidth,
-		"h_desktop":       heightOf(p.Height.Desktop),
-		"h_tablet":        heightOf(p.Height.Tablet),
-		"h_mobile":        heightOf(p.Height.Mobile),
+		"object_position": safeVal(p.ObjectPosition),
 		"align_desktop":   alignOf(p.Align.Desktop),
 		"align_tablet":    alignOf(p.Align.Tablet),
 		"align_mobile":    alignOf(p.Align.Mobile),
-		"border_radius":   p.BorderRadius,
+		"border_radius":   safeVal(p.BorderRadius),
 		"filter":          filterDecls(p.Filters),
 		"hover_on":        core.BoolVar(hoverOn),
 		"transition":      transition,

@@ -1,6 +1,7 @@
 package builder
 
 import (
+	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"os"
@@ -251,6 +252,12 @@ type paletteContentResolver struct{}
 
 func (paletteContentResolver) ResolveString(string) (string, error) { return "示例值", nil }
 
+// ResolveCollection 让插进画布的集合类组件也有数据：真实预览与发布都带内容数据源，
+// 插入态编译不该因为缺这一路而失败。
+func (paletteContentResolver) ResolveCollection(context.Context, string, map[string]string) ([]map[string]any, error) {
+	return []map[string]any{{"id": "sample-1", "slug": "sample", "title": "示例文章", "excerpt": "示例摘要"}}, nil
+}
+
 func TestPaletteInsertNodesCompile(t *testing.T) {
 	set, err := templates.NewComponentSet("../../internal/templates/components")
 	if err != nil {
@@ -272,7 +279,7 @@ func TestPaletteInsertNodesCompile(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s 文档解析失败: %v", n.Type, err)
 			}
-			opts := []CompileOption{WithComponentSet(set), WithContentResolver(paletteContentResolver{})}
+			opts := []CompileOption{WithComponentSet(set), WithContentResolver(paletteContentResolver{}), WithCollectionResolver(paletteContentResolver{})}
 			if n.Type == "core.addToCart" {
 				opts = append(opts, WithCompileMode(CompileModePreview))
 			}

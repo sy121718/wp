@@ -35,6 +35,13 @@ func behaviorFiles(root, dir string) ([]string, error) {
 	return out, nil
 }
 
+// pageLevelEnhanceDirs 是没有组件身份的增强块所在目录（相对 pkg/builder）。
+//
+// 工作流这类逻辑挂在整页而不是某个节点上，运行时天然不可能出现在组件目录里；
+// 但它同样必须有真实源文件与产物 —— 「注册了、源码丢了」和「有行为文件、没注册」
+// 一样会让页面静默失效，两个方向都要对账。
+var pageLevelEnhanceDirs = []string{"workflow"}
+
 // componentRoots 是组件资产的两个真实属主：通用工具组件与业务扩展。
 var componentRoots = []string{
 	"components",
@@ -181,6 +188,35 @@ func TestComponentManifest(t *testing.T) {
 	t.Logf("组件 %d 个；就近资产：模板 %d、样式 %d、行为 %d", total, withJet, withCss, withEnhance)
 	for _, l := range lines {
 		t.Log("  " + l)
+	}
+	for _, dir := range pageLevelEnhanceDirs {
+		assetsDir := filepath.Join(dir, "assets")
+		entries, err := os.ReadDir(assetsDir)
+		if err != nil {
+			t.Errorf("页面级运行时 %s 读不到资产目录: %v", dir, err)
+			continue
+		}
+		for _, f := range entries {
+			name := f.Name()
+			if !strings.HasPrefix(name, "enhance") || !strings.HasSuffix(name, ".js") {
+				continue
+			}
+			body, err := os.ReadFile(filepath.Join(assetsDir, name))
+			if err != nil {
+				t.Errorf("%s: %v", name, err)
+				continue
+			}
+			matched := false
+			for i, b := range ownedBlocks {
+				if strings.TrimSpace(b.Source) == strings.TrimSpace(string(body)) {
+					usedBlock[i] = true
+					matched = true
+				}
+			}
+			if !matched {
+				t.Errorf("页面级运行时 %s/%s 存在但没有注册增强块（页面会静默失去交互）", dir, name)
+			}
+		}
 	}
 	for i, b := range ownedBlocks {
 		if !usedBlock[i] {

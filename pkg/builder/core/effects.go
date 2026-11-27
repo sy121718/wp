@@ -1,5 +1,10 @@
 package core
 
+import (
+	"strconv"
+	"strings"
+)
+
 const (
 	SurfaceGlass    = "glass"
 	SurfaceLiquid   = "liquid"
@@ -74,6 +79,103 @@ func TextGradientDecls(gradient string) []string {
 		"color: transparent",
 		"-webkit-text-fill-color: transparent",
 	}
+}
+
+// GradientBorderDecls 生成渐变边框的 ::after 声明（选择器由调用方拼 ::after）。
+//
+// 不走 border-image：border-collapse:collapse 的表格上它根本不渲染（规范限制，
+// 而表格正是渐变边框最常用的地方），而且它会把 border-radius 吃掉。
+// mask 方案是两层直角遮罩相减 —— 外层盖满、内层挖掉 content-box，只剩 padding 那圈：
+// 元素自身的 background、内容与圆角都不受影响。
+func GradientBorderDecls(width, gradient string, flow bool) []string {
+	bw := width
+	if bw == "" {
+		bw = "2px"
+	}
+	if flow {
+		gradient = conicFlowGradient(gradient)
+	}
+	// 两层写同一个渐变，靠 composite 相减；-webkit- 长写放最后覆盖前者。
+	const maskLayers = "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)"
+	decls := []string{
+		`content: ""`,
+		"position: absolute",
+		"inset: 0",
+		"padding: " + bw,
+		"background: " + gradient,
+		"border-radius: inherit",
+		"pointer-events: none",
+		"mask: " + maskLayers,
+		"mask-composite: exclude",
+		"-webkit-mask: " + maskLayers,
+		"-webkit-mask-composite: xor",
+	}
+	if flow {
+		decls = append(decls, "animation: sky-border-flow 3s linear infinite")
+	}
+	return decls
+}
+
+// conicFlowGradient 把起始角接到 --sky-flow-angle 上。
+// sky-border-flow 关键帧动画的就是这个变量；作者写的 conic-gradient 不引用它，
+// 动画在跑而画面纹丝不动 —— 表现就是「开了流动没有效果」。
+// 只改写第一个 conic-gradient：多条渐变各有各的角，猜错一条比不动更糟。
+func conicFlowGradient(g string) string {
+	const marker = "conic-gradient("
+	const hook = "from var(--sky-flow-angle, 0deg)"
+	i := strings.Index(g, marker)
+	if i < 0 {
+		return g
+	}
+	open := i + len(marker)
+	// 前导段：到第一个顶层逗号（颜色停止项开始处）为止，起点角只可能在这里。
+	end := len(g)
+	depth := 0
+	for j := open; j < len(g); j++ {
+		if g[j] == '(' {
+			depth++
+			continue
+		}
+		if g[j] == ')' {
+			if depth == 0 {
+				end = j
+				break
+			}
+			depth--
+			continue
+		}
+		if g[j] == ',' && depth == 0 {
+			end = j
+			break
+		}
+	}
+	prelude := g[open:end]
+	trimmed := strings.TrimSpace(prelude)
+	if from := strings.Index(prelude, "from"); from >= 0 {
+		// 作者写了起始角：换成变量，逗号原样留着（hook 不带尾逗号）。
+		return g[:open] + prelude[:from] + hook + g[end:]
+	}
+	// 只写了个裸角度（conic-gradient(30deg, …)）是常见写法：整段让给变量。
+	// 否则 30deg 会跟在变量后面变成非法值，整条 background 作废。
+	if isBareAngle(trimmed) {
+		return g[:open] + hook + g[end:]
+	}
+	return g[:open] + hook + " " + prelude + g[end:]
+}
+
+// isBareAngle 判断一段文本是不是「数字 + 角度单位」。
+// 单位里 grad 要在 rad 之前匹配，否则 "180grad" 被判成 rad 的 180g。
+func isBareAngle(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, unit := range []string{"deg", "grad", "rad", "turn"} {
+		if strings.HasSuffix(s, unit) {
+			_, err := strconv.ParseFloat(strings.TrimSuffix(s, unit), 64)
+			return err == nil
+		}
+	}
+	return false
 }
 
 func BackgroundPatternDecls(kind, color string) []string {

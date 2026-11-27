@@ -9,7 +9,7 @@ import (
 
 func TestDividerCSSNoInset(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{Style: "solid", Weight: "2px", Color: "#ccc"}, &b)
+	testCompileGeometryCSS("t", &Props{Style: "solid", Weight: "2px", Color: "#ccc"}, &b)
 	out := b.String()
 	for _, want := range []string{".sky-c-t {", "border-top: 2px solid #ccc", "margin: 0"} {
 		if !strings.Contains(out, want) {
@@ -36,7 +36,7 @@ func TestDividerCSSWithInset(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var b core.CSSBuckets
-			compileCSS("t", &Props{Inset: Inset{Kind: InsetText, Text: "或者", Position: c.position, Spacing: "8px", FontSize: "14px"}}, &b)
+			testCompileGeometryCSS("t", &Props{Inset: Inset{Kind: InsetText, Text: "或者", Position: c.position, Spacing: "8px", FontSize: "14px"}}, &b)
 			out := b.String()
 			for _, want := range []string{
 				"display: flex",
@@ -66,7 +66,7 @@ func TestDividerCSSWithInset(t *testing.T) {
 
 func TestDividerCSSWidthAndAlign(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{Align: "left", Width: Width{Desktop: "60%", Mobile: "100%"}}, &b)
+	testCompileGeometryCSS("t", &Props{Align: "left", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "60%", Mobile: "100%"}}}, &b)
 	out := b.String()
 	for _, want := range []string{"width: 60%", "margin-left: 0", "margin-right: auto", "width: 100%"} {
 		if !strings.Contains(out, want) {
@@ -79,7 +79,7 @@ func TestDividerCSSWidthAndAlign(t *testing.T) {
 	}
 
 	var b2 core.CSSBuckets
-	compileCSS("t", &Props{Align: "right"}, &b2)
+	testCompileGeometryCSS("t", &Props{Align: "right"}, &b2)
 	out2 := b2.String()
 	if strings.Contains(out2, "margin-left") || strings.Contains(out2, "width:") {
 		t.Errorf("宽度为空不该产出宽度与对齐声明:\n%s", out2)

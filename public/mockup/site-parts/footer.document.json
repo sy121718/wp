@@ -1,6 +1,8 @@
 {
   "settings": {
-    "layout": { "mode": "full" }
+    "layout": {
+      "mode": "full"
+    }
   },
   "root": [
     {
@@ -9,9 +11,40 @@
       "name": "页脚容器",
       "props": {
         "tag": "footer",
-        "layout": { "engine": "flex", "flex": { "direction": "column", "justify": "flex-start", "align": "stretch", "gap": "0" } },
-        "box": { "padding": { "desktop": "64px 24px 0", "tablet": "48px 16px 0", "mobile": "40px 16px 0" } },
-        "visual": { "bgColor": "#1c1f2e" }
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "justify": "flex-start",
+            "align": "stretch",
+            "gap": "0"
+          }
+        },
+        "visual": {
+          "bgColor": "#1c1f2e"
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "0",
+              "left": "24px"
+            },
+            "tablet": {
+              "top": "48px",
+              "right": "16px",
+              "bottom": "0",
+              "left": "16px"
+            },
+            "mobile": {
+              "top": "40px",
+              "right": "16px",
+              "bottom": "0",
+              "left": "16px"
+            }
+          }
+        }
       },
       "children": [
         {
@@ -20,15 +53,49 @@
           "name": "页脚主体（多栏）",
           "props": {
             "tag": "div",
-            "layout": { "engine": "grid", "grid": { "columns": { "desktop": 5, "tablet": 2, "mobile": 1 }, "columnGap": "32px", "rowGap": "40px" } },
-            "box": { "maxWidth": "1280px", "center": true }
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 5,
+                  "tablet": 2,
+                  "mobile": 1
+                },
+                "columnGap": "32px",
+                "rowGap": "40px"
+              }
+            },
+            "advanced": {
+              "maxWidth": {
+                "desktop": "1280px"
+              },
+              "width": {
+                "desktop": "100%"
+              },
+              "margin": {
+                "desktop": {
+                  "left": "auto",
+                  "right": "auto"
+                }
+              }
+            }
           },
           "children": [
             {
               "id": "ftr-col-brand",
               "type": "core.container",
               "name": "品牌栏",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "align": "flex-start", "gap": "16px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "align": "flex-start",
+                    "gap": "16px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-brand-img",
@@ -38,11 +105,21 @@
                     "src": "https://vapehubnow.com/wp-content/uploads/2026/07/logo.svg",
                     "alt": "Vape Store OZ",
                     "title": "Vape Store OZ",
-                    "width": "180px",
-                    "maxWidth": "180px",
                     "objectFit": "contain",
-                    "align": { "desktop": "left", "tablet": "left", "mobile": "center" },
-                    "loading": "lazy"
+                    "align": {
+                      "desktop": "left",
+                      "tablet": "left",
+                      "mobile": "center"
+                    },
+                    "loading": "lazy",
+                    "advanced": {
+                      "width": {
+                        "desktop": "180px"
+                      },
+                      "maxWidth": {
+                        "desktop": "180px"
+                      }
+                    }
                   }
                 },
                 {
@@ -54,7 +131,13 @@
                     "plainTag": "p",
                     "text": "Australian's trusted disposable vapes store. IGET, Alibarbar & Amigo with fast nationwide delivery.",
                     "color": "#a2a6b3",
-                    "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.7", "textAlign": "left" } }
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.7",
+                        "textAlign": "left"
+                      }
+                    }
                   }
                 }
               ]
@@ -63,7 +146,16 @@
               "id": "ftr-col-shop",
               "type": "core.container",
               "name": "SHOP 栏",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "12px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-col-shop-title",
@@ -73,21 +165,104 @@
                     "text": "SHOP",
                     "tag": "h3",
                     "color": "#ffffff",
-                    "typography": { "desktop": { "fontSize": "16px", "lineHeight": "1.4", "textAlign": "left" } },
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "16px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    },
                     "transform": "uppercase"
                   }
                 },
-                { "id": "ftr-col-shop-1", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Shop", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-shop-2", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Alibarbar", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-shop-3", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Amigo", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-shop-4", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Iget", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } }
+                {
+                  "id": "ftr-col-shop-1",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Shop",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-shop-2",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Alibarbar",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-shop-3",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Amigo",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-shop-4",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Iget",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                }
               ]
             },
             {
               "id": "ftr-col-about",
               "type": "core.container",
               "name": "ABOUT 栏",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "12px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-col-about-title",
@@ -97,22 +272,122 @@
                     "text": "COMPANY",
                     "tag": "h3",
                     "color": "#ffffff",
-                    "typography": { "desktop": { "fontSize": "16px", "lineHeight": "1.4", "textAlign": "left" } },
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "16px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    },
                     "transform": "uppercase"
                   }
                 },
-                { "id": "ftr-col-about-1", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "About Us", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-about-2", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Contact Us", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-about-3", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Blog", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-about-4", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "FAQ", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-about-5", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Privacy Policy", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } }
+                {
+                  "id": "ftr-col-about-1",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "About Us",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-about-2",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Contact Us",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-about-3",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Blog",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-about-4",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "FAQ",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-about-5",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Privacy Policy",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                }
               ]
             },
             {
               "id": "ftr-col-orders",
               "type": "core.container",
               "name": "MY ACCOUNT 栏",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "12px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-col-orders-title",
@@ -122,19 +397,68 @@
                     "text": "MY ACCOUNT",
                     "tag": "h3",
                     "color": "#ffffff",
-                    "typography": { "desktop": { "fontSize": "16px", "lineHeight": "1.4", "textAlign": "left" } },
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "16px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    },
                     "transform": "uppercase"
                   }
                 },
-                { "id": "ftr-col-orders-1", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "My Orders", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
-                { "id": "ftr-col-orders-2", "type": "core.text", "name": "链接", "props": { "mode": "plaintext", "plainTag": "p", "text": "Wishlist", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } }
+                {
+                  "id": "ftr-col-orders-1",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "My Orders",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-col-orders-2",
+                  "type": "core.text",
+                  "name": "链接",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Wishlist",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                }
               ]
             },
             {
               "id": "ftr-col-contact",
               "type": "core.container",
               "name": "CONTACT 栏",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "12px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-col-contact-title",
@@ -144,11 +468,34 @@
                     "text": "CONTACT US",
                     "tag": "h3",
                     "color": "#ffffff",
-                    "typography": { "desktop": { "fontSize": "16px", "lineHeight": "1.4", "textAlign": "left" } },
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "16px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    },
                     "transform": "uppercase"
                   }
                 },
-                { "id": "ftr-col-contact-mail", "type": "core.text", "name": "邮箱", "props": { "mode": "plaintext", "plainTag": "p", "text": "cs@vapehubnow.com", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.8", "textAlign": "left" } } } },
+                {
+                  "id": "ftr-col-contact-mail",
+                  "type": "core.text",
+                  "name": "邮箱",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "cs@vapehubnow.com",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "14px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                },
                 {
                   "id": "ftr-col-contact-social",
                   "type": "core.text",
@@ -158,7 +505,13 @@
                     "plainTag": "p",
                     "text": "Facebook | Instagram | TikTok | YouTube",
                     "color": "#a2a6b3",
-                    "typography": { "desktop": { "fontSize": "13px", "lineHeight": "1.8", "textAlign": "left" } }
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "13px",
+                        "lineHeight": "1.8",
+                        "textAlign": "left"
+                      }
+                    }
                   }
                 }
               ]
@@ -169,7 +522,33 @@
           "id": "ftr-sep-1",
           "type": "core.divider",
           "name": "分隔线",
-          "props": { "style": "solid", "weight": "1px", "width": { "desktop": "calc(100% - 48px)", "tablet": "calc(100% - 32px)", "mobile": "calc(100% - 32px)" }, "align": "center", "color": "#2b2f45" }
+          "props": {
+            "style": "solid",
+            "weight": "1px",
+            "align": "center",
+            "color": "#2b2f45",
+            "advanced": {
+              "width": {
+                "desktop": "auto",
+                "tablet": "auto",
+                "mobile": "auto"
+              },
+              "margin": {
+                "desktop": {
+                  "left": "24px",
+                  "right": "24px"
+                },
+                "tablet": {
+                  "left": "16px",
+                  "right": "16px"
+                },
+                "mobile": {
+                  "left": "16px",
+                  "right": "16px"
+                }
+              }
+            }
+          }
         },
         {
           "id": "ftr-trust",
@@ -177,38 +556,152 @@
           "name": "信任徽章栏",
           "props": {
             "tag": "div",
-            "layout": { "engine": "grid", "grid": { "columns": { "desktop": 2, "tablet": 2, "mobile": 1 }, "columnGap": "32px", "rowGap": "24px" } },
-            "box": { "maxWidth": "1280px", "center": true, "margin": { "desktop": "40px auto", "tablet": "32px auto", "mobile": "32px auto" } }
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 2,
+                  "tablet": 2,
+                  "mobile": 1
+                },
+                "columnGap": "32px",
+                "rowGap": "24px"
+              }
+            },
+            "advanced": {
+              "margin": {
+                "desktop": {
+                  "left": "auto",
+                  "right": "auto",
+                  "top": "40px",
+                  "bottom": "40px"
+                },
+                "tablet": {
+                  "top": "32px",
+                  "right": "auto",
+                  "bottom": "32px",
+                  "left": "auto"
+                },
+                "mobile": {
+                  "top": "32px",
+                  "right": "auto",
+                  "bottom": "32px",
+                  "left": "auto"
+                }
+              },
+              "maxWidth": {
+                "desktop": "1280px"
+              },
+              "width": {
+                "desktop": "100%"
+              }
+            }
           },
           "children": [
             {
               "id": "ftr-trust-free",
               "type": "core.container",
               "name": "免运费",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "align": "flex-start", "gap": "4px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "align": "flex-start",
+                    "gap": "4px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-trust-free-title",
                   "type": "core.heading",
                   "name": "免运费标题",
-                  "props": { "text": "Free shipping for all orders over $150 AUD", "tag": "h4", "color": "#ffffff", "typography": { "desktop": { "fontSize": "15px", "lineHeight": "1.4", "textAlign": "left" } } }
+                  "props": {
+                    "text": "Free shipping for all orders over $150 AUD",
+                    "tag": "h4",
+                    "color": "#ffffff",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "15px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
                 },
-                { "id": "ftr-trust-free-desc", "type": "core.text", "name": "免运费说明", "props": { "mode": "plaintext", "plainTag": "p", "text": "Only in this week", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "13px", "lineHeight": "1.5", "textAlign": "left" } } } }
+                {
+                  "id": "ftr-trust-free-desc",
+                  "type": "core.text",
+                  "name": "免运费说明",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "Only in this week",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "13px",
+                        "lineHeight": "1.5",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                }
               ]
             },
             {
               "id": "ftr-trust-service",
               "type": "core.container",
               "name": "客服",
-              "props": { "tag": "div", "layout": { "engine": "flex", "flex": { "direction": "column", "align": "flex-start", "gap": "4px" } } },
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "align": "flex-start",
+                    "gap": "4px"
+                  }
+                }
+              },
               "children": [
                 {
                   "id": "ftr-trust-service-title",
                   "type": "core.heading",
                   "name": "客服标题",
-                  "props": { "text": "Expert Customer Service", "tag": "h4", "color": "#ffffff", "typography": { "desktop": { "fontSize": "15px", "lineHeight": "1.4", "textAlign": "left" } } }
+                  "props": {
+                    "text": "Expert Customer Service",
+                    "tag": "h4",
+                    "color": "#ffffff",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "15px",
+                        "lineHeight": "1.4",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
                 },
-                { "id": "ftr-trust-service-desc", "type": "core.text", "name": "客服说明", "props": { "mode": "plaintext", "plainTag": "p", "text": "8:00 - 20:00, 7 days/week", "color": "#a2a6b3", "typography": { "desktop": { "fontSize": "13px", "lineHeight": "1.5", "textAlign": "left" } } } }
+                {
+                  "id": "ftr-trust-service-desc",
+                  "type": "core.text",
+                  "name": "客服说明",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "8:00 - 20:00, 7 days/week",
+                    "color": "#a2a6b3",
+                    "typography": {
+                      "desktop": {
+                        "fontSize": "13px",
+                        "lineHeight": "1.5",
+                        "textAlign": "left"
+                      }
+                    }
+                  }
+                }
               ]
             }
           ]
@@ -217,7 +710,33 @@
           "id": "ftr-sep-2",
           "type": "core.divider",
           "name": "分隔线",
-          "props": { "style": "solid", "weight": "1px", "width": { "desktop": "calc(100% - 48px)", "tablet": "calc(100% - 32px)", "mobile": "calc(100% - 32px)" }, "align": "center", "color": "#2b2f45" }
+          "props": {
+            "style": "solid",
+            "weight": "1px",
+            "align": "center",
+            "color": "#2b2f45",
+            "advanced": {
+              "width": {
+                "desktop": "auto",
+                "tablet": "auto",
+                "mobile": "auto"
+              },
+              "margin": {
+                "desktop": {
+                  "left": "24px",
+                  "right": "24px"
+                },
+                "tablet": {
+                  "left": "16px",
+                  "right": "16px"
+                },
+                "mobile": {
+                  "left": "16px",
+                  "right": "16px"
+                }
+              }
+            }
+          }
         },
         {
           "id": "ftr-copyright",
@@ -225,8 +744,36 @@
           "name": "版权条",
           "props": {
             "tag": "div",
-            "layout": { "engine": "flex", "flex": { "direction": "row", "justify": "center", "align": "center" } },
-            "box": { "padding": { "desktop": "24px 16px", "tablet": "20px 16px", "mobile": "20px 16px" } }
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "justify": "center",
+                "align": "center"
+              }
+            },
+            "advanced": {
+              "padding": {
+                "desktop": {
+                  "top": "24px",
+                  "right": "16px",
+                  "bottom": "24px",
+                  "left": "16px"
+                },
+                "tablet": {
+                  "top": "20px",
+                  "right": "16px",
+                  "bottom": "20px",
+                  "left": "16px"
+                },
+                "mobile": {
+                  "top": "20px",
+                  "right": "16px",
+                  "bottom": "20px",
+                  "left": "16px"
+                }
+              }
+            }
           },
           "children": [
             {
@@ -238,7 +785,19 @@
                 "plainTag": "p",
                 "text": "© 2026 Vape Store OZ — Disposable Vapes Australia. All rights reserved.",
                 "color": "#7a7f92",
-                "typography": { "desktop": { "fontSize": "13px", "lineHeight": "1.5", "textAlign": "center" }, "tablet": { "textAlign": "center" }, "mobile": { "textAlign": "center" } }
+                "typography": {
+                  "desktop": {
+                    "fontSize": "13px",
+                    "lineHeight": "1.5",
+                    "textAlign": "center"
+                  },
+                  "tablet": {
+                    "textAlign": "center"
+                  },
+                  "mobile": {
+                    "textAlign": "center"
+                  }
+                }
               }
             }
           ]

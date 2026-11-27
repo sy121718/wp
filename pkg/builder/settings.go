@@ -277,6 +277,23 @@ func validateAccessSettings(a *AccessGuardSettings) error {
 }
 
 func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
+	// 浏览器默认样式里有两处会直接破坏页面级布局控制，编译产物必须自己清掉
+	// （站点 CSS 是发布产物里唯一的样式来源，没有别的 reset 兜底）：
+	//   - html 在移动端 Safari 默认 text-size-adjust: auto，横屏会自动放大正文，
+	//     与「全宽铺满视口」的意图冲突。Safari 15 只认前缀写法，两条都写。
+	//   - body 默认 margin: 8px。全宽模式下 compileSettingsCSS 不输出任何
+	//     max-width/padding，这 8px 就是用户看到的「所有组件离边缘有细小空白」。
+	b.Add(core.BreakpointDesktop, "html", []string{
+		"-webkit-text-size-adjust: 100%",
+		"text-size-adjust: 100%",
+	})
+
+	// 全站统一 border-box：组件把 padding/border 算进自己声明的宽度和高度，
+	// 否则 width:100% + padding 会向外溢出容器（输入框、按钮、更多链接都踩过）。
+	// 放在 sky-base 层（最低优先级）：组件自己在更高层声明的 box-sizing 仍然覆盖它，
+	// 因此不存在「全局规则改掉组件既定行为」的情况。
+	b.Add(core.BreakpointDesktop, "*, *::before, *::after", []string{"box-sizing: border-box"})
+
 	if s.Theme != nil {
 
 		if v := s.Theme.Typography.Body.FontFamily; v != "" {
@@ -284,6 +301,7 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 		}
 	}
 	var body []string
+	body = append(body, "margin: 0")
 	if v := s.Base.BackgroundColor; v != "" {
 		body = append(body, "background-color: "+v)
 	}

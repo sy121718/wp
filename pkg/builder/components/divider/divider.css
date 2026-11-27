@@ -62,14 +62,12 @@
 
 /* 总宽度（三端）+ 对齐：宽度为空则该端整组不产出。 */
 & {
-  width: {{width_desktop}};
   margin-left: {{ml_desktop}};
   margin-right: {{mr_desktop}};
 }
 
 @media (max-width: 1024px) {
   & {
-    width: {{width_tablet}};
     margin-left: {{ml_tablet}};
     margin-right: {{mr_tablet}};
   }
@@ -77,7 +75,6 @@
 
 @media (max-width: 767px) {
   & {
-    width: {{width_mobile}};
     margin-left: {{ml_mobile}};
     margin-right: {{mr_mobile}};
   }

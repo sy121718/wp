@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { commitGeometryEdit } from "../../geometry-inspector.js";
 import { alignMutation, clone } from "../../core.js";
 import { alignedRepeatersOf } from "../../catalog.js";
 import { commit, get, set, heading } from "./base.js";
@@ -17,12 +18,18 @@ function listPanel(ctx) {
     var mid = document.createElement("div");
     mid.className = "wb-repeater-mid";
     if (get(ctx, "props.style") === "icon") {
-      var ipo = iconPopupPicker(ctx, "图标", item.icon || "check", function(v) {
-        updateItems(ctx, function(next) {
-          next[idx].icon = v;
-        });
-        ipo.refresh(v);
-      }, { allowEmpty: true });
+      var ipo = iconPopupPicker(
+        ctx,
+        "图标",
+        item.icon || "check",
+        function(v) {
+          updateItems(ctx, function(next) {
+            next[idx].icon = v;
+          });
+          ipo.refresh(v);
+        },
+        { allowEmpty: true }
+      );
       var ipoWrap = document.createElement("div");
       ipoWrap.className = "wb-icon-pop-wrap";
       ipoWrap.appendChild(ipo.btn);
@@ -78,10 +85,16 @@ function listPanel(ctx) {
 function infoboxPanel(ctx) {
   heading(ctx, "图标 / 图片");
   var cur = get(ctx, "props.icon") == null ? "" : String(get(ctx, "props.icon"));
-  var ipo = iconPopupPicker(ctx, "图标", cur, function(v) {
-    commit(ctx, "props.icon", v);
-    ipo.refresh(v);
-  }, { allowEmpty: true });
+  var ipo = iconPopupPicker(
+    ctx,
+    "图标",
+    cur,
+    function(v) {
+      commit(ctx, "props.icon", v);
+      ipo.refresh(v);
+    },
+    { allowEmpty: true }
+  );
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var cap = document.createElement("label");
@@ -163,8 +176,28 @@ function faqPanel(ctx) {
 }
 function socialPanel(ctx) {
   var items = get(ctx, "props.items") || [];
-  var platforms = ["facebook", "x", "instagram", "youtube", "tiktok", "telegram", "whatsapp", "pinterest", "linkedin"];
-  var labels = { facebook: "Facebook", x: "X", instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok", telegram: "Telegram", whatsapp: "WhatsApp", pinterest: "Pinterest", linkedin: "LinkedIn" };
+  var platforms = [
+    "facebook",
+    "x",
+    "instagram",
+    "youtube",
+    "tiktok",
+    "telegram",
+    "whatsapp",
+    "pinterest",
+    "linkedin"
+  ];
+  var labels = {
+    facebook: "Facebook",
+    x: "X",
+    instagram: "Instagram",
+    youtube: "YouTube",
+    tiktok: "TikTok",
+    telegram: "Telegram",
+    whatsapp: "WhatsApp",
+    pinterest: "Pinterest",
+    linkedin: "LinkedIn"
+  };
   items.forEach(function(item, idx) {
     var row = document.createElement("div");
     row.className = "wb-repeater-row";
@@ -173,15 +206,19 @@ function socialPanel(ctx) {
     var platChoices = platforms.map(function(pl) {
       return [pl, labels[pl]];
     });
-    var sel = window.WBUI.select.create(platChoices, item.platform || "facebook", {
-      key: "props.items." + idx + ".platform",
-      label: "社交平台",
-      onChange: function(v) {
-        updateItems(ctx, function(next) {
-          next[idx].platform = v;
-        });
+    var sel = window.WBUI.select.create(
+      platChoices,
+      item.platform || "facebook",
+      {
+        key: "props.items." + idx + ".platform",
+        label: "社交平台",
+        onChange: function(v) {
+          updateItems(ctx, function(next) {
+            next[idx].platform = v;
+          });
+        }
       }
-    }).root;
+    ).root;
     var link = document.createElement("input");
     link.type = "text";
     link.placeholder = "链接地址";
@@ -221,13 +258,14 @@ function socialPanel(ctx) {
 }
 function applyAligned(ctx, next) {
   if (!next) return;
-  ctx.self.snapshot();
-  set(ctx, "props." + next.key, next.list);
-  ctx.node.children = next.children;
-  ctx.self.renderTree();
-  ctx.self.renderUI();
-  ctx.self.syncInspector();
-  ctx.self.patchCanvas(ctx.node.id);
+  void commitGeometryEdit(
+    ctx.self,
+    ctx.node,
+    { ["props." + next.key]: next.list },
+    function(node) {
+      node.children = next.children;
+    }
+  );
 }
 function bindRepeaterPanel(ctx) {
   var spec = alignedRepeatersOf()[ctx.node.type];
@@ -247,7 +285,15 @@ function bindRepeaterPanel(ctx) {
   }
   entries();
   function mutate(action) {
-    var next = alignMutation(ctx.node.type, entries(), ctx.node.children || [], action, ctx.self.makeIdAllocator());
+    var current = ctx.self.findNode(ctx.node.id);
+    if (!current) return;
+    var next = alignMutation(
+      current.type,
+      entries(),
+      current.children || [],
+      action,
+      ctx.self.makeIdAllocator()
+    );
     if (!next) throw new Error("重复项操作无效：" + action.op);
     applyAligned(ctx, next);
   }
@@ -266,7 +312,11 @@ function bindRepeaterPanel(ctx) {
       return;
     }
     if (op === "move") {
-      mutate({ op: "move", index: idx, to: idx + Number(btn.getAttribute("data-wb-rep-to")) });
+      mutate({
+        op: "move",
+        index: idx,
+        to: idx + Number(btn.getAttribute("data-wb-rep-to"))
+      });
       return;
     }
     throw new Error("未知重复项操作：" + op);
@@ -283,7 +333,9 @@ function bindRepeaterPanel(ctx) {
     })) {
       throw new Error("未知重复项字段：" + extra);
     }
-    var idx = Number(inputIndex !== null ? inputIndex : t.getAttribute("data-wb-rep-index"));
+    var idx = Number(
+      inputIndex !== null ? inputIndex : t.getAttribute("data-wb-rep-index")
+    );
     var list = entries();
     if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) {
       throw new Error("重复项序号越界：" + idx);
@@ -378,7 +430,9 @@ function navPanel(ctx) {
       var subWrap = document.createElement("div");
       subWrap.className = "wb-nav-sub-items";
       item.children.forEach(function(child, ci) {
-        subWrap.appendChild(itemRow(child, item.children, ci, true));
+        subWrap.appendChild(
+          itemRow(child, item.children, ci, true)
+        );
       });
       ctx.panel.appendChild(subWrap);
     }

@@ -97,9 +97,9 @@ func BuildView(p *Props) View {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-bg-layers")
 	}
 	v.FeatureAttrs = append(v.FeatureAttrs, featureAttrKeys(p.StyleEx.Attributes)...)
-	if p.Position.Type == "drawer" {
+	if p.Drawer.Enabled {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-modal", "data-modal-close", "data-drawer-side")
-		if p.Position.DrawerOverlay {
+		if p.Drawer.Overlay {
 			v.FeatureAttrs = append(v.FeatureAttrs, "data-drawer-overlay")
 		}
 	}
@@ -148,7 +148,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		defer func() { ctx.RevealInherit = old }()
 	}
 
-	classes := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass
@@ -159,16 +159,14 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	CompileCSS(node.ID, &p, ctx.CSS)
-
 	view := BuildView(&p)
-	if p.Position.Type == "drawer" {
+	if p.Drawer.Enabled {
 		view.IsDrawer = true
-		view.DrawerSide = p.Position.DrawerSide
-		view.DrawerOverlay = p.Position.DrawerOverlay
+		view.DrawerSide = p.Drawer.Side
+		view.DrawerOverlay = p.Drawer.Overlay
 		view.CloseLabel = ctx.Text("shell.action.close", "关闭")
 		if ctx.PrimaryCopy() {
-			view.DrawerTriggerID = p.Position.DrawerTriggerID
+			view.DrawerTriggerID = p.Drawer.TriggerID
 		}
 	}
 	core.DeclareViewFeatures(&view, ctx)

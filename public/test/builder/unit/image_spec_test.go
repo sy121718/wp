@@ -15,17 +15,14 @@ func svgImageDoc(t *testing.T, props string) *builder.Page {
 func TestImagePhotoCompile(t *testing.T) {
 	c, err := compile(t, svgImageDoc(t, `{
 		"src":"/storage/hero.jpg",
-		"aspectRatio":"16:9",
 		"objectFit":"cover",
 		"align":{"desktop":"center","mobile":"left"},
-		"width":"60%",
-		"maxWidth":"480px",
 		"filters":{"grayscale":100},
 		"hover":{"scale":"1.05","restoreColor":true,"duration":"300ms"},
 		"loading":"eager",
 		"fetchPriority":"high",
 		"caption":"图 1.1 系统管线",
-		"advanced":{"margin":{"desktop":{"bottom":"24px"}}}
+		"advanced":{"aspectRatio":{"desktop":"16 / 9"},"width":{"desktop":"60%"},"maxWidth":{"desktop":"480px"},"margin":{"desktop":{"bottom":"24px"}}}
 	}`))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -48,7 +45,7 @@ func TestImagePhotoCompile(t *testing.T) {
 }
 
 func TestImageExternalURL(t *testing.T) {
-	c, err := compile(t, svgImageDoc(t, `{"src":"https://cdn.example.com/hero.jpg","width":"100%","alt":"外链图"}`))
+	c, err := compile(t, svgImageDoc(t, `{"src":"https://cdn.example.com/hero.jpg","advanced":{"width":{"desktop":"100%"}},"alt":"外链图"}`))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -92,7 +89,7 @@ func TestImageCMSBinding(t *testing.T) {
 func TestImageValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
 		{"无媒体源", `{}`, "必须提供"},
-		{"自定义比例缺值", `{"src":"https://a.com/x.jpg","aspectRatio":"custom"}`, "必须提供 w / h"},
+		{"自定义比例缺值", `{"src":"https://a.com/x.jpg","advanced":{"aspectRatio":{"desktop":"16 /"}}}`, "无效的宽高比"},
 		{"非法对齐", `{"src":"https://a.com/x.jpg","align":{"desktop":"middle"}}`, "无效的 desktop 端对齐"},
 		{"滤镜越界", `{"src":"https://a.com/x.jpg","filters":{"contrast":150}}`, "对比度必须在 1~100"},
 		{"非法绑定路径", `{"binding":{"field":"Post.x"}}`, "无效的绑定字段路径"},

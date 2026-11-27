@@ -25,6 +25,7 @@ export interface CanvasMeta {
 }
 
 export interface PageJSON {
+    editor?: EditorMetadata;
     settings: PageSettings;
     root: Array<NodeJSON | null> | null;
 }
@@ -53,6 +54,9 @@ export interface ControlSchema {
     unit?: string;
     options?: Array<ControlOption>;
     hidden: boolean;
+    placeholder?: string;
+    help?: string;
+    showIf?: Array<ShowIfCondition>;
 }
 
 export interface PaletteSpec {
@@ -101,6 +105,10 @@ export interface BlockSummary {
     presetVersion: number | null;
 }
 
+export interface EditorMetadata {
+    guides?: Record<string, Array<EditorGuide> | null>;
+}
+
 export interface PageSettings {
     layout: PageLayout;
     base: BaseStyle;
@@ -125,6 +133,11 @@ export interface ActionTarget {
 export interface ControlOption {
     value: string;
     label?: string;
+}
+
+export interface ShowIfCondition {
+    key: string;
+    values: Array<string> | null;
 }
 
 export interface PaletteMeta {
@@ -159,6 +172,12 @@ export interface TargetCapabilities {
     rollback: boolean;
     history: boolean;
     url: boolean;
+}
+
+export interface EditorGuide {
+    id: string;
+    axis: string;
+    position: number;
 }
 
 export interface PageLayout {

@@ -125,6 +125,14 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                             self.renderTree(); self.refreshCanvas(); self.renderUI();
                         }
                     }
+                    // ===== 画布直改：表格字段回写（标题 / 表头 / 单元格） =====
+                    // 字段路径由组件模板的 data-wb-field 给出，桥接层只负责手势，
+                    // 落属性的判据（空表头/越界/长度上限）在 applyCanvasField 一处。
+                    if (ev.data.type === 'wb-edit-field' && ev.data.id && typeof ev.data.field === 'string') {
+                        if (typeof ev.data.value !== 'string') return;
+                        self.applyCanvasField(ev.data.id, ev.data.field, ev.data.value);
+                        return;
+                    }
                     // ===== 画布直改：右键菜单/快捷条操作 =====
                     if (ev.data.type === 'wb-ctx' && ev.data.id) {
                         self.handleCanvasCtx(ev.data.id, ev.data.op, ev.data.value);
@@ -142,6 +150,8 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     button.addEventListener('click', function () {
                         self.tab = button.dataset.tab as string;
                         self.syncInspector();
+                        // 切到动效页签就把选中元素的动效重播一遍，否则作者只能看到 view() 的末帧。
+                        if (self.tab === 'motion') self.replayCanvasMotion();
                     });
                 });
                 var back = document.getElementById('wb-back-library');
@@ -181,12 +191,17 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 });
                 // 画布加载后重新绑定拖放，并同步大纲树高亮。
                 var frame = document.getElementById('wb-canvas');
-                if (frame) frame.addEventListener('load', function () {
-                    self.bindCanvasDrop();
-                    self.syncPreviewControls();
-                    self.markTreeSelection();
-                    self.syncCanvasState();
-                });
+                if (frame instanceof HTMLIFrameElement) {
+                    const loaded = () => {
+                        delete (frame as HTMLIFrameElement).dataset.canvasLoading;
+                        self.bindCanvasDrop();
+                        self.syncPreviewControls();
+                        self.markTreeSelection();
+                        self.syncCanvasState();
+                    };
+                    frame.addEventListener('load', loaded);
+                    if (frame.contentDocument?.readyState === 'complete') loaded();
+                }
                 this.syncCanvasState();
             },
             toggleImmersive() { this.setPreviewMode(!this.immersive); }

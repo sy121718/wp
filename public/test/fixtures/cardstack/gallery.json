@@ -1,1074 +1,1136 @@
 {
- "settings": {
-  "layout": {
-   "mode": "boxed",
-   "maxWidth": "1200px",
-   "safePadding": {
-    "desktop": "16px",
-    "tablet": "12px",
-    "mobile": "8px"
-   }
-  },
-  "base": {
-   "backgroundColor": "#f7f8fb"
-  },
-  "seo": {
-   "title": "卡片组件展示",
-   "description": "六种卡片形态的实际用法"
-  }
- },
- "root": [
-  {
-   "id": "hero",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
+  "settings": {
     "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "88px 24px 40px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "hero-h",
-     "type": "core.heading",
-     "props": {
-      "text": "卡片，六种用法",
-      "tag": "h1"
-     }
-    },
-    {
-     "id": "hero-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "同一份组件，覆盖商品陈列、文章列表、团队介绍、图片画廊、特性轮播与全屏叙事 —— 换一个参数就换一种形态。页面内容全部由编辑器组件生成。"
-     }
-    }
-   ]
-  },
-  {
-   "id": "shop",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "shop-h",
-     "type": "core.heading",
-     "props": {
-      "text": "① 商品陈列",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "shop-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "横排一行，卡片不带角度。四个商品来自内容集合，内容多一条就多一张卡。卡首的色块是容器组件用渐变加图案生成的 —— 纯 CSS，不依赖任何图片文件。"
-     }
-    },
-    {
-     "id": "shop-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "hover",
-      "shape": "line",
-      "direction": "horizontal",
-      "spreadDistance": 118,
-      "collectionSource": "content:product",
-      "collectionLimit": 4,
-      "width": "258px",
-      "height": "368px",
-      "cardBackground": "#ffffff",
-      "cardRadius": "18px",
-      "cardPadding": "14px",
-      "cardJustify": "flex-start",
-      "cardGap": "7px",
-      "cardAlign": "stretch"
-     },
-     "children": [
-      {
-       "id": "gv1",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "box": {
-         "minHeight": "152px"
-        },
-        "visual": {
-         "bgGradient": "linear-gradient(135deg, #1f2430 0%, #3b4457 100%)",
-         "radius": "10px"
-        },
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "justify": "center",
-          "align": "center"
-         }
-        }
-       }
-      },
-      {
-       "id": "gn",
-       "type": "core.heading",
-       "props": {
-        "text": "",
-        "tag": "h3",
-        "binding": {
-         "field": "item.name"
-        }
-       }
-      },
-      {
-       "id": "gp",
-       "type": "core.text",
-       "props": {
-        "mode": "plaintext",
-        "plainTag": "p",
-        "text": "",
-        "binding": {
-         "field": "item.price"
-        }
-       }
-      },
-      {
-       "id": "gd",
-       "type": "core.text",
-       "props": {
-        "mode": "plaintext",
-        "plainTag": "p",
-        "text": "",
-        "binding": {
-         "field": "item.description"
-        }
-       }
-      },
-      {
-       "id": "gb",
-       "type": "core.button",
-       "props": {
-        "text": "查看详情",
-        "action": "internal",
-        "value": "/products",
-        "size": "sm"
-       }
+      "mode": "boxed",
+      "maxWidth": "1200px",
+      "safePadding": {
+        "desktop": "16px",
+        "tablet": "12px",
+        "mobile": "8px"
       }
-     ]
+    },
+    "base": {
+      "backgroundColor": "#f7f8fb"
+    },
+    "seo": {
+      "title": "卡片组件展示",
+      "description": "六种卡片形态的实际用法"
     }
-   ]
   },
-  {
-   "id": "blog",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
+  "root": [
     {
-     "id": "blog-h",
-     "type": "core.heading",
-     "props": {
-      "text": "② 文章列表",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "blog-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "竖排一列，卡片自带封面、标题、摘要与「阅读全文」链接。这一块用的是内置字段映射 —— 只配字段名，不用摆卡内结构。"
-     }
-    },
-    {
-     "id": "blog-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "hover",
-      "shape": "line",
-      "direction": "vertical",
-      "spreadDistance": 92,
-      "collectionSource": "content:article",
-      "collectionLimit": 3,
-      "cardImageField": "featuredImage",
-      "cardTitleField": "title",
-      "cardTextField": "excerpt",
-      "cardLinkField": "slug",
-      "cardLinkPrefix": "/article/",
-      "cardLinkText": "阅读全文",
-      "width": "620px",
-      "height": "152px",
-      "cardBackground": "#ffffff",
-      "cardRadius": "16px"
-     }
-    }
-   ]
-  },
-  {
-   "id": "team",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "team-h",
-     "type": "core.heading",
-     "props": {
-      "text": "③ 团队介绍",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "team-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "鼠标移到卡片上，整组沿弧线散开：收起时是一摞，悬停时铺成一把扇子。适合名单类内容 —— 不占地方，又藏得住信息。"
-     }
-    },
-    {
-     "id": "team-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "hover",
-      "shape": "fan",
-      "count": 7,
-      "spreadAngle": 6,
-      "spreadDistance": 150,
-      "hoverEffect": "glow",
-      "width": "212px",
-      "height": "264px",
-      "hueStep": 34
-     }
-    }
-   ]
-  },
-  {
-   "id": "gallery",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "gallery-h",
-     "type": "core.heading",
-     "props": {
-      "text": "④ 图片画廊",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "gallery-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "卡片落在圆周上、始终正立。按住往左或往右拖，整个环跟着转；也可以用 ← → 方向键。圆环可以绕无限圈。"
-     }
-    },
-    {
-     "id": "gallery-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "drag",
-      "count": 8,
-      "width": "186px",
-      "height": "238px",
-      "hueStep": 45
-     }
-    }
-   ]
-  },
-  {
-   "id": "feature",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "feature-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑤ 特性轮播",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "feature-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "上下滑动、滚轮、方向键或点侧卡都能切换；主卡呼吸发光。开启循环后滑到最后一张会绕回第一张。"
-     }
-    },
-    {
-     "id": "feature-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "deck",
-      "deckDirection": "vertical",
-      "deckLoop": true,
-      "deckHighlight": "glow",
-      "deckTransition": "spring",
-      "deckDuration": 520,
-      "width": "620px",
-      "height": "250px",
-      "cardBackground": "#ffffff",
-      "cardRadius": "18px",
-      "deckScaleStep": 6,
-      "deckArrows": true
-     },
-     "children": [
-      {
-       "id": "f1",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
+      "id": "hero",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
         "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
-        {
-         "id": "f1h",
-         "type": "core.heading",
-         "props": {
-          "text": "内容与结构分离",
-          "tag": "h3"
-         }
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
         },
-        {
-         "id": "f1t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "卡片从内容集合自动出数，结构由你定义。"
-         }
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "88px",
+              "right": "24px",
+              "bottom": "40px",
+              "left": "24px"
+            }
+          }
         }
-       ]
       },
-      {
-       "id": "f2",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "f2h",
-         "type": "core.heading",
-         "props": {
-          "text": "零额外依赖",
-          "tag": "h3"
-         }
+          "id": "hero-h",
+          "type": "core.heading",
+          "props": {
+            "text": "卡片，六种用法",
+            "tag": "h1"
+          }
         },
         {
-         "id": "f2t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "几何全部在构建期算好，产物不带第三方库。"
-         }
+          "id": "hero-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "同一份组件，覆盖商品陈列、文章列表、团队介绍、图片画廊、特性轮播与全屏叙事 —— 换一个参数就换一种形态。页面内容全部由编辑器组件生成。"
+          }
         }
-       ]
+      ]
+    },
+    {
+      "id": "shop",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "f3",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "f3h",
-         "type": "core.heading",
-         "props": {
-          "text": "键盘同样可用",
-          "tag": "h3"
-         }
+          "id": "shop-h",
+          "type": "core.heading",
+          "props": {
+            "text": "① 商品陈列",
+            "tag": "h2"
+          }
         },
         {
-         "id": "f3t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "方向键、Tab 聚焦、屏幕阅读器都走得通。"
-         }
+          "id": "shop-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "横排一行，卡片不带角度。四个商品来自内容集合，内容多一条就多一张卡。卡首的色块是容器组件用渐变加图案生成的 —— 纯 CSS，不依赖任何图片文件。"
+          }
+        },
+        {
+          "id": "shop-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "line",
+            "direction": "horizontal",
+            "spreadDistance": 118,
+            "collectionSource": "content:product",
+            "collectionLimit": 4,
+            "width": "258px",
+            "height": "368px",
+            "cardBackground": "#ffffff",
+            "cardRadius": "18px",
+            "cardPadding": "14px",
+            "cardJustify": "flex-start",
+            "cardGap": "7px",
+            "cardAlign": "stretch"
+          },
+          "children": [
+            {
+              "id": "gv1",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "visual": {
+                  "bgGradient": "linear-gradient(135deg, #1f2430 0%, #3b4457 100%)",
+                  "radius": "10px"
+                },
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "justify": "center",
+                    "align": "center"
+                  }
+                },
+                "advanced": {
+                  "minHeight": {
+                    "desktop": "152px"
+                  }
+                }
+              }
+            },
+            {
+              "id": "gn",
+              "type": "core.heading",
+              "props": {
+                "text": "",
+                "tag": "h3",
+                "binding": {
+                  "field": "item.name"
+                }
+              }
+            },
+            {
+              "id": "gp",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "",
+                "binding": {
+                  "field": "item.price"
+                }
+              }
+            },
+            {
+              "id": "gd",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "",
+                "binding": {
+                  "field": "item.description"
+                }
+              }
+            },
+            {
+              "id": "gb",
+              "type": "core.button",
+              "props": {
+                "text": "查看详情",
+                "action": "internal",
+                "value": "/products",
+                "size": "sm"
+              }
+            }
+          ]
         }
-       ]
+      ]
+    },
+    {
+      "id": "blog",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "f4",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "f4h",
-         "type": "core.heading",
-         "props": {
-          "text": "切换手感可调",
-          "tag": "h3"
-         }
+          "id": "blog-h",
+          "type": "core.heading",
+          "props": {
+            "text": "② 文章列表",
+            "tag": "h2"
+          }
         },
         {
-         "id": "f4t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "平滑 / 回弹 / 缓出 / 线性，四档曲线。"
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "story",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "story-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑥ 全屏叙事",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "story-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "每屏一件事，滚动翻页。上面五块是页面里的嵌入用法；这一块单独铺满大半屏，鼠标停在这一块里就能翻页，右下角有页码。"
-     }
-    },
-    {
-     "id": "story-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "slide",
-      "slideEffect": "zoom",
-      "slideHighlight": "glow",
-      "slideHeight": "78vh",
-      "cardBackground": "#ffffff",
-      "cardPadding": "7vw",
-      "cardAlign": "flex-start",
-      "cardJustify": "center"
-     },
-     "children": [
-      {
-       "id": "s1",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
-        {
-         "id": "s1h",
-         "type": "core.heading",
-         "props": {
-          "text": "第一屏 · 一次只讲一件事",
-          "tag": "h3"
-         }
+          "id": "blog-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "竖排一列，卡片自带封面、标题、摘要与「阅读全文」链接。这一块用的是内置字段映射 —— 只配字段名，不用摆卡内结构。"
+          }
         },
         {
-         "id": "s1t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "滑动切换时卡片带入场动画，当前屏会亮起来。"
-         }
+          "id": "blog-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "line",
+            "direction": "vertical",
+            "spreadDistance": 92,
+            "collectionSource": "content:article",
+            "collectionLimit": 3,
+            "cardImageField": "featuredImage",
+            "cardTitleField": "title",
+            "cardTextField": "excerpt",
+            "cardLinkField": "slug",
+            "cardLinkPrefix": "/article/",
+            "cardLinkText": "阅读全文",
+            "width": "620px",
+            "height": "152px",
+            "cardBackground": "#ffffff",
+            "cardRadius": "16px"
+          }
         }
-       ]
+      ]
+    },
+    {
+      "id": "team",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "s2",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "s2h",
-         "type": "core.heading",
-         "props": {
-          "text": "第二屏 · 滚动吸附对齐",
-          "tag": "h3"
-         }
+          "id": "team-h",
+          "type": "core.heading",
+          "props": {
+            "text": "③ 团队介绍",
+            "tag": "h2"
+          }
         },
         {
-         "id": "s2t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "一次手势只翻一屏，不会连跳几屏。"
-         }
+          "id": "team-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "鼠标移到卡片上，整组沿弧线散开：收起时是一摞，悬停时铺成一把扇子。适合名单类内容 —— 不占地方，又藏得住信息。"
+          }
+        },
+        {
+          "id": "team-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "fan",
+            "count": 7,
+            "spreadAngle": 6,
+            "spreadDistance": 150,
+            "hoverEffect": "glow",
+            "width": "212px",
+            "height": "264px",
+            "hueStep": 34
+          }
         }
-       ]
+      ]
+    },
+    {
+      "id": "gallery",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "s3",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "s3h",
-         "type": "core.heading",
-         "props": {
-          "text": "第三屏 · 能堆叠也能平铺",
-          "tag": "h3"
-         }
+          "id": "gallery-h",
+          "type": "core.heading",
+          "props": {
+            "text": "④ 图片画廊",
+            "tag": "h2"
+          }
         },
         {
-         "id": "s3t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "两种排布都支持，横向纵向都可选。"
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "book",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "book-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑨ 摊开的书（悬停翻开）",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "book-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "默认合着：六页竖起叠成书脊。鼠标移上去，它绕**书脊**向两侧摊开成翻开的两页 —— 旋转轴在书脊那一侧，所以是翻书而不是卡片自转。手机上没有悬停，会直接摊开显示。"
-     }
-    },
-    {
-     "id": "book-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "hover",
-      "shape": "book",
-      "count": 6,
-      "width": "210px",
-      "height": "300px",
-      "spreadDistance": 122,
-      "hueStep": 28
-     }
-    }
-   ]
-  },
-  {
-   "id": "book2",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "book2-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑩ 一页一页的书（点击翻页）",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "book2-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "一页压一页像一本合着的书。往上滑、滚轮、方向键、点 ‹ › 按钮都能翻；也可以直接点卡片 —— 点哪儿都往后翻一页，这就是看书的手感。翻到头会绕回第一页。"
-     }
-    },
-    {
-     "id": "book2-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "deck",
-      "deckClick": "next",
-      "deckArrows": true,
-      "deckDirection": "vertical",
-      "deckLoop": true,
-      "deckHighlight": "glow",
-      "deckTransition": "spring",
-      "deckDuration": 520,
-      "width": "620px",
-      "height": "300px",
-      "cardBackground": "#ffffff",
-      "cardRadius": "18px",
-      "deckScaleStep": 5
-     },
-     "children": [
-      {
-       "id": "p1",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
-        {
-         "id": "p1h",
-         "type": "core.heading",
-         "props": {
-          "text": "第一页 · 点一下就翻页",
-          "tag": "h3"
-         }
+          "id": "gallery-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "卡片落在圆周上、始终正立。按住往左或往右拖，整个环跟着转；也可以用 ← → 方向键。圆环可以绕无限圈。"
+          }
         },
         {
-         "id": "p1t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "不用去找按钮，点卡片任何位置都往后翻一页。"
-         }
+          "id": "gallery-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "drag",
+            "count": 8,
+            "width": "186px",
+            "height": "238px",
+            "hueStep": 45
+          }
         }
-       ]
+      ]
+    },
+    {
+      "id": "feature",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "p2",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "p2h",
-         "type": "core.heading",
-         "props": {
-          "text": "第二页 · 滑也能翻",
-          "tag": "h3"
-         }
+          "id": "feature-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑤ 特性轮播",
+            "tag": "h2"
+          }
         },
         {
-         "id": "p2t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "上下滑动、滚轮、方向键同样有效，手机上用指划。"
-         }
+          "id": "feature-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "上下滑动、滚轮、方向键或点侧卡都能切换；主卡呼吸发光。开启循环后滑到最后一张会绕回第一张。"
+          }
+        },
+        {
+          "id": "feature-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "deck",
+            "deckDirection": "vertical",
+            "deckLoop": true,
+            "deckHighlight": "glow",
+            "deckTransition": "spring",
+            "deckDuration": 520,
+            "width": "620px",
+            "height": "250px",
+            "cardBackground": "#ffffff",
+            "cardRadius": "18px",
+            "deckScaleStep": 6,
+            "deckArrows": true
+          },
+          "children": [
+            {
+              "id": "f1",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "f1h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "内容与结构分离",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "f1t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "卡片从内容集合自动出数，结构由你定义。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "f2",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "f2h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "零额外依赖",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "f2t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "几何全部在构建期算好，产物不带第三方库。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "f3",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "f3h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "键盘同样可用",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "f3t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "方向键、Tab 聚焦、屏幕阅读器都走得通。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "f4",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "f4h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "切换手感可调",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "f4t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "平滑 / 回弹 / 缓出 / 线性，四档曲线。"
+                  }
+                }
+              ]
+            }
+          ]
         }
-       ]
+      ]
+    },
+    {
+      "id": "story",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "p3",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "p3h",
-         "type": "core.heading",
-         "props": {
-          "text": "第三页 · 翻到头绕回",
-          "tag": "h3"
-         }
+          "id": "story-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑥ 全屏叙事",
+            "tag": "h2"
+          }
         },
         {
-         "id": "p3t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "开启循环后，最后一页再往下回到第一页。"
-         }
+          "id": "story-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "每屏一件事，滚动翻页。上面五块是页面里的嵌入用法；这一块单独铺满大半屏，鼠标停在这一块里就能翻页，右下角有页码。"
+          }
+        },
+        {
+          "id": "story-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "slide",
+            "slideEffect": "zoom",
+            "slideHighlight": "glow",
+            "slideHeight": "78vh",
+            "cardBackground": "#ffffff",
+            "cardPadding": "7vw",
+            "cardAlign": "flex-start",
+            "cardJustify": "center"
+          },
+          "children": [
+            {
+              "id": "s1",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "s1h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第一屏 · 一次只讲一件事",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "s1t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "滑动切换时卡片带入场动画，当前屏会亮起来。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "s2h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第二屏 · 滚动吸附对齐",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "s2t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "一次手势只翻一屏，不会连跳几屏。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "s3",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "s3h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第三屏 · 能堆叠也能平铺",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "s3t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "两种排布都支持，横向纵向都可选。"
+                  }
+                }
+              ]
+            }
+          ]
         }
-       ]
+      ]
+    },
+    {
+      "id": "book",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
       },
-      {
-       "id": "p4",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "8px"
-         }
-        }
-       },
-       "children": [
+      "children": [
         {
-         "id": "p4h",
-         "type": "core.heading",
-         "props": {
-          "text": "第四页 · 内容随你放",
-          "tag": "h3"
-         }
+          "id": "book-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑨ 摊开的书（悬停翻开）",
+            "tag": "h2"
+          }
         },
         {
-         "id": "p4t",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "每页都是普通卡片，里面能放文章、图片、按钮。"
-         }
+          "id": "book-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "默认合着：六页竖起叠成书脊。鼠标移上去，它绕**书脊**向两侧摊开成翻开的两页 —— 旋转轴在书脊那一侧，所以是翻书而不是卡片自转。手机上没有悬停，会直接摊开显示。"
+          }
+        },
+        {
+          "id": "book-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "hover",
+            "shape": "book",
+            "count": 6,
+            "width": "210px",
+            "height": "300px",
+            "spreadDistance": 122,
+            "hueStep": 28
+          }
         }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "orbit",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "orbit-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑦ 文章环绕",
-      "tag": "h2"
-     }
+      ]
     },
     {
-     "id": "orbit-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "卡片贴着圆柱面围成一圈，拖动（或方向键）就能转 360° —— 正对观察者的那张最清楚，两侧的退向远处。这一圈放的是文章：标题、摘要、封面都在卡上。"
-     }
+      "id": "book2",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "book2-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑩ 一页一页的书（点击翻页）",
+            "tag": "h2"
+          }
+        },
+        {
+          "id": "book2-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "一页压一页像一本合着的书。往上滑、滚轮、方向键、点 ‹ › 按钮都能翻；也可以直接点卡片 —— 点哪儿都往后翻一页，这就是看书的手感。翻到头会绕回第一页。"
+          }
+        },
+        {
+          "id": "book2-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "deck",
+            "deckClick": "next",
+            "deckArrows": true,
+            "deckDirection": "vertical",
+            "deckLoop": true,
+            "deckHighlight": "glow",
+            "deckTransition": "spring",
+            "deckDuration": 520,
+            "width": "620px",
+            "height": "300px",
+            "cardBackground": "#ffffff",
+            "cardRadius": "18px",
+            "deckScaleStep": 5
+          },
+          "children": [
+            {
+              "id": "p1",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "p1h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第一页 · 点一下就翻页",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "p1t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "不用去找按钮，点卡片任何位置都往后翻一页。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p2",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "p2h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第二页 · 滑也能翻",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "p2t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "上下滑动、滚轮、方向键同样有效，手机上用指划。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p3",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "p3h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第三页 · 翻到头绕回",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "p3t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "开启循环后，最后一页再往下回到第一页。"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "p4",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "8px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "p4h",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "第四页 · 内容随你放",
+                    "tag": "h3"
+                  }
+                },
+                {
+                  "id": "p4t",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "每页都是普通卡片，里面能放文章、图片、按钮。"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
-     "id": "orbit-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "drag",
-      "dragMode": "cylinder",
-      "dragRadius": 620,
-      "collectionSource": "content:article",
-      "collectionLimit": 6,
-      "cardImageField": "featuredImage",
-      "cardTitleField": "title",
-      "cardTextField": "excerpt",
-      "width": "300px",
-      "height": "360px",
-      "cardBackground": "#ffffff",
-      "cardRadius": "18px",
-      "cardPadding": "16px",
-      "cardJustify": "flex-start",
-      "cardGap": "8px"
-     }
-    }
-   ]
-  },
-  {
-   "id": "orbit2",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "14px"
-     }
+      "id": "orbit",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "orbit-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑦ 文章环绕",
+            "tag": "h2"
+          }
+        },
+        {
+          "id": "orbit-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "卡片贴着圆柱面围成一圈，拖动（或方向键）就能转 360° —— 正对观察者的那张最清楚，两侧的退向远处。这一圈放的是文章：标题、摘要、封面都在卡上。"
+          }
+        },
+        {
+          "id": "orbit-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "drag",
+            "dragMode": "cylinder",
+            "dragRadius": 620,
+            "collectionSource": "content:article",
+            "collectionLimit": 6,
+            "cardImageField": "featuredImage",
+            "cardTitleField": "title",
+            "cardTextField": "excerpt",
+            "width": "300px",
+            "height": "360px",
+            "cardBackground": "#ffffff",
+            "cardRadius": "18px",
+            "cardPadding": "16px",
+            "cardJustify": "flex-start",
+            "cardGap": "8px"
+          }
+        }
+      ]
     },
-    "box": {
-     "padding": {
-      "desktop": "64px 24px"
-     }
-    }
-   },
-   "children": [
     {
-     "id": "orbit2-h",
-     "type": "core.heading",
-     "props": {
-      "text": "⑧ 环绕画廊",
-      "tag": "h2"
-     }
+      "id": "orbit2",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "64px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "orbit2-h",
+          "type": "core.heading",
+          "props": {
+            "text": "⑧ 环绕画廊",
+            "tag": "h2"
+          }
+        },
+        {
+          "id": "orbit2-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "同样的一圈，换成数字卡并把色相按位置铺开：拖动时颜色跟着流动。这一块纯粹是为好看 —— 十个色相正好绕满一整圈。"
+          }
+        },
+        {
+          "id": "orbit2-c",
+          "type": "core.cardstack",
+          "props": {
+            "trigger": "drag",
+            "dragMode": "cylinder",
+            "dragRadius": 640,
+            "count": 10,
+            "hueStep": 36,
+            "width": "220px",
+            "height": "300px"
+          }
+        }
+      ]
     },
     {
-     "id": "orbit2-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "同样的一圈，换成数字卡并把色相按位置铺开：拖动时颜色跟着流动。这一块纯粹是为好看 —— 十个色相正好绕满一整圈。"
-     }
-    },
-    {
-     "id": "orbit2-c",
-     "type": "core.cardstack",
-     "props": {
-      "trigger": "drag",
-      "dragMode": "cylinder",
-      "dragRadius": 640,
-      "count": 10,
-      "hueStep": 36,
-      "width": "220px",
-      "height": "300px"
-     }
+      "id": "ver",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "6px"
+          }
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "40px",
+              "right": "24px",
+              "bottom": "64px",
+              "left": "24px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "ver-t",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "构建版本 v2026-09-10-c · 已适配移动端（宽度自适应收缩、触屏手势、无横向溢出）。若手机上左右能滑出空白，说明打开的是旧文件。"
+          }
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "ver",
-   "type": "core.container",
-   "props": {
-    "tag": "footer",
-    "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "6px"
-     }
-    },
-    "box": {
-     "padding": {
-      "desktop": "40px 24px 64px"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "ver-t",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "构建版本 v2026-09-10-c · 已适配移动端（宽度自适应收缩、触屏手势、无横向溢出）。若手机上左右能滑出空白，说明打开的是旧文件。"
-     }
-    }
-   ]
-  }
- ]
+  ]
 }

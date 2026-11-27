@@ -9,7 +9,7 @@ import (
 
 func TestSpacerCSSRules(t *testing.T) {
 	var b core.CSSBuckets
-	CompileCSS("t", &Props{Height: Height{Desktop: "80px", Tablet: "40px", Mobile: "20px"}}, &b)
+	testCompileGeometryCSS("t", &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "80px", Tablet: "40px", Mobile: "20px"}}}, &b)
 	out := b.String()
 	for _, want := range []string{"height: 80px", "height: 40px", "height: 20px"} {
 		if !strings.Contains(out, want) {
@@ -18,7 +18,7 @@ func TestSpacerCSSRules(t *testing.T) {
 	}
 
 	var b2 core.CSSBuckets
-	CompileCSS("t", &Props{Height: Height{Desktop: "10px"}}, &b2)
+	testCompileGeometryCSS("t", &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "10px"}}}, &b2)
 	out2 := b2.String()
 	if !strings.Contains(out2, "height: 10px") {
 		t.Errorf("桌面端高度缺失:\n%s", out2)
@@ -28,7 +28,7 @@ func TestSpacerCSSRules(t *testing.T) {
 	}
 
 	var b3 core.CSSBuckets
-	CompileCSS("t", &Props{}, &b3)
+	testCompileGeometryCSS("t", &Props{}, &b3)
 	if s := strings.TrimSpace(b3.String()); s != "" {
 		t.Errorf("全空高度不应产出任何规则，实际:\n%s", s)
 	}

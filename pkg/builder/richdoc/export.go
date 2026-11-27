@@ -201,7 +201,7 @@ func (exp *exporter) writeImage(sb *strings.Builder, n *core.Node) error {
 	if err != nil {
 		return err
 	}
-	src := strings.TrimSpace(props.Src)
+	src := strings.TrimSpace(props.Src.Base())
 	if src == "" {
 		exp.warn(imagepkg.Type, ActionDrop, "图片没有地址（src 为空），已跳过该图")
 		return nil

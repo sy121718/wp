@@ -35,9 +35,19 @@ test('configureHostMeta 用应用 bootstrap 覆盖 meta 与 schema 读取面', a
     const draft = { root, settings: { extension: 0 }, custom: { value: null } };
     m.configureHostMeta({ pageId: 'p1', version: 3 }, draft, { 'core.text': [{ key: 'mode', kind: 'select' }] });
     assert.equal(m.meta.pageId, 'p1');
-    assert.deepEqual(m.initialDoc, draft);
+    assert.deepEqual(m.initialDoc, { ...draft, editor: undefined });
+    assert.equal(JSON.stringify(m.initialDoc), JSON.stringify(draft), '未配置 editor 不增加持久化字段');
     assert.deepEqual(m.componentSchemas['core.text'].map(c => c.key), ['mode']);
 
     m.configureHostMeta(null, { root: null, settings: null, custom: true }, null);
-    assert.deepEqual(m.initialDoc, { root: [], settings: {}, custom: true });
+    assert.deepEqual(m.initialDoc, { root: [], settings: {}, custom: true, editor: undefined });
+});
+
+test('configureHostMeta 保留编辑器几何配置与扩展字段', async () => {
+    const m = await core();
+    const editor = { guides: [{ axis: 'x', position: 120 }], extension: { enabled: false } };
+    const draft = { root: [], settings: {}, editor, custom: 0 };
+    m.configureHostMeta(null, draft, null);
+    assert.deepEqual(m.initialDoc, draft);
+    assert.equal(m.initialDoc.editor, editor);
 });

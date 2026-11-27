@@ -1,3 +1,5 @@
+import { flushGeometryEdits } from '../geometry-inspector.js';
+import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 编辑器写操作：保存与发布只经宿主适配器；工具不认识具体应用的端点或回执形状。
 import { getHost } from '../core.js';
 import type { EditorInstance, EditorMethods } from '../instance.js';
@@ -50,10 +52,12 @@ export const apiMethods: EditorMethods<
         return getHost().save(this, savedDocument);
     },
     async saveDraft() {
+ if(!await flushGeometryEdits(this))return false;
+ cancelGeometry(this);
         if (this.busy) return false;
         var savedDocument = JSON.stringify(this.doc);
         this.busy = true;
-        this.notice = '';
+        if(!this.notice.startsWith('已自动调整继承值：')) this.notice = '';
         this.renderUI();
         try {
             var data = await this.persistDraft(savedDocument);
@@ -81,6 +85,8 @@ export const apiMethods: EditorMethods<
         this.renderUI();
     },
     async publishFlow() {
+ if(!await flushGeometryEdits(this))return false;
+ cancelGeometry(this);
         if (this.busy) return false;
         return getHost().publish(this);
     },

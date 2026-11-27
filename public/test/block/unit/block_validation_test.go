@@ -112,7 +112,7 @@ func TestBlockDocumentValidation(t *testing.T) {
 			{"UnknownComponentType", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.unknown","props":{}}]}`},
 			{"DuplicateNodeID", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}}}},{"id":"n1","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}}}}]}`},
 			{"InvalidTag", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.container","props":{"tag":"script"}}]}`},
-			{"CSSInjectionInProps", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.container","props":{"tag":"div","box":{"padding":"1px;background:url(javascript:alert(1))"}}}]}`},
+			{"CSSInjectionInProps", `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.container","props":{"tag":"div","advanced":{"padding":{"desktop":{"top":"1px;background:url(javascript:alert(1))","right":"1px;background:url(javascript:alert(1))","bottom":"1px;background:url(javascript:alert(1))","left":"1px;background:url(javascript:alert(1))"}}}}}]}`},
 			{"OversizedTitle", `{"settings":{"layout":{"mode":"full"},"seo":{"title":"` + strings.Repeat("a", 201) + `"}},"root":[]}`},
 		}
 		for _, tc := range invalid {

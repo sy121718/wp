@@ -118,6 +118,54 @@ func (m *Model) SearchArticles(ctx context.Context, entityType, keyword string, 
 	return list, err
 }
 
+// ArticleOptionRow 是文章选择器要的四列：标题直接取 title 生成列，
+// 与搜索条件同源，也就不必把整篇 data 拉回来只为读一个标题。
+type ArticleOptionRow struct {
+	ID        string    `gorm:"column:id"`
+	Slug      string    `gorm:"column:slug"`
+	Title     string    `gorm:"column:title"`
+	UpdatedAt time.Time `gorm:"column:update_time"`
+}
+
+// articleOptionDefaultLimit 是选择器默认一屏的条数。
+const articleOptionDefaultLimit = 20
+
+// ArticleOptions 供编辑器文章选择器按标题模糊匹配。
+//
+// 只匹配 title 生成列：idx_contents_title_trgm 的 gin_trgm 索引就建在它上面；
+// 不像公开搜索那样连带扫 data->>'excerpt' —— 选择器是按标题挑文章。
+func (m *Model) ArticleOptions(ctx context.Context, entityType, keyword string, limit int) (list []*ArticleOptionRow, err error) {
+	if limit <= 0 {
+		limit = articleOptionDefaultLimit
+	}
+	if limit > maxSearchLimit {
+		limit = maxSearchLimit
+	}
+	q := m.db.WithContext(ctx).Model(&Entity{}).
+		Select("id", "slug", "title", "update_time").
+		Where("entity_type = ?", entityType)
+	if keyword = strings.TrimSpace(keyword); keyword != "" {
+		q = q.Where("title ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(keyword)+"%")
+	}
+	err = q.Order("update_time DESC, id DESC").Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// ArticlesByIDs 按 id 批量回填选择器已有条目。
+// 顺序由调用方自己的列表决定（选择器的顺序就是展示顺序），这里按更新时间倒序返回。
+func (m *Model) ArticlesByIDs(ctx context.Context, entityType string, ids []string) (list []*ArticleOptionRow, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = m.db.WithContext(ctx).Model(&Entity{}).
+		Select("id", "slug", "title", "update_time").
+		Where("entity_type = ?", entityType).
+		Where("id IN ?", ids).
+		Order("update_time DESC, id DESC").
+		Find(&list).Error
+	return list, err
+}
+
 const collectionItemLimit = 100
 
 type CollectionItem struct {
@@ -167,8 +215,11 @@ func (m *Model) collectionQuery(ctx context.Context, entityType string, filter m
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-
-		q = q.Where("(data ->> ?::text) = ?::text", k, filter[k])
+		// 标量按等值、数组按包含：与 service 的内存过滤同一语义，
+		// 将来 data 里存多分类数组时不用再改取数语句。
+		q = q.Where(
+			"((data ->> ?::text) = ?::text OR (jsonb_typeof(data -> ?::text) = 'array' AND (data -> ?::text) @> jsonb_build_array(?::text)))",
+			k, filter[k], k, k, filter[k])
 	}
 	return q
 }

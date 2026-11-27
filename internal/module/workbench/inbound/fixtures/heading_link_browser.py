@@ -39,8 +39,14 @@ with sync_playwright() as pw:
             assert not panel.is_visible() and not page.evaluate('__wb.immersive')
 
     def select_node(node):
+        def sample(stage):
+            return page.evaluate("""([node,stage])=>{const f=document.querySelector('#wb-canvas'),d=f.contentDocument,e=d.querySelector('.sky-c-'+node),r=e?.getBoundingClientRect(),fr=f.getBoundingClientRect();const out=x=>x?{tag:x.tagName,id:x.id,cls:String(x.className),rect:x.getBoundingClientRect().toJSON()}:null;return {stage,node,selected:__wb.selectedId,frame:fr.toJSON(),nodeRect:r?.toJSON(),hit:r?out(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)):null,outer:r?out(document.elementFromPoint(fr.x+(r.x+r.width/2)*fr.width/f.clientWidth,fr.y+(r.y+r.height/2)*fr.height/f.clientHeight)):null,tools:[...document.querySelectorAll('[class*=quick],[class*=safe],[class*=toolbar]')].filter(x=>x.getBoundingClientRect().width).map(out),events:window.__headingEvents||[],innerEvents:d.__headingEvents||[]}}""", [node, stage])
+        print('选择诊断', sample('关闭前'), flush=True)
         close_mobile()
+        page.evaluate("""()=>{window.__headingEvents=[];const d=document.querySelector('#wb-canvas').contentDocument;d.__headingEvents=[];for(const doc of [document,d]){if(doc.__headingHook)continue;doc.__headingHook=true;for(const type of ['pointerdown','pointerup','click','touchstart'])doc.addEventListener(type,e=>{const t=e.target;(doc===document?window:doc).__headingEvents.push({type,x:e.clientX,y:e.clientY,tag:t.tagName,id:t.id,cls:String(t.className)})},true)}}""")
+        print('选择诊断', sample('点击前'), flush=True)
         click(canvas_node(node))
+        print('选择诊断', sample('点击后'), flush=True)
         page.wait_for_function('id => __wb.selectedId === id', arg=node)
         assert panel.is_visible()
 
@@ -86,23 +92,23 @@ with sync_playwright() as pw:
     assert pick.locator('option[value=private], option[value=locked]').count() == 0
     first_label, second_label = pick.locator('option:has-text("报名说明")').all_inner_texts()
     assert first_label != second_label and 'first' not in first_label and 'second' not in second_label
-    assert page.evaluate('__wb.findNode("second").props.advanced?.customId || ""') == ''
+    assert page.evaluate('__wb.findNode("second").props.anchorId || ""') == ''
     # 选已有作者 ID，不改写它；只撤销一次就回到原按钮动作。
     pick.select_option(label=first_label)
     wait_props('__wb.findNode("jump").props.value === "author-first"')
     click(page.locator('#wb-undo'))
     wait_props('__wb.findNode("jump").props.action === "internal"')
-    assert page.evaluate('__wb.findNode("first").props.advanced.customId') == 'author-first'
+    assert page.evaluate('__wb.findNode("first").props.anchorId') == 'author-first'
     # 新目标的自然候选与现有节点 ID、作者 ID 均撞名；必须避开二者。
     pick.select_option(label=second_label)
-    wait_props('__wb.findNode("second").props.advanced?.customId === __wb.findNode("jump").props.value')
+    wait_props('__wb.findNode("second").props.anchorId === __wb.findNode("jump").props.value')
     anchor = page.evaluate('__wb.findNode("jump").props.value')
     assert anchor not in ('/', 'heading-second', 'heading-second-2', 'author-first')
     click(page.locator('#wb-undo'))
-    wait_props('__wb.findNode("jump").props.value === "/" && !__wb.findNode("second").props.advanced?.customId')
+    wait_props('__wb.findNode("jump").props.value === "/" && !__wb.findNode("second").props.anchorId')
     click(page.locator('#wb-redo'))
     wait_props('__wb.findNode("jump").props.action === "anchor"')
-    assert page.evaluate('__wb.findNode("second").props.advanced.customId') == anchor
+    assert page.evaluate('__wb.findNode("second").props.anchorId') == anchor
     # 手输锚点保留为普通输入，改后下拉不得显示过期关联。
     raw = page.locator('#inspector-panel [data-wb-path=value]')
     raw.fill('author-first'); raw.press('Tab')
@@ -116,7 +122,7 @@ with sync_playwright() as pw:
     title_text = page.locator('#inspector-panel [data-wb-path=text]')
     title_text.fill('更新后的课程说明'); title_text.press('Tab')
     wait_props('__wb.findNode("second").props.text === "更新后的课程说明"')
-    assert page.evaluate('__wb.findNode("second").props.advanced.customId') == anchor
+    assert page.evaluate('__wb.findNode("second").props.anchorId') == anchor
     click(page.locator('#wb-save-draft'))
     wait_props('__wb.saveState === "saved" && !__wb.busy')
     page.reload(); page.wait_for_function('window.__wb && __wb.findNode("second").props.text === "更新后的课程说明"')
@@ -127,7 +133,9 @@ with sync_playwright() as pw:
         click(page.locator('#wb-preview-link'))
     preview = preview_event.value; preview.wait_for_load_state()
     assert preview.locator('meta[name=site-preview-mode]').count() == 1
-    preview.locator('.sky-c-jump').click(); assert preview.locator(':target').inner_text() == '更新后的课程说明'
+    assert preview.locator('.wb-bridge-insert').count() == 0
+    preview.locator('.sky-c-jump').click()
+    assert preview.locator(':target').inner_text() == '更新后的课程说明'
     preview.close(); assert writes == before
     click(page.locator('#wb-publish')); click(page.locator('.wb-confirm-ok'))
     page.wait_for_function('!__wb.busy && __wb.notice.includes("已发布")')

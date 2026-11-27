@@ -16,7 +16,7 @@ function loadCore() {
     return ctx;
 }
 
-function loadApi(core) {
+function loadApi(core, dependencies = {}) {
     const source = fs.readFileSync(__dirname + '/methods/api.js', 'utf8')
         .replace(/^import[\s\S]*?;\n/gm, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
@@ -24,6 +24,8 @@ function loadApi(core) {
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
     const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,
+        flushGeometryEdits: dependencies.flushGeometryEdits || (async () => true),
+        cancelGeometry: dependencies.cancelGeometry || (() => {}),
         fetch() { fetchCalls++; throw new Error('工具不得直接 fetch 应用端点'); } });
     vm.runInContext(source, ctx);
     return { api: ctx.apiMethods, fetchCalls: () => fetchCalls };
@@ -44,8 +46,10 @@ function editor(api, host) {
 
 test('保存成功后版本与状态更新，迟到的新输入不被标记为已保存', async () => {
     let resolve;
+    let started;
+    const savingStarted = new Promise(r => { started = r; });
     const host = {
-        save(wb, savedDocument) { return new Promise(r => { resolve = () => r({ draftVersion: 2 }); }); },
+        save(wb, savedDocument) { return new Promise(r => { resolve = () => r({ draftVersion: 2 }); started(); }); },
         afterSave() {}, onSaved() {}
     };
     const core = loadCore();
@@ -53,6 +57,7 @@ test('保存成功后版本与状态更新，迟到的新输入不被标记为�
     const { api } = loadApi(core);
     const { wb } = editor(api, host);
     const saving = wb.saveDraft();
+    await savingStarted;
     wb.doc.root[0].props.text = '保存期间的新文字';
     resolve();
     assert.equal(await saving, true);
@@ -91,4 +96,44 @@ test('保存与发布只经宿主操作，工具不自行拼端点', async () =>
     await wb.publishFlow();
     assert.equal(published, 1);
     assert.equal(fetchCalls(), 0);
+});
+
+test('保存等待真实几何日志验收，并保存等待期间的后续编辑', async () => {
+    const journal = await import('./geometry-journal.js');
+    const { flushGeometryEdits } = await import('./geometry-inspector.js');
+    let release;
+    const validation = new Promise(r => { release = r; });
+    const saved = [];
+    const core = loadCore();
+    core.configureHost({ save(wb, doc) { saved.push(doc); return Promise.resolve({ version: 2 }); }, afterSave() {}, onSaved() {} });
+    const { api } = loadApi(core, { flushGeometryEdits });
+    const { wb } = editor(api);
+    Object.assign(wb, { snapshot() { journal.observeGeometrySnapshot(this); this.undoStack.push(JSON.stringify(this.doc)); }, renderTree() {}, syncInspector() {} });
+    const hooks = { validate: () => validation, present() {}, cancel() {} };
+    const change = text => doc => { const next = structuredClone(doc); next.root[0].props.text = text; return next; };
+    journal.submitGeometry(wb, change('首个几何输入'), hooks);
+    const saving = wb.saveDraft();
+    await Promise.resolve();
+    assert.equal(saved.length, 0, '待验文档不得进入宿主持久化');
+    journal.submitGeometry(wb, change('等待期间的后续输入'), hooks);
+    release();
+    assert.equal(await saving, true);
+    assert.equal(saved.length, 1);
+    assert.equal(JSON.parse(saved[0]).root[0].props.text, '等待期间的后续输入');
+    assert.equal(wb.saveState, 'saved');
+});
+
+test('几何验收失败时保存与发布均不进入宿主，输入保持不变', async () => {
+    let hostCalls = 0;
+    const core = loadCore();
+    core.configureHost({ save() { hostCalls++; }, publish() { hostCalls++; } });
+    const { api } = loadApi(core, { flushGeometryEdits: async () => false });
+    const { wb } = editor(api);
+    const before = JSON.stringify(wb.doc);
+    assert.equal(await wb.saveDraft(), false);
+    assert.equal(await wb.publishFlow(), false);
+    assert.equal(hostCalls, 0);
+    assert.equal(JSON.stringify(wb.doc), before);
+    assert.equal(wb.busy, false);
+    assert.equal(wb.draftVersion, 1);
 });

@@ -16,7 +16,17 @@
   font: 13px/1.5 sans-serif;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
   container-name: sky-theme;
 }
 
@@ -35,22 +45,8 @@ body {
 .sky-c-s1 {
   margin-top: 10px;
   margin-bottom: 20px;
-}
-
-.sky-c-s1 {
-  height: 80px;
-}
-
-@media (max-width: 1024px) {
-.sky-c-s1 {
-  height: 40px;
-}
-}
-
-@media (max-width: 767px) {
-.sky-c-s1 {
-  height: 20px;
-}
+  height: 32px;
+  box-sizing: border-box;
 }
 }
 

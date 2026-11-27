@@ -9,13 +9,13 @@ import (
 
 func TestShapedividerCSSDefaults(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{}, &b)
+	testCompileGeometryCSS("t", &Props{}, &b)
 	out := b.String()
 	for _, want := range []string{
 		".sky-c-t {",
-		".sky-c-t svg {\n  height: 120px;",
-		".sky-c-t svg {\n  height: 90px;",
-		".sky-c-t svg {\n  height: 64px;",
+		"height: 120px;",
+		"height: 90px;",
+		"height: 64px;",
 		"line-height: 0",
 		"overflow: hidden",
 	} {
@@ -25,7 +25,7 @@ func TestShapedividerCSSDefaults(t *testing.T) {
 	}
 
 	var c core.CSSBuckets
-	compileCSS("t", &Props{Height: Height{Desktop: "200px", Tablet: "150px", Mobile: "100px"}}, &c)
+	testCompileGeometryCSS("t", &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "200px", Tablet: "150px", Mobile: "100px"}}}, &c)
 	out2 := c.String()
 	for _, want := range []string{"height: 200px", "height: 150px", "height: 100px"} {
 		if !strings.Contains(out2, want) {
@@ -49,7 +49,7 @@ func TestShapedividerCSSFlip(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var b core.CSSBuckets
-			compileCSS("t", &Props{FlipX: c.flipX, FlipY: c.flipY}, &b)
+			testCompileGeometryCSS("t", &Props{FlipX: c.flipX, FlipY: c.flipY}, &b)
 			out := b.String()
 			if c.want == "" {
 				if strings.Contains(out, "transform") {
@@ -66,14 +66,14 @@ func TestShapedividerCSSFlip(t *testing.T) {
 
 func TestShapedividerCSSDrift(t *testing.T) {
 	var off core.CSSBuckets
-	compileCSS("t", &Props{}, &off)
+	testCompileGeometryCSS("t", &Props{}, &off)
 	out := off.String()
 	if strings.Contains(out, "animation:") || strings.Contains(out, "@keyframes") {
 		t.Errorf("未开漂移却产出了动画或关键帧:\n%s", out)
 	}
 
 	var on core.CSSBuckets
-	compileCSS("t", &Props{Animate: AnimDrift}, &on)
+	testCompileGeometryCSS("t", &Props{Animate: AnimDrift}, &on)
 	out2 := on.String()
 	for _, want := range []string{
 		".sky-c-t .sd-l2 {\n  animation: sky-sd-drift 14s ease-in-out infinite alternate;",

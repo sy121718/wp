@@ -1,0 +1,1982 @@
+const assert = require("node:assert/strict");
+const puppeteer = require(
+  process.env.GOWP_PUPPETEER_MODULE ||
+    "/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core",
+);
+(async () => {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.GOWP_CHROME || "/usr/bin/google-chrome",
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu"],
+  });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 1100 });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("dialog", async (dialog) => {
+    console.log("GEOMETRY-DIALOG " + dialog.type() + ":" + dialog.message());
+    await dialog.accept();
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.status() + " " + r.url());
+  });
+  const origin = process.env.GOWP_EDITOR_BASE_URL;
+  try {
+    await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+    await page.waitForFunction(() => window.__wb?.doc.root.length === 2);
+    let frame;
+    async function ready() {
+      await page.waitForFunction(() => {
+        const d = document.querySelector("#wb-canvas")?.contentDocument;
+        return (
+          !!d?.querySelector("[data-wb-geometry]") &&
+          !!d?.querySelector('[data-sky-id="a"]')
+        );
+      });
+      frame = page.frames().find((f) => f.url().includes("/workbench/preview"));
+    }
+    async function select(id) {
+      await page.evaluate((id) => window.__wb.select(id), id);
+      await page.waitForFunction(
+        (id) => {
+          const overlay = document
+            .querySelector("#wb-canvas")
+            .contentDocument.querySelector("[data-wb-geometry]");
+          return (
+            overlay.style.display === "block" && overlay.dataset.node === id
+          );
+        },
+        {},
+        id,
+      );
+    }
+    async function point(selector) {
+      await frame.waitForFunction(() => {
+        const now = performance.now(),
+          value = scrollX + ":" + scrollY;
+        const old = window.__scrollSettled;
+        if (!old || old.value !== value) {
+          window.__scrollSettled = { value, time: now };
+          return false;
+        }
+        return now - old.time > 180;
+      });
+      const scope =
+        /wb-ruler|wb-guide|wb-geometry-move|wb-geometry-unit|wb-geometry-toolbar/.test(
+          selector,
+        )
+          ? page
+          : frame;
+      const el = await scope.$(selector);
+      assert.ok(el, selector);
+      const b = await el.boundingBox();
+      assert.ok(b, selector);
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }
+    async function rect(id) {
+      return frame.$eval('[data-sky-id="' + id + '"]', (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+    }
+    async function drag(selector, dx, dy, cancel = false) {
+      const p = await point(selector);
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+      await page.mouse.move(p.x + dx, p.y + dy, { steps: 8 });
+      if (cancel) await page.keyboard.press("Escape");
+      await page.mouse.up();
+    }
+    async function settle() {
+      await page.evaluate(async () => {
+        const { flushGeometryEdits } =
+          await import("/static/js/editor/geometry-inspector.js");
+        await Promise.race([
+          flushGeometryEdits(window.__wb),
+          new Promise((_, reject) =>
+            setTimeout(
+              () => reject(new Error("geometry flush timeout")),
+              20000,
+            ),
+          ),
+        ]);
+      });
+      try {
+        await page.waitForFunction(
+          () =>
+            !document.querySelector("#wb-canvas").dataset.canvasLoading &&
+            !window.__wb._canvasTimer &&
+            !window.__wb._geometryPendingPatch &&
+            !document.querySelector("#wb-canvas").dataset.geometryValidating,
+        );
+      } catch (e) {
+        throw Error(
+          JSON.stringify(
+            await page.evaluate(() => ({
+              timer: !!window.__wb._canvasTimer,
+              pending: window.__wb._geometryPendingPatch,
+              seq: window.__wb._patchSeq,
+              frame: { ...document.querySelector("#wb-canvas").dataset },
+              markerLength:
+                document.querySelector("#wb-canvas").contentWindow
+                  .__geometryDocument?.length,
+              notice: window.__wb.notice,
+              roots: Array.from(
+                document
+                  .querySelector("#wb-canvas")
+                  .contentDocument.querySelectorAll("[data-sky-id]"),
+              ).map((e) => ({
+                id: e.dataset.skyId,
+                rect: JSON.stringify(e.getBoundingClientRect()),
+              })),
+            })),
+          ),
+        );
+      }
+      await page.waitForFunction(() => {
+        const f = document.querySelector("#wb-canvas");
+        const rendered = JSON.parse(
+          f.dataset.geometryDocument ||
+            f.contentWindow.__geometryDocument ||
+            "{}",
+        );
+        return (
+          JSON.stringify([rendered.settings, rendered.root]) ===
+          JSON.stringify([window.__wb.doc.settings, window.__wb.doc.root])
+        );
+      });
+      await ready();
+    }
+    await ready();
+    async function structureCases() {
+      for (const kind of ["tabs", "accordion"]) {
+        await page.goto(origin + "/geometry?case=structure-" + kind, {
+          waitUntil: "networkidle0",
+        });
+        await ready();
+        const key = kind === "tabs" ? "tabs" : "items";
+        async function assertNavigation(count) {
+          const before = await page.evaluate(() => ({
+            doc: JSON.stringify(window.__wb.doc),
+            undo: window.__wb.undoStack.length,
+          }));
+          await select("structure");
+          const selector =
+            kind === "tabs"
+              ? ".sky-c-structure > .sky-tabs-nav label"
+              : ".sky-c-structure > .sky-accordion-item > summary";
+          assert.equal(
+            await frame.$$eval(selector, (els) => els.length),
+            count,
+          );
+          if (kind === "tabs") {
+            assert.equal(
+              await frame.$$eval(
+                ".sky-c-structure > .sky-tabs-nav > input:checked",
+                (els) => els.length,
+              ),
+              1,
+            );
+            for (let index = count - 1; index >= 0; index--) {
+              await frame.click(selector + ":nth-of-type(" + (index + 1) + ")");
+              assert.deepEqual(
+                await frame.$eval(
+                  ".sky-c-structure",
+                  (el, index) => ({
+                    checked: el.querySelectorAll(
+                      ":scope > .sky-tabs-nav > input",
+                    )[index].checked,
+                    visible:
+                      getComputedStyle(
+                        el.querySelectorAll(":scope > .sky-tab-panel")[index],
+                      ).display !== "none",
+                  }),
+                  index,
+                ),
+                { checked: true, visible: true },
+              );
+            }
+          } else {
+            for (let index = 0; index < count; index++) {
+              const item =
+                ".sky-c-structure > .sky-accordion-item:nth-of-type(" +
+                (index + 1) +
+                ")";
+              const before = await frame.$eval(item, (el) => el.open);
+              await frame.evaluate(() => { window.__navTrace=[];for(const name of ["pointerdown","pointerup","click","dblclick"]) document.addEventListener(name,e=>{ const entry={name,tag:e.target.tagName,detail:e.detail};window.__navTrace.push(entry);queueMicrotask(()=>{entry.prevented=e.defaultPrevented;}); },{once:true}); });
+              const hit = await frame.$eval(item + " > summary", el => { const r=el.getBoundingClientRect();return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,500)}; });
+              const p=await point(item + " > summary");
+              await page.mouse.click(p.x,p.y);
+              assert.equal(await frame.$eval(item, (el) => el.open), !before, JSON.stringify({index,before,hit,trace:await frame.evaluate(()=>window.__navTrace)}));
+              if (before) await frame.click(item + " > summary");
+              assert.equal(
+                await frame.$eval(
+                  item + " > .sky-accordion-body",
+                  (el) => el.getBoundingClientRect().height > 0,
+                ),
+                true,
+              );
+            }
+          }
+          await page.evaluate(
+            () =>
+              new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve)),
+              ),
+          );
+          assert.deepEqual(
+            await page.evaluate(() => ({
+              doc: JSON.stringify(window.__wb.doc),
+              undo: window.__wb.undoStack.length,
+            })),
+            before,
+            "原生导航点击不得产生几何操作",
+          );
+        }
+        const state = () =>
+          page.evaluate((key) => {
+            const w = window.__wb,
+              s = w.findNode("structure");
+            return {
+              doc: JSON.stringify(w.doc),
+              parent: w.findParent("a")?.id,
+              children: s.children.map((n) => n.id),
+              items: s.props[key],
+              undo: w.undoStack.length,
+            };
+          }, key);
+        async function mouseInto(id, target, root = false) {
+          await select(id);
+          const from = await point("[data-wb-geometry-move]");
+          const to = await frame.$eval(
+            '[data-sky-id="' + target + '"]',
+            (el, root) => {
+              const r = el.getBoundingClientRect();
+              const f = frameElement.getBoundingClientRect();
+              return {
+                x: f.x + r.x + (root ? 250 : 100),
+                y: f.y + r.y + (root ? 20 : 125),
+              };
+            },
+            root,
+          );
+          const start = await rect(id),
+            destination = await rect(target),
+            scale = await page.evaluate(() => {
+              const f = document.querySelector("#wb-canvas");
+              return f.getBoundingClientRect().width / f.clientWidth;
+            });
+          if (!root) {
+            to.x =
+              from.x +
+              (destination.x + (id === "a" ? 40 : 4) - start.x) * scale;
+            to.y =
+              from.y +
+              (destination.y + (id === "a" ? 70 : 60) - start.y) * scale;
+          }
+          const before = await page.evaluate(
+            () => window.__wb.undoStack.length,
+          );
+          const beforeDoc = await page.evaluate(() =>
+            JSON.stringify(window.__wb.doc),
+          );
+          await frame.evaluate(() => {
+            window.__structureIdentity = [
+              "structure",
+              "a",
+              "panel-one",
+              "panel-two",
+            ].map((id) => [id, document.querySelector(".sky-c-" + id)]);
+          });
+          await page.keyboard.down("Alt");
+          await page.mouse.move(from.x, from.y);
+          await page.mouse.down();
+          await page.mouse.move(to.x, to.y, { steps: 16 });
+          assert.equal(
+            await frame.$eval(
+              "[data-wb-geometry-drop]",
+              (el) => el.dataset.skyId,
+            ),
+            target,
+            JSON.stringify({
+              id,
+              target,
+              from,
+              to,
+              start,
+              destination,
+              hit: await page.evaluate(({ x, y }) => {
+                const f = document.querySelector("#wb-canvas"),
+                  r = f.getBoundingClientRect();
+                return {
+                  f: { x: r.x, y: r.y, width: r.width, height: r.height },
+                  hits: f.contentDocument
+                    .elementsFromPoint(x - r.x, y - r.y)
+                    .map(
+                      (e) =>
+                        e.tagName + ":" + e.className + ":" + e.dataset.skyId,
+                    )
+                    .slice(0, 8),
+                };
+              }, to),
+            }),
+          );
+          await page.mouse.up();
+          await page.keyboard.up("Alt");
+          await settle();
+          assert.equal(
+            await frame.evaluate(() =>
+              window.__structureIdentity.every(
+                ([id, el]) => document.querySelector(".sky-c-" + id) === el,
+              ),
+            ),
+            true,
+            "结构接管必须保留组件根 identity",
+          );
+          assert.equal(
+            await page.evaluate(() => window.__wb.undoStack.length),
+            before + 1,
+            JSON.stringify({
+              before,
+              after: await page.evaluate(() => ({
+                notice: window.__wb.notice,
+                node: window.__wb.findNode("a"),
+                device: window.__wb.device,
+                rejected:
+                  document.querySelector("#wb-canvas").dataset.geometryRejected,
+                source: window.__wb.findNode("panel-one"),
+                parent: window.__wb.findParent("panel-one")?.id,
+                stack: window.__wb.undoStack.map((x) => {
+                  let d = typeof x === "string" ? JSON.parse(x) : x;
+                  const find = (a, id) => {
+                    for (const n of a) {
+                      if (n.children?.some((c) => c.id === id)) return n.id;
+                      const r = find(n.children || [], id);
+                      if (r) return r;
+                    }
+                  };
+                  return {
+                    a: find(d.root, "a"),
+                    panel: find(d.root, "panel-one"),
+                  };
+                }),
+              })),
+            }),
+          );
+          assert.equal(
+            await page.evaluate((id) => window.__wb.findParent(id)?.id, id),
+            target,
+          );
+        }
+        const initial = await state();
+        console.log("STRUCTURE-STAGE " + kind + " enter");
+        await mouseInto("a", "panel-one");
+        let inside = await state();
+        assert.deepEqual(inside.children, initial.children);
+        assert.deepEqual(inside.items, initial.items);
+        const r = await rect("a"),
+          p = await rect("panel-one");
+        assert.ok(
+          r.x >= p.x - 1 &&
+            r.y >= p.y - 1 &&
+            r.x + r.width <= p.x + p.width + 1,
+          JSON.stringify({ kind, r, p }),
+        );
+        await page.evaluate(() => window.__wb.undo());
+        await settle();
+        assert.equal((await state()).doc, initial.doc);
+        await page.evaluate(() => window.__wb.redo());
+        await settle();
+        assert.equal((await state()).doc, inside.doc);
+        await mouseInto("a", "out");
+        const outside = await state();
+        assert.deepEqual(outside.items, initial.items);
+        await page.evaluate(() => window.__wb.undo());
+        await settle();
+        assert.equal((await state()).doc, inside.doc);
+        await page.evaluate(() => window.__wb.redo());
+        await settle();
+        assert.equal((await state()).doc, outside.doc);
+        // 移出整个面板，真实触发结构数组删除；拖回结构根触发数组插入。
+        console.log("STRUCTURE-STAGE " + kind + " panel-out");
+        await mouseInto("panel-one", "out");
+        const removed = await state();
+        assert.deepEqual(removed.children, ["panel-two"]);
+        assert.deepEqual(removed.items, [initial.items[1]]);
+        await assertNavigation(1);
+        await page.evaluate(() => window.__wb.undo());
+        await settle();
+        assert.equal((await state()).doc, outside.doc);
+        await assertNavigation(2);
+        await page.evaluate(() => window.__wb.redo());
+        await settle();
+        assert.equal((await state()).doc, removed.doc);
+        await assertNavigation(1);
+        console.log("STRUCTURE-STAGE " + kind + " panel-in");
+        await mouseInto("panel-one", "structure", true);
+        console.log("STRUCTURE-STAGE " + kind + " returned");
+        const returned = await state();
+        console.log(
+          "STRUCTURE-RETURNED-STATE " +
+            JSON.stringify({
+              kind,
+              children: returned.children,
+              items: returned.items,
+            }),
+        );
+        assert.deepEqual(returned.children, ["panel-two", "panel-one"]);
+        assert.equal(returned.items.length, 2);
+        await assertNavigation(2);
+        assert.deepEqual(returned.items[0], initial.items[1]);
+        await page.evaluate(() => window.__wb.undo());
+        await settle();
+        assert.equal((await state()).doc, removed.doc);
+        await assertNavigation(1);
+        console.log("STRUCTURE-STAGE " + kind + " undo-returned");
+        await page.evaluate(() => window.__wb.redo());
+        await settle();
+        assert.equal((await state()).doc, returned.doc);
+        await assertNavigation(2);
+        console.log("STRUCTURE-STAGE " + kind + " save");
+        await page.evaluate(() => {
+          window.__structureSaveDone = false;
+          window.__structureSaveError = "";
+          window.__wb.saveDraft().then(
+            (v) => {
+              window.__structureSaveDone = true;
+              window.__structureSaveResult = v;
+            },
+            (e) => {
+              window.__structureSaveDone = true;
+              window.__structureSaveError = e.message;
+            },
+          );
+        });
+        console.log("STRUCTURE-SAVE-STARTED " + kind);
+        await page.waitForFunction(() => window.__structureSaveDone, {
+          timeout: 15000,
+        });
+        assert.deepEqual(
+          await page.evaluate(() => ({
+            ok: window.__structureSaveResult,
+            error: window.__structureSaveError,
+          })),
+          { ok: true, error: "" },
+        );
+        console.log("STRUCTURE-SAVED " + kind);
+        const saved = await page.evaluate(() =>
+          JSON.parse(JSON.stringify(window.__wb.doc)),
+        );
+        console.log("STRUCTURE-REOPEN " + kind);
+        await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+        await ready();
+        console.log("STRUCTURE-REOPENED " + kind);
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const s = window.__wb.findNode("structure");
+            return { children: s.children.map((n) => n.id), props: s.props };
+          }),
+          {
+            children: returned.children,
+            props: saved.root[0].children.find((n) => n.id === "structure")
+              .props,
+          },
+        );
+        console.log("STRUCTURE-COMPARED " + kind);
+        const view = await frame.evaluate(() => ({
+            width: innerWidth,
+            height: innerHeight,
+          })),
+          live = await rect("a");
+        const published = await browser.newPage();
+        await published.setViewport(view);
+        await published.goto(origin + "/published", {
+          waitUntil: "networkidle0",
+        });
+        console.log("STRUCTURE-PUBLISHED " + kind);
+        const actual = await published.$eval(".sky-c-a", (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        });
+        console.log("STRUCTURE-RECT " + JSON.stringify({ kind, actual, live }));
+        for (const k of ["x", "y", "width", "height"])
+          assert.ok(
+            Math.abs(actual[k] - live[k]) < 1.1,
+            JSON.stringify({ kind, actual, live }),
+          );
+        assert.equal(
+          await published.$$eval(
+            "[data-wb-geometry], [data-wb-geometry-toolbar], [data-wb-ruler]",
+            (els) => els.length,
+          ),
+          0,
+        );
+        assert.equal(
+          await published.$$eval(
+            kind === "tabs" ? ".sky-tabs-nav label" : ".sky-accordion-head",
+            (els) => els.length,
+          ),
+          2,
+        );
+        console.log("STRUCTURE-SCREENSHOT " + kind);
+        await published.close();
+        await page.bringToFront();
+        await page.screenshot({
+          path:
+            "/home/sky/project/go/wp/tmp/wp-geometry-structure-" +
+            kind +
+            ".png",
+        });
+        console.log("STRUCTURE-MOUSE-OK " + kind);
+      }
+    }
+    if (process.env.GOWP_GEOMETRY_GAPS_ONLY) {
+      await require("./geometry_gaps.cjs")({page,browser,origin,ready,select,point,rect,drag,settle,getFrame:()=>frame,errors});
+      assert.deepEqual(errors, []);console.log("GEOMETRY-BROWSER-OK gaps-only");return;
+    }
+    if (process.env.GOWP_GEOMETRY_STRUCTURE_ONLY) {
+      await structureCases();
+      assert.deepEqual(errors, []);
+      console.log("GEOMETRY-BROWSER-OK structure-only");
+      return;
+    }
+    if (!process.env.GOWP_GEOMETRY_BATCH_ONLY) {
+      for (const axis of ["x", "y"])
+        assert.match(
+          await page.$eval(
+            '[data-wb-ruler="' + axis + '"]',
+            (el) => el.textContent,
+          ),
+          /[0-9]+/,
+        );
+      const rulerOrigin = await page.$eval(
+        '[data-wb-ruler="y"]',
+        (el) => el.dataset.origin,
+      );
+      await frame.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
+      await page.waitForFunction(
+        (origin) =>
+          document.querySelector('[data-wb-ruler="y"]').dataset.origin !==
+          origin,
+        {},
+        rulerOrigin,
+      );
+      await frame.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      assert.ok(Math.abs((await rect("p")).width - 400) < 1);
+      assert.ok(Math.abs((await rect("q")).width - 700) < 1);
+      await select("a");
+      const initial = await rect("a"),
+        before = await page.evaluate(() => JSON.stringify(window.__wb.doc));
+      await drag("[data-wb-geometry-move]", 24, 18, true);
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        before,
+      );
+      assert.deepEqual(await rect("a"), initial);
+      // 已发出的局部预览在手势取消后仍必须补绘最新模型。
+      await page.evaluate(() => {
+        const wb = window.__wb,
+          fetch = wb.fetchCanvasHTML;
+        wb.snapshot();
+        wb.findNode("a").props.text = "在途响应恢复";
+        let first = true;
+        wb.fetchCanvasHTML = function () {
+          const html = fetch.call(this);
+          if (!first) return html;
+          first = false;
+          return html.then(
+            (value) =>
+              new Promise((resolve) => {
+                window.__releaseGeometryPatch = () => resolve(value);
+              }),
+          );
+        };
+        wb.patchCanvas("a");
+        window.__restoreGeometryFetch = () => {
+          wb.fetchCanvasHTML = fetch;
+        };
+      });
+      await page.waitForFunction(
+        () =>
+          !!window.__releaseGeometryPatch &&
+          !!window.__wb._geometryPendingPatch,
+      );
+      const pendingPoint = await point("[data-wb-geometry-move]");
+      await page.mouse.move(pendingPoint.x, pendingPoint.y);
+      await page.mouse.down();
+      await page.keyboard.press("Escape");
+      assert.equal(
+        await frame.$eval('[data-sky-id="a"]', (el) => el.hasPointerCapture(1)),
+        false,
+      );
+      await page.mouse.up();
+      await page.evaluate(() => {
+        window.__restoreGeometryFetch();
+        window.__releaseGeometryPatch();
+      });
+      await settle();
+      assert.equal(
+        await frame.$eval('[data-sky-id="a"]', (el) => el.textContent),
+        "在途响应恢复",
+      );
+      await select("a");
+      let undo = await page.evaluate(() => window.__wb.undoStack.length);
+      await drag("[data-wb-geometry-move]", 31, 23);
+      await settle();
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        undo + 1,
+      );
+      let moved = await rect("a");
+      assert.ok(
+        Math.abs(moved.x - initial.x - 31) < 2,
+        JSON.stringify({ initial, moved }),
+      );
+      assert.ok(Math.abs(moved.y - initial.y - 23) < 2);
+      await select("a");
+      const bodyBefore = await rect("a");
+      await drag('[data-sky-id="a"]', 13, 9);
+      await settle();
+      const bodyAfter = await rect("a");
+      assert.ok(
+        Math.abs(bodyAfter.x - bodyBefore.x - 13) < 2,
+        JSON.stringify({ bodyBefore, bodyAfter }),
+      );
+      assert.ok(Math.abs(bodyAfter.y - bodyBefore.y - 9) < 2);
+      const childrenBefore = await page.evaluate(() =>
+        JSON.stringify(window.__wb.doc.root[0].children),
+      );
+      await select("p");
+      await drag("[data-wb-geometry-move]", 17, 13);
+      await settle();
+      assert.equal(
+        await page.evaluate(() =>
+          JSON.stringify(window.__wb.doc.root[0].children),
+        ),
+        childrenBefore,
+      );
+      await select("a");
+      const b = await rect("a");
+      undo = await page.evaluate(() => window.__wb.undoStack.length);
+      await drag('[data-wb-geometry-handle="se"]', 40, 20);
+      await settle();
+      const enlarged = await rect("a");
+      assert.ok(enlarged.width > b.width + 30, JSON.stringify({ b, enlarged }));
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        undo + 1,
+      );
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.ok(Math.abs((await rect("a")).width - b.width) < 2);
+      await page.evaluate(() => window.__wb.redo());
+      await settle();
+      await select("a");
+      // 标尺拖出参考线：真实鼠标，元数据进入一次撤销快照。
+      const ruler = await point('[data-wb-ruler="x"]');
+      await page.mouse.move(ruler.x, ruler.y);
+      await page.mouse.down();
+      await page.mouse.move(ruler.x, ruler.y + 160, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
+        1,
+      );
+      const guideBefore = await page.evaluate(
+        () => window.__wb.doc.editor.guides.desktop[0].position,
+      );
+      await drag("[data-wb-guide]", 0, 25);
+      assert.ok(
+        Math.abs(
+          (await page.evaluate(
+            () => window.__wb.doc.editor.guides.desktop[0].position,
+          )) -
+            guideBefore -
+            25,
+        ) < 2,
+        JSON.stringify({
+          guideBefore,
+          after: await page.evaluate(
+            () => window.__wb.doc.editor.guides.desktop[0].position,
+          ),
+        }),
+      );
+      const deleteGuide = await point("[data-wb-guide]");
+      await page.mouse.click(deleteGuide.x, deleteGuide.y, { clickCount: 1 });
+      await page.mouse.click(deleteGuide.x, deleteGuide.y, { clickCount: 2 });
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
+        0,
+      );
+      const rulerAgain = await point('[data-wb-ruler="x"]');
+      await page.mouse.move(rulerAgain.x, rulerAgain.y);
+      await page.mouse.down();
+      await page.mouse.move(rulerAgain.x, rulerAgain.y + 180, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
+        1,
+      );
+      const snapBefore = await rect("a"),
+        guidePosition = await page.evaluate(
+          () => window.__wb.doc.editor.guides.desktop[0].position,
+        );
+      await drag(
+        "[data-wb-geometry-move]",
+        0,
+        guidePosition - snapBefore.y + 2,
+      );
+      await settle();
+      assert.ok(
+        Math.abs((await rect("a")).y - guidePosition) < 1.5,
+        "用户参考线实际吸附",
+      );
+      await select("a");
+      const ratioBefore = await rect("a");
+      await page.click('button[aria-label="锁定本次缩放比例；Shift 临时锁定"]');
+      await drag('[data-wb-geometry-handle="se"]', 24, 9);
+      await settle();
+      const ratioAfter = await rect("a");
+      assert.ok(
+        Math.abs(
+          ratioAfter.width / ratioAfter.height -
+            ratioBefore.width / ratioBefore.height,
+        ) < 0.04,
+        JSON.stringify({ ratioBefore, ratioAfter }),
+      );
+      // 设备切换只写当前端，随后恢复继承。
+      const desktop = await page.evaluate(() =>
+        JSON.stringify(window.__wb.findNode("a").props.advanced),
+      );
+      console.log("MOBILE-SWITCH");
+      await page.evaluate(() => window.__wb.setDevice("mobile"));
+      await frame.waitForFunction(() => innerWidth === 375);
+      await frame.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      await settle();
+      await select("a");
+      const mobileBefore = await rect("a");
+      await drag('[data-wb-geometry-handle="w"]', -15, 0);
+      await settle();
+      assert.ok(
+        await page.evaluate(
+          () => !!window.__wb.findNode("a").props.advanced.width.mobile,
+        ),
+        JSON.stringify({
+          mobileBefore,
+          after: await rect("a"),
+          debug: await page.$eval("#wb-canvas", (f) => ({
+            finish: f.dataset.geometryFinish,
+            pending: window.__wb._geometryPendingPatch,
+          })),
+          state: await page.evaluate(() => ({
+            notice: window.__wb.notice,
+            adv: window.__wb.findNode("a").props.advanced,
+          })),
+        }),
+      );
+      assert.equal(
+        await page.evaluate(() =>
+          JSON.stringify(
+            Object.fromEntries(
+              Object.entries(window.__wb.findNode("a").props.advanced).map(
+                ([k, v]) => [k, v.desktop],
+              ),
+            ),
+          ),
+        ),
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(JSON.parse(desktop)).map(([k, v]) => [k, v.desktop]),
+          ),
+        ),
+      );
+      await page.click('button[aria-label="清除当前端几何覆盖"]');
+      await settle();
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.mobile,
+        ),
+        undefined,
+      );
+      await page.evaluate(() => window.__wb.setDevice("desktop"));
+      await settle();
+      await select("a");
+      // 跨父级重算百分比并保持屏幕尺寸。
+      const crossBefore = await rect("a"),
+        target = await point('[data-sky-id="q"]');
+      target.y -= (await rect("q")).height / 2 - 15;
+      target.x -= (await rect("q")).width / 2 - 360;
+      const move = await point("[data-wb-geometry-move]");
+      await frame.evaluate(() => {
+        window.__crossTrace = [];
+        for (const type of ["pointerdown", "pointerup"])
+          document.addEventListener(
+            type,
+            (e) =>
+              window.__crossTrace.push({
+                type,
+                target: e.target.outerHTML.slice(0, 250),
+              }),
+            { capture: true, once: true },
+          );
+      });
+      await page.mouse.move(move.x, move.y);
+      await page.mouse.down();
+      await page.mouse.move(target.x, target.y, { steps: 12 });
+      const crossPreview = await frame.evaluate(() => ({
+        readout: document.querySelector("[data-wb-geometry-readout]")
+          ?.textContent,
+        rect: document
+          .querySelector(".sky-c-a")
+          .getBoundingClientRect()
+          .toJSON(),
+        scroll: [scrollX, scrollY],
+        canvas: [innerWidth, innerHeight],
+        drop: Array.from(
+          document.querySelectorAll("[data-wb-geometry-drop]"),
+        ).map((e) => e.dataset.skyId),
+      }));
+      await page.mouse.up();
+      await settle();
+      assert.equal(
+        await page.evaluate(() => window.__wb.findParent("a").id),
+        "q",
+        JSON.stringify({
+          crossPreview,
+          move,
+          target,
+          crossBefore,
+          state: await page.evaluate(() => ({
+            notice: window.__wb.notice,
+            rejection:
+              document.querySelector("#wb-canvas").dataset.geometryRejected,
+            advanced: window.__wb.findNode("a").props.advanced,
+          })),
+          trace: await frame.evaluate(() => window.__crossTrace),
+        }),
+      );
+      const crossAfter = await rect("a");
+      assert.ok(
+        Math.abs(crossBefore.width - crossAfter.width) < 2,
+        JSON.stringify({ crossBefore, crossAfter }),
+      );
+      // 保存走 ParsePage/Validate/Marshal；新宿主从保存文档重编译。
+      const saved = await page.evaluate(() => JSON.stringify(window.__wb.doc));
+      assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+      await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+      await ready();
+      const reopenedDoc = await page.evaluate(() => ({
+        doc: window.__wb.doc,
+        bootstrap: document.querySelector("#wb-bootstrap").textContent,
+      }));
+      assert.deepEqual(
+        reopenedDoc.doc.editor,
+        JSON.parse(saved).editor,
+        JSON.stringify(reopenedDoc),
+      );
+      assert.deepEqual(
+        reopenedDoc.doc.root.map((n) => ({
+          id: n.id,
+          props: n.props,
+          children: n.children?.map((c) => ({ id: c.id, props: c.props })),
+        })),
+        JSON.parse(saved).root.map((n) => ({
+          id: n.id,
+          props: n.props,
+          children: n.children?.map((c) => ({ id: c.id, props: c.props })),
+        })),
+      );
+      const reopened = await rect("a");
+      assert.ok(Math.abs(reopened.width - crossAfter.width) < 2);
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
+        1,
+      );
+      await select("a");
+      await page.screenshot({
+        path: "/tmp/wp-geometry-editor.png",
+        fullPage: true,
+      });
+      const previewDocumentRect = await frame.$eval(
+        '[data-sky-id="a"]',
+        (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x + scrollX, y: r.y + scrollY, scrollY };
+        },
+      );
+      const previewLayout = await frame.evaluate(() =>
+        [
+          document.documentElement,
+          document.body,
+          document.querySelector("main"),
+          document.querySelector(".sky-c-q"),
+        ]
+          .filter(Boolean)
+          .map((el) => {
+            const r = el.getBoundingClientRect(),
+              c = getComputedStyle(el);
+            return {
+              tag: el.tagName,
+              cls: el.className,
+              y: r.y,
+              h: r.height,
+              margin: c.margin,
+              padding: c.padding,
+              position: c.position,
+              top: c.top,
+            };
+          }),
+      );
+      const publishWidth = await frame.evaluate(() => window.innerWidth);
+      await page.setViewport({ width: publishWidth, height: 1100 });
+      const published = await page.goto(origin + "/published", {
+        waitUntil: "networkidle0",
+      });
+      assert.equal(published.status(), 200, await published.text());
+      assert.equal(await page.$("[data-wb-geometry]"), null);
+      assert.equal(await page.$("[data-wb-guide]"), null);
+      const publishedRect = await page.$eval(".sky-c-a", (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+      assert.ok(
+        Math.abs(publishedRect.width - reopened.width) < 2,
+        JSON.stringify({ publishedRect, reopened }),
+      );
+      assert.ok(Math.abs(publishedRect.height - reopened.height) < 2);
+      assert.ok(Math.abs(publishedRect.x - reopened.x) < 2);
+      const publishedDocumentRect = await page.evaluate(
+        (r) => ({ x: r.x + scrollX, y: r.y + scrollY, scrollY }),
+        publishedRect,
+      );
+      assert.ok(
+        Math.abs(publishedDocumentRect.y - previewDocumentRect.y) < 2,
+        JSON.stringify({
+          publishedDocumentRect,
+          previewDocumentRect,
+          publishedRect,
+          reopened,
+          previewLayout,
+          publishedLayout: await page.evaluate(() =>
+            [
+              document.documentElement,
+              document.body,
+              document.querySelector("main"),
+              document.querySelector(".sky-c-q"),
+            ]
+              .filter(Boolean)
+              .map((el) => {
+                const r = el.getBoundingClientRect(),
+                  c = getComputedStyle(el);
+                return {
+                  tag: el.tagName,
+                  cls: el.className,
+                  y: r.y,
+                  h: r.height,
+                  margin: c.margin,
+                  padding: c.padding,
+                  position: c.position,
+                  top: c.top,
+                };
+              }),
+          ),
+        }),
+      );
+      await page.screenshot({
+        path: "/tmp/wp-geometry-published.png",
+        fullPage: true,
+      });
+      // 独立编译场景验证真实包含块与父级自动高度。
+      for (const kind of [
+        "fixed",
+        "transformed",
+        "autoheight",
+        "root",
+        "media",
+      ]) {
+        await page.setViewport({ width: 1440, height: 1100 });
+        await page.goto(origin + "/geometry?case=" + kind, {
+          waitUntil: "networkidle0",
+        });
+        await ready();
+        await select("a");
+        assert.ok(
+          Math.abs((await rect("q")).height - 80) < 1,
+          "作者80px空容器预览高度",
+        );
+        const beforeCase = await rect("a"),
+          parentBefore = kind === "root" ? null : await rect("p");
+        const parentProps = await page.evaluate(() =>
+          JSON.stringify(window.__wb.findNode("p")?.props),
+        );
+        await page.keyboard.down("Alt");
+        await drag("[data-wb-geometry-move]", 19, 11);
+        await page.keyboard.up("Alt");
+        await settle();
+        const afterMove = await rect("a");
+        assert.ok(
+          Math.abs(afterMove.x - beforeCase.x - 19) < 2,
+          JSON.stringify({ kind, beforeCase, afterMove }),
+        );
+        assert.ok(
+          Math.abs(afterMove.y - beforeCase.y - 11) < 2,
+          JSON.stringify({ kind, beforeCase, afterMove }),
+        );
+        await select("a");
+        await drag('[data-wb-geometry-handle="se"]', 20, 13);
+        await settle();
+        const resized = await rect("a");
+        assert.ok(resized.width > afterMove.width + 15, kind);
+        if (kind === "fixed" || kind === "transformed") {
+          assert.equal(
+            await frame.$eval(
+              '[data-sky-id="a"]',
+              (el) => getComputedStyle(el).position,
+            ),
+            "fixed",
+          );
+          assert.equal(
+            await page.evaluate(() =>
+              JSON.stringify(window.__wb.findNode("p").props),
+            ),
+            parentProps,
+          );
+        }
+        if (kind === "autoheight")
+          assert.ok((await rect("p")).height >= parentBefore.height - 1);
+        if (kind === "media") {
+          for (const id of ["a", "caption", "video"]) {
+            const sizes = await frame.$eval(
+              '[data-sky-id="' + id + '"]',
+              (el) => {
+                const r = el.getBoundingClientRect(),
+                  m = el.querySelector("img,video"),
+                  mr = m.getBoundingClientRect();
+                return {
+                  root: { w: r.width, h: r.height, x: r.x, y: r.y },
+                  media: { w: mr.width, h: mr.height, x: mr.x, y: mr.y },
+                  caption:
+                    el.querySelector("figcaption")?.getBoundingClientRect()
+                      .height || 0,
+                };
+              },
+            );
+            assert.ok(
+              Math.abs(sizes.media.w - sizes.root.w) < 2,
+              JSON.stringify({ id, sizes }),
+            );
+            assert.ok(
+              Math.abs(sizes.media.h + sizes.caption - sizes.root.h) < 2,
+              JSON.stringify({ id, sizes }),
+            );
+          }
+        }
+        assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+        await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+        await ready();
+        const reopenedCase = await rect("a");
+        for (const key of ["x", "y", "width", "height"])
+          assert.ok(
+            Math.abs(reopenedCase[key] - resized[key]) < 2,
+            JSON.stringify({ kind, key, resized, reopenedCase }),
+          );
+        if (kind === "media") {
+          const emptyPreview = await rect("q");
+          const response = await page.goto(origin + "/published", {
+            waitUntil: "networkidle0",
+          });
+          assert.equal(response.status(), 200, await response.text());
+          const emptyPublished = await page.$eval(
+            ".sky-c-q",
+            (el) => el.getBoundingClientRect().height,
+          );
+          assert.ok(
+            Math.abs(emptyPublished - emptyPreview.height) < 1,
+            JSON.stringify({ emptyPreview, emptyPublished }),
+          );
+        }
+      }
+    }
+    // 第二批：新体验必须以真实鼠标和可见面板验证。
+    if (!process.env.GOWP_GEOMETRY_FIT_ONLY) {
+      await page.goto(origin + "/geometry?case=batch", {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("a");
+      assert.equal(
+        await frame.$$eval("[data-wb-geometry]", (v) => v.length),
+        1,
+      );
+      assert.equal(
+        await page.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
+        1,
+      );
+      assert.equal(
+        await frame.$$eval(
+          ".wb-sel-ring,.wb-quickbar,.wb-quick-bar",
+          (v) => v.length,
+        ),
+        0,
+      );
+      // 第三批：父文档唯一宿主、真实动作与零断点影响。
+      const chromeMetrics = () =>
+        page.evaluate(() => {
+          const f = document.querySelector("#wb-canvas"),
+            d = f.contentDocument,
+            w = f.contentWindow,
+            r = d.querySelector('[data-sky-id="a"]').getBoundingClientRect();
+          return {
+            clientWidth: f.clientWidth,
+            clientHeight: f.clientHeight,
+            innerWidth: w.innerWidth,
+            innerHeight: w.innerHeight,
+            padding: w.getComputedStyle(d.body).padding,
+            rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+          };
+        });
+      for (const device of ["desktop", "tablet", "mobile"]) {
+        await page.evaluate((d) => window.__wb.setDevice(d), device);
+        await select("a");
+        const before = await chromeMetrics();
+        const html = await page.evaluate(() => window.__wb.fetchCanvasHTML());
+        await page.evaluate(async () => {
+          const m = await import("/static/js/editor/geometry-canvas.js");
+          m.installGeometry(window.__wb, document.querySelector("#wb-canvas"));
+        });
+        assert.deepEqual(await chromeMetrics(), before);
+        assert.equal(
+          await page.evaluate(() => window.__wb.fetchCanvasHTML()),
+          html,
+        );
+        if (device !== "desktop") {
+          assert.equal(before.clientWidth, device === "tablet" ? 768 : 375);
+          assert.equal(before.innerWidth, before.clientWidth);
+        }
+        assert.equal(before.padding, "0px");
+        assert.equal(
+          await page.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
+          1,
+        );
+        assert.equal(await page.$$eval("[data-wb-ruler]", (v) => v.length), 2);
+        assert.equal(
+          await frame.$$eval("[data-wb-ruler],.wb-quick-bar", (v) => v.length),
+          0,
+        );
+        if (device === "mobile")
+          await page.screenshot({ path: "/tmp/wp-geometry-chrome-mobile.png" });
+      }
+      await page.evaluate(() => window.__wb.setDevice("desktop"));
+      await select("a");
+      await page.click('button[aria-label="编辑组件内容"]');
+      assert.ok(await frame.$('[contenteditable="plaintext-only"]'));
+      await page.keyboard.press("Escape");
+      await page.click('button[aria-label="编辑组件样式"]');
+      assert.equal(await page.evaluate(() => window.__wb.tab), "style");
+      const oldIds = await page.evaluate(() =>
+        window.__wb.doc.root[0].children.map((n) => n.id),
+      );
+      await page.click('button[aria-label="创建副本"]');
+      await settle();
+      const duplicate = await page.evaluate(() => window.__wb.selectedId);
+      assert.ok(!oldIds.includes(duplicate));
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.root[0].children.length),
+        oldIds.length + 1,
+      );
+      await select(duplicate);
+      await page.click('button[aria-label="删除组件"]');
+      await settle();
+      assert.equal(
+        await page.evaluate((id) => window.__wb.findNode(id), duplicate),
+        null,
+      );
+      await page.goto(origin + "/geometry?case=batch", {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("a");
+      await page.evaluate(() => window.__wb.setPreviewMode(true));
+      assert.equal(
+        await page.$eval(
+          "[data-wb-geometry-toolbar]",
+          (el) => getComputedStyle(el).display,
+        ),
+        "none",
+      );
+      assert.equal(
+        await page.$$eval("[data-wb-ruler]", (v) => v.every((el) => el.hidden)),
+        true,
+      );
+      await page.evaluate(() => window.__wb.setPreviewMode(false));
+      await select("a");
+      await page.screenshot({ path: "/tmp/wp-geometry-chrome-desktop.png" });
+      // 滚动后的父标尺仍存页面坐标；拖回外带删除。
+      await frame.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
+      const rp = await point('[data-wb-ruler="x"]'),
+        fb = await (await page.$("#wb-canvas")).boundingBox();
+      await page.mouse.move(rp.x, rp.y);
+      await page.mouse.down();
+      await page.mouse.move(rp.x, fb.y + 100, { steps: 5 });
+      await page.mouse.up();
+      const gv = await page.evaluate(
+          () => window.__wb.doc.editor.guides.desktop[0].position,
+        ),
+        scroll = await frame.evaluate(() => scrollY);
+      assert.ok(
+        Math.abs(gv - (100 + scroll)) < 1,
+        JSON.stringify({ gv, scroll }),
+      );
+      const gp = await point("[data-wb-guide]");
+      await page.mouse.move(gp.x, gp.y);
+      await page.mouse.down();
+      await page.mouse.move(gp.x, rp.y, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(
+        await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
+        0,
+      );
+      await frame.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await page.screenshot({ path: "/tmp/wp-geometry-chrome-desktop.png" });
+      for (const kind of ["chrome-small", "chrome-half", "chrome-tiny"]) {
+        await page.goto(origin + "/geometry?case=" + kind, {
+          waitUntil: "networkidle0",
+        });
+        await ready();
+        await select("a");
+        const before = await rect("a");
+        assert.ok(
+          Math.abs(
+            before.width -
+              (kind === "chrome-half" ? 10 : kind === "chrome-tiny" ? 6 : 20),
+          ) < 1,
+          JSON.stringify({
+            kind,
+            before,
+            doc: await page.evaluate(() => window.__wb.doc),
+            html: await frame.$eval('[data-sky-id="a"]', (el) => el.outerHTML),
+          }),
+        );
+        for (const h of ["nw", "ne", "sw", "se"]) {
+          const hp = await point('[data-wb-geometry-handle="' + h + '"]');
+          assert.equal(
+            await frame.evaluate(
+              ({ x, y }) =>
+                document.elementFromPoint(x, y)?.dataset.wbGeometryHandle,
+              {
+                x: hp.x - (await (await page.$("#wb-canvas")).boundingBox()).x,
+                y: hp.y - (await (await page.$("#wb-canvas")).boundingBox()).y,
+              },
+            ),
+            h,
+          );
+        }
+        await page.keyboard.down("Alt");
+        await drag(
+          '[data-wb-geometry-handle="' +
+            (kind === "chrome-tiny" ? "se" : "e") +
+            '"]',
+          20,
+          0,
+        );
+        await page.keyboard.up("Alt");
+        await settle();
+        const width = await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.desktop,
+        );
+        assert.ok(
+          Math.abs(
+            parseFloat(width) -
+              (kind === "chrome-half" ? 60 : kind === "chrome-tiny" ? 26 : 40),
+          ) < 1,
+          JSON.stringify({ kind, width, before, after: await rect("a") }),
+        );
+      }
+      await page.goto(origin + "/geometry?case=chrome-full", {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("p");
+      const safeBar = await page.$eval("[data-wb-geometry-toolbar]", (el) => ({
+        placement: el.dataset.placement,
+        node: el.dataset.node,
+      }));
+      assert.deepEqual(safeBar, { placement: "safe", node: "p" });
+      const safeState = await page.evaluate(() => {
+        const f = document.querySelector("#wb-canvas"),
+          b = document
+            .querySelector("[data-wb-geometry-toolbar]")
+            .getBoundingClientRect();
+        return {
+          margin: f.parentElement.style.marginTop,
+          bar: { x: b.x, y: b.y, width: b.width, height: b.height },
+        };
+      });
+      await page.evaluate(async () => {
+        for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
+      });
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const f = document.querySelector("#wb-canvas"),
+            b = document
+              .querySelector("[data-wb-geometry-toolbar]")
+              .getBoundingClientRect();
+          return {
+            margin: f.parentElement.style.marginTop,
+            bar: { x: b.x, y: b.y, width: b.width, height: b.height },
+          };
+        }),
+        safeState,
+      );
+      assert.equal(
+        await page.evaluate(() => {
+          const f = document.querySelector("#wb-canvas"),
+            r = f.getBoundingClientRect();
+          return document.elementFromPoint(r.x + 0.5, r.y + 0.5) === f;
+        }),
+        true,
+      );
+      await page.screenshot({ path: "/tmp/wp-geometry-chrome-safe.png" });
+      await page.goto(origin + "/geometry?case=batch", {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("a");
+      console.log("CHROME-ACTIONS-SIZES-OK");
+      // 偏心抓取：down/noop 不浮动，首像素不向中心跳。
+      for (const fraction of [0.1, 0.9])
+        for (const alt of [false, true]) {
+          const before = await rect("a"),
+            el = await frame.$('[data-sky-id="a"]'),
+            b = await el.boundingBox(),
+            p = { x: b.x + b.width * fraction, y: b.y + b.height * 0.7 };
+          if (alt) await page.keyboard.down("Alt");
+          await page.mouse.move(p.x, p.y);
+          await page.mouse.down();
+          assert.deepEqual(await rect("a"), before);
+          await page.mouse.move(p.x + 1, p.y);
+          const first = await rect("a");
+          assert.ok(
+            Math.abs(first.x - before.x - 1) < 1.1,
+            JSON.stringify({ fraction, alt, before, first }),
+          );
+          await page.keyboard.press("Escape");
+          await page.mouse.up();
+          if (alt) await page.keyboard.up("Alt");
+          assert.deepEqual(await rect("a"), before);
+        }
+      // 轮播已增强；几何接管不得替换任一未改组件。
+      await frame.evaluate(() => {
+        window.__carousel = document.querySelector("[data-imgcarousel]");
+        window.__a = document.querySelector('[data-sky-id="a"]');
+        window.__carousel.querySelector("[data-next]").click();
+      });
+      assert.equal(
+        await frame.$eval(
+          "[data-imgcarousel] .sky-ifc-dot.is-active",
+          (el) => el.dataset.goto,
+        ),
+        "1",
+      );
+      await page.evaluate(() => {
+        const wb = window.__wb,
+          original = wb.fetchCanvasHTML;
+        window.__geometryReleases = [];
+        window.__geometryOpen = false;
+        wb.fetchCanvasHTML = function () {
+          return original
+            .call(this)
+            .then((html) =>
+              window.__geometryOpen
+                ? html
+                : new Promise((resolve) =>
+                    window.__geometryReleases.push(() => resolve(html)),
+                  ),
+            );
+        };
+        window.__restoreBatch = () => (wb.fetchCanvasHTML = original);
+      });
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move]", 23, 12);
+      await page.keyboard.up("Alt");
+      const held = await rect("a"),
+        doc1 = await page.evaluate(() => JSON.stringify(window.__wb.doc));
+      try {
+        await page.waitForFunction(() => window.__geometryReleases.length >= 1);
+      } catch (e) {
+        throw Error(
+          JSON.stringify(
+            await page.evaluate(() => ({
+              notice: window.__wb.notice,
+              doc: window.__wb.doc,
+              debug: document.querySelector("#wb-canvas").dataset,
+              held: document
+                .querySelector("#wb-canvas")
+                .contentDocument.querySelector("[data-sky-id=a]").outerHTML,
+            })),
+          ),
+        );
+      }
+      await frame.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 550)),
+      );
+      assert.deepEqual(await rect("a"), held);
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move]", 10, 7, true);
+      await page.keyboard.up("Alt");
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        doc1,
+      );
+      assert.deepEqual(await rect("a"), held);
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move]", 11, 8);
+      await page.keyboard.up("Alt");
+      const held2 = await rect("a");
+      await page.waitForFunction(() => window.__geometryReleases.length >= 2);
+      await page.evaluate(() => {
+        window.__saveBatch = window.__wb.saveDraft();
+      });
+      await page.evaluate(() => {
+        window.__geometryOpen = true;
+        window.__restoreBatch();
+        window.__geometryReleases.reverse().forEach((release) => release());
+      });
+      assert.equal(await page.evaluate(() => window.__saveBatch), true);
+      await settle();
+      assert.deepEqual(await rect("a"), held2);
+      assert.equal(
+        await frame.evaluate(
+          () =>
+            window.__carousel ===
+              document.querySelector("[data-imgcarousel]") &&
+            window.__a === document.querySelector('[data-sky-id="a"]'),
+        ),
+        true,
+      );
+      assert.equal(
+        await frame.$eval(
+          "[data-imgcarousel] .sky-ifc-dot.is-active",
+          (el) => el.dataset.goto,
+        ),
+        "1",
+      );
+      await frame.evaluate(() =>
+        window.__carousel.querySelector("[data-next]").click(),
+      );
+      assert.equal(
+        await frame.$eval(
+          "[data-imgcarousel] .sky-ifc-dot.is-active",
+          (el) => el.dataset.goto,
+        ),
+        "2",
+      );
+      console.log("BATCH-CONTINUITY-OK");
+      // 真实面板连续宽高输入，并立即保存，保存必须等待验证队列。
+      await select("a");
+      await page.evaluate(() => {
+        window.__wb.tab = "layout";
+        window.__wb.syncInspector();
+      });
+      try {
+        await page.waitForFunction(() =>
+          Array.from(
+            document.querySelectorAll("#inspector-panel input.wb-size-value"),
+          ).some((e) => e.getAttribute("aria-label")?.startsWith("宽度")),
+        );
+      } catch (error) {
+        throw Error(
+          JSON.stringify(
+            await page.evaluate(() => ({
+              tab: window.__wb.tab,
+              selected: window.__wb.selectedId,
+              slots: Array.from(
+                document.querySelectorAll("#inspector-panel [data-wb-slot]"),
+              ).map((e) => ({
+                key: e.getAttribute("data-wb-slot"),
+                html: e.innerHTML.slice(0, 180),
+              })),
+              labels: Array.from(
+                document.querySelectorAll(
+                  "#inspector-panel input.wb-size-value",
+                ),
+              ).map((e) => e.getAttribute("aria-label")),
+              notice: window.__wb.notice,
+            })),
+          ),
+        );
+      }
+      await page.evaluate(() => {
+        const wb = window.__wb,
+          original = wb.fetchCanvasHTML;
+        window.__panelRelease = null;
+        let gated = false;
+        wb.fetchCanvasHTML = function () {
+          return original
+            .call(this)
+            .then((html) =>
+              !gated
+                ? ((gated = true),
+                  new Promise(
+                    (resolve) => (window.__panelRelease = () => resolve(html)),
+                  ))
+                : html,
+            );
+        };
+        window.__restorePanel = () => (wb.fetchCanvasHTML = original);
+        const inputs = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        );
+        for (const [label, value] of [
+          ["宽度", "220px"],
+          ["高度", "90px"],
+        ]) {
+          const e = inputs.find((e) =>
+            e.getAttribute("aria-label")?.startsWith(label),
+          );
+          e.value = value;
+          e.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        window.__savePanel = wb.saveDraft();
+      });
+      await page.waitForFunction(() => !!window.__panelRelease);
+      await page.evaluate(() => {
+        window.__restorePanel();
+        window.__panelRelease();
+      });
+      assert.equal(await page.evaluate(() => window.__savePanel), true);
+      await settle();
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.desktop,
+        ),
+        "220px",
+      );
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.height.desktop,
+        ),
+        "90px",
+      );
+      await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+      await ready();
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.desktop,
+        ),
+        "220px",
+      );
+      console.log("BATCH-PANEL-OK");
+      await select("a");
+      const legalDoc = await page.evaluate(() =>
+        JSON.stringify(window.__wb.doc),
+      );
+      await page.evaluate(() => {
+        window.__wb.tab = "layout";
+        window.__wb.syncInspector();
+      });
+      await page.waitForFunction(() =>
+        Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).some((e) => e.getAttribute("aria-label")?.startsWith("宽度")),
+      );
+      await page.evaluate(() => {
+        const input = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
+        input.value = "5000px";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await page.evaluate(() => window.__wb.saveDraft());
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        legalDoc,
+      );
+      await select("a");
+      const cancelRect = await rect("a"),
+        cancelHistory = await page.evaluate(() => window.__wb.undoStack.length);
+      for (const [dx, dy] of [
+        [-3000, 0],
+        [3000, 0],
+        [0, -3000],
+        [0, 3000],
+      ]) {
+        await page.keyboard.down("Alt");
+        const p = await point("[data-wb-geometry-move]");
+        const bound = await frame.evaluate(() => ({
+          width: document.documentElement.clientWidth,
+          height: Math.max(
+            innerHeight,
+            document.querySelector('[data-sky-id="p"]').getBoundingClientRect()
+              .bottom +
+              document
+                .querySelector('[data-sky-id="q"]')
+                .getBoundingClientRect().height,
+          ),
+        }));
+        await page.mouse.move(p.x, p.y);
+        await page.mouse.down();
+        await page.mouse.move(p.x + dx, p.y + dy, { steps: 8 });
+        const live = await rect("a");
+        assert.ok(
+          live.x >= -1 &&
+            live.y >= -1 &&
+            live.x + live.width <= bound.width + 1 &&
+            live.y + live.height <= bound.height + 1,
+          JSON.stringify({ live, bound, dx, dy }),
+        );
+        await page.keyboard.press("Escape");
+        await page.mouse.up();
+        await page.keyboard.up("Alt");
+        assert.deepEqual(await rect("a"), cancelRect);
+        assert.equal(
+          await page.evaluate(() => window.__wb.undoStack.length),
+          cancelHistory,
+        );
+        assert.equal(
+          await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+          legalDoc,
+          JSON.stringify({
+            dx,
+            dy,
+            node: await page.evaluate(() => window.__wb.findNode("a")),
+            old: JSON.parse(legalDoc).root[0].children[0],
+          }),
+        );
+      }
+
+      console.log("BATCH-CANCEL-OK");
+      // 桌面合法而窄端继承越界时，自动写入普通端级覆盖；一次撤销恢复。
+      await page.evaluate(() => {
+        const input = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
+        input.value = "400px";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+      await settle();
+      const normalized = await page.evaluate(() => ({
+        a: window.__wb.findNode("a").props.advanced,
+        notice: window.__wb.notice,
+      }));
+      assert.equal(normalized.a.width.desktop, "400px");
+      assert.ok(
+        parseFloat(normalized.a.width.mobile) < 375,
+        JSON.stringify(normalized),
+      );
+      assert.match(normalized.notice, /手机端.*width.*400px.*px/);
+      console.log("NORMALIZED-THREE-ENDS", JSON.stringify(normalized));
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        legalDoc,
+      );
+      await page.evaluate(() => window.__wb.setDevice("mobile"));
+      await select("a");
+      await page.evaluate(() => {
+        window.__wb.tab = "layout";
+        window.__wb.syncInspector();
+      });
+      await page.waitForFunction(() =>
+        Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).some((e) => e.getAttribute("aria-label")?.startsWith("宽度")),
+      );
+      await page.evaluate(() => {
+        const e = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
+        e.value = "200px";
+        e.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+      await settle();
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.mobile,
+        ),
+        "200px",
+      );
+      console.log("MOBILE-OVERRIDE-OK");
+      await page.evaluate(() => {
+        const e = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
+        e.value = "";
+        e.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+      await settle();
+      assert.ok(Math.abs((await rect("a")).width - 220) < 1);
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("a").props.advanced.width.mobile,
+        ),
+        undefined,
+      );
+      console.log("BATCH-BOUNDARY-MOBILE-OK");
+      await page.evaluate(() => window.__wb.setDevice("desktop"));
+      await select("a");
+      const originDoc = await page.evaluate(() =>
+        JSON.stringify(window.__wb.doc),
+      );
+      const history = await page.evaluate(() => window.__wb.undoStack.length);
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move]", 260, 0);
+      await page.keyboard.up("Alt");
+      await settle();
+      const first = await page.evaluate(() =>
+        structuredClone(window.__wb.findNode("a").props.advanced),
+      );
+      assert.ok(first.offsetX.mobile, JSON.stringify(first));
+      assert.ok(
+        parseFloat(first.offsetX.desktop) > parseFloat(first.offsetX.mobile),
+      );
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        history + 1,
+      );
+      await page.evaluate(() => window.__wb.setDevice("mobile"));
+      await select("a");
+      const beforeSecond = await rect("a");
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move]", -15, 0);
+      await page.keyboard.up("Alt");
+      await settle();
+      const second = await rect("a");
+      assert.ok(
+        Math.abs(second.x - (beforeSecond.x - 15)) <= 1,
+        JSON.stringify({ beforeSecond, second }),
+      );
+      const final = await page.evaluate(() =>
+        structuredClone(window.__wb.findNode("a").props.advanced),
+      );
+      assert.equal(final.offsetX.desktop, first.offsetX.desktop);
+      assert.notEqual(final.offsetX.mobile, first.offsetX.mobile);
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        history + 2,
+      );
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.deepEqual(
+        await page.evaluate(() => window.__wb.findNode("a").props.advanced),
+        first,
+      );
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        originDoc,
+      );
+      console.log(
+        "NORMALIZED-CONTINUOUS-HISTORY",
+        JSON.stringify({ first, final, beforeSecond, second }),
+      );
+      await page.goto(origin + "/geometry?case=explicit", {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("a");
+      await page.evaluate(() => {
+        window.__wb.tab = "layout";
+        window.__wb.syncInspector();
+      });
+      await page.waitForFunction(() =>
+        Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).some((e) => e.getAttribute("aria-label")?.startsWith("宽度")),
+      );
+      const explicitDoc = await page.evaluate(() =>
+        JSON.stringify(window.__wb.doc),
+      );
+      const explicitHistory = await page.evaluate(
+        () => window.__wb.undoStack.length,
+      );
+      await page.evaluate(() => {
+        const input = Array.from(
+          document.querySelectorAll("#inspector-panel input.wb-size-value"),
+        ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
+        input.value = "400px";
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        explicitDoc,
+      );
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        explicitHistory,
+      );
+      assert.match(
+        await page.evaluate(() => window.__wb.notice),
+        /手机端.*offsetX/,
+      );
+      console.log(
+        "EXPLICIT-MOBILE-PRESERVED",
+        await page.evaluate(() => window.__wb.notice),
+      );
+    }
+    // 带背景容器按实际内容收紧，不按装饰背景盒计算。
+    for (const kind of ["fit", "fit-half", "fit-double"]) {
+      await page.goto(origin + "/geometry?case=" + kind, {
+        waitUntil: "networkidle0",
+      });
+      await ready();
+      await select("p");
+      const originalFit = await page.evaluate(() =>
+          JSON.stringify(window.__wb.doc),
+        ),
+        originalHistory = await page.evaluate(
+          () => window.__wb.undoStack.length,
+        );
+      await frame.evaluate(() =>
+        document.querySelector('[data-sky-id="p"]').dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            clientX: 200,
+            clientY: 120,
+          }),
+        ),
+      );
+      await frame.waitForFunction(() =>
+        Array.from(document.querySelectorAll("button")).some((e) =>
+          e.textContent.includes("适应内容大小"),
+        ),
+      );
+      await frame.evaluate(() =>
+        Array.from(document.querySelectorAll("button"))
+          .find((e) => e.textContent.includes("适应内容大小"))
+          .click(),
+      );
+      await settle();
+      const width = await page.evaluate(
+        () => window.__wb.findNode("p").props.advanced.width.desktop,
+      );
+      assert.ok(
+        Math.abs(parseFloat(width) - 144) < 2,
+        JSON.stringify({
+          kind,
+          width,
+          notice: await page.evaluate(() => window.__wb.notice),
+        }),
+      );
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        originalHistory + 1,
+      );
+      const fitDoc = await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        history = await page.evaluate(() => window.__wb.undoStack.length);
+      await frame.evaluate(() =>
+        document.querySelector('[data-sky-id="p"]').dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            clientX: 200,
+            clientY: 120,
+          }),
+        ),
+      );
+      await frame.waitForFunction(() =>
+        Array.from(document.querySelectorAll("button")).some((e) =>
+          e.textContent.includes("适应内容大小"),
+        ),
+      );
+      await frame.evaluate(() =>
+        Array.from(document.querySelectorAll("button"))
+          .find((e) => e.textContent.includes("适应内容大小"))
+          .click(),
+      );
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        fitDoc,
+      );
+      assert.equal(
+        await page.evaluate(() => window.__wb.undoStack.length),
+        history,
+      );
+      assert.equal(
+        await page.evaluate(() => window.__wb.findNode("a").props.text),
+        "短",
+      );
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("p").props.advanced.padding.desktop.left,
+        ),
+        "20px",
+      );
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("p").props.advanced.border.width,
+        ),
+        "2px",
+      );
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        originalFit,
+      );
+      await page.evaluate(() => window.__wb.redo());
+      await settle();
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
+        fitDoc,
+      );
+      assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
+      await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
+      await ready();
+      assert.equal(
+        await page.evaluate(
+          () => window.__wb.findNode("p").props.advanced.width.desktop,
+        ),
+        width,
+      );
+      const reopened = await rect("p"),
+        view = await frame.evaluate(() => ({
+          width: innerWidth,
+          height: innerHeight,
+        }));
+      const published = await browser.newPage();
+      await published.setViewport(view);
+      await published.goto(origin + "/published", {
+        waitUntil: "networkidle0",
+      });
+      const output = await published.$eval(".sky-c-p", (e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      });
+      for (const key of ["x", "y", "width", "height"])
+        assert.ok(
+          Math.abs(output[key] - reopened[key]) < 1.1,
+          JSON.stringify({ kind, output, reopened }),
+        );
+      await published.close();
+      console.log("BATCH-FIT-OK " + kind);
+    }
+
+    await structureCases();
+    assert.deepEqual(errors, []);
+    console.log(
+      "GEOMETRY-BROWSER-OK ruler-ticks-scroll empty-height80 move body resize ratio cancel inflight-cancel nested cross-parent mobile inherit guide-create-move-delete-snap save reopen artifact-publish-rect fixed transformed autoheight root media one-undo",
+    );
+  } catch (e) {
+    console.error("GEOMETRY-IMMEDIATE-ERROR", e.stack);
+    throw e;
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e.stack);
+  process.exitCode = 1;
+});

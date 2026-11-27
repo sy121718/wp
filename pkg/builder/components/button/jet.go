@@ -23,6 +23,10 @@ type View struct {
 	IconPrefix string
 	IconSuffix string
 
+	// IconMedia 表示图标来自媒体库图片（渲染 <img> 而非内联 SVG）。
+	// 由 source 归一化而来：模板不直接读原始 source，避免「空值该算哪种」的分支散落两处。
+	IconMedia bool
+
 	Loading string
 
 	IsEager bool
@@ -54,7 +58,7 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-modal-open")
 	}
 	if p.Icon != nil {
-
+		v.IconMedia = p.Icon.iconSource() == "media"
 		switch p.Icon.Position {
 		case "suffix", "bottom":
 			v.IconSuffix = fragment
@@ -75,19 +79,28 @@ func (v *View) ApplyImageLoading(d core.ImageDefaults) bool {
 	return attrs.Skeleton
 }
 
+// buildIconFragment 产出图标内联内容：内置图标取图标库的 SVG 内部路径，媒体图片取转义后的地址。
+// 两种来源都没有配置时返回空串 —— 按钮退化为纯文字（或纯图标按钮不留空壳）。
 func buildIconFragment(p *Props) (string, error) {
 	if p.Icon == nil {
 		return "", nil
 	}
-	if p.Icon.Source == "builtin" {
+	switch p.Icon.iconSource() {
+	case "builtin":
+		if p.Icon.Name == "" {
+			return "", nil
+		}
 		inner, ok := core.IconInner(p.Icon.Name)
 		if !ok {
 			return "", fmt.Errorf("无效的内置图标: %q", p.Icon.Name)
 		}
 		return inner, nil
+	default:
+		if p.Icon.URL == "" {
+			return "", nil
+		}
+		return html.EscapeString(p.Icon.URL), nil
 	}
-
-	return html.EscapeString(p.Icon.URL), nil
 }
 
 func buildAttrs(p *Props, content core.ContentResolver, siteLink func(string) string) (tag, attrs string, err error) {
@@ -153,13 +166,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	var extraClasses []string
-	if adv := core.AdvancedOf(&p); adv != nil {
-		core.CompileAdvanced(node.ID, adv, ctx.CSS)
-	}
-	classes := []string{core.NodeClass(node.ID)}
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	classes = append(classes, extraClasses...)
-
-	CompileCSS(node.ID, &p, ctx.CSS)
 
 	view, err := BuildView(&p, ctx.Content, ctx.ResolveSiteLink)
 	if err != nil {

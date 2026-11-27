@@ -43,7 +43,7 @@ function workbench(extraMethods) {
     _patchSeq: 0,
     _treeRequest: 0,
     _inspectorReq: 0,
-    _inspectorNode: "",
+    _inspectorNode: null,
     _previewStates: [],
     _pluginPaletteRegistered: false,
     blocks() {

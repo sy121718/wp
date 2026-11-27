@@ -76,11 +76,34 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 func matchFilter(data map[string]any, filter map[string]string) bool {
 	for k, want := range filter {
 		v, ok := data[k]
-		if !ok || scalarString(v) != want {
+		if !ok || !filterValueMatches(v, want) {
 			return false
 		}
 	}
 	return true
+}
+
+// filterValueMatches 标量按等值匹配，数组值按「包含」判断 —— 与 model 层的
+// jsonb 谓词（等值 OR 数组包含）保持同一语义，将来加多分类不必再改这里。
+func filterValueMatches(v any, want string) bool {
+	switch x := v.(type) {
+	case []any:
+		for _, item := range x {
+			if scalarString(item) == want {
+				return true
+			}
+		}
+		return false
+	case []string:
+		for _, item := range x {
+			if item == want {
+				return true
+			}
+		}
+		return false
+	default:
+		return scalarString(v) == want
+	}
 }
 
 func (s *Service) CollectionSchemas(_ context.Context) ([]core.CollectionSchema, error) {
@@ -94,7 +117,9 @@ func (s *Service) CollectionSchemas(_ context.Context) ([]core.CollectionSchema,
 			Label:    fallback,
 			LabelKey: key,
 
-			Fields: contentcontract.CollectionFieldWhitelist(t),
+			Fields:  contentcontract.CollectionFieldWhitelist(t),
+			Filters: contentcontract.CollectionFilters(t),
+			OrderBy: contentcontract.CollectionOrderBy(t),
 		})
 	}
 	return out, nil

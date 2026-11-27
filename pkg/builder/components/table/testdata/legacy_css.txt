@@ -1,0 +1,119 @@
+===== empty =====
+.sky-c-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sky-c-t caption {
+  caption-side: top;
+  text-align: left;
+  padding: var(--sky-space-4, 8px) 0;
+  font-weight: 600;
+}
+
+.sky-c-t th, .sky-c-t td {
+  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
+  text-align: left;
+}
+
+.sky-c-t thead th {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border-bottom: 2px solid var(--sky-c-border-strong, #d1d5db);
+}
+===== striped =====
+.sky-c-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sky-c-t caption {
+  caption-side: top;
+  text-align: left;
+  padding: var(--sky-space-4, 8px) 0;
+  font-weight: 600;
+}
+
+.sky-c-t th, .sky-c-t td {
+  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
+  text-align: left;
+}
+
+.sky-c-t thead th {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border-bottom: 2px solid var(--sky-c-border-strong, #d1d5db);
+}
+
+.sky-c-t tbody tr:nth-child(even) {
+  background: rgba(0,0,0,0.04);
+}
+===== bordered =====
+.sky-c-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sky-c-t caption {
+  caption-side: top;
+  text-align: left;
+  padding: var(--sky-space-4, 8px) 0;
+  font-weight: 600;
+}
+
+.sky-c-t th, .sky-c-t td {
+  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
+  text-align: left;
+}
+
+.sky-c-t thead th {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border-bottom: 2px solid var(--sky-c-border-strong, #d1d5db);
+}
+
+.sky-c-t th, .sky-c-t td {
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+}
+===== all-on =====
+.sky-c-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sky-c-t caption {
+  caption-side: top;
+  text-align: left;
+  padding: var(--sky-space-4, 8px) 0;
+  font-weight: 600;
+}
+
+.sky-c-t th, .sky-c-t td {
+  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
+  text-align: left;
+}
+
+.sky-c-t thead th {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border-bottom: 2px solid var(--sky-c-border-strong, #d1d5db);
+}
+
+.sky-c-t tbody tr:nth-child(even) {
+  background: rgba(0,0,0,0.04);
+}
+
+.sky-c-t tbody tr {
+  transition: background 0.15s ease;
+}
+
+.sky-c-t th, .sky-c-t td {
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+}
+
+@media (hover: hover) {
+  .sky-c-t tbody tr:hover {
+  background: rgba(0,0,0,0.05);
+
+}
+}

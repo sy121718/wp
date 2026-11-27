@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { effective } from "../../geometry.js";
 import { get, commit, segmentFriendly } from "./base.js";
 import { normalizeAssetURL } from "../../core.js";
 function currentDevice(ctx) {
@@ -81,7 +82,7 @@ function deviceSwitcher(ctx, opts) {
     reset.type = "button";
     reset.className = "wb-device-reset";
     reset.textContent = "继承";
-    reset.setAttribute("aria-label", "继承桌面值");
+    reset.setAttribute("aria-label", "恢复继承值");
     reset.addEventListener("click", function() {
       options.onReset();
     });
@@ -127,7 +128,13 @@ function sizeRange(key, unit, ctl) {
 function buildSizeField(ctx, label, ctl, io, switcher) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
-  var parsed = parseSize(io.read(io.device));
+  var own = io.read(io.device);
+  var inherited = ctl.key.startsWith("advanced.") ? effective(get(ctx, "props." + ctl.key), io.device) : "";
+  var parsed = parseSize(own || inherited);
+  if (!own && inherited) {
+    wrap.dataset.inherited = "true";
+    wrap.title = "继承值：" + inherited;
+  }
   var filled = parsed.num !== "";
   var emptyLabel = ctl.kind === "rsize" ? "自动" : "默认";
   var units = unitChoices(parsed.unit);
@@ -405,7 +412,7 @@ function responsiveSelectField(ctx, label, path, options) {
       if (ctx.self.syncInspector) ctx.self.syncInspector();
     }
   })));
-  wrap.appendChild(window.WBUI.select.create(options, readResponsive(ctx, path, device), {
+  wrap.appendChild(window.WBUI.select.create(options, path.startsWith("props.advanced.") ? effective(get(ctx, path), device) : readResponsive(ctx, path, device), {
     key: path,
     label,
     onChange: function(v) {

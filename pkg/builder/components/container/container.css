@@ -1,3 +1,6 @@
+/* 容器是子组件几何坐标的包含块；公共定位可显式覆盖。 */
+:where(&) { position: relative; }
+
 /* core.container 容器样式（样式源）。
 
    顺序即产物：文件里规则与声明的先后，就是迁移前 compileCSS 里 b.Add 的调用顺序。
@@ -21,7 +24,7 @@
   display: none;
 }
 
-& > :not(.sky-bg-layer) {
+:where(&) > :where(:not(.sky-bg-layer)) {
   position: relative;
   z-index: 2;
 }
@@ -151,31 +154,7 @@
   row-gap: {{gridRowGapDesktop}};
   @endif
 
-  /* 盒模型（三端独立，桌面端在此、另两端在下方媒体查询里）。 */
-  padding: {{padDesktop}};
-  margin: {{marginDesktop}};
-  min-height: {{minHeightDesktop}};
-  max-height: {{maxHeightDesktop}};
   overflow: {{overflow}};
-
-  /* 显式定宽（不居中，不带外边距）：flex 行里的定宽列用它，
-     Center 的 margin-inline:auto 会吸走主轴剩余空间。 */
-  @if hasWidthDesktop
-  width: {{widthDesktop}};
-  box-sizing: border-box;
-  @endif
-
-  /* 版心约束（横向）。max-width 本身不会超过可用宽度，窄屏无需另配断点。 */
-  max-width: {{maxWidthDesktop}};
-
-  /* 居中：只在配了 max-width 且显式打开时输出（全宽背景 + 内层版心的写法不该被居中）。 */
-  @if center
-  margin-inline: auto;
-  /* 版心必须是「撑满可用宽度、封顶 max-width」：只写 margin-inline:auto 时，
-     flex 父级里 width:auto 的成员会被 auto 边距收缩成内容宽，版心失效（页眉整条居中挤在中间）。 */
-  width: 100%;
-  box-sizing: border-box;
-  @endif
 
   /* 视觉装饰：按当前端的背景类型输出；图类型走图层时清掉 background-image。 */
   background-color: {{bgColor}};
@@ -200,11 +179,7 @@
   @if clearBgImageDesktop
   background-image: none;
   @endif
-  /* 背景图层要求自身成为定位上下文并裁剪溢出的背景层。 */
-  @if hasBgLayers
-  position: relative;
-  overflow: hidden;
-  @endif
+  /* 背景图层各自裁剪，内容溢出沿用作者的 overflow。 */
 
   /* 边框：任一要素填写即生效，缺失项由 Go 侧兜底（1px solid currentColor）。 */
   @if hasBorder
@@ -242,14 +217,6 @@
     flex-wrap: nowrap;
     @endif
     gap: {{flexGapTablet}};
-    padding: {{padTablet}};
-    margin: {{marginTablet}};
-    min-height: {{minHeightTablet}};
-    max-height: {{maxHeightTablet}};
-    max-width: {{maxWidthTablet}};
-    @if hasWidthTablet
-    width: {{widthTablet}};
-    @endif
     @if hasGradientTablet
     background-image: {{bgGradientTablet}};
     @if gradientAnimatedTablet
@@ -289,14 +256,6 @@
     flex-wrap: nowrap;
     @endif
     gap: {{flexGapMobile}};
-    padding: {{padMobile}};
-    margin: {{marginMobile}};
-    min-height: {{minHeightMobile}};
-    max-height: {{maxHeightMobile}};
-    max-width: {{maxWidthMobile}};
-    @if hasWidthMobile
-    width: {{widthMobile}};
-    @endif
     @if hasGradientMobile
     background-image: {{bgGradientMobile}};
     @if gradientAnimatedMobile
@@ -324,37 +283,6 @@
 /* @interaction-point */
 
 /* ===== 定位系统 ===== */
-
-@if posRelative
-& {
-  position: relative;
-}
-@endif
-
-/* 绝对定位：坐标可选项由变量表达（空则整条省略）。 */
-@if posAbsolute
-& {
-  position: absolute;
-  top: {{posTop}};
-  right: {{posRight}};
-  bottom: {{posBottom}};
-  left: {{posLeft}};
-}
-@endif
-
-@if posSticky
-& {
-  position: sticky;
-  top: 0;
-}
-@endif
-
-/* 层级：只在显式设置时输出（0 视为未设置），与定位方式解耦。 */
-@if zIndex
-& {
-  z-index: {{zIndex}};
-}
-@endif
 
 /* 使用现有原生 dialog 基座承载焦点、Esc 和遮罩；容器保留作者布局，不克隆子节点。 */
 @if posDrawer
@@ -453,11 +381,6 @@
 
 /* 背景覆盖层：静态定位的容器需要先建立定位上下文。 */
 @if hasOverlay
-@if posStatic
-& {
-  position: relative;
-}
-@endif
 
 &::before {
   content: "";
@@ -469,7 +392,7 @@
 }
 
 /* 内容层在覆盖层与背景图层之上；背景图层保持自己的 z-index 0。 */
-& > :not(.sky-bg-layer) {
+:where(&) > :where(:not(.sky-bg-layer)) {
   position: relative;
   z-index: 2;
 }
@@ -501,9 +424,4 @@
   color: {{shapeColor}};
 }
 
-@if posStatic
-& {
-  position: relative;
-}
-@endif
 @endif

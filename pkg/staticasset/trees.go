@@ -90,6 +90,7 @@ var Trees = []Tree{
 	//
 	// Key 只用于编辑器打包的覆盖层，这三组不参与打包，取值不会与 /static 撞键。
 	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components", ProductSubdir: "assets"},
+	{Src: "pkg/builder/workflow", Out: "pkg/builder/workflow", Key: "inline/workflow", ProductSubdir: "assets"},
 	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions", ProductSubdir: "assets"},
 	{
 		Src: "internal/module/workbench/inbound/http/scripts",

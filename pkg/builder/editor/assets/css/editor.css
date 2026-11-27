@@ -235,6 +235,19 @@
 }
 .wb-dims-link.is-linked { background: var(--sky-c-primary-bg, #eceef1); border-color: var(--sky-c-primary, #3d444f); }
 
+/* ===== 条件显示 ===== */
+/* 被条件隐藏的字段一律不占位：.wb-field 上有若干 display 规则，[hidden] 的默认样式压不住。 */
+.wb-inspector-group [hidden] { display: none !important; }
+
+/* ===== 自定义宽高比（宽 : 高） ===== */
+.wb-field-ratio .wb-ratio-row { display: flex; align-items: center; gap: 4px; width: 100%; }
+.wb-field-ratio .wb-ratio-input {
+    width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 4px; font-size: 12px;
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; text-align: center;
+}
+.wb-field-ratio .wb-ratio-input:focus { border-color: var(--sky-c-primary, #3d444f); outline: none; }
+.wb-field-ratio .wb-ratio-sep { color: var(--sky-c-text-mute, #6b7280); font-size: 12px; }
+
 
 /* ===== 分段按钮组(短枚举) ===== */
 .wb-field-seg label, .wb-field-unit label, .wb-field-dims label {
@@ -271,10 +284,71 @@
 .wb-repeater-mid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .wb-repeater-mid input:not([type="checkbox"]):not([type="radio"]) { width: 100%; box-sizing: border-box; padding: 4px 6px; font-size: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px; }
 .wb-repeater-add { width: 100%; }
+
+/* ===== 图集：缩略图网格（计数 + 3 列格 + 选中详情） =====
+   3 列是 260px 面板的实测上限：4 列时格子掉到 50px 以下，序号徽标与删除按钮会压住图。
+   末格固定是「＋」，所以 1/4/7 张时也排得整齐，不会出现半行空洞。 */
+.wb-gallery-panel { display: flex; flex-direction: column; gap: 8px; }
+.wb-gallery-head { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: -4px; }
+.wb-gallery-count { font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-gallery-clear { border: 0; background: transparent; color: var(--sky-c-text-mute, #6b7280); font-size: 11px; line-height: 1; padding: 4px 6px; border-radius: 5px; cursor: pointer; }
+.wb-gallery-clear:hover { color: var(--sky-c-danger, #dc2626); background: var(--sky-c-bg-soft, #f3f4f6); }
+.wb-gallery-clear.is-armed { color: #fff; background: var(--sky-c-danger, #dc2626); font-weight: 600; }
+.wb-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.wb-gallery-cell { position: relative; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; border-radius: 6px; background: var(--sky-c-bg-soft, #f3f4f6); overflow: hidden; cursor: pointer; }
+.wb-gallery-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wb-gallery-cell.is-empty { border-style: dashed; border-color: var(--sky-c-border, #e5e7eb); }
+.wb-gallery-ph { font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-gallery-cell.is-selected { border-color: var(--sky-c-primary, #2563eb); }
+.wb-gallery-cell.is-dragging { opacity: .45; }
+.wb-gallery-cell.is-droptarget { border-style: dashed; border-color: var(--sky-c-primary, #2563eb); }
+.wb-gallery-idx { position: absolute; top: 4px; left: 4px; min-width: 14px; padding: 0 4px; border-radius: 4px; background: rgba(17, 24, 39, .6); color: #fff; font-size: 10px; line-height: 14px; text-align: center; }
+.wb-gallery-del { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: rgba(17, 24, 39, .72); color: #fff; font-size: 10px; line-height: 18px; cursor: pointer; opacity: 0; transition: opacity .12s ease; }
+.wb-gallery-cell:hover .wb-gallery-del,
+.wb-gallery-del:focus-visible { opacity: 1; }
+.wb-gallery-addcell { aspect-ratio: 4 / 3; border: 1px dashed var(--sky-c-border, #e5e7eb); border-radius: 6px; background: transparent; color: var(--sky-c-text-mute, #6b7280); font-size: 20px; line-height: 1; cursor: pointer; }
+.wb-gallery-addcell:hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
+.wb-gallery-empty { min-height: 120px; border: 1px dashed var(--sky-c-border, #e5e7eb); border-radius: 8px; background: transparent; color: var(--sky-c-text-mute, #6b7280); font-size: 12px; cursor: pointer; }
+.wb-gallery-empty:hover { border-color: var(--sky-c-primary, #2563eb); color: var(--sky-c-primary, #2563eb); }
+.wb-gallery-detail { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--sky-c-border, #e5e7eb); }
+.wb-gallery-drow { display: flex; align-items: center; gap: 8px; }
+.wb-gallery-dlabel { flex: none; width: 56px; font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-gallery-drow input:not([type="checkbox"]):not([type="radio"]) { flex: 1 1 auto; min-width: 0; padding: 4px 8px; font-size: 13px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; }
+.wb-gallery-remove { align-self: flex-start; color: var(--sky-c-danger, #dc2626); }
+
+/* ===== 轮播条目面板（图片轮播 / 信息框轮播） =====
+   骨架沿用 .wb-gallery-*：网格、序号徽标、拖拽、选中详情都在那一组里。
+   这里只补骨架没有的三个小件（多行正文、0~100 滑块、说明文字），
+   以及信息框卡片在格子里的形态示意（不渲染真图，面板只有 260px 宽）。 */
+.wb-carousel-cell-sub { display: block; margin-top: 2px; font-size: 10px; opacity: .72; }
+.wb-carousel-textarea { flex: 1 1 auto; min-width: 0; padding: 4px 8px; font-size: 13px; font-family: inherit; line-height: 1.5; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; resize: vertical; }
+.wb-carousel-pick { flex: none; padding: 3px 8px; font-size: 11px; }
+.wb-carousel-range { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.wb-carousel-range input { flex: 1 1 auto; min-width: 0; }
+.wb-carousel-range-value { flex: none; width: 26px; font-size: 11px; text-align: right; color: var(--sky-c-text-mute, #6b7280); }
+.wb-carousel-note-row { align-items: flex-start; }
+.wb-carousel-note { font-size: 11px; line-height: 1.5; color: var(--sky-c-text-mute, #6b7280); }
+.wb-gallery-cell.is-ifc { flex-direction: column; gap: 1px; padding: 16px 4px 4px; text-align: center; }
+.wb-gallery-cell.is-ifc-bg { background: rgba(17, 24, 39, .82); }
+.wb-gallery-cell.is-ifc-bg .wb-gallery-ph { color: #fff; }
+.wb-gallery-cell.is-ifc-bg .wb-carousel-cell-sub { color: rgba(255, 255, 255, .78); }
+.wb-gallery-cell.is-ifc-none { border-style: dashed; border-color: var(--sky-c-border, #e5e7eb); }
+
+/* ===== 媒体库多选：格子选中态 + 底部选择条 ===== */
+.wb-media-cell.is-picked { position: relative; border-color: var(--sky-c-primary, #3d444f); box-shadow: 0 0 0 2px var(--sky-c-primary-bg, #eceef1); }
+.wb-media-cell.is-picked::after { content: '✓'; position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--sky-c-primary, #3d444f); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.wb-media-pickbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--sky-c-border, #e5e7eb); }
+.wb-media-pickcount { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
 .wb-table-editor { max-block-size: 320px; overflow: auto; border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px); }
-.wb-table-editor table { border-collapse: collapse; width: 100%; font-size: var(--ui-fs-xs); }
+/* 列多时不能靠压缩列宽塞进面板：width:100% 会把每列挤到几十像素、输入框点不进去。
+   表格按内容铺开（max-content），溢出交给外层 .wb-table-editor 的 overflow:auto 真横向滚动。 */
+.wb-table-editor table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: var(--ui-fs-xs); }
 .wb-table-editor th, .wb-table-editor td { padding: var(--ui-sp-1, 4px); border: 1px solid var(--sky-c-border); }
-.wb-table-editor input { min-width: min(100%, 100px); width: 100%; padding: var(--ui-sp-1, 4px); color: inherit; background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px); }
+/* 纵向滚到第 N 行、横向滚到第 M 列时仍要知道自己在改哪一格：表头粘顶、行号粘左。 */
+.wb-table-editor thead th { position: sticky; top: 0; z-index: 2; background: var(--sky-c-surface, #fff); }
+.wb-table-editor tbody th { position: sticky; left: 0; z-index: 1; background: var(--sky-c-surface, #fff); }
+.wb-table-editor thead th:first-child { left: 0; z-index: 3; }
+.wb-table-editor input { min-width: 88px; width: 100%; box-sizing: border-box; padding: var(--ui-sp-1, 4px); color: inherit; background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px); }
 .wb-table-editor .wb-btn { white-space: nowrap; margin-block-start: var(--ui-sp-1, 4px); }
 .wb-structured-actions { display: flex; flex-wrap: wrap; gap: var(--ui-sp-2, 8px); margin-block: var(--ui-sp-2, 8px); }
 .wb-form-field { border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px); margin-block-end: var(--ui-sp-2, 8px); }
@@ -499,12 +573,26 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 @media (hover: hover) {
 .wb-icon-pop:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); }
 }
+/* 浮层用 fixed + 固定宽度，不用 width:100%：
+   100% 是相对包裹层（.wb-icon-pop-wrap 是 inline-block，宽度只有触发按钮那么大）
+   算的，会把浮层压成一条细缝、分类标签一字一行。fixed 同时躲开检查器的
+   滚动容器与 overflow 裁剪 —— absolute 会被滚动区裁掉。位置由
+   iconPopupPicker 按触发按钮的 clientRect 写入。 */
 .wb-icon-pop-menu {
-    position: absolute; z-index: 300; top: calc(100% + 6px); left: 0;
-    width: min(100%, 220px);
+    position: fixed; z-index: 400;
+    width: 260px; max-height: min(420px, 70vh);
+    overflow-y: auto;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 10px;
     padding: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.14);
+    box-sizing: border-box;
+}
+/* 翻页条吸底：网格滚到哪都能翻页，不用滚回底部。 */
+.wb-icon-pop-menu .wb-icon-pager {
+    position: sticky; bottom: -8px;
+    margin: 8px -8px -8px; padding: 6px 8px;
+    background: var(--sky-c-surface, #fff);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
 }
 
 /* 媒体缺失占位（媒体库已删除时渲染，不阻塞编译） */
@@ -603,6 +691,8 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-body .wbs-trigger { padding: 6px 8px; }
 /* 字段联动提示（如切换「电话/邮件」后仍需补全号码） */
 .wb-field-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--sky-c-warn, #b45309); }
+/* ct tag 的 help=：常驻说明，不是警告 —— 用次级文字色，别借用警示橙。 */
+.wb-field-hint.is-help { color: var(--sky-c-text-secondary, #52525b); opacity: .85; }
 
 /* 访问密码重设行（PIPE-6）：输入框与「设置」按钮同排，窄屏自动换行（flex-wrap）。
    按钮给足点击高度，触屏与鼠标都好点。 */
@@ -1156,3 +1246,186 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-preview-states select { max-width: 140px; min-height: 30px; padding: 4px 6px; color: inherit; background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); border-radius: 6px; }
 .wb-control-group { margin-top: 16px; border-top: 1px solid var(--sky-c-border); padding-top: 12px; }
 .wb-control-group > summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+
+/* ---------------- 轮播屏列表（slider 检查器 · 内容页） ----------------
+   屏就是 children 的每一项（slider.jet 一屏一 child），列表把「选中 / 复制 / 删除 /
+   新增」搬到面板里，不必点画布逐屏进入编辑。尺寸全部走 token，不写死像素字号。 */
+.wb-slide-list { display: flex; flex-direction: column; gap: 8px; }
+.wb-slide-list-head { display: flex; align-items: center; gap: 8px; }
+.wb-slide-list-title { font-size: var(--ui-fs-sm, 13px); font-weight: 600; color: var(--sky-c-text, #1a1d21); }
+.wb-slide-list-count { font-size: var(--ui-fs-xs, 12px); color: var(--sky-c-text-dim, #8a93a3); }
+.wb-slide-list-add { margin-left: auto; }
+.wb-slide-list-items { display: flex; flex-direction: column; gap: 4px; }
+/* 行是一个整体单元：底、圆角、描边都长在行上，内部按钮不再各带一套框，
+   否则一行里三块描边看起来像三个控件。 */
+.wb-slide-list-item {
+    display: flex; align-items: stretch;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px;
+    overflow: hidden;
+}
+.wb-slide-list-item:hover { background: var(--sky-c-bg-soft, #f3f4f6); }
+/* 当前屏：面板在选中轮播的任意子孙时都显示屏列表，所在行必须点亮 —— 9 屏时这是唯一的方向感。 */
+.wb-slide-list-item.is-current { border-color: var(--sky-c-primary, #2563eb); box-shadow: inset 0 0 0 1px var(--sky-c-primary, #2563eb); }
+.wb-slide-list-item.is-current .wb-slide-list-no { background: var(--sky-c-primary, #2563eb); color: #fff; }
+.wb-slide-list-pick {
+    flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; font: inherit; font-size: var(--ui-fs-xs, 12px); color: inherit;
+    text-align: left; cursor: pointer;
+    background: transparent; border: 0;
+}
+.wb-slide-list-pick:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
+.wb-slide-list-pick.is-empty .wb-slide-list-name { color: var(--sky-c-text-dim, #8a93a3); font-style: italic; }
+.wb-slide-list-no {
+    flex: 0 0 auto; min-width: 18px; height: 18px; display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--sky-c-text-dim, #8a93a3);
+    background: var(--sky-c-bg-soft, #f3f4f6); border-radius: 4px;
+}
+.wb-slide-list-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 行尾「+N」：这一屏还有几个组件（行标题只显示第一个组件的名字）。 */
+.wb-slide-list-more {
+    flex: 0 0 auto; font-size: 11px; line-height: 1;
+    color: var(--sky-c-text-dim, #8a93a3);
+}
+/* 图标默认压暗，行 hover / 聚焦时才提亮：静止时读起来是「一行屏名」，不是三个按钮。 */
+.wb-slide-list-acts { display: flex; align-items: stretch; }
+.wb-slide-list-act {
+    flex: 0 0 auto; width: 26px; border-radius: 0;
+    color: var(--sky-c-text-dim, #8a93a3); opacity: .6;
+    transition: opacity .12s ease, background-color .12s ease;
+}
+.wb-slide-list-item:hover .wb-slide-list-act { opacity: 1; }
+.wb-slide-list-act:hover { background: var(--sky-c-bg-soft, #f3f4f6); }
+.wb-slide-list-act:focus-visible { opacity: 1; outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
+.wb-slide-list-blank { margin: 0; font-size: var(--ui-fs-xs, 12px); line-height: 1.6; color: var(--sky-c-text-dim, #8a93a3); }
+/* 触屏没有 hover：行与按钮的点按态用底色表达，不能只写 :hover。 */
+@media (hover: none) {
+    .wb-slide-list-pick:active { background: var(--sky-c-bg-soft, #f3f4f6); }
+    .wb-slide-list-act { opacity: 1; }
+}
+
+/* ---------------- 逻辑面板（节点级条件工作流，methods/controls/workflow.ts） ----------------
+   规则卡片是「触发 → 条件 → 动作」三段式。所有颜色走主题变量，
+   明暗两套主题都不用另写一份；边框只用来分卡片，不与画布上的组件边框混淆。 */
+.wb-wf { display: flex; flex-direction: column; gap: 8px; }
+.wb-wf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wb-wf-count { font-size: 12px; color: var(--sky-c-text-secondary, #52525b); }
+.wb-wf-list { display: flex; flex-direction: column; gap: 8px; }
+.wb-wf-empty { width: 100%; padding: 18px 12px; text-align: left; line-height: 1.6; }
+.wb-wf-errors {
+    display: flex; flex-direction: column; gap: 4px;
+    margin: 0; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid var(--sky-c-warn, #b45309);
+    background: color-mix(in srgb, var(--sky-c-warn, #b45309) 10%, transparent);
+    color: var(--sky-c-warn, #b45309); font-size: 12px; line-height: 1.5;
+}
+.wb-wf-error { white-space: normal; word-break: break-word; }
+.wb-wf-rule {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px; border-radius: 8px;
+    border: 1px solid var(--sky-c-border, #e7e7e9);
+    background: var(--sky-c-surface, transparent);
+}
+.wb-wf-rule.is-disabled { opacity: .62; }
+.wb-wf-rule-head { display: flex; align-items: center; gap: 6px; }
+.wb-wf-rule-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; }
+.wb-wf-rule-tools { display: flex; align-items: center; gap: 4px; }
+.wb-wf-switch { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sky-c-text-secondary, #52525b); cursor: pointer; white-space: nowrap; }
+.wb-wf-switch input { margin: 0; }
+.wb-wf-iconbtn { min-width: 26px; padding: 2px 6px; }
+.wb-wf-iconbtn:disabled { opacity: .4; cursor: default; }
+.wb-wf-iconbtn.is-armed { color: var(--sky-c-danger, #dc2626); border-color: var(--sky-c-danger, #dc2626); }
+.wb-wf-sec {
+    display: flex; flex-direction: column; gap: 6px;
+    padding-top: 6px; border-top: 1px dashed var(--sky-c-border, #e7e7e9);
+}
+.wb-wf-sec-title { font-size: 11px; font-weight: 600; color: var(--sky-c-text-mute, #82828b); }
+.wb-wf-details > summary { list-style: none; cursor: pointer; }
+.wb-wf-details > summary::-webkit-details-marker { display: none; }
+.wb-wf-details[open] > summary { margin-bottom: 6px; }
+.wb-wf-field { margin-bottom: 0; }
+.wb-wf-field > label { font-size: 11px; margin-bottom: 3px; }
+.wb-wf-field select,
+.wb-wf-field input[type="text"],
+.wb-wf-field input[type="number"] { min-height: 28px; padding: 4px 6px; font-size: 12px; }
+.wb-wf-cond, .wb-wf-act {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 6px; border-radius: 6px;
+    border: 1px solid var(--sky-c-border, #e7e7e9);
+    background: var(--sky-c-bg-soft, rgba(0, 0, 0, .02));
+}
+.wb-wf-cond-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
+.wb-wf-cond-head > .wb-field { flex: 1 1 96px; min-width: 0; }
+.wb-wf-cond-head > .wb-wf-iconbtn { flex: 0 0 auto; align-self: center; }
+.wb-wf-group {
+    display: flex; flex-direction: column; gap: 6px;
+    padding-left: 6px; border-left: 2px solid var(--sky-c-primary, #3b82f6);
+}
+.wb-wf-group.is-nested { border-left-style: dashed; }
+.wb-wf-group-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wb-wf-range { display: flex; align-items: center; gap: 6px; }
+.wb-wf-range .wb-range { flex: 1 1 auto; min-width: 0; }
+.wb-wf-range input[type="number"] { flex: 0 0 auto; width: 62px; }
+.wb-wf-rule-foot { padding-top: 4px; border-top: 1px dashed var(--sky-c-border, #e7e7e9); }
+.wb-wf-check { font-size: 12px; }
+.wb-wf-add { align-self: flex-start; }
+
+/* ==========================================================================
+   文章选择器（core.articleList 的「指定文章」）
+   —— 搜标题 → 多选 → 调顺序。候选区限高滚动，免得每敲一个字面板跟着长。
+   ========================================================================== */
+.wb-ap { display: flex; flex-direction: column; gap: 6px; }
+.wb-ap-q {
+    width: 100%; box-sizing: border-box;
+    padding: 6px 8px; font-size: 12px;
+    border: 1px solid var(--sky-c-border, #e7e7e9); border-radius: 6px;
+    background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #1f2937);
+}
+.wb-ap-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-hits {
+    display: flex; flex-direction: column; gap: 2px;
+    max-height: 168px; overflow: auto;
+    padding: 4px;
+    border: 1px solid var(--sky-c-border, #e7e7e9); border-radius: 6px;
+    background: var(--sky-c-surface, #fff);
+}
+.wb-ap-hits:empty { display: none; }
+.wb-ap-hit {
+    display: flex; align-items: baseline; gap: 6px;
+    width: 100%; padding: 5px 6px; box-sizing: border-box;
+    border: 0; border-radius: 5px; background: transparent;
+    font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer;
+    color: var(--sky-c-text, #1f2937);
+}
+.wb-ap-hit:hover { background: var(--sky-c-bg-soft, rgba(0, 0, 0, .04)); }
+.wb-ap-hit.is-picked { opacity: .55; cursor: default; }
+.wb-ap-hit-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ap-hit-slug, .wb-ap-hit-time { flex: 0 0 auto; font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-hit-flag {
+    flex: 0 0 auto; font-size: 10px; padding: 0 4px; border-radius: 3px;
+    background: var(--sky-c-bg-soft, rgba(0, 0, 0, .06));
+}
+.wb-ap-picked { display: flex; flex-direction: column; gap: 4px; }
+.wb-ap-pick-head { font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-empty { margin: 0; font-size: 11px; line-height: 1.5; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wb-ap-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 6px; border-radius: 6px;
+    border: 1px solid var(--sky-c-border, #e7e7e9);
+    background: var(--sky-c-bg-soft, rgba(0, 0, 0, .02));
+}
+.wb-ap-idx { flex: 0 0 18px; font-size: 11px; text-align: center; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wb-ap-title { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ap-title.is-pending { color: var(--sky-c-text-mute, #6b7280); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.wb-ap-slug { font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
+.wb-ap-act { flex: 0 0 auto; display: flex; gap: 2px; }
+.wb-ap-btn {
+    width: 22px; height: 22px; padding: 0;
+    border: 1px solid var(--sky-c-border, #e7e7e9); border-radius: 4px;
+    background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #1f2937);
+    font-size: 12px; line-height: 1; cursor: pointer;
+}
+.wb-ap-btn:disabled { opacity: .35; cursor: default; }

@@ -157,27 +157,46 @@ func parseResponsiveDecls(raw string) []string {
 	return out
 }
 
-const (
-	WidthAuto  = "auto"
-	WidthFull  = "full"
-	WidthFixed = "fixed"
-)
-
 var alignSelfMap = map[string]string{
 	"start": "flex-start", "center": "center", "end": "flex-end",
 	"stretch": "stretch", "baseline": "baseline", "auto": "auto",
 }
+
+// 定位与偏移的允许值：与 ct tag 里的 select 选项一一对应。
+var (
+	allowedPosition   = map[string]bool{"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true}
+	allowedOffsetXDir = map[string]bool{"left": true, "right": true}
+	allowedOffsetYDir = map[string]bool{"top": true, "bottom": true}
+)
 
 type AdvancedProps struct {
 	Margin ResponsiveSpacing `json:"margin,omitempty" ct:"spacing,sec=layout,label=外距"`
 
 	Padding ResponsiveSpacing `json:"padding,omitempty" ct:"spacing,sec=layout,label=内距"`
 
-	WidthMode string `json:"widthMode,omitempty" ct:"select,auto=自适应,full=铺满父容器,fixed=固定宽度,sec=layout,label=宽度模式"`
-
-	WidthValue string `json:"widthValue,omitempty" ct:"dimension,maxlen=20,sec=layout,label=固定宽度"`
+	Width       ResponsiveString `json:"width,omitempty" ct:"rsize,sec=layout,label=宽度"`
+	Height      ResponsiveString `json:"height,omitempty" ct:"rsize,sec=layout,label=高度"`
+	MinWidth    ResponsiveString `json:"minWidth,omitempty" ct:"rsize,sec=layout,label=最小宽度"`
+	MinHeight   ResponsiveString `json:"minHeight,omitempty" ct:"rsize,sec=layout,label=最小高度"`
+	MaxWidth    ResponsiveString `json:"maxWidth,omitempty" ct:"rsize,sec=layout,label=最大宽度"`
+	MaxHeight   ResponsiveString `json:"maxHeight,omitempty" ct:"rsize,sec=layout,label=最大高度"`
+	AspectRatio ResponsiveString `json:"aspectRatio,omitempty" ct:"rtext,sec=layout,label=宽高比"`
 
 	AlignSelf string `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐"`
+
+	// 定位与偏移：与 Elementor 的 Position + 水平/垂直方向与偏移同一套语义，所有组件共用。
+	// Position 为空时编译端一条声明都不输出，存量文档与 golden 产物因此保持不变。
+	Position ResponsiveString `json:"position,omitempty" ct:"rselect,=继承,static=正常流,relative=相对定位,absolute=绝对定位,fixed=固定定位,sticky=粘性定位,sec=layout,label=定位"`
+
+	// 偏移只在作者选了定位时生效（静态定位下 left/top 没有意义），所以检查器用 showif
+	// 收起这四项：只有「定位」不是默认值时才显示。
+	OffsetXDir ResponsiveString `json:"offsetXDir,omitempty" ct:"rselect,left=左,right=右,sec=layout,label=水平方向,showif=position:relative|absolute|fixed|sticky"`
+
+	OffsetX ResponsiveString `json:"offsetX,omitempty" ct:"rsize,maxlen=20,sec=layout,label=水平偏移,showif=position:relative|absolute|fixed|sticky"`
+
+	OffsetYDir ResponsiveString `json:"offsetYDir,omitempty" ct:"rselect,top=上,bottom=下,sec=layout,label=垂直方向,showif=position:relative|absolute|fixed|sticky"`
+
+	OffsetY ResponsiveString `json:"offsetY,omitempty" ct:"rsize,maxlen=20,sec=layout,label=垂直偏移,showif=position:relative|absolute|fixed|sticky"`
 
 	Border BorderProps `json:"border,omitempty" ct:"group"`
 
@@ -199,6 +218,10 @@ type AdvancedProps struct {
 
 	Interaction InteractionProps `json:"interaction,omitempty"`
 
+	// Workflow 节点级条件工作流：触发 → 条件（与/或/非）→ 动作。
+	// 存白名单结构，不存表达式字符串；空规则不产出任何产物标记。
+	Workflow *Workflow `json:"workflow,omitempty" ct:"workflow,sec=logic,label=逻辑"`
+
 	TabletCSS string `json:"tabletCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=平板端样式覆盖"`
 
 	MobileCSS string `json:"mobileCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=手机端样式覆盖"`
@@ -213,7 +236,7 @@ type BorderProps struct {
 	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式"`
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色"`
 
-	Gradient string `json:"gradient,omitempty" ct:"safe,maxlen=300,sec=border,label=渐变边框"`
+	Gradient string `json:"gradient,omitempty" ct:"safe,maxlen=300,sec=border,label=渐变边框,placeholder=linear-gradient(90deg,#f43f5e,#3b82f6),help=流动动画仅支持 conic-gradient 渐变"`
 
 	Flow bool `json:"flow,omitempty" ct:"bool,sec=border,label=边框流动"`
 }
@@ -223,10 +246,10 @@ func (b BorderProps) IsSet() bool {
 }
 
 type RadiusProps struct {
-	TopLeft     string `json:"topLeft,omitempty" ct:"dimension,maxlen=20,sec=border,label=左上圆角"`
-	TopRight    string `json:"topRight,omitempty" ct:"dimension,maxlen=20,sec=border,label=右上圆角"`
-	BottomRight string `json:"bottomRight,omitempty" ct:"dimension,maxlen=20,sec=border,label=右下圆角"`
-	BottomLeft  string `json:"bottomLeft,omitempty" ct:"dimension,maxlen=20,sec=border,label=左下圆角"`
+	TopLeft     string `json:"topLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左上圆角"`
+	TopRight    string `json:"topRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右上圆角"`
+	BottomRight string `json:"bottomRight,omitempty" ct:"dimension,maxlen=20,sec=radius,label=右下圆角"`
+	BottomLeft  string `json:"bottomLeft,omitempty" ct:"dimension,maxlen=20,sec=radius,label=左下圆角"`
 }
 
 func (r RadiusProps) IsEmpty() bool {
@@ -274,14 +297,8 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 		}
 	}
 
-	switch a.WidthMode {
-	case "", WidthAuto, WidthFull:
-	case WidthFixed:
-		if !IsSafeCSSValue(a.WidthValue) || a.WidthValue == "" {
-			return fmt.Errorf("节点 %s: fixed 宽度模式必须提供有效宽度值: %q", nodeID, a.WidthValue)
-		}
-	default:
-		return fmt.Errorf("节点 %s: 无效的宽度模式: %q", nodeID, a.WidthMode)
+	if err := validateGeometry(a); err != nil {
+		return fmt.Errorf("节点 %s: %w", nodeID, err)
 	}
 
 	if a.AlignSelf != "" {
@@ -352,6 +369,11 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 	if a.CustomCSS != "" && !IsSafeCSSDecls(a.CustomCSS) {
 		return fmt.Errorf("节点 %s: 自定义 CSS 非法: %q", nodeID, a.CustomCSS)
 	}
+	// 工作流只校验结构；目标节点解析是页面级的事（见 ValidateWorkflowTargets）：
+	// 这里的 ids 只装了「已经校验过的节点」，前向引用会被误判成缺失。
+	if err = ValidateWorkflow(a.Workflow, nodeID); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -359,6 +381,9 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 // 不再返回额外类名 / 自定义 ID —— 那两个字段（CSS 类 / CSS ID）已删除，
 // 它们是给外部样式表做接入钩子的，而本系统没有那个外部入口。
 func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
+	// 顺序由调用方保证：组件基底（CompileCSS）先、本函数后，见 AdvancedClasses。
+	// 两者同为单类名选择器，同特异度下后写者胜——组件里的 `padding: 0` 这类
+	// 重置因此不会吃掉作者在「布局」页签里设的外距 / 内距。
 	sel := "." + NodeClass(nodeID)
 
 	var desktop, tablet, mobile []string
@@ -404,17 +429,18 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		mobile = append(mobile, spacingDecls("padding", v)...)
 	}
 
-	switch a.WidthMode {
-	case WidthFull:
-		desktop = append(desktop, "width: 100%")
-	case WidthFixed:
-		desktop = append(desktop, "width: "+a.WidthValue)
-	}
+	geometry := geometryDeclarations(a)
+	desktop = append(desktop, geometry[0]...)
+	tablet = append(tablet, geometry[1]...)
+	mobile = append(mobile, geometry[2]...)
+
 	if a.AlignSelf != "" && a.AlignSelf != "auto" {
 		desktop = append(desktop, "align-self: "+alignSelfMap[a.AlignSelf])
 	}
 
-	if a.Border.IsSet() {
+	// 渐变与纯色边框互斥：渐变非空时以渐变为准（宽度作环宽），不再输出 border，
+	// 否则规范要求 border-image 才能盖住 border —— 而 border-image 在折叠表格上不渲染。
+	if a.Border.IsSet() && a.Border.Gradient == "" {
 		// 缺项补默认：只填颜色时得到 1px solid <color>，与作者的意图一致
 		// （他要的是「这个颜色的边框」，不是「三项都填全才生效」）。
 		width, style, color := a.Border.Width, a.Border.Style, a.Border.Color
@@ -434,13 +460,15 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	}
 
 	if a.Border.Gradient != "" {
-		bw := a.Border.Width
-		if bw == "" {
-			bw = "2px"
+		// 环画在 ::after 上（mask 相减），元素自身不参与 —— 表格、圆角、作者背景都不受影响。
+		// ::before 已被容器 overlay 占用，所以用 ::after。
+		// 渐变环需要本元素作为定位上下文，所以默认补 position: relative；但作者在「布局」
+		// 页签里显式选了定位时以作者为准 —— 覆盖成 relative 会破坏 fixed/sticky/absolute。
+		if a.Position.Desktop == "" {
+			desktop = append(desktop, "position: relative")
 		}
-		desktop = append(desktop, "border: "+bw+" solid transparent", "border-image: "+a.Border.Gradient+" 1")
+		b.Add(BreakpointDesktop, sel+"::after", GradientBorderDecls(a.Border.Width, a.Border.Gradient, a.Border.Flow))
 		if a.Border.Flow {
-			desktop = append(desktop, "animation: sky-border-flow 3s linear infinite")
 			b.NeedKeyframes("sky-border-flow")
 			b.AddKeyframes("sky-border-flow-angle", BorderFlowAngleProperty)
 		}
@@ -478,6 +506,8 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		desktop = append(desktop, parseResponsiveDecls(a.CustomCSS)...)
 	}
 
+	// 交互定位是基底，显式公共几何（含端级覆盖）具有最终定位权威。
+	CompileInteraction(sel, a.Interaction, b)
 	b.Add(BreakpointDesktop, sel, desktop)
 	b.Add(BreakpointTablet, sel, tablet)
 	b.Add(BreakpointMobile, sel, mobile)
@@ -492,7 +522,6 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		b.Add(BreakpointMobile, sel, []string{"display: none"})
 	}
 
-	CompileInteraction(sel, a.Interaction, b)
 }
 
 func spacingDecls(prop string, s Spacing) (decls []string) {

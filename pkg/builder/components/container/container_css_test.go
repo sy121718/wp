@@ -11,12 +11,13 @@ import (
 func containerCSSFor(p *Props) string {
 	var b core.CSSBuckets
 	compileCSS("t", p, &b)
+	core.CompileAdvanced("t", &p.Advanced, &b)
 	return b.String()
 }
 
-func TestContainerCSSEmptyPropsProduceNothing(t *testing.T) {
-	if out := containerCSSFor(&Props{Tag: "div"}); out != "" {
-		t.Errorf("空容器不该产出 CSS，got:\n%s", out)
+func TestContainerCSSEmptyPropsCreateContainingBlock(t *testing.T) {
+	if out := containerCSSFor(&Props{Tag: "div"}); strings.TrimSpace(out) != ":where(.sky-c-t) {\n  position: relative;\n}" {
+		t.Errorf("空容器只建立几何包含块，got:\n%s", out)
 	}
 }
 
@@ -32,7 +33,7 @@ func TestContainerCSSSlidesKeyframesFollowCount(t *testing.T) {
 		"animation: sky-bg-fade-d-3 18s ease-in-out infinite;",
 		".sky-c-t .sky-bg-layer-desktop .sky-bg-slide:nth-child(3) {\n  animation-delay: 12s;\n}",
 
-		".sky-c-t {\n  position: relative;\n  overflow: hidden;\n}",
+		":where(.sky-c-t) {\n  position: relative;\n}",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("缺少 %q:\n%s", want, out)
@@ -147,8 +148,8 @@ func TestContainerCSSBorderRadiusShadowFallbacks(t *testing.T) {
 
 func TestContainerCSSScopePrefixOnce(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Position.Type = "drawer"
-	p.Position.DrawerSide = "left"
+	p.Drawer.Enabled = true
+	p.Drawer.Side = "left"
 	p.StyleEx.Overlay = "rgba(0,0,0,.4)"
 	p.StyleEx.ShapeDivider = "wave"
 	out := containerCSSFor(p)
@@ -158,7 +159,7 @@ func TestContainerCSSScopePrefixOnce(t *testing.T) {
 	for _, want := range []string{
 		".sky-container-dialog[data-drawer-overlay]::backdrop {",
 		".sky-c-t::before {",
-		".sky-c-t > :not(.sky-bg-layer) {",
+		":where(.sky-c-t) > :where(:not(.sky-bg-layer)) {",
 		".sky-c-t .sky-shape svg {",
 	} {
 		if !strings.Contains(out, want) {
@@ -197,13 +198,14 @@ func TestContainerCSSInteractionSitsBetweenMainAndPosition(t *testing.T) {
 	p.Layout.Engine = EngineFlex
 	p.Layout.Flex = &FlexProps{}
 	p.Interaction.HoverEffect = "lift"
-	p.Position.Type = "relative"
+	p.Drawer.Enabled = true
+	p.Drawer.Side = "left"
 	p.StyleEx.Order = 2
 	out := containerCSSFor(p)
 
 	main := strings.Index(out, ".sky-c-t {\n  display: flex;\n}")
 	inter := strings.Index(out, "transition: transform 0.25s ease, box-shadow 0.25s ease;")
-	pos := strings.Index(out, ".sky-c-t {\n  position: relative;\n}")
+	pos := strings.Index(out, ".sky-container-dialog")
 	order := strings.Index(out, "order: 2;")
 	if main < 0 || inter < 0 || pos < 0 || order < 0 {
 		t.Fatalf("段落缺失（main=%d inter=%d pos=%d order=%d）:\n%s", main, inter, pos, order, out)
@@ -260,9 +262,9 @@ func TestContainerCSSResponsiveBreakpoints(t *testing.T) {
 		Wrap:      Responsive{Desktop: "wrap", Mobile: "nowrap"},
 		Gap:       Responsive{Desktop: "16px", Mobile: "8px"},
 	}
-	p.Box.MaxWidth = Responsive{Desktop: "1200px", Tablet: "960px"}
-	p.Box.Width = Responsive{Mobile: "100%"}
-	p.Box.MinHeight = Responsive{Desktop: "200px"}
+	p.Advanced.MaxWidth = core.ResponsiveString{Desktop: "1200px", Tablet: "960px"}
+	p.Advanced.Width = core.ResponsiveString{Mobile: "100%"}
+	p.Advanced.MinHeight = core.ResponsiveString{Desktop: "200px"}
 	out := containerCSSFor(p)
 
 	for _, want := range []string{
@@ -293,10 +295,13 @@ func TestContainerCSSResponsiveBreakpoints(t *testing.T) {
 
 func TestContainerCSSZIndexAndShapeColor(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Position.ZIndex = 5
+	advanced := core.AdvancedProps{ZIndex: 5}
 	p.StyleEx.ShapeDivider = "wave"
 	p.StyleEx.ShapeColor = "#abcdef"
 	out := containerCSSFor(p)
+	var bucket core.CSSBuckets
+	core.CompileAdvanced("t", &advanced, &bucket)
+	out += bucket.String()
 	if !strings.Contains(out, "z-index: 5;") {
 		t.Errorf("z-index 未输出:\n%s", out)
 	}
@@ -441,53 +446,22 @@ func TestContainerTagControlMatchesAllowedTags(t *testing.T) {
 	}
 }
 
-// 检查器尺寸只留「宽度（版心）+ 最小高度」：面板不再出现最大高度/固定宽度/水平居中，
-// 但字段本身保留，JSON 里已有的文档照常编译出 CSS。
-func TestContainerSizeControlsExposeOnlyWidthAndMinHeight(t *testing.T) {
+// 所有容器尺寸和间距只通过公共高级属性暴露。
+func TestContainerGeometryHasSingleAuthority(t *testing.T) {
 	controls, err := core.ParseControls(&Props{})
 	if err != nil {
-		t.Fatalf("解析控件失败: %v", err)
+		t.Fatal(err)
 	}
-	visible := map[string]bool{}
-	hidden := map[string]bool{}
+	keys := map[string]bool{}
 	for _, c := range controls {
-		if !strings.HasPrefix(c.Key, "box.") {
-			continue
-		}
-		if c.Hidden {
-			hidden[c.Key] = true
-		} else {
-			visible[c.Key] = true
+		keys[c.Key] = true
+		if strings.HasPrefix(c.Key, "box.") && c.Key != "box.overflow" {
+			t.Fatalf("容器重复几何入口: %s", c.Key)
 		}
 	}
-	for _, key := range []string{"box.maxWidth", "box.minHeight"} {
-		if !visible[key] {
-			t.Errorf("尺寸应保留 %q，实际面板可见项: %v", key, visible)
-		}
-	}
-	for _, key := range []string{"box.maxHeight", "box.width", "box.center"} {
-		if !hidden[key] {
-			t.Errorf("%q 应从检查器隐藏，实际仍可见", key)
-		}
-	}
-	sizeKeys := 0
-	for _, key := range []string{"box.maxWidth", "box.minHeight", "box.maxHeight", "box.width", "box.center"} {
-		if visible[key] {
-			sizeKeys++
-		}
-	}
-	if sizeKeys != 2 {
-		t.Errorf("容器的尺寸项应恰好 2 个（宽度/最小高度），实际 %d 个：%v", sizeKeys, visible)
-	}
-
-	// 隐藏只是面板事实：宽度标签直接叫「宽度」，写入的仍是 max-width（版心）。
-	p := &Props{Tag: "div"}
-	p.Box.MaxWidth = Responsive{Mobile: "100%"}
-	p.Box.Center = true
-	out := containerCSSFor(p)
-	for _, want := range []string{"max-width: 100%;", "margin-inline: auto;"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("版心声明缺失 %q:\n%s", want, out)
+	for _, key := range []string{"advanced.width", "advanced.height", "advanced.minHeight", "advanced.maxWidth", "advanced.margin", "advanced.padding"} {
+		if !keys[key] {
+			t.Errorf("公共几何入口缺失 %s", key)
 		}
 	}
 }
@@ -495,10 +469,10 @@ func TestContainerSizeControlsExposeOnlyWidthAndMinHeight(t *testing.T) {
 // 只在一端设版心时，「水平居中」同样要生效：判断不能只看桌面值。
 func TestContainerCenterAppliesWhenOnlyMobileMaxWidth(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Box.MaxWidth = Responsive{Mobile: "640px"}
-	p.Box.Center = true
+	p.Advanced.MaxWidth = core.ResponsiveString{Mobile: "640px"}
+	p.Advanced.Margin = core.ResponsiveSpacing{Desktop: core.Spacing{Left: "auto", Right: "auto"}}
 	out := containerCSSFor(p)
-	if !strings.Contains(out, "margin-inline: auto;") {
+	if !strings.Contains(out, "margin-left: auto;") && !strings.Contains(out, "margin: 0 auto 0 auto") {
 		t.Errorf("手机端设了版心也应输出居中:\n%s", out)
 	}
 }

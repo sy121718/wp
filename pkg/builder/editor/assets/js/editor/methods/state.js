@@ -1,11 +1,16 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { observeGeometrySnapshot, rebaseGeometryJournal } from "../geometry-journal.js";
+import { invalidateGeometry } from "../geometry-epoch.js";
+import { cancelGeometry, refreshGeometry } from "../geometry-canvas.js";
 import { meta, paletteItems, paletteGroups } from "../core.js";
 const stateMethods = {
   // ---------------- 视图动作 ----------------
   // 设备预设：画布宽度 → iframe 视口宽度，媒体查询自动命中对应断点。
   // bp 仅用于画布外框样式（desktop/tablet/mobile 三档真实断点）。
   setDevice(d) {
+    cancelGeometry(this);
     this.device = d;
+    refreshGeometry(this);
     var DEF = {
       desktop: { w: 0, bp: "desktop" },
       tablet: { w: 768, bp: "tablet" },
@@ -68,6 +73,8 @@ const stateMethods = {
   },
   // ---------------- 快照与提交 ----------------
   snapshot() {
+    observeGeometrySnapshot(this);
+    invalidateGeometry(this);
     this.undoStack.push(JSON.stringify(this.doc));
     if (this.undoStack.length > 100) this.undoStack.shift();
     this.redoStack.length = 0;
@@ -76,11 +83,13 @@ const stateMethods = {
     this.backupDoc();
   },
   undo() {
+    cancelGeometry(this);
     var prev = this.undoStack.pop();
     if (!prev) return;
     this.invalidateInspector();
     this.redoStack.push(JSON.stringify(this.doc));
     this.doc = JSON.parse(prev);
+    rebaseGeometryJournal(this);
     this.renderTree();
     this.refreshCanvas();
     this.syncInspector();
@@ -90,11 +99,13 @@ const stateMethods = {
     this.renderUI();
   },
   redo() {
+    cancelGeometry(this);
     var next = this.redoStack.pop();
     if (!next) return;
     this.invalidateInspector();
     this.undoStack.push(JSON.stringify(this.doc));
     this.doc = JSON.parse(next);
+    rebaseGeometryJournal(this);
     this.renderTree();
     this.refreshCanvas();
     this.syncInspector();
@@ -164,6 +175,7 @@ const stateMethods = {
     restore.textContent = "恢复备份";
     restore.addEventListener("click", function() {
       self.doc = backup.doc;
+      rebaseGeometryJournal(self);
       self.draftVersion = backup.version || self.draftVersion;
       self.selectedId = null;
       self.saveState = "dirty";

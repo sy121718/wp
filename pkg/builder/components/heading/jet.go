@@ -12,6 +12,8 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type View struct {
+	AnchorID string
+
 	Tag string
 
 	Subtitle string
@@ -54,7 +56,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 		}
 	}
 
-	view := View{Tag: tag, Subtitle: p.Subtitle, Text: text, Highlight: p.HighlightColor != ""}
+	view := View{AnchorID: p.AnchorID, Tag: tag, Subtitle: p.Subtitle, Text: text, Highlight: p.HighlightColor != ""}
 	if p.Subtitle != "" {
 		// 容器只承担 grid 布局；位置类同时加在**主标题**（sky-h-*，决定它让到哪）
 		// 和**副标题**（sky-heading-sub-*，决定它占哪格）身上。
@@ -115,5 +117,12 @@ func splitTextSegments(text, mode string) []string {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "heading", CompileCSS, BuildView)
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "heading", CompileCSS, func(p *Props, content core.ContentResolver) (View, error) {
+		view, err := BuildView(p, content)
+		// 作者锚点只属于主实例，重复轨道保留自己的内部 DOM 身份。
+		if !ctx.PrimaryCopy() {
+			view.AnchorID = ""
+		}
+		return view, err
+	})
 }

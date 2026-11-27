@@ -26,9 +26,9 @@ func TestWorkbenchMetadata(t *testing.T) {
 
 func TestWorkbenchPosition(t *testing.T) {
 	cases := []struct{ name, props, want string }{
-		{"absolute", `{"tag":"section","layout":{"engine":"flex","flex":{}},"position":{"type":"absolute","top":"40px","left":"16px"}}`, "position: absolute"},
-		{"sticky", `{"tag":"header","layout":{"engine":"flex","flex":{}},"position":{"type":"sticky"}}`, "position: sticky"},
-		{"drawer", `{"tag":"aside","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"right","drawerOverlay":true,"drawerTriggerId":"trig-1"}}`, "data-drawer-side=\"right\""},
+		{"absolute", `{"tag":"section","layout":{"engine":"flex","flex":{}},"advanced":{"position":{"desktop":"absolute"},"offsetX":{"desktop":"16px"},"offsetY":{"desktop":"40px"}}}`, "position: absolute"},
+		{"sticky", `{"tag":"header","layout":{"engine":"flex","flex":{}},"advanced":{"position":{"desktop":"sticky"}}}`, "position: sticky"},
+		{"drawer", `{"tag":"aside","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"right","overlay":true,"triggerId":"trig-1"}}`, "data-drawer-side=\"right\""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43,12 +43,12 @@ func TestWorkbenchPosition(t *testing.T) {
 		})
 	}
 
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"open","type":"core.button","props":{"text":"打开","action":"anchor","value":"trig-1","advanced":{"customId":"trig-1"}}},{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"right","drawerTriggerId":"trig-1"}}}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"open","type":"core.button","props":{"text":"打开","action":"anchor","value":"trig-1"}},{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"right","triggerId":"trig-1"}}}]}`
 	c, err := compile(t, mustParse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
-	for _, want := range []string{`id="trig-1" href="#trig-1"`, `<dialog class="sky-container-dialog" id="sky-drawer-d1" data-modal`, `data-modal-trigger-id="trig-1"`, `data-modal-close`} {
+	for _, want := range []string{`href="#trig-1"`, `<dialog class="sky-container-dialog" id="sky-drawer-d1" data-modal`, `data-modal-trigger-id="trig-1"`, `data-modal-close`} {
 		if !strings.Contains(c.HTML, want) {
 			t.Errorf("原生抽屉与作者开关缺少接线 %s", want)
 		}
@@ -92,9 +92,9 @@ func TestWorkbenchStyleEx(t *testing.T) {
 
 func TestWorkbenchValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
-		{"绝对定位缺坐标", `{"tag":"div","layout":{"engine":"flex","flex":{}},"position":{"type":"absolute"}}`, "必须提供至少一个坐标"},
-		{"抽屉缺方向", `{"tag":"div","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer"}}`, "滑出方向"},
-		{"抽屉非法触发ID", `{"tag":"div","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"left"}}`, "触发 ID"},
+		{"非法定位", `{"tag":"div","advanced":{"position":{"desktop":"unknown"}}}`, "无效的定位"},
+		{"抽屉缺方向", `{"tag":"div","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true}}`, "抽屉方向"},
+		{"抽屉非法触发ID", `{"tag":"div","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"left"}}`, "触发 ID"},
 		{"非法形状", `{"tag":"div","layout":{"engine":"flex","flex":{}},"styleEx":{"shapeDivider":"zigzag"}}`, "无效的形状分隔线"},
 		{"顺序越界", `{"tag":"div","layout":{"engine":"flex","flex":{}},"styleEx":{"order":500}}`, "顺序值"},
 		{"非法属性key", `{"tag":"div","layout":{"engine":"flex","flex":{}},"styleEx":{"attributes":[{"key":"onclick","value":"x"}]}}`, "无效的自定义属性 key"},

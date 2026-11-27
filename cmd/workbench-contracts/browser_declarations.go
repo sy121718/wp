@@ -51,6 +51,7 @@ func browserJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[admindto.RuleDomainDetail]()},
 		typeSource{typ: reflect.TypeFor[inventorydto.TransferStockOptionResp]()},
 		typeSource{typ: reflect.TypeFor[workbenchdto.NavigationCreateResp]()},
+		typeSource{typ: reflect.TypeFor[workbenchdto.ArticleSearchItem]()},
 		typeSource{typ: reflect.TypeFor[contentdto.CollectionSchemasResp]()},
 		typeSource{typ: reflect.TypeFor[pagedto.PageResp]()},
 		typeSource{typ: reflect.TypeFor[presentationdto.InstanceResp]()},

@@ -130,8 +130,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if entityType != "product" || entityID == "" {
 		return nil, fmt.Errorf("%w: 请将加购按钮放在商品详情中，按钮会自动使用当前商品", core.ErrIncompleteNode)
 	}
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node.ID, &p, ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view, err := BuildView(&p, ctx.Content, ctx.ProjectID, ctx.Lang)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)

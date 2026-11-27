@@ -44,6 +44,7 @@ export let initialDoc: EditorDocument = normalizeDoc(parseJSON<BootstrapDocument
 function normalizeDoc(raw: BootstrapDocument | null | undefined): EditorDocument {
     return {
         ...raw,
+        editor: raw?.editor || undefined,
         root: Array.isArray(raw?.root) ? raw.root : [],
         settings: raw?.settings || {},
     };
@@ -660,6 +661,25 @@ export { paletteItems, paletteGroups, DEFAULT_CONTENT, buildInsertNode,
          paletteSpecItems, paletteTypeOrder, paletteGroupOrder } from './catalog.js';
 
 /**
+ * 文章条目：文章选择器控件要用的事实（标题 / slug / 更新时间）。
+ * 端点归应用宿主，编辑器只认这几个字段。
+ */
+export interface ArticleOption {
+    id: string;
+    title: string;
+    slug: string;
+    /** 更新时间（unix 毫秒）。显示格式由控件决定。 */
+    updatedAt: number;
+}
+
+/** 文章搜索入参：q 为空取最近更新；ids 非空时按 id 回填标题。 */
+export interface ArticleSearchQuery {
+    q: string;
+    limit?: number;
+    ids?: string[];
+}
+
+/**
  * 宿主适配器：应用实现、编辑器消费的唯一窄端口。
  *
  * 每条方法都是编辑器真正会调用的；多声明一个方法就多一处「工具知道业务」的泄漏。
@@ -677,6 +697,8 @@ export interface EditorHost {
     normalizeAssetURL?: (value: unknown) => string;
     openBusinessPreset: (wb: EditorInstance, preset: BusinessPreset) => void;
     cloneBlock: (block: BlockSummary) => unknown;
+    /** 文章选择器：按标题搜索文章，或按 id 回填已选项（缺省时控件明说不可用）。 */
+    searchArticles?: (query: ArticleSearchQuery) => Promise<ArticleOption[]>;
     [key: string]: unknown;
 }
 

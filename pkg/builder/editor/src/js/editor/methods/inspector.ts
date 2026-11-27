@@ -1,3 +1,4 @@
+import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // editor/methods/inspector.js — 检查器面板与事件接线（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
@@ -159,8 +160,23 @@ export const inspectorMethods = {
                     }
                     target[parts[parts.length - 1]] = value;
                 }
+                // 数值字段的上下界取服务端渲染的 min/max 属性（与组件 ct tag 同源）。
+                // 用户手打 "10" 会先产生 "1"，越界中间态若立即落盘，预览编译就整页 422；
+                // 所以输入的中间态只留在输入框里，失焦（或 change）时夹到边界再提交。
+                function numberBounds(el: FieldElement): { min: number; max: number } {
+                    var min = parseFloat(el.getAttribute('min') || '');
+                    var max = parseFloat(el.getAttribute('max') || '');
+                    return {
+                        min: Number.isFinite(min) ? min : -Infinity,
+                        max: Number.isFinite(max) ? max : Infinity,
+                    };
+                }
+                function clampNumber(el: FieldElement, value: number): number {
+                    var b = numberBounds(el);
+                    return value < b.min ? b.min : (value > b.max ? b.max : value);
+                }
                 function commit(el: FieldElement, numericInput?: boolean): void {
-                    if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(el)) return;
+                    if (!boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || !panel!.contains(el)) return;
                     if (composing.has(el)) return;
                     // 锁定节点只读：字段已 disabled，这里再兜一层（程序化派发的 change 也要拦住）。
                     if ((el as HTMLInputElement).disabled) return;
@@ -176,8 +192,17 @@ export const inspectorMethods = {
                         if (numericInput && el.value === '') return;
                         value = el.value === '' ? '' : Number(el.value);
                         if (value !== '' && !Number.isFinite(value)) return;
+                        if (typeof value === 'number') {
+                            var clamped = clampNumber(el, value);
+                            if (clamped !== value) {
+                                // 还在打字：别把越界值写进文档，等结束编辑再夹。
+                                if (numericInput) return;
+                                value = clamped;
+                                el.value = String(clamped);
+                            }
+                        }
                         // input 已同步的值不再因 change / focusout 重复入历史。
-                        if (get({ node: boundNode } as ControlContext, 'props.' + path) === value) return;
+                        if (get({ node: self.findNode(boundNode.id)! } as ControlContext, 'props.' + path) === value) return;
                     }
                     else if (kind === 'mediaList') { value = (el.value as string).split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
                     else if (kind === 'multientityref') {
@@ -205,6 +230,7 @@ export const inspectorMethods = {
                         value = ranges.join(',');
                     }
                     else { value = el.value; }
+                    if(geometryField("props."+path)){void commitGeometryEdit(self as unknown as EditorInstance,boundNode,{["props."+path]:value},(_target,proxy)=>{proxy.applyLinkedFields("props."+path);});return;}
                     self.snapshot();
                     setPath(path, value);
                     // 字段联动（core.js WB_FIELD_LINKS）：如 button 的 action 切换后把
@@ -215,8 +241,30 @@ export const inspectorMethods = {
                     // 形状分隔线决定「位置/颜色」两个字段是否出现，切换后必须重建面板。
                     if (linked || path === 'styleEx.shapeDivider' || (boundNode.type === 'core.button' && (path === 'value' || path === 'action'))) self.syncInspector(); else self.refreshFieldHints();
                 }
+                // 自定义宽高比：两个数字框合写同一个字符串键（"w / h"），值载体是隐藏 input，
+                // 提交仍走上面那条 commit（撤销、联动、提示语义与其它字段完全一致）。
+                function ratioPart(e: Event): HTMLInputElement | null {
+                    var el = e.target;
+                    return el instanceof HTMLInputElement && el.hasAttribute('data-wb-ratio-part') ? el : null;
+                }
+                function commitRatio(el: HTMLInputElement): void {
+                    var group = el.closest<HTMLElement>('.wb-field-ratio');
+                    var carrier = group ? group.querySelector<HTMLInputElement>('input[data-wb-path][data-wb-kind="ratio"]') : null;
+                    if (!group || !carrier || carrier.disabled) return;
+                    var w = group.querySelector<HTMLInputElement>('[data-wb-ratio-part="w"]');
+                    var h = group.querySelector<HTMLInputElement>('[data-wb-ratio-part="h"]');
+                    var wv = w ? w.value.trim() : '';
+                    var hv = h ? h.value.trim() : '';
+                    // 只填了一半是输入中间态：写成半截值会让编译期判非法，宁可先清空。
+                    var next = (wv !== '' && hv !== '') ? (wv + ' / ' + hv) : '';
+                    if (next === carrier.value) return;
+                    carrier.value = next;
+                    commit(carrier as unknown as FieldElement);
+                }
                 // 覆盖式绑定：面板 DOM 每次整块替换，避免监听器累积。
                 panel.onchange = function (e) {
+                    var part = ratioPart(e);
+                    if (part) { commitRatio(part); return; }
                     var el = e.target && (e.target as Element).closest ? (e.target as Element).closest<FieldElement>('[data-wb-path]') : null;
                     if (el && panel!.contains(el)) commit(el);
                 };
@@ -228,10 +276,14 @@ export const inspectorMethods = {
                         && el.hasAttribute('data-wb-path') ? el : null;
                 }
                 panel.oninput = function (e) {
+                    var part = ratioPart(e);
+                    if (part) { commitRatio(part); return; }
                     var el = numberField(e);
                     if (el && !(e as InputEvent).isComposing) commit(el, true);
                 };
                 panel.onfocusout = function (e) {
+                    var part = ratioPart(e);
+                    if (part) { commitRatio(part); return; }
                     var el = numberField(e);
                     if (el) commit(el);
                 };

@@ -13,7 +13,7 @@ func spacerDoc(t *testing.T, props string) *builder.Page {
 }
 
 func TestSpacerCompile(t *testing.T) {
-	props := `{"height":{"desktop":"80px","tablet":"48px","mobile":"24px"},"advanced":{"margin":{"desktop":{"bottom":"16px"}},"customClasses":["gap-fix"],"customId":"anchor-gap"}}`
+	props := `{"advanced":{"height":{"desktop":"80px","tablet":"48px","mobile":"24px"},"margin":{"desktop":{"bottom":"16px"}},"customClasses":["gap-fix"],"customId":"anchor-gap"}}`
 	c, err := compile(t, spacerDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -40,7 +40,7 @@ func TestSpacerCompile(t *testing.T) {
 
 func TestSpacerValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
-		{"高度注入", `{"height":{"desktop":"1px}body{x:1}"}}`, "无效的 desktop 端高度"},
+		{"高度注入", `{"advanced":{"height":{"desktop":"1px}body{x:1}"}}}`, "无效的高度"},
 		{"Advanced 非法 class", `{"advanced":{"customClasses":["sky-evil"]}}`, "sky- 保留前缀"},
 
 		{"Advanced 非法透明度", `{"advanced":{"opacity":150}}`, "超出上限"},
@@ -72,7 +72,7 @@ func TestSpacerValidate(t *testing.T) {
 }
 
 func TestSpacerDeterministic(t *testing.T) {
-	props := `{"height":{"desktop":"40px"}}`
+	props := `{"advanced":{"height":{"desktop":"40px"}}}`
 	c1, err := compile(t, spacerDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)

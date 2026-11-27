@@ -7,14 +7,16 @@
             if (!track) return;
             var slides = root.querySelectorAll<HTMLElement>('.sky-slide');
             if (!slides.length) return;
+            // 滚动目标是 .sky-slider-viewport（根节点 overflow 可见，还承载箭头与圆点）。
+            // 早期版本让根节点自己滚，导致绝对定位的箭头随内容一起位移；现在滚动域
+            // 与定位域分开，这里取不到 viewport 时回退到根节点（老产物仍能工作）。
+            var viewport = root.querySelector<HTMLElement>('[data-viewport]') || root;
             var idx = 0;
             var total = slides.length;
             function slideWidth() { return slides[0] ? slides[0].offsetWidth : 0; }
             function go(i: number) {
                 idx = Math.max(0, Math.min(i, total - 1));
-                // 滚动容器是根节点（.sky-slider 有 overflow-x:auto），不是轨道：
-                // 轨道的 overflow 是 visible，对它调 scrollTo 不会产生任何位移。
-                root.scrollTo({ left: slideWidth() * idx, behavior: 'smooth' });
+                viewport.scrollTo({ left: slideWidth() * idx, behavior: 'smooth' });
                 updateDots();
             }
             function next() { go(idx + 1); }
@@ -42,21 +44,21 @@
                 else if (e.key === 'Home') { go(0); e.preventDefault(); }
                 else if (e.key === 'End') { go(total - 1); e.preventDefault(); }
             });
-            // 滑动同步索引（含触摸/原生滚动）—— 监听的是滚动容器（根节点）。
+            // 滑动同步索引（含触摸/原生滚动）—— 监听的是滚动容器（viewport）。
             // 未开始时为 undefined，clearTimeout(undefined) 与 clearTimeout(null) 同样是空操作。
             var scrollTimer: ReturnType<typeof setTimeout> | undefined;
-            root.addEventListener('scroll', function () {
+            viewport.addEventListener('scroll', function () {
                 clearTimeout(scrollTimer);
                 scrollTimer = setTimeout(function () {
                     var w = slideWidth();
-                    if (w > 0) { idx = Math.round(root.scrollLeft / w); updateDots(); }
+                    if (w > 0) { idx = Math.round(viewport.scrollLeft / w); updateDots(); }
                 }, 80);
             });
             // 循环：滑到末尾回到开头。
             if (root.dataset.loop) {
-                root.addEventListener('scroll', function () {
-                    if (root.scrollLeft >= root.scrollWidth - root.clientWidth - 2) {
-                        root.scrollTo({ left: 0, behavior: 'smooth' });
+                viewport.addEventListener('scroll', function () {
+                    if (viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 2) {
+                        viewport.scrollTo({ left: 0, behavior: 'smooth' });
                     }
                 });
             }

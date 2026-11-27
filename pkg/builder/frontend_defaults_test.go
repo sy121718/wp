@@ -50,8 +50,10 @@ func TestEmptyPropsMatrix(t *testing.T) {
 			t.Logf("普通错误 %s: %v", typeName, err)
 		}
 	}
-	if len(core.Types()) != 46 {
-		t.Fatalf("组件类型数 = %d，期望 46（注册集合变化需先核对组件目录）", len(core.Types()))
+	// 组件类型数是注册集合的指纹：新增/删除组件时这里会红，提醒核对组件目录、
+	// 下方 passed/incomplete 两条期望，以及 builtins.go 的登记行 —— 三处要一起改。
+	if len(core.Types()) != 48 {
+		t.Fatalf("组件类型数 = %d，期望 48（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
 	if len(passed) != 35 {
 		t.Errorf("空 props 通过数 = %d，期望 35（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
@@ -59,7 +61,7 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)
 	}
-	wantIncomplete := []string{"core.accordion", "core.button", "core.gallery", "core.globalref", "core.heading", "core.image", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
+	wantIncomplete := []string{"core.accordion", "core.button", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
 	slices.Sort(incomplete)
 	if !slices.Equal(incomplete, wantIncomplete) {
 		t.Errorf("incomplete 名单 = %v，期望 %v", incomplete, wantIncomplete)
@@ -217,9 +219,9 @@ func TestDefaultsPartialNestedObject(t *testing.T) {
 	if layout["engine"] != "flex" || flex["gap"] != "24px" || direction["desktop"] != "column" {
 		t.Fatalf("嵌套默认值合并错误: layout=%v flex=%v", layout, flex)
 	}
-	box, _ := props["box"].(map[string]any)
+	box, _ := props["advanced"].(map[string]any)
 	padding, _ := box["padding"].(map[string]any)
-	if padding["desktop"] != "32px" {
+	if padding["desktop"].(map[string]any)["top"] != "32px" {
 		t.Fatalf("缺失嵌套对象未补默认值: %v", padding)
 	}
 	if props["tag"] != "section" {
@@ -322,9 +324,9 @@ func TestDefaultsIsolation(t *testing.T) {
 		t.Fatalf("默认值源被副本修改污染: %v", freshFlex)
 	}
 	meta, _ := core.PaletteOf("core.container")
-	box := meta.DefaultProps["box"].(map[string]any)
+	box := meta.DefaultProps["advanced"].(map[string]any)
 	padding := box["padding"].(map[string]any)
-	if padding["desktop"] != "32px" {
+	if padding["desktop"].(map[string]any)["top"] != "32px" {
 		t.Fatalf("注册期默认值源被修改: %v", meta.DefaultProps)
 	}
 }

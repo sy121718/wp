@@ -3,7 +3,6 @@
 import { commit, get, iconInto, set } from './base.js';
 import type { ControlContext } from './base.js';
 import { unitInput } from './spacing.js';
-import { getHost, normalizeAssetURL } from '../../core.js';
 import type { Control } from '../../contracts.js';
 
 // 富文本编辑器（Trix 2.x，本地 vendor 资源 /static/vendor/trix/）：
@@ -12,10 +11,11 @@ import type { Control } from '../../contracts.js';
 // 正文内容由 Trix 自动同步进关联的 <input type="hidden">（见 Trix README
 // 「Integrating with Forms」），因此不写任何表单同步 / 提交钩子 JS。
 //
-// 附件上传（见下方 bindRichAttachmentUpload）：Trix 2.x 没有「用属性指定上传 URL」
-// 的内置能力，粘贴/拖入图片只产生 pending attachment，必须自行监听
-// trix-attachment-add → XHR 上传 → 回填 url/href，否则保存的 HTML 里 src 会被
-// 协议白名单剥离成空 figure。上传端点由宿主提供（getHost().uploadURL）。
+// 插入附件（见下方 bindRichAttachmentPicker）：媒体单一入口 —— 所有媒体的入库与
+// 选择只走媒体库（/api/media/upload + openMediaPicker），本文件不持有文件输入、也不发
+// 上传请求。Trix 自带的 attachFiles 与拖入/粘贴生成 pending attachment，这里在捕获
+// 阶段改道媒体库，选中的地址以 <a href> 落进正文（正文白名单认识 a[href]）。
+// 门禁：scripts/check-media-single-source.sh。
 var richTextFieldSeq = 0;
 
 /** Trix 的 pending 附件（只需我们用到的五个成员）。 */
@@ -38,9 +38,6 @@ interface IconPickerOptions {
     allowEmpty?: boolean;
 }
 
-/** 上传接口的最小响应形状。 */
-type UploadPayload = WPHTTP<Pick<import('../../../ui/browser-contracts.generated.js').AttachmentResp, 'url'>>;
-
 // syncRichValue 把 Trix 写入隐藏 input 的 HTML 同步回 AST 节点属性。
 // 工作台草稿以 AST JSON 提交（methods/api.js draft/save），不是表单提交，
 // 因此必须写回节点属性；值未变化时跳过，避免初始化污染 undo 栈。
@@ -54,91 +51,101 @@ function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElemen
     ctx.self.renderTree(); ctx.self.refreshCanvas(); ctx.self.renderUI();
 }
 
-// bindRichAttachmentUpload 接管 Trix 附件上传（Trix 官方约定，见 README
-// 「Storing Attachments」；本地 vendor 为 trix 2.1.19）。
+// 富文本插入附件：媒体单一入口（用户下达的架构决定）。
 //
-// 用到的 Trix 附件 API（已按 2.1.19 源码核对，ManagedAttachment 逐项代理）：
-//   - 事件 trix-attachment-add，event.attachment 为 ManagedAttachment
-//     （Trix 把 detail 平铺到事件对象上，同时保留 event.detail.attachment 兜底）
-//   - attachment.setUploadProgress(0~100)：进度是百分数，不是 0~1
-//   - attachment.setAttributes({ url, href })：上传成功后回填，Trix 随即渲染 figure/img
-//   - attachment.remove()：失败时移除 pending 附件（留着会写进正文变成空 figure）
-function bindRichAttachmentUpload(editor: HTMLElement, wrap: HTMLElement, ctx: ControlContext, path: string, input: HTMLInputElement): void {
-    var hintTimer: ReturnType<typeof setTimeout> | null = null;
+// 所有媒体的入库与选择只走媒体库（internal/module/media 的 /api/media/upload 与前端
+// openMediaPicker）；组件面板、检查器、富文本工具栏都不得持有文件输入，也不得各写一套
+// 上传接线 —— 统一鉴权/校验/审计。门禁：scripts/check-media-single-source.sh。
+//
+// Trix 有两条把文件变成 pending attachment 的入口（工具条 attachFiles 按钮、拖入或粘贴
+// 文件），它们原本要求我们自己发 XHR 并把 url/href 回填给 attachment；现在两条都改道：
+//   - 工具条按钮在捕获阶段拦下，直接开媒体库；
+//   - trix-attachment-add 一到就摘掉 pending 附件（留着会被写进正文变成空 figure），
+//     然后开媒体库。
+// 选中的地址以 <a href="地址">文件名</a> 落进正文：正文白名单认识 a[href]，附件（PDF 等）
+// 用图片形态存不下。形态与后台富文本一致，见 internal/templates/src/js/rich-editor/attachment.ts。
+interface TrixEditorHost extends HTMLElement {
+    editor?: { insertHTML(html: string): void };
+}
 
-    // 可见提示：上传中/成功/失败都在字段下方显示一行文字，8 秒后自动清空。
-    function hint(text: string, isError: boolean) {
-        var box = wrap.querySelector<HTMLElement>('.wb-richtext-upload-hint');
-        if (!box) {
-            box = document.createElement('div');
-            box.className = 'wb-richtext-upload-hint';
-            box.style.marginTop = '6px';
-            box.style.fontSize = '12px';
-            box.style.lineHeight = '1.5';
-            wrap.appendChild(box);
-        }
-        box.style.color = isError ? '#cf1322' : '#8c8c8c';
-        box.textContent = text;
-        if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
-        if (text) {
-            const target = box;
-            hintTimer = setTimeout(function () { target.textContent = ''; }, 8000);
-        }
+// 逐字符转义（& 必须最先替换）：只处理会破坏引号包裹或标签的三类字符。
+function escapeAttr(value: string): string {
+    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+function escapeText(value: string): string {
+    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** 媒体库是否可用（宿主注入）。没有它就插不了附件，也绝不退回自传。 */
+function hasMediaPicker(ctx: ControlContext): boolean {
+    return typeof ctx.self.openMediaPicker === 'function';
+}
+
+/** 附件文字用文件名（拿不到就退回地址），一串 storage 路径对读者没有意义。 */
+function attachmentLabel(url: string, item: unknown): string {
+    if (item && typeof item === 'object') {
+        var raw = (item as { file_name?: unknown }).file_name;
+        if (typeof raw === 'string' && raw !== '') return raw;
     }
+    return url;
+}
 
+/** 把选中的附件以链接形态插进正文，并保证 AST 拿到这一笔改动。 */
+function insertAttachmentLink(editor: HTMLElement, input: HTMLInputElement, ctx: ControlContext, path: string, url: string, label: string): void {
+    var html = '<a href="' + escapeAttr(url) + '">' + escapeText(label) + '</a>&nbsp;';
+    var host = editor as TrixEditorHost;
+    if (host.editor && typeof host.editor.insertHTML === 'function') {
+        // Trix 会派发 trix-change，交给 richTextField 里的监听统一回写 AST。
+        host.editor.insertHTML(html);
+        return;
+    }
+    // 编辑器实例尚未挂上（极早期）：直接拼进隐藏 input，至少不丢刚选中的附件。
+    input.value = (input.value || '') + html;
+    syncRichValue(ctx, path, input);
+}
+
+/** 打开媒体库选附件；返回是否真的打开了（未注入选择器 = 装配缺陷）。 */
+function openAttachmentPicker(ctx: ControlContext, editor: HTMLElement, input: HTMLInputElement, path: string): boolean {
+    if (!hasMediaPicker(ctx)) return false;
+    ctx.self.openMediaPicker!(function (url: string, _id?: string, item?: unknown) {
+        if (!url) return;
+        insertAttachmentLink(editor, input, ctx, path, url, attachmentLabel(url, item));
+    });
+    return true;
+}
+
+function bindRichAttachmentPicker(editor: HTMLElement, wrap: HTMLElement, ctx: ControlContext, path: string, input: HTMLInputElement): void {
+    // 拖入/粘贴文件：摘掉 pending 附件后改走媒体库。
     editor.addEventListener('trix-attachment-add', function (event) {
         var trixEvent = event as TrixAttachmentEvent;
         var attachment = trixEvent.attachment || (trixEvent.detail && trixEvent.detail.attachment);
         // 非文件附件（内容附件 / 粘贴的富 HTML）没有 file，保持 Trix 默认行为。
         if (!attachment || !attachment.file) return;
-        // 收窄后的值供下面的闭包共用（闭包会让可变量的收窄失效）。
-        const item = attachment;
-        const file = attachment.file;
-        var form = new FormData();
-        form.append('file', file);   // 字段名对齐 media 模块的 c.FormFile("file")
-
-        var xhr = new XMLHttpRequest();
-        // 附件上传端点由宿主装配；工具只接 URL 与回填结果。
-        xhr.open('POST', getHost().uploadURL as string, true);
-        // CSRF 头由宿主提供；不设置 Content-Type——浏览器自动补 multipart boundary。
-        var headers = getHost().csrfHeaders({});
-        Object.keys(headers).forEach(function (key) { xhr.setRequestHeader(key, headers[key]); });
-
-        item.setUploadProgress(0);
-        xhr.upload.onprogress = function (e) {
-            if (!e.lengthComputable || !e.total) return;
-            item.setUploadProgress(Math.round(e.loaded / e.total * 100));
-        };
-
-        function fail(message: string) {
-            // 失败必须移除 pending 附件：留着会被写进正文并渲染成空 figure。
-            try { item.remove(); } catch (e) { /* 已不在文档中 */ }
-            hint((message || '上传失败') + '（已移除该附件）', true);
-        }
-
-        xhr.onload = function () {
-            var payload: UploadPayload | null = null;
-            try { payload = JSON.parse(xhr.responseText) as UploadPayload; } catch (e) { payload = null; }
-            var url = normalizeAssetURL(payload && payload.data && payload.data.url);
-            var failed = xhr.status < 200 || xhr.status >= 300 ||
-                (payload && typeof payload.code === 'number' && payload.code >= 400) || !url;
-            if (failed) {
-                fail((payload && payload.message) || ('上传失败（HTTP ' + xhr.status + '）'));
-                return;
-            }
-            item.setUploadProgress(100);
-            item.setAttributes({ url: url, href: url });
-            hint('已上传：' + (file.name || '附件'), false);
-            // attachment-add 只更新隐藏 input 的 value、不派发 trix-change，
-            // 故这里主动回写 AST；延到下一帧，等 Trix 渲染完 figure 再读 value。
-            setTimeout(function () { syncRichValue(ctx, path, input); }, 0);
-        };
-        xhr.onerror = function () { fail('网络错误，上传失败'); };
-        xhr.onabort = function () { fail('上传已取消'); };
-
-        hint('上传中：' + (file.name || '附件'), false);
-        xhr.send(form);
+        try { attachment.remove(); } catch (e) { /* 已不在文档中 */ }
+        openAttachmentPicker(ctx, editor, input, path);
     });
+
+    // 工具条「附件」按钮：捕获阶段接住，别让 Trix 先弹原生文件框。
+    // 工具栏元素由 Trix 挂载编辑器时才创建，可能晚一拍，故这里重试一次。
+    function wireToolbar(): boolean {
+        var toolbar = wrap.querySelector('trix-toolbar');
+        if (!toolbar) return false;
+        var attach = toolbar.querySelector('[data-trix-action="attachFiles"]');
+        if (!attach) return true;
+        if (!hasMediaPicker(ctx)) {
+            // 宿主没注入媒体库：藏掉这个按钮，而不是让它退回原生文件框。
+            attach.remove();
+            return true;
+        }
+        attach.addEventListener('click', function (event: Event) {
+            event.preventDefault();
+            event.stopPropagation();
+            openAttachmentPicker(ctx, editor, input, path);
+        }, true);
+        return true;
+    }
+    if (!wireToolbar()) setTimeout(wireToolbar, 0);
 }
 
 /**
@@ -230,9 +237,8 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
     // AST 回写：正文变化（含附件上传成功后的 figure 更新）统一走 syncRichValue。
     editor.addEventListener('trix-change', function () { syncRichValue(ctx, path, input); });
 
-    // 图片/文件附件上传：粘贴、拖入、工具条插图都产生 pending attachment，
-    // 由这里接管上传并回填 URL。
-    bindRichAttachmentUpload(editor, wrap, ctx, path, input);
+    // 插入附件：粘贴、拖入、工具条按钮一律改道媒体库（不自传）。
+    bindRichAttachmentPicker(editor, wrap, ctx, path, input);
 
     // 段落对齐按钮：直接给光标所在的块元素写 style。
     // 捕获阶段监听：Trix 内部的 mousedown 会 preventDefault 掉按钮，等到冒泡就晚了。
@@ -514,6 +520,8 @@ export function iconPopupPicker(
         pop.style.display = 'none';
         btn.setAttribute('aria-expanded', 'false');
         document.removeEventListener('click', onDocClick);
+        window.removeEventListener('scroll', onViewportChange, true);
+        window.removeEventListener('resize', onViewportChange);
     }
     // 分页：图标上千个，一次渲染既慢又难找；每页固定数量 + 底部翻页。
     var PAGE_SIZE = 60;
@@ -596,9 +604,41 @@ export function iconPopupPicker(
     pop.appendChild(toolbar.el);
     pop.appendChild(grid);
     pop.appendChild(pager);
+    // placePop 把浮层贴到触发按钮下方。
+    //
+    // 浮层是 position:fixed（见 editor.css）：absolute 会被检查器的滚动容器裁掉，
+    // 而 width:100% 又会按包裹层（inline-block，宽度=按钮）算，把浮层压成一条缝。
+    // 这里按按钮的视口坐标定位，并夹在视口内 —— 面板靠右时不让浮层溢出屏幕。
+    function placePop(): void {
+        var r = btn.getBoundingClientRect();
+        var margin = 8;
+        var w = pop.offsetWidth || 260;
+        var h = pop.offsetHeight || 420;
+        // 默认贴在按钮下方；下方放不下就翻到上方。
+        var top = r.bottom + 6;
+        if (top + h > window.innerHeight - margin && r.top - h - 6 > margin) {
+            top = r.top - h - 6;
+        }
+        var left = r.left;
+        if (left + w > window.innerWidth - margin) {
+            left = Math.max(margin, window.innerWidth - w - margin);
+        }
+        pop.style.top = Math.max(margin, top) + 'px';
+        pop.style.left = Math.max(margin, left) + 'px';
+    }
+    // 滚动 / 缩放时浮层会与按钮脱位：跟随重定位（按钮滚出视口则关闭）。
+    function onViewportChange(): void {
+        if (pop.style.display !== 'block') { return; }
+        var r = btn.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) { closePop(); return; }
+        placePop();
+    }
     btn.addEventListener('click', function(){
         if (pop.style.display === 'block') { closePop(); return; }
         pop.style.display = 'block';
+        placePop();
+        window.addEventListener('scroll', onViewportChange, true);
+        window.addEventListener('resize', onViewportChange);
         btn.setAttribute('aria-expanded', 'true');
         document.addEventListener('click', onDocClick);
         if (!names.length && ensure) {

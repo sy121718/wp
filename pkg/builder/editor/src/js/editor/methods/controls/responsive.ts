@@ -1,3 +1,4 @@
+import { effective } from '../../geometry.js';
 // editor/methods/controls/responsive.js — 三端值读写与紧凑设备切换器（Elementor 式）。
 //
 // 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
@@ -105,7 +106,7 @@ export function deviceSwitcher(
         reset.type = 'button';
         reset.className = 'wb-device-reset';
         reset.textContent = '继承';
-        reset.setAttribute('aria-label', '继承桌面值');
+        reset.setAttribute('aria-label', '恢复继承值');
         reset.addEventListener('click', function () { options.onReset!(); });
         box.appendChild(reset);
     }
@@ -176,7 +177,10 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
 
-    var parsed = parseSize(io.read(io.device));
+    var own=io.read(io.device);
+    var inherited=ctl.key.startsWith('advanced.') ? effective(get(ctx,'props.'+ctl.key),io.device):'';
+    var parsed = parseSize(own || inherited);
+    if(!own && inherited){wrap.dataset.inherited='true';wrap.title='继承值：'+inherited;}
     var filled = parsed.num !== '';
     // 尺寸留空 = 自动；其它数值字段留空 = 默认。空态不能显示成「0」。
     var emptyLabel = ctl.kind === 'rsize' ? '自动' : '默认';
@@ -457,7 +461,7 @@ export function responsiveSelectField(
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
         onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
     })));
-    wrap.appendChild(window.WBUI.select.create(options, readResponsive(ctx, path, device), {
+    wrap.appendChild(window.WBUI.select.create(options, path.startsWith("props.advanced.")?effective(get(ctx,path),device):readResponsive(ctx, path, device), {
         key: path, label: label,
         onChange: function (v) { writeResponsive(ctx, path, device, v); },
     }).root);

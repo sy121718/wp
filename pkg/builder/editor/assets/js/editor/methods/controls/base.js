@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { geometryField, commitGeometryEdit } from "../../geometry-inspector.js";
 import { wbColorPicker, optionLabel } from "../../core.js";
 import { createMediaField } from "./media-field.js";
 function get(ctx, path) {
@@ -7,7 +8,7 @@ function get(ctx, path) {
       return void 0;
     }
     return value[key];
-  }, ctx.node);
+  }, ctx.self?.findNode?.(ctx.node.id) || ctx.node);
 }
 function set(ctx, path, value) {
   var parts = path.split(".");
@@ -21,10 +22,17 @@ function set(ctx, path, value) {
   target[parts[parts.length - 1]] = value;
 }
 function commit(ctx, path, value, after) {
-  if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) {
+  if (ctx.self.findNode && !ctx.self.findNode(ctx.node.id)) {
     return;
   }
   if (ctx.node.locked && path !== "name" && path !== "locked" && path !== "hidden") {
+    return;
+  }
+  if (geometryField(path)) {
+    void commitGeometryEdit(ctx.self, ctx.node, { [path]: value }, (node, proxy) => {
+      if (after) after({ ...ctx, node, self: proxy }, value);
+      proxy.applyLinkedFields?.(path);
+    });
     return;
   }
   ctx.self.snapshot();
@@ -196,13 +204,43 @@ function field(ctx, label, path, kind, choices, after, extra) {
     if (extra.max !== void 0) numeric.max = String(extra.max);
     if (extra.step !== void 0) numeric.step = String(extra.step);
   }
+  if (extra && extra.placeholder) input.placeholder = extra.placeholder;
   input.value = get(ctx, path) == null ? "" : String(get(ctx, path));
-  input.addEventListener("change", function() {
-    var value = input.value;
-    if (kind === "number") {
-      value = input.value === "" ? "" : Number(input.value);
+  var clampValue = function() {
+    var raw = input.value;
+    if (kind !== "number") {
+      return raw;
+    }
+    if (raw === "") {
+      return "";
+    }
+    var n = Number(raw);
+    if (!isFinite(n)) {
+      return "";
+    }
+    if (extra) {
+      if (extra.min !== void 0 && n < extra.min) {
+        n = extra.min;
+      }
+      if (extra.max !== void 0 && n > extra.max) {
+        n = extra.max;
+      }
+    }
+    return n;
+  };
+  var commitNumber = function(value) {
+    var before = get(ctx, path);
+    var same = value === "" ? before == null || before === "" : Number(before) === Number(value);
+    if (kind === "number" && value !== "") {
+      input.value = String(value);
+    }
+    if (same) {
+      return;
     }
     commit(ctx, path, value, after);
+  };
+  input.addEventListener("change", function() {
+    commitNumber(clampValue());
   });
   if (kind === "number" && extra && extra.range && extra.min !== void 0 && extra.max !== void 0) {
     var slider = document.createElement("input");
@@ -212,23 +250,12 @@ function field(ctx, label, path, kind, choices, after, extra) {
     slider.max = String(extra.max);
     slider.step = extra.step !== void 0 ? String(extra.step) : "1";
     slider.value = input.value === "" ? String(extra.min) : String(Number(input.value));
-    var rangeTimer = null;
-    var flushRange = function(delay) {
-      if (rangeTimer) {
-        clearTimeout(rangeTimer);
-        rangeTimer = null;
-      }
-      rangeTimer = setTimeout(function() {
-        rangeTimer = null;
-        commit(ctx, path, Number(slider.value), after);
-      }, delay);
-    };
     slider.addEventListener("input", function() {
       input.value = slider.value;
-      flushRange(120);
     });
     slider.addEventListener("change", function() {
-      flushRange(0);
+      input.value = slider.value;
+      commitNumber(Number(slider.value));
     });
     input.addEventListener("input", function() {
       if (input.value !== "" && Number(input.value) >= Number(slider.min) && Number(input.value) <= Number(slider.max)) {
@@ -242,6 +269,12 @@ function field(ctx, label, path, kind, choices, after, extra) {
     wrap.appendChild(rangeRow);
   } else {
     wrap.appendChild(input);
+  }
+  if (extra && extra.hint) {
+    var hint = document.createElement("div");
+    hint.className = "wb-field-hint is-help";
+    hint.textContent = extra.hint;
+    wrap.appendChild(hint);
   }
   ctx.panel.appendChild(wrap);
 }

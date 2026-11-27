@@ -1,3 +1,4 @@
+import { effective } from '../../geometry.js';
 // editor/methods/controls/spacing.js — 间距/尺寸/响应式数值控件（从 methods/inspector.js 提取）。
 
 import { commit, get, iconInto } from './base.js';
@@ -352,7 +353,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
 }
 
 // boxSpacingControl 三端 CSS 简写 → 「一行四向 + 联动」编辑
-// （container 的 box.padding/margin）。数据仍是 CSS 简写字符串，
+// （声明为 boxspacing 的专属控件）。数据仍是 CSS 简写字符串，
 // 编译端零改动；四向解析/回写在这里完成，默认联动、点锁解除。
 export function boxSpacingControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
@@ -468,7 +469,7 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
     })));
     var input = document.createElement('input'); input.type = 'text';
     input.placeholder = placeholder || 'CSS 值，如 10px 20px / auto';
-    input.value = readResponsive(ctx, path, device);
+    input.value = path.startsWith("props.advanced.")?effective(get(ctx,path),device):readResponsive(ctx, path, device);
     input.addEventListener('change', function () { writeResponsive(ctx, path, device, input.value.trim()); });
     wrap.appendChild(input);
     ctx.panel.appendChild(wrap);

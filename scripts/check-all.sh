@@ -43,6 +43,9 @@ PLAIN_SCRIPTS=(
   check-dto-immutability.sh
   check-template-presentation.sh
   check-static-scans.sh
+  # 媒体只能走媒体库：文件输入、上传端点字面量、Go 侧 multipart 文件读取都收在
+  # internal/module/media 一处（编辑器富文本曾自建 XHR 直传，界面上看不出来）。
+  check-media-single-source.sh
   # 第一方浏览器代码的 TS 严格检查：类型在构建期被擦除，写错不会在运行时暴露，
   # 只能靠源码形态判。CI 需先 npm ci（见 .github/workflows/go-test.yml）。
   check-ts-typecheck.sh

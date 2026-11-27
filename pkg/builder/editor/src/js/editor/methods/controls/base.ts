@@ -1,3 +1,4 @@
+import { geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
 // editor/methods/controls/base.js — 检查器基础字段原语（从 methods/inspector.js 的 syncInspector 闭包提取）。
 // 约定：所有函数首参为 ctx = { panel, node, self }；ctx.panel 可被临时改写（slot 填充 / 分组挂载）。
 
@@ -19,13 +20,17 @@ export interface ControlContext {
 /** 提交完成后的附加动作（例如联动后重新同步检查器）。 */
 export type AfterCommit = (ctx: ControlContext, value: unknown) => void;
 
-/** 数值字段的额外选项：范围滑块与「按数字提交」。 */
+/** 字段的额外选项：数值范围 / 滑块 / 按数字提交，以及输入提示。 */
 export interface FieldExtra {
     min?: number;
     max?: number;
     step?: number;
     range?: boolean;
     number?: boolean;
+    /** 输入框占位符（ct tag 的 placeholder=）。 */
+    placeholder?: string;
+    /** 字段下方的一行说明（ct tag 的 help=）。格式自解释的取值必须有这行。 */
+    hint?: string;
 }
 
 /** 分段 / 下拉选项：[值, 文本, 默认选中?]。 */
@@ -38,7 +43,7 @@ export function get(ctx: ControlContext, path: string): unknown {
     return path.split('.').reduce<unknown>(function (value, key) {
         if (value == null) { return undefined; }
         return (value as Record<string, unknown>)[key];
-    }, ctx.node as unknown as Record<string, unknown>);
+    }, (ctx.self?.findNode?.(ctx.node.id)||ctx.node) as unknown as Record<string, unknown>);
 }
 
 export function set(ctx: ControlContext, path: string, value: unknown): void {
@@ -52,10 +57,11 @@ export function set(ctx: ControlContext, path: string, value: unknown): void {
 }
 
 export function commit(ctx: ControlContext, path: string, value: unknown, after?: AfterCommit | null): void {
-    if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) { return; }
+    if (ctx.self.findNode && !ctx.self.findNode(ctx.node.id)) { return; }
     // 锁定节点只读：字段在面板里已禁用，闭包控件（取色器/滑块等）也要能挡住程序化写入。
     // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
     if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
+    if(geometryField(path)){void commitGeometryEdit(ctx.self,ctx.node,{[path]:value},(node,proxy)=>{if(after)after({...ctx,node,self:proxy},value);proxy.applyLinkedFields?.(path);});return;}
     ctx.self.snapshot();
     set(ctx, path, value);
     if (after) { after(ctx, value); }
@@ -206,12 +212,32 @@ export function field(
         if (extra.max !== undefined) numeric.max = String(extra.max);
         if (extra.step !== undefined) numeric.step = String(extra.step);
     }
+    if (extra && extra.placeholder) input.placeholder = extra.placeholder;
     input.value = get(ctx, path) == null ? '' : String(get(ctx, path));
-    input.addEventListener('change', function () {
-        var value: string | number = input.value;
-        if (kind === 'number') { value = input.value === '' ? '' : Number(input.value); }
+    // 数值字段的提交时机：输入过程中只改本地显示（input 只同步滑条），
+    // change（失焦 / 回车 / 滑条松手）才夹到 [min,max] 后落盘。
+    // 理由：输入框里从「40」改成「10」会经过「4」「1」，逐次提交会让服务端
+    // 校验拒绝整个文档，画布被 422 错误页替换 —— 中间值不该被当成作者意图。
+    var clampValue = function (): string | number {
+        var raw = input.value;
+        if (kind !== 'number') { return raw; }
+        if (raw === '') { return ''; }
+        var n = Number(raw);
+        if (!isFinite(n)) { return ''; }
+        if (extra) {
+            if (extra.min !== undefined && n < extra.min) { n = extra.min; }
+            if (extra.max !== undefined && n > extra.max) { n = extra.max; }
+        }
+        return n;
+    };
+    var commitNumber = function (value: string | number): void {
+        var before = get(ctx, path);
+        var same = value === '' ? (before == null || before === '') : Number(before) === Number(value);
+        if (kind === 'number' && value !== '') { input.value = String(value); }
+        if (same) { return; }
         commit(ctx, path, value, after);
-    });
+    };
+    input.addEventListener('change', function () { commitNumber(clampValue()); });
     // 数值字段可选并联滑块（ct:"slider" 声明的字段）：拖动即时回填数字框，
     // 120ms 防抖合并提交，松手立即提交 —— 避免每一帧都进 undo 栈与整树重渲染。
     if (kind === 'number' && extra && extra.range && extra.min !== undefined && extra.max !== undefined) {
@@ -222,13 +248,10 @@ export function field(
         slider.max = String(extra.max);
         slider.step = extra.step !== undefined ? String(extra.step) : '1';
         slider.value = input.value === '' ? String(extra.min) : String(Number(input.value));
-        var rangeTimer: ReturnType<typeof setTimeout> | null = null;
-        var flushRange = function (delay: number) {
-            if (rangeTimer) { clearTimeout(rangeTimer); rangeTimer = null; }
-            rangeTimer = setTimeout(function () { rangeTimer = null; commit(ctx, path, Number(slider.value), after); }, delay);
-        };
-        slider.addEventListener('input', function () { input.value = slider.value; flushRange(120); });
-        slider.addEventListener('change', function () { flushRange(0); });
+        // 拖动过程中只回填数字框（不提交）：滑条的值天然在 [min,max] 内，
+        // 但每帧提交会把整棵文档编译一遍；松手（change）才落盘一次。
+        slider.addEventListener('input', function () { input.value = slider.value; });
+        slider.addEventListener('change', function () { input.value = slider.value; commitNumber(Number(slider.value)); });
         input.addEventListener('input', function () {
             if (input.value !== '' && Number(input.value) >= Number(slider.min) && Number(input.value) <= Number(slider.max)) {
                 slider.value = input.value;
@@ -241,6 +264,12 @@ export function field(
         wrap.appendChild(rangeRow);
     } else {
         wrap.appendChild(input);
+    }
+    if (extra && extra.hint) {
+        var hint = document.createElement('div');
+        hint.className = 'wb-field-hint is-help';
+        hint.textContent = extra.hint;
+        wrap.appendChild(hint);
     }
 
     ctx.panel.appendChild(wrap);

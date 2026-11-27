@@ -7,6 +7,11 @@
 <details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>
     <summary class="wb-inspector-section">{{s.Title}}{{if s.Used}} <span class="wb-group-count">{{s.Used}}</span>{{end}}</summary>
     {{range _, f := s.Fields}}
+    {{if f.ShowIf}}
+    {* 条件显示：包裹层始终在 DOM 里，切换只看 hidden —— 字段值一变就地翻转，
+       不需要重新请求整份检查器清单。显隐判据与值由浏览器侧按同一语法求值。 *}
+    <div class="wb-field-cond" data-wb-showif="{{f.ShowIf}}"{{if f.CondHidden}} hidden{{end}}>
+    {{end}}
     {{if f.HTML != ""}}
     <div class="wb-field wb-field-repeater">{{f.HTML | unsafe}}</div>
     {{else if f.Slot != ""}}
@@ -124,8 +129,23 @@
             {{end}}
         </div>
     </div>
+    {{else if f.UI == "ratio"}}
+    {* 自定义宽高比：宽 : 高 两个正整数输入，存储仍是同一个字符串键（"w / h"）。
+       值载体是带 data-wb-path 的隐藏 input，两个数字框只做交互 —— 与分段单选同一思路。 *}
+    <div class="wb-field wb-field-dims wb-field-ratio"><label>{{f.Label}}</label>
+        <input type="hidden" data-wb-path="{{f.Key}}" data-wb-kind="ratio" value="{{f.Value}}">
+        <div class="wb-ratio-row">
+            {{range _, in := f.Inputs}}
+            {{if in.Part == "h"}}<span class="wb-ratio-sep" aria-hidden="true">:</span>{{end}}
+            <input type="number" class="wb-ratio-input" data-wb-ratio-part="{{in.Part}}" value="{{in.Value}}" placeholder="{{in.Placeholder}}" min="1" max="10000" step="1" aria-label="{{in.Label}}">
+            {{end}}
+        </div>
+    </div>
     {{else}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="{{f.UI}}" value="{{f.Value}}"{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{end}}></div>
+    {{end}}
+    {{if f.ShowIf}}
+    </div>
     {{end}}
     {{end}}
 </details>

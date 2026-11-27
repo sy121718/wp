@@ -9,7 +9,7 @@ import (
 
 func TestIconCSSRules(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{IconName: "star"}, &b)
+	testCompileGeometryCSS("t", &Props{IconName: "star"}, &b)
 	out := b.String()
 	for _, want := range []string{
 		".sky-c-t {",
@@ -26,7 +26,7 @@ func TestIconCSSRules(t *testing.T) {
 	}
 
 	var c core.CSSBuckets
-	compileCSS("t", &Props{Size: "24px", Color: "#f00"}, &c)
+	testCompileGeometryCSS("t", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "24px"}, Height: core.ResponsiveString{Desktop: "24px"}}, Color: "#f00"}, &c)
 	out2 := c.String()
 	if !strings.Contains(out2, "width: 24px") || !strings.Contains(out2, "color: #f00") {
 		t.Errorf("自定义尺寸/颜色未生效:\n%s", out2)

@@ -14,33 +14,133 @@ const Type = "core.articleList"
 
 const SourceArticle = "content:article"
 
+// Display 是呈现方式。carousel 复用 core.imagecarousel 的 DOM 契约与脚本：
+// 根节点带 sky-ifc 与同一套 data-* 属性，脚本按 [data-imgcarousel] 全局初始化，
+// 因此这里不新增任何 JS。
 const (
-	LayoutGrid = "grid"
-	LayoutList = "list"
+	DisplayGrid     = "grid"
+	DisplayList     = "list"
+	DisplayPaged    = "paged"
+	DisplayCarousel = "carousel"
+)
+
+// OrderBy 取值。custom = 按「指定文章」的勾选顺序；没勾文章时退化成默认顺序。
+const (
+	OrderNewest = "newest"
+	OrderOldest = "oldest"
+	OrderCustom = "custom"
+)
+
+// Skin 是博客卡片的四种设计。
+const (
+	SkinDefault = "default"
+	SkinHover   = "hover"
+	SkinOverlay = "overlay"
+	SkinMinimal = "minimal"
+)
+
+// 轮播取值与 core.imagecarousel 完全同源：效果名、箭头形态与位置都要逐字一致，
+// 否则同一份脚本的 CSS 分派与图标选择会对不上。
+const (
+	EffectSlide     = "slide"
+	EffectFade      = "fade"
+	EffectZoom      = "zoom"
+	EffectCube      = "cube"
+	EffectFlip      = "flip"
+	EffectCoverflow = "coverflow"
+	EffectParallax  = "parallax"
+	EffectStack     = "stack"
+	EffectIris      = "iris"
+	EffectBlinds    = "blinds"
+)
+
+const (
+	ArrowSolid   = "solid"
+	ArrowSquare  = "square"
+	ArrowGhost   = "ghost"
+	ArrowOutline = "outline"
+
+	ArrowInside  = "inside"
+	ArrowOutside = "outside"
 )
 
 const (
 	defaultLimit     = 6
 	defaultColumns   = "3"
 	defaultTitleTag  = "h3"
-	defaultLabel     = "Read more"
+	defaultLabel     = "阅读更多"
 	defaultEmptyText = "暂无文章"
 	maxLimit         = 60
+
+	defaultImageSize = "large"
+	defaultPageSize  = 9
+	maxPageSize      = 48
+	maxOffset        = 100
+
+	// 轮播默认值。效果默认淡入而不是平移：articlelist 的轮播根节点没有滚动容器，
+	// 平移档的落位靠脚本对根节点 scrollTo，见 articlelist.css 头部说明。
+	defaultEffect = EffectSlide
+	defaultStep   = 1
+	maxStep       = 6
+
+	defaultPerViewDesktop = 3
+	maxPerView            = 4
+
+	defaultArrowSize = 40
+	minArrowSize     = 8
+	maxArrowSize     = 80
+
+	defaultGap = "16px"
+
+	maxAutoplaySeconds = 600
+
+	// 手选 / 排除都是单行文本，超过这个量级说明用错字段了。
+	maxPickList = 60
 )
 
 type Props struct {
 	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源"`
 	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,sec=collection,label=取几条"`
-	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,default=,sec=collection,label=排序"`
+	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序"`
+	Category         string `json:"category,omitempty" ct:"text,maxlen=60,sec=collection,label=分类"`
+	PickedIDs        string `json:"pickedIds,omitempty" ct:"articlepicker,sec=collection,label=指定文章"`
+	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除"`
+	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`
 
-	Layout   string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,default=grid,sec=style,label=布局"`
-	Columns  string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,default=3,sec=style,label=列数"`
+	Display  string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页,carousel=轮播,default=grid,sec=style,label=呈现方式"`
+	Columns  string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,default=3,sec=style,label=列数,showif=display:grid|paged"`
 	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
+	// Skin 的「默认」用空值选项：parseControlTag 把 default= 前缀当成控件默认值解析，
+	// 选项值写 default=默认 会被吃成 Default 而不是可选项。代码把 ""/default 都当默认皮肤。
+	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,default=,sec=style,label=博客设计"`
+
+	// 分页（display=paged）：数据仍全量静态渲染，组件自带脚本做页内切分。
+	PageSize int `json:"pageSize,omitempty" ct:"slider,min=1,max=48,step=1,sec=style,label=每页项目数,showif=display:paged"`
+
+	// 轮播（display=carousel）：字段与 core.imagecarousel 同义，取值也照抄，
+	// 这样两个组件的 DOM 契约完全重合，轮播脚本一行都不用改。
+	Effect         string  `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=carousel,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。"`
+	PerViewDesktop int     `json:"perViewDesktop,omitempty" ct:"int,min=0,max=4,sec=carousel,label=桌面端每屏篇数,showif=display:carousel"`
+	PerViewTablet  int     `json:"perViewTablet,omitempty" ct:"int,min=0,max=4,sec=carousel,label=平板端每屏篇数,showif=display:carousel"`
+	PerViewMobile  int     `json:"perViewMobile,omitempty" ct:"int,min=0,max=4,sec=carousel,label=手机端每屏篇数,showif=display:carousel"`
+	SlidesToScroll int     `json:"slidesToScroll,omitempty" ct:"slider,min=1,max=6,default=1,sec=carousel,label=一次切换几篇,showif=display:carousel"`
+	Autoplay       float64 `json:"autoplay,omitempty" ct:"number,sec=carousel,label=自动播放间隔(秒),showif=display:carousel"`
+	Loop           bool    `json:"loop,omitempty" ct:"bool,sec=carousel,label=循环播放,showif=display:carousel"`
+	ShowArrows     bool    `json:"showArrows,omitempty" ct:"bool,sec=carousel,label=显示箭头,showif=display:carousel"`
+	ShowDots       bool    `json:"showDots,omitempty" ct:"bool,sec=carousel,label=显示圆点,showif=display:carousel"`
+	Gap            string  `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=carousel,label=篇间距,showif=display:carousel"`
+	ArrowSize      int     `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=carousel,label=箭头尺寸(px),showif=display:carousel"`
+	ArrowStyle     string  `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=carousel,label=箭头样式,showif=display:carousel"`
+	ArrowPosition  string  `json:"arrowPosition,omitempty" ct:"select,inside=压在卡片上,outside=容器外两侧,default=inside,sec=carousel,label=箭头位置,showif=display:carousel"`
+	ArrowBg        string  `json:"arrowBg,omitempty" ct:"color,maxlen=100,sec=carousel,label=箭头底色,showif=display:carousel"`
 
 	ShowImage    string `json:"showImage,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=封面图"`
 	ShowExcerpt  string `json:"showExcerpt,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=摘要"`
 	ExcerptLines int    `json:"excerptLines,omitempty" ct:"slider,min=0,max=6,step=1,sec=content,label=摘要行数"`
-	Label        string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案"`
+	// 公开产物没有图片缩放端点（全仓无图片代理），ImageSize 只能改展示框的比例与裁切。
+	ImageSize string `json:"imageSize,omitempty" ct:"select,thumbnail=缩略图,medium=中图,large=大图,full=原图,default=large,sec=content,label=图片尺寸"`
+	ShowMeta  string `json:"showMeta,omitempty" ct:"select,on=显示,off=隐藏,default=on,sec=content,label=元信息"`
+	Label     string `json:"label,omitempty" ct:"text,maxlen=30,sec=content,label=链接文案"`
 
 	LinkPrefix string `json:"linkPrefix,omitempty" ct:"text,maxlen=80,sec=content,label=链接前缀"`
 	EmptyText  string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
@@ -72,12 +172,25 @@ func (c *Component) Palette() core.PaletteMeta {
 		Category: core.PaletteCategoryBasic,
 
 		DefaultProps: map[string]any{
-			"collectionLimit": defaultLimit,
-			"layout":          LayoutGrid,
-			"columns":         defaultColumns,
-			"titleTag":        defaultTitleTag,
-			"showImage":       "on",
-			"showExcerpt":     "on",
+			// 没有这一项，从组件库拖进来的实例数据源为空，直接渲染「暂无文章」。
+			"collectionSource": SourceArticle,
+			"collectionLimit":  defaultLimit,
+			"display":          DisplayGrid,
+			"columns":          defaultColumns,
+			"titleTag":         defaultTitleTag,
+			"showImage":        "on",
+			"showExcerpt":      "on",
+			"showMeta":         "on",
+			"imageSize":        defaultImageSize,
+			"pageSize":         defaultPageSize,
+			// 轮播默认值：拖进来选中「轮播」就有内容，不用再逐项填。
+			"effect":         defaultEffect,
+			"perViewDesktop": defaultPerViewDesktop,
+			"slidesToScroll": defaultStep,
+			"showArrows":     true,
+			"showDots":       true,
+			"arrowPosition":  ArrowInside,
+			"arrowStyle":     ArrowSolid,
 		},
 		DisplayName: "文章列表",
 		Hint:        "按集合源自动出文章卡片",
@@ -103,6 +216,40 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if p.CollectionLimit < 0 || p.CollectionLimit > maxLimit {
 		return fmt.Errorf("节点 %s: 取几条 %d 超出 0~%d", node.ID, p.CollectionLimit, maxLimit)
 	}
+	if p.Offset < 0 || p.Offset > maxOffset {
+		return fmt.Errorf("节点 %s: 偏移 %d 超出 0~%d", node.ID, p.Offset, maxOffset)
+	}
+	if p.PageSize < 0 || p.PageSize > maxPageSize {
+		return fmt.Errorf("节点 %s: 每页项目数 %d 超出 0~%d", node.ID, p.PageSize, maxPageSize)
+	}
+	if n := len(splitIDList(p.PickedIDs)); n > maxPickList {
+		return fmt.Errorf("节点 %s: 指定文章 %d 条超出上限 %d", node.ID, n, maxPickList)
+	}
+	if n := len(splitIDList(p.Exclude)); n > maxPickList {
+		return fmt.Errorf("节点 %s: 排除 %d 条超出上限 %d", node.ID, n, maxPickList)
+	}
+	switch effectiveDisplay(&p) {
+	case DisplayGrid, DisplayList, DisplayPaged, DisplayCarousel:
+	default:
+		return fmt.Errorf("节点 %s: 呈现方式 %q 不支持", node.ID, p.Display)
+	}
+	if p.SlidesToScroll < 0 || p.SlidesToScroll > maxStep {
+		return fmt.Errorf("节点 %s: 一次切换几篇 %d 超出 0~%d", node.ID, p.SlidesToScroll, maxStep)
+	}
+	for _, pv := range []int{p.PerViewDesktop, p.PerViewTablet, p.PerViewMobile} {
+		if pv < 0 || pv > maxPerView {
+			return fmt.Errorf("节点 %s: 每屏篇数 %d 超出 0~%d", node.ID, pv, maxPerView)
+		}
+	}
+	if p.Autoplay < 0 || p.Autoplay > maxAutoplaySeconds {
+		return fmt.Errorf("节点 %s: 自动播放间隔 %v 超出 0~%d 秒", node.ID, p.Autoplay, maxAutoplaySeconds)
+	}
+	if p.ArrowSize != 0 && (p.ArrowSize < minArrowSize || p.ArrowSize > maxArrowSize) {
+		return fmt.Errorf("节点 %s: 箭头尺寸 %d 超出 %d~%d", node.ID, p.ArrowSize, minArrowSize, maxArrowSize)
+	}
+	if eff := effectOf(&p); !isKnownEffect(eff) {
+		return fmt.Errorf("节点 %s: 切换效果 %q 不支持", node.ID, p.Effect)
+	}
 	return nil
 }
 
@@ -116,15 +263,31 @@ func effectiveLimit(p *Props) int {
 	return p.CollectionLimit
 }
 
-func effectiveLayout(p *Props) string {
-	if p != nil && p.Layout == LayoutList {
-		return LayoutList
+func effectiveOffset(p *Props) int {
+	if p == nil || p.Offset <= 0 {
+		return 0
 	}
-	return LayoutGrid
+	if p.Offset > maxOffset {
+		return maxOffset
+	}
+	return p.Offset
+}
+
+// effectiveDisplay 是呈现方式的生效值：空值与未知值都按网格出，避免旧数据打不开。
+func effectiveDisplay(p *Props) string {
+	if p == nil {
+		return DisplayGrid
+	}
+	switch p.Display {
+	case DisplayList, DisplayPaged, DisplayCarousel:
+		return p.Display
+	default:
+		return DisplayGrid
+	}
 }
 
 func effectiveColumns(p *Props) string {
-	if effectiveLayout(p) == LayoutList {
+	if effectiveDisplay(p) == DisplayList {
 		return "1"
 	}
 	if p == nil {
@@ -138,8 +301,8 @@ func effectiveColumns(p *Props) string {
 	}
 }
 
-func gridTemplateColumns(layout, cols string) string {
-	if layout == LayoutList {
+func gridTemplateColumns(display, cols string) string {
+	if display == DisplayList {
 		return "1fr"
 	}
 	switch cols {
@@ -175,14 +338,243 @@ func effectiveLines(p *Props) int {
 	return p.ExcerptLines
 }
 
+func effectiveSkin(p *Props) string {
+	if p != nil {
+		switch p.Skin {
+		case SkinHover, SkinOverlay, SkinMinimal:
+			return p.Skin
+		}
+	}
+	return SkinDefault
+}
+
+func effectivePageSize(p *Props) int {
+	if p == nil || p.PageSize <= 0 {
+		return defaultPageSize
+	}
+	if p.PageSize > maxPageSize {
+		return maxPageSize
+	}
+	return p.PageSize
+}
+
+// effectOf 返回生效效果：未知值回落到默认（Validate 另行拦截非法值）。
+func effectOf(p *Props) string {
+	if p == nil {
+		return defaultEffect
+	}
+	if isKnownEffect(p.Effect) {
+		return p.Effect
+	}
+	return defaultEffect
+}
+
+func isKnownEffect(v string) bool {
+	switch v {
+	case EffectSlide, EffectFade, EffectZoom, EffectCube, EffectFlip,
+		EffectCoverflow, EffectParallax, EffectStack, EffectIris, EffectBlinds:
+		return true
+	}
+	return false
+}
+
+// effectStackedOnly 是「每屏只能一张」的效果集合，与 core.imagecarousel 一致：
+// 多张同屏时这些效果各自做 3D 位移，视觉必然错乱，渲染按平移处理（用户选的值原样保留）。
+func effectStackedOnly(effect string) bool {
+	switch effect {
+	case EffectCube, EffectFlip, EffectCoverflow, EffectParallax, EffectStack:
+		return true
+	}
+	return false
+}
+
+func effectiveStep(p *Props) int {
+	if p == nil || p.SlidesToScroll <= 0 {
+		return defaultStep
+	}
+	if p.SlidesToScroll > maxStep {
+		return maxStep
+	}
+	return p.SlidesToScroll
+}
+
+// resolvePerView 与 core.imagecarousel 同口径：0 表示该端沿用上一档，
+// 桌面档缺省补 1，最终返回三端生效值与其中最大值（最大值决定降级判定）。
+func resolvePerView(p *Props) (desktop, tablet, mobile, maxPV int) {
+	desktop = defaultPerViewDesktop
+	if p != nil {
+		if p.PerViewDesktop > 0 {
+			desktop = p.PerViewDesktop
+		}
+		if p.PerViewTablet > 0 {
+			tablet = p.PerViewTablet
+		}
+		if p.PerViewMobile > 0 {
+			mobile = p.PerViewMobile
+		}
+	}
+	if tablet <= 0 {
+		tablet = desktop
+	}
+	if mobile <= 0 {
+		mobile = tablet
+	}
+	maxPV = desktop
+	if tablet > maxPV {
+		maxPV = tablet
+	}
+	if mobile > maxPV {
+		maxPV = mobile
+	}
+	return desktop, tablet, mobile, maxPV
+}
+
+func effectiveGap(p *Props) string {
+	if p != nil {
+		if t := strings.TrimSpace(p.Gap); t != "" {
+			return t
+		}
+	}
+	return defaultGap
+}
+
+func arrowStyleOf(v string) string {
+	switch v {
+	case ArrowSquare, ArrowGhost, ArrowOutline:
+		return v
+	}
+	return ArrowSolid
+}
+
+func arrowPositionOf(v string) string {
+	if v == ArrowOutside {
+		return ArrowOutside
+	}
+	return ArrowInside
+}
+
+func effectiveArrowSize(p *Props) int {
+	if p == nil || p.ArrowSize <= 0 {
+		return defaultArrowSize
+	}
+	if p.ArrowSize > maxArrowSize {
+		return maxArrowSize
+	}
+	if p.ArrowSize < minArrowSize {
+		return minArrowSize
+	}
+	return p.ArrowSize
+}
+
+func effectiveShowMeta(p *Props) bool {
+	return p == nil || p.ShowMeta != "off"
+}
+
+func effectiveShowImage(p *Props) bool {
+	return p == nil || p.ShowImage != "off"
+}
+
+func effectiveImageSize(p *Props) string {
+	if p != nil {
+		switch p.ImageSize {
+		case "thumbnail", "medium", "full":
+			return p.ImageSize
+		}
+	}
+	return defaultImageSize
+}
+
+// imageRatio 是封面展示框的宽高比；full 返回空串，样式模板会整条省略 aspect-ratio。
+func imageRatio(p *Props) string {
+	switch effectiveImageSize(p) {
+	case "thumbnail":
+		return "1 / 1"
+	case "medium":
+		return "4 / 3"
+	case "full":
+		return ""
+	default:
+		return "16 / 9"
+	}
+}
+
+// splitIDList 把「逗号/分号/空白」分隔的单行文本拆成小写去重的键列表，顺序保留。
+func splitIDList(raw string) []string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	fields := strings.FieldsFunc(trimmed, func(r rune) bool {
+		switch r {
+		case ',', '，', ';', '；', '|', ' ', '\t', '\n', '\r':
+			return true
+		}
+		return false
+	})
+	out := make([]string, 0, len(fields))
+	seen := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		v := strings.ToLower(strings.TrimSpace(f))
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+// capKeys 把过长的键列表截到上限，避免手填几百个 id 时把构建拖慢。
+func capKeys(keys []string, max int) []string {
+	if max <= 0 || len(keys) <= max {
+		return keys
+	}
+	return keys[:max]
+}
+
 //go:embed articlelist.css
 var articlelistCSS string
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
+	display := effectiveDisplay(p)
+	desktop, tablet, mobile, _ := resolvePerView(p)
+	style, pos, arrowBg := ArrowSolid, ArrowInside, ""
+	if p != nil {
+		style = arrowStyleOf(p.ArrowStyle)
+		pos = arrowPositionOf(p.ArrowPosition)
+		arrowBg = p.ArrowBg
+	}
 	vars := map[string]string{
-		"isList": core.BoolVar(effectiveLayout(p) == LayoutList),
-		"lines":  strconv.Itoa(effectiveLines(p)),
+		"displayList": core.BoolVar(display == DisplayList),
+		"lines":       strconv.Itoa(effectiveLines(p)),
+		"imgRatio":    imageRatio(p),
+		"skinHover":   core.BoolVar(effectiveSkin(p) == SkinHover),
+		"skinOverlay": core.BoolVar(effectiveSkin(p) == SkinOverlay),
+		"skinMinimal": core.BoolVar(effectiveSkin(p) == SkinMinimal),
+
+		// 轮播：每屏篇数只作为 CSS 变量输出，脚本按同一个变量算页数（与 imagecarousel 同构）。
+		"pvDesktop": strconv.Itoa(desktop),
+		"pvTablet":  strconv.Itoa(tablet),
+		"pvMobile":  strconv.Itoa(mobile),
+		"hasTablet": core.BoolVar(p != nil && p.PerViewTablet > 0),
+		"hasMobile": core.BoolVar(p != nil && p.PerViewMobile > 0),
+		"gap":       effectiveGap(p),
+
+		"arrowSize":          strconv.Itoa(effectiveArrowSize(p)) + "px",
+		"arrowBg":            arrowBg,
+		"arrowBgTransparent": core.BoolVar(core.IsTransparentColor(arrowBg)),
+		"arrowSquare":        core.BoolVar(style == ArrowSquare),
+		"arrowGhost":         core.BoolVar(style == ArrowGhost),
+		"arrowOutline":       core.BoolVar(style == ArrowOutline),
+		"arrowOutside":       core.BoolVar(pos == ArrowOutside),
+
+		// 圆点没有单独的配置项：固定 8px 与半透明白底，跟随主题令牌。
+		"dotSize":        "8px",
+		"dotGap":         "8px",
+		"dotColor":       "",
+		"dotActiveColor": "",
+		"dotBar":         "",
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, articlelistCSS, vars); err != nil {
 		panic(fmt.Sprintf("articlelist 组件样式解析失败: %v", err))
@@ -192,7 +584,21 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed article_list.jet
 var articlelistTemplate string
 
+// 卡片片段：网格 / 分页 / 轮播三路共用同一份 markup，避免三处维护四套皮肤。
+//
+//go:embed article_list_card.jet
+var articlelistCardTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string
+
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("article_list", articlelistTemplate)
+	core.RegisterTemplate("article_list_card", articlelistCardTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initArticleListPager"},
+		Feats:  []string{"data-sky-al-pager"},
+		Source: enhanceJS,
+	})
 }

@@ -7,6 +7,7 @@ function initSliders() {
     if (!track) return;
     var slides = root.querySelectorAll(".sky-slide");
     if (!slides.length) return;
+    var viewport = root.querySelector("[data-viewport]") || root;
     var idx = 0;
     var total = slides.length;
     function slideWidth() {
@@ -14,7 +15,7 @@ function initSliders() {
     }
     function go(i) {
       idx = Math.max(0, Math.min(i, total - 1));
-      root.scrollTo({ left: slideWidth() * idx, behavior: "smooth" });
+      viewport.scrollTo({ left: slideWidth() * idx, behavior: "smooth" });
       updateDots();
     }
     function next() {
@@ -51,20 +52,20 @@ function initSliders() {
       }
     });
     var scrollTimer;
-    root.addEventListener("scroll", function() {
+    viewport.addEventListener("scroll", function() {
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(function() {
         var w = slideWidth();
         if (w > 0) {
-          idx = Math.round(root.scrollLeft / w);
+          idx = Math.round(viewport.scrollLeft / w);
           updateDots();
         }
       }, 80);
     });
     if (root.dataset.loop) {
-      root.addEventListener("scroll", function() {
-        if (root.scrollLeft >= root.scrollWidth - root.clientWidth - 2) {
-          root.scrollTo({ left: 0, behavior: "smooth" });
+      viewport.addEventListener("scroll", function() {
+        if (viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 2) {
+          viewport.scrollTo({ left: 0, behavior: "smooth" });
         }
       });
     }

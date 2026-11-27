@@ -15,6 +15,7 @@ let initialDoc = normalizeDoc(parseJSON(islandText("wb-bootstrap"), {}));
 function normalizeDoc(raw) {
   return {
     ...raw,
+    editor: raw?.editor || void 0,
     root: Array.isArray(raw?.root) ? raw.root : [],
     settings: raw?.settings || {}
   };

@@ -157,9 +157,9 @@ func TestPublishedWidgetIdentityBrowser(t *testing.T) {
 	pages["lightbox"] = frontendPage(t, `[{"id":"photo","type":"core.image","props":{"src":"http://shop.test/photo.svg","alt":"示例图","clickAction":"lightbox","advanced":{"customId":"author-photo"}}}]`)
 	pages["drawer"] = frontendPage(t, `[
 		{"id":"trigger","type":"core.button","props":{"text":"开启抽屉","value":"drawer-trigger","action":"anchor","advanced":{"customId":"drawer-trigger"}}},
-		{"id":"panel","type":"core.container","props":{"tag":"div","position":{"type":"drawer","drawerSide":"right","drawerTriggerId":"drawer-trigger","drawerOverlay":true}},"children":[{"id":"txt","type":"core.text","props":{"text":"面板内容"}}]},
+		{"id":"panel","type":"core.container","props":{"tag":"div","drawer":{"enabled":true,"side":"right","triggerId":"drawer-trigger","overlay":true}},"children":[{"id":"txt","type":"core.text","props":{"text":"面板内容"}}]},
 		{"id":"trigger2","type":"core.button","props":{"text":"第二抽屉","value":"side-button","action":"anchor","advanced":{"customId":"side-button"}}},
-		{"id":"other","type":"core.container","props":{"tag":"div","position":{"type":"drawer","drawerSide":"left","drawerTriggerId":"side-button"}},"children":[{"id":"other-text","type":"core.text","props":{"text":"第二面板"}}]}
+		{"id":"other","type":"core.container","props":{"tag":"div","drawer":{"enabled":true,"side":"left","triggerId":"side-button"}},"children":[{"id":"other-text","type":"core.text","props":{"text":"第二面板"}}]}
 	]`)
 	dir := t.TempDir()
 	set, src := frontendComponentSet(t), realUISources(t)

@@ -10,7 +10,7 @@ import (
 
 var fieldWhitelist = map[string][]string{
 
-	"article": {"title", "body", "excerpt", "featuredImage", "featuredImageAlt", "seoTitle", "seoDescription", "focusKeyword"},
+	"article": {"title", "body", "excerpt", "featuredImage", "featuredImageAlt", "seoTitle", "seoDescription", "focusKeyword", "category"},
 }
 
 var translatableFields = map[string]map[string]bool{
@@ -97,6 +97,40 @@ func FieldWhitelist(entityType string) []string {
 	fields := fieldWhitelist[entityType]
 	out := make([]string, len(fields))
 	copy(out, fields)
+	return out
+}
+
+// collectionFilters 是集合源可用的过滤键：按 data 字段等值匹配（数组值按包含判断）。
+var collectionFilters = map[string][]source.CollectionFilter{
+	EntityTypeArticle: {{Key: "category"}},
+}
+
+// collectionOrderBy 是集合目录声明的排序键；实际取数顺序固定为 update_time DESC，
+// 这里只告诉编辑器有哪些可选顺序（与 CollectionQuery 不带排序字段的现状一致）。
+var collectionOrderBy = map[string][]string{
+	EntityTypeArticle: {"newest", "oldest"},
+}
+
+// CollectionFilters 返回该内容类型的过滤键拷贝，调用方篡改不影响定义。
+func CollectionFilters(entityType string) []source.CollectionFilter {
+	defs := collectionFilters[entityType]
+	out := make([]source.CollectionFilter, 0, len(defs))
+	for _, f := range defs {
+		copied := source.CollectionFilter{Key: f.Key, Prefix: f.Prefix}
+		if len(f.Enum) > 0 {
+			copied.Enum = make([]string, len(f.Enum))
+			copy(copied.Enum, f.Enum)
+		}
+		out = append(out, copied)
+	}
+	return out
+}
+
+// CollectionOrderBy 返回该内容类型的排序键拷贝。
+func CollectionOrderBy(entityType string) []string {
+	keys := collectionOrderBy[entityType]
+	out := make([]string, len(keys))
+	copy(out, keys)
 	return out
 }
 

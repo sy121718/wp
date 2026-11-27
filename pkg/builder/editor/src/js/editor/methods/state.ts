@@ -1,3 +1,6 @@
+import { observeGeometrySnapshot, rebaseGeometryJournal } from '../geometry-journal.js';
+import { invalidateGeometry } from '../geometry-epoch.js';
+import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/state.js — 视图动作 / 组件库 / 快照与草稿备份（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, paletteItems, paletteGroups } from '../core.js';
@@ -30,7 +33,9 @@ export const stateMethods: EditorMethods<
     // 设备预设：画布宽度 → iframe 视口宽度，媒体查询自动命中对应断点。
     // bp 仅用于画布外框样式（desktop/tablet/mobile 三档真实断点）。
     setDevice(d) {
+ cancelGeometry(this);
         this.device = d;
+ refreshGeometry(this);
         var DEF: Record<Device, { w: number; bp: Device }> = {
             desktop: { w: 0, bp: 'desktop' },
             tablet: { w: 768, bp: 'tablet' },
@@ -90,6 +95,8 @@ export const stateMethods: EditorMethods<
     },
     // ---------------- 快照与提交 ----------------
     snapshot() {
+        observeGeometrySnapshot(this as unknown as EditorInstance);
+        invalidateGeometry(this);
         this.undoStack.push(JSON.stringify(this.doc));
         if (this.undoStack.length > 100) this.undoStack.shift();
         this.redoStack.length = 0;
@@ -98,11 +105,14 @@ export const stateMethods: EditorMethods<
         this.backupDoc();
     },
     undo() {
+
+ cancelGeometry(this);
         var prev = this.undoStack.pop();
         if (!prev) return;
         this.invalidateInspector();
         this.redoStack.push(JSON.stringify(this.doc));
         this.doc = JSON.parse(prev) as EditorDocument;
+ rebaseGeometryJournal(this as unknown as EditorInstance);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -110,11 +120,14 @@ export const stateMethods: EditorMethods<
         this.renderUI();
     },
     redo() {
+
+ cancelGeometry(this);
         var next = this.redoStack.pop();
         if (!next) return;
         this.invalidateInspector();
         this.undoStack.push(JSON.stringify(this.doc));
         this.doc = JSON.parse(next) as EditorDocument;
+ rebaseGeometryJournal(this as unknown as EditorInstance);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -169,7 +182,9 @@ export const stateMethods: EditorMethods<
         restore.type = 'button'; restore.className = 'wb-btn wb-btn-primary wb-btn-sm';
         restore.textContent = '恢复备份';
         restore.addEventListener('click', function () {
+
             self.doc = backup!.doc!;
+ rebaseGeometryJournal(self as unknown as EditorInstance);
             self.draftVersion = backup!.version || self.draftVersion;
             self.selectedId = null;
             self.saveState = 'dirty';

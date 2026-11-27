@@ -16,7 +16,17 @@
   font: 13px/1.5 sans-serif;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
   container-name: sky-theme;
 }
 
@@ -35,15 +45,17 @@ body {
 .sky-c-v1 {
   position: relative;
   overflow: hidden;
+  aspect-ratio: 16 / 9;
   max-width: 100%;
   margin-left: auto;
   margin-right: auto;
 }
 
 .sky-c-v1 .sky-video-frame {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  padding-top: 56.25%;
+  height: 100%;
 }
 
 .sky-c-v1 .sky-video-frame iframe, .sky-c-v1 .sky-video-frame video {
@@ -59,16 +71,17 @@ body {
 .sky-c-v2 {
   position: relative;
   overflow: hidden;
+  aspect-ratio: 16 / 9;
   max-width: 100%;
   margin-left: auto;
   margin-right: auto;
-  width: 100%;
 }
 
 .sky-c-v2 .sky-video-frame {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  padding-top: 75%;
+  height: 100%;
 }
 
 .sky-c-v2 .sky-video-frame iframe, .sky-c-v2 .sky-video-frame video {

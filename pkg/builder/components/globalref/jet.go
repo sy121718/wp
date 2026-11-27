@@ -30,7 +30,16 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	ctx.UseBlock(blockID)
-	return BuildReferenceView(node, topLevel, ctx, "globalref", blockID, nil)
+	frame, err := BuildReferenceView(node, topLevel, ctx, "globalref", blockID, nil)
+	if err != nil {
+		return nil, err
+	}
+	p, err := decodeProps(node)
+	if err != nil {
+		return nil, err
+	}
+	frame.Classes = strings.Join(core.AdvancedClasses[globalrefProps](node, &p, ctx, nil), " ")
+	return frame, nil
 }
 
 // BuildReferenceView 共用引用块的展开、降级和节点包装；结构槽位另给画布标记。

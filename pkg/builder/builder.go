@@ -16,12 +16,15 @@ import (
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
+	// 工作流运行时的增强块必须在任何一次 Compile 拼接增强脚本之前登记。
+	_ "go_wp/pkg/builder/workflow"
 	"go_wp/pkg/publish"
 )
 
 type Page struct {
-	Settings PageSettings `json:"settings"`
-	Root     []*core.Node `json:"root"`
+	Editor   *EditorMetadata `json:"editor,omitempty"`
+	Settings PageSettings    `json:"settings"`
+	Root     []*core.Node    `json:"root"`
 }
 
 func (p *Page) UnmarshalJSON(data []byte) (err error) {
@@ -317,6 +320,9 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 	if p == nil {
 		return ErrPageDocumentEmpty
 	}
+	if err := validateEditorMetadata(p.Editor); err != nil {
+		return err
+	}
 	if err := validateSettings(&p.Settings); err != nil {
 		return &PageSettingsError{Err: err}
 	}
@@ -335,6 +341,16 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 		}
 		if err != nil {
 			return &NodeInvalidError{Index: i, Err: err}
+		}
+	}
+	// 工作流的目标节点要等全部节点校验完才有完整 id 集合：这里补一轮页面级校验，
+	// 让编辑器保存时就能指出「指向不存在的节点」，而不是发布时才炸。
+	//
+	// 只有严格校验（发布）才判悬空目标：宽松校验是编辑中途用的，作者此刻可能正在
+	// 改名或刚删掉目标节点，画布不该因此整页变红。
+	if incompleteIDs == nil {
+		if err := core.ValidateWorkflowTargets(p.Root); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -525,6 +541,24 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		htmlBuf.WriteString("</main>")
 	}
 
+	// 节点级条件工作流：把 JSON 规则、目标标记与 lazy 初始隐藏落到最终 HTML 上。
+	// 预览/画布阶段传 preview=true：只带标记、不隐藏、不校验目标存在，
+	// 免得编辑中途的半成品规则把画布挡住。
+	pageHTML, wfErr := applyWorkflowMarkup(rootNodes, htmlBuf.String(), cfg.mode != CompileModePublish)
+	if wfErr != nil {
+		return nil, wfErr
+	}
+	if core.HasWorkflow(rootNodes) {
+		// 增强脚本由 data-* 特征触发；工作流没有组件身份，这条特征只能编译端补。
+		features.UseAttr("data-wb-wf")
+	}
+
+	if lazyTargets := core.WorkflowLazyTargets(rootNodes); len(lazyTargets) > 0 && cfg.mode == CompileModePublish {
+		// load 目标在脚本接管前必须不可见：放在样式表里才不会先闪一下内容。
+		// 关闭 JS 时由页尾 noscript 用 display:revert!important 撤回这条规则。
+		b.Add(core.BreakpointDesktop, "[data-wb-wf-lazy]", []string{"display: none"})
+	}
+
 	classes := []string{bodyClassPage}
 	if work.Settings.Layout.Mode == LayoutBoxed {
 		classes = append(classes, bodyClassBoxed)
@@ -584,7 +618,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		BodyScripts:       buildBodyScripts(cfg.bodyScripts),
 		TrackConfig:       buildTrackConfig(cfg.projectID, lang),
 		BodyClasses:       classes,
-		HTML:              htmlBuf.String(),
+		HTML:              pageHTML,
 		CSS:               css,
 		ThemeVarsCSS:      ThemeVarsCSS(cfg.theme),
 		EnhanceSource:     cfg.enhanceSource,

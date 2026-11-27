@@ -47,6 +47,9 @@ const mediaMethods = {
   },
   // ---------------- 媒体库选择器 ----------------
   _mediaPickTarget: null,
+  _mediaMultiPickTarget: null,
+  _mediaMulti: false,
+  _mediaPicked: /* @__PURE__ */ new Map(),
   _mediaCache: null,
   _mediaCategory: 0,
   // 媒体弹窗当前分类筛选（0=全部）
@@ -64,12 +67,90 @@ const mediaMethods = {
     return "";
   },
   openMediaPicker(onPick) {
+    this._mediaMulti = false;
+    this._mediaMultiPickTarget = null;
+    this._mediaPicked = /* @__PURE__ */ new Map();
     this._mediaPickTarget = onPick;
     var modal = document.getElementById("wb-media-modal");
     if (!modal) return;
     modal.hidden = false;
     this.loadMediaTree();
     this.loadMediaList();
+    this.syncMediaPickBar();
+  },
+  // openMediaPickerMulti 多选：同一个弹窗，点格子是切换选中而不是回填关闭。
+  openMediaPickerMulti(onPick) {
+    this.openMediaPicker(null);
+    this._mediaMulti = true;
+    this._mediaMultiPickTarget = onPick;
+    this._mediaPicked = /* @__PURE__ */ new Map();
+    this.syncMediaPickBar();
+  },
+  // 多选模式下点格子：切换该张的选中态，不关窗。
+  toggleMediaPicked(cell, item, imageURL) {
+    var key = String(item.id);
+    item.url = imageURL;
+    if (this._mediaPicked.has(key)) {
+      this._mediaPicked.delete(key);
+      cell.classList.remove("is-picked");
+    } else {
+      this._mediaPicked.set(key, item);
+      cell.classList.add("is-picked");
+    }
+    this.syncMediaPickBar();
+  },
+  // 底部选择条：只在多选模式下存在，动态插进面板末尾（不改 layout.html，避免与并行改动冲突）。
+  syncMediaPickBar() {
+    var panel = document.querySelector("#wb-media-modal .wb-media-panel");
+    if (!panel) return;
+    var bar = panel.querySelector(".wb-media-pickbar");
+    if (!this._mediaMulti) {
+      if (bar) bar.remove();
+      return;
+    }
+    var self = this;
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "wb-media-pickbar";
+      var count = document.createElement("span");
+      count.className = "wb-media-pickcount";
+      var spacer = document.createElement("span");
+      spacer.className = "wb-flex-spacer";
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "wb-btn wb-btn-secondary wb-btn-sm";
+      cancel.textContent = "取消";
+      cancel.addEventListener("click", function() {
+        self.closeMediaPicker();
+      });
+      var ok = document.createElement("button");
+      ok.type = "button";
+      ok.className = "wb-btn wb-btn-primary wb-btn-sm";
+      ok.textContent = "加入选择";
+      ok.addEventListener("click", function() {
+        self.confirmMediaPick();
+      });
+      bar.append(count, spacer, cancel, ok);
+      panel.appendChild(bar);
+    }
+    var label = bar.querySelector(".wb-media-pickcount");
+    if (label) {
+      label.textContent = this._mediaPicked.size ? "已选 " + this._mediaPicked.size + " 张" : "点选要加入的图片";
+    }
+    var confirm = bar.querySelector(".wb-btn-primary");
+    if (confirm) confirm.disabled = this._mediaPicked.size === 0;
+  },
+  // 加入选择：先取快照再关窗（关窗会清空选中集），空选不回调。
+  confirmMediaPick() {
+    var pick = this._mediaMultiPickTarget;
+    var picked = Array.from(this._mediaPicked.values());
+    this.closeMediaPicker();
+    if (!pick || !picked.length) return;
+    var urls = [];
+    picked.forEach(function(it) {
+      if (it.url) urls.push(it.url);
+    });
+    pick(urls, picked);
   },
   // 媒体弹窗：加载分类树（左栏，复用 MediaLib 渲染；可搜索过滤）。
   loadMediaTree() {
@@ -125,6 +206,10 @@ const mediaMethods = {
     var modal = document.getElementById("wb-media-modal");
     if (modal) modal.hidden = true;
     this._mediaPickTarget = null;
+    this._mediaMulti = false;
+    this._mediaMultiPickTarget = null;
+    this._mediaPicked = /* @__PURE__ */ new Map();
+    this.syncMediaPickBar();
   },
   loadMediaList() {
     var gridNode = document.getElementById("wb-media-grid");
@@ -172,7 +257,12 @@ const mediaMethods = {
         var cap = document.createElement("span");
         cap.textContent = item.file_name || "";
         cell.appendChild(cap);
+        if (self._mediaMulti && self._mediaPicked.has(String(item.id))) cell.classList.add("is-picked");
         cell.addEventListener("click", function() {
+          if (self._mediaMulti) {
+            self.toggleMediaPicked(cell, item, imageURL);
+            return;
+          }
           if (self._mediaPickTarget) self._mediaPickTarget(imageURL, String(item.id), item);
           self.closeMediaPicker();
         });
@@ -201,6 +291,12 @@ const mediaMethods = {
         return;
       }
       item.url = imageURL;
+      if (self._mediaMulti) {
+        self._mediaPicked.set(String(item.id || ""), item);
+        self.syncMediaPickBar();
+        self.loadMediaList();
+        return;
+      }
       if (self._mediaPickTarget) {
         var pick = self._mediaPickTarget;
         self._mediaPickTarget = null;

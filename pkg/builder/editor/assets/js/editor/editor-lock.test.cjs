@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+let geometryEpoch;
+test.before(async () => { geometryEpoch = await import('./geometry-epoch.js'); });
+
 // 锁定语义的行为测试：锁定后仍可选中（否则解锁入口自己就进不去），
 // 但删除 / 拖放 / 样式套用 / 复制都要被拦住。
 // 这组断言钉的是「锁定不能是单向死路」—— 它曾经拦掉 select()，
@@ -15,10 +18,17 @@ function loadNodes() {
         .replace(/^const\s+nodesMethods\s*=/gm, 'var nodesMethods =');
     const ctx = vm.createContext({
         console, JSON,
+        document: { getElementById() { return null; } },
+        invalidateGeometry: geometryEpoch.invalidateGeometry,
         MAX_NEST_DEPTH: 8,
         alignKeyOf() { return ''; },
         alignFromChildren() { return null; },
     });
+    // 同一 VM 加载真实取消/刷新实现，文档桩仅表示当前没有挂载画布。
+    const canvas = fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8')
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
+    vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
     vm.runInContext(source, ctx, { filename: 'methods/nodes.js' });
     return ctx.nodesMethods;
 }

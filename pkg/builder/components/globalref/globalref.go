@@ -28,7 +28,8 @@ func (c *Component) Type() string { return Type }
 func (c *Component) PropsSpec() any { return &globalrefProps{} }
 
 type globalrefProps struct {
-	BlockID string `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
+	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
+	BlockID  string             `json:"blockId" ct:"string,maxlen=64,sec=content,label=全局块 ID"`
 
 	// Overrides 实例覆盖：块内原始节点 ID → 字段名 → 文本。
 	// 渲染时只对目标组件 Translatable 白名单内的字段生效（jet.go applyOverrides）；
@@ -76,6 +77,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		return derr
 	}
 	// 格式与长度问题保持普通错误；只有“尚未选择目标”才是未完成。
+	if err = core.ValidateAdvanced(&p.Advanced, node.ID, ids); err != nil {
+		return err
+	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}

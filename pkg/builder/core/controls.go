@@ -16,13 +16,21 @@ import (
 type ControlKind string
 
 const (
-	ControlString ControlKind = "string"
-	ControlBool   ControlKind = "bool"
-	ControlInt    ControlKind = "int"
-	ControlSlider ControlKind = "slider"
-	ControlSelect ControlKind = "select"
-	ControlSafe   ControlKind = "safe"
-	ControlText   ControlKind = "text"
+	ControlString  ControlKind = "string"
+	ControlBool    ControlKind = "bool"
+	ControlInt     ControlKind = "int"
+	ControlSlider  ControlKind = "slider"
+	ControlSelect  ControlKind = "select"
+	ControlRSelect ControlKind = "rselect"
+	ControlSafe    ControlKind = "safe"
+	ControlText    ControlKind = "text"
+	// ControlDateTime 时间点：值是 "2006-01-02 15:04:05" 这类精确时刻，
+	// 前端渲染原生 datetime 选择器而不是多行文本框 —— 多行框里多一个空格就整页预览 422。
+	ControlDateTime ControlKind = "datetime"
+
+	// ControlWorkflow 节点级条件工作流：结构编辑由检查器的流程面板负责，
+	// 后端只保证类型与校验（白名单、上限、目标解析）在对的位置执行。
+	ControlWorkflow ControlKind = "workflow"
 
 	ControlRichText ControlKind = "richtext"
 	ControlRegex    ControlKind = "regex"
@@ -43,9 +51,9 @@ const (
 	ControlRAlign ControlKind = "ralign"
 	// ControlGridPos 九宫格位置：值是「行-列」（top-left / middle-center / bottom-right）。
 	// 与 select 分开是因为它要渲染成 3×3 点选格，而不是九项下拉。
-	ControlGridPos ControlKind = "gridpos"
-	ControlNumber    ControlKind = "number"
-	ControlCSSDecls  ControlKind = "cssdecls"
+	ControlGridPos  ControlKind = "gridpos"
+	ControlNumber   ControlKind = "number"
+	ControlCSSDecls ControlKind = "cssdecls"
 
 	ControlEntityRef ControlKind = "entityref"
 
@@ -56,6 +64,20 @@ const (
 	ControlMultiEntityRef ControlKind = "multientityref"
 
 	ControlRangeList ControlKind = "rangelist"
+
+	// ControlRatio 自定义宽高比：界面上是「宽 : 高」两个正整数输入，
+	// 存储仍是同一个字符串键（归一化为 "w / h"），编译期直接当 CSS aspect-ratio 用。
+	ControlRatio ControlKind = "ratio"
+
+	// ControlIcon 图标名：取值来自唯一图标源（pkg/view/ui/icons）。
+	// 与 select 分开是因为图标上千个，检查器要渲染成带搜索与分类的弹层点选格，
+	// 而不是一个列不完的下拉；校验也按图标源判定，组件不再各写一份白名单。
+	ControlIcon ControlKind = "icon"
+
+	// ControlArticlePicker 文章选择器：值是逗号分隔的文章 uuid，顺序即展示顺序。
+	// 与 multientityref 分开是因为候选集不是「全部文章」——作者要按标题现搜现挑，
+	// 库里几千篇时铺一份全量多选列表既拉不动也挑不出来。
+	ControlArticlePicker ControlKind = "articlepicker"
 )
 
 const (
@@ -66,6 +88,69 @@ const (
 type ControlOption struct {
 	Value string `json:"value"`
 	Label string `json:"label,omitempty"`
+}
+
+// ShowIfCondition 是控件条件显示的一条判据：被引用字段的生效值命中 Values 之一才显示。
+// 同一个控件声明多组 showif 时按「且」叠加；组内多个取值是「或」。
+type ShowIfCondition struct {
+	Key    string   `json:"key"`
+	Values []string `json:"values"`
+}
+
+// ShowIfVisible 判断控件在该组条件下是否显示。
+// effective 是「字段 key → 生效值」，调用方必须把未落库的 ct default 折算进去 ——
+// 作者从没碰过的字段在 props 里根本没有这个键，直接用原始 props 会一律判为不显示。
+func ShowIfVisible(conds []ShowIfCondition, effective map[string]string) bool {
+	for _, cond := range conds {
+		got, hit := effective[cond.Key], false
+		for _, want := range cond.Values {
+			if got == want {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
+	}
+	return true
+}
+
+// ShowIfExpr 把条件列表还原成 ct tag 的写法（同一语法由浏览器侧解析）。
+// 组间用「;」连接（且），组内取值用「|」连接（或）。
+func ShowIfExpr(conds []ShowIfCondition) string {
+	parts := make([]string, 0, len(conds))
+	for _, cond := range conds {
+		parts = append(parts, cond.Key+":"+strings.Join(cond.Values, "|"))
+	}
+	return strings.Join(parts, ";")
+}
+
+// ratioMaxSide 是自定义宽高比单边的上限。再大的比例没有排版意义，
+// 而作者填错一位就会让页面横向溢出。
+const ratioMaxSide = 10000
+
+// ratioRe 接受「两个正整数 + 任意非数字分隔符」：历史数据里有 "10 10"、"16:9"、"16 / 9"
+// 三种写法，全都必须能读，否则老文档一保存就编译失败。
+var ratioRe = regexp.MustCompile("^\\s*([0-9]{1,5})\\s*[^0-9]+\\s*([0-9]{1,5})\\s*$")
+
+// ParseRatio 解析自定义宽高比，返回宽高两个正整数。
+func ParseRatio(s string) (w, h int, ok bool) {
+	m := ratioRe.FindStringSubmatch(s)
+	if m == nil {
+		return 0, 0, false
+	}
+	w, errW := strconv.Atoi(m[1])
+	h, errH := strconv.Atoi(m[2])
+	if errW != nil || errH != nil || w <= 0 || h <= 0 {
+		return 0, 0, false
+	}
+	return w, h, true
+}
+
+// FormatRatio 归一化成 CSS aspect-ratio 的写法。
+func FormatRatio(w, h int) string {
+	return strconv.Itoa(w) + " / " + strconv.Itoa(h)
 }
 
 type Control struct {
@@ -80,17 +165,33 @@ type Control struct {
 	Unit    string          `json:"unit,omitempty"`
 	Options []ControlOption `json:"options,omitempty"`
 
+	// Placeholder 进输入框占位符，Help 显示在字段下方。
+	// 渐变、选择器这类「格式自解释」的取值，只给标签是猜不出来的。
+	Placeholder string `json:"placeholder,omitempty"`
+	Help        string `json:"help,omitempty"`
+
 	Prefixes []string `json:"prefixes,omitempty"`
 	Pattern  string   `json:"pattern,omitempty"`
 	Hidden   bool     `json:"hidden,omitempty"`
 
 	Section string `json:"section,omitempty"`
 
+	// ShowIf 是条件显示判据（ct tag 的 showif= 段落）：全部命中时字段才在检查器出现。
+	// 空表示无条件显示 —— 既有组件不受影响。
+	ShowIf []ShowIfCondition `json:"showIf,omitempty"`
+
 	goName string
 }
 
 func ParseControls(props any) (controls []Control, err error) {
-	return parseControls(props, "", "")
+	controls, err = parseControls(props, "", "")
+	if err != nil {
+		return nil, err
+	}
+	if err = validateShowIfRefs(controls); err != nil {
+		return nil, err
+	}
+	return controls, nil
 }
 
 func parseControls(props any, keyPrefix, goPrefix string) (controls []Control, err error) {
@@ -140,9 +241,67 @@ func parseControls(props any, keyPrefix, goPrefix string) (controls []Control, e
 		}
 		c.Key = keyPrefix + c.Key
 		c.goName = goPrefix + c.goName
+
+		// 组内字段的 showif 引用的是同组内字段时是相对写法，跟控件 key 一起加前缀。
+		for i := range c.ShowIf {
+			c.ShowIf[i].Key = keyPrefix + c.ShowIf[i].Key
+		}
 		controls = append(controls, c)
 	}
 	return controls, nil
+}
+
+// parseShowIf 解析一条条件显示判据：key:v1|v2。
+func parseShowIf(expr string) (ShowIfCondition, error) {
+	var cond ShowIfCondition
+	key, values, ok := strings.Cut(expr, ":")
+	cond.Key = strings.TrimSpace(key)
+	if !ok || cond.Key == "" {
+		return cond, fmt.Errorf("showif 语法是 showif=<字段key>:<值>[|<值>]: %s", expr)
+	}
+	for _, v := range strings.Split(values, "|") {
+		if v = strings.TrimSpace(v); v != "" {
+			cond.Values = append(cond.Values, v)
+		}
+	}
+	if len(cond.Values) == 0 {
+		return cond, fmt.Errorf("showif 缺少取值: %s", expr)
+	}
+	return cond, nil
+}
+
+// validateShowIfRefs 校验条件显示引用的字段存在、不引用自身，且 select 的取值在选项内。
+// 引错 key 或打错取值会让字段永远不出现，是作者最难自查的一类问题 —— 所以解析期直接报错，
+// 不能靠「界面上看不见」去发现。
+func validateShowIfRefs(controls []Control) error {
+	byKey := make(map[string]Control, len(controls))
+	for _, c := range controls {
+		byKey[c.Key] = c
+	}
+	for _, c := range controls {
+		for _, cond := range c.ShowIf {
+			if cond.Key == c.Key {
+				return fmt.Errorf("字段 %s: showif 不能引用自身", c.Key)
+			}
+			ref, ok := byKey[cond.Key]
+			if !ok {
+				return fmt.Errorf("字段 %s: showif 引用了不存在的字段 %q", c.Key, cond.Key)
+			}
+			if ref.Kind != ControlSelect {
+				continue
+			}
+			allowed := make(map[string]bool, len(ref.Options))
+			for _, opt := range ref.Options {
+				allowed[opt.Value] = true
+			}
+			for _, v := range cond.Values {
+				if !allowed[v] {
+					return fmt.Errorf("字段 %s: showif 取值 %q 不在字段 %s 的选项内", c.Key, v, cond.Key)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func jsonFieldName(f reflect.StructField) string {
@@ -171,8 +330,33 @@ func fieldByPath(v reflect.Value, path string) (reflect.Value, bool) {
 	return v, true
 }
 
+// splitControlTag 按逗号切 ct tag，括号内的逗号不切。
+//
+// 渐变这类取值天然带逗号（linear-gradient(90deg,#f43f5e,#3b82f6)）：盲切会把
+// placeholder=/default= 拆成几段，残段落进默认分支变成假的 select 选项。
+func splitControlTag(tag string) []string {
+	var parts []string
+	depth, start := 0, 0
+	for i := 0; i < len(tag); i++ {
+		switch tag[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				parts = append(parts, tag[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(parts, tag[start:])
+}
+
 func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
-	parts := strings.Split(tag, ",")
+	parts := splitControlTag(tag)
 	if len(parts) == 0 || parts[0] == "" {
 		return c, fmt.Errorf("缺少控件类型")
 	}
@@ -190,6 +374,10 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 			c.Hidden = true
 		case strings.HasPrefix(part, "label="):
 			c.Label = strings.TrimPrefix(part, "label=")
+		case strings.HasPrefix(part, "placeholder="):
+			c.Placeholder = strings.TrimPrefix(part, "placeholder=")
+		case strings.HasPrefix(part, "help="):
+			c.Help = strings.TrimPrefix(part, "help=")
 		case strings.HasPrefix(part, "default="):
 			c.Default = strings.TrimPrefix(part, "default=")
 		case strings.HasPrefix(part, "min="):
@@ -212,6 +400,12 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 			c.Unit = strings.TrimPrefix(part, "unit=")
 		case strings.HasPrefix(part, "sec="):
 			c.Section = strings.TrimPrefix(part, "sec=")
+		case strings.HasPrefix(part, "showif="):
+			cond, cerr := parseShowIf(strings.TrimPrefix(part, "showif="))
+			if cerr != nil {
+				return c, cerr
+			}
+			c.ShowIf = append(c.ShowIf, cond)
 		case strings.HasPrefix(part, "prefixes="):
 
 			for _, p := range strings.Split(strings.TrimPrefix(part, "prefixes="), "|") {
@@ -239,6 +433,11 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 	}
 	if c.Kind == ControlMultiEntityRef && len(c.Options) == 0 {
 		return c, fmt.Errorf("multientityref 控件必须指定实体类型（如 tag）")
+	}
+	// articlepicker 没有候选项可声明：选项由检查器按标题现搜得到，
+	// 写在这里的 key=value 会被当成脏数据静默带进 schema，所以直接拒绝。
+	if c.Kind == ControlArticlePicker && len(c.Options) > 0 {
+		return c, fmt.Errorf("articlepicker 控件不接受参数（文章由检查器按标题搜索指定）")
 	}
 
 	if len(c.Prefixes) > 0 && c.Kind != ControlBindingField && c.Kind != ControlCollectionField {
@@ -311,6 +510,14 @@ func validateControlValue(c Control, fv reflect.Value, nodeID string) (err error
 			if !IsSafeCSSDecls(s) {
 				return msg("CSS 声明非法: %q", s)
 			}
+		case ControlRatio:
+			w, h, ok := ParseRatio(s)
+			if !ok {
+				return msg("自定义比例必须是「宽 / 高」两个正整数: %q", s)
+			}
+			if w > ratioMaxSide || h > ratioMaxSide {
+				return msg("比例单边上限 %d: %q", ratioMaxSide, s)
+			}
 		case ControlSafe, ControlColor, ControlDimension, ControlMargin:
 			if !IsSafeCSSValue(s) {
 				return msg("值非法: %q", s)
@@ -326,6 +533,11 @@ func validateControlValue(c Control, fv reflect.Value, nodeID string) (err error
 		case ControlEntityRef:
 			if _, parseErr := uuid.Parse(s); parseErr != nil {
 				return msg("实体 id 非法: %q", s)
+			}
+		case ControlIcon:
+			// 图标名对唯一图标源校验：组件不再各自维护白名单。
+			if _, ok := IconSVG(s); !ok {
+				return msg("图标不存在: %q", s)
 			}
 		}
 	case reflect.Bool:
@@ -373,7 +585,7 @@ func IsSafeURL(s string) bool {
 		strings.HasPrefix(s, "tel:")
 }
 
-var sectionOrder = map[string]int{"content": 0, "style": 1, "border": 2, "hover": 3, "motion": 4, "advanced": 5}
+var sectionOrder = map[string]int{"content": 0, "style": 1, "border": 2, "hover": 3, "motion": 4, "advanced": 5, "logic": 6}
 
 // ControlSchema 是 SchemaJSON 实际发给浏览器的控件条目，不包含内部校验字段。
 type ControlSchema struct {
@@ -389,6 +601,13 @@ type ControlSchema struct {
 	Unit    string          `json:"unit,omitempty"`
 	Options []ControlOption `json:"options,omitempty"`
 	Hidden  bool            `json:"hidden,omitempty"`
+
+	// Placeholder / Help 是输入提示：前者进占位符，后者显示在字段下方。
+	Placeholder string `json:"placeholder,omitempty"`
+	Help        string `json:"help,omitempty"`
+
+	// ShowIf 透传给浏览器：检查器要按当前节点值决定显隐，不能只靠服务端渲染那一刻的状态。
+	ShowIf []ShowIfCondition `json:"showIf,omitempty"`
 }
 
 func SchemaJSON(props any) (data []byte, err error) {
@@ -405,6 +624,8 @@ func SchemaJSON(props any) (data []byte, err error) {
 		item := ControlSchema{
 			Key: c.Key, Kind: string(c.Kind), Label: c.Label, Section: sec, Default: c.Default,
 			Min: c.Min, Max: c.Max, Step: c.Step, MaxLen: c.MaxLen, Unit: c.Unit, Options: c.Options, Hidden: c.Hidden,
+			Placeholder: c.Placeholder, Help: c.Help,
+			ShowIf: c.ShowIf,
 		}
 		buckets[sec] = append(buckets[sec], item)
 	}

@@ -492,8 +492,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node.ID, &p, ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)

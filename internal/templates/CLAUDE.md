@@ -53,6 +53,15 @@
 
 - 非基座增强脚本不再自挂 `htmx:after:swap`：控件用 `WBUI.scan` + `MutationObserver`（`ui/index.js`），需要 htmx 认领新 DOM 时广播 `wb:rescan`（`ui/htmx-bridge.js` 翻译）。控件**不得**直接调 `htmx.*` —— `scripts/check-controls-no-htmx.sh` 守这条。
 
+## 媒体单一入口
+
+- **媒体的入库、校验、去重、审计只有一处**：`internal/module/media` 的 `POST /api/media/upload`。任何页面、面板、控件都不要再自己拼上传请求或另放文件输入 —— 那样会绕过鉴权、类型与大小校验、审计留痕。
+- **编辑器侧唯一入口**是内嵌媒体库 `src/js/editor-app/methods/media.ts`（`openMediaPicker`）。组件字段经 `ctx.self.openMediaPicker(...)` 选图；富文本附件走 `bindRichAttachmentPicker`（选完插入 `<a href>` 链接，文件由媒体库代管，编辑器不碰 `File`）。
+- **文件输入只允许三处**：媒体库面板（`workbench/layout.html` 的 `#wb-media-upload-input`）、媒体库页（`admin/media/media_upload.html`），以及 AI 悬浮层的聊天附件（`partials/ai_fab.html`、`admin/dashboard.html`、`pkg/view/ui/src/js/ui/ai-fab.ts`）。
+- **第三处是有意的设计边界，不是遗漏**：**聊天附件 ≠ 媒体资源**。悬浮层的图片在前端读成 data URI、随提问直接发给模型，用完即弃，不产生可复用的媒体 id 或存储地址；让它进媒体库会把「聊天里的一次性截图」变成需要分类、审计、去重的站内资源，边界反而糊掉（用户 2026-11-27 明确）。反面判据同样成立：**任何需要被页面/组件/内容复用的图片，必须先进媒体库再引用** —— 那里没有例外。
+- 迁移 CLI（`scripts/wp-import/`）直接灌媒体库端点，属运维工具，不是界面入口。
+- `scripts/check-media-single-source.sh` 判：`type="file"`、`/api/media/upload` 字面量、Go 侧 `.FormFile(` 与 `multipart.FileHeader` 只允许出现在白名单（逐条写理由，且反向核对白名单真能匹配到文件），另有一条反向护栏：富文本 `controls/text.ts` 不得再出现 `FormData` / `XMLHttpRequest`。白名单里 AI 悬浮层的三个条目按上面的设计边界保留，理由写的就是「聊天附件不入库」，不是「暂缓整改」。
+
 ## htmx 属性（vendored 4.0.0，以 bundle 为准）
 - **提交期间禁用写 `hx-disable="findAll button:not(:disabled)"`**，只匹配本来可用的按钮；v4 收尾会直接设 disabled=false，不保留原禁用态。旧 `hx-disabled-elt` 在 v4 中不存在且不报错；用真实浏览器验证禁用与 finally 恢复，不能仅看属性字符串。`hx-sync` 默认 queue first，防重复应显式 drop；不存在 `hx-timeout`，超时由真实 request/config 能力控制。
 - 事件名 v4 一律冒号分段：`htmx:after:swap` / `htmx:before:request` / `htmx:response:error`。v2 的驼峰名（`htmx:afterSwap`）不再派发，写了就是死监听。

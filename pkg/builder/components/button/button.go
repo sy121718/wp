@@ -42,31 +42,38 @@ var sizePresets = map[string][2]string{
 	SizeXL: {"16px 34px", "1.25rem"},
 }
 
-var iconNames = map[string]string{
-	"arrow-right":   "arrow-right",
-	"arrow-left":    "arrow-left",
-	"arrow-up":      "arrow-up",
-	"arrow-down":    "arrow-down",
-	"check":         "check",
-	"chevron-right": "chevron-right",
-	"phone":         "phone",
-	"mail":          "mail",
-}
-
+// Icon 是按钮图标。取自唯一图标源（pkg/view/ui/icons，1867 个），
+// 不再维护组件内的图标白名单 —— 白名单曾把可选图标卡死在 8 个。
 type Icon struct {
-	Source string `json:"source,omitempty" ct:"select,builtin=内置图标,media=媒体库图片,sec=content,label=图标来源"`
+	Source string `json:"source,omitempty" ct:"select,builtin=内置图标,media=媒体库图片,default=builtin,sec=content,label=图标来源"`
 
-	Name string `json:"name,omitempty" ct:"select,arrow-right=右箭头,arrow-left=左箭头,arrow-up=上箭头,arrow-down=下箭头,check=对勾,chevron-right=右尖括号,phone=电话,mail=邮件,sec=content,label=图标样式"`
+	Name string `json:"name,omitempty" ct:"icon,sec=content,label=图标,showif=source:builtin"`
 
-	URL string `json:"url,omitempty" ct:"media,sec=content,label=图标图片"`
+	URL string `json:"url,omitempty" ct:"media,sec=content,label=图标图片,showif=source:media"`
 
 	Position string `json:"position,omitempty" ct:"select,prefix=图标在前,suffix=图标在后,top=图标在上,bottom=图标在下,sec=content,label=图标位置"`
 
-	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style"`
+	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距"`
 
-	HoverShift string `json:"hoverShift,omitempty" ct:"dimension,maxlen=20,sec=style"`
+	HoverShift string `json:"hoverShift,omitempty" ct:"dimension,maxlen=20,sec=style,label=悬停位移"`
 
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style"`
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸"`
+}
+
+// iconSource 归一化图标来源：未选时按内置图标处理。
+func (i *Icon) iconSource() string {
+	if i.Source == "" {
+		return "builtin"
+	}
+	return i.Source
+}
+
+// hasContent 判断该来源下是否真的配了图标：内置图标看名字，媒体图片看地址。
+func (i *Icon) hasContent() bool {
+	if i.iconSource() == "media" {
+		return i.URL != ""
+	}
+	return i.Name != ""
 }
 
 type State struct {
@@ -104,13 +111,11 @@ type Props struct {
 	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style"`
 	Transform     string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换"`
 
-	Icon *Icon `json:"icon,omitempty"`
+	Icon *Icon `json:"icon,omitempty" ct:"group"`
 
 	Size string `json:"size,omitempty" ct:"select,xs=特小,sm=小,md=中,lg=大,xl=特大,default=md,sec=style,label=按钮尺寸"`
 
 	FontFamily string `json:"fontFamily,omitempty" ct:"safe,maxlen=200,sec=style,label=字体族"`
-
-	FullWidth bool `json:"fullWidth,omitempty" ct:"bool,sec=style,label=全宽"`
 
 	Bg string `json:"bg,omitempty" ct:"color,maxlen=200,sec=background,label=背景色"`
 
@@ -172,9 +177,11 @@ type Props struct {
 
 	TransitionDelay string `json:"transitionDelay,omitempty" ct:"dimension,maxlen=20,sec=motion,label=过渡延迟"`
 
-	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图标加载"`
+	// 这两个字段只管媒体库图片（SVG 内联图标没有加载问题），
+	// 所以只在「图标来源 = 媒体库图片」时出现在面板里。
+	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载,showif=icon.source:media"`
 
-	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
+	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级,showif=icon.source:media"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -242,19 +249,25 @@ func validateExtra(p *Props, nodeID string) (err error) {
 		return fmt.Errorf("无效的动作类型: %q", p.Action)
 	}
 	if p.Icon != nil {
-		if p.Icon.Source == "builtin" {
-			if _, ok := iconNames[p.Icon.Name]; !ok {
-				return fmt.Errorf("无效的内置图标: %q（白名单见规范）", p.Icon.Name)
+		switch p.Icon.iconSource() {
+		case "builtin":
+			// 图标名对图标库校验：图标库是唯一源，组件不再维护白名单。
+			if p.Icon.Name != "" {
+				if _, ok := core.IconSVG(p.Icon.Name); !ok {
+					return fmt.Errorf("无效的内置图标: %q", p.Icon.Name)
+				}
 			}
-		} else if p.Icon.Source == "media" {
+		case "media":
 			if p.Icon.URL == "" || strings.ContainsAny(p.Icon.URL, " \t\"'<>`;") {
 				return fmt.Errorf("无效的图标地址: %q", p.Icon.URL)
 			}
-		} else {
+		default:
 			return fmt.Errorf("无效的图标源: %q", p.Icon.Source)
 		}
-		if p.Icon.Position != "" && p.Icon.Position != "prefix" && p.Icon.Position != "suffix" {
-			return fmt.Errorf("图标位置仅支持 prefix/suffix: %q", p.Icon.Position)
+		switch p.Icon.Position {
+		case "", "prefix", "suffix", "top", "bottom":
+		default:
+			return fmt.Errorf("图标位置仅支持 prefix/suffix/top/bottom: %q", p.Icon.Position)
 		}
 	}
 	return nil
@@ -270,6 +283,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if preset, ok := sizePresets[p.Size]; ok {
 		sizePadding, sizeFontSize = preset[0], preset[1]
 	}
+	// 纯图标按钮用纵向内边距做四边等距：横向沿用文字按钮会让图标两侧过宽。
+	sizePadV := strings.Fields(sizePadding)[0]
 
 	textTransform := ""
 	if p.Transform != "" && p.Transform != "none" {
@@ -291,9 +306,16 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	iconSpacing, iconShift := "", ""
 	iconStacked, iconShiftOn := false, false
+	// hasIcon 指实际上会渲染出图标的场景（声明了图标且该来源有内容）。
+	hasIcon := p.Icon != nil && p.Icon.hasContent()
+	// 纯图标按钮：有图标、没文字。此时不再是「图标 + 文字」的横排布局，
+	// 图标要居中充满按钮，四边等距（横向内边距与纵向一致），而不是沿用
+	// 「左右 20px / 上下 10px」的文字内边距把图标挤成扁的。
+	iconOnly := hasIcon && p.Text == ""
 	if p.Icon != nil {
 		iconSpacing = p.Icon.Spacing
-		iconStacked = p.Icon.Position == "top" || p.Icon.Position == "bottom"
+		// 纯图标按钮没有可对齐的「另一侧」，纵横排列没有意义。
+		iconStacked = !iconOnly && (p.Icon.Position == "top" || p.Icon.Position == "bottom")
 		iconShift = p.Icon.HoverShift
 		iconShiftOn = p.Icon.HoverShift != ""
 	}
@@ -387,12 +409,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":         radius,
 		"fontFamily":     p.FontFamily,
 		"lineHeight":     p.LineHeight,
-		"fullWidth":      core.BoolVar(p.FullWidth),
 		"iconSpacing":    iconSpacing,
 		"iconStacked":    core.BoolVar(iconStacked),
+		"iconOnly":       core.BoolVar(iconOnly),
+		"iconOnlyPad":    sizePadV,
 		"variantGhost":   core.BoolVar(variant == VariantGhost),
 		"ghostBg":        transparentBg,
-		"ghostCompact":   core.BoolVar(p.Text == ""),
+		"ghostCompact":   core.BoolVar(p.Text == "" && !hasIcon),
 		"variantOutline": core.BoolVar(variant == VariantOutline),
 		"outlineBg":      transparentBg,
 		"outlineBorder":  borderValue(p, borderColor, "1px solid currentColor"),

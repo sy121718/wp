@@ -331,34 +331,25 @@ func bgCSSSignature(p *Props, device string) string {
 }
 
 type Props struct {
-	Tag    string      `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
-	Layout LayoutProps `json:"layout"`
+	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
+	Tag      string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
+	Layout   LayoutProps        `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`
 
 	Visual      VisualProps           `json:"visual" ct:"group"`
 	Interaction core.InteractionProps `json:"interaction"`
 
-	Position PositionProps `json:"position,omitempty" ct:"group"`
+	Drawer DrawerProps `json:"drawer,omitempty" ct:"group"`
 
 	StyleEx StyleExProps `json:"styleEx,omitempty" ct:"group"`
 }
 
-type PositionProps struct {
-	Type string `json:"type,omitempty" ct:"select,static=默认,relative=相对,absolute=绝对,sticky=粘性,drawer=抽屉,sec=layout,label=定位方式"`
-
-	Top    string `json:"top,omitempty" ct:"dimension,maxlen=20,sec=layout,label=上偏移"`
-	Right  string `json:"right,omitempty" ct:"dimension,maxlen=20,sec=layout,label=右偏移"`
-	Bottom string `json:"bottom,omitempty" ct:"dimension,maxlen=20,sec=layout,label=下偏移"`
-	Left   string `json:"left,omitempty" ct:"dimension,maxlen=20,sec=layout,label=左偏移"`
-
-	DrawerSide string `json:"drawerSide,omitempty" ct:"select,left=左侧,right=右侧,bottom=底部,sec=layout,label=抽屉方向"`
-
-	DrawerOverlay bool `json:"drawerOverlay,omitempty" ct:"bool,sec=layout,label=抽屉遮罩"`
-
-	DrawerTriggerID string `json:"drawerTriggerId,omitempty" ct:"safe,maxlen=64,sec=layout,label=抽屉触发 ID"`
-
-	ZIndex int `json:"zIndex,omitempty" ct:"int,min=-100,max=100,sec=layout,label=层级(z-index)"`
+type DrawerProps struct {
+	Enabled   bool   `json:"enabled,omitempty" ct:"bool,sec=layout,label=抽屉"`
+	Side      string `json:"side,omitempty" ct:"select,left=左侧,right=右侧,bottom=底部,sec=layout,label=抽屉方向"`
+	Overlay   bool   `json:"overlay,omitempty" ct:"bool,sec=layout,label=抽屉遮罩"`
+	TriggerID string `json:"triggerId,omitempty" ct:"safe,maxlen=64,sec=layout,label=抽屉触发 ID"`
 }
 
 type StyleExProps struct {
@@ -421,22 +412,6 @@ type GridProps struct {
 }
 
 type BoxProps struct {
-	Padding Responsive `json:"padding,omitempty" ct:"boxspacing,sec=layout,label=内距"`
-
-	Margin Responsive `json:"margin,omitempty" ct:"boxspacing,sec=layout,label=外距"`
-
-	MinHeight Responsive `json:"minHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,sec=layout,label=最小高度"`
-
-	// 检查器只露出「宽度（版心）+ 最小高度」两项：最大高度、固定宽度、水平居中
-	// 打 hidden，字段与 CSS 保留，JSON 里已有的文档照常生效。
-	MaxHeight Responsive `json:"maxHeight,omitempty" ct:"rsize,min=0,max=1200,step=1,hidden,sec=layout,label=最大高度"`
-
-	MaxWidth Responsive `json:"maxWidth,omitempty" ct:"rsize,min=0,max=2000,step=1,sec=layout,label=宽度"`
-
-	Width Responsive `json:"width,omitempty" ct:"rsize,min=0,max=2000,step=1,hidden,sec=layout,label=固定宽度"`
-
-	Center bool `json:"center,omitempty" ct:"bool,hidden,sec=layout,label=水平居中"`
-
 	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,scroll=滚动,auto=自动,sec=layout,label=溢出处理"`
 }
 
@@ -512,10 +487,8 @@ func (Container) Palette() core.PaletteMeta {
 					"gap":       map[string]any{"desktop": "16px"},
 				},
 			},
-			"box": map[string]any{
-				"padding": map[string]any{
-					"desktop": "32px",
-				},
+			"advanced": map[string]any{
+				"padding": map[string]any{"desktop": map[string]any{"top": "32px", "right": "32px", "bottom": "32px", "left": "32px"}},
 			},
 		},
 		DisplayName: "容器",
@@ -576,6 +549,9 @@ func (c Container) ValidateSelf(node *core.Node, ids map[string]bool) (err error
 			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
+	if err = core.ValidateAdvanced(&p.Advanced, node.ID, ids); err != nil {
+		return err
+	}
 	if err = validateProps(&p); err != nil {
 		return fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
@@ -623,31 +599,6 @@ func cssVarsHead(p *Props) map[string]string {
 		"gridColumnGapDesktop": "", "gridColumnGapTablet": "", "gridColumnGapMobile": "",
 		"gridRowGapDesktop": "", "gridRowGapTablet": "", "gridRowGapMobile": "",
 
-		"padDesktop":    p.Box.Padding.Desktop,
-		"padTablet":     p.Box.Padding.Tablet,
-		"padMobile":     p.Box.Padding.Mobile,
-		"marginDesktop": p.Box.Margin.Desktop,
-		"marginTablet":  p.Box.Margin.Tablet,
-		"marginMobile":  p.Box.Margin.Mobile,
-
-		"minHeightDesktop": p.Box.MinHeight.Desktop,
-		"minHeightTablet":  p.Box.MinHeight.Tablet,
-		"minHeightMobile":  p.Box.MinHeight.Mobile,
-		"maxHeightDesktop": p.Box.MaxHeight.Desktop,
-		"maxHeightTablet":  p.Box.MaxHeight.Tablet,
-		"maxHeightMobile":  p.Box.MaxHeight.Mobile,
-		"maxWidthDesktop":  p.Box.MaxWidth.Desktop,
-		"maxWidthTablet":   p.Box.MaxWidth.Tablet,
-		"maxWidthMobile":   p.Box.MaxWidth.Mobile,
-		"hasWidthDesktop":  core.BoolVar(p.Box.Width.Desktop != ""),
-		"hasWidthTablet":   core.BoolVar(p.Box.Width.Tablet != ""),
-		"hasWidthMobile":   core.BoolVar(p.Box.Width.Mobile != ""),
-		"widthDesktop":     p.Box.Width.Desktop,
-		"widthTablet":      p.Box.Width.Tablet,
-		"widthMobile":      p.Box.Width.Mobile,
-		// 任一端设了版心就允许居中：只在桌面配版心、手机上按需覆盖的场景同样成立。
-		"center": core.BoolVar(p.Box.Center && (p.Box.MaxWidth.Desktop != "" ||
-			p.Box.MaxWidth.Tablet != "" || p.Box.MaxWidth.Mobile != "")),
 		"overflow": p.Box.Overflow,
 
 		"bgColor": p.Visual.BgColor,
@@ -907,24 +858,11 @@ func cssVarsTail(p *Props) map[string]string {
 	if p.StyleEx.ShapeDividerPosition == "top" {
 		shapePos = "top"
 	}
-	zIndex := ""
-	if p.Position.ZIndex != 0 {
-		zIndex = strconv.Itoa(p.Position.ZIndex)
-	}
 	return map[string]string{
-		"posRelative":          core.BoolVar(p.Position.Type == "relative"),
-		"posAbsolute":          core.BoolVar(p.Position.Type == "absolute"),
-		"posSticky":            core.BoolVar(p.Position.Type == "sticky"),
-		"posDrawer":            core.BoolVar(p.Position.Type == "drawer"),
-		"posStatic":            core.BoolVar(p.Position.Type == "static"),
-		"posTop":               p.Position.Top,
-		"posRight":             p.Position.Right,
-		"posBottom":            p.Position.Bottom,
-		"posLeft":              p.Position.Left,
-		"zIndex":               zIndex,
-		"drawerLeft":           core.BoolVar(p.Position.DrawerSide == "left"),
-		"drawerRight":          core.BoolVar(p.Position.DrawerSide == "right"),
-		"drawerBottom":         core.BoolVar(p.Position.DrawerSide == "bottom"),
+		"posDrawer":            core.BoolVar(p.Drawer.Enabled),
+		"drawerLeft":           core.BoolVar(p.Drawer.Side == "left"),
+		"drawerRight":          core.BoolVar(p.Drawer.Side == "right"),
+		"drawerBottom":         core.BoolVar(p.Drawer.Side == "bottom"),
 		"order":                order,
 		"hasBgHover":           core.BoolVar(p.StyleEx.BackgroundHover != ""),
 		"bgHover":              p.StyleEx.BackgroundHover,
@@ -1117,31 +1055,6 @@ func validateProps(p *Props) (err error) {
 		return fmt.Errorf("无效的排版引擎: %q", p.Layout.Engine)
 	}
 
-	for name, v := range map[string]string{
-		"desktop 内边距": p.Box.Padding.Desktop,
-		"tablet 内边距":  p.Box.Padding.Tablet,
-		"mobile 内边距":  p.Box.Padding.Mobile,
-		"desktop 外边距": p.Box.Margin.Desktop,
-		"tablet 外边距":  p.Box.Margin.Tablet,
-		"mobile 外边距":  p.Box.Margin.Mobile,
-	} {
-		if v != "" && !IsSafeCSSValue(v) {
-			return fmt.Errorf("无效的%s: %q", name, v)
-		}
-	}
-	for _, item := range []struct {
-		name string
-		r    Responsive
-	}{
-		{"最小高度", p.Box.MinHeight},
-		{"最大高度", p.Box.MaxHeight},
-		{"最大宽度", p.Box.MaxWidth},
-		{"宽度", p.Box.Width},
-	} {
-		if err = validateResponsiveCSS(item.r, item.name); err != nil {
-			return err
-		}
-	}
 	if p.Box.Overflow != "" && !allowedOverflow[p.Box.Overflow] {
 		return fmt.Errorf("无效的溢出处理: %q", p.Box.Overflow)
 	}
@@ -1208,35 +1121,12 @@ func validateProps(p *Props) (err error) {
 		return fmt.Errorf("视口外跳过渲染与滚动吸顶不可同时开启")
 	}
 
-	switch p.Position.Type {
-	case "", "static":
-	case "relative":
-	case "absolute":
-
-		if p.Position.Top == "" && p.Position.Right == "" && p.Position.Bottom == "" && p.Position.Left == "" {
-			return fmt.Errorf("绝对定位必须提供至少一个坐标（top/right/bottom/left）")
+	if p.Drawer.Enabled {
+		if p.Drawer.Side != "left" && p.Drawer.Side != "right" && p.Drawer.Side != "bottom" {
+			return fmt.Errorf("无效的抽屉方向: %q", p.Drawer.Side)
 		}
-	case "sticky":
-
-	case "drawer":
-		if p.Position.DrawerSide == "" {
-			return fmt.Errorf("drawer 定位必须提供滑出方向（left/right/bottom）")
-		}
-		if p.Position.DrawerSide != "left" && p.Position.DrawerSide != "right" && p.Position.DrawerSide != "bottom" {
-			return fmt.Errorf("无效的抽屉方向: %q", p.Position.DrawerSide)
-		}
-		if !nodeIDRe.MatchString(p.Position.DrawerTriggerID) {
+		if !nodeIDRe.MatchString(p.Drawer.TriggerID) {
 			return fmt.Errorf("抽屉必须提供唯一触发 ID")
-		}
-	default:
-		return fmt.Errorf("无效的定位类型: %q", p.Position.Type)
-	}
-	for name, v := range map[string]string{
-		"top 坐标": p.Position.Top, "right 坐标": p.Position.Right,
-		"bottom 坐标": p.Position.Bottom, "left 坐标": p.Position.Left,
-	} {
-		if v != "" && !IsSafeCSSValue(v) {
-			return fmt.Errorf("无效的%s: %q", name, v)
 		}
 	}
 
@@ -1256,9 +1146,6 @@ func validateProps(p *Props) (err error) {
 	}
 	if p.StyleEx.ShapeColor != "" && !IsSafeCSSValue(p.StyleEx.ShapeColor) {
 		return fmt.Errorf("无效的分隔线颜色: %q", p.StyleEx.ShapeColor)
-	}
-	if p.Position.ZIndex < -100 || p.Position.ZIndex > 100 {
-		return fmt.Errorf("层级值必须在 -100~100 之间: %d", p.Position.ZIndex)
 	}
 	if p.StyleEx.Order < -1 || p.StyleEx.Order > 99 {
 		if v := p.StyleEx.Reveal; v != "" && v != "on" && v != "off" {

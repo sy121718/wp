@@ -61,8 +61,6 @@ type Props struct {
 
 	Weight string `json:"weight,omitempty" ct:"dimension,maxlen=20,sec=style"`
 
-	Width Width `json:"width,omitempty"`
-
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style"`
@@ -94,11 +92,6 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	if p.Color != "" && !core.IsSafeCSSValue(p.Color) {
 		return fmt.Errorf("无效的线条颜色: %q", p.Color)
-	}
-	for bp, v := range map[string]string{"desktop": p.Width.Desktop, "tablet": p.Width.Tablet, "mobile": p.Width.Mobile} {
-		if v != "" && !core.IsSafeCSSValue(v) {
-			return fmt.Errorf("无效的 %s 端宽度: %q", bp, v)
-		}
 	}
 	if p.Inset.Kind == InsetText && p.Inset.Text == "" {
 		return fmt.Errorf("文本嵌入必须提供文案")
@@ -149,7 +142,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	setWidth := func(suffix, w string) {
-		vars["width_"+suffix] = w
+
 		if w == "" {
 			vars["ml_"+suffix], vars["mr_"+suffix] = "", ""
 			return
@@ -163,9 +156,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 			vars["ml_"+suffix], vars["mr_"+suffix] = "auto", "auto"
 		}
 	}
-	setWidth("desktop", p.Width.Desktop)
-	setWidth("tablet", p.Width.Tablet)
-	setWidth("mobile", p.Width.Mobile)
+	setWidth("desktop", p.Advanced.Width.Desktop)
+	setWidth("tablet", p.Advanced.Width.Tablet)
+	setWidth("mobile", p.Advanced.Width.Mobile)
 
 	if err := core.ApplyComponentCSSTmpl(b, sel, dividerCSS, vars); err != nil {
 

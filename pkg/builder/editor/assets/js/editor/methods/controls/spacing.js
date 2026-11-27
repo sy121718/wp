@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { effective } from "../../geometry.js";
 import { commit, get, iconInto } from "./base.js";
 import { buildSizeField, currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from "./responsive.js";
 function unitInput(ctx, label, path, units) {
@@ -583,7 +584,7 @@ function rtextControl(ctx, label, path, ctl, placeholder) {
   var input = document.createElement("input");
   input.type = "text";
   input.placeholder = placeholder || "CSS 值，如 10px 20px / auto";
-  input.value = readResponsive(ctx, path, device);
+  input.value = path.startsWith("props.advanced.") ? effective(get(ctx, path), device) : readResponsive(ctx, path, device);
   input.addEventListener("change", function() {
     writeResponsive(ctx, path, device, input.value.trim());
   });

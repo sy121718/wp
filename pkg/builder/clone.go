@@ -13,6 +13,7 @@ func ClonePageWithNewIDs(page *Page) *Page {
 		return nil
 	}
 	cloned := *page
+	cloned.Editor = cloneEditorMetadata(page.Editor)
 	cloned.Root = core.CloneNodes(page.Root, func(string) string { return uuid.NewString() })
 	return &cloned
 }
@@ -37,5 +38,16 @@ func ClonePageWithDefaults(page *Page) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Page{Settings: settings, Root: root}, nil
+	return &Page{Settings: settings, Root: root, Editor: cloneEditorMetadata(page.Editor)}, nil
+}
+
+func cloneEditorMetadata(source *EditorMetadata) *EditorMetadata {
+	if source == nil {
+		return nil
+	}
+	result := &EditorMetadata{Guides: make(map[string][]EditorGuide, len(source.Guides))}
+	for device, guides := range source.Guides {
+		result.Guides[device] = append([]EditorGuide(nil), guides...)
+	}
+	return result
 }

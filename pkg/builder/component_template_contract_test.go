@@ -231,6 +231,9 @@ func fieldContractContext() *core.RenderContext {
 		CSS:             core.NewCSSBuckets(),
 		Features:        core.NewFeatureSet(),
 		IncompleteNodes: map[string]bool{},
+		// 预览口径：编辑器画布加载的是预览编译，组件在这里也要按作者看到的样子渲染
+		// （例如表格的 data-wb-field 编辑标记只在预览输出，见 table/jet.go）。
+		AllowIncomplete: true,
 		Content:         contractContent{},
 		Block:           contractBlocks{},
 		Collection:      contractCollections{},
@@ -308,7 +311,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "container", typ: "core.container", props: `{"tag":"div"}`, children: []string{contractTextChild}},
 	{name: "container-bgslides", typ: "core.container", props: `{"tag":"div","visual":{"bgSlides":["https://example.test/bg.jpg"]}}`, want: []string{"sky-bg-slides", "background-image:url('https://example.test/bg.jpg')"}},
 	{name: "container-shape-top", typ: "core.container", props: `{"tag":"div","styleEx":{"shapeDivider":"wave","shapeDividerPosition":"top"}}`, want: []string{"sky-shape-top", "<svg"}},
-	{name: "container-drawer", typ: "core.container", props: `{"tag":"div","position":{"type":"drawer","drawerSide":"right","drawerOverlay":true}}`, want: []string{`id="sky-drawer-n1"`, `data-drawer-side="right"`, `data-drawer-overlay="true"`}},
+	{name: "container-drawer", typ: "core.container", props: `{"tag":"div","drawer":{"enabled":true,"side":"right","overlay":true}}`, want: []string{`id="sky-drawer-n1"`, `data-drawer-side="right"`, `data-drawer-overlay="true"`}},
 	{name: "container-shape-bottom", typ: "core.container", props: `{"tag":"div","styleEx":{"shapeDivider":"curve"}}`, want: []string{"sky-shape-bottom", "<svg"}},
 	{name: "accordion", typ: "core.accordion", props: `{"items":[{"title":"一"}]}`, children: []string{contractTextChild}},
 	{name: "accordion-oneopen", typ: "core.accordion", props: `{"oneOpen":true,"borderless":true,"items":[{"title":"一","open":true},{"title":"二","open":true}]}`, children: []string{contractTextChild, `{"id":"c2","type":"core.text","props":{"text":"子内容二"}}`}, want: []string{"sky-accordion-borderless", `name="sky-acc-n1"`, "sky-accordion-title"}, counts: []templateFieldCount{{sub: "open>", n: 1}}},
@@ -318,6 +321,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "marquee-pause", typ: "core.marquee", props: `{"pauseOnHover":true,"direction":"right"}`, children: []string{contractTextChild}, want: []string{`data-pause-on-hover="1"`}, counts: []templateFieldCount{{sub: "sky-marquee-track", n: 2}}},
 	{name: "slider", typ: "core.slider", props: `{"showArrows":true,"showDots":true}`, children: []string{contractTextChild}},
 	{name: "slider-autoplay", typ: "core.slider", props: `{"autoplay":2.5,"loop":true,"showArrows":true,"showDots":true}`, children: []string{contractTextChild, `{"id":"c2","type":"core.text","props":{"text":"子内容二"}}`}, want: []string{`data-autoplay="2.5"`, `data-loop="1"`, "sky-slider-arrow"}, counts: []templateFieldCount{{sub: `class="sky-slider-dot"`, n: 2}}},
+	{name: "imagecarousel", typ: "core.imagecarousel", props: `{"items":[{"url":"https://example.test/1.jpg","alt":"一","title":"第一张"},{"url":"https://example.test/2.jpg","alt":"二"}],"showArrows":true,"showDots":true}`, want: []string{`data-imgcarousel="n1"`, `data-effect="slide"`, "sky-imgcarousel-img", `fetchpriority="high"`, "sky-imgcarousel-caption"}, counts: []templateFieldCount{{sub: `class="sky-ifc-slide"`, n: 2}}},
 	{name: "globalref", typ: "core.globalref", props: `{"blockId":"shared"}`, want: []string{"块内标题"}},
 	{name: "globalref-missing", typ: "core.globalref", props: `{"blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.Block = nil }, want: []string{"sky-globalref", `data-sky-degrade="ref_resolver_missing"`}},
 	{name: "globalref-empty", typ: "core.globalref", props: `{"blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.Block = contractEmptyBlocks{} }, want: []string{"sky-globalref", `data-sky-degrade="ref_empty"`}},
@@ -340,9 +344,10 @@ var templateFieldFixtures = []templateFieldFixture{
 	}, want: []string{"sky-product-list-empty"}},
 	{name: "productlist-empty", typ: "core.productList", props: `{}`, want: []string{"sky-product-list-empty", "暂无商品"}},
 	{name: "articlelist", typ: "core.articleList", props: `{"collectionSource":"content:article"}`, want: []string{"示例文章"}},
-	{name: "articlelist-empty", typ: "core.articleList", props: `{}`, want: []string{"sky-article-list-empty", "暂无文章"}},
+	// 无数据源的 articleList 已不可达：NodeWithDefaults 会按组件库默认值补上 content:article，
+	// 空态分支由下面的「有源但集合为空」夹具覆盖。
 	{name: "articlelist-collection-empty", typ: "core.articleList", props: `{"collectionSource":"content:article"}`, mutate: func(ctx *core.RenderContext) { ctx.Collection = contractEmptyCollections{} }, want: []string{"sky-article-list-empty"}},
-	{name: "articlelist-list-layout", typ: "core.articleList", props: `{"collectionSource":"content:article","layout":"list"}`, want: []string{"--sky-al-cols: 1fr", `href="https://site.test/article-1"`, "sky-article-list-excerpt"}},
+	{name: "articlelist-list-layout", typ: "core.articleList", props: `{"collectionSource":"content:article","display":"list"}`, want: []string{"--sky-al-cols: 1fr", `href="https://site.test/article-1"`, "sky-article-list-excerpt"}},
 	{name: "product", typ: "core.product", props: `{}`},
 	{name: "product-options", typ: "core.product", props: `{"titleField":"product.name","priceField":"product.priceRange","comparePriceField":"product.comparePrice","optionsField":"product.options","variantsField":"product.variants"}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{"sky-product-options", "sky-product-variants", "颜色 红", "¥99"}},
 	{name: "product-discount", typ: "core.product", props: `{"titleField":"product.name","priceField":"product.priceRange","comparePriceField":"product.comparePrice"}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{"sky-product-discount", "-23%"}},
@@ -378,7 +383,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "gallery-binding-placeholder", typ: "core.gallery", props: `{"mode":"grid","binding":{"field":"article.images","placeholder":"https://example.test/ph.jpg"}}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractEmptyContent{} }, want: []string{"https://example.test/ph.jpg"}},
 	{name: "gallery-carousel-noarrows", typ: "core.gallery", props: `{"mode":"carousel","carousel":{"dots":false,"arrows":false},"items":[{"url":"https://example.test/s1.jpg"}]}`, want: []string{"gallery-carousel"}, reject: []string{"gallery-prev", "gallery-dots"}},
 	{name: "table", typ: "core.table", props: `{}`},
-	{name: "table-full", typ: "core.table", props: `{"caption":"数据表","headers":["甲","乙"],"rows":[["1","2"]]}`, want: []string{"<caption>数据表</caption>", `<th scope="col">甲</th>`, "<td>1</td>"}},
+	{name: "table-full", typ: "core.table", props: `{"caption":"数据表","headers":["甲","乙"],"rows":[["1","2"]]}`, want: []string{`<caption data-wb-field="caption">数据表</caption>`, `<th scope="col" data-wb-field="header:0">甲</th>`, `<td data-wb-field="cell:0:0">1</td>`}},
 	{name: "table-empty", typ: "core.table", props: `{"caption":"","headers":[],"rows":[]}`, want: []string{"<table"}, reject: []string{"<caption>", "<thead>", "<tbody>"}},
 	{name: "faq", typ: "core.faq", props: `{"items":[{"question":"问","answer":"答"}]}`},
 	{name: "faq-open-jsonld", typ: "core.faq", props: `{"items":[{"question":"问","answer":"答","open":true}]}`, want: []string{"open", "application/ld+json", `"@type":"FAQPage"`, "答"}},
@@ -442,6 +447,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "orderlist", typ: "core.orderList", props: `{}`},
 	{name: "orderlist-title", typ: "core.orderList", props: `{"title":"订单中心","pageSize":5}`, want: []string{"订单中心", "limit=5", "data-site-orders"}},
 	{name: "orderlist-notice", typ: "core.orderList", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.ProjectID = "" }, want: []string{"订单暂不可用"}},
+	{name: "infoboxcarousel", typ: "core.infoboxcarousel", props: `{"items":[{"visualType":"number","iconText":"01.","title":"第一张","subtitle":"副标题","content":"描述","buttonText":"按钮","link":"/about"},{"visualType":"icon","image":"https://example.test/i.png","title":"第二张"},{"visualType":"background","image":"https://example.test/b.png","overlay":50,"title":"第三张","link":"https://example.test/x","linkTarget":"_blank"}],"showArrows":true,"showDots":true}`, want: []string{"data-slider=\"n1\"", "sky-slider-track", "sky-ifc-card", "sky-ifc-number", ">01.<", "sky-ifc-icon", "sky-ifc-card is-bg", "--sky-ifc-bg:url(", "--sky-ifc-overlay:0.50", `target="_blank"`, "sky-slider-dot"}, reject: []string{"sky-render-failed", "sky-ifc-btn\"></span>"}, counts: []templateFieldCount{{sub: `class="sky-slide"`, n: 3}, {sub: `class="sky-slider-dot"`, n: 3}}},
 }
 
 func TestComponentTemplateFieldContract(t *testing.T) {

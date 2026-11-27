@@ -1,15 +1,40 @@
-/* core.slider 轮播样式（轨道 scroll-snap + slide 宽度）。
+/* core.slider 轮播样式（轨道 scroll-snap + slide 宽度 + 箭头/圆点可配样式）。
 
    静态优先：轨道横向 flex + CSS scroll-snap，零 JS 也能滑；箭头与圆点是轻量增强。
-   三端 perView 只改 slide 的 flex-basis，其余骨架不动。 */
+   三端 perView 只改 slide 的 flex-basis，其余骨架不动。
+
+   两层滚动域，箭头与圆点必须留在滚动容器之外：
+
+     .sky-slider            相对定位、overflow 可见（箭头 outside 档要露到容器外）
+       .sky-slider-viewport 唯一的滚动容器（scroll-snap / 负边距都在这里）
+         .sky-slider-track  横向 flex
+       .sky-slider-arrow    绝对定位，基准是根节点 → 不随内容滚动
+       .sky-slider-dots     同上
+
+   早先箭头与圆点直接挂在滚动容器里，绝对定位随之一起位移：浏览器实测滚到第 2 屏后
+   data-next 的矩形是 x=-60..-20（应在 968..1008），只有第 1 屏看得见。
+   滚动容器只能是 viewport，绝不能是根节点。 */
 
 & {
   position: relative;
-  overflow: hidden;
-  display: flex;
+  display: block;
+  overflow: visible;
+  /* 箭头/圆点样式参数：零值不产出声明，默认值由消费端 var() 的第二个参数兜住。 */
+  --sky-slider-arrow-size: {{arrowSize}};
+  --sky-slider-arrow-radius: {{arrowRadius}};
+  --sky-slider-arrow-bg: {{arrowBg}};
+  --sky-slider-arrow-fg: {{arrowColor}};
+  --sky-slider-dot-size: {{dotSize}};
+  --sky-slider-dot-gap: {{dotGap}};
+  --sky-slider-dot-bg: {{dotColor}};
+  --sky-slider-dot-active: {{dotActiveColor}};
+}
+
+& .sky-slider-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-  overflow-x: auto;
   scrollbar-width: none;
   scroll-behavior: smooth;
   /* 负外边距抵消 slide 的左右内边距，让首尾 slide 与容器边缘对齐。 */
@@ -17,10 +42,7 @@
 }
 
 /* 轨道：必须自身是 flex 容器，下面 .sky-slide 的 flex-basis 才有意义。
-   此前这里没有任何规则 —— 轨道作为根节点（display:flex）的 flex item 被收缩到
-   内容宽度（浏览器实测 72px），slide 的 flex-basis:100% 失去基准，整个轮播不产生
-   横向溢出（root 的 scrollWidth == clientWidth，翻页与方向键都看不出效果）。
-   width:100% 让它撑满根节点的内容宽，slide 才是「一屏一张」。 */
+   width:100% 让它撑满 viewport 的内容宽，slide 才是「一屏一张」。 */
 & .sky-slider-track {
   display: flex;
   width: 100%;
@@ -64,19 +86,21 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--sky-radius-pill, 999px);
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  background: var(--sky-c-surface, #fff);
-  cursor: pointer;
-  font-size: var(--sky-fs-xl, 20px);
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: var(--sky-slider-arrow-size, 40px);
+  height: var(--sky-slider-arrow-size, 40px);
+  /* 按钮的 UA 内边距（Chrome 1px 6px）会把宽度顶到 14px 以上，
+     箭头尺寸调小时（下限 8px）就再也缩不下去 —— 这里必须清零。 */
+  padding: 0;
+  border-radius: var(--sky-slider-arrow-radius, 999px);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  background: var(--sky-slider-arrow-bg, var(--sky-c-surface, #fff));
+  color: var(--sky-slider-arrow-fg, currentColor);
+  cursor: pointer;
+  font-size: var(--sky-fs-xl, 20px);
+  line-height: 1;
   z-index: 2;
   box-shadow: 0 2px 8px rgba(0,0,0,.1);
 }
@@ -89,6 +113,62 @@
   right: 12px;
 }
 
+/* 箭头形态：基础规则就是 solid（实心圆 + 阴影），其余三档在这里覆盖。
+   规则块排在基础规则之后，同属性后者胜出。 */
+@if arrowSquare
+& .sky-slider-arrow {
+  border-radius: 0;
+  border: none;
+}
+@endif
+
+@if arrowGhost
+& .sky-slider-arrow {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+@if arrowOutline
+& .sky-slider-arrow {
+  background: transparent;
+}
+@endif
+
+/* 底色填成透明（取色器里的「透明」按钮）= 不要底盘：只把 background 变透明，
+   边框和阴影还画着一个圆，看着像设置没生效。透明时三者一起收掉。 */
+@if arrowBgTransparent
+& .sky-slider-arrow {
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+/* 箭头位置 outside：内容是往里缩的，箭头占缩出来的那条带。
+   根节点左右各留出「箭头尺寸 + 8px 缝」，viewport 取消负外边距后正好退进留白，
+   箭头居中放在这条带里（4px = 缝的一半）。箭头整体仍在根节点内 ——
+   早先把箭头负位移到根外，父级只要有一个 overflow: hidden 就只剩半个。 */
+@if arrowOutside
+& {
+  padding-left: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+  padding-right: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+}
+
+& .sky-slider-viewport {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+& .sky-slider-prev {
+  left: 4px;
+}
+
+& .sky-slider-next {
+  right: 4px;
+}
+@endif
+
 & .sky-slider-dots {
   position: absolute;
   bottom: 10px;
@@ -96,28 +176,59 @@
   right: 0;
   display: flex;
   justify-content: center;
-  gap: var(--sky-space-3, 6px);
+  gap: var(--sky-slider-dot-gap, var(--sky-space-3, 6px));
   z-index: 2;
 }
 
 /* 圆点：模板输出的是 <a class="sky-slider-dot" href="#sky-slide-…"> 锚点（零 JS 也能跳转），
-   这里原先写成 button 选择器，与产物对不上 —— 圆点既没有尺寸也没有焦点环，
-   浏览器按原生链接画成带下划线的文字。选择器改成与实际元素一致。
-   尺寸仍按原设计 8px（不改视觉），命中区由外层 .sky-slider-dots 的 gap 承担。 */
+   选择器必须与实际元素一致，写成 button 会永不命中。 */
 & .sky-slider-dot {
   display: block;
-  width: 8px;
-  height: 8px;
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
   border-radius: var(--sky-radius-pill, 999px);
   border: none;
-  background: rgba(0,0,0,.25);
+  background: var(--sky-slider-dot-bg, rgba(0,0,0,.25));
   cursor: pointer;
   padding: 0;
 }
 
 & .sky-slider-dot.is-active {
-  background: currentColor;
+  background: var(--sky-slider-dot-active, currentColor);
 }
+
+/* 自定义圆点图标：作者换上 svg 后，底色让位给图标本身（currentColor 跟随颜色变量），
+   尺寸仍由 --sky-slider-dot-size 控制；未选中压到 55% 不透明度，选中恢复实心 + 激活色。
+   特异性（两个类）高于下面的短横线规则，dotStyle=bar 时也不会把图标压成短横线。 */
+& .sky-slider-dot.has-icon {
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
+  border-radius: 0;
+  /* 图标模式下圆点自身不铺底色：变量留着兜底，作者要底色仍可覆盖。 */
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-bg, rgba(0,0,0,.25));
+  opacity: .55;
+}
+
+& .sky-slider-dot.has-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+& .sky-slider-dot.has-icon.is-active {
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-active, currentColor);
+  opacity: 1;
+}
+
+/* 短横线形态：宽度取尺寸的 2.5 倍、高度取一半，仍是胶囊圆角。 */
+@if dotBar
+& .sky-slider-dot {
+  width: calc(var(--sky-slider-dot-size, 8px) * 2.5);
+  height: calc(var(--sky-slider-dot-size, 8px) / 2);
+}
+@endif
 
 /* 键盘可见焦点：容器与箭头、圆点各画一处焦点环（与组件库其余组件同一套令牌）。
    容器可聚焦是键盘路径的入口（模板 tabindex="0"），方向键切换见 enhance.js。 */

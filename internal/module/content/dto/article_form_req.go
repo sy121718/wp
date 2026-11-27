@@ -16,6 +16,7 @@ type ArticleFormReq struct {
 	ID               string `form:"id"`
 	Slug             string `form:"slug"`
 	Title            string `form:"title"`
+	Category         string `form:"category" binding:"max=100"`
 	Body             string `form:"body"`
 	Excerpt          string `form:"excerpt"`
 	FeaturedImage    string `form:"featuredImage"`
@@ -33,6 +34,7 @@ func (r *ArticleFormReq) Normalize() {
 	r.ID = strings.TrimSpace(r.ID)
 	r.Slug = strings.TrimSpace(r.Slug)
 	r.Title = strings.TrimSpace(r.Title)
+	r.Category = strings.TrimSpace(r.Category)
 	r.Body = richtext.SanitizeRichHTML(r.Body)
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
@@ -44,6 +46,7 @@ func (r *ArticleFormReq) Normalize() {
 func (r *ArticleFormReq) Data() map[string]any {
 	return map[string]any{
 		"title":            r.Title,
+		"category":         r.Category,
 		"body":             r.Body,
 		"excerpt":          r.Excerpt,
 		"featuredImage":    r.FeaturedImage,

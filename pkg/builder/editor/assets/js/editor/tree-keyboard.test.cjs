@@ -22,6 +22,7 @@ function treeEvents() {
         const caret = { textContent: '▾', click() { collapsed = !collapsed; calls.push(['toggle', id]); } };
         const row = {
             dataset: { id }, offsetParent: id === 'hidden' ? null : {},
+            getAttribute(name) { return name === 'data-id' ? this.dataset.id : null; },
             closest(selector) { return selector === '.wb-node' ? row : selector === 'li' ? li : null; },
             querySelector() { return caret; },
             focus() { focused = id; }

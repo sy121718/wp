@@ -123,6 +123,7 @@ func crosscheckCompile(t testing.TB, set *jet.Set, nodes []*core.Node, opts ...C
 	all := append([]CompileOption{
 		WithComponentSet(set),
 		WithContentResolver(paletteContentResolver{}),
+		WithCollectionResolver(paletteContentResolver{}),
 		WithUIStyle(templates.UICSS()),
 		WithEnhanceSource(crosscheckEnhanceSource(t)),
 	}, opts...)
@@ -255,7 +256,7 @@ func crosscheckScenarios() []crosscheckScenario {
 		{
 			name: "容器-抽屉",
 			nodes: []*core.Node{probeNode("c-drawer", "core.container",
-				`{"tag":"section","layout":{"engine":"flex","flex":{}},"position":{"type":"drawer","drawerSide":"right","drawerOverlay":true,"drawerTriggerId":"drawer-trigger-1"}}`)},
+				`{"tag":"section","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"right","overlay":true,"triggerId":"drawer-trigger-1"}}`)},
 		},
 		{
 

@@ -306,9 +306,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	if adv := core.AdvancedOf(&p); adv != nil {
-		core.CompileAdvanced(node.ID, adv, ctx.CSS)
-	}
 	classes := []string{core.NodeClass(node.ID)}
 
 	view, err := BuildView(ctx.DOMID(node.ID), &p, ctx.Content, ctx.ResolveSiteLink)
@@ -319,9 +316,14 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
+	// 组件基底只在不渲染时省略；可见时由 AdvancedClasses 保证「基底先、作者设置后」。
+	var compileBase func(string, *Props, *core.CSSBuckets)
 	if view.Visible {
-		CompileCSS(node.ID, &p, ctx.CSS)
+		compileBase = CompileCSS
+	}
+	classes = core.AdvancedClasses(node, &p, ctx, compileBase)
 
+	if view.Visible {
 		if aware, ok := any(&view).(core.ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {
 			core.AddImageSkeletonCSS(ctx.CSS)
 		}

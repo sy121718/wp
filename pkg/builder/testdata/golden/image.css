@@ -16,7 +16,17 @@
   font: 13px/1.5 sans-serif;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
   container-name: sky-theme;
 }
 
@@ -33,7 +43,12 @@ body {
 }
 
 .sky-c-img1 {
-  width: 100%;
+  --sky-image-fit: cover;
+  object-fit: cover;
+}
+
+.sky-pic {
+  display: contents;
 }
 
 .sky-lightbox {
@@ -71,8 +86,125 @@ body {
   text-decoration: none;
 }
 
-.sky-c-img2, .sky-c-img3 {
+.sky-c-img1 {
+  display: block;
+}
+
+.sky-c-img1 > figure {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.sky-c-img1 .sky-image-media {
+  display: block;
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: var(--sky-image-fit,cover);
+  object-position: var(--sky-image-position,50% 50%);
+  aspect-ratio: inherit;
+  border-radius: inherit;
+}
+
+.sky-c-img1 > a, .sky-c-img1 > figure > a {
+  display: block;
+  min-height: 0;
+  height: 100%;
+}
+
+.sky-c-img1 > figure > figcaption {
+  grid-row: 2;
+}
+
+.sky-c-img1 {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sky-c-img2 {
+  --sky-image-fit: cover;
+  object-fit: cover;
+}
+
+.sky-c-img2 {
+  display: block;
+}
+
+.sky-c-img2 > figure {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.sky-c-img2 .sky-image-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: var(--sky-image-fit,cover);
+  object-position: var(--sky-image-position,50% 50%);
+  aspect-ratio: inherit;
+  border-radius: inherit;
+}
+
+.sky-c-img2 > a, .sky-c-img2 > figure > a {
+  display: block;
+  min-height: 0;
+  height: 100%;
+}
+
+.sky-c-img2 > figure > figcaption {
+  grid-row: 2;
+}
+
+.sky-c-img2 {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sky-c-img3 {
+  --sky-image-fit: cover;
+  object-fit: cover;
+}
+
+.sky-c-img3 {
+  display: block;
+}
+
+.sky-c-img3 > figure {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.sky-c-img3 .sky-image-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: var(--sky-image-fit,cover);
+  object-position: var(--sky-image-position,50% 50%);
+  aspect-ratio: inherit;
+  border-radius: inherit;
+}
+
+.sky-c-img3 > a, .sky-c-img3 > figure > a {
+  display: block;
+  min-height: 0;
+  height: 100%;
+}
+
+.sky-c-img3 > figure > figcaption {
+  grid-row: 2;
+}
+
+.sky-c-img3 {
+  width: 100%;
+  box-sizing: border-box;
 }
 }
 

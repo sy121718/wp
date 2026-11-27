@@ -39,7 +39,7 @@ function headingTargets(self: EditorInstance): { headings: HeadingTarget[]; used
     var headings: HeadingTarget[] = [], used = new Set<string>();
     function walk(nodes: ComponentNode[] | null | undefined, hidden: boolean, locked: boolean) {
         (nodes || []).forEach(function (node) {
-            var p = (node.props || {}) as Record<string, any>, id = p.advanced?.customId;
+            var p = (node.props || {}) as Record<string, any>, id = p.anchorId;
             used.add(node.id);
             if (id) used.add(id);
             var hide = hidden || !!node.hidden, lock = locked || !!node.locked;
@@ -75,7 +75,7 @@ export function renderHeadingLink(ctx: InspectorContext): void {
         // 同文案按页面顺序和作者元素名区分，真正的选项值仍是节点 ID。
         var extra = (counts.get(h.title) || 0) > 1 ? ' · ' + (i + 1) + (h.node.name ? ' · ' + h.node.name : '') : '';
         select.add(new Option(h.title + extra, h.node.id));
-        if (current && (h.node.props as any).advanced?.customId === current) chosen = h.node.id;
+        if (current && (h.node.props as any).anchorId === current) chosen = h.node.id;
     });
     select.value = chosen;
     field.append(label, select); valueField.before(field);
@@ -84,7 +84,7 @@ export function renderHeadingLink(ctx: InspectorContext): void {
         if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
         var targets = headingTargets(self), target = targets.headings.find(h => h.node.id === select.value)?.node;
         if (!target) return;
-        var anchor = (target.props as any).advanced?.customId;
+        var anchor = (target.props as any).anchorId;
         if (!anchor) {
             var base = ('heading-' + target.id).slice(0, 64);
             anchor = base;
@@ -94,10 +94,10 @@ export function renderHeadingLink(ctx: InspectorContext): void {
             }
             if (wbAnchorIDOf(anchor) !== anchor) return;
         }
-        if ((ctx.node.props as any).action === 'anchor' && (ctx.node.props as any).value === anchor && (target.props as any).advanced?.customId === anchor) return;
+        if ((ctx.node.props as any).action === 'anchor' && (ctx.node.props as any).value === anchor && (target.props as any).anchorId === anchor) return;
         self.snapshot();
         var targetProps = target.props as any;
-        if (!targetProps.advanced?.customId) (targetProps.advanced ||= {}).customId = anchor;
+        if (!targetProps.anchorId) targetProps.anchorId = anchor;
         var nodeProps = ctx.node.props as any;
         nodeProps.action = 'anchor'; nodeProps.value = anchor;
         delete nodeProps.binding;

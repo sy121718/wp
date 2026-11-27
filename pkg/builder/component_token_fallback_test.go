@@ -26,6 +26,8 @@ var componentTokenFallbacks = map[string][]string{
 	"--sky-c-bg-soft":       {"#f4f5f6"},
 	"--sky-c-danger":        {"#dc2626"},
 	"--sky-c-warning":       {"#f59e0b"},
+	// 反白文字：叠在深色/图片背景上的文本色，与 --sky-c-surface 互为一对。
+	"--sky-c-on-primary": {"#fff"},
 
 	"--sky-space-1": {"2px"}, "--sky-space-2": {"4px"}, "--sky-space-3": {"6px"},
 	"--sky-space-4": {"8px"}, "--sky-space-5": {"10px"}, "--sky-space-6": {"12px"},

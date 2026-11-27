@@ -9,7 +9,7 @@ function headingTargets(self) {
   var headings = [], used = /* @__PURE__ */ new Set();
   function walk(nodes, hidden, locked) {
     (nodes || []).forEach(function(node) {
-      var p = node.props || {}, id = p.advanced?.customId;
+      var p = node.props || {}, id = p.anchorId;
       used.add(node.id);
       if (id) used.add(id);
       var hide = hidden || !!node.hidden, lock = locked || !!node.locked;
@@ -46,7 +46,7 @@ function renderHeadingLink(ctx) {
   headings.forEach(function(h, i) {
     var extra = (counts.get(h.title) || 0) > 1 ? " · " + (i + 1) + (h.node.name ? " · " + h.node.name : "") : "";
     select.add(new Option(h.title + extra, h.node.id));
-    if (current && h.node.props.advanced?.customId === current) chosen = h.node.id;
+    if (current && h.node.props.anchorId === current) chosen = h.node.id;
   });
   select.value = chosen;
   field.append(label, select);
@@ -56,7 +56,7 @@ function renderHeadingLink(ctx) {
     if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
     var targets = headingTargets(self), target = targets.headings.find((h) => h.node.id === select.value)?.node;
     if (!target) return;
-    var anchor = target.props.advanced?.customId;
+    var anchor = target.props.anchorId;
     if (!anchor) {
       var base = ("heading-" + target.id).slice(0, 64);
       anchor = base;
@@ -66,10 +66,10 @@ function renderHeadingLink(ctx) {
       }
       if (wbAnchorIDOf(anchor) !== anchor) return;
     }
-    if (ctx.node.props.action === "anchor" && ctx.node.props.value === anchor && target.props.advanced?.customId === anchor) return;
+    if (ctx.node.props.action === "anchor" && ctx.node.props.value === anchor && target.props.anchorId === anchor) return;
     self.snapshot();
     var targetProps = target.props;
-    if (!targetProps.advanced?.customId) (targetProps.advanced ||= {}).customId = anchor;
+    if (!targetProps.anchorId) targetProps.anchorId = anchor;
     var nodeProps = ctx.node.props;
     nodeProps.action = "anchor";
     nodeProps.value = anchor;

@@ -7,42 +7,7 @@ import (
 	"go_wp/pkg/builder"
 )
 
-const validPageJSON = `{
-  "settings": {
-    "layout": {
-      "mode": "boxed",
-      "maxWidth": "1200px",
-      "safePadding": {"desktop": "16px", "tablet": "12px", "mobile": "8px"}
-    },
-    "base": {"backgroundColor": "#ffffff", "backgroundImage": "/img/bg.jpg", "backgroundFixed": true},
-    "seo": {"title": "测试页", "description": "页面描述"},
-    "bodyClasses": ["custom-theme"]
-  },
-  "root": [
-    {
-      "id": "hero",
-      "type": "core.container",
-      "props": {
-        "tag": "section",
-        "layout": {"engine": "grid", "grid": {"columns": {"desktop": 4, "tablet": 2, "mobile": 1}, "columnGap": "16px", "rowGap": "8px"}},
-        "box": {"padding": {"desktop": "40px 24px", "tablet": "24px 16px", "mobile": "16px"}, "minHeight": "200px", "overflow": "hidden"},
-        "visual": {"bgGradient": "linear-gradient(to right, #fff, #000)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "#ddd", "radius": "8px", "shadow": "md"},
-        "interaction": {"hoverLift": true, "entrance": "fade-in"}
-      },
-      "children": [
-        {
-          "id": "nav-bar",
-          "type": "core.container",
-          "props": {
-            "tag": "nav",
-            "layout": {"engine": "flex", "flex": {"direction": "row", "justify": "between", "align": "center", "wrap": true, "gap": "12px"}},
-            "interaction": {"sticky": true, "stickyTop": "8px"}
-          }
-        }
-      ]
-    }
-  ]
-}`
+const validPageJSON = `{"settings":{"layout":{"mode":"boxed","maxWidth":"1200px","safePadding":{"desktop":"16px","tablet":"12px","mobile":"8px"}},"base":{"backgroundColor":"#ffffff","backgroundImage":"/img/bg.jpg","backgroundFixed":true},"seo":{"title":"测试页","description":"页面描述"},"bodyClasses":["custom-theme"]},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"grid","grid":{"columns":{"desktop":4,"tablet":2,"mobile":1},"columnGap":"16px","rowGap":"8px"}},"box":{"overflow":"hidden"},"visual":{"bgGradient":"linear-gradient(to right, #fff, #000)","borderWidth":"1px","borderStyle":"solid","borderColor":"#ddd","radius":"8px","shadow":"md"},"interaction":{"hoverLift":true,"entrance":"fade-in"},"advanced":{"padding":{"desktop":{"top":"40px","right":"24px","bottom":"40px","left":"24px"},"tablet":{"top":"24px","right":"16px","bottom":"24px","left":"16px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}},"minHeight":{"desktop":"200px"}}},"children":[{"id":"nav-bar","type":"core.container","props":{"tag":"nav","layout":{"engine":"flex","flex":{"direction":"row","justify":"between","align":"center","wrap":true,"gap":"12px"}},"interaction":{"sticky":true,"stickyTop":"8px"}}}]}]}`
 
 func parse(t *testing.T, jsonStr string) *builder.Page {
 	t.Helper()
@@ -143,7 +108,8 @@ func TestContainerBoxVisualInteraction(t *testing.T) {
 	for _, want := range []string{
 
 		"padding: 40px 24px",
-		"padding: 24px 16px",
+		"padding-top: 24px",
+		"padding-right: 16px",
 		"padding: 16px",
 		"min-height: 200px",
 		"overflow: hidden",
@@ -270,7 +236,7 @@ func TestMaliciousCSSInjection(t *testing.T) {
 }
 
 func TestMarginAuto(t *testing.T) {
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"m1","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"box":{"margin":{"desktop":"0 auto"}}}}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"m1","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{}},"advanced":{"margin":{"desktop":{"top":"0","right":"auto","bottom":"0","left":"auto"}}}}}]}`
 	c, err := compile(t, parse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)

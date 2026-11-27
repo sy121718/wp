@@ -116,6 +116,11 @@ const shortcutsMethods = {
           self.renderUI();
         }
       }
+      if (ev.data.type === "wb-edit-field" && ev.data.id && typeof ev.data.field === "string") {
+        if (typeof ev.data.value !== "string") return;
+        self.applyCanvasField(ev.data.id, ev.data.field, ev.data.value);
+        return;
+      }
       if (ev.data.type === "wb-ctx" && ev.data.id) {
         self.handleCanvasCtx(ev.data.id, ev.data.op, ev.data.value);
       }
@@ -130,6 +135,7 @@ const shortcutsMethods = {
       button.addEventListener("click", function() {
         self.tab = button.dataset.tab;
         self.syncInspector();
+        if (self.tab === "motion") self.replayCanvasMotion();
       });
     });
     var back = document.getElementById("wb-back-library");
@@ -186,12 +192,17 @@ const shortcutsMethods = {
       if (button) button.addEventListener("click", controls[id]);
     });
     var frame = document.getElementById("wb-canvas");
-    if (frame) frame.addEventListener("load", function() {
-      self.bindCanvasDrop();
-      self.syncPreviewControls();
-      self.markTreeSelection();
-      self.syncCanvasState();
-    });
+    if (frame instanceof HTMLIFrameElement) {
+      const loaded = () => {
+        delete frame.dataset.canvasLoading;
+        self.bindCanvasDrop();
+        self.syncPreviewControls();
+        self.markTreeSelection();
+        self.syncCanvasState();
+      };
+      frame.addEventListener("load", loaded);
+      if (frame.contentDocument?.readyState === "complete") loaded();
+    }
     this.syncCanvasState();
   },
   toggleImmersive() {

@@ -41,6 +41,11 @@
                     <input class="form-input" id="article-slug" type="text" name="slug"
                            value="{{form.Slug}}" placeholder="hello-world" required>
                 </div>
+                <div class="form-field">
+                    <label class="form-label" for="article-category">{{t("admin.media.col.category", "分类")}}</label>
+                    <input class="form-input" id="article-category" type="text" name="category"
+                           value="{{form.Category}}" maxlength="100">
+                </div>
                 <div class="form-field form-field--wide">
                     <label class="form-label" for="article-excerpt">{{t("admin.article.edit.excerptLabel", "摘要")}}</label>
                     <textarea class="form-input" id="article-excerpt" name="excerpt" rows="2"

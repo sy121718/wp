@@ -1,0 +1,1549 @@
+import {
+  chromePlacement,
+  framePoint,
+  handlePosition,
+} from "./geometry-chrome.js";
+import { flowHeight } from "./geometry-flow.js";
+import { visibleOverflow } from "./geometry-visibility.js";
+import { geometryEpoch, invalidateGeometry } from "./geometry-epoch.js";
+import {
+  fitGeometry,
+  commitGeometryEdit,
+  submitGeometryCommit,
+  initializeGeometry,
+} from "./geometry-inspector.js";
+import type { EditorInstance, Device } from "./instance.js";
+import type { EditorDocument, ComponentNode } from "./contracts.js";
+import {
+  effective,
+  override,
+  resize,
+  snapResize,
+  solveGeometry,
+  length,
+  round,
+  toLocal,
+} from "./geometry.js";
+import type { Rect, Point, Handle, Guide, Limits } from "./geometry.js";
+import { commitGeometry, prepareGeometry } from "./geometry-transaction.js";
+import { alignKeyOf } from "./catalog.js";
+interface Controller {
+  cancel(): void;
+  refresh(): void;
+  destroy(): void;
+}
+const provisional = new WeakMap<HTMLElement, string | null>();
+const controllers = new WeakMap<object, Controller>();
+function currentController(self: object): Controller | undefined {
+  const frame = document.getElementById("wb-canvas") as
+    (HTMLIFrameElement & { __wbGeometryController?: Controller }) | null;
+  return frame?.__wbGeometryController || controllers.get(self);
+}
+export function cancelGeometry(self: object): void {
+  invalidateGeometry(self);
+  currentController(self)?.cancel();
+}
+export function refreshGeometry(self: object): void {
+  currentController(self)?.refresh();
+}
+function editable(self: EditorInstance, node: ComponentNode): boolean {
+  let n: ComponentNode | null = node;
+  while (n) {
+    if (n.locked || n.type === "core.layoutslot") return false;
+    n = self.findParent(n.id);
+  }
+  return true;
+}
+function contentOverflow(
+  root: HTMLElement,
+  width: number,
+  height: number,
+): number[] {
+  return visibleOverflow(
+    root,
+    width,
+    height,
+    root.ownerDocument.defaultView!.scrollY,
+  );
+}
+function box(el: Element): Rect {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: r.width, height: r.height };
+}
+function cssPixels(raw: string, basis: number, fallback: number): number {
+  if (raw.endsWith("%")) return (numeric(raw, fallback) * basis) / 100;
+  return raw.endsWith("px") || raw === "0" ? numeric(raw, fallback) : fallback;
+}
+function numeric(raw: string, fallback: number): number {
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+function definiteHeight(el: HTMLElement, win: Window): boolean {
+  // Typed OM 保留 auto 与百分比，避免把布局后的非零像素误认作确定高度。
+  const typed =
+    (
+      el as HTMLElement & {
+        computedStyleMap?: () => Map<string, { toString(): string }>;
+      }
+    )
+      .computedStyleMap?.()
+      .get("height")
+      ?.toString() || "";
+  if (typed === "auto" || typed.endsWith("%") || !typed) return false;
+  return (
+    /^[-0-9.]+px$/.test(typed) ||
+    (/^calc/.test(typed) && win.getComputedStyle(el).height !== "auto")
+  );
+}
+function localPoint(el: HTMLElement, client: Point): Point {
+  const r = box(el);
+  return toLocal(
+    client,
+    r,
+    { x: el.scrollLeft, y: el.scrollTop },
+    { x: el.clientLeft, y: el.clientTop },
+    { x: r.width / el.offsetWidth || 1, y: r.height / el.offsetHeight || 1 },
+  );
+}
+export function installGeometry(
+  self: EditorInstance,
+  frame: HTMLIFrameElement,
+): void {
+  const ownedFrame = frame as HTMLIFrameElement & {
+    __wbGeometryController?: Controller;
+  };
+  ownedFrame.__wbGeometryController?.destroy();
+  controllers.get(self)?.destroy();
+  const frameDoc = frame.contentDocument,
+    frameWin = frame.contentWindow;
+  if (!frameDoc || !frameWin) return;
+  initializeGeometry(self);
+  const outer = frame.ownerDocument;
+  const doc: Document = frameDoc,
+    win: Window = frameWin;
+  const abort = new AbortController(),
+    signal = abort.signal;
+  let active: Gesture | null = null,
+    ratio = false,
+    mode = true,
+    raf = 0;
+  let suppressClick = false;
+  let safeKey = "";
+  let safeLocked = false;
+  let lastGuideTap: { id: string; time: number } | null = null;
+  let cancelGuide: (() => void) | null = null;
+  interface Gesture {
+    node: ComponentNode;
+    model: EditorDocument;
+    device: Device;
+    element: HTMLElement;
+    parent: HTMLElement;
+    parentId: string;
+    handle: Handle;
+    start: Rect;
+    screenStart: Rect;
+    current: Rect;
+    pointer: Point;
+    style: string | null;
+    parentStyle: string | null;
+    limits: Limits;
+    target: HTMLElement;
+    changed: boolean;
+    id: number;
+    guides: Guide[];
+    pending: boolean;
+    parentValues: Record<string, string>;
+    baseTransform: string;
+    basisWidth: number;
+    basisHeight: number;
+    definite: boolean;
+    marginX: number;
+    marginY: number;
+    capture: HTMLElement;
+    viewport: boolean;
+    position: "absolute" | "fixed";
+    bounds: Rect;
+    overflow: number[];
+    canvasWidth: number;
+    canvasHeight: number;
+  }
+  const overlay = doc.createElement("div");
+  overlay.dataset.wbGeometry = "";
+  overlay.setAttribute("aria-label", "组件几何编辑");
+  overlay.style.cssText =
+    "position:fixed;z-index:2147483646;pointer-events:none;border:1px solid var(--wb-accent,#3b82f6);box-sizing:border-box;display:none;";
+  const helperHost = doc.createElement("div");
+  helperHost.dataset.wbGeometryLayer = "";
+  helperHost.style.cssText =
+    "position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:2147483646;transform:translateZ(0)";
+  doc.body.append(helperHost);
+  helperHost.append(overlay);
+  const bar = outer.createElement("div");
+  bar.style.cssText =
+    "position:fixed;z-index:2147483647;display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;";
+  bar.dataset.wbGeometryToolbar = "";
+  outer.body.append(bar);
+  const owner = outer.createElement("span");
+  owner.dataset.wbGeometryOwner = "";
+  owner.style.cssText =
+    "padding:5px;max-width:110px;overflow:hidden;text-overflow:ellipsis";
+  bar.append(owner);
+  const readout = doc.createElement("output");
+  readout.dataset.wbGeometryReadout = "";
+  readout.style.cssText =
+    "position:fixed;z-index:2147483647;pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none";
+  doc.body.append(readout);
+  let buttonGroup = outer.createElement("div");
+  function group(): void {
+    buttonGroup = outer.createElement("div");
+    buttonGroup.style.cssText =
+      "display:flex;gap:2px;border-left:1px solid #ffffff33;padding-left:3px";
+    bar.append(buttonGroup);
+  }
+  group();
+  function button(
+    label: string,
+    title: string,
+    action: () => void,
+  ): HTMLButtonElement {
+    const b = outer.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.style.cssText =
+      "color:inherit;background:transparent;border:0;padding:5px;cursor:pointer;";
+    b.addEventListener(
+      "click",
+      (e) => {
+        e.stopPropagation();
+        action();
+      },
+      { signal },
+    );
+    buttonGroup.append(b);
+    return b;
+  }
+  const move = button("移动", "拖动自由移动；排序使用原拖放入口", () => {});
+  move.dataset.wbGeometryMove = "";
+  move.style.cursor = "move";
+  const modeButton = button("自由", "切换自由移动或原有排序", () => {
+    cancel();
+    mode = !mode;
+    modeButton.textContent = mode ? "自由" : "排序";
+    refresh();
+  });
+  let widthUnit: "auto" | "%" | "px" = "auto";
+  const unitButton = button("宽自动", "切换宽度单位，保持当前视觉尺寸", () => {
+    widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
+    unitButton.textContent = widthUnit === "auto" ? "宽自动" : "宽" + widthUnit;
+  });
+  unitButton.dataset.wbGeometryUnit = "";
+  const ratioButton = button("比例", "锁定本次缩放比例；Shift 临时锁定", () => {
+    ratio = !ratio;
+    ratioButton.setAttribute("aria-pressed", String(ratio));
+  });
+  ratioButton.setAttribute("aria-pressed", "false");
+  group();
+  button("编辑", "编辑组件内容", () => {
+    const el = findElement(self.selectedId);
+    if (el) el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  });
+  button("样式", "编辑组件样式", () => {
+    self.tab = "style";
+    self.showEditPanel();
+  });
+  button("副本", "创建副本", () => self.duplicate());
+  button("删除", "删除组件", () => self.deleteSelected());
+  group();
+  button("父级", "选择父容器", () => {
+    const p = self.findParent(self.selectedId);
+    if (p) self.select(p.id);
+    refresh();
+  });
+  button("内部", "选择第一个内部组件", () => {
+    const n = self.findNode(self.selectedId);
+    const child = n?.children?.find((c) => !c.locked);
+    if (child) self.select(child.id);
+    refresh();
+  });
+  button("继承", "清除当前端几何覆盖", () => {
+    cancel();
+    const n = self.findNode(self.selectedId);
+    if (!n || !editable(self, n)) return;
+    const values: Record<string, string> = {};
+    for (const k of [
+      "position",
+      "offsetXDir",
+      "offsetX",
+      "offsetYDir",
+      "offsetY",
+      "width",
+      "height",
+      "minWidth",
+      "minHeight",
+      "maxWidth",
+      "maxHeight",
+      "aspectRatio",
+    ])
+      values[k] = "";
+    const advanced = (n.props?.advanced || {}) as Record<string, unknown>;
+    const changes: Record<string, unknown> = {};
+    for (const k of Object.keys(values))
+      changes["props.advanced." + k] = override(advanced[k], self.device, "");
+    void commitGeometryEdit(self, n, changes);
+  });
+  const handles: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+  for (const h of handles) {
+    const handle = doc.createElement("button");
+    handle.type = "button";
+    handle.dataset.wbGeometryHandle = h;
+    handle.setAttribute("aria-label", "缩放 " + h);
+    handle.style.cssText =
+      "position:absolute;width:10px;height:10px;padding:0;border:1px solid #2384ff;background:white;pointer-events:auto;touch-action:none;";
+    handle.style.cursor = h + "-resize";
+    handle.style.zIndex = h.length === 2 ? "2" : "1";
+    handle.addEventListener("pointerdown", (e) => begin(e, h), { signal });
+    overlay.append(handle);
+  }
+  move.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
+  const rulerX = outer.createElement("div"),
+    rulerY = outer.createElement("div");
+  rulerX.dataset.wbRuler = "x";
+  rulerY.dataset.wbRuler = "y";
+  for (const [r, a] of [
+    [rulerX, "x"],
+    [rulerY, "y"],
+  ] as const) {
+    r.style.cssText =
+      "position:fixed;z-index:2147483644;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;";
+    r.style.cssText += "overflow:hidden;";
+    r.setAttribute(
+      "aria-label",
+      a === "x" ? "水平标尺，拖出水平参考线" : "垂直标尺，拖出垂直参考线",
+    );
+    r.addEventListener(
+      "pointerdown",
+      (e) => guideDrag(e, a === "x" ? "y" : "x"),
+      { signal },
+    );
+    outer.body.append(r);
+  }
+  function eventPoint(e: MouseEvent): Point {
+    const target = e.target as Node | null;
+    if (target?.ownerDocument === doc) return { x: e.clientX, y: e.clientY };
+    return framePoint(
+      { x: e.clientX, y: e.clientY },
+      box(frame),
+      win.innerWidth,
+      win.innerHeight,
+    );
+  }
+  function renderRulers(): void {
+    const f = box(frame),
+      sx = f.width / win.innerWidth || 1,
+      sy = f.height / win.innerHeight || 1;
+    rulerX.style.left = f.x + "px";
+    rulerX.style.top = f.y - 18 + "px";
+    rulerX.style.width = f.width + "px";
+    rulerX.style.height = "18px";
+    rulerY.style.left = f.x - 18 + "px";
+    rulerY.style.top = f.y + "px";
+    rulerY.style.height = f.height + "px";
+    rulerY.style.width = "18px";
+    for (const [r, axis] of [
+      [rulerX, "x"],
+      [rulerY, "y"],
+    ] as const) {
+      const scroll = axis === "x" ? win.scrollX : win.scrollY,
+        size = axis === "x" ? win.innerWidth : win.innerHeight;
+      const scale = axis === "x" ? sx : sy;
+      const key = scroll + ":" + size + ":" + scale;
+      if (r.dataset.origin === key) continue;
+      r.dataset.origin = key;
+      const fragment = doc.createDocumentFragment();
+      const first = Math.floor(scroll / 10) * 10;
+      for (
+        let value = first, count = 0;
+        value <= scroll + size && count < 500;
+        value += 10, count++
+      ) {
+        const tick = doc.createElement("span"),
+          major = value % 100 === 0,
+          medium = value % 50 === 0,
+          position = (value - scroll) * scale;
+        tick.dataset.wbRulerTick = String(value);
+        tick.style.cssText =
+          "position:absolute;pointer-events:none;box-sizing:border-box;";
+        if (axis === "x")
+          tick.style.cssText +=
+            "left:" +
+            position +
+            "px;bottom:0;height:" +
+            (major ? 10 : medium ? 7 : 4) +
+            "px;border-left:1px solid #738197;";
+        else
+          tick.style.cssText +=
+            "top:" +
+            position +
+            "px;right:0;width:" +
+            (major ? 10 : medium ? 7 : 4) +
+            "px;border-top:1px solid #738197;";
+        if (major) {
+          const label = doc.createElement("span");
+          label.textContent = String(value);
+          label.style.cssText =
+            "position:absolute;pointer-events:none;" +
+            (axis === "x"
+              ? "left:2px;top:-8px;"
+              : "left:-7px;top:2px;writing-mode:vertical-rl;");
+          tick.append(label);
+        }
+        fragment.append(tick);
+      }
+      r.replaceChildren(fragment);
+    }
+  }
+  const guideLayer = outer.createElement("div");
+  guideLayer.dataset.wbGuides = "";
+  guideLayer.style.cssText =
+    "position:fixed;inset:0;pointer-events:none;z-index:2147483645;";
+  outer.body.append(guideLayer);
+  function guides(): Guide[] {
+    return ((self.doc.editor?.guides?.[self.device] || []) as Guide[]).filter(
+      (g) => Number.isFinite(g.position),
+    );
+  }
+  function renderGuides(extra: Guide[] = []): void {
+    const f = box(frame),
+      sx = f.width / win.innerWidth || 1,
+      sy = f.height / win.innerHeight || 1;
+    const current = [
+      ...guides().filter((g) => !extra.some((v) => v.id === g.id)),
+      ...extra,
+    ];
+    for (const child of Array.from(guideLayer.children))
+      if (!current.some((g) => g.id === (child as HTMLElement).dataset.wbGuide))
+        child.remove();
+    for (const g of current) {
+      let l = Array.from(guideLayer.children).find(
+        (child) => (child as HTMLElement).dataset.wbGuide === g.id,
+      ) as HTMLElement | undefined;
+      const fresh = !l;
+      if (!l) l = outer.createElement("div");
+      l.dataset.wbGuide = g.id;
+      const auto = g.id.startsWith("auto-");
+      l.dataset.state = auto
+        ? (g as Guide & { hit?: boolean }).hit
+          ? "hit"
+          : "near"
+        : "user";
+      l.style.cssText =
+        "position:absolute;pointer-events:" +
+        (auto ? "none" : "auto") +
+        ";touch-action:none;background:" +
+        (auto
+          ? l.dataset.state === "hit"
+            ? "#24a57a"
+            : "#7b9db8"
+          : "#e34eb0") +
+        ";opacity:" +
+        (l.dataset.state === "near" ? ".5" : "1") +
+        ";";
+      if (g.axis === "x") {
+        l.style.left = f.x + (g.position - win.scrollX) * sx + "px";
+        l.style.top = f.y + "px";
+        l.style.width = "1px";
+        l.style.height = f.height + "px";
+        l.style.cursor = "ew-resize";
+      } else {
+        l.style.top = f.y + (g.position - win.scrollY) * sy + "px";
+        l.style.left = f.x + "px";
+        l.style.height = "1px";
+        l.style.width = f.width + "px";
+        l.style.cursor = "ns-resize";
+      }
+      if (fresh)
+        l.addEventListener(
+          "pointerdown",
+          (e) => {
+            const now = guides().find((v) => v.id === g.id);
+            if (now) guideDrag(e, now.axis, now);
+          },
+          {
+            signal,
+          },
+        );
+      if (fresh)
+        l.addEventListener(
+          "dblclick",
+          (e) => {
+            e.stopPropagation();
+            saveGuides(guides().filter((v) => v.id !== g.id));
+          },
+          { signal },
+        );
+      if (fresh) guideLayer.append(l);
+    }
+  }
+  function saveGuides(next: Guide[]): void {
+    if (self.busy || self.immersive) return;
+    if (next.length > 100 || JSON.stringify(next) === JSON.stringify(guides()))
+      return;
+    self.snapshot();
+    self.doc.editor = {
+      ...self.doc.editor,
+      guides: { ...self.doc.editor?.guides, [self.device]: next },
+    };
+    self.backupDoc();
+    self.renderUI();
+    renderGuides();
+  }
+  function guideDrag(e: PointerEvent, axis: "x" | "y", original?: Guide): void {
+    if (e.button !== 0 || self.immersive || self.busy) return;
+    cancel();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (
+      original &&
+      lastGuideTap?.id === original.id &&
+      performance.now() - lastGuideTap.time < 500
+    ) {
+      lastGuideTap = null;
+      saveGuides(guides().filter((g) => g.id !== original.id));
+      return;
+    }
+    const initial = eventPoint(e);
+    const initialPoint = axis === "x" ? initial.x : initial.y;
+    const capture = e.currentTarget as HTMLElement;
+    capture.setPointerCapture(e.pointerId);
+    const pointerId = e.pointerId;
+    const model = self.doc,
+      device = self.device;
+    let value = original?.position || 0;
+    const id = original?.id || "guide-" + crypto.randomUUID();
+    const dragAbort = new AbortController();
+    cancelGuide = () => {
+      dragAbort.abort();
+      if (capture.hasPointerCapture(pointerId))
+        capture.releasePointerCapture(pointerId);
+      renderGuides();
+    };
+    const end = (ev: PointerEvent, cancelled = false) => {
+      if (ev.pointerId !== pointerId) return;
+      cancelGuide = null;
+      dragAbort.abort();
+      if (capture.hasPointerCapture(pointerId))
+        capture.releasePointerCapture(pointerId);
+      if (!cancelled && self.doc === model && self.device === device) {
+        const point = eventPoint(ev);
+        const screen = axis === "x" ? point.x : point.y;
+        const next = guides().filter((g) => g.id !== id);
+        if (
+          screen >= 0 &&
+          screen < (axis === "x" ? win!.innerWidth : win!.innerHeight)
+        )
+          next.push({ id, axis, position: round(value) });
+        saveGuides(next);
+        lastGuideTap =
+          original && Math.abs(screen - initialPoint) < 3
+            ? { id, time: performance.now() }
+            : null;
+      }
+      renderGuides();
+    };
+    outer.addEventListener(
+      "pointermove",
+      (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        if (self.doc !== model || self.device !== device) {
+          cancel();
+          return;
+        }
+        const point = eventPoint(ev);
+        value = axis === "x" ? point.x + win.scrollX : point.y + win.scrollY;
+        renderGuides([{ id, axis, position: value }]);
+      },
+      { signal: dragAbort.signal },
+    );
+    outer.addEventListener("pointerup", end, {
+      once: true,
+      signal: dragAbort.signal,
+    });
+    outer.addEventListener("pointercancel", (ev) => end(ev, true), {
+      once: true,
+      signal: dragAbort.signal,
+    });
+    outer.addEventListener(
+      "keydown",
+      (ev) => {
+        if (ev.key === "Escape") cancel();
+      },
+      { signal: dragAbort.signal },
+    );
+  }
+  function findElement(id: string): HTMLElement | null {
+    return (
+      Array.from(doc!.querySelectorAll<HTMLElement>("[data-sky-id]")).find(
+        (el) => el.dataset.skyId === id,
+      ) || null
+    );
+  }
+  function refresh(): void {
+    renderRulers();
+    if (active) {
+      if (
+        self.doc !== active.model ||
+        self.device !== active.device ||
+        !active.element.isConnected
+      ) {
+        cancel();
+      } else return;
+    }
+    const n = self.findNode(self.selectedId),
+      el = n && findElement(n.id);
+    const shown =
+      !!n &&
+      !!el &&
+      !self.immersive &&
+      editable(self, n) &&
+      !el.closest("[data-sky-slot]");
+    overlay.style.display = shown ? "block" : "none";
+    bar.style.display = shown ? "flex" : "none";
+    rulerX.hidden = rulerY.hidden = !!self.immersive;
+    guideLayer.hidden = !!self.immersive;
+    if (!shown) {
+      safeKey = "";
+      safeLocked = false;
+      frame.parentElement!.style.marginTop = "";
+      renderRulers();
+      renderGuides();
+      return;
+    }
+    overlay.dataset.node = n!.id;
+    const r = box(el!);
+    overlay.style.left = r.x + "px";
+    overlay.style.top = r.y + "px";
+    overlay.style.width = r.width + "px";
+    overlay.style.height = r.height + "px";
+    for (const handle of overlay.querySelectorAll<HTMLElement>(
+      "[data-wb-geometry-handle]",
+    )) {
+      const p = handlePosition(
+        handle.dataset.wbGeometryHandle || "",
+        r.width,
+        r.height,
+      );
+      const extra = Math.max(0, 8 - p.size),
+        h = handle.dataset.wbGeometryHandle || "";
+      handle.style.left = p.x - (h.includes("w") ? extra : 0) + "px";
+      handle.style.top = p.y - (h.includes("n") ? extra : 0) + "px";
+      handle.style.width = Math.max(8, p.size) + "px";
+      handle.style.height = Math.max(8, p.size) + "px";
+    }
+    owner.textContent = n!.name || n!.type.replace("core.", "");
+    bar.style.maxWidth = Math.max(100, frame.clientWidth) + "px";
+    const f = box(frame),
+      sx = f.width / win.innerWidth || 1,
+      sy = f.height / win.innerHeight || 1;
+    const target = {
+      x: f.x + r.x * sx,
+      y: f.y + r.y * sy,
+      width: r.width * sx,
+      height: r.height * sy,
+    };
+    const key =
+      n!.id +
+      ":" +
+      self.device +
+      ":" +
+      f.width +
+      ":" +
+      f.height +
+      ":" +
+      window.innerWidth +
+      ":" +
+      window.innerHeight;
+    if (safeKey !== key) {
+      safeKey = key;
+      safeLocked = false;
+    }
+    const placement = chromePlacement(
+      target,
+      { width: bar.offsetWidth, height: bar.offsetHeight },
+      f,
+      {
+        x: f.x,
+        y: f.y - 18 - bar.offsetHeight - 6,
+        width: f.width,
+        height: bar.offsetHeight,
+      },
+      safeLocked,
+    );
+    if (placement.placement === "safe") safeLocked = true;
+    const shell = frame.parentElement!;
+    const reserve =
+      placement.placement === "safe" ? Math.max(0, bar.offsetHeight + 24) : 0;
+    if (shell.style.marginTop !== (reserve ? reserve + "px" : "")) {
+      shell.style.marginTop = reserve ? reserve + "px" : "";
+      refresh();
+      return;
+    }
+    bar.dataset.node = n!.id;
+    bar.title = "组件：" + (n!.name || n!.type) + " · " + n!.id;
+    bar.dataset.placement = placement.placement;
+    bar.style.top = placement.y + "px";
+    bar.style.left = placement.x + "px";
+    move.hidden = !mode;
+    renderGuides();
+  }
+  function cancel(keep = false): void {
+    if (cancelGuide) {
+      const stop = cancelGuide;
+      cancelGuide = null;
+      stop();
+    }
+    if (active) {
+      const g = active;
+      suppressClick = true;
+      active = null;
+      if (g.capture.hasPointerCapture(g.id))
+        g.capture.releasePointerCapture(g.id);
+      if (keep) {
+        if (!provisional.has(g.element)) provisional.set(g.element, g.style);
+      } else {
+        if (g.style === null) g.element.removeAttribute("style");
+        else g.element.setAttribute("style", g.style);
+        if (g.parentStyle === null) g.parent.removeAttribute("style");
+        else g.parent.setAttribute("style", g.parentStyle);
+      }
+      g.target.removeAttribute("data-wb-geometry-drop");
+      if (!keep && g.pending && self.doc === g.model) self.refreshCanvas();
+    }
+    readout.style.display = "none";
+    renderGuides();
+  }
+  function begin(e: PointerEvent, handle: Handle): void {
+    if (
+      e.button !== 0 ||
+      !mode ||
+      self.immersive ||
+      self.busy ||
+      frame.dataset.canvasLoading
+    )
+      return;
+    const node = self.findNode(self.selectedId),
+      el = node && findElement(node.id);
+    if (!node || !el || !editable(self, node) || el.closest("[data-sky-slot]"))
+      return;
+    invalidateGeometry(self);
+    cancel();
+    const pending = !!self._canvasTimer || !!self._geometryPendingPatch;
+    self._geometryPendingPatch = undefined;
+    self._patchSeq++;
+    if (self._canvasTimer) {
+      clearTimeout(self._canvasTimer);
+      self._canvasTimer = undefined;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const capture =
+      e.currentTarget === doc ? el : (e.currentTarget as HTMLElement);
+    capture.setPointerCapture(e.pointerId);
+    const parentId = self.findParent(node.id)?.id || "";
+    const cs = win.getComputedStyle(el);
+    const position = cs.position === "fixed" ? "fixed" : "absolute";
+    let parent: HTMLElement | null = parentId
+      ? findElement(parentId)
+      : doc.documentElement;
+    if (position === "fixed") {
+      parent = doc.documentElement;
+      for (
+        let ancestor = el.parentElement;
+        ancestor && ancestor !== doc.documentElement;
+        ancestor = ancestor.parentElement
+      ) {
+        const style = win.getComputedStyle(ancestor);
+        if (
+          style.transform !== "none" ||
+          style.perspective !== "none" ||
+          style.filter !== "none" ||
+          /paint|layout|strict|content/.test(style.contain) ||
+          /transform|perspective|filter/.test(style.willChange)
+        ) {
+          parent = ancestor;
+          break;
+        }
+      }
+    } else if (!parentId) {
+      parent = (el.offsetParent as HTMLElement) || doc.documentElement;
+      if (
+        parent === doc.body &&
+        win.getComputedStyle(parent).position === "static"
+      )
+        parent = doc.documentElement;
+    }
+    const viewport = parent === doc.documentElement;
+    if (!parent) return;
+    const b = box(el),
+      p = viewport
+        ? {
+            x: b.x + (position === "fixed" ? 0 : win.scrollX),
+            y: b.y + (position === "fixed" ? 0 : win.scrollY),
+          }
+        : localPoint(parent, { x: b.x, y: b.y });
+    const ps = win!.getComputedStyle(parent);
+    const sx = viewport ? 1 : box(parent).width / parent.offsetWidth || 1,
+      sy = viewport ? 1 : box(parent).height / parent.offsetHeight || 1;
+    const start = {
+      x: p.x - numeric(cs.marginLeft, 0),
+      y: p.y - numeric(cs.marginTop, 0),
+      width: b.width / sx,
+      height: b.height / sy,
+    };
+    const targets: Guide[] = [
+      { id: "parent-left", axis: "x", position: 0 },
+      { id: "parent-top", axis: "y", position: 0 },
+      { id: "parent-right", axis: "x", position: parent.clientWidth },
+      { id: "parent-bottom", axis: "y", position: parent.clientHeight },
+      { id: "parent-center-x", axis: "x", position: parent.clientWidth / 2 },
+      { id: "parent-center-y", axis: "y", position: parent.clientHeight / 2 },
+    ];
+    for (const other of Array.from(
+      parent.querySelectorAll<HTMLElement>("[data-sky-id]"),
+    )) {
+      if (
+        other === el ||
+        el.contains(other) ||
+        other.closest("[data-sky-slot]")
+      )
+        continue;
+      const q = box(other),
+        v = localPoint(parent, { x: q.x, y: q.y });
+      for (const x of [v.x, v.x + q.width / sx / 2, v.x + q.width / sx])
+        targets.push({ id: "edge", axis: "x", position: x });
+      for (const y of [v.y, v.y + q.height / sy / 2, v.y + q.height / sy])
+        targets.push({ id: "edge", axis: "y", position: y });
+    }
+    for (const guide of guides()) {
+      const v = localPoint(parent, {
+        x: guide.axis === "x" ? guide.position - win!.scrollX : 0,
+        y: guide.axis === "y" ? guide.position - win!.scrollY : 0,
+      });
+      targets.push({ ...guide, position: v[guide.axis] });
+    }
+    const canvasHeight = flowHeight(doc);
+    const origin = viewport
+      ? {
+          x: position === "fixed" ? -win.scrollX : 0,
+          y: position === "fixed" ? -win.scrollY : 0,
+        }
+      : localPoint(parent, { x: -win.scrollX, y: -win.scrollY });
+    const bounds = {
+      x: origin.x - numeric(cs.marginLeft, 0),
+      y: origin.y - numeric(cs.marginTop, 0),
+      width: doc.documentElement.clientWidth / sx,
+      height: canvasHeight / sy,
+    };
+    targets.push(
+      { id: "canvas-left", axis: "x", position: bounds.x },
+      { id: "canvas-right", axis: "x", position: bounds.x + bounds.width },
+      { id: "canvas-top", axis: "y", position: bounds.y },
+      { id: "canvas-bottom", axis: "y", position: bounds.y + bounds.height },
+    );
+    const parentValues: Record<string, string> = {};
+    if (position !== "fixed" && parentId && ps.position === "static")
+      parentValues.position = "relative";
+    if (
+      position !== "fixed" &&
+      parentId &&
+      cs.position !== "absolute" &&
+      cs.position !== "fixed" &&
+      !definiteHeight(parent, win)
+    )
+      parentValues.minHeight =
+        round(parent.getBoundingClientRect().height / sy) + "px";
+    const originalStyle = el.getAttribute("style"),
+      baseTransform = cs.transform === "none" ? "" : cs.transform;
+    if (baseTransform) el.style.transform = baseTransform;
+    el.style.transition = "none";
+    el.style.animation = "none";
+    active = {
+      parentValues,
+      bounds,
+      overflow: contentOverflow(
+        el,
+        doc.documentElement.clientWidth,
+        canvasHeight,
+      ),
+      canvasWidth: doc.documentElement.clientWidth,
+      canvasHeight,
+      capture,
+      viewport,
+      position,
+      marginX: numeric(cs.marginLeft, 0) + numeric(cs.marginRight, 0),
+      marginY: numeric(cs.marginTop, 0) + numeric(cs.marginBottom, 0),
+      pending,
+      baseTransform,
+      node,
+      model: self.doc,
+      device: self.device,
+      element: el,
+      parent,
+      parentId,
+      handle,
+      start,
+      screenStart: b,
+      current: start,
+      pointer: eventPoint(e),
+      style: originalStyle,
+      parentStyle: parent.getAttribute("style"),
+      limits: {
+        minWidth: Math.max(8, cssPixels(cs.minWidth, parent.clientWidth, 8)),
+        minHeight: Math.max(8, cssPixels(cs.minHeight, parent.clientHeight, 8)),
+        maxWidth: cssPixels(cs.maxWidth, parent.clientWidth, 100000),
+        maxHeight: cssPixels(cs.maxHeight, parent.clientHeight, 100000),
+      },
+      target: parent,
+      changed: false,
+      id: e.pointerId,
+      guides: targets,
+      basisWidth: viewport ? win.innerWidth : parent.clientWidth,
+      basisHeight: viewport ? win.innerHeight : parent.clientHeight,
+      definite: viewport || definiteHeight(parent, win!),
+    };
+  }
+  function update(e: PointerEvent): void {
+    const g = active;
+    if (!g || e.pointerId !== g.id) return;
+    if (
+      self.doc !== g.model ||
+      self.device !== g.device ||
+      !g.element.isConnected
+    ) {
+      cancel();
+      return;
+    }
+    e.preventDefault();
+    const pr = box(g.parent),
+      sx = g.viewport ? 1 : pr.width / g.parent.offsetWidth || 1,
+      sy = g.viewport ? 1 : pr.height / g.parent.offsetHeight || 1;
+    const point = eventPoint(e);
+    const delta = {
+      x: (point.x - g.pointer.x) / sx,
+      y: (point.y - g.pointer.y) / sy,
+    };
+    if (Math.abs(delta.x) + Math.abs(delta.y) > 2) g.changed = true;
+    if (Math.abs(delta.x) + Math.abs(delta.y) < 0.001) return;
+    const author = effective(
+      (g.node.props?.advanced as Record<string, unknown>)?.aspectRatio,
+      g.device,
+    )
+      .split("/")
+      .map(Number);
+    const ratioValue =
+      author.length === 2 && author[0] > 0 && author[1] > 0
+        ? author[0] / author[1]
+        : ratio || e.shiftKey
+          ? g.start.width / g.start.height
+          : 0;
+    const snapped = solveGeometry(
+      g.start,
+      delta,
+      g.handle,
+      g.limits,
+      g.bounds,
+      g.guides,
+      6 / Math.max(sx, sy),
+      ratioValue,
+      !e.altKey && Math.hypot(delta.x, delta.y) >= 4,
+    );
+    let current = snapped.rect;
+    g.current = current;
+    g.element.style.transform =
+      "translate(" +
+      (current.x - g.start.x) +
+      "px," +
+      (current.y - g.start.y) +
+      "px) " +
+      g.baseTransform;
+    if (g.handle !== "move") {
+      g.element.style.boxSizing = "border-box";
+      g.element.style.width = current.width + "px";
+      g.element.style.height = current.height + "px";
+    }
+    g.target.removeAttribute("data-wb-geometry-drop");
+    g.target = g.parent;
+    const origin = g.screenStart;
+    const leftSource =
+      point.x < origin.x - 30 ||
+      point.x > origin.x + origin.width + 30 ||
+      point.y < origin.y - 30 ||
+      point.y > origin.y + origin.height + 30;
+    if (g.position !== "fixed" && g.handle === "move" && leftSource) {
+      for (const hit of doc!.elementsFromPoint(point.x, point.y)) {
+        const candidate = hit.closest<HTMLElement>("[data-sky-id]");
+        if (
+          !candidate ||
+          candidate === g.element ||
+          g.element.contains(candidate) ||
+          candidate.closest("[data-sky-slot]")
+        )
+          continue;
+        const n = self.findNode(candidate.dataset.skyId || "");
+        if (
+          n &&
+          editable(self, n) &&
+          (n.type === "core.container" || alignKeyOf(n.type))
+        ) {
+          g.target = candidate;
+          break;
+        }
+      }
+      if (g.target !== g.parent)
+        g.target.setAttribute("data-wb-geometry-drop", "true");
+    }
+    const b = box(g.element);
+    const percent = (v: number, basis: number) =>
+      basis > 0 ? " / " + round((v / basis) * 100) + "%" : "";
+    readout.style.display = "block";
+    readout.style.left = "18px";
+    readout.style.right = "18px";
+    readout.style.top =
+      Math.max(20, Math.min(b.y + b.height + 8, win.innerHeight - 80)) + "px";
+    readout.textContent =
+      g.device +
+      "  X " +
+      round(current.x) +
+      "px" +
+      percent(current.x, g.basisWidth) +
+      "  Y " +
+      round(current.y) +
+      "px" +
+      (g.definite ? percent(current.y, g.basisHeight) : "") +
+      "\nW " +
+      round(current.width) +
+      "px" +
+      percent(current.width, g.basisWidth) +
+      "  H " +
+      round(current.height) +
+      "px" +
+      (g.definite ? percent(current.height, g.basisHeight) : "") +
+      "\nΔX " +
+      round(current.x - g.start.x) +
+      "px  ΔY " +
+      round(current.y - g.start.y) +
+      "px  ΔW " +
+      round(current.width - g.start.width) +
+      "px  ΔH " +
+      round(current.height - g.start.height) +
+      "px";
+    overlay.style.left = b.x + "px";
+    overlay.style.top = b.y + "px";
+    overlay.style.width = b.width + "px";
+    overlay.style.height = b.height + "px";
+    const near = g.guides
+      .filter((t) => {
+        const edges =
+          t.axis === "x"
+            ? [
+                current.x,
+                current.x + current.width / 2,
+                current.x + current.width,
+              ]
+            : [
+                current.y,
+                current.y + current.height / 2,
+                current.y + current.height,
+              ];
+        return edges.some(
+          (v) => Math.abs(v - t.position) * Math.max(sx, sy) <= 18,
+        );
+      })
+      .map((t, i) => ({
+        ...t,
+        id: "auto-" + i,
+        hit: snapped.lines.some(
+          (l) => l.axis === t.axis && Math.abs(l.position - t.position) < 0.01,
+        ),
+      }));
+    renderGuides(
+      near.map((l) => {
+        const pos =
+          l.axis === "x"
+            ? pr.x +
+              (l.position - g.parent.scrollLeft + g.parent.clientLeft) * sx +
+              win!.scrollX
+            : pr.y +
+              (l.position - g.parent.scrollTop + g.parent.clientTop) * sy +
+              win!.scrollY;
+        return { ...l, position: pos };
+      }),
+    );
+  }
+  async function finish(e: PointerEvent): Promise<void> {
+    const g = active;
+    if (!g || g.id !== e.pointerId) return;
+    const fresh =
+      self.doc === g.model &&
+      self.device === g.device &&
+      g.element.isConnected &&
+      self.findNode(g.node.id) === g.node &&
+      self.findParent(g.node.id)?.id === (g.parentId || undefined);
+    const target = g.target;
+    const finalBox = box(g.element);
+    let r = g.current;
+    let parentId = g.parentId;
+    if (target !== g.parent) {
+      parentId = target.dataset.skyId || "";
+      const q = localPoint(target, { x: finalBox.x, y: finalBox.y });
+      const ts = win.getComputedStyle(g.element);
+      const scaleX = box(target).width / target.offsetWidth || 1,
+        scaleY = box(target).height / target.offsetHeight || 1;
+      r = {
+        ...r,
+        x: q.x - numeric(ts.marginLeft, 0),
+        y: q.y - numeric(ts.marginTop, 0),
+        width: finalBox.width / scaleX,
+        height: finalBox.height / scaleY,
+      };
+    }
+    cancel(fresh && g.changed);
+    if (!fresh || !g.changed) {
+      refresh();
+      return;
+    }
+    const adv = (g.node.props?.advanced || {}) as Record<string, unknown>;
+    const w = target === g.parent ? g.basisWidth : target.clientWidth,
+      h = target === g.parent ? g.basisHeight : target.clientHeight;
+    const xdir = effective(adv.offsetXDir, g.device) || "left",
+      ydir = effective(adv.offsetYDir, g.device) || "top";
+    const values: Record<string, string> = {
+      position: g.position,
+      offsetXDir: xdir,
+      offsetYDir: ydir,
+      offsetX: length(
+        xdir === "right" ? w - r.x - r.width - g.marginX : r.x,
+        effective(adv.offsetX, g.device),
+        w,
+      ),
+      offsetY: length(
+        ydir === "bottom" ? h - r.y - r.height - g.marginY : r.y,
+        effective(adv.offsetY, g.device),
+        h,
+        target === g.parent ? g.definite : definiteHeight(target, win!),
+      ),
+    };
+    if (g.handle !== "move" || target !== g.parent) {
+      values.width = length(
+        r.width,
+        widthUnit === "auto"
+          ? effective(adv.width, g.device) || "%"
+          : widthUnit === "%"
+            ? "%"
+            : "px",
+        w,
+      );
+      values.height = length(
+        r.height,
+        effective(adv.height, g.device),
+        h,
+        target === g.parent ? g.definite : definiteHeight(target, win!),
+      );
+    } else if (!effective(adv.width, g.device))
+      values.width = length(r.width, widthUnit === "px" ? "px" : "%", w);
+    const containers: Array<{ id: string; values: Record<string, string> }> =
+      [];
+    if (g.parentId && Object.keys(g.parentValues).length)
+      containers.push({ id: g.parentId, values: g.parentValues });
+    if (
+      parentId &&
+      target !== g.parent &&
+      win.getComputedStyle(target).position === "static"
+    )
+      containers.push({ id: parentId, values: { position: "relative" } });
+    const commit = {
+      id: g.node.id,
+      parentId,
+      device: g.device,
+      values,
+      containers,
+    };
+    const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
+    if (overflow.some((v, i) => v > g.overflow[i] + 1)) {
+      frame.dataset.geometryRejected = JSON.stringify({
+        overflow,
+        before: g.overflow,
+        height: g.canvasHeight,
+        width: g.canvasWidth,
+      });
+      if (g.style === null) g.element.removeAttribute("style");
+      else g.element.setAttribute("style", g.style);
+      provisional.delete(g.element);
+      self.notice = "内容将超出画布，请减小尺寸或调整定位。";
+      self.renderUI();
+    } else submitGeometryCommit(self, commit, g.model, frame);
+    refresh();
+  }
+  const suppressSyntheticClick = (e: MouseEvent) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const host of [win, window]) {
+    host.addEventListener("click", suppressSyntheticClick, {
+      capture: true,
+      signal,
+    });
+    host.addEventListener(
+      "pointerdown",
+      () => {
+        suppressClick = false;
+      },
+      { capture: true, signal },
+    );
+  }
+  doc.addEventListener(
+    "wb-fit-content",
+    (e) => {
+      void fitGeometry(self, (e as CustomEvent<{ id: string }>).detail.id);
+    },
+    { signal },
+  );
+  doc.addEventListener(
+    "pointerdown",
+    (e) => {
+      const target = e.target as Element;
+      if (
+        !target?.closest ||
+        target.closest(
+          "button,a,input,select,textarea,.sky-tabs > .sky-tabs-nav > label,.sky-accordion > .sky-accordion-item > summary,[contenteditable=true],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]",
+        )
+      )
+        return;
+      const el = target.closest<HTMLElement>("[data-sky-id]");
+      if (el?.dataset.skyId === self.selectedId && e.detail < 2)
+        begin(e, "move");
+    },
+    { capture: true, signal },
+  );
+  outer.addEventListener("pointermove", update, { capture: true, signal });
+  outer.addEventListener("pointerup", finish, { capture: true, signal });
+  outer.addEventListener("pointercancel", () => cancel(), {
+    capture: true,
+    signal,
+  });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (active) cancel();
+      refresh();
+    },
+    { capture: true, signal },
+  );
+  window.addEventListener(
+    "resize",
+    () => {
+      cancel();
+      refresh();
+    },
+    { signal },
+  );
+  doc.addEventListener("pointermove", update, { capture: true, signal });
+  doc.addEventListener("pointerup", finish, { capture: true, signal });
+  doc.addEventListener("pointercancel", () => cancel(), {
+    capture: true,
+    signal,
+  });
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && active) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        cancel();
+        refresh();
+      }
+    },
+    { capture: true, signal },
+  );
+  doc.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape") {
+        cancel();
+        refresh();
+      }
+    },
+    { capture: true, signal },
+  );
+  doc.addEventListener(
+    "dragstart",
+    (e) => {
+      if (active) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    },
+    { capture: true, signal },
+  );
+  win.addEventListener(
+    "message",
+    (e) => {
+      if (
+        e.origin === location.origin &&
+        e.source === window &&
+        e.data?.type === "wb-patch"
+      )
+        cancel();
+    },
+    { capture: true, signal },
+  );
+  win.addEventListener(
+    "scroll",
+    () => {
+      if (active) {
+        cancel();
+      }
+      refresh();
+    },
+    { capture: true, signal },
+  );
+  win.addEventListener(
+    "resize",
+    () => {
+      cancel();
+      refresh();
+    },
+    { signal },
+  );
+  win.addEventListener(
+    "blur",
+    () => {
+      cancel();
+      refresh();
+    },
+    { signal },
+  );
+  const observer = new MutationObserver((records) => {
+    if (
+      !records.some((record) => {
+        const target = record.target as Element;
+        return (
+          target.nodeType === 1 &&
+          !helperHost.contains(target) &&
+          !guideLayer.contains(target) &&
+          !readout.contains(target) &&
+          !rulerX.contains(target) &&
+          !rulerY.contains(target)
+        );
+      })
+    )
+      return;
+    if (!raf)
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        refresh();
+      });
+  });
+  observer.observe(doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-wb-selected", "data-sky-id"],
+  });
+  const controller: Controller = {
+    cancel,
+    refresh,
+    destroy() {
+      cancel();
+      abort.abort();
+      observer.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+      overlay.remove();
+      helperHost.remove();
+      bar.remove();
+      rulerX.remove();
+      rulerY.remove();
+      guideLayer.remove();
+      readout.remove();
+      frame.parentElement!.style.marginTop = "";
+    },
+  };
+  controllers.set(self, controller);
+  ownedFrame.__wbGeometryController = controller;
+  refresh();
+}
+/** 几何改变立即编译；只由匹配的文档、设备和请求序号接管最终预览。 */
+export function presentGeometry(
+  self: EditorInstance,
+  frame: HTMLIFrameElement,
+): void {
+  const model = self.doc,
+    device = self.device,
+    seq = ++self._patchSeq,
+    oldDoc = frame.contentDocument,
+    fingerprint = JSON.stringify(self.doc),
+    epoch = geometryEpoch(self);
+  if (self._canvasTimer) {
+    clearTimeout(self._canvasTimer);
+    self._canvasTimer = undefined;
+  }
+  self._geometryPendingPatch = seq;
+  const started = performance.now();
+  self
+    .fetchCanvasHTML()
+    .then((html) => {
+      if (
+        self.doc !== model ||
+        JSON.stringify(self.doc) !== fingerprint ||
+        self.device !== device ||
+        self._patchSeq !== seq ||
+        frame.contentDocument !== oldDoc ||
+        !oldDoc
+      )
+        return;
+      const compiled = new DOMParser().parseFromString(html, "text/html");
+      const nodes: ComponentNode[] = [];
+      const collect = (list: ComponentNode[]) => {
+        for (const n of list) {
+          nodes.push(n);
+          collect(n.children || []);
+        }
+      };
+      collect(model.root);
+      const live = new Map<string, HTMLElement>();
+      for (const n of nodes) {
+        const el = oldDoc.querySelector<HTMLElement>(".sky-c-" + n.id);
+        if (!el || !compiled.querySelector(".sky-c-" + n.id))
+          throw Error("几何预览缺少组件根:" + n.id);
+        live.set(n.id, el);
+      }
+      // 结构变化只重建导航与包装；子组件根始终复用，保留增强实例和事件。
+      for (const n of nodes) {
+        if (n.type !== "core.tabs" && n.type !== "core.accordion") continue;
+        const el = live.get(n.id)!;
+        const tabs = n.type === "core.tabs";
+        const wrappers = Array.from(
+          el.querySelectorAll<HTMLElement>(
+            tabs ? ":scope > .sky-tab-panel" : ":scope > .sky-accordion-item",
+          ),
+        );
+        const ids = wrappers.map(
+          (wrapper) =>
+            wrapper.querySelector<HTMLElement>("[data-sky-id]")?.dataset
+              .skyId || "",
+        );
+        const children = n.children || [];
+        if (
+          JSON.stringify(ids) ===
+          JSON.stringify(children.map((child) => child.id))
+        )
+          continue;
+        const active = new Set(
+          ids.filter((_, index) =>
+            tabs
+              ? !!el.querySelectorAll<HTMLInputElement>(
+                  ":scope > .sky-tabs-nav > input",
+                )[index]?.checked
+              : wrappers[index].hasAttribute("open"),
+          ),
+        );
+        const shell = compiled
+          .querySelector(".sky-c-" + n.id)!
+          .cloneNode(true) as HTMLElement;
+        for (const child of children) {
+          const placeholder = shell.querySelector(".sky-c-" + child.id);
+          if (!placeholder) throw Error("几何预览缺少结构槽位:" + child.id);
+          placeholder.replaceWith(live.get(child.id)!);
+        }
+        el.replaceChildren(...Array.from(shell.childNodes));
+        if (tabs) {
+          const radios = Array.from(
+            el.querySelectorAll<HTMLInputElement>(
+              ":scope > .sky-tabs-nav > input",
+            ),
+          );
+          const selected = children.findIndex((child) => active.has(child.id));
+          radios.forEach((radio, index) => {
+            radio.checked = index === (selected < 0 ? 0 : selected);
+          });
+        } else {
+          const details = el.querySelectorAll<HTMLDetailsElement>(
+            ":scope > .sky-accordion-item",
+          );
+          children.forEach((child, index) => {
+            if (ids.includes(child.id))
+              details[index].open = active.has(child.id);
+          });
+        }
+      }
+      // 编译树中的包装槽位决定挂载位置，只迁移原有节点，保留增强状态。
+      for (const n of nodes) {
+        const next = compiled.querySelector(".sky-c-" + n.id)!;
+        const el = live.get(n.id)!;
+        let ancestor = next.parentElement;
+        const path: number[] = [];
+        while (
+          ancestor &&
+          !Array.from(ancestor.classList).some((c) => c.startsWith("sky-c-"))
+        ) {
+          path.unshift(
+            Array.from(ancestor.parentElement?.children || []).indexOf(
+              ancestor,
+            ),
+          );
+          ancestor = ancestor.parentElement;
+        }
+        if (ancestor) {
+          const id = Array.from(ancestor.classList)
+            .find((c) => c.startsWith("sky-c-"))!
+            .slice(6);
+          let target: Element | undefined = live.get(id);
+          for (const index of path) target = target?.children[index];
+          if (target && el.parentElement !== target) target.append(el);
+        }
+      }
+      const style = compiled.querySelector("style");
+      if (style) {
+        let css = oldDoc.getElementById("wb-live-css");
+        if (!css) {
+          css = oldDoc.createElement("style");
+          css.id = "wb-live-css";
+          oldDoc.head.append(css);
+        }
+        css.textContent = style.textContent;
+      }
+      for (const el of live.values()) {
+        if (provisional.has(el)) {
+          const original = provisional.get(el);
+          if (original === null) el.removeAttribute("style");
+          else el.setAttribute("style", original!);
+          provisional.delete(el);
+        }
+      }
+      frame.dataset.geometryDocument = JSON.stringify(model);
+      self._geometryPendingPatch = undefined;
+      frame.contentWindow?.postMessage(
+        { type: "wb-editor-refresh" },
+        location.origin,
+      );
+      self.syncCanvasState();
+      self.markTreeSelection();
+      refreshGeometry(self);
+      frame.dataset.geometryTiming = JSON.stringify({
+        request: started,
+        response: performance.now(),
+        present: performance.now(),
+      });
+    })
+    .catch((error) => {
+      if (self._patchSeq === seq) {
+        frame.dataset.geometryPresentError =
+          error instanceof Error ? error.message : String(error);
+        self._geometryPendingPatch = undefined;
+        self.flushCanvas();
+      }
+    });
+}

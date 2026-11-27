@@ -64,6 +64,10 @@ export function elementAppearance(type: string): [string, string] {
 export function inspectorTabOf(section: string, path?: string): string {
     path = path || '';
     if (section === 'collection') return 'content';
+    // 逻辑（条件工作流）与动效同属「元素在页面上怎么反应」，共用动效页签；
+    // 单独建页签要多一条 i18n 词条，而词条种子参与 schema 摘要校验，
+    // 代价是全体开发者重跑 schema-adopt —— 分组标题已经叫「逻辑」，够区分。
+    if (section === 'logic' || /(^|\.)workflow(\.|$)/.test(path)) return 'motion';
     if (/^(motion|hover|transform)$/.test(section) || /(^|\.)(interaction|hover|animation|textAnim|textAnimDelay)(\.|$)/.test(path)) return 'motion';
     if (/^(background|border)$/.test(section) || /(^|\.)(border|radius)(\.|$)/.test(path)) return 'style';
     if (/^(layout|responsive)$/.test(section) || /(^|\.)(layout|columns|box|spacing|margin|padding|width|height|minWidth|maxWidth|minHeight|maxHeight|position|display|alignSelf|flexGrow|flexShrink|flexBasis|gridColumn|gridRow|order)(\.|$)/.test(path)) return 'layout';

@@ -1,4 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { flushGeometryEdits } from "../geometry-inspector.js";
+import { cancelGeometry } from "../geometry-canvas.js";
 import { getHost } from "../core.js";
 async function postJSON(url, body) {
   const response = await fetch(url, {
@@ -29,10 +31,12 @@ const apiMethods = {
     return getHost().save(this, savedDocument);
   },
   async saveDraft() {
+    if (!await flushGeometryEdits(this)) return false;
+    cancelGeometry(this);
     if (this.busy) return false;
     var savedDocument = JSON.stringify(this.doc);
     this.busy = true;
-    this.notice = "";
+    if (!this.notice.startsWith("已自动调整继承值：")) this.notice = "";
     this.renderUI();
     try {
       var data = await this.persistDraft(savedDocument);
@@ -59,6 +63,8 @@ const apiMethods = {
     this.renderUI();
   },
   async publishFlow() {
+    if (!await flushGeometryEdits(this)) return false;
+    cancelGeometry(this);
     if (this.busy) return false;
     return getHost().publish(this);
   },

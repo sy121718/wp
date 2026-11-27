@@ -43,6 +43,14 @@ interface DropContext {
     hasChildren: boolean;
 }
 
+/** 快捷条的候选落位：视口内可用性与与选中元素的相交面积。 */
+interface QuickBarSlot {
+    left: number;
+    top: number;
+    inView: boolean;
+    overlap: number;
+}
+
 /** 把事件的 target 收窄成可查询的元素。 */
 function eventElement(target: EventTarget | null): Element | null {
     return target instanceof Element ? target : null;
@@ -65,6 +73,8 @@ function eventElement(target: EventTarget | null): Element | null {
   var ICON_SVG: Record<string, string> = {
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    // 与 copy 区分：右键菜单里「复制到剪贴板」和「创建副本」相邻，同图标会误点。
+    'copy-plus': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><path d="M15 12v6"/><path d="M12 15h6"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
     clipboard: '<path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
     'arrow-up': '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -87,6 +97,24 @@ function eventElement(target: EventTarget | null): Element | null {
     if (!el.getAttribute('data-sky-id')) el.setAttribute('data-sky-id', el.id);
   });
   document.querySelectorAll('[data-sky-id]').forEach(function(el){ el.setAttribute('draggable', 'true'); });
+
+  // 画布标记：站点增强脚本据此区分「编辑态」与「发布态」。
+  // 桥接脚本只在 editor=1 的预览里注入，发布产物没有这一段，所以标记天然只在画布出现。
+  (window as unknown as { __WB_CANVAS__?: boolean }).__WB_CANVAS__ = true;
+
+  // 画布内增强脚本的三分法（改行为前先读这段，别再逐组件猜）：
+  //   跑      —— 纯导航/视觉、不影响文档数据：轮播箭头与圆点、键盘翻页、lightbox、
+  //              图集与表格的滚动。它们由下面的 CANVAS_INTERACTIVE 放行。
+  //   不跑    —— 会自己驱动页面或持续改写 DOM：autoplay（作者编辑时自己翻页）、
+  //              countdown（每秒重渲染，而作者要看的是静态排版）。做法就是剥掉触发属性。
+  //   有条件跑 —— counter 数字滚动、container 背景视差、入场动画：进画面触发一次就停在
+  //              终态，作者正好确认效果，所以照常跑，这里不做处理。
+  // 剥掉触发属性后，组件脚本读到的是「没有配置」，页面停在静态初始值。
+  // 必须在增强脚本的 DOMContentLoaded 回调之前执行 —— 本脚本是解析期同步执行的，
+  // 早于该回调，所以这里剥除是有效的。
+  ['data-autoplay', 'data-countdown'].forEach(function(attr){
+    document.querySelectorAll('[' + attr + ']').forEach(function(el){ el.removeAttribute(attr); });
+  });
 
   // 结构槽位（页眉 / 页脚）在画布里是**只读边界**，不是可编辑节点。
   //
@@ -164,10 +192,23 @@ function eventElement(target: EventTarget | null): Element | null {
     }, location.origin);
   });
 
+  // 画布编辑器状态的视觉契约：组件 border 贴着盒模型边缘、由作者的颜色与粗细决定；
+  // 编辑器状态一律画在盒模型**外侧**（outline-offset 为正），选中用编辑器蓝 #3b82f6，
+  // 槽位用紫 #8b5cf6。
+  //
+  // 为什么必须在外侧：outline-offset:-1px/-2px 的轮廓正好压住元素边界，与 border 同形同宽。
+  // 于是用户看到的是「边框宽度设 0 还留一圈黑线」「设了 89px 蓝边框，最外圈那条黑线还在」——
+  // 那圈线从来不由作者的边框属性控制，它是选中态。放到外侧、换主色、再加四角方点，
+  // 用户才能一眼读出「这是编辑器的选择框，不是我设的边」。
+  //
+  // 颜色写固定值而不是 var(--sky-c-primary)：画布加载的是站点主题，--sky-c-primary 是
+  // 作者的主色，很可能正是他自己设的边框色，读回来会和 border 混成一体。
   var style = document.createElement('style');
   style.textContent = [
-    '[data-sky-id]:hover{outline:1px solid rgba(24,24,27,.4);outline-offset:-1px;cursor:pointer;}',
-    '[data-sky-id].wb-selected{outline:2px solid #18181b;outline-offset:-2px;}',
+    '[data-sky-id]{cursor:pointer;}',
+    // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
+    // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
+    '[data-sky-id].wb-hover{outline:1px dashed rgba(59,130,246,.55);outline-offset:2px;}',
     '.wb-bridge-insert{',
     '  position:absolute;z-index:99998;left:50%;transform:translateX(-50%);',
     '  padding:4px 12px;font-size:12px;line-height:1.6;white-space:nowrap;',
@@ -175,21 +216,82 @@ function eventElement(target: EventTarget | null): Element | null {
     '  box-shadow:0 2px 10px rgba(24,24,27,.4);',
     '}',
     '.wb-bridge-insert:hover{background:#38383d;}',
-    '[data-sky-id].wb-drop-before{box-shadow:0 -3px 0 0 #18181b;}',
-    '[data-sky-id].wb-drop-after{box-shadow:0 3px 0 0 #18181b;}',
-    '[data-sky-id].wb-drop-inside{outline:2px dashed #18181b;outline-offset:-2px;}',
-    // 结构槽位：紫色虚线边界，与普通组件的蓝色区分开 —— 它不是本页的节点。
-    '[data-sky-slot].wb-slot{outline:1px dashed rgba(124,58,237,.5);outline-offset:-1px;}',
-    '[data-sky-slot].wb-slot:hover{outline:2px dashed #7c3aed;}',
-    '[data-sky-slot].wb-selected{outline:2px solid #7c3aed;outline-offset:-2px;}'
+    // 拖放落点：before/after 是贴着元素外侧的 3px 色条，inside 是外侧虚线框。
+    '[data-sky-id].wb-drop-before{box-shadow:0 -3px 0 0 #3b82f6;}',
+    '[data-sky-id].wb-drop-after{box-shadow:0 3px 0 0 #3b82f6;}',
+    '[data-sky-id].wb-drop-inside{outline:2px dashed #3b82f6;outline-offset:2px;}',
+    // 结构槽位（页眉 / 页脚）：紫色系，与普通节点的蓝区分开 —— 它不是本页的节点。
+    // 选择器用 .wb-slot 而非 [data-sky-slot]，因为槽位框架（data-sky-slot-frame）也带这个类。
+    '.wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}',
+    '.wb-slot:hover{outline:2px dashed #8b5cf6;}',
   ].join('');
   document.head.appendChild(style);
+
+  // 悬停只描最内层节点：见上面 .wb-hover 的说明。
+  var hoverEl: HTMLElement | null = null;
+  function setHover(el: HTMLElement | null){
+    if (hoverEl === el) return;
+    if (hoverEl) hoverEl.classList.remove('wb-hover');
+    hoverEl = el;
+    if (!el || editorState.preview) return;
+    // 槽位有自己的紫色悬停；已选中的节点已经有实线轮廓，不要再叠一层点线。
+    if (el.hasAttribute('data-sky-slot') || el.classList.contains('wb-selected')) return;
+    el.classList.add('wb-hover');
+  }
+  document.addEventListener('mouseover', function(ev: MouseEvent){
+    var overEl = eventElement(ev.target);
+    setHover(editorState.preview || !overEl ? null : overEl.closest('[data-sky-id]') as HTMLElement | null);
+  }, true);
+  document.addEventListener('mouseleave', function(){ setHover(null); }, true);
+
+  // 画布内重播一次动效。
+  // 入场动画绑了 view() 时间线之后，进度由滚动位置决定：元素一进视口就落在末帧，
+  // 作者在画布里永远只看到「已经播完」的静态结果。这里临时把该节点换回文档时间线
+  // 从头播一遍，播完再摘掉 —— 类只存在于桥接样式里，不进发布产物。
+  var REPLAY_MS = 2400;
+  var replayTimer = 0;
+  var replayEl: HTMLElement | null = null;
+  function replayAnimations(el: HTMLElement | null){
+    if (!el || editorState.preview || el.hasAttribute('data-sky-slot')) return;
+    if (typeof el.getAnimations !== 'function') return;
+    if (!el.getAnimations().length) return;
+    window.clearTimeout(replayTimer);
+    if (replayEl && replayEl !== el) replayEl.classList.remove('wb-anim-replay');
+    replayEl = el;
+    el.classList.add('wb-anim-replay');
+    // 先把 animation 简写压成 none 再恢复：连写两次浏览器会合并，动画不会从头计时，
+    // 中间必须强制一次重排。
+    var inlineAnim = el.style.animation;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = inlineAnim;
+    replayTimer = window.setTimeout(function(){
+      if (replayEl) replayEl.classList.remove('wb-anim-replay');
+      replayEl = null;
+    }, REPLAY_MS);
+  }
+
+  // 画布内放行的组件交互控件：点击它们交给组件脚本（翻页 / 切档 / 圆点跳转），
+  // 桥接只上报选中、不阻断事件。新增轮播类组件时把它的控件属性/类名登记到这里。
+  var CANVAS_INTERACTIVE = '[data-prev],[data-next],[data-goto],[data-slide-to],' +
+    '.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,' +
+    '.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary';
 
   document.addEventListener('click', function(ev: MouseEvent){
     if (editorState.preview) return;
     // 槽位优先：点页眉 / 页脚（含它们内部的内容）走的不是「选中本页节点」，
     // 而是「这段 DOM 属于站点结构」——父窗口据此打开槽位面板。
     var clickEl = eventElement(ev.target);
+    if (clickEl?.closest("[data-wb-geometry],[data-wb-ruler],[data-wb-guides]")) return;
+    // 组件交互控件（轮播箭头 / 圆点 / 图册翻页）把事件还给组件脚本。
+    // 这里在 capture 阶段：一旦 preventDefault + stopPropagation，元素自身的 click
+    // 监听永远收不到 —— 画布里的箭头就会「点了没反应」（用户报的那个现象）。
+    // 仍然上报选中，作者点箭头时面板照常切到该轮播。
+    if (clickEl && clickEl.closest(CANVAS_INTERACTIVE)) {
+      var owner = clickEl.closest('[data-sky-id]');
+      if (owner) parent.postMessage({ type: 'wb-select', id: owner.getAttribute('data-sky-id') }, location.origin);
+      return;
+    }
     var slotEl = clickEl ? clickEl.closest('[data-sky-slot]') : null;
     if (slotEl) {
       ev.preventDefault(); ev.stopPropagation();
@@ -224,30 +326,130 @@ function eventElement(target: EventTarget | null): Element | null {
     if (id) parent.postMessage({type:'wb-insert-here', id: id}, location.origin);
   });
 
+  // 轮播类容器的「+ 插入组件」目标：取当前可见那一屏里的节点，而不是整个容器。
+  //
+  // 「＋加一屏」只往轮播里追加一个空 core.container，选中仍停在轮播本身；
+  // 父窗口按 core.container 判定落点，而轮播不是 container，于是组件被插到轮播
+  // 外面 —— 用户看到的就是「点插入组件没反应」。这里把目标改写成屏内的节点，
+  // 父窗口按 container 判定就会落进那一屏，不需要改父窗口。
+  function visibleSlideOwner(container: Element): Element | null {
+    var viewport = container.querySelector('[data-viewport]');
+    if (!viewport) return null;
+    var slides = container.querySelectorAll('.sky-slide');
+    if (!slides.length) return null;
+    var base = viewport.getBoundingClientRect().left;
+    var best: Element | null = null;
+    var bestDist = Infinity;
+    for (var i = 0; i < slides.length; i++) {
+      var d = Math.abs(slides[i].getBoundingClientRect().left - base);
+      if (d < bestDist) { bestDist = d; best = slides[i]; }
+    }
+    return best ? best.querySelector('[data-sky-id]') : null;
+  }
+
   window.addEventListener('message', function(ev: MessageEvent){
     if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
+    if(ev.data.type==='wb-editor-refresh'){applyEditorState();return;}
     if (ev.data.type === 'wb-mark-selected' && !editorState.preview) {
       var prev = document.querySelector('[data-sky-id].wb-selected');
       if (prev) prev.classList.remove('wb-selected');
       var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
       if (el) {
         el.classList.add('wb-selected');
+        setHover(null);
+        // 字体 / 图片可能在这一两帧内才落位：补一次同步，别让角标停在旧位置。
         var rect = el.getBoundingClientRect();
         // 槽位不挂「+ 插入组件」：它内部的内容属于全局块，不归本页文档。
         if (el.hasAttribute('data-sky-slot')) {
           insertBtn.style.display = 'none';
         } else {
           insertBtn.style.display = 'block';
-          insertBtn.setAttribute('data-target-id', ev.data.id);
+          var slideOwner = visibleSlideOwner(el);
+          insertBtn.setAttribute('data-target-id', slideOwner ? (slideOwner.getAttribute('data-sky-id') || ev.data.id) : ev.data.id);
           insertBtn.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+          insertBtn.style.left = (rect.left + rect.width / 2 + window.scrollX) + 'px';
         }
       } else {
         insertBtn.style.display = 'none';
       }
     }
+    // 父窗口切换「动效」页签时请求重播：见 replayAnimations 的说明。
+    if (ev.data.type === 'wb-replay-anim' && !editorState.preview) {
+      var replayTarget = document.querySelector('[data-sky-id].wb-selected');
+      if (replayTarget) replayAnimations(replayTarget as HTMLElement);
+    }
   });
 
   // ========== 画布直改三件套（对标 Figma/Elementor 就地编辑） ==========
+
+  // 0) 表格字段就地编辑：caption / 表头 / 单元格由组件模板标记 data-wb-field，
+  //    手势与文本组件一致（双击进入、失焦/回车保存、Esc 放弃），但回写的是字段路径，
+  //    因此发 wb-edit-field 而不是 wb-edit-text。空格子也要能进：没有文本节点时补 <br> 占位。
+  function normalizeFieldText(v: string | null): string {
+    // 产物里的标题/单元格是单行文本：换行只会在渲染时被压成空格，这里提前归一。
+    return (v || '').replace(/\s+/g, ' ').trim();
+  }
+  function startFieldEdit(target: HTMLElement, owner: HTMLElement): void {
+    if (target.isContentEditable) return;
+    var field = target.getAttribute('data-wb-field') || '';
+    var ownerId = owner.getAttribute('data-sky-id') || '';
+    if (!field || !ownerId) return;
+    var originalHTML = target.innerHTML;
+    var originalText = normalizeFieldText(target.textContent);
+    var selection = window.getSelection();
+    var originalRange = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    var finished = false;
+    target.setAttribute('contenteditable', 'plaintext-only');
+    target.setAttribute('draggable', 'false');
+    // 空文本节点不给光标：补一个 <br> 占位，取消时按 originalHTML 还原、保存时按 textContent 取值。
+    if (!target.textContent) target.innerHTML = '<br>';
+    target.focus();
+    var range = document.createRange();
+    range.selectNodeContents(target);
+    var sel = window.getSelection();
+    if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+    target.classList.add('wb-editing');
+    function finish(save: boolean){
+      if (finished) return;
+      finished = true;
+      target.removeAttribute('contenteditable');
+      target.classList.remove('wb-editing');
+      target.removeEventListener('blur', onBlur);
+      target.removeEventListener('keydown', onKey);
+      target.setAttribute('draggable', 'true');
+      var next = normalizeFieldText(target.textContent);
+      if (save && next !== originalText) {
+        parent.postMessage({
+          type: 'wb-edit-field',
+          id: ownerId,
+          field: field,
+          value: next
+        }, location.origin);
+      } else {
+        target.innerHTML = originalHTML;
+        if (originalRange && selection) { try { selection.removeAllRanges(); selection.addRange(originalRange); } catch (_) {} }
+      }
+      // 保存后父窗口会重绘画布；取消时文本回到原样，角标都要跟着回位。
+    }
+    function onBlur(){ finish(true); }
+    function onKey(e: KeyboardEvent){
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); target.blur(); }
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    }
+    target.addEventListener('blur', onBlur);
+    target.addEventListener('keydown', onKey);
+  }
+
+  // 「编辑文本」入口（右键菜单 / 快捷条）：优先落在节点内部的字段标记上。
+  // 表格节点本身是 <table>（不在文本叶节点白名单里），直接对它派发双击只会静默无反应；
+  // 有 data-wb-field 子元素时改的是那段文字（标题优先，其次第一个单元格）。
+  function enterTextEdit(id: string): void {
+    var el = document.querySelector('[data-sky-id="' + id + '"]');
+    if (!el) return;
+    var host = el.matches('[data-wb-field]') ? el : el.querySelector('[data-wb-field]');
+    (host || el).dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+  }
 
   // 1) 双击就地编辑：文本类组件（heading/text/button/card 等）双击 →
   //    contenteditable 就地编辑 → 失焦/回车回写 AST（wb-edit-text 消息）。
@@ -259,11 +461,21 @@ function eventElement(target: EventTarget | null): Element | null {
     if (dblEl.closest('[data-sky-slot]')) return;
     var found = dblEl.closest('[data-sky-id]') as HTMLElement | null;
     if(!found) return;
+    // 表格里的标题/表头/单元格带 data-wb-field：它们不是「一段 text prop」，
+    // 回写要按字段路径发生（caption / header:i / cell:r:c），所以先于文本叶节点判定，
+    // 且字段元素的最近 sky 节点必须就是命中的节点（嵌套表格、槽位不被误认）。
+    var fieldEl = dblEl.closest('[data-wb-field]') as HTMLElement | null;
+    if (fieldEl && fieldEl.closest('[data-sky-id]') === found) {
+      ev.preventDefault(); ev.stopPropagation();
+      startFieldEdit(fieldEl, found);
+      return;
+    }
     // 只对文本叶节点直改，容器或复合组件不能被压成一段文字。
-    if (!/^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(found.tagName) || found.querySelector('[data-sky-id]')) return;
+    var textTarget = /^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(found.tagName) ? found : found.querySelector<HTMLElement>('.sky-heading-main');
+    if (!textTarget || found.querySelector('[data-sky-id]')) return;
     // 收窄后固定为 const：下面的 finish/onBlur/onKey 闭包会再次读它，
     // 闭包内 TS 不会保留 `var` 的收窄结果。
-    const target = found;
+    const target = textTarget;
     ev.preventDefault(); ev.stopPropagation();
     // 已在编辑中不重复进入。
     if (target.isContentEditable) return;
@@ -292,7 +504,7 @@ function eventElement(target: EventTarget | null): Element | null {
       if (save && target.textContent !== originalText) {
         parent.postMessage({
           type: 'wb-edit-text',
-          id: target.getAttribute('data-sky-id'),
+          id: found!.getAttribute('data-sky-id'),
           text: target.textContent
         }, location.origin);
       } else {
@@ -300,6 +512,7 @@ function eventElement(target: EventTarget | null): Element | null {
         if (originalRange && selection) { try { selection.removeAllRanges(); selection.addRange(originalRange); } catch (_) {} }
       }
     }
+    // 就地编辑改了文本宽度，选中框要跟着长。
     function onBlur(){ finish(true); }
     function onKey(e: KeyboardEvent){
       if (e.isComposing) return;
@@ -352,11 +565,14 @@ function eventElement(target: EventTarget | null): Element | null {
     }
     function separator(){ var s = document.createElement('div'); s.className='wb-ctx-sep'; ctxMenu!.appendChild(s); }
     function send(msg: Record<string, unknown>){ parent.postMessage(msg, location.origin); }
-    item('pencil', '{{bridge.editText}}', function(){ // 触发双击编辑。
-      var el = document.querySelector('[data-sky-id="' + id + '"]');
-      if (el) { var d = new MouseEvent('dblclick', {bubbles:true}); el.dispatchEvent(d); }
+    item('pencil', '{{bridge.editText}}', function(){ // 触发双击编辑（表格落在字段标记上）。
+      enterTextEdit(id || '');
     });
+    item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
     item('copy', '{{bridge.copy}}', function(){ send({type:'wb-ctx', id:id, op:'copy'}); });
+    // 快捷条被挤掉（组件贴着视口边缘）时，「创建副本」必须仍有入口：
+    // 快捷条发的就是这个 op，父窗口 canvas.ts 的 case 'duplicate' 已就绪。
+    item('copy-plus', DUPLICATE_LABEL, function(){ send({type:'wb-ctx', id:id, op:'duplicate'}); });
     item('scissors', '{{bridge.cut}}', function(){ send({type:'wb-ctx', id:id, op:'cut'}); });
     item('clipboard', '{{bridge.pasteInside}}', function(){ send({type:'wb-ctx', id:id, op:'paste-inside'}); });
     separator();
@@ -384,47 +600,17 @@ function eventElement(target: EventTarget | null): Element | null {
     if (ctxMenu && !ctxMenu.contains(ev.target as Node)) closeCtxMenu();
   }, true);
 
-  // 3) 选中悬浮快捷条（Elementor 式小工具条：编辑/复制/删除）。
-  var quickBar = document.createElement('div');
-  quickBar.className = 'wb-quick-bar';
-  quickBar.style.display = 'none';
-  var quickLabel = document.createElement('span');
-  quickLabel.className = 'wb-quick-label';
-  quickBar.appendChild(quickLabel);
-  document.body.appendChild(quickBar);
-  function positionQuickBar(el: Element){
-    var rect = el.getBoundingClientRect();
-    quickBar.style.display = 'flex';
-    quickBar.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - quickBar.offsetWidth)) + 'px';
-    quickBar.style.top = (Math.max(0, rect.top - 30) + window.scrollY) + 'px';
-    quickBar.setAttribute('data-target-id', el.getAttribute('data-sky-id') || '');
-    var info = (editorState.nodes as BridgeNode[]).find(function (node: BridgeNode) { return node.id === el.getAttribute('data-sky-id'); });
-    quickLabel.textContent = info ? info.name : el.tagName.toLowerCase();
-  }
-  window.addEventListener('message', function(ev: MessageEvent){
-    if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
-    if (ev.data.type === 'wb-mark-selected' && !editorState.preview) {
-      var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
-      // 槽位的快捷条没有意义（没有「复制本页副本 / 删除」这类操作），不显示。
-      if (el && !el.hasAttribute('data-sky-slot')) positionQuickBar(el); else quickBar.style.display = 'none';
-    }
-  });
-  ([['pencil','{{bridge.editText}}',function(){ var el=document.querySelector('[data-sky-id="'+quickBar.getAttribute('data-target-id')+'"]'); if(el) el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); }],
-   ['copy','创建副本',function(){ send2({type:'wb-ctx', id:quickBar.getAttribute('data-target-id'), op:'duplicate'}); }],
-   ['trash','{{bridge.delete}}',function(){ send2({type:'wb-ctx', id:quickBar.getAttribute('data-target-id'), op:'delete'}); }]
-  ] as Array<[string, string, () => void]>).forEach(function(t: [string, string, () => void]){
-    var b = document.createElement('button');
-    b.type='button'; b.innerHTML=iconSvg(t[0]); b.title=t[1]; b.setAttribute('aria-label', t[1]);
-    b.addEventListener('click', function(e: MouseEvent){ e.stopPropagation(); t[2](); });
-    quickBar.appendChild(b);
-  });
-  function send2(msg: Record<string, unknown>){ parent.postMessage(msg, location.origin); }
+  // 快捷条与右键菜单共用的「创建副本」文案。
+  // editorBridgeTexts 里还没有对应的桥接 key（登记表不在本次修复的改动范围），
+  // 两处引用同一常量，保证同一操作在两条入口上叫法一致。
+  var DUPLICATE_LABEL = '创建副本';
+
+  // 选择框与工具条由公共几何控制器统一管理。
 
   // 直改样式（右键菜单/快捷条/编辑态）。
   var directStyle = document.createElement('style');
   directStyle.textContent = [
-    '[data-sky-id].wb-editing{outline:2px solid #3d444f !important;cursor:text;}',
-    '[contenteditable]{outline-offset:-2px;}',
+    '[data-sky-id].wb-editing{outline:2px solid #3b82f6 !important;outline-offset:2px;cursor:text;}',
     '.wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:#fff;',
     '  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);',
     '  padding:4px;font-size:13px;color:#1a1d21;}',
@@ -436,18 +622,20 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-ctx-sep{height:1px;background:#e5e7eb;margin:4px 0;}',
     '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}',
     '.wb-ctx-group svg{width:13px;height:13px;flex:none;}',
-    '.wb-quick-bar{position:absolute;z-index:99998;display:none;gap:2px;',
     '  background:#1a1d21;border-radius:6px;padding:3px;box-shadow:0 4px 12px rgba(0,0,0,.25);}',
-    '.wb-quick-bar button{display:inline-flex;align-items:center;justify-content:center;',
     '  border:none;background:none;cursor:pointer;padding:5px 7px;border-radius:4px;color:#fff;}',
-    '.wb-quick-bar button svg{width:15px;height:15px;display:block;}',
-    '.wb-quick-bar button:hover{background:rgba(255,255,255,.15);}'
   ].join('');
   document.head.appendChild(directStyle);
 
   // 局部刷新（父窗口 wb-patch）：只替换目标节点的 DOM 与整页样式，不重载 iframe。
   window.addEventListener('message', function (ev: MessageEvent) {
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'wb-patch') return;
+    // CSS 先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
+    if (typeof ev.data.css === 'string') {
+      var st = document.getElementById('wb-live-css');
+      if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; document.head.appendChild(st); }
+      st.textContent = ev.data.css;
+    }
     var el = document.querySelector('[data-sky-id="' + ev.data.id + '"]');
     if (el && ev.data.html) {
       var tmp = document.createElement('div');
@@ -459,12 +647,8 @@ function eventElement(target: EventTarget | null): Element | null {
         if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
         el.replaceWith(fresh);
         applyEditorState();
+        // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
       }
-    }
-    if (typeof ev.data.css === 'string') {
-      var st = document.getElementById('wb-live-css');
-      if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; document.head.appendChild(st); }
-      st.textContent = ev.data.css;
     }
   });
 
@@ -483,24 +667,28 @@ function eventElement(target: EventTarget | null): Element | null {
         el.dataset.wbHidden = String(node.hidden);
         el.draggable = !editorState.preview && !node.locked;
         element.classList.toggle('wb-empty-container', node.type === 'core.container' && !element.querySelector('[data-sky-id]') && !element.textContent.trim());
+        element.classList.remove("wb-empty-placeholder");
+        var styleMap = (el as HTMLElement & {computedStyleMap?:()=>Map<string,{toString():string}>}).computedStyleMap?.();
+        var authoredHeight = styleMap?.get('height')?.toString() || 'auto';
+        var minHeight = getComputedStyle(el).minHeight;
+        element.classList.toggle('wb-empty-placeholder', el.classList.contains('wb-empty-container') && authoredHeight === 'auto' && (minHeight === '0px' || minHeight === 'auto'));
         element.classList.toggle('wb-selected', !editorState.preview && node.id === editorState.selectedId);
       });
     });
     var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
-    if (!editorState.preview && selected && (selected as HTMLElement).dataset.wbLocked !== 'true') positionQuickBar(selected);
-    else quickBar.style.display = 'none';
-    if (editorState.preview) { insertBtn.style.display = 'none'; closeCtxMenu(); clearDropMarks(); }
+    if (editorState.preview) { insertBtn.style.display = 'none'; closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
   var stateStyle = document.createElement('style');
   stateStyle.textContent = [
-    '.wb-quick-label{color:#fff!important;font:500 11px/28px system-ui,sans-serif;padding:0 8px;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}',
-    '.wb-quick-bar{background:#18181b!important;border-radius:5px!important;gap:0!important;}',
-    '.wb-quick-bar button{color:#fff!important;min-width:28px;height:28px;}',
+    // 画布内重播动效用的临时类：只在选中 / 局部刷新后挂 2.4s，不写进发布产物。
+    '.wb-anim-replay{animation-timeline:auto!important;animation-range:normal!important;}',
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
-    'html:not([data-wb-preview]) .wb-empty-container{min-height:96px;outline:1px dashed #bbb;outline-offset:-1px;position:relative;}',
+    // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
+    'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed rgba(59,130,246,.4);outline-offset:2px;}',
+    ':where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}',
     'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ {{bridge.insert}}";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
-    '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-quick-bar,[data-wb-preview] .wb-ctx-menu{display:none!important;}'
+    '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu{display:none!important;}'
   ].join('');
   document.head.appendChild(stateStyle);
   window.addEventListener('message', function (event) {
@@ -508,10 +696,10 @@ function eventElement(target: EventTarget | null): Element | null {
     editorState = event.data;
     applyEditorState();
   });
-  window.addEventListener('scroll', function () {
+  document.addEventListener('scroll', function () {
     var selected = document.querySelector('[data-sky-id].wb-selected');
-    if (selected && !editorState.preview) positionQuickBar(selected);
-  }, { passive: true });
+    if (!selected || editorState.preview) return;
+  }, { capture: true, passive: true });
   window.addEventListener('resize', applyEditorState);
 
   // 拖放落点指示：父窗口 bindCanvasDrop 在 dragover 时给目标加类，

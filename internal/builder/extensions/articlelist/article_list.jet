@@ -1,1 +1,35 @@
-<div class="{{ .Classes }} sky-article-list">{{ if .V.Empty }}<p class="sky-article-list-empty">{{ .V.EmptyText }}</p>{{ else }}<div class="sky-article-list-items" style="--sky-al-cols: {{ .V.GridTemplate }}">{{ range _, c := .V.Cards }}<article class="sky-article-list-card">{{ if c.HasImage }}<a class="sky-article-list-media" href="{{ c.Href }}" tabindex="-1" aria-hidden="true"><img src="{{ c.Image }}" alt="{{ c.Alt }}" loading="lazy" decoding="async"></a>{{ end }}<div class="sky-article-list-body"><{{ .V.TitleTag }} class="sky-article-list-title"><a href="{{ c.Href }}">{{ c.Title }}</a></{{ .V.TitleTag }}>{{ if c.HasExcerpt }}<p class="sky-article-list-excerpt">{{ c.Excerpt }}</p>{{ end }}{{ if c.HasHref }}<a class="sky-article-list-link" href="{{ c.Href }}">{{ .V.Label }}</a>{{ end }}</div></article>{{ end }}</div>{{ end }}</div>
+<div class="{{ .Classes }} sky-article-list sky-article-list--{{ .V.Skin }} sky-article-list--{{ .V.Display }}{{ if .V.IsCarousel }} sky-ifc{{ end }}"{{ if .V.IsCarousel }} data-imgcarousel="{{ .V.InstanceID }}" data-effect="{{ .V.Effect }}" data-step="{{ .V.Step }}" data-total="{{ .V.Total }}" tabindex="0"{{ if .V.HasAutoplay }} data-autoplay="{{ .V.Autoplay }}"{{ end }}{{ if .V.Loop }} data-loop="1"{{ end }}{{ else if .V.Paged }} data-sky-al-pager="numbers" data-sky-al-page-size="{{ .V.PageSize }}"{{ end }}>
+{{- if .V.Empty }}
+<p class="sky-article-list-empty">{{ .V.EmptyText }}</p>
+{{- else if .V.IsCarousel }}
+<div class="sky-ifc-viewport">
+<div class="sky-ifc-track" data-imgcarousel-track="1">
+{{- range _, s := .V.Slides }}
+<div class="sky-ifc-slide" id="{{ s.AnchorID }}" data-index="{{ s.Index }}">{{ include "article_list_card" s.Card }}</div>
+{{- end }}
+</div>
+</div>
+{{- if .V.ShowArrows }}
+<button type="button" class="sky-imgcarousel-arrow sky-ifc-prev" data-prev="1" aria-label="{{ .V.PrevLabel }}">{{ .V.PrevIcon | raw }}</button>
+<button type="button" class="sky-imgcarousel-arrow sky-ifc-next" data-next="1" aria-label="{{ .V.NextLabel }}">{{ .V.NextIcon | raw }}</button>
+{{- end }}
+{{- if .V.ShowDots }}
+<div class="sky-ifc-dots">
+{{- range _, d := .V.Dots }}
+<a class="sky-ifc-dot" href="#{{ d.Anchor }}" data-goto="{{ d.Goto }}" aria-label="{{ d.Label }}"></a>
+{{- end }}
+</div>
+{{- end }}
+{{- else }}
+<div class="sky-article-list-items" style="--sky-al-cols: {{ .V.GridTemplate }}">
+{{- range _, c := .V.Cards }}{{ include "article_list_card" c }}{{ end }}
+</div>
+{{- if .V.Paged }}
+<nav class="sky-article-list-pager" data-sky-al-pager-nav hidden>
+{{- range _, pg := .V.Pages }}
+<button type="button" class="sky-article-list-page{{ if pg.Active }} is-active{{ end }}" data-sky-al-page="{{ pg.Number }}"{{ if pg.Active }} aria-current="page"{{ end }}>{{ pg.Number }}</button>
+{{- end }}
+</nav>
+{{- end }}
+{{- end }}
+</div>

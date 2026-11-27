@@ -64,6 +64,7 @@ type ArticleFormResp struct {
 	ID               string
 	Slug             string
 	Title            string
+	Category         string
 	Body             string
 	Excerpt          string
 	FeaturedImage    string
@@ -121,6 +122,7 @@ type ArticleEditFormResp struct {
 	ID               string
 	Slug             string
 	Title            string
+	Category         string
 	Body             string
 	Excerpt          string
 	FeaturedImage    string

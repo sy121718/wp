@@ -1,7 +1,12 @@
-/* core.table 表格样式：基础布局 + 斑马纹 + 边框。
+/* core.table 表格样式：基础布局 + 表头/单元格/标题样式 + 单元格内线 + 斑马纹 + 悬停。
 
-   三个开关（斑马纹 / 行悬停 / 单元格边框）用规则级 @if 控制整条规则的存废；
-   Go 侧只把它们翻译成 BoolVar。 */
+   可调值全部由 {{snake_case}} 模板变量注入；变量取空值时整条声明被丢弃，
+   所以「没设置」不产出任何多余声明 —— 旧文档（只有 striped / bordered）的产物
+   与改造前逐字一致（见 table_compat_test.go）。
+
+   「有没有线」只看内线范围（border_mode）：宽度写 0 或范围选「无」时，
+   下面三条线型规则一条都不会产出。表格外框归 Advanced 的「边框」组，
+   与内线不是同一个属性，不会互相覆盖。 */
 
 & {
   width: 100%;
@@ -16,24 +21,63 @@
   font-weight: 600;
 }
 
+@if caption_styled
+/* 标题自定义：只覆盖作者动过的项，其余沿用上面的基础规则。 */
+& caption {
+  color: {{caption_color}};
+  font-size: {{caption_font_size}};
+  text-align: {{caption_align}};
+}
+@endif
+
 /* 单元格基础内边距与对齐。 */
 & th, & td {
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   text-align: left;
 }
 
-/* 表头底纹与分隔线。 */
+/* 表头底纹与分隔线。分隔线的唯一来源是 {{th_border}}：默认值与改造前逐字一致，
+   作者调过宽度/颜色时换成他的值，写 0 或内线选「无」时是 none。 */
 & thead th {
   font-weight: 600;
   background: var(--sky-c-surface-muted, #f3f4f6);
-  /* 表头分隔线跟主题边框色（此前写死，主题改边框它不变）。 */
-  border-bottom: 2px solid var(--sky-c-border-strong, #d1d5db);
+  border-bottom: {{th_border}};
 }
 
+@if th_styled
+/* 表头自定义样式。字号/字重/对齐/内边距为空时对应声明自动丢弃。 */
+& thead th {
+  background: {{th_bg}};
+  color: {{th_color}};
+  font-size: {{th_font_size}};
+  font-weight: {{th_weight}};
+  text-align: {{th_align}};
+  padding: {{th_pad}};
+}
+@endif
+
+@if td_styled
+/* 单元格自定义样式。 */
+& tbody td {
+  background: {{td_bg}};
+  color: {{td_color}};
+  font-size: {{td_font_size}};
+  text-align: {{td_align}};
+  padding: {{td_pad}};
+}
+@endif
+
+@if row_height
+/* 数据行行高（作用在 td 上，行内多列一致）。 */
+& tbody td {
+  height: {{row_height}};
+}
+@endif
+
 @if striped
-/* 斑马纹：tbody 偶数行浅色背景。 */
+/* 斑马纹：tbody 偶数行背景。 */
 & tbody tr:nth-child(even) {
-  background: rgba(0,0,0,0.04);
+  background: {{stripe_bg}};
 }
 @endif
 
@@ -49,13 +93,59 @@
 }
 
 @hover & tbody tr:hover {
-  background: rgba(0,0,0,0.05);
+  background: {{hover_bg}};
 }
 @endif
 
-@if bordered
-/* 边框：th/td 加 1px 边框（与上面那条同选择器，是两条独立规则）。 */
+@if border_on
+/* 内线：全部方向。bordered 旧开关走的就是这条，默认值与改造前逐字相同。 */
 & th, & td {
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  border: {{border_spec}};
+}
+@endif
+
+@if border_horizontal
+/* 仅横线：先清掉四边，再只留底边。 */
+& th, & td {
+  border: 0;
+  border-bottom: {{border_spec}};
+}
+@endif
+
+@if border_vertical
+/* 仅竖线：先清掉四边，再只留左边；首列不留左线，避免表格左侧多一条。 */
+& th, & td {
+  border: 0;
+  border-left: {{border_spec}};
+}
+
+& th:first-child, & td:first-child {
+  border-left: 0;
+}
+@endif
+
+@if header_left
+/* 行标题（表头放左侧）：首列 th[scope=row] 沿用列头的字重与底纹；
+   作者调过 th* 时由下面的 header_left_styled 块覆盖。高度跟 rowHeight 一起，
+   否则左侧表头行会比同表其它行矮一截。
+
+   斑马纹与悬停是行级背景，行标题保持自己的底纹不随行变色 —— 表头跟着行一起变色，
+   滚动时就分不出「哪一格是标题」了。 */
+& tbody th[scope="row"] {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  height: {{row_height}};
+}
+@endif
+
+@if header_left_styled
+/* 行标题自定义样式：与 th_styled 同一套值，作者不必为左侧表头再调一遍。 */
+& tbody th[scope="row"] {
+  background: {{th_bg}};
+  color: {{th_color}};
+  font-size: {{th_font_size}};
+  font-weight: {{th_weight}};
+  text-align: {{th_align}};
+  padding: {{th_pad}};
 }
 @endif

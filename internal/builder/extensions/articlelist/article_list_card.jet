@@ -1,0 +1,27 @@
+<article class="sky-article-list-card{{ if not .ShowImage }} is-plain{{ end }}">
+{{- if .ShowImage }}
+<a class="sky-article-list-media" href="{{ .Href }}" tabindex="-1" aria-hidden="true"><img src="{{ .Image }}" alt="{{ .Alt }}" loading="lazy" decoding="async"></a>
+{{- end }}
+<div class="sky-article-list-body">
+{{- if .HasMeta }}
+<div class="sky-article-list-meta">
+{{- if .HasCategory }}
+<span class="sky-article-list-meta-item">{{ .Category }}</span>
+{{- end }}
+{{- if .HasDate }}
+<time class="sky-article-list-meta-item">{{ .Date }}</time>
+{{- end }}
+{{- if .HasAuthor }}
+<span class="sky-article-list-meta-item">{{ .Author }}</span>
+{{- end }}
+</div>
+{{- end }}
+<{{ .TitleTag }} class="sky-article-list-title"><a href="{{ .Href }}">{{ .Title }}</a></{{ .TitleTag }}>
+{{- if .HasExcerpt }}
+<p class="sky-article-list-excerpt">{{ .Excerpt }}</p>
+{{- end }}
+{{- if .HasHref }}
+<a class="sky-article-list-link" href="{{ .Href }}">{{ .LinkText }}</a>
+{{- end }}
+</div>
+</article>

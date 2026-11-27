@@ -8,6 +8,8 @@ function eventElement(target) {
   var ICON_SVG = {
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    // 与 copy 区分：右键菜单里「复制到剪贴板」和「创建副本」相邻，同图标会误点。
+    "copy-plus": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><path d="M15 12v6"/><path d="M12 15h6"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
     clipboard: '<path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
     "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -30,6 +32,12 @@ function eventElement(target) {
   });
   document.querySelectorAll("[data-sky-id]").forEach(function(el) {
     el.setAttribute("draggable", "true");
+  });
+  window.__WB_CANVAS__ = true;
+  ["data-autoplay", "data-countdown"].forEach(function(attr) {
+    document.querySelectorAll("[" + attr + "]").forEach(function(el) {
+      el.removeAttribute(attr);
+    });
   });
   document.querySelectorAll("[data-sky-slot], [data-sky-slot-frame]").forEach(function(el) {
     el.setAttribute("draggable", "false");
@@ -106,8 +114,10 @@ function eventElement(target) {
   });
   var style = document.createElement("style");
   style.textContent = [
-    "[data-sky-id]:hover{outline:1px solid rgba(24,24,27,.4);outline-offset:-1px;cursor:pointer;}",
-    "[data-sky-id].wb-selected{outline:2px solid #18181b;outline-offset:-2px;}",
+    "[data-sky-id]{cursor:pointer;}",
+    // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
+    // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
+    "[data-sky-id].wb-hover{outline:1px dashed rgba(59,130,246,.55);outline-offset:2px;}",
     ".wb-bridge-insert{",
     "  position:absolute;z-index:99998;left:50%;transform:translateX(-50%);",
     "  padding:4px 12px;font-size:12px;line-height:1.6;white-space:nowrap;",
@@ -115,18 +125,62 @@ function eventElement(target) {
     "  box-shadow:0 2px 10px rgba(24,24,27,.4);",
     "}",
     ".wb-bridge-insert:hover{background:#38383d;}",
-    "[data-sky-id].wb-drop-before{box-shadow:0 -3px 0 0 #18181b;}",
-    "[data-sky-id].wb-drop-after{box-shadow:0 3px 0 0 #18181b;}",
-    "[data-sky-id].wb-drop-inside{outline:2px dashed #18181b;outline-offset:-2px;}",
-    // 结构槽位：紫色虚线边界，与普通组件的蓝色区分开 —— 它不是本页的节点。
-    "[data-sky-slot].wb-slot{outline:1px dashed rgba(124,58,237,.5);outline-offset:-1px;}",
-    "[data-sky-slot].wb-slot:hover{outline:2px dashed #7c3aed;}",
-    "[data-sky-slot].wb-selected{outline:2px solid #7c3aed;outline-offset:-2px;}"
+    // 拖放落点：before/after 是贴着元素外侧的 3px 色条，inside 是外侧虚线框。
+    "[data-sky-id].wb-drop-before{box-shadow:0 -3px 0 0 #3b82f6;}",
+    "[data-sky-id].wb-drop-after{box-shadow:0 3px 0 0 #3b82f6;}",
+    "[data-sky-id].wb-drop-inside{outline:2px dashed #3b82f6;outline-offset:2px;}",
+    // 结构槽位（页眉 / 页脚）：紫色系，与普通节点的蓝区分开 —— 它不是本页的节点。
+    // 选择器用 .wb-slot 而非 [data-sky-slot]，因为槽位框架（data-sky-slot-frame）也带这个类。
+    ".wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}",
+    ".wb-slot:hover{outline:2px dashed #8b5cf6;}"
   ].join("");
   document.head.appendChild(style);
+  var hoverEl = null;
+  function setHover(el) {
+    if (hoverEl === el) return;
+    if (hoverEl) hoverEl.classList.remove("wb-hover");
+    hoverEl = el;
+    if (!el || editorState.preview) return;
+    if (el.hasAttribute("data-sky-slot") || el.classList.contains("wb-selected")) return;
+    el.classList.add("wb-hover");
+  }
+  document.addEventListener("mouseover", function(ev) {
+    var overEl = eventElement(ev.target);
+    setHover(editorState.preview || !overEl ? null : overEl.closest("[data-sky-id]"));
+  }, true);
+  document.addEventListener("mouseleave", function() {
+    setHover(null);
+  }, true);
+  var REPLAY_MS = 2400;
+  var replayTimer = 0;
+  var replayEl = null;
+  function replayAnimations(el) {
+    if (!el || editorState.preview || el.hasAttribute("data-sky-slot")) return;
+    if (typeof el.getAnimations !== "function") return;
+    if (!el.getAnimations().length) return;
+    window.clearTimeout(replayTimer);
+    if (replayEl && replayEl !== el) replayEl.classList.remove("wb-anim-replay");
+    replayEl = el;
+    el.classList.add("wb-anim-replay");
+    var inlineAnim = el.style.animation;
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = inlineAnim;
+    replayTimer = window.setTimeout(function() {
+      if (replayEl) replayEl.classList.remove("wb-anim-replay");
+      replayEl = null;
+    }, REPLAY_MS);
+  }
+  var CANVAS_INTERACTIVE = "[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary";
   document.addEventListener("click", function(ev) {
     if (editorState.preview) return;
     var clickEl = eventElement(ev.target);
+    if (clickEl?.closest("[data-wb-geometry],[data-wb-ruler],[data-wb-guides]")) return;
+    if (clickEl && clickEl.closest(CANVAS_INTERACTIVE)) {
+      var owner = clickEl.closest("[data-sky-id]");
+      if (owner) parent.postMessage({ type: "wb-select", id: owner.getAttribute("data-sky-id") }, location.origin);
+      return;
+    }
     var slotEl = clickEl ? clickEl.closest("[data-sky-slot]") : null;
     if (slotEl) {
       ev.preventDefault();
@@ -159,35 +213,146 @@ function eventElement(target) {
     var id = insertBtn.getAttribute("data-target-id") || "";
     if (id) parent.postMessage({ type: "wb-insert-here", id }, location.origin);
   });
+  function visibleSlideOwner(container) {
+    var viewport = container.querySelector("[data-viewport]");
+    if (!viewport) return null;
+    var slides = container.querySelectorAll(".sky-slide");
+    if (!slides.length) return null;
+    var base = viewport.getBoundingClientRect().left;
+    var best = null;
+    var bestDist = Infinity;
+    for (var i = 0; i < slides.length; i++) {
+      var d = Math.abs(slides[i].getBoundingClientRect().left - base);
+      if (d < bestDist) {
+        bestDist = d;
+        best = slides[i];
+      }
+    }
+    return best ? best.querySelector("[data-sky-id]") : null;
+  }
   window.addEventListener("message", function(ev) {
     if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
+    if (ev.data.type === "wb-editor-refresh") {
+      applyEditorState();
+      return;
+    }
     if (ev.data.type === "wb-mark-selected" && !editorState.preview) {
       var prev = document.querySelector("[data-sky-id].wb-selected");
       if (prev) prev.classList.remove("wb-selected");
       var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
       if (el) {
         el.classList.add("wb-selected");
+        setHover(null);
         var rect = el.getBoundingClientRect();
         if (el.hasAttribute("data-sky-slot")) {
           insertBtn.style.display = "none";
         } else {
           insertBtn.style.display = "block";
-          insertBtn.setAttribute("data-target-id", ev.data.id);
+          var slideOwner = visibleSlideOwner(el);
+          insertBtn.setAttribute("data-target-id", slideOwner ? slideOwner.getAttribute("data-sky-id") || ev.data.id : ev.data.id);
           insertBtn.style.top = rect.bottom + window.scrollY + 4 + "px";
+          insertBtn.style.left = rect.left + rect.width / 2 + window.scrollX + "px";
         }
       } else {
         insertBtn.style.display = "none";
       }
     }
+    if (ev.data.type === "wb-replay-anim" && !editorState.preview) {
+      var replayTarget = document.querySelector("[data-sky-id].wb-selected");
+      if (replayTarget) replayAnimations(replayTarget);
+    }
   });
+  function normalizeFieldText(v) {
+    return (v || "").replace(/\s+/g, " ").trim();
+  }
+  function startFieldEdit(target, owner) {
+    if (target.isContentEditable) return;
+    var field = target.getAttribute("data-wb-field") || "";
+    var ownerId = owner.getAttribute("data-sky-id") || "";
+    if (!field || !ownerId) return;
+    var originalHTML = target.innerHTML;
+    var originalText = normalizeFieldText(target.textContent);
+    var selection = window.getSelection();
+    var originalRange = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    var finished = false;
+    target.setAttribute("contenteditable", "plaintext-only");
+    target.setAttribute("draggable", "false");
+    if (!target.textContent) target.innerHTML = "<br>";
+    target.focus();
+    var range = document.createRange();
+    range.selectNodeContents(target);
+    var sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    target.classList.add("wb-editing");
+    function finish(save) {
+      if (finished) return;
+      finished = true;
+      target.removeAttribute("contenteditable");
+      target.classList.remove("wb-editing");
+      target.removeEventListener("blur", onBlur);
+      target.removeEventListener("keydown", onKey);
+      target.setAttribute("draggable", "true");
+      var next = normalizeFieldText(target.textContent);
+      if (save && next !== originalText) {
+        parent.postMessage({
+          type: "wb-edit-field",
+          id: ownerId,
+          field,
+          value: next
+        }, location.origin);
+      } else {
+        target.innerHTML = originalHTML;
+        if (originalRange && selection) {
+          try {
+            selection.removeAllRanges();
+            selection.addRange(originalRange);
+          } catch (_) {
+          }
+        }
+      }
+    }
+    function onBlur() {
+      finish(true);
+    }
+    function onKey(e) {
+      if (e.isComposing) return;
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        target.blur();
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(false);
+      }
+    }
+    target.addEventListener("blur", onBlur);
+    target.addEventListener("keydown", onKey);
+  }
+  function enterTextEdit(id) {
+    var el = document.querySelector('[data-sky-id="' + id + '"]');
+    if (!el) return;
+    var host = el.matches("[data-wb-field]") ? el : el.querySelector("[data-wb-field]");
+    (host || el).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  }
   document.addEventListener("dblclick", function(ev) {
     var dblEl = eventElement(ev.target);
     if (editorState.preview || !dblEl || dblEl.closest('[data-wb-locked="true"]')) return;
     if (dblEl.closest("[data-sky-slot]")) return;
     var found = dblEl.closest("[data-sky-id]");
     if (!found) return;
-    if (!/^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(found.tagName) || found.querySelector("[data-sky-id]")) return;
-    const target = found;
+    var fieldEl = dblEl.closest("[data-wb-field]");
+    if (fieldEl && fieldEl.closest("[data-sky-id]") === found) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      startFieldEdit(fieldEl, found);
+      return;
+    }
+    var textTarget = /^(H[1-6]|P|A|BUTTON|BLOCKQUOTE|SPAN)$/.test(found.tagName) ? found : found.querySelector(".sky-heading-main");
+    if (!textTarget || found.querySelector("[data-sky-id]")) return;
+    const target = textTarget;
     ev.preventDefault();
     ev.stopPropagation();
     if (target.isContentEditable) return;
@@ -218,7 +383,7 @@ function eventElement(target) {
       if (save && target.textContent !== originalText) {
         parent.postMessage({
           type: "wb-edit-text",
-          id: target.getAttribute("data-sky-id"),
+          id: found.getAttribute("data-sky-id"),
           text: target.textContent
         }, location.origin);
       } else {
@@ -310,14 +475,16 @@ function eventElement(target) {
       parent.postMessage(msg, location.origin);
     }
     item("pencil", "{{bridge.editText}}", function() {
-      var el = document.querySelector('[data-sky-id="' + id + '"]');
-      if (el) {
-        var d = new MouseEvent("dblclick", { bubbles: true });
-        el.dispatchEvent(d);
-      }
+      enterTextEdit(id || "");
+    });
+    item("maximize", "适应内容大小", function() {
+      document.dispatchEvent(new CustomEvent("wb-fit-content", { detail: { id } }));
     });
     item("copy", "{{bridge.copy}}", function() {
       send({ type: "wb-ctx", id, op: "copy" });
+    });
+    item("copy-plus", DUPLICATE_LABEL, function() {
+      send({ type: "wb-ctx", id, op: "duplicate" });
     });
     item("scissors", "{{bridge.cut}}", function() {
       send({ type: "wb-ctx", id, op: "cut" });
@@ -359,62 +526,10 @@ function eventElement(target) {
   document.addEventListener("click", function(ev) {
     if (ctxMenu && !ctxMenu.contains(ev.target)) closeCtxMenu();
   }, true);
-  var quickBar = document.createElement("div");
-  quickBar.className = "wb-quick-bar";
-  quickBar.style.display = "none";
-  var quickLabel = document.createElement("span");
-  quickLabel.className = "wb-quick-label";
-  quickBar.appendChild(quickLabel);
-  document.body.appendChild(quickBar);
-  function positionQuickBar(el) {
-    var rect = el.getBoundingClientRect();
-    quickBar.style.display = "flex";
-    quickBar.style.left = Math.max(0, Math.min(rect.left, window.innerWidth - quickBar.offsetWidth)) + "px";
-    quickBar.style.top = Math.max(0, rect.top - 30) + window.scrollY + "px";
-    quickBar.setAttribute("data-target-id", el.getAttribute("data-sky-id") || "");
-    var info = editorState.nodes.find(function(node) {
-      return node.id === el.getAttribute("data-sky-id");
-    });
-    quickLabel.textContent = info ? info.name : el.tagName.toLowerCase();
-  }
-  window.addEventListener("message", function(ev) {
-    if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
-    if (ev.data.type === "wb-mark-selected" && !editorState.preview) {
-      var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
-      if (el && !el.hasAttribute("data-sky-slot")) positionQuickBar(el);
-      else quickBar.style.display = "none";
-    }
-  });
-  [
-    ["pencil", "{{bridge.editText}}", function() {
-      var el = document.querySelector('[data-sky-id="' + quickBar.getAttribute("data-target-id") + '"]');
-      if (el) el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    }],
-    ["copy", "创建副本", function() {
-      send2({ type: "wb-ctx", id: quickBar.getAttribute("data-target-id"), op: "duplicate" });
-    }],
-    ["trash", "{{bridge.delete}}", function() {
-      send2({ type: "wb-ctx", id: quickBar.getAttribute("data-target-id"), op: "delete" });
-    }]
-  ].forEach(function(t) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.innerHTML = iconSvg(t[0]);
-    b.title = t[1];
-    b.setAttribute("aria-label", t[1]);
-    b.addEventListener("click", function(e) {
-      e.stopPropagation();
-      t[2]();
-    });
-    quickBar.appendChild(b);
-  });
-  function send2(msg) {
-    parent.postMessage(msg, location.origin);
-  }
+  var DUPLICATE_LABEL = "创建副本";
   var directStyle = document.createElement("style");
   directStyle.textContent = [
-    "[data-sky-id].wb-editing{outline:2px solid #3d444f !important;cursor:text;}",
-    "[contenteditable]{outline-offset:-2px;}",
+    "[data-sky-id].wb-editing{outline:2px solid #3b82f6 !important;outline-offset:2px;cursor:text;}",
     ".wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:#fff;",
     "  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);",
     "  padding:4px;font-size:13px;color:#1a1d21;}",
@@ -426,16 +541,21 @@ function eventElement(target) {
     ".wb-ctx-sep{height:1px;background:#e5e7eb;margin:4px 0;}",
     ".wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}",
     ".wb-ctx-group svg{width:13px;height:13px;flex:none;}",
-    ".wb-quick-bar{position:absolute;z-index:99998;display:none;gap:2px;",
     "  background:#1a1d21;border-radius:6px;padding:3px;box-shadow:0 4px 12px rgba(0,0,0,.25);}",
-    ".wb-quick-bar button{display:inline-flex;align-items:center;justify-content:center;",
-    "  border:none;background:none;cursor:pointer;padding:5px 7px;border-radius:4px;color:#fff;}",
-    ".wb-quick-bar button svg{width:15px;height:15px;display:block;}",
-    ".wb-quick-bar button:hover{background:rgba(255,255,255,.15);}"
+    "  border:none;background:none;cursor:pointer;padding:5px 7px;border-radius:4px;color:#fff;}"
   ].join("");
   document.head.appendChild(directStyle);
   window.addEventListener("message", function(ev) {
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== "wb-patch") return;
+    if (typeof ev.data.css === "string") {
+      var st = document.getElementById("wb-live-css");
+      if (!st) {
+        st = document.createElement("style");
+        st.id = "wb-live-css";
+        document.head.appendChild(st);
+      }
+      st.textContent = ev.data.css;
+    }
     var el = document.querySelector('[data-sky-id="' + ev.data.id + '"]');
     if (el && ev.data.html) {
       var tmp = document.createElement("div");
@@ -448,15 +568,6 @@ function eventElement(target) {
         el.replaceWith(fresh);
         applyEditorState();
       }
-    }
-    if (typeof ev.data.css === "string") {
-      var st = document.getElementById("wb-live-css");
-      if (!st) {
-        st = document.createElement("style");
-        st.id = "wb-live-css";
-        document.head.appendChild(st);
-      }
-      st.textContent = ev.data.css;
     }
   });
   function applyEditorState() {
@@ -473,28 +584,33 @@ function eventElement(target) {
         el.dataset.wbHidden = String(node.hidden);
         el.draggable = !editorState.preview && !node.locked;
         element.classList.toggle("wb-empty-container", node.type === "core.container" && !element.querySelector("[data-sky-id]") && !element.textContent.trim());
+        element.classList.remove("wb-empty-placeholder");
+        var styleMap = el.computedStyleMap?.();
+        var authoredHeight = styleMap?.get("height")?.toString() || "auto";
+        var minHeight = getComputedStyle(el).minHeight;
+        element.classList.toggle("wb-empty-placeholder", el.classList.contains("wb-empty-container") && authoredHeight === "auto" && (minHeight === "0px" || minHeight === "auto"));
         element.classList.toggle("wb-selected", !editorState.preview && node.id === editorState.selectedId);
       });
     });
     var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
-    if (!editorState.preview && selected && selected.dataset.wbLocked !== "true") positionQuickBar(selected);
-    else quickBar.style.display = "none";
     if (editorState.preview) {
       insertBtn.style.display = "none";
       closeCtxMenu();
       clearDropMarks();
+      setHover(null);
     }
   }
   var stateStyle = document.createElement("style");
   stateStyle.textContent = [
-    ".wb-quick-label{color:#fff!important;font:500 11px/28px system-ui,sans-serif;padding:0 8px;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}",
-    ".wb-quick-bar{background:#18181b!important;border-radius:5px!important;gap:0!important;}",
-    ".wb-quick-bar button{color:#fff!important;min-width:28px;height:28px;}",
+    // 画布内重播动效用的临时类：只在选中 / 局部刷新后挂 2.4s，不写进发布产物。
+    ".wb-anim-replay{animation-timeline:auto!important;animation-range:normal!important;}",
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
-    "html:not([data-wb-preview]) .wb-empty-container{min-height:96px;outline:1px dashed #bbb;outline-offset:-1px;position:relative;}",
+    // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
+    "html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed rgba(59,130,246,.4);outline-offset:2px;}",
+    ":where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}",
     'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ {{bridge.insert}}";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
     "[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}",
-    "[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-quick-bar,[data-wb-preview] .wb-ctx-menu{display:none!important;}"
+    "[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu{display:none!important;}"
   ].join("");
   document.head.appendChild(stateStyle);
   window.addEventListener("message", function(event) {
@@ -502,9 +618,9 @@ function eventElement(target) {
     editorState = event.data;
     applyEditorState();
   });
-  window.addEventListener("scroll", function() {
+  document.addEventListener("scroll", function() {
     var selected = document.querySelector("[data-sky-id].wb-selected");
-    if (selected && !editorState.preview) positionQuickBar(selected);
-  }, { passive: true });
+    if (!selected || editorState.preview) return;
+  }, { capture: true, passive: true });
   window.addEventListener("resize", applyEditorState);
 })();

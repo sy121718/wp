@@ -169,6 +169,10 @@ type InspectorSchemaItem struct {
 		Label string `json:"label"`
 	} `json:"options"`
 	Hidden bool `json:"hidden"`
+
+	// ShowIf 是组件声明的条件显示判据（ct tag 的 showif=）。
+	// 检查器要在字段值变化时立即显隐，所以条件本身必须随 schema 一起配送。
+	ShowIf []core.ShowIfCondition `json:"showIf,omitempty"`
 }
 
 // InspectorOption 是一个可选项事实（值 + 展示标签 + 选中态）。
@@ -184,6 +188,10 @@ type InspectorSubInput struct {
 	Label       string
 	Value       string
 	Placeholder string
+
+	// Part 是「一个字段拆成多个输入」时的子键（如 ratio 的 w / h）。
+	// 客户端按它把多个输入合成同一个存储值。
+	Part string
 }
 
 // InspectorRangeRow 是区间列表的一行。
@@ -254,6 +262,11 @@ type InspectorField struct {
 	// SegmentDefault 表示分段单选要补一个空值「（默认）」项：
 	// 当前值为空，而选项里没有空值项 —— 不补这一项，作者就再也回不到默认态。
 	SegmentDefault bool
+
+	// ShowIf 是条件显示的表达式原文（与原 ct tag 同语法），CondHidden 是按当前值算出的初始显隐。
+	// 两者都渲染到 DOM 上：字段值变化时浏览器侧就地翻转，不需要重新请求整份清单。
+	ShowIf     string
+	CondHidden bool
 }
 
 // InspectorSection 是一个折叠分组。
@@ -267,7 +280,9 @@ type InspectorSection struct {
 
 // SectionKeys 是检查器分组的固定顺序。
 // custom 永远在最后：自定义 CSS 是兜底手段，作者先看常规选项，不够用才往下翻。
-var SectionKeys = []string{"content", "style", "layout", "background", "border", "transform", "motion", "hover", "responsive", "custom"}
+// arrow / dot 紧跟 style：轮播的箭头、圆点字段原先全堆在「基础样式」里，
+// 一长条看不出主次。它们仍归「样式」页签（sectionInTab），只是各自成组。
+var SectionKeys = []string{"content", "style", "arrow", "dot", "layout", "background", "border", "radius", "transform", "motion", "hover", "responsive", "custom"}
 
 // Labels 是检查器渲染所需的宿主文案。文案按请求语言由应用解析，
 // 工具不读模块词库、不拼成品句。
@@ -321,6 +336,7 @@ type InspectorInput struct {
 	Node      *DocNode
 	Schemas   map[string]json.RawMessage
 	Tab       string
+	Device    string
 	ProjectID string
 	Labels    Labels
 	Ports     Ports
@@ -345,6 +361,7 @@ func BuildInspectorSections(ctx context.Context, in InspectorInput) ([]Inspector
 }
 
 func buildSections(ctx context.Context, in InspectorInput, items []InspectorSchemaItem, props map[string]any) []InspectorSection {
+	eff := effectiveControlValues(items, props, in.Device)
 	buckets := map[string][]InspectorField{}
 	used := map[string]int{}
 	cornersDone := false
@@ -384,7 +401,12 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		if f.Key == "" {
 			continue
 		}
-		if f.Value != "" || f.Bool || hasSubValue(f.Inputs) {
+		if len(ctl.ShowIf) > 0 {
+			f.ShowIf = core.ShowIfExpr(ctl.ShowIf)
+			f.CondHidden = !core.ShowIfVisible(ctl.ShowIf, eff)
+		}
+		// 被条件隐藏的字段不算「已用到」：否则整组会被顶成展开态，作者点开一片空组。
+		if !f.CondHidden && (f.Value != "" || f.Bool || hasSubValue(f.Inputs)) {
 			used[sec]++
 		}
 		buckets[sec] = append(buckets[sec], f)
@@ -402,7 +424,8 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		seen[key] = true
 		out = append(out, InspectorSection{
 			Key: key, Title: in.Labels.sectionTitle(key), Fields: fields, Used: used[key],
-			Open: used[key] > 0 || key == "content" || len(out) == 0,
+			// 圆角常开：它属于「每屏都可能调」的外观项，埋进折叠组等于没有。
+			Open: used[key] > 0 || key == "content" || key == "radius" || len(out) == 0,
 		})
 	}
 	rest := make([]string, 0, 4)
@@ -426,6 +449,9 @@ func sectionInTab(section, tab string) bool {
 	case "content":
 		return section == "content"
 	case "style":
+		// 「样式」页签 = 全部外观分组：基础样式、箭头(arrow)、圆点(dot)，
+		// 以及 layout 之后的各组。arrow / dot 走这条默认放行，
+		// 顺序由 SectionKeys 决定，不在这里重复列举。
 		return section != "content"
 	}
 	return true
@@ -513,6 +539,9 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	case "boxspacing":
 		f.UI = "boxspacing"
 		f.Slot = "boxspacing"
+	case "rselect":
+		f.UI = "rselect"
+		f.Slot = "rselect"
 	case "rtext":
 		f.UI = "rtext"
 		f.Slot = "rtext"
@@ -553,9 +582,30 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.Slot = "dimension"
 		f.Value = value
 		f.Placeholder = in.Labels.PhDimension
+	case "ratio":
+		// 自定义宽高比：两个正整数输入，存储仍是同一个字符串键（"w / h"）。
+		f.UI = "ratio"
+		f.Value = value
+		f.Inputs = ratioInputs(props, ctl.Key)
+	case "icon":
+		// 图标名：走 slot 由浏览器侧的弹层选择器填充（图标上千个，服务端不铺列表）。
+		f.UI = "icon"
+		f.Slot = "icon"
+		f.Value = value
 	case "collectionfield", "bindingfield":
 		f.UI = ctl.Kind
 		f.Slot = ctl.Kind
+		f.Value = value
+	case "workflow":
+		// 条件工作流是一整套规则卡片，不是一个输入框：服务端只留挂载点，
+		// 面板由浏览器侧的 controls/workflow.ts 渲染（与 media / icon 同一套 slot 机制）。
+		f.UI = "workflow"
+		f.Slot = "workflow"
+	case "articlepicker":
+		// 文章选择器要现搜现挑再调顺序：服务端只留挂载点，面板由
+		// 浏览器侧的 controls/articlepicker.ts 渲染（同样走 slot 机制）。
+		f.UI = "articlepicker"
+		f.Slot = "articlepicker"
 		f.Value = value
 	default:
 		f.UI = "text"
@@ -627,6 +677,51 @@ func responsiveTextInputs(props map[string]any, key string, labels Labels) []Ins
 	return out
 }
 
+// ratioInputs 把自定义宽高比拆成宽 / 高两个输入；历史值（"10 10"、"16:9"）当场归一化，
+// 作者看到的就是他实际会存下去的形状。
+func ratioInputs(props map[string]any, key string) []InspectorSubInput {
+	raw := propString(props, key)
+	w, h, ok := core.ParseRatio(raw)
+	ws, hs := "", ""
+	if ok {
+		ws, hs = strconv.Itoa(w), strconv.Itoa(h)
+	}
+	return []InspectorSubInput{
+		{Path: key, Part: "w", Label: "宽", Value: ws, Placeholder: "16"},
+		{Path: key, Part: "h", Label: "高", Value: hs, Placeholder: "9"},
+	}
+}
+
+// effectiveControlValues 合并「props 里的值」与「ct default」，得到条件显示用的生效值。
+// 作者没碰过的字段在 props 里没有这个键；只看 props 会让 showif=clickAction:link
+// 这类判据在新建节点上永远看不到目标字段。浏览器侧按同一规则计算。
+func effectiveControlValues(items []InspectorSchemaItem, props map[string]any, device string) map[string]string {
+	out := make(map[string]string, len(items))
+	for _, ctl := range items {
+		path := ctl.Key
+		if ctl.Kind == string(core.ControlRSelect) {
+			values := core.ResponsiveString{Desktop: propString(props, path+".desktop"), Tablet: propString(props, path+".tablet"), Mobile: propString(props, path+".mobile")}
+			index := 0
+			if device == "tablet" {
+				index = 1
+			}
+			if device == "mobile" {
+				index = 2
+			}
+			if v := values.Effective(index); v != "" {
+				out[path] = v
+				continue
+			}
+		}
+		if v := propString(props, ctl.Key); v != "" {
+			out[ctl.Key] = v
+			continue
+		}
+		out[ctl.Key] = ctl.Default
+	}
+	return out
+}
+
 func hasSubValue(inputs []InspectorSubInput) bool {
 	for _, in := range inputs {
 		if in.Value != "" {
@@ -687,18 +782,12 @@ func hideOnField(items []InspectorSchemaItem, props map[string]any) InspectorFie
 
 func inspectorFieldVisible(key string, props map[string]any) bool {
 	switch {
-	case key == "advanced.widthValue":
-		return propString(props, "advanced.widthMode") == "fixed"
 	case key == "visual.bgPositionXY":
 		return propString(props, "visual.bgPosition") == "custom"
 	case key == "visual.bgSizeValue":
 		return propString(props, "visual.bgSize") == "custom"
-	case strings.HasPrefix(key, "position.top"), strings.HasPrefix(key, "position.right"),
-		strings.HasPrefix(key, "position.bottom"), strings.HasPrefix(key, "position.left"):
-		pt := propString(props, "position.type")
-		return pt != "" && pt != "static"
-	case strings.HasPrefix(key, "position.drawer"):
-		return propString(props, "position.type") == "drawer"
+	case strings.HasPrefix(key, "drawer.") && key != "drawer.enabled":
+		return propString(props, "drawer.enabled") == "true"
 	case key == "styleEx.shapeDividerPosition", key == "styleEx.shapeColor":
 		return propString(props, "styleEx.shapeDivider") != ""
 	case key == "plainTag":

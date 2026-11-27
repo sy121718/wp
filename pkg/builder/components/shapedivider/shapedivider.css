@@ -16,22 +16,9 @@
 /* SVG：镜像（可选）+ 高度。 */
 & svg {
   {{flip}};
-  height: {{h_desktop}};
+  height: 100%;
   display: block;
   width: 100%;
-}
-
-/* 平板 / 手机各自的缺省高度。 */
-@media (max-width: 1024px) {
-  & svg {
-    height: {{h_tablet}};
-  }
-}
-
-@media (max-width: 767px) {
-  & svg {
-    height: {{h_mobile}};
-  }
 }
 
 /* 层漂移：中层正放慢速、背景层反向更慢（alternate 往返，无跳变）。

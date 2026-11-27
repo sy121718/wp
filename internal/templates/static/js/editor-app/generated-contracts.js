@@ -57,11 +57,22 @@ export const paletteSpec = {
             "hint": "按集合源自动出文章卡片",
             "category": "basic",
             "defaultProps": {
+                "arrowPosition": "inside",
+                "arrowStyle": "solid",
                 "collectionLimit": 6,
+                "collectionSource": "content:article",
                 "columns": "3",
-                "layout": "grid",
+                "display": "grid",
+                "effect": "slide",
+                "imageSize": "large",
+                "pageSize": 9,
+                "perViewDesktop": 3,
+                "showArrows": true,
+                "showDots": true,
                 "showExcerpt": "on",
                 "showImage": "on",
+                "showMeta": "on",
+                "slidesToScroll": 1,
                 "titleTag": "h3"
             }
         },
@@ -205,9 +216,14 @@ export const paletteSpec = {
             "hint": "布局容器",
             "category": "basic",
             "defaultProps": {
-                "box": {
+                "advanced": {
                     "padding": {
-                        "desktop": "32px"
+                        "desktop": {
+                            "bottom": "32px",
+                            "left": "32px",
+                            "right": "32px",
+                            "top": "32px"
+                        }
                     }
                 },
                 "layout": {
@@ -342,8 +358,15 @@ export const paletteSpec = {
             "hint": "通用 SVG 图标",
             "category": "basic",
             "defaultProps": {
-                "iconName": "star",
-                "size": "24px"
+                "advanced": {
+                    "height": {
+                        "desktop": "24px"
+                    },
+                    "width": {
+                        "desktop": "24px"
+                    }
+                },
+                "iconName": "star"
             }
         },
         "core.image": {
@@ -352,10 +375,56 @@ export const paletteSpec = {
             "hint": "外部图片",
             "category": "basic",
             "defaultProps": {
+                "advanced": {
+                    "width": {
+                        "desktop": "100%"
+                    }
+                },
                 "alt": "图片占位符",
                 "objectFit": "cover",
-                "src": "https://placehold.co/1200x800/png",
-                "width": "100%"
+                "src": {
+                    "desktop": "https://placehold.co/1200x800/png"
+                }
+            }
+        },
+        "core.imagecarousel": {
+            "type": "core.imagecarousel",
+            "displayName": "图片轮播",
+            "hint": "多图滑动（标题/链接）",
+            "category": "basic",
+            "defaultProps": {
+                "aspectRatio": "16:9",
+                "autoplay": 0,
+                "captionAlign": "left",
+                "captionMode": "overlay",
+                "effect": "slide",
+                "gap": "16px",
+                "items": [
+                    {
+                        "alt": "轮播图 1",
+                        "subtitle": "一句话副标题",
+                        "title": "第一张标题",
+                        "url": "https://placehold.co/1600x900/png?text=1"
+                    },
+                    {
+                        "alt": "轮播图 2",
+                        "title": "第二张标题",
+                        "url": "https://placehold.co/1600x900/png?text=2"
+                    },
+                    {
+                        "alt": "轮播图 3",
+                        "title": "第三张标题",
+                        "url": "https://placehold.co/1600x900/png?text=3"
+                    }
+                ],
+                "objectFit": "cover",
+                "overlayColor": "rgba(0,0,0,0.55)",
+                "perView": {
+                    "desktop": 1
+                },
+                "showArrows": true,
+                "showDots": true,
+                "slidesToScroll": 1
             }
         },
         "core.infobox": {
@@ -368,6 +437,46 @@ export const paletteSpec = {
                 "icon": "shield",
                 "text": "一句话描述你的服务或卖点。",
                 "title": "信息框标题"
+            }
+        },
+        "core.infoboxcarousel": {
+            "type": "core.infoboxcarousel",
+            "displayName": "信息框轮播",
+            "hint": "多张信息卡横向滑动",
+            "category": "basic",
+            "defaultProps": {
+                "gap": 24,
+                "items": [
+                    {
+                        "buttonText": "了解详情",
+                        "content": "从需求梳理到上线复盘，每个环节都有专人对接。",
+                        "iconText": "01.",
+                        "link": "/about",
+                        "subtitle": "服务流程",
+                        "title": "全程陪跑",
+                        "visualType": "number"
+                    },
+                    {
+                        "content": "标准模板加组件化拼装，常规页面按天交付。",
+                        "image": "https://placehold.co/96x96/png?text=icon",
+                        "subtitle": "交付节奏",
+                        "title": "快速交付",
+                        "visualType": "icon"
+                    },
+                    {
+                        "buttonText": "开始搭建",
+                        "content": "画布上直接改文字，改完即发布，不必等开发排期。",
+                        "image": "https://placehold.co/800x600/png?text=cover",
+                        "link": "/start",
+                        "overlay": 35,
+                        "subtitle": "编辑体验",
+                        "title": "随手可改",
+                        "visualType": "background"
+                    }
+                ],
+                "perView": 3,
+                "showArrows": true,
+                "showDots": true
             }
         },
         "core.languages": {
@@ -587,6 +696,13 @@ export const paletteSpec = {
             "hint": "区块过渡装饰（波浪/弧线/斜坡）",
             "category": "basic",
             "defaultProps": {
+                "advanced": {
+                    "height": {
+                        "desktop": "120px",
+                        "mobile": "64px",
+                        "tablet": "90px"
+                    }
+                },
                 "shape": "wave"
             }
         },
@@ -636,8 +752,10 @@ export const paletteSpec = {
             "hint": "留白空间",
             "category": "basic",
             "defaultProps": {
-                "height": {
-                    "desktop": "32px"
+                "advanced": {
+                    "height": {
+                        "desktop": "32px"
+                    }
                 }
             }
         },
@@ -649,6 +767,7 @@ export const paletteSpec = {
             "defaultProps": {
                 "bordered": true,
                 "caption": "数据表格",
+                "headerPosition": "top",
                 "headers": [
                     "列一",
                     "列二"
@@ -709,7 +828,6 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "controls": true,
-                "ratio": "16:9",
                 "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
             }
         }

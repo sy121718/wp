@@ -23,6 +23,19 @@ func propsOf(t *testing.T, n *core.Node) map[string]any {
 	return out
 }
 
+// imageSrcOf 读图片节点的桌面地址：三端对象里的 desktop，兼容旧的裸字符串。
+func imageSrcOf(p map[string]any) string {
+	switch v := p["src"].(type) {
+	case string:
+		return v
+	case map[string]any:
+		if s, ok := v["desktop"].(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
 func TestHTMLToNodesBlockMapping(t *testing.T) {
 	src := `<h2>二级标题</h2>
 <p>一个段落</p>
@@ -67,7 +80,7 @@ func TestHTMLToNodesBlockMapping(t *testing.T) {
 		t.Errorf("作者名在正文里重复出现：%q", text)
 	}
 
-	if p := propsOf(t, res.Nodes[7]); p["caption"] != "图注" || p["src"] != "/b.webp" {
+	if p := propsOf(t, res.Nodes[7]); p["caption"] != "图注" || imageSrcOf(p) != "/b.webp" {
 		t.Errorf("图片映射错误：%v", p)
 	}
 

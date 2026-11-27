@@ -3,6 +3,7 @@ package icon
 import (
 	_ "embed"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 
 	"go_wp/pkg/builder/core"
 )
@@ -11,29 +12,37 @@ const Type = "core.icon"
 
 const defaultIconName = "star"
 
-var iconNames = map[string]string{
-	"star":        "star",
-	"heart":       "heart",
-	"check":       "check",
-	"arrow-right": "arrow-right",
-	"arrow-left":  "arrow-left",
-	"info":        "info",
-	"close":       "x",
-	"search":      "search",
+// iconAliases 是对历史文档里存过的图标名的别名映射。
+//
+// 图标源（pkg/view/ui/icons）里没有 "close" 这个条目，关闭图标叫 "x"；
+// 早期本组件把 "close" 作为对外取值，已落库的文档里存的就是它。
+// 归一在解码后立即完成（NormalizeLegacy），所以下游 —— 通用 icon 控件校验、
+// 渲染、面板回填 —— 看到的永远是图标源里的真实名字，不需要各自再兜一层。
+var iconAliases = map[string]string{
+	"close": "x",
+}
+
+// resolveIconName 把取值归一到图标源里的真实图标名：先查别名，再原样返回。
+func resolveIconName(name string) string {
+	if real, ok := iconAliases[name]; ok {
+		return real
+	}
+	return name
+}
+
+// NormalizeLegacy 把历史别名改写成图标源里的真实图标名。
+func (p *Props) NormalizeLegacy(raw json.RawMessage) error {
+	p.IconName = resolveIconName(p.IconName)
+	return nil
 }
 
 func iconPath(name string) (string, bool) {
-	lib, ok := iconNames[name]
-	if !ok {
-		return "", false
-	}
-	return core.IconInner(lib)
+	return core.IconInner(resolveIconName(name))
 }
 
 type Props struct {
-	IconName string `json:"iconName,omitempty" ct:"select,star=星形,heart=心形,check=对勾,arrow-right=右箭头,arrow-left=左箭头,info=信息,close=关闭,search=搜索,default=star,sec=content,label=图标样式"`
-
-	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=尺寸"`
+	// 取值是图标源（pkg/view/ui/icons，1867 个）里的图标名，由检查器的图标选择器点选。
+	IconName string `json:"iconName,omitempty" ct:"icon,default=star,sec=content,label=图标"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
 
@@ -47,7 +56,7 @@ var Widget = core.Atom[Props]{
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
 			"iconName": "star",
-			"size":     "24px",
+			"advanced": map[string]any{"width": map[string]any{"desktop": "24px"}, "height": map[string]any{"desktop": "24px"}},
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
@@ -56,8 +65,8 @@ var Widget = core.Atom[Props]{
 
 func validateExtra(p *Props, nodeID string) (err error) {
 	if p.IconName != "" {
-		if _, ok := iconNames[p.IconName]; !ok {
-			return fmt.Errorf("无效的内置图标: %q（仅 star/heart/check/arrow-right/arrow-left/info/close/search）", p.IconName)
+		if _, ok := core.IconSVG(resolveIconName(p.IconName)); !ok {
+			return fmt.Errorf("无效的图标: %q", p.IconName)
 		}
 	}
 	return nil
@@ -68,10 +77,7 @@ var iconCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	vars := map[string]string{"size": "1.5em", "color": "currentColor"}
-	if p.Size != "" {
-		vars["size"] = p.Size
-	}
+	vars := map[string]string{"color": "currentColor"}
 	if p.Color != "" {
 		vars["color"] = p.Color
 	}

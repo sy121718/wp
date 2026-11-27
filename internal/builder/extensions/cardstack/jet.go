@@ -431,8 +431,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.HasCardNodes = len(view.CardNodes) > 0
 	}
 
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node, &p, len(base.Cards), ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, func(_ string, props *Props, b *core.CSSBuckets) {
+		CompileCSS(node, props, len(base.Cards), b)
+	})
 
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)

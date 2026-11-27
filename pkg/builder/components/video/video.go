@@ -31,7 +31,6 @@ func (c *Component) Palette() core.PaletteMeta {
 		DefaultProps: map[string]any{
 			"url":      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
 			"controls": true,
-			"ratio":    "16:9",
 		},
 		DisplayName: "视频",
 		Hint:        "外链嵌入/本地 MP4",
@@ -65,10 +64,6 @@ type Props struct {
 	Preload string `json:"preload,omitempty" ct:"select,metadata=元数据,auto=全部预加载,none=不预加载,default=metadata,sec=content,label=预加载"`
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
-
-	FullWidth bool `json:"fullWidth,omitempty" ct:"bool,sec=style,label=全宽"`
-
-	Ratio string `json:"ratio,omitempty" ct:"select,16:9=16:9,4:3=4:3,1:1=1:1,auto=自适应,default=16:9,sec=style,label=宽高比"`
 
 	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
 
@@ -134,22 +129,6 @@ var videoCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	ratio := p.Ratio
-	if ratio == "" {
-		ratio = "16:9"
-	}
-	var pad string
-	switch ratio {
-	case "4:3":
-		pad = "75%"
-	case "1:1":
-		pad = "100%"
-	case "auto":
-		pad = ""
-	default:
-		pad = "56.25%"
-	}
-
 	alignDecls := "margin-left: auto; margin-right: auto"
 	switch p.Align {
 	case "left":
@@ -158,16 +137,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		alignDecls = "margin-left: auto; margin-right: 0"
 	}
 
-	fullWidth := ""
-	if p.FullWidth {
-		fullWidth = "100%"
-	}
-
 	vars := map[string]string{
 		"align_decls": alignDecls,
-		"full_width":  fullWidth,
 		"radius":      p.Radius,
-		"pad":         pad,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {
 

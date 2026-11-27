@@ -117,6 +117,7 @@ function createEditorHost(deps) {
       body.set("nodeId", node.id);
       body.set("document", JSON.stringify(wb.doc));
       body.set("tab", "");
+      body.set("device", wb.device);
       if (meta.projectId) body.set("projectId", meta.projectId);
       return fetch("/workbench/inspector", {
         method: "POST",
@@ -160,6 +161,22 @@ function createEditorHost(deps) {
       }).then(function(j) {
         if (!j || j.code && j.code >= 400 || !j.data) throw new Error(j && j.message || "新建失败，请稍后重试。");
         return j.data;
+      });
+    },
+    // 文章选择器：搜标题 / 按 id 回填标题。端点归应用，编辑器只认事实。
+    searchArticles: function(query) {
+      return fetch("/workbench/article-search", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ q: query.q || "", limit: query.limit || 0, ids: query.ids || [] })
+      }).then(function(r) {
+        return r.json();
+      }).then(function(j) {
+        if (!j || j.code && j.code >= 400) throw new Error(j && j.message || "文章搜索失败，请稍后重试。");
+        return (j.data || []).map(function(item) {
+          return { id: item.id, title: item.title, slug: item.slug, updatedAt: Number(item.updatedAt || 0) };
+        });
       });
     },
     uploadURL: "/api/media/upload",

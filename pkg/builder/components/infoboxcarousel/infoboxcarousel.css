@@ -1,0 +1,394 @@
+/* core.infoboxcarousel 信息框轮播样式。
+ *
+ * 与 core.slider 共享同一份增强脚本，DOM 契约照搬：根节点是横向滚动容器
+ * （.sky-slider + [data-slider]），轨道是 [data-track]，每屏是 .sky-slide，
+ * 箭头 [data-prev]/[data-next]，圆点 .sky-slider-dot —— 这些类名归脚本所有，
+ * 改了脚本就找不到元素。本文件只补卡片、图标区、文字与按钮。
+ *
+ * 静态优先：轨道横向 flex + scroll-snap，零 JS 也能滑；箭头与圆点是轻量增强。
+ * 色值一律写成「令牌 + 兜底」：无主题的纯静态产物里 --sky-c-* 未定义。
+ */
+
+& {
+  position: relative;
+  /* 根节点只是定位基准：用它做 flex 容器会把圆点挤成同行右侧的兄弟项；
+     用它做滚动容器则会让 absolute 的箭头随内容一起位移（滚到第 2 屏就消失）。
+     滚动与裁剪交给下面的 .sky-slider-viewport。 */
+  display: block;
+  overflow: visible;
+
+  /* 箭头/圆点样式参数：与 core.slider 同一套变量名，零值不产出声明，
+     默认值由消费端 var() 的第二个参数兜住。 */
+  --sky-slider-arrow-size: {{arrowSize}};
+  --sky-slider-arrow-radius: {{arrowRadius}};
+  --sky-slider-arrow-bg: {{arrowBg}};
+  --sky-slider-arrow-fg: {{arrowColor}};
+  --sky-slider-dot-size: {{dotSize}};
+  --sky-slider-dot-gap: {{dotGap}};
+  --sky-slider-dot-bg: {{dotColor}};
+  --sky-slider-dot-active: {{dotActiveColor}};
+}
+
+& .sky-slider-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* 负外边距抵消每屏的左右内边距，让首尾卡片与容器边缘对齐。 */
+  margin: 0 calc(-{{gap}} / 2);
+}
+
+/* 轨道必须自身是 flex 容器，.sky-slide 的 flex-basis 才有基准；
+   width:100% 让它撑满滚动容器的内容宽，否则整根轨道不产生横向溢出。 */
+& .sky-slider-track {
+  display: flex;
+  width: 100%;
+}
+
+/* 三端每屏张数：桌面走 props，平板收窄到两屏，手机一屏。 */
+& .sky-slide {
+  /* 每屏自己也做 flex 容器，卡片才能靠 align-items: stretch 撑满行高 ——
+     否则卡片高度只由各自内容决定，同排高度不齐、背景卡会明显高一截。 */
+  display: flex;
+  flex: 0 0 {{slideDesktop}};
+  scroll-snap-align: start;
+  min-width: 0;
+  padding: 0 calc({{gap}} / 2);
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  & .sky-slide {
+    flex: 0 0 {{slideTablet}};
+  }
+}
+
+@media (max-width: 767px) {
+  & .sky-slide {
+    flex: 0 0 {{slideMobile}};
+  }
+}
+
+/* 卡片：撑满一屏高，内容垂直居中（与 Woodmart 的居中卡片一致）。
+   背景图与遮罩都落在卡片自身，外层链接只负责点击区。 */
+& .sky-ifc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sky-space-6, 12px);
+  /* height: 100% 在高度由 stretch 决定的父级里算不出来，改用 flex 撑满；
+     卡片内部仍是纵向居中，内容少的那张只是上下留白更多。 */
+  flex: 1 1 auto;
+  width: 100%;
+  box-sizing: border-box;
+  /* 左右比上下宽一档：箭头浮在卡片两侧的内边距里，内容区收窄到箭头内侧，
+     长句的最后一行才不会钻到箭头底下。 */
+  padding: var(--sky-space-8, 24px) var(--sky-space-10, 36px);
+  overflow: hidden;
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  text-align: center;
+  text-decoration: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+/* 有链接的卡片给键盘可见焦点环（与组件库其余组件同一套令牌）。 */
+& .sky-ifc-card:focus-visible {
+  @focus-ring;
+}
+
+/* 悬停只改边框与阴影：容器是横向滚动区，抬升会被 overflow 裁掉。 */
+@hover & .sky-ifc-card:hover {
+  border-color: var(--sky-c-primary, #2563eb);
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+}
+
+/* 背景图模式：整卡铺图 + 暗色遮罩，文字反转成浅色。 */
+& .sky-ifc-card.is-bg {
+  background-image: var(--sky-ifc-bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-color: var(--sky-c-border-strong, #d1d5db);
+  color: var(--sky-c-on-primary, #fff);
+}
+
+/* 遮罩：z-index 0，卡片的直接子元素统一抬到 1 层，文字不被压暗的图层盖住。 */
+& .sky-ifc-card.is-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--sky-c-overlay, rgba(0, 0, 0, var(--sky-ifc-overlay, .35)));
+  pointer-events: none;
+}
+
+& .sky-ifc-card.is-bg > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 图标区：固定尺寸圆形图，图片自身裁剪。 */
+& .sky-ifc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+
+& .sky-ifc-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 编号文字：em 相对卡片字号，作者调组件的字号时它跟着缩放。 */
+& .sky-ifc-number {
+  font-size: 2.4em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--sky-c-primary, #2563eb);
+}
+
+& .sky-ifc-card.is-bg .sky-ifc-number {
+  color: var(--sky-c-on-primary, #fff);
+}
+
+& .sky-ifc-title {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: var(--sky-lh-tight, 1.25);
+  color: inherit;
+}
+
+& .sky-ifc-subtitle {
+  margin: 0;
+  font-size: 0.76em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ifc-text {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: var(--sky-lh-normal, 1.6);
+  /* 描述是纯文本多行（textarea），保留作者敲的换行。 */
+  white-space: pre-line;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ifc-card.is-bg .sky-ifc-subtitle {
+  color: var(--sky-c-on-primary, #fff);
+  opacity: .88;
+}
+
+& .sky-ifc-card.is-bg .sky-ifc-text {
+  color: var(--sky-c-on-primary, #fff);
+  opacity: .92;
+}
+
+/* 按钮：有链接时是 <a>，无链接时是 <span>，外观一致。 */
+& .sky-ifc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--sky-space-2, 4px);
+  padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
+  color: var(--sky-btn-color, #ffffff);
+  font-size: 0.88em;
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity .15s;
+}
+
+@hover & .sky-ifc-btn:hover {
+  opacity: .88;
+}
+
+@active & .sky-ifc-btn:active {
+  opacity: .92;
+}
+
+/* 箭头与圆点（增强）：零 JS 时不存在，样式保留不产生副作用。 */
+/* z-index 必须压在卡片之上：卡片可能是整卡链接（a.sky-ifc-card），
+   排在它下面的箭头会被链接吃掉点击。 */
+& .sky-ifc-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sky-slider-arrow-size, 40px);
+  height: var(--sky-slider-arrow-size, 40px);
+  padding: 0;
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  border-radius: var(--sky-slider-arrow-radius, var(--sky-radius-pill, 999px));
+  background: var(--sky-slider-arrow-bg, var(--sky-c-surface, #fff));
+  color: var(--sky-slider-arrow-fg, var(--sky-c-text, #111827));
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+}
+
+/* 与 core.slider 的箭头位置一致：贴在容器两侧 12px 处。 */
+& .sky-ifc-prev {
+  left: var(--sky-space-4, 8px);
+}
+
+& .sky-ifc-next {
+  right: var(--sky-space-4, 8px);
+}
+
+/* 箭头形态：基础规则即 solid，其余三档在这里覆盖。 */
+@if arrowSquare
+& .sky-ifc-arrow {
+  border-radius: 0;
+  border: none;
+}
+@endif
+
+@if arrowGhost
+& .sky-ifc-arrow {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+@if arrowOutline
+& .sky-ifc-arrow {
+  background: transparent;
+}
+@endif
+
+/* 底色填成透明（取色器里的「透明」按钮）= 不要底盘：只把 background 变透明，
+   边框和阴影还画着一个圆，看着像设置没生效。透明时三者一起收掉。 */
+@if arrowBgTransparent
+& .sky-ifc-arrow {
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+/* 箭头位置 outside：内容是往里缩的，箭头占缩出来的那条带。
+   根节点左右各留出「箭头尺寸 + 8px 缝」，viewport 取消负外边距后正好退进留白，
+   箭头居中放在这条带里（4px = 缝的一半）。箭头整体仍在根节点内，
+   父级 overflow: hidden 也裁不到。 */
+@if arrowOutside
+& {
+  padding-left: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+  padding-right: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+}
+
+& .sky-slider-viewport {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+& .sky-ifc-prev {
+  left: 4px;
+}
+
+& .sky-ifc-next {
+  right: 4px;
+}
+@endif
+
+& .sky-ifc-arrow-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+& .sky-ifc-arrow:focus-visible {
+  @focus-ring;
+}
+
+& .sky-ifc-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--sky-slider-dot-gap, var(--sky-space-3, 6px));
+  margin-top: var(--sky-space-5, 10px);
+}
+
+/* 圆点：模板输出 <a class="sky-slider-dot" href="#sky-slide-…"> 锚点，
+   零 JS 也能跳转。选择器必须与实际元素一致（不是 button）。 */
+& .sky-slider-dot {
+  display: block;
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
+  padding: 0;
+  border: none;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-slider-dot-bg, var(--sky-c-border-strong, #d1d5db));
+  cursor: pointer;
+}
+
+& .sky-slider-dot.is-active {
+  background: var(--sky-slider-dot-active, var(--sky-c-primary, #2563eb));
+}
+
+/* 自定义圆点图标：底色让位给图标，颜色走 currentColor（未选中 dotColor、选中 dotActiveColor），
+   尺寸仍由 --sky-slider-dot-size 控制；未选中 55% 不透明度，选中恢复实心。 */
+& .sky-slider-dot.has-icon {
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
+  border-radius: 0;
+  /* 图标模式下圆点自身不铺底色：变量留着兜底，作者要底色仍可覆盖。 */
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-bg, var(--sky-c-border-strong, #d1d5db));
+  opacity: .55;
+}
+
+& .sky-slider-dot.has-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+& .sky-slider-dot.has-icon.is-active {
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-active, var(--sky-c-primary, #2563eb));
+  opacity: 1;
+}
+
+/* 短横线形态：宽度取尺寸的 2.5 倍、高度取一半，仍是胶囊圆角。 */
+@if dotBar
+& .sky-slider-dot {
+  width: calc(var(--sky-slider-dot-size, 8px) * 2.5);
+  height: calc(var(--sky-slider-dot-size, 8px) / 2);
+}
+@endif
+
+& .sky-slider-dot:focus-visible {
+  @focus-ring;
+}
+
+/* 移动端：卡片内边距与编号收一档，避免小屏上文字区被挤到折行。 */
+@media (max-width: 767px) {
+  & .sky-ifc-card {
+    padding: var(--sky-space-6, 12px) var(--sky-space-5, 10px);
+  }
+
+  & .sky-ifc-number {
+    font-size: 2em;
+  }
+}

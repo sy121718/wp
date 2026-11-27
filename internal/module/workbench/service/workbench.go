@@ -269,13 +269,14 @@ func (s *Service) InspectorSchemas() (map[string]json.RawMessage, error) {
 }
 
 // InspectorSections 用工具内核构建字段；实体引用与导航候选等业务选项经窄端口注入。
-func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, projectID string, tr Translate) ([]InspectorSection, error) {
+func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, projectID string, tr Translate, device string) ([]InspectorSection, error) {
 	schemas, err := s.InspectorSchemas()
 	if err != nil {
 		return nil, err
 	}
 	return editor.BuildInspectorSections(ctx, editor.InspectorInput{
 		Node: node, Schemas: schemas, Tab: tab, ProjectID: projectID,
+		Device: device,
 		Labels: inspectorLabels(tr),
 		Ports: editor.Ports{
 			EntityRefOptions: func(ctx context.Context, projectID, refKind, selected string) []editor.InspectorOption {
@@ -298,6 +299,15 @@ func inspectorLabels(tr Translate) editor.Labels {
 			// 加一行就要走 schema-adopt 刷新，而这一句是开发者给作者看的
 			// 兜底分组标题，中英混排不影响理解。
 			"custom": "自定义 CSS",
+			// 「逻辑」同理不建词条：它是节点级条件工作流那一组控件的分组标题。
+			"logic": "逻辑",
+			// 轮播的「箭头」「圆点」两组：把原本堆在基础样式里的一长条拆开。
+			// 与 logic 同样不建词条（加词条要重刷 schema 摘要），中文直接写在这里。
+			"arrow": "箭头",
+			"dot":   "圆点",
+			// 圆角从「边框」组拆出来单独成组并常开：四角是每屏都会调的，
+			// 埋在折叠的边框组里作者找不到（用户 2026-11-27 反馈）。
+			"radius": "圆角",
 		},
 		Corners: tr(workbenchenums.InspectorCorners), TopLeft: tr(workbenchenums.InspectorCornerTopLeft),
 		TopRight: tr(workbenchenums.InspectorCornerTopRight), BottomRight: tr(workbenchenums.InspectorCornerBottomRight),
@@ -310,7 +320,7 @@ func inspectorLabels(tr Translate) editor.Labels {
 		// 占位文案直接写中文：这条服务于「自定义 CSS」，而词库里的旧句
 		// （「只写样式/布局/动画属性」）没提「不写选择器」这个关键约束。
 		// 改词库要走 schema-adopt，代价与收益不成比例。
-		PhCSSDecls: "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
+		PhCSSDecls:  "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
 		PhDimension: tr(workbenchenums.InspectorPhDimension), NavAny: tr(workbenchenums.InspectorNavAny),
 		MoveUp: tr(workbenchenums.InspectorRepeaterMoveUp), MoveDown: tr(workbenchenums.InspectorRepeaterMoveDown),
 		Remove: tr(workbenchenums.InspectorRepeaterRemove), Matched: tr(workbenchenums.InspectorRepeaterMatched),

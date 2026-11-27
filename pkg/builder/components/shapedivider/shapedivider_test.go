@@ -29,15 +29,15 @@ func TestValidateExtra(t *testing.T) {
 		{"curve+drift 非法（漂移仅 wave）", &Props{Shape: ShapeCurve, Layers: 2, Animate: AnimDrift}, true},
 		{"slope+drift 非法", &Props{Shape: ShapeSlope, Animate: AnimDrift}, true},
 		{"非法动画取值", &Props{Animate: "bounce"}, true},
-		{"高度合法", &Props{Height: Height{Desktop: "160px"}}, false},
-		{"高度注入非法", &Props{Height: Height{Desktop: "120px;position:fixed"}}, true},
+		{"高度合法", &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "160px"}}}, false},
+		{"高度注入非法", &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "120px;position:fixed"}}}, true},
 		{"颜色合法", &Props{Color: "#0a84ff"}, false},
 		{"前景色注入非法", &Props{Color: "red;}"}, true},
 		{"背景层色注入非法", &Props{ColorBack: "url(x)"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateExtra(tt.props, "n1")
+			err := testValidateGeometry(tt.props, "n1")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("validateExtra(%+v) err=%v, wantErr=%v", tt.props, err, tt.wantErr)
 			}
@@ -119,7 +119,7 @@ func TestCompileCSS(t *testing.T) {
 		},
 		{
 			name:  "自定义高度覆盖",
-			props: &Props{Height: Height{Desktop: "200px", Mobile: "40px"}},
+			props: &Props{Advanced: core.AdvancedProps{Height: core.ResponsiveString{Desktop: "200px", Mobile: "40px"}}},
 			wants: []string{"height: 200px", "height: 40px"},
 			not:   []string{"height: 120px"},
 		},
@@ -148,7 +148,7 @@ func TestCompileCSS(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			b := &core.CSSBuckets{}
-			compileCSS("n1", tt.props, b)
+			testCompileGeometryCSS("n1", tt.props, b)
 			css := b.String()
 			for _, want := range tt.wants {
 				if !strings.Contains(css, want) {

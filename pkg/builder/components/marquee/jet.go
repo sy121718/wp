@@ -35,8 +35,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		view.Tracks = append(view.Tracks, track)
 	}
 
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node.ID, &p, ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 
 	return &core.NodeView{
 		Type:     Type,

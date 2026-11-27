@@ -13,7 +13,7 @@ func dividerDoc(t *testing.T, props string) *builder.Page {
 }
 
 func TestDividerPlain(t *testing.T) {
-	props := `{"style":"dashed","weight":"2px","color":"var(--color-border)","width":{"desktop":"80%","mobile":"100%"},"align":"center","advanced":{"margin":{"desktop":{"top":"24px","bottom":"24px"}}}}`
+	props := `{"style":"dashed","weight":"2px","color":"var(--color-border)","align":"center","advanced":{"width":{"desktop":"80%","mobile":"100%"},"margin":{"desktop":{"top":"24px","bottom":"24px"}}}}`
 	c, err := compile(t, dividerDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -88,7 +88,7 @@ func TestDividerValidate(t *testing.T) {
 }
 
 func TestDividerDeterministic(t *testing.T) {
-	props := `{"inset":{"kind":"text","text":"OR"},"width":{"desktop":"60%"}}`
+	props := `{"inset":{"kind":"text","text":"OR"},"advanced":{"width":{"desktop":"60%"}}}`
 	c1, err := compile(t, dividerDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)

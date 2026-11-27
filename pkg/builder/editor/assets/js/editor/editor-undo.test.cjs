@@ -3,6 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+let geometryJournal, geometryEpoch;
+test.before(async () => {
+    geometryJournal = await import('./geometry-journal.js');
+    geometryEpoch = await import('./geometry-epoch.js');
+});
+
 // 撤销/重做链路的行为测试：真实加载 state.js（快照/undo/redo 的唯一实现），
 // 验栈语义与失效约定；入栈时序按真实调用点约定——snapshot() 在变更**之前**调用
 // （tree.js/canvas.js/inspector.js 全部 18 处同此），栈内存的是「变更前」状态。
@@ -18,8 +24,16 @@ function loadState() {
     const document = { getElementById() { return null; }, querySelector() { return null; } };
     const ctx = vm.createContext({
         document, console, JSON, setTimeout, clearTimeout,
+        observeGeometrySnapshot: geometryJournal.observeGeometrySnapshot,
+        rebaseGeometryJournal: geometryJournal.rebaseGeometryJournal,
+        invalidateGeometry: geometryEpoch.invalidateGeometry,
         localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }
     });
+    // 画布未挂载，仍执行真实取消逻辑和 epoch 失效，而非跳过几何依赖。
+    const canvas = fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8')
+        .replace(/^import[\s\S]*?;\n/gm, '')
+        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
+    vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
     vm.runInContext(source, ctx, { filename: 'methods/state.js' });
     return ctx.stateMethods;
 }

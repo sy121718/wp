@@ -72,8 +72,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
-	classes := core.AdvancedClasses(node, &p, ctx)
-	CompileCSS(node.ID, &p, ctx.CSS)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
 	if err := view.ResolveActions(node, ctx); err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)

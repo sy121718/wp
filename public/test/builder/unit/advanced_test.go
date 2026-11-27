@@ -32,7 +32,7 @@ func TestAdvancedSpacingCompile(t *testing.T) {
 }
 
 func TestAdvancedWidthAlignShadowOpacity(t *testing.T) {
-	advanced := `{"widthMode":"fixed","widthValue":"320px","alignSelf":"center","shadow":"lg","opacity":60,"zIndex":10}`
+	advanced := `{"width":{"desktop":"320px"},"alignSelf":"center","shadow":"lg","opacity":60,"zIndex":10}`
 	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", advanced))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -51,7 +51,7 @@ func TestAdvancedWidthAlignShadowOpacity(t *testing.T) {
 }
 
 func TestAdvancedFullWidth(t *testing.T) {
-	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", `{"widthMode":"full"}`))
+	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", `{"width":{"desktop":"100%"}}`))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -137,8 +137,8 @@ func TestAdvancedValidateErrors(t *testing.T) {
 		{"外边距超下限", `{"margin":{"desktop":{"top":"-500px"}}}`, "负值超出下限"},
 		{"间距注入", `{"margin":{"desktop":{"top":"1px}body{x:1}"}}}`, "无效的"},
 
-		{"非法宽度模式", `{"widthMode":"diagonal"}`, "不在选项内"},
-		{"fixed缺宽度", `{"widthMode":"fixed"}`, "必须提供有效宽度值"},
+		{"非法宽度模式", `{"width":{"desktop":"diagonal"}}`, "宽度"},
+		{"fixed缺宽度", `{"width":{"desktop":"none"}}`, "宽度"},
 		{"非法对齐", `{"alignSelf":"middle"}`, "不在选项内"},
 		{"边框不完整", `{"border":{"width":"1px"}}`, "边框需同时提供"},
 		{"非法阴影", `{"shadow":"xxl"}`, "不在选项内"},

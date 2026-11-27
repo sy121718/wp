@@ -13,23 +13,25 @@ func TestVideoCSSRatio(t *testing.T) {
 		ratio string
 		pad   string
 	}{
-		{"缺省 16:9", "", "56.25%"},
-		{"4:3", "4:3", "75%"},
-		{"1:1", "1:1", "100%"},
+		{"缺省 16:9", "", "16 / 9"},
+		{"4:3", "4:3", "4 / 3"},
+		{"1:1", "1:1", "1 / 1"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var b core.CSSBuckets
-			compileCSS("t", &Props{Ratio: c.ratio}, &b)
+			p := &Props{Advanced: core.AdvancedProps{AspectRatio: core.ResponsiveString{Desktop: c.pad}}}
+			compileCSS("t", p, &b)
+			core.CompileAdvanced("t", &p.Advanced, &b)
 			out := b.String()
-			if !strings.Contains(out, "padding-top: "+c.pad) {
-				t.Errorf("产物缺少 padding-top: %s\n%s", c.pad, out)
+			if !strings.Contains(out, "aspect-ratio: "+c.pad) {
+				t.Errorf("产物缺少 aspect-ratio: %s\n%s", c.pad, out)
 			}
 		})
 	}
 
 	var b core.CSSBuckets
-	compileCSS("t", &Props{Ratio: "auto"}, &b)
+	compileCSS("t", &Props{}, &b)
 	if strings.Contains(b.String(), "padding-top") {
 		t.Errorf("auto 不该产出 padding-top:\n%s", b.String())
 	}
@@ -53,7 +55,7 @@ func TestVideoCSSAlignAndOptional(t *testing.T) {
 	}
 
 	var l core.CSSBuckets
-	compileCSS("t", &Props{Align: "left", FullWidth: true, Radius: "12px"}, &l)
+	compileCSS("t", &Props{Align: "left", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "100%"}}, Radius: "12px"}, &l)
 	out2 := l.String()
 	for _, want := range []string{"margin-left: 0", "margin-right: auto", "border-radius: 12px"} {
 		if !strings.Contains(out2, want) {

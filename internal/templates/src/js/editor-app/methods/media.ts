@@ -25,6 +25,9 @@ interface MediaTreeRenderOptions {
 /** 选中媒体后的回调：完整地址、id 字符串与原始附件对象。 */
 type MediaPickHandler = (url: string, id: string, item: MediaAsset) => void;
 
+/** 多选确认后的回调：按选择顺序回传地址与被选附件对象。 */
+type MediaMultiPickHandler = (urls: string[], items: MediaAsset[]) => void;
+
 declare global {
     interface Window {
         /** 媒体库公共渲染，可能尚未加载。 */
@@ -44,11 +47,18 @@ interface MediaEditor extends EditorInstance {
     loadMediaTree(): void;
     renderMediaTree(): void;
     closeMediaPicker(): void;
-    openMediaPicker(onPick: MediaPickHandler): void;
+    openMediaPicker(onPick: MediaPickHandler | null): void;
+    openMediaPickerMulti(onPick: MediaMultiPickHandler): void;
+    toggleMediaPicked(cell: HTMLElement, item: MediaAsset, imageURL: string): void;
+    syncMediaPickBar(): void;
+    confirmMediaPick(): void;
     resolveAssetUrl(assetIdOrUrl: string): string;
     uploadMedia(file: File): void;
 
     _mediaPickTarget: MediaPickHandler | null;
+    _mediaMultiPickTarget: MediaMultiPickHandler | null;
+    _mediaMulti: boolean;
+    _mediaPicked: Map<string, MediaAsset>;
     _mediaCache: MediaAsset[] | null;
     _mediaCategory: number;
     _mediaSearch: string;
@@ -101,6 +111,9 @@ export const mediaMethods = {
 
     // ---------------- 媒体库选择器 ----------------
     _mediaPickTarget: null,
+    _mediaMultiPickTarget: null,
+    _mediaMulti: false,
+    _mediaPicked: new Map(),
     _mediaCache: null,
     _mediaCategory: 0,   // 媒体弹窗当前分类筛选（0=全部）
     _mediaSearch: '',    // 媒体弹窗名称搜索
@@ -115,13 +128,87 @@ export const mediaMethods = {
         }
         return '';
     },
-    openMediaPicker(onPick: MediaPickHandler) {
+    openMediaPicker(onPick: MediaPickHandler | null) {
+        // 单选入口先把上一次多选的状态收干净：底部选择条是动态插入的，
+        // 若不清，下一次单选的弹窗底部会挂着上一次的「加入选择」。
+        this._mediaMulti = false;
+        this._mediaMultiPickTarget = null;
+        this._mediaPicked = new Map();
         this._mediaPickTarget = onPick;
         var modal = document.getElementById('wb-media-modal');
         if (!modal) return;
         modal.hidden = false;
         this.loadMediaTree();
         this.loadMediaList();
+        this.syncMediaPickBar();
+    },
+    // openMediaPickerMulti 多选：同一个弹窗，点格子是切换选中而不是回填关闭。
+    openMediaPickerMulti(onPick: MediaMultiPickHandler) {
+        this.openMediaPicker(null);
+        this._mediaMulti = true;
+        this._mediaMultiPickTarget = onPick;
+        this._mediaPicked = new Map();
+        this.syncMediaPickBar();
+    },
+    // 多选模式下点格子：切换该张的选中态，不关窗。
+    toggleMediaPicked(cell: HTMLElement, item: MediaAsset, imageURL: string) {
+        var key = String(item.id);
+        item.url = imageURL;
+        if (this._mediaPicked.has(key)) {
+            this._mediaPicked.delete(key);
+            cell.classList.remove('is-picked');
+        } else {
+            this._mediaPicked.set(key, item);
+            cell.classList.add('is-picked');
+        }
+        this.syncMediaPickBar();
+    },
+    // 底部选择条：只在多选模式下存在，动态插进面板末尾（不改 layout.html，避免与并行改动冲突）。
+    syncMediaPickBar() {
+        var panel = document.querySelector('#wb-media-modal .wb-media-panel');
+        if (!panel) return;
+        var bar = panel.querySelector('.wb-media-pickbar') as HTMLElement | null;
+        if (!this._mediaMulti) {
+            if (bar) bar.remove();
+            return;
+        }
+        var self = this;
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.className = 'wb-media-pickbar';
+            var count = document.createElement('span');
+            count.className = 'wb-media-pickcount';
+            var spacer = document.createElement('span');
+            spacer.className = 'wb-flex-spacer';
+            var cancel = document.createElement('button');
+            cancel.type = 'button'; cancel.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+            cancel.textContent = '取消';
+            cancel.addEventListener('click', function () { self.closeMediaPicker(); });
+            var ok = document.createElement('button');
+            ok.type = 'button'; ok.className = 'wb-btn wb-btn-primary wb-btn-sm';
+            ok.textContent = '加入选择';
+            ok.addEventListener('click', function () { self.confirmMediaPick(); });
+            bar.append(count, spacer, cancel, ok);
+            panel.appendChild(bar);
+        }
+        var label = bar.querySelector('.wb-media-pickcount');
+        if (label) {
+            label.textContent = this._mediaPicked.size
+                ? '已选 ' + this._mediaPicked.size + ' 张'
+                : '点选要加入的图片';
+        }
+        var confirm = bar.querySelector('.wb-btn-primary') as HTMLButtonElement | null;
+        if (confirm) confirm.disabled = this._mediaPicked.size === 0;
+    },
+    // 加入选择：先取快照再关窗（关窗会清空选中集），空选不回调。
+    confirmMediaPick() {
+        var pick = this._mediaMultiPickTarget;
+        var picked = Array.from(this._mediaPicked.values());
+        this.closeMediaPicker();
+        if (!pick || !picked.length) return;
+        var urls: string[] = [];
+        picked.forEach(function (it) { if (it.url) urls.push(it.url); });
+        pick(urls, picked);
     },
     // 媒体弹窗：加载分类树（左栏，复用 MediaLib 渲染；可搜索过滤）。
     loadMediaTree() {
@@ -178,6 +265,10 @@ export const mediaMethods = {
         var modal = document.getElementById('wb-media-modal');
         if (modal) modal.hidden = true;
         this._mediaPickTarget = null;
+        this._mediaMulti = false;
+        this._mediaMultiPickTarget = null;
+        this._mediaPicked = new Map();
+        this.syncMediaPickBar();   // _mediaMulti 已复位，这一步会把动态选择条摘掉
     },
     loadMediaList() {
         var gridNode = document.getElementById('wb-media-grid');
@@ -220,7 +311,10 @@ export const mediaMethods = {
                         cell.appendChild(badge);
                     }
                     var cap = document.createElement('span'); cap.textContent = item.file_name || ''; cell.appendChild(cap);
+                    // 重新拉列表时要还原选中态：多选集合按 id 记，滚动/换分类回来仍是选中的。
+                    if (self._mediaMulti && self._mediaPicked.has(String(item.id))) cell.classList.add('is-picked');
                     cell.addEventListener('click', function () {
+                        if (self._mediaMulti) { self.toggleMediaPicked(cell, item, imageURL); return; }
                         if (self._mediaPickTarget) self._mediaPickTarget(imageURL, String(item.id), item);
                         self.closeMediaPicker();
                     });
@@ -242,6 +336,13 @@ export const mediaMethods = {
                 var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
                 if (!item || !imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }
                 item.url = imageURL;
+                // 多选模式：上传完直接算作已选，弹窗留着继续挑（一次传一批是常态）。
+                if (self._mediaMulti) {
+                    self._mediaPicked.set(String(item.id || ''), item);
+                    self.syncMediaPickBar();
+                    self.loadMediaList();
+                    return;
+                }
                 // 对齐 WP：上传完成即回填当前字段并关闭弹窗（不再要求用户再点一次）。
                 if (self._mediaPickTarget) {
                     var pick = self._mediaPickTarget;
@@ -256,8 +357,10 @@ export const mediaMethods = {
     },
 
 } satisfies Pick<MediaEditor,
-    | 'initMediaPicker' | 'resolveAssetUrl' | 'openMediaPicker' | 'loadMediaTree' | 'renderMediaTree'
-    | 'closeMediaPicker' | 'loadMediaList' | 'uploadMedia'
-    | '_mediaPickTarget' | '_mediaCache' | '_mediaCategory' | '_mediaSearch' | '_mediaTree'
+    | 'initMediaPicker' | 'resolveAssetUrl' | 'openMediaPicker' | 'openMediaPickerMulti'
+    | 'toggleMediaPicked' | 'syncMediaPickBar' | 'confirmMediaPick'
+    | 'loadMediaTree' | 'renderMediaTree' | 'closeMediaPicker' | 'loadMediaList' | 'uploadMedia'
+    | '_mediaPickTarget' | '_mediaMultiPickTarget' | '_mediaMulti' | '_mediaPicked'
+    | '_mediaCache' | '_mediaCategory' | '_mediaSearch' | '_mediaTree'
     | '_mediaCollapsed' | '_mediaReq'
 > & ThisType<MediaEditor>;

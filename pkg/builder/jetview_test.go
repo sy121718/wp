@@ -12,71 +12,7 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-const jetDocJSON = `{
-  "settings": {
-    "layout": {"mode": "full"},
-    "base": {},
-    "seo": {"title": "Jet 等价测试", "description": "测试页面"}
-  },
-  "root": [
-    {
-      "id": "hero",
-      "type": "core.container",
-      "props": {
-        "tag": "section",
-        "layout": {"engine": "flex", "flex": {"direction": "column", "justify": "center", "align": "stretch", "gap": "24px"}},
-        "box": {"padding": {"desktop": "40px", "tablet": "24px", "mobile": "16px"}},
-        "visual": {"bgColor": "#f7f7f8", "radius": "16px", "shadow": "md"},
-        "interaction": {"entrance": "fade-in"},
-        "styleEx": {"shapeDivider": "wave"}
-      },
-      "children": [
-        {
-          "id": "cta",
-          "type": "core.button",
-          "props": {
-            "text": "立即购买 <span> & 优惠",
-            "action": "external",
-            "value": "https://example.com/buy?x=1&y=2",
-            "target": "blank",
-            "rel": "nofollow",
-            "size": "lg",
-            "shape": "pill",
-            "variant": "solid",
-            "normal": {"background": "#111111", "color": "#ffffff"},
-            "hover": {"background": "#333333"},
-            "icon": {"source": "builtin", "name": "arrow-right", "position": "suffix", "spacing": "8px"},
-            "advanced": {"customClasses": ["my-cta"], "customId": "cta-btn"}
-          }
-        },
-        {
-          "id": "inner",
-          "type": "core.container",
-          "props": {
-            "tag": "div",
-            "layout": {"engine": "grid", "grid": {"columns": {"desktop": 2, "tablet": 1}, "columnGap": "16px", "rowGap": "16px"}},
-            "box": {"padding": {"desktop": "20px"}},
-            "visual": {"borderWidth": "1px", "borderStyle": "solid", "borderColor": "#e0e0e0"},
-            "styleEx": {"shapeDivider": "slope", "shapeDividerPosition": "top"}
-          },
-          "children": [
-            {
-              "id": "ghost",
-              "type": "core.button",
-              "props": {
-                "text": "了解更多",
-                "action": "internal",
-                "value": "/about-us",
-                "variant": "ghost",
-                "icon": {"source": "builtin", "name": "arrow-left", "position": "prefix", "hoverShift": "4px"}
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}`
+const jetDocJSON = `{"settings":{"layout":{"mode":"full"},"base":{},"seo":{"title":"Jet 等价测试","description":"测试页面"}},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column","justify":"center","align":"stretch","gap":"24px"}},"visual":{"bgColor":"#f7f7f8","radius":"16px","shadow":"md"},"interaction":{"entrance":"fade-in"},"styleEx":{"shapeDivider":"wave"},"advanced":{"padding":{"desktop":{"top":"40px","right":"40px","bottom":"40px","left":"40px"},"tablet":{"top":"24px","right":"24px","bottom":"24px","left":"24px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}}}},"children":[{"id":"cta","type":"core.button","props":{"text":"立即购买 <span> & 优惠","action":"external","value":"https://example.com/buy?x=1&y=2","target":"blank","rel":"nofollow","size":"lg","shape":"pill","variant":"solid","normal":{"background":"#111111","color":"#ffffff"},"hover":{"background":"#333333"},"icon":{"source":"builtin","name":"arrow-right","position":"suffix","spacing":"8px"},"advanced":{"customClasses":["my-cta"],"customId":"cta-btn"}}},{"id":"inner","type":"core.container","props":{"tag":"div","layout":{"engine":"grid","grid":{"columns":{"desktop":2,"tablet":1},"columnGap":"16px","rowGap":"16px"}},"visual":{"borderWidth":"1px","borderStyle":"solid","borderColor":"#e0e0e0"},"styleEx":{"shapeDivider":"slope","shapeDividerPosition":"top"},"advanced":{"padding":{"desktop":{"top":"20px","right":"20px","bottom":"20px","left":"20px"}}}},"children":[{"id":"ghost","type":"core.button","props":{"text":"了解更多","action":"internal","value":"/about-us","variant":"ghost","icon":{"source":"builtin","name":"arrow-left","position":"prefix","hoverShift":"4px"}}}]}]}]}`
 
 func rootDoc(rootJSON string) string {
 	return `{"settings": {"layout": {"mode": "full"}, "seo": {"title": "等价测试"}}, "root": ` + rootJSON + `}`

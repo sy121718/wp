@@ -41,6 +41,8 @@ func TestInspectorPanelRendersFields(t *testing.T) {
 		`data-wb-path="tag"`,
 		`<option value="h2" selected>`,
 		`data-wb-path="advanced.opacity"`,
+		`data-wb-slot="advanced.width"`,
+		`data-wb-slot="advanced.height"`,
 		`value="80"`,
 		"wb-inspector-group",
 
@@ -53,6 +55,63 @@ func TestInspectorPanelRendersFields(t *testing.T) {
 	}
 }
 
+// 条件显示与自定义宽高比都是共享控件机制，这里从真实渲染的面板确认契约：
+// 包裹层常驻 DOM（前端就地翻转 hidden），ratio 由一个值载体 + 两个数字框组成。
+func imagePanel(t *testing.T, props string) string {
+	t.Helper()
+	router := newInspectorRouter(t)
+	doc := `{"settings":{},"root":[{"id":"i1","type":"core.image","props":` + props + `}]}`
+	form := url.Values{"nodeId": {"i1"}, "document": {doc}}
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	router.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("状态码 %d", recorder.Code)
+	}
+	return recorder.Body.String()
+}
+
+func TestInspectorPanelConditionalLinkFields(t *testing.T) {
+	// 默认点击动作 = 无：链接三件套渲染但隐藏。
+	body := imagePanel(t, `{"src":"https://example.test/a.png"}`)
+	for _, want := range []string{
+		`data-wb-showif="clickAction:link" hidden`,
+		`data-wb-path="link"`,
+		`data-wb-path="linkTarget"`,
+		`data-wb-path="linkRel"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("面板缺少 %q\n%s", want, body)
+		}
+	}
+	// 打开链接：同一批字段可见（hidden 不出现）。
+	body = imagePanel(t, `{"src":"https://example.test/a.png","clickAction":"link"}`)
+	if strings.Contains(body, `data-wb-showif="clickAction:link" hidden`) {
+		t.Errorf("clickAction=link 时链接字段不该隐藏\n%s", body)
+	}
+	// 比例只由公共三端几何字段承载，客户端增强槽读取有效值。
+	body = imagePanel(t, `{"src":"https://example.test/a.png","advanced":{"aspectRatio":{"desktop":"10 / 10","mobile":"4 / 3"}}}`)
+	for _, want := range []string{`data-wb-slot="advanced.aspectRatio"`, `data-wb-enhance="rtext"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("公共比例控件缺少 %q", want)
+		}
+	}
+	if strings.Contains(body, `data-wb-ratio-part=`) {
+		t.Error("残留图片专属比例控件")
+	}
+
+}
+
+// 图片组件的「内容」分组只能有一份：客户端 imageSourceField 走 sectionFor，
+// 它曾因 querySelector 不比对自身而在分组内又建一个同名分组，图片地址落进折叠空壳。
+// 服务端片段是所有客户端分组的宿主，这里守住「只有一个 content 分组」的前提。
+func TestImagePanelSingleContentSection(t *testing.T) {
+	body := imagePanel(t, `{"src":"https://example.test/a.png"}`)
+	if got := strings.Count(body, `data-wb-section="content"`); got != 1 {
+		t.Fatalf("内容分组出现 %d 次，期望 1\n%s", got, body)
+	}
+}
 func TestInspectorPanelEmptyState(t *testing.T) {
 	router := newInspectorRouter(t)
 	form := url.Values{"nodeId": {"missing"}, "document": {`{"settings":{},"root":[]}`}}
@@ -135,7 +194,7 @@ func TestInspectorPanelRichTextSlot(t *testing.T) {
 
 func TestInspectorPanelBoxSpacingSlot(t *testing.T) {
 	router := newInspectorRouter(t)
-	doc := `{"settings":{},"root":[{"id":"c1","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{}},"box":{"padding":{"desktop":"10px 20px"},"margin":{"desktop":"auto"}}}}]}`
+	doc := `{"settings":{},"root":[{"id":"c1","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{}},"advanced":{"padding":{"desktop":{"top":"10px","right":"20px","bottom":"10px","left":"20px"}},"margin":{"desktop":{"top":"auto","right":"auto","bottom":"auto","left":"auto"}}}}}]}`
 
 	form := url.Values{"nodeId": {"c1"}, "document": {doc}, "tab": {"style"}}
 	recorder := httptest.NewRecorder()
@@ -147,9 +206,9 @@ func TestInspectorPanelBoxSpacingSlot(t *testing.T) {
 	}
 	body := recorder.Body.String()
 	for _, want := range []string{
-		`data-wb-slot="box.padding"`,
-		`data-wb-enhance="boxspacing"`,
-		`data-wb-slot="box.margin"`,
+		`data-wb-slot="advanced.padding"`,
+		`data-wb-enhance="spacing"`,
+		`data-wb-slot="advanced.margin"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("面板缺少 %q\n%s", want, body)

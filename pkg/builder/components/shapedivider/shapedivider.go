@@ -38,8 +38,6 @@ type Props struct {
 	FlipX bool `json:"flipX,omitempty" ct:"bool,sec=transform,label=水平翻转"`
 	FlipY bool `json:"flipY,omitempty" ct:"bool,sec=transform,label=垂直翻转"`
 
-	Height Height `json:"height,omitempty"`
-
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=前景颜色"`
 
 	ColorBack string `json:"colorBack,omitempty" ct:"color,maxlen=200,sec=style,label=背景层颜色"`
@@ -55,7 +53,8 @@ var Widget = core.Atom[Props]{
 		Hint:            "区块过渡装饰（波浪/弧线/斜坡）",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"shape": "wave",
+			"shape":    "wave",
+			"advanced": map[string]any{"height": map[string]any{"desktop": "120px", "tablet": "90px", "mobile": "64px"}},
 		},
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
@@ -109,14 +108,6 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	default:
 		return fmt.Errorf("无效的动画取值: %q", p.Animate)
 	}
-	for _, f := range []struct {
-		name string
-		v    string
-	}{{"桌面端高度", p.Height.Desktop}, {"平板端高度", p.Height.Tablet}, {"手机端高度", p.Height.Mobile}} {
-		if f.v != "" && !core.IsSafeCSSValue(f.v) {
-			return fmt.Errorf("无效的%s: %q", f.name, f.v)
-		}
-	}
 	if err := checkFill("前景颜色", p.Color); err != nil {
 		return err
 	}
@@ -142,23 +133,9 @@ var shapedividerCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	hd, ht, hm := p.Height.Desktop, p.Height.Tablet, p.Height.Mobile
-	if hd == "" {
-		hd = "120px"
-	}
-	if ht == "" {
-		ht = "90px"
-	}
-	if hm == "" {
-		hm = "64px"
-	}
-
 	vars := map[string]string{
-		"flip":      strings.Join(flipDecls(p), "; "),
-		"h_desktop": hd,
-		"h_tablet":  ht,
-		"h_mobile":  hm,
-		"drift":     core.BoolVar(p.Animate == AnimDrift),
+		"flip":  strings.Join(flipDecls(p), "; "),
+		"drift": core.BoolVar(p.Animate == AnimDrift),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, shapedividerCSS, vars); err != nil {
 

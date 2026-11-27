@@ -20,10 +20,19 @@ func DeclareViewFeatures(view any, ctx *RenderContext) {
 	ctx.UseClass(classes...)
 }
 
-// AdvancedClasses 返回节点的类名列表，并把高级属性编进 CSS。
+// AdvancedClasses 返回节点的类名列表，并按「组件基底 → 作者设置」的顺序编译样式。
 // 只有节点自身的标识类（sky-c-<id>）—— 自定义类名已随「CSS 类」字段一并删除。
-func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext) []string {
+//
+// 顺序即层叠：两者都用同一个单类名选择器，同特异度下后写者胜。组件基底常带
+// `margin: 0; padding: 0` 这类重置，如果排在作者设置之后，作者在「布局」页签
+// 调的外距 / 内距会被静默吃掉（页面看起来完全没反应）。所以组件样式必须先落地，
+// 再由 CompileAdvanced 覆盖，作者自定义 CSS 在 CompileAdvanced 内部最后。
+// 组件不再自己调 CompileCSS，把函数传进来即可。
+func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS func(id string, p *P, b *CSSBuckets)) []string {
 	classes := []string{NodeClass(node.ID)}
+	if compileCSS != nil {
+		compileCSS(node.ID, p, ctx.CSS)
+	}
 	if adv := AdvancedOf(p); adv != nil {
 		ctx.ApplyScrollReveal(&adv.Interaction)
 		CompileAdvanced(node.ID, adv, ctx.CSS)
@@ -49,8 +58,7 @@ func ContentAtomViewOf[P any, V any](
 	if err != nil {
 		return nil, err
 	}
-	classes := AdvancedClasses(node, &p, ctx)
-	compileCSS(node.ID, &p, ctx.CSS)
+	classes := AdvancedClasses(node, &p, ctx, compileCSS)
 	view, err := buildView(&p, ctx.Content)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
@@ -80,8 +88,7 @@ func AtomViewOf[P any, V any](
 	if err != nil {
 		return nil, err
 	}
-	classes := AdvancedClasses(node, &p, ctx)
-	compileCSS(node.ID, &p, ctx.CSS)
+	classes := AdvancedClasses(node, &p, ctx, compileCSS)
 	view := buildView(&p)
 
 	if aware, ok := any(&view).(ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {

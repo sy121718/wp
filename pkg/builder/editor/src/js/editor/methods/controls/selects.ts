@@ -2,6 +2,7 @@
 // 本模块只把字段路径转成通用状态键，并将初始化错误交给面板显示。
 import { wbFieldHints } from '../../core.js';
 import type { ControlContext } from './base.js';
+import { refreshConditionalFields } from './condition.js';
 
 export function upgradeNativeSelects(ctx: ControlContext): void {
     var panel = ctx.panel;
@@ -26,6 +27,8 @@ export function refreshFieldHints(ctx: ControlContext): void {
     Array.prototype.forEach.call(panel.querySelectorAll('.wb-field-hint'), function (el) {
         if (el.parentNode) el.parentNode.removeChild(el);
     });
+    // 条件显示与提示同批刷新：提交后字段的显隐可能已随值翻转（如「点击动作」切到「打开链接」）。
+    refreshConditionalFields(ctx);
     renderFieldHints(ctx);
 }
 

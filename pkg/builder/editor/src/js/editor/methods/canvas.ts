@@ -1,3 +1,4 @@
+import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/canvas.js — 画布直改 / 画布联动 / 剪贴板（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, MAX_NEST_DEPTH, buildInsertNode } from '../core.js';
@@ -6,6 +7,7 @@ import { starterPresets } from '../starter-presets.js';
 import { paletteUnavailableReason } from '../catalog.js';
 
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from '../experience.js';
+import { applyCanvasField as applyFieldWrite } from '../canvas-field.js';
 
 import type { PaletteItem } from '../catalog.js';
 import type { LibraryCategory } from '../experience.js';
@@ -65,6 +67,7 @@ interface CanvasHost {
  */
 interface CanvasOverrides {
     textFieldOf(type: string): string | null;
+    applyCanvasField(id: string, field: string, value: string): boolean;
     handleCanvasCtx(id: string, op: string, value: string): void;
     presetList(): EditorPreset[];
     presetIdentity(preset: EditorPreset): string;
@@ -87,6 +90,7 @@ interface CanvasOverrides {
     patchCanvas(nodeId: string): void;
     bindCanvasDrop(): void;
     highlightInCanvas(id: string): void;
+    replayCanvasMotion(): void;
     newId(base: string): string;
     prepareInsertedNodes(nodes: ComponentNode[]): void;
     deepCopyStripMeta(node: ComponentNode): ComponentNode;
@@ -131,6 +135,21 @@ export const canvasMethods = {
                     'core.infobox': 'title', 'core.counter': 'suffix', 'core.progress': 'label'
                 };
                 return map[type] || null;
+            },
+            // applyCanvasField 画布就地编辑的字段回写（caption / header:i / cell:r:c）。
+            // 返回是否真的改了文档：清空表头、越界下标都按「没有改动」处理 —— 表头空值
+            // 会被组件校验拒绝，画布不能先放行再让整页编译失败。
+            applyCanvasField(id: string, field: string, value: string): boolean {
+                var node = this.findNode(id);
+                var result = applyFieldWrite(node, field, value);
+                if (!result.ok) return false;
+                this.snapshot();
+                this.saveState = 'dirty';
+                this.backupDoc();
+                this.invalidateInspector();
+                this.showEditPanel();
+                this.renderTree(); this.refreshCanvas(); this.renderUI();
+                return true;
             },
             // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
             handleCanvasCtx(id: string, op: string, value: string): void {
@@ -601,9 +620,13 @@ export const canvasMethods = {
             },
             // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
             submitCanvas(): void {
+ cancelGeometry(this);
                 // 运行期不校验元素种类（同原实现），只是宿主端口要求 iframe 类型。
                 var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!frame) return;
+                frame.dataset.canvasLoading = "true";
+                delete frame.dataset.geometryDocument;
+                this._geometryPendingPatch=undefined;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
                 // 预览端点、字段与目标属于宿主；工具只交当前文档、版本与模拟状态。
@@ -624,7 +647,9 @@ export const canvasMethods = {
                 var frameWindow = frame.contentWindow!;
                 // 连续改动会产生并发请求：只接受最后一次的响应，避免旧 HTML 覆盖新状态。
                 var seq = (this._patchSeq = (this._patchSeq || 0) + 1);
+                self._geometryPendingPatch = seq;
                 this.fetchCanvasHTML().then(function (html) {
+                    if (self._geometryPendingPatch === seq) self._geometryPendingPatch = undefined;
                     if (self._patchSeq !== seq) return;
                     var doc = new DOMParser().parseFromString(html, 'text/html');
                     var fresh = doc.querySelector('.sky-c-' + nodeId);
@@ -641,6 +666,7 @@ export const canvasMethods = {
                         css: styleEl ? styleEl.textContent : null,
                     }, location.origin);
                 }).catch(function () {
+                    if (self._geometryPendingPatch === seq) self._geometryPendingPatch = undefined;
                     if (self._patchSeq === seq) self.refreshCanvas();
                 });
             },
@@ -649,6 +675,7 @@ export const canvasMethods = {
                 var doc = (frame && frame.contentDocument) as CanvasFrameDocument | null;
                 if (!doc || doc.__wbDropBound) return;
                 doc.__wbDropBound = true;
+ installGeometry(this as unknown as EditorInstance, frame!);
                 var frameDoc = doc;
                 var self = this;
                 function clearDropMarks(scope?: ParentNode | null): void {
@@ -717,9 +744,18 @@ export const canvasMethods = {
                 var win = frame && frame.contentWindow;
                 if (!win || !win.document) return;
                 var el = win.document.querySelector('[data-sky-id="' + id + '"]');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // 选择只标记，不滚动作者画布；显式导航由调用入口决定。
                 // 通知 iframe 桥接层更新选中描边与「+ 插入组件」浮标位置。
                 win.postMessage({ type: 'wb-mark-selected', id: id }, window.location.origin);
+            },
+            // 让画布把选中元素的动效重播一遍。
+            // 入场动画绑了 animation-timeline: view() 之后进度只由滚动位置决定：元素在画布里
+            // 一进视口就落在末帧，作者切换「动效」页签时看到的永远是播完的静态结果。
+            replayCanvasMotion(): void {
+                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                var win = frame && frame.contentWindow;
+                if (!win) return;
+                win.postMessage({ type: 'wb-replay-anim' }, window.location.origin);
             },
 
             // ---------------- 剪贴板 ----------------
@@ -731,19 +767,37 @@ export const canvasMethods = {
             prepareInsertedNodes(nodes: ComponentNode[]): void {
                 var allocate = this.makeIdAllocator();
                 var anchors: Record<string, string> = {};
+                var used = new Set<string>();
+                const reserve = (list: ComponentNode[]) => list.forEach(node => {
+                    used.add(node.id);
+                    if (node.type === 'core.heading' && node.props?.anchorId) used.add(String(node.props.anchorId));
+                    reserve(node.children || []);
+                });
+                reserve(this.doc.root);
                 var instanceIds: Record<string, string> = {};
                 (function assign(list: ComponentNode[]) {
                     list.forEach(function (node: ComponentNode) {
                         var previousId = node.id;
-                        node.id = allocate(previousId || 'node');
+                        do { node.id = allocate(previousId || 'node'); } while (used.has(node.id));
                         if (previousId) instanceIds[previousId] = node.id;
-                        var advanced = (node.props && node.props.advanced) as { customId?: string } | undefined;
-                        if (advanced && advanced.customId) {
-                            var previous = advanced.customId;
-                            advanced.customId = node.id + '-anchor';
-                            anchors[previous] = advanced.customId;
-                        }
+                        used.add(node.id);
                         assign(node.children || []);
+                    });
+                })(nodes);
+                (function reanchor(list: ComponentNode[]) {
+                    list.forEach(function (node: ComponentNode) {
+                        if (node.type === 'core.heading' && node.props?.anchorId) {
+                            var previous = String(node.props.anchorId);
+                            var base = ('heading-' + node.id).slice(0, 64), anchor = base, suffix = 2;
+                            while (used.has(anchor)) {
+                                const end = '-' + suffix++;
+                                anchor = base.slice(0, 64 - end.length) + end;
+                            }
+                            node.props.anchorId = anchor;
+                            used.add(anchor);
+                            anchors[previous] = anchor;
+                        }
+                        reanchor(node.children || []);
                     });
                 })(nodes);
                 (function link(list: ComponentNode[]) {
@@ -823,7 +877,7 @@ export const canvasMethods = {
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'interaction'] : ['advanced', 'typography'];
                 if (styleClipboard.type === node.type) {
                     (componentSchemas[node.type] || []).forEach(function (control) {
-                        if (control.section && control.section !== 'content' && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
+                        if (control.section && control.section !== 'content' && control.key !== 'anchorId') paths.push(control.key);
                     });
                 } else {
                     paths = paths.filter(function (path) { return path === 'advanced' || path === 'typography'; });
@@ -837,12 +891,6 @@ export const canvasMethods = {
                     }, styleClipboard!.props);
                     if (value === undefined) return;
                     value = clone(value);
-                    if (path === 'advanced') {
-                        var advanced = value as Record<string, unknown>;
-                        delete advanced.customId;
-                        var ownAdvanced = props.advanced as { customId?: unknown } | undefined;
-                        if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;
-                    }
                     var target = props;
                     parts.slice(0, -1).forEach(function (key) { target = (target[key] = target[key] || {}) as Record<string, unknown>; });
                     target[parts[parts.length - 1]] = clone(value);

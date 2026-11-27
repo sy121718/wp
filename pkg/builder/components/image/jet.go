@@ -13,7 +13,16 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type View struct {
+	// Src 是桌面图，也是没有 source 命中时的兜底。
 	Src string
+
+	// 平板 / 手机各自的替代图；为空即不输出该 <source>，由 img 兜底。
+	// Srcset 是该端自己的尺寸变体（含裸 URL 兜底），不跨端合并。
+	HasPicture   bool
+	TabletSrc    string
+	TabletSrcset string
+	MobileSrc    string
+	MobileSrcset string
 
 	Alt string
 
@@ -28,6 +37,10 @@ type View struct {
 	Srcset string
 
 	Sizes string
+
+	// ImgSrcset 是挂在 img 上的变体：只在没有 <picture> 时才有值。
+	// 有 <picture> 时桌面变体进桌面 source，避免 img 与 source 的候选集重叠。
+	ImgSrcset string
 
 	FetchHigh bool
 	FetchLow  bool
@@ -51,7 +64,8 @@ type View struct {
 // BuildView 解析图片内容与显示选项，页面锚点及灯箱身份由 Jet 输出。
 func BuildView(p *Props, class string, content core.ContentResolver, defaults core.ImageDefaults, probe func(string) []core.AssetVariant, siteLink func(string) string) (View, error) {
 
-	src := upload.StorageURL(p.Src)
+	// 桌面图同时是回退：CMS 绑定覆盖桌面端，只设了窄屏图时由 Base 兜底。
+	desktop := p.Src.Desktop
 	if p.Binding != nil && p.Binding.Field != "" {
 		if content == nil {
 			return View{}, fmt.Errorf("%w，无法解析绑定 %q", core.ErrContentResolverRequired, p.Binding.Field)
@@ -61,19 +75,17 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 			return View{}, fmt.Errorf("解析绑定 %q 失败: %w", p.Binding.Field, err)
 		}
 		if v != "" {
-			src = v
+			desktop = v
 		} else if p.Binding.Fallback != "" {
-			src = p.Binding.Fallback
+			desktop = p.Binding.Fallback
 		}
+	}
+	src := safeSrc(desktop)
+	if src == "" {
+		src = safeSrc(p.Src.Base())
 	}
 	if src == "" {
 		return View{}, fmt.Errorf("图片地址为空")
-	}
-
-	src = upload.StorageURL(src)
-
-	if !core.IsSafeURL(src) {
-		src = ""
 	}
 
 	attrs := core.ResolveImageLoading(p.Loading, defaults)
@@ -91,20 +103,32 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 		Caption:   p.Caption,
 	}
 
-	if probe != nil {
-		if refs := probe(src); len(refs) > 0 {
-			parts := make([]string, 0, len(refs))
-			for _, ref := range refs {
-				if ref.URL == "" || ref.Width <= 0 {
-					continue
-				}
-				parts = append(parts, fmt.Sprintf("%s %dw", ref.URL, ref.Width))
-			}
-			if len(parts) > 0 {
-				v.Srcset = strings.Join(parts, ", ")
-				v.Sizes = "(max-width: 640px) 100vw, 50vw"
+	if srcset, sizes := srcsetOf(probe, src); srcset != "" {
+		v.Srcset = srcset
+		v.Sizes = sizes
+	}
+
+	// 三端图：只登记已设置的那几端。每端的尺寸变体各自探测，
+	// 桌面变体进 img（无 source 命中时生效），窄屏变体进各自的 source。
+	tablet, mobile := safeSrc(p.Src.Tablet), safeSrc(p.Src.Mobile)
+	if tablet != "" || mobile != "" {
+		v.HasPicture = true
+		v.TabletSrc, v.TabletSrcset = tablet, tablet
+		v.MobileSrc, v.MobileSrcset = mobile, mobile
+		if srcset, sizes := srcsetOf(probe, tablet); srcset != "" {
+			v.TabletSrcset = srcset
+			if v.Sizes == "" {
+				v.Sizes = sizes
 			}
 		}
+		if srcset, sizes := srcsetOf(probe, mobile); srcset != "" {
+			v.MobileSrcset = srcset
+			if v.Sizes == "" {
+				v.Sizes = sizes
+			}
+		}
+	} else {
+		v.ImgSrcset = v.Srcset
 	}
 
 	switch {
@@ -124,6 +148,41 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 		}
 	}
 	return v, nil
+}
+
+// imageSizes 是变体 srcset 的 sizes 启发式：与图片组件既有输出保持一致。
+const imageSizes = "(max-width: 640px) 100vw, 50vw"
+
+// safeSrc 归一媒体地址并拒绝危险协议：手填值不能进 src。
+func safeSrc(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	u := upload.StorageURL(raw)
+	if !core.IsSafeURL(u) {
+		return ""
+	}
+	return u
+}
+
+// srcsetOf 探测单个 URL 的尺寸变体；没有变体时返回空，调用方用裸 URL 兜底。
+func srcsetOf(probe func(string) []core.AssetVariant, u string) (string, string) {
+	if probe == nil || u == "" {
+		return "", ""
+	}
+	refs := probe(u)
+	parts := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		if ref.URL == "" || ref.Width <= 0 {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s %dw", ref.URL, ref.Width))
+	}
+	if len(parts) == 0 {
+		return "", ""
+	}
+	return strings.Join(parts, ", "), imageSizes
 }
 
 func resolveImageAlt(p *Props, content core.ContentResolver) string {
@@ -152,13 +211,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	if adv := core.AdvancedOf(&p); adv != nil {
-		core.CompileAdvanced(node.ID, adv, ctx.CSS)
-	}
-	classes := []string{core.NodeClass(node.ID)}
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	classStr := strings.Join(classes, " ")
-
-	CompileCSS(node.ID, &p, ctx.CSS)
 
 	view, err := BuildView(&p, classStr, ctx.Content, ctx.ImageDefaults, ctx.AssetProbe, ctx.ResolveSiteLink)
 	if err != nil {

@@ -1,12 +1,13 @@
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
 
-import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras } from '../../core.js';
+import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode } from '../../core.js';
 import type { EditorHost } from '../../core.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.js';
 import type { ControlSchema } from '../../contracts.generated.js';
 import type { Device } from '../../instance.js';
 import { colorControl } from './color.js';
+import { datetimeControl } from './datetime.js';
 import { cornersControl } from './corners.js';
 import { responsiveGradientField } from './gradient.js';
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from './spacing.js';
@@ -17,9 +18,16 @@ import {
 } from './responsive.js';
 import { DEFAULT_GRADIENT } from './gradient.js';
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from './media.js';
-import { richTextField, typographyPanel } from './text.js';
+import { imagecarouselPanel } from './imagecarousel.js';
+import { infoboxcarouselPanel } from './infoboxcarousel.js';
+import { workflowPanel } from './workflow.js';
+import { articlePickerControl } from './articlepicker.js';
+import { richTextField, typographyPanel, iconPopupPicker } from './text.js';
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from './repeater.js';
 import { tablePanel, formPanel } from './structured.js';
+import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from '../../slide-list.js';
+import type { SlideRow } from '../../slide-list.js';
+import type { ComponentNode } from '../../contracts.js';
 
 /** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
 interface CollectionSchema {
@@ -32,15 +40,10 @@ interface CollectionSchema {
 export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     // hidden 控件不渲染（如 image 的外部地址字段，由媒体控件内嵌输入承担）。
     if (ctl.hidden) return;
-    // 条件字段：固定宽度仅在「宽度模式 = 固定宽度」时出现。
-    if (ctl.key === 'advanced.widthValue' && (get(ctx, 'props.advanced.widthMode') || 'auto') !== 'fixed') return;
     // 背景自定义定位 / 自定义尺寸仅在选了 custom 时出现。
     if (ctl.key === 'visual.bgPositionXY' && get(ctx, 'props.visual.bgPosition') !== 'custom') return;
     if (ctl.key === 'visual.bgSizeValue' && get(ctx, 'props.visual.bgSize') !== 'custom') return;
-    // 容器定位偏移仅在非 static 时出现；抽屉项仅在 drawer 时出现。
-    var posType = get(ctx, 'props.position.type') || 'static';
-    if (/^position\.(top|right|bottom|left)$/.test(ctl.key) && posType === 'static') return;
-    if (/^position\.(drawerSide|drawerOverlay|drawerTriggerId)$/.test(ctl.key) && posType !== 'drawer') return;
+    if (ctl.key.startsWith('drawer.') && ctl.key !== 'drawer.enabled' && !get(ctx, 'props.drawer.enabled')) return;
     // 四角圆角：首个角一并渲染四角，其余跳过（联动锁 + 单位）。
     // 兼容两套命名：组件级 radiusTL/TR/BR/BL 与通用层 advanced.radius.topLeft/…。
     if (/(^|\.)radiusTL$/.test(ctl.key)) {
@@ -63,6 +66,8 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     // 显示名优先用 ct tag 声明的中文标签，其次字段名映射表。
     var label = ctl.label || controlLabel(ctl.key);
     var path = 'props.' + ctl.key;
+    // 时间点字段（ct:"datetime"）：原生日期时间选择器，存储值仍是 "YYYY-MM-DD HH:MM:SS"。
+    if (ctl.kind === 'datetime') { datetimeControl(ctx, label, path, ctl); return; }
     // 富文本字段（ct:"richtext"）：Trix 编辑器。
     // core.text 的「纯文本」模式是唯一例外（mode=plaintext 时回退多行输入）。
     if (ctl.kind === 'richtext') {
@@ -77,10 +82,13 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     if (ctl.kind === 'margin') { marginControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'spacing') { spacingControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'boxspacing') { boxSpacingControl(ctx, label, path, ctl); return; }
+    if (ctl.kind === 'rselect') { responsiveSelectField(ctx, label, path, (ctl.options || []).map(o => [o.value, o.label || o.value] as [string,string])); return; }
     if (ctl.kind === 'rtext') { rtextControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'ralign') { ralignControl(ctx, label, path); return; }
     if (ctl.kind === 'rsize') { responsiveSizeControl(ctx, label, path, ctl); return; }
     if (ctl.kind === 'mediaList') { mediaListControl(ctx, label, path, ctl); return; }
+    // 节点级条件工作流（advanced.workflow）：规则卡片面板，不用 JSON 文本框。
+    if (ctl.kind === 'workflow') { workflowPanel(ctx); return; }
     // 集合字段下拉（内置组件的集合绑定）：选项来自后端字段白名单。
     if (ctl.kind === 'collectionfield') { collectionFieldControl(ctx, label, path); return; }
     // 内容字段绑定（heading/text/image 的 binding.field）：item.* 取当前卡片项，<type>.* 取页面内容。
@@ -143,8 +151,9 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     } else if (ctl.kind === 'bool') {
         checkbox(ctx, label, path);
     } else {
-        // string / safe / url / regex：文本输入。
-        field(ctx, label, path, 'input');
+        // string / safe / url / regex：文本输入。占位符与说明来自 ct tag 的
+        // placeholder= / help=（渐变这类取值光给标签猜不出该填什么）。
+        field(ctx, label, path, 'input', null, null, { placeholder: ctl.placeholder, hint: ctl.help });
     }
 }
 
@@ -391,6 +400,44 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
     filterBackgroundSchemaFields(panel, type);
 }
 
+/**
+ * imageSourceField 图片源（core.image）：三端各一张图，桌面为默认与回退。
+ * 字段形状是 {desktop,tablet,mobile} 对象而非常规扁平字符串，通用 media 控件只认
+ * 字符串路径，故在这里手写；交互与容器背景面板同一套（设备切换器 + 媒体库）。
+ * 未设置的端不输出 <source>，浏览器只下载命中后的那一张。
+ */
+export function imageSourceField(ctx: ControlContext): void {
+    var group = sectionFor(ctx, 'content', '内容');
+    var device = currentDevice(ctx);
+    var holder = document.createElement('div');
+    holder.setAttribute('data-wb-image-src', '');
+    into(ctx, holder, function () {
+        responsiveMediaField(ctx, '图片地址', 'props.src');
+        function hint(text: string): void {
+            var p = document.createElement('p');
+            p.className = 'wb-hint';
+            p.textContent = text;
+            ctx.panel.appendChild(p);
+        }
+        if (device !== 'desktop' && readResponsive(ctx, 'props.src', device) === '') {
+            hint('本端未设置时使用桌面图片。');
+        } else if (device === 'desktop' && readResponsive(ctx, 'props.src', 'desktop') === '') {
+            // 编译端 Base() 的兜底顺序是 桌面 → 平板 → 手机，这里同步告知作者。
+            if (readResponsive(ctx, 'props.src', 'tablet') !== '' || readResponsive(ctx, 'props.src', 'mobile') !== '') {
+                hint('宽屏未设置时使用平板/手机图片。');
+            }
+        }
+    });
+    // morph 会保留上一轮插入的节点：先摘掉旧的，避免重复一份。
+    var old = group.querySelector('[data-wb-image-src]');
+    if (old) old.remove();
+    // 上传/选图是作者进这页的第一件事：固定排在分组内第一个字段位置，并保证分组可见。
+    var summary = group.querySelector(':scope > summary');
+    var anchor: Node | null = summary ? summary.nextSibling : group.firstChild;
+    group.insertBefore(holder, anchor);
+    group.open = true;
+}
+
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
     field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
@@ -453,6 +500,179 @@ export function sliderPanel(ctx: ControlContext): void {
         seg.appendChild(inner); ctx.panel.appendChild(seg);
     });
     // 自动播放/箭头/圆点/间距已由 schema 驱动渲染（ct tag），此处只处理每屏显示数。
+    // 屏列表不在这里：它在 renderInspectorExtras 里前置到内容分组最前，见 findSliderHost。
+}
+
+/** 组件类型 → 组件库显示名（面板行标题用；目录由应用注入，工具不内置清单）。 */
+function labelOfType(type: string): string {
+    var item = paletteItems.find(function (it) { return it.type === type; });
+    return item ? item.label : '';
+}
+
+/**
+ * findSliderHost 找到当前节点所属的轮播（含自己是的情况）。
+ *
+ * 面板在选中轮播本身时要显示屏列表；选中某一屏里的标题/图片时**同样**要显示 ——
+ * 9 屏的轮播里作者点进第 6 屏，如果这时屏列表消失，他就再也回不到别的屏。
+ */
+function findSliderHost(ctx: ControlContext): ComponentNode | null {
+    var node: ComponentNode | null = ctx.node;
+    // 文档树深度有限，guard 只为防御 findParent 在脏数据上成环。
+    for (var guard = 0; node && guard < 64; guard++) {
+        if (node.type === 'core.slider') return node;
+        node = ctx.self.findParent(node.id);
+    }
+    return null;
+}
+
+/**
+ * slideListPanel 轮播屏列表。
+ *
+ * 屏就是 host.children —— slider.jet 用 `range .Children` 一屏一 child，
+ * 所以这里不加「屏数组」字段，增删复制全部落在画布既有的节点路径上：
+ * 选中走 self.select、复制走 deepCopyStripMeta + prepareInsertedNodes、
+ * 删除走 removeById、新增走 buildInsertNode。
+ *
+ * group 是内容分组（details）：列表插到 summary 之后、所有 schema 字段之前 ——
+ * 作者打开轮播第一件事是选屏，不是调「自动播放间隔」。
+ */
+function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode): void {
+    var slides = host.children || [];
+    var currentRow = slideRowIndexOf(slides, ctx.self.selectedId);
+    var wrap = document.createElement('div');
+    wrap.className = 'wb-field wb-slide-list';
+
+    var head = document.createElement('div'); head.className = 'wb-slide-list-head';
+    var title = document.createElement('span'); title.className = 'wb-slide-list-title'; title.textContent = '轮播屏';
+    var count = document.createElement('span'); count.className = 'wb-slide-list-count'; count.textContent = slides.length + ' 屏';
+    var add = document.createElement('button'); add.type = 'button';
+    add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-slide-list-add';
+    add.textContent = '＋ 加一屏';
+    head.append(title, count, add);
+
+    var list = document.createElement('div'); list.className = 'wb-slide-list-items';
+    slideRowsOf(slides, labelOfType).forEach(function (row: SlideRow) {
+        // 行整块是一个可点区域（选中），复制/删除挂在行尾。
+        // 当前屏标记：选中节点落在这一屏里就点亮 —— 作者永远知道自己在第几屏。
+        var isCurrent = row.index === currentRow;
+        var item = document.createElement('div'); item.className = 'wb-slide-list-item' + (isCurrent ? ' is-current' : '');
+        var pick = document.createElement('button'); pick.type = 'button';
+        pick.className = 'wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
+        pick.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+        pick.title = row.empty
+            ? '第 ' + row.index + ' 屏是空的：选中后往里加组件'
+            : '在画布选中第 ' + row.index + ' 屏';
+        var no = document.createElement('span'); no.className = 'wb-slide-list-no'; no.textContent = String(row.index);
+        var nm = document.createElement('span'); nm.className = 'wb-slide-list-name'; nm.textContent = row.label;
+        pick.append(no, nm);
+        // 一屏里不止一个组件时给出「+N」：行标题只是第一个组件的名字，否则会误导成「这屏就一个」。
+        if (row.count > 1) {
+            var more = document.createElement('span'); more.className = 'wb-slide-list-more';
+            more.textContent = '+' + (row.count - 1);
+            more.title = '这一屏还有 ' + (row.count - 1) + ' 个组件';
+            pick.appendChild(more);
+        }
+        pick.addEventListener('click', function () { if (row.targetId) { ctx.self.select(row.targetId); } });
+
+        var acts = document.createElement('div'); acts.className = 'wb-slide-list-acts';
+        var dup = document.createElement('button'); dup.type = 'button';
+        dup.className = 'wb-icon-btn wb-slide-list-act'; dup.textContent = '⧉';
+        dup.title = '复制第 ' + row.index + ' 屏';
+        dup.setAttribute('aria-label', '复制第 ' + row.index + ' 屏');
+        dup.addEventListener('click', function () {
+            var live = liveSlide(ctx, host.id, row.index);
+            if (live) { duplicateSlide(ctx, host, live); }
+        });
+        var del = document.createElement('button'); del.type = 'button';
+        del.className = 'wb-icon-btn wb-slide-list-act'; del.textContent = '✕';
+        del.title = '删除第 ' + row.index + ' 屏';
+        del.setAttribute('aria-label', '删除第 ' + row.index + ' 屏');
+        del.addEventListener('click', function () {
+            var live = liveSlide(ctx, host.id, row.index);
+            if (live) { removeSlide(ctx, host, live); }
+        });
+        acts.append(dup, del);
+        item.append(pick, acts);
+        list.appendChild(item);
+    });
+    if (!slides.length) {
+        var blank = document.createElement('p'); blank.className = 'wb-slide-list-blank';
+        blank.textContent = '还没有屏：点「＋ 加一屏」开始，或从组件库拖一个组件进轮播。';
+        list.appendChild(blank);
+    }
+    wrap.append(head, list);
+    // 前置到内容分组最前：紧跟分组标题，排在任何 schema 驱动字段之前。
+    var summary = group.querySelector(':scope > summary');
+    group.insertBefore(wrap, summary ? summary.nextSibling : group.firstChild);
+    add.addEventListener('click', function () { addSlide(ctx, host); });
+}
+
+/** liveSlide 按序号取当前屏的节点：面板闭包可能持有重建前的 children，按序号重取最新引用。 */
+function liveSlide(ctx: ControlContext, hostId: string, rowIndex: number): ComponentNode | null {
+    var parent = ctx.self.findNode(hostId);
+    var slides = (parent && parent.children) || [];
+    return slides[rowIndex - 1] || null;
+}
+
+/** afterSlidesChanged 结构变更后的统一收尾：标脏、备份、重渲染树/画布/面板。 */
+function afterSlidesChanged(ctx: ControlContext, notice: string): void {
+    var self = ctx.self;
+    self.saveState = 'dirty';
+    self.backupDoc();
+    self.renderTree();
+    self.refreshCanvas();
+    self.syncInspector();
+    self.renderUI();
+    if (notice) { self.setNotice(notice); }
+}
+
+/** addSlide 在末尾新增一屏：一个空容器，选好后往里拖组件即可。 */
+function addSlide(ctx: ControlContext, host: ComponentNode): void {
+    var self = ctx.self;
+    var item = paletteItems.find(function (it) { return it.type === 'core.container'; });
+    if (!item) { return; }
+    var node = buildInsertNode(item, self.makeIdAllocator());
+    if (!node) { return; }
+    self.snapshot();
+    var parent = self.findNode(host.id) || host;
+    parent.children = parent.children || [];
+    var at = parent.children.length;
+    parent.children.push(node);
+    // 不需要 syncAlignFromChildren：那是给 tabs/accordion 这类「children ↔ props 数组
+    // 双写」的结构型组件用的（alignKeyOf(slider) 为空，调用本来就是空操作）。
+    // 选中新屏本身：面板不跳走（屏列表对 slider 的任意子孙都显示），
+    // 配合桥接的 revealSelected 还能把这屏滚进视口 —— 加完就能直接往里拖。
+    self.selectedId = node.id;
+    afterSlidesChanged(ctx, '已新增第 ' + (at + 1) + ' 屏：点这一行进入后往里拖组件');
+}
+
+/** duplicateSlide 复制一屏，插在原屏之后（与画布右键「复制」同一套深拷贝 + 重写 id）。 */
+function duplicateSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentNode): void {
+    var self = ctx.self;
+    var parent = self.findParent(slide.id);
+    var siblings = parent ? (parent.children || []) : self.doc.root;
+    var index = siblings.indexOf(slide);
+    if (index < 0) { return; }
+    self.snapshot();
+    var copy = self.deepCopyStripMeta(slide);
+    self.prepareInsertedNodes([copy]);
+    siblings.splice(duplicateInsertIndex(index), 0, copy);
+    afterSlidesChanged(ctx, '已复制第 ' + (index + 1) + ' 屏');
+}
+
+/** removeSlide 删除一屏；删到 0 屏是合法形状（轮播自己走空态）。 */
+function removeSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentNode): void {
+    var self = ctx.self;
+    var parent = self.findParent(slide.id);
+    var siblings = parent ? (parent.children || []) : self.doc.root;
+    var index = siblings.indexOf(slide);
+    if (index < 0) { return; }
+    self.snapshot();
+    // 选中在被删的这一屏里 → 回退到轮播本身，否则面板会挂在一个已不存在的节点上。
+    var selectedInside = !!self.selectedId && self.containsNode(slide, self.selectedId);
+    self.removeById(slide.id);
+    if (selectedInside || self.selectedId === slide.id) { self.selectedId = host.id; }
+    afterSlidesChanged(ctx, '已删除第 ' + (index + 1) + ' 屏');
 }
 
 // interactionPanel 动效分组（效果基本库，全组件：AdvancedProps.Interaction）。
@@ -518,18 +738,19 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 spacingControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'boxspacing') {
                 boxSpacingControl(ctx, label, path, ctl);
-            } else if (ctl.kind === 'rtext') {
+            } else if (ctl.kind === 'rselect') {
+ responsiveSelectField(ctx, label, path, (ctl.options || []).map(o => [o.value,o.label||o.value] as [string,string]));
+ } else if (ctl.kind === 'rtext') {
                 rtextControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'ralign') {
                 ralignControl(ctx, label, path);
             } else if (ctl.kind === 'rsize') {
-                // 容器版心：宽度写值即视为「居中版心」，顺带打开水平居中（该字段已隐藏）。
-                // 不写成二次 commit：一次改动只进一次撤销栈，滑块连拖也不会堆快照。
-                responsiveSizeControl(ctx, label, path, ctl, function (d, value) {
-                    if (path === 'props.box.maxWidth' && value !== '' && !get(ctx, 'props.box.center')) {
-                        set(ctx, 'props.box.center', true);
-                    }
-                });
+                responsiveSizeControl(ctx, label, path, ctl);
+            } else if (ctl.kind === 'workflow') {
+                workflowPanel(ctx);
+            } else if (ctl.kind === 'articlepicker') {
+                // 文章选择器：搜标题 → 多选 → 调顺序，值仍是逗号分隔 uuid（顺序即展示顺序）。
+                articlePickerControl(ctx, label, path);
             } else if (ctl.kind === 'richtext') {
                 // 富文本字段：服务端只输出 data-wb-slot 占位（slot 名 = 字段 key），
                 // 这里用既有 Trix 控件就地填充；core.text 的 plaintext 模式回退多行输入。
@@ -546,6 +767,20 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 collectionFieldControl(ctx, label, path);
             } else if (ctl.kind === 'bindingfield') {
                 bindingFieldControl(ctx, label, path);
+            } else if (ctl.kind === 'icon') {
+                // 图标名：弹层选择器（搜索 + 分类 + 分页），复用列表项那套控件。
+                // 可选清空 —— 按钮没有图标是合法形态（退化为纯文字按钮）。
+                var cur = get(ctx, path) == null ? '' : String(get(ctx, path));
+                var ipo = iconPopupPicker(ctx, label, cur, function (v) {
+                    commit(ctx, path, v);
+                    ipo.refresh(v);
+                }, { allowEmpty: true });
+                var wrap = document.createElement('div'); wrap.className = 'wb-field';
+                var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
+                var box = document.createElement('div'); box.className = 'wb-icon-pop-wrap';
+                box.appendChild(ipo.btn); box.appendChild(ipo.pop);
+                wrap.appendChild(box);
+                ctx.panel.appendChild(wrap);
             } else {
                 field(ctx, label, path, 'input');
             }
@@ -559,7 +794,14 @@ export function fillInspectorSlots(ctx: ControlContext): void {
 // 这些面板必须落在对应折叠分组内（服务端按 section 渲染 <details>）。
 export function sectionFor(ctx: ControlContext, key: string, title: string): HTMLDetailsElement {
     // 服务端按 section 渲染 <details data-wb-section>；这里按成员契约收窄（运行期不变）。
-    var el = ctx.panel.querySelector<HTMLDetailsElement>('[data-wb-section="' + key + '"]');
+    var selector = '[data-wb-section="' + key + '"]';
+    // querySelector 只查后代：调用方常常已经把 ctx.panel 切到该分组本身
+    // （into(ctx, sectionFor(...), fn) 的写法），不比对自身就会再建一个同名分组，
+    // 用户看到的就是「内容 1」与「内容」并存、新字段落进折叠的空壳里。
+    if (ctx.panel.matches && ctx.panel.matches(selector)) {
+        return ctx.panel as HTMLDetailsElement;
+    }
+    var el = ctx.panel.querySelector<HTMLDetailsElement>(selector);
     if (el) return el;
     var d = document.createElement('details');
     d.className = 'wb-inspector-group';
@@ -568,7 +810,11 @@ export function sectionFor(ctx: ControlContext, key: string, title: string): HTM
     s.className = 'wb-inspector-section';
     s.textContent = title;
     d.appendChild(s);
-    ctx.panel.appendChild(d);
+    // 兜底同样不能嵌套：ctx.panel 若已是别的分组，新分组挂到它的宿主面板上。
+    var host: Element = ctx.panel;
+    var ownSection = host.closest ? host.closest('[data-wb-section]') : null;
+    if (ownSection && ownSection.parentElement) host = ownSection.parentElement;
+    host.appendChild(d);
     return d;
 }
 
@@ -613,30 +859,32 @@ export function flattenSoleSection(panel: Element): void {
 }
 
 /**
- * containerSizeFields 容器的两项尺寸（宽度=版心、最小高度）不单独成组：
- * 跟在布局方向之后，用一行小标题「尺寸」分隔，其余服务端字段继续排在其下。
- * 最大高度/固定宽度/水平居中已在 schema 侧隐藏，这里不再搬运。
+ * hoistContentPanels 把「内容数据」面板提到 schema 字段之前。
+ *
+ * 服务端按 ct tag 先渲染一屏控件（一次切换几张 / 自动播放间隔 / 间距…），
+ * 内容面板（图片列表、列表项、表格数据、菜单项）是渲染之后才 append 进来的 ——
+ * 于是作者打开「内容」页签，看到的第一屏全是参数，真正要改的图集被挤到最下面。
+ *
+ * fieldMark 是字段区最后一个节点（into 之前的 lastElementChild）：它之后的顶层节点
+ * 全是本轮新加的内容面板，按原顺序搬到 summary 之后、字段区之前。
+ * 参数控件在调用方延后到本函数之后再渲染，因此不会被搬走。
  */
-function containerSizeFields(ctx: ControlContext, serverFields: Element[]): void {
-    var group = sectionFor(ctx, 'layout', '布局');
-    // morph 会整体替换服务端片段：先清掉上一轮加的标题，避免重复。
-    var oldCap = group.querySelector('[data-wb-size-caption]');
-    if (oldCap) oldCap.remove();
-    var width = group.querySelector('[data-wb-slot="box.maxWidth"]');
-    var minH = group.querySelector('[data-wb-slot="box.minHeight"]');
-    if (!width && !minH) return;
-    var cap = document.createElement('div');
-    cap.className = 'wb-inspector-caption';
-    cap.dataset.wbSizeCaption = '';
-    cap.textContent = '尺寸';
-    // 插在布局控件之后、其余服务端字段（内外距/溢出/定位）之前。
-    var anchor: Element | null = null;
-    serverFields.forEach(function (field) {
-        if (!anchor && group.contains(field) && field !== width && field !== minH) anchor = field;
+function hoistContentPanels(group: Element, fieldMark: Element | null): void {
+    var summary = group.querySelector(':scope > summary');
+    // 锚点：summary 之后第一个节点；没有 summary 时是分组第一个子节点。
+    var anchor: Node | null = summary ? summary.nextSibling : group.firstChild;
+    // 起点：字段区末尾之后。没有字段时分组开头就是内容面板，不需要搬。
+    var node: Node | null = fieldMark ? fieldMark.nextSibling : null;
+    var moves: Element[] = [];
+    while (node) {
+        var next = node.nextSibling;
+        if (node.nodeType === 1) moves.push(node as Element);
+        node = next;
+    }
+    moves.forEach(function (el) {
+        if (el === anchor) return;
+        group.insertBefore(el, anchor);
     });
-    group.insertBefore(cap, anchor);
-    if (width) group.insertBefore(width, anchor);
-    if (minH) group.insertBefore(minH, anchor);
 }
 
 export function renderInspectorExtras(ctx: ControlContext): void {
@@ -654,12 +902,19 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
             fields.forEach(function (child) { group.appendChild(child); });
-            containerSizeFields(ctx, fields);
         }
     } else if (ctx.self.tab === 'content') {
-        into(ctx, sectionFor(ctx, 'content', '内容'), function () {
+        var contentGroup = sectionFor(ctx, 'content', '内容');
+        var sliderHost = findSliderHost(ctx);
+        // 参数控件不是「内容数据」，不能跟着内容面板一起上移：
+        // 每屏显示数、轮播首图优先级都属行为参数，留在 schema 字段区。
+        var perViewParams = ctx.node.type === 'core.slider';
+        var eagerParams = ctx.node.type === 'core.gallery' && get(ctx, 'props.mode') === 'carousel';
+        // 字段区末尾：into 之前分组里已有的节点全是服务端按 schema 渲染的控件。
+        var fieldMark = contentGroup.lastElementChild;
+        into(ctx, contentGroup, function () {
+            if (ctx.node.type === 'core.image') imageSourceField(ctx);
             if (ctx.node.type === 'core.divider') dividerInset(ctx);
-            if (ctx.node.type === 'core.slider') sliderPanel(ctx);
             if (ctx.node.type === 'core.list') listPanel(ctx);
             if (ctx.node.type === 'core.infobox') infoboxPanel(ctx);
             if (ctx.node.type === 'core.faq') faqPanel(ctx);
@@ -675,9 +930,21 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             if (ctx.node.type === 'core.gallery') {
                 heading(ctx, '图片列表');
                 galleryItemsPanel(ctx, 'props.items');
-                if (get(ctx, 'props.mode') === 'carousel') carouselFirstEagerControl(ctx);
             }
+            // 两个轮播的 Items 是数组、后端 parseControls 不展开切片，schema 里没有这个
+            // 控件 —— 面板必须显式接一条通路，否则画布能看效果、面板里一条都改不了。
+            if (ctx.node.type === 'core.imagecarousel') imagecarouselPanel(ctx);
+            if (ctx.node.type === 'core.infoboxcarousel') infoboxcarouselPanel(ctx);
         });
+        // 内容数据面板统一提到字段区之前，参数控件留在字段区。
+        hoistContentPanels(contentGroup, fieldMark);
+        into(ctx, contentGroup, function () {
+            if (perViewParams) sliderPanel(ctx);
+            if (eagerParams) carouselFirstEagerControl(ctx);
+        });
+        // 轮播屏列表压在所有内容面板之上（紧跟「元素名称」）：作者打开轮播或其中一屏，
+        // 第一眼要看到的是屏导航，不是「自动播放间隔」。
+        if (sliderHost) { slideListPanel(ctx, contentGroup, sliderHost); }
     }
     ctx.panel.querySelectorAll('[data-wb-section]').forEach(function (section, index) {
         if (index === 0 || ctx.self.tab === 'motion') (section as HTMLDetailsElement).open = true;

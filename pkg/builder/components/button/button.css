@@ -27,14 +27,16 @@
   font-family: {{fontFamily}};
   line-height: {{lineHeight}};
 
-  @if fullWidth
-  width: 100%;
-  @endif
-
   gap: {{iconSpacing}};
 
   @if iconStacked
   flex-direction: column;
+  @endif
+
+  /* 纯图标按钮（有图标、没文字）：四边等距，图标在正中。
+     横向改用纵向内边距 —— 文字按钮的「左右 20px」会把图标挤成扁的。 */
+  @if iconOnly
+  padding: {{iconOnlyPad}};
   @endif
 
   /* 幽灵按钮：透明底（显式设了背景就尊重用户设置）；无文案时收紧左右内边距。 */

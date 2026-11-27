@@ -20,9 +20,9 @@ func TestValidateExtra(t *testing.T) {
 		{"线粗注入非法", &Props{Weight: "1px;background:red"}, true},
 		{"颜色合法", &Props{Color: "#333"}, false},
 		{"颜色非法", &Props{Color: "red;"}, true},
-		{"宽度合法", &Props{Width: Width{Desktop: "50%"}}, false},
-		{"宽度非注入宽松放行", &Props{Width: Width{Desktop: "110%"}}, false},
-		{"宽度注入非法", &Props{Width: Width{Desktop: "50%;"}}, true},
+		{"宽度合法", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%"}}}, false},
+		{"宽度非注入宽松放行", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "110%"}}}, false},
+		{"宽度注入非法", &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%;"}}}, true},
 		{"text 嵌入缺文案", &Props{Inset: inset(InsetText)}, true},
 		{"text 嵌入有文案", &Props{Inset: Inset{Kind: InsetText, Text: "或"}}, false},
 		{"icon 嵌入合法", &Props{Inset: Inset{Kind: InsetIcon, IconName: "star"}}, false},
@@ -34,7 +34,7 @@ func TestValidateExtra(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateExtra(tt.props, "n1")
+			err := testValidateGeometry(tt.props, "n1")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("validateExtra(%+v) err=%v, wantErr=%v", tt.props, err, tt.wantErr)
 			}
@@ -81,19 +81,19 @@ func TestCompileCSS(t *testing.T) {
 		},
 		{
 			name:  "宽度 50% 左对齐",
-			props: &Props{Width: Width{Desktop: "50%"}, Align: "left"},
+			props: &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%"}}, Align: "left"},
 			wants: []string{"width: 50%", "margin-left: 0", "margin-right: auto"},
 		},
 		{
 			name:  "宽度右对齐",
-			props: &Props{Width: Width{Desktop: "50%"}, Align: "right"},
+			props: &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%"}}, Align: "right"},
 			wants: []string{"margin-left: auto", "margin-right: 0"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			b := &core.CSSBuckets{}
-			compileCSS("n1", tt.props, b)
+			testCompileGeometryCSS("n1", tt.props, b)
 			css := b.String()
 			for _, want := range tt.wants {
 				if !strings.Contains(css, want) {

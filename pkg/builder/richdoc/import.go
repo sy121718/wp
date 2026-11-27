@@ -262,7 +262,7 @@ func (im *importer) image(n *html.Node, caption string) ([]*core.Node, error) {
 		return nil, nil
 	}
 	node, err := newNode(imagepkg.Type, imagepkg.Props{
-		Src:     src,
+		Src:     imagepkg.Sources{Desktop: src},
 		Alt:     attrOf(n, "alt"),
 		Title:   attrOf(n, "title"),
 		Caption: caption,

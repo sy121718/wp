@@ -1,6 +1,8 @@
 {
   "settings": {
-    "layout": { "mode": "full" }
+    "layout": {
+      "mode": "full"
+    }
   },
   "root": [
     {
@@ -11,13 +13,46 @@
         "tag": "header",
         "layout": {
           "engine": "flex",
-          "flex": { "direction": "row", "justify": "space-between", "align": "center", "wrap": false, "gap": "32px" }
+          "flex": {
+            "direction": "row",
+            "justify": "space-between",
+            "align": "center",
+            "wrap": false,
+            "gap": "32px"
+          }
         },
-        "box": {
-          "padding": { "desktop": "0 24px", "tablet": "0 16px", "mobile": "0 12px" }
+        "visual": {
+          "bgColor": "#ffffff",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "borderColor": "#e8e8e8"
         },
-        "visual": { "bgColor": "#ffffff", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "#e8e8e8" },
-        "interaction": { "sticky": true, "stickyTop": "0" }
+        "interaction": {
+          "sticky": true,
+          "stickyTop": "0"
+        },
+        "advanced": {
+          "padding": {
+            "desktop": {
+              "top": "0",
+              "right": "24px",
+              "bottom": "0",
+              "left": "24px"
+            },
+            "tablet": {
+              "top": "0",
+              "right": "16px",
+              "bottom": "0",
+              "left": "16px"
+            },
+            "mobile": {
+              "top": "0",
+              "right": "12px",
+              "bottom": "0",
+              "left": "12px"
+            }
+          }
+        }
       },
       "children": [
         {
@@ -26,7 +61,14 @@
           "name": "Logo 区",
           "props": {
             "tag": "div",
-            "layout": { "engine": "flex", "flex": { "direction": "row", "justify": "flex-start", "align": "center" } }
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "justify": "flex-start",
+                "align": "center"
+              }
+            }
           },
           "children": [
             {
@@ -37,15 +79,25 @@
                 "src": "https://vapehubnow.com/wp-content/uploads/2026/07/logo.svg",
                 "alt": "Vape Store OZ",
                 "title": "Vape Store OZ",
-                "width": "200px",
-                "maxWidth": "200px",
                 "objectFit": "contain",
-                "align": { "desktop": "left", "tablet": "left", "mobile": "center" },
+                "align": {
+                  "desktop": "left",
+                  "tablet": "left",
+                  "mobile": "center"
+                },
                 "loading": "off",
                 "fetchPriority": "high",
                 "clickAction": "link",
                 "link": "/",
-                "linkTarget": "self"
+                "linkTarget": "self",
+                "advanced": {
+                  "width": {
+                    "desktop": "200px"
+                  },
+                  "maxWidth": {
+                    "desktop": "200px"
+                  }
+                }
               }
             }
           ]
@@ -69,23 +121,42 @@
             "mobileCollapse": true,
             "toggleLabel": "Menu",
             "items": [
-              { "label": "Shop", "url": "/shop" },
+              {
+                "label": "Shop",
+                "url": "/shop"
+              },
               {
                 "label": "Amigo",
                 "url": "/product-category/amigo",
-                "children": [ { "label": "Go 35000", "url": "/product-category/amigo/go-35000" } ]
+                "children": [
+                  {
+                    "label": "Go 35000",
+                    "url": "/product-category/amigo/go-35000"
+                  }
+                ]
               },
               {
                 "label": "Alibarbar",
                 "url": "/product-category/alibarbar",
-                "children": [ { "label": "Ingot 9000", "url": "/product-category/alibarbar/ingot-9000" } ]
+                "children": [
+                  {
+                    "label": "Ingot 9000",
+                    "url": "/product-category/alibarbar/ingot-9000"
+                  }
+                ]
               },
               {
                 "label": "Iget",
                 "url": "/product-category/iget",
                 "children": [
-                  { "label": "Iget Bar Pro 10000", "url": "/product-category/iget/iget-bar-pro-10000" },
-                  { "label": "Iget One 12000", "url": "/product-category/iget/iget-one-12000" }
+                  {
+                    "label": "Iget Bar Pro 10000",
+                    "url": "/product-category/iget/iget-bar-pro-10000"
+                  },
+                  {
+                    "label": "Iget One 12000",
+                    "url": "/product-category/iget/iget-one-12000"
+                  }
                 ]
               }
             ]
@@ -97,7 +168,15 @@
           "name": "操作区",
           "props": {
             "tag": "div",
-            "layout": { "engine": "flex", "flex": { "direction": "row", "justify": "flex-end", "align": "center", "gap": "16px" } }
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "justify": "flex-end",
+                "align": "center",
+                "gap": "16px"
+              }
+            }
           },
           "children": [
             {
@@ -109,7 +188,13 @@
                 "plainTag": "span",
                 "text": "Sign in/Sign up",
                 "color": "#3B3C40",
-                "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.5", "textAlign": "left" } }
+                "typography": {
+                  "desktop": {
+                    "fontSize": "14px",
+                    "lineHeight": "1.5",
+                    "textAlign": "left"
+                  }
+                }
               }
             },
             {
@@ -121,7 +206,13 @@
                 "plainTag": "span",
                 "text": "Wishlist",
                 "color": "#3B3C40",
-                "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.5", "textAlign": "left" } }
+                "typography": {
+                  "desktop": {
+                    "fontSize": "14px",
+                    "lineHeight": "1.5",
+                    "textAlign": "left"
+                  }
+                }
               }
             },
             {
@@ -133,7 +224,13 @@
                 "plainTag": "span",
                 "text": "Cart (0)",
                 "color": "#3B3C40",
-                "typography": { "desktop": { "fontSize": "14px", "lineHeight": "1.5", "textAlign": "left" } }
+                "typography": {
+                  "desktop": {
+                    "fontSize": "14px",
+                    "lineHeight": "1.5",
+                    "textAlign": "left"
+                  }
+                }
               }
             }
           ]

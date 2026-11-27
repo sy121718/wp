@@ -16,7 +16,7 @@ var clientSupportedKinds = map[string]bool{
 	"bool": true, "select": true, "classes": true, "cssdecls": true,
 
 	"color": true, "spacing": true, "margin": true, "rtext": true, "rsize": true,
-	"ralign": true, "gridpos": true,
+	"ralign": true, "gridpos": true, "rselect": true,
 	"dimension": true, "media": true, "mediaList": true, "boxspacing": true,
 
 	"collectionfield": true, "bindingfield": true,
@@ -27,6 +27,13 @@ var clientSupportedKinds = map[string]bool{
 
 	"multientityref": true,
 	"rangelist":      true,
+	"ratio":          true,
+	"icon":           true,
+	"datetime":       true,
+	"workflow":       true,
+
+	// 文章选择器：搜标题 → 多选 → 调顺序，值是逗号分隔文章 uuid。
+	"articlepicker": true,
 }
 
 func TestSchemaKindsCovered(t *testing.T) {

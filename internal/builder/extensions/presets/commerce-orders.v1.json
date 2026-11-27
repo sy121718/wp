@@ -19,12 +19,32 @@
             "gap": "32px"
           }
         },
-        "box": {
-          "maxWidth": "1040px",
-          "center": true,
+        "advanced": {
           "padding": {
-            "desktop": "40px 28px",
-            "mobile": "24px 16px"
+            "desktop": {
+              "top": "40px",
+              "right": "28px",
+              "bottom": "40px",
+              "left": "28px"
+            },
+            "mobile": {
+              "top": "24px",
+              "right": "16px",
+              "bottom": "24px",
+              "left": "16px"
+            }
+          },
+          "maxWidth": {
+            "desktop": "1040px"
+          },
+          "width": {
+            "desktop": "100%"
+          },
+          "margin": {
+            "desktop": {
+              "left": "auto",
+              "right": "auto"
+            }
           }
         }
       },

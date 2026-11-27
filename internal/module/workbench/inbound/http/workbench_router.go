@@ -9,6 +9,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
+	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -104,6 +105,9 @@ func setupWorkbenchRoutes(g *gin.RouterGroup, h *Handle) {
 	g.POST("/workbench/instance/save", builtin.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.InstanceSave)
 
 	g.POST("/workbench/navigation/create", builtin.CasbinMiddlewareForPath("/api/navigation/create"), h.InspectorNavigationCreate)
+
+	// 检查器「指定文章」选择器的标题搜索：只读文章标题，守卫与保存同权。
+	g.POST("/workbench/article-search", builtin.CasbinMiddlewareForPath("/api/page/draft/save"), h.ArticleSearch)
 }
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
@@ -131,6 +135,8 @@ type WorkbenchConfig struct {
 	Collections core.CollectionResolver
 	Instances   presentationcontract.PresentationService
 	Blueprints  blueprintcontract.BlueprintService
+	// Articles 是文章选择器的读口（content 模块交出的能力）。
+	Articles contentcontract.ArticleOptionPort
 }
 
 // WorkbenchModule 是 workbench 模块的装配结果。
@@ -143,6 +149,7 @@ type WorkbenchModule struct {
 // NewWorkbenchModule 构造 workbench 服务与页面句柄。
 func NewWorkbenchModule(c WorkbenchConfig) *WorkbenchModule {
 	svc := workbenchservice.New(c.Pages, c.Projects, c.Blocks, c.Templates, c.Products)
+	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: c.Articles})
 	h := New(svc, c.Pages, c.Projects, c.Collections, c.Instances, c.Blueprints)
 	h.SetInstanceOverrideDeps(c.Instances)
 	return &WorkbenchModule{Service: svc, handle: h}

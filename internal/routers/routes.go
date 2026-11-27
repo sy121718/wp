@@ -282,6 +282,7 @@ func (a *assembly) installModules() {
 	workbenchMod := workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchConfig{
 		Pages: pageSvc, Projects: projects, Blocks: blocks, Templates: templates,
 		Products: products, Collections: collections, Instances: instances, Blueprints: blueprints,
+		Articles: contentMod.Service,
 	})
 
 	adminPages := a.router.Group("/admin",

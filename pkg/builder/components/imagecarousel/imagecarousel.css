@@ -1,0 +1,590 @@
+/* core.imagecarousel 图片轮播样式。
+
+   两套结构由 data-effect 分派：
+   - slide（含 B 类效果在多张同屏时的降级）：轨道进普通流，视口是横向滚动容器，
+     每屏宽度 = 100% / --sky-ifc-pv，保留原生手势与 scroll-snap。
+   - 其余 9 档：视口裁切，轨道绝对铺满，每屏绝对定位并按 --rel 排到当前窗口，
+     切换全靠 transform / opacity / clip-path / mask 过渡，脚本只切状态类。
+
+   每屏张数只存一处（--sky-ifc-pv），脚本用同一个变量算页数，
+   响应式断点也只在这里覆盖，样式与脚本不会算出两个数。 */
+
+& {
+  /* 压在图片/主色底上的前景色：取表面色令牌，无主题产物兜底 #fff。 */
+  --sky-ifc-fg: var(--sky-c-surface, #fff);
+  --sky-ifc-pv: {{pvDesktop}};
+
+  /* 箭头/圆点样式参数：与 core.slider 同一套变量名，零值不产出声明，
+     默认值由下面消费端 var() 的第二个参数兜住。 */
+  --sky-slider-arrow-size: {{arrowSize}};
+  --sky-slider-arrow-radius: {{arrowRadius}};
+  --sky-slider-arrow-bg: {{arrowBg}};
+  --sky-slider-arrow-fg: {{arrowColor}};
+  --sky-slider-dot-size: {{dotSize}};
+  --sky-slider-dot-gap: {{dotGap}};
+  --sky-slider-dot-bg: {{dotColor}};
+  --sky-slider-dot-active: {{dotActiveColor}};
+
+  position: relative;
+  /* 负外边距抵消每屏的左右内边距，让首尾与容器边缘对齐。 */
+  margin: 0 calc(-{{gap}} / 2);
+}
+
+/* 三端每屏张数：0 表示「该端沿用上一档」，整段不产出。 */
+@if hasTablet
+@media (max-width: 1024px) {
+  & {
+    --sky-ifc-pv: {{pvTablet}};
+  }
+}
+@endif
+
+@if hasMobile
+@media (max-width: 767px) {
+  & {
+    --sky-ifc-pv: {{pvMobile}};
+  }
+}
+@endif
+
+& .sky-ifc-viewport {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 叠层模式的轨道不参与普通流，所以视口高度靠第一张图的隐藏副本撑住：
+   未设宽高比（原图比例）时也不会塌成 0。 */
+& .sky-ifc-sizer {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+  /* 宽度跟每屏张数走：否则每屏 3 张时视口高度按整宽算，卡片会被拉成竖条。 */
+  width: calc(100% / var(--sky-ifc-pv));
+}
+
+& .sky-ifc-track {
+  position: absolute;
+  inset: 0;
+}
+
+& .sky-ifc-slide {
+  position: absolute;
+  top: 0;
+  left: calc(var(--rel, 0) * 100% / var(--sky-ifc-pv, 1));
+  display: block;
+  width: calc(100% / var(--sky-ifc-pv, 1));
+  height: 100%;
+  padding: 0 calc({{gap}} / 2);
+  box-sizing: border-box;
+  opacity: 0;
+  color: inherit;
+  text-decoration: none;
+  /* 位置（left）不进过渡：屏在窗口里就该是就位状态，
+     让位移跟着过渡会让淡入淡出变成横向滑动。 */
+  transition: opacity var(--sky-dur-slow, 400ms) ease, transform var(--sky-dur-slow, 400ms) ease, clip-path var(--sky-dur-slow, 400ms) ease;
+}
+
+& .sky-ifc-slide.is-active {
+  opacity: 1;
+}
+
+/* ---------- slide：横向滚动 ---------- */
+
+&[data-effect="slide"] .sky-ifc-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+&[data-effect="slide"] .sky-ifc-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+&[data-effect="slide"] .sky-ifc-track {
+  position: relative;
+  inset: auto;
+  display: flex;
+  width: 100%;
+}
+
+&[data-effect="slide"] .sky-ifc-slide {
+  position: relative;
+  left: auto;
+  flex: 0 0 calc(100% / var(--sky-ifc-pv, 1));
+  width: calc(100% / var(--sky-ifc-pv, 1));
+  height: auto;
+  opacity: 1;
+  transform: none;
+  scroll-snap-align: start;
+  transition: none;
+}
+
+/* ---------- 每屏内层 ---------- */
+
+& .sky-imgcarousel-frame {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: {{radius}};
+  color: inherit;
+  text-decoration: none;
+}
+
+&[data-effect="slide"] .sky-imgcarousel-frame {
+  height: auto;
+}
+
+& .sky-imgcarousel-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: {{ratio}};
+  object-fit: {{objectFit}};
+  border-radius: {{radius}};
+  transition: transform var(--sky-dur-slow, 400ms) cubic-bezier(.2, .6, .2, 1);
+}
+
+&[data-effect="slide"] .sky-imgcarousel-img {
+  height: auto;
+}
+
+/* 占位副本必须按自身比例排版（height:100% 在高度未定的容器里等于 0）。 */
+& .sky-ifc-sizer .sky-imgcarousel-img {
+  width: 100%;
+  height: auto;
+}
+
+/* 悬停放大只在真正有指针的设备上产出：触屏点一下会卡在放大态。 */
+@hover & .sky-imgcarousel-frame:hover .sky-imgcarousel-img {
+  transform: scale(1.03);
+}
+
+/* ---------- 效果：fade / zoom ---------- */
+
+/* fade：非当前屏 opacity 0，当前屏 1，只做透明度交叉（默认行为，这里显式写一遍，
+   让「效果清单 → 样式规则」一一对应，不靠默认值隐式成立）。 */
+&[data-effect="fade"] .sky-ifc-slide {
+  transition: opacity var(--sky-dur-slow, 400ms) ease;
+}
+
+&[data-effect="zoom"] .sky-ifc-slide {
+  transform: scale(1.06);
+  transition: opacity var(--sky-dur-slow, 400ms) ease, transform 600ms cubic-bezier(.2, .6, .2, 1);
+}
+
+&[data-effect="zoom"] .sky-ifc-slide.is-active {
+  transform: scale(1);
+}
+
+/* ---------- 效果：cube ---------- */
+
+&[data-effect="cube"] {
+  perspective: 1200px;
+}
+
+&[data-effect="cube"] .sky-ifc-slide {
+  transform-origin: left center;
+  transform: translateX(55%) rotateY(-90deg);
+  opacity: 1;
+  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity 300ms ease;
+}
+
+&[data-effect="cube"][data-dir="prev"] .sky-ifc-slide {
+  transform-origin: right center;
+  transform: translateX(-55%) rotateY(90deg);
+}
+
+&[data-effect="cube"] .sky-ifc-slide.is-active {
+  transform: translateX(0) rotateY(0);
+}
+
+/* ---------- 效果：flip ---------- */
+
+&[data-effect="flip"] {
+  perspective: 1200px;
+}
+
+&[data-effect="flip"] .sky-ifc-slide {
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  opacity: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity 220ms ease;
+}
+
+&[data-effect="flip"][data-dir="prev"] .sky-ifc-slide {
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+
+&[data-effect="flip"] .sky-ifc-slide.is-active {
+  transform: rotateY(0);
+}
+
+/* ---------- 效果：coverflow（只单张，脚本按相邻屏给 is-prev / is-next） ---------- */
+
+&[data-effect="coverflow"] {
+  perspective: 1200px;
+}
+
+/* 当前卡缩到 75%，相邻卡从视口外侧反向位移回来，两侧各露一条斜卡；
+   卡宽仍是 100%/每屏张数，缩放只改视觉，不改挤压布局。 */
+&[data-effect="coverflow"] .sky-ifc-slide {
+  opacity: .35;
+  transform: translateX(0) rotateY(30deg) scale(.55);
+  transform-origin: center center;
+  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity var(--sky-dur-slow, 400ms) ease;
+}
+
+&[data-effect="coverflow"] .sky-ifc-slide.is-prev {
+  z-index: 1;
+  opacity: .6;
+  transform: translateX(58%) rotateY(35deg) scale(.75);
+}
+
+&[data-effect="coverflow"] .sky-ifc-slide.is-next {
+  z-index: 1;
+  opacity: .6;
+  transform: translateX(-58%) rotateY(-35deg) scale(.75);
+}
+
+&[data-effect="coverflow"] .sky-ifc-slide.is-active {
+  z-index: 2;
+  opacity: 1;
+  transform: translateZ(0) rotateY(0) scale(.75);
+}
+
+/* ---------- 效果：stack ---------- */
+
+&[data-effect="stack"] .sky-ifc-slide {
+  opacity: .5;
+  transform: scale(.92) translateY(4%);
+  transition: transform 500ms cubic-bezier(.2, .6, .2, 1), opacity var(--sky-dur-slow, 400ms) ease;
+}
+
+&[data-effect="stack"] .sky-ifc-slide.is-active {
+  z-index: 2;
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* ---------- 效果：parallax ---------- */
+
+/* 图比视口宽，按相对位置反向位移：切页时图比容器走得慢一点，产生差速感。 */
+&[data-effect="parallax"] .sky-ifc-slide {
+  opacity: 1;
+}
+
+&[data-effect="parallax"] .sky-ifc-slide .sky-imgcarousel-img {
+  width: 128%;
+  max-width: none;
+  margin-left: -14%;
+  transform: translateX(calc(var(--rel, 0) * -3%));
+  transition: transform 700ms cubic-bezier(.2, .6, .2, 1);
+}
+
+/* ---------- 效果：iris（圆形揭示，旧屏不动，新屏从中心展开） ---------- */
+
+&[data-effect="iris"] .sky-ifc-slide {
+  opacity: 1;
+  clip-path: circle(150% at 50% 50%);
+}
+
+&[data-effect="iris"] .sky-ifc-slide.is-active {
+  @need-keyframes sky-ifc-iris;
+  z-index: 2;
+  animation: sky-ifc-iris var(--sky-dur-slow, 400ms) ease both;
+}
+
+@keyframes sky-ifc-iris {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(150% at 50% 50%); }
+}
+
+/* ---------- 效果：blinds（百叶窗，mask 尺寸从 0 长到整幅） ---------- */
+
+&[data-effect="blinds"] .sky-ifc-slide {
+  opacity: 1;
+}
+
+&[data-effect="blinds"] .sky-ifc-slide.is-active {
+  @need-keyframes sky-ifc-blinds;
+  z-index: 2;
+  /* 标准名 mask-image / mask-size 不在组件样式白名单里，只走厂商前缀属性通道；
+     Chrome / Safari / Firefox 都支持 -webkit-mask-* 别名。 */
+  /* 掩码只取 alpha 通道，颜色用标题令牌的兜底黑。 */
+  -webkit-mask-image: repeating-linear-gradient(90deg, var(--sky-c-heading, #000) 0 6%, transparent 6% 12%);
+  animation: sky-ifc-blinds 600ms ease both;
+}
+
+@keyframes sky-ifc-blinds {
+  from { -webkit-mask-size: 0% 100%; }
+  to { -webkit-mask-size: 100% 100%; }
+}
+
+/* ---------- 图注 ---------- */
+
+/* 压在图上时贴底，文字背后是自下而上的渐变遮罩；放到图下方时回到普通流。 */
+@if isOverlay
+& .sky-imgcarousel-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-2, 4px);
+  /* 底部留出圆点胶囊的高度，正文不与圆点叠字。 */
+  padding: var(--sky-space-7, 16px) var(--sky-space-5, 10px) 40px;
+  text-align: {{captionAlign}};
+  color: var(--sky-ifc-fg);
+  background: linear-gradient(transparent, {{overlayColor}});
+  pointer-events: none;
+}
+@endif
+
+@if isBelow
+& .sky-imgcarousel-caption {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-2, 4px);
+  padding: var(--sky-space-3, 6px) 0 0;
+  text-align: {{captionAlign}};
+  color: var(--sky-c-text, #111827);
+}
+@endif
+
+& .sky-imgcarousel-title {
+  margin: 0;
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: var(--sky-fw-semibold, 600);
+  line-height: var(--sky-lh-tight, 1.25);
+}
+
+& .sky-imgcarousel-sub {
+  margin: 0;
+  font-size: var(--sky-fs-sm, 12px);
+  line-height: var(--sky-lh-normal, 1.5);
+  opacity: .92;
+}
+
+/* 按钮是 <span>：整屏已经是链接时不能再嵌 <a>，点击由外层链接承接。 */
+& .sky-imgcarousel-btn {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--sky-space-2, 4px);
+  padding: var(--sky-space-2, 4px) var(--sky-space-4, 8px);
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-primary, #2563eb);
+  color: var(--sky-ifc-fg);
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: var(--sky-fw-medium, 500);
+  line-height: var(--sky-lh-tight, 1.25);
+  white-space: nowrap;
+}
+
+@if isCenter
+& .sky-imgcarousel-btn {
+  align-self: center;
+}
+@endif
+
+/* ---------- 箭头与圆点 ---------- */
+
+& .sky-imgcarousel-arrow-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+& .sky-imgcarousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sky-slider-arrow-size, 40px);
+  height: var(--sky-slider-arrow-size, 40px);
+  padding: 0;
+  border-radius: var(--sky-slider-arrow-radius, var(--sky-radius-pill, 999px));
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  background: var(--sky-slider-arrow-bg, var(--sky-c-surface, #fff));
+  color: var(--sky-slider-arrow-fg, var(--sky-c-text, #111827));
+  cursor: pointer;
+  z-index: 3;
+  box-shadow: 0 2px 8px rgba(0,0,0,.1);
+}
+
+& .sky-ifc-prev {
+  left: 12px;
+}
+
+& .sky-ifc-next {
+  right: 12px;
+}
+
+/* 箭头形态：基础规则即 solid，其余三档在这里覆盖（块排在基础规则之后，同属性后者胜出）。 */
+@if arrowSquare
+& .sky-imgcarousel-arrow {
+  border-radius: 0;
+  border: none;
+}
+@endif
+
+@if arrowGhost
+& .sky-imgcarousel-arrow {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+@if arrowOutline
+& .sky-imgcarousel-arrow {
+  background: transparent;
+}
+@endif
+
+/* 底色填成透明（取色器里的「透明」按钮）= 不要底盘：只把 background 变透明，
+   边框和阴影还画着一个圆，看着像设置没生效。透明时三者一起收掉。 */
+@if arrowBgTransparent
+& .sky-imgcarousel-arrow {
+  border-color: transparent;
+  box-shadow: none;
+}
+@endif
+
+/* 箭头位置 outside：内容是往里缩的，箭头占缩出来的那条带。
+   根节点左右各留出「箭头尺寸 + 8px 缝」，箭头居中放在这条带里（4px = 缝的一半）。
+   箭头整体仍在根节点内 —— 负位移到根外的话，父级只要有一个 overflow: hidden
+   就只剩半个箭头。叠层效果（cube/flip/coverflow/stack/parallax）的 transform
+   只作用于 .sky-ifc-slide，箭头是根的兄弟层，不受影响。 */
+@if arrowOutside
+& {
+  padding-left: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+  padding-right: calc(var(--sky-slider-arrow-size, 40px) + 8px);
+}
+
+& .sky-ifc-prev {
+  left: 4px;
+}
+
+& .sky-ifc-next {
+  right: 4px;
+}
+@endif
+
+/* 圆点：图片背景不可预测，所以给整组套一层半透明胶囊，任何图上都读得出来。 */
+& .sky-ifc-dots {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: var(--sky-slider-dot-gap, var(--sky-space-3, 6px));
+  padding: 4px 8px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: rgba(0,0,0,.35);
+  z-index: 4;
+}
+
+& .sky-ifc-dot {
+  display: block;
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
+  padding: 0;
+  border: none;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-slider-dot-bg, rgba(255,255,255,.55));
+  cursor: pointer;
+}
+
+& .sky-ifc-dot.is-active {
+  background: var(--sky-slider-dot-active, var(--sky-c-surface, #fff));
+}
+
+/* 自定义圆点图标：底色让位给图标，颜色走 currentColor（未选中 dotColor、选中 dotActiveColor），
+   尺寸仍由 --sky-slider-dot-size 控制；未选中 55% 不透明度，选中恢复实心。 */
+& .sky-ifc-dot.has-icon {
+  width: var(--sky-slider-dot-size, 8px);
+  height: var(--sky-slider-dot-size, 8px);
+  border-radius: 0;
+  /* 图标模式下圆点自身不铺底色：变量留着兜底，作者要底色仍可覆盖。 */
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-bg, rgba(255,255,255,.55));
+  opacity: .55;
+}
+
+& .sky-ifc-dot.has-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+& .sky-ifc-dot.has-icon.is-active {
+  background: var(--sky-slider-dot-icon-bg, transparent);
+  color: var(--sky-slider-dot-active, var(--sky-c-surface, #fff));
+  opacity: 1;
+}
+
+/* 短横线形态：宽度取尺寸的 2.5 倍、高度取一半，仍是胶囊圆角。 */
+@if dotBar
+& .sky-ifc-dot {
+  width: calc(var(--sky-slider-dot-size, 8px) * 2.5);
+  height: calc(var(--sky-slider-dot-size, 8px) / 2);
+}
+@endif
+
+/* 键盘可见焦点：容器可聚焦是方向键路径的入口（模板 tabindex="0"）。 */
+&:focus-visible {
+  @focus-ring;
+}
+
+& .sky-imgcarousel-arrow:focus-visible {
+  @focus-ring;
+}
+
+& .sky-ifc-dot:focus-visible {
+  @focus-ring;
+}
+
+/* 初始落位不该被当成一次切换播出：data-ready 之前关掉过渡与动画。 */
+&:not([data-ready]) .sky-ifc-slide {
+  transition: none;
+  animation: none;
+}
+
+/* 减少动效由站点主题的全局规则统一处理（pkg/builder/theme_settings.go 的
+   reducedMotionCSS：transition-duration / animation-duration 全部压到 0.01ms
+   并带 !important），组件这层不重复声明 —— 组件样式只允许 max-width 断点，
+   写不了 prefers-reduced-motion。脚本侧另外把 scrollTo 的 smooth 关掉。 */
+
+/* 移动端：图注缩一档、按钮收窄，避免在小屏上占掉半张图。 */
+@media (max-width: 767px) {
+  & .sky-imgcarousel-title {
+    font-size: var(--sky-fs-md, 14px);
+  }
+
+  & .sky-imgcarousel-sub {
+    font-size: var(--sky-fs-xs, 11px);
+  }
+
+  & .sky-imgcarousel-btn {
+    padding: var(--sky-space-1, 2px) var(--sky-space-3, 6px);
+    font-size: var(--sky-fs-xs, 11px);
+  }
+
+  & .sky-imgcarousel-caption {
+    padding-left: var(--sky-space-4, 8px);
+    padding-right: var(--sky-space-4, 8px);
+  }
+}

@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { cancelGeometry, refreshGeometry } from "../geometry-canvas.js";
 import {
   alignKeyOf,
   alignFromChildren,
@@ -224,10 +225,12 @@ const nodesMethods = {
   // 连解锁都点不到，成了单向死路。只读由各写入入口拦截：
   // 画布点选/拖动由编辑器桥接按 data-wb-locked 拦，节点操作条按 locked 置灰。
   select(id) {
+    cancelGeometry(this);
     var node = this.findNode(id);
     if (!node) return;
     this.selectedSlot = null;
     this.selectedId = id;
+    refreshGeometry(this);
     this.highlightInCanvas(id);
     this.syncInspector();
     this.markTreeSelection();

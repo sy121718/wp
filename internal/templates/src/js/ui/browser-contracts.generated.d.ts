@@ -247,6 +247,13 @@ export interface NavigationCreateResp {
     label: string;
 }
 
+export interface ArticleSearchItem {
+    id: string;
+    title: string;
+    slug: string;
+    updatedAt: number | null;
+}
+
 export interface CollectionSchemasResp {
     collections: Array<CollectionSchema> | null;
 }

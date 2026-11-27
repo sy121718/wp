@@ -59,79 +59,289 @@ export function mediaListControl(ctx: ControlContext, label: string, path: strin
 }
 
 // spacer 三端高度已由 schema 驱动（ct:"rtext"）渲染。
-// gallery 图片列表 repeater:逐项媒体库选图/alt/删除,底部添加。
+// gallery 图片列表：缩略图网格（计数 + 3 列格 + 选中详情）。
+//
+// 为什么不再是一行一张卡：检查器面板只有 260px 宽，一行一张卡时 10 张图要滚三屏，
+// 而这组图的编辑动作是「挑图、排序、改一两处文案」—— 逐行卡片把「整组长什么样」
+// 挤出视野，用户看不出图集效果。缩略图网格把整组压进一屏，文字字段收进选中后展开的详情区。
+//
+// 状态约定：selectedIdx 是**本地 UI 状态**，不进 props、不参与 commit，选中只改界面。
+// 数据变更一律走 save() → commit(ctx, itemsPath, items)；增删清空后 syncInspector() 重取面板。
+type GalleryPick = (urls: string[], items: unknown[]) => void;
+
+function galleryBlankItem(url: string): GalleryItem {
+    return { url: url, alt: '', caption: '', link: '', loading: '', fetchPriority: '' };
+}
+
 export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void {
     if (!Array.isArray(get(ctx, itemsPath))) set(ctx, itemsPath, []);
     var items = get(ctx, itemsPath) as GalleryItem[];
-    function save() {
-        commit(ctx, itemsPath, items);
+    var selected = -1;
+    var dragFrom = -1;
+
+    function save(): void { commit(ctx, itemsPath, items); }
+    function reload(): void { ctx.self.syncInspector(); }
+
+    // 多选追加：宿主有多选走多选；只有单选时退化为「开一次选一张」，不报错、不改预期。
+    function pick(onPick: GalleryPick): boolean {
+        if (typeof ctx.self.openMediaPickerMulti === 'function') {
+            ctx.self.openMediaPickerMulti(function (urls) { onPick(Array.isArray(urls) ? urls : [], []); });
+            return true;
+        }
+        if (typeof ctx.self.openMediaPicker === 'function') {
+            ctx.self.openMediaPicker(function (url) { onPick(url ? [url] : [], []); });
+            return true;
+        }
+        return false;
     }
-    items.forEach(function (item, idx) {
-        var row = document.createElement('div'); row.className = 'wb-repeater-row';
-        var thumb = document.createElement('img');
-        thumb.className = 'wb-repeater-thumb';
-        var res = normalizeAssetURL(item.url);
-        if (res) thumb.src = res;
-        row.appendChild(thumb);
-        var mid = document.createElement('div'); mid.className = 'wb-repeater-mid';
-        var pick = document.createElement('button');
-        pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-        pick.textContent = '选图';
-        pick.addEventListener('click', function () {
-            ctx.self.openMediaPicker!(function (url) {
-                item.url = url;
-                save();
-            });
+
+    function append(urls: string[]): void {
+        var added = 0;
+        urls.forEach(function (url) {
+            if (!url) { return; }
+            items.push(galleryBlankItem(url));
+            added += 1;
         });
-        mid.appendChild(pick);
-        var alt = document.createElement('input');
-        alt.type = 'text'; alt.placeholder = '替代文字'; alt.value = item.alt || '';
-        alt.addEventListener('change', function () { item.alt = alt.value; save(); });
-        mid.appendChild(alt);
-        // 单图加载策略（空=继承组件级 → 主题「图片管理」默认）
-        var loadSel = document.createElement('select');
-        loadSel.className = 'wb-unit-select'; loadSel.title = '单图加载策略';
-        loadSel.setAttribute('data-wb-native', '');   // 保留原生：紧随媒体缩略图的行内小控件
-        [['', '继承组件'], ['on', '懒加载'], ['off', '立即加载']].forEach(function (o) {
+        if (!added) { return; }
+        save();
+        reload();
+    }
+
+    function removeAt(idx: number): void {
+        items.splice(idx, 1);
+        if (selected === idx) { selected = -1; } else if (selected > idx) { selected -= 1; }
+        save();
+        reload();
+    }
+
+    function move(from: number, to: number): void {
+        if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) { return; }
+        var moved = items.splice(from, 1)[0];
+        items.splice(to, 0, moved);
+        if (selected === from) { selected = to; }
+        else if (from < selected && to >= selected) { selected -= 1; }
+        else if (from > selected && to <= selected) { selected += 1; }
+        save();
+        reload();
+    }
+
+    // ---------------- 顶部：计数 + 清空（二次确认，3 秒未确认复原） ----------------
+    function head(): HTMLElement {
+        var box = document.createElement('div'); box.className = 'wb-gallery-head';
+        var count = document.createElement('span'); count.className = 'wb-gallery-count';
+        count.textContent = items.length ? items.length + ' 张' : '还没有图片';
+        box.appendChild(count);
+        if (!items.length) { return box; }
+        var clear = document.createElement('button');
+        clear.type = 'button'; clear.className = 'wb-gallery-clear';
+        clear.title = '清空全部'; clear.setAttribute('aria-label', '清空全部图片');
+        clear.textContent = '🗑';
+        var armed = false;
+        var timer = 0;
+        clear.addEventListener('click', function () {
+            if (!armed) {
+                armed = true;
+                clear.classList.add('is-armed');
+                clear.textContent = '确认清空';
+                timer = window.setTimeout(function () {
+                    armed = false;
+                    clear.classList.remove('is-armed');
+                    clear.textContent = '🗑';
+                }, 3000);
+                return;
+            }
+            window.clearTimeout(timer);
+            items.length = 0;
+            selected = -1;
+            save();
+            reload();
+        });
+        box.appendChild(clear);
+        return box;
+    }
+
+    // ---------------- 网格：3 列缩略图 + 末格「＋」 ----------------
+    function cell(item: GalleryItem, idx: number): HTMLElement {
+        var box = document.createElement('div');
+        box.className = 'wb-gallery-cell';
+        box.setAttribute('data-wb-gallery-idx', String(idx));
+        box.setAttribute('role', 'button');
+        box.setAttribute('tabindex', '0');
+        box.setAttribute('aria-label', '第 ' + (idx + 1) + ' 张' + (item.url ? '' : '（未选择）'));
+        if (idx === selected) { box.classList.add('is-selected'); }
+        var url = normalizeAssetURL(item.url || '');
+        if (url) {
+            var img = document.createElement('img');
+            img.src = url; img.alt = ''; img.loading = 'lazy'; img.draggable = false;
+            box.appendChild(img);
+            box.draggable = true;
+        } else {
+            box.classList.add('is-empty');
+            var blank = document.createElement('span');
+            blank.className = 'wb-gallery-ph'; blank.textContent = '未选择';
+            box.appendChild(blank);
+        }
+        var badge = document.createElement('span');
+        badge.className = 'wb-gallery-idx'; badge.textContent = String(idx + 1);
+        box.appendChild(badge);
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'wb-gallery-del'; del.textContent = '✕'; del.title = '删除这张';
+        del.setAttribute('aria-label', '删除第 ' + (idx + 1) + ' 张');
+        del.addEventListener('click', function (ev) { ev.stopPropagation(); removeAt(idx); });
+        box.appendChild(del);
+        box.addEventListener('click', function () {
+            selected = selected === idx ? -1 : idx;
+            render();
+        });
+        box.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                selected = selected === idx ? -1 : idx;
+                render();
+            }
+        });
+        // 拖拽排序：只在有图的格子上可拖（空占位没有意义），落下时按「插入到目标位」重排。
+        box.addEventListener('dragstart', function (ev) {
+            dragFrom = idx;
+            box.classList.add('is-dragging');
+            if (ev.dataTransfer) {
+                ev.dataTransfer.effectAllowed = 'move';
+                ev.dataTransfer.setData('text/plain', String(idx));   // Firefox 必须写数据才会开始拖拽
+            }
+        });
+        box.addEventListener('dragend', function () {
+            dragFrom = -1;
+            clearDragMarks();
+        });
+        box.addEventListener('dragover', function (ev) {
+            if (dragFrom < 0 || dragFrom === idx) { return; }
+            ev.preventDefault();
+            box.classList.add('is-droptarget');
+            if (ev.dataTransfer) { ev.dataTransfer.dropEffect = 'move'; }
+        });
+        box.addEventListener('dragleave', function () { box.classList.remove('is-droptarget'); });
+        box.addEventListener('drop', function (ev) {
+            ev.preventDefault();
+            var from = dragFrom;
+            clearDragMarks();
+            dragFrom = -1;
+            if (from >= 0) { move(from, idx); }
+        });
+        return box;
+    }
+
+    function clearDragMarks(): void {
+        root.querySelectorAll('.wb-gallery-cell').forEach(function (el) {
+            el.classList.remove('is-dragging', 'is-droptarget');
+        });
+    }
+
+    function addCell(): HTMLElement {
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'wb-gallery-addcell'; btn.title = '从媒体库选择图片';
+        btn.setAttribute('aria-label', '从媒体库添加图片');
+        btn.textContent = '＋';
+        btn.addEventListener('click', function () {
+            pick(function (urls) { append(urls); });
+        });
+        return btn;
+    }
+
+    function grid(): HTMLElement {
+        var box = document.createElement('div'); box.className = 'wb-gallery-grid';
+        items.forEach(function (item, idx) { box.appendChild(cell(item, idx)); });
+        box.appendChild(addCell());
+        return box;
+    }
+
+    function empty(): HTMLElement {
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'wb-gallery-empty';
+        btn.textContent = '从媒体库选择图片';
+        btn.addEventListener('click', function () {
+            pick(function (urls) { append(urls); });
+        });
+        return btn;
+    }
+
+    // ---------------- 详情：只渲染选中那一张的文字字段 ----------------
+    function detailRow(labelText: string): HTMLElement {
+        var row = document.createElement('label'); row.className = 'wb-gallery-drow';
+        var cap = document.createElement('span'); cap.className = 'wb-gallery-dlabel'; cap.textContent = labelText;
+        row.appendChild(cap);
+        return row;
+    }
+
+    function detailInput(labelText: string, type: string, value: string, placeholder: string, onEdit: (v: string) => void): HTMLElement {
+        var row = detailRow(labelText);
+        var input = document.createElement('input');
+        input.type = type; input.value = value; input.placeholder = placeholder;
+        if (labelText === '替代文字') { input.maxLength = 200; }
+        input.addEventListener('change', function () { onEdit(input.value); });
+        row.appendChild(input);
+        return row;
+    }
+
+    function detailSelect(labelText: string, options: Array<[string, string]>, current: string, onEdit: (v: string) => void): HTMLElement {
+        var row = detailRow(labelText);
+        var sel = document.createElement('select');
+        sel.className = 'wb-unit-select';
+        sel.setAttribute('data-wb-native', '');   // 与图集原有行内下拉一致：保留原生控件行为
+        options.forEach(function (o) {
             var opt = document.createElement('option');
             opt.value = o[0]; opt.textContent = o[1];
-            if ((item.loading || '') === o[0]) opt.selected = true;
-            loadSel.appendChild(opt);
+            if (current === o[0]) { opt.selected = true; }
+            sel.appendChild(opt);
         });
-        loadSel.addEventListener('change', function () { item.loading = loadSel.value; save(); });
-        mid.appendChild(loadSel);
-        // 单图资源提示（空=auto；轮播未设置时第 1 张自动 high、其余 low）
-        var fpSel = document.createElement('select');
-        fpSel.className = 'wb-unit-select'; fpSel.title = '单图加载优先级';
-        fpSel.setAttribute('data-wb-native', '');   // 同上
-        [['', '优先级自动'], ['high', '高优先'], ['low', '低优先']].forEach(function (o) {
-            var opt2 = document.createElement('option');
-            opt2.value = o[0]; opt2.textContent = o[1];
-            if ((item.fetchPriority || '') === o[0]) opt2.selected = true;
-            fpSel.appendChild(opt2);
-        });
-        fpSel.addEventListener('change', function () { item.fetchPriority = fpSel.value; save(); });
-        mid.appendChild(fpSel);
-        row.appendChild(mid);
-        var del = document.createElement('button');
-        del.type = 'button'; del.className = 'wb-icon-btn'; del.textContent = '✕'; del.title = '删除此项';
-        del.addEventListener('click', function () {
-            items.splice(idx, 1);
-            save();
-            ctx.self.syncInspector();
-        });
-        row.appendChild(del);
-        ctx.panel.appendChild(row);
-    });
-    var add = document.createElement('button');
-    add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add';
-    add.textContent = '+ 添加图片';
-    add.addEventListener('click', function () {
-        items.push({ url: '', alt: '', caption: '', link: '' });
-        save();
-        ctx.self.syncInspector();
-    });
-    ctx.panel.appendChild(add);
+        sel.addEventListener('change', function () { onEdit(sel.value); });
+        row.appendChild(sel);
+        return row;
+    }
+
+    function detail(item: GalleryItem, idx: number): HTMLElement {
+        var box = document.createElement('div'); box.className = 'wb-gallery-detail';
+        // 空条目（老数据或外部写入）没有缩略图可点，详情区给它一个补选入口 —— 否则只能删掉重加。
+        if (!item.url) {
+            var pickRow = document.createElement('div'); pickRow.className = 'wb-gallery-drow';
+            var pickBtn = document.createElement('button');
+            pickBtn.type = 'button'; pickBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+            pickBtn.textContent = '选择图片';
+            pickBtn.addEventListener('click', function () {
+                pick(function (urls) {
+                    if (!urls.length) { return; }
+                    item.url = urls[0];
+                    save();
+                    reload();
+                });
+            });
+            pickRow.appendChild(pickBtn);
+            box.appendChild(pickRow);
+        }
+        box.appendChild(detailInput('替代文字', 'text', item.alt || '', '给读屏与搜索用的一句话', function (v) { item.alt = v; save(); }));
+        box.appendChild(detailInput('说明文字', 'text', item.caption || '', '显示在图下方的说明', function (v) { item.caption = v; save(); }));
+        box.appendChild(detailInput('链接', 'url', item.link || '', 'https://', function (v) { item.link = v; save(); }));
+        box.appendChild(detailSelect('加载策略', [['', '继承组件'], ['on', '懒加载'], ['off', '立即加载']], item.loading || '', function (v) { item.loading = v; save(); }));
+        box.appendChild(detailSelect('优先级', [['', '自动'], ['high', '高优先'], ['low', '低优先']], item.fetchPriority || '', function (v) { item.fetchPriority = v; save(); }));
+        var rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
+        rm.textContent = '移除这张';
+        rm.addEventListener('click', function () { removeAt(idx); });
+        box.appendChild(rm);
+        return box;
+    }
+
+    var root = document.createElement('div');
+    root.className = 'wb-gallery-panel';
+    ctx.panel.appendChild(root);
+
+    // 选中切换只重绘本地面板：不重取清单、不发提交，滚动位置与展开态不受影响。
+    function render(): void {
+        root.textContent = '';
+        root.appendChild(head());
+        root.appendChild(items.length ? grid() : empty());
+        if (selected >= 0 && items[selected]) { root.appendChild(detail(items[selected], selected)); }
+    }
+    render();
 }
 
 // 轮播首图优先加载开关（默认开启：首图立即加载 + fetchpriority=high，压 LCP）

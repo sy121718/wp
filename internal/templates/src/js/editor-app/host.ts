@@ -1,9 +1,9 @@
 import type { BlockSummary, BusinessPreset, EditorDocument, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.js';
 import type { TargetSaveBody } from '../../../../../pkg/builder/editor/src/js/editor/contracts.generated.js';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.js';
-import type { EditorHost } from '../../../../../pkg/builder/editor/src/js/editor/core.js';
+import type { ArticleOption, ArticleSearchQuery, EditorHost } from '../../../../../pkg/builder/editor/src/js/editor/core.js';
 import type { CloneReq, BuildReq, PublishReq } from '../ui/application-json.generated.js';
-import type { CloneResp, CollectionSchemasResp, InstanceResp, NavigationCreateResp, PageResp } from '../ui/browser-contracts.generated.js';
+import type { ArticleSearchItem, CloneResp, CollectionSchemasResp, InstanceResp, NavigationCreateResp, PageResp } from '../ui/browser-contracts.generated.js';
 
 /** 宿主依赖：应用在启动时显式传入，工具不猜。 */
 export interface EditorHostDeps {
@@ -135,6 +135,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             body.set('nodeId', node.id);
             body.set('document', JSON.stringify(wb.doc));
             body.set('tab', '');
+            body.set('device', wb.device);
             if (meta.projectId) body.set('projectId', meta.projectId);
             return fetch('/workbench/inspector', {
                 method: 'POST', credentials: 'same-origin',
@@ -167,6 +168,19 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             }).then(function (r: Response) { return r.json(); }).then(function (j: WPHTTP<NavigationCreateResp> | null) {
                 if (!j || (j.code && j.code >= 400) || !j.data) throw new Error((j && j.message) || '新建失败，请稍后重试。');
                 return j.data;
+            });
+        },
+        // 文章选择器：搜标题 / 按 id 回填标题。端点归应用，编辑器只认事实。
+        searchArticles: function (query: ArticleSearchQuery): Promise<ArticleOption[]> {
+            return fetch('/workbench/article-search', {
+                method: 'POST', credentials: 'same-origin',
+                headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ q: query.q || '', limit: query.limit || 0, ids: query.ids || [] })
+            }).then(function (r: Response) { return r.json(); }).then(function (j: WPHTTP<ArticleSearchItem[]> | null) {
+                if (!j || (j.code && j.code >= 400)) throw new Error((j && j.message) || '文章搜索失败，请稍后重试。');
+                return (j.data || []).map(function (item: ArticleSearchItem): ArticleOption {
+                    return { id: item.id, title: item.title, slug: item.slug, updatedAt: Number(item.updatedAt || 0) };
+                });
             });
         },
         uploadURL: '/api/media/upload',

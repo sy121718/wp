@@ -6,6 +6,17 @@
   gap: var(--sky-space-4, 8px);
 }
 
+/* 圆角由作者的「圆角」设置驱动：根上的 border-radius 落到 details 上，
+   再由 details 的 overflow: hidden 把 summary / body 的方角背景裁成圆角。
+   组件不自带圆角——作者没设就是直角（用户 2026-11-27 反馈「没设圆角却是圆角」）。
+   裁剪是主通道：Chrome 把 details 的子内容包进 ::details-content 盒，
+   summary 上的 border-radius: inherit 取到的是那一层的 0 值而不是 details 的圆角，
+   只在裁剪失效的旧实现里当兜底。 */
+& .sky-accordion-item {
+  border-radius: inherit;
+  overflow: hidden;
+}
+
 & .sky-accordion-head {
   list-style: none;
   cursor: pointer;
@@ -19,7 +30,7 @@
   font-weight: 600;
   background: var(--sky-c-surface, #fff);
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-  border-radius: 10px;
+  border-radius: inherit;
   /* 三个可选值追加在末尾：属性没设时变量为空，声明整条省略，顺序与迁移前一致。 */
   background: {{bgColor}};
   justify-content: {{justify}};
@@ -61,7 +72,7 @@
   padding: 14px 18px;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-top: 0;
-  border-radius: 0 0 10px 10px;
+  border-radius: inherit;
   margin-top: -8px;
 }
 

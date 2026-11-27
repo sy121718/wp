@@ -39,6 +39,9 @@ type DotItem struct {
 	Anchor string
 
 	Label string
+
+	// Icon 是作者换上的圆点图标（原始 svg 串）：空表示沿用 DotStyle 的圆点/短横线。
+	Icon string
 }
 
 const (
@@ -91,22 +94,35 @@ func BuildView(instanceID string, slides int, p *Props) View {
 	}
 
 	if p.ShowDots {
+		// 圆点图标与箭头同一条规则：认不出的名字不渲染 svg（校验阶段已拦），
+		// 免得作者拿到一颗空白圆点却不知道为什么。
+		dotIcon, _ := core.IconSVGClass(p.DotIcon, "")
 		v.Dots = make([]DotItem, 0, slides)
 		for i := range slides {
 			v.Dots = append(v.Dots, DotItem{
 				Anchor: "sky-slide-" + instanceID + "-" + strconv.Itoa(i),
+				Icon:   dotIcon,
 			})
 		}
 	}
 	if p.ShowArrows {
-		if svg, ok := core.IconSVGClass("chevron-left", "sky-slider-arrow-icon"); ok {
+		if svg, ok := core.IconSVGClass(arrowIconName(p.ArrowPrevIcon, "chevron-left"), "sky-slider-arrow-icon"); ok {
 			v.PrevIcon = svg
 		}
-		if svg, ok := core.IconSVGClass("chevron-right", "sky-slider-arrow-icon"); ok {
+		if svg, ok := core.IconSVGClass(arrowIconName(p.ArrowNextIcon, "chevron-right"), "sky-slider-arrow-icon"); ok {
 			v.NextIcon = svg
 		}
 	}
 	return v
+}
+
+// arrowIconName 返回作者选的箭头图标；空值回落到基座 chevron。
+// 只做名字回落，不在这里判合法性 —— 校验在 ValidateSelf，渲染端只认 IconSVGClass 的 ok。
+func arrowIconName(custom, fallback string) string {
+	if strings.TrimSpace(custom) == "" {
+		return fallback
+	}
+	return custom
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
@@ -120,7 +136,8 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		attrs = append(attrs, "data-loop")
 	}
 
-	attrs = append(attrs, "data-track")
+	// data-viewport 标在滚动容器上（enhance.js 按它取滚动目标），data-track 仍在轨道上。
+	attrs = append(attrs, "data-viewport", "data-track")
 	if v.ShowArrows {
 		attrs = append(attrs, "data-prev", "data-next")
 	}
@@ -133,7 +150,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	classes := core.AdvancedClasses(node, &p, ctx)
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	cls := strings.Join(classes, " ")
 	if topLevel {
 		cls += " " + core.SectionClass
@@ -144,7 +161,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
-	CompileCSS(node.ID, &p, ctx.CSS)
 	view := BuildView(ctx.DOMID(node.ID), len(node.Children), &p)
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)

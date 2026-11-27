@@ -177,7 +177,7 @@ func TestRichMediaDraftFailureIsLocalAndPublishStrict(t *testing.T) {
 			}
 		})
 	}
-	page := &Page{Root: []*core.Node{{ID: "unsafe", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","text":"<img src='/unowned/image.jpg'>","advanced":{"widthMode":"fixed","widthValue":"bad; color:red"}}`)}}}
+	page := &Page{Root: []*core.Node{{ID: "unsafe", Type: "core.text", Props: json.RawMessage(`{"mode":"richtext","text":"<img src='/unowned/image.jpg'>","advanced":{"width":{"desktop":"bad; color:red"}}}`)}}}
 	if _, err := Compile(page, WithCompileMode(CompileModePreview), WithComponentSet(set)); err == nil || errors.Is(err, core.ErrIncompleteNode) {
 		t.Fatalf("富文本未完成不能绕过Advanced安全校验: %v", err)
 	}

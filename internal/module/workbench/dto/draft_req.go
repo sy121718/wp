@@ -4,6 +4,7 @@ type InspectorPanelReq struct {
 	NodeID    string `form:"nodeId"`
 	Document  string `form:"document"`
 	Tab       string `form:"tab"`
+	Device    string `form:"device"`
 	ProjectID string `form:"projectId"`
 }
 

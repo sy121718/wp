@@ -1,4 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { geometryField, commitGeometryEdit } from "../geometry-inspector.js";
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from "../core.js";
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from "./controls/misc.js";
 import { inspectorTabOf } from "../experience.js";
@@ -93,8 +94,20 @@ const inspectorMethods = {
       }
       target[parts[parts.length - 1]] = value;
     }
+    function numberBounds(el) {
+      var min = parseFloat(el.getAttribute("min") || "");
+      var max = parseFloat(el.getAttribute("max") || "");
+      return {
+        min: Number.isFinite(min) ? min : -Infinity,
+        max: Number.isFinite(max) ? max : Infinity
+      };
+    }
+    function clampNumber(el, value) {
+      var b = numberBounds(el);
+      return value < b.min ? b.min : value > b.max ? b.max : value;
+    }
     function commit(el, numericInput) {
-      if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel.contains(el)) return;
+      if (!boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || !panel.contains(el)) return;
       if (composing.has(el)) return;
       if (el.disabled) return;
       var path = el.getAttribute("data-wb-path");
@@ -108,7 +121,15 @@ const inspectorMethods = {
         if (numericInput && el.value === "") return;
         value = el.value === "" ? "" : Number(el.value);
         if (value !== "" && !Number.isFinite(value)) return;
-        if (get({ node: boundNode }, "props." + path) === value) return;
+        if (typeof value === "number") {
+          var clamped = clampNumber(el, value);
+          if (clamped !== value) {
+            if (numericInput) return;
+            value = clamped;
+            el.value = String(clamped);
+          }
+        }
+        if (get({ node: self.findNode(boundNode.id) }, "props." + path) === value) return;
       } else if (kind === "mediaList") {
         value = el.value.split("\n").map(function(s) {
           return s.trim();
@@ -134,6 +155,12 @@ const inspectorMethods = {
       } else {
         value = el.value;
       }
+      if (geometryField("props." + path)) {
+        void commitGeometryEdit(self, boundNode, { ["props." + path]: value }, (_target, proxy) => {
+          proxy.applyLinkedFields("props." + path);
+        });
+        return;
+      }
       self.snapshot();
       setPath(path, value);
       var linked = self.applyLinkedFields("props." + path);
@@ -143,7 +170,29 @@ const inspectorMethods = {
       if (linked || path === "styleEx.shapeDivider" || boundNode.type === "core.button" && (path === "value" || path === "action")) self.syncInspector();
       else self.refreshFieldHints();
     }
+    function ratioPart(e) {
+      var el = e.target;
+      return el instanceof HTMLInputElement && el.hasAttribute("data-wb-ratio-part") ? el : null;
+    }
+    function commitRatio(el) {
+      var group = el.closest(".wb-field-ratio");
+      var carrier = group ? group.querySelector('input[data-wb-path][data-wb-kind="ratio"]') : null;
+      if (!group || !carrier || carrier.disabled) return;
+      var w = group.querySelector('[data-wb-ratio-part="w"]');
+      var h = group.querySelector('[data-wb-ratio-part="h"]');
+      var wv = w ? w.value.trim() : "";
+      var hv = h ? h.value.trim() : "";
+      var next = wv !== "" && hv !== "" ? wv + " / " + hv : "";
+      if (next === carrier.value) return;
+      carrier.value = next;
+      commit(carrier);
+    }
     panel.onchange = function(e) {
+      var part = ratioPart(e);
+      if (part) {
+        commitRatio(part);
+        return;
+      }
       var el = e.target && e.target.closest ? e.target.closest("[data-wb-path]") : null;
       if (el && panel.contains(el)) commit(el);
     };
@@ -152,10 +201,20 @@ const inspectorMethods = {
       return el && el.getAttribute && el.getAttribute("data-wb-kind") === "number" && el.hasAttribute("data-wb-path") ? el : null;
     }
     panel.oninput = function(e) {
+      var part = ratioPart(e);
+      if (part) {
+        commitRatio(part);
+        return;
+      }
       var el = numberField(e);
       if (el && !e.isComposing) commit(el, true);
     };
     panel.onfocusout = function(e) {
+      var part = ratioPart(e);
+      if (part) {
+        commitRatio(part);
+        return;
+      }
       var el = numberField(e);
       if (el) commit(el);
     };

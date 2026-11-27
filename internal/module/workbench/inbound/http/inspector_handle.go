@@ -40,7 +40,7 @@ func (h *Handle) InspectorPanel(c *gin.Context) {
 	tab := strings.TrimSpace(req.Tab)
 	projectID := strings.TrimSpace(req.ProjectID)
 
-	sections, err := h.svc.InspectorSections(c.Request.Context(), node, tab, projectID, workbenchTrFunc(c))
+	sections, err := h.svc.InspectorSections(c.Request.Context(), node, tab, projectID, workbenchTrFunc(c), req.Device)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
 		return

@@ -1,8 +1,10 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
+import { cancelGeometry, installGeometry } from "../geometry-canvas.js";
 import { meta, getHost, clone, componentSchemas, paletteItems, MAX_NEST_DEPTH, buildInsertNode } from "../core.js";
 import { starterPresets } from "../starter-presets.js";
 import { paletteUnavailableReason } from "../catalog.js";
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from "../experience.js";
+import { applyCanvasField as applyFieldWrite } from "../canvas-field.js";
 function canvasHost() {
   return getHost();
 }
@@ -22,6 +24,23 @@ const canvasMethods = {
       "core.progress": "label"
     };
     return map[type] || null;
+  },
+  // applyCanvasField 画布就地编辑的字段回写（caption / header:i / cell:r:c）。
+  // 返回是否真的改了文档：清空表头、越界下标都按「没有改动」处理 —— 表头空值
+  // 会被组件校验拒绝，画布不能先放行再让整页编译失败。
+  applyCanvasField(id, field, value) {
+    var node = this.findNode(id);
+    var result = applyFieldWrite(node, field, value);
+    if (!result.ok) return false;
+    this.snapshot();
+    this.saveState = "dirty";
+    this.backupDoc();
+    this.invalidateInspector();
+    this.showEditPanel();
+    this.renderTree();
+    this.refreshCanvas();
+    this.renderUI();
+    return true;
   },
   // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
   handleCanvasCtx(id, op, value) {
@@ -533,8 +552,12 @@ const canvasMethods = {
   },
   // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
   submitCanvas() {
+    cancelGeometry(this);
     var frame = document.getElementById("wb-canvas");
     if (!frame) return;
+    frame.dataset.canvasLoading = "true";
+    delete frame.dataset.geometryDocument;
+    this._geometryPendingPatch = void 0;
     this._patchSeq = (this._patchSeq || 0) + 1;
     canvasHost().submitPreview(this, frame);
   },
@@ -554,7 +577,9 @@ const canvasMethods = {
     var frame = frameEl;
     var frameWindow = frame.contentWindow;
     var seq = this._patchSeq = (this._patchSeq || 0) + 1;
+    self._geometryPendingPatch = seq;
     this.fetchCanvasHTML().then(function(html) {
+      if (self._geometryPendingPatch === seq) self._geometryPendingPatch = void 0;
       if (self._patchSeq !== seq) return;
       var doc = new DOMParser().parseFromString(html, "text/html");
       var fresh = doc.querySelector(".sky-c-" + nodeId);
@@ -575,6 +600,7 @@ const canvasMethods = {
         css: styleEl ? styleEl.textContent : null
       }, location.origin);
     }).catch(function() {
+      if (self._geometryPendingPatch === seq) self._geometryPendingPatch = void 0;
       if (self._patchSeq === seq) self.refreshCanvas();
     });
   },
@@ -583,6 +609,7 @@ const canvasMethods = {
     var doc = frame && frame.contentDocument;
     if (!doc || doc.__wbDropBound) return;
     doc.__wbDropBound = true;
+    installGeometry(this, frame);
     var frameDoc = doc;
     var self = this;
     function clearDropMarks(scope) {
@@ -647,8 +674,16 @@ const canvasMethods = {
     var win = frame && frame.contentWindow;
     if (!win || !win.document) return;
     var el = win.document.querySelector('[data-sky-id="' + id + '"]');
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     win.postMessage({ type: "wb-mark-selected", id }, window.location.origin);
+  },
+  // 让画布把选中元素的动效重播一遍。
+  // 入场动画绑了 animation-timeline: view() 之后进度只由滚动位置决定：元素在画布里
+  // 一进视口就落在末帧，作者切换「动效」页签时看到的永远是播完的静态结果。
+  replayCanvasMotion() {
+    var frame = document.getElementById("wb-canvas");
+    var win = frame && frame.contentWindow;
+    if (!win) return;
+    win.postMessage({ type: "wb-replay-anim" }, window.location.origin);
   },
   // ---------------- 剪贴板 ----------------
   newId(base) {
@@ -660,19 +695,39 @@ const canvasMethods = {
   prepareInsertedNodes(nodes) {
     var allocate = this.makeIdAllocator();
     var anchors = {};
+    var used = /* @__PURE__ */ new Set();
+    const reserve = (list) => list.forEach((node) => {
+      used.add(node.id);
+      if (node.type === "core.heading" && node.props?.anchorId) used.add(String(node.props.anchorId));
+      reserve(node.children || []);
+    });
+    reserve(this.doc.root);
     var instanceIds = {};
     (function assign(list) {
       list.forEach(function(node) {
         var previousId = node.id;
-        node.id = allocate(previousId || "node");
+        do {
+          node.id = allocate(previousId || "node");
+        } while (used.has(node.id));
         if (previousId) instanceIds[previousId] = node.id;
-        var advanced = node.props && node.props.advanced;
-        if (advanced && advanced.customId) {
-          var previous = advanced.customId;
-          advanced.customId = node.id + "-anchor";
-          anchors[previous] = advanced.customId;
-        }
+        used.add(node.id);
         assign(node.children || []);
+      });
+    })(nodes);
+    (function reanchor(list) {
+      list.forEach(function(node) {
+        if (node.type === "core.heading" && node.props?.anchorId) {
+          var previous = String(node.props.anchorId);
+          var base = ("heading-" + node.id).slice(0, 64), anchor = base, suffix = 2;
+          while (used.has(anchor)) {
+            const end = "-" + suffix++;
+            anchor = base.slice(0, 64 - end.length) + end;
+          }
+          node.props.anchorId = anchor;
+          used.add(anchor);
+          anchors[previous] = anchor;
+        }
+        reanchor(node.children || []);
       });
     })(nodes);
     (function link(list) {
@@ -777,7 +832,7 @@ const canvasMethods = {
     var paths = node.type === "core.container" ? ["layout", "box", "visual", "position", "styleEx", "interaction"] : ["advanced", "typography"];
     if (styleClipboard.type === node.type) {
       (componentSchemas[node.type] || []).forEach(function(control) {
-        if (control.section && control.section !== "content" && !/(^|\.)customId$/.test(control.key)) paths.push(control.key);
+        if (control.section && control.section !== "content" && control.key !== "anchorId") paths.push(control.key);
       });
     } else {
       paths = paths.filter(function(path) {
@@ -793,12 +848,6 @@ const canvasMethods = {
       }, styleClipboard.props);
       if (value === void 0) return;
       value = clone(value);
-      if (path === "advanced") {
-        var advanced = value;
-        delete advanced.customId;
-        var ownAdvanced = props.advanced;
-        if (ownAdvanced && ownAdvanced.customId) advanced.customId = ownAdvanced.customId;
-      }
       var target = props;
       parts.slice(0, -1).forEach(function(key) {
         target = target[key] = target[key] || {};

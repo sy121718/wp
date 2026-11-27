@@ -4,6 +4,7 @@ import (
 	"context"
 
 	blockcontract "go_wp/internal/module/block/contract"
+	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -25,6 +26,7 @@ type Service struct {
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
 	navigations      NavigationPickerPort
+	articles         contentcontract.ArticleOptionPort
 }
 
 // New 组合工作台的读取与渲染依赖：全部为别的模块交出的成品能力，
@@ -38,9 +40,11 @@ func New(pages pagecontract.PageService, projects projectcontract.ProjectService
 	}
 }
 
-// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器。
+// WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器与文章选项读口。
 type WorkbenchLinkDeps struct {
 	Navigation NavigationPickerPort
+	// Articles 是检查器文章选择器的读口（content 模块交出的能力）。
+	Articles contentcontract.ArticleOptionPort
 }
 
 // Link 接齐工作台的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -50,6 +54,9 @@ func (s *Service) Link(d WorkbenchLinkDeps) {
 	}
 	if d.Navigation != nil {
 		s.navigations = d.Navigation
+	}
+	if d.Articles != nil {
+		s.articles = d.Articles
 	}
 }
 
@@ -62,4 +69,18 @@ func (s *Service) NavigationPicker() NavigationPickerPort {
 
 func (s *Service) ContentTemplatesReady() bool {
 	return s != nil && s.contentTemplates != nil
+}
+
+// ArticlesReady 表示文章选择器的读口已接好；未接时调用方给 503，不静默回空列表。
+func (s *Service) ArticlesReady() bool {
+	return s != nil && s.articles != nil
+}
+
+// ArticleOptions 供检查器文章选择器查文章（关键词搜索或按 id 回填）。
+func (s *Service) ArticleOptions(ctx context.Context, keyword string, ids []string,
+	limit int) (options []*contentcontract.ArticleOption, err error) {
+	if !s.ArticlesReady() {
+		return nil, nil
+	}
+	return s.articles.ArticleOptions(ctx, keyword, ids, limit)
 }

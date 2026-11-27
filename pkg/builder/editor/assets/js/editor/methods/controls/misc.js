@@ -1,7 +1,8 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras } from "../../core.js";
+import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode } from "../../core.js";
 import { get, set, commit, heading, field, checkbox, segmentedField } from "./base.js";
 import { colorControl } from "./color.js";
+import { datetimeControl } from "./datetime.js";
 import { cornersControl } from "./corners.js";
 import { responsiveGradientField } from "./gradient.js";
 import { unitInput, dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from "./spacing.js";
@@ -19,17 +20,19 @@ import {
 } from "./responsive.js";
 import { DEFAULT_GRADIENT } from "./gradient.js";
 import { mediaControl, mediaListControl, galleryItemsPanel, carouselFirstEagerControl } from "./media.js";
-import { richTextField, typographyPanel } from "./text.js";
+import { imagecarouselPanel } from "./imagecarousel.js";
+import { infoboxcarouselPanel } from "./infoboxcarousel.js";
+import { workflowPanel } from "./workflow.js";
+import { articlePickerControl } from "./articlepicker.js";
+import { richTextField, typographyPanel, iconPopupPicker } from "./text.js";
 import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from "./repeater.js";
 import { tablePanel, formPanel } from "./structured.js";
+import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from "../../slide-list.js";
 function schemaField(ctx, ctl) {
   if (ctl.hidden) return;
-  if (ctl.key === "advanced.widthValue" && (get(ctx, "props.advanced.widthMode") || "auto") !== "fixed") return;
   if (ctl.key === "visual.bgPositionXY" && get(ctx, "props.visual.bgPosition") !== "custom") return;
   if (ctl.key === "visual.bgSizeValue" && get(ctx, "props.visual.bgSize") !== "custom") return;
-  var posType = get(ctx, "props.position.type") || "static";
-  if (/^position\.(top|right|bottom|left)$/.test(ctl.key) && posType === "static") return;
-  if (/^position\.(drawerSide|drawerOverlay|drawerTriggerId)$/.test(ctl.key) && posType !== "drawer") return;
+  if (ctl.key.startsWith("drawer.") && ctl.key !== "drawer.enabled" && !get(ctx, "props.drawer.enabled")) return;
   if (/(^|\.)radiusTL$/.test(ctl.key)) {
     cornersControl(
       ctx,
@@ -55,6 +58,10 @@ function schemaField(ctx, ctl) {
   if ((ctx.node.type === "core.button" || ctx.node.type === "core.container") && /^advanced\.(border\.|radius\.|shadow$)/.test(ctl.key)) return;
   var label = ctl.label || controlLabel(ctl.key);
   var path = "props." + ctl.key;
+  if (ctl.kind === "datetime") {
+    datetimeControl(ctx, label, path, ctl);
+    return;
+  }
   if (ctl.kind === "richtext") {
     if (isPlainTextMode(ctx)) {
       field(ctx, label, path, "textarea");
@@ -87,6 +94,10 @@ function schemaField(ctx, ctl) {
     boxSpacingControl(ctx, label, path, ctl);
     return;
   }
+  if (ctl.kind === "rselect") {
+    responsiveSelectField(ctx, label, path, (ctl.options || []).map((o) => [o.value, o.label || o.value]));
+    return;
+  }
   if (ctl.kind === "rtext") {
     rtextControl(ctx, label, path, ctl);
     return;
@@ -101,6 +112,10 @@ function schemaField(ctx, ctl) {
   }
   if (ctl.kind === "mediaList") {
     mediaListControl(ctx, label, path, ctl);
+    return;
+  }
+  if (ctl.kind === "workflow") {
+    workflowPanel(ctx);
     return;
   }
   if (ctl.kind === "collectionfield") {
@@ -175,7 +190,7 @@ function schemaField(ctx, ctl) {
   } else if (ctl.kind === "bool") {
     checkbox(ctx, label, path);
   } else {
-    field(ctx, label, path, "input");
+    field(ctx, label, path, "input", null, null, { placeholder: ctl.placeholder, hint: ctl.help });
   }
 }
 var collectionSchemas = null;
@@ -416,6 +431,34 @@ function containerBackgroundPanel(ctx) {
   while (holder.firstChild) group.insertBefore(holder.firstChild, anchor);
   filterBackgroundSchemaFields(panel, type);
 }
+function imageSourceField(ctx) {
+  var group = sectionFor(ctx, "content", "内容");
+  var device = currentDevice(ctx);
+  var holder = document.createElement("div");
+  holder.setAttribute("data-wb-image-src", "");
+  into(ctx, holder, function() {
+    responsiveMediaField(ctx, "图片地址", "props.src");
+    function hint(text) {
+      var p = document.createElement("p");
+      p.className = "wb-hint";
+      p.textContent = text;
+      ctx.panel.appendChild(p);
+    }
+    if (device !== "desktop" && readResponsive(ctx, "props.src", device) === "") {
+      hint("本端未设置时使用桌面图片。");
+    } else if (device === "desktop" && readResponsive(ctx, "props.src", "desktop") === "") {
+      if (readResponsive(ctx, "props.src", "tablet") !== "" || readResponsive(ctx, "props.src", "mobile") !== "") {
+        hint("宽屏未设置时使用平板/手机图片。");
+      }
+    }
+  });
+  var old = group.querySelector("[data-wb-image-src]");
+  if (old) old.remove();
+  var summary = group.querySelector(":scope > summary");
+  var anchor = summary ? summary.nextSibling : group.firstChild;
+  group.insertBefore(holder, anchor);
+  group.open = true;
+}
 function containerLayout(ctx) {
   field(ctx, "排版方式", "props.layout.engine", "segment", [["flex", "Flex"], ["grid", "Grid"]], function(c, value) {
     ensureLayoutDefaults(c, String(value || ""));
@@ -477,6 +520,178 @@ function sliderPanel(ctx) {
     seg.appendChild(inner);
     ctx.panel.appendChild(seg);
   });
+}
+function labelOfType(type) {
+  var item = paletteItems.find(function(it) {
+    return it.type === type;
+  });
+  return item ? item.label : "";
+}
+function findSliderHost(ctx) {
+  var node = ctx.node;
+  for (var guard = 0; node && guard < 64; guard++) {
+    if (node.type === "core.slider") return node;
+    node = ctx.self.findParent(node.id);
+  }
+  return null;
+}
+function slideListPanel(ctx, group, host) {
+  var slides = host.children || [];
+  var currentRow = slideRowIndexOf(slides, ctx.self.selectedId);
+  var wrap = document.createElement("div");
+  wrap.className = "wb-field wb-slide-list";
+  var head = document.createElement("div");
+  head.className = "wb-slide-list-head";
+  var title = document.createElement("span");
+  title.className = "wb-slide-list-title";
+  title.textContent = "轮播屏";
+  var count = document.createElement("span");
+  count.className = "wb-slide-list-count";
+  count.textContent = slides.length + " 屏";
+  var add = document.createElement("button");
+  add.type = "button";
+  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-slide-list-add";
+  add.textContent = "＋ 加一屏";
+  head.append(title, count, add);
+  var list = document.createElement("div");
+  list.className = "wb-slide-list-items";
+  slideRowsOf(slides, labelOfType).forEach(function(row) {
+    var isCurrent = row.index === currentRow;
+    var item = document.createElement("div");
+    item.className = "wb-slide-list-item" + (isCurrent ? " is-current" : "");
+    var pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "wb-slide-list-pick" + (row.empty ? " is-empty" : "") + (isCurrent ? " is-current" : "");
+    pick.setAttribute("aria-current", isCurrent ? "true" : "false");
+    pick.title = row.empty ? "第 " + row.index + " 屏是空的：选中后往里加组件" : "在画布选中第 " + row.index + " 屏";
+    var no = document.createElement("span");
+    no.className = "wb-slide-list-no";
+    no.textContent = String(row.index);
+    var nm = document.createElement("span");
+    nm.className = "wb-slide-list-name";
+    nm.textContent = row.label;
+    pick.append(no, nm);
+    if (row.count > 1) {
+      var more = document.createElement("span");
+      more.className = "wb-slide-list-more";
+      more.textContent = "+" + (row.count - 1);
+      more.title = "这一屏还有 " + (row.count - 1) + " 个组件";
+      pick.appendChild(more);
+    }
+    pick.addEventListener("click", function() {
+      if (row.targetId) {
+        ctx.self.select(row.targetId);
+      }
+    });
+    var acts = document.createElement("div");
+    acts.className = "wb-slide-list-acts";
+    var dup = document.createElement("button");
+    dup.type = "button";
+    dup.className = "wb-icon-btn wb-slide-list-act";
+    dup.textContent = "⧉";
+    dup.title = "复制第 " + row.index + " 屏";
+    dup.setAttribute("aria-label", "复制第 " + row.index + " 屏");
+    dup.addEventListener("click", function() {
+      var live = liveSlide(ctx, host.id, row.index);
+      if (live) {
+        duplicateSlide(ctx, host, live);
+      }
+    });
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "wb-icon-btn wb-slide-list-act";
+    del.textContent = "✕";
+    del.title = "删除第 " + row.index + " 屏";
+    del.setAttribute("aria-label", "删除第 " + row.index + " 屏");
+    del.addEventListener("click", function() {
+      var live = liveSlide(ctx, host.id, row.index);
+      if (live) {
+        removeSlide(ctx, host, live);
+      }
+    });
+    acts.append(dup, del);
+    item.append(pick, acts);
+    list.appendChild(item);
+  });
+  if (!slides.length) {
+    var blank = document.createElement("p");
+    blank.className = "wb-slide-list-blank";
+    blank.textContent = "还没有屏：点「＋ 加一屏」开始，或从组件库拖一个组件进轮播。";
+    list.appendChild(blank);
+  }
+  wrap.append(head, list);
+  var summary = group.querySelector(":scope > summary");
+  group.insertBefore(wrap, summary ? summary.nextSibling : group.firstChild);
+  add.addEventListener("click", function() {
+    addSlide(ctx, host);
+  });
+}
+function liveSlide(ctx, hostId, rowIndex) {
+  var parent = ctx.self.findNode(hostId);
+  var slides = parent && parent.children || [];
+  return slides[rowIndex - 1] || null;
+}
+function afterSlidesChanged(ctx, notice) {
+  var self = ctx.self;
+  self.saveState = "dirty";
+  self.backupDoc();
+  self.renderTree();
+  self.refreshCanvas();
+  self.syncInspector();
+  self.renderUI();
+  if (notice) {
+    self.setNotice(notice);
+  }
+}
+function addSlide(ctx, host) {
+  var self = ctx.self;
+  var item = paletteItems.find(function(it) {
+    return it.type === "core.container";
+  });
+  if (!item) {
+    return;
+  }
+  var node = buildInsertNode(item, self.makeIdAllocator());
+  if (!node) {
+    return;
+  }
+  self.snapshot();
+  var parent = self.findNode(host.id) || host;
+  parent.children = parent.children || [];
+  var at = parent.children.length;
+  parent.children.push(node);
+  self.selectedId = node.id;
+  afterSlidesChanged(ctx, "已新增第 " + (at + 1) + " 屏：点这一行进入后往里拖组件");
+}
+function duplicateSlide(ctx, host, slide) {
+  var self = ctx.self;
+  var parent = self.findParent(slide.id);
+  var siblings = parent ? parent.children || [] : self.doc.root;
+  var index = siblings.indexOf(slide);
+  if (index < 0) {
+    return;
+  }
+  self.snapshot();
+  var copy = self.deepCopyStripMeta(slide);
+  self.prepareInsertedNodes([copy]);
+  siblings.splice(duplicateInsertIndex(index), 0, copy);
+  afterSlidesChanged(ctx, "已复制第 " + (index + 1) + " 屏");
+}
+function removeSlide(ctx, host, slide) {
+  var self = ctx.self;
+  var parent = self.findParent(slide.id);
+  var siblings = parent ? parent.children || [] : self.doc.root;
+  var index = siblings.indexOf(slide);
+  if (index < 0) {
+    return;
+  }
+  self.snapshot();
+  var selectedInside = !!self.selectedId && self.containsNode(slide, self.selectedId);
+  self.removeById(slide.id);
+  if (selectedInside || self.selectedId === slide.id) {
+    self.selectedId = host.id;
+  }
+  afterSlidesChanged(ctx, "已删除第 " + (index + 1) + " 屏");
 }
 function interactionPanel(ctx) {
   var IA = ctx.node.type === "core.container" ? "props.interaction" : "props.advanced.interaction";
@@ -564,16 +779,18 @@ function fillInspectorSlots(ctx) {
         spacingControl(ctx, label, path, ctl);
       } else if (ctl.kind === "boxspacing") {
         boxSpacingControl(ctx, label, path, ctl);
+      } else if (ctl.kind === "rselect") {
+        responsiveSelectField(ctx, label, path, (ctl.options || []).map((o) => [o.value, o.label || o.value]));
       } else if (ctl.kind === "rtext") {
         rtextControl(ctx, label, path, ctl);
       } else if (ctl.kind === "ralign") {
         ralignControl(ctx, label, path);
       } else if (ctl.kind === "rsize") {
-        responsiveSizeControl(ctx, label, path, ctl, function(d, value) {
-          if (path === "props.box.maxWidth" && value !== "" && !get(ctx, "props.box.center")) {
-            set(ctx, "props.box.center", true);
-          }
-        });
+        responsiveSizeControl(ctx, label, path, ctl);
+      } else if (ctl.kind === "workflow") {
+        workflowPanel(ctx);
+      } else if (ctl.kind === "articlepicker") {
+        articlePickerControl(ctx, label, path);
       } else if (ctl.kind === "richtext") {
         if (isPlainTextMode(ctx)) {
           field(ctx, label, path, "textarea");
@@ -590,6 +807,23 @@ function fillInspectorSlots(ctx) {
         collectionFieldControl(ctx, label, path);
       } else if (ctl.kind === "bindingfield") {
         bindingFieldControl(ctx, label, path);
+      } else if (ctl.kind === "icon") {
+        var cur = get(ctx, path) == null ? "" : String(get(ctx, path));
+        var ipo = iconPopupPicker(ctx, label, cur, function(v) {
+          commit(ctx, path, v);
+          ipo.refresh(v);
+        }, { allowEmpty: true });
+        var wrap = document.createElement("div");
+        wrap.className = "wb-field";
+        var cap = document.createElement("label");
+        cap.textContent = label;
+        wrap.appendChild(cap);
+        var box = document.createElement("div");
+        box.className = "wb-icon-pop-wrap";
+        box.appendChild(ipo.btn);
+        box.appendChild(ipo.pop);
+        wrap.appendChild(box);
+        ctx.panel.appendChild(wrap);
       } else {
         field(ctx, label, path, "input");
       }
@@ -599,7 +833,11 @@ function fillInspectorSlots(ctx) {
   });
 }
 function sectionFor(ctx, key, title) {
-  var el = ctx.panel.querySelector('[data-wb-section="' + key + '"]');
+  var selector = '[data-wb-section="' + key + '"]';
+  if (ctx.panel.matches && ctx.panel.matches(selector)) {
+    return ctx.panel;
+  }
+  var el = ctx.panel.querySelector(selector);
   if (el) return el;
   var d = document.createElement("details");
   d.className = "wb-inspector-group";
@@ -608,7 +846,10 @@ function sectionFor(ctx, key, title) {
   s.className = "wb-inspector-section";
   s.textContent = title;
   d.appendChild(s);
-  ctx.panel.appendChild(d);
+  var host = ctx.panel;
+  var ownSection = host.closest ? host.closest("[data-wb-section]") : null;
+  if (ownSection && ownSection.parentElement) host = ownSection.parentElement;
+  host.appendChild(d);
   return d;
 }
 function into(ctx, target, fn) {
@@ -643,24 +884,20 @@ function flattenSoleSection(panel) {
   var summary = sole.querySelector("summary");
   if (summary) summary.tabIndex = -1;
 }
-function containerSizeFields(ctx, serverFields) {
-  var group = sectionFor(ctx, "layout", "布局");
-  var oldCap = group.querySelector("[data-wb-size-caption]");
-  if (oldCap) oldCap.remove();
-  var width = group.querySelector('[data-wb-slot="box.maxWidth"]');
-  var minH = group.querySelector('[data-wb-slot="box.minHeight"]');
-  if (!width && !minH) return;
-  var cap = document.createElement("div");
-  cap.className = "wb-inspector-caption";
-  cap.dataset.wbSizeCaption = "";
-  cap.textContent = "尺寸";
-  var anchor = null;
-  serverFields.forEach(function(field2) {
-    if (!anchor && group.contains(field2) && field2 !== width && field2 !== minH) anchor = field2;
+function hoistContentPanels(group, fieldMark) {
+  var summary = group.querySelector(":scope > summary");
+  var anchor = summary ? summary.nextSibling : group.firstChild;
+  var node = fieldMark ? fieldMark.nextSibling : null;
+  var moves = [];
+  while (node) {
+    var next = node.nextSibling;
+    if (node.nodeType === 1) moves.push(node);
+    node = next;
+  }
+  moves.forEach(function(el) {
+    if (el === anchor) return;
+    group.insertBefore(el, anchor);
   });
-  group.insertBefore(cap, anchor);
-  if (width) group.insertBefore(width, anchor);
-  if (minH) group.insertBefore(minH, anchor);
 }
 function renderInspectorExtras(ctx) {
   if (ctx.self.tab === "style") {
@@ -683,12 +920,16 @@ function renderInspectorExtras(ctx) {
       fields.forEach(function(child) {
         group.appendChild(child);
       });
-      containerSizeFields(ctx, fields);
     }
   } else if (ctx.self.tab === "content") {
-    into(ctx, sectionFor(ctx, "content", "内容"), function() {
+    var contentGroup = sectionFor(ctx, "content", "内容");
+    var sliderHost = findSliderHost(ctx);
+    var perViewParams = ctx.node.type === "core.slider";
+    var eagerParams = ctx.node.type === "core.gallery" && get(ctx, "props.mode") === "carousel";
+    var fieldMark = contentGroup.lastElementChild;
+    into(ctx, contentGroup, function() {
+      if (ctx.node.type === "core.image") imageSourceField(ctx);
       if (ctx.node.type === "core.divider") dividerInset(ctx);
-      if (ctx.node.type === "core.slider") sliderPanel(ctx);
       if (ctx.node.type === "core.list") listPanel(ctx);
       if (ctx.node.type === "core.infobox") infoboxPanel(ctx);
       if (ctx.node.type === "core.faq") faqPanel(ctx);
@@ -703,9 +944,18 @@ function renderInspectorExtras(ctx) {
       if (ctx.node.type === "core.gallery") {
         heading(ctx, "图片列表");
         galleryItemsPanel(ctx, "props.items");
-        if (get(ctx, "props.mode") === "carousel") carouselFirstEagerControl(ctx);
       }
+      if (ctx.node.type === "core.imagecarousel") imagecarouselPanel(ctx);
+      if (ctx.node.type === "core.infoboxcarousel") infoboxcarouselPanel(ctx);
     });
+    hoistContentPanels(contentGroup, fieldMark);
+    into(ctx, contentGroup, function() {
+      if (perViewParams) sliderPanel(ctx);
+      if (eagerParams) carouselFirstEagerControl(ctx);
+    });
+    if (sliderHost) {
+      slideListPanel(ctx, contentGroup, sliderHost);
+    }
   }
   ctx.panel.querySelectorAll("[data-wb-section]").forEach(function(section, index) {
     if (index === 0 || ctx.self.tab === "motion") section.open = true;
@@ -761,6 +1011,7 @@ export {
   dividerInsetStyle,
   fillInspectorSlots,
   flattenSoleSection,
+  imageSourceField,
   interactionPanel,
   into,
   isPlainTextMode,

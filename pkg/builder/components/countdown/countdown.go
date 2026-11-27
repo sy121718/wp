@@ -3,6 +3,7 @@ package countdown
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 	"time"
 
 	"go_wp/pkg/builder/core"
@@ -13,16 +14,19 @@ var enhanceJS string
 
 const Type = "core.countdown"
 
+// 作者手写目标时间的常见变体都收：带秒的排在只有分钟的之前，
+// 否则 "2006-01-02 15:04" 会把带秒的值截断后当成合法值。
 var targetDateLayouts = []string{
 	time.RFC3339,
-	"2006-01-02 15:04:05",
 	"2006-01-02T15:04:05",
+	"2006-01-02T15:04",
+	"2006-01-02 15:04:05",
 	"2006-01-02 15:04",
 	"2006-01-02",
 }
 
 type Props struct {
-	TargetDate string `json:"targetDate,omitempty" ct:"text,maxlen=30,sec=content,label=目标时间"`
+	TargetDate string `json:"targetDate,omitempty" ct:"datetime,sec=content,label=目标时间"`
 
 	ShowDays bool `json:"showDays,omitempty" ct:"bool,sec=content,label=显示天数"`
 
@@ -53,7 +57,17 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	return nil
 }
 
+// parseTargetDate 解析作者填的目标时间。
+//
+// 先 TrimSpace：检查器里多打一个尾空格曾让整页预览 422 ——
+// 报错里 %q 保留引号就是为了让那个空格看得见，所以这里只做归一不做丢弃。
+// 无时区的写法按 UTC 解释（time.Parse 的默认行为），BuildView 再统一 .UTC()：
+// 同一份文档换机器渲染结果不变。改成 time.Local 会平移所有存量倒计时的触发时刻。
 func parseTargetDate(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Time{}, false
+	}
 	for _, layout := range targetDateLayouts {
 		if t, err := time.Parse(layout, s); err == nil {
 			return t, true

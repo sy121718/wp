@@ -1,7 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { commit, get, iconInto, set } from "./base.js";
 import { unitInput } from "./spacing.js";
-import { getHost, normalizeAssetURL } from "../../core.js";
 var richTextFieldSeq = 0;
 function syncRichValue(ctx, path, input) {
   if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
@@ -14,85 +13,89 @@ function syncRichValue(ctx, path, input) {
   ctx.self.refreshCanvas();
   ctx.self.renderUI();
 }
-function bindRichAttachmentUpload(editor, wrap, ctx, path, input) {
-  var hintTimer = null;
-  function hint(text, isError) {
-    var box = wrap.querySelector(".wb-richtext-upload-hint");
-    if (!box) {
-      box = document.createElement("div");
-      box.className = "wb-richtext-upload-hint";
-      box.style.marginTop = "6px";
-      box.style.fontSize = "12px";
-      box.style.lineHeight = "1.5";
-      wrap.appendChild(box);
-    }
-    box.style.color = isError ? "#cf1322" : "#8c8c8c";
-    box.textContent = text;
-    if (hintTimer) {
-      clearTimeout(hintTimer);
-      hintTimer = null;
-    }
-    if (text) {
-      const target = box;
-      hintTimer = setTimeout(function() {
-        target.textContent = "";
-      }, 8e3);
-    }
+function escapeAttr(value) {
+  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+function escapeText(value) {
+  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function hasMediaPicker(ctx) {
+  return typeof ctx.self.openMediaPicker === "function";
+}
+function attachmentLabel(url, item) {
+  if (item && typeof item === "object") {
+    var raw = item.file_name;
+    if (typeof raw === "string" && raw !== "") return raw;
   }
+  return url;
+}
+function insertAttachmentLink(editor, input, ctx, path, url, label) {
+  var html = '<a href="' + escapeAttr(url) + '">' + escapeText(label) + "</a>&nbsp;";
+  var host = editor;
+  if (host.editor && typeof host.editor.insertHTML === "function") {
+    host.editor.insertHTML(html);
+    return;
+  }
+  input.value = (input.value || "") + html;
+  syncRichValue(ctx, path, input);
+}
+function openAttachmentPicker(ctx, editor, input, path) {
+  if (!hasMediaPicker(ctx)) return false;
+  ctx.self.openMediaPicker(function(url, _id, item) {
+    if (!url) return;
+    insertAttachmentLink(editor, input, ctx, path, url, attachmentLabel(url, item));
+  });
+  return true;
+}
+function bindRichAttachmentPicker(editor, wrap, ctx, path, input) {
   editor.addEventListener("trix-attachment-add", function(event) {
     var trixEvent = event;
     var attachment = trixEvent.attachment || trixEvent.detail && trixEvent.detail.attachment;
     if (!attachment || !attachment.file) return;
-    const item = attachment;
-    const file = attachment.file;
-    var form = new FormData();
-    form.append("file", file);
-    var xhr = new XMLHttpRequest();
-    xhr.open("POST", getHost().uploadURL, true);
-    var headers = getHost().csrfHeaders({});
-    Object.keys(headers).forEach(function(key) {
-      xhr.setRequestHeader(key, headers[key]);
-    });
-    item.setUploadProgress(0);
-    xhr.upload.onprogress = function(e) {
-      if (!e.lengthComputable || !e.total) return;
-      item.setUploadProgress(Math.round(e.loaded / e.total * 100));
-    };
-    function fail(message) {
-      try {
-        item.remove();
-      } catch (e) {
-      }
-      hint((message || "上传失败") + "（已移除该附件）", true);
+    try {
+      attachment.remove();
+    } catch (e) {
     }
-    xhr.onload = function() {
-      var payload = null;
-      try {
-        payload = JSON.parse(xhr.responseText);
-      } catch (e) {
-        payload = null;
-      }
-      var url = normalizeAssetURL(payload && payload.data && payload.data.url);
-      var failed = xhr.status < 200 || xhr.status >= 300 || payload && typeof payload.code === "number" && payload.code >= 400 || !url;
-      if (failed) {
-        fail(payload && payload.message || "上传失败（HTTP " + xhr.status + "）");
-        return;
-      }
-      item.setUploadProgress(100);
-      item.setAttributes({ url, href: url });
-      hint("已上传：" + (file.name || "附件"), false);
-      setTimeout(function() {
-        syncRichValue(ctx, path, input);
-      }, 0);
-    };
-    xhr.onerror = function() {
-      fail("网络错误，上传失败");
-    };
-    xhr.onabort = function() {
-      fail("上传已取消");
-    };
-    hint("上传中：" + (file.name || "附件"), false);
-    xhr.send(form);
+    openAttachmentPicker(ctx, editor, input, path);
+  });
+  function wireToolbar() {
+    var toolbar = wrap.querySelector("trix-toolbar");
+    if (!toolbar) return false;
+    var attach = toolbar.querySelector('[data-trix-action="attachFiles"]');
+    if (!attach) return true;
+    if (!hasMediaPicker(ctx)) {
+      attach.remove();
+      return true;
+    }
+    attach.addEventListener("click", function(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      openAttachmentPicker(ctx, editor, input, path);
+    }, true);
+    return true;
+  }
+  if (!wireToolbar()) setTimeout(wireToolbar, 0);
+}
+var trixAlignReady = false;
+function ensureTrixAlign() {
+  if (trixAlignReady || !window.Trix) return;
+  trixAlignReady = true;
+  var trix = window.Trix;
+  if (!trix.config || !trix.config.blockAttributes) return;
+  var original = trix.config.toolbar.getDefaultHTML;
+  trix.config.toolbar.getDefaultHTML = function() {
+    var html = original();
+    var group = '<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools"><button type="button" class="trix-button" data-wb-align="left" title="左对齐">左</button><button type="button" class="trix-button" data-wb-align="center" title="居中">中</button><button type="button" class="trix-button" data-wb-align="right" title="右对齐">右</button></span>';
+    var marker = '</span>\n\n      <span class="trix-button-group trix-button-group--file-tools"';
+    if (html.indexOf(marker) >= 0) {
+      return html.replace(marker, "</span>\n\n      " + group + '\n\n      <span class="trix-button-group trix-button-group--file-tools"');
+    }
+    return html.replace("</div>", group + "</div>");
+  };
+  document.querySelectorAll("trix-toolbar").forEach(function(bar) {
+    if (!bar.querySelector('[data-trix-button-group="align-tools"]')) {
+      bar.innerHTML = trix.config.toolbar.getDefaultHTML();
+    }
   });
 }
 function richTextField(ctx, label, path) {
@@ -119,6 +122,7 @@ function richTextField(ctx, label, path) {
     wrap.appendChild(ta);
     return;
   }
+  ensureTrixAlign();
   var editor = document.createElement("trix-editor");
   editor.setAttribute("input", inputId);
   editor.setAttribute("placeholder", "输入正文…");
@@ -127,7 +131,67 @@ function richTextField(ctx, label, path) {
   editor.addEventListener("trix-change", function() {
     syncRichValue(ctx, path, input);
   });
-  bindRichAttachmentUpload(editor, wrap, ctx, path, input);
+  bindRichAttachmentPicker(editor, wrap, ctx, path, input);
+  var toolbar = wrap.querySelector("trix-toolbar");
+  if (toolbar) {
+    toolbar.addEventListener("mousedown", function(ev) {
+      var target = ev.target;
+      var btn = target && target.closest ? target.closest("[data-wb-align]") : null;
+      if (!btn) return;
+      ev.preventDefault();
+      var side = btn.getAttribute("data-wb-align") || "";
+      var changed = applyBlockAlign(editor, side);
+      markAlignButtons(toolbar, side);
+      if (changed) {
+        input.value = serializeEditorHTML(editor);
+        syncRichValue(ctx, path, input);
+      }
+    }, true);
+  }
+}
+function serializeEditorHTML(editor) {
+  var clone = editor.cloneNode(true);
+  var live = editor.children;
+  var copies = clone.children;
+  for (var i = 0; i < live.length && i < copies.length; i++) {
+    var from = live[i];
+    var to = copies[i];
+    var align = from.style ? from.style.textAlign : "";
+    if (align === "left" || align === "center" || align === "right") {
+      to.setAttribute("style", "text-align: " + align);
+    }
+  }
+  return clone.innerHTML.replace(/<!--[\s\S]*?-->/g, "");
+}
+function applyBlockAlign(editor, side) {
+  var sel = window.getSelection();
+  var node = sel && sel.anchorNode ? sel.anchorNode : null;
+  if (!node) {
+    node = editor.lastElementChild;
+  }
+  if (!node) return false;
+  var block = null;
+  var cur = node;
+  while (cur && cur !== editor) {
+    if (cur.parentNode === editor && cur.nodeType === 1) {
+      block = cur;
+      break;
+    }
+    cur = cur.parentNode;
+  }
+  if (!block) return false;
+  if (side === "left" || side === "center" || side === "right") {
+    block.style.textAlign = side;
+  } else {
+    block.style.removeProperty("text-align");
+    if (block.getAttribute("style") === "") block.removeAttribute("style");
+  }
+  return true;
+}
+function markAlignButtons(toolbar, side) {
+  toolbar.querySelectorAll("[data-wb-align]").forEach(function(b) {
+    b.classList.toggle("trix-active", b.getAttribute("data-wb-align") === side);
+  });
 }
 function typographyPanel(ctx, typoPath) {
   var device = "desktop";
@@ -357,6 +421,8 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
     pop.style.display = "none";
     btn.setAttribute("aria-expanded", "false");
     document.removeEventListener("click", onDocClick);
+    window.removeEventListener("scroll", onViewportChange, true);
+    window.removeEventListener("resize", onViewportChange);
   }
   var PAGE_SIZE = 60;
   var page = 1;
@@ -450,12 +516,42 @@ function iconPopupPicker(ctx, triggerLabel, current, onPick, opts) {
   pop.appendChild(toolbar.el);
   pop.appendChild(grid);
   pop.appendChild(pager);
+  function placePop() {
+    var r = btn.getBoundingClientRect();
+    var margin = 8;
+    var w = pop.offsetWidth || 260;
+    var h = pop.offsetHeight || 420;
+    var top = r.bottom + 6;
+    if (top + h > window.innerHeight - margin && r.top - h - 6 > margin) {
+      top = r.top - h - 6;
+    }
+    var left = r.left;
+    if (left + w > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - w - margin);
+    }
+    pop.style.top = Math.max(margin, top) + "px";
+    pop.style.left = Math.max(margin, left) + "px";
+  }
+  function onViewportChange() {
+    if (pop.style.display !== "block") {
+      return;
+    }
+    var r = btn.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      closePop();
+      return;
+    }
+    placePop();
+  }
   btn.addEventListener("click", function() {
     if (pop.style.display === "block") {
       closePop();
       return;
     }
     pop.style.display = "block";
+    placePop();
+    window.addEventListener("scroll", onViewportChange, true);
+    window.addEventListener("resize", onViewportChange);
     btn.setAttribute("aria-expanded", "true");
     document.addEventListener("click", onDocClick);
     if (!names.length && ensure) {

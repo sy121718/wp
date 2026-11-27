@@ -7,6 +7,33 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+func TestHeadingAnchorValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name, anchor string
+		used         map[string]bool
+		wantErr      bool
+	}{
+		{"有效", "section-one", map[string]bool{}, false},
+		{"空", "", map[string]bool{}, false},
+		{"数字开头", "1section", map[string]bool{}, true},
+		{"过长", strings.Repeat("a", 65), map[string]bool{}, true},
+		{"非法", "bad id", map[string]bool{}, true},
+		{"重复", "section-one", map[string]bool{"section-one": true}, true},
+		{"节点冲突", "heading", map[string]bool{}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := []byte(`{"text":"标题","anchorId":"` + tc.anchor + `"}`)
+			err := Widget.Validate(&core.Node{ID: "heading", Type: Type, Props: raw}, tc.used)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("anchor=%q err=%v", tc.anchor, err)
+			}
+			if err == nil && tc.anchor != "" && !tc.used[tc.anchor] {
+				t.Fatal("锚点未登记唯一性")
+			}
+		})
+	}
+}
+
 func TestResolveWeight(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -92,16 +119,16 @@ func cssBlock(css, selector string) string {
 func TestCompileCSS(t *testing.T) {
 	b := &core.CSSBuckets{}
 	compileCSS("n1", &Props{
-		Text:          "标题",
-		Weight:        "bold",
-		Color:         "#ff0000",
-		Align:         Align{Desktop: "center"},
-		TextShadowY:    "2px",
-		TextShadowBlur: "6px",
+		Text:            "标题",
+		Weight:          "bold",
+		Color:           "#ff0000",
+		Align:           Align{Desktop: "center"},
+		TextShadowY:     "2px",
+		TextShadowBlur:  "6px",
 		TextStrokeWidth: "1px",
-		LineClamp:     2,
-		Subtitle:      "副标题",
-		SubtitleColor: "#888",
+		LineClamp:       2,
+		Subtitle:        "副标题",
+		SubtitleColor:   "#888",
 	}, b)
 	css := b.String()
 
