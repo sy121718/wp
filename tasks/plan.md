@@ -17,11 +17,11 @@
 
 ### 阶段 1：媒体与轮播
 
-- [ ] image：灯箱关闭、fill、clickAction=none、三端 source/fit/lazy。
-- [ ] imagecarousel：step 位移、非整除尾页、隐藏页焦点、focusout 语义。
-- [ ] slider：多卡末页、双向 loop、focus/autoplay、触摸与键盘。
-- [ ] infoboxcarousel：共享 slider 行为、四种卡片模式、内容和发布回归。
-- [ ] gallery：灯箱 dialog/焦点闭环、多选排序/删除/撤销。
+- [x] image：灯箱关闭、fill、clickAction=none、三端 source/fit/lazy。
+- [x] imagecarousel：step 位移、非整除尾页、隐藏页焦点、focusout 语义。
+- [x] slider：多卡末页、双向 loop、focus/autoplay、触摸与键盘。
+- [x] infoboxcarousel：共享 slider 行为、四种卡片模式、内容和发布回归。
+- [x] gallery：灯箱 dialog/焦点闭环、多选排序/删除/撤销。
 
 ### 阶段 2：内容与文章
 
@@ -56,7 +56,9 @@
 
 ## 当前批次
 
-image、imagecarousel、slider、gallery。各代理先补隔离行为测试，再修生产代码；infoboxcarousel 随 slider 共享逻辑验收，不复制增强实现。
+阶段 1 已通过验收并提交为 616f43a94。当前推进 articlepicker、articlelist、table、countdown 四个独立范围；分类先核实共享边界。每域先以真实操作复现，再最小修复并验收；共享资产由主代理串行生成。
+
+层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
 
 ## 暂缓决策
 
