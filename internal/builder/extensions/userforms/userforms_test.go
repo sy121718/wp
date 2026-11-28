@@ -37,7 +37,7 @@ func TestBuildViewIsStatic(t *testing.T) {
 			if key == TextKeyTitleLogin {
 				return "Sign in"
 			}
-			if key == "site.fragment.user.login.identity" {
+			if key == "ulgidentity" {
 				return "Email or username"
 			}
 			return fallback
