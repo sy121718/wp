@@ -43,16 +43,17 @@
 & .sky-bg-video img, & .sky-bg-video video { position: absolute; inset: 0; }
 & .sky-bg-video-poster { object-fit: cover; }
 
-/* 每个断点直接声明该显示哪一层：继承桌面的端继续显示桌面层，显式无/不同则隐藏。 */
-& .sky-bg-layer-desktop { display: {{desktopDisplay}}; }
+/* 每个断点直接声明该显示哪一层：继承桌面的端继续显示桌面层，显式无/不同则隐藏。
+   只能用直接子选择器：容器可嵌套，后代选择器会把父容器的显隐规则套到子容器的图层上。 */
+& > .sky-bg-layer-desktop { display: {{desktopDisplay}}; }
 @media (max-width: 1024px) {
-  & .sky-bg-layer-desktop { display: {{desktopTabletDisplay}}; }
-  & .sky-bg-layer-tablet { display: {{tabletDisplay}}; }
+  & > .sky-bg-layer-desktop { display: {{desktopTabletDisplay}}; }
+  & > .sky-bg-layer-tablet { display: {{tabletDisplay}}; }
 }
 @media (max-width: 767px) {
-  & .sky-bg-layer-desktop { display: {{desktopMobileDisplay}}; }
-  & .sky-bg-layer-tablet { display: none; }
-  & .sky-bg-layer-mobile { display: {{mobileDisplay}}; }
+  & > .sky-bg-layer-desktop { display: {{desktopMobileDisplay}}; }
+  & > .sky-bg-layer-tablet { display: none; }
+  & > .sky-bg-layer-mobile { display: {{mobileDisplay}}; }
 }
 @endif
 
