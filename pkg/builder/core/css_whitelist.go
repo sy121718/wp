@@ -32,7 +32,7 @@ func init() {
 		"padding-inline-start",
 		"box-sizing", "aspect-ratio", "object-fit", "object-position",
 		"overflow", "overflow-x", "overflow-y", "overflow-wrap",
-		"contain-intrinsic-size", "container-name", "container-type", "content-visibility",
+		"contain", "contain-intrinsic-size", "container-name", "container-type", "content-visibility",
 
 		// 边框与阴影
 		"border", "border-width", "border-style", "border-color", "border-radius",

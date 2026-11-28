@@ -62,10 +62,14 @@ func TestInfoboxCSSSwitches(t *testing.T) {
 		}
 	}
 	full := infoCSSFor(&Props{Subtitle: "标签", Radius: "12px", Label: "了解更多"})
+	if strings.Contains(full, "overflow: hidden") {
+		t.Error("圆角不得裁切内容")
+	}
 	for _, want := range []string{
 		".sky-c-t .sky-infobox-subtitle {",
 		"border-radius: 12px;",
-		"overflow: hidden;",
+		"overflow-wrap: anywhere;",
+		"white-space: normal;",
 		".sky-c-t .sky-infobox-btn {",
 		".sky-c-t .sky-infobox-btn:hover {\n  opacity: .85;",
 	} {

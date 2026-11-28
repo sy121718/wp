@@ -5,12 +5,22 @@
 
 & {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   flex-direction: column;
   gap: var(--sky-space-5, 10px);
   align-items: {{alignItems}};
   text-align: {{textAlign}};
   padding: {{padding}};
   background: {{background}};
+}
+
+& > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 &.sky-infobox {
@@ -90,7 +100,6 @@
 @if radius
 & {
   border-radius: {{radius}};
-  overflow: hidden;
 }
 @endif
 
@@ -109,6 +118,7 @@
 @if label
 & .sky-infobox-btn {
   display: inline-flex;
+  white-space: normal;
   align-items: center;
   justify-content: center;
   padding: var(--sky-space-5, 10px) 22px;
@@ -130,4 +140,44 @@
 @active & .sky-infobox-btn:active {
   opacity: .9;
 }
+& .sky-infobox-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 @endif
+
+/* 主链接铺满整卡，富文本的原生交互保持独立命中。 */
+&:where(.sky-infobox-whole) {
+  contain: layout;
+  position: relative;
+  z-index: 0;
+}
+
+&.sky-infobox-whole > :not(.sky-infobox-link) {
+  pointer-events: none;
+}
+
+& .sky-infobox-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+&.sky-infobox-whole .sky-infobox-text {
+  position: relative;
+  z-index: 2;
+}
+
+&.sky-infobox-whole .sky-infobox-text a, &.sky-infobox-whole .sky-infobox-text summary {
+  pointer-events: auto;
+}
+
+& .sky-infobox-link:focus-visible, & .sky-infobox-text a:focus-visible, & .sky-infobox-text summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+& .sky-infobox-link:focus-visible {
+  outline-offset: -3px;
+}

@@ -120,6 +120,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	default:
 		return fmt.Errorf("节点 %s: 无效的对齐 %q", node.ID, p.Align)
 	}
+	if v := BuildView(&p, nil); v.WholeLink && v.LinkName == "" {
+		return fmt.Errorf("节点 %s: 整卡链接需要标题、副标题、媒体替代文本或正文", node.ID)
+	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		return core.ValidateAdvanced(adv, node.ID, ids)
 	}

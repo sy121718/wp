@@ -102,3 +102,25 @@ func TestComponentCSSValueGuardKeepsKeyframesAndProperty(t *testing.T) {
 		t.Fatalf("关键帧/@property 被误伤: %v", err)
 	}
 }
+
+func TestComponentCSSContainLayoutContract(t *testing.T) {
+	for _, value := range []string{"layout", "size", "inline-size", "paint", "strict", "content", "none", "layout paint", "size layout", "var(--contain)", "layout !important", "LAYOUT", "layout/*x*/", "layout;}body{display:none", "layout</style>"} {
+		t.Run(value, func(t *testing.T) {
+			if err := validateCSSDecl("contain: " + value); (err == nil) != (value == "layout") {
+				t.Fatalf("直接声明校验与精确 layout 契约不符: %q，err=%v", value, err)
+			}
+			var b CSSBuckets
+			err := ApplyComponentCSSTmpl(&b, ".x", "& { contain: {{value}}; }", map[string]string{"value": value})
+			if value == "layout" {
+				if err != nil {
+					t.Fatalf("layout被拒: %v", err)
+				}
+				if !strings.Contains(b.String(), "contain: layout;") {
+					t.Fatal("缺少layout声明")
+				}
+			} else if err == nil {
+				t.Fatalf("非目标contain值被放行: %q", value)
+			}
+		})
+	}
+}

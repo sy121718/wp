@@ -473,6 +473,9 @@ func validateCSSDecl(decl string) error {
 	if !isSafeCSSDeclValue(value) {
 		return fmt.Errorf("属性 %q 的值含非法字符：%q", prop, value)
 	}
+	if prop == "contain" && value != "layout" {
+		return fmt.Errorf("属性 contain 只接受 layout：%q", value)
+	}
 	return nil
 }
 
