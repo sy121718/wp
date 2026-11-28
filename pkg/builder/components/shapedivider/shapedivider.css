@@ -1,10 +1,10 @@
 /* shapedivider.css — 形状分隔线样式（来源：原 shapedivider.go 的 compileCSS）。
  *
  * 语法见 internal/builder/core/component_css.go。
- * 三端高度各有缺省值（120 / 90 / 64px），Go 侧兜底后作为值变量传入。
+ * 高度由 advanced 几何产出（DefaultProps 给 120 / 90 / 64px）；组件 CSS 只让 SVG 填满容器。
  */
 
-/* 容器：满宽、无行高（避免 SVG 下方留出基线空隙）、裁掉 SVG 两侧的外扩部分。 */
+/* 容器：满宽、无行高（避免 SVG 下方留出基线空隙）、裁掉 SVG 超出容器的部分。 */
 & {
   position: relative;
   display: block;
@@ -22,7 +22,8 @@
 }
 
 /* 层漂移：中层正放慢速、背景层反向更慢（alternate 往返，无跳变）。
- * 位移量 60 远小于 path 两侧的外扩量（720），平移不露边。
+ * drift path 只在左侧外扩 720（x=-720..1440），向右位移 60 时左右都仍有覆盖；
+ * 向左位移会露出右缘 60 的接缝，所以关键帧取 +60。
  * 未开漂移时 drift 为空，下面两条规则与关键帧整体不产出。 */
 & .sd-l2 {
   @if drift
@@ -40,6 +41,6 @@
 @if drift
 @keyframes sky-sd-drift {
   from { transform: translateX(0) }
-  to { transform: translateX(-60px) }
+  to { transform: translateX(60px) }
 }
 @endif

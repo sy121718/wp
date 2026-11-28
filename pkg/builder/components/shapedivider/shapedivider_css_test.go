@@ -79,7 +79,7 @@ func TestShapedividerCSSDrift(t *testing.T) {
 		".sky-c-t .sd-l2 {\n  animation: sky-sd-drift 14s ease-in-out infinite alternate;",
 		".sky-c-t .sd-l3 {\n  animation: sky-sd-drift 22s ease-in-out infinite alternate-reverse;",
 		"@keyframes sky-sd-drift {",
-		"transform: translateX(-60px)",
+		"transform: translateX(60px)",
 	} {
 		if !strings.Contains(out2, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out2)

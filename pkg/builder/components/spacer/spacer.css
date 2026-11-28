@@ -1,1 +1,30 @@
-/* 根高度由公共 advanced 几何唯一生成。 */
+/* 根高度由公共 advanced 几何唯一生成。
+ *
+ * 桌面端高度为空时，根元素在该端是 0×0：画布 click 走 closest('[data-sky-id]')，
+ * 点不中也没法再点回来。编辑器桥只给画布节点补 data-sky-id，发布产物没有该属性，
+ * 所以下面的最小命中区只存在于编辑器画布，发布页仍按作者高度（可为 0）。
+ *
+ * 选择器用 :where() 把特异性压到与几何规则同级，几何里的 min-height 仍然后写覆盖；
+ * 某一端本身有高度时必须取消 min-height，否则 10px 的间隔会被撑到 28px；
+ * 该端为空但更窄的断点有值时也要复位，让级联继承的平板高度不被撑大。 */
+@if canvasHit
+&:where([data-sky-id]) {
+  min-height: 28px;
+}
+@endif
+
+@if canvasHitTablet
+@media (max-width: 1024px) {
+  &:where([data-sky-id]) {
+    min-height: 0;
+  }
+}
+@endif
+
+@if canvasHitMobile
+@media (max-width: 767px) {
+  &:where([data-sky-id]) {
+    min-height: 0;
+  }
+}
+@endif

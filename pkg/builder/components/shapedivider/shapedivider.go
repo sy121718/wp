@@ -24,12 +24,6 @@ const (
 	AnimDrift = "drift"
 )
 
-type Height struct {
-	Desktop string `json:"desktop,omitempty" ct:"dimension,maxlen=20,sec=style,label=桌面端高度"`
-	Tablet  string `json:"tablet,omitempty" ct:"dimension,maxlen=20,sec=style,label=平板端高度"`
-	Mobile  string `json:"mobile,omitempty" ct:"dimension,maxlen=20,sec=style,label=手机端高度"`
-}
-
 type Props struct {
 	Shape string `json:"shape,omitempty" ct:"select,wave=波浪,curve=弧线,slope=斜坡,tilt=倾斜,triangle=三角,round=圆弧,default=wave,sec=content,label=形状"`
 

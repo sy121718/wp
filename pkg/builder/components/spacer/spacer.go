@@ -8,12 +8,6 @@ import (
 
 const Type = "core.spacer"
 
-type Height struct {
-	Desktop string `json:"desktop,omitempty"`
-	Tablet  string `json:"tablet,omitempty"`
-	Mobile  string `json:"mobile,omitempty"`
-}
-
 type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
