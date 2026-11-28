@@ -23,3 +23,11 @@
 - [x] 第六批检查点：四域真实设备三端操作、逐笔历史、保存重开、发布回读、独审与逐域提交
 - [ ] 阶段 4：radius / 剩余基础组件 / 公共收口
 - [ ] 最终检查点：定向测试、构建、资产、浏览器截图、代码审查
+- [x] 阶段 4 批 0：三端圆角契约 + container 回归；提交 5607419b7
+- [x] 阶段 4 批 1：counter 计数动画与标签 / marquee 循环接缝；提交 a166bd444
+- [x] 阶段 4 批 0/1 检查点：三端真实设备、逐笔历史、保存重开、发布回读、前端控件与资产门禁
+- [x] 阶段 4 批 2：video f34683954 / divider+badge 9ea94d990 / socialbuttons ed41a5828 / progress-loader-rating-icon 88e6d1de9
+- [x] 阶段 4 批 2 检查点：三域属主冻结后主代理在冻结树上独立复跑浏览器验收、统一重生成 golden、词条同步、逐域提交
+- [x] 阶段 4 门禁台账：删掉已达标的 workbenchBlock 方法长度登记；提交 22784080c
+- [ ] 阶段 4 已知红：table/text 令牌兜底与组件 i18n 声明、两条 PERF-016（第五批遗留）；architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
+- [ ] 阶段 4 待实施：`--sky-c-surface-alt` 缺产出方（需真实暗色调色板）；组件模板取不到 `t`（jetview 以空 VarMap 渲染）

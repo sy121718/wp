@@ -225,3 +225,63 @@
 - articlelist 真实发布 URL：先建立非默认 URLPath 的隔离数据，依据实际 GET 决定契约。
 - articlelist 超过 5000 条手选：先确定按 ID 定向读取的业务口径。
 - Radius：先写契约测试，明确空角继承/补齐语义后再改模型。
+
+## 阶段 4 批 0/1：三端圆角契约与计数/跑马灯
+
+批准范围：批 0（共享 Radius 三端契约 + container 回归）与批 1（counter、marquee）。
+
+### 层归属
+
+- `pkg/builder/core/base.go`：构建期共享样式契约（RadiusProps/ResponsiveRadius、CompileAdvanced 落桶），不含业务语义。
+- `pkg/builder/core/component_css.go`：编译期 CSS 守卫，校验 @property descriptor 形态。
+- `pkg/builder/components/{container,counter,marquee}`：组件自身样式、模板与 props。
+- `pkg/builder/editor`（inspector.go + src 检查器控件）：编辑器接线与提交路径，不承载业务规则。
+- `internal/module/workbench/inbound/{http,fixtures}`：验收夹具，不参与生产。
+
+### 结果
+
+- 提交 `5607419b7`（三端圆角契约 + 检查器提交路径）、`a166bd444`（counter + marquee）。
+- 圆角形状：`ResponsiveRadius{Desktop,Tablet,Mobile}`，空端不出声明、空角补 0；迁移核查 pages / page_revisions 的 advanced.radius 0 条，故不做一次性迁移。
+- counter：@property 三条 descriptor 补分号并在编译期拦截同类错误；去掉 `animation-timeline: view()`（duration 不掌控进度）；标签移入根元素；整数模式非整数入参改为可行动校验错误；根 flex-wrap。
+- marquee：单份内容轨道的位移改为 -100%，循环点不再跳半屏。
+- 同批修掉两处历史语义缺陷：同值提交不再压空历史；按设备隐藏先压快照再改文档。
+- 验收：counter 三端真实鼠标（每笔 history+1、undo/redo、save-reopen、发布 `X-Compile-Delta: 0`、插值 0/600/1200/1800/2400、duration 3000ms 且非 ViewTimeline、手机隐藏后根与标签同时零盒）；radius 三端四角与发布 computed 差异；marquee 接缝；前端控件 46 文件 266 用例；资产 253 项一致。
+- 已知红（非本批引入，HEAD 上同样红）：`TestComponentTokenFallbackConsistency`、`TestComponentI18nDeclarations`、`TestPerfQuantScopedCSSGrowth`、`TestPerfQuantNoResidualMergeableRules`，来自第批 table/text，留待收口。
+## 阶段 4 批 2：基础组件第二批
+
+批准范围：video、divider + badge、socialbuttons、progress / loader / rating / icon 四域并行；主代理只规划、串行生成资产与 golden、独审与逐域提交。
+
+### 层归属
+
+- `pkg/builder/components/{video,divider,badge,socialbuttons,progress,loader,rating,icon}`：组件自身样式、props、模板与就地校验，不含业务聚合。
+- `pkg/builder/testdata/golden/*`：构建期产物字节基线，只由主代理在源码冻结后统一重生成。
+- `public/schema/tables/sys_i18n.sql`：词条终态快照；新增 key 由主代理统一落，组件属主只报 key 与译文。
+- `internal/module/workbench/inbound/{http,fixtures}`：真实浏览器验收夹具，不参与生产。
+
+### 结果
+
+- 提交：video `f34683954`、divider+badge `9ea94d990`、socialbuttons `ed41a5828`、progress/loader/rating/icon `88e6d1de9`、词条 `e1a2597ac`、门禁台账 `22784080c`。
+- video：根改 grid 容器、frame 自建包含块（作者选正常流时 `position:static` 不再把定位基准甩到外层祖先）；删私有 Radius，圆角只由 Advanced 输出；`core.IsSafeURL` 拦 `javascript:`/`data:`；shorts/live/embed/youtu.be 与 vimeo 常见路径归一到播放器地址；`Controls` 改 `*bool` 缺省 true；iframe 补 `referrerpolicy` 与 sandbox（不含 `allow-forms`/`allow-top-navigation`）；取词改短 key `videoembed`。
+- divider：对齐用双类提升特异度且只占自动边，作者外边距在任意断点都吃不掉 `margin-left:auto`；宽度为空且非居中时兜底 50%；嵌入区 `min-width:0` + `anywhere`；`Inset` 补 `ct:"group"` —— 嵌套字段此前被 `ParseControls` 整块跳过，编辑器嵌入功能不可达、Translatable 拿不到 maxlen。
+- badge：去 `nowrap`，改 `max-width:100%` + `anywhere`；移除 `role="status"`，静态文案不再触发读屏 live region。
+- socialbuttons：平台白名单改 23 个品牌色集合（此前 14 个平台构建期 422）；无图标平台用官方大小写首字母兜底；品牌色钩子从 `aria-label` 改 `[data-platform]`；空 URL 出 `span role="img"` 而不是 `href=""`；根 `flex-wrap`；圆角接 `--sky-radius-md`；删 `sky-social-{{ .V.Color }}` 死类。
+- progress/loader/rating/icon：轨道改 `var(--sky-c-surface-alt, rgba(0,0,0,0.05))` + 轨道 `min-width:40%`；rating 半星阈值 `frac >= 0.5`；loader size 百分比按 32px 基准换算并夹 8–512px；loader aria 走 `loaderlabel` 构建期取词；icon 删 `& svg` 后代死规则。
+- 词条：新增 `videoembed`（Video/视频）与 `loaderlabel`（Loading/加载中），退役 `site.component.video.title`（source_file 指向已不存在的模板）。
+
+### 验收
+
+- 浏览器（真实工作台 → 真实键鼠 → 1096/768/375 → 保存重开 → 发布静态回读 `X-Compile-Delta: 0`）：video `PASS 9.52s`、divider+badge `PASS 16.88s`、progress 4.23s / loader 4.88s / rating 4.47s / icon 4.40s，均由主代理在冻结树上独立复跑。
+- 关键断言：video 三端 frame 与根同宽（1440/768/375）、单角 8px 其余为 0、4 次 422 命中危险协议与非媒体链接；divider 平板作者 44px 外边距下 `ml=345.61`、右缘 768；badge 50 字文案 375 端封顶容器宽并折行；progress 长标签下轨道占比 40%；rating 4.2 输出 4 满 + 1 空；loader `50%→16px`；icon 尺寸只剩一条根规则。
+- 门禁：`go build ./...`、`pnpm typecheck`、八组件定向测试、`go test ./pkg/builder`（除存量红外全绿）、`scripts/check-assets-fresh.sh` 253 项一致、`check-i18n-keys-seeded.sh` 0 未 seed、`check-write-attributes.sh`、`check-shell-migration.sh`、`check-no-internal-error-leak.sh`、`check-controller-i18n-literals.sh`、`git diff --check`。
+- golden 重生成只影响 divider.css、socialbuttons.{css,html}、video.{css,html} 五个文件，与源码改动一一对应。
+
+### 已知红（均非本批引入）
+
+- `pkg/builder`：`TestComponentTokenFallbackConsistency`、`TestComponentI18nDeclarations`（table/text）、`TestPerfQuantScopedCSSGrowth`、`TestPerfQuantNoResidualMergeableRules`。
+- `public/test/architecture`：`TestControllerHandlersStayOrchestrationOnly`（article_search_handle.go 8 条语句）、`TestControllerHandlerStatementCeilingDrops`（canvas_handle.go 23→28）、`TestDTOFileNamesAreReqOrResp`（mail/dto/mail_template_views.go）、`TestJSONImportBoundary`（14 处，均已存在于 HEAD）。本批把社交校验测试改用 `pkg/jsonx`，把该门禁从 15 处降到 14 处。
+
+### 待实施
+
+- `--sky-c-surface-alt` 有 6 个组件消费者、全仓无产出方：progress 等只能吃兜底值。补产出方需要真实暗色调色板（当前文档模型只有单一配色，站点产物也没有暗色主题块），不在本批加半成品。
+- `pkg/builder/jetview.go:156` 以 `tpl.Execute(w, nil, root)` 渲染组件模板，VarMap 为空：组件模板拿不到 `t`，构建期取词只能走 `ApplyI18n` + 模板中文兜底。要让组件模板直接用 `t`，需改共享渲染入口。
+- video 的 `Controls` 为 `*bool`：历史文档无该字段时构建侧默认开控件，而检查器复选框读不到值会显示未勾选；改动该字段后即自愈，未另加迁移。
