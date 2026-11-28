@@ -75,6 +75,42 @@ func TestMergeDefaults(t *testing.T) {
 	}
 }
 
+func TestMergeDefaultsKeepsDeviceGapsOpen(t *testing.T) {
+	// 三端值的缺失端表示「继承上一档」：默认值只补作者已经写出来的那一端内部，
+	// 绝不把缺失端填成组件默认值，否则「清空平板」永远回不到桌面的值。
+	defaults := map[string]any{
+		"advanced": map[string]any{
+			"height": map[string]any{"desktop": "120px", "tablet": "90px", "mobile": "64px"},
+			"padding": map[string]any{
+				"desktop": map[string]any{"top": "32px", "right": "32px", "bottom": "32px", "left": "32px"},
+			},
+		},
+	}
+
+	cases := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "整块缺失才补三端默认", raw: `{}`, want: `{"advanced":{"height":{"desktop":"120px","mobile":"64px","tablet":"90px"},"padding":{"desktop":{"bottom":"32px","left":"32px","right":"32px","top":"32px"}}}}`},
+		{name: "只写桌面端不回填窄端", raw: `{"advanced":{"height":{"desktop":"140px"}}}`, want: `{"advanced":{"height":{"desktop":"140px"},"padding":{"desktop":{"bottom":"32px","left":"32px","right":"32px","top":"32px"}}}}`},
+		{name: "已写端内部仍补缺角", raw: `{"advanced":{"height":{"desktop":"140px"},"padding":{"desktop":{"top":"8px"}}}}`, want: `{"advanced":{"height":{"desktop":"140px"},"padding":{"desktop":{"bottom":"32px","left":"32px","right":"32px","top":"8px"}}}}`},
+		{name: "显式空串同样视为已写端", raw: `{"advanced":{"height":{"desktop":"140px","tablet":""}}}`, want: `{"advanced":{"height":{"desktop":"140px","tablet":""},"padding":{"desktop":{"bottom":"32px","left":"32px","right":"32px","top":"32px"}}}}`},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := MergePropsDefaults(json.RawMessage(tc.raw), defaults)
+			if err != nil {
+				t.Fatalf("MergePropsDefaults: %v", err)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("合并结果 = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMergeDefaultsRejectsIllegalPayload(t *testing.T) {
 	defaults := map[string]any{"text": "默认"}
 	for _, raw := range []string{`not-json`, `[]`, `"str"`, `5`, `null`} {

@@ -63,6 +63,26 @@ func mergeMissingKeys(current, defaults map[string]any) (map[string]any, bool) {
 		if !curOK || !defOK {
 			continue
 		}
+		if isDeviceMap(curObj) {
+			// 三端值（{desktop,tablet,mobile}）只补「已经写出来的那一端」的内部缺键，
+			// 绝不回填缺失端：缺失端表示「继承上一档」，回填默认值会让清空永远
+			// 回不到继承值（清空平板后仍渲染组件默认的平板值）。
+			for d, curSub := range curObj {
+				sub, ok := curSub.(map[string]any)
+				if !ok {
+					continue
+				}
+				defSub, ok := defObj[d].(map[string]any)
+				if !ok {
+					continue
+				}
+				if merged, nested := mergeMissingKeys(sub, defSub); nested {
+					curObj[d] = merged
+					changed = true
+				}
+			}
+			continue
+		}
 		merged, nestedChanged := mergeMissingKeys(curObj, defObj)
 		if nestedChanged {
 			current[key] = merged
@@ -70,6 +90,22 @@ func mergeMissingKeys(current, defaults map[string]any) (map[string]any, bool) {
 		}
 	}
 	return current, changed
+}
+
+// isDeviceMap 判断一个对象是不是三端值：键只出现 desktop / tablet / mobile。
+// 三端对象的缺失端有独立语义（继承上一档），不能被默认值回填。
+func isDeviceMap(obj map[string]any) bool {
+	if len(obj) == 0 {
+		return false
+	}
+	for k := range obj {
+		switch k {
+		case BreakpointDesktop, BreakpointTablet, BreakpointMobile:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // LegacyKeyProvider 暴露组件持有的旧字段名映射。
