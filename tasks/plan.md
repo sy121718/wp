@@ -39,14 +39,15 @@
 - [x] tabs/accordion：原生键盘和焦点、嵌套样式隔离、窄容器可读性及保存发布；提交 4cb3b7a17。
 - [x] globalref/layoutSlot：模板导航、多槽位消息、降级点击区、重建与多实例隔离；提交 4cb3b7a17。
 - [x] container/card/form/faq：Chromium 三端真实交互、历史、保存重开和静态发布；提交 bf642a45e。container 未发现确证生产缺陷，仅补专属回归。
-- [ ] languages：语言链接、当前态、三端与保存发布专项。
+- [x] languages：双语言真实产物 GET 200、当前态、三端与保存发布；提交 6bffa49fe，生产零修改。
 
 ### 阶段 4：公共能力与剩余组件
 
 - [ ] radius：先确定三端和部分空角契约，再实现响应式圆角。
 - [ ] heading/button/icon/divider/spacer/shapedivider/counter/progress/rating/loader/marquee/socialbuttons/video：公共 Advanced smoke + 三视口视觉/操作矩阵。
-- [ ] text/list/quote/badge/breadcrumb：长内容、编辑、键盘、链接和三端。
-- [ ] 独立 infobox：内容、图标/媒体、链接、长文本与三端；不以 infoboxcarousel 共享链验收替代。
+- [x] text/list：长内容、编辑、键盘、链接和三端；提交 b39b4e0d1、470d4b2dc。
+- [ ] quote/badge/breadcrumb：长内容、编辑、键盘、链接和三端。
+- [x] 独立 infobox：内容、图标/媒体、整卡与正文链接、长文本、三端及 static 包含块；提交 d38bbd76f。
 - [ ] 业务扩展 nav/cardstack/product/productCard/productList/productSelector/addToCart/cartIcon/checkoutForm/orderList/userForms/searchResults：逐组件核验真实上下文、内容与交互、保存重开及静态发布；既有共享消费者测试只作回归证据。
 - [ ] 全局媒体单一来源、工具条/选中框、边界、资产和发布收口。
 
@@ -61,7 +62,7 @@
 
 ## 当前批次
 
-阶段 1、2、3、4 分别提交为 616f43a94、f0414fa45、4cb3b7a17、bf642a45e。第四批已完成 form 对象选项与文本输入外观、card 内容分组与可读性、faq 长串与空白问题校验、container 专属回归，以及共享保存校验恢复和测试自动接线。证据来自隔离 Chromium 三视口，不代表 Firefox/WebKit、真实 PG 收件或线上部署已验收；文章发布链接、超量手选、Radius 和空 override/reset 口径仍待确认。后续先只读审计尚未验收的组件，按确证缺陷规划实施。
+阶段 1 至 4 已完成。第五批按域提交：列表 470d4b2dc、语言 6bffa49fe、信息框 d38bbd76f、正文与共享富文本 b39b4e0d1。第五批已验收 Chromium 1440/768/375 的内容边界、原生交互、编辑历史、隔离保存重开和正式静态产物回读；语言组件生产零修改。下一批只读审计 heading、button、quote、breadcrumb，先建立真实编译与浏览器证据，再按确证缺陷规划实施。文章发布链接、超量手选、Radius 和空 override/reset 口径仍待确认。
 
 层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
 
@@ -145,12 +146,12 @@
 
 ### 任务与验证
 
-- [ ] list：长串、三种样式、整条对齐、空链接校验红绿；真实编辑增删排序、逐笔撤销重做、保存重开与静态发布。
-- [ ] infobox：嵌套链接结构与长内容红绿；整卡/独立按钮/正文链接正反对照、初始命中、焦点与完整保存发布链。
-- [ ] text：长 URL、长短表与 pre 正反对照；双击/菜单入口聚焦富文本面板，保留链接、图片、表格与段落，编辑历史及保存发布一致。
-- [ ] languages：使用正式语言上下文、发布存储与目标产物；三端真实语言链接 GET 200、当前项不误导航、保存重开。
-- [ ] 每域 1440/768/375，DOM/Range/ComputedStyle、键鼠及适用触摸、截图实读、网络与控制台硬断言；明确 Chromium 与隔离夹具边界。
-- [ ] 源码与测试冻结后主代理串行 assetbuild、相关 golden、定向测试、构建、类型、资产门禁和独审；代码按逻辑批次提交，文档另提交。
+- [x] list：长串、三种样式、整条对齐、空链接校验红绿；真实编辑增删、逐笔撤销重做、保存重开与静态发布。现有面板没有排序入口，未新增或宣称排序验收；提交 470d4b2dc。
+- [x] infobox：嵌套链接结构与长内容红绿；整卡/独立按钮/正文链接正反对照、初始命中、焦点与完整保存发布链；提交 d38bbd76f。
+- [x] text：长 URL、长短表与 pre 正反对照；双击/菜单入口聚焦富文本面板，保留链接、图片、表格与段落，编辑历史及保存发布一致；提交 b39b4e0d1。
+- [x] languages：使用正式语言上下文、发布存储与目标产物；三端真实语言链接 GET 200、当前项不误导航、保存重开；提交 6bffa49fe。
+- [x] 每域 1440/768/375，DOM/Range/ComputedStyle、键鼠及适用触摸、截图实读、网络与控制台硬断言；证据限 Chromium 与隔离夹具。
+- [x] 源码与测试冻结后主代理串行 assetbuild、相关 golden、定向测试、构建、类型、资产门禁和独审；代码按逻辑批次提交，文档另提交。
 
 ## 第五批追加：复杂正文可视化编辑
 
@@ -162,7 +163,7 @@
 - 写范围：internal/templates/src/js/rich-editor/{table,index,image,dialog}.ts、internal/templates/src/js/globals.d.ts、internal/templates/workbench/layout.html、internal/templates/static/css/rich-editor.css、pkg/builder/editor/src/js/editor/methods/controls/text.ts，以及原正文专属 Go/CJS 与新增 SRE 专属测试。live-preview.ts 不改。其它新增范围先报告。
 - 验收：仅打开面板原 HTML 逐字不变且 history 为零；修改旁段与单元格后 caption/表头/链接/图片 alt/pre 保留；取消不写、每笔撤销重做、迟到面板不写、保存重开、三端静态发布 GET 编译增量为零。共享 SRE 普通表单装载/提交也须回归，网络与控制台错误保持硬断言。
 - 手机菜单测试必须等待布局稳定并验证真实命中，不用旧坐标点击被侧栏覆盖区域；不得通过放宽焦点或网络断言掩盖失败。
-- [ ] 先真实红测，再集中实现；源码冻结后由主代理统一生成资产、独审和定向验收。
+- [x] 先真实红测，再集中实现；源码冻结后由主代理统一生成资产、独审和定向验收。普通表单完整三端与最新工作台完整三端均通过；提交 b39b4e0d1。
 
 ## 第五批追加：信息框 static 包含块
 
@@ -172,6 +173,18 @@
 - whole 信息框以低特异度规则设置 contain: layout；保留作者 position/z-index 和根 padding，建立 overlay 包含块。不启用 size/paint containment，不用裁切掩盖越界。明确其建立 stacking context 和 absolute/fixed 后代包含块的语义。
 - 验收：共享声明 layout 正例与非目标值/注入反例；1440/768/375 的 default/static/absolute/fixed/sticky 作者定位保持，static 主链接贴合根 padding box，卡内 padding 可点、卡外不命中；对照 auto 尺寸、长文本、正文链接/summary、焦点环。普通 block 与 flex/grid item 分别验证邻接遮挡顺序，不以 computed z-index 代替实际层叠证明。
 - 写范围：pkg/builder/core/css_whitelist.go、component_css.go、component_css_guard_test.go，以及原信息框组件与专属浏览器测试范围；其它共享范围先报告。源码冻结后由主代理统一资产、独审、定向验收和精确提交。
+
+## 第五批验收边界
+
+- 正文普通表单复用正式 partial、Trix 与 SRE；验证三端取消和未编辑提交逐字保留、旁文与单元格编辑、行列操作、caption/thead/tbody/tfoot、合法链接、图片尺寸和代码语言往返。
+- 最新工作台完整三端验证初始化历史为零、内容面板入口、逐笔历史、保存重开及 ArtifactStore → PublicationStore → ActiveArtifact；静态 GET 不重新编译。普通表单与工作台网络、控制台错误集合为空。
+- 保存数据使用隔离内存夹具；未覆盖生产 PG 持久化、Firefox/WebKit、读屏、物理触屏、系统剪贴板和真实外部资源服务。装载重试耗尽专项为真实 TS 加可控定时器 VM，不等同真实网络故障验证。
+
+## 第六批只读范围
+
+- heading、button、quote、breadcrumb 各由一个属主审计；不改生产、已有测试或资产，只保留专属 tmp 证据。
+- 使用正式 ParsePage → Compile → RenderDocument，覆盖 Preview/Publish 与 1440/768/375；核对长内容、语义标签、链接、焦点、适用鼠标/键盘/触摸及实际截图。
+- 仅报告有输入、DOM/ComputedStyle/Range 与源码因果的确证问题；未运行的编辑保存或发布存储链明确标为未验。主代理汇总最小范围与估时后再批准实施。
 
 ## 暂缓决策
 
