@@ -27,15 +27,15 @@
 
 - [x] articlepicker：已选标题回填代次、搜索乱序、连续增删排序和重开。
 - [x] articlelist：ShowExcerpt、分类字符长度、四种呈现与三端静态发布。
-- [ ] articlelist：非默认发布 URL 与超过 5000 条手选的跨模块契约，待确认。
+- [ ] articlelist：非默认发布 URL 与超过 5000 条手选的跨模块契约，待确认（属跨模块契约，需产品口径）。
 - [x] table：画布编辑、首次撤销、表头位置、边框/渐变、列内容可读性、窄屏滚动和发布隔离。
 - [x] countdown：UTC 秒/毫秒输入、到期、正常父级窄屏换行和无 JS 降级；重复初始化仅为未证实可达的候选。
-- [ ] article category：保存、清空、长分类、集合过滤和重建。
+- [ ] article category：保存、清空、长分类、集合过滤和重建（分类数据来自内容模块 contract，需先确认空分类与多分类的取舍）。
 
 ### 阶段 3：流程与结构
 
 - [x] workflow：请求级 HTMX 成功关联、默认所属节点定位、面板编辑/历史/保存重开与静态发布；提交 4cb3b7a17。
-- [ ] workflow 后续：正式可达的 afterSwap 新规则重挂载专项。
+- [ ] workflow 后续：正式可达的 afterSwap 新规则重挂载专项（需要真实点击新增规则后确认增强脚本重新识别新 DOM；当前平台约定由 `WBUI.scan` + `MutationObserver` 承担，缺一条端到端证据）。
 - [x] tabs/accordion：原生键盘和焦点、嵌套样式隔离、窄容器可读性及保存发布；提交 4cb3b7a17。
 - [x] globalref/layoutSlot：模板导航、多槽位消息、降级点击区、重建与多实例隔离；提交 4cb3b7a17。
 - [x] container/card/form/faq：Chromium 三端真实交互、历史、保存重开和静态发布；提交 bf642a45e。container 未发现确证生产缺陷，仅补专属回归。
@@ -43,10 +43,10 @@
 
 ### 阶段 4：公共能力与剩余组件
 
-- [ ] radius：先确定三端和部分空角契约，再实现响应式圆角。
-- [ ] heading/button/icon/divider/spacer/shapedivider/counter/progress/rating/loader/marquee/socialbuttons/video：公共 Advanced smoke + 三视口视觉/操作矩阵。
+- [x] radius：三端 + 部分空角契约落地（`ResponsiveRadius`，空角补 0）；提交 `5607419b7`。
+- [x] heading/button/icon/divider/spacer/shapedivider/counter/progress/rating/loader/marquee/socialbuttons/video：三视口视觉/操作矩阵；提交 `f5aec8f73`、`5aec999f9`、`a166bd444`、`f34683954`、`9ea94d990`、`ed41a5828`、`88e6d1de9`、`d15a867e8`。
 - [x] text/list：长内容、编辑、键盘、链接和三端；提交 b39b4e0d1、470d4b2dc。
-- [ ] quote/badge/breadcrumb：长内容、编辑、键盘、链接和三端。
+- [x] quote/badge/breadcrumb：长内容、编辑、键盘、链接和三端；提交 `2bd418f52`、`0c6a506ab`、`9ea94d990`。
 - [x] 独立 infobox：内容、图标/媒体、整卡与正文链接、长文本、三端及 static 包含块；提交 d38bbd76f。
 - [ ] 业务扩展 nav/cardstack/product/productCard/productList/productSelector/addToCart/cartIcon/checkoutForm/orderList/userForms/searchResults：逐组件核验真实上下文、内容与交互、保存重开及静态发布；既有共享消费者测试只作回归证据。
 - [ ] 全局媒体单一来源、工具条/选中框、边界、资产和发布收口。
