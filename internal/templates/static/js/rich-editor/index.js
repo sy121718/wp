@@ -3,6 +3,12 @@
   "use strict";
   var SRE = window.SkyRichEditor = window.SkyRichEditor || {};
   var BASE = "/static/js/rich-editor/";
+  var initialValues = /* @__PURE__ */ new WeakMap();
+  var originalValues = /* @__PURE__ */ new WeakMap();
+  var hydratedValues = /* @__PURE__ */ new WeakMap();
+  document.querySelectorAll("trix-editor").forEach(function(editor) {
+    if (editor.inputElement) initialValues.set(editor, editor.inputElement.value);
+  });
   if (SRE.__booting) {
     if (SRE.boot) {
       SRE.boot();
@@ -12,6 +18,12 @@
     }
     return;
   }
+  document.addEventListener("trix-before-initialize", function(event) {
+    var editor = event.target;
+    if (editor.inputElement && !editor.__sreHydrated && !initialValues.has(editor)) {
+      initialValues.set(editor, editor.inputElement.value);
+    }
+  });
   var MODULES = ["util.js", "block-level.js", "dialog.js", "horizontal-rule.js", "table.js", "accordion.js", "image.js", "attachment.js", "toolbar.js"];
   function loadOne(name) {
     return new Promise(function(resolve) {
@@ -37,12 +49,69 @@
   }
   SRE.__booting = true;
   SRE.boot = boot;
-  loadAll().then(boot).catch(function(err) {
+  SRE.ready = loadAll().then(boot).catch(function(err) {
     console.error("[rich-editor] 启动失败", err);
   });
-  var CONVERTIBLE_BLOCK_TAG_RE = /<(table|details|hr)[\s/>]/i;
+  var CONVERTIBLE_BLOCK_TAG_RE = /<(table|details|hr|img)[\s/>]/i;
+  function safeHref(value) {
+    var probe = value.replace(/[\u0000-\u0020\u007f\u180e\s]/g, "");
+    return /^(#|\/)/.test(probe) || /^(https?|ftps?|mailto|tel|callto|sms|cid|xmpp|matrix):/i.test(probe);
+  }
+  function cleanHTML(value) {
+    var doc = new DOMParser().parseFromString(value, "text/html");
+    var tags = new Set("p br strong b em i u s del code pre ul ol li blockquote a h1 h2 h3 h4 h5 hr img figure figcaption table thead tbody tfoot tr th td caption details summary div".split(" "));
+    Array.from(doc.body.querySelectorAll("*")).forEach(function(el) {
+      var tag = el.tagName.toLowerCase();
+      if (!tags.has(tag)) {
+        el.remove();
+        return;
+      }
+      var language = "";
+      if (tag === "pre") {
+        var rawLanguage = el.getAttribute("language")?.trim() || "";
+        if (/^[A-Za-z0-9+#-]{1,32}$/.test(rawLanguage)) language = rawLanguage;
+        var classLanguage = (el.getAttribute("class") || "").split(/\s+/).find(function(part) {
+          return /^language-[A-Za-z0-9+#-]{1,32}$/.test(part);
+        });
+        if (classLanguage) language = classLanguage.slice(9);
+      }
+      Array.from(el.attributes).forEach(function(attr) {
+        var name = attr.name.toLowerCase(), value2 = attr.value;
+        var keep = false;
+        if (name === "style") {
+          var align = el.style.textAlign;
+          keep = ["left", "center", "right"].includes(align);
+          if (keep) el.setAttribute("style", "text-align:" + align);
+        } else if (tag === "a" && name === "href") {
+          keep = safeHref(value2);
+        } else if (tag === "a" && name === "target") keep = value2 === "_blank";
+        else if (tag === "a" && name === "rel") keep = /^(noopener|noreferrer|nofollow)( (noopener|noreferrer|nofollow))*$/.test(value2);
+        else if (tag === "img" && name === "src") keep = safeHref(value2);
+        else if (tag === "img" && name === "alt") keep = true;
+        else if (tag === "img" && (name === "width" || name === "height")) keep = /^[0-9]+(%|px|em|rem|vw|vh)?$/.test(value2);
+        else if (tag === "img" && name === "loading") keep = value2 === "lazy" || value2 === "eager";
+        if (!keep) el.removeAttribute(name);
+      });
+      if (language) el.setAttribute("class", "language-" + language);
+    });
+    return doc.body.innerHTML;
+  }
+  SRE.cleanHTML = cleanHTML;
+  SRE.hydrateValue = hydrateValue;
+  SRE.documentHTML = documentHTML;
+  function payloadOf(content) {
+    var holder = document.createElement("div");
+    holder.innerHTML = content || "";
+    var encoded = holder.querySelector("[data-sre-payload]")?.dataset.srePayload;
+    return SRE.util.decodePayload(encoded || content);
+  }
   function hydrateValue(raw) {
-    var html = SRE.util.safeEditorHTML(raw);
+    var clean = new DOMParser().parseFromString(cleanHTML(SRE.util.safeEditorHTML(raw)), "text/html");
+    clean.querySelectorAll("pre[class]").forEach(function(pre) {
+      pre.setAttribute("language", pre.className.slice(9));
+      pre.removeAttribute("class");
+    });
+    var html = clean.body.innerHTML;
     if (!html || !SRE.util.hasRichMarkup(html) || !html.match(CONVERTIBLE_BLOCK_TAG_RE)) {
       return html;
     }
@@ -72,6 +141,12 @@
         rules[k].parentNode.replaceChild(rule, rules[k]);
       }
     }
+    var images = root.querySelectorAll("img");
+    for (var n = 0; n < images.length; n++) {
+      var image = images[n];
+      if (image.closest("[data-trix-attachment]")) continue;
+      image.replaceWith(SRE.image.hydrate(image));
+    }
     return root.innerHTML;
   }
   var ATTACHMENT_HANDLERS = {
@@ -83,13 +158,13 @@
     },
     "application/vnd.go-wp.rich-editor.rule+json": function() {
       return SRE.rule;
+    },
+    "application/vnd.go-wp.rich-editor.image+json": function() {
+      return SRE.image;
     }
   };
   function documentHTML(editorValue) {
     var value = String(editorValue == null ? "" : editorValue);
-    if (value.indexOf("data-trix-attachment") < 0) {
-      return value;
-    }
     var doc = new DOMParser().parseFromString('<div id="sre-doc-root">' + value + "</div>", "text/html");
     var root = doc.getElementById("sre-doc-root");
     if (!root) {
@@ -108,7 +183,7 @@
       if (!factory) {
         continue;
       }
-      var payload = SRE.util.decodePayload(attributes.content);
+      var payload = payloadOf(attributes.content);
       var html = factory().toDocumentHTML(payload);
       if (html == null) {
         continue;
@@ -121,6 +196,11 @@
       }
       figure.parentNode.replaceChild(fragment, figure);
     }
+    root.querySelectorAll("pre[language]").forEach(function(pre) {
+      var lang = pre.getAttribute("language") || "";
+      if (/^[A-Za-z0-9+#-]{1,32}$/.test(lang)) pre.setAttribute("class", "language-" + lang);
+      pre.removeAttribute("language");
+    });
     return root.innerHTML;
   }
   function hydrateElement(editorEl) {
@@ -131,7 +211,10 @@
     if (!input) {
       return false;
     }
-    var next = hydrateValue(input.value);
+    var original = initialValues.get(editorEl) ?? input.value;
+    originalValues.set(editorEl, original);
+    var next = hydrateValue(original);
+    initialValues.delete(editorEl);
     var changed = next !== input.value;
     if (changed) {
       input.value = next;
@@ -146,6 +229,7 @@
     if (editorEl.editor) {
       if (hydrateElement(editorEl)) {
         editorEl.editor.loadHTML(editorEl.inputElement.value);
+        hydratedValues.set(editorEl, editorEl.inputElement.value);
       }
       SRE.toolbar.sync(editorEl);
     }
@@ -181,8 +265,10 @@
       if (!isTable && !isAccordion) {
         return;
       }
-      var payload = SRE.util.decodePayload(attributes.content);
+      event.preventDefault();
+      var payload = payloadOf(attributes.content);
       setTimeout(function() {
+        if (!editorEl.isConnected || !figure?.isConnected || !editorEl.editor) return;
         var editor = editorEl.editor;
         var range = editor.getSelectedRange();
         if (isTable) {
@@ -206,7 +292,7 @@
         if (!input || input.form !== form) {
           continue;
         }
-        input.value = documentHTML(input.value);
+        input.value = input.value === hydratedValues.get(editorEl) ? originalValues.get(editorEl) ?? documentHTML(input.value) : documentHTML(input.value);
       }
     }, true);
   }
@@ -226,12 +312,21 @@
     }
   }
   var rebootTries = 0;
+  var rebootPending = false;
+  var rebootFailed = false;
   function scheduleReboot() {
+    if (rebootPending) return;
     if (rebootTries >= 3) {
+      if (!rebootFailed) {
+        rebootFailed = true;
+        console.error("[rich-editor] Trix 或扩展模块在重试后仍未就绪");
+      }
       return;
     }
     rebootTries++;
+    rebootPending = true;
     setTimeout(function() {
+      rebootPending = false;
       loadAll().then(boot);
     }, 100 * rebootTries);
   }
@@ -241,7 +336,6 @@
     }
     var Trix = window.Trix;
     if (!Trix || !Trix.config || !SRE.toolbar || !SRE.blocks) {
-      console.error("[rich-editor] Trix 未加载或扩展模块缺失，重跑扩展模块");
       scheduleReboot();
       return;
     }
@@ -262,7 +356,9 @@
       hydrateElement(editorEl);
     });
     document.addEventListener("trix-initialize", function(event) {
-      adopt(event.target);
+      var editor = event.target;
+      adopt(editor);
+      if (editor.inputElement) hydratedValues.set(editor, editor.inputElement.value);
     });
     var observer = new MutationObserver(function(records) {
       for (var j = 0; j < records.length; j++) {

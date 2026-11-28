@@ -72,6 +72,7 @@
         for (var i = 0; i < fields.length; i++) {
             body.appendChild(buildField(fields[i]));
         }
+        if (options.body) body.appendChild(options.body);
         form.appendChild(body);
 
         function readValues() {

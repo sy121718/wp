@@ -27,6 +27,6 @@
 
 {{block richEditor(field, key, value)}}<div class="rich-editor-field" data-rich-editor="{{field}}">
     <input type="hidden" id="rich-{{field}}-{{key}}" name="{{field}}" value="{{value}}">
-    <trix-editor input="rich-{{field}}-{{key}}" class="trix-content rich-editor"></trix-editor>
     <script src="/static/js/rich-editor/index.js"></script>
+    <trix-editor input="rich-{{field}}-{{key}}" class="trix-content rich-editor"></trix-editor>
 </div>{{end}}

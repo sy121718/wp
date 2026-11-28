@@ -1,255 +1,139 @@
-// rich-editor/table.js — 表格（插入 + 行列增删）。
-//
-// 走的扩展路径：**Trix 的 attachment（附件）机制**，而不是 blockAttributes。
-// 原因是实测出来的：Trix 的 HTMLParser 对表格有专门分支（vendor 源码 trix.umd.js:8644-8652）——
-// 解析时 <tr> 被换成 parser.tableRowSeparator（"\n"）、<td> 被换成 tableCellSeparator（" | "），
-// 表格结构在进入文档模型前就被压平成一行文本。也就是说 Trix 的块模型（一串扁平块）
-// 根本存不下「行 × 列」的嵌套结构，任何基于块属性的表格扩展都会静默丢结构。
-//
-// 因此表格在 Trix 里是一个**原子附件**：contentType 标记它是表格，content 里放 base64 的
-// JSON 数据（行/列/单元格），编辑器里显示为一张可点击的卡片，点击卡片打开对话框增删行列。
-// 序列化到编辑器 HTML 时是：
-//   <figure data-trix-attachment='{"contentType":"…table+json","content":"<base64>"}' data-trix-content-type="…">
-// 提交时由 index.js 的 toDocumentHTML 展开成真正的 <table><thead>…</thead><tbody>…</tbody></table>，
-// 服务端白名单只需要认识真表格标签。
+// 表格在 Trix 中作为一个附件；真实 table HTML 是唯一内容模型。
 (function () {
     'use strict';
-
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
-    if (SRE.table) {
-        return;
+    if (SRE.table) return;
+
+    function tableOf(payload: RichEditorPayload | null | undefined): HTMLTableElement | null {
+        if (!payload || payload.type !== 'table' || typeof payload.html !== 'string') return null;
+        var holder = document.createElement('div');
+        holder.innerHTML = SRE.cleanHTML!(payload.html);
+        return holder.querySelector('table');
     }
 
-    // 单元格与行的首尾空白修剪。
-    var TRIM_SPACE_RE = /^\s+|\s+$/g;
-
-    function maxColumns(rows: string[][]): number {
-        var n = 1;
-        for (var i = 0; i < rows.length; i++) {
-            if (rows[i].length > n) {
-                n = rows[i].length;
-            }
-        }
-        return n;
+    function contentFor(table: HTMLTableElement): string {
+        var preview = document.createElement('div');
+        preview.className = 'sre-table-preview';
+        preview.dataset.srePayload = SRE.util!.encodePayload({type: 'table', html: table.outerHTML});
+        preview.appendChild(table.cloneNode(true));
+        return preview.outerHTML;
     }
 
-    function normalize(data: RichEditorPayload | null | undefined): RichEditorPayload & { header: boolean; rows: string[][] } {
-        var rows = (data && data.rows) || [];
-        var cols = Math.max(1, Math.min(12, parseInt(String(data && data.cols), 10) || maxColumns(rows)));
-        var out: string[][] = [];
-        for (var i = 0; i < rows.length; i++) {
-            var row = [];
-            for (var j = 0; j < cols; j++) {
-                row.push(typeof rows[i][j] === 'string' ? rows[i][j] : '');
-            }
-            out.push(row);
-        }
-        return {
-            type: 'table',
-            header: !(data && data.header === false),
-            rows: out
-        };
-    }
-
-    function emptyPayload(rows: number, cols: number): RichEditorPayload & { header: boolean; rows: string[][] } {
-        var data: string[][] = [];
-        for (var i = 0; i < rows; i++) {
-            var row = [];
-            for (var j = 0; j < cols; j++) {
-                row.push('');
-            }
-            data.push(row);
-        }
-        return { type: 'table', header: true, rows: data };
-    }
-
-    function attachmentFor(payload: RichEditorPayload | null | undefined): RichTrixAttachment | null {
+    function attachmentFor(table: HTMLTableElement): RichTrixAttachment | null {
         var Trix = window.Trix as RichTrixApi | undefined;
-        if (!Trix) {
-            return null;
-        }
-        return new Trix.Attachment({
-            contentType: SRE.MIME!.TABLE,
-            content: SRE.util!.encodePayload(normalize(payload)),
-            filename: '表格 ' + normalize(payload).rows.length + ' × ' + maxColumns(normalize(payload).rows)
-        });
+        if (!Trix) return null;
+        return new Trix.Attachment({contentType: SRE.MIME!.TABLE, content: contentFor(table), filename: '表格'});
     }
 
-    function insert(editorController: RichTrixEditorController | null | undefined): void {
-        SRE.dialog!.open({
-            title: '插入表格',
-            fields: [
-                { name: 'rows', label: '行数（含表头行）', type: 'number', value: 3, min: 1, max: 12 },
-                { name: 'cols', label: '列数', type: 'number', value: 3, min: 1, max: 12 }
-            ],
-            onSubmit: function (values) {
-                var att = attachmentFor(emptyPayload(Number(values.rows || 3), Number(values.cols || 3)));
-                if (att && editorController) {
-                    editorController.insertAttachment(att);
-                }
-            }
-        });
+    function emptyTable(rows: number, cols: number): HTMLTableElement {
+        var table = document.createElement('table');
+        var head = table.createTHead(), body = table.createTBody();
+        for (var r = 0; r < rows; r++) {
+            var row = (r === 0 ? head : body).insertRow();
+            for (var c = 0; c < cols; c++) row.appendChild(document.createElement(r === 0 ? 'th' : 'td'));
+        }
+        return table;
     }
 
-    // edit 打开已有表格的编辑框：可以在里面改单元格、增删行列。
-    // range 是点击卡片时记录的文档位置范围，确定后用新附件替换该范围。
-    function edit(editorController: RichTrixEditorController | null | undefined, range: [number, number] | null | undefined, payload: RichEditorPayload | null | undefined): void {
-        var data = normalize(payload);
-        var lines: string[] = [];
-        for (var i = 0; i < data.rows.length; i++) {
-            lines.push(data.rows[i].join(' | '));
-        }
-        var headerLine = data.header && data.rows.length ? data.rows[0].join(' | ') : '';
-
-        function apply(rows: string[][], header: boolean, headerOn: boolean): void {
-            var att = attachmentFor({ type: 'table', header: headerOn, rows: rows });
-            if (!att || !editorController) {
-                return;
-            }
-            if (range) {
-                editorController.setSelectedRange(range);
-            }
-            editorController.insertAttachment(att);
-        }
-
-        SRE.dialog!.open({
-            title: '编辑表格',
-            fields: [
-                { name: 'header', label: '表头行（单元格用竖线分隔）', type: 'text', value: headerLine },
-                { name: 'body', label: '正文行（每行一条，单元格用竖线分隔）', type: 'textarea', rows: 8, value: lines.slice(data.header ? 1 : 0).join('\n') }
-            ],
-            extra: [
-                {
-                    label: '＋ 列',
-                    onClick: function () {
-                        var rows = data.rows.map(function (row) { return row.concat(['']); });
-                        apply(rows, true, data.header);
-                    }
-                },
-                {
-                    label: '－ 列',
-                    onClick: function () {
-                        var rows = data.rows.map(function (row) {
-                            return row.length > 1 ? row.slice(0, row.length - 1) : row;
-                        });
-                        apply(rows, true, data.header);
-                    }
-                },
-                {
-                    label: '＋ 行',
-                    onClick: function () {
-                        var rows = data.rows.concat([data.rows[0].map(function () { return ''; })]);
-                        apply(rows, true, data.header);
-                    }
-                },
-                {
-                    label: '－ 行',
-                    onClick: function () {
-                        var rows = data.rows.length > 1 ? data.rows.slice(0, data.rows.length - 1) : data.rows;
-                        apply(rows, true, data.header);
-                    }
-                }
-            ],
-            onSubmit: function (values) {
-                var headerOn = String(values.header || '').replace(TRIM_SPACE_RE, '') !== '';
-                var headerCells = splitCells(values.header);
-                var rows = [];
-                if (headerOn) {
-                    rows.push(headerCells);
-                }
-                var bodyLines = String(values.body || '').split('\n');
-                for (var i = 0; i < bodyLines.length; i++) {
-                    if (!bodyLines[i].replace(TRIM_SPACE_RE, '')) {
-                        continue;
-                    }
-                    rows.push(splitCells(bodyLines[i]));
-                }
-                if (!rows.length) {
-                    rows.push(['']);
-                }
-                apply(rows, headerOn, headerOn);
-            }
-        });
+    function insert(editor: RichTrixEditorController): void {
+        SRE.dialog!.open({title: '插入表格', fields: [
+            {name: 'rows', label: '行数（含表头行）', type: 'number', value: 3, min: 1, max: 12},
+            {name: 'cols', label: '列数', type: 'number', value: 3, min: 1, max: 12}
+        ], onSubmit: function (values) {
+            var rows = Math.max(1, Math.min(12, Number(values.rows) || 3));
+            var cols = Math.max(1, Math.min(12, Number(values.cols) || 3));
+            var att = attachmentFor(emptyTable(rows, cols));
+            if (att) editor.insertAttachment(att);
+        }});
     }
 
-    function splitCells(line: unknown): string[] {
-        return String(line == null ? '' : line).split('|').map(function (cell) {
-            return cell.replace(TRIM_SPACE_RE, '');
+    function edit(editor: RichTrixEditorController, range: [number, number], payload: RichEditorPayload | null): void {
+        var table = tableOf(payload);
+        if (!table) return;
+        var owner = Array.from(document.querySelectorAll<RichTrixEditorElement>('trix-editor')).find(function (el) { return el.editor === editor; });
+        var original = table.outerHTML;
+        var body = document.createElement('div');
+        body.className = 'sre-table-editor';
+        var caption = document.createElement('label');
+        caption.className = 'sre-dialog-field';
+        var label = document.createElement('span'); label.textContent = '表格标题';
+        var title = document.createElement('input'); title.className = 'sre-dialog-input';
+        title.value = table.caption?.textContent || ''; title.setAttribute('aria-label', '表格标题');
+        caption.append(label, title); body.appendChild(caption);
+        var scroll = document.createElement('div'); scroll.className = 'sre-table-scroll';
+        scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', '编辑表格');
+        scroll.appendChild(table); body.appendChild(scroll);
+        var active: HTMLTableCellElement | null = null;
+        function wire(): void {
+            Array.from(table!.rows).forEach(function (row, r) {
+                Array.from(row.cells).forEach(function (cell, c) {
+                    cell.contentEditable = 'true'; cell.tabIndex = 0;
+                    cell.setAttribute('aria-label', '第 ' + (r + 1) + ' 行，第 ' + (c + 1) + ' 列');
+                    cell.onfocus = function () { active = cell; };
+                });
+            });
+        }
+        wire();
+        body.addEventListener('click', function (e) {
+            if ((e.target as Element).closest('a')) e.preventDefault();
         });
+        body.addEventListener('paste', function (e) {
+            // 粘贴只落文字；已有单元格的链接、强调和图片保持原结构。
+            if (!(e.target as Element).closest('th,td')) return;
+            e.preventDefault(); document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || '');
+        });
+        function selectedRow(): HTMLTableRowElement { return active?.parentElement as HTMLTableRowElement || table!.rows[table!.rows.length - 1]; }
+        function change(action: string): void {
+            var row = selectedRow();
+            if (action === 'row-add' && table!.rows.length < 100) {
+                var next = document.createElement('tr');
+                for (var c = 0; c < row.cells.length; c++) next.appendChild(document.createElement(row.cells[c].tagName.toLowerCase()));
+                row.after(next);
+            } else if (action === 'row-remove' && table!.rows.length > 1) { row.remove(); active = null;
+            } else if (action === 'col-add' && row.cells.length < 20) {
+                var at = active?.cellIndex ?? row.cells.length - 1;
+                Array.from(table!.rows).forEach(function (r) {
+                    var cell = document.createElement(r.parentElement?.tagName === 'THEAD' ? 'th' : 'td');
+                    r.insertBefore(cell, r.cells[at + 1] || null);
+                });
+            } else if (action === 'col-remove' && row.cells.length > 1) {
+                var index = active?.cellIndex ?? row.cells.length - 1;
+                Array.from(table!.rows).forEach(function (r) { if (r.cells.length > 1) r.cells[index]?.remove(); }); active = null;
+            }
+            wire();
+        }
+        SRE.dialog!.open({title: '编辑表格', body: body, extra: [
+            {label: '＋ 行', onClick: function () { change('row-add'); }},
+            {label: '－ 行', onClick: function () { change('row-remove'); }},
+            {label: '＋ 列', onClick: function () { change('col-add'); }},
+            {label: '－ 列', onClick: function () { change('col-remove'); }}
+        ], onSubmit: function () {
+            if (!owner?.isConnected || owner.editor !== editor) return;
+            var clone = table!.cloneNode(true) as HTMLTableElement;
+            clone.querySelectorAll('th,td').forEach(function (cell) {
+                cell.removeAttribute('contenteditable'); cell.removeAttribute('tabindex'); cell.removeAttribute('aria-label');
+            });
+            if (title.value !== (table!.caption?.textContent || '')) {
+                if (title.value) clone.createCaption().textContent = title.value;
+                else clone.caption?.remove();
+            }
+            var clean = tableOf({type: 'table', html: clone.outerHTML});
+            if (!clean || clean.outerHTML === original) return;
+            var att = attachmentFor(clean);
+            if (att) { editor.setSelectedRange(range); editor.insertAttachment(att); }
+        }});
     }
 
-    // hydrate：文档 HTML 里的 <table> → 编辑器里的附件形态（figure）。
-    // Trix 自己在解析表格时会压平，所以必须在把 HTML 交给 Trix 之前转换（见 index.js 的装载流程）。
-    function hydrate(tableEl: Element): HTMLElement | null {
-        var rows = [];
-        var header = false;
-        var trs = tableEl.querySelectorAll('tr');
-        for (var i = 0; i < trs.length; i++) {
-            var cells = trs[i].querySelectorAll('th,td');
-            if (!cells.length) {
-                continue;
-            }
-            var row = [];
-            for (var j = 0; j < cells.length; j++) {
-                row.push(String(cells[j].textContent || '').replace(TRIM_SPACE_RE, ''));
-            }
-            if (!rows.length && trs[i].querySelector('th')) {
-                header = true;
-            }
-            rows.push(row);
-        }
-        if (!rows.length) {
-            return null;
-        }
+    function hydrate(el: HTMLTableElement): HTMLElement | null {
+        var table = tableOf({type: 'table', html: el.outerHTML});
+        if (!table) return null;
         var figure = document.createElement('figure');
-        figure.setAttribute('data-trix-attachment', JSON.stringify({
-            contentType: SRE.MIME!.TABLE,
-            content: SRE.util!.encodePayload({ type: 'table', header: header, rows: rows }),
-            filename: '表格 ' + rows.length + ' × ' + maxColumns(rows)
-        }));
-        figure.setAttribute('data-trix-content-type', SRE.MIME!.TABLE);
-        figure.className = 'attachment attachment--preview sre-attachment';
-        figure.innerHTML = '<span class="sre-attachment__badge">表格 ' + rows.length + ' × ' + maxColumns(rows) + '</span>';
+        var content = contentFor(table);
+        figure.dataset.trixAttachment = JSON.stringify({contentType: SRE.MIME!.TABLE, content: content, filename: '表格'});
+        figure.dataset.trixContentType = SRE.MIME!.TABLE;
+        figure.className = 'attachment attachment--content sre-attachment'; figure.innerHTML = content;
         return figure;
     }
-
-    // toDocumentHTML：附件 payload → 真表格 HTML（提交时写回隐藏 input）。
-    function toDocumentHTML(payload: RichEditorPayload | null | undefined): string | null {
-        if (!payload || payload.type !== 'table') {
-            return null;
-        }
-        var data = normalize(payload);
-        if (!data.rows.length) {
-            return null;
-        }
-        var cols = maxColumns(data.rows);
-        var out = ['<table>'];
-        var start = 0;
-        if (data.header) {
-            out.push('<thead><tr>');
-            for (var c = 0; c < cols; c++) {
-                out.push('<th>' + SRE.util!.escapeHTML(data.rows[0][c] || '') + '</th>');
-            }
-            out.push('</tr></thead>');
-            start = 1;
-        }
-        out.push('<tbody>');
-        for (var i = start; i < data.rows.length; i++) {
-            out.push('<tr>');
-            for (var j = 0; j < cols; j++) {
-                out.push('<td>' + SRE.util!.escapeHTML(data.rows[i][j] || '') + '</td>');
-            }
-            out.push('</tr>');
-        }
-        out.push('</tbody></table>');
-        return out.join('');
-    }
-
-    SRE.table = {
-        mime: SRE.MIME!.TABLE,
-        insert: insert,
-        edit: edit,
-        hydrate: hydrate,
-        toDocumentHTML: toDocumentHTML
-    };
+    SRE.table = {mime: SRE.MIME!.TABLE, insert: insert, edit: edit, hydrate: hydrate,
+        toDocumentHTML: function (payload) { return tableOf(payload)?.outerHTML || null; }};
 })();

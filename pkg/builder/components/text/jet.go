@@ -3,6 +3,10 @@ package text
 import (
 	"fmt"
 	"html"
+	"io"
+	"strings"
+
+	xhtml "golang.org/x/net/html"
 
 	"go_wp/pkg/builder/core"
 )
@@ -19,6 +23,7 @@ type View struct {
 	Text string
 
 	SanitizedContent string
+	RichParts        []RichPart
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -59,7 +64,55 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	if p.Excerpt > 0 {
 		rich = html.EscapeString(truncateRunes(stripRichTags(c), p.Excerpt))
 	}
-	return View{IsPlain: false, SanitizedContent: rich}, nil
+	return View{IsPlain: false, SanitizedContent: rich, RichParts: splitRichTables(rich)}, nil
+}
+
+// RichPart 保留净化后的原始字节；表格的交互包装只由模板定义。
+type RichPart struct {
+	Content string
+	IsTable bool
+}
+
+func splitRichTables(rich string) []RichPart {
+	z := xhtml.NewTokenizer(strings.NewReader(rich))
+	var parts []RichPart
+	offset, start, depth := 0, 0, 0
+	for {
+		tt := z.Next()
+		if tt == xhtml.ErrorToken {
+			if z.Err() != io.EOF {
+				return []RichPart{{Content: rich}}
+			}
+			break
+		}
+		raw := z.Raw()
+		end := offset + len(raw)
+		if tt == xhtml.StartTagToken || tt == xhtml.EndTagToken {
+			name, _ := z.TagName()
+			if string(name) == "table" {
+				if tt == xhtml.StartTagToken {
+					if depth == 0 {
+						if offset > start {
+							parts = append(parts, RichPart{Content: rich[start:offset]})
+						}
+						start = offset
+					}
+					depth++
+				} else if depth > 0 {
+					depth--
+					if depth == 0 {
+						parts = append(parts, RichPart{Content: rich[start:end], IsTable: true})
+						start = end
+					}
+				}
+			}
+		}
+		offset = end
+	}
+	if start < len(rich) {
+		parts = append(parts, RichPart{Content: rich[start:]})
+	}
+	return parts
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

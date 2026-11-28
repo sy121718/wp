@@ -2,225 +2,172 @@
 (function() {
   "use strict";
   var SRE = window.SkyRichEditor = window.SkyRichEditor || {};
-  if (SRE.table) {
-    return;
+  if (SRE.table) return;
+  function tableOf(payload) {
+    if (!payload || payload.type !== "table" || typeof payload.html !== "string") return null;
+    var holder = document.createElement("div");
+    holder.innerHTML = SRE.cleanHTML(payload.html);
+    return holder.querySelector("table");
   }
-  var TRIM_SPACE_RE = /^\s+|\s+$/g;
-  function maxColumns(rows) {
-    var n = 1;
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].length > n) {
-        n = rows[i].length;
-      }
-    }
-    return n;
+  function contentFor(table) {
+    var preview = document.createElement("div");
+    preview.className = "sre-table-preview";
+    preview.dataset.srePayload = SRE.util.encodePayload({ type: "table", html: table.outerHTML });
+    preview.appendChild(table.cloneNode(true));
+    return preview.outerHTML;
   }
-  function normalize(data) {
-    var rows = data && data.rows || [];
-    var cols = Math.max(1, Math.min(12, parseInt(String(data && data.cols), 10) || maxColumns(rows)));
-    var out = [];
-    for (var i = 0; i < rows.length; i++) {
-      var row = [];
-      for (var j = 0; j < cols; j++) {
-        row.push(typeof rows[i][j] === "string" ? rows[i][j] : "");
-      }
-      out.push(row);
-    }
-    return {
-      type: "table",
-      header: !(data && data.header === false),
-      rows: out
-    };
-  }
-  function emptyPayload(rows, cols) {
-    var data = [];
-    for (var i = 0; i < rows; i++) {
-      var row = [];
-      for (var j = 0; j < cols; j++) {
-        row.push("");
-      }
-      data.push(row);
-    }
-    return { type: "table", header: true, rows: data };
-  }
-  function attachmentFor(payload) {
+  function attachmentFor(table) {
     var Trix = window.Trix;
-    if (!Trix) {
-      return null;
-    }
-    return new Trix.Attachment({
-      contentType: SRE.MIME.TABLE,
-      content: SRE.util.encodePayload(normalize(payload)),
-      filename: "表格 " + normalize(payload).rows.length + " × " + maxColumns(normalize(payload).rows)
-    });
+    if (!Trix) return null;
+    return new Trix.Attachment({ contentType: SRE.MIME.TABLE, content: contentFor(table), filename: "表格" });
   }
-  function insert(editorController) {
-    SRE.dialog.open({
-      title: "插入表格",
-      fields: [
-        { name: "rows", label: "行数（含表头行）", type: "number", value: 3, min: 1, max: 12 },
-        { name: "cols", label: "列数", type: "number", value: 3, min: 1, max: 12 }
-      ],
-      onSubmit: function(values) {
-        var att = attachmentFor(emptyPayload(Number(values.rows || 3), Number(values.cols || 3)));
-        if (att && editorController) {
-          editorController.insertAttachment(att);
-        }
-      }
-    });
+  function emptyTable(rows, cols) {
+    var table = document.createElement("table");
+    var head = table.createTHead(), body = table.createTBody();
+    for (var r = 0; r < rows; r++) {
+      var row = (r === 0 ? head : body).insertRow();
+      for (var c = 0; c < cols; c++) row.appendChild(document.createElement(r === 0 ? "th" : "td"));
+    }
+    return table;
   }
-  function edit(editorController, range, payload) {
-    var data = normalize(payload);
-    var lines = [];
-    for (var i = 0; i < data.rows.length; i++) {
-      lines.push(data.rows[i].join(" | "));
-    }
-    var headerLine = data.header && data.rows.length ? data.rows[0].join(" | ") : "";
-    function apply(rows, header, headerOn) {
-      var att = attachmentFor({ type: "table", header: headerOn, rows });
-      if (!att || !editorController) {
-        return;
-      }
-      if (range) {
-        editorController.setSelectedRange(range);
-      }
-      editorController.insertAttachment(att);
-    }
-    SRE.dialog.open({
-      title: "编辑表格",
-      fields: [
-        { name: "header", label: "表头行（单元格用竖线分隔）", type: "text", value: headerLine },
-        { name: "body", label: "正文行（每行一条，单元格用竖线分隔）", type: "textarea", rows: 8, value: lines.slice(data.header ? 1 : 0).join("\n") }
-      ],
-      extra: [
-        {
-          label: "＋ 列",
-          onClick: function() {
-            var rows = data.rows.map(function(row) {
-              return row.concat([""]);
-            });
-            apply(rows, true, data.header);
-          }
-        },
-        {
-          label: "－ 列",
-          onClick: function() {
-            var rows = data.rows.map(function(row) {
-              return row.length > 1 ? row.slice(0, row.length - 1) : row;
-            });
-            apply(rows, true, data.header);
-          }
-        },
-        {
-          label: "＋ 行",
-          onClick: function() {
-            var rows = data.rows.concat([data.rows[0].map(function() {
-              return "";
-            })]);
-            apply(rows, true, data.header);
-          }
-        },
-        {
-          label: "－ 行",
-          onClick: function() {
-            var rows = data.rows.length > 1 ? data.rows.slice(0, data.rows.length - 1) : data.rows;
-            apply(rows, true, data.header);
-          }
-        }
-      ],
-      onSubmit: function(values) {
-        var headerOn = String(values.header || "").replace(TRIM_SPACE_RE, "") !== "";
-        var headerCells = splitCells(values.header);
-        var rows = [];
-        if (headerOn) {
-          rows.push(headerCells);
-        }
-        var bodyLines = String(values.body || "").split("\n");
-        for (var i2 = 0; i2 < bodyLines.length; i2++) {
-          if (!bodyLines[i2].replace(TRIM_SPACE_RE, "")) {
-            continue;
-          }
-          rows.push(splitCells(bodyLines[i2]));
-        }
-        if (!rows.length) {
-          rows.push([""]);
-        }
-        apply(rows, headerOn, headerOn);
-      }
-    });
+  function insert(editor) {
+    SRE.dialog.open({ title: "插入表格", fields: [
+      { name: "rows", label: "行数（含表头行）", type: "number", value: 3, min: 1, max: 12 },
+      { name: "cols", label: "列数", type: "number", value: 3, min: 1, max: 12 }
+    ], onSubmit: function(values) {
+      var rows = Math.max(1, Math.min(12, Number(values.rows) || 3));
+      var cols = Math.max(1, Math.min(12, Number(values.cols) || 3));
+      var att = attachmentFor(emptyTable(rows, cols));
+      if (att) editor.insertAttachment(att);
+    } });
   }
-  function splitCells(line) {
-    return String(line == null ? "" : line).split("|").map(function(cell) {
-      return cell.replace(TRIM_SPACE_RE, "");
+  function edit(editor, range, payload) {
+    var table = tableOf(payload);
+    if (!table) return;
+    var owner = Array.from(document.querySelectorAll("trix-editor")).find(function(el) {
+      return el.editor === editor;
     });
+    var original = table.outerHTML;
+    var body = document.createElement("div");
+    body.className = "sre-table-editor";
+    var caption = document.createElement("label");
+    caption.className = "sre-dialog-field";
+    var label = document.createElement("span");
+    label.textContent = "表格标题";
+    var title = document.createElement("input");
+    title.className = "sre-dialog-input";
+    title.value = table.caption?.textContent || "";
+    title.setAttribute("aria-label", "表格标题");
+    caption.append(label, title);
+    body.appendChild(caption);
+    var scroll = document.createElement("div");
+    scroll.className = "sre-table-scroll";
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", "编辑表格");
+    scroll.appendChild(table);
+    body.appendChild(scroll);
+    var active = null;
+    function wire() {
+      Array.from(table.rows).forEach(function(row, r) {
+        Array.from(row.cells).forEach(function(cell, c) {
+          cell.contentEditable = "true";
+          cell.tabIndex = 0;
+          cell.setAttribute("aria-label", "第 " + (r + 1) + " 行，第 " + (c + 1) + " 列");
+          cell.onfocus = function() {
+            active = cell;
+          };
+        });
+      });
+    }
+    wire();
+    body.addEventListener("click", function(e) {
+      if (e.target.closest("a")) e.preventDefault();
+    });
+    body.addEventListener("paste", function(e) {
+      if (!e.target.closest("th,td")) return;
+      e.preventDefault();
+      document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") || "");
+    });
+    function selectedRow() {
+      return active?.parentElement || table.rows[table.rows.length - 1];
+    }
+    function change(action) {
+      var row = selectedRow();
+      if (action === "row-add" && table.rows.length < 100) {
+        var next = document.createElement("tr");
+        for (var c = 0; c < row.cells.length; c++) next.appendChild(document.createElement(row.cells[c].tagName.toLowerCase()));
+        row.after(next);
+      } else if (action === "row-remove" && table.rows.length > 1) {
+        row.remove();
+        active = null;
+      } else if (action === "col-add" && row.cells.length < 20) {
+        var at = active?.cellIndex ?? row.cells.length - 1;
+        Array.from(table.rows).forEach(function(r) {
+          var cell = document.createElement(r.parentElement?.tagName === "THEAD" ? "th" : "td");
+          r.insertBefore(cell, r.cells[at + 1] || null);
+        });
+      } else if (action === "col-remove" && row.cells.length > 1) {
+        var index = active?.cellIndex ?? row.cells.length - 1;
+        Array.from(table.rows).forEach(function(r) {
+          if (r.cells.length > 1) r.cells[index]?.remove();
+        });
+        active = null;
+      }
+      wire();
+    }
+    SRE.dialog.open({ title: "编辑表格", body, extra: [
+      { label: "＋ 行", onClick: function() {
+        change("row-add");
+      } },
+      { label: "－ 行", onClick: function() {
+        change("row-remove");
+      } },
+      { label: "＋ 列", onClick: function() {
+        change("col-add");
+      } },
+      { label: "－ 列", onClick: function() {
+        change("col-remove");
+      } }
+    ], onSubmit: function() {
+      if (!owner?.isConnected || owner.editor !== editor) return;
+      var clone = table.cloneNode(true);
+      clone.querySelectorAll("th,td").forEach(function(cell) {
+        cell.removeAttribute("contenteditable");
+        cell.removeAttribute("tabindex");
+        cell.removeAttribute("aria-label");
+      });
+      if (title.value !== (table.caption?.textContent || "")) {
+        if (title.value) clone.createCaption().textContent = title.value;
+        else clone.caption?.remove();
+      }
+      var clean = tableOf({ type: "table", html: clone.outerHTML });
+      if (!clean || clean.outerHTML === original) return;
+      var att = attachmentFor(clean);
+      if (att) {
+        editor.setSelectedRange(range);
+        editor.insertAttachment(att);
+      }
+    } });
   }
-  function hydrate(tableEl) {
-    var rows = [];
-    var header = false;
-    var trs = tableEl.querySelectorAll("tr");
-    for (var i = 0; i < trs.length; i++) {
-      var cells = trs[i].querySelectorAll("th,td");
-      if (!cells.length) {
-        continue;
-      }
-      var row = [];
-      for (var j = 0; j < cells.length; j++) {
-        row.push(String(cells[j].textContent || "").replace(TRIM_SPACE_RE, ""));
-      }
-      if (!rows.length && trs[i].querySelector("th")) {
-        header = true;
-      }
-      rows.push(row);
-    }
-    if (!rows.length) {
-      return null;
-    }
+  function hydrate(el) {
+    var table = tableOf({ type: "table", html: el.outerHTML });
+    if (!table) return null;
     var figure = document.createElement("figure");
-    figure.setAttribute("data-trix-attachment", JSON.stringify({
-      contentType: SRE.MIME.TABLE,
-      content: SRE.util.encodePayload({ type: "table", header, rows }),
-      filename: "表格 " + rows.length + " × " + maxColumns(rows)
-    }));
-    figure.setAttribute("data-trix-content-type", SRE.MIME.TABLE);
-    figure.className = "attachment attachment--preview sre-attachment";
-    figure.innerHTML = '<span class="sre-attachment__badge">表格 ' + rows.length + " × " + maxColumns(rows) + "</span>";
+    var content = contentFor(table);
+    figure.dataset.trixAttachment = JSON.stringify({ contentType: SRE.MIME.TABLE, content, filename: "表格" });
+    figure.dataset.trixContentType = SRE.MIME.TABLE;
+    figure.className = "attachment attachment--content sre-attachment";
+    figure.innerHTML = content;
     return figure;
-  }
-  function toDocumentHTML(payload) {
-    if (!payload || payload.type !== "table") {
-      return null;
-    }
-    var data = normalize(payload);
-    if (!data.rows.length) {
-      return null;
-    }
-    var cols = maxColumns(data.rows);
-    var out = ["<table>"];
-    var start = 0;
-    if (data.header) {
-      out.push("<thead><tr>");
-      for (var c = 0; c < cols; c++) {
-        out.push("<th>" + SRE.util.escapeHTML(data.rows[0][c] || "") + "</th>");
-      }
-      out.push("</tr></thead>");
-      start = 1;
-    }
-    out.push("<tbody>");
-    for (var i = start; i < data.rows.length; i++) {
-      out.push("<tr>");
-      for (var j = 0; j < cols; j++) {
-        out.push("<td>" + SRE.util.escapeHTML(data.rows[i][j] || "") + "</td>");
-      }
-      out.push("</tr>");
-    }
-    out.push("</tbody></table>");
-    return out.join("");
   }
   SRE.table = {
     mime: SRE.MIME.TABLE,
     insert,
     edit,
     hydrate,
-    toDocumentHTML
+    toDocumentHTML: function(payload) {
+      return tableOf(payload)?.outerHTML || null;
+    }
   };
 })();

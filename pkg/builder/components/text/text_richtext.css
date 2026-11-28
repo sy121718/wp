@@ -43,9 +43,11 @@
 & code, & pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
 & pre { overflow-x: auto; padding: .9em 1em; border-radius: var(--sky-radius-lg, 8px); background: var(--sky-c-bg-soft, #f4f5f6); }
 
-/* 表格：铺满可用宽度。单元格边框让长表格可辨读。 */
-& table { width: 100%; border-collapse: collapse; margin-block: 1.4em; }
-& th, & td { padding: .6em .75em; border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb); text-align: start; }
+/* 宽表只在自身滚动；短中文列保留词组，长单元格限制阅读宽度。 */
+& .sky-text-table { max-width: 100%; overflow-x: auto; margin-block: 1.4em; }
+& .sky-text-table:focus-visible { outline: 2px solid var(--sky-c-primary, #3b82f6); outline-offset: 2px; }
+& table { width: max-content; min-width: 100%; border-collapse: collapse; }
+& th, & td { max-width: 32ch; overflow-wrap: break-word; word-break: keep-all; padding: .6em .75em; border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb); text-align: start; }
 & th { background: var(--sky-c-bg-soft, #f4f5f6); font-weight: 600; }
 
 /* 正文图片：**这条是多端硬规则的关键** —— 不写它，正文里一张 2000px 宽的图

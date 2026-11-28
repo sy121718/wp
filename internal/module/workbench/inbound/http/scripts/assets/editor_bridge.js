@@ -345,6 +345,15 @@ function eventElement(target) {
     if (dblEl.closest("[data-sky-slot]")) return;
     var found = dblEl.closest("[data-sky-id]");
     if (!found) return;
+    var nodeFact = editorState.nodes.find(function(node) {
+      return node.id === found.dataset.skyId;
+    });
+    if (nodeFact && nodeFact.type === "core.text" && !nodeFact.locked) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.parent.postMessage({ type: "wb-open-text-panel", id: nodeFact.id }, window.location.origin);
+      return;
+    }
     var fieldEl = dblEl.closest("[data-wb-field]");
     if (fieldEl && fieldEl.closest("[data-sky-id]") === found) {
       ev.preventDefault();

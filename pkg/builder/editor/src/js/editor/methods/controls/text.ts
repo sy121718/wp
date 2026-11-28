@@ -43,7 +43,7 @@ interface IconPickerOptions {
 // 因此必须写回节点属性；值未变化时跳过，避免初始化污染 undo 栈。
 function syncRichValue(ctx: ControlContext, path: string, input: HTMLInputElement): void {
     if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
-    var html = input.value || '';
+    var html = window.SkyRichEditor?.documentHTML ? window.SkyRichEditor.documentHTML(input.value || '') : input.value || '';
     var prev = get(ctx, path) == null ? '' : String(get(ctx, path));
     if (html === prev) return;
     ctx.self.snapshot();
@@ -225,20 +225,37 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
         return;
     }
 
-    // 对齐扩展要在创建编辑器之前注册：工具栏 HTML 在元素挂载时就生成了。
+    var originalHTML = input.value;
+    var originalDoc = ctx.self.doc;
+    var originalDevice = ctx.self.device;
+    function mountEditor(): void {
+    if (!wrap.isConnected || ctx.self.doc !== originalDoc || ctx.self.device !== originalDevice || ctx.self.findNode(ctx.node.id) !== ctx.node) return;
+    input.value = window.SkyRichEditor!.hydrateValue!(originalHTML);
+    // 对齐扩展要在创建编辑器之前注册。
     ensureTrixAlign();
 
     var editor = document.createElement('trix-editor');
     editor.setAttribute('input', inputId);
     editor.setAttribute('placeholder', '输入正文…');
     editor.className = 'wb-richtext-editor';
+    (editor as HTMLElement & {__sreHydrated?: boolean}).__sreHydrated = true;
+    // Trix 初始化会归一化 HTML；它不是作者修改，不写 AST 或历史。
+    var initialized = false;
+    var editorValue = '';
+    editor.addEventListener('trix-initialize', function () {
+        editorValue = input.value;
+        initialized = true;
+    });
+    editor.addEventListener('trix-change', function () {
+        if (!initialized || input.value === editorValue) return;
+        editorValue = input.value;
+        syncRichValue(ctx, path, input);
+    });
     wrap.appendChild(editor);
-
-    // AST 回写：正文变化（含附件上传成功后的 figure 更新）统一走 syncRichValue。
-    editor.addEventListener('trix-change', function () { syncRichValue(ctx, path, input); });
 
     // 插入附件：粘贴、拖入、工具条按钮一律改道媒体库（不自传）。
     bindRichAttachmentPicker(editor, wrap, ctx, path, input);
+    editor.addEventListener('trix-initialize', function () { wrap.dispatchEvent(new Event('wb-richtext-ready', {bubbles: true})); }, {once: true});
 
     // 段落对齐按钮：直接给光标所在的块元素写 style。
     // 捕获阶段监听：Trix 内部的 mousedown 会 preventDefault 掉按钮，等到冒泡就晚了。
@@ -260,6 +277,8 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
             }
         }, true);
     }
+    }
+    if (window.SkyRichEditor?.ready) void window.SkyRichEditor.ready.then(mountEditor);
 }
 
 /**

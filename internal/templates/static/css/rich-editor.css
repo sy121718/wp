@@ -8,6 +8,17 @@
  * 每处都带兜底值 —— 缺令牌时退化成可读的亮色值，而不是解析失败变透明。
  */
 
+/* 可视化表格对话框：二维内容仅在自己的区域滚动。 */
+.sre-table-editor { min-width: 0; }
+.sre-table-scroll { max-width: 100%; max-height: 50vh; overflow: auto; margin-block: var(--ui-sp-sm, 8px); }
+.sre-table-scroll table { width: max-content; min-width: 100%; border-collapse: collapse; }
+.sre-table-scroll th, .sre-table-scroll td { min-width: 8ch; max-width: 32ch; padding: var(--ui-sp-sm, 8px); border: 1px solid var(--sky-c-border, #d5d9e0); overflow-wrap: anywhere; }
+.sre-table-scroll [contenteditable]:focus { outline: 2px solid var(--sky-c-primary, #2f6fed); outline-offset: -2px; }
+.sre-table-preview { max-width: 100%; overflow-x: auto; }
+.sre-table-preview table { border-collapse: collapse; min-width: 100%; }
+.sre-table-preview th, .sre-table-preview td { border: 1px solid var(--sky-c-border, #d5d9e0); padding: var(--ui-sp-xs, 6px); }
+.sre-table-preview img { max-width: 100%; height: auto; }
+
 /* ── 字段容器与编辑器本体 ─────────────────────────────────────────────── */
 .rich-editor-field {
     display: block;

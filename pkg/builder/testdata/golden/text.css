@@ -42,6 +42,11 @@ body {
   white-space: nowrap;
 }
 
+.sky-c-t1, .sky-c-t2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sky-c-t2 p, .sky-c-t2 ul, .sky-c-t2 ol, .sky-c-t2 blockquote {
   margin-top: 1em;
   margin-bottom: 1em;
@@ -117,13 +122,27 @@ body {
   background: var(--sky-c-bg-soft, #f4f5f6);
 }
 
-.sky-c-t2 table {
-  width: 100%;
-  border-collapse: collapse;
+.sky-c-t2 .sky-text-table {
+  max-width: 100%;
+  overflow-x: auto;
   margin-block: 1.4em;
 }
 
+.sky-c-t2 .sky-text-table:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #3b82f6);
+  outline-offset: 2px;
+}
+
+.sky-c-t2 table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
 .sky-c-t2 th, .sky-c-t2 td {
+  max-width: 32ch;
+  overflow-wrap: break-word;
+  word-break: keep-all;
   padding: .6em .75em;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   text-align: start;

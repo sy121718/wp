@@ -72,6 +72,17 @@ type InspectorThis = Omit<EditorInstance, keyof InspectorOverrides | '_inspector
     contextProjectId?: () => string | null;
 };
 
+interface TextFocusRequest {
+    doc: EditorInstance['doc'];
+    node: ComponentNode;
+    device: EditorInstance['device'];
+}
+const textFocusRequests = new WeakMap<object, TextFocusRequest>();
+
+export function requestTextPanelFocus(self: Pick<EditorInstance, 'doc' | 'device'>, node: ComponentNode): void {
+    textFocusRequests.set(self, {doc: self.doc, node: node, device: self.device});
+}
+
 export const inspectorMethods = {
             // 撤销替换了节点对象：先废止请求与旧控件，再读取新快照。
             invalidateInspector(): void {
@@ -487,6 +498,7 @@ export const inspectorMethods = {
                 // 展开态搬运：morph 会整体替换客户端创建的下拉子树（服务端片段里没有它），
                 // 不在这里记录，重渲染就等于把用户刚点开的下拉强行收起。
                 var openSelectKeys = window.WBUI && window.WBUI.select ? window.WBUI.select.openKeys(panel) : [];
+                var focusRequest = textFocusRequests.get(self);
                 self.fetchInspectorPanel(node, panel, function () {
                     self.arrangeInspector(ctx);
                     fillInspectorSlots(ctx);
@@ -517,6 +529,28 @@ export const inspectorMethods = {
                     renderFieldHints(ctx);
                     window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
                     self.bindInspectorHtmx();
+                    if (focusRequest && textFocusRequests.get(self) === focusRequest) {
+                        textFocusRequests.delete(self);
+                        if (self.doc === focusRequest.doc && self.findNode(node!.id) === focusRequest.node &&
+                            self.selectedId === node!.id && self.device === focusRequest.device &&
+                            self.tab === 'content' && !self.immersive && !node!.locked) {
+                            var textControl = panel!.querySelector<HTMLElement>('[data-wb-slot="text"] trix-editor, [data-wb-slot="text"] textarea');
+                            const request = focusRequest;
+                            var focusSeq = self._inspectorReq;
+                            var focusControl = function () {
+                                textControl = panel!.querySelector<HTMLElement>('[data-wb-slot="text"] trix-editor, [data-wb-slot="text"] textarea');
+                                if (self._inspectorReq !== focusSeq || self.doc !== request.doc ||
+                                    self.selectedId !== node!.id || self.findNode(node!.id) !== request.node ||
+                                    self.device !== request.device || self.tab !== 'content' ||
+                                    self.immersive || node!.locked || !textControl?.isConnected) return;
+                                textControl.focus();
+                            };
+                            if (!textControl) panel!.addEventListener('wb-richtext-ready', focusControl, {once: true});
+                            else if (textControl.tagName === 'TRIX-EDITOR' && !(textControl as HTMLElement & {editor?: unknown}).editor) {
+                                textControl.addEventListener('trix-initialize', focusControl, {once: true});
+                            } else focusControl();
+                        }
+                    }
                     // 锁定节点的面板只读：字段照常展示（看的见值），但不接受修改，
                     // 解锁入口（操作条里的「解锁元素」）仍然可点。
                     if (node!.locked) {

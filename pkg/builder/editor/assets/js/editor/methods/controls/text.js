@@ -4,7 +4,7 @@ import { unitInput } from "./spacing.js";
 var richTextFieldSeq = 0;
 function syncRichValue(ctx, path, input) {
   if (ctx.self.findNode && ctx.self.findNode(ctx.node.id) !== ctx.node) return;
-  var html = input.value || "";
+  var html = window.SkyRichEditor?.documentHTML ? window.SkyRichEditor.documentHTML(input.value || "") : input.value || "";
   var prev = get(ctx, path) == null ? "" : String(get(ctx, path));
   if (html === prev) return;
   ctx.self.snapshot();
@@ -122,32 +122,52 @@ function richTextField(ctx, label, path) {
     wrap.appendChild(ta);
     return;
   }
-  ensureTrixAlign();
-  var editor = document.createElement("trix-editor");
-  editor.setAttribute("input", inputId);
-  editor.setAttribute("placeholder", "输入正文…");
-  editor.className = "wb-richtext-editor";
-  wrap.appendChild(editor);
-  editor.addEventListener("trix-change", function() {
-    syncRichValue(ctx, path, input);
-  });
-  bindRichAttachmentPicker(editor, wrap, ctx, path, input);
-  var toolbar = wrap.querySelector("trix-toolbar");
-  if (toolbar) {
-    toolbar.addEventListener("mousedown", function(ev) {
-      var target = ev.target;
-      var btn = target && target.closest ? target.closest("[data-wb-align]") : null;
-      if (!btn) return;
-      ev.preventDefault();
-      var side = btn.getAttribute("data-wb-align") || "";
-      var changed = applyBlockAlign(editor, side);
-      markAlignButtons(toolbar, side);
-      if (changed) {
-        input.value = serializeEditorHTML(editor);
-        syncRichValue(ctx, path, input);
-      }
-    }, true);
+  var originalHTML = input.value;
+  var originalDoc = ctx.self.doc;
+  var originalDevice = ctx.self.device;
+  function mountEditor() {
+    if (!wrap.isConnected || ctx.self.doc !== originalDoc || ctx.self.device !== originalDevice || ctx.self.findNode(ctx.node.id) !== ctx.node) return;
+    input.value = window.SkyRichEditor.hydrateValue(originalHTML);
+    ensureTrixAlign();
+    var editor = document.createElement("trix-editor");
+    editor.setAttribute("input", inputId);
+    editor.setAttribute("placeholder", "输入正文…");
+    editor.className = "wb-richtext-editor";
+    editor.__sreHydrated = true;
+    var initialized = false;
+    var editorValue = "";
+    editor.addEventListener("trix-initialize", function() {
+      editorValue = input.value;
+      initialized = true;
+    });
+    editor.addEventListener("trix-change", function() {
+      if (!initialized || input.value === editorValue) return;
+      editorValue = input.value;
+      syncRichValue(ctx, path, input);
+    });
+    wrap.appendChild(editor);
+    bindRichAttachmentPicker(editor, wrap, ctx, path, input);
+    editor.addEventListener("trix-initialize", function() {
+      wrap.dispatchEvent(new Event("wb-richtext-ready", { bubbles: true }));
+    }, { once: true });
+    var toolbar = wrap.querySelector("trix-toolbar");
+    if (toolbar) {
+      toolbar.addEventListener("mousedown", function(ev) {
+        var target = ev.target;
+        var btn = target && target.closest ? target.closest("[data-wb-align]") : null;
+        if (!btn) return;
+        ev.preventDefault();
+        var side = btn.getAttribute("data-wb-align") || "";
+        var changed = applyBlockAlign(editor, side);
+        markAlignButtons(toolbar, side);
+        if (changed) {
+          input.value = serializeEditorHTML(editor);
+          syncRichValue(ctx, path, input);
+        }
+      }, true);
+    }
   }
+  if (window.SkyRichEditor?.ready) void window.SkyRichEditor.ready.then(mountEditor);
 }
 function serializeEditorHTML(editor) {
   var clone = editor.cloneNode(true);

@@ -463,6 +463,12 @@ function eventElement(target: EventTarget | null): Element | null {
     if (dblEl.closest('[data-sky-slot]')) return;
     var found = dblEl.closest('[data-sky-id]') as HTMLElement | null;
     if(!found) return;
+    var nodeFact = editorState.nodes.find(function (node) { return node.id === found!.dataset.skyId; });
+    if (nodeFact && nodeFact.type === 'core.text' && !nodeFact.locked) {
+      ev.preventDefault(); ev.stopPropagation();
+      window.parent.postMessage({type: 'wb-open-text-panel', id: nodeFact.id}, window.location.origin);
+      return;
+    }
     // 表格里的标题/表头/单元格带 data-wb-field：它们不是「一段 text prop」，
     // 回写要按字段路径发生（caption / header:i / cell:r:c），所以先于文本叶节点判定，
     // 且字段元素的最近 sky 节点必须就是命中的节点（嵌套表格、槽位不被误认）。

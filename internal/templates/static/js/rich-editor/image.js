@@ -2,36 +2,46 @@
 (function() {
   "use strict";
   var SRE = window.SkyRichEditor = window.SkyRichEditor || {};
-  if (SRE.image) {
-    return;
+  if (SRE.image) return;
+  var MIME = "application/vnd.go-wp.rich-editor.image+json";
+  function imageHTML(payload) {
+    if (!payload || payload.type !== "image" || typeof payload.html !== "string") return null;
+    var holder = document.createElement("div");
+    holder.innerHTML = SRE.cleanHTML(payload.html);
+    return holder.querySelector("img")?.outerHTML || null;
+  }
+  function contentFor(image) {
+    var preview = document.createElement("span");
+    preview.dataset.srePayload = SRE.util.encodePayload({ type: "image", html: image.outerHTML });
+    preview.appendChild(image.cloneNode(true));
+    return preview.outerHTML;
   }
   SRE.image = {
-    // insert(editor)：打开媒体选择器，选中的图插到光标处。
-    // editor 是 Trix 的 editor 实例（toolbar.js 传的是 editorEl.editor）。
+    mime: MIME,
+    toDocumentHTML: imageHTML,
+    hydrate: function(image) {
+      var figure = document.createElement("figure"), content = contentFor(image);
+      figure.dataset.trixAttachment = JSON.stringify({ contentType: MIME, content, filename: image.alt || "图片" });
+      figure.dataset.trixContentType = MIME;
+      figure.innerHTML = content;
+      return figure;
+    },
     insert: function(editor) {
-      if (!editor) {
-        return;
-      }
-      var WBUI = window.WBUI;
-      if (!WBUI || typeof WBUI.openMediaPicker !== "function") {
-        return;
-      }
-      WBUI.openMediaPicker(function(url) {
-        if (!url) {
-          return;
-        }
-        editor.insertHTML('<img src="' + url + '" alt="">');
+      var picker = window.WBUI?.openMediaPicker;
+      if (typeof picker !== "function") return;
+      picker(function(url) {
+        if (!url) return;
+        var image = document.createElement("img");
+        image.src = url;
+        image.alt = "";
+        var Trix = window.Trix;
+        if (Trix) editor.insertAttachment(new Trix.Attachment({ contentType: MIME, content: contentFor(image), filename: "图片" }));
       });
     }
   };
   document.addEventListener("trix-attachment-add", function(event) {
     var att = event.attachment;
-    if (!att || att.file) {
-      return;
-    }
-    var url = att.getAttribute && att.getAttribute("url");
-    if (!url) {
-      att.remove();
-    }
+    if (!att || att.file) return;
+    if (!att.getAttribute("url") && !att.getAttribute("content")) att.remove();
   });
 })();

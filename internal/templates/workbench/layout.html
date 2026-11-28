@@ -235,6 +235,7 @@
     {{include "../partials/ui_scripts.html"}}
     {* 面板的 JSON 请求对象必须先于编辑器入口注册：写基座在发起请求时查注册表，
        入口挂载后面板才触发，所以顺序只要求「注册早于触发」。 *}
+    <script src="/static/js/rich-editor/index.js?v={{.jsVer}}"></script>
     <script src="/static/js/editor-app/panel-requests.js?v={{.jsVer}}"></script>
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
     {* 入口由服务端按运行模式给出：release = 单文件产物；开发态 = 未打包源码（断点可见原文件）。

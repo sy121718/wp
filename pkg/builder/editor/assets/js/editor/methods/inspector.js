@@ -7,6 +7,10 @@ import { inspectorTabOf } from "../experience.js";
 import { renderActionTargets, renderHeadingLink } from "../actions.js";
 import { get, set } from "./controls/base.js";
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from "./controls/selects.js";
+const textFocusRequests = /* @__PURE__ */ new WeakMap();
+function requestTextPanelFocus(self, node) {
+  textFocusRequests.set(self, { doc: self.doc, node, device: self.device });
+}
 const inspectorMethods = {
   // 撤销替换了节点对象：先废止请求与旧控件，再读取新快照。
   invalidateInspector() {
@@ -416,6 +420,7 @@ const inspectorMethods = {
     node.props = node.props || {};
     var ctx = { panel, node, self };
     var openSelectKeys = window.WBUI && window.WBUI.select ? window.WBUI.select.openKeys(panel) : [];
+    var focusRequest = textFocusRequests.get(self);
     self.fetchInspectorPanel(node, panel, function() {
       self.arrangeInspector(ctx);
       fillInspectorSlots(ctx);
@@ -440,6 +445,23 @@ const inspectorMethods = {
       renderFieldHints(ctx);
       window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
       self.bindInspectorHtmx();
+      if (focusRequest && textFocusRequests.get(self) === focusRequest) {
+        textFocusRequests.delete(self);
+        if (self.doc === focusRequest.doc && self.findNode(node.id) === focusRequest.node && self.selectedId === node.id && self.device === focusRequest.device && self.tab === "content" && !self.immersive && !node.locked) {
+          var textControl = panel.querySelector('[data-wb-slot="text"] trix-editor, [data-wb-slot="text"] textarea');
+          const request = focusRequest;
+          var focusSeq = self._inspectorReq;
+          var focusControl = function() {
+            textControl = panel.querySelector('[data-wb-slot="text"] trix-editor, [data-wb-slot="text"] textarea');
+            if (self._inspectorReq !== focusSeq || self.doc !== request.doc || self.selectedId !== node.id || self.findNode(node.id) !== request.node || self.device !== request.device || self.tab !== "content" || self.immersive || node.locked || !textControl?.isConnected) return;
+            textControl.focus();
+          };
+          if (!textControl) panel.addEventListener("wb-richtext-ready", focusControl, { once: true });
+          else if (textControl.tagName === "TRIX-EDITOR" && !textControl.editor) {
+            textControl.addEventListener("trix-initialize", focusControl, { once: true });
+          } else focusControl();
+        }
+      }
       if (node.locked) {
         ctx.panel.querySelectorAll("input, select, textarea").forEach(function(el) {
           if (el.matches(".wb-inspector-actions input, .wb-inspector-actions select")) return;
@@ -456,5 +478,6 @@ const inspectorMethods = {
   }
 };
 export {
-  inspectorMethods
+  inspectorMethods,
+  requestTextPanelFocus
 };

@@ -1,1 +1,1 @@
-<div class="{{ .Classes }}">{{ if .V.IsPlain }}<{{ .V.PlainTag }}>{{ .V.Text }}</{{ .V.PlainTag }}>{{ else }}{{ unsafe(.V.SanitizedContent) }}{{ end }}</div>
+<div class="{{ .Classes }}">{{ if .V.IsPlain }}<{{ .V.PlainTag }}>{{ .V.Text }}</{{ .V.PlainTag }}>{{ else }}{{ range .V.RichParts }}{{ if .IsTable }}<div class="sky-text-table" tabindex="0" role="region" aria-label="表格">{{ unsafe(.Content) }}</div>{{ else }}{{ unsafe(.Content) }}{{ end }}{{ end }}{{ end }}</div>

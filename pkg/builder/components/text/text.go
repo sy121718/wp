@@ -149,17 +149,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		}
 		return ""
 	}
+	hasContent := ""
+	if strings.TrimSpace(p.Text) != "" || p.Binding != nil {
+		hasContent = "1"
+	}
 	vars := map[string]string{
-		"typo_desktop": typoDecls(p, core.BreakpointDesktop),
-		"typo_tablet":  typoDecls(p, core.BreakpointTablet),
-		"typo_mobile":  typoDecls(p, core.BreakpointMobile),
+		"has_content":   hasContent,
+		"typo_desktop":  typoDecls(p, core.BreakpointDesktop),
+		"typo_tablet":   typoDecls(p, core.BreakpointTablet),
+		"typo_mobile":   typoDecls(p, core.BreakpointMobile),
 		"align_desktop": alignOf(p.Align.Desktop),
 		"align_tablet":  alignOf(p.Align.Tablet),
 		"align_mobile":  alignOf(p.Align.Mobile),
-		"color":        p.Color,
-		"link_color":   p.LinkColor,
-		"para_spacing": effectiveParagraphSpacing(p),
-		"clamp":        clamp,
+		"color":         p.Color,
+		"link_color":    p.LinkColor,
+		"para_spacing":  effectiveParagraphSpacing(p),
+		"clamp":         clamp,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, textCSS, vars); err != nil {
 

@@ -3,6 +3,7 @@
 import {
     meta, initialDoc, getCSRFToken, csrfHeaders, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
 } from '../core.js';
+import { requestTextPanelFocus } from './inspector.js';
 import type { EditorInstance, EditorMethods } from '../instance.js';
 
 /** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
@@ -108,10 +109,19 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (!t) return;
                         self.moveNode(ev.data.nodeID, ev.data.targetID, placement);
                     }
+                    // 正文只定位内容面板，禁止把富 HTML 压成画布纯文本。
+                    if (ev.data.type === 'wb-open-text-panel' && typeof ev.data.id === 'string') {
+                        var textNode = self.findNode(ev.data.id);
+                        if (!textNode || textNode.type !== 'core.text' || textNode.locked || self.selectedSlot) return;
+                        self.tab = 'content';
+                        requestTextPanelFocus(self, textNode);
+                        self.select(textNode.id);
+                        return;
+                    }
                     // ===== 画布直改：双击编辑文本回写 =====
                     if (ev.data.type === 'wb-edit-text' && ev.data.id) {
                         var node = self.findNode(ev.data.id);
-                        if (!node || typeof ev.data.text !== 'string') return;
+                        if (!node || node.type === 'core.text' || typeof ev.data.text !== 'string') return;
                         // 文本字段映射：按组件类型回写对应文本 prop。
                         var textField = self.textFieldOf(node.type);
                         if (textField) {

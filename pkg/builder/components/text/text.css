@@ -16,6 +16,10 @@
   text-align: {{align_desktop}};
 }
 
+@if has_content
+& { min-width: 0; overflow-wrap: anywhere; }
+@endif
+
 /* 链接颜色必须落在 & a 上，不能与 color 同规则：两条 color 声明写进同一个选择器时
    后者覆盖前者，结果是「配了链接色 → 正文颜色被改掉，而链接本身没变色」。 */
 & a {

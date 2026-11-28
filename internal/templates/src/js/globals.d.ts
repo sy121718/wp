@@ -84,9 +84,7 @@ interface RichEditorPayload {
     type?: string;
     title?: string;
     body?: string;
-    rows?: string[][];
-    cols?: number;
-    header?: boolean;
+    html?: string;
     [key: string]: unknown;
 }
 
@@ -115,6 +113,7 @@ interface RichDialogExtra {
 interface RichDialogOptions {
     title: string;
     fields?: RichDialogField[];
+    body?: HTMLElement;
     extra?: RichDialogExtra[];
     submitLabel?: string;
     cancelLabel?: string;
@@ -167,7 +166,10 @@ interface RichRuleApi {
 
 /** 图片扩展。 */
 interface RichImageApi {
+    mime: string;
     insert(editor: RichTrixEditorController): void;
+    hydrate(image: HTMLImageElement): HTMLElement;
+    toDocumentHTML(payload: RichEditorPayload | null): string | null;
 }
 
 /** 附件扩展。 */
@@ -221,6 +223,10 @@ interface SkyRichEditor {
     ruleInstalled?: boolean;
     boot?(): void;
     rescan?(): void;
+    ready?: Promise<void>;
+    cleanHTML?(value: string): string;
+    hydrateValue?(value: string): string;
+    documentHTML?(value: string): string;
 }
 
 /** UI 目录脚本的宿主：公共宿主 + 本树脚本的自举标记。 */
