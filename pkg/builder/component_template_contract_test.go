@@ -429,7 +429,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "progress-nolabel", typ: "core.progress", props: `{"value":10,"max":0,"label":""}`, want: []string{`aria-valuenow="10"`, `aria-valuemax="100"`}, reject: []string{"sky-progress-label"}},
 	{name: "badge", typ: "core.badge", props: `{"text":"新品","variant":"outline","color":"#f00"}`, want: []string{"sky-badge", "新品", `aria-label="新品"`}},
 	{name: "icon", typ: "core.icon", props: `{"iconName":"heart","size":"20px"}`, want: []string{"sky-icon", "<svg"}},
-	{name: "social-buttons", typ: "core.social_buttons", props: `{"items":[{"platform":"github","url":"https://github.com/x"},{"platform":"x","url":"https://x.com/x"}]}`, want: []string{"sky-social", "sky-social-btn", `href="https://github.com/x"`, `aria-label="github"`}, counts: []templateFieldCount{{sub: `class="sky-social-btn"`, n: 2}}},
+	{name: "social-buttons", typ: "core.social_buttons", props: `{"items":[{"platform":"github","url":"https://github.com/x"},{"platform":"x","url":"https://x.com/x"}]}`, want: []string{"sky-social", "sky-social-btn", `href="https://github.com/x"`, `aria-label="GitHub"`, `data-platform="github"`}, counts: []templateFieldCount{{sub: `class="sky-social-btn"`, n: 2}}},
 	{name: "spacer", typ: "core.spacer", props: `{"height":{"desktop":"40px"}}`, want: []string{"sky-c-n1"}},
 	{name: "rating", typ: "core.rating", props: `{}`},
 	{name: "rating-empty", typ: "core.rating", props: `{"value":0,"max":3}`, want: []string{"sky-star", "评分 0 / 3"}, reject: []string{"sky-star-half"}, counts: []templateFieldCount{{sub: `class="sky-star"`, n: 3}}},

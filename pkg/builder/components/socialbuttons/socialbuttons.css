@@ -5,6 +5,8 @@
 
 & {
   display: flex;
+  /* 窄容器里必须换行：固定尺寸的按钮加间距很快就会越过容器宽度。 */
+  flex-wrap: wrap;
   gap: var(--sky-space-4, 8px);
   justify-content: {{justify}};
 }
@@ -34,6 +36,11 @@
   border-radius: {{radius}};
 }
 
+/* 没有链接的图标渲染成 span：形状与配色照旧，但不给可点击的光标。 */
+& span.sky-social-btn {
+  cursor: default;
+}
+
 /* 配色：三选一，只命中一个分支。 */
 @if colorMono
 & .sky-social-btn {
@@ -50,9 +57,10 @@
 @endif
 
 @if colorBrand
-/* 品牌配色：按平台（aria-label）逐条命中。 */
+/* 品牌配色按 data-platform 命中：aria-label 是可访问名称（可以取词、
+   可以改成别名），拿它当样式钩子的话，一改文案整套品牌色就静默消失。 */
 @each brand in brands
-& a[aria-label="{{brand.label}}"] {
+& [data-platform="{{brand.label}}"] {
   color: var(--sky-c-surface, #fff);
   background: {{brand.color}};
 }

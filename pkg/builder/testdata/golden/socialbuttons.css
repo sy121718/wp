@@ -44,6 +44,7 @@ body {
 
 .sky-c-sb1 {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sky-space-4, 8px);
   justify-content: flex-start;
 }
@@ -63,123 +64,128 @@ body {
   border-radius: 999px;
 }
 
-.sky-c-sb1 a[aria-label="facebook"] {
+.sky-c-sb1 span.sky-social-btn {
+  cursor: default;
+}
+
+.sky-c-sb1 [data-platform="facebook"] {
   color: var(--sky-c-surface, #fff);
   background: #1877f2;
 }
 
-.sky-c-sb1 a[aria-label="x"] {
+.sky-c-sb1 [data-platform="x"] {
   color: var(--sky-c-surface, #fff);
   background: #000000;
 }
 
-.sky-c-sb1 a[aria-label="instagram"] {
+.sky-c-sb1 [data-platform="instagram"] {
   color: var(--sky-c-surface, #fff);
   background: #e4405f;
 }
 
-.sky-c-sb1 a[aria-label="youtube"] {
+.sky-c-sb1 [data-platform="youtube"] {
   color: var(--sky-c-surface, #fff);
   background: #ff0000;
 }
 
-.sky-c-sb1 a[aria-label="tiktok"] {
+.sky-c-sb1 [data-platform="tiktok"] {
   color: var(--sky-c-surface, #fff);
   background: #000000;
 }
 
-.sky-c-sb1 a[aria-label="telegram"] {
+.sky-c-sb1 [data-platform="telegram"] {
   color: var(--sky-c-surface, #fff);
   background: #229ed9;
 }
 
-.sky-c-sb1 a[aria-label="whatsapp"] {
+.sky-c-sb1 [data-platform="whatsapp"] {
   color: var(--sky-c-surface, #fff);
   background: #25d366;
 }
 
-.sky-c-sb1 a[aria-label="pinterest"] {
+.sky-c-sb1 [data-platform="pinterest"] {
   color: var(--sky-c-surface, #fff);
   background: #bd081c;
 }
 
-.sky-c-sb1 a[aria-label="linkedin"] {
+.sky-c-sb1 [data-platform="linkedin"] {
   color: var(--sky-c-surface, #fff);
   background: #0a66c2;
 }
 
-.sky-c-sb1 a[aria-label="threads"] {
+.sky-c-sb1 [data-platform="threads"] {
   color: var(--sky-c-surface, #fff);
   background: #000000;
 }
 
-.sky-c-sb1 a[aria-label="vimeo"] {
+.sky-c-sb1 [data-platform="vimeo"] {
   color: var(--sky-c-surface, #fff);
   background: #1ab7ea;
 }
 
-.sky-c-sb1 a[aria-label="flickr"] {
+.sky-c-sb1 [data-platform="flickr"] {
   color: var(--sky-c-surface, #fff);
   background: #0063dc;
 }
 
-.sky-c-sb1 a[aria-label="github"] {
+.sky-c-sb1 [data-platform="github"] {
   color: var(--sky-c-surface, #fff);
   background: #181717;
 }
 
-.sky-c-sb1 a[aria-label="dribbble"] {
+.sky-c-sb1 [data-platform="dribbble"] {
   color: var(--sky-c-surface, #fff);
   background: #ea4c89;
 }
 
-.sky-c-sb1 a[aria-label="behance"] {
+.sky-c-sb1 [data-platform="behance"] {
   color: var(--sky-c-surface, #fff);
   background: #1769ff;
 }
 
-.sky-c-sb1 a[aria-label="soundcloud"] {
+.sky-c-sb1 [data-platform="soundcloud"] {
   color: var(--sky-c-surface, #fff);
   background: #ff5500;
 }
 
-.sky-c-sb1 a[aria-label="spotify"] {
+.sky-c-sb1 [data-platform="spotify"] {
   color: var(--sky-c-surface, #fff);
   background: #1db954;
 }
 
-.sky-c-sb1 a[aria-label="snapchat"] {
+.sky-c-sb1 [data-platform="snapchat"] {
   color: var(--sky-c-surface, #fff);
   background: #fffc00;
 }
 
-.sky-c-sb1 a[aria-label="discord"] {
+.sky-c-sb1 [data-platform="discord"] {
   color: var(--sky-c-surface, #fff);
   background: #5865f2;
 }
 
-.sky-c-sb1 a[aria-label="tumblr"] {
+.sky-c-sb1 [data-platform="tumblr"] {
   color: var(--sky-c-surface, #fff);
   background: #36465d;
 }
 
-.sky-c-sb1 a[aria-label="viber"] {
+.sky-c-sb1 [data-platform="viber"] {
   color: var(--sky-c-surface, #fff);
   background: #7360f2;
 }
 
-.sky-c-sb1 a[aria-label="vk"] {
+.sky-c-sb1 [data-platform="vk"] {
   color: var(--sky-c-surface, #fff);
   background: #0077ff;
 }
 
-.sky-c-sb1 a[aria-label="bluesky"] {
+.sky-c-sb1 [data-platform="bluesky"] {
   color: var(--sky-c-surface, #fff);
   background: #0a7aff;
 }
 
 .sky-c-sb2 {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sky-space-4, 8px);
   justify-content: flex-start;
 }
@@ -197,6 +203,10 @@ body {
 
 .sky-c-sb2 .sky-social-btn {
   border-radius: 999px;
+}
+
+.sky-c-sb2 span.sky-social-btn {
+  cursor: default;
 }
 
 .sky-c-sb2 .sky-social-btn {

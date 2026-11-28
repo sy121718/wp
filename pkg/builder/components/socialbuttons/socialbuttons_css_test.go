@@ -21,7 +21,7 @@ func TestSocialCSSBrandOrder(t *testing.T) {
 		if _, ok := brandColors[platform]; !ok {
 			continue
 		}
-		idx := strings.Index(out, ".sky-c-t a[aria-label=\""+platform+"\"] {")
+		idx := strings.Index(out, ".sky-c-t [data-platform=\""+platform+"\"] {")
 		if idx < 0 {
 			t.Errorf("缺少平台 %s 的品牌色规则:\n%s", platform, out)
 			continue
@@ -50,7 +50,7 @@ func TestSocialCSSCSColorModes(t *testing.T) {
 	if !strings.Contains(mono, "color: var(--sky-c-text-mute, #6b7280);") {
 		t.Errorf("单色配色缺失:\n%s", mono)
 	}
-	if strings.Contains(mono, "aria-label=") {
+	if strings.Contains(mono, "data-platform=") {
 		t.Errorf("单色模式不该产出品牌色规则:\n%s", mono)
 	}
 
@@ -68,8 +68,8 @@ func TestSocialCSSShapeAndSize(t *testing.T) {
 	if !strings.Contains(socialCSSFor(&Props{}), "border-radius: 999px;") {
 		t.Errorf("默认形状应为全圆")
 	}
-	if !strings.Contains(socialCSSFor(&Props{Shape: "rounded"}), "border-radius: 10px;") {
-		t.Errorf("rounded 应为 10px")
+	if !strings.Contains(socialCSSFor(&Props{Shape: "rounded"}), "border-radius: var(--sky-radius-md, 10px);") {
+		t.Errorf("rounded 应跟站点圆角令牌走")
 	}
 	if !strings.Contains(socialCSSFor(&Props{Shape: "square"}), "border-radius: 0;") {
 		t.Errorf("square 应为 0")
@@ -79,6 +79,13 @@ func TestSocialCSSShapeAndSize(t *testing.T) {
 		if !strings.Contains(sized, want) {
 			t.Errorf("尺寸未贯穿到 %q\n%s", want, sized)
 		}
+	}
+}
+
+func TestSocialCSSWrapsInNarrowContainer(t *testing.T) {
+	out := socialCSSFor(&Props{})
+	if !strings.Contains(out, "flex-wrap: wrap;") {
+		t.Errorf("窄容器里按钮必须能换行，否则固定尺寸的图标会横向溢出:\n%s", out)
 	}
 }
 

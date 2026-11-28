@@ -139,9 +139,13 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		}
 	}
 	for i, it := range p.Items {
-		if _, ok := platformIcons[it.Platform]; !ok {
-			return fmt.Errorf("节点 %s: 未知社交平台 %q", node.ID, it.Platform)
+		// 平台名单以品牌色表为准：图标表只覆盖其中一部分，没有图标的一律用
+		// 首字母兜底（品牌色仍然生效），不能因为缺 SVG 就把平台判成非法。
+		if _, ok := brandColors[it.Platform]; !ok {
+			return fmt.Errorf("节点 %s: 未知社交平台 %q（可选：%s）", node.ID, it.Platform, strings.Join(brandOrder, ", "))
 		}
+		// 空链接是合法中间态：模板渲染成不可点的图标，不留 href="" 这种
+		// 点了会跳回当前页、把未保存草稿丢掉的假链接。
 		if url := strings.TrimSpace(it.URL); url != "" && !core.IsSafeURL(url) {
 			return fmt.Errorf("节点 %s: 第 %d 个社交按钮链接含危险协议: %q", node.ID, i+1, it.URL)
 		}
@@ -188,7 +192,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	radius := "999px"
 	switch shape {
 	case "rounded":
-		radius = "10px"
+		// 圆角跟站点令牌走，作者改主题圆角时按钮跟着变。
+		radius = "var(--sky-radius-md, 10px)"
 	case "square":
 		radius = "0"
 	}
