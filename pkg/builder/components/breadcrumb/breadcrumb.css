@@ -20,12 +20,17 @@
 & .sky-breadcrumb-item {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
 }
 
 & .sky-breadcrumb-link {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: {{color}};
   font-size: {{fontSize}};
   text-decoration: none;
@@ -35,6 +40,9 @@
 & .sky-breadcrumb-text {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: {{color}};
   font-size: {{fontSize}};
   text-decoration: none;

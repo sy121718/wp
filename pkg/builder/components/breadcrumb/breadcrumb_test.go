@@ -187,3 +187,33 @@ func TestValidateExtraRejectsBadItems(t *testing.T) {
 		t.Fatalf("合法属性不应报错: %v", err)
 	}
 }
+
+func TestLegalLabelAndItemLimitsRemainNavigable(t *testing.T) {
+	for _, label := range []string{strings.Repeat("W", 60), strings.Repeat("中文层级", 15)} {
+		items := make([]Item, 20)
+		for i := range items {
+			items[i] = Item{Label: label, URL: "/target/products?from=crumb&lang=zh#section"}
+		}
+		p := Props{Items: items, JSONLD: true}
+		if err := validateExtra(&p, "breadcrumb"); err != nil {
+			t.Fatalf("合法上限输入被拒绝: %v", err)
+		}
+		v := BuildView(&p, nil)
+		if len(v.Items) != 20 {
+			t.Fatalf("层级丢失: %d", len(v.Items))
+		}
+		for i, it := range v.Items {
+			if it.Label != label || it.URL != items[i].URL || it.Current != (i == 19) {
+				t.Fatalf("第%d项文字、URL或当前状态改变: %+v", i, it)
+			}
+		}
+		p.Items[0].Label = label + "W"
+		if err := validateExtra(&p, "breadcrumb"); err == nil {
+			t.Fatal("61字符应超出契约")
+		}
+	}
+	p := Props{Items: make([]Item, 21)}
+	if err := validateExtra(&p, "breadcrumb"); err == nil {
+		t.Fatal("21项应超出契约")
+	}
+}
