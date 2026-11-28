@@ -522,3 +522,28 @@
 ### 待实施
 
 - 其它控件（颜色行 `.wb-color-row.is-inherited`、间距与圆角）仍只有「继承」样式，没有来源端文案；同一套 `effectiveWithSource` 可直接复用。
+
+
+## 夹具 Puppeteer 解析收敛
+
+### 结论
+
+- 39 个浏览器夹具里曾有 34 份各自的 `require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/...')` 与 `executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome'`：同一台机器的家目录被写进仓库，换机器就要逐文件改。现在只有 `internal/module/workbench/inbound/fixtures/puppeteer.cjs` 一处解析。
+- 夹具只写 `const { launch } = require('./puppeteer.cjs')` 与 `launch({...})`，覆盖项（`headless`、`args`、`defaultViewport`）仍按调用方给的值走。
+
+### 实现
+
+- 模块解析顺序：`GOWP_PUPPETEER_MODULE` → `puppeteer-core` → `puppeteer`；每个候选先按当前路径 `require`，失败再按 `{paths: [仓库根, ~/.dsh/profiles/desktop]}` 解析——本仓不装 puppeteer，它通常在这两处之一。
+- Chrome 路径顺序：`GOWP_CHROME` → `/usr/bin/google-chrome` → `google-chrome-stable` → `chromium` → `chromium-browser`，都不存在时报错并说明可用 `GOWP_CHROME` 指定。
+- 默认 `{headless: true, args: ['--no-sandbox','--disable-gpu']}`，`executablePath` 一律由共享模块决定，调用方传了也被覆盖，保证只有一处路径权威。
+
+### 验收
+
+- `node --check` 覆盖全部 39 个 `.cjs`；脚本化核对「调用 `launch(` 的文件必然引入共享模块」，34 个使用方与引入一一对应、无遗漏无多余。
+- 共享模块直接冒烟启动并关闭 Chromium（`LAUNCH-OK`）。
+- `GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run 'TestEditor(Icon|Rating)PolishBrowser|TestEditorResponsiveInheritBrowser'` PASS 18.484s：覆盖三种路径——共享的 `basic_polish_common.cjs` 会话、独立夹具、三端继承夹具。
+
+### 待实施
+
+- 其余夹具未逐个重跑；本次只改了启动入口，行为断言未动，但全量浏览器回归仍应按批在合并前跑一次。
+- `editor_host_browser.cjs` 依赖 `GOWP_EDITOR_BASE_URL`，默认跳过，未纳入本次实跑。
