@@ -308,7 +308,7 @@
 
 ### 待实施
 
-- `TestPerfQuantScopedCSSGrowth` 仍红：选择器列表随实例线性增长，16 实例多 900 字节（阈值 400）。要压进阈值必须让同配置实例共享一个内容寻址类（CSS 用共享类出规则、节点根上挂该共享类）；这会改动所有组件的 HTML 类名与编辑器类语义，属于独立设计改造，未在本轮做。
+- `TestPerfQuantScopedCSSGrowth` 当时仍红（现已由「阶段 4 公共收口：PERF-016 共享类」解决，见下）。
 
 ## 阶段 4 批 3：形变分隔线与间隔
 
@@ -335,3 +335,31 @@
 - 响应式写入器的空值语义（`pkg/builder/editor/src/js/editor/methods/controls/responsive.ts:35-43`）：清空某端会删键，编译期 `MergePropsDefaults` 再补回该端默认值，因此「清空」等于「恢复该端默认」，不是「继承上一个断点」。夹具实测 divider 桌面写 140 后平板渲染 90（默认值）。当前检查器对尺寸字段没有「继承自何处」的提示，用户看不出这个差别。改它会波及全部响应式字段（间距、圆角、宽高、位置），需要先定产品语义，未动。
 - `height:0px` / `auto` / `min-content` 这类显式零高度仍是 0×0、画布不可命中，本批只处理了空串。
 - 形变分隔线的 curve/slope/tilt/triangle/round 与 `ColorBack` 为空时的透明度分支只有单测覆盖，未做三端浏览器断言。
+
+## 阶段 4 公共收口：PERF-016 共享类（27aa49b9f）
+
+### 层归属
+
+- `pkg/builder/core/shared_classes.go`：构建期 CSS/HTML 后处理，属共享渲染基础设施；不碰组件、检查器与运行时文档渲染。
+- `pkg/builder/builder.go`：编译出口接线（组装完 CSS 后、`verifyAnimationRefs` 前）。
+- `pkg/builder/reveal_test.go` 与 golden：验证与夹具，不参与生产。
+
+### 结果
+
+- `core.ShareScopeRuleLists(css, html)`：扫描括号深度找出所有普通样式规则，只对「已经是选择器列表、每项以 `.sky-c-<id>` 开头、整体只出现一次作用域、后缀完全一致」的规则折叠成 `.sky-s-<hash>`（FNV-1a 64 位内容哈希，冲突按黄金比例递推），并在对应节点根的 class 上补该类。多作用域选择器（嵌套组件）、单选择器规则、at-rule 外壳（`@layer`/`@media`/`@keyframes`/`@property`）一律跳过。
+- 折叠发生在 `mergeScopeSiblings` 之后：成员本来就共用同一份声明与同一个位置，换成一个类不改变声明先后；特异性仍是一个类。选择器区间两端的空白（换行、缩进）原样保留，golden 排版不变。
+- 共享类前缀 `sky-s-` 与节点作用域 `sky-c-` 分离：编辑器里 `classList.find(c => c.startsWith("sky-c-"))`（`geometry-inspector.ts:109`、`geometry-canvas.ts:1553` 等）不会把共享类误认成节点 id。
+- `reveal_test.go` 的覆盖断言改为「共享类出现在两个节点根上」，实例数量不再等于规则条数。
+
+### 验收
+
+- PERF-016 夹具：16 个同配置按钮 CSS 2578 → 1681 字节，1→16 实例的增量从 900 字节降到 3 字节；`TestPerfQuantScopedCSSGrowth`、`TestPerfQuantNoResidualMergeableRules`（残留可合并组 0）、`TestPerfQuantMultiComponentScenarios`（四种场景可合并组 0）全绿。
+- `go test ./pkg/builder/core ./pkg/builder ./pkg/builder/components/...` 全绿；golden 重生成 24 个文件（tabs/divider/card/infobox/list/text/video/gallery/slider/socialbuttons/accordion/marquee），`TestJetViewByteEquivalent` 通过。
+- 真实浏览器回归（`EXIT=0`）：容器、标签页、卡片、计数器、信息框、形变分隔线与间隔、媒体组、圆角、分隔线与徽章，覆盖三端键鼠触摸、逐笔历史、保存重开、发布回读。
+- `go build ./...`、资产 253 项一致、`git diff --check` 全绿。
+
+### 待实施
+
+- 折叠只处理「同族规则列表」。同一节点内互不相同的声明仍各占一条规则；用共享类进一步压重复需要按「声明集」聚类，收益取决于页面重复度，未做。
+- 共享类名进 golden，改名或改声明排序都会让类名变化：这是内容寻址的预期行为，不是不稳定。
+

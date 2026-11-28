@@ -29,11 +29,11 @@
 - [x] 阶段 4 批 2：video f34683954 / divider+badge 9ea94d990 / socialbuttons ed41a5828 / progress-loader-rating-icon 88e6d1de9
 - [x] 阶段 4 批 2 检查点：三域属主冻结后主代理在冻结树上独立复跑浏览器验收、统一重生成 golden、词条同步、逐域提交
 - [x] 阶段 4 门禁台账：删掉已达标的 workbenchBlock 方法长度登记；提交 22784080c
-- [ ] 阶段 4 已知红：table/text 令牌兜底与组件 i18n 声明、两条 PERF-016（第五批遗留）；architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
+- [ ] 阶段 4 已知红：architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
 - [ ] 阶段 4 待实施：`--sky-c-surface-alt` 缺产出方（需真实暗色调色板）；组件模板取不到 `t`（jetview 以空 VarMap 渲染）
 - [x] 阶段 4 公共收口：表格/富文本 aria-label 走词条 + 主色兜底统一；提交 b89fa4377
 - [x] 阶段 4 公共收口：同族作用域规则跨节点合并，按特异度守层叠；提交 a82d6aa72
-- [ ] 阶段 4 待实施：PERF-016 残留 —— 选择器列表仍随实例线性增长，需要内容寻址共享类才能压到 400 字节内
+- [x] 阶段 4 公共收口：PERF-016 共享类，16 实例 CSS 2578 → 1681 字节、增量 900 → 3；提交 27aa49b9f
 - [x] 阶段 4 批 3：形变分隔线漂移接缝 / 间隔空高度命中区 / 两处 Height 死代码；提交 d15a867e8
 - [x] 阶段 4 批 3 检查点：主代理冻结树独立复跑浏览器 PASS 23.45s，golden 未变，逐域提交
 - [ ] 阶段 4 待定：响应式字段「清空」= 恢复该端默认值还是继承上一断点（涉及全部响应式字段，需产品语义）
