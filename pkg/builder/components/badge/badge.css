@@ -8,17 +8,23 @@
 
 /* 基础盒模型 + 三种外观范式。
    三支写在同一个声明块内：命中的那一支与基础声明合并成同一条规则，
-   与迁移前「Go 里按条件拼一个声明切片、只 Add 一次」的产物逐字节一致。 */
+   与迁移前「Go 里按条件拼一个声明切片、只 Add 一次」的产物逐字节一致。
+   长文案：徽章是行内块，默认宽度跟随内容；max-width:100% 封顶到容器宽度，
+   overflow-wrap:anywhere 让中日长串与无空格长词折行，不再 nowrap 顶破容器。 */
 & {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
   padding: var(--sky-space-1, 2px) var(--sky-space-5, 10px);
   border-radius: var(--sky-radius-pill, 9999px);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.6;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 
   /* 实心：主色背景 + 白字。 */
   @if solid

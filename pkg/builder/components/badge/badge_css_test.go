@@ -15,7 +15,7 @@ func cssFor(t *testing.T, p *Props) string {
 }
 
 func TestBadgeCSSVariants(t *testing.T) {
-	base := []string{"display: inline-flex", "padding: var(--sky-space-1, 2px) var(--sky-space-5, 10px)", "border-radius: var(--sky-radius-pill, 9999px)", "white-space: nowrap"}
+	base := []string{"display: inline-flex", "padding: var(--sky-space-1, 2px) var(--sky-space-5, 10px)", "border-radius: var(--sky-radius-pill, 9999px)", "max-width: 100%", "min-width: 0", "white-space: normal", "overflow-wrap: anywhere"}
 	const token = "background: var(--sky-c-primary, #2563eb)"
 	cases := []struct {
 		name    string

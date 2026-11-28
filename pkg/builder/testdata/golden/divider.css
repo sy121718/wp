@@ -55,12 +55,14 @@ body {
 
 .sky-c-d2 .dt-line {
   flex: 0.5;
+  min-width: 0;
   height: 0;
   border-top: 1px solid currentColor;
 }
 
 .sky-c-d2 .dt-line:last-child {
   flex: 1.5;
+  min-width: 0;
   height: 0;
   border-top: 1px solid currentColor;
 }
@@ -68,8 +70,12 @@ body {
 .sky-c-d2 .dt-inset {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 8px;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: 14px;
 }
 
@@ -86,12 +92,14 @@ body {
 
 .sky-c-d3 .dt-line {
   flex: 1.5;
+  min-width: 0;
   height: 0;
   border-top: 1px solid currentColor;
 }
 
 .sky-c-d3 .dt-line:last-child {
   flex: 0.5;
+  min-width: 0;
   height: 0;
   border-top: 1px solid currentColor;
 }
@@ -99,7 +107,11 @@ body {
 .sky-c-d3 .dt-inset {
   display: inline-flex;
   align-items: center;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .sky-c-d3 .dt-inset svg {

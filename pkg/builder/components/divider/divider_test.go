@@ -82,12 +82,39 @@ func TestCompileCSS(t *testing.T) {
 		{
 			name:  "宽度 50% 左对齐",
 			props: &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%"}}, Align: "left"},
-			wants: []string{"width: 50%", "margin-left: 0", "margin-right: auto"},
+			wants: []string{"width: 50%", "margin-right: auto", ".sky-c-n1.sky-c-n1 {"},
+			not:   []string{"margin-left: 0"},
 		},
 		{
 			name:  "宽度右对齐",
 			props: &Props{Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "50%"}}, Align: "right"},
-			wants: []string{"margin-left: auto", "margin-right: 0"},
+			wants: []string{"width: 50%", "margin-left: auto"},
+			not:   []string{"margin-right: auto"},
+		},
+		{
+			name:  "未设宽度右对齐兜底半宽",
+			props: &Props{Align: "right"},
+			wants: []string{"width: 50%", "margin-left: auto"},
+		},
+		{
+			name:  "未设宽度居中不产出对齐与兜底宽度",
+			props: &Props{Align: "center"},
+			not:   []string{"margin-left: auto", "margin-right: auto", "width: 50%"},
+		},
+		{
+			name:  "宽度 auto 时保留作者外边距",
+			props: &Props{Align: "right", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "auto"}}},
+			not:   []string{"margin-left: auto"},
+		},
+		{
+			name:  "宽度 100% 时保留作者外边距",
+			props: &Props{Align: "center", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "100%"}}},
+			not:   []string{"margin-left: auto", "margin-right: auto"},
+		},
+		{
+			name:  "有嵌入且未设宽度右对齐兜底半宽",
+			props: &Props{Align: "right", Inset: Inset{Kind: InsetText, Text: "或"}},
+			wants: []string{"width: 50%", "margin-left: auto"},
 		},
 	}
 	for _, tt := range tests {
@@ -106,5 +133,23 @@ func TestCompileCSS(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// 缺陷 4 的核对：Translatable 声明的是扁平字段名 text，值路径由 collectValue 按
+// json key 递归命中（inset.text）；core 的收集规则禁止点号，写 inset.text 会被直接拒绝。
+func TestTranslatableFieldResolvesNestedInsetText(t *testing.T) {
+	if err := core.ValidateTranslatable(&Props{}, Widget.Spec.Translatable); err != nil {
+		t.Fatalf("Translatable 声明必须通过校验: %v", err)
+	}
+	if err := core.ValidateTranslatable(&Props{}, []string{"inset.text"}); err == nil {
+		t.Fatal("点号路径必须被拒绝（core.ValidateTranslatable 的字段名规则）")
+	}
+	meta, ok := core.TranslatableFieldMeta(Type, "text")
+	if !ok {
+		t.Fatal("text 未解析到控件元数据")
+	}
+	if meta.Kind != core.ControlText || meta.MaxLen != 50 {
+		t.Fatalf("text 元数据 = %+v，期望 text/50", meta)
 	}
 }

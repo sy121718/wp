@@ -7,7 +7,9 @@
  */
 
 /* 容器：无嵌入时是纯线（margin 归零，避免浏览器默认外边距）；
-   有嵌入时是横向 flex，两段线等分或偏置。 */
+   有嵌入时是横向 flex，两段线等分或偏置。
+   root_width 由 Go 侧算好：有嵌入时默认满宽；未设宽度又选了左/右对齐时给兜底
+   宽度（否则满宽元素的对齐没有任何可见效果）；作者在 Advanced 里设了宽度则留空。 */
 & {
   @if no_inset
   {{line_decl}};
@@ -17,14 +19,17 @@
   @if has_inset
   display: flex;
   align-items: center;
-  width: 100%;
   @endif
+
+  width: {{root_width}};
 }
 
-/* 前段线：flex 比例由嵌入位置决定（center 等分 / left 左短右长 / right 反之）。 */
+/* 前段线：flex 比例由嵌入位置决定（center 等分 / left 左短右长 / right 反之）。
+   min-width:0 让线能被压缩到 0，窄容器里先让线让位，而不是撑宽整行。 */
 & .dt-line {
   @if has_inset
   flex: {{left_flex}};
+  min-width: 0;
   height: 0;
   {{line_decl}};
   @endif
@@ -34,18 +39,25 @@
 & .dt-line:last-child {
   @if has_inset
   flex: {{right_flex}};
+  min-width: 0;
   height: 0;
   {{line_decl}};
   @endif
 }
 
-/* 嵌入元素：留白 / 字号 / 字重 / 颜色都是可选属性，未设则该条声明不产出。 */
+/* 嵌入元素：留白 / 字号 / 字重 / 颜色都是可选属性，未设则该条声明不产出。
+   文案允许换行：min-width:0 + max-width:100% + overflow-wrap:anywhere 让 50 字
+   长文案在 375 端折行，而不是 nowrap 把容器顶出横向滚动。 */
 & .dt-inset {
   @if has_inset
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 {{inset_spacing}};
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: {{inset_font_size}};
   font-weight: {{inset_font_weight}};
   color: {{inset_color}};
@@ -60,21 +72,25 @@
   @endif
 }
 
-/* 总宽度（三端）+ 对齐：宽度为空则该端整组不产出。 */
-& {
+/* 对齐：只写「自动边」，另一侧继续交给作者的高级外边距。
+   双写 & 是为了提高特异度（展开成 .sky-c-x.sky-c-x）：作者设置由 CompileAdvanced
+   写在组件样式之后，同特异度会把对齐覆盖掉（平板端 margin-left:auto 被 40px 吃掉的
+   实测缺陷）。宽度为空 / auto / 100% 时不产出，避免吃掉页脚分隔线那类靠外边距内缩
+   的满宽用法。 */
+&& {
   margin-left: {{ml_desktop}};
   margin-right: {{mr_desktop}};
 }
 
 @media (max-width: 1024px) {
-  & {
+  && {
     margin-left: {{ml_tablet}};
     margin-right: {{mr_tablet}};
   }
 }
 
 @media (max-width: 767px) {
-  & {
+  && {
     margin-left: {{ml_mobile}};
     margin-right: {{mr_mobile}};
   }

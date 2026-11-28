@@ -1,10 +1,12 @@
 package unit
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"go_wp/pkg/builder"
+	"go_wp/pkg/i18n"
 )
 
 func dividerDoc(t *testing.T, props string) *builder.Page {
@@ -73,7 +75,8 @@ func TestDividerIconInset(t *testing.T) {
 func TestDividerValidate(t *testing.T) {
 	cases := []struct{ name, props, want string }{
 		{"文本嵌入缺文案", `{"inset":{"kind":"text"}}`, "文本嵌入必须提供文案"},
-		{"非法内置图标", `{"inset":{"kind":"icon","iconName":"hacker"}}`, "无效的内置图标"},
+		// 图标白名单由 ct 声明的 select 选项在控件校验阶段拦住，错误信息直接给出有效值。
+		{"非法内置图标", `{"inset":{"kind":"icon","iconName":"hacker"}}`, "不在选项内"},
 		{"非法线粗注入", `{"weight":"1px}body{x:1}"}`, "值非法"},
 		{"非法颜色注入", `{"color":"red}body{y:1}"}`, "值非法"},
 	}
@@ -99,5 +102,38 @@ func TestDividerDeterministic(t *testing.T) {
 	}
 	if c1.HTML != c2.HTML || c1.CSS != c2.CSS {
 		t.Error("同一文档两次编译输出不一致")
+	}
+}
+
+// dividerContentStore 只回一条 divider 文案译文：用来确认 Translatable 声明的扁平
+// 字段名 text 能命中嵌套值路径 inset.text（渲染落点在 .dt-inset-text 里）。
+type dividerContentStore struct{}
+
+func (dividerContentStore) LoadTargets(_ context.Context, _ string, hashes []string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, h := range hashes {
+		out[i18n.ContentIndexKey(h, "core.divider.text")] = "Or"
+	}
+	return out, nil
+}
+
+func TestDividerInsetTranslationLandsInInset(t *testing.T) {
+	page := dividerDoc(t, `{"inset":{"kind":"text","text":"或者"}}`)
+	cands := builder.CollectContentCandidates(page)
+	if len(cands) != 1 || cands[0].Context != "core.divider.text" || cands[0].Source != "或者" {
+		t.Fatalf("内容候选 = %+v，期望只有 core.divider.text ← 或者", cands)
+	}
+
+	translator := i18n.NewContentTranslatorWith(context.Background(), dividerContentStore{}, "en-US",
+		builder.ContentHashes(cands))
+	c, err := compile(t, page, builder.WithLanguage("en-US"), builder.WithContentTranslator(translator))
+	if err != nil {
+		t.Fatalf("编译失败: %v", err)
+	}
+	if !strings.Contains(c.HTML, `<span class="dt-inset dt-inset-text">Or</span>`) {
+		t.Fatalf("译文未落到嵌入文案节点: %s", c.HTML)
+	}
+	if strings.Contains(c.HTML, "或者") {
+		t.Fatalf("en-US 产物不应保留原文: %s", c.HTML)
 	}
 }

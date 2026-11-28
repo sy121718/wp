@@ -408,7 +408,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "breadcrumb-items", typ: "core.breadcrumb", props: `{"items":[{"label":"产品","url":"/shop"},{"label":"详情"}]}`},
 	{name: "breadcrumb-derived-jsonld", typ: "core.breadcrumb", props: `{"homeLabel":"首页","jsonLd":true}`, mutate: func(ctx *core.RenderContext) { ctx.CurrentPath = "/shop/p1" }, want: []string{"sky-breadcrumb-link", `aria-current="page"`, "application/ld+json", `"@type":"BreadcrumbList"`}},
 	{name: "breadcrumb-hidehome", typ: "core.breadcrumb", props: `{"hideHome":true,"items":[{"label":"首页","url":"/"},{"label":"产品","url":"/shop"}]}`, want: []string{"产品", `href="https://site.test/shop"`}, reject: []string{`href="https://site.test/"`}},
-	{name: "divider-text", typ: "core.divider", props: `{"text":"分隔"}`},
+	{name: "divider-text", typ: "core.divider", props: `{"inset":{"kind":"text","text":"分隔"}}`, want: []string{`class="dt-inset dt-inset-text"`, "分隔"}},
 	{name: "divider-plain", typ: "core.divider", props: `{"inset":{"kind":"none"}}`, want: []string{"<hr"}},
 	{name: "divider-icon", typ: "core.divider", props: `{"inset":{"kind":"icon","iconName":"star"}}`, want: []string{"dt-inset", "<svg"}},
 	{name: "quote-source", typ: "core.quote", props: `{"text":"引用内容","author":"作者","source":"https://example.test"}`},

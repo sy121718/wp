@@ -47,7 +47,9 @@ func TestDividerCSSWithInset(t *testing.T) {
 				"flex: " + c.rightFlex + ";",
 				".sky-c-t .dt-inset {",
 				"padding: 0 8px",
-				"white-space: nowrap",
+				"white-space: normal",
+				"overflow-wrap: anywhere",
+				"min-width: 0",
 				"font-size: 14px",
 				".sky-c-t .dt-inset svg {",
 				"width: 1em",
@@ -68,20 +70,34 @@ func TestDividerCSSWidthAndAlign(t *testing.T) {
 	var b core.CSSBuckets
 	testCompileGeometryCSS("t", &Props{Align: "left", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "60%", Mobile: "100%"}}}, &b)
 	out := b.String()
-	for _, want := range []string{"width: 60%", "margin-left: 0", "margin-right: auto", "width: 100%"} {
+	for _, want := range []string{"width: 60%", "margin-right: auto", "width: 100%", ".sky-c-t.sky-c-t {"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "margin-left: 0") {
+		t.Errorf("左对齐不该再写 margin-left:0（会吃掉作者外边距）:\n%s", out)
 	}
 
 	if n := strings.Count(out, "width: 6"); n != 1 {
 		t.Errorf("桌面宽度应只出现一次，实际 %d 次:\n%s", n, out)
 	}
 
+	// 宽度为空且非居中：兜底半宽，让对齐有可见效果。
 	var b2 core.CSSBuckets
 	testCompileGeometryCSS("t", &Props{Align: "right"}, &b2)
 	out2 := b2.String()
-	if strings.Contains(out2, "margin-left") || strings.Contains(out2, "width:") {
-		t.Errorf("宽度为空不该产出宽度与对齐声明:\n%s", out2)
+	for _, want := range []string{"width: 50%", "margin-left: auto"} {
+		if !strings.Contains(out2, want) {
+			t.Errorf("空宽度右对齐缺少 %q:\n%s", want, out2)
+		}
+	}
+
+	// 宽度为 auto（页脚分隔线靠外边距内缩）：对齐不产出，作者外边距保留。
+	var b3 core.CSSBuckets
+	testCompileGeometryCSS("t", &Props{Align: "center", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "auto"}}}, &b3)
+	out3 := b3.String()
+	if strings.Contains(out3, "margin-left: auto") || strings.Contains(out3, "margin-right: auto") {
+		t.Errorf("auto 宽度不该产出对齐外边距:\n%s", out3)
 	}
 }
