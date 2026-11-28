@@ -10,6 +10,8 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	workbenchdto "go_wp/internal/module/workbench/dto"
+	"go_wp/pkg/utils"
 )
 
 type Translate func(key string) string
@@ -83,4 +85,25 @@ func (s *Service) ArticleOptions(ctx context.Context, keyword string, ids []stri
 		return nil, nil
 	}
 	return s.articles.ArticleOptions(ctx, keyword, ids, limit)
+}
+
+// ArticleSearchItems 交检查器文章搜索要的响应事实：把内容侧选项映射成选择器条目。
+// 顺序原样保留（最近更新在前），nil 选项在此跳过，控制器不再逐条搬字段。
+func (s *Service) ArticleSearchItems(ctx context.Context, keyword string, ids []string,
+	limit int) ([]workbenchdto.ArticleSearchItem, error) {
+	options, err := s.ArticleOptions(ctx, keyword, ids, limit)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]workbenchdto.ArticleSearchItem, 0, len(options))
+	for _, option := range options {
+		if option == nil {
+			continue
+		}
+		items = append(items, workbenchdto.ArticleSearchItem{
+			ID: option.ID, Title: option.Title, Slug: option.Slug,
+			UpdatedAt: utils.NewJSONTime(option.UpdatedAt),
+		})
+	}
+	return items, nil
 }

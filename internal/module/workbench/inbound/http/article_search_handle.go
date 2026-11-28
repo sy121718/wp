@@ -5,13 +5,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go_wp/internal/middleware/builtin"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 )
 
@@ -31,23 +28,11 @@ func (h *Handle) ArticleSearch(c *gin.Context) {
 		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
-	options, err := h.svc.ArticleOptions(c.Request.Context(), req.Q, req.IDs, req.Limit)
+	items, err := h.svc.ArticleSearchItems(c.Request.Context(), req.Q, req.IDs, req.Limit)
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("user_id", builtin.CurrentUserID(c)).
-			Error(err, "检查器文章搜索失败")
 		// 失败交统一出口：状态码由错误事实决定，不在这里自选。
 		pageview.FailScene(c, workbenchErrScene, err)
 		return
-	}
-	items := make([]workbenchdto.ArticleSearchItem, 0, len(options))
-	for _, option := range options {
-		if option == nil {
-			continue
-		}
-		items = append(items, workbenchdto.ArticleSearchItem{
-			ID: option.ID, Title: option.Title, Slug: option.Slug,
-			UpdatedAt: utils.NewJSONTime(option.UpdatedAt),
-		})
 	}
 	response.Success(c, items)
 }

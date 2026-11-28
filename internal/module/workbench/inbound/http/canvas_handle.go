@@ -8,6 +8,7 @@ import (
 
 	"go_wp/internal/builder/extensions/presets"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	pagecontract "go_wp/internal/module/page/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -55,19 +56,11 @@ func (h *Handle) Workbench(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrPageNotFound))
 		return
 	}
-	documentJSON, err := json.Marshal(page.DraftDocument)
-	if err != nil {
-
-		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "草稿文档序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrDraftEncodeFailed))
+	documentJSON, meta, fail := h.pageCanvasFacts(c, page)
+	if fail != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", fail)
 		return
 	}
-
-	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
-	meta.DraftPath = page.DraftPath
-	meta.Version = new(page.DraftVersion)
-	meta.ThemeID = new(workbenchservice.ThemeIDOf(page))
-	meta.ThemeSettings = new(h.svc.ThemeSettingsOf(c.Request.Context(), page))
 	metaJSON, err := json.Marshal(meta)
 	if err != nil {
 
@@ -269,6 +262,22 @@ func (h *Handle) canvasMeta(c *gin.Context, kind, id, projectID string) workbenc
 		ComponentActions: builder.ComponentActions(), Target: workbenchTargetOf(kind),
 		PageID: id, ProjectID: projectID, Blocks: h.svc.BlockSummaries(c.Request.Context(), projectID),
 	}
+}
+
+// pageCanvasFacts 交页面画布要的草稿字节与元数据：序列化与主题事实归助手，
+// 控制器只负责取页面与出口。
+func (h *Handle) pageCanvasFacts(c *gin.Context, page *pagecontract.PageResp) ([]byte, workbenchdto.CanvasMeta, *facing.Error) {
+	documentJSON, err := json.Marshal(page.DraftDocument)
+	if err != nil {
+		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "草稿文档序列化失败")
+		return nil, workbenchdto.CanvasMeta{}, facing.New(workbenchenums.ErrDraftEncodeFailed)
+	}
+	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
+	meta.DraftPath = page.DraftPath
+	meta.Version = new(page.DraftVersion)
+	meta.ThemeID = new(workbenchservice.ThemeIDOf(page))
+	meta.ThemeSettings = new(h.svc.ThemeSettingsOf(c.Request.Context(), page))
+	return documentJSON, meta, nil
 }
 
 const (
