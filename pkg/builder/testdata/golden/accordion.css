@@ -42,18 +42,18 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-ac1a, .sky-c-ac1b, .sky-c-ac2a {
+.sky-s-9e2e6e {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sky-c-ac1, .sky-c-ac2 {
+.sky-s-74ecf1 {
   display: flex;
   flex-direction: column;
   gap: var(--sky-space-4, 8px);
 }
 
-.sky-c-ac1 > .sky-accordion-item, .sky-c-ac2 > .sky-accordion-item {
+.sky-s-6f7ce1 > .sky-accordion-item {
   border-radius: inherit;
   overflow: hidden;
 }
@@ -169,7 +169,7 @@ body {
 }
 
 @media (hover: hover) {
-  .sky-c-ac1 > .sky-accordion-item > .sky-accordion-head:hover, .sky-c-ac2 > .sky-accordion-item > .sky-accordion-head:hover {
+  .sky-s-078382 > .sky-accordion-item > .sky-accordion-head:hover {
   background: var(--sky-c-surface-muted, #f3f4f6);
 
 }

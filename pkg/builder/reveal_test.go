@@ -59,14 +59,21 @@ func TestScrollRevealLayered(t *testing.T) {
 		}
 	}
 
+	// 两个实例的显现声明完全相同，合并后再折叠成一个共享类；覆盖范围改由
+	// 「共享类出现在两个节点根上」来证明，实例数量不再等于规则条数。
 	scopes := revealInjectedScopes(compiled.CSS)
-	for _, want := range []string{".sky-c-sec", ".sky-c-out"} {
-		if got := countScope(scopes, want); got != 1 {
-			t.Errorf("滚动显现未覆盖 %s（期望 1 个实例规则），实际覆盖=%v\n%s", want, scopes, compiled.CSS)
-		}
+	if len(scopes) != 1 {
+		t.Fatalf("滚动显现应折叠成一条共享规则，实际覆盖=%v\n%s", scopes, compiled.CSS)
 	}
-	if len(scopes) != 2 {
-		t.Errorf("滚动显现覆盖的实例数不符（期望 2：容器自身 + 顶层组件），实际 %d：%v", len(scopes), scopes)
+	scope := scopes[0]
+	if !strings.HasPrefix(scope, ".sky-s-") {
+		t.Fatalf("滚动显现规则应使用共享类，实际=%q", scope)
+	}
+	name := strings.TrimPrefix(scope, ".")
+	for _, id := range []string{"sec", "out"} {
+		if !nodeHasClass(compiled.HTML, id, name) {
+			t.Errorf("滚动显现未覆盖节点 %s（HTML 缺少共享类 %s）\n%s", id, name, compiled.HTML)
+		}
 	}
 }
 
@@ -95,6 +102,28 @@ func revealInjectedScopes(css string) []string {
 		i = j
 	}
 	return scopes
+}
+
+// nodeHasClass 判断节点根（class 以 sky-c-<id> 开头）是否带某个类。
+func nodeHasClass(html, id, class string) bool {
+	prefix := `class="sky-c-` + id
+	for i := 0; ; {
+		i = strings.Index(html[i:], prefix)
+		if i < 0 {
+			return false
+		}
+		start := i + len(`class="`)
+		end := strings.IndexByte(html[start:], '"')
+		if end < 0 {
+			return false
+		}
+		for _, tok := range strings.Fields(html[start : start+end]) {
+			if tok == class {
+				return true
+			}
+		}
+		i = start + end
+	}
 }
 
 func countScope(scopes []string, want string) int {

@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-cd1, .sky-c-cd2 {
+.sky-s-704571 {
   display: flex;
   flex-direction: column;
   background: var(--sky-c-surface, #fff);
@@ -51,7 +51,7 @@ body {
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
 }
 
-.sky-c-cd1 > img, .sky-c-cd2 > img {
+.sky-s-b5a2ae > img {
   width: var(--sky-card-media-width, 100%);
   max-width: 100%;
   min-width: min(200px, 100%);
@@ -62,7 +62,7 @@ body {
   object-fit: cover;
 }
 
-.sky-c-cd1 > .sky-card-content, .sky-c-cd2 > .sky-card-content {
+.sky-s-0d7ec0 > .sky-card-content {
   display: flex;
   flex-direction: column;
   flex: 1 1 var(--sky-card-content-basis, auto);
@@ -71,19 +71,19 @@ body {
   overflow-wrap: anywhere;
 }
 
-.sky-c-cd1 > .sky-card-content > .sky-card-title, .sky-c-cd2 > .sky-card-content > .sky-card-title {
+.sky-s-e98d05 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
   font-size: 18px;
   line-height: 1.4;
 }
 
-.sky-c-cd1 > .sky-card-content > .sky-card-text p, .sky-c-cd2 > .sky-card-content > .sky-card-text p {
+.sky-s-0803b5 > .sky-card-content > .sky-card-text p {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
 }
 
-.sky-c-cd1 > .sky-card-content > a.sky-card-btn, .sky-c-cd2 > .sky-card-content > a.sky-card-btn {
+.sky-s-a33602 > .sky-card-content > a.sky-card-btn {
   box-sizing: border-box;
   max-width: 100%;
   margin-top: 16px;
@@ -100,7 +100,7 @@ body {
 @supports (container-type: inline-size) {
 @layer sky-auto {
 @container (width >= 480px) {
-  .sky-c-cd1, .sky-c-cd2 {
+  .sky-s-a1f719 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;
@@ -116,7 +116,7 @@ body {
 
 @layer sky-theme {
 @container sky-theme style(--sky-density: compact) {
-  .sky-c-cd1, .sky-c-cd2 {
+  .sky-s-8b4564 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;
@@ -132,7 +132,7 @@ body {
 
 @layer sky-local {
 @container sky-theme style(--sky-card-layout: horizontal) {
-  .sky-c-cd1, .sky-c-cd2 {
+  .sky-s-588684 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;

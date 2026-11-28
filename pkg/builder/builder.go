@@ -592,6 +592,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 	css := strings.Join(cssParts, "\n\n")
 
+	// PERF-016：把同族规则的选择器列表折叠成内容寻址的共享类。
+	// 列表里的成员本来就共用同一份声明与同一个位置，换成单个类不改变层叠结果，
+	// 但选择器文本不再随实例数线性增长。
+	css, pageHTML, _ = core.ShareScopeRuleLists(css, pageHTML)
+
 	if rm := cfg.theme.ReducedMotionCSS(); rm != "" {
 		css = css + "\n\n" + rm
 	}

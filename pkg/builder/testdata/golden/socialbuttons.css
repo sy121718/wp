@@ -42,14 +42,14 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-sb1, .sky-c-sb2 {
+.sky-s-f043dd {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sky-space-4, 8px);
   justify-content: flex-start;
 }
 
-.sky-c-sb1 .sky-social-btn, .sky-c-sb2 .sky-social-btn {
+.sky-s-477acc .sky-social-btn {
   width: 40px;
   height: 40px;
   display: inline-flex;
@@ -60,11 +60,11 @@ body {
   transition: transform .15s, opacity .15s;
 }
 
-.sky-c-sb1 .sky-social-btn, .sky-c-sb2 .sky-social-btn {
+.sky-s-1b3458 .sky-social-btn {
   border-radius: 999px;
 }
 
-.sky-c-sb1 span.sky-social-btn, .sky-c-sb2 span.sky-social-btn {
+.sky-s-849e25 span.sky-social-btn {
   cursor: default;
 }
 
@@ -189,13 +189,13 @@ body {
 }
 
 @media (hover: hover) {
-  .sky-c-sb1 .sky-social-btn:hover, .sky-c-sb2 .sky-social-btn:hover {
+  .sky-s-c8c84d .sky-social-btn:hover {
   transform: translateY(-2px);
 
 }
 }
 
-.sky-c-sb1 .sky-social-btn:active, .sky-c-sb2 .sky-social-btn:active {
+.sky-s-0377d4 .sky-social-btn:active {
   transform: translateY(0);
   opacity: 0.88;
 

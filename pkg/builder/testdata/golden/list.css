@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-l1, .sky-c-l2, .sky-c-l3 {
+.sky-s-eb3545 {
   display: flex;
   flex-direction: column;
   list-style: none;
@@ -50,7 +50,7 @@ body {
   padding: 0;
 }
 
-.sky-c-l1 .sky-list-item, .sky-c-l2 .sky-list-item, .sky-c-l3 .sky-list-item {
+.sky-s-c2afa5 .sky-list-item {
   display: flex;
   align-items: flex-start;
   width: max-content;
@@ -59,7 +59,7 @@ body {
   padding: calc(10px / 2) 0;
 }
 
-.sky-c-l1 .sky-list-marker, .sky-c-l2 .sky-list-marker, .sky-c-l3 .sky-list-marker {
+.sky-s-6e8526 .sky-list-marker {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -69,24 +69,24 @@ body {
   margin-top: 2px;
 }
 
-.sky-c-l1 .sky-list-marker svg, .sky-c-l2 .sky-list-marker svg, .sky-c-l3 .sky-list-marker svg {
+.sky-s-71df4d .sky-list-marker svg {
   width: 1em;
   height: 1em;
   display: block;
 }
 
-.sky-c-l1 .sky-list-text, .sky-c-l2 .sky-list-text, .sky-c-l3 .sky-list-text {
+.sky-s-4dd8d0 .sky-list-text {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sky-c-l1 a.sky-list-text, .sky-c-l2 a.sky-list-text, .sky-c-l3 a.sky-list-text {
+.sky-s-c3148e a.sky-list-text {
   text-decoration: none;
   color: inherit;
 }
 
-.sky-c-l1 .sky-list-dot, .sky-c-l2 .sky-list-dot, .sky-c-l3 .sky-list-dot {
+.sky-s-91f253 .sky-list-dot {
   width: 8px;
   height: 8px;
   border-radius: var(--sky-radius-pill, 999px);
@@ -95,12 +95,12 @@ body {
   margin-top: 6px;
 }
 
-.sky-c-l1, .sky-c-l2, .sky-c-l3 {
+.sky-s-ee4878 {
   align-items: flex-start;
 }
 
 @media (hover: hover) {
-  .sky-c-l1 a.sky-list-text:hover, .sky-c-l2 a.sky-list-text:hover, .sky-c-l3 a.sky-list-text:hover {
+  .sky-s-3c883d a.sky-list-text:hover {
   text-decoration: underline;
 
 }
