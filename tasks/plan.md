@@ -603,6 +603,12 @@
 - 新增 `canvas_document_test.go`：缺 `controls` 的历史 video 节点补 `"controls":true`；显式 `false` 保留；无 `root` 与 nil 载荷原样返回。
 - `check-assets-fresh.sh` 254 一致；`git diff --check` 干净。
 
+### 收尾证据
+
+- 全量内部测试 `go test ./internal/... ./pkg/...` 在修正轮播夹具后 0 红（此前两轮各只剩 `TestCanvasEnhanceCarouselArrowInBrowser` 一条）。
+- 该用例的两次失败都是**夹具**问题，不是产品回归：① 外链图片在并行跑时晚于断言加载完成，回排把 `scrollLeft` 打回 0；② 无头环境里图片解码可能晚于脚本初始化，幻灯片宽度算成 0 时点击落位与滚动同步会把页序号判回 0。修法：幻灯片改同源内联 SVG、给轨道固定 720px 宽度、翻页断言从固定 900ms 改成「轮询到变化或 3s 上限」，诊断信息带上完整载荷。
+- 定向浏览器回归（画布载荷变更后）：`GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run 'TestEditor(Video|Container|Heading)PolishBrowser'` PASS 72.9s。全量浏览器套件在本机 CPU 配额下推进过慢（约 8 分钟才走到 f 开头的夹具），未作为本轮证据。
+
 ### 待实施
 
 - 默认值只在画布下发时补齐，存量草稿本身未迁移；作者不打开该页面时数据库里仍是缺字段形态（构建输出正确，无需迁移）。
