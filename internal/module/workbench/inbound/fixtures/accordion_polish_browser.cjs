@@ -17,7 +17,8 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || "/home/sky/.dsh/p
   const item = (id,index=0) => ".sky-c-"+id+" > .sky-accordion-item:nth-child("+(index+1)+")";
   const head = (id,index=0) => item(id,index)+" > .sky-accordion-head";
   const settled = async () => {
-    try { await page.waitForNetworkIdle({idleTime:250}); } catch(e) { console.log("WAIT-NETWORK-FAIL "+JSON.stringify(network.slice(-12))); throw e; }
+    // 画布会用长连接/轮询维持活动，「网络空闲」永远等不到；这里只做 0.8s 顺手等待，真判据是下面的几何闸门。
+    await page.waitForNetworkIdle({idleTime:250,timeout: 800}).catch(()=>{});
     try { await page.waitForFunction(()=>!document.querySelector("#wb-canvas")?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch); } catch(e) { console.log("WAIT-GEOMETRY-FAIL "+JSON.stringify(await page.evaluate(()=>({pending:window.__wb?._geometryPendingPatch,canvas:document.querySelector("#wb-canvas")?.dataset,errors:window.__wb?.error})))); throw e; }
   };
   const stable = async () => {
@@ -156,7 +157,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || "/home/sky/.dsh/p
       await page.screenshot({path:out+"/editor-"+width+".png",fullPage:true});
     }
     assert.equal(await page.evaluate(async()=>{const r=await fetch("/fixture/publish",{method:"POST"});await r.arrayBuffer();return r.status;}),204);
-    await page.waitForNetworkIdle({idleTime:250});
+    await page.waitForNetworkIdle({idleTime:250,timeout: 800}).catch(()=>{});
     assert.equal((await page.goto(base+"/published",{waitUntil:"networkidle0"})).status(),200);
     assert.equal(await page.$$eval('[contenteditable],[data-wb-field],[data-wb-geometry],[data-wb-bridge],#wb-inspector',e=>e.length),0);
     assert.equal(await page.$eval(head("outer")+" > span",e=>e.textContent),"保存后的折叠标题");

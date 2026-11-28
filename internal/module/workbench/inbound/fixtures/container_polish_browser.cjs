@@ -11,7 +11,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
   page.on('requestfailed',r=>errors.push(r.url()+' '+r.failure()?.errorText));
   page.on('response',r=>network.push({status:r.status(),url:r.url().replace(base,'')}));
-  const settled = async()=>{await page.waitForNetworkIdle({idleTime:250});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch);};
+  const settled = async()=>{await page.waitForNetworkIdle({idleTime:250, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch);};
   const props = id=>page.evaluate(id=>structuredClone(window.__wb.findNode(id).props),id);
   async function layout(width,path) {
     await page.setViewport({width,height:1000,hasTouch:width===375});

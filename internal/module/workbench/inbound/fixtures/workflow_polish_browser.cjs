@@ -155,7 +155,7 @@ async function editorAudit(base) {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('response', response => { if (response.status() >= 400) responses.push({ status: response.status(), url: response.url() }); });
-    async function settled() { await page.waitForNetworkIdle({ idleTime: 150 }); await page.waitForFunction(() => !document.querySelector('#wb-canvas')?.dataset.geometryValidating && !window.__wb?._geometryPendingPatch); }
+    async function settled() { await page.waitForNetworkIdle({ idleTime: 150 , timeout: 3000}).catch(()=>{}); await page.waitForFunction(() => !document.querySelector('#wb-canvas')?.dataset.geometryValidating && !window.__wb?._geometryPendingPatch); }
     async function panel() {
         await page.evaluate(() => window.__wb.select('formA')); await settled();
         const tab = await page.$('[data-tab="motion"]'); if (tab) { await tab.focus(); await page.keyboard.press('Enter'); await settled(); }

@@ -14,7 +14,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
  async function click(selector) {await page.waitForSelector(selector);await page.$eval(selector,e=>e.click());}
  async function select(id) {await page.evaluate(id=>window.__wb.select(id),id);await page.waitForFunction(id=>window.__wb.selectedId===id,{},id);}
  async function prop(id) {return page.evaluate(id=>structuredClone(window.__wb.findNode(id)),id);}
- async function settled() {await page.waitForNetworkIdle({idleTime:500});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);}
+ async function settled() {await page.waitForNetworkIdle({idleTime:500, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);}
  async function flush() {assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true,'保存前置 journal 验证');await settled();}
  async function detail(label,value) {
   await settled();

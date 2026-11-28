@@ -43,7 +43,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   await page.click(label(inner,0));await selected(inner,0);
   console.log('NATIVE-KEYBOARD-MOUSE-'+(width===375?'TOUCH-':'')+'OK '+width+' '+key);
  }
- const settled=async()=>{await page.waitForNetworkIdle({idleTime:200});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);};
+ const settled=async()=>{await page.waitForNetworkIdle({idleTime:200, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);};
  const state=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('vv-outer')));
  const canvas=async()=>{await page.waitForFunction(()=>document.querySelector('#wb-canvas')?.contentDocument?.querySelector('[data-sky-id="vv-outer"]'));return (await page.$('#wb-canvas')).contentFrame();};
  async function flush(){assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled();}

@@ -17,7 +17,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   await page.setViewport({width: 1440, height: 1000});
   const settled = async () => {
     await page.waitForFunction(() => !!document.querySelector('#wb-canvas') && !!document.querySelector('#wb-canvas').contentDocument && !!document.querySelector('#wb-canvas').contentDocument.querySelector('.sky-c-radius') && !document.querySelector('#wb-canvas').dataset.geometryValidating && !window.__wb._geometryPendingPatch);
-    await page.waitForNetworkIdle({idleTime: 180});
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
   const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
   async function checkDevice(device, label) {

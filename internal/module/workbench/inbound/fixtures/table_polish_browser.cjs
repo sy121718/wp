@@ -7,7 +7,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
  const out=process.env.GOWP_TABLE_SCREENSHOTS||'/tmp/gowp-table-polish';fs.mkdirSync(out,{recursive:true});
  const errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>network.push({status:r.status(),url:r.url().replace(base,'')}));
  const props=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('table').props));
- const settled=async()=>{await page.waitForNetworkIdle({idleTime:250});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);};
+ const settled=async()=>{await page.waitForNetworkIdle({idleTime:250, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);};
  const flush=async()=>{assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled();};
  const canvas=async()=>{await page.waitForFunction(()=>document.querySelector('#wb-canvas')?.contentDocument?.querySelector('[data-sky-id="table"]'));return (await page.$('#wb-canvas')).contentFrame();};
  const button=async text=>{const h=await page.evaluateHandle(text=>Array.from(document.querySelectorAll('#wb-inspector button')).find(e=>e.textContent===text),text);assert.ok(h.asElement(),'按钮 '+text);await h.asElement().click();await settled();};

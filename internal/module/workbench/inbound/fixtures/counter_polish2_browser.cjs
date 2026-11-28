@@ -42,7 +42,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
       const doc = frame && frame.contentDocument;
       return !!doc && !!doc.querySelector('.sky-c-editable.sky-counter') && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
     });
-    await page.waitForNetworkIdle({idleTime: 180});
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {

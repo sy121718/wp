@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || 'puppeteer');
+const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 (async () => {
  const out = process.env.GOWP_LANGUAGES_SCREENSHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'gowp-languages-polish-'));
  fs.mkdirSync(out, {recursive: true});
- const browser = await puppeteer.launch({executablePath: process.env.GOWP_CHROME || puppeteer.executablePath(), headless: true, args: ['--no-sandbox', '--disable-background-networking']});
+ const browser = await puppeteer.launch({executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-background-networking']});
  const base = process.argv[2], page = await browser.newPage(), errors = [], network = [], records = [];
  page.setDefaultTimeout(15000);
  page.on('pageerror', e => errors.push(e.message));
@@ -56,7 +56,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || 'puppeteer');
   console.log('STATIC-LANGUAGE-GET-OK '+JSON.stringify({width,mouse:true,keyboard:true,touch:width===375,compileDelta:after.compilations-before.compilations}));
  }
  const node = () => page.evaluate(()=>structuredClone(window.__wb.findNode('languages')));
- const settled = async () => {try {await page.waitForNetworkIdle({idleTime:250});await page.waitForFunction(()=>!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-c-languages')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch)} catch(e) {console.log('SETTLED-STATE '+JSON.stringify(await page.evaluate(()=>({ready:document.readyState,canvas:document.querySelector('#wb-canvas')?.contentDocument?.body?.innerHTML,dataset:document.querySelector('#wb-canvas')?.dataset,doc:window.__wb?.doc,pending:window.__wb?._geometryPendingPatch,notice:window.__wb?.notice}))));throw e}};
+ const settled = async () => {try {await page.waitForNetworkIdle({idleTime:250, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-c-languages')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch)} catch(e) {console.log('SETTLED-STATE '+JSON.stringify(await page.evaluate(()=>({ready:document.readyState,canvas:document.querySelector('#wb-canvas')?.contentDocument?.body?.innerHTML,dataset:document.querySelector('#wb-canvas')?.dataset,doc:window.__wb?.doc,pending:window.__wb?._geometryPendingPatch,notice:window.__wb?.notice}))));throw e}};
  async function select() {await page.evaluate(()=>window.__wb.select('languages'));await settled()}
  async function field(label, tab = 'content') {await select();await page.click('#wb-inspector [data-tab="'+tab+'"]');await settled();const h = await page.evaluateHandle(label=>{const row=[...document.querySelectorAll('#wb-inspector .wb-field')].find(e=>[...e.querySelectorAll('label')].some(l=>l.textContent.trim()===label));if(!row)throw Error('缺少字段 '+label);return row.querySelector('input:not([type=hidden]),select')},label);assert.ok(h.asElement(),label);return h.asElement()}
  async function history(before,after,label) {

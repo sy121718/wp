@@ -64,7 +64,7 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
       const doc = frame && frame.contentDocument;
       return !!doc && !!doc.querySelector('.sky-c-vid.sky-video') && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
     });
-    await page.waitForNetworkIdle({idleTime: 180});
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {

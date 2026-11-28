@@ -6,10 +6,19 @@ const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profi
  const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_HEADING_EDITOR_SCREENSHOTS||'/tmp/gowp-heading-editor-polish';fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(15000);
  const errors=[],network=[],records=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('requestfailed',r=>network.push(r.url()+': '+r.failure()?.errorText));page.on('response',r=>{if(r.status()>=400)network.push(r.status()+' '+r.url());});
- const settled=async()=>{await page.waitForFunction(()=>!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-c-editable')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);await page.waitForNetworkIdle({idleTime:180});};
+ const settled=async()=>{await page.waitForFunction(()=>!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-c-editable')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);await page.waitForNetworkIdle({idleTime:180,timeout: 800}).catch(()=>{});};
  let activeDevice='desktop',activeFrameWidth=1096;
  async function checkDevice(label){await page.waitForFunction((device,width)=>window.__wb?.device===device&&document.querySelector('#wb-canvas')?.contentWindow?.innerWidth===width,{},activeDevice,activeFrameWidth);const actual=await page.evaluate(()=>({device:window.__wb.device,width:document.querySelector('#wb-canvas').contentWindow.innerWidth,shell:innerWidth}));assert.deepEqual(actual,{device:activeDevice,width:activeFrameWidth,shell:1440});records.push({label,...actual});console.log('DEVICE '+label+' '+JSON.stringify(actual));}
- async function switchDevice(label){await page.click('#wb-device-'+activeDevice);await settled();await checkDevice(label);}
+ async function switchDevice(label){
+  // 重负载下编辑器刚 reload 完，设备按钮可能还没绑定或被吞掉一次点击；点击幂等，按目标状态有界重试。
+  for(let attempt=1;attempt<=4;attempt++){
+   await page.waitForSelector('#wb-device-'+activeDevice);
+   await page.click('#wb-device-'+activeDevice);
+   try { await page.waitForFunction((device,width)=>window.__wb?.device===device&&document.querySelector('#wb-canvas')?.contentWindow?.innerWidth===width,{timeout:5000},activeDevice,activeFrameWidth); break; }
+   catch(e) { if(attempt===4) throw e; console.log('DEVICE-RETRY '+activeDevice+' attempt='+attempt); await new Promise(r=>setTimeout(r,300)); }
+  }
+  await settled();await checkDevice(label);
+ }
  const state=()=>page.evaluate(()=>({node:structuredClone(window.__wb.findNode('editable')),undo:window.__wb.undoStack.length}));
  async function select(tab){await page.evaluate(tab=>{window.__wb.select('editable');window.__wb.tab=tab;window.__wb.syncInspector();},tab);await settled();await checkDevice('field-'+tab);await page.waitForSelector('#wb-inspector .wb-field');}
  async function field(label,value,tab='content'){

@@ -40,7 +40,7 @@ function editor(page, cfg) {
       return !!doc && !!doc.querySelector(sel) && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
     }, {}, rootSelector);
     try {
-      await page.waitForNetworkIdle({idleTime: 180, timeout: 10000});
+      await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
     } catch (e) {
       // 空闲判定超时不是失败：后续断言读的是真实 DOM 与文档。
     }

@@ -38,7 +38,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || "/home/sky/.dsh/p
   assert.deepEqual(network.filter(r=>r.status>=400&&!r.expected),[]);assert.deepEqual(errors,[]);
   console.log('NETWORK-OK '+JSON.stringify({expectedInvalidPreview:expected.length,otherErrors:0}));
  };
- const settled=async()=>{await page.waitForNetworkIdle({idleTime:250});await page.waitForFunction(()=>!document.querySelector("#wb-canvas")?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch)};
+ const settled=async()=>{await page.waitForNetworkIdle({idleTime:250, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector("#wb-canvas")?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch)};
  const stable=async()=>{await page.mouse.move(0,999);await page.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=="running"))};
  const head=i=>'.sky-c-faq > details:nth-child('+(i+1)+') > summary';
  const open=i=>page.$eval(head(i),e=>e.parentElement.open);

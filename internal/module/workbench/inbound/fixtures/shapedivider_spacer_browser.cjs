@@ -58,7 +58,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
         && !window.__wb._geometryPendingPatch;
     });
     try {
-      await page.waitForNetworkIdle({idleTime: 180, timeout: 2500});
+      await page.waitForNetworkIdle({idleTime: 180, timeout: 2500}).catch(()=>{});
     } catch (e) {
       // 预览轮询不保证有 180ms 静默，超时由后续 DOM 断言兜底。
     }

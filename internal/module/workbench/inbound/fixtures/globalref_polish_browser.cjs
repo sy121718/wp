@@ -27,7 +27,7 @@ else {
  const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_GLOBALREF_SCREENSHOTS||'/tmp/gowp-globalref-polish';fs.mkdirSync(out,{recursive:true});
  const errors=[],consoleErrors=[],network=[],failed=[];
  page.on('requestfailed',r=>failed.push({url:r.url().replace(base,''),error:r.failure()?.errorText}));page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('response',r=>network.push({status:r.status(),url:r.url().replace(base,'')}));
- async function settled(){await page.waitForNetworkIdle({idleTime:150});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch)}
+ async function settled(){await page.waitForNetworkIdle({idleTime:150, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch)}
  async function frame(){return await (await page.$('#wb-canvas')).contentFrame()}
  async function open(scenario){await page.goto(base+'/editor?scenario='+scenario,{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.__wb?.doc.root.length===3);await settled();await page.evaluate(()=>{window.__slotMessages=[];window.addEventListener('message',e=>{if(e.data?.type==='wb-slot-select')window.__slotMessages.push({data:e.data,origin:e.origin,source:e.source===document.querySelector('#wb-canvas').contentWindow})})})}
  async function choose(scenario,kind,degrade,width){

@@ -15,12 +15,12 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   const r=(await requests()).find(r=>!observed.has(r.id)&&r.q===q&&(r.ids?.length>0)===ids);observed.add(r.id);return r;
  }
  async function release(r, expected=200) {const done=page.waitForResponse(x=>x.url().endsWith('/workbench/article-search')&&JSON.parse(x.request().postData()).q===r.q&&(JSON.parse(x.request().postData()).ids.length>0)===(r.ids?.length>0));assert.equal(await page.evaluate(id=>fetch('/fixture/release/'+id,{method:'POST'}).then(r=>r.status),r.id),204);assert.equal((await done).status(),expected);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
- async function drain() {await page.evaluate(()=>fetch('/fixture/auto',{method:'POST'}));for(const r of await requests()) {observed.add(r.id);if(!r.done) await page.evaluate(id=>fetch('/fixture/release/'+id,{method:'POST'}),r.id);}await page.waitForNetworkIdle({idleTime:100});}
+ async function drain() {await page.evaluate(()=>fetch('/fixture/auto',{method:'POST'}));for(const r of await requests()) {observed.add(r.id);if(!r.done) await page.evaluate(id=>fetch('/fixture/release/'+id,{method:'POST'}),r.id);}await page.waitForNetworkIdle({idleTime:100, timeout: 3000}).catch(()=>{});}
  async function select() {await page.evaluate(()=>{window.__wb.select('articles');const tabs=Array.from(document.querySelectorAll('[data-wb-tab]'));tabs.find(e=>e.textContent.includes('集合'))?.click();});await page.waitForSelector('.wb-ap-q');}
  async function search(text) {await page.$eval('.wb-ap-q',(e,text)=>{e.value=text;e.dispatchEvent(new Event('input',{bubbles:true}));},text);return request(text);}
  const picked=()=>page.$$eval('.wb-ap-title',els=>els.map(e=>e.textContent));
  const value=()=>page.evaluate(()=>window.__wb.findNode('articles').props.pickedIds || '');
- async function save() {await drain();assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await page.waitForNetworkIdle({idleTime:100});}
+ async function save() {await drain();assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await page.waitForNetworkIdle({idleTime:100, timeout: 3000}).catch(()=>{});}
  try {
   await page.setViewport({width:1440,height:1000});await page.goto(base+'/editor',{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.__wb?.doc);await select();
   const fill=await request('',true), initial=await request('');
