@@ -62,6 +62,10 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
     if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
     if(geometryField(path)){void commitGeometryEdit(ctx.self,ctx.node,{[path]:value},(node,proxy)=>{if(after)after({...ctx,node,self:proxy},value);proxy.applyLinkedFields?.(path);});return;}
+    // 值没变就不写历史：失焦补发的 change 会重复提交同一个值，
+    // 一次编辑被记成两条历史会让撤销看起来「要按两次」。
+    var prev = get(ctx, path);
+    if (JSON.stringify(prev) === JSON.stringify(value)) { return; }
     ctx.self.snapshot();
     set(ctx, path, value);
     if (after) { after(ctx, value); }

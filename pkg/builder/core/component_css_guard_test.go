@@ -96,7 +96,7 @@ func TestComponentCSSDeclPropWhitelist(t *testing.T) {
 func TestComponentCSSValueGuardKeepsKeyframesAndProperty(t *testing.T) {
 	// 关键帧帧体与 @property 块不属于普通声明，合法语法（引号、尖括号）不能被误伤。
 	const src = "@keyframes sky-x {\n  from { opacity: 0 }\n  to { opacity: 1 }\n}\n" +
-		"@property --sky-count {\n  syntax: \"<integer>\"\n  initial-value: 0\n  inherits: false\n}\n"
+		"@property --sky-count {\n  syntax: \"<integer>\";\n  initial-value: 0;\n  inherits: false;\n}\n"
 	var b CSSBuckets
 	if err := ApplyComponentCSS(&b, ".x", src); err != nil {
 		t.Fatalf("关键帧/@property 被误伤: %v", err)

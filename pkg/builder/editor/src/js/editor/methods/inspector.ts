@@ -247,6 +247,15 @@ export const inspectorMethods = {
                     }
                     else { value = el.value; }
                     if(geometryField("props."+path)){void commitGeometryEdit(self as unknown as EditorInstance,boundNode,{["props."+path]:value},(_target,proxy)=>{proxy.applyLinkedFields("props."+path);});return;}
+                    // 值没变就不写历史：点别的控件会让当前输入框先失焦并补发一次
+                    // change，同一个值被提交两遍就把一次动作记成两条历史，
+                    // 用户要按两次撤销才回到原状。数字字段在上面已判等，
+                    // 这里覆盖文本、选择、日期、列表等其余形态。
+                    var liveNode = self.findNode(boundNode.id);
+                    if (liveNode) {
+                        var prevValue = get({ node: liveNode } as ControlContext, 'props.' + path);
+                        if (JSON.stringify(prevValue) === JSON.stringify(value)) return;
+                    }
                     self.snapshot();
                     setPath(path, value);
                     // 字段联动（core.js WB_FIELD_LINKS）：如 button 的 action 切换后把
@@ -410,8 +419,10 @@ export const inspectorMethods = {
                         if (typeof cursor === 'boolean') { current = cursor; }
                         if (!boundNode || self.findNode(self.selectedId) !== boundNode || !panel!.contains(hideBtn)) { return; }
                         if (boundNode.locked) { return; }
-                        setPath(hidePath, !current);
+                        // 先压快照再改文档：反过来的话压进去的是「已经隐藏」的状态，
+                        // 撤销一次看起来毫无反应（要按两次才回去）。
                         self.snapshot();
+                        setPath(hidePath, !current);
                         self.renderTree(); self.refreshCanvas(); self.renderUI();
                         hideBtn.classList.toggle('is-on', !current);
                         hideBtn.setAttribute('aria-checked', !current ? 'true' : 'false');

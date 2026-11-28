@@ -24,7 +24,7 @@ func newInspectorRouter(t *testing.T) *gin.Engine {
 
 func TestInspectorPanelRendersFields(t *testing.T) {
 	router := newInspectorRouter(t)
-	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","color":"#ff0000","advanced":{"opacity":80,"radius":{"topLeft":"8px"}}}}]}`
+	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","color":"#ff0000","advanced":{"opacity":80,"radius":{"desktop":{"topLeft":"8px"}}}}}]}`
 	form := url.Values{"nodeId": {"h1"}, "document": {doc}}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(form.Encode()))
@@ -48,6 +48,8 @@ func TestInspectorPanelRendersFields(t *testing.T) {
 
 		`data-wb-slot="color"`,
 		`data-wb-enhance="corners"`,
+		// 通用层圆角是三端结构：合并控件挂在桌面左上，客户端按当前设备读写。
+		`data-wb-slot="advanced.radius.desktop.topLeft"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("面板缺少 %q\n%s", want, body)

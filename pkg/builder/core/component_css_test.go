@@ -315,16 +315,16 @@ func TestComponentCSSEachErrors(t *testing.T) {
 }
 
 func TestComponentCSSProperty(t *testing.T) {
-	const src = "@property --sky-count {\n  syntax: \"<integer>\"\n  initial-value: 0\n  inherits: false\n}\n"
+	const src = "@property --sky-count {\n  syntax: \"<integer>\";\n  initial-value: 0;\n  inherits: false;\n}\n"
 	var b CSSBuckets
 	if err := ApplyComponentCSS(&b, ".x", src); err != nil {
 		t.Fatalf("解析失败: %v", err)
 	}
 	var want CSSBuckets
 	want.AddPropertyDecls("--sky-count", []string{
-		"syntax: \"<integer>\"",
-		"initial-value: 0",
-		"inherits: false",
+		"syntax: \"<integer>\";",
+		"initial-value: 0;",
+		"inherits: false;",
 	})
 	if b.TopLevelCSS() != want.TopLevelCSS() {
 		t.Errorf("顶层注册块不一致\n样式源:\n%s\nGo 调用:\n%s", b.TopLevelCSS(), want.TopLevelCSS())

@@ -69,7 +69,9 @@ func BackgroundFlowDecls() []string {
 	}
 }
 
-const BorderFlowAngleProperty = "@property --sky-flow-angle {\n  syntax: \"<angle>\"\n  initial-value: 0deg\n  inherits: false\n}"
+// 三条 descriptor 必须带分号：缺分号时整条 @property 作废，--sky-flow-angle 不注册为
+// <angle>，边框流动的角度插值退化成离散跳变（实测见 pkg/builder/core 的同名用例）。
+const BorderFlowAngleProperty = "@property --sky-flow-angle {\n  syntax: \"<angle>\";\n  initial-value: 0deg;\n  inherits: false;\n}"
 
 func TextGradientDecls(gradient string) []string {
 	return []string{

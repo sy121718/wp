@@ -169,6 +169,11 @@ const inspectorMethods = {
         });
         return;
       }
+      var liveNode = self.findNode(boundNode.id);
+      if (liveNode) {
+        var prevValue = get({ node: liveNode }, "props." + path);
+        if (JSON.stringify(prevValue) === JSON.stringify(value)) return;
+      }
       self.snapshot();
       setPath(path, value);
       var linked = self.applyLinkedFields("props." + path);
@@ -341,8 +346,8 @@ const inspectorMethods = {
         if (boundNode.locked) {
           return;
         }
-        setPath(hidePath, !current);
         self.snapshot();
+        setPath(hidePath, !current);
         self.renderTree();
         self.refreshCanvas();
         self.renderUI();

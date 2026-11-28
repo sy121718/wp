@@ -43,17 +43,18 @@ function schemaField(ctx, ctl) {
     );
     return;
   }
-  if (/(^|\.)radius\.topLeft$/.test(ctl.key)) {
+  if (/(^|\.)radius\.desktop\.topLeft$/.test(ctl.key)) {
     cornersControl(
       ctx,
       ctl.label || "圆角",
       ctl,
-      "props." + ctl.key.replace(/topLeft$/, ""),
-      [["topLeft", "左上"], ["topRight", "右上"], ["bottomRight", "右下"], ["bottomLeft", "左下"]]
+      "props." + ctl.key.replace(/desktop\.topLeft$/, ""),
+      [["topLeft", "左上"], ["topRight", "右上"], ["bottomRight", "右下"], ["bottomLeft", "左下"]],
+      true
     );
     return;
   }
-  if (/(^|\.)radius(TR|BR|BL)$/.test(ctl.key) || /(^|\.)radius\.(topRight|bottomRight|bottomLeft)$/.test(ctl.key)) return;
+  if (/(^|\.)radius\.(desktop\.(topRight|bottomRight|bottomLeft)|tablet\.|mobile\.)/.test(ctl.key)) return;
   if ((ctl.key === "styleEx.shapeDividerPosition" || ctl.key === "styleEx.shapeColor") && !get(ctx, "props.styleEx.shapeDivider")) return;
   if ((ctx.node.type === "core.button" || ctx.node.type === "core.container") && /^advanced\.(border\.|radius\.|shadow$)/.test(ctl.key)) return;
   var label = ctl.label || controlLabel(ctl.key);
@@ -765,13 +766,14 @@ function fillInspectorSlots(ctx) {
           "props." + key.replace(/TL$/, ""),
           [["TL", "左上"], ["TR", "右上"], ["BR", "右下"], ["BL", "左下"]]
         );
-      } else if (/(^|\.)radius\.topLeft$/.test(key)) {
+      } else if (/(^|\.)radius\.desktop\.topLeft$/.test(key)) {
         cornersControl(
           ctx,
           label,
           ctl,
-          "props." + key.replace(/topLeft$/, ""),
-          [["topLeft", "左上"], ["topRight", "右上"], ["bottomRight", "右下"], ["bottomLeft", "左下"]]
+          "props." + key.replace(/desktop\.topLeft$/, ""),
+          [["topLeft", "左上"], ["topRight", "右上"], ["bottomRight", "右下"], ["bottomLeft", "左下"]],
+          true
         );
       } else if (ctl.kind === "color") {
         colorControl(ctx, label, path, ctl);

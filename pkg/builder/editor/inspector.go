@@ -645,6 +645,10 @@ func cornersField(ctl InspectorSchemaItem, props map[string]any, labels Labels) 
 	if f.Label == "" {
 		f.Label = labels.Corners
 	}
+	// 三端合并控件一次管四个角（还带设备切换），标签用组名而不是首个角的标签。
+	if _, _, ok := radiusCornerKey(ctl.Key); ok {
+		f.Label = labels.Corners
+	}
 	if strings.HasSuffix(ctl.Key, "radiusTL") {
 		base := strings.TrimSuffix(ctl.Key, "TL")
 		for _, pair := range []struct{ suffix, label string }{
@@ -655,10 +659,11 @@ func cornersField(ctl InspectorSchemaItem, props map[string]any, labels Labels) 
 		}
 		return f
 	}
-	base := strings.TrimSuffix(ctl.Key, "topLeft")
+	// 三端圆角：只给客户端一个键（桌面左上），客户端按当前设备读 prefix+device+corner。
+	base := strings.TrimSuffix(ctl.Key, "desktop.topLeft")
 	for _, pair := range []struct{ suffix, label string }{
-		{"topLeft", labels.TopLeft}, {"topRight", labels.TopRight},
-		{"bottomRight", labels.BottomRight}, {"bottomLeft", labels.BottomLeft},
+		{"desktop.topLeft", labels.TopLeft}, {"desktop.topRight", labels.TopRight},
+		{"desktop.bottomRight", labels.BottomRight}, {"desktop.bottomLeft", labels.BottomLeft},
 	} {
 		f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Label: pair.label, Value: propString(props, base+pair.suffix)})
 	}
@@ -745,13 +750,35 @@ func hasSubValue(inputs []InspectorSubInput) bool {
 	return false
 }
 
+// radiusCornerKey 识别通用层三端圆角的四角键：advanced.radius.<device>.<corner>。
+// 组件级 radiusTL 家族没有设备段（单端存储），仍由后缀判据处理。
+func radiusCornerKey(key string) (device, corner string, ok bool) {
+	for _, d := range []string{"desktop", "tablet", "mobile"} {
+		for _, c := range []string{"topLeft", "topRight", "bottomRight", "bottomLeft"} {
+			if strings.HasSuffix(key, ".radius."+d+"."+c) {
+				return d, c, true
+			}
+		}
+	}
+	return "", "", false
+}
+
+// isCornerKey 判断是否为四角圆角的首个字段（桌面左上）：组内只渲染一个合并控件，
+// 设备切换与三端读写由客户端 cornersControl 按当前设备完成。
 func isCornerKey(key string) bool {
-	return strings.HasSuffix(key, "radiusTL") || strings.HasSuffix(key, "radius.topLeft")
+	if strings.HasSuffix(key, "radiusTL") {
+		return true
+	}
+	device, corner, ok := radiusCornerKey(key)
+	return ok && device == "desktop" && corner == "topLeft"
 }
 
 func isCornerTailKey(key string) bool {
-	return strings.HasSuffix(key, "radiusTR") || strings.HasSuffix(key, "radiusBR") || strings.HasSuffix(key, "radiusBL") ||
-		strings.HasSuffix(key, "radius.topRight") || strings.HasSuffix(key, "radius.bottomRight") || strings.HasSuffix(key, "radius.bottomLeft")
+	if strings.HasSuffix(key, "radiusTR") || strings.HasSuffix(key, "radiusBR") || strings.HasSuffix(key, "radiusBL") {
+		return true
+	}
+	_, _, ok := radiusCornerKey(key)
+	return ok && !isCornerKey(key)
 }
 
 // isHideOnKey 判断是否是「按设备隐藏」三个开关的第一个（桌面）。

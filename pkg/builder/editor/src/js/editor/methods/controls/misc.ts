@@ -44,19 +44,20 @@ export function schemaField(ctx: ControlContext, ctl: ControlSchema): void {
     if (ctl.key === 'visual.bgPositionXY' && get(ctx, 'props.visual.bgPosition') !== 'custom') return;
     if (ctl.key === 'visual.bgSizeValue' && get(ctx, 'props.visual.bgSize') !== 'custom') return;
     if (ctl.key.startsWith('drawer.') && ctl.key !== 'drawer.enabled' && !get(ctx, 'props.drawer.enabled')) return;
-    // 四角圆角：首个角一并渲染四角，其余跳过（联动锁 + 单位）。
-    // 兼容两套命名：组件级 radiusTL/TR/BR/BL 与通用层 advanced.radius.topLeft/…。
+    // 四角圆角：首个角一并渲染四角，其余跳过（联动锁 + 单位 + 三端切换）。
+    // 两种命名：组件级 radiusTL/TR/BR/BL（单端）与通用层 advanced.radius.<device>.<corner>（三端）。
     if (/(^|\.)radiusTL$/.test(ctl.key)) {
         cornersControl(ctx, ctl.label || '圆角', ctl, 'props.' + ctl.key.replace(/TL$/, ''),
             [['TL', '左上'], ['TR', '右上'], ['BR', '右下'], ['BL', '左下']]);
         return;
     }
-    if (/(^|\.)radius\.topLeft$/.test(ctl.key)) {
-        cornersControl(ctx, ctl.label || '圆角', ctl, 'props.' + ctl.key.replace(/topLeft$/, ''),
-            [['topLeft', '左上'], ['topRight', '右上'], ['bottomRight', '右下'], ['bottomLeft', '左下']]);
+    if (/(^|\.)radius\.desktop\.topLeft$/.test(ctl.key)) {
+        cornersControl(ctx, ctl.label || '圆角', ctl, 'props.' + ctl.key.replace(/desktop\.topLeft$/, ''),
+            [['topLeft', '左上'], ['topRight', '右上'], ['bottomRight', '右下'], ['bottomLeft', '左下']], true);
         return;
     }
-    if (/(^|\.)radius(TR|BR|BL)$/.test(ctl.key) || /(^|\.)radius\.(topRight|bottomRight|bottomLeft)$/.test(ctl.key)) return;
+    // 其余角与平板/手机分组都由上面的合并控件按当前设备读写，不再单独成行。
+    if (/(^|\.)radius\.(desktop\.(topRight|bottomRight|bottomLeft)|tablet\.|mobile\.)/.test(ctl.key)) return;
     // 形状分隔线的位置/颜色只在选了分隔线时出现（与后端 inspectorFieldVisible 同一判据）。
     if ((ctl.key === 'styleEx.shapeDividerPosition' || ctl.key === 'styleEx.shapeColor') &&
         !(get(ctx, 'props.styleEx.shapeDivider') as string)) return;
@@ -729,9 +730,9 @@ export function fillInspectorSlots(ctx: ControlContext): void {
             if (/(^|\.)radiusTL$/.test(key)) {
                 cornersControl(ctx, label, ctl, 'props.' + key.replace(/TL$/, ''),
                     [['TL', '左上'], ['TR', '右上'], ['BR', '右下'], ['BL', '左下']]);
-            } else if (/(^|\.)radius\.topLeft$/.test(key)) {
-                cornersControl(ctx, label, ctl, 'props.' + key.replace(/topLeft$/, ''),
-                    [['topLeft', '左上'], ['topRight', '右上'], ['bottomRight', '右下'], ['bottomLeft', '左下']]);
+            } else if (/(^|\.)radius\.desktop\.topLeft$/.test(key)) {
+                cornersControl(ctx, label, ctl, 'props.' + key.replace(/desktop\.topLeft$/, ''),
+                    [['topLeft', '左上'], ['topRight', '右上'], ['bottomRight', '右下'], ['bottomLeft', '左下']], true);
             } else if (ctl.kind === 'color') {
                 colorControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'spacing' || ctl.kind === 'margin') {

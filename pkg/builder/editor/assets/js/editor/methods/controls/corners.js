@@ -1,13 +1,35 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { commit, get, iconInto } from "./base.js";
-function cornersControl(ctx, label, ctl, prefix, CORNERS) {
+import { currentDevice, deviceSwitcher, fieldHead } from "./responsive.js";
+function cornersControl(ctx, label, ctl, prefix, CORNERS, deviceAware = false) {
   var unit = ctl.unit || "px";
   var linked = false;
+  var device = currentDevice(ctx);
+  var pathOf = function(corner) {
+    return deviceAware ? prefix + device + "." + corner : prefix + corner;
+  };
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
-  var caption = document.createElement("label");
-  caption.textContent = label;
-  wrap.appendChild(caption);
+  if (deviceAware) {
+    wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+      hasValue: function(d) {
+        return CORNERS.some(function(cn) {
+          var v = get(ctx, prefix + d + "." + cn[0]);
+          return v != null && String(v) !== "";
+        });
+      },
+      onReset: function() {
+        CORNERS.forEach(function(cn) {
+          commit(ctx, prefix + device + "." + cn[0], "");
+        });
+        if (ctx.self.syncInspector) ctx.self.syncInspector();
+      }
+    })));
+  } else {
+    var caption = document.createElement("label");
+    caption.textContent = label;
+    wrap.appendChild(caption);
+  }
   var unitRow = document.createElement("div");
   unitRow.className = "wb-unit-row";
   var unitSel = document.createElement("select");
@@ -43,7 +65,7 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS) {
       var inp = document.createElement("input");
       inp.type = "text";
       inp.placeholder = "—";
-      var stored = get(ctx, prefix + cn[0]);
+      var stored = get(ctx, pathOf(cn[0]));
       var raw = stored == null ? "" : String(stored);
       var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
       inp.value = m ? m[1] : raw;
@@ -53,10 +75,10 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS) {
         var full = val === "" ? "" : /[a-z%]/i.test(val) ? val : val + unit;
         if (linked) {
           CORNERS.forEach(function(c2) {
-            commit(ctx, prefix + c2[0], full);
+            commit(ctx, pathOf(c2[0]), full);
           });
         } else {
-          commit(ctx, prefix + cn[0], full);
+          commit(ctx, pathOf(cn[0]), full);
         }
       });
       box.appendChild(lb);

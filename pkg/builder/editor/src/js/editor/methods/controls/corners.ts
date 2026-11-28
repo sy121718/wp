@@ -1,17 +1,43 @@
-// editor/methods/controls/corners.js — 四角圆角控件（从 methods/inspector.js 提取）。
+// editor/methods/controls/corners.ts — 四角圆角控件（从 methods/inspector.js 提取）。
+// 两种入口：组件级 radiusTL/TR/BR/BL（单端扁平）与通用层 advanced.radius.<device>.<corner>（三端）。
+// 三端入口复用 responsive.ts 的设备切换机制（currentDevice / deviceSwitcher / fieldHead），不新造控件。
 
 import { commit, get, iconInto } from './base.js';
 import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
+import { currentDevice, deviceSwitcher, fieldHead } from './responsive.js';
 
-// cornersControl 四角圆角（radiusTL/TR/BR/BL 合并渲染：四输入 + 单位 + 联动锁）。
+// cornersControl 四角圆角（四输入 + 单位 + 联动锁；三端入口额外带设备切换）。
+// deviceAware=true 时值落在 prefix + device + corner（与 ResponsiveRadius 同构），
+// false 时落在 prefix + corner（组件级 radiusTL 家族）。
 export function cornersControl(
     ctx: ControlContext, label: string, ctl: Control, prefix: string, CORNERS: Array<[string, string]>,
+    deviceAware = false,
 ): void {
     var unit = ctl.unit || 'px';
     var linked = false;
+    var device = currentDevice(ctx);
+    var pathOf = function (corner: string): string {
+        return deviceAware ? prefix + device + '.' + corner : prefix + corner;
+    };
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
+
+    if (deviceAware) {
+        wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
+            hasValue: function (d: string): boolean {
+                return CORNERS.some(function (cn) {
+                    var v = get(ctx, prefix + d + '.' + cn[0]);
+                    return v != null && String(v) !== '';
+                });
+            },
+            onReset: function (): void {
+                CORNERS.forEach(function (cn) { commit(ctx, prefix + device + '.' + cn[0], ''); });
+                if (ctx.self.syncInspector) ctx.self.syncInspector();
+            },
+        })));
+    } else {
+        var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
+    }
 
     var unitRow = document.createElement('div'); unitRow.className = 'wb-unit-row';
     var unitSel = document.createElement('select'); unitSel.className = 'wb-unit-select';
@@ -28,14 +54,14 @@ export function cornersControl(
     var body = document.createElement('div');
     wrap.appendChild(body);
 
-    function render() {
+    function render(): void {
         body.innerHTML = '';
         var row = document.createElement('div'); row.className = 'wb-margin-row';
         CORNERS.forEach(function (cn) {
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = cn[1];
             var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
-            var stored = get(ctx, prefix + cn[0]);
+            var stored = get(ctx, pathOf(cn[0]));
             var raw = stored == null ? '' : String(stored);
             var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
             inp.value = m ? m[1] : raw;
@@ -44,9 +70,9 @@ export function cornersControl(
                 var val = inp.value.trim();
                 var full = val === '' ? '' : (/[a-z%]/i.test(val) ? val : val + unit);
                 if (linked) {
-                    CORNERS.forEach(function (c2) { commit(ctx, prefix + c2[0], full); });
+                    CORNERS.forEach(function (c2) { commit(ctx, pathOf(c2[0]), full); });
                 } else {
-                    commit(ctx, prefix + cn[0], full);
+                    commit(ctx, pathOf(cn[0]), full);
                 }
             });
             box.appendChild(lb); box.appendChild(inp);

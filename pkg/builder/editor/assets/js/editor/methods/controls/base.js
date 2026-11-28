@@ -35,6 +35,10 @@ function commit(ctx, path, value, after) {
     });
     return;
   }
+  var prev = get(ctx, path);
+  if (JSON.stringify(prev) === JSON.stringify(value)) {
+    return;
+  }
   ctx.self.snapshot();
   set(ctx, path, value);
   if (after) {

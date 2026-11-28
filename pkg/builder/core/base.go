@@ -200,7 +200,7 @@ type AdvancedProps struct {
 
 	Border BorderProps `json:"border,omitempty" ct:"group"`
 
-	Radius RadiusProps `json:"radius,omitempty" ct:"group"`
+	Radius ResponsiveRadius `json:"radius,omitempty" ct:"group"`
 
 	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,sec=border,label=阴影"`
 
@@ -256,11 +256,33 @@ func (r RadiusProps) IsEmpty() bool {
 	return r.TopLeft == "" && r.TopRight == "" && r.BottomRight == "" && r.BottomLeft == ""
 }
 
+// CSS 输出四角简写。空角补 "0"：CSS 的 border-radius 简写按 1~4 个值分配四角，
+// 只写 "8px" 等于四角都是 8px —— 只填一个角时必须补足四个值，语义才是「只有这一角」。
 func (r RadiusProps) CSS() string {
 	if r.IsEmpty() {
 		return ""
 	}
-	return strings.Join([]string{r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft}, " ")
+	corner := func(v string) string {
+		if v == "" {
+			return "0"
+		}
+		return v
+	}
+	return strings.Join([]string{
+		corner(r.TopLeft), corner(r.TopRight), corner(r.BottomRight), corner(r.BottomLeft),
+	}, " ")
+}
+
+// ResponsiveRadius 是三端圆角覆盖，与 ResponsiveSpacing 同构：
+// 桌面是基线，平板/手机各自可覆盖；空端不产出声明，靠 CSS 级联继承上一端。
+type ResponsiveRadius struct {
+	Desktop RadiusProps `json:"desktop,omitempty" ct:"group"`
+	Tablet  RadiusProps `json:"tablet,omitempty" ct:"group"`
+	Mobile  RadiusProps `json:"mobile,omitempty" ct:"group"`
+}
+
+func (r ResponsiveRadius) IsEmpty() bool {
+	return r.Desktop.IsEmpty() && r.Tablet.IsEmpty() && r.Mobile.IsEmpty()
 }
 
 type HideOn struct {
@@ -323,12 +345,16 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 		}
 	}
 
-	for name, v := range map[string]string{
-		"左上圆角": a.Radius.TopLeft, "右上圆角": a.Radius.TopRight,
-		"右下圆角": a.Radius.BottomRight, "左下圆角": a.Radius.BottomLeft,
+	for device, radius := range map[string]RadiusProps{
+		"桌面": a.Radius.Desktop, "平板": a.Radius.Tablet, "手机": a.Radius.Mobile,
 	} {
-		if v != "" && (!IsSafeCSSValue(v) || len(v) > 20) {
-			return fmt.Errorf("节点 %s: 无效的%s: %q", nodeID, name, v)
+		for name, v := range map[string]string{
+			"左上圆角": radius.TopLeft, "右上圆角": radius.TopRight,
+			"右下圆角": radius.BottomRight, "左下圆角": radius.BottomLeft,
+		} {
+			if v != "" && (!IsSafeCSSValue(v) || len(v) > 20) {
+				return fmt.Errorf("节点 %s: 无效的%s%s: %q", nodeID, device, name, v)
+			}
 		}
 	}
 
@@ -455,8 +481,15 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		}
 		desktop = append(desktop, "border: "+width+" "+style+" "+color)
 	}
-	if v := a.Radius.CSS(); v != "" {
+	// 三端圆角各落各的桶：空端不出声明，由 CSS 级联继承上一端。
+	if v := a.Radius.Desktop.CSS(); v != "" {
 		desktop = append(desktop, "border-radius: "+v)
+	}
+	if v := a.Radius.Tablet.CSS(); v != "" {
+		tablet = append(tablet, "border-radius: "+v)
+	}
+	if v := a.Radius.Mobile.CSS(); v != "" {
+		mobile = append(mobile, "border-radius: "+v)
 	}
 
 	if a.Border.Gradient != "" {

@@ -61,7 +61,7 @@ func TestAdvancedFullWidth(t *testing.T) {
 }
 
 func TestAdvancedBorderRadius(t *testing.T) {
-	advanced := `{"border":{"width":"1px","style":"dashed","color":"#999"},"radius":{"topLeft":"16px","topRight":"16px","bottomRight":"0","bottomLeft":"0"}}`
+	advanced := `{"border":{"width":"1px","style":"dashed","color":"#999"},"radius":{"desktop":{"topLeft":"16px","topRight":"16px","bottomRight":"0","bottomLeft":"0"}}}`
 	c, err := compile(t, advancedImageDoc(t, "/storage/adv.jpg", advanced))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)

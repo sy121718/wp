@@ -190,11 +190,16 @@ func (p *cssSourceParser) run() error {
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
-			lines, err := p.expandBlockLines(body)
+			decls, err := p.expandBlockLines(body)
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
-			p.buckets.AddPropertyDecls(name, lines)
+			for _, decl := range decls {
+				if err := validatePropertyDescriptor(decl); err != nil {
+					return cssApplyError(i+1, "%v", err)
+				}
+			}
+			p.buckets.AddPropertyDecls(name, decls)
 			i = next
 			continue
 		}
@@ -459,6 +464,33 @@ func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
 }
 
 // validateCSSDecl 是声明进入样式桶前的唯一校验：属性必须在白名单，
+// @property 的 descriptor 必须写成「name: value;」。缺分号时浏览器整条规则作废、
+// 自定义属性不注册（计数 / 角度插值静默失效），而样式源本身解析通过 —— 必须在
+// 编译期拦住，不能等产物到浏览器里才发现问题。
+func validatePropertyDescriptor(decl string) error {
+	trimmed := strings.TrimSpace(decl)
+	if trimmed == "" {
+		return fmt.Errorf("空的 @property descriptor")
+	}
+	if !strings.HasSuffix(trimmed, ";") {
+		return fmt.Errorf("@property descriptor 必须以分号结尾（写成「syntax: \"<integer>\";」），got %q", trimmed)
+	}
+	body := strings.TrimSpace(strings.TrimSuffix(trimmed, ";"))
+	idx := strings.Index(body, ":")
+	if idx <= 0 {
+		return fmt.Errorf("@property descriptor 要写成「name: value;」，got %q", trimmed)
+	}
+	name := strings.TrimSpace(body[:idx])
+	if strings.TrimSpace(body[idx+1:]) == "" {
+		return fmt.Errorf("@property descriptor 要写成「name: value;」且值不能为空，got %q", trimmed)
+	}
+	switch name {
+	case "syntax", "initial-value", "inherits":
+		return nil
+	}
+	return fmt.Errorf("%q 不是合法的 @property descriptor（只允许 syntax / initial-value / inherits）", name)
+}
+
 // 值不得含能提前结束声明或规则块的字符。属性名与值分开报告，便于定位。
 func validateCSSDecl(decl string) error {
 	idx := strings.Index(decl, ":")

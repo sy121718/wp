@@ -766,20 +766,19 @@ func cssVarsHead(p *Props) map[string]string {
 		p.Visual.RadiusBR != "" || p.Visual.RadiusBL != ""
 	vars["hasCorners"] = core.BoolVar(hasCorners)
 	if hasCorners {
+		// 统一圆角是四角空位的兜底值，四值简写由共享圆角契约生成 ——
+		// 各组件不再自己拼空格，拼少一个值就是四角语义漂移。
 		fallback := p.Visual.Radius
-		if fallback == "" {
-			fallback = "0"
-		}
 		corner := func(v string) string {
 			if v == "" {
 				return fallback
 			}
 			return v
 		}
-		vars["radiusCorners"] = strings.Join([]string{
-			corner(p.Visual.RadiusTL), corner(p.Visual.RadiusTR),
-			corner(p.Visual.RadiusBR), corner(p.Visual.RadiusBL),
-		}, " ")
+		vars["radiusCorners"] = core.RadiusProps{
+			TopLeft: corner(p.Visual.RadiusTL), TopRight: corner(p.Visual.RadiusTR),
+			BottomRight: corner(p.Visual.RadiusBR), BottomLeft: corner(p.Visual.RadiusBL),
+		}.CSS()
 	}
 	vars["hasRadius"] = core.BoolVar(!hasCorners && p.Visual.Radius != "")
 
