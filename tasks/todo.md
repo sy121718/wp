@@ -18,6 +18,8 @@
 - [ ] workflow 后续：正式 afterSwap 新规则重挂载专项
 - [x] 阶段 3 languages 专项；container/card/form/faq 已于第四批完成
 - [ ] 阶段 3 检查点：结构、原生控件、跨浏览器证据
-- [ ] 第六批只读：heading / button / quote / breadcrumb，真实编译与三端视觉操作证据
+- [x] 第六批只读：heading / button / quote / breadcrumb，确证2项P1、5项P2
+- [ ] 第六批已批准：标题九宫格/节点隔离/长词；按钮跨端隐藏/长词；引用与面包屑长词
+- [ ] 第六批检查点：四域三端操作、历史、保存重开、正式发布回读、独审与逐域提交
 - [ ] 阶段 4：radius / 剩余基础组件 / 公共收口
 - [ ] 最终检查点：定向测试、构建、资产、浏览器截图、代码审查

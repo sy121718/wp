@@ -186,6 +186,32 @@
 - 使用正式 ParsePage → Compile → RenderDocument，覆盖 Preview/Publish 与 1440/768/375；核对长内容、语义标签、链接、焦点、适用鼠标/键盘/触摸及实际截图。
 - 仅报告有输入、DOM/ComputedStyle/Range 与源码因果的确证问题；未运行的编辑保存或发布存储链明确标为未验。主代理汇总最小范围与估时后再批准实施。
 
+## 第六批完整实施
+
+已批准范围：heading 三项、button 两项、quote 与 breadcrumb 各一项，共 2 项 P1、5 项 P2。四个原属主并行，完整预算 3–5 小时；主代理只规划、验收、串行生成资产、独审与精确提交。
+
+### 层归属与写范围
+
+- heading：前端组件 heading.css 修九宫格选择器、节点可变样式作用域及普通/副标题/动画长词边界；配套 heading_css_test.go、组件专属 browser 测试与 workbench heading_polish_browser_test.go、fixtures/heading_polish_browser.cjs。不改共享编译器和几何。
+- button：前端 button.css 修根与文本 flex 子项长词边界；共享构建期 jetview.go 修 Node.Hidden 跨断点最终可见性，hidden_node_test.go 补真实级联对照；配套组件测试及 workbench button_polish_browser_test.go、fixtures/button_polish_browser.cjs。不改 CSSBuckets 通用顺序或动作语义。
+- quote：前端 quote.css 修正文、作者长词完整断行，保留 pre/table 独立语义；组件测试与 workbench quote_polish_browser_test.go、fixtures/quote_polish_browser.cjs。Source 无 Author 的语义保持。
+- breadcrumb：前端 breadcrumb.css 修 item/link/text 固有宽度与长词断行；组件测试与 workbench breadcrumb_polish_browser_test.go、fixtures/breadcrumb_polish_browser.cjs。当前项导航与 JSON-LD 语义保持。
+- 四域互不覆盖；主代理独占 tasks 文档、生成资产与受影响 golden。额外生产文件先报告并确认范围。
+
+### 实施与验收
+
+- [ ] 各域先将只读复现改为可重复红测，集中完成生产修改后统一补齐测试；保留红测失败原因与最终通过证据。
+- [ ] heading：九位置短/长主副标题不重叠；同页不同配置互不污染；正常/高亮/words 动画长词完整可读；显式 lineClamp 仍裁切。
+- [ ] button：hidden 与 desktop/tablet/mobile 满宽组合均隐藏、零 rect、不命中、不进 Tab；visible 对照仍正常。普通中文、图标及200字符长词在父内容区完整可读。
+- [ ] quote/breadcrumb：合法上限长词在1440/768/375内完整换行，无页面横滚；正常中文、链接焦点、query/hash 与富文本原生操作保持。不用 overflow:hidden 掩盖。
+- [ ] 四域均使用正式 ParsePage → Compile Preview/Publish → RenderDocument；三端 DOM/Range/ComputedStyle、原生键鼠及适用合成触摸、实际截图读取，网络与控制台错误硬断言。
+- [ ] 正式工作台字段编辑、一次操作一次历史、undo/redo、save-reopen；ArtifactStore → PublicationStore → ActiveArtifact 静态 GET 回读且零重新编译。沿用隔离夹具，明确非生产 PG、非其它浏览器或物理触屏证据。
+- [ ] 源码测试冻结后主代理统一 assetbuild、受影响 golden、go build ./...、类型检查、相关包/定向 browser、资产一致性、diff 检查、独立审查与图谱更新；四域分别提交，文档单独提交。
+
+### 不扩展范围
+
+不改旧几何系统，不操作8080未保存页面，不重跑全量；不新增出处产品语义、共享SEO策略、标题默认字号或 Radius 契约。新增确证缺陷先报告，避免顺手扩大。
+
 ## 暂缓决策
 
 - articlelist 真实发布 URL：先建立非默认 URLPath 的隔离数据，依据实际 GET 决定契约。
