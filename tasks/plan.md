@@ -309,3 +309,29 @@
 ### 待实施
 
 - `TestPerfQuantScopedCSSGrowth` 仍红：选择器列表随实例线性增长，16 实例多 900 字节（阈值 400）。要压进阈值必须让同配置实例共享一个内容寻址类（CSS 用共享类出规则、节点根上挂该共享类）；这会改动所有组件的 HTML 类名与编辑器类语义，属于独立设计改造，未在本轮做。
+
+## 阶段 4 批 3：形变分隔线与间隔
+
+### 层归属
+
+- `pkg/builder/components/{shapedivider,spacer}`：组件样式、props、模板与就地校验。
+- `internal/module/workbench/inbound/{http,fixtures}`：真实浏览器验收夹具，不参与生产。
+- `pkg/builder/core/shapes.go` 只读取证，未改；`editor/**`、`public/schema/**`、golden 未动。
+
+### 结果（d15a867e8）
+
+- shapedivider 漂移接缝：`core/shapes.go:59-63` 的 drift pad 只在左侧外扩 720（路径 x=-720..1440），关键帧却向 -60 位移，动画走到负端时背景层右缘退到 1380，露出 60 宽静态竖带。关键帧改 `translateX(60px)`，三端实测右缘 1500/800/391，不再有缝。
+- spacer 空高度不可选中：桌面高度为空时根元素 0×0，`editor_bridge.ts:309-313` 的 click 走 `closest('[data-sky-id]')` 点不中，基线里点击落到相邻 divider。改为按端输出画布专属命中区 `&:where([data-sky-id]){min-height:28px}`，该端有高度时复位 `min-height:0`；`:where()` 把特异性压到与几何规则同级，作者 `Advanced.MinHeight` 仍后写覆盖。发布产物没有 `data-sky-id`，空高度仍是 0。
+- 死代码：`shapedivider.go:27-31` 与 `spacer.go:11-15` 的 `Height` 结构未被 `Props` 引用、全仓零消费者（schema 与检查器由 `Props` 反射生成），两处删除。
+- 取证为非缺陷：flip 作用在 `& svg`、drift 作用在 `path.sd-l2/.sd-l3`，不互相覆盖；reduced-motion 由主题全局 CSS 停；`layers=1` 时 `ColorBack` 只被 `i>0` 读取，不产生多余元素；viewBox/拉伸/横溢与 375 继承均符合现有设计。
+
+### 验收
+
+- 主代理在冻结树上独立复跑：`PASS 23.45s`。三端（1440/768/375）高度与继承、空高度命中 28px、drift 接缝、`paths=1 fill-opacity=0`、flip 与 drift 共存、每笔字段编辑 `undoStack+1`、保存重开逐字一致、发布三端 `X-Compile-Delta=0` 且 `data-sky-id=0`、reduced-motion 生效、console/network 空。
+- 门禁：`go build ./...`、`go test ./pkg/builder/components/...`、`pnpm typecheck`、资产 253 项一致、`git diff --check`；`pkg/builder` 只剩 `TestPerfQuantScopedCSSGrowth`。
+
+### 待实施
+
+- 响应式写入器的空值语义（`pkg/builder/editor/src/js/editor/methods/controls/responsive.ts:35-43`）：清空某端会删键，编译期 `MergePropsDefaults` 再补回该端默认值，因此「清空」等于「恢复该端默认」，不是「继承上一个断点」。夹具实测 divider 桌面写 140 后平板渲染 90（默认值）。当前检查器对尺寸字段没有「继承自何处」的提示，用户看不出这个差别。改它会波及全部响应式字段（间距、圆角、宽高、位置），需要先定产品语义，未动。
+- `height:0px` / `auto` / `min-content` 这类显式零高度仍是 0×0、画布不可命中，本批只处理了空串。
+- 形变分隔线的 curve/slope/tilt/triangle/round 与 `ColorBack` 为空时的透明度分支只有单测覆盖，未做三端浏览器断言。
