@@ -4,7 +4,9 @@ import (
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"math"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -87,6 +89,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if p.Decimals < 0 || p.Decimals > 6 {
 		return fmt.Errorf("节点 %s: 小数位需在 0~6 之间", node.ID)
 	}
+	if msg := integerInputError(&p); msg != "" {
+		return fmt.Errorf("节点 %s: %s", node.ID, msg)
+	}
 	switch p.Align {
 	case "", "left", "center", "right":
 	default:
@@ -105,8 +110,31 @@ func formatNum(v float64, decimals int) string {
 	return strconv.FormatFloat(v, 'f', decimals, 64)
 }
 
+// formatInt 只给整数模式（小数位 0）用；入参的整数性由 Validate 的
+// integerInputError 守住，所以这里不会发生静默取整。
 func formatInt(v float64) string {
 	return strconv.FormatFloat(v, 'f', 0, 64)
+}
+
+// 整数模式最终由 CSS counter(<integer>) 显示，非整数入参只可能被 'f',0 静默取整：
+// 编辑器按原值显示 4.5、发布页显示 5，两处不一致且没人知道为什么。所以整数模式
+// 直接把非整数入参判为校验错误，并给出改法（调小数位或改取值）。
+func integerInputError(p *Props) string {
+	if p.Decimals != 0 {
+		return ""
+	}
+	var bad []string
+	if start := p.Start; start != math.Trunc(start) {
+		bad = append(bad, "起始值="+strconv.FormatFloat(start, 'f', -1, 64))
+	}
+	if end := p.End; end != math.Trunc(end) {
+		bad = append(bad, "结束值="+strconv.FormatFloat(end, 'f', -1, 64))
+	}
+	if len(bad) == 0 {
+		return ""
+	}
+	return "整数模式（小数位 0）的 " + strings.Join(bad, "、") +
+		" 不是整数，发布页会取整成不同数字；要显示小数请把「小数位」调到 1 以上，或把取值改成整数"
 }
 
 //go:embed counter.css

@@ -49,9 +49,11 @@ body {
 
 .sky-c-c1 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: var(--sky-space-2, 4px);
+  column-gap: var(--sky-space-2, 4px);
+  row-gap: 0;
   text-align: center;
   font-size: 2rem;
   color: #111;
@@ -63,7 +65,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-div.sky-c-c1-label.sky-counter-label, .sky-counter-label {
+.sky-c-c1 .sky-counter-label {
+  flex: 1 0 100%;
   font-size: 0.85rem;
   font-weight: 400;
   opacity: .7;
@@ -73,9 +76,11 @@ div.sky-c-c1-label.sky-counter-label, .sky-counter-label {
 
 .sky-c-c2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: var(--sky-space-2, 4px);
+  column-gap: var(--sky-space-2, 4px);
+  row-gap: 0;
   text-align: center;
   font-size: 2rem;
   color: inherit;
@@ -93,15 +98,14 @@ div.sky-c-c1-label.sky-counter-label, .sky-counter-label {
   --sky-counter-duration: 2s;
   counter-reset: wpcount var(--sky-count);
   animation: sky-counter-run var(--sky-counter-duration) linear both;
-  animation-timeline: view();
-  animation-range: entry 0% entry 80%;
 }
 
 .sky-c-c2 .sky-counter-value::after {
   content: counter(wpcount);
 }
 
-div.sky-c-c2-label.sky-counter-label, .sky-counter-label {
+.sky-c-c2 .sky-counter-label {
+  flex: 1 0 100%;
   font-size: 0.85rem;
   font-weight: 400;
   opacity: .7;
@@ -111,9 +115,9 @@ div.sky-c-c2-label.sky-counter-label, .sky-counter-label {
 }
 
 @property --sky-count {
-  syntax: "<integer>"
-  initial-value: 0
-  inherits: false
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
 }
 
 @media (prefers-reduced-motion: reduce) {

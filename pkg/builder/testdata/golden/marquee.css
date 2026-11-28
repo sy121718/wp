@@ -2,7 +2,7 @@
 
 @layer sky-base {
 @keyframes sky-marquee-mq1 {
-  from { transform: translateX(-50%) }
+  from { transform: translateX(-100%) }
   to { transform: translateX(0) }
 }
 

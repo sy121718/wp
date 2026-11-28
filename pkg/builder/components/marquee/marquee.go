@@ -113,9 +113,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if dir == "" {
 		dir = DirLeft
 	}
-	from, to := "0", "-50%"
+	// 轨道里只装一份内容，百分比按轨道自身宽解析；-100% 正好是一整份内容宽度。
+	from, to := "0", "-100%"
 	if dir == DirRight {
-		from, to = "-50%", "0"
+		from, to = "-100%", "0"
 	}
 
 	gap := p.Gap

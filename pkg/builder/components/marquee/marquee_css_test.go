@@ -23,17 +23,26 @@ func TestMarqueeCSSPerInstanceKeyframes(t *testing.T) {
 }
 
 func TestMarqueeCSSDirection(t *testing.T) {
+	// 轨道里只装一份内容（第二份是并列的另一条轨道），所以位移必须是一整份内容宽度。
+	// 百分比按元素自身宽解析：-50% 只走半份内容，循环点会在接缝处跳半个屏幕。
 	var left core.CSSBuckets
 	compileCSS("t", &Props{}, &left)
-	if !strings.Contains(left.String(), "from { transform: translateX(0) }") {
-		t.Errorf("默认向左：起点应为 0:\n%s", left.String())
+	leftOut := left.String()
+	if !strings.Contains(leftOut, "from { transform: translateX(0) }") {
+		t.Errorf("默认向左：起点应为 0:\n%s", leftOut)
+	}
+	if !strings.Contains(leftOut, "to { transform: translateX(-100%) }") {
+		t.Errorf("默认向左：终点应为一整份内容宽度:\n%s", leftOut)
+	}
+	if strings.Contains(leftOut, "translateX(-50%)") {
+		t.Errorf("默认向左：位移不能停在半个内容宽度（接缝会跳变）:\n%s", leftOut)
 	}
 
 	var right core.CSSBuckets
 	compileCSS("t", &Props{Direction: DirRight}, &right)
 	out := right.String()
-	if !strings.Contains(out, "from { transform: translateX(-50%) }") || !strings.Contains(out, "to { transform: translateX(0) }") {
-		t.Errorf("向右：起止值应对调:\n%s", out)
+	if !strings.Contains(out, "from { transform: translateX(-100%) }") || !strings.Contains(out, "to { transform: translateX(0) }") {
+		t.Errorf("向右：起止值应对调为一整份内容宽度:\n%s", out)
 	}
 }
 
@@ -64,6 +73,7 @@ func TestMarqueeCSSOptionalRules(t *testing.T) {
 		"padding-top: 8px;",
 		"padding-bottom: 8px;",
 		"gap: 32px;",
+		"padding-right: 32px;",
 	} {
 		if !strings.Contains(fullOut, want) {
 			t.Errorf("产物缺少 %q\n%s", want, fullOut)
