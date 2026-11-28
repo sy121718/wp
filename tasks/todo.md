@@ -29,11 +29,11 @@
 - [x] 阶段 4 批 2：video f34683954 / divider+badge 9ea94d990 / socialbuttons ed41a5828 / progress-loader-rating-icon 88e6d1de9
 - [x] 阶段 4 批 2 检查点：三域属主冻结后主代理在冻结树上独立复跑浏览器验收、统一重生成 golden、词条同步、逐域提交
 - [x] 阶段 4 门禁台账：删掉已达标的 workbenchBlock 方法长度登记；提交 22784080c
-- [ ] 阶段 4 已知红：architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
+- [x] 阶段 4 已知红清零：JSON 边界 14 处归零 868e45934；article_search 8→6、canvas 峰值 28→22（台账同步）、mail 渲染 DTO 合并 039ebb0e7
 - [x] 阶段 4 待实施：组件模板取词走 `t` —— renderView 注入 `t`，loader/table/text/video 迁完，Go 侧不再持有界面文案
 - [x] 阶段 4 待实施：次级表面令牌 `--sky-c-surface-muted` / `--sky-c-surface-alt` 由 surface + text 按 hex 派生
 - [x] 阶段 4 待实施「组件取词迁到模板 t」：addtocart / carticon / checkoutform 的界面文案全部走模板 `t`；4 个点分 key 改名、3 个无消费者 key 退役；ApplyI18n 只剩 carticon 的 12 条 site.fragment.*
-- [ ] 阶段 4 待实施「购物车片段词条改名」：carticon 仍用 `site.fragment.cart.*` / `site.fragment.stock.*` 点分 key，消费方还有 `internal/templates/fragments/site_cart_checkout.html`、`internal/module/order/enums`、`internal/builder/extensions/userforms/labels.go`、`product/i18n.go`、`searchresults/i18n.go`；改名要连这些一起迁
+- [x] 阶段 4 待实施「购物车片段词条改名」：随 A1 一并完成（`b452e57e1`），carticon 走模板 `t`，点分 key 全仓只剩 `order.status.*` 六条业务状态豁免
 - [x] 阶段 4 公共收口：表格/富文本 aria-label 走词条 + 主色兜底统一；提交 b89fa4377
 - [x] 阶段 4 公共收口：同族作用域规则跨节点合并，按特异度守层叠；提交 a82d6aa72
 - [x] 阶段 4 公共收口：PERF-016 共享类，16 实例 CSS 2578 → 1681 字节、增量 900 → 3；提交 27aa49b9f
@@ -45,5 +45,6 @@
 - [x] 阶段 4 待实施：检查器继承提示写出来源端（effectiveWithSource + 标题行「继承自平板」）；圆角控件逐角显示继承值与来源端；间距复用尺寸控件自动覆盖
 - [ ] 阶段 4 待实施：颜色行的 is-inherited 是主题默认预览而非三端继承，要做来源端提示需先让颜色按端存储
 - [x] 阶段 4 待实施：fragment 词条分红四批改名，208 键 416 行全部扁平化（A1 b452e57e1 / A2 7ab25ff35 / A3 860631c09 / A4 83c3b4faa）；order.status.* 六个业务状态键按豁免保留点分
-- [ ] 阶段 4 待实施：词库 remark 仍有少量行指向旧模板路径，需逐条校对
+- [ ] 阶段 4 待实施：词库 remark 指向旧路径的量级已实测——3005 条 remark 中 1747 条形如文件引用，按「仓库根 / internal/templates / pkg/builder/components / public/static」四种前缀解析后仍有 327 条无法定位（多为 `admin/*.html` 旧模板名与已迁走的 `runtimefragment/*`）；需按域逐条校对，不宜整表批量替换
 - [x] 阶段 4 待实施：夹具 puppeteer 解析收敛成 fixtures/puppeteer.cjs，34 个夹具只留 launch({...})；见 plan「夹具 Puppeteer 解析收敛」
+- [x] 阶段 4 待实施：画布文档按注册默认值补键（历史文档 `controls` 缺失时检查器显示与构建一致）；提交见 plan「架构门禁四项转绿」

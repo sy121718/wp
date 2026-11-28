@@ -579,3 +579,31 @@
 
 - `order.status.*` 若将来要并入扁平 key，需要同时改 `internal/module/order/enums/order_enums.go` 的前缀拼接与六个状态值映射；按业务状态豁免，暂不处理。
 - 词条 `remark` 仍指向旧模板路径的少量行未逐条校对；改名批次只保证 key 与消费者一致。
+
+
+## 架构门禁四项转绿与画布默认值归一
+
+### 结论
+
+- `public/test/architecture` 的四条存量红全部转绿，且都是按层改形状，不是放宽判据或加白名单：
+  - `TestJSONImportBoundary` 14 处归零：生产代码 `pkg/builder/components/image/image.go` 的 `Sources` 归一与 13 处测试辅助改用 `pkg/jsonx`，全仓不再直接 import `encoding/json`（`868e45934`）。
+  - `TestControllerHandlersStayOrchestrationOnly`：文章搜索的条目映射下沉为 `service.ArticleSearchItems`，控制器回到 6 条语句（守 503 → 绑 request → 调服务 → 出口）。
+  - `TestControllerHandlerStatementCeilingDrops`：页面画布的草稿序列化与 meta 装配抽成 `pageCanvasFacts`，`Workbench` 峰值 28 → 22，台账从 23 同步下调到 22。
+  - `TestDTOFileNamesAreReqOrResp`：mail 三个渲染事实结构并入 `mail_template_resp.go`，删掉 `mail_template_views.go`；以上三项同一笔（`039ebb0e7`）。
+- 画布默认值归一：历史文档缺 `controls` 这类「构建侧默认非零」的字段时，编译按默认值渲染、检查器只能看到缺失键，于是复选框显示未勾选。`canvasDocument` 在页面 / 全局块 / 模板 / 实例四个画布入口按注册默认值补键，编辑态与构建态重新一致；实际语义不变，作者改动一次即写回。
+
+### 实现
+
+- `canvasDocument`（`internal/module/workbench/inbound/http/canvas_handle.go`）先按 `map[string]jsonx.RawMessage` 读出 `root`，`core.ApplyNodeDefaultsDeep` 补默认 props，字节未变时原样返回（不改写空白与字段顺序），缺 `root` 或空载荷直接透传。
+- 错误沿用各入口既有事实（`ErrDraftEncodeFailed` / `ErrBlockEncodeFailed` / `ErrTemplateEncodeFailed` / 实例侧的序列化事实），没有新增对外文案。
+
+### 验收
+
+- `go build ./...` 干净；`go test ./public/test/architecture` 全绿（56.2s）；`go test ./internal/module/workbench/... ./pkg/builder` 全绿（12.2s / 5.1s）。
+- 新增 `canvas_document_test.go`：缺 `controls` 的历史 video 节点补 `"controls":true`；显式 `false` 保留；无 `root` 与 nil 载荷原样返回。
+- `check-assets-fresh.sh` 254 一致；`git diff --check` 干净。
+
+### 待实施
+
+- 默认值只在画布下发时补齐，存量草稿本身未迁移；作者不打开该页面时数据库里仍是缺字段形态（构建输出正确，无需迁移）。
+- 组件若将来新增「默认非零且为指针」的字段，需确认 `DefaultProps` 与之同步，否则会重现编辑态与构建态的显示差异。
