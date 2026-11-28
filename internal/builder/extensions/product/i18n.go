@@ -58,10 +58,10 @@ func TranslateLiveLabels(text func(string, string) string) LiveLabels {
 	return LiveLabels{
 		Delisted:    text("site.fragment.live_price.delisted", "该规格已下架，以结算为准"),
 		Updated:     text("site.fragment.live_price.updated", "价格已更新为 %s，以结算为准"),
-		Unknown:     text("site.fragment.stock.checkout", "以结算时库存为准"),
-		Out:         text("site.fragment.stock.out", "暂时缺货"),
-		Low:         text("site.fragment.stock.low", "仅剩 %d 件"),
-		In:          text("site.fragment.stock.in", "库存充足"),
+		Unknown:     text("stockcheckout", "以结算时库存为准"),
+		Out:         text("stockout", "暂时缺货"),
+		Low:         text("stocklow", "仅剩 %d 件"),
+		In:          text("stockin", "库存充足"),
 		Unavailable: text("cart.err.variantNotFound", "规格不存在或已下架"),
 	}
 }

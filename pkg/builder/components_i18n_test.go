@@ -35,80 +35,6 @@ func hasVisibleCJK(tpl string) bool {
 	return cjkRe.MatchString(visibleText(tpl))
 }
 
-// extensionsPendingI18n 是站内业务片段的迁移台账（只减不增）。
-//
-// 条目成立有两种状态，二者都必须仍有 Go 侧 ApplyI18n：
-//  1. 模板里还有没走 t(...) 的可见中文（未迁）；
-//  2. 模板中文已全部走 t(...)，但 ApplyI18n 只用 site.fragment.* 这类与运行期片段
-//     共用的点分 key——它们不是组件自己的界面文案，改名要连 internal/templates 与
-//     internal/module 一起迁，属独立批次。
-//
-// carticon 属第二种：组件自身文案（图标名、加载态、降级提示、无脚本提示）已走模板 t，
-// 仍由 ApplyI18n 填的只有 12 条 site.fragment.cart.* / site.fragment.stock.*。
-var extensionsPendingI18n = map[string]string{
-	"carticon": "购物车片段文案走 site.fragment.cart.* 点分 key（与运行期片段共用），随词库改名批次迁",
-}
-
-// applyI18nSharedOnly 判断 ApplyI18n 取用的是不是「与运行期片段共用」的 site.fragment.*
-// 词条。出现任何组件自有 key 都算双轨，必须删掉。
-func applyI18nSharedOnly(src string) bool {
-	start := strings.Index(src, "ApplyI18n(")
-	if start < 0 {
-		return false
-	}
-	body := src[start:]
-	if end := strings.Index(body, "\n}\n"); end > 0 {
-		body = body[:end]
-	}
-	found := false
-	for _, lit := range quotedLiterals(body) {
-		if !strings.Contains(lit, ".") || lit[0] < 'a' || lit[0] > 'z' {
-			continue
-		}
-		found = true
-		if !strings.HasPrefix(lit, "site.fragment.") {
-			return false
-		}
-	}
-	return found
-}
-
-// quotedLiterals 抓出源码里的双引号字面量，够用即可（此处只判定 key 前缀）。
-func quotedLiterals(src string) []string {
-	var out []string
-	for i := 0; i < len(src); i++ {
-		if src[i] != '"' {
-			continue
-		}
-		j := i + 1
-		for j < len(src) && src[j] != '"' {
-			j++
-		}
-		if j >= len(src) {
-			break
-		}
-		out = append(out, src[i+1:j])
-		i = j
-	}
-	return out
-}
-
-func TestApplyI18nSharedOnlyRecognizesFragmentKeys(t *testing.T) {
-	shared := "func (v *View) ApplyI18n(text func(key, fallback string) string) {\n" +
-		"\tv.CartLabels.Empty = text(\"site.fragment.cart.empty\", v.CartLabels.Empty)\n}\n"
-	if !applyI18nSharedOnly(shared) {
-		t.Fatal("只用 site.fragment.* 的 ApplyI18n 应算共享词条")
-	}
-	own := "func (v *View) ApplyI18n(text func(key, fallback string) string) {\n" +
-		"\tv.Label = text(\"site.component.addToCart.button\", v.Label)\n}\n"
-	if applyI18nSharedOnly(own) {
-		t.Fatal("组件自有 key 必须判成双轨，不能靠台账放行")
-	}
-	if applyI18nSharedOnly("func (v *View) ApplyI18n(t func(string, string) string) {\n}\n") {
-		t.Fatal("没有取词字面量的 ApplyI18n 不该被当成共享词条")
-	}
-}
-
 func TestComponentI18nScanLogic(t *testing.T) {
 	cases := []struct {
 		name string
@@ -153,7 +79,6 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 
 	var withText, viaTemplate int
 	var gaps, legacy, badKeys []string
-	fragmentOnly := map[string]bool{}
 	for _, dir := range dirs {
 		files, err := os.ReadDir(dir)
 		if err != nil {
@@ -162,7 +87,6 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 		name := filepath.Base(dir)
 		hasText := false
 		applies := false
-		var applySrcs []string
 		var keys []string
 		for _, f := range files {
 			if f.IsDir() {
@@ -191,7 +115,6 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 			case strings.HasSuffix(f.Name(), ".go"):
 				if applyI18nRe.MatchString(string(data)) {
 					applies = true
-					applySrcs = append(applySrcs, string(data))
 				}
 			}
 		}
@@ -204,57 +127,12 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 		}
 		if applies {
 			legacy = append(legacy, name)
-			shared := true
-			for _, s := range applySrcs {
-				if !applyI18nSharedOnly(s) {
-					shared = false
-				}
-			}
-			fragmentOnly[name] = shared
 		}
 	}
-
-	// 台账双向登记：条目必须仍用 ApplyI18n，且要么还有未走 t 的中文，要么只剩与运行期
-	// 片段共用的 site.fragment.* 词条。
-	var stale []string
-	for gone := range extensionsPendingI18n {
-		found := false
-		for _, g := range gaps {
-			if strings.HasPrefix(g, gone+"/") {
-				found = true
-			}
-		}
-		stillLegacy := false
-		for _, l := range legacy {
-			if l == gone {
-				stillLegacy = true
-			}
-		}
-		if !stillLegacy || (!found && !fragmentOnly[gone]) {
-			stale = append(stale, gone)
-		}
-	}
-	kept := func(list []string) []string {
-		var out []string
-		for _, item := range list {
-			name := strings.SplitN(item, "/", 2)[0]
-			if _, ok := extensionsPendingI18n[name]; ok {
-				continue
-			}
-			out = append(out, item)
-		}
-		return out
-	}
-	gaps, legacy = kept(gaps), kept(legacy)
 
 	sort.Strings(gaps)
 	sort.Strings(legacy)
 	sort.Strings(badKeys)
-	sort.Strings(stale)
-	if len(stale) > 0 {
-		t.Errorf("extensionsPendingI18n 里的 %s 已不再匹配现状（迁完了就删条目），请核对台账",
-			strings.Join(stale, "、"))
-	}
 	if len(gaps) > 0 {
 		t.Errorf("以下模板有未走 t(...) 的可见中文：\n  %s", strings.Join(gaps, "\n  "))
 	}

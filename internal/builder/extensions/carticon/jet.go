@@ -9,13 +9,10 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-type CartLabels struct{ Empty, Qty, Update, Total, Checkout, Clear, Remove, OffShelf, Out, Low, In, Unknown string }
-
 type View struct {
 	ProjectID         string
 	CheckoutAction    core.ResolvedAction
 	HasCheckoutAction bool
-	CartLabels        CartLabels
 	Inline            bool
 
 	Mode string
@@ -46,7 +43,6 @@ func BuildView(p *Props, projectID, lang string) View {
 	view := View{
 		Mode:       mode,
 		ProjectID:  strings.TrimSpace(projectID),
-		CartLabels: CartLabels{Empty: "购物车是空的", Qty: "数量", Update: "更新", Total: "合计", Checkout: "去结算", Clear: "清空购物车", Remove: "移除", OffShelf: "商品已下架，请移除", Out: "暂时缺货", Low: "仅剩 %d 件", In: "库存充足", Unknown: "以结算时库存为准"},
 		IconSVG:    iconSVG(p),
 		Label:      effectiveLabel(p),
 		ShowLabel:  p.ShowLabel,
@@ -80,25 +76,6 @@ func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {
 	}
 	v.CheckoutAction, v.HasCheckoutAction = action, true
 	return nil
-}
-
-// ApplyI18n 只补购物车片段文案（site.fragment.*，与运行期片段共用，改名随词库批次一起迁）。
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil || text == nil {
-		return
-	}
-	v.CartLabels.Empty = text("site.fragment.cart.empty", v.CartLabels.Empty)
-	v.CartLabels.Qty = text("site.fragment.cart.qty_aria", v.CartLabels.Qty)
-	v.CartLabels.Update = text("site.fragment.cart.update", v.CartLabels.Update)
-	v.CartLabels.Total = text("site.fragment.cart.total_prefix", v.CartLabels.Total)
-	v.CartLabels.Checkout = text("site.fragment.cart.checkout", v.CartLabels.Checkout)
-	v.CartLabels.Clear = text("site.fragment.cart.clear", v.CartLabels.Clear)
-	v.CartLabels.Remove = text("site.fragment.cart.remove", v.CartLabels.Remove)
-	v.CartLabels.OffShelf = text("site.fragment.stock.off_shelf", v.CartLabels.OffShelf)
-	v.CartLabels.Out = text("site.fragment.stock.out", v.CartLabels.Out)
-	v.CartLabels.Low = text("site.fragment.stock.low", v.CartLabels.Low)
-	v.CartLabels.In = text("site.fragment.stock.in", v.CartLabels.In)
-	v.CartLabels.Unknown = text("site.fragment.stock.checkout", v.CartLabels.Unknown)
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {

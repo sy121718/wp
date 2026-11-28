@@ -85,6 +85,46 @@ func TestCartIconNoticeFromTemplateT(t *testing.T) {
 	}
 }
 
+// 片段模板自己也必须走 t：以前这些标签由 Go 侧 ApplyI18n 填好再交给模板，
+// 现在模板直接取词，Go 只交状态事实。
+func TestSiteCartLabelsComeFromTemplateT(t *testing.T) {
+	v := BuildView(&Props{}, "proj-1", "zh-CN")
+	html, asked := renderCartIconText(t, v, map[string]string{
+		"cartempty":       "Your cart is empty",
+		"cartqtyaria":     "Quantity",
+		"cartupdate":      "Update",
+		"cartremove":      "Remove",
+		"carttotalprefix": "Total",
+		"cartclear":       "Clear cart",
+		"stockoffshelf":   "Removed from shelf",
+		"stockout":        "Out of stock",
+		"stocklow":        "Only %d left",
+		"stockin":         "In stock",
+		"stockcheckout":   "Stock confirmed at checkout",
+	})
+	for _, want := range []string{"Your cart is empty", "Quantity", "Update", "Remove", "Total", "Clear cart", "Removed from shelf", "Out of stock", "Only %d left", "In stock", "Stock confirmed at checkout"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("片段标签应取词条译文，缺 %q\nHTML=%s", want, html)
+		}
+	}
+	for _, key := range []string{"cartempty", "cartqtyaria", "cartupdate", "cartremove", "carttotalprefix", "cartclear", "stockoffshelf", "stockout", "stocklow", "stockin", "stockcheckout"} {
+		if !asked[key] {
+			t.Errorf("模板未请求词条 %s", key)
+		}
+	}
+}
+
+// 结算按钮只在有结算动作时出现，单独构造视图验证它的取词路径。
+func TestSiteCartCheckoutLabelFromTemplateT(t *testing.T) {
+	v := BuildView(&Props{}, "proj-1", "zh-CN")
+	v.HasCheckoutAction = true
+	v.CheckoutAction = core.ResolvedAction{URL: "/checkout"}
+	html, asked := renderCartIconText(t, v, map[string]string{"cartcheckout": "Checkout"})
+	if !strings.Contains(html, ">Checkout<") || !asked["cartcheckout"] {
+		t.Fatalf("结算按钮应取词条译文\nHTML=%s asked=%v", html, asked)
+	}
+}
+
 func TestCartIconFallbackWithoutTranslation(t *testing.T) {
 	v := BuildView(&Props{}, "proj-1", "zh-CN")
 	html, _ := renderCartIconText(t, v, nil)
