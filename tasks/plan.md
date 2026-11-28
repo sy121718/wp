@@ -427,3 +427,37 @@
 - 夹具里的 puppeteer 解析仍各写一份默认路径；要收敛成一个 `fixtures/puppeteer.cjs` 解析器，一次改完所有夹具。
 - 折叠仍只处理「同一节点内共用同一份声明」的重复，同节点内互不相同的声明各占一条规则（见上节待实施）。
 
+## 组件取词走模板 t 与次级表面令牌
+
+### 结论
+
+- 组件模板能拿到请求级 `t`：`pkg/builder/jetview.go:150` 的 `renderView` 以 `vars.Set("t", ctx.Text)` 执行 `_nodewrap`，覆盖根节点、集合项与菜单面板三条渲染路径，没有第二条绕过取词的执行点。缺词、无取词器、`ctx` 为 nil 三种情况都由 `RenderContext.Text` 统一退回兜底文案。
+- 组件文案只写 `t("key", "中文兜底")`，Go 侧不再持有界面成品句。loader / table / text / video 已迁完，`View` 上的 `AriaText`、`AriaLabel`、`Title` 与对应 `ApplyI18n` 已删。
+- 次级表面令牌不再缺失：`--sky-c-surface-muted` 与 `--sky-c-surface-alt` 由表面色掺入文字色派生（96/4、94/6）。只在两端都是 `#hex`（含三位短写）时产出；其他写法不产出，让组件自带的 `var(--x, 兜底)` 接手——不把浏览器支持不明的表达式写进产物。
+- 判据三条：组件模板里除 `t()` 兜底文案外不得出现中文、key 必须是 ≤15 字符 ASCII（`TestComponentTextGoesThroughTemplateT`）；注入点唯一（`TestRenderViewInjectsTemplateText`）；译文真的进产物（`TestCompileComponentTextUsesI18nKey` 断言 `loaderlabel` 被请求且出现在产物）。
+
+### 层归属
+
+- `pkg/builder/jetview.go`、`pkg/builder/builder.go`：构建期渲染基础设施，负责注入请求级取词函数。
+- `pkg/builder/components/{loader,table,text,video}/*.jet`：界面文案归模板；同目录 Go 只交业务事实。
+- `pkg/builder/theme_settings.go`：主题令牌产出，纯派生计算。
+- `public/schema/tables/sys_i18n.sql`：词条来源标注（`remark` 列指向真实取词位置）。
+
+### 实现
+
+- `renderView(set, ctx, root, w)`：签名加 `ctx`，两处调用点（`panelRenderer`、`Compile`）随之传入。
+- 模板改写：`aria-label="{{ t("loaderlabel", "加载中") }}"`；table 无标题时 `{{ else }}{{ t("tablelabel", "表格") }}{{ end }}`；video `title="{{ t("videoembed", "视频") }}"`；text 富文本表格共用 `tablelabel`。
+- `themeVars` 增加 `surfaceShade(surface, text, pct)` 与 `parseHexColor`（只认 `#rgb`/`#rrggbb`），整数截断是确定行为。
+- 词条 `remark`：loaderlabel/tablelabel 从 `*.go` 改指 `*.jet`，schema 与开发库同步。
+
+### 验收
+
+- `go build ./...` 干净；`go test ./pkg/builder ./pkg/builder/core ./pkg/builder/components/...` 全绿（组件 37 包）。
+- golden `TestJetViewByteEquivalent` 字节未变：测试里取词器为空，兜底文案与原字符串一致。
+- `bash scripts/check-i18n-keys-seeded.sh`：被引用但未 seed 的 key 0 条；`bash scripts/check-assets-fresh.sh`：253 个资产一致。
+
+### 待实施
+
+- `internal/builder/extensions` 的 addtocart / carticon / checkoutform 仍用 Go 侧 `ApplyI18n`，且 key 是 `site.fragment.cart.*` 这类点分 key（违反短 key 规则）。迁移要连词库行与 `sys_i18n` 数据一起改，台账在 `pkg/builder/components_i18n_test.go` 的 `extensionsPendingI18n`（只减不增，迁完不删条目即判失败）。
+
+

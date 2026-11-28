@@ -30,7 +30,9 @@
 - [x] 阶段 4 批 2 检查点：三域属主冻结后主代理在冻结树上独立复跑浏览器验收、统一重生成 golden、词条同步、逐域提交
 - [x] 阶段 4 门禁台账：删掉已达标的 workbenchBlock 方法长度登记；提交 22784080c
 - [ ] 阶段 4 已知红：architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
-- [ ] 阶段 4 待实施：`--sky-c-surface-alt` 缺产出方（需真实暗色调色板）；组件模板取不到 `t`（jetview 以空 VarMap 渲染）
+- [x] 阶段 4 待实施：组件模板取词走 `t` —— renderView 注入 `t`，loader/table/text/video 迁完，Go 侧不再持有界面文案
+- [x] 阶段 4 待实施：次级表面令牌 `--sky-c-surface-muted` / `--sky-c-surface-alt` 由 surface + text 按 hex 派生
+- [ ] 阶段 4 待实施「组件取词迁到模板 t」：internal/builder/extensions 的 addtocart / carticon / checkoutform 仍用 Go 侧 ApplyI18n + 点分 key，迁移要连词库行一起改（台账在 `pkg/builder/components_i18n_test.go` 的 `extensionsPendingI18n`，只减不增）
 - [x] 阶段 4 公共收口：表格/富文本 aria-label 走词条 + 主色兜底统一；提交 b89fa4377
 - [x] 阶段 4 公共收口：同族作用域规则跨节点合并，按特异度守层叠；提交 a82d6aa72
 - [x] 阶段 4 公共收口：PERF-016 共享类，16 实例 CSS 2578 → 1681 字节、增量 900 → 3；提交 27aa49b9f
