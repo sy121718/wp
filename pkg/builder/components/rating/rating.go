@@ -74,9 +74,16 @@ func fullCount(p *Props) int {
 	return n
 }
 
+// halfThreshold 是半星的门槛：不足半星按空星画，4.2 不再被画成 4.5。
+const halfThreshold = 0.5
+
 func hasHalf(p *Props) bool {
-	frac := p.Value - math.Floor(p.Value)
-	return frac > 0 && fullCount(p) < effectiveMax(p)
+	v := p.Value
+	if v < 0 {
+		v = 0
+	}
+	frac := v - math.Floor(v)
+	return frac >= halfThreshold && fullCount(p) < effectiveMax(p)
 }
 
 //go:embed rating.css

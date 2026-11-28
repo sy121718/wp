@@ -10,11 +10,12 @@
   gap: var(--sky-space-5, 10px);
 }
 
-/* 轨道：撑满剩余宽度（标签占位后自动让出），浅底圆角。 */
+/* 轨道：占满剩余宽度并保底 40%（超长标签不得把它挤成 0），底色取主题令牌。 */
 & .sky-progress-track {
   flex: 1;
+  min-width: 40%;
   height: 8px;
-  background: rgba(0,0,0,0.08);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
   border-radius: var(--sky-radius-pill, 9999px);
   overflow: hidden;
 }
@@ -27,8 +28,9 @@
   border-radius: inherit;
 }
 
-/* 标签：贴右的说明文字。 */
+/* 标签：贴右的说明文字；超长串允许任意位置折行，不再横向撑破容器。 */
 & .sky-progress-label {
   font-size: 0.875rem;
   opacity: 0.8;
+  overflow-wrap: anywhere;
 }

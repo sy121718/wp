@@ -56,7 +56,12 @@ func TestBuildView(t *testing.T) {
 		{"小数 3.5 含半星", &Props{Value: 3.5, Max: 5}, 5, 3, 1},
 		{"满值 5 星", &Props{Value: 5, Max: 5}, 5, 5, 0},
 		{"自定义 max=3", &Props{Value: 2, Max: 3}, 3, 2, 0},
-		{"小数 4.2 半星", &Props{Value: 4.2, Max: 5}, 5, 4, 1},
+		{"整数 4.0 无半星", &Props{Value: 4.0, Max: 5}, 5, 4, 0},
+		{"小数 4.2 不足半星按空星", &Props{Value: 4.2, Max: 5}, 5, 4, 0},
+		{"小数 4.49 不足半星按空星", &Props{Value: 4.49, Max: 5}, 5, 4, 0},
+		{"小数 4.5 恰好半星", &Props{Value: 4.5, Max: 5}, 5, 4, 1},
+		{"小数 4.75 过半星", &Props{Value: 4.75, Max: 5}, 5, 4, 1},
+		{"小数 4.9 过半星", &Props{Value: 4.9, Max: 5}, 5, 4, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

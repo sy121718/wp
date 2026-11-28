@@ -63,6 +63,107 @@ func TestCompileCSS(t *testing.T) {
 	}
 }
 
+func TestResolveSize(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"缺省", "", "32px"},
+		{"绝对像素透传", "24px", "24px"},
+		{"百分比按 32px 基准换算", "50%", "16px"},
+		{"100% 等于缺省", "100%", "32px"},
+		{"超过 100% 继续换算", "150%", "48px"},
+		{"前导空白与空格", "  50% ", "16px"},
+		{"过小百分比夹到下限", "2%", "8px"},
+		{"过大百分比夹到上限", "4000%", "512px"},
+		{"无法解析退回缺省", "abc%", "32px"},
+		{"相对单位不换算", "1.5rem", "1.5rem"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := resolveSize(c.in); got != c.want {
+				t.Fatalf("resolveSize(%q)=%q, want=%q", c.in, got, c.want)
+			}
+		})
+	}
+}
+
+func TestTemplateOwnsAriaText(t *testing.T) {
+	// 组件模板拿不到请求级全局 t（pkg/builder/jetview.go 以 nil VarMap 执行），
+	// 所以文案走 I18nAware：Go 只给短 key，模板保留中文兜底。
+	if strings.Contains(loaderTemplate, "t(") {
+		t.Error("loader.jet 不应调用全局 t：组件渲染拿不到请求级取词函数")
+	}
+	if !strings.Contains(loaderTemplate, ".V.AriaText") {
+		t.Error("loader.jet 应先使用编译期译文")
+	}
+	if !strings.Contains(loaderTemplate, "加载中") {
+		t.Error("loader.jet 应保留中文兜底，供缺词/无取词上下文时使用")
+	}
+	if got := BuildView(&Props{}).AriaText; got != "" {
+		t.Fatalf("Go 视图不该产出成品文案: %q", got)
+	}
+}
+
+func TestApplyI18nKeyed(t *testing.T) {
+	v := BuildView(&Props{})
+	v.ApplyI18n(func(key, fallback string) string {
+		if key != TextKeyAria {
+			t.Fatalf("取词 key = %q, want %q", key, TextKeyAria)
+		}
+		return "Loading"
+	})
+	if v.AriaText != "Loading" {
+		t.Fatalf("ApplyI18n 未写入译文: %q", v.AriaText)
+	}
+
+	// 缺词时取词器把 key 原样返回（pkg/i18n.Translate 的既有语义），裸 key 不能进前端。
+	echo := BuildView(&Props{})
+	echo.ApplyI18n(func(key, _ string) string { return key })
+	if echo.AriaText != "" {
+		t.Fatalf("缺词回退成 key 时应留空: %q", echo.AriaText)
+	}
+	blank := BuildView(&Props{})
+	blank.ApplyI18n(func(_, _ string) string { return "" })
+	if blank.AriaText != "" {
+		t.Fatalf("缺词时应留空: %q", blank.AriaText)
+	}
+	noFn := BuildView(&Props{})
+	noFn.ApplyI18n(nil)
+	if noFn.AriaText != "" {
+		t.Fatalf("无取词函数时应留空: %q", noFn.AriaText)
+	}
+}
+
+// 构建链路（core.AtomViewOf → core.ApplyI18n）必须把编译语言译文写进 View，
+// Go 侧只提供 key，中文只存在于模板兜底。
+func TestNodeViewAppliesI18n(t *testing.T) {
+	node := &core.Node{ID: "n1", Type: Type, Props: []byte(`{"variant":"spinner"}`)}
+	var seenKey string
+	ctx := &core.RenderContext{
+		CSS: &core.CSSBuckets{},
+		Translate: func(key, fallback string) string {
+			seenKey = key
+			return "Loading"
+		},
+	}
+	nv, err := nodeViewOf(node, false, ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seenKey != TextKeyAria {
+		t.Fatalf("构建期取词 key = %q, want %q", seenKey, TextKeyAria)
+	}
+	v, ok := nv.V.(View)
+	if !ok {
+		t.Fatalf("视图类型 = %T", nv.V)
+	}
+	if v.AriaText != "Loading" {
+		t.Fatalf("构建期译文没写进视图: %q", v.AriaText)
+	}
+}
+
 func TestBuildView(t *testing.T) {
 	v := BuildView(&Props{Variant: VariantDots, Label: "加载中…"})
 	if v.Self != "dot" || v.Wrap || len(v.Items) != 3 {

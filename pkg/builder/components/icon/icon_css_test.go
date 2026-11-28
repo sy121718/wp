@@ -18,11 +18,21 @@ func TestIconCSSRules(t *testing.T) {
 		"width: 1.5em",
 		"height: 1.5em",
 		"color: currentColor",
-		".sky-c-t svg {\n  width: 100%;\n  height: 100%;",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
 		}
+	}
+
+	// 根元素本身就是 svg，后代补偿规则永不命中；尺寸只能有一个来源（几何层）。
+	if strings.Contains(out, ".sky-c-t svg") {
+		t.Errorf("不该出现后代 svg 选择器（根就是 svg，规则永不命中）:\n%s", out)
+	}
+	if n := strings.Count(out, "width: 1.5em"); n != 1 {
+		t.Errorf("宽度声明应恰好一条（实际 %d 条）:\n%s", n, out)
+	}
+	if n := strings.Count(out, "height: 1.5em"); n != 1 {
+		t.Errorf("高度声明应恰好一条（实际 %d 条）:\n%s", n, out)
 	}
 
 	var c core.CSSBuckets

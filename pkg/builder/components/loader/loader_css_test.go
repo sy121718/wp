@@ -84,6 +84,14 @@ func TestLoaderCSSNoInvalidDecl(t *testing.T) {
 	if !strings.Contains(loaderCSSFor(&Props{Size: "48px", Color: "#f00"}), "color: #f00;") {
 		t.Errorf("自定义颜色缺失")
 	}
+
+	// 百分比没有基准（父级高度 auto 时 width/height 会塌陷），必须换算成稳定 px。
+	if !strings.Contains(loaderCSSFor(&Props{Size: "50%"}), "--sky-loader-size: 16px;") {
+		t.Errorf("50%% 未换算成 16px:\n%s", loaderCSSFor(&Props{Size: "50%"}))
+	}
+	if !strings.Contains(loaderCSSFor(&Props{Size: "150%"}), "--sky-loader-size: 48px;") {
+		t.Errorf("150%% 未换算成 48px")
+	}
 }
 
 func TestLoaderCSSLabel(t *testing.T) {

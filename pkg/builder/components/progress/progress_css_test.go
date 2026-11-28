@@ -32,7 +32,10 @@ func TestProgressCSSRules(t *testing.T) {
 				c.width,
 				c.color,
 				"border-radius: var(--sky-radius-pill, 9999px)",
+				"min-width: 40%",
+				"background: var(--sky-c-surface-alt, rgba(0,0,0,0.05))",
 				".sky-c-t .sky-progress-label {",
+				"overflow-wrap: anywhere",
 			} {
 				if !strings.Contains(out, want) {
 					t.Errorf("产物缺少 %q\n%s", want, out)

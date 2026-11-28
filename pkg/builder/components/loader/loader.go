@@ -3,7 +3,9 @@ package loader
 import (
 	_ "embed"
 	"fmt"
+	"math"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -20,6 +22,17 @@ const (
 	VariantOrbit   = "orbit"
 	VariantWave    = "wave"
 	VariantBounce  = "bounce"
+)
+
+const (
+	// defaultSize 是尺寸缺省值，同时是百分比尺寸的换算基准。
+	defaultSize = "32px"
+
+	// loader 的 width/height 共用 --sky-loader-size 一个变量，父级高度为 auto 时
+	// 百分比取不到基准、盒子会塌陷成 0，所以百分比按 32px 基准换算成稳定的 px。
+	defaultSizePx = 32.0
+	minSizePx     = 8.0
+	maxSizePx     = 512.0
 )
 
 type Props struct {
@@ -69,15 +82,36 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	return nil
 }
 
+// resolveSize 把百分比尺寸换算成稳定的 px（50% → 16px、150% → 48px），
+// 其余单位原样透传；无法解析的百分比退回缺省尺寸。
+func resolveSize(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return defaultSize
+	}
+	if !strings.HasSuffix(s, "%") {
+		return s
+	}
+	pct, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(s, "%")), 64)
+	if err != nil || math.IsNaN(pct) || math.IsInf(pct, 0) {
+		return defaultSize
+	}
+	px := math.Round(defaultSizePx*pct/100*100) / 100
+	if px < minSizePx {
+		px = minSizePx
+	}
+	if px > maxSizePx {
+		px = maxSizePx
+	}
+	return strconv.FormatFloat(px, 'f', -1, 64) + "px"
+}
+
 //go:embed loader.css
 var loaderCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	size := p.Size
-	if size == "" {
-		size = "32px"
-	}
+	size := resolveSize(p.Size)
 	variant := effectiveVariant(p)
 
 	delays := func(vals ...string) []map[string]string {
