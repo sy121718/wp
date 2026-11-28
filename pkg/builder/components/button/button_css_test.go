@@ -244,3 +244,28 @@ func TestButtonCSSSizing(t *testing.T) {
 		}
 	}
 }
+
+func TestButtonCSSLongTextBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		props Props
+	}{
+		{name: "plain", props: Props{Text: strings.Repeat("W", 200)}},
+		{name: "block", props: Props{Text: strings.Repeat("W", 200), Block: Block{Desktop: true, Tablet: true, Mobile: true}}},
+		{name: "icon", props: Props{Text: strings.Repeat("W", 200), Icon: &Icon{Source: "builtin", Name: "check", Position: "prefix", Size: "24px"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			css := buttonCSSFor(&tc.props)
+			for _, want := range []string{"min-width: 0;", "max-width: 100%;", ".sky-c-t .bt-text {\n  min-width: 0;\n  max-width: 100%;\n  overflow-wrap: anywhere;", ".sky-c-t .bt-icon {\n  flex-shrink: 0;"} {
+				if !strings.Contains(css, want) {
+					t.Errorf("缺少完整断词边界 %q:\n%s", want, css)
+				}
+			}
+			for _, bad := range []string{"overflow: hidden", "text-overflow: ellipsis", "word-break: break-all"} {
+				if strings.Contains(css, bad) {
+					t.Errorf("按钮不应裁切或强制拆分普通词: %s", bad)
+				}
+			}
+		})
+	}
+}

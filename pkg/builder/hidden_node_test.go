@@ -1,6 +1,7 @@
 package builder
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -39,5 +40,35 @@ func TestVisibleNodesHaveNoDisplayNone(t *testing.T) {
 	}
 	if strings.Contains(compiled.CSS, ".sky-c-plain {") && strings.Contains(compiled.CSS, "display: none") {
 		t.Errorf("未隐藏的节点不该产出 display:none:\n%s", compiled.CSS)
+	}
+}
+
+func TestHiddenButtonOverridesResponsiveDisplay(t *testing.T) {
+	for _, mode := range []CompileMode{CompileModePreview, CompileModePublish} {
+		for mask := 0; mask < 8; mask++ {
+			for _, advanced := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/block%d/advanced%t", mode, mask, advanced), func(t *testing.T) {
+					extra := ""
+					if advanced {
+						extra = `,"advanced":{"customCSS":"display: flex","tabletCSS":"display: flex","mobileCSS":"display: flex"}`
+					}
+					props := fmt.Sprintf(`{"text":"按钮","action":"internal","value":"/landing","block":{"desktop":%t,"tablet":%t,"mobile":%t}%s}`, mask&1 != 0, mask&2 != 0, mask&4 != 0, extra)
+					page := frontendPage(t, `[{"id":"hidden","type":"core.button","hidden":true,"props":`+props+`},{"id":"visible","type":"core.button","props":`+props+`}]`)
+					compiled, err := Compile(page, WithComponentSet(frontendComponentSet(t)), WithCompileMode(mode))
+					if err != nil {
+						t.Fatal(err)
+					}
+					if !strings.Contains(compiled.CSS, "display: none !important;") {
+						t.Fatalf("隐藏声明须优先于响应式display:\n%s", compiled.CSS)
+					}
+					if !strings.Contains(compiled.HTML, "sky-c-hidden") || !strings.Contains(compiled.HTML, "sky-c-visible") {
+						t.Fatal("保留隐藏及可见节点HTML")
+					}
+					if strings.Contains(compiled.CSS, ".sky-c-visible {\n  display: none") {
+						t.Fatal("可见对照被误隐藏")
+					}
+				})
+			}
+		}
 	}
 }

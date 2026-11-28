@@ -12,6 +12,8 @@
 
 & {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   text-decoration: none;
@@ -63,6 +65,17 @@
 
   box-shadow: {{shadow}};
   transform: {{transform}};
+}
+
+/* 文本承担换行，图标保留设置的尺寸；不裁切长词或缩小字号。 */
+& .bt-text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+& .bt-icon {
+  flex-shrink: 0;
 }
 
 /* 悬浮 / 聚焦态：过渡与悬停声明只在确有悬停取值时产出。 */
