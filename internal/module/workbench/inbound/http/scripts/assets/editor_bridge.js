@@ -132,7 +132,8 @@ function eventElement(target) {
     // 结构槽位（页眉 / 页脚）：紫色系，与普通节点的蓝区分开 —— 它不是本页的节点。
     // 选择器用 .wb-slot 而非 [data-sky-slot]，因为槽位框架（data-sky-slot-frame）也带这个类。
     ".wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}",
-    ".wb-slot:hover{outline:2px dashed #8b5cf6;}"
+    ".wb-slot:hover{outline:2px dashed #8b5cf6;}",
+    ".wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}"
   ].join("");
   document.head.appendChild(style);
   var hoverEl = null;
@@ -190,6 +191,7 @@ function eventElement(target) {
         slot: slotEl.getAttribute("data-sky-slot") || "",
         ref: slotEl.getAttribute("data-sky-slot-ref") || slotEl.getAttribute("data-sky-ref") || "",
         refKind: slotEl.getAttribute("data-sky-slot-ref-kind") || "",
+        degrade: slotEl.getAttribute("data-sky-degrade") || "",
         id: slotEl.getAttribute("data-sky-id") || ""
       }, location.origin);
       return;
@@ -435,6 +437,7 @@ function eventElement(target) {
         slot: slotHit.getAttribute("data-sky-slot") || "",
         ref: slotHit.getAttribute("data-sky-slot-ref") || slotHit.getAttribute("data-sky-ref") || "",
         refKind: slotHit.getAttribute("data-sky-slot-ref-kind") || "",
+        degrade: slotHit.getAttribute("data-sky-degrade") || "",
         id: slotHit.getAttribute("data-sky-id") || ""
       }, location.origin);
       return;

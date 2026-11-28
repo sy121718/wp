@@ -24,7 +24,7 @@ func TestTabsRadioStaysFocusable(t *testing.T) {
 	compileCSS("t", &Props{Tabs: []Tab{{Label: "一"}}}, &b)
 	out := b.String()
 
-	if !strings.Contains(out, ".sky-c-t .sky-tabs-radio:focus-visible + .sky-tabs-tab {") {
+	if !strings.Contains(out, ".sky-c-t > .sky-tabs-nav > .sky-tabs-radio:focus-visible + .sky-tabs-tab {") {
 		t.Errorf("焦点环规则缺失（键盘用户看不到当前页签）：\n%s", out)
 	}
 	if strings.Contains(out, ".sky-tabs-radio {\n  display: none") {

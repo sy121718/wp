@@ -1,0 +1,72 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+if (process.argv[2] === '--contracts') {
+ const source = fs.readFileSync(path.join(__dirname, '../http/scripts/editor_bridge.ts'), 'utf8');
+ for (const variable of ['slotEl', 'slotHit']) {
+  const start = source.indexOf("type: 'wb-slot-select'", source.indexOf('if (' + variable + ')'));
+  const end = source.indexOf('}, location.origin);', start);
+  const block = source.slice(source.lastIndexOf('parent.postMessage({', start), end + '}, location.origin);'.length);
+  for (const reason of ['', 'ref_unavailable', 'ref_empty']) {
+   let message, origin;
+   const attrs = {'data-sky-slot':'header','data-sky-ref':'__structure_template__missing','data-sky-slot-ref-kind':'template','data-sky-id':'__layout_header','data-sky-degrade':reason};
+   new Function(variable, 'parent', 'location', block)({getAttribute:key=>attrs[key]||null},{postMessage:(m,o)=>{message=m;origin=o}},{origin:'https://fixture.test'});
+   assert.equal(origin,'https://fixture.test');
+   assert.equal(message.ref,'__structure_template__missing');
+   assert.equal(message.refKind,'template');
+   assert.equal(message.degrade,reason,variable+' 应传递降级原因');
+  }
+ }
+ console.log('GLOBALREF-CONTRACTS-OK');
+}
+else {
+ const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+ (async()=>{
+ const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-gpu']});
+ const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_GLOBALREF_SCREENSHOTS||'/tmp/gowp-globalref-polish';fs.mkdirSync(out,{recursive:true});
+ const errors=[],consoleErrors=[],network=[],failed=[];
+ page.on('requestfailed',r=>failed.push({url:r.url().replace(base,''),error:r.failure()?.errorText}));page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('response',r=>network.push({status:r.status(),url:r.url().replace(base,'')}));
+ async function settled(){await page.waitForNetworkIdle({idleTime:150});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch)}
+ async function frame(){return await (await page.$('#wb-canvas')).contentFrame()}
+ async function open(scenario){await page.goto(base+'/editor?scenario='+scenario,{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.__wb?.doc.root.length===3);await settled();await page.evaluate(()=>{window.__slotMessages=[];window.addEventListener('message',e=>{if(e.data?.type==='wb-slot-select')window.__slotMessages.push({data:e.data,origin:e.origin,source:e.source===document.querySelector('#wb-canvas').contentWindow})})})}
+ async function choose(scenario,kind,degrade,width){
+ const f=await frame(),slot=await f.$('[data-sky-slot="header"]');assert.ok(slot,'真实编译槽位存在');console.log('SLOT-RECT '+scenario+' '+JSON.stringify(await slot.evaluate(e=>({rect:e.getBoundingClientRect().toJSON(),html:e.outerHTML,display:getComputedStyle(e).display,minHeight:getComputedStyle(e).minHeight}))));
+ await page.evaluate(()=>{window.__wb.selectedSlot=null;window.__slotMessages=[]});await slot.click();await page.waitForFunction(()=>window.__wb.selectedSlot?.slot==='header'&&window.__slotMessages.length>0);await settled();
+ let state=await page.evaluate(()=>({slot:window.__wb.selectedSlot,messages:window.__slotMessages,panel:document.querySelector('#wb-inspector').innerText,links:[...document.querySelectorAll('#wb-inspector a')].map(a=>a.href)}));
+ await page.evaluate(()=>{const current=JSON.stringify(window.__wb.selectedSlot),f=document.querySelector('#wb-canvas');const data={type:'wb-slot-select',slot:'footer',ref:'forged'};dispatchEvent(new MessageEvent('message',{data,origin:location.origin,source:window}));if(JSON.stringify(window.__wb.selectedSlot)!==current)throw Error('异源窗口消息被接受');dispatchEvent(new MessageEvent('message',{data,origin:'https://other.test',source:f.contentWindow}));if(JSON.stringify(window.__wb.selectedSlot)!==current)throw Error('异站消息被接受')});
+ assert.equal(state.slot.refKind,kind);assert.equal(state.slot.degradable,degrade);assert.ok(state.messages.length>0);for(const m of state.messages){assert.equal(m.origin,base);assert.equal(m.source,true);assert.equal(m.data.refKind,kind);assert.equal(Boolean(m.data.degrade),degrade)}
+ if(degrade){assert.ok(await slot.evaluate(e=>e.getBoundingClientRect().height>=44),'降级槽位至少44px点击高度');assert.ok(state.panel.includes('没能展开'));assert.equal(state.links.length,0)}else{assert.equal(state.links.length,1);assert.equal(await slot.evaluate(e=>e.getBoundingClientRect().height),35,'正常槽位尺寸不变')}
+ await page.evaluate(()=>{window.__wb.selectedSlot=null;window.__slotMessages=[]});await slot.click({button:'right'});await page.waitForFunction(()=>window.__slotMessages.length>0);assert.equal(await page.evaluate(()=>window.__wb.selectedSlot.degradable),degrade);
+ if(width===375){await page.evaluate(()=>{window.__wb.selectedSlot=null;window.__slotMessages=[]});await slot.tap();await page.waitForFunction(()=>window.__slotMessages.length>0);const touch=await page.evaluate(()=>({slot:window.__wb.selectedSlot,message:window.__slotMessages[0]}));assert.equal(touch.slot.refKind,kind);assert.equal(touch.slot.degradable,degrade);assert.equal(touch.message.origin,base);assert.equal(touch.message.source,true);assert.equal(touch.message.data.refKind,kind);assert.equal(Boolean(touch.message.data.degrade),degrade)}
+ await settled();
+ if(!degrade){const link=await page.$('#wb-inspector a');await link.focus();assert.equal(await link.evaluate(e=>document.activeElement===e),true);await page.keyboard.press('Tab');}
+ console.log('SLOT '+JSON.stringify({scenario,width,...state}));
+ }
+ try{
+ await page.setViewport({width:2200,height:1100,hasTouch:true});
+
+ for(const scenario of ['block','template','empty','missing','missing-template']){
+ await open(scenario);
+ for(const [width,device] of [[1440,'desktop'],[768,'tablet'],[375,'mobile']]){
+ await page.setViewport({width:2200,height:1100,hasTouch:true});await page.evaluate(({device,width})=>{window.__wb.setDevice(device);document.querySelector('#wb-canvas-frame').style.width=width+'px'}, {device,width});await settled();
+ await choose(scenario,scenario.includes('template')?'template':'block',!['block','template'].includes(scenario),width);
+ const f=await frame();const dom=await f.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,slots:[...document.querySelectorAll('[data-sky-slot]')].map(e=>({ref:e.dataset.skySlotRef||e.dataset.skyRef,kind:e.dataset.skySlotRefKind,reason:e.dataset.skyDegrade,height:e.getBoundingClientRect().height,display:getComputedStyle(e).display})),headings:[...document.querySelectorAll('.sky-c-first-b-title, .sky-c-second-b-title, .sky-c-plain-b-title')].map(e=>({text:e.textContent,id:e.closest('[data-sky-id]').dataset.skyId,font:getComputedStyle(e).fontSize}))}));
+ assert.equal(dom.width,width,'画布实际三端宽度');assert.equal(dom.scrollWidth,dom.width,'画布无横向溢出');assert.deepEqual(dom.headings.map(h=>h.text),['实例甲','实例乙','主块标题']);assert.equal(new Set(dom.headings.map(h=>h.id)).size,3);console.log('EDITOR-DOM '+width+' '+JSON.stringify(dom));
+ await page.screenshot({path:out+'/editor-'+scenario+'-'+width+'.png',fullPage:true});
+ }
+ if(scenario==='template'){
+ const href=await page.$eval('#wb-inspector a',e=>e.getAttribute('href'));assert.equal(new URL(href,base).searchParams.get('template'),'tpl-header');
+ const nav=page.waitForNavigation({waitUntil:'networkidle0'});await page.click('#wb-inspector a');await nav;assert.equal(new URL(page.url()).searchParams.get('template'),'tpl-header');await page.waitForFunction(()=>window.__wb?.doc.root[0]?.props.text==='结构模板页眉');console.log('PRODUCTION-TEMPLATE-NAVIGATION-OK');
+ }
+ }
+ await open('block');await page.evaluate(()=>window.__wb.select('plain'));await settled();
+ const input=await page.$('#wb-inspector [data-wb-path="blockId"]');assert.ok(input,'正式全局块ID控件');await input.focus();await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.type('alternate');await page.keyboard.press('Tab');await settled();assert.equal(await page.evaluate(()=>window.__wb.findNode('plain').props.blockId),'alternate');
+ await page.click('#wb-undo');await settled();assert.equal(await page.evaluate(()=>window.__wb.findNode('plain').props.blockId),'shared');await page.click('#wb-redo');await settled();assert.equal(await page.evaluate(()=>window.__wb.findNode('plain').props.blockId),'alternate');console.log('EDIT-UNDO-REDO-OK');
+ const snapshot=await page.evaluate(()=>JSON.stringify(window.__wb.doc));const saving=page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));await page.click('#wb-save-draft');assert.equal((await saving).status(),200);await settled();await page.reload({waitUntil:'networkidle0'});await page.waitForFunction(()=>window.__wb?.doc.root.length===3);assert.equal(await page.evaluate(()=>JSON.stringify(window.__wb.doc)),snapshot);console.log('SAVE-REOPEN-OK');
+ assert.equal(await page.evaluate(async()=>{const response=await fetch('/publish',{method:'POST'});await response.arrayBuffer();return response.status}),204);await page.goto(base+'/published',{waitUntil:'networkidle0'});
+ for(const width of [1440,768,375]){await page.setViewport({width,height:1000,isMobile:width===375,hasTouch:width===375});const dom=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,text:[...document.querySelectorAll('.sky-c-first-b-title, .sky-c-second-b-title, .sky-c-plain-b-title')].map(e=>e.textContent),slots:document.querySelectorAll('.sky-slot-frame,[data-sky-slot-ref-kind],[data-wb-bridge],#wb-inspector').length,headings:[...document.querySelectorAll('h2')].map(e=>({text:e.textContent,font:getComputedStyle(e).fontSize,right:e.getBoundingClientRect().right}))}));assert.deepEqual(dom.text,['实例甲','实例乙','替换主块']);assert.equal(dom.slots,0);assert.equal(await page.evaluate(()=>document.documentElement.outerHTML.includes('.wb-slot[data-sky-degrade]')),false,'发布不含桥接空槽样式');assert.equal(dom.scrollWidth,dom.width);console.log('PUBLISHED-DOM '+width+' '+JSON.stringify(dom));await page.screenshot({path:out+'/published-'+width+'.png',fullPage:true});await page.mouse.wheel({deltaY:100});await page.keyboard.press('Tab');}
+ assert.deepEqual(errors,[]);assert.deepEqual(consoleErrors,[]);assert.deepEqual(failed,[]);assert.deepEqual(network.filter(r=>r.status>=400),[]);console.log('NETWORK '+JSON.stringify(network));console.log('SCREENSHOTS '+out);console.log('GLOBALREF-POLISH-OK');
+ }catch(e){console.error('FAIL-ERROR',e.stack);await page.screenshot({path:out+'/failure.png',fullPage:true});console.log('FAIL-STATE '+await page.evaluate(()=>JSON.stringify({url:location.href,notice:window.__wb?.notice,slot:window.__wb?.selectedSlot,panel:document.querySelector('#wb-inspector')?.innerText})));throw e}finally{await browser.close()}
+ })().catch(e=>{console.error(e);process.exit(1)});
+}

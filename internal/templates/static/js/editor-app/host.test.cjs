@@ -12,7 +12,7 @@ function loadHost(meta, options = {}) {
         body: { appendChild() {} }
     };
     const window = {
-        location: { href: 'https://site.test/workbench', origin: 'https://site.test', assign: url => navigations.push(url) },
+        location: { href: 'https://site.test/workbench?page=p1', origin: 'https://site.test', pathname: '/workbench', search: '?page=p1', assign: url => navigations.push(url) },
         confirm: () => confirmAnswer
     };
     const request = async (url, body) => {
@@ -28,8 +28,8 @@ function loadHost(meta, options = {}) {
         // 只剥导出语句，断言一律不动。
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
     const sandbox = { module: { exports: {} }, exports: {}, URLSearchParams, Promise, JSON };
-    const fn = new Function('module', 'exports', 'URL', 'URLSearchParams', 'Promise', 'JSON', 'window', 'document', 'fetch', mod + '\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;');
-    const context = fn(sandbox.module, sandbox.exports, URL, URLSearchParams, Promise, JSON, window, document, options.fetch || (() => { throw new Error('unexpected fetch'); }));
+    const fn = new Function('module', 'exports', 'URL', 'URLSearchParams', 'Promise', 'JSON', 'window', 'document', 'fetch', 'location', mod + '\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;');
+    const context = fn(sandbox.module, sandbox.exports, URL, URLSearchParams, Promise, JSON, window, document, options.fetch || (() => { throw new Error('unexpected fetch'); }), window.location);
     return {
         host: context.createEditorHost({ meta, request, csrfHeaders, csrfToken: () => 'csrf', normalizeMedia: v => v, openBusinessPreset() {} }),
         context,
@@ -38,6 +38,28 @@ function loadHost(meta, options = {}) {
         window, document
     };
 }
+
+test('槽位导航只解码结构模板引用且保持查询边界', () => {
+    const { host } = loadHost(pageMeta());
+    const cases = [
+        ['template', '__structure_template__tp-1', 'template', 'tp-1'],
+        ['template', 'tp-plain', 'template', 'tp-plain'],
+        ['block', '__structure_template__block', 'block', '__structure_template__block'],
+        ['block', 'block&template=other#part', 'block', 'block&template=other#part'],
+        ['template', '__structure_template__tp&block=other', 'template', 'tp&block=other'],
+        ['template', '__structure_template__', 'template', ''],
+        ['template', 'other__structure_template__tp', 'template', 'other__structure_template__tp']
+    ];
+    for (const [refKind, ref, key, id] of cases) {
+        const facts = host.slotFacts({}, { slot: 'header', refKind, ref });
+        const url = new URL(facts.editURL, 'https://site.test');
+        assert.equal(url.pathname, '/workbench');
+        assert.equal(url.searchParams.get(key), id, ref);
+        assert.equal(url.searchParams.get('returnUrl'), '/workbench?page=p1');
+        assert.deepEqual([...url.searchParams.keys()], [key, 'returnUrl']);
+        assert.equal(facts.ref, ref, '内部引用事实保持原编码');
+    }
+});
 
 const pageMeta = () => ({ pageId: 'p1', draftPath: '/demo', target: { type: 'page', save: { path: '/api/page/draft/save' }, saveBody: { versionKey: 'expectedVersion' } } });
 

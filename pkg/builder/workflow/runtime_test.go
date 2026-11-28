@@ -76,6 +76,41 @@ func TestWorkflowRuntimeInNode(t *testing.T) {
 	}
 }
 
+// TestWorkflowHTMXBrowser 从源码转译，避免生成资产滞后掩盖请求协议缺陷。
+func TestWorkflowHTMXBrowser(t *testing.T) {
+	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
+		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
+	}
+	_, file, _, _ := runtime.Caller(0)
+	root := filepath.Clean(filepath.Join(filepath.Dir(file), "../../.."))
+	dir := t.TempDir()
+	for name, source := range map[string]string{
+		"workflow.js":   "pkg/builder/workflow/enhance.ts",
+		"write-base.js": "pkg/view/ui/src/js/ui/write-base.ts",
+	} {
+		raw, err := os.ReadFile(filepath.Join(root, source))
+		if os.Getenv("GOWP_WORKFLOW_HEAD_BASELINE") == "1" {
+			raw, err = exec.Command("git", "show", "HEAD:"+source).Output()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := api.Transform(string(raw), api.TransformOptions{Loader: api.LoaderTS, Target: api.ES2017})
+		if len(result.Errors) != 0 {
+			t.Fatalf("转译失败: %+v", result.Errors)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), result.Code, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command("node", filepath.Join(root, "internal/module/workbench/inbound/fixtures/workflow_polish_browser.cjs"), "--source", dir, root)
+	raw, err := cmd.CombinedOutput()
+	t.Log(string(raw))
+	if err != nil {
+		t.Fatalf("真实 HTMX 工作流失败: %v", err)
+	}
+}
+
 // wfDriverScript 在 node 里加载转译产物，用极简 DOM shim 驱动真实事件。
 const wfDriverScript = `const m = require('./enhance.cjs');
 const rows = [];

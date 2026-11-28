@@ -54,7 +54,14 @@ interface WfRuntime {
 }
 
 var wfScriptsBound = false;
-var wfPendingSubmit: { form: HTMLFormElement; rule: WfRule; ctx: WfContext } | null = null;
+interface WfSubmitBinding {
+    eligible: () => boolean;
+    fire: () => void;
+}
+
+// 表单和请求分别关联；不同表单、同表单多规则及乱序响应互不覆盖。
+var wfSubmitBindings = new WeakMap<HTMLFormElement, WfSubmitBinding[]>();
+var wfPendingSubmits = new WeakMap<object, { owner: HTMLFormElement; bindings: WfSubmitBinding[] }>();
 
 function initWorkflows(): void {
     var scripts = wfToArray(document.querySelectorAll('script[data-wb-wf]')) as HTMLScriptElement[];
@@ -65,7 +72,9 @@ function initWorkflows(): void {
     }
     if (!wfScriptsBound) {
         wfScriptsBound = true;
-        document.addEventListener('htmx:afterRequest', wfOnHtmxAfterRequest as EventListener);
+        document.addEventListener('htmx:before:request', wfOnHtmxBeforeRequest);
+        document.addEventListener('write:success', wfOnWriteSuccess);
+        document.addEventListener('htmx:finally:request', wfOnHtmxFinallyRequest);
     }
     for (var s = 0; s < scripts.length; s++) {
         var script = scripts[s];
@@ -169,17 +178,16 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
             if (!form) return;
             ctx.form = form;
             var htmx = form.hasAttribute('hx-post') || form.hasAttribute('hx-get') || form.hasAttribute('data-write');
+            if (htmx) {
+                var bindings = wfSubmitBindings.get(form) || [];
+                bindings.push({ eligible: function () { return !fired && wfMatchGroup(rule.when, ctx); }, fire: fire });
+                wfSubmitBindings.set(form, bindings);
+            }
             form.addEventListener('submit', function (ev: Event) {
-                if (fired) return;
-                if (!wfMatchGroup(rule.when, ctx)) return;
+                if (fired || !wfMatchGroup(rule.when, ctx)) return;
                 if (rule.trigger.block) ev.preventDefault();
-                if (!htmx) {
-                    // 原生表单：提交成功即认为触发（浏览器随后整页导航）。
-                    if (rule.once) fired = true;
-                    wfRunActions(rule);
-                    return;
-                }
-                wfPendingSubmit = { form: form, rule: rule, ctx: ctx };
+                // HTMX 规则只在共享写基座确认成功后兑现，原生表单保持提交时执行。
+                if (!htmx) fire();
             });
             break;
         }
@@ -206,19 +214,29 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
     }
 }
 
-// wfOnHtmxAfterRequest 只在 2xx 成功时兑现 submit 规则。
-// HTMX 没有原生「提交成功」事件，detail.successful 就是它的成功判据。
-function wfOnHtmxAfterRequest(ev: Event): void {
-    var pending = wfPendingSubmit;
-    if (!pending) return;
-    var detail = (ev as any).detail || {};
-    var elt = detail.elt as HTMLElement | null;
-    if (elt && elt.closest && elt.closest('form') !== pending.form) return;
-    // 同一次提交的成败都要结清：失败时留着会给后面别处的成功请求一个陈旧的规则。
-    wfPendingSubmit = null;
-    if (detail.successful !== true) return;
-    if (!wfMatchGroup(pending.rule.when, pending.ctx)) return;
-    wfRunActions(pending.rule);
+function wfOnHtmxBeforeRequest(ev: Event): void {
+    var requestCtx = (ev as CustomEvent).detail?.ctx;
+    var owner = requestCtx?.request?.form as HTMLFormElement | undefined;
+    if (!owner || requestCtx.sourceEvent?.type !== 'submit') return;
+    var bindings = wfSubmitBindings.get(owner);
+    if (!bindings) return;
+    var eligible = bindings.filter(function (binding) { return binding.eligible(); });
+    if (eligible.length) wfPendingSubmits.set(requestCtx, { owner: owner, bindings: eligible });
+}
+
+// 状态码、HTML、导航与迟到响应的成功判据只归 write-base；交换后仍用原 owner。
+function wfOnWriteSuccess(ev: Event): void {
+    var detail = (ev as CustomEvent).detail;
+    if (!detail?.ctx) return;
+    var pending = wfPendingSubmits.get(detail.ctx);
+    if (!pending || pending.owner !== detail.owner) return;
+    wfPendingSubmits.delete(detail.ctx);
+    for (var i = 0; i < pending.bindings.length; i++) pending.bindings[i].fire();
+}
+
+function wfOnHtmxFinallyRequest(ev: Event): void {
+    var requestCtx = (ev as CustomEvent).detail?.ctx;
+    if (requestCtx) wfPendingSubmits.delete(requestCtx);
 }
 
 function wfTriggerElement(trigger: WfTrigger, script: HTMLElement): HTMLElement | null {
@@ -226,10 +244,9 @@ function wfTriggerElement(trigger: WfTrigger, script: HTMLElement): HTMLElement 
         var found = wfFindNodes(trigger.target);
         return found.length ? found[0] : null;
     }
-    // 没有显式目标就用规则所属节点本身：脚本紧跟在该节点的 HTML 之后，
-    // 前一个元素兄弟就是节点根元素。
-    var prev = script.previousElementSibling as HTMLElement | null;
-    return prev || script.parentElement;
+    // 编译器可把规则脚本补在文末，所属节点按声明的 ID 定位。
+    var owner = wfFindNodes(script.getAttribute('data-wb-wf') || '');
+    return owner.length ? owner[0] : null;
 }
 
 function wfFindNodes(id: string): HTMLElement[] {

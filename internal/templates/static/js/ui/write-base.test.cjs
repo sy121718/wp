@@ -52,6 +52,23 @@ test('普通表单保留 HTMX 原生 body，不另设 Content-Type 或执行器'
     assert.equal(ctx.request.headers['Content-Type'], undefined);
 });
 
+test('成功事件保留正文快照并携带原 owner 与请求 ctx', () => {
+    const e = env(), ctx = e.start();
+    ctx.request.body.set('title', 'edited');
+    ctx.text = '<p>saved</p>';
+    ctx.response = { headers: new Headers({ 'Content-Type': 'text/html' }), raw: { ok: true, redirected: false } };
+    e.hooks.htmx_before_response(e.form, { ctx });
+    assert.notEqual(e.hooks.htmx_after_request(e.form, { ctx }), false);
+    e.hooks.htmx_after_swap(e.form, { ctx });
+    e.finish(ctx);
+    assert.equal(e.events.length, 1);
+    assert.equal(e.events[0].type, 'write:success');
+    assert.equal(e.events[0].bubbles, true);
+    assert.equal(e.events[0].detail.owner, e.form);
+    assert.equal(e.events[0].detail.ctx, ctx);
+    assert.equal(e.events[0].detail.requestBody, 'title=keep');
+});
+
 test('对象提供器拒绝空值、标量、数组和异步对象', () => {
     for (const expression of ['null', 'false', '1', '"text"', '[]', 'Promise.resolve({})']) {
         const e = env({ 'data-write-builder': 'bad' });

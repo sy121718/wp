@@ -447,7 +447,31 @@ function installGeometry(self, frame) {
       (el) => el.dataset.skyId === id
     ) || null;
   }
+  function toolbarViewport() {
+    const viewport = box(frame);
+    const inspector = outer.querySelector("#wb-inspector");
+    if (!inspector || !inspector.getClientRects().length) return viewport;
+    const style = window.getComputedStyle(inspector);
+    if (style.visibility !== "visible" || Number(style.opacity) === 0)
+      return viewport;
+    const f = frame.getBoundingClientRect(), p = inspector.getBoundingClientRect();
+    const left = Math.max(f.left, p.left), top = Math.max(f.top, p.top), right = Math.min(f.right, p.right), bottom = Math.min(f.bottom, p.bottom);
+    if (right <= left || bottom <= top) return viewport;
+    const previous = bar.style.display;
+    bar.style.display = "flex";
+    bar.style.maxWidth = Math.max(100, frame.clientWidth) + "px";
+    const width = bar.offsetWidth, height = bar.offsetHeight;
+    bar.style.display = previous;
+    return [
+      { x: f.left, y: f.top, width: left - f.left, height: f.height },
+      { x: right, y: f.top, width: f.right - right, height: f.height },
+      { x: f.left, y: f.top, width: f.width, height: top - f.top },
+      { x: f.left, y: bottom, width: f.width, height: f.bottom - bottom }
+    ].find((space) => space.width >= width && space.height >= height) || null;
+  }
   function refresh() {
+    const available = toolbarViewport(), occluded = !available;
+    if (occluded) cancel();
     renderRulers();
     if (active) {
       if (self.doc !== active.model || self.device !== active.device || !active.element.isConnected) {
@@ -456,8 +480,8 @@ function installGeometry(self, frame) {
     }
     const n = self.findNode(self.selectedId), el = n && findElement(n.id);
     const shown = !!n && !!el && !self.immersive && editable(self, n) && !el.closest("[data-sky-slot]");
-    overlay.style.display = shown ? "block" : "none";
-    bar.style.display = shown ? "flex" : "none";
+    overlay.style.display = shown && !occluded ? "block" : "none";
+    bar.style.display = shown && !occluded ? "flex" : "none";
     rulerX.hidden = rulerY.hidden = !!self.immersive;
     guideLayer.hidden = !!self.immersive;
     if (!shown) {
@@ -469,6 +493,13 @@ function installGeometry(self, frame) {
       return;
     }
     overlay.dataset.node = n.id;
+    if (occluded) {
+      safeKey = "";
+      safeLocked = false;
+      frame.parentElement.style.marginTop = "";
+      renderGuides();
+      return;
+    }
     const r = box(el);
     overlay.style.left = r.x + "px";
     overlay.style.top = r.y + "px";
@@ -497,26 +528,27 @@ function installGeometry(self, frame) {
       width: r.width * sx,
       height: r.height * sy
     };
-    const key = n.id + ":" + self.device + ":" + f.width + ":" + f.height + ":" + window.innerWidth + ":" + window.innerHeight;
+    const key = n.id + ":" + self.device + ":" + f.width + ":" + f.height + ":" + window.innerWidth + ":" + window.innerHeight + ":" + JSON.stringify([available.x - f.x, available.y - f.y, available.width, available.height]);
     if (safeKey !== key) {
       safeKey = key;
       safeLocked = false;
     }
+    const clipped = available.x !== f.x || available.y !== f.y || available.width !== f.width || available.height !== f.height;
     const placement = chromePlacement(
       target,
       { width: bar.offsetWidth, height: bar.offsetHeight },
-      f,
+      available,
       {
-        x: f.x,
-        y: f.y - 18 - bar.offsetHeight - 6,
-        width: f.width,
+        x: available.x,
+        y: clipped ? available.y : f.y - 18 - bar.offsetHeight - 6,
+        width: available.width,
         height: bar.offsetHeight
       },
       safeLocked
     );
     if (placement.placement === "safe") safeLocked = true;
     const shell = frame.parentElement;
-    const reserve = placement.placement === "safe" ? Math.max(0, bar.offsetHeight + 24) : 0;
+    const reserve = placement.placement === "safe" && !clipped ? Math.max(0, bar.offsetHeight + 24) : 0;
     if (shell.style.marginTop !== (reserve ? reserve + "px" : "")) {
       shell.style.marginTop = reserve ? reserve + "px" : "";
       refresh();
@@ -557,7 +589,7 @@ function installGeometry(self, frame) {
     renderGuides();
   }
   function begin(e, handle) {
-    if (e.button !== 0 || !mode || self.immersive || self.busy || frame.dataset.canvasLoading)
+    if (e.button !== 0 || !mode || self.immersive || self.busy || frame.dataset.canvasLoading || !toolbarViewport())
       return;
     const node = self.findNode(self.selectedId), el = node && findElement(node.id);
     if (!node || !el || !editable(self, node) || el.closest("[data-sky-slot]"))
@@ -1039,6 +1071,17 @@ function installGeometry(self, frame) {
     attributes: true,
     attributeFilter: ["data-wb-selected", "data-sky-id"]
   });
+  const shellObserver = new MutationObserver(() => refresh());
+  for (const element of [
+    outer.querySelector(".wb-main"),
+    outer.querySelector("#wb-inspector")
+  ]) {
+    if (element)
+      shellObserver.observe(element, {
+        attributes: true,
+        attributeFilter: ["class", "hidden", "style"]
+      });
+  }
   const controller = {
     cancel,
     refresh,
@@ -1046,6 +1089,7 @@ function installGeometry(self, frame) {
       cancel();
       abort.abort();
       observer.disconnect();
+      shellObserver.disconnect();
       if (raf) cancelAnimationFrame(raf);
       overlay.remove();
       helperHost.remove();

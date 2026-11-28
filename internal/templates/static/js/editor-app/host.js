@@ -103,12 +103,13 @@ function createEditorHost(deps) {
         if (b.id === slot.ref) refName = b.name;
       });
       var isTemplate = slot.refKind === "template";
+      var refID = isTemplate ? slot.ref.replace(/^__structure_template__/, "") : slot.ref;
       return {
         label,
         ref: slot.ref,
         refName,
         degradable: !!slot.degradable,
-        editURL: (isTemplate ? "/workbench?template=" : "/workbench?block=") + encodeURIComponent(slot.ref) + "&returnUrl=" + encodeURIComponent(location.pathname + location.search),
+        editURL: (isTemplate ? "/workbench?template=" : "/workbench?block=") + encodeURIComponent(refID) + "&returnUrl=" + encodeURIComponent(location.pathname + location.search),
         editLabel: isTemplate ? "结构模板" : "全局块"
       };
     },

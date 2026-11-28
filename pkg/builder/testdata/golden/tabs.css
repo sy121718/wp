@@ -52,7 +52,7 @@ body {
   flex-direction: column;
 }
 
-.sky-c-tb1 .sky-tabs-radio:focus-visible + .sky-tabs-tab {
+.sky-c-tb1 > .sky-tabs-nav > .sky-tabs-radio:focus-visible + .sky-tabs-tab {
   outline: 2px solid var(--sky-c-primary, #2563eb);
   outline-offset: 2px;
 }
@@ -74,7 +74,7 @@ body {
   background: var(--sky-c-primary, #2563eb);
 }
 
-.sky-c-tb1 .sky-tabs-nav {
+.sky-c-tb1 > .sky-tabs-nav {
   display: flex;
   gap: var(--sky-space-2, 4px);
   flex-wrap: wrap;
@@ -87,7 +87,7 @@ body {
   background: #2563eb;
 }
 
-.sky-c-tb1 .sky-tabs-nav label {
+.sky-c-tb1 > .sky-tabs-nav > label {
   padding: 9px 18px;
   cursor: pointer;
   font-size: var(--sky-fs-md, 14px);
@@ -97,7 +97,7 @@ body {
   user-select: none;
 }
 
-.sky-c-tb1 .sky-tab-panel {
+.sky-c-tb1 > .sky-tab-panel {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
   animation: sky-tabs-fade .25s ease;
@@ -108,7 +108,7 @@ body {
   flex-direction: column;
 }
 
-.sky-c-tb2 .sky-tabs-radio:focus-visible + .sky-tabs-tab {
+.sky-c-tb2 > .sky-tabs-nav > .sky-tabs-radio:focus-visible + .sky-tabs-tab {
   outline: 2px solid var(--sky-c-primary, #2563eb);
   outline-offset: 2px;
 }
@@ -126,7 +126,7 @@ body {
   background: var(--sky-c-primary, #2563eb);
 }
 
-.sky-c-tb2 .sky-tabs-nav {
+.sky-c-tb2 > .sky-tabs-nav {
   display: flex;
   gap: var(--sky-space-2, 4px);
   flex-wrap: wrap;
@@ -135,7 +135,7 @@ body {
   padding: 0 var(--sky-space-2, 4px);
 }
 
-.sky-c-tb2 .sky-tabs-nav label {
+.sky-c-tb2 > .sky-tabs-nav > label {
   padding: 9px 18px;
   cursor: pointer;
   font-size: var(--sky-fs-md, 14px);
@@ -145,18 +145,20 @@ body {
   user-select: none;
 }
 
-.sky-c-tb2 .sky-tab-panel {
+.sky-c-tb2 > .sky-tab-panel {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
   animation: sky-tabs-fade .25s ease;
 }
 
 .sky-c-tb2.sky-tabs-vertical {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  container-type: inline-size;
   align-items: stretch;
 }
 
-.sky-c-tb2.sky-tabs-vertical .sky-tabs-nav {
+.sky-c-tb2.sky-tabs-vertical > .sky-tabs-nav {
   flex-direction: column;
   border-bottom: 0;
   border-right: 1px solid var(--sky-c-border, #e5e7eb);
@@ -164,26 +166,57 @@ body {
   padding: var(--sky-space-2, 4px) 0;
 }
 
-.sky-c-tb2.sky-tabs-vertical .sky-tabs-nav label {
+.sky-c-tb2.sky-tabs-vertical > .sky-tabs-nav > label {
   border-radius: var(--sky-radius-lg, 8px);
   margin: var(--sky-space-1, 2px) var(--sky-space-2, 4px);
 }
 
-.sky-c-tb2.sky-tabs-vertical .sky-tab-panel {
+.sky-c-tb2.sky-tabs-vertical > .sky-tab-panel {
+  min-width: 0;
   flex: 1;
   padding: 0 18px;
 }
 
 @media (hover: hover) {
-  .sky-c-tb1 .sky-tabs-nav label:hover, .sky-c-tb2 .sky-tabs-nav label:hover {
+  .sky-c-tb1 > .sky-tabs-nav > label:hover, .sky-c-tb2 > .sky-tabs-nav > label:hover {
   background: rgba(0,0,0,.05);
 
 }
 }
 
-.sky-c-tb1 .sky-tabs-nav label:active, .sky-c-tb2 .sky-tabs-nav label:active {
+.sky-c-tb1 > .sky-tabs-nav > label:active, .sky-c-tb2 > .sky-tabs-nav > label:active {
   background: rgba(0,0,0,.05);
 
+}
+}
+
+@supports (container-type: inline-size) {
+@layer sky-auto {
+@container (width < 336px) {
+  .sky-c-tb2.sky-tabs-vertical > .sky-tabs-nav {
+  grid-column: 1 / -1;
+  min-width: 0;
+  flex-direction: row;
+  border-right: 0;
+  border-bottom: 1px solid var(--sky-c-border, rgba(0,0,0,.1));
+  padding: 0 var(--sky-space-2, 4px);
+
+}
+}
+@container (width < 336px) {
+  .sky-c-tb2.sky-tabs-vertical > .sky-tabs-nav > label {
+  border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
+  margin: 0;
+
+}
+}
+@container (width < 336px) {
+  .sky-c-tb2.sky-tabs-vertical > .sky-tab-panel {
+  grid-column: 1 / -1;
+  padding: 18px var(--sky-space-2, 4px);
+
+}
+}
 }
 }
 

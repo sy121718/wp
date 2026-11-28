@@ -103,7 +103,7 @@
     var eventTarget = state.owner.isConnected ? state.owner : document;
     eventTarget.dispatchEvent(new CustomEvent("write:success", {
       bubbles: true,
-      detail: state.successDetail || {}
+      detail: { ...state.successDetail, owner: state.owner, ctx }
     }));
     var close = attr(state, "data-write-close");
     if (close) {

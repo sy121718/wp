@@ -1,6 +1,7 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 var wfScriptsBound = false;
-var wfPendingSubmit = null;
+var wfSubmitBindings = /* @__PURE__ */ new WeakMap();
+var wfPendingSubmits = /* @__PURE__ */ new WeakMap();
 function initWorkflows() {
   var scripts = wfToArray(document.querySelectorAll("script[data-wb-wf]"));
   if (!scripts.length) return;
@@ -9,7 +10,9 @@ function initWorkflows() {
   }
   if (!wfScriptsBound) {
     wfScriptsBound = true;
-    document.addEventListener("htmx:afterRequest", wfOnHtmxAfterRequest);
+    document.addEventListener("htmx:before:request", wfOnHtmxBeforeRequest);
+    document.addEventListener("write:success", wfOnWriteSuccess);
+    document.addEventListener("htmx:finally:request", wfOnHtmxFinallyRequest);
   }
   for (var s = 0; s < scripts.length; s++) {
     var script = scripts[s];
@@ -102,16 +105,17 @@ function wfBindRule(rule, script) {
       if (!form) return;
       ctx.form = form;
       var htmx = form.hasAttribute("hx-post") || form.hasAttribute("hx-get") || form.hasAttribute("data-write");
+      if (htmx) {
+        var bindings = wfSubmitBindings.get(form) || [];
+        bindings.push({ eligible: function() {
+          return !fired && wfMatchGroup(rule.when, ctx);
+        }, fire });
+        wfSubmitBindings.set(form, bindings);
+      }
       form.addEventListener("submit", function(ev) {
-        if (fired) return;
-        if (!wfMatchGroup(rule.when, ctx)) return;
+        if (fired || !wfMatchGroup(rule.when, ctx)) return;
         if (rule.trigger.block) ev.preventDefault();
-        if (!htmx) {
-          if (rule.once) fired = true;
-          wfRunActions(rule);
-          return;
-        }
-        wfPendingSubmit = { form, rule, ctx };
+        if (!htmx) fire();
       });
       break;
     }
@@ -137,24 +141,36 @@ function wfBindRule(rule, script) {
     }
   }
 }
-function wfOnHtmxAfterRequest(ev) {
-  var pending = wfPendingSubmit;
-  if (!pending) return;
-  var detail = ev.detail || {};
-  var elt = detail.elt;
-  if (elt && elt.closest && elt.closest("form") !== pending.form) return;
-  wfPendingSubmit = null;
-  if (detail.successful !== true) return;
-  if (!wfMatchGroup(pending.rule.when, pending.ctx)) return;
-  wfRunActions(pending.rule);
+function wfOnHtmxBeforeRequest(ev) {
+  var requestCtx = ev.detail?.ctx;
+  var owner = requestCtx?.request?.form;
+  if (!owner || requestCtx.sourceEvent?.type !== "submit") return;
+  var bindings = wfSubmitBindings.get(owner);
+  if (!bindings) return;
+  var eligible = bindings.filter(function(binding) {
+    return binding.eligible();
+  });
+  if (eligible.length) wfPendingSubmits.set(requestCtx, { owner, bindings: eligible });
+}
+function wfOnWriteSuccess(ev) {
+  var detail = ev.detail;
+  if (!detail?.ctx) return;
+  var pending = wfPendingSubmits.get(detail.ctx);
+  if (!pending || pending.owner !== detail.owner) return;
+  wfPendingSubmits.delete(detail.ctx);
+  for (var i = 0; i < pending.bindings.length; i++) pending.bindings[i].fire();
+}
+function wfOnHtmxFinallyRequest(ev) {
+  var requestCtx = ev.detail?.ctx;
+  if (requestCtx) wfPendingSubmits.delete(requestCtx);
 }
 function wfTriggerElement(trigger, script) {
   if (trigger.target) {
     var found = wfFindNodes(trigger.target);
     return found.length ? found[0] : null;
   }
-  var prev = script.previousElementSibling;
-  return prev || script.parentElement;
+  var owner = wfFindNodes(script.getAttribute("data-wb-wf") || "");
+  return owner.length ? owner[0] : null;
 }
 function wfFindNodes(id) {
   if (!id) return [];

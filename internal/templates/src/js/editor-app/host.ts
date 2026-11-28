@@ -123,9 +123,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             var refName = '';
             (meta.blocks || []).forEach(function (b: BlockSummary) { if (b.id === slot.ref) refName = b.name; });
             var isTemplate = slot.refKind === 'template';
+            var refID = isTemplate ? slot.ref.replace(/^__structure_template__/, '') : slot.ref;
             return {
                 label: label, ref: slot.ref, refName: refName, degradable: !!slot.degradable,
-                editURL: (isTemplate ? '/workbench?template=' : '/workbench?block=') + encodeURIComponent(slot.ref) +
+                editURL: (isTemplate ? '/workbench?template=' : '/workbench?block=') + encodeURIComponent(refID) +
                     '&returnUrl=' + encodeURIComponent(location.pathname + location.search),
                 editLabel: isTemplate ? '结构模板' : '全局块'
             };

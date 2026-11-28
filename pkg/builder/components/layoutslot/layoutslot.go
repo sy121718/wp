@@ -44,9 +44,15 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if IsStructureTemplateRef(p.BlockID) {
 		kind = "template"
 	}
-	return globalref.BuildReferenceView(node, topLevel, ctx, "layoutslot", p.BlockID, &core.SlotFrame{
-		Slot: p.Slot, Ref: p.BlockID, RefKind: kind, NodeID: node.ID,
-	})
+	slot := &core.SlotFrame{Slot: p.Slot, Ref: p.BlockID, RefKind: kind, NodeID: node.ID}
+	frame, err := globalref.BuildReferenceView(node, topLevel, ctx, "layoutslot", p.BlockID, slot)
+	if err != nil {
+		return nil, err
+	}
+	if ctx.CanvasSlotFrames && frame.SlotFrame == nil {
+		frame.SlotFrame = slot
+	}
+	return frame, nil
 }
 
 type Component struct{}

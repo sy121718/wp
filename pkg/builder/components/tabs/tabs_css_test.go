@@ -45,7 +45,7 @@ func TestTabsCSSVerticalAndAlign(t *testing.T) {
 	if !strings.Contains(right, "justify-content: flex-end;") {
 		t.Errorf("右对齐应翻成 flex-end:\n%s", right)
 	}
-	for _, want := range []string{".sky-c-t.sky-tabs-vertical {", ".sky-c-t.sky-tabs-vertical .sky-tabs-nav {", ".sky-c-t.sky-tabs-vertical .sky-tab-panel {"} {
+	for _, want := range []string{".sky-c-t.sky-tabs-vertical {", ".sky-c-t.sky-tabs-vertical > .sky-tabs-nav {", ".sky-c-t.sky-tabs-vertical > .sky-tab-panel {"} {
 		if !strings.Contains(right, want) {
 			t.Errorf("竖向规则缺少 %q\n%s", want, right)
 		}
@@ -59,5 +59,51 @@ func TestTabsCSSKeyframes(t *testing.T) {
 	}
 	if strings.Contains(out, "{{") || strings.Contains(out, "&") {
 		t.Errorf("产物里残留占位或未替换的作用域前缀:\n%s", out)
+	}
+}
+
+func TestTabsCSSOwnsOnlyDirectControls(t *testing.T) {
+	out := tabsCSSFor(&Props{Tabs: []Tab{{Label: "甲"}, {Label: "乙"}}, Vertical: true})
+	for _, selector := range []string{
+		".sky-c-t > .sky-tabs-nav > .sky-tabs-radio:focus-visible + .sky-tabs-tab {",
+		".sky-c-t > .sky-tabs-nav {",
+		".sky-c-t > .sky-tabs-nav > label {",
+		".sky-c-t > .sky-tabs-nav > label:hover",
+		".sky-c-t > .sky-tabs-nav > label:active",
+		".sky-c-t > .sky-tab-panel {",
+		".sky-c-t.sky-tabs-vertical > .sky-tabs-nav > label {",
+	} {
+		if !strings.Contains(out, selector) {
+			t.Errorf("缺少当前实例直系规则 %q", selector)
+		}
+	}
+	for _, selector := range []string{".sky-c-t .sky-tabs-", ".sky-c-t .sky-tab-panel", ".sky-c-t.sky-tabs-vertical .sky-"} {
+		if strings.Contains(out, selector) {
+			t.Errorf("规则会污染嵌套实例 %q", selector)
+		}
+	}
+}
+
+func TestTabsCSSUsesOwnWidthForNarrowVertical(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("t", &Props{Tabs: []Tab{{Label: "甲"}}, Vertical: true}, &b)
+	for _, rule := range []string{"container-type: inline-size;", "grid-template-columns: 140px minmax(0, 1fr);"} {
+		if !strings.Contains(b.String(), rule) {
+			t.Errorf("缺少自身容器布局 %q", rule)
+		}
+	}
+	query := b.ContainerQueryCSS()
+	for _, rule := range []string{"@container (width < 336px)", ".sky-c-t.sky-tabs-vertical > .sky-tabs-nav {", ".sky-c-t.sky-tabs-vertical > .sky-tab-panel {", "grid-column: 1 / -1;", "flex-direction: row;"} {
+		if !strings.Contains(query, rule) {
+			t.Errorf("缺少窄容器直系布局 %q", rule)
+		}
+	}
+	if strings.Contains(query, ".sky-c-t.sky-tabs-vertical {") {
+		t.Error("容器查询不得选择容器自身")
+	}
+	var horizontal core.CSSBuckets
+	compileCSS("t", &Props{Tabs: []Tab{{Label: "甲"}}}, &horizontal)
+	if horizontal.ContainerQueryCSS() != "" {
+		t.Error("横排实例不产出竖排回退规则")
 	}
 }

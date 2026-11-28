@@ -22,7 +22,7 @@ func TestAccordionCSSOptionalHeadRules(t *testing.T) {
 	}
 
 	styled := accordionCSSFor(&Props{BgColor: "#fafafa", TitleAlign: "right", TitleSize: "18px"})
-	head := ".sky-c-t .sky-accordion-head {"
+	head := ".sky-c-t > .sky-accordion-item > .sky-accordion-head {"
 	idx := strings.Index(styled, head)
 	if idx < 0 {
 		t.Fatalf("标题规则缺失:\n%s", styled)
@@ -47,8 +47,8 @@ func TestAccordionCSSBorderless(t *testing.T) {
 	full := accordionCSSFor(&Props{Borderless: true})
 	for _, want := range []string{
 		".sky-c-t.sky-accordion-borderless {\n  gap: 0;",
-		".sky-c-t.sky-accordion-borderless .sky-accordion-head {",
-		".sky-c-t.sky-accordion-borderless .sky-accordion-body {",
+		".sky-c-t.sky-accordion-borderless > .sky-accordion-item > .sky-accordion-head {",
+		".sky-c-t.sky-accordion-borderless > .sky-accordion-item > .sky-accordion-body {",
 	} {
 		if !strings.Contains(full, want) {
 			t.Errorf("产物缺少 %q\n%s", want, full)
@@ -59,9 +59,9 @@ func TestAccordionCSSBorderless(t *testing.T) {
 func TestAccordionCSSZeroJS(t *testing.T) {
 	out := accordionCSSFor(&Props{})
 	for _, want := range []string{
-		".sky-c-t .sky-accordion-chevron {",
-		".sky-c-t .sky-accordion-head::-webkit-details-marker {",
-		".sky-c-t details[open] .sky-accordion-chevron {\n  transform: rotate(180deg);",
+		".sky-c-t > .sky-accordion-item > .sky-accordion-head > .sky-accordion-chevron {",
+		".sky-c-t > .sky-accordion-item > .sky-accordion-head::-webkit-details-marker {",
+		".sky-c-t > .sky-accordion-item[open] > .sky-accordion-head > .sky-accordion-chevron {\n  transform: rotate(180deg);",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
@@ -70,5 +70,27 @@ func TestAccordionCSSZeroJS(t *testing.T) {
 
 	if !strings.Contains(out, "@media (hover: hover) {") {
 		t.Errorf("标题悬停未进 (hover: hover) 桶:\n%s", out)
+	}
+}
+
+func TestAccordionCSSInstanceBoundary(t *testing.T) {
+	out := accordionCSSFor(&Props{Borderless: true})
+	for _, line := range strings.Split(out, "\n") {
+		selector := strings.TrimSpace(line)
+		if !strings.HasPrefix(selector, ".sky-c-t") {
+			continue
+		}
+		if selector == ".sky-c-t {" || selector == ".sky-c-t.sky-accordion-borderless {" {
+			continue
+		}
+		if !strings.HasPrefix(selector, ".sky-c-t > .sky-accordion-item") && !strings.HasPrefix(selector, ".sky-c-t.sky-accordion-borderless > .sky-accordion-item") {
+			t.Errorf("规则越过实例边界: %s", selector)
+		}
+		if strings.Contains(selector, " .sky-accordion-head") && !strings.Contains(selector, "> .sky-accordion-head") {
+			t.Errorf("标题必须直接归属当前项: %s", selector)
+		}
+		if strings.Contains(selector, " .sky-accordion-chevron") && !strings.Contains(selector, "> .sky-accordion-head > .sky-accordion-chevron") {
+			t.Errorf("箭头必须直接归属当前标题: %s", selector)
+		}
 	}
 }
