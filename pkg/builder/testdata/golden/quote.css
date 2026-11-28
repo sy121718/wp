@@ -43,11 +43,20 @@ body {
 }
 
 .sky-c-q1 {
+  min-width: 0;
   margin: 0;
   padding: var(--sky-space-7, 16px) 20px;
   border-left: 4px solid var(--sky-c-primary, #2563eb);
   font-style: italic;
   text-align: center;
+}
+
+.sky-c-q1 .sky-quote-text, .sky-c-q1 cite {
+  overflow-wrap: anywhere;
+}
+
+.sky-c-q1 pre, .sky-c-q1 table {
+  overflow-wrap: normal;
 }
 
 .sky-c-q1 p {
@@ -69,10 +78,19 @@ body {
 }
 
 .sky-c-q2 {
+  min-width: 0;
   margin: 0;
   padding: var(--sky-space-7, 16px) 20px;
   border-left: 4px solid var(--sky-c-primary, #2563eb);
   font-style: italic;
+}
+
+.sky-c-q2 .sky-quote-text, .sky-c-q2 cite {
+  overflow-wrap: anywhere;
+}
+
+.sky-c-q2 pre, .sky-c-q2 table {
+  overflow-wrap: normal;
 }
 
 .sky-c-q2 p {

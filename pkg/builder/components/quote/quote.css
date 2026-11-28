@@ -5,6 +5,7 @@
 
 /* 引用块：左侧主色竖线 + 斜体；居中为可选项。 */
 & {
+  min-width: 0;
   margin: 0;
   padding: var(--sky-space-7, 16px) 20px;
   border-left: 4px solid var(--sky-c-primary, #2563eb);
@@ -12,6 +13,16 @@
   @if center
   text-align: center;
   @endif
+}
+
+/* 普通引用和作者完整断行，不通过裁切隐藏合法内容。 */
+& .sky-quote-text, & cite {
+  overflow-wrap: anywhere;
+}
+
+/* 代码和表格保留独立排版语义，不继承普通文本的任意断点。 */
+& pre, & table {
+  overflow-wrap: normal;
 }
 
 /* 引用正文。 */

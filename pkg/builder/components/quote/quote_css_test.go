@@ -13,6 +13,11 @@ func TestQuoteCSSRules(t *testing.T) {
 	out := b.String()
 	for _, want := range []string{
 		".sky-c-t {",
+		"min-width: 0",
+		".sky-c-t .sky-quote-text, .sky-c-t cite {",
+		"overflow-wrap: anywhere",
+		".sky-c-t pre, .sky-c-t table {",
+		"overflow-wrap: normal",
 		"padding: var(--sky-space-7, 16px) 20px",
 		"border-left: 4px solid var(--sky-c-primary, #2563eb)",
 		"font-style: italic",
@@ -25,6 +30,12 @@ func TestQuoteCSSRules(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
+		}
+	}
+
+	for _, forbidden := range []string{"overflow: hidden", "overflow-x: hidden", "word-break: break-all", "font-size:"} {
+		if strings.Contains(out, forbidden) {
+			t.Errorf("合法内容不得靠裁切或缩字容纳: %q", forbidden)
 		}
 	}
 
