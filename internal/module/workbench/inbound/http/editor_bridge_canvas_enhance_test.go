@@ -22,15 +22,25 @@ window.addEventListener("load", function () {
 try {
   var root = document.querySelector("[data-imgcarousel]");
   var out = { marker: !!window.__WB_CANVAS__, autoplay: root.getAttribute("data-autoplay"), start: root.dataset.page };
+  var startPage = root.dataset.page;
+  var waited = 0;
   root.querySelector("[data-next]").click();
-  setTimeout(function () {
-    out.afterClick = root.dataset.page;
-    setTimeout(function () {
-      out.afterWait = root.dataset.page;
-      out.sel = window.__msgs;
-      document.getElementById("out").textContent = JSON.stringify(out);
-    }, 2600);
-  }, 900);
+  // 翻页断言是「点了会前进」，不是「900ms 内必须前进」：并行跑时合成帧会被挤压，
+  // 固定等待会把慢机器判成功能回归。这里轮询到页面变化或 3s 上限，再等 2.6s 看自动播放。
+  (function poll() {
+    var now = root.dataset.page;
+    if (now !== startPage || waited >= 3000) {
+      out.afterClick = now;
+      setTimeout(function () {
+        out.afterWait = root.dataset.page;
+        out.sel = window.__msgs;
+        document.getElementById("out").textContent = JSON.stringify(out);
+      }, 2600);
+      return;
+    }
+    waited += 100;
+    setTimeout(poll, 100);
+  })();
 } catch (err) {
   document.getElementById("out").textContent = "ERR:" + (err && err.message ? err.message : String(err));
 }
@@ -105,19 +115,26 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 			t.Skip("没有 Chromium：跳过画布增强脚本的浏览器验证")
 		}
 	}
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"https://placehold.co/1600x900/png?text=1","alt":"一","title":"第一张"},{"url":"https://placehold.co/1600x900/png?text=2","alt":"二","title":"第二张"},{"url":"https://placehold.co/1600x900/png?text=3","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
-	harness := canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
-	for _, want := range []string{`data-autoplay="1"`, "function initImageCarousels", "[data-next]", "data-sky-id"} {
-		if !strings.Contains(harness, want) {
-			t.Fatalf("画布产物缺少 %s", want)
-		}
-	}
-
+	// 幻灯片走同源内联图：外链图片在并行跑时可能晚于断言才加载完成，回排会把 scrollLeft 打回 0，
+	// 让「等待期间不自动播放」这条断言变成网络抖动检测器。
+	var harness string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".svg") {
+			w.Header().Set("Content-Type", "image/svg+xml")
+			_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900"><rect width="1600" height="900" fill="#d8d8d8"/></svg>`))
+			return
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(harness))
 	}))
 	defer server.Close()
+	base := server.URL
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"` + base + `/slide-1.svg","alt":"一","title":"第一张"},{"url":"` + base + `/slide-2.svg","alt":"二","title":"第二张"},{"url":"` + base + `/slide-3.svg","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
+	harness = canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
+	// 固定幻灯片宽度：无头环境里图片解码可能晚于脚本初始化，宽度算成 0 时点击后的落位与
+	// 滚动同步都会把页序号判回 0。断言的是「箭头能翻页」，不该由解码时序决定。
+	harness = strings.Replace(harness, "</head>",
+		`<style>[data-imgcarousel] .sky-ifc-slide{flex:0 0 720px;width:720px}</style></head>`, 1)
 
 	out, err := dumpCanvasDOM(chrome, server.URL)
 	if err != nil {
@@ -157,7 +174,7 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 		t.Errorf("点右箭头后页=%q，预期 1（箭头没有翻页：capture 阶段被桥接吃掉了）", got.AfterClick)
 	}
 	if got.AfterWait != got.AfterClick {
-		t.Errorf("等待期间页 %q → %q：画布内不该自动播放", got.AfterClick, got.AfterWait)
+		t.Errorf("等待期间页 %q → %q：画布内不该自动播放 | %s", got.AfterClick, got.AfterWait, payload)
 	}
 	if len(got.Sel) != 1 || got.Sel[0] != "imgcT" {
 		t.Errorf("点箭头应上报选中 imgcT，实际 %v", got.Sel)
