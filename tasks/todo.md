@@ -8,6 +8,7 @@
 - [x] 阶段 3 第三批：workflow 请求关联 / tabs 与 accordion 嵌套样式 / globalref 与 layoutSlot 导航降级 / 窄容器与遮挡工具条；提交 4cb3b7a17
 - [x] 第四批只读盘点交接：card/form/faq 有确证问题；container 仅源码候选、浏览器未覆盖
 - [ ] 第四批已批准实施：form 对象选项与输入外观 / card 内容分组可读性 / faq 换行与空白问题 / container 先真实验证
+- [ ] 第四批追加已批准：共享保存校验恢复，保逐笔历史、三端边界、并发及网络重试；FAQ 新增完整保存发布闭环
 - [ ] 第四批检查点：各域冻结、三端编辑保存发布、统一资产、独审和精确提交
 - [ ] workflow 后续：正式 afterSwap 新规则重挂载专项
 - [ ] 阶段 3 后续：container / card / form / faq / languages 等基础结构组件
