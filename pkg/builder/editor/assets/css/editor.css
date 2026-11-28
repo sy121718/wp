@@ -280,7 +280,6 @@
 
 /* ===== gallery repeater ===== */
 .wb-repeater-row { display: flex; gap: 6px; align-items: center; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; padding: 6px; margin-bottom: 6px; }
-.wb-repeater-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; background: #f3f4f6; flex: none; }
 .wb-repeater-mid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .wb-repeater-mid input:not([type="checkbox"]):not([type="radio"]) { width: 100%; box-sizing: border-box; padding: 4px 6px; font-size: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px; }
 .wb-repeater-add { width: 100%; }
@@ -1035,12 +1034,6 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
 }
 .wb-group-count { font-size: 11px; font-weight: 400; color: var(--sky-c-text-faint, #9ca3af); }
-/* 组内小标题（如布局里的「尺寸」）：比分组标题轻一档，只起分隔作用。 */
-.wb-inspector-caption {
-    margin: 14px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .3px;
-    color: var(--sky-c-text-faint, #9ca3af);
-}
-.wb-inspector-caption:first-child { margin-top: 0; }
 /* 锁定节点的只读面板：字段禁用后仍要能读值，弱化但保持可读的字色。 */
 .wb-inspector-body input:disabled, .wb-inspector-body select:disabled, .wb-inspector-body textarea:disabled {
     opacity: .7; cursor: not-allowed;
@@ -1089,7 +1082,6 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 
 /* ---- 8. 复用资产（repeater / 媒体行 / 卡片）间距与圆角对齐 ---- */
 .wb-repeater-row { gap: 8px; padding: 8px; margin-bottom: 8px; border-radius: 8px; }
-.wb-repeater-thumb { border-radius: 6px; background: var(--sky-c-bg-soft, #f3f4f6); }
 .wb-repeater-mid { gap: 4px; }
 .wb-repeater-mid input:not([type="checkbox"]):not([type="radio"]) { padding: 4px 8px; font-size: 13px; border-radius: 6px; }
 .wb-media-field { background-color: var(--sky-c-bg, #f9fafb); }

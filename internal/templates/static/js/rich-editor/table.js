@@ -157,7 +157,7 @@
     var content = contentFor(table);
     figure.dataset.trixAttachment = JSON.stringify({ contentType: SRE.MIME.TABLE, content, filename: "表格" });
     figure.dataset.trixContentType = SRE.MIME.TABLE;
-    figure.className = "attachment attachment--content sre-attachment";
+    figure.className = "attachment sre-attachment";
     figure.innerHTML = content;
     return figure;
   }

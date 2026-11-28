@@ -70,12 +70,10 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     wrap.appendChild(box);
 
     // ---- 搜索框 + 候选区 ----
-    var searchRow = document.createElement('div'); searchRow.className = 'wb-ap-search';
     var input = document.createElement('input');
     input.type = 'search'; input.className = 'wb-ap-q'; input.placeholder = '搜索文章标题…';
     input.disabled = readonly;
-    searchRow.appendChild(input);
-    box.appendChild(searchRow);
+    box.appendChild(input);
 
     var hint = document.createElement('p'); hint.className = 'wb-ap-status';
     box.appendChild(hint);

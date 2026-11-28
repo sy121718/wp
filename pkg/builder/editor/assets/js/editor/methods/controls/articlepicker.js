@@ -48,15 +48,12 @@ function articlePickerControl(ctx, label, path) {
   var box = document.createElement("div");
   box.className = "wb-ap";
   wrap.appendChild(box);
-  var searchRow = document.createElement("div");
-  searchRow.className = "wb-ap-search";
   var input = document.createElement("input");
   input.type = "search";
   input.className = "wb-ap-q";
   input.placeholder = "搜索文章标题…";
   input.disabled = readonly;
-  searchRow.appendChild(input);
-  box.appendChild(searchRow);
+  box.appendChild(input);
   var hint = document.createElement("p");
   hint.className = "wb-ap-status";
   box.appendChild(hint);

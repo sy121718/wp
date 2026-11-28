@@ -49,7 +49,8 @@ func TestWorkbenchSlotFrameSelectionFlow(t *testing.T) {
 		t.Fatalf("缺少 renderSlotPanel：点页眉打开的会是组件检查器")
 	}
 	host := readTemplateFile(t, "static/js/editor-app/host.js")
-	for _, want := range []string{"'/workbench?block='", "'/workbench?template='", "returnUrl="} {
+	// 断言的是「有没有这个入口」，不是引号风格：产物里的字面量可能被压缩成双引号。
+	for _, want := range []string{"/workbench?block=", "/workbench?template=", "returnUrl="} {
 		if !strings.Contains(host, want) {
 			t.Fatalf("宿主槽位适配应提供跳转入口 %s（块与结构模板的编辑入口不同）", want)
 		}

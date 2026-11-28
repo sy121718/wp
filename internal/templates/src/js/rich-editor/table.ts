@@ -57,7 +57,9 @@
         var caption = document.createElement('label');
         caption.className = 'sre-dialog-field';
         var label = document.createElement('span'); label.textContent = '表格标题';
-        var title = document.createElement('input'); title.className = 'sre-dialog-input';
+        // 表格标题输入属 .sre-dialog-field 族，外观真源是 rich-editor.css（同 dialog.ts）
+        var title = document.createElement('input'); // js-base-skip: .sre-dialog-field 族，不吃后台基座类
+        title.className = 'sre-dialog-input';
         title.value = table.caption?.textContent || ''; title.setAttribute('aria-label', '表格标题');
         caption.append(label, title); body.appendChild(caption);
         var scroll = document.createElement('div'); scroll.className = 'sre-table-scroll';
@@ -131,7 +133,7 @@
         var content = contentFor(table);
         figure.dataset.trixAttachment = JSON.stringify({contentType: SRE.MIME!.TABLE, content: content, filename: '表格'});
         figure.dataset.trixContentType = SRE.MIME!.TABLE;
-        figure.className = 'attachment attachment--content sre-attachment'; figure.innerHTML = content;
+        figure.className = 'attachment sre-attachment'; figure.innerHTML = content;
         return figure;
     }
     SRE.table = {mime: SRE.MIME!.TABLE, insert: insert, edit: edit, hydrate: hydrate,
