@@ -25,11 +25,11 @@ func TestSnapshotFreezesCache(t *testing.T) {
 
 func TestSnapshotFallbackChain(t *testing.T) {
 	withCache(t, map[string]map[string]string{
-		"site.component.video.title": {"zh-CN": "视频"},
+		"videoembed": {"zh-CN": "视频"},
 		"site.component.only.fr":     {"fr-FR": "Vidéo"},
 	})
 	en := Snapshot("en-US")
-	if got := en("site.component.video.title", "原中文"); got != "视频" {
+	if got := en("videoembed", "原中文"); got != "视频" {
 		t.Fatalf("应回退默认语言: %q", got)
 	}
 	if got := en("site.component.missing", "原中文"); got != "原中文" {
@@ -43,7 +43,7 @@ func TestSnapshotFallbackChain(t *testing.T) {
 		t.Fatalf("不应随机取其他语言: %q", got)
 	}
 
-	if got := Snapshot("")("site.component.video.title", "原中文"); got != "视频" {
+	if got := Snapshot("")("videoembed", "原中文"); got != "视频" {
 		t.Fatalf("空语言应取默认语言: %q", got)
 	}
 }

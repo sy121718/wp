@@ -358,8 +358,8 @@ INSERT INTO public.sys_i18n VALUES
 	(321, 'site.component.slider.slide_label', 'zh-CN', '第 %s 张', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/templates/components/slider.jet + internal/builder/enhance.js'),
 	(322, 'site.component.nav.label', 'en-US', 'Site navigation', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/templates/components/nav.jet'),
 	(323, 'site.component.nav.label', 'zh-CN', '站点导航', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/templates/components/nav.jet'),
-	(324, 'site.component.video.title', 'en-US', 'Video', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/templates/components/video.jet'),
-	(325, 'site.component.video.title', 'zh-CN', '视频', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/templates/components/video.jet'),
+	(324, 'videoembed', 'en-US', 'Video', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'pkg/builder/components/video/video.jet'),
+	(325, 'videoembed', 'zh-CN', '视频', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'pkg/builder/components/video/video.jet'),
 	(326, 'site.component.countdown.days', 'en-US', 'Days', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/builder/components/countdown/jet.go'),
 	(327, 'site.component.countdown.days', 'zh-CN', '天', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/builder/components/countdown/jet.go'),
 	(328, 'site.component.countdown.hours', 'en-US', 'Hours', 200, 1, '2026-11-15 20:36:55.186998+08', '2026-11-15 20:36:55.186998+08', 'ui', 'internal/builder/components/countdown/jet.go'),
@@ -15091,6 +15091,8 @@ INSERT INTO public.sys_i18n VALUES
 	(15431, 'seoJobQuota', 'zh-CN', '未结束的 AI 任务已达上限', 409, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(15432, 'seoJobQuota', 'en-US', 'The active AI job quota has been reached', 409, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(15433, 'artToVisual', 'zh-CN', '转为可视化', 200, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'admin', 'internal/templates/admin/content/article_edit.html'),
-	(15434, 'artToVisual', 'en-US', 'Convert to visual page', 200, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'admin', 'internal/templates/admin/content/article_edit.html') ON CONFLICT DO NOTHING;
+	(15434, 'artToVisual', 'en-US', 'Convert to visual page', 200, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'admin', 'internal/templates/admin/content/article_edit.html'),
+	(15435, 'loaderlabel', 'zh-CN', '加载中', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/jet.go'),
+	(15436, 'loaderlabel', 'en-US', 'Loading', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/jet.go') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15434, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15436, true);

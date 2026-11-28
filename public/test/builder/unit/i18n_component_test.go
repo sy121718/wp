@@ -156,7 +156,7 @@ func TestCompileComponentTextZhVsEn(t *testing.T) {
 func TestCompileComponentTextMissingKeyFallback(t *testing.T) {
 	db := setupI18nUnitEnv(t)
 
-	if err := db.Exec("DELETE FROM sys_i18n WHERE item_key = ?", "site.component.video.title").Error; err != nil {
+	if err := db.Exec("DELETE FROM sys_i18n WHERE item_key = ?", "videoembed").Error; err != nil {
 		t.Fatalf("删除词条失败: %v", err)
 	}
 	if err := i18n.Reload(); err != nil {
@@ -175,7 +175,7 @@ func TestCompileComponentTextMissingKeyFallback(t *testing.T) {
 	if !strings.Contains(res.HTML, `title="视频"`) {
 		t.Fatalf("缺 en-US 词条应回退中文原文\nHTML=%s", res.HTML)
 	}
-	if strings.Contains(res.HTML, `title=""`) || strings.Contains(res.HTML, "site.component.video.title") {
+	if strings.Contains(res.HTML, `title=""`) || strings.Contains(res.HTML, "videoembed") {
 		t.Fatalf("缺词条时产物出现空属性或裸 key\nHTML=%s", res.HTML)
 	}
 

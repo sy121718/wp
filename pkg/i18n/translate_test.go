@@ -11,14 +11,14 @@ func withCache(t *testing.T, data map[string]map[string]string) {
 func TestTranslateFallbackChain(t *testing.T) {
 	withCache(t, map[string]map[string]string{
 		"site.component.gallery.prev": {"zh-CN": "上一张", "en-US": "Previous"},
-		"site.component.video.title":  {"zh-CN": "视频"},
+		"videoembed":  {"zh-CN": "视频"},
 	})
 
 	if got := Translate("site.component.gallery.prev", "原中文", "en-US"); got != "Previous" {
 		t.Fatalf("命中 en-US 应返回译文，实际 %q", got)
 	}
 
-	if got := Translate("site.component.video.title", "原中文", "en-US"); got != "视频" {
+	if got := Translate("videoembed", "原中文", "en-US"); got != "视频" {
 		t.Fatalf("当前语言缺失应回退默认语言，实际 %q", got)
 	}
 
