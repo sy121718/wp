@@ -552,3 +552,30 @@
 
 - 其余夹具未逐个重跑；本次只改了启动入口，行为断言未动，但全量浏览器回归仍应按批在合并前跑一次。
 - `editor_host_browser.cjs` 依赖 `GOWP_EDITOR_BASE_URL`，默认跳过，未纳入本次实跑。
+
+
+## fragment 词条改名（A1–A4）
+
+### 结论
+
+- `site.fragment.*` 的点分 key 全部改成 15 字符内的扁平 key：208 个 key、416 行词条（zh/en 各一）。全仓仅剩 `order.status.*` 六个点分 key——它们属 AGENTS 豁免清单里的「业务状态」，改名会破坏 `'site.fragment.order.status.' + 状态` 的取值方式。
+- 批次与提交：A1 cart/stock（12 键，`b452e57e1`）→ A2 order/checkout/return（43 键，`7ab25ff35`，`order.status.*` 保留）→ A3 user（93 键，`860631c09`）→ A4 comment/msg/err/membership/search/common/live_price/login_panel（60 键，`83c3b4faa`）。
+- 命名方案：按域取前缀 + 语义缩写，同一域内一致——`cart`/`stock` 原词、order `ord*`、checkout `chk*`、return `ret*`、user account `uac*` / forgot `ufg*` / login `ulg*` / panel `upl*` / register `urg*` / reset `urs*`、comment `cmt*`、message `fmsg*`、error `ferr*`、membership `mbr*`、search `srch*`、live price `lpx*`、login panel `lpn*`。
+
+### 实现
+
+- 每个批次的做法一致：先枚举本域 key（`rg -o`），逐键定短名并机器校验「形状合法 / 无重复 / 词库无冲突」，再整仓替换引用（`internal/builder/extensions/*`、`internal/module/*/enums`、`internal/templates/**`、测试夹具），最后在同一个事务里 `UPDATE sys_i18n SET item_key`。
+- A1 顺带删掉三个无消费者键（`cart.items_unit`、`cart.unavailable`、`stock.insufficient`），并补 `cartremove` 两行词条（此前只有模板兜底没有词库行），序列 `setval` 到 15466。
+- A1 同时把 `carticon` 的 `ApplyI18n` 与 `CartLabels` 结构删掉，模板全量走 `t("key","中文兜底")`；门禁里对应删掉 `extensionsPendingI18n` 台账与 `applyI18nSharedOnly`，只保留「模板中文未走 t」与「模板已走 t 仍留 ApplyI18n」两条判据。
+- 落库方式：每批一个事务，脚本同时输出「改了多少行」与「同域还有没有 leftover」，两处数字都核对后才提交。
+
+### 验收
+
+- 每批：`go build ./...` 干净；受影响包测试全绿（A2 order 各包、A3 userforms 与 user 各包、A4 extensions 全量 + order/user enums）。
+- `check-i18n-keys-seeded.sh` 未 seed 0；`check-assets-fresh.sh` 254 一致；`git diff --check` 干净；`internal/templates` 仍是既有的四条红（`TestCSSClassesUsedButUndefined`、`TestCSSClassesDefinedButUnused`、`TestJSGeneratedControlsCarryBaseClass`、`TestWorkbenchSlotFrameSelectionFlow`），与本次改动无关。
+- 词库终态：`select item_key` 只剩六个 `site.fragment.order.status.*`；其余 208 个键在 Go、模板、测试与 `sys_i18n.sql` 中已无点分残留。
+
+### 待实施
+
+- `order.status.*` 若将来要并入扁平 key，需要同时改 `internal/module/order/enums/order_enums.go` 的前缀拼接与六个状态值映射；按业务状态豁免，暂不处理。
+- 词条 `remark` 仍指向旧模板路径的少量行未逐条校对；改名批次只保证 key 与消费者一致。

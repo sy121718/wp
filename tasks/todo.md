@@ -44,5 +44,6 @@
 - [x] 阶段 4 语义收口：夹具不再把网络空闲当判据，全量浏览器回归 0 失败 909s；提交 1252759db
 - [x] 阶段 4 待实施：检查器继承提示写出来源端（effectiveWithSource + 标题行「继承自平板」）；圆角控件逐角显示继承值与来源端；间距复用尺寸控件自动覆盖
 - [ ] 阶段 4 待实施：颜色行的 is-inherited 是主题默认预览而非三端继承，要做来源端提示需先让颜色按端存储
-- [ ] 阶段 4 待实施：carticon 12 条 site.fragment.* 点分 key 与 user/order/stock/search/product 共 220 条 fragment key 的改名（需先定 key 映射与豁免口径）
+- [x] 阶段 4 待实施：fragment 词条分红四批改名，208 键 416 行全部扁平化（A1 b452e57e1 / A2 7ab25ff35 / A3 860631c09 / A4 83c3b4faa）；order.status.* 六个业务状态键按豁免保留点分
+- [ ] 阶段 4 待实施：词库 remark 仍有少量行指向旧模板路径，需逐条校对
 - [x] 阶段 4 待实施：夹具 puppeteer 解析收敛成 fixtures/puppeteer.cjs，34 个夹具只留 launch({...})；见 plan「夹具 Puppeteer 解析收敛」
