@@ -45,6 +45,8 @@
 - [ ] radius：先确定三端和部分空角契约，再实现响应式圆角。
 - [ ] heading/button/icon/divider/spacer/shapedivider/counter/progress/rating/loader/marquee/socialbuttons/video：公共 Advanced smoke + 三视口视觉/操作矩阵。
 - [ ] text/list/quote/badge/breadcrumb：长内容、编辑、键盘、链接和三端。
+- [ ] 独立 infobox：内容、图标/媒体、链接、长文本与三端；不以 infoboxcarousel 共享链验收替代。
+- [ ] 业务扩展 nav/cardstack/product/productCard/productList/productSelector/addToCart/cartIcon/checkoutForm/orderList/userForms/searchResults：逐组件核验真实上下文、内容与交互、保存重开及静态发布；既有共享消费者测试只作回归证据。
 - [ ] 全局媒体单一来源、工具条/选中框、边界、资产和发布收口。
 
 ## 每个组件的验收
