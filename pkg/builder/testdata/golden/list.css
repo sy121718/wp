@@ -43,6 +43,8 @@ body {
 }
 
 .sky-c-l1 {
+  display: flex;
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -51,6 +53,8 @@ body {
 .sky-c-l1 .sky-list-item {
   display: flex;
   align-items: flex-start;
+  width: max-content;
+  max-width: 100%;
   gap: var(--sky-space-5, 10px);
   padding: calc(10px / 2) 0;
 }
@@ -72,8 +76,9 @@ body {
 }
 
 .sky-c-l1 .sky-list-text {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sky-c-l1 a.sky-list-text {
@@ -90,7 +95,13 @@ body {
   margin-top: 6px;
 }
 
+.sky-c-l1 {
+  align-items: flex-start;
+}
+
 .sky-c-l2 {
+  display: flex;
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -99,6 +110,8 @@ body {
 .sky-c-l2 .sky-list-item {
   display: flex;
   align-items: flex-start;
+  width: max-content;
+  max-width: 100%;
   gap: var(--sky-space-5, 10px);
   padding: calc(10px / 2) 0;
 }
@@ -120,8 +133,9 @@ body {
 }
 
 .sky-c-l2 .sky-list-text {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sky-c-l2 a.sky-list-text {
@@ -138,7 +152,13 @@ body {
   margin-top: 6px;
 }
 
+.sky-c-l2 {
+  align-items: flex-start;
+}
+
 .sky-c-l3 {
+  display: flex;
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -147,6 +167,8 @@ body {
 .sky-c-l3 .sky-list-item {
   display: flex;
   align-items: flex-start;
+  width: max-content;
+  max-width: 100%;
   gap: var(--sky-space-5, 10px);
   padding: calc(10px / 2) 0;
 }
@@ -168,8 +190,9 @@ body {
 }
 
 .sky-c-l3 .sky-list-text {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sky-c-l3 a.sky-list-text {
@@ -184,6 +207,10 @@ body {
   background: currentColor;
   display: block;
   margin-top: 6px;
+}
+
+.sky-c-l3 {
+  align-items: flex-start;
 }
 
 @media (hover: hover) {

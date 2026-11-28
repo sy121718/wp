@@ -1,12 +1,9 @@
-/* list.css — 列表组件样式（来源：原 list.go 的 compileCSS）。
- *
- * 语法见 internal/builder/core/component_css.go。
- * 可选项（图标配色 / 文本配色 / 链接色 / 对齐）各自是**独立规则**，
- * 与迁移前「一处可选属性 = 一次 b.Add」逐一对应；未配置时该规则不产出。
- */
+/* 列表组件样式，语法见 pkg/builder/core/component_css.go。 */
 
 /* 列表基底。 */
 & {
+  display: flex;
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -16,6 +13,8 @@
 & .sky-list-item {
   display: flex;
   align-items: flex-start;
+  width: max-content;
+  max-width: 100%;
   gap: var(--sky-space-5, 10px);
   padding: calc({{spacing}} / 2) 0;
 }
@@ -38,10 +37,11 @@
   display: block;
 }
 
-/* 文本列：占满剩余宽度（min-width: 0 让长词可断）。 */
+/* 文本不拉开图标间距；无断点长串在可用宽度内完整换行。 */
 & .sky-list-text {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* 链接文本：继承颜色、默认无下划线。 */
@@ -113,7 +113,7 @@
   font-size: {{icon_size}};
 }
 
-/* 对齐：非左对齐时才产出。 */
+/* 对齐作用于整个列表项，保留图标与文本的固定间距。 */
 & {
   @if align_items
   align-items: {{align_items}};

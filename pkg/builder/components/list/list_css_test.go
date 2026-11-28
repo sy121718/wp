@@ -12,7 +12,7 @@ func TestListCSSBase(t *testing.T) {
 	compileCSS("t", &Props{}, &b)
 	out := b.String()
 	for _, want := range []string{
-		".sky-c-t {\n  list-style: none;",
+		"list-style: none;",
 		".sky-c-t .sky-list-item {",
 		"padding: calc(10px / 2) 0",
 		".sky-c-t .sky-list-marker {",

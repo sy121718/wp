@@ -121,10 +121,17 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		}
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
-		return core.ValidateAdvanced(adv, node.ID, ids)
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
+	}
+	for i, it := range p.Items {
+		if strings.TrimSpace(it.Link) != "" && strings.TrimSpace(it.Text) == "" {
+			return fmt.Errorf("%w: 节点 %s: 第 %d 项链接缺少文本", core.ErrIncompleteNode, node.ID, i+1)
+		}
 	}
 	return nil
 }
@@ -140,7 +147,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		spacing = "10px"
 	}
 
-	alignItems := ""
+	alignItems := "flex-start"
 	switch p.Align {
 	case "center":
 		alignItems = "center"
