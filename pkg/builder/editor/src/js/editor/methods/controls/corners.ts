@@ -7,6 +7,19 @@ import type { ControlContext } from './base.js';
 import type { Control } from '../../contracts.js';
 import { currentDevice, deviceSwitcher, fieldHead } from './responsive.js';
 
+// 三端圆角的继承来源：从当前端往上一档找第一个真正写了这一角的那一端。
+// 每一角可能来自不同的端（平板只改了左上角，其余仍来自桌面），所以按角算而不是按整组算。
+const CORNER_DEVICES = ['desktop', 'tablet', 'mobile'] as const;
+const DEVICE_NAME: Record<string, string> = {desktop: '桌面', tablet: '平板', mobile: '手机'};
+function cornerSource(ctx: ControlContext, prefix: string, device: string, corner: string): {device: string; value: string} {
+    var start = CORNER_DEVICES.indexOf(device as (typeof CORNER_DEVICES)[number]) - 1;
+    for (var i = start; i >= 0; i--) {
+        var v = get(ctx, prefix + CORNER_DEVICES[i] + '.' + corner);
+        if (v != null && String(v) !== '') return {device: CORNER_DEVICES[i], value: String(v)};
+    }
+    return {device: '', value: ''};
+}
+
 // cornersControl 四角圆角（四输入 + 单位 + 联动锁；三端入口额外带设备切换）。
 // deviceAware=true 时值落在 prefix + device + corner（与 ResponsiveRadius 同构），
 // false 时落在 prefix + corner（组件级 radiusTL 家族）。
@@ -66,6 +79,15 @@ export function cornersControl(
             var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
             inp.value = m ? m[1] : raw;
             if (m && m[2]) unit = m[2];
+            if (deviceAware && raw === '') {
+                // 空角 = 继承。占位符直接显示继承来的值并注明来源端，作者不必切回去猜。
+                var src = cornerSource(ctx, prefix, device, cn[0]);
+                if (src.device) {
+                    inp.placeholder = src.value;
+                    inp.title = '继承自' + DEVICE_NAME[src.device] + '：' + src.value;
+                    inp.classList.add('is-inherited');
+                }
+            }
             inp.addEventListener('change', function () {
                 var val = inp.value.trim();
                 var full = val === '' ? '' : (/[a-z%]/i.test(val) ? val : val + unit);

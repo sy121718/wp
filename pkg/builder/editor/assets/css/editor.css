@@ -902,6 +902,8 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-margin-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wb-margin-side > span { font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
 .wb-margin-side > input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 13px; }
+/* 空角 = 继承：占位符显示继承来的值，弱色斜体与「本端已设置」区分开。 */
+.wb-margin-side > input.is-inherited, .wb-margin-side > input.is-inherited::placeholder { font-style: italic; color: var(--sky-c-text-muted, #6b7280); }
 .wb-margin-link { align-self: end; padding: 6px 8px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; background: #fff; cursor: pointer; }
 .wb-margin-link.is-on { border-color: var(--sky-c-primary, #3d444f); background: var(--sky-c-primary-bg, #eceef1); }
 .wb-margin-linked-row { margin-top: 6px; }

@@ -121,6 +121,13 @@ const { launch } = require('./puppeteer.cjs');
         const inherited = await docRadius();
         assert.equal(inherited[device], undefined, device + ' 初始继承：无覆盖键');
         assert.equal(await page.$eval(SLOT + ' .wb-margin-side input', e => e.value), '', device + ' 空值即继承');
+        // 空角显示继承来的值与来源端：前一端刚写过四角，占位符要逐字对上。
+        const from = device === 'tablet' ? 'desktop' : 'tablet';
+        const hints = await page.$$eval(SLOT + ' .wb-margin-side input', els => els.map(e => ({ph: e.placeholder, title: e.title, cls: String(e.className)})));
+        assert.deepEqual(hints.map(h => h.ph), VALUED[from], device + ' 占位符逐角显示继承值');
+        assert.ok(hints.every(h => h.title.includes('继承自' + (from === 'desktop' ? '桌面' : '平板'))), device + ' 每角标注来源端');
+        assert.ok(hints.every(h => h.cls.includes('is-inherited')), device + ' 继承角弱色斜体');
+        console.log('INHERIT-HINT-OK ' + device + ' from=' + from);
       }
       for (let i = 0; i < 4; i++) await setCorner(device, i, VALUED[device][i]);
       await auditFrame('preview-' + device, device);

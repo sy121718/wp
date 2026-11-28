@@ -1,6 +1,16 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { commit, get, iconInto } from "./base.js";
 import { currentDevice, deviceSwitcher, fieldHead } from "./responsive.js";
+const CORNER_DEVICES = ["desktop", "tablet", "mobile"];
+const DEVICE_NAME = { desktop: "桌面", tablet: "平板", mobile: "手机" };
+function cornerSource(ctx, prefix, device, corner) {
+  var start = CORNER_DEVICES.indexOf(device) - 1;
+  for (var i = start; i >= 0; i--) {
+    var v = get(ctx, prefix + CORNER_DEVICES[i] + "." + corner);
+    if (v != null && String(v) !== "") return { device: CORNER_DEVICES[i], value: String(v) };
+  }
+  return { device: "", value: "" };
+}
 function cornersControl(ctx, label, ctl, prefix, CORNERS, deviceAware = false) {
   var unit = ctl.unit || "px";
   var linked = false;
@@ -70,6 +80,14 @@ function cornersControl(ctx, label, ctl, prefix, CORNERS, deviceAware = false) {
       var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
       inp.value = m ? m[1] : raw;
       if (m && m[2]) unit = m[2];
+      if (deviceAware && raw === "") {
+        var src = cornerSource(ctx, prefix, device, cn[0]);
+        if (src.device) {
+          inp.placeholder = src.value;
+          inp.title = "继承自" + DEVICE_NAME[src.device] + "：" + src.value;
+          inp.classList.add("is-inherited");
+        }
+      }
       inp.addEventListener("change", function() {
         var val = inp.value.trim();
         var full = val === "" ? "" : /[a-z%]/i.test(val) ? val : val + unit;
