@@ -47,6 +47,11 @@ body {
   white-space: nowrap;
 }
 
+.sky-c-mq1a, .sky-c-mq1b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sky-c-mq1 {
   display: flex;
   overflow: hidden;

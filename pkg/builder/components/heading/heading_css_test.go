@@ -7,19 +7,14 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-// 副标题必须有可命中的样式规则。
-//
-// 历史上副标题是主标题的前置兄弟，后代选择器匹配不到它，于是颜色/字号/字重
-// 全部静默失效；当时的解法是 :has() 反向限定。现在副标题与主标题一起放进
-// sky-heading-wrap 容器，普通类选择器就能命中 —— 这里钉住「规则确实产出了」，
-// 不钉具体写法（写死选择器会让结构演进时测试比实现还难改）。
+// 节点可变的副标题样式必须限定在该节点内，避免同页不同配置相互污染。
 func TestHeadingCSSSubtitleRulesEmitted(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{Text: "标题", Subtitle: "副题", SubtitleColor: "#ff0000", SubtitleFontSize: "14px"}, &b)
 	out := b.String()
 	for _, want := range []string{
-		".sky-heading-wrap {",
-		".sky-heading-sub {",
+		".sky-c-t.sky-heading-wrap {",
+		".sky-c-t .sky-heading-sub {",
 		"grid-template-columns",
 		"color: #ff0000",
 		"font-size: 14px",
@@ -41,6 +36,12 @@ func TestHeadingCSSSubtitlePositions(t *testing.T) {
 	compileCSS("t", &Props{Text: "标题", Subtitle: "副题"}, &b)
 	out := b.String()
 	for _, pos := range positions {
+		if !strings.Contains(out, ".sky-c-t .sky-heading-main.sky-h-"+pos+" {") {
+			t.Errorf("主标题位置选择器必须命中子元素 %q:\n%s", pos, out)
+		}
+		if strings.Contains(out, ".sky-c-t.sky-h-"+pos+" {") {
+			t.Errorf("主标题位置类未挂在根节点 %q", pos)
+		}
 		if !strings.Contains(out, ".sky-heading-sub-pos-"+pos+" {") {
 			t.Errorf("缺少位置类 %q 的副标题规则:\n%s", pos, out)
 		}
@@ -109,8 +110,10 @@ func TestHeadingCSSHighlightSuppressesAnim(t *testing.T) {
 func TestHeadingCSSTextWrapAlways(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{Text: "标题"}, &b)
-	if !strings.Contains(b.String(), "text-wrap: balance") {
-		t.Errorf("缺少 text-wrap: balance:\n%s", b.String())
+	for _, want := range []string{"text-wrap: balance", "overflow-wrap: anywhere", "min-width: 0", "grid-template-columns: repeat(3, minmax(0, 1fr))"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("长词完整断行缺少 %q:\n%s", want, b.String())
+		}
 	}
 }
 

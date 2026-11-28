@@ -41,6 +41,11 @@ body {
   overflow: hidden;
   white-space: nowrap;
 }
+
+.sky-c-gr1-b-block-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {

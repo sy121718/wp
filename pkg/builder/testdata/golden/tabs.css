@@ -47,6 +47,11 @@ body {
   white-space: nowrap;
 }
 
+.sky-c-tb1a, .sky-c-tb1b, .sky-c-tb1c {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sky-c-tb1 {
   display: flex;
   flex-direction: column;
@@ -101,6 +106,11 @@ body {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
   animation: sky-tabs-fade .25s ease;
+}
+
+.sky-c-tb2a, .sky-c-tb2b {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sky-c-tb2 {

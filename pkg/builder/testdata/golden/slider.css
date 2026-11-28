@@ -175,6 +175,11 @@ body {
   outline: none;
 }
 
+.sky-c-sl1a, .sky-c-sl1b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1024px) {
 .sky-c-sl1 .sky-slide {
   flex: 0 0 100.0000%;

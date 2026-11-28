@@ -42,6 +42,11 @@ body {
   white-space: nowrap;
 }
 
+.sky-c-ac1a, .sky-c-ac1b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .sky-c-ac1 {
   display: flex;
   flex-direction: column;
@@ -97,6 +102,11 @@ body {
   border-top: 0;
   border-radius: inherit;
   margin-top: -8px;
+}
+
+.sky-c-ac2a {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sky-c-ac2 {
