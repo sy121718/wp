@@ -33,19 +33,39 @@ func TestMergeScopeSiblingsDeclarationDiffers(t *testing.T) {
 }
 
 func TestMergeScopeSiblingsNotAdjacent(t *testing.T) {
+	// 中间夹着与本节点无关的规则时仍可合并：把后者并进首次出现的那条，
+	// 两条同族规则之间没有任何针对 b 的声明，层叠结果不变。
 	in := []string{
 		".sky-c-a .x {\n  color: red;\n}",
 		".unrelated {\n  color: blue;\n}",
 		".sky-c-b .x {\n  color: red;\n}",
 	}
 	got := mergeScopeSiblings(in)
-	if len(got) != 3 {
-		t.Fatalf("不相邻不能合并，got %d 条：%v", len(got), got)
+	if len(got) != 2 {
+		t.Fatalf("不相邻同族规则应合并，got %d 条：%v", len(got), got)
 	}
-	for i := range in {
-		if got[i] != in[i] {
-			t.Errorf("第 %d 条被改动：%q", i, got[i])
-		}
+	if !strings.HasPrefix(got[0], ".sky-c-a .x, .sky-c-b .x {") {
+		t.Errorf("合并组不对：%q", got[0])
+	}
+	if got[1] != ".unrelated {\n  color: blue;\n}" {
+		t.Errorf("无关规则被改动：%q", got[1])
+	}
+}
+
+func TestMergeScopeSiblingsKeepsLaterOverride(t *testing.T) {
+	// 层叠安全：b 的两条规则之间若已产出「同节点 + 同选择器」的声明，
+	// 把后一条提前并进 a 的组会改变 b 的最终颜色，必须放弃合并。
+	in := []string{
+		".sky-c-a {\n  color: red;\n}",
+		".sky-c-b {\n  color: blue;\n}",
+		".sky-c-b {\n  color: red;\n}",
+	}
+	got := mergeScopeSiblings(in)
+	if len(got) != 3 {
+		t.Fatalf("会改变层叠结果的规则不能合并，got %d 条：%v", len(got), got)
+	}
+	if got[2] != ".sky-c-b {\n  color: red;\n}" {
+		t.Errorf("覆盖规则被改动：%q", got[2])
 	}
 }
 
@@ -142,6 +162,33 @@ func TestMergeScopeSiblingsNonScopedRulesUntouched(t *testing.T) {
 	}
 }
 
+func TestMergeScopeSiblingsBlocksEqualSpecificityConflict(t *testing.T) {
+	// 同一节点内跨过一条「同特异度 + 同属性」的规则时，提前合并会改变层叠结果。
+	in := []string{
+		".sky-c-a .x {\n  color: red;\n}",
+		".sky-c-a .y {\n  color: blue;\n}",
+		".sky-c-a .x {\n  color: red;\n}",
+	}
+	if got := mergeScopeSiblings(in); len(got) != 3 {
+		t.Fatalf("同特异度且属性相交时不能合并，got %d 条：%v", len(got), got)
+	}
+}
+
+func TestMergeScopeSiblingsAllowsDifferentSpecificity(t *testing.T) {
+	// 跨过的规则特异度更低/更高时，先后顺序不影响胜负，可以合并。
+	in := []string{
+		".sky-c-a .x {\n  color: red;\n}",
+		".sky-c-a {\n  color: blue;\n}",
+		".sky-c-a .x {\n  color: red;\n}",
+	}
+	got := mergeScopeSiblings(in)
+	if len(got) != 2 {
+		t.Fatalf("特异度不同不影响层叠，应合并成 2 条，got %d 条：%v", len(got), got)
+	}
+	if got[1] != ".sky-c-a {\n  color: blue;\n}" {
+		t.Errorf("低特异度规则被改动：%q", got[1])
+	}
+}
 func TestNormalizeNodeScope(t *testing.T) {
 	cases := []struct {
 		in   string

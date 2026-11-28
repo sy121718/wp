@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-l1 {
+.sky-c-l1, .sky-c-l2, .sky-c-l3 {
   display: flex;
   flex-direction: column;
   list-style: none;
@@ -50,7 +50,7 @@ body {
   padding: 0;
 }
 
-.sky-c-l1 .sky-list-item {
+.sky-c-l1 .sky-list-item, .sky-c-l2 .sky-list-item, .sky-c-l3 .sky-list-item {
   display: flex;
   align-items: flex-start;
   width: max-content;
@@ -59,7 +59,7 @@ body {
   padding: calc(10px / 2) 0;
 }
 
-.sky-c-l1 .sky-list-marker {
+.sky-c-l1 .sky-list-marker, .sky-c-l2 .sky-list-marker, .sky-c-l3 .sky-list-marker {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -69,24 +69,24 @@ body {
   margin-top: 2px;
 }
 
-.sky-c-l1 .sky-list-marker svg {
+.sky-c-l1 .sky-list-marker svg, .sky-c-l2 .sky-list-marker svg, .sky-c-l3 .sky-list-marker svg {
   width: 1em;
   height: 1em;
   display: block;
 }
 
-.sky-c-l1 .sky-list-text {
+.sky-c-l1 .sky-list-text, .sky-c-l2 .sky-list-text, .sky-c-l3 .sky-list-text {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sky-c-l1 a.sky-list-text {
+.sky-c-l1 a.sky-list-text, .sky-c-l2 a.sky-list-text, .sky-c-l3 a.sky-list-text {
   text-decoration: none;
   color: inherit;
 }
 
-.sky-c-l1 .sky-list-dot {
+.sky-c-l1 .sky-list-dot, .sky-c-l2 .sky-list-dot, .sky-c-l3 .sky-list-dot {
   width: 8px;
   height: 8px;
   border-radius: var(--sky-radius-pill, 999px);
@@ -95,121 +95,7 @@ body {
   margin-top: 6px;
 }
 
-.sky-c-l1 {
-  align-items: flex-start;
-}
-
-.sky-c-l2 {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sky-c-l2 .sky-list-item {
-  display: flex;
-  align-items: flex-start;
-  width: max-content;
-  max-width: 100%;
-  gap: var(--sky-space-5, 10px);
-  padding: calc(10px / 2) 0;
-}
-
-.sky-c-l2 .sky-list-marker {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.3em;
-  height: 1.3em;
-  margin-top: 2px;
-}
-
-.sky-c-l2 .sky-list-marker svg {
-  width: 1em;
-  height: 1em;
-  display: block;
-}
-
-.sky-c-l2 .sky-list-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.sky-c-l2 a.sky-list-text {
-  text-decoration: none;
-  color: inherit;
-}
-
-.sky-c-l2 .sky-list-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--sky-radius-pill, 999px);
-  background: currentColor;
-  display: block;
-  margin-top: 6px;
-}
-
-.sky-c-l2 {
-  align-items: flex-start;
-}
-
-.sky-c-l3 {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sky-c-l3 .sky-list-item {
-  display: flex;
-  align-items: flex-start;
-  width: max-content;
-  max-width: 100%;
-  gap: var(--sky-space-5, 10px);
-  padding: calc(10px / 2) 0;
-}
-
-.sky-c-l3 .sky-list-marker {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.3em;
-  height: 1.3em;
-  margin-top: 2px;
-}
-
-.sky-c-l3 .sky-list-marker svg {
-  width: 1em;
-  height: 1em;
-  display: block;
-}
-
-.sky-c-l3 .sky-list-text {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.sky-c-l3 a.sky-list-text {
-  text-decoration: none;
-  color: inherit;
-}
-
-.sky-c-l3 .sky-list-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--sky-radius-pill, 999px);
-  background: currentColor;
-  display: block;
-  margin-top: 6px;
-}
-
-.sky-c-l3 {
+.sky-c-l1, .sky-c-l2, .sky-c-l3 {
   align-items: flex-start;
 }
 

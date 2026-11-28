@@ -47,7 +47,7 @@ body {
   margin: 0;
 }
 
-.sky-c-d2 {
+.sky-c-d2, .sky-c-d3 {
   display: flex;
   align-items: center;
   width: 100%;
@@ -79,15 +79,9 @@ body {
   font-size: 14px;
 }
 
-.sky-c-d2 .dt-inset svg {
+.sky-c-d2 .dt-inset svg, .sky-c-d3 .dt-inset svg {
   width: 1em;
   height: 1em;
-}
-
-.sky-c-d3 {
-  display: flex;
-  align-items: center;
-  width: 100%;
 }
 
 .sky-c-d3 .dt-line {
@@ -112,11 +106,6 @@ body {
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
-}
-
-.sky-c-d3 .dt-inset svg {
-  width: 1em;
-  height: 1em;
 }
 }
 

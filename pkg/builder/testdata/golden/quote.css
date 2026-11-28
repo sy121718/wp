@@ -51,20 +51,20 @@ body {
   text-align: center;
 }
 
-.sky-c-q1 .sky-quote-text, .sky-c-q1 cite {
+.sky-c-q1 .sky-quote-text, .sky-c-q1 cite, .sky-c-q2 .sky-quote-text, .sky-c-q2 cite {
   overflow-wrap: anywhere;
 }
 
-.sky-c-q1 pre, .sky-c-q1 table {
+.sky-c-q1 pre, .sky-c-q1 table, .sky-c-q2 pre, .sky-c-q2 table {
   overflow-wrap: normal;
 }
 
-.sky-c-q1 p {
+.sky-c-q1 p, .sky-c-q2 p {
   margin: 0;
   line-height: 1.7;
 }
 
-.sky-c-q1 cite {
+.sky-c-q1 cite, .sky-c-q2 cite {
   display: block;
   margin-top: 12px;
   font-style: normal;
@@ -72,7 +72,7 @@ body {
   color: rgba(0,0,0,0.6);
 }
 
-.sky-c-q1 cite a {
+.sky-c-q1 cite a, .sky-c-q2 cite a {
   color: inherit;
   text-decoration: none;
 }
@@ -83,32 +83,6 @@ body {
   padding: var(--sky-space-7, 16px) 20px;
   border-left: 4px solid var(--sky-c-primary, #2563eb);
   font-style: italic;
-}
-
-.sky-c-q2 .sky-quote-text, .sky-c-q2 cite {
-  overflow-wrap: anywhere;
-}
-
-.sky-c-q2 pre, .sky-c-q2 table {
-  overflow-wrap: normal;
-}
-
-.sky-c-q2 p {
-  margin: 0;
-  line-height: 1.7;
-}
-
-.sky-c-q2 cite {
-  display: block;
-  margin-top: 12px;
-  font-style: normal;
-  font-weight: 600;
-  color: rgba(0,0,0,0.6);
-}
-
-.sky-c-q2 cite a {
-  color: inherit;
-  text-decoration: none;
 }
 }
 

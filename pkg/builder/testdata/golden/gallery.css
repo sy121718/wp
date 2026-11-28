@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-ga1 .gi {
+.sky-c-ga1 .gi, .sky-c-ga2 .gi {
   max-width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
@@ -58,13 +58,6 @@ body {
 
 .sky-c-ga1 > * {
   min-width: 0;
-}
-
-.sky-c-ga2 .gi {
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
 }
 
 .sky-c-ga2 .gallery-track {

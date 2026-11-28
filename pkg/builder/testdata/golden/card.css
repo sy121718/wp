@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-cd1 {
+.sky-c-cd1, .sky-c-cd2 {
   display: flex;
   flex-direction: column;
   background: var(--sky-c-surface, #fff);
@@ -51,7 +51,7 @@ body {
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
 }
 
-.sky-c-cd1 > img {
+.sky-c-cd1 > img, .sky-c-cd2 > img {
   width: var(--sky-card-media-width, 100%);
   max-width: 100%;
   min-width: min(200px, 100%);
@@ -62,7 +62,7 @@ body {
   object-fit: cover;
 }
 
-.sky-c-cd1 > .sky-card-content {
+.sky-c-cd1 > .sky-card-content, .sky-c-cd2 > .sky-card-content {
   display: flex;
   flex-direction: column;
   flex: 1 1 var(--sky-card-content-basis, auto);
@@ -71,73 +71,19 @@ body {
   overflow-wrap: anywhere;
 }
 
-.sky-c-cd1 > .sky-card-content > .sky-card-title {
+.sky-c-cd1 > .sky-card-content > .sky-card-title, .sky-c-cd2 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
   font-size: 18px;
   line-height: 1.4;
 }
 
-.sky-c-cd1 > .sky-card-content > .sky-card-text p {
+.sky-c-cd1 > .sky-card-content > .sky-card-text p, .sky-c-cd2 > .sky-card-content > .sky-card-text p {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
 }
 
-.sky-c-cd1 > .sky-card-content > a.sky-card-btn {
-  box-sizing: border-box;
-  max-width: 100%;
-  margin-top: 16px;
-  align-self: flex-start;
-  display: inline-block;
-  padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
-  color: var(--sky-btn-color, #fff);
-  text-decoration: none;
-}
-
-.sky-c-cd2 {
-  display: flex;
-  flex-direction: column;
-  background: var(--sky-c-surface, #fff);
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-  border-radius: var(--sky-radius-xl, 12px);
-  padding: var(--sky-density-pad, var(--sky-space-7, 16px));
-}
-
-.sky-c-cd2 > img {
-  width: var(--sky-card-media-width, 100%);
-  max-width: 100%;
-  min-width: min(200px, 100%);
-  flex: var(--sky-card-media-flex, 0 1 auto);
-  display: block;
-  border-radius: var(--sky-radius-lg, 8px);
-  margin-bottom: var(--sky-card-media-margin, 12px);
-  object-fit: cover;
-}
-
-.sky-c-cd2 > .sky-card-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 var(--sky-card-content-basis, auto);
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.sky-c-cd2 > .sky-card-content > .sky-card-title {
-  margin: 0 0 var(--sky-space-4, 8px);
-  font-size: 18px;
-  line-height: 1.4;
-}
-
-.sky-c-cd2 > .sky-card-content > .sky-card-text p {
-  margin: 0;
-  color: var(--sky-c-text-mute, #6b7280);
-  line-height: 1.6;
-}
-
-.sky-c-cd2 > .sky-card-content > a.sky-card-btn {
+.sky-c-cd1 > .sky-card-content > a.sky-card-btn, .sky-c-cd2 > .sky-card-content > a.sky-card-btn {
   box-sizing: border-box;
   max-width: 100%;
   margin-top: 16px;

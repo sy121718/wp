@@ -42,14 +42,14 @@ body {
   white-space: nowrap;
 }
 
-.sky-c-sb1 {
+.sky-c-sb1, .sky-c-sb2 {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sky-space-4, 8px);
   justify-content: flex-start;
 }
 
-.sky-c-sb1 .sky-social-btn {
+.sky-c-sb1 .sky-social-btn, .sky-c-sb2 .sky-social-btn {
   width: 40px;
   height: 40px;
   display: inline-flex;
@@ -60,11 +60,11 @@ body {
   transition: transform .15s, opacity .15s;
 }
 
-.sky-c-sb1 .sky-social-btn {
+.sky-c-sb1 .sky-social-btn, .sky-c-sb2 .sky-social-btn {
   border-radius: 999px;
 }
 
-.sky-c-sb1 span.sky-social-btn {
+.sky-c-sb1 span.sky-social-btn, .sky-c-sb2 span.sky-social-btn {
   cursor: default;
 }
 
@@ -181,32 +181,6 @@ body {
 .sky-c-sb1 [data-platform="bluesky"] {
   color: var(--sky-c-surface, #fff);
   background: #0a7aff;
-}
-
-.sky-c-sb2 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sky-space-4, 8px);
-  justify-content: flex-start;
-}
-
-.sky-c-sb2 .sky-social-btn {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(40px * 0.55);
-  text-decoration: none;
-  transition: transform .15s, opacity .15s;
-}
-
-.sky-c-sb2 .sky-social-btn {
-  border-radius: 999px;
-}
-
-.sky-c-sb2 span.sky-social-btn {
-  cursor: default;
 }
 
 .sky-c-sb2 .sky-social-btn {
