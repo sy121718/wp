@@ -81,6 +81,21 @@ func canvasEnhanceHarness(t *testing.T, doc, driver string) string {
 // 用 core.imagecarousel 而不是 core.slider：两者的箭头都走 data-next、增强脚本都由
 // 同一套 runSiteEnhancements 初始化，而图片轮播的翻页状态落在 data-page 上，
 // 不依赖平滑滚动的渲染帧 —— 无头环境里判据更硬。
+// dumpCanvasDOM 取页面 DOM：全量并行跑时 Chromium 偶尔因资源竞争起不来，
+// 只在执行失败时重试一次；断言失败不重试，真实回归仍然会红。
+func dumpCanvasDOM(chrome, url string) ([]byte, error) {
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		out, err := exec.Command(chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
+			"--virtual-time-budget=8000", "--dump-dom", url).Output()
+		if err == nil {
+			return out, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
+}
+
 func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 	chrome, err := exec.LookPath("google-chrome")
 	if err != nil {
@@ -104,8 +119,7 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 	}))
 	defer server.Close()
 
-	out, err := exec.Command(chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
-		"--virtual-time-budget=8000", "--dump-dom", server.URL).Output()
+	out, err := dumpCanvasDOM(chrome, server.URL)
 	if err != nil {
 		t.Fatalf("Chromium 执行失败: %v", err)
 	}
