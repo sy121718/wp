@@ -56,7 +56,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/user/inbound/http/customer_page_handle.go:customerCounterTabs":                true,
 	"internal/module/user/inbound/http/customer_page_handle.go:customerDetailPageData":             true,
 	"internal/module/workbench/inbound/http/canvas_handle.go:Workbench":                            true,
-	"internal/module/workbench/inbound/http/canvas_handle.go:workbenchBlock":                       true,
 	"internal/module/workbench/inbound/http/canvas_handle.go:workbenchTemplate":                    true,
 	"internal/module/workbench/inbound/http/canvas_preview_handle.go:workbenchInstance":            true,
 	"internal/module/workbench/inbound/http/dashboard_handle.go:collectOrderOverview":              true,
