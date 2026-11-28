@@ -90,6 +90,69 @@ func TestEmbedURL(t *testing.T) {
 			raw:    "http://www.youtube.com/playlist?list=PL123",
 			wantOK: false,
 		},
+		{
+			name:    "youtube shorts 归一",
+			raw:     "https://www.youtube.com/shorts/abc12345xyz?feature=share",
+			wantOK:  true,
+			wantURL: "https://www.youtube.com/embed/abc12345xyz",
+		},
+		{
+			name:    "youtube live 归一",
+			raw:     "https://www.youtube.com/live/abc12345xyz",
+			wantOK:  true,
+			wantURL: "https://www.youtube.com/embed/abc12345xyz",
+		},
+		{
+			name:    "youtu.be 查询串保留 ID",
+			raw:     "https://youtu.be/dQw4w9WgXcQ?t=30",
+			wantOK:  true,
+			wantURL: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+		},
+		{
+			name:    "http watch 升级为 https embed",
+			raw:     "http://www.youtube.com/watch?v=dQw4w9WgXcQ",
+			wantOK:  true,
+			wantURL: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+		},
+		{
+			name:    "vimeo channels 归一",
+			raw:     "https://vimeo.com/channels/staffpicks/76979871",
+			wantOK:  true,
+			wantURL: "https://player.vimeo.com/video/76979871",
+		},
+		{
+			name:    "vimeo groups videos 归一",
+			raw:     "https://vimeo.com/groups/motion/videos/76979871",
+			wantOK:  true,
+			wantURL: "https://player.vimeo.com/video/76979871",
+		},
+		{
+			name:    "vimeo album video 归一",
+			raw:     "https://vimeo.com/album/123/video/76979871",
+			wantOK:  true,
+			wantURL: "https://player.vimeo.com/video/76979871",
+		},
+		{
+			name:    "vimeo manage videos 归一",
+			raw:     "https://vimeo.com/manage/videos/76979871",
+			wantOK:  true,
+			wantURL: "https://player.vimeo.com/video/76979871",
+		},
+		{
+			name:   "vimeo showcase 无视频段不归一",
+			raw:    "https://vimeo.com/showcase/123",
+			wantOK: false,
+		},
+		{
+			name:   "youtube.com.evil.com 的 watch 不走子串匹配",
+			raw:    "https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ",
+			wantOK: false,
+		},
+		{
+			name:   "过短 ID 不归一",
+			raw:    "https://www.youtube.com/watch?v=short",
+			wantOK: false,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

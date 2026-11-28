@@ -43,7 +43,7 @@ body {
 }
 
 .sky-c-v1 {
-  position: relative;
+  display: grid;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-width: 100%;
@@ -52,10 +52,10 @@ body {
 }
 
 .sky-c-v1 .sky-video-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 .sky-c-v1 .sky-video-frame iframe, .sky-c-v1 .sky-video-frame video {
@@ -69,7 +69,7 @@ body {
 }
 
 .sky-c-v2 {
-  position: relative;
+  display: grid;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-width: 100%;
@@ -78,10 +78,10 @@ body {
 }
 
 .sky-c-v2 .sky-video-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 .sky-c-v2 .sky-video-frame iframe, .sky-c-v2 .sky-video-frame video {

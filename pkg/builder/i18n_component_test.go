@@ -61,7 +61,7 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 		"site.component.slider.prev",
 		"site.component.slider.next",
 		"site.component.slider.slide_label",
-		"site.component.video.title",
+		"videoembed",
 		"site.component.countdown.days",
 		"site.component.countdown.hours",
 		"site.component.countdown.minutes",
