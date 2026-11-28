@@ -103,7 +103,7 @@ func panelRenderer(ctx *core.RenderContext, resolve core.BlockResolver, set *jet
 			if verr != nil {
 				return "", verr
 			}
-			if verr := renderView(set, rv, &buf); verr != nil {
+			if verr := renderView(set, ctx, rv, &buf); verr != nil {
 				return "", verr
 			}
 		}
@@ -147,11 +147,15 @@ func bindNodeRenderFailure(node *core.Node, view *core.NodeView, ctx *core.Rende
 	}
 }
 
-func renderView(set *jet.Set, root *core.NodeView, w io.Writer) error {
+func renderView(set *jet.Set, ctx *core.RenderContext, root *core.NodeView, w io.Writer) error {
 	// 根节点、扩展集合与菜单面板都经同一包装模板，不存在绕过隔离的第二条根渲染路径。
 	tpl, err := set.GetTemplate("_nodewrap")
 	if err != nil {
 		return fmt.Errorf("获取节点包装模板失败: %w", err)
 	}
-	return tpl.Execute(w, nil, root)
+	// 组件模板的取词出口：模板只写短 key 与中文兜底，译文在这里按请求语言注入。
+	// 缺词、无取词器或 ctx 为空时由 RenderContext.Text 退回兜底文案。
+	vars := jet.VarMap{}
+	vars.Set("t", ctx.Text)
+	return tpl.Execute(w, vars, root)
 }

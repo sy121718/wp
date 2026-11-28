@@ -19,6 +19,12 @@ type videoRenderCtx struct {
 
 func renderVideoTemplate(t *testing.T, v View) string {
 	t.Helper()
+	return renderVideoTemplateT(t, v, nil)
+}
+
+// renderVideoTemplateT 用给定的取词函数渲染；translate 为 nil 时按模板兜底输出。
+func renderVideoTemplateT(t *testing.T, v View, translate func(key, fallback string) string) string {
+	t.Helper()
 	src, ok := core.OwnedTemplate("video")
 	if !ok {
 		t.Fatal("video 模板未注册")
@@ -31,8 +37,17 @@ func renderVideoTemplate(t *testing.T, v View) string {
 	if err != nil {
 		t.Fatalf("解析 video 模板失败: %v", err)
 	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(key, fallback string) string {
+		if translate != nil {
+			if got := translate(key, fallback); got != "" {
+				return got
+			}
+		}
+		return fallback
+	})
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, videoRenderCtx{Classes: "sky-c-v1", NodeID: "v1", V: v}); err != nil {
+	if err := tpl.Execute(&buf, vars, videoRenderCtx{Classes: "sky-c-v1", NodeID: "v1", V: v}); err != nil {
 		t.Fatalf("渲染 video 模板失败: %v", err)
 	}
 	return buf.String()
@@ -56,41 +71,22 @@ func TestVideoEmbedIframeHardening(t *testing.T) {
 	}
 }
 
-// Go 侧不再产出中文成品句：词库缺词时 Title 为空，模板的中文兜底接管；
-// 有译文时输出译文。
-func TestVideoEmbedTitleFallbackLivesInTemplate(t *testing.T) {
-	missing := BuildView(&Props{URL: "https://youtu.be/dQw4w9WgXcQ"})
-	missing.ApplyI18n(func(key, fallback string) string { return key })
-	if missing.Title != "" {
-		t.Fatalf("缺词时 Go 不应填入文案: %q", missing.Title)
-	}
-	if html := renderVideoTemplate(t, missing); !strings.Contains(html, `title="视频"`) {
-		t.Fatalf("模板应提供中文兜底标题: %s", html)
+// 标题文案只在模板里取词：缺词输出中文兜底，有译文输出译文。
+func TestVideoEmbedTitleFromTemplateT(t *testing.T) {
+	if html := renderVideoTemplate(t, BuildView(&Props{URL: "https://youtu.be/dQw4w9WgXcQ"})); !strings.Contains(html, `title="视频"`) {
+		t.Fatalf("缺词时应输出中文兜底标题: %s", html)
 	}
 
-	translated := BuildView(&Props{URL: "https://youtu.be/dQw4w9WgXcQ"})
-	translated.ApplyI18n(func(key, fallback string) string {
-		if key == KeyTitle {
-			return "Video"
-		}
-		return fallback
+	var seenKey string
+	html := renderVideoTemplateT(t, BuildView(&Props{URL: "https://youtu.be/dQw4w9WgXcQ"}), func(key, fallback string) string {
+		seenKey = key
+		return "Video"
 	})
-	if translated.Title != "Video" {
-		t.Fatalf("有译文时应使用译文: %q", translated.Title)
+	if seenKey != "videoembed" {
+		t.Fatalf("取词 key = %q, want videoembed", seenKey)
 	}
-	if html := renderVideoTemplate(t, translated); !strings.Contains(html, `title="Video"`) {
-		t.Fatalf("模板应输出译文标题: %s", html)
-	}
-}
-
-func TestVideoKeyTitleIsCompliant(t *testing.T) {
-	if KeyTitle == "" || strings.Contains(KeyTitle, ".") || len(KeyTitle) > 15 {
-		t.Fatalf("词条 key 必须 ≤15 字符且不含点: %q", KeyTitle)
-	}
-	for _, r := range KeyTitle {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
-			t.Fatalf("词条 key 只允许 ASCII 字母数字: %q", KeyTitle)
-		}
+	if !strings.Contains(html, `title="Video"`) {
+		t.Fatalf("有译文时应输出译文标题: %s", html)
 	}
 }
 

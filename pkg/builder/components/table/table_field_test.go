@@ -33,7 +33,9 @@ func renderTemplateSource(t *testing.T, src, name string, data any) string {
 		t.Fatalf("解析 %s 模板失败: %v", name, err)
 	}
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, data); err != nil {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	if err := tpl.Execute(&buf, vars, data); err != nil {
 		t.Fatalf("渲染 %s 模板失败: %v", name, err)
 	}
 	return buf.String()

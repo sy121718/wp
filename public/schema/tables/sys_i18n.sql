@@ -15092,9 +15092,9 @@ INSERT INTO public.sys_i18n VALUES
 	(15432, 'seoJobQuota', 'en-US', 'The active AI job quota has been reached', 409, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'error', 'internal/module/seo/enums/seo_enums.go'),
 	(15433, 'artToVisual', 'zh-CN', '转为可视化', 200, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'admin', 'internal/templates/admin/content/article_edit.html'),
 	(15434, 'artToVisual', 'en-US', 'Convert to visual page', 200, 1, '2026-11-24 00:00:00+00', '2026-11-24 00:00:00+00', 'admin', 'internal/templates/admin/content/article_edit.html'),
-	(15435, 'loaderlabel', 'zh-CN', '加载中', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/jet.go'),
-	(15436, 'loaderlabel', 'en-US', 'Loading', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/jet.go'),
-	(15437, 'tablelabel', 'zh-CN', '表格', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/table/jet.go + pkg/builder/components/text/jet.go'),
-	(15438, 'tablelabel', 'en-US', 'Table', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/table/jet.go + pkg/builder/components/text/jet.go') ON CONFLICT DO NOTHING;
+	(15435, 'loaderlabel', 'zh-CN', '加载中', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/loader.jet'),
+	(15436, 'loaderlabel', 'en-US', 'Loading', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/loader/loader.jet'),
+	(15437, 'tablelabel', 'zh-CN', '表格', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet + pkg/builder/components/text/text.jet'),
+	(15438, 'tablelabel', 'en-US', 'Table', 200, 1, '2026-11-28 00:00:00+00', '2026-11-28 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet + pkg/builder/components/text/text.jet') ON CONFLICT DO NOTHING;
 
 SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15438, true);

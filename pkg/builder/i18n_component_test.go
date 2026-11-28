@@ -20,7 +20,8 @@ const i18nComponentDocJSON = `{
     {"id": "vid1", "type": "core.video", "props": {"url": "https://www.youtube.com/watch?v=PLACEHOLDER_ID"}},
     {"id": "cd1", "type": "core.countdown", "props": {"targetDate": "2026-01-01", "showDays": true}},
     {"id": "frm1", "type": "core.form", "props": {"fields": [{"type": "email", "name": "email", "label": "邮箱"}]}},
-    {"id": "rat1", "type": "core.rating", "props": {"value": 4.5, "max": 5}}
+    {"id": "rat1", "type": "core.rating", "props": {"value": 4.5, "max": 5}},
+    {"id": "ld1", "type": "core.loader", "props": {}}
   ]
 }`
 
@@ -68,6 +69,7 @@ func TestCompileComponentTextUsesI18nKey(t *testing.T) {
 		"site.component.countdown.seconds",
 		"site.component.form.submit",
 		"site.component.rating.label",
+		"loaderlabel",
 	}
 	joined := strings.Join(asked, "\n")
 	for _, key := range wantKeys {

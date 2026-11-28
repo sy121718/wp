@@ -2,75 +2,27 @@ package builder
 
 import (
 	"os"
-	"regexp"
-	"sort"
 	"strings"
 	"testing"
 )
 
-var manualViewBuildersWithoutI18n = map[string]string{
-
-}
-
-var viewBuilderFuncRe = regexp.MustCompile("(?m)^func (\\w+ViewOf)\\(")
-
-func TestManualViewBuildersApplyI18n(t *testing.T) {
+// TestRenderViewInjectsTemplateText 锁定唯一的模板取词注入点。
+//
+// 组件模板只写 key 与中文兜底，译文由 pkg/builder/jetview.go 在 Execute 前注入的 t 提供。
+// 一旦有人把手写执行路径改回 nil VarMap，模板里的 t 会在运行期报 identifier not available。
+func TestRenderViewInjectsTemplateText(t *testing.T) {
 	srcBytes, err := os.ReadFile("jetview.go")
 	if err != nil {
 		t.Fatalf("读取 jetview.go 失败: %v", err)
 	}
 	src := string(srcBytes)
-	idxs := viewBuilderFuncRe.FindAllStringSubmatchIndex(src, -1)
-	if len(idxs) == 0 {
-		t.Fatal("没扫到任何 *ViewOf 函数 —— 正则或文件结构变了，这道门禁已失效")
+	if !strings.Contains(src, `vars.Set("t", ctx.Text)`) {
+		t.Error("renderView 必须把 RenderContext.Text 注入成模板变量 t")
 	}
-	bodyOf := func(i int) string {
-		end := len(src)
-		if i+1 < len(idxs) {
-			end = idxs[i+1][0]
-		}
-		return src[idxs[i][0]:end]
+	if !strings.Contains(src, `tpl.Execute(w, vars, root)`) {
+		t.Error("renderView 必须以注入后的 vars 执行包装模板")
 	}
-	seen := map[string]bool{}
-	var missing []string
-	for i, m := range idxs {
-		name := src[m[2]:m[3]]
-		body := bodyOf(i)
-		if !strings.Contains(body, "&nodeView{") {
-			continue
-		}
-		seen[name] = true
-		if strings.Contains(body, "applyI18n(") {
-			continue
-		}
-		if _, ok := manualViewBuildersWithoutI18n[name]; ok {
-			continue
-		}
-		missing = append(missing, name)
-	}
-	sort.Strings(missing)
-	if len(missing) > 0 {
-		t.Errorf("以下手写 nodeView 的 builder 缺少 applyI18n（视图文案不会被翻译、带计数的成品文案会是空串）:\n  %s\n"+
-			"要么补 applyI18n(&view, ctx)，要么在 manualViewBuildersWithoutI18n 里写明理由", strings.Join(missing, "\n  "))
-	}
-
-	var stale []string
-	for i, m := range idxs {
-		name := src[m[2]:m[3]]
-		reason, ok := manualViewBuildersWithoutI18n[name]
-		if !ok {
-			continue
-		}
-		if !seen[name] {
-			stale = append(stale, name+"（已不手写 nodeView）: "+reason)
-			continue
-		}
-		if strings.Contains(bodyOf(i), "applyI18n(") {
-			stale = append(stale, name+"（已补 applyI18n）: "+reason)
-		}
-	}
-	sort.Strings(stale)
-	if len(stale) > 0 {
-		t.Errorf("manualViewBuildersWithoutI18n 有过期条目，请删除:\n  %s", strings.Join(stale, "\n  "))
+	if strings.Contains(src, `tpl.Execute(w, nil`) {
+		t.Error("renderView 不能再以 nil VarMap 执行：组件模板的 t 会失效")
 	}
 }

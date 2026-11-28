@@ -4,8 +4,12 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/builder/core"
+	jetpkg "go_wp/pkg/view/jet"
 )
 
 func TestValidateExtra(t *testing.T) {
@@ -90,77 +94,64 @@ func TestResolveSize(t *testing.T) {
 }
 
 func TestTemplateOwnsAriaText(t *testing.T) {
-	// 组件模板拿不到请求级全局 t（pkg/builder/jetview.go 以 nil VarMap 执行），
-	// 所以文案走 I18nAware：Go 只给短 key，模板保留中文兜底。
-	if strings.Contains(loaderTemplate, "t(") {
-		t.Error("loader.jet 不应调用全局 t：组件渲染拿不到请求级取词函数")
+	// 文案只在模板里取词：key + 中文兜底，译文由渲染期注入的 t 提供。
+	if !strings.Contains(loaderTemplate, "t(\"loaderlabel\", \"加载中\")") {
+		t.Fatalf("loader.jet 应通过 t(loaderlabel, 加载中) 取词: %s", loaderTemplate)
 	}
-	if !strings.Contains(loaderTemplate, ".V.AriaText") {
-		t.Error("loader.jet 应先使用编译期译文")
-	}
-	if !strings.Contains(loaderTemplate, "加载中") {
-		t.Error("loader.jet 应保留中文兜底，供缺词/无取词上下文时使用")
-	}
-	if got := BuildView(&Props{}).AriaText; got != "" {
-		t.Fatalf("Go 视图不该产出成品文案: %q", got)
+	if strings.Contains(loaderTemplate, ".V.AriaText") {
+		t.Error("loader.jet 不该再读 Go 侧成品文案")
 	}
 }
 
-func TestApplyI18nKeyed(t *testing.T) {
-	v := BuildView(&Props{})
-	v.ApplyI18n(func(key, fallback string) string {
-		if key != TextKeyAria {
-			t.Fatalf("取词 key = %q, want %q", key, TextKeyAria)
+// renderLoaderAria 用给定取词函数渲染；translate 为 nil 时按模板兜底输出。
+func renderLoaderAria(t *testing.T, translate func(key, fallback string) string) string {
+	t.Helper()
+	src, ok := core.OwnedTemplate("loader")
+	if !ok {
+		t.Fatal("loader 模板未注册")
+	}
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"loader.jet": {Data: []byte(src)}})
+	if err != nil {
+		t.Fatalf("装配组件加载器失败: %v", err)
+	}
+	tpl, err := jet.NewSet(loader).GetTemplate("loader.jet")
+	if err != nil {
+		t.Fatalf("解析 loader 模板失败: %v", err)
+	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(key, fallback string) string {
+		if translate != nil {
+			if got := translate(key, fallback); got != "" {
+				return got
+			}
 		}
+		return fallback
+	})
+	var buf strings.Builder
+	root := struct {
+		Classes string
+		V       View
+	}{Classes: "sky-c-l1", V: BuildView(&Props{})}
+	if err := tpl.Execute(&buf, vars, root); err != nil {
+		t.Fatalf("渲染 loader 模板失败: %v", err)
+	}
+	return buf.String()
+}
+
+func TestAriaLabelComesFromTemplateT(t *testing.T) {
+	if html := renderLoaderAria(t, nil); !strings.Contains(html, "aria-label=\"加载中\"") {
+		t.Fatalf("缺词时应输出中文兜底: %s", html)
+	}
+	var seenKey string
+	html := renderLoaderAria(t, func(key, fallback string) string {
+		seenKey = key
 		return "Loading"
 	})
-	if v.AriaText != "Loading" {
-		t.Fatalf("ApplyI18n 未写入译文: %q", v.AriaText)
+	if seenKey != "loaderlabel" {
+		t.Fatalf("取词 key = %q, want loaderlabel", seenKey)
 	}
-
-	// 缺词时取词器把 key 原样返回（pkg/i18n.Translate 的既有语义），裸 key 不能进前端。
-	echo := BuildView(&Props{})
-	echo.ApplyI18n(func(key, _ string) string { return key })
-	if echo.AriaText != "" {
-		t.Fatalf("缺词回退成 key 时应留空: %q", echo.AriaText)
-	}
-	blank := BuildView(&Props{})
-	blank.ApplyI18n(func(_, _ string) string { return "" })
-	if blank.AriaText != "" {
-		t.Fatalf("缺词时应留空: %q", blank.AriaText)
-	}
-	noFn := BuildView(&Props{})
-	noFn.ApplyI18n(nil)
-	if noFn.AriaText != "" {
-		t.Fatalf("无取词函数时应留空: %q", noFn.AriaText)
-	}
-}
-
-// 构建链路（core.AtomViewOf → core.ApplyI18n）必须把编译语言译文写进 View，
-// Go 侧只提供 key，中文只存在于模板兜底。
-func TestNodeViewAppliesI18n(t *testing.T) {
-	node := &core.Node{ID: "n1", Type: Type, Props: []byte(`{"variant":"spinner"}`)}
-	var seenKey string
-	ctx := &core.RenderContext{
-		CSS: &core.CSSBuckets{},
-		Translate: func(key, fallback string) string {
-			seenKey = key
-			return "Loading"
-		},
-	}
-	nv, err := nodeViewOf(node, false, ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if seenKey != TextKeyAria {
-		t.Fatalf("构建期取词 key = %q, want %q", seenKey, TextKeyAria)
-	}
-	v, ok := nv.V.(View)
-	if !ok {
-		t.Fatalf("视图类型 = %T", nv.V)
-	}
-	if v.AriaText != "Loading" {
-		t.Fatalf("构建期译文没写进视图: %q", v.AriaText)
+	if !strings.Contains(html, "aria-label=\"Loading\"") {
+		t.Fatalf("有译文时应输出译文: %s", html)
 	}
 }
 

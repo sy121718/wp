@@ -16,24 +16,6 @@ type View struct {
 	Items []int
 
 	Label string
-
-	// AriaText 是编译语言下的 aria 文案；缺词时留空，由模板兜底。
-	AriaText string
-}
-
-// TextKeyAria 是加载指示 aria-label 的界面词条 key（短 key、全 ASCII、无点、≤15 字符）。
-const TextKeyAria = "loaderlabel"
-
-// ApplyI18n 取当前编译语言的译文：Go 只给 key，不产出成品句；
-// 词条未就绪时留空，由模板里的中文兜底接手。
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil || text == nil {
-		return
-	}
-	// 取词器在缺词时会把 key 原样返回，裸 key 不能进 aria-label。
-	if got := text(TextKeyAria, ""); got != TextKeyAria {
-		v.AriaText = got
-	}
 }
 
 type shapeSpec struct {

@@ -533,7 +533,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		if i == mainEnd {
 			htmlBuf.WriteString("</main>")
 		}
-		if verr := renderView(cfg.set, rv.view, &htmlBuf); verr != nil {
+		if verr := renderView(cfg.set, ctx, rv.view, &htmlBuf); verr != nil {
 			return nil, verr
 		}
 	}

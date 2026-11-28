@@ -539,8 +539,12 @@ func executeComponentTemplate(t *testing.T, set *jet.Set, view *core.NodeView) (
 	if err != nil {
 		return "", err
 	}
+	// 组件模板经 t 取词（真实渲染由 pkg/builder/jetview.go 注入），
+	// 这里直接执行模板，按缺词语义喂兜底文案。
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
 	var out strings.Builder
-	if err := tpl.Execute(&out, nil, view); err != nil {
+	if err := tpl.Execute(&out, vars, view); err != nil {
 		return "", err
 	}
 	return out.String(), nil
