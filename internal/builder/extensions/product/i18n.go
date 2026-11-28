@@ -56,8 +56,8 @@ func TranslateLiveLabels(text func(string, string) string) LiveLabels {
 		text = func(_, fallback string) string { return fallback }
 	}
 	return LiveLabels{
-		Delisted:    text("site.fragment.live_price.delisted", "该规格已下架，以结算为准"),
-		Updated:     text("site.fragment.live_price.updated", "价格已更新为 %s，以结算为准"),
+		Delisted:    text("lpxdelisted", "该规格已下架，以结算为准"),
+		Updated:     text("lpxupdated", "价格已更新为 %s，以结算为准"),
 		Unknown:     text("stockcheckout", "以结算时库存为准"),
 		Out:         text("stockout", "暂时缺货"),
 		Low:         text("stocklow", "仅剩 %d 件"),

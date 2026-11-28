@@ -23,6 +23,6 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 	}
 	v.LabelSR = text(TextKeyLabel, fallbackLabel)
 	v.SubmitText = text(TextKeySubmit, fallbackSubmit)
-	v.EmptyQuery = text("site.fragment.search.empty_query", "请输入搜索关键词")
-	v.NoResults = text("site.fragment.search.no_results", "没有找到与「%s」相关的内容")
+	v.EmptyQuery = text("srchqueryempty", "请输入搜索关键词")
+	v.NoResults = text("srchresults", "没有找到与「%s」相关的内容")
 }

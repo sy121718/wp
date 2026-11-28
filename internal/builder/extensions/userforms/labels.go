@@ -7,8 +7,8 @@ type userCommonLabels struct {
 
 func userCommonLabelsOf(text func(string, string) string) userCommonLabels {
 	return userCommonLabels{
-		SessionNotReady: text("site.fragment.common.session_not_ready", "会话未就绪，请刷新页面后重试。"),
-		GoLogin:         text("site.fragment.common.go_login", "去登录"),
+		SessionNotReady: text("sessnotready", "会话未就绪，请刷新页面后重试。"),
+		GoLogin:         text("gologin", "去登录"),
 	}
 }
 
