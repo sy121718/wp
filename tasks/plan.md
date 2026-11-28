@@ -390,7 +390,7 @@
 
 ### 待实施
 
-- 检查器的「继承自桌面」提示目前只有 `data-inherited` 与 title，没有把来源端写进界面文案；要显示「继承自桌面 140px」需要把 `effective()` 的来源端一起返回。
+- 已完成：检查器继承提示说出「从哪一端继承」，见本文档「检查器继承提示写出来源端」节。
 - 数值字段（列数等）没有空串哨兵，清空同样是删键 → 继承；已由同一判据覆盖，但检查器的数字控件还没有继承态视觉。
 
 ## 阶段 4 语义收口：共享类折叠正确性与夹具稳定性（46eb34226、de3dd1696、1252759db）
@@ -496,3 +496,29 @@
 
 
 
+
+
+## 检查器继承提示写出来源端
+
+### 结论
+
+- 三端尺寸字段显示继承值时，不再只说「继承值」：字段标题行直接标「继承自平板」，`title` 给「继承自平板：60px」，并写 `data-inherited-from` 供夹具与后续样式使用。作者能立刻知道该切回哪一端修改，而不是先在三个设备间试探。
+- 语义与取值同源：`effective()` 拆成 `effectiveWithSource()`（返回值与来源端）+ `effective()` 薄包装，继承链仍是「本端 → 上一档 → 桌面」，没有第二套判定。
+
+### 层归属
+
+- `pkg/builder/editor/src/js/editor/geometry.ts`：三端继承取值与来源端（纯函数，可单测）。
+- `pkg/builder/editor/src/js/editor/methods/controls/responsive.ts`：尺寸控件的提示渲染；标签文案复用既有 `DEVICE_LABEL`。
+- `pkg/builder/editor/assets/css/editor.css`：`.wb-inherit-note` 弱色小字，靠 `margin-left:auto` 落在标签行右侧。
+- 生成产物（`assets/js/**`、`bundle.min.js`）由 `go run ./cmd/assetbuild` 重新生成，源仍是 TS。
+
+### 验收
+
+- `node --test pkg/builder/editor/geometry.test.cjs`：新增「继承值带来源端」四例（手机继承平板、手机继承桌面、本端有值不算继承、空对象与字符串旧形状），8 例全过。
+- `go run ./cmd/assetbuild` 重生成后 `-check` 253 一致；`pnpm typecheck` 干净。
+- `GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run TestEditorResponsiveInheritBrowser` 通过（5.741s）：平板/手机都断言 `继承自桌面`、`data-inherited-from=desktop`、title 带来源端与 140px；平板显式写 60 后不再标继承；清空后重新标注来源端；三端渲染、历史、保存重开与发布断言不变。
+- 夹具读 `data-wb-slot` 槽位的内层 `.wb-field` 取标记（槽位本身不挂继承字段），这条区分已写进夹具注释。
+
+### 待实施
+
+- 其它控件（颜色行 `.wb-color-row.is-inherited`、间距与圆角）仍只有「继承」样式，没有来源端文案；同一套 `effectiveWithSource` 可直接复用。
