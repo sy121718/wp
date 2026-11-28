@@ -200,17 +200,25 @@
 
 ### 实施与验收
 
-- [ ] 各域先将只读复现改为可重复红测，集中完成生产修改后统一补齐测试；保留红测失败原因与最终通过证据。
-- [ ] heading：九位置短/长主副标题不重叠；同页不同配置互不污染；正常/高亮/words 动画长词完整可读；显式 lineClamp 仍裁切。
-- [ ] button：hidden 与 desktop/tablet/mobile 满宽组合均隐藏、零 rect、不命中、不进 Tab；visible 对照仍正常。普通中文、图标及200字符长词在父内容区完整可读。
-- [ ] quote/breadcrumb：合法上限长词在1440/768/375内完整换行，无页面横滚；正常中文、链接焦点、query/hash 与富文本原生操作保持。不用 overflow:hidden 掩盖。
-- [ ] 四域均使用正式 ParsePage → Compile Preview/Publish → RenderDocument；三端 DOM/Range/ComputedStyle、原生键鼠及适用合成触摸、实际截图读取，网络与控制台错误硬断言。
-- [ ] 正式工作台字段编辑、一次操作一次历史、undo/redo、save-reopen；ArtifactStore → PublicationStore → ActiveArtifact 静态 GET 回读且零重新编译。沿用隔离夹具，明确非生产 PG、非其它浏览器或物理触屏证据。
-- [ ] 源码测试冻结后主代理统一 assetbuild、受影响 golden、go build ./...、类型检查、相关包/定向 browser、资产一致性、diff 检查、独立审查与图谱更新；四域分别提交，文档单独提交。
+- [x] 各域先将只读复现改为可重复红测，集中完成生产修改后统一补齐测试；保留红测失败原因与最终通过证据。
+- [x] heading：九位置短/长主副标题不重叠；同页不同配置互不污染；正常/高亮/words 动画长词完整可读；显式 lineClamp 仍裁切。
+- [x] button：hidden 与 desktop/tablet/mobile 满宽组合均隐藏、零 rect、不命中、不进 Tab；visible 对照仍正常。普通中文、图标及200字符长词在父内容区完整可读。
+- [x] quote/breadcrumb：合法上限长词在1440/768/375内完整换行，无页面横滚；正常中文、链接焦点、query/hash 与富文本原生操作保持。不用 overflow:hidden 掩盖。
+- [x] 四域均使用正式 ParsePage → Compile Preview/Publish → RenderDocument；三端 DOM/Range/ComputedStyle、原生键鼠及适用合成触摸、实际截图读取，网络与控制台错误硬断言。
+- [x] 正式工作台字段编辑、一次操作一次历史、undo/redo、save-reopen；ArtifactStore → PublicationStore → ActiveArtifact 静态 GET 回读且零重新编译。沿用隔离夹具，明确非生产 PG、非其它浏览器或物理触屏证据。
+- [x] 源码测试冻结后主代理统一 assetbuild、受影响 golden、go build ./...、类型检查、相关包/定向 browser、资产一致性、diff 检查、独立审查与图谱更新；四域分别提交，文档单独提交。
 
 ### 不扩展范围
 
 不改旧几何系统，不操作8080未保存页面，不重跑全量；不新增出处产品语义、共享SEO策略、标题默认字号或 Radius 契约。新增确证缺陷先报告，避免顺手扩大。
+
+### 结果
+
+- 提交：heading `f5aec8f73`、button `5aec999f9`、quote `2bd418f52`、breadcrumb `0c6a506ab`；文档单独提交。
+- 生产改动：heading.css 九宫格后代选择器 + 节点作用域变量 + 长词边界；button.css 长词/图标 + jetview.go `Node.Hidden` 输出 `display:none !important`；quote.css 与 breadcrumb.css 长词边界，均未用 overflow:hidden 掩盖。
+- 真实设备验收：heading PASS 37.55s、button 47.87s、quote 17.67s、breadcrumb 9.84s；四域 device 实宽 1096/768/375、外壳 1440；每端字段编辑 history+1、undo/redo、save-reopen、ArtifactStore→PublicationStore→ActiveArtifact 静态 GET `X-Compile-Delta: 0`、console/network 空。
+- 门禁：`go build ./...`、`pnpm typecheck`、四组件 + builder 定向测试、资产 253 一致、`git diff --check` 全部通过；`code-review-graph update` 0 files。
+- 未覆盖：生产 PG 与真实业务 service 持久化、其它浏览器、物理触屏、暗色/200% 缩放；breadcrumb 的 JSON-LD 差异仍待定。
 
 ## 暂缓决策
 
