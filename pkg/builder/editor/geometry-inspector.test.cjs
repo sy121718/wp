@@ -1,0 +1,391 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { registerHooks } = require("node:module");
+// 映射源码依赖，不写正式构建产物。
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.endsWith(".js") && context.parentURL?.includes("/src/js/")) {
+      const url = new URL(specifier, context.parentURL);
+      const ts = url.pathname.slice(0, -3) + ".ts";
+      if (fs.existsSync(ts)) return next(new URL("file://" + ts).href, context);
+    }
+    return next(specifier, context);
+  },
+});
+const measured = [];
+const canvas = {
+  clientWidth: 1280,
+  clientHeight: 700,
+  dataset: {},
+  contentDocument: { documentElement: { clientWidth: 1280 } },
+};
+function dom() {
+  global.document = {
+    getElementById(id) {
+      return id === "wb-canvas" ? canvas : null;
+    },
+    querySelector() {
+      return null;
+    },
+    body: { append() {} },
+    createElement() {
+      const f = {
+        style: {},
+        setAttribute() {},
+        remove() {},
+        contentDocument: {
+          fonts: { ready: Promise.resolve() },
+          images: [],
+          querySelectorAll() {
+            return [];
+          },
+          body: {
+            children: [],
+            querySelectorAll() {
+              return [];
+            },
+            getBoundingClientRect() {
+              return { bottom: 700 };
+            },
+          },
+          documentElement: { clientHeight: 700 },
+        },
+      };
+      Object.defineProperty(f, "srcdoc", {
+        set(html) {
+          measured.push(f.style.cssText);
+          if (html.includes("OVERFLOW")) {
+            const d = f.contentDocument;
+            const root = {
+              classList: ["sky-c-a"],
+              ownerDocument: d,
+              parentElement: null,
+              offsetWidth: 2000,
+              offsetHeight: 40,
+              offsetParent: null,
+              childNodes: [],
+              querySelectorAll() {
+                return [];
+              },
+              closest() {
+                return null;
+              },
+              getBoundingClientRect() {
+                return {
+                  x: 0,
+                  y: 0,
+                  left: 0,
+                  top: 0,
+                  right: 2000,
+                  bottom: 40,
+                  width: 2000,
+                  height: 40,
+                };
+              },
+            };
+            d.defaultView = {
+              getComputedStyle() {
+                return {
+                  visibility: "visible",
+                  display: "block",
+                  opacity: "1",
+                  overflowX: "visible",
+                  overflowY: "visible",
+                  position: "static",
+                  left: "0px",
+                  top: "0px",
+                };
+              },
+            };
+            d.querySelectorAll = () => [root];
+            Object.assign(d.documentElement, {
+              clientWidth: 1280,
+              getBoundingClientRect() {
+                return { left: 0, top: 0 };
+              },
+              clientLeft: 0,
+              clientTop: 0,
+            });
+          }
+          queueMicrotask(() => f.onload());
+        },
+      });
+      return f;
+    },
+  };
+  global.DOMParser = class {
+    parseFromString(html) {
+      return {
+        querySelectorAll() {
+          return [];
+        },
+        documentElement: { outerHTML: html },
+      };
+    }
+  };
+  global.window = {};
+}
+async function setup() {
+  dom();
+  const journal = await import("./src/js/editor/geometry-journal.ts");
+  const inspector = await import("./src/js/editor/geometry-inspector.ts");
+  const state = await import("./src/js/editor/methods/state.ts");
+  const core = await import("./src/js/editor/core.ts");
+  const api = await import("./src/js/editor/methods/api.ts");
+  const epoch = await import("./src/js/editor/geometry-epoch.ts");
+  const requests = [];
+  const self = {
+    doc: {
+      root: [{ id: "a", type: "core.faq", props: { answer: "初始" } }],
+      settings: {},
+    },
+    device: "desktop",
+    selectedId: "a",
+    undoStack: [],
+    redoStack: [],
+    notice: "",
+    busy: false,
+    draftVersion: 1,
+    renderTree() {},
+    syncInspector() {},
+    renderUI() {},
+    backupDoc() {},
+    clearBackup() {},
+    flushCanvas() {},
+    patchCanvas() {},
+    setNotice(t) {
+      this.notice = t;
+    },
+    findNode(id) {
+      return this.doc.root.find((n) => n.id === id);
+    },
+    findParent() {
+      return null;
+    },
+    snapshot() {
+      journal.observeGeometrySnapshot(this);
+      this.undoStack.push(JSON.stringify(this.doc));
+      epoch.invalidateGeometry(this);
+    },
+    async fetchCanvasHTML() {
+      const doc = structuredClone(this.doc);
+      requests.push(doc);
+      if (doc.root[0]?.props.answer === "")
+        throw Object.assign(new Error("422"), {
+          status: 422,
+          documentFingerprint: JSON.stringify(doc),
+        });
+      return "<html></html>";
+    },
+  };
+  Object.assign(self, api.apiMethods);
+  inspector.initializeGeometry(self);
+  return { journal, inspector, state, core, self, requests };
+}
+test("真实hooks从可靠anchor补全且200后测量三端", async () => {
+  const { inspector, self, requests } = await setup();
+  measured.length = 0;
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "",
+  });
+  assert.equal(await inspector.flushGeometryEdits(self), false);
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "完整",
+  });
+  assert.equal(await inspector.flushGeometryEdits(self), true);
+  assert.equal(self.undoStack.length, 2);
+  assert.equal(requests.at(-2).root[0].props.answer, "初始");
+  for (const w of [1280, 768, 375])
+    assert.ok(measured.some((s) => s.includes("width:" + w + "px")));
+});
+test("真实setDevice ABA使挂起200/422/规范化证明失效", async () => {
+  for (const outcome of ["200", "422", "normalized"]) {
+    const { journal, state, self } = await setup();
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let calls = 0;
+    const epoch = await import("./src/js/editor/geometry-epoch.ts");
+    const hooks = {
+      deviceOf: () => self.device,
+      tokenOf: () => self.device + ":" + epoch.geometryEpoch(self),
+      async validate(before, after) {
+        if (++calls === 1) {
+          await gate;
+          if (outcome === "422")
+            throw Object.assign(new Error("迟到422"), {
+              status: 422,
+              documentFingerprint: JSON.stringify(after),
+            });
+          if (outcome === "normalized") {
+            after.root[0].props.answer = "旧规范化";
+            return { doc: after, notice: "旧提示" };
+          }
+        }
+      },
+      present() {},
+      cancel() {},
+    };
+    journal.resetGeometryJournal(self);
+    journal.submitGeometry(
+      self,
+      (d) => {
+        const n = structuredClone(d);
+        n.root[0].props.answer = "新";
+        return n;
+      },
+      hooks,
+    );
+    const saving = journal.flushGeometryJournal(self);
+    self.selectedId = "";
+    state.stateMethods.setDevice.call(self, "mobile");
+    state.stateMethods.setDevice.call(self, "desktop");
+    release();
+    assert.equal(await saving, false);
+    assert.equal(self.doc.root[0].props.answer, "新");
+    assert.notEqual(self.notice, "旧提示");
+    assert.equal(await journal.flushGeometryJournal(self), true);
+  }
+});
+test("真实saveDraft/publishFlow等待恢复并向宿主提交精确JSON", async () => {
+  const { inspector, core, self } = await setup();
+  const saved = [],
+    published = [];
+  core.configureHost({
+    save(wb, json) {
+      saved.push(json);
+      return Promise.resolve({ version: 2 });
+    },
+    afterSave() {},
+    onSaved() {},
+    publish(wb) {
+      published.push(JSON.stringify(wb.doc));
+      return true;
+    },
+  });
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "",
+  });
+  assert.equal(await self.saveDraft(), false);
+  assert.equal(await self.publishFlow(), false);
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "完整",
+  });
+  const saving = self.saveDraft();
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.question": "继续输入",
+  });
+  assert.equal(await saving, true);
+  assert.deepEqual(saved, [JSON.stringify(self.doc)]);
+  assert.equal(await self.publishFlow(), true);
+  assert.deepEqual(published, [JSON.stringify(self.doc)]);
+});
+
+test("初始非法稿以正式空根测量恢复，不写空根历史", async () => {
+  const { journal, inspector, self, requests } = await setup();
+  journal.resetGeometryJournal(self);
+  self.doc.root[0].props.answer = "";
+  const original = JSON.stringify(self.doc);
+  inspector.initializeGeometry(self);
+  assert.equal(await inspector.flushGeometryEdits(self), false);
+  assert.equal(JSON.stringify(self.doc), original);
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "完整",
+  });
+  assert.equal(await inspector.flushGeometryEdits(self), true);
+  assert.equal(self.undoStack.length, 1);
+  assert.equal(JSON.parse(self.undoStack[0]).root.length, 1);
+  assert.ok(requests.some((d) => d.root.length === 0));
+  self.doc = JSON.parse(self.undoStack.pop());
+  journal.rebaseGeometryJournal(self);
+  assert.equal(await inspector.flushGeometryEdits(self), false);
+});
+test("保守空根编译失败与网络失败仍保留输入阻保存", async () => {
+  for (const status of [422, 500]) {
+    const { journal, inspector, self } = await setup();
+    journal.resetGeometryJournal(self);
+    self.doc.root[0].props.answer = "";
+    self.doc.settings = { template: "真实约束" };
+    const original = JSON.stringify(self.doc);
+    self.fetchCanvasHTML = async function () {
+      throw Object.assign(new Error("基线失败"), {
+        status,
+        documentFingerprint: JSON.stringify(this.doc),
+      });
+    };
+    inspector.initializeGeometry(self);
+    assert.equal(await inspector.flushGeometryEdits(self), false);
+    assert.equal(JSON.stringify(self.doc), original);
+    assert.equal(self.undoStack.length, 0);
+  }
+});
+
+test("初始非法恢复的200候选仍执行真实三端Boundary并保输入", async () => {
+  const { journal, inspector, self } = await setup();
+  journal.resetGeometryJournal(self);
+  self.doc.root[0].props.answer = "";
+  self.fetchCanvasHTML = async function () {
+    if (this.doc.root[0]?.props.answer === "")
+      throw Object.assign(new Error("422"), {
+        status: 422,
+        documentFingerprint: JSON.stringify(this.doc),
+      });
+    return this.doc.root.length ? "OVERFLOW" : "<html></html>";
+  };
+  inspector.initializeGeometry(self);
+  await inspector.flushGeometryEdits(self);
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "完整但越界",
+  });
+  assert.equal(await inspector.flushGeometryEdits(self), false);
+  assert.equal(self.doc.root[0].props.answer, "完整但越界");
+  assert.equal(self.undoStack.length, 1);
+  assert.match(self.notice, /超出画布/);
+});
+test("并发save与publish等待新输入证明，宿主JSON和证明完全一致", async () => {
+  const { inspector, core, self } = await setup();
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const compile = self.fetchCanvasHTML;
+  let gated = false;
+  self.fetchCanvasHTML = async function () {
+    if (this.doc.root[0]?.props.answer === "完整" && !gated) {
+      gated = true;
+      await gate;
+    }
+    return compile.call(this);
+  };
+  const saved = [],
+    published = [];
+  core.configureHost({
+    save(wb, json) {
+      saved.push(json);
+      return Promise.resolve({ version: 2 });
+    },
+    afterSave() {},
+    onSaved() {},
+    publish(wb) {
+      published.push(JSON.stringify(wb.doc));
+      return true;
+    },
+  });
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "",
+  });
+  await inspector.flushGeometryEdits(self);
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.answer": "完整",
+  });
+  const save = self.saveDraft(),
+    publish = self.publishFlow();
+  await inspector.commitGeometryEdit(self, self.findNode("a"), {
+    "props.question": "并发输入",
+  });
+  release();
+  await Promise.all([save, publish]);
+  assert.ok(saved.length + published.length >= 1);
+  for (const json of [...saved, ...published])
+    assert.equal(json, JSON.stringify(self.doc));
+  assert.equal(await self.publishFlow(), true);
+  assert.equal(published.at(-1), JSON.stringify(self.doc));
+});

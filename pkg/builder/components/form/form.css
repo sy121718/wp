@@ -93,7 +93,7 @@
 }
 
 /* 输入控件通用边框样式（:is() 合并同声明选择器，与迁移前一致）。 */
-& :is(input[type=text],input[type=email],select) {
+& :is(input[type=text],input[type=email],input[type=number],input[type=date],input[type=tel],input[type=url],select) {
   width: 100%;
   box-sizing: border-box;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);

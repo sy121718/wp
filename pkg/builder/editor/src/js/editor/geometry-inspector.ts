@@ -3,6 +3,7 @@ import {
   initializeGeometryJournal,
   difference,
   flushGeometryJournal,
+  geometryJournalReady,
   GeometryBoundaryError,
 } from "./geometry-journal.js";
 import { prepareGeometry } from "./geometry-transaction.js";
@@ -16,6 +17,7 @@ import type { ComponentNode, EditorDocument } from "./contracts.js";
 import { presentGeometry } from "./geometry-canvas.js";
 import { effective, override, round } from "./geometry.js";
 const fits = new WeakMap<object, Set<Promise<void>>>();
+const validationOwners = new WeakMap<HTMLIFrameElement, object>();
 function assign(node: ComponentNode, path: string, value: unknown): void {
   const keys = path.split(".");
   let p = node as unknown as Record<string, unknown>;
@@ -134,22 +136,35 @@ async function measure(
     frame.remove();
   }
 }
-/** 候选先编译和测量三端，成功后才进入一次历史；失败保留原文档。 */
+/** 日志保留逐笔输入；完整三端测量证明决定保存放行，编译中的辅助状态不改文档。 */
 function hooks(self: EditorInstance, present: () => void) {
-  const device = self.device;
   return {
-    validate: async (before: EditorDocument, after: EditorDocument) => {
+    requireBaseline: true,
+    deviceOf: () => self.device,
+    tokenOf: () => self.device + ":" + geometryEpoch(self),
+    validate: async (
+      before: EditorDocument,
+      after: EditorDocument,
+      device = self.device,
+    ) => {
       const frame = document.getElementById(
         "wb-canvas",
       ) as HTMLIFrameElement | null;
-      if (frame) frame.dataset.geometryValidating = "true";
+      const owner = {};
+      if (frame) {
+        validationOwners.set(frame, owner);
+        frame.dataset.geometryValidating = "true";
+      }
       try {
         return await validateGeometryCandidate(
           Object.assign(Object.create(self), { doc: before, device }),
           after,
         );
       } finally {
-        if (frame) delete frame.dataset.geometryValidating;
+        if (frame && validationOwners.get(frame) === owner) {
+          validationOwners.delete(frame);
+          delete frame.dataset.geometryValidating;
+        }
       }
     },
     present,
@@ -235,9 +250,12 @@ export function geometryField(path: string): boolean {
 export async function flushGeometryEdits(
   self: EditorInstance,
 ): Promise<boolean> {
-  const pending = fits.get(self);
-  while (pending?.size) await Promise.all([...pending]);
-  return flushGeometryJournal(self);
+  for (;;) {
+    const pending = fits.get(self);
+    while (pending?.size) await Promise.all([...pending]);
+    if (!(await flushGeometryJournal(self))) return false;
+    if (!fits.get(self)?.size && geometryJournalReady(self)) return true;
+  }
 }
 /** 以真实内容收紧根盒，不更改字号、内容、内距、边框。 */
 export function fitGeometry(self: EditorInstance, id: string): Promise<void> {

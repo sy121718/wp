@@ -48,13 +48,13 @@ body {
   gap: var(--sky-space-4, 8px);
 }
 
-.sky-c-fq1 details {
+.sky-c-fq1 > .sky-faq-item {
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 10px;
   background: var(--sky-c-surface, #fff);
 }
 
-.sky-c-fq1 summary {
+.sky-c-fq1 > .sky-faq-item > summary {
   list-style: none;
   cursor: pointer;
   -webkit-user-select: none;
@@ -66,11 +66,16 @@ body {
   font-weight: 600;
 }
 
-.sky-c-fq1 summary::-webkit-details-marker {
+.sky-c-fq1 > .sky-faq-item > summary > .sky-faq-question {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sky-c-fq1 > .sky-faq-item > summary::-webkit-details-marker {
   display: none;
 }
 
-.sky-c-fq1 .sky-faq-chevron {
+.sky-c-fq1 > .sky-faq-item > summary > .sky-faq-chevron {
   flex: none;
   width: 16px;
   height: 16px;
@@ -79,14 +84,15 @@ body {
   transition: transform .2s;
 }
 
-.sky-c-fq1 details[open] .sky-faq-chevron {
+.sky-c-fq1 > .sky-faq-item[open] > summary > .sky-faq-chevron {
   transform: rotate(180deg);
 }
 
-.sky-c-fq1 .sky-faq-answer {
+.sky-c-fq1 > .sky-faq-item > .sky-faq-answer {
   padding: 0 18px 14px;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 }
 

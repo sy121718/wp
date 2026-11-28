@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 async function setup() {
-  const m = await import("./assets/js/editor/geometry-journal.js");
+  const m = await import("./src/js/editor/geometry-journal.ts");
   const self = {
     doc: {
       root: [
@@ -401,4 +401,254 @@ test("并发冲刷等待同一待验队列并包含后续编辑", async () => {
   assert.equal(calls, 2);
   assert.equal(self.doc.root[0].props.second, 2);
   assert.equal(self.undoStack.length, 2);
+});
+
+const compileRejected = (doc, status = 422) =>
+  Object.assign(new Error("预览稿无效"), {
+    status,
+    documentFingerprint: JSON.stringify(doc),
+  });
+const recoveryHooks = (seen = []) => ({
+  async validate(before, after) {
+    seen.push([structuredClone(before), structuredClone(after)]);
+    if (before.root[0].props.answer === "") throw compileRejected(before);
+    if (after.root[0].props.answer === "") throw compileRejected(after);
+    if (after.root[0].props.bad) throw new Error("网络暂时失败");
+  },
+  present() {},
+  cancel() {},
+});
+test("无效中间稿补全后从可靠anchor验证，逐笔撤销保留", async () => {
+  const { m, self } = await setup();
+  const seen = [];
+  const hooks = recoveryHooks(seen);
+  m.initializeGeometryJournal(self, hooks);
+  m.submitGeometry(self, op("answer", ""), hooks);
+  assert.equal(await m.flushGeometryJournal(self), false);
+  m.submitGeometry(self, op("question", "问题"), hooks);
+  m.submitGeometry(self, op("answer", "<p>答案</p>"), hooks);
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(self.undoStack.length, 3);
+  assert.equal(seen.at(-1)[0].root[0].props.answer, undefined);
+  const complete = structuredClone(self.doc);
+  self.doc = JSON.parse(self.undoStack.pop());
+  m.rebaseGeometryJournal(self);
+  assert.equal(await m.flushGeometryJournal(self), false);
+  self.undoStack.push(JSON.stringify(self.doc));
+  self.doc = complete;
+  m.rebaseGeometryJournal(self);
+  assert.equal(await m.flushGeometryJournal(self), true);
+});
+test("请求身份不匹配422与5xx不能作为无效内容略过", async () => {
+  for (const kind of ["mismatch", "server"]) {
+    const { m, self } = await setup();
+    let fail = true;
+    const hooks = {
+      async validate(before, after) {
+        if (fail)
+          throw compileRejected(
+            kind === "mismatch" ? before : after,
+            kind === "server" ? 503 : 422,
+          );
+      },
+      present() {},
+      cancel() {},
+    };
+    m.submitGeometry(self, op("answer", ""), hooks);
+    assert.equal(await m.flushGeometryJournal(self), false);
+    m.submitGeometry(self, op("answer", "完整"), hooks);
+    assert.equal(await m.flushGeometryJournal(self), false);
+    fail = false;
+    assert.equal(await m.flushGeometryJournal(self), true);
+  }
+});
+test("跨无效区间Boundary保输入历史并阻保存", async () => {
+  const { m, self } = await setup();
+  const hooks = {
+    ...recoveryHooks(),
+    async validate(before, after) {
+      if (after.root[0].props.answer === "") throw compileRejected(after);
+      throw new m.GeometryBoundaryError("真实越界");
+    },
+  };
+  m.submitGeometry(self, op("answer", ""), hooks);
+  await m.flushGeometryJournal(self);
+  m.submitGeometry(self, op("answer", "完整"), hooks);
+  assert.equal(await m.flushGeometryJournal(self), false);
+  assert.equal(self.doc.root[0].props.answer, "完整");
+  assert.equal(self.undoStack.length, 2);
+});
+
+test("多段无效到有效checkpoint保持完整逐步历史", async () => {
+  const { m, self } = await setup();
+  const seen = [];
+  const hooks = recoveryHooks(seen);
+  m.initializeGeometryJournal(self, hooks);
+  const states = [structuredClone(self.doc)];
+  for (const answer of ["", "B", "", "C"]) {
+    m.submitGeometry(self, op("answer", answer), hooks);
+    states.push(structuredClone(self.doc));
+    assert.equal(await m.flushGeometryJournal(self), answer !== "");
+  }
+  for (let i = 3; i >= 0; i--) {
+    self.doc = JSON.parse(self.undoStack.pop());
+    m.rebaseGeometryJournal(self);
+    assert.deepEqual(self.doc, states[i]);
+    assert.equal(
+      await m.flushGeometryJournal(self),
+      i === 0 || states[i].root[0].props.answer !== "",
+    );
+  }
+  for (let i = 1; i < states.length; i++) {
+    self.undoStack.push(JSON.stringify(self.doc));
+    self.doc = structuredClone(states[i]);
+    m.rebaseGeometryJournal(self);
+    assert.equal(
+      await m.flushGeometryJournal(self),
+      states[i].root[0].props.answer !== "",
+    );
+  }
+});
+test("99到101条跨无效历史保留唯一anchor及100条撤销", async () => {
+  const { m, self } = await setup();
+  const hooks = recoveryHooks();
+  m.initializeGeometryJournal(self, hooks);
+  for (let i = 0; i < 101; i++)
+    m.submitGeometry(
+      self,
+      (d) => {
+        const n = op("answer", i === 100 ? "完整" : "")(d);
+        n.root[0].props.question = "问题" + i;
+        return n;
+      },
+      hooks,
+    );
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(self.undoStack.length, 100);
+  self.doc = JSON.parse(self.undoStack.pop());
+  m.rebaseGeometryJournal(self);
+  assert.equal(await m.flushGeometryJournal(self), false);
+});
+test("网络和500无新增输入可重新请求且不吞内容", async () => {
+  for (const status of [undefined, 500]) {
+    const { m, self } = await setup();
+    let calls = 0;
+    const hooks = {
+      async validate(before, after) {
+        if (++calls === 1)
+          throw Object.assign(new Error("暂时失败"), {
+            status,
+            documentFingerprint: JSON.stringify(after),
+          });
+      },
+      present() {},
+      cancel() {},
+    };
+    m.submitGeometry(self, op("answer", "完整"), hooks);
+    assert.equal(await m.flushGeometryJournal(self), false);
+    assert.equal(await m.flushGeometryJournal(self), true);
+    assert.equal(calls, 2);
+    assert.equal(self.undoStack.length, 1);
+  }
+});
+
+test("容量淘汰的迟到Boundary不误删新历史", async () => {
+  const { m, self } = await setup();
+  let reject;
+  let calls = 0;
+  const gate = new Promise((_, r) => (reject = r));
+  const hooks = {
+    async validate() {
+      if (++calls === 1) await gate;
+    },
+    present() {},
+    cancel() {},
+  };
+  m.submitGeometry(self, op("n", 0), hooks);
+  for (let n = 1; n <= 101; n++) m.submitGeometry(self, op("n", n), hooks);
+  reject(new m.GeometryBoundaryError("旧失败"));
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(self.doc.root[0].props.n, 101);
+  assert.equal(self.undoStack.length, 100);
+  assert.equal(JSON.parse(self.undoStack[0]).root[0].props.n, 1);
+});
+test("消除跨无效区间后普通单步Boundary仍拒绝并重放", async () => {
+  const { m, self } = await setup();
+  const hooks = {
+    ...recoveryHooks(),
+    async validate(before, after) {
+      if (after.root[0].props.answer === "") throw compileRejected(after);
+      if (after.root[0].props.bad) throw new m.GeometryBoundaryError("越界");
+    },
+  };
+  m.submitGeometry(self, op("answer", ""), hooks);
+  await m.flushGeometryJournal(self);
+  m.submitGeometry(self, op("answer", "完整"), hooks);
+  assert.equal(await m.flushGeometryJournal(self), true);
+  m.submitGeometry(self, op("bad", true), hooks);
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(self.doc.root[0].props.bad, undefined);
+  assert.equal(self.doc.root[0].props.answer, "完整");
+  assert.equal(self.undoStack.length, 2);
+});
+
+test("文档替换rebase使迟到200和422均失效", async () => {
+  for (const status of [200, 422]) {
+    const { m, self } = await setup();
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let first = true;
+    const hooks = {
+      async validate(before, after) {
+        if (first) {
+          first = false;
+          await gate;
+          if (status === 422) throw compileRejected(after);
+        }
+      },
+      present() {},
+      cancel() {},
+    };
+    m.submitGeometry(self, op("answer", "旧"), hooks);
+    const waiting = m.flushGeometryJournal(self);
+    self.doc = {
+      root: [{ id: "a", type: "core.heading", props: { answer: "替换" } }],
+      settings: {},
+    };
+    self.undoStack = [];
+    m.rebaseGeometryJournal(self);
+    release();
+    assert.equal(await waiting, false);
+    assert.equal(await m.flushGeometryJournal(self), true);
+    assert.equal(self.doc.root[0].props.answer, "替换");
+  }
+});
+
+test("无效区间规范化仍只改原entry且不增加撤销步", async () => {
+  const { m, self } = await setup();
+  const hooks = {
+    async validate(before, after) {
+      if (after.root[0].props.answer === "") throw compileRejected(after);
+      if (
+        after.root[0].props.answer === "完整" &&
+        !after.root[0].props.normalized
+      ) {
+        const doc = structuredClone(after);
+        doc.root[0].props.normalized = true;
+        return { doc, notice: "规范化" };
+      }
+    },
+    present() {},
+    cancel() {},
+  };
+  m.submitGeometry(self, op("answer", ""), hooks);
+  await m.flushGeometryJournal(self);
+  m.submitGeometry(self, op("answer", "完整"), hooks);
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(self.undoStack.length, 2);
+  assert.equal(self.doc.root[0].props.normalized, true);
+  assert.equal(JSON.parse(self.undoStack.at(-1)).root[0].props.answer, "");
+  self.doc = JSON.parse(self.undoStack.pop());
+  m.rebaseGeometryJournal(self);
+  assert.equal(await m.flushGeometryJournal(self), false);
 });

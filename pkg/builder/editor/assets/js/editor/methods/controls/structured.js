@@ -1,6 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { clone } from "../../core.js";
-import { get, set, commit, heading, field, checkbox } from "./base.js";
+import { commit, heading } from "./base.js";
 function updateProps(ctx, change) {
   var props = clone(ctx.node.props || {});
   change(props);
@@ -119,102 +119,212 @@ function tablePanel(ctx) {
   });
   ctx.panel.appendChild(toolbar);
 }
-function updateFormFields(ctx, change) {
-  updateProps(ctx, function(props) {
-    props.fields = props.fields || [];
-    change(props.fields);
-  });
-}
 function formPanel(ctx) {
   heading(ctx, "表单字段");
-  var fields = get(ctx, "props.fields") || [];
-  fields.forEach(function(item, index) {
-    var group = document.createElement("details");
+  const mountedDocument = ctx.self.doc;
+  const mountedNode = ctx.self.findNode(ctx.node.id);
+  const wrap = document.createElement("div");
+  ctx.panel.appendChild(wrap);
+  const status = document.createElement("p");
+  status.className = "wb-hint";
+  status.setAttribute("role", "alert");
+  wrap.appendChild(status);
+  const fields = (mountedNode?.props || {}).fields || [];
+  function active() {
+    return wrap.isConnected && ctx.self.doc === mountedDocument && ctx.self.findNode(ctx.node.id) === mountedNode && ctx.self.selectedId === ctx.node.id && !mountedNode?.locked;
+  }
+  function update(change) {
+    if (!active() || !mountedNode) return false;
+    const props = clone(mountedNode.props || {});
+    const next = props.fields || (props.fields = []);
+    const error = change(next);
+    if (error) {
+      status.textContent = error;
+      ctx.self.setNotice(error);
+      return false;
+    }
+    if (JSON.stringify(next) === JSON.stringify(fields)) return false;
+    commit({ ...ctx, node: mountedNode }, "props", props);
+    ctx.self.syncInspector();
+    return true;
+  }
+  function input(parent, label, value, change, choices) {
+    const row = document.createElement("label");
+    row.className = "wb-field";
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    row.appendChild(caption);
+    const control = choices ? document.createElement("select") : document.createElement("input");
+    if (choices) choices.forEach(([v, text]) => {
+      const option = document.createElement("option");
+      option.value = v;
+      option.textContent = text;
+      control.appendChild(option);
+    });
+    control.value = value;
+    control.setAttribute("aria-label", label);
+    control.disabled = !!mountedNode?.locked;
+    control.addEventListener("change", () => {
+      if (control.isConnected && active()) change(control.value);
+    });
+    row.appendChild(control);
+    parent.appendChild(row);
+  }
+  function formAction(parent, label, run, disabled) {
+    const button = action(parent, label, () => {
+      if (button.isConnected && active()) run();
+    }, disabled || !!mountedNode?.locked);
+  }
+  fields.forEach((item, index) => {
+    const group = document.createElement("details");
     group.className = "wb-form-field";
     group.open = index === (ctx.self._formEditingIndex || 0);
-    var summary = document.createElement("summary");
+    const summary = document.createElement("summary");
     summary.textContent = index + 1 + ". " + (item.label || "未命名字段");
     group.appendChild(summary);
-    group.addEventListener("toggle", function() {
-      if (group.open) ctx.self._formEditingIndex = index;
+    group.addEventListener("toggle", () => {
+      if (active() && group.open) ctx.self._formEditingIndex = index;
     });
-    var panel = document.createElement("div");
+    const panel = document.createElement("div");
     panel.className = "wb-form-field-body";
     group.appendChild(panel);
-    var nested = { panel, node: ctx.node, self: ctx.self };
-    var path = "props.fields." + index;
-    field(nested, "字段类型", path + ".type", "select", [
-      ["text", "单行文本"],
-      ["email", "邮箱"],
-      ["textarea", "多行文本"],
-      ["select", "下拉选择"],
-      ["checkbox", "复选框"]
-    ], function(_, value) {
-      var options2 = get(nested, path + ".options");
-      if (value === "select" && !(options2 || []).length) set(nested, path + ".options", ["选项一"]);
-      ctx.self._formEditingIndex = index;
-      ctx.self.syncInspector();
-    });
-    field(nested, "字段标签", path + ".label", "input");
-    field(nested, "提交字段名", path + ".name", "input");
-    checkbox(nested, "必填", path + ".required");
-    if (item.type !== "checkbox" && item.type !== "select") field(nested, "占位提示", path + ".placeholder", "input");
-    if (item.type === "select") {
-      var label = document.createElement("label");
-      label.className = "wb-field";
-      label.textContent = "选项（每行一个）";
-      var options = document.createElement("textarea");
-      options.rows = 4;
-      options.value = (item.options || []).join("\n");
-      options.addEventListener("change", function() {
-        commit(nested, path + ".options", options.value.split("\n").filter(function(value) {
-          return value !== "";
-        }));
+    const prefix = "第" + (index + 1) + "字段";
+    const kinds = [["text", "单行文本"], ["email", "邮箱"], ["textarea", "多行文本"], ["select", "下拉选择"], ["checkbox", "复选框"]];
+    if (item.type && !kinds.some(([value]) => value === item.type)) kinds.push([item.type, item.type]);
+    input(panel, "字段类型", item.type || "text", (value) => {
+      update((next) => {
+        next[index].type = value;
+        if (value === "select" && !next[index].options?.length) next[index].options = [{ value: "option1", label: "选项一" }];
       });
-      label.appendChild(options);
-      panel.appendChild(label);
+    }, kinds);
+    input(panel, "字段标签", item.label || "", (value) => {
+      update((next) => {
+        next[index].label = value;
+      });
+    });
+    input(panel, "提交字段名", item.name || "", (value) => {
+      update((next) => {
+        next[index].name = value;
+      });
+    });
+    const required = document.createElement("label");
+    required.className = "wb-field";
+    required.textContent = "必填";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = !!item.required;
+    check.disabled = !!mountedNode?.locked;
+    check.setAttribute("aria-label", prefix + "必填");
+    check.addEventListener("change", () => {
+      if (check.isConnected) update((next) => {
+        next[index].required = check.checked;
+      });
+    });
+    required.appendChild(check);
+    panel.appendChild(required);
+    if (!["checkbox", "select", "radio"].includes(item.type || "")) input(panel, "占位提示", item.placeholder || "", (value) => {
+      update((next) => {
+        next[index].placeholder = value;
+      });
+    });
+    if (item.showIfField) input(panel, prefix + "显示条件值", item.showIfValue || "", (value) => {
+      update((next) => {
+        next[index].showIfValue = value;
+      });
+    });
+    if (item.type === "select" || item.type === "radio") {
+      const options = item.options || [];
+      input(panel, prefix + "默认值", item.value || "", (value) => {
+        update((next) => {
+          next[index].value = value;
+        });
+      }, [["", "无显式默认值"], ...options.map((option) => [option.value, option.label])]);
+      options.forEach((option, optionIndex) => {
+        const row = document.createElement("div");
+        row.className = "wb-field";
+        const key = prefix + "第" + (optionIndex + 1) + "选项";
+        input(row, key + "提交值", option.value, (value) => {
+          update((next) => {
+            const current = next[index], list = current.options;
+            if (!value.trim()) return "选项提交值不能为空。";
+            if (list.some((entry, at) => at !== optionIndex && entry.value === value)) return "选项提交值重复，请使用不同的值。";
+            const old = list[optionIndex].value;
+            list[optionIndex].value = value;
+            if (current.value === old) current.value = value;
+            next.forEach((field) => {
+              if (field.showIfField === current.name && field.showIfValue === old) field.showIfValue = value;
+            });
+          });
+        });
+        input(row, key + "标签", option.label, (value) => {
+          update((next) => {
+            next[index].options[optionIndex].label = value;
+          });
+        });
+        formAction(row, "上移" + key, () => {
+          update((next) => {
+            const list = next[index].options;
+            list.splice(optionIndex - 1, 0, list.splice(optionIndex, 1)[0]);
+          });
+        }, optionIndex === 0);
+        formAction(row, "下移" + key, () => {
+          update((next) => {
+            const list = next[index].options;
+            list.splice(optionIndex + 1, 0, list.splice(optionIndex, 1)[0]);
+          });
+        }, optionIndex === options.length - 1);
+        formAction(row, "删除" + key, () => {
+          update((next) => {
+            const current = next[index], list = current.options, value = list[optionIndex].value;
+            if (list.length <= 1) return "至少保留一个选项。";
+            if (current.value === value || next.some((field) => field.showIfField === current.name && field.showIfValue === value)) return "选项仍被默认值或显示条件引用，请先调整引用。";
+            list.splice(optionIndex, 1);
+          });
+        });
+        panel.appendChild(row);
+      });
+      formAction(panel, "+ 添加" + prefix + "选项", () => {
+        update((next) => {
+          const list = next[index].options || (next[index].options = []);
+          if (list.length >= 20) return "选项数量上限为 20。";
+          let number = list.length + 1;
+          while (list.some((option) => option.value === "option" + number)) number++;
+          list.push({ value: "option" + number, label: "选项" + number });
+        });
+      });
     }
-    var tools = document.createElement("div");
+    const tools = document.createElement("div");
     tools.className = "wb-structured-actions";
     function move(to) {
-      updateFormFields(ctx, function(next) {
-        var moved = next.splice(index, 1)[0];
-        next.splice(to, 0, moved);
-      });
+      if (!active()) return;
       ctx.self._formEditingIndex = to;
-      ctx.self.syncInspector();
+      update((next) => {
+        next.splice(to, 0, next.splice(index, 1)[0]);
+      });
     }
-    action(tools, "上移", function() {
-      move(index - 1);
-    }, index === 0);
-    action(tools, "下移", function() {
-      move(index + 1);
-    }, index === fields.length - 1);
-    action(tools, "删除字段", function() {
-      updateFormFields(ctx, function(next) {
+    formAction(tools, "上移", () => move(index - 1), index === 0);
+    formAction(tools, "下移", () => move(index + 1), index === fields.length - 1);
+    formAction(tools, "删除字段", () => {
+      update((next) => {
+        if (next.some((field) => field.showIfField === next[index].name)) return "字段仍被显示条件引用，请先调整引用。";
         next.splice(index, 1);
       });
-      ctx.self._formEditingIndex = Math.max(0, index - 1);
-      ctx.self.syncInspector();
     }, fields.length <= 1);
     panel.appendChild(tools);
-    ctx.panel.appendChild(group);
+    wrap.appendChild(group);
   });
-  action(ctx.panel, "+ 添加字段", function() {
-    updateFormFields(ctx, function(next) {
-      var number = next.length + 1;
-      while (next.some(function(item) {
-        return item.name === "field" + number;
-      })) number++;
+  formAction(wrap, "+ 添加字段", () => {
+    update((next) => {
+      let number = next.length + 1;
+      while (next.some((item) => item.name === "field" + number)) number++;
       next.push({ type: "text", label: "新字段", name: "field" + number });
       ctx.self._formEditingIndex = next.length - 1;
     });
-    ctx.self.syncInspector();
   });
-  var hint = document.createElement("p");
+  const hint = document.createElement("p");
   hint.className = "wb-hint";
   hint.textContent = "提交字段名用于接收数据；提交地址由发布管线自动生成，无需手填。";
-  ctx.panel.appendChild(hint);
+  wrap.appendChild(hint);
 }
 export {
   formPanel,

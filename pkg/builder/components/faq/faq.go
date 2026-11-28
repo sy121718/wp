@@ -3,6 +3,7 @@ package faq
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -62,7 +63,7 @@ func validateExtra(p *Props, nodeID string) (err error) {
 		return fmt.Errorf("常见问题条数超上限（%d）: %d", maxFaqItems, len(p.Items))
 	}
 	for i, it := range p.Items {
-		if it.Question == "" {
+		if strings.TrimSpace(it.Question) == "" {
 			return fmt.Errorf("第 %d 条缺少问题", i+1)
 		}
 		if len(it.Question) > maxQuestionLen {

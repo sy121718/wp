@@ -61,6 +61,35 @@ jobs:
         # 名字不跟着改就会让人以为覆盖面比现实窄（或宽）。
         run: go test -race ./pkg/... ./internal/... -count=1 -timeout 20m
 
+  form-controls-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated form browser dependencies
+        env:
+          PUPPETEER_CACHE_DIR: ${{ runner.temp }}/gowp-form-browser-cache
+        run: |
+          set -euo pipefail
+          deps="$RUNNER_TEMP/gowp-form-browser"
+          npm install --prefix "$deps" --no-save --package-lock=false puppeteer@25.11.0
+          GOWP_BROWSER_DEPS="$deps" node <<'NODE' >> "$GITHUB_ENV"
+          const modulePath = require.resolve('puppeteer', { paths: [process.env.GOWP_BROWSER_DEPS] });
+          const puppeteer = require(modulePath);
+          console.log('GOWP_PUPPETEER_MODULE=' + modulePath);
+          console.log('GOWP_CHROME=' + puppeteer.executablePath());
+          NODE
+      - name: Form object options browser regression
+        env:
+          GOWP_FORM_OPTIONS_BROWSER: "1"
+          GOWP_REQUIRE_NODE: "1"
+        run: go test ./pkg/builder/editor -run '^TestFormOptionsRealBrowser$' -count=1 -v
+
   integration:
     runs-on: ubuntu-latest
     services:
@@ -117,6 +146,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Prepare config and test database
         run: |
           cp config.yaml.example config.yaml

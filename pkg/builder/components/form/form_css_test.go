@@ -24,7 +24,7 @@ func TestFormCSSParsesAndKeepsRules(t *testing.T) {
 		{"标签", []string{".sky-node-test .sky-form-field label {", "font-size: var(--sky-fs-md, 14px)", "font-weight: 600"}},
 		{"checkbox 标签", []string{".sky-node-test .sky-form-field label.sky-form-check {", "display: inline-flex", "font-weight: 400"}},
 		{"checkbox 输入", []string{".sky-node-test .sky-form-field label.sky-form-check input {", "width: auto"}},
-		{"输入控件 :is() 合并", []string{".sky-node-test :is(input[type=text],input[type=email],select) {", "padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px)", "border-radius: var(--sky-radius-md, 6px)"}},
+		{"输入控件 :is() 合并", []string{".sky-node-test :is(input[type=text],input[type=email],input[type=number],input[type=date],input[type=tel],input[type=url],select) {", "padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px)", "border-radius: var(--sky-radius-md, 6px)"}},
 		{"textarea", []string{".sky-node-test textarea {", "min-height: 96px", "resize: vertical"}},
 		{"聚焦 ring（占位指令已展开）", []string{".sky-node-test :is(input,textarea,select):focus {"}},
 		{"校验错误态 父容器", []string{".sky-node-test .sky-form-field:has(:user-invalid) {", "color: var(--sky-c-danger, #dc2626)"}},

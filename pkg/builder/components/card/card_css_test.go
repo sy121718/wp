@@ -13,10 +13,10 @@ func TestCardCSSRules(t *testing.T) {
 	out := b.String()
 	for _, want := range []string{
 		".sky-c-t {\n  display: flex;",
-		".sky-c-t img {",
-		".sky-c-t h3 {",
-		".sky-c-t p {",
-		".sky-c-t a.sky-card-btn {",
+		".sky-c-t > img {",
+		".sky-c-t > .sky-card-content > .sky-card-title {",
+		".sky-c-t > .sky-card-content > .sky-card-text p {",
+		".sky-c-t > .sky-card-content > a.sky-card-btn {",
 		"background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb))",
 	} {
 		if !strings.Contains(out, want) {
@@ -57,5 +57,22 @@ func TestCardCSSContainerLayers(t *testing.T) {
 	localIdx := strings.Index(got, "sky-local {")
 	if !(autoIdx < themeIdx && themeIdx < localIdx) {
 		t.Errorf("层序应为 sky-auto < sky-theme < sky-local，实际下标 %d/%d/%d\n%s", autoIdx, themeIdx, localIdx, got)
+	}
+}
+func TestCardCSSContentBoundary(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("scope", &Props{}, &b)
+	for _, want := range []string{".sky-c-scope > .sky-card-content {", "min-width: 0", "overflow-wrap: anywhere", "max-width: 100%", "box-sizing: border-box", "min-width: min(200px, 100%)"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("卡片边界缺少 %q", want)
+		}
+	}
+	for _, want := range []string{"--sky-card-media-width: 40%", "--sky-card-media-flex: 1 1 40%", "--sky-card-media-margin: 0", "flex-wrap: wrap"} {
+		if got := strings.Count(b.ContainerQueryCSS(), want); got != 3 {
+			t.Errorf("三种横排入口应各有 %q，实际 %d", want, got)
+		}
+	}
+	if strings.Contains(b.String(), "overflow: hidden") {
+		t.Error("卡片不得用裁切掩盖内容溢出")
 	}
 }

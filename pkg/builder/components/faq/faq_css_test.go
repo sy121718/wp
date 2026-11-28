@@ -14,21 +14,23 @@ func TestFAQCSSRules(t *testing.T) {
 	for _, want := range []string{
 		".sky-c-t {\n  display: flex;",
 		"gap: var(--sky-space-4, 8px)",
-		".sky-c-t details {",
+		".sky-c-t > .sky-faq-item {",
 		"border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb)",
-		".sky-c-t summary {",
+		".sky-c-t > .sky-faq-item > summary {",
 		"list-style: none",
 		"justify-content: space-between",
-		".sky-c-t summary::-webkit-details-marker {",
-		".sky-c-t .sky-faq-chevron {",
+		".sky-c-t > .sky-faq-item > summary::-webkit-details-marker {",
+		".sky-c-t > .sky-faq-item > summary > .sky-faq-chevron {",
 		"transition: transform .2s",
+		".sky-c-t > .sky-faq-item > summary > .sky-faq-question {\n  min-width: 0;\n  overflow-wrap: anywhere;",
+		"line-height: 1.6;\n  overflow-wrap: anywhere;",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
 		}
 	}
 
-	if !strings.Contains(out, ".sky-c-t details[open] .sky-faq-chevron {\n  transform: rotate(180deg);") {
+	if !strings.Contains(out, ".sky-c-t > .sky-faq-item[open] > summary > .sky-faq-chevron {\n  transform: rotate(180deg);") {
 		t.Errorf("缺少展开态翻向:\n%s", out)
 	}
 	if strings.Contains(out, "{{") || strings.Contains(out, "&") {

@@ -4,6 +4,7 @@ import {
   initializeGeometryJournal,
   difference,
   flushGeometryJournal,
+  geometryJournalReady,
   GeometryBoundaryError
 } from "./geometry-journal.js";
 import { prepareGeometry } from "./geometry-transaction.js";
@@ -14,6 +15,7 @@ import { geometryEpoch, invalidateGeometry } from "./geometry-epoch.js";
 import { presentGeometry } from "./geometry-canvas.js";
 import { effective, override, round } from "./geometry.js";
 const fits = /* @__PURE__ */ new WeakMap();
+const validationOwners = /* @__PURE__ */ new WeakMap();
 function assign(node, path, value) {
   const keys = path.split(".");
   let p = node;
@@ -102,20 +104,29 @@ async function measure(html, width, height, phase = "") {
   }
 }
 function hooks(self, present) {
-  const device = self.device;
   return {
-    validate: async (before, after) => {
+    requireBaseline: true,
+    deviceOf: () => self.device,
+    tokenOf: () => self.device + ":" + geometryEpoch(self),
+    validate: async (before, after, device = self.device) => {
       const frame = document.getElementById(
         "wb-canvas"
       );
-      if (frame) frame.dataset.geometryValidating = "true";
+      const owner = {};
+      if (frame) {
+        validationOwners.set(frame, owner);
+        frame.dataset.geometryValidating = "true";
+      }
       try {
         return await validateGeometryCandidate(
           Object.assign(Object.create(self), { doc: before, device }),
           after
         );
       } finally {
-        if (frame) delete frame.dataset.geometryValidating;
+        if (frame && validationOwners.get(frame) === owner) {
+          validationOwners.delete(frame);
+          delete frame.dataset.geometryValidating;
+        }
       }
     },
     present,
@@ -175,9 +186,12 @@ function geometryField(path) {
   return path.startsWith("props.") || path === "name" || path === "hidden" || path === "locked";
 }
 async function flushGeometryEdits(self) {
-  const pending = fits.get(self);
-  while (pending?.size) await Promise.all([...pending]);
-  return flushGeometryJournal(self);
+  for (; ; ) {
+    const pending = fits.get(self);
+    while (pending?.size) await Promise.all([...pending]);
+    if (!await flushGeometryJournal(self)) return false;
+    if (!fits.get(self)?.size && geometryJournalReady(self)) return true;
+  }
 }
 function fitGeometry(self, id) {
   let pending = fits.get(self);

@@ -45,34 +45,47 @@ body {
 .sky-c-cd1 {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   background: var(--sky-c-surface, #fff);
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-xl, 12px);
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
 }
 
-.sky-c-cd1 img {
-  width: 100%;
+.sky-c-cd1 > img {
+  width: var(--sky-card-media-width, 100%);
+  max-width: 100%;
+  min-width: min(200px, 100%);
+  flex: var(--sky-card-media-flex, 0 1 auto);
   display: block;
   border-radius: var(--sky-radius-lg, 8px);
-  margin-bottom: 12px;
+  margin-bottom: var(--sky-card-media-margin, 12px);
   object-fit: cover;
 }
 
-.sky-c-cd1 h3 {
+.sky-c-cd1 > .sky-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 var(--sky-card-content-basis, auto);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sky-c-cd1 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
   font-size: 18px;
   line-height: 1.4;
 }
 
-.sky-c-cd1 p {
+.sky-c-cd1 > .sky-card-content > .sky-card-text p {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
 }
 
-.sky-c-cd1 a.sky-card-btn {
+.sky-c-cd1 > .sky-card-content > a.sky-card-btn {
+  box-sizing: border-box;
+  max-width: 100%;
   margin-top: 16px;
   align-self: flex-start;
   display: inline-block;
@@ -86,34 +99,47 @@ body {
 .sky-c-cd2 {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   background: var(--sky-c-surface, #fff);
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-xl, 12px);
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
 }
 
-.sky-c-cd2 img {
-  width: 100%;
+.sky-c-cd2 > img {
+  width: var(--sky-card-media-width, 100%);
+  max-width: 100%;
+  min-width: min(200px, 100%);
+  flex: var(--sky-card-media-flex, 0 1 auto);
   display: block;
   border-radius: var(--sky-radius-lg, 8px);
-  margin-bottom: 12px;
+  margin-bottom: var(--sky-card-media-margin, 12px);
   object-fit: cover;
 }
 
-.sky-c-cd2 h3 {
+.sky-c-cd2 > .sky-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 var(--sky-card-content-basis, auto);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sky-c-cd2 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
   font-size: 18px;
   line-height: 1.4;
 }
 
-.sky-c-cd2 p {
+.sky-c-cd2 > .sky-card-content > .sky-card-text p {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
 }
 
-.sky-c-cd2 a.sky-card-btn {
+.sky-c-cd2 > .sky-card-content > a.sky-card-btn {
+  box-sizing: border-box;
+  max-width: 100%;
   margin-top: 16px;
   align-self: flex-start;
   display: inline-block;
@@ -128,32 +154,15 @@ body {
 @supports (container-type: inline-size) {
 @layer sky-auto {
 @container (width >= 480px) {
-  .sky-c-cd1 {
+  .sky-c-cd1, .sky-c-cd2 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: calc(60% - var(--sky-space-7, 16px));
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sky-space-7, 16px);
-
-}
-}
-@container (width >= 480px) {
-  .sky-c-cd1 img {
-  width: 40%;
-  margin-bottom: 0;
-
-}
-}
-@container (width >= 480px) {
-  .sky-c-cd2 {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--sky-space-7, 16px);
-
-}
-}
-@container (width >= 480px) {
-  .sky-c-cd2 img {
-  width: 40%;
-  margin-bottom: 0;
 
 }
 }
@@ -162,7 +171,12 @@ body {
 @layer sky-theme {
 @container sky-theme style(--sky-density: compact) {
   .sky-c-cd1, .sky-c-cd2 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: max(260px, calc(60% - var(--sky-density-gap, 16px)));
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sky-density-gap, 16px);
 
@@ -173,7 +187,12 @@ body {
 @layer sky-local {
 @container sky-theme style(--sky-card-layout: horizontal) {
   .sky-c-cd1, .sky-c-cd2 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: max(260px, calc(60% - var(--sky-space-7, 16px)));
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sky-space-7, 16px);
 

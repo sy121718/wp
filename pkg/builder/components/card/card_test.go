@@ -36,7 +36,7 @@ func TestCompileCSS(t *testing.T) {
 	css := b.String()
 	for _, want := range []string{
 		"display: flex", "flex-direction: column", "border-radius: var(--sky-radius-xl, 12px)",
-		" img", " h3", " p", "a.sky-card-btn",
+		" > img", " > .sky-card-content > .sky-card-title", " > .sky-card-content > .sky-card-text p", "a.sky-card-btn",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q\n%s", want, css)

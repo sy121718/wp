@@ -1,289 +1,624 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
+const test = require("node:test");
+const assert = require("node:assert/strict");
 
 // 应用宿主适配器：保存/发布/预览/冲突确认的实际载荷与拒绝语义。
 function loadHost(meta, options = {}) {
-    const requests = [];
-    let confirmAnswer = options.confirm !== false;
-    const navigations = [];
-    const document = {
-        getElementById() { return null; },
-        createElement() { return { style: {}, elements: {}, appendChild() {} }; },
-        body: { appendChild() {} }
-    };
-    const window = {
-        location: { href: 'https://site.test/workbench?page=p1', origin: 'https://site.test', pathname: '/workbench', search: '?page=p1', assign: url => navigations.push(url) },
-        confirm: () => confirmAnswer
-    };
-    const request = async (url, body) => {
-        requests.push({ url, body });
-        const handler = options.respond && options.respond(url, body, requests.length);
-        if (handler instanceof Error) throw handler;
-        if (handler) return handler;
-        return { version: 2 };
-    };
-    const csrfHeaders = extra => Object.assign({ 'X-CSRF-Token': 'csrf' }, extra || {});
-    const mod = require('node:fs').readFileSync(__dirname + '/host.js', 'utf8')
-        // 产物由 esbuild 生成，导出是文末的 `export { createEditorHost };` 块；
-        // 只剥导出语句，断言一律不动。
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '');
-    const sandbox = { module: { exports: {} }, exports: {}, URLSearchParams, Promise, JSON };
-    const fn = new Function('module', 'exports', 'URL', 'URLSearchParams', 'Promise', 'JSON', 'window', 'document', 'fetch', 'location', mod + '\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;');
-    const context = fn(sandbox.module, sandbox.exports, URL, URLSearchParams, Promise, JSON, window, document, options.fetch || (() => { throw new Error('unexpected fetch'); }), window.location);
-    return {
-        host: context.createEditorHost({ meta, request, csrfHeaders, csrfToken: () => 'csrf', normalizeMedia: v => v, openBusinessPreset() {} }),
-        context,
-        requests, navigations,
-        setConfirm(v) { confirmAnswer = v; },
-        window, document
-    };
+  const requests = [];
+  let confirmAnswer = options.confirm !== false;
+  const navigations = [];
+  const document = {
+    getElementById() {
+      return null;
+    },
+    createElement() {
+      return { style: {}, elements: {}, appendChild() {} };
+    },
+    body: { appendChild() {} },
+  };
+  const window = {
+    location: {
+      href: "https://site.test/workbench?page=p1",
+      origin: "https://site.test",
+      pathname: "/workbench",
+      search: "?page=p1",
+      assign: (url) => navigations.push(url),
+    },
+    confirm: () => confirmAnswer,
+  };
+  const request = async (url, body) => {
+    requests.push({ url, body });
+    const handler =
+      options.respond && options.respond(url, body, requests.length);
+    if (handler instanceof Error) throw handler;
+    if (handler) return handler;
+    return { version: 2 };
+  };
+  const csrfHeaders = (extra) =>
+    Object.assign({ "X-CSRF-Token": "csrf" }, extra || {});
+  const sourceMode = process.env.GOWP_TEST_SOURCE === "1";
+  const raw = require("node:fs").readFileSync(
+    __dirname +
+      (sourceMode ? "/../../../src/js/editor-app/host.ts" : "/host.js"),
+    "utf8",
+  );
+  const mod = (
+    sourceMode
+      ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
+      : raw
+  )
+    .replace(/^export function createEditorHost/m, "function createEditorHost")
+    .replace(/export\s*\{[\s\S]*?\}\s*;?/g, "");
+  const sandbox = {
+    module: { exports: {} },
+    exports: {},
+    URLSearchParams,
+    Promise,
+    JSON,
+  };
+  const fn = new Function(
+    "module",
+    "exports",
+    "URL",
+    "URLSearchParams",
+    "Promise",
+    "JSON",
+    "window",
+    "document",
+    "fetch",
+    "location",
+    mod +
+      "\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;",
+  );
+  const context = fn(
+    sandbox.module,
+    sandbox.exports,
+    URL,
+    URLSearchParams,
+    Promise,
+    JSON,
+    window,
+    document,
+    options.fetch ||
+      (() => {
+        throw new Error("unexpected fetch");
+      }),
+    window.location,
+  );
+  return {
+    host: context.createEditorHost({
+      meta,
+      request,
+      csrfHeaders,
+      csrfToken: () => "csrf",
+      normalizeMedia: (v) => v,
+      openBusinessPreset() {},
+    }),
+    context,
+    requests,
+    navigations,
+    setConfirm(v) {
+      confirmAnswer = v;
+    },
+    window,
+    document,
+  };
 }
 
-test('槽位导航只解码结构模板引用且保持查询边界', () => {
-    const { host } = loadHost(pageMeta());
-    const cases = [
-        ['template', '__structure_template__tp-1', 'template', 'tp-1'],
-        ['template', 'tp-plain', 'template', 'tp-plain'],
-        ['block', '__structure_template__block', 'block', '__structure_template__block'],
-        ['block', 'block&template=other#part', 'block', 'block&template=other#part'],
-        ['template', '__structure_template__tp&block=other', 'template', 'tp&block=other'],
-        ['template', '__structure_template__', 'template', ''],
-        ['template', 'other__structure_template__tp', 'template', 'other__structure_template__tp']
-    ];
-    for (const [refKind, ref, key, id] of cases) {
-        const facts = host.slotFacts({}, { slot: 'header', refKind, ref });
-        const url = new URL(facts.editURL, 'https://site.test');
-        assert.equal(url.pathname, '/workbench');
-        assert.equal(url.searchParams.get(key), id, ref);
-        assert.equal(url.searchParams.get('returnUrl'), '/workbench?page=p1');
-        assert.deepEqual([...url.searchParams.keys()], [key, 'returnUrl']);
-        assert.equal(facts.ref, ref, '内部引用事实保持原编码');
-    }
+test("槽位导航只解码结构模板引用且保持查询边界", () => {
+  const { host } = loadHost(pageMeta());
+  const cases = [
+    ["template", "__structure_template__tp-1", "template", "tp-1"],
+    ["template", "tp-plain", "template", "tp-plain"],
+    [
+      "block",
+      "__structure_template__block",
+      "block",
+      "__structure_template__block",
+    ],
+    [
+      "block",
+      "block&template=other#part",
+      "block",
+      "block&template=other#part",
+    ],
+    [
+      "template",
+      "__structure_template__tp&block=other",
+      "template",
+      "tp&block=other",
+    ],
+    ["template", "__structure_template__", "template", ""],
+    [
+      "template",
+      "other__structure_template__tp",
+      "template",
+      "other__structure_template__tp",
+    ],
+  ];
+  for (const [refKind, ref, key, id] of cases) {
+    const facts = host.slotFacts({}, { slot: "header", refKind, ref });
+    const url = new URL(facts.editURL, "https://site.test");
+    assert.equal(url.pathname, "/workbench");
+    assert.equal(url.searchParams.get(key), id, ref);
+    assert.equal(url.searchParams.get("returnUrl"), "/workbench?page=p1");
+    assert.deepEqual([...url.searchParams.keys()], [key, "returnUrl"]);
+    assert.equal(facts.ref, ref, "内部引用事实保持原编码");
+  }
 });
 
-const pageMeta = () => ({ pageId: 'p1', draftPath: '/demo', target: { type: 'page', save: { path: '/api/page/draft/save' }, saveBody: { versionKey: 'expectedVersion' } } });
-
-test('保存载荷只来自 meta 目标描述与当前版本，不猜路径', async () => {
-    const { host, requests } = loadHost(pageMeta());
-    const wb = { draftVersion: 1, doc: { root: [] } };
-    const data = await host.save(wb, JSON.stringify(wb.doc));
-    assert.equal(requests[0].url, '/api/page/draft/save');
-    assert.equal(requests[0].body.expectedVersion, 1);
-    assert.deepEqual(data, { version: 2 });
+const pageMeta = () => ({
+  pageId: "p1",
+  draftPath: "/demo",
+  target: {
+    type: "page",
+    save: { path: "/api/page/draft/save" },
+    saveBody: { versionKey: "expectedVersion" },
+  },
 });
 
-test('实例 409 需确认才带 confirmDetach 重试，取消则原样抛错', async () => {
-    const meta = { pageId: 'i1', target: { type: 'instance', save: { path: '/api/instance/save' } } };
-    const conflict = () => { const e = new Error('会转为独立文档'); e.status = 409; return e; };
-    const { host, requests, setConfirm } = loadHost(meta, { respond: (url, body, n) => n === 1 ? conflict() : { version: 3 } });
-    const wb = { draftVersion: 1, doc: { root: [] } };
-    const ok = await host.save(wb, JSON.stringify(wb.doc));
-    assert.equal(requests.length, 2);
-    assert.equal(requests[1].body.confirmDetach, true);
-    assert.equal(ok.version, 3);
-    setConfirm(false);
-    const cancelHost = loadHost(meta, { respond: () => conflict() }).host;
-    await assert.rejects(() => cancelHost.save(wb, JSON.stringify(wb.doc)));
+test("保存载荷只来自 meta 目标描述与当前版本，不猜路径", async () => {
+  const { host, requests } = loadHost(pageMeta());
+  const wb = { draftVersion: 1, doc: { root: [] } };
+  const data = await host.save(wb, JSON.stringify(wb.doc));
+  assert.equal(requests[0].url, "/api/page/draft/save");
+  assert.equal(requests[0].body.expectedVersion, 1);
+  assert.deepEqual(data, { version: 2 });
 });
 
-test('区块保存后仅在文档未变且回跳安全时导航，请求期间输入不回跳', async () => {
-    const meta = { pageId: 'b1', returnUrl: '/admin/blocks?page=2', target: { type: 'block', save: { path: '/admin/blocks/save' } } };
-    const { host, navigations } = loadHost(meta);
-    const wb = { draftVersion: 1, doc: { root: [{ props: { text: '原文' } }] } };
-    host.afterSave(wb, JSON.stringify(wb.doc));
-    assert.deepEqual(navigations, ['https://site.test/admin/blocks?page=2']);
-    wb.doc.root[0].props.text = '保存期间新输入';
-    host.afterSave(wb, JSON.stringify({ root: [{ props: { text: '原文' } }] }));
-    assert.equal(navigations.length, 1);
+test("实例 409 需确认才带 confirmDetach 重试，取消则原样抛错", async () => {
+  const meta = {
+    pageId: "i1",
+    target: { type: "instance", save: { path: "/api/instance/save" } },
+  };
+  const conflict = () => {
+    const e = new Error("会转为独立文档");
+    e.status = 409;
+    return e;
+  };
+  const { host, requests, setConfirm } = loadHost(meta, {
+    respond: (url, body, n) => (n === 1 ? conflict() : { version: 3 }),
+  });
+  const wb = { draftVersion: 1, doc: { root: [] } };
+  const ok = await host.save(wb, JSON.stringify(wb.doc));
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].body.confirmDetach, true);
+  assert.equal(ok.version, 3);
+  setConfirm(false);
+  const cancelHost = loadHost(meta, { respond: () => conflict() }).host;
+  await assert.rejects(() => cancelHost.save(wb, JSON.stringify(wb.doc)));
+});
+
+test("区块保存后仅在文档未变且回跳安全时导航，请求期间输入不回跳", async () => {
+  const meta = {
+    pageId: "b1",
+    returnUrl: "/admin/blocks?page=2",
+    target: { type: "block", save: { path: "/admin/blocks/save" } },
+  };
+  const { host, navigations } = loadHost(meta);
+  const wb = { draftVersion: 1, doc: { root: [{ props: { text: "原文" } }] } };
+  host.afterSave(wb, JSON.stringify(wb.doc));
+  assert.deepEqual(navigations, ["https://site.test/admin/blocks?page=2"]);
+  wb.doc.root[0].props.text = "保存期间新输入";
+  host.afterSave(wb, JSON.stringify({ root: [{ props: { text: "原文" } }] }));
+  assert.equal(navigations.length, 1);
 });
 
 // 组合链路：工具的 saveDraft 真正调用应用宿主 save/afterSave。
 // 两侧各自的单测都过，不代表钩子参数对得上——这里按真实调用顺序走一遍。
 function loadToolApi(getHost, flushGeometryEdits = async () => true) {
-    const fs = require('node:fs');
-    const path = require('node:path');
-    const vm = require('node:vm');
-    const file = path.join(__dirname, '../../../../../pkg/builder/editor/assets/js/editor/methods/api.js');
-    const src = fs.readFileSync(file, 'utf8')
-        .replace(/^import[\s\S]*?;\n/gm, '')
-        // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
-        // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
-        .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^const\s+apiMethods\s*=/gm, 'var apiMethods =');
-    const ctx = vm.createContext({ getHost, flushGeometryEdits, cancelGeometry() {}, console, JSON, fetch() { throw new Error('工具不得直接 fetch 应用端点'); } });
-    vm.runInContext(src, ctx, { filename: 'api.js' });
-    return ctx.apiMethods;
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const file = path.join(
+    __dirname,
+    "../../../../../pkg/builder/editor/assets/js/editor/methods/api.js",
+  );
+  const src = fs
+    .readFileSync(file, "utf8")
+    .replace(/^import[\s\S]*?;\n/gm, "")
+    // 产物导出形态是 `export { apiMethods };` 块（不是 `export const`）；
+    // 剥掉后剩下 `const apiMethods`，vm 的顶层 const 不挂到 context，改成 var 取回。
+    .replace(/export\s*\{[\s\S]*?\}\s*;?/g, "")
+    .replace(/^const\s+apiMethods\s*=/gm, "var apiMethods =");
+  const ctx = vm.createContext({
+    getHost,
+    flushGeometryEdits,
+    cancelGeometry() {},
+    console,
+    JSON,
+    fetch() {
+      throw new Error("工具不得直接 fetch 应用端点");
+    },
+  });
+  vm.runInContext(src, ctx, { filename: "api.js" });
+  return ctx.apiMethods;
 }
 
 function toolEditor(api) {
-    return Object.assign({
-        doc: { root: [{ props: { text: '原文' } }] }, draftVersion: 1,
-        busy: false, notice: '', saveState: '',
-        clearBackup() { this.backupCleared = true; }, backupDoc() { this.backupPending = true; },
-        renderUI() {}, setNotice(text) { this.notice = text; }
-    }, api);
+  return Object.assign(
+    {
+      doc: { root: [{ props: { text: "原文" } }] },
+      draftVersion: 1,
+      busy: false,
+      notice: "",
+      saveState: "",
+      clearBackup() {
+        this.backupCleared = true;
+      },
+      backupDoc() {
+        this.backupPending = true;
+      },
+      renderUI() {},
+      setNotice(text) {
+        this.notice = text;
+      },
+    },
+    api,
+  );
 }
 
-test('工具 saveDraft 组合应用宿主：区块保存按本次快照回跳，页面保存不回跳', async () => {
-    // 区块保存走页面协议（HTML 回执），不是 JSON 端点。
-    const blockCalls = [];
-    const block = loadHost(
-        { pageId: 'b1', returnUrl: '/admin/blocks?page=2', target: { type: 'block', save: { path: '/b/save' } } },
-        { fetch: async (url, options) => { blockCalls.push({ url, options }); return { ok: true, status: 200, text: async () => '<p>已保存</p>' }; } }
-    );
-    const blockEditor = toolEditor(loadToolApi(() => block.host));
-    assert.equal(await blockEditor.saveDraft(), true);
-    assert.equal(blockCalls.length, 1, '区块保存应发一次 HTML 端点请求');
-    assert.equal(block.requests.length, 0, '区块保存不得走 JSON 端点');
-    assert.deepEqual(block.navigations, ['https://site.test/admin/blocks?page=2'], '区块保存成功后必须回跳');
-    assert.equal(blockEditor.saveState, 'saved');
+test("工具 saveDraft 组合应用宿主：区块保存按本次快照回跳，页面保存不回跳", async () => {
+  // 区块保存走页面协议（HTML 回执），不是 JSON 端点。
+  const blockCalls = [];
+  const block = loadHost(
+    {
+      pageId: "b1",
+      returnUrl: "/admin/blocks?page=2",
+      target: { type: "block", save: { path: "/b/save" } },
+    },
+    {
+      fetch: async (url, options) => {
+        blockCalls.push({ url, options });
+        return { ok: true, status: 200, text: async () => "<p>已保存</p>" };
+      },
+    },
+  );
+  const blockEditor = toolEditor(loadToolApi(() => block.host));
+  assert.equal(await blockEditor.saveDraft(), true);
+  assert.equal(blockCalls.length, 1, "区块保存应发一次 HTML 端点请求");
+  assert.equal(block.requests.length, 0, "区块保存不得走 JSON 端点");
+  assert.deepEqual(
+    block.navigations,
+    ["https://site.test/admin/blocks?page=2"],
+    "区块保存成功后必须回跳",
+  );
+  assert.equal(blockEditor.saveState, "saved");
 
-    const page = loadHost(pageMeta());
-    const pageEditor = toolEditor(loadToolApi(() => page.host));
-    assert.equal(await pageEditor.saveDraft(), true);
-    assert.deepEqual(page.navigations, [], '页面保存不导航');
+  const page = loadHost(pageMeta());
+  const pageEditor = toolEditor(loadToolApi(() => page.host));
+  assert.equal(await pageEditor.saveDraft(), true);
+  assert.deepEqual(page.navigations, [], "页面保存不导航");
 });
 
-test('不安全回跳不导航', async () => {
-    for (const path of ['//evil.test/x', 'https://evil.test/x', '/\\evil', "/admin\nblocks"]) {
-        const { host, navigations } = loadHost({ pageId: 'b', returnUrl: path, target: { type: 'block', save: { path: '/b/save' } } });
-        const wb = { draftVersion: 1, doc: { root: [] } };
-        host.afterSave(wb, JSON.stringify(wb.doc));
-        assert.equal(navigations.length, 0, path);
-    }
-});
-
-test('发布按保存→构建→发布顺序，失败保留错误并恢复忙碌态', async () => {
-    const { host, requests } = loadHost(pageMeta(), { respond: (url) => url.includes('/build') ? Object.assign(new Error('构建失败'), { status: 500 }) : { draftVersion: 2 } });
-    const wb = { draftVersion: 1, doc: { root: [] }, busy: false, saveState: 'dirty', renderUI() {}, setNotice(t) { this.notice = t; },
-        persistDraft(doc) { return host.save(this, doc); }, afterSave() {} };
-    assert.equal(await host.publish(wb), false);
-    assert.deepEqual(requests.map(r => r.url), ['/api/page/draft/save', '/api/page/build']);
-    assert.equal(wb.busy, false);
-    assert.equal(wb.saveState, 'error');
-});
-
-test('模板/块发布退化为保存草稿', () => {
-    const { host } = loadHost({ pageId: 'b', saveBase: 'block', target: { type: 'block', save: { path: '/b' } } });
-    let saved = 0;
-    host.confirmPublish({ saveDraft() { saved++; } }, () => {});
-    assert.equal(saved, 1);
-});
-
-test('预览按宿主模式提交：页面/块走 preview 系，模板/实例走模板端点且状态只在 query', async () => {
-    const cases = [
-        { base: 'page', url: '/workbench/preview', id: 'p1' },
-        { base: 'block', url: '/workbench/block/preview', id: 'b1' },
-        { base: 'template', url: '/workbench/template/preview', id: 't1' },
-        { base: 'instance', url: '/workbench/template/preview', id: 'i1' }
-    ];
-    for (const c of cases) {
-        const meta = { pageId: c.id, saveBase: c.base, projectId: 'proj', entityType: 'product', entityId: 'prod' };
-        let request;
-        const { host } = loadHost(meta, { fetch: async (url, options) => { request = { url, options }; return { ok: true, text: async () => 'PREVIEW' }; } });
-        const wb = { previewState: 'loading', draftVersion: 1, doc: { root: [] } };
-        assert.equal(await host.fetchPreview(wb), 'PREVIEW');
-        assert.equal(request.url, c.url + '?previewState=loading');
-        const body = new URLSearchParams(request.options.body);
-        assert.equal(body.get('draftDocument'), JSON.stringify(wb.doc));
-        assert.equal(body.get('csrf_token'), 'csrf');
-        if (c.base === 'instance') assert.equal(body.get('instance'), c.id);
-        else assert.equal(body.get('id'), c.id);
-    }
-});
-
-test('已发布目标按工程与语言过滤，单侧失败仍保留另一侧', async () => {
-    const meta = { pageId: 'p', projectId: 'proj', target: { type: 'page', save: { path: '/p/save' } } };
-    const published = (id, project, lang) => ({ id, projectId: project, publications: [{ lang, activePath: '/zh/' + id, artifactId: 'a', artifactHash: 'h' }] });
-    const fetchImpl = async (url) => {
-        if (url.startsWith('/api/page/list')) return { ok: true, json: async () => ({ code: 200, data: [published('ok', 'proj', 'zh-CN'), published('other', 'x', 'zh-CN')] }) };
-        return { ok: false, status: 403, json: async () => ({ code: 403, message: '无权限' }) };
-    };
-    const { host } = loadHost(meta, { fetch: fetchImpl });
-    const result = await host.loadActionTargets({}, 'zh-CN');
-    assert.deepEqual(result.targets, [{ kind: 'page', id: 'ok', label: '/zh/ok' }]);
-    assert.equal(result.failures, 1);
-});
-
-test('区块保存按页面协议读 HTML 回执，成功后跳回列表', async () => {
-    const meta = {
-        pageId: 'b1', returnUrl: '/admin/blocks',
-        target: {
-            type: 'block',
-            save: { path: '/admin/blocks/save-content' },
-            saveBody: { idKey: 'id', documentKey: 'document', versionKey: 'expectedVersion' }
-        }
-    };
-    const calls = [];
-    const fetchImpl = async (url, options) => {
-        calls.push({ url, options });
-        return { ok: true, status: 200, text: async () => '<p role="status">块「x」已保存</p>' };
-    };
-    const { host, requests, navigations } = loadHost(meta, { fetch: fetchImpl });
-    const wb = { draftVersion: 1, doc: { root: [] } };
-    const data = await host.save(wb, JSON.stringify(wb.doc));
-
-    assert.deepEqual(data, {}, '区块保存没有 JSON 数据可回填');
-    assert.equal(requests.length, 0, '区块保存不得走 JSON 端点');
-    assert.equal(calls[0].url, '/admin/blocks/save-content');
-    assert.equal(calls[0].options.headers['Content-Type'], 'application/json');
-    assert.equal(calls[0].options.headers['X-CSRF-Token'], 'csrf');
-    assert.deepEqual(JSON.parse(calls[0].options.body).document, wb.doc);
-
-    host.afterSave(wb, JSON.stringify(wb.doc));
-    assert.deepEqual(navigations, ['https://site.test/admin/blocks']);
-});
-
-test('区块保存失败按 HTTP 状态抛错，不当作成功', async () => {
-    const meta = { pageId: 'b1', target: { type: 'block', save: { path: '/admin/blocks/save-content' } } };
-    const { host } = loadHost(meta, {
-        fetch: async () => ({ ok: false, status: 400, text: async () => '<p role="alert">块名称不能为空</p>' })
+test("不安全回跳不导航", async () => {
+  for (const path of [
+    "//evil.test/x",
+    "https://evil.test/x",
+    "/\\evil",
+    "/admin\nblocks",
+  ]) {
+    const { host, navigations } = loadHost({
+      pageId: "b",
+      returnUrl: path,
+      target: { type: "block", save: { path: "/b/save" } },
     });
     const wb = { draftVersion: 1, doc: { root: [] } };
-    await assert.rejects(host.save(wb, JSON.stringify(wb.doc)), (error) => error.status === 400);
+    host.afterSave(wb, JSON.stringify(wb.doc));
+    assert.equal(navigations.length, 0, path);
+  }
 });
 
-test('工具与区块宿主组合等待几何验收，保存期间新输入不回跳', async () => {
-    let validate;
-    const validation = new Promise(r => { validate = r; });
-    let started;
-    const requestStarted = new Promise(r => { started = r; });
-    let finish;
-    const response = new Promise(r => { finish = r; });
-    const calls = [];
-    const block = loadHost(
-        { pageId: 'b1', returnUrl: '/admin/blocks', target: { type: 'block', save: { path: '/b/save' }, saveBody: { documentKey: 'document' } } },
-        { fetch: async (url, options) => { calls.push({ url, options }); started(); await response; return { ok: true, status: 200, text: async () => '<p>已保存</p>' }; } }
-    );
-    const wb = toolEditor(loadToolApi(() => block.host, () => validation));
-    const saving = wb.saveDraft();
-    await Promise.resolve();
-    assert.equal(calls.length, 0, '几何验收完成前不发送保存请求');
-    wb.doc.root[0].props.text = '验收等待期间输入';
-    validate(true);
-    await requestStarted;
-    assert.equal(JSON.parse(calls[0].options.body).document.root[0].props.text, '验收等待期间输入');
-    wb.doc.root[0].props.text = '保存请求期间输入';
-    finish();
-    assert.equal(await saving, true);
-    assert.deepEqual(block.navigations, [], '迟到保存成功不得带走新输入');
-    assert.equal(wb.saveState, 'dirty');
-    assert.equal(wb.doc.root[0].props.text, '保存请求期间输入');
-    assert.equal(wb.backupCleared, undefined);
-    assert.equal(wb.backupPending, true);
+test("发布按保存→构建→发布顺序，失败保留错误并恢复忙碌态", async () => {
+  const { host, requests } = loadHost(pageMeta(), {
+    respond: (url) =>
+      url.includes("/build")
+        ? Object.assign(new Error("构建失败"), { status: 500 })
+        : { draftVersion: 2 },
+  });
+  const wb = {
+    draftVersion: 1,
+    doc: { root: [] },
+    busy: false,
+    saveState: "dirty",
+    renderUI() {},
+    setNotice(t) {
+      this.notice = t;
+    },
+    persistDraft(doc) {
+      return host.save(this, doc);
+    },
+    afterSave() {},
+  };
+  assert.equal(await host.publish(wb), false);
+  assert.deepEqual(
+    requests.map((r) => r.url),
+    ["/api/page/draft/save", "/api/page/build"],
+  );
+  assert.equal(wb.busy, false);
+  assert.equal(wb.saveState, "error");
 });
 
-test('工具几何验收未通过时区块宿主不保存也不导航', async () => {
-    const calls = [];
-    const block = loadHost(
-        { pageId: 'b1', returnUrl: '/admin/blocks', target: { type: 'block', save: { path: '/b/save' }, saveBody: { documentKey: 'document' } } },
-        { fetch: async (...args) => { calls.push(args); throw new Error('验收失败不应请求'); } }
+test("模板/块发布退化为保存草稿", () => {
+  const { host } = loadHost({
+    pageId: "b",
+    saveBase: "block",
+    target: { type: "block", save: { path: "/b" } },
+  });
+  let saved = 0;
+  host.confirmPublish(
+    {
+      saveDraft() {
+        saved++;
+      },
+    },
+    () => {},
+  );
+  assert.equal(saved, 1);
+});
+
+test("预览按宿主模式提交：页面/块走 preview 系，模板/实例走模板端点且状态只在 query", async () => {
+  const cases = [
+    { base: "page", url: "/workbench/preview", id: "p1" },
+    { base: "block", url: "/workbench/block/preview", id: "b1" },
+    { base: "template", url: "/workbench/template/preview", id: "t1" },
+    { base: "instance", url: "/workbench/template/preview", id: "i1" },
+  ];
+  for (const c of cases) {
+    const meta = {
+      pageId: c.id,
+      saveBase: c.base,
+      projectId: "proj",
+      entityType: "product",
+      entityId: "prod",
+    };
+    let request;
+    const { host } = loadHost(meta, {
+      fetch: async (url, options) => {
+        request = { url, options };
+        return { ok: true, text: async () => "PREVIEW" };
+      },
+    });
+    const wb = { previewState: "loading", draftVersion: 1, doc: { root: [] } };
+    assert.equal(await host.fetchPreview(wb), "PREVIEW");
+    assert.equal(request.url, c.url + "?previewState=loading");
+    const body = new URLSearchParams(request.options.body);
+    assert.equal(body.get("draftDocument"), JSON.stringify(wb.doc));
+    assert.equal(body.get("csrf_token"), "csrf");
+    if (c.base === "instance") assert.equal(body.get("instance"), c.id);
+    else assert.equal(body.get("id"), c.id);
+  }
+});
+
+test("已发布目标按工程与语言过滤，单侧失败仍保留另一侧", async () => {
+  const meta = {
+    pageId: "p",
+    projectId: "proj",
+    target: { type: "page", save: { path: "/p/save" } },
+  };
+  const published = (id, project, lang) => ({
+    id,
+    projectId: project,
+    publications: [
+      { lang, activePath: "/zh/" + id, artifactId: "a", artifactHash: "h" },
+    ],
+  });
+  const fetchImpl = async (url) => {
+    if (url.startsWith("/api/page/list"))
+      return {
+        ok: true,
+        json: async () => ({
+          code: 200,
+          data: [
+            published("ok", "proj", "zh-CN"),
+            published("other", "x", "zh-CN"),
+          ],
+        }),
+      };
+    return {
+      ok: false,
+      status: 403,
+      json: async () => ({ code: 403, message: "无权限" }),
+    };
+  };
+  const { host } = loadHost(meta, { fetch: fetchImpl });
+  const result = await host.loadActionTargets({}, "zh-CN");
+  assert.deepEqual(result.targets, [
+    { kind: "page", id: "ok", label: "/zh/ok" },
+  ]);
+  assert.equal(result.failures, 1);
+});
+
+test("区块保存按页面协议读 HTML 回执，成功后跳回列表", async () => {
+  const meta = {
+    pageId: "b1",
+    returnUrl: "/admin/blocks",
+    target: {
+      type: "block",
+      save: { path: "/admin/blocks/save-content" },
+      saveBody: {
+        idKey: "id",
+        documentKey: "document",
+        versionKey: "expectedVersion",
+      },
+    },
+  };
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    return {
+      ok: true,
+      status: 200,
+      text: async () => '<p role="status">块「x」已保存</p>',
+    };
+  };
+  const { host, requests, navigations } = loadHost(meta, { fetch: fetchImpl });
+  const wb = { draftVersion: 1, doc: { root: [] } };
+  const data = await host.save(wb, JSON.stringify(wb.doc));
+
+  assert.deepEqual(data, {}, "区块保存没有 JSON 数据可回填");
+  assert.equal(requests.length, 0, "区块保存不得走 JSON 端点");
+  assert.equal(calls[0].url, "/admin/blocks/save-content");
+  assert.equal(calls[0].options.headers["Content-Type"], "application/json");
+  assert.equal(calls[0].options.headers["X-CSRF-Token"], "csrf");
+  assert.deepEqual(JSON.parse(calls[0].options.body).document, wb.doc);
+
+  host.afterSave(wb, JSON.stringify(wb.doc));
+  assert.deepEqual(navigations, ["https://site.test/admin/blocks"]);
+});
+
+test("区块保存失败按 HTTP 状态抛错，不当作成功", async () => {
+  const meta = {
+    pageId: "b1",
+    target: { type: "block", save: { path: "/admin/blocks/save-content" } },
+  };
+  const { host } = loadHost(meta, {
+    fetch: async () => ({
+      ok: false,
+      status: 400,
+      text: async () => '<p role="alert">块名称不能为空</p>',
+    }),
+  });
+  const wb = { draftVersion: 1, doc: { root: [] } };
+  await assert.rejects(
+    host.save(wb, JSON.stringify(wb.doc)),
+    (error) => error.status === 400,
+  );
+});
+
+test("工具与区块宿主组合等待几何验收，保存期间新输入不回跳", async () => {
+  let validate;
+  const validation = new Promise((r) => {
+    validate = r;
+  });
+  let started;
+  const requestStarted = new Promise((r) => {
+    started = r;
+  });
+  let finish;
+  const response = new Promise((r) => {
+    finish = r;
+  });
+  const calls = [];
+  const block = loadHost(
+    {
+      pageId: "b1",
+      returnUrl: "/admin/blocks",
+      target: {
+        type: "block",
+        save: { path: "/b/save" },
+        saveBody: { documentKey: "document" },
+      },
+    },
+    {
+      fetch: async (url, options) => {
+        calls.push({ url, options });
+        started();
+        await response;
+        return { ok: true, status: 200, text: async () => "<p>已保存</p>" };
+      },
+    },
+  );
+  const wb = toolEditor(
+    loadToolApi(
+      () => block.host,
+      () => validation,
+    ),
+  );
+  const saving = wb.saveDraft();
+  await Promise.resolve();
+  assert.equal(calls.length, 0, "几何验收完成前不发送保存请求");
+  wb.doc.root[0].props.text = "验收等待期间输入";
+  validate(true);
+  await requestStarted;
+  assert.equal(
+    JSON.parse(calls[0].options.body).document.root[0].props.text,
+    "验收等待期间输入",
+  );
+  wb.doc.root[0].props.text = "保存请求期间输入";
+  finish();
+  assert.equal(await saving, true);
+  assert.deepEqual(block.navigations, [], "迟到保存成功不得带走新输入");
+  assert.equal(wb.saveState, "dirty");
+  assert.equal(wb.doc.root[0].props.text, "保存请求期间输入");
+  assert.equal(wb.backupCleared, undefined);
+  assert.equal(wb.backupPending, true);
+});
+
+test("工具几何验收未通过时区块宿主不保存也不导航", async () => {
+  const calls = [];
+  const block = loadHost(
+    {
+      pageId: "b1",
+      returnUrl: "/admin/blocks",
+      target: {
+        type: "block",
+        save: { path: "/b/save" },
+        saveBody: { documentKey: "document" },
+      },
+    },
+    {
+      fetch: async (...args) => {
+        calls.push(args);
+        throw new Error("验收失败不应请求");
+      },
+    },
+  );
+  const wb = toolEditor(
+    loadToolApi(
+      () => block.host,
+      async () => false,
+    ),
+  );
+  const before = JSON.stringify(wb.doc);
+  assert.equal(await wb.saveDraft(), false);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(block.navigations, []);
+  assert.equal(JSON.stringify(wb.doc), before);
+  assert.equal(wb.busy, false);
+});
+
+test("预览错误保留HTTP状态与发送时文档身份，不引用后续修改", async () => {
+  for (const status of [422, 500]) {
+    let release;
+    let sent;
+    const gate = new Promise((r) => (release = r));
+    const { host } = loadHost(pageMeta(), {
+      fetch: async (url, options) => {
+        sent = new URLSearchParams(options.body).get("draftDocument");
+        await gate;
+        return { ok: false, status };
+      },
+    });
+    const wb = {
+      doc: { root: [{ id: "faq", props: { answer: "" } }] },
+      draftVersion: 1,
+    };
+    const request = host.fetchPreview(wb);
+    const original = JSON.stringify(wb.doc);
+    wb.doc.root[0].props.answer = "完整";
+    release();
+    await assert.rejects(
+      request,
+      (e) =>
+        e.status === status &&
+        e.documentFingerprint === original &&
+        e.documentFingerprint === sent,
     );
-    const wb = toolEditor(loadToolApi(() => block.host, async () => false));
-    const before = JSON.stringify(wb.doc);
-    assert.equal(await wb.saveDraft(), false);
-    assert.equal(calls.length, 0);
-    assert.deepEqual(block.navigations, []);
-    assert.equal(JSON.stringify(wb.doc), before);
-    assert.equal(wb.busy, false);
+  }
+});
+test("预览成功仍等待完整body，读取失败保留原网络错误", async () => {
+  const failure = new Error("读取中断");
+  const { host } = loadHost(pageMeta(), {
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      text: async () => {
+        throw failure;
+      },
+    }),
+  });
+  await assert.rejects(
+    host.fetchPreview({ doc: { root: [] }, draftVersion: 1 }),
+    (e) => e === failure && !e.documentFingerprint,
+  );
 });

@@ -6,6 +6,11 @@ function current(j) {
   return j.entries.at(-1)?.after || j.base;
 }
 function rebuildHistory(self, j) {
+  while (j.entries.length > 100) {
+    const old = j.entries.shift();
+    j.base = clone(old.after);
+    j.history = [...j.history, JSON.stringify(old.before)].slice(-100);
+  }
   self.undoStack = [
     ...j.history,
     ...j.entries.map((e) => JSON.stringify(e.before))
@@ -97,29 +102,132 @@ function absorb(self, j) {
   });
   rebuildHistory(self, j);
 }
+function fingerprint(doc) {
+  return JSON.stringify(doc);
+}
+function deviceOf(j) {
+  return j.hooks.deviceOf?.() || "";
+}
+function tokenOf(j) {
+  return j.hooks.tokenOf?.() || deviceOf(j);
+}
+function keyOf(doc, device) {
+  return device + ":" + fingerprint(doc);
+}
+function isDocumentCompileError(error, doc) {
+  const e = error;
+  return e?.status === 422 && e.documentFingerprint === fingerprint(doc);
+}
+function pruneCheckpoints(j) {
+  const documents = [
+    j.anchor,
+    j.base,
+    ...j.entries.flatMap((e) => [e.before, e.after])
+  ];
+  const retained = new Set(documents.map(fingerprint));
+  for (const [key, doc] of j.checkpoints || [])
+    if (!retained.has(fingerprint(doc))) j.checkpoints.delete(key);
+}
 function run(self, j) {
-  if (j.running || !j.entries.some((entry) => !entry.valid)) return;
+  if (j.running) return;
+  const device = deviceOf(j), token = tokenOf(j);
+  j.anchor ||= clone(j.base);
+  j.checkpoints ||= /* @__PURE__ */ new Map();
+  if (!j.hooks.requireBaseline && !j.checkpoints.size)
+    j.checkpoints.set(keyOf(j.base, device), clone(j.base));
+  if (!j.entries.some((e) => !e.valid && !e.covered) && j.proof?.fingerprint === fingerprint(self.doc) && j.proof.token === token)
+    return;
   j.running = true;
   const generation = j.generation;
+  const fresh = () => journals.get(self) === j && j.generation === generation && tokenOf(j) === token && deviceOf(j) === device;
   j.tail = (async () => {
     try {
-      while (j.generation === generation) {
+      if (!j.checkpoints.has(keyOf(j.anchor, device))) {
+        try {
+          await j.hooks.validate(clone(j.anchor), clone(j.anchor), device);
+        } catch (error) {
+          if (!fresh()) return;
+          if (isDocumentCompileError(error, j.anchor)) {
+            const empty = { ...clone(j.anchor), root: [] };
+            try {
+              await j.hooks.validate(clone(empty), clone(empty), device);
+            } catch (failure) {
+              if (fresh()) {
+                j.error = true;
+                self.notice = failure instanceof Error ? failure.message : "初始稿校验失败";
+                self.renderUI();
+              }
+              return;
+            }
+            if (!fresh()) return;
+            j.anchor = empty;
+          } else {
+            j.error = true;
+            self.notice = error instanceof Error ? error.message : "初始稿校验失败";
+            self.renderUI();
+            return;
+          }
+        }
+        if (!fresh()) return;
+        j.checkpoints.set(keyOf(j.anchor, device), clone(j.anchor));
+      }
+      while (fresh()) {
         absorb(self, j);
-        const index = j.entries.findIndex((e2) => !e2.valid);
-        if (index < 0) break;
-        const e = j.entries[index];
+        let index = j.entries.findIndex((e2) => !e2.valid && !e2.covered);
+        if (index < 0 && j.entries.length && (j.proof?.token !== token || !j.checkpoints.has(keyOf(current(j), device))))
+          index = j.entries.length - 1;
+        if (index < 0) {
+          const doc = current(j);
+          if (!j.checkpoints.has(keyOf(doc, device)) || j.proof?.token !== token) {
+            const anchor2 = j.anchor;
+            try {
+              await j.hooks.validate(clone(anchor2), clone(doc), device);
+            } catch (error) {
+              if (fresh()) {
+                j.error = true;
+                self.notice = error instanceof Error ? error.message : "文档校验失败";
+                self.renderUI();
+              }
+              return;
+            }
+            if (!fresh()) return;
+            j.checkpoints.set(keyOf(doc, device), clone(doc));
+          }
+          j.proof = { fingerprint: fingerprint(doc), token };
+          j.error = false;
+          break;
+        }
+        const first = j.entries[index];
+        const recovering = !!first.deferred || !j.checkpoints.has(keyOf(first.before, device));
+        const targetIndex = recovering ? j.entries.length - 1 : index;
+        const e = j.entries[targetIndex];
+        let anchor = first.before;
+        if (recovering) {
+          anchor = j.anchor;
+          for (let i = 0; i < index; i++)
+            if (j.checkpoints.has(keyOf(j.entries[i].after, device)))
+              anchor = j.entries[i].after;
+          if (!j.checkpoints.has(keyOf(anchor, device))) {
+            j.error = true;
+            self.notice = "缺少可靠校验基线，请恢复有效稿后重试。";
+            self.renderUI();
+            return;
+          }
+        }
         try {
           const outcome = await (e.hooks || j.hooks).validate(
-            clone(e.before),
-            clone(e.after)
+            clone(anchor),
+            clone(e.after),
+            device
           );
-          if (j.generation !== generation) return;
+          if (!fresh()) return;
+          if (!j.entries.includes(e)) continue;
           if (outcome && !same(outcome.doc, e.after)) {
             absorb(self, j);
             e.after = clone(outcome.doc);
             e.apply = difference(e.before, e.after);
             let seed = clone(e.after);
-            for (let i = index + 1; i < j.entries.length; ) {
+            for (let i = targetIndex + 1; i < j.entries.length; ) {
               const item = j.entries[i], next = item.apply(seed);
               if (!next) {
                 j.entries.splice(i, 1);
@@ -128,6 +236,8 @@ function run(self, j) {
               item.before = clone(seed);
               item.after = clone(next);
               item.valid = false;
+              item.covered = false;
+              item.deferred = false;
               seed = next;
               i++;
             }
@@ -138,20 +248,35 @@ function run(self, j) {
             self.notice = outcome.notice;
             self.renderUI();
           }
-          e.valid = true;
+          if (recovering)
+            for (let i = index; i <= targetIndex; i++)
+              j.entries[i].covered = true;
+          else e.valid = true;
+          j.checkpoints.set(keyOf(e.after, device), clone(e.after));
+          j.proof = { fingerprint: fingerprint(e.after), token };
           j.error = false;
-          while (j.entries.length > 100 && j.entries[0].valid) {
-            const first = j.entries.shift();
-            j.base = clone(first.after);
-            j.history = [...j.history, JSON.stringify(first.before)].slice(
-              -100
-            );
+          pruneCheckpoints(j);
+          while (j.entries.length > 100 && (j.entries[0].valid || j.entries[0].covered)) {
+            const item = j.entries.shift();
+            j.base = clone(item.after);
+            j.history = [...j.history, JSON.stringify(item.before)].slice(-100);
           }
         } catch (error) {
-          if (j.generation !== generation) return;
-          if (!(error instanceof GeometryBoundaryError)) {
+          if (!fresh()) return;
+          if (!j.entries.includes(e)) continue;
+          if (isDocumentCompileError(error, e.after)) {
+            first.deferred = true;
+            e.deferred = true;
             j.error = true;
-            self.notice = error instanceof Error ? error.message : "几何编译失败，请重试。";
+            self.notice = "当前稿尚未完整，请补齐内容后保存。";
+            self.renderUI();
+            absorb(self, j);
+            if (targetIndex < j.entries.length - 1) continue;
+            return;
+          }
+          if (!(error instanceof GeometryBoundaryError) || recovering) {
+            j.error = true;
+            self.notice = recovering && error instanceof GeometryBoundaryError ? "补全后的内容超出画布，请调整后保存；输入和撤销历史已保留。" : error instanceof Error ? error.message : "几何编译失败，请重试。";
             self.renderUI();
             return;
           }
@@ -168,6 +293,8 @@ function run(self, j) {
             item.before = clone(seed);
             item.after = clone(next);
             item.valid = false;
+            item.covered = false;
+            item.deferred = false;
             seed = next;
             i++;
           }
@@ -181,6 +308,8 @@ function run(self, j) {
       }
     } finally {
       j.running = false;
+      if (journals.get(self) === j && j.generation === generation && tokenOf(j) !== token)
+        queueMicrotask(() => run(self, j));
     }
   })();
 }
@@ -256,8 +385,7 @@ function rebaseGeometryJournal(self) {
   const snapshots = self.undoStack.slice(-100).map((value) => JSON.parse(value));
   const chain = [...snapshots, clone(self.doc)];
   const verified = /* @__PURE__ */ new Set([
-    JSON.stringify(old.base),
-    ...old.history,
+    ...Array.from(old.checkpoints?.values() || []).map(fingerprint),
     ...old.entries.filter((entry) => entry.valid).map((entry) => JSON.stringify(entry.after))
   ]);
   const entries = chain.slice(1).map((after, index) => {
@@ -269,7 +397,9 @@ function rebaseGeometryJournal(self) {
       apply: previous?.apply || difference(before, after),
       before: clone(before),
       after: clone(after),
-      valid: previous?.valid ?? verified.has(JSON.stringify(after)),
+      valid: previous?.valid ?? false,
+      deferred: previous?.deferred,
+      covered: verified.has(JSON.stringify(after)),
       hooks: previous?.hooks
     };
   });
@@ -282,30 +412,45 @@ function rebaseGeometryJournal(self) {
     tail: Promise.resolve(),
     running: false,
     error: false,
-    own: false
+    own: false,
+    proof: void 0
   };
   journals.set(self, next);
   run(self, next);
 }
+function geometryJournalReady(self) {
+  const j = journals.get(self);
+  return !j || !j.running && !j.error && j.proof?.fingerprint === fingerprint(self.doc) && j.proof.token === tokenOf(j);
+}
 async function flushGeometryJournal(self) {
   const j = journals.get(self);
   if (!j) return true;
+  let token = tokenOf(j), start = fingerprint(self.doc);
   for (; ; ) {
     absorb(self, j);
     run(self, j);
     const tail = j.tail;
     await tail;
     if (journals.get(self) !== j) return false;
+    if (tokenOf(j) !== token) {
+      if (fingerprint(self.doc) === start) return false;
+      token = tokenOf(j);
+      start = fingerprint(self.doc);
+      continue;
+    }
     absorb(self, j);
     if (j.error) return false;
-    if (!j.entries.some((e) => !e.valid) && tail === j.tail) return true;
+    if (!j.entries.some((e) => !e.valid && !e.covered) && tail === j.tail && j.proof?.fingerprint === fingerprint(self.doc) && j.proof.token === tokenOf(j))
+      return true;
   }
 }
 export {
   GeometryBoundaryError,
   difference,
   flushGeometryJournal,
+  geometryJournalReady,
   initializeGeometryJournal,
+  isDocumentCompileError,
   observeGeometrySnapshot,
   rebaseGeometryJournal,
   resetGeometryJournal,
