@@ -1,8 +1,8 @@
 package imagecarousel_test
 
 import (
-	"encoding/json"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"os"
 	"os/exec"

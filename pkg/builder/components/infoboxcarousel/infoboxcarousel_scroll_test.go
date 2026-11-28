@@ -1,7 +1,7 @@
 package infoboxcarousel_test
 
 import (
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -98,15 +98,15 @@ document.addEventListener("DOMContentLoaded", function () {
 }
 
 type infoBoxSample struct {
-	K          int  `json:"k"`
-	Slides     int  `json:"slides"`
-	DotCount   int  `json:"dotCount"`
-	ActiveDot  int  `json:"activeDot"`
-	ActiveClass string `json:"activeClass"`
-	SecondClass string `json:"secondClass"`
-	SlideW     float64 `json:"slideW"`
-	ScrollLeft float64 `json:"scrollLeft"`
-	Next struct {
+	K           int     `json:"k"`
+	Slides      int     `json:"slides"`
+	DotCount    int     `json:"dotCount"`
+	ActiveDot   int     `json:"activeDot"`
+	ActiveClass string  `json:"activeClass"`
+	SecondClass string  `json:"secondClass"`
+	SlideW      float64 `json:"slideW"`
+	ScrollLeft  float64 `json:"scrollLeft"`
+	Next        struct {
 		L float64 `json:"l"`
 		R float64 `json:"r"`
 	} `json:"next"`

@@ -1,7 +1,7 @@
 package slider_test
 
 import (
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +15,9 @@ import (
 )
 
 // sliderHarness 是一份含三个轮播实例的页面：
-//   s1 默认样式；s2 ghost + outside + 56px + 短横线圆点；s3 square + 16px 圆点 + 自定义色。
+//
+//	s1 默认样式；s2 ghost + outside + 56px + 短横线圆点；s3 square + 16px 圆点 + 自定义色。
+//
 // 每个实例在「未滚动」与「滚到第 2 屏」两个相位各量一次矩形与计算样式。
 func sliderHarness(t *testing.T) string {
 	t.Helper()

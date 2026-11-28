@@ -2,7 +2,7 @@ package imagecarousel_test
 
 import (
 	"bytes"
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"image"
 	"image/color"

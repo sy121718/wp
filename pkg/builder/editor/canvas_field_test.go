@@ -1,7 +1,7 @@
 package editor_test
 
 import (
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -109,7 +109,9 @@ func TestCanvasFieldWriteRules(t *testing.T) {
 			t.Errorf("%s: props=%s，预期 %s", name, got.Props, want.props)
 		}
 		if name == "truncate" {
-			var props struct{ Caption string `json:"caption"` }
+			var props struct {
+				Caption string `json:"caption"`
+			}
 			if err := json.Unmarshal(got.Props, &props); err != nil {
 				t.Errorf("truncate: 解析 props 失败: %v", err)
 			} else if len(props.Caption) != 100 {
@@ -140,4 +142,4 @@ run('unknown-field', { props: {} }, 'body:0', 'X');
 run('normalize', { props: { caption: 'x' } }, 'caption', '第一行\n\n第二行');
 run('truncate', { props: { caption: 'x' } }, 'caption', 'a'.repeat(500));
 process.stdout.write(JSON.stringify(cases));
-`;
+`

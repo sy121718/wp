@@ -1,7 +1,7 @@
 package slider_test
 
 import (
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"html"
 	"net/http"
 	"net/http/httptest"
