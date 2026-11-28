@@ -15,6 +15,12 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	compileCSS(id, p, b)
 }
 
+const (
+	// TextKeyTableAria 富文本表格滚动区的可访问名称；与 table 组件共用同一语义。
+	TextKeyTableAria     = "tablelabel"
+	textFallbackTableAri = "表格"
+)
+
 type View struct {
 	IsPlain bool
 
@@ -24,6 +30,20 @@ type View struct {
 
 	SanitizedContent string
 	RichParts        []RichPart
+
+	// AriaLabel 富文本表格滚动区的可访问名称，按请求语言注入。
+	AriaLabel string
+}
+
+func (v *View) ApplyI18n(text func(key, fallback string) string) {
+	if v == nil {
+		return
+	}
+	if text == nil {
+		v.AriaLabel = textFallbackTableAri
+		return
+	}
+	v.AriaLabel = text(TextKeyTableAria, textFallbackTableAri)
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -64,7 +84,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	if p.Excerpt > 0 {
 		rich = html.EscapeString(truncateRunes(stripRichTags(c), p.Excerpt))
 	}
-	return View{IsPlain: false, SanitizedContent: rich, RichParts: splitRichTables(rich)}, nil
+	return View{IsPlain: false, SanitizedContent: rich, RichParts: splitRichTables(rich), AriaLabel: textFallbackTableAri}, nil
 }
 
 // RichPart 保留净化后的原始字节；表格的交互包装只由模板定义。

@@ -45,7 +45,7 @@
 
 /* 宽表只在自身滚动；短中文列保留词组，长单元格限制阅读宽度。 */
 & .sky-text-table { max-width: 100%; overflow-x: auto; margin-block: 1.4em; }
-& .sky-text-table:focus-visible { outline: 2px solid var(--sky-c-primary, #3b82f6); outline-offset: 2px; }
+& .sky-text-table:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 & table { width: max-content; min-width: 100%; border-collapse: collapse; }
 & th, & td { max-width: 32ch; overflow-wrap: break-word; word-break: keep-all; padding: .6em .75em; border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb); text-align: start; }
 & th { background: var(--sky-c-bg-soft, #f4f5f6); font-weight: 600; }

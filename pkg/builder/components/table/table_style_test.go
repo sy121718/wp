@@ -165,7 +165,7 @@ func TestTableCSSLegacyByteCompat(t *testing.T) {
 	for _, c := range combos {
 		_, out := tableCSSFor(c.props)
 		// 新增滚动外壳单独守完整声明，其余历史视觉规则继续逐字节比较。
-		layout := ".sky-c-t {\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  overflow-x: auto;\n}\n\n.sky-c-t:focus-visible {\n  outline: 2px solid var(--sky-c-primary, #3b82f6);\n  outline-offset: 2px;\n}\n\n.sky-c-t > table {\n  width: max-content;\n  min-width: 100%;\n  border-collapse: collapse;\n}"
+		layout := ".sky-c-t {\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  overflow-x: auto;\n}\n\n.sky-c-t:focus-visible {\n  outline: 2px solid var(--sky-c-primary, #2563eb);\n  outline-offset: 2px;\n}\n\n.sky-c-t > table {\n  width: max-content;\n  min-width: 100%;\n  border-collapse: collapse;\n}"
 		if !strings.HasPrefix(out, layout) {
 			t.Fatalf("滚动布局声明不符: %s", out)
 		}

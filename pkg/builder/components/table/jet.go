@@ -29,6 +29,26 @@ type View struct {
 	// Editable 只对编辑器画布输出 data-wb-field（就地改文字的字段路径标记）。
 	// 发布产物不带编辑标记，见 nodeViewOf。
 	Editable bool
+
+	// AriaLabel 是无标题表格的滚动区可访问名称：visitor 可见文案，按请求语言注入。
+	AriaLabel string
+}
+
+const (
+	// TextKeyAria 表格滚动区的可访问名称；与正文组件的富文本表格共用同一语义。
+	TextKeyAria     = "tablelabel"
+	textFallbackAri = "表格"
+)
+
+func (v *View) ApplyI18n(text func(key, fallback string) string) {
+	if v == nil {
+		return
+	}
+	if text == nil {
+		v.AriaLabel = textFallbackAri
+		return
+	}
+	v.AriaLabel = text(TextKeyAria, textFallbackAri)
 }
 
 func BuildView(p *Props) View {
@@ -38,6 +58,7 @@ func BuildView(p *Props) View {
 		position = headerTop
 	}
 	return View{
+		AriaLabel:  textFallbackAri,
 		Caption:    p.Caption,
 		Headers:    p.Headers,
 		Rows:       p.Rows,
