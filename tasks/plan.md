@@ -38,7 +38,8 @@
 - [ ] workflow 后续：正式可达的 afterSwap 新规则重挂载专项。
 - [x] tabs/accordion：原生键盘和焦点、嵌套样式隔离、窄容器可读性及保存发布；提交 4cb3b7a17。
 - [x] globalref/layoutSlot：模板导航、多槽位消息、降级点击区、重建与多实例隔离；提交 4cb3b7a17。
-- [ ] container/card/form/faq/languages：真实交互和响应式闭环。
+- [x] container/card/form/faq：Chromium 三端真实交互、历史、保存重开和静态发布；提交 bf642a45e。container 未发现确证生产缺陷，仅补专属回归。
+- [ ] languages：语言链接、当前态、三端与保存发布专项。
 
 ### 阶段 4：公共能力与剩余组件
 
@@ -60,7 +61,7 @@
 
 ## 当前批次
 
-阶段 1、2、3 分别提交为 616f43a94、f0414fa45、4cb3b7a17。第四批已批准 100–140 分钟完整实施：form 对象选项与文本输入外观、card 内容分组与可读性、faq 长串与空白问题校验；container 先补正式浏览器证据，仅背景串层确证时最小修复。各域由原属主独占，主代理统一生成资产、独审验收和精确提交。此前三批证据来自隔离 Chromium 三视口，不代表 Firefox/WebKit 已验收；文章发布链接、超量手选、Radius 和空 override/reset 口径仍待确认。
+阶段 1、2、3、4 分别提交为 616f43a94、f0414fa45、4cb3b7a17、bf642a45e。第四批已完成 form 对象选项与文本输入外观、card 内容分组与可读性、faq 长串与空白问题校验、container 专属回归，以及共享保存校验恢复和测试自动接线。证据来自隔离 Chromium 三视口，不代表 Firefox/WebKit、真实 PG 收件或线上部署已验收；文章发布链接、超量手选、Radius 和空 override/reset 口径仍待确认。后续先只读审计尚未验收的组件，按确证缺陷规划实施。
 
 层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
 
@@ -98,12 +99,12 @@
 
 ### 任务与验收
 
-- [ ] form：先复现对象损坏红测，再集中实现对象编辑与输入样式；验证标签修改、值修改、引用迁移、受引用删除拒绝、增删排序、连续操作与失效面板。
-- [ ] card：先复现 compact 375 内容裁切、长词裁切和语义标题样式红测；验证默认、宽容器、紧凑及显式横排、无图和长内容的边界与按钮命中。
-- [ ] faq：先复现合法长串溢出与纯空白问题红测；验证正常富文本、多开、50 条、原生 Tab/Enter/Space/鼠标与适用触摸。
-- [ ] container：先补真实编译与三端浏览器证据，再按确证结果最小修复；drawer 核验打开、关闭、Escape、遮罩、焦点恢复。
-- [ ] 四域分别完成 1440/768/375 的 DOM/ComputedStyle 与截图实读，隔离编辑器操作、撤销重做、保存重开及 CompileModePublish → ArtifactStore → PublicationStore → ActiveArtifact 静态回读，网络与控制台错误硬断言。
-- [ ] 原属主报告 SOURCE/TEST_FROZEN 后，主代理串行 assetbuild、相关 golden、定向包与浏览器验证、go build ./...、pnpm typecheck、资产和相关门禁；独审后按文件精确提交，文档另提交。
+- [x] form：先复现对象损坏红测，再集中实现对象编辑与输入样式；验证标签修改、值修改、引用迁移、受引用删除拒绝、增删排序、连续操作与失效面板。
+- [x] card：先复现 compact 375 内容裁切、长词裁切和语义标题样式红测；验证默认、宽容器、紧凑及显式横排、无图和长内容的边界与按钮命中。
+- [x] faq：先复现合法长串溢出与纯空白问题红测；验证正常富文本、多开、50 条、原生 Tab/Enter/Space/鼠标与适用触摸。
+- [x] container：先补真实编译与三端浏览器证据，再按确证结果最小修复；drawer 核验打开、关闭、Escape、遮罩、焦点恢复。
+- [x] 四域分别完成 1440/768/375 的 DOM/ComputedStyle 与截图实读，隔离编辑器操作、撤销重做、保存重开及 CompileModePublish → ArtifactStore → PublicationStore → ActiveArtifact 静态回读，网络与控制台错误硬断言。
+- [x] 原属主报告 SOURCE/TEST_FROZEN 后，主代理串行 assetbuild、相关 golden、定向包与浏览器验证、go build ./...、pnpm typecheck、资产和相关门禁；独审后按文件精确提交，文档另提交。
 
 ## 第四批追加：共享保存校验恢复
 
@@ -119,10 +120,17 @@
 
 ### 实施与验收
 
-- [ ] 共享属主先补失败回归，集中修改 journal、inspector、host 与专属测试；新增文件或共享端口改动先报告。
-- [ ] FAQ 原属主保留新增→填完整问题及富文本答案→逐笔 undo/redo→保存重开→静态发布的真实全链，不用删除条目绕过错误。
-- [ ] 覆盖多段无效/有效编辑、undo 回无效态阻止保存、redo 恢复、迟到 422/200、网络与 5xx 重试、并发 flush、rebase/rollback、普通及跨区间 Boundary。
-- [ ] 主代理统一资产生成，独立审查并跑定向 Node、宿主、类型、构建、资产与浏览器回归；保留明确未覆盖项后精确提交。
+- [x] 共享属主先补失败回归，集中修改 journal、inspector、host 与专属测试；新增文件或共享端口改动先报告。
+- [x] FAQ 原属主保留新增→填完整问题及富文本答案→逐笔 undo/redo→保存重开→静态发布的真实全链，不用删除条目绕过错误。
+- [x] 覆盖多段无效/有效编辑、undo 回无效态阻止保存、redo 恢复、迟到 422/200、网络与 5xx 重试、并发 flush、rebase/rollback、普通及跨区间 Boundary。
+- [x] 主代理统一资产生成，独立审查并跑定向 Node、宿主、类型、构建、资产与浏览器回归；保留明确未覆盖项后精确提交。
+
+## 共享恢复自动回归与验收边界
+
+- `GOWP_REQUIRE_NODE=1 go test ./pkg/builder/editor -count=1` 自动执行日志与检查器 30 项源码回归；CI 缺 Node 直接失败，本地缺 Node 明确跳过。
+- `GOWP_FORM_OPTIONS_BROWSER=1 GOWP_REQUIRE_NODE=1 go test ./pkg/builder/editor -run '^TestFormOptionsRealBrowser$' -count=1 -v` 显式执行表单对象选项浏览器测试；可通过 `GOWP_PUPPETEER_MODULE` 与 `GOWP_CHROME` 指定依赖。CI 独立安装固定版本 Puppeteer 并解析 Chrome 路径，不依赖开发机路径。
+- 共享恢复的 inspector 专属测试使用真实 TS/hooks/API，DOM 与编译响应为受控桩；FAQ 正式浏览器链另外验证新增完整答案、无效撤销阻保存、有效重做恢复、保存重开与三端 ActiveArtifact 静态回读。
+- CI 依赖安装、Chrome 下载及云端 Actions 尚未实际运行；Firefox/WebKit、实体触屏、读屏与线上公开域名回读尚未覆盖。
 
 ## 暂缓决策
 
