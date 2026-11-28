@@ -363,3 +363,67 @@
 - 折叠只处理「同族规则列表」。同一节点内互不相同的声明仍各占一条规则；用共享类进一步压重复需要按「声明集」聚类，收益取决于页面重复度，未做。
 - 共享类名进 golden，改名或改声明排序都会让类名变化：这是内容寻址的预期行为，不是不稳定。
 
+
+## 阶段 4 语义收口：三端缺失 = 继承（62c5758ad）
+
+### 结论
+
+- 三端值（{desktop,tablet,mobile}）的**缺失端表示继承上一档**，编译期不再用组件默认值回填；默认值只在**整块缺失**时注入（设计预设）。
+- 由此两种状态彻底分开：从未设置 → 组件设计预设（如形变分隔线 120/90/64）；显式覆盖某端 → 该端声明；清空该端 → 回到继承。
+- 修复前检查器显示的是继承值（`buildSizeField` 用 `effective()` 在客户端算），画布却按默认值渲染，两者互相矛盾（桌面 140、平板界面显示 140、画布 90）。
+
+### 层归属
+
+- `pkg/builder/core/defaults.go`：默认值合并属构建期共享逻辑；只加「三端对象不回填缺失端」一条判据，其余深合并行为不变。
+- 测试与夹具：`pkg/builder/core/defaults_test.go`、`internal/module/workbench/inbound/{http,fixtures}`，不参与生产。
+
+### 实现
+
+- `mergeMissingKeys` 命中三端对象时，只对**已写出的端**继续递归补内部缺键（如 `padding.desktop` 缺 right/bottom），不再新增缺失端；判据是「对象键全部落在 desktop/tablet/mobile 内」。
+- 编辑器无需改动：`writeResponsive` 清空即删键，与新语义一致（该文件里的注释原本就是这么写的，只是编译期在回填）。
+
+### 验收
+
+- 单测：整块缺失补三端默认；只写桌面端不回填窄端；已写端内部仍补缺角；显式空串同样算已写端。
+- 真实浏览器（`TestEditorResponsiveInheritBrowser`，PASS 6.01s）：未写 height 时 120/90/64（且不落盘）→ 桌面写 140 → 平板/手机渲染 140 → 平板显式 60 → 清空回 140 → undo 回 60 / redo 回 140 → 保存重开逐字一致 → 发布三端均为 140，静态 GET `X-Compile-Delta: 0`，产物中无 `height: 90px`/`height: 64px` 回填。
+- 回归：`go build ./...`、`pkg/builder`（golden 未变）、`pkg/builder/components/...`、资产 253 项、`git diff --check`；workbench 全部浏览器夹具见下一节的统一验收。
+
+### 待实施
+
+- 检查器的「继承自桌面」提示目前只有 `data-inherited` 与 title，没有把来源端写进界面文案；要显示「继承自桌面 140px」需要把 `effective()` 的来源端一起返回。
+- 数值字段（列数等）没有空串哨兵，清空同样是删键 → 继承；已由同一判据覆盖，但检查器的数字控件还没有继承态视觉。
+
+## 阶段 4 语义收口：共享类折叠正确性与夹具稳定性（46eb34226、de3dd1696、1252759db）
+
+### 结论
+
+- 共享类折叠必须按**作用域集合**分族，不能只按「后缀 + 声明」：同一份声明在不同断点覆盖的成员可能不同，按声明合并会把窄端的类共享给集合外的节点，后写规则覆盖先写规则。
+- 共享类挂到节点根后，选择器里的作用域退化成「任意后代」。同一后缀出现在祖先与后代两个节点上时，两者的规则会互相命中对方子树，折叠又会打乱文档顺序决定的先后；因此同后缀节点互为祖先时不折叠。
+- 容器图层的显隐规则只作用于自己的直接子元素（`& > .sky-bg-layer-*`）：容器可嵌套，后代选择器会让父容器「该端继承桌面」把子容器显式的「无背景」顶成显示。
+- 「网络空闲」不是画布的稳定性判据：编辑器有长连接与轮询，`waitForNetworkIdle` 在空闲页面上也可能等不到。等待只能以几何闸门与 `__wb` 状态为准，网络空闲最多做几秒的顺手等待。
+
+### 层归属
+
+- `pkg/builder/core/shared_classes.go`：构建期 CSS/HTML 后处理，与上一节同一文件，本次只加正确性判据（分族键、祖先闸门）。
+- `pkg/builder/components/container/container.css`：组件自身样式；图层是容器根的直接子元素，属容器契约。
+- `internal/module/workbench/inbound/fixtures/*.cjs`：验收资产，不参与生产。
+
+### 实现
+
+- 分族键：`suffix \x00 声明体 \x00 成员 id 有序集合`。
+- 祖先闸门：`nodeParents` 栈扫描标签（跳过注释、忽略 void 元素），HTML 结构异常即整体放弃折叠；`descendantSuffix` 只认「以空格起头且首字符不是 `> + ~`」的后缀，空后缀/子代/复合/伪类只命中节点根自身，不受祖先链限制（滚动显现的折叠保留）。
+- 回归用例：跨断点成员集合泄漏、祖先-后代泄漏各一条。
+- 夹具：24 个夹具的 `waitForNetworkIdle` 统一改成最多 3s 并吞掉超时；`breadcrumb`/`languages` 的 launch 改用 `GOWP_CHROME` 或 `/usr/bin/google-chrome`（`puppeteer-core` 没有 `executablePath()`）；`heading` 的设备切换按目标状态有界重试。
+
+### 验收
+
+- 容器夹具：768 端 `reverseinner` 显式「无背景」不再被继承的桌面层顶成显示；375 端 `outer` 不再两层同时 `display:block`。
+- `go test ./pkg/builder/core ./pkg/builder ./pkg/builder/components/...` 全绿；golden 24 个文件只有 `sky-s-*` 类名变化（内容寻址），`TestJetViewByteEquivalent` 通过。
+- 全量 workbench 浏览器回归 `GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -count=1 -timeout 30m`：**0 失败，909.296s**（此前 888s / 3 红）。
+- `go build ./...`、`pnpm typecheck`、资产 253 项一致、`git diff --check` 全绿。
+
+### 待实施
+
+- 夹具里的 puppeteer 解析仍各写一份默认路径；要收敛成一个 `fixtures/puppeteer.cjs` 解析器，一次改完所有夹具。
+- 折叠仍只处理「同一节点内共用同一份声明」的重复，同节点内互不相同的声明各占一条规则（见上节待实施）。
+
