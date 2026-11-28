@@ -458,6 +458,41 @@
 
 ### 待实施
 
-- `internal/builder/extensions` 的 addtocart / carticon / checkoutform 仍用 Go 侧 `ApplyI18n`，且 key 是 `site.fragment.cart.*` 这类点分 key（违反短 key 规则）。迁移要连词库行与 `sys_i18n` 数据一起改，台账在 `pkg/builder/components_i18n_test.go` 的 `extensionsPendingI18n`（只减不增，迁完不删条目即判失败）。
+- 已完成：扩展侧界面文案迁到模板 `t`，详见下节「站内扩展取词迁到模板 t」；仍余 carticon 的 12 条 `site.fragment.*` 点分 key。
+
+## 站内扩展取词迁到模板 t（addtocart / carticon / checkoutform）
+
+### 结论
+
+- 三个站内扩展的界面文案全部改走模板 `t("短key", "中文兜底")`：加购按钮、数量框无障碍名、规格提示、无脚本提示、不可购买提示；购物车图标文字、加载态、降级提示、无脚本提示；结算表单返回、优惠码、提交、降级、无脚本与三个分组标题。
+- Go 侧不再持有这些界面成品句：`addtocart` 与 `checkoutform` 的 `ApplyI18n` 整体删除；`carticon` 只保留 12 条 `site.fragment.cart.*` / `site.fragment.stock.*`——它们与运行期购物车片段、订单/用户模块共用同一批词条，改名属独立批次。
+- 作者可覆盖的文字语义不变：`label` / `submitLabel` 在 Go 侧只交作者填的值（可能为空），为空时模板落词条兜底；作者文本仍由内容翻译链路（`Translatable`）负责，不走界面词条。
+- 词库一次到位：4 个点分 key 改名（`qtyaria` / `addcartunavail` / `cartloading` / `cartnotice`），3 个无消费者 key 退役（`addToCart.notice.noProject`、`notice.noVariant`、`cartIcon.viewCart`），新增 13 个短 key；`remark` 从 `internal/builder/components/*` 改指 `internal/builder/extensions/*`，与真实取词位置一致。
+
+### 层归属
+
+- `internal/builder/extensions/{addtocart,carticon,checkoutform}/*.jet`：界面文案与中文兜底。
+- 同目录 `jet.go`：只交状态事实（`Unavailable` 布尔、`Groups`、`Rows`），不再取词、不再持有成品句。
+- `public/schema/tables/sys_i18n.sql` 与开发库：词条终态（终端用户可见文案的唯一来源）。
+
+### 实现
+
+- carticon：`View.Notice string` → `Unavailable bool`，删 `LoadingText`；`cart_icon.jet` 三处标签写成 `{{ if .V.Label }}…{{ else }}{{ t("cartlabel", "购物车") }}{{ end }}`，降级提示走 `cartnotice`，`site_cart.jet` 的加载态与无脚本提示走 `cartloading` / `cartnoscript`；`effectiveLabel` 只回作者填的值。
+- addtocart：`UnavailableText` → `Unavailable bool`，删 `QtyAria` / `VariantAria` 与整个 `ApplyI18n`；模板用 `addcartbtn` / `qtyaria` / `variantaria` / `cartnoscript` / `addcartunavail`。
+- checkoutform：删 `BackLabel`、`Coupon` 结构与 `ApplyI18n`，`Notice` → `Unavailable bool`；`GroupView` 增 `TitleKey`（`grpcontact` / `grpshipping` / `grpbilling`），模板写 `{{ t(g.TitleKey, g.Title) }}`；`SubmitLabel` 为空时落 `checkoutsubmit`。
+- 判据：`pkg/builder/components_i18n_test.go` 的台账从单态收紧为两种成立状态——模板还有未走 `t` 的中文，或 `ApplyI18n` 只剩 `site.fragment.*` 共享词条（`applyI18nSharedOnly` + `TestApplyI18nSharedOnlyRecognizesFragmentKeys` 守住这条口子，出现组件自有 key 即判双轨）。
+
+### 验收
+
+- `go build ./...` 干净；`go test ./internal/builder/extensions/... ./internal/builder/... ./pkg/builder` 全绿（builder 2.745s，含 checkoutform 端到端渲染）。
+- 新增三份模板级测试（`carticon_text_test.go` / `addtocart_text_test.go` / `checkoutform_text_test.go`）：断言译文真的进 HTML、作者填了文字时不再取界面词条、无译文时落中文兜底。
+- `checkoutnojs` 首次 16 字符被 key 形状门禁拦下后改短——判据按预期生效。
+- `check-i18n-keys-seeded.sh` 未 seed 0 条；`check-assets-fresh.sh` 253 一致；`check-write-attributes.sh` 380 模板通过；`git diff --check` 干净；golden `TestJetViewByteEquivalent` 字节未变（兜底文案与原字符串一致，未重生成）。
+
+### 待实施
+
+- carticon 的 12 条 `site.fragment.cart.*` / `site.fragment.stock.*` 仍是点分 key，消费方包括 `internal/templates/fragments/site_cart_checkout.html`、`internal/module/order/enums`、`internal/builder/extensions/userforms/labels.go`（95 处）、`product/i18n.go`、`searchresults/i18n.go`；改名要连词库行与实际取词点一起迁，属独立批次。台账 `extensionsPendingI18n` 只剩 carticon 一条。
+- 本批只改文案来源，未跑三端浏览器回归；改动等价于把兜底字符串从 Go 挪进模板，golden 与模板级测试共同证明输出字节不变。
+
 
 
