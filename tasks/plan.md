@@ -34,9 +34,10 @@
 
 ### 阶段 3：流程与结构
 
-- [ ] workflow：并发 HTMX、afterSwap 重挂载、面板增删/校验/重开。
-- [ ] tabs/accordion：原生键盘、焦点、ARIA、嵌套结构和保存发布。
-- [ ] globalref/layoutSlot：多槽位消息、错误/空态、重建和多实例隔离。
+- [x] workflow：请求级 HTMX 成功关联、默认所属节点定位、面板编辑/历史/保存重开与静态发布；提交 4cb3b7a17。
+- [ ] workflow 后续：正式可达的 afterSwap 新规则重挂载专项。
+- [x] tabs/accordion：原生键盘和焦点、嵌套样式隔离、窄容器可读性及保存发布；提交 4cb3b7a17。
+- [x] globalref/layoutSlot：模板导航、多槽位消息、降级点击区、重建与多实例隔离；提交 4cb3b7a17。
 - [ ] container/card/form/faq/languages：真实交互和响应式闭环。
 
 ### 阶段 4：公共能力与剩余组件
@@ -57,7 +58,7 @@
 
 ## 当前批次
 
-阶段 1 已提交为 616f43a94；阶段 2 四域已通过三端编辑、保存重开和静态发布验收并提交为 f0414fa45，文章发布链接与超量手选契约仍待确认。第三批已获批准，预计 90–120 分钟。workflow、tabs、accordion、globalref/layoutSlot 四域由原属主集中实施；共享资产由主代理串行生成。先补真实红测，再最小修复，再三端编辑/保存/发布验收和独审，最后精确提交。
+阶段 1、2、3 分别提交为 616f43a94、f0414fa45、4cb3b7a17。第三批已验收 workflow 请求关联与默认所属节点、tabs/accordion 嵌套样式、layoutSlot 导航降级、窄容器 tabs 和面板遮挡工具条；证据来自隔离 Chromium 的三视口操作、历史、保存重开与静态发布，不代表 Firefox/WebKit 已验收。下一批先对 container、card、form、faq 四组件只读审计，依据真实编译、DOM/样式、鼠标/键盘/适用触摸与截图确定缺陷及最小修复范围，再安排实施。文章发布链接、超量手选、Radius 和空 override/reset 口径仍待确认。
 
 层归属：articlepicker 归前端检查器；articlelist 的构建属性与数据投影归构建组件，Jet/CSS/增强脚本归前端；table/countdown 的视图、交互及展示样式归组件前端。业务查询与发布 URL 的来源沿现有 contract，跨模块改动先报告真实契约与最小范围。
 
@@ -68,6 +69,12 @@
 - accordion：仅组件 CSS 归属收紧，限定直系 item/head/body/chevron/hover/borderless；保留原生 details。父开子关箭头、父子独立样式、混合 borderless、OneOpen、键盘/触摸与保存发布。
 - globalref/layoutSlot：宿主解码结构模板引用导航；桥接点击/右键携带降级事实，错误槽位保留引用类型。正常/空/失效块及模板三端面板、真实模板导航、双实例覆盖隔离。空 override/reset 语义不改。
 - 每域只改独占文件及专属测试；共享 bundle、generated assets 与 golden 由主代理统一生成或核对。禁止覆盖并行工作，不触 8080 dirty 页，不重做已完成几何。
+
+## 窄容器与移动面板补充验收
+
+- tabs：组件实际可用宽度不足时自动横排，宽度足够时保留作者的 vertical；正常单层 375px 不变。仅组件 CSS 与专属测试修改，保留原生 radio、键盘行为和父子样式隔离。先用真实编译嵌套用例复现正文过窄，再验证单层/嵌套与三视口的导航、正文、输入框可读性、保存和静态发布。
+- 画布工具条：可见属性面板实际覆盖 iframe 且剩余区域不足完整工具条时隐藏唯一工具条并取消进行中的手势；面板关闭后恢复。只改前端几何 chrome 与专属测试，不改 iframe 尺寸、文档或几何事务。先记录真实 DOM rect、交叠和控件命中红测，再验证 375/768/1440 面板开关、工具条恢复、控件点击与 iframe 尺寸不变。
+- 两域由原属主独占实施，SOURCE/TEST 冻结后由主代理统一生成资产、独审和定向验收；不重复已完成的历史几何批次。
 
 ## 暂缓决策
 
