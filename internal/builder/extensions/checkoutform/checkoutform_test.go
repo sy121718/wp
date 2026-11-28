@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/builder/core"
 	ordercontract "go_wp/internal/module/order/contract"
+	"go_wp/pkg/builder/core"
 )
 
 func testContext() *core.RenderContext {
@@ -111,7 +111,7 @@ func TestBuildViewWithoutProjectID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("缺工程 id 不该报错，得到: %v", err)
 	}
-	if view.Notice == "" {
+	if !view.Unavailable {
 		t.Fatal("缺工程 id 应渲染不可用提示")
 	}
 	if len(view.Groups) != 0 {
@@ -273,8 +273,11 @@ func TestBuildViewCheckoutProjectAndLocale(t *testing.T) {
 	if view.ProjectID != "p-42" || view.Locale != "en-US" || view.CartReadURL != "/api/site/cart?lang=en-US&projectId=p-42" {
 		t.Fatalf("结算工程、语言及同源购物车读取不一致: %+v", view)
 	}
-	if view.SubmitLabel != DefaultSubmitLabel {
-		t.Fatalf("缺省提交文字应为 %q，得到 %q", DefaultSubmitLabel, view.SubmitLabel)
+	if view.SubmitLabel != "" {
+		t.Fatalf("作者没填提交文字时应留空，让模板用词条兜底，得到 %q", view.SubmitLabel)
+	}
+	if got, _ := Widget.Spec.DefaultProps["submitLabel"].(string); got != DefaultSubmitLabel {
+		t.Fatalf("检查器默认值应与 DefaultSubmitLabel 一致，得到 %q", got)
 	}
 }
 

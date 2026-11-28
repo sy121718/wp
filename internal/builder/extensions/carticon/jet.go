@@ -24,7 +24,7 @@ type View struct {
 
 	Label string
 
-	LoadingText string
+	Unavailable bool
 
 	ShowLabel bool
 
@@ -35,8 +35,6 @@ type View struct {
 	CartViewURL string
 
 	SummaryURL string
-
-	Notice string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -46,20 +44,18 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 func BuildView(p *Props, projectID, lang string) View {
 	mode := effectiveMode(p)
 	view := View{
-		Mode:        mode,
-		ProjectID:   strings.TrimSpace(projectID),
-		CartLabels:  CartLabels{Empty: "购物车是空的", Qty: "数量", Update: "更新", Total: "合计", Checkout: "去结算", Clear: "清空购物车", Remove: "移除", OffShelf: "商品已下架，请移除", Out: "暂时缺货", Low: "仅剩 %d 件", In: "库存充足", Unknown: "以结算时库存为准"},
-		IconSVG:     iconSVG(p),
-		Label:       effectiveLabel(p),
-		LoadingText: textFallbackLoading,
-		ShowLabel:   p.ShowLabel,
-		ShowCount:   p.ShowCount,
-		UseDetails:  mode != ModeHover && mode != ModeInline,
-		Inline:      mode == ModeInline,
+		Mode:       mode,
+		ProjectID:  strings.TrimSpace(projectID),
+		CartLabels: CartLabels{Empty: "购物车是空的", Qty: "数量", Update: "更新", Total: "合计", Checkout: "去结算", Clear: "清空购物车", Remove: "移除", OffShelf: "商品已下架，请移除", Out: "暂时缺货", Low: "仅剩 %d 件", In: "库存充足", Unknown: "以结算时库存为准"},
+		IconSVG:    iconSVG(p),
+		Label:      effectiveLabel(p),
+		ShowLabel:  p.ShowLabel,
+		ShowCount:  p.ShowCount,
+		UseDetails: mode != ModeHover && mode != ModeInline,
+		Inline:     mode == ModeInline,
 	}
 	if strings.TrimSpace(projectID) == "" {
-
-		view.Notice = noticeNoProject
+		view.Unavailable = true
 		return view
 	}
 	q := url.Values{}
@@ -86,35 +82,10 @@ func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {
 	return nil
 }
 
-const (
-	TextKeyLabel = "site.component.cartIcon.label"
-
-	TextKeyLoading = "site.component.cartIcon.loading"
-
-	TextKeyNotice = "site.component.cartIcon.notice"
-)
-
-const (
-	textFallbackLabel = defaultLabel
-
-	textFallbackLoading = "正在加载购物车…"
-
-	noticeNoProject = "购物车暂不可用（未取到站点工程）"
-)
-
+// ApplyI18n 只补购物车片段文案（site.fragment.*，与运行期片段共用，改名随词库批次一起迁）。
 func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
+	if v == nil || text == nil {
 		return
-	}
-	if text == nil {
-
-		v.Label = textFallbackLabel
-		v.LoadingText = textFallbackLoading
-		return
-	}
-
-	if v.Label == textFallbackLabel {
-		v.Label = text(TextKeyLabel, textFallbackLabel)
 	}
 	v.CartLabels.Empty = text("site.fragment.cart.empty", v.CartLabels.Empty)
 	v.CartLabels.Qty = text("site.fragment.cart.qty_aria", v.CartLabels.Qty)
@@ -128,16 +99,11 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 	v.CartLabels.Low = text("site.fragment.stock.low", v.CartLabels.Low)
 	v.CartLabels.In = text("site.fragment.stock.in", v.CartLabels.In)
 	v.CartLabels.Unknown = text("site.fragment.stock.checkout", v.CartLabels.Unknown)
-	v.LoadingText = text(TextKeyLoading, textFallbackLoading)
-
-	if v.Notice != "" {
-		v.Notice = text(TextKeyNotice, noticeNoProject)
-	}
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = append(attrs, "data-cart-icon", "data-component-instance")
-	if v.Notice != "" {
+	if v.Unavailable {
 
 		return attrs, nil
 	}

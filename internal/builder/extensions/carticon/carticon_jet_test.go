@@ -37,7 +37,9 @@ func renderCartIconHTML(t *testing.T, p *Props) string {
 		NodeID:  "n1",
 		V:       BuildView(p, "proj-1", "zh-CN"),
 	}
-	if err := tpl.Execute(&buf, make(jet.VarMap), data); err != nil {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	if err := tpl.Execute(&buf, vars, data); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 	return buf.String()

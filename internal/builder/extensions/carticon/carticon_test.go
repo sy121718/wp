@@ -67,7 +67,7 @@ func TestBuildViewOmitsEmptyLang(t *testing.T) {
 func TestBuildViewWithoutProjectRendersNotice(t *testing.T) {
 	for _, pid := range []string{"", "   "} {
 		v := BuildView(baseProps(), pid, "zh-CN")
-		if v.Notice == "" {
+		if !v.Unavailable {
 			t.Fatal("缺工程 id 时应给可见提示，而不是渲染一个点开永远空着的图标")
 		}
 		if v.CartViewURL != "" {
@@ -113,74 +113,12 @@ func TestBuildViewIconFallback(t *testing.T) {
 	}
 }
 
-func TestApplyI18n(t *testing.T) {
-	v := &View{Label: textFallbackLabel}
-	asked := map[string]string{}
-	v.ApplyI18n(func(key, fallback string) string {
-		asked[key] = fallback
-		switch key {
-		case TextKeyLabel:
-			return "Cart"
-		case TextKeyLoading:
-			return "Loading…"
-		}
-		if !strings.HasPrefix(key, "site.fragment.cart.") && !strings.HasPrefix(key, "site.fragment.stock.") {
-			t.Errorf("多取了文案键: %q", key)
-		}
-		return fallback
-	})
-	if v.Label != "Cart" {
-		t.Fatalf("默认标签应取译文，实际 %q", v.Label)
-	}
-	if v.LoadingText != "Loading…" {
-		t.Fatalf("运行态文案应取译文，实际 %q", v.LoadingText)
-	}
-	if len(asked) != 14 {
-		t.Fatalf("无提示的正常渲染应包含静态购物车和图标的运行态文案，实际取了 %d 条: %v", len(asked), asked)
-	}
-
-	if v.Notice != "" {
-		t.Fatalf("空提示不该被翻译函数填出内容，实际 %q", v.Notice)
-	}
-
-	v2 := &View{Label: "我的车"}
-	v2.ApplyI18n(func(key, fallback string) string {
-		if key == TextKeyLabel {
-			t.Error("作者自定义的标签不该走界面翻译（它由内容翻译链路负责）")
-		}
-		if key == TextKeyLoading {
-			return "Loading…"
-		}
-		return fallback
-	})
-	if v2.Label != "我的车" {
-		t.Fatalf("作者自定义的文案不该被界面翻译覆盖，实际 %q", v2.Label)
-	}
-	if v2.LoadingText != "Loading…" {
-		t.Fatalf("自定义标签不该带走运行态文案的取词（两件事各自独立），实际 %q", v2.LoadingText)
-	}
-
-	v2b := &View{Label: textFallbackLabel, Notice: noticeNoProject}
-	v2b.ApplyI18n(func(key, fallback string) string {
-		if key == TextKeyNotice {
-			return "Cart unavailable"
-		}
-		return fallback
-	})
-	if v2b.Notice != "Cart unavailable" {
-		t.Fatalf("降级提示应取译文，实际 %q", v2b.Notice)
-	}
-
-	var v3 *View
-	v3.ApplyI18n(nil)
-}
-
 func TestEffectiveLabel(t *testing.T) {
-	if got := effectiveLabel(&Props{}); got != defaultLabel {
-		t.Fatalf("空标签应回退默认值，实际 %q", got)
+	if got := effectiveLabel(&Props{}); got != "" {
+		t.Fatalf("空标签应留空，让模板用界面词条兜底，实际 %q", got)
 	}
-	if got := effectiveLabel(&Props{Label: "  "}); got != defaultLabel {
-		t.Fatalf("纯空白应回退默认值，实际 %q", got)
+	if got := effectiveLabel(&Props{Label: "  "}); got != "" {
+		t.Fatalf("纯空白应留空，实际 %q", got)
 	}
 	if got := effectiveLabel(&Props{Label: "购物袋"}); got != "购物袋" {
 		t.Fatalf("自定义标签应原样使用，实际 %q", got)

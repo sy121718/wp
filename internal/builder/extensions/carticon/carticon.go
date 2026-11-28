@@ -74,7 +74,7 @@ var Widget = &Component{Atom: core.Atom[Props]{
 			"align":      "right",
 			"drawerSide": "right",
 			"icon":       "shopping-cart",
-			"label":      "购物车",
+			"label":      defaultLabel,
 			"showLabel":  false,
 			"showCount":  true,
 		},
@@ -94,10 +94,7 @@ func effectiveMode(p *Props) string {
 }
 
 func effectiveLabel(p *Props) string {
-	if l := strings.TrimSpace(p.Label); l != "" {
-		return l
-	}
-	return defaultLabel
+	return strings.TrimSpace(p.Label)
 }
 
 func effectiveColor(p *Props) string {

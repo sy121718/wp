@@ -11,13 +11,6 @@ import (
 
 const DefaultSubmitLabel = "提交订单"
 
-const (
-	CouponFieldLabel       = "优惠码"
-	CouponFieldPlaceholder = "有优惠码就填在这里"
-)
-
-const noticeNoProject = "结算表单暂不可用（未取到站点工程）"
-
 var groupTitles = map[string]string{
 	ordercontract.CheckoutGroupContact:  "联系信息",
 	ordercontract.CheckoutGroupShipping: "收货地址",
@@ -29,6 +22,19 @@ func groupTitleOf(group string) string {
 		return t
 	}
 	return group
+}
+
+// groupTitleKeyOf 给已知分组一个完整短 key；模板用 t(TitleKey, Title) 取译文。
+func groupTitleKeyOf(group string) string {
+	switch group {
+	case ordercontract.CheckoutGroupContact:
+		return "grpcontact"
+	case ordercontract.CheckoutGroupShipping:
+		return "grpshipping"
+	case ordercontract.CheckoutGroupBilling:
+		return "grpbilling"
+	}
+	return ""
 }
 
 type OptionView struct {
@@ -56,15 +62,11 @@ type FieldView struct {
 type GroupView struct {
 	Key string
 
-	Title string
+	// Title 只是缺词兜底，译文由模板用 TitleKey 取。
+	Title    string
+	TitleKey string
 
 	Fields []FieldView
-}
-
-type CouponView struct {
-	Label string
-
-	Placeholder string
 }
 
 type View struct {
@@ -74,17 +76,13 @@ type View struct {
 	SuccessAction    core.ResolvedAction
 	HasBackAction    bool
 	HasSuccessAction bool
-	BackLabel        string
+	CartReadURL      string
 
-	CartReadURL string
-
-	Notice string
+	Unavailable bool
 
 	SubmitLabel string
 
 	Groups []GroupView
-
-	Coupon CouponView
 }
 
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
@@ -99,7 +97,7 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		defaultCountry = strings.TrimSpace(ctx.Checkout.DefaultCountry)
 	}
 	if projectID == "" {
-		return View{Notice: noticeNoProject}, nil
+		return View{Unavailable: true}, nil
 	}
 
 	selected, err := resolveSelection(p)
@@ -133,30 +131,22 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		if !ok {
 			gi = len(groups)
 			index[f.Group] = gi
-			groups = append(groups, GroupView{Key: f.Group, Title: groupTitleOf(f.Group)})
+			groups = append(groups, GroupView{Key: f.Group, Title: groupTitleOf(f.Group), TitleKey: groupTitleKeyOf(f.Group)})
 		}
 		groups[gi].Fields = append(groups[gi].Fields, fieldViewOf(f, overrides[f.Key], countries, defaultCountry))
 	}
 
 	submit := strings.TrimSpace(p.SubmitLabel)
-	if submit == "" {
-		submit = DefaultSubmitLabel
-	}
 	q := url.Values{"projectId": {projectID}}
 	if lang != "" {
 		q.Set("lang", lang)
 	}
 	return View{
-		BackLabel:   "返回购物车",
 		ProjectID:   projectID,
 		Locale:      lang,
 		CartReadURL: "/api/site/cart?" + q.Encode(),
 		SubmitLabel: submit,
 		Groups:      groups,
-		Coupon: CouponView{
-			Label:       CouponFieldLabel,
-			Placeholder: CouponFieldPlaceholder,
-		},
 	}, nil
 }
 
@@ -224,7 +214,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if v.Notice != "" {
+	if v.Unavailable {
 		return nil, nil
 	}
 	attrs = []string{"data-write", "data-site-read", "data-site-cart", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance", "data-component-part"}
@@ -232,24 +222,6 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		attrs = append(attrs, "data-component-action")
 	}
 	return attrs, nil
-}
-
-func (v *View) ApplyI18n(t func(string, string) string) {
-	if v == nil || t == nil {
-		return
-	}
-	v.BackLabel = t("site.component.checkoutForm.back", v.BackLabel)
-	v.Coupon.Label = t("site.component.checkoutForm.coupon", v.Coupon.Label)
-	v.Coupon.Placeholder = t("site.component.checkoutForm.couponPlaceholder", v.Coupon.Placeholder)
-	if v.SubmitLabel == DefaultSubmitLabel {
-		v.SubmitLabel = t("site.component.checkoutForm.submit", v.SubmitLabel)
-	}
-	if v.Notice != "" {
-		v.Notice = t("site.component.checkoutForm.unavailable", v.Notice)
-	}
-	for i := range v.Groups {
-		v.Groups[i].Title = t("site.component.checkoutForm.group."+v.Groups[i].Key, v.Groups[i].Title)
-	}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
@@ -265,7 +237,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err := view.ResolveActions(node, ctx); err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(view, ctx)
 	return &core.NodeView{
 		Type:     Type,

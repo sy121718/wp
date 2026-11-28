@@ -1,14 +1,14 @@
-{{ if .V.UnavailableText }}
+{{ if .V.Unavailable }}
 <div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart>
-<button class="sky-cart-add-btn" type="button" disabled>{{ .V.Label }}</button><p role="status">{{ .V.UnavailableText }}</p>
+<button class="sky-cart-add-btn" type="button" disabled>{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("addcartbtn", "加入购物车") }}{{ end }}</button><p role="status">{{ t("addcartunavail", "当前商品暂不可购买") }}</p>
 </div>
 {{ else }}
 <div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-site-read="{{ .V.CartReadURL }}" data-site-view="cartState" data-project-id="{{ .V.ProjectID }}">
 <form class="sky-cart-add-row" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/add" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}">
-{{ if .V.ChooseVariant }}<label class="sky-cart-add-choice"><span>{{ .V.VariantAria }}</span><select name="variantId" aria-label="{{ .V.VariantAria }}" required><option value="">{{ .V.VariantAria }}</option>{{ range _, row := .V.Rows }}<option value="{{ row.VariantID }}">{{ row.Label }}</option>{{ end }}</select></label>{{ else }}{{ range _, row := .V.Rows }}<input type="hidden" name="variantId" value="{{ row.VariantID }}">{{ end }}{{ end }}
-{{ if .V.ShowQuantity }}<input class="sky-cart-add-qty" type="number" name="quantity" value="1" min="1" inputmode="numeric" aria-label="{{ .V.QtyAria }}">{{ else }}<input type="hidden" name="quantity" value="1">{{ end }}
-<button class="sky-cart-add-btn" type="submit" data-cart-submit hidden disabled>{{ .V.Label }}</button>
+{{ if .V.ChooseVariant }}<label class="sky-cart-add-choice"><span>{{ t("variantaria", "请选择规格") }}</span><select name="variantId" aria-label="{{ t("variantaria", "请选择规格") }}" required><option value="">{{ t("variantaria", "请选择规格") }}</option>{{ range _, row := .V.Rows }}<option value="{{ row.VariantID }}">{{ row.Label }}</option>{{ end }}</select></label>{{ else }}{{ range _, row := .V.Rows }}<input type="hidden" name="variantId" value="{{ row.VariantID }}">{{ end }}{{ end }}
+{{ if .V.ShowQuantity }}<input class="sky-cart-add-qty" type="number" name="quantity" value="1" min="1" inputmode="numeric" aria-label="{{ t("qtyaria", "数量") }}">{{ else }}<input type="hidden" name="quantity" value="1">{{ end }}
+<button class="sky-cart-add-btn" type="submit" data-cart-submit hidden disabled>{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("addcartbtn", "加入购物车") }}{{ end }}</button>
 <div data-cart-result></div><div data-write-status role="status" hidden></div>
-</form><div data-site-status role="status"></div><noscript>请启用 JavaScript 后使用购物车。</noscript></div>
+</form><div data-site-status role="status"></div><noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript></div>
 {{ end }}

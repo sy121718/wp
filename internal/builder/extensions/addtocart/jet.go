@@ -12,8 +12,8 @@ import (
 type Row struct{ VariantID, Label string }
 
 type View struct {
-	UnavailableText string
-	CartReadURL     string
+	Unavailable bool
+	CartReadURL string
 
 	ProjectID string
 
@@ -21,49 +21,11 @@ type View struct {
 
 	Label string
 
-	QtyAria string
-
 	ShowQuantity bool
 
 	Rows []Row
 
 	ChooseVariant bool
-	VariantAria   string
-}
-
-const (
-	TextKeyButton      = "site.component.addToCart.button"
-	TextKeyUnavailable = "site.component.addToCart.unavailable"
-
-	TextKeyQtyAria     = "site.component.addToCart.qtyAria"
-	TextKeyVariantAria = "site.component.addToCart.variantAria"
-)
-
-const (
-	textFallbackButton = defaultLabel
-
-	textFallbackQtyAria = "数量"
-)
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-
-		v.QtyAria = textFallbackQtyAria
-		return
-	}
-	if v.UnavailableText != "" {
-		v.UnavailableText = text(TextKeyUnavailable, "当前商品暂不可购买")
-	}
-	v.QtyAria = text(TextKeyQtyAria, textFallbackQtyAria)
-	v.VariantAria = text(TextKeyVariantAria, "请选择规格")
-
-	if v.Label == textFallbackButton {
-		v.Label = text(TextKeyButton, textFallbackButton)
-	}
-
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -81,9 +43,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		Lang:         lang,
 		CartReadURL:  "/api/site/cart?" + q.Encode(),
 		Label:        effectiveLabel(p),
-		QtyAria:      textFallbackQtyAria,
 		ShowQuantity: p.ShowQuantity,
-		VariantAria:  "请选择规格",
 	}
 	if content == nil {
 		return View{}, fmt.Errorf("%w: 请将加购按钮放在商品详情中，按钮会自动使用当前商品", core.ErrIncompleteNode)
@@ -104,7 +64,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 	groups := product.ParseOptionGroups(rawOptions)
 	options := product.ParseVariantOptions(rawVariants, groups, "", view.ProjectID, view.Lang)
 	if len(options) == 0 {
-		view.UnavailableText = "当前商品暂不可购买"
+		view.Unavailable = true
 		return view, nil
 	}
 	for _, option := range options {
@@ -135,7 +95,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

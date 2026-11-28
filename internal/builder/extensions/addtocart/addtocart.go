@@ -63,7 +63,7 @@ var Widget = Component{Atom: core.Atom[Props]{
 		DisplayName:     "加购按钮",
 		Hint:            "加入购物车（价格与库存由服务校验）",
 		PaletteCategory: core.PaletteCategoryBasic,
-		DefaultProps:    map[string]any{"showQuantity": false, "label": "加入购物车"},
+		DefaultProps:    map[string]any{"showQuantity": false, "label": defaultLabel},
 		TypeName:        Type,
 
 		Translatable: []string{"label"},
@@ -71,10 +71,7 @@ var Widget = Component{Atom: core.Atom[Props]{
 }}
 
 func effectiveLabel(p *Props) string {
-	if t := strings.TrimSpace(p.Label); t != "" {
-		return t
-	}
-	return defaultLabel
+	return strings.TrimSpace(p.Label)
 }
 
 func effectiveColor(p *Props) string {
