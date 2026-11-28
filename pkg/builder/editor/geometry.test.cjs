@@ -52,6 +52,24 @@ test("不可满足比例保持合法原框", () => {
  assert.deepEqual(rect,start);
  assert.deepEqual(g.snapResize(start,rect,"se",[],6,bound,2).rect,start);
 });
+test("继承值带来源端", () => {
+  // 移动端只写着「继承值」时作者不知道该去改哪一端，所以来源端要和值一起给出。
+  assert.deepEqual(g.effectiveWithSource({ desktop: "10px", tablet: "20px" }, "mobile"), {
+    value: "20px",
+    source: "tablet",
+  });
+  assert.deepEqual(g.effectiveWithSource({ desktop: "10px" }, "mobile"), {
+    value: "10px",
+    source: "desktop",
+  });
+  // 本端自己写了值就不算继承，来源端为空。
+  assert.deepEqual(g.effectiveWithSource({ desktop: "10px", mobile: "4px" }, "mobile"), {
+    value: "4px",
+    source: "mobile",
+  });
+  assert.deepEqual(g.effectiveWithSource({}, "tablet"), { value: "", source: "" });
+  assert.deepEqual(g.effectiveWithSource("10px", "tablet"), { value: "", source: "" });
+});
 test("三端继承清空及单位", () => {
   assert.equal(
     g.effective({ desktop: "10px", tablet: "20px" }, "mobile"),

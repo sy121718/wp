@@ -1197,6 +1197,8 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field.is-auto .wb-size-value::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
 /* 尺寸字段显示继承值时用斜体弱色：它不是作者在当前端写下的值，清空即回继承。 */
 .wb-field[data-inherited] .wb-size-value { font-style: italic; color: var(--sky-c-text-muted, #6b7280); }
+/* 来源端标注：告诉作者「去平板端改」，而不是只说「这是继承值」。 */
+.wb-inherit-note { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--sky-c-text-muted, #6b7280); white-space: nowrap; }
 
 /* 多选实体（标签 id 列表等，审计 EDT-007）：勾选面板替代「手写一串 id」——
    id 既难记也难核对，勾选状态直接来自当前值，打开就知道选了什么。

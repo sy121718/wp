@@ -1,5 +1,5 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
-import { effective } from "../../geometry.js";
+import { effective, effectiveWithSource } from "../../geometry.js";
 import { get, commit, segmentFriendly } from "./base.js";
 import { normalizeAssetURL } from "../../core.js";
 function currentDevice(ctx) {
@@ -129,11 +129,13 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   var wrap = document.createElement("div");
   wrap.className = "wb-field";
   var own = io.read(io.device);
-  var inherited = ctl.key.startsWith("advanced.") ? effective(get(ctx, "props." + ctl.key), io.device) : "";
+  var inf = ctl.key.startsWith("advanced.") ? effectiveWithSource(get(ctx, "props." + ctl.key), io.device) : { value: "", source: "" };
+  var inherited = inf.value;
   var parsed = parseSize(own || inherited);
   if (!own && inherited) {
     wrap.dataset.inherited = "true";
-    wrap.title = "继承值：" + inherited;
+    if (inf.source) wrap.dataset.inheritedFrom = inf.source;
+    wrap.title = inf.source ? "继承自" + DEVICE_LABEL[inf.source] + "：" + inherited : "继承值：" + inherited;
   }
   var filled = parsed.num !== "";
   var emptyLabel = ctl.kind === "rsize" ? "自动" : "默认";
@@ -152,6 +154,13 @@ function buildSizeField(ctx, label, ctl, io, switcher) {
   unitSel.value = parsed.unit && units.indexOf(parsed.unit) >= 0 ? parsed.unit : parsed.numeric && parsed.num !== "" ? units[0] : "px";
   var head = fieldHead(ctx, label, switcher);
   head.appendChild(unitSel);
+  if (!own && inherited && inf.source) {
+    var note = document.createElement("span");
+    note.className = "wb-inherit-note";
+    note.textContent = "继承自" + DEVICE_LABEL[inf.source];
+    note.title = wrap.title;
+    head.appendChild(note);
+  }
   wrap.appendChild(head);
   var range = sizeRange(ctl.key, unitSel.value, ctl);
   var slider = document.createElement("input");

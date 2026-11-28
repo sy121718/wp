@@ -1,11 +1,16 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 const devices = ["desktop", "tablet", "mobile"];
-function effective(value, device) {
-  if (!value || typeof value !== "object") return "";
+function effectiveWithSource(value, device) {
+  if (!value || typeof value !== "object") return { value: "", source: "" };
   const r = value;
-  for (let i = devices.indexOf(device); i >= 0; i--)
-    if (r[devices[i]]) return r[devices[i]];
-  return "";
+  for (let i = devices.indexOf(device); i >= 0; i--) {
+    const v = r[devices[i]];
+    if (v) return { value: v, source: devices[i] };
+  }
+  return { value: "", source: "" };
+}
+function effective(value, device) {
+  return effectiveWithSource(value, device).value;
 }
 function override(value, device, text) {
   const next = {};
@@ -137,6 +142,7 @@ function solveGeometry(start, delta, handle, limits, bounds, targets, tolerance,
 export {
   devices,
   effective,
+  effectiveWithSource,
   length,
   override,
   resize,

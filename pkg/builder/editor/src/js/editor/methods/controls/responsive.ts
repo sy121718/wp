@@ -1,4 +1,4 @@
-import { effective } from '../../geometry.js';
+import { effective, effectiveWithSource } from '../../geometry.js';
 // editor/methods/controls/responsive.js — 三端值读写与紧凑设备切换器（Elementor 式）。
 //
 // 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
@@ -178,9 +178,17 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     wrap.className = 'wb-field';
 
     var own=io.read(io.device);
-    var inherited=ctl.key.startsWith('advanced.') ? effective(get(ctx,'props.'+ctl.key),io.device):'';
+    // 继承要能说出「从哪一端来」：移动端只写着「继承值」时，作者无法判断该去改哪一端。
+    var inf = ctl.key.startsWith('advanced.')
+        ? effectiveWithSource(get(ctx,'props.'+ctl.key),io.device)
+        : { value: '', source: '' as Device | '' };
+    var inherited = inf.value;
     var parsed = parseSize(own || inherited);
-    if(!own && inherited){wrap.dataset.inherited='true';wrap.title='继承值：'+inherited;}
+    if(!own && inherited){
+        wrap.dataset.inherited='true';
+        if(inf.source) wrap.dataset.inheritedFrom=inf.source;
+        wrap.title = inf.source ? '继承自'+DEVICE_LABEL[inf.source]+'：'+inherited : '继承值：'+inherited;
+    }
     var filled = parsed.num !== '';
     // 尺寸留空 = 自动；其它数值字段留空 = 默认。空态不能显示成「0」。
     var emptyLabel = ctl.kind === 'rsize' ? '自动' : '默认';
@@ -202,6 +210,13 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     var head = fieldHead(ctx, label, switcher);
     head.appendChild(unitSel);
+    if(!own && inherited && inf.source){
+        var note = document.createElement('span');
+        note.className = 'wb-inherit-note';
+        note.textContent = '继承自'+DEVICE_LABEL[inf.source];
+        note.title = wrap.title;
+        head.appendChild(note);
+    }
     wrap.appendChild(head);
 
     // 用下拉里实际生效的单位：值为空时 parsed.unit 是 ''，会误取「无单位」的 0~10 档，

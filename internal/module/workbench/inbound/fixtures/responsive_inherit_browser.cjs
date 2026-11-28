@@ -80,7 +80,16 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
       assert.equal(await computedHeight(), 140, device + ' 继承桌面 140');
       const style = await page.$eval(SLOT + ' .wb-size-value', e => getComputedStyle(e).fontStyle);
       assert.equal(style, 'italic', device + ' 继承值以斜体标识');
-      console.log('INHERIT-OK ' + device + ' 140');
+      // 提示必须说出「从哪一端继承」，否则作者不知道该切回哪端去改。
+      const hint = await page.$eval(SLOT, e => {
+        // data-wb-slot 挂在槽位上，继承标记在槽内的 .wb-field 上。
+        const field = e.matches('.wb-field') ? e : e.querySelector('.wb-field');
+        return {note: e.querySelector('.wb-inherit-note') && e.querySelector('.wb-inherit-note').textContent, title: field && field.title, from: field && field.dataset.inheritedFrom};
+      });
+      assert.equal(hint.note, '继承自桌面', device + ' 标注来源端');
+      assert.equal(hint.from, 'desktop', device + ' data-inherited-from');
+      assert.ok(hint.title.includes('继承自桌面') && hint.title.includes('140px'), device + ' title 带来源端与值');
+      console.log('INHERIT-OK ' + device + ' 140 hint=' + hint.note);
     }
     records.push({label: 'inherit-after-desktop', doc: await docHeight()});
     // ③ 平板显式写 60 → 只影响平板；清空 → 回到继承 140。
@@ -91,11 +100,13 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
     assert.deepEqual(tabletWrite.doc, {desktop: '140px', tablet: '60px'}, '平板显式覆盖');
     assert.equal(tabletWrite.undo, tabletWrite.beforeUndo + 1, '平板写入恰好一步历史');
     assert.equal(tabletWrite.height, 60, '平板渲染 60');
+    assert.equal(await page.$eval(SLOT + ' .wb-inherit-note', e => e.textContent).catch(() => null), null, '本端有值时不再标继承');
     console.log('TABLET-OVERRIDE-OK ' + JSON.stringify(tabletWrite));
     const tabletClear = await typeHeight('');
     assert.deepEqual(tabletClear.doc, {desktop: '140px'}, '清空删掉覆盖键');
     assert.equal(tabletClear.undo, tabletClear.beforeUndo + 1, '清空恰好一步历史');
     assert.equal(tabletClear.height, 140, '清空后回到继承 140');
+    assert.equal(await page.$eval(SLOT + ' .wb-inherit-note', e => e.textContent), '继承自桌面', '清空后重新标注来源端');
     console.log('TABLET-CLEAR-OK ' + JSON.stringify(tabletClear));
     // ④ undo / redo 走真实历史：撤销回到 60，重做回到 140。
     await page.keyboard.down('Control');

@@ -23,12 +23,25 @@ export interface Limits {
 }
 export type Responsive = Partial<Record<Device, string>>;
 export const devices: Device[] = ["desktop", "tablet", "mobile"];
-export function effective(value: unknown, device: Device): string {
-  if (!value || typeof value !== "object") return "";
+/** 命中值与来源端：source 为空串表示该端没有可继承的值。 */
+export interface EffectiveValue {
+  value: string;
+  source: Device | "";
+}
+export function effectiveWithSource(
+  value: unknown,
+  device: Device,
+): EffectiveValue {
+  if (!value || typeof value !== "object") return { value: "", source: "" };
   const r = value as Responsive;
-  for (let i = devices.indexOf(device); i >= 0; i--)
-    if (r[devices[i]]) return r[devices[i]]!;
-  return "";
+  for (let i = devices.indexOf(device); i >= 0; i--) {
+    const v = r[devices[i]];
+    if (v) return { value: v, source: devices[i] };
+  }
+  return { value: "", source: "" };
+}
+export function effective(value: unknown, device: Device): string {
+  return effectiveWithSource(value, device).value;
 }
 export function override(
   value: unknown,
