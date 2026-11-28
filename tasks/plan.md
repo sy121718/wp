@@ -152,6 +152,18 @@
 - [ ] 每域 1440/768/375，DOM/Range/ComputedStyle、键鼠及适用触摸、截图实读、网络与控制台硬断言；明确 Chromium 与隔离夹具边界。
 - [ ] 源码与测试冻结后主代理串行 assetbuild、相关 golden、定向测试、构建、类型、资产门禁和独审；代码按逻辑批次提交，文档另提交。
 
+## 第五批追加：复杂正文可视化编辑
+
+用户已选择表格内部可视化编辑与结构保真，追加预计 80–130 分钟，沿用 polish-text 原属主。复用现有 SRE/Trix 附件、原生 dialog 和工作台保存链，不新增源码模式或第二套编辑器。
+
+- 层归属：SRE 的 table.ts/index.ts/image.ts/dialog.ts 与 globals.d.ts 归共享前端富文本；workbench/layout.html 只加载同一入口；controls/text.ts 只接 hydrate/serialize 与现有 snapshot/set/refresh。static/css/rich-editor.css 是现有富文本样式源，仅增加表格对话框三端布局与焦点样式。
+- 表格以受控真实 table HTML 为唯一模型，不再按纯字符串 rows 重建；保留 caption、thead/tbody/tfoot、th/td、单元格内链接和图片属性。可视化修改单元格及行列时保留未修改结构；不保留旧 payload 双轨，原调用方与测试同步更新。
+- 通过同一 hydrate/documentHTML API 接入工作台与普通表单；初始化不写 AST 或历史，作者修改才经现有提交链。图片 src/alt/width/height 保真，媒体选择沿用媒体库唯一入口；不得扩大共享净化器或引入任意 HTML 执行。
+- 写范围：internal/templates/src/js/rich-editor/{table,index,image,dialog}.ts、internal/templates/src/js/globals.d.ts、internal/templates/workbench/layout.html、internal/templates/static/css/rich-editor.css、pkg/builder/editor/src/js/editor/methods/controls/text.ts，以及原正文专属 Go/CJS 与新增 SRE 专属测试。live-preview.ts 不改。其它新增范围先报告。
+- 验收：仅打开面板原 HTML 逐字不变且 history 为零；修改旁段与单元格后 caption/表头/链接/图片 alt/pre 保留；取消不写、每笔撤销重做、迟到面板不写、保存重开、三端静态发布 GET 编译增量为零。共享 SRE 普通表单装载/提交也须回归，网络与控制台错误保持硬断言。
+- 手机菜单测试必须等待布局稳定并验证真实命中，不用旧坐标点击被侧栏覆盖区域；不得通过放宽焦点或网络断言掩盖失败。
+- [ ] 先真实红测，再集中实现；源码冻结后由主代理统一生成资产、独审和定向验收。
+
 ## 暂缓决策
 
 - articlelist 真实发布 URL：先建立非默认 URLPath 的隔离数据，依据实际 GET 决定契约。
