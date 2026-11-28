@@ -6,7 +6,9 @@
 - [x] 阶段 2 已验收检查点：内容编辑、三端可读性、撤销重做、保存重开、静态发布
 - [ ] 阶段 2 剩余：article category 专项；文章非默认发布 URL / 超量手选契约待确认
 - [x] 阶段 3 第三批：workflow 请求关联 / tabs 与 accordion 嵌套样式 / globalref 与 layoutSlot 导航降级 / 窄容器与遮挡工具条；提交 4cb3b7a17
-- [ ] 当前只读审计：container / card / form / faq；先证据与范围，再实施
+- [x] 第四批只读盘点交接：card/form/faq 有确证问题；container 仅源码候选、浏览器未覆盖
+- [ ] 第四批已批准实施：form 对象选项与输入外观 / card 内容分组可读性 / faq 换行与空白问题 / container 先真实验证
+- [ ] 第四批检查点：各域冻结、三端编辑保存发布、统一资产、独审和精确提交
 - [ ] workflow 后续：正式 afterSwap 新规则重挂载专项
 - [ ] 阶段 3 后续：container / card / form / faq / languages 等基础结构组件
 - [ ] 阶段 3 检查点：结构、原生控件、跨浏览器证据
