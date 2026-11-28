@@ -3,6 +3,7 @@ package builder
 import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"strconv"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -163,6 +164,40 @@ type ThemeMotion struct {
 	ScrollRevealDefault bool `json:"scrollRevealDefault,omitempty"`
 }
 
+// surfaceShade 把文字色按 (100-surfacePct)% 混进表面色，得到次级表面。
+// 只认 #rgb / #rrggbb；其他写法返回 false，由组件兜底色接手。
+func surfaceShade(surface, text string, surfacePct int) (string, bool) {
+	sr, sg, sb, ok := parseHexColor(surface)
+	if !ok {
+		return "", false
+	}
+	tr, tg, tb, ok := parseHexColor(text)
+	if !ok {
+		return "", false
+	}
+	mix := func(a, b int) int { return (a*surfacePct + b*(100-surfacePct)) / 100 }
+	return fmt.Sprintf("#%02x%02x%02x", mix(sr, tr), mix(sg, tg), mix(sb, tb)), true
+}
+
+func parseHexColor(v string) (int, int, int, bool) {
+	v = strings.TrimSpace(v)
+	if len(v) < 2 || v[0] != '#' {
+		return 0, 0, 0, false
+	}
+	h := v[1:]
+	if len(h) == 3 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	if len(h) != 6 {
+		return 0, 0, 0, false
+	}
+	n, err := strconv.ParseUint(h, 16, 32)
+	if err != nil {
+		return 0, 0, 0, false
+	}
+	return int(n>>16) & 0xff, int(n>>8) & 0xff, int(n) & 0xff, true
+}
+
 func themeVars(t *ThemeSettings) []string {
 	if t == nil {
 		return nil
@@ -192,6 +227,15 @@ func themeVars(t *ThemeSettings) []string {
 	add("c-heading", c.Heading)
 	add("c-bg", c.Background)
 	add("c-surface", c.Surface)
+	// 次级表面（表头底、条纹、进度轨道）没有独立设置项：由表面色掺入少量文字色派生。
+	// 只在两端都是 #hex 时产出，其他写法交给组件自带的兜底色，避免把浏览器不支持的
+	// 表达式写进产物。
+	if shade, ok := surfaceShade(c.Surface, c.Text, 96); ok {
+		add("c-surface-muted", shade)
+	}
+	if shade, ok := surfaceShade(c.Surface, c.Text, 94); ok {
+		add("c-surface-alt", shade)
+	}
 	add("c-border", c.Border)
 
 	h := t.Typography.Heading
