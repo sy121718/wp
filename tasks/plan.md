@@ -164,6 +164,15 @@
 - 手机菜单测试必须等待布局稳定并验证真实命中，不用旧坐标点击被侧栏覆盖区域；不得通过放宽焦点或网络断言掩盖失败。
 - [ ] 先真实红测，再集中实现；源码冻结后由主代理统一生成资产、独审和定向验收。
 
+## 第五批追加：信息框 static 包含块
+
+用户已批准最小共享修复，追加预计 20–35 分钟，由 polish-infobox 原属主集中实施。
+
+- 层归属：core/css_whitelist.go 与 component_css.go 只扩展组件样式声明契约；登记 contain，统一声明校验仅接受精确值 layout，保留原有结构注入检查。拒绝 size、inline-size、paint、strict、content、组合值、var() 与 !important；不新增作者控件，不改 geometry 或 transform。
+- whole 信息框以低特异度规则设置 contain: layout；保留作者 position/z-index 和根 padding，建立 overlay 包含块。不启用 size/paint containment，不用裁切掩盖越界。明确其建立 stacking context 和 absolute/fixed 后代包含块的语义。
+- 验收：共享声明 layout 正例与非目标值/注入反例；1440/768/375 的 default/static/absolute/fixed/sticky 作者定位保持，static 主链接贴合根 padding box，卡内 padding 可点、卡外不命中；对照 auto 尺寸、长文本、正文链接/summary、焦点环。普通 block 与 flex/grid item 分别验证邻接遮挡顺序，不以 computed z-index 代替实际层叠证明。
+- 写范围：pkg/builder/core/css_whitelist.go、component_css.go、component_css_guard_test.go，以及原信息框组件与专属浏览器测试范围；其它共享范围先报告。源码冻结后由主代理统一资产、独审、定向验收和精确提交。
+
 ## 暂缓决策
 
 - articlelist 真实发布 URL：先建立非默认 URLPath 的隔离数据，依据实际 GET 决定契约。
