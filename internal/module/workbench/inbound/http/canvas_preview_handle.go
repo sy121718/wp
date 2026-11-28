@@ -192,7 +192,7 @@ func (h *Handle) workbenchInstance(c *gin.Context, instanceID, projectID string)
 		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.New(workbenchenums.ErrInstanceNoDocument))
 		return
 	}
-	documentJSON, derr := json.Marshal(document)
+	documentJSON, derr := canvasDocument(document)
 	if derr != nil {
 
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("instanceId", instanceID).

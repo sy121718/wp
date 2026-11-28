@@ -1,6 +1,7 @@
 package workbenchhttp
 
 import (
+	"bytes"
 	"net/http"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -107,7 +109,7 @@ func (h *Handle) workbenchBlock(c *gin.Context, blockID, returnURL string) {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
 		return
 	}
-	documentJSON, err := json.Marshal(block.Document)
+	documentJSON, err := canvasDocument(block.Document)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("blockId", blockID).
 			Error(err, "块文档序列化失败")
@@ -202,7 +204,7 @@ func (h *Handle) workbenchTemplate(c *gin.Context, templateID, rawEntityType, ra
 		return
 	}
 	projectID := strings.TrimSpace(rawProjectID)
-	documentJSON, err := json.Marshal(tpl.DraftDocument)
+	documentJSON, err := canvasDocument(tpl.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).With("templateId", templateID).
 			Error(err, "模板文档序列化失败")
@@ -264,10 +266,45 @@ func (h *Handle) canvasMeta(c *gin.Context, kind, id, projectID string) workbenc
 	}
 }
 
+// canvasDocument 交编辑器要的草稿：补齐组件默认 props。
+//
+// 历史文档缺 controls 这类「构建侧默认开」的字段时，编译按默认值渲染，
+// 检查器却只能看到缺失键 → 复选框显示未勾选。这里按注册默认值补键，
+// 让编辑态与构建态看到同一份事实；root 缺失或字节未变时原样返回。
+func canvasDocument(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 {
+		return raw, nil
+	}
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	rootRaw, ok := doc["root"]
+	if !ok {
+		return raw, nil
+	}
+	var root []*core.Node
+	if err := json.Unmarshal(rootRaw, &root); err != nil {
+		return nil, err
+	}
+	if err := core.ApplyNodeDefaultsDeep(root); err != nil {
+		return nil, err
+	}
+	next, err := json.Marshal(root)
+	if err != nil {
+		return nil, err
+	}
+	if bytes.Equal(next, rootRaw) {
+		return raw, nil
+	}
+	doc["root"] = next
+	return json.Marshal(doc)
+}
+
 // pageCanvasFacts 交页面画布要的草稿字节与元数据：序列化与主题事实归助手，
 // 控制器只负责取页面与出口。
 func (h *Handle) pageCanvasFacts(c *gin.Context, page *pagecontract.PageResp) ([]byte, workbenchdto.CanvasMeta, *facing.Error) {
-	documentJSON, err := json.Marshal(page.DraftDocument)
+	documentJSON, err := canvasDocument(page.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request.URL.Path).Error(err, "草稿文档序列化失败")
 		return nil, workbenchdto.CanvasMeta{}, facing.New(workbenchenums.ErrDraftEncodeFailed)
