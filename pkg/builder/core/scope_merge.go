@@ -76,16 +76,11 @@ func splitRuleParts(raw string) (ruleParts, bool) {
 	return ruleParts{sel: sel, body: body}, true
 }
 
-// spec 是选择器的特异度（a=id, b=类/属性/伪类, c=元素/伪元素）。
-type spec struct{ a, b, c int }
-
-// cascadeEmit 记录一条已产出规则的层叠事实，供提前合并的安全判断使用。
+// cascadeEmit 记录一条已产出规则的作用域与位置，供提前合并的安全判断使用。
+// scopes 为空表示该规则不含节点作用域（全局规则）。
 type cascadeEmit struct {
 	pos    int
 	scopes map[string]struct{}
-	sel    string
-	spec   spec
-	props  map[string]struct{}
 }
 
 // mergeScopeSiblings 合并「只差节点作用域」的同族规则。
@@ -93,9 +88,9 @@ type cascadeEmit struct {
 // 同族规则通常被别的节点的子选择器隔开（n1 根、n1 子、n2 根、n2 子…），
 // 逐条相邻匹配只能吃掉一半，PERF-016 因此长期报「残留可合并组」。
 // 这里把后出现的同族规则并进首次出现的那条；提前合并只有在一种情况下会改变
-// 层叠结果：被跨过的那段里存在「特异度相同且声明属性有交集」的规则。
-// 特异度不同时两条规则的胜负与先后无关，属性不相交时又互不覆盖，因此该判据
-// 就是提前合并的安全边界（宁可少合并，也不改动已发布页面的层叠）。
+// 层叠结果：被跨过的那段里存在「可能命中同一元素」的规则——即与它共享节点作用域
+// 的规则，或一条作用域未知的全局规则。命中同一元素且属性、特异度都相同才谈得上
+// 先后之争，而这两项判不准，因此一律不合并（宁可少合并，也不改动已发布页面）。
 func mergeScopeSiblings(rules []string) []string {
 	if len(rules) < 2 {
 		return rules
@@ -103,8 +98,6 @@ func mergeScopeSiblings(rules []string) []string {
 	type group struct {
 		outPos int
 		sel    []string
-		spec   spec
-		props  map[string]struct{}
 	}
 	groups := map[string]*group{}
 	var order []string
@@ -119,35 +112,22 @@ func mergeScopeSiblings(rules []string) []string {
 		}
 		norm := normalizeNodeScope(p.sel)
 		key := p.head + "\x00" + norm + "\x00" + p.body + "\x00" + p.tail
-		if g, seen := groups[key]; seen && g.outPos < len(out) {
-			hoistedSpec := selectorSpec(p.sel)
-			hoistedProps := selectorProps(p.body)
-			safe := true
-			hoistedScopes := selectorScopes(p.sel)
-			for _, e := range emitted {
-				if e.pos <= g.outPos || !scopesOverlap(e.scopes, hoistedScopes) {
-					continue
-				}
-				if e.spec != hoistedSpec || !propsIntersect(e.props, hoistedProps) {
-					continue
-				}
-				safe = false
-				break
-			}
-			if safe {
-				g.sel = append(g.sel, strings.TrimSpace(p.sel))
-				emitted = append(emitted, cascadeEmit{pos: g.outPos, scopes: hoistedScopes, sel: p.sel, spec: hoistedSpec, props: hoistedProps})
-				continue
-			}
+		scopes := selectorScopes(p.sel)
+		g, seen := groups[key]
+		if seen && g.outPos < len(out) && mergeSafe(emitted, g.outPos, scopes) {
+			g.sel = append(g.sel, strings.TrimSpace(p.sel))
+			continue
 		}
 
 		pos := len(out)
 		out = append(out, raw)
-		sp := selectorSpec(p.sel)
-		props := selectorProps(p.body)
-		groups[key] = &group{outPos: pos, sel: []string{strings.TrimSpace(p.sel)}, spec: sp, props: props}
-		order = append(order, key)
-		emitted = append(emitted, cascadeEmit{pos: pos, scopes: selectorScopes(p.sel), sel: p.sel, spec: sp, props: props})
+		// 组只建一次：组里已经收进来的选择器绝不能因为后来的候选被挡掉而消失，
+		// 否则那些节点会整条丢掉这次声明。
+		if !seen {
+			groups[key] = &group{outPos: pos, sel: []string{strings.TrimSpace(p.sel)}}
+			order = append(order, key)
+		}
+		emitted = append(emitted, cascadeEmit{pos: pos, scopes: scopes})
 	}
 
 	for _, key := range order {
@@ -168,6 +148,19 @@ func mergeScopeSiblings(rules []string) []string {
 	return out
 }
 
+// mergeSafe 判断把候选规则提前并进 outPos 处的组是否不改变层叠。
+func mergeSafe(emitted []cascadeEmit, outPos int, scopes map[string]struct{}) bool {
+	for _, e := range emitted {
+		if e.pos <= outPos {
+			continue
+		}
+		if len(e.scopes) == 0 || scopesOverlap(e.scopes, scopes) {
+			return false
+		}
+	}
+	return true
+}
+
 // selectorScopes 取出选择器中的节点作用域集合；空集表示全局规则。
 func selectorScopes(sel string) map[string]struct{} {
 	names := nodeScopes(sel)
@@ -181,98 +174,9 @@ func selectorScopes(sel string) map[string]struct{} {
 	return out
 }
 
-// scopesOverlap 判断两条规则是否可能命中同一个元素：共享同一节点作用域，
-// 或其中一条是全局规则（不含节点作用域）。不同节点的作用域命中不同元素。
+// scopesOverlap 判断两条规则是否可能命中同一个元素：共享同一节点作用域。
+// 节点作用域类唯一，不同节点永远命中不同元素。
 func scopesOverlap(a, b map[string]struct{}) bool {
-	if len(a) == 0 || len(b) == 0 {
-		return true
-	}
-	for k := range a {
-		if _, ok := b[k]; ok {
-			return true
-		}
-	}
-	return false
-}
-
-// selectorSpec 估算选择器特异度。伪元素按类计入 b（保守：宁可判成同特异度）。
-func selectorSpec(sel string) spec {
-	var s spec
-	for i := 0; i < len(sel); i++ {
-		switch sel[i] {
-		case '#':
-			s.a++
-			i = skipIdent(sel, i+1) - 1
-		case '.', '[', ':':
-			s.b++
-			i = skipSelectorToken(sel, i+1) - 1
-		case '*', ' ', '>', '+', '~', ',':
-		default:
-			if isCSSIdentByte(sel[i]) {
-				s.c++
-				i = skipIdent(sel, i) - 1
-			}
-		}
-	}
-	return s
-}
-
-func skipIdent(s string, i int) int {
-	for i < len(s) && isCSSIdentByte(s[i]) {
-		i++
-	}
-	return i
-}
-
-func skipSelectorToken(s string, i int) int {
-	if i <= len(s) && i > 0 && s[i-1] == ':' && i < len(s) && s[i] == ':' {
-		i++
-	}
-	if i < len(s) && s[i] == '[' {
-		for i < len(s) && s[i] != ']' {
-			i++
-		}
-		return i + 1
-	}
-	end := skipIdent(s, i)
-	if end < len(s) && s[end] == '(' {
-		depth := 0
-		for end < len(s) {
-			if s[end] == '(' {
-				depth++
-			} else if s[end] == ')' {
-				depth--
-				if depth == 0 {
-					return end + 1
-				}
-			}
-			end++
-		}
-	}
-	return end
-}
-
-// selectorProps 取出声明块里的属性名集合。
-func selectorProps(body string) map[string]struct{} {
-	out := map[string]struct{}{}
-	for _, decl := range strings.Split(body, ";") {
-		i := strings.IndexByte(decl, ':')
-		if i <= 0 {
-			continue
-		}
-		name := strings.ToLower(strings.TrimSpace(decl[:i]))
-		if name == "" || strings.ContainsAny(name, "{}") {
-			continue
-		}
-		out[name] = struct{}{}
-	}
-	return out
-}
-
-func propsIntersect(a, b map[string]struct{}) bool {
-	if len(a) > len(b) {
-		a, b = b, a
-	}
 	for k := range a {
 		if _, ok := b[k]; ok {
 			return true

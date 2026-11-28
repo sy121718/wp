@@ -79,7 +79,7 @@ body {
   font-size: 14px;
 }
 
-.sky-c-d2 .dt-inset svg, .sky-c-d3 .dt-inset svg {
+.sky-c-d2 .dt-inset svg {
   width: 1em;
   height: 1em;
 }
@@ -106,6 +106,11 @@ body {
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
+}
+
+.sky-c-d3 .dt-inset svg {
+  width: 1em;
+  height: 1em;
 }
 }
 

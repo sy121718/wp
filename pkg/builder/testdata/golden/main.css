@@ -67,7 +67,7 @@ body {
   animation-timing-function: linear(0, 0.0088 2.86%, 0.0347 5.83%, 0.1413 12.1%, 0.2981 18.6%, 0.4629 24.9%, 0.7415 35%, 0.8683 41.4%, 0.9727 49.5%, 1.0072 53.7%, 1.0209 59.7%, 1.0161 66%, 0.9885 75.4%, 0.9829 80.9%, 0.9854 86.9%, 0.9967 95.1%, 1);
 }
 
-.sky-c-hero .sky-shape, .sky-c-inner .sky-shape {
+.sky-c-hero .sky-shape {
   position: absolute;
   left: 0;
   right: 0;
@@ -77,7 +77,7 @@ body {
   pointer-events: none;
 }
 
-.sky-c-hero .sky-shape svg, .sky-c-inner .sky-shape svg {
+.sky-c-hero .sky-shape svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -114,13 +114,13 @@ body {
   box-shadow: var(--sky-btn-shadow, none);
 }
 
-.sky-c-cta .bt-text, .sky-c-ghost .bt-text {
+.sky-c-cta .bt-text {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-.sky-c-cta .bt-icon, .sky-c-ghost .bt-icon {
+.sky-c-cta .bt-icon {
   flex-shrink: 0;
 }
 
@@ -134,6 +134,22 @@ body {
   column-gap: 16px;
   row-gap: 16px;
   border: 1px solid #e0e0e0;
+}
+
+.sky-c-inner .sky-shape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 48px;
+  line-height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sky-c-inner .sky-shape svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .sky-c-inner .sky-shape-top {
@@ -162,6 +178,16 @@ body {
   border-radius: var(--sky-btn-radius, 8px);
   background: transparent;
   box-shadow: var(--sky-btn-shadow, none);
+}
+
+.sky-c-ghost .bt-text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sky-c-ghost .bt-icon {
+  flex-shrink: 0;
 }
 
 .sky-c-ghost .bt-icon-shift {

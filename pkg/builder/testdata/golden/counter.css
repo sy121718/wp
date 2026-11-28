@@ -61,11 +61,11 @@ body {
   line-height: 1.2;
 }
 
-.sky-c-c1 .sky-counter-value, .sky-c-c2 .sky-counter-value {
+.sky-c-c1 .sky-counter-value {
   font-variant-numeric: tabular-nums;
 }
 
-.sky-c-c1 .sky-counter-label, .sky-c-c2 .sky-counter-label {
+.sky-c-c1 .sky-counter-label {
   flex: 1 0 100%;
   font-size: 0.85rem;
   font-weight: 400;
@@ -88,6 +88,10 @@ body {
   line-height: 1.2;
 }
 
+.sky-c-c2 .sky-counter-value {
+  font-variant-numeric: tabular-nums;
+}
+
 .sky-c-c2 {
   --sky-counter-from: 0;
   --sky-counter-to: 99;
@@ -98,6 +102,15 @@ body {
 
 .sky-c-c2 .sky-counter-value::after {
   content: counter(wpcount);
+}
+
+.sky-c-c2 .sky-counter-label {
+  flex: 1 0 100%;
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: .7;
+  margin-top: 6px;
+  text-align: center;
 }
 }
 
