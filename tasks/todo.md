@@ -42,5 +42,7 @@
 - [x] 阶段 4 语义收口：响应式缺失端 = 继承上一档，默认值只在整块缺失时注入；提交 62c5758ad
 - [x] 阶段 4 语义收口：共享类折叠按成员集合与祖先链放行；容器图层改直接子选择器；提交 46eb34226、de3dd1696
 - [x] 阶段 4 语义收口：夹具不再把网络空闲当判据，全量浏览器回归 0 失败 909s；提交 1252759db
-- [x] 阶段 4 待实施：检查器继承提示写出来源端（effectiveWithSource + 标题行「继承自平板」）；其它控件仍只有继承样式，见 plan 同名章节
+- [x] 阶段 4 待实施：检查器继承提示写出来源端（effectiveWithSource + 标题行「继承自平板」）；圆角控件逐角显示继承值与来源端；间距复用尺寸控件自动覆盖
+- [ ] 阶段 4 待实施：颜色行的 is-inherited 是主题默认预览而非三端继承，要做来源端提示需先让颜色按端存储
+- [ ] 阶段 4 待实施：carticon 12 条 site.fragment.* 点分 key 与 user/order/stock/search/product 共 220 条 fragment key 的改名（需先定 key 映射与豁免口径）
 - [x] 阶段 4 待实施：夹具 puppeteer 解析收敛成 fixtures/puppeteer.cjs，34 个夹具只留 launch({...})；见 plan「夹具 Puppeteer 解析收敛」

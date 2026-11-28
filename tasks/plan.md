@@ -509,7 +509,8 @@
 
 - `pkg/builder/editor/src/js/editor/geometry.ts`：三端继承取值与来源端（纯函数，可单测）。
 - `pkg/builder/editor/src/js/editor/methods/controls/responsive.ts`：尺寸控件的提示渲染；标签文案复用既有 `DEVICE_LABEL`。
-- `pkg/builder/editor/assets/css/editor.css`：`.wb-inherit-note` 弱色小字，靠 `margin-left:auto` 落在标签行右侧。
+- `pkg/builder/editor/assets/css/editor.css`：`.wb-inherit-note` 弱色小字，靠 `margin-left:auto` 落在标签行右侧；`.wb-margin-side > input.is-inherited` 给继承角弱色斜体与占位符。
+- `pkg/builder/editor/src/js/editor/methods/controls/corners.ts`：三端圆角逐角算来源端（`cornerSource`），空角占位符显示继承值、`title` 标来源端。间距控件复用 `buildSizeField`，已随之获得同一提示。
 - 生成产物（`assets/js/**`、`bundle.min.js`）由 `go run ./cmd/assetbuild` 重新生成，源仍是 TS。
 
 ### 验收
@@ -519,9 +520,13 @@
 - `GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run TestEditorResponsiveInheritBrowser` 通过（5.741s）：平板/手机都断言 `继承自桌面`、`data-inherited-from=desktop`、title 带来源端与 140px；平板显式写 60 后不再标继承；清空后重新标注来源端；三端渲染、历史、保存重开与发布断言不变。
 - 夹具读 `data-wb-slot` 槽位的内层 `.wb-field` 取标记（槽位本身不挂继承字段），这条区分已写进夹具注释。
 
+### 验收（圆角）
+
+- `TestEditorRadiusPolish2Browser` PASS 20.417s：平板/手机空角的占位符逐角等于上一端写入的值（`12px/13px/14px/15px` → 平板，`8px/9px/10px/11px` → 手机），每角 `title` 标「继承自桌面 / 继承自平板」，四角都带 `is-inherited`；圆角三端实时预览、逐笔历史、保存重开与发布断言均未改动。
+
 ### 待实施
 
-- 其它控件（颜色行 `.wb-color-row.is-inherited`、间距与圆角）仍只有「继承」样式，没有来源端文案；同一套 `effectiveWithSource` 可直接复用。
+- 颜色行 `.wb-color-row.is-inherited` 的 `preview` 是「主题/组件默认值」，不是三端继承，语义不同；若要做「继承自某一端」需要先让颜色字段按端存储，属独立批次。
 
 
 ## 夹具 Puppeteer 解析收敛
