@@ -233,6 +233,8 @@ func TestMergeScopeSiblingsPreservesRuleMapping(t *testing.T) {
 		".sky-c-a .x {\n  color: red;\n}",
 		".sky-c-b .x {\n  color: red;\n}",
 		".sky-c-a .y {\n  color: blue;\n}",
+		".sky-c-b .y {\n  color: blue;\n}",
+		".sky-c-b .x {\n  color: red;\n}",
 		"@media (hover: hover) {\n  .sky-c-a:hover {\n  opacity: .9;\n\n}\n}",
 		"@media (hover: hover) {\n  .sky-c-b:hover {\n  opacity: .9;\n\n}\n}",
 		"@keyframes sky-a {\n  from { opacity: 0 }\n}",

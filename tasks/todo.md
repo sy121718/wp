@@ -31,3 +31,6 @@
 - [x] 阶段 4 门禁台账：删掉已达标的 workbenchBlock 方法长度登记；提交 22784080c
 - [ ] 阶段 4 已知红：table/text 令牌兜底与组件 i18n 声明、两条 PERF-016（第五批遗留）；architecture 的 article_search 语句数 / canvas 语句上限 / mail dto 命名 / JSON 边界 14 处
 - [ ] 阶段 4 待实施：`--sky-c-surface-alt` 缺产出方（需真实暗色调色板）；组件模板取不到 `t`（jetview 以空 VarMap 渲染）
+- [x] 阶段 4 公共收口：表格/富文本 aria-label 走词条 + 主色兜底统一；提交 b89fa4377
+- [x] 阶段 4 公共收口：同族作用域规则跨节点合并，按特异度守层叠；提交 a82d6aa72
+- [ ] 阶段 4 待实施：PERF-016 残留 —— 选择器列表仍随实例线性增长，需要内容寻址共享类才能压到 400 字节内

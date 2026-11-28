@@ -247,6 +247,7 @@
 - 同批修掉两处历史语义缺陷：同值提交不再压空历史；按设备隐藏先压快照再改文档。
 - 验收：counter 三端真实鼠标（每笔 history+1、undo/redo、save-reopen、发布 `X-Compile-Delta: 0`、插值 0/600/1200/1800/2400、duration 3000ms 且非 ViewTimeline、手机隐藏后根与标签同时零盒）；radius 三端四角与发布 computed 差异；marquee 接缝；前端控件 46 文件 266 用例；资产 253 项一致。
 - 已知红（非本批引入，HEAD 上同样红）：`TestComponentTokenFallbackConsistency`、`TestComponentI18nDeclarations`、`TestPerfQuantScopedCSSGrowth`、`TestPerfQuantNoResidualMergeableRules`，来自第批 table/text，留待收口。
+  - 后续已收口：table/text 两条由 `b89fa4377` 转绿（滚动区 aria-label 走 `tablelabel` 词条、主色兜底统一 `#2563eb`）；`TestPerfQuantNoResidualMergeableRules` 由 `a82d6aa72` 转绿；只剩 `TestPerfQuantScopedCSSGrowth`（16 实例多 900 字节 vs 阈值 400）。
 ## 阶段 4 批 2：基础组件第二批
 
 批准范围：video、divider + badge、socialbuttons、progress / loader / rating / icon 四域并行；主代理只规划、串行生成资产与 golden、独审与逐域提交。
@@ -285,3 +286,26 @@
 - `--sky-c-surface-alt` 有 6 个组件消费者、全仓无产出方：progress 等只能吃兜底值。补产出方需要真实暗色调色板（当前文档模型只有单一配色，站点产物也没有暗色主题块），不在本批加半成品。
 - `pkg/builder/jetview.go:156` 以 `tpl.Execute(w, nil, root)` 渲染组件模板，VarMap 为空：组件模板拿不到 `t`，构建期取词只能走 `ApplyI18n` + 模板中文兜底。要让组件模板直接用 `t`，需改共享渲染入口。
 - video 的 `Controls` 为 `*bool`：历史文档无该字段时构建侧默认开控件，而检查器复选框读不到值会显示未勾选；改动该字段后即自愈，未另加迁移。
+
+## 阶段 4 公共收口：作用域 CSS 合并（PERF-016）
+
+### 层归属
+
+- `pkg/builder/core/scope_merge.go`：构建期共享编译步骤，只做同族规则合并，不引入新语义。
+- `pkg/builder/testdata/golden/*`：由主代理在源码冻结后统一重生成。
+
+### 结果
+
+- `b89fa4377`：table/text 滚动区 aria-label 走 `tablelabel` 词条，`--sky-c-primary` 兜底统一 `#2563eb`；两条存量红转绿。
+- `a82d6aa72`：`mergeScopeSiblings` 由「只合并相邻」改为「并进首次出现的那条」。16 个同配置实例的按钮 CSS 由 11713 字节降到 2578 字节，作用域规则 54→9，`TestPerfQuantNoResidualMergeableRules` 转绿。
+- `d1233032e`：修掉合并组的丢规则缺陷 —— 同族规则后面再次出现且不安全时，旧代码用新组覆盖旧组，最终只按新组重写规则文本，先前并入的选择器整条从 CSS 消失。信息框标题回落成 `h3` 的 1.17em（18.72px vs 18.4px）、整卡主链接真实坐标命中失败，都是这一个根因。改为「组只建一次，被挡回的候选原样输出」，并新增「组内选择器不丢失」与映射守恒两处用例。
+- 安全判据收敛为：跨过的规则与本条共享节点作用域、或是一条不含节点作用域的全局规则时不合并。按特异度/属性交集推断的启发式全部删除（`:where()` 记 0 特异度这类边界靠推断容易错，直接不做判断更稳）。
+
+### 验收
+
+- `go build ./...`、`go test ./pkg/builder/core`、`go test ./pkg/builder`（除 `TestPerfQuantScopedCSSGrowth`）、`scripts/check-assets-fresh.sh` 253 项、`git diff --check` 全绿。
+- 真实浏览器复跑：信息框 `ok 52.95s`、标签页 + 卡片 + 计数器 `ok 84.13s`（`:has` 面板切换、三端键鼠触摸、保存重开、发布回读 `X-Compile-Delta: 0`）。信息框夹具是这次缺陷的现场，修复前稳定失败、修复后稳定通过。
+
+### 待实施
+
+- `TestPerfQuantScopedCSSGrowth` 仍红：选择器列表随实例线性增长，16 实例多 900 字节（阈值 400）。要压进阈值必须让同配置实例共享一个内容寻址类（CSS 用共享类出规则、节点根上挂该共享类）；这会改动所有组件的 HTML 类名与编辑器类语义，属于独立设计改造，未在本轮做。
