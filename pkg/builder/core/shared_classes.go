@@ -12,6 +12,10 @@ import (
 // 只折叠「已经合并好的选择器列表」：这些成员本来就共用同一份声明、同一个位置，
 // 把列表换成单个共享类不改变任何一条声明的先后与特异性（都是一个类）。
 // 多作用域选择器（嵌套组件）、单个选择器、at-rule 外壳一律跳过。
+//
+// 折叠键必须带「成员集合」：同一份声明在不同断点下覆盖的成员可能不同
+// （基础规则覆盖 4 个节点、手机断点只覆盖其中 2 个）。若只按 后缀+声明 折叠，
+// 窄断点那 2 个节点会把类共享给另外 2 个节点，让它们在窄端命中本不该命中的声明。
 
 type styleRuleSpan struct {
 	selStart int
@@ -25,6 +29,28 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 	spans := scanStyleRuleSpans(css)
 	if len(spans) == 0 {
 		return css, html, nil
+	}
+	// 共享类挂在节点根上，选择器里的作用域就退化成「任意后代」。同一后缀若出现在
+	// 祖先与后代两个节点上，两者的规则会互相命中对方子树，折叠又会打乱它们原本
+	// 由文档顺序决定的先后，级联结果就变了。因此同后缀的节点必须互不为祖先。
+	parents, ok := nodeParents(html)
+	if !ok {
+		return css, html, nil
+	}
+	suffixIDs := map[string][]string{}
+	for _, sp := range spans {
+		sel := strings.TrimSpace(css[sp.selStart:sp.selEnd])
+		suffix, ids, foldedOK := singleScopeSuffix(splitSelectorTopLevel(sel))
+		if !foldedOK {
+			continue
+		}
+		suffixIDs[suffix] = appendUnique(suffixIDs[suffix], ids...)
+	}
+	antichain := map[string]bool{}
+	for suffix, ids := range suffixIDs {
+		// 选择器只命中节点根自身（后缀为空、子代或复合/伪类）时，类挂到根上不会
+		// 命中别人的子树；只有「后代」后缀才会顺着祖先链漏进嵌套节点。
+		antichain[suffix] = !descendantSuffix(suffix) || isAntichain(parents, ids)
 	}
 
 	type family struct {
@@ -45,7 +71,10 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 		if !ok {
 			continue
 		}
-		key := suffix + "\x00" + sp.body
+		if !antichain[suffix] {
+			continue
+		}
+		key := suffix + "\x00" + sp.body + "\x00" + strings.Join(ids, ",")
 		spanFamily[i] = key
 		f, seen := families[key]
 		if !seen {
@@ -283,6 +312,131 @@ func addSharedClasses(html string, idClasses map[string][]string) string {
 	}
 	out.WriteString(html[last:])
 	return out.String()
+}
+
+// nodeParents 从 HTML 里读出每个节点根元素（class 以 sky-c-<id> 开头）的父节点 id。
+// 生成物是平衡的标记，栈扫描足够；结构异常时返回 false，调用方放弃折叠。
+func nodeParents(html string) (map[string]string, bool) {
+	parents := map[string]string{}
+	var stack []string
+	for i := 0; i < len(html); i++ {
+		if html[i] != '<' {
+			continue
+		}
+		if strings.HasPrefix(html[i:], "<!--") {
+			end := strings.Index(html[i:], "-->")
+			if end < 0 {
+				return nil, false
+			}
+			i += end + 2
+			continue
+		}
+		end := strings.IndexByte(html[i:], '>')
+		if end < 0 {
+			return nil, false
+		}
+		tag := html[i+1 : i+end]
+		i += end
+		if strings.HasPrefix(tag, "/") {
+			if len(stack) == 0 {
+				return nil, false
+			}
+			stack = stack[:len(stack)-1]
+			continue
+		}
+		if strings.HasPrefix(tag, "!") || strings.HasPrefix(tag, "?") {
+			continue
+		}
+		selfClose := strings.HasSuffix(strings.TrimSpace(tag), "/")
+		id := nodeIDFromTag(tag)
+		if id != "" {
+			parent := ""
+			if len(stack) > 0 {
+				parent = stack[len(stack)-1]
+			}
+			if _, seen := parents[id]; !seen {
+				parents[id] = parent
+			}
+		}
+		if selfClose || isVoidTag(tag) {
+			continue
+		}
+		stack = append(stack, id)
+	}
+	if len(stack) != 0 {
+		return nil, false
+	}
+	return parents, true
+}
+
+var voidTags = map[string]bool{
+	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true,
+	"img": true, "input": true, "link": true, "meta": true, "param": true, "source": true,
+	"track": true, "wbr": true,
+}
+
+func isVoidTag(tag string) bool {
+	name := strings.TrimSpace(tag)
+	if idx := strings.IndexAny(name, " \t\r\n/"); idx >= 0 {
+		name = name[:idx]
+	}
+	return voidTags[strings.ToLower(name)]
+}
+
+func nodeIDFromTag(tag string) string {
+	token := strings.TrimPrefix(nodeScopeClass, ".")
+	for {
+		idx := strings.Index(tag, "class=\"")
+		if idx < 0 {
+			return ""
+		}
+		start := idx + len("class=\"")
+		end := strings.IndexByte(tag[start:], '"')
+		if end < 0 {
+			return ""
+		}
+		value := tag[start : start+end]
+		if strings.HasPrefix(value, token) {
+			rest := value[len(token):]
+			tail := strings.IndexAny(rest, " \t\r\n")
+			if tail < 0 {
+				tail = len(rest)
+			}
+			return rest[:tail]
+		}
+		tag = tag[start+end:]
+	}
+}
+
+// descendantSuffix 判断后缀是否以「后代」组合器起头（此时规则会命中节点子树，
+// 嵌套节点的同类规则就可能被祖先的那条抢先或覆盖）。
+func descendantSuffix(suffix string) bool {
+	trimmed := strings.TrimLeft(suffix, " \t\r\n")
+	if len(trimmed) == len(suffix) {
+		// 没有组合器：后缀空、复合选择器、伪类或子代，都只作用于节点根。
+		return false
+	}
+	switch trimmed[0] {
+	case '>', '+', '~':
+		return false
+	}
+	return true
+}
+
+// isAntichain 判断这些节点里没有「祖先—后代」关系。
+func isAntichain(parents map[string]string, ids []string) bool {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	for _, id := range ids {
+		for p := parents[id]; p != ""; p = parents[p] {
+			if set[p] {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func appendUnique(dst []string, vals ...string) []string {

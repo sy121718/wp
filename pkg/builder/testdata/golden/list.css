@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-s-eb3545 {
+.sky-s-475ecf {
   display: flex;
   flex-direction: column;
   list-style: none;
@@ -50,7 +50,7 @@ body {
   padding: 0;
 }
 
-.sky-s-c2afa5 .sky-list-item {
+.sky-s-23acef .sky-list-item {
   display: flex;
   align-items: flex-start;
   width: max-content;
@@ -59,7 +59,7 @@ body {
   padding: calc(10px / 2) 0;
 }
 
-.sky-s-6e8526 .sky-list-marker {
+.sky-s-f851be .sky-list-marker {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -69,24 +69,24 @@ body {
   margin-top: 2px;
 }
 
-.sky-s-71df4d .sky-list-marker svg {
+.sky-s-182db7 .sky-list-marker svg {
   width: 1em;
   height: 1em;
   display: block;
 }
 
-.sky-s-4dd8d0 .sky-list-text {
+.sky-s-020d4c .sky-list-text {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sky-s-c3148e a.sky-list-text {
+.sky-s-9f7626 a.sky-list-text {
   text-decoration: none;
   color: inherit;
 }
 
-.sky-s-91f253 .sky-list-dot {
+.sky-s-0f4179 .sky-list-dot {
   width: 8px;
   height: 8px;
   border-radius: var(--sky-radius-pill, 999px);
@@ -95,12 +95,12 @@ body {
   margin-top: 6px;
 }
 
-.sky-s-ee4878 {
+.sky-s-2d00d4 {
   align-items: flex-start;
 }
 
 @media (hover: hover) {
-  .sky-s-3c883d a.sky-list-text:hover {
+  .sky-s-f13ba7 a.sky-list-text:hover {
   text-decoration: underline;
 
 }

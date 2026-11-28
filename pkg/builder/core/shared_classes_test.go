@@ -105,7 +105,61 @@ func TestShareScopeRuleListsKeepsDistinctDeclarations(t *testing.T) {
 	if gotCSS != want {
 		t.Fatalf("声明不同不能合并成同一条：\n got=%q\nwant=%q", gotCSS, want)
 	}
-	if false {
-		t.Fatalf("声明不同不能合并成同一条：%s", gotCSS)
+}
+
+// 同一份声明在不同断点覆盖的成员可能不同：扁平化时若只按「后缀+声明」定族，
+// 窄断点里较少的成员集合会把类共享给集合外的节点，让它们命中本不该命中的声明。
+func TestShareScopeRuleListsNeverLeaksAClassAcrossScopeSets(t *testing.T) {
+	css := strings.Join([]string{
+		".sky-c-a .t, .sky-c-b .t, .sky-c-c .t, .sky-c-d .t {\n  display: block;\n}",
+		"",
+		"@media (max-width: 767px) {",
+		".sky-c-a .t, .sky-c-b .t {\n  display: none;\n}",
+		"",
+		".sky-c-c .t, .sky-c-d .t {\n  display: block;\n}",
+		"}",
+	}, "\n")
+	html := `<div class="sky-c-a"></div><div class="sky-c-b"></div><div class="sky-c-c"></div><div class="sky-c-d"></div>`
+
+	gotCSS, _, classes := ShareScopeRuleLists(css, html)
+	if len(classes["a"]) != 2 || len(classes["c"]) != 2 {
+		t.Fatalf("基础规则与断点规则应各给一个类：a=%v c=%v", classes["a"], classes["c"])
 	}
+	if classes["a"][0] != classes["b"][0] || classes["c"][0] != classes["d"][0] {
+		t.Fatalf("成员集合相同的规则应共享同一个类：%v", classes)
+	}
+
+	media := gotCSS[strings.Index(gotCSS, "@media (max-width: 767px) {"):]
+	lines := strings.Split(media, "\n")
+	classOf := func(decl string) string {
+		for i, line := range lines {
+			if !strings.Contains(line, decl) || i == 0 {
+				continue
+			}
+			sel := strings.TrimSpace(lines[i-1])
+			sel = strings.TrimSuffix(sel, " .t {")
+			return strings.TrimPrefix(sel, ".")
+		}
+		return ""
+	}
+	blockName := classOf("display: block;")
+	noneName := classOf("display: none;")
+	if blockName == "" || noneName == "" {
+		t.Fatalf("手机断点应保留两条规则：%s", gotCSS)
+	}
+	if containsString(classes["a"], blockName) || containsString(classes["b"], blockName) {
+		t.Fatalf("a/b 不该拿到 c/d 的 block 类 %q：%v", blockName, classes)
+	}
+	if containsString(classes["c"], noneName) || containsString(classes["d"], noneName) {
+		t.Fatalf("c/d 不该拿到 a/b 的 none 类 %q：%v", noneName, classes)
+	}
+}
+
+func containsString(list []string, want string) bool {
+	for _, v := range list {
+		if v == want {
+			return true
+		}
+	}
+	return false
 }

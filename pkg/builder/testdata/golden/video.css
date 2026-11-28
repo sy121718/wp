@@ -42,7 +42,7 @@ body {
   white-space: nowrap;
 }
 
-.sky-s-9c505e {
+.sky-s-fcb05d {
   display: grid;
   overflow: hidden;
   aspect-ratio: 16 / 9;
@@ -51,7 +51,7 @@ body {
   margin-right: auto;
 }
 
-.sky-s-772cbf .sky-video-frame {
+.sky-s-87843c .sky-video-frame {
   position: relative;
   grid-area: 1 / 1;
   min-width: 0;
