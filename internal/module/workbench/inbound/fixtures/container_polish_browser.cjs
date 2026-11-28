@@ -33,9 +33,10 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
     assert.ok(state.attach.image.includes('red.svg'));assert.equal(await page.$eval('.sky-c-attachchild > .sky-bg-layer img',e=>e.getAttribute('src').endsWith('/blue.svg')),true,'scroll默认图片走DOM背景层');
     assert.equal(state.attach.overlay,'rgba(0, 0, 0, 0.25)');assert.equal(state.attachchild.overlay,'rgba(0, 255, 0, 0.15)');
     for(const [id,count,device] of [['outer',width===768?0:1,width===375?'mobile':'desktop'],['inner',1,width===375?'mobile':'desktop'],['reverse',1,width===375?'mobile':'desktop'],['reverseinner',width===768?0:1,width===375?'mobile':'desktop']]) {
-      const visible=state.layers.filter(e=>e.owner.split(' ').includes('sky-c-'+id)&&e.display!=='none');assert.equal(visible.length,count,id+'当前端层数');if(count)assert.ok(visible[0].layer.includes('sky-bg-layer-'+device),id+'当前端图层');
+      const visible=state.layers.filter(e=>e.owner.split(' ').includes('sky-c-'+id)&&e.display!=='none');
+      assert.equal(visible.length,count,id+'当前端层数');if(count)assert.ok(visible[0].layer.includes('sky-bg-layer-'+device),id+'当前端图层');
     }
-    const nested=state.layers.filter(e=>e.owner==='sky-c-slideschild'&&e.display!=='none');assert.equal(nested.length,1);assert.deepEqual(nested[0].animation,[{duration:'12s',delay:'0s'},{duration:'12s',delay:'4s'},{duration:'12s',delay:'8s'}]);
+    const nested=state.layers.filter(e=>e.owner.split(' ')[0]==='sky-c-slideschild'&&e.display!=='none');assert.equal(nested.length,1);assert.deepEqual(nested[0].animation,[{duration:'12s',delay:'0s'},{duration:'12s',delay:'4s'},{duration:'12s',delay:'8s'}]);
     await page.screenshot({path:out+'/layout-'+width+(path==='/published'?'-published':'')+'.png',fullPage:true});
     await page.$eval('.sky-c-attachparent',e=>e.scrollIntoView({block:'center'}));await page.screenshot({path:out+'/background-'+width+'.png'});
     for(const side of ['left','right','bottom']) {

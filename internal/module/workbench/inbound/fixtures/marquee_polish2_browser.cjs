@@ -121,8 +121,10 @@ const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profi
    const t2=await txAt(),c2=await ctAt();
    assert.equal(t1,t2,label+' 悬停接缝处必须冻住当前位移');
    assert.equal(c1,c2,label+' 悬停时动画时间不得推进');
-   const frozen=await hp.evaluate(()=>{const t=document.querySelector('.sky-marquee-track');const a=t.getAnimations()[0];const C=t.getBoundingClientRect().width;const T=a.effect.getComputedTiming().duration;const m=/matrix\(([^)]+)\)/.exec(getComputedStyle(t).transform);return {ct:a.currentTime,T:T,C:C,tx:m?parseFloat(m[1].split(',')[4]):0};});
-   assert.ok(Math.abs(frozen.tx+frozen.ct/frozen.T*frozen.C)<=1.5,label+' 冻结点位移='+frozen.tx+' 与停表时刻一致 期望='+(-frozen.ct/frozen.T*frozen.C).toFixed(2));
+   // 定相用的是负 animation-delay，渲染相位按 (currentTime - delay) mod T，不能只用 currentTime。
+   const frozen=await hp.evaluate(()=>{const t=document.querySelector('.sky-marquee-track');const a=t.getAnimations()[0];const C=t.getBoundingClientRect().width;const T=a.effect.getComputedTiming().duration;const raw=String(getComputedStyle(t).animationDelay).trim(),n=parseFloat(raw)||0,delay=/ms$/.test(raw)?n:n*1000;const m=/matrix\(([^)]+)\)/.exec(getComputedStyle(t).transform);return {ct:a.currentTime,delay:delay,T:T,C:C,tx:m?parseFloat(m[1].split(',')[4]):0};});
+   const phase=(((frozen.ct-frozen.delay)%frozen.T)+frozen.T)%frozen.T;
+   assert.ok(Math.abs(frozen.tx+phase/frozen.T*frozen.C)<=1.5,label+' 冻结点位移='+frozen.tx+' 与停表时刻一致 期望='+(-phase/frozen.T*frozen.C).toFixed(2)+' ct='+frozen.ct.toFixed(1)+' delay='+frozen.delay.toFixed(1));
    await hp.screenshot({path:path.join(out,'hover-seam-'+label+'.png')});
    await hp.mouse.move(awayX,awayY);
    await running();

@@ -37,7 +37,8 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
    if(c.button){assert.ok(c.button.y>=c.text.bottom-1,'正文后为按钮 '+label+' '+c.id);assert.ok(c.button.x>=c.rect.x&&c.button.right<=c.rect.right+1,'按钮初始完整可见 '+label+' '+c.id);}
    for(const r of c.ranges){assert.ok(r.x>=c.rect.x-1&&r.right<=c.rect.right+1,'文字Range无裁切 '+label+' '+c.id);}
   }
-  for(const id of await page.$$eval('.sky-card-btn',all=>all.map(e=>e.closest('article').className))){
+  for(const cls of await page.$$eval('.sky-card-btn',all=>all.map(e=>e.closest('article').className))){
+   const id=cls.split(' ')[0];
    const selector='article.'+id+' .sky-card-btn';
    await page.$eval('article.'+id,e=>e.scrollIntoView({block:'center'}));
    assert.equal(await page.$eval(selector,e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e}),true,'初始按钮真实命中 '+label+' '+id);
