@@ -40,7 +40,7 @@
                 {{range _, tab := statusTabs}}
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("site.fragment.order.tab_all", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
+                <a class="badge badge-{{tab.Kind}}{{if sv == .FilterStatus}} is-active{{end}}" href="/admin/returns?{{listQuery}}&status={{sv}}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
                 {{end}}
                             </div>
             <form method="get" action="/admin/returns" class="filter-fields">
@@ -138,7 +138,7 @@
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
                 {{if .FilterOrderID > 0}}<a class="btn" href="/admin/returns?{{listQuery}}">{{t("admin.returns.order_filter.clear", "清除该筛选")}}</a>{{end}}
-                {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("admin.returns.col.status", "状态")}} · {{t("site.fragment.order.tab_all", "全部")}}</a>{{end}}
+                {{if .FilterStatus != ""}}<a class="btn" href="/admin/returns?{{listQuery}}&status=">{{t("admin.returns.col.status", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
         </div>
