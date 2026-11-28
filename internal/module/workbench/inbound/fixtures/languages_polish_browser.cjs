@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 (async () => {
  const out = process.env.GOWP_LANGUAGES_SCREENSHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'gowp-languages-polish-'));
  fs.mkdirSync(out, {recursive: true});
- const browser = await puppeteer.launch({executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-background-networking']});
+ const browser = await launch({headless: true, args: ['--no-sandbox', '--disable-background-networking']});
  const base = process.argv[2], page = await browser.newPage(), errors = [], network = [], records = [];
  page.setDefaultTimeout(15000);
  page.on('pageerror', e => errors.push(e.message));

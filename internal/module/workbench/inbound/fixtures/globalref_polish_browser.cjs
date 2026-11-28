@@ -21,9 +21,9 @@ if (process.argv[2] === '--contracts') {
  console.log('GLOBALREF-CONTRACTS-OK');
 }
 else {
- const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+ const { launch } = require('./puppeteer.cjs');
  (async()=>{
- const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-gpu']});
+ const browser=await launch({headless:true,args:['--no-sandbox','--disable-gpu']});
  const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_GLOBALREF_SCREENSHOTS||'/tmp/gowp-globalref-polish';fs.mkdirSync(out,{recursive:true});
  const errors=[],consoleErrors=[],network=[],failed=[];
  page.on('requestfailed',r=>failed.push({url:r.url().replace(base,''),error:r.failure()?.errorText}));page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('response',r=>network.push({status:r.status(),url:r.url().replace(base,'')}));

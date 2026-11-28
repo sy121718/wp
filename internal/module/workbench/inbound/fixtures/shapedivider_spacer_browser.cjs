@@ -12,11 +12,10 @@
 //  9. 保存重开文档一致；发布三端 X-Compile-Delta 0、无编辑器桥、无横溢。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 
 (async () => {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+  const browser = await launch({
     headless: true,
     args: ['--no-sandbox', '--disable-gpu'],
   });

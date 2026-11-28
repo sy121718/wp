@@ -1,9 +1,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || "/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core");
+const { launch } = require('./puppeteer.cjs');
 
 (async () => {
-  const browser = await puppeteer.launch({executablePath:process.env.GOWP_CHROME || "/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-gpu"]});
+  const browser = await launch({headless:true,args:["--no-sandbox","--disable-gpu"]});
   const page = await browser.newPage();
   const base = process.argv[2];
   const out = process.env.GOWP_ACCORDION_SCREENSHOTS || "/tmp/gowp-accordion-polish";

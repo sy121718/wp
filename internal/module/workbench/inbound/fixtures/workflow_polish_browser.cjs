@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 
 async function sourceAudit(dir, root) {
     const received = new Map(), waiting = new Map(), held = new Map();
@@ -27,7 +27,7 @@ async function sourceAudit(dir, root) {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
-    const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+    const browser = await launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     const errors = [], completed = [];
     const rule = (id, value = 'success', options = {}) => ({ trigger: { type: 'submit', target: id }, actions: [{ type: 'settext', target: 'output-' + id, value }], ...options });
     const form = (id, endpoint = '/save', options = {}) => '<form id="' + id + '" data-wb-wf-target="' + id + '" hx-post="' + endpoint + '" hx-target="' + (options.outer ? 'this' : options.target || '#result-' + id) + '" hx-swap="' + (options.outer ? 'outerHTML' : 'innerHTML') + '" hx-sync="this:replace" data-write ' + (options.visitor ? 'data-write-session="visitor"' : '') + '><input name="title" value="keep"><input name="kind" value="vip"><button type="submit">保存 ' + id + '</button><div data-write-status hidden></div></form><div id="result-' + id + '">original</div><p data-wb-wf-target="output-' + id + '">unchanged</p><script type="application/json" data-wb-wf="' + id + '" ' + (options.preview ? 'data-wb-wf-preview' : '') + '>' + JSON.stringify({ rules: options.rules || [rule(id)] }) + '</script>';
@@ -149,7 +149,7 @@ async function sourceAudit(dir, root) {
 }
 
 async function editorAudit(base) {
-    const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+    const browser = await launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     const out = process.env.GOWP_WORKFLOW_SCREENSHOTS || '/tmp/gowp-workflow-polish'; fs.mkdirSync(out, { recursive: true });
     const page = await browser.newPage(), errors = [], responses = [], consoleErrors = [];
     page.on('pageerror', error => errors.push(error.message));

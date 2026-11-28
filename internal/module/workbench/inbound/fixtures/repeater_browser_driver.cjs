@@ -1,15 +1,11 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const puppeteer = require(
-  process.env.GOWP_PUPPETEER_MODULE ||
-    "/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core",
-);
+const { launch } = require('./puppeteer.cjs');
 (async () => {
   const out = path.resolve("../../../../../tmp/repeater-browser");
   fs.mkdirSync(out, { recursive: true });
-  const browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || "/usr/bin/google-chrome",
+  const browser = await launch({
     headless: true,
     args: ["--no-sandbox", "--disable-gpu"],
   });

@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 (async()=>{
- const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-gpu']});
+ const browser=await launch({headless:true,args:['--no-sandbox','--disable-gpu']});
  const page=await browser.newPage(),base=process.argv[2];
  const out=process.env.GOWP_MARQUEE_EDITOR_SCREENSHOTS||path.resolve(__dirname,'../../../../../tmp/marquee-polish2');
  fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(20000);
@@ -85,7 +85,7 @@ const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profi
   assert.ok(identical,label+' 位移一个内容周期后的两帧必须逐像素一致（接缝不跳变）');
  }
  async function pauseOnHover(label){
-  const hb=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:true,defaultViewport:{width:1440,height:900},args:['--no-sandbox','--disable-gpu','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4']});
+  const hb=await launch({headless:true,defaultViewport:{width:1440,height:900},args:['--no-sandbox','--disable-gpu','--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4']});
   const hp=await hb.newPage();hp.setDefaultTimeout(15000);
   hp.on('pageerror',e=>errors.push('hover:'+e.message));
   try{

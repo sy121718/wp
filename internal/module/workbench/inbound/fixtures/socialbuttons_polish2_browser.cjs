@@ -7,15 +7,14 @@
 //   4) 窄容器里按钮要换行，不能横向溢出。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 
 (async () => {
   // 失败路径也必须关浏览器：Chrome 子进程会继承 stdout，不关的话
   // 上层的 CombinedOutput 永远等不到 EOF，测试会一直挂着而不报错。
   let browser;
   try {
-  browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+  browser = await launch({
     headless: true,
     args: ['--no-sandbox', '--disable-gpu'],
   });

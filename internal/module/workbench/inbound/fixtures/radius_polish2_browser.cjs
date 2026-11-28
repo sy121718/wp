@@ -1,9 +1,9 @@
 // 圆角三端验收：真实工作台 + 真实设备切换 + 真历史 + 真发布。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 (async () => {
-  const browser = await puppeteer.launch({executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu']});
+  const browser = await launch({headless: true, args: ['--no-sandbox', '--disable-gpu']});
   const page = await browser.newPage();
   const base = process.argv[2];
   const out = process.env.GOWP_RADIUS_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-radius-20261128/shots';

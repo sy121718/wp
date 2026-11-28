@@ -7,11 +7,10 @@
 // 只要中点不是严格介于两端，就说明插值没发生（缺分号 / 时间线错位都会命中）。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 
 (async () => {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+  const browser = await launch({
     headless: true,
     args: ['--no-sandbox', '--disable-gpu'],
   });

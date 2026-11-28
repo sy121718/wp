@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 (async()=>{
- const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-gpu']});
+ const browser=await launch({headless:true,args:['--no-sandbox','--disable-gpu']});
  const page=await browser.newPage(), base=process.argv[2], out='/tmp/gowp-articlelist-polish';fs.mkdirSync(out,{recursive:true});
  const errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log('BROWSER-CONSOLE '+m.text());});page.on('response',async r=>{network.push({status:r.status(),url:r.url().replace(base,'')});if(r.status()>=400)console.log('FAILED-RESPONSE '+r.status()+' '+r.url()+' '+await r.text());});
  async function settled(){await page.waitForNetworkIdle({idleTime:500, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);}

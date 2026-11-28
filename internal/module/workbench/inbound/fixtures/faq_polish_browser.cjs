@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || "/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core");
+const { launch } = require('./puppeteer.cjs');
 (async () => {
- const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-gpu"]});
+ const browser=await launch({headless:true,args:["--no-sandbox","--disable-gpu"]});
  const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_FAQ_SCREENSHOTS||"/tmp/gowp-faq-polish";
  fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(12000);
  const crypto=require('node:crypto'),requests=new WeakMap(),previewEvidence=[],responseTasks=[];

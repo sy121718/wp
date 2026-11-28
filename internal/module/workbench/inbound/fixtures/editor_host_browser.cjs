@@ -2,8 +2,7 @@
 // 覆盖 page / block / template / instance 四种宿主 × 1440 / 768 / 375 三视口。
 // 只验证「工具运行机制 + 应用宿主适配」的行为闭环；生产后台鉴权环境不可得时，
 // 不把它当登录链路的验收。
-const puppeteerPath = process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core';
-const puppeteer = require(puppeteerPath);
+const { launch } = require('./puppeteer.cjs');
 
 const origin = process.env.GOWP_EDITOR_BASE_URL;
 if (!origin) throw new Error('缺少 GOWP_EDITOR_BASE_URL');
@@ -19,8 +18,7 @@ const MODES = {
 const WRITE_PATH = /draft\/save|blocks\/save-content|contenttemplate\/update|\/workbench\/instance\/save|page\/build|page\/publish/;
 
 (async () => {
-    const browser = await puppeteer.launch({
-        executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+    const browser = await launch({
         headless: true,
         args: ['--no-sandbox', '--disable-gpu', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
     });

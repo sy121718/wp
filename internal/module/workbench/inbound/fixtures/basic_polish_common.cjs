@@ -3,14 +3,13 @@
 // 真实字段编辑（逐笔历史 + undo/redo）、保存重开、发布静态回读。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const { launch } = require('./puppeteer.cjs');
 
 const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
 const FRAME = '#wb-canvas';
 
 async function openSession(base) {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+  const browser = await launch({
     headless: true,
     args: ['--no-sandbox', '--disable-gpu'],
   });
