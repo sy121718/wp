@@ -1,0 +1,263 @@
+package workbenchhttp
+
+import (
+	"context"
+	"fmt"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	projectcontract "go_wp/internal/module/project/contract"
+	projecthttp "go_wp/internal/module/project/inbound/http"
+	"go_wp/internal/pipeline"
+	"go_wp/internal/templates"
+	"go_wp/pkg/binding"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
+	"go_wp/pkg/seo"
+	"go_wp/pkg/view"
+)
+
+type languagesPolishProject struct{ projectcontract.ProjectService }
+
+func (languagesPolishProject) EnabledLangs(context.Context, string) ([]string, error) {
+	return []string{"zh-CN", "en-US"}, nil
+}
+func (languagesPolishProject) DefaultLocale(context.Context, string) (string, error) {
+	return "zh-CN", nil
+}
+func (languagesPolishProject) SiteLangURLMode(context.Context, string) (string, error) {
+	return string(i18n.SiteLangURLModeAllPrefix), nil
+}
+
+// TestEditorLanguagesPolishBrowser 只在隔离宿主保存草稿，访客 GET 仅回读真实发布产物。
+func TestEditorLanguagesPolishBrowser(t *testing.T) {
+	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
+		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
+	}
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assets, err := templates.EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	enhance, err := templates.StaticJS("enhance.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemas, err := builder.ComponentSchemas()
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemaJSON, err := json.Marshal(schemas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := languagesPolishProject{}
+	inputs, err := pipeline.ResolveSiteLangInputs(t.Context(), project, "languages-polish", pipeline.LangFallbackForbidden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := pipeline.LangURLRuleOf(i18n.SiteLangURLModeAllPrefix, inputs.DefaultLang)
+	paths := map[string]string{}
+	saved := map[string][]byte{}
+	versions := map[string]int{}
+	for _, lang := range inputs.SiteLangs {
+		route, e := pipeline.SitePath(rule, lang, "/about")
+		if e != nil {
+			t.Fatal(e)
+		}
+		paths[lang] = seo.CanonicalPublicPath(route)
+		text := "这是正式中文页面"
+		if lang == "en-US" {
+			text = "This is the published English page"
+		}
+		saved[lang] = []byte(fmt.Sprintf(`{"settings":{"layout":{"mode":"full"},"seo":{"title":%q}},"root":[{"id":"languages","type":"core.languages","props":{"orientation":"horizontal","gap":"16px"}},{"id":"content","type":"core.text","props":{"text":%q}}]}`, text, text))
+		versions[lang] = 1
+	}
+	var mu sync.Mutex
+	var compilations atomic.Int64
+	dir := t.TempDir()
+	store := &publish.LocalStore{Root: dir}
+	active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
+	compile := func(raw []byte, lang string, mode builder.CompileMode) (string, error) {
+		page, e := builder.ParsePage(raw)
+		if e != nil {
+			return "", e
+		}
+		plan := pipeline.PlanOfSiteLangInputs(inputs)
+		opts, e := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{Project: project, RoutePublished: func(path string) bool { _, _, err := active.ActiveArtifact(store, path); return err == nil }}, pipeline.SiteCompileParams{Ctx: t.Context(), ProjectID: "languages-polish", Lang: lang, LogicalPath: "/about", CurrentPath: paths[lang], TargetLangs: inputs.SiteLangs, Plan: &plan})
+		if e != nil {
+			return "", e
+		}
+		opts = append(opts, pipeline.LocaleCompileOptions(lang)...)
+		opts = append(opts, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		compilations.Add(1)
+		cp, e := builder.Compile(page, opts...)
+		if e != nil {
+			return "", e
+		}
+		return builder.RenderDocument(cp)
+	}
+	publishSaved := func() error {
+		for _, lang := range inputs.SiteLangs {
+			mu.Lock()
+			raw := append([]byte(nil), saved[lang]...)
+			mu.Unlock()
+			markup, e := compile(raw, lang, builder.CompileModePublish)
+			if e != nil {
+				return e
+			}
+			a, e := publish.NewArtifact([]byte(markup), &publish.Manifest{SourceID: "languages-polish", SourceType: "page", Lang: lang, CanonicalPath: paths[lang]})
+			if e != nil {
+				return e
+			}
+			locator, e := store.PutArtifact(a)
+			if e != nil {
+				return e
+			}
+			if e = active.Activate(paths[lang], locator); e != nil {
+				return e
+			}
+			resolved, _, e := active.ActiveArtifact(store, paths[lang])
+			if e != nil {
+				return e
+			}
+			if len(resolved.Entries["index.html"]) == 0 {
+				return fmt.Errorf("语言 %s 缺少静态首页", lang)
+			}
+		}
+		return nil
+	}
+	router := newInspectorRouter(t)
+	router.Use(func(c *gin.Context) { view.AttachScope(c); c.Next() })
+	router.StaticFS("/static", assets)
+	router.GET("/favicon.ico", func(c *gin.Context) { c.Status(204) })
+	router.GET("/api/media/list", func(c *gin.Context) { c.JSON(200, gin.H{"code": 200, "data": gin.H{"list": []any{}, "total": 0}}) })
+	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	router.POST("/workbench/settings", view.HTMLFragment, projecthttp.WorkbenchSettingsPanel)
+	router.POST("/workbench/seo-score-panel", view.HTMLFragment, projecthttp.WorkbenchSeoScorePanel)
+	langOf := func(c *gin.Context) string {
+		lang := c.DefaultQuery("lang", "zh-CN")
+		if _, ok := paths[lang]; !ok {
+			c.AbortWithStatus(400)
+			return ""
+		}
+		return lang
+	}
+	router.GET("/editor", func(c *gin.Context) {
+		lang := langOf(c)
+		if lang == "" {
+			return
+		}
+		mu.Lock()
+		raw := append([]byte(nil), saved[lang]...)
+		version := versions[lang]
+		mu.Unlock()
+		meta, _ := json.Marshal(gin.H{"pageId": "languages-polish", "projectId": "languages-polish", "version": version, "draftPath": paths[lang], "target": gin.H{"type": "page", "save": gin.H{"path": "/api/page/draft/save?lang=" + lang}, "saveBody": gin.H{"versionKey": "expectedVersion"}}})
+		c.HTML(200, "workbench/layout.html", map[string]any{"title": "语言切换验收", "pageId": "languages-polish", "csrf_token": "test", "lang": lang, "jsVer": "test", "previewURL": "/workbench/preview?lang=" + lang, "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, fallback string) string { return fallback }})
+	})
+	preview := func(c *gin.Context) {
+		lang := langOf(c)
+		if lang == "" {
+			return
+		}
+		raw := []byte(c.PostForm("draftDocument"))
+		if len(raw) == 0 {
+			mu.Lock()
+			raw = append([]byte(nil), saved[lang]...)
+			mu.Unlock()
+		}
+		markup, e := compile(raw, lang, builder.CompileModePreview)
+		if e != nil {
+			c.String(422, "%s", e)
+			return
+		}
+		c.Data(200, "text/html; charset=utf-8", []byte(injectEditorBridge(markup, func(_, fallback string) string { return fallback })))
+	}
+	router.GET("/workbench/preview", preview)
+	router.POST("/workbench/preview", preview)
+	router.POST("/api/page/draft/save", func(c *gin.Context) {
+		lang := langOf(c)
+		if lang == "" {
+			return
+		}
+		type input struct {
+			DraftDocument   json.RawMessage `json:"draftDocument"`
+			ExpectedVersion int             `json:"expectedVersion"`
+		}
+		req, e := binding.ParseJSON[input](c)
+		if e != nil {
+			c.Status(400)
+			return
+		}
+		page, e := builder.ParsePage(req.DraftDocument)
+		if e == nil {
+			e = builder.ValidatePage(page)
+		}
+		if e != nil {
+			c.String(422, "%s", e)
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if req.ExpectedVersion != versions[lang] {
+			c.Status(409)
+			return
+		}
+		saved[lang] = append([]byte(nil), req.DraftDocument...)
+		versions[lang]++
+		c.JSON(200, gin.H{"code": 200, "data": gin.H{"draftVersion": versions[lang]}})
+	})
+	router.POST("/fixture/publish", func(c *gin.Context) {
+		if e := publishSaved(); e != nil {
+			c.String(500, "%s", e)
+			return
+		}
+		c.Status(204)
+	})
+	router.GET("/fixture/state", func(c *gin.Context) {
+		mu.Lock()
+		defer mu.Unlock()
+		c.JSON(200, gin.H{"compilations": compilations.Load(), "paths": paths, "versions": versions})
+	})
+	for _, lang := range inputs.SiteLangs {
+		route := paths[lang]
+		router.GET(route, func(c *gin.Context) {
+			resolved, _, e := active.ActiveArtifact(store, route)
+			if e != nil {
+				c.String(404, "%s", e)
+				return
+			}
+			c.Data(200, "text/html; charset=utf-8", resolved.Entries["index.html"])
+		})
+	}
+	if err = publishSaved(); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(router)
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 240*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "../fixtures/languages_polish_browser.cjs", server.URL)
+	cmd.Env = os.Environ()
+	out, err := cmd.CombinedOutput()
+	t.Log(string(out))
+	if err != nil {
+		t.Fatalf("语言切换浏览器验收失败: %v", err)
+	}
+	if !strings.Contains(string(out), "LANGUAGES-POLISH-OK") {
+		t.Fatal("浏览器未完成全部断言")
+	}
+}
