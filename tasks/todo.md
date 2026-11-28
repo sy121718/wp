@@ -48,3 +48,5 @@
 - [ ] 阶段 4 待实施：词库 remark 指向旧路径的量级已实测——3005 条 remark 中 1747 条形如文件引用，按「仓库根 / internal/templates / pkg/builder/components / public/static」四种前缀解析后仍有 327 条无法定位（多为 `admin/*.html` 旧模板名与已迁走的 `runtimefragment/*`）；需按域逐条校对，不宜整表批量替换
 - [x] 阶段 4 待实施：夹具 puppeteer 解析收敛成 fixtures/puppeteer.cjs，34 个夹具只留 launch({...})；见 plan「夹具 Puppeteer 解析收敛」
 - [x] 阶段 4 待实施：画布文档按注册默认值补键（历史文档 `controls` 缺失时检查器显示与构建一致）；提交见 plan「架构门禁四项转绿」
+- [x] 门禁补强：knowledge / skill 补业务错误状态码契约测试（`bb633fa17`），`pkg/response` 缺口归零
+- [x] 稳定性：Chromium DOM 用例只在执行失败时重试一次（`8041e7953`）

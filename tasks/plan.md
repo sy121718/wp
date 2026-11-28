@@ -607,3 +607,23 @@
 
 - 默认值只在画布下发时补齐，存量草稿本身未迁移；作者不打开该页面时数据库里仍是缺字段形态（构建输出正确，无需迁移）。
 - 组件若将来新增「默认非零且为指针」的字段，需确认 `DefaultProps` 与之同步，否则会重现编辑态与构建态的显示差异。
+
+
+## 门禁补强：错误状态契约与并行稳定性
+
+### 结论
+
+- `pkg/response` 的 `TestErrorAutoConsumersHaveStatusCodeAssertions` 此前是存量红：缺口 5 个模块，其中 blueprint / build / presentation 在基线里，knowledge / skill 两条没有状态断言。门禁明确要求补断言而不是往基线加名字。
+- knowledge 与 skill 都走 `view.FailScene`，状态码来自 `enums.Err(key)` 声明。两个测试目录此前没有任何 HTTP 状态断言，业务错误被判成 500 时不会有测试变红；现各补一条契约测试，逐条断言声明值并守住「未登记 key 不带状态码」的兜底语义（`bb633fa17`）。
+- Chromium DOM 用例 `TestCanvasEnhanceCarouselArrowInBrowser` 在全量并行跑时偶发起不来（单包串行两次稳定通过）；只对「执行失败」重试一次，断言失败不重试（`8041e7953`）。
+
+### 实现
+
+- `public/test/knowledge/feature/knowledge_status_contract_test.go`：invalid→400、missing→404、dependency→503，未知 key 无状态。
+- `public/test/skill/feature/skill_status_contract_test.go`：invalid/params→400、missing→404、disabled→409、dependency→503，未知 key 无状态。
+- 两条测试都只依赖枚举与 `facing.StatusOf`，不需要 PG 与模板渲染，跑一次 0.08s。
+
+### 验收
+
+- `go test ./public/test/knowledge/feature ./public/test/skill/feature -run 'Test(Knowledge|Skill)ErrorStatusDeclarations'` 全绿；`go test ./pkg/response` 转绿。
+- `go test ./internal/module/workbench/inbound/http -run TestCanvasEnhance -count=2` 全绿。
