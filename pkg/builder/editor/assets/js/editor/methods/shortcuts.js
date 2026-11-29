@@ -139,6 +139,48 @@ const shortcutsMethods = {
       self.filter = search.value;
       self.renderTree();
     });
+    var treeSearch = document.querySelector("[data-wb-tree-search]");
+    var treeToggle = treeSearch ? treeSearch.querySelector(".wb-tree-search-toggle") : null;
+    if (treeSearch && treeToggle && search) {
+      var setTreeSearchOpen = function(open) {
+        treeSearch.classList.toggle("is-open", open);
+        treeToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          search.focus();
+        }
+      };
+      treeToggle.addEventListener("click", function() {
+        setTreeSearchOpen(!treeSearch.classList.contains("is-open"));
+      });
+      search.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") {
+          if (search.value) {
+            search.value = "";
+            self.filter = "";
+            self.renderTree();
+          } else {
+            setTreeSearchOpen(false);
+          }
+          e.stopPropagation();
+        }
+      });
+      search.addEventListener("blur", function() {
+        if (!search.value) {
+          setTreeSearchOpen(false);
+        }
+      });
+      document.addEventListener("keydown", function(e) {
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+        var ae = document.activeElement;
+        var inField = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable || ae.closest && ae.closest(".wbs"));
+        if (inField) return;
+        if (treeSearch.closest(".is-hidden")) {
+          self.toggleNavigator(true);
+        }
+        setTreeSearchOpen(true);
+        e.preventDefault();
+      });
+    }
     var tabButtons = document.querySelectorAll(".wb-tabs [data-tab]");
     tabButtons.forEach(function(button) {
       button.addEventListener("click", function() {

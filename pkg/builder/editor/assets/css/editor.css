@@ -85,6 +85,32 @@
 .wb-navigator-head strong { flex: 1; font-size: var(--ui-fs-xs); }
 .wb-navigator.is-folded > :not(.wb-navigator-head) { display: none; }
 .wb-search { margin: 0 12px 8px; padding: 8px 10px; font-size: var(--ui-fs-xs); border: 1px solid var(--sky-c-border); border-radius: 6px; background: var(--sky-c-surface); color: inherit; }
+/* 结构树搜索：收起态只留放大镜按钮，展开态显示输入框（语料 #1-034 的展开搜索形态）。
+   用 max-width 过渡而不是 display 切换 —— display 无法过渡，展开会硬跳。 */
+.wb-tree-search { display: flex; align-items: center; gap: 0; margin: 0 12px 8px; }
+.wb-tree-search-toggle {
+    flex: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center;
+    border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--sky-c-text-mute);
+    cursor: pointer; transition: color var(--ui-motion-fast), background var(--ui-motion-fast);
+}
+/* 放大镜图标走 mask（与 ui.css 的 chevron 同法）：颜色随 currentColor，不依赖 JS 图标渲染。 */
+.wb-tree-search-icon {
+    width: 16px; height: 16px; background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* 宽度用 flex-grow 过渡：父容器宽度是 auto，flex-basis:100% 会解析成 0；
+   改让输入框从 0 宽度增长占满剩余空间（grow）+ min-width 兜底可见。 */
+.wb-tree-search .wb-search {
+    margin: 0; flex: 0 1 0; min-width: 0; padding-left: 0; padding-right: 0;
+    opacity: 0; border-color: transparent; pointer-events: none; overflow: hidden;
+    transition: flex-grow var(--ui-motion-base), opacity var(--ui-motion-fast), padding var(--ui-motion-base);
+}
+.wb-tree-search.is-open .wb-search { flex: 1 1 auto; min-width: 6rem; padding-left: 10px; padding-right: 10px; opacity: 1; border-color: var(--sky-c-border); pointer-events: auto; }
+.wb-tree-search.is-open .wb-tree-search-toggle { color: var(--sky-c-text); }
+@media (hover: hover) {
+    .wb-tree-search-toggle:hover { color: var(--sky-c-text); background: var(--sky-c-bg-hover, #ececec); }
+}
 .wb-library-search { margin: 0; width: 100%; }
 .wb-tree { list-style: none; margin: 0; padding: 4px 6px 10px; overflow-y: auto; font-size: var(--ui-fs-xs); }
 .wb-tree ul { list-style: none; padding-left: 14px; }

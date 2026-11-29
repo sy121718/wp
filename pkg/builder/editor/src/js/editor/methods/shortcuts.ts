@@ -14,9 +14,11 @@ interface PendingInsertTarget {
 
 /** 方法体里的 this：pendingInsertTarget 按运行时对象形状收窄；
  *  setPreviewMode 在接口里声明为收 string，实际调用点传的是布尔值（运行时按真值使用）。 */
-type ShortcutsThis = Omit<EditorInstance, 'pendingInsertTarget' | 'setPreviewMode'> & {
+type ShortcutsThis = Omit<EditorInstance, 'pendingInsertTarget' | 'setPreviewMode' | 'toggleNavigator'> & {
     pendingInsertTarget: PendingInsertTarget | null;
     setPreviewMode(mode: string | boolean): void;
+    // 接口声明为 0 参，实现接收 open:boolean（同 setPreviewMode 的情况）。
+    toggleNavigator(open: boolean): void;
 };
 
 export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmersive'> &
@@ -154,6 +156,43 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     self.filter = search!.value;
                     self.renderTree();
                 });
+                // 结构树搜索的展开/收起（语料 #1-034）：收起态只留放大镜按钮，
+                // 点它或按 / 展开并聚焦；Esc 收起，失焦且无输入时也收起。
+                var treeSearch = document.querySelector<HTMLElement>('[data-wb-tree-search]');
+                var treeToggle = treeSearch ? treeSearch.querySelector<HTMLButtonElement>('.wb-tree-search-toggle') : null;
+                if (treeSearch && treeToggle && search) {
+                    var setTreeSearchOpen = function (open: boolean) {
+                        treeSearch!.classList.toggle('is-open', open);
+                        treeToggle!.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        if (open) { search!.focus(); }
+                    };
+                    treeToggle.addEventListener('click', function () {
+                        setTreeSearchOpen(!treeSearch!.classList.contains('is-open'));
+                    });
+                    search.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') {
+                            // 有内容时先清空并保持展开，避免一次按键丢掉搜索词。
+                            if (search!.value) { search!.value = ''; self.filter = ''; self.renderTree(); }
+                            else { setTreeSearchOpen(false); }
+                            e.stopPropagation();
+                        }
+                    });
+                    search.addEventListener('blur', function () {
+                        if (!search!.value) { setTreeSearchOpen(false); }
+                    });
+                    // 斜杠快捷键：不在输入控件内时按下即展开并聚焦（与常见编辑器一致）。
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+                        var ae = document.activeElement as HTMLElement | null;
+                        var inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
+                            || ae.isContentEditable || (ae.closest && ae.closest('.wbs')));
+                        if (inField) return;
+                        // 结构树收起时先把它露出来，再展开搜索。
+                        if (treeSearch!.closest('.is-hidden')) { self.toggleNavigator(true); }
+                        setTreeSearchOpen(true);
+                        e.preventDefault();
+                    });
+                }
                 // 页签名称与 DOM 同源，避免新增页签落回内容面板。
                 var tabButtons = document.querySelectorAll<HTMLElement>('.wb-tabs [data-tab]');
                 tabButtons.forEach(function (button) {
