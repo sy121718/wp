@@ -373,6 +373,35 @@ export const paletteSpec = {
                 ]
             }
         },
+        "core.flowmenu": {
+            "type": "core.flowmenu",
+            "displayName": "流动菜单",
+            "hint": "大字导航行，色带滑入",
+            "category": "basic",
+            "defaultProps": {
+                "accentColor": "var(--sky-c-primary, #2563eb)",
+                "fontSize": "clamp(2.5rem, 7vw, 5rem)",
+                "items": [
+                    {
+                        "label": "首页",
+                        "url": "/"
+                    },
+                    {
+                        "label": "产品",
+                        "url": "/shop"
+                    },
+                    {
+                        "label": "关于我们",
+                        "url": "/about"
+                    },
+                    {
+                        "label": "联系我们",
+                        "url": "/contact"
+                    }
+                ],
+                "scrollSpeed": 10
+            }
+        },
         "core.form": {
             "type": "core.form",
             "displayName": "表单",

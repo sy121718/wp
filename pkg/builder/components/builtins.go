@@ -15,6 +15,7 @@ import (
 	_ "go_wp/pkg/builder/components/numberstepper"
 	_ "go_wp/pkg/builder/components/faq"
 	_ "go_wp/pkg/builder/components/filterchips"
+	_ "go_wp/pkg/builder/components/flowmenu"
 	_ "go_wp/pkg/builder/components/form"
 	_ "go_wp/pkg/builder/components/gallery"
 	_ "go_wp/pkg/builder/components/globalref"

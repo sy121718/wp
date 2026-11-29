@@ -1,0 +1,156 @@
+/* flowmenu.css — 流动菜单（语料 #1-227）。
+   每行一条大字导航：光标落在行的左/右半边，色带就从那一侧生长铺满；
+   行内项目名持续横向滚动（跑马灯）。
+   色带方向感知是纯 CSS：左右两个透明热区（z 轴最上）分别触发同侧的色带
+   scaleX 展开；触屏没有悬停，按压态等价地从左侧铺色带。
+   颜色全部走 {{变量}} 或带兜底的 --sky-* 令牌：无主题页面里兜底即真实生效值。 */
+
+& {
+  display: block;
+  width: 100%;
+}
+
+& .sky-fm-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+& .sky-fm-item {
+  margin: 0;
+  padding: 0;
+  border-bottom: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+
+& .sky-fm-item:last-child {
+  border-bottom: none;
+}
+
+& .sky-fm-row {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0.14em 0.12em;
+  border-radius: var(--sky-radius-sm, 4px);
+  text-decoration: none;
+  font-size: {{fontSize}};
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--sky-c-text, #111827);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 色带：左右各一条，默认 scaleX(0) 收在各自边缘；展开时铺满整行。 */
+& .sky-fm-band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  background: {{accentColor}};
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+& .sky-fm-band-l {
+  transform-origin: left center;
+}
+
+& .sky-fm-band-r {
+  transform-origin: right center;
+}
+
+/* 热区：左右各占一半，压在文字之上，只负责判定光标在哪半边；
+   事件照常冒泡到整行的 <a>，点击不会因为热区而失效。 */
+& .sky-fm-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 50%;
+}
+
+& .sky-fm-zone-l {
+  left: 0;
+}
+
+& .sky-fm-zone-r {
+  right: 0;
+}
+
+/* 文字层：裁掉溢出，轨道在其中平移。色带铺满时文字切到色带文字色。 */
+& .sky-fm-label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: color 0.25s ease;
+}
+
+& .sky-fm-track {
+  display: flex;
+  width: max-content;
+  /* 短文字时把轨道撑到至少 4 倍行宽：四个等宽副本各占 25%，
+     一次循环恰好平移一个副本宽，接缝处前后内容相同，不跳变。 */
+  min-width: 400%;
+  animation: sky-fm-scroll {{scrollSpeed}}s linear infinite;
+}
+
+& .sky-fm-copy {
+  flex: 1 0 auto;
+  padding-right: 0.75em;
+}
+
+@keyframes sky-fm-scroll {
+  from { transform: translateX(0) }
+  to { transform: translateX(-25%) }
+}
+
+/* 键盘：焦点落到行上时色带从左侧展开、文字换成色带文字色（与触屏按压同形态）。
+   焦点环只画在行上，不依赖悬停。 */
+& .sky-fm-row:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+& .sky-fm-row:focus-visible .sky-fm-band-l {
+  transform: scaleX(1);
+}
+
+& .sky-fm-row:focus-visible .sky-fm-label {
+  color: var(--sky-c-on-primary, #fff);
+}
+
+/* 桌面悬停：热区决定色带从哪一侧进入。进 hover 桶（构建期包 @media (hover: hover)），
+   触屏上整段不输出，避免点一下把色带粘在行上。 */
+@hover & .sky-fm-zone-l:hover ~ .sky-fm-band-l {
+  transform: scaleX(1);
+}
+
+@hover & .sky-fm-zone-r:hover ~ .sky-fm-band-r {
+  transform: scaleX(1);
+}
+
+@hover & .sky-fm-row:hover .sky-fm-label {
+  color: var(--sky-c-on-primary, #fff);
+}
+
+/* 触屏等价形态：没有悬停，按下即从左侧铺色带并切换文字色，反馈明确。 */
+@active & .sky-fm-row:active .sky-fm-band-l {
+  transform: scaleX(1);
+}
+
+@active & .sky-fm-row:active .sky-fm-label {
+  color: var(--sky-c-on-primary, #fff);
+}
+
+/* 减弱动效：构建期统一的 ReducedMotionCSS（prefers-reduced-motion: reduce）把
+   animation-duration 压到 0.01ms、iteration-count 压到 1，跑马灯因此停在副本接缝上，
+  视觉与静态文字一致；组件模板解析器只认 max-width 断点，这里不重复声明。 */
