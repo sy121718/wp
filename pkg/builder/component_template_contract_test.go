@@ -434,8 +434,6 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "stepplayer-vertical", typ: "core.stepplayer", props: `{"steps":"一,二","current":1,"orientation":"vertical","showNumbers":true}`, want: []string{"sky-stepplayer-vertical", "sky-stepplayer-num"}},
 	{name: "reactions", typ: "core.reactions", props: `{"items":"👍:12,🔥:5","activeIndex":0}`, want: []string{"sky-reactions", `role="group"`, `aria-pressed="true"`, "👍", "12", "5"}, counts: []templateFieldCount{{sub: `class="sky-reaction-chip"`, n: 2}}},
 	{name: "reactions-empty", typ: "core.reactions", props: `{"items":""}`, want: []string{"sky-reactions"}, reject: []string{"sky-reaction-chip"}},
-	{name: "expandsearch", typ: "core.expandsearch", props: `{"placeholder":"搜索商品","width":"280px","duration":400}`, want: []string{"sky-es", `data-expandsearch="1"`, `data-duration="400"`, `type="search"`, "搜索商品", `role="search"`}},
-	{name: "expandsearch-default", typ: "core.expandsearch", props: `{}`, want: []string{"sky-es-trigger", `aria-expanded="true"`, `type="search"`}},
 	{name: "icon", typ: "core.icon", props: `{"iconName":"heart","size":"20px"}`, want: []string{"sky-icon", "<svg"}},
 	{name: "social-buttons", typ: "core.social_buttons", props: `{"items":[{"platform":"github","url":"https://github.com/x"},{"platform":"x","url":"https://x.com/x"}]}`, want: []string{"sky-social", "sky-social-btn", `href="https://github.com/x"`, `aria-label="GitHub"`, `data-platform="github"`}, counts: []templateFieldCount{{sub: `class="sky-social-btn"`, n: 2}}},
 	{name: "spacer", typ: "core.spacer", props: `{"height":{"desktop":"40px"}}`, want: []string{"sky-c-n1"}},

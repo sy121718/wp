@@ -282,16 +282,6 @@ export const paletteSpec = {
                 "weight": "1px"
             }
         },
-        "core.expandsearch": {
-            "type": "core.expandsearch",
-            "displayName": "展开搜索框",
-            "hint": "点击展开的搜索输入",
-            "category": "basic",
-            "defaultProps": {
-                "duration": 450,
-                "width": "320px"
-            }
-        },
         "core.faq": {
             "type": "core.faq",
             "displayName": "常见问题",
