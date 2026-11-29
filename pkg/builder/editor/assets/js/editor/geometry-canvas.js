@@ -278,6 +278,12 @@ function installGeometry(self, frame) {
       rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
     }
     rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
+    const canvasWrap = outer.querySelector(".wb-canvas-wrap");
+    if (canvasWrap)
+      canvasWrap.classList.toggle(
+        "is-ruler-hidden",
+        !visible || !!self.immersive
+      );
   };
   try {
     const saved = localStorage.getItem("go_wp:ruler-visible");

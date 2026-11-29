@@ -382,6 +382,13 @@ export function installGeometry(
       rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
     }
     rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
+    // 标尺隐藏时不再为它留画布边距；显示时回到 CSS 的 24px。
+    const canvasWrap = outer.querySelector<HTMLElement>(".wb-canvas-wrap");
+    if (canvasWrap)
+      canvasWrap.classList.toggle(
+        "is-ruler-hidden",
+        !visible || !!self.immersive,
+      );
   };
   try {
     const saved = localStorage.getItem("go_wp:ruler-visible");
