@@ -57,6 +57,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "value", Label: "提交值", Kind: "text"},
 			{Key: "link", Label: "链接（可选）", Kind: "url"},
 		},
+		Plain: true,
 	}
 }
 

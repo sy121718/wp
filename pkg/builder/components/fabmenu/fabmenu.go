@@ -24,9 +24,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "mainLabel"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -50,6 +50,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "icon", Label: "图标", Kind: "icon"},
 			{Key: "url", Label: "链接，如 /contact", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -119,11 +120,11 @@ var fabmenuCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
-		"br":     core.BoolVar(p.Position == "" || p.Position == "br"),
-		"bl":     core.BoolVar(p.Position == "bl"),
-		"tr":     core.BoolVar(p.Position == "tr"),
-		"tl":     core.BoolVar(p.Position == "tl"),
+		"accent":      orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"br":          core.BoolVar(p.Position == "" || p.Position == "br"),
+		"bl":          core.BoolVar(p.Position == "bl"),
+		"tr":          core.BoolVar(p.Position == "tr"),
+		"tl":          core.BoolVar(p.Position == "tl"),
 		"action_bg":   orDefault(p.ActionBg, "var(--sky-c-surface, #fff)"),
 		"action_text": orDefault(p.ActionText, "var(--sky-c-text, #111827)"),
 	}

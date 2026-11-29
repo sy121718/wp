@@ -24,9 +24,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "title"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -51,14 +51,15 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "url", Label: "链接，如 /docs", Kind: "text"},
 			{Key: "active", Label: "当前项"},
 		},
+		Plain: true,
 	}
 }
 
 type Item struct {
-	Label string `json:"label,omitempty"`
-	Icon  string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
-	URL   string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
-	Active bool `json:"active,omitempty" ct:"bool,sec=content,label=当前项"`
+	Label  string `json:"label,omitempty"`
+	Icon   string `json:"icon,omitempty" ct:"icon,sec=content,label=图标"`
+	URL    string `json:"url,omitempty" ct:"text,maxlen=500,sec=content,label=链接"`
+	Active bool   `json:"active,omitempty" ct:"bool,sec=content,label=当前项"`
 }
 
 type Props struct {

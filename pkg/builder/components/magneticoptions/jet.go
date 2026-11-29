@@ -9,18 +9,18 @@ import (
 )
 
 type ItemView struct {
-	Label  string
-	Value  string
+	Label   string
+	Value   string
 	IconSVG string
 	HasIcon bool
-	Index  int
-	Active bool
+	Index   int
+	Active  bool
 }
 
 type View struct {
-	Items  []ItemView
-	Name   string
-	Tilt   bool
+	Items []ItemView
+	Name  string
+	Tilt  bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }

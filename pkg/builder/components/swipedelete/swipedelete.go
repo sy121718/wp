@@ -27,9 +27,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "deleteText"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -51,6 +51,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		Extra: []core.RepeaterExtra{
 			{Key: "value", Label: "提交值", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -111,7 +112,7 @@ var swipedeleteCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"action": orDefault(p.ActionColor, "var(--sky-c-danger, #dc2626)"),
+		"action":   orDefault(p.ActionColor, "var(--sky-c-danger, #dc2626)"),
 		"row_bg":   orDefault(p.RowBg, "var(--sky-c-surface, #fff)"),
 		"row_text": orDefault(p.RowText, "var(--sky-c-text, #111827)"),
 	}

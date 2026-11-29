@@ -34,7 +34,7 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  min-width: {{panel_w}};
+  min-width: min(calc(100vw - 24px), {{panel_w}});
   padding: 8px;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);

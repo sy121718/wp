@@ -26,9 +26,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"placeholder"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -45,7 +45,7 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
-	return core.AlignedRepeaterSpec{AlignKey: "tags", Field: "label", Noun: "标签", Label: "文字", AddText: "+ 添加标签"}
+	return core.AlignedRepeaterSpec{AlignKey: "tags", Field: "label", Noun: "标签", Label: "文字", AddText: "+ 添加标签", Plain: true}
 }
 
 type Tag struct {

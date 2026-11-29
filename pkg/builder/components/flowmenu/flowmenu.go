@@ -84,6 +84,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		Extra: []core.RepeaterExtra{
 			{Key: "url", Label: "链接，如 /about", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -198,7 +199,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"fontSize":    orDefault(p.FontSize, defaultFontSize),
 		"accentColor": orDefault(p.AccentColor, defaultAccentColor),
 		"scrollSpeed": strconv.FormatFloat(scrollSeconds(p), 'f', 2, 64),
-		"row_text": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
+		"row_text":    orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, flowmenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("flowmenu 组件样式解析失败: %v", err))

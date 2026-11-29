@@ -24,9 +24,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -49,6 +49,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		Extra: []core.RepeaterExtra{
 			{Key: "value", Label: "提交值", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -129,11 +130,11 @@ var waterdropradioCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"count":  fmt.Sprint(len(p.Options)),
-		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"count":    fmt.Sprint(len(p.Options)),
+		"accent":   orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
 		"vertical": core.BoolVar(p.Orientation == "vertical"),
-		"track":     orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
-		"opt_text":  orDefault(p.OptionText, "var(--sky-c-text-mute, #6b7280)"),
+		"track":    orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"opt_text": orDefault(p.OptionText, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, waterdropradioCSS, vars); err != nil {
 		panic(fmt.Sprintf("waterdropradio 组件样式解析失败: %v", err))

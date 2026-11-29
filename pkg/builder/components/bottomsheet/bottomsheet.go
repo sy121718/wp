@@ -18,6 +18,11 @@ const Type = "core.bottomsheet"
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("bottomsheet", bottomsheetTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initBottomSheets"},
+		Feats:  []string{"data-bottom-sheet"},
+		Source: enhanceJS,
+	})
 }
 
 type Component struct{}
@@ -90,16 +95,13 @@ var bottomsheetCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"bg": core.BoolVar(p.Overlay),
+		"overlay":       core.BoolVar(p.Overlay),
+		"sheet":         orDefault(p.SheetBg, "var(--sky-c-surface, #fff)"),
 		"title_color":   orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
 		"text_color":    orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
 		"trigger_color": orDefault(p.TriggerColor, "var(--sky-c-primary, #2563eb)"),
 	}
-	_ = vars
-	vars2 := map[string]string{
-		"sheet": orDefault(p.SheetBg, "var(--sky-c-surface, #fff)"),
-	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, bottomsheetCSS, vars2); err != nil {
+	if err := core.ApplyComponentCSSTmpl(b, sel, bottomsheetCSS, vars); err != nil {
 		panic(fmt.Sprintf("bottomsheet 组件样式解析失败: %v", err))
 	}
 }
@@ -113,3 +115,6 @@ func orDefault(v, fallback string) string {
 
 //go:embed bottomsheet.jet
 var bottomsheetTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string

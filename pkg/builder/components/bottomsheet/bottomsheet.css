@@ -14,6 +14,15 @@
   list-style: none;
 }
 & .sky-bs-trigger::-webkit-details-marker { display: none; }
+@if overlay
+/* 遮罩：压在面板之下、页面之上；点遮罩关闭由增强脚本处理（details 原生只能靠 summary 收起）。 */
+& .sky-bs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: rgba(0,0,0,.45);
+}
+@endif
 & .sky-bs-sheet {
   position: fixed;
   left: 0;

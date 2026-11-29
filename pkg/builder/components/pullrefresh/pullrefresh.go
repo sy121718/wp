@@ -27,9 +27,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "hint"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -46,7 +46,7 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
-	return core.AlignedRepeaterSpec{AlignKey: "items", Field: "label", Noun: "条目", Label: "内容", AddText: "+ 添加条目"}
+	return core.AlignedRepeaterSpec{AlignKey: "items", Field: "label", Noun: "条目", Label: "内容", AddText: "+ 添加条目", Plain: true}
 }
 
 type Item struct {
@@ -130,7 +130,7 @@ var pullrefreshCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"h": fmt.Sprintf("%dpx", heightOf(p)),
+		"h":        fmt.Sprintf("%dpx", heightOf(p)),
 		"row_bg":   orDefault(p.RowBg, "var(--sky-c-surface, #fff)"),
 		"row_text": orDefault(p.RowText, "var(--sky-c-text, #111827)"),
 		"hint":     orDefault(p.HintColor, "var(--sky-c-text-mute, #6b7280)"),

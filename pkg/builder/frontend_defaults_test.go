@@ -57,13 +57,13 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	if len(core.Types()) != 82 {
 		t.Fatalf("组件类型数 = %d，期望 82（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
-	if len(passed) != 67 {
-		t.Errorf("空 props 通过数 = %d，期望 67（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
+	if len(passed) != 65 {
+		t.Errorf("空 props 通过数 = %d，期望 65（图片/图集/文本/按钮/标题/前后对比/等面积画幅的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
 	}
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)
 	}
-	wantIncomplete := []string{"core.accordion", "core.arcgallery", "core.button", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
+	wantIncomplete := []string{"core.accordion", "core.arcgallery", "core.aspectswitch", "core.button", "core.compareimage", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
 	slices.Sort(incomplete)
 	if !slices.Equal(incomplete, wantIncomplete) {
 		t.Errorf("incomplete 名单 = %v，期望 %v", incomplete, wantIncomplete)

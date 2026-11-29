@@ -13,7 +13,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 88px;
+  width: min(88px, 25vw);
   border: 0;
   background: {{action}};
   color: var(--sky-c-surface, #fff);

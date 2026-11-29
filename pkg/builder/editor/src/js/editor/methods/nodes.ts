@@ -2,7 +2,7 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
-    alignKeyOf, alignFromChildren, MAX_NEST_DEPTH,
+    alignKeyOf, alignIsPlain, alignFromChildren, MAX_NEST_DEPTH,
 } from '../core.js';
 import type { EditorInstance, DropPlacement, NodeLocation } from '../instance.js';
 import type { ComponentNode } from '../contracts.js';
@@ -122,9 +122,11 @@ export const nodesMethods = {
             },
             // isInsideTarget 落点「插入到内部」的合法目标：布局容器，以及结构型组件
             // （tabs/accordion —— 拖入其内部即新增一个面板 / 折叠项，props 数组同步补一条）。
+            // 条目只是 props 数组的原子组件（开关组、筛选标签……）不能作为容器：
+            // 选中它时再点组件库应落在它之后，插进去会得到「原子组件带子节点」的编译错误。
             isInsideTarget(node: ComponentNode): boolean {
                 if (!node) return false;
-                return node.type === 'core.container' || !!alignKeyOf(node.type);
+                return node.type === 'core.container' || (!!alignKeyOf(node.type) && !alignIsPlain(node.type));
             },
             // syncAlignFromChildren 画布方向对齐的落地入口：children 已变更 → props 数组跟随。
             // 走 palette.js 的纯函数 alignFromChildren（浏览器与契约测试同一份实现）：

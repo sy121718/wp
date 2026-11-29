@@ -230,6 +230,12 @@ func StorageURL(raw string) string {
 		return parsed.String()
 	}
 	if strings.HasPrefix(parsed.Path, "/") && !strings.HasPrefix(parsed.Path, "/storage/") {
+		// 站内自带的静态资产（组件示例图等）也是一等媒体来源：只放行 /static/，
+		// 且拒绝路径穿越。其余站内绝对路径仍必须是媒体库地址，免得作者随手引用
+		// 后台或内部端点当图片。
+		if strings.HasPrefix(parsed.Path, "/static/") && !strings.Contains(parsed.Path, "..") {
+			return parsed.String()
+		}
 		return ""
 	}
 	if key := StorageKey(u); key != "" && BaseURL() != "" {

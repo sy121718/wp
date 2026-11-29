@@ -1078,6 +1078,11 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 	}
 	b.WriteString(`<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">` +
 		html.EscapeString(spec.AddText) + `</button>`)
+	// 原子组件（Plain）的条目没有对应面板，不报「数量不一致」——只报总数。
+	if spec.Plain {
+		b.WriteString(`<p class="wb-empty">共 ` + fmt.Sprint(len(rows)) + ` 项</p></div>`)
+		return b.String()
+	}
 	b.WriteString(`<p class="wb-empty"`)
 	if len(rows) != panelCount {
 		b.WriteString(` style="color: var(--c-danger, #d93425)"`)

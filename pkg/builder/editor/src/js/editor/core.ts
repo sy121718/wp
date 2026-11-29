@@ -656,7 +656,7 @@ export function clone<T>(v: T): T { return v === undefined ? (undefined as unkno
      *  internal/builder/defaults_contract_test.go）；此处 re-export 保持既有
      *  `import { paletteItems, paletteGroups } from '../core.js'` 写法不变。 */
 export { paletteItems, paletteGroups, DEFAULT_CONTENT, buildInsertNode,
-         alignKeyOf, buildDefaultChild, buildDefaultAlignEntry, alignMutation,
+         alignKeyOf, alignIsPlain, buildDefaultChild, buildDefaultAlignEntry, alignMutation,
          alignFromChildren, configureCatalog, extendDefaultContent,
          paletteSpecItems, paletteTypeOrder, paletteGroupOrder } from './catalog.js';
 

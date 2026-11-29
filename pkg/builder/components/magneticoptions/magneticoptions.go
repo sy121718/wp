@@ -54,6 +54,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "icon", Label: "图标", Kind: "icon"},
 			{Key: "value", Label: "提交值", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -152,9 +153,9 @@ var magneticoptionsCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"diameter": fmt.Sprintf("%dpx", diameterOf(p)),
-		"gap":      fmt.Sprintf("%dpx", p.Gap),
-		"active":   orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"diameter":  fmt.Sprintf("%dpx", diameterOf(p)),
+		"gap":       fmt.Sprintf("%dpx", p.Gap),
+		"active":    orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"item_bg":   orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
 		"item_text": orDefault(p.ItemText, "var(--sky-c-text, #111827)"),
 	}

@@ -58,6 +58,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 	return core.AlignedRepeaterSpec{
 		AlignKey: "steps", Field: "label", Noun: "步骤", Label: "步骤名",
 		AddText: "+ 添加步骤",
+		Plain:   true,
 	}
 }
 

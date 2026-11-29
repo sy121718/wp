@@ -2,6 +2,7 @@
 import { cancelGeometry, refreshGeometry } from "../geometry-canvas.js";
 import {
   alignKeyOf,
+  alignIsPlain,
   alignFromChildren,
   MAX_NEST_DEPTH
 } from "../core.js";
@@ -49,9 +50,11 @@ const nodesMethods = {
   },
   // isInsideTarget 落点「插入到内部」的合法目标：布局容器，以及结构型组件
   // （tabs/accordion —— 拖入其内部即新增一个面板 / 折叠项，props 数组同步补一条）。
+  // 条目只是 props 数组的原子组件（开关组、筛选标签……）不能作为容器：
+  // 选中它时再点组件库应落在它之后，插进去会得到「原子组件带子节点」的编译错误。
   isInsideTarget(node) {
     if (!node) return false;
-    return node.type === "core.container" || !!alignKeyOf(node.type);
+    return node.type === "core.container" || !!alignKeyOf(node.type) && !alignIsPlain(node.type);
   },
   // syncAlignFromChildren 画布方向对齐的落地入口：children 已变更 → props 数组跟随。
   // 走 palette.js 的纯函数 alignFromChildren（浏览器与契约测试同一份实现）：

@@ -27,9 +27,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -52,14 +52,15 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "value", Label: "提交值", Kind: "text"},
 			{Key: "active", Label: "默认选中"},
 		},
+		Plain: true,
 	}
 }
 
 type Item struct {
 	Label string `json:"label,omitempty"`
 	// Value 是提交值；留空时用 label 本身。
-	Value string `json:"value,omitempty" ct:"text,maxlen=60,sec=content,label=提交值"`
-	Active bool `json:"active,omitempty" ct:"bool,sec=content,label=默认选中"`
+	Value  string `json:"value,omitempty" ct:"text,maxlen=60,sec=content,label=提交值"`
+	Active bool   `json:"active,omitempty" ct:"bool,sec=content,label=默认选中"`
 }
 
 type Props struct {

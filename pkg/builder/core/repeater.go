@@ -14,6 +14,12 @@ type AlignedRepeaterSpec struct {
 	Label    string          `json:"label"`
 	AddText  string          `json:"addText"`
 	Extra    []RepeaterExtra `json:"extra,omitempty"`
+
+	// Plain 表示条目只存在于 props 数组，没有对应的子节点面板（原子交互组件）。
+	// 这类组件不接受子节点：增删条目只改数组，画布落点也不得判为「插入内部」。
+	// 结构型组件（tabs / accordion 等）为 false —— 每个条目对应一个面板节点，
+	// 数组与 children 必须同增同减。
+	Plain bool `json:"plain,omitempty"`
 }
 
 // RepeaterExtra 是重复项行里除主文案之外的附加字段。

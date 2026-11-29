@@ -16,8 +16,9 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: {{diameter}};
-  height: {{diameter}};
+  width: min(100%, {{diameter}});
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
   border: 2px solid var(--sky-c-border, #e5e7eb);
   border-radius: 50%;

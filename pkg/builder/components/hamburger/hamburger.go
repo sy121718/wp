@@ -24,9 +24,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -48,6 +48,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		Extra: []core.RepeaterExtra{
 			{Key: "url", Label: "链接，如 /about", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 
@@ -131,9 +132,9 @@ var hamburgerCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"size": fmt.Sprintf("%dpx", sizeOf(p)),
-		"bar":  orDefault(p.BarColor, "var(--sky-c-text, #111827)"),
-		"bg":   orDefault(p.PanelBg, "var(--sky-c-surface, #fff)"),
+		"size":      fmt.Sprintf("%dpx", sizeOf(p)),
+		"bar":       orDefault(p.BarColor, "var(--sky-c-text, #111827)"),
+		"bg":        orDefault(p.PanelBg, "var(--sky-c-surface, #fff)"),
 		"link_text": orDefault(p.LinkColor, "var(--sky-c-text, #111827)"),
 		"panel_w":   orDefault(p.PanelWidth, "200px"),
 	}

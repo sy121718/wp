@@ -71,6 +71,7 @@ export interface AlignedRepeaterSpec {
     label: string;
     addText: string;
     extra?: Array<RepeaterExtra>;
+    plain: boolean;
 }
 
 export interface BusinessPreset {

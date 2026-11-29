@@ -27,9 +27,9 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"label", "desc"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -54,14 +54,15 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "value", Label: "提交值", Kind: "text"},
 			{Key: "checked", Label: "默认选中"},
 		},
+		Plain: true,
 	}
 }
 
 type Card struct {
-	Label string `json:"label,omitempty"`
-	Desc  string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述"`
-	Value string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值"`
-	Checked bool `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`
+	Label   string `json:"label,omitempty"`
+	Desc    string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述"`
+	Value   string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值"`
+	Checked bool   `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`
 }
 
 type Props struct {
@@ -127,7 +128,7 @@ var multicardCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"cols":   fmt.Sprint(colsOf(p)),
+		"cols":    fmt.Sprint(colsOf(p)),
 		"accent":  orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
 		"card_bg": orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
 	}

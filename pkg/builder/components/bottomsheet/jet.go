@@ -14,9 +14,15 @@ type View struct {
 	Content string
 	HasTitle bool
 	CloseText string
+	Overlay  bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
+
+// DeclareFeatures 把增强脚本要读的属性登记进编译期特征表。
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	return []string{"data-bottom-sheet"}, nil
+}
 
 func BuildView(p *Props) View {
 	trigger := strings.TrimSpace(p.Trigger)
@@ -26,7 +32,7 @@ func BuildView(p *Props) View {
 	title := strings.TrimSpace(p.Title)
 	return View{
 		Trigger: trigger, Title: title, HasTitle: title != "",
-		Content: strings.TrimSpace(p.Content), CloseText: "关闭",
+		Content: strings.TrimSpace(p.Content), CloseText: "关闭", Overlay: p.Overlay,
 	}
 }
 
@@ -40,6 +46,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{Type: Type, Template: "bottomsheet", NodeID: node.ID,
 		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
 }

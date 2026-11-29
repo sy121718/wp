@@ -237,6 +237,10 @@ function alignKeyOf(type) {
   var conf = contracts.alignedRepeaters[type];
   return conf ? conf.alignKey || "" : "";
 }
+function alignIsPlain(type) {
+  var conf = contracts.alignedRepeaters[type];
+  return !!(conf && conf.plain);
+}
 function buildDefaultChild(type, index, allocId) {
   var tpls = (DEFAULT_CONTENT[type] || { children: [] }).children || [];
   if (!tpls.length || typeof allocId !== "function") return null;
@@ -263,23 +267,29 @@ function alignMutation(type, list, children, action, allocId) {
   var op = action && action.op || "";
   var idx = Number(action && action.index);
   if (!isFinite(idx)) idx = 0;
+  var plain = alignIsPlain(type);
   if (op === "add") {
     var at = action && action.index === void 0 ? nextList.length : Math.min(Math.max(idx, 0), nextList.length);
     var entry = buildDefaultAlignEntry(type, at);
+    if (!entry) return null;
+    if (plain) {
+      nextList.splice(at, 0, entry);
+      return { key, list: nextList, children: nextKids };
+    }
     var child = buildDefaultChild(type, at, allocId);
-    if (!entry || !child) return null;
+    if (!child) return null;
     nextList.splice(at, 0, entry);
     nextKids.splice(at, 0, child);
   } else if (op === "remove") {
     if (idx < 0 || idx >= nextList.length) return null;
     nextList.splice(idx, 1);
-    if (idx < nextKids.length) nextKids.splice(idx, 1);
+    if (!plain && idx < nextKids.length) nextKids.splice(idx, 1);
   } else if (op === "move") {
     var to = Number(action && action.to);
     if (!(idx >= 0 && idx < nextList.length) || !(to >= 0 && to < nextList.length) || idx === to) return null;
     var moved = nextList.splice(idx, 1)[0];
     nextList.splice(to, 0, moved);
-    if (idx < nextKids.length) {
+    if (!plain && idx < nextKids.length) {
       var movedKid = nextKids.splice(idx, 1)[0];
       if (movedKid) nextKids.splice(Math.min(to, nextKids.length), 0, movedKid);
     }
@@ -291,6 +301,7 @@ function alignMutation(type, list, children, action, allocId) {
 function alignFromChildren(type, list, children, action) {
   var key = alignKeyOf(type);
   if (!key) return null;
+  if (alignIsPlain(type)) return null;
   var cur = Array.isArray(list) ? list : [];
   var kids = Array.isArray(children) ? children : [];
   var op = action && action.op || "";
@@ -327,6 +338,7 @@ function alignFromChildren(type, list, children, action) {
 export {
   DEFAULT_CONTENT,
   alignFromChildren,
+  alignIsPlain,
   alignKeyOf,
   alignMutation,
   alignedRepeatersOf,

@@ -90,6 +90,9 @@ func TestStorageURL(t *testing.T) {
 		{"/storage/482.jpg", "https://www.example.com/storage/482.jpg"},
 		{"/storage/482.jpg?v=2#photo", "https://www.example.com/storage/482.jpg?v=2#photo"},
 		{"/uploads/482.jpg", ""},
+		// 站内示例图是合法媒体来源；路径穿越仍拒绝。
+		{"/static/img/arc-sample-1.svg", "/static/img/arc-sample-1.svg"},
+		{"/static/../secret.jpg", ""},
 		{"storage/482.jpg", "https://www.example.com/storage/482.jpg"},
 		{"folder/a b.jpg", "https://www.example.com/storage/folder/a%20b.jpg"},
 		{"https://external.example/storage/482.jpg", "https://external.example/storage/482.jpg"},

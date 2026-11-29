@@ -39,8 +39,8 @@ func (c *Component) Palette() core.PaletteMeta {
 		Type:     Type,
 		Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"size":     "56px",
-			"magnify":  1.6,
+			"size":    "56px",
+			"magnify": 1.6,
 			"items": []any{
 				map[string]any{"label": "首页", "icon": "house", "url": "/"},
 				map[string]any{"label": "商品", "icon": "shopping-bag", "url": "/shop"},
@@ -61,6 +61,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "icon", Label: "图标", Kind: "icon"},
 			{Key: "url", Label: "链接，如 /shop", Kind: "text"},
 		},
+		Plain: true,
 	}
 }
 

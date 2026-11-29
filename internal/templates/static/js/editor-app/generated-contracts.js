@@ -13,7 +13,8 @@ export const alignedRepeaters = {
                 "key": "open",
                 "label": "默认展开"
             }
-        ]
+        ],
+        "plain": false
     },
     "core.avatarsel": {
         "type": "core.avatarsel",
@@ -33,7 +34,8 @@ export const alignedRepeaters = {
                 "label": "提交值",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.dockmenu": {
         "type": "core.dockmenu",
@@ -53,7 +55,8 @@ export const alignedRepeaters = {
                 "label": "链接，如 /shop",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.dragsort": {
         "type": "core.dragsort",
@@ -73,7 +76,8 @@ export const alignedRepeaters = {
                 "label": "链接（可选）",
                 "kind": "url"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.fabmenu": {
         "type": "core.fabmenu",
@@ -93,7 +97,8 @@ export const alignedRepeaters = {
                 "label": "链接，如 /contact",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.filterchips": {
         "type": "core.filterchips",
@@ -112,7 +117,8 @@ export const alignedRepeaters = {
                 "key": "active",
                 "label": "默认选中"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.flowmenu": {
         "type": "core.flowmenu",
@@ -127,7 +133,8 @@ export const alignedRepeaters = {
                 "label": "链接，如 /about",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.hamburger": {
         "type": "core.hamburger",
@@ -142,7 +149,8 @@ export const alignedRepeaters = {
                 "label": "链接，如 /about",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.magneticoptions": {
         "type": "core.magneticoptions",
@@ -162,7 +170,8 @@ export const alignedRepeaters = {
                 "label": "提交值",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.multicard": {
         "type": "core.multicard",
@@ -186,7 +195,8 @@ export const alignedRepeaters = {
                 "key": "checked",
                 "label": "默认选中"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.pullrefresh": {
         "type": "core.pullrefresh",
@@ -194,7 +204,8 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "条目",
         "label": "内容",
-        "addText": "+ 添加条目"
+        "addText": "+ 添加条目",
+        "plain": true
     },
     "core.segmented": {
         "type": "core.segmented",
@@ -202,7 +213,8 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "分段",
         "label": "名称",
-        "addText": "+ 添加分段"
+        "addText": "+ 添加分段",
+        "plain": true
     },
     "core.sidebarcollapse": {
         "type": "core.sidebarcollapse",
@@ -226,7 +238,8 @@ export const alignedRepeaters = {
                 "key": "active",
                 "label": "当前项"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.stepper": {
         "type": "core.stepper",
@@ -234,7 +247,8 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "步骤",
         "label": "步骤名",
-        "addText": "+ 添加步骤"
+        "addText": "+ 添加步骤",
+        "plain": true
     },
     "core.swipedelete": {
         "type": "core.swipedelete",
@@ -249,7 +263,8 @@ export const alignedRepeaters = {
                 "label": "提交值",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     },
     "core.tabs": {
         "type": "core.tabs",
@@ -257,7 +272,8 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "页签",
         "label": "标签",
-        "addText": "+ 添加页签（自动创建面板）"
+        "addText": "+ 添加页签（自动创建面板）",
+        "plain": false
     },
     "core.taginput": {
         "type": "core.taginput",
@@ -265,7 +281,8 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "标签",
         "label": "文字",
-        "addText": "+ 添加标签"
+        "addText": "+ 添加标签",
+        "plain": true
     },
     "core.waterdropradio": {
         "type": "core.waterdropradio",
@@ -280,7 +297,8 @@ export const alignedRepeaters = {
                 "label": "提交值",
                 "kind": "text"
             }
-        ]
+        ],
+        "plain": true
     }
 };
 

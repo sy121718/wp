@@ -233,6 +233,12 @@ export function alignKeyOf(type: string): string {
     return conf ? (conf.alignKey || '') : '';
 }
 
+/** alignIsPlain 条目只存在于 props 数组、没有子节点面板（原子交互组件）。 */
+export function alignIsPlain(type: string): boolean {
+    var conf = contracts.alignedRepeaters[type];
+    return !!(conf && conf.plain);
+}
+
 /** buildDefaultChild 结构型组件的默认子节点。 */
 export function buildDefaultChild(type: string, index: number, allocId: IdAllocator): ComponentNode | null {
     var tpls = (DEFAULT_CONTENT[type] || { children: [] }).children || [];
@@ -295,25 +301,33 @@ export function alignMutation(
     var op = (action && action.op) || '';
     var idx = Number(action && action.index);
     if (!isFinite(idx)) idx = 0;
+    // 原子组件（开关组、筛选标签……）的条目没有面板节点：只改数组，
+    // 既不创建子节点，也不把数组与 children 做数量同步。
+    var plain = alignIsPlain(type);
     if (op === 'add') {
         // 省略 index 即追加到末尾（检查器「+ 添加」按钮的行为）。
         var at = (action && action.index === undefined) ? nextList.length : Math.min(Math.max(idx, 0), nextList.length);
         var entry = buildDefaultAlignEntry(type, at);
+        if (!entry) return null;
+        if (plain) {
+            nextList.splice(at, 0, entry);
+            return { key: key, list: nextList, children: nextKids };
+        }
         var child = buildDefaultChild(type, at, allocId);
-        if (!entry || !child) return null;
+        if (!child) return null;
         nextList.splice(at, 0, entry);
         nextKids.splice(at, 0, child);
     } else if (op === 'remove') {
         if (idx < 0 || idx >= nextList.length) return null;
         nextList.splice(idx, 1);
         // 子节点数不足（历史脏数据）时只删标签：不误删别的位置的面板。
-        if (idx < nextKids.length) nextKids.splice(idx, 1);
+        if (!plain && idx < nextKids.length) nextKids.splice(idx, 1);
     } else if (op === 'move') {
         var to = Number(action && action.to);
         if (!(idx >= 0 && idx < nextList.length) || !(to >= 0 && to < nextList.length) || idx === to) return null;
         var moved = nextList.splice(idx, 1)[0];
         nextList.splice(to, 0, moved);
-        if (idx < nextKids.length) {
+        if (!plain && idx < nextKids.length) {
             var movedKid = nextKids.splice(idx, 1)[0];
             if (movedKid) nextKids.splice(Math.min(to, nextKids.length), 0, movedKid);
         }
@@ -362,6 +376,8 @@ export function alignFromChildren(
 ): { key: string; list: unknown[] } | null {
     var key = alignKeyOf(type);
     if (!key) return null;
+    // 原子组件的条目与子节点无关：画布不该能为它制造/删除面板。
+    if (alignIsPlain(type)) return null;
     var cur = Array.isArray(list) ? list : [];
     var kids = Array.isArray(children) ? children : [];
     var op = (action && action.op) || '';
