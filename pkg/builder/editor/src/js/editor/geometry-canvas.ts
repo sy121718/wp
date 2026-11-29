@@ -156,6 +156,8 @@ export function installGeometry(
   const outer = frame.ownerDocument;
   const doc: Document = frameDoc,
     win: Window = frameWin;
+  // 画布扩展时始终保留滚动条槽位，避免「有无滚动条」切换导致宽度/高度计算振荡。
+  doc.documentElement.style.scrollbarGutter = "stable";
   const abort = new AbortController(),
     signal = abort.signal;
   let active: Gesture | null = null,
@@ -695,9 +697,12 @@ export function installGeometry(
   function refresh(): void {
     // 给画布底部留出可拖空间：绝对定位元素不会撑开文档，这里按 flowHeight
     // 补 body 最小高度，元素拖到下方后画布仍可滚动、可继续往下放。
+    // 只在目标值变化时写 style，避免重排触发下一轮 refresh。
     const flow = flowHeight(doc);
-    doc.body.style.minHeight =
+    const minHeight =
       Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
+    if (doc.body.style.minHeight !== minHeight)
+      doc.body.style.minHeight = minHeight;
     const available = toolbarViewport(),
       occluded = !available;
     if (occluded) cancel();

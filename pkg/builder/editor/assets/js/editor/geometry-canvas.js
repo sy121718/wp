@@ -106,6 +106,7 @@ function installGeometry(self, frame) {
   initializeGeometry(self);
   const outer = frame.ownerDocument;
   const doc = frameDoc, win = frameWin;
+  doc.documentElement.style.scrollbarGutter = "stable";
   const abort = new AbortController(), signal = abort.signal;
   let active = null, ratio = false, mode = true, raf = 0;
   let suppressClick = false;
@@ -525,7 +526,9 @@ function installGeometry(self, frame) {
   }
   function refresh() {
     const flow = flowHeight(doc);
-    doc.body.style.minHeight = Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
+    const minHeight = Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
+    if (doc.body.style.minHeight !== minHeight)
+      doc.body.style.minHeight = minHeight;
     const available = toolbarViewport(), occluded = !available;
     if (occluded) cancel();
     renderRulers();
