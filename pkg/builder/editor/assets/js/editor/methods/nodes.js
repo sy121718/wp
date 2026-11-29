@@ -131,6 +131,20 @@ const nodesMethods = {
         if (targetLocation.parent) this.syncAlignFromChildren(targetLocation.parent, { op: "insert", index });
       }
     }
+    var movedAdvanced = source.node.props && source.node.props.advanced;
+    if (movedAdvanced) {
+      var movedDevice = this.device;
+      var advancedMap = movedAdvanced;
+      ["position", "offsetXDir", "offsetX", "offsetYDir", "offsetY"].forEach(function(key) {
+        var value = advancedMap[key];
+        if (typeof value === "string") {
+          if (value) advancedMap[key] = "";
+        } else if (value && typeof value === "object") {
+          var map = value;
+          if (map[movedDevice] !== void 0) map[movedDevice] = "";
+        }
+      });
+    }
     this.selectedId = sourceID;
     this.renderTree();
     this.syncInspector();

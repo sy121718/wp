@@ -115,6 +115,7 @@ function eventElement(target) {
   var style = document.createElement("style");
   style.textContent = [
     "[data-sky-id]{cursor:pointer;}",
+    "html.wb-geometry-sort [data-sky-id]{cursor:grab;}",
     // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
     // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
     "[data-sky-id].wb-hover{outline:1px dashed rgba(59,130,246,.55);outline-offset:2px;}",
@@ -545,6 +546,9 @@ function eventElement(target) {
     item("palette", "样式", function() {
       send({ type: "wb-ctx", id, op: "style" });
     });
+    item("move", "切换自由 / 排序模式", function() {
+      send({ type: "wb-ctx", id, op: "geometry-mode" });
+    });
     separator();
     item("copy", "{{bridge.copy}}", function() {
       send({ type: "wb-ctx", id, op: "copy" });
@@ -579,9 +583,6 @@ function eventElement(target) {
       });
     });
     submenu("move", "尺寸", function(add) {
-      add("move", "自由移动 / 排序", function() {
-        send({ type: "wb-ctx", id, op: "geometry-mode" });
-      });
       add("ruler", "切换宽度单位", function() {
         send({ type: "wb-ctx", id, op: "geometry-unit" });
       });

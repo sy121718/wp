@@ -212,6 +212,22 @@ export const nodesMethods = {
                         if (targetLocation.parent) this.syncAlignFromChildren(targetLocation.parent, { op: 'insert', index: index });
                     }
                 }
+                // 手动排序后清掉当前端的绝对定位/偏移，让节点按新结构回到文档流；
+                // 否则 AST 顺序变了，画布位置还停在旧偏移上。
+                var movedAdvanced = (source.node.props && source.node.props.advanced) as Record<string, unknown> | undefined;
+                if (movedAdvanced) {
+                    var movedDevice = this.device;
+                    var advancedMap = movedAdvanced;
+                    ['position', 'offsetXDir', 'offsetX', 'offsetYDir', 'offsetY'].forEach(function (key) {
+                        var value = advancedMap[key];
+                        if (typeof value === 'string') {
+                            if (value) advancedMap[key] = '';
+                        } else if (value && typeof value === 'object') {
+                            var map = value as Record<string, string>;
+                            if (map[movedDevice] !== undefined) map[movedDevice] = '';
+                        }
+                    });
+                }
                 this.selectedId = sourceID;
                 this.renderTree();
                 this.syncInspector();

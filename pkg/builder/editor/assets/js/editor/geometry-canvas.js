@@ -198,6 +198,9 @@ function installGeometry(self, frame) {
         cancel();
         mode = !mode;
         modeButton.textContent = mode ? "自由" : "排序";
+        self.notice = mode ? "自由移动模式：拖动只调整位置" : "排序模式：拖动组件到目标前后调整结构";
+        self.renderUI();
+        doc.documentElement.classList.toggle("wb-geometry-sort", !mode);
         refresh();
       } else if (detail.op === "geometry-unit") {
         widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
@@ -585,6 +588,7 @@ function installGeometry(self, frame) {
     const minHeight = Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
     if (doc.body.style.minHeight !== minHeight)
       doc.body.style.minHeight = minHeight;
+    doc.documentElement.classList.toggle("wb-geometry-sort", !mode);
     const available = toolbarViewport(), occluded = !available;
     if (occluded) cancel();
     renderRulers();

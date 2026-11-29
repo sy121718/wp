@@ -206,6 +206,7 @@ function eventElement(target: EventTarget | null): Element | null {
   var style = document.createElement('style');
   style.textContent = [
     '[data-sky-id]{cursor:pointer;}',
+    'html.wb-geometry-sort [data-sky-id]{cursor:grab;}',
     // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
     // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
     '[data-sky-id].wb-hover{outline:1px dashed rgba(59,130,246,.55);outline-offset:2px;}',
@@ -613,6 +614,7 @@ function eventElement(target: EventTarget | null): Element | null {
     });
     item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
     item('palette', '样式', function(){ send({type:'wb-ctx', id:id, op:'style'}); });
+    item('move', '切换自由 / 排序模式', function(){ send({type:'wb-ctx', id:id, op:'geometry-mode'}); });
     separator();
     item('copy', '{{bridge.copy}}', function(){ send({type:'wb-ctx', id:id, op:'copy'}); });
     // 快捷条被挤掉（组件贴着视口边缘）时，「创建副本」必须仍有入口：
@@ -631,7 +633,6 @@ function eventElement(target: EventTarget | null): Element | null {
       add('', '继承当前端几何', function(){ send({type:'wb-ctx', id:id, op:'reset-geometry'}); });
     });
     submenu('move', '尺寸', function(add){
-      add('move', '自由移动 / 排序', function(){ send({type:'wb-ctx', id:id, op:'geometry-mode'}); });
       add('ruler', '切换宽度单位', function(){ send({type:'wb-ctx', id:id, op:'geometry-unit'}); });
       add('maximize', '锁定缩放比例', function(){ send({type:'wb-ctx', id:id, op:'geometry-ratio'}); });
     });
