@@ -1,0 +1,106 @@
+// Package bottomsheet 实现底部弹出面板：面板从屏幕底部向上滑出。
+//
+// 语料来源 Motion Prompt #1-003（Bottom sheet）：底部面板上滑弹出，
+// 带遮罩，可下滑关闭。details 做原生开合，CSS 做滑入动画。
+package bottomsheet
+
+import (
+	_ "embed"
+	"fmt"
+	json "go_wp/pkg/jsonx"
+	"strings"
+
+	"go_wp/pkg/builder/core"
+)
+
+const Type = "core.bottomsheet"
+
+func init() {
+	core.Register(&Component{}, nodeViewOf)
+	core.RegisterTemplate("bottomsheet", bottomsheetTemplate)
+}
+
+type Component struct{}
+
+func (c *Component) Type() string { return Type }
+func (c *Component) Translatable() []string { return []string{"title", "trigger"} }
+func (c *Component) PropsSpec() any { return &Props{} }
+
+func (c *Component) Palette() core.PaletteMeta {
+	return core.PaletteMeta{
+		Type: Type, Category: core.PaletteCategoryBasic,
+		DefaultProps: map[string]any{
+			"trigger": "打开面板", "title": "面板标题",
+			"content": "这里放面板内容：筛选条件、选项列表或操作按钮。",
+		},
+		DisplayName: "底部弹出", Hint: "底部上滑面板",
+	}
+}
+
+type Props struct {
+	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=20,sec=content,label=触发按钮文字"`
+
+	Title string `json:"title,omitempty" ct:"text,maxlen=40,sec=content,label=面板标题"`
+
+	Content string `json:"content,omitempty" ct:"text,maxlen=500,sec=content,label=面板内容"`
+
+	Overlay bool `json:"overlay,omitempty" ct:"bool,sec=style,label=显示遮罩"`
+
+	SheetBg string `json:"sheetBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
+
+	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
+}
+
+func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
+	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
+	}
+	if len(node.Children) > 0 {
+		return fmt.Errorf("节点 %s: 底部弹出为原子组件，不允许子节点", node.ID)
+	}
+	var p Props
+	if len(node.Props) > 0 {
+		if err = json.Unmarshal(node.Props, &p); err != nil {
+			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	if adv := core.AdvancedOf(&p); adv != nil {
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
+	}
+	if err = core.ValidateSpec(&p, node.ID); err != nil {
+		return err
+	}
+	if strings.TrimSpace(p.Trigger) == "" {
+		return fmt.Errorf("%w: 节点 %s: 底部弹出需要触发按钮文字", core.ErrIncompleteNode, node.ID)
+	}
+	return nil
+}
+
+//go:embed bottomsheet.css
+var bottomsheetCSS string
+
+func compileCSS(id string, p *Props, b *core.CSSBuckets) {
+	sel := "." + core.NodeClass(id)
+	vars := map[string]string{
+		"bg": core.BoolVar(p.Overlay),
+	}
+	_ = vars
+	vars2 := map[string]string{
+		"sheet": orDefault(p.SheetBg, "var(--sky-c-surface, #fff)"),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, bottomsheetCSS, vars2); err != nil {
+		panic(fmt.Sprintf("bottomsheet 组件样式解析失败: %v", err))
+	}
+}
+
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
+//go:embed bottomsheet.jet
+var bottomsheetTemplate string

@@ -39,6 +39,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加项"
     },
+    "core.fabmenu": {
+        "type": "core.fabmenu",
+        "alignKey": "actions",
+        "field": "label",
+        "noun": "操作",
+        "label": "名称",
+        "addText": "+ 添加操作"
+    },
     "core.filterchips": {
         "type": "core.filterchips",
         "alignKey": "items",
@@ -270,6 +278,17 @@ export const paletteSpec = {
             "defaultProps": {
                 "text": "新品",
                 "variant": "solid"
+            }
+        },
+        "core.bottomsheet": {
+            "type": "core.bottomsheet",
+            "displayName": "底部弹出",
+            "hint": "底部上滑面板",
+            "category": "basic",
+            "defaultProps": {
+                "content": "这里放面板内容：筛选条件、选项列表或操作按钮。",
+                "title": "面板标题",
+                "trigger": "打开面板"
             }
         },
         "core.breadcrumb": {
@@ -566,6 +585,29 @@ export const paletteSpec = {
                 "inputType": "email",
                 "label": "邮箱",
                 "showError": true
+            }
+        },
+        "core.fabmenu": {
+            "type": "core.fabmenu",
+            "displayName": "浮动菜单",
+            "hint": "FAB 展开子操作",
+            "category": "basic",
+            "defaultProps": {
+                "actions": [
+                    {
+                        "label": "新建文章",
+                        "url": "#"
+                    },
+                    {
+                        "label": "上传图片",
+                        "url": "#"
+                    },
+                    {
+                        "label": "发布",
+                        "url": "#"
+                    }
+                ],
+                "mainLabel": "操作"
             }
         },
         "core.faq": {

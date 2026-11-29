@@ -1,0 +1,6 @@
+{* 底部弹出：details/summary 做原生开合（无 JS、键盘可达）。
+   展开时面板从底部滑入；summary 是触发按钮，面板内的「关闭」再点一次。 *}
+<details class="{{ .Classes }} sky-bs">
+<summary class="sky-bs-trigger">{{ .V.Trigger }}</summary>
+<div class="sky-bs-sheet" role="dialog" aria-label="{{ .V.Title }}">{{ if .V.HasTitle }}<h3 class="sky-bs-title">{{ .V.Title }}</h3>{{ end }}<p class="sky-bs-content">{{ .V.Content }}</p><span class="sky-bs-close" aria-hidden="true">{{ .V.CloseText }}</span></div>
+</details>
