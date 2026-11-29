@@ -1,27 +1,41 @@
-/* compareimage.css — 前后对比滑块（语料 #1-027）。裁切位置由 --sky-ci-pos 驱动。 */
+/* compareimage.css — 前后对比滑块（语料 #1-027）。
+   两张图叠放：处理后图在上层按 --sky-ci-pos 从左侧裁掉，露出下层处理前图；
+   分隔线与圆形把手按同一变量定位。range 覆盖全幅且透明，是拖动与键盘的基座。 */
 & {
   position: relative;
-  width: 100%;
+  display: block;
+  width: min(100%, 720px);
   height: {{height}};
+  margin: 0;
   overflow: hidden;
   border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface, #fff);
   touch-action: pan-y;
+  user-select: none;
 }
-& img {
+& .sky-ci-before {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
-/* 处理后图在上层，左侧按位置裁掉，露出下层处理前图。 */
-& .sky-ci-after { clip-path: inset(0 0 0 var(--sky-ci-pos, 50%)); }
+& .sky-ci-after {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inset(0 0 0 var(--sky-ci-pos, 50%));
+}
 & .sky-ci-divider {
   position: absolute;
   top: 0;
   bottom: 0;
   left: var(--sky-ci-pos, 50%);
+  z-index: 2;
   width: 2px;
   margin-left: -1px;
   background: {{handle}};
@@ -35,30 +49,65 @@
   width: 36px;
   height: 36px;
   margin: -18px 0 0 -18px;
-  border-radius: 50%;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-pill, 999px);
   background: {{handle}};
-  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+  transition: transform 150ms ease;
 }
-& .sky-ci-handle::before, & .sky-ci-handle::after {
+/* 把手上的左右箭头：两个边框三角形，不占额外的图标资产。 */
+& .sky-ci-handle::before {
   content: "";
   position: absolute;
   top: 50%;
+  left: 9px;
   width: 0;
   height: 0;
   margin-top: -4px;
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
+  border-right: 5px solid var(--sky-c-text-muted, #6b7280);
 }
-& .sky-ci-handle::before { left: 9px; border-right: 5px solid var(--sky-c-text-mute, #6b7280); }
-& .sky-ci-handle::after { right: 9px; border-left: 5px solid var(--sky-c-text-mute, #6b7280); }
-/* range 覆盖全宽且透明：它是实际的拖动与键盘基座。 */
+& .sky-ci-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 0;
+  height: 0;
+  margin-top: -4px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--sky-c-text-muted, #6b7280);
+}
+/* range 覆盖全幅且透明：拖动、触屏与键盘都由它承担。 */
 & .sky-ci-range {
   position: absolute;
   inset: 0;
+  z-index: 3;
   width: 100%;
   height: 100%;
   margin: 0;
+  background: transparent;
   opacity: 0;
   cursor: ew-resize;
+  -webkit-appearance: none;
+  appearance: none;
 }
-& .sky-ci-range:focus-visible { opacity: 1; outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
+/* 键盘聚焦时整块给焦点环，并把分隔线换成主色（视觉反馈落在可见元素上）。 */
+&:has(.sky-ci-range:focus-visible) {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 2px;
+}
+&:has(.sky-ci-range:focus-visible) .sky-ci-divider {
+  background: var(--sky-c-primary, #2563eb);
+}
+@hover &:hover .sky-ci-divider {
+  background: var(--sky-c-primary, #2563eb);
+}
+@hover &:hover .sky-ci-handle {
+  transform: scale(1.06);
+}
+@active &:active .sky-ci-handle {
+  transform: scale(.94);
+}

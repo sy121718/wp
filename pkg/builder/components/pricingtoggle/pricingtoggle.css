@@ -1,0 +1,44 @@
+/* pricingtoggle.css — 价格切换（语料 #1-031）。切换周期时价格弹动。 */
+& {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+& .sky-pt-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+}
+& .sky-pt-btn {
+  position: relative;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 200ms, color 200ms;
+}
+& .sky-pt-btn.is-active { background: {{active}}; color: var(--sky-c-on-primary, #fff); font-weight: 600; }
+& .sky-pt-badge {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--sky-c-warning, #f59e0b);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 700;
+}
+& .sky-pt-price { font-size: 2rem; font-weight: 800; color: var(--sky-c-text, #111827); font-variant-numeric: tabular-nums; }
+& .sky-pt-amount.is-bump { animation: sky-pt-bump 260ms ease-out; }
+& .sky-pt-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@hover & .sky-pt-btn:not(.is-active):hover { color: var(--sky-c-text, #111827); }
+@keyframes sky-pt-bump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}

@@ -58,6 +58,9 @@ const paletteTypeOrder = [
   "core.pager",
   "core.checktick",
   "core.floatlabel",
+  "core.swipedelete",
+  "core.taginput",
+  "core.pricingtoggle",
   "core.form"
 ];
 let paletteItems = [];

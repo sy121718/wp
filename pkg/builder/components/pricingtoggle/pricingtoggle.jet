@@ -1,0 +1,5 @@
+{* 价格切换：两个按钮切换计费周期，价格与角标随周期变化（脚本切换 is-yearly）。
+   两组价格都在 DOM 里，读屏与无 JS 时都能看到正确值。 *}
+<div class="{{ .Classes }} sky-pt{{ if not .V.Monthly }} is-yearly{{ end }}" data-pricing-toggle data-monthly="{{ .V.MonthlyPrice }}" data-yearly="{{ .V.YearlyPrice }}" data-prefix="{{ .V.Prefix }}" data-suffix="{{ .V.Suffix }}">
+<div class="sky-pt-switch" role="group"><button type="button" class="sky-pt-btn{{ if .V.Monthly }} is-active{{ end }}" data-period="monthly" aria-pressed="{{ if .V.Monthly }}true{{ else }}false{{ end }}">{{ .V.MonthlyLabel }}</button><button type="button" class="sky-pt-btn{{ if not .V.Monthly }} is-active{{ end }}" data-period="yearly" aria-pressed="{{ if not .V.Monthly }}true{{ else }}false{{ end }}">{{ .V.YearlyLabel }}{{ if .V.BadgeHas }}<span class="sky-pt-badge">{{ .V.Badge }}</span>{{ end }}</button></div>
+<div class="sky-pt-price"><span class="sky-pt-amount">{{ if .V.Monthly }}{{ .V.MonthlyPrice }}{{ else }}{{ .V.YearlyPrice }}{{ end }}</span></div></div>

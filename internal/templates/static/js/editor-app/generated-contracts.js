@@ -71,6 +71,14 @@ export const alignedRepeaters = {
         "label": "步骤名",
         "addText": "+ 添加步骤"
     },
+    "core.swipedelete": {
+        "type": "core.swipedelete",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "行",
+        "label": "文字",
+        "addText": "+ 添加一行"
+    },
     "core.tabs": {
         "type": "core.tabs",
         "alignKey": "tabs",
@@ -78,6 +86,14 @@ export const alignedRepeaters = {
         "noun": "页签",
         "label": "标签",
         "addText": "+ 添加页签（自动创建面板）"
+    },
+    "core.taginput": {
+        "type": "core.taginput",
+        "alignKey": "tags",
+        "field": "label",
+        "noun": "标签",
+        "label": "文字",
+        "addText": "+ 添加标签"
     }
 };
 
@@ -896,6 +912,20 @@ export const paletteSpec = {
                 "total": 8
             }
         },
+        "core.pricingtoggle": {
+            "type": "core.pricingtoggle",
+            "displayName": "价格切换",
+            "hint": "月付/年付切换",
+            "category": "basic",
+            "defaultProps": {
+                "badge": "省 17%",
+                "defaultPeriod": "monthly",
+                "monthlyLabel": "月付",
+                "monthlyPrice": "99",
+                "yearlyLabel": "年付",
+                "yearlyPrice": "990"
+            }
+        },
         "core.product": {
             "type": "core.product",
             "displayName": "商品详情",
@@ -1148,6 +1178,25 @@ export const paletteSpec = {
                 ]
             }
         },
+        "core.swipedelete": {
+            "type": "core.swipedelete",
+            "displayName": "滑动删除",
+            "hint": "左滑露出删除",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "消息一"
+                    },
+                    {
+                        "label": "消息二"
+                    },
+                    {
+                        "label": "消息三"
+                    }
+                ]
+            }
+        },
         "core.table": {
             "type": "core.table",
             "displayName": "表格",
@@ -1183,6 +1232,23 @@ export const paletteSpec = {
                 "tabs": [
                     {
                         "label": "页签一"
+                    }
+                ]
+            }
+        },
+        "core.taginput": {
+            "type": "core.taginput",
+            "displayName": "标签输入",
+            "hint": "回车成标签",
+            "category": "basic",
+            "defaultProps": {
+                "placeholder": "输入后回车",
+                "tags": [
+                    {
+                        "label": "设计"
+                    },
+                    {
+                        "label": "开发"
                     }
                 ]
             }

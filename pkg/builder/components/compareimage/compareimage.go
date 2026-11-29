@@ -1,7 +1,8 @@
 // Package compareimage 实现前后对比滑块：拖动中间分隔线比较两张图。
 //
 // 语料来源 Motion Prompt #1-027（Before/after slider）：拖动分隔线看处理前后差异。
-// 无障碍基座是覆盖全宽的 input[type=range]（原生键盘可达、可触屏拖动）。
+// 交互基座是覆盖全幅的原生 input[type=range]（键盘可达、触屏可拖），视觉层由
+// 它的值驱动裁切位置；没有脚本时仍按初始位置渲染静态对比图。
 package compareimage
 
 import (
@@ -14,6 +15,12 @@ import (
 )
 
 const Type = "core.compareimage"
+
+// 默认值：高度取常见展示位，分隔线取表面色（在照片上靠阴影与把手描边辨认）。
+const (
+	defaultHeight = "420px"
+	defaultHandle = "var(--sky-c-surface, #fff)"
+)
 
 func init() {
 	core.Register(&Component{}, nodeViewOf)
@@ -28,15 +35,16 @@ type Component struct{}
 func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
-// Translatable 声明可翻译字段：两张图的 alt 是会随站点语言切换的文案。
+// Translatable 声明可翻译字段：两张图的 alt 会随站点语言切换。
 func (c *Component) Translatable() []string { return []string{"beforeAlt", "afterAlt"} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"initialPos": 50, "height": "420px",
-			// 两张示例图：没有它们拖进组件库即校验失败。
+			"initialPos": 50,
+			"height":     defaultHeight,
+			// 插入即合法：两张示例图缺一张都会被校验判为未完成。
 			"beforeSrc": "/static/img/compare-before.jpg",
 			"afterSrc":  "/static/img/compare-after.jpg",
 		},
@@ -49,10 +57,11 @@ type Props struct {
 
 	AfterSrc string `json:"afterSrc,omitempty" ct:"media,sec=content,label=处理后图片"`
 
-	BeforeAlt string `json:"beforeAlt,omitempty" ct:"text,maxlen=120,sec=content,label=处理前描述"`
+	BeforeAlt string `json:"beforeAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理前描述"`
 
-	AfterAlt string `json:"afterAlt,omitempty" ct:"text,maxlen=120,sec=content,label=处理后描述"`
+	AfterAlt string `json:"afterAlt,omitempty" ct:"text,maxlen=200,sec=content,label=处理后描述"`
 
+	// InitialPos 是初始分隔位置（百分比）。BuildView 会把它夹紧到 0~100。
 	InitialPos int `json:"initialPos,omitempty" ct:"slider,min=0,max=100,sec=content,label=初始分隔位置"`
 
 	Height string `json:"height,omitempty" ct:"dimension,maxlen=20,sec=style,label=高度"`
@@ -83,25 +92,32 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
-	for name, u := range map[string]string{"处理前图片": p.BeforeSrc, "处理后图片": p.AfterSrc} {
-		if v := strings.TrimSpace(u); v != "" && !core.IsSafeURL(v) {
-			return fmt.Errorf("节点 %s: %s 含危险协议: %q", node.ID, name, u)
+	srcs := []struct{ name, raw string }{
+		{"处理前图片", p.BeforeSrc},
+		{"处理后图片", p.AfterSrc},
+	}
+	// 非法协议优先于「缺图」返回：坏地址是硬错误，不能被 incomplete 吞掉。
+	for _, s := range srcs {
+		if v := strings.TrimSpace(s.raw); v != "" && !core.IsSafeURL(v) {
+			return fmt.Errorf("节点 %s: %s含危险协议: %q", node.ID, s.name, s.raw)
 		}
 	}
-	if strings.TrimSpace(p.BeforeSrc) == "" || strings.TrimSpace(p.AfterSrc) == "" {
-		return fmt.Errorf("%w: 节点 %s: 前后对比需要两张图片", core.ErrIncompleteNode, node.ID)
+	for _, s := range srcs {
+		if strings.TrimSpace(s.raw) == "" {
+			return fmt.Errorf("%w: 节点 %s: 前后对比需要处理前与处理后两张图片", core.ErrIncompleteNode, node.ID)
+		}
 	}
 	return nil
 }
 
-func initialPos(p *Props) int {
-	if p.InitialPos <= 0 {
-		return 50
+func clampPos(v int) int {
+	if v < 0 {
+		return 0
 	}
-	if p.InitialPos > 100 {
+	if v > 100 {
 		return 100
 	}
-	return p.InitialPos
+	return v
 }
 
 //go:embed compareimage.css
@@ -109,20 +125,24 @@ var compareimageCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
+
+	// 自由文本的 CSS 值一律过白名单：一个手填的坏高度不值得拖垮整篇文档。
+	height := strings.TrimSpace(p.Height)
+	if height == "" || !core.IsSafeCSSValue(height) {
+		height = defaultHeight
+	}
+	handle := strings.TrimSpace(p.HandleColor)
+	if handle == "" || !core.IsSafeCSSValue(handle) {
+		handle = defaultHandle
+	}
+
 	vars := map[string]string{
-		"height": orDefault(p.Height, "420px"),
-		"handle": orDefault(p.HandleColor, "var(--sky-c-surface, #fff)"),
+		"height": height,
+		"handle": handle,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, compareimageCSS, vars); err != nil {
 		panic(fmt.Sprintf("compareimage 组件样式解析失败: %v", err))
 	}
-}
-
-func orDefault(v, fallback string) string {
-	if strings.TrimSpace(v) == "" {
-		return fallback
-	}
-	return v
 }
 
 //go:embed compareimage.jet
