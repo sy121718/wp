@@ -39,6 +39,7 @@ const paletteTypeOrder = [
   "core.loader",
   "core.rating",
   "core.stepper",
+  "core.dockmenu",
   "core.form"
 ];
 let paletteItems = [];

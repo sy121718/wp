@@ -1,0 +1,8 @@
+{* Dock 放大菜单：图标排成一行，悬停/聚焦时该图标放大、相邻图标次级放大。
+   nav + ul/li 表达导航语义；每个图标是真实链接（未填链接时渲染成不可点的 span）。
+   aria-label 给读屏可辨名称，图标本身 aria-hidden。 *}
+<nav class="{{ .Classes }} sky-dock" aria-label="Dock">
+<ul class="sky-dock-list">
+{{ range _, item := .V.Items }}<li class="sky-dock-item">{{ if item.HasURL }}<a class="sky-dock-link" href="{{ item.URL }}" aria-label="{{ item.Label }}"{{ if item.External }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ else }}<span class="sky-dock-link" role="img" aria-label="{{ item.Label }}">{{ end }}<span class="sky-dock-icon" aria-hidden="true">{{ if item.HasIcon }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ unsafe(item.IconSVG) }}</svg>{{ else }}{{ item.Label }}{{ end }}</span>{{ if item.HasURL }}</a>{{ else }}</span>{{ end }}<span class="sky-dock-label">{{ item.Label }}</span></li>
+{{ end }}</ul>
+</nav>

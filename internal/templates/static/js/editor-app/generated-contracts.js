@@ -15,6 +15,14 @@ export const alignedRepeaters = {
             }
         ]
     },
+    "core.dockmenu": {
+        "type": "core.dockmenu",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "图标",
+        "label": "名称",
+        "addText": "+ 添加图标"
+    },
     "core.stepper": {
         "type": "core.stepper",
         "alignKey": "steps",
@@ -277,6 +285,38 @@ export const paletteSpec = {
             "defaultProps": {
                 "style": "solid",
                 "weight": "1px"
+            }
+        },
+        "core.dockmenu": {
+            "type": "core.dockmenu",
+            "displayName": "Dock 放大菜单",
+            "hint": "光标邻近图标放大",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "icon": "house",
+                        "label": "首页",
+                        "url": "/"
+                    },
+                    {
+                        "icon": "shopping-bag",
+                        "label": "商品",
+                        "url": "/shop"
+                    },
+                    {
+                        "icon": "newspaper",
+                        "label": "文章",
+                        "url": "/blog"
+                    },
+                    {
+                        "icon": "mail",
+                        "label": "联系",
+                        "url": "/contact"
+                    }
+                ],
+                "magnify": 1.6,
+                "size": "56px"
             }
         },
         "core.faq": {
