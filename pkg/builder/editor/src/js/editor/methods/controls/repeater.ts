@@ -417,7 +417,9 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     picker.btn.style.opacity = "0";
     host.appendChild(picker.btn);
     host.appendChild(picker.pop);
-    picker.btn.click();
+    // 等当前点击事件走完再打开：图标浮层一开就会在 document 上挂「点外部关闭」，
+    // 而此刻正在冒泡的原始点击（行内图标按钮）会被它当成外部点击，开了立刻关。
+    window.setTimeout(function () { picker.btn.click(); }, 0);
   }
   // 行内媒体按钮：走全局媒体库（唯一上传入口），也允许手填外链。
   function pickMedia(btn: HTMLElement) {

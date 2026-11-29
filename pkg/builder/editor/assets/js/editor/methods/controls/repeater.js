@@ -337,7 +337,9 @@ function bindRepeaterPanel(ctx) {
     picker.btn.style.opacity = "0";
     host.appendChild(picker.btn);
     host.appendChild(picker.pop);
-    picker.btn.click();
+    window.setTimeout(function() {
+      picker.btn.click();
+    }, 0);
   }
   function pickMedia(btn) {
     var idx = Number(btn.getAttribute("data-wb-rep-media"));
