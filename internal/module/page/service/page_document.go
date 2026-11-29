@@ -928,6 +928,46 @@ func publishScope(enabled bool, fn func(string) bool) func(string) bool {
 	return fn
 }
 
+// previewLocaleOptions 让编辑器预览也带上站点语言链接：语言切换组件在预览里
+// 和发布页走同一套 LocaleLink 契约，否则只有发布后才看得见。
+func (s *Service) previewLocaleOptions(ctx context.Context, projectID, currentPath, lang string) []builder.CompileOption {
+	if s.project == nil {
+		return nil
+	}
+	langs := pipeline.EnabledLangs(ctx, s.project, projectID)
+	if len(langs) < 2 {
+		return nil
+	}
+	current := buildLang(lang)
+	defaultLang := pipeline.DefaultLocale(ctx, s.project, projectID)
+	known := false
+	for _, item := range langs {
+		if item == current {
+			known = true
+			break
+		}
+	}
+	if !known {
+		current = defaultLang
+	}
+	if current == "" {
+		current = langs[0]
+	}
+	rule := pipeline.LangURLRuleForProject(ctx, s.project, projectID)
+	links := make([]core.LocaleLink, 0, len(langs))
+	for _, item := range langs {
+		href := currentPath
+		if p, pathErr := rule.Path(item, currentPath); pathErr == nil && p != "" {
+			href = p
+		}
+		links = append(links, core.LocaleLink{Lang: item, Href: href, Current: item == current})
+	}
+	if len(links) < 2 {
+		return nil
+	}
+	return []builder.CompileOption{builder.WithLocaleLinks(links)}
+}
+
 func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID, currentPath, lang string, canvasFrames bool) (html []byte, err error) {
 	var page *builder.Page
 	if err = json.Unmarshal(docJSON, &page); err != nil || page == nil {
@@ -942,6 +982,7 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	if canvasFrames {
 		extra = append(extra, builder.WithCanvasSlotFrames())
 	}
+	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
 	html, err = s.compileDocument(ctx, page, projectID, currentPath, "", buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
