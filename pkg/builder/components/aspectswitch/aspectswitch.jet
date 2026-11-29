@@ -1,0 +1,4 @@
+{* 等面积画幅：三种比例按钮切换画框，面积不变、只改宽高。
+   切换是纯 CSS 过渡（宽高同时变化），图片 object-fit: cover 不变形。 *}
+<div class="{{ .Classes }} sky-ap" data-aspect-switch><div class="sky-ap-frame" style="width:{{ .V.DefaultW }}px;height:{{ .V.DefaultH }}px"><img class="sky-ap-img" src="{{ .V.Src }}" alt="{{ .V.Alt }}" loading="lazy"></div><div class="sky-ap-btns" role="group" aria-label="{{ .V.Label }}">{{ range _, r := .V.Ratios }}<button type="button" class="sky-ap-btn{{ if r.Active }} is-active{{ end }}" data-ratio="{{ r.Key }}" data-w="{{ r.Width }}" data-h="{{ r.Height }}" aria-pressed="{{ if r.Active }}true{{ else }}false{{ end }}">{{ r.Label }}</button>
+{{ end }}</div></div>

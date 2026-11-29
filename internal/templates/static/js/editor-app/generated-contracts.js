@@ -126,6 +126,14 @@ export const alignedRepeaters = {
         "noun": "标签",
         "label": "文字",
         "addText": "+ 添加标签"
+    },
+    "core.waterdropradio": {
+        "type": "core.waterdropradio",
+        "alignKey": "options",
+        "field": "label",
+        "noun": "选项",
+        "label": "名称",
+        "addText": "+ 添加选项"
     }
 };
 
@@ -216,6 +224,19 @@ export const paletteSpec = {
                 "showMeta": "on",
                 "slidesToScroll": 1,
                 "titleTag": "h3"
+            }
+        },
+        "core.aspectswitch": {
+            "type": "core.aspectswitch",
+            "displayName": "等面积画幅",
+            "hint": "切换画幅不变形",
+            "category": "basic",
+            "defaultProps": {
+                "alt": "示例图片",
+                "area": 240000,
+                "label": "画幅",
+                "ratio": "4:3",
+                "src": "/static/img/aspect-sample.jpg"
             }
         },
         "core.avatarsel": {
@@ -1458,6 +1479,26 @@ export const paletteSpec = {
             "defaultProps": {
                 "controls": true,
                 "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            }
+        },
+        "core.waterdropradio": {
+            "type": "core.waterdropradio",
+            "displayName": "水滴单选",
+            "hint": "选中点拉长移动",
+            "category": "basic",
+            "defaultProps": {
+                "activeIndex": 0,
+                "options": [
+                    {
+                        "label": "每月"
+                    },
+                    {
+                        "label": "每季"
+                    },
+                    {
+                        "label": "每年"
+                    }
+                ]
             }
         }
     }

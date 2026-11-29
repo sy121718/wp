@@ -67,6 +67,8 @@ const paletteTypeOrder = [
   "core.multicard",
   "core.pullrefresh",
   "core.errorfield",
+  "core.waterdropradio",
+  "core.aspectswitch",
   "core.form"
 ];
 let paletteItems = [];

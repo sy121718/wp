@@ -4,6 +4,7 @@ package components
 import (
 	_ "go_wp/pkg/builder/components/accordion"
 	_ "go_wp/pkg/builder/components/arcgallery"
+	_ "go_wp/pkg/builder/components/aspectswitch"
 	_ "go_wp/pkg/builder/components/badge"
 	_ "go_wp/pkg/builder/components/avatarsel"
 	_ "go_wp/pkg/builder/components/breadcrumb"
@@ -61,6 +62,7 @@ import (
 	_ "go_wp/pkg/builder/components/swipedelete"
 	_ "go_wp/pkg/builder/components/table"
 	_ "go_wp/pkg/builder/components/taginput"
+	_ "go_wp/pkg/builder/components/waterdropradio"
 	_ "go_wp/pkg/builder/components/toggleswitch"
 	_ "go_wp/pkg/builder/components/treemenu"
 	_ "go_wp/pkg/builder/components/tabs"

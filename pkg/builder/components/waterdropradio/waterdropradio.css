@@ -1,0 +1,48 @@
+/* waterdropradio.css — 水滴单选（语料 #1-032）。选中指示器拉伸成水滴再落位。 */
+& {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+}
+& .sky-wd-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+& .sky-wd-opt {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+& .sky-wd-opt.is-active { color: var(--sky-c-on-primary, #fff); font-weight: 600; }
+/* 水滴指示器：宽度按选项均分，位置由 --sky-wd-index 驱动。
+   切换时先横向拉伸（scaleX 过冲）再收回，形成「水滴拉长」的观感。 */
+& .sky-wd-drop {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / {{count}});
+  border-radius: var(--sky-radius-sm, 4px);
+  background: {{accent}};
+  transform: translateX(calc(var(--sky-wd-index, 0) * 100%));
+  transition: transform 320ms cubic-bezier(.34,1.56,.64,1);
+}
+& .sky-wd.is-moving .sky-wd-drop { animation: sky-wd-stretch 320ms ease-out; }
+& .sky-wd-opt:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
+@if vertical
+& { flex-direction: column; }
+& .sky-wd-drop { top: 4px; bottom: auto; height: calc((100% - 8px) / {{count}}); transform: translateY(calc(var(--sky-wd-index, 0) * 100%)); }
+@endif
+@keyframes sky-wd-stretch {
+  0% { filter: blur(0); }
+  50% { filter: blur(1.2px); scale: 1.06 0.88; }
+  100% { filter: blur(0); scale: 1 1; }
+}
