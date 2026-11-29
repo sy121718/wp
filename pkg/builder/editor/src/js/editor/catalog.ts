@@ -47,12 +47,12 @@ export const paletteGroupOrder = [
 /** paletteTypeOrder 组内显示顺序（人工）；未列出的按类型名字典序追加。 */
 export const paletteTypeOrder = [
     'core.container', 'core.heading', 'core.text', 'core.button', 'core.image',
-    'core.gallery', 'core.arcgallery', 'core.divider', 'core.shapedivider', 'core.spacer', 'core.slider',
+    'core.gallery', 'core.arcgallery', 'core.compareimage', 'core.divider', 'core.shapedivider', 'core.spacer', 'core.slider',
     'core.list', 'core.infobox', 'core.social_buttons', 'core.video', 'core.nav',
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',
     'core.table', 'core.card', 'core.faq', 'core.quote',
     'core.countdown', 'core.icon', 'core.badge', 'core.breadcrumb', 'core.progress',
-    'core.loader', 'core.rating', 'core.stepper', 'core.dockmenu', 'core.toggleswitch', 'core.segmented', 'core.numberstepper', 'core.filterchips', 'core.rangeslider', 'core.flowmenu', 'core.skeleton', 'core.emptystate', 'core.numbadge', 'core.form'
+    'core.loader', 'core.rating', 'core.stepper', 'core.dockmenu', 'core.toggleswitch', 'core.segmented', 'core.numberstepper', 'core.filterchips', 'core.rangeslider', 'core.magneticoptions', 'core.flowmenu', 'core.skeleton', 'core.emptystate', 'core.numbadge', 'core.form'
 ];
 
 export let paletteItems: PaletteItem[] = [];

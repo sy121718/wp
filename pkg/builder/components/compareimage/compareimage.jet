@@ -1,0 +1,8 @@
+{* 前后对比：range 覆盖全宽做无障碍基座（键盘/触屏可拖），
+   视觉层用它的值驱动裁切与分隔线位置。第一张 eager，第二张 lazy。 *}
+<div class="{{ .Classes }} sky-ci" data-compare-image style="--sky-ci-pos:{{ .V.Pos }}">
+<img class="sky-ci-before" src="{{ .V.BeforeSrc }}" alt="{{ .V.BeforeAlt }}" loading="eager">
+<img class="sky-ci-after" src="{{ .V.AfterSrc }}" alt="{{ .V.AfterAlt }}" loading="lazy">
+<span class="sky-ci-divider" aria-hidden="true"><span class="sky-ci-handle"></span></span>
+<input class="sky-ci-range" type="range" min="0" max="100" value="{{ .V.Pos }}" aria-label="{{ .V.Label }}">
+</div>

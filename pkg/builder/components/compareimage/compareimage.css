@@ -1,0 +1,64 @@
+/* compareimage.css — 前后对比滑块（语料 #1-027）。裁切位置由 --sky-ci-pos 驱动。 */
+& {
+  position: relative;
+  width: 100%;
+  height: {{height}};
+  overflow: hidden;
+  border-radius: var(--sky-radius-md, 6px);
+  touch-action: pan-y;
+}
+& img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* 处理后图在上层，左侧按位置裁掉，露出下层处理前图。 */
+& .sky-ci-after { clip-path: inset(0 0 0 var(--sky-ci-pos, 50%)); }
+& .sky-ci-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--sky-ci-pos, 50%);
+  width: 2px;
+  margin-left: -1px;
+  background: {{handle}};
+  box-shadow: 0 0 8px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+& .sky-ci-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  background: {{handle}};
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+& .sky-ci-handle::before, & .sky-ci-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -4px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+& .sky-ci-handle::before { left: 9px; border-right: 5px solid var(--sky-c-text-mute, #6b7280); }
+& .sky-ci-handle::after { right: 9px; border-left: 5px solid var(--sky-c-text-mute, #6b7280); }
+/* range 覆盖全宽且透明：它是实际的拖动与键盘基座。 */
+& .sky-ci-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+& .sky-ci-range:focus-visible { opacity: 1; outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }

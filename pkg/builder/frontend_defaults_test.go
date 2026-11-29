@@ -54,11 +54,11 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	// 下方 passed/incomplete 两条期望，以及 builtins.go 的登记行 —— 三处要一起改。
 	// 2026-11 新增 stepper、dockmenu、toggleswitch、segmented、numberstepper、
 	// filterchips、rangeslider → 48 升至 55。
-	if len(core.Types()) != 60 {
-		t.Fatalf("组件类型数 = %d，期望 60（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
+	if len(core.Types()) != 62 {
+		t.Fatalf("组件类型数 = %d，期望 62（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
-	if len(passed) != 45 {
-		t.Errorf("空 props 通过数 = %d，期望 45（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
+	if len(passed) != 47 {
+		t.Errorf("空 props 通过数 = %d，期望 47（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
 	}
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)

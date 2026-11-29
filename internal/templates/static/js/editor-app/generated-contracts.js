@@ -31,6 +31,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加标签"
     },
+    "core.magneticoptions": {
+        "type": "core.magneticoptions",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "选项",
+        "label": "名称",
+        "addText": "+ 添加选项"
+    },
     "core.segmented": {
         "type": "core.segmented",
         "alignKey": "items",
@@ -278,6 +286,18 @@ export const paletteSpec = {
                     }
                 ],
                 "submitLabel": "提交订单"
+            }
+        },
+        "core.compareimage": {
+            "type": "core.compareimage",
+            "displayName": "前后对比",
+            "hint": "拖动比较两张图",
+            "category": "basic",
+            "defaultProps": {
+                "afterSrc": "/static/img/compare-after.jpg",
+                "beforeSrc": "/static/img/compare-before.jpg",
+                "height": "420px",
+                "initialPos": 50
             }
         },
         "core.container": {
@@ -672,6 +692,26 @@ export const paletteSpec = {
             "defaultProps": {
                 "size": "32px",
                 "variant": "spinner"
+            }
+        },
+        "core.magneticoptions": {
+            "type": "core.magneticoptions",
+            "displayName": "磁力选项",
+            "hint": "选中放大并推开邻居",
+            "category": "basic",
+            "defaultProps": {
+                "activeIndex": 1,
+                "items": [
+                    {
+                        "label": "基础"
+                    },
+                    {
+                        "label": "进阶"
+                    },
+                    {
+                        "label": "专业"
+                    }
+                ]
             }
         },
         "core.marquee": {
