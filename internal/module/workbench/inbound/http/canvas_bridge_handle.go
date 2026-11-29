@@ -160,7 +160,6 @@ var editorBridgeTexts = []struct{ Name, Key, Fallback string }{
 	{"bridge.moveUp", workbenchenums.BridgeMoveUp, "上移"},
 	{"bridge.moveDown", workbenchenums.BridgeMoveDown, "下移"},
 	{"bridge.delete", workbenchenums.BridgeDelete, "删除"},
-	{"bridge.entranceGroup", workbenchenums.BridgeEntranceGroup, "入场动画"},
 	{"bridge.hoverLift", workbenchenums.BridgeHoverLift, "悬浮上浮"},
 }
 

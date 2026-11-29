@@ -221,6 +221,17 @@ export function installGeometry(
     "position:fixed;z-index:40;display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;";
   bar.dataset.wbGeometryToolbar = "";
   outer.body.append(bar);
+  const moveBadge = outer.createElement("button");
+  moveBadge.type = "button";
+  moveBadge.dataset.wbGeometryMoveBadge = "";
+  moveBadge.setAttribute("aria-label", "拖动移动组件");
+  moveBadge.title = "拖动移动组件";
+  moveBadge.innerHTML =
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
+  moveBadge.style.cssText =
+    "position:fixed;z-index:40;display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-accent,#3b82f6);border-radius:50%;background:#fff;color:var(--wb-accent,#3b82f6);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;";
+  moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
+  outer.body.append(moveBadge);
   const owner = outer.createElement("span");
   owner.dataset.wbGeometryOwner = "";
   owner.style.cssText =
@@ -282,6 +293,48 @@ export function installGeometry(
     ratioButton.setAttribute("aria-pressed", String(ratio));
   });
   ratioButton.setAttribute("aria-pressed", "false");
+  // 右键「尺寸」子菜单的入口：工具条隐藏后由主窗口转发到这里。
+  window.addEventListener(
+    "wb-geometry-command",
+    (ev) => {
+      const detail = (ev as CustomEvent<{ op?: string; id?: string }>).detail || {};
+      if (detail.op === "geometry-mode") {
+        cancel();
+        mode = !mode;
+        modeButton.textContent = mode ? "自由" : "排序";
+        refresh();
+      } else if (detail.op === "geometry-unit") {
+        widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
+        unitButton.textContent = widthUnit === "auto" ? "宽自动" : "宽" + widthUnit;
+      } else if (detail.op === "geometry-ratio") {
+        ratio = !ratio;
+        ratioButton.setAttribute("aria-pressed", String(ratio));
+      } else if (detail.op === "reset-geometry") {
+        const node = self.findNode(detail.id || self.selectedId);
+        if (!node || !editable(self, node)) return;
+        cancel();
+        const advanced = (node.props?.advanced || {}) as Record<string, unknown>;
+        const changes: Record<string, unknown> = {};
+        for (const k of [
+          "position",
+          "offsetXDir",
+          "offsetX",
+          "offsetYDir",
+          "offsetY",
+          "width",
+          "height",
+          "minWidth",
+          "minHeight",
+          "maxWidth",
+          "maxHeight",
+          "aspectRatio",
+        ])
+          changes["props.advanced." + k] = override(advanced[k], self.device, "");
+        void commitGeometryEdit(self, node, changes);
+      }
+    },
+    { signal },
+  );
   group();
   button("编辑", "编辑组件内容", () => {
     const el = findElement(self.selectedId);
@@ -732,7 +785,8 @@ export function installGeometry(
       editable(self, n) &&
       !el.closest("[data-sky-slot]");
     overlay.style.display = shown && !occluded ? "block" : "none";
-    bar.style.display = shown && !occluded ? "flex" : "none";
+    bar.style.display = "none";
+    moveBadge.style.display = shown && !occluded ? "grid" : "none";
     syncRulers();
     guideLayer.hidden = !!self.immersive;
     if (!shown) {
@@ -818,22 +872,36 @@ export function installGeometry(
       safeLocked,
     );
     if (placement.placement === "safe") safeLocked = true;
-    const shell = frame.parentElement!;
-    const reserve =
-      placement.placement === "safe" && !clipped
-        ? Math.max(0, bar.offsetHeight + 24)
-        : 0;
-    if (shell.style.marginTop !== (reserve ? reserve + "px" : "")) {
-      shell.style.marginTop = reserve ? reserve + "px" : "";
-      refresh();
-      return;
-    }
+    // 黑色工具条已收进右键菜单，不再为它预留画布顶部空间。
+    frame.parentElement!.style.marginTop = "";
     bar.dataset.node = n!.id;
     bar.title = "组件：" + (n!.name || n!.type) + " · " + n!.id;
     bar.dataset.placement = placement.placement;
     bar.style.top = placement.y + "px";
     bar.style.left = placement.x + "px";
     move.hidden = !mode;
+    // 选中框上的小移动标志：按住直接拖动；默认在元素上方居中，
+    // 上方放不下时由 chromePlacement 自动换到左右或下方。
+    const badgeSize = 26;
+    const badge = chromePlacement(
+      {
+        x: target.x + target.width / 2 - badgeSize / 2,
+        y: target.y,
+        width: badgeSize,
+        height: badgeSize,
+      },
+      { width: badgeSize, height: badgeSize },
+      available!,
+      {
+        x: available!.x,
+        y: available!.y,
+        width: available!.width,
+        height: badgeSize,
+      },
+      safeLocked,
+    );
+    moveBadge.style.left = badge.x + "px";
+    moveBadge.style.top = badge.y + "px";
     renderGuides();
   }
   function cancel(keep = false): void {

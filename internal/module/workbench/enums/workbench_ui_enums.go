@@ -106,6 +106,4 @@ const BridgeMoveDown = "workbench.bridge.moveDown"
 
 const BridgeDelete = "workbench.bridge.delete"
 
-const BridgeEntranceGroup = "workbench.bridge.entranceGroup"
-
 const BridgeHoverLift = "workbench.bridge.hoverLift"

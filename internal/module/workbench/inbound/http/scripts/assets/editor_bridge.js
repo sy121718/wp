@@ -486,12 +486,66 @@ function eventElement(target) {
     function send(msg) {
       parent.postMessage(msg, location.origin);
     }
+    function submenu(icon, label, build) {
+      var wrap = document.createElement("div");
+      wrap.className = "wb-ctx-sub-wrap";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "wb-ctx-parent";
+      var ico = document.createElement("span");
+      ico.className = "wb-ctx-ico";
+      if (icon) ico.innerHTML = iconSvg(icon);
+      b.appendChild(ico);
+      var text = document.createElement("span");
+      text.textContent = label;
+      b.appendChild(text);
+      var sub = document.createElement("div");
+      sub.className = "wb-ctx-sub";
+      function open() {
+        wrap.classList.add("is-open");
+        var r = sub.getBoundingClientRect();
+        wrap.classList.toggle("is-flip", r.right > window.innerWidth - 8);
+      }
+      b.addEventListener("click", function(e) {
+        e.stopPropagation();
+        if (wrap.classList.contains("is-open")) wrap.classList.remove("is-open");
+        else open();
+      });
+      b.addEventListener("pointerenter", open);
+      wrap.addEventListener("pointerleave", function() {
+        wrap.classList.remove("is-open");
+      });
+      build(function(icon2, label2, action2) {
+        var sb = document.createElement("button");
+        sb.type = "button";
+        var si = document.createElement("span");
+        si.className = "wb-ctx-ico";
+        if (icon2) si.innerHTML = iconSvg(icon2);
+        sb.appendChild(si);
+        var st = document.createElement("span");
+        st.textContent = label2;
+        sb.appendChild(st);
+        sb.addEventListener("click", function(e) {
+          e.stopPropagation();
+          closeCtxMenu();
+          action2();
+        });
+        sub.appendChild(sb);
+      });
+      wrap.appendChild(b);
+      wrap.appendChild(sub);
+      ctxMenu.appendChild(wrap);
+    }
     item("pencil", "{{bridge.editText}}", function() {
       enterTextEdit(id || "");
     });
     item("maximize", "适应内容大小", function() {
       document.dispatchEvent(new CustomEvent("wb-fit-content", { detail: { id } }));
     });
+    item("palette", "样式", function() {
+      send({ type: "wb-ctx", id, op: "style" });
+    });
+    separator();
     item("copy", "{{bridge.copy}}", function() {
       send({ type: "wb-ctx", id, op: "copy" });
     });
@@ -505,21 +559,41 @@ function eventElement(target) {
       send({ type: "wb-ctx", id, op: "paste-inside" });
     });
     separator();
-    item("arrow-up", "{{bridge.moveUp}}", function() {
-      send({ type: "wb-ctx", id, op: "move-up" });
+    submenu("arrow-up", "排列", function(add) {
+      add("arrow-up", "{{bridge.moveUp}}", function() {
+        send({ type: "wb-ctx", id, op: "move-up" });
+      });
+      add("arrow-down", "{{bridge.moveDown}}", function() {
+        send({ type: "wb-ctx", id, op: "move-down" });
+      });
     });
-    item("arrow-down", "{{bridge.moveDown}}", function() {
-      send({ type: "wb-ctx", id, op: "move-down" });
+    submenu("layers", "选择", function(add) {
+      add("", "选择父级", function() {
+        send({ type: "wb-ctx", id, op: "select-parent" });
+      });
+      add("", "选择内部组件", function() {
+        send({ type: "wb-ctx", id, op: "select-inside" });
+      });
+      add("", "继承当前端几何", function() {
+        send({ type: "wb-ctx", id, op: "reset-geometry" });
+      });
     });
-    separator();
-    var anim = document.createElement("div");
-    anim.className = "wb-ctx-group";
-    anim.innerHTML = iconSvg("sparkles");
-    anim.appendChild(document.createTextNode("{{bridge.entranceGroup}}"));
-    ctxMenu.appendChild(anim);
-    ["fade-in-up", "zoom-in", "slide-in-up", "blur-in"].forEach(function(eff) {
-      item("", "　" + eff, function() {
-        send({ type: "wb-ctx", id, op: "entrance", value: eff });
+    submenu("move", "尺寸", function(add) {
+      add("move", "自由移动 / 排序", function() {
+        send({ type: "wb-ctx", id, op: "geometry-mode" });
+      });
+      add("ruler", "切换宽度单位", function() {
+        send({ type: "wb-ctx", id, op: "geometry-unit" });
+      });
+      add("maximize", "锁定缩放比例", function() {
+        send({ type: "wb-ctx", id, op: "geometry-ratio" });
+      });
+    });
+    submenu("sparkles", "入场动画", function(add) {
+      ["fade-in-up", "zoom-in", "slide-in-up", "blur-in"].forEach(function(eff) {
+        add("", eff, function() {
+          send({ type: "wb-ctx", id, op: "entrance", value: eff });
+        });
       });
     });
     item("pointer", "{{bridge.hoverLift}}", function() {
@@ -551,6 +625,12 @@ function eventElement(target) {
     ".wb-ctx-ico{display:inline-flex;flex:none;width:15px;height:15px;color:#6b7280;}",
     ".wb-ctx-ico svg{width:15px;height:15px;display:block;}",
     ".wb-ctx-sep{height:1px;background:#e5e7eb;margin:4px 0;}",
+    ".wb-ctx-sub-wrap{position:relative;}",
+    '.wb-ctx-parent::after{content:"›";margin-left:auto;color:#9ca3af;font-size:14px;line-height:1;}',
+    ".wb-ctx-sub{position:absolute;left:calc(100% + 4px);top:-4px;display:none;min-width:170px;background:#fff;",
+    "  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:100000;}",
+    ".wb-ctx-sub-wrap.is-open>.wb-ctx-sub{display:block;}",
+    ".wb-ctx-sub-wrap.is-flip>.wb-ctx-sub{left:auto;right:calc(100% + 4px);}",
     ".wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}",
     ".wb-ctx-group svg{width:13px;height:13px;flex:none;}",
     "  background:#1a1d21;border-radius:6px;padding:3px;box-shadow:0 4px 12px rgba(0,0,0,.25);}",

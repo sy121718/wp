@@ -61,6 +61,30 @@ const canvasMethods = {
       case "paste-inside":
         this.pasteInto(id);
         break;
+      case "style":
+        this.select(id);
+        this.tab = "style";
+        this.showEditPanel();
+        break;
+      case "select-parent":
+        var parent = this.findParent(id);
+        if (parent) this.select(parent.id);
+        break;
+      case "select-inside":
+        var inside = this.findNode(id);
+        var child = inside && (inside.children || []).filter(function(c) {
+          return !c.locked;
+        })[0];
+        if (child) this.select(child.id);
+        break;
+      case "reset-geometry":
+      case "geometry-mode":
+      case "geometry-unit":
+      case "geometry-ratio":
+        window.dispatchEvent(new CustomEvent("wb-geometry-command", {
+          detail: { op, id, value }
+        }));
+        break;
       case "delete":
         this.deleteSelected();
         break;
