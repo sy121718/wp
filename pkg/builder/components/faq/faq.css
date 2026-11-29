@@ -15,7 +15,7 @@
 & > .sky-faq-item {
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 10px;
-  background: var(--sky-c-surface, #fff);
+  background: {{item_bg}};
 }
 
 /* 问题行：保留原生折叠，箭头独立于可换行的问题。 */
@@ -29,6 +29,7 @@
   justify-content: space-between;
   padding: 14px 18px;
   font-weight: 600;
+  color: {{question}};
 }
 
 & > .sky-faq-item > summary > .sky-faq-question {
@@ -58,7 +59,7 @@
 /* 答案正文。 */
 & > .sky-faq-item > .sky-faq-answer {
   padding: 0 18px 14px;
-  color: var(--sky-c-text-mute, #6b7280);
+  color: {{answer}};
   line-height: 1.6;
   overflow-wrap: anywhere;
 }

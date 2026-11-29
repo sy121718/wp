@@ -71,8 +71,9 @@ body {
   overflow-wrap: anywhere;
 }
 
-.sky-s-553428 > .sky-card-content > .sky-card-title {
+.sky-s-7a9a22 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
+  color: var(--sky-c-text, #111827);
   font-size: 18px;
   line-height: 1.4;
 }
@@ -83,7 +84,7 @@ body {
   line-height: 1.6;
 }
 
-.sky-s-eeb723 > .sky-card-content > a.sky-card-btn {
+.sky-s-9162f7 > .sky-card-content > a.sky-card-btn {
   box-sizing: border-box;
   max-width: 100%;
   margin-top: 16px;
@@ -91,8 +92,8 @@ body {
   display: inline-block;
   padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
-  color: var(--sky-btn-color, #fff);
+  background: var(--sky-c-primary, #2563eb);
+  color: var(--sky-c-on-primary, #fff);
   text-decoration: none;
 }
 }

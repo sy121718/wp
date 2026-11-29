@@ -1,6 +1,7 @@
 package card
 
 import (
+	"strings"
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
@@ -26,6 +27,16 @@ type Props struct {
 	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载"`
 
 	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级"`
+
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色"`
+
+	ButtonColor string `json:"buttonColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮底色"`
+
+	ButtonTextColor string `json:"buttonTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -68,9 +79,23 @@ func validateExtra(p *Props, nodeID string) (err error) {
 //go:embed card.css
 var cardCSS string
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, cardCSS); err != nil {
+	vars := map[string]string{
+		"card_bg":   orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
+		"title":     orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
+		"text":      orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
+		"btn_bg":    orDefault(p.ButtonColor, "var(--sky-c-primary, #2563eb)"),
+		"btn_text":  orDefault(p.ButtonTextColor, "var(--sky-c-on-primary, #fff)"),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, cardCSS, vars); err != nil {
 
 		panic(fmt.Sprintf("card 组件样式解析失败: %v", err))
 	}

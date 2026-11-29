@@ -51,7 +51,8 @@
   line-height: 1;
   text-align: center;
   padding: var(--sky-space-4, 8px) var(--sky-space-5, 10px);
-  background: rgba(0,0,0,0.05);
+  color: {{num_color}};
+  background: {{num_bg}};
   border-radius: var(--sky-radius-md, 6px);
 }
 
@@ -68,5 +69,6 @@
 & .cd-label {
   font-size: 0.75rem;
   font-weight: 400;
-  opacity: 0.6;
+  color: {{label}};
+  opacity: 0.8;
 }

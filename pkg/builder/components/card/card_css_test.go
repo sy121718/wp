@@ -17,7 +17,9 @@ func TestCardCSSRules(t *testing.T) {
 		".sky-c-t > .sky-card-content > .sky-card-title {",
 		".sky-c-t > .sky-card-content > .sky-card-text p {",
 		".sky-c-t > .sky-card-content > a.sky-card-btn {",
-		"background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb))",
+		"background: var(--sky-c-primary, #2563eb)",
+		"color: var(--sky-c-text, #111827)",
+		"color: var(--sky-c-text-mute, #6b7280)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)

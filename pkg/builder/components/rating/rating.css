@@ -13,7 +13,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sky-space-1, 2px);
-  color: var(--sky-c-warning, #f59e0b);
+  color: {{star}};
+  font-size: {{size}};
   line-height: 0;
 }
 

@@ -3,6 +3,7 @@ package progress
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -19,6 +20,10 @@ type Props struct {
 	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=标签"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
+
+	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=轨道颜色"`
+
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -79,6 +84,13 @@ func percent(p *Props) int {
 //go:embed progress.css
 var progressCSS string
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	color := p.Color
@@ -88,6 +100,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"width": fmt.Sprintf("%d%%", percent(p)),
 		"color": color,
+		"track": orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"label_color": orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, progressCSS, vars); err != nil {
 

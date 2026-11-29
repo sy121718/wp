@@ -15,7 +15,7 @@
   flex: 1;
   min-width: 40%;
   height: 8px;
-  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+  background: {{track}};
   border-radius: var(--sky-radius-pill, 9999px);
   overflow: hidden;
 }
@@ -31,6 +31,7 @@
 /* 标签：贴右的说明文字；超长串允许任意位置折行，不再横向撑破容器。 */
 & .sky-progress-label {
   font-size: 0.875rem;
+  color: {{label_color}};
   opacity: 0.8;
   overflow-wrap: anywhere;
 }

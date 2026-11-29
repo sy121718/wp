@@ -30,6 +30,12 @@ type Props struct {
 
 	ShowDays bool `json:"showDays,omitempty" ct:"bool,sec=content,label=显示天数"`
 
+	NumberColor string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色"`
+
+	NumberBg string `json:"numberBg,omitempty" ct:"color,maxlen=200,sec=style,label=数字底色"`
+
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=单位文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -79,9 +85,21 @@ func parseTargetDate(s string) (time.Time, bool) {
 //go:embed countdown.css
 var countdownCSS string
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, countdownCSS); err != nil {
+	vars := map[string]string{
+		"num_color": orDefault(p.NumberColor, "var(--sky-c-text, #111827)"),
+		"num_bg":    orDefault(p.NumberBg, "rgba(0,0,0,0.05)"),
+		"label":     orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, countdownCSS, vars); err != nil {
 
 		panic(fmt.Sprintf("countdown 组件样式解析失败: %v", err))
 	}

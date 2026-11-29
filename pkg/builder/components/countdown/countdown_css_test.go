@@ -26,7 +26,9 @@ func TestCountdownCSSRules(t *testing.T) {
 		".sky-c-t .cd-sep {",
 		"opacity: 0.5",
 		".sky-c-t .cd-label {",
-		"opacity: 0.6",
+		"opacity: 0.8",
+		"color: var(--sky-c-text-mute, #6b7280)",
+		"background: rgba(0,0,0,0.05)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)

@@ -2,7 +2,7 @@
 & {
   display: flex;
   flex-direction: column;
-  background: var(--sky-c-surface, #fff);
+  background: {{card_bg}};
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-xl, 12px);
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
@@ -63,13 +63,14 @@
 
 & > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
+  color: {{title}};
   font-size: 18px;
   line-height: 1.4;
 }
 
 & > .sky-card-content > .sky-card-text p {
   margin: 0;
-  color: var(--sky-c-text-mute, #6b7280);
+  color: {{text}};
   line-height: 1.6;
 }
 
@@ -81,7 +82,7 @@
   display: inline-block;
   padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
-  color: var(--sky-btn-color, #fff);
+  background: {{btn_bg}};
+  color: {{btn_text}};
   text-decoration: none;
 }

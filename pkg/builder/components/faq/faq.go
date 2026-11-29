@@ -27,6 +27,12 @@ type FaqItem struct {
 type Props struct {
 	Items []FaqItem `json:"items,omitempty"`
 
+	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=条目底色"`
+
+	QuestionColor string `json:"questionColor,omitempty" ct:"color,maxlen=200,sec=style,label=问题颜色"`
+
+	AnswerColor string `json:"answerColor,omitempty" ct:"color,maxlen=200,sec=style,label=答案颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -82,9 +88,21 @@ func validateExtra(p *Props, nodeID string) (err error) {
 //go:embed faq.css
 var faqCSS string
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, faqCSS); err != nil {
+	vars := map[string]string{
+		"item_bg":  orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
+		"question": orDefault(p.QuestionColor, "var(--sky-c-text, #111827)"),
+		"answer":   orDefault(p.AnswerColor, "var(--sky-c-text-mute, #6b7280)"),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, faqCSS, vars); err != nil {
 
 		panic(fmt.Sprintf("faq 组件样式解析失败: %v", err))
 	}

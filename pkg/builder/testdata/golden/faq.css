@@ -64,6 +64,7 @@ body {
   justify-content: space-between;
   padding: 14px 18px;
   font-weight: 600;
+  color: var(--sky-c-text, #111827);
 }
 
 .sky-c-fq1 > .sky-faq-item > summary > .sky-faq-question {

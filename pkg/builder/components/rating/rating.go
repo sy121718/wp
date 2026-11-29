@@ -3,6 +3,7 @@ package rating
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 	"math"
 	"strconv"
 
@@ -21,6 +22,10 @@ type Props struct {
 	Value float64 `json:"value,omitempty" ct:"number,sec=content,label=评分值"`
 
 	Max int `json:"max,omitempty" ct:"int,min=1,max=10,sec=content,label=满分"`
+
+	StarColor string `json:"starColor,omitempty" ct:"color,maxlen=200,sec=style,label=星星颜色"`
+
+	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=星星大小"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -89,9 +94,20 @@ func hasHalf(p *Props) bool {
 //go:embed rating.css
 var ratingCSS string
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, ratingCSS); err != nil {
+	vars := map[string]string{
+		"star": orDefault(p.StarColor, "var(--sky-c-warning, #f59e0b)"),
+		"size": orDefault(p.Size, "1rem"),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, ratingCSS, vars); err != nil {
 
 		panic(fmt.Sprintf("rating 组件样式解析失败: %v", err))
 	}
