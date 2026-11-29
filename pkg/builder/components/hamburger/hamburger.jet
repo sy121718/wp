@@ -1,0 +1,7 @@
+{* 汉堡菜单：details/summary 是原生展开收起（无 JS 可用、键盘可达），
+   summary 里三横线在展开时变成 X。菜单项是真实链接。 *}
+<details class="{{ .Classes }} sky-hb">
+<summary class="sky-hb-btn" aria-label="{{ .V.Label }}"><span class="sky-hb-bars" aria-hidden="true"><span></span><span></span><span></span></span></summary>
+<nav class="sky-hb-panel" aria-label="{{ .V.Label }}"><ul class="sky-hb-list">{{ range _, item := .V.Items }}<li><a class="sky-hb-link" href="{{ item.Href }}"{{ if item.Blank }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ item.Label }}</a></li>
+{{ end }}</ul></nav>
+</details>

@@ -1,0 +1,48 @@
+/* pager.css — 分页器（语料 #1-026）。当前页高亮，首尾不可用时置灰。 */
+& {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+& .sky-pager-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+& .sky-pager-btn, & .sky-pager-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-sm, 4px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-sm, 12px);
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+& .sky-pager-num.is-current {
+  border-color: {{active}};
+  background: {{active}};
+  color: var(--sky-c-on-primary, #fff);
+  font-weight: 700;
+}
+& .sky-pager-btn.is-disabled { opacity: .45; cursor: not-allowed; }
+& .sky-pager-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 34px;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+& .sky-pager-num:focus-visible, & .sky-pager-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@hover & .sky-pager-num:not(.is-current):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@hover & .sky-pager-btn:not(.is-disabled):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }

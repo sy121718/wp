@@ -54,6 +54,10 @@ const paletteTypeOrder = [
   "core.skeleton",
   "core.emptystate",
   "core.numbadge",
+  "core.hamburger",
+  "core.pager",
+  "core.checktick",
+  "core.floatlabel",
   "core.form"
 ];
 let paletteItems = [];

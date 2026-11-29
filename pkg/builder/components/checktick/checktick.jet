@@ -1,0 +1,3 @@
+{* 勾选框：原生 input[type=checkbox] 做语义与表单，label 包住整行可点。
+   勾的笔画用 stroke-dashoffset 展开（纯 CSS，靠 :checked 驱动）。 *}
+<label class="{{ .Classes }} sky-ct"><input class="sky-ct-input" type="checkbox"{{ if .V.Name }} name="{{ .V.Name }}" value="{{ .V.Value }}"{{ end }}{{ if .V.Checked }} checked{{ end }}><span class="sky-ct-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="sky-ct-tick" d="M20 6 9 17l-5-5"></path></svg></span><span class="sky-ct-label">{{ .V.Label }}</span></label>

@@ -39,6 +39,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加标签"
     },
+    "core.hamburger": {
+        "type": "core.hamburger",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "菜单项",
+        "label": "名称",
+        "addText": "+ 添加菜单项"
+    },
     "core.magneticoptions": {
         "type": "core.magneticoptions",
         "alignKey": "items",
@@ -296,6 +304,16 @@ export const paletteSpec = {
                 "submitLabel": "提交订单"
             }
         },
+        "core.checktick": {
+            "type": "core.checktick",
+            "displayName": "勾选框",
+            "hint": "打勾动画",
+            "category": "basic",
+            "defaultProps": {
+                "checked": true,
+                "label": "同意条款"
+            }
+        },
         "core.compareimage": {
             "type": "core.compareimage",
             "displayName": "前后对比",
@@ -468,6 +486,16 @@ export const paletteSpec = {
                 ]
             }
         },
+        "core.floatlabel": {
+            "type": "core.floatlabel",
+            "displayName": "浮动标签输入",
+            "hint": "标签上浮的输入框",
+            "category": "basic",
+            "defaultProps": {
+                "inputType": "email",
+                "label": "邮箱"
+            }
+        },
         "core.flowmenu": {
             "type": "core.flowmenu",
             "displayName": "流动菜单",
@@ -547,6 +575,28 @@ export const paletteSpec = {
                 "mode": "grid",
                 "objectFit": "cover",
                 "radius": "8px"
+            }
+        },
+        "core.hamburger": {
+            "type": "core.hamburger",
+            "displayName": "汉堡菜单",
+            "hint": "三横线展开菜单",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "首页",
+                        "url": "/"
+                    },
+                    {
+                        "label": "商品",
+                        "url": "/shop"
+                    },
+                    {
+                        "label": "关于",
+                        "url": "/about"
+                    }
+                ]
             }
         },
         "core.heading": {
@@ -834,6 +884,16 @@ export const paletteSpec = {
                 "pageSize": 10,
                 "showTitle": true,
                 "title": "我的订单"
+            }
+        },
+        "core.pager": {
+            "type": "core.pager",
+            "displayName": "分页器",
+            "hint": "页码翻页",
+            "category": "basic",
+            "defaultProps": {
+                "current": 1,
+                "total": 8
             }
         },
         "core.product": {

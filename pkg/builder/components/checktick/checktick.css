@@ -1,0 +1,42 @@
+/* checktick.css — 勾选框（语料 #1-038）。勾用 dashoffset 画出来。 */
+& {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+& .sky-ct-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+& .sky-ct-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: {{size}};
+  height: {{size}};
+  border: 2px solid var(--sky-c-border-strong, #d1d5db);
+  border-radius: var(--sky-radius-sm, 4px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-on-primary, #fff);
+  transition: background-color 180ms, border-color 180ms, transform 180ms cubic-bezier(.34,1.56,.64,1);
+}
+& .sky-ct-box svg { width: 72%; height: 72%; }
+/* 勾用 clip-path 从左向右揭示（stroke-dashoffset 不在属性白名单）。 */
+& .sky-ct-tick {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms ease-out;
+}
+& .sky-ct-input:checked + .sky-ct-box {
+  background: {{active}};
+  border-color: {{active}};
+  transform: scale(1.08);
+}
+& .sky-ct-input:checked + .sky-ct-box .sky-ct-tick { clip-path: inset(0 0 0 0); }
+& .sky-ct-input:focus-visible + .sky-ct-box { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-ct-label { font-size: var(--sky-fs-sm, 12px); color: var(--sky-c-text, #111827); }
+@hover & .sky-ct:hover .sky-ct-box { border-color: {{active}}; }
