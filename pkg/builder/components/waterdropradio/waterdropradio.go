@@ -20,6 +20,11 @@ const maxOptions = 8
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("waterdropradio", waterdropradioTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initWaterdropRadios"},
+		Feats:  []string{"data-waterdrop"},
+		Source: enhanceJS,
+	})
 }
 
 type Component struct{}
@@ -150,3 +155,6 @@ func orDefault(v, fallback string) string {
 
 //go:embed waterdropradio.jet
 var waterdropradioTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string

@@ -37,3 +37,29 @@ func TestBuildViewTriggerFallback(t *testing.T) {
 		t.Error("缺触发文字应有兜底")
 	}
 }
+
+func TestOverlayRendersBackdropStyles(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("x", parseProps(t, `{"overlay":true}`), &b)
+	if !strings.Contains(b.String(), ".sky-bs-backdrop") {
+		t.Fatal("开启遮罩时样式应包含 .sky-bs-backdrop")
+	}
+	var off core.CSSBuckets
+	compileCSS("x", parseProps(t, `{}`), &off)
+	if strings.Contains(off.String(), ".sky-bs-backdrop") {
+		t.Fatal("未开启遮罩时不应输出遮罩样式")
+	}
+	if v := BuildView(parseProps(t, `{"overlay":true}`)); !v.Overlay {
+		t.Fatal("BuildView 应透出 Overlay")
+	}
+	attrs, _ := BuildView(&Props{}).DeclareFeatures()
+	found := false
+	for _, a := range attrs {
+		if a == "data-bottom-sheet" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("应登记 data-bottom-sheet 特征")
+	}
+}

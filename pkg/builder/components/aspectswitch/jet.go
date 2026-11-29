@@ -26,6 +26,11 @@ type View struct {
 	DefaultH int
 }
 
+// DeclareFeatures 把增强脚本要读的属性登记进编译期特征表。
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	return []string{"data-aspect-switch"}, nil
+}
+
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
 
 func BuildView(p *Props) View {
@@ -60,6 +65,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.ApplyI18n(&view, ctx)
+	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{Type: Type, Template: "aspectswitch", NodeID: node.ID,
 		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
 }

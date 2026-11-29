@@ -19,6 +19,11 @@ const Type = "core.aspectswitch"
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("aspectswitch", aspectswitchTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initAspectSwitches"},
+		Feats:  []string{"data-aspect-switch"},
+		Source: enhanceJS,
+	})
 }
 
 type Component struct{}
@@ -150,3 +155,6 @@ func orDefault(v, fallback string) string {
 
 //go:embed aspectswitch.jet
 var aspectswitchTemplate string
+
+//go:embed assets/enhance.js
+var enhanceJS string
