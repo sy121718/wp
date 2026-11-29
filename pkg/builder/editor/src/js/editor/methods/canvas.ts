@@ -168,6 +168,42 @@ export const canvasMethods = {
                         this.tab = 'style';
                         this.showEditPanel();
                         break;
+                    case 'sort-visual': {
+                        var sortLocation = this.findLocation(id);
+                        if (!sortLocation) break;
+                        if (sortLocation.parent && sortLocation.parent.type !== 'core.container') {
+                            this.setNotice('结构型容器的顺序请用排序模式拖动调整。');
+                            break;
+                        }
+                        var sortFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        var sortDoc = sortFrame && sortFrame.contentDocument;
+                        if (!sortDoc) break;
+                        var sortSiblings = sortLocation.siblings;
+                        var sortItems = sortSiblings.map(function (node, index) {
+                            var el = sortDoc!.querySelector('[data-sky-id="' + node.id + '"]') as HTMLElement | null;
+                            var rect = el ? el.getBoundingClientRect() : null;
+                            return {
+                                node: node,
+                                index: index,
+                                top: rect ? rect.top : Number.POSITIVE_INFINITY,
+                                left: rect ? rect.left : Number.POSITIVE_INFINITY,
+                            };
+                        });
+                        sortItems.sort(function (a, b) { return a.top - b.top || a.left - b.left; });
+                        var sortChanged = sortItems.some(function (item, index) { return item.node !== sortSiblings[index]; });
+                        if (!sortChanged) {
+                            this.setNotice('当前已经是视觉顺序，无需整理。');
+                            break;
+                        }
+                        this.snapshot();
+                        sortSiblings.splice(0, sortSiblings.length, ...sortItems.map(function (item) { return item.node; }));
+                        this.saveState = 'dirty';
+                        this.renderTree();
+                        this.refreshCanvas();
+                        this.renderUI();
+                        this.setNotice('已按当前端视觉顺序整理 ' + sortItems.length + ' 个组件，可撤销。');
+                        break;
+                    }
                     case 'select-parent':
                         var parent = this.findParent(id);
                         if (parent) this.select(parent.id);

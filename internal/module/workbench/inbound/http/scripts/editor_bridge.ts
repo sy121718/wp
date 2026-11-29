@@ -615,6 +615,7 @@ function eventElement(target: EventTarget | null): Element | null {
     item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
     item('palette', '样式', function(){ send({type:'wb-ctx', id:id, op:'style'}); });
     item('move', '切换自由 / 排序模式', function(){ send({type:'wb-ctx', id:id, op:'geometry-mode'}); });
+    item('arrow-up', '按视觉整理顺序', function(){ send({type:'wb-ctx', id:id, op:'sort-visual'}); });
     separator();
     item('copy', '{{bridge.copy}}', function(){ send({type:'wb-ctx', id:id, op:'copy'}); });
     // 快捷条被挤掉（组件贴着视口边缘）时，「创建副本」必须仍有入口：
