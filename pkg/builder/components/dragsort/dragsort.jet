@@ -1,0 +1,5 @@
+{* 拖拽排序：每项 role="option" + aria-posinset 表达位置；容器 role="listbox"。
+   键盘：聚焦后 Alt+↑/↓ 移动该项。拖动中加 is-dragging 由脚本控制。 *}
+<div class="{{ .Classes }} sky-ds" data-dragsort{{ if .V.Name }} data-name="{{ .V.Name }}"{{ end }} role="listbox">
+{{ range _, item := .V.Items }}<div class="sky-ds-item" role="option" tabindex="0" aria-posinset="{{ item.Index }}" data-value="{{ item.Value }}">{{ if item.ShowHandle }}<span class="sky-ds-handle" aria-hidden="true">⠿</span>{{ end }}<span class="sky-ds-label">{{ item.Label }}</span></div>
+{{ end }}{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ range i, it := .V.Items }}{{ if i }},{{ end }}{{ it.Value }}{{ end }}">{{ end }}</div>

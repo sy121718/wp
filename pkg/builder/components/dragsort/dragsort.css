@@ -1,0 +1,32 @@
+/* dragsort.css — 拖拽排序（语料 #1-028）。拖动项浮起，其他项让位。 */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: {{gap}};
+  width: 100%;
+}
+& .sky-ds-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-sm, 12px);
+  cursor: grab;
+  touch-action: none;
+  transition: box-shadow 180ms, transform 180ms, opacity 180ms, border-color 180ms;
+}
+& .sky-ds-item.is-dragging {
+  cursor: grabbing;
+  border-color: {{active}};
+  box-shadow: 0 8px 20px rgba(0,0,0,.16);
+  opacity: .92;
+  z-index: 2;
+}
+& .sky-ds-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-ds-handle { color: var(--sky-c-text-mute, #6b7280); font-size: 1rem; line-height: 1; }
+& .sky-ds-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+@hover & .sky-ds-item:not(.is-dragging):hover { border-color: var(--sky-c-border-strong, #d1d5db); }

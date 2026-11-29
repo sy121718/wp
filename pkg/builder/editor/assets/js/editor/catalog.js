@@ -48,6 +48,8 @@ const paletteTypeOrder = [
   "core.filterchips",
   "core.rangeslider",
   "core.magneticoptions",
+  "core.liquidslider",
+  "core.dragsort",
   "core.flowmenu",
   "core.skeleton",
   "core.emptystate",

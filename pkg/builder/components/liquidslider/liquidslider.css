@@ -1,0 +1,37 @@
+/* liquidslider.css — 液体滑块（语料 #1-250）。
+   填充层默认带弹性过渡（滞后+回摆）；拖动中 is-dragging 关掉过渡即时跟手。 */
+& {
+  --sky-lq-pct: 0%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 320px);
+}
+& .sky-lq-label {
+  font-size: var(--sky-fs-sm, 12px);
+  color: var(--sky-c-text, #111827);
+}
+& .sky-lq-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+& .sky-lq-track {
+  position: relative;
+  height: {{h}};
+  border-radius: 999px;
+  background: {{track}};
+  overflow: hidden;
+}
+& .sky-lq-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sky-lq-pct);
+  border-radius: inherit;
+  background: {{fill}};
+  /* 带过冲的弹性曲线：填充追赶把手时轻微冲过头再回摆。 */
+  transition: width 420ms cubic-bezier(.34,1.56,.64,1);
+}
+& .sky-lq.is-dragging .sky-lq-fill { transition: none; }
+& .sky-lq-range {
+  width: 100%;
+  margin: 0;
+  accent-color: {{fill}};
+}
+& .sky-lq-range:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 3px; }

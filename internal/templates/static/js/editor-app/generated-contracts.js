@@ -23,6 +23,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加图标"
     },
+    "core.dragsort": {
+        "type": "core.dragsort",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "项",
+        "label": "名称",
+        "addText": "+ 添加项"
+    },
     "core.filterchips": {
         "type": "core.filterchips",
         "alignKey": "items",
@@ -393,6 +401,25 @@ export const paletteSpec = {
                 "size": "56px"
             }
         },
+        "core.dragsort": {
+            "type": "core.dragsort",
+            "displayName": "拖拽排序",
+            "hint": "拖动重排列表",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "第一项"
+                    },
+                    {
+                        "label": "第二项"
+                    },
+                    {
+                        "label": "第三项"
+                    }
+                ]
+            }
+        },
         "core.emptystate": {
             "type": "core.emptystate",
             "displayName": "空状态",
@@ -667,6 +694,19 @@ export const paletteSpec = {
             "defaultProps": {
                 "gap": "16px",
                 "orientation": "horizontal"
+            }
+        },
+        "core.liquidslider": {
+            "type": "core.liquidslider",
+            "displayName": "液体滑块",
+            "hint": "带惯性的滑块",
+            "category": "basic",
+            "defaultProps": {
+                "label": "音量",
+                "max": 100,
+                "min": 0,
+                "step": 1,
+                "value": 40
             }
         },
         "core.list": {

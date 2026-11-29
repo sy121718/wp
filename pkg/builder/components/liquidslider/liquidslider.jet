@@ -1,0 +1,7 @@
+{* 液体滑块：原生 range 是实际输入（键盘/触屏/表单），液体填充层由它的值驱动。
+   液体滞后与回摆靠 CSS 过渡曲线模拟，拖动时脚本临时关掉过渡让把手跟手。 *}
+<div class="{{ .Classes }} sky-lq" data-liquid-slider style="--sky-lq-pct:{{ .V.PercentText }}">
+{{ if .V.Label }}<label class="sky-lq-label" for="sky-lq-{{ .NodeID }}">{{ .V.Label }}{{ if .V.ShowValue }} <span class="sky-lq-value">{{ .V.ValueText }}</span>{{ end }}</label>{{ end }}
+<div class="sky-lq-track"><div class="sky-lq-fill" aria-hidden="true"></div></div>
+<input class="sky-lq-range" id="sky-lq-{{ .NodeID }}" type="range" min="{{ .V.Min }}" max="{{ .V.Max }}" step="{{ .V.Step }}" value="{{ .V.Value }}" aria-label="{{ .V.Label }}">
+{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ .V.ValueText }}">{{ end }}</div>
