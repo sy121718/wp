@@ -15,6 +15,14 @@ export const alignedRepeaters = {
             }
         ]
     },
+    "core.stepper": {
+        "type": "core.stepper",
+        "alignKey": "steps",
+        "field": "label",
+        "noun": "步骤",
+        "label": "步骤名",
+        "addText": "+ 添加步骤"
+    },
     "core.tabs": {
         "type": "core.tabs",
         "alignKey": "tabs",
@@ -757,6 +765,29 @@ export const paletteSpec = {
                         "desktop": "32px"
                     }
                 }
+            }
+        },
+        "core.stepper": {
+            "type": "core.stepper",
+            "displayName": "步骤指示器",
+            "hint": "多步骤流程进度",
+            "category": "basic",
+            "defaultProps": {
+                "current": 2,
+                "steps": [
+                    {
+                        "label": "填写资料"
+                    },
+                    {
+                        "label": "确认信息"
+                    },
+                    {
+                        "label": "支付"
+                    },
+                    {
+                        "label": "完成"
+                    }
+                ]
             }
         },
         "core.table": {

@@ -1,0 +1,116 @@
+/* stepper.css — 步骤指示器（语料 #1-046）。
+   已完成蓝圆对勾、当前蓝圆、未到达白底灰边、连线按进度点亮。
+   颜色全部走 --sky-* 令牌并带兜底：无主题页面（纯静态产物）里兜底就是真实生效值。 */
+& {
+  --sky-step-dot: {{dot_size}};
+  --sky-step-done: {{done_color}};
+  --sky-step-active: {{active_color}};
+  --sky-step-line: {{line_color}};
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+& .sky-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+& .sky-step-dot {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sky-step-dot);
+  height: var(--sky-step-dot);
+  border-radius: 50%;
+  border: 2px solid var(--sky-step-line);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: .8em;
+  font-weight: 600;
+}
+& .sky-step-dot svg { width: 60%; height: 60%; }
+& .sky-step-label {
+  margin-top: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--sky-fs-sm, 12px);
+  color: var(--sky-c-text-mute, #6b7280);
+  line-height: 1.4;
+}
+/* 连线：绝对定位在两圆之间，用背景色表达「已走完」。 */
+& .sky-step-line {
+  position: absolute;
+  top: calc(var(--sky-step-dot) / 2 - 1px);
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--sky-step-line);
+  z-index: 0;
+}
+& .sky-step.is-done .sky-step-dot { border-color: var(--sky-step-active); background: var(--sky-step-active); color: var(--sky-c-on-primary, #fff); }
+& .sky-step.is-current .sky-step-dot { border-color: var(--sky-step-active); background: var(--sky-step-active); color: var(--sky-c-on-primary, #fff); }
+& .sky-step.is-done .sky-step-line { background: var(--sky-step-done); }
+& .sky-step.is-current .sky-step-label { color: var(--sky-c-text, #111827); font-weight: 600; }
+& .sky-step.is-done .sky-step-label { color: var(--sky-c-text, #111827); font-weight: 600; }
+
+/* 进度线动画：连线用 scaleX 从左向右生长（语料 0.3s 增长）。
+   只动 transform，不触发布局。减弱动效由全局 prefers-reduced-motion 段收口。
+   逐步错峰 0.15s，视觉上像进度一段段推进而不是同时出现。 */
+@if animate
+& .sky-step.is-done .sky-step-line {
+  transform-origin: left center;
+  animation: sky-stepper-grow .3s ease-out both;
+}
+@endif
+
+@keyframes sky-stepper-grow {
+  from { transform: scaleX(0) }
+  to { transform: scaleX(1) }
+}
+
+/* 竖向：圆点与文字横排，连线竖直向下。 */
+@if vertical
+& {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+& .sky-step {
+  flex-direction: row;
+  align-items: flex-start;
+  text-align: left;
+  min-height: var(--sky-step-dot);
+  padding-bottom: 20px;
+}
+& .sky-step:last-child { padding-bottom: 0; }
+& .sky-step-label { margin-top: 0; margin-left: 12px; }
+& .sky-step-line {
+  top: var(--sky-step-dot);
+  left: calc(var(--sky-step-dot) / 2 - 1px);
+  width: 2px;
+  height: 100%;
+}
+@endif
+
+/* 文字在右侧（横向时把标签放到圆点右方，行内）。 */
+@if labels_right
+& .sky-step { flex-direction: row; justify-content: center; align-items: center; gap: 8px; }
+& .sky-step-label { margin-top: 0; }
+@endif
+
+/* 隐藏文字：只留圆点与连线。 */
+@if labels_hide
+& .sky-step-label {
+  display: none;
+}
+@endif
