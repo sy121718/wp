@@ -108,6 +108,51 @@ const canvasMethods = {
         this.setNotice("已按当前端视觉顺序整理 " + sortItems.length + " 个组件，可撤销。");
         break;
       }
+      case "wrap-container": {
+        var wrapLocation = this.findLocation(id);
+        if (!wrapLocation) break;
+        if (wrapLocation.parent && wrapLocation.parent.type !== "core.container") {
+          this.setNotice("结构型容器内不能再包裹；请用排序模式调整。");
+          break;
+        }
+        var wrapSource = wrapLocation.node;
+        if (wrapSource.locked) break;
+        var wrapContainer = buildInsertNode({
+          type: "core.container",
+          label: "容器",
+          hint: "",
+          requiredEntityTypes: [],
+          props: {}
+        }, this.makeIdAllocator());
+        if (!wrapContainer) break;
+        this.snapshot();
+        var sourceAdvanced = wrapSource.props && wrapSource.props.advanced;
+        if (sourceAdvanced && typeof sourceAdvanced === "object") {
+          wrapContainer.props = wrapContainer.props || {};
+          wrapContainer.props.advanced = clone(sourceAdvanced);
+          var sourceMaps = sourceAdvanced;
+          var wrapDevice = this.device;
+          ["position", "offsetXDir", "offsetX", "offsetYDir", "offsetY"].forEach(function(key) {
+            var value2 = sourceMaps[key];
+            if (typeof value2 === "string") {
+              if (value2) sourceMaps[key] = "";
+            } else if (value2 && typeof value2 === "object") {
+              var map = value2;
+              if (map[wrapDevice] !== void 0) map[wrapDevice] = "";
+            }
+          });
+        }
+        wrapContainer.children = [wrapSource];
+        wrapLocation.siblings.splice(wrapLocation.index, 1, wrapContainer);
+        this.selectedId = wrapContainer.id;
+        this.saveState = "dirty";
+        this.renderTree();
+        this.syncInspector();
+        this.refreshCanvas();
+        this.renderUI();
+        this.setNotice("已包裹为容器；可以把其他组件拖进容器内部。");
+        break;
+      }
       case "select-parent":
         var parent = this.findParent(id);
         if (parent) this.select(parent.id);

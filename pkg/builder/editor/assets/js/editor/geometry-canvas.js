@@ -583,6 +583,31 @@ function installGeometry(self, frame) {
       { x: f.left, y: bottom, width: f.width, height: f.bottom - bottom }
     ].find((space) => space.width >= width && space.height >= height) || null;
   }
+  function hintOrderMismatch(id) {
+    if (!self.findNode(id)) return;
+    const parent = self.findParent(id);
+    const siblings = parent ? parent.children || [] : self.doc.root;
+    if (siblings.length < 2) return;
+    const boxOf = (nodeId) => {
+      const el = findElement(nodeId);
+      return el ? el.getBoundingClientRect() : null;
+    };
+    const own = boxOf(id);
+    if (!own) return;
+    for (const sibling of siblings) {
+      if (sibling.id === id) continue;
+      const r = boxOf(sibling.id);
+      if (!r) continue;
+      const w = Math.min(own.right, r.right) - Math.max(own.left, r.left);
+      const h = Math.min(own.bottom, r.bottom) - Math.max(own.top, r.top);
+      if (w > 4 && h > 4) return;
+    }
+    const visuals = siblings.map((sibling) => ({ id: sibling.id, rect: boxOf(sibling.id) })).filter((item) => !!item.rect).sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left).map((item) => item.id);
+    const ast = siblings.map((sibling) => sibling.id);
+    if (visuals.join("/") === ast.join("/")) return;
+    self.notice = "视觉顺序与结构顺序不一致，可右键「按视觉整理顺序」";
+    self.renderUI();
+  }
   function refresh() {
     const flow = flowHeight(doc);
     const minHeight = Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
@@ -1076,7 +1101,13 @@ function installGeometry(self, frame) {
       provisional.delete(g.element);
       self.notice = "内容将超出画布，请减小尺寸或调整定位。";
       self.renderUI();
-    } else submitGeometryCommit(self, commit, g.model, frame);
+    } else {
+      submitGeometryCommit(self, commit, g.model, frame);
+      if (g.handle === "move") {
+        const movedId = g.node.id;
+        win.setTimeout(() => hintOrderMismatch(movedId), 250);
+      }
+    }
     refresh();
   }
   const suppressSyntheticClick = (e) => {

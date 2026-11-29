@@ -552,6 +552,9 @@ function eventElement(target) {
     item("arrow-up", "按视觉整理顺序", function() {
       send({ type: "wb-ctx", id, op: "sort-visual" });
     });
+    item("box", "包裹为容器", function() {
+      send({ type: "wb-ctx", id, op: "wrap-container" });
+    });
     separator();
     item("copy", "{{bridge.copy}}", function() {
       send({ type: "wb-ctx", id, op: "copy" });
