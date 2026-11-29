@@ -38,6 +38,7 @@ const paletteTypeOrder = [
   "core.progress",
   "core.loader",
   "core.rating",
+  "core.reactions",
   "core.contextmeter",
   "core.stepplayer",
   "core.form"

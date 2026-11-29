@@ -1,0 +1,59 @@
+/* core.reactions 表情回应样式（纯静态展示，无脚本）。
+
+   按钮横排且允许换行：窄容器里多个表情 + 计数不能把布局撑破。
+   三档尺寸只给字号（sm/md/lg 对应的令牌 + 兜底在 Go 侧补），按钮内边距
+   跟着 em 走，作者改字号时整体等比缩放。
+   色值全部走 --sky-* 令牌并带兜底：无主题的静态产物里令牌未定义也能看清。
+   动效只有选中态的轻微弹性放大，用私有关键帧，不占用全局动效词汇名。 */
+
+& {
+  font-size: {{size}};
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sky-space-2, 4px);
+  line-height: 1.2;
+}
+
+& .sky-reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sky-space-1, 2px);
+  padding: var(--sky-space-1, 2px) var(--sky-space-3, 6px);
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-pill, 9999px);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  cursor: default;
+  transition: transform var(--sky-duration-fast, 150ms) var(--sky-ease-out, ease-out);
+}
+
+& .sky-reaction-emoji {
+  font-size: 1.2em;
+}
+
+& .sky-reaction-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: 0.9em;
+}
+
+/* 选中态：aria-pressed 同时是可访问状态与样式钩子，换文案不会让样式失效。 */
+& .sky-reaction-chip[aria-pressed="true"] {
+  border-color: var(--sky-c-primary, #2563eb);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-primary, #2563eb);
+  animation: sky-reactions-select var(--sky-duration-normal, 260ms) var(--sky-ease-out, ease-out);
+}
+
+@keyframes sky-reactions-select {
+  0% { transform: scale(1) }
+  60% { transform: scale(1.12) }
+  100% { transform: scale(1) }
+}
+
+/* 触屏没有 hover：反馈由全局 activeEffect 与上面的选中态承担。
+   这里只给鼠标用户一点轻量抬升，必须包在 hover 桶里。 */
+@hover & .sky-reaction-chip:hover {
+  border-color: var(--sky-c-primary, #2563eb);
+}

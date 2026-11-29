@@ -29,6 +29,7 @@ import (
 	_ "go_wp/pkg/builder/components/marquee"
 	_ "go_wp/pkg/builder/components/progress"
 	_ "go_wp/pkg/builder/components/quote"
+	_ "go_wp/pkg/builder/components/reactions"
 	_ "go_wp/pkg/builder/components/rating"
 	_ "go_wp/pkg/builder/components/shapedivider"
 	_ "go_wp/pkg/builder/components/slider"

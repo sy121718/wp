@@ -691,6 +691,17 @@ export const paletteSpec = {
                 "value": 4.5
             }
         },
+        "core.reactions": {
+            "type": "core.reactions",
+            "displayName": "表情回应",
+            "hint": "一排带计数的表情回应按钮",
+            "category": "basic",
+            "defaultProps": {
+                "activeIndex": -1,
+                "items": "👍:12,🔥:5,😊:3",
+                "size": "md"
+            }
+        },
         "core.searchResults": {
             "type": "core.searchResults",
             "displayName": "站内搜索",
