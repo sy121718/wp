@@ -505,9 +505,11 @@ const canvasMethods = {
     }
     var node = buildInsertNode(item, this.makeIdAllocator());
     if (!node) return;
+    var inserted = node;
     var targetLocation = this.findLocation(targetID || this.selectedId);
     var target = targetLocation && targetLocation.node;
     var insideTarget = placement !== "before" && placement !== "after" && this.isInsideTarget(target);
+    var prevSibling = null;
     if (insideTarget && this.maxDepth(target) + this.maxDepth(node) > MAX_NEST_DEPTH) {
       console.warn("嵌套层级超出限制（" + MAX_NEST_DEPTH + " 层），已取消插入");
       return;
@@ -523,6 +525,7 @@ const canvasMethods = {
       targetLocation.siblings.splice(sibAt, 0, node);
       if (targetLocation.parent) this.syncAlignFromChildren(targetLocation.parent, { op: "insert", index: sibAt });
     } else {
+      prevSibling = this.doc.root.length ? this.doc.root[this.doc.root.length - 1] : null;
       this.doc.root.push(node);
     }
     this.selectedId = node.id;
@@ -531,6 +534,47 @@ const canvasMethods = {
     this.syncInspector();
     this.refreshCanvas();
     this.renderUI();
+    if (prevSibling) {
+      var previous = prevSibling;
+      var previousAdvanced = previous.props && previous.props.advanced || {};
+      var rawPosition = previousAdvanced.position;
+      var previousPosition = typeof rawPosition === "string" ? rawPosition : rawPosition?.[this.device] || rawPosition?.desktop || "";
+      if (previousPosition === "absolute" || previousPosition === "fixed") {
+        var self = this;
+        var previousId = previous.id;
+        var attempts = 0;
+        var align = function() {
+          attempts++;
+          var frame = document.getElementById("wb-canvas");
+          var canvasDoc = frame && frame.contentDocument;
+          var el = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + inserted.id + '"]');
+          var previousEl = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + previousId + '"]');
+          if ((!el || !previousEl) && attempts < 10) {
+            window.setTimeout(align, 100);
+            return;
+          }
+          if (!frame || !el || !previousEl || !el.isConnected) return;
+          if (el.getBoundingClientRect().top >= previousEl.getBoundingClientRect().bottom - 1) return;
+          var top = previousEl.getBoundingClientRect().bottom + (frame.contentWindow && frame.contentWindow.scrollY || 0) + 16;
+          inserted.props = inserted.props || {};
+          var advanced = inserted.props.advanced || {};
+          inserted.props.advanced = advanced;
+          var position = typeof advanced.position === "object" && advanced.position ? advanced.position : {};
+          position[self.device] = "absolute";
+          advanced.position = position;
+          var offsetYDir = typeof advanced.offsetYDir === "object" && advanced.offsetYDir ? advanced.offsetYDir : {};
+          offsetYDir[self.device] = "top";
+          advanced.offsetYDir = offsetYDir;
+          var offsetY = typeof advanced.offsetY === "object" && advanced.offsetY ? advanced.offsetY : {};
+          offsetY[self.device] = Math.round(top) + "px";
+          advanced.offsetY = offsetY;
+          self.saveState = "dirty";
+          self.refreshCanvas();
+          self.renderUI();
+        };
+        window.setTimeout(align, 100);
+      }
+    }
   },
   // insertPreset 一键插入区块预设（docs/06 §5.2）：
   // 预设是整段 AST 数组（非单组件 type+props），深拷贝后递归重写所有

@@ -558,10 +558,12 @@ export const canvasMethods = {
                 }
                 var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
                 if (!node) return;
+                var inserted = node;
                 var targetLocation = this.findLocation(targetID || this.selectedId);
                 var target = targetLocation && targetLocation.node;
                 // 落点是否为「插入到内部」：容器与结构型组件（tabs/accordion）都算。
                 var insideTarget = placement !== 'before' && placement !== 'after' && this.isInsideTarget(target);
+                var prevSibling: ComponentNode | null = null;
                 // 嵌套深度守卫：按「目标深度 + 新节点子树深度」判断（与 moveNode 一致）。
                 // 新节点可能自带默认子节点（如页签面板），不能再按叶子估算。
                 if (insideTarget && this.maxDepth(target) + this.maxDepth(node) > MAX_NEST_DEPTH) {
@@ -584,6 +586,7 @@ export const canvasMethods = {
                 } else {
                     // 无插入目标：顶级平铺（root 是森林，Section 直接作为
                     // 顶级节点；容器是按需添加的可选项，无任何包裹兜底）。
+                    prevSibling = this.doc.root.length ? this.doc.root[this.doc.root.length - 1] : null;
                     this.doc.root.push(node);
                 }
                 this.selectedId = node.id;
@@ -592,6 +595,49 @@ export const canvasMethods = {
                 this.syncInspector();
                 this.refreshCanvas();
                 this.renderUI();
+                // 顶级追加时，如果前一个兄弟已经脱流（绝对/固定定位），
+                // 新组件的正常流会从页面顶部开始；这里把它也落到前一个兄弟
+                // 的视觉底部，保持“结构顺序 = 画布顺序”。
+                if (prevSibling) {
+                    var previous = prevSibling as ComponentNode;
+                    var previousAdvanced = ((previous.props && previous.props.advanced) || {}) as Record<string, unknown>;
+                    var rawPosition = previousAdvanced.position;
+                    var previousPosition = typeof rawPosition === 'string'
+                        ? rawPosition
+                        : ((rawPosition as Record<string, string> | undefined)?.[this.device] || (rawPosition as Record<string, string> | undefined)?.desktop || '');
+                    if (previousPosition === 'absolute' || previousPosition === 'fixed') {
+                        var self = this;
+                        var previousId = previous.id;
+                        var attempts = 0;
+                        var align = function () {
+                            attempts++;
+                            var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                            var canvasDoc = frame && frame.contentDocument;
+                            var el = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + inserted.id + '"]') as HTMLElement | null;
+                            var previousEl = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + previousId + '"]') as HTMLElement | null;
+                            if ((!el || !previousEl) && attempts < 10) { window.setTimeout(align, 100); return; }
+                            if (!frame || !el || !previousEl || !el.isConnected) return;
+                            if (el.getBoundingClientRect().top >= previousEl.getBoundingClientRect().bottom - 1) return;
+                            var top = previousEl.getBoundingClientRect().bottom + ((frame.contentWindow && frame.contentWindow.scrollY) || 0) + 16;
+                            inserted.props = inserted.props || {};
+                            var advanced = ((inserted.props.advanced || {}) as Record<string, unknown>);
+                            inserted.props.advanced = advanced;
+                            var position = (typeof advanced.position === 'object' && advanced.position ? advanced.position : {}) as Record<string, string>;
+                            position[self.device] = 'absolute';
+                            advanced.position = position;
+                            var offsetYDir = (typeof advanced.offsetYDir === 'object' && advanced.offsetYDir ? advanced.offsetYDir : {}) as Record<string, string>;
+                            offsetYDir[self.device] = 'top';
+                            advanced.offsetYDir = offsetYDir;
+                            var offsetY = (typeof advanced.offsetY === 'object' && advanced.offsetY ? advanced.offsetY : {}) as Record<string, string>;
+                            offsetY[self.device] = Math.round(top) + 'px';
+                            advanced.offsetY = offsetY;
+                            self.saveState = 'dirty';
+                            self.refreshCanvas();
+                            self.renderUI();
+                        };
+                        window.setTimeout(align, 100);
+                    }
+                }
             },
             // insertPreset 一键插入区块预设（docs/06 §5.2）：
             // 预设是整段 AST 数组（非单组件 type+props），深拷贝后递归重写所有

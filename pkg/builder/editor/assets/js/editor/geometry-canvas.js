@@ -1250,6 +1250,7 @@ function installGeometry(self, frame) {
       overlay.remove();
       helperHost.remove();
       bar.remove();
+      moveBadge.remove();
       rulerX.remove();
       rulerY.remove();
       guideLayer.remove();
