@@ -1,0 +1,7 @@
+{* 币种兑换：上下两块 + 中间互换按钮。点击后两块内容互换，箭头转 180°。
+   换算由宿主监听 sky:currencyswap 后回填金额（组件不内置汇率）。 *}
+<div class="{{ .Classes }} sky-cs" data-currency-swap>
+<div class="sky-cs-block sky-cs-from"><span class="sky-cs-label">{{ .V.FromLabel }}</span><span class="sky-cs-amt">{{ .V.FromAmount }}</span><span class="sky-cs-cur">{{ .V.FromCurrency }}</span></div>
+<button type="button" class="sky-cs-swap" aria-label="{{ .V.SwapLabel }}"><span class="sky-cs-arrow" aria-hidden="true">⇅</span></button>
+<div class="sky-cs-block sky-cs-to"><span class="sky-cs-label">{{ .V.ToLabel }}</span><span class="sky-cs-amt">{{ .V.ToAmount }}</span><span class="sky-cs-cur">{{ .V.ToCurrency }}</span></div>
+</div>

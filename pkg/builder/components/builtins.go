@@ -15,6 +15,7 @@ import (
 	_ "go_wp/pkg/builder/components/container"
 	_ "go_wp/pkg/builder/components/countdown"
 	_ "go_wp/pkg/builder/components/counter"
+	_ "go_wp/pkg/builder/components/currencyswap"
 	_ "go_wp/pkg/builder/components/divider"
 	_ "go_wp/pkg/builder/components/dragsort"
 	_ "go_wp/pkg/builder/components/emptystate"

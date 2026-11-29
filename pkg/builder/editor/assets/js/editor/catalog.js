@@ -69,6 +69,7 @@ const paletteTypeOrder = [
   "core.errorfield",
   "core.waterdropradio",
   "core.aspectswitch",
+  "core.currencyswap",
   "core.form"
 ];
 let paletteItems = [];

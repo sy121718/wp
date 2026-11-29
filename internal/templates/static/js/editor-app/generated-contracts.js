@@ -469,6 +469,20 @@ export const paletteSpec = {
                 "suffix": "+"
             }
         },
+        "core.currencyswap": {
+            "type": "core.currencyswap",
+            "displayName": "币种兑换",
+            "hint": "上下互换翻转",
+            "category": "basic",
+            "defaultProps": {
+                "fromAmount": "1000",
+                "fromCurrency": "CNY",
+                "fromLabel": "付出",
+                "toAmount": "138.5",
+                "toCurrency": "USD",
+                "toLabel": "得到"
+            }
+        },
         "core.divider": {
             "type": "core.divider",
             "displayName": "分隔线",
