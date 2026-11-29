@@ -207,16 +207,16 @@ export function installGeometry(
   overlay.dataset.wbGeometry = "";
   overlay.setAttribute("aria-label", "组件几何编辑");
   overlay.style.cssText =
-    "position:fixed;z-index:2147483646;pointer-events:none;border:1px solid var(--wb-accent,#3b82f6);box-sizing:border-box;display:none;";
+    "position:fixed;z-index:30;pointer-events:none;border:1px solid var(--wb-accent,#3b82f6);box-sizing:border-box;display:none;";
   const helperHost = doc.createElement("div");
   helperHost.dataset.wbGeometryLayer = "";
   helperHost.style.cssText =
-    "position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:2147483646;transform:translateZ(0)";
+    "position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:20;transform:translateZ(0)";
   doc.body.append(helperHost);
   helperHost.append(overlay);
   const bar = outer.createElement("div");
   bar.style.cssText =
-    "position:fixed;z-index:2147483647;display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;";
+    "position:fixed;z-index:40;display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;";
   bar.dataset.wbGeometryToolbar = "";
   outer.body.append(bar);
   const owner = outer.createElement("span");
@@ -227,7 +227,7 @@ export function installGeometry(
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
   readout.style.cssText =
-    "position:fixed;z-index:2147483647;pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none";
+    "position:fixed;z-index:40;pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none";
   doc.body.append(readout);
   let buttonGroup = outer.createElement("div");
   function group(): void {
@@ -352,7 +352,7 @@ export function installGeometry(
     [rulerY, "y"],
   ] as const) {
     r.style.cssText =
-      "position:fixed;z-index:2147483644;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;";
+      "position:fixed;z-index:15;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;";
     r.style.cssText += "overflow:hidden;";
     r.setAttribute(
       "aria-label",
@@ -365,6 +365,43 @@ export function installGeometry(
     );
     outer.body.append(r);
   }
+  const rulerHost = self as EditorInstance & { rulerVisible?: boolean };
+  const rulerToggle = outer.querySelector<HTMLButtonElement>(
+    "#wb-ruler-toggle",
+  );
+  const syncRulers = (): void => {
+    const visible = rulerHost.rulerVisible !== false;
+    if (rulerToggle) {
+      rulerToggle.setAttribute("aria-pressed", String(visible));
+      rulerToggle.setAttribute(
+        "aria-label",
+        visible ? "隐藏刻度线" : "显示刻度线",
+      );
+      rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
+    }
+    rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
+  };
+  try {
+    const saved = localStorage.getItem("go_wp:ruler-visible");
+    if (saved !== null) rulerHost.rulerVisible = saved !== "false";
+  } catch {
+    /* 隐私模式忽略 */
+  }
+  if (rulerToggle) {
+    rulerToggle.onclick = () => {
+      rulerHost.rulerVisible = rulerHost.rulerVisible === false;
+      try {
+        localStorage.setItem(
+          "go_wp:ruler-visible",
+          String(rulerHost.rulerVisible),
+        );
+      } catch {
+        /* 隐私模式忽略 */
+      }
+      syncRulers();
+    };
+  }
+  syncRulers();
   function eventPoint(e: MouseEvent): Point {
     const target = e.target as Node | null;
     if (target?.ownerDocument === doc) return { x: e.clientX, y: e.clientY };
@@ -443,7 +480,7 @@ export function installGeometry(
   const guideLayer = outer.createElement("div");
   guideLayer.dataset.wbGuides = "";
   guideLayer.style.cssText =
-    "position:fixed;inset:0;pointer-events:none;z-index:2147483645;";
+    "position:fixed;inset:0;pointer-events:none;z-index:18;";
   outer.body.append(guideLayer);
   function guides(): Guide[] {
     return ((self.doc.editor?.guides?.[self.device] || []) as Guide[]).filter(
@@ -679,7 +716,7 @@ export function installGeometry(
       !el.closest("[data-sky-slot]");
     overlay.style.display = shown && !occluded ? "block" : "none";
     bar.style.display = shown && !occluded ? "flex" : "none";
-    rulerX.hidden = rulerY.hidden = !!self.immersive;
+    syncRulers();
     guideLayer.hidden = !!self.immersive;
     if (!shown) {
       safeKey = "";
