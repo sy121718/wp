@@ -52,14 +52,11 @@ function initLiquidSliders() {
       velocity = 0;
       el.classList.remove("is-dragging");
       if (fill && speed >= 0.04) {
-        var lag = Math.max(2.5, Math.min(9, speed * 16)) * dir;
-        var from = Math.max(0, Math.min(100, ratio * 100 - lag));
-        fill.style.transition = "none";
-        fill.style.width = from.toFixed(2) + "%";
+        var splash = Math.max(3, Math.min(10, speed * 18)) * dir;
+        el.style.setProperty("--sky-lq-splash", splash.toFixed(1) + "px");
+        el.classList.remove("is-splash");
         void fill.offsetWidth;
-        fill.style.transition = "";
-        void fill.offsetWidth;
-        fill.style.width = "";
+        el.classList.add("is-splash");
       }
       setTilt(0);
     };
@@ -73,6 +70,11 @@ function initLiquidSliders() {
       window.addEventListener("pointerup", endDrag);
       window.addEventListener("pointercancel", endDrag);
     });
+    if (fill) {
+      fill.addEventListener("animationend", function() {
+        el.classList.remove("is-splash");
+      });
+    }
     range.addEventListener("blur", endDrag);
     range.addEventListener("input", paint);
     paint();

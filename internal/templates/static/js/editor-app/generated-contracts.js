@@ -71,6 +71,14 @@ export const alignedRepeaters = {
         "label": "标题",
         "addText": "+ 添加卡片"
     },
+    "core.pullrefresh": {
+        "type": "core.pullrefresh",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "条目",
+        "label": "内容",
+        "addText": "+ 添加条目"
+    },
     "core.segmented": {
         "type": "core.segmented",
         "alignKey": "items",
@@ -511,6 +519,18 @@ export const paletteSpec = {
             "defaultProps": {
                 "icon": "inbox",
                 "title": "暂无内容"
+            }
+        },
+        "core.errorfield": {
+            "type": "core.errorfield",
+            "displayName": "错误提示输入",
+            "hint": "错误时震动",
+            "category": "basic",
+            "defaultProps": {
+                "error": "请输入有效的邮箱地址",
+                "inputType": "email",
+                "label": "邮箱",
+                "showError": true
             }
         },
         "core.faq": {
@@ -1081,6 +1101,25 @@ export const paletteSpec = {
                 "label": "完成度",
                 "max": 100,
                 "value": 60
+            }
+        },
+        "core.pullrefresh": {
+            "type": "core.pullrefresh",
+            "displayName": "下拉刷新",
+            "hint": "下拉触发刷新",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "最新动态一"
+                    },
+                    {
+                        "label": "最新动态二"
+                    },
+                    {
+                        "label": "最新动态三"
+                    }
+                ]
             }
         },
         "core.quote": {

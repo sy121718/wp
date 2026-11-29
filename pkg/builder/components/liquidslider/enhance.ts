@@ -1,8 +1,8 @@
-    // ---------- 液体滑块：拖动即时跟手并让前缘倾斜，松手交回 CSS 过冲曲线回摆 ----------
+    // ---------- 液体滑块：拖动即时跟手并让前缘倾斜，松手甩出回摆 ----------
     // 原生 range 是唯一的数值来源（键盘、触屏与表单都走它）；脚本只把比值写进
-    // --sky-lq-ratio / --sky-lq-pct，用 --sky-lq-tilt 表达前缘倾斜。滞后与回摆
-    // 全部留在 CSS 的 transition 里：拖动时 is-dragging 关掉过渡（即时跟手），
-    // 松手时先把填充推到偏离位置，再恢复过渡让它从偏离量弹回把手位。
+    // --sky-lq-ratio / --sky-lq-pct，用 --sky-lq-tilt 表达前缘倾斜。滞后、过冲与
+    // 回摆全部留在 CSS：拖动中填充走短过渡落在把手后面，松手切回带过冲的长曲线，
+    // 并按松手速度挂一次晃动动画（--sky-lq-splash 决定幅度与方向）。
     function initLiquidSliders() {
         var els = document.querySelectorAll<HTMLElement>('[data-liquid-slider]');
         if (!els.length) return;
@@ -61,16 +61,13 @@
                 // 恢复过渡：先去掉拖动类，CSS 的过冲曲线从这里重新生效。
                 el.classList.remove('is-dragging');
                 if (fill && speed >= 0.04) {
-                    // 液体落在把手后面：起点退到运动反方向，再由过冲曲线追上手、冲过头再晃回。
-                    var lag = Math.max(2.5, Math.min(9, speed * 16)) * dir;
-                    var from = Math.max(0, Math.min(100, ratio * 100 - lag));
-                    // 零过渡把起点瞬时落定，再恢复过渡从起点弹回把手位。
-                    fill.style.transition = 'none';
-                    fill.style.width = from.toFixed(2) + '%';
+                    // 液体整体朝松手方向晃一下：幅度按松手速度取，方向即运动方向。
+                    var splash = Math.max(3, Math.min(10, speed * 18)) * dir;
+                    el.style.setProperty('--sky-lq-splash', splash.toFixed(1) + 'px');
+                    el.classList.remove('is-splash');
+                    // 强制回流再挂类：连续拖动时每次松手都会重新起播。
                     void fill.offsetWidth;
-                    fill.style.transition = '';
-                    void fill.offsetWidth;
-                    fill.style.width = '';
+                    el.classList.add('is-splash');
                 }
                 // 前缘回正同样交给过渡曲线，松手后带一点回摆。
                 setTilt(0);
@@ -85,6 +82,12 @@
                 window.addEventListener('pointerup', endDrag);
                 window.addEventListener('pointercancel', endDrag);
             });
+            if (fill) {
+                // 晃动结束摘掉类，之后键盘改值仍走宽度过渡（否则动画会盖住过渡）。
+                fill.addEventListener('animationend', function () {
+                    el.classList.remove('is-splash');
+                });
+            }
             range.addEventListener('blur', endDrag);
             range.addEventListener('input', paint);
             paint();

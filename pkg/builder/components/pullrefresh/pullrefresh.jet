@@ -1,0 +1,4 @@
+{* 下拉刷新：滚动容器内下拉超过阈值露出指示，松手触发 sky:refresh。
+   指示区 aria-live 播报「正在刷新」，无 JS 时就是普通可滚动列表。 *}
+<div class="{{ .Classes }} sky-pr" data-pull-refresh aria-label="{{ .V.Label }}"><div class="sky-pr-indicator" aria-live="polite"><span class="sky-pr-spin" aria-hidden="true"></span><span class="sky-pr-text">{{ .V.Hint }}</span></div><ul class="sky-pr-list">{{ range _, item := .V.Items }}<li class="sky-pr-item">{{ item.Label }}</li>
+{{ end }}</ul></div>

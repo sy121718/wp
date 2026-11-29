@@ -98,11 +98,14 @@ func TestCompileCSS(t *testing.T) {
 	compileCSS("l", parseProps(t, `{"min":0,"max":100,"value":40,"height":12}`), &b)
 	css := b.String()
 	for _, want := range []string{
-		// 液体过渡与回摆：默认过冲曲线 + 拖动中关过渡。
+		// 液体过渡与回摆：常规过冲曲线、拖动中的短过渡、松手晃动的关键帧。
 		"cubic-bezier(.34,1.56,.64,1)",
 		"transition: width 420ms",
 		".sky-c-l.is-dragging .sky-lq-fill",
-		"transition: none",
+		"transition: width 110ms",
+		".sky-c-l.is-splash .sky-lq-fill",
+		"animation: sky-lq-slosh",
+		"@keyframes sky-lq-slosh",
 		// 前缘倾斜与把手定位。
 		"transform: skewX(var(--sky-lq-tilt, 0deg))",
 		"left: calc(var(--sky-lq-ratio, 0) * (100% - 18px))",

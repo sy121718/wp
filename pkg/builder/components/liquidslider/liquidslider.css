@@ -1,6 +1,7 @@
 /* liquidslider.css — 液体滑块（语料 #1-250）。
-   填充默认带过冲弹性过渡：数值跳变时液体滞后追上、冲过头再晃回；
-   拖动中 is-dragging 关掉过渡让填充即时跟手，松手由脚本把偏离量交回过渡。
+   把手无过渡，永远紧跟手指；填充的宽度过渡按状态切换：
+   拖动中（is-dragging）用短过渡，液体始终落在把手后面；
+   其余时刻用带过冲的长曲线，数值跳变或松手时冲过头再晃回。
    前缘倾斜由 --sky-lq-tilt 驱动，倾斜轴在后缘：前缘上沿落后、下沿探出。 */
 & {
   --sky-lq-h: {{h}};
@@ -57,8 +58,19 @@
   transition: width 420ms cubic-bezier(.34,1.56,.64,1), transform 260ms cubic-bezier(.34,1.56,.64,1);
 }
 &.is-dragging .sky-lq-fill {
-  /* 拖动中即时跟手：过渡关掉，只留脚本写的倾斜角。 */
-  transition: none;
+  /* 拖动中改成短过渡：把手即时跟手，液体拖在后面。 */
+  transition: width 110ms cubic-bezier(.22,.61,.36,1);
+}
+&.is-splash .sky-lq-fill {
+  /* 松手晃动：液体整体朝运动方向甩出再回摆（幅度与方向由脚本写进变量）。 */
+  animation: sky-lq-slosh 620ms cubic-bezier(.36,0,.2,1) both;
+}
+/* 0 位即填充左缘：负值朝轨道起点外甩，正值朝前缘方向甩，最后回到原位。 */
+@keyframes sky-lq-slosh {
+  0% { translate: 0 0; }
+  30% { translate: var(--sky-lq-splash, 0px) 0; }
+  65% { translate: calc(var(--sky-lq-splash, 0px) * -0.35) 0; }
+  100% { translate: 0 0; }
 }
 & .sky-lq-thumb {
   position: absolute;

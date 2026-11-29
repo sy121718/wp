@@ -65,6 +65,8 @@ const paletteTypeOrder = [
   "core.treemenu",
   "core.avatarsel",
   "core.multicard",
+  "core.pullrefresh",
+  "core.errorfield",
   "core.form"
 ];
 let paletteItems = [];
