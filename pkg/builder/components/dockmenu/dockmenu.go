@@ -57,6 +57,10 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 	return core.AlignedRepeaterSpec{
 		AlignKey: "items", Field: "label", Noun: "图标", Label: "名称",
 		AddText: "+ 添加图标",
+		Extra: []core.RepeaterExtra{
+			{Key: "icon", Label: "图标", Kind: "icon"},
+			{Key: "url", Label: "链接，如 /shop", Kind: "text"},
+		},
 	}
 }
 

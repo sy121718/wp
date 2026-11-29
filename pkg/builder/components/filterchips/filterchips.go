@@ -46,7 +46,13 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
-	return core.AlignedRepeaterSpec{AlignKey: "items", Field: "label", Noun: "标签", Label: "名称", AddText: "+ 添加标签"}
+	return core.AlignedRepeaterSpec{
+		AlignKey: "items", Field: "label", Noun: "标签", Label: "名称", AddText: "+ 添加标签",
+		Extra: []core.RepeaterExtra{
+			{Key: "value", Label: "提交值", Kind: "text"},
+			{Key: "active", Label: "默认选中"},
+		},
+	}
 }
 
 type Item struct {

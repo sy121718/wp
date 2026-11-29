@@ -21,7 +21,19 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "成员",
         "label": "姓名",
-        "addText": "+ 添加成员"
+        "addText": "+ 添加成员",
+        "extra": [
+            {
+                "key": "avatar",
+                "label": "头像",
+                "kind": "media"
+            },
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            }
+        ]
     },
     "core.dockmenu": {
         "type": "core.dockmenu",
@@ -29,7 +41,19 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "图标",
         "label": "名称",
-        "addText": "+ 添加图标"
+        "addText": "+ 添加图标",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            },
+            {
+                "key": "url",
+                "label": "链接，如 /shop",
+                "kind": "text"
+            }
+        ]
     },
     "core.dragsort": {
         "type": "core.dragsort",
@@ -37,7 +61,19 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "项",
         "label": "名称",
-        "addText": "+ 添加项"
+        "addText": "+ 添加项",
+        "extra": [
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            },
+            {
+                "key": "link",
+                "label": "链接（可选）",
+                "kind": "url"
+            }
+        ]
     },
     "core.fabmenu": {
         "type": "core.fabmenu",
@@ -45,7 +81,19 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "操作",
         "label": "名称",
-        "addText": "+ 添加操作"
+        "addText": "+ 添加操作",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            },
+            {
+                "key": "url",
+                "label": "链接，如 /contact",
+                "kind": "text"
+            }
+        ]
     },
     "core.filterchips": {
         "type": "core.filterchips",
@@ -53,7 +101,18 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "标签",
         "label": "名称",
-        "addText": "+ 添加标签"
+        "addText": "+ 添加标签",
+        "extra": [
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            },
+            {
+                "key": "active",
+                "label": "默认选中"
+            }
+        ]
     },
     "core.hamburger": {
         "type": "core.hamburger",
@@ -61,7 +120,14 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "菜单项",
         "label": "名称",
-        "addText": "+ 添加菜单项"
+        "addText": "+ 添加菜单项",
+        "extra": [
+            {
+                "key": "url",
+                "label": "链接，如 /about",
+                "kind": "text"
+            }
+        ]
     },
     "core.magneticoptions": {
         "type": "core.magneticoptions",
@@ -69,7 +135,19 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "选项",
         "label": "名称",
-        "addText": "+ 添加选项"
+        "addText": "+ 添加选项",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            },
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            }
+        ]
     },
     "core.multicard": {
         "type": "core.multicard",
@@ -77,7 +155,23 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "卡片",
         "label": "标题",
-        "addText": "+ 添加卡片"
+        "addText": "+ 添加卡片",
+        "extra": [
+            {
+                "key": "desc",
+                "label": "描述",
+                "kind": "text"
+            },
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            },
+            {
+                "key": "checked",
+                "label": "默认选中"
+            }
+        ]
     },
     "core.pullrefresh": {
         "type": "core.pullrefresh",
@@ -101,7 +195,23 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "菜单项",
         "label": "名称",
-        "addText": "+ 添加菜单项"
+        "addText": "+ 添加菜单项",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            },
+            {
+                "key": "url",
+                "label": "链接，如 /docs",
+                "kind": "text"
+            },
+            {
+                "key": "active",
+                "label": "当前项"
+            }
+        ]
     },
     "core.stepper": {
         "type": "core.stepper",
@@ -117,7 +227,14 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "行",
         "label": "文字",
-        "addText": "+ 添加一行"
+        "addText": "+ 添加一行",
+        "extra": [
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            }
+        ]
     },
     "core.tabs": {
         "type": "core.tabs",
@@ -141,7 +258,14 @@ export const alignedRepeaters = {
         "field": "label",
         "noun": "选项",
         "label": "名称",
-        "addText": "+ 添加选项"
+        "addText": "+ 添加选项",
+        "extra": [
+            {
+                "key": "value",
+                "label": "提交值",
+                "kind": "text"
+            }
+        ]
     }
 };
 

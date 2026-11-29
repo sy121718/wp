@@ -24,9 +24,13 @@ func TestAlignedRepeaterRejectsDrift(t *testing.T) {
 		{"标量冒充数组", func(s *AlignedRepeaterSpec) { s.AlignKey = "text" }, "结构体数组"},
 		{"文案键拼错", func(s *AlignedRepeaterSpec) { s.Field = "label" }, "[].label"},
 		{"布尔冒充文案", func(s *AlignedRepeaterSpec) { s.Field = "open" }, "字符串"},
-		{"附加字段不存在", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{"opened", "展开"}} }, "[].opened"},
-		{"附加字段类型错误", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{"title", "标题"}} }, "重复"},
-		{"重复附加字段", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{"open", "展开"}, {"open", "展开"}} }, "重复"},
+		{"附加字段不存在", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{Key: "opened", Label: "展开"}} }, "[].opened"},
+		{"附加字段类型错误", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{Key: "title", Label: "标题"}} }, "重复"},
+		{"重复附加字段", func(s *AlignedRepeaterSpec) {
+			s.Extra = []RepeaterExtra{{Key: "open", Label: "展开"}, {Key: "open", Label: "展开"}}
+		}, "重复"},
+		{"文本字段配布尔字段", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{Key: "open", Label: "展开", Kind: "text"}} }, "字符串字段"},
+		{"未知控件类型", func(s *AlignedRepeaterSpec) { s.Extra = []RepeaterExtra{{Key: "open", Label: "展开", Kind: "date"}} }, "不支持"},
 		{"缺少显示名", func(s *AlignedRepeaterSpec) { s.Noun = "" }, "不能为空"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -37,9 +41,28 @@ func TestAlignedRepeaterRejectsDrift(t *testing.T) {
 			}
 		})
 	}
-	valid.Extra = []RepeaterExtra{{"open", "展开"}}
+	valid.Extra = []RepeaterExtra{{Key: "open", Label: "展开"}}
 	if err := ValidateAlignedRepeater(&props{}, valid); err != nil {
 		t.Fatal(err)
+	}
+	// 字符串类附加字段按声明类型校验。
+	type richEntry struct {
+		Label string `json:"label"`
+		Icon  string `json:"icon"`
+		Link  string `json:"link"`
+		Open  bool   `json:"open"`
+	}
+	type richProps struct {
+		Items []richEntry `json:"items"`
+	}
+	rich := AlignedRepeaterSpec{AlignKey: "items", Field: "label", Noun: "项", Label: "标题", AddText: "添加",
+		Extra: []RepeaterExtra{
+			{Key: "icon", Label: "图标", Kind: "icon"},
+			{Key: "link", Label: "链接", Kind: "url"},
+			{Key: "open", Label: "展开"},
+		}}
+	if err := ValidateAlignedRepeater(&richProps{}, rich); err != nil {
+		t.Fatalf("字符串类附加字段应通过: %v", err)
 	}
 	if err := ValidateAlignedRepeater(nil, valid); err == nil {
 		t.Fatal("缺 PropsSpec 必须失败")

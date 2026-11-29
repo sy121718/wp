@@ -85,6 +85,44 @@ func TestInspectorPanelRepeaterTabs(t *testing.T) {
 	}
 }
 
+// 条目里的图标/链接/媒体必须能在面板里直接改，且主文案输入排在附加字段之前。
+func TestInspectorPanelRepeaterRichExtras(t *testing.T) {
+	doc := `{"settings":{},"root":[{"id":"dock1","type":"core.dockmenu",` +
+		`"props":{"items":[{"label":"首页","icon":"house","url":"/"}]}}]}`
+	body := postInspector(t, doc, "dock1", "content")
+	for _, want := range []string{
+		`data-wb-rep="core.dockmenu"`,
+		`data-wb-rep-extra="icon" data-wb-rep-index="0" data-wb-rep-kind="icon" value="house"`,
+		`data-wb-rep-icon="0" data-wb-rep-extra-key="icon"`,
+		`data-wb-rep-extra="url" data-wb-rep-index="0" data-wb-rep-kind="text" value="/"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("图标菜单面板缺少 %q\n%s", want, body)
+		}
+	}
+	labelAt := strings.Index(body, `data-wb-rep-input="0"`)
+	iconAt := strings.Index(body, `data-wb-rep-extra="icon"`)
+	if labelAt < 0 || iconAt < 0 || labelAt > iconAt {
+		t.Errorf("主文案输入必须排在附加字段之前（label=%d icon=%d）", labelAt, iconAt)
+	}
+}
+
+// 媒体类附加字段渲染成「输入框 + 媒体库按钮」，不再让作者手抄路径。
+func TestInspectorPanelRepeaterMediaExtra(t *testing.T) {
+	doc := `{"settings":{},"root":[{"id":"av1","type":"core.avatarsel",` +
+		`"props":{"people":[{"label":"阿青","avatar":"/media/a.png"}]}}]}`
+	body := postInspector(t, doc, "av1", "content")
+	for _, want := range []string{
+		`data-wb-rep="core.avatarsel"`,
+		`data-wb-rep-extra="avatar" data-wb-rep-index="0" data-wb-rep-kind="media" value="/media/a.png"`,
+		`data-wb-rep-media="0" data-wb-rep-extra-key="avatar"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("头像面板缺少 %q\n%s", want, body)
+		}
+	}
+}
+
 func TestInspectorPanelRepeaterHiddenOnStyleTab(t *testing.T) {
 	if body := postInspector(t, accordionDoc, "acc1", "style"); strings.Contains(body, "data-wb-rep=") {
 		t.Errorf("样式页签不该出现重复项面板：\n%s", body)

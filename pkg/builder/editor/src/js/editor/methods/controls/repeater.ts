@@ -373,8 +373,80 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     if (!next) throw new Error("重复项操作无效：" + action.op);
     applyAligned(ctx, next);
   }
+  function setExtra(idx: number, key: string, value: unknown) {
+    var list = entries();
+    if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) {
+      throw new Error("重复项序号越界：" + idx);
+    }
+    // 先复制再交给 commit；原数组不能提前改，否则 snapshot 无法记录编辑前的值。
+    var next = list.slice();
+    next[idx] = Object.assign({}, list[idx]);
+    next[idx][key] = value;
+    commit(ctx, path, next);
+  }
+  // 行内图标按钮：借图标库浮层选图，定位锚在按钮自身。
+  function pickIcon(btn: HTMLElement) {
+    var idx = Number(btn.getAttribute("data-wb-rep-icon"));
+    var key = btn.getAttribute("data-wb-rep-extra-key") || "";
+    var wrap = btn.parentElement;
+    var input = wrap
+      ? wrap.querySelector<HTMLInputElement>("input[data-wb-rep-extra]")
+      : null;
+    var host = document.createElement("div");
+    host.style.position = "fixed";
+    host.style.left = "0";
+    host.style.top = "0";
+    document.body.appendChild(host);
+    var picker = iconPopupPicker(
+      ctx,
+      "选择图标",
+      input ? input.value : "",
+      function (v) {
+        setExtra(idx, key, v);
+        if (input) input.value = v;
+        host.remove();
+      },
+      { allowEmpty: true },
+    );
+    var r = btn.getBoundingClientRect();
+    picker.btn.style.position = "fixed";
+    picker.btn.style.left = r.left + "px";
+    picker.btn.style.top = r.bottom + "px";
+    picker.btn.style.width = "0";
+    picker.btn.style.height = "0";
+    picker.btn.style.opacity = "0";
+    host.appendChild(picker.btn);
+    host.appendChild(picker.pop);
+    picker.btn.click();
+  }
+  // 行内媒体按钮：走全局媒体库（唯一上传入口），也允许手填外链。
+  function pickMedia(btn: HTMLElement) {
+    var idx = Number(btn.getAttribute("data-wb-rep-media"));
+    var key = btn.getAttribute("data-wb-rep-extra-key") || "";
+    var wrap = btn.parentElement;
+    var input = wrap
+      ? wrap.querySelector<HTMLInputElement>("input[data-wb-rep-extra]")
+      : null;
+    if (!ctx.self.openMediaPicker) {
+      throw new Error("宿主未提供媒体选择器");
+    }
+    ctx.self.openMediaPicker(function (url: string) {
+      setExtra(idx, key, url);
+      if (input) input.value = url;
+    });
+  }
   panelRoot.onclick = function (e) {
     var target = e.target instanceof Element ? e.target : null;
+    var iconBtn = target ? target.closest<HTMLElement>("[data-wb-rep-icon]") : null;
+    if (iconBtn && panelRoot.contains(iconBtn)) {
+      pickIcon(iconBtn);
+      return;
+    }
+    var mediaBtn = target ? target.closest<HTMLElement>("[data-wb-rep-media]") : null;
+    if (mediaBtn && panelRoot.contains(mediaBtn)) {
+      pickMedia(mediaBtn);
+      return;
+    }
     var btn = target ? target.closest<HTMLElement>("[data-wb-rep-op]") : null;
     if (!btn || !panelRoot.contains(btn)) return;
     var op = btn.getAttribute("data-wb-rep-op");
@@ -405,13 +477,12 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     var inputIndex = t.getAttribute("data-wb-rep-input");
     var extra = t.getAttribute("data-wb-rep-extra");
     if (inputIndex === null && !extra) return;
-    if (
-      extra &&
-      !(repeatSpec.extra || []).some(function (field) {
+    var extraSpec = null;
+    if (extra) {
+      extraSpec = (repeatSpec.extra || []).find(function (field) {
         return field.key === extra;
-      })
-    ) {
-      throw new Error("未知重复项字段：" + extra);
+      }) || null;
+      if (!extraSpec) throw new Error("未知重复项字段：" + extra);
     }
     var idx = Number(
       inputIndex !== null ? inputIndex : t.getAttribute("data-wb-rep-index"),
@@ -420,12 +491,13 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) {
       throw new Error("重复项序号越界：" + idx);
     }
-    // 先复制再交给 commit；原数组不能提前改，否则 snapshot 无法记录编辑前的值。
-    var next = list.slice();
-    next[idx] = Object.assign({}, list[idx]);
-    var key = inputIndex !== null ? repeatSpec.field : extra || "";
-    next[idx][key] = inputIndex !== null ? t.value : t.checked;
-    commit(ctx, path, next);
+    if (inputIndex !== null) {
+      setExtra(idx, repeatSpec.field, t.value);
+      return;
+    }
+    // 布尔附加字段读 checked，其余附加字段（文本/链接/图标/媒体）读 value。
+    var isBool = !extraSpec || !extraSpec.kind || extraSpec.kind === "bool";
+    setExtra(idx, extra || "", isBool ? t.checked : t.value);
   };
   return true;
 }

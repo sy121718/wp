@@ -44,7 +44,13 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
-	return core.AlignedRepeaterSpec{AlignKey: "actions", Field: "label", Noun: "操作", Label: "名称", AddText: "+ 添加操作"}
+	return core.AlignedRepeaterSpec{
+		AlignKey: "actions", Field: "label", Noun: "操作", Label: "名称", AddText: "+ 添加操作",
+		Extra: []core.RepeaterExtra{
+			{Key: "icon", Label: "图标", Kind: "icon"},
+			{Key: "url", Label: "链接，如 /contact", Kind: "text"},
+		},
+	}
 }
 
 type Action struct {

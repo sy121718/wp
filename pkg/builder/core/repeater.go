@@ -16,9 +16,15 @@ type AlignedRepeaterSpec struct {
 	Extra    []RepeaterExtra `json:"extra,omitempty"`
 }
 
+// RepeaterExtra 是重复项行里除主文案之外的附加字段。
+// Kind 决定检查器渲染哪种输入：
+//   - 空 / bool：勾选框（字段必须是 bool）
+//   - text：单行文本；url：链接；icon：图标名 + 图标库点选；media：媒体地址 + 媒体库
+//     （这四种字段必须是 string）
 type RepeaterExtra struct {
 	Key   string `json:"key"`
 	Label string `json:"label"`
+	Kind  string `json:"kind,omitempty"`
 }
 
 type AlignedRepeaterProvider interface {
@@ -52,8 +58,17 @@ func ValidateAlignedRepeater(props any, spec AlignedRepeaterSpec) error {
 		}
 		seen[extra.Key] = true
 		field := repeaterJSONField(entry, extra.Key)
-		if field == nil || field.Kind() != reflect.Bool {
-			return fmt.Errorf("props.%s[].%s 必须是布尔字段", spec.AlignKey, extra.Key)
+		switch extra.Kind {
+		case "", "bool":
+			if field == nil || field.Kind() != reflect.Bool {
+				return fmt.Errorf("props.%s[].%s 必须是布尔字段", spec.AlignKey, extra.Key)
+			}
+		case "text", "url", "icon", "media":
+			if field == nil || field.Kind() != reflect.String {
+				return fmt.Errorf("props.%s[].%s 必须是字符串字段（%s 控件）", spec.AlignKey, extra.Key, extra.Kind)
+			}
+		default:
+			return fmt.Errorf("附加字段 %s 的控件类型 %q 不支持（可选 bool/text/url/icon/media）", extra.Key, extra.Kind)
 		}
 	}
 	return nil

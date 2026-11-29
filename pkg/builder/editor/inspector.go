@@ -992,8 +992,9 @@ func parseRangeRows(raw string) []InspectorRangeRow {
 }
 
 type repeaterRow struct {
-	Value  string
-	Extras map[string]bool
+	Value string
+	// Extras 按附加字段的控件类型存字符串：布尔存 "1"/"0"，其余原样存值。
+	Extras map[string]string
 }
 
 func repeaterRowsOf(props map[string]any, spec *core.AlignedRepeaterSpec) []repeaterRow {
@@ -1001,13 +1002,20 @@ func repeaterRowsOf(props map[string]any, spec *core.AlignedRepeaterSpec) []repe
 	rows := make([]repeaterRow, 0, len(raw))
 	for _, it := range raw {
 		entry, _ := it.(map[string]any)
-		row := repeaterRow{Extras: map[string]bool{}}
+		row := repeaterRow{Extras: map[string]string{}}
 		if v, ok := entry[spec.Field].(string); ok {
 			row.Value = v
 		}
 		for _, ex := range spec.Extra {
-			if b, ok := entry[ex.Key].(bool); ok {
-				row.Extras[ex.Key] = b
+			switch ex.Kind {
+			case "", "bool":
+				if b, ok := entry[ex.Key].(bool); ok && b {
+					row.Extras[ex.Key] = "1"
+				}
+			default:
+				if v, ok := entry[ex.Key].(string); ok {
+					row.Extras[ex.Key] = v
+				}
 			}
 		}
 		rows = append(rows, row)
@@ -1026,12 +1034,35 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 		b.WriteString(`<input type="text" data-wb-rep-input="` + fmt.Sprint(i) +
 			`" value="` + html.EscapeString(row.Value) + `" placeholder="` + html.EscapeString(placeholder) + `">`)
 		for _, ex := range spec.Extra {
-			checked := ""
-			if row.Extras[ex.Key] {
-				checked = " checked"
+			switch ex.Kind {
+			case "", "bool":
+				checked := ""
+				if row.Extras[ex.Key] == "1" {
+					checked = " checked"
+				}
+				b.WriteString(`<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) + `"` + checked + `> ` + html.EscapeString(ex.Label) + `</label>`)
+			case "icon":
+				b.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="icon" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="` + html.EscapeString(ex.Label) +
+					`"><button type="button" class="wb-icon-pop wb-rep-icon-btn" data-wb-rep-icon="` + fmt.Sprint(i) +
+					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) +
+					`" title="从图标库选择" aria-label="` + html.EscapeString(ex.Label) + `">＋</button></div>`)
+			case "media":
+				b.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="media" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="` + html.EscapeString(ex.Label) +
+					`"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-media="` + fmt.Sprint(i) +
+					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) + `">媒体库</button></div>`)
+			default:
+				b.WriteString(`<input type="text" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="` + html.EscapeString(ex.Kind) + `" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="` + html.EscapeString(ex.Label) + `">`)
 			}
-			b.WriteString(`<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="` +
-				html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) + `"` + checked + `> ` + html.EscapeString(ex.Label) + `</label>`)
 		}
 		b.WriteString(`</div><div class="wb-repeater-acts">`)
 		if i > 0 {
@@ -1094,9 +1125,11 @@ func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[s
 		Key:  "__repeater",
 		HTML: renderRepeaterHTML(spec, repeaterRowsOf(props, spec), len(node.Children), labels),
 	}
+	// 重复项是组件的主内容（折叠项、页签、菜单项本身），固定排在内容页第一位：
+	// 作者打开面板第一眼就该看到「有哪些项、增删在哪」，参数类字段往后排。
 	for i := range sections {
 		if sections[i].Key == "content" {
-			sections[i].Fields = append(sections[i].Fields, field)
+			sections[i].Fields = append([]InspectorField{field}, sections[i].Fields...)
 			return sections
 		}
 	}

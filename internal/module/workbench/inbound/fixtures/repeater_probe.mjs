@@ -47,7 +47,15 @@ const elements = input.elements.map((attrs) =>
       getAttribute(name) {
         return Object.hasOwn(this.attrs, name) ? this.attrs[name] : null;
       },
-      closest() {
+      // 与真实 DOM 一致：选择器不匹配必须返回 null。曾经恒返回自身，
+      // 新增的行内图标/媒体按钮会把「添加/删除」点击误判成图标按钮。
+      closest(selector) {
+        const m = /^\[([\w-]+)(?:="([^"]*)")?\]$/.exec(String(selector));
+        if (!m) throw new Error("探针不支持的 closest 选择器: " + selector);
+        const name = m[1];
+        const val = m[2];
+        if (!Object.hasOwn(this.attrs, name)) return null;
+        if (val !== undefined && this.attrs[name] !== val) return null;
         return this;
       },
     },
@@ -147,7 +155,11 @@ assert.equal(
   "绑定必须读取最新数组",
 );
 record("连续编辑");
-const extra = elements.find((el) => el.attrs["data-wb-rep-extra"]);
+const extra = elements.find(
+  (el) =>
+    el.attrs["data-wb-rep-extra"] &&
+    (!el.attrs["data-wb-rep-kind"] || el.attrs["data-wb-rep-kind"] === "bool"),
+);
 if (extra) {
   extra.checked = true;
   root.dispatch("change", extra);
@@ -155,6 +167,20 @@ if (extra) {
   assert.equal(Boolean(snapshots.at(-1).props[key][0][extraKey]), false);
   assert.equal(node.props[key][0][extraKey], true);
   record("默认展开");
+}
+// 字符串类附加字段（链接/提交值）读取输入框 value，而不是 checked。
+const textExtra = elements.find(
+  (el) => el.attrs["data-wb-rep-kind"] === "text" || el.attrs["data-wb-rep-kind"] === "url",
+);
+if (textExtra) {
+  textExtra.value = "/probe-link";
+  root.dispatch("change", textExtra);
+  assert.equal(
+    node.props[key][0][textExtra.attrs["data-wb-rep-extra"]],
+    "/probe-link",
+    "字符串附加字段必须写入输入值",
+  );
+  record("编辑附加字段");
 }
 
 const beforeAdd = snapshots.length;

@@ -44,7 +44,13 @@ func (c *Component) Palette() core.PaletteMeta {
 }
 
 func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
-	return core.AlignedRepeaterSpec{AlignKey: "people", Field: "label", Noun: "成员", Label: "姓名", AddText: "+ 添加成员"}
+	return core.AlignedRepeaterSpec{
+		AlignKey: "people", Field: "label", Noun: "成员", Label: "姓名", AddText: "+ 添加成员",
+		Extra: []core.RepeaterExtra{
+			{Key: "avatar", Label: "头像", Kind: "media"},
+			{Key: "value", Label: "提交值", Kind: "text"},
+		},
+	}
 }
 
 type Person struct {

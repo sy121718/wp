@@ -152,6 +152,7 @@ export interface PaletteMeta {
 export interface RepeaterExtra {
     key: string;
     label: string;
+    kind?: string;
 }
 
 export interface TargetEndpoint {
