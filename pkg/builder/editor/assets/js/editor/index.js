@@ -101,6 +101,19 @@ function mount(extraMethods) {
     throw error;
   }
   window.__wb = wb;
+  window.__wbOpLog = () => {
+    try {
+      return JSON.parse(localStorage.getItem("go_wp:oplog:v1") || "[]");
+    } catch {
+      return [];
+    }
+  };
+  window.__wbOpLogClear = () => {
+    try {
+      localStorage.removeItem("go_wp:oplog:v1");
+    } catch {
+    }
+  };
   wb.meta = meta;
   window.workbench = workbench;
   return wb;

@@ -24,6 +24,25 @@ import {
 import { alignKeyOf } from "./catalog.js";
 const provisional = /* @__PURE__ */ new WeakMap();
 const controllers = /* @__PURE__ */ new WeakMap();
+const OP_LOG_KEY = "go_wp:oplog:v1";
+function opLogPush(entry) {
+  try {
+    const raw = localStorage.getItem(OP_LOG_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.push(entry);
+    localStorage.setItem(OP_LOG_KEY, JSON.stringify(list.slice(-300)));
+    const w = window;
+    w.__wbOpLog = () => {
+      try {
+        return JSON.parse(localStorage.getItem(OP_LOG_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    };
+    w.__wbOpLogClear = () => localStorage.removeItem(OP_LOG_KEY);
+  } catch {
+  }
+}
 function currentController(self) {
   const frame = document.getElementById("wb-canvas");
   return frame?.__wbGeometryController || controllers.get(self);
@@ -704,6 +723,7 @@ function installGeometry(self, frame) {
       capture,
       viewport,
       position,
+      originalPosition: cs.position,
       marginX: numeric(cs.marginLeft, 0) + numeric(cs.marginRight, 0),
       marginY: numeric(cs.marginTop, 0) + numeric(cs.marginBottom, 0),
       pending,
@@ -861,34 +881,43 @@ function installGeometry(self, frame) {
     const adv = g.node.props?.advanced || {};
     const w = target === g.parent ? g.basisWidth : target.clientWidth, h = target === g.parent ? g.basisHeight : target.clientHeight;
     const xdir = effective(adv.offsetXDir, g.device) || "left", ydir = effective(adv.offsetYDir, g.device) || "top";
-    const values = {
-      position: g.position,
-      offsetXDir: xdir,
-      offsetYDir: ydir,
-      offsetX: length(
+    const moves = g.handle === "move";
+    const growsX = moves || g.handle.includes("e") || g.handle.includes("w");
+    const growsY = moves || g.handle.includes("n") || g.handle.includes("s");
+    const keepFlow = !moves && (g.originalPosition === "static" || g.originalPosition === "relative");
+    const values = {};
+    if (!keepFlow) values.position = g.position;
+    if (growsX && !keepFlow) {
+      values.offsetXDir = xdir;
+      values.offsetX = length(
         xdir === "right" ? w - r.x - r.width - g.marginX : r.x,
         effective(adv.offsetX, g.device),
         w
-      ),
-      offsetY: length(
+      );
+    }
+    if (growsY && !keepFlow) {
+      values.offsetYDir = ydir;
+      values.offsetY = length(
         ydir === "bottom" ? h - r.y - r.height - g.marginY : r.y,
         effective(adv.offsetY, g.device),
         h,
         target === g.parent ? g.definite : definiteHeight(target, win)
-      )
-    };
+      );
+    }
     if (g.handle !== "move" || target !== g.parent) {
-      values.width = length(
-        r.width,
-        widthUnit === "auto" ? effective(adv.width, g.device) || "%" : widthUnit === "%" ? "%" : "px",
-        w
-      );
-      values.height = length(
-        r.height,
-        effective(adv.height, g.device),
-        h,
-        target === g.parent ? g.definite : definiteHeight(target, win)
-      );
+      if (growsX)
+        values.width = length(
+          r.width,
+          widthUnit === "auto" ? effective(adv.width, g.device) || "%" : widthUnit === "%" ? "%" : "px",
+          w
+        );
+      if (growsY)
+        values.height = length(
+          r.height,
+          effective(adv.height, g.device),
+          h,
+          target === g.parent ? g.definite : definiteHeight(target, win)
+        );
     } else if (!effective(adv.width, g.device))
       values.width = length(r.width, widthUnit === "px" ? "px" : "%", w);
     const containers = [];
@@ -904,7 +933,20 @@ function installGeometry(self, frame) {
       containers
     };
     const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
-    if (overflow.some((v, i) => v > g.overflow[i] + 1)) {
+    const rejected = g.handle === "move" && overflow.some((v, i) => v > g.overflow[i] + 1);
+    opLogPush({
+      t: Date.now(),
+      page: doc.URL || location.href,
+      node: g.node.id,
+      handle: g.handle,
+      device: g.device,
+      start: g.start,
+      end: r,
+      values,
+      overflow,
+      rejected
+    });
+    if (rejected) {
       frame.dataset.geometryRejected = JSON.stringify({
         overflow,
         before: g.overflow,

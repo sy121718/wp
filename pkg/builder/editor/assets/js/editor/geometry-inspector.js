@@ -316,10 +316,21 @@ async function validateGeometryCandidate(self, next) {
       );
       if (!failures.length) continue;
       unresolved = true;
-      if (device === self.device)
+      if (device === self.device) {
+        if (frame)
+          frame.dataset.geometryBoundary = JSON.stringify({
+            width,
+            device,
+            failures: failures.slice(0, 20).map(([id, v]) => ({
+              id,
+              overflow: v,
+              before: previous.values.get(id) || [0, 0, 0, 0]
+            }))
+          });
         throw new GeometryBoundaryError(
           "内容将超出当前画布，请减小尺寸或调整定位。"
         );
+      }
       for (const [id, v] of failures.sort(
         (a, b) => (nodeIndex.get(b[0])?.depth || 0) - (nodeIndex.get(a[0])?.depth || 0)
       )) {

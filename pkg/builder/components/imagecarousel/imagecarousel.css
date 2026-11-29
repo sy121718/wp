@@ -49,6 +49,9 @@
 & .sky-ifc-viewport {
   position: relative;
   overflow: hidden;
+  /* 作者给根设了高度时，视口跟着根走；根高度为 auto 时百分比高度按 auto 解析，
+     仍由 sizer / 图片比例撑开，不改变默认布局。 */
+  height: 100%;
 }
 
 /* 叠层模式的轨道不参与普通流，所以视口高度靠第一张图的隐藏副本撑住：
@@ -107,6 +110,8 @@
   inset: auto;
   display: flex;
   width: 100%;
+  /* 根定高时把高度传下去；根未定高时 100% 解析为 auto，图片比例仍能撑开。 */
+  height: 100%;
 }
 
 &[data-effect="slide"] .sky-ifc-slide {
@@ -114,7 +119,7 @@
   left: auto;
   flex: 0 0 calc(100% / var(--sky-ifc-pv, 1));
   width: calc(100% / var(--sky-ifc-pv, 1));
-  height: auto;
+  height: 100%;
   opacity: 1;
   transform: none;
   scroll-snap-align: start;
@@ -134,7 +139,7 @@
 }
 
 &[data-effect="slide"] .sky-imgcarousel-frame {
-  height: auto;
+  height: 100%;
 }
 
 & .sky-imgcarousel-img {
@@ -148,7 +153,7 @@
 }
 
 &[data-effect="slide"] .sky-imgcarousel-img {
-  height: auto;
+  height: 100%;
 }
 
 /* 占位副本必须按自身比例排版（height:100% 在高度未定的容器里等于 0）。 */

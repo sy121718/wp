@@ -199,8 +199,10 @@ export function solveGeometry(start: Rect, delta: Point, handle: Handle, limits:
  const west=handle.includes('w'),north=handle.includes('n');
  const constrained={...limits};
  if(handle!=='move'){
- constrained.maxWidth=Math.min(limits.maxWidth,west?start.x+start.width-bounds.x:right-start.x);
- constrained.maxHeight=Math.min(limits.maxHeight,north?start.y+start.height-bounds.y:bottom-start.y);
+ // 缩放不受画布可视边界限制：存量元素可能本来就高于视口，
+ // 缩小后必须还能拖回原尺寸；画布溢出由完成时的提示负责，不在这里卡死。
+ constrained.maxWidth=limits.maxWidth;
+ constrained.maxHeight=limits.maxHeight;
  if(constrained.maxWidth<limits.minWidth||constrained.maxHeight<limits.minHeight)return {rect:{...start},lines:[]};
  }
  let rect=resize(start,delta,handle,constrained,ratio);

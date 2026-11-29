@@ -121,8 +121,8 @@ function solveGeometry(start, delta, handle, limits, bounds, targets, tolerance,
   const west = handle.includes("w"), north = handle.includes("n");
   const constrained = { ...limits };
   if (handle !== "move") {
-    constrained.maxWidth = Math.min(limits.maxWidth, west ? start.x + start.width - bounds.x : right - start.x);
-    constrained.maxHeight = Math.min(limits.maxHeight, north ? start.y + start.height - bounds.y : bottom - start.y);
+    constrained.maxWidth = limits.maxWidth;
+    constrained.maxHeight = limits.maxHeight;
     if (constrained.maxWidth < limits.minWidth || constrained.maxHeight < limits.minHeight) return { rect: { ...start }, lines: [] };
   }
   let rect = resize(start, delta, handle, constrained, ratio);

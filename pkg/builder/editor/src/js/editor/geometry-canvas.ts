@@ -34,6 +34,41 @@ interface Controller {
 }
 const provisional = new WeakMap<HTMLElement, string | null>();
 const controllers = new WeakMap<object, Controller>();
+const OP_LOG_KEY = "go_wp:oplog:v1";
+interface OpLogEntry {
+  t: number;
+  page: string;
+  node: string;
+  handle: string;
+  device: string;
+  start: Rect;
+  end: Rect;
+  values: Record<string, string>;
+  overflow: number[];
+  rejected: boolean;
+}
+function opLogPush(entry: OpLogEntry): void {
+  try {
+    const raw = localStorage.getItem(OP_LOG_KEY);
+    const list = raw ? (JSON.parse(raw) as OpLogEntry[]) : [];
+    list.push(entry);
+    localStorage.setItem(OP_LOG_KEY, JSON.stringify(list.slice(-300)));
+    const w = window as Window & {
+      __wbOpLog?: () => OpLogEntry[];
+      __wbOpLogClear?: () => void;
+    };
+    w.__wbOpLog = () => {
+      try {
+        return JSON.parse(localStorage.getItem(OP_LOG_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    };
+    w.__wbOpLogClear = () => localStorage.removeItem(OP_LOG_KEY);
+  } catch {
+    /* 隐私模式或配额不足时静默 */
+  }
+}
 function currentController(self: object): Controller | undefined {
   const frame = document.getElementById("wb-canvas") as
     (HTMLIFrameElement & { __wbGeometryController?: Controller }) | null;
@@ -162,6 +197,7 @@ export function installGeometry(
     capture: HTMLElement;
     viewport: boolean;
     position: "absolute" | "fixed";
+    originalPosition: string;
     bounds: Rect;
     overflow: number[];
     canvasWidth: number;
@@ -931,6 +967,7 @@ export function installGeometry(
       capture,
       viewport,
       position,
+      originalPosition: cs.position,
       marginX: numeric(cs.marginLeft, 0) + numeric(cs.marginRight, 0),
       marginY: numeric(cs.marginTop, 0) + numeric(cs.marginBottom, 0),
       pending,
@@ -1168,38 +1205,54 @@ export function installGeometry(
       h = target === g.parent ? g.basisHeight : target.clientHeight;
     const xdir = effective(adv.offsetXDir, g.device) || "left",
       ydir = effective(adv.offsetYDir, g.device) || "top";
-    const values: Record<string, string> = {
-      position: g.position,
-      offsetXDir: xdir,
-      offsetYDir: ydir,
-      offsetX: length(
+    // 单边手柄只提交它实际改变的维度：拖 s 不覆盖宽度，拖 e 不覆盖高度。
+    // 否则父容器的滚动条/内容回流会把另一维的微小变化也写进文档，
+    // 反复缩放后宽度被固定成 px，看起来就像「缩小后回不去」。
+    const moves = g.handle === "move";
+    const growsX = moves || g.handle.includes("e") || g.handle.includes("w");
+    const growsY = moves || g.handle.includes("n") || g.handle.includes("s");
+    // 正常流元素只缩尺寸时保持原定位，不转 absolute。
+    // 转 absolute 会让元素底部落到画布外，校验拒绝，表现为缩不了、缩了回不去。
+    const keepFlow =
+      !moves &&
+      (g.originalPosition === "static" || g.originalPosition === "relative");
+    const values: Record<string, string> = {};
+    if (!keepFlow) values.position = g.position;
+    if (growsX && !keepFlow) {
+      values.offsetXDir = xdir;
+      values.offsetX = length(
         xdir === "right" ? w - r.x - r.width - g.marginX : r.x,
         effective(adv.offsetX, g.device),
         w,
-      ),
-      offsetY: length(
+      );
+    }
+    if (growsY && !keepFlow) {
+      values.offsetYDir = ydir;
+      values.offsetY = length(
         ydir === "bottom" ? h - r.y - r.height - g.marginY : r.y,
         effective(adv.offsetY, g.device),
         h,
         target === g.parent ? g.definite : definiteHeight(target, win!),
-      ),
-    };
+      );
+    }
     if (g.handle !== "move" || target !== g.parent) {
-      values.width = length(
-        r.width,
-        widthUnit === "auto"
-          ? effective(adv.width, g.device) || "%"
-          : widthUnit === "%"
-            ? "%"
-            : "px",
-        w,
-      );
-      values.height = length(
-        r.height,
-        effective(adv.height, g.device),
-        h,
-        target === g.parent ? g.definite : definiteHeight(target, win!),
-      );
+      if (growsX)
+        values.width = length(
+          r.width,
+          widthUnit === "auto"
+            ? effective(adv.width, g.device) || "%"
+            : widthUnit === "%"
+              ? "%"
+              : "px",
+          w,
+        );
+      if (growsY)
+        values.height = length(
+          r.height,
+          effective(adv.height, g.device),
+          h,
+          target === g.parent ? g.definite : definiteHeight(target, win!),
+        );
     } else if (!effective(adv.width, g.device))
       values.width = length(r.width, widthUnit === "px" ? "px" : "%", w);
     const containers: Array<{ id: string; values: Record<string, string> }> =
@@ -1220,7 +1273,22 @@ export function installGeometry(
       containers,
     };
     const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
-    if (overflow.some((v, i) => v > g.overflow[i] + 1)) {
+    const rejected =
+      g.handle === "move" &&
+      overflow.some((v, i) => v > g.overflow[i] + 1);
+    opLogPush({
+      t: Date.now(),
+      page: doc.URL || location.href,
+      node: g.node.id,
+      handle: g.handle,
+      device: g.device,
+      start: g.start,
+      end: r,
+      values,
+      overflow,
+      rejected,
+    });
+    if (rejected) {
       frame.dataset.geometryRejected = JSON.stringify({
         overflow,
         before: g.overflow,

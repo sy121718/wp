@@ -122,6 +122,24 @@ export function mount(extraMethods?: Record<string, unknown>): EditorInstance {
         throw error;
     }
     window.__wb = wb;
+    // 操作日志：几何拖拽/缩放最近 300 条落在 localStorage，主窗口可直接读取。
+    (window as Window & {
+        __wbOpLog?: () => unknown[];
+        __wbOpLogClear?: () => void;
+    }).__wbOpLog = () => {
+        try {
+            return JSON.parse(localStorage.getItem("go_wp:oplog:v1") || "[]");
+        } catch {
+            return [];
+        }
+    };
+    (window as Window & { __wbOpLogClear?: () => void }).__wbOpLogClear = () => {
+        try {
+            localStorage.removeItem("go_wp:oplog:v1");
+        } catch {
+            /* 隐私模式忽略 */
+        }
+    };
     // meta 是编辑器自己的实时元数据（主题设置等会被面板就地更新）；
     // 业务侧的对象提供器必须读这一份，而不是重新解析 #wb-meta 数据岛 ——
     // 数据岛是页面加载时的事实，保存后面板再打开会提交旧值。
