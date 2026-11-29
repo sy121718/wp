@@ -344,4 +344,31 @@ UPDATE public.sys_menus SET sort_order = 8, update_time = '2026-11-23 00:00:00+0
 INSERT INTO public.sys_menus VALUES
 	(254, 'ai:skill_read', 'Skills', 120, 2, '/admin/ai/skills', '', '', 'library', 1, 0, 0, 1, 6, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menus_id_seq', 254, true);
+INSERT INTO public.sys_menus VALUES
+	(255, 'admin:my_profile_update', '保存资料', 209, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'myProfileSave') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(256, 'order:return_receive', '退货入库', 108, 3, '', '', '', '', 1, 0, 0, 1, 15, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.return_receive') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(257, 'product:detail_template_update_url', '修改详情页 URL', 36, 3, '', '', '', '', 1, 0, 0, 1, 16, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'product.detail_template_update_url') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(258, 'ai:my_tokens', '我的访问令牌', 208, 2, '/admin/my/ai-tokens', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'myAiTokens') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(259, 'order:assign', '分配订单', 89, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.assign') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(260, 'product:assign', '分配商品', 36, 3, '', '', '', '', 1, 0, 0, 1, 17, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'product.assign') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(261, 'order:coupon_assign', '分配优惠码', 90, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'order.coupon_assign') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(262, 'inventory:purchase_assign', '分配采购单', 66, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'inventory.purchase_assign') ON CONFLICT DO NOTHING;
+
+INSERT INTO public.sys_menus VALUES
+	(263, 'contenttemplate:assign', '分配内容模板', 105, 3, '', '', '', '', 1, 0, 0, 1, 13, NULL, 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00', NULL, 'contenttemplate.assign') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menus_id_seq', 263, true);

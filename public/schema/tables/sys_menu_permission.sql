@@ -282,4 +282,15 @@ INSERT INTO public.sys_menu_permission VALUES
 INSERT INTO public.sys_menu_permission VALUES
 	(244, 254, 'ai:skill_read', '2026-11-23 00:00:00+00', '2026-11-23 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 244, true);
+INSERT INTO public.sys_menu_permission VALUES
+	(245, 255, 'admin:my_profile_update', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(246, 256, 'order:return_receive', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(247, 257, 'product:detail_template_update_url', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(248, 258, 'ai:my_tokens', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(249, 259, 'order:assign', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(250, 260, 'product:assign', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(251, 261, 'order:coupon_assign', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(252, 262, 'inventory:purchase_assign', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00'),
+	(253, 263, 'contenttemplate:assign', '2026-11-29 00:00:00+00', '2026-11-29 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', 253, true);

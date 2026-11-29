@@ -478,4 +478,13 @@ INSERT INTO public.sys_permission VALUES
 	(688, 'ai:job_budget', '管理任务预算', 'ai', '/admin/ai/tasks/budget', 'POST', 1, '设置工程币种预算上限；预留和结算由服务端原子执行', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00'),
 	(689, 'ai:review_approval', '审批写动作', 'ai', '/admin/ai/review/approval', 'POST', 1, '通过或拒绝写动作审批；绑定操作、对象与参数哈希', 0, '2026-11-24 00:00:00+00', 0, '2026-11-24 00:00:00+00') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_permission_id_seq', 689, true);
+INSERT INTO public.sys_permission VALUES
+	(690, 'admin:my_profile_update', '保存我的资料', 'admin', '/admin/my/profile/update', 'POST', 1, '只更新本人姓名/邮箱/手机/头像', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(691, 'ai:my_tokens', '查看我的访问令牌', 'ai', '/admin/my/ai-tokens', 'GET', 1, '本人访问令牌，不显示他人令牌', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(692, 'order:my_list', '我的订单', 'order', '/admin/my/orders', 'GET', 1, '只看分配给我或我的角色的订单', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(693, 'product:my_list', '我的商品', 'product', '/admin/my/products', 'GET', 1, '只看分配给我或我的角色的商品', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(694, 'order:my_coupons', '我的优惠码', 'order', '/admin/my/coupons', 'GET', 1, '只看分配给我或我的角色的优惠码', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(695, 'inventory:my_purchases', '我的采购', 'inventory', '/admin/my/purchases', 'GET', 1, '只看分配给我或我的角色的采购单', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00'),
+	(696, 'contenttemplate:my_list', '我的内容模板', 'contenttemplate', '/admin/my/content-templates', 'GET', 1, '只看分配给我或我的角色的内容模板', 0, '2026-11-29 00:00:00+00', 0, '2026-11-29 00:00:00+00') ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_permission_id_seq', 696, true);

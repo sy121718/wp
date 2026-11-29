@@ -451,4 +451,13 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(412, 'p', '1', '/admin/ai/tasks/budget', 'POST', 'ai:job_budget', NULL, NULL),
 	(413, 'p', '1', '/admin/ai/review/approval', 'POST', 'ai:review_approval', NULL, NULL) ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 413, true);
+INSERT INTO public.sys_casbin_rule VALUES
+	(414, 'p', '1', '/admin/my/profile/update', 'POST', 'admin:my_profile_update', NULL, NULL),
+	(415, 'p', '1', '/admin/my/ai-tokens', 'GET', 'ai:my_tokens', NULL, NULL),
+	(416, 'p', '1', '/admin/my/orders', 'GET', 'order:my_list', NULL, NULL),
+	(417, 'p', '1', '/admin/my/products', 'GET', 'product:my_list', NULL, NULL),
+	(418, 'p', '1', '/admin/my/coupons', 'GET', 'order:my_coupons', NULL, NULL),
+	(419, 'p', '1', '/admin/my/purchases', 'GET', 'inventory:my_purchases', NULL, NULL),
+	(420, 'p', '1', '/admin/my/content-templates', 'GET', 'contenttemplate:my_list', NULL, NULL) ON CONFLICT DO NOTHING;
+
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', 420, true);
