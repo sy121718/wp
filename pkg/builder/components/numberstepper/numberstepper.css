@@ -5,7 +5,7 @@
   width: min(100%, {{width}});
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
+  background: {{box_bg}};
   overflow: hidden;
 }
 & .sky-numstep-btn {
@@ -30,7 +30,7 @@
   font-size: var(--sky-fs-base, 13px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--sky-c-text, #111827);
+  color: {{text_color}};
 }
 & .sky-numstep-value.is-bump { animation: sky-ns-bump 250ms ease-out; }
 & .sky-numstep-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }

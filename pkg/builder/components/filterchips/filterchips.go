@@ -71,6 +71,10 @@ type Props struct {
 
 	ChipColor string `json:"chipColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
+	ChipBg string `json:"chipBg,omitempty" ct:"color,maxlen=200,sec=style,label=未选中底色"`
+
+	ChipText string `json:"chipText,omitempty" ct:"color,maxlen=200,sec=style,label=未选中文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -116,6 +120,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"active_color": orDefault(p.ChipColor, "var(--sky-c-primary, #2563eb)"),
+		"chip_bg":      orDefault(p.ChipBg, "var(--sky-c-surface, #fff)"),
+		"chip_text":    orDefault(p.ChipText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, filterchipsCSS, vars); err != nil {
 		panic(fmt.Sprintf("filterchips 组件样式解析失败: %v", err))

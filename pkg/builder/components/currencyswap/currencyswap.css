@@ -6,12 +6,12 @@
   gap: 8px;
   padding: 14px 16px;
   border: 1px solid var(--sky-c-border, #e5e7eb);
-  background: var(--sky-c-surface, #fff);
+  background: {{card_bg}};
 }
 & .sky-cs-from { border-radius: var(--sky-radius-md, 6px) var(--sky-radius-md, 6px) 0 0; }
 & .sky-cs-to { border-radius: 0 0 var(--sky-radius-md, 6px) var(--sky-radius-md, 6px); border-top: 0; }
 & .sky-cs-label { font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); }
-& .sky-cs-amt { margin-left: auto; font-size: 1.25rem; font-weight: 700; color: var(--sky-c-text, #111827); font-variant-numeric: tabular-nums; }
+& .sky-cs-amt { margin-left: auto; font-size: 1.25rem; font-weight: 700; color: {{amount}}; font-variant-numeric: tabular-nums; }
 & .sky-cs-cur { font-size: var(--sky-fs-sm, 12px); font-weight: 600; color: var(--sky-c-text-mute, #6b7280); }
 & .sky-cs-swap {
   align-self: center;
@@ -24,7 +24,7 @@
   justify-content: center;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: 50%;
-  background: var(--sky-c-surface, #fff);
+  background: {{card_bg}};
   color: {{accent}};
   cursor: pointer;
   transition: transform 420ms cubic-bezier(.34,1.56,.64,1);

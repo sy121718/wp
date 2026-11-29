@@ -34,7 +34,7 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  min-width: 200px;
+  min-width: {{panel_w}};
   padding: 8px;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);
@@ -48,7 +48,7 @@
   display: block;
   padding: 9px 12px;
   border-radius: var(--sky-radius-sm, 4px);
-  color: var(--sky-c-text, #111827);
+  color: {{link_text}};
   font-size: var(--sky-fs-sm, 12px);
   text-decoration: none;
 }

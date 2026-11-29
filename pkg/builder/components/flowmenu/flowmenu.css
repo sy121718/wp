@@ -39,7 +39,7 @@
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
-  color: var(--sky-c-text, #111827);
+  color: {{row_text}};
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;

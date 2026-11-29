@@ -13,7 +13,7 @@
   padding: 16px;
   border: 2px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
+  background: {{card_bg}};
   cursor: pointer;
   transition: border-color 180ms, background-color 180ms, transform 180ms;
 }

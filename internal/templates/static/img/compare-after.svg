@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="处理后示例图">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfdbfe"/>
+      <stop offset="1" stop-color="#eff6ff"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="620" cy="140" r="60" fill="#fde68a"/>
+  <path d="M0 420 Q200 300 400 400 T800 380 V600 H0 Z" fill="url(#hill)"/>
+  <path d="M0 500 Q240 430 480 490 T800 470 V600 H0 Z" fill="#1d4ed8" opacity="0.8"/>
+  <g fill="#0f172a" opacity="0.88">
+    <text x="56" y="92" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700">处理后</text>
+    <text x="56" y="128" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="18">示例占位图 · 拖动中线对比两张图</text>
+  </g>
+</svg>

@@ -75,6 +75,18 @@ func (c *Component) Palette() core.PaletteMeta {
 	}
 }
 
+// AlignedRepeater 让检查器直接增删改菜单项：主文案是行文字，附加字段是链接。
+// 没有这张声明时，items 只能在画布里双击不了、面板也碰不到，等于写死四行默认菜单。
+func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
+	return core.AlignedRepeaterSpec{
+		AlignKey: "items", Field: "label", Noun: "菜单项", Label: "文字",
+		AddText: "+ 添加菜单项",
+		Extra: []core.RepeaterExtra{
+			{Key: "url", Label: "链接，如 /about", Kind: "text"},
+		},
+	}
+}
+
 // Item 是一条菜单行：文字 + 链接。链接在发布时经站点链接解析器换算。
 type Item struct {
 	Label string `json:"label,omitempty" ct:"text,maxlen=24,sec=content,label=文字"`
@@ -89,6 +101,8 @@ type Props struct {
 	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=40,sec=style,label=字号"`
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=色带颜色"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
 
 	// ScrollSpeed 越大滚动越快：每循环耗时 100/speed 秒。
 	ScrollSpeed float64 `json:"scrollSpeed,omitempty" ct:"number,min=2,max=50,step=1,help=数值越大滚动越快,sec=style,label=滚动速度"`
@@ -184,6 +198,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"fontSize":    orDefault(p.FontSize, defaultFontSize),
 		"accentColor": orDefault(p.AccentColor, defaultAccentColor),
 		"scrollSpeed": strconv.FormatFloat(scrollSeconds(p), 'f', 2, 64),
+		"row_text": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, flowmenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("flowmenu 组件样式解析失败: %v", err))

@@ -7,13 +7,13 @@
   transition: width 300ms cubic-bezier(.16,1,.3,1), height 300ms cubic-bezier(.16,1,.3,1);
 }
 & .sky-ap-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-& .sky-ap-btns { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--sky-radius-md, 6px); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+& .sky-ap-btns { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--sky-radius-md, 6px); background: {{track}}; }
 & .sky-ap-btn {
   padding: 6px 14px;
   border: 0;
   border-radius: var(--sky-radius-sm, 4px);
   background: transparent;
-  color: var(--sky-c-text-mute, #6b7280);
+  color: {{btn_text}};
   font-size: var(--sky-fs-sm, 12px);
   cursor: pointer;
   transition: background-color 180ms, color 180ms;

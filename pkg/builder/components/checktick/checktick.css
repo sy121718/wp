@@ -38,5 +38,5 @@
 }
 & .sky-ct-input:checked + .sky-ct-box .sky-ct-tick { clip-path: inset(0 0 0 0); }
 & .sky-ct-input:focus-visible + .sky-ct-box { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
-& .sky-ct-label { font-size: var(--sky-fs-sm, 12px); color: var(--sky-c-text, #111827); }
+& .sky-ct-label { font-size: var(--sky-fs-sm, 12px); color: {{label_color}}; }
 @hover & .sky-ct:hover .sky-ct-box { border-color: {{active}}; }

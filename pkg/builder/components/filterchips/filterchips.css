@@ -11,8 +11,8 @@
   padding: 7px 14px;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: 999px;
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  background: {{chip_bg}};
+  color: {{chip_text}};
   font-size: var(--sky-fs-sm, 12px);
   cursor: pointer;
   transition: background-color 150ms, color 150ms, border-color 150ms;

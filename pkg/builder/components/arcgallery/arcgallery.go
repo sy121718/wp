@@ -91,11 +91,11 @@ type Props struct {
 
 	// ArcSpan 是整组卡片允许铺开的最大张角。实际张角还受可读上限约束，
 	// 因此卡片多时弧面会自然更平，不会硬凑到最大弧度。
-	ArcSpan string `json:"arcSpan,omitempty" ct:"select,60deg=60°,90deg=90°,120deg=120°,150deg=150°,180deg=180°,default=120deg,sec=content,label=最大弧度,help=实际弧度还受可读张角限制：卡片越多、半径越小时弧面越平缓。"`
+	ArcSpan string `json:"arcSpan,omitempty" ct:"select,60deg=60°,90deg=90°,120deg=120°,150deg=150°,180deg=180°,default=120deg,sec=style,label=最大弧度,help=实际弧度还受可读张角限制：卡片越多、半径越小时弧面越平缓。"`
 
 	CardWidth string `json:"cardWidth,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片宽度"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=content,label=卡片间距"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距"`
 
 	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=卡片圆角"`
 
@@ -118,11 +118,11 @@ var Widget = core.Atom[Props]{
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
 			"items": []any{
-				map[string]any{"url": "https://placehold.co/800x600/png?text=1", "alt": "作品图 1", "caption": "第一件作品"},
-				map[string]any{"url": "https://placehold.co/800x600/png?text=2", "alt": "作品图 2"},
-				map[string]any{"url": "https://placehold.co/800x600/png?text=3", "alt": "作品图 3"},
-				map[string]any{"url": "https://placehold.co/800x600/png?text=4", "alt": "作品图 4"},
-				map[string]any{"url": "https://placehold.co/800x600/png?text=5", "alt": "作品图 5"},
+				map[string]any{"url": "/static/img/arc-sample-1.svg", "alt": "作品图 1", "caption": "第一件作品"},
+				map[string]any{"url": "/static/img/arc-sample-2.svg", "alt": "作品图 2"},
+				map[string]any{"url": "/static/img/arc-sample-3.svg", "alt": "作品图 3"},
+				map[string]any{"url": "/static/img/arc-sample-4.svg", "alt": "作品图 4"},
+				map[string]any{"url": "/static/img/arc-sample-5.svg", "alt": "作品图 5"},
 			},
 			"radius":      "1100px",
 			"arcSpan":     defaultArcSpan,

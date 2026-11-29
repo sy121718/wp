@@ -49,6 +49,22 @@ func TestEditorBridgeStripsNodeClassPrefixByLength(t *testing.T) {
 	}
 }
 
+// 画布点击是 capture 阶段拦截的：交互控件不在放行名单里，组件脚本永远收不到
+// 点击（编辑器里「点了没反应」）。名单必须按语义元素泛化，不能逐组件登记。
+func TestEditorBridgePassesSemanticControls(t *testing.T) {
+	src := editorBridgeAuthorSource(t)
+	for _, want := range []string{
+		"button,summary,label,input,select,textarea",
+		`[role="switch"]`,
+		`[role="slider"]`,
+		"document.addEventListener('submit'",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("画布桥接缺少语义交互放行/提交拦截：%q", want)
+		}
+	}
+}
+
 func TestEditorBridgePlaceholdersAreClosed(t *testing.T) {
 	inScript := map[string]bool{}
 	for _, m := range regexp.MustCompile(`\{\{(bridge\.[A-Za-z0-9_.]+)\}\}`).FindAllStringSubmatch(editorBridgeJSSource, -1) {

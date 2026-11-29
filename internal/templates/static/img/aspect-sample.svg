@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="画幅示例图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="300" r="150" fill="#ffffff" opacity="0.55"/>
+  <circle cx="400" cy="300" r="80" fill="#b45309" opacity="0.75"/>
+  <g fill="#78350f" opacity="0.9">
+    <text x="56" y="92" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="30" font-weight="700">等面积画幅</text>
+    <text x="56" y="126" font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" font-size="17">切换比例时面积不变</text>
+  </g>
+</svg>

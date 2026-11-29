@@ -58,6 +58,12 @@ type Props struct {
 
 	Hint string `json:"hint,omitempty" ct:"text,maxlen=20,sec=content,label=提示文字"`
 
+	RowBg string `json:"rowBg,omitempty" ct:"color,maxlen=200,sec=style,label=行底色"`
+
+	RowText string `json:"rowText,omitempty" ct:"color,maxlen=200,sec=style,label=行文字色"`
+
+	HintColor string `json:"hintColor,omitempty" ct:"color,maxlen=200,sec=style,label=提示文字色"`
+
 	MaxHeight int `json:"maxHeight,omitempty" ct:"int,min=120,max=800,sec=style,label=列表高度(px)"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -98,6 +104,13 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	return nil
 }
 
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func heightOf(p *Props) int {
 	if p.MaxHeight <= 0 {
 		return 360
@@ -118,6 +131,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"h": fmt.Sprintf("%dpx", heightOf(p)),
+		"row_bg":   orDefault(p.RowBg, "var(--sky-c-surface, #fff)"),
+		"row_text": orDefault(p.RowText, "var(--sky-c-text, #111827)"),
+		"hint":     orDefault(p.HintColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pullrefreshCSS, vars); err != nil {
 		panic(fmt.Sprintf("pullrefresh 组件样式解析失败: %v", err))

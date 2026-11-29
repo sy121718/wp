@@ -41,9 +41,11 @@ type Props struct {
 
 	LineHeight int `json:"lineHeight,omitempty" ct:"int,min=8,max=40,sec=style,label=行高(px)"`
 
-	Radius int `json:"radius,omitempty" ct:"int,min=0,max=24,sec=style,label=圆角(px)"`
+	Radius int `json:"radius,omitempty" ct:"int,min=0,max=24,sec=style,label=条块圆角(px)"`
 
 	BaseColor string `json:"baseColor,omitempty" ct:"color,maxlen=200,sec=style,label=底色"`
+
+	HighlightColor string `json:"highlightColor,omitempty" ct:"color,maxlen=200,sec=style,label=微光颜色"`
 
 	// Shimmer 让占位块有微光扫过；减弱动效时由全局收口。
 	Shimmer bool `json:"shimmer,omitempty" ct:"bool,sec=motion,label=微光动画"`
@@ -112,6 +114,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":      fmt.Sprintf("%dpx", radiusOf(p)),
 		"base":        orDefault(p.BaseColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
 		"shimmer":     core.BoolVar(p.Shimmer),
+		"highlight": orDefault(p.HighlightColor, "rgba(255,255,255,.35)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, skeletonCSS, vars); err != nil {
 		panic(fmt.Sprintf("skeleton 组件样式解析失败: %v", err))

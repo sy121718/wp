@@ -68,6 +68,10 @@ type Props struct {
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主按钮颜色"`
 
+	ActionBg string `json:"actionBg,omitempty" ct:"color,maxlen=200,sec=style,label=操作按钮底色"`
+
+	ActionText string `json:"actionText,omitempty" ct:"color,maxlen=200,sec=style,label=操作文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -120,6 +124,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"bl":     core.BoolVar(p.Position == "bl"),
 		"tr":     core.BoolVar(p.Position == "tr"),
 		"tl":     core.BoolVar(p.Position == "tl"),
+		"action_bg":   orDefault(p.ActionBg, "var(--sky-c-surface, #fff)"),
+		"action_text": orDefault(p.ActionText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, fabmenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("fabmenu 组件样式解析失败: %v", err))

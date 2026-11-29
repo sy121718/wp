@@ -57,6 +57,10 @@ type Props struct {
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=箭头颜色"`
 
+	CardBg string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+
+	AmountColor string `json:"amountColor,omitempty" ct:"color,maxlen=200,sec=style,label=金额颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -94,6 +98,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"card_bg": orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
+		"amount":  orDefault(p.AmountColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, currencyswapCSS, vars); err != nil {
 		panic(fmt.Sprintf("currencyswap 组件样式解析失败: %v", err))

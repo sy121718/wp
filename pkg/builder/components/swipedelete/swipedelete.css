@@ -24,8 +24,8 @@
 & .sky-sd-content {
   display: block;
   padding: 14px 16px;
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  background: {{row_bg}};
+  color: {{row_text}};
   font-size: var(--sky-fs-sm, 12px);
   transform: translateX(var(--sky-sd-off, 0px));
   transition: transform 220ms cubic-bezier(.16,1,.3,1);

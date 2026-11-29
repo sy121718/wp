@@ -47,6 +47,10 @@ type Props struct {
 
 	IconColor string `json:"iconColor,omitempty" ct:"color,maxlen=200,sec=style,label=图标颜色"`
 
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+
+	ActionColor string `json:"actionColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -101,6 +105,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"icon_size": fmt.Sprintf("%dpx", iconSize(p)),
 		"icon_color": orDefault(p.IconColor, "var(--sky-c-text-mute, #6b7280)"),
+		"title_color":  orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
+		"action_color": orDefault(p.ActionColor, "var(--sky-c-primary, #2563eb)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, emptystateCSS, vars); err != nil {
 		panic(fmt.Sprintf("emptystate 组件样式解析失败: %v", err))

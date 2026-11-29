@@ -21,8 +21,8 @@
   padding: 0;
   border: 2px solid var(--sky-c-border, #e5e7eb);
   border-radius: 50%;
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  background: {{item_bg}};
+  color: {{item_text}};
   cursor: pointer;
   transition: transform 220ms cubic-bezier(.34,1.56,.64,1), border-color 180ms, background-color 180ms, color 180ms;
 }

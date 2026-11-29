@@ -25,7 +25,7 @@ import { infoboxcarouselPanel } from "./infoboxcarousel.js";
 import { workflowPanel } from "./workflow.js";
 import { articlePickerControl } from "./articlepicker.js";
 import { richTextField, typographyPanel, iconPopupPicker } from "./text.js";
-import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel } from "./repeater.js";
+import { listPanel, infoboxPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from "./repeater.js";
 import { tablePanel, formPanel } from "./structured.js";
 import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from "../../slide-list.js";
 function schemaField(ctx, ctl) {
@@ -988,6 +988,7 @@ function renderInspectorExtras(ctx) {
       if (ctx.node.type === "core.form") formPanel(ctx);
       if (ctx.node.type === "core.social_buttons") socialPanel(ctx);
       if (ctx.node.type === "core.nav") navPanel(ctx);
+      if (ctx.node.type === "core.treemenu") treemenuPanel(ctx);
       bindRepeaterPanel(ctx);
       if (ctx.node.type === "core.marquee") marqueePanel(ctx);
       var extras = getHostExtras();

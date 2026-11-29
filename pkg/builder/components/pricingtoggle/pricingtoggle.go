@@ -60,6 +60,8 @@ type Props struct {
 
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
+	PriceColor string `json:"priceColor,omitempty" ct:"color,maxlen=200,sec=style,label=价格颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -97,6 +99,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"price_color": orDefault(p.PriceColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pricingtoggleCSS, vars); err != nil {
 		panic(fmt.Sprintf("pricingtoggle 组件样式解析失败: %v", err))

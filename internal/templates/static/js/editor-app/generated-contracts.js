@@ -114,6 +114,21 @@ export const alignedRepeaters = {
             }
         ]
     },
+    "core.flowmenu": {
+        "type": "core.flowmenu",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "菜单项",
+        "label": "文字",
+        "addText": "+ 添加菜单项",
+        "extra": [
+            {
+                "key": "url",
+                "label": "链接，如 /about",
+                "kind": "text"
+            }
+        ]
+    },
     "core.hamburger": {
         "type": "core.hamburger",
         "alignKey": "items",
@@ -311,23 +326,23 @@ export const paletteSpec = {
                     {
                         "alt": "作品图 1",
                         "caption": "第一件作品",
-                        "url": "https://placehold.co/800x600/png?text=1"
+                        "url": "/static/img/arc-sample-1.svg"
                     },
                     {
                         "alt": "作品图 2",
-                        "url": "https://placehold.co/800x600/png?text=2"
+                        "url": "/static/img/arc-sample-2.svg"
                     },
                     {
                         "alt": "作品图 3",
-                        "url": "https://placehold.co/800x600/png?text=3"
+                        "url": "/static/img/arc-sample-3.svg"
                     },
                     {
                         "alt": "作品图 4",
-                        "url": "https://placehold.co/800x600/png?text=4"
+                        "url": "/static/img/arc-sample-4.svg"
                     },
                     {
                         "alt": "作品图 5",
-                        "url": "https://placehold.co/800x600/png?text=5"
+                        "url": "/static/img/arc-sample-5.svg"
                     }
                 ],
                 "radius": "1100px"
@@ -368,7 +383,7 @@ export const paletteSpec = {
                 "area": 240000,
                 "label": "画幅",
                 "ratio": "4:3",
-                "src": "/static/img/aspect-sample.jpg"
+                "src": "/static/img/aspect-sample.svg"
             }
         },
         "core.avatarsel": {
@@ -555,8 +570,8 @@ export const paletteSpec = {
             "hint": "拖动比较两张图",
             "category": "basic",
             "defaultProps": {
-                "afterSrc": "/static/img/compare-after.jpg",
-                "beforeSrc": "/static/img/compare-before.jpg",
+                "afterSrc": "/static/img/compare-after.svg",
+                "beforeSrc": "/static/img/compare-before.svg",
                 "height": "420px",
                 "initialPos": 50
             }

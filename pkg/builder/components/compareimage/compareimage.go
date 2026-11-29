@@ -45,9 +45,11 @@ func (c *Component) Palette() core.PaletteMeta {
 			"initialPos": 50,
 			"height":     defaultHeight,
 			// 插入即合法：两张示例图缺一张都会被校验判为未完成。
-			"beforeSrc": "/static/img/compare-before.jpg",
-			"afterSrc":  "/static/img/compare-after.jpg",
+			"beforeSrc": "/static/img/compare-before.svg",
+			"afterSrc":  "/static/img/compare-after.svg",
 		},
+		// 两张图是作者内容：服务端不替作者补图，缺图由校验按未完成阻断发布。
+		ContentKeys: []string{"beforeSrc", "afterSrc"},
 		DisplayName: "前后对比", Hint: "拖动比较两张图",
 	}
 }

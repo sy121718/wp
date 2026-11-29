@@ -8,7 +8,7 @@
   padding: 0 6px;
   border-radius: 999px;
   background: {{bg}};
-  color: var(--sky-c-surface, #fff);
+  color: {{text_color}};
   font-size: var(--sky-fs-xs, 11px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

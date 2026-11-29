@@ -76,6 +76,10 @@ type Props struct {
 
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
+	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=选项底色"`
+
+	ItemText string `json:"itemText,omitempty" ct:"color,maxlen=200,sec=style,label=选项文字色"`
+
 	Tilt bool `json:"tilt,omitempty" ct:"bool,sec=motion,label=朝指针倾靠"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -151,6 +155,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"diameter": fmt.Sprintf("%dpx", diameterOf(p)),
 		"gap":      fmt.Sprintf("%dpx", p.Gap),
 		"active":   orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"item_bg":   orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
+		"item_text": orDefault(p.ItemText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, magneticoptionsCSS, vars); err != nil {
 		panic(fmt.Sprintf("magneticoptions 组件样式解析失败: %v", err))

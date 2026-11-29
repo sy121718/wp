@@ -61,6 +61,8 @@ type Props struct {
 
 	TagColor string `json:"tagColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
 
+	TagTextColor string `json:"tagTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -102,7 +104,8 @@ var taginputCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"tag": orDefault(p.TagColor, "var(--sky-c-primary, #2563eb)"),
+		"tag":      orDefault(p.TagColor, "var(--sky-c-primary, #2563eb)"),
+		"tag_text": orDefault(p.TagTextColor, "var(--sky-c-on-primary, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, taginputCSS, vars); err != nil {
 		panic(fmt.Sprintf("taginput 组件样式解析失败: %v", err))

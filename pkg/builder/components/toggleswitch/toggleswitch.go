@@ -65,6 +65,10 @@ type Props struct {
 
 	LabelPosition string `json:"labelPosition,omitempty" ct:"select,left=左侧,right=右侧,hidden=隐藏,default=left,sec=style,label=标签位置"`
 
+	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色"`
+
+	KnobColor string `json:"knobColor,omitempty" ct:"color,maxlen=200,sec=style,label=圆钮颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -117,9 +121,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"width":      strconv.Itoa(w) + "px",
 		"height":     strconv.Itoa(h) + "px",
 		"knob":       strconv.Itoa(h-8) + "px",
-		"on_color":   colorOr(p.OnColor, "var(--sky-c-primary, #2563eb)"),
-		"off_color":  colorOr(p.OffColor, "rgba(0,0,0,.16)"),
-		"label_hide": core.BoolVar(p.LabelPosition == "hidden"),
+		"on_color":    colorOr(p.OnColor, "var(--sky-c-primary, #2563eb)"),
+		"off_color":   colorOr(p.OffColor, "rgba(0,0,0,.16)"),
+		"label_color": colorOr(p.LabelColor, "var(--sky-c-text, #111827)"),
+		"knob_color":  colorOr(p.KnobColor, "var(--sky-c-surface, #fff)"),
+		"label_hide":  core.BoolVar(p.LabelPosition == "hidden"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, toggleswitchCSS, vars); err != nil {
 		panic(fmt.Sprintf("toggleswitch 组件样式解析失败: %v", err))

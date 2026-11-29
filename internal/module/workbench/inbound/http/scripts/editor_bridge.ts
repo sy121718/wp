@@ -274,10 +274,18 @@ function eventElement(target: EventTarget | null): Element | null {
   }
 
   // 画布内放行的组件交互控件：点击它们交给组件脚本（翻页 / 切档 / 圆点跳转），
-  // 桥接只上报选中、不阻断事件。新增轮播类组件时把它的控件属性/类名登记到这里。
+  // 桥接只上报选中、不阻断事件。
+  //
+  // 名单从「逐个组件登记」泛化为「语义交互元素全放行」：开关、分段、滑块、
+  // 勾选、打分、标签输入、折叠面板、详情弹层……各自都是 button/summary/input/
+  // label 或带 ARIA 控件角色。按组件登记必然漏 —— 漏掉的组件在编辑器里
+  // 一律表现为「点了没反应」，而发布页又好使，最难自查。链接仍不放行：
+  // 画布里点链接不应跳走，只选中。
   var CANVAS_INTERACTIVE = '[data-prev],[data-next],[data-goto],[data-slide-to],' +
     '.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,' +
-    '.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary';
+    '.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary,' +
+    'button,summary,label,input,select,textarea,' +
+    '[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"]';
 
   document.addEventListener('click', function(ev: MouseEvent){
     if (editorState.preview) return;
@@ -312,6 +320,13 @@ function eventElement(target: EventTarget | null): Element | null {
     ev.preventDefault(); ev.stopPropagation();
     if (target.closest('[data-wb-locked="true"]')) return;
     parent.postMessage({type:'wb-select', id: target.getAttribute('data-sky-id')}, location.origin);
+  }, true);
+
+  // 画布是编辑现场：表单控件现在能获得焦点与点击，但提交必须拦下 ——
+  // 真提交会把 iframe 导航走，编辑器直接白屏。发布页没有这条拦截。
+  document.addEventListener('submit', function(ev: Event){
+    if (editorState.preview) return;
+    ev.preventDefault();
   }, true);
 
   // 「+ 插入组件」浮标：父窗口在选中变化时发 wb-mark-selected，
@@ -767,3 +782,5 @@ function eventElement(target: EventTarget | null): Element | null {
   // 拖放落点指示：父窗口 bindCanvasDrop 在 dragover 时给目标加类，
   // 这里只负责样式；drop/dragleave 时父窗口负责移除。
 })();
+
+// （构建触发占位：校验画布交互放行名单。）

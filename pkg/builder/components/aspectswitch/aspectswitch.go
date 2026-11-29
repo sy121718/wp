@@ -31,9 +31,11 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"src": "/static/img/aspect-sample.jpg", "alt": "示例图片",
+			"src": "/static/img/aspect-sample.svg", "alt": "示例图片",
 			"area": 240000, "ratio": "4:3", "label": "画幅",
 		},
+		// 图片是作者内容：服务端不替作者补图，缺图按未完成阻断发布。
+		ContentKeys: []string{"src"},
 		DisplayName: "等面积画幅", Hint: "切换画幅不变形",
 	}
 }
@@ -52,6 +54,10 @@ type Props struct {
 	Label string `json:"label,omitempty" ct:"text,maxlen=20,sec=content,label=按钮组标题"`
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
+
+	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮底座色"`
+
+	BtnTextColor string `json:"btnTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -126,7 +132,9 @@ var aspectswitchCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"accent":     orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"track":      orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"btn_text":   orDefault(p.BtnTextColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, aspectswitchCSS, vars); err != nil {
 		panic(fmt.Sprintf("aspectswitch 组件样式解析失败: %v", err))

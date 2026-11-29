@@ -173,7 +173,7 @@ function eventElement(target) {
       replayEl = null;
     }, REPLAY_MS);
   }
-  var CANVAS_INTERACTIVE = "[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary";
+  var CANVAS_INTERACTIVE = '[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,.sky-tabs > .sky-tabs-nav > label,.sky-tabs > .sky-tabs-nav > input,.sky-accordion > .sky-accordion-item > summary,button,summary,label,input,select,textarea,[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"]';
   document.addEventListener("click", function(ev) {
     if (editorState.preview) return;
     var clickEl = eventElement(ev.target);
@@ -203,6 +203,10 @@ function eventElement(target) {
     ev.stopPropagation();
     if (target.closest('[data-wb-locked="true"]')) return;
     parent.postMessage({ type: "wb-select", id: target.getAttribute("data-sky-id") }, location.origin);
+  }, true);
+  document.addEventListener("submit", function(ev) {
+    if (editorState.preview) return;
+    ev.preventDefault();
   }, true);
   var insertBtn = document.createElement("button");
   insertBtn.type = "button";

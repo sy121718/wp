@@ -33,7 +33,7 @@
   font-size: var(--sky-fs-xs, 11px);
   font-weight: 700;
 }
-& .sky-pt-price { font-size: 2rem; font-weight: 800; color: var(--sky-c-text, #111827); font-variant-numeric: tabular-nums; }
+& .sky-pt-price { font-size: 2rem; font-weight: 800; color: {{price_color}}; font-variant-numeric: tabular-nums; }
 & .sky-pt-amount.is-bump { animation: sky-pt-bump 260ms ease-out; }
 & .sky-pt-btn:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-pt-btn:not(.is-active):hover { color: var(--sky-c-text, #111827); }

@@ -416,6 +416,126 @@ function bindRepeaterPanel(ctx) {
   };
   return true;
 }
+function treemenuPanel(ctx) {
+  heading(ctx, "菜单项");
+  var MAX_TOP = 10;
+  var MAX_CHILDREN = 8;
+  function items() {
+    var v = get(ctx, "props.items");
+    return Array.isArray(v) ? v : [];
+  }
+  function locate(root, path) {
+    var list = root;
+    for (var i = 0; i < path.length - 1; i++) {
+      var node = list[path[i]];
+      var next = node && node.children;
+      if (!Array.isArray(next)) return null;
+      list = next;
+    }
+    var idx = path[path.length - 1];
+    if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) return null;
+    return { list, index: idx };
+  }
+  function mutate(change) {
+    var next = clone(items());
+    change(next);
+    commit(ctx, "props.items", next);
+  }
+  function itemRow(item, path, depth) {
+    var row = document.createElement("div");
+    row.className = "wb-repeater-row wb-tree-row";
+    row.style.marginLeft = depth > 0 ? depth * 16 + "px" : "";
+    var mid = document.createElement("div");
+    mid.className = "wb-repeater-mid";
+    var label = document.createElement("input");
+    label.type = "text";
+    label.placeholder = depth > 0 ? "子项名称" : "菜单名称";
+    label.value = item.label || "";
+    label.addEventListener("change", function() {
+      mutate(function(root) {
+        var loc = locate(root, path);
+        if (loc) loc.list[loc.index] = Object.assign({}, loc.list[loc.index], { label: label.value });
+      });
+    });
+    var url = document.createElement("input");
+    url.type = "text";
+    url.placeholder = "链接，如 /products";
+    url.value = item.url || "";
+    url.addEventListener("change", function() {
+      mutate(function(root) {
+        var loc = locate(root, path);
+        if (loc) loc.list[loc.index] = Object.assign({}, loc.list[loc.index], { url: url.value });
+      });
+    });
+    mid.appendChild(label);
+    mid.appendChild(url);
+    row.appendChild(mid);
+    var acts = document.createElement("div");
+    acts.className = "wb-repeater-acts";
+    if (depth < 3) {
+      var addChild = document.createElement("button");
+      addChild.type = "button";
+      addChild.className = "wb-btn wb-btn-sm wb-btn-secondary";
+      addChild.textContent = "＋子项";
+      addChild.title = "在本项下添加子项（最多三层）";
+      addChild.disabled = (item.children || []).length >= MAX_CHILDREN;
+      addChild.addEventListener("click", function() {
+        mutate(function(root) {
+          var loc = locate(root, path);
+          if (!loc) return;
+          var cur = loc.list[loc.index];
+          var children = Array.isArray(cur.children) ? cur.children.slice() : [];
+          if (children.length >= MAX_CHILDREN) return;
+          children.push({ label: "新子项", url: "#" });
+          loc.list[loc.index] = Object.assign({}, cur, { children });
+        });
+        ctx.self.syncInspector();
+      });
+      acts.appendChild(addChild);
+    }
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "wb-btn wb-btn-sm wb-btn-ghost";
+    del.textContent = "✕";
+    del.title = "删除这一项";
+    del.addEventListener("click", function() {
+      mutate(function(root) {
+        var loc = locate(root, path);
+        if (loc) loc.list.splice(loc.index, 1);
+      });
+      ctx.self.syncInspector();
+    });
+    acts.appendChild(del);
+    row.appendChild(acts);
+    return row;
+  }
+  function renderList(list, path, depth, host) {
+    list.forEach(function(item, idx) {
+      var here = path.concat([idx]);
+      host.appendChild(itemRow(item, here, depth));
+      if (Array.isArray(item.children) && item.children.length) {
+        renderList(item.children, here, depth + 1, host);
+      }
+    });
+  }
+  var wrap = document.createElement("div");
+  wrap.className = "wb-tree-panel";
+  renderList(items(), [], 0, wrap);
+  ctx.panel.appendChild(wrap);
+  var add = document.createElement("button");
+  add.type = "button";
+  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.textContent = "+ 添加菜单项";
+  add.disabled = items().length >= MAX_TOP;
+  add.addEventListener("click", function() {
+    mutate(function(root) {
+      if (root.length >= MAX_TOP) return;
+      root.push({ label: "新菜单项", url: "#" });
+    });
+    ctx.self.syncInspector();
+  });
+  ctx.panel.appendChild(add);
+}
 function marqueePanel(ctx) {
   var tip = document.createElement("p");
   tip.className = "wb-empty";
@@ -524,5 +644,6 @@ export {
   listPanel,
   marqueePanel,
   navPanel,
-  socialPanel
+  socialPanel,
+  treemenuPanel
 };

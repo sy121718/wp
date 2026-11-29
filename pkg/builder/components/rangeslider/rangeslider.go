@@ -55,6 +55,8 @@ type Props struct {
 
 	FillColor string `json:"fillColor,omitempty" ct:"color,maxlen=200,sec=style,label=填充颜色"`
 
+	HandleColor string `json:"handleColor,omitempty" ct:"color,maxlen=200,sec=style,label=滑块底色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -109,6 +111,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"track": orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
 		"fill":  orDefault(p.FillColor, "var(--sky-c-primary, #2563eb)"),
+		"handle_bg": orDefault(p.HandleColor, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, rangesliderCSS, vars); err != nil {
 		panic(fmt.Sprintf("rangeslider 组件样式解析失败: %v", err))

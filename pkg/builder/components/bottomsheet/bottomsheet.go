@@ -48,6 +48,12 @@ type Props struct {
 
 	SheetBg string `json:"sheetBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
 
+	TitleColor string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=正文颜色"`
+
+	TriggerColor string `json:"triggerColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -85,6 +91,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"bg": core.BoolVar(p.Overlay),
+		"title_color":   orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
+		"text_color":    orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
+		"trigger_color": orDefault(p.TriggerColor, "var(--sky-c-primary, #2563eb)"),
 	}
 	_ = vars
 	vars2 := map[string]string{

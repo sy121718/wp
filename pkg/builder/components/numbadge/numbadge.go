@@ -42,6 +42,8 @@ type Props struct {
 
 	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=底色"`
 
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
+
 	// Dot 只显示圆点不显示数字（表示「有未读」）。
 	Dot bool `json:"dot,omitempty" ct:"bool,sec=style,label=只显示圆点"`
 
@@ -89,6 +91,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"bg":  orDefault(p.BgColor, "var(--sky-c-danger, #dc2626)"),
 		"dot": core.BoolVar(p.Dot),
+		"text_color": orDefault(p.TextColor, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, numbadgeCSS, vars); err != nil {
 		panic(fmt.Sprintf("numbadge 组件样式解析失败: %v", err))

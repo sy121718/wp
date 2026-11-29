@@ -9,8 +9,8 @@
   padding: 20px 12px 8px;
   border: 1px solid var(--sky-c-border-strong, #d1d5db);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  background: {{box_bg}};
+  color: {{text_color}};
   font-size: var(--sky-fs-sm, 12px);
   transition: border-color 180ms;
 }

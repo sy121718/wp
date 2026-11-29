@@ -23,7 +23,7 @@
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-sm, 4px);
   background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  color: {{num_text}};
   font-size: var(--sky-fs-sm, 12px);
   text-decoration: none;
   transition: background-color 150ms, color 150ms, border-color 150ms;

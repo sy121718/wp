@@ -53,6 +53,10 @@ type Props struct {
 
 	ErrorColor string `json:"errorColor,omitempty" ct:"color,maxlen=200,sec=style,label=错误颜色"`
 
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色"`
+
+	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框底色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -89,7 +93,9 @@ var errorfieldCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"err": orDefault(p.ErrorColor, "var(--sky-c-danger, #dc2626)"),
+		"err":        orDefault(p.ErrorColor, "var(--sky-c-danger, #dc2626)"),
+		"text_color": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
+		"box_bg":     orDefault(p.BoxBg, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, errorfieldCSS, vars); err != nil {
 		panic(fmt.Sprintf("errorfield 组件样式解析失败: %v", err))

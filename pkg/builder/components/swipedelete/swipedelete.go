@@ -66,6 +66,10 @@ type Props struct {
 
 	ActionColor string `json:"actionColor,omitempty" ct:"color,maxlen=200,sec=style,label=删除区颜色"`
 
+	RowBg string `json:"rowBg,omitempty" ct:"color,maxlen=200,sec=style,label=行底色"`
+
+	RowText string `json:"rowText,omitempty" ct:"color,maxlen=200,sec=style,label=行文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -108,6 +112,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"action": orDefault(p.ActionColor, "var(--sky-c-danger, #dc2626)"),
+		"row_bg":   orDefault(p.RowBg, "var(--sky-c-surface, #fff)"),
+		"row_text": orDefault(p.RowText, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, swipedeleteCSS, vars); err != nil {
 		panic(fmt.Sprintf("swipedelete 组件样式解析失败: %v", err))

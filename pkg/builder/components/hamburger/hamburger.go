@@ -67,6 +67,10 @@ type Props struct {
 
 	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板底色"`
 
+	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色"`
+
+	PanelWidth string `json:"panelWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板最小宽度"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -130,6 +134,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"size": fmt.Sprintf("%dpx", sizeOf(p)),
 		"bar":  orDefault(p.BarColor, "var(--sky-c-text, #111827)"),
 		"bg":   orDefault(p.PanelBg, "var(--sky-c-surface, #fff)"),
+		"link_text": orDefault(p.LinkColor, "var(--sky-c-text, #111827)"),
+		"panel_w":   orDefault(p.PanelWidth, "200px"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, hamburgerCSS, vars); err != nil {
 		panic(fmt.Sprintf("hamburger 组件样式解析失败: %v", err))

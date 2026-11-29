@@ -68,6 +68,10 @@ type Props struct {
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
+	TrackColor string `json:"trackColor,omitempty" ct:"color,maxlen=200,sec=style,label=底座颜色"`
+
+	OptionText string `json:"optionText,omitempty" ct:"color,maxlen=200,sec=style,label=未选中文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -128,6 +132,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"count":  fmt.Sprint(len(p.Options)),
 		"accent": orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
 		"vertical": core.BoolVar(p.Orientation == "vertical"),
+		"track":     orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"opt_text":  orDefault(p.OptionText, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, waterdropradioCSS, vars); err != nil {
 		panic(fmt.Sprintf("waterdropradio 组件样式解析失败: %v", err))

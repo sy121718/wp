@@ -6,7 +6,7 @@
   padding: 10px 20px;
   border: 0;
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-primary, #2563eb);
+  background: {{trigger_color}};
   color: var(--sky-c-on-primary, #fff);
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 600;
@@ -26,8 +26,8 @@
   box-shadow: 0 -8px 32px rgba(0,0,0,.18);
   animation: sky-bs-slide 300ms cubic-bezier(.16,1,.3,1);
 }
-& .sky-bs-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: var(--sky-c-text, #111827); }
-& .sky-bs-content { margin: 0 0 16px; font-size: var(--sky-fs-sm, 12px); color: var(--sky-c-text-mute, #6b7280); line-height: 1.6; }
+& .sky-bs-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: {{title_color}}; }
+& .sky-bs-content { margin: 0 0 16px; font-size: var(--sky-fs-sm, 12px); color: {{text_color}}; line-height: 1.6; }
 & .sky-bs-close {
   display: inline-flex;
   padding: 8px 16px;

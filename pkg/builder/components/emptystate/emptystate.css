@@ -18,14 +18,14 @@
   margin: 0;
   font-size: var(--sky-fs-base, 13px);
   font-weight: 600;
-  color: var(--sky-c-text, #111827);
+  color: {{title_color}};
 }
 & .sky-es-action {
   display: inline-flex;
   align-items: center;
   padding: 8px 18px;
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-primary, #2563eb);
+  background: {{action_color}};
   color: var(--sky-c-on-primary, #fff);
   font-size: var(--sky-fs-sm, 12px);
   text-decoration: none;

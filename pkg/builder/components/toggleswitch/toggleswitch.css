@@ -7,7 +7,7 @@
   align-items: center;
   gap: 10px;
 }
-& .sky-toggle-label { font-size: var(--sky-fs-sm, 12px); color: var(--sky-c-text, #111827); }
+& .sky-toggle-label { font-size: var(--sky-fs-sm, 12px); color: {{label_color}}; }
 & .sky-toggle-track {
   position: relative;
   flex: none;
@@ -27,7 +27,7 @@
   width: var(--sky-toggle-knob);
   height: var(--sky-toggle-knob);
   border-radius: 50%;
-  background: var(--sky-c-surface, #fff);
+  background: {{knob_color}};
   box-shadow: 0 1px 3px rgba(0,0,0,.2);
   transition: transform var(--ui-motion-base, 200ms) cubic-bezier(.33,1,.68,1);
 }

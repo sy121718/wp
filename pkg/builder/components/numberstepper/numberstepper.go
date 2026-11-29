@@ -45,6 +45,10 @@ type Props struct {
 	Name  string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
 	Width int `json:"width,omitempty" ct:"int,min=90,max=400,sec=style,label=总宽度(px)"`
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=数值颜色"`
+
+	BoxBg string `json:"boxBg,omitempty" ct:"color,maxlen=200,sec=style,label=底色"`
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -106,6 +110,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"width":  strconv.Itoa(widthOf(p)) + "px",
 		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"text_color": orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
+		"box_bg":     orDefault(p.BoxBg, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, numberstepperCSS, vars); err != nil {
 		panic(fmt.Sprintf("numberstepper 组件样式解析失败: %v", err))

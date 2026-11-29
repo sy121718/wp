@@ -64,6 +64,8 @@ type Props struct {
 
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前项颜色"`
 
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=菜单文字色"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -131,6 +133,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"line":   orDefault(p.LineColor, "var(--sky-c-border, #e5e7eb)"),
 		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"text":   orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, treemenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("treemenu 组件样式解析失败: %v", err))

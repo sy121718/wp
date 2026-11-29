@@ -23,7 +23,7 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: var(--sky-radius-sm, 4px);
-  color: var(--sky-c-text, #111827);
+  color: {{text}};
   font-size: var(--sky-fs-sm, 12px);
   text-decoration: none;
   cursor: pointer;
