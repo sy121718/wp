@@ -670,6 +670,8 @@ function eventElement(target) {
         if (el.classList.contains("wb-selected")) fresh.classList.add("wb-selected");
         el.replaceWith(fresh);
         applyEditorState();
+        var reinit = window.__WB_REINIT_ENHANCE__;
+        if (typeof reinit === "function") reinit();
       }
     }
   });

@@ -10,4 +10,7 @@ function runSiteEnhancements(initializers) {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
   else run();
+  if (typeof window !== "undefined") {
+    window.__WB_REINIT_ENHANCE__ = run;
+  }
 }

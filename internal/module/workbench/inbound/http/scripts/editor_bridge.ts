@@ -724,6 +724,10 @@ function eventElement(target: EventTarget | null): Element | null {
         if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
         el.replaceWith(fresh);
         applyEditorState();
+        // 局部替换的元素没有执行过期脚本：把整页增强初始化重跑一遍，
+        // 新元素上的开关 / 分段 / 滑块才有绑定。增强函数自带幂等守卫。
+        var reinit = (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__;
+        if (typeof reinit === 'function') reinit();
         // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
       }
     }
