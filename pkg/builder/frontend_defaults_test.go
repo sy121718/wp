@@ -52,6 +52,7 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	}
 	// 组件类型数是注册集合的指纹：新增/删除组件时这里会红，提醒核对组件目录、
 	// 下方 passed/incomplete 两条期望，以及 builtins.go 的登记行 —— 三处要一起改。
+	// 2026-11 新增 stepper（步骤指示器）→ 48 升至 49。
 	if len(core.Types()) != 49 {
 		t.Fatalf("组件类型数 = %d，期望 49（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
