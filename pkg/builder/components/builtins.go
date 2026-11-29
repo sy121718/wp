@@ -8,7 +8,6 @@ import (
 	_ "go_wp/pkg/builder/components/button"
 	_ "go_wp/pkg/builder/components/card"
 	_ "go_wp/pkg/builder/components/container"
-	_ "go_wp/pkg/builder/components/contextmeter"
 	_ "go_wp/pkg/builder/components/countdown"
 	_ "go_wp/pkg/builder/components/counter"
 	_ "go_wp/pkg/builder/components/divider"

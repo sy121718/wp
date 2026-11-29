@@ -1,3 +1,0 @@
-{* 非 live 语义：分段用量是静态数据展示，整体 role="img" 由一段可读名称概括；
-   每段 aria-label 单独给出「标签 数值」，读屏逐段可辨，视觉标签在紧凑模式下隐藏。 *}
-<div class="{{ .Classes }} sky-cm" role="img" aria-label="{{ .V.AccessibleName }}">{{ if .V.HasLabel }}<span class="sky-cm-label">{{ .V.Label }}</span>{{ end }}<div class="sky-cm-track">{{ range _, seg := .V.Segments }}<span class="sky-cm-seg" data-index="{{ seg.Index }}" aria-label="{{ seg.Label }} {{ seg.Value }}"></span>{{ end }}</div>{{ if not .V.Compact }}<span class="sky-cm-legend">{{ range _, seg := .V.Segments }}<span class="sky-cm-legend-item">{{ seg.Label }} {{ seg.Value }}</span>{{ end }}</span>{{ end }}</div>

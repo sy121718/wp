@@ -38,7 +38,6 @@ const paletteTypeOrder = [
   "core.progress",
   "core.loader",
   "core.rating",
-  "core.contextmeter",
   "core.form"
 ];
 let paletteItems = [];
