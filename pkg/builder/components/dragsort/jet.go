@@ -15,6 +15,9 @@ type ItemView struct {
 
 	Index int
 
+	// Pos 是 1 起的位置序号：aria-posinset 从 1 开始，模板直接用它。
+	Pos int
+
 	// HasLink 时整项文字是链接；拖动依旧以项为单位。
 	HasLink bool
 
@@ -48,7 +51,7 @@ func BuildView(p *Props, siteLink func(string) string) View {
 		if val == "" {
 			val = strings.TrimSpace(it.Label)
 		}
-		iv := ItemView{Label: strings.TrimSpace(it.Label), Value: val, Index: i, ShowHandle: handle}
+		iv := ItemView{Label: strings.TrimSpace(it.Label), Value: val, Index: i, Pos: i + 1, ShowHandle: handle}
 		if link := strings.TrimSpace(it.Link); link != "" && core.IsSafeURL(link) {
 			iv.HasLink = true
 			iv.Href = core.SiteLinkOrSame(siteLink, link)

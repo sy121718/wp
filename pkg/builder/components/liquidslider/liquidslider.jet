@@ -1,7 +1,11 @@
-{* 液体滑块：原生 range 是实际输入（键盘/触屏/表单），液体填充层由它的值驱动。
-   液体滞后与回摆靠 CSS 过渡曲线模拟，拖动时脚本临时关掉过渡让把手跟手。 *}
-<div class="{{ .Classes }} sky-lq" data-liquid-slider style="--sky-lq-pct:{{ .V.PercentText }}">
-{{ if .V.Label }}<label class="sky-lq-label" for="sky-lq-{{ .NodeID }}">{{ .V.Label }}{{ if .V.ShowValue }} <span class="sky-lq-value">{{ .V.ValueText }}</span>{{ end }}</label>{{ end }}
-<div class="sky-lq-track"><div class="sky-lq-fill" aria-hidden="true"></div></div>
-<input class="sky-lq-range" id="sky-lq-{{ .NodeID }}" type="range" min="{{ .V.Min }}" max="{{ .V.Max }}" step="{{ .V.Step }}" value="{{ .V.Value }}" aria-label="{{ .V.Label }}">
+{* 液体滑块：原生 range 透明铺满轨道并置于最上层，键盘、触屏与表单都走它；
+   视觉层是液体填充与把手，位置由 --sky-lq-pct / --sky-lq-ratio 驱动。
+   拖动中填充即时跟手、前缘按速度倾斜；松手后由脚本触发液体回摆。 *}
+<div class="{{ .Classes }} sky-lq" data-liquid-slider style="--sky-lq-pct:{{ .V.PercentText }};--sky-lq-ratio:{{ .V.RatioText }}">
+{{ if .V.HasHead }}<div class="sky-lq-head">{{ if .V.Label }}<label class="sky-lq-label" for="sky-lq-{{ .NodeID }}">{{ .V.Label }}</label>{{ end }}{{ if .V.ShowValue }}<span class="sky-lq-value" aria-hidden="true">{{ .V.ValueText }}</span>{{ end }}</div>
+{{ end }}<div class="sky-lq-track">
+<div class="sky-lq-rail" aria-hidden="true"><div class="sky-lq-fill"></div></div>
+<span class="sky-lq-thumb" aria-hidden="true"></span>
+<input class="sky-lq-range" id="sky-lq-{{ .NodeID }}" type="range" min="{{ .V.Min }}" max="{{ .V.Max }}" step="{{ .V.Step }}" value="{{ .V.Value }}"{{ if not .V.Label }} aria-label="{{ t("lqslidervalue", "数值") }}"{{ end }}>
+</div>
 {{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ .V.ValueText }}">{{ end }}</div>

@@ -13,11 +13,15 @@ type View struct {
 	Min, Max, Value, Step int
 	Label                 string
 	Name                  string
-	Percent               int
-	// PercentText / ValueText 是模板直接读的字符串：Jet 不方便在模板里拼 int+%。
+	// PercentText 是把手在轨道上的百分比位置（模板写进 --sky-lq-pct）。
 	PercentText string
-	ValueText   string
-	ShowValue   bool
+	// RatioText 是同一位置的无单位比值（模板写进 --sky-lq-ratio）。
+	// 把手与填充的包含块宽度不同（轨道带内缩），两边靠它对齐到同一个点。
+	RatioText string
+	ValueText string
+	ShowValue bool
+	// HasHead 在「有标签或显示数值」时才渲染顶部行，避免空行占用间距。
+	HasHead bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -28,12 +32,17 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func BuildView(p *Props) View {
+	label := strings.TrimSpace(p.Label)
 	pct := percentOf(p)
 	return View{
 		Min: p.Min, Max: p.Max, Value: p.Value, Step: stepOf(p),
-		Label: strings.TrimSpace(p.Label), Name: strings.TrimSpace(p.Name),
-		Percent: pct, PercentText: strconv.Itoa(pct) + "%",
-		ValueText: strconv.Itoa(p.Value), ShowValue: p.ShowValue,
+		Label:       label,
+		Name:        strings.TrimSpace(p.Name),
+		PercentText: strconv.Itoa(pct) + "%",
+		RatioText:   strconv.FormatFloat(float64(pct)/100, 'f', 4, 64),
+		ValueText:   strconv.Itoa(p.Value),
+		ShowValue:   p.ShowValue,
+		HasHead:     label != "" || p.ShowValue,
 	}
 }
 

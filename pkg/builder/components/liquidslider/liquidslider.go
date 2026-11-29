@@ -1,7 +1,12 @@
-// Package liquidslider 实现液体晃荡滑块：把手跟手，填充像液体滞后并回摆。
+// Package liquidslider 实现液体晃荡滑块：把手紧跟手指，填充像有重量的液体。
 //
-// 语料来源 Motion Prompt #1-250（Liquid slider）：填充落在把手后面、
-// 前缘倾斜、冲过头再晃回。原生 range 做无障碍与表单基座，视觉层加液体层。
+// 语料来源 Motion Prompt #1-250（Liquid slider）：填充落在把手后面、前缘倾斜、
+// 冲过头再晃回，适合价格 / 音量这类需要「手感」的数值选择。
+//
+// 交互分层：原生 input[type=range] 透明铺满可视区，负责键盘、触屏与表单提交；
+// 视觉层是液体填充 div + 把手 div，位置由 --sky-lq-pct 驱动。拖动时填充按短过渡
+// 滞后跟手、前缘按移动速度倾斜（skewX）；松手时脚本从填充的实际宽度重新出发，
+// 交给 CSS 的过冲曲线回摆，做出「冲过头再晃回」的液体惯性。
 package liquidslider
 
 import (
@@ -27,6 +32,7 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string { return Type }
+
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -108,10 +114,17 @@ func trackHeight(p *Props) int {
 	return p.Height
 }
 
+// percentOf 返回当前值在轨道上的百分比位置（0~100 的整数，模板直接写进样式变量）。
 func percentOf(p *Props) int {
 	span := p.Max - p.Min
 	if span <= 0 {
 		return 0
+	}
+	if p.Value <= p.Min {
+		return 0
+	}
+	if p.Value >= p.Max {
+		return 100
 	}
 	return (p.Value - p.Min) * 100 / span
 }
@@ -122,9 +135,9 @@ var liquidsliderCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"h":      strconv.Itoa(trackHeight(p)) + "px",
-		"fill":   orDefault(p.FillColor, "var(--sky-c-primary, #2563eb)"),
-		"track":  orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
+		"h":     strconv.Itoa(trackHeight(p)) + "px",
+		"fill":  orDefault(p.FillColor, "var(--sky-c-primary, #2563eb)"),
+		"track": orDefault(p.TrackColor, "var(--sky-c-surface-alt, rgba(0,0,0,0.05))"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, liquidsliderCSS, vars); err != nil {
 		panic(fmt.Sprintf("liquidslider 组件样式解析失败: %v", err))

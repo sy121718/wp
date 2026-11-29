@@ -1,37 +1,117 @@
 /* liquidslider.css — 液体滑块（语料 #1-250）。
-   填充层默认带弹性过渡（滞后+回摆）；拖动中 is-dragging 关掉过渡即时跟手。 */
+   填充默认带过冲弹性过渡：数值跳变时液体滞后追上、冲过头再晃回；
+   拖动中 is-dragging 关掉过渡让填充即时跟手，松手由脚本把偏离量交回过渡。
+   前缘倾斜由 --sky-lq-tilt 驱动，倾斜轴在后缘：前缘上沿落后、下沿探出。 */
 & {
-  --sky-lq-pct: 0%;
+  --sky-lq-h: {{h}};
+  --sky-lq-tilt: 0deg;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: min(100%, 320px);
 }
+& .sky-lq-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 & .sky-lq-label {
   font-size: var(--sky-fs-sm, 12px);
   color: var(--sky-c-text, #111827);
 }
-& .sky-lq-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+& .sky-lq-value {
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-text-mute, #6b7280);
+}
 & .sky-lq-track {
   position: relative;
-  height: {{h}};
-  border-radius: 999px;
+  height: calc(var(--sky-lq-h) * 2 + 8px);
+  cursor: pointer;
+}
+& .sky-lq-rail {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--sky-lq-h);
+  border-radius: var(--sky-radius-pill, 999px);
   background: {{track}};
   overflow: hidden;
+  transform: translateY(-50%);
 }
 & .sky-lq-fill {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--sky-lq-pct);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sky-lq-pct, 0%);
   border-radius: inherit;
   background: {{fill}};
-  /* 带过冲的弹性曲线：填充追赶把手时轻微冲过头再回摆。 */
-  transition: width 420ms cubic-bezier(.34,1.56,.64,1);
+  /* 倾斜轴在后缘：前缘随倾斜角左右错开，后缘始终贴住轨道起点。 */
+  transform: skewX(var(--sky-lq-tilt, 0deg));
+  transform-origin: left center;
+  /* 过冲曲线：填充追上手时冲过头再回落到把手位置。 */
+  transition: width 420ms cubic-bezier(.34,1.56,.64,1), transform 260ms cubic-bezier(.34,1.56,.64,1);
 }
-& .sky-lq.is-dragging .sky-lq-fill { transition: none; }
+&.is-dragging .sky-lq-fill {
+  /* 拖动中即时跟手：过渡关掉，只留脚本写的倾斜角。 */
+  transition: none;
+}
+& .sky-lq-thumb {
+  position: absolute;
+  top: 50%;
+  /* 把手与轨道同宽，中心落在轨道两端点：0 时距左缘 9px，1 时距右缘 9px。 */
+  left: calc(var(--sky-lq-ratio, 0) * (100% - 18px));
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sky-c-surface, #fff);
+  box-shadow: 0 1px 3px rgba(0,0,0,.24);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
 & .sky-lq-range {
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
   margin: 0;
-  accent-color: {{fill}};
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
-& .sky-lq-range:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 3px; }
+& .sky-lq-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+& .sky-lq-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+& .sky-lq-range::-webkit-slider-runnable-track {
+  background: transparent;
+}
+& .sky-lq-range::-moz-range-track {
+  background: transparent;
+}
+&:focus-within .sky-lq-thumb {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 2px;
+}
+@hover &:hover .sky-lq-fill { filter: brightness(1.06); }
+@active &:active .sky-lq-thumb { transform: translateY(-50%) scale(.94); }

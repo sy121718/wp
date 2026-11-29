@@ -15,6 +15,14 @@ export const alignedRepeaters = {
             }
         ]
     },
+    "core.avatarsel": {
+        "type": "core.avatarsel",
+        "alignKey": "people",
+        "field": "label",
+        "noun": "成员",
+        "label": "姓名",
+        "addText": "+ 添加成员"
+    },
     "core.dockmenu": {
         "type": "core.dockmenu",
         "alignKey": "items",
@@ -54,6 +62,14 @@ export const alignedRepeaters = {
         "noun": "选项",
         "label": "名称",
         "addText": "+ 添加选项"
+    },
+    "core.multicard": {
+        "type": "core.multicard",
+        "alignKey": "cards",
+        "field": "label",
+        "noun": "卡片",
+        "label": "标题",
+        "addText": "+ 添加卡片"
     },
     "core.segmented": {
         "type": "core.segmented",
@@ -192,6 +208,29 @@ export const paletteSpec = {
                 "showMeta": "on",
                 "slidesToScroll": 1,
                 "titleTag": "h3"
+            }
+        },
+        "core.avatarsel": {
+            "type": "core.avatarsel",
+            "displayName": "头像选择",
+            "hint": "选人叠进胶囊",
+            "category": "basic",
+            "defaultProps": {
+                "label": "选择成员",
+                "people": [
+                    {
+                        "avatar": "",
+                        "label": "张三"
+                    },
+                    {
+                        "avatar": "",
+                        "label": "李四"
+                    },
+                    {
+                        "avatar": "",
+                        "label": "王五"
+                    }
+                ]
             }
         },
         "core.badge": {
@@ -839,6 +878,29 @@ export const paletteSpec = {
                 "direction": "left",
                 "gap": "24px",
                 "speed": 12
+            }
+        },
+        "core.multicard": {
+            "type": "core.multicard",
+            "displayName": "多选卡片",
+            "hint": "整卡多选",
+            "category": "basic",
+            "defaultProps": {
+                "cards": [
+                    {
+                        "desc": "适合个人",
+                        "label": "基础版"
+                    },
+                    {
+                        "desc": "适合团队",
+                        "label": "专业版"
+                    },
+                    {
+                        "desc": "适合大型组织",
+                        "label": "企业版"
+                    }
+                ],
+                "columns": 3
             }
         },
         "core.nav": {

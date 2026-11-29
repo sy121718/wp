@@ -7,25 +7,73 @@ function initLiquidSliders() {
     el.dataset.lqBound = "1";
     const range = el.querySelector(".sky-lq-range");
     if (!range) return;
+    const fill = el.querySelector(".sky-lq-fill");
     var hidden = el.querySelector('input[type="hidden"]');
     var out = el.querySelector(".sky-lq-value");
+    var dragging = false;
+    var lastX = 0;
+    var lastT = 0;
+    var velocity = 0;
+    var dir = 1;
+    var ratio = 0;
     var paint = function() {
       var min = parseFloat(range.min || "0");
       var max = parseFloat(range.max || "100");
       var span = max - min || 1;
-      var pct = (parseFloat(range.value) - min) * 100 / span;
-      el.style.setProperty("--sky-lq-pct", pct + "%");
+      ratio = (parseFloat(range.value) - min) / span;
+      if (ratio < 0) ratio = 0;
+      if (ratio > 1) ratio = 1;
+      el.style.setProperty("--sky-lq-pct", (ratio * 100).toFixed(2) + "%");
+      el.style.setProperty("--sky-lq-ratio", ratio.toFixed(4));
       if (hidden) hidden.value = range.value;
       if (out) out.textContent = range.value;
     };
-    range.addEventListener("pointerdown", function() {
-      el.classList.add("is-dragging");
-    });
-    var end = function() {
-      el.classList.remove("is-dragging");
+    var setTilt = function(deg) {
+      el.style.setProperty("--sky-lq-tilt", deg.toFixed(1) + "deg");
     };
-    range.addEventListener("pointerup", end);
-    range.addEventListener("pointercancel", end);
+    var onMove = function(e) {
+      if (!dragging) return;
+      var now = Date.now();
+      var dt = Math.max(1, now - lastT);
+      var dx = e.clientX - lastX;
+      if (dx !== 0) dir = dx > 0 ? 1 : -1;
+      velocity = velocity * 0.6 + dx / dt * 0.4;
+      lastX = e.clientX;
+      lastT = now;
+      setTilt(Math.max(-9, Math.min(9, velocity * 6)));
+    };
+    var endDrag = function() {
+      if (!dragging) return;
+      dragging = false;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+      var speed = Math.abs(velocity);
+      velocity = 0;
+      el.classList.remove("is-dragging");
+      if (fill && speed >= 0.04) {
+        var lag = Math.max(2.5, Math.min(9, speed * 16)) * dir;
+        var from = Math.max(0, Math.min(100, ratio * 100 - lag));
+        fill.style.transition = "none";
+        fill.style.width = from.toFixed(2) + "%";
+        void fill.offsetWidth;
+        fill.style.transition = "";
+        void fill.offsetWidth;
+        fill.style.width = "";
+      }
+      setTilt(0);
+    };
+    range.addEventListener("pointerdown", function(e) {
+      dragging = true;
+      lastX = e.clientX;
+      lastT = Date.now();
+      velocity = 0;
+      el.classList.add("is-dragging");
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    });
+    range.addEventListener("blur", endDrag);
     range.addEventListener("input", paint);
     paint();
   });

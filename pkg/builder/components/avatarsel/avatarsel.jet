@@ -1,0 +1,3 @@
+{* 头像选择：每人一个 checkbox（原生多选语义、键盘可达），选中时头像叠进右侧胶囊。 *}
+<div class="{{ .Classes }} sky-as">{{ if .V.Label }}<span class="sky-as-title">{{ .V.Label }}</span>{{ end }}<div class="sky-as-row" role="group" aria-label="{{ .V.Label }}">{{ range _, pp := .V.People }}<label class="sky-as-item" title="{{ pp.Label }}"><input class="sky-as-check" type="checkbox"{{ if pp.Name }} name="{{ pp.Name }}"{{ end }} value="{{ pp.Value }}"><span class="sky-as-ava" aria-hidden="true">{{ if pp.HasImg }}<img src="{{ pp.Avatar }}" alt="" loading="lazy">{{ else }}{{ pp.Initial }}{{ end }}</span><span class="sky-as-sr">{{ pp.Label }}</span></label>
+{{ end }}</div></div>

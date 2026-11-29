@@ -1,0 +1,3 @@
+{* 多选卡片：每张是 label 包 checkbox，整卡可点；选中时描边高亮 + 右上角对勾。 *}
+<div class="{{ .Classes }} sky-mc" role="group">{{ range _, cd := .V.Cards }}<label class="sky-mc-card"><input class="sky-mc-check" type="checkbox"{{ if cd.Name }} name="{{ cd.Name }}"{{ end }} value="{{ cd.Value }}"{{ if cd.Checked }} checked{{ end }}><span class="sky-mc-tick" aria-hidden="true">✓</span><span class="sky-mc-label">{{ cd.Label }}</span>{{ if cd.Desc }}<span class="sky-mc-desc">{{ cd.Desc }}</span>{{ end }}</label>
+{{ end }}</div>

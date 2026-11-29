@@ -63,6 +63,8 @@ const paletteTypeOrder = [
   "core.pricingtoggle",
   "core.sidebarcollapse",
   "core.treemenu",
+  "core.avatarsel",
+  "core.multicard",
   "core.form"
 ];
 let paletteItems = [];
