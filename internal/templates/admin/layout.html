@@ -131,6 +131,7 @@
                     </button>
                     <div class="user-menu-pop" data-user-menu-pop hidden>
                         <a class="user-menu-item" href="/admin/my/profile">{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
+                        <a class="user-menu-item" href="/admin/my/ai-tokens">{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>
                         <a class="user-menu-item" href="/admin/my/password">{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
                         <form class="user-menu-form" data-write hx-post="/admin/logout"
                               hx-target="find [data-write-result]" hx-swap="innerHTML"
