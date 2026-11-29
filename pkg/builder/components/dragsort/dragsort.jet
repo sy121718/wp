@@ -1,5 +1,7 @@
-{* 拖拽排序：每项 role="option" + aria-posinset 表达位置；容器 role="listbox"。
-   键盘：聚焦后 Alt+↑/↓ 移动该项。拖动中加 is-dragging 由脚本控制。 *}
-<div class="{{ .Classes }} sky-ds" data-dragsort{{ if .V.Name }} data-name="{{ .V.Name }}"{{ end }} role="listbox">
-{{ range _, item := .V.Items }}<div class="sky-ds-item" role="option" tabindex="0" aria-posinset="{{ item.Index }}" data-value="{{ item.Value }}">{{ if item.ShowHandle }}<span class="sky-ds-handle" aria-hidden="true">⠿</span>{{ end }}<span class="sky-ds-label">{{ item.Label }}</span></div>
+{* 拖拽排序：容器 role="listbox"，每项 role="option"。
+   拖动契约由脚本读取 data-dragsort / data-handle 决定（触屏开启手柄时从手柄拖起）；
+   键盘路径是聚焦项后 Alt+↑/↓，脚本登记并在重排后同步 aria-posinset 与隐藏 input。
+   无 JS 时是普通列表：文字全部可读，链接仍可点、可 Tab。 *}
+<div class="{{ .Classes }} sky-ds" data-dragsort{{ if .V.Handle }} data-handle="1"{{ end }} role="listbox" aria-label="{{ t("dragsortlist", "可排序列表") }}">
+{{ range _, item := .V.Items }}<div class="sky-ds-item" role="option" tabindex="0" aria-posinset="{{ item.Index }}" data-value="{{ item.Value }}">{{ if item.ShowHandle }}<span class="sky-ds-handle" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="4" r="1.2"></circle><circle cx="11" cy="4" r="1.2"></circle><circle cx="5" cy="8" r="1.2"></circle><circle cx="11" cy="8" r="1.2"></circle><circle cx="5" cy="12" r="1.2"></circle><circle cx="11" cy="12" r="1.2"></circle></svg></span>{{ end }}{{ if item.HasLink }}<a class="sky-ds-label" href="{{ item.Href }}">{{ item.Label }}</a>{{ else }}<span class="sky-ds-label">{{ item.Label }}</span>{{ end }}</div>
 {{ end }}{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ range i, it := .V.Items }}{{ if i }},{{ end }}{{ it.Value }}{{ end }}">{{ end }}</div>

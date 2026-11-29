@@ -1,0 +1,46 @@
+/* sidebarcollapse.css — 侧栏收合（语料 #1-048）。收起后只剩图标。 */
+& {
+  --sky-sbc-w: {{w}};
+  width: var(--sky-sbc-w);
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface, #fff);
+  overflow: hidden;
+  transition: width 240ms cubic-bezier(.16,1,.3,1);
+}
+& .sky-sbc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+& .sky-sbc-head::-webkit-details-marker { display: none; }
+& .sky-sbc-title { font-size: var(--sky-fs-sm, 12px); font-weight: 600; color: var(--sky-c-text, #111827); white-space: nowrap; }
+& .sky-sbc-toggle { color: var(--sky-c-text-mute, #6b7280); transition: transform 220ms; }
+& .sky-sbc-nav { padding: 6px; }
+& .sky-sbc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+& .sky-sbc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--sky-radius-sm, 4px);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-sm, 12px);
+  text-decoration: none;
+  white-space: nowrap;
+}
+& .sky-sbc-icon { flex: none; display: inline-flex; width: 18px; height: 18px; }
+& .sky-sbc-icon svg { width: 100%; height: 100%; }
+& .sky-sbc-item.is-active { background: {{active}}; color: var(--sky-c-on-primary, #fff); font-weight: 600; }
+& .sky-sbc-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
+/* 收起态：宽收窄到图标条，标题与文字隐藏，图标居中。 */
+&:not([open]) { width: 52px; }
+&:not([open]) .sky-sbc-title { display: none; }
+&:not([open]) .sky-sbc-label { display: none; }
+&:not([open]) .sky-sbc-item { justify-content: center; padding: 9px 0; }
+&:not([open]) .sky-sbc-toggle { transform: rotate(180deg); margin: 0 auto; }
+@hover & .sky-sbc-item:not(.is-active):hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }

@@ -61,6 +61,8 @@ const paletteTypeOrder = [
   "core.swipedelete",
   "core.taginput",
   "core.pricingtoggle",
+  "core.sidebarcollapse",
+  "core.treemenu",
   "core.form"
 ];
 let paletteItems = [];

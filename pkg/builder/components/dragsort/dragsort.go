@@ -1,7 +1,8 @@
-// Package dragsort 实现拖拽排序：可拖拽重排的列表。
+// Package dragsort 实现拖拽排序：可拖拽重排的列表项。
 //
 // 语料来源 Motion Prompt #1-028（Drag to sort）：按住拖动时其他项让位，
-// 松手落到新位置。用 pointer 事件实现，支持触屏与键盘。
+// 松手落到新位置。用 pointer 事件实现（鼠标 / 触屏共用），重排后派发
+// sky:reorder 事件；键盘等价路径是聚焦后 Alt+方向键。无 JS 时就是普通列表。
 package dragsort
 
 import (
@@ -16,6 +17,8 @@ import (
 const Type = "core.dragsort"
 
 const maxItems = 30
+
+const defaultGap = 8
 
 func init() {
 	core.Register(&Component{}, nodeViewOf)
@@ -35,6 +38,8 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
+			"handle": true,
+			"gap":    defaultGap,
 			"items": []any{
 				map[string]any{"label": "第一项"},
 				map[string]any{"label": "第二项"},
@@ -51,7 +56,12 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 
 type Item struct {
 	Label string `json:"label,omitempty"`
+
+	// Value 是表单与 sky:reorder 携带的稳定值；留空时用 label 本身。
 	Value string `json:"value,omitempty" ct:"text,maxlen=60,sec=content,label=提交值"`
+
+	// Link 可选：整项文字变成链接（拖动仍以项为单位）。
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接"`
 }
 
 type Props struct {
@@ -59,9 +69,17 @@ type Props struct {
 
 	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
 
-	ShowHandle bool `json:"showHandle,omitempty" ct:"bool,sec=style,label=显示拖动手柄"`
+	// Handle 控制是否显示拖动手柄。开启后触屏从手柄开始拖动，
+	// 项本身保留页面纵向滚动；鼠标仍可从整项拖起。
+	Handle bool `json:"handle,omitempty" ct:"bool,sec=style,label=显示拖动手柄"`
+
+	// ShowHandle 是历史键名（组件库早期默认值与既有文档沿用 showHandle），
+	// 只读取、不进检查器；新配置统一写 handle。
+	ShowHandle bool `json:"showHandle,omitempty"`
 
 	Gap int `json:"gap,omitempty" ct:"int,min=0,max=32,sec=style,label=项间距(px)"`
+
+	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=项背景色"`
 
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=拖动高亮色"`
 
@@ -99,8 +117,26 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		if strings.TrimSpace(it.Label) == "" {
 			return fmt.Errorf("节点 %s: 第 %d 项缺少名称", node.ID, i+1)
 		}
+		// 非法协议是硬错误：不能被 incomplete 吞掉，也不能输出到 href。
+		if link := strings.TrimSpace(it.Link); link != "" && !core.IsSafeURL(link) {
+			return fmt.Errorf("节点 %s: 第 %d 项链接含危险协议: %q", node.ID, i+1, it.Link)
+		}
 	}
 	return nil
+}
+
+func handleOf(p *Props) bool {
+	return p.Handle || p.ShowHandle
+}
+
+func gapOf(p *Props) int {
+	if p.Gap <= 0 {
+		return defaultGap
+	}
+	if p.Gap > 32 {
+		return 32
+	}
+	return p.Gap
 }
 
 //go:embed dragsort.css
@@ -109,8 +145,9 @@ var dragsortCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"gap":    fmt.Sprintf("%dpx", p.Gap),
-		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"gap":     fmt.Sprintf("%dpx", gapOf(p)),
+		"item_bg": orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
+		"active":  orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, dragsortCSS, vars); err != nil {
 		panic(fmt.Sprintf("dragsort 组件样式解析失败: %v", err))

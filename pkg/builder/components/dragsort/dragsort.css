@@ -1,32 +1,98 @@
-/* dragsort.css — 拖拽排序（语料 #1-028）。拖动项浮起，其他项让位。 */
+/* dragsort.css — 拖拽排序（语料 #1-028）。拖动项浮起，其他项让位。
+   拖动中脚本只改两个自定义属性：被拖项 --sky-ds-dy 跟手、让位项 --sky-ds-shift 平移；
+   两者都由这里的 transition 过渡，松手重排 DOM 时不产生二次位移。
+   颜色全部走 --sky-* 令牌并带兜底：无主题页面（纯静态产物）里兜底是真实生效值。 */
+
 & {
   display: flex;
   flex-direction: column;
   gap: {{gap}};
   width: 100%;
+  margin: 0;
 }
+
 & .sky-ds-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
+  background: {{item_bg}};
   color: var(--sky-c-text, #111827);
-  font-size: var(--sky-fs-sm, 12px);
+  font-size: var(--sky-fs-base, 13px);
   cursor: grab;
+  /* 默认整项可拖：触屏按在项上不滚动页面。开启手柄后由下面的规则改回 pan-y。 */
   touch-action: none;
-  transition: box-shadow 180ms, transform 180ms, opacity 180ms, border-color 180ms;
+  transform: translateY(var(--sky-ds-shift, 0px));
+  transition: transform 180ms cubic-bezier(.2,.7,.2,1), box-shadow 180ms, border-color 180ms, opacity 180ms;
 }
+
+/* 被拖项：跟手位移 + 轻微放大浮起，自身不参与让位过渡。 */
 & .sky-ds-item.is-dragging {
+  z-index: 2;
   cursor: grabbing;
   border-color: {{active}};
-  box-shadow: 0 8px 20px rgba(0,0,0,.16);
-  opacity: .92;
-  z-index: 2;
+  box-shadow: var(--sky-shadow-lg, 0 10px 28px rgba(0,0,0,0.16));
+  opacity: .96;
+  transform: translateY(var(--sky-ds-dy, 0px)) scale(1.02);
+  transition: box-shadow 180ms, border-color 180ms, opacity 180ms;
 }
-& .sky-ds-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
-& .sky-ds-handle { color: var(--sky-c-text-mute, #6b7280); font-size: 1rem; line-height: 1; }
-& .sky-ds-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-@hover & .sky-ds-item:not(.is-dragging):hover { border-color: var(--sky-c-border-strong, #d1d5db); }
+
+& .sky-ds-handle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: var(--sky-c-text-mute, #6b7280);
+  cursor: grab;
+  /* 手柄是触屏的拖动起点：按住它不滚动页面。 */
+  touch-action: none;
+}
+
+& .sky-ds-handle svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+& .sky-ds-item.is-dragging .sky-ds-handle {
+  cursor: grabbing;
+}
+
+& .sky-ds-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+}
+
+& a.sky-ds-label {
+  color: var(--sky-c-primary, #2563eb);
+}
+
+& .sky-ds-item:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+/* 开启手柄时整项保留纵向滚动，只有手柄是拖动起点（触屏可边滚边拖）。 */
+&[data-handle="1"] .sky-ds-item {
+  touch-action: pan-y;
+}
+
+/* 悬停反馈进 hover 桶（构建期包 @media (hover: hover)）：触屏上不输出。 */
+@hover & .sky-ds-item:not(.is-dragging):hover {
+  border-color: var(--sky-c-border-strong, #d1d5db);
+}
+
+@hover & a.sky-ds-label:hover {
+  text-decoration: underline;
+}
+
+/* 触屏等价反馈：没有悬停，按下时给同样的边框与底色反馈。 */
+@active & .sky-ds-item:not(.is-dragging):active {
+  border-color: var(--sky-c-border-strong, #d1d5db);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}

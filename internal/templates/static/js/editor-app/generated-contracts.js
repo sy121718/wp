@@ -63,6 +63,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加分段"
     },
+    "core.sidebarcollapse": {
+        "type": "core.sidebarcollapse",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "菜单项",
+        "label": "名称",
+        "addText": "+ 添加菜单项"
+    },
     "core.stepper": {
         "type": "core.stepper",
         "alignKey": "steps",
@@ -441,6 +449,8 @@ export const paletteSpec = {
             "hint": "拖动重排列表",
             "category": "basic",
             "defaultProps": {
+                "gap": 8,
+                "handle": true,
                 "items": [
                     {
                         "label": "第一项"
@@ -1092,6 +1102,32 @@ export const paletteSpec = {
                 "shape": "wave"
             }
         },
+        "core.sidebarcollapse": {
+            "type": "core.sidebarcollapse",
+            "displayName": "侧栏收合",
+            "hint": "收成图标窄条",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "icon": "layout-dashboard",
+                        "label": "仪表盘",
+                        "url": "#"
+                    },
+                    {
+                        "icon": "shopping-cart",
+                        "label": "订单",
+                        "url": "#"
+                    },
+                    {
+                        "icon": "settings",
+                        "label": "设置",
+                        "url": "#"
+                    }
+                ],
+                "title": "菜单"
+            }
+        },
         "core.skeleton": {
             "type": "core.skeleton",
             "displayName": "骨架屏",
@@ -1272,6 +1308,33 @@ export const paletteSpec = {
             "defaultProps": {
                 "label": "开启通知",
                 "on": true
+            }
+        },
+        "core.treemenu": {
+            "type": "core.treemenu",
+            "displayName": "树状菜单",
+            "hint": "可展开层级导航",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "children": [
+                            {
+                                "label": "手机",
+                                "url": "#"
+                            },
+                            {
+                                "label": "配件",
+                                "url": "#"
+                            }
+                        ],
+                        "label": "产品"
+                    },
+                    {
+                        "label": "关于我们",
+                        "url": "#"
+                    }
+                ]
             }
         },
         "core.userForms": {

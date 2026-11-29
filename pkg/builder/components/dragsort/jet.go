@@ -10,16 +10,26 @@ import (
 
 type ItemView struct {
 	Label string
+
 	Value string
+
 	Index int
-	// ShowHandle 在每项上重复一份：Jet 不支持在 range 内取父作用域。
+
+	// HasLink 时整项文字是链接；拖动依旧以项为单位。
+	HasLink bool
+
+	Href string
+
+	// ShowHandle 在每项上重复一份：Jet 的 range 里取不到父作用域。
 	ShowHandle bool
 }
 
 type View struct {
-	Items      []ItemView
-	Name       string
-	ShowHandle bool
+	Items []ItemView
+
+	Name string
+
+	Handle bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -29,16 +39,23 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	return []string{"data-dragsort"}, nil
 }
 
-func BuildView(p *Props) View {
+// BuildView 归一渲染数据：value 留空回落 label，链接补站点语言前缀。
+func BuildView(p *Props, siteLink func(string) string) View {
+	handle := handleOf(p)
 	items := make([]ItemView, 0, len(p.Items))
 	for i, it := range p.Items {
 		val := strings.TrimSpace(it.Value)
 		if val == "" {
 			val = strings.TrimSpace(it.Label)
 		}
-		items = append(items, ItemView{Label: strings.TrimSpace(it.Label), Value: val, Index: i, ShowHandle: p.ShowHandle})
+		iv := ItemView{Label: strings.TrimSpace(it.Label), Value: val, Index: i, ShowHandle: handle}
+		if link := strings.TrimSpace(it.Link); link != "" && core.IsSafeURL(link) {
+			iv.HasLink = true
+			iv.Href = core.SiteLinkOrSame(siteLink, link)
+		}
+		items = append(items, iv)
 	}
-	return View{Items: items, Name: strings.TrimSpace(p.Name), ShowHandle: p.ShowHandle}
+	return View{Items: items, Name: strings.TrimSpace(p.Name), Handle: handle}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
@@ -49,7 +66,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		}
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
-	view := BuildView(&p)
+	view := BuildView(&p, ctx.ResolveSiteLink)
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{Type: Type, Template: "dragsort", NodeID: node.ID,
