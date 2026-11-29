@@ -693,6 +693,11 @@ export function installGeometry(
     );
   }
   function refresh(): void {
+    // 给画布底部留出可拖空间：绝对定位元素不会撑开文档，这里按 flowHeight
+    // 补 body 最小高度，元素拖到下方后画布仍可滚动、可继续往下放。
+    const flow = flowHeight(doc);
+    doc.body.style.minHeight =
+      Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
     const available = toolbarViewport(),
       occluded = !available;
     if (occluded) cancel();
@@ -955,7 +960,12 @@ export function installGeometry(
       });
       targets.push({ ...guide, position: v[guide.axis] });
     }
-    const canvasHeight = flowHeight(doc);
+    // 画布底部留一段可拖空间：元素拖到视口底后还能继续往下扩展，
+    // 提交后 flowHeight 会按新的绝对定位位置继续长高。
+    const canvasHeight = Math.max(
+      flowHeight(doc),
+      start.y + start.height + 400,
+    );
     const origin = viewport
       ? {
           x: position === "fixed" ? -win.scrollX : 0,
@@ -1310,9 +1320,10 @@ export function installGeometry(
       containers,
     };
     const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
+    // 向下移动允许画布扩展；左右与顶部越界仍拒绝，避免把内容拖出可视区域。
     const rejected =
       g.handle === "move" &&
-      overflow.some((v, i) => v > g.overflow[i] + 1);
+      overflow.some((v, i) => i !== 3 && v > g.overflow[i] + 1);
     opLogPush({
       t: Date.now(),
       page: doc.URL || location.href,

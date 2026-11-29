@@ -437,9 +437,15 @@ export async function validateGeometryCandidate(
         width > 1024 ? "desktop" : width > 767 ? "tablet" : "mobile";
       const measured = await measure(html, width, height, width + ":after"),
         previous = before.get(width)!;
-      const failures = [...measured.values].filter(([id, v]) =>
-        v.some((n, i) => n > (previous.values.get(id) || [0, 0, 0, 0])[i] + 1),
-      );
+      // 底部允许向下扩展画布；左/上/右越界仍拦截。
+      const failures = [...measured.values].filter(([id, v]) => {
+        const before = previous.values.get(id) || [0, 0, 0, 0];
+        return (
+          v[0] > before[0] + 1 ||
+          v[1] > before[1] + 1 ||
+          v[2] > before[2] + 1
+        );
+      });
       if (!failures.length) continue;
       unresolved = true;
       if (device === self.device) {

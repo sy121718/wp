@@ -311,9 +311,10 @@ async function validateGeometryCandidate(self, next) {
     for (const width of widths) {
       const device = width > 1024 ? "desktop" : width > 767 ? "tablet" : "mobile";
       const measured = await measure(html, width, height, width + ":after"), previous = before.get(width);
-      const failures = [...measured.values].filter(
-        ([id, v]) => v.some((n, i) => n > (previous.values.get(id) || [0, 0, 0, 0])[i] + 1)
-      );
+      const failures = [...measured.values].filter(([id, v]) => {
+        const before2 = previous.values.get(id) || [0, 0, 0, 0];
+        return v[0] > before2[0] + 1 || v[1] > before2[1] + 1 || v[2] > before2[2] + 1;
+      });
       if (!failures.length) continue;
       unresolved = true;
       if (device === self.device) {

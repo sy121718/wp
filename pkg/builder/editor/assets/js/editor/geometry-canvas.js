@@ -524,6 +524,8 @@ function installGeometry(self, frame) {
     ].find((space) => space.width >= width && space.height >= height) || null;
   }
   function refresh() {
+    const flow = flowHeight(doc);
+    doc.body.style.minHeight = Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
     const available = toolbarViewport(), occluded = !available;
     if (occluded) cancel();
     renderRulers();
@@ -719,7 +721,10 @@ function installGeometry(self, frame) {
       });
       targets.push({ ...guide, position: v[guide.axis] });
     }
-    const canvasHeight = flowHeight(doc);
+    const canvasHeight = Math.max(
+      flowHeight(doc),
+      start.y + start.height + 400
+    );
     const origin = viewport ? {
       x: position === "fixed" ? -win.scrollX : 0,
       y: position === "fixed" ? -win.scrollY : 0
@@ -968,7 +973,7 @@ function installGeometry(self, frame) {
       containers
     };
     const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
-    const rejected = g.handle === "move" && overflow.some((v, i) => v > g.overflow[i] + 1);
+    const rejected = g.handle === "move" && overflow.some((v, i) => i !== 3 && v > g.overflow[i] + 1);
     opLogPush({
       t: Date.now(),
       page: doc.URL || location.href,

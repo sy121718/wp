@@ -7,15 +7,21 @@ function flowHeight(doc) {
       "[data-wb-geometry],[data-wb-ruler],[data-wb-guides],[data-wb-geometry-readout],.sky-lightbox"
     ))
       continue;
-    let flow = true;
+    let flow = true, fixed = false;
     for (let p = el; p && p !== doc.body; p = p.parentElement) {
       const cs = win.getComputedStyle(p);
-      if (cs.position === "absolute" || cs.position === "fixed" || cs.display === "none") {
+      if (cs.position === "fixed") {
+        fixed = true;
+        break;
+      }
+      if (cs.position === "absolute") flow = false;
+      if (cs.display === "none") {
         flow = false;
         break;
       }
     }
-    if (flow) {
+    if (fixed) continue;
+    if (flow || el.hasAttribute("data-sky-id")) {
       const r = el.getBoundingClientRect();
       bottom = Math.max(bottom, r.bottom + win.scrollY);
     }
