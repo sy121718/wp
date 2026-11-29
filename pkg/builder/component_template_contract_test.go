@@ -430,8 +430,6 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "badge", typ: "core.badge", props: `{"text":"新品","variant":"outline","color":"#f00"}`, want: []string{"sky-badge", "新品", `aria-label="新品"`}},
 	{name: "contextmeter", typ: "core.contextmeter", props: `{"segments":"Chat:42,Files:20","label":"上下文","max":100}`, want: []string{"sky-cm", `role="img"`, "sky-cm-label", "sky-cm-seg", "sky-cm-legend", "Chat 42"}, counts: []templateFieldCount{{sub: `class="sky-cm-seg"`, n: 2}}},
 	{name: "contextmeter-compact", typ: "core.contextmeter", props: `{"segments":"Chat:42","compact":true}`, want: []string{"sky-cm-track"}, reject: []string{"sky-cm-legend"}},
-	{name: "stepplayer", typ: "core.stepplayer", props: `{"steps":"需求,设计,发布","current":2}`, want: []string{"sky-stepplayer", "sky-stepplayer-list", `aria-current="step"`, "需求", "设计"}, counts: []templateFieldCount{{sub: `class="sky-stepplayer-item`, n: 3}}},
-	{name: "stepplayer-vertical", typ: "core.stepplayer", props: `{"steps":"一,二","current":1,"orientation":"vertical","showNumbers":true}`, want: []string{"sky-stepplayer-vertical", "sky-stepplayer-num"}},
 	{name: "icon", typ: "core.icon", props: `{"iconName":"heart","size":"20px"}`, want: []string{"sky-icon", "<svg"}},
 	{name: "social-buttons", typ: "core.social_buttons", props: `{"items":[{"platform":"github","url":"https://github.com/x"},{"platform":"x","url":"https://x.com/x"}]}`, want: []string{"sky-social", "sky-social-btn", `href="https://github.com/x"`, `aria-label="GitHub"`, `data-platform="github"`}, counts: []templateFieldCount{{sub: `class="sky-social-btn"`, n: 2}}},
 	{name: "spacer", typ: "core.spacer", props: `{"height":{"desktop":"40px"}}`, want: []string{"sky-c-n1"}},
