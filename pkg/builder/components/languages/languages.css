@@ -75,7 +75,7 @@
 & .sky-lang-item + .sky-lang-item::before {
   content: "/";
   margin: 0 8px;
-  color: var(--sky-c-text-mute, #9ca3af);
+  color: var(--sky-c-text-mute, #6b7280);
   font-size: .9em;
 }
 & .sky-lang-link {
@@ -95,17 +95,17 @@
 & .sky-lang-link {
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--sky-c-bg-subtle, #f3f4f6);
+  background: var(--sky-c-surface-muted, #f3f4f6);
 }
 & .sky-lang-current {
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  background: var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
   color: var(--sky-c-on-primary, #fff);
   font-weight: 600;
 }
 @hover & .sky-lang-link:hover {
-  background: var(--sky-c-bg-hover, #e5e7eb);
+  background: var(--sky-c-border, #e5e7eb);
 }
 @endif
 
@@ -117,11 +117,11 @@
 }
 & .sky-lang-current {
   padding: 2px 0;
-  border-bottom: 2px solid var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  border-bottom: 2px solid var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
   font-weight: 600;
 }
 @hover & .sky-lang-link:hover {
-  border-bottom-color: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  border-bottom-color: var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
 }
 @endif
 
@@ -142,7 +142,7 @@
 & .sky-lang-current {
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  background: var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
   color: var(--sky-c-on-primary, #fff);
   font-weight: 600;
 }
@@ -160,11 +160,11 @@
 }
 & .sky-lang-current {
   padding: 4px 10px;
-  border: 1px solid var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  border: 1px solid var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
   border-radius: 8px;
   font-weight: 600;
 }
 @hover & .sky-lang-link:hover {
-  border-color: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  border-color: var(--sky-lang-accent, var(--sky-c-primary, #2563eb));
 }
 @endif
