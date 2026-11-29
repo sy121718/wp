@@ -41,9 +41,12 @@ type Props struct {
 
 	ShowCode bool `json:"showCode,omitempty" ct:"bool,sec=content,label=显示语言代码"`
 
+	Preset string `json:"preset,omitempty" ct:"select,=极简文字,slash=斜杠分隔,pill=胶囊标签,underline=下划线,segmented=分段按钮,outline=描边标签,sec=style,label=预设"`
+
 	Color        string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
 	HoverColor   string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色"`
 	CurrentColor string `json:"currentColor,omitempty" ct:"color,maxlen=200,sec=style,label=当前语言色"`
+	AccentColor  string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=预设主色"`
 	FontSize     string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
 	FontWeight   string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,sec=style,label=字重"`
 	ItemPadding  string `json:"itemPadding,omitempty" ct:"dimension,maxlen=20,sec=style,label=项内距"`
@@ -76,14 +79,20 @@ var languagesCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"vertical":      core.BoolVar(p.Orientation == "vertical"),
-		"gap":           p.Gap,
-		"color":         p.Color,
-		"hover_color":   p.HoverColor,
-		"current_color": p.CurrentColor,
-		"font_size":     p.FontSize,
-		"font_weight":   p.FontWeight,
-		"item_padding":  p.ItemPadding,
+		"vertical":          core.BoolVar(p.Orientation == "vertical"),
+		"gap":               p.Gap,
+		"color":             p.Color,
+		"hover_color":       p.HoverColor,
+		"current_color":     p.CurrentColor,
+		"accent_color":      p.AccentColor,
+		"font_size":         p.FontSize,
+		"font_weight":       p.FontWeight,
+		"item_padding":      p.ItemPadding,
+		"preset_slash":      core.BoolVar(p.Preset == "slash"),
+		"preset_pill":       core.BoolVar(p.Preset == "pill"),
+		"preset_underline":  core.BoolVar(p.Preset == "underline"),
+		"preset_segmented":  core.BoolVar(p.Preset == "segmented"),
+		"preset_outline":    core.BoolVar(p.Preset == "outline"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, languagesCSS, vars); err != nil {
 

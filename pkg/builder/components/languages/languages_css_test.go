@@ -49,6 +49,31 @@ func TestLanguagesCSSOptionals(t *testing.T) {
 	}
 }
 
+func TestLanguagesCSSPresets(t *testing.T) {
+	cases := []struct {
+		preset string
+		want   string
+	}{
+		{"slash", `content: "/"`},
+		{"pill", "border-radius: 999px"},
+		{"underline", "border-bottom-color: var(--sky-lang-accent"},
+		{"segmented", "width: fit-content"},
+		{"outline", "border: 1px solid"},
+	}
+	for _, c := range cases {
+		var b core.CSSBuckets
+		compileCSS("t", &Props{Preset: c.preset}, &b)
+		if out := b.String(); !strings.Contains(out, c.want) {
+			t.Errorf("预设 %s 缺少 %q\n%s", c.preset, c.want, out)
+		}
+	}
+	var plain core.CSSBuckets
+	compileCSS("t", &Props{}, &plain)
+	if out := plain.String(); strings.Contains(out, `content: "/"`) || strings.Contains(out, "width: fit-content") {
+		t.Errorf("默认预设不应输出其他预设规则\n%s", out)
+	}
+}
+
 func blockOf(out, header string) string {
 	i := strings.Index(out, header)
 	if i < 0 {

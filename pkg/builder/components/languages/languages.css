@@ -55,3 +55,116 @@
 & .sky-lang-current {
   color: {{current_color}};
 }
+
+/* 预设主色统一走一个变量：作者没填时回落到主题主色。 */
+& {
+  --sky-lang-accent: {{accent_color}};
+}
+
+/* ---------- 预设：极简文字是默认基础样式，以下五组按需切换 ---------- */
+
+/* 斜杠分隔：像「简体中文 / English」这样的轻量导航。 */
+@if preset_slash
+& .sky-lang-list {
+  gap: 0;
+}
+& .sky-lang-item {
+  display: inline-flex;
+  align-items: center;
+}
+& .sky-lang-item + .sky-lang-item::before {
+  content: "/";
+  margin: 0 8px;
+  color: var(--sky-c-text-mute, #9ca3af);
+  font-size: .9em;
+}
+& .sky-lang-link {
+  padding: 0;
+}
+& .sky-lang-current {
+  padding: 0;
+  font-weight: 600;
+}
+@endif
+
+/* 胶囊标签：浅底胶囊，当前语言用主色实底。 */
+@if preset_pill
+& .sky-lang-list {
+  gap: 6px;
+}
+& .sky-lang-link {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-c-bg-subtle, #f3f4f6);
+}
+& .sky-lang-current {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  color: var(--sky-c-on-primary, #fff);
+  font-weight: 600;
+}
+@hover & .sky-lang-link:hover {
+  background: var(--sky-c-bg-hover, #e5e7eb);
+}
+@endif
+
+/* 下划线：只给当前语言和 hover 一条主色底线。 */
+@if preset_underline
+& .sky-lang-link {
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+}
+& .sky-lang-current {
+  padding: 2px 0;
+  border-bottom: 2px solid var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  font-weight: 600;
+}
+@hover & .sky-lang-link:hover {
+  border-bottom-color: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+}
+@endif
+
+/* 分段按钮：一个胶囊外壳，内部语言项分段。 */
+@if preset_segmented
+& .sky-lang-list {
+  gap: 0;
+  padding: 3px;
+  width: fit-content;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: 999px;
+  background: var(--sky-c-surface, #fff);
+}
+& .sky-lang-link {
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+& .sky-lang-current {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  color: var(--sky-c-on-primary, #fff);
+  font-weight: 600;
+}
+@endif
+
+/* 描边标签：每个语言项一个描边小标签，当前项用主色描边。 */
+@if preset_outline
+& .sky-lang-list {
+  gap: 8px;
+}
+& .sky-lang-link {
+  padding: 4px 10px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: 8px;
+}
+& .sky-lang-current {
+  padding: 4px 10px;
+  border: 1px solid var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+  border-radius: 8px;
+  font-weight: 600;
+}
+@hover & .sky-lang-link:hover {
+  border-color: var(--sky-lang-accent, var(--sky-c-primary, #3b82f6));
+}
+@endif
