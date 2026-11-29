@@ -16,6 +16,9 @@ import (
 
 const Type = "core.aspectswitch"
 
+// defaultArea 是画框面积的缺省值（≈400×300 的 4:3 画框）。
+const defaultArea = 120000
+
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("aspectswitch", aspectswitchTemplate)
@@ -37,7 +40,7 @@ func (c *Component) Palette() core.PaletteMeta {
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
 			"src": "/static/img/aspect-sample.svg", "alt": "示例图片",
-			"area": 240000, "ratio": "4:3", "label": "画幅",
+			"area": defaultArea, "ratio": "4:3", "label": "画幅",
 		},
 		// 图片是作者内容：服务端不替作者补图，缺图按未完成阻断发布。
 		ContentKeys: []string{"src"},
@@ -51,7 +54,7 @@ type Props struct {
 	Alt string `json:"alt,omitempty" ct:"text,maxlen=120,sec=content,label=图片描述"`
 
 	// Area 是画框面积（像素²）；宽高按比例从它推算，切换比例时面积不变。
-	Area int `json:"area,omitempty" ct:"int,min=40000,max=2000000,sec=content,label=画框面积(px²)"`
+	Area int `json:"area,omitempty" ct:"int,min=40000,max=2000000,sec=content,label=画框大小（面积）,help=面积保持不变，只改形状；数值越大画框越大。"`
 
 	// Ratio 是默认比例；切换按钮在三种比例间循环。
 	Ratio string `json:"ratio,omitempty" ct:"select,4:3=4:3,1:1=1:1,3:4=3:4,default=4:3,sec=content,label=默认画幅"`
@@ -104,7 +107,7 @@ var ratios = map[string]float64{"4:3": 4.0 / 3.0, "1:1": 1, "3:4": 3.0 / 4.0}
 // sizes 按面积与比例算出宽高（px），保证三种画幅面积相同。
 func sizes(area int, ratio string) (w, h int) {
 	if area <= 0 {
-		area = 240000
+		area = defaultArea
 	}
 	r, ok := ratios[ratio]
 	if !ok {
@@ -120,7 +123,7 @@ func sizes(area int, ratio string) (w, h int) {
 
 func areaOf(p *Props) int {
 	if p.Area <= 0 {
-		return 240000
+		return defaultArea
 	}
 	if p.Area < 40000 {
 		return 40000

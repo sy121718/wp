@@ -474,7 +474,7 @@ function treemenuPanel(ctx) {
     row.appendChild(mid);
     var acts = document.createElement("div");
     acts.className = "wb-repeater-acts";
-    if (depth < 3) {
+    if (depth < 2) {
       var addChild = document.createElement("button");
       addChild.type = "button";
       addChild.className = "wb-btn wb-btn-sm wb-btn-secondary";

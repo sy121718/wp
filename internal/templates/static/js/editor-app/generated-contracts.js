@@ -398,7 +398,7 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "alt": "示例图片",
-                "area": 240000,
+                "area": 120000,
                 "label": "画幅",
                 "ratio": "4:3",
                 "src": "/static/img/aspect-sample.svg"

@@ -569,7 +569,9 @@ export function treemenuPanel(ctx: ControlContext): void {
     row.appendChild(mid);
     var acts = document.createElement("div");
     acts.className = "wb-repeater-acts";
-    if (depth < 3) {
+    // 组件校验允许三层：顶层 / 子项 / 孙项；孙项（本面板 depth=2）不能再挂子项，
+    // 否则面板放行、编译期报「树层级最多 3 层」。
+    if (depth < 2) {
       var addChild = document.createElement("button");
       addChild.type = "button";
       addChild.className = "wb-btn wb-btn-sm wb-btn-secondary";
