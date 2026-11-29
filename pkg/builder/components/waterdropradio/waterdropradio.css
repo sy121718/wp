@@ -1,7 +1,8 @@
 /* waterdropradio.css — 水滴单选（语料 #1-032）。选中指示器拉伸成水滴再落位。 */
 & {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   border-radius: var(--sky-radius-md, 6px);
