@@ -1,0 +1,2 @@
+{* 静态展示组件：用 ol/li 表达有序步骤，aria-current=step 标出播放中的那一步；无步骤时只留一个空容器，不输出假的列表项。 *}
+<div class="{{ .Classes }} sky-stepplayer{{ if .V.Vertical }} sky-stepplayer-vertical{{ end }}">{{ if .V.Visible }}<ol class="sky-stepplayer-list">{{ range _, s := .V.Steps }}<li class="sky-stepplayer-item is-{{ s.State }}"{{ if s.Current }} aria-current="step"{{ end }}><span class="sky-stepplayer-dot" aria-hidden="true">{{ if s.ShowNumber }}<span class="sky-stepplayer-num">{{ s.Number }}</span>{{ end }}</span><span class="sky-stepplayer-label">{{ s.Label }}</span></li>{{ end }}</ol>{{ end }}</div>

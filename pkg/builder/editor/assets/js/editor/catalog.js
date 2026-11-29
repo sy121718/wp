@@ -39,6 +39,7 @@ const paletteTypeOrder = [
   "core.loader",
   "core.rating",
   "core.contextmeter",
+  "core.stepplayer",
   "core.form"
 ];
 let paletteItems = [];

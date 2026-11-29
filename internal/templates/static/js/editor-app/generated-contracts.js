@@ -770,6 +770,17 @@ export const paletteSpec = {
                 }
             }
         },
+        "core.stepplayer": {
+            "type": "core.stepplayer",
+            "displayName": "分段步骤条",
+            "hint": "多步骤静态进度展示",
+            "category": "basic",
+            "defaultProps": {
+                "current": 1,
+                "orientation": "horizontal",
+                "steps": "设计,开发,上线"
+            }
+        },
         "core.table": {
             "type": "core.table",
             "displayName": "表格",

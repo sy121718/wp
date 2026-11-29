@@ -34,6 +34,7 @@ import (
 	_ "go_wp/pkg/builder/components/slider"
 	_ "go_wp/pkg/builder/components/socialbuttons"
 	_ "go_wp/pkg/builder/components/spacer"
+	_ "go_wp/pkg/builder/components/stepplayer"
 	_ "go_wp/pkg/builder/components/table"
 	_ "go_wp/pkg/builder/components/tabs"
 	_ "go_wp/pkg/builder/components/text"
