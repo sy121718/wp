@@ -1,0 +1,35 @@
+/* emptystate.css — 空状态（语料 #1-053）。图标 + 标题 + 可选按钮。 */
+& {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+& .sky-es-icon {
+  display: inline-flex;
+  width: {{icon_size}};
+  height: {{icon_size}};
+  color: {{icon_color}};
+}
+& .sky-es-icon svg { width: 100%; height: 100%; }
+& .sky-es-title {
+  margin: 0;
+  font-size: var(--sky-fs-base, 13px);
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+}
+& .sky-es-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-primary, #2563eb);
+  color: var(--sky-c-on-primary, #fff);
+  font-size: var(--sky-fs-sm, 12px);
+  text-decoration: none;
+  transition: opacity 150ms;
+}
+& .sky-es-action:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@hover & .sky-es-action:hover { opacity: .88; }

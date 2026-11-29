@@ -47,6 +47,9 @@ const paletteTypeOrder = [
   "core.filterchips",
   "core.rangeslider",
   "core.flowmenu",
+  "core.skeleton",
+  "core.emptystate",
+  "core.numbadge",
   "core.form"
 ];
 let paletteItems = [];

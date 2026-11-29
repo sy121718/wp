@@ -373,6 +373,16 @@ export const paletteSpec = {
                 "size": "56px"
             }
         },
+        "core.emptystate": {
+            "type": "core.emptystate",
+            "displayName": "空状态",
+            "hint": "无内容时的引导",
+            "category": "basic",
+            "defaultProps": {
+                "icon": "inbox",
+                "title": "暂无内容"
+            }
+        },
         "core.faq": {
             "type": "core.faq",
             "displayName": "常见问题",
@@ -713,6 +723,16 @@ export const paletteSpec = {
                 "orientation": "horizontal"
             }
         },
+        "core.numbadge": {
+            "type": "core.numbadge",
+            "displayName": "数字角标",
+            "hint": "数量提示",
+            "category": "basic",
+            "defaultProps": {
+                "count": 8,
+                "max": 99
+            }
+        },
         "core.numberstepper": {
             "type": "core.numberstepper",
             "displayName": "数字步进器",
@@ -900,6 +920,16 @@ export const paletteSpec = {
                     }
                 },
                 "shape": "wave"
+            }
+        },
+        "core.skeleton": {
+            "type": "core.skeleton",
+            "displayName": "骨架屏",
+            "hint": "加载占位",
+            "category": "basic",
+            "defaultProps": {
+                "avatar": true,
+                "lines": 3
             }
         },
         "core.slider": {
