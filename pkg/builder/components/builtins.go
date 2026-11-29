@@ -12,6 +12,7 @@ import (
 	_ "go_wp/pkg/builder/components/countdown"
 	_ "go_wp/pkg/builder/components/counter"
 	_ "go_wp/pkg/builder/components/divider"
+	_ "go_wp/pkg/builder/components/expandsearch"
 	_ "go_wp/pkg/builder/components/faq"
 	_ "go_wp/pkg/builder/components/form"
 	_ "go_wp/pkg/builder/components/gallery"

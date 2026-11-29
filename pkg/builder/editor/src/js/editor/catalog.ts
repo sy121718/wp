@@ -52,7 +52,8 @@ export const paletteTypeOrder = [
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',
     'core.table', 'core.card', 'core.faq', 'core.quote',
     'core.countdown', 'core.icon', 'core.badge', 'core.breadcrumb', 'core.progress',
-    'core.loader', 'core.rating', 'core.reactions', 'core.contextmeter', 'core.stepplayer', 'core.form'
+    'core.loader', 'core.rating', 'core.reactions', 'core.contextmeter', 'core.stepplayer',
+    'core.expandsearch', 'core.form'
 ];
 
 export let paletteItems: PaletteItem[] = [];
