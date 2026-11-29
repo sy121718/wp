@@ -240,6 +240,17 @@ export const paletteSpec = {
                 "tag": "section"
             }
         },
+        "core.contextmeter": {
+            "type": "core.contextmeter",
+            "displayName": "上下文用量条",
+            "hint": "按类别分段的占比条",
+            "category": "basic",
+            "defaultProps": {
+                "label": "上下文用量",
+                "max": 100,
+                "segments": "Chat:42,Files:20"
+            }
+        },
         "core.countdown": {
             "type": "core.countdown",
             "displayName": "倒计时",

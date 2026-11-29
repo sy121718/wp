@@ -1,0 +1,79 @@
+/* contextmeter.css — 上下文用量条样式。
+ *
+ * 语法见 pkg/builder/core/component_css.go：
+ *   &                 该组件实例的作用域选择器（同页多实例互不污染）
+ *   @each … in …      Go 侧按分段顺序展开，每段一条规则
+ *   @hover &          悬停规则进 hover 桶（构建期包 @media (hover: hover)）
+ *   @if / @endif      声明级条件段（紧凑模式隐藏标签）
+ *   {{name}}          值变量（空值省略整条声明）
+ *
+ * 颜色全部走 --sky-c-* 令牌 + 兜底；宽度由 Go 侧按每段 value/max 算出。
+ */
+
+/* 容器：纵向排布，标题与标签是可访问内容，窄容器内允许折行。 */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-2, 4px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 入场动效：私有关键帧，不撞全局词汇表；宽度由 token 时长控制。 */
+@keyframes sky-cm-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+& .sky-cm-seg {
+  @need-keyframes sky-cm-enter;
+  animation: sky-cm-enter var(--sky-dur-slow, 400ms) ease-out both;
+}
+
+/* 标题：紧凑模式隐藏，但读屏仍能通过整体的 aria-label 得到名称。 */
+& .sky-cm-label {
+  font-size: var(--sky-fs-sm, 12px);
+  color: var(--sky-c-text-mute, #6b7280);
+  overflow-wrap: anywhere;
+  @if compact
+  display: none;
+  @endif
+}
+
+/* 轨道：分段并排；overflow 裁掉子段圆角溢出，底色用中性表面令牌。 */
+& .sky-cm-track {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 8px;
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+  border-radius: var(--sky-radius-pill, 9999px);
+  overflow: hidden;
+}
+
+/* 分段：宽度与颜色来自 Go 侧列表；每段自带 aria-label。 */
+@each seg in segments
+& .sky-cm-seg[data-index="{{seg.index}}"] {
+  width: {{seg.width}};
+  height: 100%;
+  background: {{seg.color}};
+}
+@endfor
+
+/* 悬停：只微调透明度表达「可读」，进 hover 桶，触屏不输出。 */
+@hover & .sky-cm-track:hover .sky-cm-seg {
+  opacity: 0.85;
+}
+
+/* 标签行：紧凑模式隐藏，只留色条。 */
+& .sky-cm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sky-space-3, 6px);
+  font-size: var(--sky-fs-xs, 11px);
+  color: var(--sky-c-text-mute, #6b7280);
+  overflow-wrap: anywhere;
+  @if compact
+  display: none;
+  @endif
+}
