@@ -23,6 +23,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加图标"
     },
+    "core.filterchips": {
+        "type": "core.filterchips",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "标签",
+        "label": "名称",
+        "addText": "+ 添加标签"
+    },
     "core.segmented": {
         "type": "core.segmented",
         "alignKey": "items",
@@ -342,6 +350,25 @@ export const paletteSpec = {
                     {
                         "answer": "这里是回答内容。",
                         "question": "常见问题二？"
+                    }
+                ]
+            }
+        },
+        "core.filterchips": {
+            "type": "core.filterchips",
+            "displayName": "筛选标签",
+            "hint": "多选筛选胶囊",
+            "category": "basic",
+            "defaultProps": {
+                "items": [
+                    {
+                        "label": "全部"
+                    },
+                    {
+                        "label": "新品"
+                    },
+                    {
+                        "label": "热卖"
                     }
                 ]
             }
@@ -736,6 +763,20 @@ export const paletteSpec = {
                 "align": "left",
                 "author": "作者名",
                 "text": "引用一段有力量的话。"
+            }
+        },
+        "core.rangeslider": {
+            "type": "core.rangeslider",
+            "displayName": "区间滑块",
+            "hint": "价格上下限选择",
+            "category": "basic",
+            "defaultProps": {
+                "high": 800,
+                "low": 200,
+                "max": 1000,
+                "min": 0,
+                "prefix": "¥",
+                "step": 10
             }
         },
         "core.rating": {

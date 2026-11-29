@@ -43,6 +43,8 @@ const paletteTypeOrder = [
   "core.toggleswitch",
   "core.segmented",
   "core.numberstepper",
+  "core.filterchips",
+  "core.rangeslider",
   "core.form"
 ];
 let paletteItems = [];

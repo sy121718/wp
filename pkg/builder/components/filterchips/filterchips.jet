@@ -1,0 +1,5 @@
+{* 筛选标签：每个胶囊是 aria-pressed 的切换按钮，选中态有对勾（纯装饰）。
+   填了表单字段名时，选中的标签以隐藏 input 输出（多选时同名多值）。 *}
+<div class="{{ .Classes }} sky-chips" data-filter-chips data-multiple="{{ if .V.Multiple }}1{{ else }}0{{ end }}" role="group">
+{{ range _, item := .V.Items }}<button type="button" class="sky-chip{{ if item.Active }} is-active{{ end }}" aria-pressed="{{ if item.Active }}true{{ else }}false{{ end }}" data-value="{{ item.Value }}"><span class="sky-chip-check" aria-hidden="true">✓</span>{{ item.Label }}</button>
+{{ end }}{{ if .V.Name }}{{ range _, val := .V.Selected }}<input type="hidden" name="{{ .V.Name }}" value="{{ val }}">{{ end }}{{ end }}</div>

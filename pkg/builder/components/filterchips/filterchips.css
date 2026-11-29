@@ -1,0 +1,33 @@
+/* filterchips.css — 筛选标签（语料 #1-023）。选中变主色并对勾浮现。 */
+& {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+& .sky-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: 999px;
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-sm, 12px);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+& .sky-chip-check {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width 150ms, opacity 150ms, margin 150ms;
+}
+& .sky-chip.is-active {
+  border-color: {{active_color}};
+  background: {{active_color}};
+  color: var(--sky-c-on-primary, #fff);
+}
+& .sky-chip.is-active .sky-chip-check { width: 1em; opacity: 1; margin-right: 4px; }
+& .sky-chip:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@hover & .sky-chip:not(.is-active):hover { border-color: var(--sky-c-border-strong, #d1d5db); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
