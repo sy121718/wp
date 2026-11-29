@@ -713,7 +713,11 @@ function interactionPanel(ctx) {
     ["flip-in-y", "翻转 Y"],
     ["blur-in", "模糊入场"],
     ["bounce-in", "弹跳入场"],
-    ["rotate-in", "旋转入场"]
+    ["rotate-in", "旋转入场"],
+    ["mask-in", "遮罩揭示"],
+    ["pop-in", "弹性弹入"],
+    ["anticipate-in", "预备动作"],
+    ["glitch-in", "故障干扰"]
   ]);
   field(ctx, "时长", IA + ".entranceDuration", "select", [
     ["", "标准 0.6s"],
@@ -725,20 +729,65 @@ function interactionPanel(ctx) {
     ["", "加载即播"],
     ["reveal", "滚动到视口时"]
   ]);
+  field(ctx, "滚动叙事", IA + ".scrollStory", "select", [
+    ["", "无"],
+    ["zoom", "随滚动缩放"],
+    ["rise", "随滚动上浮"],
+    ["fade", "随滚动淡入"],
+    ["parallax", "随滚动视差"]
+  ]);
   field(ctx, "悬浮效果", IA + ".hoverEffect", "select", [
     ["", "无"],
     ["lift", "上浮"],
     ["scale", "放大"],
     ["glow", "发光"],
     ["shadow", "阴影加深"],
-    ["underline", "下划线生长"]
+    ["underline", "下划线生长"],
+    ["shine", "扫光"],
+    ["sink", "下沉"],
+    ["grow", "放大加强"],
+    ["border-glow", "边框发光"],
+    ["text-glow", "文字发光"],
+    ["skew", "倾斜"],
+    ["img-zoom", "图片放大"],
+    ["img-zoom-out", "图片缩小回位"],
+    ["img-gray", "图片去灰"],
+    ["img-blur", "图片去模糊"],
+    ["img-bright", "图片提亮"],
+    ["img-sepia", "图片去旧色"],
+    ["img-rotate", "图片轻旋"],
+    ["img-flip", "图片翻转"],
+    ["img-hue", "图片色相流动"],
+    ["tilt", "3D 倾斜"]
   ]);
   field(ctx, "循环动画", IA + ".loopEffect", "select", [
     ["", "无"],
     ["pulse", "脉冲"],
     ["float", "漂浮"],
+    ["drift", "漂移"],
+    ["shake", "抖动"],
+    ["jello", "果冻晃"],
+    ["heartbeat", "心跳"],
+    ["blob", "形变"],
+    ["flash", "闪烁"],
+    ["rubber-band", "橡皮筋"],
+    ["swing", "摆动"],
+    ["tada", "庆祝摆"],
+    ["wobble", "摇摆"],
+    ["head-shake", "摇头"],
+    ["bounce", "弹跳"],
     ["glow", "呼吸发光"],
-    ["spin", "旋转"]
+    ["spin", "旋转"],
+    ["neon", "霓虹闪烁"],
+    ["squash", "挤压回弹"]
+  ]);
+  field(ctx, "按压反馈", IA + ".activeEffect", "select", [
+    ["", "无"],
+    ["press", "按下缩小"],
+    ["sink", "按下下沉"],
+    ["pop", "按下放大"],
+    ["glow", "按下发光"],
+    ["ring", "按下光环"]
   ]);
 }
 function fillInspectorSlots(ctx) {

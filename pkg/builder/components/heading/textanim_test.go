@@ -163,3 +163,29 @@ func TestCompileCSSTextAnimOff(t *testing.T) {
 		t.Error("未开启文本动画不应激活 @keyframes sky-fade-in-up")
 	}
 }
+
+func TestCompileCSSTextAnimEffect(t *testing.T) {
+	for _, tt := range []struct {
+		effect   string
+		keyframe string
+	}{
+		{"", "sky-fade-in-up"},
+		{"rise", "sky-fade-in-up"},
+		{"blur", "sky-h-blur-in"},
+		{"spread", "sky-h-spread-in"},
+		{"type", "sky-h-type-in"},
+	} {
+		t.Run(tt.effect+"/"+tt.keyframe, func(t *testing.T) {
+			b := &core.CSSBuckets{}
+			compileCSS("n1", &Props{Text: "标题", TextAnim: "chars", TextAnimEffect: tt.effect}, b)
+			css := b.String()
+			base := cssBlock(css, ".sky-c-n1 .sky-h-seg")
+			if !strings.Contains(base, "animation: "+tt.keyframe+" 0.6s ease backwards") {
+				t.Errorf("分段规则应使用 %q，实际 %q", tt.keyframe, base)
+			}
+			if !strings.Contains(css, "@keyframes "+tt.keyframe) {
+				t.Errorf("@need-keyframes 未激活 %q", tt.keyframe)
+			}
+		})
+	}
+}

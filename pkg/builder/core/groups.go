@@ -119,6 +119,11 @@ var (
 		"rotate-in-down-left": true, "rotate-in-down-right": true,
 		"rotate-in-up-left": true, "rotate-in-up-right": true,
 		"flip-in-x": true, "flip-in-y": true,
+
+		// 以下四个来自 Motion Prompt #2-003（遮罩揭示）、#2-001（弹性弹入）、
+		// #2-007（预备动作）、#2-095（故障干扰）的运动规格，按本仓的写法重写：
+		// 只动 transform / opacity / clip-path，不引额外运行时。
+		"mask-in": true, "pop-in": true, "anticipate-in": true, "glitch-in": true,
 	}
 	allowedEntranceDuration = map[string]bool{"": true, "fast": true, "normal": true, "slow": true}
 
@@ -131,13 +136,23 @@ var (
 		"circ-out": true, "circ-in-out": true, "back-out": true, "quint-in-out": true,
 	}
 	allowedScrollReveal = map[string]bool{"": true, "reveal": true}
-	allowedScrollStory  = map[string]bool{"": true, "zoom": true, "rise": true, "fade": true}
+	allowedScrollStory  = map[string]bool{"": true, "zoom": true, "rise": true, "fade": true,
+		// 视差：元素随滚动小幅度位移，来源 Motion Prompt #1-059。
+		"parallax": true}
 	allowedHoverEffect  = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
 		"sink": true, "grow": true, "border-glow": true, "text-glow": true, "skew": true,
 		"img-zoom": true, "img-zoom-out": true, "img-gray": true, "img-blur": true, "img-bright": true, "img-sepia": true, "img-rotate": true, "img-flip": true,
-		"img-hue": true}
-	allowedLoopEffect   = map[string]bool{"": true, "pulse": true, "float": true, "drift": true, "shake": true, "jello": true, "heartbeat": true, "blob": true, "flash": true, "rubber-band": true, "swing": true, "tada": true, "wobble": true, "head-shake": true, "bounce": true, "glow": true, "spin": true}
-	allowedActiveEffect = map[string]bool{"": true, "press": true, "sink": true, "pop": true, "glow": true}
+		"img-hue": true,
+		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，
+		// 只保留纯 CSS 的固定角度透视，保证无 JS、触屏可降级）。
+		"tilt": true}
+	allowedLoopEffect   = map[string]bool{"": true, "pulse": true, "float": true, "drift": true, "shake": true, "jello": true, "heartbeat": true, "blob": true, "flash": true, "rubber-band": true, "swing": true, "tada": true, "wobble": true, "head-shake": true, "bounce": true, "glow": true, "spin": true,
+		// 来源 Motion Prompt #2-039（霓虹闪烁）、#2-006（挤压与拉伸）：只动 opacity / transform。
+		"neon": true, "squash": true}
+	allowedActiveEffect = map[string]bool{"": true, "press": true, "sink": true, "pop": true, "glow": true,
+		// 按压扩散光环（来源 Motion Prompt #2-092 放射迸发的静态简化版）：
+		// 只加一圈向外扩的 box-shadow，不需要粒子或额外 DOM。
+		"ring": true}
 )
 
 // animEntry 是 animation 列表里的一项。
@@ -515,6 +530,8 @@ func hoverTriggerDecls(effect string) []string {
 		return []string{"text-shadow: 0 0 12px currentColor"}
 	case "skew":
 		return []string{"transform: skewX(-4deg)"}
+	case "tilt":
+		return []string{"transform: perspective(600px) rotateX(4deg) rotateY(-4deg) translateY(-2px)"}
 	case "underline":
 		return nil
 	}
@@ -531,6 +548,8 @@ func activeTriggerDecls(effect string) []string {
 		return []string{"transform: scale(1.03)"}
 	case "glow":
 		return []string{"box-shadow: " + glowRing("0.4") + ", " + glowHalo("0.3", "20px")}
+	case "ring":
+		return []string{"box-shadow: 0 0 0 6px color-mix(in srgb, var(--sky-c-primary, " + glowColorFallback + ") 18%, transparent)"}
 	}
 	return nil
 }

@@ -83,6 +83,11 @@ type Props struct {
 
 	TextAnim string `json:"textAnim,omitempty" ct:"select,=无,chars=逐字,words=逐词,sec=style,label=文本动画"`
 
+	// TextAnimEffect 选分段入场的关键帧；TextAnim 决定怎么拆、本项决定怎么动。
+	// 取值来自 Motion Prompt 的 #2-120（模糊显字）、#2-026（字距展开）、
+	// #2-019（打字机）的运动规格，按本组件的分段 DOM 自行重写。
+	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,sec=style,label=文字动效"`
+
 	TextAnimDelay int `json:"textAnimDelay,omitempty" ct:"int,min=10,max=200,sec=style,label=字间延迟(ms)"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -180,6 +185,9 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if _, err = resolveWeight(p.Weight); err != nil {
 		return err
 	}
+	if _, ok := textAnimEffects[p.TextAnimEffect]; !ok {
+		return fmt.Errorf("无效的文字动效: %q", p.TextAnimEffect)
+	}
 	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
 		return err
 	}
@@ -191,8 +199,25 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	return nil
 }
 
+// textAnimEffects 把 ct 的选项值映射到组件私有的关键帧名。
+// 私有帧放在 heading.css，不进 core/keyframes 的 61 条共享词汇表，
+// 因而不需要改 keyframes_vocab_boundary_test.go 的计数断言。
+var textAnimEffects = map[string]string{
+	"":       "sky-fade-in-up",
+	"rise":   "sky-fade-in-up",
+	"blur":   "sky-h-blur-in",
+	"spread": "sky-h-spread-in",
+	"type":   "sky-h-type-in",
+	"wave":   "sky-h-wave-in",
+	"glitch": "sky-h-glitch-in",
+}
+
 func textAnimOn(p *Props) bool {
 	return p.TextAnim != "" && p.HighlightColor == ""
+}
+
+func textAnimKeyframe(p *Props) string {
+	return textAnimEffects[p.TextAnimEffect]
 }
 
 //go:embed heading.css
@@ -287,7 +312,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"sub_spacing":     p.SubtitleSpacing,
 		"sub_color":       p.SubtitleColor,
 		"text_anim":       core.BoolVar(anim),
-		"clamp":           clamp,
+		"text_anim_kf":    textAnimKeyframe(p),
+		// 每个私有帧只在选中对应效果时产出，避免每份标题 CSS 都背全部关键帧。
+		"text_anim_blur":   core.BoolVar(anim && p.TextAnimEffect == "blur"),
+		"text_anim_spread": core.BoolVar(anim && p.TextAnimEffect == "spread"),
+		"text_anim_type":   core.BoolVar(anim && p.TextAnimEffect == "type"),
+		"text_anim_wave":   core.BoolVar(anim && p.TextAnimEffect == "wave"),
+		"text_anim_glitch": core.BoolVar(anim && p.TextAnimEffect == "glitch"),
+		"clamp":            clamp,
 	}
 
 	for i := 1; i <= 20; i++ {

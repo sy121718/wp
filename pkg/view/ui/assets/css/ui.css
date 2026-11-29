@@ -502,7 +502,13 @@ body.drawer-open { overflow: hidden; }
     --ui-r-md: var(--r-md, 8px);
     --ui-r-lg: var(--r-lg, 10px);
     --ui-r-pill: var(--r-pill, 999px);
-    /* 时长与曲线分开，避免把“120ms ease”再次与曲线拼接成无效 CSS。 */
+    /* 时长与曲线分开，避免把“120ms ease”再次与曲线拼接成无效 CSS。
+       节奏档语义（2026-11 从 Motion Prompt 的 ask/spec 语料归纳，供全局控件与
+       可视化基础共用，取值沿用既有两档，不新增第三套时间尺度）：
+         fast  = 即时反馈：按下、勾选、状态切换、微提示出现（语料常见 0.1–0.3s）。
+         base  = 形态过渡：展开、滑入、抽屉位移、轻提示退场（语料常见 0.3–0.6s）。
+       弹簧曲线用于“过冲回弹”类效果（语料 2-001/2-005/2-119）；
+       ease-out 用于普通减速（语料 2-004）。更长的叙事时长不进全局基座。 */
     --ui-duration-fast: 120ms;
     --ui-duration-base: 200ms;
     --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);

@@ -15,6 +15,15 @@
  *
  * 注意：本文件除了**开头**这一段，不要再插注释块 —— 解析器按 "@keyframes " 切段，
  * 段与段之间的注释会被并进前一段的 CSS 里。
+ *
+ * 2026-11 新增（来自 Motion Prompt 语料、可挂任意组件的通用词汇）：
+ *   sky-mask-in        遮罩揭示（#2-003）：clip-path 自下而上揭开，只动 opacity/clip-path/transform。
+ *   sky-pop-in         弹性弹入（#2-001）：放大过冲后回落，只动 opacity/transform。
+ *   sky-anticipate-in  预备动作（#2-007）：先轻微反向再归位，只动 opacity/transform。
+ *   sky-glitch-in      故障干扰（#2-095）：短促横向抖动，只动 opacity/transform。
+ *   sky-loop-neon      霓虹闪烁（#2-039）：不规则明暗呼吸，只动 opacity。
+ *   sky-loop-squash    挤压与拉伸（#2-006）：底部基准的弹性缩放，只动 transform。
+ *   sky-story-parallax 视差（#1-059）：随滚动在可视区小幅位移，由 scroll timeline 驱动。
  */
 
 @keyframes sky-fade-in {
@@ -161,6 +170,47 @@
 @keyframes sky-story-fade {
   from { opacity: .15 }
   to { opacity: 1 }
+}
+
+@keyframes sky-story-parallax {
+  from { transform: translateY(-24px) }
+  to { transform: translateY(24px) }
+}
+
+@keyframes sky-mask-in {
+  from { opacity: 0; clip-path: inset(0 0 100% 0) }
+  to { opacity: 1; clip-path: inset(0 0 0 0) }
+}
+
+@keyframes sky-pop-in {
+  from { opacity: 0; transform: scale(.6) }
+  70% { opacity: 1; transform: scale(1.08) }
+  to { transform: scale(1) }
+}
+
+@keyframes sky-anticipate-in {
+  from { opacity: 0; transform: translateX(-16px) scale(.96) }
+  40% { opacity: 1; transform: translateX(4px) scale(.99) }
+  to { transform: none }
+}
+
+@keyframes sky-glitch-in {
+  0% { opacity: 0; transform: translateX(-3px) }
+  20% { opacity: 1; transform: translateX(3px) }
+  40% { transform: translateX(-2px) }
+  60% { transform: translateX(2px) }
+  100% { transform: none }
+}
+
+@keyframes sky-loop-neon {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1 }
+  20%, 24%, 55% { opacity: .55 }
+}
+
+@keyframes sky-loop-squash {
+  0%, 100% { transform: scale(1, 1) }
+  30% { transform: scale(1.08, .92) }
+  60% { transform: scale(.94, 1.06) }
 }
 
 

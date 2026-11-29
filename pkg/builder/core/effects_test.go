@@ -223,7 +223,7 @@ func TestScrollStory(t *testing.T) {
 		t.Errorf("滚动叙事与循环动效应互斥")
 	}
 
-	if err := ValidateInteraction(InteractionProps{ScrollStory: "parallax"}); err == nil {
+	if err := ValidateInteraction(InteractionProps{ScrollStory: "bogus"}); err == nil {
 		t.Errorf("非法滚动叙事应被拒绝")
 	}
 }
