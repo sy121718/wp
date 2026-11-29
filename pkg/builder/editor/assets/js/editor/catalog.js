@@ -40,6 +40,9 @@ const paletteTypeOrder = [
   "core.rating",
   "core.stepper",
   "core.dockmenu",
+  "core.toggleswitch",
+  "core.segmented",
+  "core.numberstepper",
   "core.form"
 ];
 let paletteItems = [];

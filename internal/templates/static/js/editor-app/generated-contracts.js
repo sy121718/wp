@@ -23,6 +23,14 @@ export const alignedRepeaters = {
         "label": "名称",
         "addText": "+ 添加图标"
     },
+    "core.segmented": {
+        "type": "core.segmented",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "分段",
+        "label": "名称",
+        "addText": "+ 添加分段"
+    },
     "core.stepper": {
         "type": "core.stepper",
         "alignKey": "steps",
@@ -611,6 +619,18 @@ export const paletteSpec = {
                 "orientation": "horizontal"
             }
         },
+        "core.numberstepper": {
+            "type": "core.numberstepper",
+            "displayName": "数字步进器",
+            "hint": "加减调整数值",
+            "category": "basic",
+            "defaultProps": {
+                "max": 99,
+                "min": 0,
+                "step": 1,
+                "value": 1
+            }
+        },
         "core.orderList": {
             "type": "core.orderList",
             "displayName": "订单与售后",
@@ -736,6 +756,26 @@ export const paletteSpec = {
             "defaultProps": {
                 "limit": 8,
                 "placeholder": "搜索站内内容"
+            }
+        },
+        "core.segmented": {
+            "type": "core.segmented",
+            "displayName": "分段控制器",
+            "hint": "视图切换按钮组",
+            "category": "basic",
+            "defaultProps": {
+                "activeIndex": 0,
+                "items": [
+                    {
+                        "label": "日"
+                    },
+                    {
+                        "label": "周"
+                    },
+                    {
+                        "label": "月"
+                    }
+                ]
             }
         },
         "core.shapedivider": {
@@ -878,6 +918,16 @@ export const paletteSpec = {
                 "mode": "richtext",
                 "plainTag": "p",
                 "text": "在这里输入正文内容。"
+            }
+        },
+        "core.toggleswitch": {
+            "type": "core.toggleswitch",
+            "displayName": "开关",
+            "hint": "开 / 关切换",
+            "category": "basic",
+            "defaultProps": {
+                "label": "开启通知",
+                "on": true
             }
         },
         "core.userForms": {

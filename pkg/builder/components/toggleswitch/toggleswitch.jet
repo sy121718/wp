@@ -1,0 +1,4 @@
+{* 开关：role="switch" + aria-checked 是标准可访问语义；轨道是 button（可聚焦、可点）。
+   填了表单字段名时额外渲染隐藏 input（0/1），便于随表单提交。 *}
+<div class="{{ .Classes }} sky-toggle" data-toggle-switch>
+{{ if .V.LabelLeft }}<span class="sky-toggle-label">{{ .V.Label }}</span>{{ end }}<button type="button" class="sky-toggle-track" role="switch" aria-checked="{{ if .V.On }}true{{ else }}false{{ end }}"{{ if .V.Label }} aria-label="{{ .V.Label }}"{{ end }}><span class="sky-toggle-knob" aria-hidden="true"></span></button>{{ if .V.LabelRight }}<span class="sky-toggle-label">{{ .V.Label }}</span>{{ end }}{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ if .V.On }}1{{ else }}0{{ end }}">{{ end }}</div>

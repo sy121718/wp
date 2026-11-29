@@ -1,0 +1,5 @@
+{* 分段控制器：role="tablist" + 每个分段 role="tab" + aria-selected，
+   是标准的单选按钮组语义。选中背景由 CSS 变量 --sky-seg-index 驱动滑动。 *}
+<div class="{{ .Classes }} sky-seg" data-segmented style="--sky-seg-index:{{ .V.ActiveIndex }};--sky-seg-count:{{ len(.V.Items) }}" role="tablist">
+{{ range _, item := .V.Items }}<button type="button" class="sky-seg-item{{ if item.Active }} is-active{{ end }}" role="tab" aria-selected="{{ if item.Active }}true{{ else }}false{{ end }}" data-seg-index="{{ item.Index }}">{{ item.Label }}</button>
+{{ end }}</div>

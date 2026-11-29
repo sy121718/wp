@@ -1,0 +1,40 @@
+/* segmented.css — 分段控制器（语料 #1-022）。选中背景 0.25s easeInOut 滑动。 */
+& {
+  --sky-seg-h: {{h}};
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--sky-radius-md, 6px);
+  background: {{track}};
+}
+/* 滑动的选中背景：宽度按分段数均分，位移由 --sky-seg-index 决定。 */
+&::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--sky-seg-count, 1));
+  border-radius: var(--sky-radius-sm, 4px);
+  background: {{active}};
+  transform: translateX(calc(var(--sky-seg-index, 0) * 100%));
+  transition: transform 250ms cubic-bezier(.65,0,.35,1);
+}
+& .sky-seg-item {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: var(--sky-seg-h);
+  padding: {{pad}};
+  border: 0;
+  background: transparent;
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: {{fs}};
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 250ms;
+}
+& .sky-seg-item.is-active { color: var(--sky-c-on-primary, #fff); font-weight: 600; }
+& .sky-seg-item:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; border-radius: var(--sky-radius-sm, 4px); }
+@hover & .sky-seg-item:not(.is-active):hover { color: var(--sky-c-text, #111827); }
