@@ -1,0 +1,171 @@
+/* core.arcgallery 弧面画廊样式。
+
+   两套结构由根节点的 data-ag-ready 分派：
+   - 基态（脚本未就绪）：普通横向滚动卡片行，内容全部可见、可滚动、逐卡可 Tab；
+   - 就绪后：卡片以弧心（卡片下方）为枢轴绕转，中心卡在弧顶、两侧沿弧张开并随转角倾转，
+     拖动与吸附由脚本接管。
+
+   几何参数（每步张角、头部留白、舞台高度）全部由构建期算成变量；脚本只维护每张卡的
+   「相对位置」--ag-off，不做像素换算，断点切换也不需要重算角度。 */
+
+& {
+  /* 几何变量：无主题页面里这些变量没有替代来源，默认值只在这里给一处。 */
+  --sky-ag-card-w: {{cardWidth}};
+  --sky-ag-gap: {{gap}};
+  --sky-ag-radius: {{radius}};
+  --sky-ag-card-r: {{cardRadius}};
+  --sky-ag-step: {{step}};
+  --sky-ag-stage-top: {{top}};
+  --sky-ag-stage-h: {{stageH}};
+  --sky-ag-pitch: {{pitch}};
+
+  position: relative;
+  margin: 0;
+}
+
+/* ---------- 基态：横向滚动卡片行（无 JS 可用） ---------- */
+
+& .sky-ag-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+& .sky-ag-track {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sky-ag-gap, 16px);
+  margin: 0;
+  padding: 4px 4px 12px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+& .sky-ag-item {
+  flex: 0 0 var(--sky-ag-card-w, 260px);
+  max-width: var(--sky-ag-card-w, 260px);
+  scroll-snap-align: center;
+}
+
+/* ---------- 卡片本体（两套结构共用） ---------- */
+
+& .sky-ag-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-ag-card-r, 12px);
+  background: var(--sky-c-surface, #fff);
+  box-shadow: var(--sky-shadow-md, 0 4px 12px rgba(0,0,0,0.12));
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+& .sky-ag-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: {{ratio}};
+  object-fit: cover;
+}
+
+/* 图注压在图上：弧排要求卡片等高，图注不能撑高卡片。 */
+& .sky-ag-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: var(--sky-space-7, 16px) var(--sky-space-5, 10px) var(--sky-space-4, 8px);
+  background: linear-gradient(transparent, rgba(0,0,0,.62));
+  color: var(--sky-c-on-primary, #fff);
+  font-size: var(--sky-fs-sm, 12px);
+  line-height: var(--sky-lh-normal, 1.5);
+  pointer-events: none;
+}
+
+/* ---------- 就绪态：弧面排布 ---------- */
+
+&[data-ag-ready] {
+  /* 横向拖动归脚本，纵向留给页面滚动。 */
+  touch-action: pan-y;
+}
+
+&[data-ag-ready] .sky-ag-stage {
+  height: var(--sky-ag-stage-h, 420px);
+  contain: layout;
+}
+
+/* 轨道在舞台里按「头部留白」下移：卡片顶边对齐留白下缘，上角外翻的空间就在留白里。 */
+&[data-ag-ready] .sky-ag-track {
+  position: absolute;
+  inset: var(--sky-ag-stage-top, 0) 0 auto 0;
+  display: block;
+  overflow: visible;
+  padding: 0;
+}
+
+/* 枢轴在卡片中线下方 var(--sky-ag-radius) 处：每张卡按「相对位置 × 每步张角」绕它旋转，
+   中心卡在弧顶、两侧沿弧张开并随转角倾转 —— 卡片随弧弯折的观感就来自这里。 */
+&[data-ag-ready] .sky-ag-item {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--sky-ag-card-w, 260px);
+  max-width: none;
+  margin-left: calc(var(--sky-ag-card-w, 260px) / -2);
+  transform-origin: 50% calc(50% + var(--sky-ag-radius, 1100px));
+  transform: rotate(calc(var(--ag-off, 0) * var(--sky-ag-step, 12) * 1deg));
+  transition: transform 420ms cubic-bezier(.2, .7, .2, 1), opacity 260ms ease;
+  cursor: grab;
+}
+
+&[data-ag-ready] .sky-ag-item.is-center {
+  z-index: 2;
+}
+
+/* 拖动中关掉过渡，松手后再按 420ms 缓动落到最近位置。 */
+&[data-ag-ready][data-ag-drag] .sky-ag-item {
+  transition: none;
+  cursor: grabbing;
+}
+
+&[data-ag-ready][data-ag-drag] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 舞台两端淡出：被裁掉的卡片以透明收尾，不出现生硬的截断边。
+   掩码只取 alpha 通道，颜色用标题令牌的兜底黑（与 imagecarousel 的 blinds 同一写法）。 */
+&[data-ag-ready] .sky-ag-stage {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--sky-c-heading, #000) 9%, var(--sky-c-heading, #000) 91%, transparent 100%);
+}
+
+/* ---------- 交互反馈 ---------- */
+
+/* 悬停加深描边与投影只在真正有指针的设备上产出；触屏点按用按压态替代。 */
+@hover & .sky-ag-item .sky-ag-card:hover {
+  border-color: var(--sky-c-primary, #2563eb);
+  box-shadow: var(--sky-shadow-lg, 0 10px 28px rgba(0,0,0,0.16));
+}
+
+@active & .sky-ag-card:active {
+  border-color: var(--sky-c-primary, #2563eb);
+}
+
+/* 键盘可见焦点：根节点可聚焦是方向键切换卡片的入口。 */
+&:focus-visible {
+  @focus-ring;
+}
+
+/* 窄视口：卡片宽度按视口封顶，避免一张卡占满屏；舞台绝对定位 + 裁切，不会把文档撑宽。 */
+@media (max-width: 767px) {
+  & {
+    --sky-ag-card-w: min(64vw, {{cardWidth}});
+  }
+}

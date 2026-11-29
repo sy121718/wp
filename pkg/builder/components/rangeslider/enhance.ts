@@ -5,10 +5,11 @@
         els.forEach(function (el) {
             if (el.dataset.rangeBound === '1') return;
             el.dataset.rangeBound = '1';
-            var low = el.querySelector<HTMLInputElement>('.sky-range-low');
-            var high = el.querySelector<HTMLInputElement>('.sky-range-high');
-            var bubbleLow = el.querySelector<HTMLElement>('.sky-range-bubble-low');
-            var bubbleHigh = el.querySelector<HTMLElement>('.sky-range-bubble-high');
+            // const 保留判空窄化：paint 闭包与事件回调仍读同一组元素。
+            const low = el.querySelector<HTMLInputElement>('.sky-range-low');
+            const high = el.querySelector<HTMLInputElement>('.sky-range-high');
+            const bubbleLow = el.querySelector<HTMLElement>('.sky-range-bubble-low');
+            const bubbleHigh = el.querySelector<HTMLElement>('.sky-range-bubble-high');
             var hidden = el.querySelectorAll<HTMLInputElement>('input[type="hidden"]');
             if (!low || !high) return;
             var min = parseInt(el.dataset.min || '0', 10);

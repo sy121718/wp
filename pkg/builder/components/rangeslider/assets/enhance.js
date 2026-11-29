@@ -5,10 +5,10 @@ function initRangeSliders() {
   els.forEach(function(el) {
     if (el.dataset.rangeBound === "1") return;
     el.dataset.rangeBound = "1";
-    var low = el.querySelector(".sky-range-low");
-    var high = el.querySelector(".sky-range-high");
-    var bubbleLow = el.querySelector(".sky-range-bubble-low");
-    var bubbleHigh = el.querySelector(".sky-range-bubble-high");
+    const low = el.querySelector(".sky-range-low");
+    const high = el.querySelector(".sky-range-high");
+    const bubbleLow = el.querySelector(".sky-range-bubble-low");
+    const bubbleHigh = el.querySelector(".sky-range-bubble-high");
     var hidden = el.querySelectorAll('input[type="hidden"]');
     if (!low || !high) return;
     var min = parseInt(el.dataset.min || "0", 10);

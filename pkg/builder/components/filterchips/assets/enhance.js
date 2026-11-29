@@ -8,7 +8,7 @@ function initFilterChips() {
     var multiple = el.dataset.multiple === "1";
     el.addEventListener("click", function(e) {
       var target = e.target;
-      var chip = target.closest(".sky-chip");
+      const chip = target.closest(".sky-chip");
       if (!chip) return;
       var on = chip.getAttribute("aria-pressed") !== "true";
       if (!multiple && on) {

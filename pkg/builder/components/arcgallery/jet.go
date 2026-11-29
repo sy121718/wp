@@ -1,0 +1,145 @@
+package arcgallery
+
+import (
+	"strconv"
+	"strings"
+
+	"go_wp/pkg/builder/core"
+)
+
+// CompileCSS 是对外入口（AdvancedClasses 与测试都用它）。
+func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
+	compileCSS(id, p, b)
+}
+
+type ItemView struct {
+	// Pos 是过滤后的连续位置：弧排角度按它算，必须从 0 起无空洞。
+	Pos int
+
+	URL string
+
+	Alt string
+
+	Caption string
+
+	HasCaption bool
+
+	IsLink bool
+
+	Href string
+
+	Loading string
+
+	FetchHigh bool
+}
+
+type View struct {
+	Visible bool
+
+	// InstanceID 是 DOMID 结果：增强脚本用它在同一页里区分多个实例。
+	InstanceID string
+
+	Items []ItemView
+
+	Total int
+
+	// Autoplay 是秒的数字串；空表示不自动播放。
+	Autoplay string
+
+	// DragLabel 是拖动区的无障碍名称（作者内容，空时不输出 aria-label）。
+	DragLabel string
+}
+
+// BuildView 归一渲染数据。
+//
+// 空内容有两条路径，分工不同：
+//   - 作者没配 items：validateExtra 报 ErrIncompleteNode，预览出占位、发布被挡住；
+//   - 运行期过滤后没有可渲染项（例如图片地址失效）：Visible 为假，整块不输出。
+func BuildView(nodeID string, p *Props, siteLink func(string) string) View {
+	v := View{Visible: true, InstanceID: nodeID, DragLabel: strings.TrimSpace(p.Label)}
+	for i := range p.Items {
+		it := p.Items[i]
+		// URL 原样输出（与 core.imagecarousel 同口径）：安全校验在 validateExtra，
+		// 这里只兜住运行期过滤后仍不可用的值。
+		if it.URL == "" || !core.IsSafeURL(it.URL) {
+			continue
+		}
+		iv := ItemView{
+			Pos:     len(v.Items),
+			URL:     it.URL,
+			Alt:     it.Alt,
+			Caption: it.Caption,
+			// 第一张是首屏唯一可见的图，也是 LCP 候选；其余惰性加载。
+			Loading: "lazy",
+		}
+		if len(v.Items) == 0 {
+			iv.Loading = "eager"
+			iv.FetchHigh = true
+		}
+		iv.HasCaption = strings.TrimSpace(it.Caption) != ""
+		if it.Link != "" && core.IsSafeURL(it.Link) {
+			iv.IsLink = true
+			iv.Href = core.SiteLinkOrSame(siteLink, it.Link)
+		}
+		// 作者没填 alt 时给图注兜底，保证每张图都有可读名称（a11y 硬要求）。
+		if strings.TrimSpace(iv.Alt) == "" {
+			iv.Alt = strings.TrimSpace(it.Caption)
+		}
+		v.Items = append(v.Items, iv)
+	}
+	if len(v.Items) == 0 {
+		return View{}
+	}
+	v.Total = len(v.Items)
+	if p.Autoplay > 0 {
+		v.Autoplay = strconv.FormatFloat(p.Autoplay, 'f', -1, 64)
+	}
+	return v
+}
+
+// DeclareFeatures 声明的属性决定构建期注入哪份增强脚本：data-arcgallery 命中
+// 本包登记的 block，其余属性供脚本自身读配置。
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if !v.Visible {
+		return nil, nil
+	}
+	attrs = append(attrs, "data-arcgallery")
+	if v.Autoplay != "" {
+		attrs = append(attrs, "data-ag-autoplay")
+	}
+	return attrs, nil
+}
+
+func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	p, err := core.DecodeNodeProps[Props](node)
+	if err != nil {
+		return nil, err
+	}
+
+	classes := []string{core.NodeClass(node.ID)}
+
+	view := BuildView(ctx.DOMID(node.ID), &p, ctx.ResolveSiteLink)
+
+	// 先算几何再声明特征：AdvancedClasses 之前落样式，保证「基底先、作者设置后」。
+	var compileBase func(string, *Props, *core.CSSBuckets)
+	if view.Visible {
+		compileBase = CompileCSS
+	}
+	classes = core.AdvancedClasses(node, &p, ctx, compileBase)
+
+	core.DeclareViewFeatures(&view, ctx)
+
+	if topLevel {
+		classes = append(classes, core.SectionClass)
+	}
+
+	return &core.NodeView{
+		Type:     Type,
+		Template: "arcgallery",
+		NodeID:   node.ID,
+		Classes:  strings.Join(classes, " "),
+		TopLevel: topLevel,
+		Props:    p,
+		V:        view,
+	}, nil
+}

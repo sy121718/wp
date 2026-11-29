@@ -13,6 +13,7 @@ const paletteTypeOrder = [
   "core.button",
   "core.image",
   "core.gallery",
+  "core.arcgallery",
   "core.divider",
   "core.shapedivider",
   "core.spacer",

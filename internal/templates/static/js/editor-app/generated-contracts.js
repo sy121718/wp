@@ -83,6 +83,44 @@ export const paletteSpec = {
                 "showQuantity": false
             }
         },
+        "core.arcgallery": {
+            "type": "core.arcgallery",
+            "displayName": "弧面画廊",
+            "hint": "卡片弧形排布，可拖动吸附",
+            "category": "basic",
+            "defaultProps": {
+                "arcSpan": "120deg",
+                "aspectRatio": "4:3",
+                "autoplay": 0,
+                "cardRadius": "12px",
+                "cardWidth": "260px",
+                "gap": "16px",
+                "items": [
+                    {
+                        "alt": "作品图 1",
+                        "caption": "第一件作品",
+                        "url": "https://placehold.co/800x600/png?text=1"
+                    },
+                    {
+                        "alt": "作品图 2",
+                        "url": "https://placehold.co/800x600/png?text=2"
+                    },
+                    {
+                        "alt": "作品图 3",
+                        "url": "https://placehold.co/800x600/png?text=3"
+                    },
+                    {
+                        "alt": "作品图 4",
+                        "url": "https://placehold.co/800x600/png?text=4"
+                    },
+                    {
+                        "alt": "作品图 5",
+                        "url": "https://placehold.co/800x600/png?text=5"
+                    }
+                ],
+                "radius": "1100px"
+            }
+        },
         "core.articleList": {
             "type": "core.articleList",
             "displayName": "文章列表",

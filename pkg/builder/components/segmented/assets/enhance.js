@@ -5,7 +5,7 @@ function initSegmented() {
   els.forEach(function(el) {
     if (el.dataset.segBound === "1") return;
     el.dataset.segBound = "1";
-    var items = el.querySelectorAll(".sky-seg-item");
+    const items = el.querySelectorAll(".sky-seg-item");
     el.addEventListener("click", function(e) {
       var target = e.target;
       var btn = target.closest(".sky-seg-item");

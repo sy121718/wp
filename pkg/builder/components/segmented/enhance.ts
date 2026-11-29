@@ -5,7 +5,7 @@
         els.forEach(function (el) {
             if (el.dataset.segBound === '1') return;
             el.dataset.segBound = '1';
-            var items = el.querySelectorAll<HTMLElement>('.sky-seg-item');
+            const items = el.querySelectorAll<HTMLElement>('.sky-seg-item');
             el.addEventListener('click', function (e) {
                 var target = e.target as HTMLElement;
                 var btn = target.closest<HTMLElement>('.sky-seg-item');

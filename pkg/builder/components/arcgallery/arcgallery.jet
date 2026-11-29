@@ -1,0 +1,7 @@
+{* 弧面画廊：卡片沿大圆弧排开，卡片本身随弧转向。
+
+   根节点是拖动区：tabindex="0" 让方向键切换卡片，role="group" 给出「一组图片」的语义。
+   每张卡片的可读名称来自 alt（作者没填时用图注兜底）；图注是 <p> 而不是 figcaption，
+   因为弧排要求卡片等高，图注只能压在图上。脚本未就绪时这里是横向滚动卡片行，
+   内容全部可见、可滚动、逐卡可 Tab —— 不依赖脚本也能读完全部内容。 *}
+{{ if .V.Visible }}<div class="{{ .Classes }} sky-ag" data-arcgallery="{{ .V.InstanceID }}" data-ag-count="{{ .V.Total }}" tabindex="0" role="group"{{ if .V.DragLabel }} aria-label="{{ .V.DragLabel }}"{{ else }} aria-label="{{ t("pImages", "图集") }}"{{ end }}{{ if .V.Autoplay }} data-ag-autoplay="{{ .V.Autoplay }}"{{ end }}><div class="sky-ag-stage"><ul class="sky-ag-track">{{ range _, item := .V.Items }}<li class="sky-ag-item" data-ag-pos="{{ item.Pos }}">{{ if item.IsLink }}<a class="sky-ag-card" href="{{ item.Href }}"><img class="sky-ag-img" src="{{ item.URL }}" alt="{{ item.Alt }}" loading="{{ item.Loading }}" decoding="async"{{ if item.FetchHigh }} fetchpriority="high"{{ end }}>{{ if item.HasCaption }}<p class="sky-ag-cap">{{ item.Caption }}</p>{{ end }}</a>{{ else }}<div class="sky-ag-card"><img class="sky-ag-img" src="{{ item.URL }}" alt="{{ item.Alt }}" loading="{{ item.Loading }}" decoding="async"{{ if item.FetchHigh }} fetchpriority="high"{{ end }}>{{ if item.HasCaption }}<p class="sky-ag-cap">{{ item.Caption }}</p>{{ end }}</div>{{ end }}</li>{{ end }}</ul></div></div>{{ end }}

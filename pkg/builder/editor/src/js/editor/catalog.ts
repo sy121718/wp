@@ -47,7 +47,7 @@ export const paletteGroupOrder = [
 /** paletteTypeOrder 组内显示顺序（人工）；未列出的按类型名字典序追加。 */
 export const paletteTypeOrder = [
     'core.container', 'core.heading', 'core.text', 'core.button', 'core.image',
-    'core.gallery', 'core.divider', 'core.shapedivider', 'core.spacer', 'core.slider',
+    'core.gallery', 'core.arcgallery', 'core.divider', 'core.shapedivider', 'core.spacer', 'core.slider',
     'core.list', 'core.infobox', 'core.social_buttons', 'core.video', 'core.nav',
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',
     'core.table', 'core.card', 'core.faq', 'core.quote',

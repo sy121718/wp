@@ -992,7 +992,7 @@ function renderInspectorExtras(ctx) {
       if (ctx.node.type === "core.marquee") marqueePanel(ctx);
       var extras = getHostExtras();
       if (extras.inspectorExtras) extras.inspectorExtras(ctx);
-      if (ctx.node.type === "core.gallery") {
+      if (ctx.node.type === "core.gallery" || ctx.node.type === "core.arcgallery") {
         heading(ctx, "图片列表");
         galleryItemsPanel(ctx, "props.items");
       }

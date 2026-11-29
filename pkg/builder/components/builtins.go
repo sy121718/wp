@@ -3,6 +3,7 @@ package components
 
 import (
 	_ "go_wp/pkg/builder/components/accordion"
+	_ "go_wp/pkg/builder/components/arcgallery"
 	_ "go_wp/pkg/builder/components/badge"
 	_ "go_wp/pkg/builder/components/breadcrumb"
 	_ "go_wp/pkg/builder/components/button"

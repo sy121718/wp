@@ -3,7 +3,8 @@
         var els = document.querySelectorAll<HTMLElement>('[data-toggle-switch]');
         if (!els.length) return;
         els.forEach(function (el) {
-            var btn = el.querySelector<HTMLElement>('.sky-toggle-track');
+            // const 保留判空窄化：下面的事件回调里仍读同一个 btn。
+            const btn = el.querySelector<HTMLElement>('.sky-toggle-track');
             if (!btn) return;
             if (btn.dataset.toggleBound === '1') return;
             btn.dataset.toggleBound = '1';

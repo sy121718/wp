@@ -5,7 +5,7 @@ function initNumberSteppers() {
   els.forEach(function(el) {
     if (el.dataset.numBound === "1") return;
     el.dataset.numBound = "1";
-    var out = el.querySelector(".sky-numstep-value");
+    const out = el.querySelector(".sky-numstep-value");
     var input = el.querySelector('input[type="hidden"]');
     if (!out) return;
     var min = parseInt(el.dataset.min || "0", 10);

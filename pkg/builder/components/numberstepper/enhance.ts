@@ -5,7 +5,8 @@
         els.forEach(function (el) {
             if (el.dataset.numBound === '1') return;
             el.dataset.numBound = '1';
-            var out = el.querySelector<HTMLElement>('.sky-numstep-value');
+            // const 保留判空窄化：render/change 闭包仍读同一个 out。
+            const out = el.querySelector<HTMLElement>('.sky-numstep-value');
             var input = el.querySelector<HTMLInputElement>('input[type="hidden"]');
             if (!out) return;
             var min = parseInt(el.dataset.min || '0', 10);

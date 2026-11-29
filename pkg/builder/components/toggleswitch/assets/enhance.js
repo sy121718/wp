@@ -3,7 +3,7 @@ function initToggleSwitches() {
   var els = document.querySelectorAll("[data-toggle-switch]");
   if (!els.length) return;
   els.forEach(function(el) {
-    var btn = el.querySelector(".sky-toggle-track");
+    const btn = el.querySelector(".sky-toggle-track");
     if (!btn) return;
     if (btn.dataset.toggleBound === "1") return;
     btn.dataset.toggleBound = "1";

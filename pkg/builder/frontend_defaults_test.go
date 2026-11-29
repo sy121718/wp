@@ -54,8 +54,8 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	// 下方 passed/incomplete 两条期望，以及 builtins.go 的登记行 —— 三处要一起改。
 	// 2026-11 新增 stepper、dockmenu、toggleswitch、segmented、numberstepper、
 	// filterchips、rangeslider → 48 升至 55。
-	if len(core.Types()) != 56 {
-		t.Fatalf("组件类型数 = %d，期望 56（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
+	if len(core.Types()) != 57 {
+		t.Fatalf("组件类型数 = %d，期望 57（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
 	if len(passed) != 42 {
 		t.Errorf("空 props 通过数 = %d，期望 42（图片/图集/文本/按钮/标题的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
@@ -63,7 +63,7 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)
 	}
-	wantIncomplete := []string{"core.accordion", "core.button", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
+	wantIncomplete := []string{"core.accordion", "core.arcgallery", "core.button", "core.flowmenu", "core.gallery", "core.globalref", "core.heading", "core.image", "core.imagecarousel", "core.infoboxcarousel", "core.layoutSlot", "core.marquee", "core.slider", "core.tabs", "core.text"}
 	slices.Sort(incomplete)
 	if !slices.Equal(incomplete, wantIncomplete) {
 		t.Errorf("incomplete 名单 = %v，期望 %v", incomplete, wantIncomplete)

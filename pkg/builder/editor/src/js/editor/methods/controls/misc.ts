@@ -952,7 +952,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             // 宿主扩展面板（业务组件专属字段）由应用注入，工具不内置业务组件分支。
             var extras = getHostExtras() as { inspectorExtras?: (ctx: ControlContext) => void };
             if (extras.inspectorExtras) extras.inspectorExtras(ctx);
-            if (ctx.node.type === 'core.gallery') {
+            if (ctx.node.type === 'core.gallery' || ctx.node.type === 'core.arcgallery') {
                 heading(ctx, '图片列表');
                 galleryItemsPanel(ctx, 'props.items');
             }
