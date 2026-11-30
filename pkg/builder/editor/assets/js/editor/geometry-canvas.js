@@ -937,22 +937,25 @@ function installGeometry(self, frame) {
       definite: viewport || definiteHeight(parent, win)
     };
   }
-  function snapToGrid(rect, handle, _tolerance, bounds) {
+  function snapToGrid(rect, handle, _tolerance, bounds, skipX = false, skipY = false) {
     const step = Math.max(1, Math.round(gridStep));
     const near = (value) => Math.round(value / step) * step;
     const up = (value) => Math.ceil(value / step) * step;
     const down = (value) => Math.floor(value / step) * step;
     const minX = bounds.x, maxX = bounds.x + bounds.width;
     if (handle === "move") {
-      let x = near(rect.x);
-      if (rect.width <= bounds.width + 1e-3) {
-        if (x < minX - 1e-3) x = up(minX);
-        if (x + rect.width > maxX + 1e-3) x = down(maxX - rect.width);
-        if (x < minX - 1e-3) x = rect.x;
-      } else x = rect.x;
-      return { ...rect, x, y: near(rect.y) };
+      let x = rect.x;
+      if (!skipX) {
+        x = near(rect.x);
+        if (rect.width <= bounds.width + 1e-3) {
+          if (x < minX - 1e-3) x = up(minX);
+          if (x + rect.width > maxX + 1e-3) x = down(maxX - rect.width);
+          if (x < minX - 1e-3) x = rect.x;
+        } else x = rect.x;
+      }
+      return { ...rect, x, y: skipY ? rect.y : near(rect.y) };
     }
-    let left = near(rect.x), right = near(rect.x + rect.width), top = near(rect.y), bottom = near(rect.y + rect.height);
+    let left = skipX ? rect.x : near(rect.x), right = skipX ? rect.x + rect.width : near(rect.x + rect.width), top = skipY ? rect.y : near(rect.y), bottom = skipY ? rect.y + rect.height : near(rect.y + rect.height);
     if (left < minX - 1e-3) left = up(minX);
     if (right > maxX + 1e-3) right = down(maxX);
     if (right - left < step) {
@@ -1008,13 +1011,17 @@ function installGeometry(self, frame) {
     );
     let current = snapped.rect;
     const gridActive = !e.altKey && rulerHost.rulerVisible !== false && !self.immersive && ratioValue === 0 && Math.hypot(delta.x, delta.y) >= 4;
-    if (gridActive)
+    if (gridActive) {
+      const hitX = snapped.lines.some((line) => line.axis === "x"), hitY = snapped.lines.some((line) => line.axis === "y");
       current = snapToGrid(
         current,
         g.handle,
         6 / Math.max(sx, sy),
-        g.bounds
+        g.bounds,
+        hitX,
+        hitY
       );
+    }
     g.gridSnapped = gridActive;
     g.current = current;
     g.element.style.transform = "translate(" + (current.x - g.start.x) + "px," + (current.y - g.start.y) + "px) " + g.baseTransform;

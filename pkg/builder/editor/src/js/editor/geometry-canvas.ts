@@ -1208,12 +1208,15 @@ export function installGeometry(
   // 按住 Alt 可临时关闭吸附做自由微调。
   // 四条边一起吸附：拖任意一条边或角，相邻的对边也会被拉到刻度上，
   // 让整个矩形落在网格里，而不是只有一条边贴着刻度。
+  // 参考线优先：某一轴已经吸到用户画的参考线时，不再被网格拉开。
   // 吸附后越出画布时夹到画布内最近的合法刻度，绝不退回自由值。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
     _tolerance: number,
     bounds: Rect,
+    skipX = false,
+    skipY = false,
   ): Rect {
     const step = Math.max(1, Math.round(gridStep));
     const near = (value: number) => Math.round(value / step) * step;
@@ -1223,19 +1226,22 @@ export function installGeometry(
       maxX = bounds.x + bounds.width;
     if (handle === "move") {
       // 水平方向夹到画布内的合法刻度；纵向同样吸附。
-      let x = near(rect.x);
-      if (rect.width <= bounds.width + 0.001) {
-        if (x < minX - 0.001) x = up(minX);
-        if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
-        if (x < minX - 0.001) x = rect.x;
-      } else x = rect.x;
-      return { ...rect, x, y: near(rect.y) };
+      let x = rect.x;
+      if (!skipX) {
+        x = near(rect.x);
+        if (rect.width <= bounds.width + 0.001) {
+          if (x < minX - 0.001) x = up(minX);
+          if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
+          if (x < minX - 0.001) x = rect.x;
+        } else x = rect.x;
+      }
+      return { ...rect, x, y: skipY ? rect.y : near(rect.y) };
     }
     // 四条边都取最近刻度，再夹回画布。
-    let left = near(rect.x),
-      right = near(rect.x + rect.width),
-      top = near(rect.y),
-      bottom = near(rect.y + rect.height);
+    let left = skipX ? rect.x : near(rect.x),
+      right = skipX ? rect.x + rect.width : near(rect.x + rect.width),
+      top = skipY ? rect.y : near(rect.y),
+      bottom = skipY ? rect.y + rect.height : near(rect.y + rect.height);
     if (left < minX - 0.001) left = up(minX);
     if (right > maxX + 0.001) right = down(maxX);
     // 尺寸塌陷时把对边也拉过来，至少保留一格。
@@ -1310,13 +1316,20 @@ export function installGeometry(
       !self.immersive &&
       ratioValue === 0 &&
       Math.hypot(delta.x, delta.y) >= 4;
-    if (gridActive)
+    if (gridActive) {
+      // 参考线已经命中的轴交给 solveGeometry 的吸附结果，网格不再改写；
+      // 否则网格会把「贴住参考线」重新拉开几个像素。
+      const hitX = snapped.lines.some((line) => line.axis === "x"),
+        hitY = snapped.lines.some((line) => line.axis === "y");
       current = snapToGrid(
         current,
         g.handle,
         6 / Math.max(sx, sy),
         g.bounds,
+        hitX,
+        hitY,
       );
+    }
     g.gridSnapped = gridActive;
     g.current = current;
     g.element.style.transform =
