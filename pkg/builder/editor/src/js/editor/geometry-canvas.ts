@@ -1204,18 +1204,16 @@ export function installGeometry(
       definite: viewport || definiteHeight(parent, win!),
     };
   }
-  // 标尺可见时按网格吸附：网格优先于参考线，容差用屏幕像素换算。
+  // 标尺可见时按网格吸附：每一步都落到最近刻度，不设容差；
+  // 按住 Alt 可临时关闭吸附做自由微调。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
-    tolerance: number,
+    _tolerance: number,
     bounds: Rect,
   ): Rect {
     const step = Math.max(1, Math.round(gridStep));
-    const snap = (value: number) => {
-      const next = Math.round(value / step) * step;
-      return Math.abs(next - value) <= tolerance ? next : value;
-    };
+    const snap = (value: number) => Math.round(value / step) * step;
     if (handle === "move") {
       const x = snap(rect.x),
         y = snap(rect.y);

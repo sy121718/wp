@@ -937,12 +937,9 @@ function installGeometry(self, frame) {
       definite: viewport || definiteHeight(parent, win)
     };
   }
-  function snapToGrid(rect, handle, tolerance, bounds) {
+  function snapToGrid(rect, handle, _tolerance, bounds) {
     const step = Math.max(1, Math.round(gridStep));
-    const snap = (value) => {
-      const next = Math.round(value / step) * step;
-      return Math.abs(next - value) <= tolerance ? next : value;
-    };
+    const snap = (value) => Math.round(value / step) * step;
     if (handle === "move") {
       const x = snap(rect.x), y = snap(rect.y);
       if (x < bounds.x - 1e-3 || x + rect.width > bounds.x + bounds.width + 1e-3)
