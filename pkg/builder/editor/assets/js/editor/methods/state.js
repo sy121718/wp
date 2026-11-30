@@ -3,6 +3,7 @@ import { observeGeometrySnapshot, rebaseGeometryJournal } from "../geometry-jour
 import { invalidateGeometry } from "../geometry-epoch.js";
 import { cancelGeometry, refreshGeometry } from "../geometry-canvas.js";
 import { meta, paletteItems, paletteGroups } from "../core.js";
+import { alignKeyOf, alignIsPlain } from "../catalog.js";
 const stateMethods = {
   // ---------------- 视图动作 ----------------
   // 设备预设：画布宽度 → iframe 视口宽度，媒体查询自动命中对应断点。
@@ -50,9 +51,92 @@ const stateMethods = {
       var button = document.getElementById(id);
       if (button) button.disabled = !!busy;
     });
+    this.renderInsertPlacement();
+    this.renderOrphanDiagnostics();
     if (this.syncCanvasState) this.syncCanvasState();
   },
+  // 在组件库提示行旁渲染落点选择器：默认根级，显式可选内部/前后。
+  // 用 select 而非自造控件，键盘与辅助技术都可直接操作。
+  renderInsertPlacement() {
+    var hint = document.getElementById("wb-library-hint");
+    if (!hint) return;
+    var self = this;
+    var select = document.getElementById("wb-insert-placement");
+    if (!select) {
+      select = document.createElement("select");
+      select.id = "wb-insert-placement";
+      select.className = "wb-insert-placement";
+      select.setAttribute("aria-label", "插入位置");
+      [
+        ["root", "插到根级"],
+        ["inside", "插到选中节点内部"],
+        ["before", "插到选中节点之前"],
+        ["after", "插到选中节点之后"]
+      ].forEach(function(pair) {
+        var option = document.createElement("option");
+        option.value = pair[0];
+        option.textContent = pair[1];
+        select.appendChild(option);
+      });
+      select.addEventListener("change", function() {
+        self.setInsertPlacement(select.value);
+        self.showLibraryPanel();
+      });
+      hint.parentNode.insertBefore(select, hint.nextSibling);
+    }
+    select.value = this.getInsertPlacement();
+    var selected = !!this.selectedId && !!this.findNode(this.selectedId);
+    Array.from(select.options).forEach(function(option) {
+      if (option.value !== "root") option.disabled = !selected;
+    });
+  },
+  // 游离节点诊断：结构型组件的 props 数组与 children 数量不一致时，
+  // 多出来的子节点保存后会被丢弃（即「游离节点」）。列出 id 与修复动作，
+  // 不自动改文档，避免误伤。
+  renderOrphanDiagnostics() {
+    var panel = document.getElementById("wb-diagnostics-body");
+    if (!panel) return;
+    var box = document.getElementById("wb-orphan-diagnostics");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "wb-orphan-diagnostics";
+      panel.parentNode.insertBefore(box, panel.nextSibling);
+    }
+    var orphans = [];
+    var scan = function(node) {
+      var key = alignKeyOf(node.type);
+      var list = key && !alignIsPlain(node.type) ? node.props && node.props[key] : null;
+      if (Array.isArray(list)) {
+        var kids = node.children || [];
+        if (list.length !== kids.length) orphans.push(node.id);
+      }
+      (node.children || []).forEach(function(child) {
+        scan(child);
+      });
+    };
+    (this.doc.root || []).forEach(function(node) {
+      scan(node);
+    });
+    if (!orphans.length) {
+      box.textContent = "";
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.textContent = "游离节点（children 与内容数组不一致，保存会丢失）：" + orphans.join("、") + "。修复动作：选中该组件，在检查器中补齐/删除对应项后重新保存。";
+  },
   // ---------------- 组件库与插入 ----------------
+  // 插入落点：默认「根级」，不再隐式跟随选中容器。可选 root/inside/before/after。
+  // 落在选中节点前后时目标若不存在（已删除）自动回退根级，避免游离节点。
+  setInsertPlacement(placement) {
+    this.insertPlacement = placement;
+    this.renderUI();
+  },
+  // getInsertPlacement 读取当前落点；实例工厂未初始化时按默认根级，
+  // 避免改动 index.ts 也能得到确定的默认行为。
+  getInsertPlacement() {
+    return this.insertPlacement || "root";
+  },
   // registerPluginPalette 把启用插件组件注入组件库（docs/06 §5）：
   // meta.plugins = [{type,label,hint,props}]，转成 paletteItems 项 +
   // 「插件组件」分组（types 动态），init 时调用一次（幂等防重复注册）。

@@ -16,6 +16,47 @@ export const alignedRepeaters = {
         ],
         "plain": false
     },
+    "core.articleList": {
+        "type": "core.articleList",
+        "alignKey": "staticItems",
+        "field": "title",
+        "noun": "文章",
+        "label": "标题",
+        "addText": "+ 添加文章",
+        "extra": [
+            {
+                "key": "slug",
+                "label": "链接 slug",
+                "kind": "text"
+            },
+            {
+                "key": "featuredImage",
+                "label": "封面图",
+                "kind": "media"
+            },
+            {
+                "key": "excerpt",
+                "label": "摘要",
+                "kind": "text"
+            },
+            {
+                "key": "category",
+                "label": "分类",
+                "kind": "text"
+            },
+            {
+                "key": "date",
+                "label": "日期",
+                "kind": "text"
+            },
+            {
+                "key": "author",
+                "label": "作者",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.avatarsel": {
         "type": "core.avatarsel",
         "alignKey": "people",
@@ -88,14 +129,80 @@ export const alignedRepeaters = {
         "addText": "+ 添加操作",
         "extra": [
             {
-                "key": "icon",
-                "label": "图标",
-                "kind": "icon"
+                "key": "kind",
+                "label": "点击行为",
+                "kind": "select",
+                "options": [
+                    {
+                        "value": "link",
+                        "label": "打开链接"
+                    },
+                    {
+                        "value": "call",
+                        "label": "拨打电话"
+                    },
+                    {
+                        "value": "email",
+                        "label": "发邮件"
+                    },
+                    {
+                        "value": "qr",
+                        "label": "显示二维码"
+                    },
+                    {
+                        "value": "top",
+                        "label": "回到顶部"
+                    }
+                ]
             },
             {
                 "key": "url",
                 "label": "链接，如 /contact",
-                "kind": "text"
+                "kind": "text",
+                "showWhen": {
+                    "key": "kind",
+                    "values": [
+                        "link"
+                    ]
+                }
+            },
+            {
+                "key": "phone",
+                "label": "电话，如 400-000-0000",
+                "kind": "text",
+                "showWhen": {
+                    "key": "kind",
+                    "values": [
+                        "call"
+                    ]
+                }
+            },
+            {
+                "key": "email",
+                "label": "邮箱，如 hi@example.com",
+                "kind": "text",
+                "showWhen": {
+                    "key": "kind",
+                    "values": [
+                        "email"
+                    ]
+                }
+            },
+            {
+                "key": "image",
+                "label": "二维码图片",
+                "kind": "media",
+                "showWhen": {
+                    "key": "kind",
+                    "values": [
+                        "qr"
+                    ]
+                }
+            },
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
             }
         ],
         "plain": true
@@ -194,6 +301,47 @@ export const alignedRepeaters = {
             {
                 "key": "checked",
                 "label": "默认选中"
+            }
+        ],
+        "plain": true
+    },
+    "core.productList": {
+        "type": "core.productList",
+        "alignKey": "staticItems",
+        "field": "title",
+        "noun": "商品",
+        "label": "标题",
+        "addText": "+ 添加商品",
+        "extra": [
+            {
+                "key": "image",
+                "label": "主图",
+                "kind": "media"
+            },
+            {
+                "key": "imageAlt",
+                "label": "主图说明",
+                "kind": "text"
+            },
+            {
+                "key": "price",
+                "label": "价格",
+                "kind": "text"
+            },
+            {
+                "key": "comparePrice",
+                "label": "划线价",
+                "kind": "text"
+            },
+            {
+                "key": "tags",
+                "label": "标签（逗号分隔）",
+                "kind": "text"
+            },
+            {
+                "key": "link",
+                "label": "链接",
+                "kind": "url"
             }
         ],
         "plain": true
@@ -328,6 +476,18 @@ export const paletteSpec = {
                 "showQuantity": false
             }
         },
+        "core.announcementbar": {
+            "type": "core.announcementbar",
+            "displayName": "公告条",
+            "hint": "顶部促销/通知条",
+            "category": "basic",
+            "defaultProps": {
+                "bgColor": "#0d1738",
+                "height": 36,
+                "marquee": false,
+                "text": "限时优惠，全场包邮"
+            }
+        },
         "core.arcgallery": {
             "type": "core.arcgallery",
             "displayName": "弧面画廊",
@@ -369,7 +529,7 @@ export const paletteSpec = {
         "core.articleList": {
             "type": "core.articleList",
             "displayName": "文章列表",
-            "hint": "按集合源自动出文章卡片",
+            "hint": "静态录入或按集合源铺开文章卡片",
             "category": "basic",
             "defaultProps": {
                 "arrowPosition": "inside",
@@ -377,6 +537,7 @@ export const paletteSpec = {
                 "collectionLimit": 6,
                 "collectionSource": "content:article",
                 "columns": "3",
+                "dataMode": "static",
                 "display": "grid",
                 "effect": "slide",
                 "imageSize": "large",
@@ -388,6 +549,7 @@ export const paletteSpec = {
                 "showImage": "on",
                 "showMeta": "on",
                 "slidesToScroll": 1,
+                "staticItems": [],
                 "titleTag": "h3"
             }
         },
@@ -446,6 +608,17 @@ export const paletteSpec = {
                 "content": "这里放面板内容：筛选条件、选项列表或操作按钮。",
                 "title": "面板标题",
                 "trigger": "打开面板"
+            }
+        },
+        "core.brandlogo": {
+            "type": "core.brandlogo",
+            "displayName": "品牌标识",
+            "hint": "图片或文字字标 + 链接",
+            "category": "basic",
+            "defaultProps": {
+                "href": "/",
+                "mode": "text",
+                "text": "品牌名称"
             }
         },
         "core.breadcrumb": {
@@ -624,6 +797,20 @@ export const paletteSpec = {
                 "tag": "section"
             }
         },
+        "core.cookiebanner": {
+            "type": "core.cookiebanner",
+            "displayName": "Cookie 提示",
+            "hint": "同意浮层与本地持久化",
+            "category": "basic",
+            "defaultProps": {
+                "acceptText": "接受",
+                "persist": true,
+                "position": "bottom",
+                "rejectText": "拒绝",
+                "storageKey": "sky-cookie-consent",
+                "text": "我们使用 Cookie 改善您的浏览体验。"
+            }
+        },
         "core.countdown": {
             "type": "core.countdown",
             "displayName": "倒计时",
@@ -657,6 +844,21 @@ export const paletteSpec = {
                 "toAmount": "138.5",
                 "toCurrency": "USD",
                 "toLabel": "得到"
+            }
+        },
+        "core.dialog": {
+            "type": "core.dialog",
+            "displayName": "对话框",
+            "hint": "标题+正文+遮罩+关闭",
+            "category": "basic",
+            "defaultProps": {
+                "closeText": "关闭",
+                "content": "这里放对话框正文。",
+                "overlay": true,
+                "role": "dialog",
+                "title": "对话框标题",
+                "trigger": "打开",
+                "visible": false
             }
         },
         "core.divider": {
@@ -752,19 +954,24 @@ export const paletteSpec = {
             "defaultProps": {
                 "actions": [
                     {
-                        "label": "新建文章",
-                        "url": "#"
+                        "icon": "message-circle",
+                        "kind": "link",
+                        "label": "在线咨询",
+                        "url": "/contact"
                     },
                     {
-                        "label": "上传图片",
-                        "url": "#"
+                        "icon": "qr-code",
+                        "image": "/static/img/qr-sample.svg",
+                        "kind": "qr",
+                        "label": "关注我们"
                     },
                     {
-                        "label": "发布",
-                        "url": "#"
+                        "icon": "arrow-up",
+                        "kind": "top",
+                        "label": "回到顶部"
                     }
                 ],
-                "mainLabel": "操作"
+                "mainLabel": "快捷入口"
             }
         },
         "core.faq": {
@@ -1231,11 +1438,12 @@ export const paletteSpec = {
         "core.pager": {
             "type": "core.pager",
             "displayName": "分页器",
-            "hint": "页码翻页",
+            "hint": "页码翻页 / 轮播箭头 / 轮播圆点",
             "category": "basic",
             "defaultProps": {
                 "current": 1,
-                "total": 8
+                "total": 8,
+                "variant": "numbers"
             }
         },
         "core.pricingtoggle": {
@@ -1275,15 +1483,17 @@ export const paletteSpec = {
         "core.productCard": {
             "type": "core.productCard",
             "displayName": "商品卡",
-            "hint": "吃商品数据的最小展示单元（可作集合卡模板）",
+            "hint": "吃商品数据或静态录入的最小展示单元",
             "category": "basic",
             "defaultProps": {
                 "comparePriceField": "item.comparePrice",
                 "currency": "¥",
+                "dataMode": "collection",
                 "imageField": "item.images",
                 "linkField": "item.url",
                 "linkPrefix": "",
                 "priceField": "item.priceRange",
+                "staticItem": {},
                 "tagsField": "item.tags",
                 "titleField": "item.name",
                 "titleTag": "h3"
@@ -1295,13 +1505,14 @@ export const paletteSpec = {
         "core.productList": {
             "type": "core.productList",
             "displayName": "商品列表",
-            "hint": "网格 / 列表铺开一批商品",
+            "hint": "网格 / 轮播 / 分页铺开一批商品（静态录入或数据源）",
             "category": "basic",
             "defaultProps": {
                 "collectionLimit": 8,
                 "columns": "auto",
                 "comparePriceField": "item.comparePrice",
                 "currency": "¥",
+                "dataMode": "static",
                 "emptyText": "暂无商品",
                 "filterStatus": "published",
                 "imageField": "item.images",
@@ -1309,6 +1520,7 @@ export const paletteSpec = {
                 "linkField": "item.url",
                 "linkPrefix": "",
                 "priceField": "item.priceRange",
+                "staticItems": [],
                 "tagsField": "item.tags",
                 "titleField": "item.name",
                 "titleTag": "h3"
@@ -1445,22 +1657,22 @@ export const paletteSpec = {
             "defaultProps": {
                 "items": [
                     {
-                        "icon": "layout-dashboard",
-                        "label": "仪表盘",
-                        "url": "#"
+                        "icon": "house",
+                        "label": "首页",
+                        "url": "/"
                     },
                     {
-                        "icon": "shopping-cart",
-                        "label": "订单",
-                        "url": "#"
+                        "icon": "package",
+                        "label": "产品中心",
+                        "url": "/products"
                     },
                     {
-                        "icon": "settings",
-                        "label": "设置",
-                        "url": "#"
+                        "icon": "info",
+                        "label": "关于我们",
+                        "url": "/about"
                     }
                 ],
-                "title": "菜单"
+                "title": "站内导航"
             }
         },
         "core.skeleton": {

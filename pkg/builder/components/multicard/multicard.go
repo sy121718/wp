@@ -18,6 +18,17 @@ const Type = "core.multicard"
 const (
 	maxCards    = 9
 	defaultCols = 3
+	minCols     = 1
+	maxCols     = 6
+)
+
+// 布局模式：网格（默认） / 横向轮播 / 分页网格 / 固定数量列。
+// 固定数量列用 columns 指定每行列数，其余模式沿用三端列数。
+const (
+	LayoutGrid      = "grid"
+	LayoutCarousel  = "carousel"
+	LayoutPaged     = "paged"
+	LayoutFixedCols = "fixed"
 )
 
 func init() {
@@ -70,7 +81,15 @@ type Props struct {
 
 	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名"`
 
-	Columns int `json:"columns,omitempty" ct:"select,2=两列,3=三列,4=四列,default=3,sec=style,label=列数"`
+	// 列数 1–6 三端可配：桌面为主值，平板/手机留空则继承上一端；
+	// 老文档的 columns（整数）仍作为桌面端回落，避免历史产物漂移。
+	Columns       int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数"`
+	ColumnsTablet int `json:"columnsTablet,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=style,label=平板列数"`
+	ColumnsMobile int `json:"columnsMobile,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=style,label=手机列数"`
+
+	// LayoutMode 决定卡片的排布方式；分页模式的每页条数由 PageSize 控制。
+	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=style,label=布局模式"`
+	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=style,label=每页卡片数"`
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中颜色"`
 
@@ -100,6 +119,17 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
+	for _, c := range []struct {
+		name string
+		n    int
+	}{{"桌面列数", p.Columns}, {"平板列数", p.ColumnsTablet}, {"手机列数", p.ColumnsMobile}} {
+		if c.n != 0 && (c.n < minCols || c.n > maxCols) {
+			return fmt.Errorf("节点 %s: %s必须在 1~%d 之间: %d", node.ID, c.name, maxCols, c.n)
+		}
+	}
+	if p.PageSize != 0 && (p.PageSize < 1 || p.PageSize > maxCards) {
+		return fmt.Errorf("节点 %s: 每页卡片数必须在 1~%d 之间: %d", node.ID, maxCards, p.PageSize)
+	}
 	if len(p.Cards) == 0 {
 		return fmt.Errorf("%w: 节点 %s: 多选卡片至少需要一张", core.ErrIncompleteNode, node.ID)
 	}
@@ -114,12 +144,45 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	return nil
 }
 
-func colsOf(p *Props) int {
-	switch p.Columns {
-	case 2, 4:
-		return p.Columns
+// colAt 按端取列数：空（0）继承上一端，整体夹到 1–6。
+func colAt(primary, fallback int) int {
+	n := primary
+	if n == 0 {
+		n = fallback
 	}
-	return defaultCols
+	if n < minCols || n > maxCols {
+		return defaultCols
+	}
+	return n
+}
+
+func colsOf(p *Props) int {
+	return colAt(p.Columns, defaultCols)
+}
+
+func colsOfDevice(p *Props, device string) int {
+	switch device {
+	case "tablet":
+		return colAt(p.ColumnsTablet, colsOf(p))
+	case "mobile":
+		return colAt(p.ColumnsMobile, colAt(p.ColumnsTablet, colsOf(p)))
+	}
+	return colsOf(p)
+}
+
+func layoutOf(p *Props) string {
+	switch p.LayoutMode {
+	case LayoutCarousel, LayoutPaged, LayoutFixedCols:
+		return p.LayoutMode
+	}
+	return LayoutGrid
+}
+
+func pageSizeOf(p *Props) int {
+	if p.PageSize < minCols || p.PageSize > maxCards {
+		return defaultCols
+	}
+	return p.PageSize
 }
 
 //go:embed multicard.css
@@ -128,9 +191,11 @@ var multicardCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"cols":    fmt.Sprint(colsOf(p)),
-		"accent":  orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
-		"card_bg": orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
+		"cols":       fmt.Sprint(colsOfDevice(p, "desktop")),
+		"colsTablet": fmt.Sprint(colsOfDevice(p, "tablet")),
+		"colsMobile": fmt.Sprint(colsOfDevice(p, "mobile")),
+		"accent":     orDefault(p.AccentColor, "var(--sky-c-primary, #2563eb)"),
+		"card_bg":    orDefault(p.CardBg, "var(--sky-c-surface, #fff)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, multicardCSS, vars); err != nil {
 		panic(fmt.Sprintf("multicard 组件样式解析失败: %v", err))

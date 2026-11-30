@@ -1,0 +1,87 @@
+package dialog
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+)
+
+func parseProps(t *testing.T, raw string) *Props {
+	t.Helper()
+	var p Props
+	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+		t.Fatalf("解析失败: %v", err)
+	}
+	return &p
+}
+
+func TestValidate(t *testing.T) {
+	c := &Component{}
+	node := func(raw string) *core.Node {
+		return &core.Node{ID: "n1", Type: Type, Props: []byte(raw)}
+	}
+	if err := c.Validate(node(`{}`), map[string]bool{}); !errors.Is(err, core.ErrIncompleteNode) {
+		t.Fatalf("缺标题应报未完成，实际 %v", err)
+	}
+	if err := c.Validate(node(`{"title":"x","role":"tooltip"}`), map[string]bool{}); err == nil {
+		t.Fatal("非法 role 应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","width":"javascript:1"}`), map[string]bool{}); err == nil {
+		t.Fatal("不安全宽度应报错")
+	}
+	if err := c.Validate(node(`{"title":"x","role":"alertdialog","overlay":true,"visible":true,"width":"90vw"}`), map[string]bool{}); err != nil {
+		t.Fatalf("合法配置应通过: %v", err)
+	}
+}
+
+func TestBuildView(t *testing.T) {
+	v := BuildView(parseProps(t, `{"trigger":"打开","title":"提示","content":"正文","role":"alertdialog","overlay":true,"visible":true}`))
+	if v.Title != "提示" || v.Content != "正文" || v.Role != "alertdialog" || !v.Overlay || !v.Visible || !v.HasTrigger {
+		t.Errorf("props 未透出到视图: %+v", v)
+	}
+	if BuildView(parseProps(t, `{"title":"x"}`)).HasTrigger {
+		t.Fatal("未填触发文字不应渲染 summary")
+	}
+	attrs, _ := v.DeclareFeatures()
+	if len(attrs) != 1 || attrs[0] != "data-dialog" {
+		t.Errorf("应登记 data-dialog 特征: %v", attrs)
+	}
+}
+
+func TestCompileCSS(t *testing.T) {
+	var b core.CSSBuckets
+	compileCSS("n1", parseProps(t, `{"title":"x","overlay":true,"overlayColor":"#00000080","width":"400px"}`), &b)
+	css := b.String()
+	for _, want := range []string{".sky-c-n1", ".sky-dlg-backdrop", "background: #00000080", "width: 400px", "sky-dlg-in"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS 缺少 %q: %s", want, css)
+		}
+	}
+	var off core.CSSBuckets
+	compileCSS("n1", parseProps(t, `{"title":"x"}`), &off)
+	if strings.Contains(off.String(), ".sky-dlg-backdrop") {
+		t.Fatal("关闭遮罩时不应输出遮罩样式")
+	}
+}
+
+func TestOwnedTemplateAndEnhance(t *testing.T) {
+	tpl, ok := core.OwnedTemplate("dialog")
+	if !ok || !strings.Contains(tpl, `role="{{ .V.Role }}"`) || !strings.Contains(tpl, "data-dialog-close") {
+		t.Fatal("对话框模板未注册或缺少 role / 关闭动作")
+	}
+	if !strings.Contains(enhanceJS, "initDialogs") {
+		t.Fatal("增强产物缺少初始化函数")
+	}
+	matched := false
+	for _, block := range core.OwnedEnhanceBlocks() {
+		if strings.TrimSpace(block.Source) == strings.TrimSpace(enhanceJS) {
+			matched = true
+		}
+	}
+	if !matched {
+		t.Fatal("增强产物未注册为增强块（页面会静默失去交互）")
+	}
+}

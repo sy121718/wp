@@ -7,6 +7,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"maps"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -340,7 +341,8 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 			err = core.ValidateNodeTolerant(n, ids, incompleteIDs)
 		}
 		if err != nil {
-			return &NodeInvalidError{Index: i, Err: err}
+			nodeID, field, expected := validationLocation(n, err)
+			return &NodeInvalidError{Index: i, NodeID: nodeID, Field: field, Expected: expected, Err: err}
 		}
 	}
 	// 工作流的目标节点要等全部节点校验完才有完整 id 集合：这里补一轮页面级校验，
@@ -354,6 +356,42 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 		}
 	}
 	return nil
+}
+
+// invalidFieldRe 匹配组件校验里带字段名的首错（如「节点 b1: 字段 value …」）。
+// 校验本身仍由组件负责，这里只从错误事实里抽出字段名，不替组件重写判定。
+var invalidFieldRe = regexp.MustCompile(`字段 ([A-Za-z][A-Za-z0-9_.]*)`)
+
+// validationLocation 给保存失败补上可定位事实：节点 id、字段名与期望格式。
+// 期望格式只取几类已知契约，别的错误保留空串，避免把内部原文当成用户文案。
+func validationLocation(node *core.Node, err error) (nodeID, field, expected string) {
+	if node == nil {
+		return "", "", ""
+	}
+	nodeID = node.ID
+	if m := invalidFieldRe.FindStringSubmatch(err.Error()); len(m) == 2 {
+		field = m[1]
+	}
+	raw := err.Error()
+	switch {
+	case strings.Contains(raw, "链接协议非法"), strings.Contains(raw, "协议非法"),
+		strings.Contains(raw, "外部链接非法"), strings.Contains(raw, "内部页面必须提供站内路径"):
+		field, expected = firstNonEmpty(field, "value"), "完整的 http(s) 地址或站内路径（以 / 开头）"
+	case strings.Contains(raw, "锚点"), strings.Contains(raw, "弹窗绑定"):
+		field, expected = firstNonEmpty(field, "value"), "页内元素 ID（字母开头，不含 #）"
+	case strings.Contains(raw, "媒体值非法"):
+		expected = "完整媒体地址，不含空格与引号"
+	}
+	return nodeID, field, expected
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func nodeDepth(n *core.Node) int {

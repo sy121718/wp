@@ -1,0 +1,18 @@
+/* brandlogo.css — 品牌字标。图片/文字形态与字号、字重、字间距均为 props。 */
+& {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+@if text
+& .sky-logo-text { font-size: {{font_size}}; font-weight: {{font_weight}}; letter-spacing: {{letter_spacing}}; line-height: 1.1; color: {{text_color}}; }
+@endif
+@if image
+& .sky-logo-img { display: block; width: {{width}}; height: auto; }
+@endif
+& .sky-logo-sub { display: inline-block; font-size: var(--sky-fs-sm, 12px); line-height: 1.4; color: {{sub_color}}; }
+&:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 3px; }
+@hover &:hover { opacity: .88; }
+/* 触屏按压反馈：hover 桶在触屏上不触发，这里给出等价的可感知变化。 */
+@active &:active { opacity: .8; }

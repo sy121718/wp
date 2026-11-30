@@ -40,14 +40,35 @@ func (e *NodeDepthError) Error() string {
 
 type NodeInvalidError struct {
 	Index int
-	Err   error
+	// NodeID / Field / Expected 是保存失败时可跳转的定位事实：
+	// 服务端只给出「哪个节点的哪个字段、期望什么格式」，不泄漏内部原文。
+	NodeID   string
+	Field    string
+	Expected string
+	Err      error
 }
 
 func (e *NodeInvalidError) Error() string {
 	if e == nil {
 		return ""
 	}
+	// 定位事实只取服务端已知的安全字段，不拼入组件内部原文（避免泄漏实现细节）。
+	if e.NodeID != "" {
+		location := "节点 " + e.NodeID
+		if e.Field != "" { location += " 字段 " + e.Field }
+		if e.Expected != "" { location += " 期望 " + e.Expected }
+		return location + ": " + e.Err.Error()
+	}
 	return fmt.Sprintf("顶级节点 %d: %v", e.Index, e.Err)
+}
+
+// Location 返回可直接展示给编辑器用户的定位信息。字段缺失时返回空串，
+// 调用方据此决定是否展示定位段；文案只含节点 id、字段名与期望格式。
+func (e *NodeInvalidError) Location() (nodeID, field, expected string) {
+	if e == nil {
+		return "", "", ""
+	}
+	return e.NodeID, e.Field, e.Expected
 }
 
 func (e *NodeInvalidError) Unwrap() error {

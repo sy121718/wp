@@ -8,6 +8,7 @@ import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSe
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderHeadingLink } from '../actions.js';
 import type { InspectorContext } from '../actions.js';
+import { clearFieldError, fieldContract, fieldContractError, showFieldError } from './controls/base.js';
 import { get, set } from './controls/base.js';
 import type { ControlContext } from './controls/base.js';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
@@ -34,6 +35,8 @@ type InspectorPanel = HTMLElement & {
     onfocusout: ((this: GlobalEventHandlers, ev: FocusEvent) => void) | null;
     oncompositionstart: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
     oncompositionend: ((this: GlobalEventHandlers, ev: CompositionEvent) => void) | null;
+    /** 远程图加载失败时在缩略图上给出可见降级，不用整页错误替换面板。 */
+    onerror: ((this: GlobalEventHandlers, ev: Event) => void) | null;
 };
 
 /** 被提交的字段元素：表单控件成员与带 data-wb-path 的包裹元素共用的并集形状。 */
@@ -95,6 +98,7 @@ export const inspectorMethods = {
                 panel.oncompositionstart = null;
                 panel.oncompositionend = null;
                 panel.onclick = null;
+                panel.onerror = null;
                 panel.replaceChildren();
                 this._inspectorNode = null;
             },
@@ -246,6 +250,19 @@ export const inspectorMethods = {
                         value = ranges.join(',');
                     }
                     else { value = el.value; }
+                    // P2-1：字段契约前置校验。非法组合就地提示并阻止写入，
+                    // 不让它进入草稿后在存草稿时才由服务端 422 打回。
+                    var contract = fieldContract(boundNode, 'props.' + path, value);
+                    var errorCtx: ControlContext = { panel: panel!, node: boundNode, self: self as unknown as EditorInstance };
+                    if (contract.error) {
+                        showFieldError(errorCtx, 'props.' + path, contract.error);
+                        return;
+                    }
+                    clearFieldError(errorCtx, 'props.' + path);
+                    if (contract.normalized !== undefined) {
+                        value = contract.normalized;
+                        el.value = String(value);
+                    }
                     if(geometryField("props."+path)){void commitGeometryEdit(self as unknown as EditorInstance,boundNode,{["props."+path]:value},(_target,proxy)=>{proxy.applyLinkedFields("props."+path);});return;}
                     // 值没变就不写历史：点别的控件会让当前输入框先失焦并补发一次
                     // change，同一个值被提交两遍就把一次动作记成两条历史，
@@ -362,6 +379,15 @@ export const inspectorMethods = {
                         say((error && error.message) || '新建失败，请稍后重试。');
                     });
                 }
+                // 图片 error 不冒泡，用捕获委托：远程 URL 超时/失败时给缩略图打标与 title，
+                // 不留静默空白；不替换面板 DOM，焦点与输入保持。
+                panel.addEventListener('error', function (e: Event) {
+                    var img = e.target;
+                    if (img instanceof HTMLImageElement && img.isConnected) {
+                        img.classList.add('is-empty');
+                        img.title = '图片加载失败，请检查地址或稍后重试';
+                    }
+                }, true);
                 panel.onclick = function (e) {
                     var target = e.target as Element | null;
                     // 分段单选（短枚举平铺）：按钮自己不是 data-wb-path 元素，
@@ -439,6 +465,27 @@ export const inspectorMethods = {
                             setPath(key, url);
                             self.renderTree(); self.refreshCanvas(); self.renderUI();
                         });
+                        return;
+                    }
+                    // P1-3：批量地址粘贴入口（每行一个 URL）。媒体库选图与外链直填已由
+                    // 字段本身承担；这里补「一次粘 20 张真图」的路径，按数组项写回。
+                    var paste = target && target.closest ? target.closest<HTMLElement>('[data-wb-media-batch]') : null;
+                    if (paste) {
+                        var batchPath = paste.getAttribute('data-wb-media-batch') as string;
+                        var area = panel!.querySelector<HTMLTextAreaElement>('[data-wb-media-batch-input="' + batchPath + '"]');
+                        var urls = (area ? area.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+                        if (!urls.length) { paste.setAttribute('aria-label', '请先粘贴每行一个图片地址'); return; }
+                        var batchCurrent = get({ node: boundNode } as ControlContext, 'props.' + batchPath);
+                        // 图集/轮播的 items 是对象数组（url 为图片字段），
+                        // mediaList 才是裸字符串数组 —— 按当前项形状写入，避免污染契约。
+                        var first = Array.isArray(batchCurrent) && batchCurrent.length ? batchCurrent[0] : null;
+                        var additions: unknown[] = first && typeof first === 'object'
+                            ? urls.map(function (url) { return { url: url }; })
+                            : urls.slice();
+                        var next = (Array.isArray(batchCurrent) ? batchCurrent as unknown[] : []).concat(additions);
+                        self.snapshot();
+                        setPath(batchPath, next);
+                        self.renderTree(); self.refreshCanvas(); self.renderUI(); self.syncInspector();
                         return;
                     }
                     var create = target && target.closest ? target.closest<HTMLButtonElement>('[data-wb-nav-create]') : null;
@@ -536,6 +583,42 @@ export const inspectorMethods = {
                         label.htmlFor = input.id;
                         input.setAttribute('aria-label', (label.textContent || '').trim());
                     });
+                    // P1-3：服务端渲染的媒体输入补一个稳定的可定位 data-wb-path
+                    // （字段 key 可能在子路径里，原控件只有 aria-label），
+                    // 并给外链输入加校验状态；不替换面板 DOM，保留输入焦点与滚动位置。
+                    ctx.panel.querySelectorAll<HTMLElement>('[data-wb-path][data-wb-kind="media"]').forEach(function (input) {
+                        var key = input.getAttribute('data-wb-path') || '';
+                        input.setAttribute('data-wb-media-url', key);
+                        input.addEventListener('input', function () {
+                            var err = fieldContractError(node!, 'props.' + key, (input as HTMLInputElement).value);
+                            if (err) { input.setAttribute('aria-invalid', 'true'); showFieldError(ctx, 'props.' + key, err); }
+                            else { input.removeAttribute('aria-invalid'); clearFieldError(ctx, 'props.' + key); }
+                        });
+                    });
+                    // P1-3：图集/轮播数组项批量粘贴入口：一次填入多行 URL，追加为图项。
+                    // 挂在已有的图集面板前面，不动服务端片段也不重建面板 DOM。
+                    if (node!.type === 'core.gallery' || node!.type === 'core.arcgallery' ||
+                        node!.type === 'core.imagecarousel' || node!.type === 'core.infoboxcarousel') {
+                        var host = ctx.panel.querySelector<HTMLElement>('.wb-gallery-panel');
+                        if (host && !ctx.panel.querySelector('[data-wb-media-batch-input="items"]')) {
+                            var batch = document.createElement('div');
+                            batch.className = 'wb-field wb-media-batch';
+                            var batchLabel = document.createElement('label');
+                            batchLabel.textContent = '批量粘贴图片地址（每行一个）';
+                            var batchArea = document.createElement('textarea');
+                            batchArea.rows = 3;
+                            batchArea.placeholder = 'https://… 或 /storage/…（每行一个）';
+                            batchArea.setAttribute('data-wb-media-batch-input', 'items');
+                            batchArea.setAttribute('aria-label', '批量粘贴图片地址或采集包本地路径，每行一个');
+                            var batchBtn = document.createElement('button');
+                            batchBtn.type = 'button';
+                            batchBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+                            batchBtn.textContent = '导入图片地址';
+                            batchBtn.setAttribute('data-wb-media-batch', 'items');
+                            batch.appendChild(batchLabel); batch.appendChild(batchArea); batch.appendChild(batchBtn);
+                            host.parentNode && host.parentNode.insertBefore(batch, host);
+                        }
+                    }
                     // 联动后仍非法的字段给出就地提示（如 native 动作缺号码）。
                     renderFieldHints(ctx);
                     window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);

@@ -112,6 +112,7 @@ func TestValidateRejectsBadInput(t *testing.T) {
 func TestFieldBindingsTranslatePrefix(t *testing.T) {
 	comp := &Component{}
 	node := nodeOf(t, map[string]any{
+		"dataMode":   DataModeCollection,
 		"imageField": "item.images",
 		"titleField": "product.name",
 		"priceField": "item.priceRange",

@@ -107,8 +107,11 @@ func splitList(raw string) []string {
 var optionKeyRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 const (
-	LayoutGrid = "grid"
-	LayoutList = "list"
+	LayoutGrid     = "grid"
+	LayoutList     = "list"
+	LayoutCarousel = "carousel"
+
+	LayoutPagedGrid = "pagedGrid"
 
 	OrderDefault = "default"
 	OrderNewest  = "newest"
@@ -130,12 +133,38 @@ const (
 
 	MaxPageSize = 60
 	MaxPage     = 100
+
+	// 静态录入的硬上限：一次手工灌入几十条已经超出「手工条目」的语义，
+	// 再多就该走数据源绑定。检查器的数组面板与 Validate 共用这个常量。
+	MaxStaticItems = 12
+
+	DataModeStatic     = "static"
+	DataModeCollection = "collection"
 )
+
+// StaticItem 是静态录入的一条商品。字段保持扁平字符串，
+// 与集合项的 JSON 字符串字段同口径，复用同一套卡片解析逻辑。
+type StaticItem struct {
+	Title        string `json:"title,omitempty"`
+	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图"`
+	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明"`
+	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格"`
+	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价"`
+	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）"`
+	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接"`
+}
 
 var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 
 type Props struct {
-	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:product=商品列表,default=content:product,sec=collection,label=数据源"`
+	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
+	// 普通页面插入默认 static，因此不会因为字段绑定但页面不是实体实例而 422。
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式"`
+
+	// StaticItems 是静态录入的商品条目；检查器原生重复项面板可增删改。
+	StaticItems []StaticItem `json:"staticItems,omitempty"`
+
+	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:product=商品列表,default=content:product,sec=collection,label=数据源,showif=dataMode:collection"`
 
 	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=100,step=1,sec=collection,label=取几条"`
 
@@ -192,9 +221,9 @@ type Props struct {
 
 	OrderBy string `json:"orderBy,omitempty" ct:"select,=默认（排序号）,newest=最新创建,oldest=最早创建,priceAsc=价格从低到高,priceDesc=价格从高到低,ratingDesc=评分最高,default=,sec=collection,label=排序"`
 
-	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,default=grid,sec=style,label=布局"`
+	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=style,label=布局"`
 
-	Columns string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,default=auto,sec=style,label=列数"`
+	Columns string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=列数"`
 
 	EmptyText string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
 
@@ -228,11 +257,16 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		TypeName:      Type,
 		ValidateExtra: validateExtra,
 
-		CollectionProp:  "collectionSource",
+		CollectionProp: "collectionSource",
+		// 取数模式与手工条目是用户内容：服务端不得在编译历史节点时补上 static，
+		// 否则既有「声明了集合源」的节点会被突然切成静态空态（Agents.md 确定性构建）。
+		ContentKeys:     []string{"dataMode", "staticItems"},
 		PaletteCategory: core.PaletteCategoryBasic,
 		DisplayName:     "商品列表",
-		Hint:            "网格 / 列表铺开一批商品",
+		Hint:            "网格 / 轮播 / 分页铺开一批商品（静态录入或数据源）",
 		DefaultProps: map[string]any{
+			"dataMode":          DataModeStatic,
+			"staticItems":       []any{},
 			"collectionLimit":   8,
 			"layout":            "grid",
 			"columns":           "auto",
@@ -281,7 +315,41 @@ func (p *Props) slotFields() []slotField {
 	}
 }
 
+// AlignedRepeater 让静态录入条目出现在检查器的重复项面板里，
+// 不新增任何控件类型；Plain 表示条目只在 props 数组，没有子节点面板。
+func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
+	return core.AlignedRepeaterSpec{
+		AlignKey: "staticItems", Field: "title", Noun: "商品", Label: "标题", AddText: "+ 添加商品",
+		Extra: []core.RepeaterExtra{
+			{Key: "image", Label: "主图", Kind: "media"},
+			{Key: "imageAlt", Label: "主图说明", Kind: "text"},
+			{Key: "price", Label: "价格", Kind: "text"},
+			{Key: "comparePrice", Label: "划线价", Kind: "text"},
+			{Key: "tags", Label: "标签（逗号分隔）", Kind: "text"},
+			{Key: "link", Label: "链接", Kind: "url"},
+		},
+		Plain: true,
+	}
+}
+
 func validateExtra(p *Props, _ string) (err error) {
+	switch effectiveDataMode(p) {
+	case DataModeStatic:
+		if len(p.StaticItems) > MaxStaticItems {
+			return fmt.Errorf("静态录入商品最多 %d 条", MaxStaticItems)
+		}
+		for i, item := range p.StaticItems {
+			if strings.TrimSpace(item.Title) == "" {
+				return fmt.Errorf("第 %d 条静态商品缺少标题", i+1)
+			}
+		}
+	case DataModeCollection:
+		if effectiveSource(p) == "" {
+			return fmt.Errorf("数据源绑定需要选择集合源")
+		}
+	default:
+		return fmt.Errorf("无效的取数模式 %q", p.DataMode)
+	}
 	switch effectiveSource(p) {
 	case "", collectionSourceProduct:
 	default:
@@ -307,7 +375,7 @@ func validateExtra(p *Props, _ string) (err error) {
 	}
 
 	switch p.Layout {
-	case "", LayoutGrid, LayoutList:
+	case "", LayoutGrid, LayoutList, LayoutPagedGrid, LayoutCarousel:
 	default:
 		return fmt.Errorf("无效的布局 %q", p.Layout)
 	}
@@ -425,6 +493,18 @@ func mergeOptionValues(existing, extra string) string {
 	return strings.Join(out, ",")
 }
 
+func effectiveDataMode(p *Props) string {
+	if p != nil && strings.TrimSpace(p.DataMode) == DataModeCollection {
+		return DataModeCollection
+	}
+	// 兼容历史节点：显式声明了集合源但没有 dataMode 时仍走数据源，
+	// 不能让旧商品列表在升级后突然变成空态。
+	if p != nil && strings.TrimSpace(p.DataMode) == "" && strings.TrimSpace(p.CollectionSource) != "" {
+		return DataModeCollection
+	}
+	return DataModeStatic
+}
+
 func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err error) {
 	if node == nil {
 		return nil, nil
@@ -434,6 +514,11 @@ func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err er
 		if uerr := json.Unmarshal(node.Props, &p); uerr != nil {
 			return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
 		}
+	}
+	// 静态录入模式下字段槽位指向手工条目，不是实体字段绑定，不能自报为 FieldRef：
+	// 普通页面没有内容解析器，自报会让页面保存/预览触发 422。
+	if effectiveDataMode(&p) == DataModeStatic {
+		return nil, nil
 	}
 	for _, s := range p.slotFields() {
 		if s.Field == "" {
@@ -479,17 +564,23 @@ func effectiveLimit(p *Props) int {
 }
 
 func effectiveLayout(p *Props) string {
-	if p != nil && p.Layout == LayoutList {
-		return LayoutList
+	if p != nil {
+		switch p.Layout {
+		case LayoutList, LayoutPagedGrid, LayoutCarousel:
+			return p.Layout
+		}
 	}
 	return LayoutGrid
 }
+
+// isPagedLayout 判断布局是否使用分页网格：分页是网格的一种，不是独立渲染路径。
+func isPagedLayout(p *Props) bool { return effectiveLayout(p) == LayoutPagedGrid }
 
 func effectiveColumns(p *Props) string {
 	switch {
 	case p == nil:
 		return ColumnsAuto
-	case p.Columns == "2", p.Columns == "3", p.Columns == "4":
+	case p.Columns == "2", p.Columns == "3", p.Columns == "4", p.Columns == "5", p.Columns == "6":
 		return p.Columns
 	default:
 		return ColumnsAuto
@@ -666,6 +757,10 @@ func columnsDecl(layout, cols string) string {
 		return "repeat(3, minmax(0, 1fr))"
 	case "4":
 		return "repeat(4, minmax(0, 1fr))"
+	case "5":
+		return "repeat(5, minmax(0, 1fr))"
+	case "6":
+		return "repeat(6, minmax(0, 1fr))"
 	default:
 
 		return "repeat(auto-fill, minmax(min(100%, 15rem), 1fr))"

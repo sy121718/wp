@@ -56,11 +56,94 @@ export function set(ctx: ControlContext, path: string, value: unknown): void {
     target[parts[parts.length - 1]] = value;
 }
 
+/**
+ * 检查器字段的即时契约校验（P2-1）：非法组合阻止写入并在字段旁就地提示。
+ * 规则与服务端组件 Validate 同源；这里只挡「用户此刻正在填的字段」，
+ * 其余跨字段状态仍以服务端为准。返回空串表示合法。
+ */
+/**
+ * 检查器字段前置校验结果：error 非空表示非法组合要阻止写入；
+ * normalized 非空表示值合法但要归一后再写（如 anchor 的 #id 去掉 #）。
+ */
+export interface FieldContract {
+    error: string;
+    normalized?: unknown;
+}
+
+export function fieldContract(node: ComponentNode, path: string, value: unknown): FieldContract {
+    var raw = value == null ? '' : String(value).trim();
+    if (!raw) return { error: '' };
+    var field = path.replace(/^props\./, '');
+    // 媒体地址中的逗号是采集包常见形态（如 Cloudinary 的 f_auto,dpr_1.0），
+    // 前端放行原样；这里只挡脚本协议与空白/引号注入，不挡逗号。
+    if (/(^|\.)(src|bgImage|bgVideoPoster|url|link)(\.|$)/.test(field)) {
+        if (/[\s"'<>`;]/.test(raw)) return { error: '地址不能含空格或引号，请检查粘贴内容' };
+        if (/^(javascript|data|vbscript):/i.test(raw)) return { error: '不支持该协议，请使用 http(s) 地址或站内路径' };
+    }
+    if (node.type === 'core.button' && field === 'value') {
+        var action = String(((node.props as Record<string, unknown> | undefined) || {})['action'] || '');
+        if (action === 'internal' && /^https?:\/\//i.test(raw)) {
+            return { error: '站内链接需以 / 开头；外链请先把「点击动作」切成「外链」' };
+        }
+        if ((action === 'anchor' || action === 'modal') && raw.charAt(0) === '#') {
+            // 服务端只接受裸 ID；这里把 #demo 归一成 demo，写入即合法，
+            // 不再让作者因为一个 # 在存草稿时吃到 422。
+            var id = raw.replace(/^#+/, '');
+            if (/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id)) return { error: '', normalized: id };
+            return { error: '锚点/弹窗只填元素 ID（字母开头，不含 #）' };
+        }
+    }
+    return { error: '' };
+}
+
+/** 兼容只读判定：给只需要「是否非法」的调用方使用。 */
+export function fieldContractError(node: ComponentNode, path: string, value: unknown): string {
+    return fieldContract(node, path, value).error;
+}
+
+/** 字段元素：两条提交路径分别传 props.xxx 与 xxx，DOM 上只有后者。 */
+function fieldElement(ctx: ControlContext, path: string): HTMLElement | null {
+    var key = path.replace(/"/g, '').replace(/^props\./, '');
+    return ctx.panel.querySelector<HTMLElement>('[data-wb-path="' + key + '"]');
+}
+
+/** 在字段所在行就地显示校验错误；错误区只在字段旁插入，不整页替换面板。 */
+export function showFieldError(ctx: ControlContext, path: string, text: string): void {
+    var key = path.replace(/"/g, '');
+    var el = fieldElement(ctx, path);
+    var wrap = el && el.closest ? el.closest('.wb-field') : null;
+    if (!wrap) { wrap = ctx.panel.querySelector<HTMLElement>('[data-wb-field-error="' + key + '"]'); }
+    if (!wrap) { wrap = ctx.panel as HTMLElement; }
+    var old = wrap.querySelector<HTMLElement>('.wb-field-error[data-wb-field-error="' + key + '"]');
+    if (!old) {
+        old = document.createElement('p');
+        // 独立类名：refreshFieldHints 会清掉所有 .wb-field-hint，
+        // 复用它会让校验提示在每次提交后被误删；样式用内联值，不新增样式表。
+        old.className = 'wb-field-error';
+        old.setAttribute('role', 'alert');
+        old.setAttribute('data-wb-field-error', key);
+        old.style.cssText = 'margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--sky-c-danger,#c0392b)';
+        wrap.appendChild(old);
+    }
+    old.textContent = text;
+}
+
+/** 清掉字段旁的旧校验错误（合法提交与面板重渲染时调用）。 */
+export function clearFieldError(ctx: ControlContext, path: string): void {
+    var key = path.replace(/"/g, '');
+    var found = ctx.panel.querySelectorAll?.('.wb-field-error[data-wb-field-error="' + key + '"]');
+    found?.forEach(function (el) { el.remove(); });
+}
+
 export function commit(ctx: ControlContext, path: string, value: unknown, after?: AfterCommit | null): void {
     if (ctx.self.findNode && !ctx.self.findNode(ctx.node.id)) { return; }
     // 锁定节点只读：字段在面板里已禁用，闭包控件（取色器/滑块等）也要能挡住程序化写入。
     // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
     if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
+    var contract = fieldContract(ctx.node, path, value);
+    if (contract.error) { showFieldError(ctx, path, contract.error); return; }
+    clearFieldError(ctx, path);
+    if (contract.normalized !== undefined) value = contract.normalized;
     if(geometryField(path)){void commitGeometryEdit(ctx.self,ctx.node,{[path]:value},(node,proxy)=>{if(after)after({...ctx,node,self:proxy},value);proxy.applyLinkedFields?.(path);});return;}
     // 值没变就不写历史：失焦补发的 change 会重复提交同一个值，
     // 一次编辑被记成两条历史会让撤销看起来「要按两次」。

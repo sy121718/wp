@@ -1,0 +1,31 @@
+/* announcementbar.css — 公告条。高度/背景/字号/滚动均为真实 props。 */
+& {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: {{height}};
+  overflow: hidden;
+  background: {{bg}};
+  color: {{text_color}};
+  font-size: {{font_size}};
+  line-height: 1.2;
+}
+@if static
+& { justify-content: center; text-align: center; }
+& .sky-ab-text { padding: 0 16px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+@endif
+@if marquee
+& .sky-ab-track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  animation: sky-ab-{{id}} {{speed}} linear infinite;
+}
+& .sky-ab-text { padding: 0 24px; white-space: nowrap; }
+@keyframes sky-ab-{{id}} {
+  from { transform: translateX(0) }
+  to { transform: translateX(-100%) }
+}
+/* 减弱动效由主题统一的 prefers-reduced-motion 段收口，不在组件里重复声明。 */
+@endif

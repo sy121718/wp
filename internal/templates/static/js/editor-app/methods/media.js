@@ -4,6 +4,9 @@ import { normalizeMediaURL } from "../../editor/media-url.js";
 function textOf(value) {
   return typeof value === "string" ? value : "";
 }
+function isUploadableImage(file) {
+  return /\.(jpe?g|png|gif|webp)$/i.test(file.name) || /^image\//.test(file.type);
+}
 const mediaMethods = {
   // initMediaPicker 绑定媒体弹层（关闭/遮罩/上传/搜索），由编辑器 init 调用。
   initMediaPicker() {
@@ -275,9 +278,14 @@ const mediaMethods = {
   uploadMedia(file) {
     if (!file) return;
     var self = this;
+    if (!isUploadableImage(file)) {
+      alert("仅支持 JPG/PNG/GIF/WebP 图片");
+      return;
+    }
     var form = new FormData();
     form.append("file", file);
     fetch("/api/media/upload", { method: "POST", headers: csrfHeaders({}), body: form }).then(function(r) {
+      if (!r.ok) throw new Error("上传失败，请稍后重试");
       return r.json();
     }).then(function(body) {
       if (body && body.code >= 400) {
@@ -306,10 +314,11 @@ const mediaMethods = {
       }
       self.loadMediaList();
     }).catch(function() {
-      alert("上传失败");
+      alert("上传失败，请检查网络后重试");
     });
   }
 };
 export {
+  isUploadableImage,
   mediaMethods
 };

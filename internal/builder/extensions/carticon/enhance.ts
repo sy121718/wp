@@ -74,4 +74,19 @@ function initCartIconPanels() {
     roots.forEach(function(root: HTMLElement) { if (open(root)) close(root, root.contains(document.activeElement)); });
   });
   window.addEventListener('resize', function() { roots.forEach(function(root: HTMLElement) { if (open(root)) place(root); }); });
+
+  // 角标：`data-site-view="cartCount"` 的写入由 site-commerce.js 完成；这里只负责
+  // 不把初始的 0 当成真实数量，并在读取失败时给出可见/可访问的状态提示。
+  document.addEventListener('site:data', function(event: Event) {
+    var count = event.target as HTMLElement | null;
+    if (!count || !count.matches('.sky-cart-icon-count')) return;
+    count.removeAttribute('data-cart-count-pending');
+    count.removeAttribute('data-site-error');
+  });
+  document.addEventListener('site:data:error', function(event: Event) {
+    var count = event.target as HTMLElement | null;
+    if (!count || !count.matches('.sky-cart-icon-count')) return;
+    count.setAttribute('data-site-error', 'true');
+    count.textContent = '—';
+  });
 }

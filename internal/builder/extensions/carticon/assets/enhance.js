@@ -85,4 +85,16 @@ function initCartIconPanels() {
       if (open(root)) place(root);
     });
   });
+  document.addEventListener("site:data", function(event) {
+    var count = event.target;
+    if (!count || !count.matches(".sky-cart-icon-count")) return;
+    count.removeAttribute("data-cart-count-pending");
+    count.removeAttribute("data-site-error");
+  });
+  document.addEventListener("site:data:error", function(event) {
+    var count = event.target;
+    if (!count || !count.matches(".sky-cart-icon-count")) return;
+    count.setAttribute("data-site-error", "true");
+    count.textContent = "—";
+  });
 }

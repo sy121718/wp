@@ -128,3 +128,45 @@ func TestInspectorPanelRepeaterHiddenOnStyleTab(t *testing.T) {
 		t.Errorf("样式页签不该出现重复项面板：\n%s", body)
 	}
 }
+
+// 行内下拉与条件字段：行为决定显示哪个目标输入，二维码行不显示链接输入。
+func TestInspectorPanelRepeaterSelectExtras(t *testing.T) {
+	doc := `{"settings":{},"root":[{"id":"fab1","type":"core.fabmenu",` +
+		`"props":{"actions":[` +
+		`{"label":"在线咨询","icon":"message-circle","kind":"link","url":"/contact"},` +
+		`{"label":"关注我们","icon":"qr-code","kind":"qr","image":"/static/img/qr-sample.svg"}]}}]}`
+	body := postInspector(t, doc, "fab1", "content")
+	for _, want := range []string{
+		`data-wb-rep-extra="kind" data-wb-rep-index="0" data-wb-rep-kind="select"`,
+		`<option value="link" selected>打开链接</option>`,
+		`<option value="qr" selected>显示二维码</option>`,
+		`data-wb-rep-cond="kind=link"`,
+		`data-wb-rep-cond="kind=qr"`,
+		`data-wb-rep-kind="media" value="/static/img/qr-sample.svg"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("浮动菜单条目面板缺少 %q\n%s", want, body)
+		}
+	}
+}
+
+// 稳定路径 + 批量导入/清空：路径用 data-wb-rep-path（不能被检查器的 data-wb-path 委托接走）；
+// 两个按钮走既有 repeater op 委托，由客户端解析 JSON 一次提交。
+func TestInspectorPanelRepeaterBatchAndPath(t *testing.T) {
+	body := postInspector(t, accordionDoc, "acc1", "content")
+	for _, want := range []string{
+		`data-wb-rep-index="0" data-wb-rep-path="items[0].title"`,
+		`data-wb-rep-index="1" data-wb-rep-path="items[1].title"`,
+		`data-wb-rep-batch`,
+		`data-wb-rep-op="import"`,
+		`data-wb-rep-op="clear"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("重复项面板缺少 %q\n%s", want, body)
+		}
+	}
+	// 批量控件不得带 data-wb-path：否则外层委托会把 JSON 字符串当成单个字段写坏数组。
+	if strings.Contains(body, `data-wb-rep-batch" data-wb-path`) || strings.Contains(body, `data-wb-path="items"`) {
+		t.Errorf("批量控件不能走 data-wb-path 委托：\n%s", body)
+	}
+}

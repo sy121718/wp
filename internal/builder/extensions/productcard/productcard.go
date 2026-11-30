@@ -18,11 +18,31 @@ const (
 	defaultCurrency = "¥"
 
 	defaultTitleTag = "h3"
+
+	DataModeStatic     = "static"
+	DataModeCollection = "collection"
 )
+
+// StaticProduct 是静态录入模式下的一张商品卡；字段与集合项同口径。
+type StaticProduct struct {
+	Title        string `json:"title,omitempty"`
+	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图"`
+	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明"`
+	Price        string `json:"price,omitempty" ct:"text,maxlen=40,sec=content,label=价格"`
+	ComparePrice string `json:"comparePrice,omitempty" ct:"text,maxlen=40,sec=content,label=划线价"`
+	Tags         string `json:"tags,omitempty" ct:"text,maxlen=120,sec=content,label=标签（逗号分隔）"`
+	Link         string `json:"link,omitempty" ct:"text,maxlen=200,sec=content,label=链接"`
+}
 
 var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 
 type Props struct {
+	// DataMode=static 时不读内容解析器，普通页面也能插入商品卡。
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=collection,sec=content,label=取数模式"`
+
+	// StaticItem 是静态录入的唯一一张卡（商品卡是单卡组件）。
+	StaticItem StaticProduct `json:"staticItem,omitempty"`
+
 	ImageField string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段"`
 
 	ImageAltField string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段"`
@@ -52,13 +72,18 @@ type Component struct {
 
 var Widget = &Component{Atom: core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
-		TypeName:             Type,
-		ValidateExtra:        validateExtra,
-		PaletteCategory:      core.PaletteCategoryBasic,
+		TypeName:        Type,
+		ValidateExtra:   validateExtra,
+		PaletteCategory: core.PaletteCategoryBasic,
+		// 默认仍走实体绑定（保持调色板 RequiredEntityTypes 与既有插入规则）；
+		// 手工把 dataMode 切到 static 后，普通页面也能插入而不依赖内容解析器。
 		PaletteEntityContext: true,
+		ContentKeys:          []string{"dataMode", "staticItem"},
 		DisplayName:          "商品卡",
-		Hint:                 "吃商品数据的最小展示单元（可作集合卡模板）",
+		Hint:                 "吃商品数据或静态录入的最小展示单元",
 		DefaultProps: map[string]any{
+			"dataMode":          DataModeCollection,
+			"staticItem":        StaticProduct{},
 			"imageField":        "item.images",
 			"titleField":        "item.name",
 			"priceField":        "item.priceRange",
@@ -102,7 +127,17 @@ func (p *Props) slotFields() []slotField {
 	}
 }
 
+func effectiveDataMode(p *Props) string {
+	if p != nil && strings.TrimSpace(p.DataMode) == DataModeStatic {
+		return DataModeStatic
+	}
+	return DataModeCollection
+}
+
 func validateExtra(p *Props, _ string) (err error) {
+	if effectiveDataMode(p) == DataModeStatic {
+		return nil
+	}
 	declared := 0
 	for _, s := range p.slotFields() {
 		if s.Field == "" {
@@ -133,6 +168,9 @@ func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err er
 		if uerr := json.Unmarshal(node.Props, &p); uerr != nil {
 			return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
 		}
+	}
+	if effectiveDataMode(&p) == DataModeStatic {
+		return nil, nil
 	}
 	for _, s := range p.slotFields() {
 		if s.Field == "" {

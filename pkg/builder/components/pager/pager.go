@@ -1,7 +1,8 @@
-// Package pager 实现分页器：带页码的翻页按钮。
+// Package pager 实现分页器：页码按钮，以及轮播联动的箭头 / 圆点两种变体。
 //
 // 语料来源 Motion Prompt #1-026（Pagination）：页码按钮、当前页高亮、上一页下一页。
-// 纯展示 + 真实链接，翻页由 URL 决定，不需要 JS。
+// numbers 变体是纯展示 + 真实链接，翻页由 URL 决定，不需要 JS；
+// arrows / dots 变体只发联动事件，由同页轮播接管，不自己改 DOM。
 package pager
 
 import (
@@ -17,26 +18,46 @@ const Type = "core.pager"
 
 const maxWindow = 9
 
+// 分页器的三种呈现变体。numbers 是原有页码链接；另外两种只发联动事件，
+// 让同一页面的轮播（data-imgcarousel）跳到对应页。
+const (
+	VariantNumbers = "numbers"
+	VariantArrows  = "arrows"
+	VariantDots    = "dots"
+)
+
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("pager", pagerTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initPagerLinkage"},
+		Feats:  []string{"data-pager-linkage"},
+		Source: pagerLinkageJS,
+	})
 }
+
+//go:embed assets/enhance.js
+var pagerLinkageJS string
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
+func (c *Component) Type() string           { return Type }
 func (c *Component) Translatable() []string { return []string{"prevText", "nextText"} }
-func (c *Component) PropsSpec() any { return &Props{} }
+func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
-		DefaultProps: map[string]any{"total": 8, "current": 1},
-		DisplayName:  "分页器", Hint: "页码翻页",
+		DefaultProps: map[string]any{"total": 8, "current": 1, "variant": VariantNumbers},
+		DisplayName:  "分页器", Hint: "页码翻页 / 轮播箭头 / 轮播圆点",
 	}
 }
 
 type Props struct {
+	Variant string `json:"variant,omitempty" ct:"select,numbers=页码链接,arrows=前后箭头,dots=轮播圆点,default=numbers,sec=content,label=呈现变体"`
+
+	Target string `json:"target,omitempty" ct:"text,maxlen=80,sec=content,label=联动轮播选择器,help=arrows/dots 用来定位同页轮播，如 #carousel-1；留空取第一个"`
+
 	Total int `json:"total,omitempty" ct:"int,min:1,max:99,sec=content,label=总页数"`
 
 	Current int `json:"current,omitempty" ct:"int,min=1,max=99,sec=content,label=当前页"`
@@ -76,6 +97,11 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
+	switch effectiveVariant(&p) {
+	case VariantNumbers, VariantArrows, VariantDots:
+	default:
+		return fmt.Errorf("节点 %s: 无效的呈现变体 %q", node.ID, p.Variant)
+	}
 	if p.Total < 1 {
 		return fmt.Errorf("节点 %s: 总页数至少为 1", node.ID)
 	}
@@ -83,6 +109,17 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		return fmt.Errorf("节点 %s: 当前页 %d 超出 1~%d", node.ID, p.Current, p.Total)
 	}
 	return nil
+}
+
+// effectiveVariant 把空值与未知值都收敛到页码变体，旧节点也能正常打开。
+func effectiveVariant(p *Props) string {
+	if p != nil {
+		switch p.Variant {
+		case VariantArrows, VariantDots:
+			return p.Variant
+		}
+	}
+	return VariantNumbers
 }
 
 // window 返回要显示的页码（超长时用 -1 表示省略号）。
@@ -120,7 +157,7 @@ var pagerCSS string
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"active": orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
+		"active":   orDefault(p.ActiveColor, "var(--sky-c-primary, #2563eb)"),
 		"num_text": orDefault(p.NumColor, "var(--sky-c-text, #111827)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, pagerCSS, vars); err != nil {

@@ -126,6 +126,9 @@ function makeWB() {
   wb.syncInspector = function () {}; wb.refreshCanvas = function () {};
   wb.patchCanvas = function () {}; wb.backupDoc = function () {};
   wb.setNotice = function () {}; wb.invalidateInspector = function () {}; wb.showLibrary = function () {}; wb.showEdit = function () {};
+  // 插入落点：测试桩无组件库选择器状态，默认根级（与编辑器默认值一致）。
+  wb.insertPlacement = 'root';
+  wb.getInsertPlacement = function () { return 'root'; };
   return wb;
 }
 // insertRoot 与画布「未选中任何节点时点击组件库」一致：插到顶级。

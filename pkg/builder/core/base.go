@@ -182,6 +182,14 @@ type AdvancedProps struct {
 	MaxHeight   ResponsiveString `json:"maxHeight,omitempty" ct:"rsize,sec=layout,label=最大高度"`
 	AspectRatio ResponsiveString `json:"aspectRatio,omitempty" ct:"rtext,sec=layout,label=宽高比"`
 
+	// 常用视觉一等字段：字号 / 文字色 / 背景色 / 覆盖层、高度与最小高度走三端响应。
+	// 它们落在「基础样式」分组，检查器常规可见区就能改；customCss 仍是任意声明的兜底。
+	// 留空不产出任何声明，存量文档与 golden 产物保持不变。
+	FontSize        ResponsiveString `json:"fontSize,omitempty" ct:"rsize,min=0,max=300,sec=style,label=字号"`
+	Color           ResponsiveString `json:"color,omitempty" ct:"rtext,sec=style,label=文字颜色"`
+	BackgroundColor ResponsiveString `json:"backgroundColor,omitempty" ct:"rtext,sec=background,label=背景颜色"`
+	Overlay         ResponsiveString `json:"overlay,omitempty" ct:"rtext,sec=background,label=覆盖层颜色"`
+
 	AlignSelf string `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐"`
 
 	// 定位与偏移：与 Elementor 的 Position + 水平/垂直方向与偏移同一套语义，所有组件共用。
@@ -459,6 +467,30 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	desktop = append(desktop, geometry[0]...)
 	tablet = append(tablet, geometry[1]...)
 	mobile = append(mobile, geometry[2]...)
+
+	// 覆盖层：用 ::before 铺满节点，不挡点击、排在内容下方（z-index:-1）。
+	// ::after 已被渐变边框占用，两者互不冲突。渐变边框那段会按需补 position:relative，
+	// 这里同样在有覆盖层值时补定位上下文，作者显式选了定位则以作者为准。
+	for i, bp := range []string{BreakpointDesktop, BreakpointTablet, BreakpointMobile} {
+		v := a.Overlay.Values()[i]
+		if v == "" || !isSafeColorValue(v) {
+			continue
+		}
+		b.Add(bp, sel+"::before", []string{
+			"content: \"\"", "position: absolute", "inset: 0",
+			"background: " + v, "pointer-events: none", "z-index: 0",
+		})
+		if a.Position.Values()[i] == "" {
+			switch bp {
+			case BreakpointDesktop:
+				desktop = append(desktop, "position: relative")
+			case BreakpointTablet:
+				tablet = append(tablet, "position: relative")
+			case BreakpointMobile:
+				mobile = append(mobile, "position: relative")
+			}
+		}
+	}
 
 	if a.AlignSelf != "" && a.AlignSelf != "auto" {
 		desktop = append(desktop, "align-self: "+alignSelfMap[a.AlignSelf])

@@ -425,8 +425,9 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		seen[key] = true
 		out = append(out, InspectorSection{
 			Key: key, Title: in.Labels.sectionTitle(key), Fields: fields, Used: used[key],
-			// 圆角常开：它属于「每屏都可能调」的外观项，埋进折叠组等于没有。
-			Open: used[key] > 0 || key == "content" || key == "radius" || len(out) == 0,
+			// 基础样式（一等视觉字段）与圆角常开：它们属于「每屏都可能调」的外观项，
+			// 埋进折叠组等于没有；customCss 仍留在最后的折叠组作兜底。
+			Open: used[key] > 0 || key == "content" || key == "style" || key == "radius" || len(out) == 0,
 		})
 	}
 	rest := make([]string, 0, 4)
@@ -1012,6 +1013,15 @@ func repeaterRowsOf(props map[string]any, spec *core.AlignedRepeaterSpec) []repe
 				if b, ok := entry[ex.Key].(bool); ok && b {
 					row.Extras[ex.Key] = "1"
 				}
+			case "number":
+				// 数值字段统一按字符串读出，渲染成 number 输入；
+				// 客户端 setExtra 会写回数值，保持 props 原类型一致。
+				switch v := entry[ex.Key].(type) {
+				case string:
+					row.Extras[ex.Key] = v
+				case float64:
+					row.Extras[ex.Key] = strconv.FormatFloat(v, 'f', -1, 64)
+				}
 			default:
 				if v, ok := entry[ex.Key].(string); ok {
 					row.Extras[ex.Key] = v
@@ -1028,22 +1038,76 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 	b.WriteString(`<div class="wb-repeater" data-wb-rep="` + html.EscapeString(spec.Type) +
 		`" data-wb-rep-field="` + html.EscapeString(spec.Field) + `">`)
 	for i, row := range rows {
-		b.WriteString(`<div class="wb-repeater-row" data-wb-rep-index="` + fmt.Sprint(i) + `">`)
+		// 稳定路径给自动化与辅助技术定位：即使重排/增删，当前索引下的字段路径始终可推导。
+		// 用 data-wb-rep-path 而非 data-wb-path —— 后者会被 inspector.ts 的提交委托接走，
+		// 与 repeater 自身的 onchange 双写同一数组。
+		path := "items[" + fmt.Sprint(i) + "]." + spec.Field
+		if spec.AlignKey != "" {
+			path = spec.AlignKey + "[" + fmt.Sprint(i) + "]." + spec.Field
+		}
+		b.WriteString(`<div class="wb-repeater-row" data-wb-rep-index="` + fmt.Sprint(i) +
+			`" data-wb-rep-path="` + html.EscapeString(path) + `">`)
 		b.WriteString(`<div class="wb-repeater-mid">`)
 		placeholder := spec.Noun + fmt.Sprint(i+1) + " " + spec.Label
 		b.WriteString(`<input type="text" data-wb-rep-input="` + fmt.Sprint(i) +
 			`" value="` + html.EscapeString(row.Value) + `" placeholder="` + html.EscapeString(placeholder) + `">`)
 		for _, ex := range spec.Extra {
+			var field strings.Builder
 			switch ex.Kind {
 			case "", "bool":
 				checked := ""
 				if row.Extras[ex.Key] == "1" {
 					checked = " checked"
 				}
-				b.WriteString(`<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="` +
+				field.WriteString(`<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="` +
 					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) + `"` + checked + `> ` + html.EscapeString(ex.Label) + `</label>`)
+			case "select":
+				// 当前值空时按组件默认取第一项：服务端不保存「未选」，下拉必须有一个落点。
+				cur := row.Extras[ex.Key]
+				if cur == "" && len(ex.Options) > 0 {
+					cur = ex.Options[0].Value
+				}
+				field.WriteString(`<select data-wb-rep-extra="` + html.EscapeString(ex.Key) +
+					`" data-wb-rep-index="` + fmt.Sprint(i) + `" data-wb-rep-kind="select" aria-label="` + html.EscapeString(ex.Label) + `">`)
+				for _, opt := range ex.Options {
+					sel := ""
+					if opt.Value == cur {
+						sel = " selected"
+					}
+					label := opt.Label
+					if label == "" {
+						label = opt.Value
+					}
+					field.WriteString(`<option value="` + html.EscapeString(opt.Value) + `"` + sel + `>` + html.EscapeString(label) + `</option>`)
+				}
+				field.WriteString(`</select>`)
+			case "color":
+				// 颜色用原生取色器 + 文本双写入：客户端 setExtra 读 value，文本改动即提交。
+				field.WriteString(`<div class="wb-rep-inline"><input type="color" class="wb-rep-color" style="width:32px;height:28px;padding:0;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;flex:0 0 auto" value="` +
+					cssColorInputValue(row.Extras[ex.Key]) +
+					`" aria-label="` + html.EscapeString(ex.Label) + `"><input type="text" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="color" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="#rrggbb / var(--sky-c-…)"></div>`)
+			case "number":
+				field.WriteString(`<input type="number" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="number" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="` + html.EscapeString(ex.Label) + `">`)
+			case "richtext":
+				// 富文本在重复项行里退化为多行文本：行内空间放不下 Trix 编辑器，
+				// 值仍是原样字符串，客户端 setExtra 读 value 即可写回。
+				field.WriteString(`<textarea rows="2" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="richtext" placeholder="` + html.EscapeString(ex.Label) + `">` +
+					html.EscapeString(row.Extras[ex.Key]) + `</textarea>`)
+			case "datetime":
+				field.WriteString(`<input type="text" data-wb-rep-extra="` +
+					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
+					`" data-wb-rep-kind="datetime" value="` + html.EscapeString(row.Extras[ex.Key]) +
+					`" placeholder="` + html.EscapeString(ex.Label) + ` (YYYY-MM-DD HH:MM:SS)">`)
 			case "icon":
-				b.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
+				field.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
 					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
 					`" data-wb-rep-kind="icon" value="` + html.EscapeString(row.Extras[ex.Key]) +
 					`" placeholder="` + html.EscapeString(ex.Label) +
@@ -1051,18 +1115,36 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) +
 					`" title="从图标库选择" aria-label="` + html.EscapeString(ex.Label) + `">＋</button></div>`)
 			case "media":
-				b.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
+				field.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
 					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
 					`" data-wb-rep-kind="media" value="` + html.EscapeString(row.Extras[ex.Key]) +
 					`" placeholder="` + html.EscapeString(ex.Label) +
 					`"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-media="` + fmt.Sprint(i) +
 					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) + `">媒体库</button></div>`)
 			default:
-				b.WriteString(`<input type="text" data-wb-rep-extra="` +
+				field.WriteString(`<input type="text" data-wb-rep-extra="` +
 					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
 					`" data-wb-rep-kind="` + html.EscapeString(ex.Kind) + `" value="` + html.EscapeString(row.Extras[ex.Key]) +
 					`" placeholder="` + html.EscapeString(ex.Label) + `">`)
 			}
+			if ex.ShowWhen == nil {
+				b.WriteString(field.String())
+				continue
+			}
+			hidden := ""
+			visible := false
+			for _, v := range ex.ShowWhen.Values {
+				if row.Extras[ex.ShowWhen.Key] == v {
+					visible = true
+					break
+				}
+			}
+			if !visible {
+				hidden = " hidden"
+			}
+			b.WriteString(`<div class="wb-rep-extra-fld" data-wb-rep-cond="` +
+				html.EscapeString(ex.ShowWhen.Key+"="+strings.Join(ex.ShowWhen.Values, "|")) + `"` + hidden + `>` +
+				field.String() + `</div>`)
 		}
 		b.WriteString(`</div><div class="wb-repeater-acts">`)
 		if i > 0 {
@@ -1078,6 +1160,15 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 	}
 	b.WriteString(`<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">` +
 		html.EscapeString(spec.AddText) + `</button>`)
+	// 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
+	// 归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。
+	b.WriteString(`<div class="wb-rep-batch" style="margin-top:8px;border-top:1px dashed var(--sky-c-border,#e5e7eb);padding-top:8px">` +
+		`<textarea rows="3" class="wb-rep-batch-input" data-wb-rep-batch aria-label="批量 JSON 导入" placeholder="粘贴 JSON 数组（如 [{&quot;` +
+		html.EscapeString(spec.Field) + `&quot;:&quot;文案&quot;}]）或每行一个文本" style="width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;padding:6px"></textarea>` +
+		`<div class="wb-rep-batch-acts" style="display:flex;gap:6px;margin-top:6px">` +
+		`<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">批量导入</button>` +
+		`<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">清空全部</button>` +
+		`</div></div>`)
 	// 原子组件（Plain）的条目没有对应面板，不报「数量不一致」——只报总数。
 	if spec.Plain {
 		b.WriteString(`<p class="wb-empty">共 ` + fmt.Sprint(len(rows)) + ` 项</p></div>`)
@@ -1099,6 +1190,33 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 	}
 	b.WriteString(`</p></div>`)
 	return b.String()
+}
+
+// cssColorInputValue 把重复项行里的颜色归一成原生取色器能识别的 #rrggbb。
+// var()/命名色/非法值一律回落到黑色 —— 取色器只是快捷入口，真实值仍由旁边的文本框承载。
+func cssColorInputValue(v string) string {
+	if len(v) == 7 && v[0] == '#' {
+		ok := true
+		for _, r := range v[1:] {
+			if (r < '0' || r > '9') && (r < 'a' || r > 'f') && (r < 'A' || r > 'F') {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return v
+		}
+	}
+	if len(v) == 4 && v[0] == '#' {
+		if r, e1 := strconv.ParseUint(v[1:2], 16, 8); e1 == nil {
+			if g, e2 := strconv.ParseUint(v[2:3], 16, 8); e2 == nil {
+				if b, e3 := strconv.ParseUint(v[3:4], 16, 8); e3 == nil {
+					return fmt.Sprintf("#%02x%02x%02x%02x%02x%02x", r, r, g, g, b, b)
+				}
+			}
+		}
+	}
+	return "#000000"
 }
 
 func fillRepeaterText(text string, values map[string]string) string {

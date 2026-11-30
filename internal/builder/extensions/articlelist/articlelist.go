@@ -96,10 +96,33 @@ const (
 
 	// 手选 / 排除都是单行文本，超过这个量级说明用错字段了。
 	maxPickList = 60
+
+	// 静态录入上限，与 productList 同口径。
+	MaxStaticArticles = 16
+
+	DataModeStatic     = "static"
+	DataModeCollection = "collection"
 )
 
+// StaticArticle 是静态录入的一篇文章；字段与集合项同义，复用 buildCard。
+type StaticArticle struct {
+	Title         string `json:"title,omitempty"`
+	Slug          string `json:"slug,omitempty" ct:"text,maxlen=120,sec=content,label=链接 slug"`
+	FeaturedImage string `json:"featuredImage,omitempty" ct:"media,maxlen=400,sec=content,label=封面图"`
+	Excerpt       string `json:"excerpt,omitempty" ct:"text,maxlen=240,sec=content,label=摘要"`
+	Category      string `json:"category,omitempty" ct:"text,maxlen=60,sec=content,label=分类"`
+	Date          string `json:"date,omitempty" ct:"text,maxlen=40,sec=content,label=日期"`
+	Author        string `json:"author,omitempty" ct:"text,maxlen=60,sec=content,label=作者"`
+}
+
 type Props struct {
-	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源"`
+	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
+	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式"`
+
+	// StaticItems 是静态录入的文章条目；检查器原生重复项面板可增删改。
+	StaticItems []StaticArticle `json:"staticItems,omitempty"`
+
+	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源,showif=dataMode:collection"`
 	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,sec=collection,label=取几条"`
 	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序"`
 	Category         string `json:"category,omitempty" ct:"text,maxlen=100,sec=collection,label=分类"`
@@ -107,8 +130,8 @@ type Props struct {
 	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除"`
 	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`
 
-	Display  string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页,carousel=轮播,default=grid,sec=style,label=呈现方式"`
-	Columns  string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,default=3,sec=style,label=列数,showif=display:grid|paged"`
+	Display  string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式"`
+	Columns  string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=列数,showif=display:grid|paged"`
 	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级"`
 	// Skin 的「默认」用空值选项：parseControlTag 把 default= 前缀当成控件默认值解析，
 	// 选项值写 default=默认 会被吃成 Default 而不是可选项。代码把 ""/default 都当默认皮肤。
@@ -162,6 +185,22 @@ type Component struct{}
 
 func (c *Component) CollectionProp() string { return "collectionSource" }
 
+// AlignedRepeater 让静态文章条目出现在检查器的重复项面板里。
+func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
+	return core.AlignedRepeaterSpec{
+		AlignKey: "staticItems", Field: "title", Noun: "文章", Label: "标题", AddText: "+ 添加文章",
+		Extra: []core.RepeaterExtra{
+			{Key: "slug", Label: "链接 slug", Kind: "text"},
+			{Key: "featuredImage", Label: "封面图", Kind: "media"},
+			{Key: "excerpt", Label: "摘要", Kind: "text"},
+			{Key: "category", Label: "分类", Kind: "text"},
+			{Key: "date", Label: "日期", Kind: "text"},
+			{Key: "author", Label: "作者", Kind: "text"},
+		},
+		Plain: true,
+	}
+}
+
 func (c *Component) Type() string { return Type }
 
 func (c *Component) PropsSpec() any { return &Props{} }
@@ -170,9 +209,14 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type:     Type,
 		Category: core.PaletteCategoryBasic,
+		// 服务端不得替历史节点补 static：声明了集合源的老节点必须继续走数据源。
+		ContentKeys: []string{"dataMode", "staticItems"},
 
 		DefaultProps: map[string]any{
-			// 没有这一项，从组件库拖进来的实例数据源为空，直接渲染「暂无文章」。
+			// 普通页面插入默认静态录入，不绑定实体字段，避免 422。
+			"dataMode":    DataModeStatic,
+			"staticItems": []any{},
+			// 数据源模式沿用既有默认值。
 			"collectionSource": SourceArticle,
 			"collectionLimit":  defaultLimit,
 			"display":          DisplayGrid,
@@ -193,7 +237,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			"arrowStyle":     ArrowSolid,
 		},
 		DisplayName: "文章列表",
-		Hint:        "按集合源自动出文章卡片",
+		Hint:        "静态录入或按集合源铺开文章卡片",
 	}
 }
 
@@ -210,6 +254,18 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		return err
 	}
 
+	switch effectiveDataMode(&p) {
+	case DataModeStatic:
+		if len(p.StaticItems) > MaxStaticArticles {
+			return fmt.Errorf("节点 %s: 静态录入文章最多 %d 条", node.ID, MaxStaticArticles)
+		}
+	case DataModeCollection:
+		if strings.TrimSpace(p.CollectionSource) == "" {
+			return fmt.Errorf("节点 %s: 数据源绑定需要选择文章集合", node.ID)
+		}
+	default:
+		return fmt.Errorf("节点 %s: 无效的取数模式 %q", node.ID, p.DataMode)
+	}
 	if s := strings.TrimSpace(p.CollectionSource); s != "" && s != SourceArticle {
 		return fmt.Errorf("节点 %s: 数据源 %q 不支持（当前只认 content:article）", node.ID, s)
 	}
@@ -253,6 +309,17 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	return nil
 }
 
+// effectiveDataMode 收敛空值与历史节点：显式集合源且未声明模式时仍走数据源。
+func effectiveDataMode(p *Props) string {
+	if p != nil && strings.TrimSpace(p.DataMode) == DataModeCollection {
+		return DataModeCollection
+	}
+	if p != nil && strings.TrimSpace(p.DataMode) == "" && strings.TrimSpace(p.CollectionSource) != "" {
+		return DataModeCollection
+	}
+	return DataModeStatic
+}
+
 func effectiveLimit(p *Props) int {
 	if p == nil || p.CollectionLimit <= 0 {
 		return defaultLimit
@@ -294,7 +361,7 @@ func effectiveColumns(p *Props) string {
 		return defaultColumns
 	}
 	switch p.Columns {
-	case "2", "3", "4":
+	case "2", "3", "4", "5", "6":
 		return p.Columns
 	default:
 		return "auto"
@@ -312,6 +379,10 @@ func gridTemplateColumns(display, cols string) string {
 		return "repeat(3, minmax(0, 1fr))"
 	case "4":
 		return "repeat(4, minmax(0, 1fr))"
+	case "5":
+		return "repeat(5, minmax(0, 1fr))"
+	case "6":
+		return "repeat(6, minmax(0, 1fr))"
 	default:
 
 		return "repeat(auto-fill, minmax(min(100%, 16rem), 1fr))"

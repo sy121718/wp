@@ -3,12 +3,16 @@ package components
 
 import (
 	_ "go_wp/pkg/builder/components/accordion"
+	_ "go_wp/pkg/builder/components/announcementbar"
 	_ "go_wp/pkg/builder/components/arcgallery"
 	_ "go_wp/pkg/builder/components/aspectswitch"
 	_ "go_wp/pkg/builder/components/badge"
 	_ "go_wp/pkg/builder/components/bottomsheet"
 	_ "go_wp/pkg/builder/components/avatarsel"
 	_ "go_wp/pkg/builder/components/breadcrumb"
+	_ "go_wp/pkg/builder/components/brandlogo"
+	_ "go_wp/pkg/builder/components/cookiebanner"
+	_ "go_wp/pkg/builder/components/dialog"
 	_ "go_wp/pkg/builder/components/button"
 	_ "go_wp/pkg/builder/components/card"
 	_ "go_wp/pkg/builder/components/checktick"

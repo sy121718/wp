@@ -82,13 +82,13 @@ func effectOf(p *Props) string {
 	return p.Effect
 }
 
-// clampPerView 把每屏张数收进 1~4；0 表示「该端沿用上一档」，由调用方解析。
+// clampPerView 把每屏张数收进 1~6；0 表示「该端沿用上一档」，由调用方解析。
 func clampPerView(n int) int {
 	if n < 0 {
 		return 1
 	}
-	if n > 4 {
-		return 4
+	if n > 6 {
+		return 6
 	}
 	return n
 }
@@ -156,11 +156,11 @@ type Item struct {
 }
 
 type PerView struct {
-	Desktop int `json:"desktop,omitempty" ct:"int,min=0,max=4,sec=content,label=桌面端每屏张数"`
+	Desktop int `json:"desktop,omitempty" ct:"int,min=0,max=6,sec=content,label=桌面端每屏张数"`
 
-	Tablet int `json:"tablet,omitempty" ct:"int,min=0,max=4,sec=content,label=平板端每屏张数"`
+	Tablet int `json:"tablet,omitempty" ct:"int,min=0,max=6,sec=content,label=平板端每屏张数"`
 
-	Mobile int `json:"mobile,omitempty" ct:"int,min=0,max=4,sec=content,label=移动端每屏张数"`
+	Mobile int `json:"mobile,omitempty" ct:"int,min=0,max=6,sec=content,label=移动端每屏张数"`
 }
 
 type Props struct {
@@ -272,16 +272,16 @@ var Widget = core.Atom[Props]{
 			"slidesToScroll": 1,
 			"autoplay":       0,
 			"showArrows":     true,
-			"showDots":     true,
-			"gap":          "16px",
-			"aspectRatio":  "16:9",
-			"objectFit":    "cover",
-			"captionMode":  CaptionOverlay,
-			"captionAlign": "left",
-			"overlayColor": "rgba(0,0,0,0.55)",
+			"showDots":       true,
+			"gap":            "16px",
+			"aspectRatio":    "16:9",
+			"objectFit":      "cover",
+			"captionMode":    CaptionOverlay,
+			"captionAlign":   "left",
+			"overlayColor":   "rgba(0,0,0,0.55)",
 		},
-		ContentKeys:  []string{"items"},
-		Translatable: []string{"alt", "title", "subtitle"},
+		ContentKeys:   []string{"items"},
+		Translatable:  []string{"alt", "title", "subtitle"},
 		ValidateExtra: validateExtra,
 	},
 }
@@ -329,8 +329,8 @@ func validateExtra(p *Props, nodeID string) error {
 		{"平板端", p.PerView.Tablet},
 		{"移动端", p.PerView.Mobile},
 	} {
-		if bp.n < 0 || bp.n > 4 {
-			return fmt.Errorf("%s每屏张数需在 0~4 之间: %d", bp.name, bp.n)
+		if bp.n < 0 || bp.n > 6 {
+			return fmt.Errorf("%s每屏张数需在 0~6 之间: %d", bp.name, bp.n)
 		}
 	}
 

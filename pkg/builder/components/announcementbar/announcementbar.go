@@ -1,0 +1,151 @@
+// Package announcementbar 实现顶部公告条：促销文案、背景色、高度与滚动/静态展示。
+//
+// 滚动用 CSS 动画完成（零 JS），每实例一份帧名避免同页多条公告互相干扰。
+package announcementbar
+
+import (
+	_ "embed"
+	"fmt"
+	"strconv"
+	"strings"
+
+	json "go_wp/pkg/jsonx"
+
+	"go_wp/pkg/builder/core"
+)
+
+const Type = "core.announcementbar"
+
+func init() {
+	core.Register(&Component{}, nodeViewOf)
+	core.RegisterTemplate("announcementbar", announcementbarTemplate)
+}
+
+type Component struct{}
+
+func (c *Component) Type() string           { return Type }
+func (c *Component) Translatable() []string { return []string{"text"} }
+func (c *Component) PropsSpec() any         { return &Props{} }
+
+func (c *Component) Palette() core.PaletteMeta {
+	return core.PaletteMeta{
+		Type: Type, Category: core.PaletteCategoryBasic,
+		DefaultProps: map[string]any{"text": "限时优惠，全场包邮", "bgColor": "#0d1738", "height": 36, "marquee": false},
+		DisplayName:  "公告条", Hint: "顶部促销/通知条",
+	}
+}
+
+type Props struct {
+	Text string `json:"text,omitempty" ct:"text,maxlen=300,sec=content,label=公告文案"`
+
+	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=背景色"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
+
+	// Height 单位为像素，取值 20~120。
+	Height int `json:"height,omitempty" ct:"int,min=20,max=120,sec=style,label=高度(px)"`
+
+	// Marquee 开启后文案水平循环滚动；关闭时静态居中。
+	Marquee bool `json:"marquee,omitempty" ct:"bool,sec=style,label=滚动播放"`
+
+	Speed int `json:"speed,omitempty" ct:"int,min=4,max=120,showif=marquee:1,sec=style,label=滚动一圈秒数"`
+
+	FontSize int `json:"fontSize,omitempty" ct:"int,min=10,max=32,sec=style,label=字号(px)"`
+
+	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
+}
+
+func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
+	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
+	}
+	if len(node.Children) > 0 {
+		return fmt.Errorf("节点 %s: 公告条为原子组件，不允许子节点", node.ID)
+	}
+	var p Props
+	if len(node.Props) > 0 {
+		if err = json.Unmarshal(node.Props, &p); err != nil {
+			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	if adv := core.AdvancedOf(&p); adv != nil {
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
+	}
+	if err = core.ValidateSpec(&p, node.ID); err != nil {
+		return err
+	}
+	if strings.TrimSpace(p.Text) == "" {
+		return fmt.Errorf("%w: 节点 %s: 公告条需要文案", core.ErrIncompleteNode, node.ID)
+	}
+	if p.Height != 0 && (p.Height < 20 || p.Height > 120) {
+		return fmt.Errorf("节点 %s: 高度 %d 超出 20~120px", node.ID, p.Height)
+	}
+	if p.Speed != 0 && (p.Speed < 4 || p.Speed > 120) {
+		return fmt.Errorf("节点 %s: 滚动秒数 %d 超出 4~120", node.ID, p.Speed)
+	}
+	if p.FontSize != 0 && (p.FontSize < 10 || p.FontSize > 32) {
+		return fmt.Errorf("节点 %s: 字号 %d 超出 10~32px", node.ID, p.FontSize)
+	}
+	return nil
+}
+
+func heightOf(v int) int {
+	if v < 20 {
+		return 36
+	}
+	if v > 120 {
+		return 120
+	}
+	return v
+}
+
+func speedOf(v int) int {
+	if v < 4 {
+		return 16
+	}
+	if v > 120 {
+		return 120
+	}
+	return v
+}
+
+func fontSizeOf(v int) int {
+	if v < 10 {
+		return 13
+	}
+	if v > 32 {
+		return 32
+	}
+	return v
+}
+
+//go:embed announcementbar.css
+var announcementbarCSS string
+
+func compileCSS(id string, p *Props, b *core.CSSBuckets) {
+	vars := map[string]string{
+		"id":         id,
+		"height":     strconv.Itoa(heightOf(p.Height)) + "px",
+		"font_size":  strconv.Itoa(fontSizeOf(p.FontSize)) + "px",
+		"bg":         orDefault(p.BgColor, "var(--sky-c-primary, #2563eb)"),
+		"text_color": orDefault(p.TextColor, "var(--sky-c-on-primary, #fff)"),
+		"marquee":    core.BoolVar(p.Marquee),
+		"static":     core.BoolVar(!p.Marquee),
+		"speed":      strconv.Itoa(speedOf(p.Speed)),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), announcementbarCSS, vars); err != nil {
+		panic(fmt.Sprintf("announcementbar 组件样式解析失败: %v", err))
+	}
+}
+
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
+//go:embed announcementbar.jet
+var announcementbarTemplate string

@@ -91,6 +91,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 type SlideView struct {
 	Index int
 
+	// Path 是稳定的数组项路径，含索引；编辑器用它定位条目，不参与业务渲染。
+	Path string
+
 	AnchorID string
 
 	URL string
@@ -262,6 +265,7 @@ func BuildView(instanceID string, p *Props) View {
 		it := p.Items[i]
 		sv := SlideView{
 			Index: i,
+			Path:  "items[" + strconv.Itoa(i) + "]",
 			// 圆点是 <a href="#sky-slide-…"> 锚点：脚本没跑起来时也能跳到对应屏。
 			AnchorID:   "sky-slide-" + instanceID + "-" + strconv.Itoa(i),
 			URL:        it.URL,

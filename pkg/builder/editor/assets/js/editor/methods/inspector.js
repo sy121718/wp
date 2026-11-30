@@ -5,6 +5,7 @@ import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from "../core.j
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from "./controls/misc.js";
 import { inspectorTabOf } from "../experience.js";
 import { renderActionTargets, renderHeadingLink } from "../actions.js";
+import { clearFieldError, fieldContract, fieldContractError, showFieldError } from "./controls/base.js";
 import { get, set } from "./controls/base.js";
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from "./controls/selects.js";
 const textFocusRequests = /* @__PURE__ */ new WeakMap();
@@ -23,6 +24,7 @@ const inspectorMethods = {
     panel.oncompositionstart = null;
     panel.oncompositionend = null;
     panel.onclick = null;
+    panel.onerror = null;
     panel.replaceChildren();
     this._inspectorNode = null;
   },
@@ -163,6 +165,17 @@ const inspectorMethods = {
       } else {
         value = el.value;
       }
+      var contract = fieldContract(boundNode, "props." + path, value);
+      var errorCtx = { panel, node: boundNode, self };
+      if (contract.error) {
+        showFieldError(errorCtx, "props." + path, contract.error);
+        return;
+      }
+      clearFieldError(errorCtx, "props." + path);
+      if (contract.normalized !== void 0) {
+        value = contract.normalized;
+        el.value = String(value);
+      }
       if (geometryField("props." + path)) {
         void commitGeometryEdit(self, boundNode, { ["props." + path]: value }, (_target, proxy) => {
           proxy.applyLinkedFields("props." + path);
@@ -288,6 +301,13 @@ const inspectorMethods = {
         say(error && error.message || "新建失败，请稍后重试。");
       });
     }
+    panel.addEventListener("error", function(e) {
+      var img = e.target;
+      if (img instanceof HTMLImageElement && img.isConnected) {
+        img.classList.add("is-empty");
+        img.title = "图片加载失败，请检查地址或稍后重试";
+      }
+    }, true);
     panel.onclick = function(e) {
       var target = e.target;
       var segBtn = target && target.closest ? target.closest("[data-wb-seg-value]") : null;
@@ -370,6 +390,31 @@ const inspectorMethods = {
         });
         return;
       }
+      var paste = target && target.closest ? target.closest("[data-wb-media-batch]") : null;
+      if (paste) {
+        var batchPath = paste.getAttribute("data-wb-media-batch");
+        var area = panel.querySelector('[data-wb-media-batch-input="' + batchPath + '"]');
+        var urls = (area ? area.value : "").split("\n").map(function(s) {
+          return s.trim();
+        }).filter(Boolean);
+        if (!urls.length) {
+          paste.setAttribute("aria-label", "请先粘贴每行一个图片地址");
+          return;
+        }
+        var batchCurrent = get({ node: boundNode }, "props." + batchPath);
+        var first = Array.isArray(batchCurrent) && batchCurrent.length ? batchCurrent[0] : null;
+        var additions = first && typeof first === "object" ? urls.map(function(url) {
+          return { url };
+        }) : urls.slice();
+        var next = (Array.isArray(batchCurrent) ? batchCurrent : []).concat(additions);
+        self.snapshot();
+        setPath(batchPath, next);
+        self.renderTree();
+        self.refreshCanvas();
+        self.renderUI();
+        self.syncInspector();
+        return;
+      }
       var create = target && target.closest ? target.closest("[data-wb-nav-create]") : null;
       if (create) {
         e.preventDefault();
@@ -447,6 +492,43 @@ const inspectorMethods = {
         label.htmlFor = input.id;
         input.setAttribute("aria-label", (label.textContent || "").trim());
       });
+      ctx.panel.querySelectorAll('[data-wb-path][data-wb-kind="media"]').forEach(function(input) {
+        var key = input.getAttribute("data-wb-path") || "";
+        input.setAttribute("data-wb-media-url", key);
+        input.addEventListener("input", function() {
+          var err = fieldContractError(node, "props." + key, input.value);
+          if (err) {
+            input.setAttribute("aria-invalid", "true");
+            showFieldError(ctx, "props." + key, err);
+          } else {
+            input.removeAttribute("aria-invalid");
+            clearFieldError(ctx, "props." + key);
+          }
+        });
+      });
+      if (node.type === "core.gallery" || node.type === "core.arcgallery" || node.type === "core.imagecarousel" || node.type === "core.infoboxcarousel") {
+        var host = ctx.panel.querySelector(".wb-gallery-panel");
+        if (host && !ctx.panel.querySelector('[data-wb-media-batch-input="items"]')) {
+          var batch = document.createElement("div");
+          batch.className = "wb-field wb-media-batch";
+          var batchLabel = document.createElement("label");
+          batchLabel.textContent = "批量粘贴图片地址（每行一个）";
+          var batchArea = document.createElement("textarea");
+          batchArea.rows = 3;
+          batchArea.placeholder = "https://… 或 /storage/…（每行一个）";
+          batchArea.setAttribute("data-wb-media-batch-input", "items");
+          batchArea.setAttribute("aria-label", "批量粘贴图片地址或采集包本地路径，每行一个");
+          var batchBtn = document.createElement("button");
+          batchBtn.type = "button";
+          batchBtn.className = "wb-btn wb-btn-secondary wb-btn-sm";
+          batchBtn.textContent = "导入图片地址";
+          batchBtn.setAttribute("data-wb-media-batch", "items");
+          batch.appendChild(batchLabel);
+          batch.appendChild(batchArea);
+          batch.appendChild(batchBtn);
+          host.parentNode && host.parentNode.insertBefore(batch, host);
+        }
+      }
       renderFieldHints(ctx);
       window.WBUI.select.restoreOpen(ctx.panel, openSelectKeys);
       self.bindInspectorHtmx();

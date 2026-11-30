@@ -266,8 +266,9 @@ test("真实saveDraft/publishFlow等待恢复并向宿主提交精确JSON", asyn
   await inspector.commitGeometryEdit(self, self.findNode("a"), {
     "props.answer": "",
   });
-  assert.equal(await self.saveDraft(), false);
-  assert.equal(await self.publishFlow(), false);
+  // 几何日志未收敛不再阻断保存（改造任务书 P0-1）：照常落库并交宿主。
+  assert.equal(await self.saveDraft(), true);
+  assert.equal(await self.publishFlow(), true);
   await inspector.commitGeometryEdit(self, self.findNode("a"), {
     "props.answer": "完整",
   });
@@ -276,9 +277,13 @@ test("真实saveDraft/publishFlow等待恢复并向宿主提交精确JSON", asyn
     "props.question": "继续输入",
   });
   assert.equal(await saving, true);
-  assert.deepEqual(saved, [JSON.stringify(self.doc)]);
+  // 第一次几何未收敛时的点击也已落库（P0-1：一次点击必落库），随后是最新文档。
+  assert.equal(saved.length, 2);
+  assert.equal(saved[1], JSON.stringify(self.doc));
   assert.equal(await self.publishFlow(), true);
-  assert.deepEqual(published, [JSON.stringify(self.doc)]);
+  // 同上：第一次未收敛时的调用也已交宿主，随后是最新文档快照。
+  assert.equal(published.length, 2);
+  assert.equal(published[1], JSON.stringify(self.doc));
 });
 
 test("初始非法稿以正式空根测量恢复，不写空根历史", async () => {

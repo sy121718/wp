@@ -53,12 +53,13 @@ func TestEmptyPropsMatrix(t *testing.T) {
 	// 组件类型数是注册集合的指纹：新增/删除组件时这里会红，提醒核对组件目录、
 	// 下方 passed/incomplete 两条期望，以及 builtins.go 的登记行 —— 三处要一起改。
 	// 2026-11 新增 stepper、dockmenu、toggleswitch、segmented、numberstepper、
-	// filterchips、rangeslider → 48 升至 55。
-	if len(core.Types()) != 82 {
-		t.Fatalf("组件类型数 = %d，期望 82（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
+	// filterchips、rangeslider → 48 升至 55；P1-5 新增
+	// cookiebanner、announcementbar、dialog、brandlogo → 82 升至 86。
+	if len(core.Types()) != 86 {
+		t.Fatalf("组件类型数 = %d，期望 86（新增组件时要同步这里与 passed/incomplete 期望）", len(core.Types()))
 	}
-	if len(passed) != 65 {
-		t.Errorf("空 props 通过数 = %d，期望 65（图片/图集/文本/按钮/标题/前后对比/等面积画幅的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
+	if len(passed) != 69 {
+		t.Errorf("空 props 通过数 = %d，期望 69（图片/图集/文本/按钮/标题/前后对比/等面积画幅的内容默认已改为编辑器专用）\n通过: %v", len(passed), passed)
 	}
 	if len(invalid) != 0 {
 		t.Errorf("空 props 普通错误 = %d，期望 0: %v", len(invalid), invalid)

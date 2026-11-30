@@ -21,6 +21,62 @@ function set(ctx, path, value) {
   }
   target[parts[parts.length - 1]] = value;
 }
+function fieldContract(node, path, value) {
+  var raw = value == null ? "" : String(value).trim();
+  if (!raw) return { error: "" };
+  var field2 = path.replace(/^props\./, "");
+  if (/(^|\.)(src|bgImage|bgVideoPoster|url|link)(\.|$)/.test(field2)) {
+    if (/[\s"'<>`;]/.test(raw)) return { error: "地址不能含空格或引号，请检查粘贴内容" };
+    if (/^(javascript|data|vbscript):/i.test(raw)) return { error: "不支持该协议，请使用 http(s) 地址或站内路径" };
+  }
+  if (node.type === "core.button" && field2 === "value") {
+    var action = String((node.props || {})["action"] || "");
+    if (action === "internal" && /^https?:\/\//i.test(raw)) {
+      return { error: "站内链接需以 / 开头；外链请先把「点击动作」切成「外链」" };
+    }
+    if ((action === "anchor" || action === "modal") && raw.charAt(0) === "#") {
+      var id = raw.replace(/^#+/, "");
+      if (/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id)) return { error: "", normalized: id };
+      return { error: "锚点/弹窗只填元素 ID（字母开头，不含 #）" };
+    }
+  }
+  return { error: "" };
+}
+function fieldContractError(node, path, value) {
+  return fieldContract(node, path, value).error;
+}
+function fieldElement(ctx, path) {
+  var key = path.replace(/"/g, "").replace(/^props\./, "");
+  return ctx.panel.querySelector('[data-wb-path="' + key + '"]');
+}
+function showFieldError(ctx, path, text) {
+  var key = path.replace(/"/g, "");
+  var el = fieldElement(ctx, path);
+  var wrap = el && el.closest ? el.closest(".wb-field") : null;
+  if (!wrap) {
+    wrap = ctx.panel.querySelector('[data-wb-field-error="' + key + '"]');
+  }
+  if (!wrap) {
+    wrap = ctx.panel;
+  }
+  var old = wrap.querySelector('.wb-field-error[data-wb-field-error="' + key + '"]');
+  if (!old) {
+    old = document.createElement("p");
+    old.className = "wb-field-error";
+    old.setAttribute("role", "alert");
+    old.setAttribute("data-wb-field-error", key);
+    old.style.cssText = "margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--sky-c-danger,#c0392b)";
+    wrap.appendChild(old);
+  }
+  old.textContent = text;
+}
+function clearFieldError(ctx, path) {
+  var key = path.replace(/"/g, "");
+  var found = ctx.panel.querySelectorAll?.('.wb-field-error[data-wb-field-error="' + key + '"]');
+  found?.forEach(function(el) {
+    el.remove();
+  });
+}
 function commit(ctx, path, value, after) {
   if (ctx.self.findNode && !ctx.self.findNode(ctx.node.id)) {
     return;
@@ -28,6 +84,13 @@ function commit(ctx, path, value, after) {
   if (ctx.node.locked && path !== "name" && path !== "locked" && path !== "hidden") {
     return;
   }
+  var contract = fieldContract(ctx.node, path, value);
+  if (contract.error) {
+    showFieldError(ctx, path, contract.error);
+    return;
+  }
+  clearFieldError(ctx, path);
+  if (contract.normalized !== void 0) value = contract.normalized;
   if (geometryField(path)) {
     void commitGeometryEdit(ctx.self, ctx.node, { [path]: value }, (node, proxy) => {
       if (after) after({ ...ctx, node, self: proxy }, value);
@@ -328,12 +391,16 @@ function segmentedField(ctx, label, path, ctl, after) {
 }
 export {
   checkbox,
+  clearFieldError,
   commit,
   field,
+  fieldContract,
+  fieldContractError,
   get,
   heading,
   iconInto,
   segmentFriendly,
   segmentedField,
-  set
+  set,
+  showFieldError
 };

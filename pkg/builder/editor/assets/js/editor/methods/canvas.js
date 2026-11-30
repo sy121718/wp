@@ -593,9 +593,19 @@ const canvasMethods = {
     var node = buildInsertNode(item, this.makeIdAllocator());
     if (!node) return;
     var inserted = node;
-    var targetLocation = this.findLocation(targetID || this.selectedId);
+    if (placement === void 0) {
+      var chosen = this.insertPlacement || "root";
+      if (chosen === "root") {
+        targetID = null;
+        placement = "after";
+      } else {
+        targetID = this.selectedId;
+        placement = chosen;
+      }
+    }
+    var targetLocation = targetID ? this.findLocation(targetID) : null;
     var target = targetLocation && targetLocation.node;
-    var insideTarget = placement !== "before" && placement !== "after" && this.isInsideTarget(target);
+    var insideTarget = placement === "inside" && this.isInsideTarget(target);
     var prevSibling = null;
     if (insideTarget && this.maxDepth(target) + this.maxDepth(node) > MAX_NEST_DEPTH) {
       console.warn("嵌套层级超出限制（" + MAX_NEST_DEPTH + " 层），已取消插入");

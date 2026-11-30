@@ -127,7 +127,7 @@ func TestEmptyLinkAndButtonOmitted(t *testing.T) {
 
 	withLink := compileDoc(t, `{"items":[{"url":"https://example.com/1.png","link":"https://example.com/a","linkTarget":"_blank","buttonText":"了解更多","title":"标题"}]}`).HTML
 	for _, want := range []string{
-		`<a class="sky-ifc-slide" id="sky-slide-car-0" data-index="0" href="https://example.com/a" target="_blank" rel="noopener">`,
+		`<a class="sky-ifc-slide" id="sky-slide-car-0" data-index="0" data-wb-path="items[0]" href="https://example.com/a" target="_blank" rel="noopener">`,
 		`<span class="sky-imgcarousel-btn">了解更多</span>`,
 	} {
 		if !strings.Contains(withLink, want) {

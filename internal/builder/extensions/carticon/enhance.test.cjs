@@ -25,3 +25,13 @@ test('面板内按Esc关闭原生details并将焦点还给自己的触发器',()
  const e=setup(375,'left');e.events.keydown({key:'Escape'});
  assert.equal('open' in e.dattrs,false);assert.equal(e.doc.activeElement,e.summary);
 });
+
+test('购物车角标从 site:data 事件读取真实数量，失败时显示占位符',()=>{
+  const {events}=setup(1440,'right');
+  // 角标数量的真实写入由 site-commerce.js 完成；本脚本只接成功/失败事件做状态标记。
+  assert.ok(events['site:data'],'应监听 site:data');
+  assert.ok(events['site:data:error'],'应监听 site:data:error');
+  const count={matches:()=>true,removeAttribute(){},setAttribute(){},textContent:'0'};
+  events['site:data:error']({target:count});
+  assert.equal(count.textContent,'—');
+});

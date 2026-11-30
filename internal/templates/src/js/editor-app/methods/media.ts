@@ -73,6 +73,14 @@ function textOf(value: unknown): string {
     return typeof value === 'string' ? value : '';
 }
 
+/**
+ * isUploadableImage 只按文件名的扩展名判定（媒体库会用 magic bytes 再校验一次）。
+ * WebP 显式列入：采集包的真图大量是 WebP，旧 accept 过滤会把它挡在门外。
+ */
+export function isUploadableImage(file: File): boolean {
+    return /\.(jpe?g|png|gif|webp)$/i.test(file.name) || /^image\//.test(file.type);
+}
+
 /** 设置媒体弹窗初始状态与事件；由编辑器 init 调用。 */
 export const mediaMethods = {
     // initMediaPicker 绑定媒体弹层（关闭/遮罩/上传/搜索），由编辑器 init 调用。
@@ -326,10 +334,16 @@ export const mediaMethods = {
     uploadMedia(file: File) {
         if (!file) return;
         var self = this;
+        // 客户端只做格式/类型拦截：WebP 由媒体库解码转 JPEG 变体，
+        // 其余非图片文件按媒体库白名单处理，错误信息不泄漏服务端内部原文。
+        if (!isUploadableImage(file)) { alert('仅支持 JPG/PNG/GIF/WebP 图片'); return; }
         var form = new FormData();
         form.append('file', file);
         fetch('/api/media/upload', { method: 'POST', headers: csrfHeaders({}), body: form })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) throw new Error('上传失败，请稍后重试');
+                return r.json();
+            })
             .then(function (body: WPHTTP<MediaAsset> | null) {
                 if (body && body.code >= 400) { alert(body.message || '上传失败'); return; }
                 var item = body?.data;
@@ -353,7 +367,7 @@ export const mediaMethods = {
                 }
                 self.loadMediaList();
             })
-            .catch(function () { alert('上传失败'); });
+            .catch(function () { alert('上传失败，请检查网络后重试'); });
     },
 
 } satisfies Pick<MediaEditor,

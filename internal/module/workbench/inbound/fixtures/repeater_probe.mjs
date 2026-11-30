@@ -71,6 +71,11 @@ const root = {
   contains(element) {
     return elements.includes(element);
   },
+  // 行内下拉的条件显隐会遍历行元素；探针的 DOM 适配器没有可用行时返回空即可
+  //（tabs/accordion 面板不含下拉字段）。
+  querySelectorAll() {
+    return [];
+  },
   addEventListener(type, fn) {
     (this.listeners[type] ||= []).push(fn);
   },

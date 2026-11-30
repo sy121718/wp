@@ -79,8 +79,56 @@ func validateGeometry(a *AdvancedProps) error {
 			}
 		}
 	}
+	// 字号是长度值（与 typography 同一口径，允许 px/rem/em/vw/% 与 clamp）。
+	for _, field := range []struct {
+		name  string
+		value ResponsiveString
+	}{{"字号", a.FontSize}} {
+		for _, v := range field.value.Values() {
+			if v != "" && !isTypographyValue(v) {
+				return fmt.Errorf("无效的%s: %q", field.name, v)
+			}
+		}
+	}
+	// 颜色类字段只接受安全 CSS 值（含 var()/主题变量），拒绝注入。
+	for _, field := range []struct {
+		name  string
+		value ResponsiveString
+	}{{"文字颜色", a.Color}, {"背景颜色", a.BackgroundColor}, {"覆盖层颜色", a.Overlay}} {
+		for _, v := range field.value.Values() {
+			if v != "" && !isSafeColorValue(v) {
+				return fmt.Errorf("无效的%s: %q", field.name, v)
+			}
+		}
+	}
 	return nil
 }
+
+// isSafeColorValue 校验一等颜色字段：允许 CSS 命名色 / #hex / rgb()/rgba()/hsl()/hsla()
+// / transparent / currentColor / var(...)，最长 120 字符。与 IsSafeCSSValue 同一套注入防线，
+// 但额外允许括号内的逗号（rgba 的分量）—— 上面已按括号解析，这里只做白名单前缀判定。
+func isSafeColorValue(v string) bool {
+	if v == "" || len(v) > 120 || !IsSafeCSSValue(v) {
+		return false
+	}
+	if strings.HasPrefix(v, "var(") && strings.HasSuffix(v, ")") {
+		return true
+	}
+	if v == "transparent" || v == "currentColor" || v == "inherit" {
+		return true
+	}
+	if strings.HasPrefix(v, "#") || colorFuncRe.MatchString(v) {
+		return true
+	}
+	// 纯命名色（red / rebeccapurple 等）由 SafeValueRe 放行字母，且不能含分号等分隔符。
+	return namedColorRe.MatchString(v)
+}
+
+var (
+	colorFuncRe  = regexp.MustCompile(`^(?:rgba?|hsla?|color-mix)\([^;<>]*\)$`)
+	namedColorRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*$`)
+)
+
 func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 	for i := range 3 {
 		var decl []string
@@ -124,6 +172,18 @@ func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 				decl = append(decl, "aspect-ratio: auto")
 			} else if w, h, ok := ParseRatio(v); ok {
 				decl = append(decl, fmt.Sprintf("aspect-ratio: %d / %d", w, h))
+			}
+		}
+		// 一等视觉字段按端级值输出；空端不出声明，由 CSS 级联继承上一端。
+		for _, field := range []struct {
+			prop  string
+			value ResponsiveString
+		}{
+			{"font-size", a.FontSize}, {"color", a.Color},
+			{"background-color", a.BackgroundColor},
+		} {
+			if v := field.value.Values()[i]; v != "" {
+				decl = append(decl, field.prop+": "+v)
 			}
 		}
 		if len(decl) > 0 {

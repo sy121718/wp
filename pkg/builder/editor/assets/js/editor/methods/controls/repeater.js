@@ -1,6 +1,6 @@
 // 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。
 import { commitGeometryEdit } from "../../geometry-inspector.js";
-import { alignMutation, clone } from "../../core.js";
+import { alignMutation, buildDefaultChild, clone } from "../../core.js";
 import { alignedRepeatersOf } from "../../catalog.js";
 import { commit, get, set, heading } from "./base.js";
 import { iconPopupPicker, richTextField } from "./text.js";
@@ -297,6 +297,74 @@ function bindRepeaterPanel(ctx) {
     if (!next) throw new Error("重复项操作无效：" + action.op);
     applyAligned(ctx, next);
   }
+  function importEntries() {
+    var current = ctx.self.findNode(ctx.node.id);
+    if (!current) return;
+    var box = panelRoot.querySelector("[data-wb-rep-batch]");
+    var raw = box ? box.value.trim() : "";
+    var parsed;
+    if (!raw) {
+      throw new Error("请先粘贴 JSON 数组或每行一个文本");
+    }
+    if (raw[0] === "[" || raw[0] === "{") {
+      parsed = JSON.parse(raw);
+      if (parsed && !Array.isArray(parsed)) parsed = [parsed];
+    } else {
+      parsed = raw.split(/\r?\n/).map(function(s) {
+        return s.trim();
+      }).filter(Boolean);
+    }
+    if (!Array.isArray(parsed)) throw new Error("批量导入需要 JSON 数组");
+    var field = repeatSpec.field;
+    var list = parsed.map(function(value) {
+      var entry = {};
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        Object.assign(entry, value);
+        if (!(field in entry)) entry[field] = "";
+      } else {
+        entry[field] = String(value == null ? "" : value);
+      }
+      return entry;
+    });
+    var plain = !!repeatSpec.plain;
+    var kids = (current.children || []).slice();
+    if (!plain) {
+      var allocId = ctx.self.makeIdAllocator();
+      while (kids.length < list.length) {
+        var child = buildDefaultChild(current.type, kids.length, allocId);
+        if (!child) break;
+        kids.push(child);
+      }
+      if (kids.length > list.length) kids.length = list.length;
+    }
+    applyAligned(ctx, { key: repeatSpec.alignKey, list, children: plain ? [] : kids });
+    ctx.self.syncInspector();
+  }
+  function clearEntries() {
+    var current = ctx.self.findNode(ctx.node.id);
+    if (!current) return;
+    applyAligned(ctx, {
+      key: repeatSpec.alignKey,
+      list: [],
+      children: repeatSpec.plain ? (current.children || []).slice() : []
+    });
+    ctx.self.syncInspector();
+  }
+  function refreshRowConds(row) {
+    var vals = {};
+    row.querySelectorAll("select[data-wb-rep-extra]").forEach(function(s) {
+      vals[s.getAttribute("data-wb-rep-extra") || ""] = s.value;
+    });
+    row.querySelectorAll("[data-wb-rep-cond]").forEach(function(el) {
+      var cond = el.getAttribute("data-wb-rep-cond") || "";
+      var at = cond.indexOf("=");
+      if (at <= 0) return;
+      var key = cond.slice(0, at);
+      var allowed = cond.slice(at + 1).split("|");
+      el.toggleAttribute("hidden", allowed.indexOf(vals[key] || "") < 0);
+    });
+  }
+  panelRoot.querySelectorAll(".wb-repeater-row").forEach(refreshRowConds);
   function setExtra(idx, key, value) {
     var list = entries();
     if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) {
@@ -386,6 +454,14 @@ function bindRepeaterPanel(ctx) {
       });
       return;
     }
+    if (op === "import") {
+      importEntries();
+      return;
+    }
+    if (op === "clear") {
+      clearEntries();
+      return;
+    }
     throw new Error("未知重复项操作：" + op);
   };
   panelRoot.onchange = function(e) {
@@ -414,7 +490,25 @@ function bindRepeaterPanel(ctx) {
       return;
     }
     var isBool = !extraSpec || !extraSpec.kind || extraSpec.kind === "bool";
-    setExtra(idx, extra || "", isBool ? t.checked : t.value);
+    var nextValue = isBool ? t.checked : t.value;
+    if (extraSpec && extraSpec.kind === "number") {
+      var num = Number(t.value);
+      nextValue = Number.isFinite(num) ? num : 0;
+    }
+    setExtra(idx, extra || "", nextValue);
+    if (extraSpec && extraSpec.kind === "select") {
+      var rowEl = t.closest(".wb-repeater-row");
+      if (rowEl) refreshRowConds(rowEl);
+    }
+  };
+  panelRoot.oninput = function(e) {
+    var target = e.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.type !== "color") return;
+    var text = target.parentElement ? target.parentElement.querySelector("input[data-wb-rep-extra]") : null;
+    if (!text) return;
+    text.value = target.value;
+    text.dispatchEvent(new Event("change", { bubbles: true }));
   };
   return true;
 }

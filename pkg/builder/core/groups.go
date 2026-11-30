@@ -1,12 +1,365 @@
 package core
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
+
+// 逐条动效轨道的尺寸上限。数量与字符串都设硬上限，避免一条 doc 把产物撑到不可用，
+// 同时让编译期校验的错误都能指到具体轨道与帧。
+const (
+	maxAnimationTracks     = 24
+	maxTrackFrames         = 40
+	maxTrackFramesPerTrack = 100
+	maxTrackNameLen        = 40
+	maxTrackValueLen       = 200
+)
+
+// AnimationTrack 是一条可独立配置的关键帧轨道。
+// 只存描述事实（时长、缓动、帧、滚动绑定），不含任何脚本或选择器片段。
+type AnimationTrack struct {
+	Name       string           `json:"name,omitempty"`
+	Preset     string           `json:"preset,omitempty"`
+	DurationMs int              `json:"durationMs,omitempty"`
+	Easing     string           `json:"easing,omitempty"`
+	DelayMs    int              `json:"delayMs,omitempty"`
+	Iterations string           `json:"iterations,omitempty"`
+	FromX      string           `json:"fromX,omitempty"`
+	ToX        string           `json:"toX,omitempty"`
+	StaggerMs  int              `json:"staggerMs,omitempty"`
+	Frames     []AnimationFrame `json:"frames,omitempty"`
+	Scroll     *AnimationScroll `json:"scroll,omitempty"`
+}
+
+// AnimationFrame 是关键帧的一站：offset 是 0~100 的百分比，三项取值都是空则跳过该站。
+type AnimationFrame struct {
+	Offset    float64 `json:"offset"`
+	Transform string  `json:"transform,omitempty"`
+	Opacity   string  `json:"opacity,omitempty"`
+	Filter    string  `json:"filter,omitempty"`
+}
+
+// AnimationScroll 把轨道绑到 CSS 滚动时间线。一次触发用 once:true，
+// 此时产物为 view() 时间线加 entry 区间，不注册任何 JS 监听器。
+type AnimationScroll struct {
+	Trigger string `json:"trigger,omitempty"`
+	Start   string `json:"start,omitempty"`
+	End     string `json:"end,omitempty"`
+	Scrub   bool   `json:"scrub,omitempty"`
+	Once    bool   `json:"once,omitempty"`
+}
+
+// marqueeTrack 是预设展开出的位移轨道：fromX/toX 按 offset 线性插值，
+// staggerMs 转成每帧的错峰延迟（写入 animation-delay 列表）。
+func marqueeTrack(t AnimationTrack) (AnimationTrack, error) {
+	if t.Preset != "marquee" || len(t.Frames) > 0 {
+		return t, nil
+	}
+	from, err := strconv.ParseFloat(t.FromX, 64)
+	if err != nil || from < -200 || from > 200 {
+		return t, fmt.Errorf("跑马灯起点 fromX 须为 -200~200 的数字: %q", t.FromX)
+	}
+	to, err := strconv.ParseFloat(t.ToX, 64)
+	if err != nil || to < -200 || to > 200 {
+		return t, fmt.Errorf("跑马灯终点 toX 须为 -200~200 的数字: %q", t.ToX)
+	}
+	if t.StaggerMs < 0 || t.StaggerMs > 5000 {
+		return t, fmt.Errorf("错峰 staggerMs 超出 0~5000: %d", t.StaggerMs)
+	}
+	frames := make([]AnimationFrame, 0, 3)
+	for i := 0; i <= 2; i++ {
+		p := float64(i) / 2
+		x := from + (to-from)*p
+		frames = append(frames, AnimationFrame{
+			Offset:    p * 100,
+			Transform: "translateX(" + formatTrackNumber(x) + "%)",
+		})
+	}
+	out := t
+	out.Frames = frames
+	return out, nil
+}
+
+func formatTrackNumber(v float64) string {
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+// 轨道安全判据：所有这些函数都只接受封闭枚举或带数字界限的简单值，
+// 不把作者字符串直接放进 CSS，也不允许脚本协议进入产物。
+var (
+	trackNumberRe = regexp.MustCompile(`^-?[0-9]+(?:\.[0-9]+)?(px|em|rem|%|vw|vh|deg)?$`)
+	trackFilterRe = regexp.MustCompile(`^(none|blur\([0-9.]+(px|rem|em)?\)|brightness\([0-9.]+\)|opacity\([0-9.]+\)|grayscale\([0-9.]+\)|sepia\([0-9.]+\)|saturate\([0-9.]+\)|hue-rotate\(-?[0-9.]+deg\))$`)
+	trackScrollRe = regexp.MustCompile(`^[a-z][a-z0-9 -]{0,39}$`)
+)
+
+var allowedTrackEasing = map[string]string{
+	"":             "linear",
+	"linear":       "linear",
+	"ease":         "ease",
+	"ease-in":      "ease-in",
+	"ease-out":     "ease-out",
+	"ease-in-out":  "ease-in-out",
+	"spring":       SpringStandardCurve,
+	"soft":         SpringSoftCurve,
+	"bouncy":       SpringBouncyCurve,
+	"circ-out":     EaseOutCirc,
+	"circ-in-out":  EaseInOutCirc,
+	"back-out":     EaseOutBack,
+	"quint-in-out": EaseInOutQuint,
+}
+
+func safeTrackName(name string) bool {
+	if len(name) > maxTrackNameLen {
+		return false
+	}
+	for _, r := range name {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == ' ') {
+			return false
+		}
+	}
+	return true
+}
+
+func safeTrackValue(v string) bool {
+	return v != "" && len(v) <= maxTrackValueLen && IsSafeCSSValue(v) && trackFilterRe.MatchString(v)
+}
+
+// safeTrackTransform 只接受 transform 函数白名单：不接受 var()、url()、表达式，
+// 也不接受分号/花括号这类能提前结束声明的字符。
+func safeTrackTransform(v string) bool {
+	if v == "" || len(v) > maxTrackValueLen || !IsSafeCSSValue(v) {
+		return false
+	}
+	// 逐字符拆出「函数名(参数)」，函数名与参数都走白名单；
+	// 整体只接受函数名之间用空白分隔，不接受嵌套、逗号分隔的多段表达式。
+	i, end := 0, len(v)
+	count := 0
+	for i < end {
+		for i < end && (v[i] == ' ' || v[i] == '\t') {
+			i++
+		}
+		if i == end {
+			break
+		}
+		open := strings.IndexByte(v[i:], '(')
+		if open <= 0 {
+			return false
+		}
+		open += i
+		name := v[i:open]
+		switch name {
+		case "translate", "translateX", "translateY", "translate3d",
+			"scale", "scaleX", "scaleY", "scale3d",
+			"rotate", "rotateX", "rotateY", "rotate3d",
+			"skew", "skewX", "skewY":
+		default:
+			return false
+		}
+		close := strings.IndexByte(v[open+1:], ')')
+		if close < 0 {
+			return false
+		}
+		close += open + 1
+		if strings.ContainsAny(v[open+1:close], "(){};<>") {
+			return false
+		}
+		for _, a := range strings.Split(v[open+1:close], ",") {
+			if !trackNumberRe.MatchString(strings.TrimSpace(a)) {
+				return false
+			}
+		}
+		i = close + 1
+		count++
+	}
+	return count > 0
+}
+
+func validateAnimationTracks(tracks []AnimationTrack) error {
+	if len(tracks) == 0 {
+		return nil
+	}
+	if len(tracks) > maxAnimationTracks {
+		return fmt.Errorf("动效轨道数 %d 超出上限 %d", len(tracks), maxAnimationTracks)
+	}
+	var totalFrames int
+	for i, t := range tracks {
+		at := func(detail string) error { return fmt.Errorf("动效轨道 %d: %s", i+1, detail) }
+		if t.Name == "" || !safeTrackName(t.Name) {
+			return at(fmt.Sprintf("轨道名非法: %q", t.Name))
+		}
+		switch t.Preset {
+		case "", "marquee", "rotate", "pulse", "stagger":
+		default:
+			return at(fmt.Sprintf("未知轨道预设: %q", t.Preset))
+		}
+		// 预设参数同样在校验期拦住，不能把校验推给编译期静默跳过。
+		if t.Preset == "marquee" && len(t.Frames) == 0 {
+			if _, err := marqueeTrack(t); err != nil {
+				return at(err.Error())
+			}
+		}
+		if t.StaggerMs < 0 || t.StaggerMs > 5000 {
+			return at(fmt.Sprintf("错峰 staggerMs 超出 0~5000: %d", t.StaggerMs))
+		}
+		if t.DurationMs < 0 || t.DurationMs > 120000 {
+			return at(fmt.Sprintf("时长 durationMs 超出 0~120000: %d", t.DurationMs))
+		}
+		if t.DelayMs < 0 || t.DelayMs > 120000 {
+			return at(fmt.Sprintf("延迟 delayMs 超出 0~120000: %d", t.DelayMs))
+		}
+		if _, ok := allowedTrackEasing[t.Easing]; !ok {
+			return at(fmt.Sprintf("无效缓动: %q", t.Easing))
+		}
+		switch t.Iterations {
+		case "", "infinite":
+		default:
+			n, err := strconv.Atoi(t.Iterations)
+			if err != nil || n < 1 || n > 1000 {
+				return at(fmt.Sprintf("播放次数 iterations 非法: %q", t.Iterations))
+			}
+		}
+		if len(t.Frames) > maxTrackFramesPerTrack {
+			return at(fmt.Sprintf("关键帧数 %d 超出上限 %d", len(t.Frames), maxTrackFramesPerTrack))
+		}
+		totalFrames += len(t.Frames)
+		if t.Scroll != nil {
+			if t.Scroll.Trigger != "" && !trackScrollRe.MatchString(t.Scroll.Trigger) {
+				return at(fmt.Sprintf("滚动触发标识非法: %q", t.Scroll.Trigger))
+			}
+			for _, v := range []string{t.Scroll.Start, t.Scroll.End} {
+				if v == "" {
+					continue
+				}
+				if len(v) > 40 || strings.ContainsAny(v, "{};<>") || !IsSafeCSSValue(v) {
+					return at(fmt.Sprintf("滚动区间非法: %q", v))
+				}
+			}
+		}
+		for j, f := range t.Frames {
+			af := func(detail string) error { return at(fmt.Sprintf("第 %d 帧: %s", j+1, detail)) }
+			if f.Offset < 0 || f.Offset > 100 {
+				return af(fmt.Sprintf("offset 超出 0~100: %v", f.Offset))
+			}
+			if f.Transform != "" && !safeTrackTransform(f.Transform) {
+				return af(fmt.Sprintf("transform 非法: %q", f.Transform))
+			}
+			// opacity 是数值而不是 CSS 字符串：这里只接受 0~1 的十进制小数。
+			if f.Opacity != "" {
+				if len(f.Opacity) > 8 || !trackNumberRe.MatchString(f.Opacity) {
+					return af(fmt.Sprintf("opacity 须为 0~1: %q", f.Opacity))
+				}
+				n, err := strconv.ParseFloat(f.Opacity, 64)
+				if err != nil || n < 0 || n > 1 {
+					return af(fmt.Sprintf("opacity 须为 0~1: %q", f.Opacity))
+				}
+			}
+			if f.Filter != "" && !safeTrackValue(f.Filter) {
+				return af(fmt.Sprintf("filter 非法: %q", f.Filter))
+			}
+		}
+	}
+	if totalFrames > maxTrackFrames {
+		return fmt.Errorf("动效关键帧总数 %d 超出上限 %d", totalFrames, maxTrackFrames)
+	}
+	return nil
+}
+
+// trackFrameName 给一条轨道生成稳定、确定性的 @keyframes 名：
+// 同一份 props 在任何机器上得到相同产物字节，不依赖随机源或时间。
+func trackFrameName(sel string, index int, t AnimationTrack) string {
+	sum := sha256.Sum256([]byte(sel + "\x00" + strconv.Itoa(index) + "\x00" + t.Name))
+	return "sky-track-" + fmt.Sprintf("%x", sum[:4])
+}
+
+// trackDecls 把一条轨道编译成 @keyframes 帧体，并校验每个帧声明。
+// 输出前每条声明都过 validateCSSDecl，保证轨道通道与组件 CSS 共用同一道闸门。
+func trackDecls(sel string, index int, raw AnimationTrack) (name string, frameDecls []string, err error) {
+	t, err := marqueeTrack(raw)
+	if err != nil {
+		return "", nil, err
+	}
+	name = trackFrameName(sel, index, t)
+	// 同一 offset 的多帧合并成一帧（如同时给 transform、opacity、filter），
+	// offset 排序保证产物确定，不受作者录入顺序影响。
+	byOffset := map[float64][]string{}
+	var offsets []float64
+	for _, f := range t.Frames {
+		var props []string
+		if f.Transform != "" {
+			props = append(props, "transform: "+f.Transform)
+		}
+		if f.Opacity != "" {
+			props = append(props, "opacity: "+f.Opacity)
+		}
+		if f.Filter != "" {
+			props = append(props, "filter: "+f.Filter)
+		}
+		if len(props) == 0 {
+			continue
+		}
+		for _, d := range props {
+			if verr := validateCSSDecl(d); verr != nil {
+				return "", nil, verr
+			}
+		}
+		if _, ok := byOffset[f.Offset]; !ok {
+			offsets = append(offsets, f.Offset)
+		}
+		byOffset[f.Offset] = append(byOffset[f.Offset], props...)
+	}
+	sort.Float64s(offsets)
+	frames := make([]string, 0, len(offsets))
+	for _, off := range offsets {
+		frames = append(frames, formatTrackNumber(off)+"% { "+strings.Join(byOffset[off], "; ")+" }")
+	}
+	if len(frames) == 0 {
+		return "", nil, nil
+	}
+	return name, frames, nil
+}
+
+// trackAnimEntry 把一条轨道的时长、缓动、次数、滚动绑定折算成动画列表项。
+// easing 落在 override 上，使 animLists 逐项对齐输出 animation-timing-function。
+func trackAnimEntry(name string, raw AnimationTrack) animEntry {
+	t, _ := marqueeTrack(raw)
+	dur := "0.6s"
+	if t.DurationMs > 0 {
+		dur = formatTrackNumber(float64(t.DurationMs)/1000) + "s"
+	}
+	easing := allowedTrackEasing[t.Easing]
+	iterations := "1"
+	if t.Iterations == "infinite" {
+		iterations = "infinite"
+	} else if t.Iterations != "" {
+		iterations = t.Iterations
+	}
+	entry := animEntry{
+		shorthand: name + " " + dur + " " + easing + " " + iterations + " both",
+		easing:    "linear",
+	}
+	if strings.HasPrefix(easing, "linear(") || strings.HasPrefix(easing, "cubic-bezier(") {
+		entry.override = easing
+	}
+	if t.Scroll != nil && (t.Scroll.Scrub || t.Scroll.Once) {
+		entry.timeline = "view()"
+		if t.Scroll.Once {
+			entry.rangeVal = "entry 0% entry 100%"
+		} else if t.Scroll.Start != "" {
+			entry.rangeVal = t.Scroll.Start
+			if t.Scroll.End != "" {
+				entry.rangeVal += " " + t.Scroll.End
+			}
+		} else {
+			entry.rangeVal = "entry 0% exit 100%"
+		}
+	}
+	return entry
+}
 
 type TextStyle struct {
 	Desktop TextStyleValue `json:"desktop,omitempty"`
@@ -94,6 +447,10 @@ type InteractionProps struct {
 
 	ActiveEffect string `json:"activeEffect,omitempty" ct:"select,=无,press=按下缩小,sink=按下下沉,pop=按下放大,glow=按下发光,sec=motion,label=按压反馈"`
 
+	// AnimationTracks 逐条关键帧轨道。字段是手写的切片而不是 ct tag 生成控件：
+	// 数组项由检查器的结构化面板负责，后端只在这里给出类型与校验入口。
+	AnimationTracks []AnimationTrack `json:"animationTracks,omitempty"`
+
 	HoverLift bool `json:"hoverLift,omitempty"`
 
 	Sticky bool `json:"sticky,omitempty"`
@@ -139,14 +496,14 @@ var (
 	allowedScrollStory  = map[string]bool{"": true, "zoom": true, "rise": true, "fade": true,
 		// 视差：元素随滚动小幅度位移，来源 Motion Prompt #1-059。
 		"parallax": true}
-	allowedHoverEffect  = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
+	allowedHoverEffect = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
 		"sink": true, "grow": true, "border-glow": true, "text-glow": true, "skew": true,
 		"img-zoom": true, "img-zoom-out": true, "img-gray": true, "img-blur": true, "img-bright": true, "img-sepia": true, "img-rotate": true, "img-flip": true,
 		"img-hue": true,
 		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，
 		// 只保留纯 CSS 的固定角度透视，保证无 JS、触屏可降级）。
 		"tilt": true}
-	allowedLoopEffect   = map[string]bool{"": true, "pulse": true, "float": true, "drift": true, "shake": true, "jello": true, "heartbeat": true, "blob": true, "flash": true, "rubber-band": true, "swing": true, "tada": true, "wobble": true, "head-shake": true, "bounce": true, "glow": true, "spin": true,
+	allowedLoopEffect = map[string]bool{"": true, "pulse": true, "float": true, "drift": true, "shake": true, "jello": true, "heartbeat": true, "blob": true, "flash": true, "rubber-band": true, "swing": true, "tada": true, "wobble": true, "head-shake": true, "bounce": true, "glow": true, "spin": true,
 		// 来源 Motion Prompt #2-039（霓虹闪烁）、#2-006（挤压与拉伸）：只动 opacity / transform。
 		"neon": true, "squash": true}
 	allowedActiveEffect = map[string]bool{"": true, "press": true, "sink": true, "pop": true, "glow": true,
@@ -324,6 +681,9 @@ func ValidateInteraction(p InteractionProps) (err error) {
 			return errors.New(msg)
 		}
 	}
+	if err = validateAnimationTracks(p.AnimationTracks); err != nil {
+		return err
+	}
 	return validateInteractionRelations(p)
 }
 
@@ -422,6 +782,37 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 	}
 	if len(decls) > 0 {
 		b.Add(BreakpointDesktop, sel, decls)
+	}
+
+	// 逐条轨道在预设规则之后落地：同选择器同特异度时后写者胜，
+	// 显式配置的轨道覆盖预设动画，符合「用户逐条配置优先」的预期。
+	// 所有轨道合成一条 animation 简写，多轨同时播放；列表属性按 animLists 的写法逐项对齐。
+	var trackAnims []animEntry
+	var trackDelays []string
+	for i, t := range p.AnimationTracks {
+		name, frameDecls, terr := trackDecls(sel, i, t)
+		if terr != nil || name == "" {
+			// ValidateInteraction 已经挡住非法轨道；这里是编译期的最后一道闸，
+			// 静默跳过比产出非法 CSS 更安全。
+			continue
+		}
+		b.AddKeyframesDecls(name, frameDecls)
+		trackAnims = append(trackAnims, trackAnimEntry(name, t))
+		delay := "0s"
+		if t.DelayMs > 0 {
+			delay = formatTrackNumber(float64(t.DelayMs)/1000) + "s"
+		}
+		if t.StaggerMs > 0 {
+			// stagger 用自定义属性做错峰；缺属性时退化为 0，不依赖运行时脚本。
+			delay = "calc(" + delay + " + var(--sky-track-index, 0) * " +
+				formatTrackNumber(float64(t.StaggerMs)/1000) + "s)"
+		}
+		trackDelays = append(trackDelays, delay)
+	}
+	if len(trackAnims) > 0 {
+		trackRule := animLists(trackAnims)
+		trackRule = append(trackRule, "animation-delay: "+strings.Join(trackDelays, ", "))
+		b.Add(BreakpointDesktop, sel, trackRule)
 	}
 
 	if hover != "" {

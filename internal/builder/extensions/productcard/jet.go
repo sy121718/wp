@@ -188,7 +188,46 @@ func hasScheme(s string) bool {
 	return true
 }
 
+// buildStaticView 把静态录入的一条商品直接映射成卡片，不读取内容解析器。
+func buildStaticView(p *Props, siteLink func(string) string) View {
+	entry := p.StaticItem
+	view := View{TitleTag: effectiveTitleTag(p), Currency: effectiveCurrency(p)}
+	if url := FirstImageURL(entry.Image); url != "" {
+		view.HasImage, view.ImageURL = true, url
+	}
+	view.ImageAlt = strings.TrimSpace(entry.ImageAlt)
+	if view.ImageAlt == "" {
+		view.ImageAlt = strings.TrimSpace(entry.Title)
+	}
+	if title := strings.TrimSpace(entry.Title); title != "" {
+		view.HasTitle, view.Title = true, title
+	}
+	if price := strings.TrimSpace(entry.Price); price != "" {
+		view.HasPrice, view.Price = true, view.Currency+price
+	}
+	if compare := strings.TrimSpace(entry.ComparePrice); compare != "" {
+		view.HasComparePrice, view.ComparePrice = true, view.Currency+compare
+	}
+	view.Tags = ParseTagNames(entry.Tags)
+	view.Href = CardHref(LocalizePrefix(p.LinkPrefix, siteLink), entry.Link)
+	return view
+}
+
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
+	var p Props
+	if len(node.Props) > 0 {
+		if err := json.Unmarshal(node.Props, &p); err != nil {
+			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+		}
+	}
+	if effectiveDataMode(&p) == DataModeStatic {
+		view := buildStaticView(&p, ctx.ResolveSiteLink)
+		classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
+		core.ApplyI18n(&view, ctx)
+		core.DeclareViewFeatures(&view, ctx)
+		return &core.NodeView{Type: Type, Template: "product_card", NodeID: node.ID,
+			Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
+	}
 	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product_card", CompileCSS, func(p *Props, content core.ContentResolver) (View, error) {
 		return BuildView(p, content, ctx.ResolveSiteLink)
 	})

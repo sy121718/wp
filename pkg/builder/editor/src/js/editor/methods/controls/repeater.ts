@@ -1,7 +1,7 @@
 import { commitGeometryEdit } from "../../geometry-inspector.js";
 // editor/methods/controls/repeater.js — 各组件 repeater 手写面板（从 methods/inspector.js 提取）。
 
-import { alignMutation, clone } from "../../core.js";
+import { alignMutation, buildDefaultChild, clone } from "../../core.js";
 import { alignedRepeatersOf } from "../../catalog.js";
 import type { AlignAction, AlignMutation } from "../../catalog.js";
 import { commit, get, set, heading } from "./base.js";
@@ -373,6 +373,78 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     if (!next) throw new Error("重复项操作无效：" + action.op);
     applyAligned(ctx, next);
   }
+  // 批量导入：把粘贴的 JSON（对象数组 / 字符串数组 / 每行一个文本）归一成条目对象数组。
+  // 结构化组件（tabs/accordion）的内容与 children 必须等长，按目标条数补齐/裁剪面板；
+  // 原子组件只改 props 数组。全部走 applyAligned 的 commitGeometryEdit，保证一次撤销回退。
+  function importEntries(): void {
+    var current = ctx.self.findNode(ctx.node.id);
+    if (!current) return;
+    var box = panelRoot.querySelector<HTMLTextAreaElement>("[data-wb-rep-batch]");
+    var raw = box ? box.value.trim() : "";
+    var parsed: unknown;
+    if (!raw) {
+      throw new Error("请先粘贴 JSON 数组或每行一个文本");
+    }
+    if (raw[0] === "[" || raw[0] === "{") {
+      parsed = JSON.parse(raw);
+      if (parsed && !Array.isArray(parsed)) parsed = [parsed];
+    } else {
+      parsed = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    if (!Array.isArray(parsed)) throw new Error("批量导入需要 JSON 数组");
+    var field = repeatSpec.field;
+    var list = (parsed as unknown[]).map(function (value) {
+      var entry: Record<string, unknown> = {};
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        Object.assign(entry, value as Record<string, unknown>);
+        if (!(field in entry)) entry[field] = "";
+      } else {
+        entry[field] = String(value == null ? "" : value);
+      }
+      return entry;
+    });
+    var plain = !!repeatSpec.plain;
+    var kids = (current.children || []).slice();
+    if (!plain) {
+      var allocId = ctx.self.makeIdAllocator();
+      while (kids.length < list.length) {
+        var child = buildDefaultChild(current.type, kids.length, allocId);
+        if (!child) break;
+        kids.push(child);
+      }
+      if (kids.length > list.length) kids.length = list.length;
+    }
+    applyAligned(ctx, { key: repeatSpec.alignKey, list: list, children: plain ? [] : kids });
+    ctx.self.syncInspector();
+  }
+  function clearEntries(): void {
+    var current = ctx.self.findNode(ctx.node.id);
+    if (!current) return;
+    // 清空即空数组：结构化组件的 children 一并清空，原子组件只清 props。
+    applyAligned(ctx, {
+      key: repeatSpec.alignKey,
+      list: [],
+      children: repeatSpec.plain ? (current.children || []).slice() : [],
+    });
+    ctx.self.syncInspector();
+  }
+  // 行内下拉控制同行的条件字段显隐（如「点击行为=打开链接」才显示链接输入）。
+  // 服务端首屏已按当前值写了 hidden；这里在值变更后与重新绑定时保持同步。
+  function refreshRowConds(row: HTMLElement) {
+    var vals: Record<string, string> = {};
+    row.querySelectorAll<HTMLSelectElement>("select[data-wb-rep-extra]").forEach(function (s) {
+      vals[s.getAttribute("data-wb-rep-extra") || ""] = s.value;
+    });
+    row.querySelectorAll<HTMLElement>("[data-wb-rep-cond]").forEach(function (el) {
+      var cond = el.getAttribute("data-wb-rep-cond") || "";
+      var at = cond.indexOf("=");
+      if (at <= 0) return;
+      var key = cond.slice(0, at);
+      var allowed = cond.slice(at + 1).split("|");
+      el.toggleAttribute("hidden", allowed.indexOf(vals[key] || "") < 0);
+    });
+  }
+  panelRoot.querySelectorAll<HTMLElement>(".wb-repeater-row").forEach(refreshRowConds);
   function setExtra(idx: number, key: string, value: unknown) {
     var list = entries();
     if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) {
@@ -469,6 +541,14 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
       });
       return;
     }
+    if (op === "import") {
+      importEntries();
+      return;
+    }
+    if (op === "clear") {
+      clearEntries();
+      return;
+    }
     throw new Error("未知重复项操作：" + op);
   };
   panelRoot.onchange = function (e) {
@@ -497,9 +577,31 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
       setExtra(idx, repeatSpec.field, t.value);
       return;
     }
-    // 布尔附加字段读 checked，其余附加字段（文本/链接/图标/媒体）读 value。
+    // 布尔附加字段读 checked；number 读数值；其余（文本/链接/图标/媒体/下拉/颜色/时间）读 value。
     var isBool = !extraSpec || !extraSpec.kind || extraSpec.kind === "bool";
-    setExtra(idx, extra || "", isBool ? t.checked : t.value);
+    var nextValue: unknown = isBool ? t.checked : t.value;
+    if (extraSpec && extraSpec.kind === "number") {
+      var num = Number(t.value);
+      nextValue = Number.isFinite(num) ? num : 0;
+    }
+    setExtra(idx, extra || "", nextValue);
+    if (extraSpec && extraSpec.kind === "select") {
+      var rowEl = t.closest<HTMLElement>(".wb-repeater-row");
+      if (rowEl) refreshRowConds(rowEl);
+    }
+  };
+  // 行内取色器：原生 color 输入变化时同步到真正的提交载体（旁边的文本框），
+  // 再由已有的 onchange 委托把值写进 props；不另开一条提交路径。
+  panelRoot.oninput = function (e) {
+    var target = e.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.type !== "color") return;
+    var text = target.parentElement
+      ? target.parentElement.querySelector<HTMLInputElement>("input[data-wb-rep-extra]")
+      : null;
+    if (!text) return;
+    text.value = target.value;
+    text.dispatchEvent(new Event("change", { bubbles: true }));
   };
   return true;
 }

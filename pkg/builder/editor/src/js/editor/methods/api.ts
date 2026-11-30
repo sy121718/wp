@@ -18,6 +18,34 @@ export interface EditorRequestError extends Error {
     data?: unknown;
 }
 
+/**
+ * 从宿主错误里取可定位信息：服务端把节点 id / 字段 / 下标放在 data.details[].args，
+ * 公共 message 只给笼统文案。这里把 args 拼成一句具体错误，定位不到才退回原 message。
+ */
+function errorDetail(error: unknown, doc?: EditorInstance['doc']): string {
+    if (!error || typeof error !== 'object') return '';
+    var data = (error as EditorRequestError).data;
+    if (!data || typeof data !== 'object') return '';
+    var details = (data as Record<string, unknown>).details;
+    if (!Array.isArray(details)) return '';
+    var parts = details.map(function (item: unknown): string {
+        if (!item || typeof item !== 'object') return '';
+        var args = (item as Record<string, unknown>).args;
+        if (!args || typeof args !== 'object') return '';
+        var pairs = Object.keys(args).map(function (key) {
+            return key + '=' + String((args as Record<string, unknown>)[key]);
+        });
+        // 服务端错误只带顶级节点下标；用当前文档补出节点 id，便于在结构树定位。
+        var index = Number((args as Record<string, unknown>).index);
+        if (Number.isInteger(index) && index >= 0 && doc) {
+            var node = doc.root[index];
+            if (node) pairs.push('节点=' + node.id);
+        }
+        return pairs.join(' ');
+    }).filter(Boolean);
+    return parts.join('；');
+}
+
 /** 编辑器内部发出的 JSON 请求的结果。失败一律抛错，不返回半成品。 */
 async function postJSON(url: string, body: unknown): Promise<Record<string, unknown>> {
     const response = await fetch(url, {
@@ -52,27 +80,57 @@ export const apiMethods: EditorMethods<
         return getHost().save(this, savedDocument);
     },
     async saveDraft() {
- if(!await flushGeometryEdits(this))return false;
- cancelGeometry(this);
-        if (this.busy) return false;
-        var savedDocument = JSON.stringify(this.doc);
-        this.busy = true;
-        if(!this.notice.startsWith('已自动调整继承值：')) this.notice = '';
-        this.renderUI();
-        try {
-            var data = await this.persistDraft(savedDocument);
-            this.afterSave(data, savedDocument);
-            // 宿主钩子只接收「本次提交的文档快照」：应用用它判断保存期间是否又有输入。
-            getHost().afterSave(this, savedDocument);
-            return true;
-        } catch (error) {
-            this.saveState = 'error';
-            this.setNotice((error as Error).message || '网络连接失败，请重试；当前修改仍保留。');
-            return false;
-        } finally {
-            this.busy = false;
-            this.renderUI();
+        var self = this as EditorInstance & {
+            _saveRunning?: Promise<boolean>;
+            _saveQueued?: boolean;
+        };
+        // 一次点击必有一次落库：已有请求在飞时只记「待保存」，不返回 false 吞点击。
+        // 等候中的最新文档在下一轮提交，所以连续点只会写最后一次编辑。
+        if (self._saveRunning) {
+            self._saveQueued = true;
+            if (!this.notice.startsWith('已自动调整继承值：')) this.setNotice('正在保存，已排队，稍后自动提交最新修改。');
+            return self._saveRunning.then(function () {
+                if (self._saveQueued) return self.saveDraft();
+                return true;
+            });
         }
+        self._saveQueued = false;
+        var run = (async function (): Promise<boolean> {
+            // 几何日志未收敛时先等其收尾；收尾失败也不吞点击、不阻断保存，
+            // 只说明回退原因，继续以当前文档落库。
+            if (!await flushGeometryEdits(self)) {
+                console.warn('几何日志未收敛，已按当前文档保存');
+            }
+            cancelGeometry(self);
+            if (!self._saveQueued) {
+                if (!self.notice.startsWith('已自动调整继承值：')) self.notice = '';
+                self.renderUI();
+            }
+            var savedDocument = JSON.stringify(self.doc);
+            self.busy = true;
+            self.renderUI();
+            try {
+                var data = await self.persistDraft(savedDocument);
+                self.afterSave(data, savedDocument);
+                // 宿主钩子只接收「本次提交的文档快照」：应用用它判断保存期间是否又有输入。
+                getHost().afterSave(self, savedDocument);
+                return true;
+            } catch (error) {
+                self.saveState = 'error';
+                var detail = errorDetail(error, self.doc);
+                var message = (error as Error).message || '网络连接失败，请重试；当前修改仍保留。';
+                self.setNotice(detail ? message + '：' + detail : message);
+                return false;
+            } finally {
+                self.busy = false;
+                // 先释放运行标记，排队者随后触发的新一轮才能拿到干净状态。
+                self._saveRunning = undefined;
+                self.renderUI();
+            }
+        })();
+        // 同步登记，保证同一 tick 内的第二次点击也能看到排队态。
+        self._saveRunning = run;
+        return run;
     },
     afterSave(data, savedDocument) {
         data = data || {};
@@ -80,13 +138,19 @@ export const apiMethods: EditorMethods<
         // 请求发出后的输入尚未持久化，不能被迟到的成功响应标记为已保存。
         var unchanged = savedDocument === JSON.stringify(this.doc);
         this.saveState = unchanged ? 'saved' : 'dirty';
-        if (unchanged) this.clearBackup(); else this.backupDoc();
+        if (unchanged) {
+            this.clearBackup();
+            this.notice = '已保存 · 版本 ' + this.draftVersion;
+        } else {
+            this.backupDoc();
+        }
         getHost().onSaved(this, data);
         this.renderUI();
     },
     async publishFlow() {
- if(!await flushGeometryEdits(this))return false;
- cancelGeometry(this);
+        // 与 saveDraft 一致：几何日志未收敛不再阻断发布，只说明回退原因。
+        if (!await flushGeometryEdits(this)) console.warn('几何日志未收敛，已按当前文档发布');
+        cancelGeometry(this);
         if (this.busy) return false;
         return getHost().publish(this);
     },

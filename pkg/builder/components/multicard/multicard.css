@@ -5,6 +5,26 @@
   gap: 12px;
   width: 100%;
 }
+/* 三端列数：空端继承上一端，窄屏不给写死三列。 */
+@media (max-width: 1024px) {
+  & { grid-template-columns: repeat({{colsTablet}}, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  & { grid-template-columns: repeat({{colsMobile}}, minmax(0, 1fr)); }
+}
+/* 轮播布局：横向滚动，卡片按列数决定每屏张数，scroll-snap 对齐。 */
+&[data-mc-layout="carousel"] {
+  display: flex;
+  grid-template-columns: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+&[data-mc-layout="carousel"] .sky-mc-card { flex: 0 0 calc(100% / {{cols}}); scroll-snap-align: start; }
+/* 固定数量列：每行列数固定，多余的卡片换行，不随视口伸缩。 */
+&[data-mc-layout="fixed"] { grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); }
+/* 分页网格：每页条数写在 data-mc-page-size，由页面脚本切换可见卡片；
+   构建期不裁剪数据，禁用脚本时全部卡片仍可见可读。 */
+&[data-mc-layout="paged"] { grid-auto-flow: row; }
 & .sky-mc-card {
   position: relative;
   display: flex;

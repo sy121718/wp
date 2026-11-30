@@ -136,6 +136,42 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	v.GridTemplate = gridTemplateColumns(display, effectiveColumns(p))
 
+	if effectiveDataMode(p) == DataModeStatic {
+		// 静态录入：不查集合源，也不依赖内容解析器；网格 / 分页 / 轮播共用卡片。
+		var prefix string
+		if ctx != nil {
+			prefix = strings.TrimSuffix(ctx.ResolveSiteLink(effectiveLinkPrefix(p)), "/")
+		} else {
+			prefix = strings.TrimSuffix(effectiveLinkPrefix(p), "/")
+		}
+		showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
+		for _, entry := range p.StaticItems {
+			item := map[string]any{
+				"title":         entry.Title,
+				"slug":          entry.Slug,
+				"featuredImage": entry.FeaturedImage,
+				"excerpt":       entry.Excerpt,
+				"category":      entry.Category,
+				"date":          entry.Date,
+				"author":        entry.Author,
+			}
+			card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+			card.HasExcerpt = card.HasExcerpt && p.ShowExcerpt != "off"
+			v.Cards = append(v.Cards, card)
+		}
+		v.Empty = len(v.Cards) == 0
+		if v.Empty {
+			v.EmptyText = effectiveEmptyText(p)
+			return v, nil
+		}
+		if display == DisplayCarousel && ctx != nil {
+			v.buildCarousel(node, p, ctx)
+			return v, nil
+		}
+		v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
+		return v, nil
+	}
+
 	source := ""
 	if p != nil {
 		source = strings.TrimSpace(p.CollectionSource)

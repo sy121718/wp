@@ -43,6 +43,40 @@ function opLogPush(entry) {
   } catch {
   }
 }
+function frameNumber(view, key, fallback) {
+  try {
+    const value = view[key];
+    return Number.isFinite(value) ? value : fallback;
+  } catch (error) {
+    console.warn("几何层读取画布 " + key + " 失败，回退宿主尺寸", error);
+    return fallback;
+  }
+}
+function frameScroll(view, key) {
+  try {
+    const value = view[key];
+    return Number.isFinite(value) ? value : 0;
+  } catch (error) {
+    console.warn("几何层读取画布 " + key + " 失败，回退到 0", error);
+    return 0;
+  }
+}
+function frameScrollSafe(view) {
+  return view ? frameScroll(view, "scrollY") : 0;
+}
+function frameStyle(view, el) {
+  try {
+    return view.getComputedStyle(el);
+  } catch (error) {
+    console.warn("几何层读取画布计算样式失败，回退宿主样式", error);
+    try {
+      return window.getComputedStyle(el);
+    } catch (fallbackError) {
+      console.warn("宿主样式也不可用，跳过本次几何计算", fallbackError);
+      return { position: "static", height: "auto" };
+    }
+  }
+}
 function currentController(self) {
   const frame = document.getElementById("wb-canvas");
   return frame?.__wbGeometryController || controllers.get(self);
@@ -67,7 +101,7 @@ function contentOverflow(root, width, height) {
     root,
     width,
     height,
-    root.ownerDocument.defaultView.scrollY
+    frameScrollSafe(root.ownerDocument.defaultView)
   );
 }
 function box(el) {
@@ -85,7 +119,7 @@ function numeric(raw, fallback) {
 function definiteHeight(el, win) {
   const typed = el.computedStyleMap?.().get("height")?.toString() || "";
   if (typed === "auto" || typed.endsWith("%") || !typed) return false;
-  return /^[-0-9.]+px$/.test(typed) || /^calc/.test(typed) && win.getComputedStyle(el).height !== "auto";
+  return /^[-0-9.]+px$/.test(typed) || /^calc/.test(typed) && frameStyle(win, el).height !== "auto";
 }
 function localPoint(el, client) {
   const r = box(el);
@@ -397,12 +431,12 @@ function installGeometry(self, frame) {
     return framePoint(
       { x: e.clientX, y: e.clientY },
       box(frame),
-      win.innerWidth,
-      win.innerHeight
+      frameNumber(win, "innerWidth", window.innerWidth),
+      frameNumber(win, "innerHeight", window.innerHeight)
     );
   }
   function renderRulers() {
-    const f = box(frame), sx = f.width / win.innerWidth || 1, sy = f.height / win.innerHeight || 1;
+    const f = box(frame), sx = f.width / frameNumber(win, "innerWidth", window.innerWidth) || 1, sy = f.height / frameNumber(win, "innerHeight", window.innerHeight) || 1;
     rulerX.style.left = f.x + "px";
     rulerX.style.top = f.y - 18 + "px";
     rulerX.style.width = f.width + "px";
@@ -415,7 +449,7 @@ function installGeometry(self, frame) {
       [rulerX, "x"],
       [rulerY, "y"]
     ]) {
-      const scroll = axis === "x" ? win.scrollX : win.scrollY, size = axis === "x" ? win.innerWidth : win.innerHeight;
+      const scroll = axis === "x" ? frameScroll(win, "scrollX") : frameScroll(win, "scrollY"), size = axis === "x" ? frameNumber(win, "innerWidth", window.innerWidth) : frameNumber(win, "innerHeight", window.innerHeight);
       const scale = axis === "x" ? sx : sy;
       const step = Math.max(1, Math.round(gridStep));
       const majorEvery = step * 10;
@@ -454,7 +488,7 @@ function installGeometry(self, frame) {
     );
   }
   function renderGuides(extra = []) {
-    const f = box(frame), sx = f.width / win.innerWidth || 1, sy = f.height / win.innerHeight || 1;
+    const f = box(frame), sx = f.width / frameNumber(win, "innerWidth", window.innerWidth) || 1, sy = f.height / frameNumber(win, "innerHeight", window.innerHeight) || 1;
     const current = [
       ...guides().filter((g) => !extra.some((v) => v.id === g.id)),
       ...extra
@@ -473,13 +507,13 @@ function installGeometry(self, frame) {
       l.dataset.state = auto ? g.hit ? "hit" : "near" : "user";
       l.style.cssText = "position:absolute;pointer-events:" + (auto ? "none" : "auto") + ";touch-action:none;background:" + (auto ? l.dataset.state === "hit" ? "#24a57a" : "#7b9db8" : "#e34eb0") + ";opacity:" + (l.dataset.state === "near" ? ".5" : "1") + ";";
       if (g.axis === "x") {
-        l.style.left = f.x + (g.position - win.scrollX) * sx + "px";
+        l.style.left = f.x + (g.position - frameScroll(win, "scrollX")) * sx + "px";
         l.style.top = f.y + "px";
         l.style.width = "1px";
         l.style.height = f.height + "px";
         l.style.cursor = "ew-resize";
       } else {
-        l.style.top = f.y + (g.position - win.scrollY) * sy + "px";
+        l.style.top = f.y + (g.position - frameScroll(win, "scrollY")) * sy + "px";
         l.style.left = f.x + "px";
         l.style.height = "1px";
         l.style.width = f.width + "px";
@@ -556,7 +590,7 @@ function installGeometry(self, frame) {
         const point = eventPoint(ev);
         const screen = axis === "x" ? point.x : point.y;
         const next = guides().filter((g) => g.id !== id);
-        if (screen >= 0 && screen < (axis === "x" ? win.innerWidth : win.innerHeight))
+        if (screen >= 0 && screen < (axis === "x" ? frameNumber(win, "innerWidth", window.innerWidth) : frameNumber(win, "innerHeight", window.innerHeight)))
           next.push({ id, axis, position: round(value) });
         saveGuides(next);
         lastGuideTap = original && Math.abs(screen - initialPoint) < 3 ? { id, time: performance.now() } : null;
@@ -572,7 +606,7 @@ function installGeometry(self, frame) {
           return;
         }
         const point = eventPoint(ev);
-        value = axis === "x" ? point.x + win.scrollX : point.y + win.scrollY;
+        value = axis === "x" ? point.x + frameScroll(win, "scrollX") : point.y + frameScroll(win, "scrollY");
         renderGuides([{ id, axis, position: value }]);
       },
       { signal: dragAbort.signal }
@@ -703,7 +737,7 @@ function installGeometry(self, frame) {
     }
     owner.textContent = n.name || n.type.replace("core.", "");
     bar.style.maxWidth = Math.max(100, frame.clientWidth) + "px";
-    const f = box(frame), sx = f.width / win.innerWidth || 1, sy = f.height / win.innerHeight || 1;
+    const f = box(frame), sx = f.width / frameNumber(win, "innerWidth", window.innerWidth) || 1, sy = f.height / frameNumber(win, "innerHeight", window.innerHeight) || 1;
     const target = {
       x: f.x + r.x * sx,
       y: f.y + r.y * sy,
@@ -804,13 +838,13 @@ function installGeometry(self, frame) {
     const capture = e.currentTarget === doc ? el : e.currentTarget;
     capture.setPointerCapture(e.pointerId);
     const parentId = self.findParent(node.id)?.id || "";
-    const cs = win.getComputedStyle(el);
+    const cs = frameStyle(win, el);
     const position = cs.position === "fixed" ? "fixed" : "absolute";
     let parent = parentId ? findElement(parentId) : doc.documentElement;
     if (position === "fixed") {
       parent = doc.documentElement;
       for (let ancestor = el.parentElement; ancestor && ancestor !== doc.documentElement; ancestor = ancestor.parentElement) {
-        const style = win.getComputedStyle(ancestor);
+        const style = frameStyle(win, ancestor);
         if (style.transform !== "none" || style.perspective !== "none" || style.filter !== "none" || /paint|layout|strict|content/.test(style.contain) || /transform|perspective|filter/.test(style.willChange)) {
           parent = ancestor;
           break;
@@ -818,16 +852,16 @@ function installGeometry(self, frame) {
       }
     } else if (!parentId) {
       parent = el.offsetParent || doc.documentElement;
-      if (parent === doc.body && win.getComputedStyle(parent).position === "static")
+      if (parent === doc.body && frameStyle(win, parent).position === "static")
         parent = doc.documentElement;
     }
     const viewport = parent === doc.documentElement;
     if (!parent) return;
     const b = box(el), p = viewport ? {
-      x: b.x + (position === "fixed" ? 0 : win.scrollX),
-      y: b.y + (position === "fixed" ? 0 : win.scrollY)
+      x: b.x + (position === "fixed" ? 0 : frameScroll(win, "scrollX")),
+      y: b.y + (position === "fixed" ? 0 : frameScroll(win, "scrollY"))
     } : localPoint(parent, { x: b.x, y: b.y });
-    const ps = win.getComputedStyle(parent);
+    const ps = frameStyle(win, parent);
     const sx = viewport ? 1 : box(parent).width / parent.offsetWidth || 1, sy = viewport ? 1 : box(parent).height / parent.offsetHeight || 1;
     const start = {
       x: p.x - numeric(cs.marginLeft, 0),
@@ -856,8 +890,8 @@ function installGeometry(self, frame) {
     }
     for (const guide of guides()) {
       const v = localPoint(parent, {
-        x: guide.axis === "x" ? guide.position - win.scrollX : 0,
-        y: guide.axis === "y" ? guide.position - win.scrollY : 0
+        x: guide.axis === "x" ? guide.position - frameScroll(win, "scrollX") : 0,
+        y: guide.axis === "y" ? guide.position - frameScroll(win, "scrollY") : 0
       });
       targets.push({ ...guide, position: v[guide.axis] });
     }
@@ -866,9 +900,9 @@ function installGeometry(self, frame) {
       start.y + start.height + 400
     );
     const origin = viewport ? {
-      x: position === "fixed" ? -win.scrollX : 0,
-      y: position === "fixed" ? -win.scrollY : 0
-    } : localPoint(parent, { x: -win.scrollX, y: -win.scrollY });
+      x: position === "fixed" ? -frameScroll(win, "scrollX") : 0,
+      y: position === "fixed" ? -frameScroll(win, "scrollY") : 0
+    } : localPoint(parent, { x: -frameScroll(win, "scrollX"), y: -frameScroll(win, "scrollY") });
     const bounds = {
       x: origin.x - numeric(cs.marginLeft, 0),
       y: origin.y - numeric(cs.marginTop, 0),
@@ -932,8 +966,8 @@ function installGeometry(self, frame) {
       changed: false,
       id: e.pointerId,
       guides: targets,
-      basisWidth: viewport ? win.innerWidth : parent.clientWidth,
-      basisHeight: viewport ? win.innerHeight : parent.clientHeight,
+      basisWidth: viewport ? frameNumber(win, "innerWidth", window.innerWidth) : parent.clientWidth,
+      basisHeight: viewport ? frameNumber(win, "innerHeight", window.innerHeight) : parent.clientHeight,
       definite: viewport || definiteHeight(parent, win)
     };
   }
@@ -1069,7 +1103,7 @@ function installGeometry(self, frame) {
     readout.style.display = "block";
     readout.style.left = "18px";
     readout.style.right = "18px";
-    readout.style.top = Math.max(20, Math.min(b.y + b.height + 8, win.innerHeight - 80)) + "px";
+    readout.style.top = Math.max(20, Math.min(b.y + b.height + 8, frameNumber(win, "innerHeight", window.innerHeight) - 80)) + "px";
     readout.textContent = g.device + "  X " + round(current.x) + "px" + percent(current.x, g.basisWidth) + "  Y " + round(current.y) + "px" + (g.definite ? percent(current.y, g.basisHeight) : "") + "\nW " + round(current.width) + "px" + percent(current.width, g.basisWidth) + "  H " + round(current.height) + "px" + (g.definite ? percent(current.height, g.basisHeight) : "") + "\nΔX " + round(current.x - g.start.x) + "px  ΔY " + round(current.y - g.start.y) + "px  ΔW " + round(current.width - g.start.width) + "px  ΔH " + round(current.height - g.start.height) + "px";
     overlay.style.left = b.x + "px";
     overlay.style.top = b.y + "px";
@@ -1097,7 +1131,7 @@ function installGeometry(self, frame) {
     }));
     renderGuides(
       near.map((l) => {
-        const pos = l.axis === "x" ? pr.x + (l.position - g.parent.scrollLeft + g.parent.clientLeft) * sx + win.scrollX : pr.y + (l.position - g.parent.scrollTop + g.parent.clientTop) * sy + win.scrollY;
+        const pos = l.axis === "x" ? pr.x + (l.position - g.parent.scrollLeft + g.parent.clientLeft) * sx + frameScroll(win, "scrollX") : pr.y + (l.position - g.parent.scrollTop + g.parent.clientTop) * sy + frameScroll(win, "scrollY");
         return { ...l, position: pos };
       })
     );
@@ -1113,7 +1147,7 @@ function installGeometry(self, frame) {
     if (target !== g.parent) {
       parentId = target.dataset.skyId || "";
       const q = localPoint(target, { x: finalBox.x, y: finalBox.y });
-      const ts = win.getComputedStyle(g.element);
+      const ts = frameStyle(win, g.element);
       const scaleX = box(target).width / target.offsetWidth || 1, scaleY = box(target).height / target.offsetHeight || 1;
       r = {
         ...r,
@@ -1173,7 +1207,7 @@ function installGeometry(self, frame) {
     const containers = [];
     if (g.parentId && Object.keys(g.parentValues).length)
       containers.push({ id: g.parentId, values: g.parentValues });
-    if (parentId && target !== g.parent && win.getComputedStyle(target).position === "static")
+    if (parentId && target !== g.parent && frameStyle(win, target).position === "static")
       containers.push({ id: parentId, values: { position: "relative" } });
     const commit = {
       id: g.node.id,

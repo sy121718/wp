@@ -118,6 +118,8 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
     clipboard: CanvasClipboard | null;
     styleClipboard: CanvasStyleClipboard | null;
     _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
+    insertPlacement: 'root' | 'inside' | 'before' | 'after';
+    getInsertPlacement(): 'root' | 'inside' | 'before' | 'after';
 };
 
 /** 宿主端的松散字段按本模块端口收窄（运行期即同一对象）。 */
@@ -640,10 +642,22 @@ export const canvasMethods = {
                 var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
                 if (!node) return;
                 var inserted = node;
-                var targetLocation = this.findLocation(targetID || this.selectedId);
+                // 未显式指定落点时取组件库选择器的值（默认根级），
+                // 不再隐式跟随选中容器 —— 选中轮播 Slide 后点组件默认落根级。
+                if (placement === undefined) {
+                    var chosen = this.insertPlacement || 'root';
+                    if (chosen === 'root') {
+                        targetID = null;
+                        placement = 'after';
+                    } else {
+                        targetID = this.selectedId;
+                        placement = chosen;
+                    }
+                }
+                var targetLocation = targetID ? this.findLocation(targetID) : null;
                 var target = targetLocation && targetLocation.node;
                 // 落点是否为「插入到内部」：容器与结构型组件（tabs/accordion）都算。
-                var insideTarget = placement !== 'before' && placement !== 'after' && this.isInsideTarget(target);
+                var insideTarget = placement === 'inside' && this.isInsideTarget(target);
                 var prevSibling: ComponentNode | null = null;
                 // 嵌套深度守卫：按「目标深度 + 新节点子树深度」判断（与 moveNode 一致）。
                 // 新节点可能自带默认子节点（如页签面板），不能再按叶子估算。

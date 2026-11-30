@@ -141,8 +141,8 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
-	if p.PerView.Desktop < 0 || p.PerView.Desktop > 4 || p.PerView.Tablet < 0 || p.PerView.Tablet > 4 || p.PerView.Mobile < 0 || p.PerView.Mobile > 4 {
-		return fmt.Errorf("节点 %s: 每屏显示数需在 0~4 之间", node.ID)
+	if p.PerView.Desktop < 0 || p.PerView.Desktop > 6 || p.PerView.Tablet < 0 || p.PerView.Tablet > 6 || p.PerView.Mobile < 0 || p.PerView.Mobile > 6 {
+		return fmt.Errorf("节点 %s: 每屏显示数需在 0~6 之间", node.ID)
 	}
 	if p.ArrowSize != 0 && (p.ArrowSize < 8 || p.ArrowSize > 80) {
 		return fmt.Errorf("节点 %s: 箭头尺寸需在 8~80 之间", node.ID)
@@ -252,11 +252,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if perView <= 0 {
 		perView = 1
 	}
-	if perView > 4 {
-		perView = 4
+	if perView > 6 {
+		perView = 6
 	}
 	slideW := func(n int) string {
-		if n <= 0 || n > 4 {
+		if n <= 0 || n > 6 {
 			return ""
 		}
 		return strconv.FormatFloat(100.0/float64(n), 'f', 4, 64) + "%"

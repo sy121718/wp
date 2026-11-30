@@ -1,0 +1,50 @@
+/* cookiebanner.css — Cookie 同意浮层。四种停靠位置由编译期布尔变量选择。 */
+& {
+  position: fixed;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 16px 24px;
+  background: {{bg}};
+  color: {{text_color}};
+  box-shadow: 0 8px 32px rgba(0,0,0,.18);
+}
+@if bottom
+& { left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: space-between; }
+@endif
+@if bottomleft
+& { left: 24px; bottom: 24px; max-width: 380px; flex-direction: column; align-items: flex-start; border-radius: var(--sky-radius-lg, 8px); }
+@endif
+@if bottomright
+& { right: 24px; bottom: 24px; max-width: 380px; flex-direction: column; align-items: flex-start; border-radius: var(--sky-radius-lg, 8px); }
+@endif
+@if top
+& { left: 0; right: 0; top: 0; flex-direction: row; justify-content: space-between; }
+@endif
+& .sky-cb-text { margin: 0; font-size: var(--sky-fs-sm, 12px); line-height: 1.6; }
+& .sky-cb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+& .sky-cb-accept, & .sky-cb-reject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--sky-radius-md, 6px);
+  font-family: inherit;
+  font-size: var(--sky-fs-sm, 12px);
+  cursor: pointer;
+}
+& .sky-cb-accept { background: {{accept_bg}}; color: {{accept_text}}; }
+& .sky-cb-reject { background: {{reject_bg}}; color: {{reject_text}}; }
+& .sky-cb-accept:focus-visible, & .sky-cb-reject:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@hover & .sky-cb-accept:hover { filter: brightness(.92); }
+@hover & .sky-cb-reject:hover { filter: brightness(.94); }
+/* 触屏按压反馈：hover 桶在触屏上不触发，两个按钮各给一个可感知变化。 */
+@active & .sky-cb-accept:active { filter: brightness(.86); transform: scale(.97); }
+@active & .sky-cb-reject:active { filter: brightness(.88); transform: scale(.97); }
+@media (max-width: 767px) {
+  & { padding: 12px 16px; flex-direction: column; align-items: flex-start; }
+}

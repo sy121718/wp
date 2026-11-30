@@ -154,6 +154,8 @@ export interface RepeaterExtra {
     key: string;
     label: string;
     kind?: string;
+    options?: Array<RepeaterOption>;
+    showWhen?: RepeaterShowWhen;
 }
 
 export interface TargetEndpoint {
@@ -235,6 +237,16 @@ export interface StructureBindings {
     headerTemplateId?: string;
     footerTemplateId?: string;
     slotTemplates?: Record<string, string>;
+}
+
+export interface RepeaterOption {
+    value: string;
+    label?: string;
+}
+
+export interface RepeaterShowWhen {
+    key: string;
+    values: Array<string> | null;
 }
 
 export interface ThemeColors {

@@ -108,6 +108,11 @@ type View struct {
 
 	Gaps []bool
 
+	// 双模式与布局：静态录入不走集合解析器，轮播与分页网格复用同一批卡片。
+	DataMode   string
+	Carousel   bool
+	TotalItems int
+
 	DataQuery         string
 	DataURL           string
 	Currency          string
@@ -181,6 +186,9 @@ func (p *Props) withArchiveFilter(ctx *core.RenderContext) *Props {
 }
 
 func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
+	if effectiveDataMode(p) == DataModeStatic {
+		return buildStaticView(node, p, ctx)
+	}
 	source := effectiveSource(p)
 	if source == "" {
 
@@ -311,6 +319,96 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	buildPriceSection(p, lc, &view)
 	buildRatingSection(p, lc, &view)
 	return view, nil
+}
+
+// buildStaticView 把手工条目直接映射成卡片，不查集合源也不读内容解析器；
+// 页码、每页条数、总数都来自 props（静态录入），分页在构建期切好。
+func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error) {
+	view := View{
+		EmptyText: effectiveEmptyText(p),
+		List:      effectiveLayout(p) == LayoutList,
+		Labels:    defaultListLabels(),
+		Currency:  effectiveCurrency(p),
+		TitleTag:  effectiveTitleTag(p),
+		Carousel:  effectiveLayout(p) == LayoutCarousel,
+		DataMode:  DataModeStatic,
+	}
+	var siteLink func(string) string
+	if ctx != nil {
+		siteLink = ctx.ResolveSiteLink
+	}
+	items := make([]map[string]any, 0, len(p.StaticItems))
+	for _, entry := range p.StaticItems {
+		items = append(items, map[string]any{
+			"id":           entry.Link,
+			"name":         entry.Title,
+			"images":       entry.Image,
+			"imageAlt":     entry.ImageAlt,
+			"priceRange":   entry.Price,
+			"comparePrice": entry.ComparePrice,
+			"tags":         entry.Tags,
+			"url":          entry.Link,
+		})
+	}
+	sortItems(items, effectiveOrder(p))
+	view.Page = EffectivePage(p)
+	view.PageSize = EffectivePageSize(p)
+	view.TotalItems = len(items)
+	if view.PageSize > 0 {
+		view.TotalPages = (len(items) + view.PageSize - 1) / view.PageSize
+		start := (view.Page - 1) * view.PageSize
+		if start >= len(items) {
+			items = nil
+		} else {
+			items = items[start:]
+			if len(items) > view.PageSize {
+				items = items[:view.PageSize]
+			}
+		}
+		view.HasPager = view.TotalPages > 1 && !view.Carousel
+		view.HasPrev = view.Page > 1
+		view.HasNext = view.Page < view.TotalPages
+		if view.HasPrev {
+			view.PrevPage = view.Page - 1
+		}
+		if view.HasNext {
+			view.NextPage = view.Page + 1
+		}
+		view.PageItems = staticPageNumbers(view.Page, view.TotalPages)
+	}
+	view.Empty = len(items) == 0 && view.Page <= 1
+	for _, item := range items {
+		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink))
+	}
+	view.LinkPrefix = productcard.LocalizePrefix(p.LinkPrefix, siteLink)
+	if node != nil {
+		if _, configured := node.Actions["list"]; configured && ctx != nil {
+			action, err := ctx.ResolveAction(node, "list")
+			if err != nil {
+				return View{}, err
+			}
+			view.HasListPageLink, view.ListPageLinkHref = action.URL != "", action.URL
+			view.ListPageLinkText = effectiveListPageLinkText(p)
+			view.ListPageNewTab = action.NewTab
+		}
+	}
+	return view, nil
+}
+
+// staticPageNumbers 输出静态分页的完整页码，不需要后端总数也能翻页。
+func staticPageNumbers(current, total int) []ControlOption {
+	if total <= 1 {
+		return nil
+	}
+	out := make([]ControlOption, 0, total)
+	for n := 1; n <= total; n++ {
+		page := strconv.Itoa(n)
+		out = append(out, ControlOption{
+			Label: page, Href: "?page=" + page, ActionQuery: "page=" + page,
+			PushURL: "?page=" + page, Active: n == current,
+		})
+	}
+	return out
 }
 
 func cardViewOf(p *Props, item map[string]any, siteLink func(string) string) CardView {

@@ -38,8 +38,8 @@ func TestSliderCSSPerViewClamp(t *testing.T) {
 	var over core.CSSBuckets
 	compileCSS("t", &Props{PerView: PerView{Desktop: 9, Tablet: 9, Mobile: 9}}, &over)
 	out := over.String()
-	if !strings.Contains(out, "flex: 0 0 25.0000%;") {
-		t.Errorf("超出上限应收敛到 4 屏:\n%s", out)
+	if !strings.Contains(out, "flex: 0 0 16.6667%;") {
+		t.Errorf("超出上限应收敛到 6 屏:\n%s", out)
 	}
 	if strings.Contains(out, "11.1111%") {
 		t.Errorf("不应按 9 屏折算:\n%s", out)

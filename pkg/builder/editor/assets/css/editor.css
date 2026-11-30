@@ -309,6 +309,17 @@
 .wb-repeater-row { display: flex; gap: 6px; align-items: center; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; padding: 6px; margin-bottom: 6px; }
 .wb-repeater-mid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .wb-repeater-mid input:not([type="checkbox"]):not([type="radio"]) { width: 100%; box-sizing: border-box; padding: 4px 6px; font-size: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px; }
+/* 行内条件字段（如点击行为=打开链接才显示链接）：整块显隐，不挤占行高。 */
+.wb-rep-extra-fld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wb-rep-extra-fld[hidden] { display: none; }
+.wb-repeater-mid select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  font-size: 12px;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: 5px;
+}
 /* 行内图标/媒体附加字段：输入框占满剩余宽度，选择按钮固定右侧。 */
 .wb-rep-inline { display: flex; align-items: center; gap: 6px; }
 .wb-rep-inline input:not([type="checkbox"]):not([type="radio"]) { flex: 1 1 auto; min-width: 0; width: auto; }

@@ -79,8 +79,17 @@ func TestValidateFieldRefsCollectionSource(t *testing.T) {
 			entityType: "product_category",
 		},
 		{
-			name: "集合组件没选集合源仍按模板实体类型拒绝", doc: productListDocOf(""),
-			entityType: "product_category", wantErr: "不属于 product_category 数据源",
+			// 新契约：没有集合源也没有 dataMode 时商品列表走静态录入，
+			// FieldBindings 不报实体字段，因此分类模板里也不会被跨源校验拒绝。
+			name: "静态录入模式的商品列表无字段绑定，在分类模板里放行", doc: productListDocOf(""),
+			entityType: "product_category",
+		},
+		{
+			// 集合模式仍照常收集并校验字段绑定：这里绑定了 product 白名单外的 slug，
+			// 虽在分类模板的字段表内，但不属于集合源 content:product 的数据源。
+			name:       "集合模式的商品列表仍拒绝不属于数据源的字段",
+			doc:        `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pl1","type":"` + productlist.Type + `","props":{"collectionSource":"content:product","titleField":"item.slug"}}]}`,
+			entityType: "product_category", wantErr: "字段 product.slug 不在数据源字段白名单内",
 		},
 		{
 			name: "非集合组件的跨源绑定仍被拒绝", doc: productCardDoc(),

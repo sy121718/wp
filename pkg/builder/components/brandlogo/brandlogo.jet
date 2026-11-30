@@ -1,0 +1,3 @@
+{* 品牌标识：有链接时渲染为真实 a（站内/外链），无链接时用 span。
+   图片形态加 alt 走 props，不写死文案。 *}
+{{ if .V.IsLink }}<a class="{{ .Classes }} sky-logo" href="{{ .V.Href }}" aria-label="{{ .V.Text }}">{{ else }}<span class="{{ .Classes }} sky-logo">{{ end }}{{ if .V.IsImage }}<img class="sky-logo-img" src="{{ .V.ImageSrc }}" alt="{{ .V.Alt }}" loading="eager" decoding="async">{{ else }}<span class="sky-logo-text">{{ .V.Text }}</span>{{ end }}{{ if .V.HasSub }}<span class="sky-logo-sub">{{ .V.Subtitle }}</span>{{ end }}{{ if .V.IsLink }}</a>{{ else }}</span>{{ end }}

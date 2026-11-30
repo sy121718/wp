@@ -17,7 +17,10 @@ type CardView struct {
 }
 
 type View struct {
-	Cards []CardView
+	Cards    []CardView
+	Layout   string
+	PageSize int
+	IsPaged  bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -36,7 +39,8 @@ func BuildView(p *Props) View {
 			Value: val, Checked: cd.Checked, Name: name,
 		})
 	}
-	return View{Cards: cards}
+	layout := layoutOf(p)
+	return View{Cards: cards, Layout: layout, PageSize: pageSizeOf(p), IsPaged: layout == LayoutPaged}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
