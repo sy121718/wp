@@ -940,29 +940,21 @@ function installGeometry(self, frame) {
   function snapToGrid(rect, handle, _tolerance, bounds) {
     const step = Math.max(1, Math.round(gridStep));
     const snap = (value) => Math.round(value / step) * step;
+    const gridCeil = (value) => Math.ceil(value / step) * step;
+    const gridFloor = (value) => Math.floor(value / step) * step;
+    const minX = bounds.x, maxX = bounds.x + bounds.width;
     if (handle === "move") {
-      let x = rect.x, y = rect.y;
-      const snappedX = snap(x);
-      if (snappedX >= bounds.x - 1e-3 && snappedX + rect.width <= bounds.x + bounds.width + 1e-3)
-        x = snappedX;
-      y = snap(y);
-      return { ...rect, x, y };
+      if (rect.width > bounds.width + 1e-3) return rect;
+      let x = snap(rect.x);
+      if (x + rect.width > maxX + 1e-3) x = gridFloor(maxX - rect.width);
+      if (x < minX - 1e-3) x = gridCeil(minX);
+      if (x + rect.width > maxX + 1e-3) return rect;
+      return { ...rect, x, y: snap(rect.y) };
     }
     let left = snap(rect.x), right = snap(rect.x + rect.width), top = snap(rect.y), bottom = snap(rect.y + rect.height);
-    if (left < bounds.x - 1e-3) {
-      left = rect.x;
-    }
-    if (right > bounds.x + bounds.width + 1e-3) {
-      right = rect.x + rect.width;
-    }
-    if (right - left < 8) {
-      left = rect.x;
-      right = rect.x + rect.width;
-    }
-    if (bottom - top < 8) {
-      top = rect.y;
-      bottom = rect.y + rect.height;
-    }
+    if (left < minX - 1e-3) left = gridCeil(minX);
+    if (right > maxX + 1e-3) right = gridFloor(maxX);
+    if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e) {

@@ -1206,7 +1206,8 @@ export function installGeometry(
   }
   // 标尺可见时按网格吸附：每一步都落到最近刻度，不设容差；
   // 按住 Alt 可临时关闭吸附做自由微调。
-  // 两个轴独立判定：某一轴吸附后会越出画布，只回退那一轴，不拖累另一轴。
+  // 吸附后越出画布时不回退成自由值，而是夹到画布内最近的刻度，
+  // 保证至少有一条边贴在网格上，作者看到的是「被拉过去」而不是「弹回来」。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
@@ -1215,17 +1216,18 @@ export function installGeometry(
   ): Rect {
     const step = Math.max(1, Math.round(gridStep));
     const snap = (value: number) => Math.round(value / step) * step;
+    const gridCeil = (value: number) => Math.ceil(value / step) * step;
+    const gridFloor = (value: number) => Math.floor(value / step) * step;
+    const minX = bounds.x,
+      maxX = bounds.x + bounds.width;
     if (handle === "move") {
-      let x = rect.x,
-        y = rect.y;
-      const snappedX = snap(x);
-      if (
-        snappedX >= bounds.x - 0.001 &&
-        snappedX + rect.width <= bounds.x + bounds.width + 0.001
-      )
-        x = snappedX;
-      y = snap(y);
-      return { ...rect, x, y };
+      if (rect.width > bounds.width + 0.001) return rect;
+      let x = snap(rect.x);
+      // 超出画布时夹到最近的合法刻度，而不是放弃吸附。
+      if (x + rect.width > maxX + 0.001) x = gridFloor(maxX - rect.width);
+      if (x < minX - 0.001) x = gridCeil(minX);
+      if (x + rect.width > maxX + 0.001) return rect;
+      return { ...rect, x, y: snap(rect.y) };
     }
     // 缩放时四条边都尝试对齐，尺寸才会落在整格上。
     // 画布左右各有内边距：元素坐标相对父容器，网格值也是相对父容器，
@@ -1234,20 +1236,9 @@ export function installGeometry(
       right = snap(rect.x + rect.width),
       top = snap(rect.y),
       bottom = snap(rect.y + rect.height);
-    if (left < bounds.x - 0.001) {
-      left = rect.x;
-    }
-    if (right > bounds.x + bounds.width + 0.001) {
-      right = rect.x + rect.width;
-    }
-    if (right - left < 8) {
-      left = rect.x;
-      right = rect.x + rect.width;
-    }
-    if (bottom - top < 8) {
-      top = rect.y;
-      bottom = rect.y + rect.height;
-    }
+    if (left < minX - 0.001) left = gridCeil(minX);
+    if (right > maxX + 0.001) right = gridFloor(maxX);
+    if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e: PointerEvent): void {
