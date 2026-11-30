@@ -1024,14 +1024,17 @@ function installGeometry(self, frame) {
     let current = snapped.rect;
     const gridActive = !e.altKey && rulerHost.rulerVisible !== false && !self.immersive && ratioValue === 0 && Math.hypot(delta.x, delta.y) >= 4;
     if (gridActive) {
-      const guideX = g.guides.filter((line) => line.axis === "x").map((line) => line.position), guideY = g.guides.filter((line) => line.axis === "y").map((line) => line.position);
+      const userGuides = g.guides.filter(
+        (line) => String(line.id || "").startsWith("guide-")
+      );
+      const guideX = userGuides.filter((line) => line.axis === "x").map((line) => line.position), guideY = userGuides.filter((line) => line.axis === "y").map((line) => line.position);
       current = snapToGrid(
         current,
         g.handle,
         g.bounds,
         guideX,
         guideY,
-        10 / Math.max(sx, sy),
+        14 / Math.max(sx, sy),
         6 / Math.max(sx, sy)
       );
     }

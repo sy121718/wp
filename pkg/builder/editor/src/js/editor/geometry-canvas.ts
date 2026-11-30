@@ -1332,10 +1332,16 @@ export function installGeometry(
       ratioValue === 0 &&
       Math.hypot(delta.x, delta.y) >= 4;
     if (gridActive) {
-      const guideX = g.guides
+      // 只吸「用户自己拖出来的参考线」（id 以 guide- 开头）。
+      // 元素边缘、父级中线等其它目标由 solveGeometry 按 6px 处理；
+      // 混在一起挑最近目标，会让用户贴着粉线时被旁边更近的元素边吸走。
+      const userGuides = g.guides.filter((line) =>
+        String(line.id || "").startsWith("guide-"),
+      );
+      const guideX = userGuides
           .filter((line) => line.axis === "x")
           .map((line) => line.position),
-        guideY = g.guides
+        guideY = userGuides
           .filter((line) => line.axis === "y")
           .map((line) => line.position);
       current = snapToGrid(
@@ -1344,7 +1350,7 @@ export function installGeometry(
         g.bounds,
         guideX,
         guideY,
-        10 / Math.max(sx, sy),
+        14 / Math.max(sx, sy),
         6 / Math.max(sx, sy),
       );
     }
