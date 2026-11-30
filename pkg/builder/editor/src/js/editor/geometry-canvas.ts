@@ -1206,8 +1206,9 @@ export function installGeometry(
   }
   // 标尺可见时按网格吸附：每一步都落到最近刻度，不设容差；
   // 按住 Alt 可临时关闭吸附做自由微调。
-  // 吸附后越出画布时不回退成自由值，而是夹到画布内最近的刻度，
-  // 保证至少有一条边贴在网格上，作者看到的是「被拉过去」而不是「弹回来」。
+  // 四条边一起吸附：拖任意一条边或角，相邻的对边也会被拉到刻度上，
+  // 让整个矩形落在网格里，而不是只有一条边贴着刻度。
+  // 吸附后越出画布时夹到画布内最近的合法刻度，绝不退回自由值。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
@@ -1215,29 +1216,45 @@ export function installGeometry(
     bounds: Rect,
   ): Rect {
     const step = Math.max(1, Math.round(gridStep));
-    const snap = (value: number) => Math.round(value / step) * step;
-    const gridCeil = (value: number) => Math.ceil(value / step) * step;
-    const gridFloor = (value: number) => Math.floor(value / step) * step;
+    const near = (value: number) => Math.round(value / step) * step;
+    const up = (value: number) => Math.ceil(value / step) * step;
+    const down = (value: number) => Math.floor(value / step) * step;
     const minX = bounds.x,
       maxX = bounds.x + bounds.width;
     if (handle === "move") {
-      if (rect.width > bounds.width + 0.001) return rect;
-      let x = snap(rect.x);
-      // 超出画布时夹到最近的合法刻度，而不是放弃吸附。
-      if (x + rect.width > maxX + 0.001) x = gridFloor(maxX - rect.width);
-      if (x < minX - 0.001) x = gridCeil(minX);
-      if (x + rect.width > maxX + 0.001) return rect;
-      return { ...rect, x, y: snap(rect.y) };
+      // 水平方向夹到画布内的合法刻度；纵向同样吸附。
+      let x = near(rect.x);
+      if (rect.width <= bounds.width + 0.001) {
+        if (x < minX - 0.001) x = up(minX);
+        if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
+        if (x < minX - 0.001) x = rect.x;
+      } else x = rect.x;
+      return { ...rect, x, y: near(rect.y) };
     }
-    // 缩放时四条边都尝试对齐，尺寸才会落在整格上。
-    // 画布左右各有内边距：元素坐标相对父容器，网格值也是相对父容器，
-    // 这里直接对父容器坐标取整，不需要换算滚动的可视区偏移。
-    let left = snap(rect.x),
-      right = snap(rect.x + rect.width),
-      top = snap(rect.y),
-      bottom = snap(rect.y + rect.height);
-    if (left < minX - 0.001) left = gridCeil(minX);
-    if (right > maxX + 0.001) right = gridFloor(maxX);
+    // 四条边都取最近刻度，再夹回画布。
+    let left = near(rect.x),
+      right = near(rect.x + rect.width),
+      top = near(rect.y),
+      bottom = near(rect.y + rect.height);
+    if (left < minX - 0.001) left = up(minX);
+    if (right > maxX + 0.001) right = down(maxX);
+    // 尺寸塌陷时把对边也拉过来，至少保留一格。
+    if (right - left < step) {
+      if (handle.includes("w")) left = right - step;
+      else right = left + step;
+      if (left < minX - 0.001) {
+        left = up(minX);
+        right = left + step;
+      }
+      if (right > maxX + 0.001) {
+        right = down(maxX);
+        left = right - step;
+      }
+    }
+    if (bottom - top < step) {
+      if (handle.includes("n")) top = bottom - step;
+      else bottom = top + step;
+    }
     if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }

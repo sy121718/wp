@@ -939,21 +939,38 @@ function installGeometry(self, frame) {
   }
   function snapToGrid(rect, handle, _tolerance, bounds) {
     const step = Math.max(1, Math.round(gridStep));
-    const snap = (value) => Math.round(value / step) * step;
-    const gridCeil = (value) => Math.ceil(value / step) * step;
-    const gridFloor = (value) => Math.floor(value / step) * step;
+    const near = (value) => Math.round(value / step) * step;
+    const up = (value) => Math.ceil(value / step) * step;
+    const down = (value) => Math.floor(value / step) * step;
     const minX = bounds.x, maxX = bounds.x + bounds.width;
     if (handle === "move") {
-      if (rect.width > bounds.width + 1e-3) return rect;
-      let x = snap(rect.x);
-      if (x + rect.width > maxX + 1e-3) x = gridFloor(maxX - rect.width);
-      if (x < minX - 1e-3) x = gridCeil(minX);
-      if (x + rect.width > maxX + 1e-3) return rect;
-      return { ...rect, x, y: snap(rect.y) };
+      let x = near(rect.x);
+      if (rect.width <= bounds.width + 1e-3) {
+        if (x < minX - 1e-3) x = up(minX);
+        if (x + rect.width > maxX + 1e-3) x = down(maxX - rect.width);
+        if (x < minX - 1e-3) x = rect.x;
+      } else x = rect.x;
+      return { ...rect, x, y: near(rect.y) };
     }
-    let left = snap(rect.x), right = snap(rect.x + rect.width), top = snap(rect.y), bottom = snap(rect.y + rect.height);
-    if (left < minX - 1e-3) left = gridCeil(minX);
-    if (right > maxX + 1e-3) right = gridFloor(maxX);
+    let left = near(rect.x), right = near(rect.x + rect.width), top = near(rect.y), bottom = near(rect.y + rect.height);
+    if (left < minX - 1e-3) left = up(minX);
+    if (right > maxX + 1e-3) right = down(maxX);
+    if (right - left < step) {
+      if (handle.includes("w")) left = right - step;
+      else right = left + step;
+      if (left < minX - 1e-3) {
+        left = up(minX);
+        right = left + step;
+      }
+      if (right > maxX + 1e-3) {
+        right = down(maxX);
+        left = right - step;
+      }
+    }
+    if (bottom - top < step) {
+      if (handle.includes("n")) top = bottom - step;
+      else bottom = top + step;
+    }
     if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
