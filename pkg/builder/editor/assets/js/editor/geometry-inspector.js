@@ -345,10 +345,6 @@ async function validateGeometryCandidate(self, next) {
         const vertical = v[1] > previousOverflow[1] + 1 || v[3] > previousOverflow[3] + 1;
         const put = (key, value) => {
           const raw = advanced[key];
-          if (raw?.[device] && !generated.has(id + ":" + device + ":" + key))
-            throw new GeometryBoundaryError(
-              "请调整" + (device === "mobile" ? "手机端" : device === "tablet" ? "平板端" : "桌面端") + "已设置的 " + key + "，当前操作会使该端越界。"
-            );
           const old = effective(raw, device), next2 = round(value) + "px";
           if (old === next2) return;
           advanced[key] = override(raw, device, next2);

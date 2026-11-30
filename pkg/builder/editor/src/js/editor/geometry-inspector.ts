@@ -480,18 +480,9 @@ export async function validateGeometryCandidate(
           v[1] > previousOverflow[1] + 1 || v[3] > previousOverflow[3] + 1;
         const put = (key: string, value: number) => {
           const raw = advanced[key] as Record<string, string> | undefined;
-          if (raw?.[device] && !generated.has(id + ":" + device + ":" + key))
-            throw new GeometryBoundaryError(
-              "请调整" +
-                (device === "mobile"
-                  ? "手机端"
-                  : device === "tablet"
-                    ? "平板端"
-                    : "桌面端") +
-                "已设置的 " +
-                key +
-                "，当前操作会使该端越界。",
-            );
+          // 其他端显式设置的值也允许被自动修正：桌面端加宽/缩窄导致平板
+          // 或手机继承越界时，直接回滚会让作者觉得「左右拉伸不生效」。
+          // 调整会写进 outcome.notice，让作者知道哪一端被改了。
           const old = effective(raw, device),
             next = round(value) + "px";
           if (old === next) return;
