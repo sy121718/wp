@@ -1204,64 +1204,77 @@ export function installGeometry(
       definite: viewport || definiteHeight(parent, win!),
     };
   }
-  // 标尺可见时按网格吸附：每一步都落到最近刻度，不设容差；
+  // 标尺可见时吸附：参考线优先，其次最近刻度。
+  // 参考线容差比刻度大：贴住粉线后不会被粗网格拽走；
+  // 刻度只在靠近整格时吸入，避免每拖一下都跳一大格。
   // 按住 Alt 可临时关闭吸附做自由微调。
-  // 四条边一起吸附：拖任意一条边或角，相邻的对边也会被拉到刻度上，
-  // 让整个矩形落在网格里，而不是只有一条边贴着刻度。
-  // 参考线优先：某一轴已经吸到用户画的参考线时，不再被网格拉开。
-  // 吸附后越出画布时夹到画布内最近的合法刻度，绝不退回自由值。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
-    _tolerance: number,
     bounds: Rect,
-    skipX = false,
-    skipY = false,
+    guideX: number[],
+    guideY: number[],
+    guideTolerance: number,
+    tickTolerance: number,
   ): Rect {
     const step = Math.max(1, Math.round(gridStep));
-    const near = (value: number) => Math.round(value / step) * step;
+    const nearTick = (value: number) => Math.round(value / step) * step;
     const up = (value: number) => Math.ceil(value / step) * step;
     const down = (value: number) => Math.floor(value / step) * step;
     const minX = bounds.x,
       maxX = bounds.x + bounds.width;
+    // 参考线优先：返回离某条候选边最近的参考线增量，没有命中返回 null。
+    const guideDelta = (edges: number[], positions: number[]) => {
+      let best: number | null = null;
+      for (const gp of positions)
+        for (const edge of edges) {
+          const d = gp - edge;
+          if (
+            Math.abs(d) <= guideTolerance &&
+            (best === null || Math.abs(d) < Math.abs(best))
+          )
+            best = d;
+        }
+      return best;
+    };
+    const settle = (value: number, positions: number[]) => {
+      const gd = guideDelta([value], positions);
+      if (gd !== null) return value + gd;
+      const tick = nearTick(value);
+      return Math.abs(tick - value) <= tickTolerance ? tick : value;
+    };
     if (handle === "move") {
-      // 水平方向夹到画布内的合法刻度；纵向同样吸附。
-      let x = rect.x;
-      if (!skipX) {
-        x = near(rect.x);
-        if (rect.width <= bounds.width + 0.001) {
-          if (x < minX - 0.001) x = up(minX);
-          if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
-          if (x < minX - 0.001) x = rect.x;
-        } else x = rect.x;
+      const dx = guideDelta(
+        [rect.x, rect.x + rect.width / 2, rect.x + rect.width],
+        guideX,
+      );
+      let x = dx !== null ? rect.x + dx : settle(rect.x, []);
+      if (dx === null && rect.width > bounds.width + 0.001) x = rect.x;
+      if (dx === null && rect.width <= bounds.width + 0.001) {
+        if (x < minX - 0.001) x = up(minX);
+        if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
+        if (x < minX - 0.001) x = rect.x;
       }
-      return { ...rect, x, y: skipY ? rect.y : near(rect.y) };
+      const dy = guideDelta(
+        [rect.y, rect.y + rect.height / 2, rect.y + rect.height],
+        guideY,
+      );
+      const y = dy !== null ? rect.y + dy : settle(rect.y, []);
+      return { ...rect, x, y };
     }
-    // 四条边都取最近刻度，再夹回画布。
-    let left = skipX ? rect.x : near(rect.x),
-      right = skipX ? rect.x + rect.width : near(rect.x + rect.width),
-      top = skipY ? rect.y : near(rect.y),
-      bottom = skipY ? rect.y + rect.height : near(rect.y + rect.height);
+    // 四条边都尝试吸附，再夹回画布。
+    let left = settle(rect.x, guideX),
+      right = settle(rect.x + rect.width, guideX),
+      top = settle(rect.y, guideY),
+      bottom = settle(rect.y + rect.height, guideY);
     if (left < minX - 0.001) left = up(minX);
     if (right > maxX + 0.001) right = down(maxX);
-    // 尺寸塌陷时把对边也拉过来，至少保留一格。
-    if (right - left < step) {
-      if (handle.includes("w")) left = right - step;
-      else right = left + step;
-      if (left < minX - 0.001) {
-        left = up(minX);
-        right = left + step;
-      }
-      if (right > maxX + 0.001) {
-        right = down(maxX);
-        left = right - step;
-      }
+    if (right - left < 8 || bottom - top < 8) {
+      left = rect.x;
+      right = rect.x + rect.width;
+      top = rect.y;
+      bottom = rect.y + rect.height;
     }
-    if (bottom - top < step) {
-      if (handle.includes("n")) top = bottom - step;
-      else bottom = top + step;
-    }
-    if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e: PointerEvent): void {
@@ -1310,6 +1323,8 @@ export function installGeometry(
       !e.altKey && Math.hypot(delta.x, delta.y) >= 4,
     );
     let current = snapped.rect;
+    // 参考线优先、刻度次之：solveGeometry 只做过 6px 的参考线吸附，
+    // 这里再按更大的参考线容差补一次，避免「贴住粉线又被网格拽走」。
     const gridActive =
       !e.altKey &&
       rulerHost.rulerVisible !== false &&
@@ -1317,17 +1332,20 @@ export function installGeometry(
       ratioValue === 0 &&
       Math.hypot(delta.x, delta.y) >= 4;
     if (gridActive) {
-      // 参考线已经命中的轴交给 solveGeometry 的吸附结果，网格不再改写；
-      // 否则网格会把「贴住参考线」重新拉开几个像素。
-      const hitX = snapped.lines.some((line) => line.axis === "x"),
-        hitY = snapped.lines.some((line) => line.axis === "y");
+      const guideX = g.guides
+          .filter((line) => line.axis === "x")
+          .map((line) => line.position),
+        guideY = g.guides
+          .filter((line) => line.axis === "y")
+          .map((line) => line.position);
       current = snapToGrid(
         current,
         g.handle,
-        6 / Math.max(sx, sy),
         g.bounds,
-        hitX,
-        hitY,
+        guideX,
+        guideY,
+        10 / Math.max(sx, sy),
+        6 / Math.max(sx, sy),
       );
     }
     g.gridSnapped = gridActive;

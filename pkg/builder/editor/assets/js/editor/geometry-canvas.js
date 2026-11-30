@@ -937,44 +937,56 @@ function installGeometry(self, frame) {
       definite: viewport || definiteHeight(parent, win)
     };
   }
-  function snapToGrid(rect, handle, _tolerance, bounds, skipX = false, skipY = false) {
+  function snapToGrid(rect, handle, bounds, guideX, guideY, guideTolerance, tickTolerance) {
     const step = Math.max(1, Math.round(gridStep));
-    const near = (value) => Math.round(value / step) * step;
+    const nearTick = (value) => Math.round(value / step) * step;
     const up = (value) => Math.ceil(value / step) * step;
     const down = (value) => Math.floor(value / step) * step;
     const minX = bounds.x, maxX = bounds.x + bounds.width;
+    const guideDelta = (edges, positions) => {
+      let best = null;
+      for (const gp of positions)
+        for (const edge of edges) {
+          const d = gp - edge;
+          if (Math.abs(d) <= guideTolerance && (best === null || Math.abs(d) < Math.abs(best)))
+            best = d;
+        }
+      return best;
+    };
+    const settle = (value, positions) => {
+      const gd = guideDelta([value], positions);
+      if (gd !== null) return value + gd;
+      const tick = nearTick(value);
+      return Math.abs(tick - value) <= tickTolerance ? tick : value;
+    };
     if (handle === "move") {
-      let x = rect.x;
-      if (!skipX) {
-        x = near(rect.x);
-        if (rect.width <= bounds.width + 1e-3) {
-          if (x < minX - 1e-3) x = up(minX);
-          if (x + rect.width > maxX + 1e-3) x = down(maxX - rect.width);
-          if (x < minX - 1e-3) x = rect.x;
-        } else x = rect.x;
+      const dx = guideDelta(
+        [rect.x, rect.x + rect.width / 2, rect.x + rect.width],
+        guideX
+      );
+      let x = dx !== null ? rect.x + dx : settle(rect.x, []);
+      if (dx === null && rect.width > bounds.width + 1e-3) x = rect.x;
+      if (dx === null && rect.width <= bounds.width + 1e-3) {
+        if (x < minX - 1e-3) x = up(minX);
+        if (x + rect.width > maxX + 1e-3) x = down(maxX - rect.width);
+        if (x < minX - 1e-3) x = rect.x;
       }
-      return { ...rect, x, y: skipY ? rect.y : near(rect.y) };
+      const dy = guideDelta(
+        [rect.y, rect.y + rect.height / 2, rect.y + rect.height],
+        guideY
+      );
+      const y = dy !== null ? rect.y + dy : settle(rect.y, []);
+      return { ...rect, x, y };
     }
-    let left = skipX ? rect.x : near(rect.x), right = skipX ? rect.x + rect.width : near(rect.x + rect.width), top = skipY ? rect.y : near(rect.y), bottom = skipY ? rect.y + rect.height : near(rect.y + rect.height);
+    let left = settle(rect.x, guideX), right = settle(rect.x + rect.width, guideX), top = settle(rect.y, guideY), bottom = settle(rect.y + rect.height, guideY);
     if (left < minX - 1e-3) left = up(minX);
     if (right > maxX + 1e-3) right = down(maxX);
-    if (right - left < step) {
-      if (handle.includes("w")) left = right - step;
-      else right = left + step;
-      if (left < minX - 1e-3) {
-        left = up(minX);
-        right = left + step;
-      }
-      if (right > maxX + 1e-3) {
-        right = down(maxX);
-        left = right - step;
-      }
+    if (right - left < 8 || bottom - top < 8) {
+      left = rect.x;
+      right = rect.x + rect.width;
+      top = rect.y;
+      bottom = rect.y + rect.height;
     }
-    if (bottom - top < step) {
-      if (handle.includes("n")) top = bottom - step;
-      else bottom = top + step;
-    }
-    if (right - left < 8 || bottom - top < 8) return rect;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e) {
@@ -1012,14 +1024,15 @@ function installGeometry(self, frame) {
     let current = snapped.rect;
     const gridActive = !e.altKey && rulerHost.rulerVisible !== false && !self.immersive && ratioValue === 0 && Math.hypot(delta.x, delta.y) >= 4;
     if (gridActive) {
-      const hitX = snapped.lines.some((line) => line.axis === "x"), hitY = snapped.lines.some((line) => line.axis === "y");
+      const guideX = g.guides.filter((line) => line.axis === "x").map((line) => line.position), guideY = g.guides.filter((line) => line.axis === "y").map((line) => line.position);
       current = snapToGrid(
         current,
         g.handle,
-        6 / Math.max(sx, sy),
         g.bounds,
-        hitX,
-        hitY
+        guideX,
+        guideY,
+        10 / Math.max(sx, sy),
+        6 / Math.max(sx, sy)
       );
     }
     g.gridSnapped = gridActive;
