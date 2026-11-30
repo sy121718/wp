@@ -1206,6 +1206,7 @@ export function installGeometry(
   }
   // 标尺可见时按网格吸附：每一步都落到最近刻度，不设容差；
   // 按住 Alt 可临时关闭吸附做自由微调。
+  // 两个轴独立判定：某一轴吸附后会越出画布，只回退那一轴，不拖累另一轴。
   function snapToGrid(
     rect: Rect,
     handle: Handle,
@@ -1215,28 +1216,38 @@ export function installGeometry(
     const step = Math.max(1, Math.round(gridStep));
     const snap = (value: number) => Math.round(value / step) * step;
     if (handle === "move") {
-      const x = snap(rect.x),
-        y = snap(rect.y);
+      let x = rect.x,
+        y = rect.y;
+      const snappedX = snap(x);
       if (
-        x < bounds.x - 0.001 ||
-        x + rect.width > bounds.x + bounds.width + 0.001
+        snappedX >= bounds.x - 0.001 &&
+        snappedX + rect.width <= bounds.x + bounds.width + 0.001
       )
-        return rect;
+        x = snappedX;
+      y = snap(y);
       return { ...rect, x, y };
     }
-    // 缩放时四条边都尝试对齐，尺寸才会落在整格上；
-    // 距离超过容差的边保持原值，不会硬拽。
-    const left = snap(rect.x),
+    // 缩放时四条边都尝试对齐，尺寸才会落在整格上。
+    // 画布左右各有内边距：元素坐标相对父容器，网格值也是相对父容器，
+    // 这里直接对父容器坐标取整，不需要换算滚动的可视区偏移。
+    let left = snap(rect.x),
       right = snap(rect.x + rect.width),
       top = snap(rect.y),
       bottom = snap(rect.y + rect.height);
-    if (
-      left < bounds.x - 0.001 ||
-      right > bounds.x + bounds.width + 0.001 ||
-      right - left < 8 ||
-      bottom - top < 8
-    )
-      return rect;
+    if (left < bounds.x - 0.001) {
+      left = rect.x;
+    }
+    if (right > bounds.x + bounds.width + 0.001) {
+      right = rect.x + rect.width;
+    }
+    if (right - left < 8) {
+      left = rect.x;
+      right = rect.x + rect.width;
+    }
+    if (bottom - top < 8) {
+      top = rect.y;
+      bottom = rect.y + rect.height;
+    }
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e: PointerEvent): void {
