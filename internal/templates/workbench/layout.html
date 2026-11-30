@@ -26,6 +26,11 @@
     <link rel="stylesheet" href="/static/css/editor.css?v={{.jsVer}}">
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
     <link rel="stylesheet" href="/static/css/editor-a11y.css?v=20260908a">
+    <style>
+        .wb-grid-step { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sky-c-text-mute); white-space: nowrap; }
+        .wb-grid-step[hidden] { display: none; }
+        .wb-grid-step input { width: 44px; height: 24px; padding: 0 4px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; text-align: right; }
+    </style>
 </head>
 <body class="wb-body">
 
@@ -63,6 +68,7 @@
             <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("workbench.ui.bottom.undo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true"></span></button>
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("workbench.ui.bottom.redo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true"></span></button>
+            <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
             {{if isset(.instanceMode)}}
             {* 双轨状态条（迁移 282）：编辑者必须随时知道改的是共享模板还是这一个商品。
                renderModeLabel 由 Go 侧按请求语言取词（workbench_instance.go），这里只输出成品文案。 *}

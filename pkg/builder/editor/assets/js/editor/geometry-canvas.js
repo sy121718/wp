@@ -108,7 +108,7 @@ function installGeometry(self, frame) {
   const doc = frameDoc, win = frameWin;
   doc.documentElement.style.scrollbarGutter = "stable";
   const abort = new AbortController(), signal = abort.signal;
-  let active = null, ratio = false, mode = true, raf = 0;
+  let active = null, ratio = false, mode = true, gridStep = 10, raf = 0;
   let suppressClick = false;
   let safeKey = "";
   let safeLocked = false;
@@ -320,6 +320,38 @@ function installGeometry(self, frame) {
   const rulerToggle = outer.querySelector(
     "#wb-ruler-toggle"
   );
+  const rulerStepWrap = outer.querySelector(
+    "#wb-ruler-step-wrap"
+  );
+  const rulerStepInput = outer.querySelector(
+    "#wb-ruler-step"
+  );
+  try {
+    const savedStep = Number(localStorage.getItem("go_wp:ruler-step"));
+    if (Number.isFinite(savedStep) && savedStep >= 1 && savedStep <= 200)
+      gridStep = Math.round(savedStep);
+  } catch {
+  }
+  if (rulerStepInput) {
+    rulerStepInput.value = String(gridStep);
+    rulerStepInput.addEventListener(
+      "change",
+      () => {
+        const next = Math.max(
+          1,
+          Math.min(200, Math.round(Number(rulerStepInput.value) || 10))
+        );
+        gridStep = next;
+        rulerStepInput.value = String(next);
+        try {
+          localStorage.setItem("go_wp:ruler-step", String(next));
+        } catch {
+        }
+        renderRulers();
+      },
+      { signal }
+    );
+  }
   const syncRulers = () => {
     const visible = rulerHost.rulerVisible !== false;
     if (rulerToggle) {
@@ -330,6 +362,8 @@ function installGeometry(self, frame) {
       );
       rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
     }
+    if (rulerStepWrap)
+      rulerStepWrap.hidden = !visible || !!self.immersive;
     rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
     const canvasWrap = outer.querySelector(".wb-canvas-wrap");
     if (canvasWrap)
@@ -383,13 +417,16 @@ function installGeometry(self, frame) {
     ]) {
       const scroll = axis === "x" ? win.scrollX : win.scrollY, size = axis === "x" ? win.innerWidth : win.innerHeight;
       const scale = axis === "x" ? sx : sy;
-      const key = scroll + ":" + size + ":" + scale;
+      const step = Math.max(1, Math.round(gridStep));
+      const majorEvery = step * 10;
+      const mediumEvery = step * 5;
+      const key = scroll + ":" + size + ":" + scale + ":" + step;
       if (r.dataset.origin === key) continue;
       r.dataset.origin = key;
       const fragment = doc.createDocumentFragment();
-      const first = Math.floor(scroll / 10) * 10;
-      for (let value = first, count = 0; value <= scroll + size && count < 500; value += 10, count++) {
-        const tick = doc.createElement("span"), major = value % 100 === 0, medium = value % 50 === 0, position = (value - scroll) * scale;
+      const first = Math.floor(scroll / step) * step;
+      for (let value = first, count = 0; value <= scroll + size && count < 1200; value += step, count++) {
+        const tick = doc.createElement("span"), major = value % majorEvery === 0, medium = value % mediumEvery === 0, position = (value - scroll) * scale;
         tick.dataset.wbRulerTick = String(value);
         tick.style.cssText = "position:absolute;pointer-events:none;box-sizing:border-box;";
         if (axis === "x")
@@ -867,6 +904,7 @@ function installGeometry(self, frame) {
       viewport,
       position,
       originalPosition: cs.position,
+      gridSnapped: false,
       marginX: numeric(cs.marginLeft, 0) + numeric(cs.marginRight, 0),
       marginY: numeric(cs.marginTop, 0) + numeric(cs.marginBottom, 0),
       pending,
@@ -898,6 +936,23 @@ function installGeometry(self, frame) {
       basisHeight: viewport ? win.innerHeight : parent.clientHeight,
       definite: viewport || definiteHeight(parent, win)
     };
+  }
+  function snapToGrid(rect, handle, tolerance, bounds) {
+    const step = Math.max(1, Math.round(gridStep));
+    const snap = (value) => {
+      const next = Math.round(value / step) * step;
+      return Math.abs(next - value) <= tolerance ? next : value;
+    };
+    if (handle === "move") {
+      const x = snap(rect.x), y = snap(rect.y);
+      if (x < bounds.x - 1e-3 || x + rect.width > bounds.x + bounds.width + 1e-3)
+        return rect;
+      return { ...rect, x, y };
+    }
+    const left = snap(rect.x), right = snap(rect.x + rect.width), top = snap(rect.y), bottom = snap(rect.y + rect.height);
+    if (left < bounds.x - 1e-3 || right > bounds.x + bounds.width + 1e-3 || right - left < 8 || bottom - top < 8)
+      return rect;
+    return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e) {
     const g = active;
@@ -932,6 +987,15 @@ function installGeometry(self, frame) {
       !e.altKey && Math.hypot(delta.x, delta.y) >= 4
     );
     let current = snapped.rect;
+    const gridActive = !e.altKey && rulerHost.rulerVisible !== false && !self.immersive && ratioValue === 0 && Math.hypot(delta.x, delta.y) >= 4;
+    if (gridActive)
+      current = snapToGrid(
+        current,
+        g.handle,
+        6 / Math.max(sx, sy),
+        g.bounds
+      );
+    g.gridSnapped = gridActive;
     g.current = current;
     g.element.style.transform = "translate(" + (current.x - g.start.x) + "px," + (current.y - g.start.y) + "px) " + g.baseTransform;
     if (g.handle !== "move") {
@@ -1051,13 +1115,13 @@ function installGeometry(self, frame) {
       if (growsX)
         values.width = length(
           r.width,
-          widthUnit === "auto" ? effective(adv.width, g.device) || "%" : widthUnit === "%" ? "%" : "px",
+          g.gridSnapped ? "px" : widthUnit === "auto" ? effective(adv.width, g.device) || "%" : widthUnit === "%" ? "%" : "px",
           w
         );
       if (growsY)
         values.height = length(
           r.height,
-          effective(adv.height, g.device),
+          g.gridSnapped ? "px" : effective(adv.height, g.device),
           h,
           target === g.parent ? g.definite : definiteHeight(target, win)
         );

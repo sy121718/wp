@@ -163,6 +163,7 @@ export function installGeometry(
   let active: Gesture | null = null,
     ratio = false,
     mode = true,
+    gridStep = 10,
     raf = 0;
   let suppressClick = false;
   let safeKey = "";
@@ -200,6 +201,7 @@ export function installGeometry(
     viewport: boolean;
     position: "absolute" | "fixed";
     originalPosition: string;
+    gridSnapped: boolean;
     bounds: Rect;
     overflow: number[];
     canvasWidth: number;
@@ -429,6 +431,40 @@ export function installGeometry(
   const rulerToggle = outer.querySelector<HTMLButtonElement>(
     "#wb-ruler-toggle",
   );
+  const rulerStepWrap = outer.querySelector<HTMLElement>(
+    "#wb-ruler-step-wrap",
+  );
+  const rulerStepInput = outer.querySelector<HTMLInputElement>(
+    "#wb-ruler-step",
+  );
+  try {
+    const savedStep = Number(localStorage.getItem("go_wp:ruler-step"));
+    if (Number.isFinite(savedStep) && savedStep >= 1 && savedStep <= 200)
+      gridStep = Math.round(savedStep);
+  } catch {
+    /* 隐私模式忽略 */
+  }
+  if (rulerStepInput) {
+    rulerStepInput.value = String(gridStep);
+    rulerStepInput.addEventListener(
+      "change",
+      () => {
+        const next = Math.max(
+          1,
+          Math.min(200, Math.round(Number(rulerStepInput.value) || 10)),
+        );
+        gridStep = next;
+        rulerStepInput.value = String(next);
+        try {
+          localStorage.setItem("go_wp:ruler-step", String(next));
+        } catch {
+          /* 隐私模式忽略 */
+        }
+        renderRulers();
+      },
+      { signal },
+    );
+  }
   const syncRulers = (): void => {
     const visible = rulerHost.rulerVisible !== false;
     if (rulerToggle) {
@@ -439,6 +475,8 @@ export function installGeometry(
       );
       rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
     }
+    if (rulerStepWrap)
+      rulerStepWrap.hidden = !visible || !!self.immersive;
     rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
     // 标尺隐藏时不再为它留画布边距；显示时回到 CSS 的 24px。
     const canvasWrap = outer.querySelector<HTMLElement>(".wb-canvas-wrap");
@@ -498,19 +536,22 @@ export function installGeometry(
       const scroll = axis === "x" ? win.scrollX : win.scrollY,
         size = axis === "x" ? win.innerWidth : win.innerHeight;
       const scale = axis === "x" ? sx : sy;
-      const key = scroll + ":" + size + ":" + scale;
+      const step = Math.max(1, Math.round(gridStep));
+      const majorEvery = step * 10;
+      const mediumEvery = step * 5;
+      const key = scroll + ":" + size + ":" + scale + ":" + step;
       if (r.dataset.origin === key) continue;
       r.dataset.origin = key;
       const fragment = doc.createDocumentFragment();
-      const first = Math.floor(scroll / 10) * 10;
+      const first = Math.floor(scroll / step) * step;
       for (
         let value = first, count = 0;
-        value <= scroll + size && count < 500;
-        value += 10, count++
+        value <= scroll + size && count < 1200;
+        value += step, count++
       ) {
         const tick = doc.createElement("span"),
-          major = value % 100 === 0,
-          medium = value % 50 === 0,
+          major = value % majorEvery === 0,
+          medium = value % mediumEvery === 0,
           position = (value - scroll) * scale;
         tick.dataset.wbRulerTick = String(value);
         tick.style.cssText =
@@ -1130,6 +1171,7 @@ export function installGeometry(
       viewport,
       position,
       originalPosition: cs.position,
+      gridSnapped: false,
       marginX: numeric(cs.marginLeft, 0) + numeric(cs.marginRight, 0),
       marginY: numeric(cs.marginTop, 0) + numeric(cs.marginBottom, 0),
       pending,
@@ -1161,6 +1203,43 @@ export function installGeometry(
       basisHeight: viewport ? win.innerHeight : parent.clientHeight,
       definite: viewport || definiteHeight(parent, win!),
     };
+  }
+  // 标尺可见时按网格吸附：网格优先于参考线，容差用屏幕像素换算。
+  function snapToGrid(
+    rect: Rect,
+    handle: Handle,
+    tolerance: number,
+    bounds: Rect,
+  ): Rect {
+    const step = Math.max(1, Math.round(gridStep));
+    const snap = (value: number) => {
+      const next = Math.round(value / step) * step;
+      return Math.abs(next - value) <= tolerance ? next : value;
+    };
+    if (handle === "move") {
+      const x = snap(rect.x),
+        y = snap(rect.y);
+      if (
+        x < bounds.x - 0.001 ||
+        x + rect.width > bounds.x + bounds.width + 0.001
+      )
+        return rect;
+      return { ...rect, x, y };
+    }
+    // 缩放时四条边都尝试对齐，尺寸才会落在整格上；
+    // 距离超过容差的边保持原值，不会硬拽。
+    const left = snap(rect.x),
+      right = snap(rect.x + rect.width),
+      top = snap(rect.y),
+      bottom = snap(rect.y + rect.height);
+    if (
+      left < bounds.x - 0.001 ||
+      right > bounds.x + bounds.width + 0.001 ||
+      right - left < 8 ||
+      bottom - top < 8
+    )
+      return rect;
+    return { x: left, y: top, width: right - left, height: bottom - top };
   }
   function update(e: PointerEvent): void {
     const g = active;
@@ -1208,6 +1287,20 @@ export function installGeometry(
       !e.altKey && Math.hypot(delta.x, delta.y) >= 4,
     );
     let current = snapped.rect;
+    const gridActive =
+      !e.altKey &&
+      rulerHost.rulerVisible !== false &&
+      !self.immersive &&
+      ratioValue === 0 &&
+      Math.hypot(delta.x, delta.y) >= 4;
+    if (gridActive)
+      current = snapToGrid(
+        current,
+        g.handle,
+        6 / Math.max(sx, sy),
+        g.bounds,
+      );
+    g.gridSnapped = gridActive;
     g.current = current;
     g.element.style.transform =
       "translate(" +
@@ -1401,17 +1494,19 @@ export function installGeometry(
       if (growsX)
         values.width = length(
           r.width,
-          widthUnit === "auto"
-            ? effective(adv.width, g.device) || "%"
-            : widthUnit === "%"
-              ? "%"
-              : "px",
+          g.gridSnapped
+            ? "px"
+            : widthUnit === "auto"
+              ? effective(adv.width, g.device) || "%"
+              : widthUnit === "%"
+                ? "%"
+                : "px",
           w,
         );
       if (growsY)
         values.height = length(
           r.height,
-          effective(adv.height, g.device),
+          g.gridSnapped ? "px" : effective(adv.height, g.device),
           h,
           target === g.parent ? g.definite : definiteHeight(target, win!),
         );
