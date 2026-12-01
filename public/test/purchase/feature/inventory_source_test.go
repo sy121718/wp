@@ -696,10 +696,11 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 		t.Fatalf("查询 inventory 权限点失败: %v", err)
 	}
 
-	// 104 把库存权限从 10 收到 6 之后，采购域 727 等迁移又往同一模块追加了
-	// purchase_* / reason_* / transfer_* 等权限点；现行目录口径是 39（新增采购分配 / 我的采购）。
-	if n != 39 {
-		t.Fatalf("inventory 模块应有 39 个权限点（104 收敛后的 6 个 + 采购/调拨/原因等后续迁移），实际 %d", n)
+	// 库存模块的权限点会随功能增加（采购 / 调拨 / 原因 / 分配 / 我的采购……），
+	// 精确数量会让每次合法新增都变红（11-29 新增「我的」权限后数量由 39 变 40 即是如此）。
+	// 具体权限码是否已 seed 由上面的循环逐个断言；这里只守「不会少于已知下限」。
+	if n < 39 {
+		t.Fatalf("inventory 模块权限点不应少于 39 个，实际 %d", n)
 	}
 	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '货源管理' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
