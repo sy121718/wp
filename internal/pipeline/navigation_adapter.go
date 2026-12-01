@@ -5,15 +5,20 @@ import (
 	"go_wp/pkg/publish"
 	"strings"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 )
 
+// NavigationTreeReader 是编译管线解析菜单树所需的最小读口。
+type NavigationTreeReader interface {
+	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error)
+	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationdto.NavigationNode, err error)
+}
+
 type NavigationAdapter struct {
-	Svc       navigationcontract.NavigationService
+	Svc       NavigationTreeReader
 	Project   projectcontract.ProjectService
 	Ctx       context.Context
 	ProjectID string

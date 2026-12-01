@@ -16,7 +16,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	productcontract "go_wp/internal/module/product/contract"
@@ -50,7 +49,7 @@ type Service struct {
 
 	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 
-	navigation  navigationcontract.NavigationService
+	navigation  pipeline.NavigationTreeReader
 	actionPages presentationcontract.PublishedFormPages
 
 	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
@@ -133,7 +132,7 @@ type PresentationLinkDeps struct {
 	Collections       core.CollectionResolver
 	ContentStore      i18n.ContentStore
 	Products          productcontract.ProductDataSource
-	Navigation        navigationcontract.NavigationService
+	Navigation        pipeline.NavigationTreeReader
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。

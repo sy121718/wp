@@ -1,11 +1,11 @@
 package pubservice
 
 import (
+	"context"
 	"strings"
 
 	"gorm.io/gorm"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubdto "go_wp/internal/module/publication/dto"
 	pubenums "go_wp/internal/module/publication/enums"
@@ -16,9 +16,14 @@ import (
 
 var _ pubcontract.PublicationService = (*Service)(nil)
 
+// PathKindLookup 是发布侧用于区分页面路径类型（普通页面/文章等）的只读端口。
+type PathKindLookup interface {
+	KindsOfPaths(ctx context.Context, projectID string, paths []string) (map[string]string, error)
+}
+
 type Service struct {
 	model     *pubmodel.Model
-	pageKinds pagecontract.PagePathKindLookup
+	pageKinds PathKindLookup
 }
 
 // NewService 接数据库句柄，在本模块内组合 Model。
@@ -31,7 +36,7 @@ func (s *Service) Model() *pubmodel.Model {
 }
 
 // SetPagePathKinds 注入页面类型查询，供分组 sitemap 区分文章与普通页面。
-func (s *Service) SetPagePathKinds(lookup pagecontract.PagePathKindLookup) {
+func (s *Service) SetPagePathKinds(lookup PathKindLookup) {
 	if s != nil {
 		s.pageKinds = lookup
 	}

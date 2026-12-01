@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	mediacontract "go_wp/internal/module/media/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -15,7 +14,7 @@ import (
 
 type SiteCompilePorts struct {
 	Project    projectcontract.ProjectService
-	Navigation navigationcontract.NavigationService
+	Navigation NavigationTreeReader
 
 	RoutePublished func(accessPath string) bool
 

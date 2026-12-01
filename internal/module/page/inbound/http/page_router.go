@@ -10,13 +10,13 @@ import (
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	mediacontract "go_wp/internal/module/media/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagemcp "go_wp/internal/module/page/inbound/mcp"
 	pagetasks "go_wp/internal/module/page/inbound/tasks"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
+	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
@@ -174,7 +174,7 @@ type PageDeps struct {
 	Projects     projectcontract.ProjectService
 	Blocks       blockcontract.BlockService
 	Collections  core.CollectionResolver
-	Navigation   navigationcontract.NavigationService
+	Navigation   pipeline.NavigationTreeReader
 	Media        mediacontract.MediaService
 
 	pageservice.PageLinkDeps

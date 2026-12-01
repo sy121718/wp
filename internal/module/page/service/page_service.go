@@ -15,7 +15,6 @@ import (
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	mediacontract "go_wp/internal/module/media/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -54,7 +53,7 @@ type Service struct {
 
 	productDS productcontract.ProductDataSource
 
-	navigation navigationcontract.NavigationService
+	navigation pipeline.NavigationTreeReader
 
 	media mediacontract.MediaService
 
@@ -96,7 +95,7 @@ type Service struct {
 func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 	routes pubcontract.PublicationService, project projectcontract.ProjectService,
 	blocks blockcontract.BlockService,
-	content core.CollectionResolver, navigation navigationcontract.NavigationService,
+	content core.CollectionResolver, navigation pipeline.NavigationTreeReader,
 	media mediacontract.MediaService) *Service {
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	publication := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
