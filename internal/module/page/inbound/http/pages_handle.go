@@ -217,10 +217,7 @@ func (h *pagesAdminHandle) PageNewPage(c *gin.Context) {
 		pageview.FailParam(c, "page")
 		return
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	pageview.RenderPage(c, PageNewPageTemplate, &pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
 		Blueprints: h.blueprintOptions(ctx),

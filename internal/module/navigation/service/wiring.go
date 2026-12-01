@@ -59,7 +59,7 @@ func (s *Service) NewTranslationWriterFor(w TranslationWriterWiring) (*Translati
 }
 
 type projectListerAdapter struct {
-	svc projectcontract.ProjectService
+	svc projectcontract.ProjectLister
 }
 
 func (a projectListerAdapter) List(ctx context.Context) ([]ProjectEntry, error) {

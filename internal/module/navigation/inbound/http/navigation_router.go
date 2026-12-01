@@ -42,7 +42,7 @@ func RegisterNavigationTools(tools *mcp.Registry, svc navigationcontract.Navigat
 // NavigationConfig 是 navigation 模块构造自身所需的依赖。
 type NavigationConfig struct {
 	DB       *gorm.DB
-	Projects projectcontract.ProjectService
+	Projects projectcontract.ProjectLister
 }
 
 // NavigationModule 是 navigation 模块的装配结果。
@@ -50,7 +50,7 @@ type NavigationModule struct {
 	Service *navigationservice.Service
 
 	db       *gorm.DB
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 	blocks   blockcontract.BlockService
 	writer   navigationcontract.TranslationWriteService
 }
@@ -129,7 +129,7 @@ func setupNavigationAPI(api *mw.RouteGroup, svc navigationcontract.NavigationSer
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
 func setupNavigationPages(adminPages *gin.RouterGroup, navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService, blocks blockcontract.BlockService) {
+	projects projectcontract.ProjectLister, blocks blockcontract.BlockService) {
 	if adminPages == nil {
 		return
 	}

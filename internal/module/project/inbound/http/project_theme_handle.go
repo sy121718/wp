@@ -3,7 +3,6 @@ package projecthttp
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -70,11 +69,7 @@ func (h *themeAdminHandle) ThemeManage(c *gin.Context) {
 		return
 	}
 	data.Projects = projects
-	if sel := strings.TrimSpace(query.Project); sel != "" {
-		data.SelectedProjectID = sel
-	} else if len(projects) > 0 {
-		data.SelectedProjectID = projects[0].ID
-	}
+	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
 	if data.SelectedProjectID != "" {
 		themes, terr := h.projects.ListThemes(c.Request.Context(), data.SelectedProjectID)
 		if terr != nil {

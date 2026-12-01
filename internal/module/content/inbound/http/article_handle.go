@@ -123,9 +123,15 @@ type ArticlePagePort interface {
 	ListStalePages(ctx context.Context, req *pagecontract.StalePageListReq) (res *pagecontract.StalePageListResp, err error)
 }
 
+// ArticleProjectPort 是文章后台页面所需的最小工程端口（选择器 + 详情页路径解析）。
+type ArticleProjectPort interface {
+	projectcontract.ProjectLister
+	Detail(ctx context.Context, req *projectcontract.DetailReq) (res *projectcontract.ProjectResp, err error)
+}
+
 type articlePageHandle struct {
 	contents  contentcontract.ContentService
-	projects  projectcontract.ProjectService
+	projects  ArticleProjectPort
 	templates contenttemplatecontract.ContentTemplateService
 
 	instances articlePublishPort
@@ -139,7 +145,7 @@ type articlePageHandle struct {
 //
 // 内链建议要「已发布路径」，发布实例端口实现了 PublishedEntityLocator 就顺手取过来，
 // 没实现则只给建议不给路径 —— 不再由装配处事后补注入。
-func NewArticlePageHandle(contents contentcontract.ContentService, projects projectcontract.ProjectService,
+func NewArticlePageHandle(contents contentcontract.ContentService, projects ArticleProjectPort,
 	templates contenttemplatecontract.ContentTemplateService, instances articlePublishPort,
 	pages ArticlePagePort) *articlePageHandle {
 	h := &articlePageHandle{

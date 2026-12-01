@@ -41,7 +41,7 @@ func setupContentTemplateRoutes(api *mw.RouteGroup, svc contenttemplatecontract.
 // setupContentTemplatePages 挂内容模板后台页面；它只由 ContentTemplateModule.Setup 调用。
 func setupContentTemplatePages(adminPages *gin.RouterGroup,
 	templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectService, products productcontract.ProductService,
+	projects projectcontract.ProjectLister, products productcontract.ProductService,
 	contents contentcontract.ContentService, assignables assignment.Directory, db *gorm.DB) {
 	if adminPages == nil {
 		return
@@ -108,7 +108,7 @@ func (m *ContentTemplateModule) Link(d contenttemplateservice.ContentTemplateLin
 type ContentTemplateSetupDeps struct {
 	*platform.Platform
 
-	Projects    projectcontract.ProjectService
+	Projects    projectcontract.ProjectLister
 	Products    productcontract.ProductService
 	Contents    contentcontract.ContentService
 	Assignables assignment.Directory

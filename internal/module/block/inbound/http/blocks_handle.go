@@ -115,10 +115,7 @@ func (h *blockPageHandle) BlocksNewPage(c *gin.Context) {
 		pageview.FailStatus(c, http.StatusInternalServerError, blockErrScene, facing.New(response.InternalKey))
 		return
 	}
-	selected := strings.TrimSpace(req.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(req.ProjectID, projects)
 	pageview.RenderPage(c, BlocksNewPageTemplate, &blockdto.BlockNewPageData{
 		Title: blocksPageTitle, Projects: projects, SelectedProject: selected,
 	})
@@ -187,11 +184,7 @@ func (h *blockPageHandle) BlocksList(c *gin.Context) {
 		Title:    blocksPageTitle,
 		Projects: projects,
 	}
-	if sel := strings.TrimSpace(req.ProjectID); sel != "" {
-		data.SelectedProject = sel
-	} else if len(projects) > 0 {
-		data.SelectedProject = projects[0].ID
-	}
+	data.SelectedProject = projectcontract.PickSelected(req.ProjectID, projects)
 	if data.SelectedProject != "" {
 		blocks, err := h.blocks.List(c.Request.Context(), &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {

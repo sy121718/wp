@@ -44,7 +44,7 @@ const (
 type Service struct {
 	m *navigationmodel.Model
 
-	projects projectcontract.ProjectService
+	projects projectcontract.ProjectLister
 
 	sources navigationcontract.SourceResolver
 
@@ -67,7 +67,7 @@ type Service struct {
 
 // NewService 交出导航服务：库表在内部组合，工程是构造实参。写端口、来源解析、
 // 失效派发与译文写服务属于跨模块端口，仍由应用启动层回填。
-func NewService(db *gorm.DB, projects projectcontract.ProjectService) *Service {
+func NewService(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
 	m := navigationmodel.NewModel(db)
 	s := &Service{m: m, projects: projects}
 	s.rowsTx = navigationRowsModelTx{m: m}

@@ -113,7 +113,7 @@ func contentTemplateJump(c *gin.Context, ok bool, msg contentTemplateMsg) {
 
 type contentTemplatePageHandle struct {
 	templates contenttemplatecontract.ContentTemplateService
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 	products  productcontract.ProductService
 	contents  contentcontract.ContentService
 
@@ -122,7 +122,7 @@ type contentTemplatePageHandle struct {
 }
 
 func newContentTemplatePageHandle(templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectService, products productcontract.ProductService,
+	projects projectcontract.ProjectLister, products productcontract.ProductService,
 	contents contentcontract.ContentService) *contentTemplatePageHandle {
 	return &contentTemplatePageHandle{
 		templates: templates, projects: projects, products: products, contents: contents,
@@ -132,7 +132,7 @@ func newContentTemplatePageHandle(templates contenttemplatecontract.ContentTempl
 type ContentTemplatePageHandle = contentTemplatePageHandle
 
 func NewContentTemplatePageHandle(templates contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectService, products productcontract.ProductService,
+	projects projectcontract.ProjectLister, products productcontract.ProductService,
 	contents contentcontract.ContentService) *ContentTemplatePageHandle {
 	return newContentTemplatePageHandle(templates, projects, products, contents)
 }
@@ -177,10 +177,7 @@ func (h *contentTemplatePageHandle) contentTemplatesPage(c *gin.Context, mineOnl
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
 	}
-	selected := strings.TrimSpace(req.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(req.Project, projects)
 	entityType := strings.TrimSpace(req.EntityType)
 	view := &contenttemplatedto.ContentTemplatesPageResp{
 		Title: "MsgContentTemplatesTitle", Projects: projects, SelectedProject: selected,

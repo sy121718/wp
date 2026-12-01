@@ -67,13 +67,13 @@ const (
 
 type navigationPageHandle struct {
 	navigations navigationcontract.NavigationService
-	projects    projectcontract.ProjectService
+	projects    projectcontract.ProjectLister
 
 	blocks BlockPanelPort
 }
 
 func NewNavigationPageHandle(navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService, blocks BlockPanelPort) *navigationPageHandle {
+	projects projectcontract.ProjectLister, blocks BlockPanelPort) *navigationPageHandle {
 	return &navigationPageHandle{navigations: navigations, projects: projects, blocks: blocks}
 }
 
@@ -176,10 +176,7 @@ func (h *navigationPageHandle) buildNavigationsData(c *gin.Context, query *navig
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	kind := normalizeNavKind(query.Kind)
 	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
 	var groups []navigationcontract.SourceGroup
@@ -455,7 +452,7 @@ func panelBlockName(tr func(key, fallback string) string, kind, title string) st
 
 type navigationTranslationHandle struct {
 	navigations navigationcontract.NavigationService
-	projects    projectcontract.ProjectService
+	projects    projectcontract.ProjectLister
 	writer      *i18n.ContentWriter
 }
 
@@ -479,7 +476,7 @@ func indexFailureFact(err error) navigationdto.NavigationLoadError {
 }
 
 func NewNavigationTranslationHandle(navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectService, writer *i18n.ContentWriter) *navigationTranslationHandle {
+	projects projectcontract.ProjectLister, writer *i18n.ContentWriter) *navigationTranslationHandle {
 	return &navigationTranslationHandle{navigations: navigations, projects: projects, writer: writer}
 }
 
@@ -539,8 +536,8 @@ func (h *navigationTranslationHandle) build(ctx context.Context, projectID, lang
 			return data
 		}
 		data.NoProject = len(projects) == 0
-		if projectID == "" && len(projects) > 0 {
-			projectID = projects[0].ID
+		if projectID == "" {
+			projectID = projectcontract.PickSelected("", projects)
 			data.ProjectID = projectID
 		}
 	}

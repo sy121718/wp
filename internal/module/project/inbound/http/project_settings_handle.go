@@ -88,10 +88,7 @@ func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *gin.Context, selected
 		return data
 	}
 	data.Projects = projects
-	data.Selected = selected
-	if data.Selected == "" && len(projects) > 0 {
-		data.Selected = projects[0].ID
-	}
+	data.Selected = projectcontract.PickSelected(selected, projects)
 
 	if h.dict != nil {
 		if opts, derr := h.dict.ListDictOptions(c.Request.Context(), "language"); derr == nil {
