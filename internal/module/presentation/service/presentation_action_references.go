@@ -2,12 +2,11 @@ package presentationservice
 
 import (
 	"context"
-	"fmt"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/source"
-	"strings"
+	"go_wp/pkg/publish"
 )
 
 func (s *Service) ListActionTargetReferences(ctx context.Context, projectID, targetKind, targetID string) ([]source.ActionTargetReference, error) {
@@ -61,17 +60,11 @@ func (s *Service) ensureActionTargetUnused(ctx context.Context, projectID, id st
 	if err != nil {
 		return err
 	}
-	var items []string
-	for _, ref := range refs {
-		if ref.SourceKind == "presentation" && ref.SourceID == id {
-			continue
-		}
-		items = append(items, ref.SourceKind+"/"+ref.SourceID)
+	items := make([]publish.ActionTargetRefItem, len(refs))
+	for i, ref := range refs {
+		items[i] = publish.ActionTargetRefItem{SourceKind: ref.SourceKind, SourceID: ref.SourceID}
 	}
-	if len(items) > 0 {
-		return fmt.Errorf("%w: %s", presentationenums.ActionTargetInUse(), strings.Join(items, ", "))
-	}
-	return nil
+	return publish.CheckActionTargetUnused(items, "presentation", id, presentationenums.ActionTargetInUse())
 }
 
 func (s *Service) invalidateActionTarget(ctx context.Context, id string) {

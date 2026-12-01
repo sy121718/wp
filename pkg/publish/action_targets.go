@@ -1,6 +1,7 @@
 package publish
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 )
@@ -59,4 +60,25 @@ func ActionTargetDependencies(u *CompileUsage) []Dependency {
 		return out[i].Kind < out[j].Kind
 	})
 	return out
+}
+
+// ActionTargetRefItem 是动作目标引用方的最小标识。
+type ActionTargetRefItem struct {
+	SourceKind string
+	SourceID   string
+}
+
+// CheckActionTargetUnused 校验除自身外是否仍有其他页面/实例引用该动作目标。
+func CheckActionTargetUnused(refs []ActionTargetRefItem, selfKind, selfID string, errInUse error) error {
+	var items []string
+	for _, ref := range refs {
+		if ref.SourceKind == selfKind && ref.SourceID == selfID {
+			continue
+		}
+		items = append(items, ref.SourceKind+"/"+ref.SourceID)
+	}
+	if len(items) > 0 {
+		return fmt.Errorf("%w: %s", errInUse, strings.Join(items, ", "))
+	}
+	return nil
 }

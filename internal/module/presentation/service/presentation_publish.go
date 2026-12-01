@@ -21,7 +21,6 @@ import (
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
@@ -850,23 +849,14 @@ func presentationReceiptBatchKey(items []pubcontract.PendingReceiptResp) string 
 }
 
 func (s *Service) logPendingReceiptConverge(res pendingReceiptConvergeResult, cost time.Duration) {
-	entry := logger.Scene("publication").
-		With("sourceType", pubcontract.ReceiptSourcePresentation).
-		With("claimed", res.claimed).
-		With("converged", res.converged()).
-		With("completed", res.completed).
-		With("rolledBack", res.rolledBack).
-		With("failed", res.failed).
-		With("batches", res.batches).
-		With("costMs", cost.Milliseconds())
-	switch {
-	case res.failed > 0:
-		entry.Warn("多语言发布回执收敛完成（有仍未成功的行，保留 pending 等待下一轮）")
-	case res.claimed > 0:
-		entry.Info("多语言发布回执收敛完成")
-	default:
-		entry.Debug("多语言发布回执收敛空转（没有未结案的回执）")
-	}
+	publish.LogReceiptConverge(publish.ReceiptConvergeLog{
+		SourceType: pubcontract.ReceiptSourcePresentation,
+		Claimed:    res.claimed, Converged: res.converged(), Completed: res.completed,
+		RolledBack: res.rolledBack, Failed: res.failed, Batches: res.batches, Cost: cost,
+		WarnMsg:  "多语言发布回执收敛完成（有仍未成功的行，保留 pending 等待下一轮）",
+		InfoMsg:  "多语言发布回执收敛完成",
+		DebugMsg: "多语言发布回执收敛空转（没有未结案的回执）",
+	})
 }
 
 func (s *Service) NotifyPendingReceipt() {
@@ -879,65 +869,39 @@ func (s *Service) NotifyPendingReceipt() {
 	}
 }
 
+func (s *Service) countPendingReceipts(ctx context.Context) (int64, error) {
+	return s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
+		SourceType: pubcontract.ReceiptSourcePresentation,
+		Actions:    presentationReceiptActions,
+	})
+}
+
+func (s *Service) listReceiptSummaryItems(ctx context.Context) ([]publish.ReceiptSummaryItem, error) {
+	items, err := s.routes.ListPendingReceipts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]publish.ReceiptSummaryItem, len(items))
+	for i, it := range items {
+		out[i] = publish.ReceiptSummaryItem{SourceType: it.SourceType, Action: it.Action, CreatedAt: it.CreatedAt}
+	}
+	return out, nil
+}
+
 func (s *Service) PendingReceiptStatus(ctx context.Context) (pending int64, lastConvergeAt time.Time, err error) {
 	if s == nil || s.routes == nil {
 		return 0, time.Time{}, nil
 	}
-	pending, err = s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
-		SourceType: pubcontract.ReceiptSourcePresentation,
-		Actions:    presentationReceiptActions,
-	})
-	if err != nil {
-		return 0, time.Time{}, err
-	}
-	if unix := s.lastConvergeAt.Load(); unix > 0 {
-		lastConvergeAt = time.Unix(unix, 0).UTC()
-	}
-	return pending, lastConvergeAt, nil
+	return publish.PendingReceiptStatus(ctx, s.countPendingReceipts, s.lastConvergeAt.Load())
 }
 
 func (s *Service) PendingReceiptBacklog(ctx context.Context) (pending int64, oldestAge time.Duration, lastConvergeAt time.Time, err error) {
 	if s == nil || s.routes == nil {
 		return 0, 0, time.Time{}, nil
 	}
-	pending, err = s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
-		SourceType: pubcontract.ReceiptSourcePresentation,
-		Actions:    presentationReceiptActions,
-	})
-	if err != nil {
-		return 0, 0, time.Time{}, err
-	}
-	if unix := s.lastConvergeAt.Load(); unix > 0 {
-		lastConvergeAt = time.Unix(unix, 0).UTC()
-	}
-	if pending <= 0 {
-		return 0, 0, lastConvergeAt, nil
-	}
-	return pending, s.oldestPendingReceiptAge(ctx), lastConvergeAt, nil
-}
-
-func (s *Service) oldestPendingReceiptAge(ctx context.Context) time.Duration {
-	items, err := s.routes.ListPendingReceipts(ctx)
-	if err != nil {
-		logger.Scene("publication").With("err", err).
-			Warn("读取最老未结案的多语言发布回执失败（积压条数仍可用，年龄暂缺）")
-		return 0
-	}
-	for _, item := range items {
-
-		if item.SourceType != pubcontract.ReceiptSourcePresentation || !isPresentationReceiptAction(item.Action) {
-			continue
-		}
-		ts, perr := time.Parse(time.RFC3339, item.CreatedAt)
-		if perr != nil || ts.IsZero() {
-			return 0
-		}
-		if age := time.Since(ts); age > 0 {
-			return age
-		}
-		return 0
-	}
-	return 0
+	return publish.PendingReceiptBacklog(ctx, s.countPendingReceipts, s.listReceiptSummaryItems,
+		pubcontract.ReceiptSourcePresentation, isPresentationReceiptAction, s.lastConvergeAt.Load(),
+		"读取最老未结案的多语言发布回执失败（积压条数仍可用，年龄暂缺）")
 }
 
 func StartPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service) func() {
@@ -955,25 +919,12 @@ func startPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service, 
 	if svc == nil {
 		return func() {}
 	}
-	if interval <= 0 {
-		interval = pendingReceiptConvergeInterval
-	}
-	firstRound := true
-	return lifecycle.PeriodicTask{
-		Round: func(roundCtx context.Context) {
-			if firstRound {
-				firstRound = false
-				startupCtx, cancelStartup := context.WithTimeout(roundCtx, pendingReceiptStartupTimeout)
-				_, _, _ = svc.RecoverPendingPublications(startupCtx)
-				cancelStartup()
-			}
-			convergeCtx, cancelConverge := context.WithTimeout(roundCtx, pendingReceiptConvergeTimeout)
-			_, _ = svc.ConvergePendingReceipts(convergeCtx)
-			cancelConverge()
-		},
-		Interval: interval,
-		Wake:     svc.convergeWake,
-	}.Start(ctx)
+	return publish.StartReceiptConvergenceScheduler(ctx,
+		interval, pendingReceiptConvergeInterval, pendingReceiptStartupTimeout, pendingReceiptConvergeTimeout,
+		svc.convergeWake,
+		func(startupCtx context.Context) { _, _, _ = svc.RecoverPendingPublications(startupCtx) },
+		func(convergeCtx context.Context) { _, _ = svc.ConvergePendingReceipts(convergeCtx) },
+	)
 }
 
 const (
