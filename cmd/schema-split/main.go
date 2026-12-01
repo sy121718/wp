@@ -305,6 +305,9 @@ func writeTable(o opts, table string) (bool, error) {
 		return false, err
 	}
 	data := cleanup(dataDump)
+	if table == "sys_i18n" {
+		return writeShardedI18nTable(o, sections, data)
+	}
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "-- table: %s（由 cmd/schema-split 生成；改结构直接改本文件）\n", table)

@@ -11,7 +11,7 @@ func TestOrderCoversEveryDataTable(t *testing.T) {
 	for _, name := range files {
 		table := name[len("tables/") : len(name)-len(".sql")]
 		have[table] = true
-		if sectionOf(mustRead(name), "data") != "" {
+		if len(dataSectionsOf(table)) > 0 {
 			withData[table] = true
 		}
 	}
@@ -48,5 +48,20 @@ func TestDigestAndVersionAreStable(t *testing.T) {
 	}
 	if got, want := Version(), "schema-"+first[:8]; got != want {
 		t.Fatalf("版本号与摘要不同源：%s vs %s", got, want)
+	}
+}
+
+func TestI18nShardFilesHaveData(t *testing.T) {
+	shards := tableDataFiles("sys_i18n")
+	if len(shards) < 5 {
+		t.Fatalf("sys_i18n 数据分片过少（实际 %d 个）", len(shards))
+	}
+	for _, f := range shards {
+		if sectionOf(mustRead(f), "data") == "" {
+			t.Errorf("分片 %s 缺少 -- @phase data 内容", f)
+		}
+	}
+	if TableDataSQL("sys_i18n") == "" {
+		t.Fatal("TableDataSQL(\"sys_i18n\") 不应为空")
 	}
 }

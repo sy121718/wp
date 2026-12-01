@@ -1,8 +1,6 @@
 package templates
 
 import (
-	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -10,6 +8,7 @@ import (
 	"time"
 
 	"go_wp/pkg/utils"
+	"go_wp/public/schema"
 
 	"github.com/CloudyKit/jet/v6"
 )
@@ -441,13 +440,13 @@ func equalKeySets(a, b map[string]bool) bool {
 
 func seededI18nKeys(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	src, err := os.ReadFile(filepath.Join("..", "..", "public", "schema", "tables", "sys_i18n.sql"))
-	if err != nil {
-		t.Fatalf("读系统词条失败: %v", err)
+	src := schema.TableDataSQL("sys_i18n")
+	if src == "" {
+		t.Fatal("系统词条数据为空")
 	}
 	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
 	seeded := map[string]map[string]bool{}
-	for _, m := range seedRe.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range seedRe.FindAllStringSubmatch(src, -1) {
 		if seeded[m[1]] == nil {
 			seeded[m[1]] = map[string]bool{}
 		}

@@ -1,14 +1,13 @@
 package templates
 
 import (
-	"os"
-	"time"
-
-	"go_wp/pkg/utils"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"go_wp/pkg/utils"
+	"go_wp/public/schema"
 )
 
 type contentFilterTemplate struct {
@@ -246,12 +245,10 @@ func TestContentListFilterI18nKeysSeeded(t *testing.T) {
 		"admin.navigations.filter_empty",
 	}
 
-	sqlPath := filepath.Join("..", "..", "public", "schema", "tables", "sys_i18n.sql")
-	src, err := os.ReadFile(sqlPath)
-	if err != nil {
-		t.Fatalf("读系统词条失败: %v", err)
+	sqlText := schema.TableDataSQL("sys_i18n")
+	if sqlText == "" {
+		t.Fatal("系统词条数据为空")
 	}
-	sqlText := string(src)
 
 	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
 	langs := map[string]map[string]bool{}

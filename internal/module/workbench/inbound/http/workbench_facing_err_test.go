@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -19,6 +17,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
+	"go_wp/public/schema"
 )
 
 const (
@@ -58,12 +57,11 @@ func seededFacingText(t *testing.T, key string) string {
 // readWorkbenchFacingSeed 读系统词条真源。
 func readWorkbenchFacingSeed(t *testing.T) string {
 	t.Helper()
-	sqlPath := filepath.Join("..", "..", "..", "..", "..", "public", "schema", "tables", "sys_i18n.sql")
-	raw, err := os.ReadFile(sqlPath)
-	if err != nil {
-		t.Fatalf("读系统词条失败（路径变了？）：%v", err)
+	raw := schema.TableDataSQL("sys_i18n")
+	if raw == "" {
+		t.Fatal("系统词条数据为空")
 	}
-	return string(raw)
+	return raw
 }
 
 func TestPreviewCompileFacingKey(t *testing.T) {

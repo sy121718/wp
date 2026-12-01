@@ -23,7 +23,7 @@ import (
 	"go_wp/pkg/sqlsplit"
 )
 
-//go:embed base.sql defaults.sql order.txt tables/*.sql
+//go:embed base.sql defaults.sql order.txt tables/*.sql tables/sys_i18n/*.sql
 var assets embed.FS
 
 const watermarkTable = "sys_baseline"
@@ -32,6 +32,7 @@ const watermarkTable = "sys_baseline"
 func Digest() string {
 	h := sha256.New()
 	files := append([]string{"base.sql", "defaults.sql"}, tableFiles()...)
+	files = append(files, allDataShardFiles()...)
 	files = append(files, "order.txt")
 	for _, name := range files {
 		data, err := assets.ReadFile(name)
@@ -71,6 +72,59 @@ func TableNames() []string {
 		out = append(out, strings.TrimSuffix(strings.TrimPrefix(f, "tables/"), ".sql"))
 	}
 	return out
+}
+
+func tableDataFiles(table string) []string {
+	dir := "tables/" + table
+	entries, err := assets.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") {
+			names = append(names, dir+"/"+e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func allDataShardFiles() []string {
+	entries, err := assets.ReadDir("tables")
+	if err != nil {
+		return nil
+	}
+	var dirs []string
+	for _, e := range entries {
+		if e.IsDir() {
+			dirs = append(dirs, e.Name())
+		}
+	}
+	sort.Strings(dirs)
+	var out []string
+	for _, d := range dirs {
+		out = append(out, tableDataFiles(d)...)
+	}
+	return out
+}
+
+func dataSectionsOf(table string) []string {
+	var out []string
+	for _, f := range tableDataFiles(table) {
+		if s := sectionOf(mustRead(f), "data"); s != "" {
+			out = append(out, s)
+		}
+	}
+	if s := sectionOf(mustRead("tables/"+table+".sql"), "data"); s != "" {
+		out = append(out, s)
+	}
+	return out
+}
+
+// TableDataSQL 返回某张表的完整系统数据 SQL（合并按模块拆分的数据分片与主表文件数据段）。
+func TableDataSQL(table string) string {
+	return strings.Join(dataSectionsOf(table), "\n\n")
 }
 
 // Apply 在空库上建结构并装载系统数据；已有同摘要水位时跳过。
@@ -118,12 +172,10 @@ func Apply(db *gorm.DB) error {
 				return fmt.Errorf("关闭触发器装载系统数据失败: %w", err)
 			}
 			for _, table := range order() {
-				section := sectionOf(mustRead("tables/"+table+".sql"), "data")
-				if section == "" {
-					continue
-				}
-				if err := execSection(tx, section); err != nil {
-					return fmt.Errorf("schema 系统数据 %s 失败: %w", table, err)
+				for _, section := range dataSectionsOf(table) {
+					if err := execSection(tx, section); err != nil {
+						return fmt.Errorf("schema 系统数据 %s 失败: %w", table, err)
+					}
 				}
 			}
 			if err := tx.Exec("INSERT INTO sys_baseline (version, manifest_sha256, note) VALUES (?, ?, ?)",

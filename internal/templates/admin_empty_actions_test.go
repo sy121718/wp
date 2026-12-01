@@ -2,8 +2,7 @@ package templates
 
 import (
 	"go_wp/pkg/facing"
-	"os"
-	"path/filepath"
+	"go_wp/public/schema"
 	"regexp"
 	"strings"
 	"testing"
@@ -23,13 +22,13 @@ func TestAdminEmptyActionI18nKeysSeeded(t *testing.T) {
 		"admin.mail.marketing.contacts.empty.clear":       "mail_contacts.html",
 	}
 
-	src, err := os.ReadFile(filepath.Join("..", "..", "public", "schema", "tables", "sys_i18n.sql"))
-	if err != nil {
-		t.Fatalf("读系统词条失败: %v", err)
+	src := schema.TableDataSQL("sys_i18n")
+	if src == "" {
+		t.Fatal("系统词条数据为空")
 	}
 	seedRe := regexp.MustCompile(`\(\s*\d+,\s*'([^']+)',\s*'(zh-CN|en-US)'`)
 	langs := map[string]map[string]bool{}
-	for _, m := range seedRe.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range seedRe.FindAllStringSubmatch(src, -1) {
 		if langs[m[1]] == nil {
 			langs[m[1]] = map[string]bool{}
 		}

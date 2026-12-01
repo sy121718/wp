@@ -3,21 +3,16 @@ package projecthttp
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+
+	"go_wp/public/schema"
 )
 
-const i18nSeedFile = "../../../../../public/schema/tables/sys_i18n.sql"
-
 func TestProjectWriteTextKeysAreRegisteredInSchema(t *testing.T) {
-	raw, err := os.ReadFile(i18nSeedFile)
-	if err != nil {
-		t.Fatalf("读取系统词条失败（路径假设变了要同步改）: %v", err)
-	}
-	all := string(raw)
+	all := schema.TableDataSQL("sys_i18n")
 	if len(all) == 0 {
 		t.Fatal("词条语料为空：路径写错时这条测试会变成永远通过的空检查")
 	}

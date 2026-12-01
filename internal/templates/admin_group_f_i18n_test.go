@@ -10,9 +10,8 @@ import (
 	"github.com/CloudyKit/jet/v6"
 
 	"go_wp/pkg/i18n"
+	"go_wp/public/schema"
 )
-
-const groupFSeedFile = "../../public/schema/tables/sys_i18n.sql"
 
 var groupFTemplates = []string{
 	"admin/dashboard.html",
@@ -62,14 +61,14 @@ func groupFTemplateKeys(t *testing.T) map[string]string {
 	return keys
 }
 
-func groupFSeedLangs(t *testing.T, path string) map[string]map[string]bool {
+func groupFSeedLangs(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	src, err := os.ReadFile(filepath.FromSlash(path))
-	if err != nil {
-		t.Fatalf("读取 seed %s 失败: %v", path, err)
+	src := schema.TableDataSQL("sys_i18n")
+	if src == "" {
+		t.Fatal("未从 schema.TableDataSQL(\"sys_i18n\") 读到任何词条")
 	}
 	langs := make(map[string]map[string]bool)
-	for _, m := range groupFSeedRe.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range groupFSeedRe.FindAllStringSubmatch(src, -1) {
 		key, lang := m[1], m[2]
 		if langs[key] == nil {
 			langs[key] = map[string]bool{}
@@ -77,14 +76,14 @@ func groupFSeedLangs(t *testing.T, path string) map[string]map[string]bool {
 		langs[key][lang] = true
 	}
 	if len(langs) == 0 {
-		t.Fatalf("未从 %s 提取到任何词条（文件名或格式过时）", path)
+		t.Fatal("未提取到任何词条（格式过时）")
 	}
 	return langs
 }
 
 func TestGroupFI18nTemplateKeysMatchSeed(t *testing.T) {
 	keys := groupFTemplateKeys(t)
-	seeded := groupFSeedLangs(t, groupFSeedFile)
+	seeded := groupFSeedLangs(t)
 
 	for key := range keys {
 		langs := seeded[key]

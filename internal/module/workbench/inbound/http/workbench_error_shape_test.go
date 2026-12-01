@@ -3,10 +3,9 @@ package workbenchhttp
 import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/public/schema"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -19,13 +18,12 @@ import (
 func internalErrorZhText(t *testing.T) string {
 	t.Helper()
 	// 归口文案的 key 是 uiInternalErr；词条在 public/schema 的系统数据里。
-	sqlPath := filepath.Join("..", "..", "..", "..", "..", "public", "schema", "tables", "sys_i18n.sql")
-	raw, err := os.ReadFile(sqlPath)
-	if err != nil {
-		t.Fatalf("读系统词条失败（路径变了？）：%v", err)
+	raw := schema.TableDataSQL("sys_i18n")
+	if raw == "" {
+		t.Fatal("系统词条数据为空")
 	}
 	re := regexp.MustCompile(`\(\s*\d+,\s*'uiInternalErr',\s*'zh-CN',\s*'([^']*)'`)
-	m := re.FindStringSubmatch(string(raw))
+	m := re.FindStringSubmatch(raw)
 	if m == nil {
 		t.Fatal("系统词条里没有 uiInternalErr 的 zh-CN 词条")
 	}
