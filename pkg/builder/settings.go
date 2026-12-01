@@ -328,6 +328,15 @@ func compileSettingsCSS(s *PageSettings, b *core.CSSBuckets) {
 	})
 
 	if s.Layout.Mode != LayoutBoxed {
+		// 页面主体宽度：全宽模式在基线层显式落 100%（Desktop / Tablet / Mobile 三端共用）。
+		//
+		// 之前全宽只靠「没写 max-width」的默认继承，等于页面宽度规则是隐式的：
+		// 显式锁定主体为视口 100% 且无 max-width 约束，配合节点的 min(100%, 设计宽度)，
+		// 三端与窄视口下都不会横向溢出，也不往定宽页面输出冗余规则。
+		b.Add(core.BreakpointDesktop, "body."+bodyClassFull, []string{
+			"width: 100%",
+			"max-width: none",
+		})
 		return
 	}
 

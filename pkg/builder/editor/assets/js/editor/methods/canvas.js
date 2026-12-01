@@ -62,7 +62,7 @@ const canvasMethods = {
         this.pasteInto(id);
         break;
       case "style":
-        this.select(id);
+        this.select(id, { scroll: false });
         this.tab = "style";
         this.showEditPanel();
         break;
@@ -841,8 +841,66 @@ const canvasMethods = {
     var frame = document.getElementById("wb-canvas");
     var win = frame && frame.contentWindow;
     if (!win || !win.document) return;
-    var el = win.document.querySelector('[data-sky-id="' + id + '"]');
     win.postMessage({ type: "wb-mark-selected", id }, window.location.origin);
+  },
+  // scrollCanvasToNode 把不在当前画布视口内的目标节点滚入可见区域。
+  //
+  // 画布真实纵向/横向滚动容器是 iframe#wb-canvas 的 contentWindow（外层 .wb-canvas-frame
+  // 高度恒为 100%）。直接在 iframe 内元素上调 scrollIntoView 会按 CSSOM 规范递归滚动
+  // 宿主窗口与外层舞台；这里只在 iframe 视口内计算并调用 win.scrollTo：
+  //   1. 已完整处于视口内（或超高容器已占据当前视口）→ 不滚动，保持画面稳定；
+  //   2. 普通高度节点越出视口 → 滚至视口居中，留足选中框与底部「+ 插入组件」浮标空间；
+  //   3. 超高容器完全/几乎在屏外 → 对齐容器顶部并留呼吸边距。
+  scrollCanvasToNode(id) {
+    if (!id) return;
+    var frame = document.getElementById("wb-canvas");
+    if (!frame || frame.dataset && frame.dataset.canvasLoading === "true") return;
+    try {
+      var win = frame.contentWindow;
+      var doc = frame.contentDocument || win && win.document;
+      if (!win || !doc) return;
+      var el = doc.querySelector('[data-sky-id="' + id + '"]') || doc.querySelector(".sky-c-" + id);
+      if (!el || typeof el.getBoundingClientRect !== "function") return;
+      if (typeof win.getComputedStyle === "function" && win.getComputedStyle(el).position === "fixed") return;
+      var rect = el.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) return;
+      var docEl = doc.documentElement;
+      var viewportH = docEl && docEl.clientHeight || win.innerHeight || 0;
+      var viewportW = docEl && docEl.clientWidth || win.innerWidth || 0;
+      if (viewportH <= 0) return;
+      var scrollY = Number.isFinite(win.scrollY) ? win.scrollY : docEl && docEl.scrollTop || 0;
+      var scrollX = Number.isFinite(win.scrollX) ? win.scrollX : docEl && docEl.scrollLeft || 0;
+      var marginY = Math.min(24, Math.floor(viewportH * 0.1));
+      var nextTop = scrollY;
+      if (rect.height >= viewportH - marginY * 2) {
+        if (rect.bottom <= marginY || rect.top >= viewportH - marginY) {
+          nextTop = Math.max(0, Math.round(scrollY + rect.top - marginY));
+        }
+      } else if (rect.top < 0 || rect.bottom > viewportH) {
+        nextTop = Math.max(0, Math.round(scrollY + rect.top - (viewportH - rect.height) / 2));
+      }
+      var nextLeft = scrollX;
+      if (viewportW > 0) {
+        var marginX = Math.min(24, Math.floor(viewportW * 0.1));
+        if (rect.width >= viewportW - marginX * 2) {
+          if (rect.right <= marginX || rect.left >= viewportW - marginX) {
+            nextLeft = Math.max(0, Math.round(scrollX + rect.left - marginX));
+          }
+        } else if (rect.left < 0 || rect.right > viewportW) {
+          nextLeft = Math.max(0, Math.round(scrollX + rect.left - (viewportW - rect.width) / 2));
+        }
+      }
+      if (nextTop === scrollY && nextLeft === scrollX) return;
+      var reduced = typeof win.matchMedia === "function" && win.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var behavior = reduced ? "auto" : "smooth";
+      if (typeof win.scrollTo === "function") {
+        win.scrollTo({ top: nextTop, left: nextLeft, behavior });
+      } else if (docEl) {
+        docEl.scrollTop = nextTop;
+        docEl.scrollLeft = nextLeft;
+      }
+    } catch {
+    }
   },
   // 让画布把选中元素的动效重播一遍。
   // 入场动画绑了 animation-timeline: view() 之后进度只由滚动位置决定：元素在画布里

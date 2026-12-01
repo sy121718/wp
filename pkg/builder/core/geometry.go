@@ -129,6 +129,28 @@ var (
 	namedColorRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*$`)
 )
 
+// widthCap 给写死的正数像素宽度加视口封顶：min(100%, 设计宽度)。
+//
+// 多端硬规则要求宽度写 min(100%, 设计宽度)：作者填的 1260px 是设计尺寸，
+// 不是「窄视口也这么宽」的许可。窄视口下不封顶会撑宽文档、整页出现横向滚动条。
+// 0px（如 Flex/Grid 子项常见的 min-width: 0px 收缩声明）本身不超视口，且包上 100%
+// 会在未定宽父容器的内在尺寸阶段引入循环百分比；百分比与其它单位已随视口或字号缩放，均原样保留。
+func widthCap(prop, value string) string {
+	if prop != "width" && prop != "min-width" {
+		return value
+	}
+	v := strings.TrimSpace(value)
+	m := geometryLengthRe.FindStringSubmatch(strings.ToLower(v))
+	if m == nil || m[2] != "px" {
+		return value
+	}
+	n, err := strconv.ParseFloat(m[1], 64)
+	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n <= 0 {
+		return value
+	}
+	return "min(100%, " + m[1] + "px)"
+}
+
 func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 	for i := range 3 {
 		var decl []string
@@ -164,7 +186,7 @@ func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 			keywords string
 		}{{"width", a.Width, "auto|min-content|max-content|fit-content"}, {"height", a.Height, "auto|min-content|max-content|fit-content"}, {"min-width", a.MinWidth, "auto|min-content|max-content|fit-content"}, {"min-height", a.MinHeight, "auto|min-content|max-content|fit-content"}, {"max-width", a.MaxWidth, "none|min-content|max-content|fit-content"}, {"max-height", a.MaxHeight, "none|min-content|max-content|fit-content"}} {
 			if v := field.value.Values()[i]; v != "" && validGeometryLength(v, false, field.keywords) {
-				decl = append(decl, field.prop+": "+v)
+				decl = append(decl, field.prop+": "+widthCap(field.prop, v))
 			}
 		}
 		if v := a.AspectRatio.Values()[i]; v != "" {

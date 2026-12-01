@@ -89,7 +89,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     // 画布是 iframe：contentWindow 只在 HTMLIFrameElement 上。
                     var canvas = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                     if (ev.origin !== window.location.origin || !canvas || ev.source !== canvas.contentWindow || !ev.data || self.immersive) return;
-                    if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id); return; }
+                    if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id, { scroll: false }); return; }
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
                     // 它没有对应的 AST 节点，走 select() 只会得到一次查不到的静默失败。
                     if (ev.data.type === 'wb-slot-select') { self.selectSlotFrame(ev.data); return; }
@@ -117,7 +117,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (!textNode || textNode.type !== 'core.text' || textNode.locked || self.selectedSlot) return;
                         self.tab = 'content';
                         requestTextPanelFocus(self, textNode);
-                        self.select(textNode.id);
+                        self.select(textNode.id, { scroll: false });
                         return;
                     }
                     // ===== 画布直改：双击编辑文本回写 =====

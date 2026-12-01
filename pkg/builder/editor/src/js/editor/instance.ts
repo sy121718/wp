@@ -40,6 +40,11 @@ export interface NodeLocation {
 /** 拖放落点。 */
 export type DropPlacement = 'before' | 'after' | 'inside';
 
+/** 节点选中选项：画布内直接点击/双击/右键传 scroll: false，避免编辑现场跳动。 */
+export interface SelectOptions {
+    scroll?: boolean;
+}
+
 /** 剪贴板内容：节点子树快照。 */
 export type Clipboard = ComponentNode[] | null;
 
@@ -150,6 +155,7 @@ export interface EditorInstance {
     patchCanvas(nodeId: string): void;
     bindCanvasDrop(): void;
     highlightInCanvas(id: string): void;
+    scrollCanvasToNode(id: string): void;
     replayCanvasMotion(): void;
     newId(base: string): string;
     prepareInsertedNodes(nodes: ComponentNode[]): ComponentNode[];
@@ -176,7 +182,7 @@ export interface EditorInstance {
     moveNode(sourceID: string, targetID: string, placement: DropPlacement): void;
     showNodeMenu(x: number, y: number, node: ComponentNode): void;
     moveNodeOrder(id: string, dir: number): void;
-    select(id: string): void;
+    select(id: string, options?: SelectOptions): void;
     selectSlotFrame(frame: Element): void;
 
     // ---------------- 结构树（methods/tree） ----------------

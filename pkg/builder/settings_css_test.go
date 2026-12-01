@@ -123,3 +123,91 @@ func TestCompiledCSSStopsMobileTextInflation(t *testing.T) {
 		t.Fatalf("html 规则块只写了一种 text-size-adjust 写法：Safari 基线内必须成对\n%s", block)
 	}
 }
+
+// TestCompiledCSSFullWidthExplicitRule 守全宽模式页面主体的显式 100% 宽度规则。
+//
+// 判据：全宽模式必须在 @layer sky-base 的无断点基线层（覆盖 Desktop / Tablet / Mobile 三端）
+// 显式输出 body.sky-full { width: 100%; max-width: none; } 且排在组件规则之前；
+// 定宽模式走 body.sky-boxed .sky-section，不混入冗余的 body.sky-full。
+func TestCompiledCSSFullWidthExplicitRule(t *testing.T) {
+	set, err := templates.NewComponentSet("../../internal/templates/components")
+	if err != nil {
+		t.Fatalf("NewComponentSet: %v", err)
+	}
+
+	fullPage, err := ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"标题","tag":"h2"}}]}`))
+	if err != nil {
+		t.Fatalf("ParsePage(full): %v", err)
+	}
+	fullCompiled, err := Compile(fullPage, WithComponentSet(set))
+	if err != nil {
+		t.Fatalf("Compile(full): %v", err)
+	}
+	hasFullClass := false
+	for _, cls := range fullCompiled.BodyClasses {
+		if cls == "sky-full" {
+			hasFullClass = true
+		}
+	}
+	if !hasFullClass {
+		t.Fatalf("全宽模式 BodyClasses 缺少 sky-full: %v", fullCompiled.BodyClasses)
+	}
+
+	block := cssBlockOf(t, fullCompiled.CSS, "body.sky-full")
+	for _, want := range []string{"width: 100%", "max-width: none"} {
+		if !strings.Contains(block, want) {
+			t.Fatalf("body.sky-full 规则块缺少 %q:\n%s", want, block)
+		}
+	}
+	fullRuleAt := strings.Index(fullCompiled.CSS, "body.sky-full {")
+	if mediaAt := strings.Index(fullCompiled.CSS, "@media (max-width:"); mediaAt >= 0 && fullRuleAt > mediaAt {
+		t.Fatalf("body.sky-full 落进了断点 @media 之后（fullRuleAt=%d mediaAt=%d）：三端基线继承将失效", fullRuleAt, mediaAt)
+	}
+	if firstComp := strings.Index(fullCompiled.CSS, ".sky-c-"); firstComp >= 0 && fullRuleAt > firstComp {
+		t.Fatalf("body.sky-full 出现在组件规则之后（fullRuleAt=%d firstComp=%d）", fullRuleAt, firstComp)
+	}
+	if strings.Contains(fullCompiled.CSS, "body.sky-boxed") {
+		t.Fatalf("全宽模式不应输出定宽版心规则:\n%s", fullCompiled.CSS)
+	}
+
+	boxedCSS := compileSettingsCSSWith(t, `{"layout":{"mode":"boxed","maxWidth":"1200px"}}`)
+	if strings.Contains(boxedCSS, "body.sky-full") {
+		t.Fatalf("定宽模式不应输出 body.sky-full 规则:\n%s", boxedCSS)
+	}
+}
+
+// TestCompiledCSSPixelWidthCapPassesMultideviceGuard 守全宽页 + 固定像素节点宽度在多端守卫下零违规。
+func TestCompiledCSSPixelWidthCapPassesMultideviceGuard(t *testing.T) {
+	t.Setenv(CSSGuardModeEnv, CSSGuardModeError)
+
+	set, err := templates.NewComponentSet("../../internal/templates/components")
+	if err != nil {
+		t.Fatalf("NewComponentSet: %v", err)
+	}
+	doc := `{"settings":{"layout":{"mode":"full"}},
+		"root":[{"id":"h1","type":"core.heading","props":{
+			"text":"宽标题","tag":"h2",
+			"advanced":{
+				"width":{"desktop":"1260px","mobile":"100%"},
+				"minWidth":{"desktop":"480px","tablet":"0px"}
+			}
+		}}]}`
+	page, err := ParsePage([]byte(doc))
+	if err != nil {
+		t.Fatalf("ParsePage: %v", err)
+	}
+	compiled, err := Compile(page, WithComponentSet(set))
+	if err != nil {
+		t.Fatalf("SKY_CSS_GUARD=error 下固定像素节点宽度应经 min(100%%, ...) 封顶通过守卫，实际报错: %v", err)
+	}
+	for _, want := range []string{
+		"width: min(100%, 1260px);",
+		"min-width: min(100%, 480px);",
+		"min-width: 0px;",
+		"width: 100%;",
+	} {
+		if !strings.Contains(compiled.CSS, want) {
+			t.Errorf("编译产物 CSS 缺少 %q:\n%s", want, compiled.CSS)
+		}
+	}
+}

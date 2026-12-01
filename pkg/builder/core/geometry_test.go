@@ -10,9 +10,69 @@ func TestGeometryResponsiveCascade(t *testing.T) {
 	b := &CSSBuckets{}
 	CompileAdvanced("g", a, b)
 	css := b.String()
-	for _, want := range []string{"position: absolute", "left: 10%", "right: 10%", "position: static", "top: auto", "bottom: auto", "width: 320px", "width: 50%", "height: auto", "height: 80px"} {
+	for _, want := range []string{"position: absolute", "left: 10%", "right: 10%", "position: static", "top: auto", "bottom: auto", "width: min(100%, 320px)", "width: 50%", "height: auto", "height: 80px"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("缺少 %s: %s", want, css)
+		}
+	}
+}
+
+func TestGeometryWidthCap(t *testing.T) {
+	cases := []struct {
+		prop  string
+		value string
+		want  string
+	}{
+		{"width", "1260px", "min(100%, 1260px)"},
+		{"min-width", "320px", "min(100%, 320px)"},
+		{"width", "12.5px", "min(100%, 12.5px)"},
+		{"min-width", ".5px", "min(100%, .5px)"},
+		{"width", " 480PX ", "min(100%, 480px)"},
+		{"width", "0px", "0px"},
+		{"min-width", "0px", "0px"},
+		{"min-width", "0.0px", "0.0px"},
+		{"width", "0", "0"},
+		{"width", "-10px", "-10px"},
+		{"width", "50%", "50%"},
+		{"min-width", "100%", "100%"},
+		{"width", "80vw", "80vw"},
+		{"width", "24rem", "24rem"},
+		{"width", "auto", "auto"},
+		{"min-width", "min-content", "min-content"},
+		{"width", "fit-content", "fit-content"},
+		{"width", "min(100%, 320px)", "min(100%, 320px)"},
+		{"max-width", "1200px", "1200px"},
+		{"height", "80px", "80px"},
+		{"min-height", "40px", "40px"},
+		{"max-height", "600px", "600px"},
+	}
+	for _, tc := range cases {
+		if got := widthCap(tc.prop, tc.value); got != tc.want {
+			t.Errorf("widthCap(%q, %q) = %q，期望 %q", tc.prop, tc.value, got, tc.want)
+		}
+	}
+
+	b := &CSSBuckets{}
+	CompileAdvanced("cap", &AdvancedProps{
+		Width:     ResponsiveString{Desktop: "1260px", Tablet: "80vw", Mobile: "auto"},
+		MinWidth:  ResponsiveString{Desktop: "420.5px", Tablet: "0px"},
+		MaxWidth:  ResponsiveString{Desktop: "1440px"},
+		Height:    ResponsiveString{Desktop: "200px"},
+		MinHeight: ResponsiveString{Desktop: "60px"},
+	}, b)
+	css := b.String()
+	for _, want := range []string{
+		"width: min(100%, 1260px);",
+		"min-width: min(100%, 420.5px);",
+		"max-width: 1440px;",
+		"height: 200px;",
+		"min-height: 60px;",
+		"width: 80vw;",
+		"min-width: 0px;",
+		"width: auto;",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("编译产物缺少 %q:\n%s", want, css)
 		}
 	}
 }

@@ -84,9 +84,9 @@ func TestPositionUnsetAddsNoDeclarations(t *testing.T) {
 	for _, prop := range []string{"position", "left", "right", "top", "bottom"} {
 		mustNoDecl(t, css, sel, prop)
 	}
-	// 同一次编译里其它声明照旧。
+	// 同一次编译里其它声明照旧；像素宽度按多端硬规则输出视口封顶。
 	mustDecl(t, css, sel, "z-index", "5")
-	mustDecl(t, css, sel, "width", "320px")
+	mustDecl(t, css, sel, "width", "min(100%, 320px)")
 
 	// 只填偏移、不填定位：一条偏移声明都不该出现。
 	b2 := &CSSBuckets{}

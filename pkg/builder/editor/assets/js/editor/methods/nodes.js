@@ -241,7 +241,7 @@ const nodesMethods = {
   // 锁定的节点仍可选中：否则「锁定元素」按钮把节点锁死后再也进不了面板，
   // 连解锁都点不到，成了单向死路。只读由各写入入口拦截：
   // 画布点选/拖动由编辑器桥接按 data-wb-locked 拦，节点操作条按 locked 置灰。
-  select(id) {
+  select(id, options) {
     cancelGeometry(this);
     var node = this.findNode(id);
     if (!node) return;
@@ -249,6 +249,9 @@ const nodesMethods = {
     this.selectedId = id;
     refreshGeometry(this);
     this.highlightInCanvas(id);
+    if ((!options || options.scroll !== false) && typeof this.scrollCanvasToNode === "function") {
+      this.scrollCanvasToNode(id);
+    }
     this.syncInspector();
     this.markTreeSelection();
     this.showEdit();

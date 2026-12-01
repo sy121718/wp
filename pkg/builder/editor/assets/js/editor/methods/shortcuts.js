@@ -77,7 +77,7 @@ const shortcutsMethods = {
       var canvas = document.getElementById("wb-canvas");
       if (ev.origin !== window.location.origin || !canvas || ev.source !== canvas.contentWindow || !ev.data || self.immersive) return;
       if (ev.data.type === "wb-select" && ev.data.id) {
-        self.select(ev.data.id);
+        self.select(ev.data.id, { scroll: false });
         return;
       }
       if (ev.data.type === "wb-slot-select") {
@@ -105,7 +105,7 @@ const shortcutsMethods = {
         if (!textNode || textNode.type !== "core.text" || textNode.locked || self.selectedSlot) return;
         self.tab = "content";
         requestTextPanelFocus(self, textNode);
-        self.select(textNode.id);
+        self.select(textNode.id, { scroll: false });
         return;
       }
       if (ev.data.type === "wb-edit-text" && ev.data.id) {
