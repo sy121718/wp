@@ -126,7 +126,8 @@ export const nodesMethods = {
             // 选中它时再点组件库应落在它之后，插进去会得到「原子组件带子节点」的编译错误。
             isInsideTarget(node: ComponentNode): boolean {
                 if (!node) return false;
-                return node.type === 'core.container' || (!!alignKeyOf(node.type) && !alignIsPlain(node.type));
+                if (node.type === 'core.container' || node.type === 'core.dialog' || node.type === 'core.bottomsheet' || node.type === 'core.slider' || node.type === 'core.marquee' || node.type === 'core.cardstack') return true;
+                return !!alignKeyOf(node.type) && !alignIsPlain(node.type);
             },
             // syncAlignFromChildren 画布方向对齐的落地入口：children 已变更 → props 数组跟随。
             // 走 palette.js 的纯函数 alignFromChildren（浏览器与契约测试同一份实现）：
@@ -245,7 +246,7 @@ export const nodesMethods = {
                 var self = this;
                 var old = document.getElementById('wb-context-menu');
                 if (old) old.remove();
-                var isContainer = node.type === 'core.container';
+                var isContainer = self.isInsideTarget(node);
                 var items: MenuItem[] = [
                     { label: '编辑', action: function () { self.select(node.id); self.showPanel('edit'); } },
                     { label: '复制', action: function () { self.selectedId = node.id; self.copyNode(); } },

@@ -164,9 +164,22 @@ var alignSelfMap = map[string]string{
 
 // 定位与偏移的允许值：与 ct tag 里的 select 选项一一对应。
 var (
-	allowedPosition   = map[string]bool{"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true}
-	allowedOffsetXDir = map[string]bool{"left": true, "right": true}
-	allowedOffsetYDir = map[string]bool{"top": true, "bottom": true}
+	allowedPosition    = map[string]bool{"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true}
+	allowedOffsetXDir  = map[string]bool{"left": true, "right": true, "both": true}
+	allowedOffsetYDir  = map[string]bool{"top": true, "bottom": true, "both": true}
+	allowedColSpan     = map[string]bool{"2": true, "3": true, "4": true, "6": true, "8": true, "12": true, "full": true}
+	allowedRowSpan     = map[string]bool{"2": true, "3": true, "4": true}
+	allowedChildOrder  = map[string]bool{"-1": true, "0": true, "1": true, "2": true, "3": true, "99": true}
+	allowedFlexGrow    = map[string]bool{"0": true, "1": true, "2": true}
+	allowedFontWeight  = map[string]bool{"300": true, "400": true, "500": true, "600": true, "700": true, "800": true, "900": true}
+	allowedBorderSide  = map[string]bool{"": true, "all": true, "top": true, "right": true, "bottom": true, "left": true, "x": true, "y": true}
+	fontFamilyStackMap = map[string]string{
+		"heading": "var(--sky-heading-font, ui-sans-serif, system-ui, -apple-system, sans-serif)",
+		"body":    "var(--sky-body-font, ui-sans-serif, system-ui, -apple-system, sans-serif)",
+		"sans":    "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+		"serif":   "Georgia, Cambria, Times New Roman, Times, serif",
+		"mono":    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+	}
 )
 
 type AdvancedProps struct {
@@ -186,11 +199,18 @@ type AdvancedProps struct {
 	// 它们落在「基础样式」分组，检查器常规可见区就能改；customCss 仍是任意声明的兜底。
 	// 留空不产出任何声明，存量文档与 golden 产物保持不变。
 	FontSize        ResponsiveString `json:"fontSize,omitempty" ct:"rsize,min=0,max=300,sec=style,label=字号"`
+	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族"`
+	FontWeight      ResponsiveString `json:"fontWeight,omitempty" ct:"rselect,=默认,300=细体300,400=常规400,500=中等500,600=半粗600,700=粗体700,800=特粗800,900=重黑900,sec=style,label=字重"`
+	LetterSpacing   string           `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距"`
 	Color           ResponsiveString `json:"color,omitempty" ct:"rtext,sec=style,label=文字颜色"`
 	BackgroundColor ResponsiveString `json:"backgroundColor,omitempty" ct:"rtext,sec=background,label=背景颜色"`
 	Overlay         ResponsiveString `json:"overlay,omitempty" ct:"rtext,sec=background,label=覆盖层颜色"`
 
-	AlignSelf string `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐"`
+	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐"`
+	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=默认,2=跨2列,3=跨3列,4=跨4列,6=跨6列,8=跨8列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
+	RowSpan   ResponsiveString `json:"rowSpan,omitempty" ct:"rselect,=默认,2=跨2行,3=跨3行,4=跨4行,sec=layout,label=网格跨行"`
+	Order     ResponsiveString `json:"order,omitempty" ct:"rselect,=默认,-1=置前(-1),0=标准(0),1=次序1,2=次序2,3=次序3,99=置后(99),sec=layout,label=排列次序"`
+	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=默认,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比"`
 
 	// 定位与偏移：与 Elementor 的 Position + 水平/垂直方向与偏移同一套语义，所有组件共用。
 	// Position 为空时编译端一条声明都不输出，存量文档与 golden 产物因此保持不变。
@@ -198,11 +218,11 @@ type AdvancedProps struct {
 
 	// 偏移只在作者选了定位时生效（静态定位下 left/top 没有意义），所以检查器用 showif
 	// 收起这四项：只有「定位」不是默认值时才显示。
-	OffsetXDir ResponsiveString `json:"offsetXDir,omitempty" ct:"rselect,left=左,right=右,sec=layout,label=水平方向,showif=position:relative|absolute|fixed|sticky"`
+	OffsetXDir ResponsiveString `json:"offsetXDir,omitempty" ct:"rselect,left=左,right=右,both=左右铺满,sec=layout,label=水平方向,showif=position:relative|absolute|fixed|sticky"`
 
 	OffsetX ResponsiveString `json:"offsetX,omitempty" ct:"rsize,maxlen=20,sec=layout,label=水平偏移,showif=position:relative|absolute|fixed|sticky"`
 
-	OffsetYDir ResponsiveString `json:"offsetYDir,omitempty" ct:"rselect,top=上,bottom=下,sec=layout,label=垂直方向,showif=position:relative|absolute|fixed|sticky"`
+	OffsetYDir ResponsiveString `json:"offsetYDir,omitempty" ct:"rselect,top=上,bottom=下,both=上下铺满,sec=layout,label=垂直方向,showif=position:relative|absolute|fixed|sticky"`
 
 	OffsetY ResponsiveString `json:"offsetY,omitempty" ct:"rsize,maxlen=20,sec=layout,label=垂直偏移,showif=position:relative|absolute|fixed|sticky"`
 
@@ -240,6 +260,7 @@ type AdvancedProps struct {
 }
 
 type BorderProps struct {
+	Side  string `json:"side,omitempty" ct:"select,=四边全包,bottom=仅下边,top=仅上边,left=仅左边,right=仅右边,y=上下两边,x=左右两边,sec=border,label=边框生效边"`
 	Width string `json:"width,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度"`
 	Style string `json:"style,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式"`
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色"`
@@ -250,7 +271,7 @@ type BorderProps struct {
 }
 
 func (b BorderProps) IsSet() bool {
-	return b.Width != "" || b.Style != "" || b.Color != ""
+	return b.Width != "" || b.Style != "" || b.Color != "" || (b.Side != "" && b.Side != "all")
 }
 
 type RadiusProps struct {
@@ -336,11 +357,41 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 			return fmt.Errorf("节点 %s: 无效的自身对齐: %q", nodeID, a.AlignSelf)
 		}
 	}
+	if a.FlexGrow != "" && !allowedFlexGrow[a.FlexGrow] {
+		return fmt.Errorf("节点 %s: 无效的弹性占比: %q", nodeID, a.FlexGrow)
+	}
+	if a.FontFamily != "" {
+		if _, ok := fontFamilyStackMap[a.FontFamily]; !ok {
+			return fmt.Errorf("节点 %s: 无效的字体族: %q", nodeID, a.FontFamily)
+		}
+	}
+	if a.LetterSpacing != "" && (!IsSafeCSSValue(a.LetterSpacing) || len(a.LetterSpacing) > 20) {
+		return fmt.Errorf("节点 %s: 无效的字间距: %q", nodeID, a.LetterSpacing)
+	}
+	for _, item := range []struct {
+		name    string
+		value   ResponsiveString
+		allowed map[string]bool
+	}{
+		{"网格跨列", a.ColSpan, allowedColSpan},
+		{"网格跨行", a.RowSpan, allowedRowSpan},
+		{"排列次序", a.Order, allowedChildOrder},
+		{"字重", a.FontWeight, allowedFontWeight},
+	} {
+		for _, v := range item.value.Values() {
+			if v != "" && !item.allowed[v] {
+				return fmt.Errorf("节点 %s: 无效的%s: %q", nodeID, item.name, v)
+			}
+		}
+	}
 
 	// 边框的三项（粗细 / 线型 / 颜色）在检查器里是三个独立字段，作者只会改其中一项。
 	// 缺项不再报错 —— 编译期补默认值（1px / solid），只校验已填的值本身合法。
 	// 之前这里是「三项必须同时提供」，于是「只填了颜色」这种中间态直接 422，
 	// 作者看到的是「调整颜色直接报错」。
+	if !allowedBorderSide[a.Border.Side] {
+		return fmt.Errorf("节点 %s: 无效的边框生效边: %q", nodeID, a.Border.Side)
+	}
 	if a.Border.IsSet() {
 		if a.Border.Width != "" && !IsSafeCSSValue(a.Border.Width) {
 			return fmt.Errorf("节点 %s: 无效的边框宽度: %q", nodeID, a.Border.Width)
@@ -495,6 +546,61 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	if a.AlignSelf != "" && a.AlignSelf != "auto" {
 		desktop = append(desktop, "align-self: "+alignSelfMap[a.AlignSelf])
 	}
+	if a.FlexGrow != "" && allowedFlexGrow[a.FlexGrow] {
+		desktop = append(desktop, "flex-grow: "+a.FlexGrow)
+	}
+	if stack, ok := fontFamilyStackMap[a.FontFamily]; ok {
+		desktop = append(desktop, "font-family: "+stack)
+	}
+	if a.LetterSpacing != "" {
+		desktop = append(desktop, "letter-spacing: "+a.LetterSpacing)
+	}
+	appendPerDevice := func(r ResponsiveString, format func(string) string) {
+		for idx, v := range r.Values() {
+			if v == "" {
+				continue
+			}
+			decl := format(v)
+			if decl == "" {
+				continue
+			}
+			switch idx {
+			case 0:
+				desktop = append(desktop, decl)
+			case 1:
+				tablet = append(tablet, decl)
+			case 2:
+				mobile = append(mobile, decl)
+			}
+		}
+	}
+	appendPerDevice(a.ColSpan, func(v string) string {
+		if v == "full" {
+			return "grid-column: 1 / -1"
+		}
+		if allowedColSpan[v] {
+			return "grid-column: span " + v
+		}
+		return ""
+	})
+	appendPerDevice(a.RowSpan, func(v string) string {
+		if allowedRowSpan[v] {
+			return "grid-row: span " + v
+		}
+		return ""
+	})
+	appendPerDevice(a.Order, func(v string) string {
+		if allowedChildOrder[v] {
+			return "order: " + v
+		}
+		return ""
+	})
+	appendPerDevice(a.FontWeight, func(v string) string {
+		if allowedFontWeight[v] {
+			return "font-weight: " + v
+		}
+		return ""
+	})
 
 	// 渐变与纯色边框互斥：渐变非空时以渐变为准（宽度作环宽），不再输出 border，
 	// 否则规范要求 border-image 才能盖住 border —— 而 border-image 在折叠表格上不渲染。
@@ -511,7 +617,17 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		if color == "" {
 			color = "currentColor"
 		}
-		desktop = append(desktop, "border: "+width+" "+style+" "+color)
+		bDecl := width + " " + style + " " + color
+		switch a.Border.Side {
+		case "top", "right", "bottom", "left":
+			desktop = append(desktop, "border-"+a.Border.Side+": "+bDecl)
+		case "x":
+			desktop = append(desktop, "border-left: "+bDecl, "border-right: "+bDecl)
+		case "y":
+			desktop = append(desktop, "border-top: "+bDecl, "border-bottom: "+bDecl)
+		default:
+			desktop = append(desktop, "border: "+bDecl)
+		}
 	}
 	// 三端圆角各落各的桶：空端不出声明，由 CSS 级联继承上一端。
 	if v := a.Radius.Desktop.CSS(); v != "" {

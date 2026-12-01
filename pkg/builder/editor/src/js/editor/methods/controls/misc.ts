@@ -418,7 +418,21 @@ export function containerLayout(ctx: ControlContext): void {
     });
     if (get(ctx, 'props.layout.engine') === 'grid') {
         heading(ctx, '网格布局');
+        responsiveSelectField(ctx, '列宽比例预设', 'props.layout.grid.preset', [
+            ['', '等宽列数（按下方列数）'],
+            ['1.5-1', '左宽右窄 (1.5 : 1)'],
+            ['1-1.5', '左窄右宽 (1 : 1.5)'],
+            ['2-1', '主次分栏 (2 : 1)'],
+            ['1-2', '次主分栏 (1 : 2)'],
+            ['1-2-1', '三栏中主 (1 : 2 : 1)'],
+            ['sidebar-left', '左侧定宽栏 260px + 自适应'],
+            ['sidebar-right', '自适应 + 右侧定宽栏 280px'],
+            ['header-3col', '顶栏三段 (左中右自适应)'],
+            ['auto-fit', '自适应流式卡片网格'],
+        ]);
         responsiveNumberField(ctx, '列数', 'props.layout.grid.columns', { min: 1, max: 12, step: 1 });
+        responsiveSegmentField(ctx, '垂直对齐', 'props.layout.grid.align', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '顶部'], ['flex-end', '底部']]);
+        responsiveSegmentField(ctx, '水平对齐', 'props.layout.grid.justify', [['stretch', '拉伸'], ['start', '居左'], ['center', '居中'], ['end', '居右']]);
         responsiveSizeControl(ctx, '列间距', 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
         responsiveSizeControl(ctx, '行间距', 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
     } else {
@@ -915,6 +929,9 @@ export function renderInspectorExtras(ctx: ControlContext): void {
         hoistContentPanels(contentGroup, fieldMark);
         into(ctx, contentGroup, function () {
             if (perViewParams) sliderPanel(ctx);
+            if (ctx.node.type === 'core.spacer') {
+                responsiveSizeControl(ctx, '留白高度', 'props.advanced.height', { key: 'height', kind: 'rsize' });
+            }
         });
         // 轮播屏列表压在所有内容面板之上（紧跟「元素名称」）：作者打开轮播或其中一屏，
         // 第一眼要看到的是屏导航，不是「自动播放间隔」。

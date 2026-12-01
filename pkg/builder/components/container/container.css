@@ -150,7 +150,9 @@
   @endif
   @if gridEngine
   display: grid;
-  grid-template-columns: repeat({{gridColsDesktop}}, 1fr);
+  grid-template-columns: {{gridTrackDesktop}};
+  align-items: {{gridAlignDesktop}};
+  justify-items: {{gridJustifyDesktop}};
   column-gap: {{gridColumnGapDesktop}};
   row-gap: {{gridRowGapDesktop}};
   @endif
@@ -205,7 +207,9 @@
 /* 平板端：栅格降级列数 + 布局/盒模型覆盖（空值不产出声明）。 */
 @media (max-width: 1024px) {
   & {
-    grid-template-columns: repeat({{gridColsTablet}}, 1fr);
+    grid-template-columns: {{gridTrackTablet}};
+    align-items: {{gridAlignTablet}};
+    justify-items: {{gridJustifyTablet}};
     column-gap: {{gridColumnGapTablet}};
     row-gap: {{gridRowGapTablet}};
     flex-direction: {{flexDirectionTablet}};
@@ -244,7 +248,9 @@
 /* 手机端：栅格降级列数 + 布局/盒模型覆盖（空值不产出声明）。 */
 @media (max-width: 767px) {
   & {
-    grid-template-columns: repeat({{gridColsMobile}}, 1fr);
+    grid-template-columns: {{gridTrackMobile}};
+    align-items: {{gridAlignMobile}};
+    justify-items: {{gridJustifyMobile}};
     column-gap: {{gridColumnGapMobile}};
     row-gap: {{gridRowGapMobile}};
     flex-direction: {{flexDirectionMobile}};
@@ -425,4 +431,17 @@
   color: {{shapeColor}};
 }
 
+@endif
+
+@if hasLink
+& > .sky-container-link {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+}
+:where(&) :where(a:not(.sky-container-link), button, input, select, textarea, summary) {
+  position: relative;
+  z-index: 4;
+}
 @endif

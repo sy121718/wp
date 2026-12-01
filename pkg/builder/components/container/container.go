@@ -20,8 +20,26 @@ const (
 )
 
 var (
-	nodeIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	nodeIDRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	anchorIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 )
+
+var gridPresetTracks = map[string]string{
+	"1.5-1":         "minmax(0, 1.5fr) minmax(0, 1fr)",
+	"1-1.5":         "minmax(0, 1fr) minmax(0, 1.5fr)",
+	"2-1":           "minmax(0, 2fr) minmax(0, 1fr)",
+	"1-2":           "minmax(0, 1fr) minmax(0, 2fr)",
+	"1-2-1":         "minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)",
+	"sidebar-left":  "minmax(0, 260px) minmax(0, 1fr)",
+	"sidebar-right": "minmax(0, 1fr) minmax(0, 280px)",
+	"header-3col":   "auto minmax(0, 1fr) auto",
+	"auto-fit":      "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+}
+
+var gridJustifyMap = map[string]string{
+	"stretch": "stretch", "start": "start", "center": "center", "end": "end",
+	"flex-start": "start", "flex-end": "end",
+}
 
 var allowedContainerTags = map[string]bool{
 	"div": true, "section": true, "article": true, "aside": true,
@@ -331,9 +349,13 @@ func bgCSSSignature(p *Props, device string) string {
 }
 
 type Props struct {
-	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
-	Tag      string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
-	Layout   LayoutProps        `json:"layout"`
+	Advanced  core.AdvancedProps `json:"advanced" ct:"group"`
+	Tag       string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签"`
+	AnchorID  string             `json:"anchorId,omitempty" ct:"text,maxlen=64,sec=content,label=页内锚点ID(供跳转)"`
+	LinkURL   string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)"`
+	LinkBlank bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
+	LinkLabel string             `json:"linkLabel,omitempty" ct:"text,maxlen=80,sec=content,label=链接无障碍说明,showif=linkUrl:*"`
+	Layout    LayoutProps        `json:"layout"`
 
 	Box BoxProps `json:"box" ct:"group"`
 
@@ -406,6 +428,12 @@ type FlexProps struct {
 type GridProps struct {
 	Columns ResponsiveInt `json:"columns,omitempty"`
 
+	Preset Responsive `json:"preset,omitempty"`
+
+	Align Responsive `json:"align,omitempty"`
+
+	Justify Responsive `json:"justify,omitempty"`
+
 	ColumnGap Responsive `json:"columnGap,omitempty"`
 
 	RowGap Responsive `json:"rowGap,omitempty"`
@@ -471,6 +499,8 @@ type VisualProps struct {
 type Container struct{}
 
 func (Container) Type() string { return Type }
+
+func (Container) Translatable() []string { return []string{"linkLabel"} }
 
 func (Container) PropsSpec() any { return &Props{} }
 
@@ -555,6 +585,17 @@ func (c Container) ValidateSelf(node *core.Node, ids map[string]bool) (err error
 	if err = validateProps(&p); err != nil {
 		return fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
+	if aid := strings.TrimSpace(p.AnchorID); aid != "" {
+		if !anchorIDRe.MatchString(aid) {
+			return fmt.Errorf("节点 %s: 页内锚点ID %q 格式非法（需以字母开头，仅含字母数字下划线或连字符）", node.ID, p.AnchorID)
+		}
+		if ids != nil {
+			if ids[aid] {
+				return fmt.Errorf("节点 %s: 页内锚点ID %q 与页面已有 ID 冲突", node.ID, aid)
+			}
+			ids[aid] = true
+		}
+	}
 	return nil
 }
 
@@ -593,9 +634,11 @@ func cssVarsHead(p *Props) map[string]string {
 		"wrapTablet": "", "nowrapTablet": "",
 		"wrapMobile": "", "nowrapMobile": "",
 
-		"gridColsDesktop":      "",
-		"gridColsTablet":       "",
-		"gridColsMobile":       "",
+		"gridTrackDesktop":     "",
+		"gridTrackTablet":      "",
+		"gridTrackMobile":      "",
+		"gridAlignDesktop":     "", "gridAlignTablet": "", "gridAlignMobile": "",
+		"gridJustifyDesktop":   "", "gridJustifyTablet": "", "gridJustifyMobile": "",
 		"gridColumnGapDesktop": "", "gridColumnGapTablet": "", "gridColumnGapMobile": "",
 		"gridRowGapDesktop": "", "gridRowGapTablet": "", "gridRowGapMobile": "",
 
@@ -650,9 +693,23 @@ func cssVarsHead(p *Props) map[string]string {
 	}
 
 	if g := p.Layout.Grid; g != nil {
-		vars["gridColsDesktop"] = repeatCount(g.Columns.Desktop)
-		vars["gridColsTablet"] = repeatCount(g.Columns.Tablet)
-		vars["gridColsMobile"] = repeatCount(g.Columns.Mobile)
+		gridTrack := func(preset string, cols int) string {
+			if t, ok := gridPresetTracks[preset]; ok {
+				return t
+			}
+			if cols > 0 {
+				return "repeat(" + strconv.Itoa(cols) + ", 1fr)"
+			}
+			return ""
+		}
+		vars["gridTrackDesktop"] = gridTrack(g.Preset.Desktop, g.Columns.Desktop)
+		vars["gridTrackTablet"] = gridTrack(g.Preset.Tablet, g.Columns.Tablet)
+		vars["gridTrackMobile"] = gridTrack(g.Preset.Mobile, g.Columns.Mobile)
+		if vars["gridTrackMobile"] == "" && (g.Preset.Desktop != "" || g.Preset.Tablet != "") && g.Preset.Desktop != "auto-fit" && g.Preset.Desktop != "header-3col" {
+			vars["gridTrackMobile"] = "repeat(1, 1fr)"
+		}
+		setRespMapped(vars, "gridAlign", g.Align, alignMap)
+		setRespMapped(vars, "gridJustify", g.Justify, gridJustifyMap)
 		setResp(vars, "gridColumnGap", g.ColumnGap)
 		setResp(vars, "gridRowGap", g.RowGap)
 	}
@@ -874,6 +931,7 @@ func cssVarsTail(p *Props) map[string]string {
 		"hasShape":             core.BoolVar(p.StyleEx.ShapeDivider != ""),
 		"shapePos":             shapePos,
 		"shapeColor":           shapeColor(p),
+		"hasLink":              core.BoolVar(strings.TrimSpace(p.LinkURL) != ""),
 	}
 }
 
@@ -900,13 +958,6 @@ func validateResponsiveCSS(r Responsive, name string) error {
 		}
 		return nil
 	})
-}
-
-func repeatCount(n int) string {
-	if n <= 0 {
-		return ""
-	}
-	return strconv.Itoa(n)
 }
 
 // setResp 把三端值写进对应变量（<name>Desktop / Tablet / Mobile）。
@@ -1036,13 +1087,37 @@ func validateProps(p *Props) (err error) {
 			return errors.New("grid 引擎必须提供 grid 参数")
 		}
 		g := p.Layout.Grid
-		if g.Columns.Desktop < 1 || g.Columns.Desktop > 12 {
+		if g.Preset.Desktop == "" && (g.Columns.Desktop < 1 || g.Columns.Desktop > 12) {
 			return fmt.Errorf("桌面端栅格列数必须在 1~12 之间: %d", g.Columns.Desktop)
 		}
 		for bp, n := range map[string]int{"tablet": g.Columns.Tablet, "mobile": g.Columns.Mobile} {
 			if n != 0 && (n < 1 || n > 12) {
 				return fmt.Errorf("%s 端栅格列数必须在 1~12 之间: %d", bp, n)
 			}
+		}
+		if err = validateResponsive(g.Preset, func(v string) error {
+			if _, ok := gridPresetTracks[v]; !ok {
+				return fmt.Errorf("无效的栅格比例预设: %q", v)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if err = validateResponsive(g.Align, func(v string) error {
+			if _, ok := alignMap[v]; !ok {
+				return fmt.Errorf("无效的栅格垂直对齐: %q", v)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if err = validateResponsive(g.Justify, func(v string) error {
+			if _, ok := gridJustifyMap[v]; !ok {
+				return fmt.Errorf("无效的栅格水平对齐: %q", v)
+			}
+			return nil
+		}); err != nil {
+			return err
 		}
 		if err = validateResponsiveCSS(g.ColumnGap, "列间距"); err != nil {
 			return err
@@ -1052,6 +1127,13 @@ func validateProps(p *Props) (err error) {
 		}
 	default:
 		return fmt.Errorf("无效的排版引擎: %q", p.Layout.Engine)
+	}
+
+	if u := strings.TrimSpace(p.LinkURL); u != "" && !core.IsSafeURL(u) {
+		return fmt.Errorf("无效的整块跳转链接: %q", p.LinkURL)
+	}
+	if len([]rune(p.LinkLabel)) > 80 {
+		return fmt.Errorf("链接无障碍说明过长（上限 80 字符）")
 	}
 
 	if p.Box.Overflow != "" && !allowedOverflow[p.Box.Overflow] {

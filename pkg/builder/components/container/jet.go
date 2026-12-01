@@ -29,6 +29,9 @@ type View struct {
 	IsDrawer        bool
 	DrawerSide      string
 	DrawerOverlay   bool
+	LinkHref        string
+	LinkBlank       bool
+	LinkLabel       string
 	FeatureAttrs    []string
 }
 
@@ -160,6 +163,17 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	view := BuildView(&p)
+	if aid := strings.TrimSpace(p.AnchorID); aid != "" && ctx.PrimaryCopy() {
+		view.Attrs = ` id="` + html.EscapeString(aid) + `"` + view.Attrs
+	}
+	if link := strings.TrimSpace(p.LinkURL); link != "" {
+		view.LinkHref = ctx.ResolveSiteLink(link)
+		view.LinkBlank = p.LinkBlank
+		view.LinkLabel = strings.TrimSpace(p.LinkLabel)
+		if view.LinkLabel == "" {
+			view.LinkLabel = ctx.Text("cardopenlink", "查看详情")
+		}
+	}
 	if p.Drawer.Enabled {
 		view.IsDrawer = true
 		view.DrawerSide = p.Drawer.Side

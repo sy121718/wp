@@ -29,7 +29,7 @@ func (r ResponsiveString) Effective(index int) string {
 	return ""
 }
 
-var geometryLengthRe = regexp.MustCompile(`^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|%|em|rem|vw|vh|vmin|vmax|ch|ex)?$`)
+var geometryLengthRe = regexp.MustCompile(`^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|%|em|rem|vw|vh|vmin|vmax|svh|dvh|lvh|svw|dvw|lvw|ch|ex)?$`)
 
 func validGeometryLength(v string, negative bool, keywords string) bool {
 	if v == "" {
@@ -170,11 +170,22 @@ func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 					continue
 				}
 				v := axis.offset.Effective(i)
+				dir := axis.dir.Effective(i)
+				if dir == "both" {
+					if v == "" {
+						v = "0px"
+					}
+					if !validGeometryLength(v, true, "auto") {
+						continue
+					}
+					decl = append(decl, axis.first+": "+v, axis.other+": "+v)
+					continue
+				}
 				if v == "" || !validGeometryLength(v, true, "auto") {
 					continue
 				}
 				side, other := axis.first, axis.other
-				if axis.dir.Effective(i) == other {
+				if dir == other {
 					side, other = other, side
 				}
 				decl = append(decl, side+": "+v, other+": auto")
