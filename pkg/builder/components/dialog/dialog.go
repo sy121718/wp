@@ -1,11 +1,11 @@
-// Package dialog 实现通用对话框：标题、正文、遮罩、语义 role、关闭动作与可见开关。
-//
-// 开合用 details/summary 原生行为（键盘可达）；遮罩点击与 Esc 退出由增强脚本补齐。
+// Package dialog 实现通用自由容器对话框：支持拖入任意子组件（表单、视频、按钮组等）或纯文本回退，
+// 并支持自带触发按钮或隐藏触发按钮后通过 ModalID 由页面任意按钮（action=modal）唤起。
 package dialog
 
 import (
 	_ "embed"
 	"fmt"
+	"regexp"
 	"strings"
 
 	json "go_wp/pkg/jsonx"
@@ -14,6 +14,8 @@ import (
 )
 
 const Type = "core.dialog"
+
+var modalIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
 func init() {
 	core.Register(&Component{}, nodeViewOf)
@@ -37,29 +39,33 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"trigger": "打开", "title": "对话框标题", "content": "这里放对话框正文。",
+			"trigger": "打开对话框", "title": "对话框标题", "content": "这里放对话框正文，也可直接向内部拖入表单、图片或按钮组。",
 			"role": "dialog", "overlay": true, "visible": false, "closeText": "关闭",
 		},
-		DisplayName: "对话框", Hint: "标题+正文+遮罩+关闭",
+		DisplayName: "对话框", Hint: "自由容器弹窗+外部唤起",
 	}
 }
 
 type Props struct {
-	// Trigger 为空时不渲染触发按钮，对话框由 visible 或外部脚本控制。
-	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=20,sec=content,label=触发按钮文字"`
+	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字"`
+
+	HideTrigger bool `json:"hideTrigger,omitempty" ct:"bool,sec=content,label=隐藏自带触发按钮"`
+
+	// ModalID 供页面其他按钮（core.button 的 action=modal）通过目标 ID 直接打开本对话框。
+	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)"`
 
 	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=标题"`
 
-	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=正文"`
+	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)"`
 
 	// Role 决定辅助技术如何声明弹层：dialog 是普通会话，alertdialog 用于需要立即注意的确认。
 	Role string `json:"role,omitempty" ct:"select,dialog=对话框,alertdialog=警告对话框,default=dialog,sec=content,label=语义角色"`
 
-	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=10,sec=content,label=关闭按钮文字"`
+	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字"`
 
 	Overlay bool `json:"overlay,omitempty" ct:"bool,default=true,sec=style,label=显示遮罩"`
 
-	// Visible 让作者直接控制默认可见；false 时仍可点触发按钮打开。
+	// Visible 让作者直接控制默认可见；false 时仍可点触发按钮或外部按钮打开。
 	Visible bool `json:"visible,omitempty" ct:"bool,sec=style,label=默认可见"`
 
 	Width string `json:"width,omitempty" ct:"text,maxlen=30,sec=style,label=面板宽度(CSS)"`
@@ -77,12 +83,16 @@ type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
-func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
-	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.ValidateSelf(node, ids); err != nil {
 		return err
 	}
-	if len(node.Children) > 0 {
-		return fmt.Errorf("节点 %s: 对话框为原子组件，不允许子节点", node.ID)
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err error) {
+	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
 	}
 	var p Props
 	if len(node.Props) > 0 {
@@ -98,14 +108,25 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
-	if strings.TrimSpace(p.Title) == "" {
-		return fmt.Errorf("%w: 节点 %s: 对话框需要标题", core.ErrIncompleteNode, node.ID)
+	if mid := strings.TrimSpace(p.ModalID); mid != "" {
+		if !modalIDRe.MatchString(mid) {
+			return fmt.Errorf("节点 %s: 弹窗ID %q 格式非法（需以字母开头，仅含字母数字下划线或连字符）", node.ID, p.ModalID)
+		}
+		if ids != nil {
+			if ids[mid] {
+				return fmt.Errorf("节点 %s: 弹窗ID %q 与页面已有 ID 冲突", node.ID, mid)
+			}
+			ids[mid] = true
+		}
 	}
 	if role := roleOf(p.Role); role != "dialog" && role != "alertdialog" {
 		return fmt.Errorf("节点 %s: 语义角色 %q 无效", node.ID, p.Role)
 	}
 	if w := strings.TrimSpace(p.Width); w != "" && !core.IsSafeCSSValue(w) {
 		return fmt.Errorf("节点 %s: 面板宽度 %q 不安全", node.ID, p.Width)
+	}
+	if strings.TrimSpace(p.Title) == "" && len(node.Children) == 0 {
+		return fmt.Errorf("%w: 节点 %s: 对话框需要标题或内部子组件", core.ErrIncompleteNode, node.ID)
 	}
 	return nil
 }

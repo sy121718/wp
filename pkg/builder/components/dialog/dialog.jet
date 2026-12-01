@@ -1,6 +1,5 @@
-{* 对话框：details/summary 提供原生开合与键盘可达，visible 为 true 时直接 open。
-   role 由 props 决定（dialog / alertdialog）；遮罩与关闭按钮由增强脚本补齐退出路径。 *}
-<details class="{{ .Classes }} sky-dlg" data-dialog{{ if .V.Visible }} open{{ end }}>
+{* 对话框：details/summary 提供原生开合与键盘可达，支持自由子组件容器与外部按钮通过 ModalID 打开。 *}
+<details class="{{ .Classes }} sky-dlg" data-dialog{{ if .V.ModalID }} id="{{ .V.ModalID }}" data-modal-id="{{ .V.ModalID }}"{{ end }}{{ if .V.Visible }} open{{ end }}>
 {{ if .V.HasTrigger }}<summary class="sky-dlg-trigger">{{ .V.Trigger }}</summary>{{ end }}{{ if .V.Overlay }}<span class="sky-dlg-backdrop" aria-hidden="true"></span>{{ end }}
-<div class="sky-dlg-panel" role="{{ .V.Role }}" aria-modal="true" aria-label="{{ .V.Title }}"><h3 class="sky-dlg-title">{{ .V.Title }}</h3><p class="sky-dlg-content">{{ .V.Content }}</p><button type="button" class="sky-dlg-close" data-dialog-close aria-label="{{ t("dialogclose", "关闭") }}">{{ .V.CloseText }}</button></div>
+<div class="sky-dlg-panel" role="{{ .V.Role }}" aria-modal="true"{{ if .V.HasTitle }} aria-label="{{ .V.Title }}"{{ end }}>{{ if .V.HasTitle }}<h3 class="sky-dlg-title">{{ .V.Title }}</h3>{{ end }}{{ if len(.Children) > 0 }}<div class="sky-dlg-body">{{ range _, child := .Children }}{{ include "_nodewrap" child }}{{ end }}</div>{{ else }}<p class="sky-dlg-content">{{ .V.Content }}</p>{{ end }}<button type="button" class="sky-dlg-close" data-dialog-close aria-label="{{ t("dialogclose", "关闭") }}">{{ .V.CloseText }}</button></div>
 </details>

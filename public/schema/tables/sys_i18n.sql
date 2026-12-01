@@ -15236,7 +15236,11 @@ INSERT INTO public.sys_i18n VALUES
 	(15581, 'trfLangNone', 'zh-CN', '未上报', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'admin', 'internal/templates/admin/traffic/overview.html'),
 	(15582, 'trfLangNone', 'en-US', 'Not reported', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'admin', 'internal/templates/admin/traffic/overview.html'),
 	(15583, 'trfGoOverview', 'zh-CN', '去流量总览', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'admin', 'internal/templates/admin/analytics/seo.html'),
-	(15584, 'trfGoOverview', 'en-US', 'Go to traffic overview', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'admin', 'internal/templates/admin/analytics/seo.html')
+	(15584, 'trfGoOverview', 'en-US', 'Go to traffic overview', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'admin', 'internal/templates/admin/analytics/seo.html'),
+	(15585, 'tablesupported', 'zh-CN', '支持', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet'),
+	(15586, 'tablesupported', 'en-US', 'Supported', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet'),
+	(15587, 'tableunsupport', 'zh-CN', '不支持', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet'),
+	(15588, 'tableunsupport', 'en-US', 'Unsupported', 200, 1, '2026-12-01 00:00:00+00', '2026-12-01 00:00:00+00', 'ui', 'pkg/builder/components/table/table.jet')
  ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15584, true);
+SELECT pg_catalog.setval('public.sys_i18n_id_seq', 15588, true);

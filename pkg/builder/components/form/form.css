@@ -1,55 +1,125 @@
-/* form.css — 表单组件样式（来源：原 form.go 的 compileCSS）。
+/* form.css — 核心通用表单组件样式（吸收浮动标签、拨动开关、步进器、胶囊单选、滑块与多标签输入）。
  *
- * 语法约定（见 internal/builder/core/component_css.go）：
- *   &                 该组件实例的作用域选择器（同一组件多实例互不污染）
- *   @focus-transition / @focus-ring   Go 侧计算的声明占位（效果基本库，保持一份实现）
- *   @hover / @active   选择器前缀，指定进哪个桶（构建期决定要不要包 @media (hover: hover)）
- *   @media (max-width: Npx)          只认既有断点 1024 / 767，自造断点会构建期报错
+ * 语法约定：
+ *   &                 该组件实例的作用域选择器
+ *   @focus-transition / @focus-ring   Go 侧计算的声明占位
+ *   @hover / @active   悬停与按压桶（多端守卫零违规）
+ *   @media (max-width: Npx)          仅使用既有断点 1024 / 767
  */
 
-/* 表单容器：纵向布局 + 字段间距。
- * align-self: stretch 必需——放在 align-items: flex-start 的列里时，
- * 窄到 fit-content 的容器会把 width:100% 的输入框一起压窄。 */
+/* 表单容器：默认纵向布局 + 可配字段间距。 */
 & {
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  gap: var(--sky-space-7, 16px);
+  gap: {{field_gap}};
 }
+
+/* 多列栅格模式（当存在 width=50/33 的字段时启用 6 列栅格，兼容二分/三分混排）。 */
+@if has_grid
+& {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+}
+& > .sky-form-field, & > p[data-write-status], & > noscript {
+  grid-column: 1 / -1;
+}
+& > .sky-form-field.sky-form-w-50 {
+  grid-column: span 3;
+}
+& > .sky-form-field.sky-form-w-33 {
+  grid-column: span 2;
+}
+& > .sky-form-submit {
+  grid-column: 1 / -1;
+  justify-self: start;
+  justify-self: {{btn_justify}};
+}
+@media (max-width: 767px) {
+  & > .sky-form-field.sky-form-w-50, & > .sky-form-field.sky-form-w-33 {
+    grid-column: 1 / -1;
+  }
+}
+@endif
+
+/* 单行内联订阅模式（Hero / 页脚邮箱订阅条：输入框与提交按钮同行并排）。 */
+@if inline_submit
+& {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+& > .sky-form-field {
+  flex: 1 1 0%;
+  min-width: min(100%, 180px);
+}
+& > .sky-form-submit {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  min-height: {{input_height}};
+  white-space: nowrap;
+}
+& > p[data-write-status], & > noscript {
+  flex: 0 0 100%;
+  order: 10;
+}
+@media (max-width: 767px) {
+  & {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  & > .sky-form-submit {
+    width: 100%;
+    align-self: stretch;
+  }
+}
+@endif
 
 /* 单个字段：纵向排列。 */
 & .sky-form-field {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sky-space-3, 6px);
 }
 
-/* 条件未命中或只含隐藏输入时，字段不显示也不占用 flex 间距。 */
-& .sky-form-field[hidden], & .sky-form-field:has(> input[type=hidden]) {
+/* 分段小标题。 */
+& .sky-form-heading {
+  padding-top: var(--sky-space-4, 8px);
+  padding-bottom: var(--sky-space-2, 4px);
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 700;
+  color: inherit;
+  border-bottom: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+
+/* 条件未命中或只含隐藏输入时，字段不显示也不占用间距。 */
+& .sky-form-field[hidden], & .sky-form-field:has(> input[type=hidden]:only-child) {
   display: none;
 }
 
 /* 标签样式。 */
-& .sky-form-field label {
+& .sky-form-field label, & .sky-form-group-label {
   font-size: var(--sky-fs-md, 14px);
   font-weight: 600;
   color: inherit;
 }
 
-/* checkbox 标签：横向排列 + 字重回退（覆盖上方统一 label 样式）。 */
+/* checkbox 标签：横向排列 + 字重回退。 */
 & .sky-form-field label.sky-form-check {
   display: inline-flex;
   align-items: center;
   gap: var(--sky-space-4, 8px);
   font-weight: 400;
+  cursor: pointer;
 }
 & .sky-form-field label.sky-form-check input {
   width: auto;
   margin: 0;
 }
 
-/* 下拉框：清掉 UA 外观，否则暗色主题下 select 仍是白底黑字的原生控件
-   （background/color 被 UA 的 appearance 盖掉）。箭头用背景渐变画，零 SVG。 */
+/* 下拉框：清掉 UA 外观，箭头用背景渐变绘制。 */
 & select {
   -webkit-appearance: none;
   appearance: none;
@@ -61,71 +131,328 @@
   cursor: pointer;
 }
 
-/* 复选项：appearance:none 自绘。只给 accent-color 时未勾选态仍是 UA 白方块，
-   暗色主题下像一块补丁。勾用 clip-path 画，selected 时才 scale(1)。 */
-& input[type=checkbox] {
+/* 勾选框：精致对勾弹性揭示动效（吸收 checktick）。 */
+& input[type=checkbox]:not(.sky-form-switch-input) {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
+  flex: none;
   display: inline-grid;
   place-content: center;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: 4px;
-  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid {{input_border}};
+  border-radius: var(--sky-radius-sm, 4px);
+  background: {{input_bg}};
   cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
 }
-& input[type=checkbox]::before {
+& input[type=checkbox]:not(.sky-form-switch-input)::before {
   content: "";
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   transform: scale(0);
-  transition: transform .12s ease-out;
-  box-shadow: inset 1em 1em var(--sky-c-primary, #2563eb);
+  transition: transform .18s cubic-bezier(.34, 1.56, .64, 1);
+  box-shadow: inset 1em 1em var(--sky-c-on-primary, #fff);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 82% 0, 43% 62%);
 }
-& input[type=checkbox]:checked::before {
+& input[type=checkbox]:not(.sky-form-switch-input):checked {
+  background: {{active_color}};
+  border-color: {{active_color}};
+}
+& input[type=checkbox]:not(.sky-form-switch-input):checked::before {
   transform: scale(1);
 }
-& input[type=radio] {
-  accent-color: var(--sky-c-primary, #2563eb);
+
+/* 拨动开关（吸收 toggleswitch，纯 CSS 原生 checkbox role=switch 驱动）。 */
+& .sky-form-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+& .sky-form-switch-track {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-border-strong, #d1d5db);
+  transition: background-color .2s cubic-bezier(.33, 1, .68, 1);
+}
+& .sky-form-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sky-c-surface, #fff);
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+  transition: transform .2s cubic-bezier(.33, 1, .68, 1);
+}
+& .sky-form-switch-input:checked + .sky-form-switch-track {
+  background: {{active_color}};
+}
+& .sky-form-switch-input:checked + .sky-form-switch-track .sky-form-switch-knob {
+  transform: translateX(18px);
+}
+& .sky-form-switch-input:focus-visible + .sky-form-switch-track {
+  outline: 2px solid {{active_color}};
+  outline-offset: 2px;
 }
 
-/* 输入控件通用边框样式（:is() 合并同声明选择器，与迁移前一致）。 */
+/* 单选组：常规圆点与胶囊分段单选（吸收 waterdropradio / magneticoptions）。 */
+& .sky-form-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sky-space-6, 12px);
+}
+& input[type=radio] {
+  accent-color: {{active_color}};
+}
+& .sky-form-radios-pill {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--sky-space-2, 4px);
+  padding: var(--sky-space-2, 4px);
+  border-radius: {{input_radius}};
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+& .sky-form-pill-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sky-space-3, 6px) var(--sky-space-7, 16px);
+  border-radius: var(--sky-radius-sm, 4px);
+  font-size: var(--sky-fs-sm, 12px);
+  font-weight: 500;
+  color: var(--sky-c-text-muted, #6b7280);
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+& .sky-form-pill-opt input[type=radio] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+& .sky-form-pill-opt:has(input:checked) {
+  background: {{active_color}};
+  color: var(--sky-c-on-primary, #fff);
+  font-weight: 600;
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+}
+& .sky-form-pill-opt:has(input:focus-visible) {
+  outline: 2px solid {{active_color}};
+  outline-offset: 1px;
+}
+
+/* 数字步进器（吸收 numberstepper）。 */
+& .sky-form-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  width: min(100%, 160px);
+  border: var(--sky-border-width, 1px) solid {{input_border}};
+  border-radius: {{input_radius}};
+  background: {{input_bg}};
+  overflow: hidden;
+}
+& .sky-form-stepper input[type=number] {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+& .sky-form-stepper input[type=number]::-webkit-outer-spin-button, & .sky-form-stepper input[type=number]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+& .sky-form-step-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  border: 0;
+  background: transparent;
+  color: {{input_text}};
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+& .sky-form-step-btn[data-step-dir="1"] {
+  color: {{active_color}};
+}
+@hover & .sky-form-step-btn:hover {
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+}
+@active & .sky-form-step-btn:active {
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+}
+
+/* 滑块数值（吸收 rangeslider）。 */
+& input[type=range] {
+  width: 100%;
+  accent-color: {{active_color}};
+  cursor: pointer;
+}
+& .sky-form-range-val {
+  align-self: flex-end;
+  padding: var(--sky-space-1, 2px) var(--sky-space-4, 8px);
+  border-radius: var(--sky-radius-sm, 4px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text, #111827);
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 多标签输入（吸收 taginput）。 */
+& .sky-form-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sky-space-3, 6px);
+  min-height: {{input_height}};
+  padding: var(--sky-space-3, 6px) var(--sky-space-5, 10px);
+  border: var(--sky-border-width, 1px) solid {{input_border}};
+  border-radius: {{input_radius}};
+  background: {{input_bg}};
+  box-sizing: border-box;
+  @focus-transition;
+}
+& .sky-form-tags:focus-within {
+  @focus-ring;
+  border-color: {{input_focus}};
+}
+& .sky-form-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sky-space-2, 4px);
+  padding: var(--sky-space-1, 2px) var(--sky-space-4, 8px);
+  border-radius: var(--sky-radius-pill, 999px);
+  background: {{active_color}};
+  color: var(--sky-c-on-primary, #fff);
+  font-size: var(--sky-fs-xs, 11px);
+  font-weight: 500;
+}
+& .sky-form-tag-x {
+  border: 0;
+  padding: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .82;
+}
+@hover & .sky-form-tag-x:hover {
+  opacity: 1;
+}
+@active & .sky-form-tag-x:active {
+  opacity: 1;
+}
+& .sky-form-tags-entry {
+  flex: 1 1 60px;
+  min-width: 60px;
+  border: 0;
+  padding: var(--sky-space-2, 4px);
+  background: transparent;
+  color: {{input_text}};
+  font-size: var(--sky-fs-md, 14px);
+  outline: none;
+}
+
+/* 输入控件通用边框样式（:is() 合并同声明选择器）。 */
 & :is(input[type=text],input[type=email],input[type=number],input[type=date],input[type=tel],input[type=url],select) {
   width: 100%;
+  min-height: {{input_height}};
   box-sizing: border-box;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font-size: 15px;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  border: var(--sky-border-width, 1px) solid {{input_border}};
+  border-radius: {{input_radius}};
+  background: {{input_bg}};
+  color: {{input_text}};
   @focus-transition;
+}
+& .sky-form-tags input.sky-form-tags-entry {
+  width: auto;
+  min-height: 0;
+  padding: var(--sky-space-1, 2px) var(--sky-space-2, 4px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 & textarea {
   width: 100%;
   box-sizing: border-box;
   padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
   font-size: 15px;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
+  border: var(--sky-border-width, 1px) solid {{input_border}};
+  border-radius: {{input_radius}};
+  background: {{input_bg}};
+  color: {{input_text}};
   @focus-transition;
   min-height: 96px;
   resize: vertical;
 }
 
-/* 聚焦边框高亮 + 光晕 ring（--sky-focus-ring 可主题覆写）。 */
+/* 浮动标签模式（吸收 floatlabel 纯 CSS :placeholder-shown 动效）。 */
+@if label_floating
+& .sky-form-floating > :is(input,textarea) {
+  padding-top: 22px;
+  padding-bottom: 6px;
+}
+& .sky-form-floating > :is(input,textarea)::placeholder {
+  color: transparent;
+  transition: color .15s ease;
+}
+& .sky-form-floating > :is(input,textarea):focus::placeholder {
+  color: var(--sky-c-text-muted, #6b7280);
+}
+& .sky-form-floating > label.sky-form-fl-label {
+  position: absolute;
+  left: var(--sky-space-6, 12px);
+  top: 15px;
+  font-size: var(--sky-fs-md, 14px);
+  font-weight: 500;
+  color: var(--sky-c-text-muted, #6b7280);
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform .18s cubic-bezier(.16, 1, .3, 1), color .18s ease, top .18s cubic-bezier(.16, 1, .3, 1);
+}
+& .sky-form-floating > :is(input,textarea):focus + label.sky-form-fl-label, & .sky-form-floating > :is(input,textarea):not(:placeholder-shown) + label.sky-form-fl-label {
+  top: 6px;
+  transform: scale(0.78);
+  color: {{active_color}};
+}
+@endif
+
+/* 聚焦边框高亮 + 光晕 ring（支持自定义 inputFocusColor）。 */
 & :is(input,textarea,select):focus {
   @focus-ring;
+  border-color: {{input_focus}};
+}
+& .sky-form-tags input.sky-form-tags-entry:focus {
+  box-shadow: none;
+  outline: none;
 }
 
-/* 校验错误态（:has() 父选择器 + 原生 :user-invalid，零 JS）：
-   用户交互后字段非法 → 字段容器与输入框同步标红，无需 JS 遍历 DOM。
-   用 :user-invalid 而非 :invalid：避开「刚打开页面就全部标红」的体验问题。 */
+/* 校验错误态（:has() 父选择器 + 原生 :user-invalid，零 JS）。 */
 & .sky-form-field:has(:user-invalid) {
   color: var(--sky-c-danger, #dc2626);
 }
@@ -137,23 +464,29 @@
 /* 提交按钮样式。 */
 & .sky-form-submit {
   align-self: flex-start;
+  align-self: {{btn_self}};
+  width: {{btn_width}};
   padding: 11px var(--sky-space-8, 24px);
   font-size: 15px;
   font-weight: 600;
-  color: var(--sky-btn-color, #fff);
-  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
+  color: {{btn_text}};
+  background: {{btn_bg}};
   border: none;
-  border-radius: var(--sky-radius-md, 6px);
+  border-radius: {{btn_radius}};
   cursor: pointer;
-  transition: background .15s;
+  transition: background .15s, filter .15s;
 }
-/* 悬停提亮进 hover 桶（构建期包 @media (hover: hover)）：触屏上不输出。
-   提交是表单的唯一操作入口，触屏没有悬停 —— 等价反馈走下面的 @active 按压态。 */
 @hover & .sky-form-submit:hover {
   background: var(--sky-btn-hover-bg, var(--sky-c-primary-deep, #1d4ed8));
+  @if btn_custom_hover
+  background: {{btn_bg}};
+  filter: brightness(1.08);
+  @endif
 }
-
-/* 触屏等价形态：按压反馈（@active 不包媒体查询，手指按下即触发）。 */
 @active & .sky-form-submit:active {
   background: var(--sky-btn-hover-bg, var(--sky-c-primary-deep, #1d4ed8));
+  @if btn_custom_hover
+  background: {{btn_bg}};
+  filter: brightness(0.95);
+  @endif
 }

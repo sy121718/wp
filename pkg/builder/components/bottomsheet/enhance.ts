@@ -1,5 +1,4 @@
-// 底部弹出：点遮罩、右上角关闭按钮或按 Esc 关闭。开合本身是 details/summary 的原生行为，
-// 这里补齐 details 原生没有的退出路径。
+// 底部弹出：点遮罩、关闭按钮或按 Esc 关闭，并支持外部按钮 [data-modal-open="<modalId>"] 唤起。
 function initBottomSheets() {
     var sheets = document.querySelectorAll<HTMLElement>('[data-bottom-sheet]');
     if (!sheets.length) return;
@@ -18,4 +17,20 @@ function initBottomSheets() {
             }
         });
     });
+    if (document.documentElement.dataset.skyBsOpenBound !== '1') {
+        document.documentElement.dataset.skyBsOpenBound = '1';
+        document.addEventListener('click', function (e: MouseEvent) {
+            var target = e.target;
+            if (!(target instanceof Element)) return;
+            var opener = target.closest('[data-modal-open]');
+            if (!opener) return;
+            var id = opener.getAttribute('data-modal-open');
+            if (!id) return;
+            var found = document.getElementById(id);
+            if (found && found.hasAttribute('data-bottom-sheet')) {
+                e.preventDefault();
+                found.setAttribute('open', '');
+            }
+        });
+    }
 }

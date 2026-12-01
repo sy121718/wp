@@ -8,12 +8,21 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	compileCSS(id, p, b)
 }
 
+// CellView 表示单个表格单元格的渲染形态：Kind 为 check/cross 时输出语义 SVG 徽标，
+// 为空串时按普通文本安全转义输出。
+type CellView struct {
+	Text string
+	Kind string
+}
+
 type View struct {
 	Caption string
 
 	Headers []string
 
 	Rows [][]string
+
+	CellRows [][]CellView
 
 	HasCaption bool
 
@@ -37,10 +46,24 @@ func BuildView(p *Props) View {
 	if position == "" {
 		position = headerTop
 	}
+	badgesOn := p.SemanticBadgesOrDefault()
+	cellRows := make([][]CellView, len(p.Rows))
+	for ri, row := range p.Rows {
+		cells := make([]CellView, len(row))
+		for ci, raw := range row {
+			kind := ""
+			if badgesOn {
+				kind = semanticMarkOf(raw)
+			}
+			cells[ci] = CellView{Text: raw, Kind: kind}
+		}
+		cellRows[ri] = cells
+	}
 	return View{
 		Caption:    p.Caption,
 		Headers:    p.Headers,
 		Rows:       p.Rows,
+		CellRows:   cellRows,
 		HasCaption: p.Caption != "",
 		HasHeader:  len(p.Headers) > 0,
 		HasBody:    len(p.Rows) > 0,

@@ -57,27 +57,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.avatarsel": {
-        "type": "core.avatarsel",
-        "alignKey": "people",
-        "field": "label",
-        "noun": "成员",
-        "label": "姓名",
-        "addText": "+ 添加成员",
-        "extra": [
-            {
-                "key": "avatar",
-                "label": "头像",
-                "kind": "media"
-            },
-            {
-                "key": "value",
-                "label": "提交值",
-                "kind": "text"
-            }
-        ],
-        "plain": true
-    },
     "core.dockmenu": {
         "type": "core.dockmenu",
         "alignKey": "items",
@@ -238,27 +217,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.magneticoptions": {
-        "type": "core.magneticoptions",
-        "alignKey": "items",
-        "field": "label",
-        "noun": "选项",
-        "label": "名称",
-        "addText": "+ 添加选项",
-        "extra": [
-            {
-                "key": "icon",
-                "label": "图标",
-                "kind": "icon"
-            },
-            {
-                "key": "value",
-                "label": "提交值",
-                "kind": "text"
-            }
-        ],
-        "plain": true
-    },
     "core.multicard": {
         "type": "core.multicard",
         "alignKey": "cards",
@@ -280,6 +238,56 @@ export const alignedRepeaters = {
             {
                 "key": "checked",
                 "label": "默认选中"
+            }
+        ],
+        "plain": true
+    },
+    "core.pricingtoggle": {
+        "type": "core.pricingtoggle",
+        "alignKey": "plans",
+        "field": "name",
+        "noun": "套餐",
+        "label": "套餐名称",
+        "addText": "+ 添加定价套餐",
+        "extra": [
+            {
+                "key": "desc",
+                "label": "套餐简介",
+                "kind": "text"
+            },
+            {
+                "key": "monthlyPrice",
+                "label": "月付价格",
+                "kind": "text"
+            },
+            {
+                "key": "yearlyPrice",
+                "label": "年付价格",
+                "kind": "text"
+            },
+            {
+                "key": "features",
+                "label": "权益清单(换行或分号分隔)",
+                "kind": "text"
+            },
+            {
+                "key": "ctaText",
+                "label": "按钮文案",
+                "kind": "text"
+            },
+            {
+                "key": "ctaUrl",
+                "label": "按钮链接",
+                "kind": "url"
+            },
+            {
+                "key": "badge",
+                "label": "套餐角标",
+                "kind": "text"
+            },
+            {
+                "key": "featured",
+                "label": "主推高亮"
             }
         ],
         "plain": true
@@ -376,31 +384,6 @@ export const alignedRepeaters = {
         "label": "标签",
         "addText": "+ 添加页签（自动创建面板）",
         "plain": false
-    },
-    "core.taginput": {
-        "type": "core.taginput",
-        "alignKey": "tags",
-        "field": "label",
-        "noun": "标签",
-        "label": "文字",
-        "addText": "+ 添加标签",
-        "plain": true
-    },
-    "core.waterdropradio": {
-        "type": "core.waterdropradio",
-        "alignKey": "options",
-        "field": "label",
-        "noun": "选项",
-        "label": "名称",
-        "addText": "+ 添加选项",
-        "extra": [
-            {
-                "key": "value",
-                "label": "提交值",
-                "kind": "text"
-            }
-        ],
-        "plain": true
     }
 };
 
@@ -507,29 +490,6 @@ export const paletteSpec = {
                 "titleTag": "h3"
             }
         },
-        "core.avatarsel": {
-            "type": "core.avatarsel",
-            "displayName": "头像选择",
-            "hint": "选人叠进胶囊",
-            "category": "basic",
-            "defaultProps": {
-                "label": "选择成员",
-                "people": [
-                    {
-                        "avatar": "",
-                        "label": "张三"
-                    },
-                    {
-                        "avatar": "",
-                        "label": "李四"
-                    },
-                    {
-                        "avatar": "",
-                        "label": "王五"
-                    }
-                ]
-            }
-        },
         "core.badge": {
             "type": "core.badge",
             "displayName": "徽章",
@@ -543,12 +503,13 @@ export const paletteSpec = {
         "core.bottomsheet": {
             "type": "core.bottomsheet",
             "displayName": "底部弹出",
-            "hint": "底部上滑面板",
+            "hint": "自由容器底部上滑面板",
             "category": "basic",
             "defaultProps": {
-                "content": "这里放面板内容：筛选条件、选项列表或操作按钮。",
+                "content": "这里放面板内容：可直接拖入表单、筛选条件或按钮组。",
+                "overlay": true,
                 "title": "面板标题",
-                "trigger": "打开面板"
+                "trigger": "打开底部面板"
             }
         },
         "core.brandlogo": {
@@ -582,11 +543,12 @@ export const paletteSpec = {
         "core.card": {
             "type": "core.card",
             "displayName": "卡片",
-            "hint": "标题+正文+按钮",
+            "hint": "多向图文卡片",
             "category": "basic",
             "defaultProps": {
                 "buttonLink": "/",
                 "label": "了解更多",
+                "layout": "vertical",
                 "text": "卡片正文内容。",
                 "title": "卡片标题"
             }
@@ -686,16 +648,6 @@ export const paletteSpec = {
                 "submitLabel": "提交订单"
             }
         },
-        "core.checktick": {
-            "type": "core.checktick",
-            "displayName": "勾选框",
-            "hint": "打勾动画",
-            "category": "basic",
-            "defaultProps": {
-                "checked": true,
-                "label": "同意条款"
-            }
-        },
         "core.compareimage": {
             "type": "core.compareimage",
             "displayName": "前后对比",
@@ -776,15 +728,15 @@ export const paletteSpec = {
         "core.dialog": {
             "type": "core.dialog",
             "displayName": "对话框",
-            "hint": "标题+正文+遮罩+关闭",
+            "hint": "自由容器弹窗+外部唤起",
             "category": "basic",
             "defaultProps": {
                 "closeText": "关闭",
-                "content": "这里放对话框正文。",
+                "content": "这里放对话框正文，也可直接向内部拖入表单、图片或按钮组。",
                 "overlay": true,
                 "role": "dialog",
                 "title": "对话框标题",
-                "trigger": "打开",
+                "trigger": "打开对话框",
                 "visible": false
             }
         },
@@ -894,16 +846,6 @@ export const paletteSpec = {
                         "label": "热卖"
                     }
                 ]
-            }
-        },
-        "core.floatlabel": {
-            "type": "core.floatlabel",
-            "displayName": "浮动标签输入",
-            "hint": "标签上浮的输入框",
-            "category": "basic",
-            "defaultProps": {
-                "inputType": "email",
-                "label": "邮箱"
             }
         },
         "core.flowmenu": {
@@ -1156,19 +1098,6 @@ export const paletteSpec = {
                 "orientation": "horizontal"
             }
         },
-        "core.liquidslider": {
-            "type": "core.liquidslider",
-            "displayName": "液体滑块",
-            "hint": "带惯性的滑块",
-            "category": "basic",
-            "defaultProps": {
-                "label": "音量",
-                "max": 100,
-                "min": 0,
-                "step": 1,
-                "value": 40
-            }
-        },
         "core.list": {
             "type": "core.list",
             "displayName": "列表",
@@ -1182,26 +1111,6 @@ export const paletteSpec = {
                     }
                 ],
                 "style": "icon"
-            }
-        },
-        "core.magneticoptions": {
-            "type": "core.magneticoptions",
-            "displayName": "磁力选项",
-            "hint": "选中放大并推开邻居",
-            "category": "basic",
-            "defaultProps": {
-                "activeIndex": 1,
-                "items": [
-                    {
-                        "label": "基础"
-                    },
-                    {
-                        "label": "进阶"
-                    },
-                    {
-                        "label": "专业"
-                    }
-                ]
             }
         },
         "core.marquee": {
@@ -1286,18 +1195,6 @@ export const paletteSpec = {
                 "max": 99
             }
         },
-        "core.numberstepper": {
-            "type": "core.numberstepper",
-            "displayName": "数字步进器",
-            "hint": "加减调整数值",
-            "category": "basic",
-            "defaultProps": {
-                "max": 99,
-                "min": 0,
-                "step": 1,
-                "value": 1
-            }
-        },
         "core.orderList": {
             "type": "core.orderList",
             "displayName": "订单与售后",
@@ -1311,16 +1208,49 @@ export const paletteSpec = {
         },
         "core.pricingtoggle": {
             "type": "core.pricingtoggle",
-            "displayName": "价格切换",
-            "hint": "月付/年付切换",
+            "displayName": "定价套餐表",
+            "hint": "月付/年付多档联动",
             "category": "basic",
             "defaultProps": {
-                "badge": "省 17%",
+                "badge": "省 20%",
+                "columns": 3,
                 "defaultPeriod": "monthly",
                 "monthlyLabel": "月付",
-                "monthlyPrice": "99",
+                "monthlyPeriodText": "/月",
+                "plans": [
+                    {
+                        "ctaText": "免费试用",
+                        "ctaUrl": "/signup",
+                        "desc": "适合独立创作者与个人项目起步",
+                        "features": "最多 3 个线上站点;基础可视化组件库;自动 SSL 证书与 CDN;社区工单支持",
+                        "monthlyPrice": "29",
+                        "name": "Starter 个人版",
+                        "yearlyPrice": "24"
+                    },
+                    {
+                        "badge": "最受欢迎",
+                        "ctaText": "立即开始",
+                        "ctaUrl": "/signup",
+                        "desc": "适合高速成长的团队与品牌官网",
+                        "featured": true,
+                        "features": "无限站点与自定义域名;全量高级交互组件与动效;多语言内容翻译与静态发布;团队协作权限与版本回滚;7×24 优先技术支持",
+                        "monthlyPrice": "99",
+                        "name": "Pro 专业版",
+                        "yearlyPrice": "79"
+                    },
+                    {
+                        "ctaText": "联系销售",
+                        "ctaUrl": "/contact",
+                        "desc": "适合大型组织与多品牌矩阵治理",
+                        "features": "包含专业版全部能力;SSO 单点登录与细粒度审计;独立边缘节点与 SLA 99.99%;专属解决方案架构师陪跑",
+                        "monthlyPrice": "299",
+                        "name": "Business 企业版",
+                        "yearlyPrice": "239"
+                    }
+                ],
+                "pricePrefix": "¥",
                 "yearlyLabel": "年付",
-                "yearlyPrice": "990"
+                "yearlyPeriodText": "/月（按年计费）"
             }
         },
         "core.product": {
@@ -1421,20 +1351,6 @@ export const paletteSpec = {
                 "align": "left",
                 "author": "作者名",
                 "text": "引用一段有力量的话。"
-            }
-        },
-        "core.rangeslider": {
-            "type": "core.rangeslider",
-            "displayName": "区间滑块",
-            "hint": "价格上下限选择",
-            "category": "basic",
-            "defaultProps": {
-                "high": 800,
-                "low": 200,
-                "max": 1000,
-                "min": 0,
-                "prefix": "¥",
-                "step": 10
             }
         },
         "core.rating": {
@@ -1555,8 +1471,10 @@ export const paletteSpec = {
                         "url": "https://instagram.com"
                     }
                 ],
+                "orientation": "horizontal",
                 "shape": "circle",
-                "size": "40px"
+                "size": "40px",
+                "variant": "solid"
             }
         },
         "core.spacer": {
@@ -1634,23 +1552,6 @@ export const paletteSpec = {
                 ]
             }
         },
-        "core.taginput": {
-            "type": "core.taginput",
-            "displayName": "标签输入",
-            "hint": "回车成标签",
-            "category": "basic",
-            "defaultProps": {
-                "placeholder": "输入后回车",
-                "tags": [
-                    {
-                        "label": "设计"
-                    },
-                    {
-                        "label": "开发"
-                    }
-                ]
-            }
-        },
         "core.text": {
             "type": "core.text",
             "displayName": "文本",
@@ -1660,16 +1561,6 @@ export const paletteSpec = {
                 "mode": "richtext",
                 "plainTag": "p",
                 "text": "在这里输入正文内容。"
-            }
-        },
-        "core.toggleswitch": {
-            "type": "core.toggleswitch",
-            "displayName": "开关",
-            "hint": "开 / 关切换",
-            "category": "basic",
-            "defaultProps": {
-                "label": "开启通知",
-                "on": true
             }
         },
         "core.treemenu": {
@@ -1719,26 +1610,6 @@ export const paletteSpec = {
             "defaultProps": {
                 "controls": true,
                 "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-            }
-        },
-        "core.waterdropradio": {
-            "type": "core.waterdropradio",
-            "displayName": "水滴单选",
-            "hint": "选中点拉长移动",
-            "category": "basic",
-            "defaultProps": {
-                "activeIndex": 0,
-                "options": [
-                    {
-                        "label": "每月"
-                    },
-                    {
-                        "label": "每季"
-                    },
-                    {
-                        "label": "每年"
-                    }
-                ]
             }
         }
     }

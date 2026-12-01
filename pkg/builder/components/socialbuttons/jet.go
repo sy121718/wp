@@ -39,6 +39,9 @@ var platformLabels = map[string]string{
 	"soundcloud": "SoundCloud", "spotify": "Spotify", "snapchat": "Snapchat",
 	"discord": "Discord", "tumblr": "Tumblr", "viber": "Viber",
 	"vk": "VK", "bluesky": "Bluesky",
+	"reddit": "Reddit", "medium": "Medium", "twitch": "Twitch",
+	"mastodon": "Mastodon", "line": "LINE", "email": "Email",
+	"wechat": "微信", "weibo": "微博", "xiaohongshu": "小红书",
 }
 
 type View struct {

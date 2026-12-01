@@ -16,26 +16,53 @@
         {{ if f.Type == "heading" }}
             <div class="sky-form-field sky-form-heading" role="heading">{{ f.Label }}</div>
         {{ else }}
-            <div class="sky-form-field"{{ if f.ShowIfField }} data-show-if-field="{{ f.ShowIfField }}" data-show-if-value="{{ f.ShowIfValue }}"{{ end }}>
+            <div class="sky-form-field{{ if .V.LabelFloating && f.IsFloatingCapable() }} sky-form-floating{{ end }}{{ f.WidthClass() }}"{{ if f.ShowIfField }} data-show-if-field="{{ f.ShowIfField }}" data-show-if-value="{{ f.ShowIfValue }}"{{ end }}>
                 {{ if f.Type == "hidden" }}
                     <input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}">
                 {{ else if f.Type == "checkbox" }}
                     {{ yield nativeCheckbox(name=f.Name, label=f.Label, labelClass="sky-form-check", value=f.Value, required=f.Required) }}
+                {{ else if f.Type == "switch" }}
+                    <label class="sky-form-check sky-form-switch"><input type="checkbox" role="switch" class="sky-form-switch-input" name="{{ f.Name }}"{{ if f.Value }} value="{{ f.Value }}"{{ else }} value="1"{{ end }}{{ if f.Required }} required{{ end }}><span class="sky-form-switch-track" aria-hidden="true"><span class="sky-form-switch-knob"></span></span><span class="sky-form-switch-text">{{ f.Label }}</span></label>
                 {{ else if f.Type == "radio" }}
-                    <span class="sky-form-radios" role="radiogroup" aria-label="{{ f.Label }}">
-                        {{ range _, opt := f.Options }}<label class="sky-form-check"><input type="radio" name="{{ f.Name }}" value="{{ opt.Value }}"{{ if opt.Value == f.Value }} checked{{ end }}{{ if f.Required }} required{{ end }}> {{ opt.Label }}</label>{{ end }}
-                    </span>
+                    {{ if f.RadioStyle == "pill" }}
+                        {{ if !.V.LabelHidden }}<span class="sky-form-group-label">{{ f.Label }}</span>{{ end }}
+                        <span class="sky-form-radios sky-form-radios-pill" role="radiogroup" aria-label="{{ f.Label }}">
+                            {{ range _, opt := f.Options }}<label class="sky-form-pill-opt"><input type="radio" name="{{ f.Name }}" value="{{ opt.Value }}"{{ if opt.Value == f.Value }} checked{{ end }}{{ if f.Required }} required{{ end }}><span>{{ opt.Label }}</span></label>{{ end }}
+                        </span>
+                    {{ else }}
+                        <span class="sky-form-radios" role="radiogroup" aria-label="{{ f.Label }}">
+                            {{ range _, opt := f.Options }}<label class="sky-form-check"><input type="radio" name="{{ f.Name }}" value="{{ opt.Value }}"{{ if opt.Value == f.Value }} checked{{ end }}{{ if f.Required }} required{{ end }}> {{ opt.Label }}</label>{{ end }}
+                        </span>
+                    {{ end }}
+                {{ else if f.Type == "number" && f.Stepper }}
+                    <label for="{{ "sky-form-" + formID + "-" + f.Name }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
+                    <span class="sky-form-stepper" data-form-stepper><button type="button" class="sky-form-step-btn" data-step-dir="-1" aria-label="{{ .V.StepDecreaseLabel }}">−</button><input id="{{ "sky-form-" + formID + "-" + f.Name }}" type="number" name="{{ f.Name }}" value="{{ if f.Value }}{{ f.Value }}{{ else if f.Min }}{{ f.Min }}{{ else }}1{{ end }}"{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.Required }} required{{ end }}><button type="button" class="sky-form-step-btn" data-step-dir="1" aria-label="{{ .V.StepIncreaseLabel }}">+</button></span>
+                {{ else if f.Type == "tags" }}
+                    {{ id := "sky-form-" + formID + "-" + f.Name }}
+                    <label for="{{ id }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
+                    <span class="sky-form-tags" data-form-tags><input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}"><input id="{{ id }}" type="text" class="sky-form-tags-entry" placeholder="{{ if f.EffectivePlaceholder(.V.LabelHidden) }}{{ f.EffectivePlaceholder(.V.LabelHidden) }}{{ else }}{{ .V.TagInputHint }}{{ end }}"{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Required && !f.Value }} required{{ end }} aria-label="{{ f.Label }}"></span>
+                {{ else if .V.LabelFloating && f.IsFloatingCapable() }}
+                    {{ id := "sky-form-" + formID + "-" + f.Name }}
+                    {{ if f.Type == "textarea" }}
+                        {{ yield nativeTextarea(name=f.Name, id=id, value=f.Value, placeholder=f.FloatingPlaceholder(), minLength=f.MinLength, maxLength=f.MaxLength, required=f.Required) }}
+                    {{ else }}
+                        <input id="{{ id }}" type="{{ f.Type }}" name="{{ f.Name }}" placeholder="{{ f.FloatingPlaceholder() }}" aria-label="{{ f.Label }}"{{ if f.Value }} value="{{ f.Value }}"{{ end }}{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.MinLength }} minlength="{{ f.MinLength }}"{{ end }}{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Pattern }} pattern="{{ f.Pattern }}"{{ end }}{{ if f.Required }} required{{ end }}>
+                    {{ end }}
+                    <label class="sky-form-fl-label" for="{{ id }}">{{ f.Label }}</label>
                 {{ else }}
                     {{ id := "sky-form-" + formID + "-" + f.Name }}
-                    <label for="{{ id }}">{{ f.Label }}</label>
+                    <label for="{{ id }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
                     {{ if f.Type == "select" }}
                         {{ yield nativeSelect(name=f.Name, id=id, current=f.Value, required=f.Required) content }}
                             {{ range _, opt := f.Options }}{{ yield selectOption(value=opt.Value, label=opt.Label) }}{{ end }}
                         {{ end }}
                     {{ else if f.Type == "textarea" }}
-                        {{ yield nativeTextarea(name=f.Name, id=id, value=f.Value, placeholder=f.Placeholder, minLength=f.MinLength, maxLength=f.MaxLength, required=f.Required) }}
+                        {{ yield nativeTextarea(name=f.Name, id=id, value=f.Value, placeholder=f.EffectivePlaceholder(.V.LabelHidden), minLength=f.MinLength, maxLength=f.MaxLength, required=f.Required) }}
+                    {{ else if f.Type == "range" }}
+                        <input id="{{ id }}" type="range" name="{{ f.Name }}" data-form-range{{ if f.Value }} value="{{ f.Value }}"{{ end }}{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.Required }} required{{ end }}><output class="sky-form-range-val" for="{{ id }}">{{ f.RangeDisplayValue() }}</output>
                     {{ else }}
-                        <input id="{{ id }}" type="{{ f.Type }}" name="{{ f.Name }}"{{ if f.Placeholder }} placeholder="{{ f.Placeholder }}"{{ end }}{{ if f.Value }} value="{{ f.Value }}"{{ end }}{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.MinLength }} minlength="{{ f.MinLength }}"{{ end }}{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Pattern }} pattern="{{ f.Pattern }}"{{ end }}{{ if f.Required }} required{{ end }}>
+                        {{ ph := f.EffectivePlaceholder(.V.LabelHidden) }}
+                        <input id="{{ id }}" type="{{ f.Type }}" name="{{ f.Name }}"{{ if .V.LabelHidden }} aria-label="{{ f.Label }}"{{ end }}{{ if ph }} placeholder="{{ ph }}"{{ end }}{{ if f.Value }} value="{{ f.Value }}"{{ end }}{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.MinLength }} minlength="{{ f.MinLength }}"{{ end }}{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Pattern }} pattern="{{ f.Pattern }}"{{ end }}{{ if f.Required }} required{{ end }}>
                     {{ end }}
                 {{ end }}
             </div>

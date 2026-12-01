@@ -1,6 +1,8 @@
 package card
 
 import (
+	"strings"
+
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/richtext"
 )
@@ -13,6 +15,10 @@ type View struct {
 	HasImage bool
 
 	ImageSrc string
+
+	HasBadge bool
+
+	BadgeText string
 
 	TitleTag string
 
@@ -41,22 +47,23 @@ type View struct {
 }
 
 func BuildView(p *Props, siteLink func(string) string) View {
-
 	titleTag := p.TitleTag
 	switch titleTag {
 	case "h2", "h3", "h4", "h5":
 	default:
 		titleTag = "h3"
 	}
+	badge := strings.TrimSpace(p.BadgeText)
 	return View{
-		TitleTag:  titleTag,
-		HasImage:  p.ImageSrc != "",
-		ImageSrc:  p.ImageSrc,
-		Title:     p.Title,
-		Text:      richtext.RichTextHTML(p.Text),
-		HasButton: p.Label != "" && p.ButtonLink != "",
-		Label:     p.Label,
-
+		TitleTag:      titleTag,
+		HasImage:      p.ImageSrc != "",
+		ImageSrc:      p.ImageSrc,
+		HasBadge:      badge != "",
+		BadgeText:     badge,
+		Title:         p.Title,
+		Text:          richtext.RichTextHTML(p.Text),
+		HasButton:     p.Label != "" && p.ButtonLink != "",
+		Label:         p.Label,
 		ButtonLink:    core.SiteLinkOrSame(siteLink, p.ButtonLink),
 		Loading:       p.Loading,
 		FetchPriority: p.FetchPriority,

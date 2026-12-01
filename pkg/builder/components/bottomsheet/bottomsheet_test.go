@@ -22,19 +22,39 @@ func TestValidateEmpty(t *testing.T) {
 	if err := c.Validate(&core.Node{ID: "n1", Type: Type, Props: []byte(`{}`)}, map[string]bool{}); err == nil {
 		t.Fatal("缺内容应报未完成")
 	}
+	withChild := &core.Node{
+		ID:       "bs1",
+		Type:     Type,
+		Props:    []byte(`{"trigger":"Open Mobile Filter Sheet Panel Now","modalId":"filterSheet"}`),
+		Children: []*core.Node{{ID: "bs2", Type: Type, Props: []byte(`{"trigger":"内层面板"}`)}},
+	}
+	if err := c.Validate(withChild, map[string]bool{}); err != nil {
+		t.Fatalf("允许嵌套子组件与长触发文案却报错: %v", err)
+	}
+	hidden := &core.Node{
+		ID:    "bsHidden",
+		Type:  Type,
+		Props: []byte(`{"hideTrigger":true,"modalId":"extSheet","title":"筛选"}`),
+	}
+	if err := c.Validate(hidden, map[string]bool{}); err != nil {
+		t.Fatalf("隐藏自带触发按钮并配 ModalID 应通过校验: %v", err)
+	}
 }
 
 func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("x", parseProps(t, `{}`), &b)
-	if !strings.Contains(b.String(), ".sky-c-x") {
-		t.Error("CSS 应输出实例作用域根规则")
+	if !strings.Contains(b.String(), ".sky-c-x") || !strings.Contains(b.String(), ".sky-bs-body") {
+		t.Error("CSS 应输出实例作用域根规则与子组件容器规则")
 	}
 }
 
 func TestBuildViewTriggerFallback(t *testing.T) {
-	if v := BuildView(parseProps(t, `{}`)); v.Trigger == "" {
-		t.Error("缺触发文字应有兜底")
+	if v := BuildView(parseProps(t, `{}`)); v.Trigger == "" || !v.HasTrigger {
+		t.Error("缺触发文字应有兜底且默认显示触发按钮")
+	}
+	if hv := BuildView(parseProps(t, `{"hideTrigger":true,"modalId":"s1"}`)); hv.HasTrigger || hv.ModalID != "s1" {
+		t.Errorf("hideTrigger=true 时不应渲染触发按钮: %+v", hv)
 	}
 }
 

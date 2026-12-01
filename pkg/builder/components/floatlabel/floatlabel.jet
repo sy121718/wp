@@ -1,3 +1,0 @@
-{* 浮动标签：input 的 placeholder 参与判断（:placeholder-shown），
-   标签在聚焦或有值时缩小上浮。占位为空时退化成空格以保证 CSS 判断成立。 *}
-<div class="{{ .Classes }} sky-fl"><input class="sky-fl-input" id="sky-fl-{{ .NodeID }}" type="{{ .V.InputType }}"{{ if .V.Name }} name="{{ .V.Name }}"{{ end }} placeholder="{{ if .V.PlaceholderIsSpace }} {{ else }}{{ .V.Placeholder }}{{ end }}"{{ if .V.Required }} required{{ end }} aria-label="{{ .V.Label }}"><label class="sky-fl-label" for="sky-fl-{{ .NodeID }}">{{ .V.Label }}</label></div>

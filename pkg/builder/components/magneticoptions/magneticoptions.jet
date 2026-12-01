@@ -1,5 +1,0 @@
-{* 磁力选项：role="radiogroup" + 每项 role="radio"，是单选的正确语义。
-   选中项放大推挤邻居（纯 CSS），整组朝指针倾靠（渐进增强，无 JS 时静止）。 *}
-<div class="{{ .Classes }} sky-mg" data-magnetic-options{{ if .V.Tilt }} data-magnetic-tilt="1"{{ end }} role="radiogroup">
-{{ range _, item := .V.Items }}<button type="button" class="sky-mg-item{{ if item.Active }} is-active{{ end }}" role="radio" aria-checked="{{ if item.Active }}true{{ else }}false{{ end }}" data-index="{{ item.Index }}" data-value="{{ item.Value }}"{{ if item.Active }} aria-label="{{ item.Label }}"{{ end }}>{{ if item.HasIcon }}<span class="sky-mg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ unsafe(item.IconSVG) }}</svg></span>{{ end }}<span class="sky-mg-label">{{ item.Label }}</span></button>
-{{ end }}{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ range i, it := .V.Items }}{{ if it.Active }}{{ it.Value }}{{ end }}{{ end }}">{{ end }}</div>

@@ -1,5 +1,5 @@
-// 对话框：details 原生开合之外补齐两条退出路径（点遮罩、按 Esc），
-// 以及面板内的关闭按钮 —— summary 只在面板外，面板里需要自己的关闭口。
+// 对话框：details 原生开合之外补齐退出路径（点遮罩、按 Esc、点关闭按钮），
+// 并响应页面任意按钮的 [data-modal-open="<modalId>"] 唤起动作。
 function initDialogs() {
     var dialogs = document.querySelectorAll<HTMLElement>('[data-dialog]');
     dialogs.forEach(function (el) {
@@ -22,4 +22,20 @@ function initDialogs() {
             }
         });
     });
+    if (document.documentElement.dataset.skyDlgOpenBound !== '1') {
+        document.documentElement.dataset.skyDlgOpenBound = '1';
+        document.addEventListener('click', function (e: MouseEvent) {
+            var target = e.target;
+            if (!(target instanceof Element)) return;
+            var opener = target.closest('[data-modal-open]');
+            if (!opener) return;
+            var id = opener.getAttribute('data-modal-open');
+            if (!id) return;
+            var found = document.getElementById(id);
+            if (found && found.hasAttribute('data-dialog')) {
+                e.preventDefault();
+                found.setAttribute('open', '');
+            }
+        });
+    }
 }

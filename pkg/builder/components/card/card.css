@@ -1,12 +1,27 @@
-/* core.card 的图片与内容列独立；横排空间不足时完整换行。 */
+/* core.card 的图片与内容列独立；支持上图下文、左图右文、右图左文、背景叠字与存量容器自适应。 */
 & {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   background: {{card_bg}};
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-  border-radius: var(--sky-radius-xl, 12px);
-  padding: var(--sky-density-pad, var(--sky-space-7, 16px));
+  border: var(--sky-border-width, 1px) solid {{border_color}};
+  border-radius: {{radius}};
+  padding: {{padding}};
+  box-shadow: {{shadow}};
 }
+
+@if hover_lift
+& {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+@hover &:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+@active &:active {
+  transform: translateY(-2px);
+}
+@endif
 
 & > img {
   width: var(--sky-card-media-width, 100%);
@@ -16,6 +31,7 @@
   display: block;
   border-radius: var(--sky-radius-lg, 8px);
   margin-bottom: var(--sky-card-media-margin, 12px);
+  aspect-ratio: {{img_ratio}};
   object-fit: cover;
 }
 
@@ -28,6 +44,7 @@
   overflow-wrap: anywhere;
 }
 
+@if layout_auto
 @container (width >= 480px) & {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
@@ -60,6 +77,74 @@
   align-items: center;
   gap: var(--sky-density-gap, 16px);
 }
+@endif
+
+@if layout_horiz
+& {
+  flex-direction: {{horiz_dir}};
+  align-items: center;
+  gap: var(--sky-space-7, 16px);
+}
+& > img {
+  width: 42%;
+  flex: 0 0 42%;
+  margin-bottom: 0;
+}
+& > .sky-card-content {
+  flex: 1 1 0%;
+}
+@media (max-width: 767px) {
+  & {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  & > img {
+    width: 100%;
+    flex: 0 1 auto;
+    margin-bottom: 12px;
+  }
+}
+@endif
+
+@if layout_over
+& {
+  position: relative;
+  justify-content: flex-end;
+  min-height: 280px;
+  padding: 0;
+}
+& > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin-bottom: 0;
+  border-radius: inherit;
+  z-index: 0;
+}
+& > .sky-card-content {
+  position: relative;
+  z-index: 1;
+  padding: 24px;
+  border-radius: inherit;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.74));
+}
+@endif
+
+@if has_badge
+& > .sky-card-content > .sky-card-badge {
+  align-self: flex-start;
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: {{badge_color}};
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+@endif
 
 & > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);

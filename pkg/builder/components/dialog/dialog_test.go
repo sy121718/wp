@@ -32,8 +32,20 @@ func TestValidate(t *testing.T) {
 	if err := c.Validate(node(`{"title":"x","width":"javascript:1"}`), map[string]bool{}); err == nil {
 		t.Fatal("不安全宽度应报错")
 	}
-	if err := c.Validate(node(`{"title":"x","role":"alertdialog","overlay":true,"visible":true,"width":"90vw"}`), map[string]bool{}); err != nil {
+	if err := c.Validate(node(`{"title":"x","role":"alertdialog","overlay":true,"visible":true,"width":"90vw","trigger":"Get Started With Free Trial Today","hideTrigger":true,"modalId":"promoModal"}`), map[string]bool{}); err != nil {
 		t.Fatalf("合法配置应通过: %v", err)
+	}
+	if err := c.Validate(node(`{"title":"x","modalId":"123bad"}`), map[string]bool{}); err == nil {
+		t.Fatal("数字开头的 modalId 应报错")
+	}
+	withChild := &core.Node{
+		ID:       "dlg1",
+		Type:     Type,
+		Props:    []byte(`{"title":"预约演示","hideTrigger":true,"modalId":"demoDlg"}`),
+		Children: []*core.Node{{ID: "child1", Type: Type, Props: []byte(`{"title":"子层"}`)}},
+	}
+	if err := c.Validate(withChild, map[string]bool{}); err != nil {
+		t.Fatalf("允许嵌套子组件却报错: %v", err)
 	}
 }
 
@@ -45,6 +57,10 @@ func TestBuildView(t *testing.T) {
 	if BuildView(parseProps(t, `{"title":"x"}`)).HasTrigger {
 		t.Fatal("未填触发文字不应渲染 summary")
 	}
+	hv := BuildView(parseProps(t, `{"trigger":"打开","hideTrigger":true,"modalId":"myDlg","title":"x"}`))
+	if hv.HasTrigger || hv.ModalID != "myDlg" {
+		t.Fatalf("开启隐藏触发器后不应渲染 summary 且应保留 ModalID: %+v", hv)
+	}
 	attrs, _ := v.DeclareFeatures()
 	if len(attrs) != 1 || attrs[0] != "data-dialog" {
 		t.Errorf("应登记 data-dialog 特征: %v", attrs)
@@ -55,7 +71,7 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"title":"x","overlay":true,"overlayColor":"#00000080","width":"400px"}`), &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-n1", ".sky-dlg-backdrop", "background: #00000080", "width: 400px", "sky-dlg-in"} {
+	for _, want := range []string{".sky-c-n1", ".sky-dlg-backdrop", "background: #00000080", "width: 400px", "sky-dlg-in", ".sky-dlg-body"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q: %s", want, css)
 		}
@@ -69,8 +85,8 @@ func TestCompileCSS(t *testing.T) {
 
 func TestOwnedTemplateAndEnhance(t *testing.T) {
 	tpl, ok := core.OwnedTemplate("dialog")
-	if !ok || !strings.Contains(tpl, `role="{{ .V.Role }}"`) || !strings.Contains(tpl, "data-dialog-close") {
-		t.Fatal("对话框模板未注册或缺少 role / 关闭动作")
+	if !ok || !strings.Contains(tpl, `role="{{ .V.Role }}"`) || !strings.Contains(tpl, "data-dialog-close") || !strings.Contains(tpl, "_nodewrap") {
+		t.Fatal("对话框模板未注册或缺少 role / 关闭动作 / 子组件插槽")
 	}
 	if !strings.Contains(enhanceJS, "initDialogs") {
 		t.Fatal("增强产物缺少初始化函数")

@@ -9,12 +9,14 @@ import (
 )
 
 type View struct {
-	Trigger   string
-	Title     string
-	Content   string
-	HasTitle  bool
-	CloseText string
-	Overlay   bool
+	Trigger    string
+	HasTrigger bool
+	ModalID    string
+	Title      string
+	Content    string
+	HasTitle   bool
+	CloseText  string
+	Overlay    bool
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -29,10 +31,20 @@ func BuildView(p *Props) View {
 	if trigger == "" {
 		trigger = "打开面板"
 	}
+	closeText := strings.TrimSpace(p.CloseText)
+	if closeText == "" {
+		closeText = "关闭"
+	}
 	title := strings.TrimSpace(p.Title)
 	return View{
-		Trigger: trigger, Title: title, HasTitle: title != "",
-		Content: strings.TrimSpace(p.Content), CloseText: "关闭", Overlay: p.Overlay,
+		Trigger:    trigger,
+		HasTrigger: !p.HideTrigger,
+		ModalID:    strings.TrimSpace(p.ModalID),
+		Title:      title,
+		HasTitle:   title != "",
+		Content:    strings.TrimSpace(p.Content),
+		CloseText:  closeText,
+		Overlay:    p.Overlay,
 	}
 }
 
@@ -43,10 +55,16 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
+	children, err := ctx.BuildChildren(node.Children)
+	if err != nil {
+		return nil, err
+	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
-	return &core.NodeView{Type: Type, Template: "bottomsheet", NodeID: node.ID,
-		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
+	return &core.NodeView{
+		Type: Type, Template: "bottomsheet", NodeID: node.ID,
+		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, Children: children, V: view,
+	}, nil
 }

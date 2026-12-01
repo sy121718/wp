@@ -12,7 +12,9 @@ import (
 type View struct {
 	Trigger    string
 	HasTrigger bool
+	ModalID    string
 	Title      string
+	HasTitle   bool
 	Content    string
 	Role       string
 	CloseText  string
@@ -35,9 +37,16 @@ func BuildView(p *Props) View {
 		close = tFallback("dialogclose", "关闭")
 	}
 	return View{
-		Trigger: trigger, HasTrigger: trigger != "", Title: title,
-		Content: strings.TrimSpace(p.Content), Role: roleOf(p.Role),
-		CloseText: close, Overlay: p.Overlay, Visible: p.Visible,
+		Trigger:    trigger,
+		HasTrigger: !p.HideTrigger && trigger != "",
+		ModalID:    strings.TrimSpace(p.ModalID),
+		Title:      title,
+		HasTitle:   title != "",
+		Content:    strings.TrimSpace(p.Content),
+		Role:       roleOf(p.Role),
+		CloseText:  close,
+		Overlay:    p.Overlay,
+		Visible:    p.Visible,
 	}
 }
 
@@ -51,9 +60,15 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 		}
 	}
+	children, err := ctx.BuildChildren(node.Children)
+	if err != nil {
+		return nil, err
+	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
 	core.DeclareViewFeatures(&view, ctx)
-	return &core.NodeView{Type: Type, Template: "dialog", NodeID: node.ID,
-		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
+	return &core.NodeView{
+		Type: Type, Template: "dialog", NodeID: node.ID,
+		Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, Children: children, V: view,
+	}, nil
 }

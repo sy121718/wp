@@ -1,19 +1,20 @@
-// Package bottomsheet 实现底部弹出面板：面板从屏幕底部向上滑出。
-//
-// 语料来源 Motion Prompt #1-003（Bottom sheet）：底部面板上滑弹出，
-// 带遮罩，可下滑关闭。details 做原生开合，CSS 做滑入动画。
+// Package bottomsheet 实现底部弹出自由容器面板：支持拖入任意子组件或默认正文文本，
+// 并支持隐藏自带触发按钮后由页面其他按钮通过 ModalID 打开。
 package bottomsheet
 
 import (
 	_ "embed"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"regexp"
 	"strings"
 
 	"go_wp/pkg/builder/core"
 )
 
 const Type = "core.bottomsheet"
+
+var modalIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
 func init() {
 	core.Register(&Component{}, nodeViewOf)
@@ -28,26 +29,33 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"title", "trigger"} }
+func (c *Component) Translatable() []string { return []string{"title", "trigger", "content", "closeText"} }
 func (c *Component) PropsSpec() any         { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"trigger": "打开面板", "title": "面板标题",
-			"content": "这里放面板内容：筛选条件、选项列表或操作按钮。",
+			"trigger": "打开底部面板", "title": "面板标题",
+			"content": "这里放面板内容：可直接拖入表单、筛选条件或按钮组。",
+			"overlay": true,
 		},
-		DisplayName: "底部弹出", Hint: "底部上滑面板",
+		DisplayName: "底部弹出", Hint: "自由容器底部上滑面板",
 	}
 }
 
 type Props struct {
-	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=20,sec=content,label=触发按钮文字"`
+	Trigger string `json:"trigger,omitempty" ct:"text,maxlen=60,sec=content,label=触发按钮文字"`
 
-	Title string `json:"title,omitempty" ct:"text,maxlen=40,sec=content,label=面板标题"`
+	HideTrigger bool `json:"hideTrigger,omitempty" ct:"bool,sec=content,label=隐藏自带触发按钮"`
 
-	Content string `json:"content,omitempty" ct:"text,maxlen=500,sec=content,label=面板内容"`
+	ModalID string `json:"modalId,omitempty" ct:"text,maxlen=64,sec=content,label=弹窗ID(供其他按钮打开)"`
+
+	Title string `json:"title,omitempty" ct:"text,maxlen=60,sec=content,label=面板标题"`
+
+	Content string `json:"content,omitempty" ct:"text,maxlen=1000,sec=content,label=默认正文(无子组件时显示)"`
+
+	CloseText string `json:"closeText,omitempty" ct:"text,maxlen=20,sec=content,label=关闭按钮文字"`
 
 	Overlay bool `json:"overlay,omitempty" ct:"bool,sec=style,label=显示遮罩"`
 
@@ -62,12 +70,16 @@ type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
-func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
-	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.ValidateSelf(node, ids); err != nil {
 		return err
 	}
-	if len(node.Children) > 0 {
-		return fmt.Errorf("节点 %s: 底部弹出为原子组件，不允许子节点", node.ID)
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err error) {
+	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
 	}
 	var p Props
 	if len(node.Props) > 0 {
@@ -83,8 +95,22 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
 	}
-	if strings.TrimSpace(p.Trigger) == "" {
+	if mid := strings.TrimSpace(p.ModalID); mid != "" {
+		if !modalIDRe.MatchString(mid) {
+			return fmt.Errorf("节点 %s: 弹窗ID %q 格式非法（需以字母开头，仅含字母数字下划线或连字符）", node.ID, p.ModalID)
+		}
+		if ids != nil {
+			if ids[mid] {
+				return fmt.Errorf("节点 %s: 弹窗ID %q 与页面已有 ID 冲突", node.ID, mid)
+			}
+			ids[mid] = true
+		}
+	}
+	if !p.HideTrigger && strings.TrimSpace(p.Trigger) == "" {
 		return fmt.Errorf("%w: 节点 %s: 底部弹出需要触发按钮文字", core.ErrIncompleteNode, node.ID)
+	}
+	if p.HideTrigger && strings.TrimSpace(p.ModalID) == "" && len(node.Children) == 0 && strings.TrimSpace(p.Content) == "" && strings.TrimSpace(p.Title) == "" {
+		return fmt.Errorf("%w: 节点 %s: 隐藏触发按钮时需填写弹窗ID或面板内容", core.ErrIncompleteNode, node.ID)
 	}
 	return nil
 }

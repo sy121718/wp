@@ -1,15 +1,22 @@
 /* core.social_buttons 社交按钮样式。
 
-   配色三选一（品牌 / 单色 / 自定义）走规则级 @if；品牌色是 23 个平台各一条规则，
-   由 @each 按固定顺序展开（确定性构建，不吃 map 遍历顺序）。 */
+   外观风格（solid / outline / ghost）× 配色（brand / mono / custom）走规则级 @if；
+   品牌色按 @each 固定顺序展开（确定性构建，不吃 map 遍历顺序）。 */
 
 & {
   display: flex;
   /* 窄容器里必须换行：固定尺寸的按钮加间距很快就会越过容器宽度。 */
   flex-wrap: wrap;
-  gap: var(--sky-space-4, 8px);
+  gap: {{gap}};
   justify-content: {{justify}};
 }
+
+@if vertical
+& {
+  flex-direction: column;
+  align-items: {{justify}};
+}
+@endif
 
 & .sky-social-btn {
   width: {{size}};
@@ -19,6 +26,7 @@
   justify-content: center;
   font-size: calc({{size}} * 0.55);
   text-decoration: none;
+  box-sizing: border-box;
   transition: transform .15s, opacity .15s;
 }
 
@@ -41,28 +49,77 @@
   cursor: default;
 }
 
-/* 配色：三选一，只命中一个分支。 */
-@if colorMono
+/* ---------- 实心底（solid，默认） ---------- */
+@if solidMono
 & .sky-social-btn {
   color: var(--sky-c-text-mute, #6b7280);
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
 }
 @endif
 
-@if colorCustom
+@if solidCustom
 & .sky-social-btn {
   color: {{customColor}};
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
 }
 @endif
 
-@if colorBrand
-/* 品牌配色按 data-platform 命中：aria-label 是可访问名称（可以取词、
-   可以改成别名），拿它当样式钩子的话，一改文案整套品牌色就静默消失。 */
+@if solidBrand
 @each brand in brands
 & [data-platform="{{brand.label}}"] {
   color: var(--sky-c-surface, #fff);
   background: {{brand.color}};
+}
+@endfor
+@endif
+
+/* ---------- 描边（outline） ---------- */
+@if outlineMono
+& .sky-social-btn {
+  color: var(--sky-c-text-mute, #6b7280);
+  background: transparent;
+  border: 1.5px solid var(--sky-c-border-strong, #d1d5db);
+}
+@endif
+
+@if outlineCustom
+& .sky-social-btn {
+  color: {{customColor}};
+  background: transparent;
+  border: 1.5px solid {{customColor}};
+}
+@endif
+
+@if outlineBrand
+@each brand in brands
+& [data-platform="{{brand.label}}"] {
+  color: {{brand.color}};
+  background: transparent;
+  border: 1.5px solid {{brand.color}};
+}
+@endfor
+@endif
+
+/* ---------- 纯图标透明底（ghost） ---------- */
+@if ghostMono
+& .sky-social-btn {
+  color: var(--sky-c-text-mute, #6b7280);
+  background: transparent;
+}
+@endif
+
+@if ghostCustom
+& .sky-social-btn {
+  color: {{customColor}};
+  background: transparent;
+}
+@endif
+
+@if ghostBrand
+@each brand in brands
+& [data-platform="{{brand.label}}"] {
+  color: {{brand.color}};
+  background: transparent;
 }
 @endfor
 @endif

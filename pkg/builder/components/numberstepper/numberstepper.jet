@@ -1,7 +1,0 @@
-{* 数字步进器：加减用 button，数值用 output（读屏自动播报变化）。
-   填了表单字段名时额外渲染隐藏 input，随表单提交数值。 *}
-<div class="{{ .Classes }} sky-numstep" data-number-stepper data-value="{{ .V.Value }}" data-min="{{ .V.Min }}" data-max="{{ .V.Max }}" data-step="{{ .V.Step }}">
-<button type="button" class="sky-numstep-btn sky-numstep-dec" aria-label="{{ t("numstepdecrease", "减少") }}">−</button>
-<output class="sky-numstep-value" aria-live="polite">{{ .V.Value }}</output>
-<button type="button" class="sky-numstep-btn sky-numstep-inc" aria-label="{{ t("numstepincrease", "增加") }}">+</button>
-{{ if .V.Name }}<input type="hidden" name="{{ .V.Name }}" value="{{ .V.Value }}">{{ end }}</div>

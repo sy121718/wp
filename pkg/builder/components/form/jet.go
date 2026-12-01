@@ -28,6 +28,16 @@ type View struct {
 
 	SubmitLabel string
 
+	StepDecreaseLabel string
+
+	StepIncreaseLabel string
+
+	TagInputHint string
+
+	LabelFloating bool
+
+	LabelHidden bool
+
 	Fields []FormField
 }
 
@@ -35,9 +45,21 @@ const TextKeySubmit = "site.component.form.submit"
 
 const TextKeyScriptHint = "site.component.form.scriptHint"
 
+const TextKeyStepDecrease = "numstepdecrease"
+
+const TextKeyStepIncrease = "numstepincrease"
+
+const TextKeyTagInput = "taginputlabel"
+
 const textFallbackSubmit = "提交"
 
 const textFallbackScriptHint = "请启用 JavaScript 后提交。"
+
+const textFallbackStepDecrease = "减少"
+
+const textFallbackStepIncrease = "增加"
+
+const textFallbackTagInput = "添加标签"
 
 // BuildView 将表单声明与本次构建的节点、来源页和工程交给模板。
 func BuildView(p *Props, nodeID, pagePath, projectID string) View {
@@ -46,12 +68,17 @@ func BuildView(p *Props, nodeID, pagePath, projectID string) View {
 		submitLabel = textFallbackSubmit
 	}
 	return View{
-		FormID:      nodeID,
-		PagePath:    pagePath,
-		ProjectID:   projectID,
-		SubmitLabel: submitLabel,
-		ScriptHint:  textFallbackScriptHint,
-		Fields:      p.Fields,
+		FormID:            nodeID,
+		PagePath:          pagePath,
+		ProjectID:         projectID,
+		SubmitLabel:       submitLabel,
+		ScriptHint:        textFallbackScriptHint,
+		StepDecreaseLabel: textFallbackStepDecrease,
+		StepIncreaseLabel: textFallbackStepIncrease,
+		TagInputHint:      textFallbackTagInput,
+		LabelFloating:     p.LabelStyle == "floating",
+		LabelHidden:       p.LabelStyle == "hidden",
+		Fields:            p.Fields,
 	}
 }
 
@@ -68,6 +95,9 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 		return
 	}
 	v.ScriptHint = text(TextKeyScriptHint, textFallbackScriptHint)
+	v.StepDecreaseLabel = text(TextKeyStepDecrease, textFallbackStepDecrease)
+	v.StepIncreaseLabel = text(TextKeyStepIncrease, textFallbackStepIncrease)
+	v.TagInputHint = text(TextKeyTagInput, textFallbackTagInput)
 	if v.SubmitLabel != "" && v.SubmitLabel != textFallbackSubmit {
 		return
 	}
@@ -77,16 +107,28 @@ func (v *View) ApplyI18n(text func(key, fallback string) string) {
 // DeclareFeatures 只登记实际渲染的控件能力，字段顺序和重复字段不影响结果。
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "hx-post", "hx-target", "hx-swap"}
-	var hasSelect, hasShowIf bool
+	var hasSelect, hasShowIf, hasStepper, hasTags, hasRange bool
 	for _, f := range v.Fields {
 		hasSelect = hasSelect || f.Type == FieldSelect
 		hasShowIf = hasShowIf || (f.Type != FieldHeading && f.ShowIfField != "")
+		hasStepper = hasStepper || (f.Type == FieldNumber && f.Stepper)
+		hasTags = hasTags || f.Type == FieldTags
+		hasRange = hasRange || f.Type == FieldRange
 	}
 	if hasSelect {
 		attrs = append(attrs, "data-ui-select")
 	}
 	if hasShowIf {
 		attrs = append(attrs, "data-show-if-field")
+	}
+	if hasStepper {
+		attrs = append(attrs, "data-form-stepper")
+	}
+	if hasTags {
+		attrs = append(attrs, "data-form-tags")
+	}
+	if hasRange {
+		attrs = append(attrs, "data-form-range")
 	}
 	return attrs, nil
 }

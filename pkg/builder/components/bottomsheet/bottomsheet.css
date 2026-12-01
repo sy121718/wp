@@ -1,4 +1,4 @@
-/* bottomsheet.css — 底部弹出（语料 #1-003）。面板从底部滑入。 */
+/* bottomsheet.css — 底部弹出自由容器面板。面板从底部滑入。 */
 & { display: inline-block; }
 & .sky-bs-trigger {
   display: inline-flex;
@@ -15,7 +15,6 @@
 }
 & .sky-bs-trigger::-webkit-details-marker { display: none; }
 @if overlay
-/* 遮罩：压在面板之下、页面之上；点遮罩关闭由增强脚本处理（details 原生只能靠 summary 收起）。 */
 & .sky-bs-backdrop {
   position: fixed;
   inset: 0;
@@ -29,6 +28,9 @@
   right: 0;
   bottom: 0;
   z-index: 50;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 20px 20px 32px;
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
   background: {{sheet}};
@@ -37,15 +39,20 @@
 }
 & .sky-bs-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: {{title_color}}; }
 & .sky-bs-content { margin: 0 0 16px; font-size: var(--sky-fs-sm, 12px); color: {{text_color}}; line-height: 1.6; }
+& .sky-bs-body { display: flex; flex-direction: column; gap: 12px; margin: 0 0 16px; color: {{text_color}}; }
 & .sky-bs-close {
   display: inline-flex;
+  align-items: center;
   padding: 8px 16px;
+  border: 0;
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
   color: var(--sky-c-text, #111827);
+  font-family: inherit;
   font-size: var(--sky-fs-sm, 12px);
   cursor: pointer;
 }
+& .sky-bs-close:focus-visible, & .sky-bs-trigger:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @keyframes sky-bs-slide {
   from { transform: translateY(100%); }
   to { transform: none; }

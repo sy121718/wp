@@ -1,6 +1,5 @@
-{* 底部弹出：details/summary 做原生开合（无 JS、键盘可达）。
-   展开时面板从底部滑入；summary 是触发按钮，面板内的「关闭」再点一次。 *}
-<details class="{{ .Classes }} sky-bs" data-bottom-sheet>
-<summary class="sky-bs-trigger">{{ .V.Trigger }}</summary>{{ if .V.Overlay }}<span class="sky-bs-backdrop" aria-hidden="true"></span>{{ end }}
-<div class="sky-bs-sheet" role="dialog" aria-label="{{ .V.Title }}">{{ if .V.HasTitle }}<h3 class="sky-bs-title">{{ .V.Title }}</h3>{{ end }}<p class="sky-bs-content">{{ .V.Content }}</p><span class="sky-bs-close" aria-hidden="true">{{ .V.CloseText }}</span></div>
+{* 底部弹出：details/summary 做原生开合，支持自由子组件容器与外部按钮通过 ModalID 唤起。 *}
+<details class="{{ .Classes }} sky-bs" data-bottom-sheet{{ if .V.ModalID }} id="{{ .V.ModalID }}" data-modal-id="{{ .V.ModalID }}"{{ end }}>
+{{ if .V.HasTrigger }}<summary class="sky-bs-trigger">{{ .V.Trigger }}</summary>{{ end }}{{ if .V.Overlay }}<span class="sky-bs-backdrop" aria-hidden="true"></span>{{ end }}
+<div class="sky-bs-sheet" role="dialog"{{ if .V.HasTitle }} aria-label="{{ .V.Title }}"{{ end }}>{{ if .V.HasTitle }}<h3 class="sky-bs-title">{{ .V.Title }}</h3>{{ end }}{{ if len(.Children) > 0 }}<div class="sky-bs-body">{{ range _, child := .Children }}{{ include "_nodewrap" child }}{{ end }}</div>{{ else }}<p class="sky-bs-content">{{ .V.Content }}</p>{{ end }}<button type="button" class="sky-bs-close">{{ .V.CloseText }}</button></div>
 </details>

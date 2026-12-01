@@ -4,6 +4,8 @@ import (
 	_ "embed"
 	"fmt"
 	"regexp"
+	"strconv"
+	"strings"
 
 	json "go_wp/pkg/jsonx"
 
@@ -18,12 +20,14 @@ const (
 	FieldTextarea = "textarea"
 	FieldSelect   = "select"
 	FieldCheckbox = "checkbox"
+	FieldSwitch   = "switch"
 	FieldRadio    = "radio"
 	FieldNumber   = "number"
 	FieldDate     = "date"
 	FieldTel      = "tel"
 	FieldURL      = "url"
 	FieldRange    = "range"
+	FieldTags     = "tags"
 	FieldHidden   = "hidden"
 	FieldHeading  = "heading"
 )
@@ -47,30 +51,20 @@ var fieldTypes = map[string]bool{
 	FieldTextarea: true,
 	FieldSelect:   true,
 	FieldCheckbox: true,
+	FieldSwitch:   true,
 	FieldRadio:    true,
 	FieldNumber:   true,
 	FieldDate:     true,
 	FieldTel:      true,
 	FieldURL:      true,
 	FieldRange:    true,
+	FieldTags:     true,
 	FieldHidden:   true,
 	FieldHeading:  true,
 }
 
-// inputTypes 需要渲染 <input> 的类型（heading/textarea/select/checkbox/radio 除外）。
-var inputTypes = map[string]string{
-	FieldText:   "text",
-	FieldEmail:  "email",
-	FieldNumber: "number",
-	FieldDate:   "date",
-	FieldTel:    "tel",
-	FieldURL:    "url",
-	FieldRange:  "range",
-	FieldHidden: "hidden",
-}
-
 // FormOption select/radio 的选项：提交值与显示文案分离。
-// 旧文档的 options 是纯字符串数组（值=文案），NormalizeLegacy 统一转为该结构。
+// 旧文档的 options 是纯字符串数组（值=文案），PreDecodeLegacy 统一转为该结构。
 type FormOption struct {
 	Value string `json:"value"`
 
@@ -93,7 +87,7 @@ type FormField struct {
 	// Value 默认值；hidden 字段必须显式给值。
 	Value string `json:"value,omitempty"`
 
-	// HTML5 原生校验属性：number/range 用 Min/Max，text 族用 MinLength/MaxLength，Pattern 适用于 text/email/tel/url/password。
+	// HTML5 原生校验属性：number/range 用 Min/Max，text 族用 MinLength/MaxLength，Pattern 适用于 text/email/tel/url。
 	Min string `json:"min,omitempty"`
 
 	Max string `json:"max,omitempty"`
@@ -104,16 +98,100 @@ type FormField struct {
 
 	Pattern string `json:"pattern,omitempty"`
 
+	// Width 字段栅格宽度：100=整行（默认），50=半宽两列并排，33=三分之一宽三列并排。
+	Width string `json:"width,omitempty"`
+
+	// Stepper 为 true 时，number 字段渲染为带 +/- 按钮的步进器样式。
+	Stepper bool `json:"stepper,omitempty"`
+
+	// RadioStyle 单选组样式：dot=常规圆点（默认），pill=胶囊分段单选。
+	RadioStyle string `json:"radioStyle,omitempty"`
+
 	// 条件显示：ShowIfField 的值等于 ShowIfValue 时本字段才显示与提交。
 	ShowIfField string `json:"showIfField,omitempty"`
 
 	ShowIfValue string `json:"showIfValue,omitempty"`
 }
 
+// WidthClass 返回栅格列宽修饰类；整行默认不加多余类名以保持产物精简。
+func (f FormField) WidthClass() string {
+	switch f.Width {
+	case "50":
+		return " sky-form-w-50"
+	case "33":
+		return " sky-form-w-33"
+	default:
+		return ""
+	}
+}
+
+// IsFloatingCapable 判断字段是否支持纯 CSS :placeholder-shown 浮动标签动效。
+func (f FormField) IsFloatingCapable() bool {
+	switch f.Type {
+	case FieldText, FieldEmail, FieldTel, FieldURL, FieldDate, FieldTextarea:
+		return true
+	case FieldNumber:
+		return !f.Stepper
+	default:
+		return false
+	}
+}
+
+// FloatingPlaceholder 为浮动标签提供非空占位符（空时退化为单个空格以触发 :placeholder-shown）。
+func (f FormField) FloatingPlaceholder() string {
+	if f.Placeholder != "" {
+		return f.Placeholder
+	}
+	return " "
+}
+
+// EffectivePlaceholder 在隐藏标签模式下将标签名兜底为占位提示，保留可读输入引导。
+func (f FormField) EffectivePlaceholder(labelHidden bool) string {
+	if f.Placeholder != "" {
+		return f.Placeholder
+	}
+	if labelHidden {
+		return f.Label
+	}
+	return ""
+}
+
+// RangeDisplayValue 返回滑块初始回显值。
+func (f FormField) RangeDisplayValue() string {
+	if f.Value != "" {
+		return f.Value
+	}
+	if f.Min != "" {
+		return f.Min
+	}
+	return "50"
+}
+
 type Props struct {
 	Fields []FormField `json:"fields,omitempty"`
 
 	SubmitLabel string `json:"submitLabel,omitempty" ct:"text,maxlen=50,sec=content,label=提交按钮文字"`
+
+	// 布局形态配置
+	InlineSubmit bool   `json:"inlineSubmit,omitempty" ct:"bool,sec=layout,label=单行内联订阅模式(输入框与按钮同行)"`
+	FieldGap     string `json:"fieldGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=字段间距"`
+
+	// 标签风格配置
+	LabelStyle string `json:"labelStyle,omitempty" ct:"select,=上方常规,top=上方常规,floating=浮动标签,hidden=隐藏标签,sec=style,label=标签风格"`
+
+	// 输入框外观配置
+	InputHeight      string `json:"inputHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框高度"`
+	InputBg          string `json:"inputBg,omitempty" ct:"color,maxlen=200,sec=style,label=输入框背景色"`
+	InputTextColor   string `json:"inputTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框文字色"`
+	InputBorderColor string `json:"inputBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=输入框边框色"`
+	InputFocusColor  string `json:"inputFocusColor,omitempty" ct:"color,maxlen=200,sec=style,label=聚焦高亮色"`
+	InputRadius      string `json:"inputRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=输入框圆角"`
+
+	// 提交按钮外观配置
+	BtnBg        string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色"`
+	BtnTextColor string `json:"btnTextColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	BtnRadius    string `json:"btnRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
+	BtnAlign     string `json:"btnAlign,omitempty" ct:"select,=靠左,left=靠左,center=居中,right=靠右,full=通栏全宽,sec=style,label=按钮对齐"`
 
 	// 提交归宿是内建访客端点，组件不再声明 action/method（旧键静默忽略）。
 
@@ -210,7 +288,7 @@ var Widget = core.Atom[Props]{
 	},
 }
 
-// validNameField 校验字段 name 合法性；heading 作为分组标题也占用 name 以保持顺序锚点。
+// validateExtra 校验字段列表、约束与条件依赖链。
 func validateExtra(p *Props, nodeID string) (err error) {
 	if len(p.Fields) == 0 {
 		return fmt.Errorf("表单至少需要一个字段")
@@ -221,13 +299,19 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	names := map[string]bool{}
 	for i, f := range p.Fields {
 		if !fieldTypes[f.Type] {
-			return fmt.Errorf("第 %d 个字段类型非法: %q（仅 text/email/textarea/select/checkbox/radio/number/date/tel/url/range/hidden/heading）", i+1, f.Type)
+			return fmt.Errorf("第 %d 个字段类型非法: %q（仅 text/email/textarea/select/checkbox/switch/radio/number/date/tel/url/range/tags/hidden/heading）", i+1, f.Type)
 		}
 		if f.Label == "" {
 			return fmt.Errorf("第 %d 个字段缺少标签", i+1)
 		}
 		if len([]rune(f.Label)) > maxLabelLen {
 			return fmt.Errorf("第 %d 个字段标签过长（上限 %d 字符）", i+1, maxLabelLen)
+		}
+		if f.Width != "" && f.Width != "100" && f.Width != "50" && f.Width != "33" {
+			return fmt.Errorf("第 %d 个字段栅格宽度非法: %q（仅 100/50/33）", i+1, f.Width)
+		}
+		if f.RadioStyle != "" && f.RadioStyle != "dot" && f.RadioStyle != "pill" {
+			return fmt.Errorf("第 %d 个字段单选样式非法: %q（仅 dot/pill）", i+1, f.RadioStyle)
 		}
 		if f.Type == FieldHeading {
 			// heading 是分组标题：不占提交键、不参与白名单，name 可选。
@@ -290,9 +374,22 @@ func validateExtra(p *Props, nodeID string) (err error) {
 
 // validateFieldConstraints 校验数值与长度约束的形状：min<=max、minLength<=maxLength、pattern 可编译。
 func validateFieldConstraints(i int, f FormField) error {
-	if f.Type == FieldNumber || f.Type == FieldRange || f.Type == FieldDate {
-		if f.Min != "" && f.Max != "" && f.Min > f.Max {
-			return fmt.Errorf("第 %d 个字段 min 不能大于 max", i+1)
+	if f.Min != "" && f.Max != "" {
+		switch f.Type {
+		case FieldNumber, FieldRange:
+			minVal, errMin := strconv.ParseFloat(strings.TrimSpace(f.Min), 64)
+			maxVal, errMax := strconv.ParseFloat(strings.TrimSpace(f.Max), 64)
+			if errMin == nil && errMax == nil {
+				if minVal > maxVal {
+					return fmt.Errorf("第 %d 个字段 min 不能大于 max", i+1)
+				}
+			} else if f.Min > f.Max {
+				return fmt.Errorf("第 %d 个字段 min 不能大于 max", i+1)
+			}
+		case FieldDate:
+			if f.Min > f.Max {
+				return fmt.Errorf("第 %d 个字段 min 不能大于 max", i+1)
+			}
 		}
 	}
 	if f.MinLength < 0 || f.MaxLength < 0 {
@@ -320,9 +417,14 @@ func validateFieldConstraints(i int, f FormField) error {
 func validateShowIfChain(p *Props) error {
 	byName := map[string]*FormField{}
 	for i := range p.Fields {
-		byName[p.Fields[i].Name] = &p.Fields[i]
+		if p.Fields[i].Type != FieldHeading && p.Fields[i].Name != "" {
+			byName[p.Fields[i].Name] = &p.Fields[i]
+		}
 	}
 	for i := range p.Fields {
+		if p.Fields[i].Type == FieldHeading {
+			continue
+		}
 		seen := map[string]bool{p.Fields[i].Name: true}
 		cur := &p.Fields[i]
 		for cur.ShowIfField != "" {
@@ -346,10 +448,62 @@ var formCSS string
 //go:embed form.jet
 var formTemplate string
 
+//go:embed assets/enhance.js
+var enhanceJS string
+
+func orDefault(v, fallback string) string {
+	if strings.TrimSpace(v) == "" {
+		return fallback
+	}
+	return v
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, formCSS); err != nil {
+	hasGrid := false
+	for _, f := range p.Fields {
+		if f.Width == "50" || f.Width == "33" {
+			hasGrid = true
+			break
+		}
+	}
+	btnSelf := ""
+	btnWidth := ""
+	btnJustify := ""
+	switch p.BtnAlign {
+	case "center":
+		btnSelf = "center"
+		btnJustify = "center"
+	case "right":
+		btnSelf = "flex-end"
+		btnJustify = "end"
+	case "full":
+		btnSelf = "stretch"
+		btnWidth = "100%"
+		btnJustify = "stretch"
+	}
 
+	vars := map[string]string{
+		"field_gap":        orDefault(p.FieldGap, "var(--sky-space-7, 16px)"),
+		"has_grid":         core.BoolVar(hasGrid && !p.InlineSubmit),
+		"inline_submit":    core.BoolVar(p.InlineSubmit),
+		"label_floating":   core.BoolVar(p.LabelStyle == "floating"),
+		"input_height":     strings.TrimSpace(p.InputHeight),
+		"input_bg":         orDefault(p.InputBg, "var(--sky-c-surface, #fff)"),
+		"input_text":       orDefault(p.InputTextColor, "var(--sky-c-text, #111827)"),
+		"input_border":     orDefault(p.InputBorderColor, "var(--sky-c-border-strong, #d1d5db)"),
+		"input_focus":      strings.TrimSpace(p.InputFocusColor),
+		"active_color":     orDefault(p.InputFocusColor, "var(--sky-c-primary, #2563eb)"),
+		"input_radius":     orDefault(p.InputRadius, "var(--sky-radius-md, 6px)"),
+		"btn_bg":           orDefault(p.BtnBg, "var(--sky-btn-bg, var(--sky-c-primary, #2563eb))"),
+		"btn_text":         orDefault(p.BtnTextColor, "var(--sky-btn-color, #fff)"),
+		"btn_radius":       orDefault(p.BtnRadius, "var(--sky-radius-md, 6px)"),
+		"btn_custom_hover": core.BoolVar(strings.TrimSpace(p.BtnBg) != ""),
+		"btn_self":         btnSelf,
+		"btn_width":        btnWidth,
+		"btn_justify":      btnJustify,
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, formCSS, vars); err != nil {
 		panic(fmt.Sprintf("form 组件样式解析失败: %v", err))
 	}
 }
@@ -357,4 +511,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("form", formTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initFormControls"},
+		Feats:  []string{"data-form-stepper", "data-form-tags", "data-form-range"},
+		Source: enhanceJS,
+	})
 }

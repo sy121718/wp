@@ -1,4 +1,0 @@
-{* 水滴单选：role="radiogroup" + 每项 role="radio"；选中价签用 --sky-wd-index 定位。
-   底部一条指示器在切换时拉伸成水滴再收回（纯 CSS 过渡）。 *}
-<div class="{{ .Classes }} sky-wd" data-waterdrop style="--sky-wd-index:{{ .V.ActiveIndex }}" role="radiogroup" data-count="{{ len(.V.Options) }}">{{ range _, op := .V.Options }}{{ if op.Name }}<input class="sky-wd-native" type="radio" name="{{ op.Name }}" value="{{ op.Value }}"{{ if op.Active }} checked{{ end }}>{{ end }}<button type="button" class="sky-wd-opt{{ if op.Active }} is-active{{ end }}" role="radio" aria-checked="{{ if op.Active }}true{{ else }}false{{ end }}" data-index="{{ op.Index }}">{{ op.Label }}</button>
-{{ end }}<span class="sky-wd-drop" aria-hidden="true"></span></div>

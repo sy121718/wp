@@ -2,6 +2,7 @@
 import { clone } from '../../core.js';
 import { commit, heading } from './base.js';
 import type { ControlContext } from './base.js';
+import { mountTableModalTrigger } from './table-modal.js';
 
 /** 表格组件的 props：表头 + 行。 */
 interface TableProps {
@@ -18,6 +19,11 @@ interface FormField {
     required?: boolean;
     options?: { value: string; label: string }[];
     value?: string;
+    min?: string;
+    max?: string;
+    width?: string;
+    stepper?: boolean;
+    radioStyle?: string;
     showIfField?: string;
     showIfValue?: string;
 }
@@ -63,6 +69,10 @@ function removeTableColumn(props: TableProps, column: number): void {
 
 export function tablePanel(ctx: ControlContext): void {
     heading(ctx, '表格内容');
+    var modalBar = document.createElement('div');
+    modalBar.className = 'wb-structured-actions';
+    mountTableModalTrigger(ctx, modalBar);
+    ctx.panel.appendChild(modalBar);
     var props = (ctx.node.props || {}) as TableProps;
     var columns = tableColumns(props);
     var scroller = document.createElement('div');
@@ -177,17 +187,85 @@ export function formPanel(ctx: ControlContext): void {
         group.addEventListener('toggle', () => { if (active() && group.open) ctx.self._formEditingIndex = index; });
         const panel = document.createElement('div'); panel.className = 'wb-form-field-body'; group.appendChild(panel);
         const prefix = '第' + (index + 1) + '字段';
-        const kinds: [string, string][] = [['text', '单行文本'], ['email', '邮箱'], ['textarea', '多行文本'], ['select', '下拉选择'], ['checkbox', '复选框']];
+        const kinds: [string, string][] = [
+            ['text', '单行文本'],
+            ['email', '邮箱'],
+            ['tel', '电话'],
+            ['url', '网址 URL'],
+            ['number', '数字 / 步进器'],
+            ['date', '日期选择'],
+            ['textarea', '多行文本'],
+            ['select', '下拉选择'],
+            ['radio', '单选组 / 胶囊单选'],
+            ['checkbox', '复选框'],
+            ['switch', '拨动开关'],
+            ['range', '区间滑块'],
+            ['tags', '多标签输入'],
+            ['heading', '分段小标题'],
+        ];
+        const ftype = item.type || 'text';
         if (item.type && !kinds.some(([value]) => value === item.type)) kinds.push([item.type, item.type]);
-        input(panel, '字段类型', item.type || 'text', value => { update(next => { next[index].type = value; if (value === 'select' && !next[index].options?.length) next[index].options = [{value: 'option1', label: '选项一'}]; }); }, kinds);
+        input(panel, '字段类型', ftype, value => {
+            update(next => {
+                next[index].type = value;
+                if ((value === 'select' || value === 'radio') && !next[index].options?.length) {
+                    next[index].options = [{ value: 'option1', label: '选项一' }, { value: 'option2', label: '选项二' }];
+                }
+            });
+        }, kinds);
         input(panel, '字段标签', item.label || '', value => { update(next => { next[index].label = value; }); });
-        input(panel, '提交字段名', item.name || '', value => { update(next => { next[index].name = value; }); });
-        const required = document.createElement('label'); required.className = 'wb-field'; required.textContent = '必填';
-        const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!item.required; check.disabled = !!mountedNode?.locked;
-        check.setAttribute('aria-label', prefix + '必填'); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); }); required.appendChild(check); panel.appendChild(required);
-        if (!['checkbox', 'select', 'radio'].includes(item.type || '')) input(panel, '占位提示', item.placeholder || '', value => { update(next => { next[index].placeholder = value; }); });
-        if (item.showIfField) input(panel, prefix + '显示条件值', item.showIfValue || '', value => { update(next => { next[index].showIfValue = value; }); });
-        if (item.type === 'select' || item.type === 'radio') {
+        if (ftype !== 'heading') {
+            input(panel, '提交字段名', item.name || '', value => { update(next => { next[index].name = value; }); });
+            input(panel, '栅格列宽', item.width || '100', value => { update(next => { next[index].width = value === '100' ? undefined : value; }); }, [
+                ['100', '整行 100%'],
+                ['50', '半宽并排 50%'],
+                ['33', '三分之一宽 33%'],
+            ]);
+            const required = document.createElement('label'); required.className = 'wb-field'; required.textContent = '必填';
+            const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!item.required; check.disabled = !!mountedNode?.locked;
+            check.setAttribute('aria-label', prefix + '必填'); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); }); required.appendChild(check); panel.appendChild(required);
+        }
+        if (ftype === 'number') {
+            const stepRow = document.createElement('label'); stepRow.className = 'wb-field'; stepRow.textContent = '步进器加减按钮 (+/-)';
+            const stepCheck = document.createElement('input'); stepCheck.type = 'checkbox'; stepCheck.checked = !!item.stepper; stepCheck.disabled = !!mountedNode?.locked;
+            stepCheck.setAttribute('aria-label', prefix + '步进器'); stepCheck.addEventListener('change', () => { if (stepCheck.isConnected) update(next => { next[index].stepper = stepCheck.checked || undefined; }); });
+            stepRow.appendChild(stepCheck); panel.appendChild(stepRow);
+        }
+        if (ftype === 'radio') {
+            input(panel, '单选外观', item.radioStyle || 'dot', value => { update(next => { next[index].radioStyle = value === 'dot' ? undefined : value; }); }, [
+                ['dot', '标准圆点'],
+                ['pill', '胶囊分段滑块'],
+            ]);
+        }
+        if (ftype === 'number' || ftype === 'range' || ftype === 'date') {
+            input(panel, '最小值 (min)', item.min || '', value => { update(next => { next[index].min = value || undefined; }); });
+            input(panel, '最大值 (max)', item.max || '', value => { update(next => { next[index].max = value || undefined; }); });
+        }
+        if (!['checkbox', 'switch', 'select', 'radio', 'range', 'heading'].includes(ftype) && !(ftype === 'number' && item.stepper)) {
+            input(panel, '占位提示', item.placeholder || '', value => { update(next => { next[index].placeholder = value; }); });
+        }
+        if (ftype === 'tags' || ftype === 'range' || ftype === 'number') {
+            input(panel, '初始默认值', item.value || '', value => { update(next => { next[index].value = value || undefined; }); });
+        }
+        if (ftype !== 'heading') {
+            const siblings: [string, string][] = [['', '始终显示（无条件）']];
+            fields.forEach((sib, sIdx) => {
+                if (sIdx !== index && sib.type !== 'heading' && sib.name) {
+                    siblings.push([sib.name, (sib.label || sib.name) + ' (' + sib.name + ')']);
+                }
+            });
+            if (siblings.length > 1 || item.showIfField) {
+                if (item.showIfField && !siblings.some(([v]) => v === item.showIfField)) siblings.push([item.showIfField, item.showIfField]);
+                input(panel, '条件显示依赖字段', item.showIfField || '', value => {
+                    update(next => {
+                        next[index].showIfField = value || undefined;
+                        if (!value) next[index].showIfValue = undefined;
+                    });
+                }, siblings);
+            }
+            if (item.showIfField) input(panel, prefix + '显示条件值', item.showIfValue || '', value => { update(next => { next[index].showIfValue = value; }); });
+        }
+        if (ftype === 'select' || ftype === 'radio') {
             const options = item.options || [];
             input(panel, prefix + '默认值', item.value || '', value => { update(next => { next[index].value = value; }); }, [['', '无显式默认值'], ...options.map(option => [option.value, option.label] as [string, string])]);
             options.forEach((option, optionIndex) => {

@@ -64,6 +64,10 @@ type Props struct {
 	// left/both 的首列内容仍然来自 Rows[r][0] —— 不新增行标题数组，避免同一份数据两个真源。
 	HeaderPosition string `json:"headerPosition,omitempty" ct:"select,top=顶部,left=左侧,both=顶部+左侧,none=无表头,sec=content,label=表头位置"`
 
+	// SemanticBadges 控制是否把单元格里的 [check]/✓ 与 [cross]/✗ 渲染为语义图标徽标；
+	// 指针缺省视为开启，作者可显式关闭以按纯文本原样输出。
+	SemanticBadges *bool `json:"semanticBadges,omitempty" ct:"bool,default=true,sec=content,label=语义对勾叉号徽标"`
+
 	// 表头样式：只覆盖作者改动过的项，其余沿用 table.css 里的基础规则。
 	ThBg string `json:"thBg,omitempty" ct:"color,maxlen=200,sec=style,label=表头背景色"`
 
@@ -93,6 +97,13 @@ type Props struct {
 	TdBg string `json:"tdBg,omitempty" ct:"color,maxlen=200,sec=style,label=单元格背景色"`
 
 	RowHeight string `json:"rowHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=数据行行高"`
+
+	// 首列独立对齐（如首列功能名左对齐、其余数据列居中）与 SaaS 对比表主推列高亮。
+	FirstColAlign string `json:"firstColAlign,omitempty" ct:"select,left=左,center=中,right=右,sec=style,label=首列独立对齐"`
+
+	HighlightCol int `json:"highlightCol,omitempty" ct:"int,min=0,max=20,sec=style,label=高亮推荐列序号(0=无)"`
+
+	HighlightColBg string `json:"highlightColBg,omitempty" ct:"color,maxlen=200,sec=style,label=高亮推荐列背景色"`
 
 	// 标题样式（caption）。
 	CaptionFontSize string `json:"captionFontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号"`
@@ -194,6 +205,7 @@ func validateExtra(p *Props, nodeID string) (err error) {
 		{"单元格文字色", p.TdColor}, {"单元格背景色", p.TdBg},
 		{"标题颜色", p.CaptionColor}, {"单元格线色", p.BorderColor},
 		{"斑马纹颜色", p.StripeColor}, {"悬停颜色", p.HoverColor},
+		{"高亮推荐列背景色", p.HighlightColBg},
 	} {
 		if f.value != "" && (!core.IsSafeCSSValue(f.value) || len(f.value) > 200) {
 			return fmt.Errorf("无效的%s: %q", f.name, f.value)
@@ -229,7 +241,21 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if err = checkEnum("单元格对齐", p.TdAlign, "left", "center", "right"); err != nil {
 		return err
 	}
+	if err = checkEnum("首列独立对齐", p.FirstColAlign, "left", "center", "right"); err != nil {
+		return err
+	}
+	if p.HighlightCol < 0 || p.HighlightCol > maxCols {
+		return fmt.Errorf("高亮推荐列序号超出范围（0~%d）: %d", maxCols, p.HighlightCol)
+	}
 	return checkEnum("标题对齐", p.CaptionAlign, "left", "center", "right")
+}
+
+// SemanticBadgesOrDefault 返回是否启用单元格语义标记渲染（缺省开启，显式 false 关闭）。
+func (p *Props) SemanticBadgesOrDefault() bool {
+	if p == nil || p.SemanticBadges == nil {
+		return true
+	}
+	return *p.SemanticBadges
 }
 
 func checkEnum(name, value string, allowed ...string) error {
@@ -297,6 +323,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	// 一条新规则都不多产出：样式产物保持逐字节一致。
 	headLeft := p.HeaderPosition == headerLeft || p.HeaderPosition == headerBoth
 
+	highlightOn := p.HighlightCol >= 1 && p.HighlightCol <= maxCols
+	highlightIdx := "1"
+	if highlightOn {
+		highlightIdx = strconv.Itoa(p.HighlightCol)
+	}
+	highlightBg := orDefault(p.HighlightColBg, "color-mix(in srgb, var(--sky-c-primary, #2563eb) 7%, var(--sky-c-surface, #fff))")
+	highlightHeadBg := orDefault(p.HighlightColBg, "color-mix(in srgb, var(--sky-c-primary, #2563eb) 14%, var(--sky-c-surface, #fff))")
+
 	vars := map[string]string{
 		"striped":   core.BoolVar(p.Striped),
 		"rowHover":  core.BoolVar(p.RowHover),
@@ -329,6 +363,16 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"header_left":        core.BoolVar(headLeft),
 		"header_left_styled": core.BoolVar(headLeft && thStyled),
 
+		"first_col_styled": core.BoolVar(p.FirstColAlign != ""),
+		"first_col_align":  p.FirstColAlign,
+
+		"highlight_on":      core.BoolVar(highlightOn),
+		"highlight_idx":     highlightIdx,
+		"highlight_bg":      highlightBg,
+		"highlight_head_bg": highlightHeadBg,
+
+		"has_marks": core.BoolVar(hasSemanticMarks(p)),
+
 		"border_on":         core.BoolVar(linesOn && mode == borderModeAll),
 		"border_horizontal": core.BoolVar(linesOn && mode == borderModeHorizontal),
 		"border_vertical":   core.BoolVar(linesOn && mode == borderModeVertical),
@@ -344,6 +388,34 @@ func orDefault(v, def string) string {
 		return def
 	}
 	return v
+}
+
+// semanticMarkOf 识别轻量语义标记：支持 [check]/✓/✔ 与 [cross]/✗/✘。
+// 返回 "check"、"cross" 或空串（普通文本）。
+func semanticMarkOf(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	switch {
+	case strings.EqualFold(trimmed, "[check]"), trimmed == "✓", trimmed == "✔":
+		return "check"
+	case strings.EqualFold(trimmed, "[cross]"), trimmed == "✗", trimmed == "✘":
+		return "cross"
+	default:
+		return ""
+	}
+}
+
+func hasSemanticMarks(p *Props) bool {
+	if !p.SemanticBadgesOrDefault() {
+		return false
+	}
+	for _, row := range p.Rows {
+		for _, cell := range row {
+			if semanticMarkOf(cell) != "" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // borderSpec 拼出 border 简写。缺项补默认值，且默认值与改造前写死的值相同，
