@@ -16,8 +16,10 @@ import (
 	"go_wp/internal/module/admin/outbound/aipermdirectory"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	commentcontract "go_wp/internal/module/comment/contract"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
-	commentservice "go_wp/internal/module/comment/service"
+	contenthttp "go_wp/internal/module/content/inbound/http"
+	producthttp "go_wp/internal/module/product/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
@@ -78,7 +80,12 @@ func (a *assembly) installModules() {
 	settings := w.sysconfig.Service
 
 	w.comments = commenthttp.NewCommentModule(commenthttp.CommentDeps{
-		Core: w.core, EntityTypes: commentservice.EntityTypes(), Policy: products,
+		Core: w.core,
+		EntityTypes: []commentcontract.EntityType{
+			contenthttp.CommentEntityType(),
+			producthttp.CommentEntityType(),
+		},
+		Policy: products,
 		PublicMiddleware: []gin.HandlerFunc{
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),

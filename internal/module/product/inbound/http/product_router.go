@@ -6,12 +6,14 @@ import (
 
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
+	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
+	productenums "go_wp/internal/module/product/enums"
 	productmcp "go_wp/internal/module/product/inbound/mcp"
 	producttasks "go_wp/internal/module/product/inbound/tasks"
 	producttemplates "go_wp/internal/module/product/outbound/contenttemplate"
@@ -515,4 +517,12 @@ func (m *ProductModule) RegisterTools(tools *mcp.Registry, idem mcp.IdempotencyS
 // Tasks 交出 product 的后台循环；组合根排在其它任务之后启动。
 func (m *ProductModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
+}
+
+// CommentEntityType 声明商品模块可挂载评论的实体类型，由组合根登记给 comment 模块（AGENTS.md 不变量 9）。
+func CommentEntityType() commentcontract.EntityType {
+	return commentcontract.EntityType{
+		Type:  productcontract.EntityTypeProduct,
+		Label: commentcontract.LabelPair{Key: productenums.ProductTranslationsEntityTypeProduct, Fallback: "商品"},
+	}
 }

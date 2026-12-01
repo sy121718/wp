@@ -8,6 +8,7 @@ import (
 
 	"go_wp/internal/appcore"
 	"go_wp/internal/middleware/builtin"
+	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentmcp "go_wp/internal/module/content/inbound/mcp"
 	contentservice "go_wp/internal/module/content/service"
@@ -226,4 +227,12 @@ func setupContentPublicRoutes(engine *gin.Engine, reader contentcontract.PublicS
 // RegisterTools 把 content 的 MCP 工具注册到应用工具表。
 func (m *ContentModule) RegisterTools(reg *mcp.Registry, idem mcp.IdempotencyStore) error {
 	return contentmcp.RegisterContentTools(reg, m.Service, idem)
+}
+
+// CommentEntityType 声明内容模块可挂载评论的实体类型，由组合根登记给 comment 模块（AGENTS.md 不变量 9）。
+func CommentEntityType() commentcontract.EntityType {
+	return commentcontract.EntityType{
+		Type:  contentcontract.EntityTypeArticle,
+		Label: commentcontract.LabelPair{Key: "admin.article.list.heading", Fallback: "文章"},
+	}
 }
