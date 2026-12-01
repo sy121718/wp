@@ -18,7 +18,6 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
@@ -45,7 +44,7 @@ type Service struct {
 
 	collection core.CollectionResolver
 
-	productDS productcontract.ProductDataSource
+	productDS core.ProductDataSource
 
 	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 
@@ -131,7 +130,7 @@ type PresentationLinkDeps struct {
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
 	Collections       core.CollectionResolver
 	ContentStore      i18n.ContentStore
-	Products          productcontract.ProductDataSource
+	Products          core.ProductDataSource
 	Navigation        pipeline.NavigationTreeReader
 }
 

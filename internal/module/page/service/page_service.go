@@ -20,7 +20,6 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/internal/pipeline"
@@ -51,7 +50,7 @@ type Service struct {
 	blueprints blueprintcontract.BlueprintService
 	content    core.CollectionResolver
 
-	productDS productcontract.ProductDataSource
+	productDS core.ProductDataSource
 
 	navigation pipeline.NavigationTreeReader
 
@@ -131,7 +130,7 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 type PageLinkDeps struct {
 	Blueprints        blueprintcontract.BlueprintService
 	BuildQueue        pagecontract.BuildQueueEnqueuer
-	Products          productcontract.ProductDataSource
+	Products          core.ProductDataSource
 	Entities          core.EntitySourceRegistry
 	StructureTemplate pipeline.StructureTemplatePort
 	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry

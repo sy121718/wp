@@ -18,7 +18,6 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/internal/pipeline"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -367,7 +366,7 @@ const (
 
 const (
 	entityTypeArticle = "article"
-	entityTypeProduct = productcontract.EntityTypeProduct
+	entityTypeProduct = "product"
 )
 
 var (
