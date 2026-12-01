@@ -3,6 +3,7 @@ package badge
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -20,17 +21,35 @@ const defaultColor = "var(--sky-c-primary, #2563eb)"
 type Props struct {
 	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文字"`
 
+	Count int `json:"count,omitempty" ct:"int,min=0,max=99999,sec=content,label=数字计数(大于0时显示数字角标)"`
+
+	MaxCount int `json:"maxCount,omitempty" ct:"int,min=1,max=9999,default=99,sec=content,label=数字封顶(超显示N+),showif=count:*"`
+
+	Dot bool `json:"dot,omitempty" ct:"bool,sec=content,label=前置状态圆点"`
+
+	Icon string `json:"icon,omitempty" ct:"icon,sec=content,label=前置小图标"`
+
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=跳转链接"`
+
 	Variant string `json:"variant,omitempty" ct:"select,solid=实心,outline=描边,soft=浅底,default=solid,sec=style,label=风格"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=颜色"`
+	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=主色调"`
+
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色覆盖"`
+
+	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=字号"`
+
+	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=圆角"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
-		DisplayName:     "徽章",
-		Hint:            "文本徽章",
+		DisplayName:     "徽章 / 角标",
+		Hint:            "文本胶囊、状态圆点或数字计数角标",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
 			"text":    "新品",
@@ -44,8 +63,16 @@ var Widget = core.Atom[Props]{
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
-	if p.Text == "" {
-		return fmt.Errorf("徽章必须提供文字")
+	if p.Text == "" && p.Count <= 0 && !p.Dot {
+		return fmt.Errorf("徽章必须提供文字、数字计数或圆点")
+	}
+	if p.Icon != "" {
+		if _, ok := core.IconSVG(p.Icon); !ok {
+			return fmt.Errorf("未知图标 %q", p.Icon)
+		}
+	}
+	if u := strings.TrimSpace(p.Link); u != "" && !core.IsSafeURL(u) {
+		return fmt.Errorf("链接非法: %q", p.Link)
 	}
 	return nil
 }
@@ -69,10 +96,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		variant = VariantSolid
 	}
 	vars := map[string]string{
-		"solid":   "",
-		"outline": "",
-		"soft":    "",
-		"color":   effectiveColor(p),
+		"solid":     "",
+		"outline":   "",
+		"soft":      "",
+		"color":     effectiveColor(p),
+		"textColor": p.TextColor,
+		"fontSize":  p.FontSize,
+		"padding":   p.Padding,
+		"radius":    p.Radius,
+		"hasDecor":  core.BoolVar(p.Dot || p.Icon != "" || strings.TrimSpace(p.Link) != ""),
 	}
 	vars[variant] = "1"
 	if err := core.ApplyComponentCSSTmpl(b, sel, badgeCSS, vars); err != nil {

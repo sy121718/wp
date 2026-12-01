@@ -21,6 +21,8 @@ type TabView struct {
 	Checked bool
 
 	Label string
+
+	IconSVG string
 }
 
 type View struct {
@@ -33,11 +35,18 @@ type View struct {
 func BuildView(instanceID string, p *Props) View {
 	tabs := make([]TabView, 0, len(p.Tabs))
 	for i, t := range p.Tabs {
+		iconSVG := ""
+		if t.Icon != "" {
+			if svg, ok := core.IconSVG(t.Icon); ok {
+				iconSVG = svg
+			}
+		}
 		tabs = append(tabs, TabView{
 			ID:      "sky-tabs-" + instanceID + "-" + strconv.Itoa(i),
 			Name:    "sky-tabs-" + instanceID,
 			Checked: i == 0,
 			Label:   t.Label,
+			IconSVG: iconSVG,
 		})
 	}
 	return View{Tabs: tabs, Vertical: p.Vertical}

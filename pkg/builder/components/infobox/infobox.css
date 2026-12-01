@@ -103,6 +103,50 @@
 }
 @endif
 
+@if borderColor
+& {
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+}
+@endif
+
+@if iconLeft
+& {
+  flex-direction: row;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--sky-space-7, 16px);
+}
+& .sky-infobox-icon, & .sky-infobox-media {
+  flex: none;
+}
+& .sky-infobox-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+@endif
+
+@if iconRight
+& {
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--sky-space-7, 16px);
+}
+& .sky-infobox-icon, & .sky-infobox-media {
+  flex: none;
+}
+& .sky-infobox-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+@endif
+
 @hover &.sky-infobox:hover {
   background: {{hoverBg}};
 }

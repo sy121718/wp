@@ -94,17 +94,34 @@ type Props struct {
 	// 面板渲染。DefaultProps 给三张卡（三种图标区各一），拖进画布即可看到效果。
 	Items []Item `json:"items,omitempty"`
 
-	PerView int `json:"perView,omitempty" ct:"slider,min=1,max=4,step=1,unit=张,sec=content,label=每屏卡片数"`
+	DisplayMode string `json:"displayMode,omitempty" ct:"select,carousel=横向轮播(Carousel),grid=多列网格(Grid),default=carousel,sec=content,label=排列形态"`
 
-	Autoplay bool `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放"`
+	PerView int `json:"perView,omitempty" ct:"slider,min=1,max=4,step=1,unit=张,sec=content,label=桌面列数/每屏张数"`
 
-	ShowArrows bool `json:"showArrows,omitempty" ct:"bool,sec=content,label=显示箭头"`
+	PerViewTablet int `json:"perViewTablet,omitempty" ct:"slider,min=0,max=4,step=1,unit=张,sec=content,label=平板列数/每屏张数(0=自动)"`
 
-	ShowDots bool `json:"showDots,omitempty" ct:"bool,sec=content,label=显示圆点"`
+	PerViewMobile int `json:"perViewMobile,omitempty" ct:"slider,min=0,max=2,step=1,unit=张,sec=content,label=手机列数/每屏张数(0=1)"`
 
-	Loop bool `json:"loop,omitempty" ct:"bool,sec=content,label=循环播放"`
+	Autoplay bool `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放,showif=displayMode:carousel"`
+
+	ShowArrows bool `json:"showArrows,omitempty" ct:"bool,sec=content,label=显示箭头,showif=displayMode:carousel"`
+
+	ShowDots bool `json:"showDots,omitempty" ct:"bool,sec=content,label=显示圆点,showif=displayMode:carousel"`
+
+	Loop bool `json:"loop,omitempty" ct:"bool,sec=content,label=循环播放,showif=displayMode:carousel"`
 
 	Gap int `json:"gap,omitempty" ct:"slider,min=0,max=80,step=4,unit=px,sec=content,label=卡片间距"`
+
+	CardBg          string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色"`
+	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
+	CardRadius      string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	CardPadding     string `json:"cardPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=卡片内边距"`
+	TextAlign       string `json:"textAlign,omitempty" ct:"select,=居中(默认),left=左对齐,right=右对齐,sec=style,label=卡片内容对齐"`
+	TitleColor      string `json:"titleColor,omitempty" ct:"color,maxlen=200,sec=style,label=标题颜色"`
+	TextColor       string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=描述文字色"`
+	NumberColor     string `json:"numberColor,omitempty" ct:"color,maxlen=200,sec=style,label=编号/强调色"`
+	BtnBg           string `json:"btnBg,omitempty" ct:"color,maxlen=200,sec=style,label=按钮背景色"`
+	BtnColor        string `json:"btnColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
 
 	// 箭头与圆点样式：与 core.slider 完全同形的一组字段，变量名统一 --sky-slider-*。
 	// 零值一律视为「未设置」：声明整条省略，由消费端 var() 的第二个参数兜底，
@@ -162,14 +179,14 @@ var Widget = core.Atom[Props]{
 				},
 				map[string]any{
 					"visualType": VisualIcon,
-					"image":      "https://placehold.co/96x96/png?text=icon",
+					"image":      "/static/img/arc-sample-1.svg",
 					"title":      "快速交付",
 					"subtitle":   "交付节奏",
 					"content":    "标准模板加组件化拼装，常规页面按天交付。",
 				},
 				map[string]any{
 					"visualType": VisualBackground,
-					"image":      "https://placehold.co/800x600/png?text=cover",
+					"image":      "/static/img/arc-sample-2.svg",
 					"overlay":    defaultOverlay,
 					"title":      "随手可改",
 					"subtitle":   "编辑体验",
@@ -236,6 +253,12 @@ func validateExtra(p *Props, nodeID string) error {
 
 	if p.PerView < 0 || p.PerView > maxPerView {
 		return fmt.Errorf("每屏卡片数需在 0~%d 之间: %d", maxPerView, p.PerView)
+	}
+	if p.PerViewTablet < 0 || p.PerViewTablet > maxPerView {
+		return fmt.Errorf("平板卡片数需在 0~%d 之间: %d", maxPerView, p.PerViewTablet)
+	}
+	if p.PerViewMobile < 0 || p.PerViewMobile > 2 {
+		return fmt.Errorf("手机卡片数需在 0~2 之间: %d", p.PerViewMobile)
 	}
 	if p.Gap < 0 || p.Gap > 80 {
 		return fmt.Errorf("卡片间距需在 0~80px 之间: %d", p.Gap)
@@ -336,22 +359,50 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if perView > maxPerView {
 		perView = maxPerView
 	}
-	// 平板收窄到两屏、手机一屏：三张卡并排在 375px 上只剩 100px，文字无法阅读。
-	// 这是排版常量，不是作者可调的三端字段（契约只有单个 PerView）。
-	tabletPerView := perView
-	if tabletPerView > 2 {
-		tabletPerView = 2
+	tabletPerView := p.PerViewTablet
+	if tabletPerView <= 0 {
+		tabletPerView = perView
+		if tabletPerView > 2 {
+			tabletPerView = 2
+		}
+	}
+	mobilePerView := p.PerViewMobile
+	if mobilePerView <= 0 {
+		mobilePerView = 1
 	}
 	gap := p.Gap
 	if gap < 0 {
 		gap = 0
+	}
+	cardItemsAlign := ""
+	switch p.TextAlign {
+	case "left":
+		cardItemsAlign = "flex-start"
+	case "right":
+		cardItemsAlign = "flex-end"
 	}
 
 	vars := map[string]string{
 		"gap":          strconv.Itoa(gap) + "px",
 		"slideDesktop": slideW(perView),
 		"slideTablet":  slideW(tabletPerView),
-		"slideMobile":  slideW(1),
+		"slideMobile":  slideW(mobilePerView),
+		"gridMode":     core.BoolVar(p.DisplayMode == "grid"),
+		"colsDesktop":  strconv.Itoa(perView),
+		"colsTablet":   strconv.Itoa(tabletPerView),
+		"colsMobile":   strconv.Itoa(mobilePerView),
+
+		"cardBg":         p.CardBg,
+		"cardBorder":     p.CardBorderColor,
+		"cardRadius":     p.CardRadius,
+		"cardPadding":    p.CardPadding,
+		"textAlign":      p.TextAlign,
+		"cardItemsAlign": cardItemsAlign,
+		"titleColor":     p.TitleColor,
+		"textColor":      p.TextColor,
+		"numberColor":    p.NumberColor,
+		"btnBg":          p.BtnBg,
+		"btnColor":       p.BtnColor,
 
 		"arrowSize":   pxOrEmpty(p.ArrowSize),
 		"arrowRadius": percentOrEmpty(p.ArrowRadius),

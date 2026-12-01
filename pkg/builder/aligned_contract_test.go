@@ -152,16 +152,12 @@ cases.push(snapshot('tabs-add-2', t2));
 
 // 3) 删中间一个标签 → 面板同步删除，剩余顺序不变
 var t3 = insert('core.tabs');
-apply(t3, { op: 'add' });
-apply(t3, { op: 'add' });
 var ids3 = childIDs(t3.node);
 apply(t3, { op: 'remove', index: 1 });
 cases.push(snapshot('tabs-remove-middle', t3, { removedChildID: ids3[1], expectedChildIDs: [ids3[0], ids3[2]] }));
 
 // 4) 下移第一个标签 → 标签与面板一起换位
 var t4 = insert('core.tabs');
-apply(t4, { op: 'add' });
-apply(t4, { op: 'add' });
 var ids4 = childIDs(t4.node);
 var labels4 = labelsOf(t4.node, 'label');
 apply(t4, { op: 'move', index: 0, to: 2 });
@@ -300,18 +296,22 @@ func TestAlignedMutationKeepsLabelsAndChildrenInSync(t *testing.T) {
 			}
 
 			switch c.Name {
-			case "tabs-add-1", "accordion-add-1":
-				if goEntries != 2 || len(c.Node.Children) != 2 {
-					t.Errorf("加一个标签后应为 2 个标签 / 2 个面板，实际 %d / %d", goEntries, len(c.Node.Children))
+			case "tabs-add-1":
+				if goEntries != 4 || len(c.Node.Children) != 4 {
+					t.Errorf("加一个标签后应为 4 个标签 / 4 个面板，实际 %d / %d", goEntries, len(c.Node.Children))
 				}
 				if c.KeptChildID != "" && !sameStrings([]string{childIDs[0]}, []string{c.KeptChildID}) {
 					t.Errorf("原有面板被挤走：首个子节点 %s，期望 %s", childIDs[0], c.KeptChildID)
 				}
-			case "tabs-add-2":
-				if goEntries != 3 || len(c.Node.Children) != 3 {
-					t.Errorf("连续加两个标签后应为 3 / 3，实际 %d / %d", goEntries, len(c.Node.Children))
+			case "accordion-add-1":
+				if goEntries != 2 || len(c.Node.Children) != 2 {
+					t.Errorf("加一个折叠项后应为 2 个标题 / 2 个面板，实际 %d / %d", goEntries, len(c.Node.Children))
 				}
-				if len(childIDs) != 3 {
+			case "tabs-add-2":
+				if goEntries != 5 || len(c.Node.Children) != 5 {
+					t.Errorf("连续加两个标签后应为 5 / 5，实际 %d / %d", goEntries, len(c.Node.Children))
+				}
+				if len(childIDs) != 5 {
 					t.Fatalf("子节点数量异常: %v", childIDs)
 				}
 				uniq := map[string]bool{}

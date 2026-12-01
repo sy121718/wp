@@ -92,11 +92,45 @@
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-lg, 8px);
   background: var(--sky-c-surface, #fff);
+  background: {{cardBg}};
   color: var(--sky-c-text, #111827);
   text-align: center;
+  text-align: {{textAlign}};
+  align-items: {{cardItemsAlign}};
+  border-color: {{cardBorder}};
+  border-radius: {{cardRadius}};
+  padding: {{cardPadding}};
   text-decoration: none;
   transition: border-color .18s, box-shadow .18s;
 }
+
+@if gridMode
+& .sky-slider-viewport {
+  overflow: visible;
+}
+& .sky-slider-track {
+  display: grid;
+  grid-template-columns: repeat({{colsDesktop}}, minmax(0, 1fr));
+  gap: {{gap}};
+}
+& .sky-slide {
+  padding: 0;
+  flex: none;
+}
+& .sky-ifc-arrow, & .sky-ifc-dots {
+  display: none;
+}
+@media (max-width: 1024px) {
+  & .sky-slider-track {
+    grid-template-columns: repeat({{colsTablet}}, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  & .sky-slider-track {
+    grid-template-columns: repeat({{colsMobile}}, minmax(0, 1fr));
+  }
+}
+@endif
 
 /* 有链接的卡片给键盘可见焦点环（与组件库其余组件同一套令牌）。 */
 & .sky-ifc-card:focus-visible {
@@ -160,6 +194,7 @@
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--sky-c-primary, #2563eb);
+  color: {{numberColor}};
 }
 
 & .sky-ifc-card.is-bg .sky-ifc-number {
@@ -172,6 +207,7 @@
   font-weight: 600;
   line-height: var(--sky-lh-tight, 1.25);
   color: inherit;
+  color: {{titleColor}};
 }
 
 & .sky-ifc-subtitle {
@@ -190,6 +226,7 @@
   /* 描述是纯文本多行（textarea），保留作者敲的换行。 */
   white-space: pre-line;
   color: var(--sky-c-text-mute, #6b7280);
+  color: {{textColor}};
 }
 
 & .sky-ifc-card.is-bg .sky-ifc-subtitle {
@@ -211,7 +248,9 @@
   padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
   border-radius: var(--sky-radius-pill, 999px);
   background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
+  background: {{btnBg}};
   color: var(--sky-btn-color, #ffffff);
+  color: {{btnColor}};
   font-size: 0.88em;
   font-weight: 500;
   text-decoration: none;

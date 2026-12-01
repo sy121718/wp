@@ -93,6 +93,10 @@ type Props struct {
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
 
+	ShowLabels bool `json:"showLabels,omitempty" ct:"bool,sec=style,label=常显底部文字标签"`
+
+	StickyBottom bool `json:"stickyBottom,omitempty" ct:"bool,sec=layout,label=底部居中固定悬浮"`
+
 	OpenNewTab bool `json:"openNewTab,omitempty" ct:"bool,sec=content,label=新窗口打开"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -193,13 +197,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
 	vars := map[string]string{
-		"size":       fontSize(p),
-		"gap":        orDefault(p.Gap, "12px"),
-		"magnify":    fmt.Sprintf("%.2f", magnifyOf(p)),
-		"neighbor":   fmt.Sprintf("%.2f", neighbourMagnifyOf(p)),
-		"icon_color": orDefault(p.IconColor, "var(--sky-c-text, #111827)"),
-		"bg_color":   orDefault(p.BgColor, "var(--sky-c-surface-alt, rgba(0,0,0,.05))"),
-		"justify":    alignOf(p),
+		"size":         fontSize(p),
+		"gap":          orDefault(p.Gap, "12px"),
+		"magnify":      fmt.Sprintf("%.2f", magnifyOf(p)),
+		"neighbor":     fmt.Sprintf("%.2f", neighbourMagnifyOf(p)),
+		"icon_color":   orDefault(p.IconColor, "var(--sky-c-text, #111827)"),
+		"bg_color":     orDefault(p.BgColor, "var(--sky-c-surface-alt, rgba(0,0,0,.05))"),
+		"justify":      alignOf(p),
+		"showLabels":   core.BoolVar(p.ShowLabels),
+		"stickyBottom": core.BoolVar(p.StickyBottom),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, dockmenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("dockmenu 组件样式解析失败: %v", err))

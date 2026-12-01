@@ -64,9 +64,10 @@ func (c *Component) Palette() core.PaletteMeta {
 				map[string]any{"label": "关于我们", "url": "/about"},
 				map[string]any{"label": "联系我们", "url": "/contact"},
 			},
-			"fontSize":    defaultFontSize,
-			"accentColor": defaultAccentColor,
-			"scrollSpeed": defaultScrollSpeed,
+			"fontSize":        "clamp(1.5rem, 3.2vw, 2.5rem)",
+			"accentColor":     defaultAccentColor,
+			"scrollSpeed":     defaultScrollSpeed,
+			"hoverScrollOnly": true,
 		},
 		// 菜单项是作者内容：服务端不替作者编默认菜单，空 items 在发布时按未完成阻断。
 		ContentKeys: []string{"items"},
@@ -107,6 +108,8 @@ type Props struct {
 
 	// ScrollSpeed 越大滚动越快：每循环耗时 100/speed 秒。
 	ScrollSpeed float64 `json:"scrollSpeed,omitempty" ct:"number,min=2,max=50,step=1,help=数值越大滚动越快,sec=style,label=滚动速度"`
+
+	HoverScrollOnly bool `json:"hoverScrollOnly,omitempty" ct:"bool,sec=style,label=仅悬停时启动滚动(常态静止清晰)"`
 
 	OpenInNewTab bool `json:"openInNewTab,omitempty" ct:"bool,sec=content,label=新窗口打开"`
 
@@ -200,6 +203,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"accentColor": orDefault(p.AccentColor, defaultAccentColor),
 		"scrollSpeed": strconv.FormatFloat(scrollSeconds(p), 'f', 2, 64),
 		"row_text":    orDefault(p.TextColor, "var(--sky-c-text, #111827)"),
+		"hoverOnly":   core.BoolVar(p.HoverScrollOnly),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, flowmenuCSS, vars); err != nil {
 		panic(fmt.Sprintf("flowmenu 组件样式解析失败: %v", err))

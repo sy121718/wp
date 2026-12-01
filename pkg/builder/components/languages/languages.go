@@ -41,7 +41,7 @@ type Props struct {
 
 	ShowCode bool `json:"showCode,omitempty" ct:"bool,sec=content,label=显示语言代码"`
 
-	Preset string `json:"preset,omitempty" ct:"select,=极简文字,slash=斜杠分隔,pill=胶囊标签,underline=下划线,segmented=分段按钮,outline=描边标签,sec=style,label=预设"`
+	Preset string `json:"preset,omitempty" ct:"select,=极简文字,dropdown=地球下拉菜单,slash=斜杠分隔,pill=胶囊标签,underline=下划线,segmented=分段按钮,outline=描边标签,sec=style,label=预设"`
 
 	Color        string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字色"`
 	HoverColor   string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色"`
@@ -88,6 +88,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"font_size":        p.FontSize,
 		"font_weight":      p.FontWeight,
 		"item_padding":     p.ItemPadding,
+		"preset_dropdown":  core.BoolVar(p.Preset == "dropdown"),
 		"preset_slash":     core.BoolVar(p.Preset == "slash"),
 		"preset_pill":      core.BoolVar(p.Preset == "pill"),
 		"preset_underline": core.BoolVar(p.Preset == "underline"),

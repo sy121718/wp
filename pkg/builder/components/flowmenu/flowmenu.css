@@ -151,6 +151,30 @@
   color: var(--sky-c-on-primary, #fff);
 }
 
+@if hoverOnly
+& .sky-fm-track {
+  min-width: 100%;
+  animation: none;
+}
+& .sky-fm-copy:nth-child(n+2) {
+  display: none;
+}
+@hover & .sky-fm-row:hover .sky-fm-track {
+  min-width: 400%;
+  animation: sky-fm-scroll {{scrollSpeed}}s linear infinite;
+}
+@hover & .sky-fm-row:hover .sky-fm-copy:nth-child(n+2) {
+  display: block;
+}
+& .sky-fm-row:focus-visible .sky-fm-track {
+  min-width: 400%;
+  animation: sky-fm-scroll {{scrollSpeed}}s linear infinite;
+}
+& .sky-fm-row:focus-visible .sky-fm-copy:nth-child(n+2) {
+  display: block;
+}
+@endif
+
 /* 减弱动效：构建期统一的 ReducedMotionCSS（prefers-reduced-motion: reduce）把
    animation-duration 压到 0.01ms、iteration-count 压到 1，跑马灯因此停在副本接缝上，
   视觉与静态文字一致；组件模板解析器只认 max-width 断点，这里不重复声明。 */

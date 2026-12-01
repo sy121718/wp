@@ -4,6 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sky-space-4, 8px);
+  gap: {{gap}};
 }
 
 /* 圆角由作者的「圆角」设置驱动：根上的 border-radius 落到 details 上，
@@ -33,8 +34,13 @@
   border-radius: inherit;
   /* 三个可选值追加在末尾：属性没设时变量为空，声明整条省略，顺序与迁移前一致。 */
   background: {{bgColor}};
+  border-color: {{borderColor}};
   justify-content: {{justify}};
   font-size: {{titleSize}};
+}
+
+& > .sky-accordion-item[open] > .sky-accordion-head {
+  color: {{activeColor}};
 }
 
 /* 展开箭头：基座图标库的 chevron-down（SVG），summary 默认 marker 关掉。 */
@@ -71,6 +77,7 @@
 & > .sky-accordion-item > .sky-accordion-body {
   padding: 14px 18px;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-color: {{borderColor}};
   border-top: 0;
   border-radius: inherit;
   margin-top: -8px;

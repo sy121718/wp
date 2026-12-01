@@ -54,10 +54,14 @@ type View struct {
 
 	FetchHigh bool
 	FetchLow  bool
+
+	Horizontal bool
 }
 
 func BuildView(p *Props, siteLink func(string) string) View {
-	v := View{}
+	v := View{
+		Horizontal: p.IconPosition == "left" || p.IconPosition == "right",
+	}
 
 	if p.MediaImage != "" {
 		v.HasMedia = true

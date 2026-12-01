@@ -60,6 +60,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			"hoverColor":     "var(--sky-c-primary, #D93425)",
 			"itemPadding":    "8px 0",
 			"mobileCollapse": true,
+			"mobileMode":     "floating",
 		},
 		DisplayName: "导航菜单",
 		Hint:        "站点菜单（支持二级）",
@@ -103,7 +104,11 @@ type Props struct {
 	SubmenuWidth string `json:"submenuWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=子菜单最小宽度"`
 
 	MobileCollapse bool   `json:"mobileCollapse,omitempty" ct:"bool,sec=style,label=移动端折叠为汉堡菜单"`
+	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true"`
 	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字"`
+
+	CtaLastItem bool   `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
+	CtaBg       string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -167,6 +172,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	justify := map[string]string{"left": "flex-start", "center": "center", "right": "flex-end"}[p.Align]
 
+	ctaBg := p.CtaBg
+	if ctaBg == "" {
+		ctaBg = "var(--sky-c-primary, #2563eb)"
+	}
 	vars := map[string]string{
 		"vertical":       core.BoolVar(p.Orientation == "vertical"),
 		"gap":            p.Gap,
@@ -180,6 +189,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"submenuBg":      submenuBg,
 		"submenuWidth":   p.SubmenuWidth,
 		"mobileCollapse": core.BoolVar(p.MobileCollapse),
+		"mobileFloating": core.BoolVar(p.MobileCollapse && p.MobileMode == "floating"),
+		"mobileDrawer":   core.BoolVar(p.MobileCollapse && p.MobileMode == "drawer"),
+		"ctaLast":        core.BoolVar(p.CtaLastItem),
+		"ctaBg":          ctaBg,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
 		panic(fmt.Sprintf("nav 组件样式解析失败: %v", err))

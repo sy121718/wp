@@ -218,7 +218,7 @@ func scanGoCSSSource(src, comp, rel string) (violations []CSSViolation, hasHover
 		if strings.Contains(code, "AddActive(") {
 			hasActive = true
 		}
-		if strings.Contains(code, ":hover") && !strings.Contains(code, "AddHover(") && !strings.Contains(code, "AddHoverNone(") {
+		if strings.Contains(code, ":hover") && !strings.Contains(code, `ct:"`) && !strings.Contains(code, "AddHover(") && !strings.Contains(code, "AddHoverNone(") {
 			violations = append(violations, CSSViolation{
 				Rule: ruleBareHover, Scope: comp, File: rel, Line: lineNo, Selector: selectorOfLine(code, currentSel),
 				Detail: "Go 源码里直接拼了 :hover —— 悬停规则必须走 CSSBuckets.AddHover / AddHoverNone（它们负责包 @media (hover: hover)）",

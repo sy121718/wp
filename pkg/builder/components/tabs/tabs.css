@@ -56,11 +56,103 @@
   padding: 9px 18px;
   cursor: pointer;
   font-size: var(--sky-fs-md, 14px);
+  color: {{inactiveColor}};
   border-radius: var(--sky-radius-lg, 8px) var(--sky-radius-lg, 8px) 0 0;
   transition: background .15s, color .15s;
   -webkit-user-select: none;
   user-select: none;
 }
+
+@if hasIcon
+& > .sky-tabs-nav > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+& .sky-tabs-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+}
+& .sky-tabs-icon svg {
+  width: 100%;
+  height: 100%;
+}
+@endif
+
+@if styleUnderline
+& > .sky-tabs-nav {
+  padding: 0;
+  gap: 20px;
+}
+& > .sky-tabs-nav > label {
+  padding: 10px 4px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+& > .sky-tabs-nav > input:checked + label {
+  background: transparent;
+  color: var(--sky-c-primary, #2563eb);
+  border-bottom-color: var(--sky-c-primary, #2563eb);
+  font-weight: 600;
+}
+@if activeColor
+& > .sky-tabs-nav > input:checked + label {
+  background: transparent;
+  color: {{activeColor}};
+  border-bottom-color: {{activeColor}};
+}
+@endif
+@endif
+
+@if styleSegmented
+& > .sky-tabs-nav {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  border-bottom: 0;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+& > .sky-tabs-nav > label {
+  padding: 7px 18px;
+  border-radius: var(--sky-radius-md, 6px);
+  font-weight: 500;
+}
+& > .sky-tabs-nav > input:checked + label {
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-weight: 600;
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+}
+@if activeColor
+& > .sky-tabs-nav > input:checked + label {
+  background: {{activeColor}};
+  color: var(--sky-c-on-primary, #fff);
+}
+@endif
+@endif
+
+@if stylePills
+& > .sky-tabs-nav {
+  border-bottom: 0;
+  padding: 0;
+  gap: 8px;
+}
+& > .sky-tabs-nav > label {
+  padding: 8px 18px;
+  border-radius: var(--sky-radius-pill, 9999px);
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+}
+& > .sky-tabs-nav > input:checked + label {
+  border-color: transparent;
+}
+@endif
 
 /* 悬停底色进 hover 桶（构建期包 @media (hover: hover)）：触屏上不输出。
    标签是页签的唯一切换入口，触屏没有悬停 —— 等价反馈走下面的 @active 按压态。 */
@@ -76,6 +168,9 @@
 & > .sky-tab-panel {
   display: none;
   padding: 18px var(--sky-space-2, 4px);
+  padding: {{panelPadding}};
+  background: {{panelBg}};
+  border-radius: {{panelRadius}};
   animation: sky-tabs-fade .25s ease;
 }
 

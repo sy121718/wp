@@ -1,2 +1,0 @@
-{* 数字角标：aria-label 给完整数量，圆点模式下数字仍可被读屏读到。 *}
-<span class="{{ .Classes }} sky-numbadge{{ if .V.Dot }} is-dot{{ end }}" aria-label="{{ .V.Label }}">{{ if not .V.Dot }}<span aria-hidden="true">{{ .V.Text }}</span>{{ end }}</span>

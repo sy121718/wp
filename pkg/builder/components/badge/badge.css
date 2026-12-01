@@ -44,4 +44,33 @@
   color: {{color}};
   background: color-mix(in srgb, {{color}} 12%, transparent);
   @endif
+
+  color: {{textColor}};
+  font-size: {{fontSize}};
+  padding: {{padding}};
+  border-radius: {{radius}};
 }
+
+@if hasDecor
+& {
+  gap: 5px;
+  text-decoration: none;
+}
+& .sky-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+& .sky-badge-icon {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+& .sky-badge-icon svg {
+  width: 100%;
+  height: 100%;
+}
+@endif

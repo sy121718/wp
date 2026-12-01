@@ -20,17 +20,35 @@ type FaqItemView struct {
 type View struct {
 	Items []FaqItemView
 
+	GroupName string
+
 	ChevronIcon string
 
 	FAQJSONLD string
 }
 
 func BuildView(p *Props) View {
+	return buildViewWithID(p, "")
+}
+
+func buildViewWithID(p *Props, domID string) View {
 	items := make([]FaqItemView, 0, len(p.Items))
+	alreadyOpen := false
 	for _, it := range p.Items {
-		items = append(items, FaqItemView{Question: it.Question, Answer: richtext.RichTextHTML(it.Answer), Open: it.Open})
+		open := it.Open
+		if p.OneOpen && open {
+			if alreadyOpen {
+				open = false
+			}
+			alreadyOpen = true
+		}
+		items = append(items, FaqItemView{Question: it.Question, Answer: richtext.RichTextHTML(it.Answer), Open: open})
 	}
-	view := View{Items: items, FAQJSONLD: FAQPageJSONLD(p)}
+	groupName := ""
+	if p.OneOpen && domID != "" {
+		groupName = "sky-faq-" + domID
+	}
+	view := View{Items: items, GroupName: groupName, FAQJSONLD: FAQPageJSONLD(p)}
 	if svg, ok := core.IconSVGClass("chevron-down", "sky-faq-chevron"); ok {
 		view.ChevronIcon = svg
 	}
@@ -38,5 +56,11 @@ func BuildView(p *Props) View {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	return core.AtomViewOf(node, topLevel, ctx, Type, "faq", CompileCSS, BuildView)
+	return core.AtomViewOf(node, topLevel, ctx, Type, "faq", CompileCSS, func(p *Props) View {
+		domID := node.ID
+		if ctx != nil {
+			domID = ctx.DOMID(node.ID)
+		}
+		return buildViewWithID(p, domID)
+	})
 }

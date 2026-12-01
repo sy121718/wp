@@ -59,5 +59,23 @@
 /* 触屏：没有悬停，改成按下即放大，反馈明确。 */
 @active & .sky-dock-item:active { transform: scale(var(--sky-dock-magnify)); }
 & .sky-dock-link:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+@if showLabels
+& .sky-dock-label { opacity: 1; transform: none; }
+@endif
+@if stickyBottom
+& {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: auto;
+  z-index: 60;
+}
+& .sky-dock-list {
+  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  box-shadow: 0 12px 32px rgba(0,0,0,.14);
+}
+@endif
 /* 减弱动效由构建期统一的 ReducedMotionCSS 收口（组件模板解析器只认 max-width 断点），
    这里只保证 transform 变化本身是离散的尺寸变化，不会产生持续动画。 */

@@ -61,7 +61,77 @@
   --sky-lang-accent: {{accent_color}};
 }
 
-/* ---------- 预设：极简文字是默认基础样式，以下五组按需切换 ---------- */
+/* ---------- 预设：极简文字是默认基础样式，以下各组按需切换 ---------- */
+
+@if preset_dropdown
+& {
+  display: inline-block;
+  position: relative;
+}
+& .sky-lang-dd {
+  position: relative;
+  display: inline-block;
+}
+& .sky-lang-dd-btn {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--sky-radius-md, 6px);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  background: var(--sky-c-surface, #fff);
+  color: {{color}};
+  font-size: {{font_size}};
+  font-weight: {{font_weight}};
+  white-space: nowrap;
+  cursor: pointer;
+}
+& .sky-lang-dd-btn::-webkit-details-marker {
+  display: none;
+}
+& .sky-lang-dd-icon, & .sky-lang-dd-caret {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+}
+& .sky-lang-dd-icon svg, & .sky-lang-dd-caret svg {
+  width: 100%;
+  height: 100%;
+}
+& .sky-lang-dd[open] .sky-lang-dd-caret {
+  transform: rotate(180deg);
+}
+& .sky-lang-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: min(100%, 140px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--sky-radius-lg, 8px);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  background: var(--sky-c-surface, #fff);
+  box-shadow: 0 10px 28px rgba(0,0,0,.12);
+}
+& .sky-lang-dd-menu .sky-lang-link, & .sky-lang-dd-menu .sky-lang-current {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: var(--sky-radius-sm, 4px);
+  white-space: nowrap;
+}
+& .sky-lang-dd-menu .sky-lang-current {
+  font-weight: 600;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+@hover & .sky-lang-dd-menu .sky-lang-link:hover {
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+}
+@endif
 
 /* 斜杠分隔：像「简体中文 / English」这样的轻量导航。 */
 @if preset_slash

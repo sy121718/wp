@@ -27,6 +27,11 @@ type View struct {
 
 	HasLinks bool
 
+	IsDropdown   bool
+	CurrentLabel string
+	GlobeIcon    string
+	ChevronIcon  string
+
 	Label string
 }
 
@@ -73,6 +78,24 @@ func BuildView(_ *core.Node, p *Props, ctx *core.RenderContext) View {
 	}
 	v.Items = items
 	v.HasLinks = len(items) >= 2
+	if p != nil && p.Preset == "dropdown" && v.HasLinks {
+		v.IsDropdown = true
+		for _, it := range items {
+			if it.Current {
+				v.CurrentLabel = it.Label
+				break
+			}
+		}
+		if v.CurrentLabel == "" {
+			v.CurrentLabel = items[0].Label
+		}
+		if svg, ok := core.IconSVG("globe"); ok {
+			v.GlobeIcon = svg
+		}
+		if svg, ok := core.IconSVG("chevron-down"); ok {
+			v.ChevronIcon = svg
+		}
+	}
 	return v
 }
 

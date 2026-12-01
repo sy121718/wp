@@ -27,7 +27,17 @@ type FaqItem struct {
 type Props struct {
 	Items []FaqItem `json:"items,omitempty"`
 
+	OneOpen bool `json:"oneOpen,omitempty" ct:"bool,sec=style,label=互斥展开(同时只开一条)"`
+
+	Variant string `json:"variant,omitempty" ct:"select,=独立卡片,divider=极简底部分隔线,sec=style,label=外观形态"`
+
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目间距"`
+
 	ItemBg string `json:"itemBg,omitempty" ct:"color,maxlen=200,sec=style,label=条目底色"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框/分隔线色"`
+
+	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=条目圆角"`
 
 	QuestionColor string `json:"questionColor,omitempty" ct:"color,maxlen=200,sec=style,label=问题颜色"`
 
@@ -70,13 +80,13 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	for i, it := range p.Items {
 		if strings.TrimSpace(it.Question) == "" {
-			return fmt.Errorf("第 %d 条缺少问题", i+1)
+			return fmt.Errorf("%w: 第 %d 条缺少问题", core.ErrIncompleteNode, i+1)
 		}
 		if len(it.Question) > maxQuestionLen {
 			return fmt.Errorf("第 %d 条问题超长（上限 %d）", i+1, maxQuestionLen)
 		}
-		if it.Answer == "" {
-			return fmt.Errorf("第 %d 条缺少答案", i+1)
+		if strings.TrimSpace(it.Answer) == "" {
+			return fmt.Errorf("%w: 第 %d 条缺少答案", core.ErrIncompleteNode, i+1)
 		}
 		if len(it.Answer) > maxAnswerLen {
 			return fmt.Errorf("第 %d 条答案超长（上限 %d）", i+1, maxAnswerLen)
@@ -98,9 +108,13 @@ func orDefault(v, fallback string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
-		"item_bg":  orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
-		"question": orDefault(p.QuestionColor, "var(--sky-c-text, #111827)"),
-		"answer":   orDefault(p.AnswerColor, "var(--sky-c-text-mute, #6b7280)"),
+		"gap":         p.Gap,
+		"item_bg":     orDefault(p.ItemBg, "var(--sky-c-surface, #fff)"),
+		"borderColor": p.BorderColor,
+		"radius":      p.Radius,
+		"dividerMode": core.BoolVar(p.Variant == "divider"),
+		"question":    orDefault(p.QuestionColor, "var(--sky-c-text, #111827)"),
+		"answer":      orDefault(p.AnswerColor, "var(--sky-c-text-mute, #6b7280)"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, faqCSS, vars); err != nil {
 

@@ -52,15 +52,35 @@ type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
-var Widget = core.Atom[Props]{
-	Spec: core.AtomSpec[Props]{
-		DisplayName:     "面包屑",
-		Hint:            "当前页层级（自动按路径派生）",
-		PaletteCategory: core.PaletteCategoryBasic,
-		TypeName:        Type,
-		ValidateExtra:   validateExtra,
+type Component struct {
+	core.Atom[Props]
+}
 
-		Translatable: []string{"homeLabel", "label"},
+func (Component) AlignedRepeater() core.AlignedRepeaterSpec {
+	return core.AlignedRepeaterSpec{
+		AlignKey: "items",
+		Field:    "label",
+		Noun:     "层级",
+		Label:    "层级名称",
+		AddText:  "+ 手工指定面包屑层级",
+		Extra: []core.RepeaterExtra{
+			{Key: "url", Label: "链接（末项留空表示当前页）", Kind: "text"},
+		},
+		Plain: true,
+	}
+}
+
+var Widget = Component{
+	Atom: core.Atom[Props]{
+		Spec: core.AtomSpec[Props]{
+			DisplayName:     "面包屑",
+			Hint:            "当前页层级（自动按路径派生或手工指定）",
+			PaletteCategory: core.PaletteCategoryBasic,
+			TypeName:        Type,
+			ValidateExtra:   validateExtra,
+
+			Translatable: []string{"homeLabel", "label"},
+		},
 	},
 }
 

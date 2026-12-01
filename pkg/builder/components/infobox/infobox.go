@@ -63,6 +63,10 @@ type Props struct {
 
 	Align string `json:"align,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=center,sec=style,label=对齐"`
 
+	IconPosition string `json:"iconPosition,omitempty" ct:"select,=顶部(随对齐),left=左侧横排,right=右侧横排,sec=style,label=图标/图片位置"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色"`
+
 	IconSize string `json:"iconSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标尺寸"`
 
 	Padding string `json:"padding,omitempty" ct:"margin,maxlen=30,sec=style,label=内边距"`
@@ -159,6 +163,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"textAlign":       textAlign,
 		"padding":         p.Padding,
 		"background":      p.Background,
+		"borderColor":     p.BorderColor,
+		"iconLeft":        core.BoolVar(p.IconPosition == "left"),
+		"iconRight":       core.BoolVar(p.IconPosition == "right"),
 		"iconSize":        iconSize,
 		"iconColor":       p.IconColor,
 		"titleColor":      p.TitleColor,

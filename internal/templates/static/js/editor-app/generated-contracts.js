@@ -57,6 +57,22 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.breadcrumb": {
+        "type": "core.breadcrumb",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "层级",
+        "label": "层级名称",
+        "addText": "+ 手工指定面包屑层级",
+        "extra": [
+            {
+                "key": "url",
+                "label": "链接（末项留空表示当前页）",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.dockmenu": {
         "type": "core.dockmenu",
         "alignKey": "items",
@@ -333,15 +349,6 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
-    "core.segmented": {
-        "type": "core.segmented",
-        "alignKey": "items",
-        "field": "label",
-        "noun": "分段",
-        "label": "名称",
-        "addText": "+ 添加分段",
-        "plain": true
-    },
     "core.sidebarcollapse": {
         "type": "core.sidebarcollapse",
         "alignKey": "items",
@@ -383,6 +390,13 @@ export const alignedRepeaters = {
         "noun": "页签",
         "label": "标签",
         "addText": "+ 添加页签（自动创建面板）",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "前缀图标",
+                "kind": "icon"
+            }
+        ],
         "plain": false
     }
 };
@@ -492,8 +506,8 @@ export const paletteSpec = {
         },
         "core.badge": {
             "type": "core.badge",
-            "displayName": "徽章",
-            "hint": "文本徽章",
+            "displayName": "徽章 / 角标",
+            "hint": "文本胶囊、状态圆点或数字计数角标",
             "category": "basic",
             "defaultProps": {
                 "text": "新品",
@@ -526,7 +540,7 @@ export const paletteSpec = {
         "core.breadcrumb": {
             "type": "core.breadcrumb",
             "displayName": "面包屑",
-            "hint": "当前页层级（自动按路径派生）",
+            "hint": "当前页层级（自动按路径派生或手工指定）",
             "category": "basic"
         },
         "core.button": {
@@ -855,7 +869,8 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "accentColor": "var(--sky-c-primary, #2563eb)",
-                "fontSize": "clamp(2.5rem, 7vw, 5rem)",
+                "fontSize": "clamp(1.5rem, 3.2vw, 2.5rem)",
+                "hoverScrollOnly": true,
                 "items": [
                     {
                         "label": "首页",
@@ -1067,7 +1082,7 @@ export const paletteSpec = {
                     },
                     {
                         "content": "标准模板加组件化拼装，常规页面按天交付。",
-                        "image": "https://placehold.co/96x96/png?text=icon",
+                        "image": "/static/img/arc-sample-1.svg",
                         "subtitle": "交付节奏",
                         "title": "快速交付",
                         "visualType": "icon"
@@ -1075,7 +1090,7 @@ export const paletteSpec = {
                     {
                         "buttonText": "开始搭建",
                         "content": "画布上直接改文字，改完即发布，不必等开发排期。",
-                        "image": "https://placehold.co/800x600/png?text=cover",
+                        "image": "/static/img/arc-sample-2.svg",
                         "link": "/start",
                         "overlay": 35,
                         "subtitle": "编辑体验",
@@ -1182,17 +1197,8 @@ export const paletteSpec = {
                     }
                 ],
                 "mobileCollapse": true,
+                "mobileMode": "floating",
                 "orientation": "horizontal"
-            }
-        },
-        "core.numbadge": {
-            "type": "core.numbadge",
-            "displayName": "数字角标",
-            "hint": "数量提示",
-            "category": "basic",
-            "defaultProps": {
-                "count": 8,
-                "max": 99
             }
         },
         "core.orderList": {
@@ -1373,26 +1379,6 @@ export const paletteSpec = {
                 "placeholder": "搜索站内内容"
             }
         },
-        "core.segmented": {
-            "type": "core.segmented",
-            "displayName": "分段控制器",
-            "hint": "视图切换按钮组",
-            "category": "basic",
-            "defaultProps": {
-                "activeIndex": 0,
-                "items": [
-                    {
-                        "label": "日"
-                    },
-                    {
-                        "label": "周"
-                    },
-                    {
-                        "label": "月"
-                    }
-                ]
-            }
-        },
         "core.shapedivider": {
             "type": "core.shapedivider",
             "displayName": "形状分隔线",
@@ -1541,13 +1527,19 @@ export const paletteSpec = {
         },
         "core.tabs": {
             "type": "core.tabs",
-            "displayName": "页签",
-            "hint": "多面板切换",
+            "displayName": "页签 / 分段切换",
+            "hint": "多面板页签与胶囊分段器",
             "category": "basic",
             "defaultProps": {
                 "tabs": [
                     {
-                        "label": "页签一"
+                        "label": "产品概览"
+                    },
+                    {
+                        "label": "核心优势"
+                    },
+                    {
+                        "label": "技术规格"
                     }
                 ]
             }

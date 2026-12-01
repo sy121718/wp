@@ -30,13 +30,13 @@ func (c *Component) Palette() core.PaletteMeta {
 		Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
 			"tabs": []any{
-				map[string]any{
-					"label": "页签一",
-				},
+				map[string]any{"label": "产品概览"},
+				map[string]any{"label": "核心优势"},
+				map[string]any{"label": "技术规格"},
 			},
 		},
-		DisplayName: "页签",
-		Hint:        "多面板切换",
+		DisplayName: "页签 / 分段切换",
+		Hint:        "多面板页签与胶囊分段器",
 	}
 }
 
@@ -44,6 +44,9 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 	return core.AlignedRepeaterSpec{
 		AlignKey: "tabs", Field: "label", Noun: "页签", Label: "标签",
 		AddText: "+ 添加页签（自动创建面板）",
+		Extra: []core.RepeaterExtra{
+			{Key: "icon", Label: "前缀图标", Kind: "icon"},
+		},
 	}
 }
 
@@ -56,13 +59,23 @@ type Tab struct {
 type Props struct {
 	Tabs []Tab `json:"tabs,omitempty"`
 
+	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,sec=style,label=导航栏预设"`
+
 	Vertical bool `json:"vertical,omitempty" ct:"bool,sec=style,label=竖向页签"`
 
 	NavAlign string `json:"navAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标签对齐"`
 
-	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活页签背景色"`
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活主色"`
+
+	InactiveColor string `json:"inactiveColor,omitempty" ct:"color,maxlen=200,sec=style,label=未激活文字色"`
 
 	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=导航边框色"`
+
+	PanelBg string `json:"panelBg,omitempty" ct:"color,maxlen=200,sec=style,label=面板背景色"`
+
+	PanelPadding string `json:"panelPadding,omitempty" ct:"margin,maxlen=30,sec=style,label=面板内边距"`
+
+	PanelRadius string `json:"panelRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=面板圆角"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -103,6 +116,11 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		if t.Label == "" {
 			return fmt.Errorf("节点 %s: 第 %d 个页签缺少标签", node.ID, i+1)
 		}
+		if t.Icon != "" {
+			if _, ok := core.IconSVG(t.Icon); !ok {
+				return fmt.Errorf("节点 %s: 第 %d 个页签未知图标 %q", node.ID, i+1, t.Icon)
+			}
+		}
 	}
 	return nil
 }
@@ -114,7 +132,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
 	tabs := make([]map[string]string, 0, len(p.Tabs))
-	for i := range p.Tabs {
+	hasIcon := false
+	for i, tb := range p.Tabs {
+		if tb.Icon != "" {
+			hasIcon = true
+		}
 		n := strconv.Itoa(i)
 		tabs = append(tabs, map[string]string{
 			"index": n,
@@ -135,10 +157,18 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	vars := map[string]string{
-		"navJustify":  navJustify,
-		"borderColor": borderColor,
-		"activeColor": p.ActiveColor,
-		"vertical":    core.BoolVar(p.Vertical),
+		"navJustify":     navJustify,
+		"borderColor":    borderColor,
+		"activeColor":    p.ActiveColor,
+		"inactiveColor":  p.InactiveColor,
+		"panelBg":        p.PanelBg,
+		"panelPadding":   p.PanelPadding,
+		"panelRadius":    p.PanelRadius,
+		"hasIcon":        core.BoolVar(hasIcon),
+		"styleUnderline": core.BoolVar(p.NavStyle == "underline"),
+		"styleSegmented": core.BoolVar(p.NavStyle == "segmented"),
+		"stylePills":     core.BoolVar(p.NavStyle == "pills"),
+		"vertical":       core.BoolVar(p.Vertical),
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
 	if err := core.ApplyComponentCSSTmplLists(b, sel, tabsCSS, vars, lists); err != nil {

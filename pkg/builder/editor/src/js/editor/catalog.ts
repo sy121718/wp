@@ -52,7 +52,7 @@ export const paletteTypeOrder = [
     'core.languages', 'core.tabs', 'core.accordion', 'core.marquee', 'core.counter',
     'core.table', 'core.card', 'core.faq', 'core.quote',
     'core.countdown', 'core.icon', 'core.badge', 'core.breadcrumb', 'core.progress',
-    'core.rating', 'core.stepper', 'core.dockmenu', 'core.segmented', 'core.filterchips', 'core.flowmenu', 'core.numbadge', 'core.hamburger', 'core.pricingtoggle', 'core.sidebarcollapse', 'core.treemenu', 'core.multicard', 'core.bottomsheet', 'core.fabmenu', 'core.form'
+    'core.rating', 'core.stepper', 'core.dockmenu', 'core.filterchips', 'core.flowmenu', 'core.hamburger', 'core.pricingtoggle', 'core.sidebarcollapse', 'core.treemenu', 'core.multicard', 'core.bottomsheet', 'core.fabmenu', 'core.form'
 ];
 
 export let paletteItems: PaletteItem[] = [];
@@ -126,11 +126,23 @@ export function paletteUnavailableReason(item: PaletteItem | null | undefined, c
 /** DEFAULT_CONTENT 通用结构型组件的默认子树（不含应用扩展）。 */
 export const DEFAULT_CONTENT: Record<string, { children: DraftNode[] }> = {
     'core.tabs': {
-        children: [{
-            type: 'core.container', name: '页签面板',
-            props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: { padding: { desktop: '12px' } } },
-            children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '页签面板内容，点击编辑。' } }]
-        }]
+        children: [
+            {
+                type: 'core.container', name: '产品概览面板',
+                props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
+                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第一个页签面板内容，可拖入图文、卡片或表单。' } }]
+            },
+            {
+                type: 'core.container', name: '核心优势面板',
+                props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
+                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第二个页签面板内容，点击上方标签即时切换预览。' } }]
+            },
+            {
+                type: 'core.container', name: '技术规格面板',
+                props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
+                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第三个页签面板内容，支持自由嵌套任意组件。' } }]
+            }
+        ]
     },
     'core.accordion': {
         children: [{

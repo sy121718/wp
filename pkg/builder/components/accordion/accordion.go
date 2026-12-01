@@ -61,9 +61,15 @@ type Props struct {
 
 	Borderless bool `json:"borderless,omitempty" ct:"bool,sec=style,label=无边框"`
 
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=折叠项间距"`
+
 	TitleAlign string `json:"titleAlign,omitempty" ct:"select,left=左对齐,center=居中,right=右对齐,default=left,sec=style,label=标题对齐"`
 
 	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=项背景色"`
+
+	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=项边框色"`
+
+	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=展开态标题文字色"`
 
 	TitleSize string `json:"titleSize,omitempty" ct:"dimension,maxlen=20,sec=style,label=标题字号"`
 
@@ -125,10 +131,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	vars := map[string]string{
-		"bgColor":    p.BgColor,
-		"justify":    justify,
-		"titleSize":  p.TitleSize,
-		"borderless": core.BoolVar(p.Borderless),
+		"gap":         p.Gap,
+		"bgColor":     p.BgColor,
+		"borderColor": p.BorderColor,
+		"activeColor": p.ActiveColor,
+		"justify":     justify,
+		"titleSize":   p.TitleSize,
+		"borderless":  core.BoolVar(p.Borderless),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, accordionCSS, vars); err != nil {
 		panic(fmt.Sprintf("accordion 组件样式解析失败: %v", err))

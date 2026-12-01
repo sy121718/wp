@@ -187,7 +187,7 @@ export function faqPanel(ctx: ControlContext): void {
   add.textContent = "+ 添加常见问题";
   add.addEventListener("click", function () {
     updateItems<FaqItem>(ctx, function (next) {
-      next.push({ question: "新问题", answer: "", open: false });
+      next.push({ question: "新问题", answer: "点击填写回答内容。", open: false });
     });
     ctx.self.syncInspector();
   });
@@ -203,21 +203,61 @@ export function socialPanel(ctx: ControlContext): void {
     "instagram",
     "youtube",
     "tiktok",
+    "linkedin",
+    "github",
+    "discord",
     "telegram",
     "whatsapp",
+    "wechat",
+    "weibo",
+    "xiaohongshu",
+    "email",
+    "line",
     "pinterest",
-    "linkedin",
+    "dribbble",
+    "behance",
+    "reddit",
+    "medium",
+    "threads",
+    "bluesky",
+    "slack",
+    "spotify",
+    "twitch",
+    "snapchat",
+    "vimeo",
+    "mastodon",
+    "tumblr",
   ];
   var labels: Record<string, string> = {
     facebook: "Facebook",
-    x: "X",
+    x: "X (Twitter)",
     instagram: "Instagram",
     youtube: "YouTube",
     tiktok: "TikTok",
+    linkedin: "LinkedIn",
+    github: "GitHub",
+    discord: "Discord",
     telegram: "Telegram",
     whatsapp: "WhatsApp",
+    wechat: "微信 (WeChat)",
+    weibo: "微博 (Weibo)",
+    xiaohongshu: "小红书",
+    email: "邮箱 (Email)",
+    line: "LINE",
     pinterest: "Pinterest",
-    linkedin: "LinkedIn",
+    dribbble: "Dribbble",
+    behance: "Behance",
+    reddit: "Reddit",
+    medium: "Medium",
+    threads: "Threads",
+    bluesky: "Bluesky",
+    slack: "Slack",
+    spotify: "Spotify",
+    twitch: "Twitch",
+    snapchat: "Snapchat",
+    vimeo: "Vimeo",
+    mastodon: "Mastodon",
+    tumblr: "Tumblr",
   };
   items.forEach(function (item, idx) {
     var row = document.createElement("div");

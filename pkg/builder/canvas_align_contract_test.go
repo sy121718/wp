@@ -154,7 +154,7 @@ var cases = [];
 var wb1 = makeWB(); var t1 = insertRoot(wb1, 'core.tabs');
 var before1 = labels(t1);
 wb1.insertComponent(itemOf('core.text'), t1.children[0].id, 'before');
-cases.push(snap('tabs-insert-before-panel', t1, { expectedLabels: ['页签1', before1[0]] }));
+cases.push(snap('tabs-insert-before-panel', t1, { expectedLabels: ['页签1'].concat(before1) }));
 
 // 2) 再拖到末尾面板之后 → 追加面板 + 标签
 wb1.insertComponent(itemOf('core.text'), t1.children[t1.children.length - 1].id, 'after');
@@ -167,8 +167,6 @@ cases.push(snap('tabs-insert-inside', t2));
 
 // 4) 删除中间面板 → 标签同步少一条，剩余顺序不变
 var wb3 = makeWB(); var t3 = insertRoot(wb3, 'core.tabs');
-wb3.insertComponent(itemOf('core.text'), t3.children[0].id, 'after');
-wb3.insertComponent(itemOf('core.text'), t3.children[t3.children.length - 1].id, 'after');
 var ids3 = ids(t3); var labels3 = labels(t3);
 wb3.selectedId = ids3[1]; wb3.deleteSelected();
 cases.push(snap('tabs-delete-middle-panel', t3, {
@@ -177,8 +175,6 @@ cases.push(snap('tabs-delete-middle-panel', t3, {
 
 // 5) 同层上移（moveNodeOrder）→ 标签顺序跟随
 var wb4 = makeWB(); var t4 = insertRoot(wb4, 'core.tabs');
-wb4.insertComponent(itemOf('core.text'), t4.children[0].id, 'after');
-wb4.insertComponent(itemOf('core.text'), t4.children[t4.children.length - 1].id, 'after');
 var ids4 = ids(t4); var labels4 = labels(t4);
 wb4.moveNodeOrder(ids4[2], -1);
 cases.push(snap('tabs-move-node-order-up', t4, {
@@ -187,8 +183,6 @@ cases.push(snap('tabs-move-node-order-up', t4, {
 
 // 6) moveNode 同父重排：第 1 个面板拖到第 3 个之后 → 标签一起换位
 var wb5 = makeWB(); var t5 = insertRoot(wb5, 'core.tabs');
-wb5.insertComponent(itemOf('core.text'), t5.children[0].id, 'after');
-wb5.insertComponent(itemOf('core.text'), t5.children[t5.children.length - 1].id, 'after');
 var ids5 = ids(t5); var labels5 = labels(t5);
 wb5.moveNode(ids5[0], ids5[2], 'after');
 cases.push(snap('tabs-move-node-same-parent', t5, {
@@ -197,12 +191,11 @@ cases.push(snap('tabs-move-node-same-parent', t5, {
 
 // 7) moveNode 把面板拖出 tabs（落到根节点之后）→ 标签同步少一条
 var wb6 = makeWB(); var t6 = insertRoot(wb6, 'core.tabs');
-wb6.insertComponent(itemOf('core.text'), t6.children[0].id, 'after');
 var rootSibling = insertRoot(wb6, 'core.container');
 var ids6 = ids(t6); var labels6 = labels(t6);
 wb6.moveNode(ids6[1], rootSibling.id, 'after');
 cases.push(snap('tabs-move-node-out', t6, {
-  expectedChildIDs: [ids6[0]], expectedLabels: [labels6[0]], rootCount: wb6.doc.root.length
+  expectedChildIDs: [ids6[0], ids6[2]], expectedLabels: [labels6[0], labels6[2]], rootCount: wb6.doc.root.length
 }));
 
 // 8) 画布桥接中带落点：把根节点拖到 tabs 的中间（placement=inside）→ 新增面板 + 标签
@@ -213,11 +206,10 @@ cases.push(snap('tabs-move-node-inside', t7, { movedID: moving.id }));
 
 // 9) 面板拖到自身父 tabs 的中间（inside）→ 等于移到末尾，标签顺序跟随
 var wb14 = makeWB(); var t14 = insertRoot(wb14, 'core.tabs');
-wb14.insertComponent(itemOf('core.text'), t14.children[0].id, 'after');
 var ids14 = ids(t14); var labels14 = labels(t14);
 wb14.moveNode(ids14[0], t14.id, 'inside');
 cases.push(snap('tabs-move-node-self-inside', t14, {
-  expectedChildIDs: [ids14[1], ids14[0]], expectedLabels: [labels14[1], labels14[0]]
+  expectedChildIDs: [ids14[1], ids14[2], ids14[0]], expectedLabels: [labels14[1], labels14[2], labels14[0]]
 }));
 
 // 10) duplicate（Ctrl+D 复制面板）→ 新增面板 + 标签
@@ -384,12 +376,12 @@ func TestCanvasChildOpsKeepAlignArrayInSync(t *testing.T) {
 					t.Errorf("按下标插入的标签位置不符：%v，期望 %v", labels, c.ExpectedLabels)
 				}
 			case "tabs-insert-after-panel":
-				if goEntries != 3 || len(c.Node.Children) != 3 {
-					t.Errorf("连续两次拖入后应为 3 / 3，实际 %d / %d", goEntries, len(c.Node.Children))
+				if goEntries != 5 || len(c.Node.Children) != 5 {
+					t.Errorf("连续两次拖入后应为 5 / 5，实际 %d / %d", goEntries, len(c.Node.Children))
 				}
 			case "tabs-insert-inside", "tabs-move-node-inside":
-				if goEntries != 2 || len(c.Node.Children) != 2 {
-					t.Errorf("拖入内部后应为 2 / 2，实际 %d / %d", goEntries, len(c.Node.Children))
+				if goEntries != 4 || len(c.Node.Children) != 4 {
+					t.Errorf("拖入内部后应为 4 / 4，实际 %d / %d", goEntries, len(c.Node.Children))
 				}
 				if c.MovedID != "" && !sameStrings([]string{childIDs[len(childIDs)-1]}, []string{c.MovedID}) {
 					t.Errorf("拖入内部的节点不在末尾：%v", childIDs)
@@ -417,8 +409,8 @@ func TestCanvasChildOpsKeepAlignArrayInSync(t *testing.T) {
 					t.Errorf("拖出后子节点不符：%v，期望 %v", childIDs, c.ExpectedChildIDs)
 				}
 			case "tabs-duplicate-panel", "tabs-paste-after-panel":
-				if goEntries != 2 || len(c.Node.Children) != 2 {
-					t.Errorf("复制 / 粘贴面板后应为 2 / 2，实际 %d / %d", goEntries, len(c.Node.Children))
+				if goEntries != 4 || len(c.Node.Children) != 4 {
+					t.Errorf("复制 / 粘贴面板后应为 4 / 4，实际 %d / %d", goEntries, len(c.Node.Children))
 				}
 			case "tabs-canvas-then-inspector":
 				if !c.InspectorSynced {
