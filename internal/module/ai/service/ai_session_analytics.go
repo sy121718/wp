@@ -1,0 +1,376 @@
+package aiservice
+
+import (
+	"cmp"
+	"context"
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/mcp"
+	"gorm.io/gorm"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	sessionTrendDaysDefault = 30
+
+	sessionTrendDaysMax = 90
+)
+
+func (s *SessionService) ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) ([]aidto.Session, int64, error) {
+	page, size = normalizeSessionPage(page, size)
+	rows, total, err := s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), (page-1)*size, size)
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]aidto.Session, 0, len(rows))
+	for i := range rows {
+		out = append(out, sessionDTO(&rows[i]))
+	}
+	return out, total, nil
+}
+
+func (s *SessionService) SessionUsageOf(ctx context.Context, f aidto.SessionQuery) (aidto.SessionUsage, error) {
+	raw, err := s.model.SessionUsageOf(ctx, sessionQueryOf(f))
+	if err != nil {
+		return aidto.SessionUsage{}, err
+	}
+	out := aidto.SessionUsage{
+		Sessions: raw.Sessions,
+		Events:   raw.Events,
+		Tokens:   raw.Tokens,
+		Compacts: raw.Compacts,
+	}
+	if raw.Sessions > 0 {
+
+		out.AvgTokens = raw.Tokens / raw.Sessions
+	}
+
+	out.HitRateReady = raw.CachedInputTokens > 0
+	out.HitRatePct = percentage(raw.CachedTokens, raw.CachedInputTokens)
+	out.CachedCalls = raw.CachedCalls
+	out.UsageReportedCalls = raw.UsageReportedCalls
+
+	out.CompactCostPct = percentage(raw.SummaryTokens, raw.Tokens)
+	return out, nil
+}
+
+func percentage(part, total int64) float64 {
+	if total <= 0 {
+		return 0
+	}
+	return float64(part) * 100 / float64(total)
+}
+
+func (s *SessionService) SessionFilterOptions(ctx context.Context) (aidto.SessionFilterOptions, error) {
+	facets, err := s.model.SessionFacetsOf(ctx)
+	if err != nil {
+		return aidto.SessionFilterOptions{}, err
+	}
+
+	return aidto.SessionFilterOptions{
+		Providers: append([]string{}, facets.Providers...),
+		Models:    append([]string{}, facets.Models...),
+		Creators:  append([]int64{}, facets.Creators...),
+	}, nil
+}
+
+// trendSeriesMax 是「最多画几条线」的数据侧上限：超过就并成一条「其余」。
+// 这是事实侧的收敛（否则一个面板要塞几十条序列），不是画布参数。
+// 视图宽高、内边距、配色槽位都属于前端，这里不再有。
+const trendSeriesMax = 8
+
+func (s *SessionService) SessionTrend(ctx context.Context, f aidto.SessionQuery, trendDays int) (aidto.SessionTrend, error) {
+	q := sessionQueryOf(f)
+	span := trendDays
+	if span < 1 || span > sessionTrendDaysMax {
+		span = sessionTrendDaysDefault
+	}
+
+	// 结束日默认取 UTC 的今天，和桶键同一时区。用本地日期会让图表最后一天的
+	// 桶和数据库切出来的桶错开一天（库里按 UTC 切，界面按本地取）。
+	end := dayStartUTC(time.Now())
+	if q.To != nil {
+		end = *q.To
+	}
+	start := end.AddDate(0, 0, -(span - 1))
+	if q.From != nil && q.From.After(start) {
+		start = *q.From
+	}
+	if start.After(end) {
+
+		start = end
+	}
+
+	rows, err := s.model.SessionTokenTrendBySeries(ctx, q, start, "day")
+	if err != nil {
+		return aidto.SessionTrend{}, err
+	}
+
+	days := make([]time.Time, 0, span)
+	for cur := start; !cur.After(end); cur = cur.AddDate(0, 0, 1) {
+		days = append(days, cur)
+	}
+	dayIndex := make(map[string]int, len(days))
+	for i := range days {
+		dayIndex[days[i].UTC().Format("2006-01-02")] = i
+	}
+
+	type bucket struct {
+		tokens []int64
+		total  int64
+
+		count int
+	}
+	groups := make(map[string]*bucket)
+	order := make([]string, 0)
+	for i := range rows {
+		key := rows[i].ProviderKey + "\x00" + rows[i].ModelID
+		bk := groups[key]
+		if bk == nil {
+			bk = &bucket{tokens: make([]int64, len(days))}
+			groups[key] = bk
+			order = append(order, key)
+		}
+
+		if di, ok := dayIndex[rows[i].Day.UTC().Format("2006-01-02")]; ok {
+			bk.tokens[di] += rows[i].Tokens
+			bk.total += rows[i].Tokens
+		}
+	}
+
+	var peak int64
+	for _, key := range order {
+		for _, v := range groups[key].tokens {
+			if v > peak {
+				peak = v
+			}
+		}
+	}
+
+	slices.SortStableFunc(order, func(a, b string) int { return cmp.Compare(groups[b].total, groups[a].total) })
+
+	if len(order) > trendSeriesMax {
+		rest := &bucket{tokens: make([]int64, len(days)), count: len(order) - trendSeriesMax + 1}
+		for _, key := range order[trendSeriesMax-1:] {
+			bk := groups[key]
+			rest.total += bk.total
+			for i := range bk.tokens {
+				rest.tokens[i] += bk.tokens[i]
+			}
+		}
+		order = append(order[:trendSeriesMax-1], "\x00other")
+		groups["\x00other"] = rest
+	}
+
+	// 只交事实：窗口（UTC 日）、峰值、每个系列逐日的 token 数组与总量。
+	// 折线坐标、点位置、配色、数字缩写都是显示格式 —— 归前端按 values 自己算。
+	out := aidto.SessionTrend{
+		From:   start.UTC().Format("2006-01-02"),
+		To:     end.UTC().Format("2006-01-02"),
+		Peak:   peak,
+		Series: make([]aidto.TrendSeries, 0, len(order)),
+	}
+	for _, key := range order {
+		bk := groups[key]
+		parts := strings.SplitN(key, "\x00", 2)
+		values := make([]int64, len(bk.tokens))
+		copy(values, bk.tokens)
+		out.Series = append(out.Series, aidto.TrendSeries{
+			ProviderKey: parts[0],
+			ModelID:     parts[1],
+			OtherCount:  bk.count,
+			Total:       bk.total,
+			Values:      values,
+		})
+	}
+	return out, nil
+}
+
+func sessionQueryOf(f aidto.SessionQuery) aimodel.SessionQuery {
+	return aimodel.SessionQuery{
+		Keyword:     strings.TrimSpace(f.Keyword),
+		Status:      f.Status,
+		ProviderKey: strings.TrimSpace(f.ProviderKey),
+		ModelID:     strings.TrimSpace(f.ModelID),
+		CreateBy:    f.CreateBy,
+		From:        parseDayStart(f.From),
+		To:          parseDayStart(f.To),
+	}
+}
+
+func parseDayStart(s string) *time.Time {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	t, err := time.ParseInLocation("2006-01-02", s, time.UTC)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
+// dayStartUTC 取一个时刻所在 UTC 日期的零点。
+//
+// 趋势图的桶键、查询边界、显示的起止日期全部按 UTC —— 和数据库里
+// 「date_trunc(... AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'」切出来的桶同一口径。
+// 混用本地日期会让最后一天的桶和库里对不上（跨时区时整条曲线错位一天）。
+func dayStartUTC(t time.Time) time.Time {
+	u := t.UTC()
+	return time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func normalizeSessionPage(page, size int) (int, int) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 || size > 100 {
+		size = 20
+	}
+	return page, size
+}
+
+func (s *SessionService) SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (out map[int64][]aidto.SessionModelUsage, err error) {
+	out = make(map[int64][]aidto.SessionModelUsage, len(sessionIDs))
+	rows, err := s.model.SessionModelUsageOf(ctx, sessionIDs)
+	if err != nil {
+		return out, err
+	}
+	for i := range rows {
+		pk := strings.TrimSpace(rows[i].ProviderKey)
+		mid := strings.TrimSpace(rows[i].ModelID)
+		out[rows[i].SessionID] = append(out[rows[i].SessionID], aidto.SessionModelUsage{
+			ProviderKey: pk,
+			ModelID:     mid,
+			Events:      rows[i].Events,
+			Tokens:      rows[i].Tokens,
+			Unrecorded:  pk == "" && mid == "",
+		})
+	}
+	return out, nil
+}
+
+const (
+	toolResultLimit = 4000
+
+	toolLogSummaryLimit = 400
+
+	toolCallLogTimeout = 5 * time.Second
+)
+
+type ToolCallLogWriter interface {
+	Insert(ctx context.Context, e *aimodel.AIToolCallLogEntity) error
+}
+
+type ToolCallRecorder struct {
+	w ToolCallLogWriter
+}
+
+func NewToolCallRecorder(w ToolCallLogWriter) *ToolCallRecorder { return &ToolCallRecorder{w: w} }
+
+// NewToolCallLogRecorder 由 db 直接构造记录器（启动层只传 db）。
+func NewToolCallLogRecorder(db *gorm.DB) *ToolCallRecorder {
+	return NewToolCallRecorder(aimodel.NewToolCallLogModel(db))
+}
+
+func (r *ToolCallRecorder) Record(ctx context.Context, e *aimodel.AIToolCallLogEntity) {
+	if r == nil || r.w == nil || e == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	base := context.WithoutCancel(ctx)
+	writer := r.w
+	go func() {
+		defer func() {
+			if rec := recover(); rec != nil {
+				logger.Scene("ai").With("session", e.SessionID).With("panic", rec).
+					Error(nil, "AI 工具调用流水写入协程发生 panic，已忽略")
+			}
+		}()
+		wctx, cancel := context.WithTimeout(base, toolCallLogTimeout)
+		defer cancel()
+		if err := writer.Insert(wctx, e); err != nil {
+			logger.Scene("ai").With("session", e.SessionID).With("tool", e.ToolName).
+				Error(err, "AI 工具调用流水写入失败，已忽略")
+		}
+	}()
+}
+
+func NewToolCallEntry(sessionID, userID int64, toolName string, args string, latency time.Duration) *aimodel.AIToolCallLogEntity {
+	return &aimodel.AIToolCallLogEntity{
+		SessionID:        sessionID,
+		UserID:           userID,
+		ToolName:         strings.TrimSpace(toolName),
+		ArgumentsSummary: SummarizeForLog(args),
+		LatencyMs:        latency.Milliseconds(),
+	}
+}
+
+func SummarizeForLog(s string) string {
+	s = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", " "), "\n", " "))
+	return truncateRunes(s, toolLogSummaryLimit)
+}
+
+func PruneToolResult(text string) (string, bool) {
+	if r := []rune(text); len(r) > toolResultLimit {
+		return string(r[:toolResultLimit]) + truncationNotice(len(r)), true
+	}
+	return text, false
+}
+
+func truncationNotice(fullLen int) string {
+	return "\n\n[结果过长已截断：完整结果共 " + strconv.Itoa(fullLen) + " 字，以上为前 " + strconv.Itoa(toolResultLimit) + " 字。需要更多请缩小查询范围后重新调用]"
+}
+
+func truncateRunes(s string, limit int) string {
+	r := []rune(s)
+	if len(r) <= limit {
+		return s
+	}
+	return string(r[:limit]) + "…"
+}
+
+func ToolErrorKeyOf(status aienums.ToolCallStatus) string {
+	switch status {
+	case aienums.ToolCallStatusForbidden:
+		return aienums.ErrToolForbidden
+	case aienums.ToolCallStatusFailed:
+		return aienums.ErrToolRunFailed
+	}
+	return ""
+}
+
+type ToolIdempotencyStore struct {
+	m *aimodel.ToolIdempotencyModel
+}
+
+// NewToolIdempotencyStore 构造写工具的幂等存储（表归本模块，全仓只有这一份）。
+func NewToolIdempotencyStore(db *gorm.DB) *ToolIdempotencyStore {
+	return &ToolIdempotencyStore{m: aimodel.NewToolIdempotencyModel(db)}
+}
+
+func (s *ToolIdempotencyStore) Lookup(ctx context.Context, tool, key string) (mcp.Result, bool, error) {
+	if s == nil || s.m == nil {
+
+		return mcp.Result{}, false, nil
+	}
+	row, ok, err := s.m.Lookup(ctx, tool, mcp.UserIDFrom(ctx), key)
+	if err != nil || !ok {
+		return mcp.Result{}, false, err
+	}
+	return mcp.Result{Text: row.ResultText}, true, nil
+}
+
+func (s *ToolIdempotencyStore) Save(ctx context.Context, tool, key string, res mcp.Result) error {
+	if s == nil || s.m == nil {
+		return nil
+	}
+	return s.m.Save(ctx, tool, mcp.UserIDFrom(ctx), key, res.Text)
+}

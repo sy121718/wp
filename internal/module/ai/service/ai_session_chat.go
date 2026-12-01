@@ -1,0 +1,580 @@
+package aiservice
+
+import (
+	"context"
+	"fmt"
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aiprompt "go_wp/internal/module/ai/prompt"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/uispec"
+	"go_wp/pkg/utils"
+	"strings"
+	"time"
+)
+
+const chatTitleRunes = 60
+
+const maxToolRounds = 10
+
+const (
+	toolPhaseCall   = "call"
+	toolPhaseResult = "result"
+)
+
+type ChatPort interface {
+	Chat(ctx context.Context, req *aidto.ChatReq) (*aidto.ChatResult, error)
+
+	ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta func(StreamDelta)) (*aidto.ChatResult, error)
+}
+
+type StreamEvent struct {
+	Kind string
+
+	Text string
+}
+
+const (
+	streamEventReasoning = "reasoning"
+
+	streamEventText = "text"
+
+	streamEventTool = "tool"
+)
+
+type ToolRunResult struct {
+	Text string
+
+	Status aienums.ToolCallStatus
+
+	Data any
+}
+
+type ToolProvider interface {
+	Specs() []aidto.ToolSpec
+
+	Run(ctx context.Context, userID int64, name, arguments string) (ToolRunResult, error)
+}
+
+var (
+	ErrUserRequired = aienums.Err(aienums.ErrUserRequired)
+
+	ErrSessionChatUnavailable = aienums.Err(aienums.ErrSessionChatUnavailable)
+
+	ErrSessionChatInputRequired = aienums.Err(aienums.ErrSessionChatInputRequired)
+
+	ErrSessionChatModelRequired = aienums.Err(aienums.ErrSessionChatModelRequired)
+
+	ErrSessionChatEmptyReply = aienums.Err(aienums.ErrSessionChatEmptyReply)
+
+	ErrSessionToolRoundsExceeded = aienums.Err(aienums.ErrSessionToolRoundsExceeded)
+)
+
+func (s *SessionService) SendMessage(ctx context.Context, req aidto.SendMessageReq) (*aidto.SendMessageResult, error) {
+	return s.sendMessage(ctx, req, nil)
+}
+
+func (s *SessionService) SendMessageStream(ctx context.Context, req aidto.SendMessageReq, emit func(StreamEvent)) (*aidto.SendMessageResult, error) {
+	return s.sendMessage(ctx, req, emit)
+}
+
+func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageReq, emit func(StreamEvent)) (*aidto.SendMessageResult, error) {
+
+	if req.UserID <= 0 {
+		return nil, ErrUserRequired
+	}
+	if s.chat == nil {
+		return nil, ErrSessionChatUnavailable
+	}
+	providerKey := strings.TrimSpace(req.ProviderKey)
+	model := strings.TrimSpace(req.Model)
+	input := strings.TrimSpace(req.Input)
+	if input == "" {
+		return nil, ErrSessionChatInputRequired
+	}
+	if providerKey == "" || model == "" {
+		return nil, ErrSessionChatModelRequired
+	}
+
+	sessionID := req.SessionID
+	if sessionID <= 0 {
+		key := strings.TrimSpace(req.SessionKey)
+		if key == "" {
+			return nil, ErrSessionKeyMissing
+		}
+		head, err := s.EnsureSession(ctx, key, providerKey, model, chatTitleFromInput(input), req.UserID)
+		if err != nil {
+			return nil, err
+		}
+		sessionID = head.ID
+	}
+
+	userRes, err := s.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID:   sessionID,
+		Kind:        string(aienums.EventKindUser),
+		Content:     input,
+		Meta:        userEventMeta(&req),
+		UserID:      req.UserID,
+		ProviderKey: providerKey,
+		ModelID:     model,
+	})
+	if err != nil {
+		return nil, err
+	}
+	sessionID = userRes.Session.ID
+
+	items, err := s.project(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	history := buildChatInput(items, input)
+
+	rounds := make([]aidto.ChatMessage, 0, 8)
+	toolEvents := make([]aidto.SessionEventItem, 0, 4)
+
+	var reasonings []string
+	specs := s.toolSpecs()
+	for round := 0; round < maxToolRounds; round++ {
+
+		var roundImages []string
+		if round == 0 {
+			roundImages = req.Images
+		}
+		msgs := stablePrefix(history, roundImages)
+		msgs = append(msgs, rounds...)
+
+		roundSpecs := specs
+		if round == maxToolRounds-1 {
+			roundSpecs = nil
+		}
+
+		chatReq := &aidto.ChatReq{
+			ProviderKey:     providerKey,
+			Model:           model,
+			Messages:        msgs,
+			Tools:           roundSpecs,
+			MaxOutputTokens: req.MaxOutputTokens,
+			SessionID:       sessionID,
+			UserID:          req.UserID,
+		}
+
+		chatRes, err := s.chatWithEmit(ctx, chatReq, emit)
+		if err != nil {
+			s.markRoundFailed(ctx, sessionID, userRes, req, err)
+			return nil, err
+		}
+		if chatRes == nil {
+			s.markRoundFailed(ctx, sessionID, userRes, req, ErrSessionChatEmptyReply)
+			return nil, ErrSessionChatEmptyReply
+		}
+		if r := strings.TrimSpace(chatRes.Reasoning); r != "" {
+			reasonings = append(reasonings, r)
+		}
+
+		if len(chatRes.ToolCalls) == 0 {
+			output := strings.TrimSpace(chatRes.Output)
+			think := strings.Join(reasonings, "\n\n")
+			if output == "" {
+
+				if strings.TrimSpace(think) == "" {
+					s.markRoundFailed(ctx, sessionID, userRes, req, ErrSessionChatEmptyReply)
+					return nil, ErrSessionChatEmptyReply
+				}
+
+				return s.finishReply(ctx, sessionID, req, providerKey, model, think, userRes, input,
+					toolEvents, "")
+			}
+			return s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input,
+				toolEvents, think)
+		}
+
+		for _, call := range chatRes.ToolCalls {
+
+			emitToolEvent(emit, call)
+			callRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseCall, "", nil)
+			if err != nil {
+				return nil, err
+			}
+			runRes := s.runTool(ctx, sessionID, req.UserID, call)
+			resultRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseResult, runRes.Text, runRes.Data)
+			if err != nil {
+				return nil, err
+			}
+
+			rounds = append(rounds,
+				aidto.ChatMessage{Role: roleAssistant, ToolCalls: []aidto.ToolCall{call}},
+				aidto.ChatMessage{Role: roleTool, ToolCallID: call.ID, Name: call.Name, Content: runRes.Text},
+			)
+			toolEvents = append(toolEvents,
+				sentEventItem(callRes, string(aienums.EventKindTool), toolCallText(call)),
+				sentEventItem(resultRes, string(aienums.EventKindTool), runRes.Text),
+			)
+		}
+	}
+
+	return nil, ErrSessionToolRoundsExceeded
+}
+
+// markRoundFailed 把「这一轮外部调用没成功」记到本轮用户事件的 meta 上。
+//
+// 为什么写在这些点上而不是包一层事务：外部 HTTP 不能持 DB 事务（连接会被一次几秒到
+// 几十秒的网络调用占住），所以这里只能是「另起一条短事务补记」——它本身也可能失败，
+// 因此失败只记日志、绝不覆盖真正的业务错误：用户该看到的是「模型没答出来」，
+// 不是「补记失败」。
+func (s *SessionService) markRoundFailed(ctx context.Context, sessionID int64, res *aidto.AppendEventResult, req aidto.SendMessageReq, cause error) {
+	if res == nil || s.model == nil {
+		return
+	}
+	// meta 只放**稳定的错误事实**（错误 key），绝不放 cause.Error() 原文。
+	//
+	// 原因：ai_event.meta 会经由 GET /api/ai/session/events 原样出现在 JSON 响应里
+	// （SessionEventItem.Meta）。上游原文里可能有 URL、模型名、甚至回显的密钥碎片，
+	// 直接写进去就是把内部细节当接口返回。原文只进日志。
+	if err := s.model.MarkEventMeta(ctx, sessionID, res.Seq, map[string]any{
+		eventMetaReplyState: replyStateFailed,
+		eventMetaReplyError: replyErrorKeyOf(cause),
+	}); err != nil {
+		logger.SceneCtx("ai", ctx).
+			With("session_id", sessionID).
+			With("seq", res.Seq).
+			Error(err, "补记本轮失败状态失败（会话仍可用，只是少了重放线索）")
+	}
+	// 原始原因只进日志：排障要靠它，接口不靠它。
+	if cause != nil {
+		logger.SceneCtx("ai", ctx).
+			With("session_id", sessionID).
+			With("seq", res.Seq).
+			Error(cause, "本轮外部调用失败")
+	}
+}
+
+func (s *SessionService) finishReply(
+	ctx context.Context,
+	sessionID int64,
+	req aidto.SendMessageReq,
+	providerKey, model, output string,
+	userRes *aidto.AppendEventResult,
+	input string,
+	toolEvents []aidto.SessionEventItem,
+	reasoning string,
+) (*aidto.SendMessageResult, error) {
+
+	var meta map[string]any
+	if strings.TrimSpace(reasoning) != "" {
+		meta = map[string]any{eventMetaReasoning: reasoning}
+	}
+	assistantRes, err := s.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID:   sessionID,
+		Kind:        string(aienums.EventKindAssistant),
+		Content:     output,
+		Meta:        meta,
+		UserID:      req.UserID,
+		ProviderKey: providerKey,
+		ModelID:     model,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &aidto.SendMessageResult{
+		Session:        assistantRes.Session,
+		UserEvent:      sentEventItem(userRes, string(aienums.EventKindUser), input),
+		AssistantEvent: sentEventItem(assistantRes, string(aienums.EventKindAssistant), output),
+		ToolEvents:     toolEvents,
+	}, nil
+}
+
+func (s *SessionService) chatWithEmit(ctx context.Context, req *aidto.ChatReq, emit func(StreamEvent)) (*aidto.ChatResult, error) {
+	if emit == nil {
+		return s.chat.Chat(ctx, req)
+	}
+	return s.chat.ChatStream(ctx, req, func(d StreamDelta) {
+		if d.Reasoning != "" {
+			emit(StreamEvent{Kind: streamEventReasoning, Text: d.Reasoning})
+		}
+		if d.Text != "" {
+			emit(StreamEvent{Kind: streamEventText, Text: d.Text})
+		}
+	})
+}
+
+func emitToolEvent(emit func(StreamEvent), call aidto.ToolCall) {
+	if emit == nil {
+		return
+	}
+	text := toolCallText(call)
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	emit(StreamEvent{Kind: streamEventTool, Text: text})
+}
+
+// eventMetaReplyState 标记「这一轮回复走到了什么状态」。
+//
+// 为什么需要它：一次 sendMessage = 先写用户事件（短事务）→ 外部 HTTP（不持事务）→
+// 再写助手事件（短事务）。中间那段网络调用失败时，用户事件已经落库、助手事件没有，
+// 会话里就留下一条「说了话但没人回」的孤证 —— 事后无法区分「模型没答」和「我们没写」。
+// 把它记在 meta 里，重放/补偿能只挑这些轮次重试，不必重放整个会话。
+const eventMetaReplyState = "replyState"
+
+// replyStateFailed 表示本轮外部调用失败、助手事件缺席。
+const replyStateFailed = "failed"
+
+// eventMetaReplyError 是补记的失败原因 —— **只存错误 key，不存原文**。
+//
+// 它落在 ai_event.meta 里，而 GET /api/ai/session/events 会把 meta 原样交给调用方
+// （SessionEventItem.Meta）。上游原文（URL、模型名、回显片段）一旦写进来就从接口泄出去，
+// 所以这里只留稳定的 key：能据此判断「哪一类失败」，也说不出更多内部细节。
+const eventMetaReplyError = "replyError"
+
+// replyErrorKeyOf 把本轮失败归成稳定的错误 key。
+//
+// 已声明的业务错误给它的 key（facing.FactOf 认得出 ai.err.* 家族）；其它一律归 ErrInternal，
+// 不把原文带出去。原文在 markRoundFailed 里另记一条日志。
+func replyErrorKeyOf(cause error) string {
+	if cause == nil {
+		return aienums.ErrInternal
+	}
+	// FactOf 的签名是 (Fact, bool)：第二个返回值才是「这是不是一个可识别的错误事实」。
+	// Fact.Key 在业务 key 形态下可能是整串（含 `|tail`），写入侧也只落 key 段：
+	// 读侧按 `|` 切的那条规则与这里保持一致，两边不会对不上。
+	if fact, ok := facing.FactOf(cause); ok && fact.Key != "" {
+		key, _, _ := strings.Cut(fact.Key, "|")
+		if key = strings.TrimSpace(key); key != "" {
+			return key
+		}
+	}
+	return aienums.ErrInternal
+}
+
+const eventMetaReasoning = "reasoning"
+
+const eventMetaUserText = "userText"
+
+const eventMetaImageLabels = "imageLabels"
+
+func userEventMeta(req *aidto.SendMessageReq) map[string]any {
+	meta := map[string]any{}
+	if text := strings.TrimSpace(req.UserText); text != "" && text != strings.TrimSpace(req.Input) {
+		meta[eventMetaUserText] = text
+	}
+	if len(req.ImageLabels) > 0 {
+		meta[eventMetaImageLabels] = req.ImageLabels
+	}
+	if len(meta) == 0 {
+		return nil
+	}
+	return meta
+}
+
+func (s *SessionService) appendToolEvent(
+	ctx context.Context,
+	sessionID int64,
+	req aidto.SendMessageReq,
+	providerKey, model string,
+	call aidto.ToolCall,
+	phase, result string,
+	data any,
+) (*aidto.AppendEventResult, error) {
+	content := toolCallText(call)
+	if phase == toolPhaseResult {
+		content = result
+	}
+
+	meta := map[string]any{
+		"phase":     phase,
+		"callId":    call.ID,
+		"tool":      call.Name,
+		"arguments": call.Arguments,
+	}
+
+	if phase == toolPhaseResult && data != nil {
+		if raw, err := json.Marshal(data); err != nil {
+			logger.Scene("ai").With("tool", call.Name).Warn("渲染数据序列化失败：" + err.Error())
+		} else if len(raw) > renderMetaLimit {
+			logger.Scene("ai").With("tool", call.Name).With("bytes", len(raw)).
+				Warn("渲染数据超过上限，未落库（页面将只显示正文）")
+		} else {
+			meta["render"] = string(raw)
+		}
+	}
+	return s.AppendEvent(ctx, aidto.AppendEventReq{
+		SessionID:   sessionID,
+		Kind:        string(aienums.EventKindTool),
+		Content:     content,
+		Meta:        meta,
+		UserID:      req.UserID,
+		ProviderKey: providerKey,
+		ModelID:     model,
+	})
+}
+
+func toolCallText(call aidto.ToolCall) string {
+	args := strings.TrimSpace(call.Arguments)
+	if args == "" || args == "{}" {
+		return fmt.Sprintf("调用 %s", call.Name)
+	}
+	return fmt.Sprintf("调用 %s：%s", call.Name, args)
+}
+
+func (s *SessionService) toolSpecs() []aidto.ToolSpec {
+	if s.tools == nil {
+		return nil
+	}
+	return s.tools.Specs()
+}
+
+// ToolFailureFact 是一次工具失败的结构化事实。
+//
+// 为什么不是一句中文：同一个失败要同时被三方消费 ——
+//
+//	· 落库（审计/重放）：要能按 key 聚合、按 status 分档，中文句子做不到；
+//	· 模型上下文：要能区分「没权限」「参数错」「服务端炸了」，界面文案把三者抹平；
+//	· 界面：要按请求语言显示，只有拿 key 才能取对词。
+//
+// 三者共用一句中文，必然有至少一处是错的。
+type ToolFailureFact struct {
+	Key    string
+	Tool   string
+	Status string
+}
+
+// Summarize 是落库用的短摘要：结构化、可聚合，不含界面文案。
+func (f ToolFailureFact) Summarize() string {
+	return fmt.Sprintf("tool=%s status=%s error=%s", f.Tool, f.Status, f.Key)
+}
+
+// ModelText 是喂给模型的那一行：结构化到模型能据此决定下一步（换参数 / 换工具 / 告知用户），
+// 但不含任何界面成品句。它会被写进事件正文，因此也必须是可复现的事实而不是译文。
+func (f ToolFailureFact) ModelText() string {
+	return fmt.Sprintf("tool %s failed: status=%s, error=%s", f.Tool, f.Status, f.Key)
+}
+
+func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, call aidto.ToolCall) ToolRunResult {
+	start := time.Now()
+
+	// fail 记录一次失败的调用。
+	//
+	// 三件事分开记，别混成一句话：
+	//   · 落库的 ResultSummary 存**结构化失败事实**（key + 工具名），不是界面中文 ——
+	//     中文是给人看的成品句，换语言要重算，存进事件日志就成了第二份真源；
+	//   · 返回给模型的 Text 同样是结构化事实，不是「工具执行失败」这类界面句子 ——
+	//     模型要据此判断「是权限不够还是参数错了」，给它一句界面文案等于什么都没说；
+	//   · 界面怎么显示由 JSON 出口按 key 取词，那边才知道当前语言。
+	fail := func(status aienums.ToolCallStatus) ToolRunResult {
+		key := ToolErrorKeyOf(status)
+		fact := ToolFailureFact{Key: key, Tool: call.Name, Status: string(status)}
+		e := NewToolCallEntry(sessionID, userID, call.Name, call.Arguments, time.Since(start))
+		e.Status = string(status)
+		e.ErrorKey = key
+		e.ResultSummary = fact.Summarize()
+		e.ResultLen = int64(len([]rune(fact.Summarize())))
+		s.toolCalls.Record(ctx, e)
+		return ToolRunResult{Text: fact.ModelText(), Status: status}
+	}
+	// 没有工具提供者时不能假装工具跑了：这是配置/装配缺失，是失败而不是空结果。
+	if s.tools == nil {
+		return fail(aienums.ToolCallStatusFailed)
+	}
+
+	res, err := s.tools.Run(ctx, userID, call.Name, call.Arguments)
+	if err != nil {
+		logger.Scene("ai").With("tool", call.Name).Error(err, "工具执行失败")
+		return fail(aienums.ToolCallStatusFailed)
+	}
+
+	status := res.Status
+	if !aienums.IsValidToolCallStatus(status) {
+
+		status = aienums.ToolCallStatusFailed
+	}
+
+	text, truncated := PruneToolResult(res.Text)
+
+	if strings.TrimSpace(text) == "" {
+		logger.Scene("ai").With("tool", call.Name).Warn("工具返回了空结果")
+		return fail(status)
+	}
+
+	var data any
+	if spec, ok := res.Data.(*uispec.Spec); ok {
+		views := s.renderSpec(ctx, sessionID, userID, spec)
+		if len(views) > 0 {
+			data = views
+		} else if len(spec.Blocks) > 0 {
+
+			// 这句是给模型看的系统提示，不是界面文案：它必须说明「图表渲染了但数据源是空的」
+			// 这个具体事实，模型才能决定换查询还是告诉用户没数据。写死中文在这里是可接受的
+			// —— 它只进模型上下文、不进响应体、也不落库成展示字段；换成 key 反而要模型先学一套词表。
+			text = strings.TrimSpace(text) + "\n（系统提示：这次的图表数据源都没有取到数据，用户看不到任何图表。）"
+		}
+	}
+
+	e := NewToolCallEntry(sessionID, userID, call.Name, call.Arguments, time.Since(start))
+	e.Status = string(status)
+	e.ErrorKey = ToolErrorKeyOf(status)
+	e.ResultSummary = SummarizeForLog(text)
+	e.ResultLen = int64(len([]rune(res.Text)))
+	e.Truncated = truncated
+	s.toolCalls.Record(ctx, e)
+	return ToolRunResult{Text: text, Status: status, Data: data}
+}
+
+func buildChatInput(items []aidto.SessionItem, input string) string {
+	var b strings.Builder
+	for _, it := range items {
+		content := strings.TrimSpace(it.Content)
+		if content == "" {
+			continue
+		}
+		role := strings.TrimSpace(it.Kind)
+		if it.Folded {
+			role = string(aienums.EventKindCompactSummary)
+		}
+		if role == "" {
+			role = string(aienums.EventKindUser)
+		}
+		b.WriteString(role)
+		b.WriteString(": ")
+		b.WriteString(content)
+		b.WriteString("\n")
+	}
+	if b.Len() == 0 {
+		return input
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+func chatTitleFromInput(input string) string {
+	flat := strings.Join(strings.Fields(input), " ")
+	runes := []rune(flat)
+	if len(runes) > chatTitleRunes {
+		return string(runes[:chatTitleRunes])
+	}
+	return flat
+}
+
+func sentEventItem(res *aidto.AppendEventResult, kind, content string) aidto.SessionEventItem {
+	item := aidto.SessionEventItem{
+		Kind:          kind,
+		SurfaceOp:     string(aienums.SurfaceAppend),
+		Content:       content,
+		ContentTokens: estimateTokens(content),
+		CreateTime:    utils.JSONTime(time.Now()),
+	}
+	if res != nil {
+		item.Seq = res.Seq
+	}
+	return item
+}
+
+func stablePrefix(history string, images []string) []aidto.ChatMessage {
+
+	msgs := []aidto.ChatMessage{{Role: roleSystem, Content: aiprompt.SiteRules()}}
+	if catalog := aiprompt.ManualCatalog(); catalog != "" {
+		msgs = append(msgs, aidto.ChatMessage{Role: roleSystem, Content: catalog})
+	}
+
+	return append(msgs, aidto.ChatMessage{Role: roleUser, Content: history, Images: images})
+}
