@@ -1,0 +1,164 @@
+/* core.productSummary 商品摘要区样式。
+   变量：{{titleColor}}, {{priceColor}}, {{compareColor}}, {{badgeBg}}, {{align}}, @if isCenter */
+
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: {{align}};
+  min-width: 0;
+}
+
+@if isCenter
+& .sky-ps-crumbs, & .sky-ps-rating, & .sky-ps-price-row, & .sky-ps-meta, & .sky-ps-guarantees {
+  justify-content: center;
+}
+@endif
+
+& .sky-ps-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+& .sky-ps-cat {
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ps-brand {
+  padding: 2px 10px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text, #111827);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+& .sky-ps-title {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: {{titleColor}};
+}
+
+& .sky-ps-subtitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ps-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ps-stars {
+  color: var(--sky-c-warning, #f59e0b);
+}
+
+& .sky-ps-reviews {
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ps-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+& .sky-ps-price {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: {{priceColor}};
+}
+
+& .sky-ps-compare {
+  font-size: 1rem;
+  text-decoration: line-through;
+  color: {{compareColor}};
+}
+
+& .sky-ps-save {
+  padding: 2px 8px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: {{badgeBg}};
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+& .sky-ps-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-ps-sku code {
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ps-share {
+  padding: 4px 10px;
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  border-radius: var(--sky-radius-lg, 8px);
+  background: transparent;
+  color: var(--sky-c-text, #111827);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@hover & .sky-ps-share:hover {
+  border-color: {{priceColor}};
+  color: {{priceColor}};
+}
+
+@active & .sky-ps-share:active {
+  transform: scale(0.96);
+}
+
+& .sky-ps-excerpt {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ps-guarantees {
+  margin: 4px 0 0;
+  padding: 12px 0 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  border-top: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+
+& .sky-ps-guarantee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-ps-g-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: {{priceColor}};
+}

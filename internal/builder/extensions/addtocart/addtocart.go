@@ -12,9 +12,14 @@ import (
 const Type = "core.addToCart"
 
 const (
-	defaultLabel = "加入购物车"
+	defaultLabel       = "加入购物车"
+	defaultBuyNowLabel = "立即购买"
+	defaultBuyNowURL   = "/checkout"
 
-	defaultColor = "var(--sky-c-primary, #171717)"
+	defaultColor     = "var(--sky-c-primary, #171717)"
+	defaultTextColor = "var(--sky-c-surface, #fff)"
+	defaultRadius    = "var(--sky-radius-lg, 8px)"
+	defaultBuyNowBg  = "var(--sky-c-text, #111827)"
 )
 
 type Props struct {
@@ -22,7 +27,15 @@ type Props struct {
 
 	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=按钮文字"`
 
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+	ShowBuyNow  bool   `json:"showBuyNow,omitempty" ct:"bool,sec=content,label=显示立即购买"`
+	BuyNowLabel string `json:"buyNowLabel,omitempty" ct:"string,maxlen=20,showif=showBuyNow:true,sec=content,label=立即购买文案"`
+	BuyNowURL   string `json:"buyNowUrl,omitempty" ct:"url,maxlen=200,showif=showBuyNow:true,sec=content,label=立即购买目标页"`
+
+	Color     string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=按钮颜色"`
+	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=按钮文字色"`
+	BuyNowBg  string `json:"buyNowBg,omitempty" ct:"color,maxlen=200,showif=showBuyNow:true,sec=style,label=立即购买底色"`
+	Radius    string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=按钮圆角"`
+	FullWidth bool   `json:"fullWidth,omitempty" ct:"bool,sec=style,label=按钮通栏铺满"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -66,7 +79,7 @@ var Widget = Component{Atom: core.Atom[Props]{
 		DefaultProps:    map[string]any{"showQuantity": false, "label": defaultLabel},
 		TypeName:        Type,
 
-		Translatable: []string{"label"},
+		Translatable: []string{"label", "buyNowLabel"},
 	},
 }}
 
@@ -74,9 +87,30 @@ func effectiveLabel(p *Props) string {
 	return strings.TrimSpace(p.Label)
 }
 
+func effectiveBuyNowLabel(p *Props) string {
+	return strings.TrimSpace(p.BuyNowLabel)
+}
+
+func effectiveBuyNowURL(p *Props) string {
+	if p == nil {
+		return defaultBuyNowURL
+	}
+	u := strings.TrimSpace(p.BuyNowURL)
+	if u == "" {
+		return defaultBuyNowURL
+	}
+	low := strings.ToLower(u)
+	if strings.HasPrefix(low, "javascript:") || strings.HasPrefix(low, "data:") {
+		return defaultBuyNowURL
+	}
+	return u
+}
+
 func effectiveColor(p *Props) string {
-	if c := strings.TrimSpace(p.Color); c != "" {
-		return c
+	if p != nil {
+		if c := strings.TrimSpace(p.Color); c != "" {
+			return c
+		}
 	}
 	return defaultColor
 }
@@ -86,9 +120,30 @@ var addToCartCSS string
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	vars := map[string]string{"color": effectiveColor(p)}
+	textColor := defaultTextColor
+	radius := defaultRadius
+	buyNowBg := defaultBuyNowBg
+	fullWidth := false
+	if p != nil {
+		if c := strings.TrimSpace(p.TextColor); c != "" {
+			textColor = c
+		}
+		if r := strings.TrimSpace(p.Radius); r != "" {
+			radius = r
+		}
+		if c := strings.TrimSpace(p.BuyNowBg); c != "" {
+			buyNowBg = c
+		}
+		fullWidth = p.FullWidth
+	}
+	vars := map[string]string{
+		"color":     effectiveColor(p),
+		"textColor": textColor,
+		"radius":    radius,
+		"buyNowBg":  buyNowBg,
+		"fullWidth": core.BoolVar(fullWidth),
+	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, addToCartCSS, vars); err != nil {
-
 		panic(fmt.Sprintf("addToCart 组件样式解析失败: %v", err))
 	}
 }
@@ -96,7 +151,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed add_to_cart.jet
 var addToCartTemplate string
 
+//go:embed assets/enhance.js
+var enhanceJS string
+
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("add_to_cart", addToCartTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initAddToCartSteppers"},
+		Feats:  []string{"data-atc-stepper", "data-atc-buy-now"},
+		Source: enhanceJS,
+	})
 }

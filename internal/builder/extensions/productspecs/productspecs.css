@@ -1,0 +1,93 @@
+/* core.productSpecs 商品规格参数表样式。
+   变量：{{stripeBg}}, {{borderColor}}, {{labelWidth}}, {{radius}} */
+
+& {
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-pspec-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+&.is-cards .sky-pspec-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+& .sky-pspec-group {
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: var(--sky-c-surface, #fff);
+  overflow: hidden;
+}
+
+& .sky-pspec-group-title {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+  background: {{stripeBg}};
+  border-bottom: var(--sky-border-width, 1px) solid {{borderColor}};
+}
+
+& .sky-pspec-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+& .sky-pspec-row {
+  display: grid;
+  grid-template-columns: minmax(90px, {{labelWidth}}) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: var(--sky-border-width, 1px) solid {{borderColor}};
+  align-items: baseline;
+}
+
+& .sky-pspec-row:last-child {
+  border-bottom: 0;
+}
+
+&.is-table .sky-pspec-row:nth-child(even) {
+  background: {{stripeBg}};
+}
+
+&.is-compact .sky-pspec-row {
+  padding: 7px 12px;
+  gap: 8px;
+}
+
+& .sky-pspec-key {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-pspec-val {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+& .sky-pspec-empty {
+  margin: 0;
+  padding: 16px;
+  border-radius: {{radius}};
+  background: {{stripeBg}};
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  & .sky-pspec-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

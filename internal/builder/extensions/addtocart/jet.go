@@ -23,6 +23,11 @@ type View struct {
 
 	ShowQuantity bool
 
+	ShowBuyNow  bool
+	BuyNowLabel string
+	BuyNowHref  string
+	FullWidth   bool
+
 	Rows []Row
 
 	ChooseVariant bool
@@ -44,6 +49,10 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		CartReadURL:  "/api/site/cart?" + q.Encode(),
 		Label:        effectiveLabel(p),
 		ShowQuantity: p.ShowQuantity,
+		ShowBuyNow:   p.ShowBuyNow,
+		BuyNowLabel:  effectiveBuyNowLabel(p),
+		BuyNowHref:   effectiveBuyNowURL(p),
+		FullWidth:    p.FullWidth,
 	}
 	if content == nil {
 		return View{}, fmt.Errorf("%w: 请将加购按钮放在商品详情中，按钮会自动使用当前商品", core.ErrIncompleteNode)
@@ -78,7 +87,14 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if len(v.Rows) == 0 {
 		return nil, nil
 	}
-	return []string{"data-site-read", "data-site-cart", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance"}, nil
+	attrs = []string{"data-site-read", "data-site-cart", "data-write", "hx-post", "hx-target", "hx-swap", "hx-sync", "hx-disable", "data-component-instance"}
+	if v.ShowQuantity {
+		attrs = append(attrs, "data-atc-stepper")
+	}
+	if v.ShowBuyNow {
+		attrs = append(attrs, "data-atc-buy-now")
+	}
+	return attrs, nil
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

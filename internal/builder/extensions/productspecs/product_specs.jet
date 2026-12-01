@@ -1,0 +1,9 @@
+{* product_specs.jet — core.productSpecs 商品规格参数表 *}
+<div class="{{ .Classes }} sky-pspec is-{{ .V.Layout }}" role="region" aria-label="{{ t("pspecaria", "商品规格参数") }}">
+{{ if .V.Empty }}<p class="sky-pspec-empty">{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("pspecempty", "暂无规格参数") }}{{ end }}</p>
+{{ else }}
+<div class="sky-pspec-groups">{{ range _, g := .V.Groups }}
+<section class="sky-pspec-group">{{ if g.Title }}<h3 class="sky-pspec-group-title">{{ g.Title }}</h3>{{ end }}<dl class="sky-pspec-list">{{ range _, r := g.Rows }}<div class="sky-pspec-row"><dt class="sky-pspec-key">{{ r.Name }}</dt><dd class="sky-pspec-val">{{ r.Value }}</dd></div>{{ end }}</dl></section>
+{{ end }}</div>
+{{ end }}
+</div>

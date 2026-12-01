@@ -15,8 +15,12 @@ import (
 	_ "go_wp/internal/builder/extensions/orderlist"
 	_ "go_wp/internal/builder/extensions/product"
 	_ "go_wp/internal/builder/extensions/productcard"
+	_ "go_wp/internal/builder/extensions/productgallery"
 	_ "go_wp/internal/builder/extensions/productlist"
 	_ "go_wp/internal/builder/extensions/productselector"
+	_ "go_wp/internal/builder/extensions/productspecs"
+	_ "go_wp/internal/builder/extensions/productsummary"
+	_ "go_wp/internal/builder/extensions/producttabssection"
 	_ "go_wp/internal/builder/extensions/searchresults"
 	_ "go_wp/internal/builder/extensions/userforms"
 )

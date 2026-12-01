@@ -1,0 +1,11 @@
+{* product_summary.jet — core.productSummary 商品摘要区（品牌/分类/标题/价格/SKU/评分/保障） *}
+<div class="{{ .Classes }} sky-ps" data-product-summary>
+{{ if .V.Category || .V.Brand }}<div class="sky-ps-crumbs">{{ if .V.Category }}<span class="sky-ps-cat">{{ .V.Category }}</span>{{ end }}{{ if .V.Brand }}<span class="sky-ps-brand">{{ .V.Brand }}</span>{{ end }}</div>{{ end }}
+{{ if .V.Title }}<{{ .V.TitleTag }} class="sky-ps-title">{{ .V.Title }}</{{ .V.TitleTag }}>{{ end }}
+{{ if .V.Subtitle }}<p class="sky-ps-subtitle">{{ .V.Subtitle }}</p>{{ end }}
+{{ if .V.HasRating }}<div class="sky-ps-rating" aria-label="{{ t("psrating", "商品评分") }}"><span class="sky-ps-stars" aria-hidden="true">★</span><strong>{{ .V.Rating }}</strong>{{ if .V.ReviewCount }}<span class="sky-ps-reviews">({{ .V.ReviewCount }} {{ t("psreviews", "条评价") }})</span>{{ end }}</div>{{ end }}
+{{ if .V.Price || .V.ComparePrice }}<div class="sky-ps-price-row">{{ if .V.Price }}<span class="sky-ps-price" data-ps-price>{{ .V.Price }}</span>{{ end }}{{ if .V.ComparePrice }}<span class="sky-ps-compare" data-ps-compare>{{ .V.ComparePrice }}</span>{{ end }}{{ if .V.SavePercent }}<span class="sky-ps-save">{{ .V.SavePercent }}</span>{{ end }}</div>{{ end }}
+{{ if .V.SKU }}<div class="sky-ps-meta"><span class="sky-ps-sku">{{ t("pssku", "SKU：") }}<code data-ps-sku>{{ .V.SKU }}</code></span>{{ if .V.ShowShare }}<button type="button" class="sky-ps-share" data-ps-share data-copied="{{ t("pscopied", "已复制链接") }}">{{ t("psshare", "分享商品") }}</button>{{ end }}</div>{{ else if .V.ShowShare }}<div class="sky-ps-meta"><button type="button" class="sky-ps-share" data-ps-share data-copied="{{ t("pscopied", "已复制链接") }}">{{ t("psshare", "分享商品") }}</button></div>{{ end }}
+{{ if .V.Excerpt }}<p class="sky-ps-excerpt">{{ .V.Excerpt }}</p>{{ end }}
+{{ if len(.V.Guarantees) > 0 }}<ul class="sky-ps-guarantees">{{ range _, g := .V.Guarantees }}<li class="sky-ps-guarantee">{{ if g.IconSVG }}<span class="sky-ps-g-icon" aria-hidden="true">{{ unsafe(g.IconSVG) }}</span>{{ end }}<span>{{ g.Label }}</span></li>{{ end }}</ul>{{ end }}
+</div>

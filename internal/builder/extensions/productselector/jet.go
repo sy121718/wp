@@ -9,11 +9,26 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
+type SwatchValue struct {
+	Key         string
+	Label       string
+	SwatchColor string
+	SwatchImage string
+}
+
+type SwatchGroup struct {
+	Key    string
+	Name   string
+	Values []SwatchValue
+}
+
 type View struct {
-	ProjectID  string
-	HasOptions bool
+	ProjectID   string
+	HasOptions  bool
+	SwatchStyle string
 
 	OptionGroups []product.OptionGroup
+	SwatchGroups []SwatchGroup
 
 	VariantOptions []product.VariantOption
 
@@ -50,9 +65,14 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		return View{}, fmt.Errorf("%w: 商品暂无可用规格，请选择有效商品", core.ErrIncompleteNode)
 	}
 
+	style := effectiveSwatchStyle(p)
+	swatchGroups := buildSwatchGroups(groups, rows, style, parseColorMap(p.ColorMap))
+
 	view := View{
 		ProjectID:      strings.TrimSpace(projectID),
+		SwatchStyle:    style,
 		OptionGroups:   groups,
+		SwatchGroups:   swatchGroups,
 		VariantOptions: rows,
 		HasOptions:     len(groups) > 0 && len(rows) > 1,
 		ShowStock:      ShowStock(p),
@@ -65,6 +85,42 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		view.HasEmpty = view.EmptyText != ""
 	}
 	return view, nil
+}
+
+func buildSwatchGroups(groups []product.OptionGroup, rows []product.VariantOption, style string, colorMap map[string]string) []SwatchGroup {
+	out := make([]SwatchGroup, 0, len(groups))
+	for _, g := range groups {
+		sg := SwatchGroup{Key: g.Key, Name: g.Name}
+		for _, v := range g.Values {
+			sv := SwatchValue{Key: v.Key, Label: v.Label}
+			if style == SwatchColor {
+				if c, ok := colorMap[g.Key+":"+v.Key]; ok {
+					sv.SwatchColor = c
+				} else if c, ok := colorMap[v.Key]; ok {
+					sv.SwatchColor = c
+				}
+			} else if style == SwatchImage {
+				sv.SwatchImage = firstVariantImageFor(rows, g.Key, v.Key)
+			}
+			sg.Values = append(sg.Values, sv)
+		}
+		out = append(out, sg)
+	}
+	return out
+}
+
+func firstVariantImageFor(rows []product.VariantOption, groupKey, valueKey string) string {
+	for _, r := range rows {
+		if r.Image == "" {
+			continue
+		}
+		for _, ch := range r.Choices {
+			if ch.Group == groupKey && ch.Value == valueKey {
+				return r.Image
+			}
+		}
+	}
+	return ""
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {

@@ -1,0 +1,10 @@
+{* product_tabs_section.jet — core.productTabsSection 商品详情选项卡 / 手风琴 *}
+<div class="{{ .Classes }} sky-pts is-{{ .V.NavStyle }}"{{ if !.V.Empty && !.V.IsAccordion }} data-product-tabs{{ end }}>
+{{ if .V.Empty }}<p class="sky-pts-empty">{{ t("ptsempty", "暂无详情内容") }}</p>
+{{ else if .V.IsAccordion }}
+<div class="sky-pts-acc-list">{{ range idx, p := .V.Panels }}<details class="sky-pts-acc"{{ if idx == 0 }} open{{ end }}><summary class="sky-pts-acc-head">{{ p.Title }}</summary><div class="sky-pts-acc-body">{{ unsafe(p.BodyHTML) }}</div></details>{{ end }}</div>
+{{ else }}
+<div class="sky-pts-nav" role="tablist" aria-label="{{ t("ptsaria", "商品详情选项卡") }}">{{ range idx, p := .V.Panels }}<button type="button" class="sky-pts-tab{{ if idx == 0 }} is-active{{ end }}" role="tab" id="pts-{{ .NodeID }}-{{ p.ID }}" aria-controls="pts-panel-{{ .NodeID }}-{{ p.ID }}" aria-selected="{{ if idx == 0 }}true{{ else }}false{{ end }}" data-pts-tab="{{ p.ID }}">{{ p.Title }}</button>{{ end }}</div>
+<div class="sky-pts-panels">{{ range idx, p := .V.Panels }}<section class="sky-pts-panel{{ if idx == 0 }} is-active{{ end }}" role="tabpanel" id="pts-panel-{{ .NodeID }}-{{ p.ID }}" aria-labelledby="pts-{{ .NodeID }}-{{ p.ID }}" data-pts-panel="{{ p.ID }}"{{ if idx != 0 }} hidden{{ end }}>{{ unsafe(p.BodyHTML) }}</section>{{ end }}</div>
+{{ end }}
+</div>

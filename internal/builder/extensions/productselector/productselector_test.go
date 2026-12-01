@@ -230,3 +230,35 @@ func TestBuildViewStockFragmentURLCarriesRenderProject(t *testing.T) {
 		t.Fatalf("产物里的可用量片段地址没带工程:\n%s", buf.String())
 	}
 }
+
+func TestBuildViewSwatchColorAndImage(t *testing.T) {
+	p := decodePropsOf(t, map[string]any{
+		"swatchStyle": "color",
+		"colorMap":    "red:#ef4444\nblue:#3b82f6",
+	})
+	view, err := buildViewFor(&p, stubResolver{values: map[string]string{
+		"product.options":  testOptions,
+		"product.variants": `[{"id":"var-1","sku":"SKU-1","price":"99","image":"https://img.test/red.jpg","enabled":true,"options":{"color":"red"}},{"id":"var-2","sku":"SKU-2","price":"109","image":"https://img.test/blue.jpg","enabled":true,"options":{"color":"blue"}}]`,
+	}})
+	if err != nil {
+		t.Fatalf("BuildView(color): %v", err)
+	}
+	if view.SwatchStyle != SwatchColor || len(view.SwatchGroups) != 1 || view.SwatchGroups[0].Values[0].SwatchColor != "#ef4444" {
+		t.Fatalf("颜色色板解析异常: %+v", view.SwatchGroups)
+	}
+	if view.VariantOptions[0].Image != "https://img.test/red.jpg" {
+		t.Fatalf("规格行未携带图片事实: %+v", view.VariantOptions[0])
+	}
+
+	pImg := decodePropsOf(t, map[string]any{"swatchStyle": "image"})
+	viewImg, err := buildViewFor(&pImg, stubResolver{values: map[string]string{
+		"product.options":  testOptions,
+		"product.variants": `[{"id":"var-1","sku":"SKU-1","price":"99","image":"https://img.test/red.jpg","enabled":true,"options":{"color":"red"}},{"id":"var-2","sku":"SKU-2","price":"109","enabled":true,"options":{"color":"blue"}}]`,
+	}})
+	if err != nil {
+		t.Fatalf("BuildView(image): %v", err)
+	}
+	if viewImg.SwatchGroups[0].Values[0].SwatchImage != "https://img.test/red.jpg" {
+		t.Fatalf("图样色板未绑定对应变体首图: %+v", viewImg.SwatchGroups)
+	}
+}

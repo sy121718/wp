@@ -125,6 +125,8 @@ type VariantOption struct {
 
 	SKUCode string
 
+	Image string
+
 	Price string
 
 	ComparePrice string
@@ -347,7 +349,7 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 		row := VariantOption{
 			ID:      r.ID,
 			Choices: choices,
-			SKUCode: r.SKU, Labels: strings.Join(parts, " · "),
+			SKUCode: r.SKU, Image: strings.TrimSpace(r.Image), Labels: strings.Join(parts, " · "),
 			Price: currency + r.Price,
 		}
 

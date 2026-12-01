@@ -49,17 +49,18 @@
   gap: var(--sky-space-3, 6px);
   padding: var(--sky-space-3, 6px) 14px;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-pill, 999px);
+  border-radius: {{swatchRadius}};
   cursor: pointer;
   min-width: 0;
   max-width: 100%;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
 }
 
 /* label 包裹原生 radio 与文字，重复实例不用复用全页 ID。 */
 & .sky-selector-radio:checked + .sky-selector-value {
-  border-color: var(--sky-c-primary, #2563eb);
-  color: var(--sky-c-primary, #2563eb);
-  background: var(--sky-c-primary-weak, rgba(37,99,235,0.08));
+  border-color: {{activeColor}};
+  color: {{activeColor}};
+  background: color-mix(in srgb, {{activeColor}} 10%, transparent);
 }
 
 & .sky-selector-radio:focus-visible + .sky-selector-value {
@@ -118,4 +119,33 @@
 & .sky-selector-empty {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-selector-value.is-color {
+  padding: 4px 10px 4px 4px;
+}
+
+& .sky-selector-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: inherit;
+  border: 1px solid rgba(0, 0, 0, .14);
+  flex: 0 0 auto;
+}
+
+& .sky-selector-value.is-image {
+  padding: 4px;
+}
+
+& .sky-selector-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: calc({{swatchRadius}} - 2px);
+  display: block;
+}
+
+& .sky-selector-swatch-name {
+  font-size: .85rem;
+  line-height: 1.2;
 }

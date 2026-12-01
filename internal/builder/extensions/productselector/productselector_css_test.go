@@ -34,6 +34,11 @@ func TestProductSelectorCSSRules(t *testing.T) {
 		".sky-c-t .sky-selector-stock {",
 		".sky-c-t .sky-selector-variant .is-out {",
 		".sky-c-t .sky-selector-empty {",
+		".sky-c-t .sky-selector-value.is-color {",
+		".sky-c-t .sky-selector-swatch {",
+		".sky-c-t .sky-selector-value.is-image {",
+		".sky-c-t .sky-selector-thumb {",
+		".sky-c-t .sky-selector-swatch-name {",
 	}
 	last := -1
 	for _, w := range want {

@@ -29,14 +29,48 @@
 & .sky-cart-add-choice { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 14px; }
 & .sky-cart-add-choice select { width: 100%; min-height: 44px; padding: 10px 12px; border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db); border-radius: 8px; background: var(--sky-c-surface, #fff); color: inherit; font: inherit; }
 
+& .sky-cart-qty-wrap {
+  display: inline-flex;
+  align-items: center;
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
+  border-radius: {{radius}};
+  background: var(--sky-c-surface, #fff);
+  overflow: hidden;
+}
+
+& .sky-cart-qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@hover & .sky-cart-qty-btn:hover {
+  background: rgba(0, 0, 0, .05);
+}
+
+@active & .sky-cart-qty-btn:active {
+  background: rgba(0, 0, 0, .1);
+}
+
 & .sky-cart-add-qty {
   /* 多端硬规则（审计 UI-015）：不写死绝对宽度，窄视口按容器收口。 */
   width: min(100%, 72px);
   min-height: 44px;
   padding: var(--sky-space-3, 6px) var(--sky-space-4, 8px);
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
-  border-radius: var(--sky-radius-lg, 8px);
-  background: var(--sky-c-surface, #fff);
+  border: 0;
+  border-left: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-right: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: center;
@@ -49,14 +83,46 @@
   min-height: 44px;
   padding: var(--sky-space-5, 10px) 18px;
   border: 0;
-  border-radius: var(--sky-radius-lg, 8px);
+  border-radius: {{radius}};
   background: {{color}};
-  color: var(--sky-c-surface, #fff);
+  color: {{textColor}};
   font: inherit;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
 }
+
+& .sky-cart-buy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--sky-space-5, 10px) 18px;
+  border: 0;
+  border-radius: {{radius}};
+  background: {{buyNowBg}};
+  color: {{textColor}};
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@hover & .sky-cart-buy-btn:hover {
+  filter: brightness(1.08);
+}
+
+@active & .sky-cart-buy-btn:active {
+  filter: brightness(0.94);
+}
+
+@if fullWidth
+& .sky-cart-add-btn.is-full, & .sky-cart-buy-btn.is-full {
+  flex: 1 1 180px;
+  width: 100%;
+}
+@endif
 
 /* 交互反馈（:hover 提亮 / :active 按压）不在这里写：
    样式源只支持 max-width 断点（桌面优先），而 hover 的规则必须包在 @media (hover: hover) 里

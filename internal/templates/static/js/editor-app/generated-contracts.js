@@ -308,6 +308,22 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.productGallery": {
+        "type": "core.productGallery",
+        "alignKey": "demoImages",
+        "field": "alt",
+        "noun": "图片",
+        "label": "说明",
+        "addText": "+ 添加画廊图片",
+        "extra": [
+            {
+                "key": "url",
+                "label": "图片",
+                "kind": "media"
+            }
+        ],
+        "plain": true
+    },
     "core.productList": {
         "type": "core.productList",
         "alignKey": "staticItems",
@@ -355,6 +371,84 @@ export const alignedRepeaters = {
                 "key": "link",
                 "label": "链接",
                 "kind": "url"
+            }
+        ],
+        "plain": true
+    },
+    "core.productSpecs": {
+        "type": "core.productSpecs",
+        "alignKey": "specs",
+        "field": "name",
+        "noun": "参数",
+        "label": "参数名",
+        "addText": "+ 添加规格参数",
+        "extra": [
+            {
+                "key": "value",
+                "label": "参数值",
+                "kind": "text"
+            },
+            {
+                "key": "group",
+                "label": "所属分组",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
+    "core.productSummary": {
+        "type": "core.productSummary",
+        "alignKey": "guarantees",
+        "field": "label",
+        "noun": "保障项",
+        "label": "保障文案",
+        "addText": "+ 添加保障承诺",
+        "extra": [
+            {
+                "key": "icon",
+                "label": "图标",
+                "kind": "icon"
+            }
+        ],
+        "plain": true
+    },
+    "core.productTabsSection": {
+        "type": "core.productTabsSection",
+        "alignKey": "tabs",
+        "field": "title",
+        "noun": "选项卡",
+        "label": "标签标题",
+        "addText": "+ 添加详情选项卡",
+        "extra": [
+            {
+                "key": "source",
+                "label": "内容来源",
+                "kind": "select",
+                "options": [
+                    {
+                        "value": "custom",
+                        "label": "自定义富文本"
+                    },
+                    {
+                        "value": "description",
+                        "label": "绑定当前商品详情"
+                    },
+                    {
+                        "value": "specs",
+                        "label": "绑定当前商品参数"
+                    }
+                ]
+            },
+            {
+                "key": "content",
+                "label": "自定义正文",
+                "kind": "richtext",
+                "showWhen": {
+                    "key": "source",
+                    "values": [
+                        "custom"
+                    ]
+                }
             }
         ],
         "plain": true
@@ -1320,6 +1414,34 @@ export const paletteSpec = {
                 "product"
             ]
         },
+        "core.productGallery": {
+            "type": "core.productGallery",
+            "displayName": "商品画廊",
+            "hint": "主图切换、缩略图条、悬停放大与灯箱（支持绑定当前商品图库与规格切图）",
+            "category": "basic",
+            "defaultProps": {
+                "badgeText": "新品",
+                "dataMode": "static",
+                "demoImages": [
+                    {
+                        "alt": "商品主视图",
+                        "url": "/static/img/placeholder-card.svg"
+                    },
+                    {
+                        "alt": "细节展示图",
+                        "url": "/static/img/compare-before.svg"
+                    },
+                    {
+                        "alt": "场景实拍图",
+                        "url": "/static/img/compare-after.svg"
+                    }
+                ],
+                "enableLightbox": true,
+                "enableZoom": true,
+                "mainRatio": "1:1",
+                "thumbPos": "bottom"
+            }
+        },
         "core.productList": {
             "type": "core.productList",
             "displayName": "商品列表",
@@ -1354,6 +1476,109 @@ export const paletteSpec = {
                 "emptyText": "该商品暂无可选规格",
                 "optionsField": "product.options",
                 "variantsField": "product.variants"
+            }
+        },
+        "core.productSpecs": {
+            "type": "core.productSpecs",
+            "displayName": "商品规格参数表",
+            "hint": "按分组或双栏表格展示规格参数与材质尺寸（支持绑定当前商品规格数据）",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "emptyText": "暂无规格参数",
+                "layout": "table",
+                "specs": [
+                    {
+                        "group": "基本参数",
+                        "name": "驱动单元",
+                        "value": "40mm 定制动圈"
+                    },
+                    {
+                        "group": "基本参数",
+                        "name": "频响范围",
+                        "value": "10Hz - 40kHz"
+                    },
+                    {
+                        "group": "续航与连接",
+                        "name": "蓝牙协议",
+                        "value": "Bluetooth 5.3 / LDAC"
+                    },
+                    {
+                        "group": "续航与连接",
+                        "name": "续航时间",
+                        "value": "约 48 小时（开启降噪）"
+                    }
+                ]
+            }
+        },
+        "core.productSummary": {
+            "type": "core.productSummary",
+            "displayName": "商品摘要区",
+            "hint": "展示品牌分类、标题、价格折扣、评分、SKU、简述与信任保障（可联动规格切换）",
+            "category": "basic",
+            "defaultProps": {
+                "currency": "¥",
+                "dataMode": "static",
+                "demoBrand": "SONIC STUDIO",
+                "demoCategory": "精选音频",
+                "demoComparePrice": "1599.00",
+                "demoExcerpt": "采用轻量化记忆海绵耳罩与混合数字降噪技术，兼顾工作室监听解析度与全天候佩戴舒适度。",
+                "demoPrice": "1299.00",
+                "demoRating": "4.9",
+                "demoReviewCount": "128",
+                "demoSku": "SN-PRO-001",
+                "demoSubtitle": "40mm 定制动圈单元 · 48 小时续航 · 多设备无缝切换",
+                "demoTitle": "Studio Pro 无线主动降噪头戴耳机",
+                "guarantees": [
+                    {
+                        "icon": "truck",
+                        "label": "顺丰包邮 48 小时发货"
+                    },
+                    {
+                        "icon": "shield",
+                        "label": "7 天无理由退换 · 2 年质保"
+                    },
+                    {
+                        "icon": "check",
+                        "label": "品牌官方正品直供"
+                    }
+                ],
+                "showBrand": true,
+                "showCategory": true,
+                "showExcerpt": true,
+                "showGuarantees": true,
+                "showRating": true,
+                "showShare": true,
+                "showSku": true,
+                "titleTag": "h1"
+            }
+        },
+        "core.productTabsSection": {
+            "type": "core.productTabsSection",
+            "displayName": "商品详情选项卡",
+            "hint": "产品说明、规格参数与售后政策分栏或折叠切换，支持自动绑定当前商品详情与参数",
+            "category": "basic",
+            "defaultProps": {
+                "dataMode": "static",
+                "navStyle": "underline",
+                "stickyNav": false,
+                "tabs": [
+                    {
+                        "content": "\u003cp\u003e高精度声学腔体与严苛品控工艺，呈现细节丰富的自然听感。\u003c/p\u003e",
+                        "source": "description",
+                        "title": "商品详情"
+                    },
+                    {
+                        "content": "\u003cp\u003e频响范围 10Hz - 40kHz · 阻抗 32Ω · 净重 240g。\u003c/p\u003e",
+                        "source": "specs",
+                        "title": "规格参数"
+                    },
+                    {
+                        "content": "\u003cp\u003e包装清单：耳机主机、便携收纳盒、Type-C 充电线及 2 年质保凭证。\u003c/p\u003e",
+                        "source": "custom",
+                        "title": "包装与售后"
+                    }
+                ]
             }
         },
         "core.progress": {

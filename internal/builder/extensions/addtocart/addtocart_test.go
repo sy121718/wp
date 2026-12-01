@@ -104,3 +104,26 @@ func TestEffectiveButtonText(t *testing.T) {
 		t.Fatalf("自定义文字应原样使用，实际 %q", got)
 	}
 }
+
+func TestBuildViewBuyNowAndUnsafeURL(t *testing.T) {
+	v, err := BuildView(&Props{
+		ShowBuyNow:  true,
+		BuyNowLabel: "马上结账",
+		BuyNowURL:   "javascript:alert(1)",
+		FullWidth:   true,
+	}, baseContent(), "proj-1", "")
+	if err != nil {
+		t.Fatalf("BuildView: %v", err)
+	}
+	if !v.ShowBuyNow || v.BuyNowLabel != "马上结账" || !v.FullWidth {
+		t.Fatalf("立即购买视图异常: %+v", v)
+	}
+	if v.BuyNowHref != defaultBuyNowURL {
+		t.Fatalf("危险协议应回退到 %q，实际 %q", defaultBuyNowURL, v.BuyNowHref)
+	}
+	attrs, _ := v.DeclareFeatures()
+	joined := strings.Join(attrs, " ")
+	if !strings.Contains(joined, "data-atc-buy-now") {
+		t.Fatalf("开启立即购买后应声明 data-atc-buy-now: %v", attrs)
+	}
+}

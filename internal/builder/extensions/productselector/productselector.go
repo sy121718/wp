@@ -21,16 +21,27 @@ const (
 	StockFallback = "以结算时库存为准"
 )
 
+const (
+	SwatchPill  = "pill"
+	SwatchColor = "color"
+	SwatchImage = "image"
+)
+
 type Props struct {
 	ProductSource string `json:"productSource,omitempty" ct:"select,current=当前商品,specific=指定商品,hidden,sec=content,label=商品来源"`
 	ProductID     string `json:"productId,omitempty" ct:"string,maxlen=36,hidden,sec=content,label=商品"`
 
-	OptionsField  string             `json:"optionsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格维度字段"`
-	VariantsField string             `json:"variantsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格组合字段"`
-	Currency      string             `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=价格展示符号"`
-	Stock         string             `json:"stock,omitempty" ct:"select,=开启,off=关闭,default=,sec=content,label=实时可用量"`
-	EmptyText     string             `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
-	Advanced      core.AdvancedProps `json:"advanced" ct:"group"`
+	OptionsField  string `json:"optionsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格维度字段"`
+	VariantsField string `json:"variantsField,omitempty" ct:"string,maxlen=60,hidden,sec=content,label=规格组合字段"`
+	Currency      string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=价格展示符号"`
+	Stock         string `json:"stock,omitempty" ct:"select,=开启,off=关闭,default=,sec=content,label=实时可用量"`
+	EmptyText     string `json:"emptyText,omitempty" ct:"text,maxlen=50,sec=content,label=空态文案"`
+
+	SwatchStyle  string             `json:"swatchStyle,omitempty" ct:"select,pill=胶囊文字,color=色块圆点,image=规格缩略图,default=pill,sec=style,label=色板形态"`
+	ColorMap     string             `json:"colorMap,omitempty" ct:"textarea,maxlen=1000,showif=swatchStyle:color,sec=style,label=色值映射(key:#hex 每行一项)"`
+	ActiveColor  string             `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=选中主色"`
+	SwatchRadius string             `json:"swatchRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=色板圆角"`
+	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
 type Component struct {
@@ -71,6 +82,11 @@ func validateExtra(p *Props, _ string) (err error) {
 	case "", "off":
 	default:
 		return fmt.Errorf("无效的实时可用量开关 %q（空 = 开启 / off = 关闭）", p.Stock)
+	}
+	switch effectiveSwatchStyle(p) {
+	case SwatchPill, SwatchColor, SwatchImage:
+	default:
+		return fmt.Errorf("无效的色板形态 %q", p.SwatchStyle)
 	}
 	return bindingErr
 }
@@ -134,12 +150,58 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed productselector.css
 var productselectorCSS string
 
-func compileCSS(id string, _ *Props, b *core.CSSBuckets) {
+func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
-	if err := core.ApplyComponentCSS(b, sel, productselectorCSS); err != nil {
-
+	activeColor := "var(--sky-c-primary, #2563eb)"
+	if p != nil && strings.TrimSpace(p.ActiveColor) != "" {
+		activeColor = strings.TrimSpace(p.ActiveColor)
+	}
+	swatchRadius := "var(--sky-radius-pill, 999px)"
+	if p != nil && strings.TrimSpace(p.SwatchRadius) != "" {
+		swatchRadius = strings.TrimSpace(p.SwatchRadius)
+	}
+	vars := map[string]string{
+		"activeColor":  activeColor,
+		"swatchRadius": swatchRadius,
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, productselectorCSS, vars); err != nil {
 		panic(fmt.Sprintf("productselector 组件样式解析失败: %v", err))
 	}
+}
+
+func effectiveSwatchStyle(p *Props) string {
+	if p == nil || strings.TrimSpace(p.SwatchStyle) == "" {
+		return SwatchPill
+	}
+	return strings.TrimSpace(p.SwatchStyle)
+}
+
+func parseColorMap(raw string) map[string]string {
+	out := make(map[string]string)
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		sep := strings.IndexAny(line, ":=")
+		if sep <= 0 {
+			continue
+		}
+		key := strings.TrimSpace(line[:sep])
+		val := strings.TrimSpace(line[sep+1:])
+		if key == "" || !safeSwatchColor(val) {
+			continue
+		}
+		out[key] = val
+	}
+	return out
+}
+
+func safeSwatchColor(v string) bool {
+	if v == "" || len(v) > 64 || strings.ContainsAny(v, ";{}<>\"'\\\n\r") {
+		return false
+	}
+	return strings.HasPrefix(v, "#") || strings.HasPrefix(v, "rgb(") || strings.HasPrefix(v, "rgba(") || strings.HasPrefix(v, "hsl(") || strings.HasPrefix(v, "var(")
 }
 
 func init() {
