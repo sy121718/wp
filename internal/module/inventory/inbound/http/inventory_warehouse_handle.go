@@ -10,6 +10,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	bulkids "go_wp/pkg/bulkids"
 )
 
@@ -35,10 +36,7 @@ func (h *inventoryPageHandle) InventoryWarehousesPage(c *gin.Context) {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
 		inventoryFail(c, err)
@@ -66,10 +64,7 @@ func (h *inventoryPageHandle) warehouseFormPage(c *gin.Context) (*inventorydto.W
 		pageview.FailParam(c, "inventory")
 		return nil, "", ""
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	return &inventorydto.WarehouseFormPageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,

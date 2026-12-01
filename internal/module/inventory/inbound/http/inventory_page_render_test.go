@@ -117,7 +117,7 @@ func (s *inventoryPageRenderCatalog) ListAllVariantOptions(context.Context, stri
 }
 
 func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventoryService,
-	projects projectcontract.ProjectService, catalog ...productcontract.VariantOptionsReader) *gin.Engine {
+	projects projectcontract.ProjectLister, catalog ...productcontract.VariantOptionsReader) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -227,7 +227,7 @@ func TestInventoryPagesLoadFailureRenderPage(t *testing.T) {
 		name        string
 		path        string
 		inv         *inventoryPageRenderStub
-		projects    projectcontract.ProjectService
+		projects    projectcontract.ProjectLister
 		catalog     productcontract.VariantOptionsReader
 		emptyText   string
 		htmlFailure bool

@@ -61,10 +61,7 @@ func (h *inventoryTransferPageHandle) transfersData(c *gin.Context,
 	if err != nil {
 		return nil, err
 	}
-	selected := query.ProjectID
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	list := []*inventorydto.TransferRowResp{}
 	var total int64
 	// 分页口径归业务层：service 在 ListTransfers 时归一页码与页大小，
@@ -204,10 +201,7 @@ func (h *inventoryTransferPageHandle) transferPageBasics(c *gin.Context, project
 		inventoryFail(c, err)
 		return nil, "", false
 	}
-	selected = strings.TrimSpace(projectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected = projectcontract.PickSelected(projectID, projects)
 	return projects, selected, true
 }
 
@@ -309,13 +303,13 @@ func transferRejectOperator(c *gin.Context, req *inventorydto.TransferRejectReq)
 
 type inventoryTransferPageHandle struct {
 	transfers inventoryTransferContract
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 
 	warehouses func(c *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
 func NewInventoryTransferPageHandle(transfers inventoryTransferContract,
-	projects projectcontract.ProjectService,
+	projects projectcontract.ProjectLister,
 	warehouseLister func(c *gin.Context, projectID string) ([]inventorydto.WarehouseRowResp, error)) *inventoryTransferPageHandle {
 	return &inventoryTransferPageHandle{transfers: transfers, projects: projects, warehouses: warehouseLister}
 }

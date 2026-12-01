@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/money"
 	"go_wp/pkg/pagination"
@@ -39,10 +40,7 @@ func (h *inventoryPageHandle) movementsData(c *gin.Context, query *inventorydto.
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(query.ProjectID)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
 		return nil, err

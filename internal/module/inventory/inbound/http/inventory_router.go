@@ -24,7 +24,7 @@ import (
 // Service 由应用启动层构造：数据库、工程契约与跨模块端口都在启动层给齐；这里只建
 // 句柄、挂路由，不构造 service、不取容器、不做跨模块接线。
 func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService,
-	project projectcontract.ProjectService) {
+	project projectcontract.ProjectLister) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -105,7 +105,7 @@ func RegisterInventoryTools(tools *mcp.Registry, idem mcp.IdempotencyStore,
 type InventoryConfig struct {
 	DB *gorm.DB
 
-	Projects     projectcontract.ProjectService
+	Projects     projectcontract.ProjectResolver
 	CipherSecret string
 	Attachments  inventorycontract.AttachmentResolver
 }
@@ -131,7 +131,7 @@ func (m *InventoryModule) Link(d inventoryservice.InventoryLinkDeps) {
 type InventorySetupDeps struct {
 	*platform.Platform
 
-	Projects projectcontract.ProjectService
+	Projects projectcontract.ProjectLister
 	Products productcontract.VariantOptionsReader
 }
 
@@ -146,7 +146,7 @@ func (m *InventoryModule) Setup(d InventorySetupDeps) {
 
 // setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
 func setupInventoryPages(pages *gin.RouterGroup, svc inventorycontract.InventoryService,
-	project projectcontract.ProjectService, products productcontract.VariantOptionsReader) {
+	project projectcontract.ProjectLister, products productcontract.VariantOptionsReader) {
 	if pages == nil {
 		return
 	}

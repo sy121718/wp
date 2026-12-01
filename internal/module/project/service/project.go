@@ -218,6 +218,21 @@ func (s *Service) List(ctx context.Context) (res []projectdto.ProjectResp, err e
 	return res, nil
 }
 
+// ListProjectIDs 返回全部有效工程 ID 列表。
+func (s *Service) ListProjectIDs(ctx context.Context) ([]string, error) {
+	list, err := s.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(list))
+	for i := range list {
+		if id := strings.TrimSpace(list[i].ID); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
 func (s *Service) ListRetentionPolicies(ctx context.Context) (res []projectdto.RetentionPolicyResp, err error) {
 	entities, err := s.model.ListRetentionPolicies(ctx)
 	if err != nil {

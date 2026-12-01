@@ -2,6 +2,7 @@ package projectcontract
 
 import (
 	"context"
+	"strings"
 
 	projectdto "go_wp/internal/module/project/dto"
 )
@@ -32,12 +33,35 @@ type ProjectResolver interface {
 	ResolveProjectID(ctx context.Context, explicit string) (string, error)
 }
 
+// ProjectLister 供后台页面工程选择器使用的窄接口。
+type ProjectLister interface {
+	List(ctx context.Context) (res []projectdto.ProjectResp, err error)
+}
+
+// ProjectIDs 供后台任务与聚合查询使用的工程 ID 列表窄接口。
+type ProjectIDs interface {
+	ListProjectIDs(ctx context.Context) ([]string, error)
+}
+
+// PickSelected 从工程列表中选出当前生效的工程 ID：
+// raw 非空（去空白后）返回 trimmed raw；否则若列表非空返回首个工程 ID；否则返回空串。
+func PickSelected(raw string, projects []ProjectResp) string {
+	if id := strings.TrimSpace(raw); id != "" {
+		return id
+	}
+	if len(projects) > 0 {
+		return projects[0].ID
+	}
+	return ""
+}
+
 var ParseSiteSettings = projectdto.ParseSiteSettings
 
 type ProjectService interface {
 	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
 
 	List(ctx context.Context) (res []projectdto.ProjectResp, err error)
+	ListProjectIDs(ctx context.Context) ([]string, error)
 	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
 	Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error)
 	Exists(ctx context.Context, id string) (exists bool, err error)

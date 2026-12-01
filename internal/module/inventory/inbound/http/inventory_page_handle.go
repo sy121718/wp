@@ -45,14 +45,14 @@ const (
 
 type inventoryPageHandle struct {
 	inventory inventorycontract.InventoryService
-	projects  projectcontract.ProjectService
+	projects  projectcontract.ProjectLister
 
 	products productcontract.VariantOptionsReader
 }
 
 // NewInventoryPageHandle 构造库存页面控制器。
 func NewInventoryPageHandle(inventory inventorycontract.InventoryService,
-	projects projectcontract.ProjectService, products productcontract.VariantOptionsReader) *inventoryPageHandle {
+	projects projectcontract.ProjectLister, products productcontract.VariantOptionsReader) *inventoryPageHandle {
 	return &inventoryPageHandle{inventory: inventory, projects: projects, products: products}
 }
 
@@ -78,10 +78,7 @@ func (h *inventoryPageHandle) inventoryOverviewData(c *gin.Context,
 	if err != nil {
 		return nil, err
 	}
-	selected := strings.TrimSpace(projectQuery)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(projectQuery, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
 		return nil, err
@@ -139,10 +136,7 @@ func (h *inventoryPageHandle) InventoryStockDetailPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	sku := strings.TrimSpace(query.SKUCode)
 	if sku == "" {
 		pageview.FailParam(c, inventoryErrScene)
@@ -214,10 +208,7 @@ func (h *inventoryPageHandle) InventoryAdjustPage(c *gin.Context) {
 		inventoryFail(c, err)
 		return
 	}
-	selected := strings.TrimSpace(query.Project)
-	if selected == "" && len(projects) > 0 {
-		selected = projects[0].ID
-	}
+	selected := projectcontract.PickSelected(query.Project, projects)
 	warehouses, err := h.listWarehouses(c, selected)
 	if err != nil {
 		inventoryFail(c, err)
