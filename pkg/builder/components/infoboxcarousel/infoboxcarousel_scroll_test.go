@@ -53,10 +53,15 @@ document.addEventListener("DOMContentLoaded", function () {
   var next = root.querySelector("[data-next]");
   var prev = root.querySelector("[data-prev]");
   var dots = root.querySelectorAll(".sky-slider-dot");
-  var w = slides[0] ? slides[0].offsetWidth : 0;
   vp.style.scrollBehavior = "auto";
   var out = [];
   var phases = [0, 1, 3];
+  function activeDotIndex() {
+    for (var d = 0; d < dots.length; d++) {
+      if (dots[d].classList.contains("is-active")) { return d; }
+    }
+    return -1;
+  }
   (function step(i) {
     if (i >= phases.length) {
       var pre = document.createElement("pre");
@@ -65,28 +70,35 @@ document.addEventListener("DOMContentLoaded", function () {
       document.body.appendChild(pre);
       return;
     }
+    var w = slides[0] ? slides[0].offsetWidth : 0;
     vp.scrollLeft = w * phases[i];
     // headless 里用脚本改 scrollLeft 不会稳定派发 scroll 事件（触摸/滚轮等真实滚动会），
     // 这里手动补一次，否则圆点同步逻辑根本不会被触发。
     vp.dispatchEvent(new Event("scroll"));
-    setTimeout(function () {
-      var active = -1;
-      for (var d = 0; d < dots.length; d++) { if (dots[d].classList.contains("is-active")) { active = d; } }
-      out.push({
-        k: phases[i],
-        slides: slides.length,
-        dotCount: dots.length,
-        activeDot: active,
-        activeClass: dots[0] ? dots[0].className : "",
-        secondClass: dots[1] ? dots[1].className : "",
-        slideW: w,
-        scrollLeft: vp.scrollLeft,
-        next: rect(next),
-        prev: rect(prev),
-        root: rect(root)
-      });
-      step(i + 1);
-    }, 200);
+    var tries = 0;
+    function checkDot() {
+      var active = activeDotIndex();
+      if (active === phases[i] || tries >= 40) {
+        out.push({
+          k: phases[i],
+          slides: slides.length,
+          dotCount: dots.length,
+          activeDot: active,
+          activeClass: dots[0] ? dots[0].className : "",
+          secondClass: dots[1] ? dots[1].className : "",
+          slideW: w,
+          scrollLeft: vp.scrollLeft,
+          next: rect(next),
+          prev: rect(prev),
+          root: rect(root)
+        });
+        step(i + 1);
+        return;
+      }
+      tries++;
+      setTimeout(checkDot, 50);
+    }
+    setTimeout(checkDot, 100);
   })(0);
 });
 </script>`
@@ -161,7 +173,7 @@ func TestInfoBoxCarouselArrowsAndDotsStillWork(t *testing.T) {
 	base := got[0]
 	for _, s := range got[1:] {
 		if s.ScrollLeft < 1 {
-			t.Fatalf("第 %d 张没有滚动（scrollLeft=%v）", s.K+1, s.ScrollLeft)
+			t.Fatalf("第 %d 张没有滚动（scrollLeft=%v, slideW=%v, activeDot=%d）", s.K+1, s.ScrollLeft, s.SlideW, s.ActiveDot)
 		}
 		t.Logf("第 %d 张 next=[%.1f,%.1f] prev=[%.1f,%.1f] root=[%.1f,%.1f] activeDot=%d scrollLeft=%.0f slideW=%.0f dot0=%q dot1=%q",
 			s.K+1, s.Next.L, s.Next.R, s.Prev.L, s.Prev.R, s.Root.L, s.Root.R, s.ActiveDot, s.ScrollLeft, s.SlideW, s.ActiveClass, s.SecondClass)

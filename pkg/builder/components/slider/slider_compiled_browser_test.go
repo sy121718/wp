@@ -60,6 +60,9 @@ func compiledSliderMatrix(t *testing.T) string {
 }
 
 func TestSliderCompiledBrowserMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("跳过耗时约 100s 的 Chromium 矩阵测试（去掉 -short 以完整运行）")
+	}
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Fatal(err)
