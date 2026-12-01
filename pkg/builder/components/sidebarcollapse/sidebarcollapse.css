@@ -1,7 +1,8 @@
 /* sidebarcollapse.css — 侧栏收合（语料 #1-048）。收起后只剩图标。 */
 & {
   --sky-sbc-w: {{w}};
-  width: var(--sky-sbc-w);
+  width: min(100%, var(--sky-sbc-w));
+  box-sizing: border-box;
   border: 1px solid var(--sky-c-border, #e5e7eb);
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-surface, #fff);
@@ -44,3 +45,4 @@
 &:not([open]) .sky-sbc-item { justify-content: center; padding: 9px 0; }
 &:not([open]) .sky-sbc-toggle { transform: rotate(180deg); margin: 0 auto; }
 @hover & .sky-sbc-item:not(.is-active):hover { background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
+@active & .sky-sbc-item:not(.is-active):active { background: var(--sky-c-surface-alt, rgba(0,0,0,0.08)); }

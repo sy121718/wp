@@ -123,17 +123,25 @@ test('保存等待真实几何日志验收，并保存等待期间的后续编�
     assert.equal(wb.saveState, 'saved');
 });
 
-test('几何验收失败时保存与发布均不进入宿主，输入保持不变', async () => {
-    let hostCalls = 0;
+test('几何日志未收敛时降级按当前文档保存与发布，不阻断宿主提交', async () => {
+    const saved = [];
+    let published = 0;
     const core = loadCore();
-    core.configureHost({ save() { hostCalls++; }, publish() { hostCalls++; } });
+    core.configureHost({
+        save(wb, doc) { saved.push(doc); return Promise.resolve({ draftVersion: 2 }); },
+        afterSave() {},
+        onSaved() {},
+        publish() { published++; return Promise.resolve(true); }
+    });
     const { api } = loadApi(core, { flushGeometryEdits: async () => false });
     const { wb } = editor(api);
     const before = JSON.stringify(wb.doc);
-    assert.equal(await wb.saveDraft(), false);
-    assert.equal(await wb.publishFlow(), false);
-    assert.equal(hostCalls, 0);
-    assert.equal(JSON.stringify(wb.doc), before);
+    assert.equal(await wb.saveDraft(), true);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0], before);
+    assert.equal(wb.draftVersion, 2);
+    assert.equal(wb.saveState, 'saved');
     assert.equal(wb.busy, false);
-    assert.equal(wb.draftVersion, 1);
+    assert.equal(await wb.publishFlow(), true);
+    assert.equal(published, 1);
 });

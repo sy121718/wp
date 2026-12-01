@@ -1252,6 +1252,22 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 /* 字段提示（如「先选内容集合」）：次要色小字，不抢控件视觉。 */
 .wb-hint { font-size: 11px; line-height: 1.5; color: var(--sky-c-text-dim, #8a93a3); }
 
+/* 字段就地校验错误（controls/base.ts 的 showFieldError）：跨满紧凑网格列，危险色醒目提示。 */
+.wb-field-error {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    font-size: var(--ui-fs-xs, 12px);
+    line-height: 1.5;
+    color: var(--sky-c-danger, #dc2626);
+    overflow-wrap: anywhere;
+}
+
+/* 树状菜单面板（controls/repeater.ts 的 treemenuPanel）：层级行统一间距，操作组顶部对齐。 */
+.wb-tree-panel { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.wb-tree-panel:empty { display: none; }
+.wb-tree-row { margin-bottom: 0; align-items: flex-start; background: var(--sky-c-surface, #fff); }
+.wb-tree-row > .wb-repeater-acts { display: flex; align-items: center; gap: 4px; flex: none; }
+
 
 
 /* 检查器内就地新建菜单项（nav 组件的「具体菜单项」字段）。

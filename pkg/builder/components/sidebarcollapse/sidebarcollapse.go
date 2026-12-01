@@ -32,11 +32,12 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"title": "菜单",
+			// 前台侧栏导航：首页 / 产品 / 关于。仪表盘、订单、设置是后台菜单语义。
+			"title": "站内导航",
 			"items": []any{
-				map[string]any{"label": "仪表盘", "icon": "layout-dashboard", "url": "#"},
-				map[string]any{"label": "订单", "icon": "shopping-cart", "url": "#"},
-				map[string]any{"label": "设置", "icon": "settings", "url": "#"},
+				map[string]any{"label": "首页", "icon": "house", "url": "/"},
+				map[string]any{"label": "产品中心", "icon": "package", "url": "/products"},
+				map[string]any{"label": "关于我们", "icon": "info", "url": "/about"},
 			},
 		},
 		DisplayName: "侧栏收合", Hint: "收成图标窄条",
