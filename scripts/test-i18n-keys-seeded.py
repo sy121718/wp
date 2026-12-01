@@ -98,6 +98,24 @@ SELECT d.item_key, d.lang, d.item_value FROM (VALUES
                                      "INSERT INTO sys_i18n (item_key, lang, item_value) VALUES ('aliasReady', 'zh-CN', '可用'), ('aliasReady', 'en-US', 'Ready');")
         self.assertEqual(code, 0, output)
 
+    def test_pkg_builder_component_jet_is_scanned(self):
+        with tempfile.TemporaryDirectory(prefix='wp-short-key-pkg-') as temp:
+            root = Path(temp)
+            (root / 'internal/templates').mkdir(parents=True)
+            (root / 'pkg/builder/components/x').mkdir(parents=True)
+            (root / 'public/schema/tables').mkdir(parents=True)
+            (root / 'pkg/builder/components/x/x.jet').write_text('{{t("pkgMissing", "缺词")}}', encoding='utf-8')
+            (root / 'public/schema/tables/sys_i18n.sql').write_text('', encoding='utf-8')
+            (root / 'baseline').write_text('0\n', encoding='utf-8')
+            result = subprocess.run(['bash', str(SCRIPT)], env={
+                **os.environ, 'GOWP_ROOT': str(root),
+                'I18N_KEYS_BASELINE': str(root / 'baseline'),
+                'I18N_KEYS_LIST': str(root / 'missing'),
+                'I18N_KEYS_UNPAIRED': str(root / 'unpaired'),
+            }, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('pkgMissing', result.stdout + result.stderr)
+
     def test_non_translation_alias_is_ignored(self):
         code, output = self.run_gate('{{format := .["format"]}}{{format("notAWord")}}', '')
         self.assertEqual(code, 0, output)

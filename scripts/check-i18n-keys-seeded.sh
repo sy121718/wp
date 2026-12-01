@@ -9,6 +9,7 @@ set -euo pipefail
 
 ROOT="${GOWP_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 INTERNAL="$ROOT/internal"
+PKG_BUILDER="$ROOT/pkg/builder"
 PUBLIC="$ROOT/public"
 BASELINE_FILE="${I18N_KEYS_BASELINE:-$ROOT/scripts/i18n-keys-seeded-baseline.txt}"
 LIST_FILE="${I18N_KEYS_LIST:-/tmp/i18n-keys-missing.txt}"
@@ -21,10 +22,16 @@ for d in "$INTERNAL" "$PUBLIC"; do
   fi
 done
 
-COUNTS=$(python3 - "$INTERNAL" "$PUBLIC" "$LIST_FILE" "$UNPAIRED_FILE" <<'PYEOF'
+SCAN_DIRS="internal"
+if [ -d "$PKG_BUILDER" ]; then
+  SCAN_DIRS="internal, pkg/builder"
+fi
+echo "扫描词条目录：$SCAN_DIRS（seed 目录：public）"
+
+COUNTS=$(python3 - "$INTERNAL" "$PKG_BUILDER" "$PUBLIC" "$LIST_FILE" "$UNPAIRED_FILE" <<'PYEOF'
 import os, re, sys, json
 
-internal, public, out_path, unpaired_path = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+internal, pkg_builder, public, out_path, unpaired_path = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 
 # 点分形状只用于尚未迁移的既有检查；短 key 由真实取词位置识别。
 KEY = re.compile(r'"([a-z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){2,})"')
@@ -107,58 +114,63 @@ def strip_capabilities(src):
 
 # 短 key 不从任意字符串猜测；只收真实取词调用及本批商品错误/消息声明。
 used, short_used, unresolved, invalid = {}, set(), [], []
-for path in walk(internal, ('.go', '.html', '.jet', '.js')):
-    if path.endswith('_test.go') or os.sep + 'test' + os.sep in path:
-        continue
-    # testdata/ 下是浏览器/组件测试的夹具页面（fixture.title 之类），不是产品界面文案：
-    # 它们不该有、也不该被迫有 sys_i18n 词条。
-    if os.sep + 'testdata' + os.sep in path:
-        continue
-    src = source_without_comments(open(path, encoding='utf-8').read())
-    relative = os.path.relpath(path, os.path.dirname(internal))
-    for m in KEY.finditer(strip_capabilities(src)):
-        if m.group(1).startswith(SCOPE):
-            used.setdefault(m.group(1), relative)
-    calls = CALL
-    if path.endswith(('.html', '.jet')):
-        aliases = {'t', 'tr', 'tf', 'tn'}
-        assignments = re.findall(r'''\{\{\s*([A-Za-z_]\w*)\s*:?=\s*(?:\.\[\s*["'](t|tr|tf|tn)["']\s*\]|([A-Za-z_]\w*))\s*\}\}''', src)
-        # 每轮至少增加一个别名才继续，链式赋值也能覆盖且必定终止。
-        while True:
-            found = {name for name, direct, previous in assignments if direct or previous in aliases}
-            if found <= aliases:
-                break
-            aliases.update(found)
-        calls = re.compile(CALL.pattern + r'|(?<![\w])(?:' + '|'.join(re.escape(name) for name in sorted(aliases)) + r')\s*\(')
-    for call in calls.finditer(src):
-        literal = LITERAL.match(src, call.end())
-        if not literal:
-            expression = src[call.end():].split('\n', 1)[0][:160]
-            unresolved.append(relative + ': ' + expression)
-            if dynamic_key_argument(src, call.end()):
-                # site.* 前缀既是既有词条命名空间，也已被本脚本整体豁免（见下方
-                # key.startswith('site.') 分支）；对它们报「动态拼接」会与既有判据自相矛盾。
-                if 'site.' not in expression:
-                    invalid.append(relative + ': 动态拼接取词 key')
+scan_roots = [internal]
+if os.path.isdir(pkg_builder):
+    scan_roots.append(pkg_builder)
+repo_root = os.path.dirname(internal)
+for scan_root in scan_roots:
+    for path in walk(scan_root, ('.go', '.html', '.jet', '.js')):
+        if path.endswith('_test.go') or os.sep + 'test' + os.sep in path:
             continue
-        key = literal.group(2)
-        if key.startswith('site.'):
+        # testdata/ 下是浏览器/组件测试的夹具页面（fixture.title 之类），不是产品界面文案：
+        # 它们不该有、也不该被迫有 sys_i18n 词条。
+        if os.sep + 'testdata' + os.sep in path:
             continue
-        used.setdefault(key, relative)
-        if FLAT.fullmatch(key):
-            short_used.add(key)
-        elif '.' not in key:
-            invalid.append(relative + ': 非法扁平 key ' + key)
-    # 权限码不是界面词条：AGENTS.md 明确权限码、按钮权限标识不适用短 key 规则，
-    # 也不进 sys_i18n。permission_codes.go 里的 ProductTranslationsSave 这类名字
-    # 只是和文本常量同前缀，按文本词条扫它会永远缺基础语言。
-    is_permission_codes = path.endswith(os.sep + 'permission_codes.go')
-    if not is_permission_codes and os.sep + 'module' + os.sep + 'product' + os.sep + 'enums' + os.sep in path:
-        for name, key in re.findall(r'^\s*((?:Err|Msg|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction)\w*)\s*=\s*"([^"\n]+)"', src, re.M):
+        src = source_without_comments(open(path, encoding='utf-8').read())
+        relative = os.path.relpath(path, repo_root)
+        for m in KEY.finditer(strip_capabilities(src)):
+            if m.group(1).startswith(SCOPE):
+                used.setdefault(m.group(1), relative)
+        calls = CALL
+        if path.endswith(('.html', '.jet')):
+            aliases = {'t', 'tr', 'tf', 'tn'}
+            assignments = re.findall(r'''\{\{\s*([A-Za-z_]\w*)\s*:?=\s*(?:\.\[\s*["'](t|tr|tf|tn)["']\s*\]|([A-Za-z_]\w*))\s*\}\}''', src)
+            # 每轮至少增加一个别名才继续，链式赋值也能覆盖且必定终止。
+            while True:
+                found = {name for name, direct, previous in assignments if direct or previous in aliases}
+                if found <= aliases:
+                    break
+                aliases.update(found)
+            calls = re.compile(CALL.pattern + r'|(?<![\w])(?:' + '|'.join(re.escape(name) for name in sorted(aliases)) + r')\s*\(')
+        for call in calls.finditer(src):
+            literal = LITERAL.match(src, call.end())
+            if not literal:
+                expression = src[call.end():].split('\n', 1)[0][:160]
+                unresolved.append(relative + ': ' + expression)
+                if dynamic_key_argument(src, call.end()):
+                    # site.* 前缀既是既有词条命名空间，也已被本脚本整体豁免（见下方
+                    # key.startswith('site.') 分支）；对它们报「动态拼接」会与既有判据自相矛盾。
+                    if 'site.' not in expression:
+                        invalid.append(relative + ': 动态拼接取词 key')
+                continue
+            key = literal.group(2)
+            if key.startswith('site.'):
+                continue
             used.setdefault(key, relative)
-            short_used.add(key)
-            if not FLAT.fullmatch(key):
-                invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
+            if FLAT.fullmatch(key):
+                short_used.add(key)
+            elif '.' not in key:
+                invalid.append(relative + ': 非法扁平 key ' + key)
+        # 权限码不是界面词条：AGENTS.md 明确权限码、按钮权限标识不适用短 key 规则，
+        # 也不进 sys_i18n。permission_codes.go 里的 ProductTranslationsSave 这类名字
+        # 只是和文本常量同前缀，按文本词条扫它会永远缺基础语言。
+        is_permission_codes = path.endswith(os.sep + 'permission_codes.go')
+        if not is_permission_codes and os.sep + 'module' + os.sep + 'product' + os.sep + 'enums' + os.sep in path:
+            for name, key in re.findall(r'^\s*((?:Err|Msg|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction)\w*)\s*=\s*"([^"\n]+)"', src, re.M):
+                used.setdefault(key, relative)
+                short_used.add(key)
+                if not FLAT.fullmatch(key):
+                    invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
 
 # 2) 词条台账：解析 public 下 .sql 里 INSERT INTO sys_i18n … VALUES (...) 的 (item_key, lang) 元组。
 #    不认注释、不认判据列表 —— 理由见文件头「判据口径」。
