@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
-	productcontract "go_wp/internal/module/product/contract"
 	"reflect"
 	"testing"
 )
@@ -21,11 +20,13 @@ func (s publicArticleSearch) SearchArticles(context.Context, string, int) ([]*co
 }
 
 type publicProductSearch struct {
-	hits        []*productcontract.ProductSearchHit
+	hits        []*contentcontract.EntitySearchHit
 	seenProject string
 }
 
-func (s *publicProductSearch) SearchPublishedProducts(_ context.Context, project, query string, limit int) ([]*productcontract.ProductSearchHit, error) {
+func (s *publicProductSearch) EntityKind() string { return "product" }
+
+func (s *publicProductSearch) SearchPublishedEntities(_ context.Context, project, query string, limit int) ([]*contentcontract.EntitySearchHit, error) {
 	s.seenProject = project
 	return s.hits, nil
 }
@@ -44,7 +45,7 @@ func (s *publicSearchIndex) PublishedEntityIndex(_ context.Context, project, kin
 func TestPublicSearchOnlyRealPublicationFacts(t *testing.T) {
 	project := uuid.NewString()
 	a, b, p, h := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
-	products := &publicProductSearch{hits: []*productcontract.ProductSearchHit{{ID: h, Name: "没有详情"}, {ID: p, Name: "<script>原文</script>", Subtitle: "未经截断的商品副标题"}}}
+	products := &publicProductSearch{hits: []*contentcontract.EntitySearchHit{{ID: h, Title: "没有详情"}, {ID: p, Title: "<script>原文</script>", Subtitle: "未经截断的商品副标题"}}}
 	index := &publicSearchIndex{paths: map[string]map[string]string{"article": {a: "/en/real/article"}, "product": {p: "/en/real/product"}}}
 	svc := NewPublicSearchService(publicArticleSearch{hits: []*contentcontract.ArticleSearchHit{{ID: b, Title: "草稿不可见"}, {ID: a, Title: "原始文章标题", Excerpt: "原始摘要"}}}, products, index)
 	out, err := svc.PublicSearch(context.Background(), &contentdto.PublicSearchReq{ProjectID: project, Lang: "en-US", Query: "原文", Limit: 1})

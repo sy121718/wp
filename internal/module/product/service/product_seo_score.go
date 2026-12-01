@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strings"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -36,8 +35,8 @@ type DraftPageLister interface {
 }
 
 type SeoTitleExtraSources struct {
-	Pages    DraftPageLister
-	Contents contentcontract.ContentService
+	Pages              DraftPageLister
+	ContentsConfigured bool
 }
 
 const seoTitlePageSize = 100
@@ -243,7 +242,7 @@ func SeoTitleIndex(ctx context.Context, r ProductReadPort, extra SeoTitleExtraSo
 		coverage.Included = append(coverage.Included, "page")
 	}
 	reason := "not_configured"
-	if extra.Contents != nil {
+	if extra.ContentsConfigured {
 		reason = "project_filter_unavailable"
 	}
 	coverage.Omitted = append(coverage.Omitted, SeoTitleOmission{Source: "article", Reason: reason})

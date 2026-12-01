@@ -36,6 +36,7 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	productpublicsearch "go_wp/internal/module/product/outbound/publicsearch"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasecontract "go_wp/internal/module/purchase/contract"
@@ -154,7 +155,7 @@ func (a *assembly) linkModules(w *moduleWiring) {
 	})
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc,
-		Instances: instances, SearchProducts: products, PublishedEntities: instances,
+		Instances: instances, SearchEntities: productpublicsearch.New(products), PublishedEntities: instances,
 	})
 	w.products.Link(producthttp.ProductDeps{
 		Inventory:             inventories,

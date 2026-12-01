@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -27,8 +26,6 @@ type seoPagesStub struct {
 func (s seoPagesStub) ListDrafts(context.Context) ([]pagedto.PageDraftResp, error) {
 	return s.rows, s.err
 }
-
-type seoUnscopedContentStub struct{ contentcontract.ContentService }
 
 func seoIndexStub(t *testing.T) *seoReadStub {
 	return &seoReadStub{t: t,
@@ -72,7 +69,7 @@ func TestSeoTitleIndexReadsBeyondFirstHundredAndExcludesOtherProjects(t *testing
 			{ID: "cross-page", ProjectID: "other", DraftDocument: json.RawMessage(`{"settings":{"seo":{"title":"目标标题"}}}`)},
 		}},
 
-		Contents: seoUnscopedContentStub{},
+		ContentsConfigured: true,
 	}
 	index, coverage, err := SeoTitleIndex(context.Background(), r, extra, seoTestProjectID)
 	if err != nil {

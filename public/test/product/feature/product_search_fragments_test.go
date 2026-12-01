@@ -19,6 +19,7 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productpublicsearch "go_wp/internal/module/product/outbound/publicsearch"
 )
 
 func seedArticle(t *testing.T, f *detailFixture, title, slug, excerpt string) string {
@@ -41,7 +42,7 @@ func seedArticle(t *testing.T, f *detailFixture, title, slug, excerpt string) st
 func searchJSON(t *testing.T, f *detailFixture, q string) contentcontract.PublicSearchData {
 	t.Helper()
 	contents := contentservice.NewService(f.db, nil, nil)
-	reader := contentservice.NewPublicSearchService(contents, f.products, f.pres)
+	reader := contentservice.NewPublicSearchService(contents, productpublicsearch.New(f.products), f.pres)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.GET("/api/site/search", contenthttp.NewContentPublicHandle(reader).Search)

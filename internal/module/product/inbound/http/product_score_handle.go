@@ -13,7 +13,7 @@ import (
 const productSEOPanelTemplate = "admin/product/product_seo_panel.html"
 
 func (h *ProductPageHandle) seoTitleSources() productservice.SeoTitleExtraSources {
-	return productservice.SeoTitleExtraSources{Pages: h.seoPages, Contents: h.seoContents}
+	return productservice.SeoTitleExtraSources{Pages: h.seoPages, ContentsConfigured: h.seoContents != nil}
 }
 
 // SeoScore 返回商品评分事实的 Jet HTML，不保存编辑内容。

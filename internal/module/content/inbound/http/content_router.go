@@ -14,7 +14,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mcp"
@@ -33,7 +32,7 @@ type ContentDeps struct {
 	Templates         contenttemplatecontract.ContentTemplateService
 	Pages             ArticlePagePort
 	Instances         presentationcontract.PresentationService
-	SearchProducts    productcontract.SearchPort
+	SearchEntities    contentcontract.EntitySearchSource
 	PublishedEntities presentationcontract.PublishedEntityIndex
 }
 
@@ -48,7 +47,7 @@ type ContentModule struct {
 	templates         contenttemplatecontract.ContentTemplateService
 	pages             ArticlePagePort
 	instances         presentationcontract.PresentationService
-	searchProducts    productcontract.SearchPort
+	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
 }
 
@@ -75,7 +74,7 @@ func NewContentModule(d ContentDeps) (*ContentModule, error) {
 		templates:         d.Templates,
 		pages:             d.Pages,
 		instances:         d.Instances,
-		searchProducts:    d.SearchProducts,
+		searchEntities:    d.SearchEntities,
 		publishedEntities: d.PublishedEntities,
 	}, nil
 }
@@ -94,8 +93,8 @@ func (m *ContentModule) Link(d ContentDeps) {
 	if d.Instances != nil {
 		m.instances = d.Instances
 	}
-	if d.SearchProducts != nil {
-		m.searchProducts = d.SearchProducts
+	if d.SearchEntities != nil {
+		m.searchEntities = d.SearchEntities
 	}
 	if d.PublishedEntities != nil {
 		m.publishedEntities = d.PublishedEntities
@@ -112,7 +111,7 @@ func (m *ContentModule) Setup() {
 	registerContentPages(p.AdminPages, m.Service, m.core.Projects, m.templates, m.pages, m.instances,
 		i18n.NewContentWriter(m.core.DB))
 	setupContentPublicRoutes(p.Router,
-		contentservice.NewPublicSearchService(m.Service, m.searchProducts, m.publishedEntities))
+		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
 	if p.Tools != nil {
 		if err := m.RegisterTools(p.Tools, p.Idem); err != nil {
 			panic("content 工具注册失败: " + err.Error())
