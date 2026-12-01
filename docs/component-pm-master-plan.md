@@ -2,6 +2,7 @@
 
 > **关联规则源**：架构边界、响应协议与分层判据唯一遵循 [AGENTS.md](../AGENTS.md)。
 > **配套实操记录**：各标杆复杂网站在工作台中的真实 UI 复刻过程与逐屏五维痛点实录见 [docs/component-pm-audit-10sites.md](component-pm-audit-10sites.md)。
+> **商品与文章专项规划**：对标 `nzvape` 中 WoodMart（`[XTemos]` / `wd_*`）全系组件并超越其短板的商品 + 文章重构规格见 [docs/component-pm-commerce-article-plan.md](component-pm-commerce-article-plan.md)。
 
 ---
 
