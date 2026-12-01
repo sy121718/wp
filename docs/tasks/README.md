@@ -64,7 +64,7 @@
 |---|---|---|---|---|---|
 | [T23](T23-反转-project-对上层模块的依赖.md) | 反转 project 对上层模块的依赖 | P1 | M | T12（让 project 的消费方先变窄） |  |
 | [T24](T24-打断-service-层-3-条-每个最优解都必须断-的依赖.md) | 打断 service 层 3 条「每个最优解都必须断」的依赖 | P1 | L | T13、T23 |  |
-| [T25](T25-梳理其余-11-对-service-层与-12-对-inbound-层的互相依赖.md) | 梳理其余 11 对 service 层与 12 对 inbound 层的互相依赖（[评审表](T25-评审表.md)） | P2 | L | T24 | 已定（引擎不认识业务） |
+| [T25](T25-梳理其余-11-对-service-层与-12-对-inbound-层的互相依赖.md) | 梳理其余 11 对 service 层与 12 对 inbound 层的互相依赖（[评审表](T25-评审表.md)：批 1/2/4/5/6 已提交，service 互依赖 10→3 对；批 3 待 `contenttemplate` 并发改动合入后收口） | P2 | L | T24 | 已定（引擎不认识业务） |
 | [T26](T26-清理-56-个-Set-方法.md) | 清理 56 个 Set* 方法 | P2 | M | T15–T17 之后更清楚 |  |
 | [T27](T27-把-待重试回执收敛-重复函数抽到-pkg-publish.md) | 把「待重试回执收敛」重复函数抽到 pkg/publish | P3 | S | 无 |  |
 
@@ -89,10 +89,10 @@
 
 ## 当前进度（2026-12-01）
 
-- **已完成并提交**：T01–T24、T26、T27、T28（`sys_i18n` 按模块拆入 `tables/sys_i18n/`）、T29、T31（8 个超 1500 行业务文件按职责拆分）、T32、T33；另有徽标短标签（`7dcefa616`）、content/mail/membership 分页收敛（`c76970b42`）、T36（`appcore.Core` + 全模块单一 `Deps`：`6746aa1a1`–`f4c079305`）、T34（order/user/inventory/purchase/masterdata/i18n 分页收敛回 Service + 控制器分页门禁）、T35（`aiJobBadge` / `severityBadge` 全局短标签）。
-- **待做**：T25（方向已定，见 [T25-评审表.md](T25-评审表.md)）。
+- **已完成并提交**：T01–T24、T26、T27、T28（`sys_i18n` 按模块拆入 `tables/sys_i18n/`：`341ba2c17`）、T29、T31（8 个超 1500 行业务文件按职责拆分：`aecd109f2`–`c6ccbab93`）、T32、T33；另有徽标短标签（`7dcefa616`）、content/mail/membership 分页收敛（`c76970b42`）、T36（`appcore.Core` + 全模块单一 `Deps`：`6746aa1a1`–`f4c079305`）、T34（order/user/inventory/purchase/masterdata/i18n 分页收敛回 Service + 控制器分页门禁：`101ab7ac0`–`554227d9e`）、T35（`aiJobBadge` / `severityBadge` 全局短标签：`09b846274`–`58ce89d6f`）。
+- **部分完成 / 暂挂**：T25 批 1/2/4/5/6 已完成并提交（`e5220ed67`、`251eff3ae`、`40aad264d`、`e6480539a`、`342577cc2`），全仓 `service` 互依赖已从 10 对降至 3 对，下层对业务 `import` 清零并已加门禁；批 3（`contenttemplate ↔ page / presentation`）因工作区 `contenttemplate/*` 存在并发改动暂挂（[T25-评审表.md](T25-评审表.md)）。
 - **已取消**：T30（不做）。
-- **门禁基线**：`go build ./...`、`go vet ./...`、`public/test/architecture`、`internal/templates`、`pkg/view` 全绿。
+- **门禁基线**：`go build ./...`、`go vet ./...`、`internal/templates`、`pkg/view` 全绿；`public/test/architecture` 中除历史提交 `02a6f5f8a` 引入的 `TestDTOFileNamesAreReqOrResp`（`workbench/dto/product_search.go`）外全绿（含新增 `TestEngineDoesNotImportBusiness`、`TestServiceMutualDependencyCeiling`）。
 
 ## 依赖关系
 
