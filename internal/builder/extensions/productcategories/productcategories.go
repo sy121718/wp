@@ -1,0 +1,179 @@
+package productcategories
+
+import (
+	_ "embed"
+	"fmt"
+	"strings"
+
+	"go_wp/pkg/builder/core"
+)
+
+const Type = "core.productCategories"
+
+const (
+	ModeStatic     = "static"
+	ModeCollection = "collection"
+
+	StyleGrid   = "grid"
+	StyleCircle = "circle"
+	StylePills  = "pills"
+)
+
+type StaticCategory struct {
+	Name        string `json:"name,omitempty"`
+	Slug        string `json:"slug,omitempty"`
+	Image       string `json:"image,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+
+type Props struct {
+	DataMode string           `json:"dataMode,omitempty" ct:"select,static=示例/静态,collection=读取真实商品分类,default=static,sec=content,label=数据来源"`
+	Heading  string           `json:"heading,omitempty" ct:"string,maxlen=60,sec=content,label=区块标题"`
+	Style    string           `json:"style,omitempty" ct:"select,grid=卡片网格,circle=圆形图标,pills=轻量胶囊,default=grid,sec=content,label=展示形态"`
+	Columns  int              `json:"columns,omitempty" ct:"int,min=2,max=6,default=4,sec=content,label=每行列数"`
+	Limit    int              `json:"limit,omitempty" ct:"int,min=1,max=24,default=8,sec=content,label=数量上限"`
+	ShowDesc bool             `json:"showDesc,omitempty" ct:"bool,default=true,sec=content,label=显示分类简介"`
+	Items    []StaticCategory `json:"items,omitempty"`
+
+	CardBg      string             `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片底色"`
+	BorderColor string             `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=style,label=边框颜色"`
+	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=高亮主色"`
+	Radius      string             `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角"`
+	Advanced    core.AdvancedProps `json:"advanced" ct:"group"`
+}
+
+type Component struct {
+	core.Atom[Props]
+}
+
+func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
+	return core.AlignedRepeaterSpec{
+		AlignKey: "items",
+		Field:    "name",
+		Noun:     "商品分类",
+		Label:    "分类名称",
+		AddText:  "+ 添加示例分类",
+		Plain:    true,
+		Extra: []core.RepeaterExtra{
+			{Key: "slug", Label: "链接标识(Slug)", Kind: "text"},
+			{Key: "image", Label: "封面图", Kind: "media"},
+			{Key: "description", Label: "简介", Kind: "text"},
+		},
+	}
+}
+
+var Widget = &Component{Atom: core.Atom[Props]{
+	Spec: core.AtomSpec[Props]{
+		TypeName:        Type,
+		PaletteCategory: core.PaletteCategoryBasic,
+		DisplayName:     "商品分类橱窗",
+		Hint:            "网格/圆图/胶囊展示商品类目与简介，支持同步商城真实分类目录",
+		ValidateExtra:   validateExtra,
+		Translatable:    []string{"heading"},
+		DefaultProps: map[string]any{
+			"dataMode": ModeStatic,
+			"heading":  "按品类选购",
+			"style":    StyleGrid,
+			"columns":  4,
+			"limit":    8,
+			"showDesc": true,
+			"items": []any{
+				map[string]any{"name": "无线耳机", "slug": "headphones", "image": "/static/img/placeholder-card.svg", "description": "高解析主动降噪"},
+				map[string]any{"name": "桌面音箱", "slug": "speakers", "image": "/static/img/compare-before.svg", "description": "工作室参考级声场"},
+				map[string]any{"name": "便携解码", "slug": "dacs", "image": "/static/img/compare-after.svg", "description": "掌心随身高推力"},
+				map[string]any{"name": "声学配件", "slug": "accessories", "image": "/static/img/placeholder-card.svg", "description": "平衡线材与收纳"},
+			},
+		},
+	},
+}}
+
+func validateExtra(p *Props, _ string) error {
+	switch effectiveMode(p) {
+	case ModeStatic, ModeCollection:
+	default:
+		return fmt.Errorf("无效的数据来源 %q", p.DataMode)
+	}
+	switch effectiveStyle(p) {
+	case StyleGrid, StyleCircle, StylePills:
+	default:
+		return fmt.Errorf("无效的展示形态 %q", p.Style)
+	}
+	return nil
+}
+
+func effectiveMode(p *Props) string {
+	if p == nil || strings.TrimSpace(p.DataMode) == "" {
+		return ModeStatic
+	}
+	return strings.TrimSpace(p.DataMode)
+}
+
+func effectiveStyle(p *Props) string {
+	if p == nil || strings.TrimSpace(p.Style) == "" {
+		return StyleGrid
+	}
+	return strings.TrimSpace(p.Style)
+}
+
+func effectiveColumns(p *Props) int {
+	if p == nil || p.Columns < 2 {
+		return 4
+	}
+	if p.Columns > 6 {
+		return 6
+	}
+	return p.Columns
+}
+
+func effectiveLimit(p *Props) int {
+	if p == nil || p.Limit < 1 {
+		return 8
+	}
+	if p.Limit > 24 {
+		return 24
+	}
+	return p.Limit
+}
+
+//go:embed productcategories.css
+var catCSS string
+
+func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
+	sel := "." + core.NodeClass(id)
+	cardBg := "var(--sky-c-surface, #fff)"
+	border := "var(--sky-c-border, #e5e7eb)"
+	accent := "var(--sky-c-primary, #2563eb)"
+	radius := "var(--sky-radius-xl, 12px)"
+	if p != nil {
+		if v := strings.TrimSpace(p.CardBg); v != "" {
+			cardBg = v
+		}
+		if v := strings.TrimSpace(p.BorderColor); v != "" {
+			border = v
+		}
+		if v := strings.TrimSpace(p.AccentColor); v != "" {
+			accent = v
+		}
+		if v := strings.TrimSpace(p.Radius); v != "" {
+			radius = v
+		}
+	}
+	vars := map[string]string{
+		"cardBg":      cardBg,
+		"borderColor": border,
+		"accentColor": accent,
+		"radius":      radius,
+		"cols":        fmt.Sprintf("%d", effectiveColumns(p)),
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, catCSS, vars); err != nil {
+		panic(fmt.Sprintf("productcategories 组件样式解析失败: %v", err))
+	}
+}
+
+//go:embed product_categories.jet
+var catTemplate string
+
+func init() {
+	core.Register(Widget, nodeViewOf)
+	core.RegisterTemplate("product_categories", catTemplate)
+}

@@ -482,6 +482,10 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "authorbox", typ: "core.authorBox", props: `{"dataMode":"static","name":"林深","role":"架构师"}`, want: []string{"sky-ab", "林深", "架构师"}},
 	{name: "postnav", typ: "core.postNav", props: `{"dataMode":"static","demoPrevTitle":"前一篇","demoNextTitle":"后一篇"}`, want: []string{"sky-pnav", "前一篇", "后一篇"}},
 	{name: "entitycomments", typ: "core.entityComments", props: `{"dataMode":"static","heading":"读者评论"}`, want: []string{"sky-ec", "读者评论", "陈先生"}},
+	{name: "producttabs", typ: "core.productTabs", props: `{"dataMode":"static","heading":"推荐好物","tabs":[{"title":"热销","limit":2}]}`, want: []string{"data-product-tabs-showcase", "推荐好物", "热销"}},
+	{name: "productcategories", typ: "core.productCategories", props: `{"dataMode":"static","heading":"按品类选购","items":[{"name":"耳机","slug":"headphones"}]}`, want: []string{"sky-pcat", "按品类选购", "耳机"}},
+	{name: "productbrands", typ: "core.productBrands", props: `{"dataMode":"static","heading":"合作矩阵","items":[{"name":"SONIC","slug":"sonic"}]}`, want: []string{"sky-pbrand", "合作矩阵", "SONIC"}},
+	{name: "producthotspot", typ: "core.productHotspot", props: `{"sceneImage":"/s.jpg","spots":[{"title":"台灯","x":40,"y":50,"price":"299"}]}`, want: []string{"data-product-hotspot", "台灯", "¥299"}},
 }
 
 func TestComponentTemplateFieldContract(t *testing.T) {

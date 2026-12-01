@@ -443,7 +443,12 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 			parent = *row.ParentID
 		}
 		out.Categories = append(out.Categories, core.CollectionFilterChoice{
-			ID: row.ID, Name: filterOptionName(s.categoryValues(ctx, lang, row), row.Name), ParentID: parent,
+			ID:          row.ID,
+			Name:        filterOptionName(s.categoryValues(ctx, lang, row), row.Name),
+			ParentID:    parent,
+			Slug:        strings.TrimSpace(row.Slug),
+			Image:       strings.TrimSpace(row.Image),
+			Description: strings.TrimSpace(row.Description),
 		})
 	}
 
@@ -453,7 +458,11 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 	}
 	for _, row := range brands {
 		out.Brands = append(out.Brands, core.CollectionFilterChoice{
-			ID: row.ID, Name: filterOptionName(s.brandValues(ctx, lang, row), row.Name),
+			ID:          row.ID,
+			Name:        filterOptionName(s.brandValues(ctx, lang, row), row.Name),
+			Slug:        strings.TrimSpace(row.Slug),
+			Image:       strings.TrimSpace(row.Logo),
+			Description: strings.TrimSpace(row.Description),
 		})
 	}
 

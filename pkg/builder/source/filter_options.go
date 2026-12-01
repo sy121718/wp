@@ -10,6 +10,12 @@ type CollectionFilterChoice struct {
 	Name string
 
 	ParentID string
+
+	Slug string
+
+	Image string
+
+	Description string
 }
 
 type CollectionFilterAttributeGroup struct {

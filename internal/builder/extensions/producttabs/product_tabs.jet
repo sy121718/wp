@@ -1,0 +1,18 @@
+{* product_tabs.jet — core.productTabs 多页签商品陈列 *}
+<section class="{{ .Classes }} sky-ptabs"{{ if !.V.Empty }} data-product-tabs-showcase{{ end }} aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ptaria", "商品多页签展示") }}{{ end }}">
+<div class="sky-ptabs-header">
+{{ if .V.Heading }}<h2 class="sky-ptabs-heading">{{ .V.Heading }}</h2>{{ end }}
+{{ if !.V.Empty }}<div class="sky-ptabs-nav" role="tablist" aria-label="{{ t("ptaria", "商品多页签展示") }}">{{ range idx, tab := .V.Tabs }}<button type="button" class="sky-ptabs-tab{{ if idx == 0 }} is-active{{ end }}" role="tab" id="ptabs-{{ .NodeID }}-{{ tab.ID }}" aria-controls="ptabs-panel-{{ .NodeID }}-{{ tab.ID }}" aria-selected="{{ if idx == 0 }}true{{ else }}false{{ end }}" data-ptabs-tab="{{ tab.ID }}">{{ tab.Title }}</button>{{ end }}</div>{{ end }}
+</div>
+{{ if .V.Empty }}<p class="sky-ptabs-empty">{{ t("ptempty", "该分组暂无商品") }}</p>
+{{ else }}
+{{ range idx, tab := .V.Tabs }}
+<div class="sky-ptabs-panel{{ if idx == 0 }} is-active{{ end }}" role="tabpanel" id="ptabs-panel-{{ .NodeID }}-{{ tab.ID }}" aria-labelledby="ptabs-{{ .NodeID }}-{{ tab.ID }}" data-ptabs-panel="{{ tab.ID }}"{{ if idx != 0 }} hidden{{ end }}>
+{{ if len(tab.Items) == 0 }}<p class="sky-ptabs-empty">{{ t("ptempty", "该分组暂无商品") }}</p>
+{{ else }}<div class="sky-ptabs-grid">{{ range _, it := tab.Items }}
+<article class="sky-ptabs-card"><a class="sky-ptabs-media" href="{{ it.Href }}">{{ if it.ImageURL }}<img src="{{ it.ImageURL }}" alt="{{ it.Title }}" loading="lazy" decoding="async">{{ end }}</a><div class="sky-ptabs-body"><h3 class="sky-ptabs-title"><a href="{{ it.Href }}">{{ it.Title }}</a></h3>{{ if it.Price }}<div class="sky-ptabs-prices"><span class="sky-ptabs-price">{{ it.Price }}</span>{{ if it.ComparePrice }}<span class="sky-ptabs-compare">{{ it.ComparePrice }}</span>{{ end }}</div>{{ end }}<a class="sky-ptabs-link" href="{{ it.Href }}">{{ t("ptview", "查看详情") }}</a></div></article>
+{{ end }}</div>{{ end }}
+</div>
+{{ end }}
+{{ end }}
+</section>

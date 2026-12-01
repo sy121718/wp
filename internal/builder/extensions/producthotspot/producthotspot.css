@@ -1,0 +1,160 @@
+/* core.productHotspot 场景图热区导购样式。
+   变量：{{dotColor}}, {{cardBg}}, {{radius}}, {{ratio}} */
+
+& {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-ph-stage {
+  position: relative;
+  border-radius: {{radius}};
+  overflow: visible;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  aspect-ratio: {{ratio}};
+}
+
+& .sky-ph-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: {{radius}};
+}
+
+& .sky-ph-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+& .sky-ph-spot.is-open {
+  z-index: 6;
+}
+
+& .sky-ph-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid var(--sky-c-on-primary, #fff);
+  background: {{dotColor}};
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .24);
+  cursor: pointer;
+  transition: transform .15s ease;
+}
+
+@hover & .sky-ph-dot:hover {
+  transform: scale(1.12);
+}
+
+@active & .sky-ph-dot:active {
+  transform: scale(0.95);
+}
+
+& .sky-ph-pop {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  width: min(72vw, 236px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 26px 10px 10px;
+  border-radius: var(--sky-radius-lg, 8px);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  background: {{cardBg}};
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .18);
+  text-align: left;
+}
+
+& .sky-ph-pop.is-left {
+  left: auto;
+  right: 0;
+}
+
+& .sky-ph-pop.is-up {
+  top: auto;
+  bottom: 38px;
+}
+
+& .sky-ph-pop[hidden] {
+  display: none;
+}
+
+& .sky-ph-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text-mute, #6b7280);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+& .sky-ph-thumb {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--sky-radius-lg, 8px);
+  object-fit: cover;
+}
+
+& .sky-ph-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+& .sky-ph-badge {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--sky-radius-pill, 999px);
+  background: {{dotColor}};
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+& .sky-ph-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+  overflow-wrap: anywhere;
+}
+
+& .sky-ph-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: {{dotColor}};
+}
+
+& .sky-ph-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: {{dotColor}};
+  text-decoration: none;
+}
+
+& .sky-ph-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  border-radius: {{radius}};
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text-mute, #6b7280);
+}

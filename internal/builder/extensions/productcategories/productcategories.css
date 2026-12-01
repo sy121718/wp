@@ -1,0 +1,121 @@
+/* core.productCategories 商品分类橱窗样式。
+   变量：{{cardBg}}, {{borderColor}}, {{accentColor}}, {{radius}}, {{cols}} */
+
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-pcat-heading {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-pcat-list {
+  display: grid;
+  grid-template-columns: repeat({{cols}}, minmax(0, 1fr));
+  gap: 16px;
+}
+
+&.is-pills .sky-pcat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+& .sky-pcat-item {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{cardBg}};
+  color: var(--sky-c-text, #111827);
+  text-decoration: none;
+  transition: border-color .15s ease, transform .15s ease;
+}
+
+&.is-circle .sky-pcat-item {
+  align-items: center;
+  text-align: center;
+  padding: 16px 12px;
+  border: 0;
+  background: transparent;
+}
+
+&.is-pills .sky-pcat-item {
+  flex-direction: row;
+  padding: 8px 18px;
+  border-radius: var(--sky-radius-pill, 999px);
+}
+
+@hover & .sky-pcat-item:hover {
+  border-color: {{accentColor}};
+  transform: translateY(-2px);
+}
+
+@active & .sky-pcat-item:active {
+  transform: translateY(0);
+}
+
+& .sky-pcat-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  overflow: hidden;
+}
+
+&.is-circle .sky-pcat-media {
+  width: 104px;
+  height: 104px;
+  border-radius: 999px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+}
+
+& .sky-pcat-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+& .sky-pcat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+& .sky-pcat-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+& .sky-pcat-desc {
+  font-size: 13px;
+  color: var(--sky-c-text-mute, #6b7280);
+  line-height: 1.45;
+}
+
+& .sky-pcat-empty {
+  margin: 0;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+@media (max-width: 1024px) {
+  & .sky-pcat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  & .sky-pcat-list {
+    grid-template-columns: 1fr;
+  }
+}

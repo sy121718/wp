@@ -1,0 +1,24 @@
+{* product_hotspot.jet — core.productHotspot 场景图热区导购 *}
+<figure class="{{ .Classes }} sky-ph"{{ if !.V.Empty && len(.V.Spots) > 0 }} data-product-hotspot data-ph-trigger="{{ .V.TriggerType }}"{{ end }} aria-label="{{ t("pharia", "场景热区导购") }}">
+{{ if .V.Empty }}<div class="sky-ph-empty"><p>{{ t("phempty", "请设置场景主图") }}</p></div>
+{{ else }}
+<div class="sky-ph-stage">
+<img class="sky-ph-scene" src="{{ .V.SceneImage }}" alt="{{ .V.SceneAlt }}" loading="lazy" decoding="async">
+{{ range idx, sp := .V.Spots }}
+<div class="sky-ph-spot{{ if sp.Initial }} is-open{{ end }}" style="left:{{ sp.X }}%;top:{{ sp.Y }}%;" data-ph-spot>
+<button type="button" class="sky-ph-dot" data-ph-dot aria-expanded="{{ if sp.Initial }}true{{ else }}false{{ end }}" aria-controls="ph-pop-{{ .NodeID }}-{{ sp.ID }}" aria-label="{{ sp.Title }}">+</button>
+<div class="sky-ph-pop{{ if sp.FlipLeft }} is-left{{ end }}{{ if sp.FlipUp }} is-up{{ end }}" id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop{{ if !sp.Initial }} hidden{{ end }}>
+<button type="button" class="sky-ph-close" data-ph-close aria-label="{{ t("phclose", "关闭商品浮窗") }}">×</button>
+{{ if sp.Image }}<img class="sky-ph-thumb" src="{{ sp.Image }}" alt="{{ sp.Title }}" loading="lazy" decoding="async">{{ end }}
+<div class="sky-ph-info">
+{{ if sp.Badge }}<span class="sky-ph-badge">{{ sp.Badge }}</span>{{ end }}
+<strong class="sky-ph-title">{{ sp.Title }}</strong>
+{{ if sp.Price }}<span class="sky-ph-price">{{ sp.Price }}</span>{{ end }}
+<a class="sky-ph-link" href="{{ sp.Href }}">{{ t("phview", "立即选购") }} →</a>
+</div>
+</div>
+</div>
+{{ end }}
+</div>
+{{ end }}
+</figure>

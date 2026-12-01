@@ -308,6 +308,53 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.productBrands": {
+        "type": "core.productBrands",
+        "alignKey": "items",
+        "field": "name",
+        "noun": "品牌",
+        "label": "品牌名称",
+        "addText": "+ 添加示例品牌",
+        "extra": [
+            {
+                "key": "slug",
+                "label": "链接标识(Slug)",
+                "kind": "text"
+            },
+            {
+                "key": "logo",
+                "label": "品牌 Logo",
+                "kind": "media"
+            }
+        ],
+        "plain": true
+    },
+    "core.productCategories": {
+        "type": "core.productCategories",
+        "alignKey": "items",
+        "field": "name",
+        "noun": "商品分类",
+        "label": "分类名称",
+        "addText": "+ 添加示例分类",
+        "extra": [
+            {
+                "key": "slug",
+                "label": "链接标识(Slug)",
+                "kind": "text"
+            },
+            {
+                "key": "image",
+                "label": "封面图",
+                "kind": "media"
+            },
+            {
+                "key": "description",
+                "label": "简介",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.productGallery": {
         "type": "core.productGallery",
         "alignKey": "demoImages",
@@ -320,6 +367,47 @@ export const alignedRepeaters = {
                 "key": "url",
                 "label": "图片",
                 "kind": "media"
+            }
+        ],
+        "plain": true
+    },
+    "core.productHotspot": {
+        "type": "core.productHotspot",
+        "alignKey": "spots",
+        "field": "title",
+        "noun": "热区锚点",
+        "label": "商品名称",
+        "addText": "+ 添加场景热区商品",
+        "extra": [
+            {
+                "key": "x",
+                "label": "横向坐标(%)",
+                "kind": "number"
+            },
+            {
+                "key": "y",
+                "label": "纵向坐标(%)",
+                "kind": "number"
+            },
+            {
+                "key": "price",
+                "label": "售价",
+                "kind": "text"
+            },
+            {
+                "key": "badge",
+                "label": "角标",
+                "kind": "text"
+            },
+            {
+                "key": "image",
+                "label": "缩略图",
+                "kind": "media"
+            },
+            {
+                "key": "url",
+                "label": "商品链接",
+                "kind": "url"
             }
         ],
         "plain": true
@@ -408,6 +496,46 @@ export const alignedRepeaters = {
                 "key": "icon",
                 "label": "图标",
                 "kind": "icon"
+            }
+        ],
+        "plain": true
+    },
+    "core.productTabs": {
+        "type": "core.productTabs",
+        "alignKey": "tabs",
+        "field": "title",
+        "noun": "商品页签",
+        "label": "页签名称",
+        "addText": "+ 添加商品页签",
+        "extra": [
+            {
+                "key": "categoryId",
+                "label": "分类ID/Slug(留空全店)",
+                "kind": "text"
+            },
+            {
+                "key": "order",
+                "label": "排序方式",
+                "kind": "select",
+                "options": [
+                    {
+                        "value": "newest",
+                        "label": "最新上架"
+                    },
+                    {
+                        "value": "price_asc",
+                        "label": "价格从低到高"
+                    },
+                    {
+                        "value": "price_desc",
+                        "label": "价格从高到低"
+                    }
+                ]
+            },
+            {
+                "key": "limit",
+                "label": "展示条数",
+                "kind": "number"
             }
         ],
         "plain": true
@@ -1492,6 +1620,47 @@ export const paletteSpec = {
                 "product"
             ]
         },
+        "core.productBrands": {
+            "type": "core.productBrands",
+            "displayName": "品牌 Logo 墙",
+            "hint": "网格或滚动带展示合作品牌 Logo，支持灰度悬停还原与同步商城真实品牌库",
+            "category": "basic",
+            "defaultProps": {
+                "columns": 5,
+                "dataMode": "static",
+                "grayscale": true,
+                "heading": "合作品牌矩阵",
+                "items": [
+                    {
+                        "logo": "/static/img/placeholder-card.svg",
+                        "name": "SONIC",
+                        "slug": "sonic"
+                    },
+                    {
+                        "logo": "/static/img/compare-before.svg",
+                        "name": "AUREGON",
+                        "slug": "auregon"
+                    },
+                    {
+                        "logo": "/static/img/compare-after.svg",
+                        "name": "VERTEX",
+                        "slug": "vertex"
+                    },
+                    {
+                        "logo": "/static/img/placeholder-card.svg",
+                        "name": "LUMINA",
+                        "slug": "lumina"
+                    },
+                    {
+                        "logo": "/static/img/compare-before.svg",
+                        "name": "KINETIC",
+                        "slug": "kinetic"
+                    }
+                ],
+                "layout": "grid",
+                "limit": 10
+            }
+        },
         "core.productCard": {
             "type": "core.productCard",
             "displayName": "商品卡",
@@ -1513,6 +1682,46 @@ export const paletteSpec = {
             "requiredEntityTypes": [
                 "product"
             ]
+        },
+        "core.productCategories": {
+            "type": "core.productCategories",
+            "displayName": "商品分类橱窗",
+            "hint": "网格/圆图/胶囊展示商品类目与简介，支持同步商城真实分类目录",
+            "category": "basic",
+            "defaultProps": {
+                "columns": 4,
+                "dataMode": "static",
+                "heading": "按品类选购",
+                "items": [
+                    {
+                        "description": "高解析主动降噪",
+                        "image": "/static/img/placeholder-card.svg",
+                        "name": "无线耳机",
+                        "slug": "headphones"
+                    },
+                    {
+                        "description": "工作室参考级声场",
+                        "image": "/static/img/compare-before.svg",
+                        "name": "桌面音箱",
+                        "slug": "speakers"
+                    },
+                    {
+                        "description": "掌心随身高推力",
+                        "image": "/static/img/compare-after.svg",
+                        "name": "便携解码",
+                        "slug": "dacs"
+                    },
+                    {
+                        "description": "平衡线材与收纳",
+                        "image": "/static/img/placeholder-card.svg",
+                        "name": "声学配件",
+                        "slug": "accessories"
+                    }
+                ],
+                "limit": 8,
+                "showDesc": true,
+                "style": "grid"
+            }
         },
         "core.productGallery": {
             "type": "core.productGallery",
@@ -1540,6 +1749,40 @@ export const paletteSpec = {
                 "enableZoom": true,
                 "mainRatio": "1:1",
                 "thumbPos": "bottom"
+            }
+        },
+        "core.productHotspot": {
+            "type": "core.productHotspot",
+            "displayName": "场景图热区导购",
+            "hint": "在实景图中标记多件商品坐标点，点击锚点弹出便携商品导购卡",
+            "category": "basic",
+            "defaultProps": {
+                "aspectRatio": "16:9",
+                "currency": "¥",
+                "openFirst": true,
+                "sceneAlt": "工作室桌面搭配",
+                "sceneImage": "/static/img/placeholder-card.svg",
+                "spots": [
+                    {
+                        "badge": "热销",
+                        "image": "/static/img/compare-before.svg",
+                        "price": "1899.00",
+                        "title": "主桌声学监听音箱",
+                        "url": "/product/speakers",
+                        "x": 32,
+                        "y": 42
+                    },
+                    {
+                        "badge": "新品",
+                        "image": "/static/img/compare-after.svg",
+                        "price": "1299.00",
+                        "title": "无线主动降噪耳机",
+                        "url": "/product/headphones",
+                        "x": 68,
+                        "y": 58
+                    }
+                ],
+                "triggerType": "click"
             }
         },
         "core.productList": {
@@ -1651,6 +1894,36 @@ export const paletteSpec = {
                 "showShare": true,
                 "showSku": true,
                 "titleTag": "h1"
+            }
+        },
+        "core.productTabs": {
+            "type": "core.productTabs",
+            "displayName": "多页签商品陈列",
+            "hint": "按热销、新品或分类分组切换展示商品网格",
+            "category": "basic",
+            "defaultProps": {
+                "columns": 4,
+                "currency": "¥",
+                "dataMode": "static",
+                "heading": "精选好物分类推荐",
+                "perTab": 4,
+                "tabs": [
+                    {
+                        "limit": 4,
+                        "order": "newest",
+                        "title": "热销推荐"
+                    },
+                    {
+                        "limit": 4,
+                        "order": "newest",
+                        "title": "新品速递"
+                    },
+                    {
+                        "limit": 4,
+                        "order": "price_asc",
+                        "title": "超值精选"
+                    }
+                ]
             }
         },
         "core.productTabsSection": {

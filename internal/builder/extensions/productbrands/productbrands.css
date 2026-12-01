@@ -1,0 +1,100 @@
+/* core.productBrands 品牌 Logo 墙样式。
+   变量：{{logoHeight}}, {{cardBg}}, {{borderColor}}, {{accentColor}}, {{radius}}, {{cols}}, @if grayscale */
+
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+& .sky-pbrand-heading {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+}
+
+& .sky-pbrand-list {
+  display: grid;
+  grid-template-columns: repeat({{cols}}, minmax(0, 1fr));
+  gap: 14px;
+}
+
+&.is-marquee .sky-pbrand-list {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+& .sky-pbrand-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: 14px 18px;
+  border: var(--sky-border-width, 1px) solid {{borderColor}};
+  border-radius: {{radius}};
+  background: {{cardBg}};
+  color: var(--sky-c-text, #111827);
+  text-decoration: none;
+  transition: border-color .15s ease, transform .15s ease;
+}
+
+&.is-marquee .sky-pbrand-item {
+  flex: 0 0 180px;
+  scroll-snap-align: start;
+}
+
+& .sky-pbrand-logo {
+  display: block;
+  max-width: 100%;
+  max-height: {{logoHeight}};
+  object-fit: contain;
+  transition: filter .2s ease, opacity .2s ease;
+}
+
+@if grayscale
+& .sky-pbrand-logo {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+
+@hover & .sky-pbrand-item:hover .sky-pbrand-logo {
+  filter: grayscale(0);
+  opacity: 1;
+}
+@endif
+
+@hover & .sky-pbrand-item:hover {
+  border-color: {{accentColor}};
+  transform: translateY(-1px);
+}
+
+@active & .sky-pbrand-item:active {
+  transform: translateY(0);
+}
+
+& .sky-pbrand-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+& .sky-pbrand-empty {
+  margin: 0;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+@media (max-width: 1024px) {
+  & .sky-pbrand-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  & .sky-pbrand-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

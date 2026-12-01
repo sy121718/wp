@@ -1,0 +1,15 @@
+{* product_categories.jet — core.productCategories 商品分类橱窗 *}
+<section class="{{ .Classes }} sky-pcat is-{{ .V.Style }}" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("pcaria", "商品分类橱窗") }}{{ end }}">
+{{ if .V.Heading }}<h2 class="sky-pcat-heading">{{ .V.Heading }}</h2>{{ end }}
+{{ if .V.Empty }}<p class="sky-pcat-empty">{{ t("pcempty", "暂无商品分类") }}</p>
+{{ else }}
+<div class="sky-pcat-list">
+{{ range _, it := .V.Items }}
+<a class="sky-pcat-item" href="{{ it.Href }}">
+{{ if it.Image && .V.Style != "pills" }}<span class="sky-pcat-media"><img src="{{ it.Image }}" alt="{{ it.Name }}" loading="lazy" decoding="async"></span>{{ end }}
+<span class="sky-pcat-body"><strong class="sky-pcat-name">{{ it.Name }}</strong>{{ if .V.ShowDesc && it.Description }}<span class="sky-pcat-desc">{{ it.Description }}</span>{{ end }}</span>
+</a>
+{{ end }}
+</div>
+{{ end }}
+</section>

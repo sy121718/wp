@@ -1,0 +1,14 @@
+{* product_brands.jet — core.productBrands 品牌 Logo 墙 *}
+<section class="{{ .Classes }} sky-pbrand is-{{ .V.Layout }}" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("pbaria", "品牌墙") }}{{ end }}">
+{{ if .V.Heading }}<h2 class="sky-pbrand-heading">{{ .V.Heading }}</h2>{{ end }}
+{{ if .V.Empty }}<p class="sky-pbrand-empty">{{ t("pbempty", "暂无合作品牌") }}</p>
+{{ else }}
+<div class="sky-pbrand-list">
+{{ range _, it := .V.Items }}
+<a class="sky-pbrand-item" href="{{ it.Href }}" title="{{ it.Name }}">
+{{ if it.Logo }}<img class="sky-pbrand-logo" src="{{ it.Logo }}" alt="{{ it.Name }}" loading="lazy" decoding="async">{{ else }}<span class="sky-pbrand-name">{{ it.Name }}</span>{{ end }}
+</a>
+{{ end }}
+</div>
+{{ end }}
+</section>
