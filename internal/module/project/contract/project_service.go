@@ -27,6 +27,11 @@ type RetentionPolicyReader interface {
 	ListRetentionPolicies(ctx context.Context) (res []projectdto.RetentionPolicyResp, err error)
 }
 
+// ProjectResolver 解析显式传入或单工程默认工程 ID。
+type ProjectResolver interface {
+	ResolveProjectID(ctx context.Context, explicit string) (string, error)
+}
+
 var ParseSiteSettings = projectdto.ParseSiteSettings
 
 type ProjectService interface {
@@ -36,6 +41,7 @@ type ProjectService interface {
 	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
 	Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error)
 	Exists(ctx context.Context, id string) (exists bool, err error)
+	ResolveProjectID(ctx context.Context, explicit string) (string, error)
 
 	ListThemes(ctx context.Context, projectID string) (res []projectdto.ThemeResp, err error)
 

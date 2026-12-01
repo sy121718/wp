@@ -26,6 +26,21 @@ func (s listPageProjectStub) List(context.Context) ([]projectdto.ProjectResp, er
 	return s.rows, nil
 }
 
+func (s listPageProjectStub) ResolveProjectID(_ context.Context, explicit string) (string, error) {
+	if explicit != "" {
+		for _, r := range s.rows {
+			if r.ID == explicit {
+				return explicit, nil
+			}
+		}
+		return "", fmt.Errorf("project %q not found", explicit)
+	}
+	if len(s.rows) != 1 {
+		return "", fmt.Errorf("project required")
+	}
+	return s.rows[0].ID, nil
+}
+
 type sqlCountProbe struct {
 	mu    sync.Mutex
 	stmts []string

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -17,6 +18,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -65,6 +67,7 @@ func NewService(db *gorm.DB) *Service {
 
 var (
 	ErrProjectNotFound = projectenums.Err(projectenums.ErrProjectNotFound)
+	ErrProjectRequired = projectenums.Err(projectenums.ErrProjectRequired)
 	ErrInvalidName     = projectenums.Err(projectenums.ErrInvalidName)
 	ErrInvalidSettings = projectenums.Err(projectenums.ErrInvalidSettings)
 	ErrInvalidParam    = projectenums.Err(projectenums.ErrInvalidParam)
@@ -150,6 +153,33 @@ func (s *Service) Exists(ctx context.Context, id string) (exists bool, err error
 		return false, err
 	}
 	return true, nil
+}
+
+// ResolveProjectID 解析显式传入或单工程默认工程 ID：
+// 显式传入时校验工程存在性（不存在返回 404 ErrProjectNotFound）；
+// 未传入时仅当系统内恰好存在一个工程时自动选中，否则返回 400 ErrProjectRequired。
+func (s *Service) ResolveProjectID(ctx context.Context, explicit string) (string, error) {
+	if s == nil || s.model == nil {
+		return "", facing.WithStatus(ErrProjectRequired, http.StatusBadRequest)
+	}
+	if id := strings.TrimSpace(explicit); id != "" {
+		ok, err := s.Exists(ctx, id)
+		if err != nil {
+			return "", err
+		}
+		if !ok {
+			return "", facing.WithStatus(ErrProjectNotFound, http.StatusNotFound)
+		}
+		return id, nil
+	}
+	list, err := s.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(list) != 1 {
+		return "", facing.WithStatus(ErrProjectRequired, http.StatusBadRequest)
+	}
+	return list[0].ID, nil
 }
 
 func normalizeSettings(raw json.RawMessage) (json.RawMessage, error) {

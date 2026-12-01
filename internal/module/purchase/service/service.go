@@ -43,17 +43,10 @@ func NewService(db *gorm.DB, project projectcontract.ProjectService,
 var _ purchasecontract.PurchaseService = (*Service)(nil)
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if strings.TrimSpace(projectID) != "" {
-		return projectID, nil
-	}
-	list, err := s.project.List(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(list) != 1 {
+	if s == nil || s.project == nil {
 		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	return list[0].ID, nil
+	return s.project.ResolveProjectID(ctx, projectID)
 }
 
 func sourceChangeSnapshot(e *purchasemodel.SourceEntity) masterdatacontract.FieldSnapshot {

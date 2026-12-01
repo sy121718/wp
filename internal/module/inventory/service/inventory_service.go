@@ -2,7 +2,6 @@ package inventoryservice
 
 import (
 	"context"
-	"strings"
 
 	"gorm.io/gorm"
 
@@ -64,17 +63,10 @@ var (
 )
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if strings.TrimSpace(projectID) != "" {
-		return projectID, nil
-	}
-	list, err := s.project.List(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(list) != 1 {
+	if s == nil || s.project == nil {
 		return "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	return list[0].ID, nil
+	return s.project.ResolveProjectID(ctx, projectID)
 }
 
 func pageArgs(req *inventorydto.ListStockReq) (page, size int) {

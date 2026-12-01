@@ -155,27 +155,8 @@ func (s *Service) locateTemplate(ctx context.Context, id string) (*contenttempla
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, explicit string) (string, error) {
-	if id := strings.TrimSpace(explicit); id != "" {
-		if s.project != nil {
-			ok, err := s.project.Exists(ctx, id)
-			if err != nil {
-				return "", err
-			}
-			if !ok {
-				return "", contenttemplateenums.Err(contenttemplateenums.ErrProjectNotFound)
-			}
-		}
-		return id, nil
-	}
-	if s.project == nil {
+	if s == nil || s.project == nil {
 		return "", contenttemplateenums.Err(contenttemplateenums.ErrProjectRequired)
 	}
-	list, err := s.project.List(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(list) != 1 {
-		return "", contenttemplateenums.Err(contenttemplateenums.ErrProjectRequired)
-	}
-	return list[0].ID, nil
+	return s.project.ResolveProjectID(ctx, explicit)
 }

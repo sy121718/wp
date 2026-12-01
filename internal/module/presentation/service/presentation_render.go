@@ -347,27 +347,10 @@ func (s *Service) resolveLang(ctx context.Context, projectID string) string {
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, explicit string) (string, error) {
-	if s.project == nil {
+	if s == nil || s.project == nil {
 		return "", presentationenums.Err(presentationenums.ErrProjectRequired)
 	}
-	if id := strings.TrimSpace(explicit); id != "" {
-		ok, err := s.project.Exists(ctx, id)
-		if err != nil {
-			return "", err
-		}
-		if !ok {
-			return "", presentationenums.Err(presentationenums.ErrProjectNotFound)
-		}
-		return id, nil
-	}
-	list, err := s.project.List(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(list) != 1 {
-		return "", presentationenums.Err(presentationenums.ErrProjectRequired)
-	}
-	return list[0].ID, nil
+	return s.project.ResolveProjectID(ctx, explicit)
 }
 
 func seoCanonicalPath(path string) string {

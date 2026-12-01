@@ -33,17 +33,10 @@ func (s *Service) productWriteScopeTx(ctx context.Context, tx *gorm.DB, projectI
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if projectID != "" {
-		return projectID, nil
-	}
-	list, err := s.project.List(ctx)
-	if err != nil {
-		return "", err
-	}
-	if len(list) != 1 {
+	if s == nil || s.project == nil {
 		return "", productenums.Err(productenums.ErrInvalidParam)
 	}
-	return list[0].ID, nil
+	return s.project.ResolveProjectID(ctx, projectID)
 }
 
 func pageArgs(req *productdto.ListReq) pagination.Paging {
